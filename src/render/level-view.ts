@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOKS } from './look';
 import type { LevelDef, WorldState } from '../sim/types';
 import { moverAngle, slicerPhase } from '../sim/hazards';
 import { surfaceBelow } from '../sim/collision';
@@ -144,7 +145,15 @@ export class LevelView {
     const topTex = this.cache.get('top', () => paintGroundTop(t, level.seed + 1), true);
     const edgeL = this.cache.get('edgeL', () => paintEdge(t, -1));
     const edgeR = this.cache.get('edgeR', () => paintEdge(t, 1));
-    const solidMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(t.dirt[2]).multiplyScalar(0.55), transparent: true, depthTest: false, depthWrite: false });
+    const look = LOOKS[t.id];
+    const solidMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(look.shadow), transparent: true, depthTest: false, depthWrite: false });
+    // the earth falls away into shadow below the surface, and light catches its top edge
+    const falloffTex = this.cache.get('falloff', () => verticalRamp([[0, 'rgba(255,255,255,0)'], [0.1, 'rgba(255,255,255,0.3)'], [0.3, 'rgba(255,255,255,0.72)'], [0.55, 'rgba(255,255,255,0.92)'], [1, 'rgba(255,255,255,1)']]));
+    const falloffMat = new THREE.MeshBasicMaterial({ map: falloffTex, color: new THREE.Color(look.shadow), transparent: true, depthTest: false, depthWrite: false });
+    const blockFallMat = falloffMat.clone();
+    blockFallMat.opacity = 0.45;
+    const rimTex = this.cache.get('rim', () => verticalRamp([[0, 'rgba(255,255,255,0)'], [0.45, 'rgba(255,255,255,0.35)'], [0.55, 'rgba(255,255,255,0.8)'], [0.62, 'rgba(255,255,255,0.25)'], [1, 'rgba(255,255,255,0)']]));
+    const rimMat = new THREE.MeshBasicMaterial({ map: rimTex, color: new THREE.Color(look.rim).multiplyScalar(look.rimStrength * 0.45), transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
 
     const grounds = level.colliders.filter((c) => c.kind === 'ground' || c.kind === 'block');
     for (const c of grounds) {
@@ -159,9 +168,15 @@ export class LevelView {
         deep.position.set(c.x + c.w / 2, top - BODY_H - 300 + 1, -0.1);
         g.add(deep);
       }
+      const fall = new THREE.Mesh(new THREE.PlaneGeometry(c.w, bodyH - 18), isBlock ? blockFallMat : falloffMat);
+      fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, isBlock ? 0.45 : 0.05);
+      g.add(fall);
       const strip = this.tiledQuad(topTex, c.x - 2, top - (TOP_H - 10), c.w + 4, TOP_H, TILE_W, 1);
       strip.position.z = isBlock ? 0.6 : 0.5;
       g.add(strip);
+      const rim = new THREE.Mesh(new THREE.PlaneGeometry(c.w + 4, 30), rimMat);
+      rim.position.set(c.x + c.w / 2, top + 2, isBlock ? 0.62 : 0.52);
+      g.add(rim);
       const hasLeft = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x + o.w - c.x) < 1 && Math.abs(o.y + o.h - top) < 1);
       const hasRight = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x - (c.x + c.w)) < 1 && Math.abs(o.y + o.h - top) < 1);
       const edgeH = isBlock ? c.h + 12 : BODY_H + 12;
@@ -932,5 +947,18 @@ function paintRays(): HTMLCanvasElement {
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = r;
   ctx.fillRect(-128, -128, 256, 256);
+  return c;
+}
+
+/** A 4 x 256 vertical gradient texture (top of the canvas = top of the quad). */
+function verticalRamp(stops: [number, string][]): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  for (const [o, col] of stops) g.addColorStop(o, col);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
   return c;
 }

@@ -3,6 +3,48 @@ import type { Theme } from './themes';
 import { buildLayers, cloudCanvas, paintGear, type LayerArt } from './art/backgrounds';
 import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
+import { LOOKS, type Look } from './look';
+import { FG_H, FG_W, paintForeground, paintMist } from './art/foreground';
+
+const layerVert = /* glsl */ `
+uniform vec2 uRepeat; uniform vec2 uOffset;
+varying vec2 vUv; varying vec2 vLocal;
+void main() { vLocal = uv; vUv = uv * uRepeat + uOffset; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+// A parallax layer seen through the air: farther layers are softer (blurred through the mip chain)
+// and sink into the haze colour, most of all near their base where the mist pools.
+const layerFrag = /* glsl */ `
+uniform sampler2D map; uniform vec3 uHaze; uniform float uAmt; uniform float uBias; uniform float uBase;
+varying vec2 vUv; varying vec2 vLocal;
+void main() {
+  vec4 c = texture2D(map, vUv, uBias);
+  float k = clamp(uAmt + (1.0 - vLocal.y) * uBase, 0.0, 0.92);
+  c.rgb = mix(c.rgb, uHaze, k);
+  gl_FragColor = c;
+}`;
+
+// Light shafts fanning out from the sun or moon, slowly breathing. Drawn additively in screen space.
+const raysFrag = /* glsl */ `
+uniform vec2 uSrc; uniform float uAspect; uniform float uTime; uniform vec3 uColor; uniform float uStrength; uniform float uCount; uniform float uDrift;
+varying vec2 vUv;
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
+void main() {
+  vec2 p = vec2(vUv.x * uAspect, vUv.y);
+  vec2 s = vec2(uSrc.x * uAspect, uSrc.y);
+  vec2 d = p - s;
+  float ang = atan(d.x, -d.y);
+  float dist = length(d);
+  // beams: a few broad bands with finer streaks inside, slowly shifting
+  float a = ang * uCount + uDrift;
+  float beams = pow(noise(a + uTime * 0.05), 2.2) * 0.75 + noise(a * 3.7 - uTime * 0.08) * 0.25;
+  beams = smoothstep(0.25, 0.95, beams);
+  // strongest just away from the source, fading with distance and toward the ground
+  float fall = smoothstep(0.0, 0.18, dist) * exp(-dist * 1.25);
+  float ground = smoothstep(-0.05, 0.45, vUv.y);
+  float v = beams * fall * ground * uStrength;
+  gl_FragColor = vec4(uColor * v, 1.0);
+}`;
 
 export const CAMERA_REST_Y = 175;
 
@@ -55,8 +97,12 @@ void main() {
 
 interface LayerMesh {
   art: LayerArt;
-  mesh: THREE.Mesh;
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   tex: THREE.Texture;
+}
+
+interface ScreenQuad {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 }
 
 interface Floater {
@@ -75,6 +121,11 @@ export class Backdrop {
   private layers: LayerMesh[] = [];
   private floaters: Floater[] = [];
   private ambientTimer = 0;
+  private bokehTimer = 0;
+  readonly look: Look;
+  private rays: ScreenQuad[] = [];
+  private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
+  private mists: { s: Sprite2D; x: number; y: number; parallax: number; drift: number; w: number }[] = [];
 
   constructor(readonly theme: Theme) {
     const t = theme;
@@ -106,16 +157,88 @@ export class Backdrop {
     this.sky.renderOrder = -100;
     this.group.add(this.sky);
 
-    for (const art of buildLayers(t)) {
+    const look = (this.look = LOOKS[t.id]);
+    const arts = buildLayers(t);
+    arts.forEach((art, i) => {
       const tex = canvasTexture(art.canvas, true);
+      // depth 1 = farthest layer, 0 = nearest
+      const depth = arts.length > 1 ? 1 - i / (arts.length - 1) : 0;
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }),
+        new THREE.ShaderMaterial({
+          uniforms: {
+            map: { value: tex },
+            uRepeat: { value: new THREE.Vector2(1, 1) },
+            uOffset: { value: new THREE.Vector2(0, 0) },
+            uHaze: { value: new THREE.Color(look.haze) },
+            uAmt: { value: look.hazeFar * (0.15 + 0.85 * depth * depth) },
+            uBias: { value: depth * 1.6 },
+            uBase: { value: 0.18 + 0.2 * depth },
+          },
+          vertexShader: layerVert,
+          fragmentShader: layerFrag,
+          transparent: true,
+          depthWrite: false,
+          depthTest: false,
+        }),
       );
       mesh.position.z = art.z;
       mesh.renderOrder = art.z;
       this.group.add(mesh);
       this.layers.push({ art, mesh, tex });
+      // a band of mist pooling at the base of every layer but the nearest
+      if (look.mist > 0 && i < arts.length - 1) {
+        const mistTex = canvasTexture(paintMist());
+        for (let k = 0; k < 4; k++) {
+          const w = 900 + k * 160;
+          const s = new Sprite2D(mistTex, w, 120 + depth * 60, { color: new THREE.Color(look.mistColor), opacity: look.mist * (0.6 + 0.4 * depth) });
+          s.position.z = art.z + 1;
+          s.renderOrder = art.z + 1;
+          this.group.add(s);
+          this.mists.push({ s, x: k * 980 + i * 300, y: art.baseY + art.h * (0.25 + 0.1 * depth), parallax: art.parallax, drift: 6 + k * 3, w });
+        }
+      }
+    });
+
+    // light shafts: a strong set behind the play field, a faint one in front of it
+    if (look.rays > 0) {
+      for (const [z, k] of [[-60, 1], [25, 0.3]] as [number, number][]) {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.ShaderMaterial({
+            uniforms: {
+              uSrc: { value: new THREE.Vector2(t.celestial.x, Math.min(1.08, t.celestial.y + 0.1)) },
+              uAspect: { value: 16 / 9 },
+              uTime: { value: 0 },
+              uColor: { value: new THREE.Color(look.rayColor) },
+              uStrength: { value: look.rays * k },
+              uCount: { value: look.rayCount },
+              uDrift: { value: 0 },
+            },
+            vertexShader: skyVert,
+            fragmentShader: raysFrag,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            depthTest: false,
+          }),
+        );
+        mesh.position.z = z;
+        mesh.renderOrder = z;
+        this.group.add(mesh);
+        this.rays.push({ mesh });
+      }
+    }
+
+    // soft dark silhouettes passing in front of everything
+    {
+      const tex = canvasTexture(paintForeground(look.foreground, look.shadow), true);
+      tex.wrapS = THREE.RepeatWrapping;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.78 }));
+      mesh.position.z = 30;
+      mesh.renderOrder = 30;
+      this.group.add(mesh);
+      this.fg = { mesh, tex };
     }
 
     // clouds or other drifting background objects
@@ -162,8 +285,33 @@ export class Backdrop {
       // world objects (p = 1) stay put, screen-locked objects (p = 0) follow the camera
       const bottom = a.baseY + d * (1 - p);
       l.mesh.position.set(camX, bottom + a.h / 2, a.z);
-      l.tex.repeat.set((viewW + 2) / a.w, 1);
-      l.tex.offset.set((camX * p - viewW / 2) / a.w, 0);
+      const lu = l.mesh.material.uniforms;
+      lu.uRepeat.value.set((viewW + 2) / a.w, 1);
+      lu.uOffset.value.set((camX * p - viewW / 2) / a.w, 0);
+    }
+    for (const m of this.mists) {
+      const span = 3900;
+      let sx = m.x - camX * m.parallax + time * m.drift;
+      sx = ((((sx + span / 2) % span) + span) % span) - span / 2;
+      m.s.position.x = camX + sx;
+      m.s.position.y = m.y + d * (1 - m.parallax) + Math.sin(time * 0.2 + m.x) * 6;
+    }
+    for (const r of this.rays) {
+      r.mesh.position.set(camX, camY, r.mesh.position.z);
+      r.mesh.scale.set(viewW + 4, viewH + 4, 1);
+      const ru = r.mesh.material.uniforms;
+      ru.uTime.value = time;
+      ru.uAspect.value = viewW / viewH;
+      // the beams turn very slightly as the camera travels, like light through moving leaves
+      ru.uDrift.value = camX * 0.0004;
+    }
+    if (this.fg) {
+      // anchored to the bottom of the screen, sliding faster than the world: it is close to the lens
+      const h = FG_H * 0.75;
+      this.fg.mesh.scale.set(viewW + 2, h, 1);
+      this.fg.mesh.position.set(camX, camY - viewH / 2 + h / 2 - 8, 30);
+      this.fg.tex.repeat.set((viewW + 2) / (FG_W * 0.75), 1);
+      this.fg.tex.offset.set((camX * 1.35) / (FG_W * 0.75), 0);
     }
 
     for (const f of this.floaters) {
@@ -173,6 +321,17 @@ export class Backdrop {
       f.obj.position.x = camX + sx;
       f.obj.position.y = f.y + d * (1 - f.parallax);
       if (f.spin) f.obj.rotation.z = time * f.spin;
+    }
+
+    // big out-of-focus motes drifting right in front of the lens
+    if (this.look.bokeh > 0) {
+      this.bokehTimer -= dt;
+      while (this.bokehTimer <= 0) {
+        this.bokehTimer += 0.9 / this.look.bokeh;
+        const bx = camX + (Math.random() - 0.5) * viewW;
+        const by = camY + (Math.random() - 0.3) * viewH * 0.8;
+        ambient.spawn({ x: bx, y: by, vx: 6 + Math.random() * 10, vy: 3 + Math.random() * 6, life: 4 + Math.random() * 3, size: 22 + Math.random() * 30, sizeEnd: 30 + Math.random() * 20, color: this.look.bokehColor, alpha: 0.0, alphaEnd: 0.22, sway: 10, glow: 1.4 });
+      }
     }
 
     // ambient atmosphere particles around the view

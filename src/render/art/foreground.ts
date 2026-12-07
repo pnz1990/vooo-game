@@ -1,0 +1,196 @@
+// Foreground silhouettes: dark, soft shapes that pass in front of the play field, closer to the
+// camera than Vooo. They frame the shot, sell the depth and keep the eye on the bright middle.
+// Painted at low resolution on purpose: upscaled, they look out of focus like a real lens.
+// Everything is kept to the bottom band of the strip (at most ~120 units tall on screen), so the silhouettes never hide anything Vooo needs to see.
+import type { ThemeId } from '../../sim/types';
+import { makeRng } from '../../sim/rng';
+import { ellipse, linear, paintWorld, type Ctx } from '../paint';
+
+export const FG_W = 1800;
+export const FG_H = 300;
+
+function blade(ctx: Ctx, x: number, base: number, h: number, bend: number, w: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x - w, base);
+  ctx.quadraticCurveTo(x - w * 0.4 + bend * 0.5, base - h * 0.6, x + bend, base - h);
+  ctx.quadraticCurveTo(x + w * 0.4 + bend * 0.5, base - h * 0.6, x + w, base);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** A broad leaf on a short stalk rising from below the frame. */
+function leaf(ctx: Ctx, x: number, h: number, tilt: number, w: number): void {
+  ctx.save();
+  ctx.translate(x, FG_H + 6);
+  ctx.rotate(tilt * 0.5);
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(tilt * 20, -h * 0.4, tilt * 30, -h * 0.55);
+  ctx.stroke();
+  ctx.translate(tilt * 30, -h * 0.55);
+  ctx.rotate(tilt * 0.6);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-w, -h * 0.15, -w * 0.8, -h * 0.4, 0, -h * 0.5);
+  ctx.bezierCurveTo(w * 0.8, -h * 0.4, w, -h * 0.15, 0, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function wrapX(x: number, r: number, draw: (x: number) => void): void {
+  draw(x);
+  if (x - r < 0) draw(x + FG_W);
+  if (x + r > FG_W) draw(x - FG_W);
+}
+
+function grassClumps(ctx: Ctx, rng: () => number, n: number, maxH: number): void {
+  for (let i = 0; i < n; i++) {
+    const cx = rng() * FG_W;
+    const k = 0.5 + rng();
+    const blades = 6 + Math.floor(rng() * 8);
+    const seeds = Array.from({ length: blades }, () => [rng(), rng(), rng()]);
+    wrapX(cx, 90, (x) => {
+      for (const [a, b, c] of seeds) blade(ctx, x + (a - 0.5) * 90 * k, FG_H + 4, (0.3 + b * 0.7) * maxH * k, (c - 0.5) * 60 * k, 3 + b * 4);
+    });
+  }
+}
+
+function mounds(ctx: Ctx, rng: () => number, height: number): void {
+  ctx.beginPath();
+  ctx.moveTo(0, FG_H);
+  const ph = rng() * 6;
+  for (let x = 0; x <= FG_W; x += 10) {
+    const u = (x / FG_W) * Math.PI * 2;
+    const y = FG_H - height * (0.35 + 0.35 * Math.sin(u * 3 + ph) * Math.sin(u * 2) + 0.3 * Math.max(0, Math.sin(u * 5 + ph * 2)));
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(FG_W, FG_H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement {
+  return paintWorld(FG_W, FG_H, (ctx) => {
+    const rng = makeRng(9000 + id.length * 31);
+    ctx.fillStyle = shadow;
+    ctx.strokeStyle = shadow;
+    ctx.lineCap = 'round';
+    switch (id) {
+      case 'meadow': {
+        mounds(ctx, rng, 46);
+        grassClumps(ctx, rng, 14, 80);
+        // fans of broad leaves from giant plants rising in from below the frame
+        for (let i = 0; i < 3; i++) {
+          const x = 200 + i * 600 + rng() * 140;
+          const n = 3 + Math.floor(rng() * 2);
+          for (let k = 0; k < n; k++) {
+            const tilt = (k / (n - 1) - 0.5) * 1.6 + (rng() - 0.5) * 0.2;
+            leaf(ctx, x + (k - n / 2) * 14, 120 + rng() * 40, tilt, 30 + rng() * 10);
+          }
+        }
+        break;
+      }
+      case 'ridge':
+      case 'peak': {
+        mounds(ctx, rng, 70);
+        // jagged rocks and dead branches
+        for (let i = 0; i < 9; i++) {
+          const x = rng() * FG_W;
+          const w = 50 + rng() * 90;
+          const h = 40 + rng() * 60;
+          wrapX(x, w, (xx) => {
+            ctx.beginPath();
+            ctx.moveTo(xx - w, FG_H + 4);
+            ctx.lineTo(xx - w * 0.5, FG_H - h * 0.7);
+            ctx.lineTo(xx - w * 0.1, FG_H - h);
+            ctx.lineTo(xx + w * 0.4, FG_H - h * 0.6);
+            ctx.lineTo(xx + w, FG_H + 4);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          const x = 300 + i * 560 + rng() * 100;
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(x, FG_H);
+          ctx.lineTo(x + 14, FG_H - 100);
+          ctx.lineTo(x + 60, FG_H - 150);
+          ctx.moveTo(x + 12, FG_H - 80);
+          ctx.lineTo(x - 36, FG_H - 128);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'grove': {
+        mounds(ctx, rng, 40);
+        grassClumps(ctx, rng, 12, 80);
+        // low blossom shrubs
+        for (let i = 0; i < 6; i++) {
+          const x = rng() * FG_W;
+          const puffs = Array.from({ length: 6 }, () => [rng(), rng(), rng()]);
+          wrapX(x, 90, (xx) => {
+            for (const [a2, b2, c2] of puffs) {
+              ellipse(ctx, xx + (a2 - 0.5) * 150, FG_H - 30 - b2 * 60, 26 + c2 * 18, 22 + c2 * 14);
+              ctx.fill();
+            }
+          });
+        }
+        break;
+      }
+      case 'factory': {
+        mounds(ctx, rng, 26);
+        // girders, pipes and crates
+        for (let i = 0; i < 4; i++) {
+          const x = 150 + i * 450 + rng() * 80;
+          ctx.fillRect(x, FG_H - 150, 26, 154);
+          ctx.lineWidth = 6;
+          for (let y = FG_H - 140; y < FG_H; y += 46) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 26, y + 40);
+            ctx.stroke();
+          }
+          ctx.fillRect(x + 80, FG_H - 70, 90, 74);
+          ctx.fillRect(x + 100, FG_H - 120, 60, 52);
+        }
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(0, FG_H - 40);
+        ctx.lineTo(FG_W, FG_H - 40);
+        ctx.stroke();
+        break;
+      }
+      default: {
+        mounds(ctx, rng, 46);
+        grassClumps(ctx, rng, 14, 110);
+      }
+    }
+    // a touch of light from behind on the top edges keeps the shapes from going flat black
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = linear(ctx, 0, 0, 0, FG_H, [[0, 'rgba(255,255,255,0.10)'], [0.6, 'rgba(255,255,255,0.03)'], [1, 'rgba(0,0,0,0)']]);
+    ctx.fillRect(0, 0, FG_W, FG_H);
+    ctx.globalCompositeOperation = 'source-over';
+  }, 0.33);
+}
+
+/** A long soft band of mist. Canvas 512 x 96, white; tinted when drawn. */
+export function paintMist(): HTMLCanvasElement {
+  return paintWorld(512, 96, (ctx) => {
+    for (let i = 0; i < 7; i++) {
+      const x = 60 + i * 66;
+      const r = 70 + (i % 3) * 18;
+      const g = ctx.createRadialGradient(x, 52, 1, x, 52, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.55)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(0, 52);
+      ctx.scale(1, 0.38);
+      ctx.translate(0, -52);
+      ctx.fillRect(0, 0, 512, 96 / 0.38);
+      ctx.restore();
+    }
+  }, 0.5);
+}

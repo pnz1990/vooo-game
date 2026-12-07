@@ -1,0 +1,131 @@
+// The "look" of each world: light, atmosphere and colour grading. Everything here is about mood,
+// not content: where the light comes from, how thick the air is between the layers, what colour
+// the shadows fall into, and how the final image is graded. Every world uses the same systems with
+// its own numbers, so new worlds get the full treatment by filling in one entry.
+import type { ThemeId } from '../sim/types';
+
+export interface Look {
+  /** Light shafts from the sun or moon: strength (0 = none), colour, and how many beams. */
+  rays: number;
+  rayColor: string;
+  rayCount: number;
+  /** Air between the parallax layers: haze colour and how strongly the farthest layer sinks into it. */
+  haze: string;
+  hazeFar: number;
+  /** Mist bands drifting between the layers. */
+  mist: number;
+  mistColor: string;
+  /** Colour the deep ground and the foreground silhouettes fall into. */
+  shadow: string;
+  /** Warm (or cool) light catching the top edge of the ground. */
+  rim: string;
+  rimStrength: number;
+  /** Final grade: shadows are lifted toward `lift`, highlights pushed toward `gain`. */
+  lift: string;
+  gain: string;
+  contrast: number;
+  saturation: number;
+  /** Out-of-focus glowing motes drifting close to the camera. */
+  bokeh: number;
+  bokehColor: string;
+  /** Foreground silhouette set drawn in front of the play field. */
+  foreground: ThemeId;
+}
+
+export const LOOKS: Record<ThemeId, Look> = {
+  meadow: {
+    rays: 0.4,
+    rayColor: '#fff0c0',
+    rayCount: 7,
+    haze: '#cfe8ff',
+    hazeFar: 0.55,
+    mist: 0.35,
+    mistColor: '#f4fbff',
+    shadow: '#1d2a3a',
+    rim: '#fff4c8',
+    rimStrength: 0.7,
+    lift: '#1a2a48',
+    gain: '#fff2d8',
+    contrast: 1.06,
+    saturation: 1.08,
+    bokeh: 0.6,
+    bokehColor: '#fff6c8',
+    foreground: 'meadow',
+  },
+  ridge: {
+    rays: 0.5,
+    rayColor: '#ffc890',
+    rayCount: 6,
+    haze: '#f0a08a',
+    hazeFar: 0.5,
+    mist: 0.3,
+    mistColor: '#ffc0a0',
+    shadow: '#1e0e1a',
+    rim: '#ffb060',
+    rimStrength: 0.8,
+    lift: '#2a0e2a',
+    gain: '#ffe0b8',
+    contrast: 1.08,
+    saturation: 1.05,
+    bokeh: 0.5,
+    bokehColor: '#ffb060',
+    foreground: 'ridge',
+  },
+  grove: {
+    rays: 0.45,
+    rayColor: '#ffe6f6',
+    rayCount: 6,
+    haze: '#b08ac8',
+    hazeFar: 0.5,
+    mist: 0.45,
+    mistColor: '#e8d0f4',
+    shadow: '#140c26',
+    rim: '#ffd6f0',
+    rimStrength: 0.75,
+    lift: '#1a1040',
+    gain: '#ffe8f4',
+    contrast: 1.06,
+    saturation: 1.06,
+    bokeh: 0.8,
+    bokehColor: '#ffd0f0',
+    foreground: 'grove',
+  },
+  peak: {
+    rays: 0.35,
+    rayColor: '#b8c8ff',
+    rayCount: 5,
+    haze: '#4a3a7a',
+    hazeFar: 0.5,
+    mist: 0.3,
+    mistColor: '#7a6aa8',
+    shadow: '#08061a',
+    rim: '#ff9a50',
+    rimStrength: 0.6,
+    lift: '#0e0a2e',
+    gain: '#ffe0c8',
+    contrast: 1.1,
+    saturation: 1.05,
+    bokeh: 0.5,
+    bokehColor: '#ff9a50',
+    foreground: 'peak',
+  },
+  factory: {
+    rays: 0.6,
+    rayColor: '#ffd898',
+    rayCount: 6,
+    haze: '#a87a4a',
+    hazeFar: 0.5,
+    mist: 0.4,
+    mistColor: '#d8b088',
+    shadow: '#140c08',
+    rim: '#ffd27a',
+    rimStrength: 0.55,
+    lift: '#1e140e',
+    gain: '#ffe8c0',
+    contrast: 1.08,
+    saturation: 1.0,
+    bokeh: 0.55,
+    bokehColor: '#ffd890',
+    foreground: 'factory',
+  },
+};

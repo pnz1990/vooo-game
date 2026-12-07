@@ -7,6 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { World } from '../sim/world';
 import type { SimEvent } from '../sim/types';
 import { THEMES, type Theme } from './themes';
+import { LOOKS } from './look';
 import { Backdrop, CAMERA_REST_Y } from './backdrop';
 import { LevelView } from './level-view';
 import { ActorsView } from './actors';
@@ -21,18 +22,35 @@ const FinishShader = {
     uFlash: { value: new THREE.Vector4(1, 1, 1, 0) },
     uAspect: { value: 16 / 9 },
     uSat: { value: 1.06 },
+    uLift: { value: new THREE.Color(0, 0, 0) },
+    uGain: { value: new THREE.Color(1, 1, 1) },
+    uContrast: { value: 1 },
+    uGrade: { value: 0 },
+    uTime: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uVignette; uniform vec4 uFlash; uniform float uAspect; uniform float uSat;
+    uniform vec3 uLift; uniform vec3 uGain; uniform float uContrast; uniform float uGrade; uniform float uTime;
     varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, uSat);
+      if (uGrade > 0.0) {
+        // split toning: shadows lean toward the world's shadow colour, highlights toward its light
+        float lum = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+        vec3 graded = col * mix(vec3(1.0), uGain, smoothstep(0.35, 1.0, lum));
+        graded += uLift * (1.0 - smoothstep(0.0, 0.5, lum)) * 0.35;
+        graded = (graded - 0.5) * uContrast + 0.5;
+        col = mix(col, graded, uGrade);
+        // a whisper of film grain so flat gradients never band
+        col += (hash(vUv * 1000.0 + uTime) - 0.5) * 0.018 * uGrade;
+      }
       vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
       float v = smoothstep(0.45, 1.25, length(d));
       col *= 1.0 - v * uVignette;
@@ -137,6 +155,7 @@ export class GameRenderer {
     this.scene.add(this.backdrop.group, this.level.group, this.actors.group, this.fx.group);
     this.bloom.strength = this.theme.bloom;
     this.finish.uniforms.uVignette.value = this.theme.vignette;
+    this.applyGrade();
     this.interp.clear();
     this.snapCamera();
     this.prewarm();
@@ -252,6 +271,16 @@ export class GameRenderer {
     c.updateProjectionMatrix();
   }
 
+  private applyGrade(on = true): void {
+    const u = this.finish.uniforms;
+    const look = LOOKS[this.theme.id];
+    u.uGrade.value = on ? 1 : 0;
+    u.uLift.value.set(look.lift);
+    u.uGain.value.set(look.gain);
+    u.uContrast.value = look.contrast;
+    u.uSat.value = on ? look.saturation : 1.06;
+  }
+
   render(world: World, dt: number, paused = false): void {
     if (!this.backdrop || !this.level || !this.actors || !this.fx) return;
     const rdt = paused ? 0 : Math.min(dt, 1 / 20);
@@ -282,6 +311,7 @@ export class GameRenderer {
 
     const fl = this.fx.flash;
     this.finish.uniforms.uFlash.value.set(this.fx.flashColor.r, this.fx.flashColor.g, this.fx.flashColor.b, Math.min(0.85, fl * fl));
+    this.finish.uniforms.uTime.value = t % 100;
     this.gl.info.reset();
     this.composer.render(rdt);
   }
@@ -296,12 +326,14 @@ export class GameRenderer {
     this.bloom.strength = bloom;
     this.finish.uniforms.uVignette.value = vignette;
     this.finish.uniforms.uFlash.value.set(1, 1, 1, 0);
+    this.applyGrade(false);
     this.gl.info.reset();
     this.composer.render();
     this.renderPass.scene = this.scene;
     this.renderPass.camera = this.camera;
     this.bloom.strength = this.theme.bloom;
     this.finish.uniforms.uVignette.value = this.theme.vignette;
+    this.applyGrade();
   }
 
   /** Upload a scene's textures and compile its shaders ahead of its first frame. */
