@@ -23,7 +23,7 @@ for (const level of [1, 2, 3, 4, 5]) {
     expect(result).toMatchObject({ level, frames: tape.frames, ...expected });
 
     // the level-complete screen follows, with the right numbers on it
-    await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-screen=complete] .stat').first()).toContainText('Score');
     const st = await state(page);
     expect(st.screen).toBe('complete');
@@ -38,9 +38,9 @@ test('completing a level unlocks the next one and Next level starts it', async (
   const errors = watchErrors(page);
   await boot(page);
   await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(1));
-  await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await page.locator('[data-screen=complete] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).level, { timeout: 10_000 }).toBe(2);
+  await expect.poll(async () => (await state(page)).level, { timeout: 30_000 }).toBe(2);
   await expect.poll(async () => (await state(page)).mode).toBe('playing');
   // lives and score carry over into the next level
   const st = await state(page);
@@ -55,7 +55,7 @@ test('beating level 5 shows the victory screen', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(5));
-  await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Finish!');
   await page.locator('[data-screen=complete] .btn.primary').click();
   await expect(page.locator('[data-screen=victory]')).toBeVisible();

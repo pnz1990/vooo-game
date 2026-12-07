@@ -73,11 +73,18 @@ test('losing every life shows game over and Try again restarts with full lives',
   await page.locator('[data-screen=title] .btn.primary').click();
   await expect.poll(async () => (await state(page)).mode).toBe('playing');
   for (let i = 0; i < 3; i++) {
-    await page.evaluate(() => window.__VOOO__!.game.world.killPlayer('test', true));
+    const killedAt = await page.evaluate(() => {
+      window.__VOOO__!.game.world.killPlayer('test', true);
+      return window.__VOOO__!.game.world.s.frame;
+    });
     await expect.poll(async () => (await state(page)).deaths).toBe(i + 1);
-    if (i < 2) await expect.poll(async () => (await state(page)).player.mode, { timeout: 5000 }).toBe('play');
+    if (i < 2) {
+      // budgets are generous because CI renders in software; the sim-time check below is the real claim
+      await expect.poll(async () => (await state(page)).player.mode, { timeout: 30_000 }).toBe('play');
+      expect((await state(page)).frame - killedAt, 'respawned before the death animation finished').toBeGreaterThanOrEqual(87);
+    }
   }
-  await expect(page.locator('[data-screen=gameover]')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('[data-screen=gameover]')).toBeVisible({ timeout: 30_000 });
   expect((await state(page)).lives).toBe(0);
   await page.locator('[data-screen=gameover] .btn.primary').click();
   await expect.poll(async () => (await state(page)).mode).toBe('playing');
