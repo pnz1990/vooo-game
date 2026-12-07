@@ -11,6 +11,8 @@ export interface DecorArt {
   /** extra glow sprites relative to the decor's bottom-center */
   glows?: { x: number; y: number; r: number; color: string; intensity: number }[];
   sway?: boolean;
+  /** hangs from above, so it is meant to run off the top of its canvas */
+  ceiling?: boolean;
 }
 
 export function decorKinds(t: Theme): string[] {
@@ -50,8 +52,8 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
         h,
         canvas: paintWorld(w, h, (ctx) => {
           for (let i = 0; i < 5; i++) {
-            const x = 12 + (i / 4) * (w - 24);
-            const r = 14 + rng() * 8;
+            const x = 22 + (i / 4) * (w - 44);
+            const r = 14 + rng() * 6;
             ellipse(ctx, x, h - r * 0.8, r, r * 0.85);
             fillOutline(ctx, radial(ctx, x - r * 0.3, h - r * 1.2, 1, r * 1.3, [[0, t.grass[0]], [1, t.grass[2]]]), shade(t.grass[2], -0.45), 1.6);
           }
@@ -75,12 +77,13 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
             roundRect(ctx, 2, y, w - 4, 6, 2);
             fillOutline(ctx, '#d9a066', OUTLINE, 1.4);
           }
-          for (let x = 8; x < w; x += 36) {
+          for (let k = 0; k < 4; k++) {
+            const x = 6 + (k * (w - 22)) / 3; // four evenly spaced posts, all inside the canvas
             ctx.beginPath();
             ctx.moveTo(x, h);
-            ctx.lineTo(x, 6);
-            ctx.lineTo(x + 5, 1);
-            ctx.lineTo(x + 10, 6);
+            ctx.lineTo(x, 8);
+            ctx.lineTo(x + 5, 3);
+            ctx.lineTo(x + 10, 8);
             ctx.lineTo(x + 10, h);
             ctx.closePath();
             fillOutline(ctx, linear(ctx, x, 0, x + 10, 0, [[0, '#f0c088'], [1, '#b8783e']]), OUTLINE, 1.4);
@@ -152,7 +155,7 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
           ctx.beginPath();
           ctx.moveTo(2, h);
           ctx.lineTo(w * 0.3, h * 0.35);
-          ctx.lineTo(w * 0.5, 2);
+          ctx.lineTo(w * 0.5, 3);
           ctx.lineTo(w * 0.68, h * 0.4);
           ctx.lineTo(w - 2, h);
           ctx.closePath();
@@ -164,8 +167,11 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
           ctx.strokeStyle = 'rgba(0,0,0,0.25)';
           ctx.stroke();
           if (t.id === 'peak' || t.id === 'ridge') {
+            // lava light on the rock only (source-atop keeps it off the transparent surroundings)
+            ctx.globalCompositeOperation = 'source-atop';
             ctx.fillStyle = linear(ctx, 0, h * 0.6, 0, h, [[0, 'rgba(255,100,30,0)'], [1, 'rgba(255,110,30,0.4)']]);
             ctx.fillRect(0, 0, w, h);
+            ctx.globalCompositeOperation = 'source-over';
           }
         }, 2),
       };
@@ -233,7 +239,7 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
     case 'blossom': {
       const s = 1.2 + rng() * 0.5;
       const w = 130 * s;
-      const h = 120 * s;
+      const h = 136 * s; // crown plus drifting petals reach about 129 * s above the root
       return {
         w,
         h,
@@ -354,8 +360,11 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
         w,
         h,
         canvas: paintWorld(w, h, (ctx) => {
-          roundRect(ctx, 18, 0, 22, h, 4);
+          roundRect(ctx, 18, 8, 22, h - 8, 4);
           fillOutline(ctx, linear(ctx, 18, 0, 40, 0, [[0, '#c4ccd8'], [0.5, '#7a8698'], [1, '#3a4252']]), OUTLINE, 1.8);
+          // valve cap
+          roundRect(ctx, 13, 4, 32, 9, 3);
+          fillOutline(ctx, linear(ctx, 13, 0, 45, 0, [[0, '#d4dbe6'], [1, '#4a5466']]), OUTLINE, 1.4);
           for (let y = 20; y < h; y += 50) {
             roundRect(ctx, 14, y, 30, 8, 2);
             fillOutline(ctx, '#5a6478', OUTLINE, 1.4);
@@ -369,10 +378,11 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
     }
     case 'lamp': {
       const w = 60;
-      const h = 220;
+      const h = 560; // the cord climbs past the top of the view so it never ends in mid-air
       return {
         w,
         h,
+        ceiling: true,
         glows: [{ x: 0, y: 70, r: 110, color: '#ffc46a', intensity: 1.3 }],
         canvas: paintWorld(w, h, (ctx) => {
           // hanging from the ceiling: cord at top, lamp shade near bottom third

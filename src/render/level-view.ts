@@ -443,7 +443,8 @@ export class LevelView {
       }
       const hanging = kind === 'lamp';
       const s = new Sprite2D(tex, art.w, art.h, { pivot: [0.5, hanging ? 1 : 0], color: 0xe6e0f0 });
-      const baseY = hanging ? 520 : -3;
+      // hanging lamps keep their shade at the same height; the cord runs up past anything the camera can see
+      const baseY = hanging ? 300 + art.h : -3;
       s.position.set(x, baseY, -2 - rng() * 0.5);
       // slightly darker and smaller further back for depth
       if (rng() < 0.35 && !hanging) {

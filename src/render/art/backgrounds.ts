@@ -200,7 +200,8 @@ function meadowLayers(t: Theme): LayerArt[] {
     fillSilhouette(ctx, w, h, f, linear(ctx, 0, 100, 0, h, [[0, '#8fdc6a'], [1, '#5bb84a']]));
     for (let i = 0; i < 22; i++) {
       const x = rng() * w;
-      wrapDraw(w, x, 40, (xx) => roundTree(ctx, xx, f(xx) + 6, 0.9 + rng() * 0.6, '#6fcf5a', '#3f9a3a', '#7a5a3a'));
+      const sc = 0.9 + rng() * 0.6;
+      wrapDraw(w, x, 40 * sc, (xx) => roundTree(ctx, xx, f(xx) + 6, sc, '#6fcf5a', '#3f9a3a', '#7a5a3a'));
     }
     const f2 = ridgeLine(w, 270, 60, 6, 22);
     fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 180, 0, h, [[0, '#6cc94e'], [1, '#48a83c']]));
@@ -211,7 +212,8 @@ function meadowLayers(t: Theme): LayerArt[] {
     fillSilhouette(ctx, w, h, f, linear(ctx, 0, 90, 0, h, [[0, '#4fae3e'], [1, '#2f7a2e']]));
     for (let i = 0; i < 16; i++) {
       const x = rng() * w;
-      wrapDraw(w, x, 60, (xx) => roundTree(ctx, xx, f(xx) + 10, 1.4 + rng() * 0.8, '#58b84a', '#2a7a30', '#5a3a22'));
+      const sc = 1.4 + rng() * 0.8;
+      wrapDraw(w, x, 40 * sc, (xx) => roundTree(ctx, xx, f(xx) + 10, sc, '#58b84a', '#2a7a30', '#5a3a22'));
     }
     // flower dots
     for (let i = 0; i < 160; i++) {
@@ -248,60 +250,48 @@ function ridgeLayers(): LayerArt[] {
     ctx.fill();
     // smoke plume
     const rng = makeRng(43);
-    for (let i = 0; i < 12; i++) {
-      const u = i / 11;
-      const px = vx + Math.sin(u * 3) * 40 + u * 120;
+    for (let i = 0; i < 18; i++) {
+      const u = i / 17;
+      const px = vx + Math.sin(u * 3) * 40 + u * 120 + (rng() - 0.5) * 20;
       const py = 100 - u * 110;
       const r = 26 + u * 40;
-      ellipse(ctx, px + (rng() - 0.5) * 20, py, r, r * 0.8);
-      ctx.fillStyle = `rgba(90,50,80,${0.5 - u * 0.35})`;
-      ctx.fill();
+      ctx.fillStyle = radial(ctx, px, py, 0, r, [[0, `rgba(110,60,90,${0.42 - u * 0.28})`], [0.6, `rgba(110,60,90,${0.26 - u * 0.17})`], [1, 'rgba(110,60,90,0)']]);
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      const wr = r * 0.75;
+      ctx.fillStyle = radial(ctx, px, py + r * 0.3, 0, wr, [[0, `rgba(255,140,90,${0.35 * (1 - u) ** 1.5})`], [1, 'rgba(255,130,80,0)']]);
+      ctx.fillRect(px - wr, py + r * 0.3 - wr, wr * 2, wr * 2);
     }
     // crater glow + lava rivulets
     ctx.fillStyle = radial(ctx, vx, 112, 4, 120, [[0, 'rgba(255,220,120,0.95)'], [0.3, 'rgba(255,120,40,0.6)'], [1, 'rgba(255,80,40,0)']]);
     ctx.fillRect(vx - 140, 0, 280, 240);
-    ctx.lineCap = 'round';
-    for (const [dx, len] of [[-30, 150], [20, 200], [45, 120]]) {
-      ctx.beginPath();
-      ctx.moveTo(vx + dx * 0.6, 114);
-      ctx.quadraticCurveTo(vx + dx * 1.6, 114 + len * 0.5, vx + dx * 2.6, 114 + len);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(255,120,30,0.55)';
-      ctx.stroke();
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = 'rgba(255,220,120,0.9)';
-      ctx.stroke();
-    }
+    const lava = makeRng(44);
+    for (const [dx, len, dir] of [[-30, 170, -0.8], [0, 140, -0.2], [20, 210, 0.5], [45, 130, 0.9]]) lavaCrack(ctx, vx + dx * 0.6, 114, len, dir, lava, 0.85, true, 0.7);
     // warm haze at the horizon
     ctx.fillStyle = linear(ctx, 0, h * 0.6, 0, h, [[0, 'rgba(255,140,110,0)'], [1, 'rgba(255,150,110,0.45)']]);
     ctx.fillRect(0, 0, w, h);
   }, 1);
   const mid = paintWorld(1500, 300, (ctx, w, h) => {
-    const f = ridgeLine(w, 230, 160, 6, 51, 1.2);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 60, 0, h, [[0, '#86405e'], [1, '#5a2a44']]));
-    // rim light from the sunset
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1.5);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255,170,110,0.7)';
-    ctx.stroke();
-    // distant lava rivers glowing in the valleys
-    const rng = makeRng(52);
-    for (let i = 0; i < 5; i++) {
-      const x0 = rng() * w;
-      const y0 = h - 30 - rng() * 50;
-      wrapDraw(w, x0, 160, (xx) => {
-        ctx.beginPath();
-        ctx.moveTo(xx - 140, y0 + 10);
-        ctx.bezierCurveTo(xx - 60, y0 - 6, xx + 40, y0 + 14, xx + 140, y0);
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = 'rgba(255,110,40,0.45)';
-        ctx.stroke();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = 'rgba(255,210,120,0.85)';
-        ctx.stroke();
-      });
-    }
+    // sunlit crags: the low sun sits on the left, so the left flanks glow
+    const rng = makeRng(51);
+    const peaks: Peak[] = [];
+    for (let x = 30; x < w; x += 100 + rng() * 120) peaks.push({ x, top: 40 + rng() * 140, half: 90 + rng() * 80 });
+    mountainRange(
+      ctx,
+      w,
+      h,
+      peaks,
+      {
+        body: ['#94466a', '#5e2a46'],
+        lit: 'rgba(255,190,140,0.2)',
+        glow: 'rgba(255,110,60,0.4)',
+        side: -1,
+        detail: (x, p) => {
+          const r = makeRng(Math.floor(p.x * 7919) + 52); // per peak, so wrapped copies match
+          if (r() < 0.35) lavaCrack(ctx, x + (r() - 0.5) * p.half * 0.5, p.top + (h - p.top) * (0.35 + r() * 0.2), (h - p.top) * 0.7, r() < 0.5 ? -0.5 : 0.5, r, 0.75, true, 0.75);
+        },
+      },
+      rng,
+    );
     ctx.fillStyle = linear(ctx, 0, h * 0.5, 0, h, [[0, 'rgba(255,90,50,0)'], [1, 'rgba(255,100,60,0.3)']]);
     ctx.fillRect(0, 0, w, h);
   }, 1.5);
@@ -333,8 +323,8 @@ function ridgeLayers(): LayerArt[] {
     }
     ctx.beginPath();
     for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255,140,90,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255,140,90,0.22)';
     ctx.stroke();
     // dead trees
     ctx.strokeStyle = '#2a1220';
@@ -426,17 +416,22 @@ function groveLayers(): LayerArt[] {
     const rng = makeRng(81);
     const f = ridgeLine(w, 250, 50, 4, 81);
     for (let i = 0; i < 10; i++) {
+      // every wrapped copy must be identical, so each tree gets its own seed and scale up front
       const x = (i / 10) * w + rng() * 60;
-      wrapDraw(w, x, 70, (xx) => blossomTree(ctx, xx, f(xx) + 12, 0.9 + rng() * 0.4, rng, true));
+      const sc = 0.9 + rng() * 0.4;
+      const seed = Math.floor(rng() * 1e9);
+      wrapDraw(w, x, 60 * sc, (xx) => blossomTree(ctx, xx, f(xx) + 12, sc, makeRng(seed), true));
     }
     fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#4a3a6a'], [1, '#2a2048']]));
   }, 1.5);
-  const near = paintWorld(1200, 300, (ctx, w, h) => {
+  const near = paintWorld(1200, 340, (ctx, w, h) => {
     const rng = makeRng(91);
-    const f = ridgeLine(w, 250, 30, 5, 91);
+    const f = ridgeLine(w, 290, 30, 5, 91);
     for (let i = 0; i < 6; i++) {
       const x = (i / 6) * w + rng() * 80;
-      wrapDraw(w, x, 90, (xx) => blossomTree(ctx, xx, f(xx) + 10, 1.5 + rng() * 0.5, rng, false));
+      const sc = 1.5 + rng() * 0.5;
+      const seed = Math.floor(rng() * 1e9);
+      wrapDraw(w, x, 60 * sc, (xx) => blossomTree(ctx, xx, f(xx) + 10, sc, makeRng(seed), false));
     }
     fillSilhouette(ctx, w, h, f, linear(ctx, 0, 220, 0, h, [[0, '#3a5a4a'], [1, '#1f3a30']]));
     // stone lanterns with warm light
@@ -463,7 +458,7 @@ function groveLayers(): LayerArt[] {
   return [
     { canvas: far, w: 1600, h: 320, baseY: 40, parallax: 0.07, z: -90 },
     { canvas: mid, w: 1400, h: 300, baseY: 0, parallax: 0.24, z: -80 },
-    { canvas: near, w: 1200, h: 300, baseY: -20, parallax: 0.48, z: -70 },
+    { canvas: near, w: 1200, h: 340, baseY: -20, parallax: 0.48, z: -70 },
   ];
 }
 
@@ -578,7 +573,6 @@ function peakLayers(): LayerArt[] {
 
   const mid = paintWorld(1500, 320, (ctx, w, h) => {
     const rng = makeRng(111);
-    const cracks = makeRng(112);
     const peaks: Peak[] = [];
     for (let x = 30; x < w; x += 95 + rng() * 120) peaks.push({ x, top: 50 + rng() * 150, half: 85 + rng() * 75 });
     mountainRange(
@@ -592,7 +586,8 @@ function peakLayers(): LayerArt[] {
         glow: 'rgba(255,90,30,0.42)',
         side: -1,
         detail: (x, p) => {
-          if (cracks() < 0.4) lavaCrack(ctx, x + (cracks() - 0.5) * p.half * 0.5, p.top + (h - p.top) * (0.3 + cracks() * 0.2), (h - p.top) * 0.75, cracks() < 0.5 ? -0.5 : 0.5, cracks, 0.75, true, 0.8);
+          const r = makeRng(Math.floor(p.x * 7919) + 112); // per peak, so wrapped copies match
+          if (r() < 0.4) lavaCrack(ctx, x + (r() - 0.5) * p.half * 0.5, p.top + (h - p.top) * (0.3 + r() * 0.2), (h - p.top) * 0.75, r() < 0.5 ? -0.5 : 0.5, r, 0.75, true, 0.8);
         },
       },
       rng,
@@ -677,18 +672,21 @@ function peakLayers(): LayerArt[] {
 // ------------------------------------------------------------------ banana factory
 
 function factoryLayers(): LayerArt[] {
-  const wall = paintWorld(1024, 640, (ctx, w, h) => {
+  const wall = paintWorld(1056, 640, (ctx, w, h) => {
     const rng = makeRng(131);
     ctx.fillStyle = linear(ctx, 0, 0, 0, h, [[0, '#2a1a14'], [0.5, '#4a2e1e'], [1, '#2e1c12']]);
     ctx.fillRect(0, 0, w, h);
-    // bricks
+    // bricks: exactly 22 per row so the wall tiles, each brick painted once and wrapped
     for (let y = 0; y < h; y += 22) {
       const off = (y / 22) % 2 ? 24 : 0;
-      for (let x = -48; x < w + 48; x += 48) {
+      for (let i = 0; i < w / 48; i++) {
         const c = mix('#6a3a26', '#8a4e30', rng());
-        roundRect(ctx, x + off + 1.5, y + 1.5, 45, 19, 3);
-        ctx.fillStyle = shade(c.startsWith('rgb') ? '#7a4428' : c, (rng() - 0.5) * 0.2);
-        ctx.fill();
+        const fill = shade(c.startsWith('rgb') ? '#7a4428' : c, (rng() - 0.5) * 0.2);
+        wrapDraw(w, i * 48 + off + 24, 26, (xc) => {
+          roundRect(ctx, xc - 24 + 1.5, y + 1.5, 45, 19, 3);
+          ctx.fillStyle = fill;
+          ctx.fill();
+        });
       }
     }
     ctx.fillStyle = 'rgba(20,10,6,0.35)';
@@ -742,7 +740,7 @@ function factoryLayers(): LayerArt[] {
     const rng = makeRng(141);
     // tanks and pipes silhouettes
     for (let i = 0; i < 5; i++) {
-      const x = 60 + i * 260 + rng() * 40;
+      const x = 60 + i * 250 + rng() * 30;
       const tw = 120 + rng() * 40;
       const th = 180 + rng() * 120;
       roundRect(ctx, x, h - th, tw, th, [40, 40, 6, 6]);
@@ -768,18 +766,28 @@ function factoryLayers(): LayerArt[] {
     }
     ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
+      // each pipe dips and comes back up, so it leaves the tile at the height it entered
       const y = 70 + i * 70;
+      const a = w * (0.1 + rng() * 0.25);
+      const b = a + 60 + w * (0.15 + rng() * 0.3);
+      const pts: [number, number][] = [[-20, y], [a, y], [a + 60, y + 60], [b, y + 60], [b + 60, y], [w + 20, y]];
+      ctx.beginPath();
+      pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.lineJoin = 'round';
       ctx.lineWidth = 16;
       ctx.strokeStyle = '#2a1c16';
-      ctx.beginPath();
-      ctx.moveTo(-20, y);
-      ctx.lineTo(w * (0.3 + rng() * 0.4), y);
-      ctx.lineTo(w * (0.3 + rng() * 0.4) + 60, y + 60);
-      ctx.lineTo(w + 20, y + 60);
       ctx.stroke();
       ctx.lineWidth = 6;
       ctx.strokeStyle = 'rgba(255,200,120,0.15)';
       ctx.stroke();
+      // flanges where the straight runs meet the bends
+      for (const [fx, fy] of [[a - 8, y], [a + 68, y + 60], [b - 8, y + 60], [b + 68, y]] as const) {
+        roundRect(ctx, fx - 4, fy - 12, 8, 24, 2);
+        ctx.fillStyle = '#3a2a20';
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,200,120,0.25)';
+        ctx.fillRect(fx - 4, fy - 12, 2, 24);
+      }
     }
   }, 1.2);
   const near = paintWorld(1100, 220, (ctx, w, h) => {
@@ -790,7 +798,7 @@ function factoryLayers(): LayerArt[] {
       for (let k = 0; k < stack; k++) {
         const cw = 60;
         const y = h - (k + 1) * 44;
-        wrapDraw(w, x, 40, (xx) => {
+        wrapDraw(w, x, 48, (xx) => {
           roundRect(ctx, xx - cw / 2 + k * 6, y, cw, 42, 3);
           ctx.fillStyle = shade('#5a3a22', -0.1 * k);
           ctx.fill();
@@ -804,7 +812,7 @@ function factoryLayers(): LayerArt[] {
     }
   }, 1.5);
   return [
-    { canvas: wall, w: 1024, h: 640, baseY: -60, parallax: 0.1, z: -90 },
+    { canvas: wall, w: 1056, h: 640, baseY: -60, parallax: 0.1, z: -90 },
     { canvas: mid, w: 1300, h: 420, baseY: -30, parallax: 0.3, z: -80 },
     { canvas: near, w: 1100, h: 220, baseY: -30, parallax: 0.55, z: -70 },
   ];

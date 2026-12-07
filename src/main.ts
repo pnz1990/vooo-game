@@ -1,5 +1,6 @@
 import './style.css';
 import { Game } from './game/game';
+import { decorClipping, layerSeams } from './render/art/probe';
 import type { Tape } from '../tests/bot/tape';
 
 declare global {
@@ -12,6 +13,7 @@ declare global {
       pause(): void;
       seek(tape: Tape, frame: number): void;
       unfreeze(): void;
+      art: { layerSeams: typeof layerSeams; decorClipping: typeof decorClipping };
     };
   }
 }
@@ -32,6 +34,7 @@ function boot(): void {
       unfreeze: () => {
         game.frozen = false;
       },
+      art: { layerSeams, decorClipping },
     };
     if (bootEl) {
       bootEl.style.opacity = '0';
