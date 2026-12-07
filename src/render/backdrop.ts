@@ -5,7 +5,7 @@ import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
 import { LOOKS, type Look } from './look';
 import { FG_H, FG_W, paintForeground, paintMist } from './art/foreground';
-import { paintCanopyFrame } from './art/scenes';
+import { paintCanopyFrame, paintRockFrame } from './art/scenes';
 
 const layerVert = /* glsl */ `
 uniform vec2 uRepeat; uniform vec2 uOffset;
@@ -243,7 +243,7 @@ export class Backdrop {
       this.fg = { mesh, tex };
     }
     if (look.canopy) {
-      const tex = canvasTexture(paintCanopyFrame(look.canopy.shadow, look.canopy.lit), true);
+      const tex = canvasTexture((look.canopy.rock ? paintRockFrame : paintCanopyFrame)(look.canopy.shadow, look.canopy.lit), true);
       tex.wrapS = THREE.RepeatWrapping;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.95 }));
       mesh.position.z = 29;
@@ -253,9 +253,9 @@ export class Backdrop {
     }
 
     // clouds or other drifting background objects
-    if (t.id === 'ridge' || t.id === 'grove') {
-      const tint = t.id === 'ridge' ? '#ffc0a8' : '#d8b8e8';
-      const shadow = t.id === 'ridge' ? '#c46a7a' : '#8a6aa8';
+    if (t.id === 'grove') {
+      const tint = '#d8b8e8';
+      const shadow = '#8a6aa8';
       for (let i = 0; i < 9; i++) {
         const tex = canvasTexture(cloudCanvas(100 + i, tint, shadow));
         const s = new Sprite2D(tex, undefined, undefined, { opacity: 0.7 });

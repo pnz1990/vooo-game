@@ -6,6 +6,11 @@ import { makeRng } from '../../sim/rng';
 import { fbm1, mix, paintWorld, shade, type Ctx } from '../paint';
 import type { LayerArt } from './backgrounds';
 import {
+  archPath,
+  deadTree,
+  emberPlant,
+  glowCrack,
+  spirePath,
   canopy,
   fern,
   glow,
@@ -25,7 +30,8 @@ import {
 /** Horizontally tileable noise skyline. */
 export function skyline(w: number, base: number, amp: number, freq: number, seed: number, octaves = 4): (x: number) => number {
   return (x: number) => {
-    const t = x / w;
+    // periodic everywhere: wrapped copies of a feature drawn past either edge sit on the same ground
+    const t = (((x / w) % 1) + 1) % 1;
     const u = t * freq;
     const v = fbm1(u, seed, octaves) * (1 - t) + fbm1(u - freq, seed, octaves) * t;
     return base - v * amp;
@@ -288,6 +294,213 @@ function grapeBunches(ctx: Ctx, cx: number, y: number, spread: number, r: () => 
       }
     });
   }
+}
+
+// ------------------------------------------------------------------ Strawblaze Volcano: a burning caldera
+
+const VOLCANO = {
+  haze: '#e8865a',
+  rock: { lit: '#b06a4a', base: '#4a2228', dark: '#12060e', rim: '#ffc888' } as Pal,
+  ash: { lit: '#e0a868', base: '#7a4a30', dark: '#241012', rim: '#ffe0a0' } as Pal,
+  lava: '#ff8a2a',
+  ember: '#ffb040',
+};
+
+export function volcanoLayers(): LayerArt[] {
+  const rockTex = noiseTexture(256, 6, 81, 5, 2.5);
+  const L: SceneLayer[] = [
+    // 0: the volcano itself, far away in the heat haze, lava running down its flanks
+    {
+      w: 2048,
+      h: 620,
+      baseY: -60,
+      parallax: 0.03,
+      haze: 0.72,
+      scale: 0.5,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(801);
+        const cone = (x: number) => {
+          const c = w * 0.55;
+          const d = Math.abs(((((x - c) % w) + w * 1.5) % w) - w / 2);
+          const ridge = skyline(w, 0, 40, 6, 802)(x);
+          return Math.min(h - 120 + ridge, 150 + Math.max(0, d - 70) * 0.62 + ridge * 0.5);
+        };
+        paintShape(ctx, skylinePath(cone, 0, w, h), { top: pal(VOLCANO.rock).base, bottom: pal(VOLCANO.rock).dark, y0: 140, y1: h, tex: rockTex, texAlpha: 0.35 });
+        for (let i = 0; i < 6; i++) glowCrack(ctx, w * 0.55 + (rng() - 0.5) * 80, 160, 200 + rng() * 200, Math.PI / 2 + (rng() - 0.5) * 1.2, makeRng(810 + i), VOLCANO.lava, 2.5);
+        glow(ctx, w * 0.55, 150, 140, VOLCANO.lava, 0.5);
+        // a smoke plume
+        for (let i = 0; i < 14; i++) {
+          const py = 140 - i * 12;
+          const px = w * 0.55 + i * i * 1.6;
+          glow(ctx, px, py, 40 + i * 6, mix('#5a3a40', VOLCANO.haze, 0.5), 0.35);
+        }
+      },
+    },
+    // 1: a far wall of jagged spires with glowing seams
+    {
+      w: 2048,
+      h: 560,
+      baseY: -40,
+      parallax: 0.08,
+      haze: 0.55,
+      scale: 0.6,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(821);
+        const f = skyline(w, h - 100, 70, 5, 822);
+        const rock = pal(VOLCANO.rock);
+        for (let i = 0; i < 12; i++) {
+          const x = (i / 12) * w + rng() * 80;
+          const sh = 180 + rng() * 240;
+          const sw = 40 + rng() * 50;
+          const seed = 830 + i;
+          wrap(w, x, sw * 2, (xx) => {
+            const r = makeRng(seed);
+            const p = spirePath(xx, f(xx) + 30, sh, sw, r);
+            paintShape(ctx, p, { top: rock.base, bottom: rock.dark, y0: f(xx) - sh, y1: f(xx) + 30, tex: rockTex, texAlpha: 0.4, rim: rock.rim, rimWidth: 3, rimAlpha: 0.5 });
+            glowCrack(ctx, xx + (r() - 0.5) * sw * 0.5, f(xx) - sh * 0.4, sh * 0.5, Math.PI / 2, r, VOLCANO.lava, 1.4);
+          });
+        }
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.base, bottom: rock.dark, y0: h - 170, y1: h, tex: rockTex, texAlpha: 0.4 });
+      },
+    },
+    // 2: stone arches, dead trees and a lava river glowing in the hollows
+    {
+      w: 1792,
+      h: 600,
+      baseY: -40,
+      parallax: 0.16,
+      haze: 0.36,
+      scale: 0.75,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(841);
+        const f = skyline(w, h - 80, 50, 4, 842);
+        const rock = pal(VOLCANO.rock);
+        for (let i = 0; i < 3; i++) {
+          const x = ((i + 0.5) / 3) * w + (rng() - 0.5) * 160;
+          const span = 160 + rng() * 120;
+          const ah = 170 + rng() * 120;
+          const seed = 850 + i;
+          wrap(w, x, span * 1.3, (xx) => {
+            const r = makeRng(seed);
+            glow(ctx, xx, f(xx) - 10, span * 0.8, VOLCANO.lava, 0.45);
+            const p = archPath(xx, f(xx) + 20, span, ah, 40 + r() * 20, r);
+            paintShape(ctx, p, { top: rock.lit, bottom: rock.dark, y0: f(xx) - ah - 60, y1: f(xx) + 20, tex: rockTex, texAlpha: 0.45, rim: rock.rim, rimWidth: 5, rimAlpha: 0.55 });
+          });
+        }
+        for (let i = 0; i < 7; i++) {
+          const x = rng() * w;
+          const th = 90 + rng() * 80;
+          const seed = 860 + i;
+          wrap(w, x, th * 1.6, (xx) => deadTree(ctx, xx, f(xx) + 6, th, makeRng(seed), rock.dark));
+        }
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(VOLCANO.ash).base, bottom: rock.dark, y0: h - 130, y1: h, tex: rockTex, texAlpha: 0.45, rim: rock.rim, rimWidth: 4, rimAlpha: 0.6 });
+      },
+    },
+    // 3: near basalt pillars, dark, lit hot from below
+    {
+      w: 1536,
+      h: 640,
+      baseY: -30,
+      parallax: 0.27,
+      haze: 0.18,
+      scale: 0.9,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(871);
+        const f = skyline(w, h - 60, 40, 4, 872);
+        const rock = pal(VOLCANO.rock);
+        for (let i = 0; i < 6; i++) {
+          const x = (i / 6) * w + rng() * 100;
+          const sh = 240 + rng() * 260;
+          const sw = 50 + rng() * 40;
+          const seed = 880 + i;
+          wrap(w, x, sw * 2, (xx) => {
+            const r = makeRng(seed);
+            const p = spirePath(xx, f(xx) + 20, sh, sw, r);
+            paintShape(ctx, p, { top: rock.base, bottom: rock.dark, y0: f(xx) - sh, y1: f(xx) + 20, tex: rockTex, texAlpha: 0.5, rim: rock.rim, rimWidth: 4, rimAlpha: 0.45 });
+            // heat from the ground lights the base
+            ctx.save();
+            ctx.clip(p);
+            const g = ctx.createLinearGradient(0, f(xx) - 120, 0, f(xx) + 20);
+            g.addColorStop(0, 'rgba(255,120,40,0)');
+            g.addColorStop(1, 'rgba(255,120,40,0.45)');
+            ctx.fillStyle = g;
+            ctx.fillRect(xx - sw * 2, f(xx) - 120, sw * 4, 140);
+            ctx.restore();
+          });
+        }
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(VOLCANO.ash).base, bottom: rock.dark, y0: h - 110, y1: h, tex: rockTex, texAlpha: 0.5, rim: VOLCANO.ember, rimWidth: 3, rimAlpha: 0.6 });
+      },
+    },
+    // 4: scorched undergrowth with ember plants
+    {
+      w: 1280,
+      h: 300,
+      baseY: -40,
+      parallax: 0.42,
+      haze: 0.06,
+      scale: 1,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(891);
+        const f = skyline(w, h - 90, 50, 5, 892);
+        const rock = pal(VOLCANO.rock);
+        for (let i = 0; i < 10; i++) {
+          const x = rng() * w;
+          const sw = 30 + rng() * 40;
+          const sh = 40 + rng() * 60;
+          const seed = 895 + i;
+          wrap(w, x, sw * 2, (xx) => {
+            const p = spirePath(xx, f(xx) + 10, sh, sw, makeRng(seed));
+            paintShape(ctx, p, { top: rock.base, bottom: rock.dark, y0: f(xx) - sh, y1: f(xx) + 10, tex: rockTex, texAlpha: 0.5, rim: rock.rim, rimWidth: 3, rimAlpha: 0.5 });
+          });
+        }
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.base, bottom: rock.dark, y0: h - 120, y1: h, tex: rockTex, texAlpha: 0.5, rim: VOLCANO.ember, rimWidth: 3, rimAlpha: 0.6 });
+        for (let i = 0; i < 16; i++) {
+          const x = rng() * w;
+          const ph = 20 + rng() * 26;
+          const seed = 900 + i;
+          wrap(w, x, 30, (xx) => emberPlant(ctx, xx, f(xx) + 8, ph, makeRng(seed), rock.dark, VOLCANO.ember));
+        }
+        for (let i = 0; i < 6; i++) {
+          const x = rng() * w;
+          const seed = 920 + i;
+          wrap(w, x, 140, (xx) => deadTree(ctx, xx, f(xx) + 6, 50 + makeRng(seed)() * 30, makeRng(seed), rock.dark));
+        }
+      },
+    },
+  ];
+  return build(L, VOLCANO.haze);
+}
+
+/** A rock ceiling framing the top of the screen: stalactites and hanging roots, nearly black. */
+export function paintRockFrame(shadow: string, lit: string): HTMLCanvasElement {
+  const W = 1792;
+  const H = 260;
+  return paintWorld(W, H, (ctx) => {
+    const rng = makeRng(5505);
+    const f = skyline(W, 40, 40, 7, 5506);
+    const p = new Path2D();
+    p.moveTo(0, 0);
+    for (let x = 0; x <= W; x += 6) p.lineTo(x, f(x));
+    p.lineTo(W, 0);
+    p.closePath();
+    paintShape(ctx, p, { top: shadow, bottom: mix(shadow, lit, 0.25), y0: 0, y1: 80, x0: 0, x1: W });
+    for (let i = 0; i < 22; i++) {
+      const x = rng() * W;
+      const sh = 40 + rng() * 120;
+      const sw = 10 + rng() * 22;
+      const seed = 5510 + i;
+      wrap(W, x, sw * 2, (xx) => {
+        // stalactite: a spire flipped to hang from the ceiling
+        ctx.save();
+        ctx.translate(xx, f(xx) - 4);
+        ctx.scale(1, -1);
+        const q = spirePath(0, 0, sh, sw, makeRng(seed));
+        paintShape(ctx, q, { top: mix(shadow, lit, 0.3), bottom: shadow, y0: -sh, y1: 0, x0: -sw * 2, x1: sw * 2 });
+        ctx.restore();
+      });
+    }
+    hangingStrands(ctx, 0, W, 30, rng, shadow, 30, [30, 110], false);
+  }, 0.35);
 }
 
 /** Canopy framing the top of the screen: dark leaf masses and hanging moss, out of focus. */

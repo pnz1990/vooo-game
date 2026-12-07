@@ -1,7 +1,7 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { forestLayers, jungleWoodsLayers } from './scenes';
+import { forestLayers, jungleWoodsLayers, volcanoLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
@@ -182,127 +182,6 @@ function mountainRange(
 // ------------------------------------------------------------------ meadow
 
 // ------------------------------------------------------------------ lava ridge
-
-function ridgeLayers(): LayerArt[] {
-  const far = paintWorld(2000, 420, (ctx, w, h) => {
-    const f = ridgeLine(w, 360, 120, 5, 41, 0.4);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 220, 0, h, [[0, '#b0507a'], [1, '#e07a7a']]));
-    // the volcano, placed where the slow parallax actually brings it into view
-    const vx = 560;
-    ctx.beginPath();
-    ctx.moveTo(vx - 420, h);
-    ctx.quadraticCurveTo(vx - 160, 210, vx - 60, 110);
-    ctx.lineTo(vx + 60, 110);
-    ctx.quadraticCurveTo(vx + 160, 210, vx + 420, h);
-    ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 110, 0, h, [[0, '#7a3058'], [1, '#c0607a']]);
-    ctx.fill();
-    // smoke plume
-    const rng = makeRng(43);
-    for (let i = 0; i < 18; i++) {
-      const u = i / 17;
-      const px = vx + Math.sin(u * 3) * 40 + u * 120 + (rng() - 0.5) * 20;
-      const py = 100 - u * 110;
-      const r = 26 + u * 40;
-      ctx.fillStyle = radial(ctx, px, py, 0, r, [[0, `rgba(110,60,90,${0.42 - u * 0.28})`], [0.6, `rgba(110,60,90,${0.26 - u * 0.17})`], [1, 'rgba(110,60,90,0)']]);
-      ctx.fillRect(px - r, py - r, r * 2, r * 2);
-      const wr = r * 0.75;
-      ctx.fillStyle = radial(ctx, px, py + r * 0.3, 0, wr, [[0, `rgba(255,140,90,${0.35 * (1 - u) ** 1.5})`], [1, 'rgba(255,130,80,0)']]);
-      ctx.fillRect(px - wr, py + r * 0.3 - wr, wr * 2, wr * 2);
-    }
-    // crater glow + lava rivulets
-    ctx.fillStyle = radial(ctx, vx, 112, 4, 120, [[0, 'rgba(255,220,120,0.95)'], [0.3, 'rgba(255,120,40,0.6)'], [1, 'rgba(255,80,40,0)']]);
-    ctx.fillRect(vx - 140, 0, 280, 240);
-    const lava = makeRng(44);
-    for (const [dx, len, dir] of [[-30, 170, -0.8], [0, 140, -0.2], [20, 210, 0.5], [45, 130, 0.9]]) lavaCrack(ctx, vx + dx * 0.6, 114, len, dir, lava, 0.85, true, 0.7);
-    // warm haze at the horizon
-    ctx.fillStyle = linear(ctx, 0, h * 0.6, 0, h, [[0, 'rgba(255,140,110,0)'], [1, 'rgba(255,150,110,0.45)']]);
-    ctx.fillRect(0, 0, w, h);
-  }, 1);
-  const mid = paintWorld(1500, 300, (ctx, w, h) => {
-    // sunlit crags: the low sun sits on the left, so the left flanks glow
-    const rng = makeRng(51);
-    const peaks: Peak[] = [];
-    for (let x = 30; x < w; x += 100 + rng() * 120) peaks.push({ x, top: 40 + rng() * 140, half: 90 + rng() * 80 });
-    mountainRange(
-      ctx,
-      w,
-      h,
-      peaks,
-      {
-        body: ['#94466a', '#5e2a46'],
-        lit: 'rgba(255,190,140,0.2)',
-        glow: 'rgba(255,110,60,0.4)',
-        side: -1,
-        detail: (x, p) => {
-          const r = makeRng(Math.floor(p.x * 7919) + 52); // per peak, so wrapped copies match
-          if (r() < 0.35) lavaCrack(ctx, x + (r() - 0.5) * p.half * 0.5, p.top + (h - p.top) * (0.35 + r() * 0.2), (h - p.top) * 0.7, r() < 0.5 ? -0.5 : 0.5, r, 0.75, true, 0.75);
-        },
-      },
-      rng,
-    );
-    ctx.fillStyle = linear(ctx, 0, h * 0.5, 0, h, [[0, 'rgba(255,90,50,0)'], [1, 'rgba(255,100,60,0.3)']]);
-    ctx.fillRect(0, 0, w, h);
-  }, 1.5);
-  const near = paintWorld(1200, 260, (ctx, w, h) => {
-    const rng = makeRng(61);
-    const f = ridgeLine(w, 200, 60, 5, 61);
-    const fill = linear(ctx, 0, 80, 0, h, [[0, '#4a2034'], [1, '#2a1220']]);
-    fillSilhouette(ctx, w, h, f, fill);
-    for (let i = 0; i < 9; i++) {
-      const x = rng() * w;
-      const sh = 60 + rng() * 120;
-      wrapDraw(w, x, 30, (xx) => {
-        ctx.beginPath();
-        ctx.moveTo(xx - 18, f(xx) + 8);
-        ctx.lineTo(xx - 4, f(xx) - sh);
-        ctx.lineTo(xx + 6, f(xx) - sh * 0.7);
-        ctx.lineTo(xx + 18, f(xx) + 8);
-        ctx.closePath();
-        ctx.fillStyle = fill;
-        ctx.fill();
-        // sunset rim on the lit edge
-        ctx.beginPath();
-        ctx.moveTo(xx - 4, f(xx) - sh);
-        ctx.lineTo(xx - 18, f(xx) + 8);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255,150,100,0.45)';
-        ctx.stroke();
-      });
-    }
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = 'rgba(255,140,90,0.22)';
-    ctx.stroke();
-    // dead trees
-    ctx.strokeStyle = '#2a1220';
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-      const x = rng() * w;
-      const y = f(x) + 4;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + 4, y - 70);
-      ctx.moveTo(x + 2, y - 40);
-      ctx.lineTo(x - 18, y - 62);
-      ctx.moveTo(x + 3, y - 55);
-      ctx.lineTo(x + 22, y - 76);
-      ctx.stroke();
-    }
-    // lava light rising from below
-    ctx.fillStyle = linear(ctx, 0, h * 0.55, 0, h, [[0, 'rgba(255,90,40,0)'], [1, 'rgba(255,100,40,0.35)']]);
-    ctx.fillRect(0, 0, w, h);
-  }, 1.5);
-  return [
-    { canvas: far, w: 2000, h: 420, baseY: 20, parallax: 0.06, z: -90 },
-    { canvas: mid, w: 1500, h: 300, baseY: -10, parallax: 0.22, z: -80 },
-    { canvas: near, w: 1200, h: 260, baseY: -30, parallax: 0.45, z: -70 },
-  ];
-}
-
-// ------------------------------------------------------------------ cherry grove
 
 export function blossomTree(ctx: Ctx, x: number, ground: number, s: number, rng: () => number, dark: boolean): void {
   ctx.lineCap = 'round';
@@ -828,7 +707,7 @@ export function buildLayers(t: Theme): LayerArt[] {
     case 'meadow':
       return forestLayers();
     case 'ridge':
-      return ridgeLayers();
+      return volcanoLayers();
     case 'grove':
       return groveLayers();
     case 'peak':

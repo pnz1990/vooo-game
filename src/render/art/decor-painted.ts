@@ -3,7 +3,7 @@
 import { makeRng } from '../../sim/rng';
 import { mix, paintWorld } from '../paint';
 import type { DecorArt } from './decor';
-import { canopy, fern, glow, glowCaps, grassTuft, hangingStrands, paintShape, blobPath, trunk, type Pal } from './painterly';
+import { canopy, deadTree, emberPlant, fern, glow, glowCaps, grassTuft, hangingStrands, paintShape, blobPath, trunk, type Pal } from './painterly';
 
 interface DecorPalette {
   leaf: Pal;
@@ -24,6 +24,15 @@ const PALETTES: Record<string, DecorPalette> = {
     berryGlow: '#ff6a8a',
     cap: '#9ef0ff',
     bell: '#fff2a0',
+  },
+  ridge: {
+    leaf: { lit: '#f0c870', base: '#9a6a2e', dark: '#3a1e12', rim: '#ffe4a0' },
+    bark: { lit: '#7a4a3a', base: '#3a1e1e', dark: '#10060a', rim: '#ffc080' },
+    stone: { lit: '#9a6050', base: '#46242a', dark: '#12060c', rim: '#ffc888' },
+    berry: '#ff8a2a',
+    berryGlow: '#ffb040',
+    cap: '#ff9a3a',
+    bell: '#ffd070',
   },
   jungle: {
     leaf: { lit: '#a8f4a0', base: '#2a8a6a', dark: '#0c2a36', rim: '#d8ffc0' },
@@ -140,6 +149,35 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
         for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 40, h - 2, 18, r, LEAF.base, LEAF.lit);
       }, 3);
       return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: P.bell, intensity: 0.45 }] };
+    }
+    case 'deadtree': {
+      const w = 220;
+      const h = 210;
+      return {
+        w,
+        h,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 7);
+          deadTree(ctx, w / 2, h - 4, h * 0.62, r, BARK.dark);
+          for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 50, h - 2, 12, r, LEAF.base, LEAF.lit);
+        }, 2),
+      };
+    }
+    case 'embers': {
+      const w = 90;
+      const h = 70;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 8);
+          emberPlant(ctx, w / 2 - 12, h - 2, 46, r, BARK.dark, P.berryGlow);
+          emberPlant(ctx, w / 2 + 14, h - 2, 38, r, BARK.dark, P.cap);
+          for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 50, h - 2, 14, r, LEAF.base, LEAF.lit);
+        }, 3),
+        glows: [{ x: 0, y: 36, r: 60, color: P.berryGlow, intensity: 0.5 }],
+      };
     }
     case 'mossstones': {
       const w = 150;

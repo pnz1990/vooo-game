@@ -493,3 +493,106 @@ export function wrap(w: number, x: number, r: number, draw: (x: number) => void)
   if (x - r < 0) draw(x + w);
   if (x + r > w) draw(x - w);
 }
+
+// ------------------------------------------------------------------ rock forms
+
+/** A jagged rock spire: an irregular polygon narrowing to a broken tip. */
+export function spirePath(x: number, ground: number, h: number, w: number, rng: () => number): Path2D {
+  const p = new Path2D();
+  const lean = (rng() - 0.5) * w * 0.8;
+  const steps = 6;
+  p.moveTo(x - w, ground + 4);
+  for (let i = 1; i <= steps; i++) {
+    const u = i / steps;
+    const half = w * (1 - u) * (0.75 + rng() * 0.5);
+    p.lineTo(x - half + lean * u + (rng() - 0.5) * w * 0.15, ground - h * u);
+  }
+  for (let i = steps; i >= 1; i--) {
+    const u = i / steps;
+    const half = w * (1 - u) * (0.75 + rng() * 0.5);
+    p.lineTo(x + half + lean * u + (rng() - 0.5) * w * 0.15, ground - h * u + (i === steps ? h * 0.06 : 0));
+  }
+  p.lineTo(x + w, ground + 4);
+  p.closePath();
+  return p;
+}
+
+/** A natural stone arch between two pillars. */
+export function archPath(x: number, ground: number, span: number, h: number, thick: number, rng: () => number): Path2D {
+  const p = new Path2D();
+  const l = x - span / 2;
+  const r = x + span / 2;
+  const leg = thick * (0.9 + rng() * 0.4);
+  p.moveTo(l - leg, ground + 4);
+  p.bezierCurveTo(l - leg * 1.1, ground - h * 0.6, l - leg * 0.4, ground - h - thick, x, ground - h - thick * (0.9 + rng() * 0.3));
+  p.bezierCurveTo(r + leg * 0.4, ground - h - thick, r + leg * 1.1, ground - h * 0.6, r + leg, ground + 4);
+  p.lineTo(r, ground + 4);
+  p.bezierCurveTo(r, ground - h * 0.5, r - span * 0.15, ground - h, x, ground - h);
+  p.bezierCurveTo(l + span * 0.15, ground - h, l, ground - h * 0.5, l, ground + 4);
+  p.closePath();
+  return p;
+}
+
+/** A bare, twisted dead tree: branching strokes that taper. */
+export function deadTree(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, color: string): void {
+  const branch = (bx: number, by: number, ang: number, len: number, w: number, depth: number) => {
+    const ex = bx + Math.cos(ang) * len;
+    const ey = by + Math.sin(ang) * len;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo((bx + ex) / 2 + (rng() - 0.5) * len * 0.3, (by + ey) / 2, ex, ey);
+    ctx.stroke();
+    if (depth <= 0 || w < 0.8) return;
+    const n = 2 + (rng() < 0.3 ? 1 : 0);
+    for (let i = 0; i < n; i++) branch(ex, ey, ang + (rng() - 0.5) * 1.3, len * (0.55 + rng() * 0.2), w * 0.62, depth - 1);
+  };
+  branch(x, ground + 2, -Math.PI / 2 + (rng() - 0.5) * 0.3, h * 0.45, Math.max(2, h * 0.06), 4);
+}
+
+/** A glowing ember plant: thin dark stems ending in small burning buds. */
+export function emberPlant(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, stem: string, bud: string): void {
+  const n = 3 + Math.floor(rng() * 4);
+  for (let i = 0; i < n; i++) {
+    const sx = x + (rng() - 0.5) * h * 0.5;
+    const sh = h * (0.5 + rng() * 0.5);
+    const lean = (rng() - 0.5) * h * 0.5;
+    ctx.strokeStyle = stem;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, ground);
+    ctx.quadraticCurveTo(sx + lean * 0.3, ground - sh * 0.6, sx + lean, ground - sh);
+    ctx.stroke();
+    glow(ctx, sx + lean, ground - sh, 7, bud, 0.6);
+    ctx.fillStyle = mix(bud, '#ffffff', 0.4);
+    ctx.beginPath();
+    ctx.arc(sx + lean, ground - sh, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Glowing cracks: a branching line of light (lava veins, magic seams). */
+export function glowCrack(ctx: Ctx, x: number, y: number, len: number, ang: number, rng: () => number, color: string, width = 2): void {
+  ctx.save();
+  ctx.lineCap = 'round';
+  let px = x;
+  let py = y;
+  const pts: [number, number][] = [[px, py]];
+  for (let i = 0; i < 8; i++) {
+    ang += (rng() - 0.5) * 0.9;
+    px += Math.cos(ang) * (len / 8);
+    py += Math.sin(ang) * (len / 8);
+    pts.push([px, py]);
+  }
+  for (const [lw, a, c] of [[width * 5, 0.18, color], [width * 2.2, 0.45, color], [width * 0.8, 0.95, mix(color, '#ffffff', 0.6)]] as [number, number, string][]) {
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    pts.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy)));
+    ctx.stroke();
+  }
+  ctx.restore();
+}

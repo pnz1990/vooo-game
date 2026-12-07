@@ -21,7 +21,7 @@ export function decorKinds(t: Theme): string[] {
     case 'meadow':
       return PAINTED_DECOR;
     case 'ridge':
-      return ['spire', 'deadbush', 'vent', 'spire', 'deadbush', 'bones'];
+      return ['deadtree', 'embers', 'vent', 'mossstones', 'embers', 'deadtree'];
     case 'grove':
       return ['blossom', 'blossom', 'lantern', 'bush', 'lantern', 'stringlights'];
     case 'peak':

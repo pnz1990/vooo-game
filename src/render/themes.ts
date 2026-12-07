@@ -40,9 +40,9 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   ridge: {
     id: 'ridge',
-    sky: ['#3b2a6b', '#e2557a', '#ffb36b'],
-    celestial: { kind: 'sun', x: 0.25, y: 0.38, r: 60, color: '#ffd38a', glow: '#ff8a5a' },
-    stars: 0.15,
+    sky: ['#1c0a16', '#6e2a2a', '#e88a4a'],
+    celestial: { kind: 'sun', x: 0.22, y: 0.86, r: 12, color: '#ffe0b0', glow: '#ff7a3a' },
+    stars: 0,
     fog: '#e07a7a',
     grass: ['#d9b04a', '#a8822e', '#6b4f1c'],
     dirt: ['#7a4a3a', '#55302a', '#2e1a1a'],

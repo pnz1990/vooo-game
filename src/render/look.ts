@@ -31,7 +31,7 @@ export interface Look {
   /** Foreground silhouette set drawn in front of the play field. */
   foreground: ThemeId;
   /** Foliage framing the top of the screen (dark leaves and hanging moss). */
-  canopy?: { shadow: string; lit: string };
+  canopy?: { shadow: string; lit: string; rock?: boolean };
   /** Where the light shafts come from, in screen units (default: the sun or moon). */
   raySource?: [number, number];
 }
@@ -59,23 +59,25 @@ export const LOOKS: Record<ThemeId, Look> = {
     canopy: { shadow: '#071614', lit: '#5a8a4a' },
   },
   ridge: {
-    rays: 0.5,
-    rayColor: '#ffc890',
-    rayCount: 6,
-    haze: '#f0a08a',
-    hazeFar: 0.5,
-    mist: 0.3,
-    mistColor: '#ffc0a0',
-    shadow: '#1e0e1a',
+    rays: 0.55,
+    rayColor: '#ffb060',
+    rayCount: 4,
+    raySource: [0.58, 1.3],
+    haze: '#e8865a',
+    hazeFar: 0.1,
+    mist: 0.35,
+    mistColor: '#ffa070',
+    shadow: '#120408',
     rim: '#ffb060',
     rimStrength: 0.8,
-    lift: '#2a0e2a',
-    gain: '#ffe0b8',
-    contrast: 1.08,
-    saturation: 1.05,
-    bokeh: 0.5,
-    bokehColor: '#ffb060',
+    lift: '#1e0410',
+    gain: '#ffe4b8',
+    contrast: 1.14,
+    saturation: 1.1,
+    bokeh: 0.7,
+    bokehColor: '#ffb040',
     foreground: 'ridge',
+    canopy: { shadow: '#0c0306', lit: '#6a2a1a', rock: true },
   },
   grove: {
     rays: 0.45,
