@@ -38,6 +38,27 @@ function leaf(ctx: Ctx, x: number, h: number, tilt: number, w: number): void {
   ctx.restore();
 }
 
+/** A fern frond: an arching rib with paired leaflets shrinking toward the tip. */
+function frond(ctx: Ctx, x: number, len: number, tilt: number): void {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12;
+    pts.push([x + tilt * len * 0.7 * u + tilt * len * 0.25 * u * u, FG_H + 4 - len * u * (1 - 0.45 * u * Math.abs(tilt))]);
+  }
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  ctx.stroke();
+  for (let i = 2; i < pts.length; i++) {
+    const [px, py] = pts[i];
+    const r = 14 * (1 - i / pts.length) + 4;
+    ellipse(ctx, px - r * 0.8, py - 2, r, r * 0.4, -0.5);
+    ctx.fill();
+    ellipse(ctx, px + r * 0.8, py - 2, r, r * 0.4, 0.5);
+    ctx.fill();
+  }
+}
+
 function wrapX(x: number, r: number, draw: (x: number) => void): void {
   draw(x);
   if (x - r < 0) draw(x + FG_W);
@@ -139,6 +160,19 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         }
         break;
       }
+      case 'jungle': {
+        mounds(ctx, rng, 50);
+        // fern fronds arching out of the undergrowth
+        for (let i = 0; i < 6; i++) {
+          const x = 120 + i * 300 + rng() * 100;
+          const n = 4 + Math.floor(rng() * 3);
+          for (let k = 0; k < n; k++) {
+            const tilt = (k / (n - 1) - 0.5) * 2;
+            frond(ctx, x, 90 + rng() * 50, tilt);
+          }
+        }
+        break;
+      }
       case 'factory': {
         mounds(ctx, rng, 26);
         // girders, pipes and crates
@@ -189,7 +223,7 @@ export function paintMist(): HTMLCanvasElement {
       ctx.translate(0, 52);
       ctx.scale(1, 0.38);
       ctx.translate(0, -52);
-      ctx.fillRect(0, 0, 512, 96 / 0.38);
+      ctx.fillRect(0, -200, 512, 600);
       ctx.restore();
     }
   }, 0.5);

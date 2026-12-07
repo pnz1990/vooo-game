@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { LEVEL_COUNT } from '../../src/sim/levels';
+import { WORLDS } from '../../src/overworld/layout';
 import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap } from './helpers';
 
 test('boots to the title over the living world map, with no errors', async ({ page }) => {
@@ -140,7 +142,7 @@ test('the world map: only Berry Island is open at first, locked worlds refuse, s
   await page.locator('[data-screen=title] [data-role=play]').click();
   await expect(page.locator('[data-screen=map]')).toBeVisible();
   const st = await state(page);
-  expect(st.map.states).toEqual(['open', 'locked', 'locked', 'locked', 'soon', 'soon', 'soon', 'soon', 'soon', 'soon']);
+  expect(st.map.states).toEqual(WORLDS.map((_, i) => (i === 0 ? 'open' : i < LEVEL_COUNT ? 'locked' : 'soon')));
   await expect(page.locator('[data-screen=map] .map-hearts canvas')).toHaveCount(3);
   await expect(page.locator('[data-screen=map] .mc-chips')).toContainText('Heart Container');
   // world 2 is locked: Vooo stays put and says why

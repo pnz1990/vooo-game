@@ -1,9 +1,9 @@
 // Shared simulation types. Everything in WorldState is plain data so a world can be
 // cloned cheaply (used by the solver bot and tests).
 
-export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana';
-export type BossKind = 'strawberry' | 'cherry' | 'banana';
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape';
+export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape';
 
 export interface Rect {
   x: number; // left
@@ -90,7 +90,7 @@ export interface BossSpawn {
 export interface SignDef {
   x: number;
   y: number;
-  icon: 'move' | 'jump' | 'double' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft';
+  icon: 'move' | 'jump' | 'double' | 'triple' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft';
 }
 
 export interface CheckpointDef {
@@ -207,7 +207,7 @@ export interface PlayerState extends BodyState {
   queuedPress: boolean;
 }
 
-export type EnemyMode = 'walk' | 'windup' | 'squashed' | 'popped' | 'fallen';
+export type EnemyMode = 'walk' | 'windup' | 'roll' | 'squashed' | 'popped' | 'fallen';
 
 export interface EnemyState extends BodyState {
   id: number;
@@ -250,7 +250,7 @@ export interface BossState extends BodyState {
   homeX: number;
 }
 
-export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel';
+export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot';
 
 export interface ProjectileState extends Rect {
   id: number;
@@ -380,7 +380,7 @@ export type SimEvent =
   | { t: 'doubleJump'; x: number; y: number }
   | { t: 'land'; x: number; y: number; impact: number }
   | { t: 'step'; x: number; y: number }
-  | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel'; combo: number; score: number }
+  | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel' | 'grapeshot'; combo: number; score: number }
   | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
   | { t: 'enemyHop'; id: number }
   | { t: 'throw'; id: number; x: number; y: number }

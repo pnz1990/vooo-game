@@ -8,6 +8,7 @@ import type { EnemyKind, EnemySpawn, EnemyState } from '../types';
 import { strawbite } from './strawbite';
 import { cherrybomb } from './cherrybomb';
 import { bananaPatrol } from './banana';
+import { grapeGrumbler } from './grape';
 
 export interface EnemyBehavior {
   w: number;
@@ -32,6 +33,7 @@ export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
   strawberry: strawbite,
   cherry: cherrybomb,
   banana: bananaPatrol,
+  grape: grapeGrumbler,
 };
 
 export function createEnemy(e: EnemySpawn, id: number): EnemyState {

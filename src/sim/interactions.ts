@@ -126,7 +126,7 @@ export function interactions(w: World, input: InputFrame): void {
   // projectiles and hazards
   for (const pr of s.projectiles) {
     if (pr.dead || pr.kind === 'peel') continue;
-    if (pr.kind === 'barrel') {
+    if (pr.kind === 'barrel' || pr.kind === 'grapeshot') {
       if (!overlapsShrunk(p, pr, 3, 3)) continue;
       if (falling && (prevBottom >= pr.y + pr.h * 0.5 || p.y >= pr.y + pr.h * 0.6)) {
         pr.dead = true;
@@ -134,11 +134,11 @@ export function interactions(w: World, input: InputFrame): void {
         p.combo++;
         s.score += SCORE.barrelSmash;
         s.hitstop = 3;
-        w.emit({ t: 'stomp', x: pr.x + pr.w / 2, y: pr.y + pr.h, kind: 'barrel', combo: p.combo, score: SCORE.barrelSmash });
+        w.emit({ t: 'stomp', x: pr.x + pr.w / 2, y: pr.y + pr.h, kind: pr.kind, combo: p.combo, score: SCORE.barrelSmash });
       } else if (p.invuln <= 0) {
         pr.dead = true;
-        w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: 'barrel' });
-        w.hurt('barrel', pr.x + pr.w / 2);
+        w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: pr.kind === 'grapeshot' ? 'grape' : 'barrel' });
+        w.hurt(pr.kind, pr.x + pr.w / 2);
         if (p.mode !== 'play') return;
       }
       continue;

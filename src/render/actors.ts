@@ -549,6 +549,7 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
   strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a2a1a', '#3a1008'], mitt: ['#ea2a2f', '#a8111f'] },
   cherry: { paint: F.paintCherry, w: 58, h: 56, lift: 3, shoe: ['#5a1a2a', '#2a0812'], mitt: ['#c8102e', '#7a0818'] },
   banana: { paint: F.paintBanana, w: 40, h: 60, lift: 6, shoe: ['#6a4a1e', '#3a2a0e'], mitt: ['#ffd21f', '#c98a0b'] },
+  grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
 };
 
 class EnemyView {
@@ -710,6 +711,7 @@ const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: nu
   strawberry: { paint: F.paintStrawberryBoss, w: 140, h: 132, fist: ['#ea2a2f', '#7d0716'] },
   cherry: { paint: F.paintCherryBoss, w: 150, h: 136, fist: ['#c8102e', '#5a0010'] },
   banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
+  grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
 };
 
 class BossView {
@@ -965,6 +967,9 @@ class ProjectileView {
       case 'shockwave':
         this.s = new Sprite2D(cache.get('shockwave', paintShockwave), 46, 58, { additive: true, color: new THREE.Color(1.6, 1.3, 1) });
         break;
+      case 'grapeshot':
+        this.s = new Sprite2D(cache.get('grapeshot', F.paintGrapeShot), 30, 30);
+        break;
       case 'barrel':
       default:
         this.s = new Sprite2D(cache.get('barrel', paintBarrel), 36, 36);
@@ -1025,7 +1030,8 @@ class ProjectileView {
         break;
       }
       case 'barrel':
-        this.s.rotation.z -= (p.vx * dt) / 18;
+      case 'grapeshot':
+        this.s.rotation.z -= (p.vx * dt) / (p.kind === 'grapeshot' ? 15 : 18);
         break;
     }
     if (this.marker) {

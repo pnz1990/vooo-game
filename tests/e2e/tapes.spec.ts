@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { boot, loadTape, state, watchErrors, canvasStats } from './helpers';
 import { World } from '../../src/sim/world';
-import { getLevel } from '../../src/sim/levels';
+import { getLevel, LEVEL_COUNT } from '../../src/sim/levels';
+import { WORLDS } from '../../src/overworld/layout';
 import { tapeInputs } from '../bot/tape';
 
 // The same solver tapes that prove each level is beatable in the unit-test sim are replayed inside the
 // real browser build. The browser must reach the flag without taking a hit and produce exactly the same
 // score as the Node simulation: proof that the shipped game runs the tested physics frame for frame.
-for (const level of [1, 2, 3, 4]) {
+for (let level = 1; level <= LEVEL_COUNT; level++) {
   test(`level ${level}: solver tape completes in the browser, identical to the sim`, async ({ page }) => {
     const errors = watchErrors(page);
     const tape = loadTape(level);
@@ -38,6 +39,11 @@ for (const level of [1, 2, 3, 4]) {
       expect(st.bells.every(Boolean)).toBe(true);
       const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
       expect(save.items.slingshot).toBe(true);
+    }
+    if (level === 5) {
+      expect(found).toEqual(['windBoots']);
+      const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
+      expect(save.items.windBoots).toBe(true);
     }
     const px = await canvasStats(page);
     expect(px.std).toBeGreaterThan(12);
@@ -78,15 +84,15 @@ test('completing a level opens the next world on the map, and Vooo walks there t
 test('clearing the last finished world returns to the map, where the next world is coming soon', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(4));
+  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(LEVEL_COUNT));
   await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Continue');
   await page.locator('[data-screen=complete] .btn.primary').click();
   await expect(page.locator('[data-screen=map]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.toast')).toContainText('Grape Jungle: coming soon');
+  await expect(page.locator('.toast')).toContainText(`${WORLDS[LEVEL_COUNT].name}: coming soon`);
   const st = await state(page);
-  expect(st.map.node).toBe(4);
-  expect(st.map.states[3]).toBe('done');
-  expect(st.map.states[4]).toBe('soon');
+  expect(st.map.node).toBe(LEVEL_COUNT);
+  expect(st.map.states[LEVEL_COUNT - 1]).toBe('done');
+  expect(st.map.states[LEVEL_COUNT]).toBe('soon');
   expect(errors).toEqual([]);
 });

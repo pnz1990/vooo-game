@@ -17,6 +17,9 @@ import {
   paintGroundBody,
   paintGroundTop,
   paintHook,
+  paintVineLink,
+  paintVineKnot,
+  paintCanopyTuft,
   paintMoverBody,
   paintPit,
   paintPlatform,
@@ -407,8 +410,9 @@ export class LevelView {
     });
 
     // movers
-    const linkTex = this.cache.get('link', paintChainLink);
-    const hookTex = this.cache.get('hook', paintHook);
+    const vines = t.id === 'jungle';
+    const linkTex = vines ? this.cache.get('vine', paintVineLink) : this.cache.get('link', paintChainLink);
+    const hookTex = vines ? this.cache.get('knot', paintVineKnot) : this.cache.get('hook', paintHook);
     level.movers.forEach((m) => {
       const body = new Sprite2D(canvasTexture(paintMoverBody(t, m.style, m.w)), m.w + 12, 34, { pivot: [0, 1] });
       body.position.z = 1.5;
@@ -418,10 +422,10 @@ export class LevelView {
         const chain = new THREE.Group();
         const n = Math.ceil(m.swing.length / 11);
         for (let k = 0; k < n; k++) {
-          const link = new Sprite2D(linkTex, 8, 12);
+          const link = new Sprite2D(linkTex, vines ? 10 : 8, 12);
           link.position.y = -k * 11 - 6;
           link.rotation.z = k % 2 ? 0 : 0;
-          if (k % 2) link.scale.x = 0.6;
+          if (k % 2 && !vines) link.scale.x = 0.6;
           chain.add(link);
         }
         chain.position.set(m.swing.px, m.swing.py, 1.4);
@@ -431,6 +435,17 @@ export class LevelView {
         hook.position.z = 1.45;
         g.add(hook);
         entry.hook = hook;
+        if (vines) {
+          // the vine climbs on up out of frame, and a tuft of canopy hides where it is tied
+          const up = this.tiledQuad(this.cache.get('vineRep', paintVineLink, true), m.swing.px - 5, m.swing.py, 10, 600, 10, 50);
+          up.position.z = 1.3;
+          g.add(up);
+          const tuft = new Sprite2D(this.cache.get('tuft', paintCanopyTuft), 180, 80);
+          tuft.position.set(m.swing.px, m.swing.py + 14, 1.46);
+          g.add(tuft);
+          this.movers.push(entry);
+          return;
+        }
         // ceiling mount
         const mount = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), new THREE.MeshBasicMaterial({ color: 0x3a4252, transparent: true, depthTest: false, depthWrite: false }));
         mount.position.set(m.swing.px, m.swing.py + 6, 1.3);

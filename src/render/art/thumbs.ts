@@ -7,7 +7,8 @@ import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
 import { buildLayers, cloudCanvas } from './backgrounds';
 import { BODY_H, TILE_W, TOP_H, paintGroundBody, paintGroundTop } from './terrain';
 import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from './hero';
-import { paintBananaBoss, paintCherryBoss, paintStrawberryBoss } from './fruits';
+import { paintBananaBoss,
+  paintGrapeBoss, paintCherryBoss, paintStrawberryBoss } from './fruits';
 
 export const THUMB_W = 240;
 export const THUMB_H = 130;
@@ -204,7 +205,7 @@ function cast(ctx: Ctx, lvl: LevelDef): void {
     ctx.fill();
   };
   const kinds = Array.from(new Set(lvl.bosses.map((b) => b.kind)));
-  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss };
+  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss, grape: paintGrapeBoss };
   const bossH = kinds.length > 1 ? 66 : 76;
   let bx = THUMB_W - 14;
   kinds.forEach((k) => {

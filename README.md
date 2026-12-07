@@ -33,7 +33,7 @@ by itself. Psst: type `999` during a level.
 | 2 | **Strawblaze Volcano** | Speedy Strawberry Triplets | playable |
 | 3 | **Cherry Sky Showdown** | Cherry King Pitt | playable |
 | 4 | **Banana Factory Mayhem** | Bannamageddon | playable |
-| 5 | Grape Jungle | Grapezilla | coming soon |
+| 5 | **Grape Jungle** | Grapezilla | playable (Wind Boots: triple jump) |
 | 6 | Cotton Candy Caverns | Sir Floofalot | coming soon |
 | 7 | Marshmallow Mountains | (the summit) | coming soon |
 | 8 | Bubble Bottom Bay | King Neptune Sponge | coming soon |

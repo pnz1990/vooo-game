@@ -7,7 +7,8 @@ test('every backdrop layer tiles seamlessly', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   const seams = await page.evaluate(() => window.__VOOO__!.art.layerSeams());
-  expect(seams.length).toBe(15);
+  // every theme has three tiling parallax layers
+  expect(seams.length).toBe(18);
   for (const r of seams) expect(r.badRows, `${r.theme} layer ${r.layer} has a visible wrap seam`).toBeLessThan(0.02);
   expect(errors).toEqual([]);
 });

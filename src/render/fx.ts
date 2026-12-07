@@ -11,6 +11,8 @@ const JUICE: Record<string, [string, string]> = {
   cherry: ['#d41a3a', '#7a0818'],
   banana: ['#ffe14a', '#f0a81a'],
   barrel: ['#d9a066', '#8a5a2e'],
+  grape: ['#a46ae0', '#4a1a7a'],
+  grapeshot: ['#a46ae0', '#4a1a7a'],
 };
 
 const CONFETTI = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff', '#ff9a3a'];
@@ -319,6 +321,12 @@ export class Fx {
         this.ring(e.x, e.y + 10, '#ffd080', 160, 0.35);
         break;
       case 'explode':
+        if (e.kind === 'grape') {
+          // a loose grape bursting: juice, no fire
+          this.juice(e.x, e.y, 'grape', 12, 380);
+          this.ring(e.x, e.y, '#d8b8ff', 60, 0.25);
+          break;
+        }
         this.fireball(e.x, e.y, e.r);
         this.addShake(Math.min(0.7, 0.2 + e.r / 160));
         if (e.kind === 'barrel') this.debris(e.x, e.y, ['#d9a066', '#8a5a2e', '#5a6478'], 12);

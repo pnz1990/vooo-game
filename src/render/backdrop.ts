@@ -283,7 +283,8 @@ export class Backdrop {
       const p = a.parallax;
       l.mesh.scale.set(viewW + 2, a.h, 1);
       // world objects (p = 1) stay put, screen-locked objects (p = 0) follow the camera
-      const bottom = a.baseY + d * (1 - p);
+      // ...but never let a layer's bottom edge rise into view: sky would show through underneath
+      const bottom = Math.min(a.baseY + d * (1 - p), camY - viewH / 2 - 2);
       l.mesh.position.set(camX, bottom + a.h / 2, a.z);
       const lu = l.mesh.material.uniforms;
       lu.uRepeat.value.set((viewW + 2) / a.w, 1);

@@ -1,7 +1,7 @@
 // World-space decorations that stand behind the play field (trees, fences, lanterns, crystals, pipes...).
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { blossomTree, roundTree } from './backgrounds';
+import { blossomTree, jungleTree, roundTree } from './backgrounds';
 import { OUTLINE, ellipse, fillOutline, linear, paintWorld, radial, roundRect, shade } from '../paint';
 
 export interface DecorArt {
@@ -27,6 +27,8 @@ export function decorKinds(t: Theme): string[] {
       return ['crystal', 'crystal', 'spire', 'torch', 'spire'];
     case 'factory':
       return ['pipe', 'lamp', 'crates', 'pipe', 'lamp', 'gauge'];
+    case 'jungle':
+      return ['jtree', 'fern', 'glowflower', 'jtree', 'bush', 'fern', 'glowflower'];
   }
 }
 
@@ -461,6 +463,82 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
           ctx.strokeStyle = '#d0162a';
           ctx.stroke();
         }, 3),
+      };
+    }
+    case 'jtree': {
+      const s = 0.95 + rng() * 0.35;
+      const w = 240 * s;
+      const h = 225 * s;
+      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => jungleTree(ctx, w / 2, h - 2, s, rng, false), 2) };
+    }
+    case 'fern': {
+      const w = 150;
+      const h = 88;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          // fronds fanning out from the base, each a curved row of leaflets
+          for (let i = 0; i < 7; i++) {
+            const a = -Math.PI / 2 + (i - 3) * 0.36 + (rng() - 0.5) * 0.1;
+            const len = 44 + rng() * 14 - Math.abs(i - 3) * 3;
+            const bend = (i - 3) * 0.05;
+            const pts: [number, number][] = [];
+            for (let k = 0; k <= 10; k++) {
+              const u = k / 10;
+              const ang = a + bend * u * 6;
+              pts.push([w / 2 + Math.cos(ang) * len * u + (i - 3) * u * u * 8, h - 2 + Math.sin(ang) * len * u + u * u * 10]);
+            }
+            ctx.beginPath();
+            pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = OUTLINE;
+            ctx.stroke();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = '#1f7a4a';
+            ctx.stroke();
+            for (let k = 2; k < 10; k++) {
+              const [x, y] = pts[k];
+              const r = 6.5 * (1 - k / 12);
+              for (const side of [-1, 1]) {
+                ellipse(ctx, x + side * r * 0.6, y - r * 0.2, r, r * 0.42);
+                fillOutline(ctx, side < 0 ? '#4ad27a' : '#2fa860', OUTLINE, 0.9);
+              }
+            }
+          }
+        }, 2),
+      };
+    }
+    case 'glowflower': {
+      const w = 60;
+      const h = 76;
+      const hue = rng() < 0.5 ? ['#ff8ad8', '#c02a9a'] : ['#8af0ff', '#1a8ab0'];
+      return {
+        w,
+        h,
+        sway: true,
+        glows: [{ x: 0, y: 58, r: 46, color: hue[0], intensity: 0.7 }],
+        canvas: paintWorld(w, h, (ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(30, h);
+          ctx.quadraticCurveTo(24, 40, 30, 20);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = OUTLINE;
+          ctx.stroke();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = '#2f8a5a';
+          ctx.stroke();
+          ellipse(ctx, 22, 52, 10, 4);
+          fillOutline(ctx, '#3fb86a', OUTLINE, 1.2);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            ellipse(ctx, 30 + Math.cos(a) * 9, 18 + Math.sin(a) * 9, 8, 8);
+            fillOutline(ctx, radial(ctx, 30, 18, 1, 18, [[0, '#ffffff'], [0.4, hue[0]], [1, hue[1]]]), OUTLINE, 1.2);
+          }
+          ellipse(ctx, 30, 18, 5, 5);
+          fillOutline(ctx, '#fff6c0', OUTLINE, 1.2);
+        }, 2),
       };
     }
   }

@@ -133,8 +133,9 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
       ctx.fill();
       break;
     case 'jump':
-    case 'double': {
-      const n = icon === 'double' ? 2 : 1;
+    case 'double':
+    case 'triple': {
+      const n = icon === 'triple' ? 3 : icon === 'double' ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const ax = x - (n - 1) * 7 + i * 14;
         ctx.beginPath();
@@ -145,10 +146,10 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
         ctx.lineTo(ax + 5, y - 1);
         ctx.stroke();
       }
-      if (icon === 'double') {
+      if (icon !== 'jump') {
         ctx.font = 'bold 7px ui-rounded, system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('x2', x + 15, y + 9);
+        ctx.fillText(icon === 'triple' ? 'x3' : 'x2', x + (n === 3 ? 18 : 15), y + 9);
       }
       break;
     }

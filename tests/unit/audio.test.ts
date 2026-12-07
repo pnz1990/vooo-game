@@ -15,7 +15,7 @@ const ALL_SFX: Sfx[] = [
   'levelComplete', 'gameOver', 'cheat', 'uiMove', 'uiSelect', 'uiBack', 'pause', 'saw',
   'hurt', 'fall', 'checkpoint', 'heartContainer', 'bubbleOn', 'bubblePop', 'tripleJump', 'chestOpen', 'itemGet', 'sling', 'pebbleHit', 'pebbleTink', 'bellRing',
 ];
-const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'boss', 'victory'];
+const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'boss', 'victory'];
 
 function exerciseEverything(a: AudioEngine): void {
   a.unlock();
@@ -404,7 +404,7 @@ describe('audio graph against a strict fake context', () => {
 });
 
 describe('song data', () => {
-  test('all eight tracks exist and compile', () => {
+  test('every track exists and compile', () => {
     expect([...MUSIC_IDS].sort()).toEqual([...ALL_MUSIC].sort());
   });
 

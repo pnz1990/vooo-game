@@ -90,6 +90,20 @@ export function updateProjectiles(w: World): void {
         if (pr.x < w.level.arena.x0 - 40 || pr.x > w.level.arena.x1 + 40) pr.dead = true;
         break;
       }
+      case 'grapeshot': {
+        // a loose grape: bounces a few times, then rolls until it hits a wall or bursts
+        pr.vy = Math.max(pr.vy - PHYS.gravityDown * 0.8 * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: false });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.landed) pr.vy = Math.abs(pr.vy) > 260 ? Math.abs(pr.vy) * 0.55 : 0;
+        if (r.hitLeft || r.hitRight || pr.y < WORLD.deathY || pr.life < 0.05) {
+          pr.dead = true;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 24, kind: 'grape' });
+        }
+        break;
+      }
       case 'barrel': {
         let carryX = 0;
         if (pr.grounded) {

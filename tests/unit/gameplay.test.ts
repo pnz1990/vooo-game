@@ -6,6 +6,9 @@ import { LevelBuilder } from '../../src/sim/levels/builder';
 import { SLING } from '../../src/sim/items';
 import { level3 } from '../../src/sim/levels/level3';
 import type { SimEvent } from '../../src/sim/types';
+import { getLevel } from '../../src/sim/levels';
+import { tapeInputs } from '../bot/tape';
+import { readFileSync } from 'node:fs';
 
 const idle = input();
 const right = input({ right: true });
@@ -763,5 +766,52 @@ describe('input during hitstop', () => {
       if (w.events.some((x) => x.t === 'doubleJump')) doubled = true;
     }
     expect(doubled).toBe(true);
+  });
+});
+
+describe('Wind Boots and the Grape Jungle walls', () => {
+  /** Highest point of Vooo's feet when he jumps and taps jump again at every apex. */
+  function apex(tripleJump: boolean): number {
+    const w = new World(flatLevel(), { abilities: { tripleJump } });
+    run(w, 10, idle);
+    const ground = w.s.player.y;
+    let top = ground;
+    // hold jump while rising; at the top of each rise let go for a frame, then press again
+    let held = true;
+    for (let i = 0; i < 240; i++) {
+      const p = w.s.player;
+      if (held && i > 2 && p.vy <= 0) held = false;
+      else if (!held) held = true;
+      w.step(input({ jump: held }));
+      top = Math.max(top, w.s.player.y);
+    }
+    return top - ground;
+  }
+
+  test('a double jump cannot clear a 300 high wall, a triple jump can', () => {
+    const two = apex(false);
+    const three = apex(true);
+    expect(two).toBeLessThan(290);
+    expect(three).toBeGreaterThan(320);
+  });
+
+  test('every tall wall in Grape Jungle comes after the Wind Boots chest, and the tape triple-jumps over them', () => {
+    const lvl = getLevel(5);
+    const chest = lvl.chests.find((c) => c.item === 'windBoots');
+    expect(chest).toBeDefined();
+    const walls = lvl.colliders.filter((c) => c.kind === 'block' && c.h >= 290);
+    expect(walls.length).toBeGreaterThanOrEqual(3);
+    for (const wall of walls) expect(wall.x).toBeGreaterThan(chest!.x);
+
+    const tape = JSON.parse(readFileSync(new URL('../bot/tapes/level5.json', import.meta.url), 'utf8'));
+    const w = new World(lvl);
+    let triples = 0;
+    for (const f of tapeInputs(tape)) {
+      w.step(f);
+      triples += w.events.filter((e) => e.t === 'tripleJump').length;
+    }
+    expect(w.s.complete).toBe(true);
+    expect(w.s.itemsFound).toEqual(['windBoots']);
+    expect(triples).toBeGreaterThanOrEqual(walls.length);
   });
 });

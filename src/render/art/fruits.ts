@@ -607,3 +607,109 @@ export function paintStars(): HTMLCanvasElement {
     }
   });
 }
+
+// ------------------------------------------------------------------ grapes
+
+const GRAPE = { light: '#e2c4ff', base: '#9a5ae0', dark: '#3e1470' };
+
+function grapeBall(ctx: Ctx, x: number, y: number, r: number, k = 1): void {
+  ellipse(ctx, x, y, r, r);
+  fillOutline(ctx, radial(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [[0, GRAPE.light], [0.45, GRAPE.base], [1, GRAPE.dark]]), BLACK, 1.6 * k);
+  gloss(ctx, x - r * 0.38, y - r * 0.45, r * 0.3, r * 0.17, -0.6, 0.75);
+}
+
+function grapeTop(ctx: Ctx, x: number, y: number, k: number): void {
+  // curly vine stem and a broad leaf
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y + 6 * k);
+  ctx.quadraticCurveTo(x - 2 * k, y - 4 * k, x + 5 * k, y - 8 * k);
+  ctx.lineWidth = 4 * k;
+  ctx.strokeStyle = BLACK;
+  ctx.stroke();
+  ctx.lineWidth = 2.2 * k;
+  ctx.strokeStyle = '#7a5a2e';
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(x + 2 * k, y - 2 * k);
+  ctx.rotate(-0.5);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(4 * k, -10 * k, 16 * k, -10 * k, 18 * k, -2 * k);
+  ctx.bezierCurveTo(14 * k, 4 * k, 6 * k, 5 * k, 0, 0);
+  fillOutline(ctx, linear(ctx, 0, -9 * k, 0, 4 * k, [[0, '#7fe08a'], [1, '#1f8a3a']]), BLACK, 1.3 * k);
+  ctx.restore();
+  // a curl of tendril
+  ctx.beginPath();
+  ctx.arc(x - 7 * k, y - 4 * k, 3.4 * k, 0.3, Math.PI * 1.7);
+  ctx.lineWidth = 1.4 * k;
+  ctx.strokeStyle = '#2f8a3a';
+  ctx.stroke();
+}
+
+/** Grape Grumbler. Canvas 54 x 58, feet line at y = 54: a bunch of grapes, the face on the big front one. */
+export function paintGrape(face: FruitFace): HTMLCanvasElement {
+  return paintWorld(54, 58, (ctx) => {
+    grapeTop(ctx, 27, 9, 1);
+    const back: [number, number, number][] = [[14, 20, 8.5], [27, 17, 9], [40, 20, 8.5], [9, 33, 8], [45, 33, 8], [16, 45, 8.5], [38, 45, 8.5]];
+    for (const [x, y, r] of back) grapeBall(ctx, x, y, r);
+    // the big front grape carries the face
+    ellipse(ctx, 27, 36, 16, 15.5);
+    fillOutline(ctx, radial(ctx, 21, 29, 1, 20, [[0, GRAPE.light], [0.45, GRAPE.base], [1, GRAPE.dark]]), BLACK, 2.2);
+    gloss(ctx, 20, 28, 5, 3, -0.6, 0.8);
+    paintFace(ctx, { cx: 27, cy: 36, scale: 1.05, face, look: 0.6, mouth: 'grr' });
+  });
+}
+
+/** Grapezilla. Canvas 170 x 172, feet line at y = 164. */
+export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
+  return paintWorld(170, 172, (ctx) => {
+    ellipse(ctx, 85, 164, 66, 8);
+    ctx.fillStyle = 'rgba(30,10,40,0.22)';
+    ctx.fill();
+    grapeTop(ctx, 85, 22, 2.4);
+    // a towering bunch: rows of grapes narrowing toward the bottom, darker at the back
+    const rows: [number, number, number][] = [[40, 6, 16], [66, 6, 17], [92, 5, 17], [118, 4, 16], [142, 3, 15]];
+    rows.forEach(([y, n, r], ri) => {
+      const span = (n - 1) * r * 1.55;
+      for (let i = 0; i < n; i++) {
+        const x = 85 - span / 2 + i * r * 1.55 + (ri % 2 ? r * 0.3 : -r * 0.3);
+        grapeBall(ctx, x, y, r, 1.6);
+      }
+    });
+    // the face grape, huge and furious
+    ellipse(ctx, 85, 96, 40, 38);
+    fillOutline(ctx, radial(ctx, 70, 78, 2, 48, [[0, '#f0dcff'], [0.4, '#a466ea'], [1, '#2e0a5a']]), BLACK, 3.6);
+    gloss(ctx, 68, 76, 12, 7, -0.6, 0.85);
+    paintFace(ctx, { cx: 85, cy: 96, scale: 2.5, face, look: 0.5, mouth: 'grr' });
+    // fangs
+    if (face !== 'happy' && face !== 'dizzy') {
+      for (const fx of [76, 94]) {
+        ctx.beginPath();
+        ctx.moveTo(fx - 4, 112);
+        ctx.lineTo(fx, 121);
+        ctx.lineTo(fx + 4, 112);
+        ctx.closePath();
+        fillOutline(ctx, '#fff8ec', BLACK, 1.4);
+      }
+    }
+  });
+}
+
+/** A loose grape shaken off Grapezilla. Canvas 30 x 30. */
+export function paintGrapeShot(): HTMLCanvasElement {
+  return paintWorld(30, 30, (ctx) => {
+    grapeBall(ctx, 15, 15, 12.5, 1.3);
+    // tiny cross eyes: a grape dizzy from the fall
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = BLACK;
+    for (const ex of [11, 19]) {
+      ctx.beginPath();
+      ctx.moveTo(ex - 2, 13);
+      ctx.lineTo(ex + 2, 17);
+      ctx.moveTo(ex + 2, 13);
+      ctx.lineTo(ex - 2, 17);
+      ctx.stroke();
+    }
+  });
+}

@@ -720,3 +720,59 @@ export function solidTexCanvas(color: string): HTMLCanvasElement {
 }
 
 export type { Ctx };
+
+/** A twisted green vine segment (jungle swings use these instead of chain links). */
+export function paintVineLink(): HTMLCanvasElement {
+  return paintWorld(10, 12, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(3, 0);
+    ctx.quadraticCurveTo(8, 6, 3, 12);
+    ctx.lineWidth = 4.4;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#4a9a3a';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(7, 0);
+    ctx.quadraticCurveTo(2, 6, 7, 12);
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#6aba4a';
+    ctx.stroke();
+  }, 4);
+}
+
+/** A knot of vine with two leaves, where Vooo's raft hangs. */
+export function paintVineKnot(): HTMLCanvasElement {
+  return paintWorld(28, 30, (ctx) => {
+    ellipse(ctx, 14, 8, 6, 6);
+    fillOutline(ctx, '#4a9a3a', OUTLINE, 1.6);
+    ellipse(ctx, 7, 16, 8, 4, 0.8);
+    fillOutline(ctx, '#7ad05a', OUTLINE, 1.4);
+    ellipse(ctx, 21, 16, 8, 4, -0.8);
+    fillOutline(ctx, '#7ad05a', OUTLINE, 1.4);
+  }, 4);
+}
+
+/** A tuft of canopy leaves that hides where a vine is tied to a branch above. */
+export function paintCanopyTuft(): HTMLCanvasElement {
+  return paintWorld(180, 80, (ctx) => {
+    const rng = makeRng(77);
+    for (let i = 0; i < 16; i++) {
+      const x = 20 + rng() * 140;
+      const y = 22 + rng() * 34;
+      ellipse(ctx, x, y, 22 + rng() * 10, 11 + rng() * 5, (rng() - 0.5) * 0.8);
+      fillOutline(ctx, i % 3 === 0 ? '#2f7a3a' : i % 3 === 1 ? '#3f9a46' : '#56b45a', OUTLINE, 1.6);
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = 50 + i * 40 + rng() * 10;
+      for (let k = 0; k < 5; k++) {
+        ellipse(ctx, x + (k % 2) * 7, 52 + Math.floor(k / 2) * 7, 4.5, 4.5);
+        fillOutline(ctx, '#8a4ac8', OUTLINE, 1);
+      }
+    }
+  }, 2);
+}

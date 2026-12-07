@@ -43,7 +43,7 @@ export interface TapeResult {
   coins: number;
 }
 
-const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory' };
+const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle' };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
 export class Game {
@@ -303,8 +303,10 @@ export class Game {
   }
 
   /** Options for a fresh World from the saved progression (hearts, equipment, the boss reward). */
-  private worldOptions(id: number): ConstructorParameters<typeof World>[1] {
+  private worldOptions(id: number, fresh = false): ConstructorParameters<typeof World>[1] {
     const lvl = getLevel(id);
+    // tapes are recorded from a brand-new adventure, so replays ignore what the save has collected
+    if (fresh) return { cheat: false, score: 0, containerAvailable: lvl.bosses.length > 0 };
     return {
       maxHearts: maxHearts(this.save),
       abilities: abilities(this.save),
@@ -314,11 +316,11 @@ export class Game {
     };
   }
 
-  startLevel(id: number, opts: { instant?: boolean } = {}): void {
+  startLevel(id: number, opts: { instant?: boolean; fresh?: boolean } = {}): void {
     const go = () => {
       this.levelId = id;
       this.run.startScore = this.run.score;
-      this.world = new World(getLevel(id), this.worldOptions(id));
+      this.world = new World(getLevel(id), this.worldOptions(id, opts.fresh));
       this.ui.setFireButton(this.world.s.abilities.slingshot);
       this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
@@ -750,7 +752,7 @@ export class Game {
   runTape(tape: Tape, speed = 8, from = 0): Promise<TapeResult> {
     return new Promise((resolve) => {
       this.run = { score: 0, cheat: false, startScore: 0 };
-      this.startLevel(tape.level, { instant: true });
+      this.startLevel(tape.level, { instant: true, fresh: true });
       this.frozen = false;
       const masks = decodeTape(tape);
       // fast-forward silently to the starting frame (used to film a specific moment)
@@ -792,7 +794,7 @@ export class Game {
   /** Jump to a given frame of a tape instantly, then freeze there (visual checks). */
   seek(tape: Tape, frame: number): void {
     this.run = { score: 0, cheat: false, startScore: 0 };
-    this.startLevel(tape.level, { instant: true });
+    this.startLevel(tape.level, { instant: true, fresh: true });
     const masks = decodeTape(tape);
     for (let i = 0; i < frame && i < masks.length; i++) this.stepWorld(maskToInput(masks[i]));
     this.renderer.snapCamera();
