@@ -1,6 +1,7 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
+import { forestLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
@@ -179,58 +180,6 @@ function mountainRange(
 }
 
 // ------------------------------------------------------------------ meadow
-
-function meadowLayers(t: Theme): LayerArt[] {
-  const far = paintWorld(1600, 320, (ctx, w, h) => {
-    const rng = makeRng(11);
-    const peaks: Peak[] = [];
-    let x = 40;
-    while (x < w) {
-      const tall = rng() < 0.45;
-      peaks.push({ x, top: tall ? 40 + rng() * 50 : 120 + rng() * 60, half: tall ? 170 + rng() * 80 : 120 + rng() * 70 });
-      x += 150 + rng() * 140;
-    }
-    mountainRange(ctx, w, h, peaks, { body: ['#8aa2da', '#b7cdf0'], lit: 'rgba(255,255,255,0.22)', snow: '#ffffff', snowShade: '#dce8fb' }, rng);
-    const f2 = ridgeLine(w, 300, 70, 6, 12, 0, 3);
-    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 220, 0, h, [[0, '#a8c6ee'], [1, '#d4e8fa']]), 2);
-  }, 1);
-  const mid = paintWorld(1400, 300, (ctx, w, h) => {
-    const rng = makeRng(21);
-    const f = ridgeLine(w, 220, 110, 4, 21);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 100, 0, h, [[0, '#8fdc6a'], [1, '#5bb84a']]));
-    for (let i = 0; i < 22; i++) {
-      const x = rng() * w;
-      const sc = 0.9 + rng() * 0.6;
-      wrapDraw(w, x, 40 * sc, (xx) => roundTree(ctx, xx, f(xx) + 6, sc, '#6fcf5a', '#3f9a3a', '#7a5a3a'));
-    }
-    const f2 = ridgeLine(w, 270, 60, 6, 22);
-    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 180, 0, h, [[0, '#6cc94e'], [1, '#48a83c']]));
-  }, 1.5);
-  const near = paintWorld(1100, 220, (ctx, w, h) => {
-    const rng = makeRng(31);
-    const f = ridgeLine(w, 150, 50, 6, 31);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 90, 0, h, [[0, '#4fae3e'], [1, '#2f7a2e']]));
-    for (let i = 0; i < 16; i++) {
-      const x = rng() * w;
-      const sc = 1.4 + rng() * 0.8;
-      wrapDraw(w, x, 40 * sc, (xx) => roundTree(ctx, xx, f(xx) + 10, sc, '#58b84a', '#2a7a30', '#5a3a22'));
-    }
-    // flower dots
-    for (let i = 0; i < 160; i++) {
-      const x = rng() * w;
-      const y = f(x) + 8 + rng() * 60;
-      ellipse(ctx, x, y, 1.6, 1.6);
-      ctx.fillStyle = ['#ffffff', '#ffe066', '#ff9ac0'][i % 3];
-      ctx.fill();
-    }
-  }, 1.5);
-  void t;
-  return [
-    { canvas: far, w: 1600, h: 320, baseY: 40, parallax: 0.08, z: -90 },
-    { canvas: mid, w: 1400, h: 300, baseY: 0, parallax: 0.25, z: -80 },
-    { canvas: near, w: 1100, h: 220, baseY: -10, parallax: 0.5, z: -70 },
-  ];
-}
 
 // ------------------------------------------------------------------ lava ridge
 
@@ -931,7 +880,7 @@ function jungleLayers(): LayerArt[] {
 export function buildLayers(t: Theme): LayerArt[] {
   switch (t.id) {
     case 'meadow':
-      return meadowLayers(t);
+      return forestLayers();
     case 'ridge':
       return ridgeLayers();
     case 'grove':

@@ -1,0 +1,248 @@
+// Painterly terrain: mossy stone instead of cartoon dirt and grass. Same sizes and tiling contracts
+// as the classic painters in terrain.ts, so the level view can use either. No outlines: form comes
+// from light (a soft rim along every upper edge), shadow (ambient occlusion toward the base) and
+// texture (tileable noise and brush dabs).
+import type { ThemeId } from '../../sim/types';
+import { makeRng } from '../../sim/rng';
+import { mix, paintWorld, shade, type Ctx } from '../paint';
+import { blobPath, dabs, glow, grain, grassTuft, hangingStrands, noiseTexture, occlude, paintShape, rimLight, type Pal } from './painterly';
+import { BODY_H, TILE_W, TOP_H } from './terrain';
+
+export interface TerrainPalette {
+  rock: Pal;
+  moss: Pal;
+  /** tiny lights scattered in the moss (flowers, glow caps) */
+  sparks: string[];
+}
+
+export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
+  meadow: {
+    rock: { lit: '#8c8a7a', base: '#4c4c44', dark: '#161a1a', rim: '#f0ecc8' },
+    moss: { lit: '#e4f88a', base: '#6aaa48', dark: '#1e4a30', rim: '#fffad0' },
+    sparks: ['#fff6a8', '#a8f4ff', '#ffc0d8'],
+  },
+};
+
+export const PLATFORM_H = 72;
+
+/** A stone strata texture: rounded slabs packed in rough rows, lit on top, cracked, mossy in places. */
+export function paintedGroundBody(id: ThemeId, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const tex = noiseTexture(256, 8, 911, 5, 2);
+  return paintWorld(TILE_W, BODY_H, (ctx, w, h) => {
+    const rng = makeRng(seed);
+    ctx.fillStyle = p.rock.dark;
+    ctx.fillRect(0, 0, w, h);
+    // rows of slabs; each row offset so joints never line up
+    let y = 6;
+    let row = 0;
+    while (y < h + 20) {
+      const rh = 18 + rng() * 16;
+      let x = -rng() * 40;
+      while (x < w) {
+        const sw = 40 + rng() * 56;
+        const cx = x + sw / 2;
+        const cy = y + rh / 2;
+        const shapeSeed = Math.floor(rng() * 1e9);
+        const draw = (xx: number) => {
+          const r = makeRng(shapeSeed);
+          const path = blobPath(xx, cy, sw / 2 - 1.2, rh / 2 - 1.2, r, 0.08, 12);
+          const depth = Math.min(1, y / h);
+          paintShape(ctx, path, {
+            top: mix(p.rock.lit, p.rock.base, 0.35 + depth * 0.5),
+            bottom: mix(p.rock.base, p.rock.dark, 0.3 + depth * 0.5),
+            y0: cy - rh / 2,
+            y1: cy + rh / 2,
+            x0: xx - sw / 2 - 2,
+            x1: xx + sw / 2 + 2,
+            rim: p.rock.rim,
+            rimWidth: 3,
+            rimAlpha: 0.35 * (1 - depth * 0.7),
+          });
+        };
+        draw(cx);
+        if (cx - sw / 2 < 0) draw(cx + w);
+        if (cx + sw / 2 > w) draw(cx - w);
+        x += sw;
+      }
+      y += rh;
+      row++;
+    }
+    // texture over everything, then moss creeping down from the top
+    grain(ctx, 0, 0, w, h, tex, 0.5, 'overlay', 0.5);
+    ctx.save();
+    const mg = ctx.createLinearGradient(0, 0, 0, 34);
+    mg.addColorStop(0, shade(p.moss.base, -0.15, 0.55));
+    mg.addColorStop(1, shade(p.moss.base, 0, 0));
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, 0, w, 34);
+    ctx.restore();
+    void row;
+  }, 2);
+}
+
+/** The walkable top: a cushion of moss with a lit, lumpy edge, grass and a fringe hanging over the rock. */
+export function paintedGroundTop(id: ThemeId, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const tex = noiseTexture(256, 12, 913, 4);
+  return paintWorld(TILE_W, TOP_H, (ctx, w) => {
+    const rng = makeRng(seed);
+    const surface = 10;
+    // the moss body: lumpy top just above the walkable line, wavy underside
+    const top = (x: number) => surface - 2.5 - Math.sin((x / w) * Math.PI * 6 + 1) * 1.2 - Math.sin((x / w) * Math.PI * 14) * 0.7;
+    const under = (x: number) => surface + 13 + Math.sin((x / w) * Math.PI * 4 + 2) * 3 + Math.sin((x / w) * Math.PI * 10) * 2;
+    const body = new Path2D();
+    body.moveTo(0, top(0));
+    for (let x = 0; x <= w; x += 2) body.lineTo(x, top(x));
+    for (let x = w; x >= 0; x -= 2) body.lineTo(x, under(x));
+    body.closePath();
+    paintShape(ctx, body, { top: p.moss.lit, bottom: p.moss.dark, y0: surface - 4, y1: surface + 16, x0: 0, x1: w, tex, texAlpha: 0.5, texScale: 0.5 });
+    rimLight(ctx, body, p.moss.rim, 2.5, 0.8, 0, w, surface - 6, surface + 18);
+    // a fringe of moss hanging over the rock face
+    hangingStrands(ctx, 0, w, surface + 12, rng, p.moss.dark, 14, [4, 14], false);
+    // grass blades and tiny lights
+    for (let i = 0; i < 10; i++) {
+      const x = 6 + (i / 10) * (w - 12) + rng() * 6;
+      grassTuft(ctx, x, surface - 1, 6 + rng() * 6, rng, p.moss.base, p.moss.lit);
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = 8 + rng() * (w - 16);
+      const c = p.sparks[Math.floor(rng() * p.sparks.length)];
+      glow(ctx, x, surface - 3, 5, c, 0.6);
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(x, surface - 3, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 4);
+}
+
+/** The end of a stretch of ground: the stone rounds away into shadow, with moss tumbling over the corner. */
+export function paintedEdge(id: ThemeId, side: -1 | 1): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  return paintWorld(30, BODY_H + 12, (ctx, w, h) => {
+    const top = 12;
+    ctx.save();
+    if (side === 1) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    const g = ctx.createLinearGradient(0, 0, 24, 0);
+    g.addColorStop(0, shade(p.rock.dark, -0.2, 0.95));
+    g.addColorStop(0.5, shade(p.rock.dark, 0, 0.45));
+    g.addColorStop(1, shade(p.rock.dark, 0, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, top + 6, 24, h);
+    // moss tumbling over the corner
+    const rng = makeRng(side + 5);
+    const lump = new Path2D();
+    lump.moveTo(16, top - 3);
+    lump.quadraticCurveTo(-1, top - 4, -1, top + 10);
+    lump.quadraticCurveTo(2, top + 24, 6, top + 18);
+    lump.quadraticCurveTo(10, top + 26, 16, top + 16);
+    lump.closePath();
+    paintShape(ctx, lump, { top: p.moss.lit, bottom: p.moss.dark, y0: top - 4, y1: top + 24, x0: -2, x1: 18, rim: p.moss.rim, rimWidth: 2, rimAlpha: 0.7 });
+    hangingStrands(ctx, 0, 10, top + 16, rng, p.moss.dark, 4, [8, 26], true);
+    ctx.restore();
+  }, 3);
+}
+
+/** A floating slab of mossy stone with roots and moss trailing beneath. Canvas (w + 12) x PLATFORM_H. */
+export function paintedPlatform(id: ThemeId, w: number, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const pad = 6;
+  const tex = noiseTexture(256, 8, 917, 5, 2);
+  return paintWorld(w + pad * 2, PLATFORM_H, (ctx) => {
+    const rng = makeRng(seed);
+    const top = 8;
+    const x0 = pad;
+    const x1 = pad + w;
+    // stone body tapering to a rough keel
+    const pts: [number, number][] = [];
+    const n = Math.max(6, Math.round(w / 18));
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const depth = 10 + Math.sin(u * Math.PI) * (18 + rng() * 10);
+      pts.push([x0 + u * w, top + depth]);
+    }
+    const body = new Path2D();
+    body.moveTo(x0 - 3, top + 2);
+    body.lineTo(x1 + 3, top + 2);
+    body.quadraticCurveTo(x1 + 2, top + 10, pts[n][0], pts[n][1]);
+    for (let i = n - 1; i >= 0; i--) {
+      const [ax, ay] = pts[i + 1];
+      const [bx, by] = pts[i];
+      body.quadraticCurveTo((ax + bx) / 2, Math.max(ay, by) + 3, bx, by);
+    }
+    body.quadraticCurveTo(x0 - 2, top + 10, x0 - 3, top + 2);
+    body.closePath();
+    paintShape(ctx, body, { top: p.rock.base, bottom: p.rock.dark, y0: top, y1: top + 40, x0: 0, x1: w + pad * 2, tex, texAlpha: 0.55, texScale: 0.5 });
+    // slab joints
+    ctx.save();
+    ctx.clip(body);
+    ctx.strokeStyle = shade(p.rock.dark, -0.2, 0.6);
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < w / 40; i++) {
+      const x = x0 + rng() * w;
+      ctx.beginPath();
+      ctx.moveTo(x, top + 8);
+      ctx.lineTo(x + (rng() - 0.5) * 8, top + 34);
+      ctx.stroke();
+    }
+    ctx.restore();
+    occlude(ctx, body, top + 14, top + 44, p.rock.dark, 0.7);
+    // roots and moss trailing beneath
+    hangingStrands(ctx, x0 + 6, x1 - 6, top + 22, rng, mix(p.moss.dark, p.rock.dark, 0.3), Math.round(w / 14), [8, 30], true);
+    // moss cap
+    const cap = new Path2D();
+    cap.moveTo(x0 - 4, top + 3);
+    for (let x = x0 - 4; x <= x1 + 4; x += 3) cap.lineTo(x, top - 1.5 - Math.sin(x * 0.35) * 0.9 - rng() * 0.6);
+    cap.lineTo(x1 + 4, top + 4);
+    for (let x = x1 + 4; x >= x0 - 4; x -= 4) cap.lineTo(x, top + 7 + Math.sin(x * 0.2) * 2 + rng() * 2);
+    cap.closePath();
+    paintShape(ctx, cap, { top: p.moss.lit, bottom: p.moss.dark, y0: top - 3, y1: top + 10, x0: 0, x1: w + pad * 2, rim: p.moss.rim, rimWidth: 2, rimAlpha: 0.8 });
+    for (let i = 0; i < w / 14; i++) grassTuft(ctx, x0 + rng() * w, top - 0.5, 5 + rng() * 5, rng, p.moss.base, p.moss.lit);
+    for (let i = 0; i < Math.max(1, w / 60); i++) {
+      const x = x0 + 6 + rng() * (w - 12);
+      const c = p.sparks[Math.floor(rng() * p.sparks.length)];
+      glow(ctx, x, top - 2, 5, c, 0.6);
+    }
+  }, 3);
+}
+
+/** A mossy boulder filling w x h (plus padding), painted from light to shadow. */
+export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const pad = 6;
+  const tex = noiseTexture(256, 8, 919, 5, 1.5);
+  return paintWorld(w + pad * 2, h + pad * 2, (ctx: Ctx) => {
+    const rng = makeRng(seed);
+    const cx = pad + w / 2;
+    const path = new Path2D();
+    // flat bottom, rounded top
+    path.moveTo(pad - 2, pad + h + 2);
+    path.bezierCurveTo(pad - 4, pad + h * 0.3, pad + w * 0.2, pad - 1, cx + (rng() - 0.5) * w * 0.1, pad);
+    path.bezierCurveTo(pad + w * 0.8, pad - 1, pad + w + 4, pad + h * 0.35, pad + w + 2, pad + h + 2);
+    path.closePath();
+    paintShape(ctx, path, { top: p.rock.lit, bottom: p.rock.dark, y0: pad, y1: pad + h, x0: 0, x1: w + pad * 2, tex, texAlpha: 0.55, texScale: 0.5, rim: p.rock.rim, rimWidth: 4, rimAlpha: 0.5 });
+    ctx.save();
+    ctx.clip(path);
+    dabs(ctx, rng, Math.round((w * h) / 60), { x: pad, y: pad, w, h: h * 0.8 }, [p.rock.lit, p.rock.base], [3, 7], 0.2, 0.8, 0.25);
+    // moss draped over the crown
+    const moss = new Path2D();
+    moss.moveTo(pad - 4, pad + h * 0.25);
+    for (let x = pad - 4; x <= pad + w + 4; x += 4) moss.lineTo(x, pad + h * 0.25 + Math.sin(x * 0.3) * 3 + rng() * 6 + Math.abs(x - cx) * 0.12);
+    moss.lineTo(pad + w + 4, pad - 6);
+    moss.lineTo(pad - 4, pad - 6);
+    moss.closePath();
+    ctx.clip(moss);
+    ctx.fillStyle = ctx.createLinearGradient(0, pad, 0, pad + h * 0.4);
+    (ctx.fillStyle as CanvasGradient).addColorStop(0, p.moss.lit);
+    (ctx.fillStyle as CanvasGradient).addColorStop(1, p.moss.dark);
+    ctx.fillRect(0, 0, w + pad * 2, pad + h * 0.5);
+    ctx.restore();
+    rimLight(ctx, path, p.moss.rim, 3, 0.6, 0, w + pad * 2, 0, h + pad * 2);
+    occlude(ctx, path, pad + h * 0.5, pad + h + 2, p.rock.dark, 0.7);
+  }, 3);
+}

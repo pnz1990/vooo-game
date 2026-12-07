@@ -30,27 +30,33 @@ export interface Look {
   bokehColor: string;
   /** Foreground silhouette set drawn in front of the play field. */
   foreground: ThemeId;
+  /** Foliage framing the top of the screen (dark leaves and hanging moss). */
+  canopy?: { shadow: string; lit: string };
+  /** Where the light shafts come from, in screen units (default: the sun or moon). */
+  raySource?: [number, number];
 }
 
 export const LOOKS: Record<ThemeId, Look> = {
   meadow: {
-    rays: 0.4,
-    rayColor: '#fff0c0',
-    rayCount: 7,
-    haze: '#cfe8ff',
-    hazeFar: 0.55,
-    mist: 0.35,
-    mistColor: '#f4fbff',
-    shadow: '#1d2a3a',
-    rim: '#fff4c8',
+    rays: 0.55,
+    rayColor: '#fff2c0',
+    rayCount: 5,
+    raySource: [0.62, 1.35],
+    haze: '#d8ecc8',
+    hazeFar: 0.12,
+    mist: 0.3,
+    mistColor: '#eef6dc',
+    shadow: '#0c1c1a',
+    rim: '#fff2c0',
     rimStrength: 0.7,
-    lift: '#1a2a48',
-    gain: '#fff2d8',
-    contrast: 1.06,
-    saturation: 1.08,
-    bokeh: 0.6,
-    bokehColor: '#fff6c8',
+    lift: '#04141c',
+    gain: '#fff4d8',
+    contrast: 1.12,
+    saturation: 1.18,
+    bokeh: 0.9,
+    bokehColor: '#f0ffc0',
     foreground: 'meadow',
+    canopy: { shadow: '#071614', lit: '#5a8a4a' },
   },
   ridge: {
     rays: 0.5,

@@ -2,6 +2,7 @@
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
 import { blossomTree, jungleTree, roundTree } from './backgrounds';
+import { PAINTED_DECOR, paintedDecor } from './decor-painted';
 import { OUTLINE, ellipse, fillOutline, linear, paintWorld, radial, roundRect, shade } from '../paint';
 
 export interface DecorArt {
@@ -18,7 +19,7 @@ export interface DecorArt {
 export function decorKinds(t: Theme): string[] {
   switch (t.id) {
     case 'meadow':
-      return ['tree', 'tree', 'bush', 'bush', 'fence', 'flowers', 'mushroom'];
+      return PAINTED_DECOR;
     case 'ridge':
       return ['spire', 'deadbush', 'vent', 'spire', 'deadbush', 'bones'];
     case 'grove':
@@ -33,6 +34,8 @@ export function decorKinds(t: Theme): string[] {
 }
 
 export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
+  const painted = paintedDecor(kind, seed);
+  if (painted) return painted;
   const rng = makeRng(seed);
   switch (kind) {
     case 'tree': {

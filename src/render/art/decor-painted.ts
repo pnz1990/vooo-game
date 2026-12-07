@@ -1,0 +1,141 @@
+// Painterly decor for the painted worlds: young trees, ferns, berry bushes, glowing caps and
+// bellflowers, mossy stones. No outlines; light from above; glowing things carry real light sprites.
+import { makeRng } from '../../sim/rng';
+import { mix, paintWorld } from '../paint';
+import type { DecorArt } from './decor';
+import { canopy, fern, glow, glowCaps, grassTuft, hangingStrands, paintShape, blobPath, trunk, type Pal } from './painterly';
+
+const LEAF: Pal = { lit: '#dcf47c', base: '#4e9c48', dark: '#18462c', rim: '#fff4b8' };
+const BARK: Pal = { lit: '#a49a70', base: '#5a5a46', dark: '#1c2422', rim: '#fff0c0' };
+const STONE: Pal = { lit: '#9a9886', base: '#55544a', dark: '#1a1e1c', rim: '#f4f0cc' };
+
+export const PAINTED_DECOR = ['youngtree', 'youngtree', 'fernclump', 'berrybush', 'glowcaps', 'bellflowers', 'mossstones'];
+
+export function paintedDecor(kind: string, seed: number): DecorArt | null {
+  const rng = makeRng(seed);
+  switch (kind) {
+    case 'youngtree': {
+      const w = 200 + rng() * 60;
+      const h = 240 + rng() * 60;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 1);
+          const [tx, ty] = trunk(ctx, w / 2, h - 4, h * 0.62, 14 + r() * 6, r, BARK);
+          canopy(ctx, tx, Math.max(ty, 80), w * 0.36, 62, r, LEAF, 1.2);
+          hangingStrands(ctx, tx - w * 0.3, tx + w * 0.3, Math.max(ty, 80) + 30, r, mix(LEAF.dark, LEAF.base, 0.4), 6, [20, 50]);
+          for (let i = 0; i < 4; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 60, h - 2, 12 + r() * 8, r, LEAF.base, LEAF.lit);
+        }, 2),
+      };
+    }
+    case 'fernclump': {
+      const w = 130;
+      const h = 80;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 2);
+          fern(ctx, w / 2 - 18, h - 2, 46, r, mix(LEAF.base, LEAF.dark, 0.3), LEAF.lit);
+          fern(ctx, w / 2 + 16, h - 2, 52, r, LEAF.base, LEAF.lit);
+        }, 2),
+      };
+    }
+    case 'berrybush': {
+      const w = 120 + rng() * 30;
+      const h = 76;
+      const berries: [number, number][] = [];
+      const canvas = paintWorld(w, h, (ctx) => {
+        const r = makeRng(seed + 3);
+        canopy(ctx, w / 2, h - 30, w * 0.38, 26, r, LEAF, 0.9);
+        for (let k = 0; k < 7; k++) {
+          const bx = w / 2 + (r() - 0.5) * w * 0.6;
+          const by = h - 30 + (r() - 0.3) * 30;
+          berries.push([bx, by]);
+          glow(ctx, bx, by, 8, '#ff6a8a', 0.4);
+          ctx.fillStyle = '#e8365a';
+          ctx.beginPath();
+          ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,230,230,0.8)';
+          ctx.beginPath();
+          ctx.arc(bx - 1, by - 1.2, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }, 2);
+      return { w, h, canvas, glows: [{ x: 0, y: 34, r: 60, color: '#ff6a8a', intensity: 0.25 }] };
+    }
+    case 'glowcaps': {
+      const w = 70;
+      const h = 50;
+      return {
+        w,
+        h,
+        canvas: paintWorld(w, h, (ctx) => glowCaps(ctx, w / 2, h - 2, 14, makeRng(seed + 4), '#e4eee0', '#9ef0ff', '#9ef0ff'), 3),
+        glows: [{ x: 0, y: 14, r: 70, color: '#8ae8ff', intensity: 0.7 }],
+      };
+    }
+    case 'bellflowers': {
+      const w = 80;
+      const h = 110;
+      const canvas = paintWorld(w, h, (ctx) => {
+        const r = makeRng(seed + 5);
+        for (let k = 0; k < 4; k++) {
+          const x = w / 2 + (k - 1.5) * 12 + (r() - 0.5) * 6;
+          const sh = 60 + r() * 40;
+          const lean = (r() - 0.5) * 24;
+          ctx.strokeStyle = LEAF.dark;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, h - 2);
+          ctx.quadraticCurveTo(x + lean * 0.3, h - sh * 0.6, x + lean, h - sh);
+          ctx.stroke();
+          const fx = x + lean;
+          const fy = h - sh;
+          glow(ctx, fx, fy + 5, 16, '#fff2a0', 0.5);
+          ctx.fillStyle = '#fff6c8';
+          ctx.beginPath();
+          ctx.moveTo(fx - 5, fy);
+          ctx.quadraticCurveTo(fx - 6, fy + 9, fx - 3, fy + 10);
+          ctx.lineTo(fx + 3, fy + 10);
+          ctx.quadraticCurveTo(fx + 6, fy + 9, fx + 5, fy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 40, h - 2, 18, r, LEAF.base, LEAF.lit);
+      }, 3);
+      return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: '#fff2a0', intensity: 0.45 }] };
+    }
+    case 'mossstones': {
+      const w = 150;
+      const h = 70;
+      return {
+        w,
+        h,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 6);
+          for (let k = 0; k < 3; k++) {
+            const sx = 40 + k * 34 + r() * 8;
+            const sw = 18 + r() * 14;
+            const sh = 12 + r() * 14;
+            const p = blobPath(sx, h - sh * 0.8, sw, sh, r, 0.1, 12);
+            paintShape(ctx, p, { top: STONE.lit, bottom: STONE.dark, y0: h - sh * 1.8, y1: h, x0: 0, x1: w, rim: STONE.rim, rimWidth: 3, rimAlpha: 0.5 });
+            ctx.save();
+            ctx.clip(p);
+            ctx.fillStyle = LEAF.base;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.ellipse(sx - sw * 0.2, h - sh * 1.6, sw * 0.8, sh * 0.5, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          for (let i = 0; i < 4; i++) grassTuft(ctx, 10 + r() * (w - 20), h - 1, 10 + r() * 8, r, LEAF.base, LEAF.lit);
+        }, 3),
+      };
+    }
+  }
+  return null;
+}

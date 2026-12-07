@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
+import { PAINTED_TERRAIN, PLATFORM_H, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
 import type { LevelDef, WorldState } from '../sim/types';
 import { moverAngle, slicerPhase } from '../sim/hazards';
 import { surfaceBelow } from '../sim/collision';
@@ -27,7 +28,7 @@ import {
   paintSyrup,
 } from './art/terrain';
 import {
-  paintCoin,
+  paintGem,
   paintFlagCloth,
   paintFlagPole,
   paintGate,
@@ -144,10 +145,11 @@ export class LevelView {
     this.glowTex = this.cache.get('glow', paintGlow);
 
     // ---------------------------------------------------------------- terrain
-    const bodyTex = this.cache.get('body', () => paintGroundBody(t, level.seed), true);
-    const topTex = this.cache.get('top', () => paintGroundTop(t, level.seed + 1), true);
-    const edgeL = this.cache.get('edgeL', () => paintEdge(t, -1));
-    const edgeR = this.cache.get('edgeR', () => paintEdge(t, 1));
+    const painted = !!PAINTED_TERRAIN[t.id];
+    const bodyTex = this.cache.get('body', () => (painted ? paintedGroundBody(t.id, level.seed) : paintGroundBody(t, level.seed)), true);
+    const topTex = this.cache.get('top', () => (painted ? paintedGroundTop(t.id, level.seed + 1) : paintGroundTop(t, level.seed + 1)), true);
+    const edgeL = this.cache.get('edgeL', () => (painted ? paintedEdge(t.id, -1) : paintEdge(t, -1)));
+    const edgeR = this.cache.get('edgeR', () => (painted ? paintedEdge(t.id, 1) : paintEdge(t, 1)));
     const look = LOOKS[t.id];
     const solidMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(look.shadow), transparent: true, depthTest: false, depthWrite: false });
     // the earth falls away into shadow below the surface, and light catches its top edge
@@ -164,7 +166,7 @@ export class LevelView {
       const isBlock = c.kind === 'block';
       const bodyH = isBlock ? c.h : BODY_H;
       const body = this.tiledQuad(bodyTex, c.x, top - bodyH, c.w, bodyH, TILE_W, isBlock ? bodyH / BODY_H : 1);
-      body.position.z = isBlock ? 0.4 : 0;
+      body.position.z = isBlock ? 0.55 : 0;
       g.add(body);
       if (!isBlock) {
         const deep = new THREE.Mesh(new THREE.PlaneGeometry(c.w, 600), solidMat);
@@ -172,7 +174,7 @@ export class LevelView {
         g.add(deep);
       }
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(c.w, bodyH - 18), isBlock ? blockFallMat : falloffMat);
-      fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, isBlock ? 0.45 : 0.05);
+      fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, isBlock ? 0.57 : 0.05);
       g.add(fall);
       const strip = this.tiledQuad(topTex, c.x - 2, top - (TOP_H - 10), c.w + 4, TOP_H, TILE_W, 1);
       strip.position.z = isBlock ? 0.6 : 0.5;
@@ -199,7 +201,7 @@ export class LevelView {
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'rock') return;
       const h = c.h - 6;
-      const tex = canvasTexture(paintRock(t, c.w, h + 6, level.seed + i * 31));
+      const tex = canvasTexture(painted ? paintedRock(t.id, c.w, h + 6, level.seed + i * 31) : paintRock(t, c.w, h + 6, level.seed + i * 31));
       const s = new Sprite2D(tex, c.w + 12, h + 18, { pivot: [0.5, 0] });
       s.position.set(c.x + c.w / 2, -12, 0.8);
       g.add(s);
@@ -208,8 +210,8 @@ export class LevelView {
     // one-way platforms
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'platform') return;
-      const tex = canvasTexture(paintPlatform(t, c.w, level.seed + i * 13));
-      const s = new Sprite2D(tex, c.w + 12, 48, { pivot: [0, 1] });
+      const tex = canvasTexture(painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13));
+      const s = new Sprite2D(tex, c.w + 12, painted ? PLATFORM_H : 48, { pivot: [0, 1] });
       s.position.set(c.x - 6, c.y + c.h + 8, 1);
       g.add(s);
     });
@@ -390,11 +392,11 @@ export class LevelView {
     this.buildDecor(world);
 
     // ---------------------------------------------------------------- dynamic objects
-    const coinTex = this.cache.get('coin', paintCoin);
+    const coinTex = this.cache.get('coin', paintGem);
     level.coins.forEach((c, i) => {
       const s = new Sprite2D(coinTex, 28, 28);
       s.position.set(c.x, c.y, 3);
-      const glow = new Sprite2D(this.glowTex, 56, 56, { additive: true, color: new THREE.Color('#ffcf3a').multiplyScalar(0.55) });
+      const glow = new Sprite2D(this.glowTex, 56, 56, { additive: true, color: new THREE.Color('#5ef0c4').multiplyScalar(0.6) });
       glow.position.set(c.x, c.y, 2.9);
       g.add(glow, s);
       this.coins.push({ s, glow, x: c.x, y: c.y, phase: i * 0.37, taken: false, popT: 0 });

@@ -201,10 +201,10 @@ export class Fx {
         this.ring(e.x, e.y, '#fff0c0', 80, 0.3);
         break;
       case 'coin':
-        this.ring(e.x, e.y, '#ffe060', 46, 0.28, 2);
+        this.ring(e.x, e.y, '#7affd0', 46, 0.28, 2);
         this.glow.burst(6, (i) => {
           const a = (i / 6) * Math.PI * 2;
-          return { x: e.x, y: e.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 + 40, drag: 5, life: 0.4, size: 8, sizeEnd: 1, color: '#ffe680', glow: 2, cell: 'star', rot: a, vrot: 6 };
+          return { x: e.x, y: e.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 + 40, drag: 5, life: 0.4, size: 8, sizeEnd: 1, color: '#b8fff0', glow: 2, cell: 'star', rot: a, vrot: 6 };
         });
         break;
       case 'heart':

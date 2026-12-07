@@ -1,332 +1,464 @@
-// VOOO, painted entirely in code. Recreated from the original pixel sprite: blue hood and suit,
-// angular red brow mask, determined white eyes, peach lower face, yellow V emblem, red belt,
-// red boots, red cape and bare peach fists.
-import {
-  OUTLINE,
-  clipped,
-  ellipse,
-  fillOutline,
-  gloss,
-  linear,
-  paintWorld,
-  radial,
-  roundRect,
-  type Ctx,
-} from '../paint';
+// VOOO, painted entirely in code: a young forest wanderer. Deep teal hooded cloak with a frayed hem
+// and a brass clasp, a linen tunic with a leather belt and satchel strap, tan boots, copper hair,
+// pointed ears and big bright eyes. Painted soft, with thin warm line work instead of thick black
+// outlines, and seen in three-quarter view facing right. Every part keeps the canvas size and
+// pivot the animation rig expects.
+import { clipped, ellipse, linear, paintWorld, radial, roundRect, type Ctx } from '../paint';
 
 export const HERO = {
-  blue: '#2b5fd9',
-  blueLight: '#5b92ff',
-  blueDark: '#1a3a94',
-  red: '#e8392c',
-  redLight: '#ff6a4d',
-  redDark: '#9e1d1a',
-  skin: '#f7bc8c',
-  skinShade: '#e18f5c',
-  yellow: '#ffd23f',
-  yellowDark: '#e39a0c',
+  cloak: '#2e7464',
+  cloakLight: '#5aa88a',
+  cloakDark: '#163a3a',
+  trim: '#e0b45a',
+  trimDark: '#9a6a2a',
+  linen: '#efe4c8',
+  linenShade: '#c4b08a',
+  leather: '#7a4a2a',
+  leatherLight: '#a86e3e',
+  leatherDark: '#4a2a1a',
+  boot: '#946038',
+  pants: '#4a4034',
+  skin: '#f6caa2',
+  skinShade: '#d8946a',
+  hair: '#b2582c',
+  hairLight: '#e08a4a',
+  hairDark: '#6a2a16',
+  iris: '#2fa6a0',
   white: '#fffaf0',
 };
 
-const LW = 1.5;
+/** Line work: thin and warm, so shapes stay readable without the cartoon outline. */
+const INK = 'rgba(42,24,24,0.82)';
+const LW = 1.05;
+
+function ink(ctx: Ctx, w = LW): void {
+  ctx.lineWidth = w;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
 
 export type HeroFace = 'normal' | 'blink' | 'shout' | 'hurt' | 'happy';
 
-/** Head canvas is 40 x 40 world units. Neck pivot sits at (20, 37). */
+/** Head canvas is 40 x 40 world units. Neck pivot sits at (20, 37). Three-quarter view facing right. */
 export function paintHead(face: HeroFace): HTMLCanvasElement {
   return paintWorld(40, 40, (ctx) => {
-    const cx = 20;
-    const cy = 20;
-    const headPath = () => {
-      ctx.beginPath();
-      ctx.moveTo(cx - 15.5, cy + 6);
-      ctx.bezierCurveTo(cx - 17.5, cy - 8, cx - 11, cy - 16.5, cx, cy - 16.5);
-      ctx.bezierCurveTo(cx + 11, cy - 16.5, cx + 17.5, cy - 8, cx + 15.5, cy + 6);
-      ctx.bezierCurveTo(cx + 14.5, cy + 13, cx + 8, cy + 16.5, cx, cy + 16.5);
-      ctx.bezierCurveTo(cx - 8, cy + 16.5, cx - 14.5, cy + 13, cx - 15.5, cy + 6);
-      ctx.closePath();
-    };
     // soft contact shadow under the chin
-    ellipse(ctx, cx, cy + 16.5, 10, 2.2);
-    ctx.fillStyle = 'rgba(20,10,40,0.25)';
+    ellipse(ctx, 21, 36, 9, 2);
+    ctx.fillStyle = 'rgba(20,10,30,0.22)';
     ctx.fill();
 
-    headPath();
-    fillOutline(ctx, linear(ctx, 0, cy - 16, 0, cy + 16, [[0, HERO.blueLight], [0.45, HERO.blue], [1, HERO.blueDark]]), OUTLINE, LW * 1.4);
-
-    clipped(ctx, headPath, () => {
-      // lower face (peach) framed by the hood
+    // the hood, drawn up: a deep cowl behind the head with its point trailing down the back
+    const hood = () => {
       ctx.beginPath();
-      ctx.moveTo(cx - 10.5, cy + 3.5);
-      ctx.bezierCurveTo(cx - 6, cy + 1.8, cx + 6, cy + 1.8, cx + 10.5, cy + 3.5);
-      ctx.bezierCurveTo(cx + 11.5, cy + 12, cx + 6, cy + 17, cx, cy + 17);
-      ctx.bezierCurveTo(cx - 6, cy + 17, cx - 11.5, cy + 12, cx - 10.5, cy + 3.5);
+      ctx.moveTo(31.5, 15);
+      ctx.bezierCurveTo(31, 5, 22, 1.6, 15, 3);
+      ctx.bezierCurveTo(8, 4.4, 4.5, 10, 4.2, 17);
+      ctx.bezierCurveTo(3.6, 24, 2, 30, 1.2, 34.5);
+      ctx.bezierCurveTo(5, 33, 8.5, 33.5, 11, 35);
+      ctx.lineTo(25, 35.5);
+      ctx.bezierCurveTo(29, 30, 32.5, 22, 31.5, 15);
       ctx.closePath();
-      ctx.fillStyle = linear(ctx, 0, cy + 2, 0, cy + 17, [[0, HERO.skin], [1, HERO.skinShade]]);
-      ctx.fill();
-      ctx.lineWidth = LW;
-      ctx.strokeStyle = OUTLINE;
-      ctx.stroke();
-      // cheeks
-      ellipse(ctx, cx - 6.5, cy + 9, 2.6, 1.6);
-      ctx.fillStyle = 'rgba(255,110,110,0.35)';
-      ctx.fill();
-      ellipse(ctx, cx + 7.5, cy + 9, 2.6, 1.6);
-      ctx.fill();
-      // hood rim light
+    };
+    hood();
+    ctx.fillStyle = linear(ctx, 0, 2, 0, 35, [[0, HERO.cloakLight], [0.5, HERO.cloak], [1, HERO.cloakDark]]);
+    ctx.fill();
+    clipped(ctx, hood, () => {
+      // cloth folds and a soft rim of light along the crown
+      ctx.strokeStyle = 'rgba(10,30,30,0.35)';
+      ctx.lineWidth = 1.2;
+      for (const [x0, y0, x1, y1] of [[9, 8, 6, 30], [13, 5, 10, 31], [6, 14, 3.5, 33]]) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo((x0 + x1) / 2 - 2, (y0 + y1) / 2, x1, y1);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(cx - 3, cy - 4, 15, Math.PI * 1.05, Math.PI * 1.55);
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.arc(19, 20, 17.5, Math.PI * 1.08, Math.PI * 1.7);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(255,250,210,0.35)';
       ctx.stroke();
     });
+    hood();
+    ink(ctx);
 
-    // eyes
-    const eye = (ex: number, flip: number) => {
+    // the face
+    const facePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(12.5, 18);
+      ctx.bezierCurveTo(12.5, 11, 18, 9, 23, 9.5);
+      ctx.bezierCurveTo(29, 10, 32.5, 14, 32.2, 20.5);
+      ctx.bezierCurveTo(32, 25.5, 30.5, 29, 27, 31.6);
+      ctx.bezierCurveTo(24.5, 33.4, 21, 33.4, 18.5, 32);
+      ctx.bezierCurveTo(14.5, 29.5, 12.5, 24.5, 12.5, 18);
+      ctx.closePath();
+    };
+    facePath();
+    ctx.fillStyle = radial(ctx, 26, 18, 1, 16, [[0, '#ffe2c4'], [0.55, HERO.skin], [1, HERO.skinShade]]);
+    ctx.fill();
+    clipped(ctx, facePath, () => {
+      // shadow of the hood across the brow and the far cheek
+      ctx.fillStyle = linear(ctx, 0, 9, 0, 17, [[0, 'rgba(90,40,40,0.45)'], [1, 'rgba(90,40,40,0)']]);
+      ctx.fillRect(10, 8, 24, 10);
+      ctx.fillStyle = linear(ctx, 12, 0, 18, 0, [[0, 'rgba(120,50,40,0.35)'], [1, 'rgba(120,50,40,0)']]);
+      ctx.fillRect(10, 8, 8, 26);
+      // cheeks
+      ellipse(ctx, 28.5, 25.5, 2.6, 1.6);
+      ctx.fillStyle = 'rgba(255,110,100,0.32)';
+      ctx.fill();
+      ellipse(ctx, 18, 25.5, 2, 1.4);
+      ctx.fill();
+    });
+    facePath();
+    ink(ctx);
+
+    // the pointed ear sweeping back out from under the hood
+    ctx.beginPath();
+    ctx.moveTo(14.2, 19);
+    ctx.bezierCurveTo(10, 16.5, 5.5, 13.5, 2.4, 11.2);
+    ctx.bezierCurveTo(5, 16, 8.5, 22, 13.6, 24.2);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 2, 0, 14, 0, [[0, HERO.skinShade], [1, HERO.skin]]);
+    ctx.fill();
+    ink(ctx);
+    ctx.beginPath();
+    ctx.moveTo(12.6, 20);
+    ctx.quadraticCurveTo(8, 17, 5, 14.2);
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = 'rgba(150,70,50,0.55)';
+    ctx.stroke();
+
+    // copper hair: a swept fringe under the hood and a lock by the ear
+    ctx.beginPath();
+    ctx.moveTo(13, 16.5);
+    ctx.bezierCurveTo(14.5, 10, 21, 8, 27, 9.2);
+    ctx.bezierCurveTo(30, 10, 32, 12, 32.4, 15.4);
+    ctx.bezierCurveTo(30, 13.6, 28.4, 14.2, 27.6, 16.6);
+    ctx.bezierCurveTo(26.4, 13.8, 24.4, 13.4, 22.6, 15.8);
+    ctx.bezierCurveTo(21.6, 13.4, 19, 13.4, 17.4, 15.6);
+    ctx.bezierCurveTo(16.4, 14.6, 14.6, 15, 13, 16.5);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 8, 0, 17, [[0, HERO.hairLight], [0.6, HERO.hair], [1, HERO.hairDark]]);
+    ctx.fill();
+    ink(ctx, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(13.4, 16);
+    ctx.quadraticCurveTo(12, 21, 13.6, 25);
+    ctx.quadraticCurveTo(14.6, 21, 15.6, 17);
+    ctx.closePath();
+    ctx.fillStyle = HERO.hair;
+    ctx.fill();
+    ink(ctx, 0.8);
+    ctx.beginPath();
+    ctx.moveTo(20, 10.4);
+    ctx.quadraticCurveTo(24, 9.2, 28, 10.6);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(255,220,160,0.6)';
+    ctx.stroke();
+
+    // the hood's front edge, trimmed in brass-gold, framing the face
+    ctx.beginPath();
+    ctx.moveTo(32.6, 17);
+    ctx.bezierCurveTo(32.4, 7, 22, 4.2, 15, 6.4);
+    ctx.bezierCurveTo(10.5, 8, 8.4, 12, 8.6, 16.5);
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = HERO.cloakDark;
+    ctx.stroke();
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = HERO.trim;
+    ctx.stroke();
+
+    // eyes: the near eye is larger, the far one narrower (three-quarter view)
+    const eye = (ex: number, ey: number, rx: number, ry: number) => {
       if (face === 'blink' || face === 'happy') {
         ctx.beginPath();
         if (face === 'happy') {
-          ctx.moveTo(ex - 3.4, cy - 1);
-          ctx.quadraticCurveTo(ex, cy - 4.8, ex + 3.4, cy - 1);
+          ctx.moveTo(ex - rx, ey + 0.6);
+          ctx.quadraticCurveTo(ex, ey - ry * 1.1, ex + rx, ey + 0.6);
         } else {
-          ctx.moveTo(ex - 3.6, cy - 1.5);
-          ctx.quadraticCurveTo(ex, cy + 0.6, ex + 3.6, cy - 1.5);
+          ctx.moveTo(ex - rx, ey);
+          ctx.quadraticCurveTo(ex, ey + ry * 0.6, ex + rx, ey);
         }
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = OUTLINE;
-        ctx.stroke();
+        ink(ctx, 1.3);
         return;
       }
       if (face === 'hurt') {
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = OUTLINE;
         ctx.beginPath();
-        ctx.moveTo(ex - 2.6, cy - 4.6);
-        ctx.lineTo(ex + 2.6, cy + 0.4);
-        ctx.moveTo(ex + 2.6, cy - 4.6);
-        ctx.lineTo(ex - 2.6, cy + 0.4);
-        ctx.stroke();
+        ctx.moveTo(ex - rx, ey - ry * 0.7);
+        ctx.lineTo(ex + rx * 0.6, ey);
+        ctx.lineTo(ex - rx, ey + ry * 0.7);
+        ink(ctx, 1.3);
         return;
       }
-      // determined, slightly angular eye white
+      ellipse(ctx, ex, ey, rx, ry);
+      ctx.fillStyle = HERO.white;
+      ctx.fill();
+      clipped(
+        ctx,
+        () => ellipse(ctx, ex, ey, rx, ry),
+        () => {
+          // iris looking ahead, with a deep pupil and two catch-lights
+          const ix = ex + rx * 0.25;
+          ellipse(ctx, ix, ey + 0.3, rx * 0.72, ry * 0.86);
+          ctx.fillStyle = radial(ctx, ix, ey + ry * 0.5, 0.2, ry, [[0, '#9af4e4'], [0.6, HERO.iris], [1, '#135a5e']]);
+          ctx.fill();
+          ellipse(ctx, ix + 0.2, ey + 0.4, rx * 0.36, ry * 0.46);
+          ctx.fillStyle = '#10202a';
+          ctx.fill();
+          ellipse(ctx, ix - rx * 0.25, ey - ry * 0.35, rx * 0.22, ry * 0.2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ellipse(ctx, ix + rx * 0.3, ey + ry * 0.4, rx * 0.12, ry * 0.1);
+          ctx.fill();
+          // the upper lid casts a little shade
+          ctx.fillStyle = 'rgba(60,30,40,0.25)';
+          ctx.fillRect(ex - rx, ey - ry, rx * 2, ry * 0.5);
+        },
+      );
+      // upper lash line
       ctx.beginPath();
-      ctx.moveTo(ex - 3.8 * flip, cy - 3.2);
-      ctx.quadraticCurveTo(ex, cy - 5.2, ex + 3.8 * flip, cy - 4.4);
-      ctx.quadraticCurveTo(ex + 4.4 * flip, cy + 0.6, ex + 0.5 * flip, cy + 1.2);
-      ctx.quadraticCurveTo(ex - 3.8 * flip, cy + 1.2, ex - 3.8 * flip, cy - 3.2);
-      ctx.closePath();
-      fillOutline(ctx, HERO.white, OUTLINE, 1.3);
-      // pupil looking forward
-      ellipse(ctx, ex + 1.3, cy - 1.6, 1.75, 2.3);
-      ctx.fillStyle = OUTLINE;
-      ctx.fill();
-      ellipse(ctx, ex + 1.9, cy - 2.6, 0.65, 0.65);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
+      ctx.ellipse(ex, ey, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.95);
+      ink(ctx, face === 'shout' ? 1.5 : 1.3);
     };
-    eye(cx - 6, 1);
-    eye(cx + 6.5, 1);
+    eye(27, 21, 2.9, 3.4);
+    eye(19.2, 21, 2.1, 3.1);
 
-    // angular red brow mask (the iconic VOOO brows)
+    // brows
+    const browTilt = face === 'shout' ? 1.4 : face === 'hurt' ? -1.2 : 0;
     ctx.beginPath();
-    ctx.moveTo(cx - 12.5, cy - 6.2);
-    ctx.lineTo(cx - 6, cy - 9.6);
-    ctx.lineTo(cx - 0.6, cy - 6.2);
-    ctx.lineTo(cx + 0.6, cy - 6.2);
-    ctx.lineTo(cx + 6.4, cy - 9.8);
-    ctx.lineTo(cx + 13, cy - 6.4);
-    ctx.lineTo(cx + 12.4, cy - 4.2);
-    ctx.lineTo(cx + 6.6, cy - 6.4);
-    ctx.lineTo(cx + 2, cy - 3.2);
-    ctx.lineTo(cx + 1.4, cy + 1.8);
-    ctx.lineTo(cx - 1.4, cy + 1.8);
-    ctx.lineTo(cx - 2, cy - 3.2);
-    ctx.lineTo(cx - 6.4, cy - 6.2);
-    ctx.lineTo(cx - 12, cy - 4);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, cy - 10, 0, cy + 2, [[0, HERO.redLight], [1, HERO.red]]), OUTLINE, 1.2);
+    ctx.moveTo(24.6, 16.4 + browTilt * 0.6);
+    ctx.quadraticCurveTo(27.4, 15.4, 30, 16.4 - browTilt * 0.4);
+    ctx.moveTo(17.6, 16.6 - browTilt * 0.4);
+    ctx.quadraticCurveTo(19.4, 15.8, 21.2, 16.8 + browTilt * 0.5);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = HERO.hairDark;
+    ctx.stroke();
 
-    // mouth
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = OUTLINE;
-    if (face === 'shout') {
-      ctx.beginPath();
-      ctx.moveTo(cx - 3.5, cy + 9);
-      ctx.quadraticCurveTo(cx + 1, cy + 8, cx + 5, cy + 9);
-      ctx.quadraticCurveTo(cx + 3.5, cy + 15, cx + 0.5, cy + 15);
-      ctx.quadraticCurveTo(cx - 3, cy + 15, cx - 3.5, cy + 9);
-      ctx.closePath();
-      ctx.fillStyle = '#6b1d2c';
-      ctx.fill();
-      ctx.stroke();
-      ellipse(ctx, cx + 0.8, cy + 13.4, 2.2, 1.2);
-      ctx.fillStyle = '#ff7a85';
-      ctx.fill();
-    } else if (face === 'hurt') {
-      ellipse(ctx, cx + 1, cy + 11.5, 2.2, 2.6);
-      ctx.fillStyle = '#6b1d2c';
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(cx - 3, cy + 10);
-      ctx.quadraticCurveTo(cx + 1.5, cy + 13.2, cx + 5.5, cy + 9.4);
-      ctx.stroke();
+    // nose and mouth
+    ctx.beginPath();
+    ctx.moveTo(31.2, 23.2);
+    ctx.quadraticCurveTo(32.4, 25, 30.8, 25.6);
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(150,70,50,0.7)';
+    ctx.stroke();
+    ctx.beginPath();
+    switch (face) {
+      case 'shout':
+        ctx.moveTo(25, 27.6);
+        ctx.quadraticCurveTo(27.6, 27, 29.6, 27.6);
+        ctx.quadraticCurveTo(28.6, 31.4, 26.6, 31);
+        ctx.quadraticCurveTo(25, 30.4, 25, 27.6);
+        ctx.closePath();
+        ctx.fillStyle = '#7a2a30';
+        ctx.fill();
+        ink(ctx, 0.9);
+        break;
+      case 'hurt':
+        ctx.moveTo(24.8, 29.4);
+        ctx.quadraticCurveTo(26, 28.2, 27.2, 29.4);
+        ctx.quadraticCurveTo(28.4, 30.4, 29.4, 29.2);
+        ink(ctx, 1);
+        break;
+      case 'happy':
+        ctx.moveTo(24.4, 27.6);
+        ctx.quadraticCurveTo(27.4, 31.4, 30, 27.4);
+        ctx.closePath();
+        ctx.fillStyle = '#8a3438';
+        ctx.fill();
+        ink(ctx, 0.9);
+        break;
+      default:
+        ctx.moveTo(25.2, 28.4);
+        ctx.quadraticCurveTo(27.4, 29.6, 29.4, 28);
+        ink(ctx, 1);
     }
-    // hood glint
-    gloss(ctx, cx - 7, cy - 11, 5, 2.4, -0.5, 0.55);
   });
 }
 
-/** Torso canvas 30 x 30 units. Hip pivot at (15, 28). */
+/** Torso canvas 30 x 30 units, hip pivot at (15, 28). A linen tunic under the cloak's shoulder mantle. */
 export function paintTorso(): HTMLCanvasElement {
   return paintWorld(30, 30, (ctx) => {
     const body = () => {
       ctx.beginPath();
-      ctx.moveTo(4, 9);
-      ctx.bezierCurveTo(4, 3, 9, 2, 15, 2);
-      ctx.bezierCurveTo(21, 2, 26, 3, 26, 9);
-      ctx.lineTo(24.5, 25);
-      ctx.bezierCurveTo(24, 28, 6, 28, 5.5, 25);
+      ctx.moveTo(6, 8);
+      ctx.bezierCurveTo(6, 3.5, 10, 2.5, 15, 2.5);
+      ctx.bezierCurveTo(20, 2.5, 24, 3.5, 24, 8);
+      ctx.lineTo(25.4, 24);
+      // a hem with a split and a shallow point
+      ctx.lineTo(26.4, 28.2);
+      ctx.lineTo(19, 27);
+      ctx.lineTo(15, 28.6);
+      ctx.lineTo(11, 27);
+      ctx.lineTo(3.6, 28.2);
+      ctx.lineTo(4.6, 24);
       ctx.closePath();
     };
     body();
-    fillOutline(ctx, linear(ctx, 4, 0, 26, 0, [[0, HERO.blueLight], [0.45, HERO.blue], [1, HERO.blueDark]]), OUTLINE, LW * 1.3);
-    clipped(ctx, body, () => {
-      // muscle shading
-      ellipse(ctx, 22, 15, 6, 12);
-      ctx.fillStyle = 'rgba(10,20,80,0.18)';
-      ctx.fill();
-      // belt
-      ctx.fillStyle = linear(ctx, 0, 21, 0, 27, [[0, HERO.redLight], [1, HERO.redDark]]);
-      ctx.fillRect(0, 21, 30, 6);
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(0, 21);
-      ctx.lineTo(30, 21);
-      ctx.stroke();
-    });
-    // buckle
-    roundRect(ctx, 12, 20.6, 6.5, 5.6, 1.4);
-    fillOutline(ctx, linear(ctx, 0, 21, 0, 26, [[0, '#fff1a6'], [1, HERO.yellowDark]]), OUTLINE, 1.1);
-    // V shield emblem
-    ctx.beginPath();
-    ctx.moveTo(8.5, 7.5);
-    ctx.lineTo(21.5, 7.5);
-    ctx.lineTo(21, 12);
-    ctx.quadraticCurveTo(19, 17.5, 15, 19.2);
-    ctx.quadraticCurveTo(11, 17.5, 9, 12);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 7, 0, 19, [[0, '#fff3b0'], [0.5, HERO.yellow], [1, HERO.yellowDark]]), OUTLINE, 1.2);
-    ctx.beginPath();
-    ctx.moveTo(10.6, 9.2);
-    ctx.lineTo(13.2, 9.2);
-    ctx.lineTo(15, 13.6);
-    ctx.lineTo(16.8, 9.2);
-    ctx.lineTo(19.4, 9.2);
-    ctx.lineTo(15.8, 17);
-    ctx.lineTo(14.2, 17);
-    ctx.closePath();
-    ctx.fillStyle = HERO.red;
+    ctx.fillStyle = linear(ctx, 4, 0, 26, 0, [[0, '#fff6e0'], [0.5, HERO.linen], [1, HERO.linenShade]]);
     ctx.fill();
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = HERO.redDark;
-    ctx.stroke();
-    gloss(ctx, 9.5, 6, 4, 2, -0.4, 0.45);
+    clipped(ctx, body, () => {
+      // soft fold shading
+      ctx.fillStyle = 'rgba(120,90,50,0.18)';
+      ellipse(ctx, 21, 16, 4, 12);
+      ctx.fill();
+      // satchel strap across the chest
+      ctx.beginPath();
+      ctx.moveTo(21, 2);
+      ctx.lineTo(24.5, 2);
+      ctx.lineTo(9, 24);
+      ctx.lineTo(5.5, 24);
+      ctx.closePath();
+      ctx.fillStyle = linear(ctx, 0, 2, 0, 24, [[0, HERO.leatherLight], [1, HERO.leather]]);
+      ctx.fill();
+      ink(ctx, 0.8);
+      // belt
+      ctx.fillStyle = linear(ctx, 0, 18.5, 0, 22.5, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
+      ctx.fillRect(0, 18.6, 30, 3.8);
+      ctx.beginPath();
+      ctx.moveTo(0, 18.6);
+      ctx.lineTo(30, 18.6);
+      ctx.moveTo(0, 22.4);
+      ctx.lineTo(30, 22.4);
+      ink(ctx, 0.7);
+    });
+    body();
+    ink(ctx);
+    // buckle
+    roundRect(ctx, 16, 18, 4.4, 5, 1);
+    ctx.fillStyle = HERO.trim;
+    ctx.fill();
+    ink(ctx, 0.8);
+    // the cloak's mantle over the shoulders, fastened with a brass clasp
+    const mantle = () => {
+      ctx.beginPath();
+      ctx.moveTo(4.5, 10.5);
+      ctx.bezierCurveTo(4, 4, 9, 1.4, 15, 1.4);
+      ctx.bezierCurveTo(21, 1.4, 26, 4, 25.5, 10.5);
+      ctx.lineTo(22, 9);
+      ctx.lineTo(19.5, 11);
+      ctx.lineTo(15, 9.4);
+      ctx.lineTo(10.5, 11);
+      ctx.lineTo(8, 9);
+      ctx.closePath();
+    };
+    mantle();
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 11, [[0, HERO.cloakLight], [1, HERO.cloak]]);
+    ctx.fill();
+    ink(ctx);
+    ellipse(ctx, 22.4, 5.6, 2.2, 2.2);
+    ctx.fillStyle = radial(ctx, 21.8, 5, 0.3, 2.4, [[0, '#fff2b0'], [1, HERO.trimDark]]);
+    ctx.fill();
+    ink(ctx, 0.7);
   });
 }
 
-/** Arm canvas 12 x 24 units. Shoulder pivot at (6, 3). */
+/** Arm canvas 12 x 24 units. Shoulder pivot at (6, 3). Linen sleeve, leather bracer, bare hand. */
 export function paintArm(): HTMLCanvasElement {
   return paintWorld(12, 24, (ctx) => {
-    roundRect(ctx, 2, 0.8, 8, 15.5, 4);
-    fillOutline(ctx, linear(ctx, 2, 0, 10, 0, [[0, HERO.blueLight], [1, HERO.blueDark]]), OUTLINE, LW);
-    // cuff
-    roundRect(ctx, 1.6, 12.4, 8.8, 3.6, 1.6);
-    fillOutline(ctx, HERO.blueDark, OUTLINE, 1.1);
-    // fist
-    ellipse(ctx, 6, 18.6, 4.8, 4.6);
-    fillOutline(ctx, radial(ctx, 4.5, 17, 0.5, 6, [[0, '#ffd8b5'], [0.6, HERO.skin], [1, HERO.skinShade]]), OUTLINE, LW);
+    roundRect(ctx, 2.4, 0.8, 7.2, 12.5, 3.6);
+    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, '#fff6e0'], [1, HERO.linenShade]]);
+    ctx.fill();
+    ink(ctx);
+    // bracer
+    roundRect(ctx, 2, 11, 8, 5.4, 1.6);
+    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
+    ctx.fill();
+    ink(ctx, 0.9);
     ctx.beginPath();
-    ctx.moveTo(3.4, 17.4);
-    ctx.quadraticCurveTo(6, 16.4, 8.6, 17.4);
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = 'rgba(120,50,30,0.6)';
+    ctx.moveTo(2.6, 13.6);
+    ctx.lineTo(9.4, 13.6);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = HERO.trim;
     ctx.stroke();
+    // hand
+    ellipse(ctx, 6, 18.6, 4.1, 4);
+    ctx.fillStyle = radial(ctx, 4.8, 17.2, 0.5, 5.4, [[0, '#ffe2c4'], [0.6, HERO.skin], [1, HERO.skinShade]]);
+    ctx.fill();
+    ink(ctx);
   });
 }
 
 /** Leg canvas 16 x 26 units. Hip pivot at (7, 3). Boot toe points to +x. */
 export function paintLeg(): HTMLCanvasElement {
   return paintWorld(16, 26, (ctx) => {
-    roundRect(ctx, 2.5, 0.8, 9, 15, 4);
-    fillOutline(ctx, linear(ctx, 2, 0, 11, 0, [[0, HERO.blueLight], [1, HERO.blueDark]]), OUTLINE, LW);
-    // boot
+    roundRect(ctx, 3, 0.8, 8, 14, 3.6);
+    ctx.fillStyle = linear(ctx, 3, 0, 11, 0, [[0, '#6a5e4c'], [1, '#2e2820']]);
+    ctx.fill();
+    ink(ctx);
+    // soft leather boot with a folded cuff
     ctx.beginPath();
-    ctx.moveTo(2, 13);
-    ctx.lineTo(12, 13);
-    ctx.lineTo(12.4, 18.5);
-    ctx.bezierCurveTo(15.5, 19, 15.8, 24.6, 13, 24.8);
-    ctx.lineTo(3, 24.8);
-    ctx.bezierCurveTo(1.4, 24.8, 1.4, 22, 2, 20);
+    ctx.moveTo(2.6, 12.4);
+    ctx.lineTo(11.6, 12.4);
+    ctx.lineTo(12, 18.4);
+    ctx.bezierCurveTo(15.6, 19, 15.8, 24.6, 12.8, 24.8);
+    ctx.lineTo(3.2, 24.8);
+    ctx.bezierCurveTo(1.6, 24.8, 1.8, 21.6, 2.4, 19.6);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 13, 0, 25, [[0, HERO.redLight], [0.6, HERO.red], [1, HERO.redDark]]), OUTLINE, LW);
-    // boot cuff
-    roundRect(ctx, 1.4, 12.2, 11.4, 3.6, 1.5);
-    fillOutline(ctx, HERO.red, OUTLINE, 1.1);
-    gloss(ctx, 10.5, 20, 2.6, 1.3, 0.2, 0.5);
-    // sole
+    ctx.fillStyle = linear(ctx, 0, 12, 0, 25, [[0, '#c08a58'], [0.6, HERO.boot], [1, HERO.leatherDark]]);
+    ctx.fill();
+    ink(ctx);
     ctx.beginPath();
-    ctx.moveTo(2.6, 24.2);
-    ctx.lineTo(13.4, 24.2);
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = 'rgba(40,10,20,0.7)';
+    ctx.moveTo(1.8, 11.2);
+    ctx.lineTo(12.4, 11.2);
+    ctx.lineTo(12.2, 15);
+    ctx.quadraticCurveTo(7, 16.4, 2, 15);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 11, 0, 16, [[0, '#d8a46a'], [1, '#a06a3a']]);
+    ctx.fill();
+    ink(ctx, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(2.8, 24.2);
+    ctx.lineTo(13.2, 24.2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(40,20,10,0.7)';
     ctx.stroke();
   });
 }
 
-/** Cape cloth texture, 32 x 48 units, mapped onto a simulated strip. Top edge is the collar. */
+/** Cloak texture, 32 x 48 units, mapped onto the simulated strip. Top edge is the collar. */
 export function paintCape(): HTMLCanvasElement {
   return paintWorld(32, 48, (ctx, w, h) => {
-    // cloth silhouette with a swallow-tail hem
+    // a long travelling cloak with a ragged, leaf-cut hem
     const shape = () => {
       ctx.beginPath();
-      ctx.moveTo(1.2, 0);
-      ctx.lineTo(w - 1.2, 0);
-      ctx.lineTo(w - 1.2, h - 9);
-      ctx.quadraticCurveTo(w - 3, h - 1, w - 5, h - 1.2);
-      ctx.quadraticCurveTo(w * 0.62, h - 7, w / 2, h - 10);
-      ctx.quadraticCurveTo(w * 0.38, h - 7, 5, h - 1.2);
-      ctx.quadraticCurveTo(3, h - 1, 1.2, h - 9);
+      ctx.moveTo(2, 0);
+      ctx.lineTo(w - 2, 0);
+      ctx.lineTo(w - 1.2, h - 8);
+      const teeth = 6;
+      for (let i = teeth; i >= 0; i--) {
+        const x = 1.2 + ((w - 2.4) * i) / teeth;
+        const deep = i % 2 === 0 ? h - 1 : h - 7 - (i % 3);
+        ctx.lineTo(x, deep);
+      }
+      ctx.lineTo(1.2, h - 8);
       ctx.closePath();
     };
     shape();
-    fillOutline(ctx, linear(ctx, 0, 0, w, 0, [[0, HERO.redDark], [0.35, HERO.red], [0.65, HERO.redLight], [1, HERO.redDark]]), OUTLINE, 2.4);
+    ctx.fillStyle = linear(ctx, 0, 0, w, 0, [[0, HERO.cloakDark], [0.35, HERO.cloak], [0.6, HERO.cloakLight], [1, HERO.cloakDark]]);
+    ctx.fill();
     clipped(ctx, shape, () => {
-      // vertical folds
+      // folds
       for (let i = 0; i < 4; i++) {
         const x = 5 + i * 7.5;
-        ctx.fillStyle = linear(ctx, x - 3, 0, x + 3, 0, [[0, 'rgba(90,10,10,0)'], [0.5, 'rgba(90,10,10,0.35)'], [1, 'rgba(90,10,10,0)']]);
+        ctx.fillStyle = linear(ctx, x - 3, 0, x + 3, 0, [[0, 'rgba(8,30,30,0)'], [0.5, 'rgba(8,30,30,0.35)'], [1, 'rgba(8,30,30,0)']]);
         ctx.fillRect(x - 3, 4, 6, h);
       }
-      // silk sheen
-      ctx.fillStyle = linear(ctx, 0, 0, w, h, [[0, 'rgba(255,255,255,0)'], [0.45, 'rgba(255,220,200,0.18)'], [0.55, 'rgba(255,255,255,0)']]);
-      ctx.fillRect(0, 0, w, h);
-      // shadow under the collar
-      ctx.fillStyle = linear(ctx, 0, 0, 0, 10, [[0, 'rgba(40,0,10,0.5)'], [1, 'rgba(40,0,10,0)']]);
+      // shadow under the collar, and the hem darkening as it frays
+      ctx.fillStyle = linear(ctx, 0, 0, 0, 10, [[0, 'rgba(5,20,20,0.5)'], [1, 'rgba(5,20,20,0)']]);
       ctx.fillRect(0, 0, w, 10);
-      // golden trim along the hem
-      ctx.beginPath();
-      ctx.moveTo(1.2, h - 11);
-      ctx.quadraticCurveTo(3, h - 3, 5, h - 3.4);
-      ctx.quadraticCurveTo(w * 0.38, h - 9, w / 2, h - 12);
-      ctx.quadraticCurveTo(w * 0.62, h - 9, w - 5, h - 3.4);
-      ctx.quadraticCurveTo(w - 3, h - 3, w - 1.2, h - 11);
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = HERO.yellow;
-      ctx.stroke();
+      ctx.fillStyle = linear(ctx, 0, h - 14, 0, h, [[0, 'rgba(5,20,20,0)'], [1, 'rgba(5,20,20,0.4)']]);
+      ctx.fillRect(0, h - 14, w, 14);
+      // a band of brass-gold embroidery
+      ctx.fillStyle = HERO.trim;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(0, h - 16, w, 1.4);
+      for (let x = 3; x < w; x += 6) {
+        ellipse(ctx, x, h - 13.2, 1, 1);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     });
+    shape();
+    ink(ctx, 1.4);
   });
 }
 

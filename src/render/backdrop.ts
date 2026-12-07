@@ -5,6 +5,7 @@ import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
 import { LOOKS, type Look } from './look';
 import { FG_H, FG_W, paintForeground, paintMist } from './art/foreground';
+import { paintCanopyFrame } from './art/scenes';
 
 const layerVert = /* glsl */ `
 uniform vec2 uRepeat; uniform vec2 uOffset;
@@ -124,6 +125,7 @@ export class Backdrop {
   private bokehTimer = 0;
   readonly look: Look;
   private rays: ScreenQuad[] = [];
+  private top: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
   private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
   private mists: { s: Sprite2D; x: number; y: number; parallax: number; drift: number; w: number }[] = [];
 
@@ -207,7 +209,7 @@ export class Backdrop {
           new THREE.PlaneGeometry(1, 1),
           new THREE.ShaderMaterial({
             uniforms: {
-              uSrc: { value: new THREE.Vector2(t.celestial.x, Math.min(1.08, t.celestial.y + 0.1)) },
+              uSrc: { value: new THREE.Vector2(...(look.raySource ?? [t.celestial.x, Math.min(1.08, t.celestial.y + 0.1)])) },
               uAspect: { value: 16 / 9 },
               uTime: { value: 0 },
               uColor: { value: new THREE.Color(look.rayColor) },
@@ -240,14 +242,23 @@ export class Backdrop {
       this.group.add(mesh);
       this.fg = { mesh, tex };
     }
+    if (look.canopy) {
+      const tex = canvasTexture(paintCanopyFrame(look.canopy.shadow, look.canopy.lit), true);
+      tex.wrapS = THREE.RepeatWrapping;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.95 }));
+      mesh.position.z = 29;
+      mesh.renderOrder = 29;
+      this.group.add(mesh);
+      this.top = { mesh, tex };
+    }
 
     // clouds or other drifting background objects
-    if (t.id === 'meadow' || t.id === 'ridge' || t.id === 'grove') {
-      const tint = t.id === 'meadow' ? '#ffffff' : t.id === 'ridge' ? '#ffc0a8' : '#d8b8e8';
-      const shadow = t.id === 'meadow' ? '#cfe4ff' : t.id === 'ridge' ? '#c46a7a' : '#8a6aa8';
+    if (t.id === 'ridge' || t.id === 'grove') {
+      const tint = t.id === 'ridge' ? '#ffc0a8' : '#d8b8e8';
+      const shadow = t.id === 'ridge' ? '#c46a7a' : '#8a6aa8';
       for (let i = 0; i < 9; i++) {
         const tex = canvasTexture(cloudCanvas(100 + i, tint, shadow));
-        const s = new Sprite2D(tex, undefined, undefined, { opacity: t.id === 'meadow' ? 0.95 : 0.7 });
+        const s = new Sprite2D(tex, undefined, undefined, { opacity: 0.7 });
         const scale = 0.6 + (i % 3) * 0.35;
         s.scale.setScalar(scale);
         s.position.z = -95 + (i % 3);
@@ -313,6 +324,14 @@ export class Backdrop {
       this.fg.mesh.position.set(camX, camY - viewH / 2 + h / 2 - 8, 30);
       this.fg.tex.repeat.set((viewW + 2) / (FG_W * 0.75), 1);
       this.fg.tex.offset.set((camX * 1.35) / (FG_W * 0.75), 0);
+    }
+    if (this.top) {
+      // hangs from the top of the frame, drifting a little faster than the world
+      const h = 230;
+      this.top.mesh.scale.set(viewW + 2, h, 1);
+      this.top.mesh.position.set(camX, camY + viewH / 2 - h / 2 + 6, 29);
+      this.top.tex.repeat.set((viewW + 2) / 1792, 1);
+      this.top.tex.offset.set((camX * 1.2) / 1792, 0);
     }
 
     for (const f of this.floaters) {

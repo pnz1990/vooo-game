@@ -22,8 +22,8 @@ export interface Theme {
 export const THEMES: Record<ThemeId, Theme> = {
   meadow: {
     id: 'meadow',
-    sky: ['#4aa3ff', '#8fd0ff', '#e6f7ff'],
-    celestial: { kind: 'sun', x: 0.78, y: 0.8, r: 46, color: '#fff7c2', glow: '#ffe9a0' },
+    sky: ['#3f6e62', '#a6cca8', '#f4f2d0'],
+    celestial: { kind: 'sun', x: 0.62, y: 0.74, r: 22, color: '#fffbe6', glow: '#fff0b8' },
     stars: 0,
     fog: '#bfe6ff',
     grass: ['#9be15d', '#58c23a', '#2f8a2a'],
@@ -32,9 +32,9 @@ export const THEMES: Record<ThemeId, Theme> = {
     platform: 'wood',
     lava: ['#fff3a0', '#ff8a1a', '#c2300f'],
     ambient: 'pollen',
-    bloom: 0.35,
+    bloom: 0.5,
     exposure: 1.0,
-    vignette: 0.28,
+    vignette: 0.5,
     accent: '#58c23a',
     uiTint: '#2f8a2a',
   },

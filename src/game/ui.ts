@@ -1,6 +1,6 @@
 // HTML overlay: HUD, menus and touch controls. Plain DOM, no framework, no external assets.
 import { paintHead } from '../render/art/hero';
-import { paintCoin, paintHeartPickup } from '../render/art/props';
+import { paintGem, paintHeartPickup } from '../render/art/props';
 import { HeartsHud } from './hearts-hud';
 import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
 import type { LevelDef, WorldState } from '../sim/types';
@@ -94,7 +94,7 @@ export class UI {
     this.hud = h('div', 'hud hidden');
     const left = h('div', 'hud-left');
     const coinBox = h('div', 'pill coins');
-    coinBox.append(iconCanvas(paintCoin(), 24));
+    coinBox.append(iconCanvas(paintGem(), 24));
     this.coins = h('span', 'num', '0');
     coinBox.append(this.coins);
     const leftCol = h('div', 'hud-col');

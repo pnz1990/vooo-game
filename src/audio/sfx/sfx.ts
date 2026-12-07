@@ -277,12 +277,14 @@ export const RECIPES: Record<Sfx, Recipe> = {
     },
   },
   coin: {
-    gain: 1.36, jitter: 0.008, gap: 0.04, rev: 0.15,
+    gain: 1.3, jitter: 0.008, gap: 0.04, rev: 0.35,
     play(v, p) {
-      tone(v, { dur: 0.075, f: 988 * p, type: 'softSquare', gain: 0.14, lp: 5000, hold: 0.6 });
-      tone(v, { at: 0.07, dur: 0.38, f: 1319 * p, type: 'softSquare', gain: 0.15, lp: 5000, hold: 0.15 });
-      tone(v, { at: 0.07, dur: 0.3, f: 2638 * p, type: 'sine', gain: 0.04 });
-      note(v, 'glock', 88, 0.07, 0.4, 0.22, p);
+      // a gem: a glassy two-note chime with a shimmer of high partials, no square-wave "ding"
+      note(v, 'glock', 88, 0, 0.5, 0.32, p);
+      note(v, 'harp', 95, 0.06, 0.6, 0.26, p);
+      tone(v, { dur: 0.5, f: 2637 * p, type: 'sine', gain: 0.045, a: 0.004 });
+      tone(v, { at: 0.06, dur: 0.6, f: 3951 * p, type: 'sine', gain: 0.03, a: 0.004 });
+      noise(v, { dur: 0.25, gain: 0.02, type: 'highpass', f: 8000, a: 0.01 });
     },
   },
   oneUp: {

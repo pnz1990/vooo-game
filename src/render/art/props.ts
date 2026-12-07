@@ -10,34 +10,63 @@ import {
   paintWorld,
   radial,
   roundRect,
+  shade,
   starPath,
   type Ctx,
 } from '../paint';
 
-/** Spinning coin frames are faked by scaling X; the face is a golden V medallion. Canvas 28 x 28. */
-export function paintCoin(): HTMLCanvasElement {
+/**
+ * A gem: a double-pointed crystal with uneven facets and a light inside. It turns by scaling X.
+ * Canvas 28 x 28 world units. Painted soft, without a black outline, so it reads as light.
+ */
+export function paintGem(color = '#5ef0b4'): HTMLCanvasElement {
   return paintWorld(28, 28, (ctx) => {
-    ellipse(ctx, 14, 14, 12, 12);
-    fillOutline(ctx, radial(ctx, 10, 9, 1, 16, [[0, '#fff6b8'], [0.45, '#ffd43b'], [1, '#d48806']]), '#7a4a06', 1.8);
-    ellipse(ctx, 14, 14, 8.6, 8.6);
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = 'rgba(160,90,0,0.6)';
-    ctx.stroke();
+    const c = color;
+    // outline points: tall upper point, shorter lower point, slightly asymmetric shoulders
+    const top: [number, number] = [14.6, 1.5];
+    const bot: [number, number] = [13.6, 26.5];
+    const l: [number, number] = [6.2, 12.5];
+    const r: [number, number] = [21.6, 11.2];
+    const lm: [number, number] = [8.2, 17.5];
+    const rm: [number, number] = [20.2, 17];
+    const face = (pts: [number, number][], fill: string | CanvasGradient) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    // soft halo
+    const halo = ctx.createRadialGradient(14, 14, 1, 14, 14, 14);
+    halo.addColorStop(0, shade(c, 0.4, 0.5));
+    halo.addColorStop(1, shade(c, 0, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 28, 28);
+    // facets: lit upper-left, deep lower-right
+    face([top, l, [12.4, 13.4]], shade(c, 0.55));
+    face([top, [12.4, 13.4], [16.2, 12.6], r], shade(c, 0.25));
+    face([l, lm, [12.4, 13.4]], shade(c, 0.05));
+    face([[12.4, 13.4], lm, bot, [16.2, 12.6]], linear(ctx, 0, 12, 0, 27, [[0, shade(c, 0.1)], [1, shade(c, -0.45)]]));
+    face([[16.2, 12.6], bot, rm, r], shade(c, -0.3));
+    // the light inside
+    const core = ctx.createRadialGradient(13.6, 13, 0.5, 13.6, 13, 6);
+    core.addColorStop(0, 'rgba(255,255,255,0.95)');
+    core.addColorStop(0.4, shade(c, 0.6, 0.5));
+    core.addColorStop(1, shade(c, 0.3, 0));
+    ctx.fillStyle = core;
+    ctx.fillRect(6, 6, 16, 16);
+    // a fine bright edge on the upper facets
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.moveTo(9.2, 9);
-    ctx.lineTo(12, 9);
-    ctx.lineTo(14, 14.6);
-    ctx.lineTo(16, 9);
-    ctx.lineTo(18.8, 9);
-    ctx.lineTo(14.9, 19.4);
-    ctx.lineTo(13.1, 19.4);
-    ctx.closePath();
-    ctx.fillStyle = '#fff1a0';
-    ctx.fill();
-    ctx.lineWidth = 0.9;
-    ctx.strokeStyle = '#b06d04';
+    ctx.moveTo(l[0], l[1]);
+    ctx.lineTo(top[0], top[1]);
+    ctx.lineTo(r[0], r[1]);
     ctx.stroke();
-    gloss(ctx, 9.5, 8, 4, 2, -0.6, 0.8);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(11.2, 7.6, 1.2, 2.6, 0.5, 0, Math.PI * 2);
+    ctx.fill();
   });
 }
 

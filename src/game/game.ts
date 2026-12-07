@@ -427,7 +427,7 @@ export class Game {
       'complete',
       [
         ['Score', (s.score - this.run.startScore).toLocaleString()],
-        ['Coins', `${coinsTaken} / ${lvl.coins.length}`],
+        ['Gems', `${coinsTaken} / ${lvl.coins.length}`],
         ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
         ['Time bonus', `+${s.timeBonus.toLocaleString()}`],
         ['Fruit bopped', String(s.stomps)],
@@ -455,7 +455,7 @@ export class Game {
     const s = this.world.s;
     this.ui.fillStats('gameover', [
       ['Level', `${this.world.level.id}. ${this.world.level.name}`],
-      ['Coins so far', String(s.coins)],
+      ['Gems so far', String(s.coins)],
     ]);
     this.sfx('gameOver');
     this.save.highScore = Math.max(this.save.highScore, s.score);
