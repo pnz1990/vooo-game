@@ -1,0 +1,111 @@
+import { describe, expect, test } from 'vitest';
+import { allLevels } from '../../src/sim/levels';
+import { World } from '../../src/sim/world';
+import { overlaps, surfaceBelow } from '../../src/sim/collision';
+import type { Collider, LevelDef } from '../../src/sim/types';
+import { input, run } from '../helpers/flat';
+
+const MAX_DOUBLE_GAP = 270;
+
+function groundSegments(l: LevelDef): Collider[] {
+  return l.colliders.filter((c) => c.kind === 'ground').sort((a, b) => a.x - b.x);
+}
+
+for (const level of allLevels()) {
+  describe(`level ${level.id}: ${level.name}`, () => {
+    const world = new World(level);
+    const solids = level.colliders.filter((c) => !c.oneway);
+
+    test('player spawns standing on solid ground', () => {
+      expect(world.s.player.grounded).toBe(true);
+      expect(world.s.player.y).toBe(0);
+    });
+
+    test('every enemy starts on a surface, not inside walls, lava or the arena', () => {
+      world.s.enemies.forEach((e, i) => {
+        const spawn = level.enemies[i];
+        expect(solids.some((c) => overlaps({ x: spawn.x, y: spawn.y, w: e.w, h: e.h }, c)), `enemy ${i} at ${spawn.x} inside a solid`).toBe(false);
+        expect(e.grounded, `enemy ${i} at ${spawn.x} not grounded`).toBe(true);
+        expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(1);
+        expect(level.lava.some((l) => e.x + e.w > l.x && e.x < l.x + l.w && e.y <= 0)).toBe(false);
+        expect(e.x + e.w < level.arena.x0 - 200 || e.x > level.arena.x1, `enemy ${i} at ${spawn.x} too close to arena`).toBe(true);
+      });
+    });
+
+    test('enemies have room to patrol (at least one body width)', () => {
+      world.s.enemies.forEach((e, i) => {
+        const left = surfaceBelow(world, e.x - e.w, e.y, 2);
+        const right = surfaceBelow(world, e.x + e.w * 2, e.y, 2);
+        expect(!!left || !!right, `enemy ${i} at ${e.x} is stuck`).toBe(true);
+      });
+    });
+
+    test('coins and hearts are not buried in solids and are within reach of a surface', () => {
+      for (const c of [...level.coins, ...level.hearts]) {
+        const box = { x: c.x - 14, y: c.y - 14, w: 28, h: 28 };
+        expect(solids.some((s) => overlaps(box, s)), `coin at ${c.x},${c.y} buried`).toBe(false);
+        // some surface below within double jump + body height
+        const below = surfaceBelow(world, c.x, c.y, 2000);
+        const surfaces = level.colliders.concat(
+          level.movers.map((m, i) => ({ ...world.s.movers[i], w: m.w, h: m.h, id: m.id, kind: 'mover' as const, oneway: true, surfaceVx: 0 })),
+          level.crumbles.map((k) => ({ ...k, kind: 'crumble' as const, oneway: true, surfaceVx: 0 })),
+        );
+        const reachable = surfaces.some(
+          (s) => c.x > s.x - 260 && c.x < s.x + s.w + 260 && c.y - (s.y + s.h) < 243 + 58 && c.y > s.y + s.h - 40,
+        );
+        expect(reachable || !!below, `coin at ${c.x},${c.y} unreachable`).toBe(true);
+      }
+    });
+
+    test('ground gaps are jumpable or bridged', () => {
+      const segs = groundSegments(level);
+      for (let i = 0; i < segs.length - 1; i++) {
+        const gap = segs[i + 1].x - (segs[i].x + segs[i].w);
+        if (gap <= 0) continue;
+        if (gap <= MAX_DOUBLE_GAP) continue;
+        const x0 = segs[i].x + segs[i].w;
+        const x1 = segs[i + 1].x;
+        const helpers =
+          level.colliders.filter((c) => c.oneway && c.x < x1 && c.x + c.w > x0).length +
+          level.movers.filter((m) => {
+            const p = m.path ? Math.min(m.path.ax, m.path.bx) : m.swing ? m.swing.px : 0;
+            return p > x0 - 100 && p < x1 + 100;
+          }).length +
+          level.crumbles.filter((c) => c.x < x1 && c.x + c.w > x0).length;
+        expect(helpers, `gap ${x0}-${x1} (${gap}) has no stepping stones`).toBeGreaterThan(0);
+      }
+    });
+
+    test('the arena floor is continuous and safe', () => {
+      const { x0, x1 } = level.arena;
+      for (let x = x0; x <= x1; x += 10) {
+        const s = surfaceBelow(world, x, 1, 4);
+        expect(s, `no floor at ${x}`).toBeTruthy();
+      }
+      expect(level.lava.some((l) => l.x < x1 && l.x + l.w > x0)).toBe(false);
+      expect(level.slicers.some((s) => s.x > x0 && s.x < x1)).toBe(false);
+      expect(level.bosses.every((b) => b.x > x0 + 200 && b.x < x1 - 100)).toBe(true);
+    });
+
+    test('the goal stands on ground past the arena', () => {
+      expect(level.goal.x).toBeGreaterThan(level.arena.x1 + 40);
+      expect(level.goal.x).toBeLessThan(level.length - 60);
+      expect(surfaceBelow(world, level.goal.x, 1, 4)).toBeTruthy();
+    });
+
+    test('one-way platforms never overlap solid blocks', () => {
+      for (const p of level.colliders.filter((c) => c.oneway)) {
+        for (const s of solids) {
+          if (s.kind === 'wall') continue;
+          expect(overlaps(p, s), `platform at ${p.x},${p.y} overlaps ${s.kind} at ${s.x}`).toBe(false);
+        }
+      }
+    });
+
+    test('standing still at the start for 8 seconds is safe', () => {
+      const w = new World(level);
+      run(w, 480, input());
+      expect(w.s.deaths).toBe(0);
+    });
+  });
+}

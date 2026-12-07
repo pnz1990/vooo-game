@@ -1,0 +1,308 @@
+// Shared simulation types. Everything in WorldState is plain data so a world can be
+// cloned cheaply (used by the solver bot and tests).
+
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana';
+export type BossKind = 'strawberry' | 'cherry' | 'banana';
+
+export interface Rect {
+  x: number; // left
+  y: number; // bottom (y points up)
+  w: number;
+  h: number;
+}
+
+export type ColliderKind =
+  | 'ground'
+  | 'rock'
+  | 'block'
+  | 'platform'
+  | 'conveyor'
+  | 'mover'
+  | 'crumble'
+  | 'gate'
+  | 'wall';
+
+export interface Collider extends Rect {
+  id: number;
+  kind: ColliderKind;
+  oneway: boolean;
+  /** Surface speed (conveyors). Bodies standing on it are carried by this many units/s. */
+  surfaceVx: number;
+}
+
+// ---------------------------------------------------------------- level definition
+
+export interface MoverDef {
+  id: number;
+  w: number;
+  h: number;
+  /** Pendulum: pivot + length, angle = range * sin(speed * t + phase). */
+  swing?: { px: number; py: number; length: number; range: number; speed: number; phase: number };
+  /** Linear ping pong between a and b. Period is the full round trip in seconds. */
+  path?: { ax: number; ay: number; bx: number; by: number; period: number; phase: number };
+  style: 'hook' | 'raft' | 'cloud' | 'leaf';
+}
+
+export interface CrumbleDef extends Rect {
+  id: number;
+}
+
+export interface SlicerDef {
+  id: number;
+  x: number; // center
+  y: number; // center
+  r: number;
+  onTime: number;
+  offTime: number;
+  phase: number; // seconds offset into cycle
+}
+
+export interface BarrelSpawnerDef {
+  id: number;
+  x: number;
+  y: number; // bottom where barrels appear
+  dir: 1 | -1;
+  interval: number;
+  phase: number;
+}
+
+export interface EnemySpawn {
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  dir: 1 | -1;
+}
+
+export interface BossSpawn {
+  kind: BossKind;
+  x: number;
+  hp: number;
+  /** Optional variant flags for difficulty progression. */
+  shockwaves?: boolean;
+  bombs?: boolean;
+  missiles?: boolean;
+  speedScale?: number;
+}
+
+export interface SignDef {
+  x: number;
+  y: number;
+  icon: 'move' | 'jump' | 'double' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft';
+}
+
+export interface LevelDef {
+  id: number;
+  name: string;
+  subtitle: string;
+  theme: ThemeId;
+  length: number;
+  spawn: { x: number; y: number };
+  colliders: Collider[]; // static colliders (ground, rocks, platforms, conveyors)
+  lava: Rect[];
+  pits: { x: number; w: number }[]; // purely visual markers of bottomless gaps
+  syrup: Rect[];
+  peels: Rect[];
+  movers: MoverDef[];
+  crumbles: CrumbleDef[];
+  slicers: SlicerDef[];
+  barrelSpawners: BarrelSpawnerDef[];
+  enemies: EnemySpawn[];
+  coins: { x: number; y: number }[];
+  hearts: { x: number; y: number }[];
+  bosses: BossSpawn[];
+  arena: { x0: number; x1: number; respawnX: number };
+  goal: { x: number; y: number };
+  signs: SignDef[];
+  enemySpeed: number;
+  /** Decorative seed for the renderer. */
+  seed: number;
+}
+
+// ---------------------------------------------------------------- dynamic state
+
+export interface GroundRef {
+  kind: ColliderKind;
+  id: number;
+}
+
+export interface BodyState extends Rect {
+  vx: number;
+  vy: number;
+  grounded: boolean;
+  ground: GroundRef | null;
+}
+
+export type PlayerMode = 'play' | 'dead' | 'won';
+
+export interface PlayerState extends BodyState {
+  facing: 1 | -1;
+  mode: PlayerMode;
+  coyote: number;
+  buffer: number;
+  jumps: number; // 0 on ground, 1 after first jump, 2 after double jump
+  invuln: number;
+  deadTimer: number;
+  deathCause: string;
+  airTime: number;
+  downHeld: number;
+  dropTimer: number;
+  inSyrup: boolean;
+  onPeel: boolean;
+  combo: number;
+  safeX: number;
+  safeY: number;
+  runDist: number;
+  lastStepDist: number;
+}
+
+export type EnemyMode = 'walk' | 'windup' | 'squashed' | 'popped' | 'fallen';
+
+export interface EnemyState extends BodyState {
+  id: number;
+  kind: EnemyKind;
+  dir: 1 | -1;
+  alive: boolean;
+  awake: boolean;
+  mode: EnemyMode;
+  timer: number;
+  hopTimer: number;
+  throwTimer: number;
+}
+
+export type BossMode = 'sleep' | 'intro' | 'walk' | 'jump' | 'stun' | 'windup' | 'dying' | 'dead';
+
+export interface BossState extends BodyState {
+  id: number;
+  kind: BossKind;
+  hp: number;
+  maxHp: number;
+  dir: 1 | -1;
+  mode: BossMode;
+  timer: number;
+  invuln: number;
+  actionTimer: number;
+  attackTimer: number;
+  hitFlash: number;
+  speedScale: number;
+  shockwaves: boolean;
+  bombs: boolean;
+  missiles: boolean;
+  minX: number;
+  maxX: number;
+  homeX: number;
+}
+
+export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel';
+
+export interface ProjectileState extends Rect {
+  id: number;
+  kind: ProjectileKind;
+  vx: number;
+  vy: number;
+  life: number;
+  landed: boolean;
+  timer: number;
+  grounded: boolean;
+  /** Where the projectile is expected to land (telegraph marker). */
+  targetX: number;
+  dead: boolean;
+}
+
+export interface MoverState {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
+
+export interface CrumbleState {
+  id: number;
+  stage: 'solid' | 'shaking' | 'fallen';
+  timer: number;
+}
+
+export interface ExplosionState {
+  x: number;
+  y: number;
+  r: number;
+  timer: number;
+  hurts: boolean;
+}
+
+export interface WorldState {
+  time: number;
+  frame: number;
+  hitstop: number;
+  rng: number;
+  nextId: number;
+  prevJump: boolean;
+  player: PlayerState;
+  enemies: EnemyState[];
+  bosses: BossState[];
+  projectiles: ProjectileState[];
+  movers: MoverState[];
+  crumbles: CrumbleState[];
+  explosions: ExplosionState[];
+  coinsTaken: boolean[];
+  heartsTaken: boolean[];
+  coins: number;
+  coinsTotal: number;
+  score: number;
+  lives: number;
+  cheat: boolean;
+  stomps: number;
+  deaths: number;
+  arenaActive: boolean;
+  arenaCleared: boolean;
+  gateLeftClosed: boolean;
+  gateRightClosed: boolean;
+  complete: boolean;
+  completeTimer: number;
+  gameOver: boolean;
+  timeBonus: number;
+  levelTime: number;
+}
+
+export interface InputFrame {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  down: boolean;
+}
+
+export const NO_INPUT: InputFrame = { left: false, right: false, jump: false, down: false };
+
+export type SimEvent =
+  | { t: 'jump'; x: number; y: number }
+  | { t: 'doubleJump'; x: number; y: number }
+  | { t: 'land'; x: number; y: number; impact: number }
+  | { t: 'step'; x: number; y: number }
+  | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel'; combo: number; score: number }
+  | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
+  | { t: 'enemyHop'; id: number }
+  | { t: 'throw'; id: number; x: number; y: number }
+  | { t: 'death'; x: number; y: number; cause: string }
+  | { t: 'respawn'; x: number; y: number }
+  | { t: 'gameOver' }
+  | { t: 'coin'; x: number; y: number; total: number }
+  | { t: 'heart'; x: number; y: number }
+  | { t: 'oneUp'; x: number; y: number }
+  | { t: 'bossWake'; id: number; kind: string }
+  | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
+  | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }
+  | { t: 'bossLand'; id: number; x: number; y: number; heavy: boolean }
+  | { t: 'bossJump'; id: number }
+  | { t: 'bossAttack'; id: number; kind: string }
+  | { t: 'shockwave'; x: number; y: number }
+  | { t: 'explode'; x: number; y: number; r: number; kind: string }
+  | { t: 'missile'; x: number; y: number }
+  | { t: 'barrelSpawn'; x: number; y: number }
+  | { t: 'gate'; side: 'left' | 'right'; open: boolean }
+  | { t: 'arenaEnter' }
+  | { t: 'arenaClear' }
+  | { t: 'crumble'; id: number }
+  | { t: 'slip'; x: number; y: number }
+  | { t: 'levelComplete'; score: number; timeBonus: number }
+  | { t: 'cheat' };

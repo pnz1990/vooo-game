@@ -40,3 +40,9 @@ yarn-error.log
 # Build files
 dist/
 build/
+
+# Test artifacts
+test-results/
+playwright-report/
+tests/e2e/__screens__/
+*.log

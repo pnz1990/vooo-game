@@ -1,0 +1,25 @@
+import type { LevelDef } from '../types';
+import { level1 } from './level1';
+import { level2 } from './level2';
+import { level3 } from './level3';
+import { level4 } from './level4';
+import { level5 } from './level5';
+
+const builders = [level1, level2, level3, level4, level5];
+const cache = new Map<number, LevelDef>();
+
+export const LEVEL_COUNT = builders.length;
+
+export function getLevel(id: number): LevelDef {
+  if (id < 1 || id > LEVEL_COUNT) throw new Error(`No level ${id}`);
+  let lvl = cache.get(id);
+  if (!lvl) {
+    lvl = builders[id - 1]();
+    cache.set(id, lvl);
+  }
+  return lvl;
+}
+
+export function allLevels(): LevelDef[] {
+  return builders.map((_, i) => getLevel(i + 1));
+}
