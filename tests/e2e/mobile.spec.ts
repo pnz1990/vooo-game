@@ -41,3 +41,21 @@ test('touch controls appear on phones and move the hero', async ({ page }) => {
   expect(hud!.width).toBeLessThanOrEqual(915);
   expect(errors).toEqual([]);
 });
+
+test('level select fits a landscape phone without scrolling', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await page.locator('[data-screen=title] .btn', { hasText: 'Levels' }).tap();
+  const cards = page.locator('[data-screen=levels] .card');
+  await expect(cards).toHaveCount(5);
+  const vh = page.viewportSize()!.height;
+  for (let i = 0; i < 5; i++) {
+    const b = (await cards.nth(i).boundingBox())!;
+    expect(b.y + b.height, `card ${i + 1} is below the fold`).toBeLessThanOrEqual(vh);
+  }
+  const back = (await page.locator('[data-screen=levels] .btn.ghost').boundingBox())!;
+  expect(back.y + back.height).toBeLessThanOrEqual(vh);
+  await page.locator('[data-screen=levels] .btn.ghost').tap();
+  await expect(page.locator('[data-screen=title]')).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -795,6 +795,16 @@ input[type='checkbox'] {
   .logo-letter { height: 24vh; }
   .title { padding-top: 3vh; }
   .menu { gap: 6px; }
+  /* level select: all five cards on one row so Back stays in view on landscape phones */
+  .cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .card { border-width: 3px; border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
+  .card-info { padding: 4px 8px 6px; }
+  .card-num { font-size: 9px; }
+  .card-name { font-size: 14px; line-height: 1.1; }
+  .card-sub { font-size: 10px; }
+  .badge { width: 22px; height: 22px; font-size: 12px; border-width: 2px; top: 4px; right: 4px; }
+  .lock svg { width: 22px; height: 22px; }
+  .panel h2 { margin: 0; }
 }
 
 .rotate {
