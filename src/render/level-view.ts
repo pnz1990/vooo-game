@@ -28,8 +28,10 @@ import {
   paintFlagPole,
   paintGate,
   paintGlow,
+  paintHeartContainer,
   paintHeartPickup,
   paintLamp,
+  paintLantern,
   paintPeel,
   paintSaw,
   paintSawHousing,
@@ -114,6 +116,8 @@ export class LevelView {
   private swayers: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
   private glows: { s: Sprite2D; base: number; phase: number }[] = [];
   private glowTex: THREE.Texture;
+  private lanterns: { off: Sprite2D; on: Sprite2D; glow: Sprite2D; x: number; y: number; litT: number }[] = [];
+  private container: { s: Sprite2D; glow: Sprite2D; rays: Sprite2D; shownT: number } | null = null;
 
   constructor(
     readonly level: LevelDef,
@@ -269,6 +273,35 @@ export class LevelView {
       const s = new Sprite2D(this.cache.get('sign-' + sg.icon, () => paintSign(sg.icon, t.id)), 54, 62, { pivot: [0.5, 0] });
       s.position.set(sg.x, sg.y - 2, -0.6);
       g.add(s);
+    }
+
+    // checkpoint lanterns: the flame is at (x + 16, y + 54) from the post foot
+    const lanternOff = this.cache.get('lantern-off', () => paintLantern(false));
+    const lanternOn = this.cache.get('lantern-on', () => paintLantern(true));
+    for (const cp of level.checkpoints) {
+      const off = new Sprite2D(lanternOff, 48, 96, { pivot: [18 / 48, 0] });
+      off.position.set(cp.x, cp.y - 2, -0.5);
+      const on = new Sprite2D(lanternOn, 48, 96, { pivot: [18 / 48, 0] });
+      on.position.set(cp.x, cp.y - 2, -0.49);
+      on.visible = false;
+      const glow = new Sprite2D(this.glowTex, 150, 150, { additive: true, color: new THREE.Color('#ffb24a').multiplyScalar(0.9) });
+      glow.position.set(cp.x + 16, cp.y + 54, -0.45);
+      glow.visible = false;
+      g.add(off, on, glow);
+      this.lanterns.push({ off, on, glow, x: cp.x, y: cp.y, litT: -1 });
+    }
+
+    // the boss's Heart Container (shown once the arena is cleared)
+    if (level.bosses.length > 0) {
+      const glow = new Sprite2D(this.glowTex, 200, 200, { additive: true, color: new THREE.Color('#ff8aa6').multiplyScalar(0.6) });
+      const rays = new Sprite2D(this.cache.get('rays', paintRays), 230, 230, { additive: true, color: new THREE.Color('#ffd890').multiplyScalar(0.32) });
+      const s2 = new Sprite2D(this.cache.get('heart-container', paintHeartContainer), 84, 79);
+      glow.position.z = 6.1;
+      rays.position.z = 6.15;
+      s2.position.z = 6.2;
+      glow.visible = rays.visible = s2.visible = false;
+      g.add(glow, rays, s2);
+      this.container = { s: s2, glow, rays, shownT: 0 };
     }
 
     // decorations behind the play field
@@ -531,6 +564,55 @@ export class LevelView {
       h.s.position.y = h.y + Math.sin(time * 2) * 4;
     });
 
+    // checkpoint lanterns light up once passed
+    this.lanterns.forEach((l, i) => {
+      const lit = s.checkpoint.index >= i;
+      if (lit && l.litT < 0) l.litT = 0;
+      if (!lit) l.litT = -1;
+      l.off.visible = !lit;
+      l.on.visible = lit;
+      l.glow.visible = lit;
+      if (lit) {
+        l.litT += dt;
+        const flare = Math.max(0, 1 - l.litT / 0.6);
+        const flicker = 0.85 + 0.1 * Math.sin(time * 11 + i) + 0.05 * Math.sin(time * 23 + i * 2);
+        l.glow.opacity = flicker;
+        l.glow.scale.setScalar(1 + flare * 1.2);
+      }
+    });
+
+    // Heart Container: floats where the boss fell, then is raised over Vooo's head
+    const ct = this.container;
+    if (ct) {
+      const c = s.container;
+      const cut = s.cutscene && s.cutscene.kind === 'heartContainer' ? s.cutscene : null;
+      const show = !!c && (!c.taken || !!cut);
+      ct.s.visible = ct.glow.visible = ct.rays.visible = show;
+      if (show && c) {
+        ct.shownT += dt;
+        let x = c.x;
+        let y = c.y + Math.sin(time * 2.2) * 6;
+        let k = Math.min(1, ct.shownT / 0.5);
+        if (cut) {
+          const p = s.player;
+          const u = Math.min(1, (2.6 - cut.timer) / 0.5);
+          x = p.x + p.w / 2;
+          y = p.y + p.h + 40 + u * 14;
+          k = 1 + 0.05 * Math.sin(time * 6);
+        }
+        const beat = 1 + Math.max(0, Math.sin(time * 5)) * 0.06;
+        ct.s.position.set(x, y, 6.2);
+        ct.s.scale.setScalar(k * beat);
+        ct.glow.position.set(x, y, 6.1);
+        ct.glow.opacity = 0.75 + 0.25 * Math.sin(time * 3);
+        ct.glow.scale.setScalar(k);
+        ct.rays.position.set(x, y, 6.15);
+        ct.rays.rotation.z = time * 0.4;
+        ct.rays.scale.setScalar(k * (cut ? 1.3 : 1));
+        ct.rays.opacity = cut ? 0.9 : 0.55;
+      } else ct.shownT = 0;
+    }
+
     // movers
     this.level.movers.forEach((def, i) => {
       const st = s.movers[i];
@@ -650,5 +732,36 @@ function paintLampCap(): HTMLCanvasElement {
   ctx.fillStyle = '#ffcf1f';
   ctx.fill();
   ctx.stroke();
+  return c;
+}
+
+/** Soft light rays fanning out from the centre (treasure glow). Canvas 256 x 256. */
+function paintRays(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.translate(128, 128);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate((Math.PI * 2) / 12);
+    const g = ctx.createLinearGradient(0, 0, 0, -128);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    const wdt = i % 2 ? 7 : 12;
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.lineTo(-wdt, -128);
+    ctx.lineTo(wdt, -128);
+    ctx.lineTo(2, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const r = ctx.createRadialGradient(0, 0, 0, 0, 0, 128);
+  r.addColorStop(0, 'rgba(0,0,0,0)');
+  r.addColorStop(0.7, 'rgba(0,0,0,0)');
+  r.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = r;
+  ctx.fillRect(-128, -128, 256, 256);
   return c;
 }

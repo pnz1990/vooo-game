@@ -1,5 +1,5 @@
 import { World } from '../sim/world';
-import { DT, PLAYER } from '../sim/constants';
+import { DT } from '../sim/constants';
 import { LEVEL_COUNT, allLevels, getLevel } from '../sim/levels';
 import { slicerPhase } from '../sim/hazards';
 import type { InputFrame, SimEvent } from '../sim/types';
@@ -8,14 +8,16 @@ import { GameRenderer } from '../render/renderer';
 import { AudioEngine, type MusicId, type Sfx } from '../audio/audio';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
-import { loadSave, writeSave, defaultSave, type SaveData } from './save';
+import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
-import attractTape from '../../tests/bot/tapes/level1.json';
+import { Overworld, type NodeInfo } from '../overworld/overworld';
+import { WORLDS } from '../overworld/layout';
+import { unlockedCount } from './save';
 
-type Mode = 'attract' | 'playing' | 'paused' | 'ending' | 'menu-over-level';
+/** title: logo over the drifting map; map: walking the overworld; the rest are in a level. */
+type Mode = 'title' | 'map' | 'playing' | 'paused' | 'menu-over-level';
 
 interface RunState {
-  lives: number;
   score: number;
   cheat: boolean;
   startScore: number;
@@ -31,8 +33,10 @@ interface TapeRun {
 export interface TapeResult {
   level: number;
   complete: boolean;
-  deaths: number;
-  lives: number;
+  /** Times Vooo took damage. */
+  hits: number;
+  hearts: number;
+  maxHearts: number;
   score: number;
   frames: number;
   coins: number;
@@ -49,15 +53,13 @@ export class Game {
   save: SaveData;
   world: World;
   levelId = 1;
-  mode: Mode = 'attract';
-  private run: RunState = { lives: PLAYER.startLives, score: 0, cheat: false, startScore: 0 };
+  mode: Mode = 'title';
+  readonly overworld: Overworld;
+  private run: RunState = { score: 0, cheat: false, startScore: 0 };
   private acc = 0;
   private last = 0;
-  private attractFrame = 0;
-  private attractMasks: number[];
   private screenStack: ScreenId[] = [];
   private endTimer = -1;
-  private gameOverTimer = -1;
   private tapeRun: TapeRun | null = null;
   private slicerOn: boolean[] = [];
   private errors: string[] = [];
@@ -68,25 +70,28 @@ export class Game {
   frozen = false;
   private lastDt = 1 / 60;
   private bossIntroShown = false;
+  /** the last finished level opened a new world (celebrated on the map) */
+  private justUnlocked = false;
 
   constructor(readonly canvas: HTMLCanvasElement, root: HTMLElement) {
-    this.save = loadSave(LEVEL_COUNT);
+    this.save = loadSave(SAVE_SLOTS);
     this.renderer = new GameRenderer(canvas);
     this.renderer.lowQuality = this.save.quality === 'low';
     this.input = new Input();
-    this.attractMasks = decodeTape(attractTape as Tape);
     this.ui = new UI(
       root,
       {
-        play: () => this.newRun(1),
-        levels: () => this.openScreen('levels'),
+        play: () => this.openMap(),
         startLevel: (id) => this.newRun(id),
+        mapEnter: () => this.enterNode(),
+        mapStep: (dir) => this.stepMap(dir),
+        mapBack: () => this.toTitle(),
         settings: () => this.openScreen('settings'),
         help: () => this.openScreen('help'),
         back: () => this.back(),
         resume: () => this.resume(),
         restart: () => this.restartLevel(),
-        quit: () => this.toTitle(),
+        quit: () => this.openMap(),
         next: () => this.nextLevel(),
         retry: () => this.retry(),
         pause: () => this.pause(),
@@ -113,7 +118,7 @@ export class Game {
         },
         resetProgress: () => {
           const keep = { music: this.save.music, sfx: this.save.sfx, muted: this.save.muted, quality: this.save.quality };
-          this.save = { ...defaultSave(LEVEL_COUNT), ...keep };
+          this.save = { ...defaultSave(SAVE_SLOTS), ...keep };
           writeSave(this.save);
         },
         uiSound: (k) => this.sfx(k === 'move' ? 'uiMove' : k === 'select' ? 'uiSelect' : 'uiBack', { volume: k === 'move' ? 0.5 : 1 }),
@@ -133,8 +138,23 @@ export class Game {
     });
 
     this.world = new World(getLevel(1));
-    this.renderer.loadLevel(this.world);
+    this.overworld = new Overworld(this.save.quality === 'low');
+    this.overworld.onStep = () => this.sfx('step', { volume: 0.35 });
+    this.overworld.onArrive = (id) => {
+      this.save.mapNode = id;
+      writeSave(this.save);
+      this.ui.fillMap(this.save, id, this.nodeStates());
+      this.sfx('uiMove');
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (this.mode !== 'map' || this.ui.current !== 'map') return;
+      const id = this.overworld.pick(e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      if (id === null) return;
+      if (id === this.overworld.node && !this.overworld.walking) this.enterNode();
+      else if (!this.overworld.goTo(id)) this.ui.toast(this.lockedMessage(id));
+    });
     this.onResize();
+    this.renderer.prewarmScene(this.overworld.scene, this.overworld.camera);
     window.addEventListener('resize', () => this.onResize());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -152,6 +172,7 @@ export class Game {
 
   private onResize(): void {
     this.renderer.resize(window.innerWidth, window.innerHeight);
+    this.overworld?.resize(window.innerWidth, window.innerHeight);
     // phones held upright get a "turn sideways" card; never keep playing underneath it
     const portraitPhone = window.innerHeight > window.innerWidth * 1.1 && matchMedia('(pointer: coarse)').matches;
     if (portraitPhone && this.mode === 'playing') this.pause();
@@ -164,14 +185,16 @@ export class Game {
 
   private setMode(m: Mode): void {
     this.mode = m;
-    const wide = window.innerWidth / Math.max(1, window.innerHeight) > 1.3;
-    this.renderer.biasX = m === 'attract' && wide ? 0.2 : 0;
+    this.overworld.drift = m === 'title';
     this.updateTouchVisibility();
+  }
+
+  private get onMap(): boolean {
+    return this.mode === 'title' || this.mode === 'map';
   }
 
   private openScreen(id: ScreenId): void {
     if (this.ui.current !== 'none') this.screenStack.push(this.ui.current);
-    if (id === 'levels') this.ui.fillLevels(this.save);
     if (id === 'settings') this.ui.fillSettings(this.save);
     this.ui.show(id);
     this.updateTouchVisibility();
@@ -181,6 +204,7 @@ export class Game {
     const prev = this.screenStack.pop();
     if (prev) {
       if (prev === 'title') this.ui.fillTitle(this.save);
+      if (prev === 'map') this.ui.fillMap(this.save, this.overworld.node, this.nodeStates());
       this.ui.show(prev);
     } else if (this.mode === 'paused') this.ui.show('pause');
     else this.toTitle();
@@ -191,11 +215,10 @@ export class Game {
       this.screenStack = [];
       this.tapeRun = null;
       this.input.override = null;
-      this.levelId = 1;
-      this.world = new World(getLevel(1));
-      this.renderer.loadLevel(this.world);
-      this.attractFrame = 0;
-      this.setMode('attract');
+      this.renderer.unloadLevel();
+      this.overworld.placeHero(this.save.mapNode);
+      this.overworld.setStates(this.nodeStates());
+      this.setMode('title');
       this.ui.showHud(false);
       this.ui.fillTitle(this.save);
       this.ui.show('title');
@@ -207,20 +230,98 @@ export class Game {
     else void this.ui.fadeOut().then(go);
   }
 
+  // ------------------------------------------------------------------ overworld
+
+  /** What the map shows for each world: open, cleared, locked or not built yet. */
+  nodeStates(): NodeInfo[] {
+    const open = Math.min(unlockedCount(this.save), LEVEL_COUNT);
+    return WORLDS.map((w) => {
+      const rec = this.save.levels[w.id - 1];
+      const built = w.id <= LEVEL_COUNT;
+      const state: NodeInfo['state'] = !built ? 'soon' : rec?.done ? 'done' : w.id <= open ? 'open' : 'locked';
+      return { state, container: !!rec?.container, item: false };
+    });
+  }
+
+  private lockedMessage(id: number): string {
+    return id > LEVEL_COUNT ? `${WORLDS[id - 1].name} is still being built` : 'Clear the worlds before it to open this one';
+  }
+
+  /** The overworld with Vooo on his last world (or `focus`). `unlocked` celebrates a newly opened world. */
+  openMap(opts: { focus?: number; unlocked?: number; instant?: boolean } = {}): void {
+    const go = () => {
+      this.screenStack = [];
+      this.tapeRun = null;
+      this.input.override = null;
+      this.renderer.unloadLevel();
+      const states = this.nodeStates();
+      this.overworld.setStates(states);
+      const at = Math.max(1, Math.min(WORLDS.length, opts.focus ?? this.save.mapNode));
+      this.overworld.placeHero(at);
+      this.save.mapNode = at;
+      writeSave(this.save);
+      this.setMode('map');
+      this.ui.showHud(false);
+      this.ui.fillMap(this.save, at, states);
+      this.ui.show('map');
+      this.music('title');
+      this.ui.fadeIn();
+      if (opts.unlocked) {
+        const w = WORLDS[opts.unlocked - 1];
+        this.ui.toast(opts.unlocked > LEVEL_COUNT ? `${w.name}: coming soon!` : `New world open: ${w.name}!`);
+        if (opts.unlocked <= LEVEL_COUNT) this.overworld.celebrate(opts.unlocked);
+      }
+    };
+    if (opts.instant) go();
+    else void this.ui.fadeOut().then(go);
+  }
+
+  /** Arrow keys / pad on the map: walk toward the neighbouring world in that direction. */
+  private stepMap(dir: 'up' | 'down' | 'left' | 'right'): void {
+    const v = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
+    if (this.overworld.move(v[0], v[1])) return;
+    // nothing that way: try the plain next / previous world for left-right on a winding path
+    const n = this.overworld.node + (dir === 'right' || dir === 'down' ? 1 : -1);
+    if (n >= 1 && n <= WORLDS.length && !this.overworld.goTo(n) && !this.overworld.walking) this.ui.toast(this.lockedMessage(n));
+  }
+
+  private enterNode(): void {
+    if (this.mode !== 'map' || this.overworld.walking) return;
+    const id = this.overworld.node;
+    if (!this.overworld.canEnter(id)) {
+      this.ui.toast(this.lockedMessage(id));
+      return;
+    }
+    this.sfx('uiSelect');
+    this.newRun(id);
+  }
+
   private newRun(id: number): void {
-    this.run = { lives: PLAYER.startLives, score: 0, cheat: false, startScore: 0 };
+    this.run = { score: 0, cheat: false, startScore: 0 };
     this.startLevel(id);
+  }
+
+  /** Options for a fresh World from the saved progression (hearts, equipment, the boss reward). */
+  private worldOptions(id: number): ConstructorParameters<typeof World>[1] {
+    const lvl = getLevel(id);
+    return {
+      maxHearts: maxHearts(this.save),
+      abilities: abilities(this.save),
+      cheat: this.run.cheat,
+      score: this.run.score,
+      containerAvailable: lvl.bosses.length > 0 && !this.save.levels[id - 1]?.container,
+    };
   }
 
   startLevel(id: number, opts: { instant?: boolean } = {}): void {
     const go = () => {
       this.levelId = id;
       this.run.startScore = this.run.score;
-      this.world = new World(getLevel(id), { lives: this.run.lives, score: this.run.score, cheat: this.run.cheat });
+      this.world = new World(getLevel(id), this.worldOptions(id));
+      this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
       this.acc = 0;
       this.endTimer = -1;
-      this.gameOverTimer = -1;
       this.slicerOn = this.world.level.slicers.map(() => false);
       this.bossIntroShown = false;
       this.screenStack = [];
@@ -239,22 +340,37 @@ export class Game {
 
   private restartLevel(): void {
     this.run.score = this.run.startScore;
-    this.run.lives = Math.max(this.run.lives, PLAYER.startLives);
     this.startLevel(this.levelId);
   }
 
+  /** Try again after a knockout: back to the last checkpoint with full hearts, level progress kept. */
   private retry(): void {
-    this.run.lives = PLAYER.startLives;
-    this.run.score = this.run.startScore;
-    this.startLevel(this.levelId);
+    if (!this.world.s.knockedOut) {
+      this.restartLevel();
+      return;
+    }
+    void this.ui.fadeOut().then(() => {
+      this.world.continueFromCheckpoint();
+      this.renderer.snapCamera();
+      this.renderer.fx?.clear();
+      this.ui.show('none');
+      this.input.clearHeld();
+      this.acc = 0;
+      this.setMode('playing');
+      this.music(this.world.s.arenaActive ? 'boss' : THEME_MUSIC[this.world.level.theme]);
+      this.audio.duckMusic(1, 0.4);
+      this.ui.fadeIn();
+    });
   }
 
+  /** After the level-complete card: back to the map, where the next world has just opened. */
   private nextLevel(): void {
-    if (this.levelId >= LEVEL_COUNT) {
+    if (this.levelId >= LEVEL_COUNT && this.ui.current === 'complete' && this.levelId >= WORLDS.length) {
       this.showVictory();
       return;
     }
-    this.startLevel(this.levelId + 1);
+    const next = this.levelId + 1;
+    this.openMap({ focus: this.levelId, unlocked: this.justUnlocked ? next : undefined });
   }
 
   pause(): void {
@@ -290,17 +406,18 @@ export class Game {
     const s = this.world.s;
     const lvl = this.world.level;
     const rec = this.save.levels[lvl.id - 1];
+    this.justUnlocked = !rec.done;
     rec.done = true;
+    this.save.mapNode = lvl.id;
     rec.best = Math.max(rec.best, s.score - this.run.startScore);
     rec.coins = Math.max(rec.coins, s.coins);
     const secs = Math.floor(s.levelTime);
     rec.time = rec.time ? Math.min(rec.time, secs) : secs;
     this.run.score = s.score;
-    this.run.lives = s.lives;
     this.run.cheat = s.cheat;
     this.save.highScore = Math.max(this.save.highScore, s.score);
     writeSave(this.save);
-    const last = lvl.id >= LEVEL_COUNT;
+    const last = lvl.id >= WORLDS.length;
     const coinsTaken = s.coinsTaken.filter(Boolean).length;
     this.ui.fillStats(
       'complete',
@@ -329,12 +446,14 @@ export class Game {
     this.music('victory');
   }
 
-  private showGameOver(): void {
+  /** Out of hearts: offer Try again (last checkpoint, full hearts) or leaving the level. */
+  private showKnockedOut(): void {
     const s = this.world.s;
     this.ui.fillStats('gameover', [
-      ['Score', s.score.toLocaleString()],
       ['Level', `${this.world.level.id}. ${this.world.level.name}`],
+      ['Coins so far', String(s.coins)],
     ]);
+    this.sfx('gameOver');
     this.save.highScore = Math.max(this.save.highScore, s.score);
     writeSave(this.save);
     this.setMode('menu-over-level');
@@ -347,7 +466,6 @@ export class Game {
   private handleEvents(events: SimEvent[]): void {
     if (!events.length) return;
     this.renderer.onEvents(events, this.world);
-    if (this.mode === 'attract') return;
     const camX = this.renderer.cam.x;
     const half = this.renderer.viewW / 2;
     const pan = (x: number) => Math.max(-0.8, Math.min(0.8, (x - camX) / half));
@@ -372,12 +490,41 @@ export class Game {
         case 'coin':
           this.sfx('coin', { pan: pan(e.x) });
           break;
-        case 'oneUp':
-          this.sfx('oneUp');
-          break;
         case 'heart':
           this.sfx('heart');
           break;
+        case 'hurt':
+          this.sfx('hurt', { pan: pan(e.x) });
+          this.renderer.punch(1.02, 0.25);
+          break;
+        case 'fall':
+          this.sfx('fall', { pan: pan(e.x) });
+          break;
+        case 'bubblePop':
+          this.sfx('bubblePop', { pan: pan(e.x) });
+          break;
+        case 'bubbleOn':
+          this.sfx('bubbleOn');
+          break;
+        case 'tripleJump':
+          this.sfx('tripleJump');
+          break;
+        case 'checkpoint':
+          this.sfx('checkpoint', { pan: pan(e.x) });
+          if (e.index >= 0) this.ui.toast('Checkpoint!');
+          break;
+        case 'containerAppear':
+          this.sfx('respawn', { pan: pan(e.x) });
+          break;
+        case 'heartContainer': {
+          // persist straight away: the extra heart is Vooo's even if the level is left now
+          const rec = this.save.levels[this.world.level.id - 1];
+          if (rec) rec.container = true;
+          writeSave(this.save);
+          this.sfx('heartContainer');
+          this.ui.itemBanner('Heart Container', `Vooo's health grows to ${e.maxHearts} hearts!`);
+          break;
+        }
         case 'death':
           this.sfx('death');
           this.audio.duckMusic(0.3, 0.1);
@@ -386,15 +533,14 @@ export class Game {
           this.sfx('respawn');
           this.audio.duckMusic(1, 0.6);
           break;
-        case 'gameOver':
-          this.sfx('gameOver');
-          this.gameOverTimer = 1.4;
+        case 'knockout':
+          this.showKnockedOut();
           break;
         case 'bossWake':
           this.sfx('bossWake');
           if (!this.bossIntroShown) {
             this.bossIntroShown = true;
-            this.ui.bossIntro(Array.from(new Set(this.world.s.bosses.map((b) => b.kind))));
+            this.ui.bossIntro(this.world.level);
             this.renderer.punch(1.07, 1.1);
           }
           break;
@@ -484,18 +630,22 @@ export class Game {
     if (this.mode !== 'playing') this.input.pollPad();
     this.handleActions();
 
+    if (this.onMap) {
+      // the overworld: title screen and world map
+      this.overworld.update(dt);
+      this.renderer.renderScene(this.overworld.scene, this.overworld.camera);
+      return;
+    }
+
     if (this.tapeRun) {
       this.runTapeFrame();
     } else if (this.frozen) {
       this.renderer.interp.alpha = 1;
-    } else if (this.mode === 'playing' || this.mode === 'attract' || this.mode === 'menu-over-level') {
+    } else if (this.mode === 'playing' || this.mode === 'menu-over-level') {
       this.acc += dt;
       let steps = 0;
       while (this.acc >= DT && steps < 6) {
-        let input: InputFrame = NO_INPUT;
-        if (this.mode === 'playing') input = this.input.frame();
-        else if (this.mode === 'attract') input = this.attractInput();
-        else if (this.mode === 'menu-over-level') input = NO_INPUT;
+        const input: InputFrame = this.mode === 'playing' ? this.input.frame() : NO_INPUT;
         this.stepWorld(input);
         this.acc -= DT;
         steps++;
@@ -513,10 +663,6 @@ export class Game {
       this.endTimer -= dt;
       if (this.endTimer <= 0) this.finishLevel();
     }
-    if (this.mode === 'playing' && this.gameOverTimer > 0) {
-      this.gameOverTimer -= dt;
-      if (this.gameOverTimer <= 0) this.showGameOver();
-    }
     if (this.ui.current === 'victory' && Math.random() < dt * 2.2) {
       const c = this.renderer.cam;
       const colors = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff'];
@@ -524,18 +670,7 @@ export class Game {
     }
 
     this.renderer.render(this.world, dt, this.mode === 'paused');
-    if (this.mode !== 'attract') this.ui.updateHud(this.world.s, dt);
-  }
-
-  private attractInput(): InputFrame {
-    const m = this.attractMasks;
-    if (this.attractFrame >= m.length || this.world.s.complete && this.world.s.completeTimer > 2.5) {
-      // loop the demo
-      this.world = new World(getLevel(1));
-      this.renderer.loadLevel(this.world);
-      this.attractFrame = 0;
-    }
-    return maskToInput(m[this.attractFrame++] ?? 0);
+    this.ui.updateHud(this.world.s, dt);
   }
 
   private handleActions(): void {
@@ -552,6 +687,18 @@ export class Game {
         continue;
       }
       if (this.ui.current === 'none') continue;
+      if (this.mode === 'map' && this.ui.current === 'map') {
+        // the world map: arrows walk between worlds, confirm enters, back returns to the title
+        if (a === 'up' || a === 'down' || a === 'left' || a === 'right') this.stepMap(a);
+        else if (a === 'confirm') {
+          if (this.ui.mapToolFocused()) this.ui.activate();
+          else this.enterNode();
+        } else if (a === 'back' || a === 'pause') {
+          this.sfx('uiBack');
+          this.toTitle();
+        }
+        continue;
+      }
       switch (a) {
         case 'up':
         case 'down':
@@ -577,7 +724,7 @@ export class Game {
 
   runTape(tape: Tape, speed = 8, from = 0): Promise<TapeResult> {
     return new Promise((resolve) => {
-      this.run = { lives: PLAYER.startLives, score: 0, cheat: false, startScore: 0 };
+      this.run = { score: 0, cheat: false, startScore: 0 };
       this.startLevel(tape.level, { instant: true });
       this.frozen = false;
       const masks = decodeTape(tape);
@@ -613,13 +760,13 @@ export class Game {
     if (t.i >= t.masks.length) {
       const s = this.world.s;
       this.tapeRun = null;
-      t.resolve({ level: this.levelId, complete: s.complete, deaths: s.deaths, lives: s.lives, score: s.score, frames: t.i, coins: s.coins });
+      t.resolve({ level: this.levelId, complete: s.complete, hits: s.hits, hearts: s.hearts, maxHearts: s.maxHearts, score: s.score, frames: t.i, coins: s.coins });
     }
   }
 
   /** Jump to a given frame of a tape instantly, then freeze there (visual checks). */
   seek(tape: Tape, frame: number): void {
-    this.run = { lives: PLAYER.startLives, score: 0, cheat: false, startScore: 0 };
+    this.run = { score: 0, cheat: false, startScore: 0 };
     this.startLevel(tape.level, { instant: true });
     const masks = decodeTape(tape);
     for (let i = 0; i < frame && i < masks.length; i++) this.stepWorld(maskToInput(masks[i]));
@@ -636,14 +783,20 @@ export class Game {
       mode: this.mode,
       screen: this.ui.current,
       level: this.levelId,
+      map: { node: this.overworld.node, walking: this.overworld.walking, states: this.nodeStates().map((n) => n.state) },
       frame: s.frame,
       player: { x: s.player.x, y: s.player.y, mode: s.player.mode, grounded: s.player.grounded },
-      lives: s.lives,
+      hearts: s.hearts,
+      maxHearts: s.maxHearts,
+      bubble: s.bubble,
+      checkpoint: s.checkpoint.index,
+      container: s.container,
       score: s.score,
       coins: s.coins,
       complete: s.complete,
-      gameOver: s.gameOver,
-      deaths: s.deaths,
+      knockedOut: s.knockedOut,
+      hits: s.hits,
+      knockouts: s.knockouts,
       errors: this.errors.slice(),
       steps: this.stepCount,
       fps: Math.round(this.fpsAvg),

@@ -53,6 +53,7 @@ export class GameRenderer {
   readonly camera = new THREE.OrthographicCamera(-480, 480, 270, -270, -200, 200);
   readonly interp = new Interp();
   private composer: EffectComposer;
+  private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
   private finish: ShaderPass;
   private cache = new TextureCache();
@@ -87,7 +88,8 @@ export class GameRenderer {
     setMaxAnisotropy(Math.min(8, this.gl.capabilities.getMaxAnisotropy()));
     const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
     this.composer = new EffectComposer(this.gl, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 1.0);
     this.composer.addPass(this.bloom);
     this.finish = new ShaderPass(FinishShader);
@@ -282,6 +284,33 @@ export class GameRenderer {
     this.finish.uniforms.uFlash.value.set(this.fx.flashColor.r, this.fx.flashColor.g, this.fx.flashColor.b, Math.min(0.85, fl * fl));
     this.gl.info.reset();
     this.composer.render(rdt);
+  }
+
+  /**
+   * Draw another scene (the overworld) through the same post chain: restrained bloom, vignette
+   * and grading, so the map and the levels look like one game.
+   */
+  renderScene(scene: THREE.Scene, camera: THREE.Camera, bloom = 0.32, vignette = 0.34): void {
+    this.renderPass.scene = scene;
+    this.renderPass.camera = camera;
+    this.bloom.strength = bloom;
+    this.finish.uniforms.uVignette.value = vignette;
+    this.finish.uniforms.uFlash.value.set(1, 1, 1, 0);
+    this.gl.info.reset();
+    this.composer.render();
+    this.renderPass.scene = this.scene;
+    this.renderPass.camera = this.camera;
+    this.bloom.strength = this.theme.bloom;
+    this.finish.uniforms.uVignette.value = this.theme.vignette;
+  }
+
+  /** Upload a scene's textures and compile its shaders ahead of its first frame. */
+  prewarmScene(scene: THREE.Scene, camera: THREE.Camera): void {
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+      if (m?.map) this.gl.initTexture(m.map);
+    });
+    this.gl.compile(scene, camera);
   }
 
   /** Read back a pixel region for tests (requires a render first). */

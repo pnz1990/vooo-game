@@ -2,7 +2,7 @@
 // Replays the level's tape in real time and samples fps, draw calls and memory.
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-const [level = '1', gl = 'metal', secs = '12'] = process.argv.slice(2);
+const [level = '1', gl = process.platform === 'darwin' ? 'metal' : 'swiftshader', secs = '12'] = process.argv.slice(2);
 const tape = JSON.parse(readFileSync(new URL(`../tests/bot/tapes/level${level}.json`, import.meta.url)));
 const args = gl === 'metal' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await chromium.launch({ args });

@@ -5,18 +5,20 @@ import { getLevel } from '../../src/sim/levels';
 import { tapeInputs } from '../bot/tape';
 
 // The same solver tapes that prove each level is beatable in the unit-test sim are replayed inside the
-// real browser build. The browser must reach the flag with zero deaths and produce exactly the same
+// real browser build. The browser must reach the flag without taking a hit and produce exactly the same
 // score as the Node simulation: proof that the shipped game runs the tested physics frame for frame.
-for (const level of [1, 2, 3, 4, 5]) {
+for (const level of [1, 2, 3, 4]) {
   test(`level ${level}: solver tape completes in the browser, identical to the sim`, async ({ page }) => {
     const errors = watchErrors(page);
     const tape = loadTape(level);
 
     const w = new World(getLevel(level));
     for (const f of tapeInputs(tape)) w.step(f);
-    const expected = { complete: w.s.complete, deaths: w.s.deaths, score: w.s.score, coins: w.s.coins, lives: w.s.lives };
+    const expected = { complete: w.s.complete, hits: w.s.hits, score: w.s.score, coins: w.s.coins, hearts: w.s.hearts, maxHearts: w.s.maxHearts };
     expect(expected.complete).toBe(true);
-    expect(expected.deaths).toBe(0);
+    expect(expected.hits).toBe(0);
+    // every boss leaves a Heart Container and the tape collects it on the way to the flag
+    expect(expected.maxHearts).toBe(4);
 
     await boot(page);
     const result = await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), tape);
@@ -34,31 +36,47 @@ for (const level of [1, 2, 3, 4, 5]) {
   });
 }
 
-test('completing a level unlocks the next one and Next level starts it', async ({ page }) => {
+test('completing a level opens the next world on the map, and Vooo walks there to play it', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(1));
   await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await page.locator('[data-screen=complete] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).level, { timeout: 30_000 }).toBe(2);
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
-  // lives and score carry over into the next level
+  // back on the map: Berry Island is cleared and the volcano has just opened
+  await expect(page.locator('[data-screen=map]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.toast')).toContainText('New world open: Strawblaze Volcano');
+  expect((await state(page)).map.states.slice(0, 3)).toEqual(['done', 'open', 'locked']);
+  // walk there and play: Jan's Heart Container is Vooo's for good, so level 2 starts with 4 hearts
+  await expect.poll(async () => (await state(page)).map.walking, { timeout: 30_000 }).toBe(false);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await state(page)).map.node, { timeout: 30_000 }).toBe(2);
+  await expect.poll(async () => (await state(page)).map.walking, { timeout: 30_000 }).toBe(false);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
   const st = await state(page);
-  expect(st.score).toBeGreaterThan(0);
-  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v2') ?? '{}'));
+  expect(st.level).toBe(2);
+  expect(st.maxHearts).toBe(4);
+  expect(st.hearts).toBe(4);
+  await expect(page.locator('.hearts .heart')).toHaveCount(4);
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
   expect(save.levels[0].done).toBe(true);
+  expect(save.levels[0].container).toBe(true);
   expect(save.levels[0].best).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
-test('beating level 5 shows the victory screen', async ({ page }) => {
+test('clearing the last finished world returns to the map, where the next world is coming soon', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(5));
+  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(4));
   await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Finish!');
+  await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Continue');
   await page.locator('[data-screen=complete] .btn.primary').click();
-  await expect(page.locator('[data-screen=victory]')).toBeVisible();
-  await page.waitForTimeout(1500);
+  await expect(page.locator('[data-screen=map]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.toast')).toContainText('Grape Jungle: coming soon');
+  const st = await state(page);
+  expect(st.map.node).toBe(4);
+  expect(st.map.states[3]).toBe('done');
+  expect(st.map.states[4]).toBe('soon');
   expect(errors).toEqual([]);
 });

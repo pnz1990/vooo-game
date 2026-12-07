@@ -1,0 +1,236 @@
+// Vooo's platforming controller: acceleration, momentum, variable jump height, coyote time,
+// jump buffering, double jump (triple with the Wind Boots), drop-through, special surfaces and
+// knockback. Explicit boxes only; no mesh collision.
+import { DT, PHYS, WORLD } from './constants';
+import { moveBody, overlaps, surfaceBelow } from './collision';
+import type { World } from './world';
+import type { InputFrame, PlayerState, Rect } from './types';
+
+export function approach(v: number, target: number, delta: number): number {
+  if (v < target) return Math.min(v + delta, target);
+  if (v > target) return Math.max(v - delta, target);
+  return v;
+}
+
+/** Number of jumps available before landing again. */
+export function maxJumps(w: World): number {
+  return w.s.abilities.tripleJump ? 3 : 2;
+}
+
+export function updatePlayer(w: World, input: InputFrame): void {
+  const s = w.s;
+  const p = s.player;
+  w.playerPrevY = p.y;
+
+  if (p.mode === 'dead') {
+    p.deadTimer -= DT;
+    if (p.deadTimer <= 0 && !s.knockedOut) {
+      s.knockedOut = true;
+      w.emit({ t: 'knockout' });
+    }
+    return;
+  }
+  if (p.mode === 'fall') {
+    p.deadTimer -= DT;
+    if (p.deadTimer <= 0) w.respawnSafe();
+    return;
+  }
+
+  p.invuln = Math.max(0, p.invuln - DT);
+  p.stun = Math.max(0, p.stun - DT);
+
+  if (p.mode === 'won') {
+    // Celebration: walk to the flag and stop.
+    const target = w.level.goal.x + 40;
+    const dir = p.x + p.w / 2 < target ? 1 : 0;
+    p.vx = approach(p.vx, dir * 150, PHYS.groundAccel * DT);
+    p.vy = Math.max(p.vy - PHYS.gravityDown * DT, -PHYS.maxFall);
+    const r = moveBody(w, p, p.vx * DT, p.vy * DT, { dropThrough: false });
+    if (r.landed) {
+      p.vy = 0;
+      p.grounded = true;
+    }
+    if (dir) p.facing = 1;
+    return;
+  }
+
+  // knockback: no control for a moment, the hit carries Vooo
+  const ctl = p.stun > 0 ? { left: false, right: false, jump: false, down: false } : input;
+
+  // ---- carried by the ground we stood on last frame
+  let carryX = 0;
+  if (p.grounded && p.ground) {
+    if (p.ground.kind === 'mover') {
+      const idx = w.moverIndex(p.ground.id);
+      if (idx >= 0) {
+        carryX += s.movers[idx].dx;
+        p.y += s.movers[idx].dy;
+      }
+    } else if (p.ground.kind === 'conveyor') {
+      const c = w.colliderById(p.ground.id);
+      if (c) carryX += c.surfaceVx * DT;
+    }
+  }
+
+  // ---- surfaces
+  const wasOnPeel = p.onPeel;
+  p.inSyrup = p.grounded && w.level.syrup.some((r) => overlaps(p, { x: r.x, y: r.y, w: r.w, h: r.h + 4 }));
+  p.onPeel = p.grounded && touchingPeel(w, p);
+
+  // ---- horizontal control
+  const dir = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
+  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1);
+  let accel: number;
+  if (p.stun > 0) accel = 120;
+  else if (p.grounded) {
+    if (p.onPeel) accel = dir !== 0 ? PHYS.slipperyAccel : PHYS.slipperyDecel;
+    else if (dir !== 0) accel = p.vx !== 0 && Math.sign(p.vx) !== dir ? PHYS.turnAccel : PHYS.groundAccel;
+    else accel = PHYS.groundDecel;
+  } else {
+    accel = dir !== 0 ? PHYS.airAccel : PHYS.airDecel;
+  }
+  if (p.onPeel && !wasOnPeel && Math.abs(p.vx) > 40) {
+    p.vx = Math.sign(p.vx) * 360;
+    w.emit({ t: 'slip', x: p.x + p.w / 2, y: p.y });
+  }
+  if (Math.abs(p.vx) > maxSpeed && p.grounded && !p.onPeel && Math.sign(p.vx) === dir) {
+    p.vx = approach(p.vx, dir * maxSpeed, PHYS.groundDecel * DT);
+  } else {
+    p.vx = approach(p.vx, dir * maxSpeed, accel * DT);
+  }
+  if (dir !== 0) p.facing = dir as 1 | -1;
+
+  // ---- jumping
+  const jumpPressed = ((input.jump && !s.prevJump) || p.queuedPress) && p.stun <= 0;
+  p.queuedPress = false;
+  if (jumpPressed) p.buffer = PHYS.jumpBuffer;
+  else p.buffer = Math.max(0, p.buffer - DT);
+
+  if (p.grounded) {
+    p.coyote = PHYS.coyoteTime;
+    p.jumps = 0;
+  } else {
+    p.coyote = Math.max(0, p.coyote - DT);
+    if (p.coyote <= 0 && p.jumps === 0) p.jumps = 1; // walked off a ledge: only the air jumps remain
+  }
+
+  // drop through one-way platforms by holding down
+  const onOneway = p.grounded && p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind);
+  if (ctl.down && onOneway) {
+    p.downHeld += DT;
+    if (p.downHeld >= PHYS.dropThroughHold) {
+      p.dropTimer = 0.22;
+      p.downHeld = 0;
+      p.grounded = false;
+      p.ground = null;
+      p.coyote = 0;
+      p.jumps = 1;
+    }
+  } else {
+    p.downHeld = 0;
+  }
+  p.dropTimer = Math.max(0, p.dropTimer - DT);
+
+  if (p.buffer > 0) {
+    if (p.jumps === 0 && (p.grounded || p.coyote > 0)) {
+      p.vy = PHYS.jumpVel * (p.inSyrup ? PHYS.syrupJumpScale : 1);
+      p.jumps = 1;
+      p.buffer = 0;
+      p.coyote = 0;
+      p.grounded = false;
+      p.ground = null;
+      w.emit({ t: 'jump', x: p.x + p.w / 2, y: p.y });
+    } else if (p.jumps >= 1 && p.jumps < maxJumps(w) && jumpPressed && !p.grounded) {
+      const third = p.jumps === 2;
+      p.vy = third ? PHYS.tripleJumpVel : PHYS.doubleJumpVel;
+      p.jumps++;
+      p.buffer = 0;
+      w.emit({ t: third ? 'tripleJump' : 'doubleJump', x: p.x + p.w / 2, y: p.y });
+    }
+  }
+
+  // ---- gravity
+  let g: number;
+  if (p.vy > 0) g = ctl.jump || p.stun > 0 ? PHYS.gravityUp : PHYS.gravityUpCut;
+  else g = PHYS.gravityDown;
+  if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
+  p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
+
+  // ---- move
+  const wasGrounded = p.grounded;
+  const fallSpeed = -p.vy;
+  const res = moveBody(w, p, p.vx * DT + carryX, p.vy * DT, { dropThrough: p.dropTimer > 0 }, p.vy > 0 ? PHYS.cornerCorrection : 0);
+  if ((res.hitLeft && p.vx < 0) || (res.hitRight && p.vx > 0)) p.vx = 0;
+  if (res.hitCeiling && p.vy > 0) p.vy = 0;
+  if (res.landed) {
+    if (!wasGrounded) w.emit({ t: 'land', x: p.x + p.w / 2, y: p.y, impact: fallSpeed });
+    p.vy = 0;
+    p.grounded = true;
+    p.ground = res.ground;
+    p.combo = 0;
+    p.airTime = 0;
+  } else {
+    p.grounded = false;
+    p.ground = null;
+    p.airTime += DT;
+  }
+
+  // footsteps
+  if (p.grounded && Math.abs(p.vx) > 60) {
+    p.runDist += Math.abs(p.vx) * DT;
+    if (p.runDist - p.lastStepDist > 48) {
+      p.lastStepDist = p.runDist;
+      w.emit({ t: 'step', x: p.x + p.w / 2, y: p.y });
+    }
+  }
+
+  if (p.y < WORLD.deathY) {
+    w.fall('pit');
+    return;
+  }
+
+  // remember a safe spot to come back to after a fall
+  if (s.frame % 4 === 0) trackSafeSpot(w);
+}
+
+/** During a cutscene Vooo has no control but still drops to the ground and stops. */
+export function settlePlayer(w: World): void {
+  const p = w.s.player;
+  p.vx = approach(p.vx, 0, PHYS.groundDecel * DT);
+  p.vy = Math.max(p.vy - PHYS.gravityDown * DT, -PHYS.maxFall);
+  const res = moveBody(w, p, p.vx * DT, p.vy * DT, { dropThrough: false });
+  if (res.landed) {
+    p.vy = 0;
+    p.grounded = true;
+    p.ground = res.ground;
+  } else {
+    p.grounded = false;
+    p.ground = null;
+  }
+}
+
+export function touchingPeel(w: World, p: Rect): boolean {
+  const feet = { x: p.x + 4, y: p.y - 2, w: p.w - 8, h: 14 };
+  for (const r of w.level.peels) if (overlaps(feet, r)) return true;
+  for (const pr of w.s.projectiles) {
+    if (pr.kind === 'peel' && pr.landed && !pr.dead && overlaps(feet, pr)) return true;
+  }
+  return false;
+}
+
+function trackSafeSpot(w: World): void {
+  const s = w.s;
+  const p: PlayerState = s.player;
+  if (!p.grounded || !p.ground || s.arenaActive || p.invuln > 0) return;
+  if (!['ground', 'rock', 'block', 'platform'].includes(p.ground.kind)) return;
+  if (p.inSyrup || p.onPeel) return;
+  const cx = p.x + p.w / 2;
+  // solid footing well past both edges of the body
+  if (!surfaceBelow(w, p.x - 26, p.y, 2) || !surfaceBelow(w, p.x + p.w + 26, p.y, 2)) return;
+  for (const l of w.level.lava) if (l.x < cx + 110 && l.x + l.w > cx - 110) return;
+  for (const sl of w.level.slicers) if (Math.abs(sl.x - cx) < 180) return;
+  for (const e of s.enemies) if (e.alive && Math.abs(e.x + e.w / 2 - cx) < 150 && Math.abs(e.y - p.y) < 160) return;
+  for (const pr of s.projectiles) if (!pr.dead && Math.abs(pr.x - cx) < 160) return;
+  p.safeX = p.x;
+  p.safeY = p.y;
+}

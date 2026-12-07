@@ -1,0 +1,671 @@
+// Paints the overworld once at load: coastlines, beaches and cliffs, biome regions, a painterly
+// texture of brush dabs, landmarks in a 3/4 view, and the trails between worlds. Animated parts
+// (water, smoke, clouds, the rift, node markers, Vooo) are separate layers in overworld.ts.
+import { fbm1, hash2, linear, makeCanvas, noise2, radial, smoothPath, starPath, ellipse, type Ctx } from '../render/paint';
+import { makeRng } from '../sim/rng';
+import { MAP_H, MAP_W, PATHS, WORLDS, pathPoint, type Biome } from './layout';
+
+type Pt = [number, number];
+
+/** Hand-placed coastlines (canvas coords), roughened with noise when painted. */
+export const LANDS: { name: string; pts: Pt[]; seed: number }[] = [
+  {
+    name: 'berry',
+    seed: 11,
+    pts: [[330, 1330], [470, 1250], [640, 1270], [790, 1370], [820, 1520], [740, 1650], [560, 1700], [400, 1650], [300, 1520]],
+  },
+  {
+    name: 'volcano',
+    seed: 23,
+    pts: [[230, 820], [290, 640], [440, 560], [620, 600], [700, 760], [680, 960], [560, 1080], [380, 1090], [250, 980]],
+  },
+  {
+    // the great crescent: factory coast, jungle, candy cliffs, marshmallow peaks and the lagoon arm
+    name: 'crescent',
+    seed: 37,
+    pts: [
+      [1400, 470], [1560, 380], [1800, 330], [2050, 260], [2330, 220], [2620, 250], [2820, 380], [2890, 620], [2880, 900],
+      [2870, 1180], [2800, 1450], [2650, 1640], [2420, 1760], [2160, 1800], [1900, 1790], [1660, 1760], [1560, 1680],
+      [1640, 1560], [1860, 1500], [2080, 1460], [2240, 1340], [2330, 1160], [2330, 940], [2240, 760], [2060, 660],
+      [1860, 680], [1660, 700], [1480, 640],
+    ],
+  },
+  {
+    name: 'rift',
+    seed: 51,
+    pts: [[1380, 990], [1480, 940], [1600, 970], [1650, 1060], [1600, 1150], [1490, 1180], [1390, 1140], [1350, 1060]],
+  },
+];
+
+const REGIONS: { biome: Biome; x: number; y: number; r: number; colors: [string, string] }[] = [
+  { biome: 'berry', x: 560, y: 1470, r: 330, colors: ['#5fd16a', '#2f9a4e'] },
+  { biome: 'volcano', x: 470, y: 820, r: 330, colors: ['#8a5a4a', '#5a3434'] },
+  { biome: 'factory', x: 1700, y: 520, r: 380, colors: ['#e3c766', '#a98a3a'] },
+  { biome: 'jungle', x: 2450, y: 440, r: 420, colors: ['#8f62c9', '#4b2f86'] },
+  { biome: 'candy', x: 2640, y: 1000, r: 380, colors: ['#ffb6e1', '#b98ff0'] },
+  { biome: 'marshmallow', x: 2420, y: 1500, r: 360, colors: ['#f4f2ff', '#c8c6e8'] },
+  { biome: 'bay', x: 1800, y: 1680, r: 280, colors: ['#f6e3a6', '#d9b868'] },
+  { biome: 'rift', x: 1500, y: 1060, r: 190, colors: ['#ffe7a0', '#e2a84a'] },
+];
+
+/** Coastline polygon with an organic, noisy edge. */
+export function coast(land: { pts: Pt[]; seed: number }, amp = 26): Pt[] {
+  const out: Pt[] = [];
+  const n = land.pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = land.pts[(i - 1 + n) % n];
+    const p1 = land.pts[i];
+    const p2 = land.pts[(i + 1) % n];
+    const p3 = land.pts[(i + 2) % n];
+    for (let k = 0; k < 10; k++) {
+      const t = k / 10;
+      const cr = (a: number, b: number, c: number, d: number) =>
+        0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+      const x = cr(p0[0], p1[0], p2[0], p3[0]);
+      const y = cr(p0[1], p1[1], p2[1], p3[1]);
+      // push the point along the outward normal by a noise amount
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const l = Math.hypot(dx, dy) || 1;
+      const u = (i + t) * 0.9;
+      const off = (fbm1(u, land.seed, 4) - 0.5) * 2 * amp;
+      out.push([x + (dy / l) * off, y - (dx / l) * off]);
+    }
+  }
+  return out;
+}
+
+function landPath(ctx: Ctx, pts: Pt[], dx = 0, dy = 0): void {
+  smoothPath(
+    ctx,
+    pts.map(([x, y]) => [x + dx, y + dy] as Pt),
+  );
+}
+
+/** Soft blobs of water depth for the ocean shader: white over land and shallows, black far out. */
+export function paintShallows(scale = 0.25): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(MAP_W * scale, MAP_H * scale);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, MAP_W, MAP_H);
+  const outlines = LANDS.map((l) => coast(l));
+  // wide soft halo, then a tighter one: two stacked falloffs read as shelf + reef
+  for (const [w, a] of [[220, 0.08], [150, 0.1], [90, 0.16], [50, 0.24], [20, 0.4]] as [number, number][]) {
+    ctx.strokeStyle = `rgba(255,255,255,${a})`;
+    ctx.lineWidth = w;
+    ctx.lineJoin = 'round';
+    for (const o of outlines) {
+      landPath(ctx, o);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#fff';
+  for (const o of outlines) {
+    landPath(ctx, o);
+    ctx.fill();
+  }
+  // the lagoon atoll's shallow ring and the reef out to the deep
+  for (const [x, y, r, a] of [[1760, 1640, 220, 0.35], [1420, 1720, 150, 0.22]] as [number, number, number, number][]) {
+    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `rgba(255,255,255,${a})`], [1, 'rgba(255,255,255,0)']]);
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Challenger Deep: punch a dark hole in the ocean
+  ctx.fillStyle = radial(ctx, 1080, 1700, 0, 230, [[0, 'rgba(0,0,0,1)'], [0.6, 'rgba(0,0,0,0.85)'], [1, 'rgba(0,0,0,0)']]);
+  ctx.fillRect(850, 1470, 460, 460);
+  return canvas;
+}
+
+/** The land layer, transparent over water. `scale` texels per map unit. */
+export function paintLand(scale = 0.75): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(MAP_W * scale, MAP_H * scale);
+  ctx.scale(scale, scale);
+  const rng = makeRng(1234);
+  const outlines = LANDS.map((l) => coast(l));
+
+  // ---- cliffs: the land shape pushed down, in rock colours, gives the 3/4 elevation
+  for (const o of outlines) {
+    landPath(ctx, o, 0, 22);
+    ctx.fillStyle = '#4a3a52';
+    ctx.fill();
+    landPath(ctx, o, 0, 12);
+    ctx.fillStyle = '#7a5e62';
+    ctx.fill();
+  }
+  // ---- beach ring
+  for (const o of outlines) {
+    landPath(ctx, o);
+    ctx.lineWidth = 30;
+    ctx.strokeStyle = '#f2dc9a';
+    ctx.stroke();
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#fff1c4';
+    ctx.stroke();
+  }
+  // ---- land base and biome regions, clipped to the coast
+  ctx.save();
+  ctx.beginPath();
+  for (const o of outlines) {
+    const p = new Path2D();
+    const pts = o;
+    const n = pts.length;
+    const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const m0 = mid(pts[n - 1], pts[0]);
+    p.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) {
+      const m = mid(pts[i], pts[(i + 1) % n]);
+      p.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+    }
+    p.closePath();
+    ctx.save();
+    ctx.clip(p);
+    ctx.fillStyle = linear(ctx, 0, 0, 0, MAP_H, [[0, '#4fbf6a'], [1, '#2e9a58']]);
+    ctx.fillRect(0, 0, MAP_W, MAP_H);
+    for (const r of REGIONS) {
+      ctx.fillStyle = radial(ctx, r.x, r.y, r.r * 0.1, r.r, [[0, r.colors[0]], [0.55, r.colors[0]], [1, hexA(r.colors[0], 0)]]);
+      ctx.fillRect(r.x - r.r, r.y - r.r, r.r * 2, r.r * 2);
+    }
+    // painterly dabs: thousands of short soft strokes in nearby hues
+    dabs(ctx, rng, 9000);
+    // inner shading toward the coast (lighter in the middle of the land)
+    ctx.lineWidth = 60;
+    ctx.strokeStyle = 'rgba(20,40,60,0.16)';
+    ctx.stroke(p);
+    ctx.lineWidth = 26;
+    ctx.strokeStyle = 'rgba(255,250,220,0.2)';
+    ctx.stroke(p);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // ---- trails between worlds (under the landmarks)
+  paintTrails(ctx);
+
+  // ---- landmarks and scatter, painted back to front (by y) so they overlap correctly
+  const items: { y: number; draw: () => void }[] = [];
+  const add = (y: number, draw: () => void) => items.push({ y, draw });
+  scatter(ctx, rng, add);
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) it.draw();
+  return canvas;
+}
+
+function hexA(hex: string, a: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function dabs(ctx: Ctx, rng: () => number, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const x = rng() * MAP_W;
+    const y = rng() * MAP_H;
+    const v = noise2(x / 140, y / 140, 7);
+    const light = v > 0.5;
+    ctx.fillStyle = light ? `rgba(255,255,230,${0.04 + rng() * 0.07})` : `rgba(10,40,50,${0.04 + rng() * 0.06})`;
+    ellipse(ctx, x, y, 6 + rng() * 16, 2 + rng() * 4, -0.4 + rng() * 0.3);
+    ctx.fill();
+  }
+}
+
+// ------------------------------------------------------------------ trails
+
+function paintTrails(ctx: Ctx): void {
+  PATHS.forEach((pts, i) => {
+    const over = i === 0 || i === 1 || i === 2 || i === 7 || i === 8; // stretches that cross water or sky
+    const steps = 90;
+    for (let k = 0; k <= steps; k++) {
+      const [x, y] = pathPoint(pts, k / steps);
+      if (i === 1 || i === 2) continue; // the sky route is drawn as floating cloud steps (overworld.ts)
+      if (over && isWater(x, y)) {
+        if (i === 0) plank(ctx, pts, k / steps, x, y);
+        else if (k % 3 === 0) stone(ctx, x, y, i === 8);
+        continue;
+      }
+      if (k % 2 === 0) {
+        ellipse(ctx, x, y + 2, 7, 4.5);
+        ctx.fillStyle = 'rgba(60,40,30,0.35)';
+        ctx.fill();
+        ellipse(ctx, x, y, 6.5, 4);
+        ctx.fillStyle = '#f4e2b0';
+        ctx.fill();
+      }
+    }
+  });
+}
+
+/** Land mask at 1/4 scale, read once; answers "is this point over open water". */
+let waterMask: { data: Uint8ClampedArray; w: number; h: number } | null = null;
+
+export function isWater(x: number, y: number): boolean {
+  if (!waterMask) {
+    const m = makeCanvas(MAP_W / 4, MAP_H / 4);
+    m.ctx.scale(0.25, 0.25);
+    m.ctx.fillStyle = '#fff';
+    for (const l of LANDS) {
+      landPath(m.ctx, coast(l));
+      m.ctx.fill();
+    }
+    waterMask = { data: m.ctx.getImageData(0, 0, m.canvas.width, m.canvas.height).data, w: m.canvas.width, h: m.canvas.height };
+  }
+  const ix = Math.floor(x / 4);
+  const iy = Math.floor(y / 4);
+  if (ix < 0 || iy < 0 || ix >= waterMask.w || iy >= waterMask.h) return true;
+  return waterMask.data[(iy * waterMask.w + ix) * 4] < 128;
+}
+
+function plank(ctx: Ctx, pts: Pt[], u: number, x: number, y: number): void {
+  const [x2, y2] = pathPoint(pts, Math.min(1, u + 0.01));
+  const a = Math.atan2(y2 - y, x2 - x);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a + Math.PI / 2);
+  ctx.fillStyle = 'rgba(20,30,50,0.35)';
+  ctx.fillRect(-15, 4, 30, 6);
+  ctx.fillStyle = '#b57c46';
+  ctx.fillRect(-15, -3, 30, 6);
+  ctx.fillStyle = '#d9a066';
+  ctx.fillRect(-15, -3, 30, 2);
+  // rope rails
+  ctx.fillStyle = '#e8d6a8';
+  ctx.fillRect(-17, -4, 3, 8);
+  ctx.fillRect(14, -4, 3, 8);
+  ctx.restore();
+}
+
+function stone(ctx: Ctx, x: number, y: number, glow: boolean): void {
+  ellipse(ctx, x, y + 4, 12, 6);
+  ctx.fillStyle = 'rgba(10,20,40,0.4)';
+  ctx.fill();
+  ellipse(ctx, x, y, 11, 7);
+  ctx.fillStyle = glow ? radial(ctx, x - 3, y - 2, 1, 12, [[0, '#fff7d0'], [1, '#e0a84a']]) : radial(ctx, x - 3, y - 2, 1, 12, [[0, '#d8dce8'], [1, '#7c8098']]);
+  ctx.fill();
+}
+
+// ------------------------------------------------------------------ landmarks and scatter
+
+type Add = (y: number, draw: () => void) => void;
+
+function near(x: number, y: number, b: Biome, r: number): boolean {
+  const reg = REGIONS.find((q) => q.biome === b)!;
+  return Math.hypot(x - reg.x, y - reg.y) < r;
+}
+
+function onTrail(x: number, y: number, pad = 34): boolean {
+  for (const pts of PATHS) {
+    for (let k = 0; k <= 40; k++) {
+      const [px, py] = pathPoint(pts, k / 40);
+      if (Math.abs(px - x) < pad && Math.abs(py - y) < pad) return true;
+    }
+  }
+  for (const w of WORLDS) if (Math.hypot(w.x - x, w.y - y) < 70) return true;
+  return false;
+}
+
+function scatter(ctx: Ctx, rng: () => number, add: Add): void {
+  // land scatter by biome: sample candidate spots on land and decorate them
+  for (let i = 0; i < 2600; i++) {
+    const x = 120 + rng() * (MAP_W - 240);
+    const y = 120 + rng() * (MAP_H - 240);
+    if (isWater(x, y) || isWater(x, y + 30) || onTrail(x, y)) continue;
+    const s = 0.75 + rng() * 0.5;
+    const r = rng();
+    if (near(x, y, 'berry', 300)) add(y, () => (r < 0.18 ? giantFlower(ctx, x, y, s, rng()) : r < 0.75 ? roundTree(ctx, x, y, s, '#3cbf5a', '#1f7d43', r < 0.45) : bush(ctx, x, y, s)));
+    else if (near(x, y, 'volcano', 330)) add(y, () => (r < 0.45 ? crystal(ctx, x, y, s * 0.9, '#ff7a3a', '#c2264a') : r < 0.8 ? rock(ctx, x, y, s) : deadTree(ctx, x, y, s)));
+    else if (near(x, y, 'factory', 360)) add(y, () => (r < 0.5 ? building(ctx, x, y, s, rng) : r < 0.75 ? roundTree(ctx, x, y, s * 0.8, '#b9d65a', '#6f9a2e', false) : crate(ctx, x, y, s)));
+    else if (near(x, y, 'jungle', 420)) add(y, () => (r < 0.82 ? jungleTree(ctx, x, y, s, rng) : grapeBunch(ctx, x, y, s)));
+    else if (near(x, y, 'candy', 380)) add(y, () => (r < 0.45 ? crystal(ctx, x, y, s, '#ffd1f0', '#a77ae8') : r < 0.8 ? candyTree(ctx, x, y, s) : lolli(ctx, x, y, s)));
+    else if (near(x, y, 'marshmallow', 360)) add(y, () => (r < 0.6 ? peak(ctx, x, y, s * (0.8 + rng() * 0.8)) : puffTree(ctx, x, y, s)));
+    else if (near(x, y, 'bay', 300)) add(y, () => (r < 0.55 ? palm(ctx, x, y, s, rng()) : shell(ctx, x, y, s)));
+    else if (near(x, y, 'rift', 190)) add(y, () => (r < 0.5 ? goldGrass(ctx, x, y, s) : null));
+    else if (r < 0.5) add(y, () => roundTree(ctx, x, y, s * 0.85, '#4fc46a', '#22814a', false));
+  }
+  // signature landmarks (bigger, drawn at fixed spots)
+  add(800, () => volcanoCone(ctx, 450, 800));
+  add(1380, () => waterfallCliff(ctx, 690, 1395));
+  add(500, () => factoryBlock(ctx, 1700, 500));
+  add(1520, () => bigMarshmallowPeaks(ctx, 2380, 1520));
+  add(1020, () => caveMouth(ctx, 2640, 1020));
+  add(1090, () => riftRing(ctx, 1500, 1090));
+}
+
+// -- painters (3/4 view: base at (x, y), height grows up the screen)
+
+function shadowAt(ctx: Ctx, x: number, y: number, rx: number): void {
+  ellipse(ctx, x, y, rx, rx * 0.38);
+  ctx.fillStyle = 'rgba(10,30,40,0.28)';
+  ctx.fill();
+}
+
+function roundTree(ctx: Ctx, x: number, y: number, s: number, light: string, dark: string, berries: boolean): void {
+  shadowAt(ctx, x + 4 * s, y, 16 * s);
+  ctx.fillStyle = '#6b4526';
+  ctx.fillRect(x - 2.5 * s, y - 16 * s, 5 * s, 16 * s);
+  for (const [dx, dy, r] of [[-7, -22, 11], [7, -24, 12], [0, -32, 13]] as Pt3[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s);
+    ctx.fillStyle = radial(ctx, x + (dx - 4) * s, y + (dy - 5) * s, 1, r * 1.5 * s, [[0, light], [1, dark]]);
+    ctx.fill();
+  }
+  if (berries) {
+    for (const [dx, dy] of [[-6, -26], [5, -30], [8, -21], [-2, -36]] as Pt[]) {
+      ellipse(ctx, x + dx * s, y + dy * s, 2.2 * s, 2.2 * s);
+      ctx.fillStyle = '#ff3b5c';
+      ctx.fill();
+    }
+  }
+}
+type Pt3 = [number, number, number];
+
+function bush(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 12 * s);
+  for (const [dx, dy, r] of [[-6, -6, 7], [6, -6, 7], [0, -10, 8]] as Pt3[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.85);
+    ctx.fillStyle = radial(ctx, x + (dx - 2) * s, y + (dy - 3) * s, 1, r * 1.6 * s, [[0, '#7be07a'], [1, '#2c8a4a']]);
+    ctx.fill();
+  }
+}
+
+function giantFlower(ctx: Ctx, x: number, y: number, s: number, hue: number): void {
+  const petal = hue < 0.33 ? ['#ff8ac8', '#d6357f'] : hue < 0.66 ? ['#ffd35c', '#e48a1c'] : ['#b9a0ff', '#6a4ad0'];
+  shadowAt(ctx, x + 3, y, 12 * s);
+  ctx.strokeStyle = '#2e8a3e';
+  ctx.lineWidth = 3 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x - 6 * s, y - 16 * s, x, y - 30 * s);
+  ctx.stroke();
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    ellipse(ctx, x + Math.cos(a) * 8 * s, y - 32 * s + Math.sin(a) * 5 * s, 7 * s, 4.5 * s, a);
+    ctx.fillStyle = radial(ctx, x, y - 32 * s, 1, 14 * s, [[0, petal[0]], [1, petal[1]]]);
+    ctx.fill();
+  }
+  ellipse(ctx, x, y - 32 * s, 4 * s, 3.2 * s);
+  ctx.fillStyle = '#ffe37a';
+  ctx.fill();
+}
+
+function crystal(ctx: Ctx, x: number, y: number, s: number, light: string, dark: string): void {
+  shadowAt(ctx, x, y, 11 * s);
+  for (const [dx, h, w, lean] of [[-6, 22, 6, -0.25], [4, 30, 7, 0.1], [10, 16, 5, 0.35]] as [number, number, number, number][]) {
+    ctx.save();
+    ctx.translate(x + dx * s, y);
+    ctx.rotate(lean);
+    ctx.beginPath();
+    ctx.moveTo(-w * s, 0);
+    ctx.lineTo(-w * s, -h * s * 0.7);
+    ctx.lineTo(0, -h * s);
+    ctx.lineTo(w * s, -h * s * 0.7);
+    ctx.lineTo(w * s, 0);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, -w * s, 0, w * s, 0, [[0, light], [0.5, light], [0.51, dark], [1, dark]]);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function rock(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 12 * s);
+  ellipse(ctx, x, y - 6 * s, 12 * s, 8 * s);
+  ctx.fillStyle = radial(ctx, x - 4 * s, y - 10 * s, 1, 14 * s, [[0, '#9a7a72'], [1, '#4a3040']]);
+  ctx.fill();
+}
+
+function deadTree(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 8 * s);
+  ctx.strokeStyle = '#3a2430';
+  ctx.lineWidth = 3 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - 24 * s);
+  ctx.moveTo(x, y - 14 * s);
+  ctx.lineTo(x - 8 * s, y - 22 * s);
+  ctx.moveTo(x, y - 18 * s);
+  ctx.lineTo(x + 7 * s, y - 27 * s);
+  ctx.stroke();
+}
+
+function building(ctx: Ctx, x: number, y: number, s: number, rng: () => number): void {
+  const w = (14 + rng() * 10) * s;
+  const h = (16 + rng() * 18) * s;
+  shadowAt(ctx, x + 4, y, w);
+  ctx.fillStyle = '#8a6a3a';
+  ctx.fillRect(x - w / 2, y - h, w, h);
+  ctx.fillStyle = '#c9a24a';
+  ctx.fillRect(x - w / 2, y - h, w * 0.55, h);
+  ctx.fillStyle = '#d9473a';
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2 - 3, y - h);
+  ctx.lineTo(x, y - h - 9 * s);
+  ctx.lineTo(x + w / 2 + 3, y - h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffe9a0';
+  for (let k = 0; k < 3; k++) ctx.fillRect(x - w / 2 + 3 * s + k * 5 * s, y - h * 0.6, 2.5 * s, 3 * s);
+}
+
+function crate(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 9 * s);
+  ctx.fillStyle = '#b5824a';
+  ctx.fillRect(x - 7 * s, y - 13 * s, 14 * s, 13 * s);
+  ctx.strokeStyle = '#6a4424';
+  ctx.lineWidth = 1.5 * s;
+  ctx.strokeRect(x - 7 * s, y - 13 * s, 14 * s, 13 * s);
+}
+
+function jungleTree(ctx: Ctx, x: number, y: number, s: number, rng: () => number): void {
+  shadowAt(ctx, x + 4, y, 18 * s);
+  ctx.strokeStyle = '#4a2a5a';
+  ctx.lineWidth = 4 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + 6 * s, y - 20 * s, x - 2 * s, y - 36 * s);
+  ctx.stroke();
+  const c = rng() < 0.5 ? ['#b48ef0', '#5a3496'] : ['#7fd0a0', '#2f7a6a'];
+  for (const [dx, dy, r] of [[-12, -34, 11], [10, -36, 12], [-2, -46, 13], [0, -30, 10]] as Pt3[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.8);
+    ctx.fillStyle = radial(ctx, x + (dx - 4) * s, y + (dy - 4) * s, 1, r * 1.5 * s, [[0, c[0]], [1, c[1]]]);
+    ctx.fill();
+  }
+  // hanging vine
+  ctx.strokeStyle = 'rgba(70,150,90,0.8)';
+  ctx.lineWidth = 1.4 * s;
+  ctx.beginPath();
+  ctx.moveTo(x + 8 * s, y - 30 * s);
+  ctx.quadraticCurveTo(x + 11 * s, y - 20 * s, x + 9 * s, y - 12 * s);
+  ctx.stroke();
+}
+
+function grapeBunch(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 9 * s);
+  for (const [dx, dy] of [[-4, -8], [4, -8], [0, -14], [-6, -14], [6, -14], [0, -20], [-3, -3], [3, -3]] as Pt[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, 3.6 * s, 3.6 * s);
+    ctx.fillStyle = radial(ctx, x + (dx - 1) * s, y + (dy - 1) * s, 0.5, 4 * s, [[0, '#d0a8ff'], [1, '#6a32b0']]);
+    ctx.fill();
+  }
+}
+
+function candyTree(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x + 3, y, 14 * s);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 2 * s, y - 18 * s, 4 * s, 18 * s);
+  ctx.fillStyle = '#ff7ab8';
+  for (let k = 0; k < 4; k++) ctx.fillRect(x - 2 * s, y - 16 * s + k * 4.5 * s, 4 * s, 2 * s);
+  for (const [dx, dy, r] of [[-7, -24, 9], [7, -25, 9], [0, -31, 10]] as Pt3[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s);
+    ctx.fillStyle = radial(ctx, x + (dx - 3) * s, y + (dy - 3) * s, 1, r * 1.4 * s, [[0, '#ffe6f6'], [1, '#f0a0d8']]);
+    ctx.fill();
+  }
+}
+
+function lolli(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 7 * s);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x - 1.2 * s, y - 18 * s, 2.4 * s, 18 * s);
+  ellipse(ctx, x, y - 22 * s, 8 * s, 8 * s);
+  ctx.fillStyle = radial(ctx, x - 2 * s, y - 24 * s, 1, 9 * s, [[0, '#ffffff'], [0.4, '#8ce8ff'], [1, '#4aa0e8']]);
+  ctx.fill();
+}
+
+function peak(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x + 6, y, 26 * s);
+  ctx.beginPath();
+  ctx.moveTo(x - 26 * s, y);
+  ctx.quadraticCurveTo(x - 10 * s, y - 34 * s, x, y - 44 * s);
+  ctx.quadraticCurveTo(x + 12 * s, y - 32 * s, x + 26 * s, y);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, x - 26 * s, 0, x + 26 * s, 0, [[0, '#ffffff'], [0.5, '#f2f0ff'], [0.52, '#cfcbee'], [1, '#aaa4d8']]);
+  ctx.fill();
+}
+
+function puffTree(ctx: Ctx, x: number, y: number, s: number): void {
+  shadowAt(ctx, x, y, 10 * s);
+  for (const [dx, dy, r] of [[0, -8, 8], [0, -18, 7], [0, -26, 5.5]] as Pt3[]) {
+    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.85);
+    ctx.fillStyle = radial(ctx, x - 2 * s, y + (dy - 2) * s, 1, r * 1.4 * s, [[0, '#ffffff'], [1, '#d8d4f0']]);
+    ctx.fill();
+  }
+}
+
+function palm(ctx: Ctx, x: number, y: number, s: number, lean: number): void {
+  shadowAt(ctx, x + 8, y, 14 * s);
+  const tx = x + (lean - 0.5) * 16 * s;
+  ctx.strokeStyle = '#9a6a3a';
+  ctx.lineWidth = 3.4 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x, y - 18 * s, tx, y - 32 * s);
+  ctx.stroke();
+  ctx.fillStyle = '#3cbf6a';
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    ellipse(ctx, tx + Math.cos(a) * 9 * s, y - 32 * s + Math.sin(a) * 4 * s, 10 * s, 2.6 * s, a);
+    ctx.fill();
+  }
+}
+
+function shell(ctx: Ctx, x: number, y: number, s: number): void {
+  ellipse(ctx, x, y, 4 * s, 3 * s);
+  ctx.fillStyle = '#ffc6b0';
+  ctx.fill();
+}
+
+function goldGrass(ctx: Ctx, x: number, y: number, s: number): void {
+  ctx.strokeStyle = '#f7d26a';
+  ctx.lineWidth = 1.4 * s;
+  for (let k = -2; k <= 2; k++) {
+    ctx.beginPath();
+    ctx.moveTo(x + k * 2 * s, y);
+    ctx.quadraticCurveTo(x + k * 3 * s, y - 6 * s, x + k * 4 * s, y - 10 * s);
+    ctx.stroke();
+  }
+}
+
+function volcanoCone(ctx: Ctx, x: number, y: number): void {
+  shadowAt(ctx, x + 30, y + 10, 190);
+  ctx.beginPath();
+  ctx.moveTo(x - 190, y + 10);
+  ctx.bezierCurveTo(x - 120, y - 40, x - 70, y - 190, x - 40, y - 230);
+  ctx.lineTo(x + 40, y - 230);
+  ctx.bezierCurveTo(x + 70, y - 190, x + 120, y - 40, x + 190, y + 10);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, x - 190, 0, x + 190, 0, [[0, '#a8706a'], [0.45, '#7a4a4a'], [0.55, '#5a3036'], [1, '#3a2030']]);
+  ctx.fill();
+  // lava rivers
+  ctx.strokeStyle = '#ff7a2a';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y - 225);
+  ctx.bezierCurveTo(x - 30, y - 150, x + 10, y - 90, x - 20, y - 10);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd04a';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  // crater rim
+  ellipse(ctx, x, y - 230, 42, 12);
+  ctx.fillStyle = '#ff9a3a';
+  ctx.fill();
+  ellipse(ctx, x, y - 232, 32, 7);
+  ctx.fillStyle = '#ffe07a';
+  ctx.fill();
+}
+
+function waterfallCliff(ctx: Ctx, x: number, y: number): void {
+  // a mossy cliff on Berry Island's east shore; the falling water itself is animated in overworld.ts
+  ctx.beginPath();
+  ctx.moveTo(x - 60, y + 20);
+  ctx.lineTo(x - 50, y - 70);
+  ctx.quadraticCurveTo(x, y - 95, x + 50, y - 70);
+  ctx.lineTo(x + 60, y + 20);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, x - 60, 0, x + 60, 0, [[0, '#8a7a7a'], [1, '#4a4058']]);
+  ctx.fill();
+  ellipse(ctx, x, y - 78, 54, 16);
+  ctx.fillStyle = '#4fc46a';
+  ctx.fill();
+}
+
+function factoryBlock(ctx: Ctx, x: number, y: number): void {
+  shadowAt(ctx, x + 20, y, 120);
+  // main hall
+  ctx.fillStyle = '#7a5a30';
+  ctx.fillRect(x - 100, y - 70, 200, 70);
+  ctx.fillStyle = '#c99a3a';
+  ctx.fillRect(x - 100, y - 70, 120, 70);
+  // saw-tooth roof
+  ctx.fillStyle = '#e8c44a';
+  for (let k = 0; k < 5; k++) {
+    ctx.beginPath();
+    ctx.moveTo(x - 100 + k * 40, y - 70);
+    ctx.lineTo(x - 100 + k * 40, y - 96);
+    ctx.lineTo(x - 60 + k * 40, y - 70);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // chimneys (smoke is animated)
+  for (const cx of [-70, 40]) {
+    ctx.fillStyle = '#5a4030';
+    ctx.fillRect(x + cx, y - 150, 22, 80);
+    ctx.fillStyle = '#d9473a';
+    ctx.fillRect(x + cx, y - 132, 22, 8);
+  }
+  // big banana sign
+  ctx.save();
+  ctx.translate(x + 10, y - 40);
+  ctx.rotate(-0.3);
+  ellipse(ctx, 0, 0, 30, 10);
+  ctx.fillStyle = '#ffe14a';
+  ctx.fill();
+  ctx.restore();
+}
+
+function bigMarshmallowPeaks(ctx: Ctx, x: number, y: number): void {
+  for (const [dx, dy, s] of [[-90, -10, 2.2], [60, 0, 2.6], [-10, -40, 3.2]] as Pt3[]) peak(ctx, x + dx, y + dy, s);
+}
+
+function caveMouth(ctx: Ctx, x: number, y: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x - 80, y + 10);
+  ctx.quadraticCurveTo(x - 70, y - 90, x, y - 100);
+  ctx.quadraticCurveTo(x + 70, y - 90, x + 80, y + 10);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, x - 80, 0, x + 80, 0, [[0, '#ffc8ec'], [1, '#b08ae8']]);
+  ctx.fill();
+  ellipse(ctx, x, y - 10, 36, 40);
+  ctx.fillStyle = radial(ctx, x, y - 10, 2, 40, [[0, '#3a1a5a'], [1, '#6a3a9a']]);
+  ctx.fill();
+}
+
+function riftRing(ctx: Ctx, x: number, y: number): void {
+  // standing stones around the rift (the glow and swirl are animated)
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2;
+    const sx = x + Math.cos(a) * 92;
+    const sy = y + Math.sin(a) * 40;
+    shadowAt(ctx, sx + 3, sy, 8);
+    ctx.fillStyle = linear(ctx, sx - 6, 0, sx + 6, 0, [[0, '#e8e2ff'], [1, '#8a84b8']]);
+    ctx.fillRect(sx - 6, sy - 26, 12, 26);
+    starPath(ctx, sx, sy - 18, 3, 0.4, 4, 0);
+    ctx.fillStyle = '#ffe08a';
+    ctx.fill();
+  }
+  void hash2;
+}

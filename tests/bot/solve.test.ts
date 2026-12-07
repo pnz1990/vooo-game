@@ -31,8 +31,12 @@ function loadTape(n: number): Tape | null {
 function tapeWorks(n: number, tape: Tape | null): boolean {
   if (!tape || tape.level !== n) return false;
   try {
-    const w = replay(getLevel(n), decodeTape(tape));
-    return w.s.complete && w.s.deaths === 0;
+    // must finish exactly on its last frame, the same rule the replay test below enforces
+    const masks = decodeTape(tape);
+    const w = replay(getLevel(n), masks.slice(0, -1));
+    if (w.s.complete) return false;
+    const done = replay(getLevel(n), masks);
+    return done.s.complete && done.s.hits === 0;
   } catch {
     return false;
   }
@@ -72,7 +76,7 @@ describe('solver bot', () => {
       const w = new World(getLevel(n));
       let frame = 0;
       for (; frame < inputs.length && !w.s.complete; frame++) w.step(inputs[frame]);
-      expect(w.s.deaths, `died (${w.s.player.deathCause}) replaying the tape; re-solve with SOLVE=1`).toBe(0);
+      expect(w.s.hits, `died (${w.s.player.deathCause}) replaying the tape; re-solve with SOLVE=1`).toBe(0);
       expect(w.s.complete, `tape ended at x ${Math.round(w.s.player.x)} without finishing; re-solve with SOLVE=1`).toBe(true);
       expect(frame).toBe(inputs.length);
     });

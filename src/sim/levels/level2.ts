@@ -5,8 +5,8 @@ import { LevelBuilder } from './builder';
 export function level2() {
   const b = new LevelBuilder({
     id: 2,
-    name: 'Lava Ridge',
-    subtitle: 'Mind the bubbling lava',
+    name: 'Strawblaze Volcano',
+    subtitle: 'Run fast and mind the lava',
     theme: 'ridge',
     length: 8200,
     enemySpeed: 70,
@@ -28,6 +28,8 @@ export function level2() {
     'lava',
   );
   b.spawn(140);
+  b.checkpoint(2700);
+  b.checkpoint(4630);
 
   b.sign(640, 'lava');
   b.coinArc(870, 1030, 50, 90, 4);
@@ -88,7 +90,7 @@ export function level2() {
 
   b.sign(6560, 'boss');
   b.arena(6700, 7600);
-  b.boss({ kind: 'strawberry', x: 7320, hp: 5, shockwaves: true, speedScale: 1 });
+  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 7320, hp: 5, shockwaves: true, speedScale: 1 });
   b.goal(7850);
   return b.build();
 }

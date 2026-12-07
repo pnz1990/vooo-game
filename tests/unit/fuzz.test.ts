@@ -34,7 +34,7 @@ for (const level of allLevels()) {
   describe(`fuzz level ${level.id}`, () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       test(`seed ${seed}: invariants hold for 7200 random frames`, () => {
-        const w = new World(level, { cheat: seed % 2 === 0, lives: seed % 2 === 0 ? 999 : 3 });
+        const w = new World(level, { cheat: seed % 2 === 0, maxHearts: 3 + (seed % 3), abilities: { tripleJump: seed % 3 === 0, bubble: seed === 5 } });
         const inp = randomPlayer(seed * 7919 + level.id);
         const solids = level.colliders.filter((c) => !c.oneway);
         let score = w.s.score;
@@ -63,15 +63,18 @@ for (const level of allLevels()) {
           expect(s.score, `score went down at frame ${f}`).toBeGreaterThanOrEqual(score);
           expect(s.coinsTotal).toBeGreaterThanOrEqual(coins);
           expect(s.coinsTaken.filter(Boolean).length).toBe(s.coinsTotal);
-          expect(s.lives).toBeGreaterThanOrEqual(0);
+          expect(s.hearts).toBeGreaterThanOrEqual(0);
+          expect(s.hearts).toBeLessThanOrEqual(s.maxHearts);
           expect(s.projectiles.length).toBeLessThan(80);
           expect(s.explosions.length).toBeLessThan(20);
           for (const b of s.bosses) expect(b.hp).toBeGreaterThanOrEqual(0);
-          if (s.gameOver) expect(s.lives).toBe(0);
+          if (s.knockedOut) expect(s.hearts).toBe(0);
+          if (s.cheat) expect(s.hearts).toBe(s.maxHearts);
           score = s.score;
           coins = s.coinsTotal;
           maxX = Math.max(maxX, p.x);
-          if (s.gameOver || (s.complete && s.completeTimer > 1)) break;
+          if (s.knockedOut) w.continueFromCheckpoint();
+          if (s.complete && s.completeTimer > 1) break;
         }
         // the random player always makes some progress (nothing traps the hero at the start)
         expect(maxX).toBeGreaterThan(level.spawn.x + 600);

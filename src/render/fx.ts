@@ -210,9 +210,47 @@ export class Fx {
         this.stars(e.x, e.y, 10, 220, '#ff9ab8');
         this.popup('+1', e.x, e.y + 30, '#ff7aa0', 1.2);
         break;
-      case 'oneUp':
-        this.popup('1UP!', e.x, e.y + 70, '#7aff7a', 1.3, 1.3, 50);
-        this.ring(e.x, e.y + 30, '#9aff9a', 140, 0.5, 2);
+      case 'hurt':
+        this.addShake(0.4);
+        this.stars(e.x, e.y, 8, 260, '#ffffff');
+        this.ring(e.x, e.y, '#ff7088', 110, 0.3, 2);
+        this.flash = Math.max(this.flash, 0.22);
+        this.flashColor.set('#ff4060');
+        if (e.cause === 'lava') this.fireball(e.x, e.y - 20, 22);
+        break;
+      case 'fall':
+        if (e.cause === 'lava') this.fireball(e.x, e.y - 20, 30);
+        else this.puffs(e.x, Math.max(e.y, -60), 6, 30, '#ffffff', 20);
+        break;
+      case 'bubblePop':
+        this.addShake(0.2);
+        this.ring(e.x, e.y, '#c8f4ff', 140, 0.35, 2.4);
+        this.glow.burst(14, (i) => {
+          const a = (i / 14) * Math.PI * 2;
+          return { x: e.x + Math.cos(a) * 34, y: e.y + Math.sin(a) * 40, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, drag: 4, life: 0.5, size: 7, sizeEnd: 1, color: '#bfefff', glow: 1.6, cell: 'dot', rot: 0, vrot: 0 };
+        });
+        break;
+      case 'bubbleOn':
+        this.ring(e.x, e.y, '#bfefff', 90, 0.4, 2);
+        break;
+      case 'tripleJump':
+        this.ring(e.x, e.y + 6, '#d8fff4', 90, 0.3, 2.2);
+        this.puffs(e.x, e.y + 4, 8, 26, '#e8fff8', 18);
+        break;
+      case 'checkpoint':
+        this.ring(e.x, e.y + 70, '#ffd27a', 160, 0.5, 2);
+        for (let i = 0; i < 16; i++) this.sparkle(e.x, e.y + 70, i % 2 ? '#fff3c0' : '#ffb84a');
+        break;
+      case 'containerAppear':
+        this.ring(e.x, e.y, '#ffe9a8', 200, 0.6, 2.4);
+        for (let i = 0; i < 20; i++) this.sparkle(e.x, e.y, i % 2 ? '#ffffff' : '#ff9ab8');
+        break;
+      case 'heartContainer':
+        this.ring(e.x, e.y, '#ffe9a8', 260, 0.7, 3);
+        this.ring(e.x, e.y, '#ff8aa8', 180, 0.55, 2);
+        this.stars(e.x, e.y, 18, 340, '#ffd8e2');
+        this.flash = Math.max(this.flash, 0.25);
+        this.flashColor.set('#fff0d0');
         break;
       case 'death':
         this.addShake(0.55);

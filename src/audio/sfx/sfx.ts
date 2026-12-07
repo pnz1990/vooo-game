@@ -5,7 +5,8 @@ export type Sfx =
   | 'jump' | 'doubleJump' | 'land' | 'step' | 'stomp' | 'combo' | 'coin' | 'oneUp' | 'heart'
   | 'death' | 'respawn' | 'bossWake' | 'bossHit' | 'bossDefeat' | 'bossLand' | 'bossAttack'
   | 'shockwave' | 'explode' | 'missile' | 'throw' | 'gate' | 'slip' | 'crumble' | 'barrelSpawn'
-  | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw';
+  | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
+  | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen';
 
 export interface PlayOpts {
   pan?: number;
@@ -475,6 +476,82 @@ export const RECIPES: Record<Sfx, Recipe> = {
         note(v, 'sub', b, at, d, 0.7, p);
       }
       tone(v, { at: 2.05, dur: 0.28, f: 880 * p, f1: 440 * p, type: 'sine', gain: 0.1, a: 0.01 });
+    },
+  },
+  hurt: {
+    gain: 1.2, gap: 0.15, vip: true, duck: [0.55, 0.5],
+    play(v, p) {
+      // a soft thump, a falling yelp and a glassy crack as the heart breaks
+      note(v, 'kick', 0, 0, 0.25, 0.9, 1.1 * p);
+      tone(v, { dur: 0.22, f: 880 * p, f1: 330 * p, sweep: 0.8, type: 'softSquare', gain: 0.16, lp: 3200, a: 0.003 });
+      tone(v, { at: 0.02, dur: 0.2, f: 660 * p, f1: 250 * p, type: 'triangle', gain: 0.12, a: 0.003 });
+      noise(v, { dur: 0.12, gain: 0.14, type: 'highpass', f: 4200, a: 0.001 });
+      note(v, 'glock', 81, 0.04, 0.2, 0.2, p * 0.94);
+    },
+  },
+  fall: {
+    gain: 1.1, vip: true, duck: [0.5, 0.8],
+    play(v, p) {
+      tone(v, { dur: 0.6, f: 900 * p, f1: 180 * p, type: 'softSquare', gain: 0.12, lp: 2600, a: 0.01, hold: 0.2, vib: [7, 12] });
+      noise(v, { at: 0.35, dur: 0.35, gain: 0.12, type: 'lowpass', f: 900, f1: 200, a: 0.01, pink: true });
+    },
+  },
+  checkpoint: {
+    gain: 0.8, rev: 0.45, vip: true,
+    play(v, p) {
+      // a lantern catching flame: a whoosh, then a bright bell arpeggio
+      noise(v, { dur: 0.45, gain: 0.07, f: 600, f1: 4200, q: 1.2, a: 0.12 });
+      [76, 81, 84, 88].forEach((m, i) => note(v, 'bell', m, 0.12 + i * 0.07, 0.8, 0.42, p));
+      note(v, 'harp', 64, 0.12, 0.8, 0.5, p);
+    },
+  },
+  heartContainer: {
+    gain: 0.9, rev: 0.5, vip: true, duck: [0.15, 2.6],
+    play(v, p) {
+      // a rising harp sweep, then a warm major fanfare that resolves with a held chord
+      [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => note(v, 'harp', m, i * 0.05, 0.8, 0.55, p));
+      const mel: [number, number, number][] = [[72, 0.45, 0.22], [76, 0.68, 0.22], [79, 0.91, 0.22], [84, 1.14, 1.3]];
+      for (const [m, at, d] of mel) {
+        note(v, 'flute', m, at, d, 0.75, p);
+        note(v, 'bell', m + 12, at, d + 0.3, 0.25, p);
+      }
+      for (const m of [60, 64, 67, 72]) note(v, 'pad', m, 1.14, 1.4, 0.45, p);
+      note(v, 'bass', 36, 1.14, 1.4, 0.7, p);
+      noise(v, { at: 1.1, dur: 1.4, gain: 0.03, type: 'highpass', f: 7000, a: 0.3 });
+    },
+  },
+  bubbleOn: {
+    gain: 0.85, rev: 0.4,
+    play(v, p) {
+      tone(v, { dur: 0.35, f: 300 * p, f1: 1300 * p, type: 'sine', gain: 0.12, a: 0.03 });
+      [84, 88, 91].forEach((m, i) => note(v, 'celesta', m, 0.08 + i * 0.06, 0.5, 0.35, p));
+    },
+  },
+  bubblePop: {
+    gain: 1.1, vip: true, duck: [0.6, 0.4],
+    play(v, p) {
+      tone(v, { dur: 0.06, f: 1600 * p, f1: 500 * p, type: 'sine', gain: 0.3, a: 0.001 });
+      noise(v, { dur: 0.1, gain: 0.2, type: 'highpass', f: 2500, a: 0.001 });
+      [91, 86, 79].forEach((m, i) => note(v, 'celesta', m, 0.05 + i * 0.05, 0.3, 0.25, p));
+    },
+  },
+  tripleJump: {
+    gain: 1.05, gap: 0.05, rev: 0.25,
+    play(v, p) {
+      // the Wind Boots: a gust plus a bright upward chime
+      noise(v, { dur: 0.32, gain: 0.2, f: 700, f1: 3800, q: 1.4, a: 0.02, pink: true });
+      tone(v, { dur: 0.22, f: 520 * p, f1: 1560 * p, type: 'triangle', gain: 0.12, a: 0.004 });
+      [79, 86, 91].forEach((m, i) => note(v, 'glock', m, 0.03 + i * 0.04, 0.25, 0.3, p));
+    },
+  },
+  chestOpen: {
+    gain: 0.9, rev: 0.4, vip: true, duck: [0.3, 1.0],
+    play(v, p) {
+      // creaking lid, a latch, then shimmering light
+      tone(v, { dur: 0.5, f: 140 * p, fc: (x) => 1 + 0.35 * Math.sin(x * 23) * (1 - x), type: 'sawtooth', gain: 0.05, lp: 900, q: 4, a: 0.05 });
+      note(v, 'wood', 0, 0.48, 0.1, 0.7, p);
+      noise(v, { at: 0.5, dur: 1.0, gain: 0.05, type: 'highpass', f: 5000, a: 0.3 });
+      [72, 76, 79, 83, 86].forEach((m, i) => note(v, 'celesta', m, 0.55 + i * 0.06, 0.7, 0.3, p));
     },
   },
   cheat: {

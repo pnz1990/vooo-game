@@ -44,6 +44,7 @@ export class LevelBuilder {
       enemies: [],
       coins: [],
       hearts: [],
+      checkpoints: [],
       bosses: [],
       arena: { x0: meta.length - 1200, x1: meta.length - 300, respawnX: meta.length - 1100 },
       goal: { x: meta.length - 160, y: 0 },
@@ -175,6 +176,12 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A checkpoint lantern standing on the surface at height y. */
+  checkpoint(x: number, y = 0): this {
+    this.def.checkpoints.push({ x, y });
+    return this;
+  }
+
   sign(x: number, icon: SignDef['icon'], y = 0): this {
     this.def.signs.push({ x, y, icon });
     return this;
@@ -201,6 +208,7 @@ export class LevelBuilder {
   }
 
   build(): LevelDef {
+    this.def.checkpoints.sort((a, b) => a.x - b.x);
     // world edges
     this.collider('wall', -60, -GROUND_DEPTH, 60, 2000);
     this.collider('wall', this.def.length, -GROUND_DEPTH, 60, 2000);

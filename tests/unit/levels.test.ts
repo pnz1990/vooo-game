@@ -32,6 +32,23 @@ for (const level of allLevels()) {
       });
     });
 
+    test('checkpoint lanterns stand on solid ground, clear of hazards, before the boss', () => {
+      expect(level.checkpoints.length).toBeGreaterThanOrEqual(2);
+      for (const cp of level.checkpoints) {
+        // a full body width of footing on both sides, exactly at the lantern's height
+        for (const dx of [-30, 0, 30]) {
+          const c = surfaceBelow(world, cp.x + dx, cp.y + 1, 2);
+          expect(c, `checkpoint ${cp.x}: no ground at ${cp.x + dx}`).toBeTruthy();
+          expect(c!.y + c!.h).toBe(cp.y);
+        }
+        const body = { x: cp.x - 17, y: cp.y, w: 34, h: 58 };
+        expect(solids.some((c) => overlaps(body, c)), `checkpoint ${cp.x} buried in a solid`).toBe(false);
+        expect(level.lava.some((l) => l.x < cp.x + 150 && l.x + l.w > cp.x - 150), `checkpoint ${cp.x} next to lava`).toBe(false);
+        expect(level.slicers.some((sl) => Math.abs(sl.x - cp.x) < 200), `checkpoint ${cp.x} next to a saw`).toBe(false);
+        expect(cp.x).toBeLessThan(level.arena.x0 - 200);
+      }
+    });
+
     test('enemies have room to patrol (at least one body width)', () => {
       world.s.enemies.forEach((e, i) => {
         const left = surfaceBelow(world, e.x - e.w, e.y, 2);
@@ -105,7 +122,7 @@ for (const level of allLevels()) {
     test('standing still at the start for 8 seconds is safe', () => {
       const w = new World(level);
       run(w, 480, input());
-      expect(w.s.deaths).toBe(0);
+      expect(w.s.hits).toBe(0);
     });
   });
 }

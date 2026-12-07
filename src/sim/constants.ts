@@ -20,6 +20,7 @@ export const PHYS = {
 
   jumpVel: 720, // apex about 140 units
   doubleJumpVel: 650, // adds about 114 units
+  tripleJumpVel: 700, // Wind Boots: a strong third burst
   coyoteTime: 0.1,
   jumpBuffer: 0.13,
 
@@ -39,11 +40,16 @@ export const PHYS = {
 export const PLAYER = {
   w: 34,
   h: 58,
-  respawnInvuln: 2.0,
-  deathTime: 1.45,
-  startLives: 3,
-  cheatLives: 999,
-  coinsPerLife: 100,
+  startHearts: 3,
+  hurtInvuln: 1.6,
+  hurtStun: 0.28,
+  hurtKnockX: 300,
+  hurtKnockY: 430,
+  bubbleInvuln: 1.0,
+  fallTime: 0.75, // pit or lava: time before Vooo is put back on safe ground
+  respawnInvuln: 1.6,
+  deathTime: 1.6, // knocked out: time before the Try again screen
+  containerTime: 2.6, // Heart Container pickup cutscene
 } as const;
 
 export const SCORE = {
@@ -53,7 +59,9 @@ export const SCORE = {
   bossHit: 200,
   bossDefeat: 1000,
   barrelSmash: 50,
-  heart: 500,
+  heart: 100,
+  heartFull: 50,
+  container: 2000,
   timeBonusPerSecond: 10,
   timeBonusSeconds: 240,
 } as const;

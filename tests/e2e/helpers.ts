@@ -30,6 +30,16 @@ export async function boot(page: Page, opts: { clearSave?: boolean } = {}): Prom
   await expect(page.locator('[data-screen=title]')).toBeVisible();
 }
 
+/** From the title: open the world map, then enter the world Vooo stands on. */
+export async function playFromMap(page: Page, tap = false): Promise<void> {
+  const go = (sel: string) => (tap ? page.locator(sel).tap() : page.locator(sel).click());
+  await go('[data-screen=title] [data-role=play]');
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
+  await go('[data-screen=map] [data-role=enter]');
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+}
+
 export async function state(page: Page): Promise<Record<string, any>> {
   return page.evaluate(() => window.__VOOO__!.state() as Record<string, any>);
 }

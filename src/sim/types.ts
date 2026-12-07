@@ -76,6 +76,8 @@ export interface EnemySpawn {
 
 export interface BossSpawn {
   kind: BossKind;
+  /** Display name for the intro card and health bar. */
+  name?: string;
   x: number;
   hp: number;
   /** Optional variant flags for difficulty progression. */
@@ -90,6 +92,22 @@ export interface SignDef {
   y: number;
   icon: 'move' | 'jump' | 'double' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft';
 }
+
+export interface CheckpointDef {
+  x: number;
+  y: number;
+}
+
+/** Permanent equipment and abilities Vooo carries into a level. */
+export interface Abilities {
+  /** Wind Boots: a third jump in mid air. */
+  tripleJump: boolean;
+  slingshot: boolean;
+  /** Protection Bubble: absorbs one hit, refilled at checkpoints. */
+  bubble: boolean;
+}
+
+export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false };
 
 export interface LevelDef {
   id: number;
@@ -110,6 +128,7 @@ export interface LevelDef {
   enemies: EnemySpawn[];
   coins: { x: number; y: number }[];
   hearts: { x: number; y: number }[];
+  checkpoints: CheckpointDef[];
   bosses: BossSpawn[];
   arena: { x0: number; x1: number; respawnX: number };
   goal: { x: number; y: number };
@@ -133,7 +152,9 @@ export interface BodyState extends Rect {
   ground: GroundRef | null;
 }
 
-export type PlayerMode = 'play' | 'dead' | 'won';
+/** play: normal; fall: dropped into a pit or lava, about to be put back on safe ground;
+ * dead: knocked out (no hearts left); won: walking to the flag. */
+export type PlayerMode = 'play' | 'fall' | 'dead' | 'won';
 
 export interface PlayerState extends BodyState {
   facing: 1 | -1;
@@ -142,6 +163,8 @@ export interface PlayerState extends BodyState {
   buffer: number;
   jumps: number; // 0 on ground, 1 after first jump, 2 after double jump
   invuln: number;
+  /** Seconds of lost control after being hit (knockback). */
+  stun: number;
   deadTimer: number;
   deathCause: string;
   airTime: number;
@@ -170,6 +193,12 @@ export interface EnemyState extends BodyState {
   timer: number;
   hopTimer: number;
   throwTimer: number;
+  /** Ignores gravity (clouds, fish, jellyfish). */
+  floating: boolean;
+  homeX: number;
+  homeY: number;
+  /** Free slot for kind-specific state. */
+  aux: number;
 }
 
 export type BossMode = 'sleep' | 'intro' | 'walk' | 'jump' | 'stun' | 'windup' | 'dying' | 'dead';
@@ -233,6 +262,13 @@ export interface ExplosionState {
   hurts: boolean;
 }
 
+export interface CutsceneState {
+  kind: 'heartContainer';
+  timer: number;
+  x: number;
+  y: number;
+}
+
 export interface WorldState {
   time: number;
   frame: number;
@@ -252,17 +288,32 @@ export interface WorldState {
   coins: number;
   coinsTotal: number;
   score: number;
-  lives: number;
+  /** Current health in whole hearts. */
+  hearts: number;
+  maxHearts: number;
+  abilities: Abilities;
+  /** Protection Bubble is up. */
+  bubble: boolean;
+  /** Golden mode from the 999 code: hits never cost hearts. */
   cheat: boolean;
   stomps: number;
-  deaths: number;
+  /** Times Vooo took damage (including bubble pops and pits). */
+  hits: number;
+  /** Times Vooo ran out of hearts. */
+  knockouts: number;
+  checkpoint: { x: number; y: number; index: number };
+  /** A Heart Container waiting in the cleared arena (null when there is none). */
+  container: { x: number; y: number; taken: boolean; t: number } | null;
+  cutscene: CutsceneState | null;
+  containerAvailable: boolean;
   arenaActive: boolean;
   arenaCleared: boolean;
   gateLeftClosed: boolean;
   gateRightClosed: boolean;
   complete: boolean;
   completeTimer: number;
-  gameOver: boolean;
+  /** Knocked out and waiting for the player to choose Try again or World map. */
+  knockedOut: boolean;
   timeBonus: number;
   levelTime: number;
 }
@@ -285,12 +336,19 @@ export type SimEvent =
   | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
   | { t: 'enemyHop'; id: number }
   | { t: 'throw'; id: number; x: number; y: number }
+  | { t: 'hurt'; x: number; y: number; cause: string; hearts: number }
+  | { t: 'bubblePop'; x: number; y: number }
+  | { t: 'bubbleOn'; x: number; y: number }
+  | { t: 'fall'; x: number; y: number; cause: string }
   | { t: 'death'; x: number; y: number; cause: string }
   | { t: 'respawn'; x: number; y: number }
-  | { t: 'gameOver' }
+  | { t: 'knockout' }
+  | { t: 'checkpoint'; x: number; y: number; index: number }
+  | { t: 'tripleJump'; x: number; y: number }
+  | { t: 'heartContainer'; x: number; y: number; maxHearts: number }
+  | { t: 'containerAppear'; x: number; y: number }
   | { t: 'coin'; x: number; y: number; total: number }
-  | { t: 'heart'; x: number; y: number }
-  | { t: 'oneUp'; x: number; y: number }
+  | { t: 'heart'; x: number; y: number; hearts: number }
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
   | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }

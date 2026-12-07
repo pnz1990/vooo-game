@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { boot, state, watchErrors, canvasStats, waitSteps } from './helpers';
+import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap } from './helpers';
 
-test('boots to an animated title screen with no errors', async ({ page }) => {
+test('boots to the title over the living world map, with no errors', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   await expect(page.locator('.logo canvas')).toHaveCount(4);
-  await expect(page.locator('[data-screen=title] .btn.primary')).toHaveText('Play');
-  // the attract demo is playing behind the menu
-  await waitSteps(page, 21);
-  expect((await state(page)).mode).toBe('attract');
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toHaveText('Start adventure');
+  expect((await state(page)).mode).toBe('title');
+  // the overworld is drawn behind the menu: a rich, non-blank picture
+  await page.waitForTimeout(1500);
   const px = await canvasStats(page);
   expect(px.std).toBeGreaterThan(15);
   expect(px.colors).toBeGreaterThan(80);
@@ -18,8 +18,11 @@ test('boots to an animated title screen with no errors', async ({ page }) => {
 test('keyboard controls drive the hero', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.keyboard.press('Enter'); // Play is focused
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await page.keyboard.press('Enter'); // Start adventure is focused
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
+  await expect(page.locator('[data-screen=map] .mc-name')).toHaveText('Berry Island');
+  await page.keyboard.press('Enter'); // enter the world Vooo stands on
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
   await expect(page.locator('.hud')).toBeVisible();
   const x0 = (await state(page)).player.x;
   await page.keyboard.down('ArrowRight');
@@ -46,8 +49,7 @@ test('keyboard controls drive the hero', async ({ page }) => {
 test('pause, resume and quit', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.locator('[data-screen=title] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await playFromMap(page);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-screen=pause]')).toBeVisible();
@@ -62,62 +64,100 @@ test('pause, resume and quit', async ({ page }) => {
   await page.locator('.pause-btn').click();
   await expect(page.locator('[data-screen=pause]')).toBeVisible();
   await page.locator('[data-screen=pause] .btn.ghost').click();
+  // leaving a level returns to the world map, standing on that world
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
+  expect((await state(page)).map.node).toBe(1);
+  // Escape on the map goes back to the title
+  await page.keyboard.press('Escape');
   await expect(page.locator('[data-screen=title]')).toBeVisible();
-  await expect.poll(async () => (await state(page)).mode).toBe('attract');
+  expect((await state(page)).mode).toBe('title');
   expect(errors).toEqual([]);
 });
 
-test('losing every life shows game over and Try again restarts with full lives', async ({ page }) => {
+test('the HUD shows real hearts; running out knocks Vooo out and Try again resumes at the checkpoint', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.locator('[data-screen=title] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await playFromMap(page);
+  // three heart containers, all full
+  await expect(page.locator('.hearts .heart')).toHaveCount(3);
+  await expect(page.locator('.hearts')).toHaveAttribute('data-hearts', '3');
+  // walk Vooo past the first checkpoint lantern
+  const cp = await page.evaluate(() => {
+    const w = window.__VOOO__!.game.world;
+    const c = w.level.checkpoints[0];
+    w.s.player.x = c.x + 20;
+    w.s.player.y = c.y + 40;
+    return c;
+  });
+  await expect.poll(async () => (await state(page)).checkpoint, { timeout: 30_000 }).toBe(0);
   for (let i = 0; i < 3; i++) {
-    const killedAt = await page.evaluate(() => {
-      window.__VOOO__!.game.world.killPlayer('test', true);
-      return window.__VOOO__!.game.world.s.frame;
+    const hitAt = await page.evaluate(() => {
+      const w = window.__VOOO__!.game.world;
+      w.hurt('test', w.s.player.x + 200, { ignoreInvuln: true });
+      return w.s.frame;
     });
-    await expect.poll(async () => (await state(page)).deaths).toBe(i + 1);
+    await expect.poll(async () => (await state(page)).hearts).toBe(2 - i);
+    await expect(page.locator('.hearts')).toHaveAttribute('data-hearts', String(2 - i));
     if (i < 2) {
-      // budgets are generous because CI renders in software; the sim-time check below is the real claim
-      await expect.poll(async () => (await state(page)).player.mode, { timeout: 30_000 }).toBe('play');
-      expect((await state(page)).frame - killedAt, 'respawned before the death animation finished').toBeGreaterThanOrEqual(87);
+      await waitSteps(page, 5);
+      const st = await state(page);
+      expect(st.player.mode).toBe('play');
+      expect(st.frame).toBeGreaterThan(hitAt);
     }
   }
+  // the knocked-out screen comes after the fall animation (sim time, not wall time)
   await expect(page.locator('[data-screen=gameover]')).toBeVisible({ timeout: 30_000 });
-  expect((await state(page)).lives).toBe(0);
+  await expect(page.locator('[data-screen=gameover] h2')).toHaveText('Knocked out!');
+  expect((await state(page)).knockedOut).toBe(true);
   await page.locator('[data-screen=gameover] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
   const st = await state(page);
-  expect(st.lives).toBe(3);
-  expect(st.deaths).toBe(0);
+  expect(st.hearts).toBe(3);
+  expect(st.knockedOut).toBe(false);
   expect(st.level).toBe(1);
+  expect(Math.abs(st.player.x + 17 - cp.x)).toBeLessThan(3); // back at the lantern, not the level start
+  await expect(page.locator('.hearts')).toHaveAttribute('data-hearts', '3');
   expect(errors).toEqual([]);
 });
 
-test('typing 999 during play grants the cheat lives', async ({ page }) => {
+test('typing 999 during play turns Vooo golden: hits cost no hearts', async ({ page }) => {
   await boot(page);
-  await page.locator('[data-screen=title] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await playFromMap(page);
   await page.keyboard.type('999');
-  await expect.poll(async () => (await state(page)).lives).toBe(999);
-  await expect(page.locator('.hud .pill .num').first()).toHaveText('∞');
+  await expect(page.locator('.hearts.gold')).toBeVisible();
+  await page.evaluate(() => {
+    const w = window.__VOOO__!.game.world;
+    w.hurt('test', w.s.player.x + 200, { ignoreInvuln: true });
+  });
+  await waitSteps(page, 3);
+  expect((await state(page)).hearts).toBe(3);
 });
 
-test('level select starts locked except level 1, and settings persist across reloads', async ({ page }) => {
+test('the world map: only Berry Island is open at first, locked worlds refuse, settings persist', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.locator('[data-screen=title] .btn', { hasText: 'Levels' }).click();
-  const cards = page.locator('[data-screen=levels] .card');
-  await expect(cards).toHaveCount(5);
-  await expect(page.locator('[data-screen=levels] .card.locked')).toHaveCount(4);
-  await page.locator('[data-screen=levels] .btn.ghost').click();
-  await page.locator('[data-screen=title] .btn', { hasText: 'Settings' }).click();
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
+  const st = await state(page);
+  expect(st.map.states).toEqual(['open', 'locked', 'locked', 'locked', 'soon', 'soon', 'soon', 'soon', 'soon', 'soon']);
+  await expect(page.locator('[data-screen=map] .map-hearts canvas')).toHaveCount(3);
+  await expect(page.locator('[data-screen=map] .mc-chips')).toContainText('Heart Container');
+  // world 2 is locked: Vooo stays put and says why
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.toast')).toContainText('Clear the worlds before it');
+  await page.waitForTimeout(400);
+  expect((await state(page)).map.node).toBe(1);
+  expect((await state(page)).map.walking).toBe(false);
+  // settings from the map toolbar persist across a reload
+  await page.locator('[data-screen=map] .btn.tool[aria-label=Settings]').click();
   await page.locator('[data-set=muted]').check();
   await page.locator('[data-set=music]').fill('25');
+  await page.locator('[data-screen=settings] .btn.ghost', { hasText: 'Back' }).click();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => !!window.__VOOO__);
-  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v2') ?? '{}'));
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
   expect(save.muted).toBe(true);
   expect(save.music).toBeCloseTo(0.25, 2);
   expect((await state(page)).audio.muted).toBe(true);
@@ -127,9 +167,48 @@ test('level select starts locked except level 1, and settings persist across rel
   expect(errors).toEqual([]);
 });
 
+test('Vooo walks the map path to an opened world, and the map remembers where he stands', async ({ page }) => {
+  const errors = watchErrors(page);
+  // a save where Berry Island has been cleared
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('__seeded')) return;
+    sessionStorage.setItem('__seeded', '1');
+    const lv = (done: boolean) => ({ done, best: done ? 1234 : 0, coins: 0, time: 0, container: done, seeds: 0 });
+    localStorage.setItem('vooo-save-v3', JSON.stringify({ v: 3, levels: [lv(true), ...Array.from({ length: 9 }, () => lv(false))], mapNode: 1 }));
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toHaveText('Continue');
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
+  await expect(page.locator('[data-screen=map] .mc-chips')).toContainText('Cleared');
+  await expect(page.locator('[data-screen=map] .map-hearts canvas')).toHaveCount(4);
+  await expect(page.locator('[data-screen=map] [data-role=enter]')).toHaveText('Play again');
+  expect((await state(page)).map.states.slice(0, 3)).toEqual(['done', 'open', 'locked']);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await state(page)).map.walking).toBe(true);
+  await expect.poll(async () => (await state(page)).map.node, { timeout: 30_000 }).toBe(2);
+  await expect.poll(async () => (await state(page)).map.walking, { timeout: 30_000 }).toBe(false);
+  await expect(page.locator('[data-screen=map] .mc-name')).toHaveText('Strawblaze Volcano');
+  await expect(page.locator('[data-screen=map] [data-role=enter]')).toHaveText('Play');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3')!).mapNode)).toBe(2);
+  // after a reload the map opens with Vooo still on the volcano
+  await page.reload();
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect(page.locator('[data-screen=map] .mc-name')).toHaveText('Strawblaze Volcano');
+  // and Play enters world 2 with the Heart Container from Jan: 4 hearts
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  const st = await state(page);
+  expect(st.level).toBe(2);
+  expect(st.maxHearts).toBe(4);
+  expect(errors).toEqual([]);
+});
+
 test('a corrupted save never breaks the game', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.addInitScript(() => localStorage.setItem('vooo-save-v2', '{"levels":[{"done":"yes","best":-5}],"music":"loud"'));
+  await page.addInitScript(() => localStorage.setItem('vooo-save-v3', '{"levels":[{"done":"yes","best":-5}],"music":"loud"'));
   await page.goto('/');
   await page.waitForFunction(() => !!window.__VOOO__);
   await expect(page.locator('[data-screen=title]')).toBeVisible();

@@ -1,6 +1,7 @@
 // Usage: node scripts/film.mjs <level> <fromFrame> <seconds> <out.png> [fps=10] [cols=5]
 // Plays the solver tape in real time on the GPU, records video, and builds a contact sheet of frames.
 import { chromium } from '@playwright/test';
+import { GL_ARGS } from './gl.mjs';
 import { readFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const [level, from, secs, out, fps = '10', cols = '5'] = process.argv.slice(2);
@@ -8,7 +9,7 @@ const tape = JSON.parse(readFileSync(new URL(`../tests/bot/tapes/level${level}.j
 const dir = '/tmp/vooo-film';
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ args: [...GL_ARGS] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, recordVideo: { dir, size: { width: 960, height: 540 } } });
 const page = await ctx.newPage();
 await page.goto(process.env.URL ?? 'http://127.0.0.1:5173/');

@@ -13,8 +13,11 @@ test('music and sound effects really play', async ({ page }) => {
   await expect.poll(async () => (await state(page)).audio.level, { timeout: 10_000 }).toBeGreaterThan(0.002);
 
   await page.locator('[data-screen=help] .btn.primary').click();
-  await page.locator('[data-screen=title] .btn.primary').click();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
+  expect((await state(page)).audio.music).toBe('title');
+  await page.locator('[data-screen=map] [data-role=enter]').click();
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
   await expect.poll(async () => (await state(page)).audio.music).toBe('meadow');
   const before = (await state(page)).audio.played;
   await page.keyboard.down('Space');

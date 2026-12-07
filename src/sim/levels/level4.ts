@@ -1,101 +1,111 @@
 import { LevelBuilder } from './builder';
 
-// Level 4: Volcano Peak. A moonlit climb along an erupting volcano with crumbling basalt,
-// drifting stone rafts and both fruit bosses at once.
+// Level 5: Banana Factory. A warm, humming factory full of conveyors, sticky syrup,
+// slippery peels, spinning slicers, swinging hooks and rolling barrels. The Banana Boss waits at the end.
 export function level4() {
   const b = new LevelBuilder({
     id: 4,
-    name: 'Volcano Peak',
-    subtitle: 'Two bosses, one brave hero',
-    theme: 'peak',
-    length: 9000,
-    enemySpeed: 78,
-    seed: 4404,
+    name: 'Banana Factory Mayhem',
+    subtitle: 'Bannamageddon runs the line',
+    theme: 'factory',
+    length: 7800,
+    enemySpeed: 76,
+    seed: 5505,
   });
 
   b.terrain(
     [
-      [0, 900],
-      [1040, 1600],
-      [1760, 2300],
-      [2760, 3400],
-      [3560, 4200],
-      [4700, 5400],
-      [5560, 6200],
-      [6420, 9000],
+      [0, 760],
+      [880, 1500],
+      [1640, 2300],
+      [2460, 3100],
+      [3280, 3900],
+      [4330, 4900],
+      [5060, 5600],
+      [5760, 7800],
     ],
-    'lava',
+    'pit',
   );
   b.spawn(140);
+  b.checkpoint(2000);
+  b.checkpoint(5300);
 
-  b.enemy('strawberry', 700, 0, 1);
-  b.coinArc(870, 1070, 50, 100, 4);
+  // sticky start
+  b.sign(300, 'syrup');
+  b.syrup(380, 540);
+  b.coinRow(400, 32, 3);
+  b.enemy('banana', 620, 0, 1);
+  b.coinArc(730, 910, 50, 100, 4);
 
-  b.enemy('cherry', 1200);
-  b.plat(1280, 130, 160);
-  b.enemy('strawberry', 1320, 130, 1);
-  b.enemy('cherry', 1480, 0, 1);
-  b.coinRow(1300, 180, 3);
-  b.coinArc(1570, 1790, 60, 110, 5);
+  // a conveyor that pushes back
+  b.conveyor(960, 100, 260, -80);
+  b.coinRow(990, 150, 5);
+  b.enemy('banana', 1150);
+  b.sign(1240, 'peel');
+  b.peel(1330);
+  b.coinArc(1470, 1670, 50, 100, 4);
 
-  b.rock(1900, 70, 64);
-  b.enemy('strawberry', 2080);
-  b.enemy('cherry', 2220, 0, 1);
+  // barrels tumbling off the upper belt
+  b.sign(1700, 'barrel');
+  b.conveyor(1820, 160, 380, -100);
+  b.barrels(2180, 160, -1, 3.4, 0.4);
+  b.coinRow(1860, 210, 6);
+  b.enemy('banana', 2050);
+  b.coinArc(2270, 2490, 60, 110, 5);
 
-  // crumbling bridge over the lava
-  b.sign(2200, 'crumble');
-  b.crumble(2340, 40, 90);
-  b.crumble(2470, 80, 90);
-  b.crumble(2600, 40, 90);
-  b.coinRow(2360, 90, 2);
-  b.coinRow(2490, 130, 2);
-  b.coinRow(2620, 90, 2);
+  // slicers between the platforms
+  b.sign(2520, 'saw');
+  b.plat(2600, 120, 140);
+  b.slicer(2790, 190, 34, 2.0, 2.0, 0);
+  b.plat(2860, 120, 140);
+  b.enemy('banana', 2700);
+  b.enemy('banana', 2990, 0, 1);
+  b.coinRow(2620, 170, 3);
+  b.coinRow(2880, 170, 3);
+  b.slicer(3190, 190, 34, 1.8, 2.2, 1.0);
+  b.coinArc(3070, 3310, 60, 100, 5);
 
-  b.enemy('cherry', 2900);
-  b.plat(2980, 120, 150);
-  b.plat(3180, 220, 140);
-  b.enemy('cherry', 3210, 220);
-  b.enemy('strawberry', 3300, 0, 1);
-  b.coinRow(3200, 270, 3);
-  b.coinArc(3370, 3590, 60, 110, 5);
+  // syrup flats with a peel ambush
+  b.syrup(3360, 3500);
+  b.enemy('banana', 3450);
+  b.plat(3560, 130, 160);
+  b.coinRow(3580, 180, 3);
+  b.peel(3660);
+  b.enemy('banana', 3780, 0, 1);
 
-  b.rock(3700, 66, 58);
-  b.enemy('strawberry', 3860);
-  b.plat(3880, 140, 140);
-  b.enemy('cherry', 4050, 0, 1);
-  b.coinRow(3900, 190, 3);
+  // the hook swing over the big machinery pit
+  b.sign(3840, 'hook');
+  b.swing(4115, 330, 280, 0.55, 1.55, 0, 100);
+  b.coinArc(3930, 4300, 110, 90, 8);
 
-  // stone rafts gliding across the big lava lake
-  b.path(4280, 16, 4440, 16, 4.0, 0, 110, 'raft');
-  b.path(4590, 16, 4590, 150, 4.0, 0.5, 110, 'raft');
-  b.coinArc(4250, 4720, 150, 100, 8);
-  b.heart(4455, 330);
-  b.plat(4410, 250, 90);
+  // ground conveyor and a floor saw
+  b.conveyor(4380, 24, 320, 90);
+  b.enemy('banana', 4520, 24);
+  b.slicer(4800, 44, 30, 1.6, 1.8, 0.5);
+  b.coinArc(4740, 4860, 70, 90, 3);
+  b.coinArc(4880, 5080, 60, 100, 4);
 
-  b.enemy('cherry', 4860);
-  b.enemy('strawberry', 5000);
-  b.rock(5100, 80, 76);
-  b.plat(5180, 150, 150);
-  b.enemy('cherry', 5210, 150, 1);
-  b.enemy('strawberry', 5320, 0, 1);
-  b.coinRow(5200, 200, 3);
-  b.coinArc(5370, 5590, 60, 110, 5);
+  // crumbling crates up to a heart
+  b.crumble(5150, 100, 90);
+  b.crumble(5300, 190, 90);
+  b.plat(5450, 260, 100);
+  b.heart(5500, 330);
+  b.enemy('banana', 5220);
+  b.enemy('banana', 5480, 0, 1);
+  b.coinRow(5170, 150, 2);
+  b.coinRow(5320, 240, 2);
+  b.coinArc(5580, 5780, 60, 100, 4);
 
-  b.enemy('cherry', 5700);
-  b.crumble(5820, 120, 100);
-  b.crumble(5990, 200, 100);
-  b.coinRow(5840, 170, 2);
-  b.coinRow(6010, 250, 2);
-  b.enemy('strawberry', 6100, 0, 1);
-  b.sign(6160, 'double');
-  b.coinArc(6190, 6440, 70, 160, 6);
+  // last stretch
+  b.syrup(5900, 6040);
+  b.enemy('banana', 6150);
+  b.peel(6100);
+  b.enemy('banana', 6250, 0, 1);
+  b.coinRow(6000, 32, 3);
+  b.sign(6400, 'boss');
 
-  b.enemy('cherry', 6560);
-  b.enemy('strawberry', 6700, 0, 1);
-  b.sign(6820, 'boss');
-  b.arena(7000, 8000);
-  b.boss({ kind: 'cherry', x: 7700, hp: 5, bombs: true, speedScale: 0.9 });
-  b.boss({ kind: 'strawberry', x: 7400, hp: 5, speedScale: 0.85 });
-  b.goal(8250);
+  b.arena(6500, 7400);
+  b.boss({ kind: 'banana', name: 'Bannamageddon', x: 7100, hp: 10, missiles: true, speedScale: 1 });
+  b.goal(7650);
   return b.build();
 }

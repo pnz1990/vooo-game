@@ -1,0 +1,132 @@
+// Thrown and fired things: banana peels, cherry bombs, banana missiles, ground shockwaves and
+// factory barrels, plus the short-lived explosions they leave behind.
+import { DT, PHYS, WORLD } from './constants';
+import { circleRect, moveBody, surfaceBelow } from './collision';
+import { slicerPhase } from './hazards';
+import type { World } from './world';
+
+export function updateBarrelSpawners(w: World): void {
+  const s = w.s;
+  const p = s.player;
+  for (const sp of w.level.barrelSpawners) {
+    const prev = Math.floor((s.time - DT + sp.phase) / sp.interval);
+    const now = Math.floor((s.time + sp.phase) / sp.interval);
+    if (now !== prev && Math.abs(p.x - sp.x) < 1300) {
+      const pr = w.spawnProjectile('barrel', sp.x - 17, sp.y, 34, 34, sp.dir * 130, 0, 30);
+      pr.targetX = sp.dir;
+      w.emit({ t: 'barrelSpawn', x: sp.x, y: sp.y });
+    }
+  }
+}
+
+export function updateProjectiles(w: World): void {
+  const s = w.s;
+  for (const pr of s.projectiles) {
+    if (pr.dead) continue;
+    pr.timer += DT;
+    pr.life -= DT;
+    if (pr.life <= 0) {
+      pr.dead = true;
+      continue;
+    }
+    switch (pr.kind) {
+      case 'peel': {
+        if (pr.landed) break;
+        pr.vy = Math.max(pr.vy - 1400 * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: false });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.hitLeft || r.hitRight) pr.vx = 0;
+        if (r.landed) {
+          pr.landed = true;
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.life = 6;
+          pr.w = 34;
+          pr.x -= 3;
+        }
+        break;
+      }
+      case 'bomb': {
+        if (pr.landed) {
+          if (pr.timer >= 0.95) {
+            w.explode(pr.x + pr.w / 2, pr.y + 12, 70, 'bomb');
+            pr.dead = true;
+          }
+          break;
+        }
+        pr.vy = Math.max(pr.vy - 1400 * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: true });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.hitLeft || r.hitRight) pr.vx = -pr.vx * 0.4;
+        if (r.landed) {
+          pr.landed = true;
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.timer = 0;
+        }
+        break;
+      }
+      case 'missile': {
+        pr.vy = Math.max(pr.vy - 900 * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: true });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.landed || r.hitLeft || r.hitRight || r.hitCeiling) {
+          w.explode(pr.x + pr.w / 2, pr.y + 8, 48, 'missile');
+          pr.dead = true;
+        }
+        break;
+      }
+      case 'shockwave': {
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, 0, { dropThrough: true });
+        pr.x = body.x;
+        if (r.hitLeft || r.hitRight) pr.dead = true;
+        if (pr.x < w.level.arena.x0 - 40 || pr.x > w.level.arena.x1 + 40) pr.dead = true;
+        break;
+      }
+      case 'barrel': {
+        let carryX = 0;
+        if (pr.grounded) {
+          const c = surfaceBelow(w, pr.x + pr.w / 2, pr.y, 2);
+          if (c && c.kind === 'conveyor') carryX = c.surfaceVx * DT;
+        }
+        pr.vy = Math.max(pr.vy - PHYS.gravityDown * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: pr.grounded, ground: null };
+        const r = moveBody(w, body, pr.vx * DT + carryX, pr.vy * DT, { dropThrough: false });
+        pr.x = body.x;
+        pr.y = body.y;
+        pr.grounded = r.landed;
+        if (r.landed) pr.vy = 0;
+        if (r.hitLeft || r.hitRight) {
+          pr.dead = true;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: 'barrel' });
+        }
+        if (pr.y < WORLD.deathY) pr.dead = true;
+        for (const sl of w.level.slicers) {
+          if (slicerPhase(sl, s.time).phase === 'on' && circleRect(sl.x, sl.y, sl.r, pr)) {
+            pr.dead = true;
+            w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: 'barrel' });
+          }
+        }
+        break;
+      }
+    }
+  }
+  if (s.projectiles.length > 0 && s.frame % 30 === 0) {
+    s.projectiles = s.projectiles.filter((pr) => !pr.dead);
+  }
+}
+
+export function updateExplosions(w: World): void {
+  const ex = w.s.explosions;
+  for (let i = ex.length - 1; i >= 0; i--) {
+    ex[i].timer -= DT;
+    if (ex[i].timer <= 0) ex.splice(i, 1);
+  }
+}

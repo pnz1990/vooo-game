@@ -60,7 +60,7 @@ describe('enemies', () => {
     expect(ev.some((x) => x.t === 'stomp')).toBe(true);
     expect(w.s.score).toBe(SCORE.stomp);
     expect(w.s.player.mode).toBe('play');
-    expect(w.s.lives).toBe(PLAYER.startLives);
+    expect(w.s.hearts).toBe(PLAYER.startHearts);
   });
 
   test('chained stomps without touching the ground double the score', () => {
@@ -82,12 +82,27 @@ describe('enemies', () => {
     expect(w.s.score).toBe(SCORE.stomp + SCORE.stomp * 2);
   });
 
-  test('running into an enemy costs a life and the enemy pops', () => {
+  test('running into an enemy costs one heart and knocks VOOO back', () => {
     const w = new World(flatLevel((b) => b.enemy('strawberry', 600)));
-    const ev = collect(w, 240, right);
-    expect(ev.some((x) => x.t === 'death')).toBe(true);
-    expect(w.s.lives).toBe(PLAYER.startLives - 1);
-    expect(w.s.enemies[0].alive).toBe(false);
+    let hurtAt = -1;
+    let vxAfter = 0;
+    for (let i = 0; i < 240 && hurtAt < 0; i++) {
+      w.step(right);
+      if (w.events.some((x) => x.t === 'hurt')) {
+        hurtAt = i;
+        vxAfter = w.s.player.vx;
+      }
+    }
+    expect(hurtAt).toBeGreaterThan(0);
+    expect(w.s.hearts).toBe(PLAYER.startHearts - 1);
+    expect(w.s.player.mode).toBe('play');
+    expect(vxAfter).toBeLessThan(0); // pushed away from the enemy
+    expect(w.s.player.invuln).toBeGreaterThan(1);
+    // still alive: the strawbite keeps patrolling
+    expect(w.s.enemies[0].alive).toBe(true);
+    // invulnerable for a while: walking through it again costs nothing
+    run(w, 40, right);
+    expect(w.s.hearts).toBe(PLAYER.startHearts - 1);
   });
 
   test('cherries explode when they hit VOOO', () => {
@@ -151,18 +166,34 @@ describe('enemies', () => {
   });
 });
 
-describe('lives, respawn and game over', () => {
-  test('falling into a pit loses a life and respawns on safe ground', () => {
+describe('hearts, falls, knockouts and checkpoints', () => {
+  const gapLevel = (w0 = 600, x1 = 900) => {
     const lvl = flatLevel(undefined, 3000);
     lvl.colliders = lvl.colliders.filter((c) => c.kind !== 'ground');
-    lvl.colliders.push({ id: 900, kind: 'ground', x: 0, y: -400, w: 600, h: 400, oneway: false, surfaceVx: 0 });
-    lvl.colliders.push({ id: 901, kind: 'ground', x: 900, y: -400, w: 600, h: 400, oneway: false, surfaceVx: 0 });
-    const w = new World(lvl);
-    const ev = rightUntil(w, 400, (e) => e.t === 'death');
-    expect(ev.some((x) => x.t === 'death' && x.cause === 'pit')).toBe(true);
-    expect(ev.some((x) => x.t === 'respawn')).toBe(true);
-    expect(w.s.lives).toBe(2);
-    run(w, 60, idle);
+    lvl.colliders.push({ id: 900, kind: 'ground', x: 0, y: -400, w: w0, h: 400, oneway: false, surfaceVx: 0 });
+    if (x1 > 0) lvl.colliders.push({ id: 901, kind: 'ground', x: x1, y: -400, w: 600, h: 400, oneway: false, surfaceVx: 0 });
+    return lvl;
+  };
+
+  test('VOOO starts with three full heart containers', () => {
+    const w = new World(flatLevel());
+    expect(w.s.hearts).toBe(3);
+    expect(w.s.maxHearts).toBe(3);
+  });
+
+  test('saved heart containers carry into a level', () => {
+    const w = new World(flatLevel(), { maxHearts: 6 });
+    expect(w.s.maxHearts).toBe(6);
+    expect(w.s.hearts).toBe(6);
+  });
+
+  test('falling into a pit costs one heart and puts VOOO back on safe ground', () => {
+    const w = new World(gapLevel());
+    const ev = rightUntil(w, 400, (e) => e.t === 'fall');
+    expect(ev.some((x) => x.t === 'fall' && x.cause === 'pit')).toBe(true);
+    expect(ev.some((x) => x.t === 'death')).toBe(false);
+    expect(w.s.hearts).toBe(2);
+    run(w, 80, idle);
     const p = w.s.player;
     expect(p.mode).toBe('play');
     expect(p.grounded).toBe(true);
@@ -170,36 +201,33 @@ describe('lives, respawn and game over', () => {
     expect(p.x + p.w + 26).toBeLessThanOrEqual(600);
   });
 
-  test('respawning grants temporary invulnerability', () => {
-    const lvl = flatLevel(undefined, 3000);
-    lvl.colliders = lvl.colliders.filter((c) => c.kind !== 'ground');
-    lvl.colliders.push({ id: 900, kind: 'ground', x: 0, y: -400, w: 600, h: 400, oneway: false, surfaceVx: 0 });
-    const w = new World(lvl);
+  test('coming back from a fall grants temporary invulnerability', () => {
+    const w = new World(gapLevel(600, 0));
     let respawned = false;
     for (let i = 0; i < 600 && !respawned; i++) {
-      w.step(w.s.player.mode === 'play' && w.s.deaths === 0 ? right : idle);
+      w.step(w.s.player.mode === 'play' && w.s.hits === 0 ? right : idle);
       respawned = w.events.some((e) => e.t === 'respawn');
     }
     expect(respawned).toBe(true);
     expect(w.s.player.invuln).toBeCloseTo(PLAYER.respawnInvuln, 5);
   });
 
-  test('lava kills and the respawn point is never next to lava', () => {
+  test('lava costs a heart and the return point is never next to lava', () => {
     const w = new World(flatLevel((b) => {
       b.lava(800, 900);
     }));
-    // the lava rect overlaps the ground here; make it a real gap
     w.level.colliders.forEach((c) => {
       if (c.kind === 'ground') c.w = 800;
     });
-    const ev = rightUntil(w, 400, (e) => e.t === 'death');
-    expect(ev.some((x) => x.t === 'death' && x.cause === 'lava')).toBe(true);
+    const ev = rightUntil(w, 400, (e) => e.t === 'fall');
+    expect(ev.some((x) => x.t === 'fall' && x.cause === 'lava')).toBe(true);
+    expect(w.s.hearts).toBe(2);
     run(w, 120, idle);
     const p = w.s.player;
     expect(p.x + p.w / 2).toBeLessThan(800 - 110);
   });
 
-  test('invulnerability after respawn protects from enemies', () => {
+  test('invulnerability protects from enemies', () => {
     const w = new World(flatLevel((b) => b.enemy('strawberry', 300)));
     const p = w.s.player;
     p.invuln = 2;
@@ -208,26 +236,153 @@ describe('lives, respawn and game over', () => {
     e.x = p.x + 10;
     run(w, 5, idle);
     expect(p.mode).toBe('play');
-    expect(w.s.lives).toBe(PLAYER.startLives);
+    expect(w.s.hearts).toBe(PLAYER.startHearts);
   });
 
-  test('three deaths end the game', () => {
-    const lvl = flatLevel(undefined, 3000);
-    lvl.colliders = lvl.colliders.filter((c) => c.kind !== 'ground');
-    lvl.colliders.push({ id: 900, kind: 'ground', x: 0, y: -400, w: 400, h: 400, oneway: false, surfaceVx: 0 });
-    const w = new World(lvl);
+  test('losing the last heart knocks VOOO out and the sim waits for Try again', () => {
+    const w = new World(gapLevel(400, 0));
     const ev = collect(w, 2000, right);
-    expect(ev.filter((x) => x.t === 'death').length).toBe(3);
-    expect(ev.some((x) => x.t === 'gameOver')).toBe(true);
-    expect(w.s.gameOver).toBe(true);
-    expect(w.s.lives).toBe(0);
+    expect(ev.filter((x) => x.t === 'fall').length).toBe(2);
+    expect(ev.filter((x) => x.t === 'death').length).toBe(1);
+    expect(ev.some((x) => x.t === 'knockout')).toBe(true);
+    expect(w.s.knockedOut).toBe(true);
+    expect(w.s.hearts).toBe(0);
+    const frame = w.s.frame;
+    run(w, 30, right);
+    expect(w.s.frame).toBe(frame); // frozen until the player chooses
   });
 
-  test('the 999 cheat gives 999 lives', () => {
-    const w = new World(flatLevel());
+  test('Try again restarts from the last checkpoint with full hearts', () => {
+    const lvl = gapLevel(1200, 0);
+    lvl.checkpoints = [{ x: 500, y: 0 }];
+    const w = new World(lvl);
+    const ev = collect(w, 3000, right);
+    expect(ev.some((x) => x.t === 'checkpoint' && x.index === 0)).toBe(true);
+    expect(w.s.knockedOut).toBe(true);
+    w.continueFromCheckpoint();
+    expect(w.s.knockedOut).toBe(false);
+    expect(w.s.hearts).toBe(w.s.maxHearts);
+    run(w, 60, idle);
+    const p = w.s.player;
+    expect(p.mode).toBe('play');
+    expect(p.grounded).toBe(true);
+    expect(Math.abs(p.x + p.w / 2 - 500)).toBeLessThan(2);
+  });
+
+  test('the 999 cheat makes VOOO golden: hits never cost hearts', () => {
+    const w = new World(flatLevel((b) => b.enemy('strawberry', 600)));
     w.activateCheat();
-    expect(w.s.lives).toBe(999);
     expect(w.events.some((e) => e.t === 'cheat')).toBe(true);
+    const ev = collect(w, 240, right);
+    expect(ev.some((x) => x.t === 'hurt')).toBe(true);
+    expect(w.s.hearts).toBe(PLAYER.startHearts);
+  });
+});
+
+describe('Protection Bubble and Wind Boots', () => {
+  test('the bubble absorbs one hit, then pops', () => {
+    const w = new World(flatLevel((b) => b.enemy('strawberry', 600)), { abilities: { bubble: true } });
+    expect(w.s.bubble).toBe(true);
+    const ev = collect(w, 120, right);
+    expect(ev.some((x) => x.t === 'bubblePop')).toBe(true);
+    expect(ev.some((x) => x.t === 'hurt')).toBe(false);
+    expect(w.s.bubble).toBe(false);
+    expect(w.s.hearts).toBe(PLAYER.startHearts);
+  });
+
+  test('checkpoints refill the bubble', () => {
+    const lvl = flatLevel((b) => b.enemy('strawberry', 400));
+    lvl.checkpoints = [{ x: 900, y: 0 }];
+    const w = new World(lvl, { abilities: { bubble: true } });
+    const ev = collect(w, 400, right);
+    expect(ev.some((x) => x.t === 'bubblePop')).toBe(true);
+    expect(ev.some((x) => x.t === 'bubbleOn')).toBe(true);
+    expect(w.s.bubble).toBe(true);
+  });
+
+  test('without Wind Boots VOOO jumps twice; with them, three times', () => {
+    const jumps = (boots: boolean) => {
+      const w = new World(flatLevel(), { abilities: { tripleJump: boots } });
+      run(w, 5, idle);
+      // four presses while airborne: only the allowed number of jumps happen
+      const ev = collect(w, 46, (i) => input({ jump: i < 46 && i % 12 < 6 }));
+      return ev.filter((e) => e.t === 'jump' || e.t === 'doubleJump' || e.t === 'tripleJump').length;
+    };
+    expect(jumps(false)).toBe(2);
+    expect(jumps(true)).toBe(3);
+  });
+
+  test('the triple jump reaches higher than the double jump', () => {
+    const apex = (boots: boolean) => {
+      const w = new World(flatLevel(), { abilities: { tripleJump: boots } });
+      run(w, 5, idle);
+      let top = 0;
+      for (let i = 0; i < 120; i++) {
+        w.step(input({ jump: i % 14 < 10 }));
+        top = Math.max(top, w.s.player.y);
+      }
+      return top;
+    };
+    expect(apex(true)).toBeGreaterThan(apex(false) + 80);
+  });
+});
+
+describe('Heart Containers', () => {
+  const bossLevel = () =>
+    flatLevel((b) => {
+      b.arena(400, 1400);
+      b.boss({ kind: 'strawberry', x: 1000, hp: 1 });
+      b.goal(1700);
+    }, 2000);
+
+  function defeatBoss(w: World) {
+    let guard = 0;
+    while (!w.s.arenaActive && guard++ < 600) w.step(right);
+    run(w, 100, idle);
+    const b = w.s.bosses[0];
+    b.mode = 'walk';
+    b.vx = 0;
+    b.invuln = 0;
+    dropOnto(w, b.x + b.w / 2, b.y + b.h + 60);
+    w.s.player.invuln = 0;
+    run(w, 30, idle);
+    expect(['dying', 'dead']).toContain(w.s.bosses[0].mode);
+    run(w, 200, idle);
+  }
+
+  test('a defeated boss leaves a Heart Container on the way to the flag', () => {
+    const w = new World(bossLevel());
+    defeatBoss(w);
+    expect(w.s.arenaCleared).toBe(true);
+    const c = w.s.container!;
+    expect(c).toBeTruthy();
+    expect(c.x).toBeGreaterThan(w.s.player.x);
+    expect(c.x).toBeLessThan(w.level.goal.x);
+    // walking to the flag picks it up: +1 max heart, fully healed, a short cutscene
+    const ev = collect(w, 600, right);
+    const got = ev.find((e) => e.t === 'heartContainer');
+    expect(got && got.t === 'heartContainer' && got.maxHearts).toBe(4);
+    expect(w.s.maxHearts).toBe(4);
+    expect(w.s.hearts).toBe(4);
+    expect(w.s.container!.taken).toBe(true);
+    expect(w.s.complete).toBe(true);
+  });
+
+  test('no Heart Container when it was already collected', () => {
+    const w = new World(bossLevel(), { containerAvailable: false });
+    defeatBoss(w);
+    expect(w.s.container).toBeNull();
+    run(w, 600, right);
+    expect(w.s.maxHearts).toBe(3);
+    expect(w.s.complete).toBe(true);
+  });
+
+  test('levels without a boss never give a Heart Container', () => {
+    const w = new World(flatLevel((b) => b.goal(800)));
+    run(w, 400, right);
+    expect(w.s.complete).toBe(true);
+    expect(w.s.container).toBeNull();
+    expect(w.s.maxHearts).toBe(3);
   });
 });
 
@@ -241,18 +396,19 @@ describe('pickups', () => {
     expect(w.s.coins).toBe(5);
   });
 
-  test('every 100 coins grants an extra life', () => {
-    const w = new World(flatLevel((b) => b.coinRow(300, 30, 100, 30), 6000));
-    const ev = collect(w, 900, right);
-    expect(w.s.coins).toBe(100);
-    expect(ev.some((x) => x.t === 'oneUp')).toBe(true);
-    expect(w.s.lives).toBe(PLAYER.startLives + 1);
+  test('a small heart refills one missing heart', () => {
+    const w = new World(flatLevel((b) => b.heart(300, 30)), { hearts: 1 });
+    expect(w.s.hearts).toBe(1);
+    run(w, 100, right);
+    expect(w.s.hearts).toBe(2);
+    expect(w.s.maxHearts).toBe(3);
   });
 
-  test('hearts give an extra life', () => {
+  test('a small heart never goes past the containers', () => {
     const w = new World(flatLevel((b) => b.heart(300, 30)));
     run(w, 100, right);
-    expect(w.s.lives).toBe(PLAYER.startLives + 1);
+    expect(w.s.hearts).toBe(3);
+    expect(w.s.heartsTaken[0]).toBe(true);
   });
 });
 
@@ -295,8 +451,9 @@ describe('level 5 hazards', () => {
   test('slicers hurt only while spinning', () => {
     const w = new World(flatLevel((b) => b.slicer(117, 30, 30, 1, 1, 0)));
     // phase 0 -> on at t=0
-    run(w, 2, idle);
-    expect(w.s.player.mode).toBe('dead');
+    const ev = collect(w, 2, idle);
+    expect(ev.some((e) => e.t === 'hurt' && e.cause === 'saw')).toBe(true);
+    expect(w.s.hearts).toBe(2);
 
     const w2 = new World(flatLevel((b) => b.slicer(117, 30, 30, 1, 1, 1.0)));
     // phase 1.0 -> off for the first second
@@ -323,7 +480,7 @@ describe('level 5 hazards', () => {
     const w = new World(flatLevel((b) => b.barrels(700, 0, -1, 100, 99.99)));
     const ev = collect(w, 400, idle);
     expect(ev.some((x) => x.t === 'barrelSpawn')).toBe(true);
-    expect(ev.some((x) => x.t === 'death' && x.cause === 'barrel')).toBe(true);
+    expect(ev.some((x) => x.t === 'hurt' && x.cause === 'barrel')).toBe(true);
 
     const w2 = new World(flatLevel((b) => b.barrels(700, 0, -1, 100, 99.99)));
     w2.step(idle);
@@ -404,14 +561,33 @@ describe('boss fights', () => {
     expect(w.s.player.x + w.s.player.w).toBeLessThanOrEqual(1900);
   });
 
-  test('touching a boss from the side costs a life and respawns inside the arena', () => {
+  test('touching a boss from the side costs a heart; a knockout retries at the arena entrance', () => {
     const w = new World(arenaLevel('strawberry'));
-    const ev = rightUntil(w, 900, (e) => e.t === 'death');
-    expect(ev.some((e) => e.t === 'death' && e.cause === 'boss')).toBe(true);
-    run(w, 120, idle);
+    let hurt = false;
+    for (let i = 0; i < 900 && !hurt; i++) {
+      w.step(right);
+      hurt = w.events.some((e) => e.t === 'hurt' && e.cause === 'boss');
+    }
+    expect(hurt).toBe(true);
+    expect(w.s.hearts).toBe(2);
+    run(w, 30, idle);
     expect(w.s.player.mode).toBe('play');
     expect(w.s.player.x).toBeGreaterThanOrEqual(1000);
+    // run out of hearts in the arena, then Try again
+    w.s.hearts = 1;
+    w.s.player.invuln = 0;
+    w.hurt('boss', w.s.player.x + 100);
+    run(w, 200, idle);
+    expect(w.s.knockedOut).toBe(true);
+    const hp = w.s.bosses[0].hp;
+    w.continueFromCheckpoint();
+    run(w, 30, idle);
+    expect(w.s.player.mode).toBe('play');
+    expect(w.s.hearts).toBe(3);
+    expect(w.s.player.x).toBeGreaterThanOrEqual(1000);
     expect(w.s.player.x).toBeLessThan(1200);
+    expect(w.s.arenaActive).toBe(true);
+    expect(w.s.bosses[0].hp).toBe(hp); // the fight resumes, progress against the boss is kept
   });
 
   test('strawberry king shockwaves travel along the floor and hurt', () => {

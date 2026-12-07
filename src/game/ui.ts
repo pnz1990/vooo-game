@@ -1,12 +1,18 @@
 // HTML overlay: HUD, menus and touch controls. Plain DOM, no framework, no external assets.
 import { paintHead } from '../render/art/hero';
 import { paintCoin, paintHeartPickup } from '../render/art/props';
+import { HeartsHud } from './hearts-hud';
 import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
-import { unlockedCount } from './save';
+import { maxHearts } from './save';
+import { WORLDS } from '../overworld/layout';
+import type { NodeInfo } from '../overworld/overworld';
+import { paintHudHeart } from '../render/art/props';
 
-export type ScreenId = 'title' | 'levels' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'none';
+export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'none';
+
+const ACTS = ['', 'Act I: Discovery', 'Act II: Transformation', 'Act III: The Unknown', 'Act IV: Remembrance'];
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -28,16 +34,18 @@ function iconCanvas(src: HTMLCanvasElement, size: number, cls = 'icon'): HTMLCan
   return c;
 }
 
-const BOSS_NAMES: Record<string, string> = {
-  strawberry: 'King Strawberry',
-  cherry: 'Cherry Twins',
-  banana: 'Big Banana Boss',
+export const BOSS_NAMES: Record<string, string> = {
+  strawberry: 'Jan the Giant Strawberry',
+  cherry: 'Cherry King Pitt',
+  banana: 'Bannamageddon',
 };
 
 export interface UiHandlers {
   play(): void;
-  levels(): void;
   startLevel(id: number): void;
+  mapEnter(): void;
+  mapStep(dir: 'up' | 'down' | 'left' | 'right'): void;
+  mapBack(): void;
   settings(): void;
   help(): void;
   back(): void;
@@ -58,7 +66,7 @@ export interface UiHandlers {
 export class UI {
   readonly root: HTMLElement;
   private hud: HTMLElement;
-  private lives: HTMLElement;
+  readonly hearts = new HeartsHud();
   private coins: HTMLElement;
   private score: HTMLElement;
   private time: HTMLElement;
@@ -72,8 +80,9 @@ export class UI {
   private fade: HTMLElement;
   private toastEl: HTMLElement;
   current: ScreenId = 'none';
-  private last = { lives: -1, coins: -1, score: -1, time: -1, boss: -1 };
+  private last = { coins: -1, score: -1, time: -1, boss: -1 };
   private scoreShown = 0;
+  private bossTitle = 'Boss';
 
   constructor(
     root: HTMLElement,
@@ -84,15 +93,13 @@ export class UI {
     // ------------------------------------------------------------------ HUD
     this.hud = h('div', 'hud hidden');
     const left = h('div', 'hud-left');
-    const livesBox = h('div', 'pill');
-    livesBox.append(iconCanvas(paintHead('normal'), 30));
-    this.lives = h('span', 'num', '3');
-    livesBox.append(h('span', 'x', '×'), this.lives);
-    const coinBox = h('div', 'pill');
+    const coinBox = h('div', 'pill coins');
     coinBox.append(iconCanvas(paintCoin(), 24));
     this.coins = h('span', 'num', '0');
     coinBox.append(this.coins);
-    left.append(livesBox, coinBox);
+    const leftCol = h('div', 'hud-col');
+    leftCol.append(this.hearts.el, coinBox);
+    left.append(leftCol);
     const mid = h('div', 'hud-mid');
     this.levelName = h('div', 'hud-level');
     this.score = h('div', 'hud-score', '0');
@@ -176,12 +183,9 @@ export class UI {
     const logo = t.querySelector('.logo')!;
     ['V', 'O', 'O', 'O'].forEach((ch, i) => logo.append(paintLogoLetter(ch, i === 0)));
     const tm = h('div', 'menu');
-    tm.append(
-      this.btn('Play', 'primary', () => this.on.play()),
-      this.btn('Levels', '', () => this.on.levels()),
-      this.btn('How to play', '', () => this.on.help()),
-      this.btn('Settings', '', () => this.on.settings()),
-    );
+    const playBtn = this.btn('Start adventure', 'primary', () => this.on.play());
+    playBtn.dataset.role = 'play';
+    tm.append(playBtn, this.btn('How to play', '', () => this.on.help()), this.btn('Settings', '', () => this.on.settings()));
     t.append(tm);
     const hi = h('div', 'hiscore');
     hi.dataset.role = 'hiscore';
@@ -189,11 +193,43 @@ export class UI {
     const ver = h('div', 'version', `build ${__BUILD_HASH__}`);
     t.append(ver);
 
-    // level select
-    const l = this.screen('levels', 'panel-screen');
-    l.innerHTML = `<div class="panel wide"><h2>Choose a level</h2><div class="cards"></div></div>`;
-    const lp = l.querySelector('.panel')!;
-    lp.append(this.btn('Back', 'ghost', () => this.on.back()));
+    // world map overlay: a status bar, the selected world's card and (on touch) walking arrows
+    const m = this.screen('map', 'map-screen');
+    m.innerHTML = `
+      <div class="map-top">
+        <div class="map-logo" aria-label="VOOO"></div>
+        <div class="map-status"><div class="map-hearts"></div><div class="map-items"></div></div>
+        <div class="map-tools"></div>
+      </div>
+      <div class="map-card">
+        <div class="mc-thumb"></div>
+        <div class="mc-body">
+          <div class="mc-act"></div>
+          <div class="mc-name"></div>
+          <div class="mc-blurb"></div>
+          <div class="mc-chips"></div>
+        </div>
+        <div class="mc-go"></div>
+      </div>
+      <div class="map-hint">Arrows walk between worlds · Enter or Jump to play</div>`;
+    const ml = m.querySelector('.map-logo')!;
+    ['V', 'O', 'O', 'O'].forEach((ch, i) => ml.append(paintLogoLetter(ch, i === 0)));
+    const tools = m.querySelector('.map-tools')!;
+    const tool = (label: string, icon: string, fn: () => void) => {
+      const b = this.btn(icon, 'tool', fn);
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      return b;
+    };
+    tools.append(tool('How to play', '?', () => this.on.help()), tool('Settings', '⚙', () => this.on.settings()), tool('Title screen', '⌂', () => this.on.mapBack()));
+    const go = m.querySelector('.mc-go')!;
+    const prev = this.btn('◀', 'nav', () => this.on.mapStep('left'));
+    prev.setAttribute('aria-label', 'Previous world');
+    const enter = this.btn('Play', 'primary', () => this.on.mapEnter());
+    enter.dataset.role = 'enter';
+    const next = this.btn('▶', 'nav', () => this.on.mapStep('right'));
+    next.setAttribute('aria-label', 'Next world');
+    go.append(prev, enter, next);
 
     // settings
     const s = this.screen('settings', 'panel-screen');
@@ -240,7 +276,8 @@ export class UI {
           <div><b>Stomp</b><span>Land on fruit to bop them. Chain stomps for combo points.</span></div>
           <div><b>Drop down</b><span>Hold Down on a thin platform.</span></div>
           <div><b>Bosses</b><span>Stomp the boss, then dodge while it recovers.</span></div>
-          <div><b>Coins</b><span>Collect 100 coins for an extra life. Hearts give one too.</span></div>
+          <div><b>Hearts</b><span>Every hit costs a heart. Small hearts refill them, and each boss leaves a Heart Container that adds one more for good.</span></div>
+          <div><b>Checkpoints</b><span>Touch a lantern. If you run out of hearts you start again from there.</span></div>
           <div><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
           <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Start to pause.</span></div>
         </div>
@@ -254,27 +291,26 @@ export class UI {
       this.btn('Resume', 'primary', () => this.on.resume()),
       this.btn('Restart level', '', () => this.on.restart()),
       this.btn('Settings', '', () => this.on.settings()),
-      this.btn('Quit to title', 'ghost', () => this.on.quit()),
+      this.btn('Leave level', 'ghost', () => this.on.quit()),
     );
 
     // complete
     const c = this.screen('complete', 'panel-screen dim');
     c.innerHTML = `<div class="panel"><h2 class="big-title">Level complete!</h2><div class="stats"></div></div>`;
     c.querySelector('.panel')!.append(
-      this.btn('Next level', 'primary', () => this.on.next()),
+      this.btn('Continue', 'primary', () => this.on.next()),
       this.btn('Replay', '', () => this.on.restart()),
-      this.btn('Title', 'ghost', () => this.on.quit()),
     );
 
-    // game over
+    // knocked out (no hearts left)
     const g = this.screen('gameover', 'panel-screen dim');
-    g.innerHTML = `<div class="panel narrow"><h2 class="big-title sad">Game over</h2><div class="stats"></div></div>`;
-    g.querySelector('.panel')!.append(this.btn('Try again', 'primary', () => this.on.retry()), this.btn('Title', 'ghost', () => this.on.quit()));
+    g.innerHTML = `<div class="panel narrow"><h2 class="big-title sad">Knocked out!</h2><p class="sub">Vooo needs a moment. Try again from the last lantern with full hearts.</p><div class="stats"></div></div>`;
+    g.querySelector('.panel')!.append(this.btn('Try again', 'primary', () => this.on.retry()), this.btn('Leave level', 'ghost', () => this.on.quit()));
 
     // victory
     const v = this.screen('victory', 'panel-screen');
     v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. VOOO is the hero of the day.</p><div class="stats"></div></div>`;
-    v.querySelector('.panel')!.append(this.btn('Play again', 'primary', () => this.on.play()), this.btn('Title', 'ghost', () => this.on.quit()));
+    v.querySelector('.panel')!.append(this.btn('World map', 'primary', () => this.on.play()));
     const art = paintVictoryArt();
     art.className = 'victory-canvas';
     v.querySelector('.victory-art')!.append(art);
@@ -284,7 +320,12 @@ export class UI {
     for (const [k, el] of this.screens) el.classList.toggle('hidden', k !== id);
     this.current = id;
     const el = this.screens.get(id);
-    if (el) {
+    if (el && id === 'map') {
+      // the map is driven by arrows/Enter; only its Play button takes focus, never a toolbar icon
+      const enter = el.querySelector<HTMLButtonElement>('[data-role=enter]:not([disabled])');
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      if (enter) setTimeout(() => enter.focus({ preventScroll: true }), 30);
+    } else if (el) {
       const first = el.querySelector<HTMLButtonElement>('.btn.primary:not([disabled]), .card:not([disabled]), .btn:not([disabled])');
       setTimeout(() => first?.focus({ preventScroll: true }), 30);
     }
@@ -327,41 +368,70 @@ export class UI {
   }
 
   fillTitle(s: SaveData): void {
-    const hi = this.screens.get('title')!.querySelector<HTMLElement>('[data-role=hiscore]')!;
+    const t = this.screens.get('title')!;
+    const hi = t.querySelector<HTMLElement>('[data-role=hiscore]')!;
     hi.textContent = s.highScore > 0 ? `Best score ${s.highScore.toLocaleString()}` : '';
+    const started = s.levels.some((l) => l.done);
+    t.querySelector<HTMLElement>('[data-role=play]')!.textContent = started ? 'Continue' : 'Start adventure';
   }
 
-  fillLevels(s: SaveData): void {
-    const wrap = this.screens.get('levels')!.querySelector('.cards')!;
-    wrap.innerHTML = '';
-    const open = unlockedCount(s);
-    this.levels.forEach((lvl, i) => {
-      const rec = s.levels[i];
-      const locked = i + 1 > open;
-      const card = h('button', 'card' + (locked ? ' locked' : '') + (rec?.done ? ' done' : ''));
-      if (locked) card.setAttribute('disabled', '');
-      card.append(this.levelThumb(lvl));
-      if (locked) card.append(lockIcon());
-      const info = h('div', 'card-info');
-      info.append(h('div', 'card-num', `Level ${lvl.id}`), h('div', 'card-name', lvl.name));
-      const sub = rec?.done ? `Best ${rec.best.toLocaleString()} · ${rec.coins}/${lvl.coins.length} coins` : locked ? 'Locked' : 'New!';
-      info.append(h('div', 'card-sub', sub));
-      card.append(info);
-      if (rec?.done) card.append(h('div', 'badge', '★'));
-      card.addEventListener('click', () => {
-        this.on.uiSound('select');
-        this.on.startLevel(lvl.id);
-      });
-      card.addEventListener('focus', () => this.on.uiSound('move'));
-      card.addEventListener('mouseenter', () => !locked && card.focus({ preventScroll: true }));
-      wrap.append(card);
-    });
+  /** Fill the world map overlay for the world Vooo is standing on. */
+  fillMap(s: SaveData, id: number, states: NodeInfo[]): void {
+    const m = this.screens.get('map')!;
+    const w = WORLDS[id - 1];
+    const st = states[id - 1];
+    const rec = s.levels[id - 1];
+    // permanent hearts and equipment
+    const hearts = m.querySelector('.map-hearts')!;
+    const max = maxHearts(s);
+    if (hearts.childElementCount !== max) {
+      hearts.innerHTML = '';
+      for (let i = 0; i < max; i++) hearts.append(iconCanvas(paintHudHeart(true), 22, 'mh'));
+    }
+    const items = m.querySelector('.map-items')!;
+    items.innerHTML = '';
+    for (const [key, label] of [['slingshot', 'Slingshot'], ['windBoots', 'Wind Boots'], ['bubble', 'Protection Bubble']] as const) {
+      const it = h('div', 'map-item' + (s.items[key] ? ' have' : ''), s.items[key] ? label : '?');
+      it.title = s.items[key] ? label : 'Not found yet';
+      items.append(it);
+    }
+    // the world card
+    m.querySelector('.mc-act')!.textContent = `World ${w.id} · ${ACTS[w.act]}`;
+    m.querySelector('.mc-name')!.textContent = w.name;
+    m.querySelector('.mc-blurb')!.textContent = w.blurb;
+    const chips = m.querySelector('.mc-chips')!;
+    chips.innerHTML = '';
+    const chip = (text: string, cls: string) => chips.append(h('span', 'chip chip-' + cls, text));
+    if (st.state === 'done') chip('Cleared', 'good');
+    else if (st.state === 'open') chip('New!', 'new');
+    else if (st.state === 'soon') chip('Coming soon', 'dim');
+    else chip('Locked', 'dim');
+    if (w.boss) chip(rec?.container ? 'Heart Container ♥' : 'Heart Container ?', rec?.container ? 'heart' : 'dim');
+    else if (w.id === 7) chip('No boss: reach the summit', 'dim');
+    if (w.item) chip(`Treasure: ${w.item}`, 'item');
+    if (rec?.done && rec.best > 0) chip(`Best ${rec.best.toLocaleString()}`, 'dim');
+    const thumb = m.querySelector('.mc-thumb')!;
+    thumb.innerHTML = '';
+    const lvl = this.levels.find((l) => l.id === id);
+    if (lvl) {
+      const c = levelThumb(lvl);
+      c.className = 'thumb';
+      thumb.append(c);
+    } else thumb.append(lockIcon());
+    const enter = m.querySelector<HTMLButtonElement>('[data-role=enter]')!;
+    const playable = st.state === 'open' || st.state === 'done';
+    const hadFocus = document.activeElement === enter;
+    enter.disabled = !playable;
+    if (playable && this.current === 'map' && (hadFocus || !this.mapToolFocused())) enter.focus({ preventScroll: true });
+    enter.textContent = st.state === 'done' ? 'Play again' : playable ? 'Play' : st.state === 'soon' ? 'Coming soon' : 'Locked';
+    m.dataset.node = String(id);
+    m.dataset.state = st.state;
   }
 
-  private levelThumb(lvl: LevelDef): HTMLCanvasElement {
-    const c = levelThumb(lvl);
-    c.className = 'thumb';
-    return c;
+  /** A map toolbar button (help, settings, title) has keyboard focus. */
+  mapToolFocused(): boolean {
+    const a = document.activeElement as HTMLElement | null;
+    return !!a && a.classList.contains('tool') && !!this.screens.get('map')?.contains(a);
   }
 
   fillStats(id: 'complete' | 'gameover' | 'victory', rows: [string, string][], last = false): void {
@@ -376,7 +446,7 @@ export class UI {
     });
     if (id === 'complete') {
       const next = el.querySelector<HTMLButtonElement>('.btn.primary')!;
-      next.textContent = last ? 'Finish!' : 'Next level';
+      next.textContent = last ? 'Finish!' : 'Continue';
     }
   }
 
@@ -389,15 +459,13 @@ export class UI {
 
   setLevelName(lvl: LevelDef): void {
     this.levelName.textContent = `${lvl.id}. ${lvl.name}`;
-    this.last = { lives: -1, coins: -1, score: -1, time: -1, boss: -1 };
+    this.bossTitle = bossTitle(lvl);
+    this.last = { coins: -1, score: -1, time: -1, boss: -1 };
+    this.hearts.reset();
   }
 
   updateHud(s: WorldState, dt: number): void {
-    if (s.lives !== this.last.lives) {
-      this.lives.textContent = s.cheat ? '∞' : String(s.lives);
-      if (this.last.lives >= 0) this.bump(this.lives.parentElement!, s.lives > this.last.lives ? 'good' : 'bad');
-      this.last.lives = s.lives;
-    }
+    this.hearts.update(s.hearts, s.maxHearts, s.bubble, s.cheat);
     if (s.coins !== this.last.coins) {
       this.coins.textContent = String(s.coins);
       if (this.last.coins >= 0) this.bump(this.coins.parentElement!, 'good');
@@ -423,8 +491,7 @@ export class UI {
       const hp = s.bosses.reduce((a, b) => a + (b.mode === 'dead' ? 0 : b.hp), 0);
       const max = s.bosses.reduce((a, b) => a + b.maxHp, 0);
       if (hp !== this.last.boss) {
-        const kinds = Array.from(new Set(s.bosses.map((b) => b.kind)));
-        this.bossLabel.textContent = kinds.length > 1 ? 'Fruit Royals' : BOSS_NAMES[kinds[0]] ?? 'Boss';
+        this.bossLabel.textContent = this.bossTitle;
         this.bossFill.style.width = `${(hp / max) * 100}%`;
         if (this.last.boss >= 0 && hp < this.last.boss) this.bump(this.bossBar, 'bad');
         this.last.boss = hp;
@@ -449,15 +516,26 @@ export class UI {
   }
 
   /** Big name card when a boss wakes up. */
-  bossIntro(kinds: string[]): void {
+  bossIntro(lvl: LevelDef): void {
     const b = this.banner;
-    const name = kinds.length > 1 ? 'Fruit Royals' : BOSS_NAMES[kinds[0]] ?? 'Boss';
+    const name = bossTitle(lvl);
     b.innerHTML = `<div class="b-num">Boss battle</div><div class="b-name boss-name-card">${name}</div>`;
     b.classList.remove('hidden', 'go');
     void b.offsetWidth;
     b.classList.add('go');
     clearTimeout((b as unknown as { _t?: number })._t);
     (b as unknown as { _t?: number })._t = window.setTimeout(() => b.classList.add('hidden'), 3200);
+  }
+
+  /** Treasure card: an item or Heart Container was just obtained. */
+  itemBanner(name: string, text: string): void {
+    const b = this.banner;
+    b.innerHTML = `<div class="b-num">You got</div><div class="b-name item-name">${name}</div><div class="b-sub">${text}</div>`;
+    b.classList.remove('hidden', 'go');
+    void b.offsetWidth;
+    b.classList.add('go');
+    clearTimeout((b as unknown as { _t?: number })._t);
+    (b as unknown as { _t?: number })._t = window.setTimeout(() => b.classList.add('hidden'), 3600);
   }
 
   hideBanner(): void {
@@ -538,6 +616,13 @@ function paintLogoLetter(ch: string, red: boolean): HTMLCanvasElement {
   ctx.restore();
   c.className = 'logo-letter';
   return c;
+}
+
+/** The name shown on the boss card and health bar: the level's own name for its boss. */
+export function bossTitle(lvl: LevelDef): string {
+  const first = lvl.bosses[0];
+  if (!first) return 'Boss';
+  return first.name ?? BOSS_NAMES[first.kind] ?? 'Boss';
 }
 
 export const heartIcon = () => iconCanvas(paintHeartPickup(), 24);

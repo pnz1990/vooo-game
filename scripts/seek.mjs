@@ -16,7 +16,7 @@ for (const f of frames.split(',').map(Number)) {
   if (extra) await page.evaluate(extra);
   await page.waitForTimeout(900);
   const st = await page.evaluate(() => window.__VOOO__.state());
-  console.log(`frame ${f}:`, JSON.stringify({ p: st.player, lives: st.lives, score: st.score, fps: st.fps }));
+  console.log(`frame ${f}:`, JSON.stringify({ p: st.player, hearts: st.hearts, score: st.score, fps: st.fps }));
   await page.screenshot({ path: `${prefix}-${f}.png` });
 }
 if (errors.length) console.log(errors.join('\n'));

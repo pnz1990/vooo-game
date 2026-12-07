@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, state, watchErrors, waitSteps } from './helpers';
+import { boot, state, watchErrors, waitSteps, playFromMap } from './helpers';
 
 async function hold(page: import('@playwright/test').Page, key: string, steps: number) {
   const box = (await page.locator(`.touch [data-key=${key}]`).boundingBox())!;
@@ -19,8 +19,7 @@ async function hold(page: import('@playwright/test').Page, key: string, steps: n
 test('touch controls appear on phones and move the hero', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.locator('[data-screen=title] .btn.primary').tap();
-  await expect.poll(async () => (await state(page)).mode).toBe('playing');
+  await playFromMap(page, true);
   await expect(page.locator('.touch')).toBeVisible();
   const x0 = (await state(page)).player.x;
   await hold(page, 'right', 40);
@@ -42,20 +41,28 @@ test('touch controls appear on phones and move the hero', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('level select fits a landscape phone without scrolling', async ({ page }) => {
+test('the world map fits a landscape phone and works by touch', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await page.locator('[data-screen=title] .btn', { hasText: 'Levels' }).tap();
-  const cards = page.locator('[data-screen=levels] .card');
-  await expect(cards).toHaveCount(5);
-  const vh = page.viewportSize()!.height;
-  for (let i = 0; i < 5; i++) {
-    const b = (await cards.nth(i).boundingBox())!;
-    expect(b.y + b.height, `card ${i + 1} is below the fold`).toBeLessThanOrEqual(vh);
+  await page.locator('[data-screen=title] [data-role=play]').tap();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
+  const vp = page.viewportSize()!;
+  // measure the settled layout, not the card mid slide-in
+  await page.waitForFunction(() => document.querySelector('[data-screen=map] .map-card')!.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
+  for (const sel of ['.map-card', '[data-role=enter]', '.map-tools', '.map-hearts']) {
+    const b = (await page.locator(`[data-screen=map] ${sel}`).boundingBox())!;
+    expect(b.y + b.height, `${sel} is below the fold`).toBeLessThanOrEqual(vp.height);
+    expect(b.x + b.width, `${sel} is off the right edge`).toBeLessThanOrEqual(vp.width);
+    expect(b.x).toBeGreaterThanOrEqual(0);
   }
-  const back = (await page.locator('[data-screen=levels] .btn.ghost').boundingBox())!;
-  expect(back.y + back.height).toBeLessThanOrEqual(vh);
-  await page.locator('[data-screen=levels] .btn.ghost').tap();
-  await expect(page.locator('[data-screen=title]')).toBeVisible();
+  // the card must leave Vooo visible: it covers less than half the screen
+  const card = (await page.locator('[data-screen=map] .map-card').boundingBox())!;
+  expect(card.height).toBeLessThan(vp.height * 0.5);
+  // the next-world arrow on a locked world explains, and Play enters Berry Island
+  await page.locator('[data-screen=map] .btn.nav[aria-label="Next world"]').tap();
+  await expect(page.locator('.toast')).toBeVisible();
+  await page.locator('[data-screen=map] [data-role=enter]').tap();
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  expect((await state(page)).level).toBe(1);
   expect(errors).toEqual([]);
 });

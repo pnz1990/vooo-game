@@ -572,3 +572,138 @@ export function paintText(text: string, color: string, size = 28): HTMLCanvasEle
   ctx.fillText(text, w / 2, size * 0.8);
   return canvas;
 }
+
+/** HUD heart, 32 x 30: a full ruby heart or an empty dark socket. */
+export function paintHudHeart(full: boolean): HTMLCanvasElement {
+  return paintWorld(32, 30, (ctx) => {
+    heartPath(ctx, 16, 2.4, 27);
+    if (full) {
+      fillOutline(ctx, radial(ctx, 10.5, 9, 1, 24, [[0, '#ffc2cb'], [0.35, '#ff4d6d'], [0.8, '#d01842'], [1, '#8e0a2a']]), OUTLINE, 2.2);
+      gloss(ctx, 10, 9, 4.6, 2.8, -0.6, 0.85);
+      ellipse(ctx, 21.5, 17.5, 1.6, 1.6);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+    } else {
+      fillOutline(ctx, radial(ctx, 16, 16, 1, 18, [[0, 'rgba(70,40,80,0.55)'], [1, 'rgba(30,16,44,0.75)']]), OUTLINE, 2.2);
+      heartPath(ctx, 16, 6.6, 18);
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.stroke();
+    }
+  });
+}
+
+/** The Heart Container a boss leaves behind: a big glowing heart in a gold frame. Canvas 64 x 60. */
+export function paintHeartContainer(): HTMLCanvasElement {
+  return paintWorld(64, 60, (ctx) => {
+    // halo
+    const halo = radial(ctx, 32, 30, 2, 32, [[0, 'rgba(255,240,180,0.75)'], [0.55, 'rgba(255,190,120,0.25)'], [1, 'rgba(255,190,120,0)']]);
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 64, 60);
+    // gold frame
+    heartPath(ctx, 32, 6, 50);
+    fillOutline(ctx, linear(ctx, 0, 6, 0, 56, [[0, '#fff4b0'], [0.4, '#ffcd3c'], [1, '#c27608']]), OUTLINE, 2.4);
+    // ruby core
+    heartPath(ctx, 32, 11.5, 38);
+    fillOutline(ctx, radial(ctx, 24, 18, 1, 34, [[0, '#ffd0d8'], [0.3, '#ff4f72'], [0.8, '#c3123c'], [1, '#7a0624']]), '#7a4a06', 1.6);
+    gloss(ctx, 23, 19, 7, 4, -0.6, 0.85);
+    // facet glints
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    starPath(ctx, 42, 32, 3.2, 0.3, 4, 0);
+    ctx.fill();
+    starPath(ctx, 15, 12, 2.4, 0.3, 4, 0);
+    ctx.fill();
+  });
+}
+
+/**
+ * Checkpoint lantern on a curled wooden post. Canvas 48 x 96; the post foot is at x = 18, y = 96.
+ * Unlit it is a cool glass shell; lit, a warm flame glows inside.
+ */
+export function paintLantern(lit: boolean): HTMLCanvasElement {
+  return paintWorld(48, 96, (ctx) => {
+    // post with a shepherd's-crook curl holding the lantern
+    ctx.beginPath();
+    ctx.moveTo(18, 96);
+    ctx.bezierCurveTo(17, 70, 19, 40, 20, 26);
+    ctx.bezierCurveTo(21, 12, 33, 8, 34, 18);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 4.2;
+    ctx.strokeStyle = linear(ctx, 14, 0, 24, 0, [[0, '#9c6a3a'], [0.5, '#c79058'], [1, '#6d4523']]);
+    ctx.stroke();
+    // leaf tuft on the post
+    ctx.save();
+    ctx.translate(19, 62);
+    for (const [r, s] of [[-0.9, 1], [-2.3, 0.85]] as [number, number][]) {
+      ctx.save();
+      ctx.rotate(r);
+      ellipse(ctx, 8 * s, 0, 8 * s, 3.4 * s);
+      fillOutline(ctx, linear(ctx, 0, -3, 0, 3, [[0, '#7fdc8a'], [1, '#2f9a5a']]), OUTLINE, 1.2);
+      ctx.restore();
+    }
+    ctx.restore();
+    // hanger
+    ctx.beginPath();
+    ctx.moveTo(34, 18);
+    ctx.lineTo(34, 27);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    // cap
+    ctx.beginPath();
+    ctx.moveTo(26, 32);
+    ctx.quadraticCurveTo(34, 24, 42, 32);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 25, 0, 33, [[0, '#ffe08a'], [1, '#b87a1c']]), OUTLINE, 1.4);
+    // glass body
+    roundRect(ctx, 27, 32, 14, 20, 5);
+    if (lit) {
+      fillOutline(ctx, radial(ctx, 34, 42, 1, 13, [[0, '#fffbe0'], [0.35, '#ffd36a'], [0.8, '#ff9a3a'], [1, '#d0602a']]), OUTLINE, 1.4);
+      // flame
+      ctx.beginPath();
+      ctx.moveTo(34, 36);
+      ctx.bezierCurveTo(37.5, 41, 37, 46, 34, 47.5);
+      ctx.bezierCurveTo(31, 46, 30.5, 41, 34, 36);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    } else {
+      fillOutline(ctx, linear(ctx, 27, 32, 41, 52, [[0, 'rgba(160,220,255,0.75)'], [1, 'rgba(70,110,170,0.85)']]), OUTLINE, 1.4);
+      gloss(ctx, 31, 37, 2, 4, 0, 0.7);
+    }
+    // base
+    roundRect(ctx, 26, 51, 16, 4, 2);
+    fillOutline(ctx, linear(ctx, 0, 51, 0, 55, [[0, '#ffd56a'], [1, '#a8680c']]), OUTLINE, 1.2);
+  });
+}
+
+/** Protection Bubble shell: a thin iridescent sphere, mostly transparent. Canvas 100 x 100. */
+export function paintBubble(): HTMLCanvasElement {
+  return paintWorld(100, 100, (ctx) => {
+    ellipse(ctx, 50, 50, 47, 47);
+    ctx.fillStyle = radial(ctx, 50, 50, 20, 48, [[0, 'rgba(150,220,255,0.02)'], [0.75, 'rgba(150,220,255,0.10)'], [0.93, 'rgba(200,240,255,0.45)'], [1, 'rgba(220,250,255,0.0)']]);
+    ctx.fill();
+    // iridescent rim
+    ctx.lineWidth = 2.2;
+    const rim = ctx.createLinearGradient(5, 5, 95, 95);
+    rim.addColorStop(0, 'rgba(255,190,240,0.9)');
+    rim.addColorStop(0.35, 'rgba(160,240,255,0.9)');
+    rim.addColorStop(0.7, 'rgba(190,255,200,0.8)');
+    rim.addColorStop(1, 'rgba(255,230,160,0.85)');
+    ellipse(ctx, 50, 50, 46, 46);
+    ctx.strokeStyle = rim;
+    ctx.stroke();
+    // window highlight and a little glint
+    ctx.save();
+    ctx.translate(32, 28);
+    ctx.rotate(-0.7);
+    ellipse(ctx, 0, 0, 15, 7);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+    ctx.restore();
+    ellipse(ctx, 70, 74, 4, 2.4, -0.7);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fill();
+  });
+}

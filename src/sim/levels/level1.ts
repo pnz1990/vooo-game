@@ -5,8 +5,8 @@ import { LevelBuilder } from './builder';
 export function level1() {
   const b = new LevelBuilder({
     id: 1,
-    name: 'Sunny Meadow',
-    subtitle: 'The strawberries are up to no good',
+    name: 'Berry Island',
+    subtitle: 'Jan the Giant Strawberry is waiting',
     theme: 'meadow',
     length: 7500,
     enemySpeed: 62,
@@ -15,6 +15,8 @@ export function level1() {
 
   b.terrain([[0, 7500]], 'pit');
   b.spawn(140);
+  b.checkpoint(2400);
+  b.checkpoint(4800);
   b.sign(300, 'move');
 
   // first hop
@@ -79,7 +81,7 @@ export function level1() {
   // boss arena
   b.sign(5930, 'boss');
   b.arena(6100, 7000);
-  b.boss({ kind: 'strawberry', x: 6720, hp: 5, speedScale: 0.85 });
+  b.boss({ kind: 'strawberry', name: 'Jan the Giant Strawberry', x: 6720, hp: 5, speedScale: 0.85 });
   b.goal(7250);
   return b.build();
 }

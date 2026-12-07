@@ -1,16 +1,27 @@
 // Progress and settings persisted in localStorage. Everything is validated on load so a
-// corrupted or old save can never break the game.
+// corrupted or old save can never break the game. Older saves are migrated.
+import type { Abilities } from '../sim/types';
 
 export interface LevelRecord {
   done: boolean;
   best: number;
   coins: number;
   time: number; // best seconds, 0 = none
+  /** This level's boss Heart Container has been collected. */
+  container: boolean;
+  /** Star Seeds found (bit flags). */
+  seeds: number;
 }
 
+export type ItemId = 'slingshot' | 'windBoots' | 'bubble';
+export const ITEM_IDS: ItemId[] = ['slingshot', 'windBoots', 'bubble'];
+
 export interface SaveData {
-  v: 2;
+  v: 3;
   levels: LevelRecord[];
+  items: Record<ItemId, boolean>;
+  /** Level node Vooo stands on in the overworld (1-based). */
+  mapNode: number;
   music: number;
   sfx: number;
   muted: boolean;
@@ -18,12 +29,20 @@ export interface SaveData {
   highScore: number;
 }
 
-const KEY = 'vooo-save-v2';
+/** One record per world on the map, built or not, so progress survives new worlds being added. */
+export const SAVE_SLOTS = 10;
+const KEY = 'vooo-save-v3';
+const OLD_KEY = 'vooo-save-v2';
+export const START_HEARTS = 3;
+
+const emptyLevel = (): LevelRecord => ({ done: false, best: 0, coins: 0, time: 0, container: false, seeds: 0 });
 
 export function defaultSave(count: number): SaveData {
   return {
-    v: 2,
-    levels: Array.from({ length: count }, () => ({ done: false, best: 0, coins: 0, time: 0 })),
+    v: 3,
+    levels: Array.from({ length: count }, emptyLevel),
+    items: { slingshot: false, windBoots: false, bubble: false },
+    mapNode: 1,
     music: 0.7,
     sfx: 0.9,
     muted: false,
@@ -37,15 +56,27 @@ const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'nu
 export function loadSave(count: number, storage: Pick<Storage, 'getItem'> | null = safeStorage()): SaveData {
   const d = defaultSave(count);
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(KEY) ?? storage?.getItem(OLD_KEY);
     if (!raw) return d;
-    const s = JSON.parse(raw) as Partial<SaveData>;
-    const levels = Array.isArray(s.levels) ? s.levels : [];
+    const s = JSON.parse(raw) as Partial<SaveData> & { v?: number };
+    let levels: unknown[] = Array.isArray(s.levels) ? s.levels : [];
+    // v2 had five levels; its fourth (Volcano Peak) is gone and the factory moved from 5th to 4th
+    if (s.v !== 3 && levels.length >= 5) levels = [levels[0], levels[1], levels[2], levels[4]];
     d.levels = d.levels.map((def, i) => {
       const l = levels[i] as Partial<LevelRecord> | undefined;
       if (!l || typeof l !== 'object') return def;
-      return { done: l.done === true, best: num(l.best, 0, 1e9, 0), coins: num(l.coins, 0, 1e6, 0), time: num(l.time, 0, 1e6, 0) };
+      return {
+        done: l.done === true,
+        best: num(l.best, 0, 1e9, 0),
+        coins: num(l.coins, 0, 1e6, 0),
+        time: num(l.time, 0, 1e6, 0),
+        container: l.container === true,
+        seeds: Math.floor(num(l.seeds, 0, 7, 0)),
+      };
     });
+    const items = (s.items && typeof s.items === 'object' ? s.items : {}) as Partial<Record<ItemId, unknown>>;
+    for (const id of ITEM_IDS) d.items[id] = items[id] === true;
+    d.mapNode = Math.round(num(s.mapNode, 1, count, 1));
     d.music = num(s.music, 0, 1, d.music);
     d.sfx = num(s.sfx, 0, 1, d.sfx);
     d.muted = s.muted === true;
@@ -65,10 +96,20 @@ export function writeSave(s: SaveData, storage: Pick<Storage, 'setItem'> | null 
   }
 }
 
+/** Levels open to play: the first, plus one past every completed level. */
 export function unlockedCount(s: SaveData): number {
   let n = 1;
   for (let i = 0; i < s.levels.length - 1; i++) if (s.levels[i].done) n = i + 2;
   return n;
+}
+
+/** Permanent health: 3 hearts plus one per collected boss Heart Container. */
+export function maxHearts(s: SaveData): number {
+  return START_HEARTS + s.levels.filter((l) => l.container).length;
+}
+
+export function abilities(s: SaveData): Abilities {
+  return { slingshot: s.items.slingshot, tripleJump: s.items.windBoots, bubble: s.items.bubble };
 }
 
 function safeStorage(): Storage | null {

@@ -219,7 +219,7 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       let dead = false;
       for (let f = 0; f < masks.length; f++) {
         w.step(INPUTS[masks[f]]);
-        if (w.s.deaths > 0 || w.s.player.mode === 'dead') {
+        if (w.s.hits > 0 || w.s.player.mode === 'dead') {
           recordDeath(w.s.player.deathCause || 'unknown', w.s.player.x);
           dead = true;
           break;

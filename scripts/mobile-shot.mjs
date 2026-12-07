@@ -1,9 +1,10 @@
 // Phone-sized screenshots (title and gameplay with touch controls): node scripts/mobile-shot.mjs [w] [h]
 import { chromium } from '@playwright/test';
+import { GL_ARGS } from './gl.mjs';
 import { readFileSync } from 'node:fs';
 const [w = '844', h = '390'] = process.argv.slice(2);
 const tape = JSON.parse(readFileSync(new URL('../tests/bot/tapes/level3.json', import.meta.url)));
-const browser = await chromium.launch({ args: ['--use-angle=metal'] });
+const browser = await chromium.launch({ args: [...GL_ARGS] });
 const ctx = await browser.newContext({ viewport: { width: Number(w), height: Number(h) }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 const page = await ctx.newPage();
 const errors = [];

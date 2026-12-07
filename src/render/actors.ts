@@ -5,7 +5,7 @@ import { surfaceBelow } from '../sim/collision';
 import { Sprite2D, TextureCache } from './sprite';
 import { paintArm, paintCape, paintHead, paintLeg, paintTorso, type HeroFace } from './art/hero';
 import * as F from './art/fruits';
-import { paintBarrel, paintBomb, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
+import { paintBarrel, paintBomb, paintBubble, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
 import { makeCanvas, radial } from './paint';
 import type { Interp } from './interp';
 import type { Fx } from './fx';
@@ -66,6 +66,10 @@ export class HeroView {
   readonly cape: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private capePts: CapePt[] = [];
   readonly shadow: Sprite2D;
+  /** Protection Bubble shell around Vooo. */
+  readonly bubble: Sprite2D;
+  private bubbleT = 0;
+  private hurtT = 0;
 
   private runPhase = 0;
   private sx = new Spring();
@@ -134,6 +138,9 @@ export class HeroView {
     this.cape.position.z = 4.9;
     this.shadow = new Sprite2D(cache.get('shadow', paintShadow), 44, 11);
     this.shadow.position.z = 4;
+    this.bubble = new Sprite2D(cache.get('bubble', paintBubble), 92, 92);
+    this.bubble.position.z = 5.5;
+    this.bubble.visible = false;
   }
 
   /** Put the cape back to rest (spawn, respawn). */
@@ -172,7 +179,20 @@ export class HeroView {
         this.setFace('shout', 0.35);
         break;
       case 'death':
+      case 'fall':
         this.death = { t: 0, x: p.x + p.w / 2, y: p.y, vy: 0, cause: e.cause };
+        break;
+      case 'hurt':
+        this.hurtT = 0.35;
+        this.setFace('hurt', 0.6);
+        this.sx.x = 1.25;
+        this.sy.x = 0.78;
+        break;
+      case 'bubbleOn':
+        this.bubbleT = 0;
+        break;
+      case 'heartContainer':
+        this.setFace('happy', 2.6);
         break;
       case 'respawn':
         this.death = null;
@@ -241,6 +261,24 @@ export class HeroView {
       bob = 0;
       this.spin.rotation.z = d.t > 0.18 ? Math.sin(d.t * 9) * 0.25 : 0;
       if (d.cause === 'lava' && d.t < 0.2) tint(this.parts, 0.55, 0.35, 0.3);
+    } else if (world.s.cutscene) {
+      // both arms up, holding the Heart Container over his head
+      face = 'happy';
+      tArmF = 3.05;
+      tArmB = 2.95;
+      tLegF = 0.12;
+      tLegB = -0.12;
+      bob = 0;
+      rate = 10;
+    } else if (p.stun > 0) {
+      // knocked back: arms flung, leaning away from the hit
+      face = 'hurt';
+      tArmF = 2.2;
+      tArmB = 1.4;
+      tLegF = 0.5;
+      tLegB = -0.3;
+      tLean = 0.25;
+      rate = 24;
     } else if (p.mode === 'won') {
       if (p.grounded && speed < 20) {
         const hop = Math.abs(Math.sin(time * 5));
@@ -341,6 +379,7 @@ export class HeroView {
     this.turn = damp(this.turn, p.facing, 22, dt);
     const tf = Math.abs(this.turn) < 0.2 ? Math.sign(this.turn || 1) * 0.2 : this.turn;
     this.root.scale.set(tf * RIG * sx, RIG * sy, 1);
+    if (world.s.cutscene) this.spinT = 0;
     if (this.spinT > 0 && !this.death) {
       this.spinT -= dt;
       const u = 1 - Math.max(0, this.spinT) / 0.42;
@@ -355,10 +394,30 @@ export class HeroView {
     this.root.position.set(x, y + bob * RIG, 5);
 
     // ---------------------------------------------------------------- invulnerability blink
-    const blink = p.invuln > 0 && p.mode === 'play' && Math.floor(time * 16) % 2 === 0;
+    const blink = p.invuln > 0 && p.mode === 'play' && !world.s.cutscene && Math.floor(time * 16) % 2 === 0;
     const op = blink ? 0.25 : 1;
     setOpacity(this.parts, op);
     this.cape.material.opacity = op;
+    // a red flash right after a hit
+    this.hurtT = Math.max(0, this.hurtT - dt);
+    if (!this.death) {
+      const r = this.hurtT > 0 ? 0.55 + 0.45 * (1 - this.hurtT / 0.35) : 1;
+      tint(this.torso, 1, r, r);
+      tint(this.head, 1, r, r);
+    }
+
+    // ---------------------------------------------------------------- Protection Bubble
+    const bub = world.s.bubble && !this.death && p.mode !== 'fall';
+    this.bubble.visible = bub;
+    if (bub) {
+      this.bubbleT += dt;
+      const grow = Math.min(1, this.bubbleT / 0.25);
+      const wob = Math.sin(time * 4.2) * 0.03;
+      this.bubble.position.set(x, y + 30 + bob * RIG, 5.5);
+      this.bubble.scale.set(grow * (1 + wob), grow * (1 - wob), 1);
+      this.bubble.rotation.z = Math.sin(time * 0.9) * 0.2;
+      this.bubble.opacity = 0.85 + 0.15 * Math.sin(time * 3);
+    }
     this.root.visible = !(this.death && this.death.y < -600);
 
     // ---------------------------------------------------------------- cape physics
@@ -985,7 +1044,7 @@ export class ActorsView {
   constructor(world: World, cache: TextureCache) {
     this.cache = cache;
     this.hero = new HeroView(cache);
-    this.group.add(this.markers, this.hero.shadow, this.hero.cape, this.hero.root);
+    this.group.add(this.markers, this.hero.shadow, this.hero.cape, this.hero.root, this.hero.bubble);
     for (const e of world.s.enemies) {
       const v = new EnemyView(e, cache);
       this.enemies.set(e.id, v);

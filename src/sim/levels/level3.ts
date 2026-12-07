@@ -5,8 +5,8 @@ import { LevelBuilder } from './builder';
 export function level3() {
   const b = new LevelBuilder({
     id: 3,
-    name: 'Cherry Grove',
-    subtitle: 'Bouncy cherries and drifting leaves',
+    name: 'Cherry Sky Showdown',
+    subtitle: 'Bouncing bombs above the clouds',
     theme: 'grove',
     length: 8600,
     enemySpeed: 74,
@@ -27,6 +27,8 @@ export function level3() {
     'lava',
   );
   b.spawn(140);
+  b.checkpoint(2400);
+  b.checkpoint(5200);
 
   b.enemy('cherry', 760, 0, 1);
   b.coinRow(560, 32, 3);
@@ -87,7 +89,7 @@ export function level3() {
   b.enemy('cherry', 6690);
   b.sign(6870, 'boss');
   b.arena(7000, 7900);
-  b.boss({ kind: 'cherry', x: 7600, hp: 5, bombs: true, speedScale: 1 });
+  b.boss({ kind: 'cherry', name: 'Cherry King Pitt', x: 7600, hp: 5, bombs: true, speedScale: 1 });
   b.goal(8150);
   return b.build();
 }

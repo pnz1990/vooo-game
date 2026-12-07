@@ -1,9 +1,10 @@
 // Screenshots of every menu screen for visual review: node scripts/ui-shots.mjs [w] [h]
 import { chromium } from '@playwright/test';
+import { GL_ARGS } from './gl.mjs';
 import { readFileSync } from 'node:fs';
 const [w = '1280', h = '720'] = process.argv.slice(2);
 const tape = JSON.parse(readFileSync(new URL('../tests/bot/tapes/level1.json', import.meta.url)));
-const browser = await chromium.launch({ args: ['--use-angle=metal'] });
+const browser = await chromium.launch({ args: [...GL_ARGS] });
 const page = await browser.newPage({ viewport: { width: Number(w), height: Number(h) } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -24,7 +25,7 @@ await page.locator('[data-screen=complete] .btn.primary').click();
 await page.waitForTimeout(2500); await shot('play-banner');
 await page.keyboard.press('Escape'); await shot('pause');
 await page.locator('[data-screen=pause] .btn.primary').click();
-for (let i = 0; i < 6; i++) { if (await page.locator("[data-screen=gameover]").isVisible()) break; await page.evaluate(() => window.__VOOO__.game.world.killPlayer('test', true)); await page.waitForTimeout(1800); }
+for (let i = 0; i < 6; i++) { if (await page.locator("[data-screen=gameover]").isVisible()) break; await page.evaluate(() => { const w = window.__VOOO__.game.world; w.hurt('test', w.s.player.x + 200, { ignoreInvuln: true }); }); await page.waitForTimeout(1800); }
 await page.locator('[data-screen=gameover]').waitFor({ timeout: 10000 });
 await shot('gameover');
 console.log(errors.join('\n') || 'no errors');
