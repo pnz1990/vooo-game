@@ -464,6 +464,19 @@ export class LevelView {
     }
   }
 
+  /** Skip pickup animations for everything already collected (after a seek or jump in time). */
+  settle(world: World): void {
+    const s = world.s;
+    this.coins.forEach((c, i) => {
+      c.taken = !!s.coinsTaken[i];
+      c.popT = c.taken ? 1 : 0;
+    });
+    this.hearts.forEach((h, i) => {
+      h.taken = !!s.heartsTaken[i];
+      h.popT = h.taken ? 1 : 0;
+    });
+  }
+
   update(world: World, time: number, dt: number, ip?: Interp): void {
     const s: WorldState = world.s;
     for (const m of this.lavaMats) m.uniforms.uTime.value = time;

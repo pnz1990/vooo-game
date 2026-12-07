@@ -103,9 +103,20 @@ function mountainRange(
   w: number,
   h: number,
   peaks: Peak[],
-  c: { body: [string, string]; lit: string; snow?: string; snowShade?: string; glow?: string },
+  c: {
+    body: [string, string];
+    lit: string;
+    snow?: string;
+    snowShade?: string;
+    glow?: string;
+    /** which flank catches the light: 1 = right (sun), -1 = left */
+    side?: 1 | -1;
+    /** extra painting clipped to each peak (lava cracks and so on) */
+    detail?: (x: number, p: Peak) => void;
+  },
   rng: () => number,
 ): void {
+  const side = c.side ?? 1;
   const sorted = [...peaks].sort((a, b) => a.top - b.top); // tallest first, smaller ones in front
   for (const p of sorted) {
     const cap = (h - p.top) * (0.22 + rng() * 0.1);
@@ -130,9 +141,9 @@ function mountainRange(
       // lit face on the sun side
       ctx.beginPath();
       ctx.moveTo(x, p.top - 4);
-      ctx.lineTo(x + p.half + 4, h);
-      ctx.lineTo(x + p.half * 0.08, h);
-      ctx.quadraticCurveTo(x + p.half * 0.2, p.top + (h - p.top) * 0.5, x, p.top - 4);
+      ctx.lineTo(x + side * (p.half + 4), h);
+      ctx.lineTo(x + side * p.half * 0.08, h);
+      ctx.quadraticCurveTo(x + side * p.half * 0.2, p.top + (h - p.top) * 0.5, x, p.top - 4);
       ctx.closePath();
       ctx.fillStyle = c.lit;
       ctx.fill();
@@ -151,9 +162,13 @@ function mountainRange(
         }
         ctx.lineTo(x - spread - 10, y0);
         ctx.closePath();
-        ctx.fillStyle = linear(ctx, x - spread, 0, x + spread, 0, [[0, c.snowShade ?? c.snow], [0.5, c.snowShade ?? c.snow], [0.52, c.snow], [1, c.snow]]);
+        const dark = c.snowShade ?? c.snow;
+        const stops: [number, string][] =
+          side > 0 ? [[0, dark], [0.5, dark], [0.52, c.snow], [1, c.snow]] : [[0, c.snow], [0.48, c.snow], [0.5, dark], [1, dark]];
+        ctx.fillStyle = linear(ctx, x - spread, 0, x + spread, 0, stops);
         ctx.fill();
       }
+      c.detail?.(x, p);
       if (c.glow) {
         ctx.fillStyle = linear(ctx, 0, h * 0.55, 0, h, [[0, 'rgba(0,0,0,0)'], [1, c.glow]]);
         ctx.fillRect(x - p.half, 0, p.half * 2, h);
@@ -454,68 +469,203 @@ function groveLayers(): LayerArt[] {
 
 // ------------------------------------------------------------------ volcano peak
 
-function peakLayers(): LayerArt[] {
-  const far = paintWorld(2200, 440, (ctx, w, h) => {
-    const f = ridgeLine(w, 380, 140, 5, 101, 0.8);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#2a2050'], [1, '#3a2a5a']]));
-    const vx = w * 0.4;
+/** A glowing lava fissure running downhill: soft halo, hot body, white-gold core, one side branch. */
+function lavaCrack(ctx: Ctx, x0: number, y0: number, len: number, dir: number, rng: () => number, scale = 1, branch = true, alpha = 1): void {
+  const pts: [number, number][] = [[x0, y0]];
+  let x = x0;
+  let y = y0;
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    x += dir * (len / n) * (0.25 + rng() * 0.55);
+    y += (len / n) * (0.7 + rng() * 0.5);
+    pts.push([x + (rng() - 0.5) * 7 * scale, y]);
+  }
+  const line = (from: number, lw: number, style: string) => {
     ctx.beginPath();
-    ctx.moveTo(vx - 500, h);
-    ctx.quadraticCurveTo(vx - 200, 180, vx - 70, 70);
-    ctx.lineTo(vx + 70, 70);
-    ctx.quadraticCurveTo(vx + 200, 180, vx + 500, h);
-    ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 70, 0, h, [[0, '#1a1430'], [1, '#2a2048']]);
-    ctx.fill();
-    ctx.fillStyle = radial(ctx, vx, 72, 4, 160, [[0, 'rgba(255,240,160,1)'], [0.25, 'rgba(255,110,30,0.75)'], [1, 'rgba(255,60,20,0)']]);
-    ctx.fillRect(vx - 200, 0, 400, 260);
-    ctx.lineCap = 'round';
-    for (const [dx, len] of [[-40, 260], [-10, 200], [30, 300], [55, 180]]) {
-      ctx.beginPath();
-      ctx.moveTo(vx + dx * 0.8, 76);
-      ctx.bezierCurveTo(vx + dx * 1.4, 76 + len * 0.3, vx + dx * 2.4, 76 + len * 0.6, vx + dx * 3.2, 76 + len);
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = 'rgba(255,90,20,0.55)';
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255,220,120,0.95)';
-      ctx.stroke();
-    }
-  }, 1);
-  const mid = paintWorld(1500, 320, (ctx, w, h) => {
-    const f = ridgeLine(w, 250, 190, 7, 111, 1.5);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 40, 0, h, [[0, '#241c3e'], [1, '#14102a']]));
-    ctx.fillStyle = linear(ctx, 0, h - 60, 0, h, [[0, 'rgba(255,90,20,0)'], [1, 'rgba(255,100,30,0.45)']]);
-    ctx.fillRect(0, h - 60, w, 60);
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(160,180,255,0.35)';
+    ctx.moveTo(pts[from][0], pts[from][1]);
+    for (let i = from + 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = style;
     ctx.stroke();
+  };
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  line(0, 12 * scale, `rgba(255,70,20,${0.16 * alpha})`);
+  line(0, 5.5 * scale, `rgba(255,100,30,${0.6 * alpha})`);
+  line(0, 2.2 * scale, `rgba(255,226,150,${0.95 * alpha})`);
+  if (branch) {
+    const k = 2 + Math.floor(rng() * 3);
+    lavaCrack(ctx, pts[k][0], pts[k][1], len * 0.45, -dir * 0.6, rng, scale * 0.7, false, alpha);
+  }
+}
+
+function peakLayers(): LayerArt[] {
+  // Night on a smoking volcano. The moon hangs top left, so every lit flank faces left;
+  // lava light rises from below and tints the undersides warm.
+  const far = paintWorld(2200, 440, (ctx, w, h) => {
+    const rng = makeRng(101);
+    const peaks: Peak[] = [];
+    for (let x = 40; x < w; x += 130 + rng() * 120) peaks.push({ x, top: 140 + rng() * 130, half: 130 + rng() * 90 });
+    mountainRange(
+      ctx,
+      w,
+      h,
+      peaks,
+      { body: ['#3b3a78', '#2a2656'], lit: 'rgba(185,205,255,0.16)', snow: '#dfe6ff', snowShade: '#9ea8dc', glow: 'rgba(255,110,60,0.22)', side: -1 },
+      rng,
+    );
+    // the volcano: centred where the slow parallax keeps it in view for the whole level
+    const vx = 300;
+    const top = 118;
+    const cone = (x: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x - 390, h);
+      ctx.quadraticCurveTo(x - 160, 230, x - 74, top + 6);
+      ctx.lineTo(x - 52, top);
+      ctx.lineTo(x - 30, top + 10);
+      ctx.lineTo(x - 8, top + 4);
+      ctx.lineTo(x + 18, top + 12);
+      ctx.lineTo(x + 44, top + 2);
+      ctx.lineTo(x + 74, top + 8);
+      ctx.quadraticCurveTo(x + 160, 230, x + 390, h);
+      ctx.closePath();
+    };
+    wrapDraw(w, vx, 400, (x) => {
+      const crack = makeRng(103);
+      // smoke plume behind the rim, lit orange from the crater and blue-grey by the moon
+      for (let i = 0; i < 22; i++) {
+        const u = i / 21;
+        const px = x + Math.sin(u * 3.2) * 34 + u * 170 + (crack() - 0.5) * 28;
+        const py = top - 4 - u * 125 + (crack() - 0.5) * 10;
+        const r = 22 + u * 48;
+        // soft moonlit body, then the crater's warm light on its underside
+        ctx.fillStyle = radial(ctx, px, py, 0, r, [[0, `rgba(118,116,168,${0.36 - u * 0.2})`], [0.6, `rgba(110,108,160,${0.24 - u * 0.14})`], [1, 'rgba(100,100,150,0)']]);
+        ctx.fillRect(px - r, py - r, r * 2, r * 2);
+        const wr = r * 0.8;
+        ctx.fillStyle = radial(ctx, px, py + r * 0.3, 0, wr, [[0, `rgba(230,110,70,${0.42 * (1 - u) ** 1.5})`], [1, 'rgba(230,100,60,0)']]);
+        ctx.fillRect(px - wr, py + r * 0.3 - wr, wr * 2, wr * 2);
+      }
+      cone(x);
+      ctx.fillStyle = linear(ctx, 0, top, 0, h, [[0, '#1d1838'], [0.6, '#2a2148'], [1, '#3a2850']]);
+      ctx.fill();
+      ctx.save();
+      cone(x);
+      ctx.clip();
+      // moonlit left flank
+      ctx.beginPath();
+      ctx.moveTo(x - 60, top);
+      ctx.lineTo(x - 400, h);
+      ctx.lineTo(x - 60, h);
+      ctx.quadraticCurveTo(x - 90, 250, x - 40, top);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(170,190,255,0.1)';
+      ctx.fill();
+      // lava rivers spilling from the crater
+      for (const [dx, len, dir] of [[-40, 200, -1], [-12, 150, -0.4], [22, 240, 0.6], [50, 170, 1]]) {
+        lavaCrack(ctx, x + dx, top + 8, len, dir * 0.9, crack, 0.9, true, 0.6);
+      }
+      ctx.fillStyle = linear(ctx, 0, h * 0.5, 0, h, [[0, 'rgba(255,90,40,0)'], [1, 'rgba(255,100,50,0.28)']]);
+      ctx.fillRect(x - 400, 0, 800, h);
+      ctx.restore();
+      // crater glow
+      ctx.fillStyle = radial(ctx, x, top + 8, 4, 120, [[0, 'rgba(255,240,180,0.9)'], [0.18, 'rgba(255,140,50,0.6)'], [0.5, 'rgba(255,80,30,0.18)'], [1, 'rgba(255,60,20,0)']]);
+      ctx.fillRect(x - 130, top - 120, 260, 240);
+    });
+    // violet haze where the range meets the valley
+    ctx.fillStyle = linear(ctx, 0, h * 0.62, 0, h, [[0, 'rgba(90,50,110,0)'], [1, 'rgba(110,60,120,0.5)']]);
+    ctx.fillRect(0, 0, w, h);
+  }, 1);
+
+  const mid = paintWorld(1500, 320, (ctx, w, h) => {
+    const rng = makeRng(111);
+    const cracks = makeRng(112);
+    const peaks: Peak[] = [];
+    for (let x = 30; x < w; x += 95 + rng() * 120) peaks.push({ x, top: 50 + rng() * 150, half: 85 + rng() * 75 });
+    mountainRange(
+      ctx,
+      w,
+      h,
+      peaks,
+      {
+        body: ['#2c2556', '#191433'],
+        lit: 'rgba(150,170,255,0.14)',
+        glow: 'rgba(255,90,30,0.42)',
+        side: -1,
+        detail: (x, p) => {
+          if (cracks() < 0.4) lavaCrack(ctx, x + (cracks() - 0.5) * p.half * 0.5, p.top + (h - p.top) * (0.3 + cracks() * 0.2), (h - p.top) * 0.75, cracks() < 0.5 ? -0.5 : 0.5, cracks, 0.75, true, 0.8);
+        },
+      },
+      rng,
+    );
+    ctx.fillStyle = linear(ctx, 0, h * 0.55, 0, h, [[0, 'rgba(255,90,40,0)'], [1, 'rgba(255,110,50,0.3)']]);
+    ctx.fillRect(0, 0, w, h);
   }, 1.5);
+
   const near = paintWorld(1200, 260, (ctx, w, h) => {
     const rng = makeRng(121);
-    const f = ridgeLine(w, 210, 40, 6, 121);
-    fillSilhouette(ctx, w, h, f, '#0c0a18');
-    for (let i = 0; i < 12; i++) {
-      const x = rng() * w;
-      const sh = 50 + rng() * 140;
-      wrapDraw(w, x, 26, (xx) => {
-        ctx.beginPath();
-        ctx.moveTo(xx - 16, f(xx) + 6);
-        ctx.lineTo(xx - 2, f(xx) - sh);
-        ctx.lineTo(xx + 16, f(xx) + 6);
-        ctx.closePath();
-        ctx.fillStyle = '#0c0a18';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(xx - 2, f(xx) - sh);
-        ctx.lineTo(xx + 16, f(xx) + 6);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255,110,40,0.45)';
-        ctx.stroke();
+    const f = ridgeLine(w, 222, 26, 6, 121);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 150, 0, h, [[0, '#17122c'], [1, '#0b0916']]));
+    // basalt column clusters: hexagonal prisms with moonlit left facets and glowing seams at the base
+    const clusters = 5;
+    for (let c = 0; c < clusters; c++) {
+      const cx = (c + 0.2 + rng() * 0.6) * (w / clusters);
+      const n = 4 + Math.floor(rng() * 4);
+      const cw = 12 + rng() * 6;
+      const peakH = 36 + rng() * 64;
+      const lean = (rng() - 0.5) * 1.2; // clusters slope like a broken causeway
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const t = Math.max(0, 1 - Math.abs(u - 0.5 - lean * 0.3) * 1.8);
+        const xx0 = cx + (i - n / 2) * cw;
+        const colH = 12 + t * peakH * (0.55 + rng() * 0.6) + rng() * 10;
+        const tilt = (rng() - 0.5) * 6;
+        wrapDraw(w, xx0 + cw / 2, cw, (xs) => {
+          const x0 = xs - cw / 2;
+          const base = f(xs) + 10;
+          const y0 = base - colH;
+          // body: lit left facet, dark right facet
+          ctx.beginPath();
+          ctx.moveTo(x0, base);
+          ctx.lineTo(x0, y0 + tilt);
+          ctx.lineTo(x0 + cw, y0 - tilt);
+          ctx.lineTo(x0 + cw, base);
+          ctx.closePath();
+          ctx.fillStyle = linear(ctx, 0, y0, 0, base, [[0, '#1d1838'], [1, '#100c20']]);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(x0, base);
+          ctx.lineTo(x0, y0 + tilt);
+          ctx.lineTo(x0 + cw * 0.36, y0 + tilt * 0.3);
+          ctx.lineTo(x0 + cw * 0.36, base);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(150,165,240,0.13)';
+          ctx.fill();
+          // top cap
+          ctx.beginPath();
+          ctx.moveTo(x0, y0 + tilt);
+          ctx.lineTo(x0 + cw * 0.36, y0 + tilt * 0.3 - 3);
+          ctx.lineTo(x0 + cw, y0 - tilt);
+          ctx.lineTo(x0 + cw * 0.64, y0 - tilt * 0.3 + 3);
+          ctx.closePath();
+          ctx.fillStyle = '#3a3670';
+          ctx.fill();
+          // seam and moon rim
+          ctx.fillStyle = 'rgba(5,4,12,0.8)';
+          ctx.fillRect(x0 + cw - 1, y0 - tilt, 1.2, base - y0 + tilt);
+          ctx.fillStyle = 'rgba(180,195,255,0.38)';
+          ctx.fillRect(x0, y0 + tilt, 1.4, Math.min(40, colH * 0.5));
+        });
+      }
+      // a lava seam glowing between the columns' feet
+      const gx = cx - cw * 0.5;
+      wrapDraw(w, gx, 90, (xx) => {
+        ctx.fillStyle = radial(ctx, xx, f(xx) + 14, 2, 80, [[0, 'rgba(255,200,110,0.75)'], [0.3, 'rgba(255,110,40,0.35)'], [1, 'rgba(255,80,30,0)']]);
+        ctx.fillRect(xx - 90, f(xx) - 70, 180, 120);
       });
     }
+    // embers of light rising from the lava below
+    ctx.fillStyle = linear(ctx, 0, h * 0.5, 0, h, [[0, 'rgba(255,90,40,0)'], [1, 'rgba(255,100,45,0.32)']]);
+    ctx.fillRect(0, 0, w, h);
   }, 1.5);
   return [
     { canvas: far, w: 2200, h: 440, baseY: 10, parallax: 0.05, z: -90 },

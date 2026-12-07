@@ -625,6 +625,7 @@ export class Game {
     for (let i = 0; i < frame && i < masks.length; i++) this.stepWorld(maskToInput(masks[i]));
     this.renderer.snapCamera();
     this.renderer.fx?.clear();
+    this.renderer.level?.settle(this.world);
     this.ui.hideBanner();
     this.frozen = true;
   }
