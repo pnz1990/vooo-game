@@ -66,6 +66,7 @@ export class Game {
   private touchSeen = false;
   /** freezes the simulation (used for screenshots); rendering continues */
   frozen = false;
+  private lastDt = 1 / 60;
 
   constructor(readonly canvas: HTMLCanvasElement, root: HTMLElement) {
     this.save = loadSave(LEVEL_COUNT);
@@ -467,6 +468,7 @@ export class Game {
     requestAnimationFrame((t) => this.frame(t));
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
+    this.lastDt = dt;
     if (dt > 0) this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05;
 
     if (this.mode !== 'playing') this.input.pollPad();
@@ -563,20 +565,41 @@ export class Game {
 
   // ------------------------------------------------------------------ test hook: deterministic tape replay
 
-  runTape(tape: Tape, speed = 8): Promise<TapeResult> {
+  runTape(tape: Tape, speed = 8, from = 0): Promise<TapeResult> {
     return new Promise((resolve) => {
       this.run = { lives: PLAYER.startLives, score: 0, cheat: false, startScore: 0 };
       this.startLevel(tape.level, { instant: true });
-      this.tapeRun = { masks: decodeTape(tape), i: 0, speed, resolve };
+      this.frozen = false;
+      const masks = decodeTape(tape);
+      // fast-forward silently to the starting frame (used to film a specific moment)
+      for (let i = 0; i < from && i < masks.length; i++) this.stepWorld(maskToInput(masks[i]));
+      if (from > 0) {
+        this.renderer.snapCamera();
+        this.renderer.fx?.clear();
+        this.ui.hideBanner();
+      }
+      this.tapeRun = { masks, i: Math.min(from, masks.length), speed, resolve };
     });
   }
 
   private runTapeFrame(): void {
     const t = this.tapeRun!;
-    for (let k = 0; k < t.speed && t.i < t.masks.length; k++) {
-      this.stepWorld(maskToInput(t.masks[t.i++]));
+    if (t.speed <= 1) {
+      // real time: same fixed-step accumulator as normal play, so motion is exactly what a player sees
+      this.acc += Math.min(0.1, this.lastDt);
+      let steps = 0;
+      while (this.acc >= DT && steps < 6 && t.i < t.masks.length) {
+        this.stepWorld(maskToInput(t.masks[t.i++]));
+        this.acc -= DT;
+        steps++;
+      }
+      this.renderer.interp.alpha = Math.max(0, Math.min(1, this.acc / DT));
+    } else {
+      for (let k = 0; k < t.speed && t.i < t.masks.length; k++) {
+        this.stepWorld(maskToInput(t.masks[t.i++]));
+      }
+      this.renderer.interp.alpha = 1;
     }
-    this.renderer.interp.alpha = 1;
     if (t.i >= t.masks.length) {
       const s = this.world.s;
       this.tapeRun = null;

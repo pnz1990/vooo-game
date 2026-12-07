@@ -160,6 +160,7 @@ export class HeroView {
         this.setFace('shout', 0.4);
         break;
       case 'land': {
+        this.spinT = 0;
         const k = Math.min(1, e.impact / 1100);
         this.sx.x = 1 + 0.28 * k;
         this.sy.x = 1 - 0.3 * k;

@@ -7,7 +7,7 @@ declare global {
     __VOOO__?: {
       game: Game;
       state(): Record<string, unknown>;
-      runTape(tape: Tape, speed?: number): ReturnType<Game['runTape']>;
+      runTape(tape: Tape, speed?: number, from?: number): ReturnType<Game['runTape']>;
       start(level: number): void;
       pause(): void;
       seek(tape: Tape, frame: number): void;
@@ -25,7 +25,7 @@ function boot(): void {
     window.__VOOO__ = {
       game,
       state: () => game.debugState(),
-      runTape: (tape, speed) => game.runTape(tape, speed),
+      runTape: (tape, speed, from) => game.runTape(tape, speed, from),
       start: (level) => game.startLevel(level, { instant: true }),
       pause: () => game.pause(),
       seek: (tape, frame) => game.seek(tape, frame),
