@@ -6,7 +6,8 @@ export type Sfx =
   | 'death' | 'respawn' | 'bossWake' | 'bossHit' | 'bossDefeat' | 'bossLand' | 'bossAttack'
   | 'shockwave' | 'explode' | 'missile' | 'throw' | 'gate' | 'slip' | 'crumble' | 'barrelSpawn'
   | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
-  | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen';
+  | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
+  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing';
 
 export interface PlayOpts {
   pan?: number;
@@ -552,6 +553,56 @@ export const RECIPES: Record<Sfx, Recipe> = {
       note(v, 'wood', 0, 0.48, 0.1, 0.7, p);
       noise(v, { at: 0.5, dur: 1.0, gain: 0.05, type: 'highpass', f: 5000, a: 0.3 });
       [72, 76, 79, 83, 86].forEach((m, i) => note(v, 'celesta', m, 0.55 + i * 0.06, 0.7, 0.3, p));
+    },
+  },
+  itemGet: {
+    gain: 0.95, rev: 0.5, vip: true, duck: [0.1, 3.4],
+    play(v, p) {
+      // VOOO's treasure motif: a held suspension that climbs and blooms into a bright major chord
+      const mel: [number, number, number][] = [[67, 0, 0.18], [72, 0.2, 0.18], [74, 0.4, 0.18], [79, 0.6, 0.5], [77, 1.15, 0.16], [79, 1.33, 0.16], [84, 1.52, 1.5]];
+      for (const [m, at, d] of mel) {
+        note(v, 'flute', m, at, d, 0.8, p);
+        note(v, 'glock', m + 12, at, d + 0.25, 0.22, p);
+      }
+      for (const m of [55, 62, 67]) note(v, 'pad', m, 0, 1.1, 0.35, p);
+      for (const m of [60, 64, 67, 72, 76]) note(v, 'pad', m, 1.52, 1.7, 0.42, p);
+      [72, 76, 79, 84, 88, 91, 96].forEach((m, i) => note(v, 'harp', m, 1.5 + i * 0.045, 0.9, 0.42, p));
+      note(v, 'bass', 43, 0, 1.1, 0.55, p);
+      note(v, 'bass', 36, 1.52, 1.7, 0.75, p);
+      noise(v, { at: 1.45, dur: 1.6, gain: 0.035, type: 'highpass', f: 7000, a: 0.25 });
+    },
+  },
+  sling: {
+    gain: 0.9, jitter: 0.05, gap: 0.04,
+    play(v, p) {
+      // a rubber band twang and the whoosh of the pebble
+      tone(v, { dur: 0.16, f: 190 * p, f1: 95 * p, type: 'triangle', gain: 0.22, a: 0.002, vib: [38, 60] });
+      noise(v, { dur: 0.14, gain: 0.12, f: 1800, f1: 5200, q: 1.6, a: 0.01 });
+    },
+  },
+  pebbleHit: {
+    gain: 1, jitter: 0.06, gap: 0.03,
+    play(v, p) {
+      note(v, 'wood', 0, 0, 0.08, 0.8, 1.3 * p);
+      tone(v, { dur: 0.07, f: 1300 * p, f1: 500 * p, type: 'sine', gain: 0.14, a: 0.001 });
+    },
+  },
+  pebbleTink: {
+    gain: 0.8, jitter: 0.08, gap: 0.05,
+    play(v, p) {
+      tone(v, { dur: 0.12, f: 2400 * p, f1: 2200 * p, type: 'sine', gain: 0.1, a: 0.001 });
+      note(v, 'glock', 96, 0, 0.12, 0.2, p);
+    },
+  },
+  bellRing: {
+    gain: 0.95, rev: 0.55, vip: true,
+    play(v, p) {
+      // a big clear bell, then the cloud bridge puffing into place
+      note(v, 'bell', 76, 0, 1.6, 0.8, p);
+      note(v, 'bell', 83, 0.01, 1.3, 0.4, p);
+      note(v, 'bell', 88, 0.02, 1.0, 0.25, p);
+      noise(v, { at: 0.25, dur: 0.7, gain: 0.08, type: 'lowpass', f: 600, f1: 2400, a: 0.2, pink: true });
+      [79, 84, 88, 91].forEach((m, i) => note(v, 'celesta', m, 0.35 + i * 0.08, 0.5, 0.25, p));
     },
   },
   cheat: {

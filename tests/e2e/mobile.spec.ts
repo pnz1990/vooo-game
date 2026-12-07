@@ -66,3 +66,25 @@ test('the world map fits a landscape phone and works by touch', async ({ page })
   expect((await state(page)).level).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('the Slingshot button appears on phones once it is found, and fires', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page, true);
+  // not found yet: no button
+  await expect(page.locator('.touch [data-key=fire]')).toBeHidden();
+  // hand Vooo the slingshot as the chest would, and the button appears at once
+  await page.evaluate(() => {
+    const w = window.__VOOO__!.game.world;
+    w.s.abilities.slingshot = true;
+    w.emit({ t: 'itemGet', x: w.s.player.x, y: 0, item: 'slingshot' });
+    (window.__VOOO__!.game as any).handleEvents(w.events);
+  });
+  await expect(page.locator('.touch [data-key=fire]')).toBeVisible();
+  // a pebble is in flight right after the tap (it lives for 0.75 s of sim time)
+  await hold(page, 'fire', 3);
+  await expect.poll(async () => (await state(page)).pebbles, { timeout: 10_000 }).toBeGreaterThan(0);
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
+  expect(save.items.slingshot).toBe(true);
+  expect(errors).toEqual([]);
+});

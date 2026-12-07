@@ -14,6 +14,10 @@ const KEYS: Record<string, keyof InputFrame | undefined> = {
   KeyK: 'jump',
   ArrowDown: 'down',
   KeyS: 'down',
+  KeyX: 'fire',
+  KeyJ: 'fire',
+  ShiftLeft: 'fire',
+  ShiftRight: 'fire',
 };
 
 const ACTION_KEYS: Record<string, Action | undefined> = {
@@ -39,8 +43,10 @@ const ACTION_KEYS: Record<string, Action | undefined> = {
  */
 export class Input {
   private held = new Set<string>();
-  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false };
+  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false, fire: false };
   private actions: Action[] = [];
+  /** an Action tap shorter than one frame still fires once */
+  private fireLatch = false;
   private typed: string[] = [];
   private padPrev: boolean[] = [];
   /** set when a tape or test drives the game */
@@ -61,6 +67,7 @@ export class Input {
         if (e.key.length === 1) this.typed.push(e.key);
         if (this.typed.length > 8) this.typed.shift();
       }
+      if (KEYS[e.code] === 'fire' && !e.repeat) this.fireLatch = true;
       this.held.add(e.code);
     });
     target.addEventListener('keyup', (e) => this.held.delete(e.code));
@@ -72,7 +79,7 @@ export class Input {
   bindTouch(root: HTMLElement): void {
     const active = new Map<number, keyof InputFrame>();
     const update = () => {
-      this.touch.left = this.touch.right = this.touch.jump = this.touch.down = false;
+      this.touch.left = this.touch.right = this.touch.jump = this.touch.down = this.touch.fire = false;
       for (const k of active.values()) this.touch[k] = true;
       root.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => el.classList.toggle('on', this.touch[el.dataset.key as keyof InputFrame]));
     };
@@ -92,6 +99,7 @@ export class Input {
         // pointer already gone (or synthetic); the press still counts
       }
       active.set(e.pointerId, k);
+      if (k === 'fire') this.fireLatch = true;
       update();
     });
     root.addEventListener('pointermove', (e) => {
@@ -112,7 +120,7 @@ export class Input {
   }
 
   private pad(): InputFrame & { pause: boolean; confirm: boolean; back: boolean } {
-    const none = { left: false, right: false, jump: false, down: false, pause: false, confirm: false, back: false };
+    const none = { left: false, right: false, jump: false, down: false, fire: false, pause: false, confirm: false, back: false };
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
       if (!gp) continue;
@@ -124,6 +132,7 @@ export class Input {
         right: ax > 0.35 || b(15),
         jump: b(0) || b(1) || b(12),
         down: ay > 0.6 || b(13),
+        fire: b(2) || b(3) || b(5),
         pause: b(9),
         confirm: b(0),
         back: b(1),
@@ -144,6 +153,12 @@ export class Input {
   }
 
   /** Current control state for one simulation step. */
+  private takeFireLatch(): boolean {
+    const f = this.fireLatch;
+    this.fireLatch = false;
+    return f;
+  }
+
   frame(): InputFrame {
     if (this.override) return this.override;
     const k = (name: keyof InputFrame) => {
@@ -156,6 +171,7 @@ export class Input {
       right: k('right') || this.touch.right || p.right,
       jump: k('jump') || this.touch.jump || p.jump,
       down: k('down') || this.touch.down || p.down,
+      fire: this.takeFireLatch() || k('fire') || !!this.touch.fire || !!p.fire,
     };
   }
 

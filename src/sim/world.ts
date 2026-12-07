@@ -9,6 +9,7 @@ import { createEnemy, updateEnemies } from './enemies';
 import { createBoss, updateBosses } from './bosses';
 import { updateBarrelSpawners, updateExplosions, updateProjectiles } from './projectiles';
 import { interactions, updateArena, updateCheckpoints, updateContainer } from './interactions';
+import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot } from './items';
 import { settlePlayer, updatePlayer } from './player';
 import {
   NO_ABILITIES,
@@ -109,6 +110,11 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     container: null,
     cutscene: null,
     containerAvailable: opts.containerAvailable ?? true,
+    ...initItems(level, abilities),
+    pebbles: [],
+    fireCooldown: 0,
+    prevFire: false,
+    itemsFound: [],
     arenaActive: false,
     arenaCleared: level.bosses.length === 0,
     gateLeftClosed: false,
@@ -172,6 +178,12 @@ export class World implements CollisionWorld {
     this.level.crumbles.forEach((def, i) => {
       if (s.crumbles[i].stage === 'fallen') return;
       d.push({ id: def.id, kind: 'crumble', x: def.x, y: def.y, w: def.w, h: def.h, oneway: true, surfaceVx: 0 });
+    });
+    // cloud bridges summoned by bells
+    this.level.bells.forEach((def, i) => {
+      if (!s.bells[i].rung) return;
+      const b = def.bridge;
+      d.push({ id: def.id, kind: 'platform', x: b.x, y: b.y, w: b.w, h: b.h, oneway: true, surfaceVx: 0 });
     });
   }
 
@@ -413,9 +425,12 @@ export class World implements CollisionWorld {
     if (s.cutscene) {
       // the world holds its breath while Vooo raises a Heart Container
       s.cutscene.timer -= DT;
+      // the opened chest keeps animating while everything else holds still
+      for (const c of s.chests) if (c.opened) c.t += DT;
       settlePlayer(this);
       if (s.cutscene.timer <= 0) s.cutscene = null;
       s.prevJump = input.jump;
+      s.prevFire = !!input.fire;
       return;
     }
     if (!s.complete && s.player.mode === 'play') s.levelTime += DT;
@@ -429,8 +444,12 @@ export class World implements CollisionWorld {
     updateBarrelSpawners(this);
     updateProjectiles(this);
     updateExplosions(this);
+    updateSlingshot(this, input);
+    updatePebbles(this);
+    updateBells(this);
     if (s.player.mode === 'play') {
       updateCheckpoints(this);
+      updateChests(this);
       interactions(this, input);
     }
     updateArena(this);

@@ -1,7 +1,9 @@
 import { LevelBuilder } from './builder';
 
-// Level 3: Cherry Grove. Lantern-lit orchard at twilight. Hopping cherry twins pop when they
-// hit you, and drifting leaf rafts carry VOOO across glowing lava ponds.
+// Level 3: Cherry Sky Showdown. Lantern-lit orchard islands above the clouds. Hopping Cherry Bombs
+// pop when they touch Vooo, drifting leaf rafts carry him across glowing ponds, and halfway through
+// a royal chest holds the Slingshot: the very next gulf can only be crossed by ringing a bell
+// with it, which summons a cloud bridge.
 export function level3() {
   const b = new LevelBuilder({
     id: 3,
@@ -18,7 +20,7 @@ export function level3() {
       [0, 1000],
       [1130, 1700],
       [2160, 2800],
-      [2950, 3600],
+      [3360, 3600],
       [3760, 4300],
       [4820, 5600],
       [5770, 6400],
@@ -46,19 +48,15 @@ export function level3() {
   b.plat(1880, 200, 100);
   b.coin(1930, 250);
 
-  b.enemy('cherry', 2400);
-  b.rock(2500, 64, 60);
-  b.enemy('cherry', 2650, 0, 1);
-  b.plat(2580, 150, 160);
-  b.coinRow(2600, 200, 3);
-  b.coinArc(2770, 2980, 60, 110, 5);
+  // the Slingshot: a royal chest just past the lantern, then a gulf only a cloud bridge can span
+  b.chest(2470, 0, { item: 'slingshot' });
+  b.rock(2580, 64, 60);
+  b.plat(2620, 150, 140);
+  b.coinRow(2640, 200, 3);
+  b.bell(3080, 250, 2800, 3360, 0);
+  b.coinRow(2880, 40, 9, 54);
 
-  b.plat(3080, 110, 150);
-  b.plat(3290, 210, 150);
-  b.enemy('cherry', 3320, 210);
-  b.enemy('cherry', 3140);
   b.enemy('cherry', 3460, 0, 1);
-  b.coinRow(3310, 260, 3);
   b.coinArc(3570, 3790, 60, 110, 5);
 
   b.rock(3900, 70, 70);

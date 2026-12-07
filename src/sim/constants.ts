@@ -49,7 +49,8 @@ export const PLAYER = {
   fallTime: 0.75, // pit or lava: time before Vooo is put back on safe ground
   respawnInvuln: 1.6,
   deathTime: 1.6, // knocked out: time before the Try again screen
-  containerTime: 2.6, // Heart Container pickup cutscene
+  containerTime: 2.6,
+  itemTime: 3.6, // Heart Container pickup cutscene
 } as const;
 
 export const SCORE = {

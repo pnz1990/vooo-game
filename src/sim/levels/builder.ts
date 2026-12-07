@@ -3,6 +3,7 @@ import type {
   Collider,
   ColliderKind,
   EnemyKind,
+  ItemId,
   LevelDef,
   MoverDef,
   SignDef,
@@ -45,6 +46,8 @@ export class LevelBuilder {
       coins: [],
       hearts: [],
       checkpoints: [],
+      chests: [],
+      bells: [],
       bosses: [],
       arena: { x0: meta.length - 1200, x1: meta.length - 300, respawnX: meta.length - 1100 },
       goal: { x: meta.length - 160, y: 0 },
@@ -177,6 +180,18 @@ export class LevelBuilder {
   }
 
   /** A checkpoint lantern standing on the surface at height y. */
+  /** A treasure chest standing on the ground at y. */
+  chest(x: number, y = 0, contents: { item?: ItemId; coins?: number; heart?: boolean } = {}): this {
+    this.def.chests.push({ id: this.nextId++, x, y, item: contents.item ?? null, coins: contents.coins ?? (contents.item ? 0 : 10), heart: !!contents.heart });
+    return this;
+  }
+
+  /** A slingshot bell at (x, y); ringing it makes a one-way cloud bridge from bx0 to bx1 with its top at by. */
+  bell(x: number, y: number, bx0: number, bx1: number, by: number): this {
+    this.def.bells.push({ id: this.nextId++, x, y, bridge: { x: bx0, y: by - 18, w: bx1 - bx0, h: 18 } });
+    return this;
+  }
+
   checkpoint(x: number, y = 0): this {
     this.def.checkpoints.push({ x, y });
     return this;

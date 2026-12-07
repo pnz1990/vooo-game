@@ -29,6 +29,16 @@ for (const level of [1, 2, 3, 4]) {
     await expect(page.locator('[data-screen=complete] .stat').first()).toContainText('Score');
     const st = await state(page);
     expect(st.screen).toBe('complete');
+    // equipment found on the way is the player's for good, and the bells it rang stay rung
+    const found = w.s.itemsFound;
+    expect(Object.entries(st.items).filter(([, v]) => v).map(([k]) => k)).toEqual(found);
+    expect(st.bells).toEqual(w.s.bells.map((b) => b.rung));
+    if (level === 3) {
+      expect(found).toEqual(['slingshot']);
+      expect(st.bells.every(Boolean)).toBe(true);
+      const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
+      expect(save.items.slingshot).toBe(true);
+    }
     const px = await canvasStats(page);
     expect(px.std).toBeGreaterThan(12);
     expect(px.colors).toBeGreaterThan(60);

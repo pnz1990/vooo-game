@@ -2,6 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { World } from '../../src/sim/world';
 import { PLAYER, SCORE } from '../../src/sim/constants';
 import { flatLevel, input, run } from '../helpers/flat';
+import { LevelBuilder } from '../../src/sim/levels/builder';
+import { SLING } from '../../src/sim/items';
+import { level3 } from '../../src/sim/levels/level3';
 import type { SimEvent } from '../../src/sim/types';
 
 const idle = input();
@@ -383,6 +386,121 @@ describe('Heart Containers', () => {
     expect(w.s.complete).toBe(true);
     expect(w.s.container).toBeNull();
     expect(w.s.maxHearts).toBe(3);
+  });
+});
+
+describe('treasure chests and the slingshot', () => {
+  const fire = input({ fire: true });
+  /** A level with a gulf from 1000 to 1560 that only a bell's cloud bridge spans. */
+  function gulf(withChest = true) {
+    const b = new LevelBuilder({ id: 0, name: 'Test', subtitle: '', theme: 'grove', length: 3000, enemySpeed: 70, seed: 1 });
+    b.terrain([[0, 1000], [1560, 3000]], 'lava');
+    b.spawn(100);
+    if (withChest) b.chest(400, 0, { item: 'slingshot' });
+    b.bell(1280, 250, 1000, 1560, 0);
+    return b.build();
+  }
+
+  test('walking into a royal chest opens it, plays the item cutscene and grants the slingshot', () => {
+    const w = new World(gulf());
+    expect(w.s.abilities.slingshot).toBe(false);
+    const ev = rightUntil(w, 200, (e) => e.t === 'itemGet');
+    const open = ev.find((e) => e.t === 'chestOpen');
+    expect(open && open.t === 'chestOpen' && open.item).toBe('slingshot');
+    expect(ev.some((e) => e.t === 'itemGet')).toBe(true);
+    expect(w.s.abilities.slingshot).toBe(true);
+    expect(w.s.itemsFound).toEqual(['slingshot']);
+    expect(w.s.cutscene?.kind).toBe('item');
+    // the world is frozen while Vooo holds it up: holding right does not move him
+    const x = w.s.player.x;
+    run(w, 60, right);
+    expect(Math.abs(w.s.player.x - x)).toBeLessThan(2);
+    run(w, Math.ceil(PLAYER.itemTime * 60), idle);
+    expect(w.s.cutscene).toBeNull();
+    run(w, 30, right);
+    expect(w.s.player.x).toBeGreaterThan(x + 20);
+  });
+
+  test('a chest whose item Vooo already owns starts open; an ordinary chest pays coins', () => {
+    const w = new World(gulf(), { abilities: { slingshot: true } });
+    expect(w.s.chests[0].opened).toBe(true);
+    const lvl = flatLevel((b) => b.chest(400, 0, { coins: 15, heart: true }));
+    const w2 = new World(lvl, { hearts: 2, maxHearts: 3 });
+    const ev = collect(w2, 150, right);
+    expect(ev.some((e) => e.t === 'chestOpen')).toBe(true);
+    expect(w2.s.coins).toBe(15);
+    expect(w2.s.hearts).toBe(3);
+    expect(w2.s.cutscene).toBeNull();
+  });
+
+  test('without the slingshot the Action button does nothing', () => {
+    const w = new World(flatLevel((b) => b.enemy('strawberry', 500)));
+    run(w, 5, idle);
+    run(w, 3, fire);
+    expect(w.s.pebbles.length).toBe(0);
+  });
+
+  test('a pebble auto-aims at the nearest enemy ahead and pops it, one shot per press', () => {
+    const w = new World(flatLevel((b) => b.enemy('strawberry', 480).enemy('strawberry', 900)), { abilities: { slingshot: true } });
+    run(w, 5, idle);
+    const ev: SimEvent[] = [];
+    // holding the button fires once, not continuously
+    for (let i = 0; i < 40; i++) {
+      w.step(fire);
+      ev.push(...w.events);
+    }
+    expect(ev.filter((e) => e.t === 'fire').length).toBe(1);
+    expect(ev.some((e) => e.t === 'pebbleHit' && e.what === 'enemy')).toBe(true);
+    expect(w.s.enemies[0].alive).toBe(false);
+    expect(w.s.enemies[1].alive).toBe(true);
+    expect(w.s.hits).toBe(0);
+  });
+
+  test('pebbles bounce off bosses without hurting them', () => {
+    const w = new World(flatLevel((b) => b.arena(300, 1500).boss({ kind: 'strawberry', x: 600, hp: 3 })), { abilities: { slingshot: true } });
+    const boss = w.s.bosses[0];
+    boss.mode = 'walk';
+    const ev = collect(w, 30, (i) => (i === 0 ? fire : idle));
+    expect(ev.some((e) => e.t === 'pebbleHit' && e.what === 'boss')).toBe(true);
+    expect(boss.hp).toBe(3);
+  });
+
+  test('the gulf cannot be crossed by jumping; ringing the bell summons a bridge Vooo can walk over', () => {
+    // best effort without the bridge: full run-up, jump at the very edge, double jump at the apex
+    const w = new World(gulf(false));
+    const p = w.s.player;
+    p.x = 700;
+    let ev: SimEvent[] = [];
+    for (let i = 0; i < 200; i++) {
+      const atEdge = p.x + p.w > 995;
+      const jump = atEdge && i % 2 === 0 ? true : p.vy < 30 && !p.grounded && w.s.player.jumps < 2;
+      w.step(input({ right: true, jump: atEdge ? jump : false }));
+      ev.push(...w.events);
+      if (ev.some((e) => e.t === 'fall' || e.t === 'hurt')) break;
+    }
+    expect(ev.some((e) => e.t === 'fall')).toBe(true);
+
+    // with the slingshot: stop at the edge, fire at the bell, walk across
+    const w2 = new World(gulf(false), { abilities: { slingshot: true } });
+    const p2 = w2.s.player;
+    p2.x = 900;
+    run(w2, 5, idle);
+    ev = collect(w2, 40, (i) => (i === 0 ? fire : idle));
+    expect(ev.some((e) => e.t === 'bellRing')).toBe(true);
+    expect(w2.s.bells[0].rung).toBe(true);
+    ev = collect(w2, 240, right);
+    expect(ev.some((e) => e.t === 'fall' || e.t === 'hurt')).toBe(false);
+    expect(p2.x).toBeGreaterThan(1600);
+    expect(p2.grounded).toBe(true);
+  });
+
+  test('Cherry Sky Showdown holds the slingshot before its bell gulf', () => {
+    const l = level3();
+    const chest = l.chests.find((c) => c.item === 'slingshot');
+    expect(chest).toBeTruthy();
+    expect(l.bells.length).toBeGreaterThan(0);
+    expect(chest!.x).toBeLessThan(l.bells[0].bridge.x);
+    expect(SLING.range).toBeGreaterThan(l.bells[0].x - l.bells[0].bridge.x);
   });
 });
 

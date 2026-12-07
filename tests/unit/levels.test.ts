@@ -66,6 +66,7 @@ for (const level of allLevels()) {
         const surfaces = level.colliders.concat(
           level.movers.map((m, i) => ({ ...world.s.movers[i], w: m.w, h: m.h, id: m.id, kind: 'mover' as const, oneway: true, surfaceVx: 0 })),
           level.crumbles.map((k) => ({ ...k, kind: 'crumble' as const, oneway: true, surfaceVx: 0 })),
+          level.bells.map((b) => ({ ...b.bridge, id: b.id, kind: 'platform' as const, oneway: true, surfaceVx: 0 })),
         );
         const reachable = surfaces.some(
           (s) => c.x > s.x - 260 && c.x < s.x + s.w + 260 && c.y - (s.y + s.h) < 243 + 58 && c.y > s.y + s.h - 40,
@@ -88,8 +89,25 @@ for (const level of allLevels()) {
             const p = m.path ? Math.min(m.path.ax, m.path.bx) : m.swing ? m.swing.px : 0;
             return p > x0 - 100 && p < x1 + 100;
           }).length +
-          level.crumbles.filter((c) => c.x < x1 && c.x + c.w > x0).length;
+          level.crumbles.filter((c) => c.x < x1 && c.x + c.w > x0).length +
+          // a bell's cloud bridge, as long as the slingshot is found earlier in the same level
+          level.bells.filter((b) => b.bridge.x <= x0 + 10 && b.bridge.x + b.bridge.w >= x1 - 10 && level.chests.some((c) => c.item === 'slingshot' && c.x < x0)).length;
         expect(helpers, `gap ${x0}-${x1} (${gap}) has no stepping stones`).toBeGreaterThan(0);
+      }
+    });
+
+    test('chests stand on solid ground and bells hang where the slingshot can reach them', () => {
+      for (const c of level.chests) {
+        expect(surfaceBelow(world, c.x + 30, c.y + 2, 6), `chest at ${c.x} floats`).toBeTruthy();
+        expect(solids.some((s) => overlaps({ x: c.x, y: c.y + 2, w: 60, h: 40 }, s)), `chest at ${c.x} is buried`).toBe(false);
+      }
+      for (const b of level.bells) {
+        const owner = level.chests.find((c) => c.item === 'slingshot' && c.x < b.x);
+        expect(owner, `bell at ${b.x} comes before any slingshot`).toBeTruthy();
+        // the bell is within auto-aim range of the edge Vooo shoots from
+        const edge = b.bridge.x;
+        expect(b.x - edge).toBeLessThan(560);
+        expect(b.y).toBeLessThan(b.bridge.y + 360);
       }
     });
 

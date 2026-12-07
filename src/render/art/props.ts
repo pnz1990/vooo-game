@@ -707,3 +707,227 @@ export function paintBubble(): HTMLCanvasElement {
     ctx.fill();
   });
 }
+
+/** Treasure chest body (no lid). Canvas 64 x 40; the chest stands on y = 40. `royal` is the special-item chest. */
+export function paintChestBody(royal: boolean): HTMLCanvasElement {
+  return paintWorld(64, 40, (ctx) => {
+    const wood = royal ? [[0, '#c46a3a'], [1, '#7a3218']] : [[0, '#c98a4a'], [1, '#7f4c22']];
+    roundRect(ctx, 3, 2, 58, 36, 5);
+    fillOutline(ctx, linear(ctx, 0, 2, 0, 38, wood as [number, string][]), OUTLINE, 2.4);
+    // planks
+    ctx.strokeStyle = 'rgba(60,25,10,0.35)';
+    ctx.lineWidth = 1.2;
+    for (const y of [14, 26]) {
+      ctx.beginPath();
+      ctx.moveTo(6, y);
+      ctx.lineTo(58, y);
+      ctx.stroke();
+    }
+    // metal bands
+    const metal = royal ? [[0, '#fff3a8'], [0.5, '#ffc93a'], [1, '#b0700a']] : [[0, '#e8e8f0'], [0.5, '#a8acbc'], [1, '#5c6074']];
+    for (const x of [10, 47]) {
+      roundRect(ctx, x, 2, 7, 36, 2);
+      fillOutline(ctx, linear(ctx, x, 0, x + 7, 0, metal as [number, string][]), OUTLINE, 1.4);
+    }
+    // lock plate
+    roundRect(ctx, 26, 4, 12, 14, 3);
+    fillOutline(ctx, linear(ctx, 0, 4, 0, 18, metal as [number, string][]), OUTLINE, 1.4);
+    ellipse(ctx, 32, 10, 2, 2);
+    ctx.fillStyle = OUTLINE;
+    ctx.fill();
+    ctx.fillRect(31.2, 10, 1.6, 4);
+  });
+}
+
+/** Chest lid, hinged along its bottom-back edge. Canvas 64 x 28 (hinge at the bottom). */
+export function paintChestLid(royal: boolean): HTMLCanvasElement {
+  return paintWorld(64, 28, (ctx) => {
+    const wood = royal ? [[0, '#e0884e'], [1, '#8f3c1c']] : [[0, '#dca066'], [1, '#8a5428']];
+    ctx.beginPath();
+    ctx.moveTo(2, 27);
+    ctx.lineTo(2, 14);
+    ctx.quadraticCurveTo(2, 2, 32, 2);
+    ctx.quadraticCurveTo(62, 2, 62, 14);
+    ctx.lineTo(62, 27);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 2, 0, 27, wood as [number, string][]), OUTLINE, 2.4);
+    const metal = royal ? [[0, '#fff3a8'], [0.5, '#ffc93a'], [1, '#b0700a']] : [[0, '#e8e8f0'], [0.5, '#a8acbc'], [1, '#5c6074']];
+    for (const x of [10, 47]) {
+      roundRect(ctx, x, 3.5, 7, 23.5, 2);
+      fillOutline(ctx, linear(ctx, x, 0, x + 7, 0, metal as [number, string][]), OUTLINE, 1.4);
+    }
+    gloss(ctx, 22, 9, 10, 2.5, 0, 0.45);
+    if (royal) {
+      ctx.fillStyle = '#fff6c0';
+      starPath(ctx, 32, 14, 5.5, 0.45, 5, -Math.PI / 2);
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+    }
+  });
+}
+
+/** Item icons for the treasure cutscene and the HUD. Canvas 80 x 80. */
+export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanvasElement {
+  return paintWorld(80, 80, (ctx) => {
+    if (item === 'slingshot') {
+      // Y-shaped wooden frame, a red rubber band and a pebble
+      ctx.lineCap = 'round';
+      const branch = (x0: number, y0: number, x1: number, y1: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = OUTLINE;
+        ctx.stroke();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = linear(ctx, x0 - 6, 0, x0 + 6, 0, [[0, '#d9a066'], [0.5, '#a86a34'], [1, '#6e4220']]);
+        ctx.stroke();
+      };
+      branch(40, 74, 40, 44);
+      branch(40, 46, 20, 14);
+      branch(40, 46, 60, 14);
+      // grip wrap
+      roundRect(ctx, 34, 54, 12, 14, 3);
+      fillOutline(ctx, linear(ctx, 0, 54, 0, 68, [[0, '#4a7fe0'], [1, '#2a4aa0']]), OUTLINE, 1.6);
+      // band and pouch
+      ctx.beginPath();
+      ctx.moveTo(19, 15);
+      ctx.quadraticCurveTo(40, 40, 61, 15);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#ff4f5a';
+      ctx.stroke();
+      ellipse(ctx, 40, 27, 6.5, 6.5);
+      fillOutline(ctx, radial(ctx, 38, 25, 1, 8, [[0, '#f0f2fa'], [1, '#7d8296']]), OUTLINE, 1.6);
+    } else if (item === 'windBoots') {
+      // a winged boot
+      ctx.beginPath();
+      ctx.moveTo(26, 12);
+      ctx.lineTo(46, 12);
+      ctx.lineTo(48, 46);
+      ctx.quadraticCurveTo(70, 48, 70, 62);
+      ctx.lineTo(70, 68);
+      ctx.lineTo(22, 68);
+      ctx.closePath();
+      fillOutline(ctx, linear(ctx, 0, 12, 0, 68, [[0, '#7fe6ff'], [1, '#2a7ad0']]), OUTLINE, 2.4);
+      roundRect(ctx, 20, 64, 52, 8, 3);
+      fillOutline(ctx, '#f4f0ff', OUTLINE, 1.8);
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(18 - i * 2, 28 + i * 8, 12 - i * 2, 4, -0.3, 0, Math.PI * 2);
+        fillOutline(ctx, '#ffffff', OUTLINE, 1.4);
+      }
+      gloss(ctx, 34, 26, 4, 9, 0, 0.6);
+    } else {
+      ellipse(ctx, 40, 40, 32, 32);
+      ctx.fillStyle = radial(ctx, 40, 40, 10, 33, [[0, 'rgba(160,230,255,0.15)'], [0.85, 'rgba(180,240,255,0.5)'], [1, 'rgba(220,250,255,0.9)']]);
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#8fe0ff';
+      ctx.stroke();
+      gloss(ctx, 28, 26, 9, 5, -0.7, 0.9);
+    }
+  });
+}
+
+/** A brass bell hanging from a little cloud. Canvas 72 x 90; the bell's centre is at (36, 52). */
+export function paintBell(): HTMLCanvasElement {
+  return paintWorld(72, 90, (ctx) => {
+    // cloud
+    for (const [x, y, r] of [[22, 14, 11], [36, 10, 14], [50, 14, 11]] as [number, number, number][]) {
+      ellipse(ctx, x, y, r, r * 0.8);
+      fillOutline(ctx, radial(ctx, x - 3, y - 4, 1, r, [[0, '#ffffff'], [1, '#d6e4ff']]), OUTLINE, 1.6);
+    }
+    ctx.beginPath();
+    ctx.moveTo(36, 20);
+    ctx.lineTo(36, 30);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    // bell
+    ctx.beginPath();
+    ctx.moveTo(22, 68);
+    ctx.bezierCurveTo(24, 58, 23, 34, 36, 32);
+    ctx.bezierCurveTo(49, 34, 48, 58, 50, 68);
+    ctx.quadraticCurveTo(52, 72, 56, 72);
+    ctx.lineTo(16, 72);
+    ctx.quadraticCurveTo(20, 72, 22, 68);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 20, 0, 52, 0, [[0, '#a86a0c'], [0.35, '#ffe27a'], [0.6, '#ffc232'], [1, '#9a5a08']]), OUTLINE, 2.2);
+    ellipse(ctx, 36, 76, 5, 5);
+    fillOutline(ctx, '#c8860e', OUTLINE, 1.6);
+    gloss(ctx, 30, 44, 3, 8, 0.1, 0.7);
+    // target rings so it reads as "shoot me"
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,80,90,0.95)';
+    ellipse(ctx, 36, 55, 7, 7);
+    ctx.stroke();
+    ellipse(ctx, 36, 55, 2.4, 2.4);
+    ctx.fillStyle = 'rgba(255,80,90,0.95)';
+    ctx.fill();
+  });
+}
+
+/** A fluffy cloud bridge segment, tileable in x. Canvas 128 x 40; the walking surface is at y = 12. */
+export function paintCloudBridge(): HTMLCanvasElement {
+  return paintWorld(128, 40, (ctx) => {
+    const puffs: [number, number, number][] = [[0, 20, 16], [24, 16, 15], [48, 21, 17], [72, 16, 15], [96, 20, 16], [120, 17, 15], [128, 20, 16]];
+    for (const [x, y, r] of puffs) {
+      ellipse(ctx, x, y, r, r * 0.85);
+      ctx.fillStyle = OUTLINE;
+      ctx.fill();
+    }
+    for (const [x, y, r] of puffs) {
+      ellipse(ctx, x, y, r - 2, r * 0.85 - 2);
+      ctx.fillStyle = radial(ctx, x - 4, y - 6, 1, r, [[0, '#ffffff'], [0.7, '#eef4ff'], [1, '#c8d8f8']]);
+      ctx.fill();
+    }
+  });
+}
+
+/** Slingshot pebble. Canvas 16 x 16. */
+export function paintPebble(): HTMLCanvasElement {
+  return paintWorld(16, 16, (ctx) => {
+    ellipse(ctx, 8, 8, 6, 5.5);
+    fillOutline(ctx, radial(ctx, 6, 6, 1, 8, [[0, '#ffffff'], [0.4, '#c8ccdc'], [1, '#6c7088']]), OUTLINE, 1.4);
+  });
+}
+
+/** The underside of an opened chest lid, seen standing up behind the chest. Canvas 64 x 34 (hinge at the bottom). */
+export function paintChestLidInside(royal: boolean): HTMLCanvasElement {
+  return paintWorld(64, 34, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(4, 33);
+    ctx.lineTo(2, 12);
+    ctx.quadraticCurveTo(4, 2, 32, 2);
+    ctx.quadraticCurveTo(60, 2, 62, 12);
+    ctx.lineTo(60, 33);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 2, 0, 33, royal ? [[0, '#7a3218'], [1, '#4a1a0c']] : [[0, '#7f4c22'], [1, '#4c2c12']]), OUTLINE, 2.4);
+    ctx.strokeStyle = royal ? '#ffcf4a' : '#b8bccb';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(8, 30);
+    ctx.lineTo(7, 13);
+    ctx.quadraticCurveTo(9, 7, 32, 7);
+    ctx.quadraticCurveTo(55, 7, 57, 13);
+    ctx.lineTo(56, 30);
+    ctx.stroke();
+  });
+}
+
+/** Light pouring out of an open chest. Canvas 64 x 20. */
+export function paintChestMouth(): HTMLCanvasElement {
+  return paintWorld(64, 20, (ctx) => {
+    ellipse(ctx, 32, 10, 28, 8);
+    ctx.fillStyle = radial(ctx, 32, 10, 1, 28, [[0, '#fffbe0'], [0.5, '#ffd86a'], [1, '#8a4a10']]);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+  });
+}

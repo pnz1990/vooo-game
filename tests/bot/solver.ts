@@ -13,6 +13,7 @@
 import { World } from '../../src/sim/world';
 import type { InputFrame, LevelDef, WorldState } from '../../src/sim/types';
 import { MASK, maskToInput } from './tape';
+import { slingTarget } from '../../src/sim/items';
 
 export interface SolveOptions {
   /** Base beam width. */
@@ -61,7 +62,7 @@ interface SNode {
   bucket: number;
 }
 
-const INPUTS: InputFrame[] = Array.from({ length: 16 }, (_, m) => maskToInput(m));
+const INPUTS: InputFrame[] = Array.from({ length: 32 }, (_, m) => maskToInput(m));
 
 /** Plain-data deep copy; much faster than structuredClone for the world state. */
 function deepCopy<T>(v: T): T {
@@ -106,7 +107,9 @@ function buildMacros(M: number) {
     return out;
   };
   const down = dirs.map((d) => fill(M, () => MASK.down | d));
-  return { fresh: combine(jumpsFresh), held: combine(jumpsHeld), down };
+  // slingshot: tap Action on the first frame (a fresh press every macro), standing or moving on
+  const fire = [MASK.right, 0].map((d) => fill(M, (i) => (i === 0 ? MASK.fire : 0) | d));
+  return { fresh: combine(jumpsFresh), held: combine(jumpsHeld), down, fire };
 }
 
 // ------------------------------------------------------------------ solver
@@ -146,9 +149,13 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     const s = w.s;
     const p = s.player;
     if (s.complete) return 1e12;
+    // a rung bell opens the way on: worth more than any distance gained before it
+    let rung = 0;
+    for (const b of s.bells) if (b.rung) rung++;
+    const gear = rung * 1200 + (s.abilities.slingshot ? 300 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
     if (!hasBosses || s.arenaCleared) return 4e6 + p.x + p.y * 0.02;
-    if (!s.arenaActive) return p.x + p.y * 0.02;
+    if (!s.arenaActive) return p.x + p.y * 0.02 + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
     if (removed >= totalHp) {
@@ -178,6 +185,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     for (const e of s.enemies) if (e.alive) alive++;
     k += alive;
     for (const c of s.crumbles) k += c.stage[0];
+    // equipment and bells change what is reachable: never merge states that differ in them
+    k += `${s.abilities.slingshot ? 'S' : ''}${s.bells.map((b) => (b.rung ? 1 : 0)).join('')}${s.pebbles.length}${s.cutscene ? 'C' : ''}`;
     if (s.arenaActive) {
       for (const b of s.bosses) k += `|${Math.round(b.x / 8)},${Math.round(b.y / 8)},${b.hp},${b.mode[0]}`;
       k += `|${s.rng}`;
@@ -210,7 +219,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     const p = s.player;
     const list = s.prevJump ? macros.held : macros.fresh;
     const onOneway = p.grounded && p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind);
-    const all = onOneway ? list.concat(macros.down) : list;
+    let all = onOneway ? list.concat(macros.down) : list;
+    if (s.abilities.slingshot && s.fireCooldown <= 0 && s.pebbles.length === 0 && slingTarget(node.w)) all = all.concat(macros.fire);
     for (let mi = 0; mi < all.length; mi++) {
       const masks = all[mi];
       const last = mi === all.length - 1;
@@ -423,6 +433,6 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
 /** Replay a mask tape on a fresh world. */
 export function replay(level: LevelDef, masks: ArrayLike<number>): World {
   const w = new World(level);
-  for (let i = 0; i < masks.length; i++) w.step(INPUTS[masks[i] & 15]);
+  for (let i = 0; i < masks.length; i++) w.step(INPUTS[masks[i] & 31]);
   return w;
 }

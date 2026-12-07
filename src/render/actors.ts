@@ -76,6 +76,8 @@ export class HeroView {
   private sy = new Spring();
   private turn = 1;
   private spinT = 0;
+  /** slingshot shot: the front arm snaps forward */
+  private fireT = 0;
   private blinkT = 2;
   private faceT = 0;
   private face: HeroFace = 'normal';
@@ -193,6 +195,13 @@ export class HeroView {
         break;
       case 'heartContainer':
         this.setFace('happy', 2.6);
+        break;
+      case 'itemGet':
+        this.setFace('happy', 3.6);
+        break;
+      case 'fire':
+        this.fireT = 0.22;
+        this.setFace('shout', 0.25);
         break;
       case 'respawn':
         this.death = null;
@@ -347,6 +356,13 @@ export class HeroView {
       this.runPhase -= (speed * dt) / 22;
     }
 
+    if (this.fireT > 0 && !world.s.cutscene && !this.death) {
+      // the shooting arm points straight at the target, the other draws back
+      this.fireT -= dt;
+      tArmF = 1.6;
+      tArmB = -0.5;
+      rate = Math.max(rate, 40);
+    }
     a.armF = damp(a.armF, tArmF, rate, dt);
     a.armB = damp(a.armB, tArmB, rate, dt);
     a.legF = damp(a.legF, tLegF, rate, dt);

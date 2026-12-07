@@ -252,6 +252,29 @@ export class Fx {
         this.flash = Math.max(this.flash, 0.25);
         this.flashColor.set('#fff0d0');
         break;
+      case 'chestOpen':
+        this.ring(e.x, e.y, '#ffe9a8', e.item ? 200 : 130, 0.6, 1.6);
+        this.stars(e.x, e.y + 10, e.item ? 22 : 12, e.item ? 360 : 260, '#ffe066');
+        if (!e.item && e.coins) this.popup(`+${e.coins} coins`, e.x, e.y + 50, '#ffd23f', 0.9);
+        break;
+      case 'itemGet':
+        this.flash = Math.max(this.flash, 0.18);
+        this.flashColor.set('#fff4d0');
+        this.ring(e.x, e.y + 40, '#fff4d0', 220, 0.8, 1.8);
+        break;
+      case 'fire':
+        this.dust(e.x, e.y - 20, -Math.sign(e.vx) * 40, 0.5);
+        break;
+      case 'pebbleHit':
+        this.ring(e.x, e.y, e.what === 'bell' ? '#ffe066' : '#ffffff', e.what === 'bell' ? 120 : 60, 0.3, 1.8);
+        if (e.what === 'boss' || e.what === 'wall') this.bossSpark(e.x, e.y);
+        else this.stars(e.x, e.y, 5, 200, '#ffffff');
+        break;
+      case 'bellRing':
+        this.ring(e.x, e.y, '#ffe9a8', 200, 0.7, 1.6);
+        this.stars(e.x, e.y, 14, 300, '#fff3b0');
+        this.addShake(0.15);
+        break;
       case 'death':
         this.addShake(0.55);
         this.stars(e.x, e.y, 10, 300, '#ffffff');

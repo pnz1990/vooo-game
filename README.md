@@ -14,6 +14,7 @@ or font files in the project.
 | Move (and walk the map) | Arrows or A / D | Stick or D-pad | Left and right buttons |
 | Jump, double jump | Space, W or Up | A | Big button |
 | Drop through a thin platform | Down or S | Down | Small button |
+| Fire the Slingshot (once found) | X, J or Shift | X or Y | Slingshot button |
 | Enter a world | Enter or Space | A | Play button |
 | Pause / back | P or Esc | Start | Pause button |
 | Mute | M | | Settings |
@@ -21,7 +22,8 @@ or font files in the project.
 Vooo starts with three hearts. Getting hit costs one, and falling into a pit or lava costs one and
 puts him back on the last safe ground. Lit lanterns are checkpoints: run out of hearts and you try
 again from the last one, with full hearts. Every boss leaves a Heart Container, a permanent extra
-heart. Psst: type `999` during a level.
+heart. Royal treasure chests hold new gear: the Slingshot is in Cherry Sky Showdown, and it aims
+by itself. Psst: type `999` during a level.
 
 ## The worlds
 

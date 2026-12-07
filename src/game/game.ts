@@ -11,6 +11,7 @@ import { UI, type ScreenId } from './ui';
 import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
 import { Overworld, type NodeInfo } from '../overworld/overworld';
+import { ITEM_INFO } from '../sim/items';
 import { WORLDS } from '../overworld/layout';
 import { unlockedCount } from './save';
 
@@ -318,6 +319,7 @@ export class Game {
       this.levelId = id;
       this.run.startScore = this.run.score;
       this.world = new World(getLevel(id), this.worldOptions(id));
+      this.ui.setFireButton(this.world.s.abilities.slingshot);
       this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
       this.acc = 0;
@@ -525,6 +527,29 @@ export class Game {
           this.ui.itemBanner('Heart Container', `Vooo's health grows to ${e.maxHearts} hearts!`);
           break;
         }
+        case 'chestOpen':
+          this.sfx('chestOpen', { pan: pan(e.x) });
+          if (!e.item && e.coins) this.sfx('coin', { pan: pan(e.x), combo: 6 });
+          break;
+        case 'itemGet': {
+          // equipment is Vooo's for good the moment he lifts it
+          this.save.items[e.item] = true;
+          writeSave(this.save);
+          this.sfx('itemGet');
+          const info = ITEM_INFO[e.item];
+          window.setTimeout(() => this.ui.itemBanner(info.name, info.text), 1300);
+          this.ui.setFireButton(this.world.s.abilities.slingshot);
+          break;
+        }
+        case 'fire':
+          this.sfx('sling', { pan: pan(e.x) });
+          break;
+        case 'pebbleHit':
+          this.sfx(e.what === 'boss' || e.what === 'wall' ? 'pebbleTink' : 'pebbleHit', { pan: pan(e.x) });
+          break;
+        case 'bellRing':
+          this.sfx('bellRing', { pan: pan(e.x) });
+          break;
         case 'death':
           this.sfx('death');
           this.audio.duckMusic(0.3, 0.1);
@@ -797,6 +822,12 @@ export class Game {
       knockedOut: s.knockedOut,
       hits: s.hits,
       knockouts: s.knockouts,
+      abilities: { ...s.abilities },
+      chests: s.chests.map((c) => c.opened),
+      bells: s.bells.map((b) => b.rung),
+      pebbles: s.pebbles.length,
+      cutscene: s.cutscene?.kind ?? null,
+      items: { ...this.save.items },
       errors: this.errors.slice(),
       steps: this.stepCount,
       fps: Math.round(this.fpsAvg),

@@ -16,7 +16,7 @@ arms, legs) with a simulated cloth cape.
 |---|---|---|---|
 | Move | Arrows / A D | Stick, D-pad | Left, right |
 | Jump (double, triple with Wind Boots) | Space, Z, W, Up | A | Jump |
-| Action: open chests, fire slingshot | X, J, K, Shift | X, B | Action |
+| Action: fire the slingshot | X, J, Shift | X, Y, RB | Action (appears once found) |
 | Drop through thin platforms | Down, S | Down | Down |
 | Pause | Esc, P | Start | Pause |
 
@@ -56,9 +56,11 @@ aim by hand.
 | Wind Boots (triple jump) | L5 Grape Jungle, before Grapezilla | tall vine walls right after the chest | Grapezilla, L6, L7 summit, secrets in L1 to L4 |
 | Protection Bubble | L7 Marshmallow Mountains, the summit reward | fills at every checkpoint and bubble flower | L8 and L9 |
 
-Ordinary chests hold coins or a heart. Special chests play a full sequence: approach, a prompt,
-the lid creaks open, warm light, the item rises, the acquisition melody plays, then the name
-and a one-line explanation appear.
+Chests open when Vooo walks into them (no button to remember). Ordinary chests hold coins and
+sometimes a heart. Royal chests (red and gold, glowing, rattling their lid) hold equipment and play
+a full sequence: the lid folds back, warm light pours out, the item rises out of the chest into
+Vooo's raised hands while the world holds still and the treasure melody plays, then the name and a
+one-line explanation appear. Equipment is saved the moment it is lifted.
 
 Earlier levels hide high ledges and sealed doors that only open with later items, so going back
 to old worlds is worth it.

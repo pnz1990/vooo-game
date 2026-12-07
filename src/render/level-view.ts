@@ -29,6 +29,14 @@ import {
   paintGate,
   paintGlow,
   paintHeartContainer,
+  paintChestBody,
+  paintChestLid,
+  paintChestLidInside,
+  paintChestMouth,
+  paintItem,
+  paintBell,
+  paintCloudBridge,
+  paintPebble,
   paintHeartPickup,
   paintLamp,
   paintLantern,
@@ -118,6 +126,9 @@ export class LevelView {
   private glowTex: THREE.Texture;
   private lanterns: { off: Sprite2D; on: Sprite2D; glow: Sprite2D; x: number; y: number; litT: number }[] = [];
   private container: { s: Sprite2D; glow: Sprite2D; rays: Sprite2D; shownT: number } | null = null;
+  private chests: { body: Sprite2D; lid: Sprite2D; inside: Sprite2D; mouth: Sprite2D; glow: Sprite2D; rays: Sprite2D; item: Sprite2D | null; royal: boolean }[] = [];
+  private bells: { bell: Sprite2D; ring: Sprite2D; bridge: THREE.Group; segs: Sprite2D[] }[] = [];
+  private pebbles: Sprite2D[] = [];
 
   constructor(
     readonly level: LevelDef,
@@ -302,6 +313,59 @@ export class LevelView {
       glow.visible = rays.visible = s2.visible = false;
       g.add(glow, rays, s2);
       this.container = { s: s2, glow, rays, shownT: 0 };
+    }
+
+    // treasure chests: royal ones hold equipment and glow softly until opened
+    for (const def of level.chests) {
+      const royal = !!def.item;
+      const body = new Sprite2D(this.cache.get('chest-body-' + royal, () => paintChestBody(royal)), 64, 40, { pivot: [0, 0] });
+      body.position.set(def.x - 2, def.y - 2, -0.3);
+      // the lid folds back: the closed lid shrinks into the hinge, then its underside rises behind
+      const lid = new Sprite2D(this.cache.get('chest-lid-' + royal, () => paintChestLid(royal)), 64, 28, { pivot: [0.5, 0] });
+      lid.position.set(def.x + 30, def.y + 34, -0.29);
+      const inside = new Sprite2D(this.cache.get('chest-in-' + royal, () => paintChestLidInside(royal)), 64, 34, { pivot: [0.5, 0] });
+      inside.position.set(def.x + 30, def.y + 32, -0.31);
+      inside.visible = false;
+      const mouth = new Sprite2D(this.cache.get('chest-mouth', paintChestMouth), 60, 18);
+      mouth.position.set(def.x + 30, def.y + 36, -0.295);
+      mouth.visible = false;
+      const glow = new Sprite2D(this.glowTex, 190, 150, { additive: true, color: new THREE.Color(royal ? '#ffd27a' : '#ffe9b0').multiplyScalar(royal ? 0.55 : 0.3) });
+      glow.position.set(def.x + 30, def.y + 30, -0.35);
+      const rays = new Sprite2D(this.cache.get('rays', paintRays), 260, 260, { additive: true, color: new THREE.Color('#ffe2a0').multiplyScalar(0.45) });
+      rays.position.set(def.x + 30, def.y + 40, -0.36);
+      rays.visible = false;
+      let item: Sprite2D | null = null;
+      if (def.item) {
+        item = new Sprite2D(this.cache.get('item-' + def.item, () => paintItem(def.item!)), 76, 76);
+        item.position.z = 6.3;
+        item.visible = false;
+      }
+      g.add(glow, rays, inside, body, mouth, lid);
+      if (item) g.add(item);
+      this.chests.push({ body, lid, inside, mouth, glow, rays, item, royal });
+    }
+
+    // slingshot bells and the cloud bridges they summon
+    for (const def of level.bells) {
+      const bell = new Sprite2D(this.cache.get('bell', paintBell), 72, 90, { pivot: [0.5, 52 / 90] });
+      bell.position.set(def.x, def.y, 0.6);
+      const ring = new Sprite2D(this.glowTex, 120, 120, { additive: true, color: new THREE.Color('#ffe07a').multiplyScalar(0.5) });
+      ring.position.set(def.x, def.y, 0.55);
+      const bridge = new THREE.Group();
+      const b = def.bridge;
+      bridge.position.set(b.x, b.y + b.h, 0.4);
+      const tex = this.cache.get('cloud-bridge', paintCloudBridge);
+      const n = Math.max(1, Math.ceil(b.w / 104));
+      const segs: Sprite2D[] = [];
+      for (let i = 0; i < n; i++) {
+        const sg = new Sprite2D(tex, 128, 40, { pivot: [0.5, 28 / 40] });
+        sg.position.set(((i + 0.5) / n) * b.w, 0, i * 0.001);
+        bridge.add(sg);
+        segs.push(sg);
+      }
+      bridge.visible = false;
+      g.add(ring, bell, bridge);
+      this.bells.push({ bell, ring, bridge, segs });
     }
 
     // decorations behind the play field
@@ -612,6 +676,111 @@ export class LevelView {
         ct.rays.opacity = cut ? 0.9 : 0.55;
       } else ct.shownT = 0;
     }
+
+    // treasure chests
+    this.level.chests.forEach((def, i) => {
+      const st = s.chests[i];
+      const v = this.chests[i];
+      if (!st || !v) return;
+      if (!st.opened) {
+        // a royal chest breathes light and its lid rattles now and then to invite Vooo
+        const hop = v.royal ? Math.max(0, Math.sin(time * 3.2)) ** 8 : 0;
+        v.lid.position.y = def.y + 34 + hop * 3;
+        v.lid.rotation.z = Math.sin(time * 40) * 0.04 * hop;
+        v.lid.visible = true;
+        v.lid.scale.y = 1;
+        v.inside.visible = v.mouth.visible = false;
+        v.glow.opacity = v.royal ? 0.65 + 0.25 * Math.sin(time * 2.4) : 0.35;
+        v.glow.visible = true;
+        v.rays.visible = false;
+        if (v.item) v.item.visible = false;
+        return;
+      }
+      // the lid creaks open over half a second, the light flares and fades
+      const t = st.t;
+      const open = Math.min(1, Math.max(0, (t - 0.05) / 0.45));
+      v.lid.rotation.z = 0;
+      v.lid.position.y = def.y + 34;
+      v.lid.visible = open < 0.5;
+      v.lid.scale.y = Math.max(0.01, 1 - open * 2);
+      v.inside.visible = open >= 0.5;
+      const back = Math.min(1, (open - 0.5) * 2);
+      v.inside.scale.y = Math.max(0.01, 1 - (1 - back) ** 3);
+      v.mouth.visible = true;
+      const flare = t < 4 ? Math.max(0, 1 - Math.abs(t - 0.6) / 1.2) : 0;
+      v.glow.visible = flare > 0.01 || t < 99;
+      v.glow.opacity = flare * 0.55;
+      v.rays.visible = v.royal && t < 4;
+      v.rays.opacity = flare * 0.5;
+      v.rays.rotation.z = time * 0.35;
+      v.rays.scale.setScalar(0.6 + flare * 0.6);
+      if (v.item) {
+        const cut = s.cutscene && s.cutscene.kind === 'item' ? s.cutscene : null;
+        v.item.visible = !!cut;
+        if (cut) {
+          // the item rises out of the chest, then Vooo holds it high
+          const p = s.player;
+          const k = Math.min(1, t / 1.1);
+          const sx = def.x + 30;
+          const sy = def.y + 30;
+          const hx = p.x + p.w / 2;
+          const hy = p.y + p.h + 46;
+          const e2 = k * k * (3 - 2 * k);
+          v.item.position.set(sx + (hx - sx) * e2, sy + (hy - sy) * e2 + Math.sin(k * Math.PI) * 40, 6.3);
+          v.item.scale.setScalar(0.5 + 0.5 * e2 + 0.04 * Math.sin(time * 6));
+          v.rays.position.set(v.item.position.x, v.item.position.y, 6.2);
+          v.rays.visible = true;
+          v.rays.opacity = 0.85;
+          v.glow.position.set(v.item.position.x, v.item.position.y, 6.1);
+          v.glow.visible = true;
+          v.glow.opacity = 0.9;
+        } else {
+          v.rays.position.set(def.x + 30, def.y + 40, -0.36);
+          v.glow.position.set(def.x + 30, def.y + 30, -0.35);
+        }
+      }
+    });
+
+    // bells swing when hit; the cloud bridge puffs in from the middle
+    this.level.bells.forEach((_def, i) => {
+      const st = s.bells[i];
+      const v = this.bells[i];
+      if (!st || !v) return;
+      if (!st.rung) {
+        v.bell.rotation.z = Math.sin(time * 1.6 + i) * 0.06;
+        v.ring.opacity = 0.35 + 0.25 * Math.sin(time * 4 + i);
+        v.bridge.visible = false;
+        return;
+      }
+      const t = st.t;
+      v.bell.rotation.z = Math.sin(t * 14) * 0.5 * Math.exp(-t * 1.6);
+      v.ring.opacity = 0.55 * Math.max(0, 1 - t / 0.9);
+      v.ring.scale.setScalar(1 + t * 1.1);
+      v.bridge.visible = true;
+      const n = v.segs.length;
+      v.segs.forEach((sg, k) => {
+        const delay = (Math.abs(k - (n - 1) / 2) / Math.max(1, n / 2)) * 0.35;
+        const u = Math.min(1, Math.max(0, (t - delay) / 0.3));
+        const pop = u < 1 ? u * (1 + 0.25 * Math.sin(u * Math.PI)) : 1 + 0.03 * Math.sin(time * 2 + k);
+        sg.scale.set(pop, pop, 1);
+        sg.opacity = Math.min(1, u * 1.5);
+      });
+    });
+
+    // slingshot pebbles
+    while (this.pebbles.length < s.pebbles.length) {
+      const pb = new Sprite2D(this.cache.get('pebble', paintPebble), 16, 16);
+      this.group.add(pb);
+      this.pebbles.push(pb);
+    }
+    this.pebbles.forEach((sp, i) => {
+      const pb = s.pebbles[i];
+      sp.visible = !!pb;
+      if (pb) {
+        sp.position.set(pb.x, pb.y, 5);
+        sp.rotation.z = -s.time * 20;
+      }
+    });
 
     // movers
     this.level.movers.forEach((def, i) => {

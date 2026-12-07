@@ -109,6 +109,30 @@ export interface Abilities {
 
 export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false };
 
+/** Equipment found in treasure chests. */
+export type ItemId = 'slingshot' | 'windBoots' | 'bubble';
+
+export interface ChestDef {
+  id: number;
+  /** left edge and ground level */
+  x: number;
+  y: number;
+  /** a special item, or an ordinary chest of coins (and maybe a heart) */
+  item: ItemId | null;
+  coins: number;
+  heart: boolean;
+}
+
+/** A bell target: hit it with the slingshot and its cloud bridge appears. */
+export interface BellDef {
+  id: number;
+  /** bell centre */
+  x: number;
+  y: number;
+  /** the one-way bridge that appears (its top surface is y + h) */
+  bridge: Rect;
+}
+
 export interface LevelDef {
   id: number;
   name: string;
@@ -129,6 +153,8 @@ export interface LevelDef {
   coins: { x: number; y: number }[];
   hearts: { x: number; y: number }[];
   checkpoints: CheckpointDef[];
+  chests: ChestDef[];
+  bells: BellDef[];
   bosses: BossSpawn[];
   arena: { x0: number; x1: number; respawnX: number };
   goal: { x: number; y: number };
@@ -263,10 +289,21 @@ export interface ExplosionState {
 }
 
 export interface CutsceneState {
-  kind: 'heartContainer';
+  kind: 'heartContainer' | 'item';
   timer: number;
   x: number;
   y: number;
+  /** for 'item': what Vooo is holding up */
+  item?: ItemId;
+}
+
+export interface PebbleState {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
 }
 
 export interface WorldState {
@@ -306,6 +343,15 @@ export interface WorldState {
   container: { x: number; y: number; taken: boolean; t: number } | null;
   cutscene: CutsceneState | null;
   containerAvailable: boolean;
+  /** per level chest: opened, seconds since opening */
+  chests: { opened: boolean; t: number }[];
+  /** per bell: rung, seconds since it rang (the bridge grows in) */
+  bells: { rung: boolean; t: number }[];
+  pebbles: PebbleState[];
+  fireCooldown: number;
+  prevFire: boolean;
+  /** Items picked up during this run (the game saves them). */
+  itemsFound: ItemId[];
   arenaActive: boolean;
   arenaCleared: boolean;
   gateLeftClosed: boolean;
@@ -323,6 +369,8 @@ export interface InputFrame {
   right: boolean;
   jump: boolean;
   down: boolean;
+  /** Action button: fires the slingshot. */
+  fire?: boolean;
 }
 
 export const NO_INPUT: InputFrame = { left: false, right: false, jump: false, down: false };
@@ -338,6 +386,11 @@ export type SimEvent =
   | { t: 'throw'; id: number; x: number; y: number }
   | { t: 'hurt'; x: number; y: number; cause: string; hearts: number }
   | { t: 'bubblePop'; x: number; y: number }
+  | { t: 'chestOpen'; x: number; y: number; item: ItemId | null; coins: number }
+  | { t: 'itemGet'; x: number; y: number; item: ItemId }
+  | { t: 'fire'; x: number; y: number; vx: number; vy: number }
+  | { t: 'pebbleHit'; x: number; y: number; what: 'enemy' | 'boss' | 'bell' | 'wall' }
+  | { t: 'bellRing'; x: number; y: number; id: number }
   | { t: 'bubbleOn'; x: number; y: number }
   | { t: 'fall'; x: number; y: number; cause: string }
   | { t: 'death'; x: number; y: number; cause: string }

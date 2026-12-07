@@ -131,6 +131,7 @@ export class UI {
       </div>
       <div class="pad-right">
         <button data-key="down" class="small" aria-label="Down"><i class="arrow d"></i></button>
+        <button data-key="fire" class="fire hidden" aria-label="Slingshot"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M16 30V17M16 17L8 5M16 17l8-12" fill="none" stroke="#7a4a22" stroke-width="4.5" stroke-linecap="round"/><path d="M8 6q8 9 16 0" fill="none" stroke="#2a1a2e" stroke-width="2"/><circle cx="16" cy="11" r="3.6" fill="#9aa0b4" stroke="#2a1a2e" stroke-width="1.5"/></svg></button>
         <button data-key="jump" class="big" aria-label="Jump"><i class="arrow u"></i></button>
       </div>`;
 
@@ -149,6 +150,11 @@ export class UI {
 
   setTouchVisible(v: boolean): void {
     this.touch.classList.toggle('hidden', !v);
+  }
+
+  /** The touch Action button only exists once Vooo owns the slingshot. */
+  setFireButton(v: boolean): void {
+    this.touch.querySelector('[data-key=fire]')!.classList.toggle('hidden', !v);
   }
 
   // ------------------------------------------------------------------ screens
@@ -277,6 +283,8 @@ export class UI {
           <div><b>Drop down</b><span>Hold Down on a thin platform.</span></div>
           <div><b>Bosses</b><span>Stomp the boss, then dodge while it recovers.</span></div>
           <div><b>Hearts</b><span>Every hit costs a heart. Small hearts refill them, and each boss leaves a Heart Container that adds one more for good.</span></div>
+          <div><b>Treasure</b><span>Walk into a chest to open it. Some hold new gear for Vooo!</span></div>
+          <div><b>Slingshot</b><span>Once you find it: X, J or Shift fires. It aims by itself.</span></div>
           <div><b>Checkpoints</b><span>Touch a lantern. If you run out of hearts you start again from there.</span></div>
           <div><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
           <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Start to pause.</span></div>
@@ -408,7 +416,10 @@ export class UI {
     else chip('Locked', 'dim');
     if (w.boss) chip(rec?.container ? 'Heart Container ♥' : 'Heart Container ?', rec?.container ? 'heart' : 'dim');
     else if (w.id === 7) chip('No boss: reach the summit', 'dim');
-    if (w.item) chip(`Treasure: ${w.item}`, 'item');
+    if (w.item) {
+      const id = ({ Slingshot: 'slingshot', 'Wind Boots': 'windBoots', 'Protection Bubble': 'bubble' } as const)[w.item as 'Slingshot'];
+      chip(id && s.items[id] ? `${w.item} ✓` : `Treasure: ${w.item}`, 'item');
+    }
     if (rec?.done && rec.best > 0) chip(`Best ${rec.best.toLocaleString()}`, 'dim');
     const thumb = m.querySelector('.mc-thumb')!;
     thumb.innerHTML = '';
