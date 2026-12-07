@@ -43,7 +43,7 @@ Psst: type `999` during a level.
 |---|---|
 | `npm test` | Unit tests for physics, every mechanic, every boss, level validation, audio, plus fuzz tests that drive each level with thousands of random frames and check invariants every frame (no NaNs, never inside a wall, score never goes down, determinism). |
 | `tests/bot` | A beam-search solver finished every level with zero deaths. Its input tapes are replayed on every test run. |
-| `npm run test:e2e` | Playwright runs the production build. It replays every solver tape inside the real game and checks the result matches the Node simulation frame for frame, then covers menus, pause, game over, cheat, saves, corrupted saves and touch controls on a phone viewport. |
+| `npm run test:e2e` | Playwright runs the production build. It replays every solver tape inside the real game and checks the result matches the Node simulation frame for frame, then covers menus, pause, game over, cheat, saves, corrupted saves, audio output and touch controls on a phone viewport. It also inspects the generated art pixel by pixel: every parallax layer must tile without a seam and no decor sprite may be clipped by its canvas. |
 
 CI runs all of it on every push, and only a green build is deployed to GitHub Pages.
 
