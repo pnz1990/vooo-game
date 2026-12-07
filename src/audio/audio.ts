@@ -1,0 +1,323 @@
+/**
+ * VOOO's Adventure audio engine. Every sound and note is synthesized at runtime with the
+ * Web Audio API: no audio files, no libraries.
+ *
+ * Safe everywhere: nothing touches `window` or `AudioContext` at import time, and every
+ * public method is a silent no-op when Web Audio is missing or refuses to start.
+ */
+import { DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from './core/bus';
+import { createEnv } from './core/env';
+import { isSampled, warm, type PresetName } from './core/voices';
+import { Track } from './music/sequencer';
+import { getSong, type MusicId } from './music/tracks';
+import { RECIPES, playSfx, type PlayOpts, type Sfx, type SfxEnv } from './sfx/sfx';
+
+export type { MusicId } from './music/tracks';
+export type { PlayOpts, Sfx } from './sfx/sfx';
+
+type Ctor = new (opts?: AudioContextOptions) => AudioContext;
+
+function audioContextCtor(): Ctor | null {
+  if (typeof globalThis === 'undefined') return null;
+  const g = globalThis as unknown as { AudioContext?: Ctor; webkitAudioContext?: Ctor };
+  return g.AudioContext ?? g.webkitAudioContext ?? null;
+}
+
+function isHidden(): boolean {
+  const d = (globalThis as { document?: { visibilityState?: string } }).document;
+  return d?.visibilityState === 'hidden';
+}
+
+const LOOKAHEAD = 0.12;
+const HIDDEN_LOOKAHEAD = 1.2;
+const TICK_MS = 25;
+const MAX_VOICES = 40;
+const DEFAULT_FADE = 0.8;
+/** Samples the SFX use, rendered ahead of time so the first coin does not hitch. */
+const SFX_WARM: [PresetName, number][] = [
+  ['glock', 79], ['glock', 84], ['glock', 86], ['glock', 88], ['glock', 91], ['glock', 92], ['glock', 93], ['glock', 95], ['glock', 96],
+  ['marimba', 72], ['marimba', 76], ['marimba', 79], ['marimba', 84], ['marimba', 88], ['marimba', 91],
+  ['kick', 0], ['taiko', 0], ['crash', 0], ['snare', 0], ['timp', 48], ['tom', 41], ['wood', 0], ['clank', 0],
+];
+
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private env: SfxEnv | null = null;
+  private failed = false;
+  private musicVol = DEFAULT_MUSIC_VOLUME;
+  private sfxVol = DEFAULT_SFX_VOLUME;
+  private isMuted = false;
+  private duckLevel = 1;
+  private appSuspended = false;
+  private resuming = false;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private wanted: MusicId | null = null;
+  private current: Track | null = null;
+  private fading: Track[] = [];
+  private lastPlayed = new Map<Sfx, number>();
+  private coinChain = 0;
+  private voices = 0;
+  private warmQueue: [PresetName, number][] = [];
+
+  constructor() {
+    // Intentionally empty: the AudioContext is created lazily in unlock().
+  }
+
+  /** Call from the first user gesture (click/key/touch). Creates/resumes the AudioContext. Safe to call repeatedly. */
+  unlock(): void {
+    try {
+      if (!this.ctx && !this.failed) this.init();
+      const ctx = this.ctx;
+      if (!ctx || this.appSuspended) return;
+      if (ctx.state !== 'running') this.resumeCtx();
+    } catch {
+      /* never throw */
+    }
+  }
+
+  play(s: Sfx, opts?: PlayOpts): void {
+    try {
+      const ctx = this.ctx;
+      const env = this.env;
+      if (!ctx || !env || this.isMuted || this.appSuspended) return;
+      if (ctx.state !== 'running' && !this.resuming) return;
+      const r = RECIPES[s];
+      if (!r) return;
+      const now = ctx.currentTime;
+      const last = this.lastPlayed.get(s) ?? -1;
+      if (r.gap && now - last < r.gap) return;
+      if (this.voices >= MAX_VOICES && !r.vip) return;
+      let extra = 1;
+      const o: PlayOpts = { ...(opts ?? {}) };
+      if (s === 'coin') {
+        // Quick coin trails climb a pentatonic scale instead of stacking the same note.
+        this.coinChain = now - last < 0.35 ? Math.min(this.coinChain + 1, 5) : 0;
+        extra = Math.pow(2, [0, 2, 4, 7, 9, 12][this.coinChain] / 12);
+        if (this.coinChain > 0) o.volume = (o.volume ?? 1) * 0.85;
+      }
+      this.lastPlayed.set(s, now);
+      this.voices++;
+      const v = playSfx(env, s, o, now + 0.005, extra, () => {
+        this.voices = Math.max(0, this.voices - 1);
+      });
+      if (!v) this.voices = Math.max(0, this.voices - 1);
+      if (r.duck) env.bus.autoDuck(r.duck[0], r.duck[1]);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  /** Crossfade to a music track (null = stop). Same id again = no-op. */
+  music(id: MusicId | null, fadeSeconds?: number): void {
+    try {
+      if (id === this.wanted) return;
+      this.wanted = id;
+      if (this.env) this.switchTo(id, fadeSeconds);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  setMusicVolume(v: number): void {
+    try {
+      this.musicVol = clamp01(v, DEFAULT_MUSIC_VOLUME);
+      this.env?.bus.setMusicVolume(this.musicVol);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  setSfxVolume(v: number): void {
+    try {
+      this.sfxVol = clamp01(v, DEFAULT_SFX_VOLUME);
+      this.env?.bus.setSfxVolume(this.sfxVol);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  setMuted(m: boolean): void {
+    try {
+      this.isMuted = !!m;
+      this.env?.bus.setMuted(this.isMuted);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  get muted(): boolean {
+    return this.isMuted;
+  }
+
+  /** Temporarily lower music (pause menu, level complete). amount 0..1, 0 = silent, 1 = full. */
+  duckMusic(amount: number, seconds = 0.25): void {
+    try {
+      this.duckLevel = clamp01(amount, 1);
+      this.env?.bus.duck(this.duckLevel, Number.isFinite(seconds) ? Math.max(0, seconds) : 0.25);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  /** Pause all audio (tab hidden). */
+  suspend(): void {
+    try {
+      this.appSuspended = true;
+      this.stopTimer();
+      const ctx = this.ctx;
+      if (ctx && ctx.state === 'running') ctx.suspend().catch(() => undefined);
+    } catch {
+      /* never throw */
+    }
+  }
+
+  /** Resume after suspend(). */
+  resume(): void {
+    try {
+      this.appSuspended = false;
+      if (!this.ctx) return;
+      this.resumeCtx();
+      this.startTimer();
+    } catch {
+      /* never throw */
+    }
+  }
+
+  // -------------------------------------------------------------------------
+
+  private init(): void {
+    const C = audioContextCtor();
+    if (!C) {
+      this.failed = true;
+      return;
+    }
+    let ctx: AudioContext;
+    try {
+      ctx = new C({ latencyHint: 'interactive' });
+    } catch {
+      try {
+        ctx = new C();
+      } catch {
+        this.failed = true;
+        return;
+      }
+    }
+    try {
+      this.env = createEnv(ctx, ctx.destination, { music: this.musicVol, sfx: this.sfxVol, muted: this.isMuted });
+    } catch {
+      this.failed = true;
+      try {
+        void ctx.close();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    this.ctx = ctx;
+    if (this.duckLevel !== 1) this.env.bus.duck(this.duckLevel, 0);
+    // iOS: a silent buffer started inside the gesture fully unlocks output.
+    try {
+      const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      /* ignore */
+    }
+    this.queueWarm(SFX_WARM);
+    if (this.wanted) this.switchTo(this.wanted, 0.05);
+    if (this.appSuspended) ctx.suspend().catch(() => undefined);
+    else this.startTimer();
+  }
+
+  private resumeCtx(): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+    this.resuming = true;
+    ctx
+      .resume()
+      .catch(() => undefined)
+      .then(() => {
+        this.resuming = false;
+      });
+  }
+
+  private switchTo(id: MusicId | null, fadeSeconds?: number): void {
+    const env = this.env;
+    const ctx = this.ctx ?? env?.ctx;
+    if (!env || !ctx) return;
+    const now = ctx.currentTime;
+    const fade = fadeSeconds !== undefined && Number.isFinite(fadeSeconds) ? Math.max(0, fadeSeconds) : DEFAULT_FADE;
+    const hadTrack = !!this.current;
+    if (this.current) {
+      this.current.fadeOut(now, fade);
+      this.fading.push(this.current);
+      this.current = null;
+    }
+    if (!id) return;
+    const song = getSong(id);
+    const queue: [PresetName, number][] = [];
+    for (const [p, set] of song.notes) for (const m of set) queue.push([p, m]);
+    this.queueWarm(queue);
+    const track = new Track(env, env.bus, song);
+    // Crossfade when replacing a track; from silence, come in quickly unless asked otherwise.
+    const fadeIn = hadTrack || fadeSeconds !== undefined ? fade : 0.05;
+    track.start(now + 0.06, fadeIn);
+    this.current = track;
+    track.schedule(now + LOOKAHEAD);
+  }
+
+  private queueWarm(list: [PresetName, number][]): void {
+    for (const item of list) if (isSampled(item[0])) this.warmQueue.push(item);
+  }
+
+  /** Render a few sample buffers per tick so warming never causes a long frame. */
+  private warmSome(): void {
+    const env = this.env;
+    if (!env || !this.warmQueue.length) return;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    while (this.warmQueue.length) {
+      const [p, m] = this.warmQueue.shift()!;
+      warm(env, p, m);
+      const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (t1 - t0 > 4) break;
+    }
+  }
+
+  private startTimer(): void {
+    if (this.timer !== null || !this.ctx) return;
+    this.timer = setInterval(() => this.tick(), TICK_MS);
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== null) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private tick(): void {
+    try {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const until = ctx.currentTime + (isHidden() ? HIDDEN_LOOKAHEAD : LOOKAHEAD);
+      this.current?.schedule(until);
+      for (const t of this.fading) t.schedule(until);
+      if (this.fading.length) {
+        const now = ctx.currentTime;
+        this.fading = this.fading.filter((t) => {
+          if (now < t.disposeAt) return true;
+          t.dispose();
+          return false;
+        });
+      }
+      this.warmSome();
+    } catch {
+      /* never throw from the timer */
+    }
+  }
+}
+
+function clamp01(v: number, fallback: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.min(1, Math.max(0, v));
+}

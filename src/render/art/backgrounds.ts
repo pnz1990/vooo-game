@@ -1,0 +1,656 @@
+// Parallax background layers, all painted procedurally. Every layer tiles horizontally.
+import type { Theme } from '../themes';
+import { makeRng } from '../../sim/rng';
+import {
+  OUTLINE,
+  ellipse,
+  fbm1,
+  fillOutline,
+  linear,
+  mix,
+  paintWorld,
+  radial,
+  roundRect,
+  shade,
+  type Ctx,
+} from '../paint';
+
+export interface LayerArt {
+  canvas: HTMLCanvasElement;
+  w: number; // tile width in world units
+  h: number; // height in world units
+  baseY: number; // world y of the bottom edge when the camera is at rest
+  parallax: number; // 0 = fixed to camera, 1 = moves with the world
+  z: number;
+}
+
+/** Horizontally tileable silhouette from fractal noise. */
+function ridgeLine(w: number, base: number, amp: number, freq: number, seed: number, sharp = 0, octaves = 5): (x: number) => number {
+  return (x: number) => {
+    const u = (x / w) * freq;
+    // make it tile: blend the noise at u and u - freq
+    const t = x / w;
+    const a = fbm1(u, seed, octaves);
+    const b = fbm1(u - freq, seed, octaves);
+    let v = a * (1 - t) + b * t;
+    if (sharp > 0) v = Math.pow(1 - Math.abs(v * 2 - 1), 1 + sharp) * 0.8 + v * 0.2;
+    return base - v * amp;
+  };
+}
+
+function fillSilhouette(ctx: Ctx, w: number, h: number, f: (x: number) => number, fill: string | CanvasGradient, step = 4): void {
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w; x += step) ctx.lineTo(x, f(x));
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function wrapDraw(w: number, x: number, r: number, draw: (x: number) => void): void {
+  draw(x);
+  if (x - r < 0) draw(x + w);
+  if (x + r > w) draw(x - w);
+}
+
+export function roundTree(ctx: Ctx, x: number, ground: number, s: number, c0: string, c1: string, trunk: string): void {
+  roundRect(ctx, x - 2.5 * s, ground - 18 * s, 5 * s, 18 * s, 2 * s);
+  ctx.fillStyle = trunk;
+  ctx.fill();
+  for (const [dx, dy, r] of [[0, -30, 14], [-10, -22, 10], [10, -22, 10], [0, -40, 9]] as const) {
+    ellipse(ctx, x + dx * s, ground + dy * s, r * s, r * s * 0.92);
+    ctx.fillStyle = radial(ctx, x + dx * s - r * s * 0.3, ground + dy * s - r * s * 0.4, 1, r * s * 1.2, [[0, c0], [1, c1]]);
+    ctx.fill();
+  }
+}
+
+export function cloudCanvas(seed: number, tint = '#ffffff', shadow = '#cfe4ff'): HTMLCanvasElement {
+  return paintWorld(220, 90, (ctx) => {
+    const rng = makeRng(seed);
+    const puffs: [number, number, number][] = [];
+    const n = 6 + Math.floor(rng() * 4);
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      puffs.push([30 + u * 160, 58 - Math.sin(u * Math.PI) * (16 + rng() * 14), 16 + Math.sin(u * Math.PI) * 18 + rng() * 6]);
+    }
+    for (const [x, y, r] of puffs) {
+      ellipse(ctx, x, y + 6, r, r * 0.9);
+      ctx.fillStyle = shadow;
+      ctx.fill();
+    }
+    for (const [x, y, r] of puffs) {
+      ellipse(ctx, x, y, r, r * 0.9);
+      ctx.fillStyle = radial(ctx, x - r * 0.3, y - r * 0.5, 1, r * 1.3, [[0, '#ffffff'], [1, tint]]);
+      ctx.fill();
+    }
+    ctx.fillStyle = shadow;
+    roundRect(ctx, 22, 62, 176, 14, 7);
+    ctx.fill();
+  }, 1.5);
+}
+
+
+interface Peak {
+  x: number;
+  top: number;
+  half: number;
+}
+
+/** Cartoon mountain range: two-tone faceted peaks with zigzag snow caps. Tiles horizontally. */
+function mountainRange(
+  ctx: Ctx,
+  w: number,
+  h: number,
+  peaks: Peak[],
+  c: { body: [string, string]; lit: string; snow?: string; snowShade?: string; glow?: string },
+  rng: () => number,
+): void {
+  const sorted = [...peaks].sort((a, b) => a.top - b.top); // tallest first, smaller ones in front
+  for (const p of sorted) {
+    const cap = (h - p.top) * (0.22 + rng() * 0.1);
+    const jag = Array.from({ length: 7 }, () => rng());
+    for (const ox of [-w, 0, w]) {
+      const x = p.x + ox;
+      if (x + p.half < 0 || x - p.half > w) continue;
+      const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(x - p.half, h);
+        ctx.quadraticCurveTo(x - p.half * 0.42, p.top + (h - p.top) * 0.3, x - 6, p.top + 4);
+        ctx.quadraticCurveTo(x, p.top - 2, x + 6, p.top + 4);
+        ctx.quadraticCurveTo(x + p.half * 0.42, p.top + (h - p.top) * 0.3, x + p.half, h);
+        ctx.closePath();
+      };
+      path();
+      ctx.fillStyle = linear(ctx, 0, p.top, 0, h, [[0, c.body[0]], [1, c.body[1]]]);
+      ctx.fill();
+      ctx.save();
+      path();
+      ctx.clip();
+      // lit face on the sun side
+      ctx.beginPath();
+      ctx.moveTo(x, p.top - 4);
+      ctx.lineTo(x + p.half + 4, h);
+      ctx.lineTo(x + p.half * 0.08, h);
+      ctx.quadraticCurveTo(x + p.half * 0.2, p.top + (h - p.top) * 0.5, x, p.top - 4);
+      ctx.closePath();
+      ctx.fillStyle = c.lit;
+      ctx.fill();
+      if (c.snow) {
+        // snow cap with a zigzag lower edge
+        const y0 = p.top + cap;
+        const spread = p.half * (cap / (h - p.top)) * 1.25 + 8;
+        ctx.beginPath();
+        ctx.moveTo(x - spread - 10, p.top - 10);
+        ctx.lineTo(x + spread + 10, p.top - 10);
+        ctx.lineTo(x + spread + 10, y0);
+        for (let i = 0; i < jag.length; i++) {
+          const u = 1 - (i + 0.5) / jag.length;
+          const yy = y0 + (i % 2 ? -1 : 1) * (6 + jag[i] * 10);
+          ctx.lineTo(x - spread + u * spread * 2, yy);
+        }
+        ctx.lineTo(x - spread - 10, y0);
+        ctx.closePath();
+        ctx.fillStyle = linear(ctx, x - spread, 0, x + spread, 0, [[0, c.snowShade ?? c.snow], [0.5, c.snowShade ?? c.snow], [0.52, c.snow], [1, c.snow]]);
+        ctx.fill();
+      }
+      if (c.glow) {
+        ctx.fillStyle = linear(ctx, 0, h * 0.55, 0, h, [[0, 'rgba(0,0,0,0)'], [1, c.glow]]);
+        ctx.fillRect(x - p.half, 0, p.half * 2, h);
+      }
+      ctx.restore();
+    }
+  }
+}
+
+// ------------------------------------------------------------------ meadow
+
+function meadowLayers(t: Theme): LayerArt[] {
+  const far = paintWorld(1600, 320, (ctx, w, h) => {
+    const rng = makeRng(11);
+    const peaks: Peak[] = [];
+    let x = 40;
+    while (x < w) {
+      const tall = rng() < 0.45;
+      peaks.push({ x, top: tall ? 40 + rng() * 50 : 120 + rng() * 60, half: tall ? 170 + rng() * 80 : 120 + rng() * 70 });
+      x += 150 + rng() * 140;
+    }
+    mountainRange(ctx, w, h, peaks, { body: ['#8aa2da', '#b7cdf0'], lit: 'rgba(255,255,255,0.22)', snow: '#ffffff', snowShade: '#dce8fb' }, rng);
+    const f2 = ridgeLine(w, 300, 70, 6, 12, 0, 3);
+    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 220, 0, h, [[0, '#a8c6ee'], [1, '#d4e8fa']]), 2);
+  }, 1);
+  const mid = paintWorld(1400, 300, (ctx, w, h) => {
+    const rng = makeRng(21);
+    const f = ridgeLine(w, 220, 110, 4, 21);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 100, 0, h, [[0, '#8fdc6a'], [1, '#5bb84a']]));
+    for (let i = 0; i < 22; i++) {
+      const x = rng() * w;
+      wrapDraw(w, x, 40, (xx) => roundTree(ctx, xx, f(xx) + 6, 0.9 + rng() * 0.6, '#6fcf5a', '#3f9a3a', '#7a5a3a'));
+    }
+    const f2 = ridgeLine(w, 270, 60, 6, 22);
+    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 180, 0, h, [[0, '#6cc94e'], [1, '#48a83c']]));
+  }, 1.5);
+  const near = paintWorld(1100, 220, (ctx, w, h) => {
+    const rng = makeRng(31);
+    const f = ridgeLine(w, 150, 50, 6, 31);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 90, 0, h, [[0, '#4fae3e'], [1, '#2f7a2e']]));
+    for (let i = 0; i < 16; i++) {
+      const x = rng() * w;
+      wrapDraw(w, x, 60, (xx) => roundTree(ctx, xx, f(xx) + 10, 1.4 + rng() * 0.8, '#58b84a', '#2a7a30', '#5a3a22'));
+    }
+    // flower dots
+    for (let i = 0; i < 160; i++) {
+      const x = rng() * w;
+      const y = f(x) + 8 + rng() * 60;
+      ellipse(ctx, x, y, 1.6, 1.6);
+      ctx.fillStyle = ['#ffffff', '#ffe066', '#ff9ac0'][i % 3];
+      ctx.fill();
+    }
+  }, 1.5);
+  void t;
+  return [
+    { canvas: far, w: 1600, h: 320, baseY: 40, parallax: 0.08, z: -90 },
+    { canvas: mid, w: 1400, h: 300, baseY: 0, parallax: 0.25, z: -80 },
+    { canvas: near, w: 1100, h: 220, baseY: -10, parallax: 0.5, z: -70 },
+  ];
+}
+
+// ------------------------------------------------------------------ lava ridge
+
+function ridgeLayers(): LayerArt[] {
+  const far = paintWorld(2000, 420, (ctx, w, h) => {
+    const f = ridgeLine(w, 360, 120, 5, 41, 0.4);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#8a3a6a'], [1, '#c45a6a']]));
+    // the volcano
+    const vx = w * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(vx - 420, h);
+    ctx.quadraticCurveTo(vx - 160, 210, vx - 60, 110);
+    ctx.lineTo(vx + 60, 110);
+    ctx.quadraticCurveTo(vx + 160, 210, vx + 420, h);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 110, 0, h, [[0, '#5a2848'], [1, '#9a4a5a']]);
+    ctx.fill();
+    // crater glow + lava rivulets
+    ctx.fillStyle = radial(ctx, vx, 112, 4, 120, [[0, 'rgba(255,220,120,0.95)'], [0.3, 'rgba(255,120,40,0.6)'], [1, 'rgba(255,80,40,0)']]);
+    ctx.fillRect(vx - 140, 0, 280, 240);
+    ctx.lineCap = 'round';
+    for (const [dx, len] of [[-30, 150], [20, 200], [45, 120]]) {
+      ctx.beginPath();
+      ctx.moveTo(vx + dx * 0.6, 114);
+      ctx.quadraticCurveTo(vx + dx * 1.6, 114 + len * 0.5, vx + dx * 2.6, 114 + len);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255,120,30,0.55)';
+      ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(255,220,120,0.9)';
+      ctx.stroke();
+    }
+  }, 1);
+  const mid = paintWorld(1500, 300, (ctx, w, h) => {
+    const f = ridgeLine(w, 230, 160, 6, 51, 1.2);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 60, 0, h, [[0, '#5a2a3a'], [1, '#3a1a2a']]));
+    // rim light from the sunset
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,150,90,0.55)';
+    ctx.stroke();
+  }, 1.5);
+  const near = paintWorld(1200, 260, (ctx, w, h) => {
+    const rng = makeRng(61);
+    const f = ridgeLine(w, 200, 60, 5, 61);
+    fillSilhouette(ctx, w, h, f, '#2a1220');
+    for (let i = 0; i < 9; i++) {
+      const x = rng() * w;
+      const sh = 60 + rng() * 120;
+      wrapDraw(w, x, 30, (xx) => {
+        ctx.beginPath();
+        ctx.moveTo(xx - 18, f(xx) + 8);
+        ctx.lineTo(xx - 4, f(xx) - sh);
+        ctx.lineTo(xx + 6, f(xx) - sh * 0.7);
+        ctx.lineTo(xx + 18, f(xx) + 8);
+        ctx.closePath();
+        ctx.fillStyle = '#2a1220';
+        ctx.fill();
+      });
+    }
+    // dead trees
+    ctx.strokeStyle = '#2a1220';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const x = rng() * w;
+      const y = f(x) + 4;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 4, y - 70);
+      ctx.moveTo(x + 2, y - 40);
+      ctx.lineTo(x - 18, y - 62);
+      ctx.moveTo(x + 3, y - 55);
+      ctx.lineTo(x + 22, y - 76);
+      ctx.stroke();
+    }
+  }, 1.5);
+  return [
+    { canvas: far, w: 2000, h: 420, baseY: 20, parallax: 0.06, z: -90 },
+    { canvas: mid, w: 1500, h: 300, baseY: -10, parallax: 0.22, z: -80 },
+    { canvas: near, w: 1200, h: 260, baseY: -30, parallax: 0.45, z: -70 },
+  ];
+}
+
+// ------------------------------------------------------------------ cherry grove
+
+export function blossomTree(ctx: Ctx, x: number, ground: number, s: number, rng: () => number, dark: boolean): void {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = dark ? '#2a1a2e' : '#4a2a3a';
+  ctx.lineWidth = 7 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, ground);
+  ctx.quadraticCurveTo(x - 6 * s, ground - 40 * s, x + 4 * s, ground - 70 * s);
+  ctx.stroke();
+  ctx.lineWidth = 3.5 * s;
+  ctx.beginPath();
+  ctx.moveTo(x + 2 * s, ground - 50 * s);
+  ctx.quadraticCurveTo(x - 20 * s, ground - 60 * s, x - 34 * s, ground - 72 * s);
+  ctx.moveTo(x + 3 * s, ground - 60 * s);
+  ctx.quadraticCurveTo(x + 24 * s, ground - 66 * s, x + 36 * s, ground - 80 * s);
+  ctx.stroke();
+  const blooms: [number, number, number][] = [[0, -82, 26], [-30, -76, 20], [32, -84, 20], [-12, -98, 18], [16, -100, 17], [-42, -66, 12], [44, -70, 12]];
+  for (const [dx, dy, r] of blooms) {
+    const cx = x + dx * s;
+    const cy = ground + dy * s;
+    ellipse(ctx, cx, cy, r * s, r * s * 0.85);
+    ctx.fillStyle = dark
+      ? radial(ctx, cx - r * s * 0.3, cy - r * s * 0.4, 1, r * s * 1.2, [[0, '#c06a9a'], [1, '#7a3a6a']])
+      : radial(ctx, cx - r * s * 0.3, cy - r * s * 0.4, 1, r * s * 1.2, [[0, '#ffd6e8'], [0.6, '#ff9ac4'], [1, '#e0609a']]);
+    ctx.fill();
+  }
+  if (!dark) {
+    for (let i = 0; i < 26; i++) {
+      ellipse(ctx, x + (rng() - 0.5) * 90 * s, ground - (60 + rng() * 50) * s, 1.8 * s, 1.8 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fill();
+    }
+  }
+}
+
+function groveLayers(): LayerArt[] {
+  const far = paintWorld(1600, 320, (ctx, w, h) => {
+    const f = ridgeLine(w, 250, 120, 4, 71);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 120, 0, h, [[0, '#6a4a9a'], [1, '#b07ab8']]));
+    const f2 = ridgeLine(w, 290, 70, 6, 72);
+    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 200, 0, h, [[0, '#7a5aa8'], [1, '#c48ac0']]));
+    // a little pagoda on a hill
+    const px = w * 0.3;
+    const py = f2(px);
+    ctx.fillStyle = '#5a3a7a';
+    for (let i = 0; i < 3; i++) {
+      const ww = 46 - i * 12;
+      const yy = py - 14 - i * 18;
+      ctx.beginPath();
+      ctx.moveTo(px - ww, yy);
+      ctx.quadraticCurveTo(px, yy - 10, px + ww, yy);
+      ctx.lineTo(px + ww * 0.6, yy + 4);
+      ctx.lineTo(px - ww * 0.6, yy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(px - ww * 0.4, yy + 2, ww * 0.8, 14);
+    }
+  }, 1);
+  const mid = paintWorld(1400, 300, (ctx, w, h) => {
+    const rng = makeRng(81);
+    const f = ridgeLine(w, 250, 50, 4, 81);
+    for (let i = 0; i < 10; i++) {
+      const x = (i / 10) * w + rng() * 60;
+      wrapDraw(w, x, 70, (xx) => blossomTree(ctx, xx, f(xx) + 12, 0.9 + rng() * 0.4, rng, true));
+    }
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#4a3a6a'], [1, '#2a2048']]));
+  }, 1.5);
+  const near = paintWorld(1200, 300, (ctx, w, h) => {
+    const rng = makeRng(91);
+    const f = ridgeLine(w, 250, 30, 5, 91);
+    for (let i = 0; i < 6; i++) {
+      const x = (i / 6) * w + rng() * 80;
+      wrapDraw(w, x, 90, (xx) => blossomTree(ctx, xx, f(xx) + 10, 1.5 + rng() * 0.5, rng, false));
+    }
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 220, 0, h, [[0, '#3a5a4a'], [1, '#1f3a30']]));
+    // stone lanterns with warm light
+    for (let i = 0; i < 5; i++) {
+      const x = (i / 5) * w + 100 + rng() * 60;
+      const y = f(x) + 6;
+      ctx.fillStyle = '#5a5068';
+      roundRect(ctx, x - 4, y - 38, 8, 38, 2);
+      ctx.fill();
+      roundRect(ctx, x - 12, y - 52, 24, 16, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y - 52);
+      ctx.lineTo(x, y - 64);
+      ctx.lineTo(x + 16, y - 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = radial(ctx, x, y - 44, 1, 30, [[0, 'rgba(255,230,150,1)'], [0.25, 'rgba(255,190,90,0.8)'], [1, 'rgba(255,160,80,0)']]);
+      ctx.fillRect(x - 30, y - 74, 60, 60);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillRect(x - 6, y - 49, 12, 9);
+    }
+  }, 1.5);
+  return [
+    { canvas: far, w: 1600, h: 320, baseY: 40, parallax: 0.07, z: -90 },
+    { canvas: mid, w: 1400, h: 300, baseY: 0, parallax: 0.24, z: -80 },
+    { canvas: near, w: 1200, h: 300, baseY: -20, parallax: 0.48, z: -70 },
+  ];
+}
+
+// ------------------------------------------------------------------ volcano peak
+
+function peakLayers(): LayerArt[] {
+  const far = paintWorld(2200, 440, (ctx, w, h) => {
+    const f = ridgeLine(w, 380, 140, 5, 101, 0.8);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#2a2050'], [1, '#3a2a5a']]));
+    const vx = w * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(vx - 500, h);
+    ctx.quadraticCurveTo(vx - 200, 180, vx - 70, 70);
+    ctx.lineTo(vx + 70, 70);
+    ctx.quadraticCurveTo(vx + 200, 180, vx + 500, h);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 70, 0, h, [[0, '#1a1430'], [1, '#2a2048']]);
+    ctx.fill();
+    ctx.fillStyle = radial(ctx, vx, 72, 4, 160, [[0, 'rgba(255,240,160,1)'], [0.25, 'rgba(255,110,30,0.75)'], [1, 'rgba(255,60,20,0)']]);
+    ctx.fillRect(vx - 200, 0, 400, 260);
+    ctx.lineCap = 'round';
+    for (const [dx, len] of [[-40, 260], [-10, 200], [30, 300], [55, 180]]) {
+      ctx.beginPath();
+      ctx.moveTo(vx + dx * 0.8, 76);
+      ctx.bezierCurveTo(vx + dx * 1.4, 76 + len * 0.3, vx + dx * 2.4, 76 + len * 0.6, vx + dx * 3.2, 76 + len);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(255,90,20,0.55)';
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,220,120,0.95)';
+      ctx.stroke();
+    }
+  }, 1);
+  const mid = paintWorld(1500, 320, (ctx, w, h) => {
+    const f = ridgeLine(w, 250, 190, 7, 111, 1.5);
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 40, 0, h, [[0, '#241c3e'], [1, '#14102a']]));
+    ctx.fillStyle = linear(ctx, 0, h - 60, 0, h, [[0, 'rgba(255,90,20,0)'], [1, 'rgba(255,100,30,0.45)']]);
+    ctx.fillRect(0, h - 60, w, 60);
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(160,180,255,0.35)';
+    ctx.stroke();
+  }, 1.5);
+  const near = paintWorld(1200, 260, (ctx, w, h) => {
+    const rng = makeRng(121);
+    const f = ridgeLine(w, 210, 40, 6, 121);
+    fillSilhouette(ctx, w, h, f, '#0c0a18');
+    for (let i = 0; i < 12; i++) {
+      const x = rng() * w;
+      const sh = 50 + rng() * 140;
+      wrapDraw(w, x, 26, (xx) => {
+        ctx.beginPath();
+        ctx.moveTo(xx - 16, f(xx) + 6);
+        ctx.lineTo(xx - 2, f(xx) - sh);
+        ctx.lineTo(xx + 16, f(xx) + 6);
+        ctx.closePath();
+        ctx.fillStyle = '#0c0a18';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(xx - 2, f(xx) - sh);
+        ctx.lineTo(xx + 16, f(xx) + 6);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,110,40,0.45)';
+        ctx.stroke();
+      });
+    }
+  }, 1.5);
+  return [
+    { canvas: far, w: 2200, h: 440, baseY: 10, parallax: 0.05, z: -90 },
+    { canvas: mid, w: 1500, h: 320, baseY: -20, parallax: 0.2, z: -80 },
+    { canvas: near, w: 1200, h: 260, baseY: -40, parallax: 0.45, z: -70 },
+  ];
+}
+
+// ------------------------------------------------------------------ banana factory
+
+function factoryLayers(): LayerArt[] {
+  const wall = paintWorld(1024, 640, (ctx, w, h) => {
+    const rng = makeRng(131);
+    ctx.fillStyle = linear(ctx, 0, 0, 0, h, [[0, '#2a1a14'], [0.5, '#4a2e1e'], [1, '#2e1c12']]);
+    ctx.fillRect(0, 0, w, h);
+    // bricks
+    for (let y = 0; y < h; y += 22) {
+      const off = (y / 22) % 2 ? 24 : 0;
+      for (let x = -48; x < w + 48; x += 48) {
+        const c = mix('#6a3a26', '#8a4e30', rng());
+        roundRect(ctx, x + off + 1.5, y + 1.5, 45, 19, 3);
+        ctx.fillStyle = shade(c.startsWith('rgb') ? '#7a4428' : c, (rng() - 0.5) * 0.2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = 'rgba(20,10,6,0.35)';
+    ctx.fillRect(0, 0, w, h);
+    // tall arched windows with warm light
+    for (const wx of [180, 690]) {
+      const ww = 170;
+      const wy = 120;
+      const wh = 300;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(wx, wy + wh);
+      ctx.lineTo(wx, wy + ww / 2);
+      ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0);
+      ctx.lineTo(wx + ww, wy + wh);
+      ctx.closePath();
+      ctx.fillStyle = linear(ctx, 0, wy, 0, wy + wh, [[0, '#ffe3a0'], [0.6, '#ffb35a'], [1, '#e07a3a']]);
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#2a1a14';
+      ctx.stroke();
+      ctx.clip();
+      ctx.lineWidth = 6;
+      for (let x = wx + ww / 3; x < wx + ww; x += ww / 3) {
+        ctx.beginPath();
+        ctx.moveTo(x, wy);
+        ctx.lineTo(x, wy + wh);
+        ctx.stroke();
+      }
+      for (let y = wy + 90; y < wy + wh; y += 70) {
+        ctx.beginPath();
+        ctx.moveTo(wx, y);
+        ctx.lineTo(wx + ww, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // light beams
+    for (const wx of [180, 690]) {
+      ctx.beginPath();
+      ctx.moveTo(wx + 10, 180);
+      ctx.lineTo(wx + 160, 180);
+      ctx.lineTo(wx + 330, h);
+      ctx.lineTo(wx + 60, h);
+      ctx.closePath();
+      ctx.fillStyle = linear(ctx, 0, 180, 0, h, [[0, 'rgba(255,210,130,0.22)'], [1, 'rgba(255,190,110,0)']]);
+      ctx.fill();
+    }
+  }, 1);
+  const mid = paintWorld(1300, 420, (ctx, w, h) => {
+    const rng = makeRng(141);
+    // tanks and pipes silhouettes
+    for (let i = 0; i < 5; i++) {
+      const x = 60 + i * 260 + rng() * 40;
+      const tw = 120 + rng() * 40;
+      const th = 180 + rng() * 120;
+      roundRect(ctx, x, h - th, tw, th, [40, 40, 6, 6]);
+      ctx.fillStyle = linear(ctx, x, 0, x + tw, 0, [[0, '#3a2a22'], [0.5, '#5a4232'], [1, '#2a1c16']]);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1a100c';
+      ctx.stroke();
+      for (let y = h - th + 40; y < h; y += 46) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(x, y, tw, 5);
+      }
+      // banana logo
+      ellipse(ctx, x + tw / 2, h - th + 70, 26, 26);
+      ctx.fillStyle = '#e0a10b';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + tw / 2 - 12, h - th + 58);
+      ctx.quadraticCurveTo(x + tw / 2 + 18, h - th + 60, x + tw / 2 + 10, h - th + 86);
+      ctx.quadraticCurveTo(x + tw / 2 + 4, h - th + 68, x + tw / 2 - 12, h - th + 58);
+      ctx.fillStyle = '#fff1a0';
+      ctx.fill();
+    }
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const y = 70 + i * 70;
+      ctx.lineWidth = 16;
+      ctx.strokeStyle = '#2a1c16';
+      ctx.beginPath();
+      ctx.moveTo(-20, y);
+      ctx.lineTo(w * (0.3 + rng() * 0.4), y);
+      ctx.lineTo(w * (0.3 + rng() * 0.4) + 60, y + 60);
+      ctx.lineTo(w + 20, y + 60);
+      ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255,200,120,0.15)';
+      ctx.stroke();
+    }
+  }, 1.2);
+  const near = paintWorld(1100, 220, (ctx, w, h) => {
+    const rng = makeRng(151);
+    for (let i = 0; i < 9; i++) {
+      const x = rng() * w;
+      const stack = 1 + Math.floor(rng() * 3);
+      for (let k = 0; k < stack; k++) {
+        const cw = 60;
+        const y = h - (k + 1) * 44;
+        wrapDraw(w, x, 40, (xx) => {
+          roundRect(ctx, xx - cw / 2 + k * 6, y, cw, 42, 3);
+          ctx.fillStyle = shade('#5a3a22', -0.1 * k);
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#2a1a10';
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,210,60,0.45)';
+          ctx.fillRect(xx - 12 + k * 6, y + 14, 24, 12);
+        });
+      }
+    }
+  }, 1.5);
+  return [
+    { canvas: wall, w: 1024, h: 640, baseY: -60, parallax: 0.1, z: -90 },
+    { canvas: mid, w: 1300, h: 420, baseY: -30, parallax: 0.3, z: -80 },
+    { canvas: near, w: 1100, h: 220, baseY: -30, parallax: 0.55, z: -70 },
+  ];
+}
+
+export function buildLayers(t: Theme): LayerArt[] {
+  switch (t.id) {
+    case 'meadow':
+      return meadowLayers(t);
+    case 'ridge':
+      return ridgeLayers();
+    case 'grove':
+      return groveLayers();
+    case 'peak':
+      return peakLayers();
+    case 'factory':
+      return factoryLayers();
+  }
+}
+
+/** Big rotating gear for the factory background. */
+export function paintGear(r: number, teeth: number, color: string): HTMLCanvasElement {
+  return paintWorld(r * 2 + 8, r * 2 + 8, (ctx) => {
+    const c = r + 4;
+    ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i++) {
+      const a0 = (i / (teeth * 2)) * Math.PI * 2;
+      const a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2;
+      const rr = i % 2 ? r : r * 0.84;
+      ctx.lineTo(c + Math.cos(a0) * rr, c + Math.sin(a0) * rr);
+      ctx.lineTo(c + Math.cos(a1) * rr, c + Math.sin(a1) * rr);
+    }
+    ctx.closePath();
+    fillOutline(ctx, radial(ctx, c - r * 0.3, c - r * 0.3, 1, r * 1.3, [[0, shade(color, 0.25)], [1, shade(color, -0.35)]]), OUTLINE, 2);
+    ellipse(ctx, c, c, r * 0.6, r * 0.6);
+    ctx.lineWidth = r * 0.06;
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ellipse(ctx, c + Math.cos(a) * r * 0.38, c + Math.sin(a) * r * 0.38, r * 0.11, r * 0.11);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+    }
+    ellipse(ctx, c, c, r * 0.16, r * 0.16);
+    fillOutline(ctx, shade(color, 0.3), OUTLINE, 1.6);
+  }, 1.5);
+}

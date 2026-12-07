@@ -1,0 +1,26 @@
+import { compile, type Compiled, type SongDef } from '../song';
+import { boss } from './boss';
+import { factory } from './factory';
+import { grove } from './grove';
+import { meadow } from './meadow';
+import { peak } from './peak';
+import { ridge } from './ridge';
+import { title } from './title';
+import { victory } from './victory';
+
+export type MusicId = 'title' | 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'boss' | 'victory';
+
+export const SONGS: Record<MusicId, SongDef> = { title, meadow, ridge, grove, peak, factory, boss, victory };
+
+export const MUSIC_IDS = Object.keys(SONGS) as MusicId[];
+
+const cache = new Map<MusicId, Compiled>();
+
+export function getSong(id: MusicId): Compiled {
+  let c = cache.get(id);
+  if (!c) {
+    c = compile(SONGS[id], id);
+    cache.set(id, c);
+  }
+  return c;
+}

@@ -1,0 +1,1052 @@
+import * as THREE from 'three';
+import type { World } from '../sim/world';
+import type { BossState, EnemyState, PlayerState, ProjectileState, SimEvent } from '../sim/types';
+import { surfaceBelow } from '../sim/collision';
+import { Sprite2D, TextureCache } from './sprite';
+import { paintArm, paintCape, paintHead, paintLeg, paintTorso, type HeroFace } from './art/hero';
+import * as F from './art/fruits';
+import { paintBarrel, paintBomb, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
+import { makeCanvas, radial } from './paint';
+import type { Interp } from './interp';
+import type { Fx } from './fx';
+
+const RIG = 0.74; // hero art is painted larger than the 34 x 58 hitbox
+
+const damp = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+
+/** A critically damped-ish spring used for squash and stretch. */
+class Spring {
+  v = 0;
+  constructor(public x = 1) {}
+  update(dt: number, k = 380, d = 20): number {
+    const a = -k * (this.x - 1) - d * this.v;
+    this.v += a * dt;
+    this.x += this.v * dt;
+    return this.x;
+  }
+}
+
+function setOpacity(o: THREE.Object3D, a: number): void {
+  o.traverse((c) => {
+    const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+    if (m && 'opacity' in m) m.opacity = a;
+  });
+}
+
+function tint(o: THREE.Object3D, r: number, g: number, b: number): void {
+  o.traverse((c) => {
+    const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+    if (m?.color) m.color.setRGB(r, g, b);
+  });
+}
+
+// ============================================================================ hero
+
+interface CapePt {
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+}
+
+const CAPE_N = 7;
+
+export class HeroView {
+  readonly root = new THREE.Group();
+  private spin = new THREE.Group();
+  private parts = new THREE.Group();
+  private head: Sprite2D;
+  private faces: Record<HeroFace, THREE.Texture>;
+  private torso: Sprite2D;
+  private armB: Sprite2D;
+  private armF: Sprite2D;
+  private legB: Sprite2D;
+  private legF: Sprite2D;
+  private anchor = new THREE.Object3D();
+  readonly cape: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private capePts: CapePt[] = [];
+  readonly shadow: Sprite2D;
+
+  private runPhase = 0;
+  private sx = new Spring();
+  private sy = new Spring();
+  private turn = 1;
+  private spinT = 0;
+  private blinkT = 2;
+  private faceT = 0;
+  private face: HeroFace = 'normal';
+  private ang = { armF: 0, armB: 0, legF: 0, legB: 0, lean: 0, legFs: 1, legBs: 1 };
+  private death: { t: number; x: number; y: number; vy: number; cause: string } | null = null;
+  private wasGrounded = true;
+  private skidT = 0;
+  private trailT = 0;
+
+  constructor(cache: TextureCache) {
+    this.faces = {
+      normal: cache.get('hero-normal', () => paintHead('normal')),
+      blink: cache.get('hero-blink', () => paintHead('blink')),
+      shout: cache.get('hero-shout', () => paintHead('shout')),
+      hurt: cache.get('hero-hurt', () => paintHead('hurt')),
+      happy: cache.get('hero-happy', () => paintHead('happy')),
+    };
+    const armTex = cache.get('hero-arm', paintArm);
+    const legTex = cache.get('hero-leg', paintLeg);
+    this.armB = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24], color: 0xb4b8d0 });
+    this.legB = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26], color: 0xb4b8d0 });
+    this.legF = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26] });
+    this.torso = new Sprite2D(cache.get('hero-torso', paintTorso), 30, 30, { pivot: [0.5, 1 - 28 / 30] });
+    this.head = new Sprite2D(this.faces.normal, 40, 40, { pivot: [0.5, 1 - 37 / 40] });
+    this.armF = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24] });
+    this.armB.position.set(-9, 42, 0);
+    this.legB.position.set(-4, 22, 0.01);
+    this.legF.position.set(5, 22, 0.02);
+    this.torso.position.set(0, 20, 0.03);
+    this.head.position.set(1, 44, 0.04);
+    this.armF.position.set(10, 42, 0.05);
+    this.anchor.position.set(-2, 40, 0);
+    this.parts.add(this.armB, this.legB, this.legF, this.torso, this.head, this.armF, this.anchor);
+    this.parts.position.y = -32;
+    this.spin.position.y = 32;
+    this.spin.add(this.parts);
+    this.root.add(this.spin);
+    this.root.position.z = 5;
+
+    // cape: a two-column triangle strip driven by a small verlet chain
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CAPE_N * 2 * 3), 3));
+    const uv = new Float32Array(CAPE_N * 2 * 2);
+    const idx: number[] = [];
+    for (let i = 0; i < CAPE_N; i++) {
+      const v = 1 - i / (CAPE_N - 1);
+      uv.set([0, v, 1, v], i * 4);
+      if (i < CAPE_N - 1) {
+        const a = i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    this.cape = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ map: cache.get('hero-cape', paintCape), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    this.cape.frustumCulled = false;
+    this.cape.position.z = 4.9;
+    this.shadow = new Sprite2D(cache.get('shadow', paintShadow), 44, 11);
+    this.shadow.position.z = 4;
+  }
+
+  /** Put the cape back to rest (spawn, respawn). */
+  resetCape(x: number, y: number, facing: number): void {
+    this.capePts = [];
+    const seg = (40 * RIG) / (CAPE_N - 1);
+    for (let i = 0; i < CAPE_N; i++) {
+      const px = x - facing * i * seg * 0.3;
+      const py = y - i * seg;
+      this.capePts.push({ x: px, y: py, px, py });
+    }
+  }
+
+  onEvent(e: SimEvent, p: PlayerState): void {
+    switch (e.t) {
+      case 'jump':
+        this.sx.x = 0.84;
+        this.sy.x = 1.2;
+        break;
+      case 'doubleJump':
+        this.spinT = 0.42;
+        this.sx.x = 0.86;
+        this.sy.x = 1.16;
+        this.setFace('shout', 0.4);
+        break;
+      case 'land': {
+        const k = Math.min(1, e.impact / 1100);
+        this.sx.x = 1 + 0.28 * k;
+        this.sy.x = 1 - 0.3 * k;
+        break;
+      }
+      case 'stomp':
+        this.sx.x = 0.86;
+        this.sy.x = 1.18;
+        this.setFace('shout', 0.35);
+        break;
+      case 'death':
+        this.death = { t: 0, x: p.x + p.w / 2, y: p.y, vy: 0, cause: e.cause };
+        break;
+      case 'respawn':
+        this.death = null;
+        this.resetCape(p.x + p.w / 2, p.y + 40, 1);
+        this.sx.x = 0.7;
+        this.sy.x = 1.3;
+        tint(this.parts, 1, 1, 1);
+        this.armB.material.color.setHex(0xb4b8d0);
+        this.legB.material.color.setHex(0xb4b8d0);
+        this.cape.material.color.setRGB(1, 1, 1);
+        break;
+      case 'levelComplete':
+        this.setFace('happy', 99);
+        break;
+    }
+  }
+
+  private setFace(f: HeroFace, t: number): void {
+    this.face = f;
+    this.faceT = t;
+  }
+
+  update(world: World, ip: Interp, dt: number, time: number, fx: Fx): void {
+    const p = world.s.player;
+    const [ix, iy] = ip.get('p', p.x, p.y);
+    let x = ix + p.w / 2;
+    let y = iy;
+    const a = this.ang;
+    const air = !p.grounded;
+    const speed = Math.abs(p.vx);
+
+    // ---------------------------------------------------------------- face
+    this.faceT -= dt;
+    this.blinkT -= dt;
+    if (this.blinkT < -0.12) this.blinkT = 2 + Math.random() * 2.5;
+    let face: HeroFace = this.faceT > 0 ? this.face : this.blinkT < 0 ? 'blink' : 'normal';
+    if (p.mode === 'won') face = 'happy';
+
+    // ---------------------------------------------------------------- pose targets
+    let tArmF = 0.08 + Math.sin(time * 2.4) * 0.05;
+    let tArmB = -0.06 - Math.sin(time * 2.4) * 0.05;
+    let tLegF = 0.03;
+    let tLegB = -0.03;
+    let tLean = 0;
+    let tLegFs = 1;
+    let tLegBs = 1;
+    let bob = Math.sin(time * 2.4) * 0.6;
+    let rate = 16;
+
+    if (this.death) {
+      const d = this.death;
+      d.t += dt;
+      face = 'hurt';
+      // a short freeze, then a cartoon hop off the screen
+      if (d.t > 0.18) {
+        if (d.vy === 0) d.vy = 620;
+        d.vy -= 1500 * dt;
+        d.y += d.vy * dt;
+      }
+      x = d.x;
+      y = d.y;
+      tArmF = 2.9;
+      tArmB = 2.5;
+      tLegF = 0.5;
+      tLegB = -0.4;
+      bob = 0;
+      this.spin.rotation.z = d.t > 0.18 ? Math.sin(d.t * 9) * 0.25 : 0;
+      if (d.cause === 'lava' && d.t < 0.2) tint(this.parts, 0.55, 0.35, 0.3);
+    } else if (p.mode === 'won') {
+      if (p.grounded && speed < 20) {
+        const hop = Math.abs(Math.sin(time * 5));
+        bob = hop * 9;
+        tArmF = 2.8 + Math.sin(time * 10) * 0.25;
+        tArmB = 2.6 - Math.sin(time * 10) * 0.25;
+        tLegF = -0.2 * hop;
+        tLegB = 0.2 * hop;
+      } else {
+        this.runPhase += (speed * dt) / 11;
+        const s = Math.sin(this.runPhase);
+        tLegF = s * 0.8;
+        tLegB = -s * 0.8;
+        tArmF = -s * 0.8;
+        tArmB = s * 0.8;
+      }
+    } else if (air) {
+      if (p.vy > 60) {
+        // rising: a heroic fist-up pose
+        tArmF = 2.75;
+        tArmB = -0.7;
+        tLegF = 0.55;
+        tLegFs = 0.82;
+        tLegB = -0.45;
+        tLean = -0.06;
+        if (p.jumps === 0 && this.faceT <= 0) face = 'shout';
+      } else {
+        // falling: arms up and out, legs dangle
+        tArmF = 2.1 + Math.sin(time * 18) * 0.12;
+        tArmB = 1.8 - Math.sin(time * 18) * 0.12;
+        tLegF = 0.28;
+        tLegB = -0.18;
+        tLean = 0.05;
+      }
+      rate = 12;
+    } else if (speed > 15) {
+      this.runPhase += (speed * dt) / 11;
+      const s = Math.sin(this.runPhase);
+      const k = Math.min(1, speed / 260);
+      tLegF = s * 0.85 * k;
+      tLegB = -s * 0.85 * k;
+      tLegFs = s < 0 ? 1 - 0.14 * -s : 1;
+      tLegBs = s > 0 ? 1 - 0.14 * s : 1;
+      tArmF = -s * 0.95 * k + 0.15;
+      tArmB = s * 0.95 * k + 0.15;
+      tLean = -0.13 * k;
+      bob = Math.abs(Math.cos(this.runPhase)) * 3 * k;
+      rate = 30;
+      // footstep dust
+      const skid = Math.sign(p.vx) !== p.facing && speed > 90;
+      if (skid) {
+        tLean = 0.22;
+        tArmF = -0.6;
+        tArmB = -0.8;
+        tLegF = 0.6;
+        tLegB = 0.2;
+        this.skidT -= dt;
+        if (this.skidT <= 0) {
+          this.skidT = 0.04;
+          fx.dust(x + p.facing * 10, y, -Math.sign(p.vx) * 30, 0.7);
+        }
+      }
+    }
+    if (p.inSyrup && !air) {
+      bob *= 0.4;
+      this.runPhase -= (speed * dt) / 22;
+    }
+
+    a.armF = damp(a.armF, tArmF, rate, dt);
+    a.armB = damp(a.armB, tArmB, rate, dt);
+    a.legF = damp(a.legF, tLegF, rate, dt);
+    a.legB = damp(a.legB, tLegB, rate, dt);
+    a.lean = damp(a.lean, tLean, 12, dt);
+    a.legFs = damp(a.legFs, tLegFs, rate, dt);
+    a.legBs = damp(a.legBs, tLegBs, rate, dt);
+
+    this.armF.rotation.z = a.armF;
+    this.armB.rotation.z = a.armB;
+    this.legF.rotation.z = a.legF;
+    this.legB.rotation.z = a.legB;
+    this.legF.scale.y = a.legFs;
+    this.legB.scale.y = a.legBs;
+    this.torso.rotation.z = a.lean;
+    this.head.rotation.z = a.lean * 0.6 + (this.death ? Math.sin(time * 20) * 0.1 : 0);
+    this.head.position.x = 1 - a.lean * 12;
+    this.armF.position.x = 10 - a.lean * 14;
+    this.armB.position.x = -9 - a.lean * 14;
+    this.anchor.position.x = -2 - a.lean * 14;
+    const breathe = !air && speed < 15 && !this.death ? Math.sin(time * 2.4) * 0.02 : 0;
+    this.torso.scale.y = 1 + breathe;
+    this.head.position.y = 44 + breathe * 30;
+    this.head.material.map = this.faces[face];
+
+    // ---------------------------------------------------------------- squash, spin, facing
+    const sx = this.sx.update(dt);
+    const sy = this.sy.update(dt);
+    if (air && p.vy > 0 && !this.death) this.sy.x = Math.max(this.sy.x, 1 + Math.min(0.08, p.vy / 9000));
+    this.turn = damp(this.turn, p.facing, 22, dt);
+    const tf = Math.abs(this.turn) < 0.2 ? Math.sign(this.turn || 1) * 0.2 : this.turn;
+    this.root.scale.set(tf * RIG * sx, RIG * sy, 1);
+    if (this.spinT > 0 && !this.death) {
+      this.spinT -= dt;
+      const u = 1 - Math.max(0, this.spinT) / 0.42;
+      const e = 1 - (1 - u) * (1 - u);
+      this.spin.rotation.z = -Math.PI * 2 * e;
+      this.trailT -= dt;
+      if (this.trailT <= 0) {
+        this.trailT = 0.025;
+        fx.sparkle(x, y + 30, '#9ad8ff');
+      }
+    } else if (!this.death) this.spin.rotation.z = 0;
+    this.root.position.set(x, y + bob * RIG, 5);
+
+    // ---------------------------------------------------------------- invulnerability blink
+    const blink = p.invuln > 0 && p.mode === 'play' && Math.floor(time * 16) % 2 === 0;
+    const op = blink ? 0.25 : 1;
+    setOpacity(this.parts, op);
+    this.cape.material.opacity = op;
+    this.root.visible = !(this.death && this.death.y < -600);
+
+    // ---------------------------------------------------------------- cape physics
+    this.root.updateMatrixWorld(true);
+    const anc = this.anchor.getWorldPosition(new THREE.Vector3());
+    // teleports (respawn, seeking, first frame) would stretch the cloth: start it fresh instead
+    if (this.capePts.length === 0 || Math.hypot(this.capePts[0].x - anc.x, this.capePts[0].y - anc.y) > 60) this.resetCape(anc.x, anc.y, p.facing);
+    this.simCape(anc.x, anc.y, p, dt, time);
+    this.updateCapeMesh();
+
+    // ---------------------------------------------------------------- landing / leaving ground
+    if (!this.death && p.grounded !== this.wasGrounded) this.wasGrounded = p.grounded;
+
+    // ---------------------------------------------------------------- shadow
+    const surf = this.death ? null : surfaceBelow(world, x, y + 2, 600);
+    if (surf) {
+      const top = surf.y + surf.h;
+      const h = Math.max(0, y - top);
+      const k = Math.max(0, 1 - h / 260);
+      this.shadow.visible = k > 0.02;
+      this.shadow.position.set(x, top + 1, 4);
+      this.shadow.scale.set(0.5 + 0.5 * k, 0.5 + 0.5 * k, 1);
+      this.shadow.opacity = 0.9 * k;
+    } else this.shadow.visible = false;
+  }
+
+  private simCape(ax: number, ay: number, p: PlayerState, dt: number, time: number): void {
+    const pts = this.capePts;
+    const seg = (40 * RIG) / (CAPE_N - 1);
+    const h = Math.min(dt, 1 / 30);
+    const facing = p.facing;
+    const moving = Math.min(1, Math.abs(p.vx) / 250);
+    for (let i = 1; i < pts.length; i++) {
+      const q = pts[i];
+      const vx = (q.x - q.px) * 0.94;
+      const vy = (q.y - q.py) * 0.94;
+      q.px = q.x;
+      q.py = q.y;
+      // gravity, a gentle breeze pushing the cape behind the hero, and flutter
+      const flutter = Math.sin(time * (6 + moving * 8) + i * 1.3) * (60 + moving * 500) * (i / CAPE_N);
+      q.x += vx - facing * (110 + moving * 260) * h * h;
+      q.y += vy - 900 * h * h + flutter * h * h;
+    }
+    const floor = p.grounded ? p.y + 3 : -Infinity;
+    pts[0].x = pts[0].px = ax;
+    pts[0].y = pts[0].py = ay;
+    for (let it = 0; it < 4; it++) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.0001;
+        const diff = (d - seg) / d;
+        if (i === 1) {
+          b.x -= dx * diff;
+          b.y -= dy * diff;
+        } else {
+          a.x += dx * diff * 0.5;
+          a.y += dy * diff * 0.5;
+          b.x -= dx * diff * 0.5;
+          b.y -= dy * diff * 0.5;
+        }
+      }
+      // never let a segment stretch more than a little (fast moves, big frame gaps)
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > seg * 1.2) {
+          b.x = a.x + (dx / d) * seg * 1.2;
+          b.y = a.y + (dy / d) * seg * 1.2;
+        }
+      }
+      // keep the cloth behind the body and above the floor
+      for (let i = 1; i < pts.length; i++) {
+        const q = pts[i];
+        const ahead = (q.x - ax) * facing;
+        if (ahead > 2) q.x = ax + facing * 2;
+        if (q.y < floor) q.y = floor;
+      }
+    }
+  }
+
+  private updateCapeMesh(): void {
+    const pts = this.capePts;
+    const pos = this.cape.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      let tx = b.x - a.x;
+      let ty = b.y - a.y;
+      const l = Math.hypot(tx, ty) || 1;
+      tx /= l;
+      ty /= l;
+      const w = (20 + (i / (CAPE_N - 1)) * 12) * 0.5;
+      const nx = -ty * w;
+      const ny = tx * w;
+      arr.set([pts[i].x - nx, pts[i].y - ny, 0, pts[i].x + nx, pts[i].y + ny, 0], i * 6);
+    }
+    pos.needsUpdate = true;
+  }
+}
+
+// ============================================================================ enemies
+
+type FacePainter = (f: F.FruitFace) => HTMLCanvasElement;
+
+const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: number; lift: number; shoe: [string, string]; mitt: [string, string] }> = {
+  strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a2a1a', '#3a1008'], mitt: ['#ea2a2f', '#a8111f'] },
+  cherry: { paint: F.paintCherry, w: 58, h: 56, lift: 3, shoe: ['#5a1a2a', '#2a0812'], mitt: ['#c8102e', '#7a0818'] },
+  banana: { paint: F.paintBanana, w: 40, h: 60, lift: 6, shoe: ['#6a4a1e', '#3a2a0e'], mitt: ['#ffd21f', '#c98a0b'] },
+};
+
+class EnemyView {
+  readonly root = new THREE.Group();
+  private bodyPivot = new THREE.Group();
+  private body: Sprite2D;
+  private faces = new Map<F.FruitFace, THREE.Texture>();
+  private shoes: Sprite2D[] = [];
+  private mitts: Sprite2D[] = [];
+  private crown?: Sprite2D;
+  readonly shadow: Sprite2D;
+  private phase = Math.random() * 6;
+  private sx = new Spring();
+  private sy = new Spring();
+  private blinkT = 1 + Math.random() * 3;
+  private deadT = 0;
+  private wasGrounded = true;
+
+  constructor(
+    public e: EnemyState,
+    cache: TextureCache,
+  ) {
+    const art = ENEMY_ART[e.kind];
+    for (const f of ['angry', 'blink', 'squash', 'shout', 'hurt'] as const) {
+      this.faces.set(f, cache.get(`${e.kind}-${f}`, () => art.paint(f)));
+    }
+    const shoeTex = cache.get(`${e.kind}-shoe`, () => F.paintShoe(art.shoe[0], art.shoe[1]));
+    for (const sx of [-9, 9]) {
+      const s = new Sprite2D(shoeTex, 13, 9, { pivot: [0.4, 0] });
+      s.position.set(sx, 0, sx < 0 ? -0.01 : 0.03);
+      this.shoes.push(s);
+      this.root.add(s);
+    }
+    this.body = new Sprite2D(this.faces.get('angry')!, art.w, art.h, { pivot: [0.5, 0] });
+    this.body.position.y = 0;
+    this.bodyPivot.position.y = art.lift;
+    this.bodyPivot.add(this.body);
+    this.root.add(this.bodyPivot);
+    if (e.kind === 'strawberry') {
+      this.crown = new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 3 / 16] });
+      this.crown.position.set(0, art.h - 6, 0.01);
+      this.bodyPivot.add(this.crown);
+    }
+    if (e.kind !== 'cherry') {
+      const mittTex = cache.get(`${e.kind}-mitt`, () => F.paintMitt(art.mitt[0], art.mitt[1]));
+      for (const mx of [-art.w * 0.44, art.w * 0.44]) {
+        const m = new Sprite2D(mittTex, 10, 10);
+        m.position.set(mx, art.h * 0.36, mx < 0 ? -0.02 : 0.02);
+        this.mitts.push(m);
+        this.bodyPivot.add(m);
+      }
+    }
+    this.shadow = new Sprite2D(cache.get('shadow', paintShadow), e.w * 1.3, 10);
+    this.root.position.z = 3.5;
+  }
+
+  onEvent(ev: SimEvent): void {
+    if (ev.t === 'enemyHop') {
+      this.sx.x = 0.8;
+      this.sy.x = 1.25;
+    }
+    if (ev.t === 'throw') {
+      this.sx.x = 1.2;
+      this.sy.x = 0.82;
+    }
+  }
+
+  update(world: World, ip: Interp, dt: number, time: number): void {
+    const e = this.e;
+    const [ix, iy] = ip.get('e' + e.id, e.x, e.y);
+    const x = ix + e.w / 2;
+    const y = iy;
+    const art = ENEMY_ART[e.kind];
+    this.root.position.set(x, y, 3.5);
+    this.root.scale.x = e.dir;
+
+    if (!e.alive) {
+      this.deadT += dt;
+      this.shadow.visible = false;
+      if (e.mode === 'squashed') {
+        const u = Math.min(1, this.deadT / 0.08);
+        this.bodyPivot.scale.set(1 + 0.45 * u, 1 - 0.62 * u, 1);
+        this.body.material.map = this.faces.get('squash')!;
+        const fade = Math.max(0, 1 - (this.deadT - 0.35) / 0.25);
+        setOpacity(this.root, fade);
+        this.root.visible = fade > 0;
+      } else {
+        this.root.visible = false;
+      }
+      return;
+    }
+    this.root.visible = true;
+    this.deadT = 0;
+    setOpacity(this.root, 1);
+
+    if (!e.awake) {
+      this.body.material.map = this.faces.get('blink')!;
+      this.bodyPivot.scale.set(1, 1 + Math.sin(time * 2) * 0.02, 1);
+      this.placeShadow(world, x, y);
+      return;
+    }
+
+    if (e.grounded && !this.wasGrounded) {
+      this.sx.x = 1.22;
+      this.sy.x = 0.8;
+    }
+    this.wasGrounded = e.grounded;
+
+    const walking = e.grounded && Math.abs(e.vx) > 5;
+    if (walking) this.phase += (Math.abs(e.vx) * dt) / 7;
+    const s = Math.sin(this.phase);
+    const bob = walking ? Math.abs(s) * 2.2 : 0;
+    // shoes take turns stepping
+    this.shoes[0].position.set(-9 + (walking ? s * 4 : 0), walking ? Math.max(0, s) * 3 : 0, -0.01);
+    this.shoes[1].position.set(9 - (walking ? s * 4 : 0), walking ? Math.max(0, -s) * 3 : 0, 0.03);
+    const hopping = !e.grounded;
+    for (const sh of this.shoes) sh.visible = e.kind !== 'cherry' || hopping;
+    this.mitts.forEach((m, i) => {
+      const side = i === 0 ? -1 : 1;
+      m.position.y = art.h * 0.36 + (walking ? Math.sin(this.phase + i * Math.PI) * 2 : Math.sin(time * 3 + i) * 1);
+      m.position.x = side * art.w * 0.44;
+      if (e.mode === 'windup' && side < 0) {
+        m.position.set(-art.w * 0.3, art.h * 0.9, 0.02);
+      }
+    });
+
+    this.blinkT -= dt;
+    if (this.blinkT < -0.12) this.blinkT = 1.5 + Math.random() * 3;
+    let face: F.FruitFace = this.blinkT < 0 ? 'blink' : 'angry';
+    if (e.mode === 'windup') face = 'shout';
+    this.body.material.map = this.faces.get(face)!;
+
+    const sx = this.sx.update(dt, 420, 16);
+    const sy = this.sy.update(dt, 420, 16);
+    this.bodyPivot.scale.set(sx, sy, 1);
+    this.bodyPivot.position.y = art.lift + bob;
+    this.bodyPivot.rotation.z = walking ? s * 0.07 : e.mode === 'windup' ? 0.25 : hopping ? -0.15 : 0;
+    this.placeShadow(world, x, y);
+  }
+
+  private placeShadow(world: World, x: number, y: number): void {
+    const surf = surfaceBelow(world, x, y + 2, 300);
+    if (!surf) {
+      this.shadow.visible = false;
+      return;
+    }
+    const top = surf.y + surf.h;
+    const k = Math.max(0, 1 - (y - top) / 200);
+    this.shadow.visible = true;
+    this.shadow.position.set(x, top + 1, 3.2);
+    this.shadow.opacity = 0.85 * k;
+    this.shadow.scale.setScalar(0.6 + 0.4 * k);
+  }
+}
+
+// ============================================================================ bosses
+
+const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: number; fist: [string, string] }> = {
+  strawberry: { paint: F.paintStrawberryBoss, w: 140, h: 132, fist: ['#ea2a2f', '#7d0716'] },
+  cherry: { paint: F.paintCherryBoss, w: 150, h: 136, fist: ['#c8102e', '#5a0010'] },
+  banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
+};
+
+class BossView {
+  readonly root = new THREE.Group();
+  private pivot = new THREE.Group();
+  private body: Sprite2D;
+  private flash: Sprite2D;
+  private faces = new Map<F.FruitFace, THREE.Texture>();
+  private fists: Sprite2D[] = [];
+  private crown?: Sprite2D;
+  private stars: Sprite2D;
+  readonly shadow: Sprite2D;
+  private sx = new Spring();
+  private sy = new Spring();
+  private phase = 0;
+  private wasGrounded = true;
+  private deadT = 0;
+  private zzzT = 0;
+
+  constructor(
+    public b: BossState,
+    cache: TextureCache,
+  ) {
+    const art = BOSS_ART[b.kind];
+    for (const f of ['angry', 'blink', 'hurt', 'dizzy', 'shout', 'happy'] as const) {
+      this.faces.set(f, cache.get(`boss-${b.kind}-${f}`, () => art.paint(f)));
+    }
+    this.body = new Sprite2D(this.faces.get('blink')!, art.w, art.h, { pivot: [0.5, 0] });
+    this.flash = new Sprite2D(this.faces.get('angry')!, art.w, art.h, { pivot: [0.5, 0], additive: true, opacity: 0 });
+    this.flash.position.z = 0.02;
+    this.pivot.add(this.body, this.flash);
+    const fistTex = b.kind === 'banana' ? cache.get('glove', F.paintGlove) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
+    for (const side of [-1, 1]) {
+      const f = new Sprite2D(fistTex, b.kind === 'banana' ? 30 : 26, b.kind === 'banana' ? 28 : 26);
+      f.position.set(side * art.w * 0.46, art.h * 0.32, side < 0 ? -0.03 : 0.03);
+      if (side < 0) f.scale.x = -1;
+      this.fists.push(f);
+      this.pivot.add(f);
+    }
+    if (b.kind === 'strawberry' || b.kind === 'cherry') {
+      const leaves = b.kind === 'strawberry' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 72, 34, { pivot: [0.5, 6 / 34] }) : null;
+      if (leaves) {
+        leaves.position.set(0, art.h - 14, -0.01);
+        this.pivot.add(leaves);
+      }
+      this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 56, 30, { pivot: [0.5, 0] });
+      this.crown.position.set(b.kind === 'cherry' ? 0 : 4, b.kind === 'cherry' ? art.h - 8 : art.h + 4, 0.04);
+      this.crown.rotation.z = -0.12;
+      this.pivot.add(this.crown);
+    }
+    this.stars = new Sprite2D(cache.get('stars', F.paintStars), 60, 20);
+    this.stars.position.set(0, art.h + 10, 0.05);
+    this.stars.visible = false;
+    this.pivot.add(this.stars);
+    this.root.add(this.pivot);
+    this.shadow = new Sprite2D(cache.get('shadow', paintShadow), b.w * 1.3, 22);
+    this.root.position.z = 3.8;
+  }
+
+  onEvent(ev: SimEvent): void {
+    if ((ev.t === 'bossHit' || ev.t === 'bossDefeat') && ev.id === this.b.id) {
+      this.sx.x = 1.35;
+      this.sy.x = 0.65;
+    }
+    if (ev.t === 'bossJump' && ev.id === this.b.id) {
+      this.sx.x = 0.78;
+      this.sy.x = 1.25;
+    }
+    if (ev.t === 'bossLand' && ev.id === this.b.id) {
+      this.sx.x = ev.heavy ? 1.3 : 1.15;
+      this.sy.x = ev.heavy ? 0.72 : 0.86;
+    }
+    if (ev.t === 'bossAttack' && ev.id === this.b.id) {
+      this.sx.x = 1.15;
+      this.sy.x = 0.88;
+    }
+  }
+
+  update(world: World, ip: Interp, dt: number, time: number, fx: Fx): void {
+    const b = this.b;
+    const art = BOSS_ART[b.kind];
+    const [ix, iy] = ip.get('b' + b.id, b.x, b.y);
+    const x = ix + b.w / 2;
+    const y = iy;
+    this.root.position.set(x, y, 3.8);
+    this.root.scale.x = -b.dir; // art faces left by default
+
+    if (b.mode === 'dead') {
+      this.deadT += dt;
+      this.root.visible = false;
+      this.shadow.visible = false;
+      return;
+    }
+    this.root.visible = true;
+
+    let face: F.FruitFace = 'angry';
+    let rot = 0;
+    let bob = 0;
+    this.stars.visible = false;
+    const sx = this.sx.update(dt, 300, 14);
+    const sy = this.sy.update(dt, 300, 14);
+    if (b.grounded && !this.wasGrounded) {
+      this.sx.x = 1.2;
+      this.sy.x = 0.82;
+    }
+    this.wasGrounded = b.grounded;
+
+    switch (b.mode) {
+      case 'sleep':
+        face = 'blink';
+        bob = Math.sin(time * 1.6) * 2;
+        this.zzzT -= dt;
+        if (this.zzzT <= 0) {
+          this.zzzT = 1.1;
+          fx.zzz(x - b.dir * 30, y + art.h - 10);
+        }
+        break;
+      case 'intro':
+        face = 'shout';
+        rot = Math.sin(time * 40) * 0.03;
+        break;
+      case 'walk': {
+        this.phase += (Math.abs(b.vx) * dt) / 14;
+        bob = Math.abs(Math.sin(this.phase)) * 4;
+        rot = Math.sin(this.phase) * 0.05;
+        if (b.invuln > 0) face = 'hurt';
+        break;
+      }
+      case 'jump':
+        face = 'shout';
+        rot = b.vy > 0 ? 0.08 : -0.06;
+        break;
+      case 'windup':
+        face = 'shout';
+        rot = Math.sin(time * 50) * 0.04;
+        break;
+      case 'stun':
+        face = 'dizzy';
+        this.stars.visible = true;
+        this.stars.rotation.z = 0;
+        this.stars.position.x = Math.sin(time * 6) * 10;
+        this.stars.scale.set(Math.cos(time * 6) > 0 ? 1 : -1, 1, 1);
+        rot = Math.sin(time * 5) * 0.08;
+        break;
+      case 'dying':
+        face = 'dizzy';
+        rot = Math.sin(time * 30) * 0.12;
+        this.stars.visible = true;
+        if (Math.random() < dt * 14) fx.bossSpark(x + (Math.random() - 0.5) * b.w, y + Math.random() * b.h);
+        break;
+    }
+    if (b.hitFlash > 0) face = 'hurt';
+    this.body.material.map = this.faces.get(face)!;
+    this.flash.material.map = this.body.material.map;
+    this.flash.opacity = b.hitFlash > 0 ? Math.min(1, b.hitFlash * 4) * 0.45 : 0;
+    // HP-based anger tint: the boss reddens as it gets hurt
+    const hurt = 1 - b.hp / b.maxHp;
+    this.body.material.color.setRGB(1, 1 - hurt * 0.18, 1 - hurt * 0.22);
+
+    const dyingScale = b.mode === 'dying' ? Math.max(0.2, b.timer / 1.2) : 1;
+    this.pivot.scale.set(sx * (0.9 + 0.1 * dyingScale), sy * (0.9 + 0.1 * dyingScale), 1);
+    this.pivot.rotation.z = rot;
+    this.pivot.position.y = bob;
+    // fists pump while walking, rise during windups
+    this.fists.forEach((f, i) => {
+      const side = i === 0 ? -1 : 1;
+      const pump = b.mode === 'walk' ? Math.sin(this.phase + i * Math.PI) * 6 : 0;
+      const up = b.mode === 'windup' || b.mode === 'intro' ? 30 + Math.sin(time * 30) * 3 : 0;
+      f.position.set(side * art.w * 0.46, art.h * 0.32 + pump + up, side < 0 ? -0.03 : 0.03);
+    });
+
+    const surf = surfaceBelow(world, x, y + 2, 600);
+    if (surf) {
+      const top = surf.y + surf.h;
+      const k = Math.max(0, 1 - (y - top) / 400);
+      this.shadow.visible = true;
+      this.shadow.position.set(x, top + 2, 3.3);
+      this.shadow.opacity = 0.9 * k;
+      this.shadow.scale.setScalar(0.5 + 0.5 * k);
+    } else this.shadow.visible = false;
+  }
+}
+
+// ============================================================================ projectiles
+
+function paintShockwave(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(128, 160);
+  ctx.translate(64, 160);
+  ctx.scale(1, 1.25);
+  const g = radial(ctx, 0, 0, 10, 110, [
+    [0, 'rgba(255,255,255,0)'],
+    [0.55, 'rgba(255,190,90,0)'],
+    [0.75, 'rgba(255,220,140,0.9)'],
+    [0.85, 'rgba(255,255,230,1)'],
+    [1, 'rgba(255,160,60,0)'],
+  ]);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, 110, Math.PI, 0);
+  ctx.fill();
+  return canvas;
+}
+
+function paintReticle(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(128, 64);
+  ctx.translate(64, 32);
+  ctx.scale(1, 0.42);
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = 'rgba(255,60,40,0.95)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 54, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,60,40,0.25)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 54, 0, Math.PI * 2);
+  ctx.fill();
+  return canvas;
+}
+
+class ProjectileView {
+  readonly root = new THREE.Group();
+  private s: Sprite2D;
+  private alt?: Sprite2D;
+  private marker?: Sprite2D;
+  private glow?: Sprite2D;
+  private trailT = 0;
+
+  constructor(
+    public p: ProjectileState,
+    cache: TextureCache,
+    markerLayer: THREE.Group,
+  ) {
+    switch (p.kind) {
+      case 'peel':
+        this.s = new Sprite2D(cache.get('peel', paintPeel), 36, 15);
+        break;
+      case 'missile':
+        this.s = new Sprite2D(cache.get('missile', paintMissile), 36, 24);
+        this.marker = new Sprite2D(cache.get('reticle', paintReticle), 70, 35);
+        break;
+      case 'bomb':
+        this.s = new Sprite2D(cache.get('bomb', () => paintBomb(false)), 32, 36);
+        this.alt = new Sprite2D(cache.get('bomb-lit', () => paintBomb(true)), 32, 36);
+        this.root.add(this.alt);
+        this.marker = new Sprite2D(cache.get('reticle', paintReticle), 80, 40);
+        this.glow = new Sprite2D(cache.get('glow', paintGlow), 70, 70, { additive: true, color: new THREE.Color('#ff7040').multiplyScalar(1.5), opacity: 0 });
+        this.root.add(this.glow);
+        break;
+      case 'shockwave':
+        this.s = new Sprite2D(cache.get('shockwave', paintShockwave), 46, 58, { additive: true, color: new THREE.Color(1.6, 1.3, 1) });
+        break;
+      case 'barrel':
+      default:
+        this.s = new Sprite2D(cache.get('barrel', paintBarrel), 36, 36);
+        break;
+    }
+    this.root.add(this.s);
+    if (this.marker) {
+      this.marker.position.z = 1.2;
+      markerLayer.add(this.marker);
+    }
+    this.root.position.z = 4.5;
+  }
+
+  update(world: World, ip: Interp, dt: number, time: number, fx: Fx): void {
+    const p = this.p;
+    const [ix, iy] = ip.get('r' + p.id, p.x, p.y);
+    const cx = ix + p.w / 2;
+    const cy = iy + p.h / 2;
+    this.root.position.set(cx, cy, 4.5);
+    switch (p.kind) {
+      case 'peel':
+        if (p.landed) {
+          this.s.rotation.z = 0;
+          this.s.position.y = -p.h / 2 + 6;
+        } else this.s.rotation.z += dt * 12 * Math.sign(p.vx || 1);
+        break;
+      case 'missile': {
+        this.s.rotation.z -= dt * 16 * Math.sign(p.vx || 1);
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.03;
+          fx.smoke(cx, cy);
+        }
+        break;
+      }
+      case 'bomb': {
+        const k = Math.min(1, p.timer / 1.2);
+        const lit = Math.sin(time * (8 + 30 * k)) > 0;
+        this.s.visible = !lit;
+        this.alt!.visible = lit;
+        this.glow!.opacity = lit ? 0.4 + 0.6 * k : 0.15;
+        if (!p.landed) this.root.rotation.z += dt * 5;
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.05;
+          fx.fuse(cx + 6, cy + 16);
+        }
+        break;
+      }
+      case 'shockwave': {
+        this.s.scale.set(Math.sign(p.vx) * (1 + Math.sin(time * 30) * 0.06), 1 + Math.sin(time * 24) * 0.08, 1);
+        this.root.position.y = iy + 26;
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.03;
+          fx.dust(cx, iy, -Math.sign(p.vx) * 40, 1);
+        }
+        break;
+      }
+      case 'barrel':
+        this.s.rotation.z -= (p.vx * dt) / 18;
+        break;
+    }
+    if (this.marker) {
+      const showMarker = !p.landed && p.vy !== 0;
+      const surf = surfaceBelow(world, p.targetX, cy, 900);
+      this.marker.visible = showMarker && !!surf;
+      if (surf) {
+        const pulse = 1 + Math.sin(time * 18) * 0.1;
+        this.marker.position.set(p.targetX, surf.y + surf.h + 2, 1.2);
+        this.marker.scale.setScalar(pulse);
+      }
+    }
+  }
+
+  dispose(): void {
+    this.marker?.removeFromParent();
+    this.root.removeFromParent();
+  }
+}
+
+// ============================================================================ actor layer
+
+export class ActorsView {
+  readonly group = new THREE.Group();
+  readonly hero: HeroView;
+  private enemies = new Map<number, EnemyView>();
+  private bosses = new Map<number, BossView>();
+  private projectiles = new Map<number, ProjectileView>();
+  private markers = new THREE.Group();
+  private cache: TextureCache;
+
+  constructor(world: World, cache: TextureCache) {
+    this.cache = cache;
+    this.hero = new HeroView(cache);
+    this.group.add(this.markers, this.hero.shadow, this.hero.cape, this.hero.root);
+    for (const e of world.s.enemies) {
+      const v = new EnemyView(e, cache);
+      this.enemies.set(e.id, v);
+      this.group.add(v.shadow, v.root);
+    }
+    for (const b of world.s.bosses) {
+      const v = new BossView(b, cache);
+      this.bosses.set(b.id, v);
+      this.group.add(v.shadow, v.root);
+    }
+    const p = world.s.player;
+    this.hero.resetCape(p.x + p.w / 2, p.y + 40, p.facing);
+  }
+
+  /** Rebind views to a world whose state object was replaced (e.g. restart). */
+  onEvent(e: SimEvent, world: World): void {
+    this.hero.onEvent(e, world.s.player);
+    if ('id' in e) {
+      const en = this.enemies.get(e.id as number);
+      en?.onEvent(e);
+      const bo = this.bosses.get(e.id as number);
+      bo?.onEvent(e);
+    }
+  }
+
+  update(world: World, ip: Interp, dt: number, time: number, fx: Fx): void {
+    const s = world.s;
+    this.hero.update(world, ip, dt, time, fx);
+    for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time);
+    for (const b of s.bosses) this.bosses.get(b.id)?.update(world, ip, dt, time, fx);
+    // projectiles come and go
+    const live = new Set<number>();
+    for (const p of s.projectiles) {
+      if (p.dead) continue;
+      live.add(p.id);
+      let v = this.projectiles.get(p.id);
+      if (!v) {
+        v = new ProjectileView(p, this.cache, this.markers);
+        this.projectiles.set(p.id, v);
+        this.group.add(v.root);
+      }
+      v.p = p;
+      v.update(world, ip, dt, time, fx);
+    }
+    for (const [id, v] of this.projectiles) {
+      if (!live.has(id)) {
+        v.dispose();
+        this.projectiles.delete(id);
+      }
+    }
+  }
+
+  /** The sim's state arrays hold the same objects for the whole level, but a restart creates new ones. */
+  rebind(world: World): void {
+    for (const e of world.s.enemies) {
+      const v = this.enemies.get(e.id);
+      if (v) v.e = e;
+    }
+    for (const b of world.s.bosses) {
+      const v = this.bosses.get(b.id);
+      if (v) v.b = b;
+    }
+  }
+}
+

@@ -1,0 +1,629 @@
+import * as THREE from 'three';
+import type { LevelDef, WorldState } from '../sim/types';
+import { moverAngle, slicerPhase } from '../sim/hazards';
+import { surfaceBelow } from '../sim/collision';
+import type { World } from '../sim/world';
+import type { Theme } from './themes';
+import { canvasTexture, Sprite2D, TextureCache } from './sprite';
+import {
+  BODY_H,
+  TILE_W,
+  TOP_H,
+  paintBelt,
+  paintChainLink,
+  paintCrumble,
+  paintEdge,
+  paintGroundBody,
+  paintGroundTop,
+  paintHook,
+  paintMoverBody,
+  paintPit,
+  paintPlatform,
+  paintRock,
+  paintSyrup,
+} from './art/terrain';
+import {
+  paintCoin,
+  paintFlagCloth,
+  paintFlagPole,
+  paintGate,
+  paintGlow,
+  paintHeartPickup,
+  paintLamp,
+  paintPeel,
+  paintSaw,
+  paintSawHousing,
+  paintSign,
+} from './art/props';
+import { decorKinds, paintDecor } from './art/decor';
+import { makeRng } from '../sim/rng';
+import { LAVA_TOP } from '../sim/levels/builder';
+import type { Interp } from './interp';
+
+const lavaVert = /* glsl */ `
+varying vec2 vWorld;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xy;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const lavaFrag = /* glsl */ `
+uniform float uTime; uniform float uTop;
+uniform vec3 uCore; uniform vec3 uMid; uniform vec3 uCrust; uniform float uGoo;
+varying vec2 vWorld;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+void main() {
+  float x = vWorld.x;
+  float surf = uTop + sin(x * 0.045 + uTime * 1.7) * 3.0 + sin(x * 0.11 - uTime * 2.6) * 1.6;
+  float depth = surf - vWorld.y;
+  if (depth < 0.0) discard;
+  vec2 q = vWorld * 0.018 + vec2(uTime * 0.05, -uTime * 0.03);
+  float n = fbm(q + fbm(q * 1.7 + uTime * 0.08));
+  float cells = smoothstep(0.42, 0.62, n);
+  vec3 col = mix(uMid, uCrust, cells * smoothstep(4.0, 26.0, depth));
+  // bright flowing veins
+  float vein = smoothstep(0.035, 0.0, abs(n - 0.5));
+  col = mix(col, uCore, vein * 0.8);
+  // hot glowing surface edge
+  float edge = exp(-depth * 0.22);
+  col = mix(col, uCore, edge * 0.9);
+  col *= mix(1.0, 0.45, smoothstep(30.0, 140.0, depth));
+  float glow = uGoo > 0.5 ? 1.0 : 1.6;
+  gl_FragColor = vec4(col * (1.0 + edge * glow + vein * 0.8), 1.0);
+}`;
+
+interface CoinView {
+  s: Sprite2D;
+  glow: Sprite2D;
+  x: number;
+  y: number;
+  phase: number;
+  taken: boolean;
+  popT: number;
+}
+
+export class LevelView {
+  readonly group = new THREE.Group();
+  readonly cache = new TextureCache();
+  private lavaMats: THREE.ShaderMaterial[] = [];
+  private coins: CoinView[] = [];
+  private hearts: CoinView[] = [];
+  private movers: { body: Sprite2D; chain?: THREE.Group; hook?: Sprite2D }[] = [];
+  private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
+  private slicers: { saw: Sprite2D; housing: Sprite2D; lampOn: Sprite2D; lampOff: Sprite2D; glow: Sprite2D; y: number }[] = [];
+  private gates: { left: Sprite2D; right: Sprite2D; leftY: number; rightY: number };
+  private belts: THREE.Texture[] = [];
+  private flagCloth: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private flagBase: Float32Array;
+  private swayers: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
+  private glows: { s: Sprite2D; base: number; phase: number }[] = [];
+  private glowTex: THREE.Texture;
+
+  constructor(
+    readonly level: LevelDef,
+    readonly theme: Theme,
+    world: World,
+  ) {
+    const t = theme;
+    const g = this.group;
+    this.glowTex = this.cache.get('glow', paintGlow);
+
+    // ---------------------------------------------------------------- terrain
+    const bodyTex = this.cache.get('body', () => paintGroundBody(t, level.seed), true);
+    const topTex = this.cache.get('top', () => paintGroundTop(t, level.seed + 1), true);
+    const edgeL = this.cache.get('edgeL', () => paintEdge(t, -1));
+    const edgeR = this.cache.get('edgeR', () => paintEdge(t, 1));
+    const solidMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(t.dirt[2]).multiplyScalar(0.55), transparent: true, depthTest: false, depthWrite: false });
+
+    const grounds = level.colliders.filter((c) => c.kind === 'ground' || c.kind === 'block');
+    for (const c of grounds) {
+      const top = c.y + c.h;
+      const isBlock = c.kind === 'block';
+      const bodyH = isBlock ? c.h : BODY_H;
+      const body = this.tiledQuad(bodyTex, c.x, top - bodyH, c.w, bodyH, TILE_W, isBlock ? bodyH / BODY_H : 1);
+      body.position.z = isBlock ? 0.4 : 0;
+      g.add(body);
+      if (!isBlock) {
+        const deep = new THREE.Mesh(new THREE.PlaneGeometry(c.w, 600), solidMat);
+        deep.position.set(c.x + c.w / 2, top - BODY_H - 300 + 1, -0.1);
+        g.add(deep);
+      }
+      const strip = this.tiledQuad(topTex, c.x - 2, top - (TOP_H - 10), c.w + 4, TOP_H, TILE_W, 1);
+      strip.position.z = isBlock ? 0.6 : 0.5;
+      g.add(strip);
+      const hasLeft = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x + o.w - c.x) < 1 && Math.abs(o.y + o.h - top) < 1);
+      const hasRight = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x - (c.x + c.w)) < 1 && Math.abs(o.y + o.h - top) < 1);
+      const edgeH = isBlock ? c.h + 12 : BODY_H + 12;
+      if (!hasLeft && c.x > 0) {
+        const e = new Sprite2D(edgeL, 30, edgeH, { pivot: [0, 1] });
+        e.position.set(c.x - 2, top + 12, 0.7);
+        g.add(e);
+      }
+      if (!hasRight && c.x + c.w < level.length) {
+        const e = new Sprite2D(edgeR, 30, edgeH, { pivot: [1, 1] });
+        e.position.set(c.x + c.w + 2, top + 12, 0.7);
+        g.add(e);
+      }
+    }
+
+    // rocks
+    level.colliders.forEach((c, i) => {
+      if (c.kind !== 'rock') return;
+      const h = c.h - 6;
+      const tex = canvasTexture(paintRock(t, c.w, h + 6, level.seed + i * 31));
+      const s = new Sprite2D(tex, c.w + 12, h + 18, { pivot: [0.5, 0] });
+      s.position.set(c.x + c.w / 2, -12, 0.8);
+      g.add(s);
+    });
+
+    // one-way platforms
+    level.colliders.forEach((c, i) => {
+      if (c.kind !== 'platform') return;
+      const tex = canvasTexture(paintPlatform(t, c.w, level.seed + i * 13));
+      const s = new Sprite2D(tex, c.w + 12, 48, { pivot: [0, 1] });
+      s.position.set(c.x - 6, c.y + c.h + 8, 1);
+      g.add(s);
+    });
+
+    // conveyors
+    const beltCanvas = paintBelt();
+    level.colliders.forEach((c) => {
+      if (c.kind !== 'conveyor') return;
+      const tex = canvasTexture(beltCanvas, true);
+      tex.repeat.set(c.w / 64, 1);
+      this.belts.push(tex);
+      (tex as any).userData = { speed: c.surfaceVx };
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, 22), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+      m.position.set(c.x + c.w / 2, c.y + 11, 1);
+      g.add(m);
+      // end caps
+      for (const ex of [c.x, c.x + c.w]) {
+        const cap = new Sprite2D(this.cache.get('cap', () => paintLampCap()), 26, 26);
+        cap.position.set(ex, c.y + 11, 1.1);
+        g.add(cap);
+      }
+      // supports for raised belts
+      if (c.y > 30) {
+        for (const sx of [c.x + 30, c.x + c.w - 30]) {
+          const leg = new THREE.Mesh(new THREE.PlaneGeometry(10, c.y), new THREE.MeshBasicMaterial({ color: 0x3a4252, transparent: true, depthTest: false, depthWrite: false }));
+          leg.position.set(sx, c.y / 2, -0.5);
+          g.add(leg);
+        }
+      }
+    });
+
+    // lava
+    for (const l of level.lava) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uTop: { value: LAVA_TOP + 6 },
+          uCore: { value: new THREE.Color(t.lava[0]) },
+          uMid: { value: new THREE.Color(t.lava[1]) },
+          uCrust: { value: new THREE.Color(t.lava[2]) },
+          uGoo: { value: 0 },
+        },
+        vertexShader: lavaVert,
+        fragmentShader: lavaFrag,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      this.lavaMats.push(mat);
+      const w = l.w + 8;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 260), mat);
+      m.position.set(l.x + l.w / 2, LAVA_TOP + 10 - 130, -0.3);
+      g.add(m);
+      const glow = new Sprite2D(this.glowTex, l.w * 1.5, 150, { additive: true, color: new THREE.Color(t.lava[1]).multiplyScalar(0.9) });
+      glow.position.set(l.x + l.w / 2, LAVA_TOP + 10, 2.2);
+      g.add(glow);
+      this.glows.push({ s: glow, base: 0.75, phase: l.x * 0.01 });
+      // dark rim inside the pit walls
+      for (const ex of [l.x, l.x + l.w]) {
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 200), new THREE.MeshBasicMaterial({ color: 0x140806, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false }));
+        wall.position.set(ex + (ex === l.x ? 5 : -5), -100, -0.2);
+        g.add(wall);
+      }
+    }
+
+    // bottomless machinery pits (factory) or dark chasms
+    for (const p of level.pits) {
+      const tex = canvasTexture(paintPit(p.w));
+      const s = new Sprite2D(tex, p.w, 200, { pivot: [0, 1] });
+      s.position.set(p.x, 0, -0.4);
+      g.add(s);
+    }
+
+    // syrup and static peels
+    for (const r of level.syrup) {
+      const s = new Sprite2D(canvasTexture(paintSyrup(r.w)), r.w + 10, 16, { pivot: [0, 0.5] });
+      s.position.set(r.x - 5, r.y + 3, 1.2);
+      g.add(s);
+    }
+    const peelTex = this.cache.get('peel', paintPeel);
+    for (const r of level.peels) {
+      const s = new Sprite2D(peelTex, 40, 16, { pivot: [0.5, 0.2] });
+      s.position.set(r.x + r.w / 2, r.y, 1.3);
+      g.add(s);
+    }
+
+    // signs
+    for (const sg of level.signs) {
+      const s = new Sprite2D(this.cache.get('sign-' + sg.icon, () => paintSign(sg.icon, t.id)), 54, 62, { pivot: [0.5, 0] });
+      s.position.set(sg.x, sg.y - 2, -0.6);
+      g.add(s);
+    }
+
+    // decorations behind the play field
+    this.buildDecor(world);
+
+    // ---------------------------------------------------------------- dynamic objects
+    const coinTex = this.cache.get('coin', paintCoin);
+    level.coins.forEach((c, i) => {
+      const s = new Sprite2D(coinTex, 28, 28);
+      s.position.set(c.x, c.y, 3);
+      const glow = new Sprite2D(this.glowTex, 56, 56, { additive: true, color: new THREE.Color('#ffcf3a').multiplyScalar(0.55) });
+      glow.position.set(c.x, c.y, 2.9);
+      g.add(glow, s);
+      this.coins.push({ s, glow, x: c.x, y: c.y, phase: i * 0.37, taken: false, popT: 0 });
+    });
+    const heartTex = this.cache.get('heart', paintHeartPickup);
+    level.hearts.forEach((h, i) => {
+      const s = new Sprite2D(heartTex, 36, 34);
+      s.position.set(h.x, h.y, 3);
+      const glow = new Sprite2D(this.glowTex, 90, 90, { additive: true, color: new THREE.Color('#ff5a7a').multiplyScalar(0.8) });
+      glow.position.set(h.x, h.y, 2.9);
+      g.add(glow, s);
+      this.hearts.push({ s, glow, x: h.x, y: h.y, phase: i, taken: false, popT: 0 });
+    });
+
+    // movers
+    const linkTex = this.cache.get('link', paintChainLink);
+    const hookTex = this.cache.get('hook', paintHook);
+    level.movers.forEach((m) => {
+      const body = new Sprite2D(canvasTexture(paintMoverBody(t, m.style, m.w)), m.w + 12, 34, { pivot: [0, 1] });
+      body.position.z = 1.5;
+      g.add(body);
+      const entry: (typeof this.movers)[number] = { body };
+      if (m.swing) {
+        const chain = new THREE.Group();
+        const n = Math.ceil(m.swing.length / 11);
+        for (let k = 0; k < n; k++) {
+          const link = new Sprite2D(linkTex, 8, 12);
+          link.position.y = -k * 11 - 6;
+          link.rotation.z = k % 2 ? 0 : 0;
+          if (k % 2) link.scale.x = 0.6;
+          chain.add(link);
+        }
+        chain.position.set(m.swing.px, m.swing.py, 1.4);
+        g.add(chain);
+        entry.chain = chain;
+        const hook = new Sprite2D(hookTex, 28, 30, { pivot: [0.5, 1] });
+        hook.position.z = 1.45;
+        g.add(hook);
+        entry.hook = hook;
+        // ceiling mount
+        const mount = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), new THREE.MeshBasicMaterial({ color: 0x3a4252, transparent: true, depthTest: false, depthWrite: false }));
+        mount.position.set(m.swing.px, m.swing.py + 6, 1.3);
+        g.add(mount);
+      }
+      this.movers.push(entry);
+    });
+
+    // crumbles
+    level.crumbles.forEach((c, i) => {
+      const s = new Sprite2D(canvasTexture(paintCrumble(t, c.w, level.seed + i, false)), c.w + 8, 30, { pivot: [0, 1] });
+      const cracked = new Sprite2D(canvasTexture(paintCrumble(t, c.w, level.seed + i, true)), c.w + 8, 30, { pivot: [0, 1] });
+      s.position.set(c.x - 4, c.y + c.h + 2, 1.4);
+      cracked.position.copy(s.position);
+      cracked.visible = false;
+      g.add(s, cracked);
+      this.crumbles.push({ s, cracked, def: c });
+    });
+
+    // slicers
+    const sawTex = this.cache.get('saw', paintSaw);
+    const housingTex = this.cache.get('housing', paintSawHousing);
+    const lampOn = this.cache.get('lampOn', () => paintLamp(true));
+    const lampOff = this.cache.get('lampOff', () => paintLamp(false));
+    for (const sl of level.slicers) {
+      const saw = new Sprite2D(sawTex, sl.r * 2.35, sl.r * 2.35);
+      saw.position.set(sl.x, sl.y, 2);
+      const housing = new Sprite2D(housingTex, 40, 30, { pivot: [0.5, 0] });
+      housing.position.set(sl.x, sl.y + sl.r + 30, 2.1);
+      const on = new Sprite2D(lampOn, 12, 12);
+      const off = new Sprite2D(lampOff, 12, 12);
+      on.position.set(sl.x, sl.y + sl.r + 46, 2.2);
+      off.position.copy(on.position);
+      const glow = new Sprite2D(this.glowTex, 60, 60, { additive: true, color: new THREE.Color('#ff3a2a').multiplyScalar(1.4) });
+      glow.position.copy(on.position);
+      // arm
+      const arm = new THREE.Mesh(new THREE.PlaneGeometry(6, 400), new THREE.MeshBasicMaterial({ color: 0x3a4252, transparent: true, depthTest: false, depthWrite: false }));
+      arm.position.set(sl.x, sl.y + sl.r + 230, 1.9);
+      g.add(arm, saw, housing, off, on, glow);
+      this.slicers.push({ saw, housing, lampOn: on, lampOff: off, glow, y: sl.y });
+    }
+
+    // arena gates
+    const gateTex = this.cache.get('gate', () => paintGate(t.id));
+    const a = level.arena;
+    const gateL = new Sprite2D(gateTex, 28, 300, { pivot: [0, 0] });
+    const gateR = new Sprite2D(gateTex, 28, 300, { pivot: [0, 0] });
+    gateL.position.set(a.x0 - 28, 300, 4);
+    gateR.position.set(a.x1, 0, 4);
+    g.add(gateL, gateR);
+    this.gates = { left: gateL, right: gateR, leftY: 300, rightY: level.bosses.length ? 0 : 300 };
+    // arena posts so the gates have something to slide into
+    for (const px of [a.x0 - 14, a.x1 + 14]) {
+      const post = new THREE.Mesh(new THREE.PlaneGeometry(44, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(t.stone[2]), transparent: true, depthTest: false, depthWrite: false }));
+      post.position.set(px, 305, 4.1);
+      g.add(post);
+    }
+
+    // goal flag
+    const pole = new Sprite2D(this.cache.get('pole', paintFlagPole), 20, 260, { pivot: [0.5, 0] });
+    pole.position.set(level.goal.x, level.goal.y - 2, 0.9);
+    g.add(pole);
+    const clothGeo = new THREE.PlaneGeometry(72, 48, 12, 4);
+    this.flagBase = (clothGeo.getAttribute('position').array as Float32Array).slice();
+    this.flagCloth = new THREE.Mesh(clothGeo, new THREE.MeshBasicMaterial({ map: canvasTexture(paintFlagCloth()), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    this.flagCloth.position.set(level.goal.x + 40, level.goal.y + 220, 0.95);
+    g.add(this.flagCloth);
+    const flagGlow = new Sprite2D(this.glowTex, 220, 220, { additive: true, color: new THREE.Color('#ffe9a0').multiplyScalar(0.5) });
+    flagGlow.position.set(level.goal.x + 30, level.goal.y + 200, 0.85);
+    g.add(flagGlow);
+    this.glows.push({ s: flagGlow, base: 0.55, phase: 0 });
+  }
+
+  /** A quad with world-anchored horizontal tiling (u = x / tileW) so neighbouring pieces line up. */
+  private tiledQuad(tex: THREE.Texture, x: number, y: number, w: number, h: number, tileW: number, vSpan: number): THREE.Mesh {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i);
+      const v = uv.getY(i);
+      uv.setXY(i, (x + u * w) / tileW, 1 - (1 - v) * vSpan);
+    }
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    m.position.set(x + w / 2, y + h / 2, 0);
+    return m;
+  }
+
+  private buildDecor(world: World): void {
+    const t = this.theme;
+    const level = this.level;
+    const rng = makeRng(level.seed * 7 + 3);
+    const kinds = decorKinds(t);
+    const variants = new Map<string, ReturnType<typeof paintDecor>[]>();
+    const get = (k: string) => {
+      let v = variants.get(k);
+      if (!v) {
+        v = [0, 1, 2].map((i) => paintDecor(t, k, level.seed + i * 101 + k.length * 7));
+        variants.set(k, v);
+      }
+      return v[Math.floor(rng() * v.length)];
+    };
+    const texFor = new Map<HTMLCanvasElement, THREE.Texture>();
+    let x = 200;
+    while (x < level.length - 100) {
+      const kind = kinds[Math.floor(rng() * kinds.length)];
+      const art = get(kind);
+      x += art.w * 0.5 + 40 + rng() * 140;
+      // only on solid ground that has room
+      const surf = surfaceBelow(world, x, 1, 2);
+      const left = surfaceBelow(world, x - art.w / 2, 1, 2);
+      const right = surfaceBelow(world, x + art.w / 2, 1, 2);
+      if (!surf || !left || !right || surf.kind !== 'ground') {
+        x += 60;
+        continue;
+      }
+      const inArena = x > level.arena.x0 - 40 && x < level.arena.x1 + 40;
+      if (inArena && art.h > 120) continue;
+      let tex = texFor.get(art.canvas);
+      if (!tex) {
+        tex = canvasTexture(art.canvas);
+        texFor.set(art.canvas, tex);
+      }
+      const hanging = kind === 'lamp';
+      const s = new Sprite2D(tex, art.w, art.h, { pivot: [0.5, hanging ? 1 : 0], color: 0xe6e0f0 });
+      const baseY = hanging ? 520 : -3;
+      s.position.set(x, baseY, -2 - rng() * 0.5);
+      // slightly darker and smaller further back for depth
+      if (rng() < 0.35 && !hanging) {
+        s.scale.setScalar(0.8);
+        s.material.color.setScalar(0.78);
+        s.position.z -= 1;
+      }
+      this.group.add(s);
+      if (art.sway) this.swayers.push({ obj: s, phase: rng() * 6, amp: 0.012 + rng() * 0.01 });
+      for (const gl of art.glows ?? []) {
+        const glow = new Sprite2D(this.glowTex, gl.r * 2, gl.r * 2, { additive: true, color: new THREE.Color(gl.color).multiplyScalar(gl.intensity * 0.6) });
+        const gy = hanging ? baseY - art.h + gl.y : baseY + gl.y;
+        glow.position.set(x + gl.x, gy, -1);
+        this.group.add(glow);
+        this.glows.push({ s: glow, base: 1, phase: rng() * 6 });
+      }
+      x += art.w * 0.5;
+    }
+  }
+
+  update(world: World, time: number, dt: number, ip?: Interp): void {
+    const s: WorldState = world.s;
+    for (const m of this.lavaMats) m.uniforms.uTime.value = time;
+    for (const b of this.belts) {
+      const sp = ((b as any).userData?.speed ?? 0) as number;
+      b.offset.x -= (sp * dt) / 64;
+    }
+    for (const sw of this.swayers) sw.obj.rotation.z = Math.sin(time * 1.3 + sw.phase) * sw.amp;
+    for (const gl of this.glows) gl.s.opacity = gl.base * (0.85 + 0.15 * Math.sin(time * 2.2 + gl.phase));
+
+    // coins
+    this.coins.forEach((c, i) => {
+      const taken = s.coinsTaken[i];
+      if (taken && !c.taken) {
+        c.taken = true;
+        c.popT = 0;
+      }
+      if (c.taken) {
+        c.popT += dt;
+        const u = Math.min(1, c.popT / 0.25);
+        c.s.position.y = c.y + u * 26;
+        c.s.scale.setScalar(1 + u * 0.4);
+        c.s.opacity = 1 - u;
+        c.glow.opacity = 0;
+        c.s.visible = u < 1;
+        return;
+      }
+      if (!taken && c.taken) {
+        c.taken = false;
+      }
+      const spin = Math.cos(time * 3.2 + c.phase);
+      c.s.scale.set(Math.max(0.12, Math.abs(spin)), 1, 1);
+      c.s.position.y = c.y + Math.sin(time * 2.4 + c.phase) * 3;
+      c.s.material.color.setScalar(spin > 0 ? 1 : 0.86);
+      c.s.visible = true;
+      c.s.opacity = 1;
+      c.glow.opacity = 0.7 + 0.3 * Math.sin(time * 4 + c.phase);
+    });
+    this.hearts.forEach((h, i) => {
+      const taken = s.heartsTaken[i];
+      if (taken) {
+        h.popT += dt;
+        const u = Math.min(1, h.popT / 0.4);
+        h.s.scale.setScalar(1 + u);
+        h.s.opacity = 1 - u;
+        h.glow.opacity = 1 - u;
+        return;
+      }
+      const beat = 1 + Math.max(0, Math.sin(time * 6)) * 0.12;
+      h.s.scale.setScalar(beat);
+      h.s.position.y = h.y + Math.sin(time * 2) * 4;
+    });
+
+    // movers
+    this.level.movers.forEach((def, i) => {
+      const st = s.movers[i];
+      const v = this.movers[i];
+      const [mx, my] = ip ? ip.get('m' + i, st.x, st.y) : [st.x, st.y];
+      v.body.position.set(mx - 6, my + def.h + 8, 1.5);
+      if (def.swing && v.chain && v.hook) {
+        const ang = moverAngle(def, s.time);
+        v.chain.rotation.z = ang;
+        v.chain.scale.y = 1;
+        const cx = mx + def.w / 2;
+        const top = my + def.h;
+        v.hook.position.set(cx, top + 28, 1.45);
+        v.hook.rotation.z = ang * 0.5;
+      }
+    });
+
+    // crumbles
+    this.level.crumbles.forEach((def, i) => {
+      const st = s.crumbles[i];
+      const v = this.crumbles[i];
+      const baseY = def.y + def.h + 2;
+      if (st.stage === 'solid') {
+        v.s.visible = true;
+        v.cracked.visible = false;
+        v.s.position.set(def.x - 4, baseY, 1.4);
+        v.s.opacity = 1;
+        v.s.rotation.z = 0;
+      } else if (st.stage === 'shaking') {
+        v.s.visible = false;
+        v.cracked.visible = true;
+        v.cracked.opacity = 1;
+        v.cracked.rotation.z = 0;
+        v.cracked.position.set(def.x - 4 + Math.sin(time * 70) * 1.8, baseY, 1.4);
+      } else {
+        v.s.visible = false;
+        v.cracked.visible = true;
+        const fallT = 3.2 - st.timer;
+        v.cracked.position.set(def.x - 4, baseY - fallT * fallT * 500, 1.4);
+        v.cracked.rotation.z = fallT * 0.6;
+        v.cracked.opacity = Math.max(0, 1 - fallT * 1.5);
+        if (st.timer < 0.5) {
+          // fade back in where it belongs
+          v.s.visible = true;
+          v.s.rotation.z = 0;
+          v.s.position.set(def.x - 4, baseY, 1.4);
+          v.s.opacity = 1 - st.timer / 0.5;
+        }
+      }
+    });
+
+    // slicers
+    this.level.slicers.forEach((def, i) => {
+      const v = this.slicers[i];
+      const ph = slicerPhase(def, s.time);
+      const spin = ph.phase === 'on' ? 22 : ph.phase === 'warn' ? 6 + ph.u * 14 : 0.6;
+      v.saw.rotation.z -= spin * dt;
+      const retract = ph.phase === 'on' ? 0 : ph.phase === 'warn' ? 10 * (1 - ph.u) : 10;
+      v.saw.position.y = v.y + retract;
+      v.saw.material.color.setScalar(ph.phase === 'on' ? 1.15 : 0.75);
+      const blink = ph.phase === 'warn' ? Math.sin(time * 30) > 0 : ph.phase === 'on';
+      v.lampOn.visible = blink;
+      v.lampOff.visible = !blink;
+      v.glow.visible = blink;
+    });
+
+    // gates
+    const targetL = s.gateLeftClosed ? 0 : 300;
+    const targetR = s.gateRightClosed ? 0 : 300;
+    this.gates.leftY += (targetL - this.gates.leftY) * Math.min(1, dt * (targetL === 0 ? 14 : 4));
+    this.gates.rightY += (targetR - this.gates.rightY) * Math.min(1, dt * 4);
+    this.gates.left.position.y = this.gates.leftY;
+    this.gates.right.position.y = this.gates.rightY;
+
+    // flag cloth waving
+    const pos = this.flagCloth.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = this.flagBase[i * 3];
+      const by = this.flagBase[i * 3 + 1];
+      const u = (bx + 36) / 72;
+      arr[i * 3 + 1] = by + Math.sin(time * 5 + u * 5) * 4 * u - u * u * 3;
+      arr[i * 3] = bx - Math.abs(Math.sin(time * 5 + u * 5)) * 2 * u;
+    }
+    pos.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry && m.geometry.type !== 'PlaneGeometry') m.geometry.dispose();
+      const mat = m.material as THREE.Material | undefined;
+      if (mat) {
+        (mat as THREE.MeshBasicMaterial).map?.dispose();
+        mat.dispose();
+      }
+    });
+    this.cache.dispose();
+  }
+}
+
+function paintLampCap(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 104;
+  c.height = 104;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(4, 4);
+  ctx.beginPath();
+  ctx.arc(13, 13, 11, 0, Math.PI * 2);
+  ctx.fillStyle = '#5a6478';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#2a1a2e';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(13, 13, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffcf1f';
+  ctx.fill();
+  ctx.stroke();
+  return c;
+}

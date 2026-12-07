@@ -1,0 +1,46 @@
+import './style.css';
+import { Game } from './game/game';
+import type { Tape } from '../tests/bot/tape';
+
+declare global {
+  interface Window {
+    __VOOO__?: {
+      game: Game;
+      state(): Record<string, unknown>;
+      runTape(tape: Tape, speed?: number): ReturnType<Game['runTape']>;
+      start(level: number): void;
+      pause(): void;
+      seek(tape: Tape, frame: number): void;
+      unfreeze(): void;
+    };
+  }
+}
+
+function boot(): void {
+  const canvas = document.getElementById('gl') as HTMLCanvasElement;
+  const root = document.getElementById('app')!;
+  const bootEl = document.getElementById('boot');
+  try {
+    const game = new Game(canvas, root);
+    window.__VOOO__ = {
+      game,
+      state: () => game.debugState(),
+      runTape: (tape, speed) => game.runTape(tape, speed),
+      start: (level) => game.startLevel(level, { instant: true }),
+      pause: () => game.pause(),
+      seek: (tape, frame) => game.seek(tape, frame),
+      unfreeze: () => {
+        game.frozen = false;
+      },
+    };
+    if (bootEl) {
+      bootEl.style.opacity = '0';
+      setTimeout(() => bootEl.remove(), 450);
+    }
+  } catch (err) {
+    console.error(err);
+    if (bootEl) bootEl.textContent = 'Sorry, this device could not start the game (WebGL is required).';
+  }
+}
+
+boot();

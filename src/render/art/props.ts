@@ -1,0 +1,574 @@
+import type { SignDef } from '../../sim/types';
+import {
+  OUTLINE,
+  ellipse,
+  fillOutline,
+  gloss,
+  heartPath,
+  linear,
+  makeCanvas,
+  paintWorld,
+  radial,
+  roundRect,
+  starPath,
+  type Ctx,
+} from '../paint';
+
+/** Spinning coin frames are faked by scaling X; the face is a golden V medallion. Canvas 28 x 28. */
+export function paintCoin(): HTMLCanvasElement {
+  return paintWorld(28, 28, (ctx) => {
+    ellipse(ctx, 14, 14, 12, 12);
+    fillOutline(ctx, radial(ctx, 10, 9, 1, 16, [[0, '#fff6b8'], [0.45, '#ffd43b'], [1, '#d48806']]), '#7a4a06', 1.8);
+    ellipse(ctx, 14, 14, 8.6, 8.6);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(160,90,0,0.6)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9.2, 9);
+    ctx.lineTo(12, 9);
+    ctx.lineTo(14, 14.6);
+    ctx.lineTo(16, 9);
+    ctx.lineTo(18.8, 9);
+    ctx.lineTo(14.9, 19.4);
+    ctx.lineTo(13.1, 19.4);
+    ctx.closePath();
+    ctx.fillStyle = '#fff1a0';
+    ctx.fill();
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = '#b06d04';
+    ctx.stroke();
+    gloss(ctx, 9.5, 8, 4, 2, -0.6, 0.8);
+  });
+}
+
+export function paintHeartPickup(): HTMLCanvasElement {
+  return paintWorld(36, 34, (ctx) => {
+    heartPath(ctx, 18, 3, 30);
+    fillOutline(ctx, radial(ctx, 12, 10, 1, 26, [[0, '#ff9aa8'], [0.5, '#ff3b5c'], [1, '#b0102e']]), OUTLINE, 2);
+    gloss(ctx, 11, 10, 5, 3, -0.6, 0.8);
+  });
+}
+
+/** Wooden sign with a painted pictogram. Canvas 54 x 62, post bottom at y = 62. */
+export function paintSign(icon: SignDef['icon'], theme: string): HTMLCanvasElement {
+  const metal = theme === 'factory';
+  return paintWorld(54, 62, (ctx) => {
+    // post
+    roundRect(ctx, 23, 30, 8, 32, 2);
+    fillOutline(ctx, metal ? linear(ctx, 23, 0, 31, 0, [[0, '#8a96a8'], [1, '#4a5466']]) : linear(ctx, 23, 0, 31, 0, [[0, '#a8743f'], [1, '#6b4422']]), OUTLINE, 1.6);
+    // board
+    roundRect(ctx, 3, 3, 48, 34, 6);
+    fillOutline(
+      ctx,
+      metal ? linear(ctx, 0, 3, 0, 37, [[0, '#ffd84a'], [1, '#e0a10b']]) : linear(ctx, 0, 3, 0, 37, [[0, '#e3b277'], [1, '#b47b43']]),
+      OUTLINE,
+      2,
+    );
+    if (metal) {
+      ctx.save();
+      roundRect(ctx, 5, 5, 44, 30, 5);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(40,30,20,0.85)';
+      for (let i = -3; i < 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 8, 37);
+        ctx.lineTo(i * 8 + 4, 37);
+        ctx.lineTo(i * 8 + 14, 3);
+        ctx.lineTo(i * 8 + 10, 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      roundRect(ctx, 9, 8, 36, 24, 4);
+      fillOutline(ctx, '#fff7e0', OUTLINE, 1.4);
+    } else {
+      ctx.strokeStyle = 'rgba(90,50,20,0.35)';
+      ctx.lineWidth = 1;
+      for (const y of [13, 22, 30]) {
+        ctx.beginPath();
+        ctx.moveTo(7, y);
+        ctx.lineTo(47, y + 0.5);
+        ctx.stroke();
+      }
+      for (const [x, y] of [[8, 8], [46, 8], [8, 32], [46, 32]]) {
+        ellipse(ctx, x, y, 1.3, 1.3);
+        ctx.fillStyle = '#5a3a1a';
+        ctx.fill();
+      }
+    }
+    paintIcon(ctx, icon, 27, 20);
+  });
+}
+
+function arrow(ctx: Ctx, x: number, y: number, dir: number, len = 10): void {
+  ctx.beginPath();
+  ctx.moveTo(x - dir * len * 0.5, y);
+  ctx.lineTo(x + dir * len * 0.5, y);
+  ctx.moveTo(x + dir * len * 0.5 - dir * 4, y - 4);
+  ctx.lineTo(x + dir * len * 0.5, y);
+  ctx.lineTo(x + dir * len * 0.5 - dir * 4, y + 4);
+  ctx.stroke();
+}
+
+function key(ctx: Ctx, x: number, y: number, label: string, w = 12): void {
+  roundRect(ctx, x - w / 2, y - 6, w, 12, 2.5);
+  fillOutline(ctx, '#ffffff', OUTLINE, 1.3);
+  ctx.fillStyle = OUTLINE;
+  ctx.font = `bold ${label.length > 2 ? 5 : 7}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 0.5);
+}
+
+function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void {
+  ctx.save();
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = OUTLINE;
+  ctx.fillStyle = OUTLINE;
+  switch (icon) {
+    case 'move':
+      arrow(ctx, x - 11, y, -1, 10);
+      arrow(ctx, x + 11, y, 1, 10);
+      ellipse(ctx, x, y, 3, 3);
+      ctx.fill();
+      break;
+    case 'jump':
+    case 'double': {
+      const n = icon === 'double' ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const ax = x - (n - 1) * 7 + i * 14;
+        ctx.beginPath();
+        ctx.moveTo(ax, y + 9);
+        ctx.lineTo(ax, y - 6);
+        ctx.moveTo(ax - 5, y - 1);
+        ctx.lineTo(ax, y - 7);
+        ctx.lineTo(ax + 5, y - 1);
+        ctx.stroke();
+      }
+      if (icon === 'double') {
+        ctx.font = 'bold 7px ui-rounded, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('x2', x + 15, y + 9);
+      }
+      break;
+    }
+    case 'stomp':
+      // boot over a squashed fruit
+      ellipse(ctx, x, y + 8, 9, 3);
+      ctx.fillStyle = '#ea2a2f';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - 9);
+      ctx.lineTo(x, y + 1);
+      ctx.moveTo(x - 4, y - 3);
+      ctx.lineTo(x, y + 2);
+      ctx.lineTo(x + 4, y - 3);
+      ctx.stroke();
+      break;
+    case 'lava':
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y + 6);
+      for (let i = 0; i <= 4; i++) ctx.quadraticCurveTo(x - 14 + i * 7 + 3.5, y + (i % 2 ? 1 : 10), x - 14 + (i + 1) * 7, y + 6);
+      ctx.lineTo(x + 14, y + 11);
+      ctx.lineTo(x - 14, y + 11);
+      ctx.closePath();
+      ctx.fillStyle = '#ff6a1a';
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 9);
+      ctx.lineTo(x + 8, y + 1);
+      ctx.moveTo(x + 8, y - 9);
+      ctx.lineTo(x - 8, y + 1);
+      ctx.strokeStyle = '#d0162a';
+      ctx.stroke();
+      break;
+    case 'boss':
+      ctx.fillStyle = '#ea2a2f';
+      ellipse(ctx, x, y + 1, 10, 9);
+      ctx.fill();
+      ctx.stroke();
+      starPath(ctx, x, y - 8, 5, 0.5);
+      ctx.fillStyle = '#ffcf33';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ellipse(ctx, x - 3.5, y + 1, 2, 2);
+      ctx.fill();
+      ellipse(ctx, x + 3.5, y + 1, 2, 2);
+      ctx.fill();
+      break;
+    case 'down':
+      key(ctx, x, y, '↓');
+      break;
+    case 'syrup':
+      ellipse(ctx, x, y + 6, 13, 4.5);
+      ctx.fillStyle = '#d98a12';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y - 10);
+      ctx.quadraticCurveTo(x - 4, y + 2, x - 1, y + 4);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#d98a12';
+      ctx.stroke();
+      ctx.font = 'bold 6px ui-rounded, system-ui, sans-serif';
+      ctx.fillStyle = OUTLINE;
+      ctx.textAlign = 'center';
+      ctx.fillText('slow', x + 9, y - 4);
+      break;
+    case 'peel':
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y + 8);
+      ctx.quadraticCurveTo(x - 4, y - 10, x, y + 2);
+      ctx.quadraticCurveTo(x + 4, y - 10, x + 12, y + 8);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd21f';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      arrow(ctx, x + 2, y + 11, 1, 14);
+      break;
+    case 'saw':
+      starPath(ctx, x, y, 11, 0.7, 10, 0);
+      ctx.fillStyle = '#c9d3df';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ellipse(ctx, x, y, 3, 3);
+      ctx.fillStyle = OUTLINE;
+      ctx.fill();
+      break;
+    case 'hook':
+    case 'raft':
+      roundRect(ctx, x - 12, y + 4, 24, 5, 2);
+      ctx.fillStyle = icon === 'raft' ? '#5dbb63' : '#8a96a8';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      arrow(ctx, x, y - 4, 1, 22);
+      arrow(ctx, x, y - 4, -1, 22);
+      break;
+    case 'crumble':
+      roundRect(ctx, x - 12, y - 4, 24, 9, 2);
+      ctx.fillStyle = '#8a7a6a';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 2, y - 4);
+      ctx.lineTo(x + 1, y);
+      ctx.lineTo(x - 1, y + 5);
+      ctx.stroke();
+      for (const [dx, dy] of [[-8, 10], [0, 12], [7, 9]]) {
+        roundRect(ctx, x + dx - 2, y + dy - 1, 4, 3, 1);
+        ctx.fill();
+      }
+      break;
+    case 'barrel':
+      ellipse(ctx, x, y + 1, 9, 9);
+      ctx.fillStyle = '#b06a2a';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      arrow(ctx, x - 4, y + 13, -1, 14);
+      break;
+  }
+  ctx.restore();
+}
+
+/** Goal flag with VOOO emblem. Canvas 90 x 260, pole base at (12, 260). */
+export function paintFlagPole(): HTMLCanvasElement {
+  return paintWorld(20, 260, (ctx) => {
+    roundRect(ctx, 6, 10, 8, 244, 3);
+    fillOutline(ctx, linear(ctx, 6, 0, 14, 0, [[0, '#f4f7ff'], [0.5, '#b8c4d8'], [1, '#7a869c']]), OUTLINE, 1.6);
+    ellipse(ctx, 10, 9, 7, 7);
+    fillOutline(ctx, radial(ctx, 8, 7, 0.5, 8, [[0, '#fff6b8'], [1, '#e0a10b']]), OUTLINE, 1.6);
+    roundRect(ctx, 0, 248, 20, 12, 3);
+    fillOutline(ctx, '#7a869c', OUTLINE, 1.6);
+  });
+}
+
+export function paintFlagCloth(): HTMLCanvasElement {
+  return paintWorld(72, 48, (ctx, w, h) => {
+    ctx.fillStyle = linear(ctx, 0, 0, w, 0, [[0, '#2b5fd9'], [1, '#5b92ff']]);
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e8392c';
+    ctx.fillRect(0, h - 9, w, 9);
+    // V
+    ctx.beginPath();
+    ctx.moveTo(22, 8);
+    ctx.lineTo(30, 8);
+    ctx.lineTo(36, 26);
+    ctx.lineTo(42, 8);
+    ctx.lineTo(50, 8);
+    ctx.lineTo(39, 36);
+    ctx.lineTo(33, 36);
+    ctx.closePath();
+    fillOutline(ctx, '#ffd23f', OUTLINE, 1.8);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = OUTLINE;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+  });
+}
+
+/** Arena gate bars. Canvas 28 x 300. */
+export function paintGate(theme: string): HTMLCanvasElement {
+  return paintWorld(28, 300, (ctx) => {
+    const metal = theme === 'factory';
+    for (let i = 0; i < 3; i++) {
+      const x = 3 + i * 8.5;
+      roundRect(ctx, x, 0, 5.5, 300, 2.5);
+      fillOutline(ctx, linear(ctx, x, 0, x + 5.5, 0, metal ? [[0, '#ffd84a'], [1, '#a86a06']] : [[0, '#c9a46a'], [1, '#6b4422']]), OUTLINE, 1.4);
+    }
+    for (const y of [20, 150, 280]) {
+      roundRect(ctx, 0, y, 28, 9, 3);
+      fillOutline(ctx, linear(ctx, 0, y, 0, y + 9, [[0, '#9aa6ba'], [1, '#4a5466']]), OUTLINE, 1.4);
+    }
+    // spikes on top
+    for (let i = 0; i < 3; i++) {
+      const x = 5.75 + i * 8.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, 6);
+      ctx.lineTo(x, -2);
+      ctx.lineTo(x + 4, 6);
+      ctx.closePath();
+      fillOutline(ctx, '#d8e0ec', OUTLINE, 1.2);
+    }
+  });
+}
+
+/** Wooden barrel with a banana logo. Canvas 36 x 36. */
+export function paintBarrel(): HTMLCanvasElement {
+  return paintWorld(36, 36, (ctx) => {
+    ellipse(ctx, 18, 18, 16.5, 16.5);
+    fillOutline(ctx, radial(ctx, 13, 12, 2, 22, [[0, '#e0a060'], [0.6, '#b06a2a'], [1, '#6b3a14']]), OUTLINE, 2);
+    ellipse(ctx, 18, 18, 11, 11);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#5a5f6e';
+    ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(18, 18);
+      ctx.rotate((i * Math.PI) / 4);
+      ctx.beginPath();
+      ctx.moveTo(-15, 0);
+      ctx.lineTo(15, 0);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(70,30,10,0.5)';
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.moveTo(12, 12);
+    ctx.quadraticCurveTo(26, 13, 23, 25);
+    ctx.quadraticCurveTo(19, 18, 12, 12);
+    fillOutline(ctx, '#ffd21f', OUTLINE, 1.2);
+    gloss(ctx, 11, 9, 4, 2, -0.6, 0.5);
+  });
+}
+
+/** Circular saw blade. Canvas 80 x 80 (blade radius 34 units at scale 1). */
+export function paintSaw(): HTMLCanvasElement {
+  return paintWorld(80, 80, (ctx) => {
+    starPath(ctx, 40, 40, 37, 0.8, 16, 0);
+    fillOutline(ctx, radial(ctx, 34, 32, 2, 40, [[0, '#ffffff'], [0.5, '#c8d2e0'], [1, '#7a8698']]), OUTLINE, 2.2);
+    ellipse(ctx, 40, 40, 24, 24);
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(60,70,90,0.5)';
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      ellipse(ctx, 40 + Math.cos(a) * 14, 40 + Math.sin(a) * 14, 3.4, 3.4);
+      ctx.fillStyle = 'rgba(50,60,80,0.55)';
+      ctx.fill();
+    }
+    ellipse(ctx, 40, 40, 7, 7);
+    fillOutline(ctx, radial(ctx, 38, 38, 0.5, 8, [[0, '#ffe066'], [1, '#c97c06']]), OUTLINE, 1.8);
+  });
+}
+
+/** Saw housing arm and warning lamp, canvas 40 x 30. */
+export function paintSawHousing(): HTMLCanvasElement {
+  return paintWorld(40, 30, (ctx) => {
+    roundRect(ctx, 2, 2, 36, 18, 5);
+    fillOutline(ctx, linear(ctx, 0, 2, 0, 20, [[0, '#7a8698'], [1, '#3a4252']]), OUTLINE, 1.8);
+    ctx.save();
+    roundRect(ctx, 4, 12, 32, 6, 2);
+    ctx.clip();
+    for (let i = -2; i < 10; i++) {
+      ctx.fillStyle = i % 2 ? '#1d1a24' : '#ffcf1f';
+      ctx.beginPath();
+      ctx.moveTo(i * 5, 18);
+      ctx.lineTo(i * 5 + 5, 18);
+      ctx.lineTo(i * 5 + 11, 12);
+      ctx.lineTo(i * 5 + 6, 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    roundRect(ctx, 15, 20, 10, 10, 2);
+    fillOutline(ctx, '#3a4252', OUTLINE, 1.4);
+  });
+}
+
+export function paintLamp(on: boolean): HTMLCanvasElement {
+  return paintWorld(12, 12, (ctx) => {
+    ellipse(ctx, 6, 6, 4.5, 4.5);
+    fillOutline(ctx, on ? radial(ctx, 5, 5, 0.5, 5, [[0, '#ffffff'], [0.4, '#ff5a3a'], [1, '#b0101a']]) : '#5a2a2a', OUTLINE, 1.2);
+  });
+}
+
+/** Banana peel puddle. Canvas 40 x 16. */
+export function paintPeel(): HTMLCanvasElement {
+  return paintWorld(40, 16, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(20, 9);
+    ctx.quadraticCurveTo(8, 2, 3, 12);
+    ctx.quadraticCurveTo(12, 9, 20, 13);
+    ctx.quadraticCurveTo(28, 9, 37, 12);
+    ctx.quadraticCurveTo(32, 2, 20, 9);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 2, 0, 14, [[0, '#fff27a'], [1, '#e0a10b']]), OUTLINE, 1.4);
+    ctx.beginPath();
+    ctx.moveTo(20, 9);
+    ctx.quadraticCurveTo(19, 2, 23, 1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#d6a51a';
+    ctx.stroke();
+    ellipse(ctx, 20, 14, 7, 1.6);
+    ctx.fillStyle = 'rgba(255,240,180,0.45)';
+    ctx.fill();
+  });
+}
+
+/** Banana missile (boss projectile). Canvas 36 x 24. */
+export function paintMissile(): HTMLCanvasElement {
+  return paintWorld(36, 24, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(4, 14);
+    ctx.quadraticCurveTo(16, 2, 32, 8);
+    ctx.quadraticCurveTo(22, 12, 30, 20);
+    ctx.quadraticCurveTo(14, 22, 4, 14);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 4, 0, 22, [[0, '#fff27a'], [0.5, '#ffd21f'], [1, '#d99a0b']]), OUTLINE, 1.8);
+    ellipse(ctx, 32, 9, 2.4, 2.4);
+    ctx.fillStyle = '#6b4a1e';
+    ctx.fill();
+    gloss(ctx, 16, 8, 6, 2, -0.2, 0.6);
+  });
+}
+
+/** Cherry bomb (boss projectile). Canvas 32 x 36. */
+export function paintBomb(lit: boolean): HTMLCanvasElement {
+  return paintWorld(32, 36, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(16, 12);
+    ctx.quadraticCurveTo(18, 4, 24, 3);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#8a5524';
+    ctx.stroke();
+    ellipse(ctx, 16, 22, 12, 12);
+    fillOutline(ctx, radial(ctx, 12, 18, 1, 15, [[0, lit ? '#ffb3b3' : '#ff5e6e'], [0.5, lit ? '#ff3030' : '#c4102e'], [1, '#5a0516']]), OUTLINE, 2);
+    gloss(ctx, 11.5, 17, 4, 2, -0.6, 0.8);
+    if (lit) {
+      starPath(ctx, 24.5, 3, 4, 0.4, 6, 0);
+      ctx.fillStyle = '#ffe066';
+      ctx.fill();
+    }
+  });
+}
+
+/** Particle atlas: 8 cells of 64 px (soft dot, star, spark, petal, leaf, ring, square, cloud puff). */
+export const PARTICLE_CELLS = { dot: 0, star: 1, spark: 2, petal: 3, leaf: 4, ring: 5, square: 6, puff: 7 } as const;
+export function paintParticleAtlas(): HTMLCanvasElement {
+  const cell = 64;
+  const { canvas, ctx } = makeCanvas(cell * 8, cell);
+  const c = (i: number) => i * cell + cell / 2;
+  // soft dot
+  ctx.fillStyle = radial(ctx, c(0), 32, 0, 30, [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillRect(0, 0, cell, cell);
+  // star
+  starPath(ctx, c(1), 32, 28, 0.42);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // spark (4 point)
+  starPath(ctx, c(2), 32, 30, 0.18, 4, 0);
+  ctx.fill();
+  // petal
+  ctx.save();
+  ctx.translate(c(3), 32);
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.bezierCurveTo(18, -14, 14, 16, 0, 24);
+  ctx.bezierCurveTo(-14, 16, -18, -14, 0, -24);
+  ctx.fill();
+  ctx.restore();
+  // leaf
+  ctx.save();
+  ctx.translate(c(4), 32);
+  ctx.rotate(0.6);
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.quadraticCurveTo(18, 0, 0, 26);
+  ctx.quadraticCurveTo(-18, 0, 0, -26);
+  ctx.fill();
+  ctx.restore();
+  // ring
+  ctx.beginPath();
+  ctx.arc(c(5), 32, 24, 0, Math.PI * 2);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  // square (confetti)
+  ctx.fillRect(c(6) - 14, 32 - 9, 28, 18);
+  // puff
+  ctx.fillStyle = radial(ctx, c(7), 32, 4, 30, [[0, 'rgba(255,255,255,0.95)'], [0.7, 'rgba(255,255,255,0.75)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.beginPath();
+  ctx.arc(c(7), 32, 30, 0, Math.PI * 2);
+  ctx.fill();
+  return canvas;
+}
+
+/** Soft radial glow for lights. */
+export function paintGlow(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.55)'], [0.6, 'rgba(255,255,255,0.15)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillRect(0, 0, 128, 128);
+  return canvas;
+}
+
+/** Blob shadow: soft ellipse, 128 x 32 px. */
+export function paintShadow(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(128, 32);
+  ctx.save();
+  ctx.scale(1, 0.25);
+  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(20,10,40,0.6)'], [0.55, 'rgba(20,10,40,0.3)'], [1, 'rgba(20,10,40,0)']]);
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.restore();
+  return canvas;
+}
+
+/** Score popup text texture. */
+export function paintText(text: string, color: string, size = 28): HTMLCanvasElement {
+  const font = `900 ${size}px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif`;
+  const probe = makeCanvas(4, 4).ctx;
+  probe.font = font;
+  const w = Math.ceil(probe.measureText(text).width) + size;
+  const { canvas, ctx } = makeCanvas(w, size * 1.6);
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.22;
+  ctx.strokeStyle = OUTLINE;
+  ctx.strokeText(text, w / 2, size * 0.8);
+  ctx.fillStyle = color;
+  ctx.fillText(text, w / 2, size * 0.8);
+  return canvas;
+}

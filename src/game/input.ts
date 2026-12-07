@@ -1,0 +1,182 @@
+import type { InputFrame } from '../sim/types';
+
+export type Action = 'pause' | 'mute' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right';
+
+const KEYS: Record<string, keyof InputFrame | undefined> = {
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowUp: 'jump',
+  KeyW: 'jump',
+  Space: 'jump',
+  KeyZ: 'jump',
+  KeyK: 'jump',
+  ArrowDown: 'down',
+  KeyS: 'down',
+};
+
+const ACTION_KEYS: Record<string, Action | undefined> = {
+  Escape: 'pause',
+  KeyP: 'pause',
+  KeyM: 'mute',
+  Enter: 'confirm',
+  Space: 'confirm',
+  Backspace: 'back',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyA: 'left',
+  KeyD: 'right',
+};
+
+/**
+ * Collects keyboard, touch and gamepad state into one InputFrame per simulation step,
+ * plus discrete menu actions.
+ */
+export class Input {
+  private held = new Set<string>();
+  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false };
+  private actions: Action[] = [];
+  private typed: string[] = [];
+  private padPrev: boolean[] = [];
+  /** set when a tape or test drives the game */
+  override: InputFrame | null = null;
+  onAnyInput: (() => void) | null = null;
+  lastDevice: 'keyboard' | 'touch' | 'pad' = 'keyboard';
+
+  constructor(target: Window = window) {
+    target.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      this.onAnyInput?.();
+      this.lastDevice = 'keyboard';
+      if (KEYS[e.code] || e.code === 'Space') e.preventDefault();
+      if (!e.repeat) {
+        const a = ACTION_KEYS[e.code];
+        if (a) this.actions.push(a);
+        if (e.key.length === 1) this.typed.push(e.key);
+        if (this.typed.length > 8) this.typed.shift();
+      }
+      this.held.add(e.code);
+    });
+    target.addEventListener('keyup', (e) => this.held.delete(e.code));
+    target.addEventListener('blur', () => this.held.clear());
+    target.addEventListener('pointerdown', () => this.onAnyInput?.(), { passive: true });
+  }
+
+  /** Bind on-screen touch buttons. Each element gets data-key="left|right|jump|down". */
+  bindTouch(root: HTMLElement): void {
+    const active = new Map<number, keyof InputFrame>();
+    const update = () => {
+      this.touch.left = this.touch.right = this.touch.jump = this.touch.down = false;
+      for (const k of active.values()) this.touch[k] = true;
+      root.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => el.classList.toggle('on', this.touch[el.dataset.key as keyof InputFrame]));
+    };
+    const keyAt = (x: number, y: number): keyof InputFrame | null => {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      const btn = el?.closest<HTMLElement>('[data-key]');
+      return btn ? (btn.dataset.key as keyof InputFrame) : null;
+    };
+    root.addEventListener('pointerdown', (e) => {
+      const k = keyAt(e.clientX, e.clientY);
+      if (!k) return;
+      e.preventDefault();
+      this.lastDevice = 'touch';
+      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      active.set(e.pointerId, k);
+      update();
+    });
+    root.addEventListener('pointermove', (e) => {
+      if (!active.has(e.pointerId)) return;
+      // allow sliding a thumb between left and right
+      const k = keyAt(e.clientX, e.clientY);
+      if (k && k !== active.get(e.pointerId) && (k === 'left' || k === 'right') && (active.get(e.pointerId) === 'left' || active.get(e.pointerId) === 'right')) {
+        active.set(e.pointerId, k);
+        update();
+      }
+    });
+    const end = (e: PointerEvent) => {
+      if (active.delete(e.pointerId)) update();
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  private pad(): InputFrame & { pause: boolean; confirm: boolean; back: boolean } {
+    const none = { left: false, right: false, jump: false, down: false, pause: false, confirm: false, back: false };
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of pads) {
+      if (!gp) continue;
+      const b = (i: number) => !!gp.buttons[i]?.pressed;
+      const ax = gp.axes[0] ?? 0;
+      const ay = gp.axes[1] ?? 0;
+      const state = {
+        left: ax < -0.35 || b(14),
+        right: ax > 0.35 || b(15),
+        jump: b(0) || b(1) || b(12),
+        down: ay > 0.6 || b(13),
+        pause: b(9),
+        confirm: b(0),
+        back: b(1),
+      };
+      const now = [state.pause, state.confirm, state.back, state.left, state.right, b(12) || ay < -0.6, state.down];
+      const names: Action[] = ['pause', 'confirm', 'back', 'left', 'right', 'up', 'down'];
+      now.forEach((v, i) => {
+        if (v && !this.padPrev[i]) {
+          this.actions.push(names[i]);
+          this.lastDevice = 'pad';
+          this.onAnyInput?.();
+        }
+      });
+      this.padPrev = now;
+      return state;
+    }
+    return none;
+  }
+
+  /** Current control state for one simulation step. */
+  frame(): InputFrame {
+    if (this.override) return this.override;
+    const k = (name: keyof InputFrame) => {
+      for (const [code, v] of Object.entries(KEYS)) if (v === name && this.held.has(code)) return true;
+      return false;
+    };
+    const p = this.pad();
+    return {
+      left: k('left') || this.touch.left || p.left,
+      right: k('right') || this.touch.right || p.right,
+      jump: k('jump') || this.touch.jump || p.jump,
+      down: k('down') || this.touch.down || p.down,
+    };
+  }
+
+  /** Poll gamepads for menu actions even when the sim isn't running. */
+  pollPad(): void {
+    this.pad();
+  }
+
+  takeActions(): Action[] {
+    const a = this.actions;
+    this.actions = [];
+    return a;
+  }
+
+  /** True once when the recent keystrokes end with the given sequence. */
+  typedSequence(seq: string): boolean {
+    const s = this.typed.join('');
+    if (s.endsWith(seq)) {
+      this.typed = [];
+      return true;
+    }
+    return false;
+  }
+
+  clearHeld(): void {
+    this.held.clear();
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.down = false;
+  }
+}
