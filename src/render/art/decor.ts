@@ -29,12 +29,12 @@ export function decorKinds(t: Theme): string[] {
     case 'factory':
       return ['pipe', 'lamp', 'crates', 'pipe', 'lamp', 'gauge'];
     case 'jungle':
-      return ['jtree', 'fern', 'glowflower', 'jtree', 'bush', 'fern', 'glowflower'];
+      return ['youngtree', 'fernclump', 'glowcaps', 'youngtree', 'berrybush', 'bellflowers', 'mossstones'];
   }
 }
 
 export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
-  const painted = paintedDecor(kind, seed);
+  const painted = paintedDecor(t.id, kind, seed);
   if (painted) return painted;
   const rng = makeRng(seed);
   switch (kind) {

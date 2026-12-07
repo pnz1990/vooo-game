@@ -5,13 +5,45 @@ import { mix, paintWorld } from '../paint';
 import type { DecorArt } from './decor';
 import { canopy, fern, glow, glowCaps, grassTuft, hangingStrands, paintShape, blobPath, trunk, type Pal } from './painterly';
 
-const LEAF: Pal = { lit: '#dcf47c', base: '#4e9c48', dark: '#18462c', rim: '#fff4b8' };
-const BARK: Pal = { lit: '#a49a70', base: '#5a5a46', dark: '#1c2422', rim: '#fff0c0' };
-const STONE: Pal = { lit: '#9a9886', base: '#55544a', dark: '#1a1e1c', rim: '#f4f0cc' };
+interface DecorPalette {
+  leaf: Pal;
+  bark: Pal;
+  stone: Pal;
+  berry: string;
+  berryGlow: string;
+  cap: string;
+  bell: string;
+}
+
+const PALETTES: Record<string, DecorPalette> = {
+  meadow: {
+    leaf: { lit: '#dcf47c', base: '#4e9c48', dark: '#18462c', rim: '#fff4b8' },
+    bark: { lit: '#a49a70', base: '#5a5a46', dark: '#1c2422', rim: '#fff0c0' },
+    stone: { lit: '#9a9886', base: '#55544a', dark: '#1a1e1c', rim: '#f4f0cc' },
+    berry: '#e8365a',
+    berryGlow: '#ff6a8a',
+    cap: '#9ef0ff',
+    bell: '#fff2a0',
+  },
+  jungle: {
+    leaf: { lit: '#a8f4a0', base: '#2a8a6a', dark: '#0c2a36', rim: '#d8ffc0' },
+    bark: { lit: '#9a8aaa', base: '#43385a', dark: '#140e24', rim: '#e0d0ff' },
+    stone: { lit: '#8a84a0', base: '#4a4660', dark: '#14121e', rim: '#e8e0ff' },
+    berry: '#9a3ae8',
+    berryGlow: '#c87aff',
+    cap: '#ff9ae8',
+    bell: '#c8ff90',
+  },
+};
 
 export const PAINTED_DECOR = ['youngtree', 'youngtree', 'fernclump', 'berrybush', 'glowcaps', 'bellflowers', 'mossstones'];
 
-export function paintedDecor(kind: string, seed: number): DecorArt | null {
+export function paintedDecor(theme: string, kind: string, seed: number): DecorArt | null {
+  const P = PALETTES[theme];
+  if (!P) return null;
+  const LEAF = P.leaf;
+  const BARK = P.bark;
+  const STONE = P.stone;
   const rng = makeRng(seed);
   switch (kind) {
     case 'youngtree': {
@@ -55,8 +87,8 @@ export function paintedDecor(kind: string, seed: number): DecorArt | null {
           const bx = w / 2 + (r() - 0.5) * w * 0.6;
           const by = h - 30 + (r() - 0.3) * 30;
           berries.push([bx, by]);
-          glow(ctx, bx, by, 8, '#ff6a8a', 0.4);
-          ctx.fillStyle = '#e8365a';
+          glow(ctx, bx, by, 8, P.berryGlow, 0.4);
+          ctx.fillStyle = P.berry;
           ctx.beginPath();
           ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
           ctx.fill();
@@ -66,7 +98,7 @@ export function paintedDecor(kind: string, seed: number): DecorArt | null {
           ctx.fill();
         }
       }, 2);
-      return { w, h, canvas, glows: [{ x: 0, y: 34, r: 60, color: '#ff6a8a', intensity: 0.25 }] };
+      return { w, h, canvas, glows: [{ x: 0, y: 34, r: 60, color: P.berryGlow, intensity: 0.25 }] };
     }
     case 'glowcaps': {
       const w = 70;
@@ -74,8 +106,8 @@ export function paintedDecor(kind: string, seed: number): DecorArt | null {
       return {
         w,
         h,
-        canvas: paintWorld(w, h, (ctx) => glowCaps(ctx, w / 2, h - 2, 14, makeRng(seed + 4), '#e4eee0', '#9ef0ff', '#9ef0ff'), 3),
-        glows: [{ x: 0, y: 14, r: 70, color: '#8ae8ff', intensity: 0.7 }],
+        canvas: paintWorld(w, h, (ctx) => glowCaps(ctx, w / 2, h - 2, 14, makeRng(seed + 4), '#e4eee0', P.cap, P.cap), 3),
+        glows: [{ x: 0, y: 14, r: 70, color: P.cap, intensity: 0.7 }],
       };
     }
     case 'bellflowers': {
@@ -95,7 +127,7 @@ export function paintedDecor(kind: string, seed: number): DecorArt | null {
           ctx.stroke();
           const fx = x + lean;
           const fy = h - sh;
-          glow(ctx, fx, fy + 5, 16, '#fff2a0', 0.5);
+          glow(ctx, fx, fy + 5, 16, P.bell, 0.5);
           ctx.fillStyle = '#fff6c8';
           ctx.beginPath();
           ctx.moveTo(fx - 5, fy);
@@ -107,7 +139,7 @@ export function paintedDecor(kind: string, seed: number): DecorArt | null {
         }
         for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 40, h - 2, 18, r, LEAF.base, LEAF.lit);
       }, 3);
-      return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: '#fff2a0', intensity: 0.45 }] };
+      return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: P.bell, intensity: 0.45 }] };
     }
     case 'mossstones': {
       const w = 150;

@@ -1,7 +1,7 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { forestLayers } from './scenes';
+import { forestLayers, jungleWoodsLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
@@ -823,60 +823,6 @@ export function jungleTree(ctx: Ctx, x: number, ground: number, s: number, rng: 
   }
 }
 
-function jungleLayers(): LayerArt[] {
-  const far = paintWorld(1800, 360, (ctx, w, h) => {
-    const f = ridgeLine(w, 260, 140, 4, 501);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 100, 0, h, [[0, '#3a7a8a'], [1, '#8ac0a8']]));
-    // a waterfall far away
-    const wx = w * 0.62;
-    const wy = f(wx);
-    ctx.fillStyle = linear(ctx, 0, wy - 120, 0, h, [[0, 'rgba(230,250,255,0.85)'], [1, 'rgba(200,240,255,0.2)']]);
-    ctx.fillRect(wx - 9, wy - 110, 18, h - wy + 110);
-    const f2 = ridgeLine(w, 300, 80, 7, 502);
-    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 220, 0, h, [[0, '#2f6a6a'], [1, '#6aa890']]));
-    // morning mist
-    ctx.fillStyle = linear(ctx, 0, 230, 0, h, [[0, 'rgba(220,240,230,0)'], [1, 'rgba(220,240,230,0.55)']]);
-    ctx.fillRect(0, 0, w, h);
-  }, 1);
-  const mid = paintWorld(1500, 360, (ctx, w, h) => {
-    const rng = makeRng(511);
-    const f = ridgeLine(w, 320, 30, 5, 511);
-    for (let i = 0; i < 9; i++) {
-      const x = (i / 9) * w + rng() * 70;
-      const sc = 0.95 + rng() * 0.4;
-      const seed = Math.floor(rng() * 1e9);
-      wrapDraw(w, x, 110 * sc, (xx) => jungleTree(ctx, xx, f(xx) + 10, sc, makeRng(seed), true));
-    }
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 280, 0, h, [[0, '#1e3a48'], [1, '#14283a']]));
-  }, 1.5);
-  const near = paintWorld(1300, 380, (ctx, w, h) => {
-    const rng = makeRng(521);
-    const f = ridgeLine(w, 340, 26, 5, 521);
-    for (let i = 0; i < 5; i++) {
-      const x = (i / 5) * w + rng() * 90;
-      const sc = 1.45 + rng() * 0.4;
-      const seed = Math.floor(rng() * 1e9);
-      wrapDraw(w, x, 110 * sc, (xx) => jungleTree(ctx, xx, f(xx) + 8, sc, makeRng(seed), false));
-    }
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 300, 0, h, [[0, '#2a6a4a'], [1, '#16402e']]));
-    // glowing jungle flowers on the ridge
-    for (let i = 0; i < 14; i++) {
-      const x = rng() * w;
-      const y = f(x) + 4;
-      const c = rng() < 0.5 ? '255,140,220' : '140,240,255';
-      wrapDraw(w, x, 16, (xx) => {
-        ctx.fillStyle = radial(ctx, xx, y, 0.5, 16, [[0, `rgba(${c},0.95)`], [0.3, `rgba(${c},0.45)`], [1, `rgba(${c},0)`]]);
-        ctx.fillRect(xx - 16, y - 16, 32, 32);
-      });
-    }
-  }, 1.5);
-  return [
-    { canvas: far, w: 1800, h: 360, baseY: 30, parallax: 0.07, z: -90 },
-    { canvas: mid, w: 1500, h: 360, baseY: -10, parallax: 0.24, z: -80 },
-    { canvas: near, w: 1300, h: 380, baseY: -30, parallax: 0.48, z: -70 },
-  ];
-}
-
 export function buildLayers(t: Theme): LayerArt[] {
   switch (t.id) {
     case 'meadow':
@@ -890,7 +836,7 @@ export function buildLayers(t: Theme): LayerArt[] {
     case 'factory':
       return factoryLayers();
     case 'jungle':
-      return jungleLayers();
+      return jungleWoodsLayers();
   }
 }
 

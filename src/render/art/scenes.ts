@@ -57,17 +57,45 @@ function build(layers: SceneLayer[], hazeColor: string): LayerArt[] {
 
 // ------------------------------------------------------------------ Berry Island: a sunlit ancient forest
 
-const FOREST = {
+export interface WoodsPalette {
+  haze: string;
+  leaf: Pal;
+  bark: Pal;
+  moss: Pal;
+  water: string;
+  glowCap: string;
+  berry: string;
+  /** distant waterfalls (Berry Island) */
+  falls: boolean;
+  /** extra grape bunches hanging in the canopies (Grape Jungle) */
+  grapes?: string;
+}
+
+export const FOREST: WoodsPalette = {
   haze: '#d8ecc8',
-  leaf: { lit: '#d8f478', base: '#4a9a4a', dark: '#16462e', rim: '#fff4b8' } as Pal,
-  bark: { lit: '#9a9a68', base: '#46584a', dark: '#12242a', rim: '#f4f0c0' } as Pal,
-  moss: { lit: '#e2f88a', base: '#6aa84a', dark: '#1a4034', rim: '#fffad0' } as Pal,
+  leaf: { lit: '#d8f478', base: '#4a9a4a', dark: '#16462e', rim: '#fff4b8' },
+  bark: { lit: '#9a9a68', base: '#46584a', dark: '#12242a', rim: '#f4f0c0' },
+  moss: { lit: '#e2f88a', base: '#6aa84a', dark: '#1a4034', rim: '#fffad0' },
   water: '#e8fbff',
   glowCap: '#a8f4ff',
   berry: '#ff5a7a',
+  falls: true,
 };
 
-export function forestLayers(): LayerArt[] {
+/** Grape Jungle: a violet rainforest at dusk, lit by glowing flowers, with grapes in the canopy. */
+export const JUNGLE: WoodsPalette = {
+  haze: '#8a7ab8',
+  leaf: { lit: '#9cf0a0', base: '#2a8a6a', dark: '#0c2a36', rim: '#d8ffc0' },
+  bark: { lit: '#8a7a9a', base: '#3e3450', dark: '#120c22', rim: '#e0d0ff' },
+  moss: { lit: '#b8ff90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },
+  water: '#d8f0ff',
+  glowCap: '#ff9ae8',
+  berry: '#b45aff',
+  falls: false,
+  grapes: '#b066ff',
+};
+
+export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
   const bark = noiseTexture(256, 4, 71, 5, 6);
   const leafTex = noiseTexture(256, 10, 73, 4);
   const L: SceneLayer[] = [
@@ -87,7 +115,7 @@ export function forestLayers(): LayerArt[] {
           wrap(w, x, tw * 2, (xx) => trunk(ctx, xx, h, h + 40, tw, makeRng(i * 7 + 1), pal(FOREST.bark)));
         }
         // a high distant waterfall in the haze
-        waterfall(ctx, w * 0.3, 40, h - 60, 40, makeRng(105), FOREST.water, 0.5);
+        if (FOREST.falls) waterfall(ctx, w * 0.3, 40, h - 60, 40, makeRng(105), FOREST.water, 0.5);
         const g = ctx.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, shade(FOREST.haze, 0, 0.0));
         g.addColorStop(1, shade(FOREST.haze, 0, 0.55));
@@ -117,7 +145,7 @@ export function forestLayers(): LayerArt[] {
             void ty;
           });
         }
-        waterfall(ctx, w * 0.72, 120, h - 70, 70, makeRng(205), mix(FOREST.water, FOREST.haze, 0.3), 0.85);
+        if (FOREST.falls) waterfall(ctx, w * 0.72, 120, h - 70, 70, makeRng(205), mix(FOREST.water, FOREST.haze, 0.3), 0.85);
         paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(FOREST.moss).base, bottom: pal(FOREST.leaf).dark, y0: h - 160, y1: h, tex: leafTex, texAlpha: 0.35 });
       },
     },
@@ -140,6 +168,7 @@ export function forestLayers(): LayerArt[] {
             const r = makeRng(seed);
             const [tx, ty] = trunk(ctx, xx, f(xx) + 20, th, 22 + r() * 12, r, pal(FOREST.bark), bark);
             canopy(ctx, tx, Math.max(ty, 120), 130 + r() * 50, 80 + r() * 30, r, pal(FOREST.leaf), 1.1);
+            if (FOREST.grapes) grapeBunches(ctx, tx, Math.max(ty, 120) + 50, 120, r, mix(FOREST.grapes, FOREST.haze, 0.42));
             hangingStrands(ctx, tx - 100, tx + 100, ty + 40, r, pal(FOREST.moss).dark, 8, [40, 120]);
           });
         }
@@ -170,6 +199,7 @@ export function forestLayers(): LayerArt[] {
             const r = makeRng(seed);
             const [tx, ty] = trunk(ctx, xx, f(xx) + 20, th, 34 + r() * 14, r, pal(FOREST.bark), bark);
             canopy(ctx, tx, Math.max(ty, 150), 170 + r() * 50, 100 + r() * 30, r, pal(FOREST.leaf), 1.2);
+            if (FOREST.grapes) grapeBunches(ctx, tx, Math.max(ty, 150) + 60, 150, r, mix(FOREST.grapes, FOREST.haze, 0.24));
             hangingStrands(ctx, tx - 140, tx + 140, ty + 50, r, pal(FOREST.moss).base, 12, [50, 150]);
           });
         }
@@ -229,6 +259,37 @@ export function forestLayers(): LayerArt[] {
   return build(L, FOREST.haze);
 }
 
+/** A few glowing grape bunches hanging under a canopy. */
+function grapeBunches(ctx: Ctx, cx: number, y: number, spread: number, r: () => number, color: string): void {
+  for (let b = 0; b < 3; b++) {
+    const bx = cx + (r() - 0.5) * spread;
+    const by = y + r() * 20;
+    glow(ctx, bx, by + 14, 40, mix(color, '#ffffff', 0.3), 0.45);
+    ctx.strokeStyle = mix(color, '#203020', 0.5);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 14);
+    ctx.lineTo(bx, by - 3);
+    ctx.stroke();
+    // rows of round grapes narrowing to a point, each shaded with a bright catch-light
+    const rows = [4, 4, 3, 2, 1];
+    rows.forEach((n, row) => {
+      for (let i = 0; i < n; i++) {
+        const gx = bx + (i - (n - 1) / 2) * 8.4 + (row % 2) * 0.8;
+        const gy = by + row * 7.2;
+        const g = ctx.createRadialGradient(gx - 1.5, gy - 1.5, 0.5, gx, gy, 5);
+        g.addColorStop(0, mix(color, '#ffffff', 0.55));
+        g.addColorStop(0.6, color);
+        g.addColorStop(1, mix(color, '#100820', 0.45));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+}
+
 /** Canopy framing the top of the screen: dark leaf masses and hanging moss, out of focus. */
 export function paintCanopyFrame(shadow: string, lit: string): HTMLCanvasElement {
   const W = 1792;
@@ -249,3 +310,6 @@ export function paintCanopyFrame(shadow: string, lit: string): HTMLCanvasElement
     }
   }, 0.35);
 }
+
+export const forestLayers = (): LayerArt[] => woodsLayers(FOREST);
+export const jungleWoodsLayers = (): LayerArt[] => woodsLayers(JUNGLE);
