@@ -68,6 +68,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     safeY: level.spawn.y,
     runDist: 0,
     lastStepDist: 0,
+    queuedPress: false,
   };
   let nextId = 1;
   const enemies: EnemyState[] = level.enemies.map((e) => {
@@ -259,6 +260,9 @@ export class World implements CollisionWorld {
     if (s.gameOver) return;
     if (s.hitstop > 0) {
       s.hitstop--;
+      // never swallow a jump press that happens during the freeze
+      if (input.jump && !s.prevJump) s.player.queuedPress = true;
+      s.prevJump = input.jump;
       return;
     }
     s.frame++;
@@ -393,7 +397,8 @@ export class World implements CollisionWorld {
     if (dir !== 0) p.facing = dir as 1 | -1;
 
     // ---- jumping
-    const jumpPressed = input.jump && !s.prevJump;
+    const jumpPressed = (input.jump && !s.prevJump) || p.queuedPress;
+    p.queuedPress = false;
     if (jumpPressed) p.buffer = PHYS.jumpBuffer;
     else p.buffer = Math.max(0, p.buffer - DT);
 

@@ -451,3 +451,23 @@ describe('boss fights', () => {
     expect(ev.some((e) => e.t === 'explode' && e.kind === 'bomb')).toBe(true);
   });
 });
+
+describe('input during hitstop', () => {
+  test('a jump tapped during the stomp freeze is not lost', () => {
+    const w = new World(flatLevel((b) => b.enemy('strawberry', 400)));
+    run(w, 2, idle);
+    const e = w.s.enemies[0];
+    e.awake = true;
+    dropOnto(w, e.x + e.w / 2, e.y + e.h - 10);
+    w.step(idle); // stomp happens, hitstop starts
+    expect(w.s.hitstop).toBeGreaterThan(0);
+    w.step(input({ jump: true })); // press and release inside the freeze
+    w.step(idle);
+    let doubled = false;
+    for (let i = 0; i < 10; i++) {
+      w.step(idle);
+      if (w.events.some((x) => x.t === 'doubleJump')) doubled = true;
+    }
+    expect(doubled).toBe(true);
+  });
+});

@@ -154,6 +154,8 @@ export interface PlayerState extends BodyState {
   safeY: number;
   runDist: number;
   lastStepDist: number;
+  /** A jump press that happened during hitstop, honoured on the next real frame. */
+  queuedPress: boolean;
 }
 
 export type EnemyMode = 'walk' | 'windup' | 'squashed' | 'popped' | 'fallen';

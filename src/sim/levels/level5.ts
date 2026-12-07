@@ -20,7 +20,7 @@ export function level5() {
       [1640, 2300],
       [2460, 3100],
       [3280, 3900],
-      [4250, 4900],
+      [4330, 4900],
       [5060, 5600],
       [5760, 7800],
     ],
@@ -73,8 +73,8 @@ export function level5() {
 
   // the hook swing over the big machinery pit
   b.sign(3840, 'hook');
-  b.swing(4075, 330, 280, 0.55, 1.55, 0, 100);
-  b.coinArc(3920, 4230, 110, 90, 7);
+  b.swing(4115, 330, 280, 0.55, 1.55, 0, 100);
+  b.coinArc(3930, 4300, 110, 90, 8);
 
   // ground conveyor and a floor saw
   b.conveyor(4380, 24, 320, 90);
