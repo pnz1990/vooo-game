@@ -31,6 +31,11 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     moss: { lit: '#d8f4a0', base: '#5aa070', dark: '#1a3a38', rim: '#fff0fa' },
     sparks: ['#ffd0f0', '#fff4c0', '#c8e8ff'],
   },
+  factory: {
+    rock: { lit: '#9a7a5a', base: '#4a3424', dark: '#140c08', rim: '#ffe0a8' },
+    moss: { lit: '#e8c070', base: '#9a6a34', dark: '#3a2412', rim: '#fff0c0' },
+    sparks: ['#ffd890', '#fff0c0', '#ffb040'],
+  },
   jungle: {
     rock: { lit: '#7e7890', base: '#3e3a50', dark: '#100e1a', rim: '#e0d8ff' },
     moss: { lit: '#b8fa90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },

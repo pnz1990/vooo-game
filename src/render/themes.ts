@@ -112,7 +112,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   factory: {
     id: 'factory',
-    sky: ['#2a1c14', '#5a3a22', '#a8703a'],
+    sky: ['#3a2414', '#a8703a', '#ffe0a0'],
     celestial: { kind: 'sun', x: 0.5, y: 0.5, r: 0, color: '#ffd38a', glow: '#ffb35a' },
     stars: 0,
     fog: '#8a5a32',

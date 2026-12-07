@@ -1,14 +1,13 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { blossomLayers, forestLayers, jungleWoodsLayers, volcanoLayers } from './scenes';
+import { blossomLayers, forestLayers, jungleWoodsLayers, volcanoLayers, worksLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
   fbm1,
   fillOutline,
   linear,
-  mix,
   paintWorld,
   radial,
   roundRect,
@@ -423,156 +422,6 @@ function peakLayers(): LayerArt[] {
 
 // ------------------------------------------------------------------ banana factory
 
-function factoryLayers(): LayerArt[] {
-  const wall = paintWorld(1056, 640, (ctx, w, h) => {
-    const rng = makeRng(131);
-    ctx.fillStyle = linear(ctx, 0, 0, 0, h, [[0, '#2a1a14'], [0.5, '#4a2e1e'], [1, '#2e1c12']]);
-    ctx.fillRect(0, 0, w, h);
-    // bricks: exactly 22 per row so the wall tiles, each brick painted once and wrapped
-    for (let y = 0; y < h; y += 22) {
-      const off = (y / 22) % 2 ? 24 : 0;
-      for (let i = 0; i < w / 48; i++) {
-        const c = mix('#6a3a26', '#8a4e30', rng());
-        const fill = shade(c.startsWith('rgb') ? '#7a4428' : c, (rng() - 0.5) * 0.2);
-        wrapDraw(w, i * 48 + off + 24, 26, (xc) => {
-          roundRect(ctx, xc - 24 + 1.5, y + 1.5, 45, 19, 3);
-          ctx.fillStyle = fill;
-          ctx.fill();
-        });
-      }
-    }
-    ctx.fillStyle = 'rgba(20,10,6,0.35)';
-    ctx.fillRect(0, 0, w, h);
-    // tall arched windows with warm light
-    for (const wx of [180, 690]) {
-      const ww = 170;
-      const wy = 120;
-      const wh = 300;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(wx, wy + wh);
-      ctx.lineTo(wx, wy + ww / 2);
-      ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0);
-      ctx.lineTo(wx + ww, wy + wh);
-      ctx.closePath();
-      ctx.fillStyle = linear(ctx, 0, wy, 0, wy + wh, [[0, '#ffe3a0'], [0.6, '#ffb35a'], [1, '#e07a3a']]);
-      ctx.fill();
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = '#2a1a14';
-      ctx.stroke();
-      ctx.clip();
-      ctx.lineWidth = 6;
-      for (let x = wx + ww / 3; x < wx + ww; x += ww / 3) {
-        ctx.beginPath();
-        ctx.moveTo(x, wy);
-        ctx.lineTo(x, wy + wh);
-        ctx.stroke();
-      }
-      for (let y = wy + 90; y < wy + wh; y += 70) {
-        ctx.beginPath();
-        ctx.moveTo(wx, y);
-        ctx.lineTo(wx + ww, y);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-    // light beams
-    for (const wx of [180, 690]) {
-      ctx.beginPath();
-      ctx.moveTo(wx + 10, 180);
-      ctx.lineTo(wx + 160, 180);
-      ctx.lineTo(wx + 330, h);
-      ctx.lineTo(wx + 60, h);
-      ctx.closePath();
-      ctx.fillStyle = linear(ctx, 0, 180, 0, h, [[0, 'rgba(255,210,130,0.22)'], [1, 'rgba(255,190,110,0)']]);
-      ctx.fill();
-    }
-  }, 1);
-  const mid = paintWorld(1300, 420, (ctx, w, h) => {
-    const rng = makeRng(141);
-    // tanks and pipes silhouettes
-    for (let i = 0; i < 5; i++) {
-      const x = 60 + i * 250 + rng() * 30;
-      const tw = 120 + rng() * 40;
-      const th = 180 + rng() * 120;
-      roundRect(ctx, x, h - th, tw, th, [40, 40, 6, 6]);
-      ctx.fillStyle = linear(ctx, x, 0, x + tw, 0, [[0, '#3a2a22'], [0.5, '#5a4232'], [1, '#2a1c16']]);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#1a100c';
-      ctx.stroke();
-      for (let y = h - th + 40; y < h; y += 46) {
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(x, y, tw, 5);
-      }
-      // banana logo
-      ellipse(ctx, x + tw / 2, h - th + 70, 26, 26);
-      ctx.fillStyle = '#e0a10b';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x + tw / 2 - 12, h - th + 58);
-      ctx.quadraticCurveTo(x + tw / 2 + 18, h - th + 60, x + tw / 2 + 10, h - th + 86);
-      ctx.quadraticCurveTo(x + tw / 2 + 4, h - th + 68, x + tw / 2 - 12, h - th + 58);
-      ctx.fillStyle = '#fff1a0';
-      ctx.fill();
-    }
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      // each pipe dips and comes back up, so it leaves the tile at the height it entered
-      const y = 70 + i * 70;
-      const a = w * (0.1 + rng() * 0.25);
-      const b = a + 60 + w * (0.15 + rng() * 0.3);
-      const pts: [number, number][] = [[-20, y], [a, y], [a + 60, y + 60], [b, y + 60], [b + 60, y], [w + 20, y]];
-      ctx.beginPath();
-      pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 16;
-      ctx.strokeStyle = '#2a1c16';
-      ctx.stroke();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(255,200,120,0.15)';
-      ctx.stroke();
-      // flanges where the straight runs meet the bends
-      for (const [fx, fy] of [[a - 8, y], [a + 68, y + 60], [b - 8, y + 60], [b + 68, y]] as const) {
-        roundRect(ctx, fx - 4, fy - 12, 8, 24, 2);
-        ctx.fillStyle = '#3a2a20';
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,200,120,0.25)';
-        ctx.fillRect(fx - 4, fy - 12, 2, 24);
-      }
-    }
-  }, 1.2);
-  const near = paintWorld(1100, 220, (ctx, w, h) => {
-    const rng = makeRng(151);
-    for (let i = 0; i < 9; i++) {
-      const x = rng() * w;
-      const stack = 1 + Math.floor(rng() * 3);
-      for (let k = 0; k < stack; k++) {
-        const cw = 60;
-        const y = h - (k + 1) * 44;
-        wrapDraw(w, x, 48, (xx) => {
-          roundRect(ctx, xx - cw / 2 + k * 6, y, cw, 42, 3);
-          ctx.fillStyle = shade('#5a3a22', -0.1 * k);
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#2a1a10';
-          ctx.stroke();
-          ctx.fillStyle = 'rgba(255,210,60,0.45)';
-          ctx.fillRect(xx - 12 + k * 6, y + 14, 24, 12);
-        });
-      }
-    }
-  }, 1.5);
-  return [
-    { canvas: wall, w: 1056, h: 640, baseY: -60, parallax: 0.1, z: -90 },
-    { canvas: mid, w: 1300, h: 420, baseY: -30, parallax: 0.3, z: -80 },
-    { canvas: near, w: 1100, h: 220, baseY: -30, parallax: 0.55, z: -70 },
-  ];
-}
-
-// ------------------------------------------------------------------ grape jungle
-
-/** A tall jungle tree: a leaning trunk, hanging vines and a broad two-tone canopy with grape bunches. */
 export function jungleTree(ctx: Ctx, x: number, ground: number, s: number, rng: () => number, dark: boolean): void {
   const lean = (rng() - 0.5) * 30 * s;
   const top = ground - 150 * s;
@@ -637,7 +486,7 @@ export function buildLayers(t: Theme): LayerArt[] {
     case 'peak':
       return peakLayers();
     case 'factory':
-      return factoryLayers();
+      return worksLayers();
     case 'jungle':
       return jungleWoodsLayers();
   }

@@ -473,6 +473,234 @@ export function volcanoLayers(): LayerArt[] {
   return build(L, VOLCANO.haze);
 }
 
+// ------------------------------------------------------------------ Banana Factory: a sunlit brass works
+
+const WORKS = {
+  haze: '#c8945a',
+  metal: { lit: '#d8a868', base: '#5a3c26', dark: '#140a06', rim: '#fff0c0' } as Pal,
+  brick: { lit: '#a87048', base: '#4a2c1c', dark: '#160c08', rim: '#ffe0a8' } as Pal,
+  glass: '#fff0c8',
+  steam: '#fff4e0',
+};
+
+/** A toothed gear with spokes, painted as a lit metal shape. */
+function gearShape(ctx: Ctx, cx: number, cy: number, r: number, teeth: number, rot: number, P: Pal, tex: HTMLCanvasElement): void {
+  const p = new Path2D();
+  const n = teeth * 2;
+  for (let i = 0; i <= n * 4; i++) {
+    const a = rot + (i / (n * 4)) * Math.PI * 2;
+    const tooth = Math.floor((i / 4) % 2) === 0 ? r : r * 0.86;
+    i ? p.lineTo(cx + Math.cos(a) * tooth, cy + Math.sin(a) * tooth) : p.moveTo(cx + Math.cos(a) * tooth, cy + Math.sin(a) * tooth);
+  }
+  p.closePath();
+  // hollow between rim and hub, crossed by spokes
+  p.moveTo(cx + r * 0.66, cy);
+  p.arc(cx, cy, r * 0.66, 0, Math.PI * 2, true);
+  const spokes = new Path2D();
+  spokes.arc(cx, cy, r * 0.2, 0, Math.PI * 2);
+  for (let k = 0; k < 5; k++) {
+    const a = rot + (k / 5) * Math.PI * 2;
+    const ox = Math.cos(a + Math.PI / 2) * r * 0.07;
+    const oy = Math.sin(a + Math.PI / 2) * r * 0.07;
+    spokes.moveTo(cx + ox, cy + oy);
+    spokes.lineTo(cx + Math.cos(a) * r * 0.7 + ox, cy + Math.sin(a) * r * 0.7 + oy);
+    spokes.lineTo(cx + Math.cos(a) * r * 0.7 - ox, cy + Math.sin(a) * r * 0.7 - oy);
+    spokes.lineTo(cx - ox, cy - oy);
+    spokes.closePath();
+  }
+  const opts = { top: P.base, bottom: P.dark, y0: cy - r, y1: cy + r, x0: cx - r, x1: cx + r, tex, texAlpha: 0.35, rim: P.rim, rimWidth: Math.max(2, r * 0.06), rimAlpha: 0.75 };
+  paintShape(ctx, p, opts);
+  paintShape(ctx, spokes, opts);
+}
+
+/** A tall arched window: glowing panes behind dark mullions. */
+function archWindow(ctx: Ctx, x: number, y: number, w: number, h: number, frame: string, glass: string): void {
+  const p = new Path2D();
+  p.moveTo(x, y + h);
+  p.lineTo(x, y + w / 2);
+  p.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
+  p.lineTo(x + w, y + h);
+  p.closePath();
+  ctx.save();
+  ctx.clip(p);
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, glass);
+  g.addColorStop(1, mix(glass, frame, 0.35));
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = frame;
+  ctx.lineWidth = Math.max(2, w * 0.04);
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + (w * i) / 4, y);
+    ctx.lineTo(x + (w * i) / 4, y + h);
+    ctx.stroke();
+  }
+  for (let yy = y + w * 0.5; yy < y + h; yy += w * 0.45) {
+    ctx.beginPath();
+    ctx.moveTo(x, yy);
+    ctx.lineTo(x + w, yy);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = frame;
+  ctx.lineWidth = Math.max(3, w * 0.07);
+  ctx.stroke(p);
+  glow(ctx, x + w / 2, y + h * 0.45, w * 1.1, glass, 0.35);
+}
+
+function pipeRun(ctx: Ctx, x0: number, x1: number, y: number, r: number, P: Pal, tex: HTMLCanvasElement): void {
+  const p = new Path2D();
+  p.rect(x0, y - r, x1 - x0, r * 2);
+  paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: y - r, y1: y + r, tex, texAlpha: 0.25, rim: P.rim, rimWidth: Math.max(1.5, r * 0.3), rimAlpha: 0.55 });
+  for (let x = x0 + 40; x < x1; x += 110) {
+    const f = new Path2D();
+    f.rect(x, y - r * 1.25, r * 0.6, r * 2.5);
+    paintShape(ctx, f, { top: P.lit, bottom: P.dark, y0: y - r * 1.25, y1: y + r * 1.25 });
+  }
+}
+
+function chain(ctx: Ctx, x: number, y0: number, y1: number, color: string): void {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  for (let y = y0; y < y1; y += 9) {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 2.6, 4.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+export function worksLayers(): LayerArt[] {
+  const tex = noiseTexture(256, 8, 61, 4, 1.2);
+  const L: SceneLayer[] = [
+    // 0: the far hall: a brick wall pierced by tall arched windows full of sunlight
+    {
+      w: 2048,
+      h: 640,
+      baseY: -40,
+      parallax: 0.04,
+      haze: 0.45,
+      scale: 0.5,
+      paint(ctx, w, h, pal) {
+        const brick = pal(WORKS.brick);
+        const wall = new Path2D();
+        wall.rect(0, 60, w, h - 60);
+        paintShape(ctx, wall, { top: brick.base, bottom: brick.dark, y0: 60, y1: h, tex, texAlpha: 0.3 });
+        for (let i = 0; i < 8; i++) archWindow(ctx, (i / 8) * w + 60, 110, 130, 360, mix(brick.dark, brick.base, 0.3), WORKS.glass);
+      },
+    },
+    // 1: giant slow gears and a gantry crossing the hall
+    {
+      w: 2048,
+      h: 620,
+      baseY: -30,
+      parallax: 0.1,
+      haze: 0.32,
+      scale: 0.6,
+      paint(ctx, w, _h, pal) {
+        const rng = makeRng(611);
+        const metal = pal(WORKS.metal);
+        for (let i = 0; i < 5; i++) {
+          const x = ((i + 0.5) / 5) * w + (rng() - 0.5) * 120;
+          const r = 90 + rng() * 90;
+          const y = 200 + rng() * 260;
+          const teeth = 12 + Math.floor(rng() * 6);
+          const rot = rng();
+          wrap(w, x, r + 10, (xx) => gearShape(ctx, xx, y, r, teeth, rot, metal, tex));
+        }
+        const gantry = new Path2D();
+        gantry.rect(0, 120, w, 26);
+        paintShape(ctx, gantry, { top: metal.base, bottom: metal.dark, y0: 120, y1: 146, tex, texAlpha: 0.3, rim: metal.rim, rimWidth: 3, rimAlpha: 0.5 });
+        for (let x = 0; x < w; x += 128) {
+          ctx.strokeStyle = metal.dark;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(x, 146);
+          ctx.lineTo(x + 64, 120);
+          ctx.lineTo(x + 128, 146);
+          ctx.stroke();
+        }
+      },
+    },
+    // 2: boilers, pipes and smokestacks with steam
+    {
+      w: 1792,
+      h: 640,
+      baseY: -30,
+      parallax: 0.18,
+      haze: 0.18,
+      scale: 0.75,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(621);
+        const metal = pal(WORKS.metal);
+        const ground = h - 70;
+        for (let i = 0; i < 4; i++) {
+          const x = ((i + 0.5) / 4) * w + (rng() - 0.5) * 100;
+          const bw = 140 + rng() * 60;
+          const bh = 200 + rng() * 120;
+          const stackH = 160 + rng() * 120;
+          wrap(w, x, bw, (xx) => {
+            // boiler: a rounded tank with a dome and a stack
+            const b = new Path2D();
+            b.moveTo(xx - bw / 2, ground);
+            b.lineTo(xx - bw / 2, ground - bh + bw / 2);
+            b.arc(xx, ground - bh + bw / 2, bw / 2, Math.PI, 0);
+            b.lineTo(xx + bw / 2, ground);
+            b.closePath();
+            b.rect(xx + bw * 0.12, ground - bh - stackH, bw * 0.16, stackH + 20);
+            paintShape(ctx, b, { top: metal.base, bottom: metal.dark, y0: ground - bh - stackH, y1: ground, x0: xx - bw / 2, x1: xx + bw / 2, tex, texAlpha: 0.35, rim: metal.rim, rimWidth: 4, rimAlpha: 0.55 });
+            // rivet bands and a glowing furnace door
+            ctx.fillStyle = metal.dark;
+            for (let k = 1; k < 4; k++) ctx.fillRect(xx - bw / 2, ground - (bh * k) / 4, bw, 3);
+            glow(ctx, xx, ground - 40, 60, '#ffb040', 0.55);
+            ctx.fillStyle = '#ffcf70';
+            ctx.beginPath();
+            ctx.arc(xx, ground - 40, 16, Math.PI, 0);
+            ctx.lineTo(xx + 16, ground - 20);
+            ctx.lineTo(xx - 16, ground - 20);
+            ctx.fill();
+            // steam drifting from the stack
+            for (let k = 0; k < 8; k++) glow(ctx, xx + bw * 0.2 + k * k * 1.4, ground - bh - stackH - 10 - k * 16, 18 + k * 7, WORKS.steam, 0.32 - k * 0.03);
+          });
+        }
+        pipeRun(ctx, 0, w, 170, 12, metal, tex);
+        pipeRun(ctx, 0, w, 220, 8, metal, tex);
+        const floor = new Path2D();
+        floor.rect(0, ground, w, h - ground);
+        paintShape(ctx, floor, { top: metal.base, bottom: metal.dark, y0: ground, y1: h, tex, texAlpha: 0.4 });
+      },
+    },
+    // 3: near machinery in shadow, chains hanging from above
+    {
+      w: 1536,
+      h: 660,
+      baseY: -30,
+      parallax: 0.28,
+      haze: 0.05,
+      scale: 0.9,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(631);
+        const metal = pal({ ...WORKS.metal, lit: mix(WORKS.metal.lit, WORKS.metal.base, 0.4) });
+        for (let i = 0; i < 3; i++) {
+          const x = ((i + 0.5) / 3) * w + (rng() - 0.5) * 140;
+          const r = 60 + rng() * 50;
+          const y = h - 80 - r * 0.4;
+          const rot = rng();
+          wrap(w, x, r + 10, (xx) => gearShape(ctx, xx, y, r, 10, rot, metal, tex));
+        }
+        for (let i = 0; i < 9; i++) {
+          const x = rng() * w;
+          const y1 = 80 + rng() * 260;
+          wrap(w, x, 6, (xx) => chain(ctx, xx, 0, y1, metal.dark));
+        }
+        const f = skyline(w, h - 50, 20, 3, 632);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: metal.base, bottom: metal.dark, y0: h - 70, y1: h, tex, texAlpha: 0.4, rim: metal.rim, rimWidth: 3, rimAlpha: 0.5 });
+      },
+    },
+  ];
+  return build(L, WORKS.haze);
+}
+
 /** A rock ceiling framing the top of the screen: stalactites and hanging roots, nearly black. */
 export function paintRockFrame(shadow: string, lit: string): HTMLCanvasElement {
   const W = 1792;

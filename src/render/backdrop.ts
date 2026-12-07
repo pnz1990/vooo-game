@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Theme } from './themes';
-import { buildLayers, paintGear, type LayerArt } from './art/backgrounds';
+import { buildLayers, type LayerArt } from './art/backgrounds';
 import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
 import { LOOKS, type Look } from './look';
@@ -253,16 +253,6 @@ export class Backdrop {
     }
 
     // clouds or other drifting background objects
-    if (t.id === 'factory') {
-      for (let i = 0; i < 6; i++) {
-        const r = 70 + (i % 3) * 40;
-        const tex = canvasTexture(paintGear(r, 12 + (i % 3) * 4, i % 2 ? '#6a4a32' : '#7a5a3a'));
-        const s = new Sprite2D(tex, undefined, undefined, { color: 0x8a7a70 });
-        s.position.z = -85;
-        this.group.add(s);
-        this.floaters.push({ obj: s, x: i * 520, y: 120 + (i % 3) * 90, parallax: 0.2, span: 3100, drift: 0, spin: (i % 2 ? 1 : -1) * (0.3 + 0.1 * (i % 3)) });
-      }
-    }
   }
 
   update(camX: number, camY: number, viewW: number, viewH: number, time: number, dt: number, ambient: ParticleSystem): void {
