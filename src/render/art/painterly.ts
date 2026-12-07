@@ -596,3 +596,52 @@ export function glowCrack(ctx: Ctx, x: number, y: number, len: number, ang: numb
   }
   ctx.restore();
 }
+
+/** A cluster of glowing crystal prisms growing from a point, each with a lit and a shaded facet. */
+export function crystalCluster(ctx: Ctx, x: number, ground: number, size: number, rng: () => number, color: string, up = true): void {
+  const n = 3 + Math.floor(rng() * 4);
+  const dirY = up ? -1 : 1;
+  glow(ctx, x, ground + dirY * size * 0.4, size * 1.3, color, 0.4);
+  const prisms: { ang: number; len: number; w: number; ox: number }[] = [];
+  for (let i = 0; i < n; i++) prisms.push({ ang: (rng() - 0.5) * 1.1, len: size * (0.45 + rng() * 0.6), w: size * (0.1 + rng() * 0.08), ox: (rng() - 0.5) * size * 0.3 });
+  prisms.sort((a, b) => a.len - b.len);
+  for (const pr of prisms) {
+    const bx = x + pr.ox;
+    const dx = Math.sin(pr.ang);
+    const dy = Math.cos(pr.ang) * dirY;
+    const nx = -dy;
+    const ny = dx;
+    const tipX = bx + dx * pr.len;
+    const tipY = ground + dy * pr.len;
+    const shX = bx + dx * pr.len * 0.78;
+    const shY = ground + dy * pr.len * 0.78;
+    // two facets split down the middle: the left one catches the light
+    const lit = new Path2D();
+    lit.moveTo(bx - nx * pr.w, ground - ny * pr.w);
+    lit.lineTo(shX - nx * pr.w, shY - ny * pr.w);
+    lit.lineTo(tipX, tipY);
+    lit.lineTo(bx, ground);
+    lit.closePath();
+    const dark = new Path2D();
+    dark.moveTo(bx + nx * pr.w, ground + ny * pr.w);
+    dark.lineTo(shX + nx * pr.w, shY + ny * pr.w);
+    dark.lineTo(tipX, tipY);
+    dark.lineTo(bx, ground);
+    dark.closePath();
+    const g = ctx.createLinearGradient(bx, ground, tipX, tipY);
+    g.addColorStop(0, mix(color, '#2a1a3a', 0.35));
+    g.addColorStop(1, mix(color, '#ffffff', 0.55));
+    ctx.fillStyle = g;
+    ctx.fill(lit);
+    ctx.fillStyle = mix(color, '#1a1030', 0.35);
+    ctx.globalAlpha = 0.9;
+    ctx.fill(dark);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = mix(color, '#ffffff', 0.75);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx, ground);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+  }
+}

@@ -52,6 +52,15 @@ const PALETTES: Record<string, DecorPalette> = {
     cap: '#ffe0a0',
     bell: '#fff0b0',
   },
+  caverns: {
+    leaf: { lit: '#ffe0f4', base: '#d888c8', dark: '#5a3080', rim: '#ffffff' },
+    bark: { lit: '#a890c8', base: '#4a3a6a', dark: '#140e24', rim: '#f4e4ff' },
+    stone: { lit: '#c0a8e0', base: '#6a5090', dark: '#1a1030', rim: '#ffe8fa' },
+    berry: '#a8e8ff',
+    berryGlow: '#c8f0ff',
+    cap: '#a8e8ff',
+    bell: '#ffb8e8',
+  },
   jungle: {
     leaf: { lit: '#a8f4a0', base: '#2a8a6a', dark: '#0c2a36', rim: '#d8ffc0' },
     bark: { lit: '#9a8aaa', base: '#43385a', dark: '#140e24', rim: '#e0d0ff' },

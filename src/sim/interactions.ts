@@ -125,7 +125,7 @@ export function interactions(w: World, input: InputFrame): void {
 
   // projectiles and hazards
   for (const pr of s.projectiles) {
-    if (pr.dead || pr.kind === 'peel') continue;
+    if (pr.dead || pr.kind === 'peel' || (pr.kind === 'sticky' && pr.landed)) continue;
     if (pr.kind === 'barrel' || pr.kind === 'grapeshot') {
       if (!overlapsShrunk(p, pr, 3, 3)) continue;
       if (falling && (prevBottom >= pr.y + pr.h * 0.5 || p.y >= pr.y + pr.h * 0.6)) {

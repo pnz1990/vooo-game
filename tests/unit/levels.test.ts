@@ -25,8 +25,16 @@ for (const level of allLevels()) {
       world.s.enemies.forEach((e, i) => {
         const spawn = level.enemies[i];
         expect(solids.some((c) => overlaps({ x: spawn.x, y: spawn.y, w: e.w, h: e.h }, c)), `enemy ${i} at ${spawn.x} inside a solid`).toBe(false);
-        expect(e.grounded, `enemy ${i} at ${spawn.x} not grounded`).toBe(true);
-        expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(1);
+        if (e.floating) {
+          // clouds hover: clear of the ground, but low enough for a jump to reach them
+          const below = surfaceBelow(world, e.x + e.w / 2, e.y, 400);
+          expect(below, `floating enemy ${i} at ${spawn.x} over a pit`).toBeTruthy();
+          expect(e.y - (below!.y + below!.h), `floating enemy ${i} at ${spawn.x} height`).toBeGreaterThan(40);
+          expect(e.y - (below!.y + below!.h), `floating enemy ${i} at ${spawn.x} height`).toBeLessThan(220);
+        } else {
+          expect(e.grounded, `enemy ${i} at ${spawn.x} not grounded`).toBe(true);
+          expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(1);
+        }
         expect(level.lava.some((l) => e.x + e.w > l.x && e.x < l.x + l.w && e.y <= 0)).toBe(false);
         expect(e.x + e.w < level.arena.x0 - 200 || e.x > level.arena.x1, `enemy ${i} at ${spawn.x} too close to arena`).toBe(true);
       });
@@ -51,6 +59,7 @@ for (const level of allLevels()) {
 
     test('enemies have room to patrol (at least one body width)', () => {
       world.s.enemies.forEach((e, i) => {
+        if (e.floating) return;
         const left = surfaceBelow(world, e.x - e.w, e.y, 2);
         const right = surfaceBelow(world, e.x + e.w * 2, e.y, 2);
         expect(!!left || !!right, `enemy ${i} at ${e.x} is stuck`).toBe(true);

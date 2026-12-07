@@ -36,6 +36,11 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     moss: { lit: '#e8c070', base: '#9a6a34', dark: '#3a2412', rim: '#fff0c0' },
     sparks: ['#ffd890', '#fff0c0', '#ffb040'],
   },
+  caverns: {
+    rock: { lit: '#b098d8', base: '#5a4480', dark: '#160e28', rim: '#ffe0f8' },
+    moss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#8a4a90', rim: '#ffffff' },
+    sparks: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
+  },
   jungle: {
     rock: { lit: '#7e7890', base: '#3e3a50', dark: '#100e1a', rim: '#e0d8ff' },
     moss: { lit: '#b8fa90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },
@@ -265,4 +270,47 @@ export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HT
     rimLight(ctx, path, p.moss.rim, 3, 0.6, 0, w + pad * 2, 0, h + pad * 2);
     occlude(ctx, path, pad + h * 0.5, pad + h + 2, p.rock.dark, 0.7);
   }, 3);
+}
+
+/**
+ * A slab that gives way a moment after Vooo lands on it, painted in the world's palette: a lit
+ * crust over a darker body with drips beneath. Cracked: split by glowing fissures, drips longer.
+ * Canvas (w + 8) x 30, like the original crumble art.
+ */
+export function paintedCrumble(id: ThemeId, w: number, seed: number, cracked: boolean): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const tex = noiseTexture(256, 8, 919, 5, 1.5);
+  return paintWorld(w + 8, 30, (ctx: Ctx) => {
+    const rng = makeRng(seed);
+    const x0 = 4;
+    const slab = new Path2D();
+    slab.moveTo(x0, 6);
+    slab.quadraticCurveTo(x0 + w / 2, 1, x0 + w, 6);
+    slab.lineTo(x0 + w - 3, 18);
+    // a lumpy underside with drips
+    for (let x = x0 + w - 6; x > x0 + 4; x -= 8) {
+      const drip = rng() < 0.35 ? 4 + rng() * (cracked ? 9 : 5) : 0;
+      slab.lineTo(x, 18 + drip);
+      slab.lineTo(x - 4, 18);
+    }
+    slab.lineTo(x0 + 3, 18);
+    slab.closePath();
+    paintShape(ctx, slab, { top: p.moss.lit, bottom: p.moss.dark, y0: 1, y1: 26, tex, texAlpha: 0.3, texScale: 0.5, rim: p.moss.rim, rimWidth: 2, rimAlpha: 0.7 });
+    if (cracked) {
+      ctx.strokeStyle = mix(p.sparks[0], '#ffffff', 0.4);
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        let x = x0 + (w * (i + 0.5)) / 3 + (rng() - 0.5) * 10;
+        let y = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        while (y < 18) {
+          x += (rng() - 0.5) * 8;
+          y += 3 + rng() * 3;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+  }, 2);
 }

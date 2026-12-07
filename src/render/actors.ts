@@ -5,6 +5,7 @@ import { surfaceBelow } from '../sim/collision';
 import { Sprite2D, TextureCache } from './sprite';
 import { paintArm, paintCape, paintHead, paintLeg, paintTorso, type HeroFace } from './art/hero';
 import * as F from './art/fruits';
+import * as C from './art/candy';
 import { paintBarrel, paintBomb, paintBubble, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
 import { makeCanvas, radial } from './paint';
 import type { Interp } from './interp';
@@ -545,11 +546,14 @@ export class HeroView {
 
 type FacePainter = (f: F.FruitFace) => HTMLCanvasElement;
 
-const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: number; lift: number; shoe: [string, string]; mitt: [string, string] }> = {
+/** feet / hands: whether the enemy gets little shoes and mitts (not the floating or pogo ones). */
+const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: number; lift: number; shoe: [string, string]; mitt: [string, string]; feet?: false; hands?: false }> = {
   strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a2a1a', '#3a1008'], mitt: ['#ea2a2f', '#a8111f'] },
   cherry: { paint: F.paintCherry, w: 58, h: 56, lift: 3, shoe: ['#5a1a2a', '#2a0812'], mitt: ['#c8102e', '#7a0818'] },
   banana: { paint: F.paintBanana, w: 40, h: 60, lift: 6, shoe: ['#6a4a1e', '#3a2a0e'], mitt: ['#ffd21f', '#c98a0b'] },
   grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
+  lolli: { paint: C.paintLolli, w: 46, h: 68, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  floss: { paint: C.paintFloss, w: 64, h: 52, lift: -4, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
 };
 
 class EnemyView {
@@ -577,7 +581,7 @@ class EnemyView {
       this.faces.set(f, cache.get(`${e.kind}-${f}`, () => art.paint(f)));
     }
     const shoeTex = cache.get(`${e.kind}-shoe`, () => F.paintShoe(art.shoe[0], art.shoe[1]));
-    for (const sx of [-9, 9]) {
+    for (const sx of art.feet === false ? [] : [-9, 9]) {
       const s = new Sprite2D(shoeTex, 13, 9, { pivot: [0.4, 0] });
       s.position.set(sx, 0, sx < 0 ? -0.01 : 0.03);
       this.shoes.push(s);
@@ -593,7 +597,7 @@ class EnemyView {
       this.crown.position.set(0, art.h - 6, 0.01);
       this.bodyPivot.add(this.crown);
     }
-    if (e.kind !== 'cherry') {
+    if (e.kind !== 'cherry' && art.hands !== false) {
       const mittTex = cache.get(`${e.kind}-mitt`, () => F.paintMitt(art.mitt[0], art.mitt[1]));
       for (const mx of [-art.w * 0.44, art.w * 0.44]) {
         const m = new Sprite2D(mittTex, 10, 10);
@@ -663,8 +667,8 @@ class EnemyView {
     const s = Math.sin(this.phase);
     const bob = walking ? Math.abs(s) * 2.2 : 0;
     // shoes take turns stepping
-    this.shoes[0].position.set(-9 + (walking ? s * 4 : 0), walking ? Math.max(0, s) * 3 : 0, -0.01);
-    this.shoes[1].position.set(9 - (walking ? s * 4 : 0), walking ? Math.max(0, -s) * 3 : 0, 0.03);
+    this.shoes[0]?.position.set(-9 + (walking ? s * 4 : 0), walking ? Math.max(0, s) * 3 : 0, -0.01);
+    this.shoes[1]?.position.set(9 - (walking ? s * 4 : 0), walking ? Math.max(0, -s) * 3 : 0, 0.03);
     const hopping = !e.grounded;
     for (const sh of this.shoes) sh.visible = e.kind !== 'cherry' || hopping;
     this.mitts.forEach((m, i) => {
@@ -687,6 +691,16 @@ class EnemyView {
     this.bodyPivot.scale.set(sx, sy, 1);
     this.bodyPivot.position.y = art.lift + bob;
     this.bodyPivot.rotation.z = walking ? s * 0.07 : e.mode === 'windup' ? 0.25 : hopping ? -0.15 : 0;
+    if (e.kind === 'floss') {
+      // a cloud drifts and breathes; about to burst, it swells and trembles
+      const swell = e.mode === 'windup' ? 1 + (1 - e.timer / 0.75) * 0.45 : 1;
+      const shake = e.mode === 'windup' ? Math.sin(time * 70) * 0.06 : 0;
+      this.bodyPivot.scale.set(sx * swell * (1 + Math.sin(time * 2.4) * 0.03), sy * swell * (1 - Math.sin(time * 2.4) * 0.03), 1);
+      this.bodyPivot.rotation.z = shake + Math.sin(time * 1.3) * 0.05;
+    } else if (e.kind === 'lolli') {
+      // the stick leans into each hop and the head wobbles on the spring
+      this.bodyPivot.rotation.z = hopping ? -0.12 * Math.sign(e.vx || 0) * e.dir : Math.sin(time * 9) * 0.04;
+    }
     this.placeShadow(world, x, y);
   }
 
@@ -712,6 +726,7 @@ const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: nu
   cherry: { paint: F.paintCherryBoss, w: 150, h: 136, fist: ['#c8102e', '#5a0010'] },
   banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
   grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
+  floof: { paint: C.paintFloofBoss, w: 168, h: 172, fist: ['#ffd0ec', '#a05a9a'] },
 };
 
 class BossView {
@@ -970,6 +985,12 @@ class ProjectileView {
       case 'grapeshot':
         this.s = new Sprite2D(cache.get('grapeshot', F.paintGrapeShot), 30, 30);
         break;
+      case 'sticky':
+        this.s = new Sprite2D(cache.get('sticky', C.paintStickyOrb), 30, 30);
+        this.alt = new Sprite2D(cache.get('sticky-splat', C.paintStickySplat), 76, 18);
+        this.alt.visible = false;
+        this.root.add(this.alt);
+        break;
       case 'barrel':
       default:
         this.s = new Sprite2D(cache.get('barrel', paintBarrel), 36, 36);
@@ -1033,6 +1054,16 @@ class ProjectileView {
       case 'grapeshot':
         this.s.rotation.z -= (p.vx * dt) / (p.kind === 'grapeshot' ? 15 : 18);
         break;
+      case 'sticky': {
+        this.s.visible = !p.landed;
+        this.alt!.visible = p.landed;
+        if (p.landed) {
+          // the splat sits on the ground and fades in its last second
+          this.alt!.position.y = -p.h / 2 + 7;
+          this.alt!.opacity = Math.min(1, p.life);
+        } else this.s.rotation.z += dt * 6;
+        break;
+      }
     }
     if (this.marker) {
       const showMarker = !p.landed && p.vy !== 0;

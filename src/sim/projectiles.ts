@@ -104,6 +104,28 @@ export function updateProjectiles(w: World): void {
         }
         break;
       }
+      case 'sticky': {
+        // a lobbed sugar orb: splats where it lands and stays a few seconds as a sticky patch
+        if (pr.landed) break;
+        pr.vy = Math.max(pr.vy - 1100 * DT, -PHYS.maxFall);
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: false });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.hitLeft || r.hitRight) pr.vx = 0;
+        if (r.landed) {
+          pr.landed = true;
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.life = 4.5;
+          pr.x -= 21;
+          pr.w = 70;
+          pr.h = 10;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + 6, r: 26, kind: 'sticky' });
+        }
+        if (pr.y < WORLD.deathY) pr.dead = true;
+        break;
+      }
       case 'barrel': {
         let carryX = 0;
         if (pr.grounded) {

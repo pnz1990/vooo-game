@@ -74,7 +74,11 @@ export function updatePlayer(w: World, input: InputFrame): void {
 
   // ---- surfaces
   const wasOnPeel = p.onPeel;
-  p.inSyrup = p.grounded && w.level.syrup.some((r) => overlaps(p, { x: r.x, y: r.y, w: r.w, h: r.h + 4 }));
+  p.inSyrup =
+    p.grounded &&
+    (w.level.syrup.some((r) => overlaps(p, { x: r.x, y: r.y, w: r.w, h: r.h + 4 })) ||
+      // Sir Floofalot's sugar splats are syrup too while they last
+      w.s.projectiles.some((pr) => pr.kind === 'sticky' && pr.landed && !pr.dead && overlaps(p, { x: pr.x, y: pr.y - 4, w: pr.w, h: pr.h + 8 })));
   p.onPeel = p.grounded && touchingPeel(w, p);
 
   // ---- horizontal control

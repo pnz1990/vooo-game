@@ -13,6 +13,9 @@ const JUICE: Record<string, [string, string]> = {
   barrel: ['#d9a066', '#8a5a2e'],
   grape: ['#a46ae0', '#4a1a7a'],
   grapeshot: ['#a46ae0', '#4a1a7a'],
+  lolli: ['#ff9ad8', '#8ad8ff'],
+  floss: ['#ffd0ee', '#c88ad8'],
+  sticky: ['#ff9ad8', '#c04a9a'],
 };
 
 const CONFETTI = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff', '#ff9a3a'];
@@ -321,6 +324,14 @@ export class Fx {
         this.ring(e.x, e.y + 10, '#ffd080', 160, 0.35);
         break;
       case 'explode':
+        if (e.kind === 'floss' || e.kind === 'sticky') {
+          // candy floss bursting: a soft pastel puff and sugar sparkles, no fire
+          this.juice(e.x, e.y, e.kind, e.kind === 'floss' ? 22 : 10, e.kind === 'floss' ? 420 : 220);
+          this.puffs(e.x, e.y, e.kind === 'floss' ? 6 : 3, e.r * 0.4, '#ffe0f4', e.r * 0.5);
+          this.ring(e.x, e.y, '#ffd0f0', e.r * 1.6, 0.35);
+          if (e.kind === 'floss') this.addShake(0.25);
+          break;
+        }
         if (e.kind === 'grape') {
           // a loose grape bursting: juice, no fire
           this.juice(e.x, e.y, 'grape', 12, 380);

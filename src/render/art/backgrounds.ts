@@ -1,7 +1,7 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { blossomLayers, forestLayers, jungleWoodsLayers, volcanoLayers, worksLayers } from './scenes';
+import { blossomLayers, cavernLayers, forestLayers, jungleWoodsLayers, volcanoLayers, worksLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
@@ -489,6 +489,8 @@ export function buildLayers(t: Theme): LayerArt[] {
       return worksLayers();
     case 'jungle':
       return jungleWoodsLayers();
+    case 'caverns':
+      return cavernLayers();
   }
 }
 

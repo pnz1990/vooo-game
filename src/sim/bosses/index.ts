@@ -9,6 +9,7 @@ import { jan } from './jan';
 import { cherryKing } from './cherry-king';
 import { bannamageddon } from './bannamageddon';
 import { grapezilla } from './grapezilla';
+import { floofalot } from './floofalot';
 
 export interface BossBehavior {
   w: number;
@@ -27,6 +28,7 @@ export const BOSSES: Record<BossKind, BossBehavior> = {
   cherry: cherryKing,
   banana: bannamageddon,
   grape: grapezilla,
+  floof: floofalot,
 };
 
 export function createBoss(b: BossSpawn, id: number, level: LevelDef): BossState {

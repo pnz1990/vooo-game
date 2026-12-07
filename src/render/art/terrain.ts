@@ -8,6 +8,7 @@ import {
   fillOutline,
   gloss,
   hash2,
+  hexToRgb,
   linear,
   makeCanvas,
   mix,
@@ -683,7 +684,20 @@ export function paintSyrup(w: number): HTMLCanvasElement {
 }
 
 /** Dark machinery pit for the factory gaps. */
-export function paintPit(w: number): HTMLCanvasElement {
+/**
+ * A bottomless gap. The factory shows its machinery far below; elsewhere it is a dark chasm in the
+ * world's shadow colour with a faint glow (crystals, embers, moss light) deep down.
+ */
+export function paintPit(w: number, shadow?: string, glowColor?: string): HTMLCanvasElement {
+  if (shadow && glowColor) {
+    return paintWorld(w, 200, (ctx) => {
+      ctx.fillStyle = linear(ctx, 0, 0, 0, 200, [[0, shade(shadow, 0.12)], [0.45, shadow], [1, shade(shadow, -0.6)]]);
+      ctx.fillRect(0, 0, w, 200);
+      const [r, g, b] = hexToRgb(glowColor);
+      ctx.fillStyle = radial(ctx, w / 2, 200, 4, w * 0.7, [[0, `rgba(${r},${g},${b},0.35)`], [1, `rgba(${r},${g},${b},0)`]]);
+      ctx.fillRect(0, 0, w, 200);
+    }, 1);
+  }
   return paintWorld(w, 200, (ctx) => {
     ctx.fillStyle = linear(ctx, 0, 0, 0, 200, [[0, '#2a1a10'], [0.4, '#120a06'], [1, '#050302']]);
     ctx.fillRect(0, 0, w, 200);

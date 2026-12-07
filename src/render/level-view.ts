@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
-import { PAINTED_TERRAIN, PLATFORM_H, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
+import { PAINTED_TERRAIN, PLATFORM_H, paintedCrumble, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
 import type { LevelDef, WorldState } from '../sim/types';
 import { moverAngle, slicerPhase } from '../sim/hazards';
 import { surfaceBelow } from '../sim/collision';
@@ -280,7 +280,7 @@ export class LevelView {
 
     // bottomless machinery pits (factory) or dark chasms
     for (const p of level.pits) {
-      const tex = canvasTexture(paintPit(p.w));
+      const tex = canvasTexture(t.id === 'factory' ? paintPit(p.w) : paintPit(p.w, look.shadow, look.bokehColor));
       const s = new Sprite2D(tex, p.w, 200, { pivot: [0, 1] });
       s.position.set(p.x, 0, -0.4);
       g.add(s);
@@ -458,8 +458,9 @@ export class LevelView {
 
     // crumbles
     level.crumbles.forEach((c, i) => {
-      const s = new Sprite2D(canvasTexture(paintCrumble(t, c.w, level.seed + i, false)), c.w + 8, 30, { pivot: [0, 1] });
-      const cracked = new Sprite2D(canvasTexture(paintCrumble(t, c.w, level.seed + i, true)), c.w + 8, 30, { pivot: [0, 1] });
+      const crumble = painted ? (cr: boolean) => paintedCrumble(t.id, c.w, level.seed + i, cr) : (cr: boolean) => paintCrumble(t, c.w, level.seed + i, cr);
+      const s = new Sprite2D(canvasTexture(crumble(false)), c.w + 8, 30, { pivot: [0, 1] });
+      const cracked = new Sprite2D(canvasTexture(crumble(true)), c.w + 8, 30, { pivot: [0, 1] });
       s.position.set(c.x - 4, c.y + c.h + 2, 1.4);
       cracked.position.copy(s.position);
       cracked.visible = false;

@@ -1,9 +1,9 @@
 // Shared simulation types. Everything in WorldState is plain data so a world can be
 // cloned cheaply (used by the solver bot and tests).
 
-export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape';
-export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape';
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss';
+export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof';
 
 export interface Rect {
   x: number; // left
@@ -250,7 +250,7 @@ export interface BossState extends BodyState {
   homeX: number;
 }
 
-export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot';
+export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky';
 
 export interface ProjectileState extends Rect {
   id: number;

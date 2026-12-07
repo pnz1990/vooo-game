@@ -615,7 +615,7 @@ describe('level 5 hazards', () => {
 });
 
 describe('boss fights', () => {
-  function arenaLevel(kind: 'strawberry' | 'cherry' | 'banana', extra: Record<string, unknown> = {}) {
+  function arenaLevel(kind: 'strawberry' | 'cherry' | 'banana' | 'floof', extra: Record<string, unknown> = {}) {
     return flatLevel((b) => {
       b.arena(1000, 1900);
       b.boss({ kind, x: 1600, hp: kind === 'banana' ? 10 : 5, ...extra });
@@ -634,7 +634,7 @@ describe('boss fights', () => {
     expect(w.s.player.x).toBeGreaterThanOrEqual(1000);
   });
 
-  for (const kind of ['strawberry', 'cherry', 'banana'] as const) {
+  for (const kind of ['strawberry', 'cherry', 'banana', 'floof'] as const) {
     test(`${kind} boss takes exactly one hit per stomp, then is defeated and the gate opens`, () => {
       const w = new World(arenaLevel(kind, { shockwaves: true, bombs: true, missiles: true }));
       enterArena(w);
@@ -813,5 +813,138 @@ describe('Wind Boots and the Grape Jungle walls', () => {
     expect(w.s.complete).toBe(true);
     expect(w.s.itemsFound).toEqual(['windBoots']);
     expect(triples).toBeGreaterThanOrEqual(walls.length);
+  });
+});
+
+describe('Cotton Candy Caverns', () => {
+  test('a LolliHopper pogos toward Vooo in tall hops, never off a ledge, and can be bopped', () => {
+    const w = new World(
+      flatLevel((b) => {
+        b.enemy('lolli', 700);
+      }),
+    );
+    const e = w.s.enemies[0];
+    const x0 = e.x;
+    let top = 0;
+    let hops = 0;
+    for (let i = 0; i < 240; i++) {
+      w.step(idle);
+      top = Math.max(top, e.y);
+      hops += w.events.filter((ev) => ev.t === 'enemyHop').length;
+    }
+    expect(hops).toBeGreaterThanOrEqual(3);
+    expect(top).toBeGreaterThan(60);
+    expect(e.x).toBeLessThan(x0 - 100); // toward Vooo on the left
+    // on a narrow ledge it hops on the spot instead of jumping off
+    const w2 = new World(
+      flatLevel((b) => {
+        b.block(1200, 120, 80);
+        b.enemy('lolli', 1240, 80);
+      }),
+    );
+    w2.s.player.x = 1900;
+    const e2 = w2.s.enemies[0];
+    for (let i = 0; i < 400; i++) w2.step(idle);
+    expect(e2.alive).toBe(true);
+    expect(e2.x).toBeGreaterThan(1150);
+    expect(e2.x + e2.w).toBeLessThan(1370);
+    // a bop from above squashes it
+    w2.s.player.x = e2.x;
+    for (let i = 0; i < 40 && !e2.grounded; i++) w2.step(idle);
+    dropOnto(w2, e2.x + e2.w / 2, e2.y + e2.h + 4);
+    const ev = collect(w2, 30, idle);
+    expect(ev.some((x) => x.t === 'stomp' && x.kind === 'lolli')).toBe(true);
+    expect(e2.alive).toBe(false);
+  });
+
+  test('a Cotton Candy Cloud drifts to Vooo, swells and bursts; bopped first, it pops harmlessly', () => {
+    const w = new World(
+      flatLevel((b) => {
+        b.enemy('floss', 420, 110);
+      }),
+    );
+    const e = w.s.enemies[0];
+    const hearts = w.s.hearts;
+    const ev = collect(w, 400, idle);
+    expect(ev.some((x) => x.t === 'throw')).toBe(true); // the swell
+    expect(ev.some((x) => x.t === 'explode' && x.kind === 'floss')).toBe(true);
+    expect(e.alive).toBe(false);
+    expect(w.s.hearts).toBe(hearts - 1);
+
+    const w2 = new World(
+      flatLevel((b) => {
+        b.enemy('floss', 900, 110);
+      }),
+    );
+    const e2 = w2.s.enemies[0];
+    w2.s.player.x = 600; // close enough to wake it, not to trigger it
+    w2.step(idle);
+    dropOnto(w2, e2.x + e2.w / 2, e2.y + e2.h + 6);
+    const ev2 = collect(w2, 20, idle);
+    expect(ev2.some((x) => x.t === 'stomp' && x.kind === 'floss')).toBe(true);
+    expect(ev2.some((x) => x.t === 'explode')).toBe(false);
+    expect(w2.s.hearts).toBe(hearts);
+  });
+
+  test("Sir Floofalot's sugar orbs splat into sticky patches that slow Vooo like syrup", () => {
+    const w = new World(flatLevel());
+    run(w, 20, idle);
+    const pr = w.spawnProjectile('sticky', 400, 200, 28, 28, 0, 0, 7);
+    let n = 0;
+    while (!pr.landed && n++ < 200) w.step(idle);
+    expect(pr.landed).toBe(true);
+    expect(pr.w).toBeGreaterThan(60);
+    // run through the splat and compare top speed with clean ground
+    const speedOver = (startX: number) => {
+      const p = w.s.player;
+      p.x = startX;
+      p.vx = 0;
+      let max = 0;
+      for (let i = 0; i < 40; i++) {
+        w.step(right);
+        if (p.x > pr.x && p.x < pr.x + pr.w - p.w) max = Math.max(max, Math.abs(p.vx));
+      }
+      return { max, syrup: w.s.player.inSyrup };
+    };
+    const sticky = speedOver(pr.x - 4);
+    expect(sticky.max).toBeGreaterThan(0);
+    w.s.projectiles.length = 0;
+    const p = w.s.player;
+    p.x = 1500;
+    p.vx = 0;
+    run(w, 60, right);
+    expect(sticky.max).toBeLessThan(Math.abs(p.vx) * 0.8);
+    // and it dries up after a few seconds
+    const pr2 = w.spawnProjectile('sticky', 2000, 200, 28, 28, 0, 0, 7);
+    run(w, 60 * 7, idle);
+    expect(pr2.dead).toBe(true);
+  });
+
+  test('level 6 has melting bridges, both new enemies and Sir Floofalot', () => {
+    const lvl = getLevel(6);
+    expect(lvl.theme).toBe('caverns');
+    expect(lvl.crumbles.length).toBeGreaterThanOrEqual(6);
+    expect(lvl.enemies.some((e) => e.kind === 'lolli')).toBe(true);
+    expect(lvl.enemies.some((e) => e.kind === 'floss')).toBe(true);
+    expect(lvl.bosses[0].kind).toBe('floof');
+    expect(lvl.bosses[0].name).toBe('Sir Floofalot');
+  });
+
+  test('Sir Floofalot lobs sticky orbs during the fight', () => {
+    const w = new World(
+      flatLevel((b) => {
+        b.arena(1000, 1900);
+        b.boss({ kind: 'floof', x: 1600, hp: 6 });
+        b.goal(2200);
+      }, 2600),
+    );
+    run(w, 400, right);
+    w.s.player.invuln = 99;
+    let orbs = 0;
+    for (let i = 0; i < 60 * 8; i++) {
+      w.step(idle);
+      orbs = Math.max(orbs, w.s.projectiles.filter((p) => p.kind === 'sticky').length);
+    }
+    expect(orbs).toBeGreaterThanOrEqual(2);
   });
 });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, watchErrors } from './helpers';
+import { THEMES } from '../../src/render/themes';
 
 // Every parallax layer repeats horizontally. A shape drawn on one side of the wrap but not the
 // other shows up in game as a hard vertical cut through trees, bricks or pipes.
@@ -10,7 +11,7 @@ test('every backdrop layer tiles seamlessly', async ({ page }) => {
   // every theme has at least three tiling parallax layers
   const perTheme = new Map<string, number>();
   for (const r of seams) perTheme.set(r.theme, (perTheme.get(r.theme) ?? 0) + 1);
-  expect(perTheme.size).toBe(6);
+  expect(perTheme.size).toBe(Object.keys(THEMES).length);
   for (const [theme, n] of perTheme) expect(n, `${theme} layers`).toBeGreaterThanOrEqual(3);
   for (const r of seams) expect(r.badRows, `${r.theme} layer ${r.layer} has a visible wrap seam`).toBeLessThan(0.02);
   expect(errors).toEqual([]);

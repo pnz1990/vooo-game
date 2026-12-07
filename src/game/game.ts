@@ -43,7 +43,7 @@ export interface TapeResult {
   coins: number;
 }
 
-const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle' };
+const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns' };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
 export class Game {
