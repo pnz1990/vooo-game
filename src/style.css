@@ -643,9 +643,13 @@ input[type='checkbox'] {
 
 .touch {
   position: absolute;
-  inset: auto 0 0 0;
-  height: 0;
+  inset: 0;
   z-index: 8;
+  pointer-events: none;
+}
+
+.touch button {
+  pointer-events: auto;
 }
 
 .touch button {

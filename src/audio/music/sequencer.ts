@@ -145,7 +145,7 @@ export class Track {
     if (inst.choke && strip.active.length) {
       for (const h of strip.active) h.stop(t);
       strip.active.length = 0;
-    } else if (strip.active.length > 24) strip.active.splice(0, strip.active.length - 24);
+    }
     const dur = ev.dur * this.tickDur;
     const vel = ev.vel * (0.94 + Math.random() * 0.12);
     const n = ev.midis.length;

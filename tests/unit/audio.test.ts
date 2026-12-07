@@ -309,6 +309,36 @@ describe('audio graph against a strict fake context', () => {
     }
   });
 
+  test('no SFX pile-up while a resume is pending (unlock outside a gesture)', () => {
+    vi.useFakeTimers();
+    let ctx!: FakeCtx;
+    (globalThis as { AudioContext?: unknown }).AudioContext = class extends FakeCtx {
+      constructor() {
+        super();
+        this.state = 'suspended';
+        ctx = this;
+      }
+      override resume() {
+        return new Promise<void>(() => undefined); // never resolves, like Chrome without a gesture
+      }
+    };
+    let now = 1000;
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const a = new AudioEngine();
+      a.unlock();
+      const s0 = ctx.starts.length;
+      a.play('uiSelect'); // inside the grace window: allowed
+      const s1 = ctx.starts.length;
+      expect(s1).toBeGreaterThan(s0);
+      now += 1000;
+      for (let i = 0; i < 10; i++) a.play('explode');
+      expect(ctx.starts.length).toBe(s1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test('AudioEngine end-to-end: unlock, crossfade, rate limits, suspend', async () => {
     vi.useFakeTimers();
     let ctx!: FakeCtx;

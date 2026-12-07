@@ -259,13 +259,46 @@ const METAL = [205.3, 304.4, 369.6, 522.7, 540, 800];
 
 function metallic(sr: number, n: number, scale: number): Float32Array {
   const d = new Float32Array(n);
+  const k = 1 / METAL.length;
   for (const f0 of METAL) {
-    const f = f0 * scale;
-    const per = sr / f;
-    for (let i = 0; i < n; i++) d[i] += (i % per) < per / 2 ? 1 : -1;
+    const inc = (f0 * scale) / sr;
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      d[i] += ph < 0.5 ? k : -k;
+      ph += inc;
+      if (ph >= 1) ph -= 1;
+    }
   }
-  for (let i = 0; i < n; i++) d[i] /= METAL.length;
   return d;
+}
+
+/** Adds an exponentially decaying sine (recursive resonator, no Math.sin per sample). */
+function addDecaySine(d: Float32Array, sr: number, f: number, amp: number, tau: number): void {
+  if (f >= sr * 0.45) return;
+  const r = Math.exp(-1 / (tau * sr));
+  const w = (2 * Math.PI * f) / sr;
+  const c2 = 2 * r * Math.cos(w);
+  const r2 = r * r;
+  let s0 = 0;
+  let s1 = amp * r * Math.sin(w);
+  const n = Math.min(d.length, Math.floor(tau * sr * 9));
+  if (n > 1) d[1] += s1;
+  for (let i = 2; i < n; i++) {
+    const v = c2 * s1 - r2 * s0;
+    d[i] += v;
+    s0 = s1;
+    s1 = v;
+  }
+}
+
+/** Multiplies by exp(-t / tau) using a running product. */
+function decay(d: Float32Array, sr: number, tau: number, from = 0): void {
+  const k = Math.exp(-1 / (tau * sr));
+  let e = 1;
+  for (let i = from; i < d.length; i++) {
+    d[i] *= e;
+    e *= k;
+  }
 }
 
 export function renderDrum(id: DrumId, sr: number): Float32Array {
@@ -325,8 +358,7 @@ export function renderDrum(id: DrumId, sr: number): Float32Array {
       new Biquad('highpass', sr, 7000, 0.8).apply(d);
       new Biquad('peak', sr, 10000, 1.2, 4).apply(d);
       new Biquad('lowpass', sr, 15000, 0.7).apply(d);
-      const tau = id === 'hat' ? 0.02 : 0.13;
-      for (let i = 0; i < n; i++) d[i] *= Math.exp(-i / sr / tau);
+      decay(d, sr, id === 'hat' ? 0.02 : 0.13);
       return normalize(edgeFade(d, sr, 0.2, 10), 0.8);
     }
     case 'shaker':
@@ -371,18 +403,13 @@ export function renderDrum(id: DrumId, sr: number): Float32Array {
     case 'timp': {
       const n = T(1.6);
       const d = new Float32Array(n);
-      const f0 = 98;
-      const parts: [number, number, number][] = [[1, 1, 0.85], [1.5, 0.45, 0.6], [1.99, 0.3, 0.45], [2.44, 0.15, 0.3]];
-      const nz = noiseArr(n, 17);
+      for (const [r, a, tau] of [[1, 1, 0.85], [1.5, 0.45, 0.6], [1.99, 0.3, 0.45], [2.44, 0.15, 0.3]]) addDecaySine(d, sr, 98 * r, a, tau);
+      const hit = Math.floor(sr * 0.06);
+      const nz = noiseArr(hit, 17);
       new Biquad('lowpass', sr, 1200, 0.7).apply(nz);
-      for (let i = 0; i < n; i++) {
-        const t = i / sr;
-        const bend = 1 + 0.025 * Math.exp(-t / 0.12);
-        let s = 0;
-        for (const [r, a, tau] of parts) s += a * Math.sin(2 * Math.PI * f0 * r * bend * t) * Math.exp(-t / tau);
-        d[i] = s * Math.min(1, t / 0.002) + nz[i] * 0.3 * Math.exp(-t / 0.015);
-      }
-      return normalize(edgeFade(d, sr, 0.2, 40), 0.9);
+      decay(nz, sr, 0.015);
+      for (let i = 0; i < hit; i++) d[i] += nz[i] * 0.3;
+      return normalize(edgeFade(d, sr, 1.5, 40), 0.9);
     }
     case 'wood':
       return renderModal(sr, 880, { partials: [[1, 1, 1], [2.57, 0.4, 0.6], [4.4, 0.15, 0.4]], t60: 0.12, keyDecay: 0, hard: 0.9, click: 0.3, len: 0.15 }, 18);
@@ -412,11 +439,8 @@ export function renderDrum(id: DrumId, sr: number): Float32Array {
       for (let i = 0; i < n; i++) d[i] = m[i] * 0.4 + nz[i] * 0.7;
       new Biquad('highpass', sr, 3800, 0.7).apply(d);
       new Biquad('lowpass', sr, 11000, 0.7).apply(d);
-      for (let i = 0; i < n; i++) {
-        const t = i / sr;
-        d[i] *= Math.min(1, t / 0.003) * Math.exp(-t / 0.5);
-      }
-      return normalize(edgeFade(d, sr, 0.2, 60), 0.8);
+      decay(d, sr, 0.5);
+      return normalize(edgeFade(d, sr, 3, 60), 0.8);
     }
     case 'snap': {
       const n = T(0.07);

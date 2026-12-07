@@ -57,25 +57,35 @@ float noise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 void main() {
   float x = vWorld.x;
   float surf = uTop + sin(x * 0.045 + uTime * 1.7) * 3.0 + sin(x * 0.11 - uTime * 2.6) * 1.6;
   float depth = surf - vWorld.y;
   if (depth < 0.0) discard;
-  vec2 q = vWorld * 0.018 + vec2(uTime * 0.05, -uTime * 0.03);
-  float n = fbm(q + fbm(q * 1.7 + uTime * 0.08));
-  float cells = smoothstep(0.42, 0.62, n);
-  vec3 col = mix(uMid, uCrust, cells * smoothstep(4.0, 26.0, depth));
-  // bright flowing veins
-  float vein = smoothstep(0.035, 0.0, abs(n - 0.5));
-  col = mix(col, uCore, vein * 0.8);
-  // hot glowing surface edge
-  float edge = exp(-depth * 0.22);
+  // body: hot orange near the top cooling to deep red
+  vec3 col = mix(uMid, uCrust, smoothstep(6.0, 90.0, depth));
+  // slow churning blobs of brighter magma
+  vec2 q = vWorld * vec2(0.022, 0.03) + vec2(uTime * 0.06, -uTime * 0.05);
+  float n = fbm(q + vec2(fbm(q * 1.3 + uTime * 0.07), 0.0));
+  col = mix(col, mix(uMid, uCore, 0.3) * 1.1, smoothstep(0.52, 0.66, n) * 0.8);
+  col = mix(col, uCrust * 0.6, smoothstep(0.42, 0.3, n) * smoothstep(10.0, 40.0, depth) * 0.7);
+  // bubbles that swell and pop
+  vec2 cell = vec2(floor(x / 34.0), floor((depth + uTime * 9.0) / 34.0));
+  float h = hash(cell);
+  if (h > 0.72) {
+    vec2 c = vec2((cell.x + 0.2 + 0.6 * hash(cell + 3.1)) * 34.0, (cell.y + 0.5) * 34.0 - uTime * 9.0);
+    float life = fract(uTime * (0.25 + h * 0.3) + h * 7.0);
+    float r = 3.0 + 6.0 * life;
+    float d = length(vec2(x, depth) - c);
+    float ring = smoothstep(1.6, 0.0, abs(d - r)) * (1.0 - life);
+    col = mix(col, uCore, ring * 0.75 * smoothstep(60.0, 20.0, depth));
+  }
+  // bright glowing skin on the surface
+  float edge = exp(-depth * 0.28);
   col = mix(col, uCore, edge * 0.9);
-  col *= mix(1.0, 0.45, smoothstep(30.0, 140.0, depth));
-  float glow = uGoo > 0.5 ? 1.0 : 1.6;
-  gl_FragColor = vec4(col * (1.0 + edge * glow + vein * 0.8), 1.0);
+  float glow = uGoo > 0.5 ? 0.35 : 0.7;
+  gl_FragColor = vec4(col * (1.0 + edge * glow), 1.0);
 }`;
 
 interface CoinView {
@@ -220,10 +230,11 @@ export class LevelView {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 260), mat);
       m.position.set(l.x + l.w / 2, LAVA_TOP + 10 - 130, -0.3);
       g.add(m);
-      const glow = new Sprite2D(this.glowTex, l.w * 1.5, 150, { additive: true, color: new THREE.Color(t.lava[1]).multiplyScalar(0.9) });
-      glow.position.set(l.x + l.w / 2, LAVA_TOP + 10, 2.2);
+      // heat haze glowing up out of the pit (sits above the surface so the lava itself keeps its contrast)
+      const glow = new Sprite2D(this.glowTex, l.w * 1.4, 110, { additive: true, color: new THREE.Color(t.lava[1]).multiplyScalar(0.8) });
+      glow.position.set(l.x + l.w / 2, LAVA_TOP + 40, -0.25);
       g.add(glow);
-      this.glows.push({ s: glow, base: 0.75, phase: l.x * 0.01 });
+      this.glows.push({ s: glow, base: 0.55, phase: l.x * 0.01 });
       // dark rim inside the pit walls
       for (const ex of [l.x, l.x + l.w]) {
         const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 200), new THREE.MeshBasicMaterial({ color: 0x140806, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false }));

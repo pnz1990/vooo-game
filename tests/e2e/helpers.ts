@@ -1,0 +1,69 @@
+import { expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { Tape } from '../bot/tape';
+
+export function loadTape(level: number): Tape {
+  return JSON.parse(readFileSync(new URL(`../bot/tapes/level${level}.json`, import.meta.url), 'utf8')) as Tape;
+}
+
+/** Collects page errors and console errors so every test can assert a clean run. */
+export function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console.error: ${m.text()}`);
+  });
+  return errors;
+}
+
+export async function boot(page: Page, opts: { clearSave?: boolean } = {}): Promise<void> {
+  if (opts.clearSave !== false) {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('__e2e_cleared')) {
+        localStorage.clear();
+        sessionStorage.setItem('__e2e_cleared', '1');
+      }
+    });
+  }
+  await page.goto('/');
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await expect(page.locator('[data-screen=title]')).toBeVisible();
+}
+
+export async function state(page: Page): Promise<Record<string, any>> {
+  return page.evaluate(() => window.__VOOO__!.state() as Record<string, any>);
+}
+
+/** Pixel statistics of the WebGL canvas from a real screenshot (catches blank or black frames). */
+export async function canvasStats(page: Page): Promise<{ mean: number; std: number; colors: number }> {
+  const png = await page.locator('#gl').screenshot();
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 90;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, 160, 90);
+    const d = ctx.getImageData(0, 0, 160, 90).data;
+    let sum = 0;
+    let sq = 0;
+    const set = new Set<number>();
+    for (let i = 0; i < d.length; i += 4) {
+      const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      sum += l;
+      sq += l * l;
+      set.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4));
+    }
+    const n = d.length / 4;
+    const mean = sum / n;
+    return { mean, std: Math.sqrt(sq / n - mean * mean), colors: set.size };
+  }, png.toString('base64'));
+}
+
+/** Wait until the simulation has advanced n steps (robust on slow software-rendered CI machines). */
+export async function waitSteps(page: Page, n: number): Promise<void> {
+  const start = (await state(page)).frame as number;
+  await expect.poll(async () => ((await state(page)).frame as number) - start, { timeout: 30_000, intervals: [30] }).toBeGreaterThanOrEqual(n);
+}

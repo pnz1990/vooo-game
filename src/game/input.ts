@@ -53,7 +53,8 @@ export class Input {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       this.onAnyInput?.();
       this.lastDevice = 'keyboard';
-      if (KEYS[e.code] || e.code === 'Space') e.preventDefault();
+      // Enter and Space are handled as 'confirm' actions; stop the browser from also clicking the focused button
+      if (KEYS[e.code] || e.code === 'Space' || e.code === 'Enter') e.preventDefault();
       if (!e.repeat) {
         const a = ACTION_KEYS[e.code];
         if (a) this.actions.push(a);
@@ -85,7 +86,11 @@ export class Input {
       if (!k) return;
       e.preventDefault();
       this.lastDevice = 'touch';
-      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      try {
+        (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      } catch {
+        // pointer already gone (or synthetic); the press still counts
+      }
       active.set(e.pointerId, k);
       update();
     });

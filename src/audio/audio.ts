@@ -49,7 +49,8 @@ export class AudioEngine {
   private isMuted = false;
   private duckLevel = 1;
   private appSuspended = false;
-  private resuming = false;
+  /** performance-clock ms of the last resume request, for a short grace window. */
+  private resumeAt = -Infinity;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wanted: MusicId | null = null;
   private current: Track | null = null;
@@ -80,7 +81,9 @@ export class AudioEngine {
       const ctx = this.ctx;
       const env = this.env;
       if (!ctx || !env || this.isMuted || this.appSuspended) return;
-      if (ctx.state !== 'running' && !this.resuming) return;
+      // While a resume is pending, allow a short grace window (the click that unlocked audio
+      // should still beep), but never queue up sounds against a frozen clock.
+      if (ctx.state !== 'running' && nowMs() - this.resumeAt > 300) return;
       const r = RECIPES[s];
       if (!r) return;
       const now = ctx.currentTime;
@@ -234,13 +237,8 @@ export class AudioEngine {
   private resumeCtx(): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
-    this.resuming = true;
-    ctx
-      .resume()
-      .catch(() => undefined)
-      .then(() => {
-        this.resuming = false;
-      });
+    this.resumeAt = nowMs();
+    ctx.resume().catch(() => undefined);
   }
 
   private switchTo(id: MusicId | null, fadeSeconds?: number): void {
@@ -276,12 +274,11 @@ export class AudioEngine {
   private warmSome(): void {
     const env = this.env;
     if (!env || !this.warmQueue.length) return;
-    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const t0 = nowMs();
     while (this.warmQueue.length) {
       const [p, m] = this.warmQueue.shift()!;
       warm(env, p, m);
-      const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (t1 - t0 > 4) break;
+      if (nowMs() - t0 > 4) break;
     }
   }
 
@@ -315,6 +312,10 @@ export class AudioEngine {
       /* never throw from the timer */
     }
   }
+}
+
+function nowMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
 function clamp01(v: number, fallback: number): number {

@@ -220,17 +220,28 @@ function meadowLayers(t: Theme): LayerArt[] {
 function ridgeLayers(): LayerArt[] {
   const far = paintWorld(2000, 420, (ctx, w, h) => {
     const f = ridgeLine(w, 360, 120, 5, 41, 0.4);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#8a3a6a'], [1, '#c45a6a']]));
-    // the volcano
-    const vx = w * 0.55;
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 220, 0, h, [[0, '#b0507a'], [1, '#e07a7a']]));
+    // the volcano, placed where the slow parallax actually brings it into view
+    const vx = 560;
     ctx.beginPath();
     ctx.moveTo(vx - 420, h);
     ctx.quadraticCurveTo(vx - 160, 210, vx - 60, 110);
     ctx.lineTo(vx + 60, 110);
     ctx.quadraticCurveTo(vx + 160, 210, vx + 420, h);
     ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 110, 0, h, [[0, '#5a2848'], [1, '#9a4a5a']]);
+    ctx.fillStyle = linear(ctx, 0, 110, 0, h, [[0, '#7a3058'], [1, '#c0607a']]);
     ctx.fill();
+    // smoke plume
+    const rng = makeRng(43);
+    for (let i = 0; i < 12; i++) {
+      const u = i / 11;
+      const px = vx + Math.sin(u * 3) * 40 + u * 120;
+      const py = 100 - u * 110;
+      const r = 26 + u * 40;
+      ellipse(ctx, px + (rng() - 0.5) * 20, py, r, r * 0.8);
+      ctx.fillStyle = `rgba(90,50,80,${0.5 - u * 0.35})`;
+      ctx.fill();
+    }
     // crater glow + lava rivulets
     ctx.fillStyle = radial(ctx, vx, 112, 4, 120, [[0, 'rgba(255,220,120,0.95)'], [0.3, 'rgba(255,120,40,0.6)'], [1, 'rgba(255,80,40,0)']]);
     ctx.fillRect(vx - 140, 0, 280, 240);
@@ -246,21 +257,44 @@ function ridgeLayers(): LayerArt[] {
       ctx.strokeStyle = 'rgba(255,220,120,0.9)';
       ctx.stroke();
     }
+    // warm haze at the horizon
+    ctx.fillStyle = linear(ctx, 0, h * 0.6, 0, h, [[0, 'rgba(255,140,110,0)'], [1, 'rgba(255,150,110,0.45)']]);
+    ctx.fillRect(0, 0, w, h);
   }, 1);
   const mid = paintWorld(1500, 300, (ctx, w, h) => {
     const f = ridgeLine(w, 230, 160, 6, 51, 1.2);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 60, 0, h, [[0, '#5a2a3a'], [1, '#3a1a2a']]));
+    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 60, 0, h, [[0, '#86405e'], [1, '#5a2a44']]));
     // rim light from the sunset
     ctx.beginPath();
-    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
+    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1.5);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255,150,90,0.55)';
+    ctx.strokeStyle = 'rgba(255,170,110,0.7)';
     ctx.stroke();
+    // distant lava rivers glowing in the valleys
+    const rng = makeRng(52);
+    for (let i = 0; i < 5; i++) {
+      const x0 = rng() * w;
+      const y0 = h - 30 - rng() * 50;
+      wrapDraw(w, x0, 160, (xx) => {
+        ctx.beginPath();
+        ctx.moveTo(xx - 140, y0 + 10);
+        ctx.bezierCurveTo(xx - 60, y0 - 6, xx + 40, y0 + 14, xx + 140, y0);
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = 'rgba(255,110,40,0.45)';
+        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255,210,120,0.85)';
+        ctx.stroke();
+      });
+    }
+    ctx.fillStyle = linear(ctx, 0, h * 0.5, 0, h, [[0, 'rgba(255,90,50,0)'], [1, 'rgba(255,100,60,0.3)']]);
+    ctx.fillRect(0, 0, w, h);
   }, 1.5);
   const near = paintWorld(1200, 260, (ctx, w, h) => {
     const rng = makeRng(61);
     const f = ridgeLine(w, 200, 60, 5, 61);
-    fillSilhouette(ctx, w, h, f, '#2a1220');
+    const fill = linear(ctx, 0, 80, 0, h, [[0, '#4a2034'], [1, '#2a1220']]);
+    fillSilhouette(ctx, w, h, f, fill);
     for (let i = 0; i < 9; i++) {
       const x = rng() * w;
       const sh = 60 + rng() * 120;
@@ -271,10 +305,22 @@ function ridgeLayers(): LayerArt[] {
         ctx.lineTo(xx + 6, f(xx) - sh * 0.7);
         ctx.lineTo(xx + 18, f(xx) + 8);
         ctx.closePath();
-        ctx.fillStyle = '#2a1220';
+        ctx.fillStyle = fill;
         ctx.fill();
+        // sunset rim on the lit edge
+        ctx.beginPath();
+        ctx.moveTo(xx - 4, f(xx) - sh);
+        ctx.lineTo(xx - 18, f(xx) + 8);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,150,100,0.45)';
+        ctx.stroke();
       });
     }
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, f(x) + 1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,140,90,0.5)';
+    ctx.stroke();
     // dead trees
     ctx.strokeStyle = '#2a1220';
     ctx.lineCap = 'round';
@@ -291,6 +337,9 @@ function ridgeLayers(): LayerArt[] {
       ctx.lineTo(x + 22, y - 76);
       ctx.stroke();
     }
+    // lava light rising from below
+    ctx.fillStyle = linear(ctx, 0, h * 0.55, 0, h, [[0, 'rgba(255,90,40,0)'], [1, 'rgba(255,100,40,0.35)']]);
+    ctx.fillRect(0, 0, w, h);
   }, 1.5);
   return [
     { canvas: far, w: 2000, h: 420, baseY: 20, parallax: 0.06, z: -90 },
