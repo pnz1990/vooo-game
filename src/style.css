@@ -807,6 +807,23 @@ input[type='checkbox'] {
   .panel h2 { margin: 0; }
 }
 
+.victory-art {
+  display: flex;
+  justify-content: center;
+  margin: -8px -8px -14px;
+}
+
+.victory-canvas {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 420 / 150;
+  animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both 0.1s;
+}
+
+@media (max-height: 500px) {
+  .victory-canvas { max-width: 300px; }
+}
+
 .rotate {
   display: none;
 }

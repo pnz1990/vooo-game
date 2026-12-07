@@ -1,7 +1,7 @@
 // HTML overlay: HUD, menus and touch controls. Plain DOM, no framework, no external assets.
 import { paintHead } from '../render/art/hero';
 import { paintCoin, paintHeartPickup } from '../render/art/props';
-import { levelThumb } from '../render/art/thumbs';
+import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
 import { unlockedCount } from './save';
@@ -273,8 +273,11 @@ export class UI {
 
     // victory
     const v = this.screen('victory', 'panel-screen');
-    v.innerHTML = `<div class="panel"><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. VOOO is the hero of the day.</p><div class="stats"></div></div>`;
+    v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. VOOO is the hero of the day.</p><div class="stats"></div></div>`;
     v.querySelector('.panel')!.append(this.btn('Play again', 'primary', () => this.on.play()), this.btn('Title', 'ghost', () => this.on.quit()));
+    const art = paintVictoryArt();
+    art.className = 'victory-canvas';
+    v.querySelector('.victory-art')!.append(art);
   }
 
   show(id: ScreenId): void {

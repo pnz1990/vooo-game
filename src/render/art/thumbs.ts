@@ -3,7 +3,7 @@
 import type { LevelDef } from '../../sim/types';
 import { makeRng } from '../../sim/rng';
 import { THEMES, type Theme } from '../themes';
-import { radial, shade, ellipse, linear, type Ctx } from '../paint';
+import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
 import { buildLayers, cloudCanvas } from './backgrounds';
 import { BODY_H, TILE_W, TOP_H, paintGroundBody, paintGroundTop } from './terrain';
 import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from './hero';
@@ -218,4 +218,80 @@ function cast(ctx: Ctx, lvl: LevelDef): void {
   const hs = 0.68;
   shadow(46, 16);
   drawHero(ctx, 46, foot, hs);
+}
+
+/** Finale illustration for the victory panel: VOOO cheering among the dizzy fruit royals. */
+export function paintVictoryArt(): HTMLCanvasElement {
+  const W = 420;
+  const H = 150;
+  const c = document.createElement('canvas');
+  c.width = W * SS;
+  c.height = H * SS;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(SS, SS);
+  const rng = makeRng(2024);
+  const cx = W / 2;
+  const foot = H - 12;
+  // sunburst behind the hero, painted apart and faded out radially so the rays have no hard rim
+  const burst = document.createElement('canvas');
+  burst.width = c.width;
+  burst.height = c.height;
+  const b = burst.getContext('2d')!;
+  b.scale(SS, SS);
+  for (let i = 0; i < 16; i++) {
+    const a0 = (i / 16) * Math.PI * 2;
+    b.beginPath();
+    b.moveTo(cx, foot - 40);
+    b.arc(cx, foot - 40, 230, a0, a0 + Math.PI / 16);
+    b.closePath();
+    b.fillStyle = 'rgba(255,200,40,0.2)';
+    b.fill();
+  }
+  b.globalCompositeOperation = 'destination-in';
+  b.fillStyle = radial(b, cx, foot - 40, 0, 170, [[0, '#000'], [0.35, 'rgba(0,0,0,0.6)'], [0.6, 'rgba(0,0,0,0)']]);
+  b.fillRect(0, 0, W, H);
+  ctx.drawImage(burst, 0, 0, W, H);
+  ctx.fillStyle = radial(ctx, cx, foot - 40, 4, 110, [[0, 'rgba(255,240,170,0.9)'], [0.45, 'rgba(255,214,90,0.35)'], [1, 'rgba(255,200,60,0)']]);
+  ctx.fillRect(cx - 110, foot - 150, 220, 220);
+  // the defeated royals, seeing stars
+  const royals: [HTMLCanvasElement, number, number][] = [
+    [paintCherryBoss('dizzy'), 58, 66],
+    [paintStrawberryBoss('dizzy'), 132, 84],
+    [paintBananaBoss('dizzy'), 318, 92],
+  ];
+  for (const [art, x, bh] of royals) {
+    const w = (art.width / art.height) * bh;
+    ctx.fillStyle = 'rgba(40,20,50,0.2)';
+    ellipse(ctx, x, foot, w * 0.42, 6);
+    ctx.fill();
+    ctx.drawImage(art, x - w / 2, foot - bh + 2, w, bh);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + x;
+      starPath(ctx, x + Math.cos(a) * w * 0.32, foot - bh - 4 + Math.sin(a) * 5, 5, 0.45);
+      ctx.fillStyle = '#ffd23f';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#2a1a2e';
+      ctx.stroke();
+    }
+  }
+  // VOOO, front and centre
+  ctx.fillStyle = 'rgba(40,20,50,0.22)';
+  ellipse(ctx, cx, foot, 24, 6);
+  ctx.fill();
+  drawHero(ctx, cx, foot, 1.12);
+  // confetti
+  const colors = ['#ff4f6a', '#ffd23f', '#3fa9f5', '#7bdc66', '#ff9ac4'];
+  for (let i = 0; i < 46; i++) {
+    const x = rng() * W;
+    const y = rng() * (H - 30);
+    if (Math.abs(x - cx) < 40 && y > 30) continue; // keep the hero clear
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rng() * Math.PI);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(-3, -1.5, 6, 3);
+    ctx.restore();
+  }
+  return c;
 }
