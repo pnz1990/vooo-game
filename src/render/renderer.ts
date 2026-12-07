@@ -111,6 +111,11 @@ export class GameRenderer {
       w = 760;
       h = w / aspect;
     }
+    // very tall (portrait) screens: cap the height so the scene does not turn into empty sky
+    if (h > 640) {
+      h = 640;
+      w = h * aspect;
+    }
     this.viewW = w;
     this.viewH = h;
     this.finish.uniforms.uAspect.value = aspect;
@@ -214,7 +219,8 @@ export class GameRenderer {
       if (this.viewW >= aw) x = (a.x0 + a.x1) / 2;
       else x = Math.min(a.x1 + 28 - halfW, Math.max(a.x0 - 28 + halfW, x));
     }
-    x = Math.min(lvl.length + 30 - halfW, Math.max(-40 + halfW, x));
+    // never show past the ends of the level
+    x = Math.min(lvl.length - halfW, Math.max(halfW, x));
     let y = Math.max(CAMERA_REST_Y, p.y - 120);
     if (p.mode === 'dead') y = this.cam.y;
     // keep the floor in shot on tall (portrait) screens

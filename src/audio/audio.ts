@@ -59,9 +59,32 @@ export class AudioEngine {
   private coinChain = 0;
   private voices = 0;
   private warmQueue: [PresetName, number][] = [];
+  private meter: AnalyserNode | null = null;
+  private meterBuf: Float32Array<ArrayBuffer> | null = null;
+  /** number of sound effects actually started (diagnostics) */
+  played = 0;
 
   constructor() {
     // Intentionally empty: the AudioContext is created lazily in unlock().
+  }
+
+  /** RMS level of the final mix right now (0 when silent or not started). */
+  outputLevel(): number {
+    try {
+      const m = this.meter;
+      if (!m) return 0;
+      if (!this.meterBuf || this.meterBuf.length !== m.fftSize) this.meterBuf = new Float32Array(m.fftSize);
+      m.getFloatTimeDomainData(this.meterBuf);
+      let sum = 0;
+      for (let i = 0; i < this.meterBuf.length; i++) sum += this.meterBuf[i] * this.meterBuf[i];
+      return Math.sqrt(sum / this.meterBuf.length);
+    } catch {
+      return 0;
+    }
+  }
+
+  debugInfo(): { state: string; music: MusicId | null; played: number; voices: number } {
+    return { state: this.ctx?.state ?? 'none', music: this.wanted, played: this.played, voices: this.voices };
   }
 
   /** Call from the first user gesture (click/key/touch). Creates/resumes the AudioContext. Safe to call repeatedly. */
@@ -100,6 +123,7 @@ export class AudioEngine {
       }
       this.lastPlayed.set(s, now);
       this.voices++;
+      this.played++;
       const v = playSfx(env, s, o, now + 0.005, extra, () => {
         this.voices = Math.max(0, this.voices - 1);
       });
@@ -206,7 +230,21 @@ export class AudioEngine {
       }
     }
     try {
-      this.env = createEnv(ctx, ctx.destination, { music: this.musicVol, sfx: this.sfxVol, muted: this.isMuted });
+      // everything goes through one output node so a meter can watch the real signal
+      // (the meter is optional: if a context cannot make an analyser, audio still plays)
+      let dest: AudioNode = ctx.destination;
+      try {
+        const out = ctx.createGain();
+        const meter = ctx.createAnalyser();
+        meter.fftSize = 2048;
+        out.connect(ctx.destination);
+        out.connect(meter);
+        this.meter = meter;
+        dest = out;
+      } catch {
+        this.meter = null;
+      }
+      this.env = createEnv(ctx, dest, { music: this.musicVol, sfx: this.sfxVol, muted: this.isMuted });
     } catch {
       this.failed = true;
       try {

@@ -128,7 +128,10 @@ export class UI {
         <button data-key="jump" class="big" aria-label="Jump"><i class="arrow u"></i></button>
       </div>`;
 
+    const rotate = h('div', 'rotate', `<div class="phone"></div><div>Turn your device sideways to play</div>`);
+    rotate.querySelector('.phone')!.append(iconCanvas(paintHead('happy'), 48));
     this.fade = h('div', 'fade');
+    root.append(rotate);
     root.append(this.hud, this.bossBar, this.banner, this.toastEl, this.touch);
     this.buildScreens();
     root.append(this.fade);
@@ -480,6 +483,18 @@ export class UI {
   showBanner(lvl: LevelDef): void {
     const b = this.banner;
     b.innerHTML = `<div class="b-num">Level ${lvl.id}</div><div class="b-name">${lvl.name}</div><div class="b-sub">${lvl.subtitle}</div>`;
+    b.classList.remove('hidden', 'go');
+    void b.offsetWidth;
+    b.classList.add('go');
+    clearTimeout((b as unknown as { _t?: number })._t);
+    (b as unknown as { _t?: number })._t = window.setTimeout(() => b.classList.add('hidden'), 3200);
+  }
+
+  /** Big name card when a boss wakes up. */
+  bossIntro(kinds: string[]): void {
+    const b = this.banner;
+    const name = kinds.length > 1 ? 'Fruit Royals' : BOSS_NAMES[kinds[0]] ?? 'Boss';
+    b.innerHTML = `<div class="b-num">Boss battle</div><div class="b-name boss-name-card">${name}</div>`;
     b.classList.remove('hidden', 'go');
     void b.offsetWidth;
     b.classList.add('go');

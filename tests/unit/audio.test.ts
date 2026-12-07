@@ -209,6 +209,9 @@ class FakeCtx {
   starts: number[] = [];
   destination = new FNode(this);
   createGain() { return Object.assign(new FNode(this), { gain: new FParam(1) }); }
+  createAnalyser() {
+    return Object.assign(new FNode(this), { fftSize: 2048, getFloatTimeDomainData: (b: Float32Array) => b.fill(0.1) });
+  }
   createBiquadFilter() { return Object.assign(new FNode(this), { type: 'lowpass', frequency: new FParam(350), Q: new FParam(1), gain: new FParam(0) }); }
   createStereoPanner() { return Object.assign(new FNode(this), { pan: new FParam(0) }); }
   createDelay() { return Object.assign(new FNode(this), { delayTime: new FParam(0) }); }
@@ -390,6 +393,9 @@ describe('audio graph against a strict fake context', () => {
     a.resume();
     await Promise.resolve();
     expect(ctx.state).toBe('running');
+    // the output meter is wired and reports RMS of the analysed signal
+    expect(a.outputLevel()).toBeCloseTo(0.1, 5);
+    expect(a.debugInfo().played).toBeGreaterThan(0);
     a.music(null, 0.3);
     tick(5000);
     expect(ctx.live()).toBe(0);

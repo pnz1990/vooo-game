@@ -253,6 +253,10 @@ body {
   line-height: 1.1;
 }
 
+.boss-name-card {
+  color: #ff6a5a !important;
+}
+
 .b-sub {
   font-weight: 800;
   font-size: 18px;
@@ -767,6 +771,54 @@ input[type='checkbox'] {
   .logo-letter { height: 24vh; }
   .title { padding-top: 3vh; }
   .menu { gap: 6px; }
+}
+
+.rotate {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    background: radial-gradient(ellipse at center, #2b5fd9, #1a2a6a 70%, #120a1c);
+    color: #fff;
+    font-weight: 900;
+    font-size: 22px;
+    text-align: center;
+    padding: 30px;
+    -webkit-text-stroke: 5px var(--ink);
+    paint-order: stroke fill;
+  }
+  .rotate .phone {
+    width: 70px;
+    height: 120px;
+    border: 6px solid #fff;
+    border-radius: 16px;
+    box-shadow: 0 6px 0 var(--ink);
+    animation: turn 2.2s ease-in-out infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@keyframes turn {
+  0%, 20% { transform: rotate(0deg); }
+  50%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (max-width: 640px) {
+  .hud-level { display: none; }
+  .hud-score { font-size: 26px; }
+  .logo-letter { height: min(22vh, 21vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {

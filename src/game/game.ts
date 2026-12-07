@@ -67,6 +67,7 @@ export class Game {
   /** freezes the simulation (used for screenshots); rendering continues */
   frozen = false;
   private lastDt = 1 / 60;
+  private bossIntroShown = false;
 
   constructor(readonly canvas: HTMLCanvasElement, root: HTMLElement) {
     this.save = loadSave(LEVEL_COUNT);
@@ -151,6 +152,9 @@ export class Game {
 
   private onResize(): void {
     this.renderer.resize(window.innerWidth, window.innerHeight);
+    // phones held upright get a "turn sideways" card; never keep playing underneath it
+    const portraitPhone = window.innerHeight > window.innerWidth * 1.1 && matchMedia('(pointer: coarse)').matches;
+    if (portraitPhone && this.mode === 'playing') this.pause();
   }
 
   private updateTouchVisibility(): void {
@@ -218,6 +222,7 @@ export class Game {
       this.endTimer = -1;
       this.gameOverTimer = -1;
       this.slicerOn = this.world.level.slicers.map(() => false);
+      this.bossIntroShown = false;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -387,6 +392,11 @@ export class Game {
           break;
         case 'bossWake':
           this.sfx('bossWake');
+          if (!this.bossIntroShown) {
+            this.bossIntroShown = true;
+            this.ui.bossIntro(Array.from(new Set(this.world.s.bosses.map((b) => b.kind))));
+            this.renderer.punch(1.07, 1.1);
+          }
           break;
         case 'arenaEnter':
           this.music('boss');
@@ -637,7 +647,7 @@ export class Game {
       steps: this.stepCount,
       fps: Math.round(this.fpsAvg),
       render: this.renderer.stats(),
-      audio: { muted: this.audio.muted },
+      audio: { muted: this.audio.muted, ...this.audio.debugInfo(), level: this.audio.outputLevel() },
     };
   }
 }

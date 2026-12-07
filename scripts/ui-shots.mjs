@@ -1,0 +1,31 @@
+// Screenshots of every menu screen for visual review: node scripts/ui-shots.mjs [w] [h]
+import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+const [w = '1280', h = '720'] = process.argv.slice(2);
+const tape = JSON.parse(readFileSync(new URL('../tests/bot/tapes/level1.json', import.meta.url)));
+const browser = await chromium.launch({ args: ['--use-angle=metal'] });
+const page = await browser.newPage({ viewport: { width: Number(w), height: Number(h) } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(process.env.URL ?? 'http://127.0.0.1:5173/');
+await page.waitForFunction(() => !!window.__VOOO__);
+await page.waitForTimeout(1500);
+const shot = async (n) => { await page.waitForTimeout(700); await page.screenshot({ path: `/tmp/ui-${n}-${w}.png` }); };
+await page.locator('[data-screen=title] .btn', { hasText: 'Levels' }).click(); await shot('levels');
+await page.locator('[data-screen=levels] .btn.ghost').click();
+await page.locator('[data-screen=title] .btn', { hasText: 'Settings' }).click(); await shot('settings');
+await page.locator('[data-screen=settings] .btn', { hasText: 'Back' }).click();
+await page.locator('[data-screen=title] .btn', { hasText: 'How to play' }).click(); await shot('help');
+await page.locator('[data-screen=help] .btn.primary').click();
+await page.evaluate((t) => window.__VOOO__.runTape(t, 30), tape);
+await page.locator('[data-screen=complete]').waitFor({ timeout: 30000 });
+await shot('complete');
+await page.locator('[data-screen=complete] .btn.primary').click();
+await page.waitForTimeout(2500); await shot('play-banner');
+await page.keyboard.press('Escape'); await shot('pause');
+await page.locator('[data-screen=pause] .btn.primary').click();
+for (let i = 0; i < 6; i++) { if (await page.locator("[data-screen=gameover]").isVisible()) break; await page.evaluate(() => window.__VOOO__.game.world.killPlayer('test', true)); await page.waitForTimeout(1800); }
+await page.locator('[data-screen=gameover]').waitFor({ timeout: 10000 });
+await shot('gameover');
+console.log(errors.join('\n') || 'no errors');
+await browser.close();
