@@ -574,6 +574,10 @@ input[type='checkbox'] {
 .card {
   font-family: var(--font);
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   padding: 0;
   border: 4px solid var(--ink);
   border-radius: 20px;
@@ -594,8 +598,28 @@ input[type='checkbox'] {
 }
 
 .card.locked {
-  filter: grayscale(0.9) brightness(0.8);
   cursor: not-allowed;
+}
+
+.card.locked .thumb {
+  filter: grayscale(0.75) brightness(0.62) blur(0.6px);
+}
+
+.card.locked .card-info {
+  opacity: 0.7;
+}
+
+.lock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 240 / 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  filter: drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 0 6px rgba(0, 0, 0, 0.5));
 }
 
 .thumb {

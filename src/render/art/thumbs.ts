@@ -1,0 +1,221 @@
+// Level select thumbnails, composed from the same painted art the game renders: the theme sky,
+// the real parallax layers, real terrain tiles, a full-body hero and the level's bosses.
+import type { LevelDef } from '../../sim/types';
+import { makeRng } from '../../sim/rng';
+import { THEMES, type Theme } from '../themes';
+import { radial, shade, ellipse, linear, type Ctx } from '../paint';
+import { buildLayers, cloudCanvas } from './backgrounds';
+import { BODY_H, TILE_W, TOP_H, paintGroundBody, paintGroundTop } from './terrain';
+import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from './hero';
+import { paintBananaBoss, paintCherryBoss, paintStrawberryBoss } from './fruits';
+
+export const THUMB_W = 240;
+export const THUMB_H = 130;
+const SS = 2; // supersampling for crisp cards on high DPI screens
+const K = 0.32; // thumbnail px per world unit for scenery
+const Y_BOTTOM = -70; // world y at the bottom edge of the card
+
+const cache = new Map<number, HTMLCanvasElement>();
+
+/** A fresh canvas element with the level's thumbnail (painted once per level, then copied). */
+export function levelThumb(lvl: LevelDef): HTMLCanvasElement {
+  let src = cache.get(lvl.id);
+  if (!src) {
+    src = paintThumb(lvl);
+    cache.set(lvl.id, src);
+  }
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  c.getContext('2d')!.drawImage(src, 0, 0);
+  return c;
+}
+
+const Y = (y: number) => THUMB_H - (y - Y_BOTTOM) * K;
+
+function paintThumb(lvl: LevelDef): HTMLCanvasElement {
+  const t = THEMES[lvl.theme];
+  const W = THUMB_W;
+  const H = THUMB_H;
+  const c = document.createElement('canvas');
+  c.width = W * SS;
+  c.height = H * SS;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(SS, SS);
+  const rng = makeRng(lvl.id * 97 + 5);
+
+  sky(ctx, t, rng);
+  scenery(ctx, t, lvl);
+  ground(ctx, t, lvl);
+  cast(ctx, lvl);
+
+  // soft vignette so the card reads like a framed postcard
+  ctx.fillStyle = radial(ctx, W / 2, H * 0.55, H * 0.45, W * 0.72, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(10,5,20,0.32)']]);
+  ctx.fillRect(0, 0, W, H);
+  return c;
+}
+
+function sky(ctx: Ctx, t: Theme, rng: () => number): void {
+  const W = THUMB_W;
+  const H = THUMB_H;
+  ctx.fillStyle = linear(ctx, 0, 0, 0, H, [[0, t.sky[0]], [0.55, t.sky[1]], [1, t.sky[2]]]);
+  ctx.fillRect(0, 0, W, H);
+  if (t.stars) {
+    for (let i = 0; i < 46; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.3 + rng() * 0.6})`;
+      ctx.beginPath();
+      ctx.arc(rng() * W, rng() * H * 0.6, 0.35 + rng() * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const cel = t.celestial;
+  const cx = W * cel.x;
+  const cy = H * (1 - cel.y) * 0.9 + 6;
+  ctx.fillStyle = radial(ctx, cx, cy, 0, 54, [[0, shade(cel.glow, 0, 0.65)], [0.4, shade(cel.glow, 0, 0.2)], [1, shade(cel.glow, 0, 0)]]);
+  ctx.fillRect(cx - 54, cy - 54, 108, 108);
+  if (cel.r > 0) {
+    const r = cel.r * K;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = cel.color;
+    ctx.fill();
+    if (cel.kind === 'moon') {
+      ctx.fillStyle = 'rgba(160,170,210,0.25)';
+      ellipse(ctx, cx - r * 0.3, cy - r * 0.2, r * 0.22, r * 0.18);
+      ctx.fill();
+      ellipse(ctx, cx + r * 0.25, cy + r * 0.3, r * 0.15, r * 0.12);
+      ctx.fill();
+    }
+  }
+  if (t.id === 'meadow' || t.id === 'ridge' || t.id === 'grove') {
+    const tint = t.id === 'meadow' ? '#ffffff' : t.id === 'ridge' ? '#ffc0a8' : '#d8b8e8';
+    const shadow = t.id === 'meadow' ? '#cfe4ff' : t.id === 'ridge' ? '#c46a7a' : '#8a6aa8';
+    ctx.globalAlpha = t.id === 'meadow' ? 0.95 : 0.7;
+    for (let i = 0; i < 2; i++) {
+      const cl = cloudCanvas(100 + i, tint, shadow);
+      const s = (0.2 + i * 0.07) / 4; // cloud canvases are 4 px per unit
+      ctx.drawImage(cl, 20 + i * 120 + rng() * 30, 10 + rng() * 16, cl.width * s, cl.height * s);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function scenery(ctx: Ctx, t: Theme, lvl: LevelDef): void {
+  const viewW = THUMB_W / K;
+  const camX = lvl.length * 0.66; // a spot past the middle where every theme's landmark is in view
+  for (const a of buildLayers(t)) {
+    const x0 = camX * a.parallax - viewW / 2;
+    const top = Y(a.baseY + a.h);
+    for (let n = Math.floor(x0 / a.w); n * a.w < x0 + viewW; n++) ctx.drawImage(a.canvas, (n * a.w - x0) * K, top, a.w * K, a.h * K);
+  }
+}
+
+function ground(ctx: Ctx, t: Theme, lvl: LevelDef): void {
+  const W = THUMB_W;
+  const H = THUMB_H;
+  const body = paintGroundBody(t, lvl.seed);
+  const top = paintGroundTop(t, lvl.seed + 1);
+  const tw = TILE_W * K;
+  const pit = lvl.lava.length ? { x0: 104, x1: 150 } : null;
+  for (let x = 0; x < W; x += tw) ctx.drawImage(body, x, Y(0), tw, BODY_H * K);
+  if (pit) {
+    // a lava pit, with the same three-tone palette as the lava shader
+    const ly = Y(-14);
+    ctx.fillStyle = shade(t.dirt[2], -0.3);
+    ctx.fillRect(pit.x0 - 3, Y(0), pit.x1 - pit.x0 + 6, H);
+    ctx.fillStyle = linear(ctx, 0, ly, 0, H, [[0, t.lava[0]], [0.12, t.lava[1]], [1, t.lava[2]]]);
+    ctx.beginPath();
+    ctx.moveTo(pit.x0, H);
+    for (let x = pit.x0; x <= pit.x1; x += 2) ctx.lineTo(x, ly + Math.sin(x * 0.35) * 1.2);
+    ctx.lineTo(pit.x1, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (const [bx, by, br] of [[114, 6, 2], [131, 10, 1.4], [142, 5, 1.8]]) {
+      ctx.beginPath();
+      ctx.arc(bx, ly + by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const mid = (pit.x0 + pit.x1) / 2;
+    ctx.fillStyle = radial(ctx, mid, ly, 2, 46, [[0, shade(t.lava[1], 0, 0.6)], [1, shade(t.lava[1], 0, 0)]]);
+    ctx.fillRect(mid - 46, ly - 46, 92, 60);
+  }
+  for (let x = -4; x < W; x += tw) {
+    if (pit && x + tw > pit.x0 && x < pit.x1) {
+      // draw the grass strip around the pit only, with a clean cut at each edge
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, pit.x0, H);
+      ctx.rect(pit.x1, 0, W - pit.x1, H);
+      ctx.clip();
+      ctx.drawImage(top, x, Y(10), tw, TOP_H * K);
+      ctx.restore();
+    } else {
+      ctx.drawImage(top, x, Y(10), tw, TOP_H * K);
+    }
+  }
+}
+
+function tinted(img: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const x = c.getContext('2d')!;
+  x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = 'multiply';
+  x.fillStyle = color;
+  x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(img, 0, 0);
+  return c;
+}
+
+/** The hero rig flattened into a single heroic stance (rig units, feet at y = 0, y up). */
+function drawHero(ctx: Ctx, x: number, foot: number, s: number): void {
+  const arm = paintArm();
+  const leg = paintLeg();
+  const back = '#b4b8d0';
+  const at = (img: HTMLCanvasElement, x0: number, top: number, w: number, h: number) =>
+    ctx.drawImage(img, x + x0 * s, foot - top * s, w * s, h * s);
+  // cape streaming behind
+  ctx.save();
+  ctx.translate(x - 3 * s, foot - 41 * s);
+  ctx.rotate(0.62);
+  ctx.drawImage(paintCape(), -14 * s, 0, 28 * s, 44 * s);
+  ctx.restore();
+  at(tinted(arm, back), -15, 45, 12, 24);
+  at(tinted(leg, back), -11, 25, 16, 26);
+  at(leg, -2, 25, 16, 26);
+  at(paintTorso(), -15, 48, 30, 30);
+  at(paintHead('happy'), -19, 81, 40, 40);
+  // front arm raised in a cheerful fist pump
+  ctx.save();
+  ctx.translate(x + 10 * s, foot - 42 * s);
+  ctx.rotate(-Math.PI * 0.8); // up and forward
+  ctx.drawImage(arm, -6 * s, -3 * s, 12 * s, 24 * s);
+  ctx.restore();
+}
+
+function cast(ctx: Ctx, lvl: LevelDef): void {
+  const foot = Y(0) + 1;
+  const shadow = (x: number, w: number) => {
+    ctx.fillStyle = 'rgba(10,5,20,0.28)';
+    ellipse(ctx, x, foot, w, w * 0.18);
+    ctx.fill();
+  };
+  const kinds = Array.from(new Set(lvl.bosses.map((b) => b.kind)));
+  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss };
+  const bossH = kinds.length > 1 ? 66 : 76;
+  let bx = THUMB_W - 14;
+  kinds.forEach((k) => {
+    const art = painters[k]('angry');
+    const s = bossH / art.height;
+    const w = art.width * s;
+    shadow(bx - w / 2, w * 0.4);
+    ctx.drawImage(art, bx - w, foot - bossH + 2, w, bossH);
+    bx -= w * 0.72;
+  });
+  const hs = 0.68;
+  shadow(46, 16);
+  drawHero(ctx, 46, foot, hs);
+}

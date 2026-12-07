@@ -1,8 +1,7 @@
 // HTML overlay: HUD, menus and touch controls. Plain DOM, no framework, no external assets.
 import { paintHead } from '../render/art/hero';
 import { paintCoin, paintHeartPickup } from '../render/art/props';
-import * as F from '../render/art/fruits';
-import { THEMES } from '../render/themes';
+import { levelThumb } from '../render/art/thumbs';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
 import { unlockedCount } from './save';
@@ -339,6 +338,7 @@ export class UI {
       const card = h('button', 'card' + (locked ? ' locked' : '') + (rec?.done ? ' done' : ''));
       if (locked) card.setAttribute('disabled', '');
       card.append(this.levelThumb(lvl));
+      if (locked) card.append(lockIcon());
       const info = h('div', 'card-info');
       info.append(h('div', 'card-num', `Level ${lvl.id}`), h('div', 'card-name', lvl.name));
       const sub = rec?.done ? `Best ${rec.best.toLocaleString()} · ${rec.coins}/${lvl.coins.length} coins` : locked ? 'Locked' : 'New!';
@@ -356,53 +356,8 @@ export class UI {
   }
 
   private levelThumb(lvl: LevelDef): HTMLCanvasElement {
-    const t = THEMES[lvl.theme];
-    const W = 240;
-    const H = 130;
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    const c = levelThumb(lvl);
     c.className = 'thumb';
-    const ctx = c.getContext('2d')!;
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, t.sky[0]);
-    g.addColorStop(0.6, t.sky[1]);
-    g.addColorStop(1, t.sky[2]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = t.celestial.color;
-    ctx.globalAlpha = 0.9;
-    ctx.beginPath();
-    ctx.arc(W * t.celestial.x, H * (1 - t.celestial.y) * 0.9, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    // distant hills
-    ctx.fillStyle = t.fog;
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, H - 46 - Math.sin(x * 0.03 + lvl.id) * 12 - Math.sin(x * 0.07) * 6);
-    ctx.lineTo(W, H);
-    ctx.fill();
-    ctx.fillStyle = t.dirt[1];
-    ctx.fillRect(0, H - 26, W, 26);
-    ctx.fillStyle = t.grass[1];
-    ctx.fillRect(0, H - 30, W, 8);
-    if (lvl.lava.length) {
-      ctx.fillStyle = t.lava[1];
-      ctx.fillRect(W * 0.3, H - 26, 40, 26);
-      ctx.fillStyle = t.lava[0];
-      ctx.fillRect(W * 0.3, H - 26, 40, 4);
-    }
-    const bossKinds = Array.from(new Set(lvl.bosses.map((b) => b.kind)));
-    const painters = { strawberry: F.paintStrawberryBoss, cherry: F.paintCherryBoss, banana: F.paintBananaBoss };
-    bossKinds.forEach((k, i) => {
-      const art = painters[k]('angry');
-      const s = 78 / art.height;
-      const x = W - 20 - (bossKinds.length - i) * (art.width * s * 0.85);
-      ctx.drawImage(art, x, H - 24 - art.height * s, art.width * s, art.height * s);
-    });
-    const hero = paintHead('normal');
-    ctx.drawImage(hero, 16, H - 70, 44, 44);
     return c;
   }
 
@@ -583,3 +538,10 @@ function paintLogoLetter(ch: string, red: boolean): HTMLCanvasElement {
 }
 
 export const heartIcon = () => iconCanvas(paintHeartPickup(), 24);
+
+function lockIcon(): HTMLElement {
+  const d = h('div', 'lock');
+  d.innerHTML =
+    '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><circle cx="12" cy="15.5" r="1.8" fill="#fff"/></svg>';
+  return d;
+}

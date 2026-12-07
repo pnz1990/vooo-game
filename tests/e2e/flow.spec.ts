@@ -7,11 +7,8 @@ test('boots to an animated title screen with no errors', async ({ page }) => {
   await expect(page.locator('.logo canvas')).toHaveCount(4);
   await expect(page.locator('[data-screen=title] .btn.primary')).toHaveText('Play');
   // the attract demo is playing behind the menu
-  const a = (await state(page)).frame;
-  await page.waitForTimeout(1200);
-  const b = await state(page);
-  expect(b.mode).toBe('attract');
-  expect(b.frame).toBeGreaterThan(a + 20);
+  await waitSteps(page, 21);
+  expect((await state(page)).mode).toBe('attract');
   const px = await canvasStats(page);
   expect(px.std).toBeGreaterThan(15);
   expect(px.colors).toBeGreaterThan(80);
@@ -59,7 +56,7 @@ test('pause, resume and quit', async ({ page }) => {
   expect((await state(page)).frame).toBe(f0); // the sim is frozen while paused
   await page.locator('[data-screen=pause] .btn.primary').click();
   await expect.poll(async () => (await state(page)).mode).toBe('playing');
-  await page.waitForTimeout(400);
+  await waitSteps(page, 3); // the sim runs again (step-based, robust on slow software rendering)
   expect((await state(page)).frame).toBeGreaterThan(f0);
   // the on-screen pause button works too
   await page.locator('.pause-btn').click();
