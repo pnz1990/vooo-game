@@ -156,7 +156,7 @@ export class LevelView {
     const falloffTex = this.cache.get('falloff', () => verticalRamp([[0, 'rgba(255,255,255,0)'], [0.1, 'rgba(255,255,255,0.3)'], [0.3, 'rgba(255,255,255,0.72)'], [0.55, 'rgba(255,255,255,0.92)'], [1, 'rgba(255,255,255,1)']]));
     const falloffMat = new THREE.MeshBasicMaterial({ map: falloffTex, color: new THREE.Color(look.shadow), transparent: true, depthTest: false, depthWrite: false });
     const blockFallMat = falloffMat.clone();
-    blockFallMat.opacity = 0.45;
+    blockFallMat.opacity = 0.3;
     const rimTex = this.cache.get('rim', () => verticalRamp([[0, 'rgba(255,255,255,0)'], [0.45, 'rgba(255,255,255,0.35)'], [0.55, 'rgba(255,255,255,0.8)'], [0.62, 'rgba(255,255,255,0.25)'], [1, 'rgba(255,255,255,0)']]));
     const rimMat = new THREE.MeshBasicMaterial({ map: rimTex, color: new THREE.Color(look.rim).multiplyScalar(look.rimStrength * 0.45), transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
 

@@ -58,8 +58,8 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   grove: {
     id: 'grove',
-    sky: ['#1b1f4d', '#5a3f8a', '#f29bb5'],
-    celestial: { kind: 'moon', x: 0.7, y: 0.78, r: 40, color: '#fff4e0', glow: '#ffd6f0' },
+    sky: ['#1a1440', '#6a4a9a', '#f0c0e0'],
+    celestial: { kind: 'moon', x: 0.66, y: 0.74, r: 26, color: '#fff4fa', glow: '#ffd6f0' },
     stars: 0.55,
     fog: '#a87ab8',
     grass: ['#7fd67a', '#3f9a5a', '#1f5a3a'],

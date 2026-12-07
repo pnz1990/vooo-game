@@ -73,6 +73,8 @@ export interface WoodsPalette {
   berry: string;
   /** distant waterfalls (Berry Island) */
   falls: boolean;
+  /** what hangs from the canopies: moss by default, wisteria in the blossom forest */
+  strand?: Pal;
   /** extra grape bunches hanging in the canopies (Grape Jungle) */
   grapes?: string;
 }
@@ -147,7 +149,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
           wrap(w, x, 200, (xx) => {
             const r = makeRng(seed);
             const [tx, ty] = trunk(ctx, xx, f(xx) + 30, h, tw, r, pal(FOREST.bark), bark);
-            hangingStrands(ctx, tx - 90, tx + 90, 30 + r() * 60, r, pal(FOREST.moss).base, 10, [60, 160]);
+            hangingStrands(ctx, tx - 90, tx + 90, 30 + r() * 60, r, pal(FOREST.strand ?? FOREST.moss).base, 10, [60, 160]);
             void ty;
           });
         }
@@ -175,7 +177,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
             const [tx, ty] = trunk(ctx, xx, f(xx) + 20, th, 22 + r() * 12, r, pal(FOREST.bark), bark);
             canopy(ctx, tx, Math.max(ty, 120), 130 + r() * 50, 80 + r() * 30, r, pal(FOREST.leaf), 1.1);
             if (FOREST.grapes) grapeBunches(ctx, tx, Math.max(ty, 120) + 50, 120, r, mix(FOREST.grapes, FOREST.haze, 0.42));
-            hangingStrands(ctx, tx - 100, tx + 100, ty + 40, r, pal(FOREST.moss).dark, 8, [40, 120]);
+            hangingStrands(ctx, tx - 100, tx + 100, ty + 40, r, pal(FOREST.strand ?? FOREST.moss).dark, 8, [40, 120]);
           });
         }
         paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(FOREST.moss).lit, bottom: pal(FOREST.leaf).dark, y0: h - 130, y1: h, tex: leafTex, texAlpha: 0.4, rim: pal(FOREST.moss).rim, rimWidth: 5 });
@@ -206,7 +208,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
             const [tx, ty] = trunk(ctx, xx, f(xx) + 20, th, 34 + r() * 14, r, pal(FOREST.bark), bark);
             canopy(ctx, tx, Math.max(ty, 150), 170 + r() * 50, 100 + r() * 30, r, pal(FOREST.leaf), 1.2);
             if (FOREST.grapes) grapeBunches(ctx, tx, Math.max(ty, 150) + 60, 150, r, mix(FOREST.grapes, FOREST.haze, 0.24));
-            hangingStrands(ctx, tx - 140, tx + 140, ty + 50, r, pal(FOREST.moss).base, 12, [50, 150]);
+            hangingStrands(ctx, tx - 140, tx + 140, ty + 50, r, pal(FOREST.strand ?? FOREST.moss).base, 12, [50, 150]);
           });
         }
         paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(FOREST.moss).base, bottom: pal(FOREST.leaf).dark, y0: h - 110, y1: h, tex: leafTex, texAlpha: 0.45, rim: pal(FOREST.moss).rim, rimWidth: 4 });
@@ -524,5 +526,19 @@ export function paintCanopyFrame(shadow: string, lit: string): HTMLCanvasElement
   }, 0.35);
 }
 
+/** Cherry Sky: a moonlit blossom forest, pink canopies drifting in violet mist. */
+export const BLOSSOM: WoodsPalette = {
+  haze: '#b89ad8',
+  leaf: { lit: '#ffe6f4', base: '#f49ccc', dark: '#a04888', rim: '#fff8fc' },
+  bark: { lit: '#9a8aa8', base: '#4a3a5a', dark: '#140e24', rim: '#f4e4ff' },
+  moss: { lit: '#d0f0a0', base: '#5a9a6a', dark: '#1a3434', rim: '#f4ffe0' },
+  strand: { lit: '#ffe0f4', base: '#e8a0d8', dark: '#8a5aa8', rim: '#ffffff' },
+  water: '#f0e8ff',
+  glowCap: '#ffd0f0',
+  berry: '#ff9ad0',
+  falls: true,
+};
+
 export const forestLayers = (): LayerArt[] => woodsLayers(FOREST);
+export const blossomLayers = (): LayerArt[] => woodsLayers(BLOSSOM);
 export const jungleWoodsLayers = (): LayerArt[] => woodsLayers(JUNGLE);

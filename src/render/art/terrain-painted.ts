@@ -26,6 +26,11 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     moss: { lit: '#f0c870', base: '#a0702e', dark: '#3a1e12', rim: '#ffe4a0' },
     sparks: ['#ffb040', '#ff7a2a', '#ffe080'],
   },
+  grove: {
+    rock: { lit: '#8a849e', base: '#46405a', dark: '#120e1e', rim: '#f0e4ff' },
+    moss: { lit: '#d8f4a0', base: '#5aa070', dark: '#1a3a38', rim: '#fff0fa' },
+    sparks: ['#ffd0f0', '#fff4c0', '#c8e8ff'],
+  },
   jungle: {
     rock: { lit: '#7e7890', base: '#3e3a50', dark: '#100e1a', rim: '#e0d8ff' },
     moss: { lit: '#b8fa90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },
@@ -235,7 +240,7 @@ export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HT
     path.bezierCurveTo(pad - 4, pad + h * 0.3, pad + w * 0.2, pad - 1, cx + (rng() - 0.5) * w * 0.1, pad);
     path.bezierCurveTo(pad + w * 0.8, pad - 1, pad + w + 4, pad + h * 0.35, pad + w + 2, pad + h + 2);
     path.closePath();
-    paintShape(ctx, path, { top: p.rock.lit, bottom: p.rock.dark, y0: pad, y1: pad + h, x0: 0, x1: w + pad * 2, tex, texAlpha: 0.55, texScale: 0.5, rim: p.rock.rim, rimWidth: 4, rimAlpha: 0.5 });
+    paintShape(ctx, path, { top: p.rock.lit, bottom: mix(p.rock.base, p.rock.dark, 0.35), y0: pad, y1: pad + h * 1.2, x0: 0, x1: w + pad * 2, tex, texAlpha: 0.4, texScale: 0.5, rim: p.rock.rim, rimWidth: 4, rimAlpha: 0.5 });
     ctx.save();
     ctx.clip(path);
     dabs(ctx, rng, Math.round((w * h) / 60), { x: pad, y: pad, w, h: h * 0.8 }, [p.rock.lit, p.rock.base], [3, 7], 0.2, 0.8, 0.25);

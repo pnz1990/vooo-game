@@ -33,7 +33,12 @@ export function paintWorld(
 
 export const OUTLINE = '#2a1a2e';
 
+/** Parses '#rgb', '#rrggbb' and 'rgb()/rgba()' (what mix() and shade() return, so they compose). */
 export function hexToRgb(hex: string): [number, number, number] {
+  if (hex.startsWith('rgb')) {
+    const v = hex.slice(hex.indexOf('(') + 1).split(',').map((x) => parseFloat(x));
+    return [v[0], v[1], v[2]];
+  }
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

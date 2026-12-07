@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Theme } from './themes';
-import { buildLayers, cloudCanvas, paintGear, type LayerArt } from './art/backgrounds';
+import { buildLayers, paintGear, type LayerArt } from './art/backgrounds';
 import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
 import { LOOKS, type Look } from './look';
@@ -253,19 +253,6 @@ export class Backdrop {
     }
 
     // clouds or other drifting background objects
-    if (t.id === 'grove') {
-      const tint = '#d8b8e8';
-      const shadow = '#8a6aa8';
-      for (let i = 0; i < 9; i++) {
-        const tex = canvasTexture(cloudCanvas(100 + i, tint, shadow));
-        const s = new Sprite2D(tex, undefined, undefined, { opacity: 0.7 });
-        const scale = 0.6 + (i % 3) * 0.35;
-        s.scale.setScalar(scale);
-        s.position.z = -95 + (i % 3);
-        this.group.add(s);
-        this.floaters.push({ obj: s, x: i * 420 + (i % 2) * 130, y: 250 + (i % 4) * 55, parallax: 0.04 + (i % 3) * 0.03, span: 3800, drift: 6 + (i % 3) * 4, spin: 0 });
-      }
-    }
     if (t.id === 'factory') {
       for (let i = 0; i < 6; i++) {
         const r = 70 + (i % 3) * 40;

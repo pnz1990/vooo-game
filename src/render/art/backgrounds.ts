@@ -1,7 +1,7 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { forestLayers, jungleWoodsLayers, volcanoLayers } from './scenes';
+import { blossomLayers, forestLayers, jungleWoodsLayers, volcanoLayers } from './scenes';
 import {
   OUTLINE,
   ellipse,
@@ -217,82 +217,6 @@ export function blossomTree(ctx: Ctx, x: number, ground: number, s: number, rng:
   }
 }
 
-function groveLayers(): LayerArt[] {
-  const far = paintWorld(1600, 320, (ctx, w, h) => {
-    const f = ridgeLine(w, 250, 120, 4, 71);
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 120, 0, h, [[0, '#6a4a9a'], [1, '#b07ab8']]));
-    const f2 = ridgeLine(w, 290, 70, 6, 72);
-    fillSilhouette(ctx, w, h, f2, linear(ctx, 0, 200, 0, h, [[0, '#7a5aa8'], [1, '#c48ac0']]));
-    // a little pagoda on a hill
-    const px = w * 0.3;
-    const py = f2(px);
-    ctx.fillStyle = '#5a3a7a';
-    for (let i = 0; i < 3; i++) {
-      const ww = 46 - i * 12;
-      const yy = py - 14 - i * 18;
-      ctx.beginPath();
-      ctx.moveTo(px - ww, yy);
-      ctx.quadraticCurveTo(px, yy - 10, px + ww, yy);
-      ctx.lineTo(px + ww * 0.6, yy + 4);
-      ctx.lineTo(px - ww * 0.6, yy + 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(px - ww * 0.4, yy + 2, ww * 0.8, 14);
-    }
-  }, 1);
-  const mid = paintWorld(1400, 300, (ctx, w, h) => {
-    const rng = makeRng(81);
-    const f = ridgeLine(w, 250, 50, 4, 81);
-    for (let i = 0; i < 10; i++) {
-      // every wrapped copy must be identical, so each tree gets its own seed and scale up front
-      const x = (i / 10) * w + rng() * 60;
-      const sc = 0.9 + rng() * 0.4;
-      const seed = Math.floor(rng() * 1e9);
-      wrapDraw(w, x, 60 * sc, (xx) => blossomTree(ctx, xx, f(xx) + 12, sc, makeRng(seed), true));
-    }
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 200, 0, h, [[0, '#4a3a6a'], [1, '#2a2048']]));
-  }, 1.5);
-  const near = paintWorld(1200, 340, (ctx, w, h) => {
-    const rng = makeRng(91);
-    const f = ridgeLine(w, 290, 30, 5, 91);
-    for (let i = 0; i < 6; i++) {
-      const x = (i / 6) * w + rng() * 80;
-      const sc = 1.5 + rng() * 0.5;
-      const seed = Math.floor(rng() * 1e9);
-      wrapDraw(w, x, 60 * sc, (xx) => blossomTree(ctx, xx, f(xx) + 10, sc, makeRng(seed), false));
-    }
-    fillSilhouette(ctx, w, h, f, linear(ctx, 0, 220, 0, h, [[0, '#3a5a4a'], [1, '#1f3a30']]));
-    // stone lanterns with warm light
-    for (let i = 0; i < 5; i++) {
-      const x = (i / 5) * w + 100 + rng() * 60;
-      const y = f(x) + 6;
-      ctx.fillStyle = '#5a5068';
-      roundRect(ctx, x - 4, y - 38, 8, 38, 2);
-      ctx.fill();
-      roundRect(ctx, x - 12, y - 52, 24, 16, 3);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x - 16, y - 52);
-      ctx.lineTo(x, y - 64);
-      ctx.lineTo(x + 16, y - 52);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = radial(ctx, x, y - 44, 1, 30, [[0, 'rgba(255,230,150,1)'], [0.25, 'rgba(255,190,90,0.8)'], [1, 'rgba(255,160,80,0)']]);
-      ctx.fillRect(x - 30, y - 74, 60, 60);
-      ctx.fillStyle = '#ffe9a8';
-      ctx.fillRect(x - 6, y - 49, 12, 9);
-    }
-  }, 1.5);
-  return [
-    { canvas: far, w: 1600, h: 320, baseY: 40, parallax: 0.07, z: -90 },
-    { canvas: mid, w: 1400, h: 300, baseY: 0, parallax: 0.24, z: -80 },
-    { canvas: near, w: 1200, h: 340, baseY: -20, parallax: 0.48, z: -70 },
-  ];
-}
-
-// ------------------------------------------------------------------ volcano peak
-
-/** A glowing lava fissure running downhill: soft halo, hot body, white-gold core, one side branch. */
 function lavaCrack(ctx: Ctx, x0: number, y0: number, len: number, dir: number, rng: () => number, scale = 1, branch = true, alpha = 1): void {
   const pts: [number, number][] = [[x0, y0]];
   let x = x0;
@@ -709,7 +633,7 @@ export function buildLayers(t: Theme): LayerArt[] {
     case 'ridge':
       return volcanoLayers();
     case 'grove':
-      return groveLayers();
+      return blossomLayers();
     case 'peak':
       return peakLayers();
     case 'factory':
