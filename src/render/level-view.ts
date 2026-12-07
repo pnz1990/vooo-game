@@ -919,7 +919,7 @@ function paintLampCap(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 104;
   c.height = 104;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.scale(4, 4);
   ctx.beginPath();
   ctx.arc(13, 13, 11, 0, Math.PI * 2);
@@ -940,7 +940,7 @@ function paintLampCap(): HTMLCanvasElement {
 function paintRays(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.translate(128, 128);
   for (let i = 0; i < 12; i++) {
     ctx.rotate((Math.PI * 2) / 12);
@@ -972,7 +972,7 @@ function verticalRamp(stops: [number, string][]): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 4;
   c.height = 256;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const g = ctx.createLinearGradient(0, 0, 0, 256);
   for (const [o, col] of stops) g.addColorStop(o, col);
   ctx.fillStyle = g;

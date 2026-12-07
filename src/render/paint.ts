@@ -9,7 +9,10 @@ export function makeCanvas(w: number, h: number): { canvas: HTMLCanvasElement; c
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.ceil(w));
   canvas.height = Math.max(1, Math.ceil(h));
-  const ctx = canvas.getContext('2d')!;
+  // Generated art is painted once and uploaded as a texture. A CPU-backed canvas rasterises the
+  // thousands of small paths right away instead of deferring them to the GPU at upload time,
+  // which stalled the first frame of a level for seconds on slow or software GPUs.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   return { canvas, ctx };
