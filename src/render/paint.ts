@@ -84,8 +84,16 @@ export function radial(
 }
 
 /** Fill + outline the current path with a soft shadow ring for that polished cartoon look. */
+/**
+ * The default ink is drawn as a thin translucent warm line rather than a heavy black border:
+ * shapes stay readable against the painted worlds without looking like a cartoon sticker.
+ */
+const SOFT_INK = 'rgba(52,30,34,0.5)';
+const soft = (outline: string, width: number): [string, number] => (outline === OUTLINE ? [SOFT_INK, width * 0.7] : [outline, width]);
+
 export function fillOutline(ctx: Ctx, fill: string | CanvasGradient, outline = OUTLINE, width = 1.6): void {
   ctx.save();
+  [outline, width] = soft(outline, width);
   ctx.lineWidth = width;
   ctx.strokeStyle = outline;
   ctx.stroke();
@@ -95,6 +103,7 @@ export function fillOutline(ctx: Ctx, fill: string | CanvasGradient, outline = O
 }
 
 export function strokeOutline(ctx: Ctx, outline = OUTLINE, width = 1.6): void {
+  [outline, width] = soft(outline, width);
   ctx.lineWidth = width;
   ctx.strokeStyle = outline;
   ctx.stroke();
