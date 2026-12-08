@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
+import { paintCushion, paintSpring } from './art/candy';
 import { PAINTED_TERRAIN, PLATFORM_H, paintedCrumble, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
-import type { LevelDef, WorldState } from '../sim/types';
+import type { LevelDef, SimEvent, WorldState } from '../sim/types';
 import { moverAngle, slicerPhase } from '../sim/hazards';
 import { surfaceBelow } from '../sim/collision';
 import type { World } from '../sim/world';
@@ -121,6 +122,8 @@ export class LevelView {
   private hearts: CoinView[] = [];
   private movers: { body: Sprite2D; chain?: THREE.Group; hook?: Sprite2D }[] = [];
   private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
+  private cushions = new Map<number, { s: Sprite2D; t: number }>();
+  private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
   private slicers: { saw: Sprite2D; housing: Sprite2D; lampOn: Sprite2D; lampOff: Sprite2D; glow: Sprite2D; y: number }[] = [];
   private gates: { left: Sprite2D; right: Sprite2D; leftY: number; rightY: number };
   private belts: THREE.Texture[] = [];
@@ -214,6 +217,24 @@ export class LevelView {
       const s = new Sprite2D(tex, c.w + 12, painted ? PLATFORM_H : 48, { pivot: [0, 1] });
       s.position.set(c.x - 6, c.y + c.h + 8, 1);
       g.add(s);
+    });
+
+    // marshmallow cushions (squish when bounced on) and spring traps
+    level.colliders.forEach((c) => {
+      if (c.kind !== 'bouncy') return;
+      // pivot at the base so a bounce presses the pillows down
+      const s = new Sprite2D(canvasTexture(paintCushion(c.w)), c.w + 16, 40, { pivot: [0.5, 0] });
+      s.position.set(c.x + c.w / 2, c.y + c.h - 32, 1);
+      g.add(s);
+      this.cushions.set(c.id, { s, t: 9 });
+    });
+    const springUp = this.cache.get('spring-up', () => paintSpring(false));
+    const springDown = this.cache.get('spring-down', () => paintSpring(true));
+    level.springs.forEach((sp) => {
+      const s = new Sprite2D(springUp, 48, 40, { pivot: [0.5, 2 / 40] });
+      s.position.set(sp.x + sp.w / 2, sp.y, 1.1);
+      g.add(s);
+      this.springs.push({ s, up: springUp, down: springDown, t: 9 });
     });
 
     // conveyors
@@ -608,7 +629,30 @@ export class LevelView {
     });
   }
 
+  /** Squash a cushion or a spring when something bounces on it. */
+  onEvent(e: SimEvent): void {
+    if (e.t === 'bounce') {
+      const c = this.cushions.get(e.id);
+      if (c) c.t = 0;
+    } else if (e.t === 'spring') {
+      const sp = this.springs[e.index];
+      if (sp) sp.t = 0;
+    }
+  }
+
   update(world: World, time: number, dt: number, ip?: Interp): void {
+    // cushions wobble back after a bounce; springs stay down for a moment, then snap up
+    for (const c of this.cushions.values()) {
+      c.t += dt;
+      const k = Math.exp(-c.t * 7) * Math.cos(c.t * 26);
+      c.s.scale.set(1 + 0.16 * k, 1 - 0.3 * k, 1);
+    }
+    for (const sp of this.springs) {
+      sp.t += dt;
+      sp.s.material.map = sp.t < 0.12 ? sp.down : sp.up;
+      const k = sp.t < 0.12 ? 0 : Math.exp(-(sp.t - 0.12) * 9) * Math.cos((sp.t - 0.12) * 30);
+      sp.s.scale.set(1 - 0.08 * k, 1 + 0.25 * k, 1);
+    }
     const s: WorldState = world.s;
     for (const m of this.lavaMats) m.uniforms.uTime.value = time;
     for (const b of this.belts) {

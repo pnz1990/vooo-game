@@ -26,6 +26,10 @@ export const PHYS = {
 
   stompBounce: 520,
   stompBounceHeld: 770,
+  /** spring traps launch higher than any jump; marshmallow cushions bounce back, higher with jump held */
+  springVel: 1180,
+  bouncyLow: 640,
+  bouncyHigh: 900,
 
   syrupSpeedScale: 0.45,
   syrupJumpScale: 0.84,

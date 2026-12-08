@@ -948,3 +948,86 @@ describe('Cotton Candy Caverns', () => {
     expect(orbs).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('Marshmallow Mountains', () => {
+  /** Drop Vooo onto x from above and record the highest point he reaches after the launch. */
+  function launchApex(build: (b: LevelBuilder) => void, x: number, jump: boolean) {
+    const w = new World(flatLevel(build));
+    run(w, 20, idle);
+    dropOnto(w, x, 300);
+    let top = 0;
+    let launched = false;
+    const ev: SimEvent[] = [];
+    for (let i = 0; i < 240; i++) {
+      w.step(input({ jump }));
+      ev.push(...w.events);
+      if (w.events.some((e) => e.t === 'spring' || e.t === 'bounce')) launched = true;
+      if (launched) top = Math.max(top, w.s.player.y);
+    }
+    return { top, ev };
+  }
+
+  test('a spring launches Vooo far higher than a double jump, whether or not jump is held', () => {
+    const free = launchApex((b) => b.spring(1000), 1000, false);
+    const held = launchApex((b) => b.spring(1000), 1000, true);
+    expect(free.ev.some((e) => e.t === 'spring')).toBe(true);
+    expect(free.top).toBeGreaterThan(330);
+    expect(Math.abs(free.top - held.top)).toBeLessThan(40);
+  });
+
+  test('a marshmallow cushion bounces Vooo back up, much higher with jump held', () => {
+    const soft = launchApex((b) => b.bouncy(950, 100, 120), 1010, false);
+    const big = launchApex((b) => b.bouncy(950, 100, 120), 1010, true);
+    expect(soft.ev.some((e) => e.t === 'bounce' && !e.big)).toBe(true);
+    expect(big.ev.some((e) => e.t === 'bounce' && e.big)).toBe(true);
+    expect(soft.top).toBeGreaterThan(130);
+    expect(big.top).toBeGreaterThan(soft.top + 120);
+  });
+
+  test('Jumping Mallos hop in uneven heights, change direction, and make a high trampoline', () => {
+    const w = new World(
+      flatLevel((b) => {
+        b.enemy('mallo', 900);
+      }),
+    );
+    w.s.player.x = 600;
+    const e = w.s.enemies[0];
+    const peaks: number[] = [];
+    const dirs = new Set<number>();
+    let top = 0;
+    for (let i = 0; i < 60 * 12; i++) {
+      w.s.player.x = 600;
+      w.s.player.invuln = 9;
+      w.step(idle);
+      if (e.grounded && top > 0) {
+        peaks.push(top);
+        top = 0;
+      } else if (!e.grounded) top = Math.max(top, e.y);
+      if (Math.abs(e.vx) > 1) dirs.add(Math.sign(e.vx));
+    }
+    expect(peaks.length).toBeGreaterThan(6);
+    expect(Math.max(...peaks) - Math.min(...peaks)).toBeGreaterThan(60);
+    expect(dirs.size).toBe(2);
+    // stomped, it throws Vooo higher than a normal bop
+    while (!e.grounded) w.step(idle);
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    w.s.player.invuln = 0;
+    const ev = collect(w, 3, idle);
+    expect(ev.some((x) => x.t === 'stomp' && x.kind === 'mallo')).toBe(true);
+    expect(w.s.player.vy).toBeGreaterThan(800);
+  });
+
+  test('level 7 is a bossless climb to a summit, with the Protection Bubble at its foot', () => {
+    const lvl = getLevel(7);
+    expect(lvl.theme).toBe('marshmallow');
+    expect(lvl.bosses.length).toBe(0);
+    expect(lvl.goal.y).toBeGreaterThanOrEqual(600);
+    expect(lvl.springs.length).toBeGreaterThanOrEqual(3);
+    expect(lvl.colliders.filter((c) => c.kind === 'bouncy').length).toBeGreaterThanOrEqual(3);
+    const chest = lvl.chests.find((c) => c.item === 'bubble');
+    expect(chest).toBeDefined();
+    expect(chest!.x).toBeLessThan(lvl.springs[0].x);
+    // a fresh world has no arena to clear: the flag is open from the start
+    expect(new World(lvl).s.arenaCleared).toBe(true);
+  });
+});

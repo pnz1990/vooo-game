@@ -36,7 +36,7 @@ for (const level of allLevels()) {
           expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(1);
         }
         expect(level.lava.some((l) => e.x + e.w > l.x && e.x < l.x + l.w && e.y <= 0)).toBe(false);
-        expect(e.x + e.w < level.arena.x0 - 200 || e.x > level.arena.x1, `enemy ${i} at ${spawn.x} too close to arena`).toBe(true);
+        if (level.bosses.length) expect(e.x + e.w < level.arena.x0 - 200 || e.x > level.arena.x1, `enemy ${i} at ${spawn.x} too close to arena`).toBe(true);
       });
     });
 
@@ -53,7 +53,7 @@ for (const level of allLevels()) {
         expect(solids.some((c) => overlaps(body, c)), `checkpoint ${cp.x} buried in a solid`).toBe(false);
         expect(level.lava.some((l) => l.x < cp.x + 150 && l.x + l.w > cp.x - 150), `checkpoint ${cp.x} next to lava`).toBe(false);
         expect(level.slicers.some((sl) => Math.abs(sl.x - cp.x) < 200), `checkpoint ${cp.x} next to a saw`).toBe(false);
-        expect(cp.x).toBeLessThan(level.arena.x0 - 200);
+        if (level.bosses.length) expect(cp.x).toBeLessThan(level.arena.x0 - 200);
       }
     });
 
@@ -132,9 +132,12 @@ for (const level of allLevels()) {
     });
 
     test('the goal stands on ground past the arena', () => {
-      expect(level.goal.x).toBeGreaterThan(level.arena.x1 + 40);
+      // a level without a boss (the mountain climb) has no arena to be past
+      if (level.bosses.length) expect(level.goal.x).toBeGreaterThan(level.arena.x1 + 40);
       expect(level.goal.x).toBeLessThan(level.length - 60);
-      expect(surfaceBelow(world, level.goal.x, 1, 4)).toBeTruthy();
+      const under = surfaceBelow(world, level.goal.x, level.goal.y + 1, 4);
+      expect(under).toBeTruthy();
+      expect(under!.y + under!.h).toBe(level.goal.y);
     });
 
     test('one-way platforms never overlap solid blocks', () => {

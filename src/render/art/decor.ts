@@ -28,6 +28,8 @@ export function decorKinds(t: Theme): string[] {
       return ['crystal', 'crystal', 'spire', 'torch', 'spire'];
     case 'factory':
       return ['fernclump', 'mossstones', 'crates', 'glowcaps', 'bellflowers', 'mossstones'];
+    case 'marshmallow':
+      return ['youngtree', 'mossstones', 'bellflowers', 'mossstones', 'fernclump', 'youngtree'];
     case 'caverns':
       return ['glowcaps', 'mossstones', 'bellflowers', 'glowcaps', 'fernclump', 'mossstones'];
     case 'jungle':

@@ -35,7 +35,7 @@ by itself. Psst: type `999` during a level.
 | 4 | **Banana Factory Mayhem** | Bannamageddon | playable |
 | 5 | **Grape Jungle** | Grapezilla | playable (Wind Boots: triple jump) |
 | 6 | **Cotton Candy Caverns** | Sir Floofalot | playable (melting sugar bridges, LolliHoppers, Cotton Candy Clouds) |
-| 7 | Marshmallow Mountains | (the summit) | coming soon |
+| 7 | **Marshmallow Mountains** | (the summit climb) | playable (spring traps, marshmallow cushions, Jumping Mallos, Protection Bubble) |
 | 8 | Bubble Bottom Bay | King Neptune Sponge | coming soon |
 | 9 | Challenger Deep | Abyssal Great White Shark | coming soon |
 | 10 | The Memory Rift | (epilogue) | coming soon |

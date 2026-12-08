@@ -64,6 +64,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     dropTimer: 0,
     inSyrup: false,
     onPeel: false,
+    launched: false,
     combo: 0,
     safeX: level.spawn.x,
     safeY: level.spawn.y,

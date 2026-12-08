@@ -554,6 +554,7 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
   grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
   lolli: { paint: C.paintLolli, w: 46, h: 68, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   floss: { paint: C.paintFloss, w: 64, h: 52, lift: -4, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  mallo: { paint: C.paintMallo, w: 52, h: 52, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#ffffff', '#e0c8d8'], feet: false },
 };
 
 class EnemyView {

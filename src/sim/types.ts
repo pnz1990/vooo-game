@@ -1,8 +1,8 @@
 // Shared simulation types. Everything in WorldState is plain data so a world can be
 // cloned cheaply (used by the solver bot and tests).
 
-export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss';
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo';
 export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof';
 
 export interface Rect {
@@ -21,7 +21,9 @@ export type ColliderKind =
   | 'mover'
   | 'crumble'
   | 'gate'
-  | 'wall';
+  | 'wall'
+  /** a marshmallow cushion: one-way, bounces whoever lands on it */
+  | 'bouncy';
 
 export interface Collider extends Rect {
   id: number;
@@ -159,6 +161,8 @@ export interface LevelDef {
   arena: { x0: number; x1: number; respawnX: number };
   goal: { x: number; y: number };
   signs: SignDef[];
+  /** Spring traps: a coiled pad whose top is at y; landing on it launches Vooo high. */
+  springs: { x: number; y: number; w: number }[];
   enemySpeed: number;
   /** Decorative seed for the renderer. */
   seed: number;
@@ -198,6 +202,8 @@ export interface PlayerState extends BodyState {
   dropTimer: number;
   inSyrup: boolean;
   onPeel: boolean;
+  /** Thrown up by a spring: the rise is not cut short by letting go of jump. */
+  launched: boolean;
   combo: number;
   safeX: number;
   safeY: number;
@@ -392,6 +398,8 @@ export type SimEvent =
   | { t: 'pebbleHit'; x: number; y: number; what: 'enemy' | 'boss' | 'bell' | 'wall' }
   | { t: 'bellRing'; x: number; y: number; id: number }
   | { t: 'bubbleOn'; x: number; y: number }
+  | { t: 'spring'; index: number; x: number; y: number }
+  | { t: 'bounce'; id: number; x: number; y: number; big: boolean }
   | { t: 'fall'; x: number; y: number; cause: string }
   | { t: 'death'; x: number; y: number; cause: string }
   | { t: 'respawn'; x: number; y: number }

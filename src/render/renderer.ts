@@ -208,6 +208,7 @@ export class GameRenderer {
     for (const e of events) {
       this.fx?.onEvent(e, world);
       this.actors?.onEvent(e, world);
+      this.level?.onEvent(e);
       if (e.t === 'bossDefeat') this.punch(1.08, 0.5);
     }
   }

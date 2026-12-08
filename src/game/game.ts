@@ -43,7 +43,7 @@ export interface TapeResult {
   coins: number;
 }
 
-const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns' };
+const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns', marshmallow: 'marshmallow' };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
 export class Game {
@@ -512,6 +512,12 @@ export class Game {
           break;
         case 'tripleJump':
           this.sfx('tripleJump');
+          break;
+        case 'bounce':
+          this.sfx('boing', { pan: pan(e.x), pitch: e.big ? 1.15 : 1 });
+          break;
+        case 'spring':
+          this.sfx('spring', { pan: pan(e.x) });
           break;
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });

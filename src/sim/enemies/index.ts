@@ -11,6 +11,7 @@ import { bananaPatrol } from './banana';
 import { grapeGrumbler } from './grape';
 import { lolliHopper } from './lolli';
 import { flossCloud } from './floss';
+import { mallo } from './mallo';
 
 export interface EnemyBehavior {
   w: number;
@@ -38,6 +39,7 @@ export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
   grape: grapeGrumbler,
   lolli: lolliHopper,
   floss: flossCloud,
+  mallo,
 };
 
 export function createEnemy(e: EnemySpawn, id: number): EnemyState {

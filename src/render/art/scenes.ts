@@ -7,6 +7,7 @@ import { fbm1, mix, paintWorld, shade, type Ctx } from '../paint';
 import type { LayerArt } from './backgrounds';
 import {
   archPath,
+  blobPath,
   crystalCluster,
   deadTree,
   emberPlant,
@@ -870,6 +871,166 @@ export function cavernLayers(): LayerArt[] {
     },
   ];
   return build(L, CAVE.haze);
+}
+
+// ------------------------------------------------------------------ Marshmallow Mountains
+
+const MALLOW = {
+  haze: '#c8dcf4',
+  snow: { lit: '#ffffff', base: '#f4dcec', dark: '#9aa8d8', rim: '#ffffff' } as Pal,
+  rock: { lit: '#e8d0e8', base: '#a890c0', dark: '#4a4a7a', rim: '#fff4fc' } as Pal,
+  cloud: { lit: '#ffffff', base: '#f4f0fa', dark: '#c0c8ec', rim: '#ffffff' } as Pal,
+  pine: { lit: '#b8e0d0', base: '#5a9a98', dark: '#1e4a5a', rim: '#f0fff8' } as Pal,
+};
+
+/** A snowy mountain range: peaks with a lit flank and a shaded flank and snowfields. */
+function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, height: number, seed: number, P: Pal, tex: HTMLCanvasElement): void {
+  const rng = makeRng(seed);
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i <= peaks; i++) {
+    const x = (i / peaks) * w;
+    pts.push({ x, y: base - height * (0.55 + rng() * 0.45) });
+    if (i < peaks) pts.push({ x: x + (w / peaks) * (0.4 + rng() * 0.2), y: base - height * (0.05 + rng() * 0.25) });
+  }
+  pts[pts.length - 1].y = pts[0].y; // wraps
+  const p = new Path2D();
+  p.moveTo(0, h + 2);
+  for (const q of pts) p.lineTo(q.x, q.y);
+  p.lineTo(w, h + 2);
+  p.closePath();
+  paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: base - height, y1: h, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 4, rimAlpha: 0.6 });
+  // shaded east flanks: each peak's right side falls into soft blue shadow
+  ctx.save();
+  ctx.clip(p);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (b.y <= a.y) continue;
+    const sh = new Path2D();
+    sh.moveTo(a.x, a.y);
+    sh.lineTo(b.x, b.y);
+    sh.lineTo(b.x, h);
+    sh.lineTo(a.x + (b.x - a.x) * 0.2, h);
+    sh.closePath();
+    ctx.fillStyle = mix(P.dark, P.base, 0.4);
+    ctx.globalAlpha = 0.45;
+    ctx.fill(sh);
+  }
+  ctx.restore();
+}
+
+function pine(ctx: Ctx, x: number, ground: number, h: number, P: Pal): void {
+  const p = new Path2D();
+  const tiers = 4;
+  for (let t = 0; t < tiers; t++) {
+    const y0 = ground - h * (t / tiers) * 0.9;
+    const wd = h * 0.32 * (1 - t / (tiers + 1));
+    p.moveTo(x - wd, y0);
+    p.lineTo(x, y0 - h * 0.42);
+    p.lineTo(x + wd, y0);
+    p.closePath();
+  }
+  paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: ground - h, y1: ground, x0: x - h * 0.3, x1: x + h * 0.3, rim: P.rim, rimWidth: 2, rimAlpha: 0.6 });
+  // a cap of snow on each tier
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let t = 0; t < tiers; t++) {
+    const y0 = ground - h * (t / tiers) * 0.9 - h * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x - h * 0.08, y0 + h * 0.12);
+    ctx.lineTo(x + h * 0.08, y0 + h * 0.12);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+export function mallowLayers(): LayerArt[] {
+  const tex = noiseTexture(256, 6, 91, 4, 1.3);
+  const L: SceneLayer[] = [
+    // 0: the great range, far off and pale
+    {
+      w: 2048,
+      h: 640,
+      baseY: -40,
+      parallax: 0.03,
+      haze: 0.6,
+      scale: 0.5,
+      paint(ctx, w, h, pal) {
+        range(ctx, w, h, h - 60, 5, 470, 901, pal(MALLOW.snow), tex);
+      },
+    },
+    // 1: a cloud sea between the ranges
+    {
+      w: 2048,
+      h: 520,
+      baseY: -60,
+      parallax: 0.07,
+      haze: 0.4,
+      scale: 0.55,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(911);
+        range(ctx, w, h, h - 40, 7, 300, 912, pal(MALLOW.rock), tex);
+        const cl = pal(MALLOW.cloud);
+        for (let i = 0; i < 16; i++) {
+          const x = (i / 16) * w + rng() * 60;
+          const seed = 920 + i;
+          wrap(w, x, 200, (xx) => canopy(ctx, xx, h - 70 + makeRng(seed)() * 30, 170, 50, makeRng(seed), cl, 0.8));
+        }
+      },
+    },
+    // 2: nearer slopes with snowy pines
+    {
+      w: 1792,
+      h: 600,
+      baseY: -40,
+      parallax: 0.15,
+      haze: 0.22,
+      scale: 0.75,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(931);
+        const f = skyline(w, h - 140, 90, 3, 932);
+        const snow = pal(MALLOW.snow);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: snow.lit, bottom: snow.dark, y0: h - 240, y1: h, tex, texAlpha: 0.25, rim: snow.rim, rimWidth: 4, rimAlpha: 0.6 });
+        const pn = pal(MALLOW.pine);
+        for (let i = 0; i < 26; i++) {
+          const x = rng() * w;
+          const ph = 60 + rng() * 70;
+          wrap(w, x, ph * 0.4, (xx) => pine(ctx, xx, f(xx) + 14, ph, pn));
+        }
+      },
+    },
+    // 3: marshmallow boulders and soft drifts close to the path
+    {
+      w: 1536,
+      h: 320,
+      baseY: -40,
+      parallax: 0.4,
+      haze: 0.05,
+      scale: 1,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(941);
+        const f = skyline(w, h - 80, 40, 4, 942);
+        const snow = pal(MALLOW.snow);
+        for (let i = 0; i < 9; i++) {
+          const x = rng() * w;
+          const seed = 950 + i;
+          const r = 40 + rng() * 40;
+          wrap(w, x, r * 1.3, (xx) => {
+            const p = blobPath(xx, f(xx) - r * 0.4, r * 1.1, r * 0.8, makeRng(seed), 0.08, 14);
+            paintShape(ctx, p, { top: '#ffffff', bottom: mix(snow.base, snow.dark, 0.4), y0: f(xx) - r * 1.2, y1: f(xx) + r * 0.3, x0: xx - r, x1: xx + r, rim: '#ffffff', rimWidth: 3, rimAlpha: 0.8 });
+          });
+        }
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: snow.lit, bottom: snow.dark, y0: h - 120, y1: h, tex, texAlpha: 0.25, rim: snow.rim, rimWidth: 3, rimAlpha: 0.7 });
+        const pn = pal(MALLOW.pine);
+        for (let i = 0; i < 6; i++) {
+          const x = rng() * w;
+          const ph = 80 + rng() * 60;
+          wrap(w, x, ph * 0.4, (xx) => pine(ctx, xx, f(xx) + 10, ph, pn));
+        }
+      },
+    },
+  ];
+  return build(L, MALLOW.haze);
 }
 
 /** A rock ceiling framing the top of the screen: stalactites and hanging roots, nearly black. */

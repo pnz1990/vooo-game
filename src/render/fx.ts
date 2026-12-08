@@ -227,6 +227,13 @@ export class Fx {
         if (e.cause === 'lava') this.fireball(e.x, e.y - 20, 30);
         else this.puffs(e.x, Math.max(e.y, -60), 6, 30, '#ffffff', 20);
         break;
+      case 'bounce':
+        this.puffs(e.x, e.y, e.big ? 5 : 3, 18, '#ffffff', e.big ? 18 : 13);
+        break;
+      case 'spring':
+        this.ring(e.x, e.y + 10, '#ffd0e8', 90, 0.3);
+        this.puffs(e.x, e.y + 6, 4, 14, '#ffffff', 14);
+        break;
       case 'bubblePop':
         this.addShake(0.2);
         this.ring(e.x, e.y, '#c8f4ff', 140, 0.35, 2.4);

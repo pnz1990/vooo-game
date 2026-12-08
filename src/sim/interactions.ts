@@ -59,6 +59,24 @@ export function interactions(w: World, input: InputFrame): void {
     w.emit({ t: 'heart', x: h.x, y: h.y, hearts: s.hearts });
   }
 
+  // spring traps: landing on the pad launches Vooo higher than any jump
+  const springs = w.level.springs;
+  for (let i = 0; i < springs.length; i++) {
+    const sp = springs[i];
+    if (p.vy > 0 || p.x + p.w < sp.x + 4 || p.x > sp.x + sp.w - 4) continue;
+    if (p.y > sp.y + 22 || p.y < sp.y - 4) continue;
+    p.vy = PHYS.springVel;
+    p.launched = true;
+    p.y = Math.max(p.y, sp.y + 18);
+    p.grounded = false;
+    p.ground = null;
+    p.jumps = 1;
+    p.coyote = 0;
+    p.buffer = 0;
+    p.combo = 0;
+    w.emit({ t: 'spring', index: i, x: sp.x + sp.w / 2, y: sp.y });
+  }
+
   // enemies
   for (const e of s.enemies) {
     if (!e.alive || !e.awake) continue;
@@ -67,13 +85,14 @@ export function interactions(w: World, input: InputFrame): void {
     const stompable = kind.stompable ? kind.stompable(e) : true;
     const stomp = stompable && falling && (prevBottom >= e.y + e.h * 0.5 || p.y >= e.y + e.h * 0.62);
     if (stomp) {
+      bounce(w, input);
+      // after the bounce, so a kind can change how high Vooo goes
       if (kind.onStomp) kind.onStomp(w, e);
       else {
         e.alive = false;
         e.mode = 'squashed';
         e.timer = 0;
       }
-      bounce(w, input);
       p.y = Math.max(p.y, e.y + e.h * 0.62);
       p.combo++;
       const pts = Math.min(SCORE.stomp * 2 ** (p.combo - 1), SCORE.comboCap);

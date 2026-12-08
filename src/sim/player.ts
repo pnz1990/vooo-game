@@ -148,14 +148,16 @@ export function updatePlayer(w: World, input: InputFrame): void {
       const third = p.jumps === 2;
       p.vy = third ? PHYS.tripleJumpVel : PHYS.doubleJumpVel;
       p.jumps++;
+      p.launched = false;
       p.buffer = 0;
       w.emit({ t: third ? 'tripleJump' : 'doubleJump', x: p.x + p.w / 2, y: p.y });
     }
   }
 
   // ---- gravity
+  if (p.launched && (p.vy <= 0 || p.grounded)) p.launched = false;
   let g: number;
-  if (p.vy > 0) g = ctl.jump || p.stun > 0 ? PHYS.gravityUp : PHYS.gravityUpCut;
+  if (p.vy > 0) g = ctl.jump || p.stun > 0 || p.launched ? PHYS.gravityUp : PHYS.gravityUpCut;
   else g = PHYS.gravityDown;
   if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
   p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
@@ -166,7 +168,17 @@ export function updatePlayer(w: World, input: InputFrame): void {
   const res = moveBody(w, p, p.vx * DT + carryX, p.vy * DT, { dropThrough: p.dropTimer > 0 }, p.vy > 0 ? PHYS.cornerCorrection : 0);
   if ((res.hitLeft && p.vx < 0) || (res.hitRight && p.vx > 0)) p.vx = 0;
   if (res.hitCeiling && p.vy > 0) p.vy = 0;
-  if (res.landed) {
+  if (res.landed && res.ground?.kind === 'bouncy' && !wasGrounded) {
+    // a marshmallow cushion throws Vooo back up; holding jump turns it into a big bounce
+    const big = ctl.jump;
+    p.vy = big ? PHYS.bouncyHigh : PHYS.bouncyLow;
+    p.grounded = false;
+    p.ground = null;
+    p.jumps = 1;
+    p.coyote = 0;
+    p.airTime = 0;
+    w.emit({ t: 'bounce', id: res.ground.id, x: p.x + p.w / 2, y: p.y, big });
+  } else if (res.landed) {
     if (!wasGrounded) w.emit({ t: 'land', x: p.x + p.w / 2, y: p.y, impact: fallSpeed });
     p.vy = 0;
     p.grounded = true;

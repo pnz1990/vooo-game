@@ -7,7 +7,7 @@ export type Sfx =
   | 'shockwave' | 'explode' | 'missile' | 'throw' | 'gate' | 'slip' | 'crumble' | 'barrelSpawn'
   | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
-  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing';
+  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring';
 
 export interface PlayOpts {
   pan?: number;
@@ -536,6 +536,23 @@ export const RECIPES: Record<Sfx, Recipe> = {
       tone(v, { dur: 0.06, f: 1600 * p, f1: 500 * p, type: 'sine', gain: 0.3, a: 0.001 });
       noise(v, { dur: 0.1, gain: 0.2, type: 'highpass', f: 2500, a: 0.001 });
       [91, 86, 79].forEach((m, i) => note(v, 'celesta', m, 0.05 + i * 0.05, 0.3, 0.25, p));
+    },
+  },
+  boing: {
+    gain: 0.9, jitter: 0.04, gap: 0.06, rev: 0.2,
+    play(v, p) {
+      // a soft marshmallow cushion: a squishy thump and a wobbling rise
+      tone(v, { dur: 0.08, f: 110 * p, f1: 70 * p, type: 'sine', gain: 0.25, a: 0.002 });
+      tone(v, { dur: 0.34, f: 220 * p, f1: 520 * p, fc: (x) => 1 + 0.06 * Math.sin(x * 70) * (1 - x), type: 'triangle', gain: 0.14, a: 0.01 });
+    },
+  },
+  spring: {
+    gain: 1.0, jitter: 0.03, gap: 0.06, rev: 0.25,
+    play(v, p) {
+      // a coiled spring: a metal twang sweeping up, and a whoosh
+      tone(v, { dur: 0.42, f: 180 * p, f1: 900 * p, fc: (x) => 1 + 0.12 * Math.sin(x * 120) * (1 - x), type: 'sawtooth', gain: 0.07, lp: 2400, q: 3, a: 0.002 });
+      tone(v, { dur: 0.3, f: 360 * p, f1: 1400 * p, type: 'sine', gain: 0.12, a: 0.004 });
+      noise(v, { dur: 0.3, gain: 0.12, f: 900, f1: 4200, q: 1.2, a: 0.02, pink: true });
     },
   },
   tripleJump: {

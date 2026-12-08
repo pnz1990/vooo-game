@@ -52,6 +52,7 @@ export class LevelBuilder {
       arena: { x0: meta.length - 1200, x1: meta.length - 300, respawnX: meta.length - 1100 },
       goal: { x: meta.length - 160, y: 0 },
       signs: [],
+      springs: [],
     };
   }
 
@@ -132,6 +133,18 @@ export class LevelBuilder {
   /** Moving platform: (ax, ay) and (bx, by) are the top-center of the platform at each end. */
   path(ax: number, ay: number, bx: number, by: number, period: number, phase = 0, w = 110, style: MoverDef['style'] = 'raft'): this {
     this.def.movers.push({ id: this.nextId++, w, h: 18, path: { ax, ay, bx, by, period, phase }, style });
+    return this;
+  }
+
+  /** A marshmallow cushion with its top at `top`: one-way, it bounces Vooo back up. */
+  bouncy(x: number, top: number, w: number): this {
+    this.collider('bouncy', x, top - 24, w, 24, true);
+    return this;
+  }
+
+  /** A spring trap standing on the surface at `top`. */
+  spring(x: number, top = 0): this {
+    this.def.springs.push({ x: x - 20, y: top, w: 40 });
     return this;
   }
 

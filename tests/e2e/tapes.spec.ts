@@ -19,7 +19,7 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
     expect(expected.complete).toBe(true);
     expect(expected.hits).toBe(0);
     // every boss leaves a Heart Container and the tape collects it on the way to the flag
-    expect(expected.maxHearts).toBe(4);
+    expect(expected.maxHearts).toBe(getLevel(level).bosses.length ? 4 : 3);
 
     await boot(page);
     const result = await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), tape);
@@ -34,6 +34,7 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
     const found = w.s.itemsFound;
     expect(Object.entries(st.items).filter(([, v]) => v).map(([k]) => k)).toEqual(found);
     expect(st.bells).toEqual(w.s.bells.map((b) => b.rung));
+    if (level === 7) expect(found).toEqual(['bubble']);
     if (level === 3) {
       expect(found).toEqual(['slingshot']);
       expect(st.bells.every(Boolean)).toBe(true);

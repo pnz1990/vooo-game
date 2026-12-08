@@ -159,3 +159,75 @@ export function paintStickySplat(): HTMLCanvasElement {
     for (const [x, r] of [[18, 3], [40, 4], [58, 2.6]] as [number, number][]) gloss(ctx, x, 8, r, r * 0.55, 0, 0.8);
   });
 }
+
+/** Jumping Mallo. Canvas 50 x 50, feet line at y = 48: a soft marshmallow with toasted edges. */
+export function paintMallo(face: FruitFace): HTMLCanvasElement {
+  return paintWorld(50, 50, (ctx) => {
+    // a squat rounded cylinder: the top face and the side
+    ctx.beginPath();
+    ctx.moveTo(5, 14);
+    ctx.lineTo(5, 40);
+    ctx.quadraticCurveTo(25, 52, 45, 40);
+    ctx.lineTo(45, 14);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 10, 0, 48, [[0, '#ffffff'], [0.6, '#fbeef4'], [1, '#d8c4dc']]), undefined, 1.6);
+    ellipse(ctx, 25, 14, 20, 8);
+    fillOutline(ctx, radial(ctx, 20, 11, 1, 22, [[0, '#ffffff'], [0.7, '#fff4f8'], [1, '#f0c8d8']]), undefined, 1.4);
+    // toasted rim
+    ctx.strokeStyle = 'rgba(214,150,110,0.55)';
+    ctx.lineWidth = 2.4;
+    ellipse(ctx, 25, 14, 18.5, 7);
+    ctx.stroke();
+    gloss(ctx, 13, 24, 3, 7, 0, 0.6);
+    paintFace(ctx, { cx: 25, cy: 30, scale: 0.95, face, look: 0.5, mouth: 'smirk' });
+  });
+}
+
+/** A marshmallow cushion platform. Canvas (w + 16) x 40, top surface at y = 8. */
+export function paintCushion(w: number): HTMLCanvasElement {
+  return paintWorld(w + 16, 40, (ctx) => {
+    const x0 = 8;
+    // a row of puffy pillows, the middle ones slightly taller
+    const n = Math.max(2, Math.round(w / 46));
+    for (let i = n - 1; i >= 0; i--) {
+      const cx = x0 + ((i + 0.5) / n) * w;
+      const rw = w / n / 2 + 8;
+      ellipse(ctx, cx, 22, rw, 15);
+      fillOutline(ctx, radial(ctx, cx - rw * 0.3, 14, 1, rw * 1.3, [[0, '#ffffff'], [0.55, '#ffe4f0'], [1, '#e0a8c8']]), undefined, 1.4);
+    }
+    // a pink band of candy sugar along the base
+    ctx.fillStyle = 'rgba(255,140,190,0.35)';
+    ctx.fillRect(x0, 30, w, 4);
+    for (let i = 0; i < n; i++) gloss(ctx, x0 + ((i + 0.35) / n) * w, 15, 7, 3, -0.2, 0.75);
+  });
+}
+
+/** A spring trap: a candy-striped coil under a pad. Canvas 48 x 40, base at y = 38. */
+export function paintSpring(compressed: boolean): HTMLCanvasElement {
+  return paintWorld(48, 40, (ctx) => {
+    const top = compressed ? 22 : 8;
+    // base plate
+    ctx.beginPath();
+    ctx.roundRect(6, 33, 36, 6, 2);
+    fillOutline(ctx, linear(ctx, 0, 33, 0, 39, [[0, '#c8c8e0'], [1, '#6a6a90']]), undefined, 1.2);
+    // coil
+    ctx.lineCap = 'round';
+    const turns = 4;
+    for (let i = 0; i < turns; i++) {
+      const y0 = 33 - (i / turns) * (33 - top - 5);
+      const y1 = 33 - ((i + 1) / turns) * (33 - top - 5);
+      ctx.strokeStyle = i % 2 ? '#ffffff' : '#ff5a9a';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(12, y0);
+      ctx.quadraticCurveTo(24, y0 - 4, 36, (y0 + y1) / 2);
+      ctx.quadraticCurveTo(24, y1 + 2, 12, y1);
+      ctx.stroke();
+    }
+    // pad
+    ctx.beginPath();
+    ctx.roundRect(4, top, 40, 7, 3);
+    fillOutline(ctx, linear(ctx, 0, top, 0, top + 7, [[0, '#ffd0e8'], [1, '#e04a8a']]), undefined, 1.4);
+    gloss(ctx, 14, top + 2, 6, 1.6, 0, 0.8);
+  });
+}

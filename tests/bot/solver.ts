@@ -152,9 +152,10 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     // a rung bell opens the way on: worth more than any distance gained before it
     let rung = 0;
     for (const b of s.bells) if (b.rung) rung++;
-    const gear = rung * 1200 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0);
+    const gear = rung * 1200 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
-    if (!hasBosses || s.arenaCleared) return 4e6 + p.x + p.y * 0.02;
+    if (s.arenaCleared && hasBosses) return 4e6 + p.x + p.y * 0.02;
+    if (!hasBosses) return 4e6 + p.x + p.y * 0.02 + gear;
     if (!s.arenaActive) return p.x + p.y * 0.02 + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
@@ -186,7 +187,7 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     k += alive;
     for (const c of s.crumbles) k += c.stage[0];
     // equipment and bells change what is reachable: never merge states that differ in them
-    k += `${s.abilities.slingshot ? 'S' : ''}${s.abilities.tripleJump ? 'T' : ''}${s.bells.map((b) => (b.rung ? 1 : 0)).join('')}${s.pebbles.length}${s.cutscene ? 'C' : ''}`;
+    k += `${s.abilities.slingshot ? 'S' : ''}${s.abilities.tripleJump ? 'T' : ''}${s.abilities.bubble ? 'B' : ''}${s.bells.map((b) => (b.rung ? 1 : 0)).join('')}${s.pebbles.length}${s.cutscene ? 'C' : ''}`;
     if (s.arenaActive) {
       for (const b of s.bosses) k += `|${Math.round(b.x / 8)},${Math.round(b.y / 8)},${b.hp},${b.mode[0]}`;
       k += `|${s.rng}`;
