@@ -82,13 +82,13 @@ export const LOOKS: Record<ThemeId, Look> = {
     // (no rock ceiling: the volcano's flanks are open to the sky)
   },
   grove: {
-    rays: 0.5,
+    rays: 0.3,
     rayColor: '#ffe6f6',
     rayCount: 5,
     raySource: [0.66, 1.35],
-    haze: '#b89ad8',
-    hazeFar: 0.12,
-    mist: 0.45,
+    haze: '#a898d0',
+    hazeFar: 0.06,
+    mist: 0.2,
     mistColor: '#e8d0f4',
     shadow: '#0e0820',
     rim: '#ffd6f0',
@@ -100,7 +100,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     bokeh: 1,
     bokehColor: '#ffd0f0',
     foreground: 'grove',
-    canopy: { shadow: '#2a1040', lit: '#c870b0' },
+    // (no canopy framing the top: the orchard islands float in open sky)
   },
   peak: {
     rays: 0.35,

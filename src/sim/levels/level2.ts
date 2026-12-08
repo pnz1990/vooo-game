@@ -1,388 +1,449 @@
 import { LevelBuilder } from './builder';
-import { terrainKit } from './kit';
+import { terrainKit, type P } from './kit';
 
-// Level 2: Strawblaze Volcano. A long climb across the flanks of a smoking volcano, about eighty
-// thousand units in ten regions: ember foothills, a canyon of lava pools under a high rim, basalt
-// steps, a lava tube running under a hill (with a gate deep inside), geyser fields where hot vents
-// lift you between mesas, a lake of lava crossed on swinging and drifting rocks, the ash ridge
-// whose seed switch opens the lava tube's gate, the magma lake's high and low roads, the climb to
-// the crater rim, and the caldera where the Speedy Strawberry Triplets wait.
+// Level 2: Strawblaze Volcano. Not a walk across a volcano but a way *into* one, then over it.
 //
-// The main way through is always open with running and jumping. The rim road, the tube, the
-// vents' high roads, the crater perch and the gated chamber are there to be found.
+//  A. Cinder Slopes: a short scree approach to the mountain's foot. The Smelter Gate into the
+//     mountain is held by two seals: one in a cellar under the cinder hill (in by a burrow), one
+//     high on the mountain's face (up a hot vent).
+//  B. The Magma Halls: a dungeon of three storeys climbed in switchbacks. The lowest hall runs east
+//     over lava to a dead vent; its valve is in the nook beyond. The middle hall runs back west,
+//     its broken floor dropping you down again if you miss; the top hall runs east to the forge,
+//     where a chimney vent leads out onto the mountain. Behind a bell-sealed gate (a slingshot
+//     shot, on a later visit) the forge vault keeps a Star Seed. From the chimney you may walk back
+//     west over the whole mountain to its summit, and drop down its face to where you began.
+//  C. The Steam Shoulder: high on the mountainside, a lava lake crossed on drifting basalt, with a
+//     vent up to a mesa (and a mesa above that, for Wind Boots).
+//  D. The Obsidian Mine: cramped tunnels around a hub. The Crucible Gate needs three seals: one at
+//     the end of the upper gallery, one in the sump under the hub, one on a crumbling perch.
+//  E. The Crater: up the rim over lava falls, then down into the caldera where the Speedy
+//     Strawberry Triplets wait.
 
 export function level2() {
   const b = new LevelBuilder({
     id: 2,
     name: 'Strawblaze Volcano',
-    subtitle: 'Run fast and mind the lava',
+    subtitle: 'Into the mountain and over the top',
     theme: 'ridge',
-    length: 80200,
+    length: 51400,
     enemySpeed: 70,
     seed: 2202,
   });
-  const { roll, flat, cliff, lavaPit, float, floatRoll, gy, fy, near, foe, trail, arc, chestAt, finish } = terrainKit(b);
+  const k = terrainKit(b);
+  b.checkpointsInOrder();
+  const { roll, flat, cliff, lavaPit, float, floatRoll, gy, fy, foe, trail, arc, chestAt, to, walk } = k;
+  const g = (x: number) => Math.round(gy(x));
 
-  // ================================================================== 1. Ember Foothills (0 - 8400)
+  // ================================================================== A. Cinder Slopes (0 - 9000)
   b.spawn(140);
   b.sign(300, 'move');
   flat(700);
-  roll(2300, 40, 24, 1.5);
-  b.sign(2100, 'lava', Math.round(gy(2100)));
-  lavaPit(2520, 40);
-  roll(3800, 90, 26, 1);
-  flat(4100);
-  b.sign(3960, 'double', 90);
-  cliff(230);
-  roll(5600, 250, 20, 1.5);
-  roll(6800, 30, 18, 1);
-  lavaPit(7040, 30);
-  roll(7600, 0, 10, 0.5);
-  flat(8400);
-  trail(800, 2000, 9);
-  foe(1500);
-  arc(2280, 2560, 5, 100);
-  foe(2900);
-  trail(2700, 3700, 7);
-  // a bounce mushroom up to a basalt shelf
-  b.bouncy(3200, Math.round(gy(3250)) + 50, 100);
-  const shelf = floatRoll(3350, 4000, 400, 420, 360, 8);
-  trail(3400, 3950, 5, 40, shelf);
-  b.heart(3700, Math.round(fy(shelf, 3700)) + 70);
-  trail(4200, 5500, 9);
-  foe(4700);
-  foe(5300, undefined, 1);
-  trail(5700, 6700, 7);
-  foe(6550);
-  arc(6780, 7060, 5, 100);
-  trail(7200, 7700, 4);
-  b.checkpoint(8000);
+  roll(1900, -30, 18, 1);
+  b.sign(1760, 'lava', g(1760));
+  lavaPit(2130, -30);
+  roll(3000, 30, 14, 1);
+  flat(3300);
+  // the fork: a low road over two lava pools, or a bounce up to the basalt shelf above them
+  lavaPit(3540, 30);
+  roll(4000, 10, 10);
+  lavaPit(4250, 10);
+  roll(4700, 80, 12, 1);
+  flat(4900);
+  b.sign(4800, 'double', 80);
+  cliff(250);
+  roll(5300, 270, 8);
+  cliff(400);
+  flat(5500);
+  // the cinder hill: hollow, with a cellar under its crown
+  cliff(0);
+  flat(6300);
+  cliff(400);
+  flat(6500);
+  roll(7100, 140, 10, 1);
+  roll(7700, 0, 8);
+  flat(9900);
 
-  // ================================================================== 2. Lava Falls Canyon (8400 - 16400)
-  // the low road runs along the canyon floor from pool to pool; a hot vent lifts you to the rim
-  roll(9200, -60, 0);
-  flat(9500);
-  lavaPit(9740, -60);
-  roll(10600, -40, 12, 1);
-  lavaPit(10960, -40);
-  b.crumble(10720, -20, 120);
-  roll(12000, -70, 14, 1);
-  lavaPit(12230, -70);
-  roll(13200, -50, 12);
-  lavaPit(13440, -50);
-  roll(14600, -20, 16, 1);
-  roll(15600, 60, 14, 1);
-  flat(16400);
-  trail(8600, 9150, 5);
-  foe(9300, undefined, 1);
-  arc(9480, 9760, 5, 100);
-  trail(9900, 10500, 5);
-  foe(10200);
-  arc(10580, 10980, 6, 120);
-  trail(11100, 11900, 6);
-  foe(11500, undefined, 1);
-  arc(11980, 12250, 5, 100);
-  trail(12400, 13100, 6);
-  foe(12800);
-  arc(13180, 13460, 5, 100);
-  trail(13600, 15400, 12);
-  foe(14100);
-  foe(15000, undefined, 1);
-  // the rim road
-  b.updraft(9280, -60, 420);
-  const rimA = floatRoll(9450, 11000, 330, 350, 290, 14);
-  b.plat(11120, 380, 120);
-  const rimB = floatRoll(11300, 13000, 360, 340, 300, 14);
-  const rimC = floatRoll(13200, 14500, 330, 290, 250, 14);
-  trail(9500, 10950, 10, 40, rimA);
-  foe(10300, rimA);
-  trail(11350, 12950, 10, 40, rimB);
-  foe(11800, rimB, 1);
-  trail(13250, 14450, 8, 40, rimC);
-  foe(13900, rimC);
-  // a Star Seed on a perch above the rim, off a bounce mushroom
-  b.bouncy(12450, Math.round(fy(rimB, 12500)) + 50, 100);
-  const perch = floatRoll(12620, 12900, 640, 640, 610, 0);
-  trail(12650, 12870, 3, 40, perch);
-  b.starSeed(12880, fy(perch, 12880) + 90);
-  b.checkpoint(16100, 60);
-
-  // ================================================================== 3. Basalt Steps (16400 - 24400)
-  cliff(170);
-  flat(16900);
-  cliff(280);
-  flat(17500);
-  cliff(170);
-  flat(18100);
-  cliff(300);
-  roll(19400, 320, 12);
-  lavaPit(19650, 300);
-  flat(20400);
-  cliff(180);
-  flat(21000);
-  cliff(60);
-  roll(22600, 40, 20, 1);
-  lavaPit(22840, 40);
-  roll(23600, 20, 10);
-  flat(24400);
-  trail(16450, 16850, 3);
-  trail(16950, 17450, 4);
-  foe(17200);
-  trail(17550, 18050, 4);
-  trail(18150, 19300, 8);
-  foe(18700);
-  chestAt(19100, { coins: 15 });
-  arc(19380, 19670, 5, 100);
-  trail(19800, 20350, 4);
-  foe(20100, undefined, 1);
-  trail(20450, 20950, 4);
-  trail(21100, 22500, 10);
-  foe(21600);
-  foe(22200, undefined, 1);
-  arc(22580, 22860, 5, 100);
-  trail(23000, 23500, 4);
-  b.checkpoint(24100, 20);
-
-  // ================================================================== 4. The Lava Tube (24400 - 32400)
-  // the tube runs under a whole hill; its far end is the ground rising, so it has one way in
-  roll(25000, 0);
-  roll(26600, -40, 10, 1);
-  roll(29600, -40, 14, 1.5);
-  flat(30400);
-  cliff(330);
-  roll(31400, 40, 8, 0.5);
-  flat(32400);
-  const hill = float(
+  trail(800, 1800, 7);
+  foe(1300);
+  arc(1880, 2180, 5, 100);
+  trail(2300, 2900, 5);
+  foe(2700, undefined, 1);
+  // low road
+  arc(3280, 3560, 5, 100);
+  foe(3800);
+  arc(3990, 4270, 5, 100);
+  // high road: bounce up to the shelf
+  b.bouncy(3180, g(3230) + 50, 100);
+  const shelf = floatRoll(3330, 4650, 380, 360, 320, 8);
+  trail(3380, 4600, 9, 40, shelf);
+  b.heart(4400, Math.round(fy(shelf, 4400)) + 70);
+  trail(4950, 5250, 3);
+  foe(5150, undefined, 1);
+  trail(5350, 5480, 2);
+  // the cellar: the hill's crown is a lid over it, and a burrow on top leads in
+  const lid = float(
     [
-      [25000, 200],
-      [25400, 290],
-      [25800, 380],
-      [26200, 460],
-      [26600, 520],
-      [27000, 550],
-      [27400, 560],
-      [27800, 556],
-      [28200, 540],
-      [28600, 500],
-      [29000, 440],
-      [29400, 390],
-      [29900, 350],
-      [30400, 330],
+      [5500, 400],
+      [6330, 400],
     ],
     170,
   );
-  b.cave(25000, 30400, 170);
-  b.plat(24760, 120, 150);
-  trail(24800, 24900, 2, 170);
-  // over the top
-  trail(25100, 26400, 10, 40, hill);
-  foe(26300, hill);
-  foe(27700, hill, 1);
-  b.bouncy(27150, Math.round(fy(hill, 27200)) + 50, 100);
-  const spire = floatRoll(27350, 27750, 860, 860, 830, 0);
-  trail(27380, 27720, 4, 40, spire);
-  trail(28300, 30300, 12, 40, hill);
-  foe(29200, hill);
-  // inside: the glowing tube, a chest, and a gated chamber at the far end
-  trail(25300, 26400, 8, 30);
-  foe(26100);
-  foe(27500, undefined, 1);
-  trail(26800, 28200, 10, 30);
-  chestAt(28400, { coins: 20 });
-  foe(28900);
-  b.starSeed(30100, gy(30100) + 104);
-  trail(30000, 30300, 3, 30);
-  // down the far side
-  trail(30500, 31300, 6);
-  foe(31800);
-  b.checkpoint(32100, 40);
+  b.cave(5500, 6330, 170);
+  trail(5600, 6250, 6, 40, lid);
+  foe(6000, lid);
+  b.burrows(5420, 400, 5620, 0);
+  const gateA = b.gate(9150, 0, 70, 300);
+  b.seal(6180, 0, gateA);
+  trail(5750, 6050, 4);
+  chestAt(5820, { coins: 15 });
+  trail(6550, 7000, 4);
+  foe(7760);
+  trail(7200, 7650, 4);
+  // the face of the mountain: a vent up to two ledges, the second with the other seal
+  b.updraft(7900, 0, 520);
+  const ledge1 = floatRoll(8020, 8380, 560, 560, 500, 0);
+  const ledge2 = floatRoll(8460, 8920, 760, 760, 700, 4);
+  b.seal(8820, Math.round(fy(ledge2, 8820)), gateA);
+  trail(8060, 8340, 3, 40, ledge1);
+  trail(8500, 8740, 3, 40, ledge2);
+  b.heart(8600, Math.round(fy(ledge2, 8600)) + 70);
+  trail(7800, 8000, 2, 120);
+  foe(8500);
 
-  // ================================================================== 5. Geyser Fields (32400 - 40400)
-  roll(33400, 60, 20, 1);
-  lavaPit(33640, 60);
-  roll(34900, 140, 24, 1);
-  lavaPit(35140, 120);
-  roll(36200, 120, 20, 1);
-  lavaPit(36700, 80);
-  b.path(36260, 170, 36640, 170, 3.6, 0, 120, 'raft');
-  roll(38000, 40, 26, 1.5);
-  lavaPit(38240, 30);
-  roll(39600, 0, 16, 1);
-  flat(40400);
-  b.updraft(32900, Math.round(gy(32900)), 420);
-  b.updraft(34400, Math.round(gy(34400)), 420);
-  b.updraft(37400, Math.round(gy(37400)), 420);
-  // high gem roads ride the hot air between the mesas
-  trail(32700, 33350, 5, 240);
-  trail(33700, 34850, 8, 240);
-  trail(35200, 36150, 7, 240);
-  trail(36800, 37900, 8, 240);
-  trail(32500, 33300, 6);
-  arc(33380, 33660, 5, 100);
-  trail(33800, 34800, 7);
-  foe(34000);
-  arc(34880, 35160, 5, 100);
-  trail(35300, 36100, 6);
-  foe(35700, undefined, 1);
-  arc(36180, 36720, 6, 120, 80);
-  trail(36900, 37900, 7);
-  foe(37200);
-  arc(37980, 38260, 5, 100);
-  trail(38400, 39500, 8);
-  foe(38800);
-  foe(39300, undefined, 1);
-  b.checkpoint(40200);
+  // ================================================================== B. The Magma Halls (9000 - 22000)
+  // The whole mountain from here to 22000 is hollow: a dark hall behind everything up to 1140.
+  b.cave(9000, 22000, 1140);
+  // the mountain itself: a pillar of rock over the gate, and its great back above the halls
+  float(
+    [
+      [9000, 1140],
+      [9700, 1140],
+    ],
+    300,
+  );
+  const crest: P[] = [];
+  for (let x = 9000; x <= 20600; x += 200) {
+    const u = (x - 9000) / 11600;
+    crest.push([x, Math.round(1300 + 420 * Math.sin(Math.PI * Math.min(1, u * 1.15)) + 18 * Math.sin(x * 0.004))]);
+  }
+  const back = float(crest, 1140);
+  const backEast = floatRoll(20800, 22000, 1420, 1420, 1140, 0);
 
-  // ================================================================== 6. Obsidian Crossing (40400 - 48400)
-  // a lake of lava, crossed on a swinging rock, a drifting raft and crumbling stones
+  // --- the lowest hall, east over lava to the dead vent
+  b.checkpoint(9450);
+  roll(10000, 0, 6);
+  lavaPit(10240, 0);
+  roll(11000, 20, 8, 1);
+  flat(11450);
+  b.sign(11300, 'hook', 20);
+  lavaPit(12050, 20);
+  b.swing(11640, 290, 130, 0.7, 1.6, 0, 100, 'hook');
+  b.swing(11870, 290, 130, 0.7, 1.6, 1.6, 100, 'hook');
+  roll(13000, 0, 8, 1);
+  b.sign(12850, 'crumble', 0);
+  lavaPit(13700, 0);
+  b.crumble(13150, 30, 110);
+  b.crumble(13400, 40, 110);
+  roll(14600, 30, 10, 1);
+  roll(15300, 0, 6);
+  flat(16100);
+  // the east wall of the halls, up to the top storey
+  cliff(840);
+  flat(16700);
+  trail(9600, 9950, 4);
+  foe(9800, undefined, 1);
+  arc(9990, 10260, 5, 100);
+  trail(10400, 10950, 5);
+  foe(10700);
+  b.coin(11640, 230);
+  b.coin(11870, 230);
+  trail(12100, 12900, 6);
+  foe(12500, undefined, 1);
+  arc(13000, 13700, 6, 120);
+  trail(13800, 15200, 10);
+  foe(14200);
+  foe(13900, undefined, 1);
+  // the dead vent, and its valve in the nook beyond it
+  const valve1 = b.mechanism(15550, 0);
+  b.updraft(15550, 0, 500, 110, valve1);
+  b.seal(15980, 0, valve1);
+  chestAt(15720, { coins: 10 });
+  trail(15700, 15950, 3, 70);
+
+  // --- the middle hall, back west; its floor is broken in two places
+  const midE = floatRoll(12720, 15350, 420, 420, 300, 0);
+  const midW = floatRoll(11420, 12480, 420, 420, 300, 10);
+  const midW2 = floatRoll(9700, 11200, 420, 420, 300, 10);
+  b.checkpoint(15000, fy(midE, 15000));
+  trail(14900, 13000, 12, 40, midE);
+
+  arc(12470, 12730, 5, 90, 40);
+  foe(12000, midW);
+  trail(12400, 11500, 6, 40, midW);
+  arc(11190, 11430, 5, 90, 40);
+  trail(11150, 10300, 6, 40, midW2);
+  foe(10600, midW2);
+  // the vent up to the top hall, at the west end
+  b.updraft(9950, Math.round(fy(midW2, 9950)), 520);
+
+  // --- the top hall, east to the forge
+  const topW = floatRoll(10200, 13900, 840, 840, 720, 0);
+  const topE = floatRoll(14400, 16130, 840, 840, 720, 10);
+  b.checkpoint(10500, fy(topW, 10500));
+  trail(10700, 13800, 18, 40, topW);
+
+  foe(12600, topW, 1);
+  foe(13400, topW);
+  b.swing(14150, 1130, 130, 0.75, 1.5, 0.4, 100, 'hook');
+  for (const x of [14020, 14150, 14280]) b.coin(x, 1060);
+  trail(14500, 16050, 10, 40, topE);
+  foe(15300, topE);
+  roll(17000, 840, 12, 1);
+  roll(18000, 860, 14, 1);
+  lavaPit(18240, 860);
+  roll(19200, 840, 10, 1);
+  flat(22000);
+  b.checkpoint(16450, 840);
+  trail(16300, 17900, 10);
+  foe(17200);
+  foe(17800, undefined, 1);
+  arc(17980, 18260, 5, 100);
+  trail(18400, 19100, 5);
+  foe(18800);
+  trail(19300, 20500, 8);
+  foe(19600, undefined, 1);
+  // the forge chimney: a vent up through a gap in the mountain's back, out into the open
+  b.updraft(20700, 840, 640);
+  // the vault: a slingshot seal (rung from the hall, on a later visit) opens it
+  const vault = b.gate(21280, 840, 60, 300);
+  b.bellSeal(20980, 1060, vault);
+  b.starSeed(21800, 940);
+  chestAt(21500, { coins: 25 });
+  trail(21420, 21700, 3, 50);
+
+  // --- over the top: the mountain's back, west to the summit (and the drop down its face)
+  b.checkpoint(20950, fy(backEast, 20950));
+  trail(20400, 15400, 18, 40, back);
+  b.starSeed(15200, Math.round(fy(back, 15200)) + 110);
+  b.heart(12800, Math.round(fy(back, 12800)) + 70);
+  foe(17600, back);
+  foe(13600, back, 1);
+  trail(21000, 21900, 6, 40, backEast);
+
+  // ================================================================== C. The Steam Shoulder (22000 - 31000)
+  cliff(1400);
+  flat(22600);
+  roll(23200, 1200, 10, 1);
+  lavaPit(23440, 1200);
+  roll(23900, 1150, 6);
+  // the lava lake: drifting basalt rafts across, or a vent up to the mesas above
+  b.sign(23800, 'raft', 1150);
+  lavaPit(25700, 1150);
+  flat(26100);
+  b.path(24060, 1160, 24420, 1160, 3.4, 0, 120, 'raft');
+  b.path(24600, 1190, 25000, 1190, 3.6, 1.2, 120, 'raft');
+  b.crumble(25200, 1180, 110);
+  b.crumble(25420, 1170, 110);
+  roll(26500, 1200, 10, 1);
+  roll(27500, 1300, 14, 1);
+  flat(27800);
+  cliff(1060);
+  roll(28800, 1040, 10, 1);
+  lavaPit(29040, 1040);
+  roll(29600, 1000, 8);
+  cliff(800);
+  roll(30600, 760, 10, 1);
+  cliff(600);
+  flat(31900);
+  b.checkpoint(22300, 1400);
+  trail(22100, 23100, 7);
+  foe(22520);
+  arc(23180, 23460, 5, 100);
+  foe(23650, undefined, 1);
+  for (const x of [24120, 24240, 24360]) b.coin(x, 1240);
+  for (const x of [24660, 24800, 24940]) b.coin(x, 1270);
+  // the vent and the mesas
+  b.updraft(23750, g(23750), 420);
+  const mesa = floatRoll(23900, 24700, 1560, 1580, 1490, 8);
+  trail(23950, 24650, 6, 40, mesa);
+  b.heart(24500, Math.round(fy(mesa, 24500)) + 70);
+  const crown = floatRoll(24950, 25700, 1880, 1880, 1820, 4);
+  b.starSeed(25500, Math.round(fy(crown, 25500)) + 100);
+  b.chest(25100, Math.ceil(Math.max(fy(crown, 25100), fy(crown, 25160))), { coins: 20 });
+  trail(25000, 25450, 4, 40, crown);
+  b.checkpoint(25950, gy(25950));
+  trail(25800, 27700, 13);
+  foe(26400, undefined, 1);
+  foe(27000);
+  trail(27850, 28700, 6);
+  foe(28300);
+  arc(28780, 29060, 5, 100);
+  trail(29100, 29500, 4);
+  trail(29700, 30500, 6);
+  foe(30200, undefined, 1);
+  trail(30700, 31300, 5);
+
+  // ================================================================== D. The Obsidian Mine (31400 - 40400)
+  // cramped tunnels around a hub; the Crucible Gate at 37600 needs three seals
+  b.cave(31400, 34950, 1000);
+  b.cave(34950, 37300, 1200);
+  b.cave(37300, 40400, 1000);
+  floatRoll(31400, 34950, 1150, 1300, 1000, 24, 200);
+  floatRoll(34950, 37300, 1320, 1340, 1200, 16, 200);
+  floatRoll(37300, 40400, 1300, 1100, 1000, 24, 200);
+  roll(33000, 600, 8);
+  roll(34800, 620, 10, 1);
+  flat(35000);
+  // under the hub floor, the sump
+  cliff(300);
+  flat(36600);
+  cliff(620);
+  flat(37200);
+  roll(40400, 600, 10, 1.5);
+  // the upper gallery: a tunnel over the west tunnel, reached by a vent at the hub
+  const gallery = floatRoll(31900, 34700, 820, 820, 760, 6);
+  const hub = float(
+    [
+      [35000, 620],
+      [36630, 620],
+    ],
+    520,
+  );
+  const crucible = b.gate(37600, 600, 70, 400);
+  b.checkpoint(31700, 600);
+  b.sign(32000, 'down', 600);
+  trail(31800, 34700, 18);
+  foe(32600);
+  foe(33600, undefined, 1);
+  foe(34400);
+  b.updraft(34830, g(34830), 260, 100);
+  trail(34650, 32100, 14, 40, gallery);
+
+  b.seal(32000, Math.round(fy(gallery, 32000)), crucible);
+  // the sump, by burrow from the hub
+  b.burrows(35150, 620, 35200, 300);
+  b.seal(36400, 300, crucible);
+  trail(35300, 36300, 6);
+  chestAt(35700, { heart: true });
+  // the perch: a high ledge in the hub, up crumbling steps
+  b.crumble(36060, 760, 100);
+  const perch = floatRoll(36300, 36580, 880, 880, 840, 0);
+  b.seal(36480, Math.round(fy(perch, 36480)), crucible);
+  b.checkpoint(35500, 620);
+  trail(35300, 35900, 4, 40, hub);
+
+  trail(37700, 40300, 16);
+  foe(38200);
+  foe(38900, undefined, 1);
+  foe(39600);
+
+  // ================================================================== E. The Crater (40400 - 51400)
+  cliff(780);
   flat(41000);
-  lavaPit(41500, 0);
-  b.swing(41250, 470, 300, 0.75, 1.5, 0, 110, 'hook');
-  roll(42000, 30, 8);
-  lavaPit(42600, 30);
-  b.path(42080, 100, 42520, 100, 3.4, 0, 120, 'raft');
-  roll(43200, 60, 10);
-  lavaPit(43620, 40);
-  b.crumble(43300, 70, 100);
-  b.crumble(43470, 80, 100);
-  roll(44600, 60, 14);
-  lavaPit(44850, 60);
-  roll(46000, 20, 16);
-  lavaPit(46260, 20);
-  roll(47400, 0, 14);
-  flat(48400);
-  trail(40500, 40950, 4);
-  arc(41020, 41480, 6, 150, 60);
-  trail(41600, 41950, 3);
-  arc(42020, 42580, 7, 120, 70);
-  trail(42700, 43150, 4);
-  foe(42900);
-  arc(43220, 43600, 5, 120, 50);
-  trail(43700, 44500, 6);
-  foe(44100, undefined, 1);
-  arc(44580, 44870, 5, 100);
-  trail(45000, 45900, 7);
-  foe(45500);
-  arc(45980, 46280, 5, 100);
-  trail(46400, 47300, 7);
-  foe(46900, undefined, 1);
-  b.checkpoint(48100);
-
-  // ================================================================== 7. Ash Ridge (48400 - 56400)
-  roll(50400, 420, 20, 1);
-  roll(53000, 480, 30, 2);
-  roll(55000, 0, 14, 1);
-  flat(56400);
-  trail(48500, 50300, 12);
-  for (const x of [49300, 50600, 51200, 52400, 53500, 54400]) foe(x, undefined, x % 2 ? 1 : -1);
-  trail(50500, 52900, 16);
-  trail(53100, 54900, 12);
-  // the seed switch on the crest opens the gate in the lava tube; a burrow beside it leads down
-  // into the tube (and back up again)
-  b.switchGate(51500, Math.round(gy(51500)), 29700, -40, 40, 210);
-  b.burrows(51900, Math.round(gy(51900)), 29250, gy(29250));
-  b.checkpoint(56100);
-
-  // ================================================================== 8. Magma Lake (56400 - 64400)
-  roll(57000, 0, 0);
-  lavaPit(57260, 0);
-  roll(58600, 30, 20, 1);
-  lavaPit(58850, 30);
-  roll(60200, 10, 20, 1);
-  lavaPit(60700, 10);
-  b.crumble(60340, 40, 100);
-  b.crumble(60500, 50, 100);
-  roll(62000, 40, 20, 1);
-  lavaPit(62250, 40);
-  roll(63400, 0, 14, 1);
-  flat(64400);
-  // the low road
-  for (const x of [57600, 58200, 59200, 59800, 61000, 61600, 62800, 63300]) foe(x, undefined, x % 1000 < 500 ? 1 : -1);
-  trail(56500, 56950, 4);
-  arc(56980, 57280, 5, 100);
-  trail(57400, 58500, 8);
-  arc(58580, 58870, 5, 100);
-  trail(59000, 60100, 8);
-  arc(60220, 60680, 6, 120, 60);
-  trail(60800, 61900, 8);
-  arc(61980, 62270, 5, 100);
-  trail(62400, 63300, 6);
-  // the high road on floating rocks
-  b.bouncy(56700, 50, 100);
-  const hr1 = floatRoll(56900, 58400, 300, 320, 260, 18);
-  b.plat(58540, 350, 120);
-  const hr2 = floatRoll(58800, 60500, 320, 300, 260, 16);
-  b.plat(60640, 330, 110);
-  const hr3 = floatRoll(60850, 62300, 300, 280, 240, 16);
-  trail(56950, 58350, 9, 40, hr1);
-  foe(57700, hr1);
-  trail(58850, 60450, 10, 40, hr2);
-  foe(59700, hr2, 1);
-  b.heart(60100, Math.round(fy(hr2, 60100)) + 60);
-  trail(60900, 62250, 9, 40, hr3);
-  foe(61500, hr3);
-  b.checkpoint(64200);
-
-  // ================================================================== 9. Crater Rim (64400 - 72400)
-  flat(64800);
-  cliff(130);
-  flat(65300);
-  cliff(260);
-  roll(66400, 300, 10);
-  cliff(420);
-  flat(67000);
-  cliff(540);
-  roll(68400, 600, 20, 1);
-  flat(69400);
-  roll(70600, 200, 14, 1);
-  roll(71600, 0, 12, 1);
-  flat(72400);
-  trail(64850, 65250, 3);
-  trail(65350, 66300, 7);
-  foe(65900);
-  trail(66450, 66950, 4);
-  trail(67050, 68300, 9);
-  foe(67700, undefined, 1);
-  trail(68500, 69300, 6);
-  foe(69000);
-  trail(69500, 71500, 14);
-  foe(70300);
-  foe(71200, undefined, 1);
-  // a vent on the rim lifts you to the highest perch of the volcano
-  b.updraft(68100, 600, 400);
-  const crown = floatRoll(68300, 68800, 1020, 1020, 990, 0);
-  trail(68330, 68770, 4, 40, crown);
-  b.starSeed(68760, fy(crown, 68760) + 90);
-  b.checkpoint(72100);
-
-  // ================================================================== 10. The Caldera (72400 - 80200)
-  roll(73400, 30, 16, 1);
-  lavaPit(73640, 30);
-  roll(75000, 50, 20, 1);
-  lavaPit(75240, 40);
-  roll(76400, 0, 12, 1);
-  flat(80200);
-  trail(72500, 73300, 6);
-  foe(72900);
-  arc(73380, 73660, 5, 100);
-  trail(73800, 74900, 8);
-  foe(74300, undefined, 1);
-  arc(74980, 75260, 5, 100);
-  trail(75400, 76300, 7);
-  foe(75900);
-  b.chest(77200, 0, { heart: true });
-  trail(76600, 78000, 8);
-  foe(77700, undefined, 1);
-  b.checkpoint(76800);
-
-  // boss arena
-  b.sign(78300, 'boss');
-  b.arena(78800, 79700);
-  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 79420, hp: 5, shockwaves: true, speedScale: 1 });
-  b.goal(79950);
+  roll(41300, 820, 10, 1);
+  lavaPit(41540, 820);
+  roll(42200, 860, 10);
+  cliff(1040);
+  roll(43000, 1080, 8);
+  b.sign(43000, 'hook', 1080);
+  lavaPit(43700, 1080);
+  b.swing(43350, 1440, 260, 0.75, 1.5, 0, 110, 'hook');
+  // the chain hangs from a basalt arch over the lava
+  floatRoll(43180, 43520, 1540, 1540, 1440, 6);
+  roll(44800, 1120, 12, 1);
+  flat(45100);
+  roll(45800, 1180, 16, 1.5);
+  lavaPit(46040, 1180);
+  roll(46800, 1100, 10, 1);
+  // down into the caldera
+  roll(47600, 800, 10);
+  cliff(560);
+  roll(48600, 400, 10);
+  cliff(200);
+  roll(49300, 0, 8);
+  flat(51400);
+  b.checkpoint(40800, 780);
+  trail(40500, 41200, 5);
+  foe(40900, undefined, 1);
+  arc(41280, 41560, 5, 100);
+  trail(41700, 42100, 4);
+  foe(41900);
+  trail(42300, 42900, 5);
+  b.coin(43300, 1240);
+  b.coin(43400, 1240);
+  trail(43800, 44700, 7);
+  foe(44300);
+  b.checkpoint(44950, gy(44950));
+  trail(45000, 45700, 5);
+  foe(45400, undefined, 1);
+  arc(45780, 46060, 5, 100);
+  trail(46200, 47500, 9);
+  foe(46800);
+  trail(47700, 48500, 6);
+  foe(48200, undefined, 1);
+  trail(48700, 49200, 4);
+  b.chest(49450, g(49450), { heart: true });
+  trail(49500, 49800, 3);
+  b.checkpoint(49600, gy(49600));
+  b.sign(49800, 'boss');
+  b.arena(50000, 50900);
+  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 50620, hp: 5, shockwaves: true, speedScale: 1 });
+  b.goal(51150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot
-  // (over the lava tube's hill rather than into its dead-end tube)
-  finish(80200, (x) => (x >= 25000 && x <= 30300 ? fy(hill, x) : near(x)));
+  // seals: cellar (1), face (2), valve (3), gallery (4), sump (5), perch (6)
+  walk(0, 5400);
+  to(5420, 400);
+  to(5620, 0);
+  walk(5700, 6180);
+  walk(6100, 5620, undefined, 1);
+  to(5420, 400, 1);
+  walk(5500, 6300, lid, 1);
+  walk(6400, 7850, undefined, 1);
+  to(7900, 400, 1);
+  to(7980, 600, 1);
+  walk(8040, 8360, ledge1, 1);
+  walk(8480, 8820, ledge2, 1);
+  to(8960, 300, 2);
+  walk(9000, 15450, undefined, 2);
+  to(15550, 0, 2);
+  walk(15700, 15980, undefined, 2);
+  to(15560, 0, 3);
+  to(15560, 300, 3);
+  to(15560, 560, 3);
+  walk(15300, 12760, midE, 3);
+  walk(12460, 11440, midW, 3);
+  walk(11180, 9960, midW2, 3);
+  to(9950, 700, 3);
+  to(9980, 960, 3);
+  walk(10220, 13880, topW, 3);
+  walk(14420, 16100, topE, 3);
+  walk(16200, 20700, undefined, 3);
+  to(20700, 1100, 3);
+  to(20720, 1460, 3);
+  walk(20900, 21950, backEast, 3);
+  walk(22030, 23880, undefined, 3);
+  to(24240, 1190, 3);
+  to(24800, 1220, 3);
+  to(25250, 1200, 3);
+  to(25480, 1190, 3);
+  walk(25720, 31400, undefined, 3);
+  walk(31500, 34830, undefined, 3);
+  to(34830, 900, 3);
+  walk(34680, 32000, gallery, 3);
+  walk(32100, 34680, gallery, 4);
+  to(34800, 700, 4);
+  to(35100, 620, 4);
+  to(35150, 620, 4);
+  to(35200, 300, 4);
+  walk(35300, 36400, undefined, 4);
+  walk(36300, 35200, undefined, 5);
+  to(35150, 620, 5);
+  walk(35300, 35850, hub, 5);
+  to(36110, 800, 5);
+  walk(36320, 36480, perch, 5);
+  to(36700, 700, 6);
+  walk(37000, 51400, undefined, 6);
+  k.finishGuided(51400);
   return b.build();
 }

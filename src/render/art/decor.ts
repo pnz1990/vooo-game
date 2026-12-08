@@ -23,7 +23,7 @@ export function decorKinds(t: Theme): string[] {
     case 'ridge':
       return ['deadtree', 'embers', 'vent', 'mossstones', 'embers', 'deadtree'];
     case 'grove':
-      return ['youngtree', 'bellflowers', 'glowcaps', 'youngtree', 'fernclump', 'mossstones'];
+      return ['youngtree', 'berrybush', 'lantern', 'youngtree', 'mossstones', 'berrybush'];
     case 'peak':
       return ['crystal', 'crystal', 'spire', 'torch', 'spire'];
     case 'factory':

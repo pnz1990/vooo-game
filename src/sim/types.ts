@@ -153,6 +153,8 @@ export interface UpdraftDef {
   y: number;
   w: number;
   h: number;
+  /** a dormant vent: it only breathes once this stone gate (usually a hidden mechanism) is open */
+  needs?: number;
 }
 
 /** A seed switch on the ground: landing on it opens its stone gates for good. */
@@ -178,8 +180,10 @@ export interface BellDef {
   /** bell centre */
   x: number;
   y: number;
-  /** the one-way bridge that appears (its top surface is y + h) */
+  /** the one-way bridge that appears (its top surface is y + h); zero width for none */
   bridge: Rect;
+  /** stone gates the ringing opens (indexes into stoneGates), as with a seed switch */
+  gates?: number[];
 }
 
 export interface LevelDef {
@@ -203,8 +207,11 @@ export interface LevelDef {
   hearts: { x: number; y: number }[];
   /** Irregular ground: polylines of (x, top) points, each one a continuous landmass of slopes. */
   lands: { pts: [number, number][]; bottom?: number }[];
-  /** Enclosed caves (drawn with a dark back wall): from x0 to x1, up to the roof at `roof`. */
-  caves: { x0: number; x1: number; roof: number }[];
+  /**
+   * Enclosed caves (drawn with a dark back wall): from x0 to x1, from `floor` (default -160, below
+   * the ground) up to the roof at `roof`. Several of them stacked make a dungeon of chambers.
+   */
+  caves: { x0: number; x1: number; roof: number; floor?: number }[];
   /** Up to three hidden Star Seeds, the reward for exploring off the main path. */
   starSeeds: { x: number; y: number }[];
   checkpoints: CheckpointDef[];
@@ -222,8 +229,12 @@ export interface LevelDef {
   springs: { x: number; y: number; w: number }[];
   /** Water surface height: below it Vooo swims. Null for a dry level. */
   water: number | null;
-  /** Optional guide polyline through the intended route, for the test bot on mazy levels. */
-  route?: [number, number][];
+  /**
+   * Optional guide polyline through the intended route, for the test bot on mazy levels. A third
+   * value on a point is how many seals (pressed switches, rung gate bells) must be broken before
+   * the stretch from that point on counts, so the route can double back through a dungeon.
+   */
+  route?: ([number, number] | [number, number, number])[];
   enemySpeed: number;
   /** Decorative seed for the renderer. */
   seed: number;
@@ -490,6 +501,8 @@ export type SimEvent =
   | { t: 'warp'; fromX: number; fromY: number; x: number; y: number }
   | { t: 'switch'; id: number; x: number; y: number }
   | { t: 'gateOpen'; index: number; x: number; y: number }
+  /** a seal of a gate that needs several was broken; `left` more to go */
+  | { t: 'seal'; left: number; x: number; y: number }
   | { t: 'updraft'; x: number; y: number }
   | { t: 'starSeed'; x: number; y: number; index: number; found: number; total: number }
   | { t: 'bossWake'; id: number; kind: string }

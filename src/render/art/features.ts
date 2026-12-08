@@ -234,9 +234,10 @@ export function paintSwitch(on: boolean): HTMLCanvasElement {
 }
 
 /** A stone gate: a tall slab of carved stone with a rune and moss, w x (h + 10), base at the bottom. */
-export function paintStoneGate(w: number, h: number): HTMLCanvasElement {
+export function paintStoneGate(w: number, h: number, volcanic = false): HTMLCanvasElement {
   return paintWorld(w + 12, h + 12, (ctx) => {
     const r = rng(w * 7 + h);
+    if (volcanic) return basaltGate(ctx, w, h, r);
     // stacked blocks
     let y = h + 10;
     while (y > 8) {
@@ -428,5 +429,136 @@ export function paintSteamVent(): HTMLCanvasElement {
     ctx.stroke(mouth);
     // embers caught in the crust
     for (let i = 0; i < 5; i++) glint(ctx, 64 + r() * 42, 47 + r() * 10, 1.3, 1.3, 0, '#ffb04a');
+  });
+}
+
+const BASALT = tones('#8a6a64', { cool: '#3a2440' });
+const BASALT_DARK = tones('#6a5050', { cool: '#2a1a34' });
+const IRON = tones('#6a6670', { cool: '#2a2440', warm: '#d8b090' });
+
+/** The volcano's gates: basalt slabs bound with iron, a seal rune smouldering in the middle. */
+function basaltGate(ctx: Ctx, w: number, h: number, r: () => number): void {
+  let y = h + 10;
+  let i = 0;
+  while (y > 8) {
+    const bh = Math.min(y - 2, 46 + r() * 30);
+    const block = blob([
+      [7, y],
+      [6 + r() * 3, y - bh * 0.5],
+      [7 + r() * 2, y - bh + 2],
+      [w * 0.45 + 6, y - bh - 2 + r() * 3],
+      [w + 6 - r() * 2, y - bh + 3],
+      [w + 6 - r() * 3, y - bh * 0.5],
+      [w + 5, y],
+    ]);
+    cel(ctx, block, w / 2 + 6, y - bh / 2, Math.max(w, bh) * 0.8, i % 2 ? BASALT : BASALT_DARK, {
+      shadow: 0.22,
+      light: 0.12,
+      line: 1.3,
+      texture: 0.8,
+      seed: Math.round(y),
+    });
+    y -= bh;
+    i++;
+  }
+  // iron bands
+  for (const by of [h * 0.2, h * 0.8]) {
+    cel(
+      ctx,
+      blob([
+        [4, by - 5],
+        [w + 8, by - 5],
+        [w + 8, by + 5],
+        [4, by + 5],
+      ]),
+      w / 2 + 6,
+      by,
+      w * 0.5,
+      IRON,
+      { shadow: 0.3, light: 0.25, line: 1, texture: 0.3 },
+    );
+    for (const bx of [10, w + 2]) {
+      ctx.fillStyle = '#2a2430';
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // the seal rune, glowing like a coal
+  const cx = w / 2 + 6;
+  const cy = h * 0.5;
+  const rr = Math.min(w * 0.3, 22);
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr * 2);
+  halo.addColorStop(0, 'rgba(255,140,60,0.55)');
+  halo.addColorStop(1, 'rgba(255,90,30,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(cx - rr * 2, cy - rr * 2, rr * 4, rr * 4);
+  ctx.strokeStyle = '#ffb060';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+  ctx.moveTo(cx, cy - rr * 0.6);
+  ctx.lineTo(cx + rr * 0.5, cy + rr * 0.4);
+  ctx.lineTo(cx - rr * 0.5, cy + rr * 0.4);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = '#fff0c0';
+  ctx.beginPath();
+  ctx.arc(cx, cy + rr * 0.05, rr * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Where a swinging chain hangs from a cave roof: a wedge of rock with an iron plate bolted under
+ * it and a ring. Canvas 80 x 40; the ring's bottom (where the chain hangs) is at (40, 36).
+ */
+export function paintChainMount(volcanic = false): HTMLCanvasElement {
+  return paintWorld(80, 40, (ctx) => {
+    const rock = volcanic ? BASALT : STONE;
+    cel(
+      ctx,
+      blob([
+        [4, 2],
+        [76, 2],
+        [68, 14],
+        [54, 22],
+        [26, 22],
+        [12, 14],
+      ]),
+      40,
+      10,
+      36,
+      rock,
+      { shadow: 0.25, light: 0.1, line: 1.2, texture: 0.8, seed: 7 },
+    );
+    cel(
+      ctx,
+      blob([
+        [24, 16],
+        [56, 16],
+        [54, 25],
+        [26, 25],
+      ]),
+      40,
+      20,
+      18,
+      IRON,
+      { shadow: 0.3, light: 0.3, line: 1.1, texture: 0.2 },
+    );
+    for (const bx of [29, 51]) {
+      ctx.fillStyle = '#d8c8b0';
+      ctx.beginPath();
+      ctx.arc(bx, 20.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#2a2430';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(40, 30, 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#8a8690';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    glint(ctx, 37, 27, 1.6, 1, -0.6);
   });
 }

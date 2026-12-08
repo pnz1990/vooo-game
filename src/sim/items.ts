@@ -1,5 +1,6 @@
 // Equipment and the things it interacts with: treasure chests, the slingshot's pebbles and the
 // bell targets that summon cloud bridges.
+import { breakSeals } from './features';
 import { DT, PLAYER, SCORE } from './constants';
 import { overlaps, solidOverlap } from './collision';
 import { popEnemy } from './enemies';
@@ -172,6 +173,7 @@ export function updatePebbles(w: World): void {
         s.bells[i].t = 0;
         w.emit({ t: 'pebbleHit', x: pb.x, y: pb.y, what: 'bell' });
         w.emit({ t: 'bellRing', x: bd.x, y: bd.y, id: bd.id });
+        if (bd.gates) breakSeals(w, bd.gates, bd.x, bd.y);
         hit = true;
       });
       if (hit) break;

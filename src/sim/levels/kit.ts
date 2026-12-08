@@ -46,9 +46,12 @@ export function terrainKit(b: LevelBuilder, defaultFoe: EnemyKind = 'strawberry'
   };
   /** A lava pool from here to x1 (its surface `depth` below the lower rim); the ground resumes at y. */
   const lavaPit = (x1: number, y = last()[1], depth = 26) => {
-    b.lava(last()[0], x1, Math.min(last()[1], y) - depth);
-    pieces.push(cur);
-    cur = [[x1, y]];
+    // the ground dips into a basin under the pool, so lava high on a mountain sits in rock rather
+    // than hanging over thin air
+    const [x0, y0] = last();
+    const surface = Math.min(y0, y) - depth;
+    b.lava(x0, x1, surface);
+    cur.push([x0 + 4, surface - 70], [x1 - 4, surface - 70], [x1, y]);
   };
   /** A floating land with its underside at `bottom` (a cave roof, a ridge, a branch). */
   const float = (pts: P[], bottom: number) => {
@@ -147,5 +150,23 @@ export function terrainKit(b: LevelBuilder, defaultFoe: EnemyKind = 'strawberry'
     for (const f of floats) b.land(f.pts, f.bottom);
   };
 
-  return { roll, flat, cliff, pit, lavaPit, float, floatRoll, gy, fy, near, foe, trail, arc, chestAt, finish, last, r1 };
+  // ------------------------------------------------------------------ the solver's guide route, by hand
+  // For dungeons that double back: walk a stretch of ground (or of floating land f), or step to a
+  // point; `seals` is how many seals must be broken before that stretch counts.
+  const guide: ([number, number] | [number, number, number])[] = [];
+  const to = (x: number, y: number, seals = 0) => guide.push(seals ? [Math.round(x), Math.round(y), seals] : [Math.round(x), Math.round(y)]);
+  const walk = (x0: number, x1: number, f?: number, seals = 0, step = 100) => {
+    const n = Math.max(1, Math.ceil(Math.abs(x1 - x0) / step));
+    for (let k = 0; k <= n; k++) {
+      const x = x0 + ((x1 - x0) * k) / n;
+      to(x, f === undefined ? near(x) : fy(f, x), seals);
+    }
+  };
+  /** Close the level as `finish` does, but with the hand-made guide route. */
+  const finishGuided = (length: number) => {
+    finish(length, () => null);
+    b.route(guide);
+  };
+
+  return { roll, flat, cliff, pit, lavaPit, float, floatRoll, gy, fy, near, foe, trail, arc, chestAt, finish, last, r1, to, walk, finishGuided };
 }

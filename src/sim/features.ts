@@ -29,7 +29,8 @@ export function featureColliders(w: World, out: Collider[]): void {
     out.push({ id: d.id, kind: 'switch', x: d.x - SWITCH_W / 2, y: d.y - 40, w: SWITCH_W, h: top - d.y + 40, oneway: false, surfaceVx: 0, slope: [top, top] });
   });
   w.level.stoneGates.forEach((d, i) => {
-    if (s.stoneGatesT[i] >= 0) return;
+    // (a zero-width gate is a hidden mechanism, such as the valve of a dormant vent)
+    if (s.stoneGatesT[i] >= 0 || d.w <= 0) return;
     out.push({ id: d.id, kind: 'stonegate', x: d.x, y: d.y, w: d.w, h: d.h, oneway: false, surfaceVx: 0 });
   });
 }
@@ -38,7 +39,7 @@ export function featureColliders(w: World, out: Collider[]): void {
 export function inUpdraft(w: World, p: PlayerState): boolean {
   const cx = p.x + p.w / 2;
   const cy = p.y + p.h * 0.4;
-  for (const u of w.level.updrafts) if (cx > u.x && cx < u.x + u.w && cy > u.y && cy < u.y + u.h) return true;
+  for (const u of w.level.updrafts) if ((u.needs === undefined || w.s.stoneGatesT[u.needs] >= 0) && cx > u.x && cx < u.x + u.w && cy > u.y && cy < u.y + u.h) return true;
   return false;
 }
 
@@ -63,11 +64,7 @@ export function updateFeatures(w: World, down: boolean): void {
       s.switchesOn[i] = true;
       p.y -= SWITCH_H * 0.7;
       w.emit({ t: 'switch', id: d.id, x: d.x, y: d.y });
-      for (const gi of d.gates) {
-        s.stoneGatesT[gi] = 0;
-        const g = w.level.stoneGates[gi];
-        w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
-      }
+      breakSeals(w, d.gates, d.x, d.y);
     });
     // burrows: press down at the opening
     const pressed = down && !s.prevDown;
@@ -90,4 +87,29 @@ export function updateFeatures(w: World, down: boolean): void {
     }
   }
   s.prevDown = down;
+}
+
+/**
+ * A seed switch was pressed or a bell rung: each gate it seals opens once every one of its seals
+ * (all the switches and bells that list it) is broken.
+ */
+export function breakSeals(w: World, gates: number[], x: number, y: number): void {
+  const s = w.s;
+  for (const gi of gates) {
+    if (s.stoneGatesT[gi] >= 0) continue;
+    let left = 0;
+    w.level.switches.forEach((d, i) => {
+      if (d.gates.includes(gi) && !s.switchesOn[i]) left++;
+    });
+    w.level.bells.forEach((b, i) => {
+      if (b.gates?.includes(gi) && !s.bells[i].rung) left++;
+    });
+    if (left > 0) {
+      w.emit({ t: 'seal', left, x, y });
+      continue;
+    }
+    s.stoneGatesT[gi] = 0;
+    const g = w.level.stoneGates[gi];
+    w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
+  }
 }

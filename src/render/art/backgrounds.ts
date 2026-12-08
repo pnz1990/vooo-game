@@ -1,8 +1,9 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
 import { islandLayers } from './vista';
+import { blossomSkyLayers } from './vista-grove';
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { bayLayers, blossomLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
+import { bayLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
 import { volcanoLayers } from './vista-volcano';
 import {
   OUTLINE,
@@ -484,7 +485,7 @@ export function buildLayers(t: Theme): LayerArt[] {
     case 'ridge':
       return volcanoLayers();
     case 'grove':
-      return blossomLayers();
+      return blossomSkyLayers();
     case 'peak':
       return peakLayers();
     case 'factory':

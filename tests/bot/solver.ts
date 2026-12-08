@@ -25,6 +25,8 @@ export interface SolveOptions {
   /** States kept per x bucket before the beam is filled with the rest. */
   perBucket?: number;
   bucketWidth?: number;
+  /** Prepare the starting world (for probing a stretch of a level mid-way). */
+  init?: (w: World) => void;
   /** Give up after this many simulated frames of tape. */
   maxFrames?: number;
   /** Wall clock budget. */
@@ -56,6 +58,8 @@ interface Trace {
 }
 
 interface SNode {
+  /** how far along the guide route (segment index) this node's ancestors had got */
+  ri: number;
   w: World;
   trace: Trace;
   score: number;
@@ -150,35 +154,65 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   const route = level.route;
   const cum: number[] = [0];
   if (route) for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
-  function progress(px: number, py: number): number {
+  // The route is followed segment by segment from where the node's line had got to, so floors
+  // stacked in a switchback dungeon are not mistaken for each other; a warp (or nothing close in
+  // that window) falls back to the whole route.
+  let lastSeg = 0;
+  function progress(px: number, py: number, seals: number, ri = -1, warped = false): number {
     if (!route) return px;
+    // (only a warp, through a burrow, may jump to anywhere along the route)
+    if (ri < 0 || warped) return progressIn(px, py, seals, 0, route.length - 1);
+    const v = progressIn(px, py, seals, Math.max(0, ri - 3), Math.min(route.length - 1, ri + 8));
+    // nothing in reach at all (every stretch nearby still locked): look further along
+    if (v === -Infinity) return progressIn(px, py, seals, 0, route.length - 1);
+    return v;
+  }
+  let lastD = 0;
+  function progressIn(px: number, py: number, seals: number, i0: number, i1: number): number {
     let best = -Infinity;
-    for (let i = 0; i < route.length - 1; i++) {
-      const [ax, ay] = route[i];
-      const [bx, by] = route[i + 1];
+    lastD = Infinity;
+    for (let i = i0; i < i1; i++) {
+      // a stretch that doubles back only counts once enough seals are broken
+      // (a stretch needs the seals of both its ends, so the way out of a locked spot stays locked)
+      if (Math.max(route![i][2] ?? 0, route![i + 1][2] ?? 0) > seals) continue;
+      const [ax, ay] = route![i];
+      const [bx, by] = route![i + 1];
       const dx = bx - ax;
       const dy = by - ay;
       const len2 = dx * dx + dy * dy || 1;
       const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
       const d = Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
       // straying a little is free-ish; wandering far off (into a dead-end pocket under the route) is not
-      const v = cum[i] + t * Math.sqrt(len2) - d * 0.5 - Math.max(0, d - 140) * 2.5;
-      if (v > best) best = v;
+      const v = cum[i] + t * Math.sqrt(len2) - d * 0.5 - Math.max(0, d - 140) * 2.5 - Math.max(0, d - 220) * 4;
+      if (v > best) {
+        best = v;
+        lastSeg = i;
+      }
+      lastD = Math.min(lastD, d);
     }
     // past the end of the route: carry on to the right
-    const last = route[route.length - 1];
+    const last = route![route!.length - 1];
     if (px > last[0]) best = Math.max(best, cum[cum.length - 1] + (px - last[0]) - Math.abs(py - last[1]) * 0.5);
     return best;
   }
 
-  function score(w: World): number {
+  function sealsOf(s: WorldState): number {
+    let n = 0;
+    s.switchesOn.forEach((on) => on && n++);
+    level.bells.forEach((b, i) => b.gates && s.bells[i].rung && n++);
+    return n;
+  }
+
+  function score(w: World, ri = -1, warped = false): number {
     const s = w.s;
     const p = s.player;
     if (s.complete) return 1e12;
     // a rung bell opens the way on: worth more than any distance gained before it
     let rung = 0;
     for (const b of s.bells) if (b.rung) rung++;
-    const gear = rung * 1200 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
+    // every broken seal (a pressed switch, or a bell that opens gates) opens the way on as well
+    const seals = sealsOf(s);
+    const gear = rung * 1200 + seals * 1500 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
     // height breaks ties on land; under the sea, cruising at mid depth does (caves open low down)
     const tie = route ? 0 : level.water !== null ? -Math.abs(p.y - 150) * 0.04 : p.y * 0.02;
@@ -189,8 +223,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       if (c && !c.taken) return 4e6 - Math.abs(cx - c.x) - Math.abs(p.y + p.h / 2 - c.y);
       return 4e6 + 5000 + p.x + tie;
     }
-    if (!hasBosses) return 4e6 + progress(cx, p.y) + tie + gear;
-    if (!s.arenaActive) return progress(cx, p.y) + tie + gear;
+    if (!hasBosses) return 4e6 + progress(cx, p.y, seals, ri, warped) + tie + gear;
+    if (!s.arenaActive) return progress(cx, p.y, seals, ri, warped) + tie + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
     if (removed >= totalHp) {
@@ -255,10 +289,14 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   function expand(node: SNode, out: SNode[], reuse: boolean): void {
     const s = node.w.s;
     const p = s.player;
+    const [x0, y0] = [p.x, p.y];
     const list = s.prevJump ? macros.held : macros.fresh;
     const onOneway = p.grounded && p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind);
     // under water, holding down dives: useful for dropping onto a boss from high above
-    let all = onOneway || p.swimming ? list.concat(macros.down) : list;
+    // and standing at a burrow, down takes it
+    const cx = p.x + p.w / 2;
+    const atBurrow = p.grounded && level.burrows.some((b) => Math.abs(cx - b.x) < 30 && Math.abs(p.y - b.y) < 12);
+    let all = onOneway || p.swimming || atBurrow ? list.concat(macros.down) : list;
     if (s.abilities.slingshot && s.fireCooldown <= 0 && s.pebbles.length === 0 && slingTarget(node.w)) all = all.concat(macros.fire);
     for (let mi = 0; mi < all.length; mi++) {
       const masks = all[mi];
@@ -283,11 +321,15 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         recordDeath('pit', w.s.player.x);
         continue;
       }
+      const warped = Math.abs(w.s.player.x - x0) > 200 || Math.abs(w.s.player.y - y0) > 200;
+      const sc = score(w, node.ri, warped);
+      const ri = route ? lastSeg : 0;
       out.push({
         w,
+        ri,
         trace: { parent: node.trace, masks },
-        score: score(w),
-        bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y) / bucketW),
+        score: sc,
+        bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y, sealsOf(w.s), node.ri, warped) / bucketW),
       });
     }
   }
@@ -319,7 +361,9 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   }
 
   // ---------------------------------------------------------------- main loop
-  const root: SNode = { w: new World(level), trace: { parent: null, masks: [] }, score: 0, bucket: 0 };
+  const rootWorld = new World(level);
+  opts.init?.(rootWorld);
+  const root: SNode = { w: rootWorld, ri: route ? -1 : 0, trace: { parent: null, masks: [] }, score: 0, bucket: 0 };
   let beam: SNode[] = [root];
   let layer = 0;
   let width = baseBeam;
@@ -349,7 +393,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     if (!n) return 'start';
     const s = n.w.s;
     const arena = s.arenaActive ? `, boss hp removed ${hpRemoved(s)}/${totalHp}` : '';
-    return `frame ${layer * M}, x ${Math.round(s.player.x)}, y ${Math.round(s.player.y)}${arena}`;
+    const seals = sealsOf(s) ? `, seals ${sealsOf(s)}` : '';
+    return `frame ${layer * M}, x ${Math.round(s.player.x)}, y ${Math.round(s.player.y)}${seals}${arena}`;
   };
 
   while (!found) {

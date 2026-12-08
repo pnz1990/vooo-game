@@ -188,7 +188,7 @@ export class World implements CollisionWorld {
     featureColliders(this, d);
     // cloud bridges summoned by bells
     this.level.bells.forEach((def, i) => {
-      if (!s.bells[i].rung) return;
+      if (!s.bells[i].rung || def.bridge.w <= 0) return;
       const b = def.bridge;
       d.push({ id: def.id, kind: 'platform', x: b.x, y: b.y, w: b.w, h: b.h, oneway: true, surfaceVx: 0 });
     });

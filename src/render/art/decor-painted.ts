@@ -18,7 +18,7 @@ import {
   trunk,
   type Pal,
 } from './painterly';
-import { celDecor, celVolcanoDecor } from './cel-decor';
+import { celDecor, celOrchardDecor, celVolcanoDecor } from './cel-decor';
 import { anemone, brainCoral, branchCoral, kelp } from './scenes';
 
 interface DecorPalette {
@@ -117,6 +117,10 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
   }
   if (theme === 'ridge') {
     const c = celVolcanoDecor(kind, seed);
+    if (c) return c;
+  }
+  if (theme === 'grove') {
+    const c = celOrchardDecor(kind, seed);
     if (c) return c;
   }
   const LEAF = P.leaf;

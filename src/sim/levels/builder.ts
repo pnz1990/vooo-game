@@ -115,8 +115,8 @@ export class LevelBuilder {
   }
 
   /** Mark an enclosed cave from x0 to x1 under a roof at `roof` (drawn dark inside). */
-  cave(x0: number, x1: number, roof: number): this {
-    this.def.caves.push({ x0, x1, roof });
+  cave(x0: number, x1: number, roof: number, floor?: number): this {
+    this.def.caves.push({ x0, x1, roof, ...(floor !== undefined ? { floor } : {}) });
     return this;
   }
 
@@ -181,7 +181,7 @@ export class LevelBuilder {
   }
 
   /** A guide line through the intended route (used by the solver bot to measure progress). */
-  route(points: [number, number][]): this {
+  route(points: ([number, number] | [number, number, number])[]): this {
     this.def.route = points;
     return this;
   }
@@ -264,9 +264,14 @@ export class LevelBuilder {
   }
 
   /** A giant flower at (x, ground) breathing a column of rising air `height` tall. */
-  updraft(x: number, ground: number, height: number, w = 110): this {
-    this.def.updrafts.push({ x: x - w / 2, y: ground, w, h: height });
+  updraft(x: number, ground: number, height: number, w = 110, needs?: number): this {
+    this.def.updrafts.push({ x: x - w / 2, y: ground, w, h: height, ...(needs !== undefined ? { needs } : {}) });
     return this;
+  }
+
+  /** A hidden mechanism (a gate with no body) for seals to open: a dormant vent's valve, say. */
+  mechanism(x: number, y: number): number {
+    return this.gate(x, y, 0, 0);
   }
 
   /** A seed switch on the surface at (x, y) and the stone gate it opens (x, base, w, h). */
@@ -280,6 +285,24 @@ export class LevelBuilder {
   /** A slingshot bell at (x, y); ringing it makes a one-way cloud bridge from bx0 to bx1 with its top at by. */
   bell(x: number, y: number, bx0: number, bx1: number, by: number): this {
     this.def.bells.push({ id: this.nextId++, x, y, bridge: { x: bx0, y: by - 18, w: bx1 - bx0, h: 18 } });
+    return this;
+  }
+
+  /** A stone gate (x, base, w, h) that opens only once every one of its seals is broken; returns its index. */
+  gate(x: number, base: number, w: number, h: number): number {
+    this.def.stoneGates.push({ id: this.nextId++, x, y: base, w, h });
+    return this.def.stoneGates.length - 1;
+  }
+
+  /** A seed switch at (x, y) that is one seal of the given gates. */
+  seal(x: number, y: number, ...gates: number[]): this {
+    this.def.switches.push({ id: this.nextId++, x, y, gates });
+    return this;
+  }
+
+  /** A bell at (x, y) with no bridge: ringing it with the slingshot breaks a seal of the given gates. */
+  bellSeal(x: number, y: number, ...gates: number[]): this {
+    this.def.bells.push({ id: this.nextId++, x, y, bridge: { x, y, w: 0, h: 0 }, gates });
     return this;
   }
 
@@ -313,8 +336,18 @@ export class LevelBuilder {
     return this;
   }
 
+  /**
+   * Keep checkpoints in the order they are placed rather than left to right: in a dungeon that
+   * doubles back, the next lantern along the way may well lie to the west.
+   */
+  checkpointsInOrder(): this {
+    this.ordered = true;
+    return this;
+  }
+  private ordered = false;
+
   build(): LevelDef {
-    this.def.checkpoints.sort((a, b) => a.x - b.x);
+    if (!this.ordered) this.def.checkpoints.sort((a, b) => a.x - b.x);
     // world edges
     this.collider('wall', -60, -GROUND_DEPTH, 60, 2000);
     this.collider('wall', this.def.length, -GROUND_DEPTH, 60, 2000);

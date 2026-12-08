@@ -68,7 +68,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     platform: 'blossom',
     lava: ['#fff1c0', '#ff7a3a', '#b0281c'],
     ambient: 'petals',
-    bloom: 0.8,
+    bloom: 0.45,
     exposure: 1.0,
     vignette: 0.36,
     accent: '#ff8fb8',

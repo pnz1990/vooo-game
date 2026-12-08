@@ -531,61 +531,194 @@ export function paintShoe(color: string, dark: string): HTMLCanvasElement {
 
 // ------------------------------------------------------------------ cherry
 
-const CHERRY = { light: '#ff5e6e', base: '#d91a3c', dark: '#7d0a24' };
 
+// cel-shaded cherry flesh: a warm lit red, a deep crimson body, a cool plum shadow
+const CHERRY_TONES = { light: '#f0505e', mid: '#c41838', dark: '#6a0c38', ink: '#3a0620' };
+const CHERRY_DARK = { light: '#d03050', mid: '#9a0c30', dark: '#4e0630', ink: '#2a0418' };
+const STEM_TONES = { light: '#b88a52', mid: '#7a5430', dark: '#4a3024', ink: '#2a180e' };
+const CHERRY_LEAF = { light: '#8ad868', mid: '#3e9a48', dark: '#1e5a44', ink: '#123a24' };
+
+/** A cherry: a round cel body (lit side, shadow side, bounced light), a crescent of shine and a stern little face. */
 function cherryBall(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, dark = false): void {
-  ellipse(ctx, x, y, r, r * 0.95);
-  fillOutline(
-    ctx,
-    radial(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.2, [
-      [0, dark ? '#ff4a5e' : CHERRY.light],
-      [0.5, dark ? '#b30f30' : CHERRY.base],
-      [1, dark ? '#4e0516' : CHERRY.dark],
-    ]),
-    BLACK,
-    2 * (r / 13),
-  );
-  gloss(ctx, x - r * 0.42, y - r * 0.5, r * 0.36, r * 0.2, -0.6, 0.7);
-  paintFace(ctx, { cx: x, cy: y - r * 0.08, scale: r / 16, face, look, mouth: 'grr' });
+  const T = dark ? CHERRY_DARK : CHERRY_TONES;
+  const body = blob([
+    [x - r, y + r * 0.05],
+    [x - r * 0.72, y - r * 0.74],
+    [x - r * 0.12, y - r * 0.92],
+    [x + r * 0.2, y - r * 0.8],
+    [x + r * 0.78, y - r * 0.7],
+    [x + r * 1.02, y + r * 0.02],
+    [x + r * 0.72, y + r * 0.72],
+    [x, y + r * 0.98],
+    [x - r * 0.72, y + r * 0.72],
+  ]);
+  cel(ctx, body, x, y, r * 2, T, { shadow: 0.26, light: 0.14, line: 0, texture: 0.25 });
+  ctx.save();
+  ctx.clip(body);
+  // bounced light along the lower right rim
+  ctx.strokeStyle = dark ? 'rgba(230,90,120,0.6)' : 'rgba(255,120,130,0.7)';
+  ctx.lineWidth = r * 0.12;
+  ctx.beginPath();
+  ctx.arc(x - r * 0.08, y - r * 0.08, r * 0.98, Math.PI * 0.05, Math.PI * 0.55);
+  ctx.stroke();
+  ctx.restore();
+  // a crescent of shine on the upper left, not an airbrushed blob
+  ctx.save();
+  ctx.clip(body);
+  ctx.fillStyle = 'rgba(255,236,236,0.9)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.1, y - r * 0.1, r * 0.72, Math.PI * 1.08, Math.PI * 1.42);
+  ctx.arc(x + r * 0.02, y + r * 0.02, r * 0.74, Math.PI * 1.4, Math.PI * 1.1, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = T.ink;
+  ctx.lineWidth = r * 0.055;
+  ctx.stroke(body);
+  ctx.save();
+  ctx.translate(r * 0.035, r * 0.045);
+  ctx.lineWidth = r * 0.06;
+  ctx.stroke(body);
+  ctx.restore();
+  bombFace(ctx, x + r * 0.04, y + r * 0.08, r / 13, face, look, T);
+}
+
+/** A cherry bomb's face: heavy lids of the body's own flesh over small hot eyes, and a clenched grimace. */
+function bombFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace, look: number, T: typeof CHERRY_TONES): void {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const ey = cy - 2 * s;
+  const calm = face === 'happy' || face === 'squash' || face === 'dizzy';
+  for (const side of [-1, 1]) {
+    const x = cx + side * 4.4 * s;
+    if (face === 'blink' || face === 'happy') {
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(x - 2.2 * s, ey + 0.6 * s);
+      ctx.quadraticCurveTo(x, ey + (face === 'happy' ? -1.4 : 1.2) * s, x + 2.2 * s, ey + 0.6 * s);
+      ctx.stroke();
+    } else if (face === 'squash' || face === 'hurt' || face === 'dizzy') {
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(x - side * 2 * s, ey - 1.2 * s);
+      ctx.lineTo(x + side * 1.4 * s, ey + 0.3 * s);
+      ctx.lineTo(x - side * 2 * s, ey + 1.7 * s);
+      ctx.stroke();
+    } else {
+      const eye = new Path2D();
+      eye.ellipse(x, ey + 0.4 * s, 2.3 * s, 1.9 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe08a';
+      ctx.fill(eye);
+      ctx.save();
+      ctx.clip(eye);
+      ctx.fillStyle = '#1e0610';
+      ctx.beginPath();
+      ctx.arc(x + look * 0.9 * s, ey + 0.6 * s, 1.1 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(x + look * 0.9 * s - 0.45 * s, ey + 0.2 * s, 0.35 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 0.7 * s;
+      ctx.stroke(eye);
+    }
+    // the lid: a heavy band of flesh sloping down towards the middle
+    const tilt = calm ? -0.4 : 1.3;
+    const lid = new Path2D();
+    lid.moveTo(x + side * 3 * s, ey - 2.2 * s);
+    lid.quadraticCurveTo(x, ey - 3.6 * s, x - side * 2.8 * s, ey - 1.8 * s + tilt * s);
+    lid.lineTo(x - side * 2.4 * s, ey - 0.3 * s + tilt * s);
+    lid.quadraticCurveTo(x + side * 0.4 * s, ey - 1.2 * s + tilt * 0.3 * s, x + side * 3 * s, ey - 0.8 * s);
+    lid.closePath();
+    ctx.fillStyle = T.dark;
+    ctx.fill(lid);
+    ctx.strokeStyle = T.ink;
+    ctx.lineWidth = 0.6 * s;
+    ctx.stroke(lid);
+  }
+  const my = cy + 3.6 * s;
+  ctx.strokeStyle = T.ink;
+  ctx.lineWidth = 0.9 * s;
+  if (face === 'happy') {
+    ctx.beginPath();
+    ctx.moveTo(cx - 2.8 * s, my - 0.4 * s);
+    ctx.quadraticCurveTo(cx, my + 1.8 * s, cx + 2.8 * s, my - 0.4 * s);
+    ctx.stroke();
+  } else if (face === 'shout' || face === 'hurt') {
+    const m = new Path2D();
+    m.ellipse(cx, my + 0.4 * s, 2.4 * s, 1.8 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a0418';
+    ctx.fill(m);
+    ctx.stroke(m);
+  } else if (calm) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 2.6 * s, my);
+    ctx.lineTo(cx + 2.6 * s, my);
+    ctx.stroke();
+  } else {
+    // a clenched grimace: a slot of teeth between a crooked frown
+    const m = new Path2D();
+    m.moveTo(cx - 3.4 * s, my + 0.6 * s);
+    m.quadraticCurveTo(cx, my - 1.4 * s, cx + 3.4 * s, my + 0.4 * s);
+    m.lineTo(cx + 3 * s, my + 1.8 * s);
+    m.quadraticCurveTo(cx, my + 0.6 * s, cx - 3 * s, my + 2 * s);
+    m.closePath();
+    ctx.fillStyle = '#f6e6d0';
+    ctx.fill(m);
+    ctx.strokeStyle = T.ink;
+    ctx.stroke(m);
+    ctx.lineWidth = 0.5 * s;
+    for (const tx of [-1.2, 0.4, 1.9]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + tx * s, my - 0.4 * s);
+      ctx.lineTo(cx + tx * s, my + 1.4 * s);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** The twin stems and the leaf, cel-shaded: tapered stems of flat wood tone with a warm ink. */
+function cherryStems(ctx: Ctx, l: [number, number], r: [number, number], top: [number, number], wd: number, leafLen: number): void {
+  for (const [bx, by] of [l, r]) {
+    const p = new Path2D();
+    const mx = (bx + top[0]) / 2 + (bx < top[0] ? -wd * 0.4 : wd * 0.4) * 2;
+    const my = (by + top[1]) / 2;
+    p.moveTo(bx - wd * 0.6, by);
+    p.quadraticCurveTo(mx - wd * 0.5, my, top[0] - wd * 0.3, top[1]);
+    p.lineTo(top[0] + wd * 0.3, top[1]);
+    p.quadraticCurveTo(mx + wd * 0.5, my, bx + wd * 0.6, by);
+    p.closePath();
+    cel(ctx, p, (bx + top[0]) / 2, my, wd * 2, STEM_TONES, { shadow: 0.4, light: 0.2, line: wd * 0.35, texture: 0 });
+  }
+  ctx.save();
+  ctx.translate(top[0], top[1]);
+  ctx.rotate(-0.35);
+  const leaf = new Path2D();
+  leaf.moveTo(0, 0);
+  leaf.quadraticCurveTo(leafLen * 0.45, -leafLen * 0.5, leafLen, -leafLen * 0.12);
+  leaf.quadraticCurveTo(leafLen * 0.45, leafLen * 0.28, 0, 0);
+  leaf.closePath();
+  cel(ctx, leaf, leafLen / 2, 0, leafLen * 0.6, CHERRY_LEAF, { shadow: 0.35, light: 0.25, line: wd * 0.35, texture: 0 });
+  ctx.strokeStyle = CHERRY_LEAF.ink;
+  ctx.lineWidth = wd * 0.2;
+  ctx.beginPath();
+  ctx.moveTo(1, 0);
+  ctx.lineTo(leafLen * 0.8, -leafLen * 0.1);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Twin cherry enemy. Canvas 60 x 58, feet line at y = 54. */
 export function paintCherry(face: FruitFace): HTMLCanvasElement {
   return paintWorld(60, 58, (ctx) => {
-    // stems
-    ctx.lineWidth = 3.4;
-    ctx.strokeStyle = BLACK;
-    const stems = () => {
-      ctx.beginPath();
-      ctx.moveTo(17, 30);
-      ctx.quadraticCurveTo(22, 14, 31, 5);
-      ctx.moveTo(43, 30);
-      ctx.quadraticCurveTo(39, 14, 31, 5);
-    };
-    stems();
-    ctx.stroke();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = '#7a4a1e';
-    stems();
-    ctx.stroke();
-    // leaf
-    ctx.save();
-    ctx.translate(31, 5);
-    ctx.rotate(-0.35);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(7, -7, 15, -2);
-    ctx.quadraticCurveTo(7, 4, 0, 0);
-    fillOutline(
-      ctx,
-      linear(ctx, 0, -6, 0, 3, [
-        [0, '#4fc35a'],
-        [1, '#1d7a32'],
-      ]),
-      BLACK,
-      1.3,
-    );
-    ctx.restore();
+    cherryStems(ctx, [17, 30], [43, 30], [31, 9], 1.8, 13);
     cherryBall(ctx, 17, 38, 13.5, face, 0.5);
     cherryBall(ctx, 43, 38, 13.5, face, 0.7);
   });
@@ -700,48 +833,9 @@ export function paintCrown(): HTMLCanvasElement {
 /** Cherry boss: twin cherries. Canvas 150 x 136, feet line at y = 132. */
 export function paintCherryBoss(face: FruitFace): HTMLCanvasElement {
   return paintWorld(150, 136, (ctx) => {
-    ctx.lineCap = 'round';
-    const stems = () => {
-      ctx.beginPath();
-      ctx.moveTo(44, 70);
-      ctx.quadraticCurveTo(56, 34, 78, 12);
-      ctx.moveTo(106, 70);
-      ctx.quadraticCurveTo(96, 34, 78, 12);
-    };
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = BLACK;
-    stems();
-    ctx.stroke();
-    ctx.lineWidth = 4.6;
-    ctx.strokeStyle = '#8a5524';
-    stems();
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(78, 12);
-    ctx.rotate(-0.3);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(18, -18, 38, -4);
-    ctx.quadraticCurveTo(18, 10, 0, 0);
-    fillOutline(
-      ctx,
-      linear(ctx, 0, -14, 0, 8, [
-        [0, '#57d063'],
-        [1, '#14652b'],
-      ]),
-      BLACK,
-      2.6,
-    );
-    ctx.beginPath();
-    ctx.moveTo(2, 0);
-    ctx.lineTo(32, -3);
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-    ctx.stroke();
-    ctx.restore();
-    ellipse(ctx, 75, 128, 60, 7);
-    ctx.fillStyle = 'rgba(30,10,30,0.2)';
-    ctx.fill();
+    ctx.fillStyle = 'rgba(40,20,60,0.22)';
+    ctx.fill(ellipsePath(75, 128, 60, 7));
+    cherryStems(ctx, [44, 70], [106, 70], [78, 24], 4.4, 32);
     cherryBall(ctx, 44, 92, 34, face, 0.3, true);
     cherryBall(ctx, 106, 92, 34, face, 0.5, true);
   });

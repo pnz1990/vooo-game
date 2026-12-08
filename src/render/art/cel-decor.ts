@@ -11,6 +11,25 @@ const LEAF_DEEP = tones('#3e8a44', { warm: '#e8f090', cool: '#163e52', ink: '#16
 const BARK: Tones = { light: '#b08a64', mid: '#7a5a44', dark: '#4a3640', ink: '#2a1a18' };
 const STONE: Tones = { light: '#e4dcc4', mid: '#aaa08c', dark: '#6a6478', ink: '#2e2a34' };
 
+/** The tones one set of cel decor is painted in. */
+interface DecorPal {
+  leaf: Tones;
+  leafDeep: Tones;
+  bark: Tones;
+  stone: Tones;
+  /** grass blades and the moss on stones */
+  moss: Tones;
+}
+const MEADOW: DecorPal = { leaf: LEAF, leafDeep: LEAF_DEEP, bark: BARK, stone: STONE, moss: LEAF };
+// the cherry orchard in the sky: blossom crowns, plum bark, lilac stone, fresh green grass
+const ORCHARD: DecorPal = {
+  leaf: tones('#f4a0c4', { warm: '#fff4f0', cool: '#8a4a9a', ink: '#6a2456' }),
+  leafDeep: tones('#d878a8', { warm: '#ffe0ec', cool: '#6a3a8a', ink: '#5a1e4a' }),
+  bark: { light: '#9a7488', mid: '#6a4a62', dark: '#3e2a48', ink: '#24142a' },
+  stone: { light: '#e6dcf0', mid: '#ac9cc0', dark: '#6c5e8e', ink: '#2e2440' },
+  moss: tones('#6ab474', { warm: '#fff7c0', cool: '#2a4e6a', ink: '#1c3a30' }),
+};
+
 /** A cluster of round lobes around (cx, cy): one silhouette, as a single path. */
 function lobes(cx: number, cy: number, rx: number, ry: number, n: number, r: () => number): Path2D {
   const p = new Path2D();
@@ -56,7 +75,7 @@ function crown(ctx: Ctx, p: Path2D, cx: number, cy: number, size: number, t: Ton
   ctx.restore();
 }
 
-function youngTree(seed: number): DecorArt {
+function youngTree(seed: number, P: DecorPal = MEADOW): DecorArt {
   const r = makeRng(seed);
   const w = 210 + r() * 50;
   const h = 250 + r() * 50;
@@ -81,17 +100,17 @@ function youngTree(seed: number): DecorArt {
       t.quadraticCurveTo(cx + tw * 0.7 + lean * 0.8, top + 24, cx + tw * 0.7 + lean * 0.4, foot - (foot - top) * 0.5);
       t.quadraticCurveTo(cx + tw * 0.8, foot - 14, cx + tw * 1.9, foot);
       t.closePath();
-      cel(ctx, t, cx, (foot + top) / 2, tw * 3, BARK, { shadow: 0.35, light: 0.2, line: 2, texture: 0.5, seed });
+      cel(ctx, t, cx, (foot + top) / 2, tw * 3, P.bark, { shadow: 0.35, light: 0.2, line: 2, texture: 0.5, seed });
       // the crown: a back mass in a deeper green, then the main mass in front
       const ccx = cx + lean;
       // keep the crown (lobes reach ~75 above its centre, plus ink) inside the canvas
       const ccy = Math.max(top - 34, 84);
       const back = lobes(ccx + w * 0.06, ccy - 8, w * 0.33, 70, 6, rr);
-      crown(ctx, back, ccx + w * 0.06, ccy - 8, w * 0.66, LEAF_DEEP, 2, seed + 2, rr);
+      crown(ctx, back, ccx + w * 0.06, ccy - 8, w * 0.66, P.leafDeep, 2, seed + 2, rr);
       const front = lobes(ccx - w * 0.03, ccy + 6, w * 0.35, 66, 7, rr);
-      crown(ctx, front, ccx - w * 0.03, ccy + 6, w * 0.7, LEAF, 2, seed + 3, rr);
+      crown(ctx, front, ccx - w * 0.03, ccy + 6, w * 0.7, P.leaf, 2, seed + 3, rr);
       // tufts at the foot
-      grass(ctx, cx, foot, 60, rr);
+      grass(ctx, cx, foot, 60, rr, P.moss);
     },
     2,
   );
@@ -99,7 +118,7 @@ function youngTree(seed: number): DecorArt {
 }
 
 /** A fringe of cel grass blades along the ground. */
-function grass(ctx: Ctx, cx: number, foot: number, spread: number, r: () => number): void {
+function grass(ctx: Ctx, cx: number, foot: number, spread: number, r: () => number, G: Tones = LEAF): void {
   for (let k = 0; k < 9; k++) {
     const x = cx + (r() - 0.5) * spread * 2;
     const bh = 10 + r() * 12;
@@ -109,15 +128,15 @@ function grass(ctx: Ctx, cx: number, foot: number, spread: number, r: () => numb
     p.quadraticCurveTo(x - 1 + lean * 0.4, foot - bh * 0.6, x + lean, foot - bh);
     p.quadraticCurveTo(x + 1 + lean * 0.4, foot - bh * 0.5, x + 3, foot + 2);
     p.closePath();
-    ctx.fillStyle = k % 3 === 0 ? LEAF.light : LEAF.mid;
+    ctx.fillStyle = k % 3 === 0 ? G.light : G.mid;
     ctx.fill(p);
-    ctx.strokeStyle = LEAF.ink;
+    ctx.strokeStyle = G.ink;
     ctx.lineWidth = 0.8;
     ctx.stroke(p);
   }
 }
 
-function berryBush(seed: number): DecorArt {
+function berryBush(seed: number, P: DecorPal = MEADOW): DecorArt {
   const r = makeRng(seed);
   const w = 130 + r() * 30;
   const h = 80;
@@ -127,7 +146,7 @@ function berryBush(seed: number): DecorArt {
     (ctx) => {
       const rr = makeRng(seed + 3);
       const p = lobes(w / 2, h - 28, w * 0.36, 34, 6, rr);
-      crown(ctx, p, w / 2, h - 28, w * 0.84, LEAF, 1.6, seed, rr);
+      crown(ctx, p, w / 2, h - 28, w * 0.84, P.leaf, 1.6, seed, rr);
       for (let k = 0; k < 8; k++) {
         const bx = w / 2 + (rr() - 0.5) * w * 0.62;
         const by = h - 30 + (rr() - 0.4) * 30;
@@ -152,7 +171,7 @@ function berryBush(seed: number): DecorArt {
   return { w, h, canvas, sway: true };
 }
 
-function mossStones(seed: number): DecorArt {
+function mossStones(seed: number, P: DecorPal = MEADOW): DecorArt {
   const w = 160;
   const h = 76;
   const canvas = paintWorld(
@@ -170,19 +189,19 @@ function mossStones(seed: number): DecorArt {
         p.bezierCurveTo(sx - sw * 1.1, h - sh * 1.4, sx - sw * 0.4, h - sh * 1.9, sx + sw * 0.1, h - sh * 1.85);
         p.bezierCurveTo(sx + sw * 0.8, h - sh * 1.8, sx + sw * 1.1, h - sh * 1.1, sx + sw, h - 2);
         p.closePath();
-        cel(ctx, p, sx, h - sh, sw * 2, STONE, { shadow: 0.24, light: 0.14, line: 1.6, texture: 0.6, seed: seed + k });
+        cel(ctx, p, sx, h - sh, sw * 2, P.stone, { shadow: 0.24, light: 0.14, line: 1.6, texture: 0.6, seed: seed + k });
         // a moss cap on the top, in the leaf greens
         ctx.save();
         ctx.clip(p);
         const m = new Path2D();
         m.ellipse(sx - sw * 0.25, h - sh * 1.85, sw * 0.95, sh * 0.42, -0.12, 0, Math.PI * 2);
-        cel(ctx, m, sx - sw * 0.25, h - sh * 1.85, sw * 1.2, LEAF, { shadow: 0.2, light: 0.15, line: 0, texture: 0 });
+        cel(ctx, m, sx - sw * 0.25, h - sh * 1.85, sw * 1.2, P.moss, { shadow: 0.2, light: 0.15, line: 0, texture: 0 });
         ctx.restore();
-        ctx.strokeStyle = STONE.ink;
+        ctx.strokeStyle = P.stone.ink;
         ctx.lineWidth = 1.6;
         ctx.stroke(p);
       }
-      grass(ctx, w / 2, h - 1, 64, rr);
+      grass(ctx, w / 2, h - 1, 64, rr, P.moss);
     },
     3,
   );
@@ -479,6 +498,88 @@ export function celVolcanoDecor(kind: string, seed: number): DecorArt | null {
       return fumarole(seed);
     case 'mossstones':
       return ashStones(seed);
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ the cherry orchard in the sky
+
+/** A stone lantern: a stepped plinth, a lit window box under a sweeping cap, cel-shaded lilac stone. */
+function stoneLantern(seed: number): DecorArt {
+  const w = 70;
+  const h = 110;
+  const S = ORCHARD.stone;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed);
+      const cx = w / 2;
+      const block = (x0: number, y0: number, bw: number, bh: number) => {
+        const p = new Path2D();
+        p.roundRect(x0 - bw / 2, y0 - bh, bw, bh, 2);
+        cel(ctx, p, x0, y0 - bh / 2, bw, S, { shadow: 0.3, light: 0.18, line: 1.5, texture: 0.4, seed: seed + Math.round(y0) });
+      };
+      block(cx, h - 1, 40, 10);
+      block(cx, h - 11, 12, 34);
+      block(cx, h - 45, 30, 7);
+      // the light box: stone posts round a warm glowing window
+      block(cx, h - 52, 26, 24);
+      ctx.fillStyle = '#ffcf7a';
+      ctx.fillRect(cx - 8, h - 72, 16, 15);
+      ctx.fillStyle = '#fff2c0';
+      ctx.fillRect(cx - 5, h - 69, 8, 9);
+      ctx.strokeStyle = S.ink;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(cx - 8, h - 72, 16, 15);
+      // the cap: a sweeping roof with upturned corners and a knob
+      const cap = new Path2D();
+      cap.moveTo(cx - 26, h - 76);
+      cap.quadraticCurveTo(cx - 16, h - 80, cx - 6, h - 92);
+      cap.lineTo(cx + 6, h - 92);
+      cap.quadraticCurveTo(cx + 16, h - 80, cx + 26, h - 76);
+      cap.quadraticCurveTo(cx, h - 79, cx - 26, h - 76);
+      cap.closePath();
+      cel(ctx, cap, cx, h - 84, 30, S, { shadow: 0.35, light: 0.22, line: 1.5, texture: 0.3, seed });
+      cel(
+        ctx,
+        (() => {
+          const k = new Path2D();
+          k.ellipse(cx, h - 95, 4, 4, 0, 0, Math.PI * 2);
+          return k;
+        })(),
+        cx,
+        h - 95,
+        8,
+        S,
+        { shadow: 0.4, light: 0.3, line: 1.2, texture: 0 },
+      );
+      // moss on the plinth and fallen petals around the foot
+      grass(ctx, cx, h - 1, 28, rr, ORCHARD.moss);
+      for (let k = 0; k < 7; k++) {
+        const px = 6 + rr() * (w - 12);
+        ctx.fillStyle = k % 2 ? ORCHARD.leaf.light : ORCHARD.leaf.mid;
+        ctx.beginPath();
+        ctx.ellipse(px, h - 2 - rr() * 2, 2.4, 1.3, rr() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    3,
+  );
+  return { w, h, canvas, glows: [{ x: 0, y: 64, r: 44, color: '#ffc870', intensity: 0.6 }] };
+}
+
+/** Cel decor for the cherry orchard, or null to fall back to the painterly set. */
+export function celOrchardDecor(kind: string, seed: number): DecorArt | null {
+  switch (kind) {
+    case 'youngtree':
+      return youngTree(seed, ORCHARD);
+    case 'berrybush':
+      return berryBush(seed, ORCHARD);
+    case 'mossstones':
+      return mossStones(seed, ORCHARD);
+    case 'lantern':
+      return stoneLantern(seed);
   }
   return null;
 }

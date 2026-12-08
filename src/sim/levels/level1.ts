@@ -1,15 +1,11 @@
 import { LevelBuilder } from './builder';
 import { terrainKit } from './kit';
 
-// Level 1: Berry Island. A whole island to cross, about ninety thousand units of it, in ten
-// regions that each have their own shape: a sunrise meadow of rolling hills, a hill hollowed out by
-// a cave, fields of strawberries under a high ridge, the branches of an old canopy, a mushroom
-// hollow under a cliff, burrows to a hidden ledge, a gorge of crumbling stones and swinging
-// leaves, a bramble ridge whose seed switch opens a gate far back in the hollow hill, a grove
-// stacked three tiers high, windy islands, and the royal garden where Jan waits.
-//
-// The main way through is always open with running and jumping. Everything else (the cave, the
-// canopy, the burrows, the high ledges, the gated alcove) is there to be found.
+// Level 1: Berry Island, where Vooo learns the island's ways: a sunrise meadow of rolling hills;
+// the Hollow Hill, whose cave hides a gated vault (its seed switch waits on a cloud island above
+// the hill); strawberry fields under a ridge road; the branches of an old canopy; the Waterfall
+// Cliff, climbed only on a giant flower that must first be woken; the windy highlands, ending at
+// the Garden Gate with two seals to find; and the royal garden where Jan waits.
 
 export function level1() {
   const b = new LevelBuilder({
@@ -17,12 +13,13 @@ export function level1() {
     name: 'Berry Island',
     subtitle: 'Jan the Giant Strawberry is waiting',
     theme: 'meadow',
-    length: 89400,
+    length: 49400,
     enemySpeed: 62,
     seed: 1101,
   });
 
-  const { roll, flat, cliff, pit, float, floatRoll, gy, fy, near, foe, trail, arc, chestAt, finish } = terrainKit(b);
+  const k = terrainKit(b);
+  const { roll, flat, cliff, pit, float, floatRoll, gy, fy, foe, trail, arc, chestAt, to, walk } = k;
 
   // ================================================================== 1. Sunrise Meadow (0 - 8000)
   b.spawn(140);
@@ -106,7 +103,9 @@ export function level1() {
   trail(11260, 12060, 8, 40, cloudIsland);
   trail(12100, 13600, 10, 40, hill);
   foe(12900, hill);
-  // inside: a dark cave with a gate deep inside, a burrow back to the Bramble Ridge, and a seed
+  // the cloud island's seed switch opens the vault deep in the cave below
+  b.switchGate(11900, fy(cloudIsland, 11900), 12880, -40, 40, 210);
+  // inside: a dark cave with a gated vault at the far end, and a Star Seed in it
   trail(9000, 10200, 8, 30);
   foe(9900);
   foe(11300, undefined, 1);
@@ -180,217 +179,119 @@ export function level1() {
   chestAt(30500, { coins: 15 });
   b.checkpoint(32100);
 
-  // ================================================================== 5. Mushroom Hollow (32000 - 40000)
-  roll(33200, -60, 10, 0.5);
-  roll(37400, -60, 26, 2.5);
-  cliff(360);
-  roll(39400, 370, 16, 1);
-  flat(40300);
-  // the way up the cliff: a great updraft flower, or the mushroom steps
-  b.updraft(37180, -60, 560, 130);
-  b.bouncy(35400, gy(35450) + 50, 100);
-  const step1 = floatRoll(35700, 36000, 220, 220, 190, 0);
-  b.bouncy(35800, 270, 90);
-  const step2 = floatRoll(36250, 36600, 400, 400, 370, 0);
-  trail(36280, 36560, 3, 40, step2);
-  trail(35720, 35980, 2, 100, step1);
-  for (const x of [33400, 34100, 34700, 35100, 36200, 36700]) foe(x, undefined, x % 3 ? 1 : -1);
-  trail(32200, 35200, 18);
-  arc(37000, 37380, 6, 190, 40);
-  trail(37500, 39300, 12);
-  foe(38200);
-  foe(38900, undefined, 1);
-  b.checkpoint(40100, 370);
+  // ================================================================== 5. The Waterfall Cliff (32300 - 37600)
+  // a sheer cliff, climbed only on the giant flower at its foot; the flower sleeps until the seed
+  // switch on the shelf above the meadow is pressed
+  roll(33400, 20, 14, 1);
+  flat(34200);
+  cliff(700);
+  roll(35400, 720, 14, 1);
+  flat(35800);
+  pit(36040, 720);
+  roll(37600, 700, 16, 1);
+  b.bouncy(32460, gy(32510) + 50, 100);
+  const shelf = floatRoll(32620, 33300, 360, 360, 300, 0);
+  const valve = b.mechanism(34060, 20);
+  b.seal(33180, fy(shelf, 33180), valve);
+  b.updraft(34060, gy(34060), 700, 110, valve);
+  trail(32660, 33100, 4, 40, shelf);
+  trail(32400, 34000, 10);
+  foe(31900);
+  b.heart(34120, 260);
+  trail(34300, 35300, 8);
+  foe(34900, undefined, 1);
+  b.checkpoint(35600, 720);
+  arc(35780, 36060, 5, 100);
+  trail(36200, 37500, 9);
+  foe(36800);
 
-  // ================================================================== 6. Cliffs and Burrows (40000 - 48000)
-  roll(41500, 370, 8);
-  cliff(250);
-  flat(41900);
-  cliff(140);
-  flat(42300);
-  cliff(0);
-  roll(44800, 0, 20, 1);
-  roll(48000, 20, 26, 1.5);
-  flat(48400);
-  // a burrow at the foot of the cliffs comes out on the Eagle Ledge, far above
-  const eagle = floatRoll(44200, 44900, 680, 690, 650, 6);
-  b.burrows(42800, gy(42800), 44300, fy(eagle, 44300));
-  trail(44400, 44850, 4, 40, eagle);
-  b.starSeed(44780, 760);
-  // a low mesa with a cave under it
-  const mesa = float(
+  // ================================================================== 6. The Windy Highlands (37600 - 42800)
+  pit(37860, 700);
+  roll(39000, 760, 18, 1);
+  pit(39500, 760);
+  roll(40700, 720, 14, 1);
+  flat(41700);
+  pit(41960, 700);
+  flat(42900);
+  arc(37580, 37900, 5, 100);
+  trail(38000, 38900, 7);
+  foe(38500, undefined, 1);
+  // a long gap: a flower in it lifts you across
+  b.updraft(39250, 400, 420);
+  float(
     [
-      [45000, 260],
-      [45400, 300],
-      [46000, 330],
-      [46600, 300],
-      [47000, 260],
+      [39170, 400],
+      [39330, 400],
     ],
-    160,
+    330,
   );
-  trail(45100, 46900, 10, 40, mesa);
-  foe(45800, mesa);
-  trail(45100, 46900, 10, 30);
-  foe(45500);
-  foe(46400, undefined, 1);
-  trail(42500, 44700, 12);
-  foe(43600);
-  foe(44300, undefined, 1);
-  foe(47400);
-  b.checkpoint(48200, gy(48200));
+  for (const x of [39100, 39250, 39400]) b.coin(x, 900);
+  trail(39600, 40600, 7);
+  foe(40200);
+  b.checkpoint(40900, gy(40900));
+  // the Garden Gate, and its two seals: one up on the sky ledge, one down on the step in the gap
+  float(
+    [
+      [42200, 1100],
+      [42900, 1100],
+    ],
+    1000,
+  );
+  const garden = b.gate(42400, 700, 70, 300);
+  b.updraft(41100, gy(41100), 420);
+  const skyLedge2 = floatRoll(41250, 41650, 1150, 1150, 1090, 0);
+  b.seal(41560, fy(skyLedge2, 41560), garden);
+  b.starSeed(41300, fy(skyLedge2, 41300) + 100);
+  const step = floatRoll(41780, 41900, 580, 580, 540, 0);
+  b.seal(41840, fy(step, 41840), garden);
+  trail(41000, 41650, 4);
+  trail(42550, 42850, 3);
 
-  // ================================================================== 7. Crumbling Gorge (48000 - 56000)
-  flat(49200);
-  pit(49700, 0);
-  b.crumble(49390, 30, 130);
-  roll(50600, 30, 16, 1);
-  pit(51200, 30);
-  b.swing(50900, 460, 300, 0.75, 1.5, 0, 110, 'leaf');
-  roll(52400, 120, 20, 1);
-  pit(52800, 60);
-  b.path(52480, 90, 52720, 90, 3.2, 0, 110, 'leaf');
-  roll(54200, 40, 26, 1.5);
-  pit(54450, 40);
-  roll(56000, 0, 16, 1);
-  flat(56400);
-  trail(48500, 49100, 5);
-  arc(49250, 49650, 5, 120);
-  trail(49800, 50500, 6);
-  foe(50100);
-  arc(50650, 51150, 6, 140, 60);
-  trail(51300, 52300, 8);
-  foe(51700, undefined, 1);
-  arc(52450, 52750, 5, 120, 60);
-  trail(52900, 54100, 9);
-  foe(53300);
-  foe(53900, undefined, 1);
-  arc(54220, 54430, 4, 110);
-  trail(54600, 55600, 7);
-  foe(55200);
-  b.checkpoint(56200);
-
-  // ================================================================== 8. Bramble Ridge (56000 - 64000)
-  roll(58000, 420, 20, 1);
-  roll(61000, 480, 30, 2);
-  roll(63000, 0, 14, 1);
-  flat(64400);
-  trail(56500, 57900, 10);
-  for (const x of [57200, 58600, 59200, 60400, 61500, 62400]) foe(x, undefined, x % 2 ? 1 : -1);
-  trail(58100, 60900, 18);
-  trail(61100, 62900, 12);
-  // the seed switch on the crest opens the gate deep in the Hollow Hill, and a burrow beside it
-  // leads straight back down into that cave (and home again)
-  b.switchGate(59400, gy(59400), 12880, -40, 40, 210);
-  b.burrows(59800, gy(59800), 12500, gy(12500));
-  b.checkpoint(64200);
-
-  // ================================================================== 9. Lantern Grove (64000 - 72000)
-  roll(66000, 30, 20, 1);
-  roll(70000, 30, 26, 2);
-  roll(72000, 0, 16, 1);
-  flat(72400);
-  b.plat(64340, 140, 130);
-  const t2a = floatRoll(64600, 67000, 250, 270, 210, 14);
-  b.plat(67130, 300, 120);
-  const t2b = floatRoll(67400, 70400, 270, 290, 230, 14);
-  const t3 = floatRoll(65700, 69600, 500, 520, 460, 18);
-  b.updraft(65450, fy(t2a, 65450), 300);
-  b.plat(69760, 420, 120);
-  // three roads through the grove
-  trail(64700, 71800, 30);
-  for (const x of [65000, 66000, 67100, 68300, 69200, 70600, 71300]) foe(x, undefined, x % 2 ? 1 : -1);
-  trail(64650, 66950, 12, 40, t2a);
-  foe(66300, t2a);
-  trail(67450, 70350, 14, 40, t2b);
-  foe(68000, t2b, 1);
-  foe(69400, t2b);
-  trail(65750, 69550, 18, 40, t3);
-  foe(67600, t3);
-  b.heart(68800, fy(t3, 68800) + 60);
-  b.checkpoint(72200);
-
-  // ================================================================== 10. Windy Highlands (72000 - 80000)
-  roll(73200, 80, 20, 1);
-  pit(73450, 80);
-  roll(74800, 160, 24, 1);
-  pit(75060, 140);
-  roll(76000, 140, 20, 1);
-  pit(76600, 100);
-  b.path(76080, 170, 76520, 170, 3.6, 0, 120, 'leaf');
-  roll(77900, 60, 26, 1.5);
-  pit(78150, 40);
-  roll(80000, 0, 16, 1);
-  flat(80400);
-  b.updraft(72700, gy(72700), 420);
-  b.updraft(74300, gy(74300), 420);
-  b.updraft(77300, gy(77300), 420);
-  // high gem roads ride the wind between the islands
-  trail(72600, 73150, 5, 230);
-  trail(73500, 74700, 9, 230);
-  trail(75100, 75950, 6, 230);
-  trail(76700, 77800, 8, 230);
-  trail(72400, 73100, 5);
-  arc(73220, 73430, 4, 110);
-  trail(73500, 74700, 9);
-  foe(73900);
-  arc(74820, 75040, 4, 110);
-  trail(75100, 75900, 6);
-  foe(75500, undefined, 1);
-  arc(76050, 76550, 6, 120, 80);
-  trail(76700, 77800, 8);
-  foe(77100);
-  arc(77920, 78130, 4, 110);
-  trail(78300, 79600, 9);
-  foe(78800);
-  foe(79300, undefined, 1);
-  b.checkpoint(80200);
-
-  // ================================================================== 11. The Royal Garden (80000 - 87900)
-  flat(81000);
-  cliff(70);
-  flat(81900);
-  cliff(150);
-  flat(83200);
-  cliff(70);
-  flat(84400);
-  cliff(150);
-  flat(85600);
-  cliff(60);
-  flat(86400);
+  // ================================================================== 7. The Royal Garden (42900 - 49400)
+  cliff(520);
+  flat(43400);
+  cliff(340);
+  flat(43900);
+  cliff(170);
+  flat(44400);
   cliff(0);
-  flat(89400);
-  trail(80500, 80950, 4);
-  trail(81050, 81850, 6);
-  foe(81500);
-  trail(81950, 83150, 9);
-  foe(82600, undefined, 1);
-  b.chest(82300, 150, { heart: true });
-  trail(83250, 84350, 8);
-  foe(83800);
-  trail(84450, 85550, 8);
-  foe(85000, undefined, 1);
-  trail(85650, 86350, 5);
-  trail(86500, 87400, 6);
+  flat(49400);
+  trail(43000, 43350, 3);
+  trail(43450, 43850, 3);
+  foe(43700);
+  trail(43950, 44350, 3);
+  trail(44500, 47400, 16);
+  foe(45200);
+  foe(46000, undefined, 1);
+  b.chest(46600, 0, { heart: true });
+  foe(46900);
+  b.checkpoint(45600);
 
   // boss arena
-  b.sign(87500, 'boss');
-  b.arena(88000, 88900);
-  b.boss({ kind: 'strawberry', name: 'Jan the Giant Strawberry', x: 88620, hp: 5, speedScale: 0.85 });
-  b.goal(89150);
+  b.sign(47500, 'boss');
+  b.arena(48000, 48900);
+  b.boss({ kind: 'strawberry', name: 'Jan the Giant Strawberry', x: 48620, hp: 5, speedScale: 0.85 });
+  b.goal(49150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot
-  // (over the Hollow Hill rather than into its dead-end cave, and up the Mushroom Hollow's updraft)
-  finish(
-    89400,
-    (x) => (x > 37100 && x < 37500 ? null : x >= 8800 && x <= 13600 ? fy(hill, x) : near(x)),
-    (x) =>
-      x === 37100
-        ? [
-            [37180, -60],
-            [37180, 520],
-            [37450, 380],
-          ]
-        : undefined,
-  );
+  // (over the Hollow Hill, up the Waterfall Cliff's flower, and round both Garden seals)
+  walk(0, 8700);
+  walk(8800, 13600, hill);
+  walk(13700, 32400);
+  to(32510, 300);
+  walk(32640, 33200, shelf);
+  walk(33400, 34000, undefined, 1);
+  to(34060, 400, 1);
+  to(34080, 780, 1);
+  walk(34300, 39050, undefined, 1);
+  to(39250, 800, 1);
+  walk(39550, 41000, undefined, 1);
+  to(41100, 1000, 1);
+  walk(41270, 41560, skyLedge2, 1);
+  to(41700, 760, 2);
+  to(41840, 600, 2);
+  to(42010, 760, 3);
+  walk(42100, 49400, undefined, 3);
+  k.finishGuided(49400);
   return b.build();
 }

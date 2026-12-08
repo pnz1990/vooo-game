@@ -531,7 +531,12 @@ export class Game {
           break;
         case 'gateOpen':
           this.sfx('gate', { pan: pan(e.x) });
-          this.ui.toast('A stone gate opened somewhere…');
+          // a gate with no body is the valve of a dormant vent
+          this.ui.toast(this.world.level.stoneGates[e.index]?.w > 0 ? 'A stone gate opened somewhere…' : 'With a roar, a sleeping vent wakes up!');
+          break;
+        case 'seal':
+          this.sfx('checkpoint', { pan: pan(e.x), pitch: 0.9 });
+          this.ui.toast(e.left === 1 ? 'A seal is broken. One more remains…' : `A seal is broken. ${e.left} more remain…`);
           break;
         case 'bounce':
           this.sfx('boing', { pan: pan(e.x), pitch: e.big ? 1.15 : 1 });

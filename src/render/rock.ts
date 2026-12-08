@@ -196,7 +196,18 @@ export function rockMaterial(
  * `ragged`: for floating lands, sag the underside below `floor` in an uneven, rocky line and round
  * it up into the top at both ends, so an island reads as a lump of earth rather than a slab.
  */
-export function earthGeometry(pts: [number, number][], depth: number, step = 24, floor?: number, ragged?: { amp: number; seed: number }): THREE.BufferGeometry {
+/**
+ * `taper`: for ground that ends at a gap, the ends curve in underneath like the edge of an island
+ * (a craggy overhang falling away into the depths) instead of dropping as a ruled vertical wall.
+ */
+export function earthGeometry(
+  pts: [number, number][],
+  depth: number,
+  step = 24,
+  floor?: number,
+  ragged?: { amp: number; seed: number },
+  taper?: { left: boolean; right: boolean; seed: number },
+): THREE.BufferGeometry {
   // resample so long straight runs still get enough columns for the depth to interpolate well
   const cols: [number, number][] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -217,6 +228,19 @@ export function earthGeometry(pts: [number, number][], depth: number, step = 24,
   const xa = cols[0][0];
   const xb = cols[cols.length - 1][0];
   const under = (x: number, y: number): number => {
+    if (taper && !ragged) {
+      // within R of a tapered end the underside rises to meet the top, in a bulging, craggy curve
+      const R = Math.min(320, (xb - xa) / 2.2);
+      const d = Math.min(taper.left ? x - xa : Infinity, taper.right ? xb - x : Infinity);
+      if (d < R) {
+        const u = d / R;
+        const k = taper.seed;
+        const crag = 1 + 0.12 * Math.sin(x * 0.09 + k) + 0.08 * Math.sin(x * 0.23 + k * 1.7);
+        const drop = (y - bottom) * Math.pow(u, 1.6) * crag;
+        return Math.min(y - 14 - 50 * Math.sqrt(u), y - 14 - drop);
+      }
+      return bottom;
+    }
     if (!ragged || floor === undefined) return bottom;
     const k = ragged.seed;
     const n = 0.55 + 0.25 * Math.sin(x * 0.011 + k) + 0.15 * Math.sin(x * 0.037 + k * 2.3) + 0.05 * Math.sin(x * 0.13 + k * 0.7);
@@ -228,14 +252,66 @@ export function earthGeometry(pts: [number, number][], depth: number, step = 24,
     const t = Math.sqrt(1 - Math.pow(1 - d / R, 2));
     return y - 10 - (y - 10 - b) * t;
   };
+  // The shading darkens with depth under the surface. Measured straight down from the top that
+  // would turn the face of a tall cliff black, so each point takes the distance to the nearest
+  // open air instead: up to the top, or across to a cliff face (a column whose top is lower) or
+  // the land's end. Columns get rows down their height so that distance can vary within them.
+  const tops = cols.map((c) => c[1]);
+  const xs = cols.map((c) => c[0]);
+  const REACH = 420;
+  const effDepth = (i: number, y: number): number => {
+    // distance (in a cheap metric) to the nearest point of the surface line, or the land's end
+    let d = Math.max(0, tops[i] - y);
+    if (d <= 0) return 0;
+    for (const dir of [-1, 1]) {
+      for (let j = i + dir; ; j += dir) {
+        if (j < 0 || j >= cols.length) {
+          d = Math.min(d, Math.abs((dir < 0 ? xa : xb) - xs[i]) + 30);
+          break;
+        }
+        const dx = Math.abs(xs[j] - xs[i]);
+        if (dx >= d || dx > REACH) break;
+        d = Math.min(d, dx * 0.8 + Math.max(0, tops[j] - y));
+      }
+    }
+    // (deep inside a mountain it is dim, never pitch black)
+    return d < 320 ? d : 320 + (d - 320) * 0.15;
+  };
+  const ROW = 70;
+  let base = 0;
+  const rowsOf: number[] = [];
   cols.forEach(([x, y], i) => {
-    pos.push(x, y, 0, x, under(x, y), 0);
-    top.push(y, y);
-    if (i > 0) {
-      const a = (i - 1) * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    const yb = under(x, y);
+    const n = Math.max(1, Math.min(48, Math.ceil((y - yb) / ROW)));
+    rowsOf.push(n);
+    for (let r = 0; r <= n; r++) {
+      const yy = y + ((yb - y) * r) / n;
+      pos.push(x, yy, 0);
+      top.push(yy + effDepth(i, yy));
     }
   });
+  // stitch neighbouring columns (their row counts may differ): walk both down together
+  const starts: number[] = [];
+  for (const n of rowsOf) {
+    starts.push(base);
+    base += n + 1;
+  }
+  for (let i = 1; i < cols.length; i++) {
+    const [a0, na] = [starts[i - 1], rowsOf[i - 1]];
+    const [b0, nb] = [starts[i], rowsOf[i]];
+    let ra = 0;
+    let rb = 0;
+    while (ra < na || rb < nb) {
+      // advance whichever side lags (by fraction down its column)
+      if (rb >= nb || (ra < na && (ra + 1) / na <= (rb + 1) / nb)) {
+        idx.push(a0 + ra, a0 + ra + 1, b0 + rb);
+        ra++;
+      } else {
+        idx.push(a0 + ra, b0 + rb + 1, b0 + rb);
+        rb++;
+      }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aTop', new THREE.Float32BufferAttribute(top, 1));

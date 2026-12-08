@@ -108,9 +108,26 @@ for (const level of allLevels()) {
             return p > x0 - 100 && p < x1 + 100;
           }).length +
           level.crumbles.filter((c) => c.x < x1 && c.x + c.w > x0).length +
+          // a flower's rising air in the gap carries Vooo over
+          level.updrafts.filter((u) => u.x > x0 - 20 && u.x + u.w < x1 + 20 && u.needs === undefined).length +
           // a bell's cloud bridge, as long as the slingshot is found earlier in the same level
           level.bells.filter((b) => b.bridge.x <= x0 + 10 && b.bridge.x + b.bridge.w >= x1 - 10 && level.chests.some((c) => c.item === 'slingshot' && c.x < x0)).length;
         expect(helpers, `gap ${x0}-${x1} (${gap}) has no stepping stones`).toBeGreaterThan(0);
+      }
+    });
+
+    test('lava pools are jumpable or bridged', () => {
+      for (const l of level.lava) {
+        if (l.w <= MAX_DOUBLE_GAP) continue;
+        const [x0, x1] = [l.x, l.x + l.w];
+        const helpers =
+          level.colliders.filter((c) => c.oneway && c.x < x1 && c.x + c.w > x0).length +
+          level.movers.filter((m) => {
+            const p = m.path ? Math.min(m.path.ax, m.path.bx) : m.swing ? m.swing.px : 0;
+            return p > x0 - 100 && p < x1 + 100;
+          }).length +
+          level.crumbles.filter((c) => c.x < x1 && c.x + c.w > x0).length;
+        expect(helpers, `lava ${x0}-${x1} (${l.w}) has no stepping stones`).toBeGreaterThan(0);
       }
     });
 
@@ -120,6 +137,11 @@ for (const level of allLevels()) {
         expect(solids.some((s) => solidOverlap({ x: c.x, y: c.y + 2, w: 60, h: 40 }, s)), `chest at ${c.x} is buried`).toBe(false);
       }
       for (const b of level.bells) {
+        // a seal bell (it opens a gate, with no bridge) may wait for a slingshot found in a later world
+        if (b.bridge.w === 0) {
+          expect(b.gates?.length, `seal bell at ${b.x} opens nothing`).toBeGreaterThan(0);
+          continue;
+        }
         const owner = level.chests.find((c) => c.item === 'slingshot' && c.x < b.x);
         expect(owner, `bell at ${b.x} comes before any slingshot`).toBeTruthy();
         // the bell is within auto-aim range of the edge Vooo shoots from
