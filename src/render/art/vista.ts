@@ -11,7 +11,7 @@ import { wrap, type Pal } from './painterly';
 const HAZE = '#c4dcf0';
 
 /** Tileable ridge: height above the bottom at x. */
-function ridge(w: number, base: number, amp: number, freq: number, seed: number, sharp = 0): (x: number) => number {
+export function ridge(w: number, base: number, amp: number, freq: number, seed: number, sharp = 0): (x: number) => number {
   return (x: number) => {
     const t = (((x / w) % 1) + 1) % 1;
     const u = t * freq;
@@ -21,12 +21,12 @@ function ridge(w: number, base: number, amp: number, freq: number, seed: number,
   };
 }
 
-function haze(p: Pal, k: number, color = HAZE): Pal {
+export function haze(p: Pal, k: number, color = HAZE): Pal {
   return { lit: mix(p.lit, color, k), base: mix(p.base, color, k), dark: mix(p.dark, color, k * 0.92), rim: mix(p.rim, color, k * 0.5) };
 }
 
 /** Fill the area under a ridge line (canvas y grows down: the ridge is at h - f(x)). */
-function under(_ctx: Ctx, w: number, h: number, f: (x: number) => number, step = 4): Path2D {
+export function under(_ctx: Ctx, w: number, h: number, f: (x: number) => number, step = 4): Path2D {
   const p = new Path2D();
   p.moveTo(0, h);
   for (let x = 0; x <= w; x += step) p.lineTo(x, h - f(x));
@@ -36,7 +36,7 @@ function under(_ctx: Ctx, w: number, h: number, f: (x: number) => number, step =
 }
 
 /** Local peaks of a ridge line: x positions where it is highest within a window. */
-function peaks(w: number, f: (x: number) => number, win: number): number[] {
+export function peaks(w: number, f: (x: number) => number, win: number): number[] {
   const out: number[] = [];
   for (let x = 0; x < w; x += 8) {
     let top = true;
@@ -220,7 +220,7 @@ function ruinTower(ctx: Ctx, x: number, ground: number, s: number, stone: Pal): 
   ctx.fillRect(x - 3 * s, ground - 82 * s, 4 * s, 7 * s);
 }
 
-interface VistaLayer {
+export interface VistaLayer {
   w: number;
   h: number;
   baseY: number;

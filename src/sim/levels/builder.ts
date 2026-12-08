@@ -142,8 +142,9 @@ export class LevelBuilder {
     return this;
   }
 
-  lava(x0: number, x1: number): this {
-    this.def.lava.push({ x: x0, y: -400, w: x1 - x0, h: 400 + LAVA_TOP });
+  /** A lava pool from x0 to x1 with its surface at `top`. */
+  lava(x0: number, x1: number, top = LAVA_TOP): this {
+    this.def.lava.push({ x: x0, y: top - 400 - LAVA_TOP, w: x1 - x0, h: 400 + LAVA_TOP });
     return this;
   }
 

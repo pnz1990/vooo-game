@@ -28,7 +28,10 @@ function mossCap(ctx: Ctx, x0: number, x1: number, y: number, r: () => number): 
  * A hollow log lying on the ground with its open end toward us. Canvas 130 x 92; the ground line
  * is y = 88 and the opening is centred at x = 65.
  */
-export function paintBurrow(): HTMLCanvasElement {
+export function paintBurrow(volcanic = false): HTMLCanvasElement {
+  // on the volcano it is a hollow tube of basalt, glowing inside, rather than a mossy log
+  const SHELL = volcanic ? tones('#6e4a58', { cool: '#2a1a40', ink: '#24121c' }) : BARK;
+  const END = volcanic ? tones('#a07a7e', { cool: '#4a2a50', ink: '#2a161e' }) : WOOD;
   return paintWorld(130, 92, (ctx) => {
     const r = rng(41);
     // the body of the log receding behind the opening
@@ -41,7 +44,7 @@ export function paintBurrow(): HTMLCanvasElement {
       [60, 88],
       [16, 84],
     ]);
-    cel(ctx, body, 80, 55, 60, BARK, { shadow: 0.2, light: 0.12, texture: 0.8 });
+    cel(ctx, body, 80, 55, 60, SHELL, { shadow: 0.2, light: 0.12, texture: 0.8 });
     // bark furrows
     for (let k = 0; k < 6; k++) {
       const x = 74 + k * 8;
@@ -58,8 +61,8 @@ export function paintBurrow(): HTMLCanvasElement {
     }
     // the cut end: rings of pale wood around a dark hollow
     const rim = ellipsePath(52, 56, 34, 32);
-    cel(ctx, rim, 52, 56, 64, WOOD, { shadow: 0.12, light: 0.1, texture: 0.4 });
-    ctx.strokeStyle = 'rgba(140,90,50,0.5)';
+    cel(ctx, rim, 52, 56, 64, END, { shadow: 0.12, light: 0.1, texture: 0.4 });
+    ctx.strokeStyle = volcanic ? 'rgba(60,30,50,0.5)' : 'rgba(140,90,50,0.5)';
     ctx.lineWidth = 1;
     for (const k of [0.86, 0.74]) {
       ctx.beginPath();
@@ -72,11 +75,11 @@ export function paintBurrow(): HTMLCanvasElement {
     ctx.fill(hole);
     ctx.save();
     ctx.clip(hole);
-    ctx.fillStyle = 'rgba(255,214,140,0.22)';
+    ctx.fillStyle = volcanic ? 'rgba(255,120,40,0.45)' : 'rgba(255,214,140,0.22)';
     ctx.beginPath();
     ctx.ellipse(57, 62, 12, 11, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,230,170,0.35)';
+    ctx.fillStyle = volcanic ? 'rgba(255,200,110,0.6)' : 'rgba(255,230,170,0.35)';
     ctx.beginPath();
     ctx.ellipse(58, 63, 5, 5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -84,6 +87,20 @@ export function paintBurrow(): HTMLCanvasElement {
     ctx.strokeStyle = '#3a2418';
     ctx.lineWidth = 1.4;
     ctx.stroke(hole);
+    if (volcanic) {
+      // a crust of ash along the top, with embers caught in it
+      const ash = blob([
+        [26, 34],
+        [70, 20],
+        [118, 28],
+        [112, 36],
+        [70, 30],
+        [30, 40],
+      ]);
+      cel(ctx, ash, 72, 30, 14, tones('#a8909a', { warm: '#fff0dc', ink: '#3a2430' }), { shadow: 0.35, light: 0.3, line: 1.2, texture: 0 });
+      for (let k = 0; k < 4; k++) glint(ctx, 40 + r() * 70, 28 + r() * 6, 1.2, 1.2, 0, '#ffb04a');
+      return;
+    }
     // moss over the top and a couple of small mushrooms
     mossCap(ctx, 24, 120, 30, r);
     for (const [mx, my, s] of [
@@ -265,11 +282,12 @@ export function paintStoneGate(w: number, h: number): HTMLCanvasElement {
 }
 
 /** A bounce mushroom: a broad spotted cap on a pale stalk. Canvas (w + 16) x 56, cap top at y = 8, ground at 54. */
-export function paintMushroom(w: number): HTMLCanvasElement {
+export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
   return paintWorld(w + 16, 56, (ctx) => {
     const r = rng(w * 3);
     const cx = w / 2 + 8;
-    const STALK = tones('#f0e4c8', { cool: '#7a6a9a' });
+    // (on the volcano: an ember cap on an ashen stalk)
+    const STALK = tones(volcanic ? '#c8aca4' : '#f0e4c8', { cool: '#7a6a9a' });
     const stalk = blob([
       [cx - 9, 54],
       [cx - 7, 26],
@@ -282,7 +300,7 @@ export function paintMushroom(w: number): HTMLCanvasElement {
     ctx.beginPath();
     ctx.ellipse(cx, 27, w / 2 - 2, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    const CAP = tones('#e2503a', { warm: '#ffe0a0', cool: '#6a2a6a' });
+    const CAP = tones(volcanic ? '#f07a2a' : '#e2503a', { warm: '#ffe0a0', cool: '#6a2a6a' });
     const cap = new Path2D();
     cap.moveTo(cx - w / 2 - 2, 28);
     cap.bezierCurveTo(cx - w / 2, 6, cx + w / 2, 6, cx + w / 2 + 2, 28);
@@ -294,11 +312,121 @@ export function paintMushroom(w: number): HTMLCanvasElement {
       const sx = cx - w * 0.36 + (i / (n - 1)) * w * 0.72 + (r() - 0.5) * 6;
       const sy = 14 + Math.abs(sx - cx) * 0.18 + r() * 4;
       const rad = 3 + r() * 3;
-      ctx.fillStyle = sx < cx + w * 0.15 ? '#fff6e6' : '#e8c8c8';
+      ctx.fillStyle = volcanic ? (sx < cx + w * 0.15 ? '#ffe49a' : '#e8b070') : sx < cx + w * 0.15 ? '#fff6e6' : '#e8c8c8';
       ctx.beginPath();
       ctx.ellipse(sx, sy, rad, rad * 0.75, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     glint(ctx, cx - w * 0.22, 13, 5, 2, -0.3);
+  });
+}
+
+/**
+ * A volcanic vent that breathes hot air: a cone of cel-shaded basalt with a sulphur-crusted rim and
+ * a glowing throat. Same canvas as the flower (170 x 120, ground at y = 116, mouth at x = 85).
+ */
+export function paintSteamVent(): HTMLCanvasElement {
+  return paintWorld(170, 120, (ctx) => {
+    const r = rng(91);
+    const ROCK = { light: '#b88a7c', mid: '#7e5a62', dark: '#4a3046', ink: '#24121c' };
+    const SULPHUR = tones('#e8c05a', { warm: '#fff4b0', cool: '#8a5a3a', ink: '#5a3418' });
+    // scattered boulders at the foot
+    for (const [x, y, rx, ry] of [
+      [30, 110, 16, 10],
+      [142, 111, 14, 9],
+      [118, 113, 10, 6],
+    ] as [number, number, number, number][]) {
+      cel(
+        ctx,
+        blob([
+          [x - rx, y + ry * 0.4],
+          [x - rx * 0.6, y - ry],
+          [x + rx * 0.4, y - ry * 1.05],
+          [x + rx, y - ry * 0.1],
+          [x + rx * 0.7, y + ry * 0.5],
+        ]),
+        x,
+        y,
+        ry * 2,
+        ROCK,
+        { shadow: 0.45, light: 0.22, line: 2 },
+      );
+    }
+    // the mound: a low, lumpy heap of cooled lava rising to the mouth
+    const cone = blob([
+      [8, 116],
+      [20, 104],
+      [34, 96],
+      [46, 82],
+      [58, 70],
+      [70, 60],
+      [86, 57],
+      [102, 61],
+      [114, 72],
+      [126, 86],
+      [140, 96],
+      [154, 104],
+      [164, 116],
+    ]);
+    cel(ctx, cone, 85, 86, 60, ROCK, { shadow: 0.3, light: 0.14, line: 2.4, texture: 0.3, seed: 5 });
+    // chunks of the heap catching the light on the left, and a few deeper clefts on the right
+    ctx.save();
+    ctx.clip(cone);
+    for (const [x, y, rx, ry] of [
+      [40, 100, 16, 7],
+      [62, 80, 12, 6],
+      [30, 110, 12, 5],
+    ] as [number, number, number, number][]) {
+      ctx.fillStyle = ROCK.light;
+      ctx.fill(
+        blob([
+          [x - rx, y + ry * 0.3],
+          [x - rx * 0.4, y - ry],
+          [x + rx * 0.6, y - ry * 0.8],
+          [x + rx, y + ry * 0.2],
+          [x, y + ry * 0.7],
+        ]),
+      );
+    }
+    for (const [x0, y0, x1, y1] of [
+      [112, 74, 120, 96],
+      [132, 94, 140, 112],
+    ] as [number, number, number, number][]) {
+      inkLine(
+        ctx,
+        [
+          [x0, y0],
+          [(x0 + x1) / 2 + 3, (y0 + y1) / 2],
+          [x1, y1],
+        ],
+        'rgba(36,18,28,0.6)',
+        1.8,
+      );
+    }
+    ctx.restore();
+    // the sulphur crust around the rim
+    const crust = blob([
+      [56, 60],
+      [62, 50],
+      [76, 45],
+      [94, 45],
+      [108, 50],
+      [114, 60],
+      [100, 58],
+      [85, 56],
+      [70, 58],
+    ]);
+    cel(ctx, crust, 85, 52, 16, SULPHUR, { shadow: 0.4, light: 0.3, line: 1.8 });
+    // the throat glowing from deep below
+    const mouth = ellipsePath(85, 51, 20, 5.5);
+    ctx.fillStyle = '#ff7a26';
+    ctx.fill(mouth);
+    ctx.fillStyle = '#ffd884';
+    ctx.fill(ellipsePath(85, 52, 12, 3));
+    ctx.strokeStyle = '#3a1a14';
+    ctx.lineWidth = 1.6;
+    ctx.stroke(mouth);
+    // embers caught in the crust
+    for (let i = 0; i < 5; i++) glint(ctx, 64 + r() * 42, 47 + r() * 10, 1.3, 1.3, 0, '#ffb04a');
   });
 }

@@ -1,5 +1,6 @@
 // Procedural terrain textures per theme: tileable ground bodies, grass/top strips, cliff edges,
 // boulders, floating platforms, conveyor belts, crumbling blocks, rafts and hooks.
+import { blob, cel } from './cel';
 import type { Theme } from '../themes';
 import {
   OUTLINE,
@@ -586,7 +587,47 @@ export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasEl
   return paintWorld(w + 12, 34, (ctx) => {
     const x0 = 6;
     const top = 8;
-    if (style === 'leaf') {
+    if (t.id === 'ridge' && style !== 'leaf') {
+        // a slab of basalt: an ash-crusted top, cel-shaded flanks, magma glowing in the cracks below
+        const slab = blob([
+          [x0 - 2, top + 3],
+          [x0 + w * 0.3, top - 1],
+          [x0 + w * 0.7, top],
+          [x0 + w + 2, top + 3],
+          [x0 + w - 4, top + 14],
+          [x0 + w * 0.62, top + 22],
+          [x0 + w * 0.3, top + 21],
+          [x0 + 4, top + 14],
+        ]);
+        cel(
+          ctx,
+          slab,
+          x0 + w / 2,
+          top + 10,
+          24,
+          { light: '#a08680', mid: '#76605e', dark: '#40302e', ink: '#1e1016' },
+          { shadow: 0.35, light: 0, line: 1.6, texture: 0.3 },
+        );
+        ctx.save();
+        ctx.clip(slab);
+        ctx.fillStyle = '#c8b2a6';
+        ctx.fillRect(x0 - 4, top - 4, w + 10, 6.5);
+        ctx.fillStyle = '#857070';
+        ctx.fillRect(x0 - 4, top + 2.5, w + 10, 1.6);
+        ctx.restore();
+        ctx.strokeStyle = '#ff8a2e';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        for (const k of [0.3, 0.62]) {
+          ctx.beginPath();
+          ctx.moveTo(x0 + w * k, top + 9);
+          ctx.lineTo(x0 + w * k + 4, top + 14);
+          ctx.lineTo(x0 + w * k + 1, top + 19);
+          ctx.stroke();
+        }
+        return;
+      }
+      if (style === 'leaf') {
       ctx.beginPath();
       ctx.moveTo(x0 - 4, top + 4);
       ctx.quadraticCurveTo(x0 + w * 0.5, top - 6, x0 + w + 6, top + 2);

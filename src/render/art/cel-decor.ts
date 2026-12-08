@@ -3,7 +3,7 @@
 // flat tones split by a crisp terminator, plus a few leaf marks - no airbrushed gradients.
 import { makeRng } from '../../sim/rng';
 import { paintWorld, type Ctx } from '../paint';
-import { cel, glint, tones, type Tones } from './cel';
+import { blob, cel, ellipsePath, glint, tones, type Tones } from './cel';
 import type { DecorArt } from './decor';
 
 const LEAF = tones('#5aa848', { warm: '#fff7a0', cool: '#1e4e5a', ink: '#1c3a26' });
@@ -198,6 +198,287 @@ export function celDecor(kind: string, seed: number): DecorArt | null {
       return berryBush(seed);
     case 'mossstones':
       return mossStones(seed);
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ the volcano
+
+const BASALT: Tones = { light: '#a08880', mid: '#6a5654', dark: '#3c2c34', ink: '#1e1218' };
+const ASH: Tones = { light: '#e0cec2', mid: '#b09c98', dark: '#7a6670', ink: '#3a2a30' };
+const CHAR: Tones = { light: '#6a4a44', mid: '#3e2a2a', dark: '#22161c', ink: '#120a0e' };
+const EMBER = tones('#ff7a2e', { warm: '#fff0a0', cool: '#a0201c', ink: '#5a1410' });
+
+/** Basalt boulders with a cap of pale ash, cel-shaded, and cinders at their feet. */
+function ashStones(seed: number): DecorArt {
+  const w = 160;
+  const h = 76;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 6);
+      for (let k = 0; k < 3; k++) {
+        const sx = 42 + k * 36 + rr() * 8;
+        const sw = 18 + rr() * 14;
+        const sh = 12 + rr() * 14;
+        // an angular block: basalt breaks in facets, not round pebbles
+        const p = new Path2D();
+        p.moveTo(sx - sw, h - 2);
+        p.lineTo(sx - sw * 1.05, h - sh * 1.1);
+        p.lineTo(sx - sw * 0.55, h - sh * 1.85);
+        p.lineTo(sx + sw * 0.25, h - sh * 1.95);
+        p.lineTo(sx + sw * 0.95, h - sh * 1.35);
+        p.lineTo(sx + sw, h - 2);
+        p.closePath();
+        cel(ctx, p, sx, h - sh, sw * 2, BASALT, { shadow: 0.3, light: 0.16, line: 1.6, texture: 0.5, seed: seed + k });
+        // a facet edge running down the face
+        ctx.save();
+        ctx.clip(p);
+        ctx.strokeStyle = 'rgba(30,18,24,0.5)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sx + sw * 0.25, h - sh * 1.95);
+        ctx.lineTo(sx + sw * 0.1, h - sh);
+        ctx.lineTo(sx + sw * 0.3, h - 2);
+        ctx.stroke();
+        const m = new Path2D();
+        m.ellipse(sx - sw * 0.2, h - sh * 1.9, sw * 0.9, sh * 0.32, -0.1, 0, Math.PI * 2);
+        cel(ctx, m, sx - sw * 0.2, h - sh * 1.9, sw, ASH, { shadow: 0.3, light: 0.2, line: 0, texture: 0 });
+        ctx.restore();
+        ctx.strokeStyle = BASALT.ink;
+        ctx.lineWidth = 1.6;
+        ctx.stroke(p);
+      }
+      // cinders
+      for (let k = 0; k < 9; k++) {
+        const x = 14 + rr() * (w - 28);
+        const r = 1.6 + rr() * 2.4;
+        cel(ctx, ellipsePath(x, h - 2 - r * 0.5, r * 1.3, r), x, h - 2, r * 2, BASALT, { shadow: 0.4, light: 0.2, line: 0.9, texture: 0 });
+      }
+    },
+    3,
+  );
+  return { w, h, canvas };
+}
+
+/** A charred tree: a twisted black trunk splitting into bare limbs, with a warm rim where the light catches it. */
+function charredTree(seed: number): DecorArt {
+  const w = 220;
+  const h = 260;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed);
+      const limbs: Path2D[] = [];
+      let minX = w / 2;
+      let maxX = w / 2;
+      let minY = h;
+      const limb = (x0: number, y0: number, a: number, len: number, wd: number, depth: number) => {
+        const x1 = x0 + Math.cos(a) * len;
+        const y1 = y0 + Math.sin(a) * len;
+        minX = Math.min(minX, x1 - wd - 3);
+        maxX = Math.max(maxX, x1 + wd + 3);
+        minY = Math.min(minY, y1 - wd - 3);
+        const mx = (x0 + x1) / 2 + (rr() - 0.5) * len * 0.35;
+        const my = (y0 + y1) / 2;
+        // a tapered limb as a filled shape, so it reads as a form rather than a line
+        const nx = -Math.sin(a);
+        const ny = Math.cos(a);
+        const p = new Path2D();
+        p.moveTo(x0 + nx * wd, y0 + ny * wd);
+        p.quadraticCurveTo(mx + nx * wd * 0.7, my + ny * wd * 0.7, x1 + nx * wd * 0.35, y1 + ny * wd * 0.35);
+        p.lineTo(x1 - nx * wd * 0.35, y1 - ny * wd * 0.35);
+        p.quadraticCurveTo(mx - nx * wd * 0.7, my - ny * wd * 0.7, x0 - nx * wd, y0 - ny * wd);
+        p.closePath();
+        limbs.push(p);
+        if (depth > 0) {
+          const n = depth > 2 ? 2 : 1 + Math.round(rr());
+          for (let k = 0; k < n; k++) {
+            const spread = (k === 0 ? -1 : 1) * (0.3 + rr() * 0.5);
+            limb(x1, y1, a + spread, len * (0.62 + rr() * 0.15), wd * 0.6, depth - 1);
+          }
+        }
+      };
+      // the trunk, flared at the root
+      const root = new Path2D();
+      root.moveTo(w / 2 - 22, h - 2);
+      root.quadraticCurveTo(w / 2 - 8, h - 20, w / 2 - 9, h - 60);
+      root.lineTo(w / 2 + 9, h - 60);
+      root.quadraticCurveTo(w / 2 + 10, h - 20, w / 2 + 26, h - 2);
+      root.closePath();
+      limbs.push(root);
+      limb(w / 2, h - 50, -Math.PI / 2 + (rr() - 0.5) * 0.3, 70, 9, 4);
+      // shrink the whole tree (about its root) until every twig is inside the canvas
+      const k = Math.min(1, (w / 2 - 6) / Math.max(w / 2 - minX, maxX - w / 2), (h - 8) / (h - minY));
+      ctx.translate(w / 2, h);
+      ctx.scale(k, k);
+      ctx.translate(-w / 2, -h);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = CHAR.ink;
+      ctx.lineWidth = 3;
+      for (const p of limbs) ctx.stroke(p);
+      for (const p of limbs) {
+        ctx.fillStyle = CHAR.mid;
+        ctx.fill(p);
+      }
+      // the lit flank of each limb (light from the upper left), then a few glowing cracks in the trunk
+      for (const p of limbs) {
+        ctx.save();
+        ctx.clip(p);
+        ctx.translate(-3, -2);
+        ctx.fillStyle = CHAR.light;
+        ctx.fill(p);
+        ctx.translate(5, 3);
+        ctx.fillStyle = CHAR.mid;
+        ctx.fill(p);
+        ctx.restore();
+      }
+      ctx.strokeStyle = '#ff8a2e';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        const y = h - 12 - k * 16 - rr() * 6;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 4 + rr() * 4, y);
+        ctx.lineTo(w / 2 - 1 + rr() * 4, y - 6);
+        ctx.lineTo(w / 2 + 2, y - 10);
+        ctx.stroke();
+      }
+    },
+    2,
+  );
+  return { w, h, canvas, glows: [{ x: 0, y: 30, r: 40, color: '#ff7a2e', intensity: 0.35 }] };
+}
+
+/** Fire-lilies: a clump of ash-grey stems carrying flame-coloured trumpet flowers that glow. */
+function fireLilies(seed: number): DecorArt {
+  const w = 120;
+  const h = 90;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 3);
+      const n = 4 + Math.floor(rr() * 3);
+      const heads: [number, number, number][] = [];
+      for (let k = 0; k < n; k++) {
+        const bx = w / 2 + (k - (n - 1) / 2) * 12 + (rr() - 0.5) * 6;
+        const tall = 34 + rr() * 34;
+        const lean = (k - (n - 1) / 2) * 5 + (rr() - 0.5) * 6;
+        const tx = bx + lean;
+        const ty = h - 2 - tall;
+        ctx.strokeStyle = '#2a1e1c';
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, h - 2);
+        ctx.quadraticCurveTo(bx + lean * 0.2, h - 2 - tall * 0.6, tx, ty);
+        ctx.stroke();
+        ctx.strokeStyle = '#7a6a62';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        heads.push([tx, ty, lean]);
+      }
+      // blade leaves at the base
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + (k / 4 - 0.5) * 1.8;
+        const len = 18 + rr() * 10;
+        const p = new Path2D();
+        const bx = w / 2 + (k - 2) * 6;
+        p.moveTo(bx - 3, h - 1);
+        p.quadraticCurveTo(bx + Math.cos(a) * len * 0.5 - 3, h - 1 + Math.sin(a) * len * 0.6, bx + Math.cos(a) * len, h - 1 + Math.sin(a) * len);
+        p.quadraticCurveTo(bx + Math.cos(a) * len * 0.5 + 3, h - 1 + Math.sin(a) * len * 0.5, bx + 3, h - 1);
+        p.closePath();
+        cel(ctx, p, bx, h - 10, 16, ASH, { shadow: 0.35, light: 0.15, line: 1.1, texture: 0 });
+      }
+      for (const [x, y, lean] of heads) {
+        // a trumpet of flame petals opening upward
+        const f = new Path2D();
+        const t = lean * 0.03;
+        f.moveTo(x, y + 6);
+        f.quadraticCurveTo(x - 9, y - 2, x - 8 + t * 10, y - 10);
+        f.lineTo(x - 3 + t * 10, y - 5);
+        f.lineTo(x + t * 10, y - 13);
+        f.lineTo(x + 3 + t * 10, y - 5);
+        f.lineTo(x + 8 + t * 10, y - 10);
+        f.quadraticCurveTo(x + 9, y - 2, x, y + 6);
+        f.closePath();
+        cel(ctx, f, x, y - 3, 14, EMBER, { shadow: 0.25, light: 0.3, line: 1.1, texture: 0 });
+        glint(ctx, x - 2 + t * 10, y - 4, 1.4, 2.4, 0, '#fff4b0');
+      }
+    },
+    2,
+  );
+  return { w, h, canvas, sway: true, glows: [{ x: 0, y: 50, r: 46, color: '#ff8a2e', intensity: 0.45 }] };
+}
+
+/** A small fumarole: a ring of crusted rock around a glowing mouth, breathing a wisp of steam. */
+function fumarole(seed: number): DecorArt {
+  const w = 110;
+  const h = 70;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 9);
+      const mound = blob([
+        [8, h - 1],
+        [22, h - 14],
+        [40, h - 24],
+        [56, h - 26],
+        [72, h - 23],
+        [90, h - 13],
+        [104, h - 1],
+      ]);
+      cel(ctx, mound, 56, h - 14, 26, BASALT, { shadow: 0.35, light: 0.18, line: 1.6, texture: 0.4, seed });
+      const crust = blob([
+        [36, h - 23],
+        [46, h - 30],
+        [66, h - 30],
+        [76, h - 23],
+        [66, h - 24],
+        [46, h - 24],
+      ]);
+      cel(ctx, crust, 56, h - 27, 8, tones('#e2c060', { warm: '#fff4b0', ink: '#5a3418' }), { shadow: 0.4, light: 0.3, line: 1.1, texture: 0 });
+      ctx.fillStyle = '#ff7a26';
+      ctx.fill(ellipsePath(56, h - 27, 9, 2.6));
+      ctx.fillStyle = '#ffd884';
+      ctx.fill(ellipsePath(56, h - 27, 5, 1.4));
+      // a wisp of steam: two cel puffs, pale on top, lilac beneath
+      for (const [px, py, pr] of [
+        [58, h - 42, 7],
+        [62, h - 56, 9],
+      ] as [number, number, number][]) {
+        const puff = ellipsePath(px + rr() * 2, py, pr, pr * 0.8);
+        cel(
+          ctx,
+          puff,
+          px,
+          py,
+          pr * 2,
+          { light: '#fff6ee', mid: '#e8dcdc', dark: '#b8a4b4', ink: '#8a7484' },
+          { shadow: 0.3, light: 0.25, line: 0, texture: 0 },
+        );
+      }
+    },
+    2,
+  );
+  return { w, h, canvas, glows: [{ x: 0, y: 26, r: 30, color: '#ff7a2e', intensity: 0.5 }] };
+}
+
+/** Cel decor for the volcano, or null to fall back to the painterly set. */
+export function celVolcanoDecor(kind: string, seed: number): DecorArt | null {
+  switch (kind) {
+    case 'deadtree':
+      return charredTree(seed);
+    case 'embers':
+      return fireLilies(seed);
+    case 'vent':
+      return fumarole(seed);
+    case 'mossstones':
+      return ashStones(seed);
   }
   return null;
 }

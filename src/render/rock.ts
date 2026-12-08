@@ -18,6 +18,7 @@ void main() {
 
 const frag = /* glsl */ `
 uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim; uniform vec3 uMoss; uniform vec3 uMossDark;
+uniform vec3 uGlow; uniform float uGlowAmt;
 uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uScale; uniform float uMoss2; uniform float uStone;
 varying vec2 vW;
 varying float vTop;
@@ -122,6 +123,11 @@ void main() {
   // ---- the earth sinks into shadow and the world's haze colour further down
   col *= 1.0 - 0.2 * smoothstep(30.0, 220.0, depth);
   col = mix(col, uShadow, uShadowAmt * smoothstep(50.0, 420.0, depth));
+  // ---- (volcanic ground) magma glowing in the cracks between the bedrock facets, brighter deeper
+  float thin = 1.0 - smoothstep(0.0, 0.016, d2 - d1);
+  // (only some seams glow, in patches, and only well below the surface)
+  float vein = thin * bed * smoothstep(0.58, 0.72, fbm(w / 340.0 + seed * 2.1)) * smoothstep(120.0, 260.0, depth);
+  col = mix(col, uGlow, uGlowAmt * vein);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -132,6 +138,8 @@ export interface RockPalette {
   rim: string;
   moss: string;
   mossDark: string;
+  /** magma glowing in the cracks (volcanic ground) */
+  glow?: string;
 }
 
 const base = new Map<string, THREE.ShaderMaterial>();
@@ -153,6 +161,8 @@ export function rockMaterial(
         uRim: { value: new THREE.Color(pal.rim) },
         uMoss: { value: new THREE.Color(pal.moss) },
         uMossDark: { value: new THREE.Color(pal.mossDark) },
+        uGlow: { value: new THREE.Color(pal.glow ?? '#000000') },
+        uGlowAmt: { value: pal.glow ? 1 : 0 },
         uShadow: { value: new THREE.Color(0) },
         uShadowAmt: { value: 0 },
         uSeed: { value: 0 },

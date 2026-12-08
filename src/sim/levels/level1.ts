@@ -1,4 +1,5 @@
 import { LevelBuilder } from './builder';
+import { terrainKit } from './kit';
 
 // Level 1: Berry Island. A whole island to cross, about ninety thousand units of it, in ten
 // regions that each have their own shape: a sunrise meadow of rolling hills, a hill hollowed out by
@@ -9,8 +10,6 @@ import { LevelBuilder } from './builder';
 //
 // The main way through is always open with running and jumping. Everything else (the cave, the
 // canopy, the burrows, the high ledges, the gated alcove) is there to be found.
-
-type P = [number, number];
 
 export function level1() {
   const b = new LevelBuilder({
@@ -23,118 +22,7 @@ export function level1() {
     seed: 1101,
   });
 
-  // ------------------------------------------------------------------ terrain toolkit
-  const pieces: P[][] = [];
-  let cur: P[] = [[0, 0]];
-  const floats: { pts: P[]; bottom: number }[] = [];
-  const last = () => cur[cur.length - 1];
-  const r1 = (v: number) => Math.round(v * 10) / 10;
-  /** Rolling ground to (x1, y1): an eased rise or fall with gentle swells on the way. */
-  const roll = (x1: number, y1: number, amp = 0, waves = 1, step = 140) => {
-    const [x0, y0] = last();
-    const n = Math.max(1, Math.ceil((x1 - x0) / step));
-    for (let k = 1; k <= n; k++) {
-      const u = k / n;
-      const ease = u * u * (3 - 2 * u);
-      const swell = amp * Math.sin(Math.PI * u) * Math.sin(Math.PI * u * waves * 2 + x0 * 0.001);
-      cur.push([r1(x0 + (x1 - x0) * u), k === n ? y1 : r1(y0 + (y1 - y0) * ease + swell)]);
-    }
-  };
-  const flat = (x1: number) => cur.push([x1, last()[1]]);
-  /** A vertical step up or down where the ground is now. */
-  const cliff = (y: number) => {
-    // a craggy step rather than a ruled wall: a steep, broken face (still far too steep to walk up)
-    // with the lip rounded off over the next stretch
-    const [x, y0] = last();
-    const dy = y - y0;
-    if (Math.abs(dy) < 40) return void cur.push([x, y]);
-    const j = (k: number) => ((Math.round(x) * 7 + k * 13) % 5) - 2;
-    if (dy > 0) cur.push([x + 3, r1(y0 + dy * 0.38 + j(1))], [x + 6, r1(y0 + dy * 0.74 + j(2))], [x + 9, r1(y - 7)], [x + 24, y]);
-    else cur.push([x + 13, r1(y0 - 7)], [x + 16, r1(y0 + dy * 0.36 + j(3))], [x + 19, r1(y0 + dy * 0.72 + j(4))], [x + 22, y]);
-  };
-  /** A pit from here to x1, where the ground resumes at height y. */
-  const pit = (x1: number, y = last()[1]) => {
-    b.pit(last()[0], x1);
-    pieces.push(cur);
-    cur = [[x1, y]];
-  };
-  /** A floating land with its underside at `bottom` (a cave roof, a ridge, a branch). */
-  const float = (pts: P[], bottom: number) => {
-    floats.push({ pts, bottom });
-    return floats.length - 1;
-  };
-  /** A floating land with a rolling top from x0 to x1. */
-  const floatRoll = (x0: number, x1: number, y0: number, y1: number, bottom: number, amp = 12, step = 120): number => {
-    const pts: P[] = [[x0, y0]];
-    const n = Math.max(1, Math.ceil((x1 - x0) / step));
-    for (let k = 1; k <= n; k++) {
-      const u = k / n;
-      pts.push([r1(x0 + (x1 - x0) * u), k === n ? y1 : r1(y0 + (y1 - y0) * u + amp * Math.sin(Math.PI * u * 3 + x0))]);
-    }
-    return float(pts, bottom);
-  };
-  const interp = (pts: P[], x: number): number | null => {
-    let best: number | null = null;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [x0, y0] = pts[i];
-      const [x1, y1] = pts[i + 1];
-      if (x < x0 || x > x1 || x1 - x0 < 0.5) continue;
-      const y = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
-      if (best === null || y > best) best = y;
-    }
-    return best;
-  };
-  /** Height of the main ground at x. */
-  const gy = (x: number): number => {
-    for (const p of [...pieces, cur]) {
-      const y = interp(p, x);
-      if (y !== null) return y;
-    }
-    throw new Error(`no ground at ${x}`);
-  };
-  /** Height of floating land i at x. */
-  const fy = (i: number, x: number): number => {
-    const y = interp(floats[i].pts, x);
-    if (y === null) throw new Error(`floating land ${i} does not reach ${x}`);
-    return y;
-  };
-
-  // ------------------------------------------------------------------ placing things
-  // a strawberry walking on the ground (or on floating land i)
-  const foe = (x: number, f?: number, dir: 1 | -1 = -1) => b.enemy('strawberry', x, r1(f === undefined ? gy(x + 20) : fy(f, x + 20)), dir);
-  // gems following the surface, `lift` above it
-  const trail = (x0: number, x1: number, n: number, lift = 40, f?: number) => {
-    for (let k = 0; k < n; k++) {
-      const x = n === 1 ? x0 : x0 + ((x1 - x0) * k) / (n - 1);
-      b.coin(Math.round(x), Math.round((f === undefined ? gy(x) : fy(f, x)) + lift));
-    }
-  };
-  /** Height of the nearest ground (or floating land i) to x, looking out to either side over a gap. */
-  const near = (x: number, f?: number): number => {
-    const look = (xx: number) => {
-      try {
-        return f === undefined ? gy(xx) : fy(f, xx);
-      } catch {
-        return null;
-      }
-    };
-    for (let d = 0; d < 800; d += 10) {
-      const y = look(x - d) ?? look(x + d);
-      if (y !== null) return y;
-    }
-    throw new Error(`nothing near ${x}`);
-  };
-  // gems along a jump arc, starting from the higher of the two ends
-  const arc = (x0: number, x1: number, n: number, height = 90, lift = 40, f?: number) => {
-    const base = Math.max(near(x0, f), near(x1, f));
-    for (let k = 0; k < n; k++) {
-      const u = n === 1 ? 0.5 : k / (n - 1);
-      const x = x0 + (x1 - x0) * u;
-      b.coin(Math.round(x), Math.round(base + lift + Math.sin(Math.PI * u) * height));
-    }
-  };
-  /** A chest standing level on gently sloping ground. */
-  const chestAt = (x: number, contents: Parameters<typeof b.chest>[2]) => b.chest(x, Math.ceil(Math.max(gy(x), gy(x + 30), gy(x + 60))), contents);
+  const { roll, flat, cliff, pit, float, floatRoll, gy, fy, near, foe, trail, arc, chestAt, finish } = terrainKit(b);
 
   // ================================================================== 1. Sunrise Meadow (0 - 8000)
   b.spawn(140);
@@ -492,20 +380,17 @@ export function level1() {
 
   // ------------------------------------------------------------------ the main way, for the solver bot
   // (over the Hollow Hill rather than into its dead-end cave, and up the Mushroom Hollow's updraft)
-  pieces.push(cur);
-  const path: P[] = [];
-  for (let x = 0; x <= 89400; x += 100) {
-    if (x > 37100 && x < 37500) continue;
-    const y = x >= 8800 && x <= 13600 ? fy(hill, x) : near(x);
-    path.push([x, Math.round(y)]);
-    if (x === 37100) path.push([37180, -60], [37180, 520], [37450, 380]);
-  }
-  b.route(path);
-  pieces.pop();
-
-  // ------------------------------------------------------------------ build the land
-  pieces.push(cur);
-  for (const p of pieces) b.land(p);
-  for (const f of floats) b.land(f.pts, f.bottom);
+  finish(
+    89400,
+    (x) => (x > 37100 && x < 37500 ? null : x >= 8800 && x <= 13600 ? fy(hill, x) : near(x)),
+    (x) =>
+      x === 37100
+        ? [
+            [37180, -60],
+            [37180, 520],
+            [37450, 380],
+          ]
+        : undefined,
+  );
   return b.build();
 }

@@ -2,7 +2,8 @@
 import { islandLayers } from './vista';
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { bayLayers, blossomLayers, cavernLayers, mallowLayers, jungleWoodsLayers, volcanoLayers, worksLayers } from './scenes';
+import { bayLayers, blossomLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
+import { volcanoLayers } from './vista-volcano';
 import {
   OUTLINE,
   ellipse,

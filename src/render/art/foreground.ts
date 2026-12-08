@@ -112,7 +112,26 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         }
         break;
       }
-      case 'ridge':
+      case 'ridge': {
+        // a low rim of cinders along the bottom edge and a few small crags: framing, not a wall
+        mounds(ctx, rng, 26);
+        for (let i = 0; i < 5; i++) {
+          const x = rng() * FG_W;
+          const w = 30 + rng() * 40;
+          const h = 30 + rng() * 26;
+          wrapX(x, w, (xx) => {
+            ctx.beginPath();
+            ctx.moveTo(xx - w, FG_H + 4);
+            ctx.lineTo(xx - w * 0.4, FG_H - h * 0.7);
+            ctx.lineTo(xx - w * 0.05, FG_H - h);
+            ctx.lineTo(xx + w * 0.45, FG_H - h * 0.55);
+            ctx.lineTo(xx + w, FG_H + 4);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+        break;
+      }
       case 'peak': {
         mounds(ctx, rng, 70);
         // jagged rocks and dead branches

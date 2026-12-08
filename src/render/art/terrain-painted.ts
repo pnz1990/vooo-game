@@ -13,6 +13,8 @@ export interface TerrainPalette {
   moss: Pal;
   /** tiny lights scattered in the moss (flowers, glow caps) */
   sparks: string[];
+  /** magma glowing in the cracks of the bedrock (volcanic ground) */
+  glow?: string;
 }
 
 export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
@@ -22,9 +24,11 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#fff6a8', '#a8f4ff', '#ffc0d8'],
   },
   ridge: {
-    rock: { lit: '#8a5a4a', base: '#3e2026', dark: '#10060a', rim: '#ffc080' },
-    moss: { lit: '#f0c870', base: '#a0702e', dark: '#3a1e12', rim: '#ffe4a0' },
+    // basalt under a crust of pale ash, with magma glowing in the deep cracks
+    rock: { lit: '#9c8278', base: '#5e4c4a', dark: '#30242a', rim: '#ffb878' },
+    moss: { lit: '#cdb8aa', base: '#857070', dark: '#4a3a3c', rim: '#fff0dc' },
     sparks: ['#ffb040', '#ff7a2a', '#ffe080'],
+    glow: '#ff7a26',
   },
   grove: {
     rock: { lit: '#8a849e', base: '#46405a', dark: '#120e1e', rim: '#f0e4ff' },
@@ -119,6 +123,7 @@ export function paintedGroundBody(id: ThemeId, seed: number): HTMLCanvasElement 
 
 /** The walkable top: a cushion of moss with a lit, lumpy edge, grass and a fringe hanging over the rock. */
 export function paintedGroundTop(id: ThemeId, seed: number): HTMLCanvasElement {
+  if (id === 'ridge') return ashCrustTop(seed);
   const p = PAINTED_TERRAIN[id]!;
   const tex = noiseTexture(256, 12, 913, 4);
   return paintWorld(TILE_W, TOP_H, (ctx, w) => {
@@ -421,4 +426,124 @@ export function paintedCrumble(id: ThemeId, w: number, seed: number, cracked: bo
       }
     }
   }, 2);
+}
+
+/**
+ * The volcano's walkable top, cel-shaded: a crust of pale ash in two flat tones with a lit lip and
+ * a warm ink line under it, crumbling into the basalt in uneven drips; cinders, a few tufts of
+ * scorched grass, and embers glowing in the ash. (Tiles horizontally: every mark wraps.)
+ */
+function ashCrustTop(seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN.ridge!;
+  return paintWorld(
+    TILE_W,
+    TOP_H,
+    (ctx, w) => {
+      const rng = makeRng(seed);
+      const surface = 10;
+      const TAU = Math.PI * 2;
+      const top = (x: number) => surface - 2 - Math.sin((x / w) * TAU * 3 + 1) * 1 - Math.sin((x / w) * TAU * 7) * 0.6;
+      // the crust's underside: runs of shallow scallops, with deeper drips here and there
+      const drips: [number, number, number][] = [];
+      for (let i = 0; i < 3; i++) drips.push([rng() * w, 16 + rng() * 16, 4 + rng() * 5]);
+      const under = (x: number) => {
+        let d = surface + 6.5 + Math.sin((x / w) * TAU * 5 + 2) * 1.5 + Math.sin((x / w) * TAU * 11) * 0.8;
+        for (const [dx, hw, dep] of drips) {
+          for (const o of [-w, 0, w]) {
+            const u = Math.abs(x - dx - o) / hw;
+            if (u < 1) d += dep * (0.5 + 0.5 * Math.cos(Math.PI * u));
+          }
+        }
+        return d;
+      };
+      const body = new Path2D();
+      body.moveTo(0, top(0));
+      for (let x = 0; x <= w; x += 2) body.lineTo(x, top(x));
+      for (let x = w; x >= 0; x -= 2) body.lineTo(x, under(x));
+      body.closePath();
+      // warm ink first, a little lower, so it shows as a line along the underside
+      ctx.save();
+      ctx.translate(0, 1.4);
+      ctx.fillStyle = '#3a1e2c';
+      ctx.fill(body);
+      ctx.restore();
+      ctx.fillStyle = p.moss.base;
+      ctx.fill(body);
+      // the shadow band in the lower part of the crust, cut with a crisp terminator
+      ctx.save();
+      ctx.clip(body);
+      ctx.fillStyle = p.moss.dark;
+      ctx.beginPath();
+      ctx.moveTo(0, h0(0));
+      for (let x = 0; x <= w; x += 2) ctx.lineTo(x, h0(x));
+      ctx.lineTo(w, TOP_H);
+      ctx.lineTo(0, TOP_H);
+      ctx.closePath();
+      ctx.fill();
+      // the lit lip along the top
+      ctx.fillStyle = p.moss.lit;
+      ctx.beginPath();
+      ctx.moveTo(0, top(0) - 2);
+      for (let x = 0; x <= w; x += 2) ctx.lineTo(x, top(x) - 2);
+      for (let x = w; x >= 0; x -= 2) ctx.lineTo(x, top(x) + 2.6 + Math.sin((x / w) * TAU * 4) * 0.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      function h0(x: number) {
+        return under(x) - 3.2 - Math.sin((x / w) * TAU * 6 + 0.5) * 0.8;
+      }
+      // cinders sitting on the crust: small cel pebbles, lit on top
+      for (let i = 0; i < 7; i++) {
+        const x = 4 + rng() * (w - 8);
+        const r = 1.6 + rng() * 2.2;
+        const y = top(x) + 0.5;
+        for (const o of [-w, 0, w]) {
+          ctx.fillStyle = '#2a1420';
+          ctx.beginPath();
+          ctx.ellipse(x + o, y, r + 0.8, r * 0.7 + 0.8, 0, Math.PI, TAU);
+          ctx.fill();
+          ctx.fillStyle = p.rock.base;
+          ctx.beginPath();
+          ctx.ellipse(x + o, y, r, r * 0.7, 0, Math.PI, TAU);
+          ctx.fill();
+          ctx.fillStyle = p.rock.lit;
+          ctx.beginPath();
+          ctx.ellipse(x + o - r * 0.25, y - r * 0.32, r * 0.55, r * 0.3, 0, 0, TAU);
+          ctx.fill();
+        }
+      }
+      // a few tufts of scorched grass: blades in a flat straw tone with a warm ink
+      for (let i = 0; i < 3; i++) {
+        const x = 10 + rng() * (w - 20);
+        const n = 4 + Math.floor(rng() * 3);
+        for (let k = 0; k < n; k++) {
+          const a = -Math.PI / 2 + (k / (n - 1) - 0.5) * 1.3;
+          const len = 5 + rng() * 5;
+          const bx = x + (k - n / 2) * 1.4;
+          const by = top(x) + 1;
+          ctx.strokeStyle = '#4a2a1a';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.quadraticCurveTo(bx + Math.cos(a) * len * 0.4, by + Math.sin(a) * len * 0.6, bx + Math.cos(a) * len, by + Math.sin(a) * len);
+          ctx.stroke();
+          ctx.strokeStyle = k % 2 ? '#d8a85a' : '#b8843e';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      }
+      // embers glowing in the ash
+      for (let i = 0; i < 4; i++) {
+        const x = 8 + rng() * (w - 16);
+        const y = top(x) + 3 + rng() * 4;
+        glow(ctx, x, y, 4, '#ff8a2a', 0.5);
+        ctx.fillStyle = '#ffd27a';
+        ctx.beginPath();
+        ctx.arc(x, y, 0.9, 0, TAU);
+        ctx.fill();
+      }
+    },
+    4,
+  );
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintBurrow, paintMushroom, paintStoneGate, paintSwitch, paintUpdraftFlower } from './art/features';
+import { paintBurrow, paintMushroom, paintSteamVent, paintStoneGate, paintSwitch, paintUpdraftFlower } from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
 import { paintSurface, paintSurfaceSky } from './art/sea';
 import { splitRuns } from './polyline';
@@ -70,7 +70,6 @@ import {
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
 import { makeRng } from '../sim/rng';
-import { LAVA_TOP } from '../sim/levels/builder';
 import type { Interp } from './interp';
 
 const lavaVert = /* glsl */ `
@@ -237,9 +236,12 @@ export class LevelView {
 
     const pt = PAINTED_TERRAIN[t.id];
     const rockPal: RockPalette | null = pt
-      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark }
+      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark, glow: pt.glow }
       : null;
-    const rockOpts = { shadow: look.shadow, shadowAmt: 0.9 };
+    // (volcanic ground keeps its ash to a thin crust: no moss creeping far down the rock)
+    const mossAmt = t.id === 'ridge' ? 0.3 : 1;
+    // (the volcano's cliffs stay readable deep down: basalt is dark enough on its own)
+    const rockOpts = { shadow: look.shadow, shadowAmt: t.id === 'ridge' ? 0.5 : 0.9, moss: mossAmt };
     // landmasses: one body of earth under each polyline, with grass and light following its slopes
     const topMat = new THREE.MeshBasicMaterial({ map: topTex, transparent: true, depthTest: false, depthWrite: false });
     const caveTopMat = new THREE.MeshBasicMaterial({ map: topTex, color: new THREE.Color(0x3a4a44), transparent: true, depthTest: false, depthWrite: false });
@@ -250,12 +252,12 @@ export class LevelView {
       // a land roofing a cave keeps a shallow underside with roots and spikes hanging into the dark
       const roof = floating && level.caves.some((c) => c.x0 < pts[pts.length - 1][0] && c.x1 > pts[0][0]);
       const body = new THREE.Mesh(
-        earthGeometry(pts, 760, 24, land.bottom, floating ? { amp: roof ? 6 : 26, seed: li * 1.7 } : undefined),
-        rockMaterial(pal, level.seed + li * 17, floating ? { shadow: look.shadow, shadowAmt: 0.45 } : rockOpts),
+        earthGeometry(pts, 760, 24, land.bottom, floating ? { amp: roof ? (t.id === 'ridge' ? 16 : 6) : 26, seed: li * 1.7 } : undefined),
+        rockMaterial(pal, level.seed + li * 17, floating ? { shadow: look.shadow, shadowAmt: 0.45, moss: mossAmt } : rockOpts),
       );
       body.position.z = floating ? 0.3 : 0;
       g.add(body);
-      if (floating && painted && (roof || !rockPal)) {
+      if (floating && painted && ((roof && t.id !== 'ridge') || !rockPal)) {
         // the craggy underside of a cave roof, with roots hanging into the space below
         const w = pts[pts.length - 1][0] - pts[0][0];
         const u = new Sprite2D(canvasTexture(paintedUnderside(t.id, w, level.seed + li * 31)), w + 20, 70, { pivot: [0.5, 60 / 70] });
@@ -341,7 +343,9 @@ export class LevelView {
         new THREE.PlaneGeometry(w, cv.roof + 160),
         new THREE.MeshBasicMaterial({
           map: caveTex,
-          color: new THREE.Color(look.shadow).multiplyScalar(0.4),
+          // (a lava tube glows a dim red inside rather than going black)
+          color: t.id === 'ridge' ? new THREE.Color('#2a0a0c') : new THREE.Color(look.shadow).multiplyScalar(0.4),
+          opacity: t.id === 'ridge' ? 0.6 : 1,
           transparent: true,
           depthTest: false,
           depthWrite: false,
@@ -349,6 +353,15 @@ export class LevelView {
       );
       m.position.set(cv.x0 + w / 2, (cv.roof - 160) / 2, -1.2);
       g.add(m);
+      if (t.id === 'ridge') {
+        // magma somewhere below lights the tube a dim, breathing red
+        for (let x = cv.x0 + 300; x < cv.x1 - 100; x += 520) {
+          const glow = new Sprite2D(this.glowTex, 620, 300, { additive: true, color: new THREE.Color('#ff5a1e').multiplyScalar(0.32) });
+          glow.position.set(x, cv.roof - 190, -1.1);
+          g.add(glow);
+          this.glows.push({ s: glow, base: 0.8, phase: x * 0.003 });
+        }
+      }
     }
     const grounds = level.colliders.filter((c) => (c.kind === 'ground' && !c.land) || c.kind === 'block');
     for (const c of grounds) {
@@ -452,33 +465,38 @@ export class LevelView {
     level.colliders.forEach((c) => {
       if (c.kind !== 'bouncy') return;
       // pivot at the base so a bounce presses the pillows down
-      // in the meadow they are bounce mushrooms; elsewhere marshmallow cushions
-      const mush = t.id === 'meadow';
+      // in the meadow and on the volcano they are bounce mushrooms; elsewhere marshmallow cushions
+      const mush = t.id === 'meadow' || t.id === 'ridge';
       const s = mush
-        ? new Sprite2D(canvasTexture(paintMushroom(c.w)), c.w + 16, 56, { pivot: [0.5, 0] })
+        ? new Sprite2D(canvasTexture(paintMushroom(c.w, t.id === 'ridge')), c.w + 16, 56, { pivot: [0.5, 0] })
         : new Sprite2D(canvasTexture(paintCushion(c.w)), c.w + 16, 40, { pivot: [0.5, 0] });
       s.position.set(c.x + c.w / 2, c.y + c.h - (mush ? 48 : 32), 1);
       g.add(s);
       this.cushions.set(c.id, { s, t: 9 });
     });
     // burrows, updraft flowers, seed switches and stone gates
-    const burrowTex = this.cache.get('burrow', paintBurrow);
+    const burrowTex = t.id === 'ridge' ? this.cache.get('burrow-basalt', () => paintBurrow(true)) : this.cache.get('burrow', () => paintBurrow());
     level.burrows.forEach((b) => {
       const s = new Sprite2D(burrowTex, 130, 92, { pivot: [65 / 130, 1 - 88 / 92] });
       s.position.set(b.x, b.y + 2, 0.9);
       g.add(s);
     });
-    const flowerTex = this.cache.get('updraft-flower', paintUpdraftFlower);
+    // on the volcano the rising air comes out of hot vents rather than flowers
+    const vent = t.id === 'ridge';
+    const flowerTex = vent ? this.cache.get('updraft-vent', paintSteamVent) : this.cache.get('updraft-flower', paintUpdraftFlower);
     level.updrafts.forEach((u, i) => {
       const s = new Sprite2D(flowerTex, 170, 120, { pivot: [0.5, 1 - 116 / 120] });
       s.position.set(u.x + u.w / 2, u.y + 2, 0.9);
       g.add(s);
-      const col = new Sprite2D(this.glowTex, u.w * 1.6, 220, { additive: true, color: new THREE.Color('#fff0b0').multiplyScalar(0.35) });
+      const col = new Sprite2D(this.glowTex, u.w * 1.6, 220, { additive: true, color: new THREE.Color(vent ? '#ffb070' : '#fff0b0').multiplyScalar(0.35) });
       col.position.set(u.x + u.w / 2, u.y + 120, 0.85);
       g.add(col);
       this.glows.push({ s: col, base: 1, phase: i });
       for (let k = 0; k < 18; k++) {
-        const m = new Sprite2D(this.glowTex, 14, 14, { additive: true, color: new THREE.Color(k % 3 ? '#fff4b0' : '#ffd0f0') });
+        const m = new Sprite2D(this.glowTex, 14, 14, {
+          additive: true,
+          color: new THREE.Color(vent ? (k % 3 ? '#ffe8d0' : '#ff9a40') : k % 3 ? '#fff4b0' : '#ffd0f0'),
+        });
         g.add(m);
         this.motes.push({ s: m, x: u.x + u.w / 2, y: u.y + 40, h: u.h, w: u.w, phase: (k * 0.61803) % 1 });
       }
@@ -549,10 +567,11 @@ export class LevelView {
 
     // lava
     for (const l of level.lava) {
+      const top = l.y + l.h; // the surface (LAVA_TOP for pools at ground level)
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
-          uTop: { value: LAVA_TOP + 6 },
+          uTop: { value: top + 6 },
           uCore: { value: new THREE.Color(t.lava[0]) },
           uMid: { value: new THREE.Color(t.lava[1]) },
           uCrust: { value: new THREE.Color(t.lava[2]) },
@@ -567,11 +586,11 @@ export class LevelView {
       this.lavaMats.push(mat);
       const w = l.w + 8;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 260), mat);
-      m.position.set(l.x + l.w / 2, LAVA_TOP + 10 - 130, -0.3);
+      m.position.set(l.x + l.w / 2, top + 10 - 130, -0.3);
       g.add(m);
       // heat haze glowing up out of the pit (sits above the surface so the lava itself keeps its contrast)
       const glow = new Sprite2D(this.glowTex, l.w * 1.4, 110, { additive: true, color: new THREE.Color(t.lava[1]).multiplyScalar(0.8) });
-      glow.position.set(l.x + l.w / 2, LAVA_TOP + 40, -0.25);
+      glow.position.set(l.x + l.w / 2, top + 40, -0.25);
       g.add(glow);
       this.glows.push({ s: glow, base: 0.55, phase: l.x * 0.01 });
       // dark rim inside the pit walls
@@ -580,7 +599,7 @@ export class LevelView {
           new THREE.PlaneGeometry(10, 200),
           new THREE.MeshBasicMaterial({ color: 0x140806, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false }),
         );
-        wall.position.set(ex + (ex === l.x ? 5 : -5), -100, -0.2);
+        wall.position.set(ex + (ex === l.x ? 5 : -5), top - 74, -0.2);
         g.add(wall);
       }
     }

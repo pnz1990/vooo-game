@@ -168,7 +168,7 @@ export function paintFace(ctx: Ctx, f: FaceSpec): void {
 // ------------------------------------------------------------------ strawberry
 
 // cel-shaded strawberry flesh: warm lit red, crimson body, a cool berry-purple shadow
-const STRAW_TONES = { light: '#ff7a5e', mid: '#e5323a', dark: '#982046', ink: '#4a0f24' };
+const STRAW_TONES = { light: '#f2664e', mid: '#cc2c3a', dark: '#7c1c44', ink: '#4a0f24' };
 const STRAW_INK = '#5a1430';
 
 function strawberryPath2D(cx: number, top: number, w: number, h: number): Path2D {
@@ -206,94 +206,127 @@ function lumpyStrawberry(cx: number, top: number, w: number, h: number, seed: nu
 }
 
 /**
- * A cel-shaded strawberry: a lumpy body in flat tone bands, a thin plum ink line, and a scatter of
- * seeds sunk in the flesh - sparse and irregular, darker and fewer on the shadow side.
+ * A cel-shaded strawberry creature's body: a lumpy form split into a warm lit side and a cool
+ * berry shadow by a crisp terminator, a thin rim of bounced light along the shadow edge, seeds
+ * sunk in curved rows that wrap round the form (so it reads as round, not as a flat sticker), and
+ * a plum ink line that thickens on the shadow side.
  */
 function celStrawberry(ctx: Ctx, cx: number, top: number, w: number, h: number, sc: number, faceBox: [number, number, number, number], seed: number): void {
   const path = lumpyStrawberry(cx, top, w, h, seed);
-  const shadow = 0.15;
-  cel(ctx, path, cx, top + h / 2, w, STRAW_TONES, { shadow, light: 0.1, line: 0, texture: 0.6, seed });
+  const shadow = 0.24;
+  cel(ctx, path, cx, top + h / 2, w, STRAW_TONES, { shadow, light: 0.13, line: 0, texture: 0.35, seed });
   const sh = shadow * w;
   const m = ctx.getTransform();
   const [fx0, fy0, fx1, fy1] = faceBox;
   ctx.save();
   ctx.clip(path);
-  const count = Math.round(40 * Math.sqrt(sc));
-  for (let k = 0; k < count * 3 && k < 400; k++) {
-    const x = cx + (hash2(k, 1, seed) - 0.5) * w;
-    const y = top + h * 0.12 + hash2(k, 2, seed) * h * 0.85;
-    if (x > fx0 && x < fx1 && y > fy0 && y < fy1) continue;
-    const q = m.transformPoint(new DOMPoint(x + sh * 0.6, y + sh * 0.8));
-    const lit = ctx.isPointInPath(path, q.x, q.y);
-    if (!lit && hash2(k, 4, seed) < 0.35) continue;
-    if (hash2(k, 5, seed) < 0.55) continue;
-    const r = (0.8 + hash2(k, 6, seed) * 0.5) * sc;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate((x - cx) / w);
-    // the dimple is a short dark stroke under the seed, like a brush flick
-    ctx.strokeStyle = lit ? 'rgba(130,20,50,0.7)' : 'rgba(70,14,50,0.7)';
-    ctx.lineWidth = 0.9 * sc;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0.4 * r, r * 1.3, Math.PI * 0.15, Math.PI * 0.85);
-    ctx.stroke();
-    ctx.fillStyle = lit ? '#f8d070' : '#c08040';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.7, r, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  // bounced light along the lower right edge
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx + w * 0.05, top + h * 0.35, w, h);
+  ctx.clip();
+  ctx.translate(-1.3 * sc, -0.7 * sc);
+  ctx.strokeStyle = 'rgba(255,140,110,0.75)';
+  ctx.lineWidth = 1.5 * sc;
+  ctx.stroke(path);
+  ctx.restore();
+  // seeds in rows that curve with the form
+  const probe = document.createElement('canvas').getContext('2d')!;
+  const halfAt = (y: number) => {
+    let lo = 0;
+    let hi = w;
+    for (let it = 0; it < 12; it++) {
+      const mid = (lo + hi) / 2;
+      if (probe.isPointInPath(path, cx - mid, y) || probe.isPointInPath(path, cx + mid, y)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const rows = 6;
+  for (let r = 0; r < rows; r++) {
+    const v = 0.14 + (r / (rows - 1)) * 0.72;
+    const yRow = top + v * h;
+    const half = halfAt(yRow) * 0.86;
+    const n = Math.max(2, Math.round((half * 2) / (7.2 * sc)));
+    for (let j = 0; j < n; j++) {
+      const u = ((j + (r % 2 ? 0.25 : 0.75)) / n) * 2 - 1;
+      if (Math.abs(u) > 0.97) continue;
+      const x = cx + u * half;
+      const y = yRow + u * u * 3.2 * sc + (hash2(j, r, seed) - 0.5) * 1.2 * sc;
+      if (x > fx0 && x < fx1 && y > fy0 && y < fy1) continue;
+      const q = m.transformPoint(new DOMPoint(x + sh * 0.6, y + sh * 0.8));
+      const lit = ctx.isPointInPath(path, q.x, q.y);
+      const fore = Math.sqrt(1 - u * u);
+      const rx = (0.55 + 0.55 * fore) * sc;
+      const ry = 1.25 * sc;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(u * 0.5);
+      // the pit, then the seed sitting low in it with a lit tip
+      ctx.fillStyle = lit ? '#b0243e' : '#6a1438';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 1.35, ry * 1.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = lit ? '#f2c45a' : '#a8703a';
+      ctx.beginPath();
+      ctx.ellipse(0.2 * sc, 0.35 * sc, rx * 0.8, ry * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (lit) {
+        ctx.fillStyle = '#fff0b0';
+        ctx.beginPath();
+        ctx.ellipse(-0.1 * sc, -0.1 * sc, rx * 0.35, ry * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
   ctx.restore();
+  // ink: thin on the lit side, heavier where the form turns away from the light
   ctx.lineJoin = 'round';
   ctx.strokeStyle = STRAW_INK;
-  ctx.lineWidth = 1.3 * sc;
+  ctx.lineWidth = 1.05 * sc;
   ctx.stroke(path);
+  ctx.save();
+  ctx.translate(0.55 * sc, 0.6 * sc);
+  ctx.lineWidth = 1.2 * sc;
+  ctx.stroke(path);
+  ctx.restore();
 }
 
 /**
- * A strawberry creature's face in the storybook style: beady eyes deep under a heavy brow, a
- * crooked underbite with a single tooth, all in a thin plum ink rather than black.
+ * A strawberry creature's face: a brute, not an emoji. A heavy shaded brow ridge over small glaring
+ * eyes, a broad snout with flared nostrils and a wide jaw with two tusks, all drawn in the body's own tones with a thin plum ink.
  */
 function wildFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace, look = 0.5): void {
   const ink = STRAW_INK;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const ey = cy - 1 * s;
+  const ey = cy - 1.2 * s;
+  const calm = face === 'happy' || face === 'squash' || face === 'dizzy';
   for (const side of [-1, 1]) {
-    const x = cx + side * 5.8 * s;
-    // a heavy curved brow, thick at the inner end, drawn as a tapered ink stroke
-    if (face !== 'happy' && face !== 'squash') {
-      const b = new Path2D();
-      b.moveTo(x + side * 4.4 * s, ey - 4.6 * s);
-      b.quadraticCurveTo(x + side * 0.6 * s, ey - 5.4 * s, x - side * 3.4 * s, ey - 2.2 * s);
-      b.quadraticCurveTo(x - side * 3.6 * s, ey - 0.8 * s, x - side * 2.2 * s, ey - 1.2 * s);
-      b.quadraticCurveTo(x + side * 0.6 * s, ey - 3.4 * s, x + side * 4.4 * s, ey - 4.6 * s);
-      ctx.fillStyle = ink;
-      ctx.fill(b);
-    }
+    const x = cx + side * 5.2 * s;
     if (face === 'blink' || face === 'happy') {
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.3 * s;
+      ctx.lineWidth = 1.2 * s;
       ctx.beginPath();
-      ctx.moveTo(x - 2.6 * s, ey + 0.6 * s);
-      ctx.quadraticCurveTo(x, ey + (face === 'happy' ? -1.8 : 1.8) * s, x + 2.6 * s, ey + 0.6 * s);
+      ctx.moveTo(x - 2.4 * s, ey + 0.6 * s);
+      ctx.quadraticCurveTo(x, ey + (face === 'happy' ? -1.6 : 1.4) * s, x + 2.4 * s, ey + 0.6 * s);
       ctx.stroke();
     } else if (face === 'squash' || face === 'hurt') {
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.3 * s;
+      ctx.lineWidth = 1.2 * s;
       ctx.beginPath();
-      ctx.moveTo(x - side * 2.4 * s, ey - 1.4 * s);
-      ctx.lineTo(x + side * 1.6 * s, ey + 0.4 * s);
-      ctx.lineTo(x - side * 2.4 * s, ey + 2 * s);
+      ctx.moveTo(x - side * 2.2 * s, ey - 1.2 * s);
+      ctx.lineTo(x + side * 1.4 * s, ey + 0.4 * s);
+      ctx.lineTo(x - side * 2.2 * s, ey + 1.8 * s);
       ctx.stroke();
     } else if (face === 'dizzy') {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 0.9 * s;
       ctx.beginPath();
       for (let a = 0; a < Math.PI * 4; a += 0.25) {
-        const r = (a / (Math.PI * 4)) * 2.6 * s;
+        const r = (a / (Math.PI * 4)) * 2.4 * s;
         const px = x + Math.cos(a * side) * r;
         const py = ey + 0.6 * s + Math.sin(a * side) * r;
         if (a === 0) ctx.moveTo(px, py);
@@ -301,82 +334,126 @@ function wildFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace, 
       }
       ctx.stroke();
     } else {
-      // a small almond of pale yellow with a big dark pupil: a wild animal's eye, not a cartoon one
+      // a small glaring eye in the shadow of the brow: amber iris, dark pupil, a pin of light
       const eye = new Path2D();
-      // the inner corner sits low under the brow: a glare
-      eye.moveTo(x - side * 3.2 * s, ey - 1.1 * s);
-      eye.quadraticCurveTo(x + side * 0.6 * s, ey - 2.4 * s, x + side * 3.4 * s, ey - 0.6 * s);
-      eye.quadraticCurveTo(x + side * 0.4 * s, ey + 3.4 * s, x - side * 3.2 * s, ey - 1.1 * s);
-      ctx.fillStyle = '#ffe9a8';
+      eye.moveTo(x - side * 2.8 * s, ey - 0.2 * s);
+      eye.quadraticCurveTo(x + side * 0.4 * s, ey - 1.8 * s, x + side * 3 * s, ey - 0.4 * s);
+      eye.quadraticCurveTo(x + side * 0.4 * s, ey + 2.6 * s, x - side * 2.8 * s, ey - 0.2 * s);
+      ctx.fillStyle = '#ffd36a';
       ctx.fill(eye);
       ctx.save();
       ctx.clip(eye);
-      ctx.fillStyle = '#2a0a1e';
+      ctx.fillStyle = '#e08a2a';
       ctx.beginPath();
-      ctx.ellipse(x + look * 0.9 * s, ey + 0.2 * s, 1.15 * s, 2 * s, 0, 0, Math.PI * 2);
+      ctx.arc(x + look * 0.8 * s, ey + 0.5 * s, 1.8 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e0814';
+      ctx.beginPath();
+      ctx.arc(x + look * 0.8 * s, ey + 0.5 * s, 0.95 * s, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 0.9 * s;
+      ctx.lineWidth = 0.8 * s;
       ctx.stroke(eye);
       ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.arc(x + look * 0.9 * s - 0.5 * s, ey - 0.1 * s, 0.45 * s, 0, Math.PI * 2);
+      ctx.arc(x + look * 0.8 * s - 0.5 * s, ey + 0.05 * s, 0.38 * s, 0, Math.PI * 2);
       ctx.fill();
     }
+    // the brow ridge: a shaded lump of the body's own flesh, sloping down to the nose when cross
+    const tilt = calm ? -0.6 : face === 'blink' ? 0.4 : 1.2;
+    const b = new Path2D();
+    b.moveTo(x + side * 3.8 * s, ey - 2.4 * s);
+    b.quadraticCurveTo(x, ey - 4.4 * s - (calm ? 0.6 * s : 0), x - side * 3.4 * s, ey - 2.2 * s + tilt * s);
+    b.quadraticCurveTo(x - side * 3.2 * s, ey - 0.6 * s + tilt * s, x - side * 1.8 * s, ey - 0.9 * s + tilt * s);
+    b.quadraticCurveTo(x + side * 0.6 * s, ey - 1.9 * s + tilt * 0.4 * s, x + side * 3.8 * s, ey - 2.4 * s);
+    ctx.fillStyle = STRAW_TONES.dark;
+    ctx.fill(b);
+    ctx.save();
+    ctx.clip(b);
+    ctx.fillStyle = '#c42a40';
+    ctx.translate(0, -0.9 * s);
+    ctx.fill(b);
+    ctx.restore();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.7 * s;
+    ctx.stroke(b);
+  }
+  // the snout: a broad lit lump with flared nostrils
+  const sy = cy + 2.4 * s;
+  const snout = new Path2D();
+  snout.ellipse(cx + 0.3 * s, sy, 4.2 * s, 2.8 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#d63a44';
+  ctx.fill(snout);
+  ctx.save();
+  ctx.clip(snout);
+  ctx.fillStyle = '#ff8064';
+  ctx.beginPath();
+  ctx.ellipse(cx - 0.6 * s, sy - 1.1 * s, 3.2 * s, 1.7 * s, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.8 * s;
+  ctx.stroke(snout);
+  ctx.fillStyle = '#4a0a24';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + side * 1.6 * s + 0.3 * s, sy + 0.7 * s, 0.85 * s, 0.6 * s, side * 0.4, 0, Math.PI * 2);
+    ctx.fill();
   }
   // the mouth
-  const my = cy + 5.6 * s;
+  const my = cy + 6.4 * s;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 1.1 * s;
+  ctx.lineWidth = 1 * s;
   if (face === 'shout' || face === 'hurt') {
     const m = new Path2D();
-    m.moveTo(cx - 4 * s, my - 0.6 * s);
-    m.quadraticCurveTo(cx, my - 2.4 * s, cx + 4.2 * s, my - 0.2 * s);
-    m.quadraticCurveTo(cx + 1 * s, my + 4.6 * s, cx - 4 * s, my - 0.6 * s);
+    m.moveTo(cx - 4.4 * s, my - 0.8 * s);
+    m.quadraticCurveTo(cx, my - 1.8 * s, cx + 4.6 * s, my - 0.6 * s);
+    m.quadraticCurveTo(cx + 1 * s, my + 4.4 * s, cx - 4.4 * s, my - 0.8 * s);
     ctx.fillStyle = '#4a0a24';
     ctx.fill(m);
     ctx.stroke(m);
-    ctx.fillStyle = '#fff4dc';
-    ctx.beginPath();
-    ctx.moveTo(cx - 2.6 * s, my - 1.2 * s);
-    ctx.lineTo(cx - 1.4 * s, my + 0.6 * s);
-    ctx.lineTo(cx - 0.6 * s, my - 1.6 * s);
-    ctx.fill();
   } else if (face === 'happy') {
     ctx.beginPath();
-    ctx.moveTo(cx - 3 * s, my - 0.4 * s);
-    ctx.quadraticCurveTo(cx, my + 2.6 * s, cx + 3.2 * s, my - 0.6 * s);
+    ctx.moveTo(cx - 3.6 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx, my + 2.2 * s, cx + 3.8 * s, my - 0.8 * s);
     ctx.stroke();
   } else if (face === 'squash' || face === 'dizzy') {
     ctx.beginPath();
     ctx.moveTo(cx - 3.4 * s, my);
-    ctx.quadraticCurveTo(cx - 1.2 * s, my - 1.4 * s, cx, my);
-    ctx.quadraticCurveTo(cx + 1.2 * s, my + 1.4 * s, cx + 3.4 * s, my);
+    ctx.quadraticCurveTo(cx - 1.2 * s, my - 1.2 * s, cx, my);
+    ctx.quadraticCurveTo(cx + 1.2 * s, my + 1.2 * s, cx + 3.4 * s, my);
     ctx.stroke();
   } else {
-    // a wide underbite: the lower jaw juts and two fangs poke up from it
+    // a wide, set jaw: a dark slot of a mouth
     const m = new Path2D();
-    m.moveTo(cx - 5.6 * s, my - 1.4 * s);
-    m.quadraticCurveTo(cx, my - 0.6 * s, cx + 5.6 * s, my - 1.6 * s);
-    m.quadraticCurveTo(cx + 3 * s, my + 3 * s, cx, my + 2.8 * s);
-    m.quadraticCurveTo(cx - 3 * s, my + 3 * s, cx - 5.6 * s, my - 1.4 * s);
+    m.moveTo(cx - 5.4 * s, my - 1 * s);
+    m.quadraticCurveTo(cx, my - 0.2 * s, cx + 5.6 * s, my - 1.2 * s);
+    m.quadraticCurveTo(cx + 3 * s, my + 2 * s, cx, my + 1.8 * s);
+    m.quadraticCurveTo(cx - 3 * s, my + 2 * s, cx - 5.4 * s, my - 1 * s);
     ctx.fillStyle = '#4a0a24';
     ctx.fill(m);
-    ctx.fillStyle = '#fff4dc';
-    for (const [fx, fh] of [
-      [-2.6, 2.6],
-      [2.8, 2.2],
-    ] as [number, number][]) {
-      ctx.beginPath();
-      ctx.moveTo(cx + (fx - 0.9) * s, my + 1.6 * s);
-      ctx.lineTo(cx + fx * s, my + (1.6 - fh) * s);
-      ctx.lineTo(cx + (fx + 0.9) * s, my + 1.6 * s);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.lineWidth = 1 * s;
     ctx.stroke(m);
+  }
+  // two tusks rising from the lower jaw, cel-shaded ivory
+  if (face !== 'happy') {
+    for (const side of [-1, 1]) {
+      const tx = cx + side * 3.6 * s;
+      const t = new Path2D();
+      t.moveTo(tx - 1.1 * s, my + 1.2 * s);
+      t.quadraticCurveTo(tx - side * 0.2 * s, my - 2 * s, tx + side * 0.5 * s, my - 3.6 * s);
+      t.quadraticCurveTo(tx + side * 1.2 * s, my - 1.2 * s, tx + 1.1 * s, my + 1.2 * s);
+      t.closePath();
+      ctx.fillStyle = '#f6e6c4';
+      ctx.fill(t);
+      ctx.save();
+      ctx.clip(t);
+      ctx.fillStyle = '#c8a88a';
+      ctx.fillRect(tx + (side > 0 ? 0.2 : -2) * s, my - 4 * s, 1.8 * s, 6 * s);
+      ctx.restore();
+      ctx.lineWidth = 0.7 * s;
+      ctx.stroke(t);
+    }
   }
   ctx.restore();
 }
@@ -386,7 +463,7 @@ export function paintStrawberry(face: FruitFace): HTMLCanvasElement {
   return paintWorld(52, 50, (ctx) => {
     const cx = 26;
     const top = 6;
-    celStrawberry(ctx, cx, top, 44, 40, 1, [cx - 13, top + 10, cx + 13, top + 31], 7);
+    celStrawberry(ctx, cx, top, 44, 40, 1, [cx - 11, top + 11, cx + 11, top + 29], 7);
     wildFace(ctx, cx, top + 19, 1.15, face);
   });
 }
@@ -581,55 +658,41 @@ export function paintStrawberryBoss(face: FruitFace): HTMLCanvasElement {
     const top = 16;
     ctx.fillStyle = 'rgba(40,20,60,0.22)';
     ctx.fill(ellipsePath(cx, top + 106, 40, 7));
-    celStrawberry(ctx, cx, top, 122, 108, 2.4, [cx - 36, top + 26, cx + 36, top + 80], 31);
-    wildFace(ctx, cx, top + 50, 2.6, face, 0);
+    celStrawberry(ctx, cx, top, 122, 108, 2.4, [cx - 30, top + 30, cx + 30, top + 74], 31);
+    wildFace(ctx, cx, top + 48, 3.1, face, 0);
   });
 }
 
 /** Golden crown for the Strawberry King. Canvas 56 x 30. */
 export function paintCrown(): HTMLCanvasElement {
+  // battered gold in flat cel bands with a warm brown ink, set with three cut stones
+  const GOLD = { light: '#ffe48a', mid: '#e8a830', dark: '#a8601c', ink: '#5a2a10' };
   return paintWorld(56, 30, (ctx) => {
-    ctx.beginPath();
-    ctx.moveTo(6, 26);
-    ctx.lineTo(4, 8);
-    ctx.lineTo(16, 17);
-    ctx.lineTo(28, 3);
-    ctx.lineTo(40, 17);
-    ctx.lineTo(52, 8);
-    ctx.lineTo(50, 26);
-    ctx.closePath();
-    fillOutline(
-      ctx,
-      linear(ctx, 0, 3, 0, 26, [
-        [0, '#fff3a0'],
-        [0.5, '#ffc928'],
-        [1, '#c97c06'],
-      ]),
-      BLACK,
-      2,
-    );
-    roundRect(ctx, 5, 21, 46, 6, 2);
-    fillOutline(
-      ctx,
-      linear(ctx, 0, 21, 0, 27, [
-        [0, '#ffd54a'],
-        [1, '#b86e04'],
-      ]),
-      BLACK,
-      1.6,
-    );
+    const p = new Path2D();
+    p.moveTo(6, 26);
+    p.lineTo(4, 9);
+    p.lineTo(16, 17);
+    p.lineTo(28, 4);
+    p.lineTo(40, 17);
+    p.lineTo(52, 9);
+    p.lineTo(50, 26);
+    p.closePath();
+    cel(ctx, p, 28, 15, 22, GOLD, { shadow: 0.28, light: 0.16, line: 1.4, texture: 0 });
+    const band = new Path2D();
+    band.roundRect(5, 21, 46, 6, 2);
+    cel(ctx, band, 28, 24, 6, GOLD, { shadow: 0.4, light: 0.25, line: 1.3, texture: 0 });
     for (const [x, y, c] of [
-      [28, 13, '#3fb6ff'],
-      [16, 22.5, '#ff4f7a'],
-      [40, 22.5, '#5be37a'],
+      [28, 13, '#3a9ae0'],
+      [16, 23.5, '#e0405e'],
+      [40, 23.5, '#3ec06a'],
     ] as const) {
-      ellipse(ctx, x, y, 2.8, 2.8);
-      fillOutline(ctx, c, BLACK, 1.2);
-      gloss(ctx, x - 0.8, y - 1, 1, 0.7, 0, 0.9);
+      const g = tones(c, { ink: '#2a1a2a' });
+      cel(ctx, ellipsePath(x, y, 2.8, 2.6), x, y, 5, g, { shadow: 0.35, light: 0, line: 1, texture: 0 });
+      glint(ctx, x - 0.9, y - 0.9, 0.9, 0.6, -0.5);
     }
     for (const x of [4, 28, 52]) {
-      ellipse(ctx, x, x === 28 ? 3 : 8, 2.4, 2.4);
-      fillOutline(ctx, '#fff3a0', BLACK, 1.2);
+      const y = x === 28 ? 4 : 9;
+      cel(ctx, ellipsePath(x, y, 2.4, 2.4), x, y, 4.8, GOLD, { shadow: 0.35, light: 0.3, line: 1, texture: 0 });
     }
   });
 }
