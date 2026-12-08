@@ -4,6 +4,7 @@ import { DT, PHYS, WORLD } from './constants';
 import { circleRect, moveBody, surfaceBelow } from './collision';
 import { slicerPhase } from './hazards';
 import type { World } from './world';
+import { SPONGE } from './bosses/sponge';
 
 export function updateBarrelSpawners(w: World): void {
   const s = w.s;
@@ -124,6 +125,32 @@ export function updateProjectiles(w: World): void {
           w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + 6, r: 26, kind: 'sticky' });
         }
         if (pr.y < WORLD.deathY) pr.dead = true;
+        break;
+      }
+      case 'jet': {
+        // a straight water jet from the king's trident: it passes over everything, gone at walls
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, 0, { dropThrough: true });
+        pr.x = body.x;
+        if (r.hitLeft || r.hitRight) pr.dead = true;
+        if (pr.x < w.level.arena.x0 - 80 || pr.x > w.level.arena.x1 + 80) pr.dead = true;
+        break;
+      }
+      case 'bubble': {
+        // a slow rising bubble that leans toward Vooo; it pops on the ceiling or when its time is up
+        const p = s.player;
+        const dx = p.x + p.w / 2 - (pr.x + pr.w / 2);
+        pr.vx += Math.sign(dx) * 60 * DT;
+        pr.vx = Math.max(-SPONGE.bubbleChase, Math.min(SPONGE.bubbleChase, pr.vx * (1 - 0.6 * DT)));
+        pr.vy = SPONGE.bubbleRise + Math.sin(pr.timer * 3 + pr.targetX) * 20;
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: true });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.hitCeiling || pr.life < 0.05 || (w.level.water !== null && pr.y + pr.h > w.level.water)) {
+          pr.dead = true;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 22, kind: 'bubble' });
+        }
         break;
       }
       case 'barrel': {

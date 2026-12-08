@@ -105,8 +105,6 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
       ellipse(ctx, 28.5, 25.5, 2.6, 1.6);
       ctx.fillStyle = 'rgba(255,110,100,0.32)';
       ctx.fill();
-      ellipse(ctx, 18, 25.5, 2, 1.4);
-      ctx.fill();
     });
     facePath();
     ink(ctx);
@@ -219,16 +217,16 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
       ctx.ellipse(ex, ey, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.95);
       ink(ctx, face === 'shout' ? 1.5 : 1.3);
     };
-    eye(27, 21, 2.9, 3.4);
-    eye(19.2, 21, 2.1, 3.1);
+    eye(27.6, 21, 2.9, 3.4);
+    eye(21, 21, 1.5, 2.9);
 
     // brows
     const browTilt = face === 'shout' ? 1.4 : face === 'hurt' ? -1.2 : 0;
     ctx.beginPath();
     ctx.moveTo(24.6, 16.4 + browTilt * 0.6);
     ctx.quadraticCurveTo(27.4, 15.4, 30, 16.4 - browTilt * 0.4);
-    ctx.moveTo(17.6, 16.6 - browTilt * 0.4);
-    ctx.quadraticCurveTo(19.4, 15.8, 21.2, 16.8 + browTilt * 0.5);
+    ctx.moveTo(19.8, 16.6 - browTilt * 0.4);
+    ctx.quadraticCurveTo(21, 15.8, 22.4, 16.8 + browTilt * 0.5);
     ctx.lineWidth = 1.1;
     ctx.strokeStyle = HERO.hairDark;
     ctx.stroke();
@@ -469,4 +467,199 @@ export function drawHeroIcon(ctx: Ctx, x: number, y: number, s: number): void {
   ctx.scale(s / 40, s / 40);
   ctx.drawImage(paintHead('normal'), 0, 0, 40, 40);
   ctx.restore();
+}
+
+// ------------------------------------------------------------------ side-on rig parts
+// Vooo is drawn turned toward his direction of travel: a profile torso and jointed limbs, so a walk
+// reads as a walk. All facing right; the rig mirrors them for left.
+
+/** Profile torso, 30 x 30 units, hip pivot at (15, 28): chest to the right, back to the left. */
+export function paintTorsoSide(): HTMLCanvasElement {
+  return paintWorld(30, 30, (ctx) => {
+    // satchel at the back hip, behind the tunic
+    roundRect(ctx, 3, 17, 8, 8, 2.4);
+    ctx.fillStyle = linear(ctx, 0, 17, 0, 25, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
+    ctx.fill();
+    ink(ctx, 0.9);
+    const body = () => {
+      ctx.beginPath();
+      // back: a straight line from the nape down to the hem
+      ctx.moveTo(11, 3);
+      ctx.bezierCurveTo(9, 9, 9.2, 16, 9.6, 22);
+      ctx.lineTo(7.6, 28.6);
+      // a hem flaring with the stride
+      ctx.lineTo(13, 27.4);
+      ctx.lineTo(16.6, 29);
+      ctx.lineTo(20, 27.4);
+      ctx.lineTo(24.6, 28.2);
+      // the front: belly in, chest out
+      ctx.lineTo(21.6, 21.8);
+      ctx.bezierCurveTo(22.6, 16, 23.4, 9, 20.6, 4.6);
+      ctx.bezierCurveTo(18, 2.4, 14, 2.2, 11, 3);
+      ctx.closePath();
+    };
+    body();
+    ctx.fillStyle = linear(ctx, 9, 0, 23, 0, [[0, HERO.linenShade], [0.55, HERO.linen], [1, '#fff8e6']]);
+    ctx.fill();
+    clipped(ctx, body, () => {
+      // folds sweeping back from the chest
+      ctx.strokeStyle = 'rgba(120,90,50,0.3)';
+      ctx.lineWidth = 0.8;
+      for (const [x0, y0, x1, y1] of [[19, 9, 13, 16], [20, 13, 14, 19], [17, 23, 12, 28]]) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo((x0 + x1) / 2 + 1, (y0 + y1) / 2 + 1, x1, y1);
+        ctx.stroke();
+      }
+      // shade along the back
+      ctx.fillStyle = linear(ctx, 8, 0, 14, 0, [[0, 'rgba(90,60,30,0.35)'], [1, 'rgba(90,60,30,0)']]);
+      ctx.fillRect(6, 0, 8, 30);
+      // satchel strap from the front shoulder across to the back hip
+      ctx.beginPath();
+      ctx.moveTo(19, 3);
+      ctx.lineTo(22, 4);
+      ctx.lineTo(11, 21);
+      ctx.lineTo(8, 20);
+      ctx.closePath();
+      ctx.fillStyle = linear(ctx, 0, 3, 0, 21, [[0, HERO.leatherLight], [1, HERO.leather]]);
+      ctx.fill();
+      ink(ctx, 0.7);
+      // belt, tilting slightly down to the front
+      ctx.beginPath();
+      ctx.moveTo(0, 18.4);
+      ctx.lineTo(30, 19.4);
+      ctx.lineTo(30, 23.2);
+      ctx.lineTo(0, 22.2);
+      ctx.closePath();
+      ctx.fillStyle = linear(ctx, 0, 18.5, 0, 23, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
+      ctx.fill();
+      ink(ctx, 0.7);
+    });
+    body();
+    ink(ctx);
+    // the buckle sits at the front, seen edge-on
+    roundRect(ctx, 19.6, 18.6, 3, 4.8, 0.9);
+    ctx.fillStyle = HERO.trim;
+    ctx.fill();
+    ink(ctx, 0.7);
+    // the cloak's mantle over the shoulders, longer at the back, fastened at the throat
+    const mantle = () => {
+      ctx.beginPath();
+      ctx.moveTo(22, 6.5);
+      ctx.bezierCurveTo(21.5, 2.2, 16, 0.6, 11.6, 1.4);
+      ctx.bezierCurveTo(7.4, 2.4, 5.6, 6.6, 5.2, 12.6);
+      ctx.lineTo(8.4, 11.2);
+      ctx.lineTo(10.4, 13.4);
+      ctx.lineTo(13.6, 11);
+      ctx.lineTo(17.2, 12);
+      ctx.lineTo(19.4, 9.4);
+      ctx.closePath();
+    };
+    mantle();
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 13, [[0, HERO.cloakLight], [1, HERO.cloakDark]]);
+    ctx.fill();
+    ink(ctx);
+    ellipse(ctx, 20.6, 5.4, 1.9, 1.9);
+    ctx.fillStyle = radial(ctx, 20.1, 4.9, 0.3, 2.2, [[0, '#fff2b0'], [1, HERO.trimDark]]);
+    ctx.fill();
+    ink(ctx, 0.6);
+  });
+}
+
+/** Thigh, 10 x 14 units, hip pivot at (5, 2.5); the knee sits at (5, 13). */
+export function paintThigh(): HTMLCanvasElement {
+  return paintWorld(10, 14, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(1, 2);
+    ctx.bezierCurveTo(1, 0.4, 9, 0.4, 9, 2.4);
+    ctx.lineTo(8.2, 12.4);
+    ctx.bezierCurveTo(8, 14, 2, 14, 1.8, 12.4);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 1, 0, 9, 0, [[0, '#2e2820'], [0.6, '#5a4e3e'], [1, '#6e6250']]);
+    ctx.fill();
+    ink(ctx);
+  });
+}
+
+/** Shin and boot, 16 x 14 units, knee pivot at (5, 2); the toe points to +x, the sole at y = 13. */
+export function paintShin(): HTMLCanvasElement {
+  return paintWorld(16, 14, (ctx) => {
+    // the boot: a soft cuffed shaft and a rounded toe
+    ctx.beginPath();
+    ctx.moveTo(1.4, 1.4);
+    ctx.lineTo(8.8, 1.4);
+    ctx.lineTo(8.8, 8);
+    ctx.bezierCurveTo(13, 8, 15.4, 9.4, 15.2, 12);
+    ctx.bezierCurveTo(15, 13.4, 13.4, 13.4, 12.6, 13.4);
+    ctx.lineTo(2, 13.4);
+    ctx.bezierCurveTo(0.8, 13.4, 0.8, 11, 1.2, 9);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 13.4, [[0, '#c08a58'], [0.55, HERO.boot], [1, HERO.leatherDark]]);
+    ctx.fill();
+    ink(ctx);
+    // folded cuff
+    ctx.beginPath();
+    ctx.moveTo(0.6, 0.8);
+    ctx.lineTo(9.6, 0.8);
+    ctx.lineTo(9.4, 4.2);
+    ctx.quadraticCurveTo(5, 5.4, 0.8, 4.2);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 5, [[0, '#dcaa70'], [1, '#a06a3a']]);
+    ctx.fill();
+    ink(ctx, 0.8);
+    // sole
+    ctx.beginPath();
+    ctx.moveTo(1.6, 12.8);
+    ctx.lineTo(14, 12.8);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(40,20,10,0.75)';
+    ctx.stroke();
+    // a lit toe cap
+    ellipse(ctx, 12.4, 10.2, 1.8, 1);
+    ctx.fillStyle = 'rgba(255,220,170,0.45)';
+    ctx.fill();
+  });
+}
+
+/** Upper arm, 9 x 13 units, shoulder pivot at (4.5, 2.5); the elbow at (4.5, 11.5). A linen sleeve. */
+export function paintUpperArm(): HTMLCanvasElement {
+  return paintWorld(9, 13, (ctx) => {
+    roundRect(ctx, 1, 0.6, 7, 12, 3.4);
+    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, HERO.linenShade], [0.6, HERO.linen], [1, '#fff8e6']]);
+    ctx.fill();
+    ink(ctx);
+    ctx.beginPath();
+    ctx.moveTo(2.2, 4);
+    ctx.quadraticCurveTo(4, 7, 3, 10);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = 'rgba(120,90,50,0.4)';
+    ctx.stroke();
+  });
+}
+
+/** Forearm and hand, 9 x 14 units, elbow pivot at (4.5, 2): a leather bracer and a bare hand. */
+export function paintForearm(): HTMLCanvasElement {
+  return paintWorld(9, 14, (ctx) => {
+    roundRect(ctx, 1.2, 0.6, 6.6, 8.6, 2.6);
+    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, HERO.leatherDark], [0.6, HERO.leather], [1, HERO.leatherLight]]);
+    ctx.fill();
+    ink(ctx, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(1.6, 5);
+    ctx.lineTo(7.4, 5);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = HERO.trim;
+    ctx.stroke();
+    // a loosely closed hand
+    ellipse(ctx, 4.8, 10.6, 3.2, 3);
+    ctx.fillStyle = radial(ctx, 5.6, 9.6, 0.4, 4, [[0, '#ffe2c4'], [0.6, HERO.skin], [1, HERO.skinShade]]);
+    ctx.fill();
+    ink(ctx);
+    ctx.beginPath();
+    ctx.moveTo(6.6, 9.6);
+    ctx.quadraticCurveTo(8, 10.6, 6.8, 12);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = 'rgba(150,70,50,0.6)';
+    ctx.stroke();
+  });
 }

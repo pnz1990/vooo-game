@@ -28,6 +28,19 @@ export const PHYS = {
   stompBounceHeld: 770,
   /** spring traps launch higher than any jump; marshmallow cushions bounce back, higher with jump held */
   springVel: 1180,
+  /** underwater: slow sinking, a stroke on every jump press, a slower drift and a leap at the surface */
+  swimGravity: 520,
+  swimDiveGravity: 1500,
+  swimMaxSink: 170,
+  swimMaxDive: 380,
+  swimStroke: 340,
+  swimMaxRise: 420,
+  swimKick: 430,
+  swimLeap: 700,
+  swimStrokeCd: 0.16,
+  swimSpeedScale: 0.74,
+  swimAccel: 1100,
+  swimDecel: 520,
   bouncyLow: 640,
   bouncyHigh: 900,
 
@@ -67,6 +80,7 @@ export const SCORE = {
   heart: 100,
   heartFull: 50,
   container: 2000,
+  starSeed: 1000,
   timeBonusPerSecond: 10,
   timeBonusSeconds: 240,
 } as const;

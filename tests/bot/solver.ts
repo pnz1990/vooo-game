@@ -145,6 +145,31 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     return r;
   }
 
+  // Progress through the level: plain x, or the distance travelled along the level's guide route
+  // (the closest point on it, less a little for straying from it) when the level has one.
+  const route = level.route;
+  const cum: number[] = [0];
+  if (route) for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
+  function progress(px: number, py: number): number {
+    if (!route) return px;
+    let best = -Infinity;
+    for (let i = 0; i < route.length - 1; i++) {
+      const [ax, ay] = route[i];
+      const [bx, by] = route[i + 1];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+      const d = Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+      const v = cum[i] + t * Math.sqrt(len2) - d * 0.5;
+      if (v > best) best = v;
+    }
+    // past the end of the route: carry on to the right
+    const last = route[route.length - 1];
+    if (px > last[0]) best = Math.max(best, cum[cum.length - 1] + (px - last[0]) - Math.abs(py - last[1]) * 0.5);
+    return best;
+  }
+
   function score(w: World): number {
     const s = w.s;
     const p = s.player;
@@ -154,9 +179,12 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     for (const b of s.bells) if (b.rung) rung++;
     const gear = rung * 1200 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
-    if (s.arenaCleared && hasBosses) return 4e6 + p.x + p.y * 0.02;
-    if (!hasBosses) return 4e6 + p.x + p.y * 0.02 + gear;
-    if (!s.arenaActive) return p.x + p.y * 0.02 + gear;
+    // height breaks ties on land; under the sea, cruising at mid depth does (caves open low down)
+    const tie = route ? 0 : level.water !== null ? -Math.abs(p.y - 150) * 0.04 : p.y * 0.02;
+    const cx = p.x + p.w / 2;
+    if (s.arenaCleared && hasBosses) return 4e6 + p.x + tie;
+    if (!hasBosses) return 4e6 + progress(cx, p.y) + tie + gear;
+    if (!s.arenaActive) return progress(cx, p.y) + tie + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
     if (removed >= totalHp) {
@@ -168,7 +196,9 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         if (b.hp <= 0 || b.mode === 'dead' || b.mode === 'dying') continue;
         const dx = Math.abs(pcx - (b.x + b.w / 2));
         const above = p.y - (b.y + b.h);
-        const v = dx * 0.6 - Math.max(-150, Math.min(120, above)) * 0.5;
+        // a jumper wants height to come down from; a swimmer sinks slowly, so it wants to hover
+        // just over the crown, ready to drop on it
+        const v = level.water !== null ? dx * 0.6 + Math.abs(above - 30) * 0.45 : dx * 0.6 - Math.max(-150, Math.min(120, above)) * 0.5;
         if (v < best) best = v;
       }
       shaping = -best;
@@ -200,7 +230,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     const p = w.s.player;
     if (p.grounded) return false;
     if (p.y < floorY - 2 && p.jumps >= 2 && p.vy <= 0) return true;
-    return p.y < floorY - 140;
+    // a swimmer can stroke back up from deeper down
+    return p.y < floorY - (p.swimming ? 220 : 140);
   }
 
   let expansions = 0;
@@ -220,7 +251,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     const p = s.player;
     const list = s.prevJump ? macros.held : macros.fresh;
     const onOneway = p.grounded && p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind);
-    let all = onOneway ? list.concat(macros.down) : list;
+    // under water, holding down dives: useful for dropping onto a boss from high above
+    let all = onOneway || p.swimming ? list.concat(macros.down) : list;
     if (s.abilities.slingshot && s.fireCooldown <= 0 && s.pebbles.length === 0 && slingTarget(node.w)) all = all.concat(macros.fire);
     for (let mi = 0; mi < all.length; mi++) {
       const masks = all[mi];
@@ -245,7 +277,7 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         recordDeath('pit', w.s.player.x);
         continue;
       }
-      out.push({ w, trace: { parent: node.trace, masks }, score: score(w), bucket: Math.floor(w.s.player.x / bucketW) });
+      out.push({ w, trace: { parent: node.trace, masks }, score: score(w), bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y) / bucketW) });
     }
   }
 

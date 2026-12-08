@@ -38,7 +38,7 @@ export interface WorldOptions {
 }
 
 const GATE_W = 28;
-const GATE_H = 900;
+const GATE_H = 1700; // tall enough that nothing swims or leaps over it
 
 export function createWorldState(level: LevelDef, opts: WorldOptions = {}): WorldState {
   const player: PlayerState = {
@@ -65,6 +65,8 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     inSyrup: false,
     onPeel: false,
     launched: false,
+    swimming: false,
+    strokeCd: 0,
     combo: 0,
     safeX: level.spawn.x,
     safeY: level.spawn.y,
@@ -96,6 +98,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     explosions: [],
     coinsTaken: level.coins.map(() => false),
     heartsTaken: level.hearts.map(() => false),
+    starSeedsTaken: level.starSeeds.map(() => false),
     coins: 0,
     coinsTotal: 0,
     score: opts.score ?? 0,

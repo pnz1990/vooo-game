@@ -3,7 +3,8 @@
 import { makeRng } from '../../sim/rng';
 import { mix, paintWorld } from '../paint';
 import type { DecorArt } from './decor';
-import { canopy, deadTree, emberPlant, fern, glow, glowCaps, grassTuft, hangingStrands, paintShape, blobPath, trunk, type Pal } from './painterly';
+import { canopy, deadTree, emberPlant, fern, glow, glowCaps, grassTuft, hangingStrands, noiseTexture, paintShape, blobPath, trunk, type Pal } from './painterly';
+import { anemone, brainCoral, branchCoral, kelp } from './scenes';
 
 interface DecorPalette {
   leaf: Pal;
@@ -60,6 +61,15 @@ const PALETTES: Record<string, DecorPalette> = {
     berryGlow: '#c8f0ff',
     cap: '#a8e8ff',
     bell: '#ffb8e8',
+  },
+  bay: {
+    leaf: { lit: '#b8f080', base: '#3a9a5a', dark: '#0e4a3a', rim: '#e8ffc0' },
+    bark: { lit: '#7ad8d8', base: '#2a7a98', dark: '#08304e', rim: '#c8fff4' },
+    stone: { lit: '#8ad8d8', base: '#2a7a98', dark: '#08304e', rim: '#c8fff4' },
+    berry: '#ff7a9a',
+    berryGlow: '#7af8ff',
+    cap: '#ff9ae8',
+    bell: '#7af8ff',
   },
   marshmallow: {
     leaf: { lit: '#c8f0e0', base: '#5aa098', dark: '#1e4a5a', rim: '#ffffff' },
@@ -185,6 +195,50 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
         for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 40, h - 2, 18, r, LEAF.base, LEAF.lit);
       }, 3);
       return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: P.bell, intensity: 0.45 }] };
+    }
+    case 'kelpclump': {
+      const w = 140;
+      const h = 260;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 11);
+          for (let i = 0; i < 3; i++) kelp(ctx, w / 2 + (i - 1) * 22 + (r() - 0.5) * 10, h - 2, h * (0.6 + r() * 0.35), r, LEAF);
+        }, 2),
+      };
+    }
+    case 'coral': {
+      // branch tips can splay out nearly sideways, so the canvas is wide
+      const w = 260;
+      const h = 140;
+      return {
+        w,
+        h,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 12);
+          const colors = ['#ff7a9a', '#ffa060', '#c87af0', '#ffd070'];
+          const c = colors[seed % colors.length];
+          branchCoral(ctx, w / 2 - 16, h - 2, 120, r, c, '#ffffff');
+          brainCoral(ctx, w / 2 + 34, h - 2, 26, r, colors[(seed + 1) % colors.length], noiseTexture(64, 4, seed, 3));
+        }, 2),
+      };
+    }
+    case 'anemones': {
+      const w = 150;
+      const h = 110;
+      return {
+        w,
+        h,
+        sway: true,
+        canvas: paintWorld(w, h, (ctx) => {
+          const r = makeRng(seed + 13);
+          anemone(ctx, w / 2 - 22, h - 2, 34, r, P.berryGlow);
+          anemone(ctx, w / 2 + 20, h - 2, 28, r, P.cap);
+        }, 2),
+        glows: [{ x: 0, y: 30, r: 70, color: P.berryGlow, intensity: 0.5 }],
+      };
     }
     case 'deadtree': {
       const w = 220;

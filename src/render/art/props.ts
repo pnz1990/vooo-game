@@ -78,6 +78,55 @@ export function paintHeartPickup(): HTMLCanvasElement {
   });
 }
 
+/**
+ * A Star Seed: a pale golden seed husk split open along its seam, with a small star of light
+ * sprouting from it and two curled leaves. Canvas 40 x 44, the seed's centre at (20, 26).
+ */
+export function paintStarSeed(): HTMLCanvasElement {
+  return paintWorld(40, 44, (ctx) => {
+    // the husk: an almond, warm gold to amber, softly shaded
+    ctx.beginPath();
+    ctx.moveTo(20, 13);
+    ctx.bezierCurveTo(30, 17, 31, 33, 20, 40);
+    ctx.bezierCurveTo(9, 33, 10, 17, 20, 13);
+    ctx.fillStyle = radial(ctx, 16, 22, 1, 20, [[0, '#fff4c8'], [0.45, '#f2c66a'], [1, '#a86a2a']]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(110,60,20,0.55)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // the seam splitting open, light spilling out of it
+    ctx.beginPath();
+    ctx.moveTo(20, 15);
+    ctx.quadraticCurveTo(22.5, 26, 20, 38);
+    ctx.strokeStyle = '#fffbe8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // fine ribs on the husk
+    ctx.strokeStyle = 'rgba(140,80,30,0.35)';
+    ctx.lineWidth = 0.7;
+    for (const k of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(20 + k * 3, 16);
+      ctx.quadraticCurveTo(20 + k * 8, 27, 20 + k * 3.5, 37);
+      ctx.stroke();
+    }
+    gloss(ctx, 16.5, 22, 2.4, 4.5, 0.2, 0.75);
+    // two curled leaves at the top
+    for (const k of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(20, 14);
+      ctx.quadraticCurveTo(20 + k * 4, 6, 20 + k * 10, 8);
+      ctx.quadraticCurveTo(20 + k * 6, 13, 20, 14);
+      ctx.fillStyle = linear(ctx, 20, 6, 20, 14, [[0, '#b8f08a'], [1, '#4a9a4a']]);
+      ctx.fill();
+    }
+    // the star of light it is sprouting
+    starPath(ctx, 20, 7, 5.5, 0.42, 4, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  });
+}
+
 /** Wooden sign with a painted pictogram. Canvas 54 x 62, post bottom at y = 62. */
 export function paintSign(icon: SignDef['icon'], theme: string): HTMLCanvasElement {
   const metal = theme === 'factory';
@@ -297,6 +346,26 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
         roundRect(ctx, x + dx - 2, y + dy - 1, 4, 3, 1);
         ctx.fill();
       }
+      break;
+    case 'swim':
+      // waves with a stroke arrow rising out of them: tap jump to swim up
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#1a8ab8';
+      for (const dy of [6, 11]) {
+        ctx.beginPath();
+        ctx.moveTo(x - 13, y + dy);
+        for (let i = 0; i <= 4; i++) ctx.quadraticCurveTo(x - 13 + i * 6.5 + 3.2, y + dy + (i % 2 ? -3 : 3), x - 13 + (i + 1) * 6.5, y + dy);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 3);
+      ctx.lineTo(x, y - 10);
+      ctx.moveTo(x - 5, y - 5);
+      ctx.lineTo(x, y - 11);
+      ctx.lineTo(x + 5, y - 5);
+      ctx.stroke();
       break;
     case 'barrel':
       ellipse(ctx, x, y + 1, 9, 9);

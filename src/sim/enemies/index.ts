@@ -12,6 +12,7 @@ import { grapeGrumbler } from './grape';
 import { lolliHopper } from './lolli';
 import { flossCloud } from './floss';
 import { mallo } from './mallo';
+import { gummyCrab, puffer, urchin } from './sea';
 
 export interface EnemyBehavior {
   w: number;
@@ -40,6 +41,9 @@ export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
   lolli: lolliHopper,
   floss: flossCloud,
   mallo,
+  crab: gummyCrab,
+  puffer,
+  urchin,
 };
 
 export function createEnemy(e: EnemySpawn, id: number): EnemyState {

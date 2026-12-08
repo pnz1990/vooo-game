@@ -196,6 +196,45 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         ctx.stroke();
         break;
       }
+      case 'bay': {
+        mounds(ctx, rng, 40);
+        // tall kelp ribbons and branching coral close to the lens
+        for (let i = 0; i < 7; i++) {
+          const x = 80 + i * 260 + rng() * 80;
+          const h = 120 + rng() * 60;
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.moveTo(x, FG_H + 4);
+          ctx.bezierCurveTo(x + 24, FG_H - h * 0.35, x - 24, FG_H - h * 0.7, x + 8, FG_H - h);
+          ctx.stroke();
+          // leaf blades along the stalk
+          for (let k = 1; k < 5; k++) {
+            const y = FG_H - (h * k) / 5;
+            const side = k % 2 ? 1 : -1;
+            ellipse(ctx, x + side * 14, y, 16, 6);
+            ctx.fill();
+          }
+        }
+        for (let i = 0; i < 4; i++) {
+          const x = 220 + i * 450 + rng() * 60;
+          ctx.lineWidth = 8;
+          const branch = (bx: number, by: number, a: number, len: number, d: number): void => {
+            const ex = bx + Math.sin(a) * len;
+            const ey = by - Math.cos(a) * len;
+            ctx.lineWidth = 3 + d * 2.4;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            if (d > 0) {
+              branch(ex, ey, a - 0.45, len * 0.72, d - 1);
+              branch(ex, ey, a + 0.4, len * 0.72, d - 1);
+            }
+          };
+          branch(x, FG_H + 2, (rng() - 0.5) * 0.3, 44, 3);
+        }
+        break;
+      }
       default: {
         mounds(ctx, rng, 46);
         grassClumps(ctx, rng, 14, 110);

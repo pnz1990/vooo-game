@@ -43,7 +43,7 @@ export interface TapeResult {
   coins: number;
 }
 
-const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns', marshmallow: 'marshmallow' };
+const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns', marshmallow: 'marshmallow', bay: 'bay' };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
 export class Game {
@@ -497,6 +497,15 @@ export class Game {
         case 'heart':
           this.sfx('heart');
           break;
+        case 'starSeed': {
+          // a found seed is kept even if the level is left before the end
+          const rec = this.save.levels[this.world.level.id - 1];
+          if (rec) rec.seeds |= 1 << e.index;
+          writeSave(this.save);
+          this.sfx('checkpoint', { pan: pan(e.x) });
+          this.ui.toast(`Star Seed found! (${e.found}/${e.total})`);
+          break;
+        }
         case 'hurt':
           this.sfx('hurt', { pan: pan(e.x) });
           this.renderer.punch(1.02, 0.25);
@@ -518,6 +527,12 @@ export class Game {
           break;
         case 'spring':
           this.sfx('spring', { pan: pan(e.x) });
+          break;
+        case 'splash':
+          this.sfx('splash', { pan: pan(e.x), pitch: e.into ? 1 : 1.2 });
+          break;
+        case 'swim':
+          this.sfx('swim', { pan: pan(e.x) });
           break;
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });

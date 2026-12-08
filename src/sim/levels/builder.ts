@@ -45,6 +45,7 @@ export class LevelBuilder {
       enemies: [],
       coins: [],
       hearts: [],
+      starSeeds: [],
       checkpoints: [],
       chests: [],
       bells: [],
@@ -53,6 +54,7 @@ export class LevelBuilder {
       goal: { x: meta.length - 160, y: 0 },
       signs: [],
       springs: [],
+      water: null,
     };
   }
 
@@ -142,6 +144,18 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A guide line through the intended route (used by the solver bot to measure progress). */
+  route(points: [number, number][]): this {
+    this.def.route = points;
+    return this;
+  }
+
+  /** Flood the level: below `surface` Vooo swims. */
+  water(surface: number): this {
+    this.def.water = surface;
+    return this;
+  }
+
   /** A spring trap standing on the surface at `top`. */
   spring(x: number, top = 0): this {
     this.def.springs.push({ x: x - 20, y: top, w: 40 });
@@ -184,6 +198,13 @@ export class LevelBuilder {
       const u = n === 1 ? 0.5 : i / (n - 1);
       this.coin(x0 + (x1 - x0) * u, y + 4 * height * u * (1 - u));
     }
+    return this;
+  }
+
+  /** A hidden Star Seed (at most three per level). */
+  starSeed(x: number, y: number): this {
+    if (this.def.starSeeds.length >= 3) throw new Error('at most three Star Seeds per level');
+    this.def.starSeeds.push({ x, y });
     return this;
   }
 

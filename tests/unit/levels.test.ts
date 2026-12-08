@@ -25,7 +25,10 @@ for (const level of allLevels()) {
       world.s.enemies.forEach((e, i) => {
         const spawn = level.enemies[i];
         expect(solids.some((c) => overlaps({ x: spawn.x, y: spawn.y, w: e.w, h: e.h }, c)), `enemy ${i} at ${spawn.x} inside a solid`).toBe(false);
-        if (e.floating) {
+        if (e.floating && level.water !== null) {
+          // under the sea fish may swim anywhere below the surface, even over a trench
+          expect(e.y + e.h, `fish ${i} at ${spawn.x} above the water`).toBeLessThan(level.water - 20);
+        } else if (e.floating) {
           // clouds hover: clear of the ground, but low enough for a jump to reach them
           const below = surfaceBelow(world, e.x + e.w / 2, e.y, 400);
           expect(below, `floating enemy ${i} at ${spawn.x} over a pit`).toBeTruthy();
@@ -67,7 +70,7 @@ for (const level of allLevels()) {
     });
 
     test('coins and hearts are not buried in solids and are within reach of a surface', () => {
-      for (const c of [...level.coins, ...level.hearts]) {
+      for (const c of [...level.coins, ...level.hearts, ...level.starSeeds]) {
         const box = { x: c.x - 14, y: c.y - 14, w: 28, h: 28 };
         expect(solids.some((s) => overlaps(box, s)), `coin at ${c.x},${c.y} buried`).toBe(false);
         // some surface below within double jump + body height
@@ -80,7 +83,9 @@ for (const level of allLevels()) {
         const reachable = surfaces.some(
           (s) => c.x > s.x - 260 && c.x < s.x + s.w + 260 && c.y - (s.y + s.h) < 243 + 58 && c.y > s.y + s.h - 40,
         );
-        expect(reachable || !!below, `coin at ${c.x},${c.y} unreachable`).toBe(true);
+        // under water everything below the surface is in reach: Vooo can swim up to it
+        const swimmable = level.water !== null && c.y < level.water - 20;
+        expect(reachable || !!below || swimmable, `coin at ${c.x},${c.y} unreachable`).toBe(true);
       }
     });
 
@@ -90,6 +95,8 @@ for (const level of allLevels()) {
         const gap = segs[i + 1].x - (segs[i].x + segs[i].w);
         if (gap <= 0) continue;
         if (gap <= MAX_DOUBLE_GAP) continue;
+        // a trench under the sea is crossed by swimming; it only needs to be no wider than a swim
+        if (level.water !== null && gap <= 700) continue;
         const x0 = segs[i].x + segs[i].w;
         const x1 = segs[i + 1].x;
         const helpers =

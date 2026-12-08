@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { PAINTED_TERRAIN, PLATFORM_H, paintedCrumble, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
+import { paintSurface, paintSurfaceSky } from './art/sea';
+import { rockMaterial, type RockPalette } from './rock';
+import { paintedOverhang, paintedUnderside, PAINTED_TERRAIN, PLATFORM_H, paintedCrumble, paintedEdge, paintedGroundBody, paintedGroundTop, paintedPlatform, paintedRock } from './art/terrain-painted';
 import type { LevelDef, SimEvent, WorldState } from '../sim/types';
 import { moverAngle, slicerPhase } from '../sim/hazards';
 import { surfaceBelow } from '../sim/collision';
@@ -44,6 +46,7 @@ import {
   paintCloudBridge,
   paintPebble,
   paintHeartPickup,
+  paintStarSeed,
   paintLamp,
   paintLantern,
   paintPeel,
@@ -120,10 +123,13 @@ export class LevelView {
   private lavaMats: THREE.ShaderMaterial[] = [];
   private coins: CoinView[] = [];
   private hearts: CoinView[] = [];
+  private starSeeds: CoinView[] = [];
   private movers: { body: Sprite2D; chain?: THREE.Group; hook?: Sprite2D }[] = [];
   private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
   private cushions = new Map<number, { s: Sprite2D; t: number }>();
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
+  private surface: { s: Sprite2D; x: number }[] = [];
+  private gateH = 300;
   private slicers: { saw: Sprite2D; housing: Sprite2D; lampOn: Sprite2D; lampOff: Sprite2D; glow: Sprite2D; y: number }[] = [];
   private gates: { left: Sprite2D; right: Sprite2D; leftY: number; rightY: number };
   private belts: THREE.Texture[] = [];
@@ -163,12 +169,19 @@ export class LevelView {
     const rimTex = this.cache.get('rim', () => verticalRamp([[0, 'rgba(255,255,255,0)'], [0.45, 'rgba(255,255,255,0.35)'], [0.55, 'rgba(255,255,255,0.8)'], [0.62, 'rgba(255,255,255,0.25)'], [1, 'rgba(255,255,255,0)']]));
     const rimMat = new THREE.MeshBasicMaterial({ map: rimTex, color: new THREE.Color(look.rim).multiplyScalar(look.rimStrength * 0.45), transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
 
+    const pt = PAINTED_TERRAIN[t.id];
+    const rockPal: RockPalette | null = pt ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark } : null;
     const grounds = level.colliders.filter((c) => c.kind === 'ground' || c.kind === 'block');
     for (const c of grounds) {
       const top = c.y + c.h;
       const isBlock = c.kind === 'block';
       const bodyH = isBlock ? c.h : BODY_H;
-      const body = this.tiledQuad(bodyTex, c.x, top - bodyH, c.w, bodyH, TILE_W, isBlock ? bodyH / BODY_H : 1);
+      let body: THREE.Mesh;
+      if (rockPal) {
+        // painted worlds: procedural rock, unique everywhere, never tiling
+        body = new THREE.Mesh(new THREE.PlaneGeometry(c.w, bodyH), rockMaterial(rockPal, top, level.seed + Math.round(c.x)));
+        body.position.set(c.x + c.w / 2, top - bodyH / 2, 0);
+      } else body = this.tiledQuad(bodyTex, c.x, top - bodyH, c.w, bodyH, TILE_W, isBlock ? bodyH / BODY_H : 1);
       body.position.z = isBlock ? 0.55 : 0;
       g.add(body);
       if (!isBlock) {
@@ -179,6 +192,12 @@ export class LevelView {
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(c.w, bodyH - 18), isBlock ? blockFallMat : falloffMat);
       fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, isBlock ? 0.57 : 0.05);
       g.add(fall);
+      // a slab floating above the ground breaks off underneath, roots trailing
+      if (isBlock && painted && c.y > 0) {
+        const u = new Sprite2D(canvasTexture(paintedUnderside(t.id, c.w, level.seed + Math.round(c.x))), c.w + 20, 70, { pivot: [0.5, 60 / 70] });
+        u.position.set(c.x + c.w / 2, c.y, 0.58);
+        g.add(u);
+      }
       const strip = this.tiledQuad(topTex, c.x - 2, top - (TOP_H - 10), c.w + 4, TOP_H, TILE_W, 1);
       strip.position.z = isBlock ? 0.6 : 0.5;
       g.add(strip);
@@ -203,6 +222,14 @@ export class LevelView {
     // rocks
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'rock') return;
+      // a rock hanging above the ground is a cave roof or overhang, drawn with a craggy underside
+      if (c.y > 10 && painted) {
+        const oh = canvasTexture(paintedOverhang(t.id, c.w, c.h, level.seed + i * 31));
+        const o = new Sprite2D(oh, c.w + 24, c.h + 70, { pivot: [0.5, 0] });
+        o.position.set(c.x + c.w / 2, c.y - 60, 0.8);
+        g.add(o);
+        return;
+      }
       const h = c.h - 6;
       const tex = canvasTexture(painted ? paintedRock(t.id, c.w, h + 6, level.seed + i * 31) : paintRock(t, c.w, h + 6, level.seed + i * 31));
       const s = new Sprite2D(tex, c.w + 12, h + 18, { pivot: [0.5, 0] });
@@ -218,6 +245,21 @@ export class LevelView {
       s.position.set(c.x - 6, c.y + c.h + 8, 1);
       g.add(s);
     });
+
+    // the water surface overhead, rippling, with the open air above it
+    if (level.water !== null) {
+      const tex = this.cache.get('surface', paintSurface);
+      for (let x = -1024; x < level.length + 1024; x += 512) {
+        const s = new Sprite2D(tex, 512, 80, { pivot: [0, 56 / 80] });
+        s.position.set(x, level.water, 0.4);
+        g.add(s);
+        this.surface.push({ s, x });
+      }
+      const skyW = level.length + 4000;
+      const sky = new Sprite2D(canvasTexture(paintSurfaceSky()), skyW, 3000, { pivot: [0, 0] });
+      sky.position.set(-2000, level.water + 24, 0.4);
+      g.add(sky);
+    }
 
     // marshmallow cushions (squish when bounced on) and spring traps
     level.colliders.forEach((c) => {
@@ -431,6 +473,15 @@ export class LevelView {
       g.add(glow, s);
       this.hearts.push({ s, glow, x: h.x, y: h.y, phase: i, taken: false, popT: 0 });
     });
+    const seedTex = this.cache.get('starSeed', paintStarSeed);
+    level.starSeeds.forEach((sd, i) => {
+      const s = new Sprite2D(seedTex, 40, 44, { pivot: [0.5, 1 - 26 / 44] });
+      s.position.set(sd.x, sd.y, 3);
+      const glow = new Sprite2D(this.glowTex, 150, 150, { additive: true, color: new THREE.Color('#ffd98a').multiplyScalar(0.85) });
+      glow.position.set(sd.x, sd.y, 2.9);
+      g.add(glow, s);
+      this.starSeeds.push({ s, glow, x: sd.x, y: sd.y, phase: i * 1.7, taken: false, popT: 0 });
+    });
 
     // movers
     const vines = t.id === 'jungle';
@@ -515,16 +566,19 @@ export class LevelView {
     // arena gates
     const gateTex = this.cache.get('gate', () => paintGate(t.id));
     const a = level.arena;
-    const gateL = new Sprite2D(gateTex, 28, 300, { pivot: [0, 0] });
-    const gateR = new Sprite2D(gateTex, 28, 300, { pivot: [0, 0] });
-    gateL.position.set(a.x0 - 28, 300, 4);
+    // under water the gates reach the surface: a swimmer could otherwise go over them
+    const GH = level.water ?? 300;
+    this.gateH = GH;
+    const gateL = new Sprite2D(gateTex, 28, GH, { pivot: [0, 0] });
+    const gateR = new Sprite2D(gateTex, 28, GH, { pivot: [0, 0] });
+    gateL.position.set(a.x0 - 28, GH, 4);
     gateR.position.set(a.x1, 0, 4);
     g.add(gateL, gateR);
-    this.gates = { left: gateL, right: gateR, leftY: 300, rightY: level.bosses.length ? 0 : 300 };
+    this.gates = { left: gateL, right: gateR, leftY: GH, rightY: level.bosses.length ? 0 : GH };
     // arena posts so the gates have something to slide into
     for (const px of [a.x0 - 14, a.x1 + 14]) {
       const post = new THREE.Mesh(new THREE.PlaneGeometry(44, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(t.stone[2]), transparent: true, depthTest: false, depthWrite: false }));
-      post.position.set(px, 305, 4.1);
+      post.position.set(px, GH + 5, 4.1);
       g.add(post);
     }
 
@@ -627,6 +681,10 @@ export class LevelView {
       h.taken = !!s.heartsTaken[i];
       h.popT = h.taken ? 1 : 0;
     });
+    this.starSeeds.forEach((h, i) => {
+      h.taken = !!s.starSeedsTaken[i];
+      h.popT = h.taken ? 1 : 0;
+    });
   }
 
   /** Squash a cushion or a spring when something bounces on it. */
@@ -641,6 +699,10 @@ export class LevelView {
   }
 
   update(world: World, time: number, dt: number, ip?: Interp): void {
+    // the surface sways gently from side to side and breathes
+    // (all tiles move together so the seams never open)
+    const sway = Math.sin(time * 0.7) * 10 + time * 14;
+    for (const sf of this.surface) sf.s.position.x = sf.x + (sway % 512);
     // cushions wobble back after a bounce; springs stay down for a moment, then snap up
     for (const c of this.cushions.values()) {
       c.t += dt;
@@ -703,6 +765,22 @@ export class LevelView {
       const beat = 1 + Math.max(0, Math.sin(time * 6)) * 0.12;
       h.s.scale.setScalar(beat);
       h.s.position.y = h.y + Math.sin(time * 2) * 4;
+    });
+
+    this.starSeeds.forEach((h, i) => {
+      if (s.starSeedsTaken[i]) {
+        h.popT += dt;
+        const u = Math.min(1, h.popT / 0.6);
+        h.s.scale.setScalar(1 + u * 0.8);
+        h.s.position.y = h.y + u * 40;
+        h.s.opacity = 1 - u;
+        h.glow.opacity = 1 - u;
+        return;
+      }
+      h.s.position.y = h.y + Math.sin(time * 1.6 + h.phase) * 5;
+      h.s.rotation.z = Math.sin(time * 1.1 + h.phase) * 0.12;
+      h.glow.opacity = 0.55 + 0.25 * Math.sin(time * 2.3 + h.phase);
+      h.glow.scale.setScalar(1 + 0.08 * Math.sin(time * 2.3 + h.phase));
     });
 
     // checkpoint lanterns light up once passed
@@ -926,8 +1004,8 @@ export class LevelView {
     });
 
     // gates
-    const targetL = s.gateLeftClosed ? 0 : 300;
-    const targetR = s.gateRightClosed ? 0 : 300;
+    const targetL = s.gateLeftClosed ? 0 : this.gateH;
+    const targetR = s.gateRightClosed ? 0 : this.gateH;
     this.gates.leftY += (targetL - this.gates.leftY) * Math.min(1, dt * (targetL === 0 ? 14 : 4));
     this.gates.rightY += (targetR - this.gates.rightY) * Math.min(1, dt * 4);
     this.gates.left.position.y = this.gates.leftY;

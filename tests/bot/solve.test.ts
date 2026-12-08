@@ -51,7 +51,7 @@ describe('solver bot', () => {
       test(`level ${n}: solve and save a zero death tape`, () => {
         const existing = loadTape(n);
         if (SOLVE !== 'force' && tapeWorks(n, existing)) return;
-        const res = solveLevel(level, { log: (m) => console.log(m) });
+        const res = solveLevel(level, { timeLimitMs: 450_000, log: (m) => console.log(m) });
         console.log(
           `level ${n}: ${res.solved ? 'SOLVED' : 'FAILED'} frames ${res.frames} (${(res.frames / 60).toFixed(1)} s) ` +
             `in ${(res.ms / 1000).toFixed(1)} s, ${res.expansions} expansions, ${res.retries} retries, max x ${res.maxX}` +

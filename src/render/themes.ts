@@ -11,7 +11,7 @@ export interface Theme {
   stone: [string, string, string];
   platform: 'wood' | 'stone' | 'blossom' | 'basalt' | 'steel';
   lava: [string, string, string]; // core, mid, crust
-  ambient: 'pollen' | 'embers' | 'petals' | 'ash' | 'dust';
+  ambient: 'pollen' | 'embers' | 'petals' | 'ash' | 'dust' | 'bubbles';
   bloom: number;
   exposure: number;
   vignette: number;
@@ -163,5 +163,23 @@ export const THEMES: Record<ThemeId, Theme> = {
     vignette: 0.35,
     accent: '#ff9ac8',
     uiTint: '#6a7ac8',
+  },
+  bay: {
+    id: 'bay',
+    sky: ['#8af0ee', '#1a8ab8', '#04203e'],
+    celestial: { kind: 'sun', x: 0.42, y: 1.02, r: 0, color: '#f0ffff', glow: '#b8fff8' },
+    stars: 0,
+    fog: '#1a8ab0',
+    grass: ['#ffe6b0', '#e8c890', '#a88a60'],
+    dirt: ['#3a8aa0', '#1e5a78', '#0a2a48'],
+    stone: ['#6ab8c8', '#2a7a98', '#0e3a5a'],
+    platform: 'stone',
+    lava: ['#f0f8ff', '#a8d8ff', '#4a6ab0'],
+    ambient: 'bubbles',
+    bloom: 0.65,
+    exposure: 1.0,
+    vignette: 0.55,
+    accent: '#4af0e0',
+    uiTint: '#1a6a9a',
   },
 };

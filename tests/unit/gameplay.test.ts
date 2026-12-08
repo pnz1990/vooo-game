@@ -9,6 +9,7 @@ import type { SimEvent } from '../../src/sim/types';
 import { getLevel } from '../../src/sim/levels';
 import { tapeInputs } from '../bot/tape';
 import { readFileSync } from 'node:fs';
+import { surfaceBelow } from '../../src/sim/collision';
 
 const idle = input();
 const right = input({ right: true });
@@ -1029,5 +1030,211 @@ describe('Marshmallow Mountains', () => {
     expect(chest!.x).toBeLessThan(lvl.springs[0].x);
     // a fresh world has no arena to clear: the flag is open from the start
     expect(new World(lvl).s.arenaCleared).toBe(true);
+  });
+});
+
+describe('Bubble Bottom Bay', () => {
+  const sea = (extra?: (b: LevelBuilder) => void) =>
+    flatLevel((b) => {
+      b.water(860);
+      extra?.(b);
+    });
+
+  test('under water Vooo sinks slowly, strokes up on every press and can dive', () => {
+    const w = new World(sea());
+    const p = w.s.player;
+    p.y = 600;
+    p.vy = 0;
+    p.grounded = false;
+    run(w, 90, idle);
+    expect(p.swimming).toBe(true);
+    // sinking settles at the slow swim speed, nowhere near a free fall
+    expect(p.vy).toBeCloseTo(-170, 0);
+    // stroke after stroke keeps him rising: far more than two jumps' worth
+    const y0 = p.y;
+    let strokes = 0;
+    for (let i = 0; i < 120; i++) {
+      w.step(input({ jump: i % 12 < 2 }));
+      strokes += w.events.filter((e) => e.t === 'swim').length;
+    }
+    expect(strokes).toBeGreaterThanOrEqual(8);
+    expect(p.y).toBeGreaterThan(y0 + 150);
+    // holding down dives faster than sinking
+    run(w, 60, input({ down: true }));
+    expect(p.vy).toBeLessThan(-300);
+  });
+
+  test('Vooo moves more slowly through water, and leaps out at the surface with a splash', () => {
+    const dry = new World(flatLevel());
+    run(dry, 60, right);
+    const wet = new World(sea());
+    run(wet, 60, right);
+    expect(wet.s.player.vx).toBeLessThan(dry.s.player.vx * 0.8);
+    const p = wet.s.player;
+    p.y = 860 - p.h - 6;
+    p.vy = 0;
+    p.grounded = false;
+    const ev: SimEvent[] = [];
+    let top = 0;
+    let surfaced = false;
+    for (let i = 0; i < 40; i++) {
+      wet.step(input({ jump: true }));
+      ev.push(...wet.events);
+      top = Math.max(top, p.y);
+      if (!p.swimming) surfaced = true;
+    }
+    expect(ev.some((e) => e.t === 'splash' && !e.into)).toBe(true);
+    // clear of the water by a good margin: feet well above the surface
+    expect(top).toBeGreaterThan(860 + 60);
+    expect(surfaced).toBe(true);
+  });
+
+  test('Gummy Crabs scuttle in bursts and can be bopped', () => {
+    const w = new World(sea((b) => b.enemy('crab', 700)));
+    w.s.player.x = 400;
+    const e = w.s.enemies[0];
+    const speeds: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      w.s.player.invuln = 9;
+      w.step(idle);
+      speeds.push(Math.abs(e.vx));
+    }
+    expect(speeds.some((v) => v === 0)).toBe(true);
+    expect(speeds.some((v) => v > 50)).toBe(true);
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    w.s.player.invuln = 0;
+    const ev = collect(w, 20, idle);
+    expect(ev.some((x) => x.t === 'stomp' && x.kind === 'crab')).toBe(true);
+  });
+
+  test('a Puffer can be bopped while calm but its spikes hurt once it puffs up', () => {
+    const calm = new World(sea((b) => b.enemy('puffer', 700, 200)));
+    let e = calm.s.enemies[0];
+    calm.s.player.x = 300;
+    run(calm, 5, idle);
+    expect(e.mode).not.toBe('windup');
+    dropOnto(calm, e.x + e.w / 2, e.y + e.h + 4);
+    let ev = collect(calm, 20, idle);
+    expect(ev.some((x) => x.t === 'stomp' && x.kind === 'puffer')).toBe(true);
+
+    const spiky = new World(sea((b) => b.enemy('puffer', 700, 200)));
+    e = spiky.s.enemies[0];
+    spiky.s.player.x = 300;
+    // wait for it to puff up
+    let guard = 0;
+    while (e.mode !== 'windup' && guard++ < 400) {
+      spiky.s.player.invuln = 9;
+      spiky.step(idle);
+    }
+    expect(e.mode).toBe('windup');
+    spiky.s.player.invuln = 0;
+    dropOnto(spiky, e.x + e.w / 2, e.y + e.h + 4);
+    ev = collect(spiky, 20, idle);
+    expect(ev.some((x) => x.t === 'stomp')).toBe(false);
+    expect(ev.some((x) => x.t === 'hurt')).toBe(true);
+  });
+
+  test('Sea Urchins never move and always hurt, even from above', () => {
+    const w = new World(sea((b) => b.enemy('urchin', 700)));
+    const e = w.s.enemies[0];
+    const x0 = e.x;
+    w.s.player.x = 300;
+    run(w, 120, idle);
+    expect(e.x).toBe(x0);
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    const ev = collect(w, 30, idle);
+    expect(ev.some((x) => x.t === 'hurt')).toBe(true);
+    expect(e.alive).toBe(true);
+  });
+
+  test('King Neptune Sponge alternates jet fans (always leaving a lane open) and bubbles that can be bopped', () => {
+    const w = new World(getLevel(8));
+    w.s.player.x = 6300;
+    enterArena(w);
+    const lanes = new Set<number>();
+    let fans = 0;
+    let bubbles = 0;
+    const b = w.s.bosses[0];
+    const arena = w.level.arena;
+    for (let i = 0; i < 60 * 30; i++) {
+      w.s.player.invuln = 999;
+      // keep Vooo in the arena, a little way off to one side of the king
+      w.s.player.x = b.x - 300 > arena.x0 + 20 ? b.x - 300 : b.x + b.w + 260;
+      w.step(idle);
+      if (w.events.some((e) => e.t === 'bossAttack')) {
+        const fresh = w.s.projectiles.filter((pr) => !pr.dead && pr.timer < 0.02);
+        const jets = fresh.filter((pr) => pr.kind === 'jet');
+        if (jets.length) {
+          fans++;
+          // three of the four lanes: one is always open
+          expect(jets.length).toBe(3);
+          for (const j of jets) lanes.add(Math.round(j.y - b.y));
+        }
+        if (fresh.some((pr) => pr.kind === 'bubble')) bubbles++;
+      }
+    }
+    expect(fans).toBeGreaterThanOrEqual(2);
+    expect(bubbles).toBeGreaterThanOrEqual(2);
+    expect(lanes.size).toBeGreaterThanOrEqual(3);
+
+    // a bubble bopped from above pops and bounces Vooo
+    const bub = w.spawnProjectile('bubble', b.x - 400, 300, 40, 40, 0, 110, 4);
+    w.s.player.invuln = 0;
+    dropOnto(w, bub.x + bub.w / 2, bub.y + bub.h + 2);
+    const ev = collect(w, 6, idle);
+    expect(ev.some((e) => e.t === 'stomp' && e.kind === 'bubble')).toBe(true);
+    expect(bub.dead).toBe(true);
+  });
+
+  test('level 8 is flooded, with gates reaching past the surface so the arena cannot be swum over', () => {
+    const lvl = getLevel(8);
+    expect(lvl.water).not.toBeNull();
+    expect(lvl.bosses[0].kind).toBe('sponge');
+    const w = new World(lvl);
+    w.s.player.x = 6300;
+    enterArena(w);
+    const p = w.s.player;
+    // swim hard toward the far gate, stroking all the way up
+    for (let i = 0; i < 60 * 12; i++) {
+      p.invuln = 999;
+      w.step(input({ right: true, jump: i % 10 < 2 }));
+    }
+    expect(p.x + p.w).toBeLessThanOrEqual(lvl.arena.x1 + 0.001);
+  });
+});
+
+describe('Star Seeds', () => {
+  test('walking into a Star Seed collects it once, scores and reports the count', () => {
+    const w = new World(flatLevel((b) => b.starSeed(300, 30).starSeed(900, 30)));
+    const before = w.s.score;
+    const ev = rightUntil(w, 600, (e) => e.t === 'starSeed');
+    const got = ev.filter((e) => e.t === 'starSeed');
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ index: 0, found: 1, total: 2 });
+    expect(w.s.starSeedsTaken).toEqual([true, false]);
+    expect(w.s.score - before).toBeGreaterThanOrEqual(SCORE.starSeed);
+    // walking back over the same spot gives nothing more
+    const again = collect(w, 120, input({ left: true }));
+    expect(again.some((e) => e.t === 'starSeed')).toBe(false);
+  });
+
+  test('a level holds at most three', () => {
+    expect(() => flatLevel((b) => b.starSeed(1, 1).starSeed(2, 1).starSeed(3, 1).starSeed(4, 1))).toThrow();
+  });
+
+  test('every Star Seed in World 1 lies off the main walking line', () => {
+    const l = getLevel(1);
+    expect(l.starSeeds).toHaveLength(3);
+    // a seed is a reward for exploring: each hangs high enough above whatever is below it that
+    // walking past never touches it; it takes a deliberate jump, and most a climb off the path
+    const w = new World(l);
+    const p = w.s.player;
+    for (const sd of l.starSeeds) {
+      const floor = surfaceBelow(w, sd.x, sd.y, 2000);
+      expect(floor, `seed at ${sd.x}`).not.toBeNull();
+      // a seed resting on a high ledge is off the path by height alone
+      if (sd.y < 400) expect(sd.y - 26 - (floor!.y + floor!.h), `seed at ${sd.x}`).toBeGreaterThan(p.h);
+    }
+    expect(l.starSeeds.filter((sd) => sd.y > 400).length).toBeGreaterThanOrEqual(2);
   });
 });

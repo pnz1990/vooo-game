@@ -59,6 +59,16 @@ export function interactions(w: World, input: InputFrame): void {
     w.emit({ t: 'heart', x: h.x, y: h.y, hearts: s.hearts });
   }
 
+  // Star Seeds: hidden off the main path
+  const seeds = w.level.starSeeds;
+  for (let i = 0; i < seeds.length; i++) {
+    const sd = seeds[i];
+    if (s.starSeedsTaken[i] || !circleRect(sd.x, sd.y, 26, p)) continue;
+    s.starSeedsTaken[i] = true;
+    s.score += SCORE.starSeed;
+    w.emit({ t: 'starSeed', x: sd.x, y: sd.y, index: i, found: s.starSeedsTaken.filter(Boolean).length, total: seeds.length });
+  }
+
   // spring traps: landing on the pad launches Vooo higher than any jump
   const springs = w.level.springs;
   for (let i = 0; i < springs.length; i++) {
@@ -145,7 +155,7 @@ export function interactions(w: World, input: InputFrame): void {
   // projectiles and hazards
   for (const pr of s.projectiles) {
     if (pr.dead || pr.kind === 'peel' || (pr.kind === 'sticky' && pr.landed)) continue;
-    if (pr.kind === 'barrel' || pr.kind === 'grapeshot') {
+    if (pr.kind === 'barrel' || pr.kind === 'grapeshot' || pr.kind === 'bubble') {
       if (!overlapsShrunk(p, pr, 3, 3)) continue;
       if (falling && (prevBottom >= pr.y + pr.h * 0.5 || p.y >= pr.y + pr.h * 0.6)) {
         pr.dead = true;
@@ -156,7 +166,7 @@ export function interactions(w: World, input: InputFrame): void {
         w.emit({ t: 'stomp', x: pr.x + pr.w / 2, y: pr.y + pr.h, kind: pr.kind, combo: p.combo, score: SCORE.barrelSmash });
       } else if (p.invuln <= 0) {
         pr.dead = true;
-        w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: pr.kind === 'grapeshot' ? 'grape' : 'barrel' });
+        w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 30, kind: pr.kind === 'grapeshot' ? 'grape' : pr.kind });
         w.hurt(pr.kind, pr.x + pr.w / 2);
         if (p.mode !== 'play') return;
       }

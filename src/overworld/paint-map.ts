@@ -423,23 +423,107 @@ function deadTree(ctx: Ctx, x: number, y: number, s: number): void {
   ctx.stroke();
 }
 
+/** Brick, plank or stone texture inside the current clip: short irregular strokes in nearby tones. */
+function masonry(ctx: Ctx, x0: number, y0: number, w: number, h: number, rng: () => number, light: string, dark: string, course = 5): void {
+  for (let y = y0; y < y0 + h; y += course) {
+    const off = rng() * course * 2;
+    for (let x = x0 - off; x < x0 + w; x += course * (1.6 + rng())) {
+      ctx.fillStyle = rng() < 0.5 ? hexA(light, 0.18 + rng() * 0.2) : hexA(dark, 0.15 + rng() * 0.2);
+      ctx.fillRect(x, y + 0.6, course * (1.3 + rng() * 0.8), course - 1.2);
+    }
+  }
+}
+
+/** A brass-works cottage in 3/4 view: lit and shaded walls with brickwork, a tiled roof with a ridge, a glowing window and a chimney. */
 function building(ctx: Ctx, x: number, y: number, s: number, rng: () => number): void {
-  const w = (14 + rng() * 10) * s;
-  const h = (16 + rng() * 18) * s;
-  shadowAt(ctx, x + 4, y, w);
-  ctx.fillStyle = '#8a6a3a';
-  ctx.fillRect(x - w / 2, y - h, w, h);
-  ctx.fillStyle = '#c9a24a';
-  ctx.fillRect(x - w / 2, y - h, w * 0.55, h);
-  ctx.fillStyle = '#d9473a';
+  const w = (16 + rng() * 10) * s;
+  const d = w * 0.45; // depth of the shaded side wall
+  const h = (14 + rng() * 14) * s;
+  shadowAt(ctx, x + d * 0.6, y + 2, w * 0.9);
+  const fx = x - w / 2;
+  // shaded side wall (receding up and right)
   ctx.beginPath();
-  ctx.moveTo(x - w / 2 - 3, y - h);
-  ctx.lineTo(x, y - h - 9 * s);
-  ctx.lineTo(x + w / 2 + 3, y - h);
+  ctx.moveTo(fx + w, y);
+  ctx.lineTo(fx + w + d, y - d * 0.5);
+  ctx.lineTo(fx + w + d, y - h - d * 0.5);
+  ctx.lineTo(fx + w, y - h);
   ctx.closePath();
+  ctx.fillStyle = linear(ctx, 0, y - h, 0, y, [[0, '#8e6a3e'], [1, '#5a3e28']]);
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  masonry(ctx, fx + w, y - h - d, d + 2, h + d, rng, '#a8865a', '#3a2818', 3.2 * s);
+  ctx.restore();
+  // lit front wall
+  ctx.fillStyle = linear(ctx, fx, 0, fx + w, 0, [[0, '#f0d49a'], [1, '#c9a064']]);
+  ctx.fillRect(fx, y - h, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, y - h, w, h);
+  ctx.clip();
+  masonry(ctx, fx, y - h, w, h, rng, '#fff0c8', '#8a6238', 3.2 * s);
+  // grime gathering at the foot of the wall
+  ctx.fillStyle = linear(ctx, 0, y - h * 0.4, 0, y, [[0, 'rgba(70,50,30,0)'], [1, 'rgba(70,50,30,0.35)']]);
+  ctx.fillRect(fx, y - h, w, h);
+  ctx.restore();
+  // door and a warm window
+  ctx.fillStyle = '#4a2e1c';
+  ctx.fillRect(x - 2.5 * s, y - 7 * s, 5 * s, 7 * s);
+  const wx = fx + w * 0.18;
+  ctx.fillStyle = radial(ctx, wx + 2.5 * s, y - h * 0.62, 0, 6 * s, [[0, '#fff6c0'], [0.5, '#ffc84a'], [1, 'rgba(255,170,60,0)']]);
+  ctx.fillRect(wx - 4 * s, y - h * 0.62 - 6 * s, 13 * s, 12 * s);
   ctx.fillStyle = '#ffe9a0';
-  for (let k = 0; k < 3; k++) ctx.fillRect(x - w / 2 + 3 * s + k * 5 * s, y - h * 0.6, 2.5 * s, 3 * s);
+  ctx.fillRect(wx, y - h * 0.62 - 2.5 * s, 4.5 * s, 4.5 * s);
+  ctx.strokeStyle = '#5a3a22';
+  ctx.lineWidth = 0.8 * s;
+  ctx.strokeRect(wx, y - h * 0.62 - 2.5 * s, 4.5 * s, 4.5 * s);
+  // roof: a gable over the front, sloping back over the side
+  const ry = y - h;
+  const rh = 9 * s;
+  ctx.beginPath();
+  ctx.moveTo(fx - 2 * s, ry + 1);
+  ctx.lineTo(x, ry - rh);
+  ctx.lineTo(x + d, ry - rh - d * 0.5);
+  ctx.lineTo(fx + w + d + 2 * s, ry - d * 0.5 + 1);
+  ctx.lineTo(fx + w + 2 * s, ry + 1);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, 0, ry - rh - d * 0.5, 0, ry, [[0, '#d86a4a'], [1, '#8a2e26']]);
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // rows of tiles
+  for (let k = 0; k < 6; k++) {
+    ctx.strokeStyle = 'rgba(60,20,16,0.35)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(fx - 4, ry - k * 2 * s);
+    ctx.lineTo(fx + w + d + 4, ry - d * 0.5 - k * 2 * s);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // the lit front gable face
+  ctx.beginPath();
+  ctx.moveTo(fx - 2 * s, ry + 1);
+  ctx.lineTo(x, ry - rh);
+  ctx.lineTo(fx + w + 2 * s, ry + 1);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, fx, 0, fx + w, 0, [[0, '#ffb07a'], [1, '#d0603e']]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,230,200,0.6)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(x, ry - rh);
+  ctx.lineTo(x + d, ry - rh - d * 0.5);
+  ctx.stroke();
+  // chimney
+  if (rng() < 0.6) {
+    const cx = x + d * 0.6;
+    const cy = ry - rh - d * 0.2;
+    ctx.fillStyle = linear(ctx, cx - 2 * s, 0, cx + 3 * s, 0, [[0, '#a07858'], [1, '#5a3e30']]);
+    ctx.fillRect(cx - 2 * s, cy - 7 * s, 5 * s, 8 * s);
+    ctx.fillStyle = '#3a2a22';
+    ctx.fillRect(cx - 2.4 * s, cy - 7.8 * s, 5.8 * s, 1.6 * s);
+  }
 }
 
 function crate(ctx: Ctx, x: number, y: number, s: number): void {
@@ -604,36 +688,144 @@ function waterfallCliff(ctx: Ctx, x: number, y: number): void {
 }
 
 function factoryBlock(ctx: Ctx, x: number, y: number): void {
-  shadowAt(ctx, x + 20, y, 120);
-  // main hall
-  ctx.fillStyle = '#7a5a30';
-  ctx.fillRect(x - 100, y - 70, 200, 70);
-  ctx.fillStyle = '#c99a3a';
-  ctx.fillRect(x - 100, y - 70, 120, 70);
-  // saw-tooth roof
-  ctx.fillStyle = '#e8c44a';
-  for (let k = 0; k < 5; k++) {
-    ctx.beginPath();
-    ctx.moveTo(x - 100 + k * 40, y - 70);
-    ctx.lineTo(x - 100 + k * 40, y - 96);
-    ctx.lineTo(x - 60 + k * 40, y - 70);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // chimneys (smoke is animated)
-  for (const cx of [-70, 40]) {
-    ctx.fillStyle = '#5a4030';
-    ctx.fillRect(x + cx, y - 150, 22, 80);
-    ctx.fillStyle = '#d9473a';
-    ctx.fillRect(x + cx, y - 132, 22, 8);
-  }
-  // big banana sign
-  ctx.save();
-  ctx.translate(x + 10, y - 40);
-  ctx.rotate(-0.3);
-  ellipse(ctx, 0, 0, 30, 10);
-  ctx.fillStyle = '#ffe14a';
+  // the Banana Works in 3/4 view: a long brick hall with a saw-tooth glass roof, a brass dome, two
+  // tall stacks (smoke is animated) and light glowing in rows of arched windows
+  const rng = makeRng(77);
+  const w = 210;
+  const h = 64;
+  const d = 70;
+  const fx = x - w / 2;
+  shadowAt(ctx, x + 40, y + 6, 150);
+  // side wall receding
+  ctx.beginPath();
+  ctx.moveTo(fx + w, y);
+  ctx.lineTo(fx + w + d, y - d * 0.5);
+  ctx.lineTo(fx + w + d, y - h - d * 0.5);
+  ctx.lineTo(fx + w, y - h);
+  ctx.closePath();
+  ctx.fillStyle = linear(ctx, 0, y - h - d, 0, y, [[0, '#8a5a3a'], [1, '#4a2e22']]);
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  masonry(ctx, fx + w, y - h - d, d + 2, h + d, rng, '#b07a50', '#2a1a12', 5);
+  ctx.restore();
+  // front wall of warm brick
+  ctx.fillStyle = linear(ctx, fx, 0, fx + w, 0, [[0, '#e0a070'], [0.6, '#c27a4e'], [1, '#9a5a3a']]);
+  ctx.fillRect(fx, y - h, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, y - h, w, h);
+  ctx.clip();
+  masonry(ctx, fx, y - h, w, h, rng, '#ffd0a0', '#6a3a24', 5);
+  // stone string course and plinth
+  ctx.fillStyle = '#e8d6b0';
+  ctx.fillRect(fx, y - h + 6, w, 4);
+  ctx.fillStyle = '#7a6250';
+  ctx.fillRect(fx, y - 7, w, 7);
+  // arched windows, lit from inside
+  for (let k = 0; k < 7; k++) {
+    const wx = fx + 14 + k * 28;
+    const wy = y - h + 18;
+    ctx.fillStyle = radial(ctx, wx + 6, wy + 10, 0, 22, [[0, 'rgba(255,220,120,0.5)'], [1, 'rgba(255,200,90,0)']]);
+    ctx.fillRect(wx - 14, wy - 10, 34, 40);
+    ctx.beginPath();
+    ctx.moveTo(wx, wy + 24);
+    ctx.lineTo(wx, wy + 6);
+    ctx.arc(wx + 6, wy + 6, 6, Math.PI, 0);
+    ctx.lineTo(wx + 12, wy + 24);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, wy, 0, wy + 24, [[0, '#fff4c0'], [1, '#ffb43a']]);
+    ctx.fill();
+    ctx.strokeStyle = '#4a2a1a';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(wx + 6, wy);
+    ctx.lineTo(wx + 6, wy + 24);
+    ctx.moveTo(wx, wy + 13);
+    ctx.lineTo(wx + 12, wy + 13);
+    ctx.stroke();
+  }
+  ctx.fillStyle = linear(ctx, 0, y - h * 0.4, 0, y, [[0, 'rgba(60,30,20,0)'], [1, 'rgba(60,30,20,0.3)']]);
+  ctx.fillRect(fx, y - h, w, h);
+  ctx.restore();
+  // saw-tooth roof of glass panes and slate, receding
+  for (let k = 0; k < 6; k++) {
+    const x0 = fx + k * (w / 6);
+    const x1 = x0 + w / 6;
+    const ry = y - h;
+    // slate slope (faces up-left, lit)
+    ctx.beginPath();
+    ctx.moveTo(x0, ry);
+    ctx.lineTo(x1, ry - 22);
+    ctx.lineTo(x1 + d, ry - 22 - d * 0.5);
+    ctx.lineTo(x0 + d, ry - d * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, x0, 0, x1, 0, [[0, '#8a96a8'], [1, '#5a6478']]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30,30,50,0.4)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    // glazing (faces right, catching the sky)
+    ctx.beginPath();
+    ctx.moveTo(x1, ry - 22);
+    ctx.lineTo(x1, ry);
+    ctx.lineTo(x1 + d, ry - d * 0.5);
+    ctx.lineTo(x1 + d, ry - 22 - d * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = linear(ctx, 0, ry - 22 - d * 0.5, 0, ry, [[0, '#d8f4ff'], [1, '#6aa8c8']]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,60,80,0.5)';
+    ctx.stroke();
+  }
+  // the brass dome
+  const dx = x - 40;
+  const dy = y - h - 40;
+  ctx.beginPath();
+  ctx.arc(dx, dy, 24, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = radial(ctx, dx - 9, dy - 12, 1, 30, [[0, '#fff2b0'], [0.4, '#e8b84a'], [1, '#8a5a1a']]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(80,50,10,0.5)';
+  ctx.lineWidth = 1;
+  for (let k = -2; k <= 2; k++) {
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, Math.abs(k) * 6 + 0.1, 24, 0, Math.PI, 0);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffe9a0';
+  ctx.fillRect(dx - 1.5, dy - 34, 3, 10);
+  // chimneys of sooty brick with banded tops (smoke is animated)
+  for (const cx of [-70, 40]) {
+    const top = y - 150;
+    const bx = x + cx;
+    ctx.fillStyle = linear(ctx, bx, 0, bx + 22, 0, [[0, '#9a6a4a'], [0.4, '#7a4a34'], [1, '#3a241c']]);
+    ctx.fillRect(bx, top, 22, y - h - top + 8);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bx, top, 22, y - h - top);
+    ctx.clip();
+    masonry(ctx, bx, top, 22, y - h - top, rng, '#c08a60', '#2a1810', 4);
+    ctx.fillStyle = linear(ctx, 0, top, 0, top + 30, [[0, 'rgba(20,15,15,0.6)'], [1, 'rgba(20,15,15,0)']]);
+    ctx.fillRect(bx, top, 22, 30);
+    ctx.restore();
+    ctx.fillStyle = '#e8c44a';
+    ctx.fillRect(bx - 2, top + 16, 26, 5);
+    ctx.fillStyle = '#2a1c18';
+    ctx.fillRect(bx - 3, top - 4, 28, 6);
+  }
+  // the banana sign over the door
+  ctx.save();
+  ctx.translate(x + 30, y - 22);
+  ctx.beginPath();
+  ctx.moveTo(-22, -4);
+  ctx.quadraticCurveTo(0, 14, 22, -6);
+  ctx.quadraticCurveTo(0, 4, -22, -4);
+  ctx.fillStyle = linear(ctx, 0, -6, 0, 10, [[0, '#fff2a0'], [1, '#e8b420']]);
+  ctx.fill();
+  ctx.strokeStyle = '#6a4a10';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
   ctx.restore();
 }
 

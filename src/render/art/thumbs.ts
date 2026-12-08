@@ -1,6 +1,7 @@
 // Level select thumbnails, composed from the same painted art the game renders: the theme sky,
 // the real parallax layers, real terrain tiles, a full-body hero and the level's bosses.
 import type { LevelDef } from '../../sim/types';
+import { paintSpongeBoss } from './sea';
 import { makeRng } from '../../sim/rng';
 import { THEMES, type Theme } from '../themes';
 import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
@@ -206,7 +207,7 @@ function cast(ctx: Ctx, lvl: LevelDef): void {
     ctx.fill();
   };
   const kinds = Array.from(new Set(lvl.bosses.map((b) => b.kind)));
-  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss, grape: paintGrapeBoss, floof: paintFloofBoss };
+  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss, grape: paintGrapeBoss, floof: paintFloofBoss, sponge: paintSpongeBoss };
   const bossH = kinds.length > 1 ? 66 : 76;
   let bx = THUMB_W - 14;
   kinds.forEach((k) => {

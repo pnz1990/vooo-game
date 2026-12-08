@@ -16,6 +16,11 @@ const JUICE: Record<string, [string, string]> = {
   lolli: ['#ff9ad8', '#8ad8ff'],
   floss: ['#ffd0ee', '#c88ad8'],
   sticky: ['#ff9ad8', '#c04a9a'],
+  mallo: ['#ffffff', '#f0c8dc'],
+  crab: ['#ff7a6a', '#b0202a'],
+  puffer: ['#ffe08a', '#e08a20'],
+  urchin: ['#c8a0ff', '#4a1a8a'],
+  bubble: ['#e0fcff', '#8ae0f0'],
 };
 
 const CONFETTI = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff', '#ff9a3a'];
@@ -96,6 +101,13 @@ export class Fx {
   smoke(x: number, y: number): void {
     this.soft.spawn({ x: x + rr(-3, 3), y: y + rr(-3, 3), vx: rr(-10, 10), vy: rr(10, 30), drag: 1.5, life: 0.6, size: 8, sizeEnd: 20, color: '#e8e0d8', colorEnd: '#8a8494', alpha: 0.6, alphaEnd: 0, cell: 'puff', rot: r() * 6 });
     this.glow.spawn({ x, y, life: 0.15, size: 10, sizeEnd: 4, color: '#ffb040', glow: 2, alpha: 1, alphaEnd: 0 });
+  }
+
+  /** A few small bubbles wobbling up through the water. */
+  bubbles(x: number, y: number, n: number, spread = 6): void {
+    for (let i = 0; i < n; i++) {
+      this.soft.spawn({ x: x + rr(-spread, spread), y: y + rr(-spread, spread), vx: rr(-12, 12), vy: rr(60, 120), drag: 0.6, life: rr(0.7, 1.3), size: rr(4, 8), sizeEnd: rr(6, 10), color: '#e8fcff', alpha: 0.9, alphaEnd: 0, cell: 'ring', sway: 18 });
+    }
   }
 
   fuse(x: number, y: number): void {
@@ -210,6 +222,14 @@ export class Fx {
           return { x: e.x, y: e.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 + 40, drag: 5, life: 0.4, size: 8, sizeEnd: 1, color: '#b8fff0', glow: 2, cell: 'star', rot: a, vrot: 6 };
         });
         break;
+      case 'starSeed':
+        this.ring(e.x, e.y, '#ffe6a0', 180, 0.7, 3);
+        this.ring(e.x, e.y, '#fff8e0', 100, 0.45, 2);
+        this.stars(e.x, e.y, 18, 300, '#ffe9a8');
+        this.popup(`Star Seed ${e.found}/${e.total}`, e.x, e.y + 50, '#ffe08a', 1.8);
+        this.flash = Math.max(this.flash, 0.18);
+        this.flashColor.set('#fff0c0');
+        break;
       case 'heart':
         this.ring(e.x, e.y, '#ff8aa8', 110, 0.45, 2);
         this.stars(e.x, e.y, 10, 220, '#ff9ab8');
@@ -226,6 +246,15 @@ export class Fx {
       case 'fall':
         if (e.cause === 'lava') this.fireball(e.x, e.y - 20, 30);
         else this.puffs(e.x, Math.max(e.y, -60), 6, 30, '#ffffff', 20);
+        break;
+      case 'splash':
+        // breaking the surface: a white crown of spray and a burst of bubbles below
+        this.ring(e.x, e.y, '#e8fcff', 110, 0.35, 1.6);
+        this.puffs(e.x, e.y, 5, 22, '#f4feff', 16);
+        this.bubbles(e.x, e.y - 20, e.into ? 12 : 6, 18);
+        break;
+      case 'swim':
+        this.bubbles(e.x, e.y + 30, 3, 8);
         break;
       case 'bounce':
         this.puffs(e.x, e.y, e.big ? 5 : 3, 18, '#ffffff', e.big ? 18 : 13);
@@ -337,6 +366,12 @@ export class Fx {
           this.puffs(e.x, e.y, e.kind === 'floss' ? 6 : 3, e.r * 0.4, '#ffe0f4', e.r * 0.5);
           this.ring(e.x, e.y, '#ffd0f0', e.r * 1.6, 0.35);
           if (e.kind === 'floss') this.addShake(0.25);
+          break;
+        }
+        if (e.kind === 'bubble') {
+          // a bubble popping: a bright ring and a spray of tiny bubbles
+          this.ring(e.x, e.y, '#e0fcff', 80, 0.3, 1.8);
+          this.bubbles(e.x, e.y, 8, 16);
           break;
         }
         if (e.kind === 'grape') {

@@ -81,11 +81,19 @@ export function updatePlayer(w: World, input: InputFrame): void {
       w.s.projectiles.some((pr) => pr.kind === 'sticky' && pr.landed && !pr.dead && overlaps(p, { x: pr.x, y: pr.y - 4, w: pr.w, h: pr.h + 8 })));
   p.onPeel = p.grounded && touchingPeel(w, p);
 
+  // ---- water
+  const water = w.level.water;
+  const wasSwimming = p.swimming;
+  p.swimming = water !== null && p.y + p.h * 0.55 < water;
+  if (p.swimming !== wasSwimming) w.emit({ t: 'splash', x: p.x + p.w / 2, y: water ?? p.y, into: p.swimming });
+  p.strokeCd = Math.max(0, p.strokeCd - DT);
+
   // ---- horizontal control
   const dir = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
-  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1);
+  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1);
   let accel: number;
   if (p.stun > 0) accel = 120;
+  else if (p.swimming && !p.grounded) accel = dir !== 0 ? PHYS.swimAccel : PHYS.swimDecel;
   else if (p.grounded) {
     if (p.onPeel) accel = dir !== 0 ? PHYS.slipperyAccel : PHYS.slipperyDecel;
     else if (dir !== 0) accel = p.vx !== 0 && Math.sign(p.vx) !== dir ? PHYS.turnAccel : PHYS.groundAccel;
@@ -135,7 +143,25 @@ export function updatePlayer(w: World, input: InputFrame): void {
   }
   p.dropTimer = Math.max(0, p.dropTimer - DT);
 
-  if (p.buffer > 0) {
+  if (p.swimming) {
+    // every press is a stroke; near the surface it becomes a leap out of the water
+    if (p.buffer > 0 && p.strokeCd <= 0) {
+      const head = p.y + p.h;
+      const leap = water !== null && head > water - 14 && !p.grounded;
+      if (leap) p.vy = PHYS.swimLeap;
+      else if (p.grounded) p.vy = PHYS.swimKick;
+      else p.vy = Math.min(PHYS.swimMaxRise, Math.max(p.vy * 0.35, 0) + PHYS.swimStroke);
+      p.buffer = 0;
+      p.strokeCd = PHYS.swimStrokeCd;
+      p.grounded = false;
+      p.ground = null;
+      p.coyote = 0;
+      p.launched = leap; // a leap out of the water is not held back by drag
+      w.emit({ t: 'swim', x: p.x + p.w / 2, y: p.y });
+    }
+    // surfacing leaves Vooo his air jump
+    if (!p.grounded) p.jumps = 1;
+  } else if (p.buffer > 0) {
     if (p.jumps === 0 && (p.grounded || p.coyote > 0)) {
       p.vy = PHYS.jumpVel * (p.inSyrup ? PHYS.syrupJumpScale : 1);
       p.jumps = 1;
@@ -156,11 +182,21 @@ export function updatePlayer(w: World, input: InputFrame): void {
 
   // ---- gravity
   if (p.launched && (p.vy <= 0 || p.grounded)) p.launched = false;
-  let g: number;
-  if (p.vy > 0) g = ctl.jump || p.stun > 0 || p.launched ? PHYS.gravityUp : PHYS.gravityUpCut;
-  else g = PHYS.gravityDown;
-  if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
-  p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
+  if (p.swimming) {
+    // buoyant: a slow sink, faster diving with down held, and water drag on a fast rise
+    const dive = ctl.down;
+    let g = dive ? PHYS.swimDiveGravity : PHYS.swimGravity;
+    if (ctl.jump && p.vy < 0) g *= 0.6;
+    p.vy -= g * DT;
+    if (p.vy > PHYS.swimMaxRise && p.stun <= 0 && !p.launched) p.vy = approach(p.vy, PHYS.swimMaxRise, 2400 * DT);
+    p.vy = Math.max(p.vy, dive ? -PHYS.swimMaxDive : -PHYS.swimMaxSink);
+  } else {
+    let g: number;
+    if (p.vy > 0) g = ctl.jump || p.stun > 0 || p.launched ? PHYS.gravityUp : PHYS.gravityUpCut;
+    else g = PHYS.gravityDown;
+    if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
+    p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
+  }
 
   // ---- move
   const wasGrounded = p.grounded;

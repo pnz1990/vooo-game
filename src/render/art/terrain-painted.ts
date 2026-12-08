@@ -4,7 +4,7 @@
 // texture (tileable noise and brush dabs).
 import type { ThemeId } from '../../sim/types';
 import { makeRng } from '../../sim/rng';
-import { mix, paintWorld, shade, type Ctx } from '../paint';
+import { linear, mix, paintWorld, shade, type Ctx } from '../paint';
 import { blobPath, dabs, glow, grain, grassTuft, hangingStrands, noiseTexture, occlude, paintShape, rimLight, type Pal } from './painterly';
 import { BODY_H, TILE_W, TOP_H } from './terrain';
 
@@ -40,6 +40,11 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     rock: { lit: '#b098d8', base: '#5a4480', dark: '#160e28', rim: '#ffe0f8' },
     moss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#8a4a90', rim: '#ffffff' },
     sparks: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
+  },
+  bay: {
+    rock: { lit: '#6ac8d0', base: '#1e6a8a', dark: '#04203a', rim: '#c8fff4' },
+    moss: { lit: '#fff0c8', base: '#e8c890', dark: '#8a7a6a', rim: '#fffae8' },
+    sparks: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
   },
   marshmallow: {
     rock: { lit: '#d8d0ec', base: '#8a84b8', dark: '#2e2e5a', rim: '#ffffff' },
@@ -275,6 +280,104 @@ export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HT
     rimLight(ctx, path, p.moss.rim, 3, 0.6, 0, w + pad * 2, 0, h + pad * 2);
     occlude(ctx, path, pad + h * 0.5, pad + h + 2, p.rock.dark, 0.7);
   }, 3);
+}
+
+/**
+ * The underside of a floating slab of ground: a craggy rim of rock and earth breaking off into
+ * points, with roots and moss strands hanging below. Canvas (w + 20) x 70; the slab's bottom edge
+ * sits at y = 10 and everything below it hangs down.
+ */
+export function paintedUnderside(id: ThemeId, w: number, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const tex = noiseTexture(256, 8, 919, 5, 1.5);
+  return paintWorld(w + 20, 70, (ctx: Ctx) => {
+    const rng = makeRng(seed);
+    const x0 = 10;
+    const path = new Path2D();
+    path.moveTo(x0 - 6, 0);
+    path.lineTo(x0 + w + 6, 0);
+    path.lineTo(x0 + w + 4, 10);
+    for (let x = x0 + w; x > x0; x -= 10 + rng() * 16) {
+      const len = rng() < 0.45 ? 12 + rng() * 26 : 2 + rng() * 6;
+      path.lineTo(x - 3, 10 + len);
+      path.lineTo(x - 8, 10 + rng() * 4);
+    }
+    path.lineTo(x0 - 4, 10);
+    path.closePath();
+    paintShape(ctx, path, { top: p.rock.base, bottom: p.rock.dark, y0: 0, y1: 50, x0: 0, x1: w + 20, tex, texAlpha: 0.45, texScale: 0.5 });
+    ctx.save();
+    ctx.clip(path);
+    dabs(ctx, rng, Math.round(w / 3), { x: 0, y: 0, w: w + 20, h: 40 }, [p.rock.base, p.rock.dark], [2, 6], 1.4, 0.8, 0.3);
+    ctx.restore();
+    // a thin line of light bouncing up onto the underside
+    ctx.strokeStyle = shade(p.rock.rim, 0, 0.18);
+    ctx.lineWidth = 1.5;
+    ctx.stroke(path);
+    // roots and moss hanging into the space below
+    hangingStrands(ctx, x0 + 8, x0 + w - 8, 12, rng, mix(p.moss.dark, p.rock.dark, 0.3), Math.max(2, Math.round(w / 45)), [14, 44], true);
+    hangingStrands(ctx, x0 + 8, x0 + w - 8, 10, rng, shade(p.rock.dark, -0.2, 0.9), Math.max(1, Math.round(w / 90)), [20, 50], false);
+  }, 2);
+}
+
+/**
+ * A rock mass hanging above the ground (a cave roof or an overhang): a craggy body lit from above,
+ * with a jagged underside of drips and strands hanging into the open space below.
+ * Canvas (w + 24) x (h + 70); the underside line sits at y = h + 10.
+ */
+export function paintedOverhang(id: ThemeId, w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = PAINTED_TERRAIN[id]!;
+  const tex = noiseTexture(256, 8, 919, 5, 1.5);
+  const W = w + 24;
+  const H = h + 70;
+  const scale = Math.min(2, 1400 / Math.max(W, H));
+  return paintWorld(W, H, (ctx: Ctx) => {
+    const rng = makeRng(seed);
+    const x0 = 12;
+    const bot = h + 10;
+    const path = new Path2D();
+    path.moveTo(x0 - 4, bot);
+    // craggy sides and top
+    for (let y = bot; y > 14; y -= 30) path.lineTo(x0 - 4 + (rng() - 0.5) * 10, y);
+    for (let x = x0; x <= x0 + w; x += 24) path.lineTo(x, 8 + rng() * 10);
+    for (let y = 14; y < bot; y += 30) path.lineTo(x0 + w + 4 + (rng() - 0.5) * 10, y);
+    // a jagged underside: stalactites of different lengths
+    for (let x = x0 + w; x > x0; x -= 14 + rng() * 14) {
+      const len = rng() < 0.4 ? 14 + rng() * 40 : rng() * 8;
+      path.lineTo(x - 4, bot + len);
+      path.lineTo(x - 10, bot + rng() * 4);
+    }
+    path.lineTo(x0 - 4, bot);
+    path.closePath();
+    paintShape(ctx, path, { top: p.rock.lit, bottom: p.rock.dark, y0: 0, y1: H, x0: 0, x1: W, tex, texAlpha: 0.45, texScale: 0.6, rim: p.rock.rim, rimWidth: 5, rimAlpha: 0.5 });
+    ctx.save();
+    ctx.clip(path);
+    // strata: soft darker bands, broken up
+    for (let y = 40; y < bot; y += 34 + rng() * 30) {
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = p.rock.dark;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x * 0.02 + y) * 6 + rng() * 3);
+      ctx.lineTo(W, y + 10);
+      ctx.lineTo(0, y + 10);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    dabs(ctx, rng, Math.round((w * h) / 140), { x: 0, y: 0, w: W, h: bot }, [p.rock.lit, p.rock.base, p.rock.dark], [3, 9], 0.3, 0.8, 0.22);
+    // shade deepening toward the underside, and light bouncing up from below onto it
+    ctx.fillStyle = linear(ctx, 0, bot - 120, 0, bot + 40, [[0, 'rgba(0,0,0,0)'], [0.8, shade(p.rock.dark, 0, 0.55)], [1, shade(p.rock.rim, 0, 0.25)]]);
+    ctx.fillRect(0, bot - 120, W, 200);
+    ctx.restore();
+    // moss and kelp strands hanging from the underside
+    hangingStrands(ctx, x0 + 10, x0 + w - 10, bot + 2, rng, p.moss.base, Math.max(3, Math.round(w / 60)), [20, 60]);
+    // a cap of moss on top
+    const cap = new Path2D();
+    cap.moveTo(x0 - 6, 22);
+    for (let x = x0 - 6; x <= x0 + w + 6; x += 6) cap.lineTo(x, 6 + Math.sin(x * 0.2) * 3 + rng() * 5);
+    for (let x = x0 + w + 6; x >= x0 - 6; x -= 6) cap.lineTo(x, 20 + rng() * 10);
+    cap.closePath();
+    paintShape(ctx, cap, { top: p.moss.lit, bottom: p.moss.dark, y0: 4, y1: 32, x0: 0, x1: W, rim: p.moss.rim, rimWidth: 2, rimAlpha: 0.7 });
+  }, scale);
 }
 
 /**

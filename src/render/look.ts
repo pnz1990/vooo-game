@@ -34,6 +34,8 @@ export interface Look {
   canopy?: { shadow: string; lit: string; rock?: boolean };
   /** Where the light shafts come from, in screen units (default: the sun or moon). */
   raySource?: [number, number];
+  /** Rippling light from a water surface overhead, drawn over the scene (0 = none). */
+  caustics?: number;
 }
 
 export const LOOKS: Record<ThemeId, Look> = {
@@ -200,5 +202,26 @@ export const LOOKS: Record<ThemeId, Look> = {
     bokeh: 0.7,
     bokehColor: '#ffe0f0',
     foreground: 'grove',
+  },
+  bay: {
+    rays: 0.7,
+    rayColor: '#c8fff4',
+    rayCount: 6,
+    raySource: [0.42, 1.25],
+    haze: '#1a8ab0',
+    hazeFar: 0.2,
+    mist: 0.35,
+    mistColor: '#7ae0e8',
+    shadow: '#021830',
+    rim: '#b8fff4',
+    rimStrength: 0.8,
+    lift: '#021a30',
+    gain: '#f0fffc',
+    contrast: 1.1,
+    saturation: 1.15,
+    bokeh: 0.6,
+    bokehColor: '#b8fff0',
+    foreground: 'bay',
+    caustics: 0.55,
   },
 };

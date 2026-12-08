@@ -47,6 +47,29 @@ void main() {
   gl_FragColor = vec4(uColor * v, 1.0);
 }`;
 
+// Rippling light from a water surface overhead: a bright net of caustics drifting over the scene,
+// strongest near the top of the screen. It moves with the world, so it reads as light on things.
+const causticFrag = /* glsl */ `
+uniform float uTime; uniform vec2 uOrigin; uniform vec2 uView; uniform float uStrength; uniform vec3 uColor; uniform float uScale;
+varying vec2 vUv;
+void main() {
+  vec2 world = uOrigin + (vUv - 0.5) * uView;
+  vec2 p = mod(world / uScale * 6.2831, 6.2831) - 250.0;
+  vec2 i = p;
+  float c = 1.0;
+  float inten = 0.005;
+  for (int n = 0; n < 4; n++) {
+    float t = uTime * 0.35 * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+    c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten)));
+  }
+  c /= 4.0;
+  c = 1.17 - pow(c, 1.4);
+  float v = pow(abs(c), 8.0);
+  float fade = smoothstep(0.0, 0.85, vUv.y);
+  gl_FragColor = vec4(uColor * v * uStrength * fade, 1.0);
+}`;
+
 export const CAMERA_REST_Y = 175;
 
 const skyVert = /* glsl */ `
@@ -125,6 +148,7 @@ export class Backdrop {
   private bokehTimer = 0;
   readonly look: Look;
   private rays: ScreenQuad[] = [];
+  private caustics: ScreenQuad[] = [];
   private top: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
   private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
   private mists: { s: Sprite2D; x: number; y: number; parallax: number; drift: number; w: number }[] = [];
@@ -232,6 +256,35 @@ export class Backdrop {
       }
     }
 
+    // caustic light: one net over the far scene, a fainter one over the play field
+    if (look.caustics) {
+      for (const [z, k, scale] of [[-40, 1, 420], [24, 0.45, 300]] as [number, number, number][]) {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: { value: 0 },
+              uOrigin: { value: new THREE.Vector2() },
+              uView: { value: new THREE.Vector2(960, 540) },
+              uStrength: { value: look.caustics * k },
+              uColor: { value: new THREE.Color(look.rayColor) },
+              uScale: { value: scale },
+            },
+            vertexShader: skyVert,
+            fragmentShader: causticFrag,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            depthTest: false,
+          }),
+        );
+        mesh.position.z = z;
+        mesh.renderOrder = z;
+        this.group.add(mesh);
+        this.caustics.push({ mesh });
+      }
+    }
+
     // soft dark silhouettes passing in front of everything
     {
       const tex = canvasTexture(paintForeground(look.foreground, look.shadow), true);
@@ -294,6 +347,16 @@ export class Backdrop {
       // the beams turn very slightly as the camera travels, like light through moving leaves
       ru.uDrift.value = camX * 0.0004;
     }
+    this.caustics.forEach((c, i) => {
+      c.mesh.position.set(camX, camY, c.mesh.position.z);
+      c.mesh.scale.set(viewW + 4, viewH + 4, 1);
+      const cu = c.mesh.material.uniforms;
+      cu.uTime.value = time;
+      // the far net drifts with the background, the near one is fixed to the world
+      const par = i === 0 ? 0.3 : 1;
+      cu.uOrigin.value.set(camX * par, camY * par);
+      cu.uView.value.set(viewW, viewH);
+    });
     if (this.fg) {
       // anchored to the bottom of the screen, sliding faster than the world: it is close to the lens
       const h = FG_H * 0.75;
@@ -334,7 +397,7 @@ export class Backdrop {
     // ambient atmosphere particles around the view
     this.ambientTimer -= dt;
     const t = this.theme;
-    const rate = t.ambient === 'pollen' ? 0.09 : t.ambient === 'embers' ? 0.05 : t.ambient === 'petals' ? 0.07 : t.ambient === 'ash' ? 0.05 : 0.08;
+    const rate = t.ambient === 'bubbles' ? 0.06 : t.ambient === 'pollen' ? 0.09 : t.ambient === 'embers' ? 0.05 : t.ambient === 'petals' ? 0.07 : t.ambient === 'ash' ? 0.05 : 0.08;
     while (this.ambientTimer <= 0) {
       this.ambientTimer += rate;
       const x = camX + (Math.random() - 0.5) * (viewW + 200);
@@ -357,6 +420,11 @@ export class Backdrop {
           if (Math.random() < 0.4) {
             ambient.spawn({ x, y: camY - viewH / 2 - 10, vx: (Math.random() - 0.5) * 20, vy: 50 + Math.random() * 40, life: 5, size: 3, sizeEnd: 1, color: '#ffb040', colorEnd: '#ff3010', alpha: 1, alphaEnd: 0, sway: 16, glow: 2.2 });
           }
+          break;
+        case 'bubbles':
+          // streams of tiny bubbles rising from the seabed, and slow drifting plankton
+          ambient.spawn({ x, y: camY - viewH / 2 - 10, vx: (Math.random() - 0.5) * 8, vy: 50 + Math.random() * 60, life: 9, size: 3 + Math.random() * 4, sizeEnd: 5, color: '#e0fcff', alpha: 0.7, alphaEnd: 0.3, cell: 'ring', sway: 14 });
+          if (Math.random() < 0.5) ambient.spawn({ x, y, vx: 4 + Math.random() * 6, vy: -3 + Math.random() * 6, life: 6, size: 2 + Math.random() * 2, color: '#c8fff0', alpha: 0, alphaEnd: 0.7, sway: 8, glow: 1.6 });
           break;
         case 'dust':
           ambient.spawn({ x, y, vx: 4 + Math.random() * 6, vy: -2 + Math.random() * 4, life: 6, size: 2 + Math.random() * 2, color: '#ffe0a0', alpha: 0, alphaEnd: 0.6, sway: 6, glow: 1.3 });

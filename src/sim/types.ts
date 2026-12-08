@@ -1,9 +1,9 @@
 // Shared simulation types. Everything in WorldState is plain data so a world can be
 // cloned cheaply (used by the solver bot and tests).
 
-export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo';
-export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof';
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin';
+export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof' | 'sponge';
 
 export interface Rect {
   x: number; // left
@@ -92,7 +92,7 @@ export interface BossSpawn {
 export interface SignDef {
   x: number;
   y: number;
-  icon: 'move' | 'jump' | 'double' | 'triple' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft';
+  icon: 'move' | 'jump' | 'double' | 'triple' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft' | 'swim';
 }
 
 export interface CheckpointDef {
@@ -154,6 +154,8 @@ export interface LevelDef {
   enemies: EnemySpawn[];
   coins: { x: number; y: number }[];
   hearts: { x: number; y: number }[];
+  /** Up to three hidden Star Seeds, the reward for exploring off the main path. */
+  starSeeds: { x: number; y: number }[];
   checkpoints: CheckpointDef[];
   chests: ChestDef[];
   bells: BellDef[];
@@ -163,6 +165,10 @@ export interface LevelDef {
   signs: SignDef[];
   /** Spring traps: a coiled pad whose top is at y; landing on it launches Vooo high. */
   springs: { x: number; y: number; w: number }[];
+  /** Water surface height: below it Vooo swims. Null for a dry level. */
+  water: number | null;
+  /** Optional guide polyline through the intended route, for the test bot on mazy levels. */
+  route?: [number, number][];
   enemySpeed: number;
   /** Decorative seed for the renderer. */
   seed: number;
@@ -204,6 +210,10 @@ export interface PlayerState extends BodyState {
   onPeel: boolean;
   /** Thrown up by a spring: the rise is not cut short by letting go of jump. */
   launched: boolean;
+  /** Under the water line: swimming physics. */
+  swimming: boolean;
+  /** Time until the next swim stroke. */
+  strokeCd: number;
   combo: number;
   safeX: number;
   safeY: number;
@@ -254,9 +264,11 @@ export interface BossState extends BodyState {
   minX: number;
   maxX: number;
   homeX: number;
+  /** Free slot for boss-specific state (attack alternation). */
+  aux: number;
 }
 
-export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky';
+export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble';
 
 export interface ProjectileState extends Rect {
   id: number;
@@ -328,6 +340,7 @@ export interface WorldState {
   explosions: ExplosionState[];
   coinsTaken: boolean[];
   heartsTaken: boolean[];
+  starSeedsTaken: boolean[];
   coins: number;
   coinsTotal: number;
   score: number;
@@ -386,7 +399,7 @@ export type SimEvent =
   | { t: 'doubleJump'; x: number; y: number }
   | { t: 'land'; x: number; y: number; impact: number }
   | { t: 'step'; x: number; y: number }
-  | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel' | 'grapeshot'; combo: number; score: number }
+  | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel' | 'grapeshot' | 'bubble'; combo: number; score: number }
   | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
   | { t: 'enemyHop'; id: number }
   | { t: 'throw'; id: number; x: number; y: number }
@@ -400,6 +413,8 @@ export type SimEvent =
   | { t: 'bubbleOn'; x: number; y: number }
   | { t: 'spring'; index: number; x: number; y: number }
   | { t: 'bounce'; id: number; x: number; y: number; big: boolean }
+  | { t: 'splash'; x: number; y: number; into: boolean }
+  | { t: 'swim'; x: number; y: number }
   | { t: 'fall'; x: number; y: number; cause: string }
   | { t: 'death'; x: number; y: number; cause: string }
   | { t: 'respawn'; x: number; y: number }
@@ -410,6 +425,7 @@ export type SimEvent =
   | { t: 'containerAppear'; x: number; y: number }
   | { t: 'coin'; x: number; y: number; total: number }
   | { t: 'heart'; x: number; y: number; hearts: number }
+  | { t: 'starSeed'; x: number; y: number; index: number; found: number; total: number }
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
   | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }

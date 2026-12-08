@@ -183,22 +183,56 @@ export function paintMallo(face: FruitFace): HTMLCanvasElement {
   });
 }
 
-/** A marshmallow cushion platform. Canvas (w + 16) x 40, top surface at y = 8. */
+/** A marshmallow cushion platform. Canvas (w + 16) x 40, top surface at y = 8: a row of soft sugared
+ *  pillows pressed together, with powdery highlights, toasted patches and shade where they meet. */
 export function paintCushion(w: number): HTMLCanvasElement {
   return paintWorld(w + 16, 40, (ctx) => {
     const x0 = 8;
-    // a row of puffy pillows, the middle ones slightly taller
     const n = Math.max(2, Math.round(w / 46));
+    const seed = w * 7;
+    let r = seed;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    // soft contact shadow beneath
+    ctx.fillStyle = 'rgba(80,60,120,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x0 + w / 2, 36, w / 2 + 4, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
     for (let i = n - 1; i >= 0; i--) {
-      const cx = x0 + ((i + 0.5) / n) * w;
-      const rw = w / n / 2 + 8;
-      ellipse(ctx, cx, 22, rw, 15);
-      fillOutline(ctx, radial(ctx, cx - rw * 0.3, 14, 1, rw * 1.3, [[0, '#ffffff'], [0.55, '#ffe4f0'], [1, '#e0a8c8']]), undefined, 1.4);
+      const cx = x0 + ((i + 0.5) / n) * w + (rnd() - 0.5) * 4;
+      const rw = w / n / 2 + 7;
+      const top = 7 + rnd() * 3;
+      const p = new Path2D();
+      p.moveTo(cx - rw, 30);
+      p.bezierCurveTo(cx - rw - 2, 16, cx - rw * 0.5, top, cx, top);
+      p.bezierCurveTo(cx + rw * 0.5, top, cx + rw + 2, 16, cx + rw, 30);
+      p.bezierCurveTo(cx + rw * 0.4, 35, cx - rw * 0.4, 35, cx - rw, 30);
+      ctx.save();
+      ctx.clip(p);
+      ctx.fillStyle = radial(ctx, cx - rw * 0.35, top + 6, 1, rw * 1.6, [[0, '#ffffff'], [0.45, '#fff0f6'], [0.8, '#f2c4dc'], [1, '#c890b8']]);
+      ctx.fillRect(cx - rw - 4, 0, rw * 2 + 8, 40);
+      // powdered sugar: fine pale speckle over the top
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      for (let k = 0; k < rw * 1.6; k++) {
+        const px = cx - rw + rnd() * rw * 2;
+        const py = top + rnd() * 12;
+        ctx.fillRect(px, py, 0.9, 0.9);
+      }
+      // a toasted patch on some pillows
+      if (rnd() < 0.5) {
+        const tx = cx + (rnd() - 0.2) * rw * 0.8;
+        ctx.fillStyle = radial(ctx, tx, top + 8, 0, rw * 0.5, [[0, 'rgba(214,150,96,0.55)'], [1, 'rgba(214,150,96,0)']]);
+        ctx.fillRect(tx - rw, top - 4, rw * 2, 20);
+      }
+      // the side pressed against its neighbour falls into lilac shade
+      ctx.fillStyle = linear(ctx, cx + rw * 0.3, 0, cx + rw, 0, [[0, 'rgba(150,110,180,0)'], [1, 'rgba(150,110,180,0.45)']]);
+      ctx.fillRect(cx, 0, rw + 4, 40);
+      ctx.restore();
+      // a soft, light edge instead of an outline
+      ctx.strokeStyle = 'rgba(160,110,150,0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke(p);
+      gloss(ctx, cx - rw * 0.35, top + 4, rw * 0.3, 2.2, -0.15, 0.7);
     }
-    // a pink band of candy sugar along the base
-    ctx.fillStyle = 'rgba(255,140,190,0.35)';
-    ctx.fillRect(x0, 30, w, 4);
-    for (let i = 0; i < n; i++) gloss(ctx, x0 + ((i + 0.35) / n) * w, 15, 7, 3, -0.2, 0.75);
   });
 }
 

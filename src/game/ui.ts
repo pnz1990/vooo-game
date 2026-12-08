@@ -420,6 +420,11 @@ export class UI {
       const id = ({ Slingshot: 'slingshot', 'Wind Boots': 'windBoots', 'Protection Bubble': 'bubble' } as const)[w.item as 'Slingshot'];
       chip(id && s.items[id] ? `${w.item} ✓` : `Treasure: ${w.item}`, 'item');
     }
+    const seedCount = this.levels.find((l: LevelDef) => l.id === w.id)?.starSeeds.length ?? 0;
+    if (seedCount && st.state !== 'locked' && st.state !== 'soon') {
+      const found = [0, 1, 2].filter((i) => (rec?.seeds ?? 0) & (1 << i)).length;
+      chip(`Star Seeds ${'✦'.repeat(found)}${'✧'.repeat(seedCount - found)} ${found}/${seedCount}`, found === seedCount ? 'item' : 'dim');
+    }
     if (rec?.done && rec.best > 0) chip(`Best ${rec.best.toLocaleString()}`, 'dim');
     const thumb = m.querySelector('.mc-thumb')!;
     thumb.innerHTML = '';

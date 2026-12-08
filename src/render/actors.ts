@@ -3,9 +3,11 @@ import type { World } from '../sim/world';
 import type { BossState, EnemyState, PlayerState, ProjectileState, SimEvent } from '../sim/types';
 import { surfaceBelow } from '../sim/collision';
 import { Sprite2D, TextureCache } from './sprite';
-import { paintArm, paintCape, paintHead, paintLeg, paintTorso, type HeroFace } from './art/hero';
+import { paintCape, paintForearm, paintHead, paintShin, paintThigh, paintTorsoSide, paintUpperArm, type HeroFace } from './art/hero';
 import * as F from './art/fruits';
 import * as C from './art/candy';
+import * as S from './art/sea';
+import { PUFFER } from '../sim/enemies/sea';
 import { paintBarrel, paintBomb, paintBubble, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
 import { makeCanvas, radial } from './paint';
 import type { Interp } from './interp';
@@ -52,6 +54,38 @@ interface CapePt {
 
 const CAPE_N = 7;
 
+/** A two-segment limb: an upper part swinging from the root and a lower part hinged at the joint. */
+interface Limb {
+  root: THREE.Group;
+  joint: THREE.Group;
+  upper: Sprite2D;
+  lower: Sprite2D;
+}
+
+/** Build a limb from two textures. Pivots and the joint are in canvas units, measured from the top left. */
+function makeLimb(
+  upTex: THREE.Texture,
+  uw: number,
+  uh: number,
+  upPivot: [number, number],
+  jointAt: [number, number],
+  loTex: THREE.Texture,
+  lw: number,
+  lh: number,
+  loPivot: [number, number],
+  color?: number,
+): Limb {
+  const root = new THREE.Group();
+  const joint = new THREE.Group();
+  const opts = (pv: [number, number], w: number, h: number) => ({ pivot: [pv[0] / w, 1 - pv[1] / h] as [number, number], ...(color !== undefined ? { color } : {}) });
+  const upper = new Sprite2D(upTex, uw, uh, opts(upPivot, uw, uh));
+  const lower = new Sprite2D(loTex, lw, lh, opts(loPivot, lw, lh));
+  joint.position.set(jointAt[0] - upPivot[0], -(jointAt[1] - upPivot[1]), 0.002);
+  root.add(upper, joint);
+  joint.add(lower);
+  return { root, joint, upper, lower };
+}
+
 export class HeroView {
   readonly root = new THREE.Group();
   private spin = new THREE.Group();
@@ -59,10 +93,10 @@ export class HeroView {
   private head: Sprite2D;
   private faces: Record<HeroFace, THREE.Texture>;
   private torso: Sprite2D;
-  private armB: Sprite2D;
-  private armF: Sprite2D;
-  private legB: Sprite2D;
-  private legF: Sprite2D;
+  private armB: Limb;
+  private armF: Limb;
+  private legB: Limb;
+  private legF: Limb;
   private anchor = new THREE.Object3D();
   readonly cape: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private capePts: CapePt[] = [];
@@ -72,6 +106,7 @@ export class HeroView {
   private bubbleT = 0;
   private hurtT = 0;
 
+  private swimPhase = 0;
   private runPhase = 0;
   private sx = new Spring();
   private sy = new Spring();
@@ -82,7 +117,7 @@ export class HeroView {
   private blinkT = 2;
   private faceT = 0;
   private face: HeroFace = 'normal';
-  private ang = { armF: 0, armB: 0, legF: 0, legB: 0, lean: 0, legFs: 1, legBs: 1 };
+  private ang = { armF: 0, armB: 0, legF: 0, legB: 0, lean: 0, elbF: 0.3, elbB: 0.3, kneeF: -0.1, kneeB: -0.1 };
   private death: { t: number; x: number; y: number; vy: number; cause: string } | null = null;
   private wasGrounded = true;
   private skidT = 0;
@@ -96,22 +131,27 @@ export class HeroView {
       hurt: cache.get('hero-hurt', () => paintHead('hurt')),
       happy: cache.get('hero-happy', () => paintHead('happy')),
     };
-    const armTex = cache.get('hero-arm', paintArm);
-    const legTex = cache.get('hero-leg', paintLeg);
-    this.armB = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24], color: 0xb4b8d0 });
-    this.legB = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26], color: 0xb4b8d0 });
-    this.legF = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26] });
-    this.torso = new Sprite2D(cache.get('hero-torso', paintTorso), 30, 30, { pivot: [0.5, 1 - 28 / 30] });
+    // jointed limbs: thigh and shin, upper arm and forearm; the far ones are shaded
+    const thigh = cache.get('hero-thigh', paintThigh);
+    const shin = cache.get('hero-shin', paintShin);
+    const upper = cache.get('hero-upperarm', paintUpperArm);
+    const fore = cache.get('hero-forearm', paintForearm);
+    const leg = (color?: number) => makeLimb(thigh, 10, 14, [5, 2.5], [5, 13], shin, 16, 14, [5, 2], color);
+    const arm = (color?: number) => makeLimb(upper, 9, 13, [4.5, 2.5], [4.5, 11.5], fore, 9, 14, [4.5, 2], color);
+    this.armB = arm(0xa8acc8);
+    this.legB = leg(0xa8acc8);
+    this.legF = leg();
+    this.armF = arm();
+    this.torso = new Sprite2D(cache.get('hero-torso-side', paintTorsoSide), 30, 30, { pivot: [0.5, 1 - 28 / 30] });
     this.head = new Sprite2D(this.faces.normal, 40, 40, { pivot: [0.5, 1 - 37 / 40] });
-    this.armF = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24] });
-    this.armB.position.set(-9, 42, 0);
-    this.legB.position.set(-4, 22, 0.01);
-    this.legF.position.set(5, 22, 0.02);
+    this.armB.root.position.set(-1.5, 41, 0);
+    this.legB.root.position.set(-1.5, 22, 0.01);
+    this.legF.root.position.set(1.5, 22, 0.02);
     this.torso.position.set(0, 20, 0.03);
-    this.head.position.set(1, 44, 0.04);
-    this.armF.position.set(10, 42, 0.05);
-    this.anchor.position.set(-2, 40, 0);
-    this.parts.add(this.armB, this.legB, this.legF, this.torso, this.head, this.armF, this.anchor);
+    this.head.position.set(2, 44, 0.04);
+    this.armF.root.position.set(1.5, 41, 0.05);
+    this.anchor.position.set(-4, 43, 0);
+    this.parts.add(this.armB.root, this.legB.root, this.legF.root, this.torso, this.head, this.armF.root, this.anchor);
     this.parts.position.y = -32;
     this.spin.position.y = 32;
     this.spin.add(this.parts);
@@ -210,8 +250,10 @@ export class HeroView {
         this.sx.x = 0.7;
         this.sy.x = 1.3;
         tint(this.parts, 1, 1, 1);
-        this.armB.material.color.setHex(0xb4b8d0);
-        this.legB.material.color.setHex(0xb4b8d0);
+        for (const l of [this.armB, this.legB]) {
+          l.upper.material.color.setHex(0xa8acc8);
+          l.lower.material.color.setHex(0xa8acc8);
+        }
         this.cape.material.color.setRGB(1, 1, 1);
         break;
       case 'levelComplete':
@@ -249,6 +291,10 @@ export class HeroView {
     let tLean = 0;
     let tLegFs = 1;
     let tLegBs = 1;
+    let tKneeF = -0.08;
+    let tKneeB = -0.08;
+    let tElbF = 0.35 + Math.sin(time * 2.4) * 0.04;
+    let tElbB = 0.3;
     let bob = Math.sin(time * 2.4) * 0.6;
     let rate = 16;
 
@@ -305,6 +351,17 @@ export class HeroView {
         tArmF = -s * 0.8;
         tArmB = s * 0.8;
       }
+    } else if (air && p.swimming) {
+      // swimming: a breaststroke that pulls on every stroke, legs fluttering behind, leaning in
+      this.swimPhase += dt * (p.strokeCd > 0 ? 14 : 4);
+      const s = Math.sin(this.swimPhase);
+      tArmF = 1.7 + s * 1.2;
+      tArmB = 1.5 - s * 1.2;
+      tLegF = 0.35 + Math.sin(this.swimPhase * 2) * 0.35;
+      tLegB = -0.15 - Math.sin(this.swimPhase * 2) * 0.35;
+      tLean = -0.3 * Math.min(1, speed / 200) - 0.05;
+      bob = Math.sin(time * 2) * 2;
+      rate = 10;
     } else if (air) {
       if (p.vy > 60) {
         // rising: a heroic fist-up pose
@@ -326,17 +383,26 @@ export class HeroView {
       rate = 12;
     } else if (speed > 15) {
       this.runPhase += (speed * dt) / 11;
-      const s = Math.sin(this.runPhase);
+      // a stride: each leg swings forward with the knee folding, plants, and pushes back straight;
+      // the arms swing against the legs with elbows bending more as the pace picks up
+      const ph = this.runPhase;
+      const s = Math.sin(ph);
+      const c = Math.cos(ph);
       const k = Math.min(1, speed / 260);
-      tLegF = s * 0.85 * k;
-      tLegB = -s * 0.85 * k;
-      tLegFs = s < 0 ? 1 - 0.14 * -s : 1;
-      tLegBs = s > 0 ? 1 - 0.14 * s : 1;
-      tArmF = -s * 0.95 * k + 0.15;
-      tArmB = s * 0.95 * k + 0.15;
-      tLean = -0.13 * k;
-      bob = Math.abs(Math.cos(this.runPhase)) * 3 * k;
-      rate = 30;
+      const run = Math.max(0, Math.min(1, (speed - 150) / 110));
+      const swing = 0.45 + 0.35 * run;
+      tLegF = s * swing * (0.5 + 0.5 * k) + 0.05;
+      tLegB = -s * swing * (0.5 + 0.5 * k) + 0.05;
+      tKneeF = -(0.12 + (0.7 + 0.6 * run) * Math.max(0, c));
+      tKneeB = -(0.12 + (0.7 + 0.6 * run) * Math.max(0, -c));
+      tArmF = -s * (0.55 + 0.35 * run) * k + 0.1;
+      tArmB = s * (0.55 + 0.35 * run) * k + 0.1;
+      tElbF = 0.35 + 0.9 * run + 0.35 * Math.max(0, -s);
+      tElbB = 0.35 + 0.9 * run + 0.35 * Math.max(0, s);
+      tLean = -0.08 * k - 0.12 * run;
+      // the body is highest as a leg passes under it, lowest as a foot plants
+      bob = (1 - Math.abs(s)) * (1.6 + 1.6 * run) * k;
+      rate = 34;
       // footstep dust
       const skid = Math.sign(p.vx) !== p.facing && speed > 90;
       if (skid) {
@@ -369,21 +435,28 @@ export class HeroView {
     a.legF = damp(a.legF, tLegF, rate, dt);
     a.legB = damp(a.legB, tLegB, rate, dt);
     a.lean = damp(a.lean, tLean, 12, dt);
-    a.legFs = damp(a.legFs, tLegFs, rate, dt);
-    a.legBs = damp(a.legBs, tLegBs, rate, dt);
+    // a shortened leg means a bent knee: tucked in the air, lifted in a stride
+    tKneeF -= (1 - tLegFs) * 6;
+    tKneeB -= (1 - tLegBs) * 6;
+    a.kneeF = damp(a.kneeF, tKneeF, rate, dt);
+    a.kneeB = damp(a.kneeB, tKneeB, rate, dt);
+    a.elbF = damp(a.elbF, tElbF, rate, dt);
+    a.elbB = damp(a.elbB, tElbB, rate, dt);
 
-    this.armF.rotation.z = a.armF;
-    this.armB.rotation.z = a.armB;
-    this.legF.rotation.z = a.legF;
-    this.legB.rotation.z = a.legB;
-    this.legF.scale.y = a.legFs;
-    this.legB.scale.y = a.legBs;
+    this.armF.root.rotation.z = a.armF;
+    this.armB.root.rotation.z = a.armB;
+    this.legF.root.rotation.z = a.legF;
+    this.legB.root.rotation.z = a.legB;
+    this.armF.joint.rotation.z = a.elbF;
+    this.armB.joint.rotation.z = a.elbB;
+    this.legF.joint.rotation.z = a.kneeF;
+    this.legB.joint.rotation.z = a.kneeB;
     this.torso.rotation.z = a.lean;
     this.head.rotation.z = a.lean * 0.6 + (this.death ? Math.sin(time * 20) * 0.1 : 0);
-    this.head.position.x = 1 - a.lean * 12;
-    this.armF.position.x = 10 - a.lean * 14;
-    this.armB.position.x = -9 - a.lean * 14;
-    this.anchor.position.x = -2 - a.lean * 14;
+    this.head.position.x = 2 - a.lean * 12;
+    this.armF.root.position.x = 1.5 - a.lean * 18;
+    this.armB.root.position.x = -1.5 - a.lean * 18;
+    this.anchor.position.x = -4 - a.lean * 16;
     const breathe = !air && speed < 15 && !this.death ? Math.sin(time * 2.4) * 0.02 : 0;
     this.torso.scale.y = 1 + breathe;
     this.head.position.y = 44 + breathe * 30;
@@ -554,6 +627,9 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
   grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
   lolli: { paint: C.paintLolli, w: 46, h: 68, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   floss: { paint: C.paintFloss, w: 64, h: 52, lift: -4, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  crab: { paint: S.paintCrab, w: 60, h: 40, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  puffer: { paint: S.paintPuffer, w: 64, h: 60, lift: -8, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  urchin: { paint: S.paintUrchin, w: 60, h: 52, lift: -2, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   mallo: { paint: C.paintMallo, w: 52, h: 52, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#ffffff', '#e0c8d8'], feet: false },
 };
 
@@ -562,6 +638,7 @@ class EnemyView {
   private bodyPivot = new THREE.Group();
   private body: Sprite2D;
   private faces = new Map<F.FruitFace, THREE.Texture>();
+  private puffed?: Map<F.FruitFace, THREE.Texture>;
   private shoes: Sprite2D[] = [];
   private mitts: Sprite2D[] = [];
   private crown?: Sprite2D;
@@ -580,6 +657,10 @@ class EnemyView {
     const art = ENEMY_ART[e.kind];
     for (const f of ['angry', 'blink', 'squash', 'shout', 'hurt'] as const) {
       this.faces.set(f, cache.get(`${e.kind}-${f}`, () => art.paint(f)));
+    }
+    if (e.kind === 'puffer') {
+      this.puffed = new Map();
+      for (const f of ['angry', 'blink'] as const) this.puffed.set(f, cache.get(`puffer-puffed-${f}`, () => S.paintPuffer(f, true)));
     }
     const shoeTex = cache.get(`${e.kind}-shoe`, () => F.paintShoe(art.shoe[0], art.shoe[1]));
     for (const sx of art.feet === false ? [] : [-9, 9]) {
@@ -698,6 +779,18 @@ class EnemyView {
       const shake = e.mode === 'windup' ? Math.sin(time * 70) * 0.06 : 0;
       this.bodyPivot.scale.set(sx * swell * (1 + Math.sin(time * 2.4) * 0.03), sy * swell * (1 - Math.sin(time * 2.4) * 0.03), 1);
       this.bodyPivot.rotation.z = shake + Math.sin(time * 1.3) * 0.05;
+    } else if (e.kind === 'puffer') {
+      // a puffer swims with a wiggle; before puffing up it trembles, then it is a round spiky ball
+      const t = e.aux % PUFFER.period;
+      const warn = t > PUFFER.period - PUFFER.puffTime - PUFFER.warn && t <= PUFFER.period - PUFFER.puffTime;
+      const puffed = e.mode === 'windup';
+      this.body.material.map = puffed ? this.puffed!.get(face === 'blink' ? 'blink' : 'angry')! : this.faces.get(warn ? 'shout' : face)!;
+      const k = puffed ? 1.08 + Math.sin(time * 6) * 0.03 : warn ? 1 + Math.sin(time * 60) * 0.05 : 1;
+      this.bodyPivot.scale.set(sx * k, sy * k, 1);
+      this.bodyPivot.rotation.z = puffed ? Math.sin(time * 2) * 0.1 : Math.sin(time * 5) * 0.08;
+    } else if (e.kind === 'urchin') {
+      this.bodyPivot.rotation.z = 0;
+      this.bodyPivot.scale.set(1 + Math.sin(time * 2 + e.id) * 0.03, 1 - Math.sin(time * 2 + e.id) * 0.03, 1);
     } else if (e.kind === 'lolli') {
       // the stick leans into each hop and the head wobbles on the spring
       this.bodyPivot.rotation.z = hopping ? -0.12 * Math.sign(e.vx || 0) * e.dir : Math.sin(time * 9) * 0.04;
@@ -728,6 +821,7 @@ const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: nu
   banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
   grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
   floof: { paint: C.paintFloofBoss, w: 168, h: 172, fist: ['#ffd0ec', '#a05a9a'] },
+  sponge: { paint: S.paintSpongeBoss, w: 172, h: 180, fist: ['#ffe070', '#a87a18'] },
 };
 
 class BossView {
@@ -992,6 +1086,13 @@ class ProjectileView {
         this.alt.visible = false;
         this.root.add(this.alt);
         break;
+      case 'jet':
+        this.s = new Sprite2D(cache.get('jet', S.paintJet), 72, 32);
+        this.s.scale.x = Math.sign(p.vx || 1);
+        break;
+      case 'bubble':
+        this.s = new Sprite2D(cache.get('sea-bubble', S.paintSeaBubble), 44, 44);
+        break;
       case 'barrel':
       default:
         this.s = new Sprite2D(cache.get('barrel', paintBarrel), 36, 36);
@@ -1051,6 +1152,17 @@ class ProjectileView {
         }
         break;
       }
+      case 'jet':
+        this.s.scale.set(Math.sign(p.vx || 1) * (1 + Math.sin(time * 40) * 0.05), 1 + Math.sin(time * 33) * 0.1, 1);
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.05;
+          fx.bubbles(cx - Math.sign(p.vx) * 30, cy, 1);
+        }
+        break;
+      case 'bubble':
+        this.s.scale.set(1 + Math.sin(time * 7 + p.id) * 0.06, 1 - Math.sin(time * 7 + p.id) * 0.06, 1);
+        break;
       case 'barrel':
       case 'grapeshot':
         this.s.rotation.z -= (p.vx * dt) / (p.kind === 'grapeshot' ? 15 : 18);

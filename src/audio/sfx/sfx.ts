@@ -7,7 +7,7 @@ export type Sfx =
   | 'shockwave' | 'explode' | 'missile' | 'throw' | 'gate' | 'slip' | 'crumble' | 'barrelSpawn'
   | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
-  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring';
+  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim';
 
 export interface PlayOpts {
   pan?: number;
@@ -553,6 +553,23 @@ export const RECIPES: Record<Sfx, Recipe> = {
       tone(v, { dur: 0.42, f: 180 * p, f1: 900 * p, fc: (x) => 1 + 0.12 * Math.sin(x * 120) * (1 - x), type: 'sawtooth', gain: 0.07, lp: 2400, q: 3, a: 0.002 });
       tone(v, { dur: 0.3, f: 360 * p, f1: 1400 * p, type: 'sine', gain: 0.12, a: 0.004 });
       noise(v, { dur: 0.3, gain: 0.12, f: 900, f1: 4200, q: 1.2, a: 0.02, pink: true });
+    },
+  },
+  splash: {
+    gain: 0.9, jitter: 0.05, gap: 0.1, rev: 0.3,
+    play(v, p) {
+      // breaking the surface: a wash of noise falling in pitch and a few bubbly plinks
+      noise(v, { dur: 0.45, gain: 0.22, f: 3200 * p, f1: 500, q: 0.8, a: 0.005, pink: true });
+      tone(v, { dur: 0.12, f: 260 * p, f1: 90 * p, type: 'sine', gain: 0.18, a: 0.002 });
+      [0.06, 0.13, 0.2].forEach((t, i) => tone(v, { dur: 0.06, f: (700 + i * 260) * p, f1: (1400 + i * 300) * p, type: 'sine', gain: 0.06, a: 0.002, at: t }));
+    },
+  },
+  swim: {
+    gain: 0.55, jitter: 0.08, gap: 0.12, rev: 0.3,
+    play(v, p) {
+      // a soft underwater stroke: a muffled whoosh and a bubble blip
+      noise(v, { dur: 0.22, gain: 0.12, type: 'lowpass', f: 700 * p, f1: 260, q: 0.8, a: 0.04, pink: true });
+      tone(v, { dur: 0.08, f: 500 * p, f1: 1100 * p, type: 'sine', gain: 0.07, a: 0.003, at: 0.05 });
     },
   },
   tripleJump: {

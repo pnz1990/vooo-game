@@ -10,6 +10,7 @@ import { cherryKing } from './cherry-king';
 import { bannamageddon } from './bannamageddon';
 import { grapezilla } from './grapezilla';
 import { floofalot } from './floofalot';
+import { kingSponge } from './sponge';
 
 export interface BossBehavior {
   w: number;
@@ -29,6 +30,7 @@ export const BOSSES: Record<BossKind, BossBehavior> = {
   banana: bannamageddon,
   grape: grapezilla,
   floof: floofalot,
+  sponge: kingSponge,
 };
 
 export function createBoss(b: BossSpawn, id: number, level: LevelDef): BossState {
@@ -60,6 +62,7 @@ export function createBoss(b: BossSpawn, id: number, level: LevelDef): BossState
     minX: level.arena.x0 + 10,
     maxX: level.arena.x1 - 10,
     homeX: b.x,
+    aux: 0,
   };
 }
 

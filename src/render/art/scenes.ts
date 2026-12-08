@@ -920,28 +920,53 @@ function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, heig
 }
 
 function pine(ctx: Ctx, x: number, ground: number, h: number, P: Pal): void {
-  const p = new Path2D();
-  const tiers = 4;
+  // a painted conifer: tiers of drooping, needled boughs, lit from the left, with snow resting on
+  // each bough and blue shade beneath it
+  const rng = makeRng(Math.round(x * 13 + h * 7));
+  const tiers = 5 + Math.floor(rng() * 3);
+  ctx.strokeStyle = mix(P.dark, '#000000', 0.3);
+  ctx.lineWidth = Math.max(1.5, h * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(x, ground);
+  ctx.lineTo(x, ground - h * 0.95);
+  ctx.stroke();
   for (let t = 0; t < tiers; t++) {
-    const y0 = ground - h * (t / tiers) * 0.9;
-    const wd = h * 0.32 * (1 - t / (tiers + 1));
-    p.moveTo(x - wd, y0);
-    p.lineTo(x, y0 - h * 0.42);
-    p.lineTo(x + wd, y0);
-    p.closePath();
+    const u = t / tiers;
+    const y0 = ground - h * (0.12 + u * 0.8);
+    const half = h * 0.34 * (1 - u * 0.82) * (0.85 + rng() * 0.3);
+    const droop = half * (0.35 + rng() * 0.15);
+    for (const side of [-1, 1]) {
+      const b = new Path2D();
+      b.moveTo(x, y0 - h * 0.09);
+      b.quadraticCurveTo(x + side * half * 0.6, y0 - h * 0.05, x + side * half, y0 + droop * 0.4);
+      // needled underside: a run of small teeth back to the trunk
+      const n = Math.max(4, Math.round(half / 5));
+      for (let k = n; k >= 0; k--) {
+        const f = k / n;
+        const tx = x + side * half * f;
+        const ty = y0 + droop * 0.4 * f * f + (k % 2 ? 3 + rng() * 4 : 0);
+        b.lineTo(tx, ty);
+      }
+      b.closePath();
+      const lit = side < 0 ? P.lit : mix(P.base, P.dark, 0.25);
+      paintShape(ctx, b, { top: lit, bottom: P.dark, y0: y0 - h * 0.1, y1: y0 + droop, x0: x - half, x1: x + half });
+      // snow along the top of the bough, thicker toward the trunk
+      ctx.save();
+      ctx.clip(b);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(x, y0 - h * 0.1);
+      ctx.quadraticCurveTo(x + side * half * 0.6, y0 - h * 0.06, x + side * half * 1.02, y0 + droop * 0.4);
+      ctx.quadraticCurveTo(x + side * half * 0.55, y0 - h * 0.02 + rng() * 3, x, y0 - h * 0.05);
+      ctx.fill();
+      ctx.restore();
+    }
   }
-  paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: ground - h, y1: ground, x0: x - h * 0.3, x1: x + h * 0.3, rim: P.rim, rimWidth: 2, rimAlpha: 0.6 });
-  // a cap of snow on each tier
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (let t = 0; t < tiers; t++) {
-    const y0 = ground - h * (t / tiers) * 0.9 - h * 0.42;
-    ctx.beginPath();
-    ctx.moveTo(x, y0);
-    ctx.lineTo(x - h * 0.08, y0 + h * 0.12);
-    ctx.lineTo(x + h * 0.08, y0 + h * 0.12);
-    ctx.closePath();
-    ctx.fill();
-  }
+  // a snow cap at the crown
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(x, ground - h * 0.94, h * 0.04, h * 0.05, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function mallowLayers(): LayerArt[] {
@@ -1031,6 +1056,240 @@ export function mallowLayers(): LayerArt[] {
     },
   ];
   return build(L, MALLOW.haze);
+}
+
+// ------------------------------------------------------------------ Bubble Bottom Bay
+
+const BAY = {
+  haze: '#1a8ab0',
+  rock: { lit: '#7ad8d8', base: '#2a7a98', dark: '#08304e', rim: '#c8fff4' } as Pal,
+  sand: { lit: '#ffe8c0', base: '#c8a878', dark: '#4a5a6a', rim: '#fff8e0' } as Pal,
+  kelp: { lit: '#a8e870', base: '#3a9a5a', dark: '#0e4a3a', rim: '#e8ffc0' } as Pal,
+  corals: ['#ff7a9a', '#ffa060', '#c87af0', '#ff5a7a', '#ffd070'],
+  glow: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
+};
+
+/** A kelp ribbon swaying up from the seabed, with leaf blades along it. */
+export function kelp(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, P: Pal): void {
+  const sway = (rng() - 0.5) * h * 0.3;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    pts.push([x + Math.sin(t * 3.2 + rng() * 0.3) * h * 0.06 + sway * t * t, ground - h * t]);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = P.dark;
+  ctx.lineWidth = Math.max(3, h * 0.03);
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  ctx.stroke();
+  for (let i = 1; i < pts.length; i++) {
+    const [px, py] = pts[i];
+    const side = i % 2 ? 1 : -1;
+    const len = h * (0.1 + rng() * 0.06) * (1 - i / 14);
+    const leaf = new Path2D();
+    leaf.moveTo(px, py);
+    leaf.quadraticCurveTo(px + side * len * 0.6, py - len * 0.5, px + side * len, py - len * 0.15);
+    leaf.quadraticCurveTo(px + side * len * 0.5, py + len * 0.15, px, py);
+    paintShape(ctx, leaf, { top: P.lit, bottom: P.base, y0: py - len, y1: py + len * 0.2, x0: px - len, x1: px + len, rim: P.rim, rimWidth: 1.5, rimAlpha: 0.5 });
+  }
+}
+
+/** Branching coral: a few forking limbs with soft rounded tips. */
+export function branchCoral(ctx: Ctx, x: number, ground: number, size: number, rng: () => number, color: string, lit: string): void {
+  ctx.lineCap = 'round';
+  const limb = (bx: number, by: number, a: number, len: number, d: number): void => {
+    const ex = bx + Math.sin(a) * len;
+    const ey = by - Math.cos(a) * len;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = size * (0.05 + d * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + Math.sin(a + 0.3) * len * 0.5, by - Math.cos(a + 0.3) * len * 0.5, ex, ey);
+    ctx.stroke();
+    if (d > 0) {
+      limb(ex, ey, a - 0.35 - rng() * 0.3, len * 0.75, d - 1);
+      limb(ex, ey, a + 0.35 + rng() * 0.3, len * 0.75, d - 1);
+    } else {
+      ctx.fillStyle = lit;
+      ctx.beginPath();
+      ctx.arc(ex, ey, size * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  for (let k = 0; k < 3; k++) limb(x + (k - 1) * size * 0.12, ground, (k - 1) * 0.5, size * 0.32, 2);
+}
+
+/** A sea fan: a flat lacy fan of fine lines on a short stalk. */
+function seaFan(ctx: Ctx, x: number, ground: number, size: number, rng: () => number, color: string): void {
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const a = -1.1 + (i / 15) * 2.2;
+    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x, ground);
+    ctx.quadraticCurveTo(x + Math.sin(a) * size * 0.4, ground - size * 0.5, x + Math.sin(a) * size * 0.75, ground - Math.cos(a) * size * (0.85 + rng() * 0.15));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, ground - size * 0.05, size * 0.8, -Math.PI * 0.86, -Math.PI * 0.14);
+  ctx.globalAlpha = 0.5;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** A round brain coral with a lit top and grooved surface. */
+export function brainCoral(ctx: Ctx, x: number, ground: number, r: number, rng: () => number, color: string, tex: HTMLCanvasElement): void {
+  const p = blobPath(x, ground - r * 0.6, r, r * 0.7, rng, 0.06, 14);
+  paintShape(ctx, p, { top: mix(color, '#ffffff', 0.35), bottom: mix(color, '#0a2a48', 0.55), y0: ground - r * 1.3, y1: ground, x0: x - r, x1: x + r, tex, texAlpha: 0.5, rim: '#ffffff', rimWidth: 3, rimAlpha: 0.4 });
+  ctx.save();
+  ctx.clip(p);
+  ctx.strokeStyle = mix(color, '#0a2a48', 0.4);
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    const y = ground - r * 1.2 + i * r * 0.2;
+    ctx.moveTo(x - r, y);
+    for (let k = 0; k <= 8; k++) ctx.lineTo(x - r + (k / 8) * r * 2, y + Math.sin(k * 1.7 + i) * r * 0.06);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A glowing anemone: a tuft of soft luminous tentacles. */
+export function anemone(ctx: Ctx, x: number, ground: number, size: number, rng: () => number, color: string): void {
+  glow(ctx, x, ground - size * 0.4, size * 1.6, color, 0.45);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 11; i++) {
+    const a = -1 + (i / 10) * 2 + (rng() - 0.5) * 0.2;
+    ctx.strokeStyle = mix(color, '#ffffff', 0.3 + rng() * 0.3);
+    ctx.lineWidth = size * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(x, ground);
+    ctx.quadraticCurveTo(x + Math.sin(a) * size * 0.3, ground - size * 0.6, x + Math.sin(a) * size * 0.8, ground - Math.cos(a) * size);
+    ctx.stroke();
+  }
+}
+
+export function bayLayers(): LayerArt[] {
+  const tex = noiseTexture(256, 6, 81, 5, 1.2);
+  const L: SceneLayer[] = [
+    // 0: the deep: tall rock spires and arches fading into blue
+    {
+      w: 2048,
+      h: 700,
+      baseY: -60,
+      parallax: 0.04,
+      haze: 0.66,
+      scale: 0.5,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(801);
+        const rock = pal(BAY.rock);
+        for (let i = 0; i < 6; i++) {
+          const x = ((i + 0.5) / 6) * w + (rng() - 0.5) * 120;
+          const sh = 260 + rng() * 300;
+          const sw = 60 + rng() * 60;
+          const seed = 810 + i;
+          wrap(w, x, sw * 1.5, (xx) => paintShape(ctx, spirePath(xx, h + 10, sh, sw, makeRng(seed)), { top: rock.base, bottom: rock.dark, y0: h - sh, y1: h, x0: xx - sw * 1.5, x1: xx + sw * 1.5, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 4, rimAlpha: 0.35 }));
+        }
+        const arch = archPath(w * 0.5 + 170, h + 10, 360, 300, 60, makeRng(820));
+        paintShape(ctx, arch, { top: rock.base, bottom: rock.dark, y0: h - 300, y1: h, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 4, rimAlpha: 0.35 });
+        const f = skyline(w, h - 70, 50, 4, 821);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.base, bottom: rock.dark, y0: h - 130, y1: h, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 3, rimAlpha: 0.3 });
+      },
+    },
+    // 1: a kelp forest rising in shafts of light
+    {
+      w: 2048,
+      h: 640,
+      baseY: -50,
+      parallax: 0.1,
+      haze: 0.45,
+      scale: 0.6,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(831);
+        const k = pal(BAY.kelp);
+        const rock = pal(BAY.rock);
+        for (let i = 0; i < 34; i++) {
+          const x = rng() * w;
+          const kh = 300 + rng() * 300;
+          const seed = 840 + i;
+          wrap(w, x, kh * 0.3, (xx) => kelp(ctx, xx, h - 50, kh, makeRng(seed), k));
+        }
+        const f = skyline(w, h - 80, 60, 5, 832);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: rock.dark, y0: h - 150, y1: h, tex, texAlpha: 0.35, rim: rock.rim, rimWidth: 4, rimAlpha: 0.45 });
+      },
+    },
+    // 2: the reef: coral heads, fans and glowing anemones on rocky shelves
+    {
+      w: 1792,
+      h: 560,
+      baseY: -40,
+      parallax: 0.2,
+      haze: 0.22,
+      scale: 0.75,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(861);
+        const rock = pal(BAY.rock);
+        const f = skyline(w, h - 130, 90, 4, 862);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: rock.dark, y0: h - 240, y1: h, tex, texAlpha: 0.4, rim: rock.rim, rimWidth: 5, rimAlpha: 0.55 });
+        const hz = (c: string) => mix(c, BAY.haze, 0.25);
+        for (let i = 0; i < 26; i++) {
+          const x = rng() * w;
+          const kind = rng();
+          const c = BAY.corals[Math.floor(rng() * BAY.corals.length)];
+          const size = 50 + rng() * 60;
+          const seed = 870 + i;
+          wrap(w, x, size, (xx) => {
+            const r2 = makeRng(seed);
+            const g = f(xx) + 8;
+            if (kind < 0.3) branchCoral(ctx, xx, g, size * 1.3, r2, hz(c), mix(c, '#ffffff', 0.5));
+            else if (kind < 0.55) seaFan(ctx, xx, g, size, r2, hz(c));
+            else if (kind < 0.8) brainCoral(ctx, xx, g, size * 0.45, r2, hz(c), tex);
+            else anemone(ctx, xx, g, size * 0.5, r2, BAY.glow[seed % 3]);
+          });
+        }
+      },
+    },
+    // 3: the sandy seabed close to the path, with rocks, kelp and anemones
+    {
+      w: 1536,
+      h: 300,
+      baseY: -40,
+      parallax: 0.42,
+      haze: 0.05,
+      scale: 1,
+      paint(ctx, w, h, pal) {
+        const rng = makeRng(891);
+        const f = skyline(w, h - 70, 36, 4, 892);
+        const k = pal(BAY.kelp);
+        for (let i = 0; i < 7; i++) {
+          const x = rng() * w;
+          const kh = 180 + rng() * 80;
+          const seed = 900 + i;
+          wrap(w, x, kh * 0.3, (xx) => kelp(ctx, xx, f(xx) + 10, kh, makeRng(seed), k));
+        }
+        const sand = pal(BAY.sand);
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: sand.lit, bottom: sand.dark, y0: h - 110, y1: h, tex, texAlpha: 0.35, rim: sand.rim, rimWidth: 3, rimAlpha: 0.6 });
+        for (let i = 0; i < 8; i++) {
+          const x = rng() * w;
+          const seed = 920 + i;
+          const c = BAY.corals[i % BAY.corals.length];
+          wrap(w, x, 70, (xx) => {
+            const r2 = makeRng(seed);
+            if (i % 2) anemone(ctx, xx, f(xx) + 6, 30 + r2() * 14, r2, BAY.glow[i % 3]);
+            else brainCoral(ctx, xx, f(xx) + 8, 26 + r2() * 14, r2, c, tex);
+          });
+        }
+      },
+    },
+  ];
+  return build(L, BAY.haze);
 }
 
 /** A rock ceiling framing the top of the screen: stalactites and hanging roots, nearly black. */
