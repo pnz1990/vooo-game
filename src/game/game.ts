@@ -522,6 +522,17 @@ export class Game {
         case 'tripleJump':
           this.sfx('tripleJump');
           break;
+        case 'warp':
+          this.sfx('swim', { pan: pan(e.x), pitch: 0.7 });
+          this.renderer.snapCamera();
+          break;
+        case 'switch':
+          this.sfx('checkpoint', { pan: pan(e.x), pitch: 1.3 });
+          break;
+        case 'gateOpen':
+          this.sfx('gate', { pan: pan(e.x) });
+          this.ui.toast('A stone gate opened somewhere…');
+          break;
         case 'bounce':
           this.sfx('boing', { pan: pan(e.x), pitch: e.big ? 1.15 : 1 });
           break;

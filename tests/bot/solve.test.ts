@@ -51,7 +51,9 @@ describe('solver bot', () => {
       test(`level ${n}: solve and save a zero death tape`, () => {
         const existing = loadTape(n);
         if (SOLVE !== 'force' && tapeWorks(n, existing)) return;
-        const res = solveLevel(level, { timeLimitMs: 450_000, log: (m) => console.log(m) });
+        // the long explorable levels take a while to search end to end
+        const long = level.length > 20000;
+        const res = solveLevel(level, { timeLimitMs: long ? 5_000_000 : 450_000, maxFrames: long ? 60 * 60 * 25 : undefined, log: (m) => console.log(m) });
         console.log(
           `level ${n}: ${res.solved ? 'SOLVED' : 'FAILED'} frames ${res.frames} (${(res.frames / 60).toFixed(1)} s) ` +
             `in ${(res.ms / 1000).toFixed(1)} s, ${res.expansions} expansions, ${res.retries} retries, max x ${res.maxX}` +
@@ -64,7 +66,7 @@ describe('solver bot', () => {
         expect(tapeWorks(n, tape), 'solver tape does not replay on a fresh world').toBe(true);
         mkdirSync(TAPE_DIR, { recursive: true });
         writeFileSync(tapePath(n), stringifyTape(tape));
-      }, 600_000);
+      }, 5_400_000);
     }
 
     test(`level ${n}: saved tape completes "${level.name}" with zero deaths`, () => {

@@ -256,6 +256,21 @@ export class Fx {
       case 'swim':
         this.bubbles(e.x, e.y + 30, 3, 8);
         break;
+      case 'warp':
+        this.puffs(e.fromX, e.fromY + 20, 5, 16, '#d8c8a8', 14);
+        this.puffs(e.x, e.y + 20, 6, 18, '#e8dcc0', 16);
+        this.stars(e.x, e.y + 30, 6, 140, '#fff0c0');
+        break;
+      case 'switch':
+        this.ring(e.x, e.y + 8, '#a0ffe0', 120, 0.5, 2);
+        this.addShake(0.15);
+        break;
+      case 'gateOpen':
+        this.addShake(0.35);
+        this.puffs(e.x, e.y - 40, 8, 26, '#c8c0b0', 20);
+        break;
+      case 'updraft':
+        break;
       case 'bounce':
         this.puffs(e.x, e.y, e.big ? 5 : 3, 18, '#ffffff', e.big ? 18 : 13);
         break;

@@ -1,7 +1,7 @@
 // Equipment and the things it interacts with: treasure chests, the slingshot's pebbles and the
 // bell targets that summon cloud bridges.
 import { DT, PLAYER, SCORE } from './constants';
-import { overlaps } from './collision';
+import { overlaps, solidOverlap } from './collision';
 import { popEnemy } from './enemies';
 import type { World } from './world';
 import type { Abilities, InputFrame, ItemId, Rect } from './types';
@@ -177,7 +177,7 @@ export function updatePebbles(w: World): void {
       if (hit) break;
       near.length = 0;
       for (const c of w.collidersNear(r.x, r.x + r.w, near)) {
-        if (c.oneway || !overlaps(r, c)) continue;
+        if (c.oneway || !solidOverlap(r, c)) continue;
         w.emit({ t: 'pebbleHit', x: pb.x, y: pb.y, what: 'wall' });
         hit = true;
         break;

@@ -17,7 +17,7 @@ export interface TerrainPalette {
 
 export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   meadow: {
-    rock: { lit: '#8c8a7a', base: '#4c4c44', dark: '#161a1a', rim: '#f0ecc8' },
+    rock: { lit: '#b8a27c', base: '#76604a', dark: '#2c2432', rim: '#fff0c8' },
     moss: { lit: '#e4f88a', base: '#6aaa48', dark: '#1e4a30', rim: '#fffad0' },
     sparks: ['#fff6a8', '#a8f4ff', '#ffc0d8'],
   },

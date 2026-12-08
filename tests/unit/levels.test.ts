@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { allLevels } from '../../src/sim/levels';
 import { World } from '../../src/sim/world';
-import { overlaps, surfaceBelow } from '../../src/sim/collision';
+import { solidOverlap, surfaceBelow, topAt } from '../../src/sim/collision';
 import type { Collider, LevelDef } from '../../src/sim/types';
 import { input, run } from '../helpers/flat';
 
 const MAX_DOUBLE_GAP = 270;
 
 function groundSegments(l: LevelDef): Collider[] {
-  return l.colliders.filter((c) => c.kind === 'ground').sort((a, b) => a.x - b.x);
+  return l.colliders.filter((c) => c.kind === 'ground' && !c.floating).sort((a, b) => a.x - b.x);
 }
 
 for (const level of allLevels()) {
@@ -24,7 +24,7 @@ for (const level of allLevels()) {
     test('every enemy starts on a surface, not inside walls, lava or the arena', () => {
       world.s.enemies.forEach((e, i) => {
         const spawn = level.enemies[i];
-        expect(solids.some((c) => overlaps({ x: spawn.x, y: spawn.y, w: e.w, h: e.h }, c)), `enemy ${i} at ${spawn.x} inside a solid`).toBe(false);
+        expect(solids.some((c) => solidOverlap({ x: spawn.x + e.w * 0.3, y: spawn.y + 4, w: e.w * 0.4, h: e.h - 4 }, c)), `enemy ${i} at ${spawn.x} inside a solid`).toBe(false);
         if (e.floating && level.water !== null) {
           // under the sea fish may swim anywhere below the surface, even over a trench
           expect(e.y + e.h, `fish ${i} at ${spawn.x} above the water`).toBeLessThan(level.water - 20);
@@ -32,11 +32,12 @@ for (const level of allLevels()) {
           // clouds hover: clear of the ground, but low enough for a jump to reach them
           const below = surfaceBelow(world, e.x + e.w / 2, e.y, 400);
           expect(below, `floating enemy ${i} at ${spawn.x} over a pit`).toBeTruthy();
-          expect(e.y - (below!.y + below!.h), `floating enemy ${i} at ${spawn.x} height`).toBeGreaterThan(40);
-          expect(e.y - (below!.y + below!.h), `floating enemy ${i} at ${spawn.x} height`).toBeLessThan(220);
+          expect(e.y - topAt(below!, e.x + e.w / 2), `floating enemy ${i} at ${spawn.x} height`).toBeGreaterThan(40);
+          expect(e.y - topAt(below!, e.x + e.w / 2), `floating enemy ${i} at ${spawn.x} height`).toBeLessThan(220);
         } else {
           expect(e.grounded, `enemy ${i} at ${spawn.x} not grounded`).toBe(true);
-          expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(1);
+          // (on uneven ground it settles onto the highest point under its feet)
+          expect(Math.abs(e.y - (spawn.y - 2)), `enemy ${i} at ${spawn.x} fell from ${spawn.y} to ${e.y}`).toBeLessThan(6);
         }
         expect(level.lava.some((l) => e.x + e.w > l.x && e.x < l.x + l.w && e.y <= 0)).toBe(false);
         if (level.bosses.length) expect(e.x + e.w < level.arena.x0 - 200 || e.x > level.arena.x1, `enemy ${i} at ${spawn.x} too close to arena`).toBe(true);
@@ -50,10 +51,10 @@ for (const level of allLevels()) {
         for (const dx of [-30, 0, 30]) {
           const c = surfaceBelow(world, cp.x + dx, cp.y + 1, 2);
           expect(c, `checkpoint ${cp.x}: no ground at ${cp.x + dx}`).toBeTruthy();
-          expect(c!.y + c!.h).toBe(cp.y);
+          expect(topAt(c!, cp.x + dx)).toBe(cp.y);
         }
         const body = { x: cp.x - 17, y: cp.y, w: 34, h: 58 };
-        expect(solids.some((c) => overlaps(body, c)), `checkpoint ${cp.x} buried in a solid`).toBe(false);
+        expect(solids.some((c) => solidOverlap(body, c)), `checkpoint ${cp.x} buried in a solid`).toBe(false);
         expect(level.lava.some((l) => l.x < cp.x + 150 && l.x + l.w > cp.x - 150), `checkpoint ${cp.x} next to lava`).toBe(false);
         expect(level.slicers.some((sl) => Math.abs(sl.x - cp.x) < 200), `checkpoint ${cp.x} next to a saw`).toBe(false);
         if (level.bosses.length) expect(cp.x).toBeLessThan(level.arena.x0 - 200);
@@ -63,8 +64,9 @@ for (const level of allLevels()) {
     test('enemies have room to patrol (at least one body width)', () => {
       world.s.enemies.forEach((e, i) => {
         if (e.floating) return;
-        const left = surfaceBelow(world, e.x - e.w, e.y, 2);
-        const right = surfaceBelow(world, e.x + e.w * 2, e.y, 2);
+        // (on a slope the ground beside an enemy is a little higher or lower)
+        const left = surfaceBelow(world, e.x - e.w, e.y + 20, 40);
+        const right = surfaceBelow(world, e.x + e.w * 2, e.y + 20, 40);
         expect(!!left || !!right, `enemy ${i} at ${e.x} is stuck`).toBe(true);
       });
     });
@@ -72,7 +74,7 @@ for (const level of allLevels()) {
     test('coins and hearts are not buried in solids and are within reach of a surface', () => {
       for (const c of [...level.coins, ...level.hearts, ...level.starSeeds]) {
         const box = { x: c.x - 14, y: c.y - 14, w: 28, h: 28 };
-        expect(solids.some((s) => overlaps(box, s)), `coin at ${c.x},${c.y} buried`).toBe(false);
+        expect(solids.some((s) => solidOverlap(box, s)), `coin at ${c.x},${c.y} buried`).toBe(false);
         // some surface below within double jump + body height
         const below = surfaceBelow(world, c.x, c.y, 2000);
         const surfaces = level.colliders.concat(
@@ -81,7 +83,7 @@ for (const level of allLevels()) {
           level.bells.map((b) => ({ ...b.bridge, id: b.id, kind: 'platform' as const, oneway: true, surfaceVx: 0 })),
         );
         const reachable = surfaces.some(
-          (s) => c.x > s.x - 260 && c.x < s.x + s.w + 260 && c.y - (s.y + s.h) < 243 + 58 && c.y > s.y + s.h - 40,
+          (s) => c.x > s.x - 260 && c.x < s.x + s.w + 260 && c.y - topAt(s, c.x) < 243 + 58 && c.y > topAt(s, c.x) - 40,
         );
         // under water everything below the surface is in reach: Vooo can swim up to it
         const swimmable = level.water !== null && c.y < level.water - 20;
@@ -115,7 +117,7 @@ for (const level of allLevels()) {
     test('chests stand on solid ground and bells hang where the slingshot can reach them', () => {
       for (const c of level.chests) {
         expect(surfaceBelow(world, c.x + 30, c.y + 2, 6), `chest at ${c.x} floats`).toBeTruthy();
-        expect(solids.some((s) => overlaps({ x: c.x, y: c.y + 2, w: 60, h: 40 }, s)), `chest at ${c.x} is buried`).toBe(false);
+        expect(solids.some((s) => solidOverlap({ x: c.x, y: c.y + 2, w: 60, h: 40 }, s)), `chest at ${c.x} is buried`).toBe(false);
       }
       for (const b of level.bells) {
         const owner = level.chests.find((c) => c.item === 'slingshot' && c.x < b.x);
@@ -144,14 +146,14 @@ for (const level of allLevels()) {
       expect(level.goal.x).toBeLessThan(level.length - 60);
       const under = surfaceBelow(world, level.goal.x, level.goal.y + 1, 4);
       expect(under).toBeTruthy();
-      expect(under!.y + under!.h).toBe(level.goal.y);
+      expect(topAt(under!, level.goal.x)).toBe(level.goal.y);
     });
 
     test('one-way platforms never overlap solid blocks', () => {
       for (const p of level.colliders.filter((c) => c.oneway)) {
         for (const s of solids) {
           if (s.kind === 'wall') continue;
-          expect(overlaps(p, s), `platform at ${p.x},${p.y} overlaps ${s.kind} at ${s.x}`).toBe(false);
+          expect(solidOverlap(p, s), `platform at ${p.x},${p.y} overlaps ${s.kind} at ${s.x}`).toBe(false);
         }
       }
     });

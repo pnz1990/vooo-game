@@ -1,0 +1,304 @@
+// Art for the interactive landscape, cel-shaded: hollow-log burrows, giant updraft flowers, seed
+// switches, stone gates and bounce mushrooms.
+import { paintWorld, type Ctx } from '../paint';
+import { blob, cel, ellipsePath, glint, inkLine, tones } from './cel';
+
+const BARK = tones('#8a5a3a', { cool: '#3a2a5a' });
+const WOOD = tones('#d8a870');
+const MOSS = tones('#6ab04a', { warm: '#fff8a0', cool: '#1a5a5a' });
+const STONE = tones('#a8a49a', { cool: '#4a4a8a' });
+const DARK_STONE = tones('#7a7a84', { cool: '#3a3a70' });
+
+function rng(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function mossCap(ctx: Ctx, x0: number, x1: number, y: number, r: () => number): void {
+  const pts: [number, number][] = [];
+  for (let x = x0; x <= x1; x += 8) pts.push([x, y - 3 - r() * 6]);
+  for (let x = x1; x >= x0; x -= 10) pts.push([x, y + 4 + r() * 5]);
+  cel(ctx, blob(pts), (x0 + x1) / 2, y, (x1 - x0) * 0.35, MOSS, { shadow: 0.25, light: 0.2, line: 1.1, texture: 0.6 });
+}
+
+/**
+ * A hollow log lying on the ground with its open end toward us. Canvas 130 x 92; the ground line
+ * is y = 88 and the opening is centred at x = 65.
+ */
+export function paintBurrow(): HTMLCanvasElement {
+  return paintWorld(130, 92, (ctx) => {
+    const r = rng(41);
+    // the body of the log receding behind the opening
+    const body = blob([
+      [20, 40],
+      [70, 22],
+      [118, 30],
+      [126, 60],
+      [118, 86],
+      [60, 88],
+      [16, 84],
+    ]);
+    cel(ctx, body, 80, 55, 60, BARK, { shadow: 0.2, light: 0.12, texture: 0.8 });
+    // bark furrows
+    for (let k = 0; k < 6; k++) {
+      const x = 74 + k * 8;
+      inkLine(
+        ctx,
+        [
+          [x, 30 + r() * 4],
+          [x + 3, 55],
+          [x + 1, 82],
+        ],
+        'rgba(40,24,40,0.45)',
+        1.1,
+      );
+    }
+    // the cut end: rings of pale wood around a dark hollow
+    const rim = ellipsePath(52, 56, 34, 32);
+    cel(ctx, rim, 52, 56, 64, WOOD, { shadow: 0.12, light: 0.1, texture: 0.4 });
+    ctx.strokeStyle = 'rgba(140,90,50,0.5)';
+    ctx.lineWidth = 1;
+    for (const k of [0.86, 0.74]) {
+      ctx.beginPath();
+      ctx.ellipse(52, 56, 34 * k, 32 * k, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // the hollow, with a faint warm light deep inside
+    const hole = ellipsePath(53, 58, 23, 22);
+    ctx.fillStyle = '#1c1426';
+    ctx.fill(hole);
+    ctx.save();
+    ctx.clip(hole);
+    ctx.fillStyle = 'rgba(255,214,140,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(57, 62, 12, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,230,170,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(58, 63, 5, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#3a2418';
+    ctx.lineWidth = 1.4;
+    ctx.stroke(hole);
+    // moss over the top and a couple of small mushrooms
+    mossCap(ctx, 24, 120, 30, r);
+    for (const [mx, my, s] of [
+      [112, 84, 1],
+      [120, 86, 0.7],
+    ] as [number, number, number][]) {
+      cel(
+        ctx,
+        blob([
+          [mx - 7 * s, my - 6 * s],
+          [mx, my - 12 * s],
+          [mx + 7 * s, my - 6 * s],
+          [mx, my - 4 * s],
+        ]),
+        mx,
+        my - 8 * s,
+        10 * s,
+        tones('#e8604a'),
+        { line: 0.8, texture: 0 },
+      );
+      ctx.fillStyle = '#f4ead0';
+      ctx.fillRect(mx - 1.2 * s, my - 5 * s, 2.4 * s, 5 * s);
+    }
+  });
+}
+
+/**
+ * A giant flower that breathes rising air: a wide upturned bloom on a short thick stem.
+ * Canvas 170 x 120; the ground line is y = 116, the bloom's mouth is centred at x = 85.
+ */
+export function paintUpdraftFlower(): HTMLCanvasElement {
+  return paintWorld(170, 120, (ctx) => {
+    const r = rng(77);
+    const STEM = tones('#4a9a4a', { cool: '#1a4a5a' });
+    // leaves at the base
+    for (const side of [-1, 1]) {
+      const leaf = blob([
+        [85, 112],
+        [85 + side * 30, 92],
+        [85 + side * 70, 96],
+        [85 + side * 44, 112],
+      ]);
+      cel(ctx, leaf, 85 + side * 40, 104, 40, STEM, { line: 1.2, texture: 0.5 });
+      inkLine(
+        ctx,
+        [
+          [85 + side * 6, 110],
+          [85 + side * 58, 98],
+        ],
+        'rgba(20,60,40,0.5)',
+        1,
+      );
+    }
+    // stem
+    const stem = blob([
+      [78, 116],
+      [76, 80],
+      [80, 58],
+      [90, 58],
+      [94, 80],
+      [92, 116],
+    ]);
+    cel(ctx, stem, 85, 86, 30, STEM, { line: 1.2, texture: 0.4 });
+    // a ring of broad petals around the throat: the far ones (upper half) first, then the near ones
+    const PETAL = tones('#f49ac4', { warm: '#fff4e0', cool: '#7a4aa0' });
+    const PETAL_FAR = tones('#e88ab8', { cool: '#6a3a90' });
+    const petal = (a: number, len: number, wid: number, t: typeof PETAL, seed: number) => {
+      // each petal grows out from the rim of the throat
+      const cx = 85 + Math.cos(a) * (22 + len * 0.42);
+      const cy = 48 + Math.sin(a) * (7 + len * 0.16);
+      const p = new Path2D();
+      p.ellipse(cx, cy, len * 0.55, wid, Math.atan2(Math.sin(a) * 0.4, Math.cos(a)), 0, Math.PI * 2);
+      cel(ctx, p, cx, cy, len * 0.7, t, { line: 1.2, texture: 0.35, seed, shadow: 0.18, light: 0.14 });
+      // a crease down the middle of the petal
+      inkLine(
+        ctx,
+        [
+          [85 + Math.cos(a) * 14, 48 + Math.sin(a) * 6],
+          [85 + Math.cos(a) * len * 0.85, 48 + Math.sin(a) * len * 0.34],
+        ],
+        'rgba(150,60,120,0.35)',
+        0.9,
+      );
+    };
+    for (let k = 0; k < 7; k++) petal(Math.PI + 0.1 + (k / 6) * (Math.PI - 0.2), 58, 14, PETAL_FAR, k + 3);
+    for (let k = 0; k < 6; k++) petal(0.25 + (k / 5) * (Math.PI - 0.5), 48, 13, PETAL, k + 11);
+    // the throat: a glowing cup the air rises out of
+    const cup = ellipsePath(85, 48, 30, 10);
+    ctx.fillStyle = '#ffe48a';
+    ctx.fill(cup);
+    ctx.fillStyle = 'rgba(255,255,230,0.95)';
+    ctx.beginPath();
+    ctx.ellipse(85, 47, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b06a8a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke(cup);
+    // pollen specks
+    for (let i = 0; i < 9; i++) glint(ctx, 70 + r() * 30, 40 + r() * 8, 1.4, 1.4, 0, '#fff6b0');
+  });
+}
+
+/** A seed switch: an oval stone plate set in the ground with a carved seed rune. Canvas 76 x 30, ground at y = 26. */
+export function paintSwitch(on: boolean): HTMLCanvasElement {
+  return paintWorld(76, 30, (ctx) => {
+    const top = on ? 21 : 14;
+    const plate = blob([
+      [6, 26],
+      [10, top + 2],
+      [38, top - 2],
+      [66, top + 2],
+      [70, 26],
+    ]);
+    cel(ctx, plate, 38, (top + 26) / 2, 30, STONE, { shadow: 0.25, light: 0.15, line: 1.3, texture: 0.6 });
+    // the rune: a seed with a sprout; glowing once pressed
+    const glow = on ? '#9ff6e0' : '#5a6070';
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(38, top + 4, 7, 3, 0, 0, Math.PI * 2);
+    ctx.moveTo(38, top + 1);
+    ctx.quadraticCurveTo(40, top - 3, 44, top - 3);
+    ctx.stroke();
+    if (on) {
+      ctx.fillStyle = 'rgba(160,255,230,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(38, top + 4, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+/** A stone gate: a tall slab of carved stone with a rune and moss, w x (h + 10), base at the bottom. */
+export function paintStoneGate(w: number, h: number): HTMLCanvasElement {
+  return paintWorld(w + 12, h + 12, (ctx) => {
+    const r = rng(w * 7 + h);
+    // stacked blocks
+    let y = h + 10;
+    while (y > 8) {
+      const bh = Math.min(y - 2, 34 + r() * 26);
+      const block = blob([
+        [7, y],
+        [6 + r() * 2, y - bh + 2],
+        [w * 0.5 + 6, y - bh - 1 + r() * 2],
+        [w + 6 - r() * 2, y - bh + 2],
+        [w + 5, y],
+      ]);
+      cel(ctx, block, w / 2 + 6, y - bh / 2, Math.max(w, bh) * 0.8, y > h * 0.5 ? DARK_STONE : STONE, {
+        shadow: 0.18,
+        light: 0.14,
+        line: 1.2,
+        texture: 0.7,
+        seed: Math.round(y),
+      });
+      y -= bh;
+    }
+    // the carved seed rune, unlit
+    const cy = h * 0.45;
+    ctx.strokeStyle = 'rgba(40,40,70,0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(w / 2 + 6, cy, w * 0.18, w * 0.09, 0, 0, Math.PI * 2);
+    ctx.moveTo(w / 2 + 6, cy - w * 0.09);
+    ctx.quadraticCurveTo(w / 2 + 9, cy - w * 0.25, w / 2 + 14, cy - w * 0.26);
+    ctx.stroke();
+    // moss and a trailing vine
+    mossCap(ctx, 4, w + 8, 10, r);
+    inkLine(
+      ctx,
+      [
+        [w * 0.3 + 6, 12],
+        [w * 0.25 + 6, 40],
+        [w * 0.32 + 6, 70],
+      ],
+      '#3a7a3a',
+      2,
+    );
+  });
+}
+
+/** A bounce mushroom: a broad spotted cap on a pale stalk. Canvas (w + 16) x 56, cap top at y = 8, ground at 54. */
+export function paintMushroom(w: number): HTMLCanvasElement {
+  return paintWorld(w + 16, 56, (ctx) => {
+    const r = rng(w * 3);
+    const cx = w / 2 + 8;
+    const STALK = tones('#f0e4c8', { cool: '#7a6a9a' });
+    const stalk = blob([
+      [cx - 9, 54],
+      [cx - 7, 26],
+      [cx + 7, 26],
+      [cx + 9, 54],
+    ]);
+    cel(ctx, stalk, cx, 40, 20, STALK, { line: 1.1, texture: 0.3 });
+    // gills under the cap
+    ctx.fillStyle = '#c8a8a0';
+    ctx.beginPath();
+    ctx.ellipse(cx, 27, w / 2 - 2, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const CAP = tones('#e2503a', { warm: '#ffe0a0', cool: '#6a2a6a' });
+    const cap = new Path2D();
+    cap.moveTo(cx - w / 2 - 2, 28);
+    cap.bezierCurveTo(cx - w / 2, 6, cx + w / 2, 6, cx + w / 2 + 2, 28);
+    cap.quadraticCurveTo(cx, 33, cx - w / 2 - 2, 28);
+    cel(ctx, cap, cx, 18, w * 0.6, CAP, { shadow: 0.16, light: 0.16, line: 1.4, texture: 0.4 });
+    // pale spots, lit on top, shaded lower
+    const n = Math.max(3, Math.round(w / 22));
+    for (let i = 0; i < n; i++) {
+      const sx = cx - w * 0.36 + (i / (n - 1)) * w * 0.72 + (r() - 0.5) * 6;
+      const sy = 14 + Math.abs(sx - cx) * 0.18 + r() * 4;
+      const rad = 3 + r() * 3;
+      ctx.fillStyle = sx < cx + w * 0.15 ? '#fff6e6' : '#e8c8c8';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rad, rad * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    glint(ctx, cx - w * 0.22, 13, 5, 2, -0.3);
+  });
+}

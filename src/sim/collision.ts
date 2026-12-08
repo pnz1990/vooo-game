@@ -65,6 +65,18 @@ export class StaticGrid {
 export interface MoveOptions {
   /** Ignore one-way platforms (dropping through). */
   dropThrough: boolean;
+  /** Stay on the ground when it falls away by up to this much (walking down slopes). */
+  snapDown?: number;
+}
+
+/** The highest a body can step up a slope in one go; anything steeper is a wall. */
+export const STEP_UP = 22;
+
+/** The height of a collider's walkable top at x. */
+export function topAt(c: Collider, x: number): number {
+  if (!c.slope) return c.y + c.h;
+  const u = Math.min(1, Math.max(0, (x - c.x) / c.w));
+  return c.slope[0] + (c.slope[1] - c.slope[0]) * u;
 }
 
 export interface MoveResult {
@@ -120,6 +132,17 @@ export function moveBody(
       for (const c of near) {
         if (c.oneway) continue;
         if (!overlaps(body, c)) continue;
+        if (c.slope) {
+          // a slope is climbed, unless the ground ahead rises too sharply: then it is a wall
+          const front = sx > 0 ? body.x + body.w : body.x;
+          const rise = topAt(c, front) - body.y;
+          if (rise <= STEP_UP + Math.abs(sx)) {
+            // stepping onto a lip the body's middle has not reached yet: up onto it now
+            const mid = body.x + body.w / 2;
+            if (rise > 0 && (mid < c.x || mid > c.x + c.w)) body.y += rise;
+            continue;
+          }
+        }
         if (sx > 0) {
           body.x = c.x - body.w;
           res.hitRight = true;
@@ -134,6 +157,26 @@ export function moveBody(
       const prevBottom = body.y;
       body.y += sy;
       for (const c of near) {
+        if (c.slope) {
+          // stand on the slope where the body's middle is; hanging over its end, on its edge
+          if (body.x + body.w <= c.x || body.x >= c.x + c.w) continue;
+          const mid = Math.min(c.x + c.w, Math.max(c.x, body.x + body.w / 2));
+          const t = topAt(c, mid);
+          if (sy < 0 && body.y < t && body.y > t - STEP_UP - Math.abs(sy) - Math.abs(sx) * 2) {
+            body.y = t;
+            res.landed = true;
+            res.ground = { kind: c.kind, id: c.id };
+            res.groundSurfaceVx = 0;
+          } else if (sy >= 0 && body.y < t && body.y > t - STEP_UP - Math.abs(sx) * 2) {
+            // rising past the lip of a step: lifted onto it rather than left inside it
+            body.y = t;
+          } else if (sy > 0 && c.floating && body.y + body.h > c.y && body.y + body.h - sy <= c.y + 0.001) {
+            // the flat underside of a floating land is a ceiling
+            body.y = c.y - body.h;
+            res.hitCeiling = true;
+          }
+          continue;
+        }
         const top = c.y + c.h;
         if (c.oneway) {
           if (opts.dropThrough || sy > 0) continue;
@@ -171,14 +214,41 @@ export function moveBody(
       }
     }
   }
+  // keep walking bodies on the ground as it falls away beneath them
+  if (!res.landed && opts.snapDown && dy <= 0) {
+    const mid = body.x + body.w / 2;
+    let best = -Infinity;
+    let hit: Collider | null = null;
+    for (const c of near) {
+      if (opts.dropThrough && c.oneway) continue;
+      const t = c.slope ? (mid >= c.x && mid <= c.x + c.w ? topAt(c, mid) : -Infinity) : body.x < c.x + c.w && body.x + body.w > c.x ? c.y + c.h : -Infinity;
+      if (t <= body.y + 0.001 && t >= body.y - opts.snapDown && t > best) {
+        best = t;
+        hit = c;
+      }
+    }
+    if (hit) {
+      body.y = best;
+      res.landed = true;
+      res.ground = { kind: hit.kind, id: hit.id };
+      res.groundSurfaceVx = hit.surfaceVx;
+    }
+  }
   return res;
+}
+
+/** True when the rect is inside the solid part of the collider (below a slope's line). */
+export function solidOverlap(r: Rect, c: Collider): boolean {
+  if (!overlaps(r, c)) return false;
+  if (!c.slope) return true;
+  return r.y < Math.max(topAt(c, r.x), topAt(c, r.x + r.w)) - 0.5;
 }
 
 function blocked(near: Collider[], body: Rect, shift: number): boolean {
   const probe = { x: body.x + shift, y: body.y, w: body.w, h: body.h };
   for (const c of near) {
     if (c.oneway) continue;
-    if (overlaps(probe, c)) return true;
+    if (solidOverlap(probe, c)) return true;
   }
   return false;
 }
@@ -193,7 +263,7 @@ export function surfaceBelow(world: CollisionWorld, x: number, y: number, tolera
   let bestTop = -Infinity;
   for (const c of near) {
     if (x < c.x || x > c.x + c.w) continue;
-    const top = c.y + c.h;
+    const top = topAt(c, x);
     if (top <= y + 0.001 && top >= y - tolerance && top > bestTop) {
       best = c;
       bestTop = top;
@@ -206,7 +276,7 @@ export function surfaceBelow(world: CollisionWorld, x: number, y: number, tolera
 export function solidAt(world: CollisionWorld, r: Rect): boolean {
   const near = world.collidersNear(r.x, r.x + r.w, scratch);
   for (const c of near) {
-    if (!c.oneway && overlaps(r, c)) return true;
+    if (!c.oneway && solidOverlap(r, c)) return true;
   }
   return false;
 }

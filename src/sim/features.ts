@@ -1,0 +1,93 @@
+// Interactive pieces of the landscape: hollow-log burrows that link distant places, giant flowers
+// breathing columns of rising air, and seed switches that sink stone gates for good.
+import type { Collider, PlayerState } from './types';
+import type { World } from './world';
+import { DT } from './constants';
+
+export const SWITCH_W = 56;
+export const SWITCH_H = 12;
+/** a burrow's opening: how close Vooo must stand to enter it */
+export const BURROW_REACH = 34;
+export const UPDRAFT = { lift: 560, accel: 3200 };
+export const GATE_SINK_TIME = 0.9;
+
+export function initFeatures(level: World['level']) {
+  return {
+    switchesOn: level.switches.map(() => false),
+    stoneGatesT: level.stoneGates.map(() => -1),
+    prevDown: false,
+    warpCd: 0,
+  };
+}
+
+/** Switch plates and shut gates, for the collision world. */
+export function featureColliders(w: World, out: Collider[]): void {
+  const s = w.s;
+  w.level.switches.forEach((d, i) => {
+    // a low plate: stepped onto like a bump in the ground
+    const top = d.y + (s.switchesOn[i] ? SWITCH_H * 0.3 : SWITCH_H);
+    out.push({ id: d.id, kind: 'switch', x: d.x - SWITCH_W / 2, y: d.y - 40, w: SWITCH_W, h: top - d.y + 40, oneway: false, surfaceVx: 0, slope: [top, top] });
+  });
+  w.level.stoneGates.forEach((d, i) => {
+    if (s.stoneGatesT[i] >= 0) return;
+    out.push({ id: d.id, kind: 'stonegate', x: d.x, y: d.y, w: d.w, h: d.h, oneway: false, surfaceVx: 0 });
+  });
+}
+
+/** Is the player's middle inside an updraft? */
+export function inUpdraft(w: World, p: PlayerState): boolean {
+  const cx = p.x + p.w / 2;
+  const cy = p.y + p.h * 0.4;
+  for (const u of w.level.updrafts) if (cx > u.x && cx < u.x + u.w && cy > u.y && cy < u.y + u.h) return true;
+  return false;
+}
+
+/** Rising air: lifts toward a steady speed, and Vooo can still double jump out of it. */
+export function applyUpdraft(w: World, p: PlayerState): void {
+  if (!inUpdraft(w, p)) return;
+  if (p.vy < UPDRAFT.lift) p.vy = Math.min(UPDRAFT.lift, p.vy + UPDRAFT.accel * DT);
+  p.launched = true;
+  if (p.jumps > 1) p.jumps = 1;
+  if (w.s.frame % 20 === 0) w.emit({ t: 'updraft', x: p.x + p.w / 2, y: p.y });
+}
+
+export function updateFeatures(w: World, down: boolean): void {
+  const s = w.s;
+  const p = s.player;
+  for (let i = 0; i < s.stoneGatesT.length; i++) if (s.stoneGatesT[i] >= 0) s.stoneGatesT[i] += DT;
+  if (s.warpCd > 0) s.warpCd--;
+  if (p.mode === 'play') {
+    // seed switches: landing on one presses it
+    w.level.switches.forEach((d, i) => {
+      if (s.switchesOn[i] || !p.grounded || p.ground?.id !== d.id) return;
+      s.switchesOn[i] = true;
+      p.y -= SWITCH_H * 0.7;
+      w.emit({ t: 'switch', id: d.id, x: d.x, y: d.y });
+      for (const gi of d.gates) {
+        s.stoneGatesT[gi] = 0;
+        const g = w.level.stoneGates[gi];
+        w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
+      }
+    });
+    // burrows: press down at the opening
+    const pressed = down && !s.prevDown;
+    if (pressed && p.grounded && s.warpCd <= 0) {
+      const cx = p.x + p.w / 2;
+      const b = w.level.burrows.find((b) => Math.abs(cx - b.x) < BURROW_REACH && Math.abs(p.y - b.y) < 12);
+      if (b) {
+        const to = w.level.burrows[b.to];
+        const fromX = cx;
+        const fromY = p.y;
+        p.x = to.x - p.w / 2;
+        p.y = to.y;
+        p.vx = 0;
+        p.vy = 0;
+        p.facing = to.x >= b.x ? 1 : -1;
+        p.safeY = p.y;
+        s.warpCd = 30;
+        w.emit({ t: 'warp', fromX, fromY, x: to.x, y: to.y });
+      }
+    }
+  }
+  s.prevDown = down;
+}

@@ -2,7 +2,7 @@
 // here handles waking up, being carried by conveyors and movers, gravity, walls, ledges, lava and
 // pits, so every kind gets the same predictable physics.
 import { DT, PHYS, WORLD } from '../constants';
-import { moveBody, overlaps, surfaceBelow } from '../collision';
+import { STEP_UP, moveBody, overlaps, surfaceBelow } from '../collision';
 import type { World } from '../world';
 import type { EnemyKind, EnemySpawn, EnemyState } from '../types';
 import { strawbite } from './strawbite';
@@ -121,14 +121,15 @@ export function updateEnemies(w: World): void {
     // turn around at ledges
     if (e.grounded && !kind.ignoresLedges) {
       const front = e.dir > 0 ? e.x + e.w + 2 : e.x - 2;
-      if (!surfaceBelow(w, front, e.y, 8)) {
+      // (a downhill slope drops away ahead without being a ledge)
+      if (!surfaceBelow(w, front, e.y + STEP_UP, 30 + STEP_UP)) {
         e.dir = (e.dir * -1) as 1 | -1;
         if (e.mode === 'walk') e.vx = e.dir * Math.abs(e.vx);
       }
     }
 
     e.vy = Math.max(e.vy - PHYS.gravityDown * DT, -PHYS.maxFall);
-    const res = moveBody(w, e, e.vx * DT + carryX, e.vy * DT, { dropThrough: false });
+    const res = moveBody(w, e, e.vx * DT + carryX, e.vy * DT, { dropThrough: false, snapDown: e.grounded ? 4 + Math.abs(e.vx * DT) * 1.6 : 0 });
     if ((res.hitLeft && e.dir < 0) || (res.hitRight && e.dir > 0)) e.dir = (e.dir * -1) as 1 | -1;
     if (res.landed) {
       e.vy = 0;

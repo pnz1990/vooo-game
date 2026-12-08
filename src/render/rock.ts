@@ -6,17 +6,21 @@
 import * as THREE from 'three';
 
 const vert = /* glsl */ `
+attribute float aTop;
 varying vec2 vW;
+varying float vTop;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vW = w.xy;
+  vTop = aTop;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 const frag = /* glsl */ `
 uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim; uniform vec3 uMoss; uniform vec3 uMossDark;
-uniform float uTop; uniform float uSeed; uniform float uScale; uniform float uMoss2; uniform float uStone;
+uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uScale; uniform float uMoss2; uniform float uStone;
 varying vec2 vW;
+varying float vTop;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -32,66 +36,92 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 w = vW;
-  float depth = uTop - w.y;
-  // stone size drifts along the level: fields of big boulders, then rubble
-  float region = noise(vec2(w.x / 900.0 + uSeed, uSeed));
-  float sc = uScale * mix(0.7, 1.4, region);
-  vec2 q = w / (30.0 * sc);
-  q.y *= 1.8;
-  vec2 warp = vec2(fbm(q * 0.33 + uSeed), fbm(q * 0.33 + uSeed + 7.3));
-  q += (warp - 0.5) * 1.1;
+  float depth = max(0.0, vTop - w.y);
+  float seed = uSeed;
 
-  // voronoi stones: nearest centre, distance to the cell edge, and the stone's id
-  vec2 ip = floor(q); vec2 fp = fract(q);
-  vec2 best = vec2(0.0); vec2 bestCell = vec2(0.0); float d1 = 8.0;
+  // ---- painted earth: broad masses of colour, no repeating pattern
+  float big = fbm(w / 340.0 + seed);
+  float mid = fbm(w / 90.0 + seed * 1.7);
+  vec3 earth = mix(uBase, uLit, 0.18 + 0.42 * big);
+  earth = mix(earth, uDark, 0.22 * smoothstep(0.45, 0.8, mid));
+
+  // ---- strata that run parallel to the surface above, wavering, in a few flat tones
+  float layer = depth / 46.0 + fbm(vec2(w.x / 260.0, depth / 90.0) + seed) * 1.6;
+  float band = floor(layer);
+  float bandTone = hash(vec2(band, seed));
+  earth = mix(earth, mix(uDark, uBase, 0.55), 0.28 * step(0.62, bandTone));
+  earth = mix(earth, mix(uBase, uLit, 0.6), 0.22 * step(bandTone, 0.22));
+  // a thin dark seam along some strata edges, like a crack in a cliff face
+  float seam = smoothstep(0.06, 0.0, abs(fract(layer) - 0.02)) * step(0.5, hash(vec2(band, seed + 3.0)));
+  earth = mix(earth, uDark * 0.8, seam * 0.55 * uStone);
+
+  // ---- deeper down the soil gives way to bedrock: big chiseled facets in a few flat tones, with
+  // dark cracks where they meet (voronoi cells, each lit by its own facing)
+  vec2 fq = w / vec2(150.0, 95.0);
+  fq += (vec2(fbm(fq * 0.7 + seed), fbm(fq * 0.7 + seed + 3.0)) - 0.5) * 0.8;
+  vec2 fi = floor(fq);
+  float d1 = 9.0;
+  float d2 = 9.0;
+  vec2 fid = fi;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cell = fi + vec2(float(i), float(j));
+    vec2 c = cell + 0.15 + hash2(cell + seed * 1.3) * 0.7;
+    float d = length(fq - c);
+    if (d < d1) { d2 = d1; d1 = d; fid = cell; }
+    else if (d < d2) d2 = d;
+  }
+  float facing = hash(fid + seed * 0.7);
+  vec3 facet = facing < 0.3 ? mix(uBase, uLit, 0.55) : (facing < 0.72 ? mix(uBase, uLit, 0.15) : mix(uBase, uDark, 0.28));
+  float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
+  facet = mix(facet, uDark, crack * 0.6);
+  float bed = smoothstep(60.0, 150.0, depth + 40.0 * (fbm(vec2(w.x / 120.0, seed)) - 0.5)) * uStone;
+  earth = mix(earth, facet, bed);
+
+  // ---- occasional stones bedded in the topsoil, cel-shaded: a lit cap and a shadowed underside
+  vec2 q = w / (64.0 * uScale);
+  q.y *= 1.35;
+  q += (vec2(fbm(q * 0.4 + seed), fbm(q * 0.4 + seed + 5.0)) - 0.5) * 0.9;
+  vec2 ip = floor(q);
+  vec2 fp = fract(q);
+  float stone = 0.0;
+  float lit = 0.0;
+  vec3 stoneCol = uBase;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 g = vec2(float(i), float(j));
-    vec2 o = hash2(ip + g + uSeed);
-    vec2 r = g + o - fp;
-    float d = dot(r, r);
-    if (d < d1) { d1 = d; best = r; bestCell = ip + g; }
+    vec2 cell = ip + g;
+    float present = step(0.8, hash(cell + seed * 2.0)) * (1.0 - bed);
+    vec2 o = hash2(cell + seed);
+    vec2 r = g + 0.2 + o * 0.6 - fp;
+    float size = 0.22 + 0.2 * hash(cell + 9.1);
+    vec2 ar = abs(r * vec2(1.0, 1.25));
+    float d = mix(length(ar), max(ar.x * 0.9 + ar.y * 0.45, ar.y * 1.1), 0.6) / size;
+    float inside = present * (1.0 - smoothstep(0.92, 1.0, d));
+    if (inside > stone) {
+      stone = inside;
+      // toon terminator: the upper-left of the stone lit, the rest in shade
+      lit = step(0.0, dot(-r, normalize(vec2(-0.5, 0.85))) + 0.08 * size);
+      stoneCol = mix(uBase, uLit, 0.35 + 0.4 * hash(cell + 2.3));
+    }
   }
-  float edge = 8.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 g = vec2(float(i), float(j));
-    vec2 o = hash2(ip + g + uSeed);
-    vec2 r = g + o - fp;
-    if (dot(best - r, best - r) > 0.0001) edge = min(edge, dot(0.5 * (best + r), normalize(r - best)));
-  }
-  float id = hash(bestCell + uSeed * 3.0);
-  // each stone is a rounded dome: the normal tilts toward the edges
-  vec2 dc = -best;
-  float rr = length(dc);
-  float bevel = smoothstep(0.02, 0.32, edge);
-  vec3 n = normalize(vec3(dc * (1.0 - bevel) * 2.2 + (vec2(noise(w / 6.0), noise(w / 6.0 + 9.0)) - 0.5) * 0.5, 1.0));
-  vec3 L = normalize(vec3(-0.3, 0.85, 0.55));
-  float diff = clamp(dot(n, L), 0.0, 1.0);
+  vec3 stoneShaded = mix(mix(stoneCol, uDark, 0.45), mix(stoneCol, uRim, 0.25), lit);
+  vec3 col = mix(earth, stoneShaded, stone * uStone);
+  // a soft dark rim under each stone where it sits in the earth
+  col *= 1.0 - 0.18 * smoothstep(0.0, 1.0, stone) * (1.0 - lit) * uStone;
 
-  // per-stone colour, with mottling, speckle and the occasional darker or paler stone
-  vec3 stoneCol = mix(uBase, uLit, 0.2 + 0.5 * id);
-  stoneCol = mix(stoneCol, uDark, 0.45 * step(0.82, hash(bestCell + 4.7)));
-  stoneCol *= 0.82 + 0.36 * fbm(w / 16.0 + uSeed);
-  stoneCol *= 0.94 + 0.12 * noise(w * 0.8);
-  vec3 col = stoneCol * (0.45 + 0.85 * diff);
-  // light catching the upper lip of each stone
-  col += uRim * 0.22 * (1.0 - bevel) * smoothstep(0.0, 0.4, n.y) * uStone;
-  // crevices between the stones: deep and soft
-  float crev = smoothstep(0.008, 0.05, edge);
-  // soft occlusion gathering toward each seam, then a thin dark seam itself
-  col *= mix(1.0, mix(0.72, 1.0, smoothstep(0.0, 0.22, edge)), uStone);
-  col = mix(mix(uDark, uBase, 0.25), col, mix(1.0, 0.25 + 0.75 * crev, uStone));
-  // faint sediment bands running across
-  float band = fbm(vec2(w.x / 320.0, w.y / 36.0 + fbm(w / 180.0) * 2.0) + uSeed);
-  col *= 1.0 - 0.18 * smoothstep(0.55, 0.72, band);
+  // ---- brush texture: short horizontal strokes of nearby tone
+  float stroke = noise(vec2(w.x / 18.0, w.y / 5.0) + seed) - 0.5;
+  col *= 1.0 + 0.09 * stroke;
 
-  // moss, sand or snow settling on upward faces near the top, thinning with depth
-  float reach = 26.0 + 50.0 * fbm(vec2(w.x / 70.0, uSeed));
-  float zone = 1.0 - smoothstep(reach * 0.4, reach, depth);
-  float settle = smoothstep(0.42, 0.62, fbm(w / 22.0 + 11.0) * 0.7 + n.y * 0.45 + zone * 0.35);
-  float moss = zone * settle * uMoss2 * crev;
-  col = mix(col, mix(uMossDark, uMoss, diff), moss);
-  // a soft darkening deeper down (the shadow overlay does the rest)
-  col *= 1.0 - 0.25 * smoothstep(40.0, 260.0, depth);
+  // ---- moss and roots creeping down from the surface, thinning with depth
+  float reach = 22.0 + 40.0 * fbm(vec2(w.x / 60.0, seed));
+  float zone = 1.0 - smoothstep(reach * 0.5, reach, depth);
+  float drip = smoothstep(0.55, 0.75, fbm(vec2(w.x / 14.0, depth / 30.0) + seed)) * (1.0 - smoothstep(0.0, 90.0, depth));
+  float moss = clamp(zone + drip * 0.8, 0.0, 1.0) * uMoss2;
+  col = mix(col, mix(uMossDark, uMoss, 0.35 + 0.5 * step(0.5, fbm(w / 20.0))), moss);
+
+  // ---- the earth sinks into shadow and the world's haze colour further down
+  col *= 1.0 - 0.2 * smoothstep(30.0, 220.0, depth);
+  col = mix(col, uShadow, uShadowAmt * smoothstep(50.0, 420.0, depth));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -107,7 +137,11 @@ export interface RockPalette {
 const base = new Map<string, THREE.ShaderMaterial>();
 
 /** A rock material for one body of ground whose walkable top is at world y = `top`. */
-export function rockMaterial(pal: RockPalette, top: number, seed: number, opts: { scale?: number; moss?: number; stone?: number } = {}): THREE.ShaderMaterial {
+export function rockMaterial(
+  pal: RockPalette,
+  seed: number,
+  opts: { scale?: number; moss?: number; stone?: number; shadow?: string; shadowAmt?: number } = {},
+): THREE.ShaderMaterial {
   const key = JSON.stringify(pal);
   let m = base.get(key);
   if (!m) {
@@ -119,7 +153,8 @@ export function rockMaterial(pal: RockPalette, top: number, seed: number, opts: 
         uRim: { value: new THREE.Color(pal.rim) },
         uMoss: { value: new THREE.Color(pal.moss) },
         uMossDark: { value: new THREE.Color(pal.mossDark) },
-        uTop: { value: 0 },
+        uShadow: { value: new THREE.Color(0) },
+        uShadowAmt: { value: 0 },
         uSeed: { value: 0 },
         uScale: { value: 1 },
         uMoss2: { value: 1 },
@@ -134,10 +169,100 @@ export function rockMaterial(pal: RockPalette, top: number, seed: number, opts: 
     base.set(key, m);
   }
   const c = m.clone();
-  c.uniforms.uTop.value = top;
+  c.uniforms.uShadow.value = new THREE.Color(opts.shadow ?? '#000000');
+  c.uniforms.uShadowAmt.value = opts.shadowAmt ?? 0;
   c.uniforms.uSeed.value = (seed % 97) * 0.37;
   c.uniforms.uScale.value = opts.scale ?? 1;
   c.uniforms.uMoss2.value = opts.moss ?? 1;
   c.uniforms.uStone.value = opts.stone ?? 1;
   return c;
+}
+
+/**
+ * A mesh of earth under a surface line: columns from each surface point down to `depth` below it.
+ * Each vertex carries the surface height above it, so the shader knows how deep every pixel is.
+ */
+/**
+ * `ragged`: for floating lands, sag the underside below `floor` in an uneven, rocky line and round
+ * it up into the top at both ends, so an island reads as a lump of earth rather than a slab.
+ */
+export function earthGeometry(pts: [number, number][], depth: number, step = 24, floor?: number, ragged?: { amp: number; seed: number }): THREE.BufferGeometry {
+  // resample so long straight runs still get enough columns for the depth to interpolate well
+  const cols: [number, number][] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    if (x1 - x0 < 0.5) {
+      cols.push([x0, y0]);
+      continue;
+    }
+    const n = Math.max(1, Math.ceil((x1 - x0) / step));
+    for (let k = 0; k < n; k++) cols.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+  }
+  cols.push(pts[pts.length - 1]);
+  const bottom = floor ?? Math.min(...pts.map((p) => p[1])) - depth;
+  const pos: number[] = [];
+  const top: number[] = [];
+  const idx: number[] = [];
+  const xa = cols[0][0];
+  const xb = cols[cols.length - 1][0];
+  const under = (x: number, y: number): number => {
+    if (!ragged || floor === undefined) return bottom;
+    const k = ragged.seed;
+    const n = 0.55 + 0.25 * Math.sin(x * 0.011 + k) + 0.15 * Math.sin(x * 0.037 + k * 2.3) + 0.05 * Math.sin(x * 0.13 + k * 0.7);
+    const b = floor - ragged.amp * n;
+    // round the ends up into the top: a quarter-ellipse over the last stretch
+    const R = Math.min(90, (xb - xa) / 3);
+    const d = Math.min(x - xa, xb - x);
+    if (d >= R) return b;
+    const t = Math.sqrt(1 - Math.pow(1 - d / R, 2));
+    return y - 10 - (y - 10 - b) * t;
+  };
+  cols.forEach(([x, y], i) => {
+    pos.push(x, y, 0, x, under(x, y), 0);
+    top.push(y, y);
+    if (i > 0) {
+      const a = (i - 1) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aTop', new THREE.Float32BufferAttribute(top, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/**
+ * A ribbon following a surface line: `above` units over it to `below` under it, textured with a
+ * horizontally tiling strip (u in world units / tileW). Grass and rims hang along slopes this way.
+ */
+/** `wobble` (0..1) lets the depth below the line wander along its length, so a grass edge reads as clumps, not a ruled band. */
+export function ribbonGeometry(pts: [number, number][], above: number, below: number, tileW: number, step = 16, wobble = 0): THREE.BufferGeometry {
+  const cols: [number, number][] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    if (x1 - x0 < 0.5) continue;
+    const n = Math.max(1, Math.ceil((x1 - x0) / step));
+    for (let k = 0; k < n; k++) cols.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+  }
+  cols.push(pts[pts.length - 1]);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  cols.forEach(([x, y], i) => {
+    const k = 1 + wobble * (0.55 * Math.sin(x * 0.013) + 0.3 * Math.sin(x * 0.041 + 1.7) + 0.15 * Math.sin(x * 0.11 + 0.4));
+    pos.push(x, y + above, 0, x, y - below * k, 0);
+    uv.push(x / tileW, 1, x / tileW, 0);
+    if (i > 0) {
+      const a = (i - 1) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
 }

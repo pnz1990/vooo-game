@@ -9,6 +9,7 @@ import { createEnemy, updateEnemies } from './enemies';
 import { createBoss, updateBosses } from './bosses';
 import { updateBarrelSpawners, updateExplosions, updateProjectiles } from './projectiles';
 import { interactions, updateArena, updateCheckpoints, updateContainer } from './interactions';
+import { featureColliders, initFeatures, updateFeatures } from './features';
 import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot } from './items';
 import { settlePlayer, updatePlayer } from './player';
 import {
@@ -115,6 +116,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     cutscene: null,
     containerAvailable: opts.containerAvailable ?? true,
     ...initItems(level, abilities),
+    ...initFeatures(level),
     pebbles: [],
     fireCooldown: 0,
     prevFire: false,
@@ -183,6 +185,7 @@ export class World implements CollisionWorld {
       if (s.crumbles[i].stage === 'fallen') return;
       d.push({ id: def.id, kind: 'crumble', x: def.x, y: def.y, w: def.w, h: def.h, oneway: true, surfaceVx: 0 });
     });
+    featureColliders(this, d);
     // cloud bridges summoned by bells
     this.level.bells.forEach((def, i) => {
       if (!s.bells[i].rung) return;
@@ -443,6 +446,7 @@ export class World implements CollisionWorld {
     this.updateCrumbles();
     this.rebuildDynamic();
     updatePlayer(this, input);
+    updateFeatures(this, input.down);
     updateEnemies(this);
     updateBosses(this);
     updateBarrelSpawners(this);

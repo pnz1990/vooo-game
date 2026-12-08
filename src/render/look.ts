@@ -44,10 +44,10 @@ export const LOOKS: Record<ThemeId, Look> = {
     rayColor: '#fff2c0',
     rayCount: 5,
     raySource: [0.62, 1.35],
-    haze: '#d8ecc8',
+    haze: '#d4e6f2',
     hazeFar: 0.12,
-    mist: 0.3,
-    mistColor: '#eef6dc',
+    mist: 0.22,
+    mistColor: '#eef4f4',
     shadow: '#0c1c1a',
     rim: '#fff2c0',
     rimStrength: 0.7,
@@ -58,7 +58,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     bokeh: 0.9,
     bokehColor: '#f0ffc0',
     foreground: 'meadow',
-    canopy: { shadow: '#071614', lit: '#5a8a4a' },
+    // (no dark canopy framing the top: the meadow is open to the sky)
   },
   ridge: {
     rays: 0.55,

@@ -5,6 +5,9 @@ import { getLevel, LEVEL_COUNT } from '../../src/sim/levels';
 import { WORLDS } from '../../src/overworld/layout';
 import { tapeInputs } from '../bot/tape';
 
+/** Sim steps per rendered frame: rendering is the slow part under the software GPU. */
+const tapeSpeed = (t: { frames: number }) => (t.frames > 10_000 ? 120 : 30);
+
 // The same solver tapes that prove each level is beatable in the unit-test sim are replayed inside the
 // real browser build. The browser must reach the flag without taking a hit and produce exactly the same
 // score as the Node simulation: proof that the shipped game runs the tested physics frame for frame.
@@ -12,6 +15,8 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
   test(`level ${level}: solver tape completes in the browser, identical to the sim`, async ({ page }) => {
     const errors = watchErrors(page);
     const tape = loadTape(level);
+    // long levels (Berry Island is ~90k units) run more sim steps per rendered frame, and get longer
+    test.setTimeout(tape.frames > 10_000 ? 420_000 : 180_000);
 
     const w = new World(getLevel(level));
     for (const f of tapeInputs(tape)) w.step(f);
@@ -22,7 +27,7 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
     expect(expected.maxHearts).toBe(getLevel(level).bosses.length ? 4 : 3);
 
     await boot(page);
-    const result = await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), tape);
+    const result = await page.evaluate(([t, sp]) => window.__VOOO__!.runTape(t, sp), [tape, tapeSpeed(tape)] as const);
     expect(result).toMatchObject({ level, frames: tape.frames, ...expected });
 
     // the level-complete screen follows, with the right numbers on it
@@ -55,8 +60,10 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
 
 test('completing a level opens the next world on the map, and Vooo walks there to play it', async ({ page }) => {
   const errors = watchErrors(page);
+  const tape = loadTape(1);
+  test.setTimeout(tape.frames > 10_000 ? 420_000 : 180_000);
   await boot(page);
-  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(1));
+  await page.evaluate(([t, sp]) => window.__VOOO__!.runTape(t, sp), [tape, tapeSpeed(tape)] as const);
   await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await page.locator('[data-screen=complete] .btn.primary').click();
   // back on the map: Berry Island is cleared and the volcano has just opened

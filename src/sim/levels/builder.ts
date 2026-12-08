@@ -46,9 +46,15 @@ export class LevelBuilder {
       coins: [],
       hearts: [],
       starSeeds: [],
+      lands: [],
+      caves: [],
       checkpoints: [],
       chests: [],
       bells: [],
+      burrows: [],
+      updrafts: [],
+      switches: [],
+      stoneGates: [],
       bosses: [],
       arena: { x0: meta.length - 1200, x1: meta.length - 300, respawnX: meta.length - 1100 },
       goal: { x: meta.length - 160, y: 0 },
@@ -82,6 +88,35 @@ export class LevelBuilder {
         else this.pit(x1, next[0]);
       }
     });
+    return this;
+  }
+
+  /**
+   * Irregular ground: a landmass whose surface runs through the points (x, top), left to right.
+   * Gentle stretches are walked, steep ones (over ~45°) are climbed by jumping, and a vertical step
+   * (two points with the same x) is a cliff. Each stretch is a sloped collider down to the depths,
+   * or, given `bottom`, down to a flat underside: a floating land with a cave beneath it.
+   */
+  land(pts: [number, number][], bottom?: number): this {
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] < pts[i - 1][0]) throw new Error(`land points must run left to right (at ${pts[i][0]})`);
+    this.def.lands.push({ pts: pts.map((p) => [p[0], p[1]] as [number, number]), ...(bottom !== undefined ? { bottom } : {}) });
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, y0] = pts[i];
+      const [x1, y1] = pts[i + 1];
+      if (x1 - x0 < 0.5) continue;
+      const base = bottom ?? Math.min(y0, y1, 0) - GROUND_DEPTH;
+      if (bottom !== undefined && Math.min(y0, y1) <= bottom) throw new Error(`floating land dips below its underside at ${x0}`);
+      const c = this.collider('ground', x0, base, x1 - x0, Math.max(y0, y1) - base);
+      c.slope = [y0, y1];
+      c.land = true;
+      if (bottom !== undefined) c.floating = true;
+    }
+    return this;
+  }
+
+  /** Mark an enclosed cave from x0 to x1 under a roof at `roof` (drawn dark inside). */
+  cave(x0: number, x1: number, roof: number): this {
+    this.def.caves.push({ x0, x1, roof });
     return this;
   }
 
@@ -217,6 +252,27 @@ export class LevelBuilder {
   /** A treasure chest standing on the ground at y. */
   chest(x: number, y = 0, contents: { item?: ItemId; coins?: number; heart?: boolean } = {}): this {
     this.def.chests.push({ id: this.nextId++, x, y, item: contents.item ?? null, coins: contents.coins ?? (contents.item ? 0 : 10), heart: !!contents.heart });
+    return this;
+  }
+
+  /** Two linked hollow logs: press down at one, come out of the other (both ways). */
+  burrows(ax: number, ay: number, bx: number, by: number): this {
+    const i = this.def.burrows.length;
+    this.def.burrows.push({ id: this.nextId++, x: ax, y: ay, to: i + 1 }, { id: this.nextId++, x: bx, y: by, to: i });
+    return this;
+  }
+
+  /** A giant flower at (x, ground) breathing a column of rising air `height` tall. */
+  updraft(x: number, ground: number, height: number, w = 110): this {
+    this.def.updrafts.push({ x: x - w / 2, y: ground, w, h: height });
+    return this;
+  }
+
+  /** A seed switch on the surface at (x, y) and the stone gate it opens (x, base, w, h). */
+  switchGate(sx: number, sy: number, gx: number, gBase: number, gw: number, gh: number): this {
+    const gi = this.def.stoneGates.length;
+    this.def.stoneGates.push({ id: this.nextId++, x: gx, y: gBase, w: gw, h: gh });
+    this.def.switches.push({ id: this.nextId++, x: sx, y: sy, gates: [gi] });
     return this;
   }
 

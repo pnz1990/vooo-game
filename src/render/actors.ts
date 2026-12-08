@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { World } from '../sim/world';
 import type { BossState, EnemyState, PlayerState, ProjectileState, SimEvent } from '../sim/types';
-import { surfaceBelow } from '../sim/collision';
+import { surfaceBelow, topAt } from '../sim/collision';
 import { Sprite2D, TextureCache } from './sprite';
 import { paintCape, paintForearm, paintHead, paintShin, paintThigh, paintTorsoSide, paintUpperArm, type HeroFace } from './art/hero';
 import * as F from './art/fruits';
@@ -524,7 +524,7 @@ export class HeroView {
     // ---------------------------------------------------------------- shadow
     const surf = this.death ? null : surfaceBelow(world, x, y + 2, 600);
     if (surf) {
-      const top = surf.y + surf.h;
+      const top = topAt(surf, x);
       const h = Math.max(0, y - top);
       const k = Math.max(0, 1 - h / 260);
       this.shadow.visible = k > 0.02;
@@ -804,7 +804,7 @@ class EnemyView {
       this.shadow.visible = false;
       return;
     }
-    const top = surf.y + surf.h;
+    const top = topAt(surf, x);
     const k = Math.max(0, 1 - (y - top) / 200);
     this.shadow.visible = true;
     this.shadow.position.set(x, top + 1, 3.2);
@@ -995,7 +995,7 @@ class BossView {
 
     const surf = surfaceBelow(world, x, y + 2, 600);
     if (surf) {
-      const top = surf.y + surf.h;
+      const top = topAt(surf, x);
       const k = Math.max(0, 1 - (y - top) / 400);
       this.shadow.visible = true;
       this.shadow.position.set(x, top + 2, 3.3);
@@ -1184,7 +1184,7 @@ class ProjectileView {
       this.marker.visible = showMarker && !!surf;
       if (surf) {
         const pulse = 1 + Math.sin(time * 18) * 0.1;
-        this.marker.position.set(p.targetX, surf.y + surf.h + 2, 1.2);
+        this.marker.position.set(p.targetX, topAt(surf, p.targetX) + 2, 1.2);
         this.marker.scale.setScalar(pulse);
       }
     }

@@ -22,7 +22,7 @@ export interface Theme {
 export const THEMES: Record<ThemeId, Theme> = {
   meadow: {
     id: 'meadow',
-    sky: ['#3f6e62', '#a6cca8', '#f4f2d0'],
+    sky: ['#4a86cc', '#9cc6ea', '#f2eedc'],
     celestial: { kind: 'sun', x: 0.62, y: 0.74, r: 22, color: '#fffbe6', glow: '#fff0b8' },
     stars: 0,
     fog: '#bfe6ff',

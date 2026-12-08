@@ -3,6 +3,7 @@
 // knockback. Explicit boxes only; no mesh collision.
 import { DT, PHYS, WORLD } from './constants';
 import { moveBody, overlaps, surfaceBelow } from './collision';
+import { applyUpdraft } from './features';
 import type { World } from './world';
 import type { InputFrame, PlayerState, Rect } from './types';
 
@@ -197,11 +198,14 @@ export function updatePlayer(w: World, input: InputFrame): void {
     if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
     p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
   }
+  applyUpdraft(w, p);
 
   // ---- move
   const wasGrounded = p.grounded;
   const fallSpeed = -p.vy;
-  const res = moveBody(w, p, p.vx * DT + carryX, p.vy * DT, { dropThrough: p.dropTimer > 0 }, p.vy > 0 ? PHYS.cornerCorrection : 0);
+  // walking downhill: stay on the ground rather than skipping off it
+  const snapDown = wasGrounded && p.vy <= 0 && !p.swimming ? 4 + Math.abs(p.vx * DT + carryX) * 1.6 : 0;
+  const res = moveBody(w, p, p.vx * DT + carryX, p.vy * DT, { dropThrough: p.dropTimer > 0, snapDown }, p.vy > 0 ? PHYS.cornerCorrection : 0);
   if ((res.hitLeft && p.vx < 0) || (res.hitRight && p.vx > 0)) p.vx = 0;
   if (res.hitCeiling && p.vy > 0) p.vy = 0;
   if (res.landed && res.ground?.kind === 'bouncy' && !wasGrounded) {

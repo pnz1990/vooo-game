@@ -161,7 +161,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       const len2 = dx * dx + dy * dy || 1;
       const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
       const d = Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
-      const v = cum[i] + t * Math.sqrt(len2) - d * 0.5;
+      // straying a little is free-ish; wandering far off (into a dead-end pocket under the route) is not
+      const v = cum[i] + t * Math.sqrt(len2) - d * 0.5 - Math.max(0, d - 140) * 2.5;
       if (v > best) best = v;
     }
     // past the end of the route: carry on to the right
@@ -182,7 +183,12 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     // height breaks ties on land; under the sea, cruising at mid depth does (caves open low down)
     const tie = route ? 0 : level.water !== null ? -Math.abs(p.y - 150) * 0.04 : p.y * 0.02;
     const cx = p.x + p.w / 2;
-    if (s.arenaCleared && hasBosses) return 4e6 + p.x + tie;
+    if (s.arenaCleared && hasBosses) {
+      // the flag waits for the boss's Heart Container: fetch it first
+      const c = s.container;
+      if (c && !c.taken) return 4e6 - Math.abs(cx - c.x) - Math.abs(p.y + p.h / 2 - c.y);
+      return 4e6 + 5000 + p.x + tie;
+    }
     if (!hasBosses) return 4e6 + progress(cx, p.y) + tie + gear;
     if (!s.arenaActive) return progress(cx, p.y) + tie + gear;
     const removed = hpRemoved(s);
@@ -277,7 +283,12 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         recordDeath('pit', w.s.player.x);
         continue;
       }
-      out.push({ w, trace: { parent: node.trace, masks }, score: score(w), bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y) / bucketW) });
+      out.push({
+        w,
+        trace: { parent: node.trace, masks },
+        score: score(w),
+        bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y) / bucketW),
+      });
     }
   }
 

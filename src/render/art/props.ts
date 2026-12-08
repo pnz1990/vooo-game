@@ -1,80 +1,80 @@
 import type { SignDef } from '../../sim/types';
-import {
-  OUTLINE,
-  ellipse,
-  fillOutline,
-  gloss,
-  heartPath,
-  linear,
-  makeCanvas,
-  paintWorld,
-  radial,
-  roundRect,
-  shade,
-  starPath,
-  type Ctx,
-} from '../paint';
+import { OUTLINE, ellipse, fillOutline, gloss, heartPath, linear, makeCanvas, mix, paintWorld, radial, roundRect, shade, starPath, type Ctx } from '../paint';
+import { cel, ellipsePath, glint, inkLine, tones } from './cel';
 
 /**
- * A gem: a double-pointed crystal with uneven facets and a light inside. It turns by scaling X.
- * Canvas 28 x 28 world units. Painted soft, without a black outline, so it reads as light.
+ * A gem: a double-pointed crystal cut in flat facets (light, body, shadow), drawn with an ink line
+ * in its own deep colour and one crisp glint. It turns by scaling X. Canvas 28 x 28 world units.
  */
 export function paintGem(color = '#5ef0b4'): HTMLCanvasElement {
   return paintWorld(28, 28, (ctx) => {
     const c = color;
-    // outline points: tall upper point, shorter lower point, slightly asymmetric shoulders
-    const top: [number, number] = [14.6, 1.5];
-    const bot: [number, number] = [13.6, 26.5];
-    const l: [number, number] = [6.2, 12.5];
-    const r: [number, number] = [21.6, 11.2];
-    const lm: [number, number] = [8.2, 17.5];
-    const rm: [number, number] = [20.2, 17];
-    const face = (pts: [number, number][], fill: string | CanvasGradient) => {
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
+    const top: [number, number] = [14.6, 2.2];
+    const bot: [number, number] = [13.6, 25.8];
+    const l: [number, number] = [6.6, 12.5];
+    const r: [number, number] = [21.2, 11.4];
+    const lm: [number, number] = [8.4, 17.3];
+    const rm: [number, number] = [19.8, 16.9];
+    const m1: [number, number] = [12.4, 13.2];
+    const m2: [number, number] = [16.2, 12.6];
+    const poly = (pts: [number, number][]) => {
+      const p = new Path2D();
+      pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      p.closePath();
+      return p;
     };
-    // soft halo
-    const halo = ctx.createRadialGradient(14, 14, 1, 14, 14, 14);
-    halo.addColorStop(0, shade(c, 0.4, 0.5));
-    halo.addColorStop(1, shade(c, 0, 0));
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, 28, 28);
-    // facets: lit upper-left, deep lower-right
-    face([top, l, [12.4, 13.4]], shade(c, 0.55));
-    face([top, [12.4, 13.4], [16.2, 12.6], r], shade(c, 0.25));
-    face([l, lm, [12.4, 13.4]], shade(c, 0.05));
-    face([[12.4, 13.4], lm, bot, [16.2, 12.6]], linear(ctx, 0, 12, 0, 27, [[0, shade(c, 0.1)], [1, shade(c, -0.45)]]));
-    face([[16.2, 12.6], bot, rm, r], shade(c, -0.3));
-    // the light inside
-    const core = ctx.createRadialGradient(13.6, 13, 0.5, 13.6, 13, 6);
-    core.addColorStop(0, 'rgba(255,255,255,0.95)');
-    core.addColorStop(0.4, shade(c, 0.6, 0.5));
-    core.addColorStop(1, shade(c, 0.3, 0));
-    ctx.fillStyle = core;
-    ctx.fillRect(6, 6, 16, 16);
-    // a fine bright edge on the upper facets
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(l[0], l[1]);
-    ctx.lineTo(top[0], top[1]);
-    ctx.lineTo(r[0], r[1]);
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(11.2, 7.6, 1.2, 2.6, 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    const ink = mix(shade(c, -0.62), '#102040', 0.3);
+    const outline = poly([top, r, rm, bot, lm, l]);
+    // the facets: flat tones, lightest up-left, deepest down-right
+    for (const [pts, col] of [
+      [[top, l, m1], mix(shade(c, 0.5), '#ffffff', 0.25)],
+      [[top, m1, m2, r], shade(c, 0.2)],
+      [[l, lm, m1], shade(c, 0.05)],
+      [[m1, lm, bot, m2], shade(c, -0.12)],
+      [[m2, bot, rm, r], mix(shade(c, -0.38), '#3a3a8a', 0.2)],
+    ] as [[number, number][], string][]) {
+      ctx.fillStyle = col;
+      ctx.fill(poly(pts));
+    }
+    // facet edges in a lighter line, the silhouette in ink
+    ctx.strokeStyle = mix(shade(c, 0.5), '#ffffff', 0.4);
+    ctx.lineWidth = 0.6;
+    ctx.lineJoin = 'round';
+    for (const [a, b] of [
+      [l, m1],
+      [m1, m2],
+      [m2, r],
+      [m1, lm],
+      [m2, bot],
+      [top, m1],
+    ] as [[number, number], [number, number]][]) {
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
+    ctx.stroke(outline);
+    glint(ctx, 11, 8, 1.1, 2.6, 0.5);
   });
 }
 
 export function paintHeartPickup(): HTMLCanvasElement {
   return paintWorld(36, 34, (ctx) => {
-    heartPath(ctx, 18, 3, 30);
-    fillOutline(ctx, radial(ctx, 12, 10, 1, 26, [[0, '#ff9aa8'], [0.5, '#ff3b5c'], [1, '#b0102e']]), OUTLINE, 2);
-    gloss(ctx, 11, 10, 5, 3, -0.6, 0.8);
+    // a Path2D has the same path methods as a context, so the shared outline draws straight into it
+    const p = new Path2D();
+    heartPath(Object.assign(p, { beginPath() {} }) as unknown as Ctx, 18, 3, 30);
+    cel(
+      ctx,
+      p,
+      18,
+      16,
+      30,
+      { light: '#ff8a9a', mid: '#f0304e', dark: '#a8184a', ink: '#5a0a28' },
+      { line: 1.8, shadow: 0.2, light: 0.14, texture: 0.3, seed: 5 },
+    );
+    glint(ctx, 11, 10, 3.4, 1.8, -0.6);
   });
 }
 
@@ -84,46 +84,53 @@ export function paintHeartPickup(): HTMLCanvasElement {
  */
 export function paintStarSeed(): HTMLCanvasElement {
   return paintWorld(40, 44, (ctx) => {
-    // the husk: an almond, warm gold to amber, softly shaded
-    ctx.beginPath();
-    ctx.moveTo(20, 13);
-    ctx.bezierCurveTo(30, 17, 31, 33, 20, 40);
-    ctx.bezierCurveTo(9, 33, 10, 17, 20, 13);
-    ctx.fillStyle = radial(ctx, 16, 22, 1, 20, [[0, '#fff4c8'], [0.45, '#f2c66a'], [1, '#a86a2a']]);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(110,60,20,0.55)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // the seam splitting open, light spilling out of it
-    ctx.beginPath();
-    ctx.moveTo(20, 15);
-    ctx.quadraticCurveTo(22.5, 26, 20, 38);
-    ctx.strokeStyle = '#fffbe8';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    // fine ribs on the husk
-    ctx.strokeStyle = 'rgba(140,80,30,0.35)';
-    ctx.lineWidth = 0.7;
-    for (const k of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(20 + k * 3, 16);
-      ctx.quadraticCurveTo(20 + k * 8, 27, 20 + k * 3.5, 37);
-      ctx.stroke();
-    }
-    gloss(ctx, 16.5, 22, 2.4, 4.5, 0.2, 0.75);
+    const ink = '#5a3414';
     // two curled leaves at the top
+    const leafT = tones('#6ac050', { warm: '#fff8a0', ink: '#1e4a28' });
     for (const k of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(20, 14);
-      ctx.quadraticCurveTo(20 + k * 4, 6, 20 + k * 10, 8);
-      ctx.quadraticCurveTo(20 + k * 6, 13, 20, 14);
-      ctx.fillStyle = linear(ctx, 20, 6, 20, 14, [[0, '#b8f08a'], [1, '#4a9a4a']]);
-      ctx.fill();
+      const lp = new Path2D();
+      lp.moveTo(20, 14);
+      lp.quadraticCurveTo(20 + k * 4, 6, 20 + k * 10, 8);
+      lp.quadraticCurveTo(20 + k * 6, 13, 20, 14);
+      cel(ctx, lp, 20 + k * 5, 10, 8, leafT, { line: 0.9, texture: 0, shadow: 0.3, light: 0.2 });
     }
+    // the husk: an almond in three flat golds
+    const husk = new Path2D();
+    husk.moveTo(20, 13);
+    husk.bezierCurveTo(30, 17, 31, 33, 20, 40);
+    husk.bezierCurveTo(9, 33, 10, 17, 20, 13);
+    cel(ctx, husk, 20, 26, 20, { light: '#fff0b0', mid: '#f0c060', dark: '#b8783a', ink }, { line: 1.2, shadow: 0.24, light: 0.16, texture: 0.3, seed: 9 });
+    // ribs
+    for (const k of [-1, 1])
+      inkLine(
+        ctx,
+        [
+          [20 + k * 3, 16],
+          [20 + k * 6.5, 27],
+          [20 + k * 3.5, 37],
+        ],
+        'rgba(120,70,30,0.5)',
+        0.7,
+      );
+    // the seam splitting open, light spilling out
+    inkLine(
+      ctx,
+      [
+        [20, 15],
+        [21.6, 26],
+        [20, 38],
+      ],
+      '#fffbe8',
+      1.6,
+    );
+    glint(ctx, 16, 21, 1.4, 3, 0.2);
     // the star of light it is sprouting
     starPath(ctx, 20, 7, 5.5, 0.42, 4, 0);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.strokeStyle = '#ffd860';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
   });
 }
 
@@ -133,12 +140,33 @@ export function paintSign(icon: SignDef['icon'], theme: string): HTMLCanvasEleme
   return paintWorld(54, 62, (ctx) => {
     // post
     roundRect(ctx, 23, 30, 8, 32, 2);
-    fillOutline(ctx, metal ? linear(ctx, 23, 0, 31, 0, [[0, '#8a96a8'], [1, '#4a5466']]) : linear(ctx, 23, 0, 31, 0, [[0, '#a8743f'], [1, '#6b4422']]), OUTLINE, 1.6);
+    fillOutline(
+      ctx,
+      metal
+        ? linear(ctx, 23, 0, 31, 0, [
+            [0, '#8a96a8'],
+            [1, '#4a5466'],
+          ])
+        : linear(ctx, 23, 0, 31, 0, [
+            [0, '#a8743f'],
+            [1, '#6b4422'],
+          ]),
+      OUTLINE,
+      1.6,
+    );
     // board
     roundRect(ctx, 3, 3, 48, 34, 6);
     fillOutline(
       ctx,
-      metal ? linear(ctx, 0, 3, 0, 37, [[0, '#ffd84a'], [1, '#e0a10b']]) : linear(ctx, 0, 3, 0, 37, [[0, '#e3b277'], [1, '#b47b43']]),
+      metal
+        ? linear(ctx, 0, 3, 0, 37, [
+            [0, '#ffd84a'],
+            [1, '#e0a10b'],
+          ])
+        : linear(ctx, 0, 3, 0, 37, [
+            [0, '#e3b277'],
+            [1, '#b47b43'],
+          ]),
       OUTLINE,
       2,
     );
@@ -168,7 +196,12 @@ export function paintSign(icon: SignDef['icon'], theme: string): HTMLCanvasEleme
         ctx.lineTo(47, y + 0.5);
         ctx.stroke();
       }
-      for (const [x, y] of [[8, 8], [46, 8], [8, 32], [46, 32]]) {
+      for (const [x, y] of [
+        [8, 8],
+        [46, 8],
+        [8, 32],
+        [46, 32],
+      ]) {
         ellipse(ctx, x, y, 1.3, 1.3);
         ctx.fillStyle = '#5a3a1a';
         ctx.fill();
@@ -342,7 +375,11 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
       ctx.lineTo(x + 1, y);
       ctx.lineTo(x - 1, y + 5);
       ctx.stroke();
-      for (const [dx, dy] of [[-8, 10], [0, 12], [7, 9]]) {
+      for (const [dx, dy] of [
+        [-8, 10],
+        [0, 12],
+        [7, 9],
+      ]) {
         roundRect(ctx, x + dx - 2, y + dy - 1, 4, 3, 1);
         ctx.fill();
       }
@@ -383,9 +420,26 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
 export function paintFlagPole(): HTMLCanvasElement {
   return paintWorld(20, 260, (ctx) => {
     roundRect(ctx, 6, 10, 8, 244, 3);
-    fillOutline(ctx, linear(ctx, 6, 0, 14, 0, [[0, '#f4f7ff'], [0.5, '#b8c4d8'], [1, '#7a869c']]), OUTLINE, 1.6);
+    fillOutline(
+      ctx,
+      linear(ctx, 6, 0, 14, 0, [
+        [0, '#f4f7ff'],
+        [0.5, '#b8c4d8'],
+        [1, '#7a869c'],
+      ]),
+      OUTLINE,
+      1.6,
+    );
     ellipse(ctx, 10, 9, 7, 7);
-    fillOutline(ctx, radial(ctx, 8, 7, 0.5, 8, [[0, '#fff6b8'], [1, '#e0a10b']]), OUTLINE, 1.6);
+    fillOutline(
+      ctx,
+      radial(ctx, 8, 7, 0.5, 8, [
+        [0, '#fff6b8'],
+        [1, '#e0a10b'],
+      ]),
+      OUTLINE,
+      1.6,
+    );
     roundRect(ctx, 0, 248, 20, 12, 3);
     fillOutline(ctx, '#7a869c', OUTLINE, 1.6);
   });
@@ -393,7 +447,10 @@ export function paintFlagPole(): HTMLCanvasElement {
 
 export function paintFlagCloth(): HTMLCanvasElement {
   return paintWorld(72, 48, (ctx, w, h) => {
-    ctx.fillStyle = linear(ctx, 0, 0, w, 0, [[0, '#2b5fd9'], [1, '#5b92ff']]);
+    ctx.fillStyle = linear(ctx, 0, 0, w, 0, [
+      [0, '#2b5fd9'],
+      [1, '#5b92ff'],
+    ]);
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#e8392c';
     ctx.fillRect(0, h - 9, w, 9);
@@ -421,11 +478,39 @@ export function paintGate(theme: string): HTMLCanvasElement {
     for (let i = 0; i < 3; i++) {
       const x = 3 + i * 8.5;
       roundRect(ctx, x, 0, 5.5, 300, 2.5);
-      fillOutline(ctx, linear(ctx, x, 0, x + 5.5, 0, metal ? [[0, '#ffd84a'], [1, '#a86a06']] : [[0, '#c9a46a'], [1, '#6b4422']]), OUTLINE, 1.4);
+      fillOutline(
+        ctx,
+        linear(
+          ctx,
+          x,
+          0,
+          x + 5.5,
+          0,
+          metal
+            ? [
+                [0, '#ffd84a'],
+                [1, '#a86a06'],
+              ]
+            : [
+                [0, '#c9a46a'],
+                [1, '#6b4422'],
+              ],
+        ),
+        OUTLINE,
+        1.4,
+      );
     }
     for (const y of [20, 150, 280]) {
       roundRect(ctx, 0, y, 28, 9, 3);
-      fillOutline(ctx, linear(ctx, 0, y, 0, y + 9, [[0, '#9aa6ba'], [1, '#4a5466']]), OUTLINE, 1.4);
+      fillOutline(
+        ctx,
+        linear(ctx, 0, y, 0, y + 9, [
+          [0, '#9aa6ba'],
+          [1, '#4a5466'],
+        ]),
+        OUTLINE,
+        1.4,
+      );
     }
     // spikes on top
     for (let i = 0; i < 3; i++) {
@@ -444,7 +529,16 @@ export function paintGate(theme: string): HTMLCanvasElement {
 export function paintBarrel(): HTMLCanvasElement {
   return paintWorld(36, 36, (ctx) => {
     ellipse(ctx, 18, 18, 16.5, 16.5);
-    fillOutline(ctx, radial(ctx, 13, 12, 2, 22, [[0, '#e0a060'], [0.6, '#b06a2a'], [1, '#6b3a14']]), OUTLINE, 2);
+    fillOutline(
+      ctx,
+      radial(ctx, 13, 12, 2, 22, [
+        [0, '#e0a060'],
+        [0.6, '#b06a2a'],
+        [1, '#6b3a14'],
+      ]),
+      OUTLINE,
+      2,
+    );
     ellipse(ctx, 18, 18, 11, 11);
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#5a5f6e';
@@ -474,7 +568,16 @@ export function paintBarrel(): HTMLCanvasElement {
 export function paintSaw(): HTMLCanvasElement {
   return paintWorld(80, 80, (ctx) => {
     starPath(ctx, 40, 40, 37, 0.8, 16, 0);
-    fillOutline(ctx, radial(ctx, 34, 32, 2, 40, [[0, '#ffffff'], [0.5, '#c8d2e0'], [1, '#7a8698']]), OUTLINE, 2.2);
+    fillOutline(
+      ctx,
+      radial(ctx, 34, 32, 2, 40, [
+        [0, '#ffffff'],
+        [0.5, '#c8d2e0'],
+        [1, '#7a8698'],
+      ]),
+      OUTLINE,
+      2.2,
+    );
     ellipse(ctx, 40, 40, 24, 24);
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = 'rgba(60,70,90,0.5)';
@@ -486,7 +589,15 @@ export function paintSaw(): HTMLCanvasElement {
       ctx.fill();
     }
     ellipse(ctx, 40, 40, 7, 7);
-    fillOutline(ctx, radial(ctx, 38, 38, 0.5, 8, [[0, '#ffe066'], [1, '#c97c06']]), OUTLINE, 1.8);
+    fillOutline(
+      ctx,
+      radial(ctx, 38, 38, 0.5, 8, [
+        [0, '#ffe066'],
+        [1, '#c97c06'],
+      ]),
+      OUTLINE,
+      1.8,
+    );
   });
 }
 
@@ -494,7 +605,15 @@ export function paintSaw(): HTMLCanvasElement {
 export function paintSawHousing(): HTMLCanvasElement {
   return paintWorld(40, 30, (ctx) => {
     roundRect(ctx, 2, 2, 36, 18, 5);
-    fillOutline(ctx, linear(ctx, 0, 2, 0, 20, [[0, '#7a8698'], [1, '#3a4252']]), OUTLINE, 1.8);
+    fillOutline(
+      ctx,
+      linear(ctx, 0, 2, 0, 20, [
+        [0, '#7a8698'],
+        [1, '#3a4252'],
+      ]),
+      OUTLINE,
+      1.8,
+    );
     ctx.save();
     roundRect(ctx, 4, 12, 32, 6, 2);
     ctx.clip();
@@ -517,7 +636,18 @@ export function paintSawHousing(): HTMLCanvasElement {
 export function paintLamp(on: boolean): HTMLCanvasElement {
   return paintWorld(12, 12, (ctx) => {
     ellipse(ctx, 6, 6, 4.5, 4.5);
-    fillOutline(ctx, on ? radial(ctx, 5, 5, 0.5, 5, [[0, '#ffffff'], [0.4, '#ff5a3a'], [1, '#b0101a']]) : '#5a2a2a', OUTLINE, 1.2);
+    fillOutline(
+      ctx,
+      on
+        ? radial(ctx, 5, 5, 0.5, 5, [
+            [0, '#ffffff'],
+            [0.4, '#ff5a3a'],
+            [1, '#b0101a'],
+          ])
+        : '#5a2a2a',
+      OUTLINE,
+      1.2,
+    );
   });
 }
 
@@ -531,7 +661,15 @@ export function paintPeel(): HTMLCanvasElement {
     ctx.quadraticCurveTo(28, 9, 37, 12);
     ctx.quadraticCurveTo(32, 2, 20, 9);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 2, 0, 14, [[0, '#fff27a'], [1, '#e0a10b']]), OUTLINE, 1.4);
+    fillOutline(
+      ctx,
+      linear(ctx, 0, 2, 0, 14, [
+        [0, '#fff27a'],
+        [1, '#e0a10b'],
+      ]),
+      OUTLINE,
+      1.4,
+    );
     ctx.beginPath();
     ctx.moveTo(20, 9);
     ctx.quadraticCurveTo(19, 2, 23, 1);
@@ -553,7 +691,16 @@ export function paintMissile(): HTMLCanvasElement {
     ctx.quadraticCurveTo(22, 12, 30, 20);
     ctx.quadraticCurveTo(14, 22, 4, 14);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 4, 0, 22, [[0, '#fff27a'], [0.5, '#ffd21f'], [1, '#d99a0b']]), OUTLINE, 1.8);
+    fillOutline(
+      ctx,
+      linear(ctx, 0, 4, 0, 22, [
+        [0, '#fff27a'],
+        [0.5, '#ffd21f'],
+        [1, '#d99a0b'],
+      ]),
+      OUTLINE,
+      1.8,
+    );
     ellipse(ctx, 32, 9, 2.4, 2.4);
     ctx.fillStyle = '#6b4a1e';
     ctx.fill();
@@ -574,7 +721,16 @@ export function paintBomb(lit: boolean): HTMLCanvasElement {
     ctx.strokeStyle = '#8a5524';
     ctx.stroke();
     ellipse(ctx, 16, 22, 12, 12);
-    fillOutline(ctx, radial(ctx, 12, 18, 1, 15, [[0, lit ? '#ffb3b3' : '#ff5e6e'], [0.5, lit ? '#ff3030' : '#c4102e'], [1, '#5a0516']]), OUTLINE, 2);
+    fillOutline(
+      ctx,
+      radial(ctx, 12, 18, 1, 15, [
+        [0, lit ? '#ffb3b3' : '#ff5e6e'],
+        [0.5, lit ? '#ff3030' : '#c4102e'],
+        [1, '#5a0516'],
+      ]),
+      OUTLINE,
+      2,
+    );
     gloss(ctx, 11.5, 17, 4, 2, -0.6, 0.8);
     if (lit) {
       starPath(ctx, 24.5, 3, 4, 0.4, 6, 0);
@@ -591,7 +747,11 @@ export function paintParticleAtlas(): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(cell * 8, cell);
   const c = (i: number) => i * cell + cell / 2;
   // soft dot
-  ctx.fillStyle = radial(ctx, c(0), 32, 0, 30, [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillStyle = radial(ctx, c(0), 32, 0, 30, [
+    [0, 'rgba(255,255,255,1)'],
+    [0.4, 'rgba(255,255,255,0.8)'],
+    [1, 'rgba(255,255,255,0)'],
+  ]);
   ctx.fillRect(0, 0, cell, cell);
   // star
   starPath(ctx, c(1), 32, 28, 0.42);
@@ -628,7 +788,11 @@ export function paintParticleAtlas(): HTMLCanvasElement {
   // square (confetti)
   ctx.fillRect(c(6) - 14, 32 - 9, 28, 18);
   // puff
-  ctx.fillStyle = radial(ctx, c(7), 32, 4, 30, [[0, 'rgba(255,255,255,0.95)'], [0.7, 'rgba(255,255,255,0.75)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillStyle = radial(ctx, c(7), 32, 4, 30, [
+    [0, 'rgba(255,255,255,0.95)'],
+    [0.7, 'rgba(255,255,255,0.75)'],
+    [1, 'rgba(255,255,255,0)'],
+  ]);
   ctx.beginPath();
   ctx.arc(c(7), 32, 30, 0, Math.PI * 2);
   ctx.fill();
@@ -638,7 +802,12 @@ export function paintParticleAtlas(): HTMLCanvasElement {
 /** Soft radial glow for lights. */
 export function paintGlow(): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(128, 128);
-  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.55)'], [0.6, 'rgba(255,255,255,0.15)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [
+    [0, 'rgba(255,255,255,1)'],
+    [0.25, 'rgba(255,255,255,0.55)'],
+    [0.6, 'rgba(255,255,255,0.15)'],
+    [1, 'rgba(255,255,255,0)'],
+  ]);
   ctx.fillRect(0, 0, 128, 128);
   return canvas;
 }
@@ -648,7 +817,11 @@ export function paintShadow(): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(128, 32);
   ctx.save();
   ctx.scale(1, 0.25);
-  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(20,10,40,0.6)'], [0.55, 'rgba(20,10,40,0.3)'], [1, 'rgba(20,10,40,0)']]);
+  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [
+    [0, 'rgba(20,10,40,0.6)'],
+    [0.55, 'rgba(20,10,40,0.3)'],
+    [1, 'rgba(20,10,40,0)'],
+  ]);
   ctx.fillRect(0, 0, 128, 128);
   ctx.restore();
   return canvas;
@@ -677,13 +850,31 @@ export function paintHudHeart(full: boolean): HTMLCanvasElement {
   return paintWorld(32, 30, (ctx) => {
     heartPath(ctx, 16, 2.4, 27);
     if (full) {
-      fillOutline(ctx, radial(ctx, 10.5, 9, 1, 24, [[0, '#ffc2cb'], [0.35, '#ff4d6d'], [0.8, '#d01842'], [1, '#8e0a2a']]), OUTLINE, 2.2);
+      fillOutline(
+        ctx,
+        radial(ctx, 10.5, 9, 1, 24, [
+          [0, '#ffc2cb'],
+          [0.35, '#ff4d6d'],
+          [0.8, '#d01842'],
+          [1, '#8e0a2a'],
+        ]),
+        OUTLINE,
+        2.2,
+      );
       gloss(ctx, 10, 9, 4.6, 2.8, -0.6, 0.85);
       ellipse(ctx, 21.5, 17.5, 1.6, 1.6);
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fill();
     } else {
-      fillOutline(ctx, radial(ctx, 16, 16, 1, 18, [[0, 'rgba(70,40,80,0.55)'], [1, 'rgba(30,16,44,0.75)']]), OUTLINE, 2.2);
+      fillOutline(
+        ctx,
+        radial(ctx, 16, 16, 1, 18, [
+          [0, 'rgba(70,40,80,0.55)'],
+          [1, 'rgba(30,16,44,0.75)'],
+        ]),
+        OUTLINE,
+        2.2,
+      );
       heartPath(ctx, 16, 6.6, 18);
       ctx.lineWidth = 1.1;
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
@@ -696,15 +887,38 @@ export function paintHudHeart(full: boolean): HTMLCanvasElement {
 export function paintHeartContainer(): HTMLCanvasElement {
   return paintWorld(64, 60, (ctx) => {
     // halo
-    const halo = radial(ctx, 32, 30, 2, 32, [[0, 'rgba(255,240,180,0.75)'], [0.55, 'rgba(255,190,120,0.25)'], [1, 'rgba(255,190,120,0)']]);
+    const halo = radial(ctx, 32, 30, 2, 32, [
+      [0, 'rgba(255,240,180,0.75)'],
+      [0.55, 'rgba(255,190,120,0.25)'],
+      [1, 'rgba(255,190,120,0)'],
+    ]);
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, 64, 60);
     // gold frame
     heartPath(ctx, 32, 6, 50);
-    fillOutline(ctx, linear(ctx, 0, 6, 0, 56, [[0, '#fff4b0'], [0.4, '#ffcd3c'], [1, '#c27608']]), OUTLINE, 2.4);
+    fillOutline(
+      ctx,
+      linear(ctx, 0, 6, 0, 56, [
+        [0, '#fff4b0'],
+        [0.4, '#ffcd3c'],
+        [1, '#c27608'],
+      ]),
+      OUTLINE,
+      2.4,
+    );
     // ruby core
     heartPath(ctx, 32, 11.5, 38);
-    fillOutline(ctx, radial(ctx, 24, 18, 1, 34, [[0, '#ffd0d8'], [0.3, '#ff4f72'], [0.8, '#c3123c'], [1, '#7a0624']]), '#7a4a06', 1.6);
+    fillOutline(
+      ctx,
+      radial(ctx, 24, 18, 1, 34, [
+        [0, '#ffd0d8'],
+        [0.3, '#ff4f72'],
+        [0.8, '#c3123c'],
+        [1, '#7a0624'],
+      ]),
+      '#7a4a06',
+      1.6,
+    );
     gloss(ctx, 23, 19, 7, 4, -0.6, 0.85);
     // facet glints
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
@@ -721,59 +935,85 @@ export function paintHeartContainer(): HTMLCanvasElement {
  */
 export function paintLantern(lit: boolean): HTMLCanvasElement {
   return paintWorld(48, 96, (ctx) => {
-    // post with a shepherd's-crook curl holding the lantern
-    ctx.beginPath();
-    ctx.moveTo(18, 96);
-    ctx.bezierCurveTo(17, 70, 19, 40, 20, 26);
-    ctx.bezierCurveTo(21, 12, 33, 8, 34, 18);
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
+    const WOOD = { light: '#d8a066', mid: '#a86e3c', dark: '#6a3e2e', ink: '#3a1e14' };
+    const BRASS = { light: '#fff0a0', mid: '#e8b040', dark: '#a8662a', ink: '#4a2a10' };
+    // post with a shepherd's-crook curl holding the lantern: ink line, then two wood tones
+    const post = new Path2D();
+    post.moveTo(18, 96);
+    post.bezierCurveTo(17, 70, 19, 40, 20, 26);
+    post.bezierCurveTo(21, 12, 33, 8, 34, 18);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6.6;
+    ctx.strokeStyle = WOOD.ink;
+    ctx.stroke(post);
     ctx.lineWidth = 4.2;
-    ctx.strokeStyle = linear(ctx, 14, 0, 24, 0, [[0, '#9c6a3a'], [0.5, '#c79058'], [1, '#6d4523']]);
-    ctx.stroke();
+    ctx.strokeStyle = WOOD.mid;
+    ctx.stroke(post);
+    ctx.save();
+    ctx.translate(-1.2, 0);
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = WOOD.light;
+    ctx.stroke(post);
+    ctx.restore();
     // leaf tuft on the post
+    const leafT = tones('#5ab45a', { warm: '#fff8a0', ink: '#1a4428' });
     ctx.save();
     ctx.translate(19, 62);
-    for (const [r, s] of [[-0.9, 1], [-2.3, 0.85]] as [number, number][]) {
+    for (const [r, k] of [
+      [-0.9, 1],
+      [-2.3, 0.85],
+    ] as [number, number][]) {
       ctx.save();
       ctx.rotate(r);
-      ellipse(ctx, 8 * s, 0, 8 * s, 3.4 * s);
-      fillOutline(ctx, linear(ctx, 0, -3, 0, 3, [[0, '#7fdc8a'], [1, '#2f9a5a']]), OUTLINE, 1.2);
+      cel(ctx, ellipsePath(8 * k, 0, 8 * k, 3.4 * k), 8 * k, 0, 7, leafT, { line: 1, texture: 0, shadow: 0.3, light: 0.25 });
       ctx.restore();
     }
     ctx.restore();
     // hanger
-    ctx.beginPath();
-    ctx.moveTo(34, 18);
-    ctx.lineTo(34, 27);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
+    inkLine(
+      ctx,
+      [
+        [34, 18],
+        [34, 27],
+      ],
+      BRASS.ink,
+      1.6,
+    );
     // cap
-    ctx.beginPath();
-    ctx.moveTo(26, 32);
-    ctx.quadraticCurveTo(34, 24, 42, 32);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 25, 0, 33, [[0, '#ffe08a'], [1, '#b87a1c']]), OUTLINE, 1.4);
+    const cap = new Path2D();
+    cap.moveTo(26, 32);
+    cap.quadraticCurveTo(34, 24, 42, 32);
+    cap.closePath();
+    cel(ctx, cap, 34, 29, 10, BRASS, { line: 1.2, texture: 0, shadow: 0.25, light: 0.2 });
     // glass body
-    roundRect(ctx, 27, 32, 14, 20, 5);
+    const glass = new Path2D();
+    glass.roundRect(27, 32, 14, 20, 5);
     if (lit) {
-      fillOutline(ctx, radial(ctx, 34, 42, 1, 13, [[0, '#fffbe0'], [0.35, '#ffd36a'], [0.8, '#ff9a3a'], [1, '#d0602a']]), OUTLINE, 1.4);
-      // flame
-      ctx.beginPath();
-      ctx.moveTo(34, 36);
-      ctx.bezierCurveTo(37.5, 41, 37, 46, 34, 47.5);
-      ctx.bezierCurveTo(31, 46, 30.5, 41, 34, 36);
+      cel(ctx, glass, 34, 42, 14, { light: '#fff8d0', mid: '#ffd060', dark: '#f08a3a', ink: '#6a2a10' }, { line: 1.3, texture: 0, shadow: 0.22, light: 0.3 });
+      const flame = new Path2D();
+      flame.moveTo(34, 36);
+      flame.bezierCurveTo(37.5, 41, 37, 46, 34, 47.5);
+      flame.bezierCurveTo(31, 46, 30.5, 41, 34, 36);
       ctx.fillStyle = '#ffffff';
-      ctx.fill();
+      ctx.fill(flame);
     } else {
-      fillOutline(ctx, linear(ctx, 27, 32, 41, 52, [[0, 'rgba(160,220,255,0.75)'], [1, 'rgba(70,110,170,0.85)']]), OUTLINE, 1.4);
-      gloss(ctx, 31, 37, 2, 4, 0, 0.7);
+      cel(ctx, glass, 34, 42, 14, { light: '#d8f0ff', mid: '#8ab8e0', dark: '#5a6aa8', ink: '#1e2a50' }, { line: 1.3, texture: 0, shadow: 0.25, light: 0.2 });
+      glint(ctx, 31, 37, 1.4, 3.4, 0);
     }
+    // the frame bars
+    inkLine(
+      ctx,
+      [
+        [34, 32],
+        [34, 52],
+      ],
+      BRASS.ink,
+      1,
+    );
     // base
-    roundRect(ctx, 26, 51, 16, 4, 2);
-    fillOutline(ctx, linear(ctx, 0, 51, 0, 55, [[0, '#ffd56a'], [1, '#a8680c']]), OUTLINE, 1.2);
+    const base = new Path2D();
+    base.roundRect(26, 51, 16, 4, 2);
+    cel(ctx, base, 34, 53, 8, BRASS, { line: 1.1, texture: 0, shadow: 0.25, light: 0 });
   });
 }
 
@@ -781,7 +1021,12 @@ export function paintLantern(lit: boolean): HTMLCanvasElement {
 export function paintBubble(): HTMLCanvasElement {
   return paintWorld(100, 100, (ctx) => {
     ellipse(ctx, 50, 50, 47, 47);
-    ctx.fillStyle = radial(ctx, 50, 50, 20, 48, [[0, 'rgba(150,220,255,0.02)'], [0.75, 'rgba(150,220,255,0.10)'], [0.93, 'rgba(200,240,255,0.45)'], [1, 'rgba(220,250,255,0.0)']]);
+    ctx.fillStyle = radial(ctx, 50, 50, 20, 48, [
+      [0, 'rgba(150,220,255,0.02)'],
+      [0.75, 'rgba(150,220,255,0.10)'],
+      [0.93, 'rgba(200,240,255,0.45)'],
+      [1, 'rgba(220,250,255,0.0)'],
+    ]);
     ctx.fill();
     // iridescent rim
     ctx.lineWidth = 2.2;
@@ -810,30 +1055,37 @@ export function paintBubble(): HTMLCanvasElement {
 /** Treasure chest body (no lid). Canvas 64 x 40; the chest stands on y = 40. `royal` is the special-item chest. */
 export function paintChestBody(royal: boolean): HTMLCanvasElement {
   return paintWorld(64, 40, (ctx) => {
-    const wood = royal ? [[0, '#c46a3a'], [1, '#7a3218']] : [[0, '#c98a4a'], [1, '#7f4c22']];
-    roundRect(ctx, 3, 2, 58, 36, 5);
-    fillOutline(ctx, linear(ctx, 0, 2, 0, 38, wood as [number, string][]), OUTLINE, 2.4);
+    const wood = royal
+      ? { light: '#e8905a', mid: '#c0603a', dark: '#7a2e30', ink: '#3a1014' }
+      : { light: '#e0a868', mid: '#b47a44', dark: '#6e4434', ink: '#36200e' };
+    const metal = royal
+      ? { light: '#fff4b0', mid: '#f0c040', dark: '#b0702a', ink: '#4a2a10' }
+      : { light: '#f0f2f8', mid: '#b4b8c8', dark: '#6a6a8a', ink: '#24243a' };
+    const box = new Path2D();
+    box.roundRect(3, 2, 58, 36, 5);
+    cel(ctx, box, 32, 20, 40, wood, { line: 2, shadow: 0.22, light: 0.08, texture: 0.5, seed: royal ? 3 : 4 });
     // planks
-    ctx.strokeStyle = 'rgba(60,25,10,0.35)';
-    ctx.lineWidth = 1.2;
-    for (const y of [14, 26]) {
-      ctx.beginPath();
-      ctx.moveTo(6, y);
-      ctx.lineTo(58, y);
-      ctx.stroke();
-    }
-    // metal bands
-    const metal = royal ? [[0, '#fff3a8'], [0.5, '#ffc93a'], [1, '#b0700a']] : [[0, '#e8e8f0'], [0.5, '#a8acbc'], [1, '#5c6074']];
+    for (const y of [14, 26])
+      inkLine(
+        ctx,
+        [
+          [6, y],
+          [58, y],
+        ],
+        'rgba(60,25,10,0.45)',
+        1.1,
+      );
+    // metal bands and the lock plate
     for (const x of [10, 47]) {
-      roundRect(ctx, x, 2, 7, 36, 2);
-      fillOutline(ctx, linear(ctx, x, 0, x + 7, 0, metal as [number, string][]), OUTLINE, 1.4);
+      const b = new Path2D();
+      b.roundRect(x, 2, 7, 36, 2);
+      cel(ctx, b, x + 3.5, 20, 10, metal, { line: 1.2, texture: 0, shadow: 0.3, light: 0.3 });
     }
-    // lock plate
-    roundRect(ctx, 26, 4, 12, 14, 3);
-    fillOutline(ctx, linear(ctx, 0, 4, 0, 18, metal as [number, string][]), OUTLINE, 1.4);
-    ellipse(ctx, 32, 10, 2, 2);
-    ctx.fillStyle = OUTLINE;
-    ctx.fill();
+    const plate = new Path2D();
+    plate.roundRect(26, 4, 12, 14, 3);
+    cel(ctx, plate, 32, 11, 12, metal, { line: 1.2, texture: 0, shadow: 0.25, light: 0.2 });
+    ctx.fillStyle = metal.ink;
+    ctx.fill(ellipsePath(32, 10, 2, 2));
     ctx.fillRect(31.2, 10, 1.6, 4);
   });
 }
@@ -841,27 +1093,31 @@ export function paintChestBody(royal: boolean): HTMLCanvasElement {
 /** Chest lid, hinged along its bottom-back edge. Canvas 64 x 28 (hinge at the bottom). */
 export function paintChestLid(royal: boolean): HTMLCanvasElement {
   return paintWorld(64, 28, (ctx) => {
-    const wood = royal ? [[0, '#e0884e'], [1, '#8f3c1c']] : [[0, '#dca066'], [1, '#8a5428']];
-    ctx.beginPath();
-    ctx.moveTo(2, 27);
-    ctx.lineTo(2, 14);
-    ctx.quadraticCurveTo(2, 2, 32, 2);
-    ctx.quadraticCurveTo(62, 2, 62, 14);
-    ctx.lineTo(62, 27);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 2, 0, 27, wood as [number, string][]), OUTLINE, 2.4);
-    const metal = royal ? [[0, '#fff3a8'], [0.5, '#ffc93a'], [1, '#b0700a']] : [[0, '#e8e8f0'], [0.5, '#a8acbc'], [1, '#5c6074']];
+    const wood = royal
+      ? { light: '#f0a070', mid: '#d06e40', dark: '#843438', ink: '#3a1014' }
+      : { light: '#ecb878', mid: '#c48a50', dark: '#7a4a38', ink: '#36200e' };
+    const metal = royal
+      ? { light: '#fff4b0', mid: '#f0c040', dark: '#b0702a', ink: '#4a2a10' }
+      : { light: '#f0f2f8', mid: '#b4b8c8', dark: '#6a6a8a', ink: '#24243a' };
+    const lid = new Path2D();
+    lid.moveTo(2, 27);
+    lid.lineTo(2, 14);
+    lid.quadraticCurveTo(2, 2, 32, 2);
+    lid.quadraticCurveTo(62, 2, 62, 14);
+    lid.lineTo(62, 27);
+    lid.closePath();
+    cel(ctx, lid, 32, 14, 30, wood, { line: 2, shadow: 0.25, light: 0.15, texture: 0.5, seed: royal ? 5 : 6 });
     for (const x of [10, 47]) {
-      roundRect(ctx, x, 3.5, 7, 23.5, 2);
-      fillOutline(ctx, linear(ctx, x, 0, x + 7, 0, metal as [number, string][]), OUTLINE, 1.4);
+      const b = new Path2D();
+      b.roundRect(x, 3.5, 7, 23.5, 2);
+      cel(ctx, b, x + 3.5, 15, 10, metal, { line: 1.2, texture: 0, shadow: 0.3, light: 0.3 });
     }
-    gloss(ctx, 22, 9, 10, 2.5, 0, 0.45);
     if (royal) {
-      ctx.fillStyle = '#fff6c0';
       starPath(ctx, 32, 14, 5.5, 0.45, 5, -Math.PI / 2);
+      ctx.fillStyle = '#fff6c0';
       ctx.fill();
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = OUTLINE;
+      ctx.strokeStyle = metal.ink;
       ctx.stroke();
     }
   });
@@ -881,7 +1137,11 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
         ctx.strokeStyle = OUTLINE;
         ctx.stroke();
         ctx.lineWidth = 8;
-        ctx.strokeStyle = linear(ctx, x0 - 6, 0, x0 + 6, 0, [[0, '#d9a066'], [0.5, '#a86a34'], [1, '#6e4220']]);
+        ctx.strokeStyle = linear(ctx, x0 - 6, 0, x0 + 6, 0, [
+          [0, '#d9a066'],
+          [0.5, '#a86a34'],
+          [1, '#6e4220'],
+        ]);
         ctx.stroke();
       };
       branch(40, 74, 40, 44);
@@ -889,7 +1149,15 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
       branch(40, 46, 60, 14);
       // grip wrap
       roundRect(ctx, 34, 54, 12, 14, 3);
-      fillOutline(ctx, linear(ctx, 0, 54, 0, 68, [[0, '#4a7fe0'], [1, '#2a4aa0']]), OUTLINE, 1.6);
+      fillOutline(
+        ctx,
+        linear(ctx, 0, 54, 0, 68, [
+          [0, '#4a7fe0'],
+          [1, '#2a4aa0'],
+        ]),
+        OUTLINE,
+        1.6,
+      );
       // band and pouch
       ctx.beginPath();
       ctx.moveTo(19, 15);
@@ -901,7 +1169,15 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
       ctx.strokeStyle = '#ff4f5a';
       ctx.stroke();
       ellipse(ctx, 40, 27, 6.5, 6.5);
-      fillOutline(ctx, radial(ctx, 38, 25, 1, 8, [[0, '#f0f2fa'], [1, '#7d8296']]), OUTLINE, 1.6);
+      fillOutline(
+        ctx,
+        radial(ctx, 38, 25, 1, 8, [
+          [0, '#f0f2fa'],
+          [1, '#7d8296'],
+        ]),
+        OUTLINE,
+        1.6,
+      );
     } else if (item === 'windBoots') {
       // a winged boot
       ctx.beginPath();
@@ -912,7 +1188,15 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
       ctx.lineTo(70, 68);
       ctx.lineTo(22, 68);
       ctx.closePath();
-      fillOutline(ctx, linear(ctx, 0, 12, 0, 68, [[0, '#7fe6ff'], [1, '#2a7ad0']]), OUTLINE, 2.4);
+      fillOutline(
+        ctx,
+        linear(ctx, 0, 12, 0, 68, [
+          [0, '#7fe6ff'],
+          [1, '#2a7ad0'],
+        ]),
+        OUTLINE,
+        2.4,
+      );
       roundRect(ctx, 20, 64, 52, 8, 3);
       fillOutline(ctx, '#f4f0ff', OUTLINE, 1.8);
       for (let i = 0; i < 3; i++) {
@@ -923,7 +1207,11 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
       gloss(ctx, 34, 26, 4, 9, 0, 0.6);
     } else {
       ellipse(ctx, 40, 40, 32, 32);
-      ctx.fillStyle = radial(ctx, 40, 40, 10, 33, [[0, 'rgba(160,230,255,0.15)'], [0.85, 'rgba(180,240,255,0.5)'], [1, 'rgba(220,250,255,0.9)']]);
+      ctx.fillStyle = radial(ctx, 40, 40, 10, 33, [
+        [0, 'rgba(160,230,255,0.15)'],
+        [0.85, 'rgba(180,240,255,0.5)'],
+        [1, 'rgba(220,250,255,0.9)'],
+      ]);
       ctx.fill();
       ctx.lineWidth = 2.6;
       ctx.strokeStyle = '#8fe0ff';
@@ -937,9 +1225,21 @@ export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanva
 export function paintBell(): HTMLCanvasElement {
   return paintWorld(72, 90, (ctx) => {
     // cloud
-    for (const [x, y, r] of [[22, 14, 11], [36, 10, 14], [50, 14, 11]] as [number, number, number][]) {
+    for (const [x, y, r] of [
+      [22, 14, 11],
+      [36, 10, 14],
+      [50, 14, 11],
+    ] as [number, number, number][]) {
       ellipse(ctx, x, y, r, r * 0.8);
-      fillOutline(ctx, radial(ctx, x - 3, y - 4, 1, r, [[0, '#ffffff'], [1, '#d6e4ff']]), OUTLINE, 1.6);
+      fillOutline(
+        ctx,
+        radial(ctx, x - 3, y - 4, 1, r, [
+          [0, '#ffffff'],
+          [1, '#d6e4ff'],
+        ]),
+        OUTLINE,
+        1.6,
+      );
     }
     ctx.beginPath();
     ctx.moveTo(36, 20);
@@ -956,7 +1256,17 @@ export function paintBell(): HTMLCanvasElement {
     ctx.lineTo(16, 72);
     ctx.quadraticCurveTo(20, 72, 22, 68);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 20, 0, 52, 0, [[0, '#a86a0c'], [0.35, '#ffe27a'], [0.6, '#ffc232'], [1, '#9a5a08']]), OUTLINE, 2.2);
+    fillOutline(
+      ctx,
+      linear(ctx, 20, 0, 52, 0, [
+        [0, '#a86a0c'],
+        [0.35, '#ffe27a'],
+        [0.6, '#ffc232'],
+        [1, '#9a5a08'],
+      ]),
+      OUTLINE,
+      2.2,
+    );
     ellipse(ctx, 36, 76, 5, 5);
     fillOutline(ctx, '#c8860e', OUTLINE, 1.6);
     gloss(ctx, 30, 44, 3, 8, 0.1, 0.7);
@@ -974,7 +1284,15 @@ export function paintBell(): HTMLCanvasElement {
 /** A fluffy cloud bridge segment, tileable in x. Canvas 128 x 40; the walking surface is at y = 12. */
 export function paintCloudBridge(): HTMLCanvasElement {
   return paintWorld(128, 40, (ctx) => {
-    const puffs: [number, number, number][] = [[0, 20, 16], [24, 16, 15], [48, 21, 17], [72, 16, 15], [96, 20, 16], [120, 17, 15], [128, 20, 16]];
+    const puffs: [number, number, number][] = [
+      [0, 20, 16],
+      [24, 16, 15],
+      [48, 21, 17],
+      [72, 16, 15],
+      [96, 20, 16],
+      [120, 17, 15],
+      [128, 20, 16],
+    ];
     for (const [x, y, r] of puffs) {
       ellipse(ctx, x, y, r, r * 0.85);
       ctx.fillStyle = OUTLINE;
@@ -982,7 +1300,11 @@ export function paintCloudBridge(): HTMLCanvasElement {
     }
     for (const [x, y, r] of puffs) {
       ellipse(ctx, x, y, r - 2, r * 0.85 - 2);
-      ctx.fillStyle = radial(ctx, x - 4, y - 6, 1, r, [[0, '#ffffff'], [0.7, '#eef4ff'], [1, '#c8d8f8']]);
+      ctx.fillStyle = radial(ctx, x - 4, y - 6, 1, r, [
+        [0, '#ffffff'],
+        [0.7, '#eef4ff'],
+        [1, '#c8d8f8'],
+      ]);
       ctx.fill();
     }
   });
@@ -992,7 +1314,16 @@ export function paintCloudBridge(): HTMLCanvasElement {
 export function paintPebble(): HTMLCanvasElement {
   return paintWorld(16, 16, (ctx) => {
     ellipse(ctx, 8, 8, 6, 5.5);
-    fillOutline(ctx, radial(ctx, 6, 6, 1, 8, [[0, '#ffffff'], [0.4, '#c8ccdc'], [1, '#6c7088']]), OUTLINE, 1.4);
+    fillOutline(
+      ctx,
+      radial(ctx, 6, 6, 1, 8, [
+        [0, '#ffffff'],
+        [0.4, '#c8ccdc'],
+        [1, '#6c7088'],
+      ]),
+      OUTLINE,
+      1.4,
+    );
   });
 }
 
@@ -1006,7 +1337,27 @@ export function paintChestLidInside(royal: boolean): HTMLCanvasElement {
     ctx.quadraticCurveTo(60, 2, 62, 12);
     ctx.lineTo(60, 33);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 2, 0, 33, royal ? [[0, '#7a3218'], [1, '#4a1a0c']] : [[0, '#7f4c22'], [1, '#4c2c12']]), OUTLINE, 2.4);
+    fillOutline(
+      ctx,
+      linear(
+        ctx,
+        0,
+        2,
+        0,
+        33,
+        royal
+          ? [
+              [0, '#7a3218'],
+              [1, '#4a1a0c'],
+            ]
+          : [
+              [0, '#7f4c22'],
+              [1, '#4c2c12'],
+            ],
+      ),
+      OUTLINE,
+      2.4,
+    );
     ctx.strokeStyle = royal ? '#ffcf4a' : '#b8bccb';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1023,7 +1374,11 @@ export function paintChestLidInside(royal: boolean): HTMLCanvasElement {
 export function paintChestMouth(): HTMLCanvasElement {
   return paintWorld(64, 20, (ctx) => {
     ellipse(ctx, 32, 10, 28, 8);
-    ctx.fillStyle = radial(ctx, 32, 10, 1, 28, [[0, '#fffbe0'], [0.5, '#ffd86a'], [1, '#8a4a10']]);
+    ctx.fillStyle = radial(ctx, 32, 10, 1, 28, [
+      [0, '#fffbe0'],
+      [0.5, '#ffd86a'],
+      [1, '#8a4a10'],
+    ]);
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = OUTLINE;

@@ -1,0 +1,203 @@
+// Berry Island's near decor in the cel-shaded storybook style: round-crowned young trees, berry
+// bushes and mossy boulders. Each is a clean silhouette in a coloured ink, filled with two or three
+// flat tones split by a crisp terminator, plus a few leaf marks - no airbrushed gradients.
+import { makeRng } from '../../sim/rng';
+import { paintWorld, type Ctx } from '../paint';
+import { cel, glint, tones, type Tones } from './cel';
+import type { DecorArt } from './decor';
+
+const LEAF = tones('#5aa848', { warm: '#fff7a0', cool: '#1e4e5a', ink: '#1c3a26' });
+const LEAF_DEEP = tones('#3e8a44', { warm: '#e8f090', cool: '#163e52', ink: '#16301f' });
+const BARK: Tones = { light: '#b08a64', mid: '#7a5a44', dark: '#4a3640', ink: '#2a1a18' };
+const STONE: Tones = { light: '#e4dcc4', mid: '#aaa08c', dark: '#6a6478', ink: '#2e2a34' };
+
+/** A cluster of round lobes around (cx, cy): one silhouette, as a single path. */
+function lobes(cx: number, cy: number, rx: number, ry: number, n: number, r: () => number): Path2D {
+  const p = new Path2D();
+  p.ellipse(cx, cy, rx * 0.62, ry * 0.6, 0, 0, Math.PI * 2);
+  for (let k = 0; k < n; k++) {
+    const a = Math.PI * (0.92 + (k / (n - 1)) * 1.16) + (r() - 0.5) * 0.3;
+    const lr = (0.36 + r() * 0.16) * rx;
+    const x = cx + Math.cos(a) * rx * 0.62;
+    const y = cy + Math.sin(a) * ry * 0.55;
+    p.moveTo(x + lr, y);
+    p.ellipse(x, y, lr, lr * (ry / rx) * 1.05, 0, 0, Math.PI * 2);
+  }
+  // a flatter underside
+  p.moveTo(cx + rx * 0.8, cy + ry * 0.12);
+  p.ellipse(cx, cy + ry * 0.12, rx * 0.8, ry * 0.42, 0, 0, Math.PI * 2);
+  return p;
+}
+
+/** Fill a lobed crown cel-shaded, with the ink only on the outer silhouette. */
+function crown(ctx: Ctx, p: Path2D, cx: number, cy: number, size: number, t: Tones, ink: number, seed: number, r: () => number): void {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = t.ink;
+  ctx.lineWidth = ink * 2;
+  ctx.stroke(p);
+  ctx.restore();
+  cel(ctx, p, cx, cy, size, t, { shadow: 0.24, light: 0.13, line: 0, texture: 0.4, seed });
+  // leaf marks: little dark ticks in the shade, light ones in the sun
+  ctx.save();
+  ctx.clip(p);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, size * 0.018);
+  for (let k = 0; k < 14; k++) {
+    const x = cx + (r() - 0.5) * size * 0.95;
+    const y = cy + (r() - 0.5) * size * 0.6;
+    const lit = x + y * 0.75 < cx + cy * 0.75 - size * 0.12;
+    ctx.strokeStyle = lit ? t.light : t.dark;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.035, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function youngTree(seed: number): DecorArt {
+  const r = makeRng(seed);
+  const w = 210 + r() * 50;
+  const h = 250 + r() * 50;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 1);
+      const cx = w / 2;
+      const foot = h - 4;
+      const top = h * 0.42;
+      const lean = (rr() - 0.5) * 16;
+      // the trunk, flared at the root and forking into two limbs under the crown
+      const tw = 10 + rr() * 4;
+      const t = new Path2D();
+      t.moveTo(cx - tw * 1.8, foot);
+      t.quadraticCurveTo(cx - tw * 0.8, foot - 14, cx - tw * 0.7 + lean * 0.4, foot - (foot - top) * 0.5);
+      t.quadraticCurveTo(cx - tw * 0.6 + lean * 0.8, top + 20, cx - tw * 2.6 + lean, top - 6);
+      t.lineTo(cx - tw * 1.2 + lean, top - 10);
+      t.quadraticCurveTo(cx + lean * 0.9, top + 6, cx + tw * 0.4 + lean, top - 14);
+      t.lineTo(cx + tw * 1.8 + lean, top - 8);
+      t.quadraticCurveTo(cx + tw * 0.7 + lean * 0.8, top + 24, cx + tw * 0.7 + lean * 0.4, foot - (foot - top) * 0.5);
+      t.quadraticCurveTo(cx + tw * 0.8, foot - 14, cx + tw * 1.9, foot);
+      t.closePath();
+      cel(ctx, t, cx, (foot + top) / 2, tw * 3, BARK, { shadow: 0.35, light: 0.2, line: 2, texture: 0.5, seed });
+      // the crown: a back mass in a deeper green, then the main mass in front
+      const ccx = cx + lean;
+      // keep the crown (lobes reach ~75 above its centre, plus ink) inside the canvas
+      const ccy = Math.max(top - 34, 84);
+      const back = lobes(ccx + w * 0.06, ccy - 8, w * 0.33, 70, 6, rr);
+      crown(ctx, back, ccx + w * 0.06, ccy - 8, w * 0.66, LEAF_DEEP, 2, seed + 2, rr);
+      const front = lobes(ccx - w * 0.03, ccy + 6, w * 0.35, 66, 7, rr);
+      crown(ctx, front, ccx - w * 0.03, ccy + 6, w * 0.7, LEAF, 2, seed + 3, rr);
+      // tufts at the foot
+      grass(ctx, cx, foot, 60, rr);
+    },
+    2,
+  );
+  return { w, h, canvas, sway: true };
+}
+
+/** A fringe of cel grass blades along the ground. */
+function grass(ctx: Ctx, cx: number, foot: number, spread: number, r: () => number): void {
+  for (let k = 0; k < 9; k++) {
+    const x = cx + (r() - 0.5) * spread * 2;
+    const bh = 10 + r() * 12;
+    const lean = (r() - 0.5) * 10;
+    const p = new Path2D();
+    p.moveTo(x - 3, foot + 2);
+    p.quadraticCurveTo(x - 1 + lean * 0.4, foot - bh * 0.6, x + lean, foot - bh);
+    p.quadraticCurveTo(x + 1 + lean * 0.4, foot - bh * 0.5, x + 3, foot + 2);
+    p.closePath();
+    ctx.fillStyle = k % 3 === 0 ? LEAF.light : LEAF.mid;
+    ctx.fill(p);
+    ctx.strokeStyle = LEAF.ink;
+    ctx.lineWidth = 0.8;
+    ctx.stroke(p);
+  }
+}
+
+function berryBush(seed: number): DecorArt {
+  const r = makeRng(seed);
+  const w = 130 + r() * 30;
+  const h = 80;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 3);
+      const p = lobes(w / 2, h - 28, w * 0.36, 34, 6, rr);
+      crown(ctx, p, w / 2, h - 28, w * 0.84, LEAF, 1.6, seed, rr);
+      for (let k = 0; k < 8; k++) {
+        const bx = w / 2 + (rr() - 0.5) * w * 0.62;
+        const by = h - 30 + (rr() - 0.4) * 30;
+        ctx.fillStyle = '#e8304e';
+        ctx.beginPath();
+        ctx.arc(bx, by, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#a01a40';
+        ctx.beginPath();
+        ctx.arc(bx + 1.2, by + 1.2, 2.6, 0, Math.PI * 0.5 + Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = '#4a0a1e';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4, 0, Math.PI * 2);
+        ctx.stroke();
+        glint(ctx, bx - 1.3, by - 1.4, 1.1, 0.8, -0.6);
+      }
+    },
+    2,
+  );
+  return { w, h, canvas, sway: true };
+}
+
+function mossStones(seed: number): DecorArt {
+  const w = 160;
+  const h = 76;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const rr = makeRng(seed + 6);
+      for (let k = 0; k < 3; k++) {
+        const sx = 42 + k * 36 + rr() * 8;
+        const sw = 20 + rr() * 14;
+        const sh = 14 + rr() * 14;
+        // a rounded boulder: flat top, bulging sides
+        const p = new Path2D();
+        p.moveTo(sx - sw, h - 2);
+        p.bezierCurveTo(sx - sw * 1.1, h - sh * 1.4, sx - sw * 0.4, h - sh * 1.9, sx + sw * 0.1, h - sh * 1.85);
+        p.bezierCurveTo(sx + sw * 0.8, h - sh * 1.8, sx + sw * 1.1, h - sh * 1.1, sx + sw, h - 2);
+        p.closePath();
+        cel(ctx, p, sx, h - sh, sw * 2, STONE, { shadow: 0.24, light: 0.14, line: 1.6, texture: 0.6, seed: seed + k });
+        // a moss cap on the top, in the leaf greens
+        ctx.save();
+        ctx.clip(p);
+        const m = new Path2D();
+        m.ellipse(sx - sw * 0.25, h - sh * 1.85, sw * 0.95, sh * 0.42, -0.12, 0, Math.PI * 2);
+        cel(ctx, m, sx - sw * 0.25, h - sh * 1.85, sw * 1.2, LEAF, { shadow: 0.2, light: 0.15, line: 0, texture: 0 });
+        ctx.restore();
+        ctx.strokeStyle = STONE.ink;
+        ctx.lineWidth = 1.6;
+        ctx.stroke(p);
+      }
+      grass(ctx, w / 2, h - 1, 64, rr);
+    },
+    3,
+  );
+  return { w, h, canvas };
+}
+
+/** Cel decor for the meadow, or null to fall back to the painterly set. */
+export function celDecor(kind: string, seed: number): DecorArt | null {
+  switch (kind) {
+    case 'youngtree':
+      return youngTree(seed);
+    case 'berrybush':
+      return berryBush(seed);
+    case 'mossstones':
+      return mossStones(seed);
+  }
+  return null;
+}

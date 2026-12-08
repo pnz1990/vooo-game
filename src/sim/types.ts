@@ -22,6 +22,8 @@ export type ColliderKind =
   | 'crumble'
   | 'gate'
   | 'wall'
+  | 'switch'
+  | 'stonegate'
   /** a marshmallow cushion: one-way, bounces whoever lands on it */
   | 'bouncy';
 
@@ -31,6 +33,15 @@ export interface Collider extends Rect {
   oneway: boolean;
   /** Surface speed (conveyors). Bodies standing on it are carried by this many units/s. */
   surfaceVx: number;
+  /**
+   * Sloped ground: the walkable top runs in a straight line from height slope[0] at the left edge
+   * to slope[1] at the right edge (the rect spans from its bottom up to the higher of the two).
+   */
+  slope?: [number, number];
+  /** Part of a landmass polyline (drawn with the land, not on its own). */
+  land?: boolean;
+  /** A land with a flat underside at y (a cave roof or floating island), not ground to the depths. */
+  floating?: boolean;
 }
 
 // ---------------------------------------------------------------- level definition
@@ -126,6 +137,42 @@ export interface ChestDef {
 }
 
 /** A bell target: hit it with the slingshot and its cloud bridge appears. */
+/** A hollow log: press down inside it to come out of the linked one. */
+export interface BurrowDef {
+  id: number;
+  /** centre of the opening, standing on the surface at y */
+  x: number;
+  y: number;
+  /** index of the burrow it leads to */
+  to: number;
+}
+
+/** A column of rising air above a giant flower: it lifts whoever enters it. */
+export interface UpdraftDef {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A seed switch on the ground: landing on it opens its stone gates for good. */
+export interface SwitchDef {
+  id: number;
+  x: number;
+  y: number;
+  /** indexes into stoneGates */
+  gates: number[];
+}
+
+/** A stone gate: solid until its switch is pressed, then it sinks into the ground. */
+export interface StoneGateDef {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface BellDef {
   id: number;
   /** bell centre */
@@ -154,11 +201,19 @@ export interface LevelDef {
   enemies: EnemySpawn[];
   coins: { x: number; y: number }[];
   hearts: { x: number; y: number }[];
+  /** Irregular ground: polylines of (x, top) points, each one a continuous landmass of slopes. */
+  lands: { pts: [number, number][]; bottom?: number }[];
+  /** Enclosed caves (drawn with a dark back wall): from x0 to x1, up to the roof at `roof`. */
+  caves: { x0: number; x1: number; roof: number }[];
   /** Up to three hidden Star Seeds, the reward for exploring off the main path. */
   starSeeds: { x: number; y: number }[];
   checkpoints: CheckpointDef[];
   chests: ChestDef[];
   bells: BellDef[];
+  burrows: BurrowDef[];
+  updrafts: UpdraftDef[];
+  switches: SwitchDef[];
+  stoneGates: StoneGateDef[];
   bosses: BossSpawn[];
   arena: { x0: number; x1: number; respawnX: number };
   goal: { x: number; y: number };
@@ -366,6 +421,13 @@ export interface WorldState {
   chests: { opened: boolean; t: number }[];
   /** per bell: rung, seconds since it rang (the bridge grows in) */
   bells: { rung: boolean; t: number }[];
+  /** per switch: pressed */
+  switchesOn: boolean[];
+  /** per stone gate: seconds since it began to open, or -1 while shut */
+  stoneGatesT: number[];
+  prevDown: boolean;
+  /** frames before another burrow can be entered */
+  warpCd: number;
   pebbles: PebbleState[];
   fireCooldown: number;
   prevFire: boolean;
@@ -425,6 +487,10 @@ export type SimEvent =
   | { t: 'containerAppear'; x: number; y: number }
   | { t: 'coin'; x: number; y: number; total: number }
   | { t: 'heart'; x: number; y: number; hearts: number }
+  | { t: 'warp'; fromX: number; fromY: number; x: number; y: number }
+  | { t: 'switch'; id: number; x: number; y: number }
+  | { t: 'gateOpen'; index: number; x: number; y: number }
+  | { t: 'updraft'; x: number; y: number }
   | { t: 'starSeed'; x: number; y: number; index: number; found: number; total: number }
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
