@@ -1409,6 +1409,12 @@ export class ActorsView {
   private markers = new THREE.Group();
   private cache: TextureCache;
 
+  /** Free what this layer made for itself (sprite textures belong to the shared cache). */
+  dispose(): void {
+    this.hero.cape.geometry.dispose();
+    this.hero.cape.material.dispose();
+  }
+
   constructor(world: World, cache: TextureCache) {
     this.cache = cache;
     this.hero = new HeroView(cache);

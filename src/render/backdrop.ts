@@ -451,6 +451,9 @@ export class Backdrop {
       if (mat) {
         const map = (mat as THREE.MeshBasicMaterial).map;
         map?.dispose();
+        // the painted parallax layers hold their texture in a shader uniform, not in .map; without
+        // this every level load left four large layer textures on the GPU
+        (mat as THREE.ShaderMaterial).uniforms?.map?.value?.dispose?.();
         mat.dispose();
       }
     });

@@ -248,3 +248,25 @@ test('the camera frames Vooo the same way on a high route as on the ground: neve
   }
   expect(errors).toEqual([]);
 });
+
+test('replaying levels does not leak GPU memory: textures and geometries stay level', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const load = (l: number) =>
+    page.evaluate(async (l) => {
+      const g = window.__VOOO__!.game as any;
+      g.startLevel(l, { instant: true });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = g.renderer.gl.info.memory;
+      return [m.textures, m.geometries] as [number, number];
+    }, l);
+  // warm up both levels once (the shared sprite cache fills on first sight), then go back and forth
+  await load(1);
+  await load(2);
+  const base = await load(1);
+  for (let i = 0; i < 3; i++) await load(2);
+  const after = await load(1);
+  expect(after[0], 'textures after three more level loads').toBeLessThanOrEqual(base[0]);
+  expect(after[1], 'geometries after three more level loads').toBeLessThanOrEqual(base[1]);
+  expect(errors).toEqual([]);
+});

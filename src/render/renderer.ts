@@ -212,7 +212,10 @@ export class GameRenderer {
       this.scene.remove(this.level.group);
       this.level.dispose();
     }
-    if (this.actors) this.scene.remove(this.actors.group);
+    if (this.actors) {
+      this.scene.remove(this.actors.group);
+      this.actors.dispose();
+    }
     if (this.fx) {
       this.scene.remove(this.fx.group);
       this.fx.dispose();
