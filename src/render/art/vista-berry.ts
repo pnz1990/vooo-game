@@ -16,7 +16,7 @@ export const BERRY_HAZE = '#f0dcbc';
 
 const MOUNT: Pal = { lit: '#f0d2bc', base: '#c8a4a0', dark: '#9c8094', rim: '#fff2de' };
 const HILL: Pal = { lit: '#e2e08c', base: '#a9bc62', dark: '#6c8a4a', rim: '#fff8c4' };
-const LEAF: Pal = { lit: '#dce878', base: '#82a43e', dark: '#3e6232', rim: '#fff6b0' };
+const LEAF: Pal = { lit: '#c4d468', base: '#6a923a', dark: '#2e4c26', rim: '#f4f0a8' };
 const BARK: Pal = { lit: '#c09a6c', base: '#7c5c40', dark: '#3e2c24', rim: '#ffe2ac' };
 const ROCK: Pal = { lit: '#e8d4b0', base: '#b4a084', dark: '#726258', rim: '#fff4d6' };
 const MOSS = '#98ae40';
@@ -77,15 +77,16 @@ export function foliage(ctx: Ctx, cx: number, cy: number, r: number, rng: () => 
   edge(P.dark, 0, Math.PI * 2, count);
   fill(P.base, r * 0.06, -r * 0.08, 0.9);
   edge(P.base, -Math.PI, Math.PI * 0.1, Math.round(count * 0.5));
-  fill(P.lit, r * 0.16, -r * 0.18, 0.62, ([x, y]) => y < cy || x > cx + r * 0.35);
+  // (the sun catches only the upper-right rims of the lobes facing it)
+  fill(P.lit, r * 0.2, -r * 0.22, 0.5, ([x, y]) => y < cy - r * 0.12 && x > cx - r * 0.3);
   edge(P.lit, -Math.PI * 0.6, Math.PI * 0.05, Math.round(count * 0.35));
   if (detail < 0.5) return;
   // leaf texture through the mass
-  const tex = Math.round(r * r * 0.05 * detail);
+  const tex = Math.round(r * r * 0.08 * detail);
   const lx = 0.7;
   const ly = -0.7;
   for (const pass of [0, 1, 2]) {
-    ctx.fillStyle = pass === 0 ? shade(P.dark, -0.1, 0.55) : pass === 1 ? shade(P.lit, 0, 0.7) : P.rim;
+    ctx.fillStyle = pass === 0 ? shade(P.dark, -0.1, 0.6) : pass === 1 ? shade(P.lit, 0, 0.6) : P.rim;
     ctx.beginPath();
     for (let i = 0; i < tex; i++) {
       const [bx, by, br] = blobs[Math.floor(rng() * blobs.length)];
@@ -362,6 +363,57 @@ function flowers(ctx: Ctx, w: number, h: number, f: (x: number) => number, rng: 
  * A tall cliff of warm stone: blocky columns with lit right faces and shaded left faces, cracks,
  * a grassy cap with a tree or two, and a white waterfall pouring down a cleft into mist.
  */
+/** A rope bridge slung between two points: posts at each end, planks hanging in a sag, two rope rails with hangers. */
+function ropeBridge(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, k: number): void {
+  const B = hz(BARK, k);
+  const rope = shade('#d8c08a', 0, 1);
+  const sag = (x1 - x0) * 0.12;
+  const at = (u: number) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + Math.sin(Math.PI * u) * sag] as const;
+  // posts
+  for (const [px, py] of [[x0, y0], [x1, y1]] as const) {
+    ctx.fillStyle = B.dark;
+    ctx.fillRect(px - 3, py - 22, 6, 30);
+    ctx.fillStyle = B.lit;
+    ctx.fillRect(px, py - 22, 2, 30);
+  }
+  // the rope rails
+  const rail = (lift: number) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) {
+      const [x, y] = at(i / 20);
+      const yy = y - lift + Math.sin((Math.PI * i) / 20) * -sag * 0.35;
+      if (i === 0) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  };
+  ctx.strokeStyle = rope;
+  ctx.lineWidth = 1.4;
+  rail(20);
+  // hangers from the rail to the deck
+  ctx.lineWidth = 0.8;
+  for (let i = 1; i < 10; i++) {
+    const u = i / 10;
+    const [x, y] = at(u);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 20 + Math.sin(Math.PI * u) * sag * 0.35);
+    ctx.stroke();
+  }
+  // planks
+  const n = Math.round((x1 - x0) / 7);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = at((i + 0.5) / n);
+    ctx.fillStyle = i % 3 === 0 ? B.base : i % 3 === 1 ? B.lit : shade(B.base, 0.05, 1);
+    ctx.fillRect(x - 2.8, y - 2, 5.6, 4);
+    ctx.fillStyle = B.dark;
+    ctx.fillRect(x - 2.8, y + 2, 5.6, 1.2);
+  }
+  ctx.strokeStyle = rope;
+  ctx.lineWidth = 1.2;
+  rail(0);
+}
+
 function waterfallCliff(ctx: Ctx, x: number, ground: number, cw: number, ch: number, rng: () => number, k: number, fall = true): void {
   const R = hz(ROCK, k);
   const G = hz(HILL, k);
@@ -579,16 +631,21 @@ export function berryLayers(): LayerArt[] {
         const rng = makeRng(301);
         const f = ridge(w, 110, 120, 3, 303);
         wrap(w, 1900, 220, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 420, 440, makeRng(311), 0.3));
+        // across the chasm from it a lower crag, and a rope bridge slung between the two
+        wrap(w, 2330, 160, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 250, 380, makeRng(317), 0.3, false));
+        const by0 = h - f(2100) + 30 - 400;
+        const by1 = h - f(2220) + 30 - 350;
+        wrap(w, 2160, 120, (xx) => ropeBridge(ctx, xx - 72, by0, xx + 72, by1, 0.3));
         hills(ctx, w, h, f, hz(HILL, 0.3), rng, 90);
         for (const [x, s, seed] of [
           [300, 0.55, 1],
           [420, 0.4, 2],
           [1000, 0.6, 3],
           [1320, 0.45, 4],
-          [2500, 0.5, 5],
+          [2650, 0.5, 5],
         ] as [number, number, number][])
           wrap(w, x, 200, (xx) => oak(ctx, xx, h - f(xx) + 8, s, makeRng(320 + seed), { leaf: hz(LEAF, 0.32), bark: hz(BARK, 0.32), moss: hzc(MOSS, 0.32), detail: 0.7 }));
-        for (const x of [700, 2250])
+        for (const x of [700, 1580])
           wrap(w, x, 120, (xx) => windTree(ctx, xx, h - f(xx) + 6, 0.8, makeRng(340 + x), hz(LEAF, 0.3), hz(BARK, 0.3)));
         flowers(ctx, w, h, f, rng, 140, 0.2, 2);
       },

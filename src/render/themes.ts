@@ -25,7 +25,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   meadow: {
     id: 'meadow',
     sky: ['#e4cdb8', '#f4dcba', '#fcefcc'],
-    celestial: { kind: 'sun', x: 0.84, y: 0.9, r: 20, color: '#fffbe8', glow: '#f8d8a8' },
+    celestial: { kind: 'sun', x: 0.84, y: 0.9, r: 13, color: '#fff2d4', glow: '#a08058' },
     stars: 0,
     fog: '#f0dcbc',
     grass: ['#c8d860', '#6e9a34', '#3a5a22'],

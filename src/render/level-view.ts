@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintRuneSeal, paintStoneLantern } from './art/concept-props';
+import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRuneSeal, paintStoneLantern } from './art/concept-props';
 import {
   paintBurrow,
   paintMushroom,
@@ -532,7 +532,9 @@ export class LevelView {
     // one-way platforms
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'platform') return;
-      const tex = canvasTexture(painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13));
+      const tex = canvasTexture(
+        t.id === 'meadow' ? paintPlankPlatform(c.w, level.seed + i * 13) : painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13),
+      );
       const s = new Sprite2D(tex, c.w + 12, painted ? PLATFORM_H : 48, { pivot: [0, 1] });
       s.position.set(c.x - 6, c.y + c.h + 8, 1);
       g.add(s);

@@ -533,3 +533,99 @@ export function paintLily(): HTMLCanvasElement {
     }
   });
 }
+
+const WOOD = { lit: '#c8965c', base: '#94663a', dark: '#5a3a20', line: 'rgba(48,28,14,0.9)' };
+
+/**
+ * A wooden plank platform like the ones bolted to the old oaks: a deck of weathered planks with
+ * nail heads, a beam beneath, and two diagonal braces meeting in a lashed post. Canvas (w + 12) x
+ * 72 with the walking surface at y = 8.
+ */
+export function paintPlankPlatform(w: number, seed: number): HTMLCanvasElement {
+  let sd = seed * 7 + 3;
+  const r = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+  return paintWorld(w + 12, 72, (ctx) => {
+    const x0 = 6;
+    const x1 = 6 + w;
+    const cx = (x0 + x1) / 2;
+    // braces and post, behind the deck
+    const post = new Path2D();
+    post.roundRect(cx - 3.5, 14, 7, 50, 2);
+    shaded(ctx, post, cx - 3.5, 14, cx + 3.5, 64, WOOD.lit, WOOD.base, WOOD.dark);
+    stroke(ctx, post, 1, WOOD.line);
+    for (const side of [-1, 1]) {
+      const ex = side < 0 ? x0 + Math.min(18, w * 0.15) : x1 - Math.min(18, w * 0.15);
+      const b = new Path2D();
+      b.moveTo(ex - 3, 16);
+      b.lineTo(ex + 3, 16);
+      b.lineTo(cx + side * -1 + 3, 54);
+      b.lineTo(cx + side * -1 - 3, 54);
+      b.closePath();
+      shaded(ctx, b, Math.min(ex, cx), 16, Math.max(ex, cx), 54, WOOD.lit, WOOD.base, WOOD.dark);
+      stroke(ctx, b, 1, WOOD.line);
+    }
+    // rope lashing where the braces meet the post
+    ctx.strokeStyle = '#d8c08a';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, 47 + i * 2.4);
+      ctx.lineTo(cx + 5, 49 + i * 2.4);
+      ctx.stroke();
+    }
+    // the beam under the deck
+    const beam = new Path2D();
+    beam.roundRect(x0 + 4, 15, w - 8, 6, 2);
+    shaded(ctx, beam, x0, 15, x1, 21, WOOD.base, WOOD.base, WOOD.dark);
+    stroke(ctx, beam, 1, WOOD.line);
+    // the deck: planks running across, each a little different
+    const n = Math.max(3, Math.round(w / 26));
+    const pw = w / n;
+    for (let i = 0; i < n; i++) {
+      const px = x0 + i * pw;
+      const dy = (r() - 0.5) * 1.2;
+      const p = new Path2D();
+      p.roundRect(px + 0.4, 6 + dy, pw - 0.8, 10, 1.6);
+      const t = 0.85 + r() * 0.3;
+      const tone = (c: string) => {
+        const v = parseInt(c.slice(1), 16);
+        const ch = (s: number) => Math.min(255, Math.round(((v >> s) & 255) * t));
+        return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+      };
+      shaded(ctx, p, px, 6, px + pw, 16, tone(WOOD.lit), tone(WOOD.base), tone(WOOD.dark));
+      // grain
+      ctx.strokeStyle = 'rgba(70,40,20,0.35)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(px + 3, 10 + dy + r() * 2);
+      ctx.lineTo(px + pw - 3, 10 + dy + r() * 2);
+      ctx.stroke();
+      // a lit top edge
+      ctx.fillStyle = 'rgba(255,230,180,0.45)';
+      ctx.fillRect(px + 1.5, 6.6 + dy, pw - 3, 1.2);
+      stroke(ctx, p, 1, WOOD.line);
+      // nail heads
+      ctx.fillStyle = '#3a3836';
+      for (const nx of [px + 3.5, px + pw - 3.5]) {
+        ctx.beginPath();
+        ctx.arc(nx, 12.5 + dy, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // a little moss on the deck and a vine trailing from the beam
+    moss(ctx, x0 + r() * (w - 20), 5, 14, seed + 1);
+    ctx.strokeStyle = '#4e7a2c';
+    ctx.lineWidth = 1.4;
+    const vx = x0 + w * (0.2 + r() * 0.6);
+    ctx.beginPath();
+    ctx.moveTo(vx, 18);
+    ctx.quadraticCurveTo(vx + 5, 30, vx - 1, 40 + r() * 12);
+    ctx.stroke();
+    ctx.fillStyle = '#6a9a3a';
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.ellipse(vx + (k % 2 ? 3 : -2), 23 + k * 6, 2.2, 1.2, k % 2 ? 0.5 : -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
