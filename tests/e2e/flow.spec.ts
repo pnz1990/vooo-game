@@ -312,3 +312,91 @@ test('a reload mid-level brings Vooo back at the last lantern with his progress;
   expect(await page.evaluate(() => localStorage.getItem('vooo-resume-v1'))).toBeNull();
   expect(errors).toEqual([]);
 });
+
+test('dynamic resolution: on a device that cannot keep up, the render buffer shrinks until it can', async ({ page }) => {
+  // the test browser draws in software (SwiftShader), far slower than any phone GPU: a slow device
+  const errors = watchErrors(page);
+  await boot(page);
+  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(6, { instant: true }));
+  const buf = () => page.evaluate(() => (window.__VOOO__!.game as any).renderer.gl.domElement.width as number);
+  const full = await buf();
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).renderer.resScale), { timeout: 30_000 }).toBeLessThan(1);
+  expect(await buf()).toBeLessThan(full);
+  // a new level starts sharp again
+  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(1, { instant: true }));
+  expect(await page.evaluate(() => (window.__VOOO__!.game as any).renderer.resScale)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('Vooo is animated and the world answers with effects: breathing, run cycle, squash and stretch, dust, stomp burst', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page);
+  await page.waitForTimeout(1000);
+  // Drive the sim and the real animation and effects code at a fixed 60 Hz, sampling every step.
+  // (The test browser draws in software at a few frames a second, too sparse to sample the rig.)
+  type Inp = { right?: boolean; jump?: boolean };
+  const drive = (plan: [number, Inp][]) =>
+    page.evaluate((plan) => {
+      const g = window.__VOOO__!.game as any;
+      const r = g.renderer;
+      const w = g.world;
+      const hero = r.actors.hero;
+      const out: Record<string, number[]> = { torso: [], legF: [], armF: [], sy: [], x: [], parts: [] };
+      let t = r.time;
+      for (const [frames, inp] of plan)
+        for (let i = 0; i < frames; i++) {
+          w.step({ left: false, right: !!inp.right, jump: !!inp.jump, down: false, fire: false });
+          g.handleEvents(w.events);
+          t += 1 / 60;
+          r.actors.update(w, r.interp, 1 / 60, t, r.fx);
+          r.fx.update(1 / 60);
+          out.torso.push(hero.torso.scale.y);
+          out.legF.push(hero.ang.legF);
+          out.armF.push(hero.ang.armF);
+          out.sy.push(Math.abs(hero.root.scale.y / hero.root.scale.x));
+          out.x.push(w.s.player.x);
+          out.parts.push(r.fx.soft.mesh.geometry.instanceCount + r.fx.glow.mesh.geometry.instanceCount);
+        }
+      return out;
+    }, plan);
+  const range = (a: number[]) => Math.max(...a) - Math.min(...a);
+
+  // standing still, Vooo breathes
+  const idle = await drive([[180, {}]]);
+  expect(range(idle.torso), 'breathing').toBeGreaterThan(0.03);
+  expect(range(idle.x), 'standing still').toBeLessThan(2);
+
+  // running: the legs and arms swing through a real stride, Vooo moves, dust is kicked up
+  const run = await drive([[150, { right: true }]]);
+  expect(range(run.legF), 'run cycle stride (radians)').toBeGreaterThan(0.8);
+  expect(range(run.armF), 'arm swing').toBeGreaterThan(0.6);
+  expect(run.x[run.x.length - 1] - run.x[0]).toBeGreaterThan(200);
+  expect(Math.max(...run.parts), 'dust while running').toBeGreaterThan(0);
+
+  // a jump: stretched on the way up, squashed on landing
+  const settle = await drive([[60, {}]]);
+  const rest = settle.sy[settle.sy.length - 1];
+  const jump = await drive([[14, { jump: true }], [120, {}]]);
+  expect(Math.max(...jump.sy) / rest, 'stretch in the air').toBeGreaterThan(1.03);
+  expect(Math.min(...jump.sy) / rest, 'squash on landing').toBeLessThan(0.97);
+
+  // a stomp: a burst of particles, score and combo popups, and a camera shake
+  const burst = await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    const w = g.world;
+    const fx = g.renderer.fx;
+    const count = () => fx.soft.mesh.geometry.instanceCount + fx.glow.mesh.geometry.instanceCount;
+    fx.update(1 / 60);
+    const before = count();
+    w.emit({ t: 'stomp', x: w.s.player.x + 40, y: w.s.player.y + 20, kind: 'strawberry', combo: 2, score: 200 });
+    g.handleEvents(w.events);
+    w.events.length = 0;
+    fx.update(1 / 60);
+    return { before, after: count(), popups: fx.popups.length, shake: fx.shake };
+  });
+  expect(burst.after, 'stomp particles').toBeGreaterThan(burst.before + 10);
+  expect(burst.popups, 'score and combo popups').toBeGreaterThanOrEqual(2);
+  expect(burst.shake, 'camera shake').toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

@@ -112,6 +112,10 @@ export class GameRenderer {
   zoom = 1;
   private zoomTarget = 1;
   lowQuality = false;
+  /** Dynamic resolution: a multiplier on the pixel ratio, set from measured frame times. */
+  resScale = 1;
+  private cssW = 1;
+  private cssH = 1;
   /** fixed camera position (labs and screenshots) */
   camOverride: CameraState | null = null;
   /** shifts the framing so the player sits right of center (title screen) */
@@ -137,8 +141,10 @@ export class GameRenderer {
   }
 
   resize(cssW: number, cssH: number): void {
+    this.cssW = cssW;
+    this.cssH = cssH;
     const lowEnd = this.lowQuality || cssW * cssH > 2560 * 1440;
-    const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2) * this.resScale;
     this.gl.setPixelRatio(dpr);
     this.gl.setSize(cssW, cssH, false);
     this.composer.setPixelRatio(dpr);
@@ -242,6 +248,13 @@ export class GameRenderer {
   }
 
   private punchT = 0;
+  /** Change the dynamic-resolution scale and resize the buffers to match. */
+  setResScale(s: number): void {
+    if (s === this.resScale) return;
+    this.resScale = s;
+    this.resize(this.cssW, this.cssH);
+  }
+
   /** brief zoom-in for big moments */
   punch(z: number, t: number): void {
     this.zoomTarget = z;

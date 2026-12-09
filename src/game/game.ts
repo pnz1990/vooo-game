@@ -7,6 +7,7 @@ import { NO_INPUT } from '../sim/types';
 import { GameRenderer } from '../render/renderer';
 import { AudioEngine, type MusicId, type Sfx } from '../audio/audio';
 import { Haptics } from './haptics';
+import { ResolutionGovernor } from '../render/resolution';
 import { clearResume, readResume, writeResume } from './resume';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
@@ -65,6 +66,7 @@ export class Game {
   readonly input: Input;
   readonly audio = new AudioEngine();
   readonly haptics = new Haptics();
+  readonly resolution = new ResolutionGovernor();
   readonly ui: UI;
   save: SaveData;
   world: World;
@@ -355,6 +357,8 @@ export class Game {
       this.ui.setFireButton(this.world.s.abilities.slingshot);
       this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
+      this.resolution.reset();
+      this.renderer.setResScale(1);
       this.acc = 0;
       this.endTimer = -1;
       this.slicerOn = this.world.level.slicers.map(() => false);
@@ -779,6 +783,8 @@ export class Game {
     this.last = now;
     this.lastDt = dt;
     if (dt > 0) this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05;
+    // in play, the render resolution follows what this device can draw smoothly
+    if (this.mode === 'playing' && !this.onMap && this.resolution.sample(dt * 1000)) this.renderer.setResScale(this.resolution.scale);
 
     if (this.mode !== 'playing') this.input.pollPad();
     this.handleActions();

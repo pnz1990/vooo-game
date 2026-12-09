@@ -10,8 +10,10 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
   pose, a simulated cloth cape, and a hop with both arms up at the goal.
 - Enemies and bosses: painted after the user's enemy and boss sheets, each with idle, attack, hurt and
   defeated faces and poses.
-- Proof: inspected in screenshots during the reference-match loops; the solver tapes play every level
-  in the browser (e2e `tapes.spec.ts`).
+- Proof: e2e "Vooo is animated and the world answers with effects" drives the real animation code
+  at 60 Hz and measures it: the torso breathes at rest, legs and arms swing through a stride while
+  running, the body stretches in the air and squashes on landing. The solver tapes play every
+  level in the browser (e2e `tapes.spec.ts`).
 
 ## Audio
 - A composed theme for each of the ten worlds plus title, boss and victory music (`src/audio/music`),
@@ -23,7 +25,8 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
 ## Visual effects
 - Particle dust, stars, juice splashes, rings, flashes, fireballs and glows for every event
   (`src/render/fx.ts`); per-world atmosphere: light rays, caustics, mist, bokeh, embers.
-- Proof: screenshots in the reference-match loops; e2e checks frames are not blank.
+- Proof: the same e2e test measures dust particles while running, and a stomp's particle burst,
+  score and combo popups and camera shake; other e2e tests check frames are not blank.
 
 ## Gameplay feedback
 - Hit-stop, screen shake and a camera punch on big hits; combo popups; a red flash when hurt.
@@ -40,6 +43,15 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
 - Measured on the production build, per level: load 320-860 ms, 55-72 draw calls, 0.6-2.2 ms of
   JavaScript per frame. Textures and shaders are uploaded while the level fades in, so nothing
   hitches mid-level.
+- The game is fill-bound: in software rendering (this machine has no GPU), halving the pixel ratio
+  made a frame 3.7x cheaper, while bloom cost ~15% and the backdrop ~20%. So the render
+  resolution is dynamic: it steps down when frames miss ~45 fps and climbs back with headroom,
+  never returning to a step that failed on that level, so it cannot oscillate.
+- Not measured: frame rate on a real phone GPU. The software renderer is a worst case (a few fps at
+  full resolution); the dynamic resolution is what protects real devices.
+- Proof: unit `resolution.test.ts` (steps down, floors, climbs back, no oscillation, ignores
+  hitches); e2e "dynamic resolution" sees the buffer shrink in the slow test browser and reset
+  for a new level.
 - GPU memory leaks fixed: the backdrop layers and the hero's cape were left behind on every level load.
 - Proof: e2e "replaying levels does not leak GPU memory" (fails without the fix: 172 -> 188 textures).
 
