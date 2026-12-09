@@ -184,7 +184,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     canopy: { shadow: '#5a3444', lit: '#c08a98', rock: true },
   },
   marshmallow: {
-    rays: 0.45,
+    rays: 0.2,
     rayColor: '#fff4fa',
     rayCount: 5,
     raySource: [0.7, 1.3],
@@ -192,7 +192,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     hazeFar: 0.1,
     mist: 0.4,
     mistColor: '#ffffff',
-    shadow: '#2a2a5a',
+    shadow: '#3a2630',
     rim: '#ffffff',
     rimStrength: 0.7,
     lift: '#1a2050',
@@ -201,7 +201,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     saturation: 1.08,
     bokeh: 0.7,
     bokehColor: '#ffe0f0',
-    foreground: 'grove',
+    foreground: 'peak',
   },
   bay: {
     rays: 0.7,

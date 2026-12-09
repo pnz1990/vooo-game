@@ -11,7 +11,7 @@ export interface Theme {
   stone: [string, string, string];
   platform: 'wood' | 'stone' | 'blossom' | 'basalt' | 'steel';
   lava: [string, string, string]; // core, mid, crust
-  ambient: 'pollen' | 'embers' | 'petals' | 'ash' | 'dust' | 'bubbles';
+  ambient: 'pollen' | 'embers' | 'petals' | 'ash' | 'dust' | 'bubbles' | 'snow';
   bloom: number;
   exposure: number;
   vignette: number;
@@ -160,12 +160,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     stars: 0,
     fog: '#c8dcf4',
     grass: ['#ffffff', '#f4dcec', '#b8b0dc'],
-    dirt: ['#c8b0d8', '#9a88b8', '#5a5088'],
-    stone: ['#e0d8f0', '#b0a8d0', '#7a70a8'],
+    dirt: ['#b08a72', '#7a5040', '#3a2218'],
+    stone: ['#c8a088', '#8a6050', '#4a2e22'],
     platform: 'stone',
     lava: ['#ffffff', '#c8dcf4', '#7a90c8'],
-    ambient: 'petals',
-    bloom: 0.5,
+    ambient: 'snow',
+    bloom: 0.4,
     exposure: 1.0,
     vignette: 0.35,
     accent: '#ff9ac8',

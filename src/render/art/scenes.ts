@@ -755,22 +755,6 @@ const CAVE = {
   crystals: ['#ff9ad8', '#a8e8ff', '#d0a8ff', '#ffc870'],
 };
 
-/** Fade a layer's top edge to nothing, so a cave ceiling never ends in a straight line. */
-function fadeTop(ctx: Ctx, w: number, depth: number): void {
-  ctx.save();
-  // (clip first: destination-in clears every pixel outside what is drawn)
-  ctx.beginPath();
-  ctx.rect(0, 0, w, depth);
-  ctx.clip();
-  ctx.globalCompositeOperation = 'destination-in';
-  const g = ctx.createLinearGradient(0, 0, 0, depth);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,1)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, depth);
-  ctx.restore();
-}
-
 /** A pink waterfall of floss syrup: streaked, bright at the lip, foaming into mist below. */
 function flossFall(ctx: Ctx, x: number, top: number, bottom: number, wd: number, rng: () => number): void {
   ctx.save();
@@ -823,6 +807,8 @@ function caveBand(ctx: Ctx, w: number, h: number, ceil: (x: number) => number, f
   const top = new Path2D();
   top.moveTo(0, -2);
   for (let x = 0; x <= w; x += 6) top.lineTo(x, ceil(x));
+  // (end on the ceiling at the very edge, so it meets the left edge when the layer wraps)
+  top.lineTo(w, ceil(w));
   top.lineTo(w, -2);
   top.closePath();
   paintShape(ctx, top, { top: P.dark, bottom: P.base, y0: 0, y1: 200, tex, texAlpha: 0.35, rim: P.rim, rimWidth: 3, rimAlpha: rimAlpha * 0.6 });
@@ -870,7 +856,6 @@ export function cavernLayers(): LayerArt[] {
           const seed = 710 + i;
           wrap(w, x, wd * 2, (xx) => cavespike(ctx, xx, 70, len, wd, true, makeRng(seed), rock, tex));
         }
-        fadeTop(ctx, w, 150);
       },
     },
     // 1: crystal-studded columns and cotton candy puffs
@@ -915,7 +900,6 @@ export function cavernLayers(): LayerArt[] {
           const sz = 50 + rng() * 60;
           wrap(w, x, sz * 1.5, (xx) => crystalCluster(ctx, xx, fl(xx) + 6, sz, makeRng(seed), col));
         }
-        fadeTop(ctx, w, 140);
       },
     },
     // 2: candy stalactites and stalagmites, crystals glowing on the ceiling
@@ -938,29 +922,28 @@ export function cavernLayers(): LayerArt[] {
           const len = 80 + rng() * 170;
           const wd = 16 + rng() * 26;
           const seed = 780 + i;
-          wrap(w, x, wd * 2, (xx) => cavespike(ctx, xx, ce(xx) - 6, len, wd, true, makeRng(seed), rock, tex));
+          wrap(w, x, w, (xx) => cavespike(ctx, xx, ce(xx) - 6, len, wd, true, makeRng(seed), rock, tex));
         }
         for (let i = 0; i < 8; i++) {
           const x = rng() * w;
           const len = 60 + rng() * 120;
           const wd = 20 + rng() * 26;
           const seed = 800 + i;
-          wrap(w, x, wd * 2, (xx) => cavespike(ctx, xx, fl(xx) + 10, len, wd, false, makeRng(seed), rock, tex));
+          wrap(w, x, w, (xx) => cavespike(ctx, xx, fl(xx) + 10, len, wd, false, makeRng(seed), rock, tex));
         }
         caveBand(ctx, w, h, ce, fl, rock, tex, 0.6);
         for (let i = 0; i < 3; i++) {
           const x = rng() * w;
           const seed = 820 + i;
-          wrap(w, x, 160, (xx) => canopy(ctx, xx, fl(xx) - 14, 70, 34, makeRng(seed), floss, 0.8));
+          wrap(w, x, w, (xx) => canopy(ctx, xx, fl(xx) - 14, 70, 34, makeRng(seed), floss, 0.8));
         }
         for (let i = 0; i < 10; i++) {
           const x = rng() * w;
           const seed = 840 + i;
           const col = CAVE.crystals[(i + 1) % 4];
           const sz = 30 + rng() * 30;
-          wrap(w, x, sz * 1.5, (xx) => crystalCluster(ctx, xx, ce(xx) - 4, sz, makeRng(seed), col, false));
+          wrap(w, x, w, (xx) => crystalCluster(ctx, xx, ce(xx) - 4, sz, makeRng(seed), col, false));
         }
-        fadeTop(ctx, w, 120);
       },
     },
     // 3: near rounded sugar mounds, big glowing crystals
@@ -994,13 +977,14 @@ export function cavernLayers(): LayerArt[] {
 const MALLOW = {
   haze: '#c8dcf4',
   snow: { lit: '#ffffff', base: '#f4dcec', dark: '#9aa8d8', rim: '#ffffff' } as Pal,
-  rock: { lit: '#e8d0e8', base: '#a890c0', dark: '#4a4a7a', rim: '#fff4fc' } as Pal,
+  // warm brown rock, as in the concept painting
+  rock: { lit: '#e8a878', base: '#a8643c', dark: '#52301c', rim: '#fff0e4' } as Pal,
   cloud: { lit: '#ffffff', base: '#f4f0fa', dark: '#c0c8ec', rim: '#ffffff' } as Pal,
   pine: { lit: '#b8e0d0', base: '#5a9a98', dark: '#1e4a5a', rim: '#f0fff8' } as Pal,
 };
 
 /** A snowy mountain range: peaks with a lit flank and a shaded flank and snowfields. */
-function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, height: number, seed: number, P: Pal, tex: HTMLCanvasElement): void {
+function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, height: number, seed: number, P: Pal, tex: HTMLCanvasElement, snowCap?: Pal): void {
   const rng = makeRng(seed);
   const pts: { x: number; y: number }[] = [];
   for (let i = 0; i <= peaks; i++) {
@@ -1009,12 +993,36 @@ function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, heig
     if (i < peaks) pts.push({ x: x + (w / peaks) * (0.4 + rng() * 0.2), y: base - height * (0.05 + rng() * 0.25) });
   }
   pts[pts.length - 1].y = pts[0].y; // wraps
+  // (rounded summits, softened by snow, as in the concept painting; not sharp triangles)
   const p = new Path2D();
   p.moveTo(0, h + 2);
-  for (const q of pts) p.lineTo(q.x, q.y);
+  p.lineTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const q = pts[i];
+    p.quadraticCurveTo(a.x + (q.x - a.x) * 0.25, a.y, (a.x + q.x) / 2, (a.y + q.y) / 2);
+    p.quadraticCurveTo(q.x - (q.x - a.x) * 0.25, q.y, q.x, q.y);
+  }
   p.lineTo(w, h + 2);
   p.closePath();
   paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: base - height, y1: h, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 4, rimAlpha: 0.6 });
+  if (snowCap) {
+    // thick snow on the upper slopes, ending in a soft scalloped line
+    ctx.save();
+    ctx.clip(p);
+    const cap = new Path2D();
+    cap.moveTo(0, -2);
+    for (let x = 0; x <= w; x += 8) {
+      const peakNear = pts.reduce((m, q) => Math.min(m, q.y + Math.abs(q.x - x) * 0.55), Infinity);
+      // each summit wears its own cap; the brown flanks show below it
+      cap.lineTo(x, peakNear + height * 0.2 + Math.sin(x * 0.05) * 10 + Math.sin(x * 0.013) * 14);
+    }
+    cap.lineTo(w, -2);
+    cap.closePath();
+    paintShape(ctx, cap, { top: snowCap.lit, bottom: snowCap.base, y0: base - height, y1: base - height * 0.4, tex, texAlpha: 0.15, rim: snowCap.dark, rimWidth: 3, rimAlpha: 0.35 });
+    ctx.restore();
+    return;
+  }
   // shaded east flanks: each peak's right side falls into soft blue shadow
   ctx.save();
   ctx.clip(p);
@@ -1032,6 +1040,76 @@ function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, heig
     ctx.globalAlpha = 0.45;
     ctx.fill(sh);
   }
+  ctx.restore();
+}
+
+/** A timber lattice tower for the cable car, with a crossbar carrying the cables. */
+function cableTower(ctx: Ctx, x: number, ground: number, h: number, P: Pal): void {
+  ctx.save();
+  ctx.strokeStyle = P.dark;
+  ctx.lineCap = 'round';
+  const bw = h * 0.16;
+  const tw = h * 0.05;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x - bw, ground);
+  ctx.lineTo(x - tw, ground - h);
+  ctx.moveTo(x + bw, ground);
+  ctx.lineTo(x + tw, ground - h);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const y0 = ground - (h * i) / n;
+    const y1 = ground - (h * (i + 1)) / n;
+    const w0 = bw + (tw - bw) * (i / n);
+    const w1 = bw + (tw - bw) * ((i + 1) / n);
+    ctx.beginPath();
+    ctx.moveTo(x - w0, y0);
+    ctx.lineTo(x + w1, y1);
+    ctx.moveTo(x + w0, y0);
+    ctx.lineTo(x - w1, y1);
+    ctx.moveTo(x - w1, y1);
+    ctx.lineTo(x + w1, y1);
+    ctx.stroke();
+  }
+  // crossbar and a cap of snow
+  ctx.fillStyle = P.base;
+  ctx.fillRect(x - h * 0.13, ground - h - 6, h * 0.26, 8);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(x, ground - h - 7, h * 0.14, 4, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A cable-car gondola: a rounded cabin with windows, hanging from its arm. */
+function gondola(ctx: Ctx, x: number, y: number, P: Pal): void {
+  ctx.save();
+  ctx.strokeStyle = P.dark;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y + 22);
+  ctx.stroke();
+  const cw = 46;
+  const ch = 34;
+  const top = y + 22;
+  const body = new Path2D();
+  body.roundRect(x - cw / 2, top, cw, ch, 10);
+  const g = ctx.createLinearGradient(0, top, 0, top + ch);
+  g.addColorStop(0, P.lit);
+  g.addColorStop(1, P.dark);
+  ctx.fillStyle = g;
+  ctx.fill(body);
+  ctx.lineWidth = 2;
+  ctx.stroke(body);
+  ctx.fillStyle = 'rgba(255,240,210,0.75)';
+  for (let i = 0; i < 3; i++) ctx.fillRect(x - cw / 2 + 6 + i * 12.5, top + 7, 9, 11);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(x, top + 1, cw * 0.45, 4, 0, Math.PI, 0);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -1094,10 +1172,10 @@ export function mallowLayers(): LayerArt[] {
       h: 640,
       baseY: -40,
       parallax: 0.03,
-      haze: 0.6,
+      haze: 0.28,
       scale: 0.5,
       paint(ctx, w, h, pal) {
-        range(ctx, w, h, h - 60, 5, 470, 901, pal(MALLOW.snow), tex);
+        range(ctx, w, h, h - 60, 5, 470, 901, pal(MALLOW.rock), tex, pal(MALLOW.snow));
       },
     },
     // 1: a cloud sea between the ranges
@@ -1106,11 +1184,11 @@ export function mallowLayers(): LayerArt[] {
       h: 520,
       baseY: -60,
       parallax: 0.07,
-      haze: 0.4,
+      haze: 0.16,
       scale: 0.55,
       paint(ctx, w, h, pal) {
         const rng = makeRng(911);
-        range(ctx, w, h, h - 40, 7, 300, 912, pal(MALLOW.rock), tex);
+        range(ctx, w, h, h - 40, 7, 300, 912, pal(MALLOW.rock), tex, pal(MALLOW.snow));
         const cl = pal(MALLOW.cloud);
         for (let i = 0; i < 16; i++) {
           const x = (i / 16) * w + rng() * 60;
@@ -1136,7 +1214,39 @@ export function mallowLayers(): LayerArt[] {
         for (let i = 0; i < 26; i++) {
           const x = rng() * w;
           const ph = 60 + rng() * 70;
-          wrap(w, x, ph * 0.4, (xx) => pine(ctx, xx, f(xx) + 14, ph, pn));
+          wrap(w, x, ph * 0.7, (xx) => pine(ctx, xx, f(xx) + 14, ph, pn));
+        }
+        // the cable car: lattice towers on the slopes, cables sagging between, a gondola on its way
+        const towers = [0.08, 0.36, 0.64, 0.9].map((u) => ({ x: u * w, y: f(u * w) - 105 }));
+        const wood = pal({ lit: '#d8a878', base: '#9a6440', dark: '#5a3620', rim: '#ffe8c8' });
+        ctx.strokeStyle = mix(wood.dark, '#000000', 0.2);
+        ctx.lineWidth = 2;
+        for (let i = 0; i < towers.length; i++) {
+          const a = towers[i];
+          const b = towers[(i + 1) % towers.length];
+          const bx = i === towers.length - 1 ? b.x + w : b.x;
+          for (const off of [0, 9]) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y + off);
+            ctx.quadraticCurveTo((a.x + bx) / 2, (a.y + b.y) / 2 + off + 40, bx, b.y + off);
+            ctx.stroke();
+            if (bx > w) {
+              ctx.beginPath();
+              ctx.moveTo(a.x - w, a.y + off);
+              ctx.quadraticCurveTo((a.x - w + b.x) / 2, (a.y + b.y) / 2 + off + 40, b.x, b.y + off);
+              ctx.stroke();
+            }
+          }
+        }
+        for (const t of towers) cableTower(ctx, t.x, f(t.x) + 10, f(t.x) + 10 - t.y, wood);
+        // a gondola hanging from the cable between the second and third towers
+        {
+          const a = towers[1];
+          const b = towers[2];
+          const u = 0.4;
+          const gx = a.x + (b.x - a.x) * u;
+          const gy = a.y + (b.y - a.y) * u + 40 * 4 * u * (1 - u);
+          gondola(ctx, gx, gy, wood);
         }
       },
     },
@@ -1166,7 +1276,7 @@ export function mallowLayers(): LayerArt[] {
         for (let i = 0; i < 6; i++) {
           const x = rng() * w;
           const ph = 80 + rng() * 60;
-          wrap(w, x, ph * 0.4, (xx) => pine(ctx, xx, f(xx) + 10, ph, pn));
+          wrap(w, x, ph * 0.7, (xx) => pine(ctx, xx, f(xx) + 10, ph, pn));
         }
       },
     },

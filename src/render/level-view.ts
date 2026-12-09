@@ -410,7 +410,7 @@ export class LevelView {
                   shadowAmt: 0.25,
                   moss: 0,
                   // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
-                  ...(t.id === 'deep' ? { stone: 0.45, scale: 0.55 } : {}),
+                  ...(t.id === 'deep' || t.id === 'marshmallow' ? { stone: 0.45, scale: 0.55 } : {}),
                 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows

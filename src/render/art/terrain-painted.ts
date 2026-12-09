@@ -75,8 +75,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
   },
   marshmallow: {
-    rock: { lit: '#d8d0ec', base: '#8a84b8', dark: '#2e2e5a', rim: '#ffffff' },
-    moss: { lit: '#ffffff', base: '#f4e4f0', dark: '#b0a8d8', rim: '#ffffff' },
+    // warm brown cliffs under thick snow, as in the concept painting
+    rock: { lit: '#c89a7e', base: '#7a4e3c', dark: '#2a1812', rim: '#fff0e0' },
+    moss: { lit: '#ffffff', base: '#f0f0f8', dark: '#a8b8dc', rim: '#ffffff' },
     sparks: ['#ffffff', '#ffd0e8', '#c8e0ff'],
   },
   jungle: {

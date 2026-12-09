@@ -410,7 +410,7 @@ export class Backdrop {
     // ambient atmosphere particles around the view
     this.ambientTimer -= dt;
     const t = this.theme;
-    const rate = t.ambient === 'bubbles' ? 0.06 : t.ambient === 'pollen' ? 0.09 : t.ambient === 'embers' ? 0.05 : t.ambient === 'petals' ? 0.07 : t.ambient === 'ash' ? 0.05 : 0.08;
+    const rate = t.ambient === 'bubbles' ? 0.06 : t.ambient === 'pollen' ? 0.09 : t.ambient === 'embers' ? 0.05 : t.ambient === 'petals' ? 0.07 : t.ambient === 'ash' ? 0.05 : t.ambient === 'snow' ? 0.035 : 0.08;
     while (this.ambientTimer <= 0) {
       this.ambientTimer += rate;
       const x = camX + (Math.random() - 0.5) * (viewW + 200);
@@ -438,6 +438,10 @@ export class Backdrop {
           // streams of tiny bubbles rising from the seabed, and slow drifting plankton
           ambient.spawn({ x, y: camY - viewH / 2 - 10, vx: (Math.random() - 0.5) * 8, vy: 50 + Math.random() * 60, life: 9, size: 3 + Math.random() * 4, sizeEnd: 5, color: '#e0fcff', alpha: 0.7, alphaEnd: 0.3, cell: 'ring', sway: 14 });
           if (Math.random() < 0.5) ambient.spawn({ x, y, vx: 4 + Math.random() * 6, vy: -3 + Math.random() * 6, life: 6, size: 2 + Math.random() * 2, color: '#c8fff0', alpha: 0, alphaEnd: 0.7, sway: 8, glow: 1.6 });
+          break;
+        case 'snow':
+          // soft flakes drifting down on the wind, a few big ones close by
+          ambient.spawn({ x: x + 120, y: camY + viewH / 2 + 10, vx: -14 - Math.random() * 16, vy: -40 - Math.random() * 30, life: 10, size: Math.random() < 0.15 ? 7 + Math.random() * 3 : 3 + Math.random() * 2.5, color: '#ffffff', alpha: 0.9, alphaEnd: 0.5, sway: 22, glow: 1.1 });
           break;
         case 'dust':
           ambient.spawn({ x, y, vx: 4 + Math.random() * 6, vy: -2 + Math.random() * 4, life: 6, size: 2 + Math.random() * 2, color: '#ffe0a0', alpha: 0, alphaEnd: 0.6, sway: 6, glow: 1.3 });
