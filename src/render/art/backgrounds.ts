@@ -1,8 +1,8 @@
 // Parallax background layers, all painted procedurally. Every layer tiles horizontally.
-import { islandLayers } from './vista';
 import { blossomSkyLayers } from './vista-grove';
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
+import { berryLayers } from './vista-berry';
 import { bayLayers, deepLayers, riftLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
 import { volcanoLayers } from './vista-volcano';
 import {
@@ -481,7 +481,7 @@ export function jungleTree(ctx: Ctx, x: number, ground: number, s: number, rng: 
 export function buildLayers(t: Theme): LayerArt[] {
   switch (t.id) {
     case 'meadow':
-      return islandLayers();
+      return berryLayers();
     case 'ridge':
       return volcanoLayers();
     case 'grove':

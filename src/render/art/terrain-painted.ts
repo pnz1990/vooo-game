@@ -15,13 +15,20 @@ export interface TerrainPalette {
   sparks: string[];
   /** magma glowing in the cracks of the bedrock (volcanic ground) */
   glow?: string;
+  /** a different stone for the bedrock below the soil */
+  bed?: string;
+  /** roots hanging down through the topsoil */
+  roots?: boolean;
 }
 
 export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   meadow: {
-    rock: { lit: '#b8a27c', base: '#76604a', dark: '#2c2432', rim: '#fff0c8' },
-    moss: { lit: '#e4f88a', base: '#6aaa48', dark: '#1e4a30', rim: '#fffad0' },
-    sparks: ['#fff6a8', '#a8f4ff', '#ffc0d8'],
+    // rich brown topsoil over grey stone, under a deep green turf lit gold at the tips
+    rock: { lit: '#ac8458', base: '#6a4630', dark: '#26180f', rim: '#ffe0b0' },
+    moss: { lit: '#d8e070', base: '#6a9434', dark: '#2a4a1c', rim: '#fff6c0' },
+    sparks: ['#ffffff', '#ffe890', '#ffc0d0'],
+    bed: '#958c80',
+    roots: true,
   },
   ridge: {
     // basalt under a crust of pale ash, with magma glowing in the deep cracks

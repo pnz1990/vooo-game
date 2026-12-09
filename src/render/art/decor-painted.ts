@@ -1,3 +1,4 @@
+import { BERRY_DECOR, berryDecor } from './vista-berry';
 // Painterly decor for the painted worlds: young trees, ferns, berry bushes, glowing caps and
 // bellflowers, mossy stones. No outlines; light from above; glowing things carry real light sprites.
 import { makeRng } from '../../sim/rng';
@@ -124,13 +125,13 @@ const PALETTES: Record<string, DecorPalette> = {
   },
 };
 
-export const PAINTED_DECOR = ['youngtree', 'youngtree', 'fernclump', 'berrybush', 'glowcaps', 'bellflowers', 'mossstones'];
+export const PAINTED_DECOR = BERRY_DECOR;
 
 export function paintedDecor(theme: string, kind: string, seed: number): DecorArt | null {
   const P = PALETTES[theme];
   if (!P) return null;
   if (theme === 'meadow') {
-    const c = celDecor(kind, seed);
+    const c = berryDecor(kind, seed) ?? celDecor(kind, seed);
     if (c) return c;
   }
   if (theme === 'ridge') {

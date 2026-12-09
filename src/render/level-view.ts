@@ -253,7 +253,7 @@ export class LevelView {
 
     const pt = PAINTED_TERRAIN[t.id];
     const rockPal: RockPalette | null = pt
-      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark, glow: pt.glow }
+      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark, glow: pt.glow, bed: pt.bed, roots: pt.roots }
       : null;
     // (volcanic ground keeps its ash to a thin crust: no moss creeping far down the rock)
     const mossAmt = t.id === 'ridge' ? 0.3 : 1;
@@ -578,30 +578,39 @@ export class LevelView {
       c.width = 64;
       c.height = 256;
       const x = c.getContext('2d')!;
-      // water is pale blue; a tint (candy floss, syrup) recolours the whole fall
-      const tc = new THREE.Color(wf.tint ?? '#aae1ff');
+      // water is a foaming white with cool grey-blue in its folds; a tint (candy floss, syrup)
+      // recolours the whole fall
+      const tc = new THREE.Color(wf.tint ?? '#eaf4f2');
       const rgb = (k: number, a: number) =>
         `rgba(${Math.round(Math.min(255, tc.r * 255 * k))},${Math.round(Math.min(255, tc.g * 255 * k))},${Math.round(Math.min(255, tc.b * 255 * k))},${a})`;
+      // a body of falling water: opaque in the middle, thinning at the edges
       const gr = x.createLinearGradient(0, 0, 64, 0);
-      gr.addColorStop(0, rgb(0.95, 0));
-      gr.addColorStop(0.15, rgb(1, 0.55));
-      gr.addColorStop(0.5, rgb(1.18, 0.7));
-      gr.addColorStop(0.85, rgb(0.9, 0.55));
-      gr.addColorStop(1, rgb(0.95, 0));
+      gr.addColorStop(0, rgb(0.8, 0));
+      gr.addColorStop(0.1, rgb(0.86, 0.75));
+      gr.addColorStop(0.3, rgb(1, 0.96));
+      gr.addColorStop(0.7, rgb(1, 0.96));
+      gr.addColorStop(0.9, rgb(0.84, 0.8));
+      gr.addColorStop(1, rgb(0.8, 0));
       x.fillStyle = gr;
       x.fillRect(0, 0, 64, 256);
       const rr = makeRng(Math.round(wf.x));
-      for (let i = 0; i < 46; i++) {
-        const sx = 6 + rr() * 52;
-        const sy = rr() * 256;
-        const len = 30 + rr() * 70;
-        x.strokeStyle = rr() < 0.6 ? 'rgba(255,255,255,0.75)' : rgb(0.6, 0.5);
-        x.lineWidth = 1 + rr() * 2;
-        for (const dy of [0, -256, 256]) {
-          x.beginPath();
-          x.moveTo(sx, sy + dy);
-          x.lineTo(sx + (rr() - 0.5) * 2, sy + len + dy);
-          x.stroke();
+      // cool shadowed folds running down it, then bright white strands over them
+      for (const [n, col, wmin, wmax] of [
+        [16, rgb(0.72, 0.55), 2, 5],
+        [40, 'rgba(255,255,255,0.9)', 1, 3],
+      ] as [number, string, number, number][]) {
+        for (let i = 0; i < n; i++) {
+          const sx = 6 + rr() * 52;
+          const sy = rr() * 256;
+          const len = 40 + rr() * 110;
+          x.strokeStyle = col;
+          x.lineWidth = wmin + rr() * (wmax - wmin);
+          for (const dy of [0, -256, 256]) {
+            x.beginPath();
+            x.moveTo(sx, sy + dy);
+            x.lineTo(sx + (rr() - 0.5) * 2, sy + len + dy);
+            x.stroke();
+          }
         }
       }
       const tex = canvasTexture(c);
@@ -619,14 +628,41 @@ export class LevelView {
       const lip = new Sprite2D(this.glowTex, wf.w * 1.3, 30, { additive: true, color: new THREE.Color('#e8f8ff').multiplyScalar(0.6) });
       lip.position.set(wf.x, wf.top - 4, 0.64);
       g.add(lip);
+      // a dark wet cleft behind the water, so the white reads against the cliff
+      const cleft = new THREE.Mesh(
+        new THREE.PlaneGeometry(wf.w * 1.25, h),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color('#3a3a3a').lerp(tc, 0.1), transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }),
+      );
+      cleft.position.set(wf.x, wf.bottom + h / 2, 0.6);
+      g.add(cleft);
+      // billowing foam and spray where it lands
+      const foamTex = this.cache.get('foam-' + (wf.tint ?? 'w'), () => {
+        const fc = document.createElement('canvas');
+        fc.width = 256;
+        fc.height = 128;
+        const fx = fc.getContext('2d')!;
+        const fr = makeRng(77);
+        for (let i = 0; i < 26; i++) {
+          const px = 30 + fr() * 196;
+          const py = 70 + (fr() - 0.3) * 50 - Math.abs(px - 128) * 0.15;
+          const r = 14 + fr() * 26;
+          const gg = fx.createRadialGradient(px - r * 0.3, py - r * 0.3, 0, px, py, r);
+          gg.addColorStop(0, rgb(1.08, 0.95));
+          gg.addColorStop(0.6, rgb(1, 0.75));
+          gg.addColorStop(1, rgb(0.9, 0));
+          fx.fillStyle = gg;
+          fx.beginPath();
+          fx.arc(px, py, r, 0, Math.PI * 2);
+          fx.fill();
+        }
+        return fc;
+      });
       for (let k = 0; k < 3; k++) {
-        const mist = new Sprite2D(this.glowTex, wf.w * (2.2 + k * 0.8), 90 + k * 40, {
-          additive: true,
-          color: new THREE.Color('#ffffff').lerp(tc, 0.35).multiplyScalar(0.55 - k * 0.12),
-        });
-        mist.position.set(wf.x + (k - 1) * 20, wf.bottom + 20 + k * 16, 0.66);
+        const mist = new Sprite2D(foamTex, wf.w * (2.4 + k * 0.9), 80 + k * 34, { pivot: [0.5, 0.25] });
+        mist.position.set(wf.x + (k - 1) * 14, wf.bottom + 4 + k * 10, 0.66 + k * 0.01);
+        mist.opacity = 0.95 - k * 0.25;
         g.add(mist);
-        this.glows.push({ s: mist, base: 1, phase: wf.x * 0.01 + k * 2 });
+        this.glows.push({ s: mist, base: 0.95 - k * 0.25, phase: wf.x * 0.01 + k * 2 });
       }
     }
 

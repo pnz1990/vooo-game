@@ -20,6 +20,7 @@ const frag = /* glsl */ `
 uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim; uniform vec3 uMoss; uniform vec3 uMossDark;
 uniform vec3 uGlow; uniform float uGlowAmt;
 uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uScale; uniform float uMoss2; uniform float uStone;
+uniform float uRoots; uniform vec3 uBed; uniform float uBedAmt;
 varying vec2 vW;
 varying float vTop;
 
@@ -73,6 +74,8 @@ void main() {
   }
   float facing = hash(fid + seed * 0.7);
   vec3 facet = facing < 0.3 ? mix(uBase, uLit, 0.55) : (facing < 0.72 ? mix(uBase, uLit, 0.15) : mix(uBase, uDark, 0.28));
+  // (bedrock can be a different stone from the soil above it: grey rock under brown earth)
+  facet = mix(facet, uBed * (facing < 0.3 ? 1.15 : (facing < 0.72 ? 0.95 : 0.72)), uBedAmt);
   float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
   facet = mix(facet, uDark, crack * 0.6);
   float bed = smoothstep(60.0, 150.0, depth + 40.0 * (fbm(vec2(w.x / 120.0, seed)) - 0.5)) * uStone;
@@ -120,6 +123,39 @@ void main() {
   float moss = clamp(zone + drip * 0.8, 0.0, 1.0) * uMoss2;
   col = mix(col, mix(uMossDark, uMoss, 0.35 + 0.5 * step(0.5, fbm(w / 20.0))), moss);
 
+  // ---- roots reaching down from the surface: thin, wavering, forking, lit along one edge
+  if (uRoots > 0.0) {
+    float cellW = 46.0;
+    float cx = floor(w.x / cellW);
+    float best = 0.0;
+    float edge = 0.0;
+    for (int i = -1; i <= 1; i++) {
+      float c = cx + float(i);
+      float h = hash(vec2(c, seed + 11.0));
+      if (h < 0.35) continue;
+      float len = 50.0 + 130.0 * hash(vec2(c, seed + 12.0));
+      float x0 = (c + hash(vec2(c, seed + 13.0))) * cellW;
+      for (int b = 0; b < 2; b++) {
+        float fb = float(b);
+        // a fork splits off partway down and wanders the other way
+        float start = fb * len * (0.25 + 0.3 * h);
+        float dd = depth - start;
+        if (dd < 0.0) continue;
+        float l = len * (1.0 - fb * 0.45);
+        float t = dd / l;
+        if (t > 1.0) continue;
+        float rx = x0 + sin(depth / 23.0 + h * 9.0) * 6.0 + (fb > 0.5 ? (h - 0.5 > 0.0 ? 1.0 : -1.0) * dd * 0.45 : (h - 0.6) * dd * 0.25);
+        float thick = mix(4.5 - fb * 1.5, 0.6, t);
+        float d = abs(w.x - rx);
+        float r = 1.0 - smoothstep(thick - 0.6, thick + 0.6, d);
+        if (r > best) { best = r; edge = step(0.0, w.x - rx); }
+      }
+    }
+    vec3 rootCol = mix(mix(uBase, uLit, 0.65), uRim, 0.15 * edge);
+    rootCol = mix(rootCol, uDark, 0.35 * (1.0 - edge));
+    col = mix(col, rootCol, best * uRoots * (1.0 - bed * 0.7));
+  }
+
   // ---- the earth sinks into shadow and the world's haze colour further down
   col *= 1.0 - 0.2 * smoothstep(30.0, 220.0, depth);
   col = mix(col, uShadow, uShadowAmt * smoothstep(50.0, 420.0, depth));
@@ -140,6 +176,10 @@ export interface RockPalette {
   mossDark: string;
   /** magma glowing in the cracks (volcanic ground) */
   glow?: string;
+  /** a different stone for the bedrock below the soil */
+  bed?: string;
+  /** roots hanging down through the topsoil */
+  roots?: boolean;
 }
 
 const base = new Map<string, THREE.ShaderMaterial>();
@@ -169,6 +209,9 @@ export function rockMaterial(
         uScale: { value: 1 },
         uMoss2: { value: 1 },
         uStone: { value: 1 },
+        uRoots: { value: 0 },
+        uBed: { value: new THREE.Color(pal.bed ?? '#000000') },
+        uBedAmt: { value: pal.bed ? 0.85 : 0 },
       },
       vertexShader: vert,
       fragmentShader: frag,
@@ -185,6 +228,7 @@ export function rockMaterial(
   c.uniforms.uScale.value = opts.scale ?? 1;
   c.uniforms.uMoss2.value = opts.moss ?? 1;
   c.uniforms.uStone.value = opts.stone ?? 1;
+  c.uniforms.uRoots.value = pal.roots ? 1 : 0;
   return c;
 }
 
