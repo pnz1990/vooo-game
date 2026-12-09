@@ -3,7 +3,7 @@ import { islandLayers } from './vista';
 import { blossomSkyLayers } from './vista-grove';
 import type { Theme } from '../themes';
 import { makeRng } from '../../sim/rng';
-import { bayLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
+import { bayLayers, deepLayers, riftLayers, cavernLayers, mallowLayers, jungleWoodsLayers, worksLayers } from './scenes';
 import { volcanoLayers } from './vista-volcano';
 import {
   OUTLINE,
@@ -498,6 +498,10 @@ export function buildLayers(t: Theme): LayerArt[] {
       return mallowLayers();
     case 'bay':
       return bayLayers();
+    case 'deep':
+      return deepLayers();
+    case 'rift':
+      return riftLayers();
   }
 }
 

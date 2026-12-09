@@ -10,7 +10,7 @@ import { THEMES, type Theme } from './themes';
 import { LOOKS } from './look';
 import { Backdrop, CAMERA_REST_Y } from './backdrop';
 import { LevelView } from './level-view';
-import { ActorsView } from './actors';
+import { ActorsView, ENEMY_LIGHT } from './actors';
 import { Fx } from './fx';
 import { Interp } from './interp';
 import { TextureCache, setMaxAnisotropy } from './sprite';
@@ -27,6 +27,9 @@ const FinishShader = {
     uContrast: { value: 1 },
     uGrade: { value: 0 },
     uTime: { value: 0 },
+    // darkness (Challenger Deep): everything goes black except near the lights
+    uDark: { value: 0 },
+    uLights: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -34,6 +37,7 @@ const FinishShader = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uVignette; uniform vec4 uFlash; uniform float uAspect; uniform float uSat;
     uniform vec3 uLift; uniform vec3 uGain; uniform float uContrast; uniform float uGrade; uniform float uTime;
+    uniform float uDark; uniform vec4 uLights[16];
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
@@ -50,6 +54,20 @@ const FinishShader = {
         col = mix(col, graded, uGrade);
         // a whisper of film grain so flat gradients never band
         col += (hash(vUv * 1000.0 + uTime) - 0.5) * 0.018 * uGrade;
+      }
+      if (uDark > 0.0) {
+        // each light (x, y in screen uv, radius in screen heights, strength) carves a soft pool out
+        // of the dark; anything bright enough to glow on its own (bioluminescence) stays visible
+        float lit = 0.0;
+        for (int i = 0; i < 16; i++) {
+          vec4 L = uLights[i];
+          if (L.w <= 0.0) continue;
+          float dist = length((vUv - L.xy) * vec2(uAspect, 1.0));
+          lit = max(lit, L.w * (1.0 - smoothstep(L.z * 0.2, L.z, dist)));
+        }
+        float self = smoothstep(0.45, 0.95, dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)));
+        float keep = max(lit, self);
+        col *= mix(1.0, 0.06 + 0.94 * keep, uDark);
       }
       vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
       float v = smoothstep(0.45, 1.25, length(d));
@@ -283,6 +301,37 @@ export class GameRenderer {
     u.uSat.value = on ? look.saturation : 1.06;
   }
 
+  /** Feed the dark: Vooo's own glow, the creatures that make light, shots, checkpoints and the goal. */
+  private updateLights(world: World, vw: number, vh: number): void {
+    const u = this.finish.uniforms;
+    const dark = this.theme.darkness ?? 0;
+    u.uDark.value = dark;
+    if (!dark) return;
+    const lights = u.uLights.value as THREE.Vector4[];
+    const x0 = this.cam.x - vw / 2;
+    const y0 = this.cam.y - vh / 2;
+    let n = 0;
+    const add = (x: number, y: number, r: number, k: number) => {
+      if (n >= lights.length) return;
+      if (x < x0 - r || x > x0 + vw + r || y < y0 - r || y > y0 + vh + r) return;
+      lights[n++].set((x - x0) / vw, (y - y0) / vh, r / vh, k);
+    };
+    const p = world.s.player;
+    const [px, py] = this.interp.get('p', p.x, p.y);
+    add(px + p.w / 2, py + p.h / 2, 330, 1);
+    for (const e of world.s.enemies) {
+      const L = ENEMY_LIGHT[e.kind];
+      if (!L || !e.alive) continue;
+      const flare = e.mode === 'windup' ? 1.5 : 1;
+      add(e.x + e.w / 2 + L.x * e.dir, e.y + L.y, L.r * 1.6 * flare, 0.9);
+    }
+    for (const b of world.s.bosses) if (b.mode !== 'dead' && b.mode !== 'sleep') add(b.x + b.w / 2, b.y + b.h / 2, 300, 0.75);
+    for (const pr of world.s.projectiles) if (!pr.dead && pr.kind === 'snap') add(pr.x + pr.w / 2, pr.y + pr.h / 2, 110, 0.8);
+    for (const c of world.level.checkpoints) add(c.x, c.y + 40, 220, 0.85);
+    add(world.level.goal.x, world.level.goal.y + 60, 320, 1);
+    while (n < lights.length) lights[n++].set(0, 0, 0, 0);
+  }
+
   render(world: World, dt: number, paused = false): void {
     if (!this.backdrop || !this.level || !this.actors || !this.fx) return;
     const rdt = paused ? 0 : Math.min(dt, 1 / 20);
@@ -310,6 +359,7 @@ export class GameRenderer {
     this.level.update(world, t, rdt, this.interp);
     this.actors.update(world, this.interp, rdt, t, this.fx);
     this.fx.update(rdt);
+    this.updateLights(world, vw, vh);
 
     const fl = this.fx.flash;
     this.finish.uniforms.uFlash.value.set(this.fx.flashColor.r, this.fx.flashColor.g, this.fx.flashColor.b, Math.min(0.85, fl * fl));

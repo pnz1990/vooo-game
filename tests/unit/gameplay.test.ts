@@ -8,8 +8,11 @@ import { level3 } from '../../src/sim/levels/level3';
 import type { SimEvent } from '../../src/sim/types';
 import { getLevel } from '../../src/sim/levels';
 import { tapeInputs } from '../bot/tape';
+import { ANGLER, JELLY, SHRIMP } from '../../src/sim/enemies/deep';
+import { ENEMIES } from '../../src/sim/enemies';
+import { SHARK } from '../../src/sim/bosses/shark';
 import { readFileSync } from 'node:fs';
-import { surfaceBelow } from '../../src/sim/collision';
+import { surfaceBelow, topAt } from '../../src/sim/collision';
 
 const idle = input();
 const right = input({ right: true });
@@ -1237,5 +1240,237 @@ describe('Star Seeds', () => {
       if (sd.y < 400) expect(sd.y - 26 - (floor!.y + floor!.h), `seed at ${sd.x}`).toBeGreaterThan(p.h);
     }
     expect(l.starSeeds.filter((sd) => sd.y > 400).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Challenger Deep', () => {
+  const deep = (extra?: (b: LevelBuilder) => void) =>
+    flatLevel((b) => {
+      b.water(2000);
+      extra?.(b);
+    });
+
+  test('an Anglerfish flares its lure before it lunges, cannot be bopped mid-lunge, and tires afterwards', () => {
+    const w = new World(deep((b) => b.enemy('angler', 900, 300)));
+    const e = w.s.enemies[0];
+    const p = w.s.player;
+    p.x = 400;
+    run(w, 10, idle);
+    expect(e.mode).toBe('walk');
+    // swim into its sight: the warning comes first, and only then the lunge, straight at Vooo
+    p.x = e.x - 200;
+    p.y = e.y;
+    p.invuln = 999;
+    const ev = collect(w, 2, idle);
+    expect(ev.some((x) => x.t === 'throw')).toBe(true);
+    expect(e.mode).toBe('windup');
+    run(w, Math.ceil(ANGLER.windup * 60) + 1, idle);
+    expect(e.mode).toBe('roll');
+    expect(e.vx).toBeLessThan(-ANGLER.lungeSpeed * 0.8);
+    expect(ENEMIES.angler.stompable!(e)).toBe(false);
+    // the lunge spends itself; tired, it hangs there and can be bopped
+    run(w, Math.ceil(ANGLER.lunge * 60) + 2, idle);
+    expect(e.mode).toBe('walk');
+    expect(e.timer).toBeGreaterThan(0);
+    expect(ENEMIES.angler.stompable!(e)).toBe(true);
+    p.invuln = 0;
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    const hit = collect(w, 8, idle);
+    expect(hit.some((x) => x.t === 'stomp' && x.kind === 'angler')).toBe(true);
+    expect(e.alive).toBe(false);
+  });
+
+  test('a Jellyfish pulses up and sinks back, and stings Vooo even from above', () => {
+    const w = new World(deep((b) => b.enemy('jelly', 900, 400)));
+    const e = w.s.enemies[0];
+    w.s.player.x = 600;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < 60 * JELLY.period * 2; i++) {
+      w.step(idle);
+      lo = Math.min(lo, e.y);
+      hi = Math.max(hi, e.y);
+    }
+    expect(hi - lo).toBeGreaterThan(JELLY.rise * 0.7);
+    const hearts = w.s.hearts;
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    run(w, 10, idle);
+    expect(e.alive).toBe(true);
+    expect(w.s.hearts).toBe(hearts - 1);
+  });
+
+  test('a Sniper Shrimp raises its claw, then snaps a shot straight at Vooo that hurts; it can be bopped', () => {
+    const w = new World(deep((b) => b.enemy('shrimp', 900)));
+    const e = w.s.enemies[0];
+    const p = w.s.player;
+    p.x = 600;
+    p.y = 200;
+    p.vy = 0;
+    let windup = -1;
+    let shot = -1;
+    for (let i = 0; i < 60 * 4 && shot < 0; i++) {
+      p.y = 200;
+      p.vy = 0;
+      w.step(idle);
+      if (windup < 0 && e.mode === 'windup') windup = i;
+      if (w.events.some((x) => x.t === 'snap')) shot = i;
+    }
+    expect(windup).toBeGreaterThanOrEqual(0);
+    expect(shot - windup).toBeGreaterThanOrEqual(Math.floor(SHRIMP.windup * 60) - 1);
+    const snap = w.s.projectiles.find((pr) => pr.kind === 'snap')!;
+    // aimed at Vooo: left and upward
+    expect(snap.vx).toBeLessThan(0);
+    expect(snap.vy).toBeGreaterThan(0);
+    const hearts = w.s.hearts;
+    for (let i = 0; i < 90 && w.s.hearts === hearts; i++) {
+      p.y = 200;
+      w.step(idle);
+    }
+    expect(w.s.hearts).toBe(hearts - 1);
+    // bop the shrimp
+    w.s.player.invuln = 0;
+    run(w, 120, idle);
+    dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+    const ev = collect(w, 30, idle);
+    expect(ev.some((x) => x.t === 'stomp' && x.kind === 'shrimp')).toBe(true);
+  });
+
+  test('the Abyssal Great White Shark warns, charges along a lane, and is dazed (and only then easy to bop) after hitting the wall', () => {
+    const w = new World(getLevel(9));
+    w.s.player.x = 37900;
+    w.s.player.y = 0;
+    enterArena(w);
+    const b = w.s.bosses[0];
+    expect(b.kind).toBe('shark');
+    let warned = false;
+    let charges = 0;
+    let dazed = 0;
+    for (let i = 0; i < 60 * 20; i++) {
+      w.s.player.invuln = 999;
+      w.s.player.x = (w.level.arena.x0 + w.level.arena.x1) / 2;
+      w.s.player.y = 200;
+      const before = b.mode;
+      w.step(idle);
+      if (b.mode === 'windup') warned = true;
+      if (before !== 'jump' && b.mode === 'jump') {
+        // every charge comes after a warning, and is dead level and fast
+        expect(warned).toBe(true);
+        warned = false;
+        charges++;
+      }
+      if (b.mode === 'jump') {
+        expect(b.vy).toBe(0);
+        expect(Math.abs(b.vx)).toBeGreaterThan(SHARK.charge * 0.9);
+      }
+      if (b.mode === 'walk' && b.aux === 1) dazed++;
+    }
+    expect(charges).toBeGreaterThanOrEqual(2);
+    expect(dazed).toBeGreaterThan(60);
+    // dazed, it sinks: bop it on the back
+    while (!(b.mode === 'walk' && b.aux === 1)) w.step(idle);
+    run(w, 30, idle);
+    const hp = b.hp;
+    w.s.player.invuln = 0;
+    dropOnto(w, b.x + b.w / 2, b.y + b.h + 4);
+    run(w, 20, idle);
+    expect(b.hp).toBe(hp - 1);
+  });
+
+  test('Challenger Deep is under water and dark, lit only by Vooo and its creatures', () => {
+    const lvl = getLevel(9);
+    expect(lvl.theme).toBe('deep');
+    expect(lvl.water).not.toBeNull();
+    for (const c of lvl.colliders) if (c.kind === 'ground' && !c.floating) expect(c.y + c.h).toBeLessThan(lvl.water!);
+    const kinds = new Set(lvl.enemies.map((e) => e.kind));
+    for (const k of ['angler', 'jelly', 'shrimp'] as const) expect(kinds.has(k)).toBe(true);
+    // every gate's wall reaches out of the water, so none can be swum over
+    for (const g of lvl.stoneGates.filter((g) => g.w > 0)) {
+      const wall = lvl.colliders.find((c) => c.floating && c.x <= g.x && c.x + c.w >= g.x + g.w && c.y <= g.y + g.h + 1);
+      expect(wall, `gate at ${g.x} has a wall over it`).toBeTruthy();
+      expect(wall!.y + wall!.h).toBeGreaterThan(lvl.water! + 200);
+    }
+  });
+});
+
+describe('The Memory Rift', () => {
+  test('there is no combat: every creature is a friend, no boss, no arena, and nothing in it can hurt Vooo', () => {
+    const lvl = getLevel(10);
+    expect(lvl.theme).toBe('rift');
+    expect(lvl.bosses.length).toBe(0);
+    expect(lvl.enemies.length).toBeGreaterThan(20);
+    expect(lvl.enemies.every((e) => e.friendly)).toBe(true);
+    expect(lvl.lava.length).toBe(0);
+    expect(lvl.slicers.length).toBe(0);
+    // every kind of old foe comes back
+    const kinds = new Set(lvl.enemies.map((e) => e.kind));
+    for (const k of Object.keys(ENEMIES)) expect(kinds.has(k as never), k).toBe(true);
+    // and every old boss is there, at peace
+    const cameos = new Set((lvl.cameos ?? []).map((c) => c.kind));
+    for (const k of ['strawberry', 'cherry', 'banana', 'grape', 'floof', 'sponge', 'shark'] as const) expect(cameos.has(k), k).toBe(true);
+  });
+
+  test('friends wave and hop for joy, but neither hurt Vooo nor get bopped', () => {
+    const w = new World(flatLevel((b) => b.friend('strawberry', 500).friend('urchin', 700).friend('jelly', 900, 200)));
+    const p = w.s.player;
+    p.x = 400;
+    let hops = 0;
+    for (let i = 0; i < 60 * 4; i++) {
+      w.step(i % 40 < 20 ? right : idle);
+      hops += w.events.filter((e) => e.t === 'enemyHop').length;
+    }
+    expect(hops).toBeGreaterThan(0);
+    // stand inside each friend, then drop on each from above: no hurt, no bop
+    for (const e of w.s.enemies) {
+      p.x = e.x;
+      p.y = e.y;
+      run(w, 10, idle);
+      dropOnto(w, e.x + e.w / 2, e.y + e.h + 4);
+      const ev = collect(w, 20, idle);
+      expect(ev.some((x) => x.t === 'hurt' || x.t === 'stomp'), e.kind).toBe(false);
+      expect(e.alive).toBe(true);
+    }
+    expect(w.s.hearts).toBe(w.s.maxHearts);
+    // a friend stays where it was put rather than patrolling off
+    expect(Math.abs(w.s.enemies[0].x - 500)).toBeLessThan(40);
+  });
+
+  test('memories give no points, are each found once, and every one is within reach of the way', () => {
+    const lvl = getLevel(10);
+    const mems = lvl.memories!;
+    expect(mems.length).toBeGreaterThanOrEqual(10);
+    for (const m of mems) expect(m.text.length).toBeGreaterThan(20);
+    const w = new World(lvl);
+    const p = w.s.player;
+    const score = w.s.score;
+    const found: number[] = [];
+    mems.forEach((m) => {
+      p.x = m.x - p.w / 2;
+      p.y = m.y - p.h / 2;
+      p.vy = 0;
+      w.step(idle);
+      for (const e of w.events) if (e.t === 'memory') found.push(e.found);
+    });
+    expect(found).toEqual(mems.map((_, i) => i + 1));
+    expect(w.s.score).toBe(score);
+    // each floats over a surface Vooo can stand on, low enough to touch with a jump
+    for (const m of mems) {
+      const floor = surfaceBelow(w, m.x, m.y, 400);
+      expect(floor, `memory at ${m.x}`).toBeTruthy();
+      expect(m.y - topAt(floor!, m.x), `memory at ${m.x}`).toBeLessThan(140);
+    }
+  });
+
+  test('the recorded run finds every memory and walks home', () => {
+    const lvl = getLevel(10);
+    const w = new World(lvl);
+    let found = 0;
+    for (const inp of tapeInputs(JSON.parse(readFileSync(new URL('../bot/tapes/level10.json', import.meta.url), 'utf8')))) {
+      w.step(inp);
+      for (const e of w.events) if (e.t === 'memory') found = e.found;
+      if (w.s.complete) break;
+    }
+    expect(w.s.complete).toBe(true);
+    expect(found).toBe(lvl.memories!.length);
+    expect(w.s.hearts).toBe(w.s.maxHearts);
   });
 });

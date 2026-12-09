@@ -69,6 +69,15 @@ export function interactions(w: World, input: InputFrame): void {
     w.emit({ t: 'starSeed', x: sd.x, y: sd.y, index: i, found: s.starSeedsTaken.filter(Boolean).length, total: seeds.length });
   }
 
+  // memories (the Memory Rift): no points, just a line about the journey
+  const mems = w.level.memories ?? [];
+  for (let i = 0; i < mems.length; i++) {
+    const m = mems[i];
+    if (s.memoriesTaken[i] || !circleRect(m.x, m.y, 30, p)) continue;
+    s.memoriesTaken[i] = true;
+    w.emit({ t: 'memory', x: m.x, y: m.y, index: i, found: s.memoriesTaken.filter(Boolean).length, total: mems.length });
+  }
+
   // spring traps: landing on the pad launches Vooo higher than any jump
   const springs = w.level.springs;
   for (let i = 0; i < springs.length; i++) {
@@ -89,7 +98,7 @@ export function interactions(w: World, input: InputFrame): void {
 
   // enemies
   for (const e of s.enemies) {
-    if (!e.alive || !e.awake) continue;
+    if (!e.alive || !e.awake || e.friendly) continue;
     if (!overlapsShrunk(p, e, 3, 4)) continue;
     const kind = ENEMIES[e.kind];
     const stompable = kind.stompable ? kind.stompable(e) : true;

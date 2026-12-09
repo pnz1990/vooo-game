@@ -53,6 +53,8 @@ const THEME_MUSIC: Record<string, MusicId> = {
   caverns: 'caverns',
   marshmallow: 'marshmallow',
   bay: 'bay',
+  deep: 'deep',
+  rift: 'rift',
 };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
@@ -435,6 +437,10 @@ export class Game {
     this.run.cheat = s.cheat;
     this.save.highScore = Math.max(this.save.highScore, s.score);
     writeSave(this.save);
+    if (lvl.memories?.length) {
+      this.showEnding();
+      return;
+    }
     const last = lvl.id >= WORLDS.length;
     const coinsTaken = s.coinsTaken.filter(Boolean).length;
     this.ui.fillStats(
@@ -451,6 +457,26 @@ export class Game {
     );
     this.setMode('menu-over-level');
     this.ui.show('complete');
+  }
+
+  /** After the Memory Rift: no score card, just the closing lines over the last view of the journey. */
+  private showEnding(): void {
+    const s = this.world.s;
+    const found = s.memoriesTaken.filter(Boolean).length;
+    const total = s.memoriesTaken.length;
+    this.setMode('menu-over-level');
+    this.ui.showHud(false);
+    this.ui.showEnding(
+      [
+        'From a little meadow to the bottom of the sea,',
+        'every fall taught Vooo to get back up,',
+        'every foe turned out to be a friend he had not met yet,',
+        'and every step of the way became a part of him.',
+        'The journey ends here. The adventure never will.',
+        'Thank you for playing.',
+      ],
+      `${found} of ${total} memories found`,
+    );
   }
 
   private showVictory(): void {
@@ -511,6 +537,12 @@ export class Game {
         case 'heart':
           this.sfx('heart');
           break;
+        case 'memory': {
+          const m = this.world.level.memories?.[e.index];
+          this.sfx('checkpoint', { pan: pan(e.x), volume: 0.6 });
+          if (m) this.ui.memoryCard(m.text, e.found, e.total);
+          break;
+        }
         case 'starSeed': {
           // a found seed is kept even if the level is left before the end
           const rec = this.save.levels[this.world.level.id - 1];
@@ -648,6 +680,10 @@ export class Game {
           break;
         case 'throw':
           this.sfx('throw', { pan: pan(e.x) });
+          break;
+        case 'snap':
+          // a sniper shrimp's claw cracks like a shot
+          this.sfx('missile', { pan: pan(e.x), volume: 0.55 });
           break;
         case 'gate':
           this.sfx('gate');

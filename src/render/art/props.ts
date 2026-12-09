@@ -1385,3 +1385,29 @@ export function paintChestMouth(): HTMLCanvasElement {
     ctx.stroke();
   });
 }
+
+/** A memory (the Memory Rift): a soft pearl of light with a small golden heart inside. Canvas 44 x 44. */
+export function paintMemory(): HTMLCanvasElement {
+  return paintWorld(44, 44, (ctx) => {
+    const g = ctx.createRadialGradient(18, 16, 2, 22, 22, 20);
+    g.addColorStop(0, 'rgba(255,255,250,1)');
+    g.addColorStop(0.45, 'rgba(255,240,205,0.95)');
+    g.addColorStop(0.85, 'rgba(255,205,150,0.75)');
+    g.addColorStop(1, 'rgba(255,190,140,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(22, 22, 20, 0, Math.PI * 2);
+    ctx.fill();
+    // the heart inside
+    ctx.fillStyle = 'rgba(255,170,120,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(22, 29);
+    ctx.bezierCurveTo(12, 22, 15, 13, 22, 18);
+    ctx.bezierCurveTo(29, 13, 32, 22, 22, 29);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(16, 14, 4, 2.2, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}

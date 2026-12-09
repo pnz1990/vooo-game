@@ -1,4 +1,4 @@
-import type { BossSpawn, Collider, ColliderKind, EnemyKind, ItemId, LevelDef, MoverDef, SignDef, ThemeId } from '../types';
+import type { BossKind, BossSpawn, Collider, ColliderKind, EnemyKind, ItemId, LevelDef, MoverDef, SignDef, ThemeId } from '../types';
 
 export const GROUND_DEPTH = 420;
 export const PLATFORM_THICKNESS = 18;
@@ -217,6 +217,24 @@ export class LevelBuilder {
 
   enemy(kind: EnemyKind, x: number, y = 0, dir: 1 | -1 = -1): this {
     this.def.enemies.push({ kind, x, y: y + 2, dir });
+    return this;
+  }
+
+  /** An old foe, now a friend: it waves and plays and can neither hurt nor be bopped. */
+  friend(kind: EnemyKind, x: number, y = 0, dir: 1 | -1 = -1): this {
+    this.def.enemies.push({ kind, x, y: y + 2, dir, friendly: true });
+    return this;
+  }
+
+  /** A memory to find, and the line it brings back. */
+  memory(x: number, y: number, text: string): this {
+    (this.def.memories ??= []).push({ x, y, text });
+    return this;
+  }
+
+  /** An old boss, at peace, standing on the ground at (x, y). */
+  cameo(kind: BossKind, x: number, y = 0, dir: 1 | -1 = -1): this {
+    (this.def.cameos ??= []).push({ kind, x, y, dir });
     return this;
   }
 

@@ -72,6 +72,7 @@ import {
   paintPebble,
   paintHeartPickup,
   paintStarSeed,
+  paintMemory,
   paintLamp,
   paintLantern,
   paintPeel,
@@ -159,6 +160,7 @@ export class LevelView {
   private coins: CoinView[] = [];
   private hearts: CoinView[] = [];
   private starSeeds: CoinView[] = [];
+  private memories: CoinView[] = [];
   private movers: { body: Sprite2D; chain?: THREE.Group; hook?: Sprite2D }[] = [];
   private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
   private cushions = new Map<number, { s: Sprite2D; t: number }>();
@@ -984,6 +986,15 @@ export class LevelView {
       g.add(glow, s);
       this.starSeeds.push({ s, glow, x: sd.x, y: sd.y, phase: i * 1.7, taken: false, popT: 0 });
     });
+    const memTex = this.cache.get('memory', paintMemory);
+    (level.memories ?? []).forEach((m, i) => {
+      const s = new Sprite2D(memTex, 44, 44);
+      s.position.set(m.x, m.y, 3);
+      const glow = new Sprite2D(this.glowTex, 190, 190, { additive: true, color: new THREE.Color('#ffd8b0').multiplyScalar(0.8) });
+      glow.position.set(m.x, m.y, 2.9);
+      g.add(glow, s);
+      this.memories.push({ s, glow, x: m.x, y: m.y, phase: i * 2.3, taken: false, popT: 0 });
+    });
 
     // movers
     const vines = t.id === 'jungle';
@@ -1207,6 +1218,10 @@ export class LevelView {
       h.taken = !!s.starSeedsTaken[i];
       h.popT = h.taken ? 1 : 0;
     });
+    this.memories.forEach((h, i) => {
+      h.taken = !!s.memoriesTaken[i];
+      h.popT = h.taken ? 1 : 0;
+    });
   }
 
   /** Squash a cushion or a spring when something bounces on it. */
@@ -1348,6 +1363,23 @@ export class LevelView {
       h.s.rotation.z = Math.sin(time * 1.1 + h.phase) * 0.12;
       h.glow.opacity = 0.55 + 0.25 * Math.sin(time * 2.3 + h.phase);
       h.glow.scale.setScalar(1 + 0.08 * Math.sin(time * 2.3 + h.phase));
+    });
+
+    this.memories.forEach((h, i) => {
+      if (s.memoriesTaken[i]) {
+        // a found memory rises away and fades like a released lantern
+        h.popT += dt;
+        const u = Math.min(1, h.popT / 1.6);
+        h.s.position.y = h.y + u * 160;
+        h.glow.position.y = h.s.position.y;
+        h.s.opacity = 1 - u;
+        h.glow.opacity = (1 - u) * 0.8;
+        return;
+      }
+      h.s.position.y = h.y + Math.sin(time * 1.2 + h.phase) * 8;
+      h.glow.position.y = h.s.position.y;
+      h.s.scale.setScalar(1 + 0.05 * Math.sin(time * 2 + h.phase));
+      h.glow.opacity = 0.5 + 0.3 * Math.sin(time * 1.5 + h.phase);
     });
 
     // checkpoint lanterns light up once passed

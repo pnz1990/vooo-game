@@ -153,6 +153,18 @@ export function updateProjectiles(w: World): void {
         }
         break;
       }
+      case 'snap': {
+        // a sniper shrimp's shot: a fast bubble straight along its line, popping on anything solid
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, pr.vy * DT, { dropThrough: true });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.landed || r.hitLeft || r.hitRight || r.hitCeiling) {
+          pr.dead = true;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 16, kind: 'bubble' });
+        }
+        break;
+      }
       case 'barrel': {
         let carryX = 0;
         if (pr.grounded) {

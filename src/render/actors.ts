@@ -7,7 +7,9 @@ import { paintCape, paintForearm, paintHead, paintShin, paintThigh, paintTorsoSi
 import * as F from './art/fruits';
 import * as C from './art/candy';
 import * as S from './art/sea';
+import * as D from './art/deep';
 import { PUFFER } from '../sim/enemies/sea';
+import { jellyPulse } from '../sim/enemies/deep';
 import { paintBarrel, paintBomb, paintBubble, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
 import { makeCanvas, radial } from './paint';
 import type { Interp } from './interp';
@@ -631,6 +633,15 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
   puffer: { paint: S.paintPuffer, w: 64, h: 60, lift: -8, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   urchin: { paint: S.paintUrchin, w: 60, h: 52, lift: -2, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   mallo: { paint: C.paintMallo, w: 52, h: 52, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#ffffff', '#e0c8d8'], feet: false },
+  angler: { paint: (f) => D.paintAngler(f), w: 76, h: 64, lift: -10, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  jelly: { paint: D.paintJelly, w: 56, h: 70, lift: -16, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  shrimp: { paint: (f) => D.paintShrimp(f), w: 60, h: 44, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+};
+
+/** Where an enemy's own light sits on its sprite (from its base centre), for kinds that glow. */
+export const ENEMY_LIGHT: Partial<Record<EnemyState['kind'], { x: number; y: number; r: number; color: string }>> = {
+  angler: { x: 26, y: 44, r: 150, color: '#7af8ff' },
+  jelly: { x: 0, y: 34, r: 130, color: '#b0a0ff' },
 };
 
 class EnemyView {
@@ -642,6 +653,8 @@ class EnemyView {
   private shoes: Sprite2D[] = [];
   private mitts: Sprite2D[] = [];
   private crown?: Sprite2D;
+  private halo?: Sprite2D;
+  private core?: Sprite2D;
   readonly shadow: Sprite2D;
   private phase = Math.random() * 6;
   private sx = new Spring();
@@ -655,12 +668,18 @@ class EnemyView {
     cache: TextureCache,
   ) {
     const art = ENEMY_ART[e.kind];
-    for (const f of ['angry', 'blink', 'squash', 'shout', 'hurt'] as const) {
+    for (const f of ['angry', 'blink', 'squash', 'shout', 'hurt', ...(e.friendly ? (['happy'] as const) : [])] as const) {
       this.faces.set(f, cache.get(`${e.kind}-${f}`, () => art.paint(f)));
     }
     if (e.kind === 'puffer') {
       this.puffed = new Map();
       for (const f of ['angry', 'blink'] as const) this.puffed.set(f, cache.get(`puffer-puffed-${f}`, () => S.paintPuffer(f, true)));
+    }
+    // an anglerfish gapes as it lunges; a sniper shrimp cocks its claw to aim
+    if (e.kind === 'angler' || e.kind === 'shrimp') {
+      this.puffed = new Map();
+      for (const f of ['angry', 'blink'] as const)
+        this.puffed.set(f, cache.get(`${e.kind}-alt-${f}`, () => (e.kind === 'angler' ? D.paintAngler(f, true) : D.paintShrimp(f, true))));
     }
     const shoeTex = cache.get(`${e.kind}-shoe`, () => F.paintShoe(art.shoe[0], art.shoe[1]));
     for (const sx of art.feet === false ? [] : [-9, 9]) {
@@ -689,6 +708,18 @@ class EnemyView {
       }
     }
     this.shadow = new Sprite2D(cache.get('shadow', paintShadow), e.w * 1.3, 10);
+    const light = ENEMY_LIGHT[e.kind];
+    if (light) {
+      // its own living light: a soft halo, with a bright core for the angler's lure
+      this.halo = new Sprite2D(cache.get('glow', paintGlow), light.r * 0.9, light.r * 0.9, { additive: true, color: new THREE.Color(light.color).multiplyScalar(0.9) });
+      this.halo.position.set(light.x, light.y, 0.05);
+      this.bodyPivot.add(this.halo);
+      if (e.kind === 'angler') {
+        this.core = new Sprite2D(cache.get('glow', paintGlow), 26, 26, { additive: true, color: new THREE.Color('#ffffff').multiplyScalar(1.4) });
+        this.core.position.set(light.x, light.y, 0.06);
+        this.bodyPivot.add(this.core);
+      }
+    }
     this.root.position.z = 3.5;
   }
 
@@ -764,7 +795,7 @@ class EnemyView {
 
     this.blinkT -= dt;
     if (this.blinkT < -0.12) this.blinkT = 1.5 + Math.random() * 3;
-    let face: F.FruitFace = this.blinkT < 0 ? 'blink' : 'angry';
+    let face: F.FruitFace = this.blinkT < 0 ? 'blink' : e.friendly ? 'happy' : 'angry';
     if (e.mode === 'windup') face = 'shout';
     this.body.material.map = this.faces.get(face)!;
 
@@ -788,12 +819,41 @@ class EnemyView {
       const k = puffed ? 1.08 + Math.sin(time * 6) * 0.03 : warn ? 1 + Math.sin(time * 60) * 0.05 : 1;
       this.bodyPivot.scale.set(sx * k, sy * k, 1);
       this.bodyPivot.rotation.z = puffed ? Math.sin(time * 2) * 0.1 : Math.sin(time * 5) * 0.08;
+    } else if (e.kind === 'angler') {
+      // the lure sways while it lurks; it flares as a warning, the jaws gape through the lunge
+      const lunging = e.mode === 'windup' || e.mode === 'roll';
+      this.body.material.map = lunging ? this.puffed!.get('angry')! : this.faces.get(face === 'shout' ? 'angry' : face)!;
+      const flare = e.mode === 'windup' ? 1.6 + Math.sin(time * 40) * 0.25 : e.mode === 'roll' ? 1.3 : 1 + Math.sin(time * 3 + e.id) * 0.12;
+      this.halo!.scale.set(flare, flare, 1);
+      this.core!.scale.set(flare, flare, 1);
+      this.halo!.position.y = ENEMY_LIGHT.angler!.y + Math.sin(time * 2.2 + e.id) * 3;
+      this.core!.position.y = this.halo!.position.y;
+      this.bodyPivot.rotation.z = e.mode === 'roll' ? Math.atan2(e.vy, Math.abs(e.vx) + 1) * 0.6 : Math.sin(time * 1.6 + e.id) * 0.06;
+      if (e.mode === 'walk' && e.timer > 0) this.bodyPivot.rotation.z += Math.sin(time * 9) * 0.04; // tired, panting
+    } else if (e.kind === 'jelly') {
+      // the bell squeezes on the push up and opens out again as it sinks
+      const u = jellyPulse(e);
+      const squeeze = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) : 0;
+      this.bodyPivot.scale.set(1 - squeeze * 0.18, 1 + squeeze * 0.16, 1);
+      this.bodyPivot.rotation.z = Math.sin(time * 1.1 + e.id) * 0.06;
+      const k = 0.85 + squeeze * 0.35 + Math.sin(time * 2 + e.id) * 0.05;
+      this.halo!.scale.set(k, k, 1);
+    } else if (e.kind === 'shrimp') {
+      const aiming = e.mode === 'windup';
+      this.body.material.map = aiming ? this.puffed!.get('angry')! : this.faces.get(face === 'shout' ? 'angry' : face)!;
+      this.bodyPivot.rotation.z = aiming ? -0.05 + Math.sin(time * 50) * 0.03 : Math.sin(time * 2 + e.id) * 0.02;
     } else if (e.kind === 'urchin') {
       this.bodyPivot.rotation.z = 0;
       this.bodyPivot.scale.set(1 + Math.sin(time * 2 + e.id) * 0.03, 1 - Math.sin(time * 2 + e.id) * 0.03, 1);
     } else if (e.kind === 'lolli') {
       // the stick leans into each hop and the head wobbles on the spring
       this.bodyPivot.rotation.z = hopping ? -0.12 * Math.sign(e.vx || 0) * e.dir : Math.sin(time * 9) * 0.04;
+    }
+    if (e.friendly) {
+      // a friend: always the happy face, a gentle sway, and a wave of the hands
+      this.body.material.map = this.faces.get(face)!;
+      if (!hopping) this.bodyPivot.rotation.z = Math.sin(time * 1.8 + e.id) * 0.07;
+      this.mitts[1]?.position.set(art.w * 0.48, art.h * (0.72 + Math.sin(time * 7 + e.id) * 0.08), 0.02);
     }
     this.placeShadow(world, x, y);
   }
@@ -822,6 +882,7 @@ const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: nu
   grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
   floof: { paint: C.paintFloofBoss, w: 168, h: 172, fist: ['#ffd0ec', '#a05a9a'] },
   sponge: { paint: S.paintSpongeBoss, w: 172, h: 180, fist: ['#ffe070', '#a87a18'] },
+  shark: { paint: D.paintSharkBoss, w: 260, h: 120, fist: ['#3a4a72', '#1a2440'] },
 };
 
 class BossView {
@@ -854,7 +915,7 @@ class BossView {
     this.flash.position.z = 0.02;
     this.pivot.add(this.body, this.flash);
     const fistTex = b.kind === 'banana' ? cache.get('glove', F.paintGlove) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
-    for (const side of [-1, 1]) {
+    for (const side of b.kind === 'shark' ? [] : [-1, 1]) {
       const f = new Sprite2D(fistTex, b.kind === 'banana' ? 30 : 26, b.kind === 'banana' ? 28 : 26);
       f.position.set(side * art.w * 0.46, art.h * 0.32, side < 0 ? -0.03 : 0.03);
       if (side < 0) f.scale.x = -1;
@@ -972,6 +1033,24 @@ class BossView {
         this.stars.visible = true;
         if (Math.random() < dt * 14) fx.bossSpark(x + (Math.random() - 0.5) * b.w, y + Math.random() * b.h);
         break;
+    }
+    if (b.kind === 'shark') {
+      // a shark swims: the body undulates; dazed after a crash it rolls over with stars
+      if (b.mode === 'walk' && b.aux === 1) {
+        face = 'dizzy';
+        this.stars.visible = true;
+        this.stars.position.x = Math.sin(time * 6) * 20;
+        rot = Math.sin(time * 3) * 0.12;
+        bob = 0;
+      } else if (b.mode === 'walk') {
+        rot = Math.sin(time * 2.4) * 0.04 + Math.max(-0.2, Math.min(0.2, b.vy / 600));
+        bob = 0;
+      } else if (b.mode === 'jump') {
+        rot = 0;
+        if (Math.random() < dt * 30) fx.bubbles(x + b.dir * -b.w * 0.45, y + b.h / 2 + (Math.random() - 0.5) * 40, 1);
+      } else if (b.mode === 'windup') {
+        rot = Math.sin(time * 40) * 0.03;
+      }
     }
     if (b.hitFlash > 0) face = 'hurt';
     this.body.material.map = this.faces.get(face)!;
@@ -1093,6 +1172,11 @@ class ProjectileView {
       case 'bubble':
         this.s = new Sprite2D(cache.get('sea-bubble', S.paintSeaBubble), 44, 44);
         break;
+      case 'snap':
+        this.s = new Sprite2D(cache.get('snap-shot', D.paintSnapShot), 26, 26);
+        this.glow = new Sprite2D(cache.get('glow', paintGlow), 80, 80, { additive: true, color: new THREE.Color('#7af8ff') });
+        this.root.add(this.glow);
+        break;
       case 'barrel':
       default:
         this.s = new Sprite2D(cache.get('barrel', paintBarrel), 36, 36);
@@ -1163,6 +1247,14 @@ class ProjectileView {
       case 'bubble':
         this.s.scale.set(1 + Math.sin(time * 7 + p.id) * 0.06, 1 - Math.sin(time * 7 + p.id) * 0.06, 1);
         break;
+      case 'snap':
+        this.s.rotation.z += dt * 12;
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.04;
+          fx.bubbles(cx - Math.sign(p.vx) * 10, cy, 1);
+        }
+        break;
       case 'barrel':
       case 'grapeshot':
         this.s.rotation.z -= (p.vx * dt) / (p.kind === 'grapeshot' ? 15 : 18);
@@ -1198,11 +1290,57 @@ class ProjectileView {
 
 // ============================================================================ actor layer
 
+/** An old boss, at peace in the Memory Rift: smiling, breathing, now and then a happy bounce. */
+class CameoView {
+  readonly root = new THREE.Group();
+  private pivot = new THREE.Group();
+  private body: Sprite2D;
+  private happy: THREE.Texture;
+  private blink: THREE.Texture;
+  readonly shadow: Sprite2D;
+  private blinkT = 1 + Math.random() * 3;
+  private phase = Math.random() * 6;
+
+  constructor(
+    private c: { kind: BossState['kind']; x: number; y: number; dir: 1 | -1 },
+    cache: TextureCache,
+  ) {
+    const art = BOSS_ART[c.kind];
+    this.happy = cache.get(`boss-${c.kind}-happy`, () => art.paint('happy'));
+    this.blink = cache.get(`boss-${c.kind}-blink`, () => art.paint('blink'));
+    // cameos stand a little smaller than in their fights: a memory, not a threat
+    const k = 0.8;
+    this.body = new Sprite2D(this.happy, art.w * k, art.h * k, { pivot: [0.5, 0] });
+    this.pivot.add(this.body);
+    this.root.add(this.pivot);
+    this.root.position.set(c.x, c.y, 3.3);
+    this.root.scale.x = c.dir;
+    this.shadow = new Sprite2D(cache.get('shadow', paintShadow), art.w * k * 1.1, 14);
+    this.shadow.position.set(c.x, c.y + 1, 3.2);
+    this.shadow.opacity = 0.7;
+  }
+
+  update(dt: number, time: number, heroX: number): void {
+    this.blinkT -= dt;
+    if (this.blinkT < -0.14) this.blinkT = 2 + Math.random() * 3;
+    this.body.material.map = this.blinkT < 0 ? this.blink : this.happy;
+    const breathe = Math.sin(time * 1.7 + this.phase) * 0.025;
+    // a little bounce of joy when Vooo is near
+    const near = Math.abs(heroX - this.c.x) < 500;
+    const hop = near ? Math.max(0, Math.sin(time * 4 + this.phase)) * 14 : 0;
+    this.pivot.position.y = hop;
+    this.pivot.scale.set(1 - breathe, 1 + breathe, 1);
+    this.pivot.rotation.z = Math.sin(time * 0.9 + this.phase) * 0.04;
+    this.root.scale.x = heroX < this.c.x ? -1 : 1;
+  }
+}
+
 export class ActorsView {
   readonly group = new THREE.Group();
   readonly hero: HeroView;
   private enemies = new Map<number, EnemyView>();
   private bosses = new Map<number, BossView>();
+  private cameos: CameoView[] = [];
   private projectiles = new Map<number, ProjectileView>();
   private markers = new THREE.Group();
   private cache: TextureCache;
@@ -1219,6 +1357,11 @@ export class ActorsView {
     for (const b of world.s.bosses) {
       const v = new BossView(b, cache);
       this.bosses.set(b.id, v);
+      this.group.add(v.shadow, v.root);
+    }
+    for (const c of world.level.cameos ?? []) {
+      const v = new CameoView(c, cache);
+      this.cameos.push(v);
       this.group.add(v.shadow, v.root);
     }
     const p = world.s.player;
@@ -1241,6 +1384,7 @@ export class ActorsView {
     this.hero.update(world, ip, dt, time, fx);
     for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time);
     for (const b of s.bosses) this.bosses.get(b.id)?.update(world, ip, dt, time, fx);
+    for (const c of this.cameos) c.update(dt, time, s.player.x);
     // projectiles come and go
     const live = new Set<number>();
     for (const p of s.projectiles) {

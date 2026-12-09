@@ -30,6 +30,13 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
     const result = await page.evaluate(([t, sp]) => window.__VOOO__!.runTape(t, sp), [tape, tapeSpeed(tape)] as const);
     expect(result).toMatchObject({ level, frames: tape.frames, ...expected });
 
+    if (getLevel(level).memories?.length) {
+      // the Memory Rift ends with the epilogue, never a score card
+      await expect(page.locator('[data-screen=ending]')).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('[data-screen=ending] .ending-lines p.last')).toHaveText('Thank you for playing.');
+      expect(errors).toEqual([]);
+      return;
+    }
     // the level-complete screen follows, with the right numbers on it
     await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-screen=complete] .stat').first()).toContainText('Score');
@@ -89,20 +96,27 @@ test('completing a level opens the next world on the map, and Vooo walks there t
   expect(errors).toEqual([]);
 });
 
-test('clearing the last finished world returns to the map, where the next world is coming soon', async ({ page }) => {
+test('the Memory Rift ends the journey with its closing lines, then the map shows every world', async ({ page }) => {
   const errors = watchErrors(page);
+  expect(LEVEL_COUNT).toBe(WORLDS.length);
   const tape = loadTape(LEVEL_COUNT);
   test.setTimeout(tape.frames > 10_000 ? 420_000 : 180_000);
   await boot(page);
+  // the memories found on the way are counted in the epilogue
   await page.evaluate(([t, sp]) => window.__VOOO__!.runTape(t, sp), [tape, tapeSpeed(tape)] as const);
-  await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Continue');
-  await page.locator('[data-screen=complete] .btn.primary').click();
+  await expect(page.locator('[data-screen=ending]')).toBeVisible({ timeout: 30_000 });
+  const total = getLevel(LEVEL_COUNT).memories!.length;
+  await expect(page.locator('.ending-note')).toHaveText(`${total} of ${total} memories found`);
+  await expect(page.locator('.hud')).toBeHidden();
+  await expect(page.locator('[data-screen=ending] .ending-lines p')).toHaveCount(6);
+  // the lines arrive one by one: the last is still hidden at first, and fully shown later
+  const opacity = () => page.locator('[data-screen=ending] .ending-lines p.last').evaluate((el) => Number(getComputedStyle(el).opacity));
+  expect(await opacity()).toBeLessThan(0.5);
+  await expect.poll(opacity, { timeout: 40_000 }).toBeGreaterThan(0.95);
+  await page.locator('[data-screen=ending] .btn.primary').click();
   await expect(page.locator('[data-screen=map]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.toast')).toContainText(`${WORLDS[LEVEL_COUNT].name}: coming soon`);
   const st = await state(page);
   expect(st.map.node).toBe(LEVEL_COUNT);
   expect(st.map.states[LEVEL_COUNT - 1]).toBe('done');
-  expect(st.map.states[LEVEL_COUNT]).toBe('soon');
   expect(errors).toEqual([]);
 });

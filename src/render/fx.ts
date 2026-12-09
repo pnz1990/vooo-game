@@ -21,6 +21,10 @@ const JUICE: Record<string, [string, string]> = {
   puffer: ['#ffe08a', '#e08a20'],
   urchin: ['#c8a0ff', '#4a1a8a'],
   bubble: ['#e0fcff', '#8ae0f0'],
+  angler: ['#5a6ab8', '#0a1030'],
+  jelly: ['#c8e8ff', '#8a6ae0'],
+  shrimp: ['#ff7a6a', '#a01a20'],
+  snap: ['#e0fcff', '#7af8ff'],
 };
 
 const CONFETTI = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff', '#ff9a3a'];
@@ -229,6 +233,12 @@ export class Fx {
         this.popup(`Star Seed ${e.found}/${e.total}`, e.x, e.y + 50, '#ffe08a', 1.8);
         this.flash = Math.max(this.flash, 0.18);
         this.flashColor.set('#fff0c0');
+        break;
+      case 'memory':
+        this.ring(e.x, e.y, '#ffe2c4', 220, 1.1, 2);
+        this.stars(e.x, e.y, 14, 160, '#fff0dc');
+        this.flash = Math.max(this.flash, 0.12);
+        this.flashColor.set('#fff4e6');
         break;
       case 'heart':
         this.ring(e.x, e.y, '#ff8aa8', 110, 0.45, 2);

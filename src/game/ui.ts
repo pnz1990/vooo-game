@@ -10,7 +10,7 @@ import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHudHeart } from '../render/art/props';
 
-export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'none';
+export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'ending' | 'none';
 
 const ACTS = ['', 'Act I: Discovery', 'Act II: Transformation', 'Act III: The Unknown', 'Act IV: Remembrance'];
 
@@ -71,6 +71,7 @@ export class UI {
   private bossFill: HTMLElement;
   private bossLabel: HTMLElement;
   private banner: HTMLElement;
+  private memoryEl: HTMLElement;
   private screens = new Map<ScreenId, HTMLElement>();
   private touch: HTMLElement;
   private fade: HTMLElement;
@@ -117,6 +118,7 @@ export class UI {
 
     this.banner = h('div', 'banner hidden');
     this.toastEl = h('div', 'toast hidden');
+    this.memoryEl = h('div', 'memory-card hidden');
 
     // ------------------------------------------------------------------ touch controls
     this.touch = h('div', 'touch hidden');
@@ -135,7 +137,7 @@ export class UI {
     rotate.querySelector('.phone')!.append(iconCanvas(paintHead('happy'), 48));
     this.fade = h('div', 'fade');
     root.append(rotate);
-    root.append(this.hud, this.bossBar, this.banner, this.toastEl, this.touch);
+    root.append(this.hud, this.bossBar, this.banner, this.toastEl, this.memoryEl, this.touch);
     this.buildScreens();
     root.append(this.fade);
   }
@@ -332,6 +334,45 @@ export class UI {
     const art = paintVictoryArt();
     art.className = 'victory-canvas';
     v.querySelector('.victory-art')!.append(art);
+
+    // the ending (after the Memory Rift): no score, just the closing lines, one by one
+    const en = this.screen('ending', 'ending-screen');
+    en.innerHTML = `<div class="ending-lines"></div><div class="ending-foot"></div>`;
+  }
+
+  /** The closing lines after the Memory Rift, fading in one after another; then a way back. */
+  showEnding(lines: string[], foot: string): void {
+    const en = this.screens.get('ending')!;
+    const box = en.querySelector('.ending-lines')!;
+    box.innerHTML = '';
+    lines.forEach((t, i) => {
+      const p = document.createElement('p');
+      p.textContent = t;
+      p.style.animationDelay = `${0.8 + i * 2.6}s`;
+      if (i === lines.length - 1) p.className = 'last';
+      box.append(p);
+    });
+    const foot_ = en.querySelector('.ending-foot')!;
+    foot_.innerHTML = '';
+    const note = document.createElement('div');
+    note.className = 'ending-note';
+    note.textContent = foot;
+    const btn = this.btn('Back to the map', 'primary', () => this.on.play());
+    foot_.append(note, btn);
+    (foot_ as HTMLElement).style.animationDelay = `${0.8 + lines.length * 2.6}s`;
+    this.show('ending');
+  }
+
+  /** A found memory's line, held at the bottom of the screen long enough to read. */
+  memoryCard(text: string, found: number, total: number): void {
+    const m = this.memoryEl;
+    m.innerHTML = `<div class="m-count">Memory ${found} of ${total}</div><div class="m-text"></div>`;
+    m.querySelector('.m-text')!.textContent = text;
+    m.classList.remove('hidden', 'go');
+    void m.offsetWidth;
+    m.classList.add('go');
+    clearTimeout((m as unknown as { _t?: number })._t);
+    (m as unknown as { _t?: number })._t = window.setTimeout(() => m.classList.add('hidden'), 6000);
   }
 
   show(id: ScreenId): void {

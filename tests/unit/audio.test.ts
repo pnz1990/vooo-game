@@ -15,7 +15,7 @@ const ALL_SFX: Sfx[] = [
   'levelComplete', 'gameOver', 'cheat', 'uiMove', 'uiSelect', 'uiBack', 'pause', 'saw',
   'hurt', 'fall', 'checkpoint', 'heartContainer', 'bubbleOn', 'bubblePop', 'tripleJump', 'chestOpen', 'itemGet', 'sling', 'pebbleHit', 'pebbleTink', 'bellRing', 'boing', 'spring', 'splash', 'swim',
 ];
-const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'boss', 'victory'];
+const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'victory'];
 
 function exerciseEverything(a: AudioEngine): void {
   a.unlock();

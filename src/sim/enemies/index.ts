@@ -13,6 +13,7 @@ import { lolliHopper } from './lolli';
 import { flossCloud } from './floss';
 import { mallo } from './mallo';
 import { gummyCrab, puffer, urchin } from './sea';
+import { angler, jelly, shrimp } from './deep';
 
 export interface EnemyBehavior {
   w: number;
@@ -44,6 +45,9 @@ export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
   crab: gummyCrab,
   puffer,
   urchin,
+  angler,
+  jelly,
+  shrimp,
 };
 
 export function createEnemy(e: EnemySpawn, id: number): EnemyState {
@@ -67,6 +71,7 @@ export function createEnemy(e: EnemySpawn, id: number): EnemyState {
     hopTimer: 1 + ((e.x * 7) % 100) / 100,
     throwTimer: 2.5 + ((e.x * 13) % 100) / 50,
     floating: !!b.floating,
+    friendly: !!e.friendly,
     homeX: e.x,
     homeY: e.y,
     aux: 0,
@@ -94,7 +99,23 @@ export function updateEnemies(w: World): void {
       else continue;
     }
     const kind = ENEMIES[e.kind];
-    if (e.floating) {
+    if (e.friendly) {
+      // a friend now: it stays where it is, bobbing (floaters) or hopping for joy when Vooo comes by
+      e.aux += DT;
+      e.timer -= DT;
+      e.vx = 0;
+      e.dir = p.x + p.w / 2 < e.x + e.w / 2 ? -1 : 1;
+      if (e.floating) {
+        e.y += (Math.sin(e.aux * 1.6 + e.homeX) * 14 + (e.homeY - e.y) * 0.8) * DT;
+        continue;
+      }
+      if (e.grounded && e.timer <= 0 && Math.abs(p.x - e.x) < 420) {
+        e.vy = 330;
+        e.grounded = false;
+        e.timer = 1.6 + ((e.homeX * 7) % 100) / 100;
+        w.emit({ t: 'enemyHop', id: e.id });
+      }
+    } else if (e.floating) {
       kind.think(w, e, base * kind.speed);
       e.x += e.vx * DT;
       e.y += e.vy * DT;
@@ -116,7 +137,7 @@ export function updateEnemies(w: World): void {
       }
     }
 
-    kind.think(w, e, base * kind.speed);
+    if (!e.friendly) kind.think(w, e, base * kind.speed);
 
     // turn around at ledges
     if (e.grounded && !kind.ignoresLedges) {

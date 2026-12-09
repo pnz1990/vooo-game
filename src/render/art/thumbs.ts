@@ -2,6 +2,7 @@
 // the real parallax layers, real terrain tiles, a full-body hero and the level's bosses.
 import type { LevelDef } from '../../sim/types';
 import { paintSpongeBoss } from './sea';
+import { paintSharkBoss } from './deep';
 import { makeRng } from '../../sim/rng';
 import { THEMES, type Theme } from '../themes';
 import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
@@ -206,12 +207,14 @@ function cast(ctx: Ctx, lvl: LevelDef): void {
     ellipse(ctx, x, foot, w, w * 0.18);
     ctx.fill();
   };
-  const kinds = Array.from(new Set(lvl.bosses.map((b) => b.kind)));
-  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss, grape: paintGrapeBoss, floof: paintFloofBoss, sponge: paintSpongeBoss };
-  const bossH = kinds.length > 1 ? 66 : 76;
+  // (the Memory Rift has no bosses: three old ones stand there smiling instead)
+  const friends = !lvl.bosses.length && !!lvl.cameos?.length;
+  const kinds = friends ? (['grape', 'strawberry', 'floof'] as const).slice() : Array.from(new Set(lvl.bosses.map((b) => b.kind)));
+  const painters = { strawberry: paintStrawberryBoss, cherry: paintCherryBoss, banana: paintBananaBoss, grape: paintGrapeBoss, floof: paintFloofBoss, sponge: paintSpongeBoss, shark: paintSharkBoss };
+  const bossH = friends ? 54 : kinds.length > 1 ? 66 : 76;
   let bx = THUMB_W - 14;
   kinds.forEach((k) => {
-    const art = painters[k]('angry');
+    const art = painters[k](friends ? 'happy' : 'angry');
     const s = bossH / art.height;
     const w = art.width * s;
     shadow(bx - w / 2, w * 0.4);

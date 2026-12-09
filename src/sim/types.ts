@@ -1,9 +1,9 @@
 // Shared simulation types. Everything in WorldState is plain data so a world can be
 // cloned cheaply (used by the solver bot and tests).
 
-export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin';
-export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof' | 'sponge';
+export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay' | 'deep' | 'rift';
+export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin' | 'angler' | 'jelly' | 'shrimp';
+export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof' | 'sponge' | 'shark';
 
 export interface Rect {
   x: number; // left
@@ -85,6 +85,8 @@ export interface EnemySpawn {
   x: number;
   y: number;
   dir: 1 | -1;
+  /** A friend now (the Memory Rift): never hurts, never bopped, just waves and plays. */
+  friendly?: boolean;
 }
 
 export interface BossSpawn {
@@ -218,6 +220,10 @@ export interface LevelDef {
   caves: { x0: number; x1: number; roof: number; floor?: number }[];
   /** Up to three hidden Star Seeds, the reward for exploring off the main path. */
   starSeeds: { x: number; y: number }[];
+  /** Memories to find (the Memory Rift): each says a line about the journey when found. */
+  memories?: { x: number; y: number; text: string }[];
+  /** Old bosses, now friends, standing around the Memory Rift (scenery: no body). */
+  cameos?: { kind: BossKind; x: number; y: number; dir: 1 | -1 }[];
   checkpoints: CheckpointDef[];
   chests: ChestDef[];
   bells: BellDef[];
@@ -307,6 +313,7 @@ export interface EnemyState extends BodyState {
   throwTimer: number;
   /** Ignores gravity (clouds, fish, jellyfish). */
   floating: boolean;
+  friendly: boolean;
   homeX: number;
   homeY: number;
   /** Free slot for kind-specific state. */
@@ -338,7 +345,7 @@ export interface BossState extends BodyState {
   aux: number;
 }
 
-export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble';
+export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble' | 'snap';
 
 export interface ProjectileState extends Rect {
   id: number;
@@ -411,6 +418,7 @@ export interface WorldState {
   coinsTaken: boolean[];
   heartsTaken: boolean[];
   starSeedsTaken: boolean[];
+  memoriesTaken: boolean[];
   coins: number;
   coinsTotal: number;
   score: number;
@@ -480,6 +488,8 @@ export type SimEvent =
   | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
   | { t: 'enemyHop'; id: number }
   | { t: 'throw'; id: number; x: number; y: number }
+  /** A sniper shrimp's claw snapped a shot. */
+  | { t: 'snap'; x: number; y: number }
   | { t: 'hurt'; x: number; y: number; cause: string; hearts: number }
   | { t: 'bubblePop'; x: number; y: number }
   | { t: 'chestOpen'; x: number; y: number; item: ItemId | null; coins: number }
@@ -509,6 +519,7 @@ export type SimEvent =
   | { t: 'seal'; left: number; x: number; y: number }
   | { t: 'updraft'; x: number; y: number }
   | { t: 'starSeed'; x: number; y: number; index: number; found: number; total: number }
+  | { t: 'memory'; x: number; y: number; index: number; found: number; total: number }
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
   | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }

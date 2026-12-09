@@ -100,6 +100,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     coinsTaken: level.coins.map(() => false),
     heartsTaken: level.hearts.map(() => false),
     starSeedsTaken: level.starSeeds.map(() => false),
+    memoriesTaken: (level.memories ?? []).map(() => false),
     coins: 0,
     coinsTotal: 0,
     score: opts.score ?? 0,

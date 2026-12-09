@@ -1247,3 +1247,96 @@ input[type='checkbox'] {
 .banner.region .b-sub {
   margin-top: 4px;
 }
+
+/* ------------------------------------------------------------------ the Memory Rift */
+
+.memory-card {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  width: min(640px, 86vw);
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+  color: #fffaf0;
+  text-shadow: 0 1px 2px rgba(80, 40, 50, 0.8), 0 0 18px rgba(255, 200, 140, 0.6);
+}
+.memory-card.go {
+  animation: memory-card 6s ease forwards;
+}
+.memory-card .m-count {
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.memory-card .m-text {
+  margin-top: 6px;
+  font-size: clamp(17px, 2.4vw, 23px);
+  font-style: italic;
+  line-height: 1.35;
+}
+@keyframes memory-card {
+  0% { opacity: 0; transform: translate(-50%, 12px); }
+  10% { opacity: 1; transform: translate(-50%, 0); }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.ending-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 236, 200, 0.55), rgba(120, 80, 90, 0.78) 75%);
+  animation: ending-in 2.4s ease both;
+  z-index: 10;
+}
+.ending-lines {
+  max-width: 720px;
+  text-align: center;
+}
+.ending-lines p {
+  margin: 0 0 16px;
+  color: #fffaf0;
+  font-size: clamp(18px, 2.6vw, 26px);
+  font-style: italic;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px rgba(60, 30, 40, 0.8), 0 0 24px rgba(255, 210, 150, 0.6);
+  opacity: 0;
+  animation: ending-line 2.2s ease forwards;
+}
+.ending-lines p.last {
+  margin-top: 30px;
+  font-style: normal;
+  font-weight: 900;
+  font-size: clamp(26px, 4vw, 40px);
+  color: #ffe6a8;
+}
+.ending-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  animation: ending-line 1.6s ease forwards;
+}
+.ending-note {
+  color: #fff4e0;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 2px rgba(60, 30, 40, 0.8);
+}
+@keyframes ending-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ending-line {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}

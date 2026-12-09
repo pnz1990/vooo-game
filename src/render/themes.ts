@@ -17,6 +17,8 @@ export interface Theme {
   vignette: number;
   accent: string;
   uiTint: string;
+  /** How dark the world is outside the light of Vooo and the glowing creatures (0 = not at all). */
+  darkness?: number;
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -181,5 +183,42 @@ export const THEMES: Record<ThemeId, Theme> = {
     vignette: 0.55,
     accent: '#4af0e0',
     uiTint: '#1a6a9a',
+  },
+  deep: {
+    id: 'deep',
+    sky: ['#0c2a5e', '#061436', '#010510'],
+    celestial: { kind: 'sun', x: 0.5, y: 1.1, r: 0, color: '#a8e8ff', glow: '#3a8ad0' },
+    stars: 0,
+    fog: '#06163a',
+    grass: ['#5af0e8', '#1a8a9a', '#0a2a48'],
+    dirt: ['#1a2a5a', '#0c1634', '#030712'],
+    stone: ['#2a4a7a', '#0e1c3e', '#02060f'],
+    platform: 'stone',
+    lava: ['#c8faff', '#4ac8f0', '#0a3a6a'],
+    ambient: 'bubbles',
+    bloom: 0.7,
+    exposure: 1.0,
+    vignette: 0.75,
+    accent: '#5af8ff',
+    uiTint: '#0e2a5a',
+    darkness: 0.9,
+  },
+  rift: {
+    id: 'rift',
+    sky: ['#f4c88a', '#ffe4c4', '#fff8ec'],
+    celestial: { kind: 'sun', x: 0.78, y: 0.86, r: 30, color: '#fffbf0', glow: '#ffd8a0' },
+    stars: 0,
+    fog: '#ffe8cc',
+    grass: ['#fff4c0', '#e8d890', '#b0a070'],
+    dirt: ['#f0dcc0', '#d4b48e', '#9a7a62'],
+    stone: ['#fff4e0', '#e4caa8', '#a88a74'],
+    platform: 'stone',
+    lava: ['#ffffff', '#ffe8c0', '#e0b080'],
+    ambient: 'petals',
+    bloom: 0.4,
+    exposure: 0.94,
+    vignette: 0.35,
+    accent: '#ffc070',
+    uiTint: '#a8784a',
   },
 };
