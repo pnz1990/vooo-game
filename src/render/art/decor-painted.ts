@@ -109,7 +109,8 @@ const PALETTES: Record<string, DecorPalette> = {
     bell: '#7af8ff',
   },
   marshmallow: {
-    leaf: { lit: '#c8f0e0', base: '#5aa098', dark: '#1e4a5a', rim: '#ffffff' },
+    // snow-laden canopies: white on top, lilac-blue in the shade, as befits the snowy peaks
+    leaf: { lit: '#ffffff', base: '#dce4f4', dark: '#6a78a8', rim: '#ffffff' },
     bark: { lit: '#b8a8c8', base: '#5a4a6a', dark: '#1a1428', rim: '#ffffff' },
     stone: { lit: '#ffffff', base: '#e8dcf0', dark: '#9a94c8', rim: '#ffffff' },
     berry: '#ff8ac0',

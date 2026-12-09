@@ -184,6 +184,8 @@ export class LevelView {
   private sleepers: { s: Sprite2D; needs: number; wilt?: Sprite2D }[] = [];
   private glowTex: THREE.Texture;
   private lanterns: { off: Sprite2D; on: Sprite2D; glow: Sprite2D; x: number; y: number; litT: number }[] = [];
+  /** The pale, sunlit worlds (marshmallow snow, the Memory Rift), where added light washes out. */
+  private paleWorld = false;
   private container: { s: Sprite2D; glow: Sprite2D; rays: Sprite2D; shownT: number } | null = null;
   private chests: {
     body: Sprite2D;
@@ -204,6 +206,7 @@ export class LevelView {
     world: World,
   ) {
     const t = theme;
+    this.paleWorld = t.id === 'rift' || t.id === 'marshmallow';
     const g = this.group;
     this.glowTex = this.cache.get('glow', paintGlow);
 
@@ -1467,8 +1470,10 @@ export class LevelView {
         l.litT += dt;
         const flare = Math.max(0, 1 - l.litT / 0.6);
         const flicker = 0.85 + 0.1 * Math.sin(time * 11 + i) + 0.05 * Math.sin(time * 23 + i * 2);
-        l.glow.opacity = flicker;
-        l.glow.scale.setScalar(1 + flare * 1.2);
+        // (in the pale, sunlit worlds the glow is dimmer: added to a bright sky and bloomed, a full
+        // flare swallowed Vooo as he passed the lantern)
+        l.glow.opacity = flicker * (this.paleWorld ? 0.5 : 1);
+        l.glow.scale.setScalar(1 + flare * 0.45);
       }
     });
 
