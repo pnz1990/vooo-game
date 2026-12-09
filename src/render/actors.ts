@@ -644,6 +644,43 @@ export const ENEMY_LIGHT: Partial<Record<EnemyState['kind'], { x: number; y: num
   jelly: { x: 0, y: 34, r: 130, color: '#b0a0ff' },
 };
 
+// noodle limbs for the walking strawberries: a capsule stretched from a joint to a mitt or shoe
+const limbGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+function paintLimb(color: string, ink: string): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 12;
+  c.height = 32;
+  const x = c.getContext('2d')!;
+  x.fillStyle = ink;
+  x.beginPath();
+  x.roundRect(1, 0, 10, 32, 5);
+  x.fill();
+  x.fillStyle = color;
+  x.beginPath();
+  x.roundRect(3, 1, 6, 30, 3);
+  x.fill();
+  return c;
+}
+interface Noodle {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  set(x0: number, y0: number, x1: number, y1: number): void;
+}
+function makeNoodle(tex: THREE.Texture, width: number, z: number): Noodle {
+  const mesh = new THREE.Mesh(limbGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  mesh.position.z = z;
+  return {
+    mesh,
+    set(x0, y0, x1, y1) {
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      mesh.position.x = x0;
+      mesh.position.y = y0;
+      mesh.rotation.z = Math.atan2(-dx, dy);
+      mesh.scale.set(width, Math.max(0.5, Math.hypot(dx, dy)), 1);
+    },
+  };
+}
+
 class EnemyView {
   readonly root = new THREE.Group();
   private bodyPivot = new THREE.Group();
@@ -652,6 +689,8 @@ class EnemyView {
   private puffed?: Map<F.FruitFace, THREE.Texture>;
   private shoes: Sprite2D[] = [];
   private mitts: Sprite2D[] = [];
+  private arms: Noodle[] = [];
+  private legs: Noodle[] = [];
   private crown?: Sprite2D;
   private halo?: Sprite2D;
   private core?: Sprite2D;
@@ -694,6 +733,16 @@ class EnemyView {
     this.bodyPivot.add(this.body);
     this.root.add(this.bodyPivot);
     if (e.kind === 'strawberry') {
+      // red noodle arms and legs, as on the concept sheet
+      const limbTex = cache.get('straw-limb', () => paintLimb('#c42a2c', '#5a0a1a'));
+      for (let i = 0; i < 2; i++) {
+        const leg = makeNoodle(limbTex, 3.4, i === 0 ? -0.015 : 0.025);
+        this.legs.push(leg);
+        this.root.add(leg.mesh);
+        const arm = makeNoodle(limbTex, 3, i === 0 ? -0.025 : 0.015);
+        this.arms.push(arm);
+        this.bodyPivot.add(arm.mesh);
+      }
       this.crown = new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 10 / 16] });
       this.crown.position.set(0, art.h - 6, 0.01);
       this.bodyPivot.add(this.crown);
@@ -791,6 +840,12 @@ class EnemyView {
       if (e.mode === 'windup' && side < 0) {
         m.position.set(-art.w * 0.3, art.h * 0.9, 0.02);
       }
+      this.arms[i]?.set(side * art.w * 0.3, art.h * 0.42, m.position.x, m.position.y);
+    });
+    this.legs.forEach((l, i) => {
+      const sh = this.shoes[i];
+      if (!sh) return;
+      l.set(i === 0 ? -6 : 6, this.bodyPivot.position.y + 6, sh.position.x + 1, sh.position.y + 5);
     });
 
     this.blinkT -= dt;
