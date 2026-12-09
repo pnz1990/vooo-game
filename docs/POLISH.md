@@ -87,9 +87,23 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
 - Proof: e2e "Vooo walks the map path to an opened world"; e2e flow tests.
 
 ## Overall consistency
-- One art direction across all ten worlds, matched to the user's concept paintings (levels 1-5)
-  and enemy, boss, prop and hero sheets. The hero's name is spelled Vooo everywhere, and the design
-  doc describes the hero as the sheet draws him.
-- Levels 6-10 have no concept paintings. They were critiqued against goal.txt's checklist instead,
-  and fixed: camera framing, black stubble on glowing cave floors, the candy caverns' tiled back
-  wall, the Memory Rift's off-palette foreground, and Challenger Deep's black cave walls.
+- One art direction across all ten worlds, matched to the user's concept paintings (one per level,
+  plus the overworld key art) and to the enemy, boss, prop and hero sheets. The hero's name is
+  spelled Vooo everywhere, and the design doc describes the hero as the sheet draws him.
+- Levels 6-10 and the title were matched to their concept paintings with the same loop as levels
+  1-5 (screenshot, list discrepancies, fix, repeat):
+  - 6 Cotton Candy Caverns: one warm-rose cavern in depth (chambers, columns, big pink, cyan,
+    lilac and amber crystals, pink floss falls misting), warm mauve-brown rock, no slab wall.
+  - 7 Marshmallow Mountains: brown cliffs under thick snow, rounded snow-capped peaks, the cable
+    car (lattice towers, cables, gondola), falling snow, rocky foreground, less glare.
+  - 8 Bubble Bottom Bay: the sunken ship and the shell palace in the kelp, sandy cliffs, saturated
+    coral.
+  - 9 Challenger Deep: slate teal-grey instead of royal blue, smoking vents, tube-worm gardens
+    visible above the ground line, darkness kept but legible.
+  - 10 The Memory Rift: memories in true colours, grey stone under moss, roots under the islands,
+    golden waterfalls, green ferns.
+  - Title: the overworld key art painted in code (Vooo from behind on a hill, floating world
+    islands over a golden cloud sea).
+- Proof: before/after screenshots at each level's checkpoints in the session log; e2e "every
+  backdrop layer tiles seamlessly" (it caught a cave-ceiling seam introduced here, fixed); e2e
+  "the title shows the painted vista".
