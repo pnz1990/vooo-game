@@ -193,7 +193,7 @@ export interface LevelDef {
   /** Named regions of the level, by where each begins (a title card shows as Vooo enters one). */
   regions?: { x: number; name: string; sub?: string }[];
   /** Scenery: waterfalls pouring down cliff faces (x is the fall's centre). */
-  waterfalls?: { x: number; top: number; bottom: number; w: number }[];
+  waterfalls?: { x: number; top: number; bottom: number; w: number; tint?: string }[];
   theme: ThemeId;
   length: number;
   spawn: { x: number; y: number };

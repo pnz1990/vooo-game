@@ -359,7 +359,7 @@ export function ribbonGeometry(pts: [number, number][], above: number, below: nu
 // its lattice.
 const fragFactory = /* glsl */ `
 uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim;
-uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uGirder; uniform float uDeckY;
+uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uGirder; uniform float uDeckY; uniform float uTemple;
 varying vec2 vW;
 varying float vTop;
 
@@ -429,6 +429,41 @@ void main() {
     return;
   }
 
+  if (uTemple > 0.5) {
+    // ---- an old temple wall: big dressed stone blocks, mossy and cracked, with carved columns
+    float th = 56.0;
+    float tw = 118.0;
+    float trow = floor(w.y / th);
+    float tx = w.x / tw + mod(trow, 2.0) * 0.5 + seed;
+    vec2 tc = vec2(floor(tx), trow);
+    vec2 tf = vec2(fract(tx) * tw, fract(w.y / th) * th);
+    float te = min(min(tf.x, tw - tf.x), min(tf.y, th - tf.y));
+    float joint = 1.0 - smoothstep(1.5, 3.5, te);
+    float tt = hash(tc + seed);
+    vec3 stone = mix(uBase, uLit, 0.2 + 0.4 * tt);
+    stone *= 1.0 + 0.14 * smoothstep(8.0, 2.0, th - tf.y) - 0.2 * smoothstep(8.0, 2.0, tf.y);
+    stone *= 1.0 + 0.1 * (fbm(w / 14.0 + seed) - 0.5);
+    // a carved band of glyphs on some courses
+    float glyphRow = step(0.8, hash(vec2(trow, seed + 4.0)));
+    float glyph = glyphRow * step(0.55, hash(floor(w / vec2(22.0, 18.0)) + seed)) * smoothstep(10.0, 14.0, tf.y) * smoothstep(10.0, 14.0, th - tf.y);
+    stone = mix(stone, uDark, glyph * 0.35);
+    // moss creeping over the stones and dripping down the joints
+    float moss = smoothstep(0.55, 0.8, fbm(w / 120.0 + seed * 3.0)) + joint * smoothstep(0.4, 0.7, fbm(w / 40.0));
+    stone = mix(stone, uRim, clamp(moss, 0.0, 1.0) * 0.45);
+    col = mix(stone, uDark * 0.7, joint * 0.85);
+    // carved columns at intervals
+    float cx = mod(w.x + seed * 41.0, 760.0);
+    if (cx < 70.0) {
+      float flute = 0.5 + 0.5 * cos(cx / 70.0 * 6.2831 * 3.0);
+      vec3 colm = mix(uBase, uLit, 0.35 + 0.35 * flute) * (1.0 - 0.45 * smoothstep(50.0, 70.0, cx)) * (0.8 + 0.4 * smoothstep(0.0, 14.0, cx));
+      col = mix(colm, uRim, 0.25 * smoothstep(0.6, 0.85, fbm(w / 60.0 + seed)));
+    }
+    col *= 1.0 - 0.35 * smoothstep(0.5, 0.9, grime);
+    col = mix(col, uShadow, uShadowAmt * 0.5);
+    gl_FragColor = vec4(col, 1.0);
+    return;
+  }
+
   // ---- brickwork in running bond, each brick its own tone, bevelled, sooty in patches
   float bh = 26.0;
   float bw = 62.0;
@@ -475,7 +510,7 @@ const factoryBase = new Map<string, THREE.ShaderMaterial>();
 export function factoryMaterial(
   pal: RockPalette,
   seed: number,
-  opts: { shadow?: string; shadowAmt?: number; girder?: number; deckY?: number } = {},
+  opts: { shadow?: string; shadowAmt?: number; girder?: number; deckY?: number; temple?: boolean } = {},
 ): THREE.ShaderMaterial {
   const key = JSON.stringify(pal);
   let m = factoryBase.get(key);
@@ -491,6 +526,7 @@ export function factoryMaterial(
         uSeed: { value: 0 },
         uGirder: { value: 0 },
         uDeckY: { value: 0 },
+        uTemple: { value: 0 },
       },
       vertexShader: vert,
       fragmentShader: fragFactory,
@@ -506,5 +542,6 @@ export function factoryMaterial(
   c.uniforms.uSeed.value = (seed % 97) * 0.37;
   c.uniforms.uGirder.value = opts.girder ?? 0;
   c.uniforms.uDeckY.value = opts.deckY ?? 0;
+  c.uniforms.uTemple.value = opts.temple ? 1 : 0;
   return c;
 }

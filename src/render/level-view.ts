@@ -388,7 +388,13 @@ export class LevelView {
           geo,
           t.id === 'factory'
             ? factoryMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25 })
-            : rockMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25, moss: 0 }),
+            : t.id === 'jungle'
+              ? factoryMaterial({ ...rockPal, lit: '#8a86a0', base: '#4a4660', dark: '#120e1e', rim: '#5aa070' }, level.seed + 900, {
+                  shadow: look.shadow,
+                  shadowAmt: 0.3,
+                  temple: true,
+                })
+              : rockMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25, moss: 0 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;
@@ -563,12 +569,16 @@ export class LevelView {
       c.width = 64;
       c.height = 256;
       const x = c.getContext('2d')!;
+      // water is pale blue; a tint (candy floss, syrup) recolours the whole fall
+      const tc = new THREE.Color(wf.tint ?? '#aae1ff');
+      const rgb = (k: number, a: number) =>
+        `rgba(${Math.round(Math.min(255, tc.r * 255 * k))},${Math.round(Math.min(255, tc.g * 255 * k))},${Math.round(Math.min(255, tc.b * 255 * k))},${a})`;
       const gr = x.createLinearGradient(0, 0, 64, 0);
-      gr.addColorStop(0, 'rgba(160,220,255,0.0)');
-      gr.addColorStop(0.15, 'rgba(170,225,255,0.55)');
-      gr.addColorStop(0.5, 'rgba(200,238,255,0.7)');
-      gr.addColorStop(0.85, 'rgba(150,210,250,0.55)');
-      gr.addColorStop(1, 'rgba(160,220,255,0.0)');
+      gr.addColorStop(0, rgb(0.95, 0));
+      gr.addColorStop(0.15, rgb(1, 0.55));
+      gr.addColorStop(0.5, rgb(1.18, 0.7));
+      gr.addColorStop(0.85, rgb(0.9, 0.55));
+      gr.addColorStop(1, rgb(0.95, 0));
       x.fillStyle = gr;
       x.fillRect(0, 0, 64, 256);
       const rr = makeRng(Math.round(wf.x));
@@ -576,7 +586,7 @@ export class LevelView {
         const sx = 6 + rr() * 52;
         const sy = rr() * 256;
         const len = 30 + rr() * 70;
-        x.strokeStyle = rr() < 0.6 ? 'rgba(255,255,255,0.75)' : 'rgba(90,160,220,0.5)';
+        x.strokeStyle = rr() < 0.6 ? 'rgba(255,255,255,0.75)' : rgb(0.6, 0.5);
         x.lineWidth = 1 + rr() * 2;
         for (const dy of [0, -256, 256]) {
           x.beginPath();
@@ -603,7 +613,7 @@ export class LevelView {
       for (let k = 0; k < 3; k++) {
         const mist = new Sprite2D(this.glowTex, wf.w * (2.2 + k * 0.8), 90 + k * 40, {
           additive: true,
-          color: new THREE.Color('#f0fbff').multiplyScalar(0.55 - k * 0.12),
+          color: new THREE.Color('#ffffff').lerp(tc, 0.35).multiplyScalar(0.55 - k * 0.12),
         });
         mist.position.set(wf.x + (k - 1) * 20, wf.bottom + 20 + k * 16, 0.66);
         g.add(mist);

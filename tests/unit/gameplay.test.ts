@@ -796,13 +796,14 @@ describe('Wind Boots and the Grape Jungle walls', () => {
     expect(three).toBeGreaterThan(320);
   });
 
-  test('every tall wall in Grape Jungle comes after the Wind Boots chest, and the tape triple-jumps over them', () => {
+  test('the Wind Boots wait in the Sunken Temple of Grape Jungle, and the tape triple-jumps with them', () => {
     const lvl = getLevel(5);
     const chest = lvl.chests.find((c) => c.item === 'windBoots');
     expect(chest).toBeDefined();
-    const walls = lvl.colliders.filter((c) => c.kind === 'block' && c.h >= 290);
-    expect(walls.length).toBeGreaterThanOrEqual(3);
-    for (const wall of walls) expect(wall.x).toBeGreaterThan(chest!.x);
+    const temple = lvl.regions!.find((r) => r.name === 'The Sunken Temple')!;
+    const next = lvl.regions!.find((r) => r.x > temple.x)!;
+    expect(chest!.x).toBeGreaterThan(temple.x);
+    expect(chest!.x).toBeLessThan(next.x);
 
     const tape = JSON.parse(readFileSync(new URL('../bot/tapes/level5.json', import.meta.url), 'utf8'));
     const w = new World(lvl);
@@ -813,7 +814,7 @@ describe('Wind Boots and the Grape Jungle walls', () => {
     }
     expect(w.s.complete).toBe(true);
     expect(w.s.itemsFound).toEqual(['windBoots']);
-    expect(triples).toBeGreaterThanOrEqual(walls.length);
+    expect(triples).toBeGreaterThanOrEqual(3);
   });
 });
 

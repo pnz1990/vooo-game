@@ -18,7 +18,9 @@ for (const level of allLevels()) {
 
     test('player spawns standing on solid ground', () => {
       expect(world.s.player.grounded).toBe(true);
-      expect(world.s.player.y).toBe(0);
+      // (on the ground under the spawn point: most levels start at the bottom, a descent at the top)
+      expect(world.s.player.y).toBeLessThanOrEqual(level.spawn.y);
+      expect(world.s.player.y).toBeGreaterThan(level.spawn.y - 60);
     });
 
     test('every enemy starts on a surface, not inside walls, lava or the arena', () => {
@@ -152,6 +154,7 @@ for (const level of allLevels()) {
     });
 
     test('the arena floor is continuous and safe', () => {
+      if (!level.bosses.length) return; // the mountain climb has no boss and so no arena
       const { x0, x1 } = level.arena;
       for (let x = x0; x <= x1; x += 10) {
         const s = surfaceBelow(world, x, 1, 4);

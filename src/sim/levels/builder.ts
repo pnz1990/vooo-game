@@ -172,8 +172,8 @@ export class LevelBuilder {
 
   /** A guide line through the intended route (used by the solver bot to measure progress). */
   /** Scenery: a waterfall pouring from `top` down to `bottom`, centred on x. */
-  waterfall(x: number, top: number, bottom: number, w = 90): this {
-    (this.def.waterfalls ??= []).push({ x, top, bottom, w });
+  waterfall(x: number, top: number, bottom: number, w = 90, tint?: string): this {
+    (this.def.waterfalls ??= []).push({ x, top, bottom, w, tint });
     return this;
   }
 
