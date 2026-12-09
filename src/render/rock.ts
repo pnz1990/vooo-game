@@ -20,7 +20,7 @@ const frag = /* glsl */ `
 uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim; uniform vec3 uMoss; uniform vec3 uMossDark;
 uniform vec3 uGlow; uniform float uGlowAmt;
 uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uScale; uniform float uMoss2; uniform float uStone;
-uniform float uRoots; uniform vec3 uBed; uniform float uBedAmt;
+uniform float uRoots; uniform vec3 uBed; uniform float uBedAmt; uniform float uLayered;
 varying vec2 vW;
 varying float vTop;
 
@@ -78,6 +78,26 @@ void main() {
   facet = mix(facet, uBed * (facing < 0.3 ? 1.15 : (facing < 0.72 ? 0.95 : 0.72)), uBedAmt);
   float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
   facet = mix(facet, uDark, crack * 0.6);
+  // (or layered: ledges of sandstone blocks stacked in courses, each course with a lit top lip and a
+  // shaded underside, vertical joints between blocks, a fine grain)
+  if (uLayered > 0.5) {
+    float lyr = w.y / 62.0 + (fbm(vec2(w.x / 230.0, seed)) - 0.5) * 1.7 + (noise(vec2(w.x / 60.0, seed)) - 0.5) * 0.12;
+    float row = floor(lyr);
+    float fy = fract(lyr);
+    float bw = 110.0 + 150.0 * hash(vec2(row, seed + 4.0));
+    float bx = w.x / bw + hash(vec2(row, seed + 1.0)) + (noise(vec2(w.y / 20.0, row)) - 0.5) * 0.08;
+    float col = floor(bx);
+    float fx = fract(bx);
+    float tone = hash(vec2(col, row) + seed);
+    vec3 slab = uBed * (0.8 + 0.32 * tone);
+    slab *= 0.92 + 0.16 * fbm(w / vec2(30.0, 9.0) + seed);
+    slab = mix(slab, uBed * 1.28, smoothstep(0.8, 0.93, fy) * (1.0 - smoothstep(0.96, 1.0, fy)));
+    slab = mix(slab, uDark, 0.55 * smoothstep(0.2, 0.0, fy));
+    float joint = smoothstep(2.4, 0.6, min(fx, 1.0 - fx) * bw) * step(0.06, fy) * step(0.3, hash(vec2(col, row + 31.0) + seed)) * step(fy, 0.5 + 0.5 * hash(vec2(col, row) + seed + 2.0));
+    slab = mix(slab, uDark, joint * 0.55);
+    slab = mix(slab, uDark * 0.85, smoothstep(0.035, 0.0, fy) * 0.5);
+    facet = slab;
+  }
   float bed = smoothstep(60.0, 150.0, depth + 40.0 * (fbm(vec2(w.x / 120.0, seed)) - 0.5)) * uStone;
   earth = mix(earth, facet, bed);
 
@@ -180,6 +200,8 @@ export interface RockPalette {
   bed?: string;
   /** roots hanging down through the topsoil */
   roots?: boolean;
+  /** bedrock laid in courses of sandstone blocks rather than chiseled facets */
+  layered?: boolean;
 }
 
 const base = new Map<string, THREE.ShaderMaterial>();
@@ -212,6 +234,7 @@ export function rockMaterial(
         uRoots: { value: 0 },
         uBed: { value: new THREE.Color(pal.bed ?? '#000000') },
         uBedAmt: { value: pal.bed ? 0.85 : 0 },
+        uLayered: { value: pal.layered ? 1 : 0 },
       },
       vertexShader: vert,
       fragmentShader: frag,

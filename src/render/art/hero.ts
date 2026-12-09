@@ -1,29 +1,29 @@
-// VOOO, painted entirely in code: a young forest wanderer. Deep teal hooded cloak with a frayed hem
-// and a brass clasp, a linen tunic with a leather belt and satchel strap, tan boots, copper hair,
-// pointed ears and big bright eyes. Painted soft, with thin warm line work instead of thick black
+// VOOO, painted entirely in code after his concept sheet: a young forest wanderer in a grass-green
+// hood whose floppy point trails behind him, a matching cape with a ragged hem, a tan tunic with a
+// dark belt, brown leather bracers and boots, brown hair and big warm brown eyes. Painted soft, with thin warm line work instead of thick black
 // outlines, and seen in three-quarter view facing right. Every part keeps the canvas size and
 // pivot the animation rig expects.
 import { clipped, ellipse, linear, paintWorld, radial, roundRect, type Ctx } from '../paint';
 
 export const HERO = {
-  cloak: '#2e7464',
-  cloakLight: '#5aa88a',
-  cloakDark: '#163a3a',
-  trim: '#e0b45a',
-  trimDark: '#9a6a2a',
-  linen: '#efe4c8',
-  linenShade: '#c4b08a',
-  leather: '#7a4a2a',
-  leatherLight: '#a86e3e',
-  leatherDark: '#4a2a1a',
-  boot: '#946038',
-  pants: '#4a4034',
+  cloak: '#5c8a3a',
+  cloakLight: '#8ab858',
+  cloakDark: '#2f4c24',
+  trim: '#d8b04a',
+  trimDark: '#8a6a2a',
+  linen: '#d2aa6a',
+  linenShade: '#9e7a44',
+  leather: '#6e4428',
+  leatherLight: '#9a6638',
+  leatherDark: '#3e2414',
+  boot: '#8a5a34',
+  pants: '#5a4030',
   skin: '#f6caa2',
   skinShade: '#d8946a',
-  hair: '#b2582c',
-  hairLight: '#e08a4a',
-  hairDark: '#6a2a16',
-  iris: '#2fa6a0',
+  hair: '#7a4826',
+  hairLight: '#a8703e',
+  hairDark: '#42240f',
+  iris: '#6a4426',
   white: '#fffaf0',
 };
 
@@ -50,13 +50,18 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
     // the hood, drawn up: a deep cowl behind the head with its point trailing down the back
     const hood = () => {
       ctx.beginPath();
-      ctx.moveTo(31.5, 15);
-      ctx.bezierCurveTo(31, 5, 22, 1.6, 15, 3);
-      ctx.bezierCurveTo(8, 4.4, 4.5, 10, 4.2, 17);
-      ctx.bezierCurveTo(3.6, 24, 2, 30, 1.2, 34.5);
-      ctx.bezierCurveTo(5, 33, 8.5, 33.5, 11, 35);
+      ctx.moveTo(32.6, 16);
+      // a rounded crown over the head
+      ctx.bezierCurveTo(33, 7, 27, 3, 20.5, 3);
+      ctx.bezierCurveTo(15.5, 3, 11.5, 5, 9.6, 7.6);
+      // the point pokes out behind and droops at its tip
+      ctx.bezierCurveTo(7, 6.6, 3.4, 5.2, 0.6, 6.2);
+      ctx.bezierCurveTo(2.6, 7.6, 4.6, 9.4, 6.2, 12.6);
+      // and the cowl falls in soft folds to the shoulders
+      ctx.bezierCurveTo(5.4, 20, 4.6, 27, 3.6, 33.6);
+      ctx.bezierCurveTo(6.4, 32.8, 9, 33.6, 11, 35);
       ctx.lineTo(25, 35.5);
-      ctx.bezierCurveTo(29, 30, 32.5, 22, 31.5, 15);
+      ctx.bezierCurveTo(29.5, 30, 33.4, 23, 32.6, 16);
       ctx.closePath();
     };
     hood();
@@ -109,23 +114,7 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
     facePath();
     ink(ctx);
 
-    // the pointed ear sweeping back out from under the hood
-    ctx.beginPath();
-    ctx.moveTo(14.2, 19);
-    ctx.bezierCurveTo(10, 16.5, 5.5, 13.5, 2.4, 11.2);
-    ctx.bezierCurveTo(5, 16, 8.5, 22, 13.6, 24.2);
-    ctx.closePath();
-    ctx.fillStyle = linear(ctx, 2, 0, 14, 0, [[0, HERO.skinShade], [1, HERO.skin]]);
-    ctx.fill();
-    ink(ctx);
-    ctx.beginPath();
-    ctx.moveTo(12.6, 20);
-    ctx.quadraticCurveTo(8, 17, 5, 14.2);
-    ctx.lineWidth = 0.7;
-    ctx.strokeStyle = 'rgba(150,70,50,0.55)';
-    ctx.stroke();
-
-    // copper hair: a swept fringe under the hood and a lock by the ear
+    // brown hair: a swept fringe under the hood and a lock by the ear
     ctx.beginPath();
     ctx.moveTo(13, 16.5);
     ctx.bezierCurveTo(14.5, 10, 21, 8, 27, 9.2);
@@ -158,11 +147,8 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
     ctx.moveTo(32.6, 17);
     ctx.bezierCurveTo(32.4, 7, 22, 4.2, 15, 6.4);
     ctx.bezierCurveTo(10.5, 8, 8.4, 12, 8.6, 16.5);
-    ctx.lineWidth = 3.6;
-    ctx.strokeStyle = HERO.cloakDark;
-    ctx.stroke();
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = HERO.trim;
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(30,50,20,0.5)';
     ctx.stroke();
 
     // eyes: the near eye is larger, the far one narrower (three-quarter view)
@@ -197,7 +183,7 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
           // iris looking ahead, with a deep pupil and two catch-lights
           const ix = ex + rx * 0.25;
           ellipse(ctx, ix, ey + 0.3, rx * 0.72, ry * 0.86);
-          ctx.fillStyle = radial(ctx, ix, ey + ry * 0.5, 0.2, ry, [[0, '#9af4e4'], [0.6, HERO.iris], [1, '#135a5e']]);
+          ctx.fillStyle = radial(ctx, ix, ey + ry * 0.5, 0.2, ry, [[0, '#c89a62'], [0.6, HERO.iris], [1, '#2e1808']]);
           ctx.fill();
           ellipse(ctx, ix + 0.2, ey + 0.4, rx * 0.36, ry * 0.46);
           ctx.fillStyle = '#10202a';
@@ -291,23 +277,13 @@ export function paintTorso(): HTMLCanvasElement {
       ctx.closePath();
     };
     body();
-    ctx.fillStyle = linear(ctx, 4, 0, 26, 0, [[0, '#fff6e0'], [0.5, HERO.linen], [1, HERO.linenShade]]);
+    ctx.fillStyle = linear(ctx, 4, 0, 26, 0, [[0, '#ecc888'], [0.5, HERO.linen], [1, HERO.linenShade]]);
     ctx.fill();
     clipped(ctx, body, () => {
       // soft fold shading
       ctx.fillStyle = 'rgba(120,90,50,0.18)';
       ellipse(ctx, 21, 16, 4, 12);
       ctx.fill();
-      // satchel strap across the chest
-      ctx.beginPath();
-      ctx.moveTo(21, 2);
-      ctx.lineTo(24.5, 2);
-      ctx.lineTo(9, 24);
-      ctx.lineTo(5.5, 24);
-      ctx.closePath();
-      ctx.fillStyle = linear(ctx, 0, 2, 0, 24, [[0, HERO.leatherLight], [1, HERO.leather]]);
-      ctx.fill();
-      ink(ctx, 0.8);
       // belt
       ctx.fillStyle = linear(ctx, 0, 18.5, 0, 22.5, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
       ctx.fillRect(0, 18.6, 30, 3.8);
@@ -353,7 +329,7 @@ export function paintTorso(): HTMLCanvasElement {
 export function paintArm(): HTMLCanvasElement {
   return paintWorld(12, 24, (ctx) => {
     roundRect(ctx, 2.4, 0.8, 7.2, 12.5, 3.6);
-    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, '#fff6e0'], [1, HERO.linenShade]]);
+    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, '#ecc888'], [1, HERO.linenShade]]);
     ctx.fill();
     ink(ctx);
     // bracer
@@ -445,14 +421,6 @@ export function paintCape(): HTMLCanvasElement {
       ctx.fillRect(0, 0, w, 10);
       ctx.fillStyle = linear(ctx, 0, h - 14, 0, h, [[0, 'rgba(5,20,20,0)'], [1, 'rgba(5,20,20,0.4)']]);
       ctx.fillRect(0, h - 14, w, 14);
-      // a band of brass-gold embroidery
-      ctx.fillStyle = HERO.trim;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(0, h - 16, w, 1.4);
-      for (let x = 3; x < w; x += 6) {
-        ellipse(ctx, x, h - 13.2, 1, 1);
-        ctx.fill();
-      }
       ctx.globalAlpha = 1;
     });
     shape();
@@ -476,11 +444,6 @@ export function drawHeroIcon(ctx: Ctx, x: number, y: number, s: number): void {
 /** Profile torso, 30 x 30 units, hip pivot at (15, 28): chest to the right, back to the left. */
 export function paintTorsoSide(): HTMLCanvasElement {
   return paintWorld(30, 30, (ctx) => {
-    // satchel at the back hip, behind the tunic
-    roundRect(ctx, 3, 17, 8, 8, 2.4);
-    ctx.fillStyle = linear(ctx, 0, 17, 0, 25, [[0, HERO.leatherLight], [1, HERO.leatherDark]]);
-    ctx.fill();
-    ink(ctx, 0.9);
     const body = () => {
       ctx.beginPath();
       // back: a straight line from the nape down to the hem
@@ -499,7 +462,7 @@ export function paintTorsoSide(): HTMLCanvasElement {
       ctx.closePath();
     };
     body();
-    ctx.fillStyle = linear(ctx, 9, 0, 23, 0, [[0, HERO.linenShade], [0.55, HERO.linen], [1, '#fff8e6']]);
+    ctx.fillStyle = linear(ctx, 9, 0, 23, 0, [[0, HERO.linenShade], [0.55, HERO.linen], [1, '#e8c27e']]);
     ctx.fill();
     clipped(ctx, body, () => {
       // folds sweeping back from the chest
@@ -514,16 +477,6 @@ export function paintTorsoSide(): HTMLCanvasElement {
       // shade along the back
       ctx.fillStyle = linear(ctx, 8, 0, 14, 0, [[0, 'rgba(90,60,30,0.35)'], [1, 'rgba(90,60,30,0)']]);
       ctx.fillRect(6, 0, 8, 30);
-      // satchel strap from the front shoulder across to the back hip
-      ctx.beginPath();
-      ctx.moveTo(19, 3);
-      ctx.lineTo(22, 4);
-      ctx.lineTo(11, 21);
-      ctx.lineTo(8, 20);
-      ctx.closePath();
-      ctx.fillStyle = linear(ctx, 0, 3, 0, 21, [[0, HERO.leatherLight], [1, HERO.leather]]);
-      ctx.fill();
-      ink(ctx, 0.7);
       // belt, tilting slightly down to the front
       ctx.beginPath();
       ctx.moveTo(0, 18.4);
@@ -575,7 +528,7 @@ export function paintThigh(): HTMLCanvasElement {
     ctx.lineTo(8.2, 12.4);
     ctx.bezierCurveTo(8, 14, 2, 14, 1.8, 12.4);
     ctx.closePath();
-    ctx.fillStyle = linear(ctx, 1, 0, 9, 0, [[0, '#2e2820'], [0.6, '#5a4e3e'], [1, '#6e6250']]);
+    ctx.fillStyle = linear(ctx, 1, 0, 9, 0, [[0, '#3a2818'], [0.6, '#5a4030'], [1, '#76563e']]);
     ctx.fill();
     ink(ctx);
   });
@@ -594,7 +547,7 @@ export function paintShin(): HTMLCanvasElement {
     ctx.lineTo(2, 13.4);
     ctx.bezierCurveTo(0.8, 13.4, 0.8, 11, 1.2, 9);
     ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 1, 0, 13.4, [[0, '#c08a58'], [0.55, HERO.boot], [1, HERO.leatherDark]]);
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 13.4, [[0, '#a8744a'], [0.55, HERO.boot], [1, HERO.leatherDark]]);
     ctx.fill();
     ink(ctx);
     // folded cuff
@@ -604,7 +557,7 @@ export function paintShin(): HTMLCanvasElement {
     ctx.lineTo(9.4, 4.2);
     ctx.quadraticCurveTo(5, 5.4, 0.8, 4.2);
     ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 1, 0, 5, [[0, '#dcaa70'], [1, '#a06a3a']]);
+    ctx.fillStyle = linear(ctx, 0, 1, 0, 5, [[0, '#b88454'], [1, '#7a4e2c']]);
     ctx.fill();
     ink(ctx, 0.8);
     // sole
@@ -625,7 +578,7 @@ export function paintShin(): HTMLCanvasElement {
 export function paintUpperArm(): HTMLCanvasElement {
   return paintWorld(9, 13, (ctx) => {
     roundRect(ctx, 1, 0.6, 7, 12, 3.4);
-    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, HERO.linenShade], [0.6, HERO.linen], [1, '#fff8e6']]);
+    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, HERO.linenShade], [0.6, HERO.linen], [1, '#e8c27e']]);
     ctx.fill();
     ink(ctx);
     ctx.beginPath();

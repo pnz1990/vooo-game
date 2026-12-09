@@ -19,6 +19,8 @@ export interface TerrainPalette {
   bed?: string;
   /** roots hanging down through the topsoil */
   roots?: boolean;
+  /** bedrock laid in courses of sandstone blocks */
+  layered?: boolean;
 }
 
 export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
@@ -27,7 +29,8 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     rock: { lit: '#ac8458', base: '#6a4630', dark: '#26180f', rim: '#ffe0b0' },
     moss: { lit: '#d8e070', base: '#6a9434', dark: '#2a4a1c', rim: '#fff6c0' },
     sparks: ['#ffffff', '#ffe890', '#ffc0d0'],
-    bed: '#958c80',
+    bed: '#c4a47c',
+    layered: true,
     roots: true,
   },
   ridge: {

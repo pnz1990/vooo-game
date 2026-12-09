@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
+import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintRuneSeal, paintStoneLantern } from './art/concept-props';
 import {
   paintBurrow,
   paintMushroom,
@@ -253,7 +254,7 @@ export class LevelView {
 
     const pt = PAINTED_TERRAIN[t.id];
     const rockPal: RockPalette | null = pt
-      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark, glow: pt.glow, bed: pt.bed, roots: pt.roots }
+      ? { lit: pt.rock.lit, base: pt.rock.base, dark: pt.rock.dark, rim: pt.rock.rim, moss: pt.moss.base, mossDark: pt.moss.dark, glow: pt.glow, bed: pt.bed, roots: pt.roots, layered: pt.layered }
       : null;
     // (volcanic ground keeps its ash to a thin crust: no moss creeping far down the rock)
     const mossAmt = t.id === 'ridge' ? 0.3 : 1;
@@ -685,7 +686,9 @@ export class LevelView {
         ? this.cache.get('updraft-floorvent', paintFloorVent)
         : vent
           ? this.cache.get('updraft-vent', paintSteamVent)
-          : this.cache.get('updraft-flower', paintUpdraftFlower);
+          : t.id === 'meadow'
+            ? this.cache.get('updraft-lily', paintLily)
+            : this.cache.get('updraft-flower', paintUpdraftFlower);
     level.updrafts.forEach((u, i) => {
       const s = new Sprite2D(flowerTex, 170, 120, { pivot: [0.5, 1 - 116 / 120] });
       s.position.set(u.x + u.w / 2, u.y + 2, 0.9);
@@ -707,8 +710,9 @@ export class LevelView {
         this.motes.push({ s: m, x: u.x + u.w / 2, y: u.y + 40, h: u.h, w: u.w, phase: (k * 0.61803) % 1, needs: u.needs });
       }
     });
-    const swOn = this.cache.get('switch-on', () => paintSwitch(true));
-    const swOff = this.cache.get('switch-off', () => paintSwitch(false));
+    const rune = t.id === 'meadow';
+    const swOn = rune ? this.cache.get('rune-on', () => paintRuneSeal(true)) : this.cache.get('switch-on', () => paintSwitch(true));
+    const swOff = rune ? this.cache.get('rune-off', () => paintRuneSeal(false)) : this.cache.get('switch-off', () => paintSwitch(false));
     level.switches.forEach((d) => {
       const s = new Sprite2D(swOff, 76, 30, { pivot: [0.5, 1 - 26 / 30] });
       s.position.set(d.x, d.y, 1.2);
@@ -743,7 +747,7 @@ export class LevelView {
         this.gateViews.push({ s, y: d.y, h: 0, lamps: [] });
         return;
       }
-      const s = new Sprite2D(canvasTexture(t.id === 'factory' ? steelShutter(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
+      const s = new Sprite2D(canvasTexture(t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
         pivot: [0.5, 2 / (d.h + 12)],
       });
       s.position.set(d.x + d.w / 2, d.y, -0.2);
@@ -887,17 +891,21 @@ export class LevelView {
       g.add(s);
     }
 
-    // checkpoint lanterns: the flame is at (x + 16, y + 54) from the post foot
-    const lanternOff = this.cache.get('lantern-off', () => paintLantern(false));
-    const lanternOn = this.cache.get('lantern-on', () => paintLantern(true));
+    // checkpoint lanterns
+    const stoneLamp = t.id === 'meadow';
+    const lanternOff = stoneLamp ? this.cache.get('stone-lantern-off', () => paintStoneLantern(false)) : this.cache.get('lantern-off', () => paintLantern(false));
+    const lanternOn = stoneLamp ? this.cache.get('stone-lantern-on', () => paintStoneLantern(true)) : this.cache.get('lantern-on', () => paintLantern(true));
+    // the stone lantern stands centred on the checkpoint, its flame 50 units up
+    const lpx: [number, number] = stoneLamp ? [0.5, 0] : [18 / 48, 0];
+    const flame: [number, number] = stoneLamp ? [0, 50] : [16, 54];
     for (const cp of level.checkpoints) {
-      const off = new Sprite2D(lanternOff, 48, 96, { pivot: [18 / 48, 0] });
+      const off = new Sprite2D(lanternOff, 48, 96, { pivot: lpx });
       off.position.set(cp.x, cp.y - 2, -0.5);
-      const on = new Sprite2D(lanternOn, 48, 96, { pivot: [18 / 48, 0] });
+      const on = new Sprite2D(lanternOn, 48, 96, { pivot: lpx });
       on.position.set(cp.x, cp.y - 2, -0.49);
       on.visible = false;
       const glow = new Sprite2D(this.glowTex, 150, 150, { additive: true, color: new THREE.Color('#ffb24a').multiplyScalar(0.9) });
-      glow.position.set(cp.x + 16, cp.y + 54, -0.45);
+      glow.position.set(cp.x + flame[0], cp.y + flame[1], -0.45);
       glow.visible = false;
       g.add(off, on, glow);
       this.lanterns.push({ off, on, glow, x: cp.x, y: cp.y, litT: -1 });
@@ -907,7 +915,7 @@ export class LevelView {
     if (level.bosses.length > 0) {
       const glow = new Sprite2D(this.glowTex, 200, 200, { additive: true, color: new THREE.Color('#ff8aa6').multiplyScalar(0.6) });
       const rays = new Sprite2D(this.cache.get('rays', paintRays), 230, 230, { additive: true, color: new THREE.Color('#ffd890').multiplyScalar(0.32) });
-      const s2 = new Sprite2D(this.cache.get('heart-container', paintHeartContainer), 84, 79);
+      const s2 = new Sprite2D(t.id === 'meadow' ? this.cache.get('heart-filigree', paintFiligreeHeart) : this.cache.get('heart-container', paintHeartContainer), 84, 79);
       glow.position.z = 6.1;
       rays.position.z = 6.15;
       s2.position.z = 6.2;
@@ -995,7 +1003,7 @@ export class LevelView {
     this.buildDecor(world);
 
     // ---------------------------------------------------------------- dynamic objects
-    const coinTex = this.cache.get('coin', paintGem);
+    const coinTex = t.id === 'meadow' ? this.cache.get('coin-hex', () => paintHexGem()) : this.cache.get('coin', paintGem);
     level.coins.forEach((c, i) => {
       const s = new Sprite2D(coinTex, 28, 28);
       s.position.set(c.x, c.y, 3);

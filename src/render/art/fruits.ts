@@ -168,316 +168,190 @@ export function paintFace(ctx: Ctx, f: FaceSpec): void {
 // ------------------------------------------------------------------ strawberry
 
 // cel-shaded strawberry flesh: warm lit red, crimson body, a cool berry-purple shadow
-const STRAW_TONES = { light: '#f2664e', mid: '#cc2c3a', dark: '#7c1c44', ink: '#4a0f24' };
-const STRAW_INK = '#5a1430';
-
-function strawberryPath2D(cx: number, top: number, w: number, h: number): Path2D {
-  const p = new Path2D();
-  p.moveTo(cx, top + h);
-  p.bezierCurveTo(cx - w * 0.28, top + h, cx - w * 0.52, top + h * 0.52, cx - w * 0.5, top + h * 0.26);
-  p.bezierCurveTo(cx - w * 0.48, top + h * 0.02, cx - w * 0.2, top - h * 0.02, cx, top + h * 0.05);
-  p.bezierCurveTo(cx + w * 0.2, top - h * 0.02, cx + w * 0.48, top + h * 0.02, cx + w * 0.5, top + h * 0.26);
-  p.bezierCurveTo(cx + w * 0.52, top + h * 0.52, cx + w * 0.28, top + h, cx, top + h);
-  p.closePath();
-  return p;
-}
-
-/** The strawberry outline sampled and nudged so it is lumpy and a little lopsided, never a perfect icon. */
-function lumpyStrawberry(cx: number, top: number, w: number, h: number, seed: number): Path2D {
-  const base = strawberryPath2D(cx, top, w, h);
-  const probe = document.createElement('canvas').getContext('2d')!;
-  // walk round the shape by angle and find its edge, then push it in and out a little
-  const cy = top + h * 0.45;
-  const pts: [number, number][] = [];
-  const n = 72;
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2;
-    let lo = 0;
-    let hi = Math.max(w, h);
-    for (let it = 0; it < 14; it++) {
-      const mid = (lo + hi) / 2;
-      if (probe.isPointInPath(base, cx + Math.cos(a) * mid, cy + Math.sin(a) * mid)) lo = mid;
-      else hi = mid;
-    }
-    const bump = 1 + (hash2(k, 3, seed) - 0.5) * 0.025 + Math.sin(a * 3 + seed) * 0.01;
-    pts.push([cx + Math.cos(a) * lo * bump, cy + Math.sin(a) * lo * bump]);
-  }
-  return blob(pts);
-}
-
-/**
- * A cel-shaded strawberry creature's body: a lumpy form split into a warm lit side and a cool
- * berry shadow by a crisp terminator, a thin rim of bounced light along the shadow edge, seeds
- * sunk in curved rows that wrap round the form (so it reads as round, not as a flat sticker), and
- * a plum ink line that thickens on the shadow side.
- */
-function celStrawberry(ctx: Ctx, cx: number, top: number, w: number, h: number, sc: number, faceBox: [number, number, number, number], seed: number): void {
-  const path = lumpyStrawberry(cx, top, w, h, seed);
-  const shadow = 0.24;
-  cel(ctx, path, cx, top + h / 2, w, STRAW_TONES, { shadow, light: 0.13, line: 0, texture: 0.35, seed });
-  const sh = shadow * w;
-  const m = ctx.getTransform();
-  const [fx0, fy0, fx1, fy1] = faceBox;
-  ctx.save();
-  ctx.clip(path);
-  // bounced light along the lower right edge
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(cx + w * 0.05, top + h * 0.35, w, h);
-  ctx.clip();
-  ctx.translate(-1.3 * sc, -0.7 * sc);
-  ctx.strokeStyle = 'rgba(255,140,110,0.75)';
-  ctx.lineWidth = 1.5 * sc;
-  ctx.stroke(path);
-  ctx.restore();
-  // seeds in rows that curve with the form
-  const probe = document.createElement('canvas').getContext('2d')!;
-  const halfAt = (y: number) => {
-    let lo = 0;
-    let hi = w;
-    for (let it = 0; it < 12; it++) {
-      const mid = (lo + hi) / 2;
-      if (probe.isPointInPath(path, cx - mid, y) || probe.isPointInPath(path, cx + mid, y)) lo = mid;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const rows = 6;
-  for (let r = 0; r < rows; r++) {
-    const v = 0.14 + (r / (rows - 1)) * 0.72;
-    const yRow = top + v * h;
-    const half = halfAt(yRow) * 0.86;
-    const n = Math.max(2, Math.round((half * 2) / (7.2 * sc)));
-    for (let j = 0; j < n; j++) {
-      const u = ((j + (r % 2 ? 0.25 : 0.75)) / n) * 2 - 1;
-      if (Math.abs(u) > 0.97) continue;
-      const x = cx + u * half;
-      const y = yRow + u * u * 3.2 * sc + (hash2(j, r, seed) - 0.5) * 1.2 * sc;
-      if (x > fx0 && x < fx1 && y > fy0 && y < fy1) continue;
-      const q = m.transformPoint(new DOMPoint(x + sh * 0.6, y + sh * 0.8));
-      const lit = ctx.isPointInPath(path, q.x, q.y);
-      const fore = Math.sqrt(1 - u * u);
-      const rx = (0.55 + 0.55 * fore) * sc;
-      const ry = 1.25 * sc;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(u * 0.5);
-      // the pit, then the seed sitting low in it with a lit tip
-      ctx.fillStyle = lit ? '#b0243e' : '#6a1438';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * 1.35, ry * 1.25, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = lit ? '#f2c45a' : '#a8703a';
-      ctx.beginPath();
-      ctx.ellipse(0.2 * sc, 0.35 * sc, rx * 0.8, ry * 0.85, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (lit) {
-        ctx.fillStyle = '#fff0b0';
-        ctx.beginPath();
-        ctx.ellipse(-0.1 * sc, -0.1 * sc, rx * 0.35, ry * 0.35, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
-  ctx.restore();
-  // ink: thin on the lit side, heavier where the form turns away from the light
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = STRAW_INK;
-  ctx.lineWidth = 1.05 * sc;
-  ctx.stroke(path);
-  ctx.save();
-  ctx.translate(0.55 * sc, 0.6 * sc);
-  ctx.lineWidth = 1.2 * sc;
-  ctx.stroke(path);
-  ctx.restore();
-}
-
-/**
- * A strawberry creature's face: a brute, not an emoji. A heavy shaded brow ridge over small glaring
- * eyes, a broad snout with flared nostrils and a wide jaw with two tusks, all drawn in the body's own tones with a thin plum ink.
- */
-function wildFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace, look = 0.5): void {
-  const ink = STRAW_INK;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const ey = cy - 1.2 * s;
-  const calm = face === 'happy' || face === 'squash' || face === 'dizzy';
-  for (const side of [-1, 1]) {
-    const x = cx + side * 5.2 * s;
-    if (face === 'blink' || face === 'happy') {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.2 * s;
-      ctx.beginPath();
-      ctx.moveTo(x - 2.4 * s, ey + 0.6 * s);
-      ctx.quadraticCurveTo(x, ey + (face === 'happy' ? -1.6 : 1.4) * s, x + 2.4 * s, ey + 0.6 * s);
-      ctx.stroke();
-    } else if (face === 'squash' || face === 'hurt') {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.2 * s;
-      ctx.beginPath();
-      ctx.moveTo(x - side * 2.2 * s, ey - 1.2 * s);
-      ctx.lineTo(x + side * 1.4 * s, ey + 0.4 * s);
-      ctx.lineTo(x - side * 2.2 * s, ey + 1.8 * s);
-      ctx.stroke();
-    } else if (face === 'dizzy') {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 0.9 * s;
-      ctx.beginPath();
-      for (let a = 0; a < Math.PI * 4; a += 0.25) {
-        const r = (a / (Math.PI * 4)) * 2.4 * s;
-        const px = x + Math.cos(a * side) * r;
-        const py = ey + 0.6 * s + Math.sin(a * side) * r;
-        if (a === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    } else {
-      // a small glaring eye in the shadow of the brow: amber iris, dark pupil, a pin of light
-      const eye = new Path2D();
-      eye.moveTo(x - side * 2.8 * s, ey - 0.2 * s);
-      eye.quadraticCurveTo(x + side * 0.4 * s, ey - 1.8 * s, x + side * 3 * s, ey - 0.4 * s);
-      eye.quadraticCurveTo(x + side * 0.4 * s, ey + 2.6 * s, x - side * 2.8 * s, ey - 0.2 * s);
-      ctx.fillStyle = '#ffd36a';
-      ctx.fill(eye);
-      ctx.save();
-      ctx.clip(eye);
-      ctx.fillStyle = '#e08a2a';
-      ctx.beginPath();
-      ctx.arc(x + look * 0.8 * s, ey + 0.5 * s, 1.8 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1e0814';
-      ctx.beginPath();
-      ctx.arc(x + look * 0.8 * s, ey + 0.5 * s, 0.95 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 0.8 * s;
-      ctx.stroke(eye);
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(x + look * 0.8 * s - 0.5 * s, ey + 0.05 * s, 0.38 * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // the brow ridge: a shaded lump of the body's own flesh, sloping down to the nose when cross
-    const tilt = calm ? -0.6 : face === 'blink' ? 0.4 : 1.2;
-    const b = new Path2D();
-    b.moveTo(x + side * 3.8 * s, ey - 2.4 * s);
-    b.quadraticCurveTo(x, ey - 4.4 * s - (calm ? 0.6 * s : 0), x - side * 3.4 * s, ey - 2.2 * s + tilt * s);
-    b.quadraticCurveTo(x - side * 3.2 * s, ey - 0.6 * s + tilt * s, x - side * 1.8 * s, ey - 0.9 * s + tilt * s);
-    b.quadraticCurveTo(x + side * 0.6 * s, ey - 1.9 * s + tilt * 0.4 * s, x + side * 3.8 * s, ey - 2.4 * s);
-    ctx.fillStyle = STRAW_TONES.dark;
-    ctx.fill(b);
-    ctx.save();
-    ctx.clip(b);
-    ctx.fillStyle = '#c42a40';
-    ctx.translate(0, -0.9 * s);
-    ctx.fill(b);
-    ctx.restore();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 0.7 * s;
-    ctx.stroke(b);
-  }
-  // the snout: a broad lit lump with flared nostrils
-  const sy = cy + 2.4 * s;
-  const snout = new Path2D();
-  snout.ellipse(cx + 0.3 * s, sy, 4.2 * s, 2.8 * s, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#d63a44';
-  ctx.fill(snout);
-  ctx.save();
-  ctx.clip(snout);
-  ctx.fillStyle = '#ff8064';
-  ctx.beginPath();
-  ctx.ellipse(cx - 0.6 * s, sy - 1.1 * s, 3.2 * s, 1.7 * s, -0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 0.8 * s;
-  ctx.stroke(snout);
-  ctx.fillStyle = '#4a0a24';
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(cx + side * 1.6 * s + 0.3 * s, sy + 0.7 * s, 0.85 * s, 0.6 * s, side * 0.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // the mouth
-  const my = cy + 6.4 * s;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 1 * s;
-  if (face === 'shout' || face === 'hurt') {
-    const m = new Path2D();
-    m.moveTo(cx - 4.4 * s, my - 0.8 * s);
-    m.quadraticCurveTo(cx, my - 1.8 * s, cx + 4.6 * s, my - 0.6 * s);
-    m.quadraticCurveTo(cx + 1 * s, my + 4.4 * s, cx - 4.4 * s, my - 0.8 * s);
-    ctx.fillStyle = '#4a0a24';
-    ctx.fill(m);
-    ctx.stroke(m);
-  } else if (face === 'happy') {
-    ctx.beginPath();
-    ctx.moveTo(cx - 3.6 * s, my - 0.6 * s);
-    ctx.quadraticCurveTo(cx, my + 2.2 * s, cx + 3.8 * s, my - 0.8 * s);
-    ctx.stroke();
-  } else if (face === 'squash' || face === 'dizzy') {
-    ctx.beginPath();
-    ctx.moveTo(cx - 3.4 * s, my);
-    ctx.quadraticCurveTo(cx - 1.2 * s, my - 1.2 * s, cx, my);
-    ctx.quadraticCurveTo(cx + 1.2 * s, my + 1.2 * s, cx + 3.4 * s, my);
-    ctx.stroke();
-  } else {
-    // a wide, set jaw: a dark slot of a mouth
-    const m = new Path2D();
-    m.moveTo(cx - 5.4 * s, my - 1 * s);
-    m.quadraticCurveTo(cx, my - 0.2 * s, cx + 5.6 * s, my - 1.2 * s);
-    m.quadraticCurveTo(cx + 3 * s, my + 2 * s, cx, my + 1.8 * s);
-    m.quadraticCurveTo(cx - 3 * s, my + 2 * s, cx - 5.4 * s, my - 1 * s);
-    ctx.fillStyle = '#4a0a24';
-    ctx.fill(m);
-    ctx.stroke(m);
-  }
-  // two tusks rising from the lower jaw, cel-shaded ivory
-  if (face !== 'happy') {
-    for (const side of [-1, 1]) {
-      const tx = cx + side * 3.6 * s;
-      const t = new Path2D();
-      t.moveTo(tx - 1.1 * s, my + 1.2 * s);
-      t.quadraticCurveTo(tx - side * 0.2 * s, my - 2 * s, tx + side * 0.5 * s, my - 3.6 * s);
-      t.quadraticCurveTo(tx + side * 1.2 * s, my - 1.2 * s, tx + 1.1 * s, my + 1.2 * s);
-      t.closePath();
-      ctx.fillStyle = '#f6e6c4';
-      ctx.fill(t);
-      ctx.save();
-      ctx.clip(t);
-      ctx.fillStyle = '#c8a88a';
-      ctx.fillRect(tx + (side > 0 ? 0.2 : -2) * s, my - 4 * s, 1.8 * s, 6 * s);
-      ctx.restore();
-      ctx.lineWidth = 0.7 * s;
-      ctx.stroke(t);
-    }
-  }
-  ctx.restore();
-}
 
 /** Strawberry enemy body (with face). Canvas 52 x 50 units, feet line at y = 46. */
 export function paintStrawberry(face: FruitFace): HTMLCanvasElement {
   return paintWorld(52, 50, (ctx) => {
     const cx = 26;
-    const top = 6;
-    celStrawberry(ctx, cx, top, 44, 40, 1, [cx - 11, top + 11, cx + 11, top + 29], 7);
-    wildFace(ctx, cx, top + 19, 1.15, face);
+    const top = 5;
+    berryBody(ctx, cx, top - 1, 39, 45, 1, 7);
+    berryFace(ctx, cx, top + 17, 1, face);
   });
 }
 
-/** Leafy crown, canvas 36 x 16 units; attaches at (18, 13). */
+/**
+ * A strawberry body after the concept sheet: broad rounded shoulders tapering to a soft point, a
+ * bright red lit from the upper left, a deep crimson shadow side, golden seeds in rows that curve
+ * with the form (each sitting in a little dimple), and a soft gloss. Thin dark-red line work.
+ */
+function berryBody(ctx: Ctx, cx: number, top: number, w: number, h: number, sc: number, seed: number): void {
+  const p = new Path2D();
+  // a rounded crown, widest a third of the way down, tapering to a soft point
+  p.moveTo(cx, top);
+  p.bezierCurveTo(cx + w * 0.38, top, cx + w * 0.52, top + h * 0.1, cx + w * 0.49, top + h * 0.36);
+  p.bezierCurveTo(cx + w * 0.45, top + h * 0.64, cx + w * 0.18, top + h * 0.97, cx, top + h);
+  p.bezierCurveTo(cx - w * 0.18, top + h * 0.97, cx - w * 0.45, top + h * 0.64, cx - w * 0.49, top + h * 0.36);
+  p.bezierCurveTo(cx - w * 0.52, top + h * 0.1, cx - w * 0.38, top, cx, top);
+  p.closePath();
+  ctx.fillStyle = '#d42a2c';
+  ctx.fill(p);
+  ctx.save();
+  ctx.clip(p);
+  // the shadow side: lower right, with a soft edge (two passes)
+  ctx.fillStyle = 'rgba(120,10,30,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx + w * 0.38, top + h * 0.72, w * 0.62, h * 0.6, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(110,8,32,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx + w * 0.5, top + h * 0.82, w * 0.48, h * 0.48, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  // the lit upper left
+  ctx.fillStyle = 'rgba(255,110,80,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(cx - w * 0.2, top + h * 0.26, w * 0.32, h * 0.22, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  // seeds: rows following the curve of the body, each a golden drop in a darker dimple
+  const rows = 8;
+  for (let r = 0; r < rows; r++) {
+    const v = 0.16 + (r / (rows - 1)) * 0.68;
+    const y = top + v * h;
+    const half = w * 0.5 * Math.sin(Math.PI * (0.12 + v * 0.78)) * (v < 0.4 ? 1 : 1.12 - v * 0.4);
+    const n = Math.max(2, Math.round((half * 2) / (6 * sc)));
+    for (let j = 0; j < n; j++) {
+      const u = ((j + (r % 2 ? 0.25 : 0.75)) / n) * 2 - 1;
+      if (Math.abs(u) > 0.92) continue;
+      const x = cx + u * half;
+      const yy = y + (1 - u * u) * 1.6 * sc;
+      // (the face stays clear)
+      if (((x - cx) / (w * 0.3)) ** 2 + ((yy - top - h * 0.4) / (h * 0.16)) ** 2 < 1) continue;
+      const k = 1 - Math.abs(u) * 0.35;
+      ctx.fillStyle = 'rgba(110,10,24,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(x, yy + 0.4 * sc, 1 * sc * k, 1.4 * sc, u * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = u > 0.3 && v > 0.45 ? '#d8a040' : '#f8d868';
+      ctx.beginPath();
+      ctx.ellipse(x, yy, 0.55 * sc * k, 1 * sc, u * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // gloss
+  ctx.fillStyle = 'rgba(255,235,220,0.7)';
+  ctx.beginPath();
+  ctx.ellipse(cx - w * 0.28, top + h * 0.22, w * 0.07, h * 0.035, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 1.3 * sc;
+  ctx.strokeStyle = '#5a0a1a';
+  ctx.stroke(p);
+  void seed;
+}
+
+/**
+ * The concept's face: small dark bead eyes with a catch-light, short brows, a little mouth and rosy
+ * cheeks. Angry is furrowed brows and a pout with puffed cheeks; squashed is spiral eyes.
+ */
+function berryFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace): void {
+  const ink = '#2a0a10';
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = ink;
+  const ex = 4.6 * s;
+  const angry = face === 'angry' || face === 'shout';
+  for (const side of [-1, 1]) {
+    const x = cx + side * ex;
+    // cheeks
+    ctx.fillStyle = 'rgba(255,150,150,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(x + side * 2.4 * s, cy + 3.2 * s, 2.2 * s, 1.3 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (face === 'blink' || face === 'happy') {
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(x - 1.8 * s, cy + 0.4 * s);
+      ctx.quadraticCurveTo(x, cy + (face === 'happy' ? -1.8 : 1.2) * s, x + 1.8 * s, cy + 0.4 * s);
+      ctx.stroke();
+    } else if (face === 'squash' || face === 'dizzy') {
+      ctx.lineWidth = 0.8 * s;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 4; a += 0.25) {
+        const r = (a / (Math.PI * 4)) * 2.2 * s;
+        const px = x + Math.cos(a * side) * r;
+        const py = cy + Math.sin(a * side) * r;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (face === 'hurt') {
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(x - side * 1.8 * s, cy - 1.4 * s);
+      ctx.lineTo(x + side * 1.2 * s, cy);
+      ctx.lineTo(x - side * 1.8 * s, cy + 1.4 * s);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(x, cy, 1.5 * s, angry ? 1.7 * s : 2.1 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x + 0.5 * s, cy - 0.7 * s, 0.55 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (angry) {
+      ctx.lineWidth = 1.3 * s;
+      ctx.beginPath();
+      ctx.moveTo(x + side * 2.4 * s, cy - 3.6 * s);
+      ctx.lineTo(x - side * 1.6 * s, cy - 1.9 * s);
+      ctx.stroke();
+    }
+  }
+  // the mouth
+  const my = cy + 4 * s;
+  ctx.lineWidth = 1 * s;
+  ctx.beginPath();
+  if (face === 'happy') {
+    ctx.moveTo(cx - 2.2 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx, my + 2 * s, cx + 2.2 * s, my - 0.6 * s);
+    ctx.stroke();
+  } else if (face === 'shout' || face === 'hurt') {
+    ctx.ellipse(cx, my + 0.4 * s, 1.8 * s, 1.5 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#6a1020';
+    ctx.fill();
+    ctx.stroke();
+  } else if (face === 'squash' || face === 'dizzy') {
+    ctx.moveTo(cx - 2 * s, my + 0.6 * s);
+    ctx.quadraticCurveTo(cx - 1 * s, my - 0.6 * s, cx, my + 0.4 * s);
+    ctx.quadraticCurveTo(cx + 1 * s, my - 0.6 * s, cx + 2 * s, my + 0.6 * s);
+    ctx.stroke();
+  } else if (angry) {
+    // a puffed-cheek pout
+    ctx.moveTo(cx - 1.4 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx - 0.3 * s, my + 0.4 * s, cx - 1.2 * s, my + 1.2 * s);
+    ctx.moveTo(cx + 1.4 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx + 0.3 * s, my + 0.4 * s, cx + 1.2 * s, my + 1.2 * s);
+    ctx.stroke();
+  } else {
+    ctx.moveTo(cx - 1.6 * s, my - 0.2 * s);
+    ctx.quadraticCurveTo(cx, my + 1.4 * s, cx + 1.6 * s, my - 0.2 * s);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Leafy crown, canvas 36 x 16 units; attaches at (18, 6). */
 export function paintLeafCrown(dark = false, big = false): HTMLCanvasElement {
   const W = big ? 72 : 36;
   const H = big ? 34 : 16;
   return paintWorld(W, H, (ctx) => {
     const k = big ? 2 : 1;
-    const t = tones(dark ? '#2a8a44' : '#46b24e', { warm: '#fffaa0', cool: '#1a4a5a', ink: '#163a22' });
+    const t = tones(dark ? '#2e7a34' : '#48a83e', { warm: '#e8f890', cool: '#1a4a3a', ink: '#163a1a' });
     const leaf = (ang: number, len: number) => {
       ctx.save();
-      ctx.translate(W / 2, H - 3 * k);
+      ctx.translate(W / 2, 6 * k);
       ctx.rotate(ang);
       const p = new Path2D();
       p.moveTo(0, 0);
@@ -494,14 +368,16 @@ export function paintLeafCrown(dark = false, big = false): HTMLCanvasElement {
       ctx.stroke();
       ctx.restore();
     };
-    leaf(Math.PI + 0.25, 15 * k);
-    leaf(-0.25, 15 * k);
-    leaf(Math.PI + 0.75, 12 * k);
-    leaf(-0.75, 12 * k);
-    leaf(-Math.PI / 2 - 0.1, 9 * k);
+    // sepals drooping over the berry's shoulders, a short stem standing up out of them
+    leaf(Math.PI - 0.15, 12 * k);
+    leaf(0.15, 12 * k);
+    leaf(Math.PI - 0.5, 15 * k);
+    leaf(0.5, 15 * k);
+    leaf(Math.PI / 2 + 0.25, 9 * k);
+    leaf(Math.PI / 2 - 0.3, 9 * k);
     const stem = new Path2D();
-    stem.roundRect(W / 2 - 1.6 * k, H - 15 * k, 3.2 * k, 10 * k, 1.5 * k);
-    cel(ctx, stem, W / 2, H - 10 * k, 4 * k, t, { line: 1 * k, texture: 0 });
+    stem.roundRect(W / 2 - 1.4 * k, 0.5 * k, 2.8 * k, 6 * k, 1.3 * k);
+    cel(ctx, stem, W / 2, 3 * k, 4 * k, { light: '#a8c060', mid: '#6a8a34', dark: '#3a5220', ink: '#1e2e10' }, { line: 1 * k, texture: 0 });
   });
 }
 
@@ -791,8 +667,8 @@ export function paintStrawberryBoss(face: FruitFace): HTMLCanvasElement {
     const top = 16;
     ctx.fillStyle = 'rgba(40,20,60,0.22)';
     ctx.fill(ellipsePath(cx, top + 106, 40, 7));
-    celStrawberry(ctx, cx, top, 122, 108, 2.4, [cx - 30, top + 30, cx + 30, top + 74], 31);
-    wildFace(ctx, cx, top + 48, 3.1, face, 0);
+    berryBody(ctx, cx, top, 108, 112, 2.6, 31);
+    berryFace(ctx, cx, top + 44, 2.7, face);
   });
 }
 

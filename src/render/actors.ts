@@ -623,7 +623,7 @@ type FacePainter = (f: F.FruitFace) => HTMLCanvasElement;
 
 /** feet / hands: whether the enemy gets little shoes and mitts (not the floating or pogo ones). */
 const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: number; lift: number; shoe: [string, string]; mitt: [string, string]; feet?: false; hands?: false }> = {
-  strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a2a1a', '#3a1008'], mitt: ['#ea2a2f', '#a8111f'] },
+  strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a4a26', '#3a2010'], mitt: ['#8a5a34', '#4a2a14'] },
   cherry: { paint: F.paintCherry, w: 58, h: 56, lift: 3, shoe: ['#5a1a2a', '#2a0812'], mitt: ['#c8102e', '#7a0818'] },
   banana: { paint: F.paintBanana, w: 40, h: 60, lift: 6, shoe: ['#6a4a1e', '#3a2a0e'], mitt: ['#ffd21f', '#c98a0b'] },
   grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
@@ -694,7 +694,7 @@ class EnemyView {
     this.bodyPivot.add(this.body);
     this.root.add(this.bodyPivot);
     if (e.kind === 'strawberry') {
-      this.crown = new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 3 / 16] });
+      this.crown = new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 10 / 16] });
       this.crown.position.set(0, art.h - 6, 0.01);
       this.bodyPivot.add(this.crown);
     }
@@ -876,7 +876,7 @@ class EnemyView {
 // ============================================================================ bosses
 
 const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: number; fist: [string, string] }> = {
-  strawberry: { paint: F.paintStrawberryBoss, w: 140, h: 132, fist: ['#ea2a2f', '#7d0716'] },
+  strawberry: { paint: F.paintStrawberryBoss, w: 140, h: 132, fist: ['#d42a2c', '#7d0716'] },
   cherry: { paint: F.paintCherryBoss, w: 150, h: 136, fist: ['#c8102e', '#5a0010'] },
   banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
   grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
@@ -923,9 +923,10 @@ class BossView {
       this.pivot.add(f);
     }
     if (b.kind === 'strawberry' || b.kind === 'cherry') {
-      const leaves = b.kind === 'strawberry' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 72, 34, { pivot: [0.5, 6 / 34] }) : null;
+      const leaves = b.kind === 'strawberry' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 100, 47, { pivot: [0.5, 22 / 34] }) : null;
       if (leaves) {
-        leaves.position.set(0, art.h - 14, -0.01);
+        // the sepals drape over the berry's shoulders, in front of the body
+        leaves.position.set(0, art.h - 20, 0.02);
         this.pivot.add(leaves);
       }
       this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 56, 30, { pivot: [0.5, 0] });

@@ -40,7 +40,7 @@ export interface Look {
 
 export const LOOKS: Record<ThemeId, Look> = {
   meadow: {
-    rays: 0.6,
+    rays: 0.45,
     rayColor: '#fff0c4',
     rayCount: 6,
     raySource: [0.82, 1.3],
