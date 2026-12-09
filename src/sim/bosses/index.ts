@@ -59,6 +59,7 @@ export function createBoss(b: BossSpawn, id: number, level: LevelDef): BossState
     hitFlash: 0,
     speedScale: b.speedScale ?? 1,
     shockwaves: !!b.shockwaves,
+    look: b.look,
     bombs: !!b.bombs,
     missiles: !!b.missiles,
     minX: level.arena.x0 + 10,

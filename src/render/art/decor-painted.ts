@@ -1,4 +1,6 @@
 import { BERRY_DECOR, berryDecor } from './vista-berry';
+import { mineDecor } from './vista-mine';
+import { sakuraDecor } from './vista-sakura';
 // Painterly decor for the painted worlds: young trees, ferns, berry bushes, glowing caps and
 // bellflowers, mossy stones. No outlines; light from above; glowing things carry real light sprites.
 import { makeRng } from '../../sim/rng';
@@ -135,11 +137,11 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
     if (c) return c;
   }
   if (theme === 'ridge') {
-    const c = celVolcanoDecor(kind, seed);
+    const c = mineDecor(kind, seed) ?? celVolcanoDecor(kind, seed);
     if (c) return c;
   }
   if (theme === 'grove') {
-    const c = celOrchardDecor(kind, seed);
+    const c = sakuraDecor(kind, seed) ?? celOrchardDecor(kind, seed);
     if (c) return c;
   }
   if (theme === 'factory') {

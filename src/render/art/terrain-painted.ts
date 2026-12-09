@@ -35,14 +35,15 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   },
   ridge: {
     // basalt under a crust of pale ash, with magma glowing in the deep cracks
-    rock: { lit: '#9c8278', base: '#5e4c4a', dark: '#30242a', rim: '#ffb878' },
-    moss: { lit: '#cdb8aa', base: '#857070', dark: '#4a3a3c', rim: '#fff0dc' },
+    rock: { lit: '#8a7c74', base: '#5a4e4a', dark: '#2a2224', rim: '#ffa060' },
+    moss: { lit: '#a89a8a', base: '#6e625a', dark: '#3e3634', rim: '#ffe0c0' },
     sparks: ['#ffb040', '#ff7a2a', '#ffe080'],
     glow: '#ff7a26',
   },
   grove: {
-    rock: { lit: '#8a849e', base: '#46405a', dark: '#120e1e', rim: '#f0e4ff' },
-    moss: { lit: '#d8f4a0', base: '#5aa070', dark: '#1a3a38', rim: '#fff0fa' },
+    // warm grey stone under bright moss, lit by day
+    rock: { lit: '#aea6a0', base: '#7a726e', dark: '#3e3836', rim: '#fff4e8' },
+    moss: { lit: '#d4ec8a', base: '#86b04e', dark: '#3e6a32', rim: '#fff8d8' },
     sparks: ['#ffd0f0', '#fff4c0', '#c8e8ff'],
   },
   factory: {

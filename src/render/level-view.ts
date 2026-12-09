@@ -401,7 +401,8 @@ export class LevelView {
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;
-        const dim = t.id === 'factory' ? 0.42 : 1;
+        // (the volcano's mine halls glow amber from the lava, as in the concept painting)
+        const dim = t.id === 'factory' ? 0.42 : t.id === 'ridge' ? 1.25 : 1;
         (wall.material as THREE.ShaderMaterial).uniforms.uLit.value.multiplyScalar((tall ? 0.82 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uBase.value.multiplyScalar((tall ? 0.8 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uRim.value.multiplyScalar(0.3);
@@ -420,8 +421,8 @@ export class LevelView {
         new THREE.MeshBasicMaterial({
           map,
           // (a lava tube glows a dim red inside rather than going black)
-          color: t.id === 'ridge' ? new THREE.Color('#2a0a0c') : new THREE.Color(look.shadow).multiplyScalar(0.4),
-          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.2 : 0.45) : caveH > 700 ? (t.id === 'ridge' ? 0.32 : 0.4) : t.id === 'ridge' ? 0.6 : 1) * alpha,
+          color: t.id === 'ridge' ? new THREE.Color('#3a2014') : new THREE.Color(look.shadow).multiplyScalar(0.4),
+          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.2 : 0.45) : caveH > 700 ? (t.id === 'ridge' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : 1) * alpha,
           transparent: true,
           depthTest: false,
           depthWrite: false,
@@ -445,8 +446,8 @@ export class LevelView {
           for (let x = cv.x0 + 300 + ri * 260; x < cv.x1 - 100; x += 520) {
             const glow = new Sprite2D(this.glowTex, 620, 300, {
               additive: true,
-              color: new THREE.Color(t.id === 'ridge' ? '#ff5a1e' : t.id === 'factory' ? '#ffc070' : '#ffb070').multiplyScalar(
-                t.id === 'ridge' ? 0.32 : t.id === 'factory' ? 0.28 : 0.2,
+              color: new THREE.Color(t.id === 'ridge' ? '#ff8a3a' : t.id === 'factory' ? '#ffc070' : '#ffb070').multiplyScalar(
+                t.id === 'ridge' ? 0.26 : t.id === 'factory' ? 0.28 : 0.2,
               ),
             });
             glow.position.set(x, rows.length > 1 ? gyy : Math.max(gyy, ((cv.floor ?? -160) + cv.roof) / 2), -1.1);
@@ -533,7 +534,7 @@ export class LevelView {
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'platform') return;
       const tex = canvasTexture(
-        t.id === 'meadow' ? paintPlankPlatform(c.w, level.seed + i * 13) : painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13),
+        t.id === 'meadow' || t.id === 'ridge' ? paintPlankPlatform(c.w, level.seed + i * 13) : painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13),
       );
       const s = new Sprite2D(tex, c.w + 12, painted ? PLATFORM_H : 48, { pivot: [0, 1] });
       s.position.set(c.x - 6, c.y + c.h + 8, 1);

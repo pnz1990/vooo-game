@@ -100,6 +100,8 @@ export interface BossSpawn {
   bombs?: boolean;
   missiles?: boolean;
   speedScale?: number;
+  /** How the boss is drawn, where one kind has more than one look (no effect on play). */
+  look?: 'triplets';
 }
 
 export interface SignDef {
@@ -336,6 +338,8 @@ export interface BossState extends BodyState {
   hitFlash: number;
   speedScale: number;
   shockwaves: boolean;
+  /** (see BossSpawn.look) */
+  look?: 'triplets';
   bombs: boolean;
   missiles: boolean;
   minX: number;

@@ -963,7 +963,8 @@ class BossView {
   ) {
     const art = BOSS_ART[b.kind];
     for (const f of ['angry', 'blink', 'hurt', 'dizzy', 'shout', 'happy'] as const) {
-      this.faces.set(f, cache.get(`boss-${b.kind}-${f}`, () => art.paint(f)));
+      const paint = b.look === 'triplets' ? F.paintStrawberryTriplets : art.paint;
+      this.faces.set(f, cache.get(`boss-${b.kind}-${b.look ?? ''}-${f}`, () => paint(f)));
     }
     this.body = new Sprite2D(this.faces.get('blink')!, art.w, art.h, { pivot: [0.5, 0] });
     this.flash = new Sprite2D(this.faces.get('angry')!, art.w, art.h, { pivot: [0.5, 0], additive: true, opacity: 0 });
@@ -971,14 +972,16 @@ class BossView {
     this.pivot.add(this.body, this.flash);
     const fistTex = b.kind === 'banana' ? cache.get('glove', F.paintGlove) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
     for (const side of b.kind === 'shark' ? [] : [-1, 1]) {
-      const f = new Sprite2D(fistTex, b.kind === 'banana' ? 30 : 26, b.kind === 'banana' ? 28 : 26);
+      // (the triplets have small hands, one each side of the row)
+      const fs = b.look === 'triplets' ? 13 : 26;
+      const f = new Sprite2D(fistTex, b.kind === 'banana' ? 30 : fs, b.kind === 'banana' ? 28 : fs);
       f.position.set(side * art.w * 0.46, art.h * 0.32, side < 0 ? -0.03 : 0.03);
       if (side < 0) f.scale.x = -1;
       this.fists.push(f);
       this.pivot.add(f);
     }
     if (b.kind === 'strawberry' || b.kind === 'cherry') {
-      const leaves = b.kind === 'strawberry' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 100, 47, { pivot: [0.5, 22 / 34] }) : null;
+      const leaves = b.kind === 'strawberry' && b.look !== 'triplets' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 100, 47, { pivot: [0.5, 22 / 34] }) : null;
       if (leaves) {
         // the sepals drape over the berry's shoulders, in front of the body
         leaves.position.set(0, art.h - 20, 0.02);
@@ -986,9 +989,10 @@ class BossView {
       }
       // (the cherry twins wear a crown; Jan goes bare-headed)
       if (b.kind === 'cherry') {
-        this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 56, 30, { pivot: [0.5, 0] });
-        this.crown.position.set(0, art.h - 8, 0.04);
-        this.crown.rotation.z = -0.12;
+        // a small crown worn on the right twin's head, tilted, as on the bosses sheet
+        this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 32, 17, { pivot: [0.5, 0] });
+        this.crown.position.set(art.w * 0.2, art.h * 0.56, 0.04);
+        this.crown.rotation.z = -0.3;
         this.pivot.add(this.crown);
       }
     }

@@ -1,5 +1,6 @@
 // World-space decorations that stand behind the play field (trees, fences, lanterns, crystals, pipes...).
 import type { Theme } from '../themes';
+import { MINE_DECOR } from './vista-mine';
 import { makeRng } from '../../sim/rng';
 import { blossomTree, jungleTree, roundTree } from './backgrounds';
 import { PAINTED_DECOR, paintedDecor } from './decor-painted';
@@ -21,7 +22,7 @@ export function decorKinds(t: Theme): string[] {
     case 'meadow':
       return PAINTED_DECOR;
     case 'ridge':
-      return ['deadtree', 'embers', 'vent', 'mossstones', 'embers', 'deadtree'];
+      return MINE_DECOR;
     case 'grove':
       return ['youngtree', 'berrybush', 'lantern', 'youngtree', 'mossstones', 'berrybush'];
     case 'peak':

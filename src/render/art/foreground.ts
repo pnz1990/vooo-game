@@ -190,19 +190,35 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         break;
       }
       case 'grove': {
-        mounds(ctx, rng, 40);
-        grassClumps(ctx, rng, 12, 80);
-        // low blossom shrubs
-        for (let i = 0; i < 6; i++) {
-          const x = rng() * FG_W;
-          const puffs = Array.from({ length: 6 }, () => [rng(), rng(), rng()]);
-          wrapX(x, 90, (xx) => {
-            for (const [a2, b2, c2] of puffs) {
-              ellipse(ctx, xx + (a2 - 0.5) * 150, FG_H - 30 - b2 * 60, 26 + c2 * 18, 22 + c2 * 14);
-              ctx.fill();
-            }
-          });
-        }
+        // blossom shrubs and grass in colour, as in the concept painting's pink-framed foreground:
+        // a rose body, then the sunlit blossom offset toward the light, then pale flowers on top
+        const shrubs = (body: boolean, k: number) => {
+          const r = makeRng(9202);
+          mounds(ctx, r, body ? 40 : 0);
+          grassClumps(ctx, r, 12, 80);
+          for (let i = 0; i < 6; i++) {
+            const x = r() * FG_W;
+            const puffs = Array.from({ length: 7 }, () => [r(), r(), r()]);
+            wrapX(x, 90, (xx) => {
+              for (const [a2, b2, c2] of puffs) {
+                ellipse(ctx, xx + (a2 - 0.5) * 150, FG_H - 30 - b2 * 60, (26 + c2 * 18) * k, (22 + c2 * 14) * k);
+                ctx.fill();
+              }
+            });
+          }
+        };
+        ctx.fillStyle = ctx.strokeStyle = '#7a3a5a';
+        shrubs(true, 1);
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.translate(6, -6);
+        ctx.fillStyle = ctx.strokeStyle = '#c86a96';
+        shrubs(false, 0.85);
+        ctx.translate(5, -5);
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = ctx.strokeStyle = '#f0a8c8';
+        shrubs(false, 0.55);
+        ctx.restore();
         break;
       }
       case 'jungle': {

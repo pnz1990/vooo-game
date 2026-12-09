@@ -707,6 +707,59 @@ export function paintStrawberryBoss(face: FruitFace): HTMLCanvasElement {
   });
 }
 
+/**
+ * The Speedy Strawberry Triplets, after the bosses sheet: three small strawberries running in a
+ * line in red sneakers, each with its own leafy cap. Canvas 140 x 132 like Jan, feet on the bottom.
+ */
+export function paintStrawberryTriplets(face: FruitFace): HTMLCanvasElement {
+  const cap = paintLeafCrown();
+  return paintWorld(140, 132, (ctx) => {
+    ctx.fillStyle = 'rgba(40,20,60,0.22)';
+    ctx.fill(ellipsePath(70, 127, 62, 5));
+    // back two first (a little smaller, set higher up the canvas so all three stand on the ground)
+    for (const [cx, w, seed, f] of [
+      [30, 46, 41, face],
+      [110, 46, 43, face],
+      [70, 56, 47, face],
+    ] as [number, number, number, FruitFace][]) {
+      const h = w * 1.08;
+      const top = 116 - h - 4;
+      // legs and red sneakers with white soles
+      for (const side of [-1, 1]) {
+        const lx = cx + side * w * 0.2;
+        ctx.strokeStyle = '#5a0a1a';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx, top + h - 6);
+        ctx.lineTo(lx + side * 2, 122);
+        ctx.stroke();
+        ctx.strokeStyle = '#c42a2c';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        const shoe = new Path2D();
+        shoe.moveTo(lx - 5, 128);
+        shoe.quadraticCurveTo(lx - 5, 119, lx + 1, 119);
+        shoe.quadraticCurveTo(lx + 9, 120, lx + 9, 126);
+        shoe.lineTo(lx + 9, 128);
+        shoe.closePath();
+        ctx.fillStyle = '#e02a32';
+        ctx.fill(shoe);
+        ctx.fillStyle = '#fff6ec';
+        ctx.fillRect(lx - 5, 126, 14, 2.4);
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = '#3a0a10';
+        ctx.stroke(shoe);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(lx - 1, 121.5, 4, 1);
+      }
+      berryBody(ctx, cx, top, w, h, 1.3, seed);
+      berryFace(ctx, cx, top + h * 0.4, 1.35, f === 'angry' ? 'shout' : f);
+      ctx.drawImage(cap, cx - 22, top - 9, 44, 19.5);
+    }
+  });
+}
+
 /** Golden crown for the Strawberry King. Canvas 56 x 30. */
 export function paintCrown(): HTMLCanvasElement {
   // battered gold in flat cel bands with a warm brown ink, set with three cut stones
@@ -746,9 +799,49 @@ export function paintCherryBoss(face: FruitFace): HTMLCanvasElement {
   return paintWorld(150, 136, (ctx) => {
     ctx.fillStyle = 'rgba(40,20,60,0.22)';
     ctx.fill(ellipsePath(75, 128, 60, 7));
+    // little royal capes (red with an ermine-white collar) behind each twin, as on the bosses sheet
+    for (const [x, dir] of [
+      [44, -1],
+      [106, 1],
+    ] as [number, number][]) {
+      const cape = new Path2D();
+      cape.moveTo(x - 24, 104);
+      cape.quadraticCurveTo(x - 30 + dir * 6, 118, x - 26 + dir * 10, 126);
+      for (let k = 0; k <= 4; k++) cape.quadraticCurveTo(x - 26 + dir * 10 + k * 12 - 6, 130, x - 26 + dir * 10 + k * 12, 126);
+      cape.quadraticCurveTo(x + 30 + dir * 6, 118, x + 24, 104);
+      cape.closePath();
+      ctx.fillStyle = '#c41a30';
+      ctx.fill(cape);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#3a0620';
+      ctx.stroke(cape);
+      const collar = new Path2D();
+      collar.ellipse(x, 112, 24, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbf4ec';
+      ctx.fill(collar);
+      ctx.stroke(collar);
+      ctx.fillStyle = '#2a1a1a';
+      for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 9 - 1, 111, 2, 3);
+    }
     cherryStems(ctx, [44, 70], [106, 70], [78, 24], 4.4, 32);
-    cherryBall(ctx, 44, 92, 34, face, 0.3, true);
-    cherryBall(ctx, 106, 92, 34, face, 0.5, true);
+    cherryBall(ctx, 44, 90, 34, face, 0.3);
+    cherryBall(ctx, 106, 90, 34, face, 0.5);
+    // the capes' ermine hems peeking out under each twin
+    for (const x of [44, 106]) {
+      const hem = new Path2D();
+      hem.moveTo(x - 30, 121);
+      hem.quadraticCurveTo(x, 128, x + 30, 121);
+      hem.lineTo(x + 31, 127);
+      for (let k = 6; k >= 0; k--) hem.quadraticCurveTo(x - 31 + k * 10 + 5, 133, x - 31 + k * 10, 128);
+      hem.closePath();
+      ctx.fillStyle = '#fbf4ec';
+      ctx.fill(hem);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#3a0620';
+      ctx.stroke(hem);
+      ctx.fillStyle = '#2a1a1a';
+      for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 11 - 1, 126, 2, 3);
+    }
   });
 }
 

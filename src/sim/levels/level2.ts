@@ -392,7 +392,7 @@ export function level2() {
   b.checkpoint(49600, gy(49600));
   b.sign(49800, 'boss');
   b.arena(50000, 50900);
-  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 50620, hp: 5, shockwaves: true, speedScale: 1 });
+  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 50620, hp: 5, shockwaves: true, speedScale: 1, look: 'triplets' });
   b.goal(51150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot

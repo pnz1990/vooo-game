@@ -9,11 +9,11 @@ import type { LayerArt } from './backgrounds';
 import { wrap, type Pal } from './painterly';
 import { haze, peaks, ridge, under, type VistaLayer } from './vista';
 
-const HAZE = '#b48aa8';
-const CONE: Pal = { lit: '#a8707a', base: '#6a4664', dark: '#3e2a52', rim: '#ffc890' };
-const SMOKE: Pal = { lit: '#f6d2b4', base: '#b08ea0', dark: '#6e5a80', rim: '#fff0dc' };
-const BASALT: Pal = { lit: '#c08a74', base: '#74485a', dark: '#3c2444', rim: '#ffb878' };
-const ASH: Pal = { lit: '#b48c86', base: '#74566a', dark: '#46324e', rim: '#ffe0c8' };
+const HAZE = '#8a6e5c';
+const CONE: Pal = { lit: '#7a6a64', base: '#463a38', dark: '#221c1e', rim: '#ff9a4a' };
+const SMOKE: Pal = { lit: '#c8b4a0', base: '#7a6a64', dark: '#4a4040', rim: '#ffe0c0' };
+const BASALT: Pal = { lit: '#8a7a72', base: '#4e4240', dark: '#241e20', rim: '#ff9a50' };
+const ASH: Pal = { lit: '#8a7a70', base: '#5a4c48', dark: '#2e2626', rim: '#ffc890' };
 const LAVA = '#ff8a2e';
 const LAVA_HOT = '#ffd884';
 

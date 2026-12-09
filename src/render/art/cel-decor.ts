@@ -25,8 +25,8 @@ const MEADOW: DecorPal = { leaf: LEAF, leafDeep: LEAF_DEEP, bark: BARK, stone: S
 const ORCHARD: DecorPal = {
   leaf: tones('#f4a0c4', { warm: '#fff4f0', cool: '#8a4a9a', ink: '#6a2456' }),
   leafDeep: tones('#d878a8', { warm: '#ffe0ec', cool: '#6a3a8a', ink: '#5a1e4a' }),
-  bark: { light: '#9a7488', mid: '#6a4a62', dark: '#3e2a48', ink: '#24142a' },
-  stone: { light: '#e6dcf0', mid: '#ac9cc0', dark: '#6c5e8e', ink: '#2e2440' },
+  bark: { light: '#a07a58', mid: '#6e4e38', dark: '#3e2a20', ink: '#28180e' },
+  stone: { light: '#e4dcd4', mid: '#aaa09a', dark: '#6e6662', ink: '#2e2826' },
   moss: tones('#6ab474', { warm: '#fff7c0', cool: '#2a4e6a', ink: '#1c3a30' }),
 };
 

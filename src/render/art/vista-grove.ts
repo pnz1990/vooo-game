@@ -8,10 +8,10 @@ import type { LayerArt } from './backgrounds';
 import { wrap, type Pal } from './painterly';
 import { haze, type VistaLayer } from './vista';
 
-const HAZE = '#a898d0';
-const CLOUD: Pal = { lit: '#fff0f6', base: '#d6c4ea', dark: '#8a7cbc', rim: '#ffffff' };
-const ISLE: Pal = { lit: '#b8a6c4', base: '#76668e', dark: '#40345e', rim: '#ffe6f6' };
-const TURF: Pal = { lit: '#b8e890', base: '#62a87a', dark: '#2e6266', rim: '#f4ffd8' };
+const HAZE = '#f0d6e0';
+const CLOUD: Pal = { lit: '#fffaf6', base: '#f4e2e8', dark: '#d4bccc', rim: '#ffffff' };
+const ISLE: Pal = { lit: '#c4bab4', base: '#948a86', dark: '#5e5654', rim: '#fff4e8' };
+const TURF: Pal = { lit: '#d4ec8a', base: '#8ab84e', dark: '#4a7a3a', rim: '#fff8d8' };
 const BLOSSOM: Pal = { lit: '#ffe6f2', base: '#f6a2c8', dark: '#b25e9c', rim: '#ffffff' };
 const WATER = '#cfeeff';
 

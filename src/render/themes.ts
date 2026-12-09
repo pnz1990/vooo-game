@@ -42,10 +42,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   ridge: {
     id: 'ridge',
-    sky: ['#3a3462', '#c4785e', '#f4bc7a'],
-    celestial: { kind: 'sun', x: 0.22, y: 0.86, r: 12, color: '#fff0d0', glow: '#ff9a5a' },
+    // a smoky amber sky over a dark basalt mine, as in the concept painting
+    sky: ['#3e3430', '#7e6858', '#d49c68'],
+    celestial: { kind: 'sun', x: 0.22, y: 0.86, r: 10, color: '#ffe0a8', glow: '#9a5a2a' },
     stars: 0,
-    fog: '#e07a7a',
+    fog: '#8a6450',
     grass: ['#d9b04a', '#a8822e', '#6b4f1c'],
     dirt: ['#7a4a3a', '#55302a', '#2e1a1a'],
     stone: ['#8a6a6a', '#5e4646', '#3a2a2e'],
@@ -60,10 +61,12 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   grove: {
     id: 'grove',
-    sky: ['#1a1440', '#6a4a9a', '#f0c0e0'],
-    celestial: { kind: 'moon', x: 0.66, y: 0.74, r: 26, color: '#fff4fa', glow: '#ffd6f0' },
-    stars: 0.55,
-    fog: '#a87ab8',
+    // a bright pastel day over the blossom islands, as in the concept painting: blue overhead into
+    // a warm cream and pink horizon
+    sky: ['#7e9ed6', '#d8c4dc', '#fbe6d6'],
+    celestial: { kind: 'sun', x: 0.8, y: 0.9, r: 12, color: '#fffaf0', glow: '#ffe0d0' },
+    stars: 0,
+    fog: '#f0d4dc',
     grass: ['#7fd67a', '#3f9a5a', '#1f5a3a'],
     dirt: ['#6a4a5a', '#4a3040', '#2a1a28'],
     stone: ['#a898b0', '#706080', '#40364e'],
