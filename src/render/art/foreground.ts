@@ -99,17 +99,43 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
     ctx.lineCap = 'round';
     switch (id) {
       case 'meadow': {
-        mounds(ctx, rng, 46);
-        grassClumps(ctx, rng, 14, 80);
-        // fans of broad leaves from giant plants rising in from below the frame
-        for (let i = 0; i < 3; i++) {
-          const x = 200 + i * 600 + rng() * 140;
-          const n = 3 + Math.floor(rng() * 2);
-          for (let k = 0; k < n; k++) {
-            const tilt = (k / (n - 1) - 0.5) * 1.6 + (rng() - 0.5) * 0.2;
-            leaf(ctx, x + (k - n / 2) * 14, 120 + rng() * 40, tilt, 30 + rng() * 10);
+        // not black shapes here but shaded greenery, as in the concept painting: ferns and broad
+        // leaves in a deep green body, then their sunlit faces in a lighter green, offset toward
+        // the light (upper right)
+        const plants = (body: boolean) => {
+          const r = makeRng(9101);
+          if (body) mounds(ctx, r, 46);
+          else mounds(ctx, r, 0);
+          grassClumps(ctx, r, 14, 80);
+          for (let i = 0; i < 4; i++) {
+            const x = 120 + i * 450 + r() * 120;
+            const n = 4 + Math.floor(r() * 3);
+            for (let k = 0; k < n; k++) {
+              const tilt = (k / (n - 1) - 0.5) * 1.8 + (r() - 0.5) * 0.25;
+              const len = 110 + r() * 70;
+              wrapX(x, 200, (xx) => frond(ctx, xx + (k - n / 2) * 8, len, tilt));
+            }
           }
-        }
+          for (let i = 0; i < 3; i++) {
+            const x = 400 + i * 600 + r() * 140;
+            const n = 3 + Math.floor(r() * 2);
+            for (let k = 0; k < n; k++) {
+              const tilt = (k / (n - 1) - 0.5) * 1.6 + (r() - 0.5) * 0.2;
+              const hh = 120 + r() * 40;
+              const ww = 30 + r() * 10;
+              wrapX(x, 120, (xx) => leaf(ctx, xx + (k - n / 2) * 14, hh, tilt, ww));
+            }
+          }
+        };
+        ctx.fillStyle = ctx.strokeStyle = '#1c3016';
+        plants(true);
+        ctx.save();
+        ctx.translate(0, -4);
+        ctx.globalAlpha = 0.85;
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = ctx.strokeStyle = '#3e6a2a';
+        plants(false);
+        ctx.restore();
         break;
       }
       case 'ridge': {
