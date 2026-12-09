@@ -87,49 +87,148 @@ export function paintFloss(face: FruitFace): HTMLCanvasElement {
 
 /** Sir Floofalot. Canvas 164 x 168, feet line at y = 160: a great knight of candy floss. */
 export function paintFloofBoss(face: FruitFace): HTMLCanvasElement {
+  // Sir Floofalot, after the bosses sheet: a knight in pink candy plate, an open-faced helm with a
+  // plume of cotton candy, and a spiral candy lance held upright at his front (art faces left)
+  const PLATE = { light: '#ffe4f2', base: '#f4a6cc', dark: '#a8508a' };
+  const plate = (path: Path2D, x0: number, x1: number, line = 2.4) => {
+    ctx0!.fillStyle = linear(ctx0!, x0, 0, x1, 0, [
+      [0, PLATE.light],
+      [0.45, PLATE.base],
+      [1, PLATE.dark],
+    ]);
+    ctx0!.fill(path);
+    ctx0!.lineWidth = line;
+    ctx0!.strokeStyle = '#3a1030';
+    ctx0!.stroke(path);
+  };
+  let ctx0: Ctx | null = null;
   return paintWorld(164, 168, (ctx) => {
-    ellipse(ctx, 82, 160, 60, 8);
+    ctx0 = ctx;
+    ellipse(ctx, 86, 162, 56, 7);
     ctx.fillStyle = 'rgba(40,10,50,0.22)';
     ctx.fill();
-    // body of floss
-    flossPuff(ctx, 82, 104, 74, 58, '#ffffff', '#ffb0e0', '#9a5aa8', 11);
-    // a sugar-glass helmet with a visor rim and a plume of blue floss
-    ctx.save();
+    // legs: greaves and pointed sabatons
+    for (const lx of [72, 104]) {
+      const g = new Path2D();
+      g.roundRect(lx - 11, 120, 22, 34, 6);
+      plate(g, lx - 11, lx + 11);
+      const kn = new Path2D();
+      kn.ellipse(lx, 128, 9, 6, 0, 0, Math.PI * 2);
+      plate(kn, lx - 9, lx + 9, 1.8);
+      const sab = new Path2D();
+      sab.moveTo(lx + 12, 162);
+      sab.lineTo(lx + 12, 152);
+      sab.lineTo(lx - 8, 151);
+      sab.quadraticCurveTo(lx - 22, 154, lx - 24, 162);
+      sab.closePath();
+      plate(sab, lx - 24, lx + 12, 2);
+    }
+    // tassets: a skirt of overlapping plates
+    for (let k = 0; k < 4; k++) {
+      const t = new Path2D();
+      t.roundRect(58 + k * 15, 104, 18, 22, [2, 2, 8, 8]);
+      plate(t, 58 + k * 15, 76 + k * 15, 1.8);
+    }
+    // the breastplate, with a ridge down the middle and a gold belt
+    const chest = new Path2D();
+    chest.moveTo(56, 70);
+    chest.quadraticCurveTo(86, 60, 116, 70);
+    chest.lineTo(114, 104);
+    chest.quadraticCurveTo(86, 114, 58, 104);
+    chest.closePath();
+    plate(chest, 56, 116, 2.6);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(40, 72);
-    ctx.bezierCurveTo(40, 22, 124, 22, 124, 72);
-    ctx.lineTo(118, 78);
-    ctx.lineTo(46, 78);
+    ctx.moveTo(78, 70);
+    ctx.quadraticCurveTo(74, 88, 78, 104);
+    ctx.stroke();
+    ctx.fillStyle = '#f0c040';
+    ctx.fillRect(58, 99, 56, 6);
+    ctx.strokeStyle = '#3a1030';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(58, 99, 56, 6);
+    ctx.fillStyle = '#fff0a0';
+    ctx.fillRect(82, 98, 8, 8);
+    // pauldrons
+    for (const [px, dir] of [
+      [54, -1],
+      [118, 1],
+    ] as [number, number][]) {
+      const pd = new Path2D();
+      pd.ellipse(px, 76, 15, 12, dir * 0.3, 0, Math.PI * 2);
+      plate(pd, px - 15, px + 15);
+      const pd2 = new Path2D();
+      pd2.ellipse(px + dir * 2, 86, 12, 7, dir * 0.3, 0, Math.PI * 2);
+      plate(pd2, px - 12, px + 12, 1.6);
+    }
+    // the helm: a rounded bascinet with an open face, cheek guards and a rivet band
+    const helm = new Path2D();
+    helm.moveTo(54, 70);
+    helm.bezierCurveTo(50, 16, 122, 16, 118, 70);
+    helm.closePath();
+    plate(helm, 54, 118, 2.8);
+    const opening = new Path2D();
+    opening.moveTo(62, 66);
+    opening.bezierCurveTo(60, 36, 104, 34, 104, 64);
+    opening.quadraticCurveTo(84, 72, 62, 66);
+    opening.closePath();
+    ctx.fillStyle = '#ffe2d0';
+    ctx.fill(opening);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3a1030';
+    ctx.stroke(opening);
+    ctx.save();
+    ctx.clip(opening);
+    paintFace(ctx, { cx: 83, cy: 54, scale: 1.55, face, look: 0.2, mouth: 'grr' });
+    ctx.restore();
+    // brow band with rivets over the face
+    ctx.fillStyle = PLATE.dark;
+    ctx.beginPath();
+    ctx.moveTo(58, 40);
+    ctx.quadraticCurveTo(84, 30, 112, 40);
+    ctx.lineTo(112, 44);
+    ctx.quadraticCurveTo(84, 34, 58, 44);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 26, 0, 78, [[0, '#f4f8ff'], [0.5, '#c8d8f0'], [1, '#7a88b8']]), undefined, 2.6);
-    gloss(ctx, 62, 40, 12, 6, -0.4, 0.8);
-    ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(38, 74);
-    ctx.lineTo(126, 74);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#ffd870';
-    ctx.stroke();
-    flossPuff(ctx, 90, 22, 26, 18, '#ffffff', '#a8e4ff', '#5a8ac8', 5);
-    // the face peers out from under the helmet
-    paintFace(ctx, { cx: 82, cy: 100, scale: 2.4, face, look: 0.5, mouth: 'grr' });
-    // a candy-cane lance
+    ctx.fill();
+    ctx.fillStyle = '#ffe4f2';
+    for (const rx of [66, 84, 102]) {
+      ctx.beginPath();
+      ctx.arc(rx, rx === 84 ? 36 : 39, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // the plume of cotton candy on the crest
+    flossPuff(ctx, 96, 18, 34, 18, '#ffffff', '#ffb0e0', '#c06aa8', 7);
+    // the spiral candy lance, held upright in front
+    const lx = 30;
+    const lance = new Path2D();
+    lance.moveTo(lx - 10, 132);
+    lance.lineTo(lx, 8);
+    lance.lineTo(lx + 10, 132);
+    lance.closePath();
+    ctx.fillStyle = '#fff4fa';
+    ctx.fill(lance);
     ctx.save();
-    ctx.translate(146, 120);
-    ctx.rotate(-0.5);
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#fff4f8';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -64);
-    ctx.stroke();
-    ctx.strokeStyle = '#ff5a8a';
-    ctx.lineWidth = 7;
-    ctx.setLineDash([6, 6]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.clip(lance);
+    ctx.strokeStyle = '#f06aaa';
+    ctx.lineWidth = 5;
+    for (let y = 0; y < 150; y += 12) {
+      ctx.beginPath();
+      ctx.moveTo(lx - 14, y + 10);
+      ctx.lineTo(lx + 14, y);
+      ctx.stroke();
+    }
     ctx.restore();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3a1030';
+    ctx.stroke(lance);
+    // the vamplate (hand guard) and grip
+    ellipse(ctx, lx, 132, 15, 5);
+    fillOutline(ctx, '#f0c040', '#3a1030', 1.8);
+    ctx.fillStyle = '#a8508a';
+    ctx.fillRect(lx - 3, 134, 6, 22);
+    ctx.strokeRect(lx - 3, 134, 6, 22);
+    gloss(ctx, 70, 34, 10, 5, -0.4, 0.5);
   });
 }
 

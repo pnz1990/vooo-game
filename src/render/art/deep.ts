@@ -271,11 +271,11 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
     ctx.stroke();
     // the body: a long torpedo, pointed snout on the left
     const body = new Path2D();
-    body.moveTo(8, mid + 4);
-    body.bezierCurveTo(14, top + 6, 90, top - 2, 150, top + 6);
+    body.moveTo(2, mid);
+    body.bezierCurveTo(16, top + 14, 90, top - 2, 150, top + 6);
     body.bezierCurveTo(190, top + 12, 210, mid - 14, 222, mid + 2);
     body.bezierCurveTo(206, mid + 26, 160, mid + 46, 110, mid + 48);
-    body.bezierCurveTo(60, mid + 50, 20, mid + 36, 8, mid + 4);
+    body.bezierCurveTo(60, mid + 50, 20, mid + 34, 2, mid);
     body.closePath();
     ctx.fillStyle = linear(ctx, 0, top, 0, mid + 48, [
       [0, '#6a7eac'],
@@ -301,6 +301,19 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
     ctx.strokeStyle = '#05070f';
     ctx.lineWidth = 2.8;
     ctx.stroke(body);
+    // the old pink X scar across its flank, as on the bosses sheet
+    ctx.strokeStyle = '#e87a9a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(140, mid - 22);
+    ctx.lineTo(166, mid + 2);
+    ctx.moveTo(166, mid - 22);
+    ctx.lineTo(142, mid + 4);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,220,230,0.7)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     // gill slits
     ctx.strokeStyle = 'rgba(20,30,60,0.75)';
     ctx.lineWidth = 2;
@@ -322,7 +335,7 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
     ctx.lineWidth = 2;
     ctx.stroke();
     // the jaws: a toothy grin, or gaping wide when it roars
-    const gape = face === 'shout' ? 18 : face === 'dizzy' ? 6 : 3;
+    const gape = face === 'shout' ? 18 : face === 'angry' ? 10 : face === 'dizzy' ? 6 : 3;
     ctx.beginPath();
     ctx.moveTo(14, mid + 10);
     ctx.quadraticCurveTo(40, mid + 6, 66, mid + 14);

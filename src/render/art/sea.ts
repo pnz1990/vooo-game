@@ -140,8 +140,8 @@ export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
     ctx.fill();
     // trident behind
     ctx.save();
-    ctx.translate(150, 150);
-    ctx.rotate(0.12);
+    ctx.translate(146, 150);
+    ctx.rotate(0.03);
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#a8701a';
     ctx.lineWidth = 6;
@@ -160,65 +160,72 @@ export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
     ctx.lineTo(0, -114);
     ctx.stroke();
     ctx.restore();
+    // stubby yellow legs in brown shoes, as on the bosses sheet
+    for (const lx of [64, 108]) {
+      ctx.beginPath();
+      ctx.roundRect(lx - 8, 140, 16, 26, 4);
+      fillOutline(ctx, linear(ctx, lx - 8, 0, lx + 8, 0, [[0, '#fff28a'], [1, '#c8961e']]), undefined, 2);
+      ctx.beginPath();
+      ctx.moveTo(lx - 20, 176);
+      ctx.quadraticCurveTo(lx - 20, 162, lx - 4, 162);
+      ctx.lineTo(lx + 10, 162);
+      ctx.quadraticCurveTo(lx + 12, 170, lx + 10, 176);
+      ctx.closePath();
+      fillOutline(ctx, linear(ctx, 0, 162, 0, 176, [[0, '#8a5a32'], [1, '#3a2414']]), undefined, 2);
+    }
     // the sponge body: a rounded block with pores
     ctx.beginPath();
-    ctx.roundRect(22, 44, 128, 128, 26);
-    fillOutline(ctx, linear(ctx, 0, 44, 0, 172, [[0, '#fff28a'], [0.45, '#f0c840'], [1, '#a87a18']]), undefined, 2.6);
+    ctx.roundRect(22, 44, 128, 104, 24);
+    fillOutline(ctx, linear(ctx, 0, 44, 0, 148, [[0, '#fff28a'], [0.45, '#f0c840'], [1, '#a87a18']]), undefined, 2.6);
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(22, 44, 128, 128, 26);
+    ctx.roundRect(22, 44, 128, 104, 24);
     ctx.clip();
-    const pores: [number, number, number][] = [[40, 62, 7], [128, 70, 6], [36, 140, 8], [134, 132, 7], [60, 160, 5], [116, 158, 6], [128, 104, 4], [44, 104, 5]];
+    const pores: [number, number, number][] = [[40, 62, 7], [128, 70, 6], [36, 128, 8], [134, 122, 7], [62, 138, 5], [112, 138, 6], [130, 98, 4], [42, 98, 5]];
     for (const [x, y, r] of pores) {
       ellipse(ctx, x, y, r, r * 0.85);
       ctx.fillStyle = radial(ctx, x + r * 0.3, y + r * 0.3, 0, r, [[0, '#7a5010'], [1, '#c89a2a']]);
       ctx.fill();
     }
     // light from the surface across the top, shadow at the base
-    ctx.fillStyle = linear(ctx, 0, 44, 0, 172, [[0, 'rgba(255,255,255,0.25)'], [0.3, 'rgba(255,255,255,0)'], [1, 'rgba(0,40,80,0.35)']]);
-    ctx.fillRect(22, 44, 128, 128);
+    ctx.fillStyle = linear(ctx, 0, 44, 0, 148, [[0, 'rgba(255,255,255,0.25)'], [0.3, 'rgba(255,255,255,0)'], [1, 'rgba(0,40,80,0.35)']]);
+    ctx.fillRect(22, 44, 128, 104);
     ctx.restore();
     gloss(ctx, 46, 60, 14, 5, -0.2, 0.6);
-    // a royal sash
-    ctx.beginPath();
-    ctx.moveTo(22, 120);
-    ctx.lineTo(150, 96);
-    ctx.lineTo(150, 112);
-    ctx.lineTo(22, 136);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 96, 0, 136, [[0, '#3ad8e8'], [1, '#106a9a']]), undefined, 1.6);
-    // kelp beard
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 7; i++) {
-      const x = 58 + i * 9;
-      ctx.strokeStyle = i % 2 ? '#2a9a5a' : '#46c070';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(x, 112);
-      ctx.quadraticCurveTo(x + (i % 2 ? 6 : -6), 128, x + (i - 3) * 2, 146 - Math.abs(i - 3) * 4);
-      ctx.stroke();
-    }
     paintFace(ctx, { cx: 86, cy: 92, scale: 2.3, face, look: 0.3, mouth: 'grr' });
-    // coral crown
-    const crown = new Path2D();
-    crown.moveTo(40, 50);
-    const tips = [[48, 14], [62, 30], [74, 4], [86, 26], [98, 4], [110, 30], [124, 14]];
-    for (const [x, y] of tips) {
-      crown.lineTo(x - 4, y + 12);
-      crown.lineTo(x, y);
-      crown.lineTo(x + 4, y + 12);
-    }
-    crown.lineTo(132, 50);
-    crown.closePath();
-    ctx.fillStyle = linear(ctx, 0, 4, 0, 50, [[0, '#ffb0c8'], [0.5, '#ff6a8a'], [1, '#c02a5a']]);
-    ctx.fill(crown);
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = 'rgba(52,30,34,0.5)';
-    ctx.stroke(crown);
-    for (const [x, y] of [[62, 42], [86, 40], [110, 42]]) {
-      ellipse(ctx, x, y, 5, 5);
-      fillOutline(ctx, radial(ctx, x - 1.5, y - 1.5, 0, 6, [[0, '#ffffff'], [0.4, '#a8f0ff'], [1, '#2a8ab8']]), undefined, 1);
-    }
+    // a crown of branching orange coral with a pearl at its heart, as on the bosses sheet
+    ctx.lineCap = 'round';
+    const branch = (x: number, y: number, a: number, len: number, wd: number, depth: number) => {
+      const x1 = x + Math.sin(a) * len;
+      const y1 = y - Math.cos(a) * len;
+      for (const [col, extra] of [
+        ['#5a1a10', 2.4],
+        ['#f06a3a', 0],
+      ] as [string, number][]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = wd + extra;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      if (depth > 0) {
+        branch(x1, y1, a - 0.45, len * 0.7, wd * 0.75, depth - 1);
+        branch(x1, y1, a + 0.45, len * 0.7, wd * 0.75, depth - 1);
+      }
+    };
+    for (const [x, a] of [
+      [56, -0.35],
+      [72, -0.12],
+      [100, 0.12],
+      [116, 0.35],
+    ] as [number, number][])
+      branch(x, 50, a, 16, 6, 2);
+    // the pearl in its shell
+    ellipse(ctx, 86, 40, 12, 9);
+    fillOutline(ctx, linear(ctx, 0, 31, 0, 49, [[0, '#ffc8a8'], [1, '#d0704a']]), undefined, 1.8);
+    ellipse(ctx, 86, 36, 7, 7);
+    fillOutline(ctx, radial(ctx, 84, 34, 0, 8, [[0, '#ffffff'], [0.5, '#f4eefa'], [1, '#b8a8c8']]), undefined, 1.2);
   });
 }
 
