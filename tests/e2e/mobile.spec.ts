@@ -68,6 +68,16 @@ test('the world map fits a landscape phone and works by touch', async ({ page })
   }
   await page.locator('[data-screen=settings] .btn.ghost', { hasText: 'Back' }).tap();
   await expect(page.locator('[data-screen=map]')).toBeVisible();
+  // How to play fits too, and explains the on-screen buttons rather than the keyboard
+  await page.locator('[data-screen=map] .btn.tool[aria-label="How to play"]').tap();
+  await expect(page.locator('[data-screen=help]')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-screen=help] .help .t').first()).toBeVisible();
+  await expect(page.locator('[data-screen=help] .help .k').first()).toBeHidden();
+  const gotIt = (await page.locator('[data-screen=help] .btn', { hasText: 'Got it' }).boundingBox())!;
+  expect(gotIt.y + gotIt.height, 'Got it is below the fold').toBeLessThanOrEqual(vp.height);
+  await page.locator('[data-screen=help] .btn', { hasText: 'Got it' }).tap();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
   // the next-world arrow on a locked world explains, and Play enters Berry Island
   await page.locator('[data-screen=map] .btn.nav[aria-label="Next world"]').tap();
   await expect(page.locator('.toast')).toBeVisible();

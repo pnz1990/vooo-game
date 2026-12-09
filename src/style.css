@@ -663,6 +663,14 @@ input[type='checkbox'] {
   align-items: baseline;
 }
 
+.help .t { display: none; }
+
+/* on a touch screen, explain the on-screen buttons instead of the keyboard */
+@media (pointer: coarse) {
+  .help .k { display: none; }
+  .help .t { display: inline; }
+}
+
 .help b {
   font-weight: 900;
   color: var(--blue);
@@ -911,6 +919,10 @@ input[type='checkbox'] {
   .row { padding: 4px; }
   /* the keyboard hint means nothing on a phone, and it would push the panel past the fold */
   .row.keys { display: none; }
+  /* How to play in two columns, so it fits a landscape phone with its button in view */
+  .panel:has(.help) { width: min(860px, 94vw); }
+  .help { grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+  .help div { grid-template-columns: 96px 1fr; gap: 6px; font-size: 13px; line-height: 1.25; }
   /* the three switches share one line on a landscape phone, so Back stays on screen */
   .toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .toggles .row { justify-content: center; gap: 8px; font-size: 16px; }

@@ -292,16 +292,16 @@ export class UI {
       <div class="panel">
         <h2>How to play</h2>
         <div class="help">
-          <div><b>Move</b><span>Arrow keys or A / D</span></div>
-          <div><b>Jump</b><span>Space, W or Up. Press again in the air to double jump!</span></div>
+          <div><b>Move</b><span class="k">Arrow keys or A / D</span><span class="t">The left and right arrows, bottom left</span></div>
+          <div><b>Jump</b><span class="k">Space, W or Up. Press again in the air to double jump!</span><span class="t">The big button, bottom right. Tap again in the air to double jump!</span></div>
           <div><b>Stomp</b><span>Land on fruit to bop them. Chain stomps for combo points.</span></div>
-          <div><b>Drop down</b><span>Hold Down on a thin platform.</span></div>
+          <div><b>Drop down</b><span class="k">Hold Down on a thin platform.</span><span class="t">Hold the small down arrow on a thin platform.</span></div>
           <div><b>Bosses</b><span>Stomp the boss, then dodge while it recovers.</span></div>
           <div><b>Hearts</b><span>Every hit costs a heart. Small hearts refill them, and each boss leaves a Heart Container that adds one more for good.</span></div>
           <div><b>Treasure</b><span>Walk into a chest to open it. Some hold new gear for Vooo!</span></div>
-          <div><b>Slingshot</b><span>Once you find it: X, J or Shift fires. It aims by itself.</span></div>
+          <div><b>Slingshot</b><span class="k">Once you find it: X, J or Shift fires. It aims by itself.</span><span class="t">Once you find it, its button appears by Jump. It aims by itself.</span></div>
           <div><b>Checkpoints</b><span>Touch a lantern. If you run out of hearts you start again from there.</span></div>
-          <div><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
+          <div class="k"><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
           <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Start to pause.</span></div>
         </div>
       </div>`;
