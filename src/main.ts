@@ -1,5 +1,6 @@
 import './style.css';
 import { Game } from './game/game';
+import { preventZoom } from './game/no-zoom';
 import { decorClipping, layerSeams } from './render/art/probe';
 import type { Tape } from '../tests/bot/tape';
 
@@ -19,6 +20,7 @@ declare global {
 }
 
 function boot(): void {
+  preventZoom();
   const canvas = document.getElementById('gl') as HTMLCanvasElement;
   const root = document.getElementById('app')!;
   const bootEl = document.getElementById('boot');

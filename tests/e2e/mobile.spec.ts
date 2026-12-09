@@ -88,3 +88,30 @@ test('the Slingshot button appears on phones once it is found, and fires', async
   expect(save.items.slingshot).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('two fingers on the controls (walk + jump) and quick double taps cannot zoom the page', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page, true);
+  await expect(page.locator('.touch')).toBeVisible();
+  const r = await page.evaluate(() => {
+    const right = document.querySelector('.touch [data-key=right]')!;
+    const jump = document.querySelector('.touch [data-key=jump]')!;
+    const touch = (el: Element, id: number) => new Touch({ identifier: id, target: el, clientX: 10, clientY: 10 });
+    const t1 = touch(right, 1);
+    const t2 = touch(jump, 2);
+    const fire = (type: string, el: Element, touches: Touch[], changed: Touch[]) =>
+      el.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    // dispatchEvent returns false when the default (the zoom) was prevented
+    return {
+      oneFingerAllowed: fire('touchstart', right, [t1], [t1]),
+      secondFingerBlocked: !fire('touchstart', jump, [t1, t2], [t2]),
+      pinchMoveBlocked: !fire('touchmove', jump, [t1, t2], [t2]),
+      tapEndOnControlsBlocked: !fire('touchend', jump, [t1], [t2]),
+      gestureBlocked: !document.dispatchEvent(new Event('gesturestart', { cancelable: true })),
+      scale: window.visualViewport?.scale ?? 1,
+    };
+  });
+  expect(r).toEqual({ oneFingerAllowed: true, secondFingerBlocked: true, pinchMoveBlocked: true, tapEndOnControlsBlocked: true, gestureBlocked: true, scale: 1 });
+  expect(errors).toEqual([]);
+});
