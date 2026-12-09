@@ -468,13 +468,44 @@ function waterfallCliff(ctx: Ctx, x: number, ground: number, cw: number, ch: num
     }
     ctx.stroke();
     // ledges: a dark underside with a lit lip
-    for (let y = tops[i] + 24 + rng() * 30; y < ground - 12; y += 34 + rng() * 60) {
-      const lx = cx + rng() * colW * 0.3;
-      const lw = colW * (0.35 + rng() * 0.5);
-      ctx.fillStyle = shade(R.dark, -0.05, 0.75);
-      ctx.fillRect(lx, y, lw, 3 + rng() * 3);
+    for (let y = tops[i] + 30 + rng() * 40; y < ground - 12; y += 60 + rng() * 90) {
+      // a broken, slanting ledge rather than a straight rung
+      const lx = cx + rng() * colW * 0.5;
+      const lw = colW * (0.18 + rng() * 0.3);
+      const tilt = (rng() - 0.5) * 6;
+      ctx.fillStyle = shade(R.dark, -0.05, 0.6);
+      ctx.beginPath();
+      ctx.moveTo(lx, y);
+      ctx.lineTo(lx + lw, y + tilt);
+      ctx.lineTo(lx + lw * 0.8, y + tilt + 4 + rng() * 3);
+      ctx.lineTo(lx + lw * 0.15, y + 3 + rng() * 3);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = R.rim;
-      ctx.fillRect(lx + lw * 0.3, y - 2, lw * 0.6, 2);
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(lx + lw * 0.25, y - 1.5 + tilt * 0.25);
+      ctx.lineTo(lx + lw * 0.9, y - 1.5 + tilt * 0.9);
+      ctx.lineTo(lx + lw * 0.9, y + tilt * 0.9);
+      ctx.lineTo(lx + lw * 0.25, y + tilt * 0.25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // fractures running across the column face
+    ctx.strokeStyle = shade(R.dark, 0, 0.5);
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      let fx = cx + rng() * colW * 0.6;
+      let fy = tops[i] + rng() * (ground - tops[i]);
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      for (let j = 0; j < 4; j++) {
+        fx += 4 + rng() * 8;
+        fy += (rng() - 0.3) * 12;
+        ctx.lineTo(fx, fy);
+      }
+      ctx.stroke();
     }
   }
   ctx.restore();
@@ -630,12 +661,12 @@ export function berryLayers(): LayerArt[] {
       paint(ctx, w, h) {
         const rng = makeRng(301);
         const f = ridge(w, 110, 120, 3, 303);
-        wrap(w, 1900, 220, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 420, 440, makeRng(311), 0.3));
+        wrap(w, 1900, 220, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 420, 440, makeRng(311), 0.18));
         // across the chasm from it a lower crag, and a rope bridge slung between the two
-        wrap(w, 2330, 160, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 250, 380, makeRng(317), 0.3, false));
+        wrap(w, 2330, 160, (xx) => waterfallCliff(ctx, xx, h - f(xx) + 30, 250, 380, makeRng(317), 0.18, false));
         const by0 = h - f(2100) + 30 - 400;
         const by1 = h - f(2220) + 30 - 350;
-        wrap(w, 2160, 120, (xx) => ropeBridge(ctx, xx - 72, by0, xx + 72, by1, 0.3));
+        wrap(w, 2160, 120, (xx) => ropeBridge(ctx, xx - 72, by0, xx + 72, by1, 0.18));
         hills(ctx, w, h, f, hz(HILL, 0.3), rng, 90);
         for (const [x, s, seed] of [
           [300, 0.55, 1],

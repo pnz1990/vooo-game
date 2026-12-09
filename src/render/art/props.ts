@@ -71,8 +71,8 @@ export function paintHeartPickup(): HTMLCanvasElement {
       18,
       16,
       30,
-      { light: '#ff8a9a', mid: '#f0304e', dark: '#a8184a', ink: '#5a0a28' },
-      { line: 1.8, shadow: 0.2, light: 0.14, texture: 0.3, seed: 5 },
+      { light: '#ff7a6e', mid: '#e02a2e', dark: '#9a1424', ink: '#5a0a18' },
+      { line: 1.2, shadow: 0.2, light: 0.14, texture: 0.2, seed: 5 },
     );
     glint(ctx, 11, 10, 3.4, 1.8, -0.6);
   });
@@ -85,20 +85,28 @@ export function paintHeartPickup(): HTMLCanvasElement {
 export function paintStarSeed(): HTMLCanvasElement {
   return paintWorld(40, 44, (ctx) => {
     const ink = '#5a3414';
-    // two curled leaves at the top
+    // a sprout curling up out of the top: a slender stem and two leaves
+    ctx.strokeStyle = '#4e8a34';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(20, 15);
+    ctx.bezierCurveTo(19, 11, 22, 9, 21, 5);
+    ctx.stroke();
     const leafT = tones('#6ac050', { warm: '#fff8a0', ink: '#1e4a28' });
     for (const k of [-1, 1]) {
       const lp = new Path2D();
-      lp.moveTo(20, 14);
-      lp.quadraticCurveTo(20 + k * 4, 6, 20 + k * 10, 8);
-      lp.quadraticCurveTo(20 + k * 6, 13, 20, 14);
-      cel(ctx, lp, 20 + k * 5, 10, 8, leafT, { line: 0.9, texture: 0, shadow: 0.3, light: 0.2 });
+      lp.moveTo(21, 6.5);
+      lp.quadraticCurveTo(21 + k * 3, 2, 21 + k * 10.5, 3.6);
+      lp.quadraticCurveTo(21 + k * 8, 5.4, 21 + k * 9, 8);
+      lp.quadraticCurveTo(21 + k * 5, 9, 21, 6.5);
+      cel(ctx, lp, 21 + k * 6, 4, 9, leafT, { line: 0.9, texture: 0, shadow: 0.3, light: 0.2 });
     }
     // the husk: an almond in three flat golds
     const husk = new Path2D();
-    husk.moveTo(20, 13);
-    husk.bezierCurveTo(30, 17, 31, 33, 20, 40);
-    husk.bezierCurveTo(9, 33, 10, 17, 20, 13);
+    husk.moveTo(20, 13.5);
+    husk.bezierCurveTo(33, 15, 34, 34, 20, 41);
+    husk.bezierCurveTo(6, 34, 7, 15, 20, 13.5);
     cel(ctx, husk, 20, 26, 20, { light: '#fff0b0', mid: '#f0c060', dark: '#b8783a', ink }, { line: 1.2, shadow: 0.24, light: 0.16, texture: 0.3, seed: 9 });
     // ribs
     for (const k of [-1, 1])
@@ -124,13 +132,6 @@ export function paintStarSeed(): HTMLCanvasElement {
       1.6,
     );
     glint(ctx, 16, 21, 1.4, 3, 0.2);
-    // the star of light it is sprouting
-    starPath(ctx, 20, 7, 5.5, 0.42, 4, 0);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.strokeStyle = '#ffd860';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
   });
 }
 
@@ -418,56 +419,91 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
 
 /** Goal flag with VOOO emblem. Canvas 90 x 260, pole base at (12, 260). */
 export function paintFlagPole(): HTMLCanvasElement {
+  // a wooden pole with a brass knob, set in a tuft of grass
   return paintWorld(20, 260, (ctx) => {
-    roundRect(ctx, 6, 10, 8, 244, 3);
+    roundRect(ctx, 7, 10, 6, 246, 2.5);
     fillOutline(
       ctx,
-      linear(ctx, 6, 0, 14, 0, [
-        [0, '#f4f7ff'],
-        [0.5, '#b8c4d8'],
-        [1, '#7a869c'],
+      linear(ctx, 7, 0, 13, 0, [
+        [0, '#d8a868'],
+        [0.45, '#a06e3e'],
+        [1, '#5e3c20'],
       ]),
-      OUTLINE,
-      1.6,
+      'rgba(48,28,14,0.9)',
+      1.1,
     );
-    ellipse(ctx, 10, 9, 7, 7);
+    ellipse(ctx, 10, 9, 5.5, 5.5);
     fillOutline(
       ctx,
-      radial(ctx, 8, 7, 0.5, 8, [
-        [0, '#fff6b8'],
-        [1, '#e0a10b'],
+      radial(ctx, 8.4, 7.4, 0.5, 6.5, [
+        [0, '#fff2b0'],
+        [0.5, '#e0b048'],
+        [1, '#8a5a1a'],
       ]),
-      OUTLINE,
-      1.6,
+      'rgba(60,34,10,0.9)',
+      1.1,
     );
-    roundRect(ctx, 0, 248, 20, 12, 3);
-    fillOutline(ctx, '#7a869c', OUTLINE, 1.6);
+    // grass at the foot
+    ctx.fillStyle = '#5a8a34';
+    for (let i = 0; i < 9; i++) {
+      const x = 1 + i * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 1.4, 260);
+      ctx.quadraticCurveTo(x + (i % 2 ? 2 : -2), 252, x + (i % 3) - 1, 246 + (i % 4));
+      ctx.lineTo(x + 1.4, 260);
+      ctx.closePath();
+      ctx.fill();
+    }
   });
 }
-
 export function paintFlagCloth(): HTMLCanvasElement {
+  // a green swallow-tailed pennant with a cream hem and a stitched leaf
   return paintWorld(72, 48, (ctx, w, h) => {
-    ctx.fillStyle = linear(ctx, 0, 0, w, 0, [
-      [0, '#2b5fd9'],
-      [1, '#5b92ff'],
+    const p = new Path2D();
+    p.moveTo(0, 2);
+    p.lineTo(w - 1, 4);
+    p.lineTo(w - 16, h / 2);
+    p.lineTo(w - 1, h - 4);
+    p.lineTo(0, h - 2);
+    p.closePath();
+    ctx.fillStyle = linear(ctx, 0, 0, 0, h, [
+      [0, '#7ab84a'],
+      [0.5, '#4e8a34'],
+      [1, '#2e5a22'],
     ]);
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#e8392c';
-    ctx.fillRect(0, h - 9, w, 9);
-    // V
+    ctx.fill(p);
+    ctx.save();
+    ctx.clip(p);
+    // folds
+    for (const x of [18, 40, 58]) {
+      ctx.fillStyle = linear(ctx, x - 5, 0, x + 5, 0, [
+        [0, 'rgba(10,30,10,0)'],
+        [0.5, 'rgba(10,30,10,0.25)'],
+        [1, 'rgba(10,30,10,0)'],
+      ]);
+      ctx.fillRect(x - 5, 0, 10, h);
+    }
+    // the hem along the hoist
+    ctx.fillStyle = '#e8dcb0';
+    ctx.fillRect(0, 0, 4, h);
+    ctx.restore();
+    // a stitched leaf
     ctx.beginPath();
-    ctx.moveTo(22, 8);
-    ctx.lineTo(30, 8);
-    ctx.lineTo(36, 26);
-    ctx.lineTo(42, 8);
-    ctx.lineTo(50, 8);
-    ctx.lineTo(39, 36);
-    ctx.lineTo(33, 36);
+    ctx.moveTo(18, 30);
+    ctx.quadraticCurveTo(22, 14, 34, 14);
+    ctx.quadraticCurveTo(32, 28, 18, 30);
     ctx.closePath();
-    fillOutline(ctx, '#ffd23f', OUTLINE, 1.8);
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = OUTLINE;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
+    ctx.fillStyle = '#e8dcb0';
+    ctx.fill();
+    ctx.strokeStyle = '#4e8a34';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(19, 29);
+    ctx.lineTo(31, 16);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(30,50,20,0.9)';
+    ctx.stroke(p);
   });
 }
 
@@ -1060,10 +1096,10 @@ export function paintChestBody(royal: boolean): HTMLCanvasElement {
       : { light: '#e0a868', mid: '#b47a44', dark: '#6e4434', ink: '#36200e' };
     const metal = royal
       ? { light: '#fff4b0', mid: '#f0c040', dark: '#b0702a', ink: '#4a2a10' }
-      : { light: '#f0f2f8', mid: '#b4b8c8', dark: '#6a6a8a', ink: '#24243a' };
+      : { light: '#f4d88a', mid: '#c8963e', dark: '#7a5424', ink: '#3a2410' };
     const box = new Path2D();
     box.roundRect(3, 2, 58, 36, 5);
-    cel(ctx, box, 32, 20, 40, wood, { line: 2, shadow: 0.22, light: 0.08, texture: 0.5, seed: royal ? 3 : 4 });
+    cel(ctx, box, 32, 20, 40, wood, { line: 1.4, shadow: 0.22, light: 0.08, texture: 0.5, seed: royal ? 3 : 4 });
     // planks
     for (const y of [14, 26])
       inkLine(
@@ -1080,6 +1116,12 @@ export function paintChestBody(royal: boolean): HTMLCanvasElement {
       const b = new Path2D();
       b.roundRect(x, 2, 7, 36, 2);
       cel(ctx, b, x + 3.5, 20, 10, metal, { line: 1.2, texture: 0, shadow: 0.3, light: 0.3 });
+    }
+    // brass corner plates
+    for (const [x, y] of [[3, 30], [53, 30]]) {
+      const c = new Path2D();
+      c.roundRect(x, y, 8, 8, 2);
+      cel(ctx, c, x + 4, y + 4, 8, metal, { line: 1, texture: 0, shadow: 0.3, light: 0.3 });
     }
     const plate = new Path2D();
     plate.roundRect(26, 4, 12, 14, 3);
@@ -1098,7 +1140,7 @@ export function paintChestLid(royal: boolean): HTMLCanvasElement {
       : { light: '#ecb878', mid: '#c48a50', dark: '#7a4a38', ink: '#36200e' };
     const metal = royal
       ? { light: '#fff4b0', mid: '#f0c040', dark: '#b0702a', ink: '#4a2a10' }
-      : { light: '#f0f2f8', mid: '#b4b8c8', dark: '#6a6a8a', ink: '#24243a' };
+      : { light: '#f4d88a', mid: '#c8963e', dark: '#7a5424', ink: '#3a2410' };
     const lid = new Path2D();
     lid.moveTo(2, 27);
     lid.lineTo(2, 14);
@@ -1106,7 +1148,7 @@ export function paintChestLid(royal: boolean): HTMLCanvasElement {
     lid.quadraticCurveTo(62, 2, 62, 14);
     lid.lineTo(62, 27);
     lid.closePath();
-    cel(ctx, lid, 32, 14, 30, wood, { line: 2, shadow: 0.25, light: 0.15, texture: 0.5, seed: royal ? 5 : 6 });
+    cel(ctx, lid, 32, 14, 30, wood, { line: 1.4, shadow: 0.25, light: 0.15, texture: 0.5, seed: royal ? 5 : 6 });
     for (const x of [10, 47]) {
       const b = new Path2D();
       b.roundRect(x, 3.5, 7, 23.5, 2);
