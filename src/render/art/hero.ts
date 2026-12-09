@@ -11,8 +11,8 @@ export const HERO = {
   cloakDark: '#2f4c24',
   trim: '#d8b04a',
   trimDark: '#8a6a2a',
-  linen: '#d2aa6a',
-  linenShade: '#9e7a44',
+  linen: '#c89a4c',
+  linenShade: '#8e6a34',
   leather: '#6e4428',
   leatherLight: '#9a6638',
   leatherDark: '#3e2414',
@@ -277,7 +277,7 @@ export function paintTorso(): HTMLCanvasElement {
       ctx.closePath();
     };
     body();
-    ctx.fillStyle = linear(ctx, 4, 0, 26, 0, [[0, '#ecc888'], [0.5, HERO.linen], [1, HERO.linenShade]]);
+    ctx.fillStyle = linear(ctx, 4, 0, 26, 0, [[0, '#dcb062'], [0.5, HERO.linen], [1, HERO.linenShade]]);
     ctx.fill();
     clipped(ctx, body, () => {
       // soft fold shading
@@ -329,7 +329,7 @@ export function paintTorso(): HTMLCanvasElement {
 export function paintArm(): HTMLCanvasElement {
   return paintWorld(12, 24, (ctx) => {
     roundRect(ctx, 2.4, 0.8, 7.2, 12.5, 3.6);
-    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, '#ecc888'], [1, HERO.linenShade]]);
+    ctx.fillStyle = linear(ctx, 2, 0, 10, 0, [[0, '#dcb062'], [1, HERO.linenShade]]);
     ctx.fill();
     ink(ctx);
     // bracer
@@ -398,10 +398,12 @@ export function paintCape(): HTMLCanvasElement {
       ctx.lineTo(w - 2, 0);
       ctx.lineTo(w - 1.2, h - 8);
       const teeth = 6;
-      for (let i = teeth; i >= 0; i--) {
+      // a softly tattered hem: shallow scallops rather than teeth
+      let px = w - 1.2;
+      for (let i = teeth - 1; i >= 0; i--) {
         const x = 1.2 + ((w - 2.4) * i) / teeth;
-        const deep = i % 2 === 0 ? h - 1 : h - 7 - (i % 3);
-        ctx.lineTo(x, deep);
+        ctx.quadraticCurveTo((px + x) / 2, h - 0.5 - (i % 3) * 0.8, x, h - 4.5 - (i % 2) * 1.5);
+        px = x;
       }
       ctx.lineTo(1.2, h - 8);
       ctx.closePath();
@@ -448,21 +450,21 @@ export function paintTorsoSide(): HTMLCanvasElement {
       ctx.beginPath();
       // back: a straight line from the nape down to the hem
       ctx.moveTo(11, 3);
-      ctx.bezierCurveTo(9, 9, 9.2, 16, 9.6, 22);
-      ctx.lineTo(7.6, 28.6);
+      ctx.bezierCurveTo(8, 9, 7.8, 16, 8.2, 22);
+      ctx.lineTo(5.6, 28.8);
       // a hem flaring with the stride
       ctx.lineTo(13, 27.4);
       ctx.lineTo(16.6, 29);
       ctx.lineTo(20, 27.4);
-      ctx.lineTo(24.6, 28.2);
+      ctx.lineTo(26.4, 28.4);
       // the front: belly in, chest out
-      ctx.lineTo(21.6, 21.8);
-      ctx.bezierCurveTo(22.6, 16, 23.4, 9, 20.6, 4.6);
+      ctx.lineTo(22.8, 21.8);
+      ctx.bezierCurveTo(23.8, 16, 24.4, 9, 21.2, 4.4);
       ctx.bezierCurveTo(18, 2.4, 14, 2.2, 11, 3);
       ctx.closePath();
     };
     body();
-    ctx.fillStyle = linear(ctx, 9, 0, 23, 0, [[0, HERO.linenShade], [0.55, HERO.linen], [1, '#e8c27e']]);
+    ctx.fillStyle = linear(ctx, 9, 0, 23, 0, [[0, HERO.linenShade], [0.55, HERO.linen], [1, '#d8aa5c']]);
     ctx.fill();
     clipped(ctx, body, () => {
       // folds sweeping back from the chest
@@ -578,7 +580,8 @@ export function paintShin(): HTMLCanvasElement {
 export function paintUpperArm(): HTMLCanvasElement {
   return paintWorld(9, 13, (ctx) => {
     roundRect(ctx, 1, 0.6, 7, 12, 3.4);
-    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, HERO.linenShade], [0.6, HERO.linen], [1, '#e8c27e']]);
+    // a cream undersleeve
+    ctx.fillStyle = linear(ctx, 1, 0, 8, 0, [[0, '#b8a888'], [0.6, '#e8dcc0'], [1, '#f8f0dc']]);
     ctx.fill();
     ink(ctx);
     ctx.beginPath();

@@ -191,7 +191,7 @@ export class HeroView {
   /** Put the cape back to rest (spawn, respawn). */
   resetCape(x: number, y: number, facing: number): void {
     this.capePts = [];
-    const seg = (40 * RIG) / (CAPE_N - 1);
+    const seg = (31 * RIG) / (CAPE_N - 1);
     for (let i = 0; i < CAPE_N; i++) {
       const px = x - facing * i * seg * 0.3;
       const py = y - i * seg;
@@ -538,7 +538,7 @@ export class HeroView {
 
   private simCape(ax: number, ay: number, p: PlayerState, dt: number, time: number): void {
     const pts = this.capePts;
-    const seg = (40 * RIG) / (CAPE_N - 1);
+    const seg = (31 * RIG) / (CAPE_N - 1);
     const h = Math.min(dt, 1 / 30);
     const facing = p.facing;
     const moving = Math.min(1, Math.abs(p.vx) / 250);
