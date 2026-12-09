@@ -77,4 +77,4 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
   doc describes the hero as the sheet draws him.
 - Levels 6-10 have no concept paintings. They were critiqued against goal.txt's checklist instead,
   and fixed: camera framing, black stubble on glowing cave floors, the candy caverns' tiled back
-  wall, and the Memory Rift's off-palette foreground.
+  wall, the Memory Rift's off-palette foreground, and Challenger Deep's black cave walls.
