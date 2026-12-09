@@ -433,3 +433,45 @@ test('the title shows the painted vista from the concept art, at the size of the
   expect(v.colours, 'a painting, not a flat fill').toBeGreaterThan(60);
   expect(errors).toEqual([]);
 });
+
+test('performance budget on every level: CPU frame cost, draw calls, triangles and textures leave a desktop GPU ample headroom for 60 fps', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  await boot(page);
+  const rows: string[] = [];
+  for (let level = 1; level <= 10; level++) {
+    await page.evaluate((l) => (window.__VOOO__!.game as any).startLevel(l, { instant: true }), level);
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => {
+      const g = window.__VOOO__!.game as any;
+      const rd = g.renderer;
+      const w = g.world;
+      // one real frame for the GPU-side counts
+      rd.render(w, 1 / 60, false);
+      const st = rd.stats();
+      // then the CPU side of a frame: simulation, events, animation, effects, scene updates; only
+      // the GPU submission itself is stubbed (it is what the dynamic resolution scales)
+      const real = rd.composer.render;
+      rd.composer.render = () => {};
+      const times: number[] = [];
+      for (let i = 0; i < 120; i++) {
+        const t0 = performance.now();
+        w.step({ left: false, right: i % 40 < 30, jump: i % 50 === 0, down: false, fire: false });
+        g.handleEvents(w.events);
+        rd.render(w, 1 / 60, false);
+        times.push(performance.now() - t0);
+      }
+      rd.composer.render = real;
+      times.sort((a, b) => a - b);
+      return { ...st, median: times[60], p95: times[114] };
+    });
+    rows.push(`L${level}: cpu median ${r.median.toFixed(2)} ms, p95 ${r.p95.toFixed(2)} ms, ${r.draws} draws, ${r.tris} tris, ${r.textures} textures`);
+    expect(r.median, `level ${level} CPU frame (ms)`).toBeLessThan(6);
+    expect(r.p95, `level ${level} CPU frame p95 (ms)`).toBeLessThan(12);
+    expect(r.draws, `level ${level} draw calls`).toBeLessThan(150);
+    expect(r.tris, `level ${level} triangles`).toBeLessThan(400_000);
+    expect(r.textures, `level ${level} textures`).toBeLessThan(400);
+  }
+  console.log(rows.join('\n'));
+  expect(errors).toEqual([]);
+});

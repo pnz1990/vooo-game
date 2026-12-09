@@ -49,6 +49,13 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
   never returning to a step that failed on that level, so it cannot oscillate.
 - Not measured: frame rate on a real phone GPU. The software renderer is a worst case (a few fps at
   full resolution); the dynamic resolution is what protects real devices.
+- goal.txt asks for smooth play in a modern desktop browser. The GPU-independent half of that is
+  proven per level by the e2e "performance budget on every level" (production build): CPU frame
+  cost (simulation, events, animation, effects, scene updates) 0.1-0.4 ms median and at most
+  3.2 ms at the 95th percentile, 55-74 draw calls, 2k-97k triangles, and fewer than 300 live
+  textures (a shared art cache: reloading a level does not grow it). Budgets that fail the
+  test: 6 ms median, 12 ms p95, 150 draws, 400k triangles, 400 textures. The GPU side is a
+  handful of full-screen passes (render, bloom, grade) over this geometry.
 - To measure a real device: open https://pnz1990.github.io/vooo-game/?fps and play. A readout at
   the bottom shows frames drawn per second, the worst frame in that second, the resolution scale
   and buffer size, and the GPU the browser reports. Target: 55+ fps with res at 100%.
