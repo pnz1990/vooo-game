@@ -402,7 +402,7 @@ export class LevelView {
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;
         // (the volcano's mine halls glow amber from the lava, as in the concept painting)
-        const dim = t.id === 'factory' ? 0.42 : t.id === 'ridge' ? 1.25 : 1;
+        const dim = t.id === 'factory' ? 0.8 : t.id === 'ridge' ? 1.25 : 1;
         (wall.material as THREE.ShaderMaterial).uniforms.uLit.value.multiplyScalar((tall ? 0.82 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uBase.value.multiplyScalar((tall ? 0.8 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uRim.value.multiplyScalar(0.3);
@@ -422,7 +422,7 @@ export class LevelView {
           map,
           // (a lava tube glows a dim red inside rather than going black)
           color: t.id === 'ridge' ? new THREE.Color('#3a2014') : new THREE.Color(look.shadow).multiplyScalar(0.4),
-          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.2 : 0.45) : caveH > 700 ? (t.id === 'ridge' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : 1) * alpha,
+          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.12 : 0.25) : caveH > 700 ? (t.id === 'ridge' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : 1) * alpha,
           transparent: true,
           depthTest: false,
           depthWrite: false,

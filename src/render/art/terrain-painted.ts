@@ -36,7 +36,7 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   ridge: {
     // basalt under a crust of pale ash, with magma glowing in the deep cracks
     rock: { lit: '#8a7c74', base: '#5a4e4a', dark: '#2a2224', rim: '#ffa060' },
-    moss: { lit: '#a89a8a', base: '#6e625a', dark: '#3e3634', rim: '#ffe0c0' },
+    moss: { lit: '#86786e', base: '#504644', dark: '#2e2828', rim: '#ffc890' },
     sparks: ['#ffb040', '#ff7a2a', '#ffe080'],
     glow: '#ff7a26',
   },
@@ -48,7 +48,8 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   },
   factory: {
     // (brickwork: warm, sooty reds)
-    rock: { lit: '#b4704e', base: '#6c3826', dark: '#1e0f0a', rim: '#ffe0a8' },
+    // (brickwork: muted, sooty brown-reds as in the concept painting's hall)
+    rock: { lit: '#a47a62', base: '#6a4636', dark: '#2a1c16', rim: '#ffe0a8' },
     moss: { lit: '#e8c070', base: '#9a6a34', dark: '#3a2412', rim: '#fff0c0' },
     sparks: ['#ffd890', '#fff0c0', '#ffb040'],
   },
@@ -626,8 +627,8 @@ function ashCrustTop(seed: number): HTMLCanvasElement {
           ctx.fill();
         }
       }
-      // a few tufts of scorched grass: blades in a flat straw tone with a warm ink
-      for (let i = 0; i < 3; i++) {
+      // a single tuft of scorched grass: blades in a flat straw tone with a warm ink
+      for (let i = 0; i < 1; i++) {
         const x = 10 + rng() * (w - 20);
         const n = 4 + Math.floor(rng() * 3);
         for (let k = 0; k < n; k++) {

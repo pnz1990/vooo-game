@@ -76,6 +76,10 @@ export interface WoodsPalette {
   strand?: Pal;
   /** extra grape bunches hanging in the canopies (Grape Jungle) */
   grapes?: string;
+  /** undergrowth and ferns, where they differ from the canopy (green under the Grape Jungle's purple) */
+  under?: Pal;
+  /** mossy stone temple ruins among the far trees (Grape Jungle) */
+  ruins?: Pal;
 }
 
 export const FOREST: WoodsPalette = {
@@ -92,15 +96,127 @@ export const FOREST: WoodsPalette = {
 /** Grape Jungle: a violet rainforest at dusk, lit by glowing flowers, with grapes in the canopy. */
 export const JUNGLE: WoodsPalette = {
   haze: '#8a7ab8',
-  leaf: { lit: '#9cf0a0', base: '#2a8a6a', dark: '#0c2a36', rim: '#d8ffc0' },
-  bark: { lit: '#8a7a9a', base: '#3e3450', dark: '#120c22', rim: '#e0d0ff' },
+  // purple canopies on warm brown trunks, as in the concept painting
+  leaf: { lit: '#d8a8f0', base: '#8a4aa8', dark: '#3a1a52', rim: '#ffd8f0' },
+  bark: { lit: '#a07a5a', base: '#5e4232', dark: '#2a1a16', rim: '#ffd0a8' },
   moss: { lit: '#b8ff90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },
   water: '#d8f0ff',
   glowCap: '#ff9ae8',
   berry: '#b45aff',
   falls: false,
   grapes: '#b066ff',
+  under: { lit: '#a8e078', base: '#3e8a4a', dark: '#16362a', rim: '#e8ffd0' },
+  ruins: { lit: '#c8c0b0', base: '#8a8478', dark: '#4a4642', rim: '#ffe8c8' },
 };
+
+/** A ruined jungle shrine: a stepped stone plinth, a block with an arched doorway and a broken
+ *  cornice, two lit lanterns by the door, moss on the ledges and vines down the walls. */
+function templeRuin(ctx: Ctx, x: number, ground: number, s: number, stone: Pal, moss: string, r: () => number): void {
+  const block = (cx: number, by: number, bw: number, bh: number) => {
+    ctx.fillStyle = stone.base;
+    ctx.fillRect(cx - bw / 2, by - bh, bw, bh);
+    ctx.fillStyle = stone.dark;
+    ctx.fillRect(cx + bw * 0.18, by - bh, bw * 0.32, bh);
+    ctx.fillStyle = stone.lit;
+    ctx.fillRect(cx - bw / 2, by - bh, bw, 3 * s);
+    // block courses
+    ctx.strokeStyle = stone.dark;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1.2 * s;
+    for (let y = by - bh + 12 * s; y < by; y += 12 * s) {
+      ctx.beginPath();
+      ctx.moveTo(cx - bw / 2, y);
+      ctx.lineTo(cx + bw / 2, y);
+      ctx.stroke();
+      for (let xx = cx - bw / 2 + ((y / (12 * s)) % 2) * 9 * s; xx < cx + bw / 2; xx += 18 * s) {
+        ctx.beginPath();
+        ctx.moveTo(xx, y - 12 * s);
+        ctx.lineTo(xx, y);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = moss;
+    ctx.fillRect(cx - bw / 2 - 2, by - bh - 2 * s, bw * (0.5 + r() * 0.5), 4 * s);
+  };
+  block(x, ground, 220 * s, 24 * s);
+  block(x, ground - 24 * s, 180 * s, 22 * s);
+  block(x, ground - 46 * s, 130 * s, 90 * s);
+  // the broken cornice: a few stones left on top
+  for (let k = 0; k < 4; k++) {
+    if (r() < 0.3) continue;
+    block(x - 50 * s + k * 33 * s, ground - 136 * s, 26 * s, (10 + r() * 14) * s);
+  }
+  // the dark doorway, arched
+  const dw = 34 * s;
+  const dh = 56 * s;
+  const dy = ground - 46 * s;
+  ctx.fillStyle = '#1a1420';
+  ctx.beginPath();
+  ctx.moveTo(x - dw / 2, dy);
+  ctx.lineTo(x - dw / 2, dy - dh + dw / 2);
+  ctx.arc(x, dy - dh + dw / 2, dw / 2, Math.PI, 0);
+  ctx.lineTo(x + dw / 2, dy);
+  ctx.closePath();
+  ctx.fill();
+  // steps up the front
+  for (let k = 0; k < 4; k++) {
+    ctx.fillStyle = k % 2 ? stone.base : stone.lit;
+    ctx.fillRect(x - (30 - k * 3) * s, ground - (k + 1) * 11 * s, (60 - k * 6) * s, 11 * s);
+  }
+  // lanterns either side of the door
+  for (const side of [-1, 1]) {
+    const lx = x + side * 34 * s;
+    const ly = dy - 16 * s;
+    glow(ctx, lx, ly, 22 * s, '#ffc870', 0.6);
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(lx - 5 * s, ly - 8 * s, 10 * s, 14 * s);
+    ctx.fillStyle = '#ffd890';
+    ctx.fillRect(lx - 3 * s, ly - 6 * s, 6 * s, 10 * s);
+  }
+  // vines draped down the walls
+  ctx.strokeStyle = moss;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) {
+    let vx = x + (r() - 0.5) * 120 * s;
+    let vy = ground - 136 * s;
+    ctx.lineWidth = 2.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy);
+    const len = (40 + r() * 70) * s;
+    for (let t = 0; t < len; t += 8 * s) {
+      vx += (r() - 0.5) * 8 * s;
+      vy += 8 * s;
+      ctx.lineTo(vx, vy);
+    }
+    ctx.stroke();
+  }
+}
+
+/** Two vine-wrapped stone columns under a fallen lintel. */
+function ruinColumns(ctx: Ctx, x: number, ground: number, s: number, stone: Pal, moss: string): void {
+  for (const side of [-1, 1]) {
+    const cx = x + side * 36 * s;
+    ctx.fillStyle = stone.base;
+    ctx.fillRect(cx - 9 * s, ground - 110 * s, 18 * s, 110 * s);
+    ctx.fillStyle = stone.dark;
+    ctx.fillRect(cx + 2 * s, ground - 110 * s, 7 * s, 110 * s);
+    ctx.fillStyle = stone.lit;
+    ctx.fillRect(cx - 13 * s, ground - 116 * s, 26 * s, 6 * s);
+    ctx.fillRect(cx - 13 * s, ground - 6 * s, 26 * s, 6 * s);
+    ctx.strokeStyle = moss;
+    ctx.lineWidth = 2.4 * s;
+    ctx.beginPath();
+    for (let y = ground - 104 * s; y < ground - 8 * s; y += 4 * s) ctx.lineTo(cx + Math.sin(y / (9 * s)) * 9 * s, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = stone.base;
+  ctx.fillRect(x - 56 * s, ground - 128 * s, 112 * s, 13 * s);
+  ctx.fillStyle = stone.lit;
+  ctx.fillRect(x - 56 * s, ground - 128 * s, 112 * s, 3 * s);
+  ctx.fillStyle = moss;
+  ctx.fillRect(x - 40 * s, ground - 130 * s, 60 * s, 4 * s);
+}
 
 export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
   const bark = noiseTexture(256, 4, 71, 5, 6);
@@ -153,6 +269,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
           });
         }
         if (FOREST.falls) waterfall(ctx, w * 0.72, 120, h - 70, 70, makeRng(205), mix(FOREST.water, FOREST.haze, 0.3), 0.85);
+
         paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(FOREST.moss).base, bottom: pal(FOREST.leaf).dark, y0: h - 160, y1: h, tex: leafTex, texAlpha: 0.35 });
       },
     },
@@ -183,7 +300,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
         for (let i = 0; i < 20; i++) {
           const x = rng() * w;
           const sz = 30 + rng() * 20;
-          wrap(w, x, 40, (xx) => fern(ctx, xx, f(xx) + 6, sz, makeRng(i + 900), pal(FOREST.leaf).base, pal(FOREST.leaf).lit));
+          wrap(w, x, 40, (xx) => fern(ctx, xx, f(xx) + 6, sz, makeRng(i + 900), pal(FOREST.under ?? FOREST.leaf).base, pal(FOREST.under ?? FOREST.leaf).lit));
         }
       },
     },
@@ -210,11 +327,19 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
             hangingStrands(ctx, tx - 140, tx + 140, ty + 50, r, pal(FOREST.strand ?? FOREST.moss).base, 12, [50, 150]);
           });
         }
+        // mossy temple ruins standing among the trunks
+        if (FOREST.ruins) {
+          const stone = pal(FOREST.ruins);
+          const moss = pal(FOREST.under ?? FOREST.moss).base;
+          wrap(w, w * 0.2, 200, (xx) => templeRuin(ctx, xx, f(xx) + 22, 1.3, stone, moss, makeRng(211)));
+          wrap(w, w * 0.52, 100, (xx) => ruinColumns(ctx, xx, f(xx) + 20, 1.3, stone, moss));
+          wrap(w, w * 0.8, 200, (xx) => templeRuin(ctx, xx, f(xx) + 22, 1.0, stone, moss, makeRng(212)));
+        }
         paintShape(ctx, skylinePath(f, 0, w, h), { top: pal(FOREST.moss).base, bottom: pal(FOREST.leaf).dark, y0: h - 110, y1: h, tex: leafTex, texAlpha: 0.45, rim: pal(FOREST.moss).rim, rimWidth: 4 });
         for (let i = 0; i < 26; i++) {
           const x = rng() * w;
           const sz = 18 + rng() * 14;
-          wrap(w, x, 40, (xx) => grassTuft(ctx, xx, f(xx) + 8, sz, makeRng(i + 500), pal(FOREST.leaf).base, pal(FOREST.moss).lit));
+          wrap(w, x, 40, (xx) => grassTuft(ctx, xx, f(xx) + 8, sz, makeRng(i + 500), pal(FOREST.under ?? FOREST.leaf).base, pal(FOREST.moss).lit));
         }
       },
     },
@@ -229,7 +354,7 @@ export function woodsLayers(FOREST: WoodsPalette): LayerArt[] {
       paint(ctx, w, h, pal) {
         const rng = makeRng(501);
         const f = skyline(w, h - 90, 50, 5, 502);
-        const leaf = pal(FOREST.leaf);
+        const leaf = pal(FOREST.under ?? FOREST.leaf);
         // bushes
         for (let i = 0; i < 9; i++) {
           const x = rng() * w;

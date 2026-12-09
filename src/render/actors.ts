@@ -934,7 +934,7 @@ const BOSS_ART: Record<BossState['kind'], { paint: FacePainter; w: number; h: nu
   strawberry: { paint: F.paintStrawberryBoss, w: 140, h: 132, fist: ['#d42a2c', '#7d0716'] },
   cherry: { paint: F.paintCherryBoss, w: 150, h: 136, fist: ['#c8102e', '#5a0010'] },
   banana: { paint: F.paintBananaBoss, w: 120, h: 168, fist: ['#ffd21f', '#a87a0b'] },
-  grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#9a5ae0', '#3e1470'] },
+  grape: { paint: F.paintGrapeBoss, w: 176, h: 178, fist: ['#6aa84a', '#2e5a2a'] },
   floof: { paint: C.paintFloofBoss, w: 168, h: 172, fist: ['#ffd0ec', '#a05a9a'] },
   sponge: { paint: S.paintSpongeBoss, w: 172, h: 180, fist: ['#ffe070', '#a87a18'] },
   shark: { paint: D.paintSharkBoss, w: 260, h: 120, fist: ['#3a4a72', '#1a2440'] },
@@ -970,7 +970,8 @@ class BossView {
     this.flash = new Sprite2D(this.faces.get('angry')!, art.w, art.h, { pivot: [0.5, 0], additive: true, opacity: 0 });
     this.flash.position.z = 0.02;
     this.pivot.add(this.body, this.flash);
-    const fistTex = b.kind === 'banana' ? cache.get('glove', F.paintGlove) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
+    // (the banana boss swings grey robot fists, as on the bosses sheet)
+    const fistTex = b.kind === 'banana' ? cache.get('fist-robot', () => F.paintBigFist('#a8a8a4', '#55524e')) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
     for (const side of b.kind === 'shark' ? [] : [-1, 1]) {
       // (the triplets have small hands, one each side of the row)
       const fs = b.look === 'triplets' ? 13 : 26;

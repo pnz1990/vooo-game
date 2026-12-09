@@ -850,7 +850,7 @@ export function paintBananaBoss(face: FruitFace): HTMLCanvasElement {
   return paintWorld(120, 168, (ctx) => {
     const cx = 56;
     const top = 12;
-    const h = 140;
+    const h = 112;
     const w = 92;
     const path = () => bananaPath(ctx, cx, top, h, w);
     ellipse(ctx, cx + 4, top + h + 2, 40, 6);
@@ -894,35 +894,89 @@ export function paintBananaBoss(face: FruitFace): HTMLCanvasElement {
     ctx.lineTo(cx + 7, top + 2);
     ctx.closePath();
     fillOutline(ctx, BANANA.tip, BLACK, 2.4);
-    // red headband
-    ctx.save();
-    clipped(ctx, path, () => {
-      ctx.fillStyle = linear(ctx, 0, top + 30, 0, top + 42, [
-        [0, '#ff5a4a'],
-        [1, '#a8111f'],
-      ]);
-      ctx.beginPath();
-      ctx.moveTo(0, top + 32);
-      ctx.lineTo(120, top + 26);
-      ctx.lineTo(120, top + 38);
-      ctx.lineTo(0, top + 44);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-    ctx.restore();
-    // headband tails
-    ctx.beginPath();
-    ctx.moveTo(cx - 34, top + 38);
-    ctx.quadraticCurveTo(cx - 50, top + 34, cx - 56, top + 48);
-    ctx.lineTo(cx - 48, top + 50);
-    ctx.quadraticCurveTo(cx - 44, top + 42, cx - 32, top + 44);
-    ctx.closePath();
-    fillOutline(ctx, '#d92030', BLACK, 2);
     gloss(ctx, cx + 14, top + 34, 8, 16, 0.15, 0.5);
-    paintFace(ctx, { cx: cx + 2, cy: top + 62, scale: 2.4, face, look: 0, mouth: 'grr' });
+    paintFace(ctx, { cx: cx + 2, cy: top + 50, scale: 2.4, face, look: 0, mouth: 'grr' });
+    // the tracked tractor it rides, as on the bosses sheet: a yellow chassis with a dark grille, an
+    // exhaust stack at the back, and treads over road wheels
+    const chassis = new Path2D();
+    chassis.moveTo(8, 140);
+    chassis.lineTo(12, 116);
+    chassis.quadraticCurveTo(14, 108, 24, 108);
+    chassis.lineTo(98, 108);
+    chassis.quadraticCurveTo(110, 108, 112, 118);
+    chassis.lineTo(116, 140);
+    chassis.closePath();
+    ctx.fillStyle = linear(ctx, 0, 108, 0, 140, [
+      [0, '#ffe066'],
+      [0.5, '#f0b81a'],
+      [1, '#b07a08'],
+    ]);
+    ctx.fill(chassis);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = BLACK;
+    ctx.stroke(chassis);
+    ctx.fillStyle = '#3a3430';
+    ctx.fillRect(22, 118, 26, 14);
+    ctx.strokeRect(22, 118, 26, 14);
+    ctx.strokeStyle = '#8a8070';
+    ctx.lineWidth = 1.4;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(24, 121 + k * 3);
+      ctx.lineTo(46, 121 + k * 3);
+      ctx.stroke();
+    }
+    // rivets
+    ctx.fillStyle = '#7a5a10';
+    for (let x = 58; x < 108; x += 10) {
+      ctx.beginPath();
+      ctx.arc(x, 114, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // exhaust stack with a cap
+    ctx.fillStyle = linear(ctx, 98, 0, 108, 0, [
+      [0, '#a8a8a0'],
+      [1, '#4a4a46'],
+    ]);
+    ctx.fillRect(98, 88, 9, 22);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = BLACK;
+    ctx.strokeRect(98, 88, 9, 22);
+    ctx.fillStyle = '#2a2a28';
+    ctx.fillRect(96, 85, 13, 5);
+    ctx.strokeRect(96, 85, 13, 5);
+    // the treads: a rounded dark belt with lugs, over grey road wheels
+    const tread = new Path2D();
+    tread.roundRect(4, 138, 112, 24, 12);
+    ctx.fillStyle = '#2e2c2a';
+    ctx.fill(tread);
+    ctx.lineWidth = 2.4;
+    ctx.stroke(tread);
+    ctx.strokeStyle = '#55504a';
+    ctx.lineWidth = 2;
+    for (let x = 10; x < 114; x += 7) {
+      ctx.beginPath();
+      ctx.moveTo(x, 139);
+      ctx.lineTo(x, 142);
+      ctx.moveTo(x, 158);
+      ctx.lineTo(x, 161);
+      ctx.stroke();
+    }
+    for (const x of [18, 39, 60, 81, 102]) {
+      const rr = x === 18 || x === 102 ? 8 : 7;
+      ctx.fillStyle = '#8a867c';
+      ctx.beginPath();
+      ctx.arc(x, 150, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = BLACK;
+      ctx.stroke();
+      ctx.fillStyle = '#4a4640';
+      ctx.beginPath();
+      ctx.arc(x, 150, rr * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
   });
 }
 
@@ -1078,51 +1132,246 @@ export function paintGrape(face: FruitFace): HTMLCanvasElement {
 
 /** Grapezilla. Canvas 170 x 172, feet line at y = 164. */
 export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(170, 172, (ctx) => {
-    ellipse(ctx, 85, 164, 66, 8);
+  // Grapezilla, after the bosses sheet: a purple dinosaur standing upright, facing left, with a
+  // shell of grapes over its back, pale green belly plates, stout green legs and a spiked tail
+  const DINO = { light: '#b88ae8', base: '#7a44b8', dark: '#3a1a6a' };
+  const SCALE = { light: '#c8e890', base: '#6aa84a', dark: '#2e5a2a' };
+  return paintWorld(176, 178, (ctx) => {
+    ellipse(ctx, 92, 170, 70, 7);
     ctx.fillStyle = 'rgba(30,10,40,0.22)';
     ctx.fill();
-    grapeTop(ctx, 85, 22, 2.4);
-    // a towering bunch: rows of grapes narrowing toward the bottom, darker at the back
-    const rows: [number, number, number][] = [
-      [40, 6, 16],
-      [66, 6, 17],
-      [92, 5, 17],
-      [118, 4, 16],
-      [142, 3, 15],
-    ];
-    rows.forEach(([y, n, r], ri) => {
-      const span = (n - 1) * r * 1.55;
-      for (let i = 0; i < n; i++) {
-        const x = 85 - span / 2 + i * r * 1.55 + (ri % 2 ? r * 0.3 : -r * 0.3);
-        grapeBall(ctx, x, y, r, 1.6);
-      }
-    });
-    // the face grape, huge and furious
-    ellipse(ctx, 85, 96, 40, 38);
-    fillOutline(
-      ctx,
-      radial(ctx, 70, 78, 2, 48, [
-        [0, '#f0dcff'],
-        [0.4, '#a466ea'],
-        [1, '#2e0a5a'],
-      ]),
-      BLACK,
-      3.6,
-    );
-    gloss(ctx, 68, 76, 12, 7, -0.6, 0.85);
-    paintFace(ctx, { cx: 85, cy: 96, scale: 2.5, face, look: 0.5, mouth: 'grr' });
-    // fangs
-    if (face !== 'happy' && face !== 'dizzy') {
-      for (const fx of [76, 94]) {
+    const shaded = (path: () => void, T: typeof DINO, x0: number, x1: number, line = 3) => {
+      path();
+      fillOutline(
+        ctx,
+        linear(ctx, x0, 0, x1, 0, [
+          [0, T.light],
+          [0.45, T.base],
+          [1, T.dark],
+        ]),
+        BLACK,
+        line,
+      );
+    };
+    // the tail sweeping out behind, with green spikes along its top
+    shaded(
+      () => {
         ctx.beginPath();
-        ctx.moveTo(fx - 4, 112);
-        ctx.lineTo(fx, 121);
-        ctx.lineTo(fx + 4, 112);
+        ctx.moveTo(120, 118);
+        ctx.quadraticCurveTo(150, 120, 166, 150);
+        ctx.quadraticCurveTo(170, 160, 160, 158);
+        ctx.quadraticCurveTo(146, 146, 118, 146);
         ctx.closePath();
-        fillOutline(ctx, '#fff8ec', BLACK, 1.4);
+      },
+      DINO,
+      118,
+      168,
+    );
+    for (const [x, y] of [
+      [140, 124],
+      [152, 134],
+      [161, 146],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 5, y + 2);
+      ctx.lineTo(x + 2, y - 8);
+      ctx.lineTo(x + 5, y + 4);
+      ctx.closePath();
+      fillOutline(ctx, SCALE.base, BLACK, 1.6);
+    }
+    // the legs: stout green thighs and clawed feet
+    for (const lx of [70, 112]) {
+      shaded(
+        () => {
+          ctx.beginPath();
+          ctx.ellipse(lx, 142, 17, 20, 0, 0, Math.PI * 2);
+        },
+        SCALE,
+        lx - 17,
+        lx + 17,
+      );
+      shaded(
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(lx - 22, 168);
+          ctx.quadraticCurveTo(lx - 22, 154, lx - 6, 154);
+          ctx.lineTo(lx + 12, 154);
+          ctx.quadraticCurveTo(lx + 16, 162, lx + 14, 168);
+          ctx.closePath();
+        },
+        SCALE,
+        lx - 22,
+        lx + 16,
+        2.4,
+      );
+      ctx.fillStyle = '#f4ead8';
+      for (const cx of [lx - 20, lx - 13, lx - 6]) {
+        ctx.beginPath();
+        ctx.moveTo(cx, 168);
+        ctx.lineTo(cx - 4, 165);
+        ctx.lineTo(cx, 162);
+        ctx.fill();
       }
     }
+    // the body: a tall purple trunk with pale belly plates down the front
+    shaded(
+      () => {
+        ctx.beginPath();
+        ctx.ellipse(92, 104, 44, 50, 0, 0, Math.PI * 2);
+      },
+      DINO,
+      48,
+      136,
+    );
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(92, 104, 44, 50, 0, 0, Math.PI * 2);
+    ctx.clip();
+    for (let k = 0; k < 6; k++) {
+      ctx.beginPath();
+      ctx.ellipse(66 + k * 2, 70 + k * 14, 16 - k, 7, -0.15, 0, Math.PI * 2);
+      fillOutline(ctx, k % 2 ? SCALE.light : '#dcf0a8', BLACK, 1.4);
+    }
+    ctx.restore();
+    // the grape shell over its back and shoulders
+    const shell: [number, number, number][] = [
+      [118, 58, 15],
+      [132, 76, 15],
+      [104, 46, 14],
+      [138, 98, 14],
+      [120, 86, 15],
+      [128, 114, 13],
+      [106, 70, 13],
+      [110, 104, 12],
+      [90, 44, 12],
+    ];
+    for (const [x, y, r] of shell) grapeBall(ctx, x, y, r, 1.4);
+    grapeTop(ctx, 112, 34, 1.8);
+    // a little green arm reaching forward
+    shaded(
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(62, 92);
+        ctx.quadraticCurveTo(44, 96, 40, 110);
+        ctx.quadraticCurveTo(46, 116, 52, 108);
+        ctx.quadraticCurveTo(58, 104, 70, 104);
+        ctx.closePath();
+      },
+      SCALE,
+      40,
+      70,
+      2.2,
+    );
+    // the head: a broad snout jutting left over a heavy jaw
+    const open = face === 'angry' || face === 'shout' || face === 'hurt';
+    shaded(
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(96, 30);
+        ctx.quadraticCurveTo(80, 10, 50, 14);
+        ctx.quadraticCurveTo(14, 18, 8, 36);
+        ctx.quadraticCurveTo(6, 46, 18, 48);
+        ctx.lineTo(60, 50);
+        ctx.quadraticCurveTo(84, 54, 96, 30);
+        ctx.closePath();
+      },
+      DINO,
+      8,
+      96,
+    );
+    // the lower jaw, dropped open when it roars
+    const jaw = open ? 14 : 2;
+    shaded(
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(18, 48 + jaw * 0.2);
+        ctx.quadraticCurveTo(14, 58 + jaw, 30, 60 + jaw);
+        ctx.lineTo(70, 60 + jaw * 0.5);
+        ctx.quadraticCurveTo(84, 58, 88, 46);
+        ctx.lineTo(60, 50);
+        ctx.closePath();
+      },
+      DINO,
+      14,
+      88,
+      2.6,
+    );
+    if (open) {
+      // the mouth: dark inside, a row of white teeth top and bottom
+      ctx.beginPath();
+      ctx.moveTo(18, 48);
+      ctx.lineTo(62, 50);
+      ctx.lineTo(66, 56 + jaw * 0.5);
+      ctx.lineTo(26, 58 + jaw * 0.8);
+      ctx.closePath();
+      fillOutline(ctx, '#3a0a24', BLACK, 1.6);
+      ctx.fillStyle = '#e0607a';
+      ctx.beginPath();
+      ctx.ellipse(38, 56 + jaw * 0.6, 10, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let k = 0; k < 6; k++) {
+        const tx = 22 + k * 7;
+        ctx.beginPath();
+        ctx.moveTo(tx, 48.5);
+        ctx.lineTo(tx + 3, 54);
+        ctx.lineTo(tx + 6, 49);
+        ctx.closePath();
+        fillOutline(ctx, '#fff8ec', BLACK, 1);
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, 58 + jaw * 0.7);
+        ctx.lineTo(tx + 5, 53 + jaw * 0.7);
+        ctx.lineTo(tx + 8, 58 + jaw * 0.6);
+        ctx.closePath();
+        fillOutline(ctx, '#fff8ec', BLACK, 1);
+      }
+    } else {
+      ctx.strokeStyle = BLACK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, 48);
+      ctx.quadraticCurveTo(44, face === 'happy' ? 58 : 52, 66, 50);
+      ctx.stroke();
+    }
+    // nostril
+    ctx.fillStyle = BLACK;
+    ctx.beginPath();
+    ctx.ellipse(16, 30, 2.6, 1.6, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    // the eye, under a heavy brow
+    const ex = 66;
+    const ey = 28;
+    if (face === 'dizzy') {
+      ctx.strokeStyle = BLACK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let t = 0; t < 14; t += 0.3) ctx.lineTo(ex + Math.cos(t) * t * 0.55, ey + Math.sin(t) * t * 0.55);
+      ctx.stroke();
+    } else if (face === 'happy' || face === 'blink') {
+      ctx.strokeStyle = BLACK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(ex, ey + 2, 6, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else {
+      ellipse(ctx, ex, ey, 8, 7);
+      fillOutline(ctx, '#fff4c0', BLACK, 1.8);
+      ellipse(ctx, ex - 2, ey + 1, 3.6, 4.4);
+      ctx.fillStyle = BLACK;
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - 3, ey - 1, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      // the angry brow
+      ctx.beginPath();
+      ctx.moveTo(ex - 12, ey - 10);
+      ctx.lineTo(ex + 10, ey - 4);
+      ctx.lineTo(ex + 10, ey - 9);
+      ctx.lineTo(ex - 10, ey - 14);
+      ctx.closePath();
+      fillOutline(ctx, DINO.dark, BLACK, 1.4);
+    }
+    gloss(ctx, 40, 22, 12, 4, -0.15, 0.4);
   });
 }
 

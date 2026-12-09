@@ -223,8 +223,8 @@ export function celDecor(kind: string, seed: number): DecorArt | null {
 
 // ------------------------------------------------------------------ the volcano
 
-const BASALT: Tones = { light: '#a08880', mid: '#6a5654', dark: '#3c2c34', ink: '#1e1218' };
-const ASH: Tones = { light: '#e0cec2', mid: '#b09c98', dark: '#7a6670', ink: '#3a2a30' };
+const BASALT: Tones = { light: '#7e726c', mid: '#4e4644', dark: '#2c2626', ink: '#141010' };
+const ASH: Tones = { light: '#a89a90', mid: '#7a6e68', dark: '#4a4240', ink: '#221c1c' };
 const CHAR: Tones = { light: '#6a4a44', mid: '#3e2a2a', dark: '#22161c', ink: '#120a0e' };
 const EMBER = tones('#ff7a2e', { warm: '#fff0a0', cool: '#a0201c', ink: '#5a1410' });
 
@@ -586,8 +586,8 @@ export function celOrchardDecor(kind: string, seed: number): DecorArt | null {
 
 // ------------------------------------------------------------------ the banana factory floor
 
-const DRUM_RED = tones('#c0442c', { warm: '#ffd8a0', cool: '#4a2a4a', ink: '#2a1214' });
-const DRUM_BLUE = tones('#3e6a9a', { warm: '#d8f0ff', cool: '#1e2a5a', ink: '#141a2e' });
+const DRUM_RED = tones('#a8643a', { warm: '#ffd8a0', cool: '#4a2e2a', ink: '#24140e' }); // (copper, as in the concept painting)
+const DRUM_BLUE = tones('#5a5e5a', { warm: '#e8dcc0', cool: '#262a2e', ink: '#121416' }); // (dark iron)
 const CRATE = tones('#b8844a', { warm: '#ffe8b0', cool: '#5a3a3a', ink: '#2e1a10' });
 const IRON = tones('#8a8478', { warm: '#fff0d0', cool: '#3a3a5a', ink: '#1c1a1e' });
 const BANANA = tones('#f6d040', { warm: '#fffbc0', cool: '#a07020', ink: '#5a3a08' });

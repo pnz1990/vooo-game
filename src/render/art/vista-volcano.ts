@@ -12,8 +12,8 @@ import { haze, peaks, ridge, under, type VistaLayer } from './vista';
 const HAZE = '#8a6e5c';
 const CONE: Pal = { lit: '#7a6a64', base: '#463a38', dark: '#221c1e', rim: '#ff9a4a' };
 const SMOKE: Pal = { lit: '#c8b4a0', base: '#7a6a64', dark: '#4a4040', rim: '#ffe0c0' };
-const BASALT: Pal = { lit: '#8a7a72', base: '#4e4240', dark: '#241e20', rim: '#ff9a50' };
-const ASH: Pal = { lit: '#8a7a70', base: '#5a4c48', dark: '#2e2626', rim: '#ffc890' };
+const BASALT: Pal = { lit: '#6a5e58', base: '#4e4240', dark: '#241e20', rim: '#ff9a50' };
+const ASH: Pal = { lit: '#6e625a', base: '#5a4c48', dark: '#2e2626', rim: '#ffc890' };
 const LAVA = '#ff8a2e';
 const LAVA_HOT = '#ffd884';
 
@@ -406,7 +406,7 @@ export function volcanoLayers(): LayerArt[] {
           });
         }
         ctx.restore();
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 6; i++) {
           const x = rng() * w;
           wrap(w, x, 80, (xx) => burntTree(ctx, xx, h - f(xx) + 6, 0.8 + rng() * 0.5, makeRng(70 + i), mix(pal.dark, '#1a0e1a', 0.4), mix(pal.rim, LAVA, 0.4)));
         }

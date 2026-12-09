@@ -30,8 +30,8 @@ function mossCap(ctx: Ctx, x0: number, x1: number, y: number, r: () => number): 
  */
 export function paintBurrow(volcanic = false): HTMLCanvasElement {
   // on the volcano it is a hollow tube of basalt, glowing inside, rather than a mossy log
-  const SHELL = volcanic ? tones('#6e4a58', { cool: '#2a1a40', ink: '#24121c' }) : BARK;
-  const END = volcanic ? tones('#a07a7e', { cool: '#4a2a50', ink: '#2a161e' }) : WOOD;
+  const SHELL = volcanic ? tones('#564a48', { cool: '#2a2228', ink: '#141010' }) : BARK;
+  const END = volcanic ? tones('#7e706a', { cool: '#3a3034', ink: '#1a1414' }) : WOOD;
   return paintWorld(130, 92, (ctx) => {
     const r = rng(41);
     // the body of the log receding behind the opening
@@ -329,7 +329,7 @@ export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
 export function paintSteamVent(): HTMLCanvasElement {
   return paintWorld(170, 120, (ctx) => {
     const r = rng(91);
-    const ROCK = { light: '#b88a7c', mid: '#7e5a62', dark: '#4a3046', ink: '#24121c' };
+    const ROCK = { light: '#8a7c74', mid: '#544a48', dark: '#2e2828', ink: '#141010' };
     const SULPHUR = tones('#e8c05a', { warm: '#fff4b0', cool: '#8a5a3a', ink: '#5a3418' });
     // scattered boulders at the foot
     for (const [x, y, rx, ry] of [
@@ -432,8 +432,8 @@ export function paintSteamVent(): HTMLCanvasElement {
   });
 }
 
-const BASALT = tones('#8a6a64', { cool: '#3a2440' });
-const BASALT_DARK = tones('#6a5050', { cool: '#2a1a34' });
+const BASALT = tones('#6a5e58', { cool: '#2a2228' });
+const BASALT_DARK = tones('#4e4442', { cool: '#221c20' });
 const IRON = tones('#6a6670', { cool: '#2a2440', warm: '#d8b090' });
 
 /** The volcano's gates: basalt slabs bound with iron, a seal rune smouldering in the middle. */

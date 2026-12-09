@@ -169,14 +169,99 @@ function island(ctx: Ctx, x: number, top: number, w: number, depth: number, seed
   ctx.translate(-w * 0.07, -hump * 0.35);
   ctx.fill(cap);
   ctx.restore();
-  // threads of waterfall dropping off the rim and fading into the haze below
+  // roots hanging out of the underside, as in the concept painting: tapering, wandering strands
+  ctx.strokeStyle = mix(rock.dark, '#5a3a2a', 0.5);
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 7; k++) {
+    const u = 0.15 + r() * 0.7;
+    let rx = L + w * u;
+    let ry = top + depth * (0.25 + (1 - Math.abs(u - 0.5) * 2) * 0.45);
+    const len = depth * (0.35 + r() * 0.5);
+    let wd = 3 + r() * 2;
+    for (let t = 0; t < len; t += 6) {
+      const nx = rx + (r() - 0.5) * 6;
+      const ny = ry + 6;
+      ctx.lineWidth = wd;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+      rx = nx;
+      ry = ny;
+      wd = Math.max(0.8, wd * 0.94);
+    }
+  }
+  // waterfalls spilling off the rim in a soft white sheet, foaming where they leave the edge
   for (let k = 0; k < falls; k++) {
     const fx = L + w * (0.2 + 0.6 * r());
+    const fw = 7 + r() * 6;
     const g = ctx.createLinearGradient(0, top, 0, top + depth * 2.2);
     g.addColorStop(0, water);
+    g.addColorStop(0.6, mix(water, '#ffffff', 0.3));
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(fx - 2, top + 4, 4 + r() * 3, depth * 2.2);
+    ctx.fillRect(fx - fw / 2, top + 2, fw, depth * 2.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(fx - fw * 0.15, top + 2, fw * 0.3, depth * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(fx, top + 4, fw * 0.8, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** The great sakura of the concept painting: a broad gnarled trunk with flaring roots under a vast
+ *  crown of blossom puffs, deep pink underneath and pale where the sun catches the top. */
+function greatSakura(ctx: Ctx, x: number, ground: number, s: number, pal: Pal, bark: Pal, r: () => number): void {
+  const tw = 22 * s;
+  const crownY = ground - 150 * s;
+  const t = new Path2D();
+  t.moveTo(x - tw * 2.4, ground + 4);
+  t.quadraticCurveTo(x - tw * 0.9, ground - 20 * s, x - tw * 0.7, ground - 80 * s);
+  t.quadraticCurveTo(x - tw * 0.9, crownY + 40 * s, x - tw * 3, crownY + 10 * s);
+  t.lineTo(x - tw * 1.8, crownY + 4 * s);
+  t.quadraticCurveTo(x, crownY + 40 * s, x + tw * 1.6, crownY);
+  t.lineTo(x + tw * 3, crownY + 12 * s);
+  t.quadraticCurveTo(x + tw * 0.9, crownY + 40 * s, x + tw * 0.7, ground - 80 * s);
+  t.quadraticCurveTo(x + tw * 0.9, ground - 20 * s, x + tw * 2.6, ground + 4);
+  t.closePath();
+  ctx.fillStyle = bark.base;
+  ctx.fill(t);
+  ctx.save();
+  ctx.clip(t);
+  ctx.fillStyle = bark.dark;
+  ctx.fillRect(x + tw * 0.15, crownY - 10, tw * 4, ground - crownY + 20);
+  ctx.fillStyle = bark.lit;
+  ctx.fillRect(x - tw * 0.75, crownY + 40 * s, tw * 0.35, ground - crownY);
+  ctx.restore();
+  const puffs: [number, number, number, number][] = [];
+  const RX = 190 * s;
+  const RY = 95 * s;
+  for (let k = 0; k < 70; k++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    const px = x + Math.cos(a) * RX * d;
+    const py = crownY - 10 * s + Math.sin(a) * RY * d;
+    puffs.push([px, py, (22 + r() * 20) * s, (py - (crownY - 10 * s)) / RY - (px - x) / RX * 0.3 + (r() - 0.5) * 0.5]);
+  }
+  puffs.sort((a, b) => b[3] - a[3]);
+  for (const [px, py, pr, sh] of puffs) {
+    ctx.fillStyle = sh > 0.35 ? pal.dark : sh > -0.45 ? pal.base : pal.lit;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // strands of blossom hanging from the crown
+  ctx.fillStyle = pal.base;
+  for (let k = 0; k < 9; k++) {
+    const hx = x + (r() - 0.5) * RX * 1.6;
+    const y0 = crownY + RY * 0.3;
+    const len = (30 + r() * 50) * s;
+    for (let y = y0; y < y0 + len; y += 5 * s) {
+      ctx.beginPath();
+      ctx.arc(hx, y, 2.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -260,14 +345,15 @@ export function blossomSkyLayers(): LayerArt[] {
         const pink = haze(BLOSSOM, 0.12, HAZE);
         for (const [x, top, iw, d, seed, spire] of [
           [420, 220, 260, 190, 21, 0],
-          [1380, 140, 360, 260, 22, 1],
+          [1380, 262, 360, 230, 22, 1],
           [2300, 250, 220, 160, 23, 0],
         ] as [number, number, number, number, number, number][]) {
           wrap(w, x, iw / 2 + 60, (xx) => {
             island(ctx, xx, top, iw, d, seed, rock, turf, 1, mix(WATER, HAZE, 0.25));
             const r = makeRng(seed + 50);
             blossoms(ctx, xx - iw * 0.22, top - iw * 0.08, 20, 2, r, pink, rock.dark);
-            if (spire) lanternSpire(ctx, xx + iw * 0.12, top - iw * 0.09, 1.2, haze({ lit: '#f4e0d0', base: '#d8b8b0', dark: '#8a6a80', rim: '#fff' }, 0.25, HAZE), haze({ lit: '#e87a8a', base: '#b8486a', dark: '#6a2a52', rim: '#fff' }, 0.25, HAZE), '#ffd890');
+            if (spire) greatSakura(ctx, xx - iw * 0.05, top - iw * 0.08, 0.62, pink, haze({ lit: '#a07a58', base: '#6e4e38', dark: '#3e2a20', rim: '#fff' }, 0.12, HAZE), r);
+            else if (spire < 0) lanternSpire(ctx, xx + iw * 0.12, top - iw * 0.09, 1.2, haze({ lit: '#f4e0d0', base: '#d8b8b0', dark: '#8a6a80', rim: '#fff' }, 0.25, HAZE), haze({ lit: '#e87a8a', base: '#b8486a', dark: '#6a2a52', rim: '#fff' }, 0.25, HAZE), '#ffd890');
             else blossoms(ctx, xx + iw * 0.2, top - iw * 0.05, 18, 1, r, pink, rock.dark);
           });
         }

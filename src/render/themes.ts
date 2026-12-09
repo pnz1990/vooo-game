@@ -99,10 +99,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   jungle: {
     id: 'jungle',
-    sky: ['#241a48', '#6a5a9a', '#e0c8f0'],
-    celestial: { kind: 'moon', x: 0.4, y: 0.72, r: 24, color: '#f4ecff', glow: '#d8c0ff' },
+    // a violet dusk with a warm sunset glowing low between the trees
+    sky: ['#3a2a6a', '#9a6aa8', '#f4b890'],
+    celestial: { kind: 'sun', x: 0.2, y: 0.78, r: 14, color: '#fff0c8', glow: '#ffb070' },
     stars: 0,
-    fog: '#5a9a8a',
+    fog: '#8a6aa0',
     grass: ['#7ae07a', '#2fa85a', '#16603a'],
     dirt: ['#6a4a7a', '#4a2f5a', '#2a1a36'],
     stone: ['#8a8aa8', '#5a5a7a', '#36364e'],
@@ -117,10 +118,10 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   factory: {
     id: 'factory',
-    sky: ['#3a2414', '#a8703a', '#ffe0a0'],
+    sky: ['#3a2e24', '#9a7a58', '#f4e0bc'],
     celestial: { kind: 'sun', x: 0.5, y: 0.5, r: 0, color: '#ffd38a', glow: '#ffb35a' },
     stars: 0,
-    fog: '#8a5a32',
+    fog: '#8a7258',
     grass: ['#ffd84a', '#e0a10b', '#8a5a06'],
     dirt: ['#5a5f6e', '#3a3e4a', '#22242c'],
     stone: ['#8a96a8', '#5a6478', '#343a48'],
