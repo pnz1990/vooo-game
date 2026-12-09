@@ -1295,6 +1295,132 @@ const BAY = {
   glow: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
 };
 
+/** A sunken ship: a listing hull with planks and a gun port, two broken masts with torn sails. */
+function shipwreck(ctx: Ctx, x: number, ground: number, P: Pal): void {
+  ctx.save();
+  ctx.translate(x, ground);
+  ctx.rotate(-0.08);
+  const hull = new Path2D();
+  hull.moveTo(-230, -120);
+  hull.lineTo(170, -110);
+  hull.quadraticCurveTo(250, -140, 260, -170);
+  hull.lineTo(230, -60);
+  hull.quadraticCurveTo(120, 20, -150, 10);
+  hull.quadraticCurveTo(-220, -20, -230, -120);
+  hull.closePath();
+  const g = ctx.createLinearGradient(0, -170, 0, 20);
+  g.addColorStop(0, P.lit);
+  g.addColorStop(1, P.dark);
+  ctx.fillStyle = g;
+  ctx.fill(hull);
+  ctx.save();
+  ctx.clip(hull);
+  ctx.strokeStyle = P.dark;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 2;
+  for (let y = -100; y < 20; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(-240, y);
+    ctx.quadraticCurveTo(0, y + 14, 260, y - 30);
+    ctx.stroke();
+  }
+  // a hole stove in the side
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = P.dark;
+  ctx.beginPath();
+  ctx.moveTo(-40, -70);
+  ctx.lineTo(10, -82);
+  ctx.lineTo(30, -40);
+  ctx.lineTo(0, -20);
+  ctx.lineTo(-50, -30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // masts, yards and torn sails
+  ctx.strokeStyle = P.base;
+  ctx.lineCap = 'round';
+  for (const [mx, mh, lean] of [[-80, 300, -0.05], [90, 230, 0.12]] as const) {
+    ctx.save();
+    ctx.translate(mx, -115);
+    ctx.rotate(lean);
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -mh);
+    ctx.stroke();
+    ctx.lineWidth = 6;
+    for (const yy of [-mh * 0.55, -mh * 0.85]) {
+      ctx.beginPath();
+      ctx.moveTo(-60, yy);
+      ctx.lineTo(60, yy + 6);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(230,220,190,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(-55, yy + 4);
+      ctx.lineTo(50, yy + 10);
+      ctx.lineTo(38, yy + 60);
+      ctx.lineTo(10, yy + 40);
+      ctx.lineTo(-20, yy + 70);
+      ctx.lineTo(-50, yy + 44);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** The shell palace: spiral shell towers on a coral terrace, windows glowing. */
+function shellPalace(ctx: Ctx, x: number, ground: number, P: Pal, glowCol: string): void {
+  ctx.save();
+  const spire = (cx: number, base: number, hh: number, ww: number) => {
+    const p = new Path2D();
+    p.moveTo(cx - ww / 2, base);
+    p.quadraticCurveTo(cx - ww * 0.42, base - hh * 0.5, cx, base - hh);
+    p.quadraticCurveTo(cx + ww * 0.42, base - hh * 0.5, cx + ww / 2, base);
+    p.closePath();
+    paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: base - hh, y1: base, x0: cx - ww / 2, x1: cx + ww / 2, rim: P.rim, rimWidth: 3, rimAlpha: 0.6 });
+    // the spiral whorls
+    ctx.save();
+    ctx.clip(p);
+    ctx.strokeStyle = P.dark;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 3;
+    for (let k = 1; k < 7; k++) {
+      const y = base - hh * (k / 7);
+      ctx.beginPath();
+      ctx.moveTo(cx - ww, y + ww * 0.15);
+      ctx.lineTo(cx + ww, y - ww * 0.12);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  // terrace
+  const ter = new Path2D();
+  ter.roundRect(x - 150, ground - 90, 300, 100, 30);
+  paintShape(ctx, ter, { top: P.base, bottom: P.dark, y0: ground - 90, y1: ground + 10, rim: P.rim, rimWidth: 3, rimAlpha: 0.4 });
+  spire(x - 85, ground - 80, 200, 80);
+  spire(x + 70, ground - 80, 150, 64);
+  spire(x - 5, ground - 80, 300, 110);
+  // arched doorway and glowing windows
+  ctx.fillStyle = P.dark;
+  ctx.beginPath();
+  ctx.moveTo(x - 26, ground - 2);
+  ctx.lineTo(x - 26, ground - 50);
+  ctx.arc(x, ground - 50, 26, Math.PI, 0);
+  ctx.lineTo(x + 26, ground - 2);
+  ctx.closePath();
+  ctx.fill();
+  for (const [wx, wy] of [[-85, -160], [-5, -200], [-5, -280], [70, -150], [-110, -60], [100, -55]] as const) {
+    glow(ctx, x + wx, ground + wy, 22, glowCol, 0.55);
+    ctx.fillStyle = glowCol;
+    ctx.beginPath();
+    ctx.ellipse(x + wx, ground + wy, 6, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** A kelp ribbon swaying up from the seabed, with leaf blades along it. */
 export function kelp(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, P: Pal): void {
   const sway = (rng() - 0.5) * h * 0.3;
@@ -1441,6 +1567,11 @@ export function bayLayers(): LayerArt[] {
         const rng = makeRng(831);
         const k = pal(BAY.kelp);
         const rock = pal(BAY.rock);
+        // the bay's landmarks, as in the concept painting: a sunken ship and the shell palace
+        const wood = pal({ lit: '#b08a60', base: '#6a4a30', dark: '#2a1c14', rim: '#e8d0a0' });
+        const shell = pal({ lit: '#fff0e0', base: '#d8b8b0', dark: '#6a6a88', rim: '#ffffff' });
+        wrap(w, w * 0.3, 320, (xx) => shipwreck(ctx, xx, h - 175, wood));
+        wrap(w, w * 0.76, 220, (xx) => shellPalace(ctx, xx, h - 165, shell, '#7af8ff'));
         for (let i = 0; i < 34; i++) {
           const x = rng() * w;
           const kh = 300 + rng() * 300;
@@ -1464,7 +1595,7 @@ export function bayLayers(): LayerArt[] {
         const rock = pal(BAY.rock);
         const f = skyline(w, h - 130, 90, 4, 862);
         paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: rock.dark, y0: h - 240, y1: h, tex, texAlpha: 0.4, rim: rock.rim, rimWidth: 5, rimAlpha: 0.55 });
-        const hz = (c: string) => mix(c, BAY.haze, 0.25);
+        const hz = (c: string) => mix(c, BAY.haze, 0.08);
         for (let i = 0; i < 26; i++) {
           const x = rng() * w;
           const kind = rng();

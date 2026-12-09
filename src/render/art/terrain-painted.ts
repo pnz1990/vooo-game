@@ -70,7 +70,8 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#ffe8a0', '#ffd0e0', '#d8f0ff'],
   },
   bay: {
-    rock: { lit: '#6ac8d0', base: '#1e6a8a', dark: '#04203a', rim: '#c8fff4' },
+    // sandy sediment cliffs, as in the concept painting (the water tints them)
+    rock: { lit: '#e8d4a4', base: '#a88a60', dark: '#3a3428', rim: '#fff4dc' },
     moss: { lit: '#fff0c8', base: '#e8c890', dark: '#8a7a6a', rim: '#fffae8' },
     sparks: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
   },
