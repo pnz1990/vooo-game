@@ -1,7 +1,7 @@
 // Challenger Deep characters: Anglerfish, Jellyfish and Sniper Shrimp, plus the shrimp's snap
 // shot. Dark, glossy bodies picked out by their own bioluminescence: a cyan lure, a glowing bell.
 import { ellipse, fillOutline, gloss, linear, paintWorld, radial } from '../paint';
-import { paintFace, type FruitFace } from './fruits';
+import type { FruitFace } from './fruits';
 
 /** Anglerfish. Canvas 76 x 64, belly line at y = 60. The art faces right; the lure glows on its own sprite. */
 export function paintAngler(face: FruitFace, gape = false): HTMLCanvasElement {
@@ -32,6 +32,15 @@ export function paintAngler(face: FruitFace, gape = false): HTMLCanvasElement {
     ctx.moveTo(cx + 2, cy - 20);
     ctx.quadraticCurveTo(cx + 18, cy - 36, cx + 30, cy - 26);
     ctx.stroke();
+    // a spiky violet dorsal fin, as on the sea creatures sheet
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, cy - 14);
+    for (let k = 0; k < 5; k++) {
+      ctx.lineTo(cx - 16 + k * 6, cy - 30 + (k % 2) * 3);
+      ctx.lineTo(cx - 13 + k * 6, cy - 19);
+    }
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, cy - 30, 0, cy - 14, [[0, '#9a7ad8'], [1, '#3a2a6a']]), '#02040e', 1.2);
     // body: a big round head that is mostly mouth
     ellipse(ctx, cx, cy, 26, 22);
     fillOutline(
@@ -85,132 +94,226 @@ export function paintAngler(face: FruitFace, gape = false): HTMLCanvasElement {
       ctx.fill();
     }
     gloss(ctx, cx - 9, cy - 13, 8, 3, -0.3, 0.6);
-    paintFace(ctx, { cx: cx + 6, cy: cy - 8, scale: 0.72, face: gape ? 'shout' : face, look: 0.95, mouth: 'grr' });
+    // a glowing cyan eye under a heavy brow (no fruit face: it is a deep-sea fish)
+    const ex = cx + 8;
+    const ey = cy - 9;
+    const glowEye = ctx.createRadialGradient(ex, ey, 0.5, ex, ey, 9);
+    glowEye.addColorStop(0, 'rgba(160,250,255,0.9)');
+    glowEye.addColorStop(1, 'rgba(120,240,255,0)');
+    ctx.fillStyle = glowEye;
+    ctx.fillRect(ex - 9, ey - 9, 18, 18);
+    if (face === 'dizzy') {
+      ctx.strokeStyle = '#b8f8ff';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let t = 0; t < 10; t += 0.4) ctx.lineTo(ex + Math.cos(t) * t * 0.45, ey + Math.sin(t) * t * 0.45);
+      ctx.stroke();
+    } else if (face === 'blink' || face === 'hurt') {
+      ctx.strokeStyle = '#b8f8ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ex - 4, ey);
+      ctx.lineTo(ex + 4, ey);
+      ctx.stroke();
+    } else {
+      ellipse(ctx, ex, ey, 4.6, 4.2);
+      ctx.fillStyle = '#c8fcff';
+      ctx.fill();
+      ellipse(ctx, ex + 1, ey + 0.5, 1.8, 2.2);
+      ctx.fillStyle = '#06303a';
+      ctx.fill();
+      ctx.strokeStyle = '#02040e';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(ex - 7, ey - 7);
+      ctx.lineTo(ex + 6, ey - 4);
+      ctx.stroke();
+    }
   });
 }
 
-/** Jellyfish. Canvas 56 x 70: the bell at the top, tentacles trailing to y = 70. */
+/** Jellyfish, after the sea creatures sheet: a translucent violet bell glowing from within, frilly
+ *  arms and long fine tentacles; no face. Canvas 56 x 70: the bell at the top, tentacles to y = 70. */
 export function paintJelly(face: FruitFace): HTMLCanvasElement {
   return paintWorld(56, 70, (ctx) => {
     const cx = 28;
-    const cy = 24;
-    // tentacles: wavy translucent threads
+    const rim = 28;
+    // fine tentacles, drifting in a slow S
     ctx.lineCap = 'round';
-    for (let i = 0; i < 7; i++) {
-      const tx = cx - 15 + i * 5;
-      ctx.strokeStyle = i % 2 ? 'rgba(160,200,255,0.65)' : 'rgba(200,150,255,0.55)';
-      ctx.lineWidth = i % 2 ? 1.6 : 2.4;
+    for (let k = 0; k < 7; k++) {
+      const x0 = cx - 16 + k * 5.3;
+      ctx.strokeStyle = k % 2 ? 'rgba(200,170,255,0.75)' : 'rgba(170,150,240,0.7)';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(tx, cy + 6);
-      ctx.bezierCurveTo(tx + 5, cy + 18, tx - 5, cy + 30, tx + (i - 3) * 1.2, cy + 44);
+      ctx.moveTo(x0, rim);
+      ctx.bezierCurveTo(x0 + 5, rim + 14, x0 - 5, rim + 26, x0 + 2, 68);
       ctx.stroke();
     }
-    // the bell: a glowing dome with a frilled rim
-    ctx.beginPath();
-    ctx.moveTo(cx - 20, cy + 6);
-    ctx.bezierCurveTo(cx - 22, cy - 22, cx + 22, cy - 22, cx + 20, cy + 6);
-    for (let i = 0; i <= 8; i++) {
-      const x = cx + 20 - i * 5;
-      ctx.quadraticCurveTo(x - 2.5, cy + (i % 2 ? 10 : 4), x - 5, cy + 6);
+    // frilly oral arms down the middle
+    for (const dx of [-5, 0, 5]) {
+      ctx.fillStyle = 'rgba(220,180,255,0.75)';
+      ctx.beginPath();
+      ctx.moveTo(cx + dx - 2.5, rim);
+      for (let y = rim; y < rim + 26; y += 4) ctx.lineTo(cx + dx + Math.sin(y * 0.6) * 3.5, y + 2);
+      ctx.lineTo(cx + dx + 1, rim + 28);
+      for (let y = rim + 26; y > rim; y -= 4) ctx.lineTo(cx + dx + 2.5 + Math.sin(y * 0.6 + 1) * 2, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120,80,200,0.6)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
     }
-    ctx.closePath();
-    fillOutline(
-      ctx,
-      radial(ctx, cx - 5, cy - 10, 2, 28, [
-        [0, 'rgba(230,250,255,0.98)'],
-        [0.4, 'rgba(120,210,255,0.9)'],
-        [1, 'rgba(110,70,220,0.85)'],
-      ]),
-      '#0a0830',
-      1.4,
-    );
-    // the glowing heart of it
-    ellipse(ctx, cx, cy - 2, 9, 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    // the bell: a translucent dome with a scalloped rim and a glowing core
+    const bell = new Path2D();
+    bell.moveTo(cx - 22, rim);
+    bell.bezierCurveTo(cx - 22, 2, cx + 22, 2, cx + 22, rim);
+    for (let k = 0; k < 6; k++) bell.quadraticCurveTo(cx + 22 - k * 7.33 - 3.6, rim + 4, cx + 22 - (k + 1) * 7.33, rim);
+    bell.closePath();
+    ctx.fillStyle = radial(ctx, cx - 4, 10, 1, 26, [
+      [0, 'rgba(250,236,255,0.95)'],
+      [0.45, 'rgba(196,150,255,0.85)'],
+      [1, 'rgba(110,80,210,0.8)'],
+    ]);
+    ctx.fill(bell);
+    ctx.strokeStyle = 'rgba(80,50,170,0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke(bell);
+    // ribs and a glowing heart
+    ctx.strokeStyle = 'rgba(255,240,255,0.45)';
+    ctx.lineWidth = 1;
+    for (const dx of [-12, -5, 5, 12]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * 0.3, 8);
+      ctx.quadraticCurveTo(cx + dx, 16, cx + dx * 1.2, rim);
+      ctx.stroke();
+    }
+    ctx.fillStyle = face === 'hurt' || face === 'dizzy' ? 'rgba(255,200,230,0.85)' : 'rgba(255,240,255,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(cx, 18, 7, 4, 0, 0, Math.PI * 2);
     ctx.fill();
-    gloss(ctx, cx - 8, cy - 11, 6, 2.5, -0.4, 0.8);
-    paintFace(ctx, { cx, cy: cy - 1, scale: 0.6, face, look: 0.5, mouth: 'flat' });
+    gloss(ctx, cx - 9, 10, 5, 2.4, -0.5, 0.8);
   });
 }
 
-/** Sniper Shrimp. Canvas 60 x 44, feet line at y = 42. One huge claw held forward; faces right. */
+/** Sniper Shrimp, after the sea creatures sheet: a curved, segmented red prawn with long
+ *  antennae, little legs, a fan tail and one huge claw held forward (raised when it fires).
+ *  Canvas 60 x 44, feet line at y = 42; faces right. */
 export function paintShrimp(face: FruitFace, raised = false): HTMLCanvasElement {
+  const SHELL: [number, string][] = [
+    [0, '#ffb08a'],
+    [0.5, '#e8442c'],
+    [1, '#8a1a10'],
+  ];
   return paintWorld(60, 44, (ctx) => {
-    const cx = 26;
-    const cy = 26;
     ctx.lineCap = 'round';
-    // little legs
-    ctx.strokeStyle = '#a8282e';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
+    ctx.lineJoin = 'round';
+    // walking legs
+    ctx.strokeStyle = '#a8281a';
+    ctx.lineWidth = 1.3;
+    for (let k = 0; k < 5; k++) {
+      const x = 18 + k * 5;
       ctx.beginPath();
-      ctx.moveTo(cx - 10 + i * 6, cy + 8);
-      ctx.lineTo(cx - 12 + i * 6, 42);
+      ctx.moveTo(x, 30);
+      ctx.lineTo(x + 2, 36);
+      ctx.lineTo(x - 1, 42);
       ctx.stroke();
     }
-    // the tail fan, curled behind
-    ctx.beginPath();
-    ctx.moveTo(cx - 16, cy + 2);
-    ctx.lineTo(cx - 26, cy - 8);
-    ctx.lineTo(cx - 24, cy + 2);
-    ctx.lineTo(cx - 26, cy + 10);
-    ctx.closePath();
-    fillOutline(ctx, '#ff7a6a', '#3a0810', 1.2);
-    // the segmented body
-    ellipse(ctx, cx, cy, 18, 11);
-    fillOutline(
-      ctx,
-      radial(ctx, cx - 4, cy - 6, 1, 22, [
-        [0, '#ffc0a8'],
-        [0.5, '#f0504a'],
-        [1, '#8a1420'],
-      ]),
-      '#3a0810',
-      1.6,
-    );
-    ctx.strokeStyle = 'rgba(120,20,30,0.6)';
-    ctx.lineWidth = 1.2;
-    for (const sx of [-10, -4, 2]) {
+    // the antennae, sweeping back over the body
+    ctx.strokeStyle = '#c83a24';
+    ctx.lineWidth = 0.9;
+    for (const [dy, len] of [
+      [0, 1],
+      [3, 0.8],
+    ]) {
       ctx.beginPath();
-      ctx.moveTo(cx + sx, cy - 10);
-      ctx.quadraticCurveTo(cx + sx + 2, cy, cx + sx, cy + 10);
+      ctx.moveTo(48, 18 + dy);
+      ctx.bezierCurveTo(44, 2, 20 * len, -2, 4, 8 + dy);
       ctx.stroke();
     }
-    // antennae
-    ctx.strokeStyle = '#ffb0a0';
+    // the fan tail
+    const tail = new Path2D();
+    tail.moveTo(10, 26);
+    tail.lineTo(1, 20);
+    tail.lineTo(2, 30);
+    tail.lineTo(1, 38);
+    tail.closePath();
+    ctx.fillStyle = linear(ctx, 0, 0, 10, 0, SHELL);
+    ctx.fill(tail);
+    ctx.strokeStyle = '#4a0a06';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx + 14, cy - 6);
-    ctx.quadraticCurveTo(cx + 26, cy - 26, cx + 34, cy - 20);
-    ctx.moveTo(cx + 14, cy - 4);
-    ctx.quadraticCurveTo(cx + 30, cy - 16, cx + 34, cy - 8);
-    ctx.stroke();
-    // the snapping claw: up and cocked when it aims, forward otherwise
-    const ax = cx + 18;
-    const ay = raised ? cy - 10 : cy + 2;
+    ctx.stroke(tail);
+    // the curved body: segments arching from the tail up to the head
+    for (let k = 0; k < 6; k++) {
+      const x = 10 + k * 6.2;
+      const y = 27 - Math.sin((k / 5) * Math.PI * 0.8) * 5;
+      const r = 6 + k * 0.5;
+      const seg = new Path2D();
+      seg.ellipse(x, y, r, r * 0.85, 0, 0, Math.PI * 2);
+      ctx.fillStyle = radial(ctx, x - 2, y - 3, 0.5, r * 1.3, SHELL);
+      ctx.fill(seg);
+      ctx.strokeStyle = '#4a0a06';
+      ctx.lineWidth = 1;
+      ctx.stroke(seg);
+    }
+    // the head with a rostrum spike forward
+    const head = new Path2D();
+    head.moveTo(38, 16);
+    head.quadraticCurveTo(50, 12, 56, 18);
+    head.lineTo(50, 22);
+    head.quadraticCurveTo(46, 30, 38, 30);
+    head.closePath();
+    ctx.fillStyle = radial(ctx, 44, 16, 0.5, 14, SHELL);
+    ctx.fill(head);
+    ctx.stroke(head);
+    gloss(ctx, 42, 17, 4, 1.6, -0.2, 0.8);
+    // the eye: black bead with a glint (or shut, or spinning)
+    if (face === 'dizzy') {
+      ctx.strokeStyle = '#1a0806';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      for (let t = 0; t < 8; t += 0.4) ctx.lineTo(47 + Math.cos(t) * t * 0.3, 18 + Math.sin(t) * t * 0.3);
+      ctx.stroke();
+    } else if (face === 'blink' || face === 'hurt') {
+      ctx.strokeStyle = '#1a0806';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(45, 18);
+      ctx.lineTo(49, 18);
+      ctx.stroke();
+    } else {
+      ellipse(ctx, 47, 18, 2.4, 2.4);
+      ctx.fillStyle = '#1a0806';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(46, 16.6, 1, 1);
+    }
+    // the big claw: forward at the jaw, or raised high to fire
     ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(raised ? -0.6 : 0);
-    ellipse(ctx, 9, 0, 11, 7);
-    fillOutline(
-      ctx,
-      radial(ctx, 6, -3, 1, 14, [
-        [0, '#ffd0c0'],
-        [0.5, '#ff5a4a'],
-        [1, '#a01a20'],
-      ]),
-      '#3a0810',
-      1.5,
-    );
+    ctx.translate(raised ? 50 : 46, raised ? 30 : 28);
+    ctx.rotate(raised ? -0.55 : -0.1);
+    ctx.strokeStyle = '#4a0a06';
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.moveTo(14, -2);
-    ctx.lineTo(24, raised ? -7 : -3);
-    ctx.lineTo(16, 2);
-    ctx.closePath();
-    fillOutline(ctx, '#ff6a5a', '#3a0810', 1.2);
+    ctx.moveTo(-4, 0);
+    ctx.lineTo(4, 0);
+    ctx.stroke();
+    ctx.strokeStyle = '#e8442c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const claw = new Path2D();
+    claw.moveTo(3, -4);
+    claw.quadraticCurveTo(12, -9, 13, -2);
+    claw.lineTo(9, -1);
+    claw.lineTo(12, 3);
+    claw.quadraticCurveTo(8, 7, 3, 4);
+    claw.closePath();
+    ctx.fillStyle = radial(ctx, 6, -3, 0.5, 10, SHELL);
+    ctx.fill(claw);
+    ctx.lineWidth = 1;
+    ctx.stroke(claw);
+    ctx.fillStyle = '#fff0e0';
+    ctx.fillRect(10, -1.6, 2, 1.6);
     ctx.restore();
-    gloss(ctx, cx - 6, cy - 7, 6, 2.4, -0.3, 0.7);
-    paintFace(ctx, { cx: cx + 6, cy: cy - 2, scale: 0.6, face: raised ? 'shout' : face, look: 0.95, mouth: 'flat' });
   });
 }
 

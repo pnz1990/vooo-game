@@ -3,56 +3,162 @@
 import { ellipse, fillOutline, gloss, linear, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 
-/** Gummy Crab. Canvas 60 x 40, feet line at y = 38. */
+/** Stalk eyes for the sea creatures: round white eyes with a pupil, angry or dizzy or shut. */
+function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, side: number, lid = '#c83a24'): void {
+  if (face === 'blink' || face === 'happy') {
+    ellipse(ctx, x, y, r, r);
+    fillOutline(ctx, '#e85a3a', '#5a1a10', 1);
+    ctx.strokeStyle = '#2a0a06';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y + (face === 'happy' ? 1 : 0), r * 0.6, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    return;
+  }
+  ellipse(ctx, x, y, r, r);
+  fillOutline(ctx, '#fffaf0', '#2a0a06', 1);
+  if (face === 'dizzy') {
+    ctx.strokeStyle = '#2a0a06';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let t = 0; t < 10; t += 0.4) ctx.lineTo(x + Math.cos(t) * t * r * 0.08, y + Math.sin(t) * t * r * 0.08);
+    ctx.stroke();
+    return;
+  }
+  ellipse(ctx, x + look * r * 0.3, y + r * 0.1, r * 0.5, r * 0.55);
+  ctx.fillStyle = '#1a0a08';
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x + look * r * 0.3 - r * 0.25, y - r * 0.2, r * 0.22, r * 0.22);
+  if (face === 'angry' || face === 'shout' || face === 'hurt') {
+    // a lid slanting down toward the middle
+    ctx.fillStyle = lid;
+    ctx.beginPath();
+    ctx.moveTo(x - r - 0.5, y - r * (side > 0 ? 0.05 : 0.95));
+    ctx.lineTo(x + r + 0.5, y - r * (side > 0 ? 0.95 : 0.05));
+    ctx.lineTo(x + r + 0.5, y - r - 1);
+    ctx.lineTo(x - r - 0.5, y - r - 1);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** Gummy Crab, after the sea creatures sheet: a glossy orange-red shell, eyes on stalks, jointed
+ *  legs and big pincers held up. Canvas 60 x 40, feet line at y = 38. */
 export function paintCrab(face: FruitFace): HTMLCanvasElement {
+  const SHELL: [number, string][] = [
+    [0, '#ffc08a'],
+    [0.45, '#f0603a'],
+    [1, '#9a2414'],
+  ];
   return paintWorld(60, 40, (ctx) => {
     ctx.lineCap = 'round';
-    // legs: three a side, jointed
+    ctx.lineJoin = 'round';
+    // legs: three a side, each a thigh up and a shin down to a point
     for (const side of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
-        const x0 = 30 + side * (8 + i * 5);
-        ctx.strokeStyle = '#b0202a';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(x0, 26);
-        ctx.lineTo(x0 + side * 9, 22 - i);
-        ctx.lineTo(x0 + side * 13, 38);
-        ctx.stroke();
+        const x0 = 30 + side * (7 + i * 4);
+        const kx = x0 + side * (8 + i * 1.5);
+        const ky = 21 - i * 0.5;
+        const fx = x0 + side * (12 + i * 2.5);
+        for (const [col, wd] of [
+          ['#5a1408', 4],
+          ['#e0502e', 2.4],
+        ] as [string, number][]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = wd;
+          ctx.beginPath();
+          ctx.moveTo(x0, 26);
+          ctx.lineTo(kx, ky);
+          ctx.lineTo(fx, 38);
+          ctx.stroke();
+        }
       }
     }
-    // claws held up
+    // the arms and pincers, raised
     for (const side of [-1, 1]) {
-      const cx = 30 + side * 24;
-      ctx.strokeStyle = '#c8303a';
-      ctx.lineWidth = 3.6;
+      const cx = 30 + side * 21;
+      for (const [col, wd] of [
+        ['#5a1408', 4.4],
+        ['#e8582e', 2.8],
+      ] as [string, number][]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = wd;
+        ctx.beginPath();
+        ctx.moveTo(30 + side * 12, 24);
+        ctx.lineTo(30 + side * 18, 19);
+        ctx.lineTo(cx, 15);
+        ctx.stroke();
+      }
+      // the claw: a fat palm with a fixed finger and a hinged one, gaping
+      ctx.save();
+      ctx.translate(cx, 11);
+      ctx.scale(side, 1);
+      const claw = new Path2D();
+      claw.moveTo(-4, 5);
+      claw.quadraticCurveTo(-7, -1, -2, -6);
+      claw.quadraticCurveTo(4, -10, 8, -6);
+      claw.lineTo(3, -3);
+      claw.quadraticCurveTo(1, 0, 6, 1);
+      claw.quadraticCurveTo(7, 5, 2, 6);
+      claw.closePath();
+      ctx.fillStyle = radial(ctx, -1, -4, 0.5, 10, SHELL);
+      ctx.fill(claw);
+      ctx.strokeStyle = '#5a1408';
+      ctx.lineWidth = 1.2;
+      ctx.stroke(claw);
+      ctx.fillStyle = 'rgba(255,240,220,0.75)';
       ctx.beginPath();
-      ctx.moveTo(30 + side * 14, 22);
-      ctx.lineTo(cx, 14);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, 14);
-      ctx.arc(cx, 10, 6.5, Math.PI * 0.5 + side * 0.4, Math.PI * 0.5 + side * 0.4 + Math.PI * 1.55 * side, side < 0);
-      ctx.closePath();
-      fillOutline(ctx, radial(ctx, cx - 2, 7, 1, 8, [[0, '#ff9a8a'], [0.6, '#ea3a3a'], [1, '#8a1020']]), undefined, 1.3);
+      ctx.ellipse(-2, -3, 2, 1, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    // gummy shell: translucent red with a glowing core
+    // the shell: a broad dome with a scalloped rim, glossy
+    const shell = new Path2D();
+    shell.moveTo(12, 28);
+    shell.quadraticCurveTo(12, 14, 30, 14);
+    shell.quadraticCurveTo(48, 14, 48, 28);
+    for (let k = 0; k <= 4; k++) shell.quadraticCurveTo(48 - k * 9 - 4.5, 34, 48 - (k + 1) * 9 + (k === 4 ? 0 : 0), 30);
+    shell.closePath();
+    ctx.fillStyle = radial(ctx, 25, 17, 1, 22, SHELL);
+    ctx.fill(shell);
+    ctx.strokeStyle = '#5a1408';
+    ctx.lineWidth = 1.4;
+    ctx.stroke(shell);
+    // shell bumps and a glossy highlight
+    ctx.fillStyle = 'rgba(255,200,150,0.6)';
+    for (const [bx, by] of [
+      [22, 20],
+      [30, 18],
+      [38, 20],
+      [26, 25],
+      [34, 25],
+    ])
+      ctx.fillRect(bx - 1, by - 1, 2.2, 2.2);
+    gloss(ctx, 22, 18, 6, 2.6, -0.3, 0.85);
+    // a little mouth under the rim
+    ctx.strokeStyle = '#3a0a06';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.ellipse(30, 26, 17, 12, 0, Math.PI, 0);
-    ctx.quadraticCurveTo(47, 34, 30, 34);
-    ctx.quadraticCurveTo(13, 34, 13, 26);
-    ctx.closePath();
-    fillOutline(ctx, radial(ctx, 26, 18, 2, 20, [[0, '#ffb0a0'], [0.5, '#f04848'], [1, '#9a1424']]), undefined, 1.5);
-    gloss(ctx, 22, 18, 6, 3, -0.3, 0.8);
+    if (face === 'shout' || face === 'hurt') ctx.ellipse(30, 30, 2.4, 1.8, 0, 0, Math.PI * 2);
+    else ctx.arc(30, face === 'happy' ? 27.5 : 31.5, 2.6, face === 'happy' ? 0.2 : Math.PI * 1.2, face === 'happy' ? Math.PI - 0.2 : Math.PI * 1.8);
+    ctx.stroke();
     // eyes on stalks
     for (const side of [-1, 1]) {
-      ctx.strokeStyle = '#b0202a';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(30 + side * 5, 16);
-      ctx.lineTo(30 + side * 6, 8);
-      ctx.stroke();
+      const ex = 30 + side * 6;
+      for (const [col, wd] of [
+        ['#5a1408', 3.4],
+        ['#e8582e', 1.8],
+      ] as [string, number][]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = wd;
+        ctx.beginPath();
+        ctx.moveTo(30 + side * 4, 16);
+        ctx.lineTo(ex, 8);
+        ctx.stroke();
+      }
+      stalkEye(ctx, ex, 6, 3.6, face, 0.4, side);
     }
-    paintFace(ctx, { cx: 30, cy: 22, scale: 0.72, face, look: 0.6, mouth: 'grr' });
   });
 }
 
@@ -83,18 +189,19 @@ export function paintPuffer(face: FruitFace, puffed = false): HTMLCanvasElement 
     ctx.lineTo(cx - rx - 9, cy);
     ctx.lineTo(cx - rx - 12, cy + 9);
     ctx.closePath();
-    fillOutline(ctx, linear(ctx, cx - rx - 12, 0, cx - rx, 0, [[0, '#ffe08a'], [1, '#f0a030']]), undefined, 1.2);
-    if (puffed) spikes(ctx, cx, cy, rx, 8, 18, '#fff0c0', 2.6);
+    fillOutline(ctx, linear(ctx, cx - rx - 12, 0, cx - rx, 0, [[0, '#fff0a0'], [1, '#e0b040']]), '#2a4a48', 1.2);
+    // spines: short when calm, long when it puffs up (teal, as on the sea creatures sheet)
+    spikes(ctx, cx, cy, rx, puffed ? 8 : 3, puffed ? 18 : 14, '#3a8a88', puffed ? 2.4 : 1.6);
     ellipse(ctx, cx, cy, rx, ry);
-    fillOutline(ctx, radial(ctx, cx - 6, cy - 8, 2, rx * 1.3, [[0, '#fff8d0'], [0.45, '#ffd05a'], [1, '#c87a18']]), undefined, 1.6);
+    fillOutline(ctx, radial(ctx, cx - 6, cy - 8, 2, rx * 1.3, [[0, '#c8f4e8'], [0.45, '#5ac4b8'], [1, '#2a7a78']]), '#1e4a48', 1.6);
     // pale belly and spots
     ctx.save();
     ellipse(ctx, cx, cy, rx, ry);
     ctx.clip();
     ellipse(ctx, cx + 2, cy + ry * 0.7, rx * 0.9, ry * 0.55);
-    ctx.fillStyle = 'rgba(255,250,230,0.8)';
+    ctx.fillStyle = 'rgba(250,244,210,0.9)';
     ctx.fill();
-    ctx.fillStyle = 'rgba(160,90,20,0.45)';
+    ctx.fillStyle = 'rgba(20,80,80,0.35)';
     for (const [sx, sy] of [[-10, -8], [-2, -12], [8, -9], [-12, 2]]) {
       ellipse(ctx, cx + sx, cy + sy * (ry / 15), 2.2, 2);
       ctx.fill();
@@ -103,31 +210,71 @@ export function paintPuffer(face: FruitFace, puffed = false): HTMLCanvasElement 
     // a side fin
     ctx.beginPath();
     ctx.ellipse(cx - 2, cy + 3, 7, 4, 0.6, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(240,150,40,0.85)';
+    ctx.fillStyle = 'rgba(240,200,80,0.95)';
     ctx.fill();
     gloss(ctx, cx - 7, cy - ry * 0.6, 6, 3, -0.3, 0.85);
-    paintFace(ctx, { cx: cx + 7, cy: cy - 1, scale: 0.78, face: puffed && face === 'angry' ? 'shout' : face, look: 0.9, mouth: puffed ? 'grr' : 'flat' });
+    // big round eyes and a little mouth
+    for (const [ex, er] of [
+      [cx + 4, 5.6],
+      [cx + 14, 4.6],
+    ] as [number, number][])
+      stalkEye(ctx, ex, cy - 4, er, face, 0.5, ex > cx + 8 ? 1 : -1, '#2a7a78');
+    ctx.strokeStyle = '#1e3a38';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    if (puffed || face === 'shout') ctx.ellipse(cx + 16, cy + 5, 2.4, 2.8, 0, 0, Math.PI * 2);
+    else ctx.arc(cx + 15, cy + 3, 2.4, 0.3, Math.PI - 0.3);
+    ctx.stroke();
   });
 }
 
-/** Sea Urchin. Canvas 60 x 52, base at y = 50. */
+/** Sea Urchin, after the sea creatures sheet: a near-black spiny ball whose long spines glow violet
+ *  at the tips; no face. Canvas 60 x 52, base at y = 50. */
 export function paintUrchin(face: FruitFace): HTMLCanvasElement {
   return paintWorld(60, 52, (ctx) => {
     const cx = 30;
     const cy = 32;
-    spikes(ctx, cx, cy, 16, 13, 22, '#2a1448', 3.2);
-    spikes(ctx, cx, cy, 16, 11, 22, '#8a5ad8', 1.6);
-    ellipse(ctx, cx, cy, 17, 15);
-    fillOutline(ctx, radial(ctx, cx - 5, cy - 6, 1, 20, [[0, '#d8b0ff'], [0.5, '#7a3ac8'], [1, '#2a0e58']]), undefined, 1.4);
-    // glowing tips
-    ctx.fillStyle = '#e8c8ff';
-    for (let i = 0; i < 22; i += 2) {
-      const a = (i / 22) * Math.PI * 2 + 0.2;
-      ellipse(ctx, cx + Math.cos(a) * 28, cy + Math.sin(a) * 28, 1.6, 1.6);
+    const r = 13;
+    ctx.lineCap = 'round';
+    const hurt = face === 'hurt' || face === 'dizzy';
+    // the long spines: dark at the root, glowing violet toward the tip
+    for (let i = 0; i < 30; i++) {
+      const a = Math.PI * (1.02 + (i / 29) * 0.96) + Math.sin(i * 7.1) * 0.04;
+      const len = 9 + ((i * 37) % 7) + (i % 3 === 0 ? 4 : 0);
+      const x0 = cx + Math.cos(a) * r * 0.7;
+      const y0 = cy + Math.sin(a) * r * 0.7;
+      const x1 = cx + Math.cos(a) * (r + len);
+      const y1 = cy + Math.sin(a) * (r + len);
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, '#1a1424');
+      g.addColorStop(0.6, hurt ? '#ff8ab8' : '#6a3ab8');
+      g.addColorStop(1, hurt ? '#ffd0e8' : '#b88aff');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+    // short spines down the sides to the ground
+    ctx.strokeStyle = '#2a2034';
+    ctx.lineWidth = 1.6;
+    for (const a of [0.15, 0.4, Math.PI - 0.15, Math.PI - 0.4]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      ctx.lineTo(cx + Math.cos(a) * (r + 7), cy + Math.sin(a) * (r + 5));
+      ctx.stroke();
+    }
+    // the body: a dark, slightly flattened ball with a faint sheen
+    ellipse(ctx, cx, cy + 2, r + 2, r);
+    fillOutline(ctx, radial(ctx, cx - 4, cy - 4, 1, r * 1.6, [[0, '#4a3a5a'], [0.5, '#221a2c'], [1, '#0a0810']]), '#05040a', 1.2);
+    ctx.fillStyle = 'rgba(120,90,200,0.5)';
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.arc(cx - 9 + ((i * 7) % 18), cy - 4 + ((i * 5) % 12), 0.9, 0, Math.PI * 2);
       ctx.fill();
     }
-    gloss(ctx, cx - 6, cy - 7, 5, 2.5, -0.3, 0.7);
-    paintFace(ctx, { cx, cy: cy + 1, scale: 0.7, face, look: 0.5, mouth: 'flat' });
+    gloss(ctx, cx - 5, cy - 6, 4, 2, -0.4, 0.5);
   });
 }
 
