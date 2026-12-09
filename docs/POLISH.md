@@ -49,6 +49,9 @@ goal.txt Phase 10 lists eleven areas. Each one below says what is in the game an
   never returning to a step that failed on that level, so it cannot oscillate.
 - Not measured: frame rate on a real phone GPU. The software renderer is a worst case (a few fps at
   full resolution); the dynamic resolution is what protects real devices.
+- To measure a real device: open https://pnz1990.github.io/vooo-game/?fps and play. A readout at
+  the bottom shows frames drawn per second, the worst frame in that second, the resolution scale
+  and buffer size, and the GPU the browser reports. Target: 55+ fps with res at 100%.
 - Proof: unit `resolution.test.ts` (steps down, floors, climbs back, no oscillation, ignores
   hitches); e2e "dynamic resolution" sees the buffer shrink in the slow test browser and reset
   for a new level.

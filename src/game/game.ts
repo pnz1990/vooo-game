@@ -8,6 +8,7 @@ import { GameRenderer } from '../render/renderer';
 import { AudioEngine, type MusicId, type Sfx } from '../audio/audio';
 import { Haptics } from './haptics';
 import { ResolutionGovernor } from '../render/resolution';
+import { FpsMeter, fpsMeterWanted } from './fps-meter';
 import { clearResume, readResume, writeResume } from './resume';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
@@ -67,6 +68,8 @@ export class Game {
   readonly audio = new AudioEngine();
   readonly haptics = new Haptics();
   readonly resolution = new ResolutionGovernor();
+  /** On-screen frame-rate readout, shown when the page is opened with ?fps. */
+  fpsMeter: FpsMeter | null = null;
   readonly ui: UI;
   save: SaveData;
   world: World;
@@ -193,6 +196,10 @@ export class Game {
     window.addEventListener('error', (e) => this.errors.push(String(e.message)));
 
     this.toTitle(true);
+    if (fpsMeterWanted()) {
+      const r = this.renderer;
+      this.fpsMeter = new FpsMeter(document.body, () => ({ scale: r.resScale, w: r.gl.domElement.width, h: r.gl.domElement.height }), r.gl.getContext());
+    }
     requestAnimationFrame((t) => this.frame(t));
   }
 
@@ -783,6 +790,7 @@ export class Game {
     this.last = now;
     this.lastDt = dt;
     if (dt > 0) this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05;
+    this.fpsMeter?.frame(now, dt * 1000);
     // in play, the render resolution follows what this device can draw smoothly
     if (this.mode === 'playing' && !this.onMap && this.resolution.sample(dt * 1000)) this.renderer.setResScale(this.resolution.scale);
 

@@ -400,3 +400,15 @@ test('Vooo is animated and the world answers with effects: breathing, run cycle,
   expect(burst.shake, 'camera shake').toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+test('?fps shows a live frame-rate readout for checking real devices; without it, nothing is shown', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await expect(page.locator('.fps-meter')).toHaveCount(0);
+  await page.goto('/?fps');
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(1, { instant: true }));
+  const meter = page.locator('.fps-meter');
+  await expect(meter).toHaveText(/^\d+ fps · worst \d+ ms · res \d+% \(\d+x\d+\) · .+/, { timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
