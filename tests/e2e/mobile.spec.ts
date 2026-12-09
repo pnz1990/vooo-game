@@ -165,5 +165,12 @@ test('getting hit buzzes the phone, and the Vibration setting turns it off', asy
   expect(await hit()).toBe(1);
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
   expect(save.haptics).toBe(false);
+  // the results screen fits a landscape phone with Continue in view
+  await page.evaluate(() => (window.__VOOO__!.game as any).finishLevel());
+  const cont = page.locator('[data-screen=complete] .btn.primary');
+  await expect(cont).toBeVisible();
+  await page.waitForTimeout(800);
+  const cb = (await cont.boundingBox())!;
+  expect(cb.y + cb.height, 'Continue is below the fold').toBeLessThanOrEqual(page.viewportSize()!.height);
   expect(errors).toEqual([]);
 });

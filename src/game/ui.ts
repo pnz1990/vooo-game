@@ -335,7 +335,7 @@ export class UI {
 
     // victory
     const v = this.screen('victory', 'panel-screen');
-    v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. VOOO is the hero of the day.</p><div class="stats"></div></div>`;
+    v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. Vooo is the hero of the day.</p><div class="stats"></div></div>`;
     v.querySelector('.panel')!.append(this.btn('World map', 'primary', () => this.on.play()));
     const art = paintVictoryArt();
     art.className = 'victory-canvas';

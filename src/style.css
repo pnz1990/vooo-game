@@ -923,6 +923,11 @@ input[type='checkbox'] {
   .panel:has(.help) { width: min(860px, 94vw); }
   .help { grid-template-columns: 1fr 1fr; gap: 6px 18px; }
   .help div { grid-template-columns: 96px 1fr; gap: 6px; font-size: 13px; line-height: 1.25; }
+  /* results in two columns, so Continue stays in view on a landscape phone */
+  .panel:has(.stats) { width: min(720px, 94vw); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; margin: 2px 0 6px; }
+  .stat { font-size: 16px; padding: 5px 12px; }
+  .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* the three switches share one line on a landscape phone, so Back stays on screen */
   .toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .toggles .row { justify-content: center; gap: 8px; font-size: 16px; }
