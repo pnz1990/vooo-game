@@ -7,6 +7,7 @@ import { NO_INPUT } from '../sim/types';
 import { GameRenderer } from '../render/renderer';
 import { AudioEngine, type MusicId, type Sfx } from '../audio/audio';
 import { Haptics } from './haptics';
+import { clearResume, readResume, writeResume } from './resume';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
 import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
@@ -143,6 +144,7 @@ export class Game {
           const keep = { music: this.save.music, sfx: this.save.sfx, muted: this.save.muted, haptics: this.save.haptics, quality: this.save.quality };
           this.save = { ...defaultSave(SAVE_SLOTS), ...keep };
           writeSave(this.save);
+          clearResume();
         },
         uiSound: (k) => this.sfx(k === 'move' ? 'uiMove' : k === 'select' ? 'uiSelect' : 'uiBack', { volume: k === 'move' ? 0.5 : 1 }),
       },
@@ -344,6 +346,12 @@ export class Game {
       this.levelId = id;
       this.run.startScore = this.run.score;
       this.world = new World(getLevel(id), this.worldOptions(id, opts.fresh));
+      // back at the last lantern if the page was closed or reloaded mid-level
+      const back = opts.fresh ? null : readResume(this.world.level, __BUILD_HASH__);
+      if (back) {
+        this.world.s = back.state;
+        this.run.startScore = back.startScore;
+      }
       this.ui.setFireButton(this.world.s.abilities.slingshot);
       this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
@@ -356,7 +364,8 @@ export class Game {
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
       this.ui.showHud(true);
-      this.ui.showBanner(this.world.level);
+      if (back) this.ui.toast('Back at your last lantern');
+      else this.ui.showBanner(this.world.level);
       this.input.clearHeld();
       this.setMode('playing');
       this.music(THEME_MUSIC[this.world.level.theme]);
@@ -368,6 +377,7 @@ export class Game {
 
   private restartLevel(): void {
     this.run.score = this.run.startScore;
+    clearResume();
     this.startLevel(this.levelId);
   }
 
@@ -608,7 +618,10 @@ export class Game {
           break;
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });
-          if (e.index >= 0) this.ui.toast('Checkpoint!');
+          if (e.index >= 0) {
+            this.ui.toast('Checkpoint!');
+            writeResume({ build: __BUILD_HASH__, level: this.levelId, startScore: this.run.startScore, state: this.world.s });
+          }
           break;
         case 'containerAppear':
           this.sfx('respawn', { pan: pan(e.x) });
@@ -711,6 +724,7 @@ export class Game {
           if (Math.abs(pan(e.x)) < 0.8) this.sfx('barrelSpawn', { pan: pan(e.x), volume: 0.6 });
           break;
         case 'levelComplete':
+          clearResume();
           this.sfx('levelComplete');
           this.music(null);
           this.endTimer = 3.2;

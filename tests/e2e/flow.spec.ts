@@ -270,3 +270,45 @@ test('replaying levels does not leak GPU memory: textures and geometries stay le
   expect(after[1], 'geometries after three more level loads').toBeLessThanOrEqual(base[1]);
   expect(errors).toEqual([]);
 });
+
+test('a reload mid-level brings Vooo back at the last lantern with his progress; Restart level starts over', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page);
+  // pick up the first gem by hand, then walk into the first lantern
+  const lantern = await page.evaluate(() => {
+    const w = window.__VOOO__!.game.world;
+    w.s.coinsTaken[0] = true;
+    const c = w.level.checkpoints[0];
+    const p = w.s.player;
+    p.x = c.x - 120;
+    p.y = c.y + 4;
+    p.vx = p.vy = 0;
+    return c.x;
+  });
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.__VOOO__!.game.world.s.checkpoint.index), { timeout: 10_000 }).toBe(0);
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('vooo-resume-v1'))).toBe(true);
+
+  await page.reload();
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await playFromMap(page);
+  await expect(page.locator('.toast')).toContainText('Back at your last lantern');
+  const back = await page.evaluate(() => {
+    const s = window.__VOOO__!.game.world.s;
+    return { x: s.player.x, gem: s.coinsTaken[0], cp: s.checkpoint.index };
+  });
+  expect(Math.abs(back.x - lantern)).toBeLessThan(80);
+  expect(back.gem).toBe(true);
+  expect(back.cp).toBe(0);
+
+  // Restart level means a clean start, and the resume point is gone
+  await page.keyboard.press('Escape');
+  await page.locator('[data-screen=pause] .btn', { hasText: 'Restart level' }).click();
+  await expect.poll(() => page.evaluate(() => window.__VOOO__!.game.world.s.coinsTaken[0]), { timeout: 15_000 }).toBe(false);
+  const fresh = await page.evaluate(() => window.__VOOO__!.game.world.s.player.x);
+  expect(fresh).toBeLessThan(lantern - 200);
+  expect(await page.evaluate(() => localStorage.getItem('vooo-resume-v1'))).toBeNull();
+  expect(errors).toEqual([]);
+});
