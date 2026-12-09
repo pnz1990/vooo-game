@@ -32,34 +32,28 @@ function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, lig
 /** LolliHopper. Canvas 46 x 68, feet line at y = 66: a swirl lollipop on a springy stick. */
 export function paintLolli(face: FruitFace): HTMLCanvasElement {
   return paintWorld(46, 68, (ctx) => {
-    // the stick ends in a little coil spring
+    // a plain wooden stick, as on the enemies sheet
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#f4ecf8';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#6a4a2a';
+    ctx.lineWidth = 4.6;
     ctx.beginPath();
-    ctx.moveTo(23, 40);
-    ctx.lineTo(23, 54);
+    ctx.moveTo(23, 38);
+    ctx.lineTo(23, 65);
     ctx.stroke();
-    ctx.strokeStyle = '#b0a8c8';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    for (let i = 0; i <= 24; i++) {
-      const y = 54 + (i / 24) * 12;
-      const x = 23 + Math.sin(i * 1.05) * 5;
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
+    ctx.strokeStyle = '#d8b07a';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
     // the candy disc with a pastel swirl
     const cx = 23;
     const cy = 22;
     const r = 19;
     ellipse(ctx, cx, cy, r, r);
-    fillOutline(ctx, radial(ctx, cx - 6, cy - 7, 2, r * 1.2, [[0, '#ffffff'], [0.5, '#ffd0ec'], [1, '#c86aa8']]), undefined, 1.8);
+    fillOutline(ctx, radial(ctx, cx - 6, cy - 7, 2, r * 1.2, [[0, '#ffffff'], [0.5, '#ffe4ee'], [1, '#e8a0b8']]), '#8a3a5a', 1.8);
     ctx.save();
     ellipse(ctx, cx, cy, r - 1, r - 1);
     ctx.clip();
-    ctx.lineWidth = 5.2;
-    for (const [col, off] of [['#ff4a9a', 0], ['#4ab8f0', Math.PI * 0.66], ['#a070f0', Math.PI * 1.33]] as [string, number][]) {
+    ctx.lineWidth = 4.4;
+    for (const [col, off] of [['#f05a8a', 0], ['#fff4f6', Math.PI * 0.66], ['#e04878', Math.PI * 1.33]] as [string, number][]) {
       ctx.strokeStyle = col;
       ctx.globalAlpha = 0.95;
       ctx.beginPath();
@@ -80,7 +74,7 @@ export function paintLolli(face: FruitFace): HTMLCanvasElement {
 /** Cotton Candy Cloud. Canvas 64 x 52: a floating puff of floss with a face. */
 export function paintFloss(face: FruitFace): HTMLCanvasElement {
   return paintWorld(64, 52, (ctx) => {
-    flossPuff(ctx, 32, 27, 30, 22, '#ffffff', '#ffb8e4', '#b46ab8', 3);
+    flossPuff(ctx, 32, 27, 30, 22, '#ffffff', '#ffc8e0', '#e48ab4', 3);
     paintFace(ctx, { cx: 32, cy: 28, scale: 1, face, look: 0.5, mouth: face === 'shout' ? 'grr' : 'smirk' });
   });
 }
@@ -270,13 +264,14 @@ export function paintMallo(face: FruitFace): HTMLCanvasElement {
     ctx.lineTo(45, 14);
     ctx.closePath();
     fillOutline(ctx, linear(ctx, 0, 10, 0, 48, [[0, '#ffffff'], [0.6, '#fbeef4'], [1, '#d8c4dc']]), undefined, 1.6);
+    // the top: a puffy, filled cap toasted golden-brown in the middle (no rim: it is solid)
     ellipse(ctx, 25, 14, 20, 8);
-    fillOutline(ctx, radial(ctx, 20, 11, 1, 22, [[0, '#ffffff'], [0.7, '#fff4f8'], [1, '#f0c8d8']]), undefined, 1.4);
-    // toasted rim
-    ctx.strokeStyle = 'rgba(214,150,110,0.55)';
-    ctx.lineWidth = 2.4;
-    ellipse(ctx, 25, 14, 18.5, 7);
-    ctx.stroke();
+    fillOutline(ctx, radial(ctx, 24, 14, 1, 21, [[0, '#c88a4a'], [0.45, '#e8bc80'], [0.8, '#fbe8cc'], [1, '#fff6ea']]), undefined, 1.4);
+    ctx.fillStyle = 'rgba(150,90,40,0.35)';
+    for (const [tx, ty, tr] of [[20, 13, 3], [29, 15, 2.4], [25, 11, 1.8]] as [number, number, number][]) {
+      ellipse(ctx, tx, ty, tr * 1.6, tr * 0.7);
+      ctx.fill();
+    }
     gloss(ctx, 13, 24, 3, 7, 0, 0.6);
     paintFace(ctx, { cx: 25, cy: 30, scale: 0.95, face, look: 0.5, mouth: 'smirk' });
   });

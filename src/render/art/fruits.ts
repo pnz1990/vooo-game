@@ -423,7 +423,7 @@ export function paintShoe(color: string, dark: string): HTMLCanvasElement {
 
 
 // cel-shaded cherry flesh: a warm lit red, a deep crimson body, a cool plum shadow
-const CHERRY_TONES = { light: '#f0505e', mid: '#c41838', dark: '#6a0c38', ink: '#3a0620' };
+const CHERRY_TONES = { light: '#ff7070', mid: '#e0283a', dark: '#8a1430', ink: '#4a0a1c' };
 const CHERRY_DARK = { light: '#d03050', mid: '#9a0c30', dark: '#4e0630', ink: '#2a0418' };
 const STEM_TONES = { light: '#b88a52', mid: '#7a5430', dark: '#4a3024', ink: '#2a180e' };
 const CHERRY_LEAF = { light: '#8ad868', mid: '#3e9a48', dark: '#1e5a44', ink: '#123a24' };
@@ -1103,30 +1103,27 @@ function grapeTop(ctx: Ctx, x: number, y: number, k: number): void {
 export function paintGrape(face: FruitFace): HTMLCanvasElement {
   return paintWorld(54, 58, (ctx) => {
     grapeTop(ctx, 27, 9, 1);
-    const back: [number, number, number][] = [
-      [14, 20, 8.5],
-      [27, 17, 9],
-      [40, 20, 8.5],
-      [9, 33, 8],
-      [45, 33, 8],
-      [16, 45, 8.5],
-      [38, 45, 8.5],
+    // a tight bunch of small grapes, broad at the shoulders and tapering down, as on the enemies
+    // sheet; the face sits across the whole bunch
+    const rows: [number, number][] = [
+      [15, 5],
+      [23, 6],
+      [31, 5],
+      [39, 4],
+      [46.5, 3],
     ];
-    for (const [x, y, r] of back) grapeBall(ctx, x, y, r);
-    // the big front grape carries the face
-    ellipse(ctx, 27, 36, 16, 15.5);
-    fillOutline(
-      ctx,
-      radial(ctx, 21, 29, 1, 20, [
-        [0, GRAPE.light],
-        [0.45, GRAPE.base],
-        [1, GRAPE.dark],
-      ]),
-      BLACK,
-      2.2,
-    );
-    gloss(ctx, 20, 28, 5, 3, -0.6, 0.8);
-    paintFace(ctx, { cx: 27, cy: 36, scale: 1.05, face, look: 0.6, mouth: 'grr' });
+    for (const [y, n] of rows)
+      for (let i = 0; i < n; i++) grapeBall(ctx, 27 + (i - (n - 1) / 2) * (n > 5 ? 7.9 : 9), y, 6);
+    // shade the lower half so the face area reads as one round mass
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    const sh = ctx.createLinearGradient(0, 10, 0, 54);
+    sh.addColorStop(0, 'rgba(255,255,255,0.08)');
+    sh.addColorStop(1, 'rgba(40,10,60,0.3)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 10, 54, 48);
+    ctx.restore();
+    paintFace(ctx, { cx: 27, cy: 30, scale: 1.0, face, look: 0.6, mouth: 'grr' });
   });
 }
 
