@@ -26,7 +26,7 @@ void main() {
 
 // Light shafts fanning out from the sun or moon, slowly breathing. Drawn additively in screen space.
 const raysFrag = /* glsl */ `
-uniform vec2 uSrc; uniform float uAspect; uniform float uTime; uniform vec3 uColor; uniform float uStrength; uniform float uCount; uniform float uDrift;
+uniform vec2 uSrc; uniform float uAspect; uniform float uTime; uniform vec3 uColor; uniform float uStrength; uniform float uCount; uniform float uDrift; uniform float uWater;
 varying vec2 vUv;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 float noise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
@@ -43,14 +43,16 @@ void main() {
   // strongest just away from the source, fading with distance and toward the ground
   float fall = smoothstep(0.0, 0.18, dist) * exp(-dist * 1.25);
   float ground = smoothstep(-0.05, 0.45, vUv.y);
-  float v = beams * fall * ground * uStrength;
+  // light shafts through the sea stop at its surface: none in the open air above it
+  float under = 1.0 - smoothstep(uWater - 0.04, uWater + 0.02, vUv.y);
+  float v = beams * fall * ground * uStrength * under;
   gl_FragColor = vec4(uColor * v, 1.0);
 }`;
 
 // Rippling light from a water surface overhead: a bright net of caustics drifting over the scene,
 // strongest near the top of the screen. It moves with the world, so it reads as light on things.
 const causticFrag = /* glsl */ `
-uniform float uTime; uniform vec2 uOrigin; uniform vec2 uView; uniform float uStrength; uniform vec3 uColor; uniform float uScale;
+uniform float uTime; uniform vec2 uOrigin; uniform vec2 uView; uniform float uStrength; uniform vec3 uColor; uniform float uScale; uniform float uWater;
 varying vec2 vUv;
 void main() {
   vec2 world = uOrigin + (vUv - 0.5) * uView;
@@ -66,7 +68,7 @@ void main() {
   c /= 4.0;
   c = 1.17 - pow(c, 1.4);
   float v = pow(abs(c), 8.0);
-  float fade = smoothstep(0.0, 0.85, vUv.y);
+  float fade = smoothstep(0.0, 0.85, vUv.y) * (1.0 - smoothstep(uWater - 0.03, uWater, vUv.y));
   gl_FragColor = vec4(uColor * v * uStrength * fade, 1.0);
 }`;
 
@@ -148,6 +150,8 @@ export class Backdrop {
   private bokehTimer = 0;
   readonly look: Look;
   private rays: ScreenQuad[] = [];
+  /** The level's water surface (world y), if it has one: underwater light stops there. */
+  water: number | null = null;
   private caustics: ScreenQuad[] = [];
   private top: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
   private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
@@ -240,6 +244,7 @@ export class Backdrop {
               uStrength: { value: look.rays * k },
               uCount: { value: look.rayCount },
               uDrift: { value: 0 },
+              uWater: { value: 10 },
             },
             vertexShader: skyVert,
             fragmentShader: raysFrag,
@@ -269,6 +274,7 @@ export class Backdrop {
               uStrength: { value: look.caustics * k },
               uColor: { value: new THREE.Color(look.rayColor) },
               uScale: { value: scale },
+              uWater: { value: 10 },
             },
             vertexShader: skyVert,
             fragmentShader: causticFrag,
@@ -338,7 +344,10 @@ export class Backdrop {
       m.s.position.x = camX + sx;
       m.s.position.y = m.y + d * (1 - m.parallax) + Math.sin(time * 0.2 + m.x) * 6;
     }
+    // where the water surface crosses the screen (0 bottom, 1 top); far above it when there is none
+    const waterV = this.water === null ? 10 : (this.water - (camY - viewH / 2)) / viewH;
     for (const r of this.rays) {
+      r.mesh.material.uniforms.uWater.value = waterV;
       r.mesh.position.set(camX, camY, r.mesh.position.z);
       r.mesh.scale.set(viewW + 4, viewH + 4, 1);
       const ru = r.mesh.material.uniforms;
@@ -348,6 +357,7 @@ export class Backdrop {
       ru.uDrift.value = camX * 0.0004;
     }
     this.caustics.forEach((c, i) => {
+      c.mesh.material.uniforms.uWater.value = waterV;
       c.mesh.position.set(camX, camY, c.mesh.position.z);
       c.mesh.scale.set(viewW + 4, viewH + 4, 1);
       const cu = c.mesh.material.uniforms;

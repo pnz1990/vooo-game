@@ -91,8 +91,10 @@ test('completing a level opens the next world on the map, and Vooo walks there t
 
 test('clearing the last finished world returns to the map, where the next world is coming soon', async ({ page }) => {
   const errors = watchErrors(page);
+  const tape = loadTape(LEVEL_COUNT);
+  test.setTimeout(tape.frames > 10_000 ? 420_000 : 180_000);
   await boot(page);
-  await page.evaluate((t) => window.__VOOO__!.runTape(t, 30), loadTape(LEVEL_COUNT));
+  await page.evaluate(([t, sp]) => window.__VOOO__!.runTape(t, sp), [tape, tapeSpeed(tape)] as const);
   await expect(page.locator('[data-screen=complete]')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-screen=complete] .btn.primary')).toHaveText('Continue');
   await page.locator('[data-screen=complete] .btn.primary').click();

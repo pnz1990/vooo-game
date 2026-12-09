@@ -304,7 +304,46 @@ export function paintSurface(): HTMLCanvasElement {
 /** The open air above the sea: pale and luminous, brightest up high. Canvas 4 x 256. */
 export function paintSurfaceSky(): HTMLCanvasElement {
   return paintWorld(4, 256, (ctx) => {
-    ctx.fillStyle = linear(ctx, 0, 0, 0, 256, [[0, 'rgba(236,252,255,0.98)'], [0.7, 'rgba(220,250,250,0.93)'], [1, SURFACE_SKY]]);
+    // a tropical sky: deep blue overhead, paling to a bright horizon over the sea (only the lowest
+    // few hundred units are ever on screen, so the blue comes in fast)
+    ctx.fillStyle = linear(ctx, 0, 0, 0, 256, [
+      [0, 'rgba(30,110,200,1)'],
+      [0.8, 'rgba(48,140,220,1)'],
+      [0.9, 'rgba(96,180,236,1)'],
+      [0.965, 'rgba(170,224,244,1)'],
+      [0.99, 'rgba(232,250,244,0.97)'],
+      [1, SURFACE_SKY],
+    ]);
     ctx.fillRect(0, 0, 4, 256);
+  }, 1);
+}
+
+/** A band of soft cel-shaded cumulus for the sky over the sea (tiles left to right). */
+export function paintSeaClouds(seed = 1): HTMLCanvasElement {
+  return paintWorld(1024, 256, (ctx) => {
+    let s = seed * 9301 + 49297;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let c = 0; c < 4; c++) {
+      const cx = 90 + c * 250 + rnd() * 80;
+      const cy = 150 + rnd() * 50;
+      const puffs: [number, number, number][] = [];
+      const n = 5 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1) - 0.5;
+        const r = 26 + (1 - Math.abs(u) * 1.6) * 30 + rnd() * 10;
+        puffs.push([cx + u * 190, cy - r * 0.6 - rnd() * 10, r]);
+      }
+      // shaded underside first, then the sunlit tops
+      ctx.fillStyle = 'rgba(170,206,232,0.95)';
+      for (const [x, y, r] of puffs) {
+        ellipse(ctx, x + 4, y + 8, r, r * 0.9);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.97)';
+      for (const [x, y, r] of puffs) {
+        ellipse(ctx, x - 3, y - 2, r * 0.9, r * 0.82);
+        ctx.fill();
+      }
+    }
   }, 1);
 }

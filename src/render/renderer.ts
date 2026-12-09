@@ -149,6 +149,7 @@ export class GameRenderer {
     this.theme = THEMES[world.level.theme];
     this.levelCache = new TextureCache();
     this.backdrop = new Backdrop(this.theme);
+    this.backdrop.water = world.level.water;
     this.level = new LevelView(world.level, this.theme, world);
     this.fx = new Fx(this.theme, this.cache);
     this.actors = new ActorsView(world, this.cache);

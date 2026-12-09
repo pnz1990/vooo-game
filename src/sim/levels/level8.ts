@@ -1,105 +1,204 @@
 import { LevelBuilder } from './builder';
+import { terrainKit } from './kit';
 
-// Level 8: Bubble Bottom Bay. The whole level lies under the sea: Vooo swims with a stroke on
-// every jump press, sinks slowly, dives with down and leaps from the surface. Gummy Crabs scuttle
-// on the seabed, Puffers blow up into spiky balls, and fields of Sea Urchins must be swum over.
-// Rock overhangs make underwater caves, and dark trenches have no bottom. King Neptune Sponge
-// rules the coral throne room at the end.
+// Level 8: Bubble Bottom Bay. Vooo swims with a stroke on every jump press, sinks slowly, dives
+// with down and leaps from the surface. The bay is half dry land, half sea:
+//
+//  A. Coconut Cove: down the beach into the water; the Reef Gate's tunnel has two seals, one on a
+//     sea stack you must leap out of the water onto, one at the bottom of a sunken basin.
+//  B. The Kelp Forest: urchin beds, a trench, and the sunken ship, whose Hull Door has a seal on
+//     the coral pinnacle the wreck struck and another deep in the hold.
+//  C. The Abyss: bottomless trenches in open water and the lighthouse rock between them.
+//  D. The Coral Palace: a dry palace on an island: a spring tower and a flooded cistern hold the
+//     Palace Gate's seals; behind it, the dive down to King Neptune Sponge's throne room.
 export function level8() {
   const b = new LevelBuilder({
     id: 8,
     name: 'Bubble Bottom Bay',
     subtitle: 'Swim the coral kingdom beneath the waves',
     theme: 'bay',
-    length: 9200,
+    length: 42500,
     enemySpeed: 70,
     seed: 8808,
   });
-
   b.water(860);
-  b.terrain(
-    [
-      [0, 1900],
-      [2300, 5200],
-      [5650, 9200],
-    ],
-    'pit',
-  );
-  b.spawn(140);
-  b.route([
-    [140, 120],
-    [1050, 200],
-    [1900, 260],
-    [2300, 260],
-    [2950, 130],
-    [3650, 130],
-    [4100, 160],
-    [4210, 360],
-    [4380, 300],
-    [4450, 140],
-    [4680, 140],
-    [4800, 340],
-    [4930, 340],
-    [5150, 180],
-    [5700, 220],
-    [6450, 150],
-  ]);
+  const k = terrainKit(b, 'crab');
+  b.checkpointsInOrder();
+  const { roll, flat, cliff, pit, floatRoll, foe, trail, arc, to, walk } = k;
+  const flatLand = (x0: number, x1: number, y: number, under = 60) => floatRoll(x0, x1, y, y, y - under, 0);
 
-  // the shallows: learn to swim
-  b.sign(330, 'swim');
-  b.coinRow(420, 120, 3);
-  b.coinRow(520, 260, 3);
-  b.coinRow(620, 400, 3);
-  b.enemy('crab', 900);
-  b.block(1080, 180, 120);
-  b.coinRow(1100, 170, 3);
+  // ================================================================== A. Coconut Cove (0 - 10000)
+  b.region(0, 'Coconut Cove', 'Two seals for the Reef Gate');
+  cliff(960, true);
+  b.spawn(140, 960);
+  flat(700);
+  roll(2700, 200, 0, 1);
+  flat(5600);
+  cliff(0);
+  flat(6300);
+  cliff(200);
+  flat(10000);
+  trail(250, 650, 3);
+  const spire = flatLand(600, 800, 1290, 40);
+  b.starSeed(700, 1380);
+  b.sign(1000, 'swim', Math.round(k.gy(1000)));
+  trail(1100, 2500, 7, 60);
+  b.checkpoint(2900, 200);
+  foe(3000);
+  b.enemy('urchin', 3500, 200);
+  trail(2800, 4100, 7, 80);
+  // the sea stack: leap out of the water onto it
+  const stack = flatLand(4300, 4700, 960, 320);
+  const reefGate = b.gate(7300, 200, 60, 200);
+  b.seal(4620, 960, reefGate);
+  trail(4350, 4550, 3, 40, stack);
+  b.enemy('puffer', 5000, 520);
+  // the sunken basin
+  b.seal(5950, 0, reefGate);
+  b.heart(5750, 120);
+  trail(5650, 6250, 4, 60);
+  // the reef wall and its tunnel
+  const reef = flatLand(7000, 7600, 1100, 700);
+  trail(7050, 7550, 5, 50);
+  b.checkpoint(8000, 200);
+  foe(8600);
+  b.enemy('puffer', 9200, 520);
+  trail(8200, 9800, 8, 80);
 
-  // an urchin field: swim over
-  b.enemy('urchin', 1380);
-  b.enemy('urchin', 1480);
-  b.enemy('urchin', 1580);
-  b.enemy('urchin', 1680);
-  b.coinArc(1340, 1740, 140, 120, 6);
+  // ================================================================== B. The Kelp Forest (10000 - 20000)
+  b.region(10000, 'The Kelp Forest', 'Two seals for the Hull Door');
+  roll(11500, 350, 20, 2);
+  flat(12400);
+  pit(13100, 300);
+  roll(14600, 200, 16, 1);
+  flat(20500);
+  b.checkpoint(9850, 200);
+  trail(10400, 11400, 6, 80);
+  foe(11000, undefined, 1);
+  for (const x of [11800, 11950, 12100, 12250]) b.enemy('urchin', x, 350);
+  arc(11700, 12350, 6, 160);
+  b.enemy('puffer', 12750, 480);
+  arc(12400, 13100, 6, 200);
+  trail(13300, 14500, 6, 80);
+  foe(13700);
+  b.checkpoint(14900, 200);
+  // the sunken ship: its Hull Door has one seal on the coral pinnacle the wreck struck, and one
+  // deep in the hold
+  const pinnacle = flatLand(14150, 14450, 760, 160);
+  const hull = flatLand(15000, 18000, 1100, 400);
+  const hullDoor = b.gate(17950, 200, 60, 500);
+  b.seal(14380, 760, hullDoor);
+  b.seal(17400, 200, hullDoor);
+  trail(15200, 17200, 9, 60);
+  b.heart(16300, 300);
+  b.checkpoint(18600, 200);
+  b.enemy('puffer', 19200, 450);
+  trail(18300, 19900, 8, 80);
 
-  // the first trench: no bottom, keep stroking
-  b.enemy('puffer', 2100, 260);
-  b.coinArc(1920, 2280, 260, 100, 6);
+  // ================================================================== C. The Abyss (20500 - 31000)
+  b.region(20500, 'The Abyss');
+  pit(21200, 100);
+  flat(22200);
+  pit(22900, 300);
+  roll(24400, 600, 10, 1);
+  cliff(960);
+  flat(25800);
+  cliff(300);
+  flat(26500);
+  pit(27200, 200);
+  flat(28200);
+  pit(28900, 100);
+  flat(31000);
+  b.enemy('puffer', 20850, 520);
+  arc(20500, 21200, 6, 240);
+  b.checkpoint(21700, 100);
+  foe(22000);
+  b.enemy('puffer', 22550, 470);
+  arc(22200, 22900, 6, 240);
+  trail(23200, 24300, 6, 80);
+  // the lighthouse rock: dry land in the middle of the abyss
+  b.checkpoint(25000, 960);
+  trail(24600, 25700, 6);
+  const lantern = flatLand(25100, 25300, 1290, 40);
+  b.starSeed(25200, 1380);
+  b.enemy('urchin', 26200, 300);
+  b.enemy('puffer', 26850, 500);
+  arc(26500, 27200, 6, 240);
+  b.checkpoint(27600, 200);
+  foe(28000);
+  b.enemy('puffer', 28550, 450);
+  arc(28200, 28900, 6, 240);
+  trail(29300, 30900, 8, 80);
+  foe(30200, undefined, 1);
 
-  b.checkpoint(2500);
-  b.enemy('crab', 2700);
+  // ================================================================== D. The Coral Palace (31000 - 42500)
+  b.region(31000, 'The Coral Palace', 'Two seals for the Palace Gate');
+  roll(32500, 700, 10, 1);
+  cliff(960);
+  flat(35000);
+  cliff(500);
+  flat(35800);
+  cliff(960);
+  flat(36400);
+  pit(36900, 960);
+  flat(38400);
+  cliff(0);
+  flat(42500);
+  trail(31200, 32400, 6, 80);
+  b.checkpoint(32900, 960);
+  foe(33300);
+  // the spring tower
+  b.spring(33950, 960);
+  const tower = flatLand(34050, 34500, 1320);
+  const palaceGate = b.gate(37800, 960, 60, 380);
+  b.seal(34420, 1320, palaceGate);
+  trail(34120, 34350, 3, 40, tower);
+  const turret = flatLand(34700, 34900, 1650, 40);
+  b.starSeed(34800, 1740);
+  // the flooded cistern
+  b.seal(35400, 500, palaceGate);
+  trail(35100, 35700, 4, 60);
+  b.heart(35250, 620);
+  b.checkpoint(36100, 960);
+  b.sign(36300, 'crumble', 960);
+  b.crumble(36460, 960, 120);
+  b.crumble(36670, 960, 120);
+  for (const x of [36520, 36730]) b.coin(x, 1020);
+  trail(37000, 37700, 4);
+  foe(37300, undefined, 1);
+  // the dive to the throne room
+  trail(38500, 39400, 5, 120);
+  b.checkpoint(39300, 0);
+  b.sign(39800, 'boss', 0);
+  b.arena(40200, 41400);
+  b.boss({ kind: 'sponge', name: 'King Neptune Sponge', x: 40900, hp: 6, speedScale: 1 });
+  b.goal(41800, 0);
 
-  // the coral cave: a rock mass rising through the surface, so the only way on is through it
-  b.rock(2950, 700, 1100, 260);
-  b.coinRow(3000, 60, 12, 50);
-  b.enemy('urchin', 3150);
-  b.enemy('puffer', 3300, 90);
-  b.enemy('urchin', 3480);
-  b.enemy('crab', 3600);
-  b.heart(3620, 160);
-
-  b.checkpoint(3900);
-
-  // the kelp maze: a pillar to swim over, an overhang to swim under, and another pillar
-  b.block(4150, 120, 300);
-  b.coinRow(4160, 350, 3, 40);
-  b.rock(4450, 220, 1000, 320);
-  b.enemy('puffer', 4560, 120);
-  b.coinRow(4470, 60, 4, 50);
-  b.block(4800, 120, 300);
-  b.enemy('crab', 5000);
-
-  // the great trench, guarded by puffers in open water
-  b.enemy('puffer', 5330, 300);
-  b.enemy('puffer', 5520, 420);
-  b.coinArc(5220, 5640, 300, 140, 7);
-
-  b.checkpoint(5850);
-  b.enemy('urchin', 6050);
-  b.enemy('crab', 6150);
-
-  b.sign(6250, 'boss');
-  b.arena(6450, 7650);
-  b.boss({ kind: 'sponge', name: 'King Neptune Sponge', x: 7200, hp: 6, speedScale: 1 });
-  b.goal(8100);
+  // ------------------------------------------------------------------ the solver's way
+  walk(0, 4200);
+  to(4400, 980);
+  walk(4450, 4620, stack);
+  to(4900, 600, 1);
+  walk(5000, 5950, undefined, 1);
+  walk(5950, 14000, undefined, 2);
+  to(14200, 780, 2);
+  walk(14250, 14380, pinnacle, 2);
+  to(14600, 400, 3);
+  walk(14700, 17400, undefined, 3);
+  walk(17400, 32450, undefined, 4);
+  to(32600, 980, 4);
+  walk(32700, 33900, undefined, 4);
+  to(33950, 1200, 4);
+  to(34100, 1330, 4);
+  walk(34200, 34420, tower, 4);
+  to(34650, 980, 5);
+  walk(34700, 34950, undefined, 5);
+  to(35100, 620, 5);
+  walk(35150, 35400, undefined, 5);
+  walk(35400, 35750, undefined, 6);
+  to(35850, 980, 6);
+  walk(35950, 42500, undefined, 6);
+  void [spire, reef, hull, lantern, turret];
+  k.finishGuided(42500);
   return b.build();
 }

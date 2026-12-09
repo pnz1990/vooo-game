@@ -14,7 +14,7 @@ import {
   steelShutter,
 } from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
-import { paintSurface, paintSurfaceSky } from './art/sea';
+import { paintSeaClouds, paintSurface, paintSurfaceSky } from './art/sea';
 import { splitRuns } from './polyline';
 import { earthGeometry, factoryMaterial, ribbonGeometry, rockMaterial, type RockPalette } from './rock';
 import {
@@ -548,6 +548,13 @@ export class LevelView {
       const sky = new Sprite2D(canvasTexture(paintSurfaceSky()), skyW, 3000, { pivot: [0, 0] });
       sky.position.set(-2000, level.water + 24, 0.4);
       g.add(sky);
+      // clouds drift along low over the sea, above any dry land a swimmer climbs onto
+      const clouds = this.cache.get('sea-clouds', () => paintSeaClouds(3));
+      for (let x = -1024; x < level.length + 1024; x += 1024) {
+        const c = new Sprite2D(clouds, 1024, 256, { pivot: [0, 0] });
+        c.position.set(x, level.water + 90 + ((x / 1024) % 3) * 40, 0.405);
+        g.add(c);
+      }
     }
 
     // marshmallow cushions (squish when bounced on) and spring traps
