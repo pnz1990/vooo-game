@@ -626,6 +626,12 @@ body {
   gap: 16px;
 }
 
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .row.keys {
   font-size: 14px;
   opacity: 0.7;
@@ -901,7 +907,14 @@ input[type='checkbox'] {
   .heart { width: 26px; height: 24px; }
   .hearts-row { max-width: calc(6 * 29px); gap: 1px 3px; }
   .hud-col { gap: 5px; }
-  .panel { padding: 14px 18px; }
+  .panel { padding: 14px 18px; gap: 4px; }
+  .row { padding: 4px; }
+  /* the keyboard hint means nothing on a phone, and it would push the panel past the fold */
+  .row.keys { display: none; }
+  /* the three switches share one line on a landscape phone, so Back stays on screen */
+  .toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .toggles .row { justify-content: center; gap: 8px; font-size: 16px; }
+  .toggles input { flex: none; }
   .btn { font-size: 18px; padding: 9px 18px; }
   .btn.primary { font-size: 20px; }
   .logo-letter { height: 24vh; }

@@ -58,6 +58,16 @@ test('the world map fits a landscape phone and works by touch', async ({ page })
   // the card must leave Vooo visible: it covers less than half the screen
   const card = (await page.locator('[data-screen=map] .map-card').boundingBox())!;
   expect(card.height).toBeLessThan(vp.height * 0.5);
+  // Settings fits a landscape phone too: every switch and the Back button are on screen
+  await page.locator('[data-screen=map] .btn.tool[aria-label=Settings]').tap();
+  await expect(page.locator('[data-screen=settings]')).toBeVisible();
+  await page.waitForTimeout(500);
+  for (const sel of ['[data-set=muted]', '[data-set=haptics]', '[data-set=quality]', '.btn.ghost']) {
+    const b = (await page.locator(`[data-screen=settings] ${sel}`).first().boundingBox())!;
+    expect(b.y + b.height, `${sel} is below the fold`).toBeLessThanOrEqual(vp.height);
+  }
+  await page.locator('[data-screen=settings] .btn.ghost', { hasText: 'Back' }).tap();
+  await expect(page.locator('[data-screen=map]')).toBeVisible();
   // the next-world arrow on a locked world explains, and Play enters Berry Island
   await page.locator('[data-screen=map] .btn.nav[aria-label="Next world"]').tap();
   await expect(page.locator('.toast')).toBeVisible();
@@ -113,5 +123,37 @@ test('two fingers on the controls (walk + jump) and quick double taps cannot zoo
     };
   });
   expect(r).toEqual({ oneFingerAllowed: true, secondFingerBlocked: true, pinchMoveBlocked: true, tapEndOnControlsBlocked: true, gestureBlocked: true, scale: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('getting hit buzzes the phone, and the Vibration setting turns it off', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    const calls: number[] = [];
+    (window as unknown as { __buzz: number[] }).__buzz = calls;
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (ms: number) => (calls.push(ms), true) });
+  });
+  await boot(page);
+  await playFromMap(page, true);
+  await hold(page, 'right', 3);
+  const hit = () =>
+    page.evaluate(() => {
+      const w = window.__VOOO__!.game.world;
+      w.emit({ t: 'hurt', x: w.s.player.x, y: w.s.player.y, cause: 'enemy' } as never);
+      (window.__VOOO__!.game as any).handleEvents(w.events);
+      w.events.length = 0;
+      return (window as unknown as { __buzz: number[] }).__buzz.length;
+    });
+  expect(await hit()).toBe(1);
+  // untick Vibration in Settings and the next hit is silent
+  await page.evaluate(() => {
+    const cb = document.querySelector<HTMLInputElement>('[data-set=haptics]')!;
+    cb.checked = false;
+    cb.dispatchEvent(new Event('change'));
+  });
+  await page.waitForTimeout(100);
+  expect(await hit()).toBe(1);
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3') ?? '{}'));
+  expect(save.haptics).toBe(false);
   expect(errors).toEqual([]);
 });

@@ -25,6 +25,8 @@ export interface SaveData {
   music: number;
   sfx: number;
   muted: boolean;
+  /** Phone vibration and gamepad rumble. */
+  haptics: boolean;
   quality: 'high' | 'low';
   highScore: number;
 }
@@ -46,6 +48,7 @@ export function defaultSave(count: number): SaveData {
     music: 0.7,
     sfx: 0.9,
     muted: false,
+    haptics: true,
     quality: 'high',
     highScore: 0,
   };
@@ -80,6 +83,7 @@ export function loadSave(count: number, storage: Pick<Storage, 'getItem'> | null
     d.music = num(s.music, 0, 1, d.music);
     d.sfx = num(s.sfx, 0, 1, d.sfx);
     d.muted = s.muted === true;
+    d.haptics = s.haptics !== false;
     d.quality = s.quality === 'low' ? 'low' : 'high';
     d.highScore = num(s.highScore, 0, 1e9, 0);
   } catch {

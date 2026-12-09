@@ -54,6 +54,7 @@ export interface UiHandlers {
   setMusic(v: number): void;
   setSfx(v: number): void;
   setMuted(m: boolean): void;
+  setHaptics(on: boolean): void;
   setQuality(q: 'high' | 'low'): void;
   resetProgress(): void;
   uiSound(kind: 'move' | 'select' | 'back'): void;
@@ -250,8 +251,11 @@ export class UI {
         <h2>Settings</h2>
         <label class="row"><span>Music</span><input type="range" min="0" max="100" data-set="music"></label>
         <label class="row"><span>Sound effects</span><input type="range" min="0" max="100" data-set="sfx"></label>
-        <label class="row"><span>Mute everything</span><input type="checkbox" data-set="muted"></label>
-        <label class="row"><span>Fancy graphics</span><input type="checkbox" data-set="quality"></label>
+        <div class="toggles">
+          <label class="row"><span>Mute everything</span><input type="checkbox" data-set="muted"></label>
+          <label class="row"><span>Vibration</span><input type="checkbox" data-set="haptics"></label>
+          <label class="row"><span>Fancy graphics</span><input type="checkbox" data-set="quality"></label>
+        </div>
         <div class="row keys">Keys: arrows or WASD move, Space jumps, P pauses, M mutes</div>
       </div>`;
     const sp = s.querySelector('.panel')!;
@@ -259,10 +263,12 @@ export class UI {
     const sfx = s.querySelector<HTMLInputElement>('[data-set=sfx]')!;
     const muted = s.querySelector<HTMLInputElement>('[data-set=muted]')!;
     const quality = s.querySelector<HTMLInputElement>('[data-set=quality]')!;
+    const haptics = s.querySelector<HTMLInputElement>('[data-set=haptics]')!;
     music.addEventListener('input', () => this.on.setMusic(+music.value / 100));
     sfx.addEventListener('input', () => this.on.setSfx(+sfx.value / 100));
     sfx.addEventListener('change', () => this.on.uiSound('select'));
     muted.addEventListener('change', () => this.on.setMuted(muted.checked));
+    haptics.addEventListener('change', () => this.on.setHaptics(haptics.checked));
     quality.addEventListener('change', () => this.on.setQuality(quality.checked ? 'high' : 'low'));
     const reset = this.btn('Reset progress', 'ghost danger', () => {
       if (reset.dataset.armed) {
@@ -424,6 +430,7 @@ export class UI {
     el.querySelector<HTMLInputElement>('[data-set=sfx]')!.value = String(Math.round(s.sfx * 100));
     el.querySelector<HTMLInputElement>('[data-set=muted]')!.checked = s.muted;
     el.querySelector<HTMLInputElement>('[data-set=quality]')!.checked = s.quality === 'high';
+    el.querySelector<HTMLInputElement>('[data-set=haptics]')!.checked = s.haptics;
   }
 
   fillTitle(s: SaveData): void {

@@ -6,6 +6,7 @@ import type { InputFrame, SimEvent } from '../sim/types';
 import { NO_INPUT } from '../sim/types';
 import { GameRenderer } from '../render/renderer';
 import { AudioEngine, type MusicId, type Sfx } from '../audio/audio';
+import { Haptics } from './haptics';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
 import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
@@ -62,6 +63,7 @@ export class Game {
   readonly renderer: GameRenderer;
   readonly input: Input;
   readonly audio = new AudioEngine();
+  readonly haptics = new Haptics();
   readonly ui: UI;
   save: SaveData;
   world: World;
@@ -126,6 +128,11 @@ export class Game {
           this.audio.setMuted(m);
           writeSave(this.save);
         },
+        setHaptics: (on) => {
+          this.save.haptics = on;
+          this.haptics.enabled = on;
+          writeSave(this.save);
+        },
         setQuality: (q) => {
           this.save.quality = q;
           this.renderer.lowQuality = q === 'low';
@@ -133,7 +140,7 @@ export class Game {
           writeSave(this.save);
         },
         resetProgress: () => {
-          const keep = { music: this.save.music, sfx: this.save.sfx, muted: this.save.muted, quality: this.save.quality };
+          const keep = { music: this.save.music, sfx: this.save.sfx, muted: this.save.muted, haptics: this.save.haptics, quality: this.save.quality };
           this.save = { ...defaultSave(SAVE_SLOTS), ...keep };
           writeSave(this.save);
         },
@@ -144,6 +151,7 @@ export class Game {
     this.audio.setMusicVolume(this.save.music);
     this.audio.setSfxVolume(this.save.sfx);
     this.audio.setMuted(this.save.muted);
+    this.haptics.enabled = this.save.haptics;
     this.input.bindTouch(this.ui.touchRoot);
     this.input.onAnyInput = () => this.audio.unlock();
     window.addEventListener('pointerdown', (e) => {
@@ -510,6 +518,8 @@ export class Game {
   private handleEvents(events: SimEvent[]): void {
     if (!events.length) return;
     this.renderer.onEvents(events, this.world);
+    this.haptics.touch = this.input.lastDevice === 'touch';
+    this.haptics.play(events);
     const camX = this.renderer.cam.x;
     const half = this.renderer.viewW / 2;
     const pan = (x: number) => Math.max(-0.8, Math.min(0.8, (x - camX) / half));
