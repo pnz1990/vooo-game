@@ -629,3 +629,49 @@ export function paintPlankPlatform(w: number, seed: number): HTMLCanvasElement {
     }
   });
 }
+
+/** The same lily asleep: its stem bowed, its head hanging closed, petals grey and curled, leaves limp. */
+export function paintWiltedLily(): HTMLCanvasElement {
+  return paintWorld(170, 120, (ctx) => {
+    const cx = 85;
+    for (const side of [-1, 1]) {
+      const l = new Path2D();
+      l.moveTo(cx, 114);
+      l.quadraticCurveTo(cx + side * 26, 104, cx + side * 40, 116);
+      l.quadraticCurveTo(cx + side * 22, 116, cx, 116);
+      l.closePath();
+      shaded(ctx, l, cx, 104, cx + side * 40, 116, '#9a9a6a', '#6a6a44', '#3e3e2a');
+      stroke(ctx, l, 1);
+    }
+    // the stem bowing over
+    ctx.strokeStyle = '#5e6a3a';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, 116);
+    ctx.bezierCurveTo(cx - 2, 84, cx + 8, 62, cx + 24, 66);
+    ctx.stroke();
+    // the closed head hanging down: a few curled grey petals
+    ctx.save();
+    ctx.translate(cx + 25, 67);
+    ctx.rotate(0.25);
+    for (const [a, len, c] of [[-0.35, 26, '#8a8090'], [0.35, 26, '#8a8090'], [0, 30, '#a49aa8']] as [number, number, string][]) {
+      ctx.save();
+      ctx.rotate(a);
+      const p = new Path2D();
+      p.moveTo(0, 0);
+      p.bezierCurveTo(7, 8, 6, len * 0.8, 1, len);
+      p.bezierCurveTo(-5, len * 0.8, -7, 8, 0, 0);
+      p.closePath();
+      shaded(ctx, p, -6, 0, 6, len, '#c0b8c4', c, '#5a5260');
+      stroke(ctx, p, 1, 'rgba(50,40,50,0.7)');
+      ctx.restore();
+    }
+    ctx.restore();
+    // a dry curled tip and a fallen petal
+    ctx.fillStyle = '#8a7c70';
+    ctx.beginPath();
+    ctx.ellipse(cx + 46, 114, 6, 2, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}

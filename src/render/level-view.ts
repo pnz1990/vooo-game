@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRuneSeal, paintStoneLantern } from './art/concept-props';
+import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRuneSeal, paintStoneLantern, paintWiltedLily } from './art/concept-props';
 import {
   paintBurrow,
   paintMushroom,
@@ -181,7 +181,7 @@ export class LevelView {
   private swayers: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
   private glows: { s: Sprite2D; base: number; phase: number; needs?: number }[] = [];
   /** dormant flowers and vents: drooping and grey until their valve opens, then they spring up */
-  private sleepers: { s: Sprite2D; needs: number }[] = [];
+  private sleepers: { s: Sprite2D; needs: number; wilt?: Sprite2D }[] = [];
   private glowTex: THREE.Texture;
   private lanterns: { off: Sprite2D; on: Sprite2D; glow: Sprite2D; x: number; y: number; litT: number }[] = [];
   private container: { s: Sprite2D; glow: Sprite2D; rays: Sprite2D; shownT: number } | null = null;
@@ -695,7 +695,16 @@ export class LevelView {
       const s = new Sprite2D(flowerTex, 170, 120, { pivot: [0.5, 1 - 116 / 120] });
       s.position.set(u.x + u.w / 2, u.y + 2, 0.9);
       g.add(s);
-      if (u.needs !== undefined) this.sleepers.push({ s, needs: u.needs });
+      if (u.needs !== undefined) {
+        // in the meadow a sleeping flower is painted wilted, and blooms into the lily when woken
+        let wilt: Sprite2D | undefined;
+        if (t.id === 'meadow') {
+          wilt = new Sprite2D(this.cache.get('lily-wilted', paintWiltedLily), 170, 120, { pivot: [0.5, 1 - 116 / 120] });
+          wilt.position.set(u.x + u.w / 2, u.y + 2, 0.91);
+          g.add(wilt);
+        }
+        this.sleepers.push({ s, needs: u.needs, wilt });
+      }
       const col = new Sprite2D(this.glowTex, u.w * 1.6, 220, {
         additive: true,
         color: new THREE.Color(t.id === 'factory' ? '#fff0dc' : vent ? '#ffb070' : '#fff0b0').multiplyScalar(0.35),
@@ -1343,6 +1352,13 @@ export class LevelView {
       const u = t < 0 ? 0 : Math.min(1, t / 0.7);
       const pop = t < 0 ? 0 : Math.sin(Math.min(1, t / 0.7) * Math.PI) * 0.12 * Math.max(0, 1 - t);
       const sy = 0.62 + 0.38 * u + pop + (t < 0 ? 0.02 * Math.sin(time * 1.4) : 0);
+      if (sl.wilt) {
+        // the wilted flower gives way to the bloom, which springs up from small
+        sl.wilt.opacity = 1 - u;
+        sl.s.opacity = u;
+        sl.s.mesh.scale.set(170 * (1 + pop * 0.5), 120 * (0.5 + 0.5 * u + pop), 1);
+        continue;
+      }
       sl.s.mesh.scale.set(170 * (1 + pop * 0.5), 120 * sy, 1);
       const grey = 0.5 + 0.5 * u;
       sl.s.material.color.setRGB(grey, grey * 0.95 + 0.05 * u, grey * 0.9 + 0.1 * u + (1 - u) * 0.08);
