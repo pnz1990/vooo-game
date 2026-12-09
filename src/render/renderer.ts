@@ -65,9 +65,11 @@ const FinishShader = {
           float dist = length((vUv - L.xy) * vec2(uAspect, 1.0));
           lit = max(lit, L.w * (1.0 - smoothstep(L.z * 0.2, L.z, dist)));
         }
-        float self = smoothstep(0.45, 0.95, dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)));
+        // (the concept painting's deep is dark but legible: the slate shapes read faintly, and every
+        // living light carries)
+        float self = smoothstep(0.28, 0.8, dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)));
         float keep = max(lit, self);
-        col *= mix(1.0, 0.06 + 0.94 * keep, uDark);
+        col *= mix(1.0, 0.16 + 0.84 * keep, uDark);
       }
       vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
       float v = smoothstep(0.45, 1.25, length(d));

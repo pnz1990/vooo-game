@@ -1721,11 +1721,44 @@ export const jungleWoodsLayers = (): LayerArt[] => woodsLayers(JUNGLE);
 
 // ============================================================================ Challenger Deep
 const DEEP = {
-  haze: '#06163a',
-  rock: { lit: '#2a4a7a', base: '#0e1c3e', dark: '#02060f', rim: '#5ae8ff' } as Pal,
-  silt: { lit: '#2a3a6a', base: '#121c3a', dark: '#030612', rim: '#6af0ff' } as Pal,
+  // dark slate, teal-grey rather than royal blue, as in the concept painting: the glow is the colour
+  haze: '#0a1e28',
+  rock: { lit: '#3a5660', base: '#16262e', dark: '#03080c', rim: '#5ae8ff' } as Pal,
+  silt: { lit: '#34484e', base: '#162228', dark: '#04080a', rim: '#6af0ff' } as Pal,
   glow: ['#5af8ff', '#8ab0ff', '#c88aff'],
 };
+
+/** A hydrothermal vent: a knobbly chimney of dark rock breathing a plume of grey smoke. */
+function vent(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, P: Pal): void {
+  const w0 = h * 0.28;
+  const w1 = h * 0.1;
+  const p = new Path2D();
+  p.moveTo(x - w0, ground);
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6;
+    p.lineTo(x - (w0 + (w1 - w0) * t) - rng() * 6, ground - h * t);
+  }
+  p.lineTo(x + w1, ground - h);
+  for (let i = 5; i >= 0; i--) {
+    const t = i / 6;
+    p.lineTo(x + (w0 + (w1 - w0) * t) + rng() * 6, ground - h * t);
+  }
+  p.closePath();
+  paintShape(ctx, p, { top: P.base, bottom: P.dark, y0: ground - h, y1: ground, x0: x - w0, x1: x + w0, rim: P.rim, rimWidth: 2, rimAlpha: 0.25 });
+  // the plume: grey puffs widening as they rise, a faint warm glow at the mouth
+  glow(ctx, x, ground - h, w1 * 2.5, '#ff8a5a', 0.25);
+  for (let i = 0; i < 9; i++) {
+    const t = i / 9;
+    const r = w1 * (1 + t * 3.5);
+    const px = x + Math.sin(t * 4 + rng()) * w1 * t * 2;
+    const py = ground - h - t * h * 1.4;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, `rgba(120,140,150,${0.35 * (1 - t)})`);
+    g.addColorStop(1, 'rgba(120,140,150,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+}
 
 /** Bioluminescent specks scattered over a region: tiny cyan lights with soft halos. */
 function specks(ctx: Ctx, w: number, y0: number, y1: number, n: number, rng: () => number, size = 1.6): void {
@@ -1847,14 +1880,15 @@ export function deepLayers(): LayerArt[] {
       h: 700,
       baseY: -60,
       parallax: 0.09,
+      cover: true,
       haze: 0.45,
       scale: 0.6,
       paint(ctx, w, h, pal) {
         const rng = makeRng(931);
         const rock = pal(DEEP.rock);
-        const arch = archPath(w * 0.62, h + 10, 520, 420, 80, makeRng(932));
-        paintShape(ctx, arch, { top: rock.base, bottom: rock.dark, y0: h - 420, y1: h, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 4, rimAlpha: 0.3 });
-        const f = skyline(w, h - 120, 110, 4, 933);
+        const arch = archPath(w * 0.62, 360, 520, 300, 80, makeRng(932));
+        paintShape(ctx, arch, { top: rock.base, bottom: rock.dark, y0: 60, y1: 360, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 4, rimAlpha: 0.3 });
+        const f = skyline(w, 340, 80, 4, 933);
         paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.base, bottom: rock.dark, y0: h - 240, y1: h, tex, texAlpha: 0.3, rim: rock.rim, rimWidth: 4, rimAlpha: 0.35 });
         specks(ctx, w, h * 0.5, h, 90, rng, 1.4);
         for (let i = 0; i < 5; i++) {
@@ -1872,18 +1906,24 @@ export function deepLayers(): LayerArt[] {
       h: 560,
       baseY: -40,
       parallax: 0.2,
+      cover: true,
       haze: 0.2,
       scale: 0.75,
       paint(ctx, w, h, pal) {
         const rng = makeRng(951);
         const rock = pal(DEEP.rock);
-        const f = skyline(w, h - 140, 90, 4, 952);
+        // (hung from the top of the view: the shelf sits just above the level's own ground)
+        const f = skyline(w, 330, 50, 4, 952);
         paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: rock.dark, y0: h - 240, y1: h, tex, texAlpha: 0.4, rim: rock.rim, rimWidth: 4, rimAlpha: 0.5 });
-        for (let i = 0; i < 16; i++) {
+        // smoking vent chimneys, as in the concept painting
+        for (const [u, vh] of [[0.12, 150], [0.47, 200], [0.8, 120]] as const) {
+          wrap(w, u * w, 200, (xx) => vent(ctx, xx, f(xx) + 10, vh, makeRng(Math.round(u * 977)), rock));
+        }
+        for (let i = 0; i < 12; i++) {
           const x = rng() * w;
           const seed = 960 + i;
-          const size = 40 + rng() * 50;
-          wrap(w, x, size, (xx) => tubeWorms(ctx, xx, f(xx) + 8, size, makeRng(seed), DEEP.glow[seed % 3]));
+          const size = 70 + rng() * 60;
+          wrap(w, x, size * 1.5, (xx) => tubeWorms(ctx, xx, f(xx) + 8, size, makeRng(seed), DEEP.glow[seed % 3]));
         }
         for (let i = 0; i < 4; i++) jelly(ctx, rng() * w, h * (0.1 + rng() * 0.3), 22 + rng() * 12, DEEP.glow[(i + 1) % 3], rng);
       },
@@ -1920,13 +1960,15 @@ export function deepLayers(): LayerArt[] {
 
 const RIFT = {
   haze: '#ffe8cc',
-  isle: { lit: '#fff6e4', base: '#e8caa4', dark: '#a8847a', rim: '#ffffff' } as Pal,
-  grass: { lit: '#fffad0', base: '#e4e8a8', dark: '#9aa884', rim: '#ffffff' } as Pal,
-  leaf: { lit: '#fff4c4', base: '#f4c8b8', dark: '#b08a98', rim: '#ffffff' } as Pal,
-  bark: { lit: '#f4e0d0', base: '#c4a49a', dark: '#6a5060', rim: '#fff8ec' } as Pal,
+  // (as in the concept painting: sunlit grey-tan stone under green moss, and every memory in
+  // its own true colours, not faded pastel)
+  isle: { lit: '#ece0c8', base: '#a89880', dark: '#544a44', rim: '#fff8e8' } as Pal,
+  grass: { lit: '#e4f4a8', base: '#94bc62', dark: '#4a6a3a', rim: '#fffce0' } as Pal,
+  leaf: { lit: '#c8f080', base: '#5aa048', dark: '#24502c', rim: '#f4ffd0' } as Pal,
+  bark: { lit: '#c8a080', base: '#7a5a40', dark: '#3a281e', rim: '#fff0dc' } as Pal,
   cloud: { lit: '#ffffff', base: '#fff4e8', dark: '#f0d4c8', rim: '#ffffff' } as Pal,
   // a soft pastel for each world it remembers
-  tints: ['#ffb4b4', '#ffc8a0', '#ffd0ec', '#c8dcff', '#ffe490', '#d8b8ff', '#f4c0ff', '#ffffff', '#a8f0e8', '#a8c8ff'],
+  tints: ['#e8404a', '#f06a2a', '#ff8ac0', '#8ac0f8', '#8aa84a', '#9a5ad8', '#f08ad8', '#ffffff', '#f07a8a', '#5a8ae8'],
 };
 
 /** A floating island: a flat grassy top over a rocky underside that tapers to a point. */
@@ -1940,6 +1982,23 @@ function isle(ctx: Ctx, x: number, top: number, w: number, rng: () => number, P:
   p.bezierCurveTo(x - w * 0.15, top + depth * 0.7, x - w * 0.42, top + depth * 0.4, x - w / 2, top);
   p.closePath();
   paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: top, y1: top + depth, x0: x - w, x1: x + w, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 3, rimAlpha: 0.6 });
+  // roots and vines dangling from the underside, as in the concept painting
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const u = (i + 0.5) / 5 - 0.5;
+    const rx = x + u * w * 0.7;
+    const ry = top + depth * (0.3 + (0.5 - Math.abs(u)) * 0.9);
+    const len = depth * (0.25 + rng() * 0.35);
+    ctx.strokeStyle = i % 2 ? '#6a8a3a' : '#5a3e2a';
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = Math.max(1.5, w * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.bezierCurveTo(rx + w * 0.04, ry + len * 0.35, rx - w * 0.04, ry + len * 0.7, rx + (rng() - 0.5) * w * 0.05, ry + len);
+    ctx.stroke();
+  }
+  ctx.restore();
   // a cap of turf with light catching it
   const g = new Path2D();
   g.moveTo(x - w / 2 - 4, top + 2);
@@ -1953,7 +2012,7 @@ function isle(ctx: Ctx, x: number, top: number, w: number, rng: () => number, P:
 
 /** A small, soft landmark from one of the worlds Vooo crossed, standing on an island top. */
 function memento(ctx: Ctx, kind: number, x: number, ground: number, s: number, rng: () => number, tint: string, tex: HTMLCanvasElement): void {
-  const T: Pal = { lit: mix(tint, '#ffffff', 0.55), base: tint, dark: mix(tint, '#6a5060', 0.5), rim: '#ffffff' };
+  const T: Pal = { lit: mix(tint, '#ffffff', 0.3), base: tint, dark: mix(tint, '#3a2830', 0.45), rim: '#ffffff' };
   switch (kind % 10) {
     case 0: {
       // Berry Island: a round tree heavy with berries
@@ -2062,7 +2121,7 @@ export function riftLayers(): LayerArt[] {
       h: 620,
       baseY: 40,
       parallax: 0.07,
-      haze: 0.4,
+      haze: 0.24,
       scale: 0.55,
       paint(ctx, w, h, pal) {
         const rng = makeRng(1031);
@@ -2076,7 +2135,7 @@ export function riftLayers(): LayerArt[] {
           wrap(w, x, iw, (xx) => {
             const r = makeRng(seed);
             isle(ctx, xx, top, iw, r, P, G, tex);
-            memento(ctx, i * 3, xx, top - 2, 0.6, r, mix(RIFT.tints[(i * 3) % 10], RIFT.haze, 0.35), tex);
+            memento(ctx, i * 3, xx, top - 2, 0.6, r, mix(RIFT.tints[(i * 3) % 10], RIFT.haze, 0.15), tex);
           });
         }
       },
@@ -2087,7 +2146,7 @@ export function riftLayers(): LayerArt[] {
       h: 640,
       baseY: 60,
       parallax: 0.16,
-      haze: 0.22,
+      haze: 0.1,
       scale: 0.7,
       paint(ctx, w, h, pal) {
         const rng = makeRng(1061);
@@ -2100,7 +2159,7 @@ export function riftLayers(): LayerArt[] {
           const seed = 1070 + i;
           wrap(w, x, iw, (xx) => {
             const r = makeRng(seed);
-            if (i % 2 === 0) waterfall(ctx, xx + iw * 0.3, top + 6, h, 14, r, '#fffaf0', 0.55);
+            if (i % 3 !== 1) waterfall(ctx, xx + iw * 0.3, top + 6, h, 16, r, '#ffe49a', 0.75);
             isle(ctx, xx, top, iw, r, P, G, tex);
             memento(ctx, i * 3 + 1, xx - iw * 0.15, top - 2, 0.85, r, RIFT.tints[(i * 3 + 1) % 10], tex);
             memento(ctx, i * 3 + 2, xx + iw * 0.2, top - 2, 0.7, r, RIFT.tints[(i * 3 + 2) % 10], tex);

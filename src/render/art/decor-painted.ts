@@ -92,8 +92,8 @@ const PALETTES: Record<string, DecorPalette> = {
   },
   deep: {
     leaf: { lit: '#8afaf0', base: '#1a7a8a', dark: '#04203a', rim: '#c8ffff' },
-    bark: { lit: '#3a5a8a', base: '#14244a', dark: '#02060f', rim: '#5af0ff' },
-    stone: { lit: '#3a5a8a', base: '#14244a', dark: '#02060f', rim: '#5af0ff' },
+    bark: { lit: '#4a6670', base: '#1a2a32', dark: '#03080c', rim: '#5af0ff' },
+    stone: { lit: '#4a6670', base: '#1a2a32', dark: '#03080c', rim: '#5af0ff' },
     berry: '#5af8ff',
     berryGlow: '#8af8ff',
     cap: '#5af8ff',

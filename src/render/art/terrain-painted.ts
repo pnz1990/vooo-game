@@ -60,13 +60,14 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
   },
   deep: {
-    rock: { lit: '#3a5a8a', base: '#14244a', dark: '#02060f', rim: '#5af0ff' },
+    rock: { lit: '#4a6670', base: '#1a2a32', dark: '#03080c', rim: '#5af0ff' },
     moss: { lit: '#8afaf0', base: '#2a9aa8', dark: '#0a2a48', rim: '#c8ffff' },
     sparks: ['#5af8ff', '#8ab0ff', '#c88aff'],
   },
   rift: {
-    rock: { lit: '#fff4e0', base: '#e0c09c', dark: '#8a6a6a', rim: '#ffffff' },
-    moss: { lit: '#fff8c8', base: '#d8e0a0', dark: '#8a9a78', rim: '#ffffff' },
+    // grey-tan stone under green moss, as in the concept painting
+    rock: { lit: '#e4d8c4', base: '#9a8c7c', dark: '#463c38', rim: '#fff8e8' },
+    moss: { lit: '#e4f4a8', base: '#9cc068', dark: '#55753e', rim: '#fffce0' },
     sparks: ['#ffe8a0', '#ffd0e0', '#d8f0ff'],
   },
   bay: {

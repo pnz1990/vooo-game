@@ -128,15 +128,15 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
             }
           }
         };
-        // in the Memory Rift the same ferns are a faded memory: warm, pale, lit from behind
+        // in the Memory Rift the same ferns, a softer sunlit green
         const dream = id === 'rift';
-        ctx.fillStyle = ctx.strokeStyle = dream ? '#a08a86' : '#1c3016';
+        ctx.fillStyle = ctx.strokeStyle = dream ? '#4a5a34' : '#1c3016';
         plants(true);
         ctx.save();
         ctx.translate(0, -4);
         ctx.globalAlpha = 0.85;
         ctx.globalCompositeOperation = 'source-atop';
-        ctx.fillStyle = ctx.strokeStyle = dream ? '#dcc8b0' : '#3e6a2a';
+        ctx.fillStyle = ctx.strokeStyle = dream ? '#7a9a4a' : '#3e6a2a';
         plants(false);
         ctx.restore();
         break;
