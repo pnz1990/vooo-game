@@ -412,3 +412,24 @@ test('?fps shows a live frame-rate readout for checking real devices; without it
   await expect(meter).toHaveText(/^\d+ fps · worst \d+ ms · res \d+% \(\d+x\d+\) · .+/, { timeout: 15_000 });
   expect(errors).toEqual([]);
 });
+
+test('the title shows the painted vista from the concept art, at the size of the screen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const v = await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.title .vista')!;
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let opaque = 0;
+    const colours = new Set<number>();
+    for (let i = 0; i < d.length; i += 4 * 997) {
+      if (d[i + 3] === 255) opaque++;
+      colours.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4));
+    }
+    return { w: c.width, h: c.height, cssW: innerWidth, opaque, samples: Math.ceil(d.length / (4 * 997)), colours: colours.size, visible: getComputedStyle(c).display !== 'none' };
+  });
+  expect(v.visible).toBe(true);
+  expect(v.w).toBeGreaterThanOrEqual(v.cssW);
+  expect(v.opaque / v.samples, 'covers the screen').toBeGreaterThan(0.99);
+  expect(v.colours, 'a painting, not a flat fill').toBeGreaterThan(60);
+  expect(errors).toEqual([]);
+});

@@ -9,6 +9,7 @@ import { maxHearts } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHudHeart } from '../render/art/props';
+import { paintVista } from '../render/art/scenes';
 
 export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'ending' | 'none';
 
@@ -187,6 +188,14 @@ export class UI {
       </div>`;
     const logo = t.querySelector('.logo')!;
     ['V', 'O', 'O', 'O'].forEach((ch, i) => logo.append(paintLogoLetter(ch, i === 0)));
+    // the painted vista behind the title, from the concept painting (repainted when the size changes)
+    this.vista = h('canvas', 'vista') as HTMLCanvasElement;
+    this.vista.setAttribute('aria-hidden', 'true');
+    t.prepend(this.vista);
+    window.addEventListener('resize', () => {
+      clearTimeout(this.vistaTimer);
+      this.vistaTimer = window.setTimeout(() => this.paintVista(), 200);
+    });
     const tm = h('div', 'menu');
     const playBtn = this.btn('Start adventure', 'primary', () => this.on.play());
     playBtn.dataset.role = 'play';
@@ -381,9 +390,34 @@ export class UI {
     (m as unknown as { _t?: number })._t = window.setTimeout(() => m.classList.add('hidden'), 6000);
   }
 
+  private vista!: HTMLCanvasElement;
+  private vistaKey = '';
+  private vistaTimer = 0;
+
+  /** Paint the title vista at the screen's size, if the title is showing and the size changed. */
+  private paintVista(): void {
+    if (this.current !== 'title') return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.round(window.innerWidth * dpr);
+    const hgt = Math.round(window.innerHeight * dpr);
+    const key = w + 'x' + hgt;
+    if (key === this.vistaKey) return;
+    this.vistaKey = key;
+    // (decoration: a failure here must never stop the game from starting)
+    try {
+      const src = paintVista(w, hgt);
+      this.vista.width = w;
+      this.vista.height = hgt;
+      this.vista.getContext('2d')!.drawImage(src, 0, 0);
+    } catch (e) {
+      console.warn('title vista', e);
+    }
+  }
+
   show(id: ScreenId): void {
     for (const [k, el] of this.screens) el.classList.toggle('hidden', k !== id);
     this.current = id;
+    if (id === 'title') this.paintVista();
     const el = this.screens.get(id);
     if (el && id === 'map') {
       // the map is driven by arrows/Enter; only its Play button takes focus, never a toolbar icon

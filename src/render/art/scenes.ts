@@ -2201,3 +2201,236 @@ export function riftLayers(): LayerArt[] {
   ];
   return build(L, RIFT.haze);
 }
+
+// ------------------------------------------------------------------ the title vista
+
+/** A soft cloud: overlapping puffs, lit warm on top and shaded peach below. */
+function cloudBank(ctx: Ctx, x: number, y: number, w: number, h: number, rng: () => number, lit: string, shade: string, alpha = 1): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < 14; i++) {
+    const px = x + (rng() - 0.5) * w;
+    const py = y + (rng() - 0.5) * h * 0.5;
+    const r = h * (0.35 + rng() * 0.45);
+    // (soft, flattened puffs: lit on top, melting into the next)
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(1.5, 0.8);
+    ctx.translate(-px, -py);
+    const g = ctx.createRadialGradient(px, py - r * 0.35, r * 0.1, px, py, r);
+    g.addColorStop(0, lit);
+    g.addColorStop(0.45, mix(lit, shade, 0.4));
+    g.addColorStop(1, mix(shade, lit, 0.1).replace('rgb(', 'rgba(').replace(')', ',0)'));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Vooo seen from behind, standing on the hill, cape blown out to the side by the wind. */
+function heroFromBehind(ctx: Ctx, x: number, feet: number, s: number): void {
+  ctx.save();
+  ctx.translate(x, feet);
+  ctx.scale(s, s);
+  ctx.lineJoin = 'round';
+  const ink = '#2a1a12';
+  const fill = (p: Path2D, a: string, b: string, y0: number, y1: number) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    ctx.fillStyle = g;
+    ctx.fill(p);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke(p);
+  };
+  // shadow on the grass
+  ctx.fillStyle = 'rgba(40,60,20,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 52, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // boots and legs
+  for (const side of [-1, 1]) {
+    const leg = new Path2D();
+    leg.moveTo(side * 6, -92);
+    leg.lineTo(side * 26, -92);
+    leg.lineTo(side * 24, -38);
+    leg.lineTo(side * 8, -38);
+    leg.closePath();
+    fill(leg, '#6a4a32', '#4a321e', -92, -38);
+    const boot = new Path2D();
+    boot.moveTo(side * 6, -42);
+    boot.lineTo(side * 27, -44);
+    boot.lineTo(side * 29, -4);
+    boot.quadraticCurveTo(side * 30, 2, side * 22, 2);
+    boot.lineTo(side * 6, 2);
+    boot.closePath();
+    fill(boot, '#a8683a', '#5a3418', -44, 2);
+  }
+  // tunic
+  const tunic = new Path2D();
+  tunic.moveTo(-30, -150);
+  tunic.lineTo(30, -150);
+  tunic.lineTo(38, -84);
+  tunic.lineTo(-38, -84);
+  tunic.closePath();
+  fill(tunic, '#d0a050', '#9a6a28', -150, -84);
+  // belt and pouch
+  ctx.fillStyle = '#5a3a1e';
+  ctx.fillRect(-33, -112, 66, 8);
+  const pouch = new Path2D();
+  pouch.roundRect(8, -110, 18, 20, 4);
+  fill(pouch, '#8a5a30', '#5a3a1e', -110, -90);
+  // arms in white sleeves and brown gloves
+  for (const side of [-1, 1]) {
+    const arm = new Path2D();
+    arm.moveTo(side * 28, -150);
+    arm.quadraticCurveTo(side * 44, -130, side * 42, -104);
+    arm.lineTo(side * 32, -102);
+    arm.quadraticCurveTo(side * 32, -128, side * 22, -144);
+    arm.closePath();
+    fill(arm, '#f0ece0', '#c8c0b0', -150, -102);
+    const glove = new Path2D();
+    glove.ellipse(side * 38, -96, 9, 11, 0, 0, Math.PI * 2);
+    fill(glove, '#8a5a30', '#5a3a1e', -106, -86);
+  }
+  // the cape, blown out to the left in the wind
+  const cape = new Path2D();
+  cape.moveTo(-26, -160);
+  cape.quadraticCurveTo(-70, -140, -120, -96);
+  cape.quadraticCurveTo(-104, -90, -96, -78);
+  cape.quadraticCurveTo(-74, -84, -60, -70);
+  cape.quadraticCurveTo(-30, -90, 2, -86);
+  cape.quadraticCurveTo(22, -110, 28, -160);
+  cape.closePath();
+  fill(cape, '#4a9a3a', '#24602a', -160, -70);
+  // folds catching the light
+  ctx.save();
+  ctx.clip(cape);
+  ctx.strokeStyle = 'rgba(160,230,120,0.45)';
+  ctx.lineWidth = 3;
+  for (const [x0, y0, x1, y1] of [[-14, -150, -70, -96], [0, -140, -40, -84], [-30, -150, -100, -100]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + 8, (y0 + y1) / 2, x1, y1);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // hood, its point flicking to the left
+  const hood = new Path2D();
+  hood.moveTo(-28, -158);
+  hood.quadraticCurveTo(-34, -200, -4, -214);
+  hood.quadraticCurveTo(-30, -226, -62, -214);
+  hood.quadraticCurveTo(-36, -222, -18, -232);
+  hood.quadraticCurveTo(30, -236, 30, -190);
+  hood.quadraticCurveTo(32, -170, 26, -158);
+  hood.closePath();
+  fill(hood, '#5aaa48', '#2a6a2c', -236, -158);
+  // a tuft of brown hair at the side of the hood
+  ctx.fillStyle = '#7a4a22';
+  ctx.beginPath();
+  ctx.ellipse(26, -196, 5, 9, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** The title vista, from the concept painting: Vooo on a grassy hill at sunset, looking out over
+ * floating islands that each carry one of the worlds, in a sea of golden cloud. */
+export function paintVista(cw: number, ch: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(cw));
+  c.height = Math.max(1, Math.round(ch));
+  const ctx = c.getContext('2d')!;
+  // design space 1600 x 900, covering the canvas; on wide screens the sky is cropped, never Vooo
+  const k = Math.max(cw / 1600, ch / 900);
+  ctx.translate((cw - 1600 * k) / 2, ch - 900 * k);
+  ctx.scale(k, k);
+  const W = 1600;
+  const H = 900;
+  const rng = makeRng(4242);
+  const tex = noiseTexture(256, 6, 17, 4, 1.2);
+  // sky: lavender above, peach, then gold at the sun
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#a89ccc');
+  sky.addColorStop(0.28, '#e8b4b0');
+  sky.addColorStop(0.45, '#ffd8a8');
+  sky.addColorStop(0.6, '#ffe8b8');
+  sky.addColorStop(1, '#f8d0a0');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  glow(ctx, W * 0.5, H * 0.44, 420, '#fff0c0', 0.9);
+  glow(ctx, W * 0.5, H * 0.44, 120, '#fffbe8', 1);
+  // high clouds and the cloud sea
+  for (let i = 0; i < 6; i++) cloudBank(ctx, W * (0.08 + i * 0.17), H * (0.1 + rng() * 0.12), 260, 70, rng, '#ffe8d8', '#d8a0a8', 0.8);
+  for (let i = 0; i < 9; i++) cloudBank(ctx, W * (i / 8), H * 0.5, 280, 80, rng, '#fff0d0', '#f0b898', 0.9);
+  // the islands, each carrying a world
+  const P: Pal = { lit: '#ecdcc0', base: '#a88c70', dark: '#584238', rim: '#fff4e0' };
+  const G: Pal = { lit: '#d8f098', base: '#84b450', dark: '#3e6a2e', rim: '#fffce0' };
+  const island = (x: number, top: number, w: number, kinds: [number, number, number, string][], fall = false) => {
+    const r = makeRng(Math.round(x * 7 + top));
+    if (fall) waterfall(ctx, x + w * 0.28, top + 8, top + w * 1.6, 18, r, '#ffe49a', 0.85);
+    isle(ctx, x, top, w, r, P, G, tex);
+    for (const [kind, dx, sc, tint] of kinds) memento(ctx, kind, x + dx * w, top - 2, sc, r, tint, tex);
+  };
+  island(W * 0.36, H * 0.4, 180, [[2, -0.1, 1.5, '#ff9ac8'], [4, 0.32, 1.0, '#9a9a8a']], true);
+  island(W * 0.22, H * 0.36, 210, [[1, 0.3, 1.3, '#e86a3a']]);
+  island(W * 0.12, H * 0.33, 230, [[0, -0.05, 1.9, '#e8404a']], true);
+  island(W * 0.42, H * 0.67, 70, [[0, 0, 0.5, '#e8404a']]);
+  island(W * 0.6, H * 0.62, 110, [[8, 0, 1.2, '#c89ae8']]);
+  island(W * 0.68, H * 0.38, 190, [[5, -0.2, 1.4, '#9a5ad8'], [3, 0.2, 1.6, '#c8d8ff']], true);
+  island(W * 0.82, H * 0.35, 220, [[7, -0.1, 1.8, '#ffffff'], [7, 0.25, 1.2, '#ffffff']]);
+  island(W * 0.9, H * 0.5, 230, [[8, -0.2, 1.6, '#ff7a6a'], [8, 0.15, 1.3, '#ffb060'], [6, 0.32, 1.0, '#b8e8f0']]);
+  // nearer clouds wrapping the island roots
+  for (let i = 0; i < 10; i++) cloudBank(ctx, W * (i / 9), H * 0.7 + rng() * 40, 300, 110, rng, '#fff4e0', '#f0c0a0', 0.95);
+  // the hill, with flowers and stones
+  const hill = new Path2D();
+  hill.moveTo(0, H * 0.74);
+  hill.quadraticCurveTo(W * 0.3, H * 0.69, W * 0.55, H * 0.72);
+  hill.quadraticCurveTo(W * 0.8, H * 0.75, W, H * 0.71);
+  hill.lineTo(W, H);
+  hill.lineTo(0, H);
+  hill.closePath();
+  paintShape(ctx, hill, { top: '#a8d860', bottom: '#4a8a30', y0: H * 0.68, y1: H, tex, texAlpha: 0.25, rim: '#f4ffb0', rimWidth: 4, rimAlpha: 0.7 });
+  // grass blades along the brow
+  ctx.strokeStyle = '#5a9a34';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 260; i++) {
+    const gx = rng() * W;
+    const gy = H * 0.72 + rng() * H * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx + (rng() - 0.5) * 8, gy - 8 - rng() * 14);
+    ctx.stroke();
+  }
+  for (const [sx, sy, sr] of [[0.3, 0.82, 60], [0.7, 0.8, 50], [0.86, 0.93, 80], [0.08, 0.97, 50]] as const) {
+    const st = blobPath(W * sx, H * sy, sr, sr * 0.55, makeRng(Math.round(sx * 100)), 0.12, 10);
+    paintShape(ctx, st, { top: '#d8d4c8', bottom: '#7a7468', y0: H * sy - sr * 0.55, y1: H * sy + sr * 0.55, tex, texAlpha: 0.3, rim: '#ffffff', rimWidth: 2, rimAlpha: 0.6 });
+  }
+  const flowers = ['#ffffff', '#ffd84a', '#ff9ab8', '#ff7a4a'];
+  for (let i = 0; i < 70; i++) {
+    const fx = rng() * W;
+    const fy = H * 0.76 + rng() * H * 0.24;
+    ctx.fillStyle = flowers[i % 4];
+    for (let p = 0; p < 5; p++) {
+      ctx.beginPath();
+      ctx.arc(fx + Math.cos(p * 1.26) * 4, fy + Math.sin(p * 1.26) * 4, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffcc33';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // petals on the wind
+  for (let i = 0; i < 26; i++) {
+    ctx.fillStyle = i % 2 ? '#ffc8d8' : '#fff0f4';
+    ctx.beginPath();
+    ctx.ellipse(rng() * W, rng() * H * 0.8, 6, 3, rng() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  heroFromBehind(ctx, W * 0.5, H * 0.95, 1.35);
+  return c;
+}
