@@ -1,0 +1,80 @@
+# Phase 10 polish: checklist and evidence
+
+goal.txt Phase 10 lists eleven areas. Each one below says what is in the game and how it is proven.
+"e2e" means a Playwright test in `tests/e2e` (real Chromium, production build); "unit" means Vitest in
+`tests/unit`. The full suite runs before every push.
+
+## Animation
+- Vooo: a rigged, painted body with run and walk cycles, squash and stretch on jumps and landings,
+  blinking, breathing, a lean into speed, a breaststroke and flutter kick when swimming, a knockback
+  pose, a simulated cloth cape, and a hop with both arms up at the goal.
+- Enemies and bosses: painted after the user's enemy and boss sheets, each with idle, attack, hurt and
+  defeated faces and poses.
+- Proof: inspected in screenshots during the reference-match loops; the solver tapes play every level
+  in the browser (e2e `tapes.spec.ts`).
+
+## Audio
+- A composed theme for each of the ten worlds plus title, boss and victory music (`src/audio/music`),
+  and synthesized sound effects for every game event, panned to where they happen.
+- Proof: e2e "music and sound effects really play" reads a real signal on the final mix and checks
+  the track changes per screen; unit `audio.test.ts` plays a full loop of every song and fires every
+  sound effect.
+
+## Visual effects
+- Particle dust, stars, juice splashes, rings, flashes, fireballs and glows for every event
+  (`src/render/fx.ts`); per-world atmosphere: light rays, caustics, mist, bokeh, embers.
+- Proof: screenshots in the reference-match loops; e2e checks frames are not blank.
+
+## Gameplay feedback
+- Hit-stop, screen shake and a camera punch on big hits; combo popups; a red flash when hurt.
+- Phone vibration and gamepad rumble for hits, stomps, heavy landings and boss moments, with a
+  Vibration switch in Settings.
+- Proof: unit `haptics.test.ts`; e2e "getting hit buzzes the phone, and the Vibration setting turns it off".
+
+## Camera
+- Smooth follow with lookahead in the running direction; arenas frame the whole boss fight. Vooo sits
+  a little below the middle on any route, high or low, and the view leans down ahead of a fall.
+- Proof: e2e "the camera frames Vooo the same way on a high route as on the ground".
+
+## Performance
+- Measured on the production build, per level: load 320-860 ms, 55-72 draw calls, 0.6-2.2 ms of
+  JavaScript per frame. Textures and shaders are uploaded while the level fades in, so nothing
+  hitches mid-level.
+- GPU memory leaks fixed: the backdrop layers and the hero's cape were left behind on every level load.
+- Proof: e2e "replaying levels does not leak GPU memory" (fails without the fix: 172 -> 188 textures).
+
+## UI
+- Title, world map, pause, settings, how-to-play, results, knocked-out and victory screens, all with
+  keyboard, gamepad and touch.
+- Every panel fits a landscape phone without scrolling. On touch screens, How to play explains the
+  on-screen buttons. Portrait phones are asked to turn sideways.
+- Proof: e2e mobile tests check that the Settings and How to play controls and the Continue button
+  are inside the viewport.
+
+## Progression
+- Worlds open one by one on the overworld map; Heart Containers from bosses; the Slingshot, Wind
+  Boots and Protection Bubble from chests open new routes; Star Seeds and memories to collect.
+- Proof: e2e "completing a level opens the next world on the map"; e2e map tests for locked
+  worlds; unit gameplay tests for items and containers; e2e "the Memory Rift ends the journey".
+
+## Save/load reliability
+- Progress and settings are validated field by field on load; a corrupted save falls back safely.
+  Writes are guarded against private mode and full storage.
+- Resume after a reload: each checkpoint lantern snapshots the level, so a dropped tab comes back at
+  the lantern with all progress. Snapshots only apply to the build and level layout that wrote them.
+- Proof: e2e "a corrupted save never breaks the game"; unit `save.test.ts`; unit `resume.test.ts`
+  (a resumed solver run ends byte-identical to an uninterrupted one in levels 1, 6 and 9); e2e
+  "a reload mid-level brings Vooo back at the last lantern".
+
+## Level transitions
+- Fades between title, map and levels; textures are pre-uploaded during the fade; Vooo walks the map
+  path to the next world; region banners name each area as you enter it.
+- Proof: e2e "Vooo walks the map path to an opened world"; e2e flow tests.
+
+## Overall consistency
+- One art direction across all ten worlds, matched to the user's concept paintings (levels 1-5)
+  and enemy, boss, prop and hero sheets. The hero's name is spelled Vooo everywhere, and the design
+  doc describes the hero as the sheet draws him.
+- Levels 6-10 have no concept paintings. They were critiqued against goal.txt's checklist instead,
+  and fixed: camera framing, black stubble on glowing cave floors, the candy caverns' tiled back
+  wall, and the Memory Rift's off-palette foreground.

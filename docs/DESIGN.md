@@ -6,9 +6,9 @@ is the brief it answers.
 
 ## Vooo
 
-The established design stays: a small superhero in a blue mask and suit with a gold "V" emblem,
-red boots and a flowing red cape. He is drawn as a rigged set of painted parts (head, torso,
-arms, legs) with a simulated cloth cape.
+Vooo follows the user's hero sheet: a small adventurer in a green hood and cape, a brown tunic
+and belt, and boots, carrying a curled wooden staff. He is drawn as a rigged set of painted
+parts (head, torso, arms, legs) with a simulated cloth cape.
 
 ## Controls
 
