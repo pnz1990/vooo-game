@@ -405,13 +405,14 @@ export class LevelView {
                   shadowAmt: 0.25,
                   moss: 0,
                   // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
-                  ...(t.id === 'caverns' ? { stone: 0.45, scale: 0.55 } : {}),
+                  ...(t.id === 'caverns' || t.id === 'deep' ? { stone: 0.45, scale: 0.55 } : {}),
                 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;
         // (the volcano's mine halls glow amber from the lava, as in the concept painting)
-        const dim = t.id === 'factory' ? 0.8 : t.id === 'ridge' ? 1.25 : t.id === 'jungle' ? 1.2 : 1;
+        // (the deep's caves catch a little of the bioluminescence, rather than going black)
+        const dim = t.id === 'factory' ? 0.8 : t.id === 'ridge' ? 1.25 : t.id === 'jungle' ? 1.2 : t.id === 'deep' ? 1.45 : 1;
         (wall.material as THREE.ShaderMaterial).uniforms.uLit.value.multiplyScalar((tall ? 0.82 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uBase.value.multiplyScalar((tall ? 0.8 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uRim.value.multiplyScalar(0.3);
