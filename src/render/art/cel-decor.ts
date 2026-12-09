@@ -583,3 +583,226 @@ export function celOrchardDecor(kind: string, seed: number): DecorArt | null {
   }
   return null;
 }
+
+// ------------------------------------------------------------------ the banana factory floor
+
+const DRUM_RED = tones('#c0442c', { warm: '#ffd8a0', cool: '#4a2a4a', ink: '#2a1214' });
+const DRUM_BLUE = tones('#3e6a9a', { warm: '#d8f0ff', cool: '#1e2a5a', ink: '#141a2e' });
+const CRATE = tones('#b8844a', { warm: '#ffe8b0', cool: '#5a3a3a', ink: '#2e1a10' });
+const IRON = tones('#8a8478', { warm: '#fff0d0', cool: '#3a3a5a', ink: '#1c1a1e' });
+const BANANA = tones('#f6d040', { warm: '#fffbc0', cool: '#a07020', ink: '#5a3a08' });
+
+function rr(x: number, y: number, w: number, h: number, r: number): Path2D {
+  const p = new Path2D();
+  p.roundRect(x, y, w, h, r);
+  return p;
+}
+
+/** Two or three oil drums, one tipped on its side, with banded rims and stencilled caps. */
+function oilDrums(seed: number): DecorArt {
+  const w = 134;
+  const h = 70;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const r = makeRng(seed);
+      const drum = (x: number, dw: number, dh: number, t: Tones) => {
+        const body = rr(x, h - dh - 1, dw, dh, 4);
+        cel(ctx, body, x + dw / 2, h - dh / 2, dw, t, { shadow: 0.32, light: 0.2, line: 1.6, texture: 0.4, seed: Math.round(x) });
+        // rolled hoops and a lid
+        ctx.strokeStyle = t.ink;
+        ctx.lineWidth = 1.4;
+        for (const k of [0.33, 0.66]) {
+          ctx.beginPath();
+          ctx.moveTo(x + 1, h - 1 - dh * k);
+          ctx.lineTo(x + dw - 1, h - 1 - dh * k);
+          ctx.stroke();
+        }
+        cel(ctx, ellipsePath(x + dw / 2, h - dh - 1, dw / 2, 4), x + dw / 2, h - dh, dw, t, { shadow: 0.2, light: 0.3, line: 1.4 });
+        glint(ctx, x + dw * 0.22, h - dh * 0.55, 2, dh * 0.22, 0);
+      };
+      const a = r() < 0.5;
+      drum(8, 34, 50, a ? DRUM_RED : DRUM_BLUE);
+      drum(44, 34, 46, a ? DRUM_BLUE : DRUM_RED);
+      // a third drum lying on its side
+      const lx = 80;
+      const ly = h - 15;
+      cel(ctx, rr(lx - 2, ly - 14, 38, 28, 4), lx + 17, ly, 30, DRUM_RED, { shadow: 0.3, light: 0.2, line: 1.6, texture: 0.4 });
+      cel(ctx, ellipsePath(lx + 34, ly, 6, 14), lx + 34, ly, 14, DRUM_RED, { shadow: 0.25, light: 0.3, line: 1.4 });
+      ctx.fillStyle = 'rgba(30,16,16,0.7)';
+      ctx.beginPath();
+      ctx.ellipse(lx + 34, ly - 4, 2.4, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // a slick of spilled oil
+      ctx.fillStyle = 'rgba(30,24,40,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(70, h - 1.5, 30, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    3,
+  );
+  return { canvas, w, h };
+}
+
+/** Slatted crates, the top one open and heaped with bananas. */
+function bananaCrates(seed: number): DecorArt {
+  const w = 110;
+  const h = 96;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const r = makeRng(seed);
+      const crate = (x: number, y: number, s: number) => {
+        cel(ctx, rr(x, y - s, s, s, 2), x + s / 2, y - s / 2, s, CRATE, { shadow: 0.28, light: 0.18, line: 1.6, texture: 0.6, seed: Math.round(x + y) });
+        ctx.strokeStyle = 'rgba(60,34,16,0.6)';
+        ctx.lineWidth = 1.2;
+        for (let k = 1; k < 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y - (s * k) / 4);
+          ctx.lineTo(x + s - 2, y - (s * k) / 4);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(60,34,16,0.75)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x + 3, y - 3);
+        ctx.lineTo(x + s - 3, y - s + 3);
+        ctx.stroke();
+      };
+      crate(6, h - 1, 46);
+      crate(54, h - 1, 46);
+      crate(28, h - 47, 40);
+      // bananas heaped in the open top crate
+      for (let i = 0; i < 6; i++) {
+        const bx = 34 + i * 5.5 + r() * 3;
+        const by = h - 88 + r() * 4;
+        const p = new Path2D();
+        p.moveTo(bx - 7, by + 4);
+        p.quadraticCurveTo(bx, by - 8, bx + 8, by + 1);
+        p.quadraticCurveTo(bx + 1, by - 2, bx - 7, by + 4);
+        p.closePath();
+        cel(ctx, p, bx, by, 12, BANANA, { shadow: 0.3, light: 0.25, line: 1.2 });
+      }
+      // a stencilled banana mark on the lower crate
+      ctx.fillStyle = 'rgba(60,30,10,0.55)';
+      ctx.beginPath();
+      ctx.moveTo(66, h - 22);
+      ctx.quadraticCurveTo(76, h - 36, 88, h - 28);
+      ctx.quadraticCurveTo(76, h - 30, 66, h - 22);
+      ctx.fill();
+    },
+    3,
+  );
+  return { canvas, w, h };
+}
+
+/** Spare cogs leaning against one another. */
+function gearPile(seed: number): DecorArt {
+  const w = 110;
+  const h = 80;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const r = makeRng(seed);
+      const cog = (cx: number, cy: number, rad: number, teeth: number, rot: number, t: Tones) => {
+        const p = new Path2D();
+        for (let i = 0; i <= teeth * 4; i++) {
+          const a = rot + (i / (teeth * 4)) * Math.PI * 2;
+          const k = i % 4;
+          const rr2 = k === 1 || k === 2 ? rad : rad * 0.82;
+          const x = cx + Math.cos(a) * rr2;
+          const y = cy + Math.sin(a) * rr2;
+          if (i === 0) p.moveTo(x, y);
+          else p.lineTo(x, y);
+        }
+        p.closePath();
+        cel(ctx, p, cx, cy, rad * 2, t, { shadow: 0.3, light: 0.22, line: 1.6, texture: 0.4, seed: Math.round(cx) });
+        cel(ctx, ellipsePath(cx, cy, rad * 0.36, rad * 0.36), cx, cy, rad, IRON, { shadow: 0.4, light: 0.1, line: 1.2 });
+        ctx.fillStyle = '#1e1a1e';
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      cog(40, h - 34, 32, 10, r(), tones('#a07a4a', { warm: '#ffe8b0', cool: '#3a3050', ink: '#241a12' }));
+      cog(80, h - 22, 21, 8, r(), IRON);
+    },
+    3,
+  );
+  return { canvas, w, h };
+}
+
+/** A pressure gauge on a pipe stand, with a red valve wheel. */
+function gaugeStand(seed: number): DecorArt {
+  const w = 60;
+  const h = 100;
+  const canvas = paintWorld(
+    w,
+    h,
+    (ctx) => {
+      const r = makeRng(seed);
+      cel(ctx, rr(24, 34, 12, h - 35, 3), 30, 60, 16, IRON, { shadow: 0.35, light: 0.2, line: 1.4 });
+      cel(ctx, rr(16, h - 8, 28, 7, 2), 30, h - 4, 20, IRON, { shadow: 0.3, light: 0.2, line: 1.2 });
+      // the dial
+      cel(ctx, ellipsePath(30, 26, 19, 19), 30, 26, 30, tones('#c8a050', { warm: '#fff0c0', cool: '#5a4030', ink: '#2a1c10' }), {
+        shadow: 0.25,
+        light: 0.25,
+        line: 1.6,
+      });
+      ctx.fillStyle = '#f4ecd8';
+      ctx.beginPath();
+      ctx.arc(30, 26, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3a3028';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (0.8 + (i / 8) * 1.4);
+        ctx.beginPath();
+        ctx.moveTo(30 + Math.cos(a) * 11, 26 + Math.sin(a) * 11);
+        ctx.lineTo(30 + Math.cos(a) * 13.5, 26 + Math.sin(a) * 13.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#c02a1a';
+      ctx.lineWidth = 2;
+      const a = Math.PI * (1.3 + r() * 0.8);
+      ctx.beginPath();
+      ctx.moveTo(30, 26);
+      ctx.lineTo(30 + Math.cos(a) * 11, 26 + Math.sin(a) * 11);
+      ctx.stroke();
+      glint(ctx, 23, 20, 4, 2, -0.6);
+      // the valve wheel
+      ctx.strokeStyle = '#b8261a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(46, 70, 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 3; k++) {
+        const b = (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(46 + Math.cos(b) * 8, 70 + Math.sin(b) * 8);
+        ctx.lineTo(46 - Math.cos(b) * 8, 70 - Math.sin(b) * 8);
+        ctx.stroke();
+      }
+    },
+    3,
+  );
+  return { canvas, w, h };
+}
+
+/** The banana factory's floor clutter. */
+export function celFactoryDecor(kind: string, seed: number): DecorArt | null {
+  switch (kind) {
+    case 'drums':
+      return oilDrums(seed);
+    case 'bananacrates':
+      return bananaCrates(seed);
+    case 'gears':
+      return gearPile(seed);
+    case 'gaugestand':
+      return gaugeStand(seed);
+  }
+  return null;
+}

@@ -157,19 +157,31 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   // The route is followed segment by segment from where the node's line had got to, so floors
   // stacked in a switchback dungeon are not mistaken for each other; a warp (or nothing close in
   // that window) falls back to the whole route.
+  // A stretch that is a trip down a burrow (one end at each mouth) has no inside: only its far end
+  // counts, so standing under the far mouth on the wrong side of a floor is worth nothing.
+  const warpSeg: boolean[] = [];
+  if (route)
+    for (let i = 0; i + 1 < route.length; i++) {
+      const at = (p: number[], b: { x: number; y: number }) => Math.abs(p[0] - b.x) < 60 && Math.abs(p[1] - b.y) < 40;
+      warpSeg.push(level.burrows.some((b) => at(route[i], b) && at(route[i + 1], level.burrows[b.to])));
+    }
   let lastSeg = 0;
   function progress(px: number, py: number, seals: number, ri = -1, warped = false): number {
     if (!route) return px;
     // (only a warp, through a burrow, may jump to anywhere along the route)
-    if (ri < 0 || warped) return progressIn(px, py, seals, 0, route.length - 1);
+    // (and then a stretch close by beats any stretch further along: in a stacked tower the floor
+    // above is far further along the route, but it is not where you are)
+    if (ri < 0 || warped) return progressIn(px, py, seals, 0, route.length - 1, true);
     const v = progressIn(px, py, seals, Math.max(0, ri - 3), Math.min(route.length - 1, ri + 8));
     // nothing in reach at all (every stretch nearby still locked): look further along
     if (v === -Infinity) return progressIn(px, py, seals, 0, route.length - 1);
     return v;
   }
   let lastD = 0;
-  function progressIn(px: number, py: number, seals: number, i0: number, i1: number): number {
+  function progressIn(px: number, py: number, seals: number, i0: number, i1: number, nearFirst = false): number {
     let best = -Infinity;
+    let bestNear = -Infinity;
+    let nearSeg = -1;
     lastD = Infinity;
     for (let i = i0; i < i1; i++) {
       // a stretch that doubles back only counts once enough seals are broken
@@ -180,7 +192,7 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       const dx = bx - ax;
       const dy = by - ay;
       const len2 = dx * dx + dy * dy || 1;
-      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+      const t = warpSeg[i] ? 1 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
       const d = Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
       // straying a little is free-ish; wandering far off (into a dead-end pocket under the route) is not
       const v = cum[i] + t * Math.sqrt(len2) - d * 0.5 - Math.max(0, d - 140) * 2.5 - Math.max(0, d - 220) * 4;
@@ -188,7 +200,15 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         best = v;
         lastSeg = i;
       }
+      if (nearFirst && d < 150 && v > bestNear) {
+        bestNear = v;
+        nearSeg = i;
+      }
       lastD = Math.min(lastD, d);
+    }
+    if (nearSeg >= 0) {
+      best = bestNear;
+      lastSeg = nearSeg;
     }
     // past the end of the route: carry on to the right
     const last = route![route!.length - 1];
@@ -201,6 +221,19 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     s.switchesOn.forEach((on) => on && n++);
     level.bells.forEach((b, i) => b.gates && s.bells[i].rung && n++);
     return n;
+  }
+
+  // Standing on a lift or a raft is as good as being at the end of its track it is carrying you
+  // to (else a slow lift loses to everybody hopping about at its foot).
+  function ride(prog: number, p: WorldState['player'], seals: number, ri: number): number {
+    if (!route || !p.grounded || p.ground?.kind !== 'mover') return prog;
+    const m = level.movers.find((mm) => mm.id === p.ground!.id);
+    if (!m?.path) return prog;
+    const keep = lastSeg;
+    const a = progress(m.path.ax, m.path.ay + 4, seals, ri);
+    const b = progress(m.path.bx, m.path.by + 4, seals, ri);
+    lastSeg = keep;
+    return Math.max(prog, Math.max(a, b) - 60);
   }
 
   function score(w: World, ri = -1, warped = false): number {
@@ -223,8 +256,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       if (c && !c.taken) return 4e6 - Math.abs(cx - c.x) - Math.abs(p.y + p.h / 2 - c.y);
       return 4e6 + 5000 + p.x + tie;
     }
-    if (!hasBosses) return 4e6 + progress(cx, p.y, seals, ri, warped) + tie + gear;
-    if (!s.arenaActive) return progress(cx, p.y, seals, ri, warped) + tie + gear;
+    if (!hasBosses) return 4e6 + ride(progress(cx, p.y, seals, ri, warped), p, seals, ri) + tie + gear;
+    if (!s.arenaActive) return ride(progress(cx, p.y, seals, ri, warped), p, seals, ri) + tie + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
     if (removed >= totalHp) {
@@ -422,6 +455,14 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     if (children.length > 0) {
       beam = select(children, width);
       layer++;
+      if (process.env.SOLVE_DEBUG && layer % 5 === 0)
+        console.log(
+          `L${layer * M} ` +
+            beam
+              .slice(0, 6)
+              .map((n) => `${Math.round(n.w.s.player.x)},${Math.round(n.w.s.player.y)}${n.w.s.player.ground?.kind?.[0] ?? '-'}=${Math.round(n.score)}`)
+              .join(' '),
+        );
       for (const n of beam) maxX = Math.max(maxX, n.w.s.player.x);
       let prog = -Infinity;
       for (const n of beam) prog = Math.max(prog, progressOf(n));

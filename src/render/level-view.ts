@@ -1,11 +1,22 @@
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintBurrow, paintMushroom, paintSteamVent, paintStoneGate, paintChainMount, paintSwitch, paintUpdraftFlower } from './art/features';
+import {
+  paintBurrow,
+  paintMushroom,
+  paintSteamVent,
+  paintStoneGate,
+  paintChainMount,
+  paintSwitch,
+  paintUpdraftFlower,
+  paintPipeMouth,
+  paintFloorVent,
+  steelShutter,
+} from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
 import { paintSurface, paintSurfaceSky } from './art/sea';
 import { splitRuns } from './polyline';
-import { earthGeometry, ribbonGeometry, rockMaterial, type RockPalette } from './rock';
+import { earthGeometry, factoryMaterial, ribbonGeometry, rockMaterial, type RockPalette } from './rock';
 import {
   paintedOverhang,
   paintedUnderside,
@@ -160,10 +171,14 @@ export class LevelView {
   private slicers: { saw: Sprite2D; housing: Sprite2D; lampOn: Sprite2D; lampOff: Sprite2D; glow: Sprite2D; y: number }[] = [];
   private gates: { left: Sprite2D; right: Sprite2D; leftY: number; rightY: number };
   private belts: THREE.Texture[] = [];
+  /** falling water: its streaks scroll down */
+  private falls: THREE.Texture[] = [];
   private flagCloth: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private flagBase: Float32Array;
   private swayers: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
   private glows: { s: Sprite2D; base: number; phase: number; needs?: number }[] = [];
+  /** dormant flowers and vents: drooping and grey until their valve opens, then they spring up */
+  private sleepers: { s: Sprite2D; needs: number }[] = [];
   private glowTex: THREE.Texture;
   private lanterns: { off: Sprite2D; on: Sprite2D; glow: Sprite2D; x: number; y: number; litT: number }[] = [];
   private container: { s: Sprite2D; glow: Sprite2D; rays: Sprite2D; shownT: number } | null = null;
@@ -240,6 +255,8 @@ export class LevelView {
       : null;
     // (volcanic ground keeps its ash to a thin crust: no moss creeping far down the rock)
     const mossAmt = t.id === 'ridge' ? 0.3 : 1;
+    // (the factory is built, not grown: brick and steel, square-cut, with girders for catwalks)
+    const factory = t.id === 'factory';
     // (the volcano's cliffs stay readable deep down: basalt is dark enough on its own)
     const rockOpts = { shadow: look.shadow, shadowAmt: t.id === 'ridge' ? 0.5 : 0.9, moss: mossAmt };
     // landmasses: one body of earth under each polyline, with grass and light following its slopes
@@ -263,9 +280,9 @@ export class LevelView {
           760,
           24,
           land.bottom,
-          floating ? { amp: roof ? (t.id === 'ridge' ? 16 : 6) : 26, seed: li * 1.7 } : undefined,
+          floating && !factory ? { amp: roof ? (t.id === 'ridge' ? 16 : 6) : 26, seed: li * 1.7 } : undefined,
           // main ground that breaks off at a gap curves away underneath like the edge of an island
-          floating
+          floating || factory
             ? undefined
             : {
                 // (only beside open gaps: a lava pool needs its basin walls)
@@ -274,11 +291,18 @@ export class LevelView {
                 seed: li * 2.3,
               },
         ),
-        rockMaterial(pal, level.seed + li * 17, floating ? { shadow: look.shadow, shadowAmt: 0.45, moss: mossAmt } : rockOpts),
+        factory
+          ? factoryMaterial(pal, level.seed + li * 17, {
+              shadow: look.shadow,
+              shadowAmt: floating ? 0.45 : 0.9,
+              girder: floating && pts[0][1] - land.bottom! <= 160 ? pts[0][1] - land.bottom! : 0,
+              deckY: pts[0][1],
+            })
+          : rockMaterial(pal, level.seed + li * 17, floating ? { shadow: look.shadow, shadowAmt: 0.45, moss: mossAmt } : rockOpts),
       );
       body.position.z = floating ? 0.3 : 0;
       g.add(body);
-      if (floating && painted && ((roof && t.id !== 'ridge') || !rockPal)) {
+      if (floating && painted && !factory && ((roof && t.id !== 'ridge') || !rockPal)) {
         // the craggy underside of a cave roof, with roots hanging into the space below
         const w = pts[pts.length - 1][0] - pts[0][0];
         const u = new Sprite2D(canvasTexture(paintedUnderside(t.id, w, level.seed + li * 31)), w + 20, 70, { pivot: [0.5, 60 / 70] });
@@ -288,7 +312,9 @@ export class LevelView {
       // grass and rim light along the top; a floor under a cave roof is in the hill's shadow
       const roofs = inCaves.map((c) => [c.x0, c.x1] as [number, number]);
       // (the floor of a lava basin is under the lava: no grass there)
-      const pools = level.lava.filter((l) => pts.some(([x, y]) => x > l.x && x < l.x + l.w && y < l.y + l.h)).map((l) => [l.x + 1, l.x + l.w - 1] as [number, number]);
+      const pools = level.lava
+        .filter((l) => pts.some(([x, y]) => x > l.x && x < l.x + l.w && y < l.y + l.h))
+        .map((l) => [l.x + 1, l.x + l.w - 1] as [number, number]);
       for (const [run, dark] of splitRuns(pts, [...roofs, ...pools])) {
         const mx = (run[0][0] + run[run.length - 1][0]) / 2;
         if (pools.some(([a, b]) => mx > a && mx < b)) continue;
@@ -312,8 +338,8 @@ export class LevelView {
       // (ends that taper away over a gap need no edge)
       const gapL = !floating && level.pits.some((p) => Math.abs(p.x + p.w - fx) < 2);
       const gapR = !floating && level.pits.some((p) => Math.abs(p.x - lx) < 2);
-      if (fx > 0 && !gapL && !(floating && rockPal)) edge(edgeL, fx, fy, sideH(fy), true);
-      if (lx < level.length && !gapR && !(floating && rockPal)) edge(edgeR, lx, ly, sideH(ly), false);
+      if (fx > 0 && !gapL && !(floating && rockPal) && !factory) edge(edgeL, fx, fy, sideH(fy), true);
+      if (lx < level.length && !gapR && !(floating && rockPal) && !factory) edge(edgeR, lx, ly, sideH(ly), false);
       // a run of steep segments (a cliff face, vertical or craggy) gets one rock edge over its whole height
       const steep = (i: number) => {
         const [x0, y0] = pts[i];
@@ -321,7 +347,7 @@ export class LevelView {
         return Math.abs(y1 - y0) > 12 && Math.abs(y1 - y0) > (x1 - x0) * 2.5;
       };
       for (let i = 0; i + 1 < pts.length; i++) {
-        if (!steep(i)) continue;
+        if (!steep(i) || factory) continue;
         let k = i;
         while (k + 2 < pts.length && steep(k + 1) && Math.sign(pts[k + 2][1] - pts[k + 1][1]) === Math.sign(pts[i + 1][1] - pts[i][1])) k++;
         const [x0, y0] = pts[i];
@@ -347,7 +373,8 @@ export class LevelView {
     for (const cv of level.caves) {
       const w = cv.x1 - cv.x0;
       // the back wall: the same painted rock, deep in shadow (as if far inside the hill)
-      if (rockPal) {
+      // (a factory hall is open to the great factory beyond; only its low tunnels are walled in)
+      if (rockPal && !(t.id === 'factory' && cv.roof - (cv.floor ?? -160) > 700)) {
         const geo = earthGeometry(
           [
             [cv.x0 + (level.caves.some((c) => c !== cv && Math.abs(c.x1 - cv.x0) < 2) ? 0 : Math.min(120, w * 0.05)), cv.roof + 4],
@@ -357,11 +384,17 @@ export class LevelView {
           24,
           cv.floor ?? -160,
         );
-        const wall = new THREE.Mesh(geo, rockMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25, moss: 0 }));
+        const wall = new THREE.Mesh(
+          geo,
+          t.id === 'factory'
+            ? factoryMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25 })
+            : rockMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25, moss: 0 }),
+        );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;
-        (wall.material as THREE.ShaderMaterial).uniforms.uLit.value.multiplyScalar(tall ? 0.82 : 0.6);
-        (wall.material as THREE.ShaderMaterial).uniforms.uBase.value.multiplyScalar(tall ? 0.8 : 0.6);
+        const dim = t.id === 'factory' ? 0.42 : 1;
+        (wall.material as THREE.ShaderMaterial).uniforms.uLit.value.multiplyScalar((tall ? 0.82 : 0.6) * dim);
+        (wall.material as THREE.ShaderMaterial).uniforms.uBase.value.multiplyScalar((tall ? 0.8 : 0.6) * dim);
         (wall.material as THREE.ShaderMaterial).uniforms.uRim.value.multiplyScalar(0.3);
         wall.position.z = -1.25;
         g.add(wall);
@@ -379,7 +412,7 @@ export class LevelView {
           map,
           // (a lava tube glows a dim red inside rather than going black)
           color: t.id === 'ridge' ? new THREE.Color('#2a0a0c') : new THREE.Color(look.shadow).multiplyScalar(0.4),
-          opacity: (caveH > 700 ? (t.id === 'ridge' ? 0.32 : 0.4) : t.id === 'ridge' ? 0.6 : 1) * alpha,
+          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.2 : 0.45) : caveH > 700 ? (t.id === 'ridge' ? 0.32 : 0.4) : t.id === 'ridge' ? 0.6 : 1) * alpha,
           transparent: true,
           depthTest: false,
           depthWrite: false,
@@ -394,7 +427,7 @@ export class LevelView {
       strip(cv.x0, cv.x0 + fadeW, fadeTex, 0.8);
       strip(cv.x0 + fadeW, cv.x1 - endW, null, 0.8);
       strip(cv.x1 - endW, cv.x1, fadeTex, 0.8, true);
-      if (t.id === 'ridge' || t.id === 'grove') {
+      if (t.id === 'ridge' || t.id === 'grove' || t.id === 'factory') {
         // magma somewhere below lights the tube a dim, breathing red; under the great root it is glowworms
         // (one row of glow under the roof, and more lower down in a hall of several storeys)
         const rows: number[] = [];
@@ -403,7 +436,9 @@ export class LevelView {
           for (let x = cv.x0 + 300 + ri * 260; x < cv.x1 - 100; x += 520) {
             const glow = new Sprite2D(this.glowTex, 620, 300, {
               additive: true,
-              color: new THREE.Color(t.id === 'ridge' ? '#ff5a1e' : '#ffb070').multiplyScalar(t.id === 'ridge' ? 0.32 : 0.2),
+              color: new THREE.Color(t.id === 'ridge' ? '#ff5a1e' : t.id === 'factory' ? '#ffc070' : '#ffb070').multiplyScalar(
+                t.id === 'ridge' ? 0.32 : t.id === 'factory' ? 0.28 : 0.2,
+              ),
             });
             glow.position.set(x, rows.length > 1 ? gyy : Math.max(gyy, ((cv.floor ?? -160) + cv.roof) / 2), -1.1);
             g.add(glow);
@@ -522,28 +557,96 @@ export class LevelView {
       g.add(s);
       this.cushions.set(c.id, { s, t: 9 });
     });
+    // waterfalls: streaked sheets of water scrolling down, foam and mist where they land
+    for (const wf of level.waterfalls ?? []) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 256;
+      const x = c.getContext('2d')!;
+      const gr = x.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(160,220,255,0.0)');
+      gr.addColorStop(0.15, 'rgba(170,225,255,0.55)');
+      gr.addColorStop(0.5, 'rgba(200,238,255,0.7)');
+      gr.addColorStop(0.85, 'rgba(150,210,250,0.55)');
+      gr.addColorStop(1, 'rgba(160,220,255,0.0)');
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 64, 256);
+      const rr = makeRng(Math.round(wf.x));
+      for (let i = 0; i < 46; i++) {
+        const sx = 6 + rr() * 52;
+        const sy = rr() * 256;
+        const len = 30 + rr() * 70;
+        x.strokeStyle = rr() < 0.6 ? 'rgba(255,255,255,0.75)' : 'rgba(90,160,220,0.5)';
+        x.lineWidth = 1 + rr() * 2;
+        for (const dy of [0, -256, 256]) {
+          x.beginPath();
+          x.moveTo(sx, sy + dy);
+          x.lineTo(sx + (rr() - 0.5) * 2, sy + len + dy);
+          x.stroke();
+        }
+      }
+      const tex = canvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      const h = wf.top - wf.bottom;
+      tex.repeat.set(1, h / 260);
+      this.falls.push(tex);
+      const sheet = new THREE.Mesh(
+        new THREE.PlaneGeometry(wf.w, h),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }),
+      );
+      sheet.position.set(wf.x, wf.bottom + h / 2, 0.62);
+      g.add(sheet);
+      // the lip it pours over, and the foam and spray where it lands
+      const lip = new Sprite2D(this.glowTex, wf.w * 1.3, 30, { additive: true, color: new THREE.Color('#e8f8ff').multiplyScalar(0.6) });
+      lip.position.set(wf.x, wf.top - 4, 0.64);
+      g.add(lip);
+      for (let k = 0; k < 3; k++) {
+        const mist = new Sprite2D(this.glowTex, wf.w * (2.2 + k * 0.8), 90 + k * 40, {
+          additive: true,
+          color: new THREE.Color('#f0fbff').multiplyScalar(0.55 - k * 0.12),
+        });
+        mist.position.set(wf.x + (k - 1) * 20, wf.bottom + 20 + k * 16, 0.66);
+        g.add(mist);
+        this.glows.push({ s: mist, base: 1, phase: wf.x * 0.01 + k * 2 });
+      }
+    }
+
     // burrows, updraft flowers, seed switches and stone gates
-    const burrowTex = t.id === 'ridge' ? this.cache.get('burrow-basalt', () => paintBurrow(true)) : this.cache.get('burrow', () => paintBurrow());
+    const burrowTex =
+      t.id === 'ridge'
+        ? this.cache.get('burrow-basalt', () => paintBurrow(true))
+        : t.id === 'factory'
+          ? this.cache.get('burrow-pipe', paintPipeMouth)
+          : this.cache.get('burrow', () => paintBurrow());
     level.burrows.forEach((b) => {
       const s = new Sprite2D(burrowTex, 130, 92, { pivot: [65 / 130, 1 - 88 / 92] });
       s.position.set(b.x, b.y + 2, 0.9);
       g.add(s);
     });
     // on the volcano the rising air comes out of hot vents rather than flowers
-    const vent = t.id === 'ridge';
-    const flowerTex = vent ? this.cache.get('updraft-vent', paintSteamVent) : this.cache.get('updraft-flower', paintUpdraftFlower);
+    const vent = t.id === 'ridge' || t.id === 'factory';
+    const flowerTex =
+      t.id === 'factory'
+        ? this.cache.get('updraft-floorvent', paintFloorVent)
+        : vent
+          ? this.cache.get('updraft-vent', paintSteamVent)
+          : this.cache.get('updraft-flower', paintUpdraftFlower);
     level.updrafts.forEach((u, i) => {
       const s = new Sprite2D(flowerTex, 170, 120, { pivot: [0.5, 1 - 116 / 120] });
       s.position.set(u.x + u.w / 2, u.y + 2, 0.9);
       g.add(s);
-      const col = new Sprite2D(this.glowTex, u.w * 1.6, 220, { additive: true, color: new THREE.Color(vent ? '#ffb070' : '#fff0b0').multiplyScalar(0.35) });
+      if (u.needs !== undefined) this.sleepers.push({ s, needs: u.needs });
+      const col = new Sprite2D(this.glowTex, u.w * 1.6, 220, {
+        additive: true,
+        color: new THREE.Color(t.id === 'factory' ? '#fff0dc' : vent ? '#ffb070' : '#fff0b0').multiplyScalar(0.35),
+      });
       col.position.set(u.x + u.w / 2, u.y + 120, 0.85);
       g.add(col);
       this.glows.push({ s: col, base: 1, phase: i, needs: u.needs });
       for (let k = 0; k < 18; k++) {
         const m = new Sprite2D(this.glowTex, 14, 14, {
           additive: true,
-          color: new THREE.Color(vent ? (k % 3 ? '#ffe8d0' : '#ff9a40') : k % 3 ? '#fff4b0' : '#ffd0f0'),
+          color: new THREE.Color(t.id === 'factory' ? (k % 3 ? '#fff8f0' : '#ffd8a0') : vent ? (k % 3 ? '#ffe8d0' : '#ff9a40') : k % 3 ? '#fff4b0' : '#ffd0f0'),
         });
         g.add(m);
         this.motes.push({ s: m, x: u.x + u.w / 2, y: u.y + 40, h: u.h, w: u.w, phase: (k * 0.61803) % 1, needs: u.needs });
@@ -585,7 +688,9 @@ export class LevelView {
         this.gateViews.push({ s, y: d.y, h: 0, lamps: [] });
         return;
       }
-      const s = new Sprite2D(canvasTexture(paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, { pivot: [0.5, 2 / (d.h + 12)] });
+      const s = new Sprite2D(canvasTexture(t.id === 'factory' ? steelShutter(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
+        pivot: [0.5, 2 / (d.h + 12)],
+      });
       s.position.set(d.x + d.w / 2, d.y, -0.2);
       g.add(s);
       // a lamp on the gate for each of its seals, lit as each is broken, so a gate shows how many
@@ -1148,11 +1253,22 @@ export class LevelView {
       m.s.opacity = Math.sin(k * Math.PI) * 0.9 * (woke > 0 ? 1 : m.phase < 0.25 ? 0.5 : 0);
     }
     for (const m of this.lavaMats) m.uniforms.uTime.value = time;
+    for (const f of this.falls) f.offset.y += dt * 1.6;
     for (const b of this.belts) {
       const sp = ((b as any).userData?.speed ?? 0) as number;
       b.offset.x -= (sp * dt) / 64;
     }
     for (const sw of this.swayers) sw.obj.rotation.z = Math.sin(time * 1.3 + sw.phase) * sw.amp;
+    for (const sl of this.sleepers) {
+      const t = s.stoneGatesT[sl.needs];
+      // asleep: wilted low and grey, breathing slowly; woken: springs up with a little overshoot
+      const u = t < 0 ? 0 : Math.min(1, t / 0.7);
+      const pop = t < 0 ? 0 : Math.sin(Math.min(1, t / 0.7) * Math.PI) * 0.12 * Math.max(0, 1 - t);
+      const sy = 0.62 + 0.38 * u + pop + (t < 0 ? 0.02 * Math.sin(time * 1.4) : 0);
+      sl.s.mesh.scale.set(170 * (1 + pop * 0.5), 120 * sy, 1);
+      const grey = 0.5 + 0.5 * u;
+      sl.s.material.color.setRGB(grey, grey * 0.95 + 0.05 * u, grey * 0.9 + 0.1 * u + (1 - u) * 0.08);
+    }
     for (const gl of this.glows) {
       const woke = gl.needs === undefined ? 1 : s.stoneGatesT[gl.needs] < 0 ? 0.08 : Math.min(1, 0.08 + s.stoneGatesT[gl.needs] / 1.5);
       gl.s.opacity = gl.base * woke * (0.85 + 0.15 * Math.sin(time * 2.2 + gl.phase));

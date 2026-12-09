@@ -43,7 +43,17 @@ export interface TapeResult {
   coins: number;
 }
 
-const THEME_MUSIC: Record<string, MusicId> = { meadow: 'meadow', ridge: 'ridge', grove: 'grove', peak: 'peak', factory: 'factory', jungle: 'jungle', caverns: 'caverns', marshmallow: 'marshmallow', bay: 'bay' };
+const THEME_MUSIC: Record<string, MusicId> = {
+  meadow: 'meadow',
+  ridge: 'ridge',
+  grove: 'grove',
+  peak: 'peak',
+  factory: 'factory',
+  jungle: 'jungle',
+  caverns: 'caverns',
+  marshmallow: 'marshmallow',
+  bay: 'bay',
+};
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
 export class Game {
@@ -74,7 +84,10 @@ export class Game {
   /** the last finished level opened a new world (celebrated on the map) */
   private justUnlocked = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, root: HTMLElement) {
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    root: HTMLElement,
+  ) {
     this.save = loadSave(SAVE_SLOTS);
     this.renderer = new GameRenderer(canvas);
     this.renderer.lowQuality = this.save.quality === 'low';
@@ -328,6 +341,7 @@ export class Game {
       this.endTimer = -1;
       this.slicerOn = this.world.level.slicers.map(() => false);
       this.bossIntroShown = false;
+      this.regionShown = 0;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -677,11 +691,26 @@ export class Game {
 
   // ------------------------------------------------------------------ main loop
 
+  /** How many of the level's regions have had their title card shown. */
+  private regionShown = 0;
+
   private stepWorld(input: InputFrame): void {
     this.renderer.interp.capture(this.world);
     this.world.step(input);
     this.stepCount++;
     this.handleEvents(this.world.events);
+    // entering a new region of the level for the first time: its title card
+    const regions = this.world.level.regions;
+    if (regions && !this.world.s.arenaActive) {
+      const px = this.world.s.player.x;
+      let i = 0;
+      while (i < regions.length && regions[i].x <= px) i++;
+      if (i > this.regionShown) {
+        this.regionShown = i;
+        // (the first region shares the screen with the level's own title card)
+        if (i > 1) this.ui.regionBanner(regions[i - 1].name, regions[i - 1].sub);
+      }
+    }
   }
 
   private frame(now: number): void {
@@ -730,7 +759,11 @@ export class Game {
     if (this.ui.current === 'victory' && Math.random() < dt * 2.2) {
       const c = this.renderer.cam;
       const colors = ['#ff5a7a', '#ffd23f', '#58c23a', '#4aa3ff', '#b28dff'];
-      this.renderer.fx?.firework(c.x + (Math.random() - 0.5) * this.renderer.viewW * 0.8, c.y + Math.random() * 200, colors[Math.floor(Math.random() * colors.length)]);
+      this.renderer.fx?.firework(
+        c.x + (Math.random() - 0.5) * this.renderer.viewW * 0.8,
+        c.y + Math.random() * 200,
+        colors[Math.floor(Math.random() * colors.length)],
+      );
     }
 
     this.renderer.render(this.world, dt, this.mode === 'paused');
@@ -824,7 +857,16 @@ export class Game {
     if (t.i >= t.masks.length) {
       const s = this.world.s;
       this.tapeRun = null;
-      t.resolve({ level: this.levelId, complete: s.complete, hits: s.hits, hearts: s.hearts, maxHearts: s.maxHearts, score: s.score, frames: t.i, coins: s.coins });
+      t.resolve({
+        level: this.levelId,
+        complete: s.complete,
+        hits: s.hits,
+        hearts: s.hearts,
+        maxHearts: s.maxHearts,
+        score: s.score,
+        frames: t.i,
+        coins: s.coins,
+      });
     }
   }
 

@@ -35,6 +35,7 @@ export function level2() {
   const g = (x: number) => Math.round(gy(x));
 
   // ================================================================== A. Cinder Slopes (0 - 9000)
+  b.region(0, 'Cinder Slopes', 'Two seals for the Smelter Gate');
   b.spawn(140);
   b.sign(300, 'move');
   flat(700);
@@ -111,6 +112,7 @@ export function level2() {
   foe(8500);
 
   // ================================================================== B. The Magma Halls (9000 - 22000)
+  b.region(9000, 'The Magma Halls', 'Climb the halls to the forge');
   // The whole mountain from here to 22000 is hollow: a dark hall behind everything up to 1140.
   b.cave(9000, 22000, 1140);
   // the mountain itself: a pillar of rock over the gate, and its great back above the halls
@@ -231,6 +233,7 @@ export function level2() {
   trail(21000, 21900, 6, 40, backEast);
 
   // ================================================================== C. The Steam Shoulder (22000 - 31000)
+  b.region(22000, 'The Steam Shoulder');
   cliff(1400);
   flat(22600);
   roll(23200, 1200, 10, 1);
@@ -284,6 +287,7 @@ export function level2() {
   trail(30700, 31300, 5);
 
   // ================================================================== D. The Obsidian Mine (31400 - 40400)
+  b.region(31400, 'The Obsidian Mine', 'Three seals for the Crucible Gate');
   // cramped tunnels around a hub; the Crucible Gate at 37600 needs three seals
   b.cave(31400, 34950, 1000);
   b.cave(34950, 37300, 1200);
@@ -338,6 +342,7 @@ export function level2() {
   foe(39600);
 
   // ================================================================== E. The Crater (40400 - 51400)
+  b.region(40400, 'The Crater');
   cliff(780);
   flat(41000);
   roll(41300, 820, 10, 1);

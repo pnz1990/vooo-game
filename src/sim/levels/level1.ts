@@ -22,6 +22,7 @@ export function level1() {
   const { roll, flat, cliff, pit, float, floatRoll, gy, fy, foe, trail, arc, chestAt, to, walk } = k;
 
   // ================================================================== 1. Sunrise Meadow (0 - 8000)
+  b.region(0, 'Sunrise Meadow');
   b.spawn(140);
   b.sign(300, 'move');
   flat(620);
@@ -60,6 +61,7 @@ export function level1() {
   b.checkpoint(7900, 30);
 
   // ================================================================== 2. Hollow Hill (8000 - 16000)
+  b.region(8000, 'Hollow Hill', 'A vault in the hill');
   // the cave floor runs under the whole hill; the hill is a land roofed over it, and its far end
   // is the ground itself rising, so the cave is a deep pocket with one way in
   roll(8800, 0, 0);
@@ -120,6 +122,7 @@ export function level1() {
   b.checkpoint(16200);
 
   // ================================================================== 3. Strawberry Fields (16000 - 24000)
+  b.region(16000, 'Strawberry Fields');
   roll(18400, 20, 30, 2);
   pit(18650, 20);
   roll(21200, 0, 26, 2);
@@ -151,6 +154,7 @@ export function level1() {
   b.checkpoint(24100, 10);
 
   // ================================================================== 4. The Old Canopy (24000 - 32000)
+  b.region(24000, 'The Old Canopy');
   roll(26000, 40, 18, 1);
   roll(28800, 40, 26, 1.5);
   roll(31200, 0, 22, 1);
@@ -180,6 +184,7 @@ export function level1() {
   b.checkpoint(32100);
 
   // ================================================================== 5. The Waterfall Cliff (32300 - 37600)
+  b.region(32300, 'The Waterfall Cliff', 'Wake the flower to climb');
   // a sheer cliff, climbed only on the giant flower at its foot; the flower sleeps until the seed
   // switch on the shelf above the meadow is pressed
   roll(33400, 20, 14, 1);
@@ -194,6 +199,7 @@ export function level1() {
   const valve = b.mechanism(34060, 20);
   b.seal(33180, fy(shelf, 33180), valve);
   b.updraft(34060, gy(34060), 700, 110, valve);
+  b.waterfall(34230, 712, 16, 84);
   trail(32660, 33100, 4, 40, shelf);
   trail(32400, 34000, 10);
   foe(31900);
@@ -206,6 +212,7 @@ export function level1() {
   foe(36800);
 
   // ================================================================== 6. The Windy Highlands (37600 - 42800)
+  b.region(37600, 'The Windy Highlands', 'The Garden Gate has two seals');
   pit(37860, 700);
   roll(39000, 760, 18, 1);
   pit(39500, 760);
@@ -248,6 +255,7 @@ export function level1() {
   trail(42550, 42850, 3);
 
   // ================================================================== 7. The Royal Garden (42900 - 49400)
+  b.region(42900, 'The Royal Garden');
   cliff(520);
   flat(43400);
   cliff(340);

@@ -106,7 +106,12 @@ export class Input {
       if (!active.has(e.pointerId)) return;
       // allow sliding a thumb between left and right
       const k = keyAt(e.clientX, e.clientY);
-      if (k && k !== active.get(e.pointerId) && (k === 'left' || k === 'right') && (active.get(e.pointerId) === 'left' || active.get(e.pointerId) === 'right')) {
+      if (
+        k &&
+        k !== active.get(e.pointerId) &&
+        (k === 'left' || k === 'right') &&
+        (active.get(e.pointerId) === 'left' || active.get(e.pointerId) === 'right')
+      ) {
         active.set(e.pointerId, k);
         update();
       }

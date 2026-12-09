@@ -35,6 +35,7 @@ export function level3() {
   const g = (x: number) => Math.round(gy(x));
 
   // ================================================================== A. Blossom Isles (0 - 9400)
+  b.region(0, 'Blossom Isles', 'Two bells for the Orchard Gate');
   b.spawn(140);
   b.sign(300, 'move');
   flat(800);
@@ -83,6 +84,7 @@ export function level3() {
   b.checkpoint(5100, 30);
 
   // ================================================================== B. The Root Hollows (9400 - 19700)
+  b.region(9400, 'The Root Hollows', 'Two ways through');
   b.cave(9400, 19700, 700);
   floatRoll(9400, 19700, 900, 940, 700, 22, 200);
   flat(9900);
@@ -133,6 +135,7 @@ export function level3() {
   b.checkpoint(16000, gy(16000));
 
   // ================================================================== C. The Hollow Trunk (19700 - 23800)
+  b.region(19700, 'The Hollow Trunk', 'Up to the Crown Door');
   b.cave(19700, 23800, 2100);
   float(
     [
@@ -177,6 +180,7 @@ export function level3() {
   b.checkpoint(22800, 1400);
 
   // ================================================================== D. The Canopy (23800 - 38000)
+  b.region(23800, 'The Canopy');
   roll(25000, 30, 12, 1);
   roll(27000, 0, 14, 1);
   roll(29500, 40, 14, 1.5);
@@ -234,6 +238,7 @@ export function level3() {
   foe(36600);
 
   // ================================================================== E. The King's Terraces (38000 - 50400)
+  b.region(38000, "The King's Terraces", 'Three bells for the Court Gate');
   flat(38400);
   roll(39400, 1700, 14, 1);
   pit(39640, 1700);

@@ -1,14 +1,4 @@
-import type {
-  BossSpawn,
-  Collider,
-  ColliderKind,
-  EnemyKind,
-  ItemId,
-  LevelDef,
-  MoverDef,
-  SignDef,
-  ThemeId,
-} from '../types';
+import type { BossSpawn, Collider, ColliderKind, EnemyKind, ItemId, LevelDef, MoverDef, SignDef, ThemeId } from '../types';
 
 export const GROUND_DEPTH = 420;
 export const PLATFORM_THICKNESS = 18;
@@ -181,6 +171,18 @@ export class LevelBuilder {
   }
 
   /** A guide line through the intended route (used by the solver bot to measure progress). */
+  /** Scenery: a waterfall pouring from `top` down to `bottom`, centred on x. */
+  waterfall(x: number, top: number, bottom: number, w = 90): this {
+    (this.def.waterfalls ??= []).push({ x, top, bottom, w });
+    return this;
+  }
+
+  /** A named region starting at x: its title card shows as Vooo first walks into it. */
+  region(x: number, name: string, sub?: string): this {
+    (this.def.regions ??= []).push(sub ? { x, name, sub } : { x, name });
+    return this;
+  }
+
   route(points: ([number, number] | [number, number, number])[]): this {
     this.def.route = points;
     return this;

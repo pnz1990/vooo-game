@@ -352,3 +352,159 @@ export function ribbonGeometry(pts: [number, number][], above: number, below: nu
   g.setIndex(idx);
   return g;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The factory's floors: brickwork under a riveted steel deck, with steel pilasters at intervals;
+// a catwalk (a thin floating floor) is a steel truss girder instead, the factory showing through
+// its lattice.
+const fragFactory = /* glsl */ `
+uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uDark; uniform vec3 uRim;
+uniform float uSeed; uniform vec3 uShadow; uniform float uShadowAmt; uniform float uGirder; uniform float uDeckY;
+varying vec2 vW;
+varying float vTop;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0; float a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+  return v;
+}
+const vec3 STEEL_LIT = vec3(0.80, 0.76, 0.68);
+const vec3 STEEL = vec3(0.44, 0.42, 0.40);
+const vec3 STEEL_DARK = vec3(0.13, 0.12, 0.12);
+const vec3 BRASS = vec3(0.92, 0.70, 0.34);
+
+// a rivet: a lit dome with a dark rim
+vec3 rivet(vec3 col, vec2 d, float r) {
+  float l = length(d);
+  float inside = 1.0 - smoothstep(r - 0.8, r, l);
+  float lit = clamp(0.5 - dot(d / r, vec2(0.6, -0.8)) * 0.6, 0.0, 1.0);
+  vec3 c = mix(STEEL_DARK, STEEL_LIT * 1.1, lit);
+  return mix(col, c, inside);
+}
+
+void main() {
+  vec2 w = vW;
+  float depth = max(0.0, vTop - w.y);
+  float seed = uSeed;
+  float grime = fbm(w / 170.0 + seed);
+  vec3 col;
+  float alpha = 1.0;
+
+  // ---- the steel deck plate along the top, with a bright worn edge and a row of rivets
+  float deckH = 22.0;
+  vec3 deck = mix(STEEL, STEEL_LIT, 0.35 + 0.25 * fbm(vec2(w.x / 40.0, seed)));
+  deck = mix(deck, STEEL_LIT * 1.15, smoothstep(4.0, 0.5, depth));
+  deck = mix(deck, BRASS, 0.55 * smoothstep(2.5, 0.0, abs(depth - 6.0)));
+  deck *= 1.0 - 0.35 * smoothstep(12.0, deckH, depth);
+  float rx = mod(w.x + seed * 11.0, 38.0) - 19.0;
+  deck = rivet(deck, vec2(rx, depth - 14.0), 3.0);
+
+  if (uGirder > 0.5) {
+    // ---- a truss girder: top and bottom flanges, a lattice of diagonals and verticals
+    float H = max(40.0, uGirder);
+    depth = uDeckY - w.y;
+    float bot = H - depth;
+    float flange = step(depth, deckH) + step(bot, 12.0);
+    float P = 2.0 * (H - 34.0);
+    float u = w.x + seed * 23.0;
+    float v = depth - deckH;
+    float d1 = abs(fract((u + v) / P + 0.5) - 0.5) * P;
+    float d2 = abs(fract((u - v) / P + 0.5) - 0.5) * P;
+    float post = abs(fract(u / P + 0.5) - 0.5) * P;
+    float bar = 1.0 - smoothstep(4.5, 6.0, min(min(d1, d2), post * 1.6));
+    vec3 beam = mix(STEEL, STEEL_LIT, 0.25 + 0.3 * grime);
+    beam = mix(beam, STEEL_DARK, 0.35 * smoothstep(5.0, 1.0, min(d1, d2)) * (1.0 - step(depth, deckH)));
+    vec3 lower = mix(STEEL * 0.8, STEEL_LIT * 0.8, smoothstep(12.0, 4.0, bot));
+    lower = rivet(lower, vec2(rx, bot - 6.0), 2.4);
+    col = depth < deckH ? deck : (bot < 12.0 ? lower : beam);
+    alpha = clamp(flange + bar, 0.0, 1.0);
+    col *= 1.0 - 0.25 * smoothstep(0.5, 0.85, grime);
+    col = mix(col, uShadow, uShadowAmt * 0.4);
+    gl_FragColor = vec4(col, alpha);
+    return;
+  }
+
+  // ---- brickwork in running bond, each brick its own tone, bevelled, sooty in patches
+  float bh = 26.0;
+  float bw = 62.0;
+  // (courses run level, whatever the floor above does)
+  float yy = -w.y;
+  float row = floor(yy / bh);
+  float bx = w.x / bw + mod(row, 2.0) * 0.5 + seed;
+  vec2 cell = vec2(floor(bx), row);
+  vec2 f = vec2(fract(bx) * bw, fract(yy / bh) * bh);
+  float edge = min(min(f.x, bw - f.x), min(f.y, bh - f.y));
+  float mortar = 1.0 - smoothstep(1.2, 2.8, edge);
+  float tone = hash(cell + seed);
+  vec3 brick = mix(uBase, uLit, 0.08 + 0.32 * tone);
+  brick = mix(brick, uDark, 0.3 * step(0.86, hash(cell + 7.0)));
+  // (old, sooty brick: the colour half gone out of it)
+  brick = mix(brick, vec3(dot(brick, vec3(0.3, 0.55, 0.15))), 0.3);
+  brick *= 1.0 + 0.16 * smoothstep(5.0, 2.0, f.y) - 0.18 * smoothstep(bh - 5.0, bh - 2.0, f.y);
+  brick *= 1.0 + 0.07 * (noise(w / vec2(9.0, 4.0) + seed) - 0.5);
+  brick = mix(brick, uDark, 0.55 * smoothstep(0.4, 0.85, grime));
+  col = mix(brick, uDark * 0.75, mortar * 0.9);
+  // the shadow of the deck's lip on the wall just under it
+  col = depth < deckH ? deck : col * (1.0 - 0.55 * smoothstep(deckH + 12.0, deckH, depth));
+
+  // ---- steel pilasters at intervals, riveted down both sides
+  float px = mod(w.x + seed * 37.0, 560.0);
+  if (px < 36.0 && depth > deckH) {
+    vec3 pil = mix(STEEL * 0.7, STEEL_LIT * 0.75, 0.15 + 0.45 * smoothstep(30.0, 6.0, px));
+    pil *= 1.0 - 0.5 * smoothstep(28.0, 36.0, px);
+    float ry = mod(w.y + seed, 34.0) - 17.0;
+    pil = rivet(pil, vec2(px - 7.0, ry), 2.6);
+    pil = rivet(pil, vec2(px - 27.0, ry), 2.6);
+    col = mix(pil, STEEL_DARK, 0.3 * smoothstep(0.55, 0.85, grime));
+  }
+
+  // ---- deeper down it all sinks into the dark of the factory floor below
+  col *= 1.0 - 0.45 * smoothstep(30.0, 280.0, depth);
+  col = mix(col, uShadow, uShadowAmt * smoothstep(60.0, 520.0, depth));
+  gl_FragColor = vec4(col, alpha);
+}`;
+
+const factoryBase = new Map<string, THREE.ShaderMaterial>();
+
+/** The factory's ground: brick under a steel deck; `girder` (the catwalk's height) makes a truss girder. */
+export function factoryMaterial(
+  pal: RockPalette,
+  seed: number,
+  opts: { shadow?: string; shadowAmt?: number; girder?: number; deckY?: number } = {},
+): THREE.ShaderMaterial {
+  const key = JSON.stringify(pal);
+  let m = factoryBase.get(key);
+  if (!m) {
+    m = new THREE.ShaderMaterial({
+      uniforms: {
+        uLit: { value: new THREE.Color(pal.lit) },
+        uBase: { value: new THREE.Color(pal.base) },
+        uDark: { value: new THREE.Color(pal.dark) },
+        uRim: { value: new THREE.Color(pal.rim) },
+        uShadow: { value: new THREE.Color(0) },
+        uShadowAmt: { value: 0 },
+        uSeed: { value: 0 },
+        uGirder: { value: 0 },
+        uDeckY: { value: 0 },
+      },
+      vertexShader: vert,
+      fragmentShader: fragFactory,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    factoryBase.set(key, m);
+  }
+  const c = m.clone();
+  c.uniforms.uShadow.value = new THREE.Color(opts.shadow ?? '#000000');
+  c.uniforms.uShadowAmt.value = opts.shadowAmt ?? 0;
+  c.uniforms.uSeed.value = (seed % 97) * 0.37;
+  c.uniforms.uGirder.value = opts.girder ?? 0;
+  c.uniforms.uDeckY.value = opts.deckY ?? 0;
+  return c;
+}

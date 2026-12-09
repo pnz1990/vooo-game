@@ -29,11 +29,12 @@ export function terrainKit(b: LevelBuilder, defaultFoe: EnemyKind = 'strawberry'
   };
   const flat = (x1: number) => cur.push([x1, last()[1]]);
   /** A vertical step up or down where the ground is now. */
-  const cliff = (y: number) => {
-    // a craggy step rather than a ruled wall: a steep, broken face (still far too steep to walk up)
+  const cliff = (y: number, sheer = false) => {
+    // a craggy step rather than a ruled wall: a steep, broken face (still far too steep to walk up);
+    // `sheer` makes it a straight wall (a built one, in a factory)
     const [x, y0] = last();
     const dy = y - y0;
-    if (Math.abs(dy) < 40) return void cur.push([x, y]);
+    if (sheer || Math.abs(dy) < 40) return void cur.push([x, y]);
     const j = (k: number) => ((Math.round(x) * 7 + k * 13) % 5) - 2;
     if (dy > 0) cur.push([x + 3, r1(y0 + dy * 0.38 + j(1))], [x + 6, r1(y0 + dy * 0.74 + j(2))], [x + 9, r1(y - 7)], [x + 24, y]);
     else cur.push([x + 13, r1(y0 - 7)], [x + 16, r1(y0 + dy * 0.36 + j(3))], [x + 19, r1(y0 + dy * 0.72 + j(4))], [x + 22, y]);

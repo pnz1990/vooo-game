@@ -562,3 +562,215 @@ export function paintChainMount(volcanic = false): HTMLCanvasElement {
     glint(ctx, 37, 27, 1.6, 1, -0.6);
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// The factory's versions: pneumatic pipes for burrows, floor vents for updrafts, steel shutters
+// for gates.
+const STEEL = tones('#9a968c', { warm: '#fff0d0', cool: '#3a3c5a', ink: '#1e1c22' });
+const BRASS = tones('#d8a048', { warm: '#fff2b0', cool: '#6a4a3a', ink: '#3a2414' });
+const HAZARD_Y = '#f2c230';
+
+/** A riveted rect path with softly rounded corners. */
+function roundRect(x: number, y: number, w: number, h: number, r: number): Path2D {
+  const p = new Path2D();
+  p.moveTo(x + r, y);
+  p.lineTo(x + w - r, y);
+  p.quadraticCurveTo(x + w, y, x + w, y + r);
+  p.lineTo(x + w, y + h - r);
+  p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  p.lineTo(x + r, y + h);
+  p.quadraticCurveTo(x, y + h, x, y + h - r);
+  p.lineTo(x, y + r);
+  p.quadraticCurveTo(x, y, x + r, y);
+  p.closePath();
+  return p;
+}
+
+function rivetDot(ctx: Ctx, x: number, y: number, r = 2.2): void {
+  ctx.fillStyle = '#2a2622';
+  ctx.beginPath();
+  ctx.arc(x, y + 0.6, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8e0cc';
+  ctx.beginPath();
+  ctx.arc(x - 0.5, y - 0.4, r * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Yellow and black hazard stripes filling a rect. */
+function hazard(ctx: Ctx, x: number, y: number, w: number, h: number, step = 14): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = HAZARD_Y;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#1e1a1a';
+  for (let k = -h; k < w + h; k += step * 2) {
+    ctx.beginPath();
+    ctx.moveTo(x + k, y + h);
+    ctx.lineTo(x + k + step, y + h);
+    ctx.lineTo(x + k + step + h, y);
+    ctx.lineTo(x + k + h, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * A pneumatic pipe standing out of the floor, its flanged mouth open to the sky. Same canvas as
+ * the burrow: 130 x 92, ground at y = 88, the opening centred at x = 65.
+ */
+export function paintPipeMouth(): HTMLCanvasElement {
+  return paintWorld(130, 92, (ctx) => {
+    // the pipe body: a brass cylinder, lit on the left, banded
+    const body = roundRect(36, 40, 58, 50, 4);
+    cel(ctx, body, 65, 64, 50, BRASS, { shadow: 0.3, light: 0.2, line: 1.6, texture: 0.3 });
+    ctx.save();
+    ctx.clip(body);
+    const g = ctx.createLinearGradient(36, 0, 94, 0);
+    g.addColorStop(0, 'rgba(255,250,220,0.35)');
+    g.addColorStop(0.3, 'rgba(255,250,220,0.0)');
+    g.addColorStop(0.75, 'rgba(40,20,10,0.0)');
+    g.addColorStop(1, 'rgba(40,20,10,0.45)');
+    ctx.fillStyle = g;
+    ctx.fillRect(36, 40, 58, 50);
+    ctx.restore();
+    // a steel band with rivets
+    const band = roundRect(34, 66, 62, 9, 2);
+    cel(ctx, band, 65, 70, 20, STEEL, { shadow: 0.3, light: 0.2, line: 1.2 });
+    for (let x = 40; x <= 90; x += 10) rivetDot(ctx, x, 70.5, 1.6);
+    // the flange around the mouth, seen a little from above
+    const flange = ellipsePath(65, 40, 40, 14);
+    cel(ctx, flange, 65, 40, 40, STEEL, { shadow: 0.25, light: 0.2, line: 1.8, texture: 0.3 });
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) rivetDot(ctx, 65 + Math.cos(a) * 34, 40 + Math.sin(a) * 11.5, 1.7);
+    // the dark throat, with a draught of warm light deep down
+    const throat = ellipsePath(65, 40, 27, 8.5);
+    ctx.fillStyle = '#16121a';
+    ctx.fill(throat);
+    ctx.save();
+    ctx.clip(throat);
+    ctx.fillStyle = 'rgba(255,200,120,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(68, 44, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#2a2018';
+    ctx.lineWidth = 1.4;
+    ctx.stroke(throat);
+    glint(ctx, 44, 52, 3, 9, 0);
+    // a hazard collar where it meets the floor
+    hazard(ctx, 34, 80, 62, 8, 7);
+    ctx.strokeStyle = 'rgba(30,20,20,0.8)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(34, 80, 62, 8);
+  });
+}
+
+/**
+ * A floor vent breathing steam: a squat riveted steel housing with a slatted grille on top and a
+ * hazard band. Same canvas as the flower (170 x 120, ground at y = 116, mouth at x = 85).
+ */
+export function paintFloorVent(): HTMLCanvasElement {
+  return paintWorld(170, 120, (ctx) => {
+    // a soft pool of steam light on the floor behind it
+    const pool = ctx.createRadialGradient(85, 112, 4, 85, 112, 80);
+    pool.addColorStop(0, 'rgba(255,240,210,0.35)');
+    pool.addColorStop(1, 'rgba(255,240,210,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 60, 170, 60);
+    // the housing
+    const house = roundRect(28, 84, 114, 32, 4);
+    cel(ctx, house, 85, 100, 60, STEEL, { shadow: 0.3, light: 0.2, line: 2, texture: 0.4 });
+    hazard(ctx, 30, 104, 110, 10, 8);
+    ctx.strokeStyle = 'rgba(30,24,24,0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(30, 104, 110, 10);
+    for (let x = 36; x <= 134; x += 14) rivetDot(ctx, x, 92, 1.8);
+    // the grille on top, seen from a little above
+    const top = ellipsePath(85, 84, 56, 10);
+    cel(ctx, top, 85, 84, 50, STEEL, { shadow: 0.25, light: 0.25, line: 1.8 });
+    const hole = ellipsePath(85, 84, 47, 7);
+    ctx.fillStyle = '#1a1418';
+    ctx.fill(hole);
+    ctx.save();
+    ctx.clip(hole);
+    // warm glow down the throat, and the grille's slats over it
+    ctx.fillStyle = 'rgba(255,220,160,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(85, 86, 30, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8a8478';
+    ctx.lineWidth = 2.4;
+    for (let x = 44; x <= 128; x += 9) {
+      ctx.beginPath();
+      ctx.moveTo(x, 76);
+      ctx.lineTo(x + 2, 92);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#241e1e';
+    ctx.lineWidth = 1.4;
+    ctx.stroke(hole);
+    glint(ctx, 54, 80, 8, 2, 0);
+    // a valve wheel on the side
+    ctx.strokeStyle = '#b02a20';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(150, 98, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    for (let a = 0; a < Math.PI; a += Math.PI / 3) {
+      ctx.beginPath();
+      ctx.moveTo(150 + Math.cos(a) * 9, 98 + Math.sin(a) * 9);
+      ctx.lineTo(150 - Math.cos(a) * 9, 98 - Math.sin(a) * 9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#6a6458';
+    ctx.fillRect(140, 104, 6, 12);
+  });
+}
+
+/** A steel roller shutter between two riveted posts, a hazard band along its foot. Canvas (w + 12) x (h + 12), base at h + 10. */
+export function steelShutter(w: number, h: number): HTMLCanvasElement {
+  return paintWorld(w + 12, h + 12, (ctx) => {
+    const x0 = 6;
+    const y0 = 2;
+    const base = h + 10;
+    // the slats: corrugated steel, each lit along its top and shaded under its lip
+    const slat = 14;
+    for (let y = y0 + 6; y < base - 18; y += slat) {
+      const g = ctx.createLinearGradient(0, y, 0, y + slat);
+      g.addColorStop(0, '#c8c2b4');
+      g.addColorStop(0.25, '#9a958a');
+      g.addColorStop(0.8, '#6a665e');
+      g.addColorStop(1, '#3a3632');
+      ctx.fillStyle = g;
+      ctx.fillRect(x0 + 4, y, w - 8, slat);
+    }
+    // grime collecting low down and in streaks
+    const grime = ctx.createLinearGradient(0, y0, 0, base);
+    grime.addColorStop(0, 'rgba(40,30,20,0.05)');
+    grime.addColorStop(1, 'rgba(40,30,20,0.45)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(x0 + 4, y0, w - 8, base - y0);
+    // the bottom rail with hazard stripes
+    hazard(ctx, x0 + 2, base - 18, w - 4, 16, 9);
+    ctx.strokeStyle = '#1e1a1a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0 + 2, base - 18, w - 4, 16);
+    // the posts either side
+    for (const px of [x0 - 2, x0 + w - 6]) {
+      const post = roundRect(px, y0, 8, base - y0, 2);
+      cel(ctx, post, px + 4, (y0 + base) / 2, 20, STEEL, { shadow: 0.35, light: 0.2, line: 1.4 });
+      for (let y = y0 + 12; y < base - 6; y += 30) rivetDot(ctx, px + 4, y, 1.6);
+    }
+    // the head box on top
+    const head = roundRect(x0 - 3, y0, w + 6, 12, 3);
+    cel(ctx, head, x0 + w / 2, y0 + 6, w * 0.6, STEEL, { shadow: 0.3, light: 0.25, line: 1.4 });
+    ctx.strokeStyle = 'rgba(20,16,16,0.85)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0 + 4, y0 + 6, w - 8, base - y0 - 6);
+  });
+}

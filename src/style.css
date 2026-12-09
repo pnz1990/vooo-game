@@ -1233,3 +1233,17 @@ input[type='checkbox'] {
   .mc-thumb { display: none; }
   .map-items { display: none; }
 }
+
+/* a region's title card: lighter than a level's */
+.banner.region {
+  top: 17%;
+}
+.banner.region .b-num {
+  font-size: 28px;
+  letter-spacing: 0.14em;
+  text-transform: none;
+  font-style: italic;
+}
+.banner.region .b-sub {
+  margin-top: 4px;
+}

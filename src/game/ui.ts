@@ -34,11 +34,7 @@ function iconCanvas(src: HTMLCanvasElement, size: number, cls = 'icon'): HTMLCan
   return c;
 }
 
-export const BOSS_NAMES: Record<string, string> = {
-  strawberry: 'Jan the Giant Strawberry',
-  cherry: 'Cherry King Pitt',
-  banana: 'Bannamageddon',
-};
+export const BOSS_NAMES: Record<string, string> = { strawberry: 'Jan the Giant Strawberry', cherry: 'Cherry King Pitt', banana: 'Bannamageddon' };
 
 export interface UiHandlers {
   play(): void;
@@ -191,7 +187,11 @@ export class UI {
     const tm = h('div', 'menu');
     const playBtn = this.btn('Start adventure', 'primary', () => this.on.play());
     playBtn.dataset.role = 'play';
-    tm.append(playBtn, this.btn('How to play', '', () => this.on.help()), this.btn('Settings', '', () => this.on.settings()));
+    tm.append(
+      playBtn,
+      this.btn('How to play', '', () => this.on.help()),
+      this.btn('Settings', '', () => this.on.settings()),
+    );
     t.append(tm);
     const hi = h('div', 'hiscore');
     hi.dataset.role = 'hiscore';
@@ -227,7 +227,11 @@ export class UI {
       b.title = label;
       return b;
     };
-    tools.append(tool('How to play', '?', () => this.on.help()), tool('Settings', '⚙', () => this.on.settings()), tool('Title screen', '⌂', () => this.on.mapBack()));
+    tools.append(
+      tool('How to play', '?', () => this.on.help()),
+      tool('Settings', '⚙', () => this.on.settings()),
+      tool('Title screen', '⌂', () => this.on.mapBack()),
+    );
     const go = m.querySelector('.mc-go')!;
     const prev = this.btn('◀', 'nav', () => this.on.mapStep('left'));
     prev.setAttribute('aria-label', 'Previous world');
@@ -269,7 +273,10 @@ export class UI {
         reset.textContent = 'Tap again to confirm';
       }
     });
-    sp.append(reset, this.btn('Back', 'ghost', () => this.on.back()));
+    sp.append(
+      reset,
+      this.btn('Back', 'ghost', () => this.on.back()),
+    );
 
     // help
     const hp = this.screen('help', 'panel-screen');
@@ -313,7 +320,10 @@ export class UI {
     // knocked out (no hearts left)
     const g = this.screen('gameover', 'panel-screen dim');
     g.innerHTML = `<div class="panel narrow"><h2 class="big-title sad">Knocked out!</h2><p class="sub">Vooo needs a moment. Try again from the last lantern with full hearts.</p><div class="stats"></div></div>`;
-    g.querySelector('.panel')!.append(this.btn('Try again', 'primary', () => this.on.retry()), this.btn('Leave level', 'ghost', () => this.on.quit()));
+    g.querySelector('.panel')!.append(
+      this.btn('Try again', 'primary', () => this.on.retry()),
+      this.btn('Leave level', 'ghost', () => this.on.quit()),
+    );
 
     // victory
     const v = this.screen('victory', 'panel-screen');
@@ -398,7 +408,11 @@ export class UI {
     }
     const items = m.querySelector('.map-items')!;
     items.innerHTML = '';
-    for (const [key, label] of [['slingshot', 'Slingshot'], ['windBoots', 'Wind Boots'], ['bubble', 'Protection Bubble']] as const) {
+    for (const [key, label] of [
+      ['slingshot', 'Slingshot'],
+      ['windBoots', 'Wind Boots'],
+      ['bubble', 'Protection Bubble'],
+    ] as const) {
       const it = h('div', 'map-item' + (s.items[key] ? ' have' : ''), s.items[key] ? label : '?');
       it.title = s.items[key] ? label : 'Not found yet';
       items.append(it);
@@ -524,11 +538,26 @@ export class UI {
   showBanner(lvl: LevelDef): void {
     const b = this.banner;
     b.innerHTML = `<div class="b-num">Level ${lvl.id}</div><div class="b-name">${lvl.name}</div><div class="b-sub">${lvl.subtitle}</div>`;
-    b.classList.remove('hidden', 'go');
+    b.classList.remove('hidden', 'go', 'region');
     void b.offsetWidth;
     b.classList.add('go');
     clearTimeout((b as unknown as { _t?: number })._t);
     (b as unknown as { _t?: number })._t = window.setTimeout(() => b.classList.add('hidden'), 3200);
+  }
+
+  /** A region's name as Vooo walks into it: smaller than the level's own card. */
+  regionBanner(name: string, sub?: string): void {
+    const b = this.banner;
+    b.innerHTML = `<div class="b-num">~ ${name} ~</div>${sub ? `<div class="b-sub">${sub}</div>` : ''}`;
+    b.classList.remove('hidden', 'go', 'region');
+    b.classList.add('region');
+    void b.offsetWidth;
+    b.classList.add('go');
+    clearTimeout((b as unknown as { _t?: number })._t);
+    (b as unknown as { _t?: number })._t = window.setTimeout(() => {
+      b.classList.add('hidden');
+      b.classList.remove('region');
+    }, 3000);
   }
 
   /** Big name card when a boss wakes up. */
@@ -536,7 +565,7 @@ export class UI {
     const b = this.banner;
     const name = bossTitle(lvl);
     b.innerHTML = `<div class="b-num">Boss battle</div><div class="b-name boss-name-card">${name}</div>`;
-    b.classList.remove('hidden', 'go');
+    b.classList.remove('hidden', 'go', 'region');
     void b.offsetWidth;
     b.classList.add('go');
     clearTimeout((b as unknown as { _t?: number })._t);
@@ -547,7 +576,7 @@ export class UI {
   itemBanner(name: string, text: string): void {
     const b = this.banner;
     b.innerHTML = `<div class="b-num">You got</div><div class="b-name item-name">${name}</div><div class="b-sub">${text}</div>`;
-    b.classList.remove('hidden', 'go');
+    b.classList.remove('hidden', 'go', 'region');
     void b.offsetWidth;
     b.classList.add('go');
     clearTimeout((b as unknown as { _t?: number })._t);
