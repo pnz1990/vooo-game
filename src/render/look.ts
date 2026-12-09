@@ -263,6 +263,6 @@ export const LOOKS: Record<ThemeId, Look> = {
     saturation: 1.05,
     bokeh: 1.4,
     bokehColor: '#ffe8b0',
-    foreground: 'meadow',
+    foreground: 'rift',
   },
 };

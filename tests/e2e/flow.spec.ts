@@ -216,3 +216,35 @@ test('a corrupted save never breaks the game', async ({ page }) => {
   await expect(page.locator('[data-screen=title]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the camera frames Vooo the same way on a high route as on the ground: never pinned to the top', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  // the Cotton Candy Caverns are played a long way up (y ~ 1600-2600)
+  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(6, { instant: true }));
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  const where = () =>
+    page.evaluate(() => {
+      const g = window.__VOOO__!.game as any;
+      const p = g.world.s.player;
+      const r = g.renderer;
+      // Vooo's feet, as a fraction of the screen from the top
+      return (r.cam.y + r.viewH / 2 - p.y) / r.viewH;
+    });
+  for (const i of [0, 1, 2]) {
+    await page.evaluate((i) => {
+      const g = window.__VOOO__!.game as any;
+      const c = g.world.level.checkpoints[i];
+      const p = g.world.s.player;
+      p.x = c.x;
+      p.y = c.y + 4;
+      p.vx = p.vy = 0;
+      g.renderer.snapCamera();
+    }, i);
+    await page.waitForTimeout(300);
+    const f = await where();
+    expect(f, `checkpoint ${i}: feet at ${f.toFixed(2)} of the screen`).toBeGreaterThan(0.5);
+    expect(f).toBeLessThan(0.85);
+  }
+  expect(errors).toEqual([]);
+});

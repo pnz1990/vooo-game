@@ -103,6 +103,8 @@ export class GameRenderer {
   viewH = 540;
   cam: CameraState = { x: 0, y: CAMERA_REST_Y };
   private look = 0;
+  /** Vertical lean: the view drops ahead of Vooo while he falls, so the landing is in sight. */
+  private lookY = 0;
   private time = 0;
   private world: World | null = null;
   private shakeSeed = Math.random() * 100;
@@ -262,7 +264,11 @@ export class GameRenderer {
     }
     // never show past the ends of the level
     x = Math.min(lvl.length - halfW, Math.max(halfW, x));
-    let y = Math.max(CAMERA_REST_Y, p.y - 120);
+    // Vooo sits a little below the middle wherever he is, as he does on the ground at the start, so
+    // there is room above to see a jump and the ground never fills the screen on high routes
+    const fallLean = p.mode === 'play' && !p.grounded && p.vy < -300 ? Math.max(-170, (p.vy + 300) * 0.22) : 0;
+    this.lookY += (fallLean - this.lookY) * (1 - Math.exp(-3 * dt));
+    let y = Math.max(CAMERA_REST_Y, p.y + 95 + this.lookY);
     if (p.mode === 'dead') y = this.cam.y;
     // keep the floor in shot on tall (portrait) screens
     y = Math.max(y, -110 + this.viewH / 2);
@@ -272,6 +278,7 @@ export class GameRenderer {
   snapCamera(): void {
     if (!this.world) return;
     this.look = this.world.s.player.facing * 70;
+    this.lookY = 0;
     const t = this.cameraTarget(this.world, 1);
     this.cam.x = t.x;
     this.cam.y = t.y;

@@ -264,7 +264,10 @@ export class LevelView {
     const rockOpts = { shadow: look.shadow, shadowAmt: t.id === 'ridge' ? 0.5 : 0.9, moss: mossAmt };
     // landmasses: one body of earth under each polyline, with grass and light following its slopes
     const topMat = new THREE.MeshBasicMaterial({ map: topTex, transparent: true, depthTest: false, depthWrite: false });
-    const caveTopMat = new THREE.MeshBasicMaterial({ map: topTex, color: new THREE.Color(0x3a4a44), transparent: true, depthTest: false, depthWrite: false });
+    // floors under a cave roof are in shade; worlds lit by their own glow (candy, the deep, the
+    // jungle's lanterns) keep their colour there instead of turning to black stubble
+    const CAVE_SHADE: Partial<Record<string, number>> = { caverns: 0xd0b4dc, deep: 0x9cc4d8, jungle: 0x9a8ab0, marshmallow: 0xc8c4e0 };
+    const caveTopMat = new THREE.MeshBasicMaterial({ map: topTex, color: new THREE.Color(CAVE_SHADE[t.id] ?? 0x3a4a44), transparent: true, depthTest: false, depthWrite: false });
     level.lands.forEach((land, li) => {
       const pal = rockPal ?? { lit: '#8c8a7a', base: '#4c4c44', dark: '#161a1a', rim: '#f0ecc8', moss: '#6aaa48', mossDark: '#1e4a30' };
       const pts = land.pts;
@@ -397,7 +400,13 @@ export class LevelView {
                   shadowAmt: 0.3,
                   temple: true,
                 })
-              : rockMaterial(rockPal, level.seed + 900, { shadow: look.shadow, shadowAmt: 0.25, moss: 0 }),
+              : rockMaterial(rockPal, level.seed + 900, {
+                  shadow: look.shadow,
+                  shadowAmt: 0.25,
+                  moss: 0,
+                  // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
+                  ...(t.id === 'caverns' ? { stone: 0.45, scale: 0.55 } : {}),
+                }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
         const tall = cv.roof - (cv.floor ?? -160) > 700;

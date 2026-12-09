@@ -98,6 +98,7 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
     ctx.strokeStyle = shadow;
     ctx.lineCap = 'round';
     switch (id) {
+      case 'rift':
       case 'meadow': {
         // not black shapes here but shaded greenery, as in the concept painting: ferns and broad
         // leaves in a deep green body, then their sunlit faces in a lighter green, offset toward
@@ -127,13 +128,15 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
             }
           }
         };
-        ctx.fillStyle = ctx.strokeStyle = '#1c3016';
+        // in the Memory Rift the same ferns are a faded memory: warm, pale, lit from behind
+        const dream = id === 'rift';
+        ctx.fillStyle = ctx.strokeStyle = dream ? '#a08a86' : '#1c3016';
         plants(true);
         ctx.save();
         ctx.translate(0, -4);
         ctx.globalAlpha = 0.85;
         ctx.globalCompositeOperation = 'source-atop';
-        ctx.fillStyle = ctx.strokeStyle = '#3e6a2a';
+        ctx.fillStyle = ctx.strokeStyle = dream ? '#dcc8b0' : '#3e6a2a';
         plants(false);
         ctx.restore();
         break;
