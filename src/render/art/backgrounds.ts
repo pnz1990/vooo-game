@@ -25,6 +25,8 @@ export interface LayerArt {
   baseY: number; // world y of the bottom edge when the camera is at rest
   parallax: number; // 0 = fixed to camera, 1 = moves with the world
   z: number;
+  /** A cave layer, rock from top to bottom: its top edge must never come into view. */
+  cover?: boolean;
 }
 
 /** Horizontally tileable silhouette from fractal noise. */

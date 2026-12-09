@@ -136,13 +136,14 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   caverns: {
     id: 'caverns',
-    sky: ['#140c2a', '#4a3478', '#c8a0e0'],
+    // (warm mauve cave haze, not a night sky: whatever shows past the chambers is far rock)
+    sky: ['#2e1c28', '#6a4858', '#b88ca0'],
     celestial: { kind: 'moon', x: 0.5, y: 0.5, r: 0, color: '#ffe0f8', glow: '#e0b0ff' },
     stars: 0.25,
-    fog: '#b89ae0',
+    fog: '#d0a8b4',
     grass: ['#ffd0ec', '#f09ad0', '#a05a9a'],
-    dirt: ['#8a6ab0', '#5a3e80', '#2a1a44'],
-    stone: ['#b0a0d8', '#7a6aa8', '#4a3a70'],
+    dirt: ['#a87a88', '#6a4652', '#2a1820'],
+    stone: ['#d0a8b0', '#8a6470', '#4a2e3a'],
     platform: 'stone',
     lava: ['#f0f8ff', '#a8d8ff', '#4a6ab0'],
     ambient: 'dust',

@@ -46,6 +46,8 @@ interface SceneLayer {
   haze: number;
   /** texture resolution; low for far layers (they are soft anyway) */
   scale: number;
+  /** see LayerArt.cover */
+  cover?: boolean;
   paint: (ctx: Ctx, w: number, h: number, pal: (p: Pal) => Pal, hazeColor: string) => void;
 }
 
@@ -57,6 +59,7 @@ function build(layers: SceneLayer[], hazeColor: string): LayerArt[] {
     baseY: l.baseY,
     parallax: l.parallax,
     z: -92 + i * 4,
+    cover: l.cover,
   }));
 }
 
@@ -744,11 +747,76 @@ export function worksLayers(): LayerArt[] {
 // ------------------------------------------------------------------ Cotton Candy Caverns
 
 const CAVE = {
-  haze: '#b89ae0',
-  rock: { lit: '#c8a8e8', base: '#6a4a90', dark: '#1e1236', rim: '#ffe0f8' } as Pal,
+  // (a warm rose haze, as in the concept painting's sunlit cavern)
+  haze: '#d0a8b4',
+  // warm mauve-brown rock, as in the concept painting (not violet): the crystals carry the colour
+  rock: { lit: '#d8b0b8', base: '#8a6070', dark: '#2e1a26', rim: '#ffe4ec' } as Pal,
   floss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#9a5aa8', rim: '#ffffff' } as Pal,
-  crystals: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
+  crystals: ['#ff9ad8', '#a8e8ff', '#d0a8ff', '#ffc870'],
 };
+
+/** Fade a layer's top edge to nothing, so a cave ceiling never ends in a straight line. */
+function fadeTop(ctx: Ctx, w: number, depth: number): void {
+  ctx.save();
+  // (clip first: destination-in clears every pixel outside what is drawn)
+  ctx.beginPath();
+  ctx.rect(0, 0, w, depth);
+  ctx.clip();
+  ctx.globalCompositeOperation = 'destination-in';
+  const g = ctx.createLinearGradient(0, 0, 0, depth);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, depth);
+  ctx.restore();
+}
+
+/** A pink waterfall of floss syrup: streaked, bright at the lip, foaming into mist below. */
+function flossFall(ctx: Ctx, x: number, top: number, bottom: number, wd: number, rng: () => number): void {
+  ctx.save();
+  // light spilling from the opening above
+  const halo = ctx.createRadialGradient(x, top, 0, x, top, wd * 3);
+  halo.addColorStop(0, 'rgba(255,236,244,0.55)');
+  halo.addColorStop(1, 'rgba(255,236,244,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - wd * 3, top - wd * 3, wd * 6, wd * 6);
+  const body = ctx.createLinearGradient(0, top, 0, bottom);
+  body.addColorStop(0, 'rgba(255,240,248,0.95)');
+  body.addColorStop(0.35, 'rgba(250,180,214,0.85)');
+  body.addColorStop(1, 'rgba(240,150,200,0.7)');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(x - wd * 0.5, top);
+  ctx.lineTo(x + wd * 0.5, top);
+  ctx.quadraticCurveTo(x + wd * 0.56, (top + bottom) / 2, x + wd * 0.62, bottom);
+  ctx.lineTo(x - wd * 0.62, bottom);
+  ctx.quadraticCurveTo(x - wd * 0.56, (top + bottom) / 2, x - wd * 0.5, top);
+  ctx.fill();
+  // falling streaks
+  ctx.strokeStyle = 'rgba(255,250,252,0.6)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < Math.round(wd / 5); i++) {
+    const sx = x + (rng() - 0.5) * wd * 0.95;
+    const y0 = top + rng() * (bottom - top) * 0.5;
+    ctx.lineWidth = 1 + rng() * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(sx, y0);
+    ctx.lineTo(sx + (sx - x) * 0.08, y0 + 60 + rng() * (bottom - y0) * 0.6);
+    ctx.stroke();
+  }
+  // mist billowing where it lands
+  for (let i = 0; i < 9; i++) {
+    const r = wd * (0.5 + rng() * 0.7);
+    const mx = x + (rng() - 0.5) * wd * 2.4;
+    const my = bottom - r * 0.3 - rng() * 20;
+    const m = ctx.createRadialGradient(mx, my, 0, mx, my, r);
+    m.addColorStop(0, 'rgba(255,240,248,0.7)');
+    m.addColorStop(1, 'rgba(255,240,248,0)');
+    ctx.fillStyle = m;
+    ctx.fillRect(mx - r, my - r, r * 2, r * 2);
+  }
+  ctx.restore();
+}
 
 /** A cave band: a ceiling hanging from the top and a floor rising from the bottom. */
 function caveBand(ctx: Ctx, w: number, h: number, ceil: (x: number) => number, floor: (x: number) => number, P: Pal, tex: HTMLCanvasElement, rimAlpha: number): void {
@@ -780,6 +848,7 @@ export function cavernLayers(): LayerArt[] {
       h: 680,
       baseY: -40,
       parallax: 0.04,
+      cover: true,
       haze: 0.62,
       scale: 0.5,
       paint(ctx, w, h, pal) {
@@ -787,9 +856,13 @@ export function cavernLayers(): LayerArt[] {
         const rock = pal(CAVE.rock);
         for (let i = 0; i < 7; i++) {
           const x = ((i + 0.5) / 7) * w;
-          glow(ctx, x, h * 0.55, 180, CAVE.crystals[i % 3], 0.4);
+          glow(ctx, x, 280, 180, CAVE.crystals[i % 3], 0.4);
         }
-        caveBand(ctx, w, h, skyline(w, 90, 60, 5, 702), skyline(w, h - 130, 70, 5, 703), rock, tex, 0.4);
+        caveBand(ctx, w, h, skyline(w, 90, 60, 5, 702), skyline(w, 330, 50, 5, 703), rock, tex, 0.4);
+        // the floss falls: pink cascades pouring from openings in the roof, misting where they land
+        for (const [fx, fw] of [[0.16, 46], [0.47, 70], [0.81, 38]] as const) {
+          wrap(w, fx * w, fw * 2, (xx) => flossFall(ctx, xx, 70, 330, fw, makeRng(Math.round(fx * 1000))));
+        }
         for (let i = 0; i < 16; i++) {
           const x = rng() * w;
           const len = 60 + rng() * 140;
@@ -797,6 +870,7 @@ export function cavernLayers(): LayerArt[] {
           const seed = 710 + i;
           wrap(w, x, wd * 2, (xx) => cavespike(ctx, xx, 70, len, wd, true, makeRng(seed), rock, tex));
         }
+        fadeTop(ctx, w, 150);
       },
     },
     // 1: crystal-studded columns and cotton candy puffs
@@ -805,13 +879,14 @@ export function cavernLayers(): LayerArt[] {
       h: 660,
       baseY: -30,
       parallax: 0.1,
+      cover: true,
       haze: 0.45,
       scale: 0.6,
       paint(ctx, w, h, pal) {
         const rng = makeRng(721);
         const rock = pal(CAVE.rock);
         const floss = pal(CAVE.floss);
-        const fl = skyline(w, h - 110, 60, 4, 722);
+        const fl = skyline(w, 350, 40, 4, 722);
         const ce = skyline(w, 60, 50, 4, 723);
         // columns joining ceiling and floor
         for (let i = 0; i < 5; i++) {
@@ -828,18 +903,19 @@ export function cavernLayers(): LayerArt[] {
           });
         }
         caveBand(ctx, w, h, ce, fl, rock, tex, 0.5);
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < 4; i++) {
           const x = rng() * w;
           const seed = 730 + i;
-          wrap(w, x, 200, (xx) => canopy(ctx, xx, fl(xx) - 30, 120, 60, makeRng(seed), floss, 0.9));
+          wrap(w, x, 200, (xx) => canopy(ctx, xx, fl(xx) - 20, 90, 40, makeRng(seed), floss, 0.9));
         }
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 18; i++) {
           const x = rng() * w;
           const seed = 750 + i;
-          const col = CAVE.crystals[i % 3];
-          const sz = 40 + rng() * 40;
+          const col = CAVE.crystals[i % 4];
+          const sz = 50 + rng() * 60;
           wrap(w, x, sz * 1.5, (xx) => crystalCluster(ctx, xx, fl(xx) + 6, sz, makeRng(seed), col));
         }
+        fadeTop(ctx, w, 140);
       },
     },
     // 2: candy stalactites and stalagmites, crystals glowing on the ceiling
@@ -848,6 +924,7 @@ export function cavernLayers(): LayerArt[] {
       h: 680,
       baseY: -30,
       parallax: 0.18,
+      cover: true,
       haze: 0.26,
       scale: 0.75,
       paint(ctx, w, h, pal) {
@@ -855,7 +932,7 @@ export function cavernLayers(): LayerArt[] {
         const rock = pal(CAVE.rock);
         const floss = pal(CAVE.floss);
         const ce = skyline(w, 40, 40, 5, 772);
-        const fl = skyline(w, h - 80, 50, 5, 773);
+        const fl = skyline(w, 372, 30, 5, 773);
         for (let i = 0; i < 14; i++) {
           const x = rng() * w;
           const len = 80 + rng() * 170;
@@ -871,18 +948,19 @@ export function cavernLayers(): LayerArt[] {
           wrap(w, x, wd * 2, (xx) => cavespike(ctx, xx, fl(xx) + 10, len, wd, false, makeRng(seed), rock, tex));
         }
         caveBand(ctx, w, h, ce, fl, rock, tex, 0.6);
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 3; i++) {
           const x = rng() * w;
           const seed = 820 + i;
-          wrap(w, x, 160, (xx) => canopy(ctx, xx, fl(xx) - 20, 90, 46, makeRng(seed), floss, 0.8));
+          wrap(w, x, 160, (xx) => canopy(ctx, xx, fl(xx) - 14, 70, 34, makeRng(seed), floss, 0.8));
         }
         for (let i = 0; i < 10; i++) {
           const x = rng() * w;
           const seed = 840 + i;
-          const col = CAVE.crystals[(i + 1) % 3];
+          const col = CAVE.crystals[(i + 1) % 4];
           const sz = 30 + rng() * 30;
           wrap(w, x, sz * 1.5, (xx) => crystalCluster(ctx, xx, ce(xx) - 4, sz, makeRng(seed), col, false));
         }
+        fadeTop(ctx, w, 120);
       },
     },
     // 3: near rounded sugar mounds, big glowing crystals
@@ -901,7 +979,7 @@ export function cavernLayers(): LayerArt[] {
         for (let i = 0; i < 9; i++) {
           const x = rng() * w;
           const seed = 870 + i;
-          const col = CAVE.crystals[i % 3];
+          const col = CAVE.crystals[i % 4];
           const sz = 34 + rng() * 40;
           wrap(w, x, sz * 1.5, (xx) => crystalCluster(ctx, xx, f(xx) + 8, sz, makeRng(seed), col));
         }

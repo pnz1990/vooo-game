@@ -383,7 +383,9 @@ export class LevelView {
       const w = cv.x1 - cv.x0;
       // the back wall: the same painted rock, deep in shadow (as if far inside the hill)
       // (a factory hall is open to the great factory beyond; only its low tunnels are walled in)
-      if (rockPal && !(t.id === 'factory' && cv.roof - (cv.floor ?? -160) > 700)) {
+      // (the candy caverns are one great cavern, as in the concept painting: the painted chambers,
+      // waterfalls and crystals behind are the far wall, so no slab wall is laid over them)
+      if (rockPal && t.id !== 'caverns' && !(t.id === 'factory' && cv.roof - (cv.floor ?? -160) > 700)) {
         const geo = earthGeometry(
           [
             [cv.x0 + (level.caves.some((c) => c !== cv && Math.abs(c.x1 - cv.x0) < 2) ? 0 : Math.min(120, w * 0.05)), cv.roof + 4],
@@ -408,7 +410,7 @@ export class LevelView {
                   shadowAmt: 0.25,
                   moss: 0,
                   // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
-                  ...(t.id === 'caverns' || t.id === 'deep' ? { stone: 0.45, scale: 0.55 } : {}),
+                  ...(t.id === 'deep' ? { stone: 0.45, scale: 0.55 } : {}),
                 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
@@ -435,7 +437,8 @@ export class LevelView {
           map,
           // (a lava tube glows a dim red inside rather than going black)
           color: t.id === 'ridge' ? new THREE.Color('#3a2014') : t.id === 'jungle' ? new THREE.Color('#1e1230') : new THREE.Color(look.shadow).multiplyScalar(0.4),
-          opacity: (t.id === 'factory' ? (caveH > 700 ? 0.12 : 0.25) : caveH > 700 ? (t.id === 'ridge' || t.id === 'jungle' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : t.id === 'jungle' ? 0.42 : 1) * alpha,
+          // (the candy caverns glow with crystal light: barely any shadow, as in the concept painting)
+          opacity: (t.id === 'caverns' ? 0.08 : t.id === 'factory' ? (caveH > 700 ? 0.12 : 0.25) : caveH > 700 ? (t.id === 'ridge' || t.id === 'jungle' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : t.id === 'jungle' ? 0.42 : 1) * alpha,
           transparent: true,
           depthTest: false,
           depthWrite: false,

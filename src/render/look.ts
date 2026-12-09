@@ -167,7 +167,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     rayColor: '#ffd8f4',
     rayCount: 4,
     raySource: [0.55, 1.35],
-    haze: '#b89ae0',
+    haze: '#d0a8b4',
     hazeFar: 0.12,
     mist: 0.45,
     mistColor: '#e8c8f8',
@@ -181,7 +181,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     bokeh: 1,
     bokehColor: '#c8e8ff',
     foreground: 'grove',
-    canopy: { shadow: '#140a26', lit: '#8a5ab0', rock: true },
+    canopy: { shadow: '#5a3444', lit: '#c08a98', rock: true },
   },
   marshmallow: {
     rays: 0.45,

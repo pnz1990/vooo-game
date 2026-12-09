@@ -54,8 +54,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#ffd890', '#fff0c0', '#ffb040'],
   },
   caverns: {
-    rock: { lit: '#b098d8', base: '#5a4480', dark: '#160e28', rim: '#ffe0f8' },
-    moss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#8a4a90', rim: '#ffffff' },
+    // warm mauve-brown rock, as in the concept painting; the floss and crystals carry the pink
+    rock: { lit: '#d0a0a8', base: '#7a5260', dark: '#26141c', rim: '#ffe4ec' },
+    moss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#b05a80', rim: '#ffffff' },
     sparks: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
   },
   deep: {

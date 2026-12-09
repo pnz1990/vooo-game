@@ -331,7 +331,10 @@ export class Backdrop {
       l.mesh.scale.set(viewW + 2, a.h, 1);
       // world objects (p = 1) stay put, screen-locked objects (p = 0) follow the camera
       // ...but never let a layer's bottom edge rise into view: sky would show through underneath
-      const bottom = Math.min(a.baseY + d * (1 - p), camY - viewH / 2 - 2);
+      let bottom = Math.min(a.baseY + d * (1 - p), camY - viewH / 2 - 2);
+      // ...but a cave layer hangs from the top of the view: its ceiling always overhead, its floor
+      // (painted ~340 units down) just above the level's ground
+      if (a.cover) bottom = camY + viewH / 2 + 2 - a.h;
       l.mesh.position.set(camX, bottom + a.h / 2, a.z);
       const lu = l.mesh.material.uniforms;
       lu.uRepeat.value.set((viewW + 2) / a.w, 1);
