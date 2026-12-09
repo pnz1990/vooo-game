@@ -425,12 +425,97 @@ function grapeBunches(ctx: Ctx, cx: number, y: number, spread: number, r: () => 
 // ------------------------------------------------------------------ Banana Factory: a sunlit brass works
 
 const WORKS = {
-  haze: '#c8945a',
+  haze: '#b49a7a',
   metal: { lit: '#d8a868', base: '#5a3c26', dark: '#140a06', rim: '#fff0c0' } as Pal,
   brick: { lit: '#a87048', base: '#4a2c1c', dark: '#160c08', rim: '#ffe0a8' } as Pal,
   glass: '#fff0c8',
   steam: '#fff4e0',
 };
+
+/** A wooden crate: planks, a dark frame and an X brace. */
+function crate(ctx: Ctx, x: number, y: number, sz: number, a: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.fillStyle = '#b08a52';
+  ctx.fillRect(-sz / 2, -sz, sz, sz);
+  ctx.fillStyle = '#7a5a32';
+  ctx.fillRect(sz * 0.1, -sz, sz * 0.4, sz);
+  ctx.strokeStyle = '#3a2814';
+  ctx.lineWidth = Math.max(1.2, sz * 0.08);
+  ctx.strokeRect(-sz / 2, -sz, sz, sz);
+  ctx.beginPath();
+  ctx.moveTo(-sz / 2, -sz);
+  ctx.lineTo(sz / 2, 0);
+  ctx.moveTo(sz / 2, -sz);
+  ctx.lineTo(-sz / 2, 0);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A conveyor belt on trestle legs from (x0,y0) to (x1,y1), carrying crates. */
+function conveyor(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, ground: number, P: Pal, rng: () => number): void {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  // legs down to the floor
+  ctx.strokeStyle = P.dark;
+  ctx.lineWidth = 5;
+  for (let t = 0.1; t < 1; t += 0.28) {
+    const lx = x0 + (x1 - x0) * t;
+    const ly = y0 + (y1 - y0) * t;
+    ctx.beginPath();
+    ctx.moveTo(lx - 10, ground);
+    ctx.lineTo(lx, ly + 8);
+    ctx.lineTo(lx + 10, ground);
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(a);
+  ctx.fillStyle = '#2a2420';
+  ctx.beginPath();
+  ctx.roundRect(-8, -4, len + 16, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = P.base;
+  ctx.fillRect(0, 10, len, 5);
+  ctx.fillStyle = P.lit;
+  for (let x = 6; x < len; x += 16) {
+    ctx.beginPath();
+    ctx.arc(x, 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let x = 30 + rng() * 30; x < len - 20; x += 70 + rng() * 60) crate(ctx, x, -4, 22 + rng() * 6, 0);
+  ctx.restore();
+}
+
+/** A catwalk deck with a copper railing. */
+function catwalk(ctx: Ctx, x0: number, x1: number, y: number, P: Pal): void {
+  ctx.fillStyle = P.dark;
+  ctx.fillRect(x0, y, x1 - x0, 8);
+  ctx.fillStyle = P.base;
+  ctx.fillRect(x0, y, x1 - x0, 3);
+  // brackets under the deck
+  ctx.strokeStyle = P.dark;
+  ctx.lineWidth = 3;
+  for (let x = x0 + 20; x < x1; x += 90) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + 8);
+    ctx.lineTo(x + 26, y + 34);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#b8743e';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x0, y - 26);
+  ctx.lineTo(x1, y - 26);
+  ctx.moveTo(x0, y - 13);
+  ctx.lineTo(x1, y - 13);
+  for (let x = x0; x <= x1; x += 30) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 26);
+  }
+  ctx.stroke();
+}
 
 /** A toothed gear with spokes, painted as a lit metal shape. */
 function gearShape(ctx: Ctx, cx: number, cy: number, r: number, teeth: number, rot: number, P: Pal, tex: HTMLCanvasElement): void {
@@ -614,6 +699,12 @@ export function worksLayers(): LayerArt[] {
         }
         pipeRun(ctx, 0, w, 170, 12, metal, tex);
         pipeRun(ctx, 0, w, 220, 8, metal, tex);
+        // catwalks between the boilers and conveyors carrying crates, as in the concept painting
+        catwalk(ctx, w * 0.05, w * 0.3, ground - 250, metal);
+        catwalk(ctx, w * 0.58, w * 0.85, ground - 300, metal);
+        conveyor(ctx, w * 0.12, ground - 70, w * 0.32, ground - 150, ground, metal, makeRng(641));
+        conveyor(ctx, w * 0.32, ground - 150, w * 0.5, ground - 150, ground, metal, makeRng(642));
+        conveyor(ctx, w * 0.66, ground - 110, w * 0.95, ground - 60, ground, metal, makeRng(643));
         const floor = new Path2D();
         floor.rect(0, ground, w, h - ground);
         paintShape(ctx, floor, { top: metal.base, bottom: metal.dark, y0: ground, y1: h, tex, texAlpha: 0.4 });
