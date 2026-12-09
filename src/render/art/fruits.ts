@@ -318,9 +318,23 @@ function berryFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace)
     ctx.quadraticCurveTo(cx, my + 2 * s, cx + 2.2 * s, my - 0.6 * s);
     ctx.stroke();
   } else if (face === 'shout' || face === 'hurt') {
-    ctx.ellipse(cx, my + 0.4 * s, 1.8 * s, 1.5 * s, 0, 0, Math.PI * 2);
+    // an open, bellowing mouth with a row of teeth along the top
+    ctx.moveTo(cx - 2.6 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx, my - 1.4 * s, cx + 2.6 * s, my - 0.6 * s);
+    ctx.quadraticCurveTo(cx + 2.2 * s, my + 2.6 * s, cx, my + 2.6 * s);
+    ctx.quadraticCurveTo(cx - 2.2 * s, my + 2.6 * s, cx - 2.6 * s, my - 0.6 * s);
+    ctx.closePath();
     ctx.fillStyle = '#6a1020';
     ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = '#fff8ec';
+    ctx.fillRect(cx - 3 * s, my - 1.6 * s, 6 * s, 1.6 * s);
+    ctx.fillStyle = '#ff6f7d';
+    ctx.beginPath();
+    ctx.ellipse(cx, my + 2.4 * s, 1.4 * s, 0.8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.stroke();
   } else if (face === 'squash' || face === 'dizzy') {
     ctx.moveTo(cx - 2 * s, my + 0.6 * s);
@@ -666,9 +680,30 @@ export function paintStrawberryBoss(face: FruitFace): HTMLCanvasElement {
     const cx = 70;
     const top = 16;
     ctx.fillStyle = 'rgba(40,20,60,0.22)';
-    ctx.fill(ellipsePath(cx, top + 106, 40, 7));
-    berryBody(ctx, cx, top, 108, 112, 2.6, 31);
-    berryFace(ctx, cx, top + 44, 2.7, face);
+    ctx.fill(ellipsePath(cx, 126, 44, 6));
+    // two stubby, sturdy legs planted wide, under the body
+    for (const side of [-1, 1]) {
+      const lx = cx + side * 24;
+      const thigh = new Path2D();
+      thigh.ellipse(lx, 108, 13, 17, side * 0.12, 0, Math.PI * 2);
+      const foot = new Path2D();
+      foot.ellipse(lx + side * 5, 121, 16, 6.5, 0, 0, Math.PI * 2);
+      // one outline around the pair: stroke both wide, then fill both over the inner edges
+      ctx.lineWidth = 4.8;
+      ctx.strokeStyle = '#5a0a1a';
+      ctx.stroke(thigh);
+      ctx.stroke(foot);
+      const g = ctx.createLinearGradient(lx - 16, 0, lx + 16, 0);
+      g.addColorStop(0, '#e8483e');
+      g.addColorStop(0.55, '#c42a2c');
+      g.addColorStop(1, '#7a0e1e');
+      ctx.fillStyle = g;
+      ctx.fill(thigh);
+      ctx.fill(foot);
+    }
+    berryBody(ctx, cx, top, 108, 98, 2.6, 31);
+    // (angry, Jan bellows)
+    berryFace(ctx, cx, top + 38, 3.5, face === 'angry' ? 'shout' : face);
   });
 }
 

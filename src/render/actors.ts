@@ -929,10 +929,13 @@ class BossView {
         leaves.position.set(0, art.h - 20, 0.02);
         this.pivot.add(leaves);
       }
-      this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 56, 30, { pivot: [0.5, 0] });
-      this.crown.position.set(b.kind === 'cherry' ? 0 : 4, b.kind === 'cherry' ? art.h - 8 : art.h + 4, 0.04);
-      this.crown.rotation.z = -0.12;
-      this.pivot.add(this.crown);
+      // (the cherry twins wear a crown; Jan goes bare-headed)
+      if (b.kind === 'cherry') {
+        this.crown = new Sprite2D(cache.get('crown', F.paintCrown), 56, 30, { pivot: [0.5, 0] });
+        this.crown.position.set(0, art.h - 8, 0.04);
+        this.crown.rotation.z = -0.12;
+        this.pivot.add(this.crown);
+      }
     }
     this.stars = new Sprite2D(cache.get('stars', F.paintStars), 60, 20);
     this.stars.position.set(0, art.h + 10, 0.05);
