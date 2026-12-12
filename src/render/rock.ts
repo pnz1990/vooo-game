@@ -41,10 +41,16 @@ void main() {
   float depth = max(0.0, vTop - w.y);
   float seed = uSeed;
 
+  // (each part is only worked out at the depths where it shows: the soil, its stones, moss and roots
+  // near the top, the bedrock facets further down; a cave's back wall is nearly all bedrock)
+  bool deep = depth > 172.0 && uStone > 0.999;
+  bool shallow = depth < 38.0;
+  vec3 earth = uBase;
+  if (!deep) {
   // ---- painted earth: broad masses of colour, no repeating pattern
   float big = fbm(w / 340.0 + seed);
   float mid = fbm(w / 90.0 + seed * 1.7);
-  vec3 earth = mix(uBase, uLit, 0.18 + 0.42 * big);
+  earth = mix(uBase, uLit, 0.18 + 0.42 * big);
   earth = mix(earth, uDark, 0.22 * smoothstep(0.45, 0.8, mid));
 
   // ---- strata that run parallel to the surface above, wavering, in a few flat tones
@@ -56,14 +62,19 @@ void main() {
   // a thin dark seam along some strata edges, like a crack in a cliff face
   float seam = smoothstep(0.06, 0.0, abs(fract(layer) - 0.02)) * step(0.5, hash(vec2(band, seed + 3.0)));
   earth = mix(earth, uDark * 0.8, seam * 0.55 * uStone);
+  }
 
   // ---- deeper down the soil gives way to bedrock: big chiseled facets in a few flat tones, with
   // dark cracks where they meet (voronoi cells, each lit by its own facing)
+  float d1 = 9.0;
+  float d2 = 9.0;
+  vec3 facet = uBase;
+  if (!shallow) {
+  // (laid in courses, the facets are painted over, so they are only needed for the magma seams)
+  if (uLayered < 0.5 || uGlowAmt > 0.0) {
   vec2 fq = w / vec2(150.0, 95.0);
   fq += (vec2(fbm(fq * 0.7 + seed), fbm(fq * 0.7 + seed + 3.0)) - 0.5) * 0.8;
   vec2 fi = floor(fq);
-  float d1 = 9.0;
-  float d2 = 9.0;
   vec2 fid = fi;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 cell = fi + vec2(float(i), float(j));
@@ -73,11 +84,12 @@ void main() {
     else if (d < d2) d2 = d;
   }
   float facing = hash(fid + seed * 0.7);
-  vec3 facet = facing < 0.3 ? mix(uBase, uLit, 0.55) : (facing < 0.72 ? mix(uBase, uLit, 0.15) : mix(uBase, uDark, 0.28));
+  facet = facing < 0.3 ? mix(uBase, uLit, 0.55) : (facing < 0.72 ? mix(uBase, uLit, 0.15) : mix(uBase, uDark, 0.28));
   // (bedrock can be a different stone from the soil above it: grey rock under brown earth)
   facet = mix(facet, uBed * (facing < 0.3 ? 1.15 : (facing < 0.72 ? 0.95 : 0.72)), uBedAmt);
   float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
   facet = mix(facet, uDark, crack * 0.6);
+  }
   // (or layered: ledges of sandstone blocks stacked in courses, each course with a lit top lip and a
   // shaded underside, vertical joints between blocks, a fine grain)
   if (uLayered > 0.5) {
@@ -98,9 +110,12 @@ void main() {
     slab = mix(slab, uDark * 0.85, smoothstep(0.035, 0.0, fy) * 0.5);
     facet = slab;
   }
-  float bed = smoothstep(60.0, 150.0, depth + 40.0 * (fbm(vec2(w.x / 120.0, seed)) - 0.5)) * uStone;
+  }
+  float bed = deep ? 1.0 : shallow ? 0.0 : smoothstep(60.0, 150.0, depth + 40.0 * (fbm(vec2(w.x / 120.0, seed)) - 0.5)) * uStone;
   earth = mix(earth, facet, bed);
 
+  vec3 col = earth;
+  if (!deep) {
   // ---- occasional stones bedded in the topsoil, cel-shaded: a lit cap and a shadowed underside
   vec2 q = w / (64.0 * uScale);
   q.y *= 1.35;
@@ -128,23 +143,26 @@ void main() {
     }
   }
   vec3 stoneShaded = mix(mix(stoneCol, uDark, 0.45), mix(stoneCol, uRim, 0.25), lit);
-  vec3 col = mix(earth, stoneShaded, stone * uStone);
+  col = mix(earth, stoneShaded, stone * uStone);
   // a soft dark rim under each stone where it sits in the earth
   col *= 1.0 - 0.18 * smoothstep(0.0, 1.0, stone) * (1.0 - lit) * uStone;
+  }
 
   // ---- brush texture: short horizontal strokes of nearby tone
   float stroke = noise(vec2(w.x / 18.0, w.y / 5.0) + seed) - 0.5;
   col *= 1.0 + 0.09 * stroke;
 
   // ---- moss and roots creeping down from the surface, thinning with depth
+  if (depth < 92.0) {
   float reach = 22.0 + 40.0 * fbm(vec2(w.x / 60.0, seed));
   float zone = 1.0 - smoothstep(reach * 0.5, reach, depth);
   float drip = smoothstep(0.55, 0.75, fbm(vec2(w.x / 14.0, depth / 30.0) + seed)) * (1.0 - smoothstep(0.0, 90.0, depth));
   float moss = clamp(zone + drip * 0.8, 0.0, 1.0) * uMoss2;
   col = mix(col, mix(uMossDark, uMoss, 0.35 + 0.5 * step(0.5, fbm(w / 20.0))), moss);
+  }
 
   // ---- roots reaching down from the surface: thin, wavering, forking, lit along one edge
-  if (uRoots > 0.0) {
+  if (uRoots > 0.0 && depth < 200.0) {
     float cellW = 46.0;
     float cx = floor(w.x / cellW);
     float best = 0.0;
@@ -180,10 +198,12 @@ void main() {
   col *= 1.0 - 0.2 * smoothstep(30.0, 220.0, depth);
   col = mix(col, uShadow, uShadowAmt * smoothstep(50.0, 420.0, depth));
   // ---- (volcanic ground) magma glowing in the cracks between the bedrock facets, brighter deeper
+  if (uGlowAmt > 0.0 && depth > 120.0) {
   float thin = 1.0 - smoothstep(0.0, 0.016, d2 - d1);
   // (only some seams glow, in patches, and only well below the surface)
   float vein = thin * bed * smoothstep(0.58, 0.72, fbm(w / 340.0 + seed * 2.1)) * smoothstep(120.0, 260.0, depth);
   col = mix(col, uGlow, uGlowAmt * vein);
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 
