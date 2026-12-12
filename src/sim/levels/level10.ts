@@ -74,6 +74,7 @@ export function level10() {
   b.checkpoint(1200, gy(1200));
   pal('cherry', 2500);
   pal('strawberry', 2900);
+  pal('pod', 3300);
   cameo('strawberry', 3500);
   mem(3900, 'Jan the Giant Strawberry. So big, and so scared of being small.');
   pal('cherry', 4300, undefined, 1);
@@ -158,5 +159,11 @@ export function level10() {
   walk(9250, 9900, shelf);
   walk(9900, 34000);
   k.finishGuided(34000);
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(13500, k.gy(13500));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(14850, 15850, 400);
+  b.squeeze(30350, 31150, 320);
   return b.build();
 }

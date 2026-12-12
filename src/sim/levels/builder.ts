@@ -1,3 +1,4 @@
+import { squeezeSpan } from './cut';
 import type { BossKind, BossSpawn, Collider, ColliderKind, EnemyKind, ItemId, LevelDef, MoverDef, SignDef, ThemeId } from '../types';
 
 export const GROUND_DEPTH = 420;
@@ -308,6 +309,26 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A thorn tangle (x, base, w, h): a briar wall only the Thorn Sword gets through. Keep them off
+   * the main path (the bot plays without items): they guard secrets. */
+  tangle(x: number, base: number, w = 56, h = 420): void {
+    (this.def.tangles ??= []).push({ id: this.nextId++, x: x - w / 2, y: base, w, h });
+  }
+
+  /**
+   * A briar cage: a stone shelf at a double jump over the ground (Vooo walks under it), and on it a
+   * chest walled in by two thorn tangles under a stone lid. Only the Thorn Sword opens it.
+   */
+  briarCage(x: number, ground: number, contents: { coins?: number; heart?: boolean } = { coins: 15, heart: true }): void {
+    const top = ground + 170;
+    const inner = 140;
+    this.rock(x - 190, 380, 30, top - 30);
+    this.tangle(x - 80, top, 34, inner);
+    this.tangle(x + 80, top, 34, inner);
+    this.rock(x - 100, 200, 24, top + inner);
+    this.chest(x - 30, top, contents);
+  }
+
   /** A stone gate (x, base, w, h) that opens only once every one of its seals is broken; returns its index. */
   gate(x: number, base: number, w: number, h: number): number {
     this.def.stoneGates.push({ id: this.nextId++, x, y: base, w, h });
@@ -366,8 +387,27 @@ export class LevelBuilder {
   }
   private ordered = false;
 
+  private cuts: [number, number, number][] = [];
+
+  /**
+   * Remove the empty stretch [a, b) once the level is built (everything beyond slides left), to
+   * keep the pace up without renumbering the level by hand. See cut.ts for what may lie inside.
+   */
+  cut(a: number, b: number): this {
+    this.cuts.push([a, b, 0]);
+    return this;
+  }
+
+  /** Squeeze the stretch [a, b] into len: a long gentle climb becomes a shorter, steeper one. */
+  squeeze(a: number, b: number, len: number): this {
+    this.cuts.push([a, b, len]);
+    return this;
+  }
+
   build(): LevelDef {
     if (!this.ordered) this.def.checkpoints.sort((a, b) => a.x - b.x);
+    // right to left, so each cut's coordinates are still the level's own
+    for (const [a, b, len] of [...this.cuts].sort((p, q) => q[0] - p[0])) squeezeSpan(this.def, a, b, len, (pts, bottom) => this.land(pts, bottom));
     // world edges
     this.collider('wall', -60, -GROUND_DEPTH, 60, 2000);
     this.collider('wall', this.def.length, -GROUND_DEPTH, 60, 2000);

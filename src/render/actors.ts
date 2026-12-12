@@ -8,9 +8,12 @@ import * as F from './art/fruits';
 import * as C from './art/candy';
 import * as S from './art/sea';
 import * as D from './art/deep';
+import { paintPipSprite } from './art/portraits';
 import { PUFFER } from '../sim/enemies/sea';
 import { jellyPulse } from '../sim/enemies/deep';
-import { paintBarrel, paintBomb, paintBubble, paintGlow, paintMissile, paintPeel, paintShadow } from './art/props';
+import { paintBarrel, paintBomb, paintBubble, paintGlow, paintItem, paintMissile, paintPeel, paintShadow, paintThornSword } from './art/props';
+import { paintWorld } from './paint';
+import { SWORD } from '../sim/items';
 import { makeCanvas, radial } from './paint';
 import type { Interp } from './interp';
 import type { Fx } from './fx';
@@ -92,6 +95,13 @@ export class HeroView {
   readonly root = new THREE.Group();
   private spin = new THREE.Group();
   private parts = new THREE.Group();
+  /** the Acorn Shield: slung on his back, brought round in front of him when held up */
+  private shield!: Sprite2D;
+  private shieldUp = 0;
+  /** the Thorn Sword: on his back, swung in an arc on Action, with a swoosh */
+  private sword!: Sprite2D;
+  private swoosh!: Sprite2D;
+  private blockT = 0;
   private head: Sprite2D;
   private faces: Record<HeroFace, THREE.Texture>;
   private torso: Sprite2D;
@@ -153,7 +163,18 @@ export class HeroView {
     this.head.position.set(2, 44, 0.04);
     this.armF.root.position.set(1.5, 41, 0.05);
     this.anchor.position.set(-4, 43, 0);
-    this.parts.add(this.armB.root, this.legB.root, this.legF.root, this.torso, this.head, this.armF.root, this.anchor);
+    this.shield = new Sprite2D(cache.get('acorn-shield', () => paintItem('shield')), 34, 34);
+    this.shield.visible = false;
+    this.sword = new Sprite2D(
+      cache.get('thorn-sword', () => paintWorld(30, 104, (ctx) => paintThornSword(ctx, 15, 100, 96, 0))),
+      19,
+      62,
+      { pivot: [0.5, 4 / 104] },
+    );
+    this.sword.visible = false;
+    this.swoosh = new Sprite2D(cache.get('sword-swoosh', paintSwoosh), 104, 104, { additive: true });
+    this.swoosh.visible = false;
+    this.parts.add(this.sword, this.armB.root, this.legB.root, this.legF.root, this.shield, this.torso, this.head, this.armF.root, this.anchor, this.swoosh);
     this.parts.position.y = -32;
     this.spin.position.y = 32;
     this.spin.add(this.parts);
@@ -201,6 +222,9 @@ export class HeroView {
 
   onEvent(e: SimEvent, p: PlayerState): void {
     switch (e.t) {
+      case 'block':
+        this.blockT = 0.18;
+        break;
       case 'jump':
         this.sx.x = 0.84;
         this.sy.x = 1.2;
@@ -485,6 +509,42 @@ export class HeroView {
     } else if (!this.death) this.spin.rotation.z = 0;
     this.root.position.set(x, y + bob * RIG, 5);
 
+    // ---------------------------------------------------------------- the Acorn Shield
+    const hasShield = world.s.abilities.shield && !this.death;
+    this.shield.visible = hasShield;
+    if (hasShield) {
+      this.shieldUp = damp(this.shieldUp, p.guard ? 1 : 0, 18, dt);
+      this.blockT = Math.max(0, this.blockT - dt);
+      const u = this.shieldUp;
+      const jolt = this.blockT > 0 ? Math.sin((this.blockT / 0.18) * Math.PI) * 2.5 : 0;
+      // slung on his back (behind the body) or held up before his chest (in front of everything)
+      this.shield.position.set(-9 + u * 24 - jolt, 27 + u * 6, u > 0.5 ? 0.06 : -0.01);
+      this.shield.rotation.z = (1 - u) * 0.35 + this.blockT * 1.2;
+      const k = 0.72 + u * 0.38;
+      this.shield.scale.set(k * (1 - u * 0.25), k, 1);
+    }
+
+    // ---------------------------------------------------------------- the Thorn Sword
+    const hasSword = world.s.abilities.sword && !this.death;
+    this.sword.visible = hasSword;
+    const swing = hasSword ? world.s.swingT : 0;
+    if (swing > 0) {
+      // from over his shoulder, round in front and down
+      const u = 1 - swing / SWORD.time;
+      const e = u < 0.5 ? 1 - Math.pow(1 - u * 2, 3) : 1;
+      this.sword.position.set(8, 34 - e * 6, 0.07);
+      this.sword.rotation.z = 1.3 - e * 3.3;
+      this.swoosh.visible = u < 0.6;
+      this.swoosh.position.set(34, 28, 0.08);
+      this.swoosh.rotation.z = 0.2 - e * 0.6;
+      this.swoosh.opacity = Math.max(0, 1 - u * 1.3);
+    } else {
+      // slung across his back, pointing down behind him
+      this.sword.position.set(-6, 40, -0.02);
+      this.sword.rotation.z = 2.55;
+      this.swoosh.visible = false;
+    }
+
     // ---------------------------------------------------------------- invulnerability blink
     const blink = p.invuln > 0 && p.mode === 'play' && !world.s.cutscene && Math.floor(time * 16) % 2 === 0;
     const op = blink ? 0.25 : 1;
@@ -635,6 +695,7 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
   mallo: { paint: C.paintMallo, w: 52, h: 52, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#ffffff', '#e0c8d8'], feet: false },
   angler: { paint: (f) => D.paintAngler(f), w: 76, h: 64, lift: -10, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   jelly: { paint: D.paintJelly, w: 56, h: 70, lift: -16, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
+  pod: { paint: F.paintPod, w: 60, h: 44, lift: 2, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
   shrimp: { paint: (f) => D.paintShrimp(f), w: 60, h: 44, lift: 0, shoe: ['#fff', '#ccc'], mitt: ['#fff', '#ccc'], feet: false, hands: false },
 };
 
@@ -1236,6 +1297,9 @@ class ProjectileView {
       case 'bubble':
         this.s = new Sprite2D(cache.get('sea-bubble', S.paintSeaBubble), 44, 44);
         break;
+      case 'seed':
+        this.s = new Sprite2D(cache.get('pea', F.paintPea), 20, 20);
+        break;
       case 'snap':
         this.s = new Sprite2D(cache.get('snap-shot', D.paintSnapShot), 26, 26);
         this.glow = new Sprite2D(cache.get('glow', paintGlow), 80, 80, { additive: true, color: new THREE.Color('#7af8ff') });
@@ -1399,9 +1463,74 @@ class CameoView {
   }
 }
 
+/**
+ * Pip, the firefly seed spirit Grandmother Bramble sends with Vooo: he flies at Vooo's shoulder,
+ * and when an uncollected Star Seed is near he glows brighter and drifts toward it, pointing the way.
+ */
+class PipView {
+  readonly root = new THREE.Group();
+  readonly halo: Sprite2D;
+  private body: Sprite2D;
+  private x = NaN;
+  private y = 0;
+  /** how strongly a secret is calling (0 to 1), eased */
+  private call = 0;
+
+  /** where Pip is and how brightly a secret is calling him (for tests) */
+  get state(): { x: number; y: number; call: number } {
+    return { x: this.x, y: this.y, call: this.call };
+  }
+
+  constructor(cache: TextureCache) {
+    this.body = new Sprite2D(cache.get('pip', paintPipSprite), 54, 54);
+    this.root.add(this.body);
+    this.halo = new Sprite2D(cache.get('glow', paintGlow), 120, 120, { additive: true, color: new THREE.Color('#ffd86a') });
+  }
+
+  update(world: World, dt: number, time: number): void {
+    const p = world.s.player;
+    const px = p.x + p.w / 2;
+    const py = p.y + p.h;
+    // the nearest Star Seed still waiting
+    let near: { x: number; y: number } | null = null;
+    let best = 700;
+    world.level.starSeeds.forEach((sd, i) => {
+      if (world.s.starSeedsTaken[i]) return;
+      const d = Math.hypot(sd.x - px, sd.y - py);
+      if (d < best) (best = d), (near = sd);
+    });
+    const want = near ? 1 - best / 700 : 0;
+    this.call += (want - this.call) * (1 - Math.exp(-dt * 3));
+    // home: just behind Vooo's shoulder, bobbing; called by a secret, he leans toward it
+    let tx = px - p.facing * 46;
+    let ty = py + 34 + Math.sin(time * 2.6) * 8;
+    if (near) {
+      const n = near as { x: number; y: number };
+      const lean = Math.min(1, this.call * 1.4) * 0.3;
+      tx += Math.max(-170, Math.min(170, (n.x - tx) * lean));
+      ty += Math.max(-140, Math.min(140, (n.y - ty) * lean));
+    }
+    if (Number.isNaN(this.x)) (this.x = tx), (this.y = ty);
+    const k = 1 - Math.exp(-dt * 4.5);
+    this.x += (tx - this.x) * k;
+    this.y += (ty - this.y) * k;
+    this.root.position.set(this.x, this.y, 3.7);
+    this.root.rotation.z = Math.sin(time * 3.1) * 0.12 - (tx - this.x) * 0.002;
+    // wings flutter: a quick squash
+    const flap = 1 + Math.sin(time * 22) * 0.05;
+    this.body.scale.set(flap, 2 - flap, 1);
+    const pulse = 0.5 + 0.5 * Math.sin(time * (3 + this.call * 6));
+    this.halo.position.set(this.x, this.y, 3.65);
+    this.halo.opacity = 0.35 + this.call * 0.45 + pulse * (0.12 + this.call * 0.25);
+    const hs = 1 + this.call * 0.8;
+    this.halo.scale.set(hs, hs, 1);
+  }
+}
+
 export class ActorsView {
   readonly group = new THREE.Group();
   readonly hero: HeroView;
+  readonly pip: PipView;
   private enemies = new Map<number, EnemyView>();
   private bosses = new Map<number, BossView>();
   private cameos: CameoView[] = [];
@@ -1419,6 +1548,8 @@ export class ActorsView {
     this.cache = cache;
     this.hero = new HeroView(cache);
     this.group.add(this.markers, this.hero.shadow, this.hero.cape, this.hero.root, this.hero.bubble);
+    this.pip = new PipView(cache);
+    this.group.add(this.pip.halo, this.pip.root);
     for (const e of world.s.enemies) {
       const v = new EnemyView(e, cache);
       this.enemies.set(e.id, v);
@@ -1452,6 +1583,7 @@ export class ActorsView {
   update(world: World, ip: Interp, dt: number, time: number, fx: Fx): void {
     const s = world.s;
     this.hero.update(world, ip, dt, time, fx);
+    this.pip.update(world, dt, time);
     for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time);
     for (const b of s.bosses) this.bosses.get(b.id)?.update(world, ip, dt, time, fx);
     for (const c of this.cameos) c.update(dt, time, s.player.x);
@@ -1490,3 +1622,18 @@ export class ActorsView {
   }
 }
 
+
+/** The Thorn Sword's swoosh: a bright crescent, fading toward its tail. */
+function paintSwoosh(): HTMLCanvasElement {
+  return paintWorld(70, 70, (ctx) => {
+    for (let i = 0; i < 14; i++) {
+      const a0 = -1.3 + i * 0.16;
+      ctx.beginPath();
+      ctx.arc(20, 35, 30, a0, a0 + 0.18);
+      ctx.lineWidth = 3 + i * 0.75;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(220,255,190,${0.05 + i * 0.05})`;
+      ctx.stroke();
+    }
+  });
+}

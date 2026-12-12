@@ -2,7 +2,7 @@
 // cloned cheaply (used by the solver bot and tests).
 
 export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay' | 'deep' | 'rift';
-export type EnemyKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin' | 'angler' | 'jelly' | 'shrimp';
+export type EnemyKind = 'pod' | 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin' | 'angler' | 'jelly' | 'shrimp';
 export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof' | 'sponge' | 'shark';
 
 export interface Rect {
@@ -25,7 +25,9 @@ export type ColliderKind =
   | 'switch'
   | 'stonegate'
   /** a marshmallow cushion: one-way, bounces whoever lands on it */
-  | 'bouncy';
+  | 'bouncy'
+  /** a thorn tangle: a wall of briars until the Thorn Sword cuts it */
+  | 'tangle';
 
 export interface Collider extends Rect {
   id: number;
@@ -107,7 +109,7 @@ export interface BossSpawn {
 export interface SignDef {
   x: number;
   y: number;
-  icon: 'move' | 'jump' | 'double' | 'triple' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft' | 'swim';
+  icon: 'sword' | 'shield' | 'move' | 'jump' | 'double' | 'triple' | 'stomp' | 'lava' | 'boss' | 'down' | 'syrup' | 'peel' | 'saw' | 'hook' | 'crumble' | 'barrel' | 'raft' | 'swim';
 }
 
 export interface CheckpointDef {
@@ -122,12 +124,15 @@ export interface Abilities {
   slingshot: boolean;
   /** Protection Bubble: absorbs one hit, refilled at checkpoints. */
   bubble: boolean;
+  /** Acorn Shield: straight shots from the front bounce off; held up (Down), it also covers above. */
+  shield: boolean;
+  sword: boolean;
 }
 
-export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false };
+export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false, shield: false, sword: false };
 
 /** Equipment found in treasure chests. */
-export type ItemId = 'slingshot' | 'windBoots' | 'bubble';
+export type ItemId = 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble';
 
 export interface ChestDef {
   id: number;
@@ -229,6 +234,8 @@ export interface LevelDef {
   checkpoints: CheckpointDef[];
   chests: ChestDef[];
   bells: BellDef[];
+  /** thorn tangles (x, base, w, h): solid until the Thorn Sword cuts them */
+  tangles?: { id: number; x: number; y: number; w: number; h: number }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -284,6 +291,8 @@ export interface PlayerState extends BodyState {
   airTime: number;
   downHeld: number;
   dropTimer: number;
+  /** holding the Acorn Shield up (Down, on the ground) */
+  guard: boolean;
   inSyrup: boolean;
   onPeel: boolean;
   /** Thrown up by a spring: the rise is not cut short by letting go of jump. */
@@ -349,7 +358,7 @@ export interface BossState extends BodyState {
   aux: number;
 }
 
-export type ProjectileKind = 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble' | 'snap';
+export type ProjectileKind = 'seed' | 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble' | 'snap';
 
 export interface ProjectileState extends Rect {
   id: number;
@@ -363,6 +372,8 @@ export interface ProjectileState extends Rect {
   /** Where the projectile is expected to land (telegraph marker). */
   targetX: number;
   dead: boolean;
+  /** turned back by the Acorn Shield: it now flies at Vooo's enemies */
+  reflected?: boolean;
 }
 
 export interface MoverState {
@@ -456,6 +467,9 @@ export interface WorldState {
   /** frames before another burrow can be entered */
   warpCd: number;
   pebbles: PebbleState[];
+  /** time left in a Thorn Sword swing */
+  swingT: number;
+  tanglesCut: boolean[];
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -494,6 +508,11 @@ export type SimEvent =
   | { t: 'throw'; id: number; x: number; y: number }
   /** A sniper shrimp's claw snapped a shot. */
   | { t: 'snap'; x: number; y: number }
+  | { t: 'spit'; x: number; y: number; dir: 1 | -1 }
+  | { t: 'block'; x: number; y: number; dir: 1 | -1 }
+  | { t: 'swing'; x: number; y: number; dir: 1 | -1 }
+  | { t: 'slash'; x: number; y: number; what: 'enemy' | 'tangle' | 'shot' | 'boss' }
+  | { t: 'guard'; x: number; y: number }
   | { t: 'hurt'; x: number; y: number; cause: string; hearts: number }
   | { t: 'bubblePop'; x: number; y: number }
   | { t: 'chestOpen'; x: number; y: number; item: ItemId | null; coins: number }

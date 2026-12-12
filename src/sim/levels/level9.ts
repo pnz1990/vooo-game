@@ -171,5 +171,15 @@ export function level9() {
   walk(34200, 34520, undefined, 3);
   walk(34520, 41000, undefined, 4);
   k.finishGuided(41000);
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(28800, k.gy(28800));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(850, 1850, 400);
+  b.squeeze(2750, 4200, 700);
+  b.squeeze(18950, 20550, 640);
+  b.squeeze(25750, 26750, 400);
+  b.squeeze(29950, 32850, 1160);
+  b.squeeze(35750, 36550, 320);
   return b.build();
 }

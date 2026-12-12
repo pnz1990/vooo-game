@@ -238,6 +238,36 @@ function paintIcon(ctx: Ctx, icon: SignDef['icon'], x: number, y: number): void 
   ctx.strokeStyle = OUTLINE;
   ctx.fillStyle = OUTLINE;
   switch (icon) {
+    case 'sword':
+      // the Thorn Sword mid-swing, a cut tangle, and the Action key
+      ctx.restore();
+      paintThornSword(ctx, x - 12, y + 9, 22, 0.9);
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(x - 6, y + 4, 13, -1.4, -0.2);
+      ctx.stroke();
+      key(ctx, x + 11, y + 7, 'X', 9);
+      break;
+    case 'shield':
+      // the shield held up, a pea bouncing off it, and the Down key that raises it
+      ctx.restore();
+      paintAcornShield(ctx, x - 6, y, 8);
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(x + 10, y - 5, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#8ad04a';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 4, y - 2);
+      ctx.lineTo(x + 8, y - 8);
+      ctx.stroke();
+      key(ctx, x + 12, y + 7, '\u2193', 9);
+      break;
     case 'move':
       arrow(ctx, x - 11, y, -1, 10);
       arrow(ctx, x + 11, y, 1, 10);
@@ -1166,8 +1196,186 @@ export function paintChestLid(royal: boolean): HTMLCanvasElement {
 }
 
 /** Item icons for the treasure cutscene and the HUD. Canvas 80 x 80. */
-export function paintItem(item: 'slingshot' | 'windBoots' | 'bubble'): HTMLCanvasElement {
+/**
+ * The Acorn Shield, centred at (cx, cy) with radius r: an acorn cap turned into a shield, its
+ * scales in rows, a wooden boss in the middle with a leaf on it.
+ */
+export function paintAcornShield(ctx: Ctx, cx: number, cy: number, r: number): void {
+  ctx.save();
+  // the cap
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r, r * 1.08, 0, 0, Math.PI * 2);
+  ctx.fillStyle = radial(
+    ctx,
+    cx,
+    cy,
+    r * 0.1,
+    r * 1.1,
+    [
+      [0, '#c8925a'],
+      [0.6, '#8a5a30'],
+      [1, '#4a2c14'],
+    ],
+    cx - r * 0.35,
+    cy - r * 0.4,
+  );
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, r * 0.09);
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+  // scales in rows, clipped to the cap
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(50,26,10,0.55)';
+  ctx.lineWidth = Math.max(1, r * 0.05);
+  const step = r * 0.32;
+  for (let row = -4; row <= 4; row++) {
+    for (let col = -4; col <= 4; col++) {
+      const x = cx + col * step + (row % 2 ? step / 2 : 0);
+      const y = cy + row * step * 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y - step * 0.2, step * 0.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  // rim light
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r * 0.88, r * 0.96, 0, Math.PI * 1.1, Math.PI * 1.6);
+  ctx.strokeStyle = 'rgba(255,220,170,0.6)';
+  ctx.lineWidth = Math.max(1.5, r * 0.07);
+  ctx.stroke();
+  // the wooden boss and its leaf
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r * 0.36, r * 0.38, 0, 0, Math.PI * 2);
+  ctx.fillStyle = radial(
+    ctx,
+    cx,
+    cy,
+    1,
+    r * 0.4,
+    [
+      [0, '#f2d49a'],
+      [1, '#b8834a'],
+    ],
+    cx - r * 0.1,
+    cy - r * 0.12,
+  );
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.06);
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.2, cy + r * 0.16);
+  ctx.quadraticCurveTo(cx - r * 0.18, cy - r * 0.22, cx + r * 0.2, cy - r * 0.18);
+  ctx.quadraticCurveTo(cx + r * 0.16, cy + r * 0.18, cx - r * 0.2, cy + r * 0.16);
+  ctx.fillStyle = '#5aa83a';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, r * 0.04);
+  ctx.strokeStyle = '#2a5a1a';
+  ctx.stroke();
+}
+
+/**
+ * The Thorn Sword: a blade grown from a briar (pale heartwood with a green edge and little thorns
+ * along its back), a crossguard of two leaves, a vine-wrapped grip and an acorn pommel. Drawn
+ * pointing up from (cx, cy) at the pommel, len long, turned by angle.
+ */
+export function paintThornSword(ctx: Ctx, cx: number, cy: number, len: number, angle = 0): void {
+  const k = len / 100;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.scale(k, k);
+  ctx.lineJoin = 'round';
+  // blade
+  ctx.beginPath();
+  ctx.moveTo(-7, -30);
+  ctx.quadraticCurveTo(-9, -70, -2, -98);
+  ctx.lineTo(2, -100);
+  ctx.quadraticCurveTo(10, -72, 7, -30);
+  ctx.closePath();
+  fillOutline(
+    ctx,
+    linear(ctx, -8, 0, 8, 0, [
+      [0, '#7fcf5a'],
+      [0.35, '#f4ecc8'],
+      [0.7, '#e2cf96'],
+      [1, '#5e9e3c'],
+    ]),
+    OUTLINE,
+    3,
+  );
+  // the grain down the middle
+  ctx.beginPath();
+  ctx.moveTo(0, -34);
+  ctx.quadraticCurveTo(-1, -66, 0, -92);
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(140,100,50,0.55)';
+  ctx.stroke();
+  // thorns along the back edge
+  for (const t of [-44, -58, -72, -84]) {
+    const x = -8 + (t + 30) * -0.02;
+    ctx.beginPath();
+    ctx.moveTo(x + 1, t + 4);
+    ctx.lineTo(x - 7, t - 3);
+    ctx.lineTo(x + 1, t - 3);
+    ctx.closePath();
+    fillOutline(ctx, '#4f8a2e', OUTLINE, 1.6);
+  }
+  // crossguard: two leaves
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.quadraticCurveTo(sd * 12, -40, sd * 26, -30);
+    ctx.quadraticCurveTo(sd * 14, -20, 0, -28);
+    ctx.closePath();
+    fillOutline(
+      ctx,
+      linear(ctx, 0, -40, 0, -20, [
+        [0, '#9be060'],
+        [1, '#3f8a2a'],
+      ]),
+      OUTLINE,
+      2.4,
+    );
+    ctx.beginPath();
+    ctx.moveTo(sd * 3, -28);
+    ctx.lineTo(sd * 20, -30);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(30,70,20,0.6)';
+    ctx.stroke();
+  }
+  // grip, wrapped in vine
+  roundRect(ctx, -5, -27, 10, 22, 4);
+  fillOutline(ctx, '#8a5a2c', OUTLINE, 2.4);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#5ea83a';
+  for (let y = -24; y < -7; y += 5) {
+    ctx.beginPath();
+    ctx.moveTo(-5, y);
+    ctx.lineTo(5, y + 3);
+    ctx.stroke();
+  }
+  // acorn pommel
+  ctx.beginPath();
+  ctx.ellipse(0, -1, 7, 6, 0, 0, Math.PI * 2);
+  fillOutline(ctx, '#c88a3c', OUTLINE, 2.4);
+  ctx.beginPath();
+  ctx.ellipse(0, -5, 7.5, 3.4, 0, Math.PI, 0);
+  fillOutline(ctx, '#7a5228', OUTLINE, 2);
+  ctx.restore();
+}
+
+export function paintItem(item: 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble'): HTMLCanvasElement {
   return paintWorld(80, 80, (ctx) => {
+    if (item === 'sword') {
+      paintThornSword(ctx, 20, 64, 70, 0.62);
+      return;
+    }
+    if (item === 'shield') {
+      paintAcornShield(ctx, 40, 40, 32);
+      return;
+    }
     if (item === 'slingshot') {
       // Y-shaped wooden frame, a red rubber band and a pebble
       ctx.lineCap = 'round';

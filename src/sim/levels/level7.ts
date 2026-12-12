@@ -169,8 +169,8 @@ export function level7() {
   // the cushion's shelf: the first seal
   b.bouncy(38800, 2824, 110);
   const summitGate = b.gate(44000, 3000, 60, 380);
-  const shelfD = flatLand(38960, 39360, 3080);
-  b.seal(39280, 3080, summitGate);
+  const shelfD = flatLand(38960, 39360, 3040);
+  b.seal(39280, 3040, summitGate);
   trail(39000, 39200, 3, 40, shelfD);
   // the snow hollow: the second seal, and a spring out
   b.seal(40300, 2550, summitGate);
@@ -219,7 +219,7 @@ export function level7() {
   walk(30520, 36000, undefined, 3);
   walk(36000, 38700, undefined, 3);
   to(38800, 3000, 3);
-  to(39000, 3090, 3);
+  to(39000, 3050, 3);
   walk(39050, 39280, shelfD, 3);
   to(39450, 2830, 4);
   walk(39500, 39780, undefined, 4);
@@ -231,5 +231,18 @@ export function level7() {
   walk(41000, 46500, undefined, 5);
   void [cragA, cragC, cragD, fy, roll];
   k.finishGuided(46500);
+  // (a mallo on the foothill climb, one in the long cliff-top walk, so neither is empty)
+  foe(2750);
+  foe(33550);
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(10400, k.gy(10400));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(1750, 3750, 960);
+  b.squeeze(19450, 20150, 280);
+  b.squeeze(24150, 25150, 400);
+  b.squeeze(27570, 28250, 270);
+  b.squeeze(32250, 34850, 1040);
+  b.squeeze(41130, 42150, 410);
   return b.build();
 }

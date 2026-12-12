@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, state, watchErrors, waitSteps, playFromMap } from './helpers';
+import { boot, state, watchErrors, waitSteps, playFromMap, skipStory } from './helpers';
 
 async function hold(page: import('@playwright/test').Page, key: string, steps: number) {
   const box = (await page.locator(`.touch [data-key=${key}]`).boundingBox())!;
@@ -100,6 +100,9 @@ test('the Slingshot button appears on phones once it is found, and fires', async
     w.emit({ t: 'itemGet', x: w.s.player.x, y: 0, item: 'slingshot' });
     (window.__VOOO__!.game as any).handleEvents(w.events);
   });
+  // Pip has a word about it first (the touch controls step aside while he talks)
+  await expect.poll(async () => (await state(page)).talking).toBe(true);
+  await skipStory(page, true);
   await expect(page.locator('.touch [data-key=fire]')).toBeVisible();
   // a pebble is in flight right after the tap (it lives for 0.75 s of sim time)
   await hold(page, 'fire', 3);

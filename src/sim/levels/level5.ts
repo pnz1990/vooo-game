@@ -236,8 +236,16 @@ export function level5() {
   b.starSeed(41430, Math.round(fy(crag, 41430)) + 90);
   trail(40500, 41900, 8);
   foe(41700);
-  trail(42200, 44800, 12);
+  trail(42200, 42900, 4);
   foe(41300, undefined, 1);
+  // down the terraces: little ledges over the slope, each with a grape on guard, and coins between
+  for (const x of [43000, 43750]) {
+    const top = Math.round(k.gy(x) + 120);
+    b.plat(x - 110, top, 220);
+    b.enemy('grape', x, top, -1);
+  }
+  arc(43250, 43550, 5, 110, 160);
+  trail(44400, 44800, 3);
 
   // ================================================================== E. The Syrup Marsh and Grapezilla
   b.region(45000, 'The Syrup Marsh');
@@ -309,5 +317,10 @@ export function level5() {
   walk(38450, 50500, undefined, 6);
   void [roofW, step1, step2, step3];
   k.finishGuided(50500);
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(30900, k.gy(30900));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(32750, 33550, 320);
   return b.build();
 }

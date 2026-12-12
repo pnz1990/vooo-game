@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, state, watchErrors, waitSteps } from './helpers';
+import { boot, state, watchErrors, waitSteps, skipStory } from './helpers';
 
 // The audio is synthesized at runtime, so prove it really plays: the AudioContext runs after the first
 // gesture, the right music track is selected per screen, effects start on game events, and the meter on
@@ -18,6 +18,7 @@ test('music and sound effects really play', async ({ page }) => {
   expect((await state(page)).audio.music).toBe('title');
   await page.locator('[data-screen=map] [data-role=enter]').click();
   await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  await skipStory(page);
   await expect.poll(async () => (await state(page)).audio.music).toBe('meadow');
   const before = (await state(page)).audio.played;
   await page.keyboard.down('Space');

@@ -19,6 +19,10 @@ export function pulseFor(e: SimEvent): Pulse | null {
       return { ms: 260, strong: 1, weak: 0.7 };
     case 'stomp':
       return { ms: 28 + Math.min(4, e.combo) * 6, strong: 0.25, weak: 0.6 };
+    case 'block':
+      return { ms: 22, strong: 0.3, weak: 0.5 };
+    case 'slash':
+      return { ms: 20, strong: 0.2, weak: 0.5 };
     case 'land':
       return e.impact > 900 ? { ms: 30, strong: 0.35, weak: 0.2 } : null;
     case 'bossHit':

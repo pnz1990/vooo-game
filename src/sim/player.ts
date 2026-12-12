@@ -89,9 +89,15 @@ export function updatePlayer(w: World, input: InputFrame): void {
   if (p.swimming !== wasSwimming) w.emit({ t: 'splash', x: p.x + p.w / 2, y: water ?? p.y, into: p.swimming });
   p.strokeCd = Math.max(0, p.strokeCd - DT);
 
+  // ---- the Acorn Shield held up: Down on solid ground (on a thin platform Down still drops through)
+  const solidUnder = p.grounded && !(p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind));
+  const guard = s.abilities.shield && !!ctl.down && solidUnder && !p.swimming && p.stun <= 0 && p.mode === 'play';
+  if (guard && !p.guard) w.emit({ t: 'guard', x: p.x + p.w / 2, y: p.y });
+  p.guard = guard;
+
   // ---- horizontal control
   const dir = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
-  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1);
+  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1) * (p.guard ? PHYS.guardSpeedScale : 1);
   let accel: number;
   if (p.stun > 0) accel = 120;
   else if (p.swimming && !p.grounded) accel = dir !== 0 ? PHYS.swimAccel : PHYS.swimDecel;

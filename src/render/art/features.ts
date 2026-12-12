@@ -1,6 +1,7 @@
 // Art for the interactive landscape, cel-shaded: hollow-log burrows, giant updraft flowers, seed
 // switches, stone gates and bounce mushrooms.
-import { paintWorld, type Ctx } from '../paint';
+import { OUTLINE, fillOutline, paintWorld, type Ctx } from '../paint';
+import { makeRng } from '../../sim/rng';
 import { blob, cel, ellipsePath, glint, inkLine, tones } from './cel';
 
 const BARK = tones('#8a5a3a', { cool: '#3a2a5a' });
@@ -772,5 +773,76 @@ export function steelShutter(w: number, h: number): HTMLCanvasElement {
     ctx.strokeStyle = 'rgba(20,16,16,0.85)';
     ctx.lineWidth = 2;
     ctx.strokeRect(x0 + 4, y0 + 6, w - 8, base - y0 - 6);
+  });
+}
+
+/**
+ * A thorn tangle: a wall of dark briars knotted between two stakes, thorns pointing every way, a
+ * few leaves and red bramble berries. Only the Thorn Sword gets through. Canvas (w + 24) x (h + 12),
+ * base at the bottom.
+ */
+export function paintTangle(w: number, h: number): HTMLCanvasElement {
+  const W = w + 24;
+  const H = h + 12;
+  return paintWorld(W, H, (ctx) => {
+    const rnd = makeRng(Math.round(w * 31 + h));
+    // the vines: thick curving strands from the base and from the top, woven back and forth
+    const strands: [number, number, number, number, number, number, number, number][] = [];
+    for (let i = 0; i < 9; i++) {
+      const y0 = H - 4 - rnd() * 10;
+      const y1 = 6 + rnd() * (H * 0.25);
+      const x0 = 8 + rnd() * (W - 16);
+      const x1 = 8 + rnd() * (W - 16);
+      strands.push([x0, y0, x0 + (rnd() - 0.5) * W * 1.6, y0 - H * 0.35, x1 + (rnd() - 0.5) * W * 1.6, y1 + H * 0.3, x1, y1]);
+    }
+    for (const pass of [0, 1]) {
+      for (const [x0, y0, ax, ay, bx, by, x1, y1] of strands) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(ax, ay, bx, by, x1, y1);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = pass === 0 ? 9 : 5;
+        ctx.strokeStyle = pass === 0 ? OUTLINE : '#5a3a4e';
+        ctx.stroke();
+        if (pass === 1) {
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = 'rgba(200,150,190,0.45)';
+          ctx.stroke();
+        }
+      }
+    }
+    // thorns
+    for (let i = 0; i < Math.round((w * h) / 260); i++) {
+      const x = 6 + rnd() * (W - 12);
+      const y = 8 + rnd() * (H - 16);
+      const a = rnd() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a + 1.6) * 3, y + Math.sin(a + 1.6) * 3);
+      ctx.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+      ctx.lineTo(x + Math.cos(a - 1.6) * 3, y + Math.sin(a - 1.6) * 3);
+      ctx.closePath();
+      fillOutline(ctx, '#c9b49a', OUTLINE, 1.2);
+    }
+    // leaves and berries
+    for (let i = 0; i < 7; i++) {
+      const x = 8 + rnd() * (W - 16);
+      const y = 10 + rnd() * (H - 30);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rnd() * 6);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
+      fillOutline(ctx, i % 2 ? '#4f8a3a' : '#3d6e30', OUTLINE, 1.4);
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 10 + rnd() * (W - 20);
+      const y = 14 + rnd() * (H - 40);
+      for (const [dx, dy] of [[0, 0], [4, 3], [-3, 4]]) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy, 3.2, 0, Math.PI * 2);
+        fillOutline(ctx, '#c8283c', OUTLINE, 1);
+      }
+    }
   });
 }

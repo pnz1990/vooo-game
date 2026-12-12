@@ -14,6 +14,7 @@ import { flossCloud } from './floss';
 import { mallo } from './mallo';
 import { gummyCrab, puffer, urchin } from './sea';
 import { angler, jelly, shrimp } from './deep';
+import { pod } from './pod';
 
 export interface EnemyBehavior {
   w: number;
@@ -35,6 +36,7 @@ export interface EnemyBehavior {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
+  pod,
   strawberry: strawbite,
   cherry: cherrybomb,
   banana: bananaPatrol,

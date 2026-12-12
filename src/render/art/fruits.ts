@@ -1389,3 +1389,121 @@ export function paintGrapeShot(): HTMLCanvasElement {
     }
   });
 }
+
+// ------------------------------------------------------------------ pea pod
+
+const POD = { light: '#b8e86a', base: '#6ab83a', dark: '#2f6a22', pea: '#8ad04a', peaDark: '#3f8a2a' };
+
+/**
+ * Pea Pod enemy (Berry Island): a plump pod lying in the grass, its shell parting along the top
+ * where the pea inside peeks out with a face. 'shout' is the shell open wide, spitting. Canvas
+ * 60 x 44, base at y = 42, facing right (the snout end).
+ */
+export function paintPod(face: FruitFace): HTMLCanvasElement {
+  return paintWorld(60, 44, (ctx) => {
+    const open = face === 'shout' ? 1 : face === 'squash' ? -0.4 : 0.35;
+    // the lower shell
+    ctx.beginPath();
+    ctx.moveTo(3, 26);
+    ctx.bezierCurveTo(8, 44, 46, 46, 58, 24);
+    ctx.bezierCurveTo(46, 30, 14, 31, 3, 26);
+    ctx.closePath();
+    fillOutline(
+      ctx,
+      linear(ctx, 0, 24, 0, 44, [
+        [0, POD.base],
+        [1, POD.dark],
+      ]),
+      OUTLINE,
+      1.8,
+    );
+    // the pea inside, with its face, rising as the shell opens
+    const py = 24 - open * 6;
+    ctx.beginPath();
+    ctx.arc(30, py, 11.5, 0, Math.PI * 2);
+    fillOutline(
+      ctx,
+      radial(
+        ctx,
+        30,
+        py,
+        1,
+        12,
+        [
+          [0, '#d8ff9a'],
+          [0.6, POD.pea],
+          [1, POD.peaDark],
+        ],
+        26,
+        py - 4,
+      ),
+      OUTLINE,
+      1.4,
+    );
+    paintFace(ctx, { cx: 31.5, cy: py + 1, scale: 0.78, face: face === 'shout' ? 'shout' : face, look: 0.9 });
+    // two sleeping peas beside it
+    for (const x of [15, 45]) {
+      ctx.beginPath();
+      ctx.arc(x, 27 - open * 2, 6.5, 0, Math.PI * 2);
+      fillOutline(ctx, POD.pea, OUTLINE, 1.2);
+    }
+    // the upper shell, tipped back by how far the pod is open
+    ctx.save();
+    ctx.translate(3, 26);
+    ctx.rotate(-0.12 - open * 0.32);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(10, -16, 44, -18, 56, -3);
+    ctx.bezierCurveTo(42, -6, 14, -5, 0, 0);
+    ctx.closePath();
+    fillOutline(
+      ctx,
+      linear(ctx, 0, -18, 0, 0, [
+        [0, POD.light],
+        [1, POD.base],
+      ]),
+      OUTLINE,
+      1.8,
+    );
+    ctx.restore();
+    // a curly tendril at the stem end
+    ctx.beginPath();
+    ctx.moveTo(4, 24);
+    ctx.bezierCurveTo(-2, 14, 10, 8, 8, 14);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = POD.dark;
+    ctx.stroke();
+    // shine
+    ctx.beginPath();
+    ctx.ellipse(40, 36, 9, 2.4, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fill();
+  });
+}
+
+/** The pea a pod spits. Canvas 20 x 20. */
+export function paintPea(): HTMLCanvasElement {
+  return paintWorld(20, 20, (ctx) => {
+    ctx.beginPath();
+    ctx.arc(10, 10, 7.5, 0, Math.PI * 2);
+    fillOutline(
+      ctx,
+      radial(
+        ctx,
+        10,
+        10,
+        1,
+        8,
+        [
+          [0, '#e0ffa8'],
+          [0.6, POD.pea],
+          [1, POD.peaDark],
+        ],
+        8,
+        7,
+      ),
+      OUTLINE,
+      1.4,
+    );
+  });
+}

@@ -9,6 +9,7 @@ import {
   paintStoneGate,
   paintChainMount,
   paintSwitch,
+  paintTangle,
   paintUpdraftFlower,
   paintPipeMouth,
   paintFloorVent,
@@ -166,6 +167,7 @@ export class LevelView {
   private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
   private cushions = new Map<number, { s: Sprite2D; t: number }>();
   private switchViews: { s: Sprite2D; on: THREE.Texture; glow: Sprite2D }[] = [];
+  private tangleViews: Sprite2D[] = [];
   private gateViews: { s: Sprite2D; y: number; h: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number }[] }[] = [];
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
@@ -767,6 +769,12 @@ export class LevelView {
       x.fill();
       return c;
     });
+    for (const d of level.tangles ?? []) {
+      const s = new Sprite2D(canvasTexture(paintTangle(d.w, d.h)), d.w + 24, d.h + 12, { pivot: [0.5, 4 / (d.h + 12)] });
+      s.position.set(d.x + d.w / 2, d.y, -0.18);
+      g.add(s);
+      this.tangleViews.push(s);
+    }
     level.stoneGates.forEach((d, gi) => {
       if (d.w <= 0) {
         // a hidden mechanism: nothing to see (a stand-in keeps the indexes lined up)
@@ -1330,6 +1338,11 @@ export class LevelView {
         v.s.material.map = v.on;
         v.glow.opacity = 0.6 + 0.2 * Math.sin(time * 3 + i);
       }
+    });
+    this.tangleViews.forEach((v, i) => {
+      v.visible = !s.tanglesCut[i];
+      // briars stir a little
+      v.rotation.z = Math.sin(time * 1.3 + i * 2) * 0.012;
     });
     this.gateViews.forEach((v, i) => {
       const t = s.stoneGatesT[i];

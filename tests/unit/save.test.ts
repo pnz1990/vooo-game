@@ -15,7 +15,7 @@ describe('save data', () => {
     const s = loadSave(SAVE_SLOTS, memStore());
     expect(s.levels).toHaveLength(10);
     expect(maxHearts(s)).toBe(3);
-    expect(abilities(s)).toEqual({ slingshot: false, tripleJump: false, bubble: false });
+    expect(abilities(s)).toEqual({ slingshot: false, tripleJump: false, bubble: false, shield: false, sword: false });
     expect(unlockedCount(s)).toBe(1);
     expect(s.mapNode).toBe(1);
   });

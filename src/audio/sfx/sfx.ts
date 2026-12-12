@@ -7,7 +7,8 @@ export type Sfx =
   | 'shockwave' | 'explode' | 'missile' | 'throw' | 'gate' | 'slip' | 'crumble' | 'barrelSpawn'
   | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
-  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim';
+  | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
+  | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar';
 
 export interface PlayOpts {
   pan?: number;
@@ -536,6 +537,57 @@ export const RECIPES: Record<Sfx, Recipe> = {
       tone(v, { dur: 0.06, f: 1600 * p, f1: 500 * p, type: 'sine', gain: 0.3, a: 0.001 });
       noise(v, { dur: 0.1, gain: 0.2, type: 'highpass', f: 2500, a: 0.001 });
       [91, 86, 79].forEach((m, i) => note(v, 'celesta', m, 0.05 + i * 0.05, 0.3, 0.25, p));
+    },
+  },
+  spit: {
+    gain: 0.8, jitter: 0.06, gap: 0.05,
+    play(v, p) {
+      // a pea pod's pop: a hollow cork pop and a little puff
+      tone(v, { dur: 0.05, f: 900 * p, f1: 300 * p, type: 'sine', gain: 0.3, a: 0.001 });
+      noise(v, { dur: 0.07, gain: 0.12, type: 'bandpass', f: 1800, a: 0.001 });
+    },
+  },
+  block: {
+    gain: 1.1, vip: true, jitter: 0.03, gap: 0.04, rev: 0.25,
+    play(v, p) {
+      // the Acorn Shield takes a hit: a hard wooden knock with a bright ring
+      tone(v, { dur: 0.05, f: 520 * p, f1: 260 * p, type: 'triangle', gain: 0.35, a: 0.001 });
+      noise(v, { dur: 0.05, gain: 0.25, type: 'bandpass', f: 1400, a: 0.001 });
+      [88, 95].forEach((m, i) => note(v, 'celesta', m, 0.02 + i * 0.04, 0.25, 0.22, p));
+    },
+  },
+  swing: {
+    gain: 0.8, jitter: 0.05, gap: 0.08,
+    play(v, p) {
+      // the blade through the air: a quick rising whoosh
+      noise(v, { dur: 0.16, gain: 0.22, type: 'bandpass', f: 900, f1: 2600, a: 0.02 });
+      tone(v, { dur: 0.1, f: 420 * p, f1: 760 * p, type: 'sine', gain: 0.06, a: 0.01 });
+    },
+  },
+  slash: {
+    gain: 1, vip: true, jitter: 0.04, gap: 0.04, rev: 0.2,
+    play(v, p) {
+      // a clean cut: a crisp snick and a bright chime
+      noise(v, { dur: 0.05, gain: 0.3, type: 'highpass', f: 3000, a: 0.001 });
+      tone(v, { dur: 0.08, f: 1400 * p, f1: 700 * p, type: 'triangle', gain: 0.2, a: 0.001 });
+      note(v, 'celesta', 93, 0.03, 0.2, 0.2, p);
+    },
+  },
+  briar: {
+    gain: 1, vip: true, rev: 0.3,
+    play(v, p) {
+      // a thorn tangle torn apart: a rustling rip, twigs snapping and a little fanfare of relief
+      noise(v, { dur: 0.35, gain: 0.3, type: 'bandpass', f: 1600, a: 0.005 });
+      [0, 0.05, 0.11, 0.16].forEach((t) => noise(v, { dur: 0.03, gain: 0.25, type: 'highpass', f: 2400, a: 0.001, at: t }));
+      [84, 88, 91].forEach((m, i) => note(v, 'celesta', m, 0.12 + i * 0.06, 0.3, 0.22, p));
+    },
+  },
+  guard: {
+    gain: 0.6, gap: 0.12,
+    play(v, p) {
+      // raising the shield: a soft wooden shuffle
+      noise(v, { dur: 0.08, gain: 0.1, type: 'bandpass', f: 700, a: 0.005 });
+      tone(v, { dur: 0.06, f: 300 * p, f1: 360 * p, type: 'triangle', gain: 0.12, a: 0.005 });
     },
   },
   boing: {

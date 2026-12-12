@@ -149,12 +149,14 @@ export function level8() {
   foe(33300);
   // the spring tower
   b.spring(33950, 960);
-  const tower = flatLand(34050, 34500, 1320);
+  // (a solid rock tower standing on the floor: the spring is the only way up, and the way on is
+  // over the top, past the seal)
+  b.rock(34050, 450, 1270 - 960, 960);
   const palaceGate = b.gate(37800, 960, 60, 380);
-  b.seal(34420, 1320, palaceGate);
-  trail(34120, 34350, 3, 40, tower);
-  const turret = flatLand(34700, 34900, 1650, 40);
-  b.starSeed(34800, 1740);
+  b.seal(34420, 1270, palaceGate);
+  for (const x of [34140, 34250, 34360]) b.coin(x, 1310);
+  const turret = flatLand(34700, 34900, 1600, 40);
+  b.starSeed(34800, 1690);
   // the flooded cistern
   b.seal(35400, 500, palaceGate);
   trail(35100, 35700, 4, 60);
@@ -189,8 +191,9 @@ export function level8() {
   to(32600, 980, 4);
   walk(32700, 33900, undefined, 4);
   to(33950, 1200, 4);
-  to(34100, 1330, 4);
-  walk(34200, 34420, tower, 4);
+  to(34100, 1280, 4);
+  to(34200, 1280, 4);
+  to(34420, 1280, 4);
   to(34650, 980, 5);
   walk(34700, 34950, undefined, 5);
   to(35100, 620, 5);
@@ -200,5 +203,16 @@ export function level8() {
   walk(35950, 42500, undefined, 6);
   void [spire, reef, hull, lantern, turret];
   k.finishGuided(42500);
+  // a puffer in the shallows down the beach, and one over the abyss
+  b.enemy('puffer', 2000, Math.round(Math.min(k.gy(2000) + 200, 700)));
+  b.enemy('puffer', 31700, Math.round(Math.min(k.gy(31700) + 220, 700)));
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(19800, k.gy(19800));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(1450, 2550, 830);
+  b.squeeze(15450, 16950, 600);
+  b.squeeze(23350, 24650, 570);
+  b.squeeze(30650, 32850, 1650);
   return b.build();
 }

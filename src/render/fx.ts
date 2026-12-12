@@ -384,7 +384,35 @@ export class Fx {
       case 'shockwave':
         this.ring(e.x, e.y + 10, '#ffd080', 160, 0.35);
         break;
+      case 'block':
+        // the Acorn Shield takes a hit: wood chips, a bright ring and a spark star
+        this.ring(e.x, e.y, '#fff2c0', 56, 0.22, 1.6);
+        this.juice(e.x, e.y, 'banana', 8, 260);
+        for (let i = 0; i < 5; i++) this.sparkle(e.x + e.dir * 6, e.y + (i - 2) * 6, '#ffe28a');
+        this.addShake(0.12);
+        break;
+      case 'slash':
+        if (e.what === 'tangle') {
+          // the briars burst apart: leaves, berries and thorn bits
+          this.puffs(e.x, e.y, 5, 40, '#cfe8b0', 30);
+          this.juice(e.x, e.y, 'grape', 14, 380);
+          this.juice(e.x, e.y + 40, 'strawberry', 8, 300);
+          this.ring(e.x, e.y, '#e8ffd0', 110, 0.3, 1.6);
+          this.addShake(0.2);
+        } else {
+          this.ring(e.x, e.y, '#f0ffe0', 48, 0.2, 1.8);
+          for (let i = 0; i < 4; i++) this.sparkle(e.x + (i - 1.5) * 8, e.y + (i % 2) * 8, '#e8ffb0');
+        }
+        break;
+      case 'spit':
+        this.puffs(e.x, e.y, 2, 6, '#dff8c0', 8);
+        break;
       case 'explode':
+        if (e.kind === 'seed') {
+          // a pea bursts: green juice
+          this.juice(e.x, e.y, 'grape', 6, 200);
+          break;
+        }
         if (e.kind === 'floss' || e.kind === 'sticky') {
           // candy floss bursting: a soft pastel puff and sugar sparkles, no fire
           this.juice(e.x, e.y, e.kind, e.kind === 'floss' ? 22 : 10, e.kind === 'floss' ? 420 : 220);

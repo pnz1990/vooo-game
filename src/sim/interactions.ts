@@ -5,7 +5,48 @@ import { circleRect, overlaps, overlapsShrunk } from './collision';
 import { slicerPhase } from './hazards';
 import { ENEMIES } from './enemies';
 import type { World } from './world';
-import type { InputFrame } from './types';
+import type { InputFrame, ProjectileState } from './types';
+
+/** straight shots: the Acorn Shield turns them back */
+const STRAIGHT = new Set(['seed', 'snap']);
+
+/**
+ * Does the Acorn Shield stop this projectile? Always for a straight shot coming at Vooo's front;
+ * held up (guard) it also stops anything from the front or from above.
+ */
+export function shieldStops(w: World, pr: ProjectileState): boolean {
+  const s = w.s;
+  const p = s.player;
+  if (!s.abilities.shield || p.mode !== 'play' || p.swimming || p.stun > 0) return false;
+  const pcx = p.x + p.w / 2;
+  const prx = pr.x + pr.w / 2;
+  const front = (prx - pcx) * p.facing > -4 && pr.vx * p.facing < 0;
+  if (STRAIGHT.has(pr.kind) && front) return true;
+  if (!p.guard) return false;
+  const above = pr.y + pr.h * 0.5 > p.y + p.h * 0.7 && pr.vy <= 0;
+  return front || above;
+}
+
+/** The shield took a hit: straight shots fly back at the enemies, anything else breaks on it. */
+function block(w: World, pr: ProjectileState): void {
+  const p = w.s.player;
+  const x = p.x + p.w / 2 + p.facing * (p.w / 2 + 6);
+  const y = pr.y + pr.h / 2;
+  if (STRAIGHT.has(pr.kind) && !pr.reflected) {
+    pr.reflected = true;
+    pr.vx = p.facing * Math.max(320, Math.abs(pr.vx) * 1.35);
+    pr.vy = 0;
+    pr.x = p.facing > 0 ? p.x + p.w + 2 : p.x - pr.w - 2;
+    pr.life = Math.max(pr.life, 1.6);
+  } else {
+    pr.dead = true;
+    w.emit({ t: 'explode', x: pr.x + pr.w / 2, y, r: 24, kind: pr.kind });
+  }
+  // a little shove back, so the block is felt
+  if (p.grounded) p.vx -= p.facing * 90;
+  w.s.hitstop = Math.max(w.s.hitstop, 2);
+  w.emit({ t: 'block', x, y, dir: p.facing });
+}
 
 function bounce(w: World, input: InputFrame, big = false): void {
   const p = w.s.player;
@@ -181,6 +222,11 @@ export function interactions(w: World, input: InputFrame): void {
       }
       continue;
     }
+    if (pr.reflected) continue;
+    if (pr.kind !== 'bomb' && shieldStops(w, pr) && overlapsShrunk(p, pr, -8, 0)) {
+      block(w, pr);
+      continue;
+    }
     if (p.invuln > 0) continue;
     if (pr.kind === 'bomb') continue; // only the blast hurts
     if (overlapsShrunk(p, pr, 4, 2)) {
@@ -195,7 +241,9 @@ export function interactions(w: World, input: InputFrame): void {
 
   if (p.invuln <= 0) {
     for (const ex of s.explosions) {
-      if (ex.hurts && circleRect(ex.x, ex.y, ex.r * 0.8, p)) {
+      // held up, the shield covers Vooo from a blast above or in front of him
+      const covered = p.guard && s.abilities.shield && (ex.y > p.y + p.h * 0.6 || (ex.x - (p.x + p.w / 2)) * p.facing > 0);
+      if (ex.hurts && !covered && circleRect(ex.x, ex.y, ex.r * 0.8, p)) {
         w.hurt('explosion', ex.x);
         if (p.mode !== 'play') return;
         break;

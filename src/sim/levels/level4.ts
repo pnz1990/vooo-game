@@ -408,5 +408,14 @@ export function level4() {
   to(38750, 440, 8);
   walk(38950, 47400, undefined, 8);
   k.finishGuided(47400);
+  // the Thorn Sword, in a royal chest at the docks, and the first briar cage it opens
+  chestAt(420, { item: 'sword' });
+  b.sign(9150, 'sword', k.gy(9150));
+  b.briarCage(9400, k.gy(9400));
+  b.briarCage(33000, k.gy(33000));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(35850, 36550, 510);
+  b.squeeze(42750, 44550, 600);
   return b.build();
 }

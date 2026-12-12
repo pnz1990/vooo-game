@@ -33,6 +33,9 @@ export function featureColliders(w: World, out: Collider[]): void {
     if (s.stoneGatesT[i] >= 0 || d.w <= 0) return;
     out.push({ id: d.id, kind: 'stonegate', x: d.x, y: d.y, w: d.w, h: d.h, oneway: false, surfaceVx: 0 });
   });
+  w.level.tangles?.forEach((d, i) => {
+    if (!s.tanglesCut[i]) out.push({ id: d.id, kind: 'tangle', x: d.x, y: d.y, w: d.w, h: d.h, oneway: false, surfaceVx: 0 });
+  });
 }
 
 /** Is the player's middle inside an updraft? */

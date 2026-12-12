@@ -12,6 +12,9 @@ import { FpsMeter, fpsMeterWanted } from './fps-meter';
 import { clearResume, readResume, writeResume } from './resume';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
+import { Dialogue } from './dialogue';
+import { ITEM_STORY, STORY, type Line } from './story';
+import type { ItemId } from '../sim/types';
 import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
 import { Overworld, type NodeInfo } from '../overworld/overworld';
@@ -71,6 +74,8 @@ export class Game {
   /** On-screen frame-rate readout, shown when the page is opened with ?fps. */
   fpsMeter: FpsMeter | null = null;
   readonly ui: UI;
+  /** the story's speech panel; the world holds still while someone speaks */
+  readonly dialogue: Dialogue;
   save: SaveData;
   world: World;
   levelId = 1;
@@ -102,6 +107,8 @@ export class Game {
     this.renderer = new GameRenderer(canvas);
     this.renderer.lowQuality = this.save.quality === 'low';
     this.input = new Input();
+    this.dialogue = new Dialogue(root);
+    this.dialogue.onLine = () => this.sfx('uiMove', { volume: 0.5 });
     this.ui = new UI(
       root,
       {
@@ -215,7 +222,7 @@ export class Game {
 
   private updateTouchVisibility(): void {
     const coarse = this.touchSeen || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-    this.ui.setTouchVisible(coarse && this.mode === 'playing' && this.ui.current === 'none');
+    this.ui.setTouchVisible(coarse && this.mode === 'playing' && this.ui.current === 'none' && !this.dialogue.open);
   }
 
   private setMode(m: Mode): void {
@@ -361,7 +368,7 @@ export class Game {
         this.world.s = back.state;
         this.run.startScore = back.startScore;
       }
-      this.ui.setFireButton(this.world.s.abilities.slingshot);
+      this.ui.setFireButton(this.world.s.abilities.slingshot || this.world.s.abilities.sword);
       this.save.mapNode = id;
       this.renderer.loadLevel(this.world);
       this.resolution.reset();
@@ -378,6 +385,12 @@ export class Game {
       this.ui.showHud(true);
       if (back) this.ui.toast('Back at your last lantern');
       else this.ui.showBanner(this.world.level);
+      this.dialogue.skip();
+      // the story, in real play only (not in a replay or a test that drops straight into a level),
+      // the first time a level is played (not again on a resume)
+      this.storyOn = !opts.instant && !opts.fresh;
+      this.pendingTell = null;
+      if (!back) this.tell(`${id}:intro`, STORY[id]?.intro);
       this.input.clearHeld();
       this.setMode('playing');
       this.music(THEME_MUSIC[this.world.level.theme]);
@@ -385,6 +398,36 @@ export class Game {
     };
     if (opts.instant) go();
     else void this.ui.fadeOut().then(go);
+  }
+
+  /** whether this level was started for real play, so the story is told */
+  private storyOn = false;
+
+  /** Someone is speaking: the world holds still. */
+  get talking(): boolean {
+    return this.dialogue.open;
+  }
+
+  /**
+   * Tell a story scene once per adventure (`key` is remembered in the save). Not during tape
+   * replays. Returns whether it started.
+   */
+  private pendingTell: string | null = null;
+
+  tell(key: string, lines: Line[] | undefined): boolean {
+    if (!lines?.length || !this.storyOn || this.tapeRun || this.save.seen.includes(key)) return false;
+    this.input.clearHeld();
+    const done = this.dialogue.play(lines);
+    this.updateTouchVisibility();
+    void done.then(() => {
+      this.updateTouchVisibility();
+      if (!this.save.seen.includes(key)) {
+        this.save.seen.push(key);
+        writeSave(this.save);
+      }
+      this.input.clearHeld();
+    });
+    return true;
   }
 
   private restartLevel(): void {
@@ -658,7 +701,9 @@ export class Game {
           this.sfx('itemGet');
           const info = ITEM_INFO[e.item];
           window.setTimeout(() => this.ui.itemBanner(info.name, info.text), 1300);
-          this.ui.setFireButton(this.world.s.abilities.slingshot);
+          this.ui.setFireButton(this.world.s.abilities.slingshot || this.world.s.abilities.sword);
+          // Pip has something to say about it, once the fanfare is over
+          this.pendingTell = `item:${e.item}`;
           break;
         }
         case 'fire':
@@ -687,6 +732,7 @@ export class Game {
             this.bossIntroShown = true;
             this.ui.bossIntro(this.world.level);
             this.renderer.punch(1.07, 1.1);
+            this.tell(`${this.levelId}:before`, STORY[this.levelId]?.before);
           }
           break;
         case 'arenaEnter':
@@ -697,6 +743,7 @@ export class Game {
           break;
         case 'bossDefeat':
           this.sfx('bossDefeat', { pan: pan(e.x) });
+          this.tell(`${this.levelId}:after`, STORY[this.levelId]?.after);
           break;
         case 'bossLand':
           if (e.heavy) this.sfx('bossLand', { pan: pan(e.x) });
@@ -715,6 +762,21 @@ export class Game {
           break;
         case 'throw':
           this.sfx('throw', { pan: pan(e.x) });
+          break;
+        case 'spit':
+          this.sfx('spit', { pan: pan(e.x) });
+          break;
+        case 'block':
+          this.sfx('block', { pan: pan(e.x) });
+          break;
+        case 'guard':
+          this.sfx('guard', { pan: pan(e.x) });
+          break;
+        case 'swing':
+          this.sfx('swing', { pan: pan(e.x) });
+          break;
+        case 'slash':
+          this.sfx(e.what === 'tangle' ? 'briar' : e.what === 'boss' ? 'pebbleTink' : 'slash', { pan: pan(e.x) });
           break;
         case 'snap':
           // a sniper shrimp's claw cracks like a shot
@@ -740,6 +802,7 @@ export class Game {
           this.sfx('levelComplete');
           this.music(null);
           this.endTimer = 3.2;
+          this.tell(`${this.levelId}:outro`, STORY[this.levelId]?.outro);
           break;
         case 'cheat':
           this.sfx('cheat');
@@ -818,8 +881,13 @@ export class Game {
 
     if (this.tapeRun) {
       this.runTapeFrame();
-    } else if (this.frozen) {
+    } else if (this.pendingTell && !this.world.s.cutscene && this.mode === 'playing' && !this.talking) {
+      const key = this.pendingTell;
+      this.pendingTell = null;
+      this.tell(key, ITEM_STORY[key.slice(5) as ItemId]);
+    } else if (this.frozen || this.talking) {
       this.renderer.interp.alpha = 1;
+      this.dialogue.update(dt);
     } else if (this.mode === 'playing' || this.mode === 'menu-over-level') {
       this.acc += dt;
       let steps = 0;
@@ -838,7 +906,7 @@ export class Game {
     }
 
     // end of level / game over timers
-    if (this.mode === 'playing' && this.endTimer > 0) {
+    if (this.mode === 'playing' && this.endTimer > 0 && !this.talking) {
       this.endTimer -= dt;
       if (this.endTimer <= 0) this.finishLevel();
     }
@@ -863,6 +931,11 @@ export class Game {
         this.audio.setMuted(this.save.muted);
         writeSave(this.save);
         this.ui.toast(this.save.muted ? 'Sound off' : 'Sound on');
+        continue;
+      }
+      if (this.talking) {
+        if (a === 'confirm') this.dialogue.advance();
+        else if (a === 'back' || a === 'pause') this.dialogue.skip();
         continue;
       }
       if (this.mode === 'playing' && this.ui.current === 'none') {
@@ -974,6 +1047,7 @@ export class Game {
     return {
       mode: this.mode,
       screen: this.ui.current,
+      talking: this.talking,
       level: this.levelId,
       map: { node: this.overworld.node, walking: this.overworld.walking, states: this.nodeStates().map((n) => n.state) },
       frame: s.frame,

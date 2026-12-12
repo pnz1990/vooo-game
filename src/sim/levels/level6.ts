@@ -182,6 +182,11 @@ export function level6() {
   flat(50000);
   b.cave(36000, 50000, 1400);
   b.checkpoint(39000, 0);
+  // the long slide down into the throne caverns: hoppers on the way, and a coin arc
+  b.enemy('floss', 36700, Math.round(k.gy(36700) + 130));
+  arc(37000, 37400, 5, 120);
+  b.enemy('floss', 37800, Math.round(k.gy(37800) + 130));
+  b.enemy('floss', 38700, Math.round(k.gy(38700) + 150));
   trail(38700, 40100, 8);
   foe(39600);
   arc(40180, 40480, 5, 100);
@@ -248,5 +253,10 @@ export function level6() {
   walk(33400, 50000, undefined, 6);
   void [crystalA, crystalB, crystalC];
   k.finishGuided(50000);
+  // a briar cage beside the path: a heart chest only the Thorn Sword opens
+  b.briarCage(21700, k.gy(21700));
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(45110, 45750, 260);
   return b.build();
 }

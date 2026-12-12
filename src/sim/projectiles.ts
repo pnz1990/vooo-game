@@ -1,7 +1,8 @@
 // Thrown and fired things: banana peels, cherry bombs, banana missiles, ground shockwaves and
 // factory barrels, plus the short-lived explosions they leave behind.
-import { DT, PHYS, WORLD } from './constants';
-import { circleRect, moveBody, surfaceBelow } from './collision';
+import { DT, PHYS, SCORE, WORLD } from './constants';
+import { circleRect, moveBody, overlaps, surfaceBelow } from './collision';
+import { popEnemy } from './enemies';
 import { slicerPhase } from './hazards';
 import type { World } from './world';
 import { SPONGE } from './bosses/sponge';
@@ -150,6 +151,29 @@ export function updateProjectiles(w: World): void {
         if (r.hitCeiling || pr.life < 0.05 || (w.level.water !== null && pr.y + pr.h > w.level.water)) {
           pr.dead = true;
           w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 22, kind: 'bubble' });
+        }
+        break;
+      }
+      case 'seed': {
+        // a pea pod's pea: straight along the ground, popping on anything solid; turned back by
+        // the Acorn Shield it pops the first enemy it meets
+        const body = { ...pr, grounded: false, ground: null };
+        const r = moveBody(w, body, pr.vx * DT, 0, { dropThrough: true });
+        pr.x = body.x;
+        pr.y = body.y;
+        if (r.hitLeft || r.hitRight) {
+          pr.dead = true;
+          w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 14, kind: 'seed' });
+          break;
+        }
+        if (pr.reflected) {
+          for (const e of s.enemies) {
+            if (!e.alive || e.friendly || !overlaps(pr, e)) continue;
+            pr.dead = true;
+            popEnemy(w, e);
+            s.score += SCORE.stomp;
+            break;
+          }
         }
         break;
       }

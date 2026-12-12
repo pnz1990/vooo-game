@@ -22,11 +22,24 @@ export const SLING = {
 
 export const CHEST = { w: 60, h: 46 } as const;
 
+export const SWORD = {
+  /** how far in front of Vooo's middle the blade reaches */
+  reach: 96,
+  /** a thing this close in front makes Action swing rather than shoot */
+  close: 150,
+  time: 0.26,
+  /** the blade cuts during the first part of the swing */
+  active: 0.13,
+  cooldown: 0.34,
+} as const;
+
 /** Which ability an item grants. */
-export const ITEM_ABILITY: Record<ItemId, keyof Abilities> = { slingshot: 'slingshot', windBoots: 'tripleJump', bubble: 'bubble' };
+export const ITEM_ABILITY: Record<ItemId, keyof Abilities> = { shield: 'shield', slingshot: 'slingshot', sword: 'sword', windBoots: 'tripleJump', bubble: 'bubble' };
 
 export const ITEM_INFO: Record<ItemId, { name: string; text: string }> = {
+  shield: { name: 'Acorn Shield', text: 'Shots that hit it bounce back! Hold Down to hold it up.' },
   slingshot: { name: 'Slingshot', text: 'Press Action (X) to fire. It aims by itself!' },
+  sword: { name: 'Thorn Sword', text: 'Press Action (X) up close to swing it. It cuts thorn tangles!' },
   windBoots: { name: 'Wind Boots', text: 'Jump a third time in mid-air.' },
   bubble: { name: 'Protection Bubble', text: 'Blocks one hit. Lanterns refill it.' },
 };
@@ -102,7 +115,7 @@ export function slingTarget(w: World): Target | null {
     const d = Math.hypot(x - hx, (y - hy) * 1.4);
     if (!best || d < best.d) best = { x, y, d };
   };
-  for (const e of s.enemies) if (e.alive && e.awake) consider(e.x + e.w / 2, e.y + e.h / 2);
+  for (const e of s.enemies) if (e.alive && e.awake && !e.friendly) consider(e.x + e.w / 2, e.y + e.h / 2);
   for (const b of s.bosses) if (bossTargetable(b)) consider(b.x + b.w / 2, b.y + b.h / 2);
   w.level.bells.forEach((b, i) => {
     if (!s.bells[i].rung) consider(b.x, b.y);
@@ -118,7 +131,16 @@ export function updateSlingshot(w: World, input: InputFrame): void {
   const pressed = fire && !s.prevFire;
   s.prevFire = fire;
   if (s.fireCooldown > 0) s.fireCooldown -= DT;
-  if (!pressed || !s.abilities.slingshot || p.mode !== 'play' || s.complete || s.fireCooldown > 0) return;
+  if (s.swingT > 0) s.swingT = Math.max(0, s.swingT - DT);
+  if (!pressed || p.mode !== 'play' || s.complete || s.fireCooldown > 0) return;
+  // the Thorn Sword when something is up close (or there is no slingshot yet), else the slingshot
+  if (s.abilities.sword && (!s.abilities.slingshot || somethingClose(w))) {
+    s.swingT = SWORD.time;
+    s.fireCooldown = SWORD.cooldown;
+    w.emit({ t: 'swing', x: p.x + p.w / 2 + p.facing * 30, y: p.y + p.h * 0.55, dir: p.facing });
+    return;
+  }
+  if (!s.abilities.slingshot) return;
   const t = slingTarget(w);
   const x = p.x + p.w / 2 + p.facing * 18;
   const y = p.y + p.h * 0.62;
@@ -137,6 +159,53 @@ export function updateSlingshot(w: World, input: InputFrame): void {
   w.emit({ t: 'fire', x, y, vx, vy });
 }
 
+/** The rect the blade sweeps in front of Vooo. */
+export function swordRect(p: { x: number; y: number; w: number; h: number; facing: number }): Rect {
+  const cx = p.x + p.w / 2;
+  return { x: p.facing > 0 ? cx : cx - SWORD.reach, y: p.y - 12, w: SWORD.reach, h: p.h + 34 };
+}
+
+function somethingClose(w: World): boolean {
+  const s = w.s;
+  const p = s.player;
+  const r = swordRect(p);
+  const near: Rect = { x: p.facing > 0 ? r.x : r.x + r.w - SWORD.close, y: r.y - 20, w: SWORD.close, h: r.h + 40 };
+  if (s.enemies.some((e) => e.alive && !e.friendly && overlaps(near, e))) return true;
+  if (w.level.tangles?.some((t, i) => !s.tanglesCut[i] && overlaps(near, t))) return true;
+  if (s.projectiles.some((pr) => !pr.dead && !pr.reflected && overlaps(near, pr))) return true;
+  return s.bosses.some((b) => bossTargetable(b) && overlaps(near, b));
+}
+
+/** While the blade is out: it pops enemies, cuts thorn tangles and knocks shots out of the air. */
+export function updateSword(w: World): void {
+  const s = w.s;
+  const p = s.player;
+  if (s.swingT <= SWORD.time - SWORD.active || p.mode !== 'play') return;
+  const r = swordRect(p);
+  for (const e of s.enemies) {
+    if (!e.alive || e.friendly || !overlaps(r, e)) continue;
+    popEnemy(w, e);
+    s.score += SCORE.stomp;
+    w.emit({ t: 'slash', x: e.x + e.w / 2, y: e.y + e.h / 2, what: 'enemy' });
+  }
+  w.level.tangles?.forEach((t, i) => {
+    if (s.tanglesCut[i] || !overlaps(r, t)) return;
+    s.tanglesCut[i] = true;
+    w.emit({ t: 'slash', x: t.x + t.w / 2, y: t.y + Math.min(t.h, 120) / 2, what: 'tangle' });
+  });
+  for (const pr of s.projectiles) {
+    if (pr.dead || pr.reflected || pr.kind === 'shockwave' || !overlaps(r, pr)) continue;
+    pr.dead = true;
+    w.emit({ t: 'slash', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, what: 'shot' });
+  }
+  for (const b of s.bosses) {
+    if (!bossTargetable(b) || !overlaps(r, b) || s.swingT < SWORD.time - 1 / 60) continue;
+    // a guardian's hide turns the blade (each guardian has its own way to be beaten)
+    w.emit({ t: 'slash', x: b.x + b.w / 2, y: p.y + p.h / 2, what: 'boss' });
+    p.vx = -p.facing * 160;
+  }
+}
+
 /** Move pebbles; they pop enemies, ring bells, bounce off bosses and stop at walls. */
 export function updatePebbles(w: World): void {
   const s = w.s;
@@ -152,7 +221,7 @@ export function updatePebbles(w: World): void {
       pb.y += (pb.vy * DT) / steps;
       const r: Rect = { x: pb.x - half, y: pb.y - half, w: SLING.size, h: SLING.size };
       for (const e of s.enemies) {
-        if (!e.alive || !overlaps(r, e)) continue;
+        if (!e.alive || e.friendly || !overlaps(r, e)) continue;
         popEnemy(w, e);
         s.score += SCORE.stomp;
         w.emit({ t: 'pebbleHit', x: pb.x, y: pb.y, what: 'enemy' });

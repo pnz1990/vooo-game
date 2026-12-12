@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LEVEL_COUNT } from '../../src/sim/levels';
 import { WORLDS } from '../../src/overworld/layout';
-import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap } from './helpers';
+import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStory } from './helpers';
 
 test('boots to the title over the living world map, with no errors', async ({ page }) => {
   const errors = watchErrors(page);
@@ -25,6 +25,7 @@ test('keyboard controls drive the hero', async ({ page }) => {
   await expect(page.locator('[data-screen=map] .mc-name')).toHaveText('Berry Island');
   await page.keyboard.press('Enter'); // enter the world Vooo stands on
   await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  await skipStory(page); // Grandmother Bramble's opening words (their own test covers them)
   await expect(page.locator('.hud')).toBeVisible();
   const x0 = (await state(page)).player.x;
   await page.keyboard.down('ArrowRight');
@@ -494,5 +495,186 @@ test('a "come back later" spot says so: at a triple-jump sign without the Wind B
   await page.keyboard.down('ArrowRight');
   await expect(page.locator('.toast')).toContainText('Come back with the Wind Boots', { timeout: 10_000 });
   await page.keyboard.up('ArrowRight');
+  expect(errors).toEqual([]);
+});
+
+test('the story: Grandmother Bramble and Pip open the adventure; the world holds still while they speak; the scene plays once', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page, false, { story: true });
+  const panel = page.locator('.dialogue');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.d-name')).toHaveText('Grandmother Bramble');
+  // the line types out; the world does not move while she speaks
+  const f0 = (await state(page)).frame;
+  await page.waitForTimeout(600);
+  expect((await state(page)).frame).toBe(f0);
+  await expect(panel.locator('.d-text')).toContainText('Wake up');
+  // the portrait is painted, not blank
+  const ink = await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.d-portrait')!;
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+    return n / (d.length / 4);
+  });
+  expect(ink).toBeGreaterThan(0.6);
+  // Enter finishes the line, then moves on, through to Pip
+  const names: string[] = [];
+  for (let i = 0; i < 30 && (await state(page)).talking; i++) {
+    names.push((await panel.locator('.d-name').textContent()) ?? '');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+  }
+  expect(names).toContain('Pip');
+  expect((await state(page)).talking).toBe(false);
+  // play resumes
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await state(page)).frame).toBeGreaterThan(f0 + 30);
+  await page.keyboard.up('ArrowRight');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3')!).seen)).toContain('1:intro');
+  // a second visit goes straight into play
+  await page.evaluate(() => {
+    localStorage.removeItem('vooo-resume-v1');
+    (window.__VOOO__!.game as any).toTitle();
+  });
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await page.locator('[data-screen=map] [data-role=enter]').click();
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  await page.waitForTimeout(300);
+  expect((await state(page)).talking).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('a guardian speaks before the fight and remembers after it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const lines = await page.evaluate(async () => {
+    const g = window.__VOOO__!.game as any;
+    g.startLevel(1, { instant: true });
+    g.storyOn = true; // as in real play
+    const out: string[] = [];
+    g.handleEvents([{ t: 'bossWake' }]);
+    out.push(document.querySelector('.dialogue .d-name')!.textContent!);
+    g.dialogue.skip();
+    g.handleEvents([{ t: 'bossDefeat', x: 0, y: 0 }]);
+    out.push(document.querySelector('.dialogue .d-name')!.textContent!, String(g.talking));
+    g.dialogue.skip();
+    return out;
+  });
+  expect(lines).toEqual(['Jan', 'Jan', 'true']);
+  expect(errors).toEqual([]);
+});
+
+test('Pip flies with Vooo, and glows brighter and leans toward a Star Seed that is near', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    g.startLevel(1, { instant: true });
+    const w = g.world;
+    const step = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        w.step({ left: false, right: false, jump: false, down: false });
+        g.renderer.actors.update(w, g.renderer.interp, 1 / 60, i / 60, g.renderer.fx);
+      }
+    };
+    step(120);
+    const p = w.s.player;
+    const home = { ...g.renderer.actors.pip.state, px: p.x };
+    // stand near the first Star Seed
+    const sd = w.level.starSeeds[0];
+    p.x = sd.x - 380;
+    p.y = Math.max(...w.level.colliders.filter((c: any) => p.x >= c.x && p.x <= c.x + c.w && c.y + c.h <= sd.y).map((c: any) => c.y + c.h));
+    step(180);
+    const called = g.renderer.actors.pip.state;
+    return { home, called, seedX: sd.x, playerX: p.x };
+  });
+  // at home Pip stays by Vooo's shoulder, calm
+  expect(Math.abs(r.home.x - r.home.px)).toBeLessThan(120);
+  expect(r.home.call).toBeLessThan(0.05);
+  // near a secret he lights up and drifts toward it
+  expect(r.called.call).toBeGreaterThan(0.3);
+  expect(r.called.x).toBeGreaterThan(r.playerX + 40);
+  expect(errors).toEqual([]);
+});
+
+test('the Acorn Shield: found in Berry Island, a pea bounces off it and pops the pod; Down holds it up', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    g.startLevel(1, { instant: true });
+    const w = g.world;
+    const chest = w.level.chests.find((c: { item: string | null }) => c.item === 'shield');
+    w.s.abilities.shield = true;
+    const pod = w.s.enemies.filter((e: any) => e.kind === 'pod').sort((a: any, b: any) => a.y - b.y)[0];
+    const p = w.s.player;
+    p.x = pod.x - 260;
+    p.y = pod.y + 2;
+    p.facing = 1;
+    let blocked = 0;
+    const h0 = w.s.hearts;
+    for (let i = 0; i < 60 * 8 && pod.alive; i++) {
+      w.step({ left: false, right: false, jump: false, down: false });
+      g.handleEvents(w.events);
+      blocked += w.events.filter((e: any) => e.t === 'block').length;
+    }
+    return { chest: !!chest, blocked, popped: !pod.alive, lost: h0 - w.s.hearts };
+  });
+  expect(r.chest).toBe(true);
+  expect(r.blocked).toBeGreaterThan(0);
+  expect(r.popped).toBe(true);
+  expect(r.lost).toBe(0);
+  // holding the real Down key raises it
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.player.guard)).toBe(true);
+  await page.keyboard.up('ArrowDown');
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.player.guard)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('the Thorn Sword: Action swings it at a briar cage, the tangle is cut, and Pip speaks once the item is found', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page);
+  // find the sword: the royal chest at the start of level 4 (story on, so Pip's line plays)
+  await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    g.storyOn = true;
+    g.save.seen = g.save.seen.filter((k: string) => !k.startsWith('item:'));
+    g.startLevel(4, { instant: true });
+    g.storyOn = true;
+    const w = g.world;
+    const c = w.level.chests.find((c: any) => c.item === 'sword');
+    const p = w.s.player;
+    p.x = c.x + 10;
+    p.y = c.y + 2;
+  });
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.abilities.sword), { timeout: 15000 }).toBe(true);
+  // (the item fanfare is 3.6 s of game time; cut it short on this slow software renderer)
+  await page.evaluate(() => {
+    const w = (window.__VOOO__!.game as any).world;
+    if (w.s.cutscene) w.s.cutscene.timer = 0.05;
+  });
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).talking), { timeout: 15000 }).toBe(true);
+  await expect(page.locator('.dialogue')).toContainText('Thorn Sword');
+  await page.locator('.dialogue .d-skip').click();
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).talking)).toBe(false);
+  // stand beside the first briar cage and press the real Action key
+  await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    const w = g.world;
+    const t = w.level.tangles[0];
+    const p = w.s.player;
+    p.x = t.x - 70;
+    p.y = t.y + 4;
+    p.vx = 0;
+    p.vy = 0;
+    p.facing = 1;
+  });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('x');
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.tanglesCut[0]), { timeout: 5000 }).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -10,7 +10,7 @@ import { createBoss, updateBosses } from './bosses';
 import { updateBarrelSpawners, updateExplosions, updateProjectiles } from './projectiles';
 import { interactions, updateArena, updateCheckpoints, updateContainer } from './interactions';
 import { featureColliders, initFeatures, updateFeatures } from './features';
-import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot } from './items';
+import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot, updateSword } from './items';
 import { settlePlayer, updatePlayer } from './player';
 import {
   NO_ABILITIES,
@@ -63,6 +63,7 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     airTime: 0,
     downHeld: 0,
     dropTimer: 0,
+    guard: false,
     inSyrup: false,
     onPeel: false,
     launched: false,
@@ -119,6 +120,8 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     ...initItems(level, abilities),
     ...initFeatures(level),
     pebbles: [],
+    swingT: 0,
+    tanglesCut: (level.tangles ?? []).map(() => false),
     fireCooldown: 0,
     prevFire: false,
     itemsFound: [],
@@ -454,6 +457,7 @@ export class World implements CollisionWorld {
     updateProjectiles(this);
     updateExplosions(this);
     updateSlingshot(this, input);
+    updateSword(this);
     updatePebbles(this);
     updateBells(this);
     if (s.player.mode === 'play') {

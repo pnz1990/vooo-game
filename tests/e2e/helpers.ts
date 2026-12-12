@@ -31,13 +31,22 @@ export async function boot(page: Page, opts: { clearSave?: boolean } = {}): Prom
 }
 
 /** From the title: open the world map, then enter the world Vooo stands on. */
-export async function playFromMap(page: Page, tap = false): Promise<void> {
+export async function playFromMap(page: Page, tap = false, opts: { story?: boolean } = {}): Promise<void> {
   const go = (sel: string) => (tap ? page.locator(sel).tap() : page.locator(sel).click());
   await go('[data-screen=title] [data-role=play]');
   await expect(page.locator('[data-screen=map]')).toBeVisible();
   await expect.poll(async () => (await state(page)).mode).toBe('map');
   await go('[data-screen=map] [data-role=enter]');
   await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  // (the level's story scene opens as play begins; most tests skip straight past it)
+  if (!opts.story) await skipStory(page, tap);
+}
+
+/** Skip the story scene if one is open. */
+export async function skipStory(page: Page, tap = false): Promise<void> {
+  const skip = page.locator('.dialogue:not(.hidden) .d-skip');
+  if (await skip.count()) await (tap ? skip.tap() : skip.click());
+  await expect.poll(async () => (await state(page)).talking).toBe(false);
 }
 
 export async function state(page: Page): Promise<Record<string, any>> {

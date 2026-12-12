@@ -92,11 +92,14 @@ export function level1() {
     170,
   );
   b.cave(8800, 13650, 170);
+  // at the foot of the hill, the royal chest with the Acorn Shield, and the pea pods it answers
+  chestAt(8250, { item: 'shield' });
+  b.sign(8480, 'shield');
   b.plat(8560, 120, 150);
   trail(8600, 8700, 2, 170);
   // over the top
   trail(8900, 10200, 10, 40, hill);
-  foe(10100, hill);
+  foe(10150, hill, -1, 'pod');
   foe(11500, hill, 1);
   b.heart(11200, fy(hill, 11200) + 70);
   // an updraft flower on the crown lifts to a cloud island
@@ -104,12 +107,12 @@ export function level1() {
   const cloudIsland = floatRoll(11220, 12100, 880, 900, 850, 6);
   trail(11260, 12060, 8, 40, cloudIsland);
   trail(12100, 13600, 10, 40, hill);
-  foe(12900, hill);
+  foe(12950, hill, -1, 'pod');
   // the cloud island's seed switch opens the vault deep in the cave below
   b.switchGate(11900, fy(cloudIsland, 11900), 12880, -40, 40, 210);
   // inside: a dark cave with a gated vault at the far end, and a Star Seed in it
   trail(9000, 10200, 8, 30);
-  foe(9900);
+  foe(9900, undefined, -1, 'pod');
   foe(11300, undefined, 1);
   trail(10600, 12000, 10, 30);
   chestAt(11700, { coins: 20 });
@@ -301,5 +304,9 @@ export function level1() {
   to(42010, 760, 3);
   walk(42100, 49400, undefined, 3);
   k.finishGuided(49400);
+  // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
+  // squeezed after the level is laid out, so nothing above has to be renumbered
+  b.squeeze(7450, 8110, 260);
+  b.squeeze(23450, 24120, 270);
   return b.build();
 }

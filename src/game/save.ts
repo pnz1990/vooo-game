@@ -1,6 +1,8 @@
 // Progress and settings persisted in localStorage. Everything is validated on load so a
 // corrupted or old save can never break the game. Older saves are migrated.
-import type { Abilities } from '../sim/types';
+import type { Abilities, ItemId } from '../sim/types';
+
+export type { ItemId };
 
 export interface LevelRecord {
   done: boolean;
@@ -13,8 +15,7 @@ export interface LevelRecord {
   seeds: number;
 }
 
-export type ItemId = 'slingshot' | 'windBoots' | 'bubble';
-export const ITEM_IDS: ItemId[] = ['slingshot', 'windBoots', 'bubble'];
+export const ITEM_IDS: ItemId[] = ['shield', 'slingshot', 'sword', 'windBoots', 'bubble'];
 
 export interface SaveData {
   v: 3;
@@ -29,6 +30,8 @@ export interface SaveData {
   haptics: boolean;
   quality: 'high' | 'low';
   highScore: number;
+  /** story scenes already seen ("3:intro", "3:after"), so they play once per adventure */
+  seen: string[];
 }
 
 /** One record per world on the map, built or not, so progress survives new worlds being added. */
@@ -43,7 +46,7 @@ export function defaultSave(count: number): SaveData {
   return {
     v: 3,
     levels: Array.from({ length: count }, emptyLevel),
-    items: { slingshot: false, windBoots: false, bubble: false },
+    items: { shield: false, slingshot: false, sword: false, windBoots: false, bubble: false },
     mapNode: 1,
     music: 0.7,
     sfx: 0.9,
@@ -51,6 +54,7 @@ export function defaultSave(count: number): SaveData {
     haptics: true,
     quality: 'high',
     highScore: 0,
+    seen: [],
   };
 }
 
@@ -86,6 +90,7 @@ export function loadSave(count: number, storage: Pick<Storage, 'getItem'> | null
     d.haptics = s.haptics !== false;
     d.quality = s.quality === 'low' ? 'low' : 'high';
     d.highScore = num(s.highScore, 0, 1e9, 0);
+    d.seen = Array.isArray(s.seen) ? s.seen.filter((k: unknown): k is string => typeof k === 'string' && k.length < 24).slice(0, 200) : [];
   } catch {
     return d;
   }
@@ -113,7 +118,7 @@ export function maxHearts(s: SaveData): number {
 }
 
 export function abilities(s: SaveData): Abilities {
-  return { slingshot: s.items.slingshot, tripleJump: s.items.windBoots, bubble: s.items.bubble };
+  return { slingshot: s.items.slingshot, tripleJump: s.items.windBoots, bubble: s.items.bubble, shield: s.items.shield, sword: s.items.sword };
 }
 
 function safeStorage(): Storage | null {
