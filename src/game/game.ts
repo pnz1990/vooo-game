@@ -371,6 +371,7 @@ export class Game {
       this.slicerOn = this.world.level.slicers.map(() => false);
       this.bossIntroShown = false;
       this.regionShown = 0;
+      this.laterHinted = false;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -764,12 +765,23 @@ export class Game {
 
   /** How many of the level's regions have had their title card shown. */
   private regionShown = 0;
+  /** whether this level's "come back with the Wind Boots" hint has been shown */
+  private laterHinted = false;
 
   private stepWorld(input: InputFrame): void {
     this.renderer.interp.capture(this.world);
     this.world.step(input);
     this.stepCount++;
     this.handleEvents(this.world.events);
+    // at a triple-jump sign without the Wind Boots: say it is for later, so it never reads as a bug
+    if (!this.laterHinted && !this.world.s.abilities.tripleJump) {
+      const p = this.world.s.player;
+      const sign = this.world.level.signs.find((sg) => sg.icon === 'triple' && Math.abs(sg.x - p.x) < 140 && Math.abs(sg.y - p.y) < 160);
+      if (sign) {
+        this.laterHinted = true;
+        this.ui.toast('Too high for now! Come back with the Wind Boots for a triple jump.');
+      }
+    }
     // entering a new region of the level for the first time: its title card
     const regions = this.world.level.regions;
     if (regions && !this.world.s.arenaActive) {

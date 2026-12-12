@@ -270,7 +270,9 @@ export function level2() {
   const mesa = floatRoll(23900, 24700, 1560, 1580, 1490, 8);
   trail(23950, 24650, 6, 40, mesa);
   b.heart(24500, Math.round(fy(mesa, 24500)) + 70);
+  // high over the mesas, the Crown: a triple jump's climb, so a sign says to come back with the Wind Boots
   const crown = floatRoll(24950, 25700, 1880, 1880, 1820, 4);
+  b.sign(24620, 'triple', Math.round(fy(mesa, 24620)));
   b.starSeed(25500, Math.round(fy(crown, 25500)) + 100);
   b.chest(25100, Math.ceil(Math.max(fy(crown, 25100), fy(crown, 25160))), { coins: 20 });
   trail(25000, 25450, 4, 40, crown);

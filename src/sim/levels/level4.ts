@@ -143,8 +143,9 @@ export function level4() {
   trail(5200, 4100, 8, 40, loft3);
   foe(4400, loft3);
   b.seal(4000, 1500, boiler);
-  // high over the loft's end, a beam only Wind Boots reach
-  const beam = deck(3720, 3940, 1840, 40);
+  // high over the loft's end, a beam only Wind Boots reach (the sign says so: come back later)
+  const beam = deck(3720, 3940, 1800, 40);
+  b.sign(3620, 'triple', 1500);
   b.starSeed(3830, fy(beam, 3830) + 80);
 
   // ---- the Basement, under the line, east to the third fuse

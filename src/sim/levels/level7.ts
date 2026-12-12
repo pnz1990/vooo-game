@@ -69,8 +69,8 @@ export function level7() {
   trail(8700, 10400, 9);
   foe(9600);
   // high over the foothills, a crag only Wind Boots reach
-  const cragA = flatLand(9100, 9300, 950, 40);
-  b.starSeed(9200, 1040);
+  const cragA = flatLand(9100, 9300, 880, 40);
+  b.starSeed(9200, 970);
 
   // ================================================================== B. The Cocoa Caves (11000 - 22000)
   b.region(11000, 'The Cocoa Caves', 'Wake the cocoa geyser');
@@ -142,8 +142,8 @@ export function level7() {
   trail(30600, 31700, 6);
   foe(31300);
   // a crag high over the cliffs
-  const cragC = flatLand(31100, 31300, 2760, 40);
-  b.starSeed(31200, 2850);
+  const cragC = flatLand(31100, 31300, 2690, 40);
+  b.starSeed(31200, 2780);
   b.checkpoint(32300, 2600);
   trail(32100, 32900, 5);
   trail(33100, 35900, 12);
@@ -181,8 +181,8 @@ export function level7() {
   trail(41000, 41900, 5);
   trail(42100, 43700, 8);
   foe(43000);
-  const cragD = flatLand(42600, 42800, 3360, 40);
-  b.starSeed(42700, 3450);
+  const cragD = flatLand(42600, 42800, 3290, 40);
+  b.starSeed(42700, 3380);
   b.checkpoint(44400, 3000);
   trail(44300, 45500, 7);
   b.goal(45800, 3000);

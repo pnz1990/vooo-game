@@ -52,7 +52,7 @@ export function level1() {
   foe(5400);
   // a bounce mushroom up to the Sky Ledge
   b.bouncy(6230, 50, 100);
-  const skyLedge = floatRoll(6050, 6950, 420, 440, 380, 8);
+  const skyLedge = floatRoll(6050, 6950, 350, 370, 310, 8);
   trail(6080, 6900, 9, 40, skyLedge);
   b.heart(6500, fy(skyLedge, 6500) + 60);
   foe(6650, skyLedge, 1);
