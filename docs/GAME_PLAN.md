@@ -137,10 +137,10 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
    rings, each next one must follow within 8 seconds or the song fades and all come back, and the
    fifth, with the block's plate, opens the Throne Door), the trail and the hen (7, the hen done: a round hen on a crag by
    the cable car glides Vooo out to a heart chest no jump reaches; src/sim/hen.ts), carried weights
-   and valves (8, done: an iron anchor on a rack on the lighthouse rock in the Abyss; carried
-   under water it sinks Vooo and his strokes barely lift him, and set on the Deep Seal, a plate
-   too stiff for him alone, it opens the Sunken Gate standing up out of the sea; the bay's dead
-   vents already have their valves), true sight (9, done: the Lightless Maze in the Midnight
+   and valves (8, done: the Deep Seal, a plate up on the lighthouse rock too stiff for Vooo
+   alone, holds the Sunken Gate shut; the iron anchor that presses it waits on the seabed below,
+   and with it in his arms no stroke or leap lifts him. Only the vent beside the rock carries him
+   back up, once its valve is turned), true sight (9, done: the Lightless Maze in the Midnight
    Caves, rocks no eye can see standing from the floor and hanging from the roof by turns, and a
    wall that is not there at all; the Truth Pearl in its clam at the cave door lends sight for 16
    seconds, ticking at the end). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.

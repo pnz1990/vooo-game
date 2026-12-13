@@ -434,6 +434,44 @@ describe('iron anchors (Bubble Bottom Bay, the Abyss)', () => {
     expect(w.s.anchors[0].x).toBe(600);
   });
 
+  test('the Deep Seal: with the anchor Vooo cannot climb back onto the lighthouse rock until the vent wakes', () => {
+    const level = getLevel(8);
+    const plate = level.switches.find((sw) => sw.heavy)!;
+    // the dormant vent beside the rock, and the valve seal that wakes it
+    const vent = level.updrafts.filter((u) => u.needs !== undefined).sort((a, b) => Math.abs(a.x - plate.x) - Math.abs(b.x - plate.x))[0];
+    const valve = level.switches.find((sw) => sw.gates.includes(vent.needs!))!;
+    expect(Math.abs(valve.x - vent.x)).toBeLessThan(400);
+    const rack = level.anchors![0];
+    expect(plate.y).toBeGreaterThan(rack.y + 400); // the plate is high up, the anchor down below
+    const tryClimb = (wake: boolean) => {
+      const w = new World(level);
+      w.s.enemies.length = 0;
+      const p = w.s.player;
+      if (wake) w.s.stoneGatesT[vent.needs!] = 1;
+      p.x = rack.x - p.w / 2;
+      p.y = rack.y;
+      hold(w, 3, input());
+      expect(w.s.anchors[0].held).toBe(true);
+      // into the vent's column (or where it would be), striving up and left onto the rock
+      p.x = vent.x + vent.w / 2 - p.w / 2;
+      let over = false;
+      for (let f = 0; f < 60 * 8 && !w.s.anchors[0].placed; f++) {
+        p.invuln = 99;
+        // up until clear of the rock's top, then over onto it
+        if (p.y > plate.y + 80) over = true;
+        w.step(input({ jump: !over && f % 10 < 5, left: over }));
+      }
+      return w;
+    };
+    const stuck = tryClimb(false);
+    expect(stuck.s.player.y).toBeLessThan(plate.y - 300);
+    expect(stuck.s.anchors[0].placed).toBe(false);
+    // the vent carries him up onto the rock, and walking on, the anchor sets on the plate
+    const lifted = tryClimb(true);
+    expect(lifted.s.anchors[0].placed).toBe(true);
+    expect(lifted.s.stoneGatesT[plate.gates[0]] >= 0).toBe(true);
+  });
+
   test('the Sunken Gate of Bubble Bottom Bay cannot be leapt: out of the water and a jump more falls short', () => {
     const level = getLevel(8);
     const plate = level.switches.find((sw) => sw.heavy)!;

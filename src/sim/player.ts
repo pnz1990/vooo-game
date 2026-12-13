@@ -171,9 +171,10 @@ export function updatePlayer(w: World, input: InputFrame): void {
     // every press is a stroke; near the surface it becomes a leap out of the water
     if (p.buffer > 0 && p.strokeCd <= 0) {
       const head = p.y + p.h;
-      const leap = water !== null && head > water - 14 && !p.grounded;
+      // (no leaping out of the sea with an iron anchor in his arms)
+      const leap = water !== null && head > water - 14 && !p.grounded && !heavy;
       if (leap) p.vy = PHYS.swimLeap;
-      else if (p.grounded) p.vy = PHYS.swimKick;
+      else if (p.grounded) p.vy = PHYS.swimKick * (heavy ? 0.6 : 1);
       else if (heavy) p.vy = Math.min(ANCHOR.maxRise, Math.max(p.vy * 0.35, 0) + PHYS.swimStroke * ANCHOR.stroke);
       else p.vy = Math.min(PHYS.swimMaxRise, Math.max(p.vy * 0.35, 0) + PHYS.swimStroke);
       p.buffer = 0;

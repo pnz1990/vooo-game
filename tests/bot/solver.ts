@@ -276,6 +276,8 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     s.torchesLit.forEach((lit) => lit && n++);
     // (each silver note of the phrase counts: they are taken one by one)
     s.notesTaken.forEach((t) => t && n++);
+    // (an anchor in hand, or set down, is a step on the way)
+    s.anchors.forEach((a) => (a.held || a.placed) && n++);
     return n;
   }
 

@@ -874,7 +874,7 @@ export class Game {
           break;
         case 'anchorTake':
           this.sfx('thud', { pan: pan(e.x), pitch: 0.8 });
-          this.ui.toast('An iron anchor! Heavy as a rock: in the water, down Vooo sinks with it.');
+          this.ui.toast('An iron anchor! In the water Vooo sinks with it, and no stroke lifts him: only a current could carry him up now.');
           break;
         case 'anchorSet':
           this.sfx('thud', { pan: pan(e.x), pitch: 0.6 });

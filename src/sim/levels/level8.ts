@@ -121,12 +121,17 @@ export function level8() {
   trail(24600, 25700, 6);
   const lantern = flatLand(25100, 25300, 1290, 40);
   b.starSeed(25200, 1380);
-  // the Deep Seal: a plate on the seabed too stiff for Vooo alone, and the Sunken Gate it holds
-  // shut, standing up out of the sea. The iron anchor waits on its rack by the lighthouse: with it
-  // in his arms Vooo sinks like a stone (and can hardly swim up), so down it goes to the plate
+  // the Deep Seal: a plate up on the lighthouse rock too stiff for Vooo alone, holding shut the
+  // Sunken Gate that stands up out of the sea on the far side. The iron anchor that presses it
+  // waits on its rack down on the seabed, and with it in his arms Vooo sinks like a stone: no
+  // stroke or leap lifts him. Only the vent beside the rock can carry him back up, and it sleeps
+  // until its valve is turned
   const sunkenGate = b.gate(26420, 300, 60, 800);
-  b.heavySeal(26200, 300, sunkenGate);
-  b.anchor(25500, 960);
+  b.heavySeal(25600, 960, sunkenGate);
+  const ventValve = b.mechanism(25900, 300);
+  b.seal(26050, 300, ventValve);
+  b.updraft(25900, 300, 800, 110, ventValve);
+  b.anchor(26250, 300);
   b.enemy('puffer', 26850, 500);
   arc(26500, 27200, 6, 240);
   b.checkpoint(27600, 200);
@@ -192,22 +197,26 @@ export function level8() {
   walk(14250, 14380, pinnacle, 2);
   to(14600, 400, 3);
   walk(14700, 17400, undefined, 3);
-  walk(17400, 26230, undefined, 4);
-  // (the anchor carried down onto the Deep Seal opens the Sunken Gate)
-  walk(26230, 32450, undefined, 5);
-  to(32600, 980, 5);
-  walk(32700, 33900, undefined, 5);
-  to(33950, 1200, 5);
-  to(34100, 1280, 5);
-  to(34200, 1280, 5);
-  to(34420, 1280, 5);
-  to(34650, 980, 6);
-  walk(34700, 34950, undefined, 6);
-  to(35100, 620, 6);
-  walk(35150, 35400, undefined, 6);
-  walk(35400, 35750, undefined, 7);
-  to(35850, 980, 7);
-  walk(35950, 42500, undefined, 7);
+  walk(17400, 26050, undefined, 4);
+  // (the Deep Seal: the vent's valve, the anchor (carried counts), up the vent, onto the plate)
+  walk(26050, 26250, undefined, 5);
+  to(25900, 320, 6);
+  to(25900, 1060, 6);
+  to(25650, 960, 6);
+  walk(25650, 32450, undefined, 7);
+  to(32600, 980, 7);
+  walk(32700, 33900, undefined, 7);
+  to(33950, 1200, 7);
+  to(34100, 1280, 7);
+  to(34200, 1280, 7);
+  to(34420, 1280, 7);
+  to(34650, 980, 8);
+  walk(34700, 34950, undefined, 8);
+  to(35100, 620, 8);
+  walk(35150, 35400, undefined, 8);
+  walk(35400, 35750, undefined, 9);
+  to(35850, 980, 9);
+  walk(35950, 42500, undefined, 9);
   void [spire, reef, hull, lantern, turret];
   k.finishGuided(42500);
   // a puffer in the shallows down the beach, and one over the abyss

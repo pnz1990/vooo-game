@@ -18,7 +18,7 @@ export const EYE = { r: 30 } as const;
 /** a silver note: how near Vooo must come, and how long the phrase waits for the next one */
 export const NOTE = { r: 34, gap: 8 } as const;
 /** an iron anchor on its rack, and what carrying one does under water */
-export const ANCHOR = { w: 56, h: 64, stroke: 0.4, maxRise: 170, sink: 1.7, maxSink: 300 } as const;
+export const ANCHOR = { w: 56, h: 64, stroke: 0.2, maxRise: 120, sink: 1.7, maxSink: 300 } as const;
 
 /** a Truth Pearl: how near to touch it, and how long its sight lasts */
 export const PEARL = { w: 70, h: 70, time: 16 } as const;
