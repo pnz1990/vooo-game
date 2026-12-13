@@ -38,7 +38,7 @@ export const LANDS: { name: string; pts: Pt[]; seed: number }[] = [
 ];
 
 const REGIONS: { biome: Biome; x: number; y: number; r: number; colors: [string, string] }[] = [
-  { biome: 'berry', x: 560, y: 1470, r: 330, colors: ['#5fd16a', '#2f9a4e'] },
+  { biome: 'berry', x: 560, y: 1470, r: 330, colors: ['#94cc58', '#4e8a34'] },
   { biome: 'volcano', x: 470, y: 820, r: 330, colors: ['#8a5a4a', '#5a3434'] },
   { biome: 'factory', x: 1700, y: 520, r: 380, colors: ['#e3c766', '#a98a3a'] },
   { biome: 'jungle', x: 2450, y: 440, r: 420, colors: ['#8f62c9', '#4b2f86'] },
@@ -123,13 +123,27 @@ export function paintLand(scale = 0.75): HTMLCanvasElement {
   const outlines = LANDS.map((l) => coast(l));
 
   // ---- cliffs: the land shape pushed down, in rock colours, gives the 3/4 elevation
+  // Floating islands: a deep earth-and-rock wall under every southern shore, in sandy strata
+  // that darken with depth, with roots hanging from its foot.
   for (const o of outlines) {
-    landPath(ctx, o, 0, 22);
-    ctx.fillStyle = '#4a3a52';
-    ctx.fill();
-    landPath(ctx, o, 0, 12);
-    ctx.fillStyle = '#7a5e62';
-    ctx.fill();
+    for (const [dy, col] of [[78, '#3e3a44'], [64, '#5a4a42'], [48, '#7a6048'], [32, '#9a7a56'], [16, '#bc9a6a']] as [number, string][]) {
+      landPath(ctx, o, 0, dy);
+      ctx.fillStyle = col;
+      ctx.fill();
+    }
+    // hanging roots along the bottom of the wall
+    ctx.strokeStyle = 'rgba(70,50,36,0.8)';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < o.length; i += 7) {
+      const [x, y] = o[i];
+      const [nx] = o[(i + 1) % o.length];
+      if (nx >= x) continue; // only along the southern edge, which this winding runs right to left
+      ctx.lineWidth = 2 + rng() * 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 70);
+      ctx.quadraticCurveTo(x + (rng() - 0.5) * 20, y + 90, x + (rng() - 0.5) * 16, y + 100 + rng() * 30);
+      ctx.stroke();
+    }
   }
   // ---- beach ring
   for (const o of outlines) {
@@ -158,7 +172,7 @@ export function paintLand(scale = 0.75): HTMLCanvasElement {
     p.closePath();
     ctx.save();
     ctx.clip(p);
-    ctx.fillStyle = linear(ctx, 0, 0, 0, MAP_H, [[0, '#4fbf6a'], [1, '#2e9a58']]);
+    ctx.fillStyle = linear(ctx, 0, 0, 0, MAP_H, [[0, '#8ec85a'], [1, '#5e9e44']]);
     ctx.fillRect(0, 0, MAP_W, MAP_H);
     for (const r of REGIONS) {
       ctx.fillStyle = radial(ctx, r.x, r.y, r.r * 0.1, r.r, [[0, r.colors[0]], [0.55, r.colors[0]], [1, hexA(r.colors[0], 0)]]);

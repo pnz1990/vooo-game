@@ -24,10 +24,12 @@ const wy = (y: number) => MAP_H - y;
 
 const OCEAN_VERT = /* glsl */ `
   varying vec2 vWorld;
+  varying vec2 vClip;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWorld = w.xy;
     gl_Position = projectionMatrix * viewMatrix * w;
+    vClip = gl_Position.xy / gl_Position.w;
   }`;
 
 const OCEAN_FRAG = /* glsl */ `
@@ -35,6 +37,7 @@ const OCEAN_FRAG = /* glsl */ `
   uniform float uTime;
   uniform vec2 uMap;
   varying vec2 vWorld;
+  varying vec2 vClip;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -44,28 +47,47 @@ const OCEAN_FRAG = /* glsl */ `
     vec2 uv = vWorld / uMap;
     float d = 0.0;
     if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) d = texture2D(uShallow, uv).r;
-    vec3 abyss = vec3(0.035, 0.07, 0.2);
-    vec3 deep = vec3(0.05, 0.2, 0.42);
-    vec3 mid = vec3(0.07, 0.45, 0.6);
-    vec3 shallow = vec3(0.25, 0.8, 0.78);
-    vec3 col = mix(abyss, deep, smoothstep(0.0, 0.12, d));
-    col = mix(col, mid, smoothstep(0.1, 0.45, d));
-    col = mix(col, shallow, smoothstep(0.45, 0.85, d));
-    // slow swell: broad soft bands of light
+    // The islands float in a sky: turquoise shallows cling to each coast, deepen through
+    // sea-glass blue, and open out into slate-blue air with drifting cloud and the sun's warmth
+    // in the upper right of the view (art bible map mockup, 2026-12-13).
+    vec3 shallow = vec3(0.40, 0.82, 0.78);
+    vec3 mid = vec3(0.22, 0.62, 0.68);
+    vec3 deep = vec3(0.2, 0.46, 0.58);
+    vec3 air = vec3(0.28, 0.47, 0.58);
+    vec3 warm = vec3(0.92, 0.84, 0.62);
+    float sun = smoothstep(0.3, 1.9, vClip.x * 0.75 + vClip.y * 0.55 + 0.35);
+    vec3 skyc = mix(air, warm, sun * 0.9);
+    vec3 col = mix(skyc, deep, smoothstep(0.0, 0.08, d));
+    col = mix(col, mid, smoothstep(0.06, 0.3, d));
+    col = mix(col, shallow, smoothstep(0.3, 0.75, d));
     vec2 p = vWorld * 0.0025;
     float n = noise(p + vec2(uTime * 0.03, uTime * 0.02)) * 0.6 + noise(p * 2.1 - vec2(uTime * 0.025, 0.0)) * 0.4;
-    col += (n - 0.5) * 0.06;
-    // long gentle ripples drifting across the open sea
+    // cumulus in the open air: billowy fbm, cut with a firm edge, lit from the upper right
+    // (sampled again a step toward the sun: where the cloud thins that way, it catches light)
+    vec2 c = vWorld * 0.0019 + vec2(uTime * 0.012, uTime * 0.004);
+    float cl = noise(c) * 0.5 + noise(c * 2.03 + 3.1) * 0.27 + noise(c * 4.1 + 7.7) * 0.14 + noise(c * 8.3) * 0.09;
+    vec2 c2 = c + vec2(0.05, 0.05);
+    float cl2 = noise(c2) * 0.5 + noise(c2 * 2.03 + 3.1) * 0.27 + noise(c2 * 4.1 + 7.7) * 0.14 + noise(c2 * 8.3) * 0.09;
+    float open = 1.0 - smoothstep(0.01, 0.12, d);
+    float cloud = smoothstep(0.6, 0.64, cl) * open;
+    float lit = clamp((cl - cl2) * 9.0 + 0.5, 0.0, 1.0);
+    vec3 cshade = mix(vec3(0.62, 0.68, 0.74), vec3(0.85, 0.78, 0.7), sun);
+    vec3 clit = mix(vec3(0.97, 0.97, 0.94), vec3(1.0, 0.95, 0.82), sun);
+    vec3 cloudc = mix(cshade, clit, smoothstep(0.35, 0.6, lit));
+    // a darker cast shadow on the air just below each cloud
+    float under = smoothstep(0.58, 0.64, noise((c - vec2(0.0, 0.03))) * 0.5 + noise((c - vec2(0.0, 0.03)) * 2.03 + 3.1) * 0.27 + 0.23) * open;
+    col = mix(col, col * 0.84, under * (1.0 - cloud) * 0.6);
+    col = mix(col, cloudc, cloud * 0.95);
+    // gentle swell and ripples on the water near the islands
+    col += (n - 0.5) * 0.05 * d;
     float rip = sin(vWorld.x * 0.035 + vWorld.y * 0.02 + uTime * 0.8 + n * 5.0) * sin(vWorld.y * 0.05 - uTime * 0.5 + n * 3.0);
-    col += vec3(0.55, 0.8, 1.0) * smoothstep(0.55, 1.0, rip) * 0.05 * (1.0 - d);
-    // tiny sun glints that twinkle on the crests
+    col += vec3(0.7, 0.95, 1.0) * smoothstep(0.55, 1.0, rip) * 0.06 * smoothstep(0.1, 0.4, d);
     vec2 q = vWorld * 0.11;
     float g = noise(q + vec2(uTime * 0.9, uTime * 0.35)) * noise(q * 1.37 - vec2(uTime * 0.45, uTime * 0.8));
-    col += vec3(0.85, 0.97, 1.0) * smoothstep(0.6, 0.8, g) * (0.12 + 0.28 * d);
-    // surf lines breaking toward the beaches
+    col += vec3(0.9, 1.0, 1.0) * smoothstep(0.62, 0.8, g) * 0.25 * smoothstep(0.3, 0.8, d);
     float shore = smoothstep(0.55, 0.85, d) * (1.0 - smoothstep(0.93, 0.99, d));
     float waves = sin(d * 46.0 - uTime * 1.6 + noise(vWorld * 0.01) * 6.0);
-    col += vec3(0.9, 1.0, 1.0) * shore * smoothstep(0.75, 1.0, waves) * 0.45;
+    col += vec3(0.95, 1.0, 1.0) * shore * smoothstep(0.75, 1.0, waves) * 0.4;
     gl_FragColor = vec4(col, 1.0);
   }`;
 
