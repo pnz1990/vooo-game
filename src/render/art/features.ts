@@ -1440,3 +1440,113 @@ export function paintCrystalBlock(): HTMLCanvasElement {
     glint(ctx, 62, 56, 2.5, 2);
   });
 }
+
+/**
+ * Fittings on a factory tunnel's brick wall: a brass pipe run with flanged joints, a pressure gauge
+ * and a caged lamp on a bracket. Canvas 300 x 200; the lamp's bulb is at (150, 112).
+ */
+export function paintTunnelFixture(variant = 0): HTMLCanvasElement {
+  return paintWorld(520, 200, (ctx) => {
+    // (the canvas spans the whole gap between lamps, so the pipes run on unbroken from one to the next)
+    ctx.translate(110, 0);
+    // the pipe run: two brass pipes along the wall, the lower one dropping out of the frame
+    const pipe = (y: number, r: number) => {
+      const p = roundRect(-130, y - r, 560, r * 2, r);
+      cel(ctx, p, 150, y, r * 2, BRASS, { shadow: 0.35, light: 0.22, line: 1.4, texture: 0.25, seed: y });
+      ctx.fillStyle = 'rgba(255,246,210,0.45)';
+      ctx.fillRect(-130, y - r * 0.6, 560, Math.max(1.5, r * 0.25));
+    };
+    pipe(30, 9);
+    pipe(54, 6);
+    const drop = roundRect(variant % 2 ? 236 : 52, 54, 12, 130, 6);
+    cel(ctx, drop, variant % 2 ? 242 : 58, 120, 40, BRASS, { shadow: 0.35, light: 0.22, line: 1.4 });
+    // ...where it turns into the brick through a riveted wall flange
+    const dx = variant % 2 ? 242 : 58;
+    const flange = roundRect(dx - 14, 176, 28, 16, 3);
+    cel(ctx, flange, dx, 184, 16, STEEL, { shadow: 0.3, light: 0.2, line: 1.3 });
+    rivetDot(ctx, dx - 9, 184, 1.5);
+    rivetDot(ctx, dx + 9, 184, 1.5);
+    // flanged joints with rivets
+    for (const x of [-60, 24, 132, 264, 350]) {
+      const f = roundRect(x - 6, 17, 12, 26, 2);
+      cel(ctx, f, x, 30, 20, STEEL, { shadow: 0.3, light: 0.2, line: 1.2 });
+      rivetDot(ctx, x, 22, 1.5);
+      rivetDot(ctx, x, 38, 1.5);
+    }
+    // a pressure gauge teed off the upper pipe
+    const gx = variant % 2 ? 76 : 222;
+    const stem = roundRect(gx - 3, 38, 6, 18, 2);
+    cel(ctx, stem, gx, 46, 10, BRASS, { shadow: 0.3, light: 0.2, line: 1 });
+    const rim = ellipsePath(gx, 74, 20, 20);
+    cel(ctx, rim, gx, 74, 40, BRASS, { shadow: 0.3, light: 0.25, line: 1.6 });
+    ctx.fillStyle = '#f4ead0';
+    ctx.beginPath();
+    ctx.arc(gx, 74, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#5a4030';
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k <= 8; k++) {
+      const a = Math.PI * (0.8 + (1.4 * k) / 8);
+      ctx.beginPath();
+      ctx.moveTo(gx + Math.cos(a) * 11, 74 + Math.sin(a) * 11);
+      ctx.lineTo(gx + Math.cos(a) * 13.5, 74 + Math.sin(a) * 13.5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#c8402a';
+    ctx.beginPath();
+    ctx.arc(gx + 8, 70, 3.2, Math.PI * 1.75, Math.PI * 0.05);
+    ctx.lineTo(gx, 74);
+    ctx.fill();
+    ctx.strokeStyle = '#3a2414';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(gx, 74);
+    ctx.lineTo(gx + 9, 66 + (variant % 3) * 4);
+    ctx.stroke();
+    glint(ctx, gx - 7, 68, 2, 5, 0);
+    // the lamp: a warm pool of light on the brick, then a bracket, cage and bulb
+    const pool = ctx.createRadialGradient(150, 112, 6, 150, 112, 96);
+    pool.addColorStop(0, 'rgba(255,214,140,0.55)');
+    pool.addColorStop(0.4, 'rgba(255,190,110,0.18)');
+    pool.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(40, 10, 220, 190);
+    const plate = roundRect(138, 62, 24, 14, 3);
+    cel(ctx, plate, 150, 69, 14, STEEL, { shadow: 0.3, light: 0.2, line: 1.2 });
+    rivetDot(ctx, 143, 69, 1.4);
+    rivetDot(ctx, 157, 69, 1.4);
+    const arm = roundRect(147, 74, 6, 20, 2);
+    cel(ctx, arm, 150, 84, 10, STEEL, { shadow: 0.3, light: 0.2, line: 1 });
+    const hood = blob([
+      [132, 100],
+      [138, 92],
+      [150, 89],
+      [162, 92],
+      [168, 100],
+    ]);
+    cel(ctx, hood, 150, 95, 14, STEEL, { shadow: 0.3, light: 0.25, line: 1.4 });
+    const bulb = ellipsePath(150, 114, 13, 15);
+    ctx.fillStyle = '#ffe9b0';
+    ctx.fill(bulb);
+    ctx.fillStyle = '#fffbe8';
+    ctx.beginPath();
+    ctx.ellipse(147, 110, 6, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // the cage: thin steel ribs over the bulb
+    ctx.strokeStyle = '#4a4440';
+    ctx.lineWidth = 1.6;
+    for (const dx of [-10, -4, 4, 10]) {
+      ctx.beginPath();
+      ctx.moveTo(150 + dx * 0.8, 99);
+      ctx.quadraticCurveTo(150 + dx * 1.5, 116, 150 + dx * 0.4, 131);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(150, 117, 14, 4, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(150, 131, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#6a625a';
+    ctx.fill();
+  });
+}

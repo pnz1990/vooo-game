@@ -28,6 +28,7 @@ import {
   paintPipeMouth,
   paintFloorVent,
   steelShutter,
+  paintTunnelFixture,
 } from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
 import { BRAZIER, NOTE, WEB_BURN_TIME } from '../sim/temple';
@@ -549,6 +550,13 @@ export class LevelView {
             });
             glow.position.set(x, rows.length > 1 ? gyy : Math.max(gyy, ((cv.floor ?? -160) + cv.roof) / 2), -1.1);
             g.add(glow);
+            if (t.id === 'factory' && cv.roof - (cv.floor ?? -160) <= 700) {
+              // (a factory tunnel's lights are real fittings: a caged lamp on the brick, under the pipes)
+              const k = Math.round(x / 520);
+              const fit = new Sprite2D(this.cache.get(`tunnel-fixture-${k % 3}`, () => paintTunnelFixture(k % 3)), 520, 200, { pivot: [0.5, 1 - 112 / 200] });
+              fit.position.set(x, glow.position.y, -1.05);
+              g.add(fit);
+            }
             this.glows.push({ s: glow, base: 0.8, phase: x * 0.003 });
           }
       }
