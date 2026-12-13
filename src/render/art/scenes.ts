@@ -1349,6 +1349,14 @@ export function mallowLayers(): LayerArt[] {
           const ph = 60 + rng() * 70;
           wrap(w, x, ph * 0.7, (xx) => pine(ctx, xx, f(xx) + 14, ph, pn));
         }
+        // the old mine, as in the concept painting: rock outcrops with timbered tunnel mouths,
+        // plank scaffolds on braced legs and ladders, rope fences along the snow
+        const woodM = pal({ lit: '#d8a878', base: '#9a6440', dark: '#5a3620', rim: '#ffe8c8' });
+        const rockM = pal(MALLOW.rock);
+        for (const u of [0.22, 0.52, 0.78]) {
+          const x = u * w;
+          wrap(w, x, 160, (xx) => mineOutcrop(ctx, xx, f(xx) + 16, woodM, rockM, snow, makeRng(Math.round(u * 1000) + 7)));
+        }
         // the cable car: lattice towers on the slopes, cables sagging between, a gondola on its way
         const towers = [0.08, 0.36, 0.64, 0.9].map((u) => ({ x: u * w, y: f(u * w) - 105 }));
         const wood = pal({ lit: '#d8a878', base: '#9a6440', dark: '#5a3620', rim: '#ffe8c8' });
@@ -1415,6 +1423,152 @@ export function mallowLayers(): LayerArt[] {
     },
   ];
   return build(L, MALLOW.haze);
+}
+
+/**
+ * An old mine working on the snowy slopes, after the Marshmallow Mountains painting: a brown
+ * rock outcrop under a pillow of snow, a tunnel mouth framed in timber, a plank scaffold on
+ * cross-braced legs with a ladder up to it, and a rope fence on posts along the snow.
+ */
+function mineOutcrop(ctx: Ctx, x: number, ground: number, wood: Pal, rock: Pal, snow: Pal, rng: () => number): void {
+  const rw = 110 + rng() * 30;
+  const rh = 120 + rng() * 30;
+  // the outcrop
+  const o = new Path2D();
+  o.moveTo(x - rw, ground);
+  o.lineTo(x - rw * 0.9, ground - rh * 0.55);
+  o.lineTo(x - rw * 0.55, ground - rh * 0.9);
+  o.lineTo(x - rw * 0.1, ground - rh);
+  o.lineTo(x + rw * 0.4, ground - rh * 0.85);
+  o.lineTo(x + rw * 0.8, ground - rh * 0.5);
+  o.lineTo(x + rw, ground);
+  o.closePath();
+  paintShape(ctx, o, { top: rock.lit, bottom: rock.dark, y0: ground - rh, y1: ground, x0: x - rw, x1: x + rw, rim: rock.rim, rimWidth: 2, rimAlpha: 0.4 });
+  ctx.save();
+  ctx.clip(o);
+  ctx.fillStyle = mix(rock.dark, '#4a5a8a', 0.3);
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.moveTo(x - rw * 0.1, ground - rh);
+  ctx.lineTo(x + rw * 1.2, ground - rh * 0.6);
+  ctx.lineTo(x + rw * 1.2, ground);
+  ctx.lineTo(x + rw * 0.1, ground);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = rock.dark;
+  ctx.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) {
+    const cx = x - rw * 0.7 + rng() * rw * 1.4;
+    let cy = ground - rh * (0.4 + rng() * 0.4);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    for (let j = 0; j < 3; j++) ctx.lineTo(cx + (rng() - 0.5) * 16, (cy += 14));
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  // a pillow of snow on top, with icicles under its lip
+  const cap = new Path2D();
+  cap.moveTo(x - rw * 0.95, ground - rh * 0.5);
+  cap.quadraticCurveTo(x - rw * 0.7, ground - rh * 1.02, x - rw * 0.1, ground - rh * 1.08);
+  cap.quadraticCurveTo(x + rw * 0.5, ground - rh * 1.0, x + rw * 0.85, ground - rh * 0.48);
+  cap.quadraticCurveTo(x + rw * 0.4, ground - rh * 0.72, x - rw * 0.1, ground - rh * 0.8);
+  cap.quadraticCurveTo(x - rw * 0.6, ground - rh * 0.75, x - rw * 0.95, ground - rh * 0.5);
+  cap.closePath();
+  paintShape(ctx, cap, { top: '#ffffff', bottom: snow.base, y0: ground - rh * 1.08, y1: ground - rh * 0.5, x0: x - rw, x1: x + rw, rim: snow.dark, rimWidth: 2, rimAlpha: 0.35 });
+  ctx.fillStyle = '#dce6fa';
+  for (let k = 0; k < 7; k++) {
+    const ix = x - rw * 0.6 + k * rw * 0.2;
+    const iy = ground - rh * 0.78 + Math.abs(k - 3) * rh * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(ix - 3, iy);
+    ctx.lineTo(ix + 3, iy);
+    ctx.lineTo(ix, iy + 8 + rng() * 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // the tunnel mouth, framed in timber
+  const tx = x - rw * 0.25;
+  const th = 54;
+  const tw = 40;
+  ctx.fillStyle = '#1e1418';
+  ctx.beginPath();
+  ctx.moveTo(tx - tw / 2, ground);
+  ctx.lineTo(tx - tw / 2, ground - th + 14);
+  ctx.quadraticCurveTo(tx, ground - th - 6, tx + tw / 2, ground - th + 14);
+  ctx.lineTo(tx + tw / 2, ground);
+  ctx.closePath();
+  ctx.fill();
+  const beam = (x0: number, y0: number, x1: number, y1: number, wd: number) => {
+    ctx.strokeStyle = wood.dark;
+    ctx.lineWidth = wd + 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = wood.base;
+    ctx.lineWidth = wd;
+    ctx.stroke();
+    ctx.strokeStyle = wood.lit;
+    ctx.lineWidth = wd * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(x0 - wd * 0.25, y0);
+    ctx.lineTo(x1 - wd * 0.25, y1);
+    ctx.stroke();
+  };
+  ctx.lineCap = 'butt';
+  beam(tx - tw / 2 - 2, ground, tx - tw / 2 - 2, ground - th + 4, 6);
+  beam(tx + tw / 2 + 2, ground, tx + tw / 2 + 2, ground - th + 4, 6);
+  beam(tx - tw / 2 - 8, ground - th + 4, tx + tw / 2 + 8, ground - th + 4, 7);
+  // the scaffold to the right: a plank deck on braced legs, a ladder up
+  const sx = x + rw * 0.45;
+  const sy = ground - 58;
+  const sw = 66;
+  beam(sx, ground, sx, sy, 5);
+  beam(sx + sw, ground, sx + sw, sy, 5);
+  beam(sx + 2, ground - 6, sx + sw - 2, sy + 6, 3);
+  beam(sx + sw - 2, ground - 6, sx + 2, sy + 6, 3);
+  beam(sx - 6, sy, sx + sw + 6, sy, 6);
+  ctx.strokeStyle = mix(wood.dark, '#000000', 0.2);
+  ctx.lineWidth = 1;
+  for (let k = 1; k < 7; k++) {
+    ctx.beginPath();
+    ctx.moveTo(sx - 6 + k * 11, sy - 3);
+    ctx.lineTo(sx - 6 + k * 11, sy + 3);
+    ctx.stroke();
+  }
+  // snow on the deck
+  ctx.fillStyle = '#f4f8ff';
+  ctx.beginPath();
+  ctx.ellipse(sx + sw * 0.45, sy - 3, sw * 0.5, 3.5, 0, Math.PI, 0);
+  ctx.fill();
+  // the ladder
+  const lx = sx + sw + 10;
+  beam(lx, ground, lx - 6, sy, 2.5);
+  beam(lx + 12, ground, lx + 6, sy, 2.5);
+  for (let k = 1; k < 6; k++) {
+    const t = k / 6;
+    beam(lx - 6 * t, ground - (ground - sy) * t, lx + 12 - 6 * t, ground - (ground - sy) * t, 2);
+  }
+  // a rope fence on posts along the snow, to the left
+  const posts = [x - rw - 70, x - rw - 35, x - rw];
+  ctx.strokeStyle = '#a88a5a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let k = 0; k < posts.length - 1; k++) {
+    ctx.moveTo(posts[k], ground - 18);
+    ctx.quadraticCurveTo((posts[k] + posts[k + 1]) / 2, ground - 10, posts[k + 1], ground - 18);
+  }
+  ctx.stroke();
+  for (const px of posts) {
+    beam(px, ground + 2, px, ground - 22, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(px, ground - 23, 4, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.lineCap = 'round';
 }
 
 // ------------------------------------------------------------------ Bubble Bottom Bay
