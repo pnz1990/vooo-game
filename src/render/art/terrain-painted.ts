@@ -35,8 +35,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   },
   ridge: {
     // basalt under a crust of pale ash, with magma glowing in the deep cracks
-    rock: { lit: '#8a7c74', base: '#5a4e4a', dark: '#2a2224', rim: '#ffa060' },
-    moss: { lit: '#86786e', base: '#504644', dark: '#2e2828', rim: '#ffc890' },
+    // (shadows stay warm and coloured, a deep plum-brown, never black)
+    rock: { lit: '#9a8a7e', base: '#665650', dark: '#3e2c2c', rim: '#ffa060' },
+    moss: { lit: '#a8968a', base: '#6a5a54', dark: '#44322e', rim: '#ffc890' },
     sparks: ['#ffb040', '#ff7a2a', '#ffe080'],
     glow: '#ff7a26',
   },

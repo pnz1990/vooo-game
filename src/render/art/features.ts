@@ -330,7 +330,8 @@ export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
 export function paintSteamVent(): HTMLCanvasElement {
   return paintWorld(170, 120, (ctx) => {
     const r = rng(91);
-    const ROCK = { light: '#8a7c74', mid: '#544a48', dark: '#2e2828', ink: '#141010' };
+    // (the same warm basalt as the volcano's ground, shadows plum-brown rather than black)
+    const ROCK = { light: '#a8968a', mid: '#6e5c54', dark: '#46322e', ink: '#2e1e1c' };
     const SULPHUR = tones('#e8c05a', { warm: '#fff4b0', cool: '#8a5a3a', ink: '#5a3418' });
     // scattered boulders at the foot
     for (const [x, y, rx, ry] of [

@@ -316,7 +316,7 @@ export class LevelView {
       jungle: 0x9a8ab0,
       marshmallow: 0xc8c4e0,
       meadow: 0xa8987c,
-      ridge: 0xb08060,
+      ridge: 0xf0c8a0,
       grove: 0xa09aa0,
       factory: 0x9a9080,
       peak: 0x9aa0b0,
@@ -465,7 +465,7 @@ export class LevelView {
                   moss: 0,
                   // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
                   // (and so is every far wall: big bold slabs read as paving laid on the screen)
-                  ...(t.id === 'deep' || t.id === 'marshmallow' ? { stone: 0.45, scale: 0.55 } : t.id === 'ridge' || t.id === 'grove' ? { stone: 0.4, scale: 0.5 } : {}),
+                  ...(t.id === 'deep' || t.id === 'marshmallow' ? { stone: 0.45, scale: 0.55 } : t.id === 'grove' ? { stone: 0.4, scale: 0.5 } : t.id === 'ridge' ? { stone: 0.2, scale: 0.75 } : {}),
                 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
@@ -1708,7 +1708,8 @@ export class LevelView {
         continue;
       }
       sl.s.mesh.scale.set(170 * (1 + pop * 0.5), 120 * sy, 1);
-      const grey = 0.5 + 0.5 * u;
+      // (asleep it is cooled and dimmed, never multiplied down to a black void)
+      const grey = 0.78 + 0.22 * u;
       sl.s.material.color.setRGB(grey, grey * 0.95 + 0.05 * u, grey * 0.9 + 0.1 * u + (1 - u) * 0.08);
     }
     for (const gl of this.glows) {
