@@ -318,7 +318,7 @@ export class LevelView {
       marshmallow: 0xc8c4e0,
       meadow: 0xa8987c,
       ridge: 0xf0c8a0,
-      grove: 0xa09aa0,
+      grove: 0xb4988a,
       factory: 0x9a9080,
       peak: 0x9aa0b0,
       bay: 0xa0b0b0,

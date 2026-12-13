@@ -42,8 +42,8 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     glow: '#ff7a26',
   },
   grove: {
-    // warm grey stone under bright moss, lit by day
-    rock: { lit: '#aea6a0', base: '#7a726e', dark: '#3e3836', rim: '#fff4e8' },
+    // warm stone under bright moss, lit by day (a rosy umber, kin to the blossom: not cold grey)
+    rock: { lit: '#bca698', base: '#86706a', dark: '#44322e', rim: '#fff4e8' },
     moss: { lit: '#d4ec8a', base: '#86b04e', dark: '#3e6a32', rim: '#fff8d8' },
     sparks: ['#ffd0f0', '#fff4c0', '#c8e8ff'],
     // the sakura islands' roots reach down through the stone (the level 3 concept painting), and
