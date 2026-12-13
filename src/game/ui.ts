@@ -9,7 +9,8 @@ import { maxHearts } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHudHeart } from '../render/art/props';
-import { paintVista } from '../render/art/scenes';
+import { paintTitle } from '../render/art/title';
+import { paintLogo } from '../render/art/logo';
 
 export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'ending' | 'none';
 
@@ -189,10 +190,10 @@ export class UI {
     t.innerHTML = `
       <div class="logo-wrap">
         <div class="logo" aria-label="VOOO"></div>
-        <div class="tagline">A fruity superhero adventure</div>
+        <div class="tagline">A Fruity Superhero Adventure</div><div class="tagline-orn"></div>
       </div>`;
     const logo = t.querySelector('.logo')!;
-    ['V', 'O', 'O', 'O'].forEach((ch, i) => logo.append(paintLogoLetter(ch, i === 0)));
+    logo.append(logoCanvas(900));
     // the painted vista behind the title, from the concept painting (repainted when the size changes)
     this.vista = h('canvas', 'vista') as HTMLCanvasElement;
     this.vista.setAttribute('aria-hidden', 'true');
@@ -236,7 +237,7 @@ export class UI {
       </div>
       <div class="map-hint">Arrows walk between worlds · Enter or Jump to play</div>`;
     const ml = m.querySelector('.map-logo')!;
-    ['V', 'O', 'O', 'O'].forEach((ch, i) => ml.append(paintLogoLetter(ch, i === 0)));
+    ml.append(logoCanvas(320));
     const tools = m.querySelector('.map-tools')!;
     const tool = (label: string, icon: string, fn: () => void) => {
       const b = this.btn(icon, 'tool', fn);
@@ -410,7 +411,7 @@ export class UI {
     this.vistaKey = key;
     // (decoration: a failure here must never stop the game from starting)
     try {
-      const src = paintVista(w, hgt);
+      const src = paintTitle(w, hgt);
       this.vista.width = w;
       this.vista.height = hgt;
       this.vista.getContext('2d')!.drawImage(src, 0, 0);
@@ -475,7 +476,7 @@ export class UI {
   fillTitle(s: SaveData): void {
     const t = this.screens.get('title')!;
     const hi = t.querySelector<HTMLElement>('[data-role=hiscore]')!;
-    hi.textContent = s.highScore > 0 ? `Best score ${s.highScore.toLocaleString()}` : '';
+    hi.textContent = s.highScore > 0 ? `★ Best Score: ${s.highScore.toLocaleString()}` : '';
     const started = s.levels.some((l) => l.done);
     t.querySelector<HTMLElement>('[data-role=play]')!.textContent = started ? 'Continue' : 'Start adventure';
   }
@@ -698,56 +699,11 @@ export class UI {
   }
 }
 
-/** Chunky outlined logo letter painted in code (gradient fill, ink outline, gloss, drop shadow). */
-function paintLogoLetter(ch: string, red: boolean): HTMLCanvasElement {
-  const size = 220;
-  const c = document.createElement('canvas');
-  const font = `900 ${size}px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif`;
-  const m = c.getContext('2d')!;
-  m.font = font;
-  const w = Math.ceil(m.measureText(ch).width) + 70;
-  c.width = w;
-  c.height = size + 80;
-  const ctx = c.getContext('2d')!;
-  ctx.font = font;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  const x = w / 2;
-  const y = size * 0.9 + 20;
-  ctx.lineJoin = 'round';
-  // soft drop shadow + solid ink offset
-  ctx.save();
-  ctx.shadowColor = 'rgba(20,10,40,0.45)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 18;
-  ctx.lineWidth = 30;
-  ctx.strokeStyle = '#2a1a2e';
-  ctx.strokeText(ch, x, y + 10);
-  ctx.restore();
-  ctx.lineWidth = 30;
-  ctx.strokeStyle = '#2a1a2e';
-  ctx.strokeText(ch, x, y);
-  const g = ctx.createLinearGradient(0, y - size * 0.75, 0, y);
-  if (red) {
-    g.addColorStop(0, '#ffb6a6');
-    g.addColorStop(0.45, '#ff5a4a');
-    g.addColorStop(1, '#b81a1a');
-  } else {
-    g.addColorStop(0, '#fff7b8');
-    g.addColorStop(0.45, '#ffd23f');
-    g.addColorStop(1, '#f08a12');
-  }
-  ctx.fillStyle = g;
-  ctx.fillText(ch, x, y);
-  // glossy highlight clipped to the glyph
-  ctx.save();
-  ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(x - w * 0.12, y - size * 0.6, w * 0.32, size * 0.13, -0.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  c.className = 'logo-letter';
+/** The engraved gold logo, painted at `width` device pixels and shown at CSS size by the stylesheet. */
+function logoCanvas(width: number): HTMLCanvasElement {
+  const c = paintLogo(width);
+  c.className = 'logo-art';
+  c.setAttribute('aria-hidden', 'true');
   return c;
 }
 

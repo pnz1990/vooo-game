@@ -6,7 +6,21 @@ import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStor
 test('boots to the title over the living world map, with no errors', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  await expect(page.locator('.logo canvas')).toHaveCount(4);
+  // the engraved gold logo is one painting, and it really is painted: mostly gold where opaque
+  await expect(page.locator('.logo canvas.logo-art')).toHaveCount(1);
+  const gold = await page.locator('.logo canvas.logo-art').evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let ink = 0;
+    let warm = 0;
+    for (let i = 0; i < d.length; i += 16) {
+      if (d[i + 3] < 200) continue;
+      ink++;
+      if (d[i] > d[i + 2] + 40) warm++;
+    }
+    return { ink, warm };
+  });
+  expect(gold.ink).toBeGreaterThan(2000);
+  expect(gold.warm / gold.ink).toBeGreaterThan(0.6);
   await expect(page.locator('[data-screen=title] [data-role=play]')).toHaveText('Start adventure');
   expect((await state(page)).mode).toBe('title');
   // the overworld is drawn behind the menu: a rich, non-blank picture
