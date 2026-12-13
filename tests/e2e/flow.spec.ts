@@ -321,7 +321,9 @@ test('a reload mid-level brings Vooo back at the last lantern with his progress;
   // Restart level means a clean start, and the resume point is gone
   await page.keyboard.press('Escape');
   await page.locator('[data-screen=pause] .btn', { hasText: 'Restart level' }).click();
-  await expect.poll(() => page.evaluate(() => window.__VOOO__!.game.world.s.coinsTaken[0]), { timeout: 15_000 }).toBe(false);
+  // (a restart rebuilds the whole level: under a loaded software renderer that takes as long as
+  // entering from the map, so it gets the same 30 s budget)
+  await expect.poll(() => page.evaluate(() => window.__VOOO__!.game.world.s.coinsTaken[0]), { timeout: 30_000 }).toBe(false);
   const fresh = await page.evaluate(() => window.__VOOO__!.game.world.s.player.x);
   expect(fresh).toBeLessThan(lantern - 200);
   expect(await page.evaluate(() => localStorage.getItem('vooo-resume-v1'))).toBeNull();

@@ -122,26 +122,81 @@ export function paintLand(scale = 0.75): HTMLCanvasElement {
   const rng = makeRng(1234);
   const outlines = LANDS.map((l) => coast(l));
 
-  // ---- cliffs: the land shape pushed down, in rock colours, gives the 3/4 elevation
-  // Floating islands: a deep earth-and-rock wall under every southern shore, in sandy strata
-  // that darken with depth, with roots hanging from its foot.
+  // ---- cliffs: the land seen at a 3/4 angle stands on a deep wall of earth and rock that
+  // narrows as it falls away, like the roots of a floating island (the map mockup). Strata step
+  // from warm sandstone under the turf down to cool violet stone at the foot; light comes from
+  // the upper left, so the western faces are lit and the eastern ones in cool shadow.
+  const STRATA = ['#3a3448', '#4a3e4c', '#5e4a48', '#76584a', '#8e6c50', '#a8845a', '#c09c68'];
   for (const o of outlines) {
-    for (const [dy, col] of [[78, '#3e3a44'], [64, '#5a4a42'], [48, '#7a6048'], [32, '#9a7a56'], [16, '#bc9a6a']] as [number, string][]) {
-      landPath(ctx, o, 0, dy);
-      ctx.fillStyle = col;
-      ctx.fill();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of o) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
     }
-    // hanging roots along the bottom of the wall
-    ctx.strokeStyle = 'rgba(70,50,36,0.8)';
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    // (a big island stands on a tall wall; a little sky islet on a short one)
+    const depth = Math.max(46, Math.min(130, Math.min(maxX - minX, maxY - minY) * 0.3));
+    const band = (f: number): Pt[] => {
+      // f: 0 at the turf, 1 at the foot; lower bands pull in toward the middle and sink
+      // (only a small island tapers to a root; a big or crescent-shaped one just falls straight away)
+      const small = maxX - minX < 700;
+      const sx = small ? 1 - 0.22 * f * f : 1 - 0.04 * f;
+      return o.map(([x, y]) => [cx + (x - cx) * sx, y + depth * f] as Pt);
+    };
+    const N = STRATA.length;
+    for (let k = 0; k < N; k++) {
+      const f = 1 - k / (N - 1);
+      smoothPath(ctx, band(f));
+      ctx.fillStyle = STRATA[k];
+      ctx.fill();
+      // light from the upper left: the western half of each stratum catches it, the eastern sinks
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = linear(ctx, minX, 0, maxX, 0, [[0, 'rgba(255,236,190,0.22)'], [0.45, 'rgba(255,236,190,0)'], [0.6, 'rgba(40,30,70,0)'], [1, 'rgba(40,30,70,0.3)']]);
+      ctx.fillRect(minX - 40, minY - 40, maxX - minX + 80, maxY - minY + depth * 2);
+      ctx.restore();
+    }
+    // facets: near-vertical cracks down the wall, a lit edge beside each dark seam
+    const foot = band(1);
     ctx.lineCap = 'round';
-    for (let i = 0; i < o.length; i += 7) {
+    for (let i = 0; i < o.length; i += 3) {
       const [x, y] = o[i];
-      const [nx] = o[(i + 1) % o.length];
-      if (nx >= x) continue; // only along the southern edge, which this winding runs right to left
-      ctx.lineWidth = 2 + rng() * 2;
+      if (y < cy) continue; // the wall only shows under the southern shore
+      const [bx, by] = foot[i];
+      const t0 = 0.12 + rng() * 0.2;
+      const t1 = 0.55 + rng() * 0.4;
+      const ax = x + (bx - x) * t0, ay = y + (by - y) * t0;
+      const ex = x + (bx - x) * t1 + (rng() - 0.5) * 10, ey = y + (by - y) * t1;
+      ctx.strokeStyle = 'rgba(40,28,44,0.45)';
+      ctx.lineWidth = 1.6 + rng() * 1.4;
       ctx.beginPath();
-      ctx.moveTo(x, y + 70);
-      ctx.quadraticCurveTo(x + (rng() - 0.5) * 20, y + 90, x + (rng() - 0.5) * 16, y + 100 + rng() * 30);
+      ctx.moveTo(ax, ay);
+      ctx.lineTo((ax + ex) / 2 + (rng() - 0.5) * 8, (ay + ey) / 2);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.strokeStyle = x < cx ? 'rgba(255,230,180,0.3)' : 'rgba(255,230,180,0.12)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ax - 2.5, ay + 2);
+      ctx.lineTo(ex - 2.5, ey);
+      ctx.stroke();
+    }
+    // a band of shade just under the turf, where the overhanging grass hides the light
+    landPath(ctx, o, 0, 10);
+    ctx.strokeStyle = 'rgba(50,34,40,0.35)';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    // hanging roots from the foot of the wall
+    for (let i = 0; i < o.length; i += 6) {
+      const [, y] = o[i];
+      if (y < cy + (maxY - cy) * 0.2) continue;
+      const [x0, y0] = foot[i];
+      const len = 18 + rng() * depth * 0.4;
+      ctx.strokeStyle = rng() < 0.5 ? 'rgba(92,66,48,0.85)' : 'rgba(70,90,50,0.7)';
+      ctx.lineWidth = 1.6 + rng() * 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 - 6);
+      ctx.quadraticCurveTo(x0 + (rng() - 0.5) * 16, y0 + len * 0.5, x0 + (rng() - 0.5) * 14, y0 + len);
       ctx.stroke();
     }
   }
