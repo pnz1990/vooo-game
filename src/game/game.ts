@@ -1,3 +1,4 @@
+import { toastHigh } from './toast-place';
 import { eventSound } from './event-sounds';
 import { World } from '../sim/world';
 import { DT } from '../sim/constants';
@@ -650,7 +651,7 @@ export class Game {
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });
           if (e.index >= 0) {
-            this.ui.toast('Checkpoint!');
+            this.ui.toast('Checkpoint!', toastHigh(this.world.level, this.world.s.player.x));
             writeResume({ build: __BUILD_HASH__, level: this.levelId, startScore: this.run.startScore, state: this.world.s });
           }
           break;

@@ -445,6 +445,24 @@ body {
   animation: toast 1.8s ease forwards;
 }
 
+/* in a guardian's arena the floor is the fight, and the middle of the top holds the title
+   cards: the toast goes to the corner, under the timer */
+.toast.high {
+  bottom: auto;
+  top: 70px;
+  left: auto;
+  right: 16px;
+  transform: none;
+}
+.toast.high.go {
+  animation: toast-high 1.8s ease forwards;
+}
+@keyframes toast-high {
+  0% { opacity: 0; transform: translateX(20px); }
+  15%, 80% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
 @keyframes toast {
   0% { opacity: 0; transform: translate(-50%, 20px); }
   15%, 80% { opacity: 1; transform: translate(-50%, 0); }

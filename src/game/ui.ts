@@ -672,10 +672,11 @@ export class UI {
     this.banner.classList.add('hidden');
   }
 
-  toast(text: string): void {
+  toast(text: string, high = false): void {
     const t = this.toastEl;
     t.textContent = text;
     t.classList.remove('hidden', 'go');
+    t.classList.toggle('high', high);
     void t.offsetWidth;
     t.classList.add('go');
     clearTimeout((t as unknown as { _t?: number })._t);
