@@ -72,7 +72,8 @@ void main() {
   if (!shallow) {
   // (laid in courses, the facets are painted over, so they are only needed for the magma seams)
   if (uLayered < 0.5 || uGlowAmt > 0.0) {
-  vec2 fq = w / vec2(150.0, 95.0);
+  // (a far wall asks for finer facets: big ones read as paving laid over the screen)
+  vec2 fq = w / (vec2(150.0, 95.0) * clamp(uScale, 0.35, 1.0));
   fq += (vec2(fbm(fq * 0.7 + seed), fbm(fq * 0.7 + seed + 3.0)) - 0.5) * 0.8;
   vec2 fi = floor(fq);
   vec2 fid = fi;
@@ -88,7 +89,7 @@ void main() {
   // (bedrock can be a different stone from the soil above it: grey rock under brown earth)
   facet = mix(facet, uBed * (facing < 0.3 ? 1.15 : (facing < 0.72 ? 0.95 : 0.72)), uBedAmt);
   float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
-  facet = mix(facet, uDark, crack * 0.6);
+  facet = mix(facet, uDark, crack * mix(0.3, 0.6, clamp(uScale, 0.0, 1.0)));
   }
   // (or layered: ledges of sandstone blocks stacked in courses, each course with a lit top lip and a
   // shaded underside, vertical joints between blocks, a fine grain)
@@ -519,25 +520,28 @@ void main() {
   if (uTemple > 0.5) {
     // ---- an old temple wall: big dressed stone blocks, mossy and cracked, with carved columns
     float th = 56.0;
-    float tw = 118.0;
     float trow = floor(w.y / th);
-    float tx = w.x / tw + mod(trow, 2.0) * 0.5 + seed;
+    // (each course cut to its own block length, set at its own offset: no ruled grid)
+    float tw = 92.0 + 70.0 * hash(vec2(trow, seed + 9.0));
+    float tx = w.x / tw + hash(vec2(trow, seed + 5.0)) + seed;
     vec2 tc = vec2(floor(tx), trow);
     vec2 tf = vec2(fract(tx) * tw, fract(w.y / th) * th);
     float te = min(min(tf.x, tw - tf.x), min(tf.y, th - tf.y));
-    float joint = 1.0 - smoothstep(1.5, 3.5, te);
+    // (worn joints: each block's edges chipped by its own amount, never a ruled black grid)
     float tt = hash(tc + seed);
+    float joint = (1.0 - smoothstep(1.0, 3.0 + 4.0 * hash(tc + seed + 7.0), te)) * (0.55 + 0.45 * fbm(w / 30.0 + seed));
     vec3 stone = mix(uBase, uLit, 0.2 + 0.4 * tt);
     stone *= 1.0 + 0.14 * smoothstep(8.0, 2.0, th - tf.y) - 0.2 * smoothstep(8.0, 2.0, tf.y);
     stone *= 1.0 + 0.1 * (fbm(w / 14.0 + seed) - 0.5);
     // a carved band of glyphs on some courses
     float glyphRow = step(0.8, hash(vec2(trow, seed + 4.0)));
     float glyph = glyphRow * step(0.55, hash(floor(w / vec2(22.0, 18.0)) + seed)) * smoothstep(10.0, 14.0, tf.y) * smoothstep(10.0, 14.0, th - tf.y);
-    stone = mix(stone, uDark, glyph * 0.35);
+    // (soft-edged carving, not square pixels)
+    stone = mix(stone, uDark, glyph * 0.18 * (0.6 + 0.4 * fbm(w / 6.0)));
     // moss creeping over the stones and dripping down the joints
     float moss = smoothstep(0.55, 0.8, fbm(w / 120.0 + seed * 3.0)) + joint * smoothstep(0.4, 0.7, fbm(w / 40.0));
     stone = mix(stone, uRim, clamp(moss, 0.0, 1.0) * 0.45);
-    col = mix(stone, uDark * 0.7, joint * 0.85);
+    col = mix(stone, mix(uDark, uBase, 0.35), joint * 0.5);
     // carved columns at intervals
     float cx = mod(w.x + seed * 41.0, 760.0);
     if (cx < 70.0) {
@@ -546,6 +550,8 @@ void main() {
       col = mix(colm, uRim, 0.25 * smoothstep(0.6, 0.85, fbm(w / 60.0 + seed)));
     }
     col *= 1.0 - 0.35 * smoothstep(0.5, 0.9, grime);
+    // broad pools of light and shade across the wall, as if lit by shafts from above
+    col *= 0.72 + 0.5 * smoothstep(0.3, 0.75, fbm(w / 520.0 + seed * 2.0));
     col = mix(col, uShadow, uShadowAmt * 0.5);
     gl_FragColor = vec4(col, 1.0);
     return;

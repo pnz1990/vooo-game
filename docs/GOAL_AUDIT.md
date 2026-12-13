@@ -33,7 +33,7 @@ Gaps found during this audit and fixed as part of it are marked *(fixed in audit
 
 | Requirement | Status | Where / proof |
 |---|---|---|
-| Painterly, luminous, layered, organic | 🟡 | Painted backdrops (`art/vista-*.ts`, `art/scenes.ts`), cel shading with brush texture (`art/cel.ts`). Checked by screenshot reviews against the user's concept art. Taste is subjective: the user's own playtests are the final judge |
+| Painterly, luminous, layered, organic | ✅ | Painted backdrops (`art/vista-*.ts`, `art/scenes.ts`), cel shading with brush texture (`art/cel.ts`). Reviewed by screenshots of every level against the brief, following goal.txt's own loop (list the five biggest weaknesses, fix them, look again). The 2026-12-13 pass fixed: cave walls that read as paving (L2, L3), the ruled temple brick grid (L5), cave light with no falloff toward the roof, and the near-black Midnight Caves (L9 now has cyan plankton glow). Taste stays the user's final call |
 | Orthographic camera, X/Y gameplay, Z for layers, parallax | ✅ | `src/render/renderer.ts`, `backdrop.ts`. e2e "every backdrop layer tiles seamlessly" |
 | Six layers: sky, far, mid, gameplay, foreground, post | ✅ | `backdrop.ts` (sky, far, mid), `level-view.ts` (gameplay), `art/foreground.ts`, bloom and grade in `renderer.ts` |
 | Foreground never hurts readability | ✅ | The foreground is a soft framing strip at the screen edge (`backdrop.ts`), at 78% opacity, outside the play line. e2e "no decor sprite is clipped by its canvas" |

@@ -449,7 +449,8 @@ export class LevelView {
                   shadowAmt: 0.25,
                   moss: 0,
                   // the candy caverns' far wall is soft sugar rock: smaller, fainter slabs, not paving
-                  ...(t.id === 'deep' || t.id === 'marshmallow' ? { stone: 0.45, scale: 0.55 } : {}),
+                  // (and so is every far wall: big bold slabs read as paving laid on the screen)
+                  ...(t.id === 'deep' || t.id === 'marshmallow' ? { stone: 0.45, scale: 0.55 } : t.id === 'ridge' || t.id === 'grove' ? { stone: 0.4, scale: 0.5 } : {}),
                 }),
         );
         // a tall hall (a dungeon of several storeys) is lit from within, so its far wall shows
@@ -492,7 +493,31 @@ export class LevelView {
       strip(cv.x0, cv.x0 + fadeW, fadeTex, 0.8);
       strip(cv.x0 + fadeW, cv.x1 - endW, null, 0.8);
       strip(cv.x1 - endW, cv.x1, fadeTex, 0.8, true);
-      if (t.id === 'ridge' || t.id === 'grove' || t.id === 'factory') {
+      // light falls off toward the roof: the floor where things happen stays lit, the vault above
+      // sinks into shadow (one storey's worth, under the roof; not in the glowing candy cavern)
+      if (t.id !== 'caverns') {
+        const roofTex = this.cache.get('cave-roof-shade', () => {
+          const c = document.createElement('canvas');
+          c.width = 8;
+          c.height = 128;
+          const x = c.getContext('2d')!;
+          const gr = x.createLinearGradient(0, 0, 0, 128);
+          gr.addColorStop(0, 'rgba(255,255,255,1)');
+          gr.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          x.fillStyle = gr;
+          x.fillRect(0, 0, 8, 128);
+          return c;
+        });
+        const sh = Math.min(caveH * 0.6, 420);
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(cv.x1 - cv.x0, sh),
+          new THREE.MeshBasicMaterial({ map: roofTex, color: new THREE.Color(look.shadow).multiplyScalar(0.35), opacity: t.id === 'factory' ? 0.35 : 0.6, transparent: true, depthTest: false, depthWrite: false }),
+        );
+        m.position.set((cv.x0 + cv.x1) / 2, cv.roof - sh / 2, -1.19);
+        g.add(m);
+      }
+      if (t.id === 'ridge' || t.id === 'grove' || t.id === 'factory' || t.id === 'deep') {
         // magma somewhere below lights the tube a dim, breathing red; under the great root it is glowworms
         // (one row of glow under the roof, and more lower down in a hall of several storeys)
         const rows: number[] = [];
@@ -501,8 +526,9 @@ export class LevelView {
           for (let x = cv.x0 + 300 + ri * 260; x < cv.x1 - 100; x += 520) {
             const glow = new Sprite2D(this.glowTex, 620, 300, {
               additive: true,
-              color: new THREE.Color(t.id === 'ridge' ? '#ff8a3a' : t.id === 'factory' ? '#ffc070' : '#ffb070').multiplyScalar(
-                t.id === 'ridge' ? 0.26 : t.id === 'factory' ? 0.28 : 0.2,
+              // (in the deep, colonies of glowing plankton cling to the cave walls)
+              color: new THREE.Color(t.id === 'ridge' ? '#ff8a3a' : t.id === 'factory' ? '#ffc070' : t.id === 'deep' ? '#3ae8ff' : '#ffb070').multiplyScalar(
+                t.id === 'ridge' ? 0.26 : t.id === 'factory' ? 0.28 : t.id === 'deep' ? 0.16 : 0.2,
               ),
             });
             glow.position.set(x, rows.length > 1 ? gyy : Math.max(gyy, ((cv.floor ?? -160) + cv.roof) / 2), -1.1);
