@@ -633,7 +633,7 @@ export class UI {
   /** A region's name as Vooo walks into it: smaller than the level's own card. */
   regionBanner(name: string, sub?: string): void {
     const b = this.banner;
-    b.innerHTML = `<div class="b-num">~ ${name} ~</div>${sub ? `<div class="b-sub">${sub}</div>` : ''}`;
+    b.innerHTML = `<div class="b-num"><span class="b-rule"></span>${name}<span class="b-rule"></span></div>${sub ? `<div class="b-sub">${sub}</div>` : ''}`;
     b.classList.remove('hidden', 'go', 'region');
     b.classList.add('region');
     void b.offsetWidth;
@@ -649,7 +649,7 @@ export class UI {
   bossIntro(lvl: LevelDef): void {
     const b = this.banner;
     const name = bossTitle(lvl);
-    b.innerHTML = `<div class="b-num">Boss battle</div><div class="b-name boss-name-card">${name}</div>`;
+    b.innerHTML = `<div class="b-num"><span class="b-rule"></span>Guardian<span class="b-rule"></span></div><div class="b-name boss-name-card">${name}</div>`;
     b.classList.remove('hidden', 'go', 'region');
     void b.offsetWidth;
     b.classList.add('go');
