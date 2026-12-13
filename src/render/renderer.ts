@@ -1,3 +1,4 @@
+import { frameBoth } from './frame';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -287,6 +288,11 @@ export class GameRenderer {
     const fallLean = p.mode === 'play' && !p.grounded && p.vy < -300 ? Math.max(-170, (p.vy + 300) * 0.22) : 0;
     this.lookY += (fallLean - this.lookY) * (1 - Math.exp(-3 * dt));
     let y = Math.max(CAMERA_REST_Y, p.y + 95 + this.lookY);
+    if (inArena) {
+      // a guardian that swims or leaps far below or above stays in shot along with Vooo
+      const b = world.s.bosses.find((o) => o.mode !== 'dead' && o.mode !== 'sleep');
+      y = Math.max(CAMERA_REST_Y, frameBoth(y, this.viewH, p, b ?? null));
+    }
     if (p.mode === 'dead') y = this.cam.y;
     // keep the floor in shot on tall (portrait) screens
     y = Math.max(y, -110 + this.viewH / 2);
