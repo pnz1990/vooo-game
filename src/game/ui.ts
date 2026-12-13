@@ -3,6 +3,7 @@ import { paintHead } from '../render/art/hero';
 import { paintGem, paintHeartPickup } from '../render/art/props';
 import { HeartsHud } from './hearts-hud';
 import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
+import { paintEnding } from '../render/art/title';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
 import { maxHearts } from './save';
@@ -358,12 +359,19 @@ export class UI {
 
     // the ending (after the Memory Rift): no score, just the closing lines, one by one
     const en = this.screen('ending', 'ending-screen');
-    en.innerHTML = `<div class="ending-lines"></div><div class="ending-foot"></div>`;
+    en.innerHTML = `<div class="ending-art"></div><div class="ending-lines"></div><div class="ending-foot"></div>`;
   }
 
   /** The closing lines after the Memory Rift, fading in one after another; then a way back. */
   showEnding(lines: string[], foot: string): void {
     const en = this.screens.get('ending')!;
+    // the closing painting: Vooo on the hill at sunset, looking out at every world he crossed
+    const artBox = en.querySelector('.ending-art')!;
+    artBox.innerHTML = '';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const art = paintEnding(window.innerWidth * dpr, window.innerHeight * dpr);
+    art.className = 'ending-canvas';
+    artBox.append(art);
     const box = en.querySelector('.ending-lines')!;
     box.innerHTML = '';
     lines.forEach((t, i) => {

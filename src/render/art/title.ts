@@ -823,3 +823,280 @@ export function paintTitle(cw: number, ch: number): HTMLCanvasElement {
   return c;
 }
 
+
+/**
+ * The epilogue, after the concept painting: the same hill at sunset. Vooo stands with his back
+ * to us, his cloak lifting in the wind, and looks out over a sea of rose-gold cloud at islands
+ * carrying every world he crossed: the berry tree, the volcano, the blossom grove and the
+ * factory to the left; palms, the crystal cave, the snowy peak with its cable car and the coral
+ * reef to the right; the sun going down between them.
+ */
+export function paintEnding(cw: number, ch: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(cw));
+  c.height = Math.max(1, Math.round(ch));
+  const ctx = c.getContext('2d')!;
+  const k = Math.max(cw / TITLE_W, ch / TITLE_H);
+  ctx.translate((cw - TITLE_W * k) / 2, ch - TITLE_H * k);
+  ctx.scale(k, k);
+  const rng = makeRng(20261231);
+  const tex = noiseTexture(256, 6, 29, 4, 1.6);
+  const sun = { x: 1000, y: 420 };
+
+  // a sunset sky: lavender high up, rose, then peach and gold at the horizon
+  const g = ctx.createLinearGradient(0, 0, 0, TITLE_H);
+  g.addColorStop(0, '#b8aed0');
+  g.addColorStop(0.2, '#e4b8c0');
+  g.addColorStop(0.4, '#f8d0a8');
+  g.addColorStop(0.55, '#ffe4b0');
+  g.addColorStop(1, '#f4c898');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, TITLE_W, TITLE_H);
+  glow(ctx, sun.x, sun.y, 640, '#ffd8a0', 0.7);
+  glow(ctx, sun.x, sun.y, 200, '#fff0c8', 0.95);
+  glow(ctx, sun.x, sun.y, 70, '#fffaf0', 1);
+  for (const [x, y, w, h] of [
+    [300, 90, 620, 130],
+    [900, 40, 480, 90],
+    [1560, 80, 600, 140],
+    [1900, 260, 420, 120],
+    [120, 300, 380, 110],
+  ] as const)
+    cumulus(ctx, x, y, w, h, rng, 0.7);
+  cloudSea(ctx, 470, 120, rng, 0.85, 220);
+
+  const leaves: Pal = { lit: '#c8e070', base: '#6aa040', dark: '#346a30', rim: '#f4ffc0' };
+  // to the left: the berry tree, the volcano, the blossom grove and the factory on one long island
+  const left = island(ctx, { x: 520, top: 430, w: 620, depth: 0.4, seed: 51, ground: 'grass', root: 0.5 }, tex);
+  waterfall(ctx, left.left + 430, left.top + 24, left.top + 340, 30, rng, '#fff0c8', 0.85);
+  volcano(ctx, left.left + 250, left.top + 2, 1.15, rng, 0.4);
+  fruitTree(ctx, left.left + 90, left.top, 1.25, rng, 0.4, '#e8404a', leaves);
+  fruitTree(ctx, left.left + 380, left.top, 0.95, rng, 0.4, null, { lit: '#ffe0ec', base: '#f4a8c4', dark: '#c47098', rim: '#fff4f8' });
+  factory(ctx, left.left + 520, left.top, 0.9);
+  // to the right: palms, crystals, the snowy peak with its cable car, and the reef
+  const right = island(ctx, { x: 1520, top: 420, w: 560, depth: 0.4, seed: 57, ground: 'snow', root: 0.5 }, tex);
+  waterfall(ctx, right.left + 170, right.top + 24, right.top + 330, 30, rng, '#fff0c8', 0.85);
+  snowPeak(ctx, right.left + 380, right.top + 4, 1);
+  palm(ctx, right.left + 40, right.top, 0.8);
+  palm(ctx, right.left + 80, right.top, 0.65);
+  crystals(ctx, right.left + 150, right.top, 1);
+  const reef = island(ctx, { x: 1800, top: 560, w: 360, depth: 0.25, seed: 61, root: 0.6 }, tex);
+  coral(ctx, reef.left + 80, reef.top, 1, '#f07a6a');
+  coral(ctx, reef.left + 170, reef.top, 1.3, '#e8a050');
+  coral(ctx, reef.left + 260, reef.top, 0.9, '#a87ad0');
+  // two little islets drifting in the gap
+  const islet = island(ctx, { x: 1240, top: 610, w: 120, depth: 0.3, seed: 63 }, tex);
+  coral(ctx, islet.left + 60, islet.top, 0.6, '#a898d0');
+  island(ctx, { x: 820, top: 660, w: 90, depth: 0.3, seed: 67 }, tex);
+  cloudSea(ctx, 760, 140, rng, 0.35, 260);
+
+  hill(ctx, rng, tex);
+  stone(ctx, 700, 790, 110, 48, rng);
+  stone(ctx, 1300, 800, 90, 40, rng);
+  stone(ctx, 1720, 880, 140, 58, rng);
+  const kinds: [string, string][] = [
+    ['#ffffff', '#ffcf3a'],
+    ['#ffe04a', '#e0a020'],
+    ['#ff9ac0', '#ffe080'],
+    ['#ffb070', '#ffe080'],
+  ];
+  for (let d = 0; d < 26; d++) {
+    const cx = rng() * TITLE_W;
+    const cy = 700 + rng() * 200;
+    const [petal, centre] = kinds[d % kinds.length];
+    for (let i = 0; i < 6; i++) {
+      const fy = cy + (rng() - 0.5) * 40;
+      flower(ctx, cx + (rng() - 0.5) * 90, fy, 3 + ((fy - 640) / 280) * 7, petal, centre, rng);
+    }
+  }
+  heroBack(ctx, 1000, 895, 0.95);
+  for (let i = 0; i < 36; i++) {
+    const px = rng() * TITLE_W;
+    const py = 80 + rng() * 700;
+    ctx.fillStyle = i % 3 ? 'rgba(255,180,205,0.85)' : 'rgba(255,255,250,0.9)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, 5, 2.4, rng() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  glow(ctx, sun.x, sun.y + 80, 900, '#ffd8b0', 0.16);
+  return c;
+}
+
+/** A little stone factory: sheds with arched windows and three smoking stacks. */
+function factory(ctx: Ctx, x: number, ground: number, s: number): void {
+  const lit = '#d8ccb8';
+  const mid = '#a8987e';
+  const shade = '#7a6a60';
+  for (const [dx, h] of [[-34, 92], [-14, 110], [8, 84]] as const) {
+    ctx.fillStyle = mid;
+    ctx.fillRect(x + dx * s, ground - h * s, 12 * s, h * s);
+    ctx.fillStyle = lit;
+    ctx.fillRect(x + dx * s, ground - h * s, 4 * s, h * s);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = `rgba(150,140,150,${0.55 - i * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(x + (dx + 6 + i * 7) * s, ground - (h + 12 + i * 18) * s, (7 + i * 4) * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = mid;
+  ctx.fillRect(x - 56 * s, ground - 50 * s, 112 * s, 50 * s);
+  ctx.fillStyle = lit;
+  ctx.fillRect(x - 56 * s, ground - 50 * s, 112 * s, 6 * s);
+  ctx.fillStyle = shade;
+  ctx.fillRect(x + 30 * s, ground - 50 * s, 26 * s, 50 * s);
+  ctx.fillStyle = '#5a4a48';
+  for (let i = 0; i < 4; i++) {
+    const wx = x + (-46 + i * 22) * s;
+    ctx.beginPath();
+    ctx.moveTo(wx, ground - 12 * s);
+    ctx.lineTo(wx, ground - 30 * s);
+    ctx.arc(wx + 6 * s, ground - 30 * s, 6 * s, Math.PI, 0);
+    ctx.lineTo(wx + 12 * s, ground - 12 * s);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** A snowy peak with a cable car strung from a lattice pylon to the summit. */
+function snowPeak(ctx: Ctx, x: number, ground: number, s: number): void {
+  const p = new Path2D();
+  p.moveTo(x - 150 * s, ground);
+  p.lineTo(x - 30 * s, ground - 120 * s);
+  p.quadraticCurveTo(x, ground - 140 * s, x + 30 * s, ground - 118 * s);
+  p.lineTo(x + 160 * s, ground);
+  p.closePath();
+  ctx.fillStyle = '#e8eefa';
+  ctx.fill(p);
+  ctx.save();
+  ctx.clip(p);
+  ctx.fillStyle = '#b4bede';
+  ctx.beginPath();
+  ctx.moveTo(x + 4 * s, ground - 136 * s);
+  ctx.lineTo(x + 200 * s, ground);
+  ctx.lineTo(x + 20 * s, ground);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(x - 40 * s, ground - 90 * s, 40 * s, 22 * s, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  for (let i = 0; i < 3; i++) pine(ctx, x - 90 * s + i * 22 * s, ground, 0.35 * s, 0.4, true);
+  // the pylons and the cable, with two cabins on it
+  const pylon = (px: number, py: number, h: number) => {
+    ctx.strokeStyle = '#5a4a44';
+    ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    ctx.moveTo(px - 8 * s, py);
+    ctx.lineTo(px - 2 * s, py - h);
+    ctx.lineTo(px + 2 * s, py - h);
+    ctx.lineTo(px + 8 * s, py);
+    for (let k = 1; k < 4; k++) {
+      ctx.moveTo(px - 8 * s + (6 * s * k) / 4, py - (h * k) / 4);
+      ctx.lineTo(px + 8 * s - (6 * s * k) / 4, py - (h * k) / 4);
+    }
+    ctx.moveTo(px - 10 * s, py - h);
+    ctx.lineTo(px + 10 * s, py - h);
+    ctx.stroke();
+  };
+  pylon(x - 150 * s, ground, 64 * s);
+  pylon(x + 40 * s, ground - 118 * s, 50 * s);
+  ctx.strokeStyle = '#4a3a38';
+  ctx.lineWidth = 1.2 * s;
+  ctx.beginPath();
+  ctx.moveTo(x - 150 * s, ground - 64 * s);
+  ctx.quadraticCurveTo(x - 60 * s, ground - 110 * s, x + 40 * s, ground - 168 * s);
+  ctx.stroke();
+  for (const t of [0.35, 0.7]) {
+    const cx = x - 150 * s + 190 * s * t;
+    const cy = ground - 64 * s - 104 * s * t + Math.sin(t * Math.PI) * 10 * s;
+    ctx.fillStyle = '#8a5a3a';
+    ctx.fillRect(cx - 6 * s, cy + 6 * s, 12 * s, 10 * s);
+    ctx.fillStyle = '#ffe0a0';
+    ctx.fillRect(cx - 4 * s, cy + 8 * s, 8 * s, 3 * s);
+    ctx.strokeStyle = '#4a3a38';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + 6 * s);
+    ctx.stroke();
+  }
+}
+
+/** A palm: a curving trunk and a crown of drooping fronds. */
+function palm(ctx: Ctx, x: number, ground: number, s: number): void {
+  ctx.strokeStyle = '#8a6a48';
+  ctx.lineWidth = 6 * s;
+  ctx.lineCap = 'round';
+  const tx = x + 14 * s;
+  const ty = ground - 80 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, ground);
+  ctx.quadraticCurveTo(x - 8 * s, ground - 40 * s, tx, ty);
+  ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.55;
+    const ex = tx + Math.cos(a) * 40 * s;
+    const ey = ty + Math.sin(a) * 18 * s + 14 * s;
+    ctx.strokeStyle = i < 3 ? '#7aa848' : '#4a7a36';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.quadraticCurveTo((tx + ex) / 2, ty - 14 * s, ex, ey);
+    ctx.stroke();
+  }
+}
+
+/** A cluster of tall crystals, pink, lilac and pale blue, lit on their left faces. */
+function crystals(ctx: Ctx, x: number, ground: number, s: number): void {
+  for (const [dx, h, w, a, c1, c2] of [
+    [-16, 60, 14, -0.25, '#d8c0f0', '#9a80c8'],
+    [8, 92, 18, 0.05, '#f4d0ec', '#c088b8'],
+    [30, 54, 13, 0.3, '#c8e8f8', '#7aa8d0'],
+  ] as const) {
+    ctx.save();
+    ctx.translate(x + dx * s, ground);
+    ctx.rotate(a);
+    ctx.fillStyle = c2;
+    ctx.beginPath();
+    ctx.moveTo(-w * s * 0.5, 0);
+    ctx.lineTo(-w * s * 0.5, -h * s * 0.8);
+    ctx.lineTo(0, -h * s);
+    ctx.lineTo(w * s * 0.5, -h * s * 0.8);
+    ctx.lineTo(w * s * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath();
+    ctx.moveTo(-w * s * 0.5, 0);
+    ctx.lineTo(-w * s * 0.5, -h * s * 0.8);
+    ctx.lineTo(0, -h * s);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  glow(ctx, x + 8 * s, ground - 50 * s, 50 * s, '#f0d8ff', 0.4);
+}
+
+/** A branching sea coral on a reef island, lit on its left. */
+function coral(ctx: Ctx, x: number, ground: number, s: number, color: string): void {
+  const lit = mix(color, '#ffffff', 0.35);
+  const branch = (bx: number, by: number, a: number, len: number, d: number, c: string, wdt: number): void => {
+    const ex = bx + Math.sin(a) * len;
+    const ey = by - Math.cos(a) * len;
+    ctx.strokeStyle = c;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = wdt * (1 + d * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    if (d > 0) {
+      branch(ex, ey, a - 0.5, len * 0.75, d - 1, c, wdt);
+      branch(ex, ey, a + 0.45, len * 0.75, d - 1, c, wdt);
+    }
+  };
+  branch(x, ground, 0, 22 * s, 3, color, 2.4 * s);
+  branch(x - 1.5 * s, ground, 0, 21 * s, 3, lit, 1 * s);
+}
