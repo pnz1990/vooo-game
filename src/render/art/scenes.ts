@@ -987,6 +987,149 @@ const MALLOW = {
 };
 
 /** A snowy mountain range: peaks with a lit flank and a shaded flank and snowfields. */
+/**
+ * A snowy range after the Marshmallow Mountains painting: a craggy ridge of faceted brown rock,
+ * west faces lit and east faces in cool shadow, cracked, with snow lodged on its ledges, and on
+ * every summit a heavy pillowed cap of snow, lit on the left, blue in shade on the right, with a
+ * scalloped edge where it drips over the rock.
+ */
+function craggySnowRange(ctx: Ctx, w: number, h: number, pts: { x: number; y: number }[], height: number, P: Pal, snow: Pal, tex: HTMLCanvasElement, rng: () => number): void {
+  // the ridge: between each summit and valley, a few broken steps
+  const ridge: { x: number; y: number }[] = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const q = pts[i];
+    // (broken steps: a shoulder, a notch, a jutting crag, never a straight tent-side)
+    const steps = 6;
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps;
+      const jut = k % 2 ? -1 : 1;
+      ridge.push({ x: a.x + (q.x - a.x) * (t + (rng() - 0.5) * 0.06), y: a.y + (q.y - a.y) * t + jut * (0.02 + rng() * 0.05) * height });
+    }
+    ridge.push(q);
+  }
+  const body = new Path2D();
+  body.moveTo(0, h + 2);
+  for (const q of ridge) body.lineTo(q.x, q.y);
+  body.lineTo(w, h + 2);
+  body.closePath();
+  paintShape(ctx, body, { top: P.base, bottom: P.dark, y0: Math.min(...pts.map((q) => q.y)), y1: h, tex, texAlpha: 0.35 });
+  ctx.save();
+  ctx.clip(body);
+  // facets: from each ridge point a face falls to the foot; west faces catch the light, east fall into shade
+  for (let i = 0; i < ridge.length - 1; i++) {
+    const a = ridge[i];
+    const b = ridge[i + 1];
+    const f = new Path2D();
+    f.moveTo(a.x, a.y);
+    f.lineTo(b.x, b.y);
+    f.lineTo(b.x + (b.x - a.x) * 0.2, h + 2);
+    f.lineTo(a.x + (b.x - a.x) * 0.1, h + 2);
+    f.closePath();
+    const up = b.y < a.y;
+    ctx.globalAlpha = up ? 0.5 : 0.55;
+    ctx.fillStyle = up ? P.lit : mix(P.dark, '#5a6a9a', 0.35);
+    ctx.fill(f);
+  }
+  ctx.globalAlpha = 1;
+  // cracks down the faces
+  ctx.lineCap = 'round';
+  for (let i = 0; i < ridge.length; i += 1) {
+    if (rng() < 0.4) continue;
+    const q = ridge[i];
+    let x = q.x + (rng() - 0.5) * 20;
+    let y = q.y + 20 + rng() * 30;
+    ctx.strokeStyle = mix(P.dark, '#000000', 0.2);
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 4; k++) {
+      x += (rng() - 0.5) * 18;
+      y += 20 + rng() * 26;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // snow lodged on ledges down the faces
+  for (let i = 0; i < 18; i++) {
+    const q = ridge[Math.floor(rng() * ridge.length)];
+    const x = q.x + (rng() - 0.5) * 80;
+    const y = q.y + height * (0.3 + rng() * 0.5);
+    const lw = 14 + rng() * 30;
+    ctx.fillStyle = snow.base;
+    ctx.beginPath();
+    ctx.ellipse(x, y, lw, 4 + rng() * 3, (rng() - 0.5) * 0.3, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = snow.lit;
+    ctx.beginPath();
+    ctx.ellipse(x - lw * 0.2, y - 1, lw * 0.6, 2.5, 0, Math.PI, 0);
+    ctx.fill();
+  }
+  ctx.restore();
+  // the snow: draped over each summit down to a scalloped drip line, and heaped in a thick
+  // rounded pillow along the ridge itself
+  const capDepth = (x: number) => {
+    let best = Infinity;
+    for (let i = 0; i < pts.length; i += 2) {
+      const q = pts[i];
+      for (const ox of [0, w, -w]) best = Math.min(best, q.y + Math.abs(q.x + ox - x) * 0.6);
+    }
+    return best + height * 0.22 + Math.sin(x * 0.09) * 7 + Math.abs(Math.sin(x * 0.045)) * 12;
+  };
+  const cap = new Path2D();
+  cap.moveTo(0, -2);
+  for (let x = 0; x <= w; x += 6) cap.lineTo(x, capDepth(x));
+  cap.lineTo(w, -2);
+  cap.closePath();
+  ctx.save();
+  ctx.clip(body);
+  ctx.fillStyle = snow.base;
+  ctx.fill(cap);
+  ctx.clip(cap);
+  // lit west slopes of the snow, blue shade on the east
+  for (let i = 0; i < ridge.length - 1; i++) {
+    const a = ridge[i];
+    const b = ridge[i + 1];
+    const f = new Path2D();
+    f.moveTo(a.x, a.y - 4);
+    f.lineTo(b.x, b.y - 4);
+    f.lineTo(b.x + (b.x - a.x) * 0.2, h);
+    f.lineTo(a.x + (b.x - a.x) * 0.1, h);
+    f.closePath();
+    ctx.fillStyle = b.y < a.y ? snow.lit : mix(snow.dark, snow.base, 0.4);
+    ctx.globalAlpha = b.y < a.y ? 0.9 : 0.75;
+    ctx.fill(f);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // the soft shadow under the drip line, on the rock
+  ctx.save();
+  ctx.clip(body);
+  ctx.strokeStyle = mix(P.dark, '#3a3a6a', 0.3);
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 6) (x === 0 ? ctx.moveTo(x, capDepth(x) + 3) : ctx.lineTo(x, capDepth(x) + 3));
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  // the pillow along the ridge: thick, rounded, lit on top
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = snow.base;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ridge.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y + 2) : ctx.moveTo(q.x, q.y + 2)));
+  ctx.stroke();
+  ctx.strokeStyle = snow.lit;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ridge.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y - 1) : ctx.moveTo(q.x, q.y - 1)));
+  ctx.stroke();
+}
+
 function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, height: number, seed: number, P: Pal, tex: HTMLCanvasElement, snowCap?: Pal): void {
   const rng = makeRng(seed);
   const pts: { x: number; y: number }[] = [];
@@ -1010,20 +1153,7 @@ function range(ctx: Ctx, w: number, h: number, base: number, peaks: number, heig
   p.closePath();
   paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: base - height, y1: h, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 4, rimAlpha: 0.6 });
   if (snowCap) {
-    // thick snow on the upper slopes, ending in a soft scalloped line
-    ctx.save();
-    ctx.clip(p);
-    const cap = new Path2D();
-    cap.moveTo(0, -2);
-    for (let x = 0; x <= w; x += 8) {
-      const peakNear = pts.reduce((m, q) => Math.min(m, q.y + Math.abs(q.x - x) * 0.55), Infinity);
-      // each summit wears its own cap; the brown flanks show below it
-      cap.lineTo(x, peakNear + height * 0.2 + Math.sin(x * 0.05) * 10 + Math.sin(x * 0.013) * 14);
-    }
-    cap.lineTo(w, -2);
-    cap.closePath();
-    paintShape(ctx, cap, { top: snowCap.lit, bottom: snowCap.base, y0: base - height, y1: base - height * 0.4, tex, texAlpha: 0.15, rim: snowCap.dark, rimWidth: 3, rimAlpha: 0.35 });
-    ctx.restore();
+    craggySnowRange(ctx, w, h, pts, height, P, snowCap, tex, rng);
     return;
   }
   // shaded east flanks: each peak's right side falls into soft blue shadow

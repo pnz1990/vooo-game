@@ -158,7 +158,8 @@ export const THEMES: Record<ThemeId, Theme> = {
   marshmallow: {
     id: 'marshmallow',
     sky: ['#7aa8e0', '#c8dcf4', '#ffe4f0'],
-    celestial: { kind: 'sun', x: 0.7, y: 0.78, r: 34, color: '#fffaf0', glow: '#ffe8f4' },
+    // (a soft winter sun low over the peaks, as in the concept painting: not a blown-out disc)
+    celestial: { kind: 'sun', x: 0.22, y: 0.86, r: 20, color: '#fff6e0', glow: '#f0d8c8' },
     stars: 0,
     fog: '#c8dcf4',
     grass: ['#ffffff', '#f4dcec', '#b8b0dc'],
@@ -167,7 +168,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     platform: 'stone',
     lava: ['#ffffff', '#c8dcf4', '#7a90c8'],
     ambient: 'snow',
-    bloom: 0.4,
+    bloom: 0.3,
     exposure: 1.0,
     vignette: 0.35,
     accent: '#ff9ac8',
