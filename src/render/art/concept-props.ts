@@ -785,3 +785,102 @@ export function paintRopeBridge(w: number, seed: number): HTMLCanvasElement {
     }
   });
 }
+
+/**
+ * A geode set into the cavern rock, as in the Cotton Candy Caverns painting: a cracked-open
+ * nodule with a rind of warm stone, a ring of white quartz, then crystal teeth in its own
+ * colour (amethyst, citrine or aqua) pointing into a dark, glinting hollow. Canvas 84 x 64.
+ */
+export function paintGeode(variant: number): HTMLCanvasElement {
+  const KINDS = [
+    { lit: '#e8c0f8', mid: '#a870d8', dark: '#5a2a8a', glow: 'rgba(200,140,255,0.55)' },
+    { lit: '#fff0a0', mid: '#f0b040', dark: '#a86a18', glow: 'rgba(255,200,100,0.55)' },
+    { lit: '#d0f8f8', mid: '#60c0d0', dark: '#2a6a80', glow: 'rgba(120,230,255,0.55)' },
+  ];
+  const K = KINDS[((variant % 3) + 3) % 3];
+  return paintWorld(84, 64, (ctx) => {
+    const cx = 42;
+    const cy = 32;
+    const rng = (() => {
+      let s = 977 + variant * 131;
+      return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    })();
+    // a soft glow bleeding into the rock around it
+    const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, 40);
+    g.addColorStop(0, K.glow);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 84, 64);
+    const ring = (rx: number, ry: number, jag: number) => {
+      const p = new Path2D();
+      const n = 22;
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const r = 1 + (i % 2 ? -jag : jag * 0.3) * (0.6 + rng() * 0.4);
+        const x = cx + Math.cos(a) * rx * r;
+        const y = cy + Math.sin(a) * ry * r;
+        i ? p.lineTo(x, y) : p.moveTo(x, y);
+      }
+      p.closePath();
+      return p;
+    };
+    // the rind: warm stone, lit at the upper left
+    const rind = ring(30, 22, 0.04);
+    ctx.fillStyle = '#7a5a54';
+    ctx.fill(rind);
+    ctx.fillStyle = '#a8827a';
+    ctx.save();
+    ctx.clip(rind);
+    ctx.beginPath();
+    ctx.ellipse(cx - 6, cy - 5, 28, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#4a2e30';
+    ctx.lineWidth = 1.4;
+    ctx.stroke(rind);
+    // the quartz band
+    ctx.fillStyle = '#f4eef8';
+    ctx.fill(ring(25, 18, 0.06));
+    // the crystal teeth
+    const teeth = ring(21, 15, 0.2);
+    ctx.fillStyle = K.mid;
+    ctx.fill(teeth);
+    ctx.save();
+    ctx.clip(teeth);
+    ctx.fillStyle = K.lit;
+    ctx.beginPath();
+    ctx.ellipse(cx - 6, cy - 6, 16, 10, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // the dark hollow, and facets catching light around it
+    // (a long, ragged split, off-centre: never a round pupil)
+    ctx.save();
+    ctx.translate(3, 2);
+    ctx.fillStyle = K.dark;
+    ctx.fill(ring(13, 5, 0.45));
+    ctx.restore();
+    // more teeth, lit on their upper-left faces, crowding into the split
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rng() * 0.3;
+      const bx = cx + 3 + Math.cos(a) * 17;
+      const by = cy + 2 + Math.sin(a) * 11;
+      const tx = cx + 3 + Math.cos(a) * 8;
+      const ty = cy + 2 + Math.sin(a) * 3.5;
+      ctx.fillStyle = Math.cos(a) + Math.sin(a) < 0 ? K.lit : K.mid;
+      ctx.beginPath();
+      ctx.moveTo(bx - Math.sin(a) * 3, by + Math.cos(a) * 3);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(bx + Math.sin(a) * 3, by - Math.cos(a) * 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 5; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = 10 + rng() * 6;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7, 0.9 + rng() * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}

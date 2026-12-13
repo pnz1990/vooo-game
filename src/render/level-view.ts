@@ -2,7 +2,7 @@ import { brushLean, stepBrush, type Brush } from './brush';
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRopeBridge, paintRuneSeal, paintStoneLantern, paintWiltedLily } from './art/concept-props';
+import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintGeode, paintPlankPlatform, paintRopeBridge, paintRuneSeal, paintStoneLantern, paintWiltedLily } from './art/concept-props';
 import {
   paintBurrow,
   paintMushroom,
@@ -365,6 +365,28 @@ export class LevelView {
       );
       body.position.z = floating ? 0.3 : 0;
       g.add(body);
+      // the Cotton Candy Caverns: geodes set into the rock beneath the path, as in the concept painting
+      if (t.id === 'caverns') {
+        const x0 = pts[0][0];
+        const x1 = pts[pts.length - 1][0];
+        for (let x = x0 + 260 + ((li * 137) % 300); x < x1 - 160; x += 700) {
+          let y = pts[0][1];
+          for (let i = 1; i < pts.length; i++)
+            if (pts[i][0] >= x) {
+              const [ax, ay] = pts[i - 1];
+              const [bx, by] = pts[i];
+              y = ay + (by - ay) * ((x - ax) / Math.max(1, bx - ax));
+              break;
+            }
+          const k = Math.abs(Math.round(x / 700)) % 3;
+          const below = floating ? 46 : 58 + ((k * 37 + li * 11) % 36);
+          if (floating && y - land.bottom! < 110) continue;
+          const sz = 0.85 + ((k * 29 + li) % 5) * 0.1;
+          const geo = new Sprite2D(this.cache.get(`geode-${k}`, () => paintGeode(k)), 84 * sz, 64 * sz);
+          geo.position.set(x, y - below, floating ? 0.32 : 0.02);
+          g.add(geo);
+        }
+      }
       if (floating && painted && !factory && ((roof && t.id !== 'ridge') || !rockPal)) {
         // the craggy underside of a cave roof, with roots hanging into the space below
         const w = pts[pts.length - 1][0] - pts[0][0];
