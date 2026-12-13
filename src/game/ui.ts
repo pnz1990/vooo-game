@@ -102,7 +102,9 @@ export class UI {
     const mid = h('div', 'hud-mid');
     this.levelName = h('div', 'hud-level');
     this.score = h('div', 'hud-score', '0');
-    mid.append(this.levelName, this.score);
+    const scoreRow = h('div', 'hud-score-row', '<span class="flourish l"></span>');
+    scoreRow.append(this.score, h('span', 'flourish r'));
+    mid.append(this.levelName, scoreRow);
     const right = h('div', 'hud-right');
     this.time = h('div', 'pill time', '0:00');
     const pauseBtn = h('button', 'pause-btn', '<span></span><span></span>');
@@ -622,7 +624,7 @@ export class UI {
 
   showBanner(lvl: LevelDef): void {
     const b = this.banner;
-    b.innerHTML = `<div class="b-num">Level ${lvl.id}</div><div class="b-name">${lvl.name}</div><div class="b-sub">${lvl.subtitle}</div>`;
+    b.innerHTML = `<div class="b-num">Level ${lvl.id}</div><div class="b-name">${lvl.name}</div><div class="b-sub">${lvl.subtitle}</div><div class="b-orn"></div>`;
     b.classList.remove('hidden', 'go', 'region');
     void b.offsetWidth;
     b.classList.add('go');
@@ -633,7 +635,7 @@ export class UI {
   /** A region's name as Vooo walks into it: smaller than the level's own card. */
   regionBanner(name: string, sub?: string): void {
     const b = this.banner;
-    b.innerHTML = `<div class="b-num"><span class="b-rule"></span>${name}<span class="b-rule"></span></div>${sub ? `<div class="b-sub">${sub}</div>` : ''}`;
+    b.innerHTML = `<div class="b-num">~ ${name} ~</div>${sub ? `<div class="b-sub">${sub}</div>` : ''}<div class="b-orn"></div>`;
     b.classList.remove('hidden', 'go', 'region');
     b.classList.add('region');
     void b.offsetWidth;

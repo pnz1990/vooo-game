@@ -918,18 +918,19 @@ export function paintHudHeart(full: boolean): HTMLCanvasElement {
   return paintWorld(32, 30, (ctx) => {
     heartPath(ctx, 16, 2.4, 27);
     if (full) {
+      // a deep crimson in cel steps (lit upper left, shade lower right) with a coloured, not black, edge
       fillOutline(
         ctx,
         radial(ctx, 10.5, 9, 1, 24, [
-          [0, '#ffc2cb'],
-          [0.35, '#ff4d6d'],
-          [0.8, '#d01842'],
-          [1, '#8e0a2a'],
+          [0, '#ff8f93'],
+          [0.3, '#ec3343'],
+          [0.72, '#cc1a30'],
+          [1, '#93101f'],
         ]),
-        OUTLINE,
-        2.2,
+        '#5e0a16',
+        2,
       );
-      gloss(ctx, 10, 9, 4.6, 2.8, -0.6, 0.85);
+      gloss(ctx, 10, 9, 4.6, 2.8, -0.6, 0.9);
       ellipse(ctx, 21.5, 17.5, 1.6, 1.6);
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fill();
