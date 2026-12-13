@@ -172,7 +172,7 @@ export function level6() {
   chestAt(35600, { coins: 20 });
 
   // ================================================================== D. The Throne Caverns (38500 - 50000)
-  b.region(38500, 'The Throne Caverns');
+  b.region(38500, 'The Throne Caverns', 'Five silver notes, one song, open the Throne Door');
   flat(40200);
   pit(40460, 0);
   flat(42000);
@@ -204,6 +204,18 @@ export function level6() {
   foe(46200);
   foe(47200, undefined, 1);
   b.heart(46800, 120);
+  // the Hall of Echoes: five silver notes are one song, opening the Throne Door. Once the first
+  // rings, each next one must follow within a few seconds or the song fades and all come back:
+  // one on the path, three up a stair of crystal shelves, the last a leap from the floor
+  const throneDoor = b.gate(47900, 0, 60, 380);
+  b.plat(46250, 200, 120);
+  b.plat(46520, 400, 120);
+  b.plat(46790, 600, 120);
+  b.note(46000, 60, throneDoor);
+  b.note(46310, 290, throneDoor);
+  b.note(46580, 490, throneDoor);
+  b.note(46850, 690, throneDoor);
+  b.note(47500, 220, throneDoor);
   b.sign(48100, 'boss');
   b.arena(48500, 49500);
   b.boss({ kind: 'floof', name: 'Sir Floofalot', x: 49200, hp: 6, speedScale: 1.1 });
@@ -250,7 +262,15 @@ export function level6() {
   walk(31650, 33000, undefined, 6);
   to(33000, 1400, 6);
   to(33300, 1500, 6);
-  walk(33400, 50000, undefined, 6);
+  walk(33400, 46050, undefined, 6);
+  // (each silver note taken counts as a seal: up the shelves note by note, then the leap, then
+  // through the door once all five are sung)
+  to(46310, 250, 7);
+  to(46580, 450, 8);
+  to(46850, 650, 9);
+  to(47200, 0, 10);
+  to(47500, 120, 10);
+  walk(47600, 50000, undefined, 11);
   void [crystalA, crystalB, crystalC];
   k.finishGuided(50000);
   // a briar cage beside the path: a heart chest only the Thorn Sword opens

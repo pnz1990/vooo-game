@@ -258,6 +258,9 @@ export interface LevelDef {
   /** cold torches (x the middle, y the base): touched with a carried ember they light, and each is
    * one seal of its gates, as a seed switch is */
   torches?: { id: number; x: number; y: number; gates: number[] }[];
+  /** silver notes (x, y the middle): one phrase. Once the first is taken the rest must follow
+   * quickly (NOTE.gap seconds between notes) or all of them fade back; the last opens its gates */
+  notes?: { id: number; x: number; y: number; gates: number[] }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -512,6 +515,10 @@ export interface WorldState {
   eyes: number[];
   /** per cold torch: lit yet? */
   torchesLit: boolean[];
+  /** per silver note: taken (in the phrase being played now)? */
+  notesTaken: boolean[];
+  /** seconds left to take the next silver note before the phrase fades (0: no phrase going) */
+  noteTime: number;
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -562,6 +569,8 @@ export type SimEvent =
   | { t: 'stoneHome'; x: number; y: number }
   | { t: 'eyeOpen'; x: number; y: number; id: number }
   | { t: 'torchLit'; x: number; y: number; id: number }
+  | { t: 'noteTaken'; x: number; y: number; n: number; of: number }
+  | { t: 'notesFade'; x: number; y: number }
   | { t: 'valveTurn'; x: number; y: number; side: number }
   | { t: 'bossVanish'; id: number; x: number; y: number; toX: number }
   | { t: 'eyeShut'; x: number; y: number; id: number }

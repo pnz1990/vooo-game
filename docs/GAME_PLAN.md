@@ -131,7 +131,9 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
    must both be awake at once), levers and plates (4, done: the basement's third fuse is a heavy
    socket only the freight crate pushed along its rails presses), cold torches (5, done: three
    torches in the Sunken Temple seal the Sanctum and are lit by carrying an ember from a brazier),
-   notes and sliding blocks (6), the trail and the hen (7, the hen done: a round hen on a crag by
+   silver notes (6, done: in the Hall of Echoes five silver notes are one song; once the first
+   rings, each next one must follow within 8 seconds or the song fades and all come back, and the
+   fifth opens the Throne Door), the trail and the hen (7, the hen done: a round hen on a crag by
    the cable car glides Vooo out to a heart chest no jump reaches; src/sim/hen.ts), carried weights
    and valves (8), true sight (9). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
 5. Distinct guardians and the difficulty curve (done for the first four, tests/unit/guardians.test.ts):

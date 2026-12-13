@@ -14,6 +14,7 @@ import {
   paintBrazier,
   paintEye,
   paintEyePost,
+  paintSilverNote,
   paintCrate,
   paintFlame,
   paintHeavyStone,
@@ -24,7 +25,7 @@ import {
   steelShutter,
 } from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
-import { BRAZIER, WEB_BURN_TIME } from '../sim/temple';
+import { BRAZIER, NOTE, WEB_BURN_TIME } from '../sim/temple';
 import { paintSeaClouds, paintSurface, paintSurfaceSky } from './art/sea';
 import { splitRuns } from './polyline';
 import { earthGeometry, factoryMaterial, ribbonGeometry, rockMaterial, type RockPalette } from './rock';
@@ -181,11 +182,13 @@ export class LevelView {
   private stoneViews: Sprite2D[] = [];
   private tangleViews: Sprite2D[] = [];
   /** eye switches: the carving, its glow, and the ring of lights that counts its time down */
+  /** silver notes: the note and its glow, hidden once taken */
+  private noteViews: { s: Sprite2D; glow: Sprite2D; x: number; y: number }[] = [];
   private eyeViews: { s: Sprite2D; glow: Sprite2D; dots: Sprite2D[]; x: number; y: number; time: number }[] = [];
   private eyeTex: { awake: THREE.Texture; asleep: THREE.Texture } | null = null;
   /** cold torches: the stand (cold, then lit), and the flame and glow that show once lit */
   private torchViews: { s: Sprite2D; flame: Sprite2D; glow: Sprite2D; lit: THREE.Texture; t: number }[] = [];
-  private gateViews: { s: Sprite2D; y: number; h: number; shown: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number }[] }[] = [];
+  private gateViews: { s: Sprite2D; y: number; h: number; shown: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number; note?: number }[] }[] = [];
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
   private surface: { s: Sprite2D; x: number }[] = [];
@@ -845,15 +848,18 @@ export class LevelView {
       g.add(s);
       // a lamp on the gate for each of its seals, lit as each is broken, so a gate shows how many
       // seals it has and how many are left
-      const seals: { sw: number; bell: number; torch: number; eye: number }[] = [];
+      const seals: { sw: number; bell: number; torch: number; eye: number; note?: number }[] = [];
       level.switches.forEach((sw, si) => sw.gates.includes(gi) && seals.push({ sw: si, bell: -1, torch: -1, eye: -1 }));
       level.bells.forEach((bl, bi) => bl.gates?.includes(gi) && seals.push({ sw: -1, bell: bi, torch: -1, eye: -1 }));
       level.torches?.forEach((tc, ti) => tc.gates.includes(gi) && seals.push({ sw: -1, bell: -1, torch: ti, eye: -1 }));
       // (an eye's gate shows a cyan lamp for each eye that watches it, lit while that eye is awake)
       level.eyes?.forEach((ey, ei) => ey.gate === gi && seals.push({ sw: -1, bell: -1, torch: -1, eye: ei }));
+      level.notes?.forEach((nt, ni) => nt.gates.includes(gi) && seals.push({ sw: -1, bell: -1, torch: -1, eye: -1, note: ni }));
       const lamps = seals.map((sl, k) => {
-        const lx = d.x + d.w / 2 + (k - (seals.length - 1) / 2) * 24;
-        const ly = d.y + Math.min(d.h - 24, d.h * 0.5 + Math.min(d.w * 0.3, 22) + 22);
+        // (more seals than fit across a door: a column of lamps down its face instead)
+        const column = seals.length > 3 && d.h > seals.length * 26 + 40;
+        const lx = column ? d.x + d.w / 2 : d.x + d.w / 2 + (k - (seals.length - 1) / 2) * 24;
+        const ly = column ? d.y + d.h - 40 - k * 26 : d.y + Math.min(d.h - 24, d.h * 0.5 + Math.min(d.w * 0.3, 22) + 22);
         const socket = new Sprite2D(socketTex, 20, 20, {});
         socket.position.set(lx, ly, -0.16);
         g.add(socket);
@@ -896,6 +902,14 @@ export class LevelView {
         }
         this.eyeViews.push({ s, glow, dots, x: d.x, y: d.y, time: d.time });
       }
+    }
+    for (const d of level.notes ?? []) {
+      const glow = new Sprite2D(this.glowTex, 150, 150, { additive: true, color: new THREE.Color('#c8e0ff') });
+      glow.position.set(d.x, d.y, -0.13);
+      const s = new Sprite2D(this.cache.get('silver-note', paintSilverNote), 48, 60, {});
+      s.position.set(d.x, d.y, -0.12);
+      g.add(glow, s);
+      this.noteViews.push({ s, glow, x: d.x, y: d.y });
     }
 
     const springUp = this.cache.get('spring-up', () => paintSpring(false));
@@ -1471,6 +1485,18 @@ export class LevelView {
       // briars stir a little
       v.rotation.z = Math.sin(time * 1.3 + i * 2) * 0.012;
     });
+    this.noteViews.forEach((v, i) => {
+      const taken = !!s.notesTaken[i];
+      v.s.visible = v.glow.visible = !taken;
+      if (taken) return;
+      // while the song is going the notes still to take quiver, quicker as its time runs out
+      const going = s.noteTime > 0;
+      const rate = going ? 6 + (1 - s.noteTime / NOTE.gap) * 14 : 2.2;
+      v.s.position.y = v.y + Math.sin(time * 2 + i) * 6;
+      v.s.rotation.z = Math.sin(time * rate + i) * (going ? 0.18 : 0.08);
+      v.glow.position.y = v.s.position.y;
+      v.glow.opacity = going ? 0.7 + 0.3 * Math.sin(time * rate) : 0.35 + 0.1 * Math.sin(time * 2 + i);
+    });
     this.eyeViews.forEach((v, i) => {
       const left = s.eyes[i];
       const awake = left > 0;
@@ -1497,7 +1523,7 @@ export class LevelView {
       v.s.userData.shake = shake;
       v.s.visible = u < 1 && v.h > 0;
       for (const l of v.lamps) {
-        const lit = l.sw >= 0 ? s.switchesOn[l.sw] : l.torch >= 0 ? s.torchesLit[l.torch] : l.eye >= 0 ? s.eyes[l.eye] > 0 : s.bells[l.bell].rung;
+        const lit = l.sw >= 0 ? s.switchesOn[l.sw] : l.torch >= 0 ? s.torchesLit[l.torch] : l.eye >= 0 ? s.eyes[l.eye] > 0 : l.note !== undefined ? s.notesTaken[l.note] : s.bells[l.bell].rung;
         l.s.position.set(l.x + shake, l.y - u * u * (v.h + 20), -0.15);
         l.socket.position.set(l.x + shake, l.y - u * u * (v.h + 20), -0.16);
         l.s.visible = u < 1 && lit;

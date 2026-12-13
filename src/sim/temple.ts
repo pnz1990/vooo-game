@@ -15,6 +15,8 @@ export const STONE = { size: 76, speed: 130, gravity: 2400 } as const;
 export const WEB_BURN_TIME = 0.6;
 /** an eye switch, as a pebble target */
 export const EYE = { r: 30 } as const;
+/** a silver note: how near Vooo must come, and how long the phrase waits for the next one */
+export const NOTE = { r: 34, gap: 8 } as const;
 
 export function initTemple(level: World['level']) {
   return {
@@ -23,6 +25,8 @@ export function initTemple(level: World['level']) {
     stones: (level.stones ?? []).map((d) => ({ x: d.x, y: d.y, vy: 0, pushing: 0 })),
     eyes: (level.eyes ?? []).map(() => 0),
     torchesLit: (level.torches ?? []).map(() => false),
+    notesTaken: (level.notes ?? []).map(() => false),
+    noteTime: 0,
   };
 }
 
@@ -70,6 +74,31 @@ export function updateTemple(w: World, input: InputFrame): void {
       w.emit({ t: 'torchLit', x: t.x, y: t.y + TORCH.h, id: t.id });
       breakSeals(w, t.gates, t.x, t.y + TORCH.h);
     });
+  }
+  // ---- silver notes: one phrase, taken quickly one after another
+  if (level.notes?.length) {
+    if (p.mode === 'play') {
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      level.notes.forEach((d, i) => {
+        if (s.notesTaken[i] || Math.abs(cx - d.x) > NOTE.r + p.w / 2 || Math.abs(cy - d.y) > NOTE.r + p.h / 2) return;
+        s.notesTaken[i] = true;
+        let n = 0;
+        for (const t of s.notesTaken) if (t) n++;
+        const of = s.notesTaken.length;
+        s.noteTime = n < of ? NOTE.gap : 0;
+        w.emit({ t: 'noteTaken', x: d.x, y: d.y, n, of });
+        if (n === of) breakSeals(w, d.gates, d.x, d.y);
+      });
+    }
+    if (s.noteTime > 0) {
+      s.noteTime = Math.max(0, s.noteTime - DT);
+      if (s.noteTime === 0) {
+        // too slow: the phrase fades and every note comes back
+        s.notesTaken.fill(false);
+        w.emit({ t: 'notesFade', x: p.x + p.w / 2, y: p.y + p.h });
+      }
+    }
   }
   if (s.ember > 0) {
     s.ember = p.swimming || p.mode !== 'play' ? 0 : Math.max(0, s.ember - DT);

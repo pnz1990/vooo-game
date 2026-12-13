@@ -170,6 +170,11 @@ for (const level of allLevels()) {
           what: "star seed",
           stand: false,
         })),
+        ...(level.notes ?? []).map((c) => ({
+          ...c,
+          what: "silver note",
+          stand: false,
+        })),
         ...(level.memories ?? []).map((c) => ({
           ...c,
           what: "memory",

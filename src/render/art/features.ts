@@ -1250,3 +1250,33 @@ export function paintEyePost(h: number): HTMLCanvasElement {
     cel(ctx, foot, 18, h - 7, 16, STONE, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.5, seed: 43 });
   });
 }
+
+/** A silver note: a bright eighth note in polished silver, with a pale blue sheen. 64 x 80. */
+export function paintSilverNote(): HTMLCanvasElement {
+  return paintWorld(64, 80, (ctx) => {
+    const silver = ctx.createLinearGradient(10, 10, 54, 74);
+    silver.addColorStop(0, '#ffffff');
+    silver.addColorStop(0.35, '#d8e4f4');
+    silver.addColorStop(0.7, '#9aa8c4');
+    silver.addColorStop(1, '#eef4ff');
+    ctx.lineJoin = 'round';
+    // the stem and its flag
+    const shape = new Path2D();
+    shape.moveTo(34, 60);
+    shape.lineTo(34, 10);
+    shape.lineTo(42, 8);
+    shape.bezierCurveTo(46, 20, 58, 24, 56, 40);
+    shape.bezierCurveTo(54, 32, 48, 26, 42, 25);
+    shape.lineTo(42, 60);
+    shape.closePath();
+    // the head, tilted
+    shape.ellipse(26, 62, 15, 11, -0.45, 0, Math.PI * 2);
+    ctx.fillStyle = silver;
+    ctx.fill(shape);
+    ctx.strokeStyle = '#3a3a66';
+    ctx.lineWidth = 3;
+    ctx.stroke(shape);
+    glint(ctx, 21, 58, 4, 2.5);
+    glint(ctx, 37, 16, 2, 4);
+  });
+}

@@ -274,6 +274,8 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     s.switchesOn.forEach((on) => on && n++);
     level.bells.forEach((b, i) => b.gates && s.bells[i].rung && n++);
     s.torchesLit.forEach((lit) => lit && n++);
+    // (each silver note of the phrase counts: they are taken one by one)
+    s.notesTaken.forEach((t) => t && n++);
     return n;
   }
 
@@ -404,6 +406,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     // a carried flame, lit torches and where the push weights stand all change what comes next
     if (s.ember > 0) k += `E${Math.ceil(s.ember)}`;
     for (const lit of s.torchesLit) k += lit ? 'T' : 't';
+    for (const t of s.notesTaken) k += t ? 'N' : 'n';
     for (const st of s.stones) k += `S${Math.round(st.x / 6)}`;
     return k;
   }

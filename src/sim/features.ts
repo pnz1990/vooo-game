@@ -118,6 +118,9 @@ export function breakSeals(w: World, gates: number[], x: number, y: number): voi
     w.level.torches?.forEach((t, i) => {
       if (t.gates.includes(gi) && !s.torchesLit[i]) left++;
     });
+    w.level.notes?.forEach((t, i) => {
+      if (t.gates.includes(gi) && !s.notesTaken[i]) left++;
+    });
     if (left > 0) {
       w.emit({ t: 'seal', left, x, y });
       continue;

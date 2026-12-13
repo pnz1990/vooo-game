@@ -9,7 +9,7 @@ export type Sfx =
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
-  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick';
+  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote';
 
 export interface PlayOpts {
   pan?: number;
@@ -606,6 +606,15 @@ export const RECIPES: Record<Sfx, Recipe> = {
     play(v, p) {
       // it falls asleep: a falling sigh
       tone(v, { dur: 0.45, f: 520 * p, f1: 200 * p, type: 'triangle', gain: 0.14, a: 0.02 });
+    },
+  },
+  silverNote: {
+    gain: 0.9, gap: 0.05,
+    play(v, p) {
+      // a silver note: a glassy bell, its pitch the note's place in the song
+      tone(v, { dur: 0.9, f: 784 * p, type: 'sine', gain: 0.16, a: 0.004 });
+      tone(v, { dur: 0.5, f: 784 * 2.01 * p, type: 'sine', gain: 0.06, a: 0.004 });
+      tone(v, { dur: 0.25, f: 784 * 3.02 * p, type: 'triangle', gain: 0.03, a: 0.002 });
     },
   },
   tick: {

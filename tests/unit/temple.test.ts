@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel } from '../../src/sim/levels';
 import { World } from '../../src/sim/world';
-import { EMBER, STONE } from '../../src/sim/temple';
+import { EMBER, NOTE, STONE } from '../../src/sim/temple';
 import { flatLevel, input, run } from '../helpers/flat';
 
 const right = input({ right: true });
@@ -288,6 +288,63 @@ describe('cold torches (Grape Jungle, the Sunken Temple)', () => {
         // at a run, with half the ember's time to spare for the climb
         expect(near / 275, `level ${id} torch at ${t.x}`).toBeLessThan(EMBER.time / 2);
       }
+    }
+  });
+});
+
+describe('silver notes (Cotton Candy Caverns, the Hall of Echoes)', () => {
+  const take = (w: World, i: number) => {
+    const d = w.level.notes![i];
+    const p = w.s.player;
+    p.x = d.x - p.w / 2;
+    p.y = d.y - p.h / 2;
+    p.vx = 0;
+    p.vy = 0;
+    p.invuln = 99;
+    return hold(w, 2, input());
+  };
+
+  test('five notes are one song: the Throne Door opens with the fifth, not before', () => {
+    const level = getLevel(6);
+    expect(level.notes?.length).toBe(5);
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const gate = level.notes![0].gates[0];
+    for (let i = 0; i < 5; i++) {
+      const ev = take(w, i);
+      expect(ev).toContain('noteTaken');
+      expect(w.s.notesTaken[i]).toBe(true);
+      expect(w.s.stoneGatesT[gate] >= 0, `after note ${i + 1}`).toBe(i === 4);
+      run(w, 60 * 3, input()); // a few seconds between notes is fine
+    }
+    // a finished song stays finished
+    run(w, 60 * (NOTE.gap + 2), input());
+    expect(w.s.notesTaken.every(Boolean)).toBe(true);
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(true);
+  });
+
+  test('too slow to the next note: the song fades, every note comes back, and the door stays shut', () => {
+    const w = new World(getLevel(6));
+    w.s.enemies.length = 0;
+    const gate = w.level.notes![0].gates[0];
+    take(w, 0);
+    take(w, 1);
+    expect(w.s.noteTime).toBeGreaterThan(0);
+    // dawdling back on the floor, away from every note
+    w.s.player.x = w.level.notes![0].x - 400;
+    w.s.player.y = 0;
+    const ev = hold(w, Math.ceil(60 * NOTE.gap) + 5, input());
+    expect(ev).toContain('notesFade');
+    expect(w.s.notesTaken.some(Boolean)).toBe(false);
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(false);
+  });
+
+  test('a running Vooo can go from each note to the next well inside the time', () => {
+    const notes = getLevel(6).notes!;
+    for (let i = 1; i < notes.length; i++) {
+      const d = Math.hypot(notes[i].x - notes[i - 1].x, notes[i].y - notes[i - 1].y);
+      // at a run, with half the time to spare for jumps and enemies
+      expect(d / 275, `note ${i} to ${i + 1}`).toBeLessThan(NOTE.gap / 2);
     }
   });
 });

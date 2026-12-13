@@ -354,6 +354,12 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A silver note at (x, y): all of a level's notes are one phrase, opening the given gates. */
+  note(x: number, y: number, ...gates: number[]): this {
+    (this.def.notes ??= []).push({ id: this.nextId++, x, y, gates });
+    return this;
+  }
+
   /** A heavy stone with its left edge at x on the ground at y, pushed only between left edges x0 and x1. */
   stone(x: number, y: number, x0: number, x1: number): void {
     (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });

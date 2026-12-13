@@ -346,6 +346,13 @@ export class Fx {
         this.ring(e.x, e.y + 64, '#a0e0ff', 140, 0.5, 1.6);
         this.addShake(0.2);
         break;
+      case 'noteTaken':
+        this.ring(e.x, e.y, '#dce8ff', e.n === e.of ? 260 : 140, 0.5, 1.6);
+        this.stars(e.x, e.y, e.n === e.of ? 16 : 8, 220, '#f4f8ff');
+        break;
+      case 'notesFade':
+        this.puffs(e.x, e.y + 40, 6, 20, '#c8d0e8', 16);
+        break;
       case 'eyeOpen':
         this.ring(e.x, e.y, '#70f8e8', 180, 0.6, 1.8);
         this.stars(e.x, e.y, 10, 240, '#c8fff4');
