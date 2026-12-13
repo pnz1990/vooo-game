@@ -20,6 +20,9 @@ export const NOTE = { r: 34, gap: 8 } as const;
 /** an iron anchor on its rack, and what carrying one does under water */
 export const ANCHOR = { w: 56, h: 64, stroke: 0.4, maxRise: 170, sink: 1.7, maxSink: 300 } as const;
 
+/** a Truth Pearl: how near to touch it, and how long its sight lasts */
+export const PEARL = { w: 70, h: 70, time: 16 } as const;
+
 /** Is Vooo carrying an anchor? */
 export function carryingAnchor(s: { anchors: { held: boolean }[] }): boolean {
   for (const a of s.anchors) if (a.held) return true;
@@ -36,6 +39,7 @@ export function initTemple(level: World['level']) {
     notesTaken: (level.notes ?? []).map(() => false),
     noteTime: 0,
     anchors: (level.anchors ?? []).map((d) => ({ x: d.x, y: d.y, held: false, placed: false })),
+    sight: 0,
   };
 }
 
@@ -121,6 +125,20 @@ export function updateTemple(w: World, input: InputFrame): void {
         w.emit({ t: 'anchorTake', x: d.x, y: d.y });
       }
     });
+  }
+  // ---- Truth Pearls: touched, they lend true sight for a while
+  if (level.pearls?.length) {
+    if (p.mode === 'play') {
+      for (const d of level.pearls) {
+        if (!overlaps(p, { x: d.x - PEARL.w / 2, y: d.y, w: PEARL.w, h: PEARL.h })) continue;
+        if (s.sight < PEARL.time - 1) w.emit({ t: 'sightOn', x: d.x, y: d.y + PEARL.h / 2 });
+        s.sight = PEARL.time;
+      }
+    }
+    if (s.sight > 0) {
+      s.sight = Math.max(0, s.sight - DT);
+      if (s.sight === 0) w.emit({ t: 'sightOff' });
+    }
   }
   // ---- silver notes: one phrase, taken quickly one after another
   if (level.notes?.length) {

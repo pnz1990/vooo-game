@@ -366,6 +366,24 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A rock that is solid but unseen (true sight shows it): (x, y) its bottom left corner. */
+  ghostRock(x: number, y: number, w: number, h: number): this {
+    this.collider('rock', x, y, w, h).ghost = true;
+    return this;
+  }
+
+  /** A wall that is only painted there (no collider): true sight shows it for the sham it is. */
+  falseWall(x: number, y: number, w: number, h: number): this {
+    (this.def.falseWalls ??= []).push({ x, y, w, h });
+    return this;
+  }
+
+  /** A Truth Pearl in its clam at (x, y): touching it lends true sight for a while. */
+  pearl(x: number, y: number): this {
+    (this.def.pearls ??= []).push({ id: this.nextId++, x, y });
+    return this;
+  }
+
   /** A heavy stone with its left edge at x on the ground at y, pushed only between left edges x0 and x1. */
   stone(x: number, y: number, x0: number, x1: number): void {
     (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });

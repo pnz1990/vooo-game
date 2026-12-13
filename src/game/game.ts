@@ -393,6 +393,7 @@ export class Game {
       this.heavyHinted = false;
       this.webHinted = false;
       this.torchHinted = false;
+      this.ghostHinted = false;
       this.eyeHinted = false;
       this.eyeTick = 0;
       this.screenStack = [];
@@ -858,6 +859,14 @@ export class Game {
           else this.ui.toast(`Silver note ${e.n} of ${e.of}`);
           break;
         }
+        case 'sightOn':
+          this.sfx('eyeOpen', { pan: pan(e.x), pitch: 0.75 });
+          this.sfx('itemGet', { pan: pan(e.x), volume: 0.6 });
+          this.ui.toast('The Truth Pearl! For a while Vooo sees what the dark hides, and what is not there at all.');
+          break;
+        case 'sightOff':
+          this.sfx('eyeShut', { pitch: 0.8 });
+          break;
         case 'anchorTake':
           this.sfx('thud', { pan: pan(e.x), pitch: 0.8 });
           this.ui.toast('An iron anchor! Heavy as a rock: in the water, down Vooo sinks with it.');
@@ -938,6 +947,15 @@ export class Game {
         x = d.x;
       }
     });
+    // (the last seconds of true sight tick too, as do a silver song's)
+    if (s.sight > 0 && s.sight < 4 && s.sight < left) {
+      left = s.sight;
+      x = this.world.s.player.x;
+    }
+    if (s.noteTime > 0 && s.noteTime < 4 && s.noteTime < left) {
+      left = s.noteTime;
+      x = this.world.s.player.x;
+    }
     if (left === Infinity) {
       this.eyeTick = 0;
       return;
@@ -975,6 +993,7 @@ export class Game {
   private eyeTick = 0;
   private webHinted = false;
   private torchHinted = false;
+  private ghostHinted = false;
 
   private stepWorld(input: InputFrame): void {
     this.renderer.interp.capture(this.world);
@@ -1006,6 +1025,15 @@ export class Game {
       if (torch) {
         this.torchHinted = true;
         this.ui.toast('A cold torch. Carry it a flame from a brazier to light it.');
+      }
+    }
+    // bumping into a rock no eye can see: say so, and where sight is to be had
+    if (!this.ghostHinted && this.world.s.sight <= 0 && this.world.level.pearls?.length) {
+      const p = this.world.s.player;
+      const near = this.world.level.colliders.some((c) => c.ghost && p.x < c.x + c.w + 4 && p.x + p.w > c.x - 4 && p.y < c.y + c.h + 4 && p.y + p.h > c.y - 4);
+      if (near) {
+        this.ghostHinted = true;
+        this.ui.toast('Something unseen is in the way... the Truth Pearl by the cave door would show it.');
       }
     }
     // entering a new region of the level for the first time: its title card

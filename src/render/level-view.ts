@@ -15,6 +15,9 @@ import {
   paintEye,
   paintEyePost,
   paintSilverNote,
+  paintPearlClam,
+  paintDeepRock,
+  paintDeepRim,
   paintCrate,
   paintFlame,
   paintHeavyStone,
@@ -186,6 +189,10 @@ export class LevelView {
   /** eye switches: the carving, its glow, and the ring of lights that counts its time down */
   /** silver notes: the note and its glow, hidden once taken */
   /** iron anchors: the rack (static) and the anchor, on it, carried, or set on a plate */
+  /** true sight: unseen rocks (shown by it), false walls (seen through by it), the pearls' glow */
+  private ghostViews: { fill: Sprite2D; rim: Sprite2D }[] = [];
+  private falseViews: { fill: Sprite2D; rim: Sprite2D }[] = [];
+  private pearlGlows: Sprite2D[] = [];
   private anchorViews: { anchor: Sprite2D; glow: Sprite2D }[] = [];
   private noteViews: { s: Sprite2D; glow: Sprite2D; x: number; y: number }[] = [];
   private eyeViews: { s: Sprite2D; glow: Sprite2D; dots: Sprite2D[]; x: number; y: number; time: number }[] = [];
@@ -556,7 +563,7 @@ export class LevelView {
 
     // rocks
     level.colliders.forEach((c, i) => {
-      if (c.kind !== 'rock') return;
+      if (c.kind !== 'rock' || c.ghost) return;
       // a rock hanging above the ground is a cave roof or overhang, drawn with a craggy underside
       if (c.y > 10 && painted) {
         const oh = canvasTexture(paintedOverhang(t.id, c.w, c.h, level.seed + i * 31));
@@ -906,6 +913,27 @@ export class LevelView {
         }
         this.eyeViews.push({ s, glow, dots, x: d.x, y: d.y, time: d.time });
       }
+    }
+    // (walls of the deep: a dark fill, and a glowing rim drawn additively so they show in the dark)
+    const deepWall = (x: number, y: number, w: number, h: number, seed: number) => {
+      const fill = new Sprite2D(canvasTexture(paintDeepRock(w, h, seed)), w + 24, h + 24, { pivot: [0.5, 0] });
+      const rim = new Sprite2D(canvasTexture(paintDeepRim(w, h, seed)), w + 24, h + 24, { pivot: [0.5, 0], additive: true });
+      fill.position.set(x + w / 2, y - 12, 1.13);
+      rim.position.set(x + w / 2, y - 12, 1.14);
+      g.add(fill, rim);
+      return { fill, rim };
+    };
+    level.colliders.forEach((c, i) => {
+      if (c.ghost) this.ghostViews.push(deepWall(c.x, c.y, c.w, c.h, i + 3));
+    });
+    (level.falseWalls ?? []).forEach((f, i) => this.falseViews.push(deepWall(f.x, f.y, f.w, f.h, i + 11)));
+    for (const d of level.pearls ?? []) {
+      const glow = new Sprite2D(this.glowTex, 200, 200, { additive: true, color: new THREE.Color('#fff0c0') });
+      glow.position.set(d.x, d.y + 42, 1.12);
+      const clam = new Sprite2D(this.cache.get('pearl-clam', paintPearlClam), 90, 76, { pivot: [0.5, 0] });
+      clam.position.set(d.x, d.y - 4, 1.15);
+      g.add(glow, clam);
+      this.pearlGlows.push(glow);
     }
     for (const d of level.anchors ?? []) {
       const rack = new Sprite2D(this.cache.get('anchor-rack', paintAnchorRack), 80, 86, { pivot: [0.5, 0] });
@@ -1497,6 +1525,19 @@ export class LevelView {
       // briars stir a little
       v.rotation.z = Math.sin(time * 1.3 + i * 2) * 0.012;
     });
+    // true sight: the unseen rocks shimmer in, the false walls fade (flickering as it runs out)
+    const sight = s.sight > 0 ? Math.min(1, s.sight * 2) * (s.sight < 3 ? 0.6 + 0.4 * Math.sin(time * 14) : 1) : 0;
+    for (const v of this.ghostViews) {
+      // unseen but for the faintest ripple; with true sight, there
+      v.fill.opacity = 0.9 * sight;
+      v.rim.opacity = sight > 0 ? sight : 0.05 + 0.04 * Math.sin(time * 1.7 + v.rim.position.x * 0.01);
+    }
+    for (const v of this.falseViews) {
+      // a solid-looking wall; with true sight, a dashed ghost of one
+      v.fill.opacity = 1 - 0.85 * sight;
+      v.rim.opacity = 0.8 - 0.5 * sight + (sight > 0 ? 0.2 * Math.sin(time * 10) : 0);
+    }
+    this.pearlGlows.forEach((gl, i) => (gl.opacity = 0.45 + 0.2 * Math.sin(time * 2.4 + i) + 0.3 * sight));
     this.anchorViews.forEach((v, i) => {
       const a = s.anchors[i];
       const d = this.level.anchors![i];

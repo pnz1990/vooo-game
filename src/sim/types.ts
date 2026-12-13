@@ -48,6 +48,8 @@ export interface Collider extends Rect {
   land?: boolean;
   /** A land with a flat underside at y (a cave roof or floating island), not ground to the depths. */
   floating?: boolean;
+  /** Solid, but unseen: shown only while a Truth Pearl's sight lasts. */
+  ghost?: boolean;
 }
 
 // ---------------------------------------------------------------- level definition
@@ -264,6 +266,11 @@ export interface LevelDef {
   /** iron anchors on their racks (x the middle, y the base): touched, Vooo carries one. Under water
    * it sinks him and his strokes barely lift him; set down on a heavy plate it presses it for good */
   anchors?: { id: number; x: number; y: number }[];
+  /** Truth Pearls (x the middle, y the base): touched, they lend Vooo true sight for a while,
+   * showing the unseen rocks (ghost colliders) and the false walls for what they are */
+  pearls?: { id: number; x: number; y: number }[];
+  /** rock that is only painted there: no collider, seen through with true sight */
+  falseWalls?: { x: number; y: number; w: number; h: number }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -524,6 +531,8 @@ export interface WorldState {
   noteTime: number;
   /** per anchor: where it rests, and whether Vooo carries it or it is set on a plate */
   anchors: { x: number; y: number; held: boolean; placed: boolean }[];
+  /** seconds of true sight left from a Truth Pearl */
+  sight: number;
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -579,6 +588,8 @@ export type SimEvent =
   | { t: 'anchorTake'; x: number; y: number }
   | { t: 'anchorSet'; x: number; y: number }
   | { t: 'anchorLost'; x: number; y: number }
+  | { t: 'sightOn'; x: number; y: number }
+  | { t: 'sightOff' }
   | { t: 'valveTurn'; x: number; y: number; side: number }
   | { t: 'bossVanish'; id: number; x: number; y: number; toX: number }
   | { t: 'eyeShut'; x: number; y: number; id: number }

@@ -88,7 +88,7 @@ export function level9() {
   trail(8250, 8750, 4, 60);
 
   // ================================================================== B. The Midnight Caves (9000 - 20000)
-  b.region(9000, 'The Midnight Caves');
+  b.region(9000, 'The Midnight Caves', 'A Truth Pearl shows what the dark hides');
   const roofB1 = flatLand(9000, 14000, 1900, 200);
   const roofB2 = flatLand(14000, 20000, 1500, 200);
   b.cave(9000, 20000, 1700);
@@ -102,12 +102,18 @@ export function level9() {
   b.starSeed(12600, 1520);
   fish('angler', 13500, 1150, 1);
   b.checkpoint(14600, 700);
-  shrimp(15200);
-  fish('jelly', 15800, 950);
-  trail(14800, 17000, 10, 60);
-  fish('angler', 16600, 1000);
-  fish('jelly', 17300, 1050);
-  shrimp(17900);
+  // the Lightless Maze: rocks no eye can see bar the way, standing from the floor and hanging from
+  // the roof by turns, and a wall of rock that is not there at all. The Truth Pearl in its clam at
+  // the door lends Vooo true sight for a while: the unseen rocks shimmer into view and the false
+  // wall fades to a ghost of itself
+  b.pearl(15200, 700);
+  trail(14800, 15500, 4, 60);
+  b.ghostRock(15700, 700, 70, 400);
+  b.ghostRock(16300, 900, 70, 400);
+  b.ghostRock(16900, 700, 70, 400);
+  b.ghostRock(17500, 900, 70, 400);
+  for (const [x, y] of [[15735, 1210], [16335, 800], [16935, 1210], [17535, 800]]) b.coin(x, y);
+  b.falseWall(18000, 700, 140, 600);
   fish('jelly', 18500, 900);
   b.checkpoint(19200, 700);
   trail(18000, 19900, 8, 60);
@@ -164,7 +170,13 @@ export function level9() {
   to(6650, 2220, 1);
   walk(6700, 6800, undefined, 1);
   to(7050, 1750, 2);
-  walk(7150, 33400, undefined, 2);
+  walk(7150, 15550, undefined, 2);
+  // (threading the unseen rocks of the Lightless Maze: over, under, over, under)
+  to(15735, 1130, 2);
+  to(16335, 720, 2);
+  to(16935, 1130, 2);
+  to(17535, 720, 2);
+  walk(17750, 33400, undefined, 2);
   to(33550, 1230, 2);
   walk(33600, 33880, ledge, 2);
   to(34100, 400, 3);

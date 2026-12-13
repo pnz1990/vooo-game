@@ -15,8 +15,10 @@ export function interestPoints(l: LevelDef): number[] {
   for (const p of l.pits) pts.push(p.x, p.x + p.w);
   for (const r of [...l.lava, ...l.syrup, ...l.peels, ...l.crumbles, ...l.springs, ...l.updrafts, ...l.stoneGates]) pts.push(r.x);
   for (const s of [...l.slicers, ...l.barrelSpawners, ...l.chests, ...l.switches, ...l.bells, ...l.burrows, ...l.signs, ...(l.memories ?? [])]) pts.push(s.x);
+  // temple puzzle pieces
+  for (const s of [...(l.braziers ?? []), ...(l.webs ?? []), ...(l.stones ?? []), ...(l.eyes ?? []), ...(l.torches ?? []), ...(l.notes ?? []), ...(l.anchors ?? []), ...(l.pearls ?? []), ...(l.falseWalls ?? [])]) pts.push(s.x);
   for (const m of l.movers) pts.push(m.path ? m.path.ax : m.swing!.px);
-  for (const c of l.colliders) if (c.oneway || c.kind === 'bouncy' || c.kind === 'conveyor') pts.push(c.x);
+  for (const c of l.colliders) if (c.oneway || c.kind === 'bouncy' || c.kind === 'conveyor' || c.ghost) pts.push(c.x);
   pts.push(l.spawn.x, l.arena.x0, l.goal.x);
   const ground = l.colliders.filter((c) => c.kind === 'ground').sort((a, b) => a.x - b.x);
   for (let i = 1; i < ground.length; i++) if (Math.abs(topAt(ground[i], ground[i].x) - topAt(ground[i - 1], ground[i].x - 1)) > 90) pts.push(ground[i].x);

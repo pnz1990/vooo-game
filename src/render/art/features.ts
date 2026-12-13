@@ -1280,3 +1280,110 @@ export function paintSilverNote(): HTMLCanvasElement {
     glint(ctx, 37, 16, 2, 4);
   });
 }
+
+/** A Truth Pearl in an open clam: a ribbed shell, and the pearl glowing pale gold and blue. 90 x 76. */
+export function paintPearlClam(): HTMLCanvasElement {
+  return paintWorld(90, 76, (ctx) => {
+    // the lower shell, a wide ribbed bowl
+    const lower = new Path2D();
+    lower.moveTo(6, 44);
+    lower.quadraticCurveTo(45, 82, 84, 44);
+    lower.closePath();
+    ctx.fillStyle = '#c87a9a';
+    ctx.fill(lower);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke(lower);
+    // the upper shell, tipped open behind the pearl
+    const upper = new Path2D();
+    upper.moveTo(8, 40);
+    upper.quadraticCurveTo(20, 2, 45, 4);
+    upper.quadraticCurveTo(70, 2, 82, 40);
+    upper.quadraticCurveTo(45, 30, 8, 40);
+    ctx.fillStyle = '#e0a0bc';
+    ctx.fill(upper);
+    ctx.stroke(upper);
+    ctx.strokeStyle = 'rgba(120,50,80,0.45)';
+    ctx.lineWidth = 1.5;
+    for (let k = -3; k <= 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(45, 34);
+      ctx.lineTo(45 + k * 11, 8 + Math.abs(k) * 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(45, 48);
+      ctx.lineTo(45 + k * 12, 62 - Math.abs(k) * 3);
+      ctx.stroke();
+    }
+    // the pearl
+    const g = ctx.createRadialGradient(40, 36, 2, 45, 42, 15);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.5, '#f6f0d8');
+    g.addColorStop(1, '#a8c8e8');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(45, 42, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    glint(ctx, 40, 37, 3.5, 2.5);
+  });
+}
+
+/** A blocky rock outline for the deep's walls, as a Path2D within (pad, pad, w, h). */
+function deepRockPath(w: number, h: number, pad: number, seed: number): Path2D {
+  const r = (k: number) => {
+    const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const pts: [number, number][] = [];
+  const n = Math.max(3, Math.round(h / 70));
+  for (let i = 0; i <= n; i++) pts.push([pad + 4 + r(i) * 10, pad + (h * i) / n]);
+  for (let i = n; i >= 0; i--) pts.push([pad + w - 4 - r(i + 50) * 10, pad + (h * i) / n]);
+  const path = new Path2D();
+  pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+  path.closePath();
+  return path;
+}
+
+/** A wall of the deep: dark slate studded with a few crystals. (w + 24) x (h + 24). */
+export function paintDeepRock(w: number, h: number, seed: number): HTMLCanvasElement {
+  return paintWorld(w + 24, h + 24, (ctx) => {
+    const path = deepRockPath(w, h, 12, seed);
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#1c2a44');
+    g.addColorStop(0.5, '#2a3c5c');
+    g.addColorStop(1, '#16223a');
+    ctx.fillStyle = g;
+    ctx.fill(path);
+    ctx.strokeStyle = '#0a1020';
+    ctx.lineWidth = 3;
+    ctx.stroke(path);
+    ctx.fillStyle = 'rgba(120,230,255,0.55)';
+    for (let k = 0; k < Math.round(h / 90); k++) {
+      const y = 30 + ((k * 97 + seed * 13) % Math.max(1, h - 40));
+      const x = 12 + 10 + ((k * 53 + seed * 7) % Math.max(1, w - 20));
+      ctx.beginPath();
+      ctx.moveTo(x, y - 9);
+      ctx.lineTo(x + 5, y);
+      ctx.lineTo(x, y + 9);
+      ctx.lineTo(x - 5, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+}
+
+/** The glowing rim of a wall of the deep, for an additive sprite over paintDeepRock. */
+export function paintDeepRim(w: number, h: number, seed: number): HTMLCanvasElement {
+  return paintWorld(w + 24, h + 24, (ctx) => {
+    const path = deepRockPath(w, h, 12, seed);
+    ctx.lineJoin = 'round';
+    for (const [lw, a] of [[12, 0.18], [6, 0.4], [2.5, 0.95]] as const) {
+      ctx.strokeStyle = `rgba(140,235,255,${a})`;
+      ctx.lineWidth = lw;
+      ctx.stroke(path);
+    }
+  });
+}

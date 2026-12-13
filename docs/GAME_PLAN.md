@@ -138,7 +138,10 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
    and valves (8, done: an iron anchor on a rack on the lighthouse rock in the Abyss; carried
    under water it sinks Vooo and his strokes barely lift him, and set on the Deep Seal, a plate
    too stiff for him alone, it opens the Sunken Gate standing up out of the sea; the bay's dead
-   vents already have their valves), true sight (9). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
+   vents already have their valves), true sight (9, done: the Lightless Maze in the Midnight
+   Caves, rocks no eye can see standing from the floor and hanging from the roof by turns, and a
+   wall that is not there at all; the Truth Pearl in its clam at the cave door lends sight for 16
+   seconds, ticking at the end). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
 5. Distinct guardians and the difficulty curve (done for the first four, tests/unit/guardians.test.ts):
    hits climb 3, 4, 4, 5, 6, 6, 6, 7 through the adventure; the Triplets spit seed volleys the
    Acorn Shield turns back into them; the Cherry King's crown turns bops until a pebble knocks it

@@ -104,10 +104,10 @@ export function squeezeSpan(def: LevelDef, a: number, b: number, len: number, re
     }
     if (m.swing) m.swing.px = point({ x: m.swing.px }, 'a swing').x;
   }
-  for (const list of [def.slicers, def.barrelSpawners, def.enemies, def.hearts, def.starSeeds, def.checkpoints, def.chests, def.burrows, def.switches, def.signs, def.bosses, def.hens ?? [], def.braziers ?? [], def.eyes ?? [], def.torches ?? [], def.notes ?? [], def.anchors ?? []] as { x: number }[][]) {
+  for (const list of [def.slicers, def.barrelSpawners, def.enemies, def.hearts, def.starSeeds, def.checkpoints, def.chests, def.burrows, def.switches, def.signs, def.bosses, def.hens ?? [], def.braziers ?? [], def.eyes ?? [], def.torches ?? [], def.notes ?? [], def.anchors ?? [], def.pearls ?? []] as { x: number }[][]) {
     list.forEach((p) => point(p, 'something'));
   }
-  for (const list of [def.memories ?? [], def.cameos ?? [], def.waterfalls ?? []] as { x: number }[][]) list.forEach((p) => point(p, 'scenery'));
+  for (const list of [def.memories ?? [], def.cameos ?? [], def.waterfalls ?? [], def.falseWalls ?? []] as { x: number }[][]) list.forEach((p) => point(p, 'scenery'));
   for (const st of def.stones ?? []) {
     // a stone and its groove move together
     const dx = f(st.x0) - st.x0;

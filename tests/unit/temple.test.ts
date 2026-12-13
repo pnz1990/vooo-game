@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel } from '../../src/sim/levels';
 import { World } from '../../src/sim/world';
-import { EMBER, NOTE, STONE } from '../../src/sim/temple';
+import { EMBER, NOTE, PEARL, STONE } from '../../src/sim/temple';
 import { flatLevel, input, run } from '../helpers/flat';
 
 const right = input({ right: true });
@@ -438,3 +438,61 @@ describe('iron anchors (Bubble Bottom Bay, the Abyss)', () => {
   });
 });
 
+
+describe('true sight (Challenger Deep, the Lightless Maze)', () => {
+  test('the unseen rocks are solid whether seen or not, and the false wall is no wall at all', () => {
+    const level = getLevel(9);
+    const ghosts = level.colliders.filter((c) => c.ghost);
+    expect(ghosts.length).toBe(4);
+    expect(level.falseWalls?.length).toBe(1);
+    // swimming straight along the floor runs into the first unseen rock
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const p = w.s.player;
+    p.x = ghosts[0].x - 200;
+    p.y = ghosts[0].y + 10;
+    p.invuln = 99;
+    for (let f = 0; f < 120; f++) {
+      p.invuln = 99;
+      w.step(input({ right: true, down: true }));
+    }
+    expect(p.x + p.w).toBeLessThanOrEqual(ghosts[0].x + 1);
+    // the false wall: straight through it
+    const f = level.falseWalls![0];
+    p.x = f.x - 150;
+    p.y = f.y + 20;
+    p.vy = 0;
+    for (let k = 0; k < 120; k++) {
+      p.invuln = 99;
+      w.step(input({ right: true }));
+    }
+    expect(p.x).toBeGreaterThan(f.x + f.w);
+  });
+
+  test('touching the Truth Pearl lends sight for a while, then it fades', () => {
+    const level = getLevel(9);
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const d = level.pearls![0];
+    const p = w.s.player;
+    p.x = d.x - p.w / 2;
+    p.y = d.y;
+    const ev = hold(w, 3, input());
+    expect(ev).toContain('sightOn');
+    expect(w.s.sight).toBeGreaterThan(PEARL.time - 1);
+    p.x = d.x + 600;
+    const later = hold(w, Math.ceil(60 * PEARL.time) + 5, input());
+    expect(later).toContain('sightOff');
+    expect(w.s.sight).toBe(0);
+  });
+
+  test('the maze is threadable: each gap between the unseen rocks has room for Vooo', () => {
+    const level = getLevel(9);
+    const ghosts = level.colliders.filter((c) => c.ghost);
+    for (const c of ghosts) {
+      // the floor at 700 and the roof's underside at 1300 in the cave
+      const gap = c.y <= 720 ? 1300 - (c.y + c.h) : c.y - 700;
+      expect(gap, `rock at ${c.x}`).toBeGreaterThanOrEqual(160);
+    }
+  });
+});
