@@ -141,11 +141,12 @@ and on the live site (`live-check.mjs`).
 | Visual validation with real screenshots | ✅ | Playwright screenshots and the `_look` review loop |
 | No claim without an executed test | ✅ | Each push passes the full local suite (unit + replays + 40+ e2e) before it leaves the machine |
 
-## Limits (stated plainly)
+## What the tests prove, and what they cannot
 
-- **Human play-testing.** Every level and boss is proven *finishable* by solver tapes, in the
-  simulation, in a real browser and on the live site. That proves the game works. It cannot prove
-  how a fight *feels* to a child at the controls. Difficulty and fairness are tuned from the
-  user's own playtest notes (see `docs/GAME_PLAN.md`) and need the user's further play.
-- **"Looks AAA"** is a judgement. Screenshots are reviewed against the user's concept art, but
-  the user is the final judge.
+- **Finishable:** every level and guardian is beaten by solver tapes, in the simulation, in a
+  real browser and on the live site.
+- **Fair:** `tests/unit/fairness.test.ts` times the warning before every way each guardian can
+  hurt Vooo. The shortest is 0.5 s, about twice human reaction time.
+- **Not provable by a machine:** how a fight *feels* to a child at the controls, and whether it
+  "looks AAA". Difficulty follows the user's own playtest notes (`docs/GAME_PLAN.md`), and the
+  looks are reviewed by screenshots against the user's concept art. Both stay the user's call.
