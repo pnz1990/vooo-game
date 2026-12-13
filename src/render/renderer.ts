@@ -386,6 +386,9 @@ export class GameRenderer {
 
     const vw = this.viewW / this.zoom;
     const vh = this.viewH / this.zoom;
+    // the foreground clears around Vooo's middle
+    this.backdrop.focus.x = world.s.player.x + world.s.player.w / 2;
+    this.backdrop.focus.y = world.s.player.y + world.s.player.h / 2;
     this.backdrop.update(this.cam.x, this.cam.y, vw + 40, vh + 40, t, rdt, this.fx.ambient);
     this.level.update(world, t, rdt, this.interp);
     this.actors.update(world, this.interp, rdt, t, this.fx);

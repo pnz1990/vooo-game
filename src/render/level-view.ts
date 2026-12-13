@@ -427,7 +427,8 @@ export class LevelView {
       if (rockPal && t.id !== 'caverns' && !(t.id === 'factory' && cv.roof - (cv.floor ?? -160) > 700)) {
         const geo = earthGeometry(
           [
-            [cv.x0 + (level.caves.some((c) => c !== cv && Math.abs(c.x1 - cv.x0) < 2) ? 0 : Math.min(120, w * 0.05)), cv.roof + 4],
+            // (on Berry Island the wall meets the hill's edge, so no daylit gap opens beside the mouth)
+            [cv.x0 + (t.id === 'meadow' || level.caves.some((c) => c !== cv && Math.abs(c.x1 - cv.x0) < 2) ? 0 : Math.min(120, w * 0.05)), cv.roof + 4],
             [cv.x1, cv.roof + 4],
           ],
           0,
@@ -476,9 +477,10 @@ export class LevelView {
         new THREE.MeshBasicMaterial({
           map,
           // (a lava tube glows a dim red inside rather than going black)
-          color: t.id === 'ridge' ? new THREE.Color('#3a2014') : t.id === 'jungle' ? new THREE.Color('#1e1230') : new THREE.Color(look.shadow).multiplyScalar(0.4),
+          color: t.id === 'ridge' ? new THREE.Color('#3a2014') : t.id === 'jungle' ? new THREE.Color('#1e1230') : t.id === 'meadow' ? new THREE.Color('#2a1a12') : new THREE.Color(look.shadow).multiplyScalar(0.4),
           // (the candy caverns glow with crystal light: barely any shadow, as in the concept painting)
-          opacity: (t.id === 'caverns' ? 0.08 : t.id === 'factory' ? (caveH > 700 ? 0.12 : 0.25) : caveH > 700 ? (t.id === 'ridge' || t.id === 'jungle' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : t.id === 'jungle' ? 0.42 : 1) * alpha,
+          opacity: (t.id === 'caverns' ? 0.08 : t.id === 'factory' ? (caveH > 700 ? 0.12 : 0.25) : caveH > 700 ? (t.id === 'ridge' || t.id === 'jungle' ? 0.2 : 0.4) : t.id === 'ridge' ? 0.38 : t.id === 'jungle' ? 0.42 : t.id === 'meadow' ? 0.55 : 1) * alpha,
+          // (Berry Island's hollows are warm earth in shade, not a black hole: the wall shows through)
           transparent: true,
           depthTest: false,
           depthWrite: false,

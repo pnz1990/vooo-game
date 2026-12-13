@@ -24,6 +24,27 @@ void main() {
   gl_FragColor = c;
 }`;
 
+// The near foreground: dark silhouettes close to the lens, thinned in a soft clearing around Vooo
+// so they frame the play and never hide him (uFocus: his world x, y and the clearing's radius).
+const fgVert = /* glsl */ `
+uniform vec2 uRepeat; uniform vec2 uOffset;
+varying vec2 vUv; varying vec2 vWorld;
+void main() {
+  vUv = uv * uRepeat + uOffset;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xy;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const fgFrag = /* glsl */ `
+uniform sampler2D map; uniform float uOpacity; uniform vec3 uFocus;
+varying vec2 vUv; varying vec2 vWorld;
+void main() {
+  vec4 c = texture2D(map, vUv);
+  vec2 d = (vWorld - uFocus.xy) / vec2(uFocus.z, uFocus.z * 1.3);
+  float clear = mix(0.18, 1.0, smoothstep(0.55, 1.0, length(d)));
+  gl_FragColor = vec4(c.rgb, c.a * uOpacity * clear);
+}`;
+
 // Light shafts fanning out from the sun or moon, slowly breathing. Drawn additively in screen space.
 const raysFrag = /* glsl */ `
 uniform vec2 uSrc; uniform float uAspect; uniform float uTime; uniform vec3 uColor; uniform float uStrength; uniform float uCount; uniform float uDrift; uniform float uWater;
@@ -154,7 +175,9 @@ export class Backdrop {
   water: number | null = null;
   private caustics: ScreenQuad[] = [];
   private top: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
-  private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; tex: THREE.Texture } | null = null;
+  private fg: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; tex: THREE.Texture } | null = null;
+  /** Vooo's position: the foreground thins in a clearing around him. */
+  focus = { x: 0, y: -1e5 };
   private mists: { s: Sprite2D; x: number; y: number; parallax: number; drift: number; w: number }[] = [];
 
   constructor(readonly theme: Theme) {
@@ -295,7 +318,23 @@ export class Backdrop {
     {
       const tex = canvasTexture(paintForeground(look.foreground, look.shadow), true);
       tex.wrapS = THREE.RepeatWrapping;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.78 }));
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.ShaderMaterial({
+          uniforms: {
+            map: { value: tex },
+            uRepeat: { value: new THREE.Vector2(1, 1) },
+            uOffset: { value: new THREE.Vector2(0, 0) },
+            uOpacity: { value: 0.78 },
+            uFocus: { value: new THREE.Vector3(0, -1e5, 150) },
+          },
+          vertexShader: fgVert,
+          fragmentShader: fgFrag,
+          transparent: true,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
       mesh.position.z = 30;
       mesh.renderOrder = 30;
       this.group.add(mesh);
@@ -375,8 +414,10 @@ export class Backdrop {
       const h = FG_H * 0.75;
       this.fg.mesh.scale.set(viewW + 2, h, 1);
       this.fg.mesh.position.set(camX, camY - viewH / 2 + h / 2 - 8, 30);
-      this.fg.tex.repeat.set((viewW + 2) / (FG_W * 0.75), 1);
-      this.fg.tex.offset.set((camX * 1.35) / (FG_W * 0.75), 0);
+      const fu = this.fg.mesh.material.uniforms;
+      fu.uRepeat.value.set((viewW + 2) / (FG_W * 0.75), 1);
+      fu.uOffset.value.set((camX * 1.35) / (FG_W * 0.75), 0);
+      fu.uFocus.value.set(this.focus.x, this.focus.y, 150);
     }
     if (this.top) {
       // hangs from the top of the frame, drifting a little faster than the world
