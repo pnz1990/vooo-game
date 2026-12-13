@@ -202,7 +202,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     saturation: 1.08,
     bokeh: 0.7,
     bokehColor: '#ffe0f0',
-    foreground: 'peak',
+    foreground: 'marshmallow',
   },
   bay: {
     rays: 0.7,

@@ -161,6 +161,54 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         }
         break;
       }
+      case 'marshmallow': {
+        // soft snowdrifts close to the lens, pale and shaded blue beneath (never dark silhouettes)
+        for (let i = 0; i < 11; i++) {
+          const x = rng() * FG_W;
+          const w = 90 + rng() * 140;
+          const h = 26 + rng() * 34;
+          wrapX(x, w, (xx) => {
+            ctx.fillStyle = '#b4c0e0';
+            ctx.beginPath();
+            ctx.ellipse(xx, FG_H + 6, w, h + 6, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#eef2fc';
+            ctx.beginPath();
+            ctx.ellipse(xx - w * 0.12, FG_H + 4, w * 0.9, h, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(xx - w * 0.3, FG_H - h * 0.55, w * 0.4, h * 0.25, -0.05, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        // a few snow-laden young pines, cool blue-grey in the near shade
+        for (let i = 0; i < 4; i++) {
+          const x = 180 + i * 470 + rng() * 120;
+          const th = 110 + rng() * 60;
+          wrapX(x, 60, (xx) => {
+            for (let k = 0; k < 4; k++) {
+              const ty = FG_H - 20 - k * th * 0.22;
+              const tw = 46 - k * 10;
+              ctx.fillStyle = '#5a6c8e';
+              ctx.beginPath();
+              ctx.moveTo(xx - tw, ty);
+              ctx.lineTo(xx, ty - th * 0.32);
+              ctx.lineTo(xx + tw, ty);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#e8eefa';
+              ctx.beginPath();
+              ctx.moveTo(xx - tw * 0.8, ty - 3);
+              ctx.quadraticCurveTo(xx - tw * 0.3, ty - th * 0.12, xx, ty - th * 0.3);
+              ctx.quadraticCurveTo(xx + tw * 0.2, ty - th * 0.14, xx + tw * 0.5, ty - 6);
+              ctx.quadraticCurveTo(xx, ty - 10, xx - tw * 0.8, ty - 3);
+              ctx.fill();
+            }
+          });
+        }
+        break;
+      }
       case 'peak': {
         mounds(ctx, rng, 70);
         // jagged rocks and dead branches

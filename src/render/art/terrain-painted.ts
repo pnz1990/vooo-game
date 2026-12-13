@@ -162,6 +162,7 @@ export function paintedGroundBody(id: ThemeId, seed: number): HTMLCanvasElement 
 export function paintedGroundTop(id: ThemeId, seed: number): HTMLCanvasElement {
   if (id === 'ridge') return ashCrustTop(seed);
   if (id === 'factory') return steelLipTop();
+  if (id === 'marshmallow') return snowCrustTop(seed);
   const p = PAINTED_TERRAIN[id]!;
   const tex = noiseTexture(256, 12, 913, 4);
   return paintWorld(
@@ -673,6 +674,72 @@ function ashCrustTop(seed: number): HTMLCanvasElement {
 }
 
 /** The factory's floors carry their steel deck in the ground itself: along the top, only a worn bright lip catching the lamps. */
+/**
+ * Marshmallow Mountains: a thick pillowed bank of snow on the ground, as in the concept painting.
+ * Lit from the upper left, shaded blue under its rounded lip, and hung with icicles over the rock.
+ */
+function snowCrustTop(seed: number): HTMLCanvasElement {
+  const tex = noiseTexture(256, 12, 917, 4);
+  return paintWorld(
+    TILE_W,
+    TOP_H,
+    (ctx, w) => {
+      const rng = makeRng(seed);
+      const surface = 10;
+      const top = (x: number) => surface - 3 - Math.abs(Math.sin((x / w) * Math.PI * 3 + 0.6)) * 2.2;
+      const under = (x: number) => surface + 15 + Math.abs(Math.sin((x / w) * Math.PI * 5 + 1)) * 4;
+      const body = new Path2D();
+      body.moveTo(0, top(0));
+      for (let x = 0; x <= w; x += 2) body.lineTo(x, top(x));
+      for (let x = w; x >= 0; x -= 2) body.lineTo(x, under(x));
+      body.closePath();
+      // icicles first, so the bank overlaps their roots
+      for (let i = 0; i < 6; i++) {
+        const x = 6 + (i / 6) * (w - 12) + rng() * 10;
+        const len = 5 + rng() * 11;
+        const y0 = under(x) - 2;
+        ctx.fillStyle = '#b8c8ec';
+        ctx.beginPath();
+        ctx.moveTo(x - 2.6, y0);
+        ctx.lineTo(x + 2.6, y0);
+        ctx.lineTo(x + 0.3, y0 + len);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f4f8ff';
+        ctx.beginPath();
+        ctx.moveTo(x - 1.8, y0);
+        ctx.lineTo(x - 0.4, y0);
+        ctx.lineTo(x - 0.2, y0 + len * 0.7);
+        ctx.closePath();
+        ctx.fill();
+      }
+      paintShape(ctx, body, { top: '#ffffff', bottom: '#aebce4', y0: surface - 4, y1: surface + 18, x0: 0, x1: w, tex, texAlpha: 0.18, texScale: 0.5 });
+      // blue shade under the rounded lip
+      ctx.save();
+      ctx.clip(body);
+      ctx.fillStyle = '#9aaad8';
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2) (x ? ctx.lineTo(x, under(x) - 5) : ctx.moveTo(x, under(x) - 5));
+      ctx.lineTo(w, TOP_H);
+      ctx.lineTo(0, TOP_H);
+      ctx.fill();
+      ctx.restore();
+      rimLight(ctx, body, '#ffffff', 2, 0.9, 0, w, surface - 6, surface + 10);
+      // sparkles in the snow
+      for (let i = 0; i < 4; i++) {
+        const x = 6 + rng() * (w - 12);
+        const y = surface - 1 + rng() * 6;
+        ctx.fillStyle = i % 2 ? '#ffe8f4' : '#e0f0ff';
+        ctx.beginPath();
+        ctx.arc(x, y, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    4,
+  );
+}
+
 function steelLipTop(): HTMLCanvasElement {
   return paintWorld(
     TILE_W,
