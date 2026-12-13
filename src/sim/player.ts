@@ -2,6 +2,7 @@
 // jump buffering, double jump (triple with the Wind Boots), drop-through, special surfaces and
 // knockback. Explicit boxes only; no mesh collision.
 import { DT, PHYS, WORLD } from './constants';
+import { ANCHOR, carryingAnchor } from './temple';
 import { moveBody, overlaps, solidOverlap, surfaceBelow } from './collision';
 
 const carryScratch: import('./types').Collider[] = [];
@@ -165,6 +166,7 @@ export function updatePlayer(w: World, input: InputFrame): void {
   }
   p.dropTimer = Math.max(0, p.dropTimer - DT);
 
+  const heavy = w.s.anchors.length > 0 && carryingAnchor(w.s);
   if (p.swimming) {
     // every press is a stroke; near the surface it becomes a leap out of the water
     if (p.buffer > 0 && p.strokeCd <= 0) {
@@ -172,6 +174,7 @@ export function updatePlayer(w: World, input: InputFrame): void {
       const leap = water !== null && head > water - 14 && !p.grounded;
       if (leap) p.vy = PHYS.swimLeap;
       else if (p.grounded) p.vy = PHYS.swimKick;
+      else if (heavy) p.vy = Math.min(ANCHOR.maxRise, Math.max(p.vy * 0.35, 0) + PHYS.swimStroke * ANCHOR.stroke);
       else p.vy = Math.min(PHYS.swimMaxRise, Math.max(p.vy * 0.35, 0) + PHYS.swimStroke);
       p.buffer = 0;
       p.strokeCd = PHYS.swimStrokeCd;
@@ -208,10 +211,13 @@ export function updatePlayer(w: World, input: InputFrame): void {
     // buoyant: a slow sink, faster diving with down held, and water drag on a fast rise
     const dive = ctl.down;
     let g = dive ? PHYS.swimDiveGravity : PHYS.swimGravity;
-    if (ctl.jump && p.vy < 0) g *= 0.6;
+    if (ctl.jump && p.vy < 0 && !heavy) g *= 0.6;
+    // an anchor in his arms: down he goes
+    if (heavy) g *= ANCHOR.sink;
     p.vy -= g * DT;
-    if (p.vy > PHYS.swimMaxRise && p.stun <= 0 && !p.launched) p.vy = approach(p.vy, PHYS.swimMaxRise, 2400 * DT);
-    p.vy = Math.max(p.vy, dive ? -PHYS.swimMaxDive : -PHYS.swimMaxSink);
+    const rise = heavy ? ANCHOR.maxRise : PHYS.swimMaxRise;
+    if (p.vy > rise && p.stun <= 0 && !p.launched) p.vy = approach(p.vy, rise, 2400 * DT);
+    p.vy = Math.max(p.vy, dive ? -PHYS.swimMaxDive : heavy ? -ANCHOR.maxSink : -PHYS.swimMaxSink);
   } else {
     let g: number;
     if (p.vy > 0) g = ctl.jump || p.stun > 0 || p.launched ? PHYS.gravityUp : PHYS.gravityUpCut;

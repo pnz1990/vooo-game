@@ -858,6 +858,17 @@ export class Game {
           else this.ui.toast(`Silver note ${e.n} of ${e.of}`);
           break;
         }
+        case 'anchorTake':
+          this.sfx('thud', { pan: pan(e.x), pitch: 0.8 });
+          this.ui.toast('An iron anchor! Heavy as a rock: in the water, down Vooo sinks with it.');
+          break;
+        case 'anchorSet':
+          this.sfx('thud', { pan: pan(e.x), pitch: 0.6 });
+          this.sfx('bossLand', { pan: pan(e.x) });
+          break;
+        case 'anchorLost':
+          this.sfx('splash', { pan: pan(e.x), pitch: 0.7 });
+          break;
         case 'notesFade':
           this.sfx('eyeShut', { pitch: 1.3 });
           this.ui.toast('Too slow... the song fades. The notes are back where they were.');

@@ -91,6 +91,8 @@ import {
   paintSaw,
   paintSawHousing,
   paintSign,
+  paintAnchor,
+  paintAnchorRack,
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
 import { makeRng } from '../sim/rng';
@@ -183,6 +185,8 @@ export class LevelView {
   private tangleViews: Sprite2D[] = [];
   /** eye switches: the carving, its glow, and the ring of lights that counts its time down */
   /** silver notes: the note and its glow, hidden once taken */
+  /** iron anchors: the rack (static) and the anchor, on it, carried, or set on a plate */
+  private anchorViews: { anchor: Sprite2D; glow: Sprite2D }[] = [];
   private noteViews: { s: Sprite2D; glow: Sprite2D; x: number; y: number }[] = [];
   private eyeViews: { s: Sprite2D; glow: Sprite2D; dots: Sprite2D[]; x: number; y: number; time: number }[] = [];
   private eyeTex: { awake: THREE.Texture; asleep: THREE.Texture } | null = null;
@@ -903,6 +907,14 @@ export class LevelView {
         this.eyeViews.push({ s, glow, dots, x: d.x, y: d.y, time: d.time });
       }
     }
+    for (const d of level.anchors ?? []) {
+      const rack = new Sprite2D(this.cache.get('anchor-rack', paintAnchorRack), 80, 86, { pivot: [0.5, 0] });
+      rack.position.set(d.x, d.y, 1.1);
+      const glow = new Sprite2D(this.glowTex, 120, 120, { additive: true, color: new THREE.Color('#a0e8ff') });
+      const anchor = new Sprite2D(this.cache.get('anchor', paintAnchor), 56, 64, { pivot: [0.5, 0] });
+      g.add(rack, glow, anchor);
+      this.anchorViews.push({ anchor, glow });
+    }
     for (const d of level.notes ?? []) {
       const glow = new Sprite2D(this.glowTex, 150, 150, { additive: true, color: new THREE.Color('#c8e0ff') });
       glow.position.set(d.x, d.y, -0.13);
@@ -1484,6 +1496,26 @@ export class LevelView {
       v.visible = !s.tanglesCut[i];
       // briars stir a little
       v.rotation.z = Math.sin(time * 1.3 + i * 2) * 0.012;
+    });
+    this.anchorViews.forEach((v, i) => {
+      const a = s.anchors[i];
+      const d = this.level.anchors![i];
+      if (a.held) {
+        // hugged to Vooo's chest, in front of him
+        v.anchor.position.set(a.x, a.y + 6, 0.62);
+        v.anchor.rotation.z = Math.sin(time * 3) * 0.08;
+      } else if (a.placed) {
+        v.anchor.position.set(a.x, a.y - 2, 1.15);
+        v.anchor.rotation.z = 0.12;
+      } else {
+        // hanging on its rack, swaying in the current
+        v.anchor.position.set(d.x, d.y + 14, 1.15);
+        v.anchor.rotation.z = Math.sin(time * 1.3 + i) * 0.06;
+      }
+      // a faint glimmer to be noticed while it waits on the rack
+      v.glow.visible = !a.held && !a.placed;
+      v.glow.position.set(d.x, d.y + 46, 1.12);
+      v.glow.opacity = 0.25 + 0.1 * Math.sin(time * 2);
     });
     this.noteViews.forEach((v, i) => {
       const taken = !!s.notesTaken[i];

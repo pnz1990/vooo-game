@@ -1835,3 +1835,80 @@ export function paintValvePipe(): HTMLCanvasElement {
     ctx.fillRect(13, 8, 4, 46);
   });
 }
+
+/** An iron anchor: ring, shank, stock and two barbed flukes, dark iron with sea-green rust. 56 x 64. */
+export function paintAnchor(): HTMLCanvasElement {
+  return paintWorld(56, 64, (ctx) => {
+    const iron = ctx.createLinearGradient(8, 0, 48, 64);
+    iron.addColorStop(0, '#6a7480');
+    iron.addColorStop(0.5, '#3c4450');
+    iron.addColorStop(1, '#2a3038');
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const stroke = (w: number, draw: () => void) => {
+      ctx.beginPath();
+      draw();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = w + 4;
+      ctx.stroke();
+      ctx.strokeStyle = iron;
+      ctx.lineWidth = w;
+      ctx.stroke();
+    };
+    // the ring on top
+    stroke(4, () => ctx.arc(28, 9, 6, 0, Math.PI * 2));
+    // the shank and the stock across it
+    stroke(7, () => {
+      ctx.moveTo(28, 15);
+      ctx.lineTo(28, 54);
+    });
+    stroke(5, () => {
+      ctx.moveTo(15, 22);
+      ctx.lineTo(41, 22);
+    });
+    // the arms curving up to the flukes
+    stroke(6, () => {
+      ctx.moveTo(8, 38);
+      ctx.quadraticCurveTo(12, 56, 28, 56);
+      ctx.quadraticCurveTo(44, 56, 48, 38);
+    });
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(28 + sx * 20, 34);
+      ctx.lineTo(28 + sx * 26, 44);
+      ctx.lineTo(28 + sx * 15, 44);
+      ctx.closePath();
+      fillOutline(ctx, '#3c4450');
+    }
+    // sea-green rust and a cold glint
+    ctx.fillStyle = 'rgba(90,170,150,0.55)';
+    for (const [x, y, r] of [[27, 40, 2.5], [17, 52, 2], [38, 50, 2.2], [31, 28, 1.6]] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    glint(ctx, 25, 30, 1.5, 4);
+  });
+}
+
+/** The rack an anchor hangs on: two driftwood posts and a crossbar. 80 x 86. */
+export function paintAnchorRack(): HTMLCanvasElement {
+  return paintWorld(80, 86, (ctx) => {
+    for (const x of [10, 62]) {
+      roundRect(ctx, x, 10, 9, 76, 3);
+      fillOutline(ctx, '#8a6a48');
+    }
+    roundRect(ctx, 4, 8, 72, 9, 3);
+    fillOutline(ctx, '#9a7a56');
+    ctx.strokeStyle = 'rgba(60,40,20,0.4)';
+    ctx.lineWidth = 1.5;
+    for (const y of [30, 52, 70]) {
+      ctx.beginPath();
+      ctx.moveTo(12, y);
+      ctx.lineTo(17, y + 3);
+      ctx.moveTo(64, y + 4);
+      ctx.lineTo(69, y + 1);
+      ctx.stroke();
+    }
+  });
+}

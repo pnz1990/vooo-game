@@ -96,7 +96,7 @@ export function level8() {
   trail(18300, 19900, 8, 80);
 
   // ================================================================== C. The Abyss (20500 - 31000)
-  b.region(20500, 'The Abyss');
+  b.region(20500, 'The Abyss', 'Only an anchor presses the Deep Seal');
   pit(21200, 100);
   flat(22200);
   pit(22900, 300);
@@ -121,7 +121,12 @@ export function level8() {
   trail(24600, 25700, 6);
   const lantern = flatLand(25100, 25300, 1290, 40);
   b.starSeed(25200, 1380);
-  b.enemy('urchin', 26200, 300);
+  // the Deep Seal: a plate on the seabed too stiff for Vooo alone, and the Sunken Gate it holds
+  // shut, standing up out of the sea. The iron anchor waits on its rack by the lighthouse: with it
+  // in his arms Vooo sinks like a stone (and can hardly swim up), so down it goes to the plate
+  const sunkenGate = b.gate(26420, 300, 60, 800);
+  b.heavySeal(26200, 300, sunkenGate);
+  b.anchor(25500, 960);
   b.enemy('puffer', 26850, 500);
   arc(26500, 27200, 6, 240);
   b.checkpoint(27600, 200);
@@ -187,20 +192,22 @@ export function level8() {
   walk(14250, 14380, pinnacle, 2);
   to(14600, 400, 3);
   walk(14700, 17400, undefined, 3);
-  walk(17400, 32450, undefined, 4);
-  to(32600, 980, 4);
-  walk(32700, 33900, undefined, 4);
-  to(33950, 1200, 4);
-  to(34100, 1280, 4);
-  to(34200, 1280, 4);
-  to(34420, 1280, 4);
-  to(34650, 980, 5);
-  walk(34700, 34950, undefined, 5);
-  to(35100, 620, 5);
-  walk(35150, 35400, undefined, 5);
-  walk(35400, 35750, undefined, 6);
-  to(35850, 980, 6);
-  walk(35950, 42500, undefined, 6);
+  walk(17400, 26230, undefined, 4);
+  // (the anchor carried down onto the Deep Seal opens the Sunken Gate)
+  walk(26230, 32450, undefined, 5);
+  to(32600, 980, 5);
+  walk(32700, 33900, undefined, 5);
+  to(33950, 1200, 5);
+  to(34100, 1280, 5);
+  to(34200, 1280, 5);
+  to(34420, 1280, 5);
+  to(34650, 980, 6);
+  walk(34700, 34950, undefined, 6);
+  to(35100, 620, 6);
+  walk(35150, 35400, undefined, 6);
+  walk(35400, 35750, undefined, 7);
+  to(35850, 980, 7);
+  walk(35950, 42500, undefined, 7);
   void [spire, reef, hull, lantern, turret];
   k.finishGuided(42500);
   // a puffer in the shallows down the beach, and one over the abyss

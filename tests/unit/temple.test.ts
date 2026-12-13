@@ -348,3 +348,93 @@ describe('silver notes (Cotton Candy Caverns, the Hall of Echoes)', () => {
     }
   });
 });
+
+describe('iron anchors (Bubble Bottom Bay, the Abyss)', () => {
+  /** a flooded flat level: a rack at 600, a stiff plate at 1400 sealing a gate at 1800 */
+  function bay() {
+    let gate = -1;
+    const level = flatLevel((b) => {
+      b.water(800);
+      gate = b.gate(1800, 0, 60, 900);
+      b.heavySeal(1400, 0, gate);
+      b.anchor(600, 0);
+    }, 3000);
+    const w = new World(level);
+    return { w, gate };
+  }
+  const swimUp = (w: World, frames: number) => {
+    // stroke as fast as strokes come
+    for (let f = 0; f < frames; f++) w.step(input({ jump: f % 10 < 5 }));
+  };
+
+  test('Vooo alone does not press the stiff plate; carrying the anchor there sets it down and opens the gate', () => {
+    const { w, gate } = bay();
+    const p = w.s.player;
+    p.x = 1400 - p.w / 2;
+    p.y = 0;
+    run(w, 30, input());
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(false);
+    // fetch the anchor
+    p.x = 600 - p.w / 2;
+    const ev = hold(w, 5, input());
+    expect(ev).toContain('anchorTake');
+    expect(w.s.anchors[0].held).toBe(true);
+    // walk it to the plate
+    let guard = 0;
+    while (!w.s.anchors[0].placed && guard++ < 60 * 10) w.step(right);
+    expect(w.s.anchors[0].placed).toBe(true);
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(true);
+    // set down for good: walking off does not take it along
+    run(w, 60, right);
+    expect(w.s.anchors[0].held).toBe(false);
+    expect(Math.abs(w.s.anchors[0].x - 1400)).toBeLessThan(1);
+  });
+
+  test('under water the anchor sinks Vooo: he cannot swim up with it as he can without', () => {
+    const rise = (carry: boolean) => {
+      const { w } = bay();
+      const p = w.s.player;
+      p.x = 1000;
+      p.y = 0;
+      w.s.anchors[0].held = carry;
+      run(w, 20, input());
+      swimUp(w, 90);
+      return p.y;
+    };
+    const free = rise(false);
+    const weighed = rise(true);
+    expect(free).toBeGreaterThan(400);
+    expect(weighed).toBeLessThan(free / 2);
+  });
+
+  test('lost with Vooo, the anchor is back on its rack', () => {
+    const { w } = bay();
+    const p = w.s.player;
+    w.s.anchors[0].held = true;
+    p.mode = 'dead';
+    const ev = hold(w, 2, input());
+    expect(ev).toContain('anchorLost');
+    expect(w.s.anchors[0].held).toBe(false);
+    expect(w.s.anchors[0].x).toBe(600);
+  });
+
+  test('the Sunken Gate of Bubble Bottom Bay cannot be leapt: out of the water and a jump more falls short', () => {
+    const level = getLevel(8);
+    const plate = level.switches.find((sw) => sw.heavy)!;
+    const gate = level.stoneGates[plate.gates[0]];
+    for (const start of [200, 700, 840]) {
+      const w = new World(level);
+      w.s.enemies.length = 0;
+      const p = w.s.player;
+      p.x = gate.x - 160;
+      p.y = start;
+      p.invuln = 99;
+      for (let f = 0; f < 60 * 6; f++) {
+        p.invuln = 99;
+        w.step(input({ right: true, jump: f % 12 < 6 }));
+      }
+      expect(p.x + p.w, `from y ${start}`).toBeLessThanOrEqual(gate.x + 1);
+    }
+  });
+});
+

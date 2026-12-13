@@ -17,6 +17,14 @@ export const WEB_BURN_TIME = 0.6;
 export const EYE = { r: 30 } as const;
 /** a silver note: how near Vooo must come, and how long the phrase waits for the next one */
 export const NOTE = { r: 34, gap: 8 } as const;
+/** an iron anchor on its rack, and what carrying one does under water */
+export const ANCHOR = { w: 56, h: 64, stroke: 0.4, maxRise: 170, sink: 1.7, maxSink: 300 } as const;
+
+/** Is Vooo carrying an anchor? */
+export function carryingAnchor(s: { anchors: { held: boolean }[] }): boolean {
+  for (const a of s.anchors) if (a.held) return true;
+  return false;
+}
 
 export function initTemple(level: World['level']) {
   return {
@@ -27,6 +35,7 @@ export function initTemple(level: World['level']) {
     torchesLit: (level.torches ?? []).map(() => false),
     notesTaken: (level.notes ?? []).map(() => false),
     noteTime: 0,
+    anchors: (level.anchors ?? []).map((d) => ({ x: d.x, y: d.y, held: false, placed: false })),
   };
 }
 
@@ -73,6 +82,44 @@ export function updateTemple(w: World, input: InputFrame): void {
       s.torchesLit[i] = true;
       w.emit({ t: 'torchLit', x: t.x, y: t.y + TORCH.h, id: t.id });
       breakSeals(w, t.gates, t.x, t.y + TORCH.h);
+    });
+  }
+  // ---- iron anchors: taken from the rack, carried, set down on a heavy plate
+  if (s.anchors.length) {
+    const cx = p.x + p.w / 2;
+    s.anchors.forEach((a, i) => {
+      const d = level.anchors![i];
+      if (a.placed) return;
+      if (a.held) {
+        if (p.mode !== 'play') {
+          // lost with Vooo: back on its rack
+          a.held = false;
+          a.x = d.x;
+          a.y = d.y;
+          w.emit({ t: 'anchorLost', x: d.x, y: d.y });
+          return;
+        }
+        a.x = cx;
+        a.y = p.y;
+        if (!p.grounded) return;
+        level.switches.forEach((sw, j) => {
+          if (a.placed || !sw.heavy || s.switchesOn[j]) return;
+          if (Math.abs(cx - sw.x) > SWITCH_W / 2 || Math.abs(p.y - (sw.y + SWITCH_H)) > 6) return;
+          a.held = false;
+          a.placed = true;
+          a.x = sw.x;
+          a.y = sw.y + SWITCH_H;
+          s.switchesOn[j] = true;
+          w.emit({ t: 'anchorSet', x: sw.x, y: a.y });
+          w.emit({ t: 'switch', id: sw.id, x: sw.x, y: sw.y });
+          breakSeals(w, sw.gates, sw.x, sw.y);
+        });
+        return;
+      }
+      if (p.mode === 'play' && !carryingAnchor(s) && overlaps(p, { x: d.x - ANCHOR.w / 2, y: d.y, w: ANCHOR.w, h: ANCHOR.h })) {
+        a.held = true;
+        w.emit({ t: 'anchorTake', x: d.x, y: d.y });
+      }
     });
   }
   // ---- silver notes: one phrase, taken quickly one after another

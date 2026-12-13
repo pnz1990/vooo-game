@@ -341,6 +341,21 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
         if (sw.heavy && !s.switchesOn[j] && sw.x >= d.x0 && sw.x <= d.x1 + 76) stoneGap += Math.abs(cx - sw.x);
       });
     });
+    // an anchor is worth more the nearer it is to an unpressed heavy plate: on its rack, by the
+    // way round through the rack; carried, by how far Vooo has still to take it
+    level.anchors?.forEach((d, i) => {
+      const a = s.anchors[i];
+      if (a.placed) return;
+      const pcx = p.x + p.w / 2;
+      let plate = Infinity;
+      level.switches.forEach((sw, j) => {
+        if (!sw.heavy || s.switchesOn[j]) return;
+        // (along x only, as for stones: a height term would tug the bot about all level long)
+        const via = a.held ? Math.abs(pcx - sw.x) : Math.abs(pcx - d.x) + Math.abs(d.x - sw.x);
+        plate = Math.min(plate, via);
+      });
+      if (plate < Infinity) stoneGap += plate;
+    });
     // an awake eye holds its gate open for a while: worth waking (and the gate is worth running for)
     let eyes = 0;
     for (const t of s.eyes) if (t > 0) eyes++;
@@ -407,6 +422,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     if (s.ember > 0) k += `E${Math.ceil(s.ember)}`;
     for (const lit of s.torchesLit) k += lit ? 'T' : 't';
     for (const t of s.notesTaken) k += t ? 'N' : 'n';
+    for (const a of s.anchors) k += a.placed ? 'A' : a.held ? 'H' : 'a';
     for (const st of s.stones) k += `S${Math.round(st.x / 6)}`;
     return k;
   }

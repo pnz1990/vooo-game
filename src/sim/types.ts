@@ -261,6 +261,9 @@ export interface LevelDef {
   /** silver notes (x, y the middle): one phrase. Once the first is taken the rest must follow
    * quickly (NOTE.gap seconds between notes) or all of them fade back; the last opens its gates */
   notes?: { id: number; x: number; y: number; gates: number[] }[];
+  /** iron anchors on their racks (x the middle, y the base): touched, Vooo carries one. Under water
+   * it sinks him and his strokes barely lift him; set down on a heavy plate it presses it for good */
+  anchors?: { id: number; x: number; y: number }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -519,6 +522,8 @@ export interface WorldState {
   notesTaken: boolean[];
   /** seconds left to take the next silver note before the phrase fades (0: no phrase going) */
   noteTime: number;
+  /** per anchor: where it rests, and whether Vooo carries it or it is set on a plate */
+  anchors: { x: number; y: number; held: boolean; placed: boolean }[];
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -571,6 +576,9 @@ export type SimEvent =
   | { t: 'torchLit'; x: number; y: number; id: number }
   | { t: 'noteTaken'; x: number; y: number; n: number; of: number }
   | { t: 'notesFade'; x: number; y: number }
+  | { t: 'anchorTake'; x: number; y: number }
+  | { t: 'anchorSet'; x: number; y: number }
+  | { t: 'anchorLost'; x: number; y: number }
   | { t: 'valveTurn'; x: number; y: number; side: number }
   | { t: 'bossVanish'; id: number; x: number; y: number; toX: number }
   | { t: 'eyeShut'; x: number; y: number; id: number }

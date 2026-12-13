@@ -360,6 +360,12 @@ export class LevelBuilder {
     return this;
   }
 
+  /** An iron anchor on its rack at (x, y): carried to a heavy plate, it presses it. */
+  anchor(x: number, y: number): this {
+    (this.def.anchors ??= []).push({ id: this.nextId++, x, y });
+    return this;
+  }
+
   /** A heavy stone with its left edge at x on the ground at y, pushed only between left edges x0 and x1. */
   stone(x: number, y: number, x0: number, x1: number): void {
     (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });

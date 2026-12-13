@@ -350,6 +350,14 @@ export class Fx {
         this.ring(e.x, e.y, '#dce8ff', e.n === e.of ? 260 : 140, 0.5, 1.6);
         this.stars(e.x, e.y, e.n === e.of ? 16 : 8, 220, '#f4f8ff');
         break;
+      case 'anchorSet':
+        this.addShake(0.35);
+        this.puffs(e.x, e.y + 10, 10, 40, '#c8d8e0', 24);
+        this.bubbles(e.x, e.y + 20, 12, 40);
+        break;
+      case 'anchorTake':
+        this.bubbles(e.x, e.y + 40, 8, 30);
+        break;
       case 'notesFade':
         this.puffs(e.x, e.y + 40, 6, 20, '#c8d0e8', 16);
         break;
