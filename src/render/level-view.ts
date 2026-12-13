@@ -18,6 +18,7 @@ import {
   paintPearlClam,
   paintDeepRock,
   paintDeepRim,
+  paintCrystalBlock,
   paintCrate,
   paintFlame,
   paintHeavyStone,
@@ -833,8 +834,8 @@ export class LevelView {
       g.add(glow, cold, flame);
       this.torchViews.push({ s: cold, flame, glow, lit: this.cache.get(volcanic ? 'brazier-v' : 'brazier', () => paintBrazier(volcanic)), t: 0 });
     }
-    for (const _ of level.stones ?? []) {
-      const s = new Sprite2D(t.id === 'factory' ? this.cache.get('crate', paintCrate) : this.cache.get(volcanic ? 'stone-v' : 'stone', () => paintHeavyStone(volcanic)), 84, 84, { pivot: [0, 0] });
+    for (const d of level.stones ?? []) {
+      const s = new Sprite2D(d.slide ? this.cache.get('crystal-block', paintCrystalBlock) : t.id === 'factory' ? this.cache.get('crate', paintCrate) : this.cache.get(volcanic ? 'stone-v' : 'stone', () => paintHeavyStone(volcanic)), 84, 84, { pivot: [0, 0] });
       g.add(s);
       this.stoneViews.push(s);
     }
@@ -1518,7 +1519,7 @@ export class LevelView {
       const st = s.stones[i];
       v.position.set(st.x - 4, st.y - 4, 0.6);
       // a scrape and a shudder while it is pushed
-      v.rotation.z = st.pushing > 0 ? Math.sin(time * 40) * 0.008 : 0;
+      v.rotation.z = st.pushing > 0 && st.vx === 0 ? Math.sin(time * 40) * 0.008 : 0;
     });
     this.tangleViews.forEach((v, i) => {
       v.visible = !s.tanglesCut[i];

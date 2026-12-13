@@ -251,7 +251,9 @@ export interface LevelDef {
   /** braziers: touch one to light an ember (x is the middle, y the base) */
   braziers?: { x: number; y: number }[];
   /** heavy stones: x is the left edge at home, pushed only between x0 and x1 (left edges) */
-  stones?: { id: number; x: number; y: number; x0: number; x1: number }[];
+  /** heavy stones in their grooves; a sliding one (a crystal block on glassy floor) glides on
+   * once pushed, until something stops it or a heavy plate catches it */
+  stones?: { id: number; x: number; y: number; x0: number; x1: number; slide?: boolean }[];
   /**
    * eye switches: a pebble wakes one for `time` seconds, and its gate (a stone gate index) stands
    * open while every eye that watches that gate is awake; then it rises again
@@ -520,7 +522,7 @@ export interface WorldState {
   ember: number;
   /** per web: -1 whole, else seconds since it caught */
   websBurnt: number[];
-  stones: { x: number; y: number; vy: number; pushing: number }[];
+  stones: { x: number; y: number; vy: number; pushing: number; vx: number }[];
   /** per eye switch: seconds it stays awake (0: asleep) */
   eyes: number[];
   /** per cold torch: lit yet? */
@@ -590,6 +592,7 @@ export type SimEvent =
   | { t: 'anchorLost'; x: number; y: number }
   | { t: 'sightOn'; x: number; y: number }
   | { t: 'sightOff' }
+  | { t: 'blockStop'; x: number; y: number }
   | { t: 'valveTurn'; x: number; y: number; side: number }
   | { t: 'bossVanish'; id: number; x: number; y: number; toX: number }
   | { t: 'eyeShut'; x: number; y: number; id: number }

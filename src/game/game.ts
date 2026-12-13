@@ -671,8 +671,10 @@ export class Game {
           this.sfx('gate', { pan: pan(e.x) });
           // an eye's gate opens in plain sight: no word needed
           if (this.world.level.eyes?.some((d) => d.gate === e.index)) break;
-          // (the silver notes' last one has said it already)
-          if (this.world.level.notes?.some((d) => d.gates.includes(e.index))) break;
+          if (this.world.level.notes?.some((d) => d.gates.includes(e.index))) {
+            this.ui.toast('The Throne Door opens!');
+            break;
+          }
           // a gate with no body is the valve of a dormant vent
           this.ui.toast(this.world.level.stoneGates[e.index]?.w > 0 ? 'A stone gate opened somewhere…' : 'With a roar, a sleeping vent wakes up!');
           break;
@@ -854,7 +856,7 @@ export class Game {
           this.sfx('silverNote', { pan: pan(e.x), pitch: scale[Math.min(scale.length - 1, e.n - 1)] });
           if (e.n === e.of) {
             this.sfx('itemGet', { pan: pan(e.x) });
-            this.ui.toast('The song is whole! The Throne Door opens.');
+            this.ui.toast('The song is whole!');
           } else if (e.n === 1) this.ui.toast(`A silver note! Catch the other ${e.of - 1} before the song fades.`);
           else this.ui.toast(`Silver note ${e.n} of ${e.of}`);
           break;
@@ -866,6 +868,9 @@ export class Game {
           break;
         case 'sightOff':
           this.sfx('eyeShut', { pitch: 0.8 });
+          break;
+        case 'blockStop':
+          this.sfx('thud', { pan: pan(e.x), pitch: 1.2 });
           break;
         case 'anchorTake':
           this.sfx('thud', { pan: pan(e.x), pitch: 0.8 });

@@ -310,6 +310,10 @@ describe('silver notes (Cotton Candy Caverns, the Hall of Echoes)', () => {
     const w = new World(level);
     w.s.enemies.length = 0;
     const gate = level.notes![0].gates[0];
+    // (the Glass Floor's plate, the door's other seal, already holds its crystal block)
+    const plate = level.switches.findIndex((sw) => sw.heavy && sw.gates.includes(gate));
+    expect(plate).toBeGreaterThanOrEqual(0);
+    w.s.switchesOn[plate] = true;
     for (let i = 0; i < 5; i++) {
       const ev = take(w, i);
       expect(ev).toContain('noteTaken');
@@ -321,6 +325,18 @@ describe('silver notes (Cotton Candy Caverns, the Hall of Echoes)', () => {
     run(w, 60 * (NOTE.gap + 2), input());
     expect(w.s.notesTaken.every(Boolean)).toBe(true);
     expect(w.s.stoneGatesT[gate] >= 0).toBe(true);
+  });
+
+  test('the whole song without the crystal block on its plate leaves the Throne Door shut', () => {
+    const level = getLevel(6);
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const gate = level.notes![0].gates[0];
+    const ev: string[] = [];
+    for (let i = 0; i < 5; i++) ev.push(...take(w, i));
+    expect(w.s.notesTaken.every(Boolean)).toBe(true);
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(false);
+    expect(ev).toContain('seal');
   });
 
   test('too slow to the next note: the song fades, every note comes back, and the door stays shut', () => {
@@ -494,5 +510,50 @@ describe('true sight (Challenger Deep, the Lightless Maze)', () => {
       const gap = c.y <= 720 ? 1300 - (c.y + c.h) : c.y - 700;
       expect(gap, `rock at ${c.x}`).toBeGreaterThanOrEqual(160);
     }
+  });
+});
+
+describe('sliding crystal blocks', () => {
+  function hall() {
+    let gate = -1;
+    const level = flatLevel((b) => {
+      gate = b.gate(2400, 0, 60, 300);
+      b.heavySeal(1000, 0, gate);
+      b.slideBlock(1600, 0, 1000 - 38, 2000);
+    }, 3000);
+    return { w: new World(level), gate };
+  }
+
+  test('one shove and it glides on by itself to the end of its groove', () => {
+    const { w } = hall();
+    const p = w.s.player;
+    const st = w.s.stones[0];
+    p.x = 1500;
+    p.y = 0;
+    hold(w, 40, right);
+    expect(st.vx).toBeGreaterThan(0);
+    // let go: it keeps going
+    const ev = hold(w, 120, input());
+    expect(ev).toContain('blockStop');
+    expect(st.x).toBeCloseTo(2000, 0);
+    expect(st.vx).toBe(0);
+  });
+
+  test('shoved back the other way it glides onto the stiff plate, drops in, and opens the gate', () => {
+    const { w, gate } = hall();
+    const p = w.s.player;
+    const st = w.s.stones[0];
+    // Vooo on the plate himself: too light
+    p.x = 1000 - p.w / 2;
+    p.y = 0;
+    run(w, 20, input());
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(false);
+    // from the far side, shove it left
+    p.x = 1600 + STONE.size + 2;
+    hold(w, 30, left);
+    hold(w, 180, input());
+    expect(Math.abs(st.x + STONE.size / 2 - 1000)).toBeLessThan(2);
+    expect(st.vx).toBe(0);
+    expect(w.s.stoneGatesT[gate] >= 0).toBe(true);
   });
 });

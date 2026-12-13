@@ -423,7 +423,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     for (const lit of s.torchesLit) k += lit ? 'T' : 't';
     for (const t of s.notesTaken) k += t ? 'N' : 'n';
     for (const a of s.anchors) k += a.placed ? 'A' : a.held ? 'H' : 'a';
-    for (const st of s.stones) k += `S${Math.round(st.x / 6)}`;
+    for (const st of s.stones) k += `S${Math.round(st.x / 6)}${st.vx > 0 ? ">" : st.vx < 0 ? "<" : ""}`;
     return k;
   }
 

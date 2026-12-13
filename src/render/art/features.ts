@@ -1387,3 +1387,45 @@ export function paintDeepRim(w: number, h: number, seed: number): HTMLCanvasElem
     }
   });
 }
+
+/** A crystal block for a glassy groove: a pale violet-blue cube of crystal, faceted, with a bright
+ * core and glints. 84 x 84 (the block is 76, with room for its outline). */
+export function paintCrystalBlock(): HTMLCanvasElement {
+  return paintWorld(84, 84, (ctx) => {
+    const body = new Path2D();
+    body.moveTo(10, 4);
+    body.lineTo(74, 4);
+    body.lineTo(80, 12);
+    body.lineTo(80, 74);
+    body.lineTo(72, 80);
+    body.lineTo(12, 80);
+    body.lineTo(4, 72);
+    body.lineTo(4, 10);
+    body.closePath();
+    const g = ctx.createLinearGradient(4, 80, 80, 4);
+    g.addColorStop(0, '#6a5ab8');
+    g.addColorStop(0.5, '#a8b8f4');
+    g.addColorStop(1, '#e8f0ff');
+    ctx.fillStyle = g;
+    ctx.fill(body);
+    // facets
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(4, 10);
+    ctx.lineTo(42, 42);
+    ctx.lineTo(80, 12);
+    ctx.moveTo(42, 42);
+    ctx.lineTo(42, 80);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.arc(42, 42, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3;
+    ctx.stroke(body);
+    glint(ctx, 22, 20, 4, 3);
+    glint(ctx, 62, 56, 2.5, 2);
+  });
+}

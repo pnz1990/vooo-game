@@ -131,9 +131,11 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
    must both be awake at once), levers and plates (4, done: the basement's third fuse is a heavy
    socket only the freight crate pushed along its rails presses), cold torches (5, done: three
    torches in the Sunken Temple seal the Sanctum and are lit by carrying an ember from a brazier),
-   silver notes (6, done: in the Hall of Echoes five silver notes are one song; once the first
+   a sliding block and silver notes (6, done: on the Glass Floor a crystal block glides on from
+   one shove until stopped; Vooo must get past it and send it back onto a stiff plate behind
+   him. In the Hall of Echoes five silver notes are one song; once the first
    rings, each next one must follow within 8 seconds or the song fades and all come back, and the
-   fifth opens the Throne Door), the trail and the hen (7, the hen done: a round hen on a crag by
+   fifth, with the block's plate, opens the Throne Door), the trail and the hen (7, the hen done: a round hen on a crag by
    the cable car glides Vooo out to a heart chest no jump reaches; src/sim/hen.ts), carried weights
    and valves (8, done: an iron anchor on a rack on the lighthouse rock in the Abyss; carried
    under water it sinks Vooo and his strokes barely lift him, and set on the Deep Seal, a plate

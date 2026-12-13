@@ -389,6 +389,12 @@ export class LevelBuilder {
     (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });
   }
 
+  /** A crystal block on a glassy groove (left edges x0 to x1): one shove and it glides on until
+   * something stops it, or a heavy plate in the groove catches it. */
+  slideBlock(x: number, y: number, x0: number, x1: number): void {
+    (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1, slide: true });
+  }
+
   /** A heavy plate at (x, y): only a stone presses it. */
   heavySeal(x: number, y: number, ...gates: number[]): this {
     this.def.switches.push({ id: this.nextId++, x, y, gates, heavy: true });

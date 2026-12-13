@@ -172,7 +172,7 @@ export function level6() {
   chestAt(35600, { coins: 20 });
 
   // ================================================================== D. The Throne Caverns (38500 - 50000)
-  b.region(38500, 'The Throne Caverns', 'Five silver notes, one song, open the Throne Door');
+  b.region(38500, 'The Throne Caverns', 'A gliding crystal and a song of five notes open the Throne Door');
   flat(40200);
   pit(40460, 0);
   flat(42000);
@@ -195,8 +195,8 @@ export function level6() {
   foe(41700, undefined, 1);
   for (const x of [42020, 42280, 42540]) b.crumble(x, 40, 110);
   for (const x of [42075, 42335, 42595]) b.coin(x, 100);
-  trail(42900, 44300, 8);
-  foe(43600);
+  trail(42900, 43100, 3);
+  trail(43300, 44300, 5, 140);
   b.enemy('floss', 44100, 180);
   arc(44380, 44680, 5, 100);
   b.checkpoint(45300, 0);
@@ -208,6 +208,11 @@ export function level6() {
   // rings, each next one must follow within a few seconds or the song fades and all come back:
   // one on the path, three up a stair of crystal shelves, the last a leap from the floor
   const throneDoor = b.gate(47900, 0, 60, 380);
+  // the Glass Floor, before the hall: a stiff plate Vooo is too light for, and beyond it a crystal
+  // block on glassy rails. One shove sends it gliding until something stops it: get past it, and
+  // send it back the way he came, to drop into the plate (the Throne Door's sixth seal)
+  b.heavySeal(43150, 0, throneDoor);
+  b.slideBlock(43800, 0, 43150 - 38, 44250);
   b.plat(46250, 200, 120);
   b.plat(46520, 400, 120);
   b.plat(46790, 600, 120);
@@ -262,15 +267,17 @@ export function level6() {
   walk(31650, 33000, undefined, 6);
   to(33000, 1400, 6);
   to(33300, 1500, 6);
-  walk(33400, 46050, undefined, 6);
+  walk(33400, 44000, undefined, 6);
+  // (past the crystal block; sent back onto its plate it is the seventh seal)
+  walk(44000, 46050, undefined, 7);
   // (each silver note taken counts as a seal: up the shelves note by note, then the leap, then
   // through the door once all five are sung)
-  to(46310, 250, 7);
-  to(46580, 450, 8);
-  to(46850, 650, 9);
-  to(47200, 0, 10);
-  to(47500, 120, 10);
-  walk(47600, 50000, undefined, 11);
+  to(46310, 250, 8);
+  to(46580, 450, 9);
+  to(46850, 650, 10);
+  to(47200, 0, 11);
+  to(47500, 120, 11);
+  walk(47600, 50000, undefined, 12);
   void [crystalA, crystalB, crystalC];
   k.finishGuided(50000);
   // a briar cage beside the path: a heart chest only the Thorn Sword opens

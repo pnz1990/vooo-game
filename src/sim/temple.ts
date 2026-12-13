@@ -11,7 +11,7 @@ export const EMBER = { time: 12, reach: 18 } as const;
 export const BRAZIER = { w: 60, h: 80 } as const;
 /** a cold torch: its stand, as something to touch with an ember */
 export const TORCH = { w: 60, h: 110 } as const;
-export const STONE = { size: 76, speed: 130, gravity: 2400 } as const;
+export const STONE = { size: 76, speed: 130, gravity: 2400, glide: 420 } as const;
 export const WEB_BURN_TIME = 0.6;
 /** an eye switch, as a pebble target */
 export const EYE = { r: 30 } as const;
@@ -33,7 +33,7 @@ export function initTemple(level: World['level']) {
   return {
     ember: 0,
     websBurnt: (level.webs ?? []).map(() => -1),
-    stones: (level.stones ?? []).map((d) => ({ x: d.x, y: d.y, vy: 0, pushing: 0 })),
+    stones: (level.stones ?? []).map((d) => ({ x: d.x, y: d.y, vy: 0, pushing: 0, vx: 0 })),
     eyes: (level.eyes ?? []).map(() => 0),
     torchesLit: (level.torches ?? []).map(() => false),
     notesTaken: (level.notes ?? []).map(() => false),
@@ -189,7 +189,25 @@ export function updateTemple(w: World, input: InputFrame): void {
     const side = dir > 0 ? Math.abs(p.x + p.w - st.x) : Math.abs(st.x + STONE.size - p.x);
     const level_ = p.y < st.y + STONE.size * 0.6 && p.y + p.h > st.y + 4;
     let moved = 0;
-    if (dir !== 0 && p.mode === 'play' && p.grounded && side < 2 && level_ && st.vy === 0) {
+    if (d.slide && st.vx !== 0) {
+      // gliding: on until the end of its groove or something in the way
+      const want = Math.max(d.x0, Math.min(d.x1, st.x + st.vx * DT)) - st.x;
+      if (want !== 0) moveBody(world, body, want, 0, { dropThrough: false });
+      const went = body.x - st.x;
+      st.x = body.x;
+      if (Math.abs(went) < Math.abs(want) - 0.01 || want === 0) {
+        st.vx = 0;
+        w.emit({ t: 'blockStop', x: st.x + STONE.size / 2, y: st.y });
+      }
+    } else if (d.slide && dir !== 0 && p.mode === 'play' && p.grounded && side < 2 && level_ && st.vy === 0) {
+      // one shove and it is off
+      const room = dir > 0 ? d.x1 - st.x : st.x - d.x0;
+      if (room > 0.5) {
+        st.vx = dir * STONE.glide;
+        st.pushing = 0.15;
+        w.emit({ t: 'stonePush', x: st.x + STONE.size / 2, y: st.y });
+      }
+    } else if (dir !== 0 && p.mode === 'play' && p.grounded && side < 2 && level_ && st.vy === 0) {
       const want = Math.max(d.x0, Math.min(d.x1, st.x + dir * STONE.speed * DT)) - st.x;
       if (want !== 0) {
         moveBody(world, body, want, 0, { dropThrough: false });
@@ -217,6 +235,7 @@ export function updateTemple(w: World, input: InputFrame): void {
       st.x = d.x;
       st.y = d.y;
       st.vy = 0;
+      st.vx = 0;
       w.emit({ t: 'stoneHome', x: d.x + STONE.size / 2, y: d.y });
     }
     // resting on a heavy plate: pressed for good
@@ -225,6 +244,12 @@ export function updateTemple(w: World, input: InputFrame): void {
       level.switches.forEach((sw, j) => {
         if (!sw.heavy || s.switchesOn[j]) return;
         if (Math.abs(cx - sw.x) > SWITCH_W / 2 || Math.abs(st.y - (sw.y + SWITCH_H)) > 6) return;
+        if (st.vx !== 0) {
+          // a gliding block drops into the plate's socket and stays
+          st.vx = 0;
+          st.x = Math.max(d.x0, Math.min(d.x1, sw.x - STONE.size / 2));
+          w.emit({ t: 'blockStop', x: sw.x, y: st.y });
+        }
         s.switchesOn[j] = true;
         w.emit({ t: 'switch', id: sw.id, x: sw.x, y: sw.y });
         breakSeals(w, sw.gates, sw.x, sw.y);
