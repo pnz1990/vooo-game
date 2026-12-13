@@ -53,9 +53,9 @@ const OCEAN_FRAG = /* glsl */ `
     vec3 shallow = vec3(0.40, 0.82, 0.78);
     vec3 mid = vec3(0.22, 0.62, 0.68);
     vec3 deep = vec3(0.2, 0.46, 0.58);
-    vec3 air = vec3(0.28, 0.47, 0.58);
+    vec3 air = vec3(0.22, 0.43, 0.55);
     vec3 warm = vec3(0.92, 0.84, 0.62);
-    float sun = smoothstep(0.3, 1.9, vClip.x * 0.75 + vClip.y * 0.55 + 0.35);
+    float sun = smoothstep(0.2, 1.7, vClip.x * 0.75 + vClip.y * 0.6 + 0.35);
     vec3 skyc = mix(air, warm, sun * 0.9);
     vec3 col = mix(skyc, deep, smoothstep(0.0, 0.08, d));
     col = mix(col, mid, smoothstep(0.06, 0.3, d));
@@ -64,18 +64,18 @@ const OCEAN_FRAG = /* glsl */ `
     float n = noise(p + vec2(uTime * 0.03, uTime * 0.02)) * 0.6 + noise(p * 2.1 - vec2(uTime * 0.025, 0.0)) * 0.4;
     // cumulus in the open air: billowy fbm, cut with a firm edge, lit from the upper right
     // (sampled again a step toward the sun: where the cloud thins that way, it catches light)
-    vec2 c = vWorld * 0.0019 + vec2(uTime * 0.012, uTime * 0.004);
+    vec2 c = vWorld * vec2(0.0034, 0.0048) + vec2(uTime * 0.02, uTime * 0.006);
     float cl = noise(c) * 0.5 + noise(c * 2.03 + 3.1) * 0.27 + noise(c * 4.1 + 7.7) * 0.14 + noise(c * 8.3) * 0.09;
     vec2 c2 = c + vec2(0.05, 0.05);
     float cl2 = noise(c2) * 0.5 + noise(c2 * 2.03 + 3.1) * 0.27 + noise(c2 * 4.1 + 7.7) * 0.14 + noise(c2 * 8.3) * 0.09;
     float open = 1.0 - smoothstep(0.01, 0.12, d);
-    float cloud = smoothstep(0.6, 0.64, cl) * open;
+    float cloud = smoothstep(0.58, 0.61, cl) * open;
     float lit = clamp((cl - cl2) * 9.0 + 0.5, 0.0, 1.0);
-    vec3 cshade = mix(vec3(0.62, 0.68, 0.74), vec3(0.85, 0.78, 0.7), sun);
-    vec3 clit = mix(vec3(0.97, 0.97, 0.94), vec3(1.0, 0.95, 0.82), sun);
+    vec3 cshade = mix(vec3(0.6, 0.7, 0.82), vec3(0.88, 0.8, 0.7), sun);
+    vec3 clit = mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.95, 0.8), sun);
     vec3 cloudc = mix(cshade, clit, smoothstep(0.35, 0.6, lit));
     // a darker cast shadow on the air just below each cloud
-    float under = smoothstep(0.58, 0.64, noise((c - vec2(0.0, 0.03))) * 0.5 + noise((c - vec2(0.0, 0.03)) * 2.03 + 3.1) * 0.27 + 0.23) * open;
+    float under = smoothstep(0.56, 0.61, noise((c - vec2(0.0, 0.03))) * 0.5 + noise((c - vec2(0.0, 0.03)) * 2.03 + 3.1) * 0.27 + 0.23) * open;
     col = mix(col, col * 0.84, under * (1.0 - cloud) * 0.6);
     col = mix(col, cloudc, cloud * 0.95);
     // gentle swell and ripples on the water near the islands
