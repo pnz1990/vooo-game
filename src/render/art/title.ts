@@ -539,21 +539,25 @@ function dandelion(ctx: Ctx, x: number, y: number, r: number): void {
 // ------------------------------------------------------------------ Vooo, from behind
 
 /**
- * Vooo on the hill with his back to us, after the title mockup: the wind takes his cape off to
- * the left, so the back of his tan tunic shows, belted, with a pouch on the right hip; both arms
- * hang at his sides, pale undersleeves and brown gauntlets; dark trousers, tall brown boots with
- * turned cuffs; the hood's long point streams left. The sun is ahead, so the edges are rim-lit.
+ * Vooo on the hill with his back to us, after the title mockup, in his own proportions: a big
+ * rounded hood, broad shoulders under a hooded mantle, and a green cloak that hangs from both
+ * shoulders to the backs of his knees and billows off to the left in the wind. A sword hilt rises
+ * over his right shoulder; under the cloak's hem show the tan tunic skirt, dark trousers and
+ * sturdy brown boots with turned cuffs. Gauntleted hands hang at his sides. The sun is ahead of
+ * him, so every edge is rim-lit warm.
  */
 function heroBack(ctx: Ctx, x: number, feet: number, s: number): void {
   ctx.save();
   ctx.translate(x, feet);
   ctx.scale(s, s);
-  const form = (p: Path2D, t: Tones, size: number, cx: number, cy: number, line = 1.4) => cel(ctx, p, cx, cy, size, t, { shadow: 0.26, light: 0.1, line, texture: 0.55 });
-  const boots: Tones = { light: '#a87448', mid: '#7a4e30', dark: '#4e3022', ink: '#3a2218' };
+  const form = (p: Path2D, t: Tones, size: number, cx: number, cy: number, line = 1.5) => cel(ctx, p, cx, cy, size, t, { shadow: 0.28, light: 0.12, line, texture: 0.55 });
+  const boots: Tones = { light: '#b07c4c', mid: '#7e5032', dark: '#523222', ink: '#3a2218' };
   const trousers: Tones = { light: '#6e6256', mid: '#4e443e', dark: '#30292c', ink: '#241c1e' };
-  const tunic: Tones = { light: '#e8b866', mid: '#c88a40', dark: '#8a5a2c', ink: '#5a3a1c' };
-  const green: Tones = { light: '#82bc58', mid: '#4c8a3c', dark: '#2a5a34', ink: '#1c3e24' };
-  const linen: Tones = { light: '#fbf4e6', mid: '#e4d6c0', dark: '#b4a48c', ink: '#86765e' };
+  const tunic: Tones = { light: '#ecc070', mid: '#c88a40', dark: '#8a5a2c', ink: '#5a3a1c' };
+  const green: Tones = { light: '#8cc65e', mid: '#4e8e3e', dark: '#2a5a34', ink: '#1c3e24' };
+  const greenDeep: Tones = { light: '#6aa24c', mid: '#3c7434', dark: '#22482c', ink: '#163420' };
+  const leather: Tones = { light: '#a8744a', mid: '#7a5034', dark: '#4e3224', ink: '#34201a' };
+  const gold: Tones = { light: '#ffe8a0', mid: '#e0aa48', dark: '#9a6a28', ink: '#5a3a18' };
   const path = (pts: number[][]) => {
     const p = new Path2D();
     p.moveTo(pts[0][0], pts[0][1]);
@@ -564,84 +568,167 @@ function heroBack(ctx: Ctx, x: number, feet: number, s: number): void {
     p.closePath();
     return p;
   };
-  ctx.fillStyle = 'rgba(30,60,30,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(0, 2, 74, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // legs, then boots with cuffs; the left foot a half step back
-  for (const side of [-1, 1]) {
-    const lx = side * 22;
-    form(path([[lx - 15, -196], [lx + 15, -196], [lx + 13, -100], [lx - 12, -100]]), trousers, 44, lx, -150);
-    form(path([[lx - 15, -110], [lx - 16, -60, lx - 15, -8], [lx - 16, 3, lx, 3], [lx + 20, 3, lx + 18, -8], [lx + 16, -60, lx + 15, -110]]), boots, 50, lx, -56);
-    form(path([[lx - 18, -118], [lx, -126, lx + 18, -118], [lx + 17, -100], [lx, -106, lx - 17, -100]]), { ...boots, light: '#b88a5e', mid: '#8c5c3c' }, 36, lx, -110);
-  }
-  // the tunic: broad back, flaring into a skirt split at the hem
-  const torso = path([[-48, -336], [0, -350, 48, -336], [56, -300, 54, -250], [62, -210, 66, -176], [30, -168], [0, -182], [-30, -168], [-66, -176], [-62, -210, -54, -250], [-56, -300, -48, -336]]);
-  form(torso, tunic, 130, 0, -260);
-  // shading seam down the spine and the shoulder blades
-  ctx.save();
-  ctx.clip(torso);
-  ctx.strokeStyle = 'rgba(90,50,20,0.35)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(2, -340);
-  ctx.quadraticCurveTo(6, -280, 0, -182);
-  ctx.moveTo(-36, -300);
-  ctx.quadraticCurveTo(-18, -280, -6, -290);
-  ctx.moveTo(38, -300);
-  ctx.quadraticCurveTo(22, -280, 10, -290);
-  ctx.stroke();
-  ctx.restore();
-  form(path([[-58, -232], [0, -222, 58, -232], [58, -214], [0, -204, -58, -214]]), boots, 110, 0, -222, 1.1);
-  form(path([[-8, -234], [8, -234], [8, -212], [-8, -212]]), { light: '#f6d27a', mid: '#c8963c', dark: '#7a5418', ink: '#4a3010' }, 16, 0, -223, 1);
-  form(path([[30, -226], [58, -228], [62, -200, 48, -192], [32, -196, 30, -226]]), boots, 30, 46, -210, 1.1);
-  // both arms at his sides: tunic sleeve, linen undersleeve, gauntlet, fist
-  for (const side of [-1, 1]) {
-    const ax = side * 60;
-    form(path([[ax - side * 14, -332], [ax + side * 18, -318, ax + side * 20, -280], [ax + side * 14, -268], [ax - side * 8, -276, ax - side * 14, -310]]), tunic, 40, ax + side * 4, -300);
-    form(path([[ax - 11, -276], [ax + 11, -276], [ax + side * 3 + 10, -236], [ax + side * 3 - 10, -236]]), linen, 30, ax, -256);
-    form(path([[ax + side * 3 - 12, -240], [ax + side * 3 + 12, -240], [ax + side * 4 + 13, -206], [ax + side * 4 - 13, -206]]), boots, 30, ax + side * 3, -222);
-    const fist = new Path2D();
-    fist.ellipse(ax + side * 4, -196, 13, 14, 0, 0, Math.PI * 2);
-    form(fist, boots, 26, ax + side * 4, -196);
-  }
-  // the cape: fastened at both shoulders, the wind lifting it off to the left in a long wave
-  const cape = path([[-46, -342], [-8, -352, 32, -342], [14, -300, -10, -250], [-50, -210, -110, -196], [-150, -176, -196, -186], [-176, -170, -156, -162], [-196, -150, -236, -170], [-200, -236, -150, -280], [-100, -330, -46, -342]]);
-  form(cape, green, 220, -100, -250);
-  ctx.save();
-  ctx.clip(cape);
-  ctx.lineCap = 'round';
-  for (const [x0, y0, x1, y1, lit] of [[-30, -340, -170, -190, false], [-10, -342, -120, -210, true], [-50, -336, -220, -176, true], [0, -340, -60, -220, false]] as const) {
-    ctx.strokeStyle = lit ? 'rgba(190,240,140,0.4)' : 'rgba(18,46,28,0.4)';
-    ctx.lineWidth = lit ? 4 : 7;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 16, x1, y1);
-    ctx.stroke();
-  }
-  ctx.restore();
-  // the hood over the head, its long point streaming back and left
-  const hood = path([[-44, -336], [-58, -362, -50, -396], [-62, -404, -84, -404], [-112, -402, -132, -384], [-110, -410, -74, -420], [-50, -446, -6, -448], [42, -446, 54, -404], [58, -360, 44, -336], [0, -324, -44, -336]]);
-  form(hood, green, 110, -4, -392);
-  ctx.strokeStyle = 'rgba(18,46,28,0.4)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-6, -452);
-  ctx.quadraticCurveTo(10, -400, 2, -340);
-  ctx.stroke();
-  // warm rim where the sun ahead catches every silhouette edge
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = 'rgba(255,214,140,0.55)';
-  ctx.lineWidth = 3.5;
-  for (const p of [hood, cape, torso]) {
+  const rim = (p: Path2D, a = 0.55, w = 3) => {
+    // warm sunlight catching the far edge (the sun is ahead, slightly right)
     ctx.save();
     ctx.clip(p);
-    ctx.translate(-2.5, 3);
+    ctx.strokeStyle = `rgba(255,226,160,${a})`;
+    ctx.lineWidth = w * 2;
+    ctx.translate(-w, w * 0.6);
     ctx.stroke(p);
     ctx.restore();
+  };
+  // the shadow on the grass
+  ctx.fillStyle = 'rgba(30,60,30,0.42)';
+  ctx.beginPath();
+  ctx.ellipse(-6, 2, 86, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ---- legs and boots: short and sturdy, feet a little apart
+  for (const side of [-1, 1]) {
+    const lx = side * 22;
+    const leg = path([[lx - 15, -150], [lx + 15, -150], [lx + 14, -78], [lx - 14, -78]]);
+    form(leg, trousers, 70, lx, -114);
+    const boot = path([[lx - 18, -84], [lx + 18, -84], [lx + 19, -12], [lx + 22, -4], [lx + 20, 2], [lx - 20, 2], [lx - 21, -6], [lx - 19, -14]]);
+    form(boot, boots, 86, lx, -40, 1.7);
+    rim(boot, 0.4);
+    const cuff = path([[lx - 21, -92], [lx + 21, -92], [lx + 20, -76], [lx - 20, -76]]);
+    form(cuff, boots, 18, lx, -84);
+    // a heel and sole
+    ctx.fillStyle = '#34221a';
+    ctx.fillRect(lx - 19, -4, 39, 6);
   }
+
+  // ---- tunic skirt showing under the cloak's hem
+  const skirt = path([[-50, -196], [50, -196], [56, -136], [30, -128, 0, -134], [-30, -128, -56, -136]]);
+  form(skirt, tunic, 80, 0, -165);
+
+  // ---- arms hanging at his sides (sleeve, linen cuff, gauntlet, fist), half behind the cloak
+  for (const side of [-1, 1]) {
+    const ax = side * 64;
+    const sleeve = path([[ax - 16 * side, -290], [ax + 14 * side, -284], [ax + 18 * side, -214], [ax - 12 * side, -210]]);
+    form(sleeve, tunic, 90, ax, -250);
+    const gaunt = path([[ax - 13 * side, -218], [ax + 17 * side, -220], [ax + 16 * side, -176], [ax - 12 * side, -174]]);
+    form(gaunt, leather, 46, ax, -197);
+    const fist = new Path2D();
+    fist.ellipse(ax + 2 * side, -164, 13, 15, 0, 0, Math.PI * 2);
+    form(fist, leather, 30, ax, -164);
+  }
+
+  // ---- the sword on his back: the scabbard's tip peeps out under the cloak, its hilt over his right shoulder
+  const tip = path([[34, -150], [46, -156], [58, -120], [52, -112]]);
+  form(tip, leather, 40, 46, -134);
+  const grip = path([[54, -322], [62, -326], [86, -390], [78, -394]]);
+  form(grip, leather, 70, 70, -358);
+  for (let k = 0; k < 4; k++) {
+    ctx.strokeStyle = 'rgba(52,32,26,0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(60 + k * 6, -334 - k * 14);
+    ctx.lineTo(67 + k * 6, -337 - k * 14);
+    ctx.stroke();
+  }
+  const guard = path([[36, -318], [44, -328], [84, -310], [78, -300]]);
+  form(guard, gold, 40, 60, -314);
+  const pommel = new Path2D();
+  pommel.ellipse(84, -398, 8, 8, 0, 0, Math.PI * 2);
+  form(pommel, gold, 16, 84, -398);
+
+  // ---- the cloak: from both shoulders to the backs of the knees, its left side billowing in the wind
+  const cloak = path([
+    [-58, -300],
+    [0, -316, 58, -300],
+    [72, -250, 74, -170],
+    [76, -140, 66, -118],
+    [40, -126, 14, -114],
+    [-14, -124, -40, -110],
+    [-70, -116, -104, -98],
+    [-140, -106, -176, -84],
+    [-158, -112, -150, -138],
+    [-186, -132, -214, -150],
+    [-180, -176, -150, -208],
+    [-120, -250, -88, -282],
+  ]);
+  form(cloak, green, 220, -30, -210, 1.8);
+  // long folds running from the shoulders to the hem, each a shadow beside a lit ridge
+  ctx.save();
+  ctx.clip(cloak);
+  // (a few soft, uneven folds: the wind pulls them toward the billow, none of them parallel)
+  for (const [x0, x1, y1, w] of [
+    [-8, -40, -108, 9],
+    [30, 40, -122, 5],
+    [-44, -132, -100, 7],
+    [-70, -196, -150, 4],
+  ] as [number, number, number, number][]) {
+    ctx.strokeStyle = 'rgba(28,62,36,0.3)';
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, -286);
+    ctx.quadraticCurveTo((x0 + x1) / 2 - 6, (y1 - 286) / 2, x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,232,140,0.22)';
+    ctx.lineWidth = Math.max(2, w * 0.4);
+    ctx.beginPath();
+    ctx.moveTo(x0 + w, -286);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + w * 0.4, (y1 - 286) / 2, x1 + w, y1);
+    ctx.stroke();
+  }
+  // the underside of the billow, turned toward us in shade
+  ctx.fillStyle = 'rgba(22,52,32,0.4)';
+  ctx.beginPath();
+  ctx.moveTo(-176, -84);
+  ctx.quadraticCurveTo(-140, -106, -104, -98);
+  ctx.quadraticCurveTo(-130, -120, -150, -138);
+  ctx.quadraticCurveTo(-158, -112, -176, -84);
+  ctx.fill();
   ctx.restore();
+  rim(cloak, 0.5, 3.5);
+
+  // ---- the mantle over his shoulders, then the hood: a big rounded hood, its short point drooping back
+  const mantle = path([
+    [-74, -282],
+    [-60, -318, -10, -322],
+    [40, -324, 70, -300],
+    [80, -286, 74, -270],
+    [40, -258, 0, -262],
+    [-44, -256, -78, -268],
+  ]);
+  form(mantle, greenDeep, 90, 0, -290, 1.6);
+  // a scalloped hem on the mantle
+  ctx.fillStyle = '#2a5a34';
+  for (let k = -3; k <= 3; k++) {
+    ctx.beginPath();
+    ctx.ellipse(k * 21, -264 + Math.abs(k) * 1.5, 10, 6, 0, 0, Math.PI);
+    ctx.fill();
+  }
+  rim(mantle, 0.45);
+  const hood = path([
+    [-52, -300],
+    [-66, -348, -46, -384],
+    [-20, -414, 14, -410],
+    [52, -404, 60, -360],
+    [66, -322, 50, -300],
+    [0, -290, -52, -300],
+  ]);
+  form(hood, green, 130, 0, -352, 1.8);
+  // the hood's point flops back and to the left, caught by the wind
+  const point = path([[-30, -402], [-62, -400, -92, -380], [-108, -372, -118, -376], [-96, -360, -62, -370], [-44, -378, -40, -384]]);
+  form(point, green, 60, -70, -384, 1.6);
+  // a seam down the back of the hood, and the shade where it meets the mantle
+  ctx.save();
+  ctx.clip(hood);
+  ctx.strokeStyle = 'rgba(28,62,36,0.5)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(4, -410);
+  ctx.quadraticCurveTo(10, -350, 2, -298);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(28,62,36,0.35)';
+  ctx.fillRect(-70, -316, 140, 18);
+  ctx.restore();
+  rim(hood, 0.55, 3.5);
+  rim(point, 0.5);
   ctx.restore();
 }
 
