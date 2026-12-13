@@ -308,7 +308,7 @@ export class Overworld {
     const rng = makeRng(7);
     for (let i = 0; i < 7; i++) {
       const s = 0.8 + rng() * 0.6;
-      const cloud = new Sprite2D(tex, 300 * s, 140 * s, { opacity: 0.85 });
+      const cloud = new Sprite2D(tex, 300 * s, 150 * s, { opacity: 0.95 });
       const sh = new Sprite2D(shTex, 300 * s, 140 * s, { opacity: 0.22 });
       this.scene.add(sh, cloud);
       const y0 = 150 + rng() * (MAP_H - 300);
@@ -321,7 +321,7 @@ export class Overworld {
         // foreground clouds never hide Vooo: they thin out as they pass over him
         const hp = this.hero.root.position;
         const d = Math.hypot((cloud.position.x - hp.x) / 220, (cloud.position.y - hp.y - 30) / 120);
-        cloud.opacity = 0.85 * Math.min(1, Math.max(0.15, (d - 0.5) / 0.9));
+        cloud.opacity = 0.95 * Math.min(1, Math.max(0.15, (d - 0.5) / 0.9));
       });
     }
   }
@@ -663,17 +663,19 @@ function paintPuff(): HTMLCanvasElement {
 }
 
 function paintBigCloud(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(300, 140);
-  // every puff fades out well inside the canvas, so no edge is ever cut straight
-  const blobs: [number, number, number][] = [[80, 84, 34], [122, 66, 44], [176, 62, 42], [222, 82, 34], [150, 88, 40], [108, 92, 32], [196, 92, 32]];
-  for (const [x, y, r] of blobs) {
-    ctx.fillStyle = radial(ctx, x, y, 0, r * 1.25, [[0, 'rgba(255,255,255,1)'], [0.55, 'rgba(244,248,255,0.95)'], [1, 'rgba(220,232,252,0)']]);
-    ctx.fillRect(0, 0, 300, 140);
-  }
-  // cool underside
-  ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle = linear(ctx, 0, 40, 0, 140, [[0, 'rgba(255,255,255,0)'], [1, 'rgba(150,170,220,0.45)']]);
-  ctx.fillRect(0, 0, 300, 140);
+  // a cumulus in the art bible's tone steps, lit from the map's upper right: a cool shaded belly,
+  // the body, and cream caps on each puff toward the sun; edges feathered only at the very rim
+  const { canvas, ctx } = makeCanvas(300, 150);
+  const blobs: [number, number, number][] = [[78, 96, 30], [116, 76, 40], [170, 66, 44], [218, 84, 34], [148, 98, 36], [104, 104, 28], [196, 104, 30], [244, 104, 22]];
+  const puff = (x: number, y: number, r: number, col: string, edge = 0.82) => {
+    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, col], [edge, col], [1, col.replace(/[\d.]+\)$/, '0)')]]);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  for (const [x, y, r] of blobs) puff(x, y + 4, r * 1.05, 'rgba(168,184,204,1)');
+  for (const [x, y, r] of blobs) puff(x + r * 0.08, y - r * 0.14, r * 0.9, 'rgba(238,240,238,1)', 0.6);
+  for (const [x, y, r] of blobs) puff(x + r * 0.2, y - r * 0.36, r * 0.62, 'rgba(255,250,236,1)', 0.35);
   return canvas;
 }
 
