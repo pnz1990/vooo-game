@@ -49,3 +49,13 @@ function boot(): void {
 }
 
 boot();
+
+// keep every file of the game so it plays offline once it has been opened (not in the dev server,
+// whose modules change under it)
+if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* offline play is a bonus: never let it break the game */
+    });
+  });
+}

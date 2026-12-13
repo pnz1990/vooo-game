@@ -1477,3 +1477,39 @@ describe('The Memory Rift', () => {
     expect(w.s.hearts).toBe(w.s.maxHearts);
   });
 });
+
+describe('treasure chest prompt', () => {
+  test('walking up to a chest shows its Open prompt, and Action there opens it without firing', async () => {
+    const { getLevel } = await import('../../src/sim/levels');
+    const { World } = await import('../../src/sim/world');
+    const { CHEST } = await import('../../src/sim/items');
+    const level = getLevel(1);
+    const i = level.chests.findIndex((c) => !!c.item);
+    const def = level.chests[i];
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const p = w.s.player;
+    w.s.abilities.slingshot = true;
+    // standing a little short of it, on its ground
+    p.x = def.x - 80;
+    p.y = def.y;
+    p.vx = 0;
+    const idle = { left: false, right: false, jump: false, down: false, fire: false };
+    for (let f = 0; f < 10; f++) w.step(idle);
+    expect(p.grounded).toBe(true);
+    expect(w.s.chestNear).toBe(i);
+    expect(w.s.chests[i].opened).toBe(false);
+    // further off: no prompt
+    const w2 = new World(level);
+    w2.s.player.x = def.x - CHEST.reach - 120;
+    w2.s.player.y = def.y;
+    for (let f = 0; f < 10; f++) w2.step(idle);
+    expect(w2.s.chestNear).toBe(-1);
+    // Action at the prompt lifts the lid: the item, and no pebble
+    w.step({ ...idle, fire: true });
+    expect(w.s.chests[i].opened).toBe(true);
+    expect(w.s.cutscene?.kind).toBe('item');
+    expect(w.s.pebbles.length).toBe(0);
+    expect(w.s.chestNear).toBe(-1);
+  });
+});

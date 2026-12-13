@@ -1912,3 +1912,42 @@ export function paintAnchorRack(): HTMLCanvasElement {
     }
   });
 }
+
+/**
+ * The Open prompt over a chest Vooo is standing at, 2x for crispness (draw at 120 x 64): a warm
+ * parchment bubble with a little tail, a key cap for the Action button and the word Open.
+ */
+export function paintChestPrompt(): HTMLCanvasElement {
+  const { canvas, ctx } = makeCanvas(240, 128);
+  const font = `900 46px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif`;
+  // bubble and tail
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 224, 84, 38);
+  ctx.moveTo(104, 90);
+  ctx.lineTo(120, 118);
+  ctx.lineTo(136, 90);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, 8, 0, 118);
+  g.addColorStop(0, '#fff8e2');
+  g.addColorStop(1, '#f3dcaa');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#7a4a22';
+  ctx.stroke();
+  // the key cap (X / Action)
+  ctx.beginPath();
+  ctx.roundRect(26, 22, 56, 56, 14);
+  ctx.fillStyle = '#ffcf5a';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#7a4a22';
+  ctx.stroke();
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#6a3a14';
+  ctx.fillText('X', 54, 52);
+  ctx.fillText('Open', 156, 52);
+  return canvas;
+}

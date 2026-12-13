@@ -723,3 +723,70 @@ test('temple puzzles with the real keys: an ember burns the cave webs, the stone
   await expect.poll(() => sim('w.s.hens[0].held'), { timeout: 5000 }).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('grass and flowers notice Vooo: they lean away as he walks through and spring back after', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    g.startLevel(1, { instant: true });
+    const w = g.world;
+    const lv = g.renderer.level;
+    let maxLean = 0;
+    for (let i = 0; i < 60 * 6; i++) {
+      w.step({ left: false, right: true, jump: false, down: false });
+      lv.update(w, i / 60, 1 / 60);
+      maxLean = Math.max(maxLean, lv.brushInfo().maxLean);
+    }
+    // then he stands still somewhere empty (far up in the sky) and every plant settles
+    w.s.player.y += 3000;
+    for (let i = 0; i < 60 * 4; i++) lv.update(w, 6 + i / 60, 1 / 60);
+    return { plants: lv.brushInfo().plants, maxLean, after: lv.brushInfo().maxLean };
+  });
+  expect(r.plants).toBeGreaterThan(20);
+  expect(r.maxLean).toBeGreaterThan(0.08);
+  expect(r.after).toBeLessThan(0.01);
+  expect(errors).toEqual([]);
+});
+
+test('once opened, the game reloads and plays with no network at all', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  // the service worker has kept every file
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 30_000 });
+  await page.reload();
+  await expect.poll(async () => (await page.evaluate(() => caches.keys())).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('[data-screen=title]')).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(1, { instant: true }));
+  await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
+  await waitSteps(page, 30);
+  await context.setOffline(false);
+  expect(errors).toEqual([]);
+});
+
+test('a treasure chest: walking up to it pops up an Open prompt, and Action (X) opens it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    g.startLevel(1, { instant: true });
+    const w = g.world;
+    w.s.enemies.length = 0;
+    const i = w.level.chests.findIndex((c: any) => !!c.item);
+    const def = w.level.chests[i];
+    w.s.player.x = def.x - 80;
+    w.s.player.y = def.y;
+    (window as any).__chest = i;
+  });
+  await skipStory(page);
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).renderer.level.chestPrompts()[(window as any).__chest]), { timeout: 15_000 }).toBe(1);
+  await waitSteps(page, 120); // (the camera catches up with the moved Vooo)
+  await page.screenshot({ path: 'test-results/chest-prompt.png' });
+  await page.keyboard.down('KeyX');
+  await waitSteps(page, 3);
+  await page.keyboard.up('KeyX');
+  await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.chests[(window as any).__chest].opened)).toBe(true);
+  expect(errors).toEqual([]);
+});

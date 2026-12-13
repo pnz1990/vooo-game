@@ -153,7 +153,10 @@ export class UI {
   }
 
   /** The touch Action button only exists once Vooo owns the slingshot. */
+  private fireShown: boolean | null = null;
   setFireButton(v: boolean): void {
+    if (v === this.fireShown) return;
+    this.fireShown = v;
     this.touch.querySelector('[data-key=fire]')!.classList.toggle('hidden', !v);
   }
 

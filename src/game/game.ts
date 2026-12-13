@@ -1009,6 +1009,9 @@ export class Game {
     this.world.step(input);
     this.stepCount++;
     this.handleEvents(this.world.events);
+    // on phones the Action button also shows while Vooo stands at a chest's Open prompt
+    const ws = this.world.s;
+    this.ui.setFireButton(ws.abilities.slingshot || ws.abilities.sword || ws.chestNear >= 0);
     // at a triple-jump sign without the Wind Boots: say it is for later, so it never reads as a bug
     if (!this.laterHinted && !this.world.s.abilities.tripleJump) {
       const p = this.world.s.player;

@@ -1,3 +1,4 @@
+import { brushLean, stepBrush, type Brush } from './brush';
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
@@ -97,6 +98,7 @@ import {
   paintSign,
   paintAnchor,
   paintAnchorRack,
+  paintChestPrompt,
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
 import { makeRng } from '../sim/rng';
@@ -212,7 +214,7 @@ export class LevelView {
   private falls: THREE.Texture[] = [];
   private flagCloth: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private flagBase: Float32Array;
-  private swayers: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
+  private swayers: { obj: THREE.Object3D; phase: number; amp: number; x: number; y: number; w: number; h: number; brush: Brush }[] = [];
   private glows: { s: Sprite2D; base: number; phase: number; needs?: number }[] = [];
   /** dormant flowers and vents: drooping and grey until their valve opens, then they spring up */
   private sleepers: { s: Sprite2D; needs: number; wilt?: Sprite2D }[] = [];
@@ -230,6 +232,9 @@ export class LevelView {
     rays: Sprite2D;
     item: Sprite2D | null;
     royal: boolean;
+    prompt: Sprite2D;
+    /** how far the Open prompt has popped up (0 hidden .. 1 shown) */
+    shown: number;
   }[] = [];
   private bells: { bell: Sprite2D; ring: Sprite2D; bridge: THREE.Group; segs: Sprite2D[] }[] = [];
   private pebbles: Sprite2D[] = [];
@@ -1153,9 +1158,13 @@ export class LevelView {
         item.position.z = 6.3;
         item.visible = false;
       }
-      g.add(glow, rays, inside, body, mouth, lid);
+      // the Open prompt, which pops up over the chest when Vooo stands at it
+      const prompt = new Sprite2D(this.cache.get('chest-prompt', paintChestPrompt), 120, 64, { pivot: [0.5, 0] });
+      prompt.position.set(def.x + 30, def.y + 78, 6.2);
+      prompt.visible = false;
+      g.add(glow, rays, inside, body, mouth, lid, prompt);
       if (item) g.add(item);
-      this.chests.push({ body, lid, inside, mouth, glow, rays, item, royal });
+      this.chests.push({ body, lid, inside, mouth, glow, rays, item, royal, prompt, shown: 0 });
     }
 
     // slingshot bells and the cloud bridges they summon
@@ -1417,7 +1426,7 @@ export class LevelView {
         s.position.z -= 1;
       }
       this.group.add(s);
-      if (art.sway) this.swayers.push({ obj: s, phase: rng() * 6, amp: 0.012 + rng() * 0.01 });
+      if (art.sway && !hanging) this.swayers.push({ obj: s, phase: rng() * 6, amp: 0.012 + rng() * 0.01, x, y: baseY, w: art.w * s.scale.x, h: art.h * s.scale.y, brush: { a: 0, v: 0 } });
       for (const gl of art.glows ?? []) {
         const glow = new Sprite2D(this.glowTex, gl.r * 2, gl.r * 2, { additive: true, color: new THREE.Color(gl.color).multiplyScalar(gl.intensity * 0.6) });
         const gy = hanging ? baseY - art.h + gl.y : baseY + gl.y;
@@ -1459,6 +1468,18 @@ export class LevelView {
       const sp = this.springs[e.index];
       if (sp) sp.t = 0;
     }
+  }
+
+  /** the strongest lean any plant has right now away from Vooo, and how many plants there are (for tests) */
+  /** how far each chest's Open prompt has popped up (for tests) */
+  chestPrompts(): number[] {
+    return this.chests.map((c) => c.shown);
+  }
+
+  brushInfo(): { plants: number; maxLean: number } {
+    let m = 0;
+    for (const sw of this.swayers) m = Math.max(m, Math.abs(sw.brush.a));
+    return { plants: this.swayers.length, maxLean: m };
   }
 
   update(world: World, time: number, dt: number, ip?: Interp): void {
@@ -1619,7 +1640,18 @@ export class LevelView {
       const sp = ((b as any).userData?.speed ?? 0) as number;
       b.offset.x -= (sp * dt) / 64;
     }
-    for (const sw of this.swayers) sw.obj.rotation.z = Math.sin(time * 1.3 + sw.phase) * sw.amp;
+    // the breeze, plus Vooo brushing through: plants lean away from him and spring back
+    const pl = world.s.player;
+    const px = pl.x + pl.w / 2;
+    for (const sw of this.swayers) {
+      const near = Math.abs(sw.x - px) < sw.w + 200;
+      if (near || sw.brush.a !== 0) {
+        stepBrush(sw.brush, near ? brushLean(px, pl.y, sw.x, sw.y, sw.w, sw.h) : 0, dt);
+        if (!near && Math.abs(sw.brush.a) < 1e-4 && Math.abs(sw.brush.v) < 1e-3) sw.brush.a = sw.brush.v = 0;
+      }
+      // (rotation.z is counter-clockwise: leaning toward +x is a negative angle)
+      sw.obj.rotation.z = Math.sin(time * 1.3 + sw.phase) * sw.amp - sw.brush.a;
+    }
     for (const sl of this.sleepers) {
       const t = s.stoneGatesT[sl.needs];
       // asleep: wilted low and grey, breathing slowly; woken: springs up with a little overshoot
@@ -1774,6 +1806,15 @@ export class LevelView {
       const st = s.chests[i];
       const v = this.chests[i];
       if (!st || !v) return;
+      // the Open prompt springs up while Vooo stands at the chest and shrinks away otherwise
+      v.shown = Math.max(0, Math.min(1, v.shown + (s.chestNear === i && !st.opened ? dt * 6 : -dt * 8)));
+      v.prompt.visible = v.shown > 0;
+      if (v.prompt.visible) {
+        const e = v.shown;
+        const pop = e < 1 ? 1 + Math.sin(e * Math.PI) * 0.18 : 1;
+        v.prompt.scale.setScalar(e * pop);
+        v.prompt.position.y = def.y + 78 + Math.sin(time * 3) * 3;
+      }
       if (!st.opened) {
         // a royal chest breathes light and its lid rattles now and then to invite Vooo
         const hop = v.royal ? Math.max(0, Math.sin(time * 3.2)) ** 8 : 0;

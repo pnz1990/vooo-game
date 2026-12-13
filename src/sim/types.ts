@@ -503,6 +503,8 @@ export interface WorldState {
   containerAvailable: boolean;
   /** per level chest: opened, seconds since opening */
   chests: { opened: boolean; t: number }[];
+  /** the closed chest Vooo stands at, close enough to open it with Action (its prompt shows), or -1 */
+  chestNear: number;
   /** per bell: rung, seconds since it rang (the bridge grows in) */
   bells: { rung: boolean; t: number }[];
   /** per switch: pressed */

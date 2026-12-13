@@ -22,7 +22,8 @@ export const SLING = {
   bellRadius: 30,
 } as const;
 
-export const CHEST = { w: 60, h: 46 } as const;
+/** `reach`: how close (centre to centre) Vooo must stand for the Open prompt and Action to open it */
+export const CHEST = { w: 60, h: 46, reach: 110 } as const;
 
 export const SWORD = {
   /** how far in front of Vooo's middle the blade reaches */
@@ -59,42 +60,56 @@ export function bellRect(b: { x: number; y: number }): Rect {
 export function initItems(level: World['level'], abilities: Abilities) {
   return {
     chests: level.chests.map((c) => ({ opened: !!c.item && abilities[ITEM_ABILITY[c.item]], t: 99 })),
+    chestNear: -1,
     bells: level.bells.map(() => ({ rung: false, t: 0 })),
   };
 }
 
-/** Touching a closed chest opens it; a special one starts the item cutscene. */
+/**
+ * Walking up to a closed chest shows its Open prompt; Action there (or walking right into it) opens
+ * it, and a special one starts the item cutscene.
+ */
 export function updateChests(w: World): void {
   const s = w.s;
   const p = s.player;
+  s.chestNear = -1;
   if (p.mode !== 'play' || s.cutscene) return;
   w.level.chests.forEach((def, i) => {
     const st = s.chests[i];
     st.t += DT;
     if (st.opened || !p.grounded) return;
-    if (!overlaps(p, chestRect(def.x, def.y))) return;
-    st.opened = true;
-    st.t = 0;
-    const cx = def.x + CHEST.w / 2;
-    w.emit({ t: 'chestOpen', x: cx, y: def.y + CHEST.h, item: def.item, coins: def.coins });
-    if (def.item) {
-      s.abilities[ITEM_ABILITY[def.item]] = true;
-      if (def.item === 'bubble' && !s.bubble) s.bubble = true;
-      if (!s.itemsFound.includes(def.item)) s.itemsFound.push(def.item);
-      p.vx = 0;
-      s.cutscene = { kind: 'item', timer: PLAYER.itemTime, x: cx, y: def.y, item: def.item };
-      w.emit({ t: 'itemGet', x: cx, y: def.y, item: def.item });
-    } else {
-      s.coins += def.coins;
-      s.coinsTotal += def.coins;
-      s.score += def.coins * SCORE.coin;
-      if (def.heart) {
-        if (s.hearts < s.maxHearts) s.hearts++;
-        else s.score += SCORE.heartFull;
-        w.emit({ t: 'heart', x: cx, y: def.y + CHEST.h, hearts: s.hearts });
-      }
-    }
+    if (Math.abs(p.x + p.w / 2 - (def.x + CHEST.w / 2)) < CHEST.reach && Math.abs(p.y - def.y) < 40) s.chestNear = i;
+    if (overlaps(p, chestRect(def.x, def.y))) openChest(w, i);
   });
+}
+
+/** Lift a chest's lid: coins and a heart, or a piece of equipment with its fanfare. */
+export function openChest(w: World, i: number): void {
+  const s = w.s;
+  const p = s.player;
+  const def = w.level.chests[i];
+  const st = s.chests[i];
+  st.opened = true;
+  st.t = 0;
+  const cx = def.x + CHEST.w / 2;
+  w.emit({ t: 'chestOpen', x: cx, y: def.y + CHEST.h, item: def.item, coins: def.coins });
+  if (def.item) {
+    s.abilities[ITEM_ABILITY[def.item]] = true;
+    if (def.item === 'bubble' && !s.bubble) s.bubble = true;
+    if (!s.itemsFound.includes(def.item)) s.itemsFound.push(def.item);
+    p.vx = 0;
+    s.cutscene = { kind: 'item', timer: PLAYER.itemTime, x: cx, y: def.y, item: def.item };
+    w.emit({ t: 'itemGet', x: cx, y: def.y, item: def.item });
+  } else {
+    s.coins += def.coins;
+    s.coinsTotal += def.coins;
+    s.score += def.coins * SCORE.coin;
+    if (def.heart) {
+      if (s.hearts < s.maxHearts) s.hearts++;
+      else s.score += SCORE.heartFull;
+      w.emit({ t: 'heart', x: cx, y: def.y + CHEST.h, hearts: s.hearts });
+    }
+  }
 }
 
 interface Target {
@@ -137,7 +152,14 @@ export function updateSlingshot(w: World, input: InputFrame): void {
   s.prevFire = fire;
   if (s.fireCooldown > 0) s.fireCooldown -= DT;
   if (s.swingT > 0) s.swingT = Math.max(0, s.swingT - DT);
-  if (!pressed || p.mode !== 'play' || s.complete || s.fireCooldown > 0) return;
+  if (!pressed || p.mode !== 'play' || s.complete) return;
+  // at a chest's prompt, Action opens it (and fires nothing)
+  if (s.chestNear >= 0 && !s.chests[s.chestNear].opened && p.grounded) {
+    openChest(w, s.chestNear);
+    s.chestNear = -1;
+    return;
+  }
+  if (s.fireCooldown > 0) return;
   // the Thorn Sword when something is up close (or there is no slingshot yet), else the slingshot
   if (s.abilities.sword && (!s.abilities.slingshot || somethingClose(w))) {
     s.swingT = SWORD.time;
