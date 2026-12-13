@@ -1942,3 +1942,48 @@ input[type='checkbox'] {
 .btn.nav:last-child::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .btn.nav:hover, .btn.nav:focus-visible { box-shadow: none; transform: scale(1.12); }
 .map-hint { font-family: var(--serif); color: rgba(255, 244, 220, 0.85); text-shadow: 0 1px 3px rgba(10, 16, 24, 0.8); }
+
+/* title kit, second pass after the mockup: dark serif tagline over a leafy branch, pale gold Start
+   with an orange, diamond end caps on every title button */
+:root {
+  --orn-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='40'%3E%3Cstop offset='0' stop-color='%23c89440'/%3E%3Cstop offset='1' stop-color='%236a4214'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' stroke='none'%3E%3Cpath d='M8 30 C60 22 120 14 232 10 C120 18 64 26 10 33 Z'/%3E%3Cpath d='M200 12 C206 2 220 0 228 2 C220 8 210 12 200 12 Z'/%3E%3Cpath d='M200 12 C210 18 222 20 230 16 C222 12 210 10 200 12 Z'/%3E%3Cpath d='M40 27 C44 15 56 11 62 13 C58 21 48 26 40 27 Z'/%3E%3Cpath d='M46 26 C52 35 64 37 70 33 C64 27 54 25 46 26 Z'/%3E%3Cpath d='M80 22 C84 10 96 6 102 8 C98 16 88 21 80 22 Z'/%3E%3Cpath d='M86 21 C92 30 104 32 110 28 C104 22 94 20 86 21 Z'/%3E%3Cpath d='M120 18 C124 6 136 2 142 4 C138 12 128 17 120 18 Z'/%3E%3Cpath d='M126 17 C132 26 144 28 150 24 C144 18 134 16 126 17 Z'/%3E%3Cpath d='M160 15 C164 3 176 -1 182 1 C178 9 168 14 160 15 Z'/%3E%3Cpath d='M166 14 C172 23 184 25 190 21 C184 15 174 13 166 14 Z'/%3E%3Ccircle cx='12' cy='31' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  --icon-orange: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='o' cx='0.38' cy='0.38' r='0.7'%3E%3Cstop offset='0' stop-color='%23ffd98a'/%3E%3Cstop offset='0.5' stop-color='%23f39a2c'/%3E%3Cstop offset='1' stop-color='%23b8581a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='18' r='11' fill='url(%23o)' stroke='%237a3a10' stroke-width='1.5'/%3E%3Cpath d='M16 7 C18 2 24 1 28 3 C24 7 20 8 16 7 Z' fill='%235e9a38' stroke='%232e5a22' stroke-width='1'/%3E%3Cellipse cx='12' cy='14' rx='3' ry='1.6' fill='%23fff6dc' opacity='0.8' transform='rotate(-35 12 14)'/%3E%3C/svg%3E");
+}
+.title .tagline {
+  font-style: normal;
+  color: #5a3814;
+  text-shadow: 0 0 10px rgba(255, 244, 214, 0.95), 0 0 22px rgba(255, 240, 200, 0.8), 0 1px 0 rgba(255, 250, 230, 0.9);
+}
+.title .tagline-orn { background-image: var(--orn-branch); height: 34px; width: clamp(160px, 18vw, 260px); }
+.title .btn { position: relative; overflow: visible; }
+.title .btn::before,
+.title .btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  background: linear-gradient(135deg, #fff0b0, #d9a640 50%, #7a4a10);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 2px #5a3608;
+}
+.title .btn::before { left: -9px; }
+.title .btn::after { right: -9px; }
+.title .btn.primary {
+  color: #4a2c12;
+  text-shadow: 0 1px 0 rgba(255, 250, 230, 0.9);
+  padding-left: 54px;
+  background:
+    var(--icon-orange) 20px 50% / 26px 26px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #fff6d0, #f6dc94 60%, #e2bc66);
+  box-shadow:
+    inset 0 0 0 2px #fff2b8,
+    inset 0 0 0 4px rgba(138, 90, 28, 0.55),
+    0 5px 0 #6a4212,
+    0 0 26px rgba(255, 220, 120, 0.75),
+    0 10px 22px rgba(40, 20, 5, 0.35);
+}
+.title .btn { white-space: nowrap; font-size: 22px; }
+.title .btn.primary { font-size: 24px; }
