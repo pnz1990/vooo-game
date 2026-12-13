@@ -936,55 +936,65 @@ export function paintWeb(w: number, h: number): HTMLCanvasElement {
   });
 }
 
-/** A stone brazier: a wide carved bowl on a short pillar. Canvas 72 x 90, ground at y = 88, the
- * bowl's rim at y = 34 (the flame is drawn separately). */
-/** A brazier; `cold`, a torch stand waiting for a flame: grey ash instead of coals. */
+/** A stone brazier, after the temple mockup: a carved chalice. A thick lip, a bowl banded with
+ * carved spirals, a waisted stem with a carved knot, a stepped foot. Canvas 72 x 90, ground at
+ * y = 88, the bowl's rim at y = 34 (the flame is drawn separately). `cold`: a torch stand waiting
+ * for a flame, with grey ash instead of coals. */
 export function paintBrazier(volcanic = false, cold = false): HTMLCanvasElement {
   return paintWorld(72, 90, (ctx) => {
     const t = volcanic ? DARK_STONE : STONE;
-    // foot
-    const foot = blob([
-      [14, 88],
-      [18, 78],
-      [54, 78],
-      [58, 88],
-    ]);
-    cel(ctx, foot, 36, 83, 30, t, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.6, seed: 3 });
-    // pillar
-    const pillar = blob([
-      [26, 80],
-      [28, 52],
-      [44, 52],
-      [46, 80],
-    ]);
-    cel(ctx, pillar, 36, 66, 22, t, { shadow: 0.3, light: 0.12, line: 1.4, texture: 0.6, seed: 5 });
-    // bowl
-    const bowl = blob([
-      [6, 34],
-      [12, 48],
-      [36, 56],
-      [60, 48],
-      [66, 34],
-    ]);
-    cel(ctx, bowl, 36, 44, 40, t, { shadow: 0.28, light: 0.16, line: 1.6, texture: 0.7, seed: 7 });
-    // the coals inside the rim
+    const form = (pts: [number, number][], cx: number, cy: number, size: number, seed: number) =>
+      cel(ctx, blob(pts), cx, cy, size, t, { shadow: 0.3, light: 0.16, line: 1.2, texture: 0.65, seed });
+    // stepped foot
+    form([[10, 88], [12, 81], [60, 81], [62, 88]], 36, 85, 40, 3);
+    form([[17, 82], [20, 75], [52, 75], [55, 82]], 36, 79, 32, 4);
+    // waisted stem, flaring into the foot and the bowl
+    form([[25, 76], [30, 66], [29, 56], [24, 50], [48, 50], [43, 56], [42, 66], [47, 76]], 36, 63, 24, 5);
+    // the knot on the stem
+    form([[24, 64], [27, 59], [45, 59], [48, 64], [45, 69], [27, 69]], 36, 64, 24, 6);
+    // the bowl, rounded beneath
+    form([[7, 36], [9, 46], [20, 54], [36, 56], [52, 54], [63, 46], [65, 36]], 36, 45, 44, 7);
+    // the thick lip
+    form([[4, 31], [6, 27], [66, 27], [68, 31], [66, 37], [6, 37]], 36, 32, 46, 8);
+    // carved spirals around the bowl band, and on the knot
+    ctx.strokeStyle = volcanic ? 'rgba(20,10,10,0.55)' : 'rgba(50,40,60,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    const spiral = (cx: number, cy: number, r: number, dir: number) => {
+      ctx.beginPath();
+      for (let k = 0; k <= 24; k++) {
+        const a = dir * (k / 24) * Math.PI * 3.2;
+        const rr = r * (1 - k / 28);
+        const px = cx + Math.cos(a) * rr;
+        const py = cy + Math.sin(a) * rr * 0.8;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+    spiral(22, 45, 5.5, 1);
+    spiral(36, 47, 5.5, -1);
+    spiral(50, 45, 5.5, 1);
+    spiral(36, 64, 3, 1);
+    // a light carved highlight under each spiral, so they read as cut, not drawn
+    ctx.strokeStyle = 'rgba(255,250,235,0.35)';
+    ctx.lineWidth = 1;
+    for (const x of [22, 36, 50]) {
+      ctx.beginPath();
+      ctx.arc(x + 0.8, 46.5, 5.5, 0.2, Math.PI * 0.8);
+      ctx.stroke();
+    }
+    // the coals (or cold ash) inside the rim
     ctx.beginPath();
-    ctx.ellipse(36, 34, 29, 6, 0, 0, Math.PI * 2);
-    fillOutline(ctx, '#3a1a1a', OUTLINE, 1.6);
+    ctx.ellipse(36, 30, 28, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = cold ? '#3e3a44' : '#3a1a1a';
+    ctx.fill();
     for (let i = 0; i < 7; i++) {
       ctx.beginPath();
-      ctx.ellipse(14 + i * 7.3, 34 + Math.sin(i * 2.1) * 1.5, 4, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(14 + i * 7.3, 30 + Math.sin(i * 2.1) * 1.2, 4, 2.2, 0, 0, Math.PI * 2);
       ctx.fillStyle = cold ? (i % 2 ? '#6a6670' : '#8a8690') : i % 2 ? '#ff7a2a' : '#ffb040';
       ctx.fill();
     }
-    // a carved flame rune on the bowl
-    ctx.strokeStyle = 'rgba(40,30,60,0.6)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(36, 51);
-    ctx.quadraticCurveTo(30, 45, 36, 39);
-    ctx.quadraticCurveTo(42, 45, 36, 51);
-    ctx.stroke();
   });
 }
 

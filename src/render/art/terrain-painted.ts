@@ -83,8 +83,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#ffffff', '#ffd0e8', '#c8e0ff'],
   },
   jungle: {
-    rock: { lit: '#7e7890', base: '#3e3a50', dark: '#100e1a', rim: '#e0d8ff' },
-    moss: { lit: '#b8fa90', base: '#3a9a5a', dark: '#0e3430', rim: '#e8ffd0' },
+    // the temple and Grapezilla mockups: warm grey-violet stone, olive moss lit yellow on its lip
+    rock: { lit: '#8a7e8a', base: '#4a4050', dark: '#18121c', rim: '#ece0f0' },
+    moss: { lit: '#d4e47e', base: '#78a040', dark: '#26401e', rim: '#f6fac8' },
     sparks: ['#ff9ae8', '#c8ff90', '#9ae8ff'],
   },
 };

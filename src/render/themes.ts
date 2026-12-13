@@ -104,8 +104,10 @@ export const THEMES: Record<ThemeId, Theme> = {
     celestial: { kind: 'sun', x: 0.2, y: 0.78, r: 14, color: '#fff0c8', glow: '#ffb070' },
     stars: 0,
     fog: '#8a6aa0',
-    grass: ['#7ae07a', '#2fa85a', '#16603a'],
-    dirt: ['#6a4a7a', '#4a2f5a', '#2a1a36'],
+    // moss, not lawn: olive-yellow on the lit lip, as in the temple and Grapezilla mockups
+    grass: ['#bcd462', '#6e9a3a', '#3a5c2a'],
+    // warm brown earth with a violet cast in the shadow, as in the temple mockup's cutaway
+    dirt: ['#8a6a5a', '#5a4240', '#33242c'],
     stone: ['#8a8aa8', '#5a5a7a', '#36364e'],
     platform: 'wood',
     lava: ['#f0d8ff', '#a45ae0', '#4a1a7a'],
