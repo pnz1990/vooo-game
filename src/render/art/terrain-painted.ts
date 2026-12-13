@@ -71,8 +71,8 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   },
   rift: {
     // grey-tan stone under green moss, as in the concept painting
-    rock: { lit: '#e4d8c4', base: '#9a8c7c', dark: '#463c38', rim: '#fff8e8' },
-    moss: { lit: '#e4f4a8', base: '#9cc068', dark: '#55753e', rim: '#fffce0' },
+    rock: { lit: '#e8d2ac', base: '#a88c70', dark: '#4e3a34', rim: '#fff4dc' },
+    moss: { lit: '#d8ec7a', base: '#8ab04a', dark: '#46682e', rim: '#fffad0' },
     sparks: ['#ffe8a0', '#ffd0e0', '#d8f0ff'],
   },
   bay: {

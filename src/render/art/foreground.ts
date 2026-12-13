@@ -98,7 +98,34 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
     ctx.strokeStyle = shadow;
     ctx.lineCap = 'round';
     switch (id) {
-      case 'rift':
+      case 'rift': {
+        // the Memory Rift floats above the sky: close to the lens, banks of golden cloud, as in
+        // the concept painting (shade in warm peach beneath, sunlit cream on top)
+        for (const [n, hBase, shadeC, litC] of [
+          [9, 60, '#e0b48c', '#f8dcb4'],
+          [12, 34, '#f0caa0', '#fff2dc'],
+        ] as const) {
+          for (let i = 0; i < n; i++) {
+            const x = rng() * FG_W;
+            const r = hBase * (0.7 + rng() * 0.6);
+            wrapX(x, r * 3, (xx) => {
+              ctx.fillStyle = shadeC;
+              for (const [dx, dy, k] of [[-1.3, 0.3, 0.8], [0, 0, 1], [1.2, 0.25, 0.85], [0.5, -0.45, 0.7]]) {
+                ctx.beginPath();
+                ctx.arc(xx + dx * r, FG_H - r * 0.45 + dy * r, r * k, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = litC;
+              for (const [dx, dy, k] of [[-1.4, 0.15, 0.6], [-0.15, -0.15, 0.8], [0.35, -0.6, 0.5]]) {
+                ctx.beginPath();
+                ctx.arc(xx + dx * r, FG_H - r * 0.45 + dy * r, r * k, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            });
+          }
+        }
+        break;
+      }
       case 'meadow': {
         // not black shapes here but shaded greenery, as in the concept painting: ferns and broad
         // leaves in a deep green body, then their sunlit faces in a lighter green, offset toward
@@ -128,8 +155,7 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
             }
           }
         };
-        // in the Memory Rift the same ferns, a softer sunlit green
-        const dream = id === 'rift';
+        const dream = false;
         ctx.fillStyle = ctx.strokeStyle = dream ? '#4a5a34' : '#1c3016';
         plants(true);
         ctx.save();
