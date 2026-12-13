@@ -150,7 +150,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     hazeFar: 0.12,
     mist: 0.4,
     mistColor: '#b8a8e0',
-    shadow: '#0a0614',
+    shadow: '#2c2040', // (cool deep violet: shadows in the jungle are coloured, never black)
     rim: '#d8ffc0',
     rimStrength: 0.7,
     lift: '#0c0828',
@@ -160,7 +160,7 @@ export const LOOKS: Record<ThemeId, Look> = {
     bokeh: 1,
     bokehColor: '#e0b0ff',
     foreground: 'jungle',
-    canopy: { shadow: '#1a0a24', lit: '#6a3a8a' },
+    canopy: { shadow: '#33224a', lit: '#7a4a9a' },
   },
   caverns: {
     rays: 0.35,
