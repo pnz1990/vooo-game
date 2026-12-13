@@ -192,6 +192,8 @@ void main() {
     }
     vec3 rootCol = mix(mix(uBase, uLit, 0.65), uRim, 0.15 * edge);
     rootCol = mix(rootCol, uDark, 0.35 * (1.0 - edge));
+    // roots are wood, whatever the stone: pulled toward bark brown so grey rock doesn't turn them grey
+    rootCol = mix(rootCol, vec3(0.42, 0.29, 0.19) * (0.7 + 0.5 * edge), 0.5);
     col = mix(col, rootCol, best * uRoots * (1.0 - bed * 0.7));
   }
 

@@ -45,6 +45,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     rock: { lit: '#aea6a0', base: '#7a726e', dark: '#3e3836', rim: '#fff4e8' },
     moss: { lit: '#d4ec8a', base: '#86b04e', dark: '#3e6a32', rim: '#fff8d8' },
     sparks: ['#ffd0f0', '#fff4c0', '#c8e8ff'],
+    // the sakura islands' roots reach down through the stone (the level 3 concept painting), and
+    // the Root Hollows are named for them
+    roots: true,
   },
   factory: {
     // (brickwork: warm, sooty reds)

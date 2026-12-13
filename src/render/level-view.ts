@@ -308,8 +308,22 @@ export class LevelView {
     const topMat = new THREE.MeshBasicMaterial({ map: topTex, transparent: true, depthTest: false, depthWrite: false });
     // floors under a cave roof are in shade; worlds lit by their own glow (candy, the deep, the
     // jungle's lanterns) keep their colour there instead of turning to black stubble
-    const CAVE_SHADE: Partial<Record<string, number>> = { caverns: 0xd0b4dc, deep: 0x9cc4d8, jungle: 0x9a8ab0, marshmallow: 0xc8c4e0 };
-    const caveTopMat = new THREE.MeshBasicMaterial({ map: topTex, color: new THREE.Color(CAVE_SHADE[t.id] ?? 0x3a4a44), transparent: true, depthTest: false, depthWrite: false });
+    // (and every other world's cave floors sink into a coloured shade, never black: the art bible
+    // allows no black outlines, and a black stubble line reads as one)
+    const CAVE_SHADE: Partial<Record<string, number>> = {
+      caverns: 0xd0b4dc,
+      deep: 0x9cc4d8,
+      jungle: 0x9a8ab0,
+      marshmallow: 0xc8c4e0,
+      meadow: 0xa8987c,
+      ridge: 0xb08060,
+      grove: 0xa09aa0,
+      factory: 0x9a9080,
+      peak: 0x9aa0b0,
+      bay: 0xa0b0b0,
+      rift: 0xb0a080,
+    };
+    const caveTopMat = new THREE.MeshBasicMaterial({ map: topTex, color: new THREE.Color(CAVE_SHADE[t.id] ?? 0x8a8a80), transparent: true, depthTest: false, depthWrite: false });
     level.lands.forEach((land, li) => {
       const pal = rockPal ?? { lit: '#8c8a7a', base: '#4c4c44', dark: '#161a1a', rim: '#f0ecc8', moss: '#6aaa48', mossDark: '#1e4a30' };
       const pts = land.pts;
