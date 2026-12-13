@@ -141,6 +141,23 @@ and on the live site (`live-check.mjs`).
 | Visual validation with real screenshots | ✅ | Playwright screenshots and the `_look` review loop |
 | No claim without an executed test | ✅ | Each push passes the full local suite (unit + replays + 40+ e2e) before it leaves the machine |
 
+## Feel, measured
+
+These are the standards that make a platformer feel tight, each held by a test:
+
+| Standard | Measured | Test |
+|---|---|---|
+| No input lag | jump, run and turn answer on the step the press is read (1/60 s) | `tests/unit/responsiveness.test.ts` |
+| Quick to full speed, no ice-skating | full speed within 0.2 s; stops within 60 units of letting go | `tests/unit/responsiveness.test.ts` |
+| Coyote time | a jump just after walking off a ledge still works | `tests/unit/physics.test.ts` |
+| Jump buffering | a press just before landing still jumps | `tests/unit/physics.test.ts` |
+| Variable jump height | tap gives a short hop, hold a full jump (about 134 units) | `tests/unit/physics.test.ts` |
+| Corner correction | a head-clip on a ledge corner slides past | `tests/unit/physics.test.ts` |
+| Impact | hitstop on a stomp, with input kept through it | `tests/unit/physics.test.ts` |
+| Fair guardians | at least 0.5 s of warning before every hit | `tests/unit/fairness.test.ts` |
+| Guardian always in shot | the camera frames both Vooo and the guardian | `tests/unit/frame.test.ts` |
+| Smooth | CPU frame under 6 ms median and 12 ms p95 on every level (60 fps needs 16.7 ms) | `tests/e2e/flow.spec.ts` (performance budget) |
+
 ## What the tests prove, and what they cannot
 
 - **Finishable:** every level and guardian is beaten by solver tapes, in the simulation, in a
