@@ -65,6 +65,15 @@ const THEME_MUSIC: Record<string, MusicId> = {
 };
 
 /** The whole game: owns the loop, state machine, sim, renderer, audio, UI and save data. */
+/** What to say the first time a bop glances off a guardian's guard: how to get past it. */
+const GUARD_HINTS: Record<import('../sim/types').BossGuard, string> = {
+  crown: 'His crown guards him! Knock it off with the slingshot (X), then bop him.',
+  peel: 'That peel is too tough to bop! Split it with the Thorn Sword (X) up close.',
+  soaked: 'He is soaked right through! Turn a drain valve to wring him out, then bop him.',
+  hide: 'Its hide is like stone! Lure it into the wall, then bop it while it reels.',
+  helmet: 'That helmet turns every bop! Wait for him to come down dizzy out of the fog.',
+};
+
 export class Game {
   readonly renderer: GameRenderer;
   readonly input: Input;
@@ -383,6 +392,9 @@ export class Game {
       this.emberHinted = false;
       this.heavyHinted = false;
       this.webHinted = false;
+      this.torchHinted = false;
+      this.eyeHinted = false;
+      this.eyeTick = 0;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -656,6 +668,8 @@ export class Game {
           break;
         case 'gateOpen':
           this.sfx('gate', { pan: pan(e.x) });
+          // an eye's gate opens in plain sight: no word needed
+          if (this.world.level.eyes?.some((d) => d.gate === e.index)) break;
           // a gate with no body is the valve of a dormant vent
           this.ui.toast(this.world.level.stoneGates[e.index]?.w > 0 ? 'A stone gate opened somewhere…' : 'With a roar, a sleeping vent wakes up!');
           break;
@@ -750,11 +764,7 @@ export class Game {
           this.sfx('pebbleTink', { pan: pan(e.x) });
           if (!this.guardHinted) {
             this.guardHinted = true;
-            this.ui.toast(
-              e.why === 'crown'
-                ? 'His crown guards him! Knock it off with the slingshot (X), then bop him.'
-                : 'That peel is too tough to bop! Split it with the Thorn Sword (X) up close.',
-            );
+            this.ui.toast(GUARD_HINTS[e.why]);
           }
           break;
         case 'bossExposed':
@@ -820,6 +830,31 @@ export class Game {
         case 'stoneHome':
           this.sfx('respawn', { pan: pan(e.x) });
           break;
+        case 'eyeOpen':
+          this.sfx('eyeOpen', { pan: pan(e.x) });
+          if (!this.eyeHinted) {
+            this.eyeHinted = true;
+            const two = (this.world.level.eyes ?? []).filter((d) => d.gate === this.world.level.eyes!.find((x) => x.id === e.id)!.gate).length > 1;
+            this.ui.toast(two ? 'The eye opens... but its gate waits for both eyes. Quick!' : 'The eye opens its gate, but not for long. Run!');
+          }
+          break;
+        case 'valveTurn':
+          this.sfx('grind', { pan: pan(e.x), pitch: 1.3 });
+          this.sfx('splash', { pan: pan(e.x) });
+          break;
+        case 'bossVanish':
+          this.sfx('webBurn', { pan: pan(e.x), pitch: 1.4 });
+          break;
+        case 'torchLit':
+          this.sfx('ignite', { pan: pan(e.x), pitch: 0.8 });
+          this.sfx('checkpoint', { pan: pan(e.x), pitch: 1.1 });
+          break;
+        case 'eyeShut':
+          this.sfx('eyeShut', { pan: pan(e.x) });
+          break;
+        case 'gateShut':
+          this.sfx('grind', { pan: pan(e.x), pitch: 0.8 });
+          break;
         case 'tooLight':
           this.sfx('pebbleTink', { pan: pan(e.x) });
           if (!this.heavyHinted) {
@@ -864,6 +899,28 @@ export class Game {
   }
 
   /** Saw blades whirring up near the camera. */
+  /** An awake eye ticks down out loud: once a second, then twice as fast for its last two. */
+  private eyeTicks(dt: number): void {
+    const s = this.world.s;
+    let left = Infinity;
+    let x = 0;
+    this.world.level.eyes?.forEach((d, i) => {
+      if (s.eyes[i] > 0 && s.eyes[i] < left) {
+        left = s.eyes[i];
+        x = d.x;
+      }
+    });
+    if (left === Infinity) {
+      this.eyeTick = 0;
+      return;
+    }
+    this.eyeTick -= dt;
+    if (this.eyeTick > 0) return;
+    this.eyeTick = left < 2 ? 0.5 : 1;
+    const camX = this.renderer.cam.x;
+    this.sfx('tick', { pan: Math.max(-0.8, Math.min(0.8, (x - camX) / (this.renderer.viewW / 2))), pitch: left < 2 ? 1.25 : 1 });
+  }
+
   private sawSounds(): void {
     const s = this.world.s;
     const camX = this.renderer.cam.x;
@@ -885,7 +942,11 @@ export class Game {
   private guardHinted = false;
   private emberHinted = false;
   private heavyHinted = false;
+  private eyeHinted = false;
+  /** seconds to the next tick of an awake eye's countdown */
+  private eyeTick = 0;
   private webHinted = false;
+  private torchHinted = false;
 
   private stepWorld(input: InputFrame): void {
     this.renderer.interp.capture(this.world);
@@ -908,6 +969,15 @@ export class Game {
       if (web) {
         this.webHinted = true;
         this.ui.toast('Sticky webs! A flame from a brazier would burn right through them.');
+      }
+    }
+    // at a cold torch with no flame: say how to light it
+    if (!this.torchHinted && this.world.s.ember <= 0) {
+      const p = this.world.s.player;
+      const torch = this.world.level.torches?.find((d, i) => !this.world.s.torchesLit[i] && Math.abs(d.x - (p.x + p.w / 2)) < 60 && Math.abs(d.y - p.y) < 120);
+      if (torch) {
+        this.torchHinted = true;
+        this.ui.toast('A cold torch. Carry it a flame from a brazier to light it.');
       }
     }
     // entering a new region of the level for the first time: its title card
@@ -967,6 +1037,7 @@ export class Game {
       if (this.mode === 'playing') {
         if (this.input.typedSequence('999')) this.world.activateCheat();
         this.sawSounds();
+        this.eyeTicks(dt);
       }
     }
 

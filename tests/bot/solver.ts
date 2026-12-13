@@ -15,6 +15,7 @@ import type { Collider, InputFrame, LevelDef, WorldState } from '../../src/sim/t
 import { solidOverlap } from '../../src/sim/collision';
 import { MASK, maskToInput } from './tape';
 import { slingTarget, somethingClose } from '../../src/sim/items';
+import { spongeValves } from '../../src/sim/bosses/sponge';
 
 export interface SolveOptions {
   /** Base beam width. */
@@ -81,6 +82,8 @@ export interface NodeInfo {
   hp: number;
   seals: number;
   ground: string;
+  /** where the heavy stones are (shown in trouble reports) */
+  stones?: number[];
 }
 
 /** A child state from expanding a node: its world, and what the search makes of it. */
@@ -152,7 +155,7 @@ function buildMacros(M: number) {
   };
   const down = dirs.map((d) => fill(M, () => MASK.down | d));
   // slingshot: tap Action on the first frame (a fresh press every macro), standing or moving on
-  const fire = [MASK.right, 0].map((d) => fill(M, (i) => (i === 0 ? MASK.fire : 0) | d));
+  const fire = [MASK.right, 0, MASK.left].map((d) => fill(M, (i) => (i === 0 ? MASK.fire : 0) | d));
   return { fresh: combine(jumpsFresh), held: combine(jumpsHeld), down, fire };
 }
 
@@ -270,6 +273,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     let n = 0;
     s.switchesOn.forEach((on) => on && n++);
     level.bells.forEach((b, i) => b.gates && s.bells[i].rung && n++);
+    s.torchesLit.forEach((lit) => lit && n++);
     return n;
   }
 
@@ -293,7 +297,8 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
   function solidAt(w: World, x: number, y: number): boolean {
     const probe = { x: x - 1, y: y - 1, w: 2, h: 2 };
     cutScratch.length = 0;
-    for (const c of w.collidersNear(probe.x, probe.x + 2, cutScratch)) if (!c.oneway && solidOverlap(probe, c)) return true;
+    // (a heavy stone is no wall: it is pushed along, and standing pressed against it is the point)
+    for (const c of w.collidersNear(probe.x, probe.x + 2, cutScratch)) if (!c.oneway && c.kind !== 'stone' && solidOverlap(probe, c)) return true;
     return false;
   }
   function cutOff(w: World, x: number, y: number): boolean {
@@ -329,10 +334,15 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     level.stones?.forEach((d, i) => {
       const cx = s.stones[i].x + 38;
       level.switches.forEach((sw, j) => {
-        if (sw.heavy && !s.switchesOn[j] && sw.x >= d.x0 && sw.x <= d.x1 + 76 && Math.abs(p.x - sw.x) < 1500) stoneGap += Math.abs(cx - sw.x);
+        // (everywhere, not only near: a term that switches on at some distance is a cliff the beam
+        // will not step over)
+        if (sw.heavy && !s.switchesOn[j] && sw.x >= d.x0 && sw.x <= d.x1 + 76) stoneGap += Math.abs(cx - sw.x);
       });
     });
-    const gear = rung * 1200 + seals * 1500 - stoneGap * 3 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
+    // an awake eye holds its gate open for a while: worth waking (and the gate is worth running for)
+    let eyes = 0;
+    for (const t of s.eyes) if (t > 0) eyes++;
+    const gear = rung * 1200 + seals * 1500 + eyes * 900 - stoneGap * 3 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
     // height breaks ties on land; under the sea, cruising at mid depth does (caves open low down)
     const tie = route ? 0 : level.water !== null ? -Math.abs(p.y - 150) * 0.04 : p.y * 0.02;
@@ -354,6 +364,12 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
       let best = Infinity;
       for (const b of s.bosses) {
         if (b.hp <= 0 || b.mode === 'dead' || b.mode === 'dying') continue;
+        if (b.kind === 'sponge' && b.exposed <= 0) {
+          // soaked through: off to a drain valve first (once they have come round)
+          const v = b.cd > 0 ? Math.abs(pcx - (b.x + b.w / 2)) * 0.1 : Math.min(...spongeValves(b).map((vx) => Math.abs(pcx - vx))) * 0.6 + Math.abs(p.y - w.arenaGroundY) * 0.3;
+          if (v < best) best = v;
+          continue;
+        }
         const dx = Math.abs(pcx - (b.x + b.w / 2));
         const above = p.y - (b.y + b.h);
         // a jumper wants height to come down from; a swimmer sinks slowly, so it wants to hover
@@ -383,6 +399,12 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
       k += `|${s.rng}`;
     }
     k += `|${s.projectiles.length}`;
+    // an awake eye's gate is open for only so long: never merge states that differ in it
+    for (const t of s.eyes) k += t > 0 ? `e${Math.ceil(t * 4)}` : '';
+    // a carried flame, lit torches and where the push weights stand all change what comes next
+    if (s.ember > 0) k += `E${Math.ceil(s.ember)}`;
+    for (const lit of s.torchesLit) k += lit ? 'T' : 't';
+    for (const st of s.stones) k += `S${Math.round(st.x / 6)}`;
     return k;
   }
 
@@ -408,7 +430,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
 
   function infoOf(w: World): NodeInfo {
     const s = w.s;
-    return { x: s.player.x, y: s.player.y, arena: s.arenaActive, hp: hpRemoved(s), seals: sealsOf(s), ground: s.player.ground?.kind ?? '-' };
+    return { x: s.player.x, y: s.player.y, arena: s.arenaActive, hp: hpRemoved(s), seals: sealsOf(s), ground: s.player.ground?.kind ?? '-', ...(s.stones.length ? { stones: s.stones.map((st) => Math.round(st.x)) } : {}) };
   }
 
   /** Every macro move from a state; or, if one finishes the level (or reaches stopAtX), its inputs. */
@@ -622,7 +644,8 @@ async function search<R>(level: LevelDef, opts: SolveOptions, backend: Backend<R
     if (!n) return 'start';
     const arena = n.info.arena ? `, boss hp removed ${n.info.hp}/${totalHp}` : '';
     const seals = n.info.seals ? `, seals ${n.info.seals}` : '';
-    return `frame ${layer * M}, x ${Math.round(n.info.x)}, y ${Math.round(n.info.y)}${seals}${arena}`;
+    const stones = n.info.stones ? `, stones at ${n.info.stones.join('/')}` : '';
+    return `frame ${layer * M}, x ${Math.round(n.info.x)}, y ${Math.round(n.info.y)}${seals}${stones}${arena}`;
   };
 
   while (!found) {
@@ -664,12 +687,14 @@ async function search<R>(level: LevelDef, opts: SolveOptions, backend: Backend<R
       await backend.keep(beam);
       layer++;
       if (process.env.SOLVE_DEBUG && layer % 5 === 0)
-        console.log(
+        // (straight to stderr: the test runner holds console output back until the test ends)
+        process.stderr.write(
           `L${layer * M} ` +
             beam
               .slice(0, 6)
-              .map((n) => `${Math.round(n.info.x)},${Math.round(n.info.y)}${n.info.ground[0]}=${Math.round(n.score)}`)
-              .join(' '),
+              .map((n) => `${Math.round(n.info.x)},${Math.round(n.info.y)}${n.info.ground[0]}${n.info.stones ? '@' + n.info.stones.join('/') : ''}=${Math.round(n.score)}`)
+              .join(' ') +
+            '\n',
         );
       for (const n of beam) maxX = Math.max(maxX, n.info.x);
       let prog = -Infinity;

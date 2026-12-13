@@ -1,21 +1,45 @@
 // King Neptune Sponge: a waterlogged sea-sponge monarch who rules the bay from the seabed. He
 // drifts after Vooo in slow buoyant bounds, fires water jets from his trident in a fan that
 // always leaves a gap to swim through, and puffs out slow homing bubbles that Vooo can bop.
-// Bop him on the crown.
+// Soaked full of the sea, he is too spongy to hurt: bops just sink in. Turn one of the two drain
+// valves at the arena's ends and the water is wrung out of him for a few seconds: then bop the
+// crown. Every hit soaks him up again, and the valves need a moment to come round.
 import { DT } from '../constants';
 import { randRange } from '../rng';
 import type { BossBehavior } from './index';
-import { rage } from './index';
+import { exposeBoss, rage } from './index';
+import { overlaps } from '../collision';
 
-export const SPONGE = { jetSpeed: 330, jetGap: 110, bubbles: 2, bubbleRise: 110, bubbleChase: 35 } as const;
+export const SPONGE = { jetSpeed: 330, jetGap: 110, bubbles: 2, bubbleRise: 110, bubbleChase: 35, wrung: 5.5, valveCd: 2.5, valveIn: 90 } as const;
+
+/** The two drain valves, at the arena's two ends on the seabed (centre x). */
+export function spongeValves(b: { minX: number; maxX: number }): number[] {
+  return [b.minX + SPONGE.valveIn, b.maxX - SPONGE.valveIn];
+}
 
 export const kingSponge: BossBehavior = {
   w: 150,
   h: 160,
   gravity: 700,
   heavyLanding: (fall) => fall > 400,
+  guarded: (_w, b) => (b.exposed > 0 ? null : 'soaked'),
+  // wrung out once, soaked again by the hit: the valves come round after a moment
+  onHit(_w, b) {
+    b.cd = SPONGE.valveCd;
+  },
   brain(w, b) {
     const p = w.s.player;
+    // the drain valves: touch one while he is soaked and it turns, wringing him out
+    if (b.cd > 0) b.cd = Math.max(0, b.cd - DT);
+    if (b.exposed <= 0 && b.cd <= 0) {
+      const gy = w.arenaGroundY;
+      spongeValves(b).forEach((vx, side) => {
+        if (b.exposed > 0 || !overlaps(p, { x: vx - 40, y: gy, w: 80, h: 100 })) return;
+        exposeBoss(w, b, SPONGE.wrung);
+        b.cd = SPONGE.wrung + SPONGE.valveCd;
+        w.emit({ t: 'valveTurn', x: vx, y: gy, side });
+      });
+    }
     const toPlayer = p.x + p.w / 2 - (b.x + b.w / 2);
     const r = rage(b);
     if (b.mode === 'windup') {

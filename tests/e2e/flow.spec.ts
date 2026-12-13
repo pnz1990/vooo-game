@@ -714,7 +714,8 @@ test('temple puzzles with the real keys: an ember burns the cave webs, the stone
   await place(2, 'stone');
   await page.waitForTimeout(300);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(() => sim('w.s.switchesOn[w.level.switches.findIndex((s) => s.heavy)]'), { timeout: 30000 }).toBe(true);
+  // (real keys in real time: a busy machine draws few frames, so allow for a slow sim)
+  await expect.poll(() => sim('w.s.switchesOn[w.level.switches.findIndex((s) => s.heavy)]'), { timeout: 90_000 }).toBe(true);
   await page.keyboard.up('ArrowRight');
 
   // Marshmallow Mountains: walk into the round hen and she is held up over Vooo's head

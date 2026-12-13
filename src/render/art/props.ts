@@ -1787,3 +1787,51 @@ export function paintPeelFlap(): HTMLCanvasElement {
     ctx.stroke(flap);
   });
 }
+
+/** A drain valve on a seabed pipe: a bronze wheel with four spokes, for Sponge's arena. 64 x 64. */
+export function paintValve(): HTMLCanvasElement {
+  return paintWorld(64, 64, (ctx) => {
+    const c = 32;
+    // the rim
+    ctx.beginPath();
+    ctx.arc(c, c, 26, 0, Math.PI * 2);
+    ctx.arc(c, c, 19, 0, Math.PI * 2, true);
+    fillOutline(ctx, '#c88a3a', OUTLINE, 2);
+    // four spokes and the hub
+    ctx.strokeStyle = '#a86a2a';
+    ctx.lineWidth = 6;
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.lineTo(c + Math.cos(a) * 21, c + Math.sin(a) * 21);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(c, c, 8, 0, Math.PI * 2);
+    fillOutline(ctx, '#e8b860', OUTLINE, 1.6);
+    // grips on the rim, and a bright edge
+    ctx.fillStyle = '#f0c878';
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(c + Math.cos(a) * 22.5, c + Math.sin(a) * 22.5, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    glint(ctx, c - 10, c - 14, 5, 2.4);
+  });
+}
+
+/** The pipe the valve sits on: a short bronze stub coming up out of the sand. 40 x 70. */
+export function paintValvePipe(): HTMLCanvasElement {
+  return paintWorld(40, 70, (ctx) => {
+    ctx.beginPath();
+    roundRect(ctx, 10, 6, 20, 64, 4);
+    fillOutline(ctx, '#8a6a4a', OUTLINE, 2);
+    ctx.beginPath();
+    roundRect(ctx, 6, 54, 28, 10, 3);
+    fillOutline(ctx, '#a8845a', OUTLINE, 1.6);
+    ctx.fillStyle = 'rgba(255,240,200,0.35)';
+    ctx.fillRect(13, 8, 4, 46);
+  });
+}

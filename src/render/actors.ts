@@ -11,7 +11,9 @@ import * as D from './art/deep';
 import { paintPipSprite } from './art/portraits';
 import { PUFFER } from '../sim/enemies/sea';
 import { jellyPulse } from '../sim/enemies/deep';
-import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword } from './art/props';
+import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword, paintValve, paintValvePipe } from './art/props';
+import { spongeValves } from '../sim/bosses/sponge';
+import { FLOOF } from '../sim/bosses/floofalot';
 import { HEN } from '../sim/hen';
 import { paintFlame } from './art/features';
 import { paintWorld } from './paint';
@@ -1059,6 +1061,10 @@ class BossView {
   private crown?: Sprite2D;
   /** Bannamageddon's peel, split open by the Thorn Sword */
   private flaps: Sprite2D[] = [];
+  /** things of the fight that stand in the arena, not on the guardian: Sponge's drain valves */
+  readonly extras = new THREE.Group();
+  private valves: { wheel: Sprite2D; pipe: Sprite2D; spin: number }[] = [];
+  private sparkleT = 0;
   private stars: Sprite2D;
   readonly shadow: Sprite2D;
   private sx = new Spring();
@@ -1091,6 +1097,14 @@ class BossView {
       if (side < 0) f.scale.x = -1;
       this.fists.push(f);
       this.pivot.add(f);
+    }
+    if (b.kind === 'sponge') {
+      for (let i = 0; i < 2; i++) {
+        const pipe = new Sprite2D(cache.get('valve-pipe', paintValvePipe), 40, 70, { pivot: [0.5, 0] });
+        const wheel = new Sprite2D(cache.get('valve', paintValve), 64, 64);
+        this.extras.add(pipe, wheel);
+        this.valves.push({ wheel, pipe, spin: 0 });
+      }
     }
     if (b.kind === 'banana') {
       this.flaps = [-1, 1].map((side) => {
@@ -1155,10 +1169,41 @@ class BossView {
     this.root.position.set(x, y, 3.8);
     this.root.scale.x = -b.dir; // art faces left by default
 
+    if (this.valves.length) {
+      // the drain valves on their pipes: spinning as one is turned, glinting when ready
+      const gy = world.arenaGroundY;
+      const ready = b.exposed <= 0 && b.cd <= 0 && b.mode !== 'sleep' && b.mode !== 'dead';
+      spongeValves(b).forEach((vx, i) => {
+        const v = this.valves[i];
+        v.pipe.position.set(vx, gy, 3.6);
+        v.wheel.position.set(vx, gy + 64, 3.65);
+        if (b.exposed > 0) v.spin += dt * 9;
+        v.wheel.rotation.z = -v.spin;
+        v.wheel.scale.setScalar(ready ? 1 + 0.06 * Math.sin(time * 5 + i) : 1);
+        v.wheel.material.color.setScalar(ready ? 1.15 : 0.8);
+      });
+    }
     if (b.mode === 'dead') {
       this.deadT += dt;
       this.root.visible = false;
       this.shadow.visible = false;
+      return;
+    }
+    if (b.kind === 'floof' && b.aux === 1) {
+      // gone into the floss fog: nothing to see but the sparkles where he will come down
+      this.root.visible = false;
+      // his shadow gathers where he will land, darker as the moment comes
+      const k = 1 - Math.max(0, b.cd) / FLOOF.fog;
+      this.shadow.visible = true;
+      this.shadow.position.set(b.toX, world.arenaGroundY + 2, 3.3);
+      this.shadow.opacity = 0.35 + 0.6 * k;
+      this.shadow.scale.setScalar(0.45 + 0.6 * k);
+      this.sparkleT -= dt;
+      if (this.sparkleT <= 0) {
+        this.sparkleT = 0.025;
+        const gy = world.arenaGroundY;
+        fx.sparkle(b.toX + (Math.random() - 0.5) * b.w, gy + Math.random() * 60, Math.random() < 0.5 ? '#ffd0f0' : '#fff6a0');
+      }
       return;
     }
     this.root.visible = true;
@@ -1237,6 +1282,12 @@ class BossView {
         rot = Math.sin(time * 40) * 0.03;
       }
     }
+    if (b.kind === 'grape' && b.mode === 'walk' && (b.aux === 1 || b.aux === 2)) {
+      // up the temple wall: hugging it, leaning out to spit
+      face = 'shout';
+      rot = (b.x + b.w / 2 < (b.minX + b.maxX) / 2 ? -1 : 1) * (0.25 + Math.sin(time * 4) * 0.04) * -b.dir;
+      bob = 0;
+    }
     // its guard knocked away (the crown off, the peel split): dizzy, and glowing for the moment to strike
     if (b.exposed > 0 && b.mode !== 'dying') face = 'dizzy';
     if (b.hitFlash > 0) face = 'hurt';
@@ -1255,7 +1306,9 @@ class BossView {
     this.body.material.color.setRGB(1, 1 - hurt * 0.18, 1 - hurt * 0.22);
 
     const dyingScale = b.mode === 'dying' ? Math.max(0.2, b.timer / 1.2) : 1;
-    this.pivot.scale.set(sx * (0.9 + 0.1 * dyingScale), sy * (0.9 + 0.1 * dyingScale), 1);
+    // Sponge swells with the sea he soaks up, and is wrung thin by a valve
+    const soak = b.kind === 'sponge' ? (b.exposed > 0 ? 0.84 : 1.06 + 0.02 * Math.sin(time * 2)) : 1;
+    this.pivot.scale.set(sx * soak * (0.9 + 0.1 * dyingScale), sy * (b.kind === 'sponge' && b.exposed > 0 ? 0.92 : soak) * (0.9 + 0.1 * dyingScale), 1);
     this.pivot.rotation.z = rot;
     this.pivot.position.y = bob;
     // fists pump while walking, rise during windups
@@ -1633,7 +1686,7 @@ export class ActorsView {
     for (const b of world.s.bosses) {
       const v = new BossView(b, cache);
       this.bosses.set(b.id, v);
-      this.group.add(v.shadow, v.root);
+      this.group.add(v.shadow, v.root, v.extras);
     }
     for (const c of world.level.cameos ?? []) {
       const v = new CameoView(c, cache);

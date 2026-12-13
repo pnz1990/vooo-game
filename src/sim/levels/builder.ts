@@ -339,6 +339,21 @@ export class LevelBuilder {
     (this.def.braziers ??= []).push({ x, y });
   }
 
+  /**
+   * An eye switch at (x, y), watching stone gate `gate`: a pebble wakes it for `time` seconds, and
+   * the gate stands open while every eye watching it is awake. Put two on one gate for a race.
+   */
+  eye(x: number, y: number, gate: number, time: number): this {
+    (this.def.eyes ??= []).push({ id: this.nextId++, x, y, gate, time });
+    return this;
+  }
+
+  /** A cold torch standing at (x, y), one seal of the given gates: light it with a carried ember. */
+  torch(x: number, y: number, ...gates: number[]): this {
+    (this.def.torches ??= []).push({ id: this.nextId++, x, y, gates });
+    return this;
+  }
+
   /** A heavy stone with its left edge at x on the ground at y, pushed only between left edges x0 and x1. */
   stone(x: number, y: number, x0: number, x1: number): void {
     (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { World } from '../../src/sim/world';
-import { solveLevel } from '../bot/solver';
+import { INPUTS, makeSearch, solveLevel } from '../bot/solver';
+import { getLevel } from '../../src/sim/levels';
 import { computeMarks, goodPrefix } from '../bot/marks';
 import { flatLevel } from '../helpers/flat';
 
@@ -150,4 +151,30 @@ describe('route scoring', () => {
     expect(at(1040, 400)).toBeGreaterThan(at(920, 400));
     expect(at(1010, 250)).toBeGreaterThan(at(920, 400));
   });
+
+  test('pushing a heavy stone along is not being cut off from the route by it', () => {
+    // the crate in Banana Factory's basement: pushing it scores above jumping it and leaving it
+    const level = getLevel(4);
+    const S = makeSearch(level);
+    const at = (inp: (typeof INPUTS)[number], frames: number) => {
+      const w = new World(level);
+      w.s.enemies.length = 0;
+      // (the three fuses and the lever before it pressed: the crate's stretch of the route is open)
+      w.s.switchesOn = w.s.switchesOn.map((_, i) => i < 4);
+      w.s.player.x = 19300;
+      w.s.player.y = 0;
+      for (let f = 0; f < frames; f++) w.step(inp);
+      return w;
+    };
+    const right = INPUTS.find((i) => i.right && !i.left && !i.jump && !i.down && !i.fire)!;
+    const pushed = at(right, 150);
+    expect(pushed.s.stones[0].x).toBeGreaterThan(19800);
+    const hopped = new World(level);
+    hopped.s.enemies.length = 0;
+    hopped.s.switchesOn = [...pushed.s.switchesOn];
+    hopped.s.player.x = pushed.s.player.x + 60;
+    hopped.s.player.y = 0;
+    expect(S.score(pushed)).toBeGreaterThan(S.score(hopped));
+  });
 });
+

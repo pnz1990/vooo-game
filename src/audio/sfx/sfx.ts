@@ -9,7 +9,7 @@ export type Sfx =
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
-  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud';
+  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick';
 
 export interface PlayOpts {
   pan?: number;
@@ -591,6 +591,29 @@ export const RECIPES: Record<Sfx, Recipe> = {
       noise(v, { dur: 0.35, gain: 0.3, type: 'lowpass', f: 900, f1: 2400, a: 0.03 });
       tone(v, { dur: 0.25, f: 110 * p, f1: 220 * p, type: 'sine', gain: 0.16, a: 0.02 });
       [0.08, 0.15, 0.24].forEach((t) => noise(v, { dur: 0.02, gain: 0.18, type: 'highpass', f: 3000, a: 0.001, at: t }));
+    },
+  },
+  eyeOpen: {
+    gain: 0.85, gap: 0.2,
+    play(v, p) {
+      // an eye wakes: a bright rising shimmer over a soft stone knock
+      noise(v, { dur: 0.12, gain: 0.25, type: 'lowpass', f: 500, a: 0.002 });
+      [0, 0.06, 0.12].forEach((t, i) => tone(v, { dur: 0.4, f: 660 * p * (1 + i * 0.25), type: 'sine', gain: 0.12, a: 0.01, at: t }));
+    },
+  },
+  eyeShut: {
+    gain: 0.8, gap: 0.2,
+    play(v, p) {
+      // it falls asleep: a falling sigh
+      tone(v, { dur: 0.45, f: 520 * p, f1: 200 * p, type: 'triangle', gain: 0.14, a: 0.02 });
+    },
+  },
+  tick: {
+    gain: 0.6, gap: 0.1,
+    play(v, p) {
+      // a wooden tock, the eye's countdown
+      tone(v, { dur: 0.07, f: 1200 * p, f1: 900 * p, type: 'square', gain: 0.06, a: 0.001 });
+      noise(v, { dur: 0.04, gain: 0.12, type: 'bandpass', f: 2400 * p, a: 0.001 });
     },
   },
   fizzle: {

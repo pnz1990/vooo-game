@@ -12,7 +12,7 @@ import { interactions, updateArena, updateCheckpoints, updateContainer } from '.
 import { featureColliders, initFeatures, updateFeatures } from './features';
 import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot, updateSword } from './items';
 import { initHens, updateHens } from './hen';
-import { initTemple, templeColliders, updateTemple } from './temple';
+import { initTemple, templeColliders, updateEyes, updateTemple } from './temple';
 import { settlePlayer, updatePlayer } from './player';
 import {
   NO_ABILITIES,
@@ -457,6 +457,7 @@ export class World implements CollisionWorld {
     updatePlayer(this, input);
     updateFeatures(this, input.down);
     updateTemple(this, input);
+    updateEyes(this);
     updateEnemies(this);
     updateBosses(this);
     updateBarrelSpawners(this);

@@ -12,6 +12,9 @@ import {
   paintTangle,
   paintWeb,
   paintBrazier,
+  paintEye,
+  paintEyePost,
+  paintCrate,
   paintFlame,
   paintHeavyStone,
   paintHeavyPlate,
@@ -177,7 +180,12 @@ export class LevelView {
   private flames: { s: Sprite2D; glow: Sprite2D; x: number; y: number }[] = [];
   private stoneViews: Sprite2D[] = [];
   private tangleViews: Sprite2D[] = [];
-  private gateViews: { s: Sprite2D; y: number; h: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number }[] }[] = [];
+  /** eye switches: the carving, its glow, and the ring of lights that counts its time down */
+  private eyeViews: { s: Sprite2D; glow: Sprite2D; dots: Sprite2D[]; x: number; y: number; time: number }[] = [];
+  private eyeTex: { awake: THREE.Texture; asleep: THREE.Texture } | null = null;
+  /** cold torches: the stand (cold, then lit), and the flame and glow that show once lit */
+  private torchViews: { s: Sprite2D; flame: Sprite2D; glow: Sprite2D; lit: THREE.Texture; t: number }[] = [];
+  private gateViews: { s: Sprite2D; y: number; h: number; shown: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number }[] }[] = [];
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
   private surface: { s: Sprite2D; x: number }[] = [];
@@ -799,8 +807,20 @@ export class LevelView {
       g.add(glow, s, flame);
       this.flames.push({ s: flame, glow, x: d.x, y: d.y });
     }
+    for (const d of level.torches ?? []) {
+      const cold = new Sprite2D(this.cache.get(volcanic ? 'torch-v' : 'torch', () => paintBrazier(volcanic, true)), 72, 90, { pivot: [0.5, 2 / 90] });
+      cold.position.set(d.x, d.y, 1.1);
+      // a taller pillar under it: a torch stand, not a brazier
+      cold.scale.set(1, 1.25, 1);
+      const flame = new Sprite2D(flameTex, 48, 68, { pivot: [0.5, 0] });
+      flame.position.set(d.x, d.y + 112 - 30, 1.12);
+      const glow = new Sprite2D(this.glowTex, 260, 260, { additive: true, color: new THREE.Color('#ffa040') });
+      glow.position.set(d.x, d.y + 112, 1.0);
+      g.add(glow, cold, flame);
+      this.torchViews.push({ s: cold, flame, glow, lit: this.cache.get(volcanic ? 'brazier-v' : 'brazier', () => paintBrazier(volcanic)), t: 0 });
+    }
     for (const _ of level.stones ?? []) {
-      const s = new Sprite2D(this.cache.get(volcanic ? 'stone-v' : 'stone', () => paintHeavyStone(volcanic)), 84, 84, { pivot: [0, 0] });
+      const s = new Sprite2D(t.id === 'factory' ? this.cache.get('crate', paintCrate) : this.cache.get(volcanic ? 'stone-v' : 'stone', () => paintHeavyStone(volcanic)), 84, 84, { pivot: [0, 0] });
       g.add(s);
       this.stoneViews.push(s);
     }
@@ -815,7 +835,7 @@ export class LevelView {
         // a hidden mechanism: nothing to see (a stand-in keeps the indexes lined up)
         const s = new Sprite2D(this.glowTex, 1, 1, {});
         s.visible = false;
-        this.gateViews.push({ s, y: d.y, h: 0, lamps: [] });
+        this.gateViews.push({ s, y: d.y, h: 0, shown: 0, lamps: [] });
         return;
       }
       const s = new Sprite2D(canvasTexture(t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
@@ -825,9 +845,12 @@ export class LevelView {
       g.add(s);
       // a lamp on the gate for each of its seals, lit as each is broken, so a gate shows how many
       // seals it has and how many are left
-      const seals: { sw: number; bell: number }[] = [];
-      level.switches.forEach((sw, si) => sw.gates.includes(gi) && seals.push({ sw: si, bell: -1 }));
-      level.bells.forEach((bl, bi) => bl.gates?.includes(gi) && seals.push({ sw: -1, bell: bi }));
+      const seals: { sw: number; bell: number; torch: number; eye: number }[] = [];
+      level.switches.forEach((sw, si) => sw.gates.includes(gi) && seals.push({ sw: si, bell: -1, torch: -1, eye: -1 }));
+      level.bells.forEach((bl, bi) => bl.gates?.includes(gi) && seals.push({ sw: -1, bell: bi, torch: -1, eye: -1 }));
+      level.torches?.forEach((tc, ti) => tc.gates.includes(gi) && seals.push({ sw: -1, bell: -1, torch: ti, eye: -1 }));
+      // (an eye's gate shows a cyan lamp for each eye that watches it, lit while that eye is awake)
+      level.eyes?.forEach((ey, ei) => ey.gate === gi && seals.push({ sw: -1, bell: -1, torch: -1, eye: ei }));
       const lamps = seals.map((sl, k) => {
         const lx = d.x + d.w / 2 + (k - (seals.length - 1) / 2) * 24;
         const ly = d.y + Math.min(d.h - 24, d.h * 0.5 + Math.min(d.w * 0.3, 22) + 22);
@@ -839,8 +862,41 @@ export class LevelView {
         g.add(lamp);
         return { s: lamp, socket, x: lx, y: ly, ...sl };
       });
-      this.gateViews.push({ s, y: d.y, h: d.h, lamps });
+      this.gateViews.push({ s, y: d.y, h: d.h, shown: 0, lamps });
     });
+    if (level.eyes?.length) {
+      this.eyeTex = { awake: this.cache.get('eye-awake', () => paintEye(true)), asleep: this.cache.get('eye-asleep', () => paintEye(false)) };
+      for (const d of level.eyes) {
+        // a carved post holds it up from the ground below
+        let ground = -Infinity;
+        for (const c of level.colliders) {
+          if (c.oneway || d.x < c.x || d.x > c.x + c.w) continue;
+          const top = topAt(c, d.x);
+          if (top < d.y && top > ground) ground = top;
+        }
+        if (ground > -Infinity && d.y - ground > 40) {
+          const ph = Math.round(d.y - ground);
+          const post = new Sprite2D(canvasTexture(paintEyePost(ph)), 36, ph, { pivot: [0.5, 0] });
+          post.position.set(d.x, ground - 4, -0.14);
+          g.add(post);
+        }
+        const glow = new Sprite2D(this.glowTex, 200, 200, { additive: true, color: new THREE.Color('#60f0e0') });
+        glow.position.set(d.x, d.y, -0.13);
+        const s = new Sprite2D(this.eyeTex.asleep, 84, 84, {});
+        s.position.set(d.x, d.y, -0.12);
+        g.add(glow, s);
+        // twelve lights round the eye: all lit when it wakes, going out one by one as its time runs
+        const dots: Sprite2D[] = [];
+        for (let k = 0; k < 12; k++) {
+          const a = Math.PI / 2 - (k / 12) * Math.PI * 2;
+          const dot = new Sprite2D(this.glowTex, 16, 16, { additive: true, color: new THREE.Color('#fff2a0') });
+          dot.position.set(d.x + Math.cos(a) * 54, d.y + Math.sin(a) * 54, -0.11);
+          g.add(dot);
+          dots.push(dot);
+        }
+        this.eyeViews.push({ s, glow, dots, x: d.x, y: d.y, time: d.time });
+      }
+    }
 
     const springUp = this.cache.get('spring-up', () => paintSpring(false));
     const springDown = this.cache.get('spring-down', () => paintSpring(true));
@@ -1390,6 +1446,20 @@ export class LevelView {
       f.s.scale.set(1 + 0.08 * k, 1 + 0.14 * Math.sin(time * 17 + i * 1.7), 1);
       f.glow.opacity = 0.5 + 0.08 * k;
     });
+    this.torchViews.forEach((v, i) => {
+      const lit = !!s.torchesLit[i];
+      v.t = lit ? Math.min(1, v.t + dt * 2.5) : 0;
+      v.s.material.map = lit ? v.lit : (v.s.material.map as THREE.Texture);
+      v.flame.visible = lit;
+      v.glow.visible = lit;
+      if (lit) {
+        // it catches with a leap, then burns steady
+        const k = Math.sin(time * 13 + i * 2.3) * 0.5 + Math.sin(time * 21 + i) * 0.5;
+        const grow = v.t < 1 ? 0.3 + 0.7 * v.t + 0.4 * Math.sin(v.t * Math.PI) : 1;
+        v.flame.scale.set(grow * (1 + 0.08 * k), grow * (1 + 0.14 * Math.sin(time * 17 + i)), 1);
+        v.glow.opacity = (0.55 + 0.08 * k) * Math.min(1, v.t * 2);
+      }
+    });
     this.stoneViews.forEach((v, i) => {
       const st = s.stones[i];
       v.position.set(st.x - 4, st.y - 4, 0.6);
@@ -1401,16 +1471,33 @@ export class LevelView {
       // briars stir a little
       v.rotation.z = Math.sin(time * 1.3 + i * 2) * 0.012;
     });
+    this.eyeViews.forEach((v, i) => {
+      const left = s.eyes[i];
+      const awake = left > 0;
+      v.s.material.map = awake ? this.eyeTex!.awake : this.eyeTex!.asleep;
+      // asleep it breathes faintly, to be noticed; awake it glows, and pulses as time runs short
+      const hurry = awake && left < 2 ? 0.5 + 0.5 * Math.sin(time * 18) : 1;
+      v.glow.opacity = awake ? 0.75 * hurry : 0.12 + 0.06 * Math.sin(time * 2 + i);
+      v.s.scale.setScalar(awake ? 1 + 0.04 * Math.sin(time * 9) : 1);
+      const lit = Math.ceil((left / v.time) * v.dots.length);
+      v.dots.forEach((d, k) => {
+        d.visible = awake && k < lit;
+        d.opacity = hurry;
+      });
+    });
     this.gateViews.forEach((v, i) => {
       const t = s.stoneGatesT[i];
-      const u = t < 0 ? 0 : Math.min(1, t / GATE_SINK_TIME);
+      // a gate shut again (an eye fell asleep) rises fast out of the ground
+      const sunk = t < 0 ? 0 : Math.min(1, t / GATE_SINK_TIME);
+      v.shown = t < 0 ? Math.max(0, v.shown - dt * 5) : sunk;
+      const u = v.shown;
       // a shudder, then it grinds down into the earth
       const shake = t >= 0 && u < 1 ? Math.sin(time * 60) * 1.5 : 0;
       v.s.position.set(v.s.position.x - (v.s.userData.shake ?? 0) + shake, v.y - u * u * (v.h + 20), -0.2);
       v.s.userData.shake = shake;
       v.s.visible = u < 1 && v.h > 0;
       for (const l of v.lamps) {
-        const lit = l.sw >= 0 ? s.switchesOn[l.sw] : s.bells[l.bell].rung;
+        const lit = l.sw >= 0 ? s.switchesOn[l.sw] : l.torch >= 0 ? s.torchesLit[l.torch] : l.eye >= 0 ? s.eyes[l.eye] > 0 : s.bells[l.bell].rung;
         l.s.position.set(l.x + shake, l.y - u * u * (v.h + 20), -0.15);
         l.socket.position.set(l.x + shake, l.y - u * u * (v.h + 20), -0.16);
         l.s.visible = u < 1 && lit;

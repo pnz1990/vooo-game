@@ -5,9 +5,10 @@ import { terrainKit } from './kit';
 //
 //  A. The Riverbank: up from the river through gorges and vines to the ruined plaza. High above,
 //     out of reach, the treetops.
-//  B. The Sunken Temple: down the great stair. The Inner Sanctum is sealed by three idols: one in a
-//     cellar under a crumbling floor (a hollow log out), one on a gallery reached on the great vine,
-//     and one on a ledge only a sleeping flower reaches; the lever that wakes the flower is out at
+//  B. The Sunken Temple: down the great stair. The Inner Sanctum is sealed by three cold torches,
+//     each lit with a flame carried from a brazier: one in a cellar under a crumbling floor (a
+//     hollow log out), one on a gallery reached on the great vine, and one on a ledge only a sleeping
+//     flower reaches (its brazier is on the floor below: carry the flame up on the wind); the lever that wakes the flower is out at
 //     the gallery's end. In the Sanctum: the Wind Boots, and a skylight shaft only a triple jump
 //     climbs.
 //  C. The Canopy Road: out over the temple roof (west, a lookout with a Star Seed; east, the road)
@@ -77,7 +78,7 @@ export function level5() {
   trail(8100, 8400, 3, 40, lookout);
 
   // ================================================================== B. The Sunken Temple (8700 - 19000)
-  b.region(8700, 'The Sunken Temple', 'Three idols seal the Sanctum');
+  b.region(8700, 'The Sunken Temple', 'Three cold torches seal the Sanctum');
   roll(9400, 300, 0, 1);
   flat(10200);
   // the cellar under the crumbling floor
@@ -94,7 +95,8 @@ export function level5() {
   foe(9900);
   b.sign(10080, 'crumble', 300);
   for (let i = 0; i < 6; i++) b.crumble(10200 + i * 100, 300, 100);
-  b.seal(10700, 0, sanctum);
+  b.brazier(10420, 0);
+  b.torch(10700, 0, sanctum);
   b.burrows(10300, 0, 11000, 300);
   trail(10400, 10650, 3, 40);
   trail(11100, 12000, 6);
@@ -103,7 +105,8 @@ export function level5() {
   // the great vine, hung from the temple roof, out to the gallery
   b.swing(12300, 1150, 700, 0.9, 1.25, 0, 96, 'leaf');
   const gallery = floatRoll(12880, 13900, 700, 700, 620, 6);
-  b.seal(13300, Math.round(fy(gallery, 13300)), sanctum);
+  b.brazier(13000, Math.round(fy(gallery, 13000)));
+  b.torch(13300, Math.round(fy(gallery, 13300)), sanctum);
   // the lever at the gallery's end wakes the flower further on
   const flowerValve = b.mechanism(15800, 300);
   b.seal(13850, Math.round(fy(gallery, 13850)), flowerValve);
@@ -114,7 +117,8 @@ export function level5() {
   foe(15000, undefined, 1);
   b.updraft(15800, 300, 650, 110, flowerValve);
   const idolLedge = floatRoll(15950, 16450, 850, 850, 780, 6);
-  b.seal(16350, Math.round(fy(idolLedge, 16350)), sanctum);
+  b.brazier(15620, 300);
+  b.torch(16350, Math.round(fy(idolLedge, 16350)), sanctum);
   trail(16000, 16250, 3, 40, idolLedge);
   // the Inner Sanctum: the Wind Boots, and the skylight shaft up and out
   b.checkpoint(17000, 300);

@@ -9,7 +9,8 @@ import { terrainKit } from './kit';
 //  B. The Main Hall: a towering hub. The Boiler Door on its east wall needs three fuses, one in
 //     each wing: the Foreman's Office (up the freight lift and crumbling crates), the Lofts (two
 //     steam vents up, then catwalks running back west high over the docks) and the Basement
-//     (down the stairwell, under the locked line). Pneumatic pipes bring you back to the hall.
+//     (down the stairwell, under the locked line, where a freight crate must be pushed onto the
+//     fuse socket: Vooo alone is too light to press it). Pneumatic pipes bring you back to the hall.
 //  C. The Main Line: through the Boiler Door, along the production line itself, over the basement
 //     you explored: belts, saws, rolling barrels, crane hooks over the gaps.
 //  D. The Sorting Tower: four floors, joined only by pipes. Find which pipe goes where, find the
@@ -166,10 +167,11 @@ export function level4() {
   b.syrup(17400, 17700);
   b.slicer(18300, 46, 30, 1.4, 2.0, 1.2);
   foe(18800);
-  trail(17900, 19800, 10);
-  foe(19700, undefined, 1);
-  b.seal(20500, 0, boiler);
-  chestAt(20200, { coins: 15 });
+  trail(17900, 19500, 8);
+  // the third fuse socket is too stiff for Vooo: push the freight crate along its rails onto it
+  b.heavySeal(20500, 0, boiler);
+  b.stone(19700, 0, 19600, 20500 - 38);
+  chestAt(19300, { coins: 15 });
 
   // ================================================================== C. The Main Line (11720 - 21000)
   const line1 = deck(11720, 13300, 500);
@@ -366,8 +368,10 @@ export function level4() {
   walk(11800, 11400, office, 4);
   to(11300, 500, 4);
   to(11610, 250, 4);
-  walk(11700, 20500, undefined, 4);
-  walk(20500, 20700, undefined, 5);
+  // (the fourth seal's stretch ends where Vooo stands once the crate is on the socket: standing on
+  // the socket himself gains nothing)
+  walk(11700, 20420, undefined, 4);
+  walk(20420, 20700, undefined, 5);
   to(9650, 500, 5);
   walk(9750, 11450, undefined, 5);
   to(11610, 600, 5);

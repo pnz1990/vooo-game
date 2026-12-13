@@ -5,6 +5,7 @@ import { DT, PLAYER, SCORE } from './constants';
 import { overlaps, solidOverlap } from './collision';
 import { popEnemy } from './enemies';
 import { BOSSES } from './bosses';
+import { EYE, wakeEye } from './temple';
 import type { World } from './world';
 import type { Abilities, InputFrame, ItemId, Rect } from './types';
 
@@ -120,6 +121,9 @@ export function slingTarget(w: World): Target | null {
   for (const b of s.bosses) if (bossTargetable(b)) consider(b.x + b.w / 2, b.y + b.h / 2);
   w.level.bells.forEach((b, i) => {
     if (!s.bells[i].rung) consider(b.x, b.y);
+  });
+  w.level.eyes?.forEach((e, i) => {
+    if (s.eyes[i] <= 0) consider(e.x, e.y);
   });
   return best;
 }
@@ -249,6 +253,14 @@ export function updatePebbles(w: World): void {
         hit = true;
       });
       if (hit) break;
+      w.level.eyes?.forEach((e, i) => {
+        // (an eye already awake lets pebbles by, on to an eye behind it still asleep)
+        if (hit || s.eyes[i] > 0 || Math.abs(pb.x - e.x) > EYE.r + half || Math.abs(pb.y - e.y) > EYE.r + half) return;
+        w.emit({ t: 'pebbleHit', x: pb.x, y: pb.y, what: 'eye' });
+        wakeEye(w, i);
+        hit = true;
+      });
+      if (hit) break;
       near.length = 0;
       for (const c of w.collidersNear(r.x, r.x + r.w, near)) {
         if (c.oneway || !solidOverlap(r, c)) continue;
@@ -263,7 +275,7 @@ export function updatePebbles(w: World): void {
   s.pebbles = keep;
 }
 
-const bossTargetable = (b: { mode: string }) => b.mode !== 'dying' && b.mode !== 'dead' && b.mode !== 'sleep';
+const bossTargetable = (b: import('./types').BossState) => b.mode !== 'dying' && b.mode !== 'dead' && b.mode !== 'sleep' && !BOSSES[b.kind].intangible?.(b);
 
 export function updateBells(w: World): void {
   for (const b of w.s.bells) if (b.rung) b.t += DT;

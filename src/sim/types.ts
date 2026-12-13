@@ -250,6 +250,14 @@ export interface LevelDef {
   braziers?: { x: number; y: number }[];
   /** heavy stones: x is the left edge at home, pushed only between x0 and x1 (left edges) */
   stones?: { id: number; x: number; y: number; x0: number; x1: number }[];
+  /**
+   * eye switches: a pebble wakes one for `time` seconds, and its gate (a stone gate index) stands
+   * open while every eye that watches that gate is awake; then it rises again
+   */
+  eyes?: { id: number; x: number; y: number; gate: number; time: number }[];
+  /** cold torches (x the middle, y the base): touched with a carried ember they light, and each is
+   * one seal of its gates, as a seed switch is */
+  torches?: { id: number; x: number; y: number; gates: number[] }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -347,6 +355,9 @@ export interface EnemyState extends BodyState {
 
 export type BossMode = 'sleep' | 'intro' | 'walk' | 'jump' | 'stun' | 'windup' | 'dying' | 'dead';
 
+/** What makes a guardian's bops glance off, until the fight's trick gets past it. */
+export type BossGuard = 'crown' | 'peel' | 'soaked' | 'hide' | 'helmet';
+
 export interface BossState extends BodyState {
   id: number;
   kind: BossKind;
@@ -372,6 +383,10 @@ export interface BossState extends BodyState {
   aux: number;
   /** seconds its guard (crown, peel armour) stays knocked away; 0 while guarded */
   exposed: number;
+  /** a spare per-boss cooldown (Sponge's valves, Floofalot's fog, Grapezilla's climb) */
+  cd: number;
+  /** where a guardian is headed: Floofalot's landing spot */
+  toX: number;
 }
 
 export type ProjectileKind = 'seed' | 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble' | 'snap';
@@ -493,6 +508,10 @@ export interface WorldState {
   /** per web: -1 whole, else seconds since it caught */
   websBurnt: number[];
   stones: { x: number; y: number; vy: number; pushing: number }[];
+  /** per eye switch: seconds it stays awake (0: asleep) */
+  eyes: number[];
+  /** per cold torch: lit yet? */
+  torchesLit: boolean[];
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -541,6 +560,12 @@ export type SimEvent =
   | { t: 'stonePush'; x: number; y: number }
   | { t: 'stoneLand'; x: number; y: number }
   | { t: 'stoneHome'; x: number; y: number }
+  | { t: 'eyeOpen'; x: number; y: number; id: number }
+  | { t: 'torchLit'; x: number; y: number; id: number }
+  | { t: 'valveTurn'; x: number; y: number; side: number }
+  | { t: 'bossVanish'; id: number; x: number; y: number; toX: number }
+  | { t: 'eyeShut'; x: number; y: number; id: number }
+  | { t: 'gateShut'; index: number; x: number; y: number }
   | { t: 'tooLight'; x: number; y: number }
   | { t: 'henHome'; x: number; y: number }
   | { t: 'slash'; x: number; y: number; what: 'enemy' | 'tangle' | 'shot' | 'boss' }
@@ -550,7 +575,7 @@ export type SimEvent =
   | { t: 'chestOpen'; x: number; y: number; item: ItemId | null; coins: number }
   | { t: 'itemGet'; x: number; y: number; item: ItemId }
   | { t: 'fire'; x: number; y: number; vx: number; vy: number }
-  | { t: 'pebbleHit'; x: number; y: number; what: 'enemy' | 'boss' | 'bell' | 'wall' }
+  | { t: 'pebbleHit'; x: number; y: number; what: 'enemy' | 'boss' | 'bell' | 'eye' | 'wall' }
   | { t: 'bellRing'; x: number; y: number; id: number }
   | { t: 'bubbleOn'; x: number; y: number }
   | { t: 'spring'; index: number; x: number; y: number }
@@ -578,7 +603,7 @@ export type SimEvent =
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
   /** a stomp glanced off a guarded guardian (why: what guards it) */
-  | { t: 'bossGuard'; id: number; x: number; y: number; why: 'crown' | 'peel' }
+  | { t: 'bossGuard'; id: number; x: number; y: number; why: BossGuard }
   /** a guardian's guard is knocked away (exposed for a while) or comes back */
   | { t: 'bossExposed'; id: number; x: number; y: number; on: boolean }
   | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }

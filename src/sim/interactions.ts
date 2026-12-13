@@ -171,6 +171,7 @@ export function interactions(w: World, input: InputFrame): void {
   // bosses
   for (const b of s.bosses) {
     if (b.mode === 'sleep' || b.mode === 'dying' || b.mode === 'dead') continue;
+    if (BOSSES[b.kind].intangible?.(b)) continue;
     if (!overlapsShrunk(p, b, 4, 10)) continue;
     const stomp = falling && (prevBottom >= b.y + b.h * 0.58 || p.y >= b.y + b.h * 0.68);
     if (stomp) {

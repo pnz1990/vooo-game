@@ -1,5 +1,6 @@
 // Temple puzzles: braziers and the embers Vooo carries from them to burn spider webs, and heavy
-// stones he pushes along their grooves onto plates too stiff for him to press on his own.
+// stones he pushes along their grooves onto plates too stiff for him to press on his own; eye
+// switches a pebble wakes for a few seconds, holding a gate open while they watch.
 import { DT, PHYS } from './constants';
 import { moveBody, overlaps, type CollisionWorld } from './collision';
 import { breakSeals, SWITCH_H, SWITCH_W } from './features';
@@ -8,14 +9,20 @@ import type { World } from './world';
 
 export const EMBER = { time: 12, reach: 18 } as const;
 export const BRAZIER = { w: 60, h: 80 } as const;
+/** a cold torch: its stand, as something to touch with an ember */
+export const TORCH = { w: 60, h: 110 } as const;
 export const STONE = { size: 76, speed: 130, gravity: 2400 } as const;
 export const WEB_BURN_TIME = 0.6;
+/** an eye switch, as a pebble target */
+export const EYE = { r: 30 } as const;
 
 export function initTemple(level: World['level']) {
   return {
     ember: 0,
     websBurnt: (level.webs ?? []).map(() => -1),
     stones: (level.stones ?? []).map((d) => ({ x: d.x, y: d.y, vy: 0, pushing: 0 })),
+    eyes: (level.eyes ?? []).map(() => 0),
+    torchesLit: (level.torches ?? []).map(() => false),
   };
 }
 
@@ -54,6 +61,15 @@ export function updateTemple(w: World, input: InputFrame): void {
       if (s.ember < 1) w.emit({ t: 'emberLit', x: br.x, y: br.y + BRAZIER.h });
       s.ember = EMBER.time;
     }
+  }
+  // ---- cold torches: an ember carried to one lights it, and it is a seal broken
+  if (s.ember > 0 && p.mode === 'play') {
+    level.torches?.forEach((t, i) => {
+      if (s.torchesLit[i] || !overlaps(p, { x: t.x - TORCH.w / 2, y: t.y, w: TORCH.w, h: TORCH.h })) return;
+      s.torchesLit[i] = true;
+      w.emit({ t: 'torchLit', x: t.x, y: t.y + TORCH.h, id: t.id });
+      breakSeals(w, t.gates, t.x, t.y + TORCH.h);
+    });
   }
   if (s.ember > 0) {
     s.ember = p.swimming || p.mode !== 'play' ? 0 : Math.max(0, s.ember - DT);
@@ -122,3 +138,38 @@ export function updateTemple(w: World, input: InputFrame): void {
     }
   });
 }
+
+/** A pebble struck sleeping eye switch `i`: it wakes for its time. */
+export function wakeEye(w: World, i: number): void {
+  const d = w.level.eyes![i];
+  w.emit({ t: 'eyeOpen', x: d.x, y: d.y, id: d.id });
+  w.s.eyes[i] = d.time;
+}
+
+/**
+ * Eye switches run down; each gate they watch stands open while all its eyes are awake, and rises
+ * again when one falls asleep (never onto Vooo: while he stands in the doorway it waits).
+ */
+export function updateEyes(w: World): void {
+  const s = w.s;
+  const eyes = w.level.eyes;
+  if (!eyes?.length) return;
+  eyes.forEach((d, i) => {
+    if (s.eyes[i] <= 0) return;
+    s.eyes[i] = Math.max(0, s.eyes[i] - DT);
+    if (s.eyes[i] === 0) w.emit({ t: 'eyeShut', x: d.x, y: d.y, id: d.id });
+  });
+  const p = s.player;
+  for (const gi of new Set(eyes.map((d) => d.gate))) {
+    const awake = eyes.every((d, i) => d.gate !== gi || s.eyes[i] > 0);
+    const g = w.level.stoneGates[gi];
+    if (awake && s.stoneGatesT[gi] < 0) {
+      s.stoneGatesT[gi] = 0;
+      w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
+    } else if (!awake && s.stoneGatesT[gi] >= 0 && !overlaps(p, g)) {
+      s.stoneGatesT[gi] = -1;
+      w.emit({ t: 'gateShut', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
+    }
+  }
+}
+

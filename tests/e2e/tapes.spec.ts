@@ -5,8 +5,13 @@ import { getLevel, LEVEL_COUNT } from '../../src/sim/levels';
 import { WORLDS } from '../../src/overworld/layout';
 import { tapeInputs } from '../bot/tape';
 
-/** Sim steps per rendered frame: rendering is the slow part under the software GPU. */
-const tapeSpeed = (t: { frames: number }) => (t.frames > 10_000 ? 120 : 30);
+/**
+ * Sim steps per rendered frame: rendering is the slow part under the software GPU (most of the
+ * suite's time went on it). Every step still runs in the browser, with every event handled; a
+ * frame is drawn every 5-10 seconds of play, some 25-40 across a level, which still renders each
+ * stretch of it.
+ */
+const tapeSpeed = (t: { frames: number }) => (t.frames > 10_000 ? 600 : 300);
 
 // The same solver tapes that prove each level is beatable in the unit-test sim are replayed inside the
 // real browser build. The browser must reach the flag without taking a hit and produce exactly the same

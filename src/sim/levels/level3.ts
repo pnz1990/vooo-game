@@ -15,9 +15,11 @@ import { terrainKit } from './kit';
 //     rung from each side of the trunk.
 //  D. The Canopy: boughs high over the orchard floor, crossed on wind and a bell's bridge. Fall,
 //     and the orchard floor is a way of its own, with flowers back up; a switch out on the third
-//     bough opens a grotto down there.
-//  E. The King's Terraces: up the sky cliffs to the Court Gate (three bells, one of them only seen
-//     from a side tier), then down the grand stair into the court of Cherry King Pitt.
+//     bough opens a grotto down there. On the last bough, the Watcher's Door: shoot the eye in the
+//     knot above and run before it falls asleep.
+//  E. The King's Terraces: up the sky cliffs, through the Twin Eyes' door (it opens only while both
+//     eyes are awake), to the Court Gate (three bells, one of them only seen from a side tier), then
+//     down the grand stair into the court of Cherry King Pitt.
 
 export function level3() {
   const b = new LevelBuilder({
@@ -216,6 +218,10 @@ export function level3() {
   trail(34500, 37900, 18, 40, bough4);
   foe(35400, bough4);
   foe(36800, bough4, 1);
+  // the Watcher's Door: an eye carved in the bough's knot above; a pebble wakes it, and its door
+  // further along the bough stands open only while it watches
+  const watchDoor = b.gate(36600, Math.round(fy(bough4, 36600)), 60, 300);
+  b.eye(35600, Math.round(fy(bough4, 35600)) + 230, watchDoor, 9);
   // the orchard floor: the low road, with the grotto
   trail(24000, 26900, 14);
   foe(25400);
@@ -278,7 +284,10 @@ export function level3() {
   b.path(44060, 2060, 44340, 2060, 4.4, 0, 120, 'leaf');
   for (const x of [44120, 44260, 44400]) b.coin(x, 2130);
   trail(44600, 45500, 6);
-  foe(45100);
+  // the Twin Eyes: their door opens only while both are awake, so shoot one, then the other, and run
+  const twinDoor = b.gate(45300, g(45300), 60, 300);
+  b.eye(44800, g(44800) + 260, twinDoor, 7);
+  b.eye(45050, g(45050) + 330, twinDoor, 7);
   b.checkpoint(46000, 2000);
   // the Court Gate and its three bells
   float(

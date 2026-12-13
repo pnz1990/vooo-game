@@ -127,3 +127,167 @@ describe('heavy stones on heavy plates (Strawblaze Volcano, the cinder cellar)',
     expect(w.s.stones[0].y).toBe(0);
   });
 });
+
+describe('the freight crate (Banana Factory, the Basement fuse)', () => {
+  test('Vooo alone cannot press the fuse socket; pushed along its rails, the crate presses it and breaks the Boiler Door seal', () => {
+    const level = getLevel(4);
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const p = w.s.player;
+    const st = level.stones![0];
+    const plate = level.switches.find((s) => s.heavy)!;
+    const pi = level.switches.indexOf(plate);
+    // jumping on the socket does nothing
+    p.x = plate.x - p.w / 2;
+    p.y = plate.y + 40;
+    p.vy = -100;
+    p.grounded = false;
+    expect(hold(w, 40, input())).toContain('tooLight');
+    expect(w.s.switchesOn[pi]).toBe(false);
+    // behind the crate, pushing right: it rides its rails onto the socket
+    p.x = st.x - p.w - 4;
+    p.y = st.y + 2;
+    p.vx = 0;
+    const ev = hold(w, 60 * 10);
+    expect(ev).toContain('stonePush');
+    expect(w.s.switchesOn[pi]).toBe(true);
+    expect(ev).toContain('seal');
+    expect(Math.abs(w.s.stones[0].x + STONE.size / 2 - plate.x)).toBeLessThan(STONE.size / 2);
+  });
+});
+
+describe('eye switches: a pebble wakes the eye, and its gate stands open only while it watches', () => {
+  const fire = input({ fire: true });
+  function eyeRoom(eyes: { x: number; y: number }[], time = 3) {
+    const level = flatLevel((b) => {
+      const g = b.gate(1400, 0, 60, 400);
+      for (const e of eyes) b.eye(e.x, e.y, g, time);
+    }, 3000);
+    const w = new World(level, { abilities: { slingshot: true } });
+    const p = w.s.player;
+    p.x = 400;
+    p.y = 0;
+    p.facing = 1;
+    run(w, 4, input());
+    return { level, w, p };
+  }
+  /** tap Action once (a fresh press) and let the pebble fly */
+  function shoot(w: World) {
+    const ev: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      w.step(i < 2 ? fire : input());
+      for (const e of w.events) ev.push(e.t);
+    }
+    return ev;
+  }
+
+  test('the gate stops Vooo while the eye sleeps', () => {
+    const { w, p } = eyeRoom([{ x: 800, y: 160 }]);
+    hold(w, 200);
+    expect(p.x + p.w).toBeLessThanOrEqual(1401);
+  });
+
+  test('a pebble wakes the eye, the gate sinks, and after its time it rises again', () => {
+    const { w } = eyeRoom([{ x: 800, y: 160 }], 3);
+    const ev = shoot(w);
+    expect(ev).toContain('eyeOpen');
+    expect(ev).toContain('gateOpen');
+    expect(w.s.stoneGatesT[0]).toBeGreaterThanOrEqual(0);
+    const later = hold(w, 60 * 3, input());
+    expect(later).toContain('eyeShut');
+    expect(later).toContain('gateShut');
+    expect(w.s.stoneGatesT[0]).toBe(-1);
+  });
+
+  test('woken, the eye gives time enough to run through the gate', () => {
+    const { w, p } = eyeRoom([{ x: 800, y: 160 }], 4);
+    shoot(w);
+    hold(w, 60 * 4);
+    expect(p.x).toBeGreaterThan(1460);
+  });
+
+  test('a gate never rises onto Vooo: standing in the doorway, it waits for him', () => {
+    const { level, w, p } = eyeRoom([{ x: 800, y: 160 }], 1);
+    shoot(w);
+    const g = level.stoneGates[0];
+    p.x = g.x + 5;
+    p.y = 0;
+    p.vx = 0;
+    run(w, 90, input());
+    expect(w.s.eyes[0]).toBe(0);
+    expect(w.s.stoneGatesT[0]).toBeGreaterThanOrEqual(0);
+    // he steps out: now it shuts
+    hold(w, 40);
+    expect(p.x).toBeGreaterThan(g.x + g.w);
+    expect(w.s.stoneGatesT[0]).toBe(-1);
+  });
+
+  test('two eyes on one gate: it opens only while both are awake', () => {
+    const { w } = eyeRoom(
+      [
+        { x: 700, y: 160 },
+        { x: 900, y: 200 },
+      ],
+      3,
+    );
+    const first = shoot(w);
+    expect(first).toContain('eyeOpen');
+    expect(first).not.toContain('gateOpen');
+    // auto-aim goes on to the eye still asleep
+    const second = shoot(w);
+    expect(second).toContain('eyeOpen');
+    expect(second).toContain('gateOpen');
+    expect(w.s.eyes.every((t) => t > 0)).toBe(true);
+  });
+
+  test('every eye in the game can be woken and its gate run through in time, from where it can be shot', () => {
+    for (let id = 1; id <= 10; id++) {
+      const level = getLevel(id);
+      for (const e of level.eyes ?? []) {
+        const g = level.stoneGates[e.gate];
+        // the run: from within slingshot range of the eye to the far side of the gate, at full speed,
+        // with a quarter of the time to spare (and two seconds more per extra eye to shoot)
+        const extra = (level.eyes!.filter((x) => x.gate === e.gate).length - 1) * 0.6;
+        const dist = g.x + g.w - (e.x - 550);
+        expect(dist / 275 + extra, `level ${id} eye at ${e.x}`).toBeLessThan(e.time * 0.75);
+      }
+    }
+  });
+});
+
+describe('cold torches (Grape Jungle, the Sunken Temple)', () => {
+  test('the three torches seal the Sanctum; each lights only with a carried flame, and all three open it', () => {
+    const level = getLevel(5);
+    expect(level.torches?.length).toBe(3);
+    const w = new World(level);
+    w.s.enemies.length = 0;
+    const p = w.s.player;
+    const gate = level.torches![0].gates[0];
+    level.torches!.forEach((t, i) => {
+      // touching it without a flame does nothing
+      w.s.ember = 0;
+      p.x = t.x - p.w / 2;
+      p.y = t.y + 2;
+      p.vx = 0;
+      run(w, 10, input());
+      expect(w.s.torchesLit[i], `torch ${i} with no flame`).toBe(false);
+      // with an ember it catches
+      w.s.ember = EMBER.time;
+      const ev = hold(w, 5, input());
+      expect(ev).toContain('torchLit');
+      expect(w.s.torchesLit[i]).toBe(true);
+      expect(w.s.stoneGatesT[gate] >= 0).toBe(i === 2);
+    });
+  });
+
+  test('every torch has a brazier near enough to carry a flame to it in time', () => {
+    for (let id = 1; id <= 10; id++) {
+      const level = getLevel(id);
+      for (const t of level.torches ?? []) {
+        const near = Math.min(...(level.braziers ?? []).map((b) => Math.hypot(b.x - t.x, b.y - t.y)));
+        // at a run, with half the ember's time to spare for the climb
+        expect(near / 275, `level ${id} torch at ${t.x}`).toBeLessThan(EMBER.time / 2);
+      }
+    }
+  });
+});

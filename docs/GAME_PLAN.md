@@ -126,13 +126,23 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
 4. Temple puzzles, level by level: carried embers and webs (1, done: a brazier at the foot of
    the Hollow Hill, webs across its cave and the passage inside; src/sim/temple.ts), pushed stones
    on switches (2, done: the cinder cellar's seal is a heavy plate only the stone in its groove
-   presses), eye switches (3), levers and plates (4), four flames (5), notes and sliding blocks
-   (6), the trail and the hen (7, the hen done: a round hen on a crag by the cable car glides Vooo
-   out to a heart chest no jump reaches; src/sim/hen.ts), carried weights and valves (8), true
-   sight (9). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
+   presses), eye switches (3, done: stone eyes woken by a pebble hold a door open for a few
+   seconds, with a ticking countdown; the Watcher's Door has one eye, the Twin Eyes door two that
+   must both be awake at once), levers and plates (4, done: the basement's third fuse is a heavy
+   socket only the freight crate pushed along its rails presses), cold torches (5, done: three
+   torches in the Sunken Temple seal the Sanctum and are lit by carrying an ember from a brazier),
+   notes and sliding blocks (6), the trail and the hen (7, the hen done: a round hen on a crag by
+   the cable car glides Vooo out to a heart chest no jump reaches; src/sim/hen.ts), carried weights
+   and valves (8), true sight (9). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
 5. Distinct guardians and the difficulty curve (done for the first four, tests/unit/guardians.test.ts):
    hits climb 3, 4, 4, 5, 6, 6, 6, 7 through the adventure; the Triplets spit seed volleys the
    Acorn Shield turns back into them; the Cherry King's crown turns bops until a pebble knocks it
    off; Bannamageddon's peel turns bops until the Thorn Sword splits it. Pip says how before each
    fight, and a hint shows the first time a bop glances off.
+   Done for the last four as well: Grapezilla climbs the temple wall when hit and spits grapes
+   from it until he tires and falls, dizzy; Sir Floofalot's helmet turns bops, but he vanishes into
+   the floss fog and drops where Vooo stood (his shadow gathers there first), landing dizzy with his
+   visor up; King Neptune Sponge is soaked through and bops sink in until Vooo turns one of the two
+   drain valves on the seabed and wrings him thin; the Abyssal Shark's hide turns bops unless it
+   has rammed the trench wall and is reeling.
 6. A full play-through of all ten levels by the bot, then the polish pass on everything new.

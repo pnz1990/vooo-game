@@ -1,14 +1,16 @@
 // The Abyssal Great White Shark: the terror of Challenger Deep. It circles the dark at a slow,
 // patient cruise, then turns on Vooo: it pulls back with its eye glowing (the warning) and charges
 // straight along the depth he was at. Swim up or down out of its lane. A charge that slams into
-// the trench wall leaves it dazed, sinking toward the seabed: that is the moment to bop it on the
-// back. From half health it charges twice before it tires.
+// the trench wall leaves it dazed, sinking toward the seabed: that is the only moment to bop it
+// on the back (its hide turns every other bop: lure it into the wall). From half health it
+// winds up quicker and charges harder. (It never turns straight round for a second charge: that
+// left it dazed at the far wall, further than Vooo can swim before it comes round.)
 import { DT } from '../constants';
 import { randRange } from '../rng';
 import type { BossBehavior } from './index';
 import { rage } from './index';
 
-export const SHARK = { cruise: 90, cruiseY: 250, windup: 0.85, charge: 560, daze: 1.9, sink: 70, minY: 30, maxY: 460 } as const;
+export const SHARK = { cruise: 90, cruiseY: 250, windup: 0.85, charge: 560, daze: 3.2, sink: 70, minY: 30, maxY: 460 } as const;
 
 /** Phases kept in b.aux: 0 cruising, 1 dazed. b.timer runs the current phase. */
 const CRUISE = 0;
@@ -19,6 +21,13 @@ export const abyssShark: BossBehavior = {
   h: 88,
   gravity: 0,
   heavyLanding: () => false,
+  // its hide turns bops, except while it reels from ramming the wall
+  guarded: (_w, b) => (b.mode === 'walk' && b.aux === DAZED ? null : 'hide'),
+  // a hit snaps it out of its daze: every bop needs a fresh lure
+  onHit(w, b) {
+    b.aux = CRUISE;
+    b.attackTimer = randRange(w.s, 1.4, 2.0);
+  },
   brain(w, b) {
     const p = w.s.player;
     const toPlayer = p.x + p.w / 2 - (b.x + b.w / 2);
@@ -33,30 +42,27 @@ export const abyssShark: BossBehavior = {
       if (b.timer <= 0) {
         b.mode = 'jump';
         b.vy = 0;
-        b.vx = b.dir * SHARK.charge * Math.min(r, 1.3);
+        // (the charge's heading is kept apart from b.dir: the arena's edge flips b.dir the moment
+        // the shark touches it, before it can tell it has hit the wall)
+        b.toX = b.dir;
+        b.vx = b.dir * SHARK.charge * Math.min(r, 1.3) * (half ? 1.15 : 1);
         w.emit({ t: 'bossAttack', id: b.id, kind: b.kind });
       }
       return;
     }
     if (b.mode === 'jump') {
       // the charge: dead straight until the wall
+      const heading = b.toX < 0 ? -1 : 1;
       b.vy = 0;
-      b.vx = b.dir * SHARK.charge * Math.min(r, 1.3);
-      const hitWall = (b.dir > 0 && b.x + b.w >= b.maxX - 6) || (b.dir < 0 && b.x <= b.minX + 6);
+      b.vx = heading * SHARK.charge * Math.min(r, 1.3) * (half ? 1.15 : 1);
+      const hitWall = (heading > 0 && b.x + b.w >= b.maxX - 6) || (heading < 0 && b.x <= b.minX + 6);
       if (hitWall) {
         b.vx = 0;
-        b.dir = (b.dir * -1) as 1 | -1;
+        b.dir = (heading * -1) as 1 | -1;
         w.emit({ t: 'bossLand', id: b.id, x: b.dir > 0 ? b.minX : b.maxX, y: b.y + b.h / 2, heavy: true });
-        // hurt badly enough it turns straight round for a second charge; otherwise it is dazed
-        if (half && b.actionTimer > 0) {
-          b.actionTimer = 0;
-          b.mode = 'windup';
-          b.timer = SHARK.windup * 0.8;
-        } else {
-          b.mode = 'walk';
-          b.aux = DAZED;
-          b.timer = SHARK.daze;
-        }
+        b.mode = 'walk';
+        b.aux = DAZED;
+        b.timer = SHARK.daze;
       }
       return;
     }
@@ -82,8 +88,7 @@ export const abyssShark: BossBehavior = {
     if (b.attackTimer <= 0) {
       b.dir = toPlayer < 0 ? -1 : 1;
       b.mode = 'windup';
-      b.timer = SHARK.windup / Math.min(r, 1.25);
-      b.actionTimer = half ? 1 : 0;
+      b.timer = (SHARK.windup * (half ? 0.75 : 1)) / Math.min(r, 1.25);
       w.emit({ t: 'bossJump', id: b.id });
     }
   },

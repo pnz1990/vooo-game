@@ -651,6 +651,9 @@ describe('boss fights', () => {
         while ((b.invuln > 0 || b.mode === 'intro' || b.mode === 'stun') && wait++ < 600) w.step(idle);
         w.s.player.invuln = 5; // keep the test about the boss, not dodging
         w.s.projectiles.length = 0;
+        // (this is about counting hits: get past any guard first, and out of any fog)
+        b.exposed = Math.max(b.exposed, 1);
+        if (b.kind === 'floof') b.aux = 0;
         dropOnto(w, b.x + b.w / 2, b.y + b.h - 18);
         const before = b.hp;
         const ev = collect(w, 1, idle);

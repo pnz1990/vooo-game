@@ -4,7 +4,7 @@ import { DT, PHYS, SCORE } from '../constants';
 import { moveBody } from '../collision';
 import { approach } from '../player';
 import type { World } from '../world';
-import type { BossKind, BossSpawn, BossState, LevelDef } from '../types';
+import type { BossGuard, BossKind, BossSpawn, BossState, LevelDef } from '../types';
 import { jan } from './jan';
 import { cherryKing } from './cherry-king';
 import { bannamageddon } from './bannamageddon';
@@ -24,7 +24,13 @@ export interface BossBehavior {
   /** A landing this hard shakes the screen. */
   heavyLanding?(fall: number): boolean;
   /** While this names a guard, stomps glance off: each guardian has its own way to be beaten. */
-  guarded?(w: World, b: BossState): 'crown' | 'peel' | null;
+  guarded?(w: World, b: BossState): BossGuard | null;
+  /** Neither hurts nor can be hurt (vanished into fog, say). */
+  intangible?(b: BossState): boolean;
+  /** What `cd` starts at (seconds). */
+  startCd?: number;
+  /** Took a hit (and lives on). */
+  onHit?(w: World, b: BossState): void;
   /** Hit by a slingshot pebble, the Thorn Sword, or a shot the Acorn Shield turned back. */
   struck?(w: World, b: BossState, by: 'pebble' | 'sword' | 'shot'): void;
 }
@@ -55,6 +61,7 @@ export function damageBoss(w: World, b: BossState, fromX: number): void {
     b.mode = 'stun';
     b.timer = 0.65;
     w.emit({ t: 'bossHit', id: b.id, hp: b.hp, x: b.x + b.w / 2, y: b.y + b.h });
+    BOSSES[b.kind].onHit?.(w, b);
   }
 }
 
@@ -106,6 +113,8 @@ export function createBoss(b: BossSpawn, id: number, level: LevelDef): BossState
     homeX: b.x,
     aux: 0,
     exposed: 0,
+    cd: k.startCd ?? 0,
+    toX: b.x,
   };
 }
 

@@ -123,7 +123,10 @@ export const STORY: Record<number, LevelStory> = {
       { who: 'pip', text: 'The temple under the vines has sealed itself. Somewhere inside are the Wind Boots.' },
       { who: 'pip', text: 'With those, you could jump three times! Every high place we passed... we could go back.', mood: 'happy' },
     ],
-    before: [{ who: 'grape', text: 'GRAAAPE! Too big... too loud... cannot think!', mood: 'angry' }],
+    before: [
+      { who: 'grape', text: 'GRAAAPE! Too big... too loud... cannot think!', mood: 'angry' },
+      { who: 'pip', text: 'When it climbs the wall, jump three times to reach its head. Or wait: it has to come down sometime!' },
+    ],
     after: [
       { who: 'grape', text: 'Thank you, little one. I remember the jungle singing to me.', mood: 'happy' },
       { who: 'grape', text: 'The Hush fell into the caves under the pastel cliffs. The crystals live there.' },
@@ -131,7 +134,10 @@ export const STORY: Record<number, LevelStory> = {
   },
   6: {
     intro: [{ who: 'pip', text: 'Listen... nothing. The crystals used to sing down here. The Hush is close.', mood: 'sad' }],
-    before: [{ who: 'floof', text: 'Halt! None shall pass! I forget why... but NONE SHALL PASS!', mood: 'angry' }],
+    before: [
+      { who: 'floof', text: 'Halt! None shall pass! I forget why... but NONE SHALL PASS!', mood: 'angry' },
+      { who: 'pip', text: 'That helmet is too hard to bop. When he melts into the fog, watch for sparkles: he lands there, dizzy!' },
+    ],
     after: [
       { who: 'floof', text: 'Sir Floofalot, at your service! Forgive me, I was guarding nothing at all.', mood: 'happy' },
       { who: 'floof', text: 'The Hush rose to the mountain peaks. Nobody lives up there. You will be alone.' },
@@ -146,7 +152,10 @@ export const STORY: Record<number, LevelStory> = {
   },
   8: {
     intro: [{ who: 'pip', text: 'Bubble Bottom Bay. The sea king lives in the shell palace. Hold on to that bubble!' }],
-    before: [{ who: 'sponge', text: 'My palace! My sea! It is all draining away from me!', mood: 'angry' }],
+    before: [
+      { who: 'sponge', text: 'My palace! My sea! It is all draining away from me!', mood: 'angry' },
+      { who: 'pip', text: 'He is soaked right through: bops just sink in. Turn a drain valve to wring him out!' },
+    ],
     after: [
       { who: 'sponge', text: 'Oh dear. I flooded my own home. How embarrassing.', mood: 'happy' },
       { who: 'sponge', text: 'The Hush sank into the Deep, child. The very bottom of the world.' },
@@ -154,7 +163,10 @@ export const STORY: Record<number, LevelStory> = {
   },
   9: {
     intro: [{ who: 'pip', text: 'It is so dark. Stay close to my light. Something big is down here.', mood: 'sad' }],
-    before: [{ who: 'shark', text: '...', mood: 'angry' }],
+    before: [
+      { who: 'shark', text: '...', mood: 'angry' },
+      { who: 'pip', text: 'Its skin is like stone. Make it charge into the wall, then bop it while it reels!', mood: 'sad' },
+    ],
     after: [
       { who: 'shark', text: 'I was guarding the way down. I forgot what I was guarding it from.', mood: 'sad' },
       { who: 'shark', text: 'The Rift is below us. Go. Remember for all of us.' },

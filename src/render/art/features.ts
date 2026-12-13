@@ -938,7 +938,8 @@ export function paintWeb(w: number, h: number): HTMLCanvasElement {
 
 /** A stone brazier: a wide carved bowl on a short pillar. Canvas 72 x 90, ground at y = 88, the
  * bowl's rim at y = 34 (the flame is drawn separately). */
-export function paintBrazier(volcanic = false): HTMLCanvasElement {
+/** A brazier; `cold`, a torch stand waiting for a flame: grey ash instead of coals. */
+export function paintBrazier(volcanic = false, cold = false): HTMLCanvasElement {
   return paintWorld(72, 90, (ctx) => {
     const t = volcanic ? DARK_STONE : STONE;
     // foot
@@ -973,7 +974,7 @@ export function paintBrazier(volcanic = false): HTMLCanvasElement {
     for (let i = 0; i < 7; i++) {
       ctx.beginPath();
       ctx.ellipse(14 + i * 7.3, 34 + Math.sin(i * 2.1) * 1.5, 4, 2.4, 0, 0, Math.PI * 2);
-      ctx.fillStyle = i % 2 ? '#ff7a2a' : '#ffb040';
+      ctx.fillStyle = cold ? (i % 2 ? '#6a6670' : '#8a8690') : i % 2 ? '#ff7a2a' : '#ffb040';
       ctx.fill();
     }
     // a carved flame rune on the bowl
@@ -1090,5 +1091,162 @@ export function paintHeavyPlate(on: boolean): HTMLCanvasElement {
     ctx.scale(1, 0.4);
     sigil(ctx, 0, 0, 10, on ? '#9ff6e0' : 'rgba(30,20,40,0.85)', 4);
     ctx.restore();
+  });
+}
+
+/**
+ * An eye switch: a round stone boss carved into the rock with a great lidded eye. Asleep, the lid
+ * is down and the carving dull; awake, the eye stares, its iris lit cyan-gold.
+ */
+export function paintEye(awake: boolean): HTMLCanvasElement {
+  return paintWorld(96, 96, (ctx) => {
+    const cx = 48;
+    const cy = 48;
+    // the carved stone disc, with a ring of notches
+    cel(ctx, ellipsePath(cx, cy, 40, 40), cx, cy, 40, STONE, { shadow: 0.3, light: 0.16, line: 1.8, texture: 0.7, seed: 21 });
+    ctx.strokeStyle = 'rgba(40,36,70,0.55)';
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 33, cy + Math.sin(a) * 33);
+      ctx.lineTo(cx + Math.cos(a) * 38, cy + Math.sin(a) * 38);
+      ctx.stroke();
+    }
+    // the eye socket: an almond carved deep
+    const almond = new Path2D();
+    almond.moveTo(cx - 27, cy);
+    almond.quadraticCurveTo(cx, cy - 24, cx + 27, cy);
+    almond.quadraticCurveTo(cx, cy + 24, cx - 27, cy);
+    ctx.fillStyle = '#2a2440';
+    ctx.fill(almond);
+    if (awake) {
+      // the white, the lit iris and the pupil, with a glint
+      ctx.save();
+      ctx.clip(almond);
+      ctx.fillStyle = '#f4f0e0';
+      ctx.fillRect(cx - 30, cy - 20, 60, 40);
+      const iris = ctx.createRadialGradient(cx, cy, 2, cx, cy, 14);
+      iris.addColorStop(0, '#fff6b0');
+      iris.addColorStop(0.45, '#5ff0e0');
+      iris.addColorStop(1, '#1a7a9a');
+      ctx.fillStyle = iris;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#101028';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 4, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      glint(ctx, cx - 6, cy - 6, 3.5, 2.5);
+    } else {
+      // the heavy stone lid, shut, with its lashes cut into the rock
+      ctx.save();
+      ctx.clip(almond);
+      ctx.fillStyle = '#8a8690';
+      ctx.fillRect(cx - 30, cy - 24, 60, 48);
+      ctx.restore();
+      ctx.strokeStyle = '#2a2440';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 25, cy + 2);
+      ctx.quadraticCurveTo(cx, cy + 14, cx + 25, cy + 2);
+      ctx.stroke();
+      for (const dx of [-14, -5, 5, 14]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx, cy + 8 - Math.abs(dx) * 0.2);
+        ctx.lineTo(cx + dx * 1.15, cy + 15);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
+    ctx.stroke(almond);
+  });
+}
+
+/** A heavy freight crate (the factory's push-weight): planks, iron corners, a stencilled weight. */
+export function paintCrate(): HTMLCanvasElement {
+  return paintWorld(84, 84, (ctx) => {
+    const box = blob([
+      [5, 80],
+      [4, 6],
+      [80, 5],
+      [80, 80],
+    ]);
+    cel(ctx, box, 42, 42, 40, WOOD, { shadow: 0.3, light: 0.14, line: 1.8, texture: 0.5, seed: 31 });
+    // planks
+    ctx.strokeStyle = 'rgba(90,50,30,0.55)';
+    ctx.lineWidth = 2;
+    for (const y of [24, 44, 64]) {
+      ctx.beginPath();
+      ctx.moveTo(8, y);
+      ctx.lineTo(77, y + 0.5);
+      ctx.stroke();
+    }
+    // the cross brace
+    ctx.strokeStyle = '#8a5a34';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(12, 72);
+    ctx.lineTo(72, 12);
+    ctx.stroke();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // iron corner plates, riveted
+    ctx.fillStyle = '#5a5a6a';
+    for (const [x, y] of [
+      [4, 4],
+      [64, 4],
+      [4, 64],
+      [64, 64],
+    ]) {
+      ctx.fillRect(x, y, 16, 16);
+      ctx.fillStyle = '#c8c8d8';
+      ctx.fillRect(x + 4, y + 4, 3, 3);
+      ctx.fillRect(x + 10, y + 10, 3, 3);
+      ctx.fillStyle = '#5a5a6a';
+    }
+    // a stencilled weight on the side: this one is heavy
+    ctx.fillStyle = 'rgba(40,30,60,0.8)';
+    ctx.beginPath();
+    ctx.moveTo(30, 58);
+    ctx.lineTo(54, 58);
+    ctx.lineTo(50, 40);
+    ctx.lineTo(34, 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(42, 36, 5, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(40,30,60,0.8)';
+    ctx.stroke();
+  });
+}
+
+/** The carved post an eye switch stands on: a slim stone shaft with banded rings. 36 x h. */
+export function paintEyePost(h: number): HTMLCanvasElement {
+  return paintWorld(36, h, (ctx) => {
+    const shaft = blob([
+      [10, h],
+      [12, 4],
+      [24, 4],
+      [26, h],
+    ]);
+    cel(ctx, shaft, 18, h / 2, Math.max(18, h / 2), STONE, { shadow: 0.3, light: 0.14, line: 1.6, texture: 0.6, seed: 41 });
+    ctx.fillStyle = 'rgba(40,36,70,0.35)';
+    for (let y = 30; y < h - 10; y += 46) {
+      ctx.fillRect(9, y, 18, 5);
+    }
+    // a foot where it meets the ground
+    const foot = blob([
+      [3, h],
+      [6, h - 14],
+      [30, h - 14],
+      [33, h],
+    ]);
+    cel(ctx, foot, 18, h - 7, 16, STONE, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.5, seed: 43 });
   });
 }

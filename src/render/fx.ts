@@ -336,6 +336,27 @@ export class Fx {
         if (e.what === 'boss' || e.what === 'wall') this.bossSpark(e.x, e.y);
         else this.stars(e.x, e.y, 5, 200, '#ffffff');
         break;
+      case 'bossVanish':
+        // a burst of floss fog where he was
+        this.puffs(e.x, e.y + 60, 12, 40, '#ffd0f0', 30);
+        this.stars(e.x, e.y + 70, 8, 200, '#fff0fa');
+        break;
+      case 'valveTurn':
+        this.bubbles(e.x, e.y + 60, 14, 30);
+        this.ring(e.x, e.y + 64, '#a0e0ff', 140, 0.5, 1.6);
+        this.addShake(0.2);
+        break;
+      case 'eyeOpen':
+        this.ring(e.x, e.y, '#70f8e8', 180, 0.6, 1.8);
+        this.stars(e.x, e.y, 10, 240, '#c8fff4');
+        break;
+      case 'eyeShut':
+        this.puffs(e.x, e.y - 10, 4, 14, '#b8b4c4', 12);
+        break;
+      case 'gateShut':
+        this.addShake(0.3);
+        this.puffs(e.x, e.y - 40, 8, 26, '#c8c0b0', 20);
+        break;
       case 'bellRing':
         this.ring(e.x, e.y, '#ffe9a8', 200, 0.7, 1.6);
         this.stars(e.x, e.y, 14, 300, '#fff3b0');
