@@ -79,8 +79,9 @@ test('the world map fits a landscape phone and works by touch', async ({ page })
   await page.locator('[data-screen=help] .btn', { hasText: 'Got it' }).tap();
   await expect(page.locator('[data-screen=map]')).toBeVisible();
   // the next-world arrow on a locked world explains, and Play enters Berry Island
+  // (the toast's words, not its 1.8 s on screen, which a loaded test machine can blink past)
   await page.locator('[data-screen=map] .btn.nav[aria-label="Next world"]').tap();
-  await expect(page.locator('.toast')).toBeVisible();
+  await expect(page.locator('.toast')).toHaveText('Clear the worlds before it to open this one');
   await page.locator('[data-screen=map] [data-role=enter]').tap();
   await expect.poll(async () => (await state(page)).mode, { timeout: 30_000 }).toBe('playing');
   expect((await state(page)).level).toBe(1);

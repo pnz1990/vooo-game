@@ -103,3 +103,14 @@ export const boss: SongDef = {
   },
   order: ['A1', 'A2', 'B1', 'B2'],
 };
+
+/**
+ * "Boss Bounce, second wind": the same theme once a guardian is down to half its health. Faster,
+ * straight into the full band (no thin opening), the strings and brass all the way through.
+ */
+export const bossPinch: SongDef = {
+  ...boss,
+  bpm: 176,
+  gain: 0.82,
+  order: ['A2', 'B1', 'B2', 'A2'],
+};

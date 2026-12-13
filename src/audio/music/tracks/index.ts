@@ -1,5 +1,5 @@
 import { compile, type Compiled, type SongDef } from '../song';
-import { boss } from './boss';
+import { boss, bossPinch } from './boss';
 import { caverns } from './caverns';
 import { factory } from './factory';
 import { grove } from './grove';
@@ -14,9 +14,9 @@ import { ridge } from './ridge';
 import { title } from './title';
 import { victory } from './victory';
 
-export type MusicId = 'title' | 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay' | 'deep' | 'rift' | 'boss' | 'victory';
+export type MusicId = 'title' | 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay' | 'deep' | 'rift' | 'boss' | 'bossPinch' | 'victory';
 
-export const SONGS: Record<MusicId, SongDef> = { title, meadow, ridge, grove, peak, factory, jungle, caverns, marshmallow, bay, deep, rift, boss, victory };
+export const SONGS: Record<MusicId, SongDef> = { title, meadow, ridge, grove, peak, factory, jungle, caverns, marshmallow, bay, deep, rift, boss, bossPinch, victory };
 
 export const MUSIC_IDS = Object.keys(SONGS) as MusicId[];
 

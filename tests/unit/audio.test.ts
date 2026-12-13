@@ -17,7 +17,7 @@ const ALL_SFX: Sfx[] = [
   'spit', 'block', 'guard', 'swing', 'slash', 'briar', 'cluck',
   'ignite', 'fizzle', 'webBurn', 'grind', 'thud', 'eyeOpen', 'eyeShut', 'tick', 'silverNote',
 ];
-const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'victory'];
+const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'bossPinch', 'victory'];
 
 function exerciseEverything(a: AudioEngine): void {
   a.unlock();
@@ -526,5 +526,15 @@ describe('dsp', () => {
     const [l, r] = renderReverbIR(sr, 1, 0.8);
     check(l);
     check(r);
+  });
+});
+
+describe('boss music phases', () => {
+  test('past half health the guardian fight crossfades to a faster, fuller arrangement of the boss theme', async () => {
+    const { SONGS } = await import('../../src/audio/music/tracks');
+    expect(SONGS.bossPinch.bpm).toBeGreaterThan(SONGS.boss.bpm);
+    // the full band from the first bar: no thin opening section
+    expect(SONGS.bossPinch.order[0]).not.toBe(SONGS.boss.order[0]);
+    expect(SONGS.bossPinch.order.every((s) => s in SONGS.boss.sec)).toBe(true);
   });
 });

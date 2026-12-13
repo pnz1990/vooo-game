@@ -761,9 +761,13 @@ export class Game {
         case 'arenaEnter':
           this.music('boss');
           break;
-        case 'bossHit':
+        case 'bossHit': {
           this.sfx('bossHit', { pan: pan(e.x) });
+          // down to half: the music finds its second wind
+          const b = this.world.s.bosses.find((x) => x.id === e.id);
+          if (b && b.hp > 0 && b.hp <= Math.ceil(b.maxHp / 2)) this.music('bossPinch');
           break;
+        }
         case 'bossGuard':
           // a stomp glanced off the guardian's guard: say once what will get through it
           this.sfx('pebbleTink', { pan: pan(e.x) });

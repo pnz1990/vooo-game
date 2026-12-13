@@ -26,6 +26,18 @@ test('music and sound effects really play', async ({ page }) => {
   await page.keyboard.up('Space');
   await expect.poll(async () => (await state(page)).audio.played).toBeGreaterThan(before);
 
+  // the guardian's fight: the boss theme, then its faster second wind once it is down to half
+  type G = { handleEvents: (e: unknown[]) => void; world: { s: { bosses: { id: number; hp: number; maxHp: number }[] } } };
+  await page.evaluate(() => (window as unknown as { __VOOO__: { game: G } }).__VOOO__.game.handleEvents([{ t: 'arenaEnter' }]));
+  await expect.poll(async () => (await state(page)).audio.music).toBe('boss');
+  await page.evaluate(() => {
+    const g = (window as unknown as { __VOOO__: { game: G } }).__VOOO__.game;
+    const b = g.world.s.bosses[0];
+    b.hp = Math.ceil(b.maxHp / 2);
+    g.handleEvents([{ t: 'bossHit', id: b.id, x: 0, y: 0 }]);
+  });
+  await expect.poll(async () => (await state(page)).audio.music).toBe('bossPinch');
+
   // muting silences the mix
   await page.keyboard.press('KeyM');
   await expect.poll(async () => (await state(page)).audio.level, { timeout: 10_000 }).toBeLessThan(0.0005);
