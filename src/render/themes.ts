@@ -215,7 +215,8 @@ export const THEMES: Record<ThemeId, Theme> = {
   rift: {
     id: 'rift',
     sky: ['#f4c88a', '#ffe4c4', '#fff8ec'],
-    celestial: { kind: 'sun', x: 0.78, y: 0.9, r: 20, color: '#fffbf0', glow: '#ffd8a0' },
+    // (a warm sun glowing through the cloud, as in the concept painting: never a white-out)
+    celestial: { kind: 'sun', x: 0.55, y: 0.92, r: 14, color: '#fff4d8', glow: '#f8c888' },
     stars: 0,
     fog: '#ffe8cc',
     grass: ['#e4f4a8', '#9cc068', '#55753e'],
@@ -224,7 +225,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     platform: 'stone',
     lava: ['#ffffff', '#ffe8c0', '#e0b080'],
     ambient: 'petals',
-    bloom: 0.4,
+    bloom: 0.25,
     exposure: 0.94,
     vignette: 0.35,
     accent: '#ffc070',

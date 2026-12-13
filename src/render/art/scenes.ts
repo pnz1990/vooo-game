@@ -2108,7 +2108,7 @@ const RIFT = {
   haze: '#ffe8cc',
   // (as in the concept painting: sunlit grey-tan stone under green moss, and every memory in
   // its own true colours, not faded pastel)
-  isle: { lit: '#ece0c8', base: '#a89880', dark: '#544a44', rim: '#fff8e8' } as Pal,
+  isle: { lit: '#ead6b4', base: '#b49a7c', dark: '#5e4a44', rim: '#fff4dc' } as Pal,
   grass: { lit: '#e4f4a8', base: '#94bc62', dark: '#4a6a3a', rim: '#fffce0' } as Pal,
   leaf: { lit: '#c8f080', base: '#5aa048', dark: '#24502c', rim: '#f4ffd0' } as Pal,
   bark: { lit: '#c8a080', base: '#7a5a40', dark: '#3a281e', rim: '#fff0dc' } as Pal,
@@ -2119,15 +2119,73 @@ const RIFT = {
 
 /** A floating island: a flat grassy top over a rocky underside that tapers to a point. */
 function isle(ctx: Ctx, x: number, top: number, w: number, rng: () => number, P: Pal, G: Pal, tex: HTMLCanvasElement): void {
-  const p = new Path2D();
-  const n = 10;
-  p.moveTo(x - w / 2, top);
-  for (let i = 1; i <= n; i++) p.lineTo(x - w / 2 + (i / n) * w, top - Math.sin((i / n) * Math.PI) * w * 0.04 - rng() * 4);
+  // a chunk of cracked stone, as in the concept painting: stepped, faceted flanks narrowing to a
+  // broken point, lit on the left and in cool shade on the right
   const depth = w * (0.55 + rng() * 0.25);
-  p.bezierCurveTo(x + w * 0.42, top + depth * 0.4, x + w * 0.15, top + depth * 0.7, x + (rng() - 0.5) * w * 0.1, top + depth);
-  p.bezierCurveTo(x - w * 0.15, top + depth * 0.7, x - w * 0.42, top + depth * 0.4, x - w / 2, top);
+  const left: { x: number; y: number }[] = [];
+  const right: { x: number; y: number }[] = [];
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const half = (w / 2) * (1 - t * 0.85) * (i % 2 ? 0.92 : 1);
+    left.push({ x: x - half - (rng() - 0.5) * w * 0.04, y: top + depth * t });
+    right.push({ x: x + half + (rng() - 0.5) * w * 0.04, y: top + depth * t + (rng() - 0.5) * 6 });
+  }
+  const tip = { x: x + (rng() - 0.5) * w * 0.1, y: top + depth * 1.08 };
+  const p = new Path2D();
+  p.moveTo(x - w / 2, top);
+  for (let i = 1; i <= 10; i++) p.lineTo(x - w / 2 + (i / 10) * w, top - Math.sin((i / 10) * Math.PI) * w * 0.04 - rng() * 4);
+  for (const q of right) p.lineTo(q.x, q.y);
+  p.lineTo(tip.x, tip.y);
+  for (let i = left.length - 1; i >= 0; i--) p.lineTo(left[i].x, left[i].y);
   p.closePath();
-  paintShape(ctx, p, { top: P.lit, bottom: P.dark, y0: top, y1: top + depth, x0: x - w, x1: x + w, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 3, rimAlpha: 0.6 });
+  paintShape(ctx, p, { top: P.lit, bottom: P.base, y0: top, y1: top + depth, x0: x - w, x1: x + w, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 3, rimAlpha: 0.6 });
+  ctx.save();
+  ctx.clip(p);
+  // the shaded right half, the lit left face
+  ctx.fillStyle = mix(P.dark, '#6a5a8a', 0.25);
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.08, top + 6);
+  ctx.lineTo(x + w, top);
+  ctx.lineTo(x + w, top + depth * 1.2);
+  ctx.lineTo(tip.x, tip.y);
+  ctx.closePath();
+  ctx.fill();
+  // block seams: ledges across, and cracks down
+  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = P.dark;
+  ctx.lineWidth = Math.max(1, w * 0.008);
+  for (let i = 1; i < steps; i++) {
+    const y = top + depth * (i / steps) + (rng() - 0.5) * 6;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y);
+    ctx.lineTo(x + w / 2, y + (rng() - 0.5) * 8);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    const cx = x + (rng() - 0.5) * w * 0.7;
+    let cy = top + 8 + rng() * depth * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    for (let k = 0; k < 3; k++) {
+      cy += depth * 0.12;
+      ctx.lineTo(cx + (rng() - 0.5) * w * 0.06, cy);
+    }
+    ctx.stroke();
+  }
+  // light catching each ledge's lip
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = P.rim;
+  for (let i = 1; i < steps; i++) {
+    const y = top + depth * (i / steps) + 2;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y);
+    ctx.lineTo(x - w * 0.05, y + 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
   // roots and vines dangling from the underside, as in the concept painting
   ctx.save();
   ctx.lineCap = 'round';
@@ -2168,20 +2226,58 @@ function memento(ctx: Ctx, kind: number, x: number, ground: number, s: number, r
       break;
     }
     case 1: {
-      // the volcano: a gentle cone breathing a pale plume
+      // the volcano, as in the concept painting: a brown rock cone lit on its left flank, a
+      // glowing crater and a lava rill down its side, breathing grey smoke
+      const peak = ground - 84 * s;
       const p = new Path2D();
-      p.moveTo(x - 70 * s, ground);
-      p.lineTo(x - 16 * s, ground - 80 * s);
-      p.lineTo(x + 16 * s, ground - 80 * s);
-      p.lineTo(x + 70 * s, ground);
+      p.moveTo(x - 72 * s, ground);
+      p.lineTo(x - 40 * s, ground - 40 * s);
+      p.lineTo(x - 18 * s, peak);
+      p.lineTo(x + 16 * s, peak + 2 * s);
+      p.lineTo(x + 44 * s, ground - 36 * s);
+      p.lineTo(x + 72 * s, ground);
       p.closePath();
-      paintShape(ctx, p, { top: T.lit, bottom: T.base, y0: ground - 80 * s, y1: ground, tex, texAlpha: 0.25, rim: '#ffffff', rimWidth: 3, rimAlpha: 0.6 });
-      for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      paintShape(ctx, p, { top: '#a8806a', bottom: '#5a3e34', y0: peak, y1: ground, tex, texAlpha: 0.3, rim: '#fff0dc', rimWidth: 2, rimAlpha: 0.5 });
+      ctx.save();
+      ctx.clip(p);
+      ctx.fillStyle = '#3a2630';
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(x, peak);
+      ctx.lineTo(x + 80 * s, peak);
+      ctx.lineTo(x + 80 * s, ground);
+      ctx.lineTo(x + 14 * s, ground);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      // the crater and a rill of lava
+      glow(ctx, x - 1 * s, peak + 2 * s, 22 * s, '#ff8a3a', 0.7);
+      ctx.strokeStyle = '#ff9a40';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 4 * s;
+      ctx.beginPath();
+      ctx.moveTo(x - 2 * s, peak + 2 * s);
+      ctx.quadraticCurveTo(x - 14 * s, ground - 50 * s, x - 6 * s, ground - 30 * s);
+      ctx.quadraticCurveTo(x + 2 * s, ground - 14 * s, x - 10 * s, ground - 2 * s);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe08a';
+      ctx.lineWidth = 1.5 * s;
+      ctx.stroke();
+      ctx.fillStyle = '#ffd070';
+      ctx.beginPath();
+      ctx.ellipse(x - 1 * s, peak + 2 * s, 14 * s, 3 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // grey smoke, widening as it rises
+      for (let i = 0; i < 5; i++) {
+        const r = (10 + i * 6) * s;
+        ctx.fillStyle = i % 2 ? '#9a9098' : '#b4aab0';
+        ctx.globalAlpha = 0.75 - i * 0.1;
         ctx.beginPath();
-        ctx.ellipse(x + i * 10 * s, ground - (95 + i * 18) * s, (14 + i * 6) * s, (10 + i * 3) * s, 0, 0, Math.PI * 2);
+        ctx.arc(x + (i * 8 - 4) * s, peak - (12 + i * 20) * s, r, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
       break;
     }
     case 2: {
