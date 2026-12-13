@@ -603,21 +603,14 @@ function heroBack(ctx: Ctx, x: number, feet: number, s: number): void {
   const skirt = path([[-50, -196], [50, -196], [56, -136], [30, -128, 0, -134], [-30, -128, -56, -136]]);
   form(skirt, tunic, 80, 0, -165);
 
-  // ---- arms hanging at his sides (sleeve, linen cuff, gauntlet, fist), half behind the cloak
-  for (const side of [-1, 1]) {
-    const ax = side * 64;
-    const sleeve = path([[ax - 16 * side, -290], [ax + 14 * side, -284], [ax + 18 * side, -214], [ax - 12 * side, -210]]);
-    form(sleeve, tunic, 90, ax, -250);
-    const gaunt = path([[ax - 13 * side, -218], [ax + 17 * side, -220], [ax + 16 * side, -176], [ax - 12 * side, -174]]);
-    form(gaunt, leather, 46, ax, -197);
-    const fist = new Path2D();
-    fist.ellipse(ax + 2 * side, -164, 13, 15, 0, 0, Math.PI * 2);
-    form(fist, leather, 30, ax, -164);
-  }
-
-  // ---- the sword on his back: the scabbard's tip peeps out under the cloak, its hilt over his right shoulder
-  const tip = path([[34, -150], [46, -156], [58, -120], [52, -112]]);
-  form(tip, leather, 40, 46, -134);
+  // ---- the back of the tunic, from the shoulders to the belt (seen on the right, where the
+  // cloak swings away from him, as in the title mockup)
+  const torso = path([[-56, -300], [0, -312, 56, -300], [62, -250, 54, -196], [0, -190, -54, -196], [-62, -250, -56, -300]]);
+  form(torso, tunic, 120, 0, -250);
+  rim(torso, 0.4);
+  // the scabbard slung across his back, its hilt over his right shoulder
+  const scab = path([[52, -326], [62, -322], [36, -156], [26, -160]]);
+  form(scab, leather, 60, 44, -240, 1.4);
   const grip = path([[54, -322], [62, -326], [86, -390], [78, -394]]);
   form(grip, leather, 70, 70, -358);
   for (let k = 0; k < 4; k++) {
@@ -633,57 +626,81 @@ function heroBack(ctx: Ctx, x: number, feet: number, s: number): void {
   const pommel = new Path2D();
   pommel.ellipse(84, -398, 8, 8, 0, 0, Math.PI * 2);
   form(pommel, gold, 16, 84, -398);
+  // the belt, with a buckle at the back and a pouch on the right hip
+  const belt = path([[-56, -208], [0, -200, 56, -208], [57, -192], [0, -184, -57, -192]]);
+  form(belt, leather, 30, 0, -198, 1.4);
+  const pouch = path([[30, -206], [60, -208], [62, -170], [56, -164], [34, -164], [30, -170]]);
+  form(pouch, leather, 40, 46, -186, 1.5);
+  const flap = path([[29, -208], [61, -210], [60, -190], [46, -184], [30, -190]]);
+  form(flap, { light: '#c08a58', mid: '#8a5c3a', dark: '#5a3a28', ink: '#34201a' }, 26, 45, -198, 1.3);
+  form(new Path2D('M43 -192 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'), gold, 6, 46, -192, 1);
+  // the left arm, mostly hidden by the cloak
+  {
+    const ax = -64;
+    const sleeve = path([[ax + 16, -290], [ax - 14, -284], [ax - 18, -214], [ax + 12, -210]]);
+    form(sleeve, tunic, 90, ax, -250);
+  }
 
-  // ---- the cloak: from both shoulders to the backs of the knees, its left side billowing in the wind
+  // ---- the cloak: from both shoulders to the small of his back, its left side billowing wide in the wind
   const cloak = path([
-    [-58, -300],
-    [0, -316, 58, -300],
-    [72, -250, 74, -170],
-    [76, -140, 66, -118],
-    [40, -126, 14, -114],
-    [-14, -124, -40, -110],
-    [-70, -116, -104, -98],
-    [-140, -106, -176, -84],
-    [-158, -112, -150, -138],
-    [-186, -132, -214, -150],
-    [-180, -176, -150, -208],
-    [-120, -250, -88, -282],
+    [-58, -302],
+    [0, -318, 46, -302],
+    [52, -280, 34, -240],
+    [20, -212, 6, -190],
+    [-20, -176, -50, -182],
+    [-90, -172, -130, -178],
+    [-170, -172, -210, -194],
+    [-178, -208, -152, -230],
+    [-120, -264, -88, -288],
   ]);
-  form(cloak, green, 220, -30, -210, 1.8);
-  // long folds running from the shoulders to the hem, each a shadow beside a lit ridge
+  form(cloak, green, 200, -50, -240, 1.8);
   ctx.save();
   ctx.clip(cloak);
   // (a few soft, uneven folds: the wind pulls them toward the billow, none of them parallel)
   for (const [x0, x1, y1, w] of [
-    [-8, -40, -108, 9],
-    [30, 40, -122, 5],
-    [-44, -132, -100, 7],
-    [-70, -196, -150, 4],
+    [10, 0, -188, 7],
+    [-14, -50, -180, 9],
+    [-40, -120, -178, 6],
+    [-66, -190, -196, 4],
   ] as [number, number, number, number][]) {
     ctx.strokeStyle = 'rgba(28,62,36,0.3)';
     ctx.lineWidth = w;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x0, -286);
-    ctx.quadraticCurveTo((x0 + x1) / 2 - 6, (y1 - 286) / 2, x1, y1);
+    ctx.moveTo(x0, -290);
+    ctx.quadraticCurveTo((x0 + x1) / 2 - 6, (y1 - 290) / 2, x1, y1);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(190,232,140,0.22)';
     ctx.lineWidth = Math.max(2, w * 0.4);
     ctx.beginPath();
-    ctx.moveTo(x0 + w, -286);
-    ctx.quadraticCurveTo((x0 + x1) / 2 + w * 0.4, (y1 - 286) / 2, x1 + w, y1);
+    ctx.moveTo(x0 + w, -290);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + w * 0.4, (y1 - 290) / 2, x1 + w, y1);
     ctx.stroke();
   }
   // the underside of the billow, turned toward us in shade
   ctx.fillStyle = 'rgba(22,52,32,0.4)';
   ctx.beginPath();
-  ctx.moveTo(-176, -84);
-  ctx.quadraticCurveTo(-140, -106, -104, -98);
-  ctx.quadraticCurveTo(-130, -120, -150, -138);
-  ctx.quadraticCurveTo(-158, -112, -176, -84);
+  ctx.moveTo(-210, -194);
+  ctx.quadraticCurveTo(-170, -172, -130, -178);
+  ctx.quadraticCurveTo(-160, -196, -178, -208);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
   rim(cloak, 0.5, 3.5);
+
+  // ---- the right arm, free of the cloak: a short tunic sleeve, a linen forearm, a gauntlet and a fist
+  {
+    const ax = 66;
+    const sleeve = path([[ax - 18, -296], [ax + 12, -290], [ax + 16, -252], [ax - 14, -248]]);
+    form(sleeve, tunic, 60, ax, -272);
+    const linen = path([[ax - 13, -252], [ax + 14, -254], [ax + 15, -214], [ax - 11, -212]]);
+    form(linen, { light: '#fff8ec', mid: '#ece0cc', dark: '#bcae98', ink: '#6a5a4a' }, 46, ax, -234);
+    const gaunt = path([[ax - 13, -220], [ax + 17, -222], [ax + 18, -182], [ax - 12, -180]]);
+    form(gaunt, leather, 46, ax, -200);
+    const fist = new Path2D();
+    fist.ellipse(ax + 3, -170, 14, 15, 0, 0, Math.PI * 2);
+    form(fist, leather, 30, ax, -170);
+  }
 
   // ---- the mantle over his shoulders, then the hood: a big rounded hood, its short point drooping back
   const mantle = path([
