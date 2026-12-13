@@ -747,8 +747,9 @@ export function worksLayers(): LayerArt[] {
 // ------------------------------------------------------------------ Cotton Candy Caverns
 
 const CAVE = {
-  // (a warm rose haze, as in the concept painting's sunlit cavern)
-  haze: '#d0a8b4',
+  // (a warm rose haze, as in the concept painting's sunlit cavern; deep enough that distance
+  // reads as colour, not as a pale fog washing the chambers out)
+  haze: '#c098ac',
   // warm mauve-brown rock, as in the concept painting (not violet): the crystals carry the colour
   rock: { lit: '#d8b0b8', base: '#8a6070', dark: '#2e1a26', rim: '#ffe4ec' } as Pal,
   floss: { lit: '#fff0fa', base: '#f4a8d8', dark: '#9a5aa8', rim: '#ffffff' } as Pal,
@@ -812,7 +813,9 @@ function caveBand(ctx: Ctx, w: number, h: number, ceil: (x: number) => number, f
   top.lineTo(w, -2);
   top.closePath();
   paintShape(ctx, top, { top: P.dark, bottom: P.base, y0: 0, y1: 200, tex, texAlpha: 0.35, rim: P.rim, rimWidth: 3, rimAlpha: rimAlpha * 0.6 });
-  paintShape(ctx, skylinePath(floor, 0, w, h), { top: P.base, bottom: P.dark, y0: h - 200, y1: h, tex, texAlpha: 0.35, rim: P.rim, rimWidth: 4, rimAlpha });
+  // (the far floor sinks into shade from its lit lip down: a flat mid tone across every layer's
+  // floor stacked into one pale plane behind the play)
+  paintShape(ctx, skylinePath(floor, 0, w, h), { top: mix(P.base, P.dark, 0.35), bottom: P.dark, y0: h - 340, y1: h - 120, tex, texAlpha: 0.35, rim: P.rim, rimWidth: 4, rimAlpha });
 }
 
 /** A hanging spike (stalactite) or rising one (stalagmite) drawn as a lit spire. */
@@ -835,7 +838,7 @@ export function cavernLayers(): LayerArt[] {
       baseY: -40,
       parallax: 0.04,
       cover: true,
-      haze: 0.62,
+      haze: 0.44,
       scale: 0.5,
       paint(ctx, w, h, pal) {
         const rng = makeRng(701);
@@ -865,7 +868,7 @@ export function cavernLayers(): LayerArt[] {
       baseY: -30,
       parallax: 0.1,
       cover: true,
-      haze: 0.45,
+      haze: 0.3,
       scale: 0.6,
       paint(ctx, w, h, pal) {
         const rng = makeRng(721);
@@ -909,7 +912,7 @@ export function cavernLayers(): LayerArt[] {
       baseY: -30,
       parallax: 0.18,
       cover: true,
-      haze: 0.26,
+      haze: 0.16,
       scale: 0.75,
       paint(ctx, w, h, pal) {
         const rng = makeRng(771);

@@ -167,11 +167,12 @@ export const LOOKS: Record<ThemeId, Look> = {
     rayColor: '#ffd8f4',
     rayCount: 4,
     raySource: [0.55, 1.35],
-    haze: '#d0a8b4',
-    hazeFar: 0.12,
-    mist: 0.45,
-    mistColor: '#e8c8f8',
-    shadow: '#0c0618',
+    haze: '#b88aa8', // (distance sinks into a deeper rose, not a pale fog)
+    hazeFar: 0.06,
+    // (a light veil only: the crystal chambers and floss falls behind must stay crisp)
+    mist: 0.08,
+    mistColor: '#c8a0d8',
+    shadow: '#3a2444', // (shadows are plum, never black)
     rim: '#ffd0f4',
     rimStrength: 0.75,
     lift: '#0a0824',
