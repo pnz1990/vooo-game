@@ -172,8 +172,23 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
           (ctx) => {
             const r = makeRng(seed + 1);
             const [tx, ty] = trunk(ctx, w / 2, h - 4, h * 0.62, 14 + r() * 6, r, BARK);
-            canopy(ctx, tx, Math.max(ty, 80), w * 0.36, 62, r, LEAF, 1.2);
-            hangingStrands(ctx, tx - w * 0.3, tx + w * 0.3, Math.max(ty, 80) + 30, r, mix(LEAF.dark, LEAF.base, 0.4), 6, [20, 50]);
+            // (in the Grape Jungle the canopy is violet, as in the temple and Grapezilla mockups;
+            // only the ferns and moss below stay green)
+            const CAN = theme === 'jungle' ? { lit: '#c8a0ec', base: '#7a52a8', dark: '#2e1c4a', rim: '#f4e4ff' } : LEAF;
+            canopy(ctx, tx, Math.max(ty, 80), w * 0.36, 62, r, CAN, 1.2);
+            hangingStrands(ctx, tx - w * 0.3, tx + w * 0.3, Math.max(ty, 80) + 30, r, theme === 'jungle' ? '#4a7a3a' : mix(LEAF.dark, LEAF.base, 0.4), 6, [20, 50]);
+            if (theme === 'jungle')
+              for (let i = 0; i < 4; i++) {
+                // a few grape clusters hanging in the canopy
+                const gx = tx + (r() - 0.5) * w * 0.5;
+                const gy = Math.max(ty, 80) + 10 + r() * 30;
+                for (let k = 0; k < 6; k++) {
+                  ctx.fillStyle = k < 3 ? '#5a2a8a' : '#8a4ac8';
+                  ctx.beginPath();
+                  ctx.arc(gx + ((k % 3) - 1) * 4, gy + Math.floor(k / 3) * 5 + (k > 4 ? 5 : 0), 3, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
             for (let i = 0; i < 4; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 60, h - 2, 12 + r() * 8, r, LEAF.base, LEAF.lit);
           },
           2,
