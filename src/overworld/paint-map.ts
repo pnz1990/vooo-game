@@ -209,6 +209,27 @@ function hexA(hex: string, a: number): string {
 }
 
 function dabs(ctx: Ctx, rng: () => number, n: number): void {
+  // broad patches first: sunlit meadow and cooler hollows, so the ground is never one flat green
+  for (let i = 0; i < n / 12; i++) {
+    const x = rng() * MAP_W;
+    const y = rng() * MAP_H;
+    const v = noise2(x / 260, y / 260, 3);
+    ctx.fillStyle = v > 0.55 ? `rgba(230,240,150,${0.07 + rng() * 0.08})` : v < 0.4 ? `rgba(30,80,50,${0.06 + rng() * 0.07})` : `rgba(160,200,90,${0.05 + rng() * 0.05})`;
+    ellipse(ctx, x, y, 30 + rng() * 60, 18 + rng() * 30, rng() * 3);
+    ctx.fill();
+  }
+  // grass strokes: short upright ticks in light and dark greens
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n * 0.8; i++) {
+    const x = rng() * MAP_W;
+    const y = rng() * MAP_H;
+    ctx.strokeStyle = rng() < 0.5 ? `rgba(220,240,150,${0.18 + rng() * 0.2})` : `rgba(40,90,50,${0.16 + rng() * 0.18})`;
+    ctx.lineWidth = 1.2 + rng();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rng() - 0.5) * 3, y - 4 - rng() * 4);
+    ctx.stroke();
+  }
   for (let i = 0; i < n; i++) {
     const x = rng() * MAP_W;
     const y = rng() * MAP_H;
@@ -322,7 +343,7 @@ function scatter(ctx: Ctx, rng: () => number, add: Add): void {
     if (isWater(x, y) || isWater(x, y + 30) || onTrail(x, y)) continue;
     const s = 0.75 + rng() * 0.5;
     const r = rng();
-    if (near(x, y, 'berry', 300)) add(y, () => (r < 0.18 ? giantFlower(ctx, x, y, s, rng()) : r < 0.75 ? roundTree(ctx, x, y, s, '#3cbf5a', '#1f7d43', r < 0.45) : bush(ctx, x, y, s)));
+    if (near(x, y, 'berry', 300)) add(y, () => (r < 0.18 ? giantFlower(ctx, x, y, s, rng()) : r < 0.75 ? roundTree(ctx, x, y, s, '#8ed058', '#2e6e36', r < 0.45) : bush(ctx, x, y, s)));
     else if (near(x, y, 'volcano', 330)) add(y, () => (r < 0.45 ? crystal(ctx, x, y, s * 0.9, '#ff7a3a', '#c2264a') : r < 0.8 ? rock(ctx, x, y, s) : deadTree(ctx, x, y, s)));
     else if (near(x, y, 'factory', 360)) add(y, () => (r < 0.5 ? building(ctx, x, y, s, rng) : r < 0.75 ? roundTree(ctx, x, y, s * 0.8, '#b9d65a', '#6f9a2e', false) : crate(ctx, x, y, s)));
     else if (near(x, y, 'jungle', 420)) add(y, () => (r < 0.82 ? jungleTree(ctx, x, y, s, rng) : grapeBunch(ctx, x, y, s)));
@@ -330,7 +351,7 @@ function scatter(ctx: Ctx, rng: () => number, add: Add): void {
     else if (near(x, y, 'marshmallow', 360)) add(y, () => (r < 0.6 ? peak(ctx, x, y, s * (0.8 + rng() * 0.8)) : puffTree(ctx, x, y, s)));
     else if (near(x, y, 'bay', 300)) add(y, () => (r < 0.55 ? palm(ctx, x, y, s, rng()) : shell(ctx, x, y, s)));
     else if (near(x, y, 'rift', 190)) add(y, () => (r < 0.5 ? goldGrass(ctx, x, y, s) : null));
-    else if (r < 0.5) add(y, () => roundTree(ctx, x, y, s * 0.85, '#4fc46a', '#22814a', false));
+    else if (r < 0.5) add(y, () => roundTree(ctx, x, y, s * 0.85, '#94d05a', '#336e38', false));
   }
   // signature landmarks (bigger, drawn at fixed spots)
   add(800, () => volcanoCone(ctx, 450, 800));
@@ -349,19 +370,60 @@ function shadowAt(ctx: Ctx, x: number, y: number, rx: number): void {
   ctx.fill();
 }
 
-function roundTree(ctx: Ctx, x: number, y: number, s: number, light: string, dark: string, berries: boolean): void {
-  shadowAt(ctx, x + 4 * s, y, 16 * s);
-  ctx.fillStyle = '#6b4526';
-  ctx.fillRect(x - 2.5 * s, y - 16 * s, 5 * s, 16 * s);
-  for (const [dx, dy, r] of [[-7, -22, 11], [7, -24, 12], [0, -32, 13]] as Pt3[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s);
-    ctx.fillStyle = radial(ctx, x + (dx - 4) * s, y + (dy - 5) * s, 1, r * 1.5 * s, [[0, light], [1, dark]]);
-    ctx.fill();
+/**
+ * A ball of foliage in flat cel tone steps, as in the art bible: the whole ball in its shade tone,
+ * the body tone shifted toward the light (upper left), a lit cap, then a scallop of leaf clumps
+ * along the lit edge and a warm rim. No gradients.
+ */
+function celBall(ctx: Ctx, x: number, y: number, r: number, [lit, mid, dark]: [string, string, string], leafy = true): void {
+  ellipse(ctx, x, y, r, r * 0.95);
+  ctx.fillStyle = dark;
+  ctx.fill();
+  ctx.save();
+  ellipse(ctx, x, y, r, r * 0.95);
+  ctx.clip();
+  ellipse(ctx, x - r * 0.16, y - r * 0.18, r * 0.9, r * 0.82);
+  ctx.fillStyle = mid;
+  ctx.fill();
+  ellipse(ctx, x - r * 0.34, y - r * 0.4, r * 0.5, r * 0.4, -0.4);
+  ctx.fillStyle = lit;
+  ctx.fill();
+  ctx.restore();
+  if (leafy) {
+    // leaf clumps breaking the silhouette on the lit side
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI * (1.05 + k * 0.16);
+      ellipse(ctx, x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.82, r * 0.24, r * 0.2);
+      ctx.fillStyle = k % 2 ? mid : lit;
+      ctx.fill();
+    }
+    // a few darker clumps in the shade
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI * (0.15 + k * 0.25);
+      ellipse(ctx, x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.6, r * 0.2, r * 0.16);
+      ctx.fillStyle = mid;
+      ctx.fill();
+    }
   }
+}
+
+function roundTree(ctx: Ctx, x: number, y: number, s: number, light: string, dark: string, berries: boolean): void {
+  shadowAt(ctx, x + 5 * s, y, 17 * s);
+  // trunk: lit left half, shaded right
+  ctx.fillStyle = '#5a3a24';
+  ctx.fillRect(x - 3 * s, y - 17 * s, 6 * s, 17 * s);
+  ctx.fillStyle = '#8a5e3a';
+  ctx.fillRect(x - 3 * s, y - 17 * s, 3 * s, 17 * s);
+  const mid = mixHex(light, dark, 0.45);
+  const lit = mixHex(light, '#f4ffb0', 0.35);
+  for (const [dx, dy, r] of [[-8, -22, 10.5], [8, -23, 11], [0, -33, 13]] as Pt3[]) celBall(ctx, x + dx * s, y + dy * s, r * s, [lit, mid, dark]);
   if (berries) {
-    for (const [dx, dy] of [[-6, -26], [5, -30], [8, -21], [-2, -36]] as Pt[]) {
-      ellipse(ctx, x + dx * s, y + dy * s, 2.2 * s, 2.2 * s);
-      ctx.fillStyle = '#ff3b5c';
+    for (const [dx, dy] of [[-7, -26], [5, -31], [9, -20], [-2, -38], [-10, -18]] as Pt[]) {
+      ellipse(ctx, x + dx * s, y + dy * s, 2.3 * s, 2.3 * s);
+      ctx.fillStyle = '#e8283e';
+      ctx.fill();
+      ellipse(ctx, x + (dx - 0.7) * s, y + (dy - 0.8) * s, 0.8 * s, 0.8 * s);
+      ctx.fillStyle = '#ffd0d0';
       ctx.fill();
     }
   }
@@ -370,17 +432,13 @@ type Pt3 = [number, number, number];
 
 function bush(ctx: Ctx, x: number, y: number, s: number): void {
   shadowAt(ctx, x, y, 12 * s);
-  for (const [dx, dy, r] of [[-6, -6, 7], [6, -6, 7], [0, -10, 8]] as Pt3[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.85);
-    ctx.fillStyle = radial(ctx, x + (dx - 2) * s, y + (dy - 3) * s, 1, r * 1.6 * s, [[0, '#7be07a'], [1, '#2c8a4a']]);
-    ctx.fill();
-  }
+  for (const [dx, dy, r] of [[-6, -6, 7], [6, -6, 7], [0, -10, 8]] as Pt3[]) celBall(ctx, x + dx * s, y + dy * s, r * s, ['#b8e070', '#6eaa48', '#3a7a3a'], false);
 }
 
 function giantFlower(ctx: Ctx, x: number, y: number, s: number, hue: number): void {
-  const petal = hue < 0.33 ? ['#ff8ac8', '#d6357f'] : hue < 0.66 ? ['#ffd35c', '#e48a1c'] : ['#b9a0ff', '#6a4ad0'];
+  const petal = hue < 0.33 ? ['#ff9ad0', '#e04a90'] : hue < 0.66 ? ['#ffd860', '#e8901e'] : ['#bca8ff', '#7656d6'];
   shadowAt(ctx, x + 3, y, 12 * s);
-  ctx.strokeStyle = '#2e8a3e';
+  ctx.strokeStyle = '#3e8a3a';
   ctx.lineWidth = 3 * s;
   ctx.beginPath();
   ctx.moveTo(x, y);
@@ -388,13 +446,22 @@ function giantFlower(ctx: Ctx, x: number, y: number, s: number, hue: number): vo
   ctx.stroke();
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2;
+    // petals facing the light take the light tone, the rest the shade tone
     ellipse(ctx, x + Math.cos(a) * 8 * s, y - 32 * s + Math.sin(a) * 5 * s, 7 * s, 4.5 * s, a);
-    ctx.fillStyle = radial(ctx, x, y - 32 * s, 1, 14 * s, [[0, petal[0]], [1, petal[1]]]);
+    ctx.fillStyle = Math.cos(a - Math.PI * 1.25) > 0 ? petal[0] : petal[1];
     ctx.fill();
   }
   ellipse(ctx, x, y - 32 * s, 4 * s, 3.2 * s);
   ctx.fillStyle = '#ffe37a';
   ctx.fill();
+}
+
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string) => parseInt(h.slice(1), 16);
+  const A = p(a);
+  const B = p(b);
+  const c = (sh: number) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t);
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
 }
 
 function crystal(ctx: Ctx, x: number, y: number, s: number, light: string, dark: string): void {
@@ -418,9 +485,7 @@ function crystal(ctx: Ctx, x: number, y: number, s: number, light: string, dark:
 
 function rock(ctx: Ctx, x: number, y: number, s: number): void {
   shadowAt(ctx, x, y, 12 * s);
-  ellipse(ctx, x, y - 6 * s, 12 * s, 8 * s);
-  ctx.fillStyle = radial(ctx, x - 4 * s, y - 10 * s, 1, 14 * s, [[0, '#9a7a72'], [1, '#4a3040']]);
-  ctx.fill();
+  celBall(ctx, x, y - 6 * s, 11 * s, ['#d8ccb8', '#9a8a80', '#5e5262'], false);
 }
 
 function deadTree(ctx: Ctx, x: number, y: number, s: number): void {
@@ -557,12 +622,8 @@ function jungleTree(ctx: Ctx, x: number, y: number, s: number, rng: () => number
   ctx.moveTo(x, y);
   ctx.quadraticCurveTo(x + 6 * s, y - 20 * s, x - 2 * s, y - 36 * s);
   ctx.stroke();
-  const c = rng() < 0.5 ? ['#b48ef0', '#5a3496'] : ['#7fd0a0', '#2f7a6a'];
-  for (const [dx, dy, r] of [[-12, -34, 11], [10, -36, 12], [-2, -46, 13], [0, -30, 10]] as Pt3[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.8);
-    ctx.fillStyle = radial(ctx, x + (dx - 4) * s, y + (dy - 4) * s, 1, r * 1.5 * s, [[0, c[0]], [1, c[1]]]);
-    ctx.fill();
-  }
+  const c: [string, string, string] = rng() < 0.5 ? ['#d0b0ff', '#9068d8', '#523088'] : ['#a8e8b0', '#5aae84', '#2a6a5e'];
+  for (const [dx, dy, r] of [[-12, -34, 11], [10, -36, 12], [-2, -46, 13], [0, -30, 10]] as Pt3[]) celBall(ctx, x + dx * s, y + dy * s, r * s, c);
   // hanging vine
   ctx.strokeStyle = 'rgba(70,150,90,0.8)';
   ctx.lineWidth = 1.4 * s;
@@ -575,9 +636,7 @@ function jungleTree(ctx: Ctx, x: number, y: number, s: number, rng: () => number
 function grapeBunch(ctx: Ctx, x: number, y: number, s: number): void {
   shadowAt(ctx, x, y, 9 * s);
   for (const [dx, dy] of [[-4, -8], [4, -8], [0, -14], [-6, -14], [6, -14], [0, -20], [-3, -3], [3, -3]] as Pt[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, 3.6 * s, 3.6 * s);
-    ctx.fillStyle = radial(ctx, x + (dx - 1) * s, y + (dy - 1) * s, 0.5, 4 * s, [[0, '#d0a8ff'], [1, '#6a32b0']]);
-    ctx.fill();
+    celBall(ctx, x + dx * s, y + dy * s, 3.6 * s, ['#d8b8ff', '#9258d8', '#5a2a98'], false);
   }
 }
 
@@ -587,20 +646,14 @@ function candyTree(ctx: Ctx, x: number, y: number, s: number): void {
   ctx.fillRect(x - 2 * s, y - 18 * s, 4 * s, 18 * s);
   ctx.fillStyle = '#ff7ab8';
   for (let k = 0; k < 4; k++) ctx.fillRect(x - 2 * s, y - 16 * s + k * 4.5 * s, 4 * s, 2 * s);
-  for (const [dx, dy, r] of [[-7, -24, 9], [7, -25, 9], [0, -31, 10]] as Pt3[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s);
-    ctx.fillStyle = radial(ctx, x + (dx - 3) * s, y + (dy - 3) * s, 1, r * 1.4 * s, [[0, '#ffe6f6'], [1, '#f0a0d8']]);
-    ctx.fill();
-  }
+  for (const [dx, dy, r] of [[-7, -24, 9], [7, -25, 9], [0, -31, 10]] as Pt3[]) celBall(ctx, x + dx * s, y + dy * s, r * s, ['#fff0f8', '#f8b8dc', '#d080b8']);
 }
 
 function lolli(ctx: Ctx, x: number, y: number, s: number): void {
   shadowAt(ctx, x, y, 7 * s);
   ctx.fillStyle = '#fff';
   ctx.fillRect(x - 1.2 * s, y - 18 * s, 2.4 * s, 18 * s);
-  ellipse(ctx, x, y - 22 * s, 8 * s, 8 * s);
-  ctx.fillStyle = radial(ctx, x - 2 * s, y - 24 * s, 1, 9 * s, [[0, '#ffffff'], [0.4, '#8ce8ff'], [1, '#4aa0e8']]);
-  ctx.fill();
+  celBall(ctx, x, y - 22 * s, 8 * s, ['#e0faff', '#8ce0ff', '#4a90d8'], false);
 }
 
 function peak(ctx: Ctx, x: number, y: number, s: number): void {
@@ -617,9 +670,7 @@ function peak(ctx: Ctx, x: number, y: number, s: number): void {
 function puffTree(ctx: Ctx, x: number, y: number, s: number): void {
   shadowAt(ctx, x, y, 10 * s);
   for (const [dx, dy, r] of [[0, -8, 8], [0, -18, 7], [0, -26, 5.5]] as Pt3[]) {
-    ellipse(ctx, x + dx * s, y + dy * s, r * s, r * s * 0.85);
-    ctx.fillStyle = radial(ctx, x - 2 * s, y + (dy - 2) * s, 1, r * 1.4 * s, [[0, '#ffffff'], [1, '#d8d4f0']]);
-    ctx.fill();
+    celBall(ctx, x + dx * s, y + dy * s, r * s, ['#ffffff', '#eeecfa', '#c4c0e4'], false);
   }
 }
 
@@ -687,18 +738,56 @@ function volcanoCone(ctx: Ctx, x: number, y: number): void {
 }
 
 function waterfallCliff(ctx: Ctx, x: number, y: number): void {
-  // a mossy cliff on Berry Island's east shore; the falling water itself is animated in overworld.ts
-  ctx.beginPath();
-  ctx.moveTo(x - 60, y + 20);
-  ctx.lineTo(x - 50, y - 70);
-  ctx.quadraticCurveTo(x, y - 95, x + 50, y - 70);
-  ctx.lineTo(x + 60, y + 20);
-  ctx.closePath();
-  ctx.fillStyle = linear(ctx, x - 60, 0, x + 60, 0, [[0, '#8a7a7a'], [1, '#4a4058']]);
+  // a mossy rock outcrop on Berry Island's east side, the falling water animated in overworld.ts:
+  // three flat rock tones (lit west face, front, shaded east face), a turf cap that spills over
+  // the edge, and the plunge pool at its foot
+  ellipse(ctx, x + 6, y + 26, 70, 20);
+  ctx.fillStyle = 'rgba(20,50,40,0.3)';
   ctx.fill();
-  ellipse(ctx, x, y - 78, 54, 16);
-  ctx.fillStyle = '#4fc46a';
+  ellipse(ctx, x, y + 22, 44, 14);
+  ctx.fillStyle = '#4ab8c0';
   ctx.fill();
+  ellipse(ctx, x - 6, y + 19, 30, 8);
+  ctx.fillStyle = '#9ae8e0';
+  ctx.fill();
+  const face = (pts: Pt[], col: string) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+  };
+  face([[x - 58, y + 16], [x - 54, y - 64], [x - 26, y - 76], [x - 22, y + 10]], '#c8ae88');
+  face([[x - 24, y + 12], [x - 26, y - 76], [x + 28, y - 78], [x + 26, y + 14]], '#9a8068');
+  face([[x + 24, y + 14], [x + 28, y - 78], [x + 54, y - 66], [x + 60, y + 18]], '#6a5a62');
+  // strata on the faces
+  ctx.strokeStyle = 'rgba(70,50,50,0.35)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 5; k++) {
+    const yy = y - 56 + k * 15;
+    ctx.beginPath();
+    ctx.moveTo(x - 56, yy + 3);
+    ctx.lineTo(x - 24, yy - 1);
+    ctx.lineTo(x + 26, yy + 2);
+    ctx.lineTo(x + 56, yy + 6);
+    ctx.stroke();
+  }
+  // turf cap, three greens, with moss drips over the lip
+  ellipse(ctx, x, y - 76, 60, 18);
+  ctx.fillStyle = '#4e8a3a';
+  ctx.fill();
+  ellipse(ctx, x - 4, y - 80, 54, 14);
+  ctx.fillStyle = '#86c056';
+  ctx.fill();
+  ellipse(ctx, x - 16, y - 84, 30, 7);
+  ctx.fillStyle = '#c4e47a';
+  ctx.fill();
+  ctx.fillStyle = '#5e9a40';
+  for (const dx of [-48, -36, -14, 34, 46]) {
+    ellipse(ctx, x + dx, y - 62, 4, 10);
+    ctx.fill();
+  }
 }
 
 function factoryBlock(ctx: Ctx, x: number, y: number): void {
