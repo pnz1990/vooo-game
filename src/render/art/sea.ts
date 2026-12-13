@@ -2,6 +2,7 @@
 // the king's water jets and bubbles. Translucent gummy shapes lit from above by the sea surface.
 import { ellipse, fillOutline, gloss, linear, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
+import { blob, cel, ellipsePath, glint, type Tones } from './cel';
 
 /** Stalk eyes for the sea creatures: round white eyes with a pupil, angry or dizzy or shut. */
 function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, side: number, lid = '#c83a24'): void {
@@ -281,79 +282,102 @@ export function paintUrchin(face: FruitFace): HTMLCanvasElement {
 /** King Neptune Sponge. Canvas 172 x 180, feet at y = 176: a sea-sponge king with a coral crown,
  *  a kelp beard and a trident. */
 export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
+  // After the fight mockup, but his own design: not a block but a great lumpy barrel sponge in
+  // ochre gold, riddled with deep pores, its rim crowned with branching coral around a pearl.
+  // Cel-shaded in flat tones with a thin umber line, lit from the upper left. His lobed arms
+  // grow out of him (one gripping the trident), so the boss rig shows no loose fists.
+  const INK = '#5a3a14';
+  const BODY: Tones = { light: '#ffe48a', mid: '#e8b840', dark: '#b07c22', ink: INK };
+  const LOBE: Tones = { light: '#f8d470', mid: '#d8a232', dark: '#9a6a1c', ink: INK };
+  const CORAL: Tones = { light: '#ffb08a', mid: '#f06a44', dark: '#b03a28', ink: '#5a1a10' };
+  const KELP: Tones = { light: '#a8c860', mid: '#6a9a3a', dark: '#3e6a2a', ink: '#24401a' };
+  const GOLD: Tones = { light: '#fff0a8', mid: '#e8b848', dark: '#a8701a', ink: '#5a3a10' };
+  const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.22, light: 0.15, line, texture: 0.4 });
   return paintWorld(172, 180, (ctx) => {
-    ellipse(ctx, 86, 174, 62, 8);
-    ctx.fillStyle = 'rgba(0,20,40,0.25)';
+    ellipse(ctx, 86, 174, 60, 7);
+    ctx.fillStyle = 'rgba(0,30,50,0.25)';
     ctx.fill();
-    // trident behind
-    ctx.save();
-    ctx.translate(146, 150);
-    ctx.rotate(0.03);
+    // ---- the trident, held upright on his right
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#a8701a';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(0, 20);
-    ctx.lineTo(0, -120);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffd860';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(-16, -138);
-    ctx.lineTo(-16, -118);
-    ctx.quadraticCurveTo(0, -108, 16, -118);
-    ctx.lineTo(16, -138);
-    ctx.moveTo(0, -146);
-    ctx.lineTo(0, -114);
-    ctx.stroke();
-    ctx.restore();
-    // stubby yellow legs in brown shoes, as on the bosses sheet
-    for (const lx of [64, 108]) {
-      ctx.beginPath();
-      ctx.roundRect(lx - 8, 140, 16, 26, 4);
-      fillOutline(ctx, linear(ctx, lx - 8, 0, lx + 8, 0, [[0, '#fff28a'], [1, '#c8961e']]), undefined, 2);
-      ctx.beginPath();
-      ctx.moveTo(lx - 20, 176);
-      ctx.quadraticCurveTo(lx - 20, 162, lx - 4, 162);
-      ctx.lineTo(lx + 10, 162);
-      ctx.quadraticCurveTo(lx + 12, 170, lx + 10, 176);
-      ctx.closePath();
-      fillOutline(ctx, linear(ctx, 0, 162, 0, 176, [[0, '#8a5a32'], [1, '#3a2414']]), undefined, 2);
-    }
-    // the sponge body: a rounded block with pores
-    ctx.beginPath();
-    ctx.roundRect(22, 44, 128, 104, 24);
-    fillOutline(ctx, linear(ctx, 0, 44, 0, 148, [[0, '#fff28a'], [0.45, '#f0c840'], [1, '#a87a18']]), undefined, 2.6);
+    const shaft = new Path2D();
+    shaft.roundRect(146, 26, 6, 150, 3);
+    form(ctx, shaft, 149, 100, 8, GOLD, 1.3);
+    const head = new Path2D();
+    head.moveTo(134, 8);
+    head.lineTo(138, 8);
+    head.lineTo(138, 26);
+    head.quadraticCurveTo(149, 34, 160, 26);
+    head.lineTo(160, 8);
+    head.lineTo(164, 8);
+    head.lineTo(164, 28);
+    head.quadraticCurveTo(149, 42, 134, 28);
+    head.closePath();
+    form(ctx, head, 149, 24, 16, GOLD, 1.3);
+    form(ctx, blob([[147, 2], [151, 2], [152, 30], [146, 30]]), 149, 16, 8, GOLD, 1.2);
+    // ---- stubby feet: two lobes of sponge
+    for (const fx of [66, 106]) form(ctx, blob([[fx - 16, 176], [fx - 14, 156], [fx + 10, 154], [fx + 16, 176]]), fx, 166, 24, LOBE, 1.6);
+    // ---- the far arm, behind
+    form(ctx, blob([[132, 84], [150, 92], [154, 112], [140, 116], [130, 100]]), 142, 102, 30, LOBE);
+    // ---- the body: a lumpy barrel, wider at the hips, its rim a ragged crater
+    const body = blob([
+      [36, 56], [58, 44], [86, 48], [114, 42], [138, 56],
+      [146, 92], [140, 132], [118, 160], [86, 164], [54, 160], [32, 134], [26, 94],
+    ]);
+    form(ctx, body, 86, 104, 120, BODY, 2.2);
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(22, 44, 128, 104, 24);
-    ctx.clip();
-    const pores: [number, number, number][] = [[40, 62, 7], [128, 70, 6], [36, 128, 8], [134, 122, 7], [62, 138, 5], [112, 138, 6], [130, 98, 4], [42, 98, 5]];
+    ctx.clip(body);
+    // pores: dark wells with a lit lower lip, smaller toward the edges
+    const pores: [number, number, number][] = [
+      [44, 74, 6], [126, 70, 5], [36, 120, 7], [138, 116, 6], [58, 146, 5], [112, 148, 6],
+      [132, 96, 4], [42, 98, 4], [70, 134, 3.5], [100, 136, 4], [126, 136, 3], [52, 62, 3],
+    ];
     for (const [x, y, r] of pores) {
-      ellipse(ctx, x, y, r, r * 0.85);
-      ctx.fillStyle = radial(ctx, x + r * 0.3, y + r * 0.3, 0, r, [[0, '#7a5010'], [1, '#c89a2a']]);
+      ctx.fillStyle = '#7a4e14';
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 1.15, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#4a2e0c';
+      ctx.beginPath();
+      ctx.ellipse(x + r * 0.2, y - r * 0.2, r * 0.6, r * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,240,170,0.8)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 1.15, 0, 0.2, Math.PI - 0.2);
+      ctx.stroke();
     }
-    // light from the surface across the top, shadow at the base
-    ctx.fillStyle = linear(ctx, 0, 44, 0, 148, [[0, 'rgba(255,255,255,0.25)'], [0.3, 'rgba(255,255,255,0)'], [1, 'rgba(0,40,80,0.35)']]);
-    ctx.fillRect(22, 44, 128, 104);
+    // the shaded right flank and the dark mouth of the crater
+    ctx.fillStyle = 'rgba(110,60,20,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(150, 110, 34, 70, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
-    gloss(ctx, 46, 60, 14, 5, -0.2, 0.6);
-    paintFace(ctx, { cx: 86, cy: 92, scale: 2.3, face, look: 0.3, mouth: 'grr' });
-    // a crown of branching orange coral with a pearl at its heart, as on the bosses sheet
-    ctx.lineCap = 'round';
+    const crater = blob([[50, 54], [86, 46], [122, 52], [112, 62], [86, 60], [60, 62]]);
+    form(ctx, crater, 86, 56, 20, { light: '#a8742a', mid: '#7a4e14', dark: '#4a2e0c', ink: INK }, 1.4);
+    // ---- the face, low and broad
+    paintFace(ctx, { cx: 86, cy: 100, scale: 2.1, face, look: 0.3, mouth: 'grr' });
+    // ---- a beard of kelp hanging from the chin
+    for (const [bx, len, lean] of [[68, 26, -4], [80, 34, -2], [92, 34, 2], [104, 26, 4]] as [number, number, number][]) {
+      const k = new Path2D();
+      k.moveTo(bx - 5, 124);
+      k.quadraticCurveTo(bx - 7 + lean, 124 + len * 0.6, bx + lean, 124 + len);
+      k.quadraticCurveTo(bx + 7 + lean, 124 + len * 0.6, bx + 5, 124);
+      k.closePath();
+      form(ctx, k, bx, 124 + len / 2, 12, KELP, 1.2);
+    }
+    // ---- the near arm, a lobe reaching across to the trident shaft
+    form(ctx, blob([[30, 90], [44, 98], [36, 124], [22, 122], [18, 104]]), 30, 108, 28, LOBE);
+    form(ctx, blob([[124, 100], [144, 96], [154, 104], [148, 116], [128, 114]]), 140, 106, 22, LOBE, 1.5);
+    // ---- the crown: branching coral around a pearl in a scallop shell
     const branch = (x: number, y: number, a: number, len: number, wd: number, depth: number) => {
       const x1 = x + Math.sin(a) * len;
       const y1 = y - Math.cos(a) * len;
-      for (const [col, extra] of [
-        ['#5a1a10', 2.4],
-        ['#f06a3a', 0],
-      ] as [string, number][]) {
+      for (const [col, extra] of [[CORAL.ink, 2.2], [CORAL.mid, 0], [CORAL.light, -wd * 0.6]] as [string, number][]) {
         ctx.strokeStyle = col;
-        ctx.lineWidth = wd + extra;
+        ctx.lineWidth = Math.max(1, wd + extra);
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x1, y1);
+        ctx.moveTo(x - (extra < 0 ? 1 : 0), y);
+        ctx.lineTo(x1 - (extra < 0 ? 1 : 0), y1);
         ctx.stroke();
       }
       if (depth > 0) {
@@ -361,18 +385,14 @@ export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
         branch(x1, y1, a + 0.45, len * 0.7, wd * 0.75, depth - 1);
       }
     };
-    for (const [x, a] of [
-      [56, -0.35],
-      [72, -0.12],
-      [100, 0.12],
-      [116, 0.35],
-    ] as [number, number][])
-      branch(x, 50, a, 16, 6, 2);
-    // the pearl in its shell
-    ellipse(ctx, 86, 40, 12, 9);
-    fillOutline(ctx, linear(ctx, 0, 31, 0, 49, [[0, '#ffc8a8'], [1, '#d0704a']]), undefined, 1.8);
-    ellipse(ctx, 86, 36, 7, 7);
-    fillOutline(ctx, radial(ctx, 84, 34, 0, 8, [[0, '#ffffff'], [0.5, '#f4eefa'], [1, '#b8a8c8']]), undefined, 1.2);
+    for (const [x, a] of [[54, -0.4], [70, -0.15], [102, 0.15], [118, 0.4]] as [number, number][]) branch(x, 52, a, 16, 6, 2);
+    const shell = new Path2D();
+    shell.moveTo(72, 50);
+    shell.quadraticCurveTo(86, 26, 100, 50);
+    shell.closePath();
+    form(ctx, shell, 86, 42, 18, { light: '#ffd8c0', mid: '#f0a080', dark: '#c06a50', ink: '#6a2a1a' }, 1.4);
+    form(ctx, ellipsePath(86, 44, 6.5, 6.5), 86, 44, 12, { light: '#ffffff', mid: '#f0eafa', dark: '#b8a8c8', ink: '#5a4a6a' }, 1.1);
+    glint(ctx, 84, 42, 2, 1.4);
   });
 }
 

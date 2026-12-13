@@ -1,7 +1,8 @@
 // Challenger Deep characters: Anglerfish, Jellyfish and Sniper Shrimp, plus the shrimp's snap
 // shot. Dark, glossy bodies picked out by their own bioluminescence: a cyan lure, a glowing bell.
-import { ellipse, fillOutline, gloss, linear, paintWorld, radial } from '../paint';
+import { ellipse, fillOutline, gloss, linear, paintWorld, radial, type Ctx } from '../paint';
 import type { FruitFace } from './fruits';
+import { cel, type Tones } from './cel';
 
 /** Anglerfish. Canvas 76 x 64, belly line at y = 60. The art faces right; the lure glows on its own sprite. */
 export function paintAngler(face: FruitFace, gape = false): HTMLCanvasElement {
@@ -335,36 +336,30 @@ export function paintSnapShot(): HTMLCanvasElement {
 
 /** The Abyssal Great White Shark. Canvas 260 x 120, belly at y = 116; faces left like every boss. */
 export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
+  // cel-shaded after the fight mockups: flat slate-blue tones lit from the upper left, a pale
+  // counter-shaded belly, a thin navy line (not a heavy black outline), no glossy streak
+  const INK = '#18223e';
+  const HIDE: Tones = { light: '#9ab0d4', mid: '#5e74a2', dark: '#38486e', ink: INK };
+  const FIN: Tones = { light: '#7a90bc', mid: '#46587e', dark: '#2a3858', ink: INK };
+  const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.2, light: 0.14, line, texture: 0.35 });
   return paintWorld(260, 120, (ctx) => {
     const top = 22;
     const mid = 66;
     // tail fin (right) and the dorsal fin, behind the body
-    ctx.beginPath();
-    ctx.moveTo(214, mid - 4);
-    ctx.quadraticCurveTo(236, mid - 30, 254, mid - 52);
-    ctx.quadraticCurveTo(246, mid - 14, 242, mid + 2);
-    ctx.quadraticCurveTo(248, mid + 22, 254, mid + 40);
-    ctx.quadraticCurveTo(232, mid + 22, 214, mid + 10);
-    ctx.closePath();
-    ctx.fillStyle = linear(ctx, 214, 0, 254, 0, [
-      [0, '#3a4a6e'],
-      [1, '#1a2440'],
-    ]);
-    ctx.fill();
-    ctx.strokeStyle = '#05070f';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(116, top + 8);
-    ctx.quadraticCurveTo(130, top - 22, 156, top - 20);
-    ctx.quadraticCurveTo(146, top - 4, 150, top + 12);
-    ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, top - 20, 0, top + 12, [
-      [0, '#566894'],
-      [1, '#2a3858'],
-    ]);
-    ctx.fill();
-    ctx.stroke();
+    const tail = new Path2D();
+    tail.moveTo(214, mid - 4);
+    tail.quadraticCurveTo(236, mid - 30, 254, mid - 52);
+    tail.quadraticCurveTo(246, mid - 14, 242, mid + 2);
+    tail.quadraticCurveTo(248, mid + 22, 254, mid + 40);
+    tail.quadraticCurveTo(232, mid + 22, 214, mid + 10);
+    tail.closePath();
+    form(ctx, tail, 234, mid, 40, FIN);
+    const dorsal = new Path2D();
+    dorsal.moveTo(116, top + 8);
+    dorsal.quadraticCurveTo(130, top - 22, 156, top - 20);
+    dorsal.quadraticCurveTo(146, top - 4, 150, top + 12);
+    dorsal.closePath();
+    form(ctx, dorsal, 138, top - 4, 30, FIN);
     // a scar notched in the dorsal fin
     ctx.strokeStyle = '#c8d8f0';
     ctx.lineWidth = 1.5;
@@ -380,33 +375,36 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
     body.bezierCurveTo(206, mid + 26, 160, mid + 46, 110, mid + 48);
     body.bezierCurveTo(60, mid + 50, 20, mid + 34, 2, mid);
     body.closePath();
-    ctx.fillStyle = linear(ctx, 0, top, 0, mid + 48, [
-      [0, '#6a7eac'],
-      [0.45, '#3e4e7a'],
-      [0.62, '#c8d4ec'],
-      [1, '#8a98b8'],
-    ]);
-    ctx.fill(body);
+    form(ctx, body, 110, mid, 120, HIDE, 1.8);
     ctx.save();
     ctx.clip(body);
-    // a counter-shaded pale belly and faint deep-water speckle
-    ctx.fillStyle = 'rgba(230,240,255,0.55)';
+    // the counter-shaded belly: a clean pale band along the underside, lit warm at its edge
+    const belly = new Path2D();
+    belly.moveTo(10, mid + 10);
+    belly.bezierCurveTo(60, mid + 14, 140, mid + 16, 216, mid + 4);
+    belly.lineTo(216, mid + 60);
+    belly.lineTo(0, mid + 60);
+    belly.closePath();
+    ctx.fillStyle = '#dce4f2';
+    ctx.fill(belly);
+    ctx.fillStyle = '#b4c0d8';
     ctx.beginPath();
-    ctx.ellipse(104, mid + 40, 100, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(130, mid + 50, 110, 12, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(10,20,50,0.25)';
+    // faint speckle on the back
+    ctx.fillStyle = 'rgba(30,40,80,0.3)';
     for (let i = 0; i < 26; i++) {
       ctx.beginPath();
-      ctx.arc(30 + ((i * 53) % 170), top + 10 + ((i * 29) % 28), 1.6, 0, Math.PI * 2);
+      ctx.arc(30 + ((i * 53) % 170), top + 10 + ((i * 29) % 26), 1.4, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
-    ctx.strokeStyle = '#05070f';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
     ctx.stroke(body);
     // the old pink X scar across its flank, as on the bosses sheet
-    ctx.strokeStyle = '#e87a9a';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#d8a0b4';
+    ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(140, mid - 22);
@@ -427,16 +425,12 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
       ctx.stroke();
     }
     // the pectoral fin
-    ctx.beginPath();
-    ctx.moveTo(96, mid + 22);
-    ctx.quadraticCurveTo(112, mid + 56, 132, mid + 58);
-    ctx.quadraticCurveTo(124, mid + 38, 122, mid + 24);
-    ctx.closePath();
-    ctx.fillStyle = '#3a4a72';
-    ctx.fill();
-    ctx.strokeStyle = '#05070f';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    const pec = new Path2D();
+    pec.moveTo(96, mid + 22);
+    pec.quadraticCurveTo(112, mid + 56, 132, mid + 58);
+    pec.quadraticCurveTo(124, mid + 38, 122, mid + 24);
+    pec.closePath();
+    form(ctx, pec, 116, mid + 40, 30, FIN, 1.4);
     // the jaws: a toothy grin, or gaping wide when it roars
     const gape = face === 'shout' ? 18 : face === 'angry' ? 10 : face === 'dizzy' ? 6 : 3;
     ctx.beginPath();
@@ -444,9 +438,9 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
     ctx.quadraticCurveTo(40, mid + 6, 66, mid + 14);
     ctx.quadraticCurveTo(44, mid + 20 + gape, 18, mid + 14 + gape * 0.6);
     ctx.closePath();
-    ctx.fillStyle = '#1a0610';
+    ctx.fillStyle = '#3a1020';
     ctx.fill();
-    ctx.strokeStyle = '#05070f';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#f4f8ff';
@@ -475,7 +469,7 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
       for (let a = 0; a < Math.PI * 4; a += 0.3) ctx.lineTo(ex + Math.cos(a) * a * 0.7, ey + Math.sin(a) * a * 0.7);
       ctx.stroke();
     } else if (face === 'hurt' || face === 'blink') {
-      ctx.strokeStyle = '#05070f';
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ex - 7, ey);
@@ -489,13 +483,12 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
       ctx.fillStyle = '#e8fcff';
       ctx.fill();
       // a heavy angry brow
-      ctx.strokeStyle = '#05070f';
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(ex - 11, ey - 13);
       ctx.lineTo(ex + 10, ey - 7);
       ctx.stroke();
     }
-    gloss(ctx, 120, top + 12, 40, 4, -0.05, 0.45);
   });
 }
