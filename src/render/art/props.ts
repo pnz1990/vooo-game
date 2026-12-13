@@ -884,9 +884,11 @@ export function paintShadow(): HTMLCanvasElement {
   ctx.save();
   ctx.scale(1, 0.25);
   ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [
-    [0, 'rgba(20,10,40,0.6)'],
-    [0.55, 'rgba(20,10,40,0.3)'],
-    [1, 'rgba(20,10,40,0)'],
+    // a dense contact core right under the feet, then a soft falloff: grounds the figure
+    [0, 'rgba(24,12,36,0.85)'],
+    [0.3, 'rgba(24,12,36,0.55)'],
+    [0.65, 'rgba(24,12,36,0.18)'],
+    [1, 'rgba(24,12,36,0)'],
   ]);
   ctx.fillRect(0, 0, 128, 128);
   ctx.restore();
