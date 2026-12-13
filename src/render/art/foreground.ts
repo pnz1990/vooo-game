@@ -309,41 +309,66 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         break;
       }
       case 'bay': {
-        mounds(ctx, rng, 40);
-        // tall kelp ribbons and branching coral close to the lens
-        for (let i = 0; i < 7; i++) {
-          const x = 80 + i * 260 + rng() * 80;
-          const h = 120 + rng() * 60;
-          ctx.lineWidth = 12;
-          ctx.beginPath();
-          ctx.moveTo(x, FG_H + 4);
-          ctx.bezierCurveTo(x + 24, FG_H - h * 0.35, x - 24, FG_H - h * 0.7, x + 8, FG_H - h);
-          ctx.stroke();
-          // leaf blades along the stalk
-          for (let k = 1; k < 5; k++) {
-            const y = FG_H - (h * k) / 5;
-            const side = k % 2 ? 1 : -1;
-            ellipse(ctx, x + side * 14, y, 16, 6);
-            ctx.fill();
-          }
+        // close to the lens, as in the concept painting: kelp in deep teal shade with lit blades,
+        // and coral in colour (shaded by the water, never black)
+        ctx.fillStyle = '#0e4a58';
+        mounds(ctx, rng, 34);
+        for (let i = 0; i < 6; i++) {
+          const x = 80 + i * 310 + rng() * 90;
+          const h = 130 + rng() * 70;
+          wrapX(x, 40, (xx) => {
+            ctx.strokeStyle = '#14504a';
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(xx, FG_H + 4);
+            ctx.bezierCurveTo(xx + 24, FG_H - h * 0.35, xx - 24, FG_H - h * 0.7, xx + 8, FG_H - h);
+            ctx.stroke();
+            for (let k = 1; k < 6; k++) {
+              const y = FG_H - (h * k) / 6;
+              const side = k % 2 ? 1 : -1;
+              ctx.fillStyle = '#1e6a50';
+              ellipse(ctx, xx + side * 14, y, 17, 6);
+              ctx.fill();
+              ctx.fillStyle = '#4a9a5a';
+              ellipse(ctx, xx + side * 12, y - 2, 10, 2.5);
+              ctx.fill();
+            }
+          });
         }
-        for (let i = 0; i < 4; i++) {
-          const x = 220 + i * 450 + rng() * 60;
-          ctx.lineWidth = 8;
-          const branch = (bx: number, by: number, a: number, len: number, d: number): void => {
+        const corals = [
+          ['#7a3a5a', '#c86a7a'],
+          ['#8a4a2a', '#e0805a'],
+          ['#4a3a7a', '#8a70c0'],
+          ['#6a5a1a', '#d0b040'],
+        ];
+        for (let i = 0; i < 5; i++) {
+          const x = 220 + i * 380 + rng() * 80;
+          const [dark, lit] = corals[i % corals.length];
+          const branch = (bx: number, by: number, a: number, len: number, d: number, c: string, wdt: number): void => {
             const ex = bx + Math.sin(a) * len;
             const ey = by - Math.cos(a) * len;
-            ctx.lineWidth = 3 + d * 2.4;
+            ctx.strokeStyle = c;
+            ctx.lineWidth = wdt * (1 + d * 0.8);
             ctx.beginPath();
             ctx.moveTo(bx, by);
             ctx.lineTo(ex, ey);
             ctx.stroke();
             if (d > 0) {
-              branch(ex, ey, a - 0.45, len * 0.72, d - 1);
-              branch(ex, ey, a + 0.4, len * 0.72, d - 1);
+              branch(ex, ey, a - 0.45, len * 0.72, d - 1, c, wdt);
+              branch(ex, ey, a + 0.4, len * 0.72, d - 1, c, wdt);
+            } else {
+              ctx.fillStyle = c;
+              ctx.beginPath();
+              ctx.arc(ex, ey, wdt * 1.6, 0, Math.PI * 2);
+              ctx.fill();
             }
           };
-          branch(x, FG_H + 2, (rng() - 0.5) * 0.3, 44, 3);
+          const a0 = (rng() - 0.5) * 0.3;
+          wrapX(x, 90, (xx) => {
+            branch(xx, FG_H + 2, a0, 44, 3, dark, 2.6);
+            // the lit side, from the upper left
+            branch(xx - 2, FG_H + 2, a0, 43, 3, lit, 1.1);
+          });
         }
         break;
       }

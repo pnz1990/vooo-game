@@ -77,7 +77,7 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
   bay: {
     // sandy sediment cliffs, as in the concept painting (the water tints them)
     rock: { lit: '#e8d4a4', base: '#a88a60', dark: '#3a3428', rim: '#fff4dc' },
-    moss: { lit: '#fff0c8', base: '#e8c890', dark: '#8a7a6a', rim: '#fffae8' },
+    moss: { lit: '#f6e4b4', base: '#d8b880', dark: '#9a8058', rim: '#fff6dc' },
     sparks: ['#7af8ff', '#ff9ae8', '#c8ff8a'],
   },
   marshmallow: {
@@ -181,6 +181,33 @@ export function paintedGroundTop(id: ThemeId, seed: number): HTMLCanvasElement {
       body.closePath();
       paintShape(ctx, body, { top: p.moss.lit, bottom: p.moss.dark, y0: surface - 4, y1: surface + 16, x0: 0, x1: w, tex, texAlpha: 0.5, texScale: 0.5 });
       rimLight(ctx, body, p.moss.rim, 2.5, 0.8, 0, w, surface - 6, surface + 18);
+      if (id === 'bay') {
+        // the seabed: a lip of packed sand, with shells and pebbles in it, never grass
+        for (let i = 0; i < 4; i++) {
+          const x = 8 + rng() * (w - 16);
+          const y = surface + 1 + rng() * 5;
+          if (i % 2) {
+            ctx.fillStyle = i === 1 ? '#f0b8a8' : '#fff0dc';
+            ctx.beginPath();
+            ctx.moveTo(x - 3.5, y + 1.5);
+            ctx.quadraticCurveTo(x, y - 4.5, x + 3.5, y + 1.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#a87a60';
+            ctx.lineWidth = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 1.5);
+            ctx.lineTo(x, y - 2.5);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#b8a07a';
+            ctx.beginPath();
+            ctx.ellipse(x, y, 2.4, 1.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        return;
+      }
       // a fringe of moss hanging over the rock face
       hangingStrands(ctx, 0, w, surface + 12, rng, p.moss.dark, 14, [4, 14], false);
       // grass blades and tiny lights
