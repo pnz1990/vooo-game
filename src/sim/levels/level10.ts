@@ -73,7 +73,7 @@ export function level10() {
   mem(1700, 'Sunrise Meadow. The very first jump, and the very first fall. You got back up.');
   b.checkpoint(1200, gy(1200));
   pal('cherry', 2500);
-  pal('strawberry', 2900);
+  pal('zoomer', 2900);
   pal('pod', 3300);
   cameo('strawberry', 3500);
   mem(3900, 'Jan the Giant Strawberry. So big, and so scared of being small.');

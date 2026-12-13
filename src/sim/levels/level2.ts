@@ -29,7 +29,7 @@ export function level2() {
     enemySpeed: 70,
     seed: 2202,
   });
-  const k = terrainKit(b);
+  const k = terrainKit(b, 'zoomer');
   b.checkpointsInOrder();
   const { roll, flat, cliff, lavaPit, float, floatRoll, gy, fy, foe, trail, arc, chestAt, to, walk } = k;
   const g = (x: number) => Math.round(gy(x));

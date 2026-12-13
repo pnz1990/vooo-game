@@ -734,6 +734,7 @@ type FacePainter = (f: F.FruitFace) => HTMLCanvasElement;
 /** feet / hands: whether the enemy gets little shoes and mitts (not the floating or pogo ones). */
 const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: number; lift: number; shoe: [string, string]; mitt: [string, string]; feet?: false; hands?: false }> = {
   strawberry: { paint: F.paintStrawberry, w: 50, h: 48, lift: 6, shoe: ['#7a4a26', '#3a2010'], mitt: ['#8a5a34', '#4a2a14'] },
+  zoomer: { paint: F.paintZoomer, w: 50, h: 48, lift: 6, shoe: ['#3a2a2a', '#140a0a'], mitt: ['#5a3a30', '#2a1410'] },
   cherry: { paint: F.paintCherry, w: 58, h: 56, lift: 3, shoe: ['#5a1a2a', '#2a0812'], mitt: ['#c8102e', '#7a0818'] },
   banana: { paint: F.paintBanana, w: 40, h: 60, lift: 6, shoe: ['#6a4a1e', '#3a2a0e'], mitt: ['#ffd21f', '#c98a0b'] },
   grape: { paint: F.paintGrape, w: 54, h: 58, lift: 4, shoe: ['#4a2a6a', '#22103a'], mitt: ['#9a5ae0', '#5a2a8a'] },
@@ -752,6 +753,7 @@ const ENEMY_ART: Record<EnemyState['kind'], { paint: FacePainter; w: number; h: 
 /** Where an enemy's own light sits on its sprite (from its base centre), for kinds that glow. */
 export const ENEMY_LIGHT: Partial<Record<EnemyState['kind'], { x: number; y: number; r: number; color: string }>> = {
   angler: { x: 26, y: 44, r: 150, color: '#7af8ff' },
+  zoomer: { x: 0, y: 22, r: 110, color: '#ff8a3a' },
   jelly: { x: 0, y: 34, r: 130, color: '#b0a0ff' },
 };
 
@@ -843,9 +845,9 @@ class EnemyView {
     this.bodyPivot.position.y = art.lift;
     this.bodyPivot.add(this.body);
     this.root.add(this.bodyPivot);
-    if (e.kind === 'strawberry') {
+    if (e.kind === 'strawberry' || e.kind === 'zoomer') {
       // red noodle arms and legs, as on the concept sheet
-      const limbTex = cache.get('straw-limb', () => paintLimb('#c42a2c', '#5a0a1a'));
+      const limbTex = e.kind === 'zoomer' ? cache.get('zoom-limb', () => paintLimb('#d8401c', '#5a120a')) : cache.get('straw-limb', () => paintLimb('#c42a2c', '#5a0a1a'));
       for (let i = 0; i < 2; i++) {
         const leg = makeNoodle(limbTex, 3.4, i === 0 ? -0.015 : 0.025);
         this.legs.push(leg);
@@ -854,7 +856,10 @@ class EnemyView {
         this.arms.push(arm);
         this.bodyPivot.add(arm.mesh);
       }
-      this.crown = new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 10 / 16] });
+      this.crown =
+        e.kind === 'zoomer'
+          ? new Sprite2D(cache.get('flamecrown', () => F.paintFlameCrown()), 28, 17, { pivot: [0.5, 5 / 17] })
+          : new Sprite2D(cache.get('leafcrown', () => F.paintLeafCrown()), 36, 16, { pivot: [0.5, 10 / 16] });
       this.crown.position.set(0, art.h - 6, 0.01);
       this.bodyPivot.add(this.crown);
     }
@@ -894,7 +899,7 @@ class EnemyView {
     }
   }
 
-  update(world: World, ip: Interp, dt: number, time: number): void {
+  update(world: World, ip: Interp, dt: number, time: number, fx?: Fx): void {
     const e = this.e;
     const [ix, iy] = ip.get('e' + e.id, e.x, e.y);
     const x = ix + e.w / 2;
@@ -985,6 +990,23 @@ class EnemyView {
       const k = puffed ? 1.08 + Math.sin(time * 6) * 0.03 : warn ? 1 + Math.sin(time * 60) * 0.05 : 1;
       this.bodyPivot.scale.set(sx * k, sy * k, 1);
       this.bodyPivot.rotation.z = puffed ? Math.sin(time * 2) * 0.1 : Math.sin(time * 5) * 0.08;
+    } else if (e.kind === 'zoomer') {
+      // its flame crown always flickers; revving, it rocks back on spinning heels and the flames
+      // flare (the tell); zooming, it leans hard into the run and trails embers
+      const revving = e.mode === 'windup';
+      const zooming = e.mode === 'zoom';
+      if (revving) {
+        this.phase += dt * 40;
+        this.bodyPivot.rotation.z = 0.22 + Math.sin(time * 60) * 0.06;
+        if (fx && Math.random() < dt * 30) fx.sparkle(x - e.dir * 14 + (Math.random() - 0.5) * 10, y + 4, Math.random() < 0.5 ? '#ffd04a' : '#ff7a2a');
+      } else if (zooming) {
+        this.bodyPivot.rotation.z = -0.32;
+        if (fx && Math.random() < dt * 50) fx.sparkle(x - e.dir * 22, y + 8 + Math.random() * 34, Math.random() < 0.6 ? '#ff8a2a' : '#ffd04a');
+        if (fx && Math.random() < dt * 12) fx.smoke(x - e.dir * 26, y + 12);
+      }
+      const flare = revving ? 1.45 + Math.sin(time * 50) * 0.15 : zooming ? 1.3 : 1;
+      this.crown!.scale.set(flare * (1 + Math.sin(time * 23 + e.id) * 0.08), flare * (1 + Math.sin(time * 31 + e.id) * 0.14), 1);
+      this.halo!.scale.setScalar(revving || zooming ? 1.5 : 1 + Math.sin(time * 9 + e.id) * 0.1);
     } else if (e.kind === 'angler') {
       // the lure sways while it lurks; it flares as a warning, the jaws gape through the lunge
       const lunging = e.mode === 'windup' || e.mode === 'roll';
@@ -1713,7 +1735,7 @@ export class ActorsView {
     this.hero.update(world, ip, dt, time, fx);
     this.pip.update(world, dt, time);
     for (const h of this.hens) h.update(world, dt, time);
-    for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time);
+    for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time, fx);
     for (const b of s.bosses) this.bosses.get(b.id)?.update(world, ip, dt, time, fx);
     for (const c of this.cameos) c.update(dt, time, s.player.x);
     // projectiles come and go

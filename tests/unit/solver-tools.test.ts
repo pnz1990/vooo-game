@@ -127,6 +127,36 @@ describe('route scoring', () => {
     expect(under).toBeLessThan(before);
   });
 
+  test('walking a cave floor toward a burrow, with the route doubling back over the roof above, is not cut off', async () => {
+    const { makeSearch } = await import('../bot/solver');
+    // a cave roof 220-280 high over 400-1600; the route runs along the floor to a burrow at 500,
+    // pops up through it to the roof's top and doubles back along it to the right
+    const level = flatLevel((b) => {
+      b.rock(400, 1200, 60, 220);
+      b.burrows(500, 280, 520, 0);
+      b.route([
+        [1500, 0],
+        [520, 0],
+        [500, 280],
+        [1500, 280],
+      ]);
+    }, 2000);
+    const search = makeSearch(level);
+    const at = (x: number) => {
+      const w = new World(level);
+      w.s.player.x = x - w.s.player.w / 2;
+      w.s.player.y = 0;
+      return search.score(w, 0);
+    };
+    // every step left along the floor, toward the burrow, is progress
+    let prev = at(1400);
+    for (const x of [1200, 1000, 900, 800, 700, 600]) {
+      const v = at(x);
+      expect(v, `at ${x}`).toBeGreaterThan(prev);
+      prev = v;
+    }
+  });
+
   test('a route drawn as a short cut down past a cliff corner does not count the drop beside it as cut off', async () => {
     const { makeSearch } = await import('../bot/solver');
     // a cliff top 400 high until x 1000; the route slants from its edge straight down to the floor

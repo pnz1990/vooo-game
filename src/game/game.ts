@@ -801,6 +801,12 @@ export class Game {
         case 'throw':
           this.sfx('throw', { pan: pan(e.x) });
           break;
+        case 'zoomRev':
+          this.sfx('zoomRev', { pan: pan(e.x) });
+          break;
+        case 'zoomGo':
+          this.sfx('zoomGo', { pan: pan(e.x) });
+          break;
         case 'spit':
           this.sfx('spit', { pan: pan(e.x) });
           break;

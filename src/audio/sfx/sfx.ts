@@ -9,7 +9,8 @@ export type Sfx =
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
-  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote';
+  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote'
+  | 'zoomRev' | 'zoomGo';
 
 export interface PlayOpts {
   pan?: number;
@@ -407,6 +408,23 @@ export const RECIPES: Record<Sfx, Recipe> = {
       noise(v, { dur: 0.45, gain: 0.2, f: 600 * p, f1: 2800 * p, q: 1.5, a: 0.05 });
       tone(v, { dur: 0.4, f: 700 * p, f1: 1400 * p, type: 'sine', gain: 0.06, a: 0.08 });
       tone(v, { dur: 0.08, f: 160 * p, f1: 60 * p, type: 'sine', gain: 0.22, a: 0.002 });
+    },
+  },
+  zoomRev: {
+    // a Zoomer winding up: heels spinning on the rock, a rising buzzy rev and scattering grit
+    gain: 1.6, jitter: 0.05, gap: 0.2,
+    play(v, p) {
+      tone(v, { dur: 0.48, f: 90 * p, f1: 260 * p, type: 'sawtooth', gain: 0.07, a: 0.04, vib: [26, 30] });
+      noise(v, { dur: 0.45, gain: 0.12, f: 1800 * p, f1: 3400 * p, q: 2, a: 0.05 });
+    },
+  },
+  zoomGo: {
+    // ...and off it goes: a fiery whoosh with a crackle
+    gain: 1.9, jitter: 0.05, gap: 0.15,
+    play(v, p) {
+      noise(v, { dur: 0.38, gain: 0.26, f: 3200 * p, f1: 500 * p, q: 0.9, a: 0.01 });
+      noise(v, { dur: 0.3, gain: 0.1, type: 'lowpass', f: 900, q: 0.7, a: 0.01, pink: true });
+      tone(v, { dur: 0.22, f: 320 * p, f1: 120 * p, type: 'triangle', gain: 0.08 });
     },
   },
   throw: {

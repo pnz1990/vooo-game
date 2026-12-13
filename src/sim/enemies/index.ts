@@ -6,6 +6,7 @@ import { STEP_UP, moveBody, overlaps, surfaceBelow } from '../collision';
 import type { World } from '../world';
 import type { EnemyKind, EnemySpawn, EnemyState } from '../types';
 import { strawbite } from './strawbite';
+import { zoomer } from './zoomer';
 import { cherrybomb } from './cherrybomb';
 import { bananaPatrol } from './banana';
 import { grapeGrumbler } from './grape';
@@ -38,6 +39,7 @@ export interface EnemyBehavior {
 export const ENEMIES: Record<EnemyKind, EnemyBehavior> = {
   pod,
   strawberry: strawbite,
+  zoomer,
   cherry: cherrybomb,
   banana: bananaPatrol,
   grape: grapeGrumbler,

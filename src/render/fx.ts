@@ -214,6 +214,12 @@ export class Fx {
         this.addShake(0.18 + Math.min(0.2, e.combo * 0.04));
         break;
       }
+      case 'zoomGo':
+        // a Zoomer bursts away: a puff of fire and smoke kicked out behind it
+        this.puffs(e.x - e.dir * 24, e.y + 14, 5, 12, '#ffb070', 16);
+        this.stars(e.x - e.dir * 20, e.y + 10, 6, 200, '#ff8a2a');
+        this.ring(e.x - e.dir * 20, e.y + 20, '#ff9a3a', 70, 0.25, 1.4);
+        break;
       case 'enemyPop':
         this.juice(e.x, e.y, e.kind, 16, 480);
         this.puffs(e.x, e.y, 5, 12, '#ffffff', 16);

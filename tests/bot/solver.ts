@@ -319,8 +319,17 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
   function onRoute(w: World, cx: number, ri: number, warped: boolean, seals: number): number {
     const p = w.s.player;
     const prog = progress(cx, p.y, seals, ri, warped);
-    const cut = route && cutOff(w, cx, p.y) ? CUT_OFF : 0;
-    return ride(prog, p, seals, ri) - cut;
+    // (a burrow's stretch runs through rock by design: walking up to its mouth is no dead end)
+    if (!route || warpSeg[lastSeg] || !cutOff(w, cx, p.y)) return ride(prog, p, seals, ri);
+    // the best stretch in reach lies beyond rock (the route doubling back over a cave roof, say):
+    // if Vooo is right on a stretch of the route here, that is where he is, not cut off
+    const seg = lastSeg;
+    const lo = ri < 0 || warped ? 0 : Math.max(0, ri - 3);
+    const hi = ri < 0 || warped ? route.length - 1 : Math.min(route.length - 1, ri + 8);
+    const near = progressIn(cx, p.y, seals, lo, hi, true);
+    if (near > -Infinity && lastD < 150 && !cutOff(w, cx, p.y)) return Math.max(ride(near, p, seals, ri), ride(prog, p, seals, ri) - CUT_OFF);
+    lastSeg = seg;
+    return ride(prog, p, seals, ri) - CUT_OFF;
   }
 
   function score(w: World, ri = -1, warped = false): number {

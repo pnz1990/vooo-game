@@ -1507,3 +1507,53 @@ export function paintPea(): HTMLCanvasElement {
     );
   });
 }
+
+/**
+ * Strawberry Zoomer, 52 x 50: a Strawbite gone volcanic. The berry runs hotter (ember orange in
+ * the lit side, magma at the tip), its seeds glow like coals, and a little heat haze rims it.
+ */
+export function paintZoomer(face: FruitFace): HTMLCanvasElement {
+  return paintWorld(52, 50, (ctx) => {
+    const cx = 26;
+    const top = 5;
+    berryBody(ctx, cx, top - 1, 39, 45, 1, 11);
+    // heat: an orange wash rising from the tip, and a white-hot glint low down
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    const g = ctx.createLinearGradient(0, top + 45, 0, top);
+    g.addColorStop(0, 'rgba(255,190,60,0.7)');
+    g.addColorStop(0.35, 'rgba(255,110,30,0.32)');
+    g.addColorStop(0.75, 'rgba(200,30,20,0.12)');
+    g.addColorStop(1, 'rgba(120,0,20,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 52, 50);
+    ctx.fillStyle = 'rgba(255,240,170,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 2, top + 39, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    berryFace(ctx, cx, top + 17, 1, face);
+  });
+}
+
+/** A Zoomer's crown: a tuft of flame where a Strawbite has leaves, 36 x 22 (drawn 2x). */
+export function paintFlameCrown(): HTMLCanvasElement {
+  return paintWorld(36, 22, (ctx) => {
+    const tongue = (x: number, h: number, w: number, lean: number, c0: string, c1: string) => {
+      const p = new Path2D();
+      p.moveTo(x - w, 21);
+      p.bezierCurveTo(x - w, 21 - h * 0.5, x + lean - w * 0.3, 21 - h * 0.8, x + lean, 21 - h);
+      p.bezierCurveTo(x + lean + w * 0.3, 21 - h * 0.7, x + w, 21 - h * 0.4, x + w, 21);
+      p.closePath();
+      const g = ctx.createLinearGradient(0, 21, 0, 21 - h);
+      g.addColorStop(0, c0);
+      g.addColorStop(1, c1);
+      ctx.fillStyle = g;
+      ctx.fill(p);
+    };
+    tongue(11, 15, 6, -4, '#ff5a1a', '#ffb02a');
+    tongue(25, 14, 6, 4, '#ff5a1a', '#ffb02a');
+    tongue(18, 21, 8, 1, '#ff3a10', '#ffd04a');
+    tongue(18, 13, 4.5, 0, '#ffd04a', '#fff6c8');
+  });
+}

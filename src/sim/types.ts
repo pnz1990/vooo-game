@@ -2,7 +2,7 @@
 // cloned cheaply (used by the solver bot and tests).
 
 export type ThemeId = 'meadow' | 'ridge' | 'grove' | 'peak' | 'factory' | 'jungle' | 'caverns' | 'marshmallow' | 'bay' | 'deep' | 'rift';
-export type EnemyKind = 'pod' | 'strawberry' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin' | 'angler' | 'jelly' | 'shrimp';
+export type EnemyKind = 'pod' | 'strawberry' | 'zoomer' | 'cherry' | 'banana' | 'grape' | 'lolli' | 'floss' | 'mallo' | 'crab' | 'puffer' | 'urchin' | 'angler' | 'jelly' | 'shrimp';
 export type BossKind = 'strawberry' | 'cherry' | 'banana' | 'grape' | 'floof' | 'sponge' | 'shark';
 
 export interface Rect {
@@ -347,7 +347,7 @@ export interface PlayerState extends BodyState {
   queuedPress: boolean;
 }
 
-export type EnemyMode = 'walk' | 'windup' | 'roll' | 'squashed' | 'popped' | 'fallen';
+export type EnemyMode = 'walk' | 'windup' | 'zoom' | 'roll' | 'squashed' | 'popped' | 'fallen';
 
 export interface EnemyState extends BodyState {
   id: number;
@@ -572,6 +572,9 @@ export type SimEvent =
   | { t: 'stomp'; x: number; y: number; kind: EnemyKind | 'barrel' | 'grapeshot' | 'bubble'; combo: number; score: number }
   | { t: 'enemyPop'; id: number; x: number; y: number; kind: EnemyKind }
   | { t: 'enemyHop'; id: number }
+  /** a Strawberry Zoomer revs up (wind-up) and then bursts away in a streak of fire */
+  | { t: 'zoomRev'; id: number; x: number; y: number }
+  | { t: 'zoomGo'; id: number; x: number; y: number; dir: 1 | -1 }
   | { t: 'throw'; id: number; x: number; y: number }
   /** A sniper shrimp's claw snapped a shot. */
   | { t: 'snap'; x: number; y: number }
