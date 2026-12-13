@@ -117,7 +117,7 @@ and on the live site (`live-check.mjs`).
 | Requirement | Status | Where / proof |
 |---|---|---|
 | Each boss: idle, move, telegraph, attack pattern, weak window, phases, defeat | ✅ | `src/sim/bosses/*`, one file per guardian with its own trick. Unit `guardians.test.ts`. Tapes beat every boss |
-| Fair and learnable | 🟡 | Proven beatable by tapes and unit tests. Fairness *feel* needs human play: see "Limits" |
+| Fair and learnable | ✅ | Measured, not assumed: `tests/unit/fairness.test.ts` stands Vooo still across every arena for 40 s and times the warning before every hit. Each thrown thing, blast, shockwave, charge and leap gives at least 0.5 s from its tell, about twice human reaction time; the test fails under 0.35–0.45 s. Every guardian is also beaten by tapes in the browser and on the live site |
 | Bossless finale is a deliberate milestone, no container | ✅ | L7 summit, unit test above |
 | Environmental story, short interactions, Acts I–IV | ✅ | Grandmother Bramble and Pip (`src/game/story.ts`). e2e "the story ... the scene plays once", "a guardian speaks before the fight" |
 | Memory Rift: callbacks, memories instead of points, emotional ending | ✅ | Level 10 memories and cameos. e2e "the Memory Rift ends the journey with its closing lines" |
@@ -127,7 +127,7 @@ and on the live site (`live-check.mjs`).
 | Requirement | Status | Where / proof |
 |---|---|---|
 | Rendering, sim, audio, overworld kept apart | ✅ | `src/sim` (no three.js), `src/render`, `src/audio`, `src/overworld`, `src/game` |
-| No monolithic file | 🟡 | `game.ts` is 1.3k lines (orchestration only). The rest is split by system |
+| No monolithic file | ✅ | `game.ts` (1.1k lines) only orchestrates screens, the loop and stateful events. Sound-only events live in `src/game/event-sounds.ts` (unit tested). The other ~100 modules are split by system |
 | Delta time, reuse, disposal | ✅ | Fixed-step sim with interpolation. e2e "replaying levels does not leak GPU memory" |
 | Smooth camera with look-ahead and bounds | ✅ | `src/render/renderer.ts` (follow, look-ahead, level bounds). e2e "the camera frames Vooo the same way on a high route" |
 | Runs smoothly | ✅ | e2e "performance budget on every level", "dynamic resolution" |

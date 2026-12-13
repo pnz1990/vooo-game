@@ -1,3 +1,4 @@
+import { eventSound } from './event-sounds';
 import { World } from '../sim/world';
 import { DT } from '../sim/constants';
 import { LEVEL_COUNT, allLevels, getLevel } from '../sim/levels';
@@ -606,29 +607,8 @@ export class Game {
     const half = this.renderer.viewW / 2;
     const pan = (x: number) => Math.max(-0.8, Math.min(0.8, (x - camX) / half));
     for (const e of events) {
+      if (eventSound(e, (snd, o) => this.sfx(snd, o), pan)) continue;
       switch (e.t) {
-        case 'jump':
-          this.sfx('jump');
-          break;
-        case 'doubleJump':
-          this.sfx('doubleJump');
-          break;
-        case 'land':
-          if (e.impact > 250) this.sfx('land', { volume: Math.min(1, e.impact / 1200) });
-          break;
-        case 'step':
-          this.sfx('step', { volume: 0.5 });
-          break;
-        case 'stomp':
-          this.sfx('stomp', { combo: e.combo, pan: pan(e.x) });
-          if (e.combo >= 2) this.sfx('combo', { combo: e.combo });
-          break;
-        case 'coin':
-          this.sfx('coin', { pan: pan(e.x) });
-          break;
-        case 'heart':
-          this.sfx('heart');
-          break;
         case 'memory': {
           const m = this.world.level.memories?.[e.index];
           this.sfx('checkpoint', { pan: pan(e.x), volume: 0.6 });
@@ -648,24 +628,9 @@ export class Game {
           this.sfx('hurt', { pan: pan(e.x) });
           this.renderer.punch(1.02, 0.25);
           break;
-        case 'fall':
-          this.sfx('fall', { pan: pan(e.x) });
-          break;
-        case 'bubblePop':
-          this.sfx('bubblePop', { pan: pan(e.x) });
-          break;
-        case 'bubbleOn':
-          this.sfx('bubbleOn');
-          break;
-        case 'tripleJump':
-          this.sfx('tripleJump');
-          break;
         case 'warp':
           this.sfx('swim', { pan: pan(e.x), pitch: 0.7 });
           this.renderer.snapCamera();
-          break;
-        case 'switch':
-          this.sfx('checkpoint', { pan: pan(e.x), pitch: 1.3 });
           break;
         case 'gateOpen':
           this.sfx('gate', { pan: pan(e.x) });
@@ -682,27 +647,12 @@ export class Game {
           this.sfx('checkpoint', { pan: pan(e.x), pitch: 0.9 });
           this.ui.toast(e.left === 1 ? 'A seal is broken. One more remains…' : `A seal is broken. ${e.left} more remain…`);
           break;
-        case 'bounce':
-          this.sfx('boing', { pan: pan(e.x), pitch: e.big ? 1.15 : 1 });
-          break;
-        case 'spring':
-          this.sfx('spring', { pan: pan(e.x) });
-          break;
-        case 'splash':
-          this.sfx('splash', { pan: pan(e.x), pitch: e.into ? 1 : 1.2 });
-          break;
-        case 'swim':
-          this.sfx('swim', { pan: pan(e.x) });
-          break;
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });
           if (e.index >= 0) {
             this.ui.toast('Checkpoint!');
             writeResume({ build: __BUILD_HASH__, level: this.levelId, startScore: this.run.startScore, state: this.world.s });
           }
-          break;
-        case 'containerAppear':
-          this.sfx('respawn', { pan: pan(e.x) });
           break;
         case 'heartContainer': {
           // persist straight away: the extra heart is Vooo's even if the level is left now
@@ -713,10 +663,6 @@ export class Game {
           this.ui.itemBanner('Heart Container', `Vooo's health grows to ${e.maxHearts} hearts!`);
           break;
         }
-        case 'chestOpen':
-          this.sfx('chestOpen', { pan: pan(e.x) });
-          if (!e.item && e.coins) this.sfx('coin', { pan: pan(e.x), combo: 6 });
-          break;
         case 'itemGet': {
           // equipment is Vooo's for good the moment he lifts it
           this.save.items[e.item] = true;
@@ -729,15 +675,6 @@ export class Game {
           this.pendingTell = `item:${e.item}`;
           break;
         }
-        case 'fire':
-          this.sfx('sling', { pan: pan(e.x) });
-          break;
-        case 'pebbleHit':
-          this.sfx(e.what === 'boss' || e.what === 'wall' ? 'pebbleTink' : 'pebbleHit', { pan: pan(e.x) });
-          break;
-        case 'bellRing':
-          this.sfx('bellRing', { pan: pan(e.x) });
-          break;
         case 'death':
           this.sfx('death');
           this.audio.duckMusic(0.3, 0.1);
@@ -776,48 +713,9 @@ export class Game {
             this.ui.toast(GUARD_HINTS[e.why]);
           }
           break;
-        case 'bossExposed':
-          this.sfx(e.on ? 'bellRing' : 'guard', { pan: pan(e.x) });
-          break;
         case 'bossDefeat':
           this.sfx('bossDefeat', { pan: pan(e.x) });
           this.tell(`${this.levelId}:after`, STORY[this.levelId]?.after);
-          break;
-        case 'bossLand':
-          if (e.heavy) this.sfx('bossLand', { pan: pan(e.x) });
-          break;
-        case 'bossAttack':
-          this.sfx('bossAttack');
-          break;
-        case 'shockwave':
-          this.sfx('shockwave', { pan: pan(e.x) });
-          break;
-        case 'explode':
-          this.sfx('explode', { pan: pan(e.x), volume: Math.min(1, 0.5 + e.r / 100) });
-          break;
-        case 'missile':
-          this.sfx('missile', { pan: pan(e.x) });
-          break;
-        case 'throw':
-          this.sfx('throw', { pan: pan(e.x) });
-          break;
-        case 'zoomRev':
-          this.sfx('zoomRev', { pan: pan(e.x) });
-          break;
-        case 'zoomGo':
-          this.sfx('zoomGo', { pan: pan(e.x) });
-          break;
-        case 'spit':
-          this.sfx('spit', { pan: pan(e.x) });
-          break;
-        case 'block':
-          this.sfx('block', { pan: pan(e.x) });
-          break;
-        case 'guard':
-          this.sfx('guard', { pan: pan(e.x) });
-          break;
-        case 'swing':
-          this.sfx('swing', { pan: pan(e.x) });
           break;
         case 'hen':
         case 'henHome':
@@ -830,21 +728,6 @@ export class Game {
             this.ui.toast('Vooo carries a flame! It burns out soon: quick, to the webs.');
           }
           break;
-        case 'emberOut':
-          this.sfx('fizzle', { pan: pan(e.x) });
-          break;
-        case 'webBurn':
-          this.sfx('webBurn', { pan: pan(e.x + e.w / 2) });
-          break;
-        case 'stonePush':
-          this.sfx('grind', { pan: pan(e.x) });
-          break;
-        case 'stoneLand':
-          this.sfx('thud', { pan: pan(e.x) });
-          break;
-        case 'stoneHome':
-          this.sfx('respawn', { pan: pan(e.x) });
-          break;
         case 'eyeOpen':
           this.sfx('eyeOpen', { pan: pan(e.x) });
           if (!this.eyeHinted) {
@@ -852,13 +735,6 @@ export class Game {
             const two = (this.world.level.eyes ?? []).filter((d) => d.gate === this.world.level.eyes!.find((x) => x.id === e.id)!.gate).length > 1;
             this.ui.toast(two ? 'The eye opens... but its gate waits for both eyes. Quick!' : 'The eye opens its gate, but not for long. Run!');
           }
-          break;
-        case 'valveTurn':
-          this.sfx('grind', { pan: pan(e.x), pitch: 1.3 });
-          this.sfx('splash', { pan: pan(e.x) });
-          break;
-        case 'bossVanish':
-          this.sfx('webBurn', { pan: pan(e.x), pitch: 1.4 });
           break;
         case 'noteTaken': {
           // the song climbs a major scale, note by note, and the last one lands home with a flourish
@@ -876,36 +752,13 @@ export class Game {
           this.sfx('itemGet', { pan: pan(e.x), volume: 0.6 });
           this.ui.toast('The Truth Pearl! For a while Vooo sees what the dark hides, and what is not there at all.');
           break;
-        case 'sightOff':
-          this.sfx('eyeShut', { pitch: 0.8 });
-          break;
-        case 'blockStop':
-          this.sfx('thud', { pan: pan(e.x), pitch: 1.2 });
-          break;
         case 'anchorTake':
           this.sfx('thud', { pan: pan(e.x), pitch: 0.8 });
           this.ui.toast('An iron anchor! In the water Vooo sinks with it, and no stroke lifts him: only a current could carry him up now.');
           break;
-        case 'anchorSet':
-          this.sfx('thud', { pan: pan(e.x), pitch: 0.6 });
-          this.sfx('bossLand', { pan: pan(e.x) });
-          break;
-        case 'anchorLost':
-          this.sfx('splash', { pan: pan(e.x), pitch: 0.7 });
-          break;
         case 'notesFade':
           this.sfx('eyeShut', { pitch: 1.3 });
           this.ui.toast('Too slow... the song fades. The notes are back where they were.');
-          break;
-        case 'torchLit':
-          this.sfx('ignite', { pan: pan(e.x), pitch: 0.8 });
-          this.sfx('checkpoint', { pan: pan(e.x), pitch: 1.1 });
-          break;
-        case 'eyeShut':
-          this.sfx('eyeShut', { pan: pan(e.x) });
-          break;
-        case 'gateShut':
-          this.sfx('grind', { pan: pan(e.x), pitch: 0.8 });
           break;
         case 'tooLight':
           this.sfx('pebbleTink', { pan: pan(e.x) });
@@ -914,27 +767,12 @@ export class Game {
             this.ui.toast('Vooo is too light to press this plate. Something heavy might do it...');
           }
           break;
-        case 'slash':
-          this.sfx(e.what === 'tangle' ? 'briar' : e.what === 'boss' ? 'pebbleTink' : 'slash', { pan: pan(e.x) });
-          break;
         case 'snap':
           // a sniper shrimp's claw cracks like a shot
           this.sfx('missile', { pan: pan(e.x), volume: 0.55 });
           break;
-        case 'gate':
-          this.sfx('gate');
-          break;
         case 'arenaClear':
           this.music(THEME_MUSIC[this.world.level.theme]);
-          break;
-        case 'slip':
-          this.sfx('slip');
-          break;
-        case 'crumble':
-          this.sfx('crumble');
-          break;
-        case 'barrelSpawn':
-          if (Math.abs(pan(e.x)) < 0.8) this.sfx('barrelSpawn', { pan: pan(e.x), volume: 0.6 });
           break;
         case 'levelComplete':
           clearResume();
@@ -942,9 +780,6 @@ export class Game {
           this.music(null);
           this.endTimer = 3.2;
           this.tell(`${this.levelId}:outro`, STORY[this.levelId]?.outro);
-          break;
-        case 'cheat':
-          this.sfx('cheat');
           break;
       }
     }
