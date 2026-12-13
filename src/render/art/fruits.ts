@@ -2,7 +2,7 @@
 // angry strawberries with orange seeds and leafy tops, twin cherries on a stem,
 // and determined bananas. Bosses are bigger, angrier versions with extra flair.
 import { OUTLINE, clipped, ellipse, fillOutline, gloss, hash2, linear, paintWorld, radial, roundRect, starPath, type Ctx } from '../paint';
-import { blob, cel, ellipsePath, glint, tones } from './cel';
+import { blob, cel, ellipsePath, glint, tones, type Tones } from './cel';
 
 export type FruitFace = 'angry' | 'blink' | 'squash' | 'hurt' | 'dizzy' | 'shout' | 'happy';
 
@@ -1127,248 +1127,193 @@ export function paintGrape(face: FruitFace): HTMLCanvasElement {
   });
 }
 
-/** Grapezilla. Canvas 170 x 172, feet line at y = 164. */
+/** Grapezilla. Canvas 176 x 178, feet line at y = 164. */
 export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
-  // Grapezilla, after the bosses sheet: a purple dinosaur standing upright, facing left, with a
-  // shell of grapes over its back, pale green belly plates, stout green legs and a spiked tail
-  const DINO = { light: '#b88ae8', base: '#7a44b8', dark: '#3a1a6a' };
-  const SCALE = { light: '#c8e890', base: '#6aa84a', dark: '#2e5a2a' };
+  // Grapezilla, after the Grapezilla fight mockup (art bible, 2026-12-13): a purple, scaly dinosaur
+  // head with a crest of grape leaves, on a green body with pale plated belly, a heavy cluster of
+  // grapes growing over its back, vines twining round it, stout clawed legs and a spiked tail.
+  // Painted in flat cel tones with a thin violet ink line: no gradients, no black outlines.
+  const INK = '#2a1440';
+  const HEAD: Tones = { light: '#c49af0', mid: '#8a50c8', dark: '#4a2280', ink: INK };
+  const BODY: Tones = { light: '#b8dc78', mid: '#6ea448', dark: '#36602e', ink: '#1e3a1e' };
+  const BELLY: Tones = { light: '#f0f6c8', mid: '#d0e49a', dark: '#94ac68', ink: '#4a5a2e' };
+  const LEAF: Tones = { light: '#c8ec84', mid: '#6aa83e', dark: '#2e5e26', ink: '#1a3a18' };
+  const GR: Tones = { light: '#d8b4ff', mid: '#8a4ad0', dark: '#46187e', ink: INK };
+  const P = (pts: number[][]): Path2D => {
+    const p = new Path2D();
+    p.moveTo(pts[0][0], pts[0][1]);
+    for (const q of pts.slice(1)) {
+      if (q.length === 4) p.quadraticCurveTo(q[0], q[1], q[2], q[3]);
+      else p.lineTo(q[0], q[1]);
+    }
+    p.closePath();
+    return p;
+  };
+  const E = (x: number, y: number, rx: number, ry: number, rot = 0): Path2D => {
+    const p = new Path2D();
+    p.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    return p;
+  };
   return paintWorld(176, 178, (ctx) => {
-    ellipse(ctx, 92, 170, 70, 7);
-    ctx.fillStyle = 'rgba(30,10,40,0.22)';
-    ctx.fill();
-    const shaded = (path: () => void, T: typeof DINO, x0: number, x1: number, line = 3) => {
-      path();
-      fillOutline(
-        ctx,
-        linear(ctx, x0, 0, x1, 0, [
-          [0, T.light],
-          [0.45, T.base],
-          [1, T.dark],
-        ]),
-        BLACK,
-        line,
-      );
+    const form = (p: Path2D, t: Tones, cx: number, cy: number, size: number, line = 1.4) =>
+      cel(ctx, p, cx, cy, size, t, { shadow: 0.24, light: 0.1, line, texture: 0.5 });
+    const grape = (x: number, y: number, r: number) => {
+      form(E(x, y, r, r), GR, x, y, r * 2, 1.1);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.ellipse(x - r * 0.4, y - r * 0.42, r * 0.22, r * 0.13, -0.6, 0, Math.PI * 2);
+      ctx.fill();
     };
-    // the tail sweeping out behind, with green spikes along its top
-    shaded(
-      () => {
-        ctx.beginPath();
-        ctx.moveTo(120, 118);
-        ctx.quadraticCurveTo(150, 120, 166, 150);
-        ctx.quadraticCurveTo(170, 160, 160, 158);
-        ctx.quadraticCurveTo(146, 146, 118, 146);
-        ctx.closePath();
-      },
-      DINO,
-      118,
-      168,
-    );
-    for (const [x, y] of [
-      [140, 124],
-      [152, 134],
-      [161, 146],
-    ]) {
+    const leaf = (x: number, y: number, len: number, ang: number) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      const p = P([[0, 0], [len * 0.2, -len * 0.42, len * 0.62, -len * 0.3], [len * 0.84, -len * 0.4, len, -len * 0.06], [len * 0.82, len * 0.2, len * 0.6, len * 0.22], [len * 0.24, len * 0.36, 0, 0]]);
+      form(p, LEAF, len * 0.5, 0, len, 1.1);
+      ctx.strokeStyle = 'rgba(30,60,24,0.6)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x - 5, y + 2);
-      ctx.lineTo(x + 2, y - 8);
-      ctx.lineTo(x + 5, y + 4);
-      ctx.closePath();
-      fillOutline(ctx, SCALE.base, BLACK, 1.6);
-    }
-    // the legs: stout green thighs and clawed feet
-    for (const lx of [70, 112]) {
-      shaded(
-        () => {
-          ctx.beginPath();
-          ctx.ellipse(lx, 142, 17, 20, 0, 0, Math.PI * 2);
-        },
-        SCALE,
-        lx - 17,
-        lx + 17,
-      );
-      shaded(
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(lx - 22, 168);
-          ctx.quadraticCurveTo(lx - 22, 154, lx - 6, 154);
-          ctx.lineTo(lx + 12, 154);
-          ctx.quadraticCurveTo(lx + 16, 162, lx + 14, 168);
-          ctx.closePath();
-        },
-        SCALE,
-        lx - 22,
-        lx + 16,
-        2.4,
-      );
-      ctx.fillStyle = '#f4ead8';
-      for (const cx of [lx - 20, lx - 13, lx - 6]) {
-        ctx.beginPath();
-        ctx.moveTo(cx, 168);
-        ctx.lineTo(cx - 4, 165);
-        ctx.lineTo(cx, 162);
-        ctx.fill();
-      }
-    }
-    // the body: a tall purple trunk with pale belly plates down the front
-    shaded(
-      () => {
-        ctx.beginPath();
-        ctx.ellipse(92, 104, 44, 50, 0, 0, Math.PI * 2);
-      },
-      DINO,
-      48,
-      136,
-    );
+      ctx.moveTo(2, 0);
+      ctx.quadraticCurveTo(len * 0.5, -len * 0.08, len * 0.92, -len * 0.04);
+      ctx.stroke();
+      ctx.restore();
+    };
+    ellipse(ctx, 92, 170, 70, 7);
+    ctx.fillStyle = 'rgba(30,10,40,0.25)';
+    ctx.fill();
+    // tail sweeping out behind, with a row of purple spines
+    form(P([[118, 116], [152, 120, 168, 152], [170, 162, 158, 158], [144, 146, 116, 148]]), BODY, 142, 136, 50);
+    for (const [x, y] of [[138, 121], [151, 130], [161, 143]]) form(P([[x - 6, y + 3], [x + 1, y - 9], [x + 6, y + 4]]), HEAD, x, y, 12, 1);
+    // back leg, body, front leg
+    form(E(114, 140, 18, 21), BODY, 114, 140, 40);
+    form(P([[92, 168], [92, 154, 106, 154], [124, 154], [130, 162, 128, 168]]), BODY, 110, 162, 34, 1.2);
+    // the body: an upright green trunk
+    const body = E(92, 104, 44, 50);
+    form(body, BODY, 92, 104, 96);
+    // pale belly plates, segmented like a turtle's underside
+    const belly = P([[58, 64], [82, 58, 90, 70], [96, 110, 86, 150], [70, 156, 58, 146], [48, 110, 58, 64]]);
     ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(92, 104, 44, 50, 0, 0, Math.PI * 2);
-    ctx.clip();
-    for (let k = 0; k < 6; k++) {
+    ctx.clip(body);
+    form(belly, BELLY, 72, 106, 60, 1.1);
+    ctx.strokeStyle = 'rgba(74,90,46,0.6)';
+    ctx.lineWidth = 1.3;
+    for (let k = 1; k < 6; k++) {
       ctx.beginPath();
-      ctx.ellipse(66 + k * 2, 70 + k * 14, 16 - k, 7, -0.15, 0, Math.PI * 2);
-      fillOutline(ctx, k % 2 ? SCALE.light : '#dcf0a8', BLACK, 1.4);
+      ctx.moveTo(50, 62 + k * 15);
+      ctx.quadraticCurveTo(72, 68 + k * 15, 94, 62 + k * 15);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(72, 62);
+    ctx.lineTo(72, 150);
+    ctx.stroke();
+    // scale dots on the flank
+    ctx.fillStyle = 'rgba(30,58,30,0.35)';
+    for (let k = 0; k < 18; k++) {
+      ctx.beginPath();
+      ctx.ellipse(100 + (k % 4) * 8 + (k % 2) * 3, 74 + Math.floor(k / 4) * 13, 3, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
-    // the grape shell over its back and shoulders
-    const shell: [number, number, number][] = [
-      [118, 58, 15],
-      [132, 76, 15],
-      [104, 46, 14],
-      [138, 98, 14],
-      [120, 86, 15],
-      [128, 114, 13],
-      [106, 70, 13],
-      [110, 104, 12],
-      [90, 44, 12],
-    ];
-    for (const [x, y, r] of shell) grapeBall(ctx, x, y, r, 1.4);
-    grapeTop(ctx, 112, 34, 1.8);
-    // a little green arm reaching forward
-    shaded(
-      () => {
-        ctx.beginPath();
-        ctx.moveTo(62, 92);
-        ctx.quadraticCurveTo(44, 96, 40, 110);
-        ctx.quadraticCurveTo(46, 116, 52, 108);
-        ctx.quadraticCurveTo(58, 104, 70, 104);
-        ctx.closePath();
-      },
-      SCALE,
-      40,
-      70,
-      2.2,
-    );
-    // the head: a broad snout jutting left over a heavy jaw
+    // front leg with claws
+    form(E(72, 142, 17, 20), BODY, 72, 142, 38);
+    form(P([[48, 168], [48, 154, 64, 154], [82, 154], [86, 162, 84, 168]]), BODY, 66, 162, 34, 1.2);
+    for (const cx of [50, 57, 64]) form(P([[cx, 168], [cx - 5, 165], [cx, 161]]), BELLY, cx - 2, 165, 6, 0.8);
+    // the grape cluster growing over its back and shoulders
+    for (const [x, y, r] of [[118, 58, 14], [132, 76, 14], [104, 46, 13], [138, 98, 13], [120, 86, 14], [128, 114, 12], [106, 70, 12], [112, 102, 11], [92, 46, 11], [144, 118, 10]]) grape(x, y, r);
+    // vines twining over the grapes and round the body, with leaves
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#3e6a2a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(98, 36);
+    ctx.bezierCurveTo(140, 40, 150, 80, 128, 96);
+    ctx.bezierCurveTo(110, 110, 120, 130, 140, 128);
+    ctx.moveTo(60, 96);
+    ctx.bezierCurveTo(80, 120, 110, 100, 118, 130);
+    ctx.stroke();
+    ctx.strokeStyle = '#8ac25a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+    leaf(140, 78, 18, 0.4);
+    leaf(122, 128, 16, 0.9);
+    // the little arm reaching forward, clawed
+    form(P([[62, 90], [44, 94, 38, 110], [44, 118, 52, 110], [58, 104, 70, 104]]), BODY, 54, 102, 30, 1.2);
+    for (const [cx, cy] of [[38, 111], [43, 116]]) form(P([[cx, cy], [cx - 5, cy + 4], [cx + 2, cy + 2]]), BELLY, cx, cy, 6, 0.8);
+    // the crest of grape leaves down the back of the head
+    leaf(96, 30, 26, -1.9);
+    leaf(102, 36, 24, -0.9);
+    leaf(90, 22, 22, -2.6);
+    // the head: a broad scaly snout jutting left over a heavy jaw
     const open = face === 'angry' || face === 'shout' || face === 'hurt';
-    shaded(
-      () => {
-        ctx.beginPath();
-        ctx.moveTo(96, 30);
-        ctx.quadraticCurveTo(80, 10, 50, 14);
-        ctx.quadraticCurveTo(14, 18, 8, 36);
-        ctx.quadraticCurveTo(6, 46, 18, 48);
-        ctx.lineTo(60, 50);
-        ctx.quadraticCurveTo(84, 54, 96, 30);
-        ctx.closePath();
-      },
-      DINO,
-      8,
-      96,
-    );
-    // the lower jaw, dropped open when it roars
     const jaw = open ? 14 : 2;
-    shaded(
-      () => {
+    form(P([[18, 48 + jaw * 0.2], [14, 58 + jaw, 30, 60 + jaw], [70, 60 + jaw * 0.5], [84, 58, 88, 46], [60, 50]]), HEAD, 50, 54, 70, 1.3);
+    const head = P([[96, 30], [80, 10, 50, 14], [14, 18, 8, 36], [6, 46, 18, 48], [60, 50], [84, 54, 96, 30]]);
+    form(head, HEAD, 52, 32, 86, 1.4);
+    // scales across the crown and snout
+    ctx.save();
+    ctx.clip(head);
+    ctx.strokeStyle = 'rgba(42,20,64,0.35)';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 7; c++) {
         ctx.beginPath();
-        ctx.moveTo(18, 48 + jaw * 0.2);
-        ctx.quadraticCurveTo(14, 58 + jaw, 30, 60 + jaw);
-        ctx.lineTo(70, 60 + jaw * 0.5);
-        ctx.quadraticCurveTo(84, 58, 88, 46);
-        ctx.lineTo(60, 50);
-        ctx.closePath();
-      },
-      DINO,
-      14,
-      88,
-      2.6,
-    );
+        ctx.arc(30 + c * 9 + (r % 2) * 4.5, 20 + r * 7, 4.5, Math.PI * 0.1, Math.PI * 0.9);
+        ctx.stroke();
+      }
+    ctx.restore();
     if (open) {
-      // the mouth: dark inside, a row of white teeth top and bottom
-      ctx.beginPath();
-      ctx.moveTo(18, 48);
-      ctx.lineTo(62, 50);
-      ctx.lineTo(66, 56 + jaw * 0.5);
-      ctx.lineTo(26, 58 + jaw * 0.8);
-      ctx.closePath();
-      fillOutline(ctx, '#3a0a24', BLACK, 1.6);
+      form(P([[18, 48], [62, 50], [66, 56 + jaw * 0.5], [26, 58 + jaw * 0.8]]), { light: '#7a2040', mid: '#5a1030', dark: '#3a0a24', ink: INK }, 40, 54, 40, 1);
       ctx.fillStyle = '#e0607a';
       ctx.beginPath();
       ctx.ellipse(38, 56 + jaw * 0.6, 10, 3, 0, 0, Math.PI * 2);
       ctx.fill();
+      const TOOTH: Tones = { light: '#ffffff', mid: '#fbf2e0', dark: '#d8c8a8', ink: '#5a4a3a' };
       for (let k = 0; k < 6; k++) {
         const tx = 22 + k * 7;
-        ctx.beginPath();
-        ctx.moveTo(tx, 48.5);
-        ctx.lineTo(tx + 3, 54);
-        ctx.lineTo(tx + 6, 49);
-        ctx.closePath();
-        fillOutline(ctx, '#fff8ec', BLACK, 1);
-        ctx.beginPath();
-        ctx.moveTo(tx + 2, 58 + jaw * 0.7);
-        ctx.lineTo(tx + 5, 53 + jaw * 0.7);
-        ctx.lineTo(tx + 8, 58 + jaw * 0.6);
-        ctx.closePath();
-        fillOutline(ctx, '#fff8ec', BLACK, 1);
+        form(P([[tx, 48.5], [tx + 3, 55], [tx + 6, 49]]), TOOTH, tx + 3, 51, 6, 0.7);
+        form(P([[tx + 2, 58 + jaw * 0.7], [tx + 5, 52 + jaw * 0.7], [tx + 8, 58 + jaw * 0.6]]), TOOTH, tx + 5, 56 + jaw * 0.7, 6, 0.7);
       }
     } else {
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(18, 48);
       ctx.quadraticCurveTo(44, face === 'happy' ? 58 : 52, 66, 50);
       ctx.stroke();
     }
-    // nostril
-    ctx.fillStyle = BLACK;
+    ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.ellipse(16, 30, 2.6, 1.6, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    // the eye, under a heavy brow
     const ex = 66;
     const ey = 28;
     if (face === 'dizzy') {
-      ctx.strokeStyle = BLACK;
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let t = 0; t < 14; t += 0.3) ctx.lineTo(ex + Math.cos(t) * t * 0.55, ey + Math.sin(t) * t * 0.55);
       ctx.stroke();
     } else if (face === 'happy' || face === 'blink') {
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(ex, ey + 2, 6, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
     } else {
-      ellipse(ctx, ex, ey, 8, 7);
-      fillOutline(ctx, '#fff4c0', BLACK, 1.8);
-      ellipse(ctx, ex - 2, ey + 1, 3.6, 4.4);
-      ctx.fillStyle = BLACK;
+      form(E(ex, ey, 8, 7), { light: '#fffbe0', mid: '#fff0b0', dark: '#d8c070', ink: INK }, ex, ey, 14, 1.3);
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(ex - 2, ey + 1, 3.4, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(ex - 3, ey - 1, 1.2, 0, Math.PI * 2);
       ctx.fill();
-      // the angry brow
-      ctx.beginPath();
-      ctx.moveTo(ex - 12, ey - 10);
-      ctx.lineTo(ex + 10, ey - 4);
-      ctx.lineTo(ex + 10, ey - 9);
-      ctx.lineTo(ex - 10, ey - 14);
-      ctx.closePath();
-      fillOutline(ctx, DINO.dark, BLACK, 1.4);
+      form(P([[ex - 12, ey - 10], [ex + 10, ey - 4], [ex + 10, ey - 9], [ex - 10, ey - 14]]), { ...HEAD, mid: HEAD.dark, light: HEAD.mid }, ex, ey - 9, 22, 1.1);
     }
-    gloss(ctx, 40, 22, 12, 4, -0.15, 0.4);
   });
 }
 
