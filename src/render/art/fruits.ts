@@ -618,6 +618,29 @@ export function paintCherry(face: FruitFace): HTMLCanvasElement {
 
 const BANANA = { light: '#fff27a', base: '#ffd21f', dark: '#d99a0b', tip: '#6b4a1e' };
 
+/**
+ * Flat cel fill for a shape built on the context's current path by `path` (which begins its own
+ * path): the shade tone everywhere, then the body tone over the shape shifted toward the upper-left
+ * light, so a shade crescent stays on the lower right; then a thin coloured ink line. The art
+ * bible's tone steps, replacing the old gradient fill and heavy black outline.
+ */
+function celFill(ctx: Ctx, path: () => void, mid: string, dark: string, ink: string, lw: number, shift: number): void {
+  ctx.save();
+  path();
+  ctx.fillStyle = dark;
+  ctx.fill();
+  ctx.clip();
+  ctx.translate(-shift, -shift * 0.45);
+  path();
+  ctx.fillStyle = mid;
+  ctx.fill();
+  ctx.restore();
+  path();
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+}
+
 function bananaPath(ctx: Ctx, cx: number, top: number, h: number, w: number): void {
   // upright crescent: convex on the right, tapered tips, bottom tip curling left
   ctx.beginPath();
@@ -636,24 +659,13 @@ export function paintBanana(face: FruitFace): HTMLCanvasElement {
     const h = 46;
     const w = 30;
     const path = () => bananaPath(ctx, cx, top, h, w);
-    path();
-    fillOutline(
-      ctx,
-      linear(ctx, cx - w / 2, 0, cx + w / 2, 0, [
-        [0, BANANA.dark],
-        [0.35, BANANA.base],
-        [0.7, BANANA.light],
-        [1, BANANA.dark],
-      ]),
-      BLACK,
-      2,
-    );
+    celFill(ctx, path, BANANA.base, BANANA.dark, '#6a4410', 1.6, w * 0.16);
     clipped(ctx, path, () => {
       ctx.beginPath();
       ctx.moveTo(cx + w * 0.3, top);
       ctx.bezierCurveTo(cx + w * 0.75, top + h * 0.3, cx + w * 0.6, top + h * 0.8, cx + w * 0.1, top + h + 2);
       ctx.lineWidth = 2.6;
-      ctx.strokeStyle = 'rgba(160,100,0,0.35)';
+      ctx.strokeStyle = BANANA.light;
       ctx.stroke();
       // tips
       ellipse(ctx, cx - w * 0.54, top + h * 0.86, 3.2, 3.2);
@@ -856,24 +868,13 @@ export function paintBananaBoss(face: FruitFace): HTMLCanvasElement {
     ellipse(ctx, cx + 4, top + h + 2, 40, 6);
     ctx.fillStyle = 'rgba(30,10,30,0.2)';
     ctx.fill();
-    path();
-    fillOutline(
-      ctx,
-      linear(ctx, cx - w / 2, 0, cx + w / 2, 0, [
-        [0, '#c98507'],
-        [0.32, BANANA.base],
-        [0.68, BANANA.light],
-        [1, '#b87806'],
-      ]),
-      BLACK,
-      3.6,
-    );
+    celFill(ctx, path, BANANA.base, '#c98507', '#5a3a0c', 2.2, w * 0.14);
     clipped(ctx, path, () => {
       ctx.beginPath();
       ctx.moveTo(cx + w * 0.3, top);
       ctx.bezierCurveTo(cx + w * 0.75, top + h * 0.3, cx + w * 0.6, top + h * 0.8, cx + w * 0.1, top + h + 4);
       ctx.lineWidth = 7;
-      ctx.strokeStyle = 'rgba(160,100,0,0.3)';
+      ctx.strokeStyle = BANANA.light;
       ctx.stroke();
       // brown freckles: a seasoned boss banana
       for (let i = 0; i < 9; i++) {
@@ -906,14 +907,18 @@ export function paintBananaBoss(face: FruitFace): HTMLCanvasElement {
     chassis.quadraticCurveTo(110, 108, 112, 118);
     chassis.lineTo(116, 140);
     chassis.closePath();
-    ctx.fillStyle = linear(ctx, 0, 108, 0, 140, [
-      [0, '#ffe066'],
-      [0.5, '#f0b81a'],
-      [1, '#b07a08'],
-    ]);
+    // the chassis in three flat tones: lit top edge, body, shaded underside
+    ctx.fillStyle = '#f0b81a';
     ctx.fill(chassis);
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = BLACK;
+    ctx.save();
+    ctx.clip(chassis);
+    ctx.fillStyle = '#ffe066';
+    ctx.fillRect(0, 106, 120, 8);
+    ctx.fillStyle = '#b07a08';
+    ctx.fillRect(0, 132, 120, 10);
+    ctx.restore();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#5a3a0c';
     ctx.stroke(chassis);
     ctx.fillStyle = '#3a3430';
     ctx.fillRect(22, 118, 26, 14);
@@ -934,13 +939,12 @@ export function paintBananaBoss(face: FruitFace): HTMLCanvasElement {
       ctx.fill();
     }
     // exhaust stack with a cap
-    ctx.fillStyle = linear(ctx, 98, 0, 108, 0, [
-      [0, '#a8a8a0'],
-      [1, '#4a4a46'],
-    ]);
+    ctx.fillStyle = '#6a6a64';
     ctx.fillRect(98, 88, 9, 22);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = BLACK;
+    ctx.fillStyle = '#a8a8a0';
+    ctx.fillRect(98, 88, 3.5, 22);
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#2e2e2a';
     ctx.strokeRect(98, 88, 9, 22);
     ctx.fillStyle = '#2a2a28';
     ctx.fillRect(96, 85, 13, 5);
@@ -989,16 +993,26 @@ export function paintGlove(): HTMLCanvasElement {
     ctx.bezierCurveTo(20, 1, 28, 6, 27.5, 14);
     ctx.bezierCurveTo(27, 22, 20, 25, 12, 24);
     ctx.closePath();
-    fillOutline(
-      ctx,
-      radial(ctx, 12, 9, 1, 22, [
-        [0, '#ff7a66'],
-        [0.5, '#e0262b'],
-        [1, '#86101b'],
-      ]),
-      BLACK,
-      2,
-    );
+    ctx.save();
+    ctx.fillStyle = '#a8161f';
+    ctx.fill();
+    ctx.clip();
+    ellipse(ctx, 12, 11, 14, 11);
+    ctx.fillStyle = '#e0262b';
+    ctx.fill();
+    ellipse(ctx, 11, 8, 7, 3.5, -0.3);
+    ctx.fillStyle = '#ff7a66';
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(6, 22);
+    ctx.bezierCurveTo(1, 18, 1, 6, 10, 3.5);
+    ctx.bezierCurveTo(20, 1, 28, 6, 27.5, 14);
+    ctx.bezierCurveTo(27, 22, 20, 25, 12, 24);
+    ctx.closePath();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#5a0a14';
+    ctx.stroke();
     ellipse(ctx, 8, 14, 4.5, 6, 0.3);
     fillOutline(ctx, '#e0262b', BLACK, 1.4);
     roundRect(ctx, 3, 20, 13, 6.5, 2);
@@ -1011,15 +1025,18 @@ export function paintGlove(): HTMLCanvasElement {
 export function paintBigFist(color: string, dark: string): HTMLCanvasElement {
   return paintWorld(24, 24, (ctx) => {
     ellipse(ctx, 12, 12, 9.5, 9);
-    fillOutline(
-      ctx,
-      radial(ctx, 9, 8, 1, 13, [
-        [0, color],
-        [1, dark],
-      ]),
-      BLACK,
-      2.2,
-    );
+    ctx.save();
+    ctx.fillStyle = dark;
+    ctx.fill();
+    ctx.clip();
+    ellipse(ctx, 10.5, 10.5, 9, 8.4);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+    ellipse(ctx, 12, 12, 9.5, 9);
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = BLACK;
+    ctx.stroke();
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
       ctx.moveTo(8 + i * 4, 5.5);
@@ -1048,18 +1065,26 @@ export function paintStars(): HTMLCanvasElement {
 const GRAPE = { light: '#e2c4ff', base: '#9a5ae0', dark: '#3e1470' };
 
 function grapeBall(ctx: Ctx, x: number, y: number, r: number, k = 1): void {
+  // flat cel tones: shade, body toward the light, a lit cap, a crisp glint; thin violet ink
   ellipse(ctx, x, y, r, r);
-  fillOutline(
-    ctx,
-    radial(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [
-      [0, GRAPE.light],
-      [0.45, GRAPE.base],
-      [1, GRAPE.dark],
-    ]),
-    BLACK,
-    1.6 * k,
-  );
-  gloss(ctx, x - r * 0.38, y - r * 0.45, r * 0.3, r * 0.17, -0.6, 0.75);
+  ctx.save();
+  ctx.fillStyle = GRAPE.dark;
+  ctx.fill();
+  ctx.clip();
+  ellipse(ctx, x - r * 0.14, y - r * 0.16, r * 0.9, r * 0.88);
+  ctx.fillStyle = GRAPE.base;
+  ctx.fill();
+  ellipse(ctx, x - r * 0.34, y - r * 0.38, r * 0.46, r * 0.36, -0.5);
+  ctx.fillStyle = GRAPE.light;
+  ctx.fill();
+  ctx.restore();
+  ellipse(ctx, x, y, r, r);
+  ctx.lineWidth = 1.1 * k;
+  ctx.strokeStyle = '#2a1440';
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ellipse(ctx, x - r * 0.42, y - r * 0.44, r * 0.2, r * 0.12, -0.6);
+  ctx.fill();
 }
 
 function grapeTop(ctx: Ctx, x: number, y: number, k: number): void {
