@@ -620,6 +620,25 @@ export class LevelView {
     // rocks
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'rock' || c.ghost) return;
+      // in the factory a shelf hanging in the air is built, not grown: a riveted steel girder deck
+      if (c.y > 10 && factory && rockPal) {
+        const top = c.y + c.h;
+        const slab = new THREE.Mesh(
+          earthGeometry(
+            [
+              [c.x, top],
+              [c.x + c.w, top],
+            ],
+            0,
+            24,
+            c.y,
+          ),
+          factoryMaterial(rockPal, level.seed + i * 17, { shadow: look.shadow, shadowAmt: 0.45, girder: Math.min(c.h, 160), deckY: top }),
+        );
+        slab.position.z = 0.8;
+        g.add(slab);
+        return;
+      }
       // a rock hanging above the ground is a cave roof or overhang, drawn with a craggy underside
       if (c.y > 10 && painted) {
         const oh = canvasTexture(paintedOverhang(t.id, c.w, c.h, level.seed + i * 31));
