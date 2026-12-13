@@ -2,6 +2,7 @@
 // sticky sugar orbs. Soft shapes, glowing pastel light and the shared fruit faces.
 import { ellipse, fillOutline, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
+import { blob, cel, ellipsePath, glint, type Tones } from './cel';
 
 /** A soft round puff of candy floss: overlapping lit blobs with a bright rim. */
 function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, light: string, base: string, dark: string, seed: number): void {
@@ -81,148 +82,157 @@ export function paintFloss(face: FruitFace): HTMLCanvasElement {
 
 /** Sir Floofalot. Canvas 164 x 168, feet line at y = 160: a great knight of candy floss. */
 export function paintFloofBoss(face: FruitFace): HTMLCanvasElement {
-  // Sir Floofalot, after the bosses sheet: a knight in pink candy plate, an open-faced helm with a
-  // plume of cotton candy, and a spiral candy lance held upright at his front (art faces left)
-  const PLATE = { light: '#ffe4f2', base: '#f4a6cc', dark: '#a8508a' };
-  const plate = (path: Path2D, x0: number, x1: number, line = 2.4) => {
-    ctx0!.fillStyle = linear(ctx0!, x0, 0, x1, 0, [
-      [0, PLATE.light],
-      [0.45, PLATE.base],
-      [1, PLATE.dark],
-    ]);
-    ctx0!.fill(path);
-    ctx0!.lineWidth = line;
-    ctx0!.strokeStyle = '#3a1030';
-    ctx0!.stroke(path);
-  };
-  let ctx0: Ctx | null = null;
+  // Sir Floofalot, after the fight mockup: a knight in soft pink candy plate, cel-shaded in flat
+  // tones with a thin plum ink. A rounded helm with its grilled visor raised over a cross face, a
+  // great curling plume of cotton candy, layered pauldrons, segmented arms in gauntlets (one
+  // gripping the striped candy lance, levelled forward), a barrel breastplate under a gold belt.
+  // Art faces left; his arms are part of him, so the boss rig shows no loose fists.
+  const INK = '#5a2048';
+  const PLATE: Tones = { light: '#ffe2f0', mid: '#f4a8cc', dark: '#c4709e', ink: INK };
+  const PLATE_D: Tones = { light: '#f8c4de', mid: '#e090b8', dark: '#a85488', ink: INK };
+  const GOLD: Tones = { light: '#fff0a8', mid: '#f0c048', dark: '#b07c24', ink: '#6a4214' };
+  const SKIN: Tones = { light: '#fff0e4', mid: '#ffdcc8', dark: '#e8b09c', ink: '#7a4a40' };
+  const LANCE: Tones = { light: '#ffffff', mid: '#fff0f6', dark: '#f0c8dc', ink: INK };
+  const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.24, light: 0.16, line, texture: 0.35 });
   return paintWorld(164, 168, (ctx) => {
-    ctx0 = ctx;
-    ellipse(ctx, 86, 162, 56, 7);
-    ctx.fillStyle = 'rgba(40,10,50,0.22)';
+    ellipse(ctx, 88, 162, 54, 7);
+    ctx.fillStyle = 'rgba(60,20,70,0.24)';
     ctx.fill();
-    // legs: greaves and pointed sabatons
-    for (const lx of [72, 104]) {
-      const g = new Path2D();
-      g.roundRect(lx - 11, 120, 22, 34, 6);
-      plate(g, lx - 11, lx + 11);
-      const kn = new Path2D();
-      kn.ellipse(lx, 128, 9, 6, 0, 0, Math.PI * 2);
-      plate(kn, lx - 9, lx + 9, 1.8);
-      const sab = new Path2D();
-      sab.moveTo(lx + 12, 162);
-      sab.lineTo(lx + 12, 152);
-      sab.lineTo(lx - 8, 151);
-      sab.quadraticCurveTo(lx - 22, 154, lx - 24, 162);
-      sab.closePath();
-      plate(sab, lx - 24, lx + 12, 2);
+    // ---- the far arm, bent back with an open gauntlet (behind the body)
+    form(ctx, blob([[118, 78], [134, 82], [140, 100], [132, 108], [120, 96]]), 128, 92, 30, PLATE_D);
+    form(ctx, ellipsePath(140, 110, 9, 8), 140, 110, 18, PLATE_D, 1.4);
+    // ---- legs: greaves, knee cops and pointed sabatons, the near leg striding forward
+    for (const [lx, fwd] of [[104, 0], [74, -6]] as [number, number][]) {
+      const t = lx > 90 ? PLATE_D : PLATE;
+      form(ctx, blob([[lx - 11, 118], [lx + 11, 118], [lx + 10 + fwd * 0.3, 150], [lx - 10 + fwd * 0.3, 150]]), lx, 134, 24, t);
+      form(ctx, ellipsePath(lx + fwd * 0.2, 126, 10, 7), lx, 126, 18, t, 1.4);
+      form(ctx, blob([[lx + 12 + fwd, 160], [lx + 12 + fwd, 149], [lx - 8 + fwd, 148], [lx - 20 + fwd, 153], [lx - 26 + fwd, 161]]), lx, 155, 22, t, 1.5);
     }
-    // tassets: a skirt of overlapping plates
-    for (let k = 0; k < 4; k++) {
-      const t = new Path2D();
-      t.roundRect(58 + k * 15, 104, 18, 22, [2, 2, 8, 8]);
-      plate(t, 58 + k * 15, 76 + k * 15, 1.8);
+    // ---- tassets: a skirt of overlapping plates
+    for (let k = 3; k >= 0; k--) {
+      const x0 = 60 + k * 14;
+      form(ctx, blob([[x0, 104], [x0 + 18, 104], [x0 + 17, 122], [x0 + 9, 126], [x0 + 1, 122]]), x0 + 9, 114, 18, k > 1 ? PLATE_D : PLATE, 1.4);
     }
-    // the breastplate, with a ridge down the middle and a gold belt
+    // ---- the barrel breastplate, with a lit ridge down the middle
     const chest = new Path2D();
-    chest.moveTo(56, 70);
-    chest.quadraticCurveTo(86, 60, 116, 70);
-    chest.lineTo(114, 104);
-    chest.quadraticCurveTo(86, 114, 58, 104);
+    chest.moveTo(58, 70);
+    chest.quadraticCurveTo(88, 58, 118, 70);
+    chest.quadraticCurveTo(122, 90, 114, 106);
+    chest.quadraticCurveTo(88, 114, 62, 106);
+    chest.quadraticCurveTo(54, 90, 58, 70);
     chest.closePath();
-    plate(chest, 56, 116, 2.6);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 2;
+    form(ctx, chest, 84, 86, 56, PLATE, 1.8);
+    ctx.save();
+    ctx.clip(chest);
+    ctx.strokeStyle = 'rgba(255,248,252,0.75)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(78, 70);
-    ctx.quadraticCurveTo(74, 88, 78, 104);
+    ctx.moveTo(80, 66);
+    ctx.quadraticCurveTo(76, 86, 80, 108);
     ctx.stroke();
-    ctx.fillStyle = '#f0c040';
-    ctx.fillRect(58, 99, 56, 6);
-    ctx.strokeStyle = '#3a1030';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(58, 99, 56, 6);
-    ctx.fillStyle = '#fff0a0';
-    ctx.fillRect(82, 98, 8, 8);
-    // pauldrons
-    for (const [px, dir] of [
-      [54, -1],
-      [118, 1],
-    ] as [number, number][]) {
-      const pd = new Path2D();
-      pd.ellipse(px, 76, 15, 12, dir * 0.3, 0, Math.PI * 2);
-      plate(pd, px - 15, px + 15);
-      const pd2 = new Path2D();
-      pd2.ellipse(px + dir * 2, 86, 12, 7, dir * 0.3, 0, Math.PI * 2);
-      plate(pd2, px - 12, px + 12, 1.6);
+    ctx.restore();
+    // the gold belt and buckle
+    const belt = new Path2D();
+    belt.moveTo(60, 98);
+    belt.quadraticCurveTo(88, 106, 116, 98);
+    belt.lineTo(116, 105);
+    belt.quadraticCurveTo(88, 113, 60, 105);
+    belt.closePath();
+    form(ctx, belt, 88, 102, 14, GOLD, 1.3);
+    const buckle = new Path2D();
+    buckle.roundRect(82, 99, 12, 10, 2);
+    form(ctx, buckle, 88, 104, 10, GOLD, 1.3);
+    ctx.fillStyle = '#b07c24';
+    ctx.fillRect(86, 102, 4, 4);
+    // ---- pauldrons: two lames each, the far one darker
+    for (const [px, t] of [[118, PLATE_D], [58, PLATE]] as [number, Tones][]) {
+      form(ctx, ellipsePath(px, 74, 17, 13), px, 74, 30, t, 1.6);
+      form(ctx, ellipsePath(px + (px > 88 ? 1 : -1), 86, 13, 7), px, 86, 20, t, 1.3);
     }
-    // the helm: a rounded bascinet with an open face, cheek guards and a rivet band
+    // ---- the helm: rounded bascinet, open face, the visor raised as a grilled brow
     const helm = new Path2D();
-    helm.moveTo(54, 70);
-    helm.bezierCurveTo(50, 16, 122, 16, 118, 70);
+    helm.moveTo(56, 72);
+    helm.bezierCurveTo(48, 12, 124, 12, 118, 72);
+    helm.quadraticCurveTo(88, 78, 56, 72);
     helm.closePath();
-    plate(helm, 54, 118, 2.8);
+    form(ctx, helm, 86, 46, 64, PLATE, 2);
     const opening = new Path2D();
-    opening.moveTo(62, 66);
-    opening.bezierCurveTo(60, 36, 104, 34, 104, 64);
-    opening.quadraticCurveTo(84, 72, 62, 66);
+    opening.moveTo(62, 68);
+    opening.bezierCurveTo(60, 42, 104, 40, 106, 66);
+    opening.quadraticCurveTo(84, 74, 62, 68);
     opening.closePath();
-    ctx.fillStyle = '#ffe2d0';
-    ctx.fill(opening);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#3a1030';
-    ctx.stroke(opening);
+    form(ctx, opening, 84, 58, 40, SKIN, 1.6);
     ctx.save();
     ctx.clip(opening);
-    paintFace(ctx, { cx: 83, cy: 54, scale: 1.55, face, look: 0.2, mouth: 'grr' });
+    paintFace(ctx, { cx: 83, cy: 58, scale: 1.45, face, look: 0.2, mouth: 'grr' });
     ctx.restore();
-    // brow band with rivets over the face
-    ctx.fillStyle = PLATE.dark;
-    ctx.beginPath();
-    ctx.moveTo(58, 40);
-    ctx.quadraticCurveTo(84, 30, 112, 40);
-    ctx.lineTo(112, 44);
-    ctx.quadraticCurveTo(84, 34, 58, 44);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ffe4f2';
-    for (const rx of [66, 84, 102]) {
+    // the raised visor: a curved band over the brow with breathing slits
+    const visor = new Path2D();
+    visor.moveTo(56, 44);
+    visor.quadraticCurveTo(86, 28, 116, 44);
+    visor.lineTo(114, 52);
+    visor.quadraticCurveTo(86, 38, 58, 52);
+    visor.closePath();
+    form(ctx, visor, 86, 42, 18, PLATE_D, 1.6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {
+      const x = 68 + k * 7;
+      const y = 44 - Math.sin(((x - 56) / 60) * Math.PI) * 6;
       ctx.beginPath();
-      ctx.arc(rx, rx === 84 ? 36 : 39, 1.8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 4);
+      ctx.stroke();
     }
-    // the plume of cotton candy on the crest
-    flossPuff(ctx, 96, 18, 34, 18, '#ffffff', '#ffb0e0', '#c06aa8', 7);
-    // the spiral candy lance, held upright in front
-    const lx = 30;
+    // a rivet each side, where the visor pivots
+    for (const rx of [58, 114]) {
+      form(ctx, ellipsePath(rx, 50, 3, 3), rx, 50, 6, GOLD, 1);
+    }
+    // ---- the plume: a great curl of cotton candy sweeping up and back
+    flossPuff(ctx, 150, 50, 10, 10, '#fff4fa', '#ffc4e6', '#d07ab4', 13);
+    flossPuff(ctx, 142, 30, 15, 13, '#ffffff', '#ffb8e2', '#d07ab4', 11);
+    flossPuff(ctx, 122, 16, 20, 14, '#ffffff', '#ffb8e2', '#d07ab4', 9);
+    flossPuff(ctx, 98, 16, 24, 15, '#ffffff', '#ffb8e2', '#d07ab4', 7);
+    // ---- the near arm, reaching forward to grip the lance
+    form(ctx, blob([[52, 82], [62, 88], [52, 110], [42, 106]]), 52, 96, 26, PLATE);
+    form(ctx, ellipsePath(48, 104, 8, 7), 48, 104, 14, PLATE, 1.3);
+    form(ctx, blob([[44, 104], [54, 110], [40, 122], [32, 116]]), 42, 113, 22, PLATE);
+    // ---- the lance: a striped candy spiral levelled forward and up, a gold vamplate at the grip
+    const gx = 34;
+    const gy = 118;
+    const tipx = 4;
+    const tipy = 18;
+    const ang = Math.atan2(tipy - gy, tipx - gx);
+    const nx = -Math.sin(ang);
+    const ny = Math.cos(ang);
     const lance = new Path2D();
-    lance.moveTo(lx - 10, 132);
-    lance.lineTo(lx, 8);
-    lance.lineTo(lx + 10, 132);
+    lance.moveTo(gx + nx * 9, gy + ny * 9);
+    lance.lineTo(tipx, tipy);
+    lance.lineTo(gx - nx * 9, gy - ny * 9);
     lance.closePath();
-    ctx.fillStyle = '#fff4fa';
-    ctx.fill(lance);
+    form(ctx, lance, (gx + tipx) / 2, (gy + tipy) / 2, 20, LANCE, 1.6);
     ctx.save();
     ctx.clip(lance);
-    ctx.strokeStyle = '#f06aaa';
+    ctx.strokeStyle = '#ee6aa6';
     ctx.lineWidth = 5;
-    for (let y = 0; y < 150; y += 12) {
+    for (let k = 0; k < 11; k++) {
+      const t = k / 10;
+      const cx = gx + (tipx - gx) * t;
+      const cy = gy + (tipy - gy) * t;
       ctx.beginPath();
-      ctx.moveTo(lx - 14, y + 10);
-      ctx.lineTo(lx + 14, y);
+      ctx.moveTo(cx + nx * 12 + Math.cos(ang) * 4, cy + ny * 12 + Math.sin(ang) * 4);
+      ctx.lineTo(cx - nx * 12 - Math.cos(ang) * 4, cy - ny * 12 - Math.sin(ang) * 4);
       ctx.stroke();
     }
     ctx.restore();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#3a1030';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.stroke(lance);
-    // the vamplate (hand guard) and grip
-    ellipse(ctx, lx, 132, 15, 5);
-    fillOutline(ctx, '#f0c040', '#3a1030', 1.8);
-    ctx.fillStyle = '#a8508a';
-    ctx.fillRect(lx - 3, 134, 6, 22);
-    ctx.strokeRect(lx - 3, 134, 6, 22);
-    gloss(ctx, 70, 34, 10, 5, -0.4, 0.5);
+    form(ctx, ellipsePath(gx + 2, gy + 3, 13, 5, ang + Math.PI / 2), gx, gy, 20, GOLD, 1.4);
+    // the gauntlet closed around the grip
+    form(ctx, ellipsePath(gx + 5, gy + 8, 8, 7), gx + 5, gy + 8, 14, PLATE, 1.4);
+    glint(ctx, 70, 30, 6, 3, -0.4, 'rgba(255,255,255,0.7)');
   });
 }
 

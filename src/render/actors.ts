@@ -1111,7 +1111,8 @@ class BossView {
     this.pivot.add(this.body, this.flash);
     // (the banana boss swings grey robot fists, as on the bosses sheet)
     const fistTex = b.kind === 'banana' ? cache.get('fist-robot', () => F.paintBigFist('#a8a8a4', '#55524e')) : cache.get(`fist-${b.kind}`, () => F.paintBigFist(art.fist[0], art.fist[1]));
-    for (const side of b.kind === 'shark' ? [] : [-1, 1]) {
+    // (Sir Floofalot's arms are painted on him, in gauntlets, as in the fight mockup: no loose fists)
+    for (const side of b.kind === 'shark' || b.kind === 'floof' ? [] : [-1, 1]) {
       // (the triplets have small hands, one each side of the row)
       const fs = b.look === 'triplets' ? 13 : 26;
       const f = new Sprite2D(fistTex, b.kind === 'banana' ? 30 : fs, b.kind === 'banana' ? 28 : fs);
