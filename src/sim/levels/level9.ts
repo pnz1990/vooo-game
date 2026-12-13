@@ -154,7 +154,7 @@ export function level9() {
   trail(36400, 37700, 6, 60);
   b.sign(37800, 'boss', 0);
   b.arena(38400, 39800);
-  b.boss({ kind: 'shark', name: 'Abyssal Great White Shark', x: 39300, hp: 6, speedScale: 1 });
+  b.boss({ kind: 'shark', name: 'Abyssal Great White Shark', x: 39300, hp: 7, speedScale: 1.15 });
   b.goal(40300, 0);
   void [lid, reef, trenchWall];
 

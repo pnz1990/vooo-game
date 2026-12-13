@@ -138,18 +138,21 @@ export function moveBody(
           const rise = topAt(c, front) - body.y;
           if (rise <= STEP_UP + Math.abs(sx)) {
             // stepping onto a lip the body's middle has not reached yet: up onto it now
+            // (unless that would push the head into a ceiling: then the lip is a wall)
             const mid = body.x + body.w / 2;
-            if (rise > 0 && (mid < c.x || mid > c.x + c.w)) body.y += rise;
-            continue;
+            if (rise > 0 && (mid < c.x || mid > c.x + c.w)) {
+              if (headroom(near, c, body, rise)) {
+                body.y += rise;
+                continue;
+              }
+            } else continue;
           }
         }
-        if (sx > 0) {
-          body.x = c.x - body.w;
-          res.hitRight = true;
-        } else {
-          body.x = c.x + c.w;
-          res.hitLeft = true;
-        }
+        // (a slope's box is not solid all through: never throw the body to its far end, just stop it)
+        const snap = sx > 0 ? c.x - body.w : c.x + c.w;
+        body.x = c.slope && Math.abs(snap - (body.x - sx)) > Math.abs(sx) + 1 ? body.x - sx : snap;
+        if (sx > 0) res.hitRight = true;
+        else res.hitLeft = true;
       }
     }
     // ---- Y axis
@@ -242,6 +245,18 @@ export function solidOverlap(r: Rect, c: Collider): boolean {
   if (!overlaps(r, c)) return false;
   if (!c.slope) return true;
   return r.y < Math.max(topAt(c, r.x), topAt(c, r.x + r.w)) - 0.5;
+}
+
+/** Is there room over the body's head to rise by `rise` (nothing solid there but `except`)? */
+function headroom(near: Collider[], except: Collider, body: Rect, rise: number): boolean {
+  const strip = { x: body.x, y: body.y + body.h, w: body.w, h: rise };
+  for (const c of near) {
+    if (c === except || c.oneway) continue;
+    // a ceiling: a solid block, or the underside of a floating land (its solid part only: the air
+    // over a neighbouring slope's surface is not a ceiling)
+    if ((!c.slope || c.floating) && solidOverlap(strip, c)) return false;
+  }
+  return true;
 }
 
 function blocked(near: Collider[], body: Rect, shift: number): boolean {

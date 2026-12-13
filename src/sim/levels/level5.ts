@@ -263,7 +263,7 @@ export function level5() {
   roll(50500, 0, 0, 1);
   b.sign(48600, 'boss');
   b.arena(49000, 50000);
-  b.boss({ kind: 'grape', name: 'Grapezilla', x: 49700, hp: 6, speedScale: 1 });
+  b.boss({ kind: 'grape', name: 'Grapezilla', x: 49700, hp: 6, speedScale: 1.05 });
   b.goal(50250);
 
   // ------------------------------------------------------------------ the solver's way

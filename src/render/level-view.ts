@@ -10,12 +10,18 @@ import {
   paintChainMount,
   paintSwitch,
   paintTangle,
+  paintWeb,
+  paintBrazier,
+  paintFlame,
+  paintHeavyStone,
+  paintHeavyPlate,
   paintUpdraftFlower,
   paintPipeMouth,
   paintFloorVent,
   steelShutter,
 } from './art/features';
 import { GATE_SINK_TIME } from '../sim/features';
+import { BRAZIER, WEB_BURN_TIME } from '../sim/temple';
 import { paintSeaClouds, paintSurface, paintSurfaceSky } from './art/sea';
 import { splitRuns } from './polyline';
 import { earthGeometry, factoryMaterial, ribbonGeometry, rockMaterial, type RockPalette } from './rock';
@@ -167,6 +173,9 @@ export class LevelView {
   private crumbles: { s: Sprite2D; cracked: Sprite2D; def: { x: number; y: number; w: number; h: number } }[] = [];
   private cushions = new Map<number, { s: Sprite2D; t: number }>();
   private switchViews: { s: Sprite2D; on: THREE.Texture; glow: Sprite2D }[] = [];
+  private webViews: Sprite2D[] = [];
+  private flames: { s: Sprite2D; glow: Sprite2D; x: number; y: number }[] = [];
+  private stoneViews: Sprite2D[] = [];
   private tangleViews: Sprite2D[] = [];
   private gateViews: { s: Sprite2D; y: number; h: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number }[] }[] = [];
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
@@ -743,14 +752,16 @@ export class LevelView {
     const rune = t.id === 'meadow';
     const swOn = rune ? this.cache.get('rune-on', () => paintRuneSeal(true)) : this.cache.get('switch-on', () => paintSwitch(true));
     const swOff = rune ? this.cache.get('rune-off', () => paintRuneSeal(false)) : this.cache.get('switch-off', () => paintSwitch(false));
+    const heavyOn = this.cache.get('heavy-on', () => paintHeavyPlate(true));
+    const heavyOff = this.cache.get('heavy-off', () => paintHeavyPlate(false));
     level.switches.forEach((d) => {
-      const s = new Sprite2D(swOff, 76, 30, { pivot: [0.5, 1 - 26 / 30] });
+      const s = new Sprite2D(d.heavy ? heavyOff : swOff, 76, 30, { pivot: [0.5, 1 - 26 / 30] });
       s.position.set(d.x, d.y, 1.2);
       const glow = new Sprite2D(this.glowTex, 120, 60, { additive: true, color: new THREE.Color('#8ff0d8') });
       glow.position.set(d.x, d.y + 8, 1.15);
       glow.opacity = 0;
       g.add(glow, s);
-      this.switchViews.push({ s, on: swOn, glow });
+      this.switchViews.push({ s, on: d.heavy ? heavyOn : swOn, glow });
     });
     const socketTex = this.cache.get('seal-socket', () => {
       const c = document.createElement('canvas');
@@ -769,6 +780,30 @@ export class LevelView {
       x.fill();
       return c;
     });
+    // temple pieces: webs, braziers and their flames, heavy stones
+    for (const d of level.webs ?? []) {
+      const s = new Sprite2D(canvasTexture(paintWeb(d.w, d.h)), d.w + 40, d.h + 12, { pivot: [0.5, 6 / (d.h + 12)] });
+      s.position.set(d.x + d.w / 2, d.y, -0.16);
+      g.add(s);
+      this.webViews.push(s);
+    }
+    const volcanic = t.id === 'ridge';
+    const flameTex = this.cache.get('flame', paintFlame);
+    for (const d of level.braziers ?? []) {
+      const s = new Sprite2D(this.cache.get(volcanic ? 'brazier-v' : 'brazier', () => paintBrazier(volcanic)), 72, 90, { pivot: [0.5, 2 / 90] });
+      s.position.set(d.x, d.y, 1.1);
+      const flame = new Sprite2D(flameTex, 40, 56, { pivot: [0.5, 0] });
+      flame.position.set(d.x, d.y + BRAZIER.h - 30, 1.12);
+      const glow = new Sprite2D(this.glowTex, 220, 220, { additive: true, color: new THREE.Color('#ffa040') });
+      glow.position.set(d.x, d.y + BRAZIER.h, 1.0);
+      g.add(glow, s, flame);
+      this.flames.push({ s: flame, glow, x: d.x, y: d.y });
+    }
+    for (const _ of level.stones ?? []) {
+      const s = new Sprite2D(this.cache.get(volcanic ? 'stone-v' : 'stone', () => paintHeavyStone(volcanic)), 84, 84, { pivot: [0, 0] });
+      g.add(s);
+      this.stoneViews.push(s);
+    }
     for (const d of level.tangles ?? []) {
       const s = new Sprite2D(canvasTexture(paintTangle(d.w, d.h)), d.w + 24, d.h + 12, { pivot: [0.5, 4 / (d.h + 12)] });
       s.position.set(d.x + d.w / 2, d.y, -0.18);
@@ -1338,6 +1373,28 @@ export class LevelView {
         v.s.material.map = v.on;
         v.glow.opacity = 0.6 + 0.2 * Math.sin(time * 3 + i);
       }
+    });
+    this.webViews.forEach((v, i) => {
+      const t = s.websBurnt[i];
+      v.visible = t < WEB_BURN_TIME;
+      if (t >= 0) {
+        // it catches: scorched orange, shrivelling up and away
+        const u = Math.min(1, t / WEB_BURN_TIME);
+        v.material.color.setRGB(1, 0.6 - 0.4 * u, 0.3 - 0.3 * u);
+        v.opacity = 1 - u;
+        v.scale.set(1 - 0.3 * u, 1 - 0.15 * u, 1);
+      } else v.rotation.z = Math.sin(time * 0.9 + i) * 0.006;
+    });
+    this.flames.forEach((f, i) => {
+      const k = Math.sin(time * 13 + i * 2.3) * 0.5 + Math.sin(time * 21 + i) * 0.5;
+      f.s.scale.set(1 + 0.08 * k, 1 + 0.14 * Math.sin(time * 17 + i * 1.7), 1);
+      f.glow.opacity = 0.5 + 0.08 * k;
+    });
+    this.stoneViews.forEach((v, i) => {
+      const st = s.stones[i];
+      v.position.set(st.x - 4, st.y - 4, 0.6);
+      // a scrape and a shudder while it is pushed
+      v.rotation.z = st.pushing > 0 ? Math.sin(time * 40) * 0.008 : 0;
     });
     this.tangleViews.forEach((v, i) => {
       v.visible = !s.tanglesCut[i];

@@ -17,6 +17,7 @@ export function initFeatures(level: World['level']) {
     stoneGatesT: level.stoneGates.map(() => -1),
     prevDown: false,
     warpCd: 0,
+    tooLightCd: 0,
   };
 }
 
@@ -60,10 +61,17 @@ export function updateFeatures(w: World, down: boolean): void {
   const p = s.player;
   for (let i = 0; i < s.stoneGatesT.length; i++) if (s.stoneGatesT[i] >= 0) s.stoneGatesT[i] += DT;
   if (s.warpCd > 0) s.warpCd--;
+  if (s.tooLightCd > 0 && !(p.grounded && w.level.switches.some((d) => d.heavy && p.ground?.id === d.id))) s.tooLightCd -= DT;
   if (p.mode === 'play') {
     // seed switches: landing on one presses it
     w.level.switches.forEach((d, i) => {
       if (s.switchesOn[i] || !p.grounded || p.ground?.id !== d.id) return;
+      if (d.heavy) {
+        // too stiff for Vooo: say so when he lands on it
+        if (s.tooLightCd <= 0) w.emit({ t: 'tooLight', x: d.x, y: d.y });
+        s.tooLightCd = 1;
+        return;
+      }
       s.switchesOn[i] = true;
       p.y -= SWITCH_H * 0.7;
       w.emit({ t: 'switch', id: d.id, x: d.x, y: d.y });

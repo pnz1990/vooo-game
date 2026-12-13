@@ -84,7 +84,10 @@ export const STORY: Record<number, LevelStory> = {
   },
   2: {
     intro: [{ who: 'pip', text: 'Strawblaze Volcano! It has never been this angry. The Hush is stirring up the fire.' }],
-    before: [{ who: 'strawberry', name: TRIPLETS, text: 'Faster! Faster! If we stop running, we will forget!', mood: 'angry' }],
+    before: [
+      { who: 'strawberry', name: TRIPLETS, text: 'Faster! Faster! If we stop running, we will forget!', mood: 'angry' },
+      { who: 'pip', text: 'They spit seeds! Jump them, or hold up the Acorn Shield and send them straight back.' },
+    ],
     after: [
       { who: 'strawberry', name: TRIPLETS, text: 'We remember! The fastest berries in the world. Sorry we kicked so much.', mood: 'happy' },
       { who: 'strawberry', name: TRIPLETS, text: 'The grey wind went up into the sky, toward the cherry blossoms.' },
@@ -95,7 +98,10 @@ export const STORY: Record<number, LevelStory> = {
       { who: 'pip', text: 'Cherry Sky! The king lives at the top of the great tree.' },
       { who: 'pip', text: 'I can feel a treasure chest somewhere up here. Something that can reach far away.' },
     ],
-    before: [{ who: 'cherry', text: 'My crown! The wind took my crown, and my name with it. Who are YOU?', mood: 'angry' }],
+    before: [
+      { who: 'cherry', text: 'My crown! The wind took my crown, and my name with it. Who are YOU?', mood: 'angry' },
+      { who: 'pip', text: 'That crown guards him from bops. A pebble from the slingshot will knock it right off!' },
+    ],
     after: [
       { who: 'cherry', text: 'Pitt! I am Cherry King Pitt. Thank you, small hero.', mood: 'happy' },
       { who: 'cherry', text: 'The Hush blew east, over the factory chimneys. Nobody has seen the workers since.' },
@@ -103,7 +109,10 @@ export const STORY: Record<number, LevelStory> = {
   },
   4: {
     intro: [{ who: 'pip', text: 'The belts are running, but nobody is at the wheel. Seals and fuses everywhere. Look for switches.' }],
-    before: [{ who: 'banana', text: 'PRODUCTION MUST CONTINUE. INTRUDER DETECTED. INTRUDER WILL BE PACKED.', mood: 'angry' }],
+    before: [
+      { who: 'banana', text: 'PRODUCTION MUST CONTINUE. INTRUDER DETECTED. INTRUDER WILL BE PACKED.', mood: 'angry' },
+      { who: 'pip', text: 'His peel is like armour. Get close and split it with the Thorn Sword, then bop him!' },
+    ],
     after: [
       { who: 'banana', text: 'Oh. I used to bake banana bread for the whole island. I forgot that.', mood: 'happy' },
       { who: 'banana', text: 'The Hush went down into the jungle. The old temple shut itself tight.' },

@@ -112,7 +112,8 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
 
 1. Fix what feels broken: unreachable platforms (done: tests/unit/reach.test.ts checks every
    prize), long empty corridors (done: squeezed with b.squeeze, tests/unit/pace.test.ts), cavern
-   frame rate (to measure once the machine is quiet).
+   frame rate (done: the rock shader only works out what can show at each depth, about 40%
+   faster cave frames, pixel-identical).
 2. Story and dialogue system (done): speech panel with portraits (src/game/dialogue.ts), the
    script (src/game/story.ts), Pip flying with Vooo and leaning toward secrets, guardian lines
    before and after each fight, intro and outro beats for every level, each scene once per save.
@@ -122,8 +123,16 @@ Each step is built, tested (unit, tapes, e2e), pushed and live before the next.
    in by tangles under a stone lid, waits beside the path in every level from 4 on).
    Note: tapes are recorded from a fresh adventure with no items, so a level's main path may
    only need an item found earlier *in that same level*; later uses go on optional paths.
-4. Temple puzzles, level by level: carried embers and webs (1), pushed stones on switches (2),
-   eye switches (3), levers and plates (4), four flames (5), notes and sliding blocks (6), the trail
-   and the hen (7), carried weights and valves (8), true sight (9).
-5. Distinct guardians and the difficulty curve, with tests for each boss's pattern.
+4. Temple puzzles, level by level: carried embers and webs (1, done: a brazier at the foot of
+   the Hollow Hill, webs across its cave and the passage inside; src/sim/temple.ts), pushed stones
+   on switches (2, done: the cinder cellar's seal is a heavy plate only the stone in its groove
+   presses), eye switches (3), levers and plates (4), four flames (5), notes and sliding blocks
+   (6), the trail and the hen (7, the hen done: a round hen on a crag by the cable car glides Vooo
+   out to a heart chest no jump reaches; src/sim/hen.ts), carried weights and valves (8), true
+   sight (9). Tests: tests/unit/temple.test.ts, tests/unit/hen.test.ts.
+5. Distinct guardians and the difficulty curve (done for the first four, tests/unit/guardians.test.ts):
+   hits climb 3, 4, 4, 5, 6, 6, 6, 7 through the adventure; the Triplets spit seed volleys the
+   Acorn Shield turns back into them; the Cherry King's crown turns bops until a pebble knocks it
+   off; Bannamageddon's peel turns bops until the Thorn Sword splits it. Pip says how before each
+   fight, and a hint shows the first time a bop glances off.
 6. A full play-through of all ten levels by the bot, then the polish pass on everything new.

@@ -173,7 +173,7 @@ export function level8() {
   b.checkpoint(39300, 0);
   b.sign(39800, 'boss', 0);
   b.arena(40200, 41400);
-  b.boss({ kind: 'sponge', name: 'King Neptune Sponge', x: 40900, hp: 6, speedScale: 1 });
+  b.boss({ kind: 'sponge', name: 'King Neptune Sponge', x: 40900, hp: 6, speedScale: 1.1 });
   b.goal(41800, 0);
 
   // ------------------------------------------------------------------ the solver's way

@@ -11,7 +11,9 @@ import * as D from './art/deep';
 import { paintPipSprite } from './art/portraits';
 import { PUFFER } from '../sim/enemies/sea';
 import { jellyPulse } from '../sim/enemies/deep';
-import { paintBarrel, paintBomb, paintBubble, paintGlow, paintItem, paintMissile, paintPeel, paintShadow, paintThornSword } from './art/props';
+import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword } from './art/props';
+import { HEN } from '../sim/hen';
+import { paintFlame } from './art/features';
 import { paintWorld } from './paint';
 import { SWORD } from '../sim/items';
 import { makeCanvas, radial } from './paint';
@@ -100,6 +102,10 @@ export class HeroView {
   private shieldUp = 0;
   /** the Thorn Sword: on his back, swung in an arc on Action, with a swoosh */
   private sword!: Sprite2D;
+  /** the ember Vooo carries from a brazier: a stick with a flame, held up in front */
+  private torch = new THREE.Group();
+  private torchFlame!: Sprite2D;
+  private torchGlow!: Sprite2D;
   private swoosh!: Sprite2D;
   private blockT = 0;
   private head: Sprite2D;
@@ -174,7 +180,35 @@ export class HeroView {
     this.sword.visible = false;
     this.swoosh = new Sprite2D(cache.get('sword-swoosh', paintSwoosh), 104, 104, { additive: true });
     this.swoosh.visible = false;
-    this.parts.add(this.sword, this.armB.root, this.legB.root, this.legF.root, this.shield, this.torso, this.head, this.armF.root, this.anchor, this.swoosh);
+    const stick = new Sprite2D(
+      cache.get('torch-stick', () =>
+        paintWorld(10, 40, (ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(3, 38);
+          ctx.lineTo(4, 4);
+          ctx.lineTo(7, 4);
+          ctx.lineTo(7, 38);
+          ctx.closePath();
+          ctx.fillStyle = '#8a5a3a';
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#2a1a2a';
+          ctx.stroke();
+          ctx.fillStyle = '#3a1a1a';
+          ctx.fillRect(3, 2, 5, 6);
+        }),
+      ),
+      7,
+      28,
+      { pivot: [0.5, 0] },
+    );
+    this.torchFlame = new Sprite2D(cache.get('flame', paintFlame), 30, 40, { pivot: [0.5, 0.05] });
+    this.torchFlame.position.set(0, 26, 0.01);
+    this.torchGlow = new Sprite2D(cache.get('glow', paintGlow), 150, 150, { additive: true, color: new THREE.Color('#ffa040') });
+    this.torchGlow.position.set(0, 36, -0.05);
+    this.torch.add(this.torchGlow, stick, this.torchFlame);
+    this.torch.visible = false;
+    this.parts.add(this.sword, this.armB.root, this.legB.root, this.legF.root, this.shield, this.torso, this.head, this.armF.root, this.anchor, this.swoosh, this.torch);
     this.parts.position.y = -32;
     this.spin.position.y = 32;
     this.spin.add(this.parts);
@@ -543,6 +577,20 @@ export class HeroView {
       this.sword.position.set(-6, 40, -0.02);
       this.sword.rotation.z = 2.55;
       this.swoosh.visible = false;
+    }
+
+    // ---------------------------------------------------------------- a carried ember
+    const ember = this.death ? 0 : world.s.ember;
+    this.torch.visible = ember > 0;
+    if (ember > 0) {
+      // held up in his front hand; in its last seconds it gutters
+      const low = ember < 3 ? 0.55 + 0.45 * Math.abs(Math.sin(time * 9)) : 1;
+      this.torch.position.set(13, 30, 0.065);
+      this.torch.rotation.z = -0.25 + Math.sin(time * 5) * 0.05;
+      const k = Math.sin(time * 19) * 0.5 + Math.sin(time * 31) * 0.5;
+      this.torchFlame.scale.set((0.9 + 0.1 * k) * low, (1 + 0.16 * Math.sin(time * 23)) * low, 1);
+      this.torchGlow.opacity = 0.55 * low;
+      if (Math.random() < dt * 14) fx.sparkle(p.x + p.w / 2 + p.facing * 14 + (Math.random() - 0.5) * 8, p.y + 32 + 30, Math.random() < 0.5 ? '#ffb040' : '#ff7a2a');
     }
 
     // ---------------------------------------------------------------- invulnerability blink
@@ -1009,6 +1057,8 @@ class BossView {
   private faces = new Map<F.FruitFace, THREE.Texture>();
   private fists: Sprite2D[] = [];
   private crown?: Sprite2D;
+  /** Bannamageddon's peel, split open by the Thorn Sword */
+  private flaps: Sprite2D[] = [];
   private stars: Sprite2D;
   readonly shadow: Sprite2D;
   private sx = new Spring();
@@ -1041,6 +1091,16 @@ class BossView {
       if (side < 0) f.scale.x = -1;
       this.fists.push(f);
       this.pivot.add(f);
+    }
+    if (b.kind === 'banana') {
+      this.flaps = [-1, 1].map((side) => {
+        const f = new Sprite2D(cache.get('peel-flap', paintPeelFlap), 30, 70, { pivot: [0.3, 0] });
+        f.position.set(side * art.w * 0.2, art.h * 0.45, side < 0 ? -0.02 : 0.045);
+        f.scale.x = side;
+        f.visible = false;
+        this.pivot.add(f);
+        return f;
+      });
     }
     if (b.kind === 'strawberry' || b.kind === 'cherry') {
       const leaves = b.kind === 'strawberry' && b.look !== 'triplets' ? new Sprite2D(cache.get('leafcrown-big', () => F.paintLeafCrown(false, true)), 100, 47, { pivot: [0.5, 22 / 34] }) : null;
@@ -1177,10 +1237,19 @@ class BossView {
         rot = Math.sin(time * 40) * 0.03;
       }
     }
+    // its guard knocked away (the crown off, the peel split): dizzy, and glowing for the moment to strike
+    if (b.exposed > 0 && b.mode !== 'dying') face = 'dizzy';
     if (b.hitFlash > 0) face = 'hurt';
+    if (this.crown) this.crown.visible = b.exposed <= 0;
+    this.flaps.forEach((f, i) => {
+      f.visible = b.exposed > 0 && b.mode !== 'dying';
+      // flopped open, flapping as he staggers about
+      f.rotation.z = (i ? -1 : 1) * (0.9 + Math.sin(time * 7 + i) * 0.12);
+    });
     this.body.material.map = this.faces.get(face)!;
     this.flash.material.map = this.body.material.map;
-    this.flash.opacity = b.hitFlash > 0 ? Math.min(1, b.hitFlash * 4) * 0.45 : 0;
+    const glow = b.exposed > 0 && b.mode !== 'dying' ? 0.18 + 0.12 * Math.sin(time * 10) : 0;
+    this.flash.opacity = b.hitFlash > 0 ? Math.min(1, b.hitFlash * 4) * 0.45 : glow;
     // HP-based anger tint: the boss reddens as it gets hurt
     const hurt = 1 - b.hp / b.maxHp;
     this.body.material.color.setRGB(1, 1 - hurt * 0.18, 1 - hurt * 0.22);
@@ -1531,6 +1600,7 @@ export class ActorsView {
   readonly group = new THREE.Group();
   readonly hero: HeroView;
   readonly pip: PipView;
+  private hens: HenView[] = [];
   private enemies = new Map<number, EnemyView>();
   private bosses = new Map<number, BossView>();
   private cameos: CameoView[] = [];
@@ -1550,6 +1620,11 @@ export class ActorsView {
     this.group.add(this.markers, this.hero.shadow, this.hero.cape, this.hero.root, this.hero.bubble);
     this.pip = new PipView(cache);
     this.group.add(this.pip.halo, this.pip.root);
+    for (let i = 0; i < (world.level.hens?.length ?? 0); i++) {
+      const h = new HenView(cache, i);
+      this.hens.push(h);
+      this.group.add(h.root);
+    }
     for (const e of world.s.enemies) {
       const v = new EnemyView(e, cache);
       this.enemies.set(e.id, v);
@@ -1584,6 +1659,7 @@ export class ActorsView {
     const s = world.s;
     this.hero.update(world, ip, dt, time, fx);
     this.pip.update(world, dt, time);
+    for (const h of this.hens) h.update(world, dt, time);
     for (const e of s.enemies) this.enemies.get(e.id)?.update(world, ip, dt, time);
     for (const b of s.bosses) this.bosses.get(b.id)?.update(world, ip, dt, time, fx);
     for (const c of this.cameos) c.update(dt, time, s.player.x);
@@ -1636,4 +1712,40 @@ function paintSwoosh(): HTMLCanvasElement {
       ctx.stroke();
     }
   });
+}
+
+/** The round hen: dozing on her perch, or held up over Vooo's head, flapping hard. */
+class HenView {
+  readonly root = new THREE.Group();
+  private body: Sprite2D;
+  private wings: Sprite2D[];
+  private flap = 0;
+
+  constructor(cache: TextureCache, private readonly i: number) {
+    this.body = new Sprite2D(cache.get('hen', paintHen), 64, 60, { pivot: [0.5, 0] });
+    this.wings = [0, 1].map((k) => {
+      const s = new Sprite2D(cache.get('hen-wing', paintHenWing), 30, 22, { pivot: [0.08, 0.6] });
+      s.position.set(k ? 4 : -2, 30, k ? 0.02 : -0.02);
+      return s;
+    });
+    this.root.add(this.wings[0], this.body, this.wings[1]);
+    this.root.position.z = 4.95;
+  }
+
+  update(world: World, dt: number, time: number): void {
+    const h = world.s.hens[this.i];
+    const p = world.s.player;
+    this.root.visible = !!h && (h.held || h.away <= 0);
+    if (!h || !this.root.visible) return;
+    const held = h.held;
+    this.flap += dt * (held && !p.grounded ? 26 : held ? 8 : 1.5);
+    const beat = Math.sin(this.flap);
+    // on the perch she faces the way she came; held, she faces where Vooo is going
+    const face = held ? p.facing : -1;
+    this.root.scale.set(face, 1, 1);
+    this.root.position.set(h.x + HEN.w / 2, h.y + (held ? 0 : Math.abs(Math.sin(time * 1.6)) * 1.5), 4.95);
+    this.wings[0].rotation.z = held ? 0.5 + beat * 0.8 : 0.1 + beat * 0.05;
+    this.wings[1].rotation.z = held ? 0.3 - beat * 0.8 : -0.1 - beat * 0.05;
+    this.body.rotation.z = held ? Math.sin(this.flap * 0.5) * 0.06 : 0;
+  }
 }

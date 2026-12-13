@@ -206,7 +206,7 @@ export function level6() {
   b.heart(46800, 120);
   b.sign(48100, 'boss');
   b.arena(48500, 49500);
-  b.boss({ kind: 'floof', name: 'Sir Floofalot', x: 49200, hp: 6, speedScale: 1 });
+  b.boss({ kind: 'floof', name: 'Sir Floofalot', x: 49200, hp: 6, speedScale: 1.1 });
   b.goal(49750);
 
   // ------------------------------------------------------------------ the solver's way

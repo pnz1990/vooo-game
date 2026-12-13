@@ -379,6 +379,10 @@ export class Game {
       this.bossIntroShown = false;
       this.regionShown = 0;
       this.laterHinted = false;
+      this.guardHinted = false;
+      this.emberHinted = false;
+      this.heavyHinted = false;
+      this.webHinted = false;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -741,6 +745,21 @@ export class Game {
         case 'bossHit':
           this.sfx('bossHit', { pan: pan(e.x) });
           break;
+        case 'bossGuard':
+          // a stomp glanced off the guardian's guard: say once what will get through it
+          this.sfx('pebbleTink', { pan: pan(e.x) });
+          if (!this.guardHinted) {
+            this.guardHinted = true;
+            this.ui.toast(
+              e.why === 'crown'
+                ? 'His crown guards him! Knock it off with the slingshot (X), then bop him.'
+                : 'That peel is too tough to bop! Split it with the Thorn Sword (X) up close.',
+            );
+          }
+          break;
+        case 'bossExposed':
+          this.sfx(e.on ? 'bellRing' : 'guard', { pan: pan(e.x) });
+          break;
         case 'bossDefeat':
           this.sfx('bossDefeat', { pan: pan(e.x) });
           this.tell(`${this.levelId}:after`, STORY[this.levelId]?.after);
@@ -774,6 +793,39 @@ export class Game {
           break;
         case 'swing':
           this.sfx('swing', { pan: pan(e.x) });
+          break;
+        case 'hen':
+        case 'henHome':
+          this.sfx('cluck', { pan: pan(e.x) });
+          break;
+        case 'emberLit':
+          this.sfx('ignite', { pan: pan(e.x) });
+          if (!this.emberHinted) {
+            this.emberHinted = true;
+            this.ui.toast('Vooo carries a flame! It burns out soon: quick, to the webs.');
+          }
+          break;
+        case 'emberOut':
+          this.sfx('fizzle', { pan: pan(e.x) });
+          break;
+        case 'webBurn':
+          this.sfx('webBurn', { pan: pan(e.x + e.w / 2) });
+          break;
+        case 'stonePush':
+          this.sfx('grind', { pan: pan(e.x) });
+          break;
+        case 'stoneLand':
+          this.sfx('thud', { pan: pan(e.x) });
+          break;
+        case 'stoneHome':
+          this.sfx('respawn', { pan: pan(e.x) });
+          break;
+        case 'tooLight':
+          this.sfx('pebbleTink', { pan: pan(e.x) });
+          if (!this.heavyHinted) {
+            this.heavyHinted = true;
+            this.ui.toast('Vooo is too light to press this plate. Something heavy might do it...');
+          }
           break;
         case 'slash':
           this.sfx(e.what === 'tangle' ? 'briar' : e.what === 'boss' ? 'pebbleTink' : 'slash', { pan: pan(e.x) });
@@ -830,6 +882,10 @@ export class Game {
   private regionShown = 0;
   /** whether this level's "come back with the Wind Boots" hint has been shown */
   private laterHinted = false;
+  private guardHinted = false;
+  private emberHinted = false;
+  private heavyHinted = false;
+  private webHinted = false;
 
   private stepWorld(input: InputFrame): void {
     this.renderer.interp.capture(this.world);
@@ -843,6 +899,15 @@ export class Game {
       if (sign) {
         this.laterHinted = true;
         this.ui.toast('Too high for now! Come back with the Wind Boots for a triple jump.');
+      }
+    }
+    // at a web with no flame: say what will get through it
+    if (!this.webHinted && this.world.s.ember <= 0) {
+      const p = this.world.s.player;
+      const web = this.world.level.webs?.find((d, i) => this.world.s.websBurnt[i] < 0 && Math.abs(d.x + d.w / 2 - (p.x + p.w / 2)) < 90 && p.y < d.y + d.h && p.y + p.h > d.y);
+      if (web) {
+        this.webHinted = true;
+        this.ui.toast('Sticky webs! A flame from a brazier would burn right through them.');
       }
     }
     // entering a new region of the level for the first time: its title card

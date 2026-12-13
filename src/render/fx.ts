@@ -404,6 +404,50 @@ export class Fx {
           for (let i = 0; i < 4; i++) this.sparkle(e.x + (i - 1.5) * 8, e.y + (i % 2) * 8, '#e8ffb0');
         }
         break;
+      case 'bossExposed':
+        if (e.on) {
+          // the guard knocked away: a burst of gold, the moment to strike
+          this.ring(e.x, e.y + 20, '#fff0a0', 130, 0.35, 1.8);
+          for (let i = 0; i < 8; i++) this.sparkle(e.x + (i - 3.5) * 14, e.y + 10 + (i % 3) * 10, '#ffe070');
+        }
+        break;
+      case 'webBurn': {
+        // flames run over the web, then ash drifts down
+        const n = Math.max(4, Math.round((e.w + e.h) / 30));
+        for (let i = 0; i < n; i++) {
+          const fx = e.x + Math.random() * e.w;
+          const fy = e.y + Math.random() * e.h;
+          this.fireball(fx, fy, 14 + Math.random() * 12);
+        }
+        this.debris(e.x + e.w / 2, e.y + e.h / 2, ['#3a3040', '#6a5a60', '#ffb040'], 12, Math.max(e.w, e.h) / 3);
+        break;
+      }
+      case 'emberLit':
+        this.ring(e.x, e.y, '#ffb040', 90, 0.3, 1.8);
+        for (let i = 0; i < 6; i++) this.sparkle(e.x + (i - 2.5) * 8, e.y + 10 + (i % 3) * 8, '#ffb040');
+        break;
+      case 'emberOut':
+        this.puffs(e.x, e.y, 3, 10, '#a8a8b0', 12);
+        break;
+      case 'stoneLand':
+        this.puffs(e.x, e.y, 6, 40, '#d8c8b0', 22);
+        this.addShake(0.15);
+        break;
+      case 'stoneHome':
+        this.puffs(e.x, e.y + 38, 8, 40, '#ffffff', 24);
+        break;
+      case 'stonePush':
+        this.puffs(e.x, e.y + 4, 1, 30, '#d8c8b0', 12);
+        break;
+      case 'hen':
+      case 'henHome':
+        // a puff of loose feathers
+        this.puffs(e.x, e.y + 20, 3, 18, '#fff8ec', 14);
+        for (let i = 0; i < 4; i++) this.sparkle(e.x + (i - 1.5) * 10, e.y + 24 + (i % 2) * 8, '#ffffff');
+        break;
+      case 'bossGuard':
+        this.ring(e.x, e.y, '#ffffff', 60, 0.2, 1.6);
+        break;
       case 'spit':
         this.puffs(e.x, e.y, 2, 6, '#dff8c0', 8);
         break;

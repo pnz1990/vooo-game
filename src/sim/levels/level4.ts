@@ -329,7 +329,7 @@ export function level4() {
   b.sign(45600, 'boss');
 
   b.arena(46000, 46900);
-  b.boss({ kind: 'banana', name: 'Bannamageddon', x: 46600, hp: 10, missiles: true, speedScale: 1 });
+  b.boss({ kind: 'banana', name: 'Bannamageddon', x: 46600, hp: 5, missiles: true, speedScale: 1 });
   b.goal(47150);
 
   // ------------------------------------------------------------------ the solver's way

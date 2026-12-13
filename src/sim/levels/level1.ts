@@ -110,6 +110,11 @@ export function level1() {
   foe(12950, hill, -1, 'pod');
   // the cloud island's seed switch opens the vault deep in the cave below
   b.switchGate(11900, fy(cloudIsland, 11900), 12880, -40, 40, 210);
+  // the cave's mouth is webbed shut, and so is the passage further in: a brazier burns at the foot
+  // of the hill, and an ember carried from it burns through both
+  b.brazier(8700, gy(8700));
+  b.web(8835, gy(8835), 40, 200);
+  b.web(10450, gy(10450), 40, 200);
   // inside: a dark cave with a gated vault at the far end, and a Star Seed in it
   trail(9000, 10200, 8, 30);
   foe(9900, undefined, -1, 'pod');
@@ -281,7 +286,7 @@ export function level1() {
   // boss arena
   b.sign(47500, 'boss');
   b.arena(48000, 48900);
-  b.boss({ kind: 'strawberry', name: 'Jan the Giant Strawberry', x: 48620, hp: 5, speedScale: 0.85 });
+  b.boss({ kind: 'strawberry', name: 'Jan the Giant Strawberry', x: 48620, hp: 3, speedScale: 0.85 });
   b.goal(49150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot

@@ -8,7 +8,8 @@ export type Sfx =
   | 'levelComplete' | 'gameOver' | 'cheat' | 'uiMove' | 'uiSelect' | 'uiBack' | 'pause' | 'saw'
   | 'hurt' | 'fall' | 'checkpoint' | 'heartContainer' | 'bubbleOn' | 'bubblePop' | 'tripleJump' | 'chestOpen'
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
-  | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar';
+  | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
+  | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud';
 
 export interface PlayOpts {
   pan?: number;
@@ -556,6 +557,16 @@ export const RECIPES: Record<Sfx, Recipe> = {
       [88, 95].forEach((m, i) => note(v, 'celesta', m, 0.02 + i * 0.04, 0.25, 0.22, p));
     },
   },
+  cluck: {
+    gain: 0.9, jitter: 0.08, gap: 0.15,
+    play(v, p) {
+      // the round hen: two short, unbothered clucks
+      [0, 0.13].forEach((t, i) => {
+        tone(v, { dur: 0.07, f: (i ? 620 : 560) * p, f1: (i ? 480 : 430) * p, type: 'square', gain: 0.07, a: 0.004, at: t });
+        noise(v, { dur: 0.05, gain: 0.08, type: 'bandpass', f: 1300, a: 0.003, at: t });
+      });
+    },
+  },
   swing: {
     gain: 0.8, jitter: 0.05, gap: 0.08,
     play(v, p) {
@@ -571,6 +582,47 @@ export const RECIPES: Record<Sfx, Recipe> = {
       noise(v, { dur: 0.05, gain: 0.3, type: 'highpass', f: 3000, a: 0.001 });
       tone(v, { dur: 0.08, f: 1400 * p, f1: 700 * p, type: 'triangle', gain: 0.2, a: 0.001 });
       note(v, 'celesta', 93, 0.03, 0.2, 0.2, p);
+    },
+  },
+  ignite: {
+    gain: 0.9, gap: 0.3,
+    play(v, p) {
+      // catching a flame: a soft whoomp and a crackle
+      noise(v, { dur: 0.35, gain: 0.3, type: 'lowpass', f: 900, f1: 2400, a: 0.03 });
+      tone(v, { dur: 0.25, f: 110 * p, f1: 220 * p, type: 'sine', gain: 0.16, a: 0.02 });
+      [0.08, 0.15, 0.24].forEach((t) => noise(v, { dur: 0.02, gain: 0.18, type: 'highpass', f: 3000, a: 0.001, at: t }));
+    },
+  },
+  fizzle: {
+    gain: 0.8, gap: 0.3,
+    play(v) {
+      // an ember going out: a hiss that dies away
+      noise(v, { dur: 0.5, gain: 0.22, type: 'highpass', f: 2600, f1: 5200, a: 0.01 });
+    },
+  },
+  webBurn: {
+    gain: 1, vip: true, rev: 0.25,
+    play(v, p) {
+      // the web goes up: a rushing flare, crackles, and a little chime (the way is open)
+      noise(v, { dur: 0.7, gain: 0.34, type: 'bandpass', f: 900, f1: 2600, a: 0.02 });
+      [0, 0.07, 0.13, 0.22, 0.3, 0.41].forEach((t) => noise(v, { dur: 0.025, gain: 0.22, type: 'highpass', f: 3200, a: 0.001, at: t }));
+      [79, 84, 88].forEach((m, i) => note(v, 'celesta', m, 0.25 + i * 0.07, 0.3, 0.2, p));
+    },
+  },
+  grind: {
+    gain: 0.7, gap: 0.2, jitter: 0.06,
+    play(v, p) {
+      // a heavy stone scraping over stone
+      noise(v, { dur: 0.32, gain: 0.3, type: 'bandpass', f: 320 * p, f1: 260 * p, a: 0.04 });
+      tone(v, { dur: 0.3, f: 55 * p, f1: 50 * p, type: 'sawtooth', gain: 0.05, a: 0.04 });
+    },
+  },
+  thud: {
+    gain: 1, gap: 0.15,
+    play(v, p) {
+      // a heavy stone landing: a deep, dull thump
+      tone(v, { dur: 0.3, f: 90 * p, f1: 40 * p, type: 'sine', gain: 0.45, a: 0.002 });
+      noise(v, { dur: 0.18, gain: 0.3, type: 'lowpass', f: 500, a: 0.002 });
     },
   },
   briar: {

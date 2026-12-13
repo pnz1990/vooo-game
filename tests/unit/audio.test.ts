@@ -14,7 +14,8 @@ const ALL_SFX: Sfx[] = [
   'shockwave', 'explode', 'missile', 'throw', 'gate', 'slip', 'crumble', 'barrelSpawn',
   'levelComplete', 'gameOver', 'cheat', 'uiMove', 'uiSelect', 'uiBack', 'pause', 'saw',
   'hurt', 'fall', 'checkpoint', 'heartContainer', 'bubbleOn', 'bubblePop', 'tripleJump', 'chestOpen', 'itemGet', 'sling', 'pebbleHit', 'pebbleTink', 'bellRing', 'boing', 'spring', 'splash', 'swim',
-  'spit', 'block', 'guard', 'swing', 'slash', 'briar',
+  'spit', 'block', 'guard', 'swing', 'slash', 'briar', 'cluck',
+  'ignite', 'fizzle', 'webBurn', 'grind', 'thud',
 ];
 const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'victory'];
 

@@ -94,9 +94,12 @@ export function level2() {
   foe(6000, lid);
   b.burrows(5420, 400, 5620, 0);
   const gateA = b.gate(9150, 0, 70, 300);
-  b.seal(6180, 0, gateA);
-  trail(5750, 6050, 4);
-  chestAt(5820, { coins: 15 });
+  // the cellar's seal is a heavy plate: Vooo is too light for it, but the stone beside the burrow
+  // is not. Push it along its groove onto the plate.
+  b.heavySeal(6180, 0, gateA);
+  b.stone(5700, 0, 5680, 6180 - 38);
+  trail(5800, 6050, 4, 130);
+  chestAt(5545, { coins: 15 });
   trail(6550, 7000, 4);
   foe(7760);
   trail(7200, 7650, 4);
@@ -243,8 +246,10 @@ export function level2() {
   b.sign(23800, 'raft', 1150);
   lavaPit(25700, 1150);
   flat(26100);
+  // (the two rafts keep time together: the second waits at its west end just as the first reaches
+  // its east end, every crossing, so a hop always connects them however long you watched first)
   b.path(24060, 1160, 24420, 1160, 3.4, 0, 120, 'raft');
-  b.path(24600, 1190, 25000, 1190, 3.6, 1.2, 120, 'raft');
+  b.path(24600, 1190, 25000, 1190, 3.4, 0.5, 120, 'raft');
   b.crumble(25200, 1180, 110);
   b.crumble(25420, 1170, 110);
   roll(26500, 1200, 10, 1);
@@ -394,7 +399,7 @@ export function level2() {
   b.checkpoint(49600, gy(49600));
   b.sign(49800, 'boss');
   b.arena(50000, 50900);
-  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 50620, hp: 5, shockwaves: true, speedScale: 1, look: 'triplets' });
+  b.boss({ kind: 'strawberry', name: 'Speedy Strawberry Triplets', x: 50620, hp: 4, shockwaves: true, speedScale: 1.15, look: 'triplets' });
   b.goal(51150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot
@@ -402,8 +407,8 @@ export function level2() {
   walk(0, 5400);
   to(5420, 400);
   to(5620, 0);
-  walk(5700, 6180);
-  walk(6100, 5620, undefined, 1);
+  walk(5660, 6135);
+  walk(6135, 5620, undefined, 1);
   to(5420, 400, 1);
   walk(5500, 6300, lid, 1);
   walk(6400, 7850, undefined, 1);

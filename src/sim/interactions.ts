@@ -4,6 +4,7 @@ import { DT, PHYS, PLAYER, SCORE } from './constants';
 import { circleRect, overlaps, overlapsShrunk } from './collision';
 import { slicerPhase } from './hazards';
 import { ENEMIES } from './enemies';
+import { BOSSES, damageBoss } from './bosses';
 import type { World } from './world';
 import type { InputFrame, ProjectileState } from './types';
 
@@ -175,25 +176,14 @@ export function interactions(w: World, input: InputFrame): void {
     if (stomp) {
       bounce(w, input, true);
       p.y = Math.max(p.y, b.y + b.h * 0.7);
-      if (b.invuln <= 0 && b.mode !== 'intro') {
-        b.hp--;
-        b.invuln = 0.9;
-        b.hitFlash = 0.35;
-        s.score += SCORE.bossHit;
-        s.hitstop = 6;
-        const away = p.x + p.w / 2 < b.x + b.w / 2 ? 1 : -1;
-        b.vx = away * 200;
-        if (b.hp <= 0) {
-          b.mode = 'dying';
-          b.timer = 1.9;
-          s.score += SCORE.bossDefeat;
-          for (const pr of s.projectiles) if (pr.kind !== 'peel') pr.dead = true;
-          w.emit({ t: 'bossDefeat', id: b.id, x: b.x + b.w / 2, y: b.y + b.h / 2, kind: b.kind });
-        } else {
-          b.mode = 'stun';
-          b.timer = 0.65;
-          w.emit({ t: 'bossHit', id: b.id, hp: b.hp, x: b.x + b.w / 2, y: b.y + b.h });
-        }
+      const guard = BOSSES[b.kind].guarded?.(w, b) ?? null;
+      if (guard && b.mode !== 'intro') {
+        // the stomp glances off its guard: no harm done either way
+        if (b.invuln <= 0) w.emit({ t: 'bossGuard', id: b.id, x: b.x + b.w / 2, y: b.y + b.h, why: guard });
+        b.invuln = Math.max(b.invuln, 0.3);
+        p.invuln = Math.max(p.invuln, 0.3);
+      } else if (b.invuln <= 0 && b.mode !== 'intro') {
+        damageBoss(w, b, p.x + p.w / 2);
         p.invuln = Math.max(p.invuln, 0.3);
       }
     } else if (b.mode !== 'stun' && b.mode !== 'intro' && p.invuln <= 0) {

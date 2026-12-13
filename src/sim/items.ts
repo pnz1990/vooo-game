@@ -4,6 +4,7 @@ import { breakSeals } from './features';
 import { DT, PLAYER, SCORE } from './constants';
 import { overlaps, solidOverlap } from './collision';
 import { popEnemy } from './enemies';
+import { BOSSES } from './bosses';
 import type { World } from './world';
 import type { Abilities, InputFrame, ItemId, Rect } from './types';
 
@@ -165,7 +166,7 @@ export function swordRect(p: { x: number; y: number; w: number; h: number; facin
   return { x: p.facing > 0 ? cx : cx - SWORD.reach, y: p.y - 12, w: SWORD.reach, h: p.h + 34 };
 }
 
-function somethingClose(w: World): boolean {
+export function somethingClose(w: World): boolean {
   const s = w.s;
   const p = s.player;
   const r = swordRect(p);
@@ -200,9 +201,10 @@ export function updateSword(w: World): void {
   }
   for (const b of s.bosses) {
     if (!bossTargetable(b) || !overlaps(r, b) || s.swingT < SWORD.time - 1 / 60) continue;
-    // a guardian's hide turns the blade (each guardian has its own way to be beaten)
+    // a guardian's hide turns the blade, unless the blade is its weak point
     w.emit({ t: 'slash', x: b.x + b.w / 2, y: p.y + p.h / 2, what: 'boss' });
     p.vx = -p.facing * 160;
+    BOSSES[b.kind].struck?.(w, b, 'sword');
   }
 }
 
@@ -232,6 +234,7 @@ export function updatePebbles(w: World): void {
       for (const b of s.bosses) {
         if (!bossTargetable(b) || !overlaps(r, b)) continue;
         w.emit({ t: 'pebbleHit', x: pb.x, y: pb.y, what: 'boss' });
+        BOSSES[b.kind].struck?.(w, b, 'pebble');
         hit = true;
         break;
       }

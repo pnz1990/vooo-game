@@ -11,9 +11,10 @@
 // (for example everybody mid-air over a pit). If the beam still dies out, or stalls, the search
 // restores an earlier checkpoint and retries with a wider beam.
 import { World } from '../../src/sim/world';
-import type { InputFrame, LevelDef, WorldState } from '../../src/sim/types';
+import type { Collider, InputFrame, LevelDef, WorldState } from '../../src/sim/types';
+import { solidOverlap } from '../../src/sim/collision';
 import { MASK, maskToInput } from './tape';
-import { slingTarget } from '../../src/sim/items';
+import { slingTarget, somethingClose } from '../../src/sim/items';
 
 export interface SolveOptions {
   /** Base beam width. */
@@ -27,6 +28,14 @@ export interface SolveOptions {
   bucketWidth?: number;
   /** Prepare the starting world (for probing a stretch of a level mid-way). */
   init?: (w: World) => void;
+  /** Inputs already known good (the start of an old tape): replayed first, kept at the head of the result. */
+  prefix?: readonly number[];
+  /** Probe mode: reaching this x counts as success. */
+  stopAtX?: number;
+  /** Fail fast: give up when the beam dies out at the same frame this many times in a row. */
+  sameSpotLimit?: number;
+  /** Search on this many worker threads (not with `init`, which cannot cross to a thread). */
+  workers?: number;
   /** Give up after this many simulated frames of tape. */
   maxFrames?: number;
   /** Wall clock budget. */
@@ -38,6 +47,8 @@ export interface SolveResult {
   level: number;
   solved: boolean;
   masks: number[];
+  /** on failure: the best path found so far */
+  partial?: number[];
   frames: number;
   ms: number;
   /** Number of macro expansions simulated. */
@@ -50,23 +61,52 @@ export interface SolveResult {
   troubleSpots: string[];
   /** Most common causes of pruned (dead or doomed) branches; on failure only those near the furthest point. */
   deathHotspots: string[];
+  /** Physics glitches seen (a body jumping further in one frame than anything can move): pruned, and reported. */
+  glitches: string[];
 }
 
-interface Trace {
+/** Further than anything moves in one frame, short of a burrow warp: a body thrown through a solid. */
+const GLITCH_STEP = 90;
+
+export interface Trace {
   readonly parent: Trace | null;
   readonly masks: readonly number[];
 }
 
-interface SNode {
+/** What the main loop needs to know of a node's world, wherever that world lives. */
+export interface NodeInfo {
+  x: number;
+  y: number;
+  arena: boolean;
+  hp: number;
+  seals: number;
+  ground: string;
+}
+
+/** A child state from expanding a node: its world, and what the search makes of it. */
+export interface Child<R> {
+  ref: R;
+  ri: number;
+  masks: number[];
+  score: number;
+  bucket: number;
+  key: string;
+  info: NodeInfo;
+}
+
+export interface SNode<R = unknown> {
   /** how far along the guide route (segment index) this node's ancestors had got */
   ri: number;
-  w: World;
+  /** the node's world: a World here, or a handle to one held by a worker thread */
+  ref: R;
   trace: Trace;
   score: number;
   bucket: number;
+  key: string;
+  info: NodeInfo;
 }
 
-const INPUTS: InputFrame[] = Array.from({ length: 32 }, (_, m) => maskToInput(m));
+export const INPUTS: InputFrame[] = Array.from({ length: 32 }, (_, m) => maskToInput(m));
 
 /** Plain-data deep copy; much faster than structuredClone for the world state. */
 function deepCopy<T>(v: T): T {
@@ -118,16 +158,13 @@ function buildMacros(M: number) {
 
 // ------------------------------------------------------------------ solver
 
-export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResult {
-  const baseBeam = opts.beam ?? 80;
-  const maxBeam = opts.maxBeam ?? 640;
+/**
+ * The search itself, for one level: route progress, scoring, merging, and expanding a state by every
+ * macro move. Pure over Worlds, so it runs the same here or inside a worker thread.
+ */
+export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrames' | 'bucketWidth' | 'stopAtX'> = {}) {
   const M = opts.macroFrames ?? 6;
-  const perBucket = opts.perBucket ?? 3;
   const bucketW = opts.bucketWidth ?? 24;
-  const maxFrames = opts.maxFrames ?? 60 * 60 * 4;
-  const timeLimit = opts.timeLimitMs ?? 170_000;
-  const log = opts.log ?? (() => {});
-  const t0 = Date.now();
   const macros = buildMacros(M);
   const hasBosses = level.bosses.length > 0;
   const totalHp = level.bosses.reduce((a, b) => a + b.hp, 0);
@@ -178,6 +215,9 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     return v;
   }
   let lastD = 0;
+  // the nearest point on the route of the stretch progress was measured on
+  let lastPx = 0;
+  let lastPy = 0;
   function progressIn(px: number, py: number, seals: number, i0: number, i1: number, nearFirst = false): number {
     let best = -Infinity;
     let bestNear = -Infinity;
@@ -199,10 +239,16 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       if (v > best) {
         best = v;
         lastSeg = i;
+        if (nearSeg < 0) {
+          lastPx = ax + dx * t;
+          lastPy = ay + dy * t;
+        }
       }
       if (nearFirst && d < 150 && v > bestNear) {
         bestNear = v;
         nearSeg = i;
+        lastPx = ax + dx * t;
+        lastPy = ay + dy * t;
       }
       lastD = Math.min(lastD, d);
     }
@@ -212,6 +258,10 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     }
     // past the end of the route: carry on to the right
     const last = route![route!.length - 1];
+    if (px > last[0] && cum[cum.length - 1] + (px - last[0]) - Math.abs(py - last[1]) * 0.5 > best) {
+      lastPx = px;
+      lastPy = py;
+    }
     if (px > last[0]) best = Math.max(best, cum[cum.length - 1] + (px - last[0]) - Math.abs(py - last[1]) * 0.5);
     return best;
   }
@@ -236,6 +286,34 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     return Math.max(prog, Math.max(a, b) - 60);
   }
 
+  // Off the route behind rock (hopping about under the floating land the route runs over, say) is
+  // no way along it at all, however close: it is a dead end the beam must not settle in.
+  const CUT_OFF = 2500;
+  const cutScratch: Collider[] = [];
+  function solidAt(w: World, x: number, y: number): boolean {
+    const probe = { x: x - 1, y: y - 1, w: 2, h: 2 };
+    cutScratch.length = 0;
+    for (const c of w.collidersNear(probe.x, probe.x + 2, cutScratch)) if (!c.oneway && solidOverlap(probe, c)) return true;
+    return false;
+  }
+  function cutOff(w: World, x: number, y: number): boolean {
+    const d = Math.hypot(lastPx - x, lastPy - y);
+    if (d < 60) return false;
+    // (a little over the feet at both ends: the ground stood on is not in the way)
+    const [tx, ty] = [lastPx, lastPy + 12];
+    // a route drawn as a short cut through a rock corner is no evidence: judge only from clear air
+    if (solidAt(w, tx, ty)) return false;
+    const n = Math.ceil(d / 16);
+    for (let k = 1; k < n; k++) if (solidAt(w, x + ((tx - x) * k) / n, y + 12 + ((ty - y - 12) * k) / n)) return true;
+    return false;
+  }
+  function onRoute(w: World, cx: number, ri: number, warped: boolean, seals: number): number {
+    const p = w.s.player;
+    const prog = progress(cx, p.y, seals, ri, warped);
+    const cut = route && cutOff(w, cx, p.y) ? CUT_OFF : 0;
+    return ride(prog, p, seals, ri) - cut;
+  }
+
   function score(w: World, ri = -1, warped = false): number {
     const s = w.s;
     const p = s.player;
@@ -245,7 +323,16 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     for (const b of s.bells) if (b.rung) rung++;
     // every broken seal (a pressed switch, or a bell that opens gates) opens the way on as well
     const seals = sealsOf(s);
-    const gear = rung * 1200 + seals * 1500 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
+    // a heavy stone counts for more the nearer it is to an unpressed heavy plate in its groove
+    // (else hopping over it to the plate looks just as good as pushing it there)
+    let stoneGap = 0;
+    level.stones?.forEach((d, i) => {
+      const cx = s.stones[i].x + 38;
+      level.switches.forEach((sw, j) => {
+        if (sw.heavy && !s.switchesOn[j] && sw.x >= d.x0 && sw.x <= d.x1 + 76 && Math.abs(p.x - sw.x) < 1500) stoneGap += Math.abs(cx - sw.x);
+      });
+    });
+    const gear = rung * 1200 + seals * 1500 - stoneGap * 3 + (s.abilities.slingshot ? 300 : 0) + (s.abilities.tripleJump ? 300 : 0) + (s.abilities.bubble ? 3000 : 0);
     // tiny height bonus breaks ties between states pinned against the same wall
     // height breaks ties on land; under the sea, cruising at mid depth does (caves open low down)
     const tie = route ? 0 : level.water !== null ? -Math.abs(p.y - 150) * 0.04 : p.y * 0.02;
@@ -256,8 +343,8 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       if (c && !c.taken) return 4e6 - Math.abs(cx - c.x) - Math.abs(p.y + p.h / 2 - c.y);
       return 4e6 + 5000 + p.x + tie;
     }
-    if (!hasBosses) return 4e6 + ride(progress(cx, p.y, seals, ri, warped), p, seals, ri) + tie + gear;
-    if (!s.arenaActive) return ride(progress(cx, p.y, seals, ri, warped), p, seals, ri) + tie + gear;
+    if (!hasBosses) return 4e6 + onRoute(w, cx, ri, warped, seals) + tie + gear;
+    if (!s.arenaActive) return onRoute(w, cx, ri, warped, seals) + tie + gear;
     const removed = hpRemoved(s);
     let shaping = 0;
     if (removed >= totalHp) {
@@ -308,9 +395,9 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   }
 
   let expansions = 0;
+  const glitches: string[] = [];
   // pruned deaths aggregated by cause and 100 unit x bucket
   const deaths = new Map<string, { cause: string; x: number; n: number }>();
-  let found: { trace: Trace; tail: number[] } | null = null;
   function recordDeath(cause: string, x: number): void {
     const bx = Math.round(x / 100) * 100;
     const dk = `${cause}|${bx}`;
@@ -319,8 +406,15 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     else deaths.set(dk, { cause, x: bx, n: 1 });
   }
 
-  function expand(node: SNode, out: SNode[], reuse: boolean): void {
-    const s = node.w.s;
+  function infoOf(w: World): NodeInfo {
+    const s = w.s;
+    return { x: s.player.x, y: s.player.y, arena: s.arenaActive, hp: hpRemoved(s), seals: sealsOf(s), ground: s.player.ground?.kind ?? '-' };
+  }
+
+  /** Every macro move from a state; or, if one finishes the level (or reaches stopAtX), its inputs. */
+  function expand(w0: World, ri0: number, reuse: boolean): { children: Child<World>[]; found: number[] | null } {
+    const children: Child<World>[] = [];
+    const s = w0.s;
     const p = s.player;
     const [x0, y0] = [p.x, p.y];
     const list = s.prevJump ? macros.held : macros.fresh;
@@ -330,23 +424,36 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     const cx = p.x + p.w / 2;
     const atBurrow = p.grounded && level.burrows.some((b) => Math.abs(cx - b.x) < 30 && Math.abs(p.y - b.y) < 12);
     let all = onOneway || p.swimming || atBurrow ? list.concat(macros.down) : list;
-    if (s.abilities.slingshot && s.fireCooldown <= 0 && s.pebbles.length === 0 && slingTarget(node.w)) all = all.concat(macros.fire);
+    const canShoot = s.abilities.slingshot && s.pebbles.length === 0 && slingTarget(w0);
+    const canSwing = s.abilities.sword && somethingClose(w0);
+    if (s.fireCooldown <= 0 && (canShoot || canSwing)) all = all.concat(macros.fire);
     for (let mi = 0; mi < all.length; mi++) {
       const masks = all[mi];
       const last = mi === all.length - 1;
-      const w = reuse && last ? node.w : forkWorld(node.w);
+      const w = reuse && last ? w0 : forkWorld(w0);
       expansions++;
       let dead = false;
       for (let f = 0; f < masks.length; f++) {
+        const gx = w.s.player.x;
+        const gy = w.s.player.y;
         w.step(INPUTS[masks[f]]);
+        const gp = w.s.player;
+        if ((Math.abs(gp.x - gx) > GLITCH_STEP || Math.abs(gp.y - gy) > GLITCH_STEP) && gp.mode === 'play' && !w.events.some((e) => e.t === 'warp')) {
+          if (glitches.length < 12) {
+            const g = `frame ${w.s.frame}: (${Math.round(gx)}, ${Math.round(gy)}) -> (${Math.round(gp.x)}, ${Math.round(gp.y)}) in one frame`;
+            glitches.push(g);
+          }
+          recordDeath('glitch', gx);
+          dead = true;
+          break;
+        }
         if (w.s.hits > 0 || w.s.player.mode === 'dead') {
           recordDeath(w.s.player.deathCause || 'unknown', w.s.player.x);
           dead = true;
           break;
         }
-        if (w.s.complete) {
-          found = { trace: node.trace, tail: masks.slice(0, f + 1) };
-          return;
+        if (w.s.complete || (opts.stopAtX !== undefined && w.s.player.x >= opts.stopAtX)) {
+          return { children, found: masks.slice(0, f + 1) };
         }
       }
       if (dead) continue;
@@ -355,29 +462,114 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
         continue;
       }
       const warped = Math.abs(w.s.player.x - x0) > 200 || Math.abs(w.s.player.y - y0) > 200;
-      const sc = score(w, node.ri, warped);
+      const sc = score(w, ri0, warped);
       const ri = route ? lastSeg : 0;
-      out.push({
-        w,
+      children.push({
+        ref: w,
         ri,
-        trace: { parent: node.trace, masks },
+        masks,
         score: sc,
-        bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y, sealsOf(w.s), node.ri, warped) / bucketW),
+        bucket: Math.floor(progress(w.s.player.x + w.s.player.w / 2, w.s.player.y, sealsOf(w.s), ri0, warped) / bucketW),
+        key: stateKey(w),
+        info: infoOf(w),
       });
     }
+    return { children, found: null };
   }
 
-  function select(children: SNode[], width: number): SNode[] {
-    const byKey = new Map<string, SNode>();
+  return {
+    expand,
+    infoOf,
+    score,
+    deaths,
+    glitches,
+    route,
+    totalHp,
+    /** moves simulated so far */
+    expansions: () => expansions,
+  };
+}
+
+
+/**
+ * Where the worlds of the search live: here (one thread), or spread over worker threads, each
+ * keeping its share of the beam and sending back only what the search needs to choose.
+ */
+export interface Backend<R> {
+  root(prefix: readonly number[]): Promise<{ ref: R; info: NodeInfo }>;
+  /** Expand every node; children come back in beam order, then macro order (deterministic). */
+  expand(beam: SNode<R>[]): Promise<{ children: (Child<R> & { parent: number })[]; found: { parent: number; tail: number[] } | null }>;
+  /** The chosen beam: every other child can be let go. */
+  keep(beam: SNode<R>[]): Promise<void>;
+  /** Copies of these nodes' worlds, to come back to on a retry. */
+  copy(nodes: SNode<R>[]): Promise<R[]>;
+  release(refs: R[]): Promise<void>;
+  stats(): Promise<{ expansions: number; deaths: Map<string, { cause: string; x: number; n: number }>; glitches: string[] }>;
+  close(): Promise<void>;
+}
+
+function localBackend(level: LevelDef, opts: SolveOptions): Backend<World> {
+  const search = makeSearch(level, opts);
+  return {
+    async root(prefix) {
+      const w = new World(level);
+      opts.init?.(w);
+      for (const m of prefix) w.step(INPUTS[m & 31]);
+      return { ref: w, info: search.infoOf(w) };
+    },
+    async expand(beam) {
+      const children: (Child<World> & { parent: number })[] = [];
+      for (let i = 0; i < beam.length; i++) {
+        const r = search.expand(beam[i].ref, beam[i].ri, true);
+        if (r.found) return { children, found: { parent: i, tail: r.found } };
+        for (const c of r.children) children.push({ ...c, parent: i });
+      }
+      return { children, found: null };
+    },
+    async keep() {},
+    async copy(nodes) {
+      return nodes.map((n) => forkWorld(n.ref));
+    },
+    async release() {},
+    async stats() {
+      return { expansions: search.expansions(), deaths: search.deaths, glitches: search.glitches };
+    },
+    async close() {},
+  };
+}
+
+export async function solveLevel(level: LevelDef, opts: SolveOptions = {}): Promise<SolveResult> {
+  const workers = opts.init ? 1 : (opts.workers ?? 1);
+  const backend: Backend<unknown> =
+    workers > 1 ? ((await (await import('./solver-pool')).workerBackend(level, opts, workers)) as Backend<unknown>) : (localBackend(level, opts) as Backend<unknown>);
+  try {
+    return await search(level, opts, backend);
+  } finally {
+    await backend.close();
+  }
+}
+
+async function search<R>(level: LevelDef, opts: SolveOptions, backend: Backend<R>): Promise<SolveResult> {
+  const baseBeam = opts.beam ?? 80;
+  const maxBeam = opts.maxBeam ?? 640;
+  const M = opts.macroFrames ?? 6;
+  const perBucket = opts.perBucket ?? 3;
+  const maxFrames = opts.maxFrames ?? 60 * 60 * 4;
+  const timeLimit = opts.timeLimitMs ?? 170_000;
+  const log = opts.log ?? (() => {});
+  const t0 = Date.now();
+  const totalHp = level.bosses.reduce((a, b) => a + b.hp, 0);
+
+  function select(children: SNode<R>[], width: number): SNode<R>[] {
+    const byKey = new Map<string, SNode<R>>();
     for (const c of children) {
-      const k = stateKey(c.w);
-      const prev = byKey.get(k);
-      if (!prev || prev.score < c.score) byKey.set(k, c);
+      const prev = byKey.get(c.key);
+      if (!prev || prev.score < c.score) byKey.set(c.key, c);
     }
     const sorted = [...byKey.values()].sort((a, b) => b.score - a.score);
-    const beam: SNode[] = [];
+    const beam: SNode<R>[] = [];
     const counts = new Map<number, number>();
-    const rest: SNode[] = [];
+    const rest: SNode<R>[] = [];
     for (const n of sorted) {
       if (beam.length >= width) break;
       const c = counts.get(n.bucket) ?? 0;
@@ -394,14 +586,19 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   }
 
   // ---------------------------------------------------------------- main loop
-  const rootWorld = new World(level);
-  opts.init?.(rootWorld);
-  const root: SNode = { w: rootWorld, ri: route ? -1 : 0, trace: { parent: null, masks: [] }, score: 0, bucket: 0 };
-  let beam: SNode[] = [root];
+  const prefix = opts.prefix ?? [];
+  const r0 = await backend.root(prefix);
+  if (prefix.length) log(`L${level.id} resuming after ${prefix.length} frames of the old tape at x ${Math.round(r0.info.x)}, y ${Math.round(r0.info.y)}`);
+  const root: SNode<R> = { ref: r0.ref, info: r0.info, ri: level.route ? -1 : 0, trace: { parent: null, masks: [...prefix] }, score: 0, bucket: 0, key: '' };
+  let beam: SNode<R>[] = [root];
+  let found: { trace: Trace; tail: number[] } | null = null;
   let layer = 0;
   let width = baseBeam;
   let retries = 0;
   let attempt = 0;
+  let sameSpot = 0;
+  let lastDiedLayer = -100;
+  let glitchesLogged = 0;
   // progress level at the spot that forced the current retry series
   type Trouble = { progress: number; layer: number };
   let trouble = null as Trouble | null;
@@ -409,25 +606,23 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
   const CP_EVERY = 8;
   const CP_KEEP = 24;
   const CP_NODES = 256;
-  const checkpoints: { layer: number; beam: SNode[] }[] = [];
+  const checkpoints: { layer: number; beam: SNode<R>[] }[] = [];
   let bestProgress = -Infinity;
   let bestProgressLayer = 0;
   let maxX = 0;
   let failure: string | undefined;
 
-  const snapshot = (nodes: SNode[]) => nodes.map((n) => ({ ...n, w: forkWorld(n.w) }));
-  // Monotone progress measure used for stall detection: x outside the arena, hp removed inside.
-  const progressOf = (n: SNode) => {
-    const s = n.w.s;
-    if (s.arenaActive) return 1e6 + hpRemoved(s) * 1e4;
-    return n.score;
+  const snapshot = async (nodes: SNode<R>[]) => {
+    const refs = await backend.copy(nodes);
+    return nodes.map((n, i) => ({ ...n, ref: refs[i] }));
   };
-  const describe = (n: SNode | undefined) => {
+  // Monotone progress measure used for stall detection: x outside the arena, hp removed inside.
+  const progressOf = (n: SNode<R>) => (n.info.arena ? 1e6 + n.info.hp * 1e4 : n.score);
+  const describe = (n: SNode<R> | undefined) => {
     if (!n) return 'start';
-    const s = n.w.s;
-    const arena = s.arenaActive ? `, boss hp removed ${hpRemoved(s)}/${totalHp}` : '';
-    const seals = sealsOf(s) ? `, seals ${sealsOf(s)}` : '';
-    return `frame ${layer * M}, x ${Math.round(s.player.x)}, y ${Math.round(s.player.y)}${seals}${arena}`;
+    const arena = n.info.arena ? `, boss hp removed ${n.info.hp}/${totalHp}` : '';
+    const seals = n.info.seals ? `, seals ${n.info.seals}` : '';
+    return `frame ${layer * M}, x ${Math.round(n.info.x)}, y ${Math.round(n.info.y)}${seals}${arena}`;
   };
 
   while (!found) {
@@ -440,34 +635,47 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       break;
     }
     if (layer % CP_EVERY === 0 && (checkpoints.length === 0 || checkpoints[checkpoints.length - 1].layer < layer)) {
-      checkpoints.push({ layer, beam: snapshot(beam.slice(0, CP_NODES)) });
-      if (checkpoints.length > CP_KEEP) checkpoints.shift();
+      checkpoints.push({ layer, beam: await snapshot(beam.slice(0, CP_NODES)) });
+      if (checkpoints.length > CP_KEEP) await backend.release(checkpoints.shift()!.beam.map((n) => n.ref));
     }
 
-    const children: SNode[] = [];
-    for (const n of beam) {
-      expand(n, children, true);
-      if (found) break;
+    const ex = await backend.expand(beam);
+    if (ex.found) {
+      found = { trace: beam[ex.found.parent].trace, tail: ex.found.tail };
+      break;
     }
-    if (found) break;
+    const children: SNode<R>[] = ex.children.map((c) => ({
+      ref: c.ref,
+      ri: c.ri,
+      score: c.score,
+      bucket: c.bucket,
+      key: c.key,
+      info: c.info,
+      trace: { parent: beam[c.parent].trace, masks: c.masks },
+    }));
+    if (opts.log && (layer & 7) === 0) {
+      const st = await backend.stats();
+      for (; glitchesLogged < st.glitches.length; glitchesLogged++) log(`L${level.id} GLITCH ${st.glitches[glitchesLogged]}`);
+    }
 
     let stalled = false;
     if (children.length > 0) {
       beam = select(children, width);
+      await backend.keep(beam);
       layer++;
       if (process.env.SOLVE_DEBUG && layer % 5 === 0)
         console.log(
           `L${layer * M} ` +
             beam
               .slice(0, 6)
-              .map((n) => `${Math.round(n.w.s.player.x)},${Math.round(n.w.s.player.y)}${n.w.s.player.ground?.kind?.[0] ?? '-'}=${Math.round(n.score)}`)
+              .map((n) => `${Math.round(n.info.x)},${Math.round(n.info.y)}${n.info.ground[0]}=${Math.round(n.score)}`)
               .join(' '),
         );
-      for (const n of beam) maxX = Math.max(maxX, n.w.s.player.x);
+      for (const n of beam) maxX = Math.max(maxX, n.info.x);
       let prog = -Infinity;
       for (const n of beam) prog = Math.max(prog, progressOf(n));
       // Outside the arena x must improve within 10 s; inside, a boss hit must land within 30 s.
-      const inArena = beam[0].w.s.arenaActive;
+      const inArena = beam[0].info.arena;
       if (prog >= bestProgress + (inArena ? 1 : 24)) {
         bestProgress = prog;
         bestProgressLayer = layer;
@@ -486,6 +694,16 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
       const kind = stalled ? 'stalled' : 'beam died out';
       attempt++;
       retries++;
+      // dying at the very same frame again and again: no wider beam will help; say so now
+      if (!stalled) {
+        sameSpot = Math.abs(layer - lastDiedLayer) <= 2 ? sameSpot + 1 : 1;
+        lastDiedLayer = layer;
+      } else sameSpot = 0;
+      const glitchCount = (await backend.stats()).glitches.length;
+      if (sameSpot >= (opts.sameSpotLimit ?? 3)) {
+        failure = `beam died out ${sameSpot} times at ${where}${glitchCount ? ' (physics glitches seen: see glitches)' : ''}; furthest x ${Math.round(maxX)}`;
+        break;
+      }
       if (attempt > 6) {
         failure = `${kind} at ${where}; furthest x ${Math.round(maxX)}`;
         break;
@@ -503,16 +721,20 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
           }
         }
       } else {
-        idx = Math.max(0, checkpoints.length - 1 - Math.floor((attempt - 1) / 2));
+        // back up further each time (0, 1, 3, 7, ... checkpoints): a beam that keeps dying at the
+        // same spot often arrived at the wrong moment (a raft or a lift elsewhere in its cycle)
+        idx = Math.max(0, checkpoints.length - 1 - (2 ** (attempt - 1) - 1));
       }
       const cp = checkpoints[idx];
-      checkpoints.length = idx + 1;
+      for (const dropped of checkpoints.splice(idx + 1)) await backend.release(dropped.beam.map((n) => n.ref));
       const prev = trouble as Trouble | null;
       trouble = { progress: Math.max(prev?.progress ?? -Infinity, bestProgress), layer: Math.max(prev?.layer ?? 0, layer) };
       troubleSpots.push(`${kind} at ${where}; retry from frame ${cp.layer * M} with beam ${width}`);
       log(`L${level.id} ${troubleSpots[troubleSpots.length - 1]}`);
       layer = cp.layer;
-      beam = snapshot(cp.beam);
+      await backend.release(beam.map((n) => n.ref));
+      beam = await snapshot(cp.beam);
+      await backend.keep(beam);
       bestProgress = -Infinity;
       for (const n of beam) bestProgress = Math.max(bestProgress, progressOf(n));
       bestProgressLayer = layer;
@@ -520,16 +742,23 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     }
 
     if (layer % 50 === 0) {
-      const b = beam[0].w.s;
+      const b = beam[0].info;
       log(
-        `L${level.id} frame ${layer * M} beam ${beam.length}/${width} x ${Math.round(b.player.x)} y ${Math.round(b.player.y)}` +
-          (b.arenaActive ? ` hp ${hpRemoved(b)}/${totalHp}` : '') +
+        `L${level.id} frame ${layer * M} beam ${beam.length}/${width} x ${Math.round(b.x)} y ${Math.round(b.y)}` +
+          (b.arena ? ` hp ${b.hp}/${totalHp}` : '') +
           ` ${((Date.now() - t0) / 1000).toFixed(1)}s`,
       );
     }
   }
 
   let masks: number[] = [];
+  // on failure, the best path so far (to replay and see what went wrong)
+  let partial: number[] = [];
+  if (!found && beam.length) {
+    const parts: (readonly number[])[] = [];
+    for (let t: Trace | null = beam[0].trace; t; t = t.parent) parts.push(t.masks);
+    partial = parts.reverse().flat();
+  }
   if (found) {
     const f = found as { trace: Trace; tail: number[] };
     const parts: (readonly number[])[] = [f.tail];
@@ -538,8 +767,9 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     masks = parts.flat();
   }
 
+  const st = await backend.stats();
   // death hotspots: on failure only the region around the furthest point matters
-  const deathHotspots = [...deaths.values()]
+  const deathHotspots = [...st.deaths.values()]
     .filter((d) => !!found || (d.x > maxX - 800 && d.x < maxX + 400))
     .sort((a, b) => b.n - a.n)
     .slice(0, 8)
@@ -549,14 +779,16 @@ export function solveLevel(level: LevelDef, opts: SolveOptions = {}): SolveResul
     level: level.id,
     solved: !!found,
     masks,
+    partial,
     frames: masks.length,
     ms: Date.now() - t0,
-    expansions,
+    expansions: st.expansions,
     retries,
     maxX: Math.round(maxX),
     failure,
     troubleSpots,
     deathHotspots,
+    glitches: st.glitches,
   };
 }
 

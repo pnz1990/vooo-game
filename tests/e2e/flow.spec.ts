@@ -435,7 +435,7 @@ test('the title shows the painted vista from the concept art, at the size of the
   expect(errors).toEqual([]);
 });
 
-test('performance budget on every level: CPU frame cost, draw calls, triangles and textures leave a desktop GPU ample headroom for 60 fps', async ({ page }) => {
+test('performance budget on every level: CPU frame cost, draw calls, triangles and textures leave a desktop GPU ample headroom for 60 fps @timing', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchErrors(page);
   await boot(page);
@@ -676,5 +676,49 @@ test('the Thorn Sword: Action swings it at a briar cage, the tangle is cut, and 
   await page.waitForTimeout(300);
   await page.keyboard.press('x');
   await expect.poll(() => page.evaluate(() => (window.__VOOO__!.game as any).world.s.tanglesCut[0]), { timeout: 5000 }).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('temple puzzles with the real keys: an ember burns the cave webs, the stone is pushed onto its plate, and the round hen is grabbed', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  await playFromMap(page);
+  const place = (id: number, where: string) =>
+    page.evaluate(
+      ([id, where]) => {
+        const g = window.__VOOO__!.game as any;
+        g.storyOn = false;
+        g.startLevel(id, { instant: true });
+        const w = g.world;
+        w.s.enemies.length = 0;
+        const L = w.level;
+        const p = w.s.player;
+        const spot = where === 'brazier' ? L.braziers[0] : where === 'stone' ? { x: L.stones[0].x - 40, y: L.stones[0].y } : L.hens[0];
+        p.x = spot.x - p.w / 2;
+        p.y = spot.y + 2;
+        p.vx = 0;
+        p.vy = 0;
+      },
+      [id, where] as const,
+    );
+  const sim = (f: string) => page.evaluate((f) => new Function('w', `return ${f}`)((window.__VOOO__!.game as any).world), f);
+
+  // Berry Island: light the ember at the brazier and walk into the cave mouth
+  await place(1, 'brazier');
+  await expect.poll(() => sim('w.s.ember > 0'), { timeout: 5000 }).toBe(true);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(() => sim('w.s.websBurnt[0] >= 0'), { timeout: 10000 }).toBe(true);
+  await page.keyboard.up('ArrowRight');
+
+  // Strawblaze Volcano: push the stone along its groove onto the heavy plate
+  await place(2, 'stone');
+  await page.waitForTimeout(300);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(() => sim('w.s.switchesOn[w.level.switches.findIndex((s) => s.heavy)]'), { timeout: 30000 }).toBe(true);
+  await page.keyboard.up('ArrowRight');
+
+  // Marshmallow Mountains: walk into the round hen and she is held up over Vooo's head
+  await place(7, 'hen');
+  await expect.poll(() => sim('w.s.hens[0].held'), { timeout: 5000 }).toBe(true);
   expect(errors).toEqual([]);
 });

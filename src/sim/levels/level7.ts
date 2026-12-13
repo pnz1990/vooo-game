@@ -135,6 +135,13 @@ export function level7() {
   b.path(27120, 1920, 28520, 2420, 9, 0, 120, 'cloud');
   b.checkpoint(29000, 2400);
   trail(28800, 29900, 6);
+  // an easter egg: a round hen sits on a crag by the cable car's top station. Grab her, jump, and
+  // she floats Vooo back out over the gulf to a little isle no jump reaches
+  const henPerch = flatLand(28760, 28900, 2550, 40);
+  b.hen(28830, fy(henPerch, 28830));
+  const henIsle = flatLand(27240, 27500, 2420, 40);
+  b.chest(27340, fy(henIsle, 27340), { coins: 20, heart: true });
+  for (const x of [27270, 27310, 27440, 27480]) b.coin(x, fy(henIsle, x) + 50);
   // the rope over the second gulf
   b.sign(29900, 'hook', 2400);
   b.swing(30240, 2720, 250, 0.9, 1.8, 0, 96, 'leaf');

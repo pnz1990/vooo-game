@@ -846,3 +846,249 @@ export function paintTangle(w: number, h: number): HTMLCanvasElement {
     }
   });
 }
+
+/** A spider web stretched across a passage, (w + 40) x (h + 12), base at the bottom. A wide, short
+ * one is a web floor. Thick silk at the edges, a spiral in the middle, dew and a few dry leaves. */
+export function paintWeb(w: number, h: number): HTMLCanvasElement {
+  const W = w + 40;
+  const H = h + 12;
+  return paintWorld(W, H, (ctx) => {
+    const r = rng(Math.round(w * 13 + h * 7));
+    const cx = W / 2;
+    const cy = H * 0.48;
+    const rx = W / 2 - 4;
+    const ry = H / 2 - 4;
+    // a milky veil behind the threads
+    const veil = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(rx, ry));
+    veil.addColorStop(0, 'rgba(245,245,255,0.5)');
+    veil.addColorStop(1, 'rgba(230,230,250,0.12)');
+    ctx.fillStyle = veil;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // spokes
+    const spokes = 14;
+    const ends: [number, number][] = [];
+    for (let i = 0; i < spokes; i++) {
+      const a = (i / spokes) * Math.PI * 2 + r() * 0.2;
+      ends.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+    }
+    ctx.lineCap = 'round';
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? 'rgba(255,255,255,0.95)' : 'rgba(60,50,90,0.35)';
+      ctx.lineWidth = pass ? 1.6 : 3.4;
+      for (const [x, y] of ends) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      // the spiral, sagging a little between spokes
+      for (let k = 1; k <= 9; k++) {
+        const f = k / 9.5;
+        ctx.beginPath();
+        ends.forEach(([x, y], i) => {
+          const px = cx + (x - cx) * f;
+          const py = cy + (y - cy) * f;
+          if (i === 0) ctx.moveTo(px, py);
+          else {
+            const [qx, qy] = ends[i - 1];
+            const mx = cx + ((qx + x) / 2 - cx) * f * 0.86;
+            const my = cy + ((qy + y) / 2 - cy) * f * 0.86 + 2;
+            ctx.quadraticCurveTo(mx, my, px, py);
+          }
+        });
+        const [x0, y0] = ends[0];
+        const [xl, yl] = ends[spokes - 1];
+        ctx.quadraticCurveTo(cx + ((xl + x0) / 2 - cx) * f * 0.86, cy + ((yl + y0) / 2 - cy) * f * 0.86 + 2, cx + (x0 - cx) * f, cy + (y0 - cy) * f);
+        ctx.stroke();
+      }
+    }
+    // anchor strands to the walls, top and bottom
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.4;
+    for (const [x, y] of [
+      [4, 4],
+      [W - 4, 4],
+      [4, H - 4],
+      [W - 4, H - 4],
+      [cx, 2],
+      [cx, H - 2],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + (x - cx) * 0.7, cy + (y - cy) * 0.7);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+    // dew, and a couple of dry leaves caught in it
+    for (let i = 0; i < 16; i++) glint(ctx, cx + (r() - 0.5) * rx * 1.6, cy + (r() - 0.5) * ry * 1.6, 1.8, 1.8, 0, '#ffffff');
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (r() - 0.5) * rx;
+      const y = cy + (r() - 0.5) * ry;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(r() * 6);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 3.4, 0, 0, Math.PI * 2);
+      fillOutline(ctx, i % 2 ? '#c8883a' : '#a8a040', OUTLINE, 1.2);
+      ctx.restore();
+    }
+  });
+}
+
+/** A stone brazier: a wide carved bowl on a short pillar. Canvas 72 x 90, ground at y = 88, the
+ * bowl's rim at y = 34 (the flame is drawn separately). */
+export function paintBrazier(volcanic = false): HTMLCanvasElement {
+  return paintWorld(72, 90, (ctx) => {
+    const t = volcanic ? DARK_STONE : STONE;
+    // foot
+    const foot = blob([
+      [14, 88],
+      [18, 78],
+      [54, 78],
+      [58, 88],
+    ]);
+    cel(ctx, foot, 36, 83, 30, t, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.6, seed: 3 });
+    // pillar
+    const pillar = blob([
+      [26, 80],
+      [28, 52],
+      [44, 52],
+      [46, 80],
+    ]);
+    cel(ctx, pillar, 36, 66, 22, t, { shadow: 0.3, light: 0.12, line: 1.4, texture: 0.6, seed: 5 });
+    // bowl
+    const bowl = blob([
+      [6, 34],
+      [12, 48],
+      [36, 56],
+      [60, 48],
+      [66, 34],
+    ]);
+    cel(ctx, bowl, 36, 44, 40, t, { shadow: 0.28, light: 0.16, line: 1.6, texture: 0.7, seed: 7 });
+    // the coals inside the rim
+    ctx.beginPath();
+    ctx.ellipse(36, 34, 29, 6, 0, 0, Math.PI * 2);
+    fillOutline(ctx, '#3a1a1a', OUTLINE, 1.6);
+    for (let i = 0; i < 7; i++) {
+      ctx.beginPath();
+      ctx.ellipse(14 + i * 7.3, 34 + Math.sin(i * 2.1) * 1.5, 4, 2.4, 0, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 ? '#ff7a2a' : '#ffb040';
+      ctx.fill();
+    }
+    // a carved flame rune on the bowl
+    ctx.strokeStyle = 'rgba(40,30,60,0.6)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(36, 51);
+    ctx.quadraticCurveTo(30, 45, 36, 39);
+    ctx.quadraticCurveTo(42, 45, 36, 51);
+    ctx.stroke();
+  });
+}
+
+/** A brazier's flame (and an ember's): a teardrop of fire, white-hot at the heart. Canvas 48 x 64, base at the bottom. */
+export function paintFlame(): HTMLCanvasElement {
+  return paintWorld(48, 64, (ctx) => {
+    const layers: [number, string][] = [
+      [1, '#ff5a1a'],
+      [0.72, '#ff9a2a'],
+      [0.46, '#ffd860'],
+      [0.24, '#fff8d8'],
+    ];
+    for (const [k, c] of layers) {
+      ctx.beginPath();
+      ctx.moveTo(24, 62 - 58 * k);
+      ctx.bezierCurveTo(24 + 22 * k, 62 - 30 * k, 24 + 20 * k, 62, 24, 62);
+      ctx.bezierCurveTo(24 - 20 * k, 62, 24 - 22 * k, 62 - 30 * k, 24, 62 - 58 * k);
+      ctx.fillStyle = c;
+      ctx.fill();
+    }
+  });
+}
+
+const HEAVY = tones('#9a8470', { warm: '#ffd8a0', cool: '#4a3a5a' });
+const HEAVY_V = tones('#7a6a66', { warm: '#ffb080', cool: '#3a2a4a' });
+
+/** The sigil shared by a heavy stone and its plate: a ring around a dot. */
+function sigil(ctx: Ctx, x: number, y: number, r: number, color: string, width: number): void {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A heavy stone block: rough-hewn, chipped at the corners, carved with the ring sigil, mossy on
+ * top. Canvas 84 x 84, the block 76 x 76 from (4, 4). */
+export function paintHeavyStone(volcanic = false): HTMLCanvasElement {
+  return paintWorld(84, 84, (ctx) => {
+    const r = rng(77);
+    const block = blob([
+      [6, 80],
+      [4, 52],
+      [5, 14],
+      [12, 5],
+      [40, 3],
+      [72, 5],
+      [80, 13],
+      [79, 46],
+      [80, 80],
+    ]);
+    cel(ctx, block, 42, 42, 76, volcanic ? HEAVY_V : HEAVY, { shadow: 0.22, light: 0.18, line: 2.4, texture: 1, seed: 11 });
+    // cracks and chips
+    inkLine(
+      ctx,
+      [
+        [8, 30],
+        [18, 34],
+        [22, 46],
+      ],
+      'rgba(40,24,40,0.55)',
+      1.6,
+    );
+    inkLine(
+      ctx,
+      [
+        [78, 58],
+        [66, 62],
+        [62, 74],
+      ],
+      'rgba(40,24,40,0.55)',
+      1.6,
+    );
+    // the carved sigil, deep enough to cast a shadow
+    sigil(ctx, 43, 45, 15, 'rgba(255,240,220,0.35)', 3.4);
+    sigil(ctx, 42, 44, 15, 'rgba(40,24,40,0.8)', 3.4);
+    if (!volcanic) mossCap(ctx, 6, 78, 6, r);
+    else for (let i = 0; i < 5; i++) glint(ctx, 14 + r() * 56, 14 + r() * 56, 1.6, 1.6, 0, '#ffb060');
+  });
+}
+
+/** A heavy plate: a broad iron-bound slab in the ground, carved with the stone's ring sigil.
+ * Canvas 76 x 30, ground at y = 26. */
+export function paintHeavyPlate(on: boolean): HTMLCanvasElement {
+  return paintWorld(76, 30, (ctx) => {
+    const top = on ? 21 : 13;
+    const plate = blob([
+      [3, 26],
+      [5, top],
+      [71, top],
+      [73, 26],
+    ]);
+    cel(ctx, plate, 38, (top + 26) / 2, 34, HEAVY_V, { shadow: 0.25, light: 0.15, line: 1.6, texture: 0.6, seed: 9 });
+    // iron bands
+    ctx.fillStyle = '#4a4050';
+    for (const x of [9, 63]) ctx.fillRect(x, top + 1, 4, 26 - top - 2);
+    // the sigil, squashed into the slab's top; glowing once pressed
+    ctx.save();
+    ctx.translate(38, top + 5);
+    ctx.scale(1, 0.4);
+    sigil(ctx, 0, 0, 10, on ? '#9ff6e0' : 'rgba(30,20,40,0.85)', 4);
+    ctx.restore();
+  });
+}

@@ -1661,3 +1661,129 @@ export function paintMemory(): HTMLCanvasElement {
     ctx.fill();
   });
 }
+
+/** The round hen: a plump cream ball of a bird with a red comb, a sleepy unbothered face and stubby
+ * legs. Canvas 64 x 60, feet at the bottom, facing right. */
+export function paintHen(): HTMLCanvasElement {
+  return paintWorld(64, 60, (ctx) => {
+    // legs
+    ctx.lineCap = 'round';
+    for (const x of [26, 38]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 46);
+      ctx.lineTo(x, 56);
+      ctx.lineTo(x + 5, 57);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#e8902a';
+      ctx.stroke();
+    }
+    // tail feathers
+    ctx.beginPath();
+    ctx.moveTo(12, 26);
+    ctx.quadraticCurveTo(2, 14, 8, 8);
+    ctx.quadraticCurveTo(14, 16, 18, 22);
+    ctx.closePath();
+    fillOutline(ctx, '#f4ead8', OUTLINE, 2);
+    // body
+    ctx.beginPath();
+    ctx.ellipse(32, 31, 21, 19, 0, 0, Math.PI * 2);
+    fillOutline(
+      ctx,
+      radial(
+        ctx,
+        32,
+        31,
+        2,
+        22,
+        [
+          [0, '#fffaf0'],
+          [0.7, '#f6ead4'],
+          [1, '#d8c4a4'],
+        ],
+        26,
+        22,
+      ),
+      OUTLINE,
+      2.4,
+    );
+    // comb and wattle
+    for (const [x, y, r] of [
+      [40, 12, 4],
+      [45, 11, 4.4],
+      [50, 13, 3.6],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y + 2, r, 0, Math.PI * 2);
+      fillOutline(ctx, '#e8323c', OUTLINE, 1.6);
+    }
+    ctx.beginPath();
+    ctx.ellipse(51, 33, 3, 4.6, 0, 0, Math.PI * 2);
+    fillOutline(ctx, '#e8323c', OUTLINE, 1.4);
+    // beak
+    ctx.beginPath();
+    ctx.moveTo(51, 24);
+    ctx.lineTo(60, 28);
+    ctx.lineTo(51, 31);
+    ctx.closePath();
+    fillOutline(ctx, '#ffb02a', OUTLINE, 1.6);
+    // a sleepy, unbothered eye
+    ctx.beginPath();
+    ctx.moveTo(41, 23);
+    ctx.quadraticCurveTo(44.5, 25.5, 48, 23);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    // blush
+    ctx.beginPath();
+    ctx.ellipse(44, 30, 3.4, 2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,140,140,0.45)';
+    ctx.fill();
+  });
+}
+
+/** One of the round hen's wings. Canvas 30 x 22, the shoulder at the left. */
+export function paintHenWing(): HTMLCanvasElement {
+  return paintWorld(30, 22, (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(3, 8);
+    ctx.quadraticCurveTo(14, 0, 27, 6);
+    ctx.quadraticCurveTo(22, 12, 26, 15);
+    ctx.quadraticCurveTo(18, 20, 10, 17);
+    ctx.quadraticCurveTo(3, 15, 3, 8);
+    ctx.closePath();
+    fillOutline(ctx, '#efe2c8', OUTLINE, 2);
+  });
+}
+
+/** A strip of split banana peel, curling outward at the tip. Canvas 34 x 80, the root at the bottom. */
+export function paintPeelFlap(): HTMLCanvasElement {
+  return paintWorld(34, 80, (ctx) => {
+    const flap = new Path2D();
+    flap.moveTo(8, 78);
+    flap.bezierCurveTo(2, 50, 6, 22, 22, 6);
+    flap.quadraticCurveTo(30, 2, 30, 10);
+    flap.bezierCurveTo(22, 26, 20, 52, 26, 78);
+    flap.closePath();
+    ctx.fillStyle = '#ffd83a';
+    ctx.fill(flap);
+    // the pale inside of the peel shows along one edge
+    ctx.save();
+    ctx.clip(flap);
+    ctx.fillStyle = '#fff4c0';
+    ctx.beginPath();
+    ctx.moveTo(18, 78);
+    ctx.bezierCurveTo(16, 52, 18, 28, 28, 10);
+    ctx.lineTo(40, 10);
+    ctx.lineTo(40, 80);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6a4a2a';
+    ctx.beginPath();
+    ctx.arc(28, 6, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke(flap);
+  });
+}

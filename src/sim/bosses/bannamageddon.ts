@@ -1,15 +1,26 @@
 // Bannamageddon: stalks Vooo, hops, and lobs banana missiles whose landing spots are marked on the
-// ground. Below half health it fires them in pairs.
+// ground. Below half health it fires them in pairs. His thick peel is armour: stomps glance off.
+// The Thorn Sword splits it, and for a few seconds he can be bopped; every hit zips it back up.
 import { DT } from '../constants';
 import { randRange } from '../rng';
 import { approach } from '../player';
 import type { BossBehavior } from './index';
-import { rage } from './index';
+import { exposeBoss, rage } from './index';
+
+export const BANANA = { exposed: 5 } as const;
 
 export const bannamageddon: BossBehavior = {
   w: 104,
   h: 150,
   gravity: 2100,
+  // (without the sword the peel cannot be split, so it does not guard him)
+  guarded: (w, b) => (w.s.abilities.sword && b.exposed <= 0 ? 'peel' : null),
+  struck(w, b, by) {
+    if (by !== 'sword' || b.exposed > 0 || b.mode === 'intro') return;
+    exposeBoss(w, b, BANANA.exposed);
+    b.mode = 'stun';
+    b.timer = 0.8;
+  },
   brain(w, b) {
     const s = w.s;
     const p = s.player;

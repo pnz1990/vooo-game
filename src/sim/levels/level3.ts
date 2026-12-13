@@ -302,7 +302,7 @@ export function level3() {
   b.checkpoint(48700, 0);
   b.sign(48850, 'boss');
   b.arena(49000, 49900);
-  b.boss({ kind: 'cherry', name: 'Cherry King Pitt', x: 49620, hp: 5, bombs: true, speedScale: 1 });
+  b.boss({ kind: 'cherry', name: 'Cherry King Pitt', x: 49620, hp: 4, bombs: true, speedScale: 1 });
   b.goal(50150);
 
   // ------------------------------------------------------------------ the main way, for the solver bot

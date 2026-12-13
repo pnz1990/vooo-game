@@ -329,6 +329,32 @@ export class LevelBuilder {
     this.chest(x - 30, top, contents);
   }
 
+  /** A spider web (x, base, w, h): solid until a carried ember burns it. A wide, short one is a floor. */
+  web(x: number, base: number, w = 34, h = 200): void {
+    (this.def.webs ??= []).push({ id: this.nextId++, x: x - w / 2, y: base, w, h });
+  }
+
+  /** A brazier standing at (x, y): touch it to light an ember. */
+  brazier(x: number, y: number): void {
+    (this.def.braziers ??= []).push({ x, y });
+  }
+
+  /** A heavy stone with its left edge at x on the ground at y, pushed only between left edges x0 and x1. */
+  stone(x: number, y: number, x0: number, x1: number): void {
+    (this.def.stones ??= []).push({ id: this.nextId++, x, y, x0, x1 });
+  }
+
+  /** A heavy plate at (x, y): only a stone presses it. */
+  heavySeal(x: number, y: number, ...gates: number[]): this {
+    this.def.switches.push({ id: this.nextId++, x, y, gates, heavy: true });
+    return this;
+  }
+
+  /** A round hen sitting at (x, y): grab her and glide. */
+  hen(x: number, y: number): void {
+    (this.def.hens ??= []).push({ x, y });
+  }
+
   /** A stone gate (x, base, w, h) that opens only once every one of its seals is broken; returns its index. */
   gate(x: number, base: number, w: number, h: number): number {
     this.def.stoneGates.push({ id: this.nextId++, x, y: base, w, h });

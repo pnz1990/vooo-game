@@ -11,6 +11,8 @@ import { updateBarrelSpawners, updateExplosions, updateProjectiles } from './pro
 import { interactions, updateArena, updateCheckpoints, updateContainer } from './interactions';
 import { featureColliders, initFeatures, updateFeatures } from './features';
 import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot, updateSword } from './items';
+import { initHens, updateHens } from './hen';
+import { initTemple, templeColliders, updateTemple } from './temple';
 import { settlePlayer, updatePlayer } from './player';
 import {
   NO_ABILITIES,
@@ -118,6 +120,8 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     cutscene: null,
     containerAvailable: opts.containerAvailable ?? true,
     ...initItems(level, abilities),
+    ...initHens(level),
+    ...initTemple(level),
     ...initFeatures(level),
     pebbles: [],
     swingT: 0,
@@ -157,7 +161,7 @@ export class World implements CollisionWorld {
   }
 
   clone(): World {
-    return new World(this.level, {}, { grid: this.grid, state: structuredClone(this.s) });
+    return new World(this.level, {}, { grid: this.grid, state: copyState(this.s) });
   }
 
   // ------------------------------------------------------------------ collision world
@@ -190,6 +194,7 @@ export class World implements CollisionWorld {
       d.push({ id: def.id, kind: 'crumble', x: def.x, y: def.y, w: def.w, h: def.h, oneway: true, surfaceVx: 0 });
     });
     featureColliders(this, d);
+    templeColliders(this, d);
     // cloud bridges summoned by bells
     this.level.bells.forEach((def, i) => {
       if (!s.bells[i].rung || def.bridge.w <= 0) return;
@@ -451,6 +456,7 @@ export class World implements CollisionWorld {
     this.rebuildDynamic();
     updatePlayer(this, input);
     updateFeatures(this, input.down);
+    updateTemple(this, input);
     updateEnemies(this);
     updateBosses(this);
     updateBarrelSpawners(this);
@@ -458,6 +464,7 @@ export class World implements CollisionWorld {
     updateExplosions(this);
     updateSlingshot(this, input);
     updateSword(this);
+    updateHens(this);
     updatePebbles(this);
     updateBells(this);
     if (s.player.mode === 'play') {
@@ -512,3 +519,20 @@ export class World implements CollisionWorld {
   }
 }
 
+/**
+ * A deep copy of the simulation state. The state is plain data (objects, arrays, numbers, strings,
+ * booleans, null), so a straight walk copies it 2-4x faster than structuredClone, and the solver
+ * bot clones a world for every move it tries.
+ */
+export function copyState<T>(v: T): T {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) {
+    const n = v.length;
+    const o = new Array(n);
+    for (let i = 0; i < n; i++) o[i] = copyState(v[i]);
+    return o as T;
+  }
+  const o: Record<string, unknown> = {};
+  for (const k in v) o[k] = copyState((v as Record<string, unknown>)[k]);
+  return o as T;
+}

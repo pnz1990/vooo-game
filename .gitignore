@@ -46,3 +46,6 @@ test-results/
 playwright-report/
 tests/e2e/__screens__/
 *.log
+
+# solver logs and partial paths (tests/bot/solve.test.ts)
+tests/bot/logs/

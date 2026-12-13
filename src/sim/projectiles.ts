@@ -2,6 +2,7 @@
 // factory barrels, plus the short-lived explosions they leave behind.
 import { DT, PHYS, SCORE, WORLD } from './constants';
 import { circleRect, moveBody, overlaps, surfaceBelow } from './collision';
+import { BOSSES } from './bosses';
 import { popEnemy } from './enemies';
 import { slicerPhase } from './hazards';
 import type { World } from './world';
@@ -173,6 +174,12 @@ export function updateProjectiles(w: World): void {
             popEnemy(w, e);
             s.score += SCORE.stomp;
             break;
+          }
+          for (const b of s.bosses) {
+            if (pr.dead || b.mode === 'sleep' || b.mode === 'dying' || b.mode === 'dead' || !overlaps(pr, b)) continue;
+            pr.dead = true;
+            w.emit({ t: 'explode', x: pr.x + pr.w / 2, y: pr.y + pr.h / 2, r: 14, kind: 'seed' });
+            BOSSES[b.kind].struck?.(w, b, 'shot');
           }
         }
         break;

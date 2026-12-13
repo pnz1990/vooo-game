@@ -2,8 +2,11 @@
 // jump buffering, double jump (triple with the Wind Boots), drop-through, special surfaces and
 // knockback. Explicit boxes only; no mesh collision.
 import { DT, PHYS, WORLD } from './constants';
-import { moveBody, overlaps, surfaceBelow } from './collision';
+import { moveBody, overlaps, solidOverlap, surfaceBelow } from './collision';
+
+const carryScratch: import('./types').Collider[] = [];
 import { applyUpdraft } from './features';
+import { HEN, holdingHen } from './hen';
 import type { World } from './world';
 import type { InputFrame, PlayerState, Rect } from './types';
 
@@ -66,6 +69,17 @@ export function updatePlayer(w: World, input: InputFrame): void {
       if (idx >= 0) {
         carryX += s.movers[idx].dx;
         p.y += s.movers[idx].dy;
+        // a lift rising under a ceiling: Vooo is not carried up into the rock (it slides on up
+        // through his feet, and he drops off it)
+        if (s.movers[idx].dy > 0) {
+          for (const c of w.collidersNear(p.x, p.x + p.w, carryScratch)) {
+            if (c.oneway || (c.slope && !c.floating) || !solidOverlap(p, c) || c.y < p.y + p.h - s.movers[idx].dy - 0.5) continue;
+            p.y = c.y - p.h;
+            p.grounded = false;
+            p.ground = null;
+          }
+          carryScratch.length = 0;
+        }
       }
     } else if (p.ground.kind === 'conveyor') {
       const c = w.colliderById(p.ground.id);
@@ -97,7 +111,8 @@ export function updatePlayer(w: World, input: InputFrame): void {
 
   // ---- horizontal control
   const dir = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
-  const maxSpeed = PHYS.runMax * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1) * (p.guard ? PHYS.guardSpeedScale : 1);
+  const gliding = holdingHen(w) && !p.grounded;
+  const maxSpeed = (gliding ? HEN.glideSpeed : PHYS.runMax) * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1) * (p.guard ? PHYS.guardSpeedScale : 1);
   let accel: number;
   if (p.stun > 0) accel = 120;
   else if (p.swimming && !p.grounded) accel = dir !== 0 ? PHYS.swimAccel : PHYS.swimDecel;
@@ -203,6 +218,8 @@ export function updatePlayer(w: World, input: InputFrame): void {
     else g = PHYS.gravityDown;
     if (ctl.jump && Math.abs(p.vy) < PHYS.apexHangSpeed && !p.grounded) g *= PHYS.apexHangGravityScale;
     p.vy = Math.max(p.vy - g * DT, -PHYS.maxFall);
+    // holding the round hen: she flaps, and Vooo floats down
+    if (holdingHen(w) && p.vy < -HEN.fall) p.vy = approach(p.vy, -HEN.fall, 2600 * DT);
   }
   applyUpdraft(w, p);
 

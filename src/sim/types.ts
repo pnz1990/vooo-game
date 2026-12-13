@@ -27,7 +27,11 @@ export type ColliderKind =
   /** a marshmallow cushion: one-way, bounces whoever lands on it */
   | 'bouncy'
   /** a thorn tangle: a wall of briars until the Thorn Sword cuts it */
-  | 'tangle';
+  | 'tangle'
+  /** a spider web: solid until a carried ember burns it */
+  | 'web'
+  /** a heavy stone Vooo pushes along its groove */
+  | 'stone';
 
 export interface Collider extends Rect {
   id: number;
@@ -173,6 +177,8 @@ export interface SwitchDef {
   y: number;
   /** indexes into stoneGates */
   gates: number[];
+  /** a heavy plate: too stiff for Vooo; only a pushed stone presses it */
+  heavy?: boolean;
 }
 
 /** A stone gate: solid until its switch is pressed, then it sinks into the ground. */
@@ -236,6 +242,14 @@ export interface LevelDef {
   bells: BellDef[];
   /** thorn tangles (x, base, w, h): solid until the Thorn Sword cuts them */
   tangles?: { id: number; x: number; y: number; w: number; h: number }[];
+  /** round hens on their perches (x is the middle, y the perch) */
+  hens?: { x: number; y: number }[];
+  /** spider webs (curtains or floors) that burn at the touch of a carried ember */
+  webs?: { id: number; x: number; y: number; w: number; h: number }[];
+  /** braziers: touch one to light an ember (x is the middle, y the base) */
+  braziers?: { x: number; y: number }[];
+  /** heavy stones: x is the left edge at home, pushed only between x0 and x1 (left edges) */
+  stones?: { id: number; x: number; y: number; x0: number; x1: number }[];
   burrows: BurrowDef[];
   updrafts: UpdraftDef[];
   switches: SwitchDef[];
@@ -356,6 +370,8 @@ export interface BossState extends BodyState {
   homeX: number;
   /** Free slot for boss-specific state (attack alternation). */
   aux: number;
+  /** seconds its guard (crown, peel armour) stays knocked away; 0 while guarded */
+  exposed: number;
 }
 
 export type ProjectileKind = 'seed' | 'peel' | 'missile' | 'bomb' | 'shockwave' | 'barrel' | 'grapeshot' | 'sticky' | 'jet' | 'bubble' | 'snap';
@@ -461,6 +477,7 @@ export interface WorldState {
   bells: { rung: boolean; t: number }[];
   /** per switch: pressed */
   switchesOn: boolean[];
+  tooLightCd: number;
   /** per stone gate: seconds since it began to open, or -1 while shut */
   stoneGatesT: number[];
   prevDown: boolean;
@@ -470,6 +487,12 @@ export interface WorldState {
   /** time left in a Thorn Sword swing */
   swingT: number;
   tanglesCut: boolean[];
+  hens: { x: number; y: number; held: boolean; away: number; aloft: boolean }[];
+  /** seconds left on the ember Vooo carries (0: none) */
+  ember: number;
+  /** per web: -1 whole, else seconds since it caught */
+  websBurnt: number[];
+  stones: { x: number; y: number; vy: number; pushing: number }[];
   fireCooldown: number;
   prevFire: boolean;
   /** Items picked up during this run (the game saves them). */
@@ -511,6 +534,15 @@ export type SimEvent =
   | { t: 'spit'; x: number; y: number; dir: 1 | -1 }
   | { t: 'block'; x: number; y: number; dir: 1 | -1 }
   | { t: 'swing'; x: number; y: number; dir: 1 | -1 }
+  | { t: 'hen'; x: number; y: number; on: boolean }
+  | { t: 'emberLit'; x: number; y: number }
+  | { t: 'emberOut'; x: number; y: number }
+  | { t: 'webBurn'; x: number; y: number; w: number; h: number }
+  | { t: 'stonePush'; x: number; y: number }
+  | { t: 'stoneLand'; x: number; y: number }
+  | { t: 'stoneHome'; x: number; y: number }
+  | { t: 'tooLight'; x: number; y: number }
+  | { t: 'henHome'; x: number; y: number }
   | { t: 'slash'; x: number; y: number; what: 'enemy' | 'tangle' | 'shot' | 'boss' }
   | { t: 'guard'; x: number; y: number }
   | { t: 'hurt'; x: number; y: number; cause: string; hearts: number }
@@ -545,6 +577,10 @@ export type SimEvent =
   | { t: 'memory'; x: number; y: number; index: number; found: number; total: number }
   | { t: 'bossWake'; id: number; kind: string }
   | { t: 'bossHit'; id: number; hp: number; x: number; y: number }
+  /** a stomp glanced off a guarded guardian (why: what guards it) */
+  | { t: 'bossGuard'; id: number; x: number; y: number; why: 'crown' | 'peel' }
+  /** a guardian's guard is knocked away (exposed for a while) or comes back */
+  | { t: 'bossExposed'; id: number; x: number; y: number; on: boolean }
   | { t: 'bossDefeat'; id: number; x: number; y: number; kind: string }
   | { t: 'bossLand'; id: number; x: number; y: number; heavy: boolean }
   | { t: 'bossJump'; id: number }
