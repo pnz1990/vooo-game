@@ -2,7 +2,7 @@ import { brushLean, stepBrush, type Brush } from './brush';
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
-import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRuneSeal, paintStoneLantern, paintWiltedLily } from './art/concept-props';
+import { paintCarvedGate, paintFiligreeHeart, paintHexGem, paintLily, paintPlankPlatform, paintRopeBridge, paintRuneSeal, paintStoneLantern, paintWiltedLily } from './art/concept-props';
 import {
   paintBurrow,
   paintMushroom,
@@ -657,6 +657,13 @@ export class LevelView {
     // one-way platforms
     level.colliders.forEach((c, i) => {
       if (c.kind !== 'platform') return;
+      if (t.id === 'caverns') {
+        // (the Cotton Candy Caverns cross their chasms on rope bridges, as in the concept painting)
+        const b = new Sprite2D(canvasTexture(paintRopeBridge(c.w, level.seed + i * 13)), c.w + 12, 112, { pivot: [0, 1] });
+        b.position.set(c.x - 6, c.y + c.h + 48, 1);
+        g.add(b);
+        return;
+      }
       const tex = canvasTexture(
         t.id === 'meadow' || t.id === 'ridge' ? paintPlankPlatform(c.w, level.seed + i * 13) : painted ? paintedPlatform(t.id, c.w, level.seed + i * 13) : paintPlatform(t, c.w, level.seed + i * 13),
       );

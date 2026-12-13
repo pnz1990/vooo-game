@@ -675,3 +675,113 @@ export function paintWiltedLily(): HTMLCanvasElement {
     ctx.fill();
   });
 }
+
+/**
+ * A rope bridge, as in the Cotton Candy Caverns painting: weathered slats lashed side by side on
+ * two ropes, a stout post at each end, and a sagging rope handrail with drop-lines to the deck.
+ * Canvas (w + 12) x 112 with the walking surface at y = 48 (the posts and rail stand above it).
+ */
+export function paintRopeBridge(w: number, seed: number): HTMLCanvasElement {
+  let sd = seed * 13 + 5;
+  const r = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+  const DECK = 48;
+  return paintWorld(w + 12, 112, (ctx) => {
+    const x0 = 6;
+    const x1 = w + 6;
+    const WOOD = ['#c89a62', '#a8784a', '#8a6038'];
+    const INK = '#4a2e1c';
+    const rope = (ax: number, ay: number, bx: number, by: number, sag: number, width: number) => {
+      ctx.strokeStyle = '#6a4a2c';
+      ctx.lineWidth = width + 1.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag, bx, by);
+      ctx.stroke();
+      ctx.strokeStyle = '#d8b886';
+      ctx.lineWidth = width * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - width * 0.2);
+      ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag - width * 0.2, bx, by - width * 0.2);
+      ctx.stroke();
+    };
+    const sagRail = Math.min(22, w * 0.06);
+    // the far handrail first, thin and a little higher (seen past the deck)
+    rope(x0 + 6, DECK - 34, x1 - 6, DECK - 34, sagRail, 2.2);
+    // the slats: one per ~16 units, each a little different, hung on the deck ropes
+    const n = Math.max(3, Math.round((x1 - x0 - 16) / 16));
+    const step = (x1 - x0 - 16) / n;
+    for (let i = 0; i < n; i++) {
+      const sx = x0 + 8 + i * step + 1;
+      const sw = step - 2.5;
+      const tilt = (r() - 0.5) * 1.6;
+      const col = WOOD[Math.floor(r() * 3)];
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(sx, DECK - 1 + tilt);
+      ctx.lineTo(sx + sw, DECK - 1 - tilt);
+      ctx.lineTo(sx + sw, DECK + 9 - tilt);
+      ctx.lineTo(sx, DECK + 9 + tilt);
+      ctx.closePath();
+      ctx.fill();
+      // lit top edge, shade below, a grain line
+      ctx.fillStyle = 'rgba(255,236,196,0.45)';
+      ctx.fillRect(sx, DECK - 1 + tilt * 0.5, sw, 2);
+      ctx.fillStyle = 'rgba(60,34,20,0.35)';
+      ctx.fillRect(sx, DECK + 6, sw, 3);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx, DECK - 1, sw, 10);
+      if (r() < 0.5) {
+        ctx.strokeStyle = 'rgba(90,56,30,0.5)';
+        ctx.beginPath();
+        ctx.moveTo(sx + 2, DECK + 3 + r() * 3);
+        ctx.lineTo(sx + sw - 2, DECK + 3 + r() * 3);
+        ctx.stroke();
+      }
+    }
+    // the two deck ropes the slats are lashed to, and lashings
+    rope(x0 + 4, DECK + 1, x1 - 4, DECK + 1, 0, 2.4);
+    rope(x0 + 4, DECK + 8, x1 - 4, DECK + 8, 0, 2.4);
+    // the near handrail with drop-lines down to the deck
+    const railY = (t: number) => DECK - 30 + sagRail * 4 * t * (1 - t);
+    for (let i = 1; i < n; i += 2) {
+      const x = x0 + 8 + i * step;
+      const t = (x - x0) / (x1 - x0);
+      ctx.strokeStyle = '#7a5634';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, railY(t));
+      ctx.lineTo(x, DECK);
+      ctx.stroke();
+    }
+    rope(x0 + 4, DECK - 30, x1 - 4, DECK - 30, sagRail * 2, 3);
+    // posts at each end, lashed, with the ropes knotted round them
+    for (const px of [x0 + 4, x1 - 4]) {
+      const post = new Path2D();
+      post.roundRect(px - 5, DECK - 40, 10, 58, 3);
+      ctx.fillStyle = WOOD[1];
+      ctx.fill(post);
+      ctx.fillStyle = 'rgba(255,236,196,0.4)';
+      ctx.fillRect(px - 4, DECK - 39, 3, 56);
+      ctx.fillStyle = 'rgba(60,34,20,0.35)';
+      ctx.fillRect(px + 1.5, DECK - 39, 3, 56);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.3;
+      ctx.stroke(post);
+      // a rounded cap and two lashings
+      ctx.fillStyle = WOOD[0];
+      ctx.beginPath();
+      ctx.ellipse(px, DECK - 40, 5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const ly of [DECK - 31, DECK + 3]) {
+        ctx.fillStyle = '#d8b886';
+        ctx.fillRect(px - 6, ly - 2.5, 12, 5);
+        ctx.strokeStyle = '#6a4a2c';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px - 6, ly - 2.5, 12, 5);
+      }
+    }
+  });
+}
