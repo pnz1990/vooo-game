@@ -64,8 +64,9 @@ export const PAINTED_TERRAIN: Partial<Record<ThemeId, TerrainPalette>> = {
     sparks: ['#ff9ad8', '#a8e8ff', '#d0a8ff'],
   },
   deep: {
-    rock: { lit: '#4a6670', base: '#1a2a32', dark: '#03080c', rim: '#5af0ff' },
-    moss: { lit: '#8afaf0', base: '#2a9aa8', dark: '#0a2a48', rim: '#c8ffff' },
+    // slate rock in the teal murk, as in the concept painting: cracked, lit cool on its upper edges
+    rock: { lit: '#6a8a94', base: '#2e4450', dark: '#0c1a22', rim: '#7af0ff' },
+    moss: { lit: '#8afaf0', base: '#2a8a98', dark: '#0e3040', rim: '#c8ffff' },
     sparks: ['#5af8ff', '#8ab0ff', '#c88aff'],
   },
   rift: {

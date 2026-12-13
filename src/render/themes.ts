@@ -194,10 +194,10 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   deep: {
     id: 'deep',
-    sky: ['#123a48', '#08202a', '#02080c'],
+    sky: ['#1e4a5a', '#123040', '#0a1a24'],
     celestial: { kind: 'sun', x: 0.5, y: 1.1, r: 0, color: '#a8e8ff', glow: '#3a8ad0' },
     stars: 0,
-    fog: '#0a1e28',
+    fog: '#14303c',
     grass: ['#5af0e8', '#1a8a9a', '#0a2a48'],
     dirt: ['#2a3a40', '#121e24', '#04080a'],
     stone: ['#3a5058', '#18262c', '#04080a'],
@@ -206,10 +206,11 @@ export const THEMES: Record<ThemeId, Theme> = {
     ambient: 'bubbles',
     bloom: 0.7,
     exposure: 1.0,
-    vignette: 0.75,
+    vignette: 0.6,
     accent: '#5af8ff',
     uiTint: '#0e2a5a',
-    darkness: 0.75,
+    // (a deep teal murk, as in the concept painting: dark, but the rock and the gardens still read)
+    darkness: 0.45,
   },
   rift: {
     id: 'rift',

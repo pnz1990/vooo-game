@@ -308,6 +308,52 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         ctx.stroke();
         break;
       }
+      case 'deep': {
+        // tube-worm gardens close to the lens: pale slate tubes in the murk, violet plumes,
+        // and a cold glow at each tip, as in the concept painting
+        ctx.fillStyle = '#081a22';
+        mounds(ctx, rng, 40);
+        for (let i = 0; i < 6; i++) {
+          const x = 120 + i * 300 + rng() * 100;
+          const n = 3 + Math.floor(rng() * 3);
+          wrapX(x, 90, (xx) => {
+            for (let k = 0; k < n; k++) {
+              const bx = xx + (k - n / 2) * 14;
+              const h = 70 + rng() * 80;
+              const lean = (k - n / 2) * 0.12 + (rng() - 0.5) * 0.1;
+              const tx = bx + Math.sin(lean) * h;
+              const ty = FG_H - h;
+              ctx.strokeStyle = '#2a4450';
+              ctx.lineWidth = 9;
+              ctx.beginPath();
+              ctx.moveTo(bx, FG_H + 4);
+              ctx.quadraticCurveTo(bx + (tx - bx) * 0.3, FG_H - h * 0.5, tx, ty);
+              ctx.stroke();
+              ctx.strokeStyle = '#4a6a76';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(bx - 2, FG_H + 4);
+              ctx.quadraticCurveTo(bx - 2 + (tx - bx) * 0.3, FG_H - h * 0.5, tx - 2, ty);
+              ctx.stroke();
+              // the plume, and its glow
+              const gl = ctx.createRadialGradient(tx, ty - 10, 0, tx, ty - 10, 26);
+              gl.addColorStop(0, 'rgba(110,240,255,0.55)');
+              gl.addColorStop(1, 'rgba(110,240,255,0)');
+              ctx.fillStyle = gl;
+              ctx.fillRect(tx - 26, ty - 36, 52, 52);
+              ctx.fillStyle = '#7a4a9a';
+              ctx.beginPath();
+              ctx.ellipse(tx, ty - 10, 5, 13, lean, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#9af4ff';
+              ctx.beginPath();
+              ctx.ellipse(tx + Math.sin(lean) * 8, ty - 18, 2.5, 5, lean, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+        }
+        break;
+      }
       case 'bay': {
         // close to the lens, as in the concept painting: kelp in deep teal shade with lit blades,
         // and coral in colour (shaded by the water, never black)

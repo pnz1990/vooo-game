@@ -1855,9 +1855,10 @@ export const jungleWoodsLayers = (): LayerArt[] => woodsLayers(JUNGLE);
 // ============================================================================ Challenger Deep
 const DEEP = {
   // dark slate, teal-grey rather than royal blue, as in the concept painting: the glow is the colour
-  haze: '#0a1e28',
-  rock: { lit: '#3a5660', base: '#16262e', dark: '#03080c', rim: '#5ae8ff' } as Pal,
-  silt: { lit: '#34484e', base: '#162228', dark: '#04080a', rim: '#6af0ff' } as Pal,
+  // (a deep teal murk, never black: shapes in the distance fade toward it)
+  haze: '#16323e',
+  rock: { lit: '#587680', base: '#28404a', dark: '#0e1e26', rim: '#5ae8ff' } as Pal,
+  silt: { lit: '#4a626a', base: '#24363e', dark: '#0c1a20', rim: '#6af0ff' } as Pal,
   glow: ['#5af8ff', '#8ab0ff', '#c88aff'],
 };
 
@@ -1877,7 +1878,18 @@ function vent(ctx: Ctx, x: number, ground: number, h: number, rng: () => number,
     p.lineTo(x + (w0 + (w1 - w0) * t) + rng() * 6, ground - h * t);
   }
   p.closePath();
-  paintShape(ctx, p, { top: P.base, bottom: P.dark, y0: ground - h, y1: ground, x0: x - w0, x1: x + w0, rim: P.rim, rimWidth: 2, rimAlpha: 0.25 });
+  // (knobbly slate lit on its upper-left flank, not a black cutout)
+  paintShape(ctx, p, { top: mix(P.base, P.lit, 0.4), bottom: P.base, y0: ground - h, y1: ground, x0: x - w0, x1: x + w0, rim: P.rim, rimWidth: 2, rimAlpha: 0.35 });
+  ctx.save();
+  ctx.clip(p);
+  ctx.fillStyle = P.lit;
+  ctx.globalAlpha = 0.35;
+  ctx.fillRect(x - w0 - 8, ground - h, w0 * 0.7, h);
+  ctx.fillStyle = P.dark;
+  ctx.globalAlpha = 0.3;
+  ctx.fillRect(x + w1 * 0.4, ground - h, w0, h);
+  ctx.restore();
+  ctx.globalAlpha = 1;
   // the plume: grey puffs widening as they rise, a faint warm glow at the mouth
   glow(ctx, x, ground - h, w1 * 2.5, '#ff8a5a', 0.25);
   for (let i = 0; i < 9; i++) {
@@ -2047,7 +2059,8 @@ export function deepLayers(): LayerArt[] {
         const rock = pal(DEEP.rock);
         // (hung from the top of the view: the shelf sits just above the level's own ground)
         const f = skyline(w, 330, 50, 4, 952);
-        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: rock.dark, y0: h - 240, y1: h, tex, texAlpha: 0.4, rim: rock.rim, rimWidth: 4, rimAlpha: 0.5 });
+        // (slate in the teal murk, never a black band: it darkens only a little toward its foot)
+        paintShape(ctx, skylinePath(f, 0, w, h), { top: rock.lit, bottom: mix(rock.base, rock.dark, 0.35), y0: h - 240, y1: h, tex, texAlpha: 0.4, rim: rock.rim, rimWidth: 4, rimAlpha: 0.5 });
         // smoking vent chimneys, as in the concept painting
         for (const [u, vh] of [[0.12, 150], [0.47, 200], [0.8, 120]] as const) {
           wrap(w, u * w, 200, (xx) => vent(ctx, xx, f(xx) + 10, vh, makeRng(Math.round(u * 977)), rock));
