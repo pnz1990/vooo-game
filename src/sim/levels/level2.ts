@@ -9,11 +9,11 @@ import { terrainKit, type P } from './kit';
 //  B. The Magma Halls: a dungeon of three storeys climbed in switchbacks. The lowest hall runs east
 //     over lava to a dead vent; its valve is in the nook beyond. The middle hall runs back west,
 //     its broken floor dropping you down again if you miss; the top hall runs east to the forge,
-//     where a chimney vent leads out onto the mountain. Behind a bell-sealed gate (a slingshot
-//     shot, on a later visit) the forge vault keeps a Star Seed. From the chimney you may walk back
+//     where a chimney vent leads out onto the mountain. Behind a gate sealed from the hall floor
+//     the forge vault keeps a Star Seed. From the chimney you may walk back
 //     west over the whole mountain to its summit, and drop down its face to where you began.
 //  C. The Steam Shoulder: high on the mountainside, a lava lake crossed on drifting basalt, with a
-//     vent up to a mesa (and a mesa above that, for Wind Boots).
+//     vent up to a mesa, and a basalt step up to the Crown above it.
 //  D. The Obsidian Mine: cramped tunnels around a hub. The Crucible Gate needs three seals: one at
 //     the end of the upper gallery, one in the sump under the hub, one on a crumbling perch.
 //  E. The Crater: up the rim over lava falls, then down into the caldera where the Speedy
@@ -219,9 +219,10 @@ export function level2() {
   foe(19600, undefined, 1);
   // the forge chimney: a vent up through a gap in the mountain's back, out into the open
   b.updraft(20700, 840, 640);
-  // the vault: a slingshot seal (rung from the hall, on a later visit) opens it
+  // the vault: a seal set in the hall floor opens it (stepped on, first time through: nothing here
+  // waits for the slingshot, which is only found on Cherry Sky)
   const vault = b.gate(21280, 840, 60, 300);
-  b.bellSeal(20980, 1060, vault);
+  b.seal(21080, 840, vault);
   b.starSeed(21800, 940);
   chestAt(21500, { coins: 25 });
   trail(21420, 21700, 3, 50);
@@ -275,9 +276,10 @@ export function level2() {
   const mesa = floatRoll(23900, 24700, 1560, 1580, 1490, 8);
   trail(23950, 24650, 6, 40, mesa);
   b.heart(24500, Math.round(fy(mesa, 24500)) + 70);
-  // high over the mesas, the Crown: a triple jump's climb, so a sign says to come back with the Wind Boots
+  // high over the mesas, the Crown, climbed by a basalt step off the mesa's east end (a double jump
+  // each: nothing here waits for the Wind Boots)
+  floatRoll(24760, 24900, 1730, 1730, 1680, 0);
   const crown = floatRoll(24950, 25700, 1880, 1880, 1820, 4);
-  b.sign(24620, 'triple', Math.round(fy(mesa, 24620)));
   b.starSeed(25500, Math.round(fy(crown, 25500)) + 100);
   b.chest(25100, Math.ceil(Math.max(fy(crown, 25100), fy(crown, 25160))), { coins: 20 });
   trail(25000, 25450, 4, 40, crown);
@@ -457,5 +459,9 @@ export function level2() {
   to(36700, 700, 6);
   walk(37000, 51400, undefined, 6);
   k.finishGuided(51400);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(10410, 20190, 4890);
+  b.squeeze(30960, 34480, 1760);
+  b.squeeze(36960, 39980, 1510);
   return b.build();
 }

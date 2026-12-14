@@ -89,10 +89,14 @@ export function level9() {
 
   // ================================================================== B. The Midnight Caves (9000 - 20000)
   b.region(9000, 'The Midnight Caves', 'A Truth Pearl shows what the dark hides');
-  const roofB1 = flatLand(9000, 14000, 1900, 200);
-  const roofB2 = flatLand(14000, 20000, 1500, 200);
+  // (the roof is rock all the way up out of the sea, like the reef wall: no swimming over the top
+  // of the caves past the maze and the pearl; its underside is where it always was)
+  const roofB1 = flatLand(9000, 14000, 3000, 1300);
+  const roofB2 = flatLand(14000, 20000, 3000, 1700);
   b.cave(9000, 20000, 1700);
   b.checkpoint(9500, 1300);
+  // a jellyfish drifting in the tunnel just past the Lantern Gate
+  fish('jelly', 9150, 1520);
   trail(9300, 10900, 8, 60);
   fish('angler', 10400, 1550);
   const shelf = floatRoll(11500, 13000, 1400, 1400, 1340, 0);

@@ -313,5 +313,11 @@ export function level1() {
   // squeezed after the level is laid out, so nothing above has to be renumbered
   b.squeeze(7450, 8110, 260);
   b.squeeze(23450, 24120, 270);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(410, 2920, 1260);
+  b.squeeze(19860, 23400, 1770);
+  b.squeeze(25090, 32000, 3460);
+  b.squeeze(36050, 39250, 1600);
+  b.squeeze(44760, 47600, 1420);
   return b.build();
 }

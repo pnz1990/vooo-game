@@ -329,13 +329,13 @@ export class Game {
     else void this.ui.fadeOut().then(go);
   }
 
-  /** Arrow keys / pad on the map: walk toward the neighbouring world in that direction. */
+  /** Arrow keys / pad on the map: right (or down) is always the next world, left (or up) the one
+   *  before, whichever way the path happens to wind on screen. */
   private stepMap(dir: 'up' | 'down' | 'left' | 'right'): void {
-    const v = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
-    if (this.overworld.move(v[0], v[1])) return;
-    // nothing that way: try the plain next / previous world for left-right on a winding path
-    const n = this.overworld.node + (dir === 'right' || dir === 'down' ? 1 : -1);
-    if (n >= 1 && n <= WORLDS.length && !this.overworld.goTo(n) && !this.overworld.walking) this.ui.toast(this.lockedMessage(n));
+    const from = this.overworld.walking ? this.overworld.walkTarget : this.overworld.node;
+    const n = from + (dir === 'right' || dir === 'down' ? 1 : -1);
+    if (n < 1 || n > WORLDS.length) return;
+    if (!this.overworld.goTo(n)) this.ui.toast(this.lockedMessage(n));
   }
 
   private enterNode(): void {

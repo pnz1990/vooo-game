@@ -1,7 +1,6 @@
 // Every prize and every seal must be comfortably reachable with the abilities Vooo has at that
-// point in the game: no pixel-perfect jumps. A spot that needs an ability found later (the Wind
-// Boots' triple jump) is allowed only when a sign beside it says so, so it reads as "come back
-// later" instead of a bug. Heights are measured in the simulation (tests/unit/physics) and taken
+// point in the game: no pixel-perfect jumps, and nothing that waits for an ability found later
+// (no "come back with the Wind Boots" spots: a first-time player can get everything). Heights are measured in the simulation (tests/unit/physics) and taken
 // at about 90% here: double jump 216 -> 195, mushroom bounce + double 392 -> 350, triple 369 -> 330,
 // spring 560 -> 500, leap out of the water + double 208 -> 185.
 import { describe, expect, test } from "vitest";
@@ -154,7 +153,7 @@ function reachable(
 
 for (const level of allLevels()) {
   describe(`level ${level.id}: ${level.name}`, () => {
-    test('every prize and seal is comfortably reachable with the abilities Vooo has there (or marked "come back later")', () => {
+    test('every prize and seal is comfortably reachable with the abilities Vooo has there', () => {
       const cases = [
         [false, false],
         [false, true],
@@ -210,12 +209,7 @@ for (const level of allLevels()) {
         if (level.water !== null && t.y < level.water - 20) continue;
         const have = owned(level, t.x);
         if (ok(pick(have), have.triple ? REACH.triple : REACH.double)) continue;
-        // needs the Wind Boots before they are found: fine only if a triple sign marks the spot
-        const later = !have.triple && ok(cases[2], REACH.triple);
-        const marked = level.signs.some(
-          (s) => s.icon === "triple" && Math.abs(s.x - t.x) < 900,
-        );
-        if (later && marked) continue;
+        // (no "come back later": nothing may need an ability Vooo has not found yet)
         // how far out of reach: the smallest excess over comfortable reach from a reached surface
         const r = pick(have);
         let over = Infinity;
@@ -232,7 +226,7 @@ for (const level of allLevels()) {
           );
         });
         bad.push(
-          `${t.what} at ${Math.round(t.x)},${Math.round(t.y)}: ${Math.round(over)} too high${later ? " (needs the Wind Boots: add a triple sign)" : ""}`,
+          `${t.what} at ${Math.round(t.x)},${Math.round(t.y)}: ${Math.round(over)} too high`,
         );
       }
       expect(bad, "out of comfortable reach").toEqual([]);

@@ -251,5 +251,9 @@ export function level7() {
   b.squeeze(27570, 28250, 270);
   b.squeeze(32250, 34850, 1040);
   b.squeeze(41130, 42150, 410);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(8930, 15760, 3420);
+  b.squeeze(34900, 38470, 1790);
+  b.squeeze(42330, 44800, 1240);
   return b.build();
 }

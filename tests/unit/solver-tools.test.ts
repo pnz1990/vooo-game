@@ -191,14 +191,14 @@ describe('route scoring', () => {
       w.s.enemies.length = 0;
       // (the three fuses and the lever before it pressed: the crate's stretch of the route is open)
       w.s.switchesOn = w.s.switchesOn.map((_, i) => i < 4);
-      w.s.player.x = 19300;
+      w.s.player.x = level.stones![0].x - 400;
       w.s.player.y = 0;
       for (let f = 0; f < frames; f++) w.step(inp);
       return w;
     };
     const right = INPUTS.find((i) => i.right && !i.left && !i.jump && !i.down && !i.fire)!;
     const pushed = at(right, 150);
-    expect(pushed.s.stones[0].x).toBeGreaterThan(19800);
+    expect(pushed.s.stones[0].x).toBeGreaterThan(level.stones![0].x + 100);
     const hopped = new World(level);
     hopped.s.enemies.length = 0;
     hopped.s.switchesOn = [...pushed.s.switchesOn];

@@ -236,7 +236,7 @@ export class UI {
         </div>
         <div class="mc-go"></div>
       </div>
-      <div class="map-hint">Arrows walk between worlds · Enter or Jump to play</div>`;
+      <div class="map-hint">◀ previous world · next world ▶ · Enter or Jump to play</div>`;
     const ml = m.querySelector('.map-logo')!;
     ml.append(logoCanvas(320));
     const tools = m.querySelector('.map-tools')!;

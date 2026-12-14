@@ -61,9 +61,9 @@ export function level3() {
   chestAt(3100, { item: 'slingshot' });
   b.bell(3700, 300, 3400, 4100, 60);
   for (const x of [3500, 3650, 3800, 3950]) b.coin(x, 110);
-  // high over the gulf, a cloud ledge only Wind Boots reach (the sign says so: come back later)
+  // high over the gulf, a cloud ledge, reached by a lower cloud step (a double jump each)
+  b.plat(3440, 210, 140);
   const cloudPerch = floatRoll(3640, 3880, 360, 360, 320, 0);
-  b.sign(3560, 'triple', 60);
   b.starSeed(3760, fy(cloudPerch, 3760) + 90);
   trail(4200, 4900, 5);
   foe(4600, undefined, 1);
@@ -368,5 +368,10 @@ export function level3() {
   walk(44520, 46500, undefined, 9);
   walk(46600, 50400, undefined, 10);
   k.finishGuided(50400);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(10500, 15260, 2380);
+  b.squeeze(18660, 21310, 1320);
+  b.squeeze(25640, 30800, 2580);
+  b.squeeze(34680, 38950, 2140);
   return b.build();
 }

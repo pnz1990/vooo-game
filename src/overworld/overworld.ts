@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Sprite2D, TextureCache, canvasTexture } from '../render/sprite';
 import { paintGlow, paintShadow } from '../render/art/props';
-import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from '../render/art/hero';
+import { HeroView } from '../render/actors';
 import { linear, makeCanvas, radial, ellipse, smoothPath, starPath, heartPath, OUTLINE } from '../render/paint';
 import { makeRng } from '../sim/rng';
 import { MAP_H, MAP_W, PATHS, WORLDS, pathLength, pathPoint, type WorldNode } from './layout';
@@ -319,7 +319,7 @@ export class Overworld {
         cloud.position.set(wx(x), wy(y0), 20);
         sh.position.set(wx(x + 90), wy(y0 + 130), 1.8);
         // foreground clouds never hide Vooo: they thin out as they pass over him
-        const hp = this.hero.root.position;
+        const hp = this.hero.at;
         const d = Math.hypot((cloud.position.x - hp.x) / 220, (cloud.position.y - hp.y - 30) / 120);
         cloud.opacity = 0.95 * Math.min(1, Math.max(0.15, (d - 0.5) / 0.9));
       });
@@ -414,6 +414,11 @@ export class Overworld {
     return !!this.walk;
   }
 
+  /** The world Vooo will stand on when his current walk ends. */
+  get walkTarget(): number {
+    return this.queue.length ? this.queue[this.queue.length - 1] : this.walk ? this.walk.target : this.node;
+  }
+
   /** Walk to world `id` through every world in between (only through open ones). */
   goTo(id: number): boolean {
     if (id === this.node && !this.walk) return false;
@@ -428,30 +433,6 @@ export class Overworld {
     this.queue = q;
     if (!this.walk) this.nextLeg();
     return true;
-  }
-
-  /** Arrow key or d-pad: step to the neighbour that lies most in that direction. */
-  move(dx: number, dy: number): boolean {
-    if (this.walk) return false;
-    let best = -1;
-    let bestDot = 0.3;
-    for (const nb of [this.node - 1, this.node + 1]) {
-      if (nb < 1 || nb > WORLDS.length || !this.canEnter(nb)) continue;
-      const pts = PATHS[Math.min(nb, this.node) - 1];
-      const forward = nb > this.node;
-      const [ax, ay] = pathPoint(pts, forward ? 0 : 1);
-      const [bx, by] = pathPoint(pts, forward ? 0.2 : 0.8);
-      const vx = bx - ax;
-      const vy = -(by - ay); // to world (y up)
-      const l = Math.hypot(vx, vy) || 1;
-      const dot = (vx * dx + vy * dy) / l;
-      if (dot > bestDot) {
-        bestDot = dot;
-        best = nb;
-      }
-    }
-    if (best < 0) return false;
-    return this.goTo(best);
   }
 
   private nextLeg(): void {
@@ -488,7 +469,8 @@ export class Overworld {
     // walking
     if (this.walk) {
       const wk = this.walk;
-      const speed = 330;
+      // (brisk: a hop between neighbouring islands takes well under a second)
+      const speed = 1100;
       wk.u += (wk.dir * speed * dt) / wk.len;
       const done = wk.dir > 0 ? wk.u >= 1 : wk.u <= 0;
       const u = Math.max(0, Math.min(1, wk.u));
@@ -528,8 +510,8 @@ export class Overworld {
       this.camTarget.x = MAP_W / 2 + Math.sin(t * 0.05) * MAP_W * 0.28;
       this.camTarget.y = MAP_H / 2 + Math.cos(t * 0.07) * MAP_H * 0.18;
     } else {
-      this.camTarget.x = this.hero.root.position.x;
-      this.camTarget.y = this.hero.root.position.y - 40;
+      this.camTarget.x = this.hero.at.x;
+      this.camTarget.y = this.hero.at.y - 40;
     }
     const k = 1 - Math.exp(-(this.drift ? 0.6 : 3.2) * dt);
     this.cam.x += (this.camTarget.x - this.cam.x) * k;
@@ -561,7 +543,7 @@ export class Overworld {
   /** Where world `id` sits on screen, as a fraction of the view (for the UI card arrow). */
   heroScreen(): [number, number] {
     const c = this.camera;
-    const p = this.hero.root.position;
+    const p = this.hero.at;
     return [(p.x - c.position.x - c.left) / (c.right - c.left), (c.position.y + c.top - p.y) / (c.top - c.bottom)];
   }
 
@@ -580,74 +562,49 @@ export class Overworld {
 // ============================================================================ Vooo on the map
 
 class MapHero {
+  // the very same Vooo as in the levels (HeroView), walked by a stand-in player on an empty world
   readonly root = new THREE.Group();
-  private body = new THREE.Group();
-  private legF: Sprite2D;
-  private legB: Sprite2D;
-  private armF: Sprite2D;
-  private armB: Sprite2D;
-  private cape: Sprite2D;
-  private head: Sprite2D;
+  private view: HeroView;
+  private p = {
+    x: 0, y: 0, w: 34, h: 58, vx: 0, vy: 0, facing: 1 as 1 | -1, grounded: true, mode: 'play',
+    swimming: false, stun: 0, strokeCd: 0, jumps: 0, invuln: 0, inSyrup: false, guard: false,
+  };
+  private world = {
+    s: { player: this.p, cutscene: null, swingT: 0, ember: 0, bubble: false, abilities: { sword: false, shield: false } },
+    collidersNear: () => [],
+  };
+  private ip = { get: (_k: string, x: number, y: number) => [x, y] };
+  private fx = { dust: () => {}, sparkle: () => {} };
+  private shadow: Sprite2D;
   facing: 1 | -1 = 1;
   walking = false;
   stepT = 0;
-  private phase = 0;
-  private turn = 1;
 
   constructor(cache: TextureCache) {
-    const shadow = new Sprite2D(cache.get('shadow', paintShadow), 40, 11, { opacity: 0.7 });
-    const legTex = cache.get('hero-leg', paintLeg);
-    const armTex = cache.get('hero-arm', paintArm);
-    this.cape = new Sprite2D(cache.get('hero-cape', paintCape), 26, 38, { pivot: [0.5, 1] });
-    this.cape.position.set(-3, 40, -0.05);
-    this.legB = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26], color: 0xb4b8d0 });
-    this.legF = new Sprite2D(legTex, 16, 26, { pivot: [7 / 16, 1 - 3 / 26] });
-    this.armB = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24], color: 0xb4b8d0 });
-    this.armF = new Sprite2D(armTex, 12, 24, { pivot: [0.5, 1 - 3 / 24] });
-    const torso = new Sprite2D(cache.get('hero-torso', paintTorso), 30, 30, { pivot: [0.5, 1 - 28 / 30] });
-    this.head = new Sprite2D(cache.get('hero-happy', () => paintHead('happy')), 40, 40, { pivot: [0.5, 1 - 37 / 40] });
-    this.armB.position.set(-9, 42, 0);
-    this.legB.position.set(-4, 22, 0.01);
-    this.legF.position.set(5, 22, 0.02);
-    torso.position.set(0, 20, 0.03);
-    this.head.position.set(1, 44, 0.04);
-    this.armF.position.set(10, 42, 0.05);
-    this.body.add(this.cape, this.armB, this.legB, this.legF, torso, this.head, this.armF);
-    this.body.scale.setScalar(0.9);
-    this.body.position.y = -2;
-    shadow.position.set(0, 0, -0.1);
-    this.root.add(shadow, this.body);
+    this.view = new HeroView(cache);
+    this.shadow = new Sprite2D(cache.get('shadow', paintShadow), 40, 11, { opacity: 0.7 });
+    this.view.shadow.visible = false;
+    // (the parts are placed in world units relative to this group, which sits above the map)
+    this.root.add(this.shadow, this.view.cape, this.view.root);
     this.root.position.z = 12;
   }
 
-  set(x: number, y: number): void {
-    this.root.position.x = x;
-    this.root.position.y = y;
+  /** where Vooo stands, as a position in the scene */
+  get at(): THREE.Vector3 {
+    return new THREE.Vector3(this.p.x + this.p.w / 2, this.p.y, this.root.position.z);
   }
 
-  update(dt: number, t: number): void {
-    this.turn += (this.facing - this.turn) * (1 - Math.exp(-14 * dt));
-    const tf = Math.abs(this.turn) < 0.2 ? Math.sign(this.turn || 1) * 0.2 : this.turn;
-    this.body.scale.x = 0.9 * tf;
-    if (this.walking) {
-      this.phase += dt * 11;
-      const s = Math.sin(this.phase);
-      this.legF.rotation.z = s * 0.7;
-      this.legB.rotation.z = -s * 0.7;
-      this.armF.rotation.z = -s * 0.8 + 0.1;
-      this.armB.rotation.z = s * 0.8 + 0.1;
-      this.body.position.y = -2 + Math.abs(Math.cos(this.phase)) * 3;
-      this.cape.rotation.z = 0.25 + Math.sin(this.phase * 2) * 0.08;
-    } else {
-      // idle: a little wave every few seconds, otherwise breathing
-      const wave = (t % 5) < 1.1;
-      this.legF.rotation.z = 0.03;
-      this.legB.rotation.z = -0.03;
-      this.armF.rotation.z = wave ? 2.6 + Math.sin(t * 14) * 0.35 : 0.08 + Math.sin(t * 2.4) * 0.05;
-      this.armB.rotation.z = -0.06;
-      this.body.position.y = -2 + Math.sin(t * 2.4) * 0.8;
-      this.cape.rotation.z = 0.08 + Math.sin(t * 1.8) * 0.05;
-    }
+  set(x: number, y: number): void {
+    this.p.x = x - this.p.w / 2;
+    this.p.y = y;
+    this.shadow.position.set(x, y, -0.1);
+  }
+
+  update(dt: number, _t: number): void {
+    this.p.facing = this.facing;
+    this.p.vx = this.walking ? this.facing * 300 : 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.view.update(this.world as any, this.ip as any, dt, _t, this.fx as any);
   }
 }
 

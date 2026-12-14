@@ -165,5 +165,8 @@ export function level10() {
   // squeezed after the level is laid out, so nothing above has to be renumbered
   b.squeeze(14850, 15850, 400);
   b.squeeze(30350, 31150, 320);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(12020, 14840, 1410);
+  b.squeeze(26260, 30340, 2040);
   return b.build();
 }

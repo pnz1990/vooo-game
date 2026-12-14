@@ -144,9 +144,9 @@ export function level4() {
   trail(5200, 4100, 8, 40, loft3);
   foe(4400, loft3);
   b.seal(4000, 1500, boiler);
-  // high over the loft's end, a beam only Wind Boots reach (the sign says so: come back later)
+  // high over the loft's end, a beam, reached by a lower girder (a double jump each)
+  deck(3540, 3660, 1650, 40);
   const beam = deck(3720, 3940, 1800, 40);
-  b.sign(3620, 'triple', 1500);
   b.starSeed(3830, fy(beam, 3830) + 80);
 
   // ---- the Basement, under the line, east to the third fuse
@@ -165,7 +165,7 @@ export function level4() {
   trail(15400, 16600, 8);
   b.checkpoint(15600, 0);
   b.syrup(17400, 17700);
-  b.slicer(18300, 46, 30, 1.4, 2.0, 1.2);
+  b.slicer(18500, 46, 30, 1.4, 2.0, 1.2);
   foe(18800);
   trail(17900, 19500, 8);
   // the third fuse socket is too stiff for Vooo: push the freight crate along its rails onto it
@@ -176,7 +176,8 @@ export function level4() {
   // ================================================================== C. The Main Line (11720 - 21000)
   const line1 = deck(11720, 13300, 500);
   b.conveyor(13300, 500, 260, -90);
-  const line2 = deck(13560, 15200, 500);
+  // (line2 rides a step higher, so the Main Line climbs and drops instead of running level)
+  const line2 = deck(13560, 15200, 650);
   b.swing(15350, 820, 220, 0.6, 1.6, 0, 100, 'hook');
   const line3 = deck(15500, 17300, 500);
   b.crumble(17420, 520, 110);
@@ -187,7 +188,7 @@ export function level4() {
   foe(12700, line1);
   b.slicer(12350, 546, 30, 1.6, 1.8, 0.6);
   trail(13330, 13530, 3, 40);
-  b.barrels(15100, 500, -1, 3.0, 0.5);
+  b.barrels(15100, 650, -1, 3.0, 0.5);
   trail(13700, 15000, 8, 40, line2);
   foe(14500, line2, 1);
   for (const x of [15270, 15350, 15430]) b.coin(x, 680);
@@ -376,7 +377,7 @@ export function level4() {
   walk(9750, 11450, undefined, 5);
   to(11610, 600, 5);
   walk(11760, 13280, line1, 5);
-  to(13430, 500, 5);
+  to(13430, 600, 5);
   walk(13600, 15180, line2, 5);
   to(15350, 620, 5);
   walk(15520, 17280, line3, 5);
@@ -421,5 +422,9 @@ export function level4() {
   // squeezed after the level is laid out, so nothing above has to be renumbered
   b.squeeze(35850, 36550, 510);
   b.squeeze(42750, 44550, 600);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(13600, 19000, 3240);
+  b.squeeze(20900, 26360, 3280);
+  b.squeeze(32810, 35520, 1360);
   return b.build();
 }

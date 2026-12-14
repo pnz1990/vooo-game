@@ -326,5 +326,9 @@ export function level5() {
   // pace: the long empty stretches (playtest: "walking long straight lines is not fun") are
   // squeezed after the level is laid out, so nothing above has to be renumbered
   b.squeeze(32750, 33550, 320);
+  // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
+  b.squeeze(27860, 30460, 1300);
+  b.squeeze(38670, 41990, 1660);
+  b.squeeze(46270, 48600, 1160);
   return b.build();
 }
