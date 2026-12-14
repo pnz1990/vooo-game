@@ -13,20 +13,31 @@ function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, lig
     const d = 0.25 + ((i * 37 + seed * 13) % 10) / 16;
     blobs.push([cx + Math.cos(a) * rx * 0.55 * d, cy + Math.sin(a) * ry * 0.5 * d, Math.min(rx, ry) * (0.48 + ((i * 7) % 5) / 18)]);
   }
-  blobs.sort((p, q) => q[1] - p[1]);
+  // one cel-painted cluster: a flat base with a cool shadow to the lower right and a lit cap to
+  // the upper left, the overlapping lobes drawn with a thin rosy line (no gloss, and nothing
+  // painted outside the puff itself)
+  const p = new Path2D();
   for (const [x, y, r] of blobs) {
-    ellipse(ctx, x, y, r, r * 0.92);
-    ctx.fillStyle = radial(ctx, x - r * 0.35, y - r * 0.45, r * 0.1, r * 1.15, [[0, light], [0.55, base], [1, dark]]);
-    ctx.fill();
+    p.moveTo(x + r, y);
+    p.ellipse(x, y, r, r * 0.92, 0, 0, Math.PI * 2);
   }
-  // a soft silhouette line so it reads against the cave
+  cel(ctx, p, cx, cy, Math.max(rx, ry) * 2, { light, mid: base, dark: mix(base, dark, 0.55), ink: dark }, { shadow: 0.2, light: 0.1, line: 0, texture: 0.3 });
+  // the line only round the outside of the cluster: stroke every lobe on a scratch layer, then cut
+  // the lobes' insides away, leaving the outer rim
+  const off = document.createElement('canvas');
+  off.width = ctx.canvas.width;
+  off.height = ctx.canvas.height;
+  const o = off.getContext('2d')!;
+  o.setTransform(ctx.getTransform());
+  o.strokeStyle = dark;
+  o.lineWidth = 2.2;
+  o.stroke(p);
+  o.globalCompositeOperation = 'destination-out';
+  o.fill(p);
   ctx.save();
-  ctx.globalCompositeOperation = 'source-atop';
-  const g = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
-  g.addColorStop(0, 'rgba(255,255,255,0.25)');
-  g.addColorStop(1, 'rgba(60,20,80,0.25)');
-  ctx.fillStyle = g;
-  ctx.fillRect(cx - rx * 1.2, cy - ry * 1.2, rx * 2.4, ry * 2.4);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 0.8;
+  ctx.drawImage(off, 0, 0);
   ctx.restore();
 }
 
