@@ -493,27 +493,6 @@ test('performance budget on every level: CPU frame cost, draw calls, triangles a
   expect(errors).toEqual([]);
 });
 
-test('a "come back later" spot says so: at a triple-jump sign without the Wind Boots, Vooo is told to return with them', async ({ page }) => {
-  const errors = watchErrors(page);
-  await boot(page);
-  await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(3, { instant: true }));
-  await page.waitForTimeout(400);
-  const sign = await page.evaluate(() => {
-    const g = window.__VOOO__!.game as any;
-    const sg = g.world.level.signs.find((s: { icon: string }) => s.icon === 'triple');
-    const p = g.world.s.player;
-    p.x = sg.x - 260;
-    p.y = sg.y + 2;
-    p.vx = p.vy = 0;
-    return { x: sg.x, boots: g.world.s.abilities.tripleJump };
-  });
-  expect(sign.boots).toBe(false);
-  await page.keyboard.down('ArrowRight');
-  await expect(page.locator('.toast')).toContainText('Come back with the Wind Boots', { timeout: 10_000 });
-  await page.keyboard.up('ArrowRight');
-  expect(errors).toEqual([]);
-});
-
 test('the story: Grandmother Bramble and Pip open the adventure; the world holds still while they speak; the scene plays once', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);

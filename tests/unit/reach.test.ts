@@ -233,3 +233,9 @@ for (const level of allLevels()) {
     });
   });
 }
+
+// (playtest Dec 2026: no "come back later" spots) the Wind Boots wait in Grape Jungle (level 5):
+// no level before it points at a triple jump
+test("no triple-jump sign before the Wind Boots", () => {
+  for (const level of allLevels().filter((l) => l.id < 5)) expect(level.signs.filter((s) => s.icon === "triple").map((s) => `${level.id}@${s.x}`)).toEqual([]);
+});
