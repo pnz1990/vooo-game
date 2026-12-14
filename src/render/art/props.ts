@@ -1954,3 +1954,86 @@ export function paintChestPrompt(): HTMLCanvasElement {
   ctx.fillText('Open', 156, 52);
   return canvas;
 }
+
+/**
+ * The factory's barrel dispenser: a riveted steel hopper on the belt, fed by a chute from above,
+ * with a hazard-striped hatch the barrels roll out of. Faces right (mirror it for the left).
+ * Canvas 100 x 140; the hatch's middle is at x 74, on the bottom edge.
+ */
+export function paintBarrelChute(): HTMLCanvasElement {
+  return paintWorld(100, 140, (ctx) => {
+    // the feed funnel on top, open to the sky: barrels are tipped in from above
+    ctx.beginPath();
+    ctx.moveTo(10, 4);
+    ctx.lineTo(76, 4);
+    ctx.lineTo(58, 42);
+    ctx.lineTo(28, 42);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 10, 0, 76, 0, [[0, '#454c5c'], [0.4, '#98a2b4'], [1, '#3a404e']]), OUTLINE, 2);
+    // its open mouth, and a barrel's rim peeking out of it
+    ctx.beginPath();
+    ctx.ellipse(43, 5, 33, 5, 0, 0, Math.PI * 2);
+    fillOutline(ctx, '#15151a', OUTLINE, 1.8);
+    ctx.beginPath();
+    ctx.ellipse(40, 6, 14, 3, 0, Math.PI, 0);
+    ctx.fillStyle = '#b06a2a';
+    ctx.fill();
+    roundRect(ctx, 25, 30, 36, 8, 2);
+    fillOutline(ctx, linear(ctx, 25, 0, 61, 0, [[0, '#3a404c'], [0.4, '#a8b0c0'], [1, '#30353f']]), OUTLINE, 1.4);
+    // the hopper body
+    roundRect(ctx, 4, 40, 94, 98, [10, 10, 3, 3]);
+    fillOutline(ctx, linear(ctx, 4, 0, 98, 0, [[0, '#3e4554'], [0.3, '#7d879a'], [0.55, '#6a7386'], [1, '#353b48']]), OUTLINE, 2.2);
+    // a shaded band along the top, and rivets
+    roundRect(ctx, 8, 44, 86, 12, 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    ctx.fillStyle = '#2b303a';
+    for (let x = 12; x <= 90; x += 13) for (const y of [62, 132]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // a banana plate on the back half
+    roundRect(ctx, 12, 74, 30, 26, 4);
+    fillOutline(ctx, '#e8c23a', OUTLINE, 1.4);
+    ctx.beginPath();
+    ctx.moveTo(19, 80);
+    ctx.quadraticCurveTo(38, 80, 34, 96);
+    ctx.quadraticCurveTo(30, 86, 19, 80);
+    fillOutline(ctx, '#fff1a0', OUTLINE, 1.1);
+    // the hatch: a dark arch with a hazard-striped frame, right on the belt
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(46, 140);
+    ctx.lineTo(46, 96);
+    ctx.arc(74, 96, 28, Math.PI, 0);
+    ctx.lineTo(102, 140);
+    ctx.closePath();
+    ctx.clip();
+    for (let i = -8; i < 12; i++) {
+      ctx.beginPath();
+      ctx.moveTo(40 + i * 10, 140);
+      ctx.lineTo(50 + i * 10, 140);
+      ctx.lineTo(90 + i * 10, 60);
+      ctx.lineTo(80 + i * 10, 60);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#1e1e24' : '#f2c21b';
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(52, 140);
+    ctx.lineTo(52, 98);
+    ctx.arc(74, 98, 22, Math.PI, 0);
+    ctx.lineTo(96, 140);
+    ctx.closePath();
+    fillOutline(ctx, linear(ctx, 0, 76, 0, 140, [[0, '#07070a'], [1, '#1c1a20']]), OUTLINE, 2);
+    // a lip of light inside the arch
+    ctx.beginPath();
+    ctx.arc(74, 98, 19, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.strokeStyle = 'rgba(255,190,90,0.25)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    gloss(ctx, 20, 50, 8, 3, -0.2, 0.35);
+  });
+}

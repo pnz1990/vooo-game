@@ -99,6 +99,7 @@ import {
   paintAnchor,
   paintAnchorRack,
   paintChestPrompt,
+  paintBarrelChute,
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
 import { makeRng } from '../sim/rng';
@@ -911,6 +912,13 @@ export class LevelView {
       x.fill();
       return c;
     });
+    // the factory's barrel dispensers: each barrel rolls out of a hatch, never out of thin air
+    for (const d of level.barrelSpawners) {
+      const s = new Sprite2D(this.cache.get('barrel-chute', paintBarrelChute), 100, 140, { pivot: [0.74, 0] });
+      s.position.set(d.x, d.y, 1.1);
+      s.scale.x = d.dir;
+      g.add(s);
+    }
     // temple pieces: webs, braziers and their flames, heavy stones
     for (const d of level.webs ?? []) {
       const s = new Sprite2D(canvasTexture(paintWeb(d.w, d.h)), d.w + 40, d.h + 12, { pivot: [0.5, 6 / (d.h + 12)] });
