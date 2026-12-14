@@ -551,6 +551,55 @@ void main() {
       vec3 colm = mix(uBase, uLit, 0.35 + 0.35 * flute) * (1.0 - 0.45 * smoothstep(50.0, 70.0, cx)) * (0.8 + 0.4 * smoothstep(0.0, 14.0, cx));
       col = mix(colm, uRim, 0.25 * smoothstep(0.6, 0.85, fbm(w / 60.0 + seed)));
     }
+    // vines and roots hanging down the wall from under the ledge, leafy, a grape cluster on some
+    // (the temple mockup: the old stones are draped, never bare)
+    // (the halls are storeys tall, so the vines hang in tiers down the whole wall)
+    // (measured down from fixed world heights, not from the wall's top: that is interpolated
+    // between the wall's corners and would stretch the leaves lower down)
+    float vy = 8000.0 - w.y;
+    float vtier = floor(vy / 540.0);
+    float vd = mod(vy, 540.0);
+    // (a small offset from the seed: the seed times anything is too big a float for a thin stem)
+    float voff = fract(seed * 0.0137) * 1500.0 + vtier * 61.0;
+    float vcol = floor((w.x + voff) / 150.0);
+    float vh = hash(vec2(vcol, 21.0 + vtier * 7.0 + fract(seed * 0.031) * 50.0));
+    if (vh > 0.3) {
+      float vlen = 300.0 + 240.0 * hash(vec2(vcol, 22.0 + vtier * 7.0));
+      float vx0 = (vcol + 0.2 + 0.6 * hash(vec2(vcol, 23.0 + vtier * 7.0))) * 150.0 - voff;
+      float sway = sin(vd / 46.0 + vh * 6.0) * 9.0 + sin(vd / 17.0 + vh * 3.0) * 3.0;
+      float dx = w.x - (vx0 + sway);
+      float fade = 1.0 - smoothstep(vlen * 0.8, vlen, vd);
+      vec3 VD = vec3(0.15, 0.27, 0.15);
+      vec3 VL = vec3(0.46, 0.64, 0.28);
+      // a soft shadow cast on the stone to the lower right, then the stem itself
+      col *= 1.0 - 0.3 * (1.0 - smoothstep(1.5, 5.0, abs(dx - 4.0))) * fade;
+      float stem = (1.0 - smoothstep(1.3, 2.4, abs(dx))) * fade;
+      col = mix(col, mix(VD, VL, step(dx, -0.4) * 0.6 + 0.15), stem);
+      // leaves in pairs down the strand, lit on their upper side
+      float li = floor(vd / 16.0);
+      float side = mod(li, 2.0) * 2.0 - 1.0;
+      vec2 lp = vec2(dx - side * 6.5, mod(vd, 16.0) - 8.0);
+      lp = vec2(lp.x * 0.94 + lp.y * 0.34 * side, lp.y * 0.94 - lp.x * 0.34 * side);
+      float leaf = (1.0 - smoothstep(0.85, 1.0, length(lp / vec2(7.0, 3.8)))) * step(vd, vlen * 0.95) * step(10.0, vd);
+      col = mix(col, mix(VD, VL, smoothstep(2.5, -2.5, lp.y)), leaf);
+      if (vh > 0.72) {
+        // a hanging cluster of grapes partway down
+        vec2 gp = vec2(dx - 8.0, vd - vlen * 0.5);
+        float gr = 0.0;
+        float gl = 0.0;
+        for (int i = 0; i < 7; i++) {
+          float fi = float(i);
+          vec2 o = fi < 3.0 ? vec2(fi * 6.5 - 6.5, 0.0) : fi < 5.0 ? vec2((fi - 3.0) * 6.5 - 3.2, 6.0) : fi < 6.0 ? vec2(0.0, 12.0) : vec2(0.0, -6.0);
+          vec2 q = gp - o;
+          float d = length(q);
+          gr = max(gr, 1.0 - smoothstep(3.2, 4.0, d));
+          gl = max(gl, (1.0 - smoothstep(1.0, 2.2, length(q + vec2(1.3, 1.3)))) * (1.0 - smoothstep(3.2, 4.0, d)));
+        }
+        vec3 G = mix(vec3(0.24, 0.1, 0.38), vec3(0.5, 0.28, 0.72), 0.5 + 0.5 * smoothstep(3.0, -3.0, gp.y - 4.0));
+        col = mix(col, G, gr);
+        col = mix(col, vec3(0.78, 0.62, 0.95), gl * 0.6);
+      }
+    }
     col *= 1.0 - 0.35 * smoothstep(0.5, 0.9, grime);
     // broad pools of light and shade across the wall, as if lit by shafts from above
     col *= 0.72 + 0.5 * smoothstep(0.3, 0.75, fbm(w / 520.0 + seed * 2.0));
