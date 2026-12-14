@@ -13,7 +13,6 @@ export interface DecorArt {
   h: number;
   /** extra glow sprites relative to the decor's bottom-center */
   glows?: { x: number; y: number; r: number; color: string; intensity: number }[];
-  sway?: boolean;
   /** hangs from above, so it is meant to run off the top of its canvas */
   ceiling?: boolean;
 }
@@ -54,7 +53,7 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       const s = 1.4 + rng() * 0.6;
       const w = 90 * s;
       const h = 120 * s;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => roundTree(ctx, w / 2, h - 2, s * 1.9, '#7bdc66', '#2f8a34', '#6b4a2e'), 2) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => roundTree(ctx, w / 2, h - 2, s * 1.9, '#7bdc66', '#2f8a34', '#6b4a2e'), 2) };
     }
     case 'bush': {
       const w = 70 + rng() * 40;
@@ -135,7 +134,6 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -348,7 +346,7 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       const s = 1.2 + rng() * 0.5;
       const w = 130 * s;
       const h = 136 * s; // crown plus drifting petals reach about 129 * s above the root
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => blossomTree(ctx, w / 2, h - 2, s * 1.1, rng, false), 2) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => blossomTree(ctx, w / 2, h - 2, s * 1.1, rng, false), 2) };
     }
     case 'lantern': {
       const w = 34;
@@ -673,7 +671,7 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       const s = 0.95 + rng() * 0.35;
       const w = 240 * s;
       const h = 225 * s;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => jungleTree(ctx, w / 2, h - 2, s, rng, false), 2) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => jungleTree(ctx, w / 2, h - 2, s, rng, false), 2) };
     }
     case 'fern': {
       const w = 150;
@@ -681,7 +679,6 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -726,7 +723,6 @@ export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
       return {
         w,
         h,
-        sway: true,
         glows: [{ x: 0, y: 58, r: 46, color: hue[0], intensity: 0.7 }],
         canvas: paintWorld(
           w,

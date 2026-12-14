@@ -165,7 +165,6 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -201,7 +200,6 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -287,7 +285,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
         },
         3,
       );
-      return { w, h, canvas, sway: true, glows: [{ x: 0, y: 70, r: 70, color: P.bell, intensity: 0.45 }] };
+      return { w, h, canvas, glows: [{ x: 0, y: 70, r: 70, color: P.bell, intensity: 0.45 }] };
     }
     case 'kelpclump': {
       const w = 140;
@@ -295,7 +293,6 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -334,7 +331,6 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,
@@ -372,7 +368,6 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       return {
         w,
         h,
-        sway: true,
         canvas: paintWorld(
           w,
           h,

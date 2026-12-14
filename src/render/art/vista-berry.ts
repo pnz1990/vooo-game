@@ -899,17 +899,17 @@ export function berryDecor(kind: string, seed: number): DecorArt | null {
       const s = 1.3 + rng() * 0.5;
       const w = 300 * s * 1.8;
       const h = 300 * s * 1.65;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => oak(ctx, w / 2, h - 6, s, makeRng(seed + 1), { leaf: LEAF, bark: BARK, moss: MOSS, berries: rng() < 0.5, lean: (rng() - 0.5) * 0.2 }), 0.9) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => oak(ctx, w / 2, h - 6, s, makeRng(seed + 1), { leaf: LEAF, bark: BARK, moss: MOSS, berries: rng() < 0.5, lean: (rng() - 0.5) * 0.2 }), 0.9) };
     }
     case 'fern': {
       const w = 220;
       const h = 130;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => fern(ctx, w / 2, h - 2, 80 + rng() * 20, makeRng(seed + 2), LEAF)) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => fern(ctx, w / 2, h - 2, 80 + rng() * 20, makeRng(seed + 2), LEAF)) };
     }
     case 'berrybush': {
       const w = 340;
       const h = 210;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => berryBush(ctx, w / 2, h - 2, 140, makeRng(seed + 3))) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => berryBush(ctx, w / 2, h - 2, 140, makeRng(seed + 3))) };
     }
     case 'boulder': {
       const w = 200;
@@ -919,7 +919,7 @@ export function berryDecor(kind: string, seed: number): DecorArt | null {
     case 'flowers': {
       const w = 200;
       const h = 70;
-      return { w, h, sway: true, canvas: paintWorld(w, h, (ctx) => meadowPatch(ctx, w / 2, h - 2, 160, makeRng(seed + 5))) };
+      return { w, h, canvas: paintWorld(w, h, (ctx) => meadowPatch(ctx, w / 2, h - 2, 160, makeRng(seed + 5))) };
     }
   }
   return null;

@@ -161,7 +161,7 @@ function sakura(seed: number): DecorArt {
     },
     2,
   );
-  return { w, h, canvas, sway: true };
+  return { w, h, canvas };
 }
 
 export function sakuraDecor(kind: string, seed: number): DecorArt | null {

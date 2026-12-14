@@ -1,6 +1,6 @@
 // Pea Pods sit in the grass of Berry Island. When Vooo is in sight along the ground the pod turns
 // to him, its shell parts (the warning) and it spits a pea straight ahead. A pea that hits the
-// Acorn Shield flies back and pops the pod that spat it. Without the shield: jump the peas and bop
+// Acorn Shield (held up with Down) flies back and pops the pod that spat it. Without it: jump the peas and bop
 // the pod. They never walk.
 import { DT } from '../constants';
 import type { EnemyBehavior } from './index';

@@ -1,4 +1,3 @@
-import { brushLean, stepBrush, type Brush } from './brush';
 import * as THREE from 'three';
 import { LOOKS } from './look';
 import { paintCushion, paintSpring } from './art/candy';
@@ -215,7 +214,6 @@ export class LevelView {
   private falls: THREE.Texture[] = [];
   private flagCloth: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private flagBase: Float32Array;
-  private swayers: { obj: THREE.Object3D; phase: number; amp: number; x: number; y: number; w: number; h: number; brush: Brush }[] = [];
   private glows: { s: Sprite2D; base: number; phase: number; needs?: number }[] = [];
   /** dormant flowers and vents: drooping and grey until their valve opens, then they spring up */
   private sleepers: { s: Sprite2D; needs: number; wilt?: Sprite2D }[] = [];
@@ -1531,7 +1529,6 @@ export class LevelView {
         s.position.z -= 1;
       }
       this.group.add(s);
-      if (art.sway && !hanging) this.swayers.push({ obj: s, phase: rng() * 6, amp: 0.012 + rng() * 0.01, x, y: baseY, w: art.w * s.scale.x, h: art.h * s.scale.y, brush: { a: 0, v: 0 } });
       for (const gl of art.glows ?? []) {
         const glow = new Sprite2D(this.glowTex, gl.r * 2, gl.r * 2, { additive: true, color: new THREE.Color(gl.color).multiplyScalar(gl.intensity * 0.6) });
         const gy = hanging ? baseY - art.h + gl.y : baseY + gl.y;
@@ -1581,11 +1578,7 @@ export class LevelView {
     return this.chests.map((c) => c.shown);
   }
 
-  brushInfo(): { plants: number; maxLean: number } {
-    let m = 0;
-    for (const sw of this.swayers) m = Math.max(m, Math.abs(sw.brush.a));
-    return { plants: this.swayers.length, maxLean: m };
-  }
+
 
   update(world: World, time: number, dt: number, ip?: Interp): void {
     // the surface sways gently from side to side and breathes
@@ -1744,18 +1737,6 @@ export class LevelView {
     for (const b of this.belts) {
       const sp = ((b as any).userData?.speed ?? 0) as number;
       b.offset.x -= (sp * dt) / 64;
-    }
-    // the breeze, plus Vooo brushing through: plants lean away from him and spring back
-    const pl = world.s.player;
-    const px = pl.x + pl.w / 2;
-    for (const sw of this.swayers) {
-      const near = Math.abs(sw.x - px) < sw.w + 200;
-      if (near || sw.brush.a !== 0) {
-        stepBrush(sw.brush, near ? brushLean(px, pl.y, sw.x, sw.y, sw.w, sw.h) : 0, dt);
-        if (!near && Math.abs(sw.brush.a) < 1e-4 && Math.abs(sw.brush.v) < 1e-3) sw.brush.a = sw.brush.v = 0;
-      }
-      // (rotation.z is counter-clockwise: leaning toward +x is a negative angle)
-      sw.obj.rotation.z = Math.sin(time * 1.3 + sw.phase) * sw.amp - sw.brush.a;
     }
     for (const sl of this.sleepers) {
       const t = s.stoneGatesT[sl.needs];

@@ -25,13 +25,13 @@ describe('the Pea Pod and the Acorn Shield', () => {
     expect(w.s.hearts).toBe(h0 - 1);
   });
 
-  test('facing the pod with the shield, the pea bounces back and pops the pod; no heart is lost', () => {
+  test('facing the pod with the shield held up (Down), the pea bounces back and pops the pod; no heart is lost', () => {
     const w = stand(true, 1);
     const h0 = w.s.hearts;
     const pod = w.s.enemies[0];
     let blocked = false;
     for (let i = 0; i < 60 * 8 && pod.alive; i++) {
-      w.step(input());
+      w.step(input({ down: true }));
       if (w.events.some((e) => e.t === 'block')) blocked = true;
     }
     expect(blocked).toBe(true);
@@ -39,11 +39,19 @@ describe('the Pea Pod and the Acorn Shield', () => {
     expect(w.s.hearts).toBe(h0);
   });
 
-  test('the shield only covers the front: a pea from behind still hurts', () => {
-    const w = stand(true, -1);
-    // (standing still facing away: Vooo never turns, the pea comes from behind)
+  test('the shield does nothing on its own: facing the pod without holding Down, the pea hurts', () => {
+    const w = stand(true, 1);
     const h0 = w.s.hearts;
     for (let i = 0; i < 60 * 6 && w.s.hearts === h0; i++) w.step(input());
+    expect(w.s.hearts).toBe(h0 - 1);
+    expect(w.s.enemies[0].alive).toBe(true);
+  });
+
+  test('the shield only covers the front: a pea from behind still hurts', () => {
+    const w = stand(true, -1);
+    // (holding it up but facing away: Vooo never turns, the pea comes from behind)
+    const h0 = w.s.hearts;
+    for (let i = 0; i < 60 * 6 && w.s.hearts === h0; i++) w.step(input({ down: true }));
     expect(w.s.hearts).toBe(h0 - 1);
   });
 

@@ -12,8 +12,8 @@ import type { InputFrame, ProjectileState } from './types';
 const STRAIGHT = new Set(['seed', 'snap']);
 
 /**
- * Does the Acorn Shield stop this projectile? Always for a straight shot coming at Vooo's front;
- * held up (guard) it also stops anything from the front or from above.
+ * Does the Acorn Shield stop this projectile? Only while it is held up (Down): then it stops
+ * anything from the front or from above. Carried, it does nothing on its own.
  */
 export function shieldStops(w: World, pr: ProjectileState): boolean {
   const s = w.s;
@@ -21,9 +21,8 @@ export function shieldStops(w: World, pr: ProjectileState): boolean {
   if (!s.abilities.shield || p.mode !== 'play' || p.swimming || p.stun > 0) return false;
   const pcx = p.x + p.w / 2;
   const prx = pr.x + pr.w / 2;
-  const front = (prx - pcx) * p.facing > -4 && pr.vx * p.facing < 0;
-  if (STRAIGHT.has(pr.kind) && front) return true;
   if (!p.guard) return false;
+  const front = (prx - pcx) * p.facing > -4 && pr.vx * p.facing < 0;
   const above = pr.y + pr.h * 0.5 > p.y + p.h * 0.7 && pr.vy <= 0;
   return front || above;
 }

@@ -92,7 +92,7 @@ describe('every guardian has its own way to be beaten', () => {
   test('the Speedy Triplets spit volleys of seeds, and a seed turned back by the Acorn Shield is a hit', () => {
     const { w, b } = fight('strawberry', { shield: true }, { look: 'triplets' });
     const p = w.s.player;
-    // stand well away, facing them, shield ready
+    // stand well away, facing them, shield held up
     p.x = b.x - 420;
     p.y = b.y;
     p.facing = 1;
@@ -105,7 +105,7 @@ describe('every guardian has its own way to be beaten', () => {
       if (b.mode === 'jump') { b.mode = 'walk'; b.vy = 0; }
       b.actionTimer = 5;
       p.facing = 1;
-      w.step(idle);
+      w.step(input({ down: true }));
       spat += w.events.filter((e) => e.t === 'spit').length;
       blocked += w.events.filter((e) => e.t === 'block').length;
     }

@@ -48,7 +48,7 @@ export const TRIPLETS = 'The Speedy Triplets';
 export const ITEM_STORY: Record<ItemId, Line[]> = {
   shield: [
     { who: 'pip', text: "Grandmother Bramble's old Acorn Shield! She said it would turn up when you needed it.", mood: 'happy' },
-    { who: 'pip', text: 'Face the pea pods and their peas bounce right back at them. Hold Down to raise it high.' },
+    { who: 'pip', text: 'Face the pea pods and hold Down to raise it: their peas bounce right back at them.' },
   ],
   slingshot: [
     { who: 'vooo', text: 'A slingshot! Now the things up high can be reached from down here.', mood: 'happy' },
@@ -86,7 +86,7 @@ export const STORY: Record<number, LevelStory> = {
     intro: [{ who: 'pip', text: 'Strawblaze Volcano! It has never been this angry. The Hush is stirring up the fire.' }],
     before: [
       { who: 'strawberry', name: TRIPLETS, text: 'Faster! Faster! If we stop running, we will forget!', mood: 'angry' },
-      { who: 'pip', text: 'They spit seeds! Jump them, or hold up the Acorn Shield and send them straight back.' },
+      { who: 'pip', text: 'They spit seeds! Jump them, or hold Down to raise the Acorn Shield and send them straight back.' },
     ],
     after: [
       { who: 'strawberry', name: TRIPLETS, text: 'We remember! The fastest berries in the world. Sorry we kicked so much.', mood: 'happy' },

@@ -50,9 +50,9 @@ export function level1() {
   foe(4600);
   arc(4700, 5100, 6, 70);
   foe(5400);
-  // a bounce mushroom up to the Sky Ledge
-  b.bouncy(6230, 50, 100);
-  const skyLedge = floatRoll(6050, 6950, 350, 370, 310, 8);
+  // a bounce mushroom up to the Sky Ledge (just off its left end, so the bounce is not under it)
+  b.bouncy(5900, gy(5950) + 50, 100);
+  const skyLedge = floatRoll(6050, 6950, 270, 290, 230, 6);
   trail(6080, 6900, 9, 40, skyLedge);
   b.heart(6500, fy(skyLedge, 6500) + 60);
   foe(6650, skyLedge, 1);
@@ -203,7 +203,8 @@ export function level1() {
   pit(36040, 720);
   roll(37600, 700, 16, 1);
   b.bouncy(32460, gy(32510) + 50, 100);
-  const shelf = floatRoll(32620, 33300, 360, 360, 300, 0);
+  // (low enough for a plain bounce and a double jump: playtest, the seal looked out of reach)
+  const shelf = floatRoll(32620, 33300, 290, 290, 255, 0);
   const valve = b.mechanism(34060, 20);
   b.seal(33180, fy(shelf, 33180), valve);
   b.updraft(34060, gy(34060), 700, 110, valve);

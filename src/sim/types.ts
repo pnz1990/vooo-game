@@ -334,6 +334,10 @@ export interface PlayerState extends BodyState {
   onPeel: boolean;
   /** Thrown up by a spring: the rise is not cut short by letting go of jump. */
   launched: boolean;
+  /** Just bounced off a marshmallow cushion: a Jump press in this window (s) still makes it a big bounce. */
+  bounceGrace: number;
+  /** the cushion that bounce came from (so it squashes again on the late big bounce) */
+  bounceId: number;
   /** Under the water line: swimming physics. */
   swimming: boolean;
   /** Time until the next swim stroke. */

@@ -114,7 +114,7 @@ function youngTree(seed: number, P: DecorPal = MEADOW): DecorArt {
     },
     2,
   );
-  return { w, h, canvas, sway: true };
+  return { w, h, canvas };
 }
 
 /** A fringe of cel grass blades along the ground. */
@@ -168,7 +168,7 @@ function berryBush(seed: number, P: DecorPal = MEADOW): DecorArt {
     },
     2,
   );
-  return { w, h, canvas, sway: true };
+  return { w, h, canvas };
 }
 
 function mossStones(seed: number, P: DecorPal = MEADOW): DecorArt {
@@ -430,7 +430,7 @@ function fireLilies(seed: number): DecorArt {
     },
     2,
   );
-  return { w, h, canvas, sway: true, glows: [{ x: 0, y: 50, r: 46, color: '#ff8a2e', intensity: 0.45 }] };
+  return { w, h, canvas, glows: [{ x: 0, y: 50, r: 46, color: '#ff8a2e', intensity: 0.45 }] };
 }
 
 /** A small fumarole: a ring of crusted rock around a glowing mouth, breathing a wisp of steam. */

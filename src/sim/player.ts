@@ -9,12 +9,25 @@ const carryScratch: import('./types').Collider[] = [];
 import { applyUpdraft } from './features';
 import { HEN, holdingHen } from './hen';
 import type { World } from './world';
-import type { InputFrame, PlayerState, Rect } from './types';
+import type { Collider, InputFrame, PlayerState, Rect } from './types';
 
 export function approach(v: number, target: number, delta: number): number {
   if (v < target) return Math.min(v + delta, target);
   if (v > target) return Math.max(v - delta, target);
   return v;
+}
+
+const cushionScratch: Collider[] = [];
+/** Falling onto a marshmallow cushion within the jump-buffer time: a Jump press now is saved for it. */
+function cushionBelow(w: World, p: PlayerState): boolean {
+  if (p.vy >= 0) return false;
+  const reach = Math.max(12, -p.vy * PHYS.jumpBuffer);
+  for (const c of w.collidersNear(p.x, p.x + p.w, cushionScratch)) {
+    if (c.kind !== 'bouncy' || p.x + p.w <= c.x || p.x >= c.x + c.w) continue;
+    const top = c.y + c.h;
+    if (p.y >= top - 2 && p.y - top <= reach) return true;
+  }
+  return false;
 }
 
 /** Number of jumps available before landing again. */
@@ -103,6 +116,7 @@ export function updatePlayer(w: World, input: InputFrame): void {
   p.swimming = water !== null && p.y + p.h * 0.55 < water;
   if (p.swimming !== wasSwimming) w.emit({ t: 'splash', x: p.x + p.w / 2, y: water ?? p.y, into: p.swimming });
   p.strokeCd = Math.max(0, p.strokeCd - DT);
+  p.bounceGrace = Math.max(0, p.bounceGrace - DT);
 
   // ---- the Acorn Shield held up: Down on solid ground (on a thin platform Down still drops through)
   const solidUnder = p.grounded && !(p.ground && ['platform', 'mover', 'conveyor', 'crumble'].includes(p.ground.kind));
@@ -187,6 +201,13 @@ export function updatePlayer(w: World, input: InputFrame): void {
     }
     // surfacing leaves Vooo his air jump
     if (!p.grounded) p.jumps = 1;
+  } else if (p.bounceGrace > 0 && jumpPressed && !p.grounded && p.vy > 0) {
+    // Jump pressed just after a cushion bounce: still the big bounce (the air jump is kept)
+    p.vy = Math.max(p.vy, PHYS.bouncyHigh);
+    p.bounceGrace = 0;
+    p.buffer = 0;
+    p.launched = true;
+    w.emit({ t: 'bounce', id: p.bounceId, x: p.x + p.w / 2, y: p.y, big: true });
   } else if (p.buffer > 0) {
     if (p.jumps === 0 && (p.grounded || p.coyote > 0)) {
       p.vy = PHYS.jumpVel * (p.inSyrup ? PHYS.syrupJumpScale : 1);
@@ -196,7 +217,7 @@ export function updatePlayer(w: World, input: InputFrame): void {
       p.grounded = false;
       p.ground = null;
       w.emit({ t: 'jump', x: p.x + p.w / 2, y: p.y });
-    } else if (p.jumps >= 1 && p.jumps < maxJumps(w) && jumpPressed && !p.grounded) {
+    } else if (p.jumps >= 1 && p.jumps < maxJumps(w) && jumpPressed && !p.grounded && !cushionBelow(w, p)) {
       const third = p.jumps === 2;
       p.vy = third ? PHYS.tripleJumpVel : PHYS.doubleJumpVel;
       p.jumps++;
@@ -239,9 +260,14 @@ export function updatePlayer(w: World, input: InputFrame): void {
   if ((res.hitLeft && p.vx < 0) || (res.hitRight && p.vx > 0)) p.vx = 0;
   if (res.hitCeiling && p.vy > 0) p.vy = 0;
   if (res.landed && res.ground?.kind === 'bouncy' && !wasGrounded) {
-    // a marshmallow cushion throws Vooo back up; holding jump turns it into a big bounce
-    const big = ctl.jump;
+    // a marshmallow cushion throws Vooo back up, higher than a jump; Jump held, or pressed just
+    // before or just after landing, turns it into a big bounce. The rise is never cut short.
+    const big = ctl.jump || p.buffer > 0;
     p.vy = big ? PHYS.bouncyHigh : PHYS.bouncyLow;
+    p.launched = true;
+    p.bounceGrace = big ? 0 : PHYS.bounceGrace;
+    p.bounceId = res.ground.id;
+    if (big) p.buffer = 0;
     p.grounded = false;
     p.ground = null;
     p.jumps = 1;

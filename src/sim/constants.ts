@@ -43,8 +43,11 @@ export const PHYS = {
   swimSpeedScale: 0.74,
   swimAccel: 1100,
   swimDecel: 520,
-  bouncyLow: 640,
+  /** a plain bounce clears more than a jump (~173); Jump held or pressed on landing: ~219 */
+  bouncyLow: 800,
   bouncyHigh: 900,
+  /** after a plain bounce, a Jump press this soon still makes it big */
+  bounceGrace: 0.15,
 
   syrupSpeedScale: 0.45,
   syrupJumpScale: 0.84,

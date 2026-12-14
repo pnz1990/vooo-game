@@ -988,8 +988,35 @@ describe('Marshmallow Mountains', () => {
     const big = launchApex((b) => b.bouncy(950, 100, 120), 1010, true);
     expect(soft.ev.some((e) => e.t === 'bounce' && !e.big)).toBe(true);
     expect(big.ev.some((e) => e.t === 'bounce' && e.big)).toBe(true);
-    expect(soft.top).toBeGreaterThan(130);
-    expect(big.top).toBeGreaterThan(soft.top + 120);
+    // even a plain bounce (Jump never touched) goes higher than a jump from the ground (~140)
+    expect(soft.top - 100).toBeGreaterThan(160);
+    expect(big.top).toBeGreaterThan(soft.top + 40);
+  });
+
+  test('a Jump press just before or just after landing on a cushion still makes the big bounce', () => {
+    for (const offset of [-4, 3]) {
+      const w = new World(flatLevel((b) => b.bouncy(950, 100, 120)));
+      run(w, 20, idle);
+      dropOnto(w, 1010, 300);
+      let landedAt = -1;
+      let top = 0;
+      let big = false;
+      // find the landing frame first with a copy that never presses Jump
+      const probe = new World(flatLevel((b) => b.bouncy(950, 100, 120)));
+      run(probe, 20, idle);
+      dropOnto(probe, 1010, 300);
+      for (let i = 0; i < 240 && landedAt < 0; i++) {
+        probe.step(idle);
+        if (probe.events.some((e) => e.t === 'bounce')) landedAt = i;
+      }
+      for (let i = 0; i < 240; i++) {
+        w.step(input({ jump: i === landedAt + offset }));
+        if (w.events.some((e) => e.t === 'bounce' && e.big)) big = true;
+        if (i >= landedAt) top = Math.max(top, w.s.player.y);
+      }
+      expect(big, `press at ${offset}`).toBe(true);
+      expect(top - 100, `press at ${offset}`).toBeGreaterThan(200);
+    }
   });
 
   test('Jumping Mallos hop in uneven heights, change direction, and make a high trampoline', () => {

@@ -69,6 +69,8 @@ export function createWorldState(level: LevelDef, opts: WorldOptions = {}): Worl
     inSyrup: false,
     onPeel: false,
     launched: false,
+    bounceGrace: 0,
+    bounceId: -1,
     swimming: false,
     strokeCd: 0,
     combo: 0,

@@ -40,7 +40,7 @@ export const SWORD = {
 export const ITEM_ABILITY: Record<ItemId, keyof Abilities> = { shield: 'shield', slingshot: 'slingshot', sword: 'sword', windBoots: 'tripleJump', bubble: 'bubble' };
 
 export const ITEM_INFO: Record<ItemId, { name: string; text: string }> = {
-  shield: { name: 'Acorn Shield', text: 'Shots that hit it bounce back! Hold Down to hold it up.' },
+  shield: { name: 'Acorn Shield', text: 'Hold Down to raise it: shots that hit it bounce back!' },
   slingshot: { name: 'Slingshot', text: 'Press Action (X) to fire. It aims by itself!' },
   sword: { name: 'Thorn Sword', text: 'Press Action (X) up close to swing it. It cuts thorn tangles!' },
   windBoots: { name: 'Wind Boots', text: 'Jump a third time in mid-air.' },

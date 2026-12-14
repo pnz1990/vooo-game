@@ -594,7 +594,7 @@ test('Pip flies with Vooo, and glows brighter and leans toward a Star Seed that 
   expect(errors).toEqual([]);
 });
 
-test('the Acorn Shield: found in Berry Island, a pea bounces off it and pops the pod; Down holds it up', async ({ page }) => {
+test('the Acorn Shield: found in Berry Island, held up with Down a pea bounces off it and pops the pod', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   const r = await page.evaluate(() => {
@@ -611,7 +611,7 @@ test('the Acorn Shield: found in Berry Island, a pea bounces off it and pops the
     let blocked = 0;
     const h0 = w.s.hearts;
     for (let i = 0; i < 60 * 8 && pod.alive; i++) {
-      w.step({ left: false, right: false, jump: false, down: false });
+      w.step({ left: false, right: false, jump: false, down: true });
       g.handleEvents(w.events);
       blocked += w.events.filter((e: any) => e.t === 'block').length;
     }
@@ -716,31 +716,6 @@ test('temple puzzles with the real keys: an ember burns the cave webs, the stone
   // Marshmallow Mountains: walk into the round hen and she is held up over Vooo's head
   await place(7, 'hen');
   await expect.poll(() => sim('w.s.hens[0].held'), { timeout: 5000 }).toBe(true);
-  expect(errors).toEqual([]);
-});
-
-test('grass and flowers notice Vooo: they lean away as he walks through and spring back after', async ({ page }) => {
-  const errors = watchErrors(page);
-  await boot(page);
-  const r = await page.evaluate(() => {
-    const g = window.__VOOO__!.game as any;
-    g.startLevel(1, { instant: true });
-    const w = g.world;
-    const lv = g.renderer.level;
-    let maxLean = 0;
-    for (let i = 0; i < 60 * 6; i++) {
-      w.step({ left: false, right: true, jump: false, down: false });
-      lv.update(w, i / 60, 1 / 60);
-      maxLean = Math.max(maxLean, lv.brushInfo().maxLean);
-    }
-    // then he stands still somewhere empty (far up in the sky) and every plant settles
-    w.s.player.y += 3000;
-    for (let i = 0; i < 60 * 4; i++) lv.update(w, 6 + i / 60, 1 / 60);
-    return { plants: lv.brushInfo().plants, maxLean, after: lv.brushInfo().maxLean };
-  });
-  expect(r.plants).toBeGreaterThan(20);
-  expect(r.maxLean).toBeGreaterThan(0.08);
-  expect(r.after).toBeLessThan(0.01);
   expect(errors).toEqual([]);
 });
 
