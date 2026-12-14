@@ -1,4 +1,5 @@
 import { squeezeSpan } from './cut';
+import { raiseKnolls } from './knoll';
 import type { BossKind, BossSpawn, Collider, ColliderKind, EnemyKind, ItemId, LevelDef, MoverDef, SignDef, ThemeId } from '../types';
 
 export const GROUND_DEPTH = 420;
@@ -465,6 +466,7 @@ export class LevelBuilder {
   private ordered = false;
 
   private cuts: [number, number, number][] = [];
+  private knolls: [number, number, number][] = [];
 
   /**
    * Remove the empty stretch [a, b) once the level is built (everything beyond slides left), to
@@ -481,10 +483,17 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A low rise in the level ground at height y around x (the final x, after the squeezes): see knoll.ts. */
+  knoll(x: number, y: number, h = 140): this {
+    this.knolls.push([x, y, h]);
+    return this;
+  }
+
   build(): LevelDef {
     if (!this.ordered) this.def.checkpoints.sort((a, b) => a.x - b.x);
     // right to left, so each cut's coordinates are still the level's own
     for (const [a, b, len] of [...this.cuts].sort((p, q) => q[0] - p[0])) squeezeSpan(this.def, a, b, len, (pts, bottom) => this.land(pts, bottom));
+    raiseKnolls(this.def, this.knolls, (pts, bottom) => this.land(pts, bottom));
     // world edges
     this.collider('wall', -60, -GROUND_DEPTH, 60, 2000);
     this.collider('wall', this.def.length, -GROUND_DEPTH, 60, 2000);

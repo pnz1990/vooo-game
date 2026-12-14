@@ -255,5 +255,8 @@ export function level7() {
   b.squeeze(8930, 15760, 3420);
   b.squeeze(34900, 38470, 1790);
   b.squeeze(42330, 44800, 1240);
+  // knolls in the longest level runs (final x, after the squeezes): the ground climbs and drops
+  b.knoll(12495, 0);
+  b.knoll(16177, 1300);
   return b.build();
 }

@@ -288,5 +288,7 @@ export function level6() {
   // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
   b.squeeze(26600, 29960, 1680);
   b.squeeze(38530, 43500, 2480);
+  // knolls in the longest level runs (final x, after the squeezes): the ground climbs and drops
+  b.knoll(9993, 2391);
   return b.build();
 }
