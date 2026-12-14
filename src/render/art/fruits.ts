@@ -1203,6 +1203,10 @@ export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
       ctx.stroke();
       ctx.restore();
     };
+    // (drawn at 90% about the feet, so the leaf crest on the crown has room above it)
+    ctx.translate(92, 166);
+    ctx.scale(0.9, 0.9);
+    ctx.translate(-92, -166);
     ellipse(ctx, 92, 170, 70, 7);
     ctx.fillStyle = 'rgba(30,10,40,0.25)';
     ctx.fill();
@@ -1267,28 +1271,30 @@ export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
     // the little arm reaching forward, clawed
     form(P([[62, 90], [44, 94, 38, 110], [44, 118, 52, 110], [58, 104, 70, 104]]), BODY, 54, 102, 30, 1.2);
     for (const [cx, cy] of [[38, 111], [43, 116]]) form(P([[cx, cy], [cx - 5, cy + 4], [cx + 2, cy + 2]]), BELLY, cx, cy, 6, 0.8);
-    // the crest of grape leaves down the back of the head
-    leaf(96, 30, 26, -1.9);
-    leaf(102, 36, 24, -0.9);
-    leaf(90, 22, 22, -2.6);
-    // the head: a broad scaly snout jutting left over a heavy jaw
+    // a thick neck rising from the shoulders, so the head is carried, not set on the body
+    form(E(94, 56, 15, 24, 0.35), HEAD, 94, 56, 44, 1.3);
+    // the head: a domed, scaly skull over a long snout jutting left, and a heavy jaw
     const open = face === 'angry' || face === 'shout' || face === 'hurt';
     const jaw = open ? 14 : 2;
-    form(P([[18, 48 + jaw * 0.2], [14, 58 + jaw, 30, 60 + jaw], [70, 60 + jaw * 0.5], [84, 58, 88, 46], [60, 50]]), HEAD, 50, 54, 70, 1.3);
-    const head = P([[96, 30], [80, 10, 50, 14], [14, 18, 8, 36], [6, 46, 18, 48], [60, 50], [84, 54, 96, 30]]);
-    form(head, HEAD, 52, 32, 86, 1.4);
-    // scales across the crown and snout
+    form(P([[18, 48 + jaw * 0.2], [14, 58 + jaw, 30, 60 + jaw], [70, 60 + jaw * 0.5], [90, 58, 96, 44], [60, 50]]), HEAD, 50, 54, 70, 1.3);
+    const head = P([[100, 40], [98, 6, 66, 6], [42, 6, 30, 20], [12, 24, 6, 38], [6, 48, 18, 48], [60, 50], [92, 54, 100, 40]]);
+    form(head, HEAD, 56, 28, 90, 1.4);
+    // scales: a few soft scallops on the crown and ridge, not a tiled roof
     ctx.save();
     ctx.clip(head);
-    ctx.strokeStyle = 'rgba(42,20,64,0.35)';
+    ctx.strokeStyle = 'rgba(42,20,64,0.28)';
     ctx.lineWidth = 1;
-    for (let r = 0; r < 3; r++)
-      for (let c = 0; c < 7; c++) {
-        ctx.beginPath();
-        ctx.arc(30 + c * 9 + (r % 2) * 4.5, 20 + r * 7, 4.5, Math.PI * 0.1, Math.PI * 0.9);
-        ctx.stroke();
-      }
+    for (const [sx, sy] of [[70, 14], [80, 18], [88, 26], [62, 20], [74, 26], [84, 34], [36, 24], [28, 30]]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.stroke();
+    }
     ctx.restore();
+    // the crest: big grape leaves sprouting from the crown, as in the mockup
+    leaf(64, 10, 24, -1.9);
+    leaf(76, 8, 28, -1.3);
+    leaf(88, 14, 26, -0.75);
+    leaf(97, 26, 22, -0.2);
     if (open) {
       form(P([[18, 48], [62, 50], [66, 56 + jaw * 0.5], [26, 58 + jaw * 0.8]]), { light: '#7a2040', mid: '#5a1030', dark: '#3a0a24', ink: INK }, 40, 54, 40, 1);
       ctx.fillStyle = '#e0607a';
@@ -1311,10 +1317,11 @@ export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
     }
     ctx.fillStyle = INK;
     ctx.beginPath();
-    ctx.ellipse(16, 30, 2.6, 1.6, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(14, 34, 2.6, 1.6, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    const ex = 66;
-    const ey = 28;
+    // the eye sits forward on the skull, under a heavy brow
+    const ex = 52;
+    const ey = 24;
     if (face === 'dizzy') {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.8;
