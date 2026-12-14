@@ -141,7 +141,9 @@ export function paintLand(scale = 0.75): HTMLCanvasElement {
       // (only a small island tapers to a root; a big or crescent-shaped one just falls straight away)
       const small = maxX - minX < 700;
       const sx = small ? 1 - 0.22 * f * f : 1 - 0.04 * f;
-      return o.map(([x, y]) => [cx + (x - cx) * sx, y + depth * f] as Pt);
+      // (and lean a little left as they sink: seen from the upper right, as in the map mockup, the
+      // wall shows along the western shore as well as the southern one)
+      return o.map(([x, y]) => [cx + (x - cx) * sx - depth * 0.4 * f, y + depth * f] as Pt);
     };
     const N = STRATA.length;
     for (let k = 0; k < N; k++) {
