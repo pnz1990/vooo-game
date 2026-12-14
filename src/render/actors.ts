@@ -10,6 +10,7 @@ import * as S from './art/sea';
 import * as D from './art/deep';
 import { paintPipSprite } from './art/portraits';
 import { PUFFER } from '../sim/enemies/sea';
+import { STONE } from '../sim/temple';
 import { jellyPulse } from '../sim/enemies/deep';
 import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword, paintValve, paintValvePipe } from './art/props';
 import { spongeValves } from '../sim/bosses/sponge';
@@ -134,6 +135,8 @@ export class HeroView {
   private spinT = 0;
   /** slingshot shot: the front arm snaps forward */
   private fireT = 0;
+  /** step cycle while shoving a stone */
+  private pushPhase = 0;
   private blinkT = 2;
   private faceT = 0;
   private face: HeroFace = 'normal';
@@ -485,6 +488,22 @@ export class HeroView {
       this.runPhase -= (speed * dt) / 22;
     }
 
+    // pushing a stone: both arms out straight against it, leaning into the shove, short steps
+    if (!air && !this.death && !world.s.cutscene && p.stun <= 0 && pushingStone(world, p)) {
+      this.pushPhase += dt * 7;
+      const s = Math.sin(this.pushPhase);
+      tArmF = 1.5;
+      tArmB = 1.4;
+      tElbF = 0.05;
+      tElbB = 0.05;
+      tLean = -0.32;
+      tLegF = 0.35 + s * 0.25;
+      tLegB = -0.45 - s * 0.25;
+      tKneeF = -0.35 - Math.max(0, s) * 0.4;
+      tKneeB = -0.15 - Math.max(0, -s) * 0.4;
+      bob = -1.5 + Math.abs(s) * 0.8;
+      rate = Math.max(rate, 24);
+    }
     if (this.fireT > 0 && !world.s.cutscene && !this.death) {
       // the shooting arm points straight at the target, the other draws back
       this.fireT -= dt;
@@ -1824,4 +1843,14 @@ class HenView {
     this.wings[1].rotation.z = held ? 0.3 - beat * 0.8 : -0.1 - beat * 0.05;
     this.body.rotation.z = held ? Math.sin(this.flap * 0.5) * 0.06 : 0;
   }
+}
+
+/** Vooo is shoving a temple stone: one moved by him a moment ago, right in front of him. */
+function pushingStone(world: World, p: PlayerState): boolean {
+  for (const st of world.s.stones ?? []) {
+    if (st.pushing <= 0) continue;
+    const front = p.facing > 0 ? st.x - (p.x + p.w) : p.x - (st.x + STONE.size);
+    if (front > -6 && front < 10 && p.y < st.y + STONE.size * 0.6 && p.y + p.h > st.y + 4) return true;
+  }
+  return false;
 }

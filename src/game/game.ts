@@ -17,7 +17,7 @@ import { UI, type ScreenId } from './ui';
 import { Dialogue } from './dialogue';
 import { ITEM_STORY, STORY, type Line } from './story';
 import type { ItemId } from '../sim/types';
-import { loadSave, writeSave, defaultSave, maxHearts, abilities, SAVE_SLOTS, type SaveData } from './save';
+import { loadSave, writeSave, defaultSave, maxHearts, ALL_SEEDS, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
 import { Overworld, type NodeInfo } from '../overworld/overworld';
 import { ITEM_INFO } from '../sim/items';
@@ -619,10 +619,20 @@ export class Game {
         case 'starSeed': {
           // a found seed is kept even if the level is left before the end
           const rec = this.save.levels[this.world.level.id - 1];
+          const had = rec ? (rec.seeds & ALL_SEEDS) === ALL_SEEDS : true;
           if (rec) rec.seeds |= 1 << e.index;
           writeSave(this.save);
-          this.sfx('checkpoint', { pan: pan(e.x) });
-          this.ui.toast(`Star Seed found! (${e.found}/${e.total})`);
+          if (rec && !had && (rec.seeds & ALL_SEEDS) === ALL_SEEDS) {
+            // all three of this level's Star Seeds (over one run or several): a heart grows
+            const s = this.world.s;
+            s.maxHearts++;
+            s.hearts = s.maxHearts;
+            this.sfx('heartContainer');
+            this.ui.itemBanner('Heart Container', `All three Star Seeds! Vooo's health grows to ${s.maxHearts} hearts!`);
+          } else {
+            this.sfx('checkpoint', { pan: pan(e.x) });
+            this.ui.toast(`Star Seed found! (${e.found}/${e.total})`);
+          }
           break;
         }
         case 'hurt':

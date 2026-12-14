@@ -469,8 +469,8 @@ export class Overworld {
     // walking
     if (this.walk) {
       const wk = this.walk;
-      // (brisk: a hop between neighbouring islands takes well under a second)
-      const speed = 1100;
+      // (brisk, but slow enough to see him walk: playtest, 1100 overshot to the next island too fast)
+      const speed = 715;
       wk.u += (wk.dir * speed * dt) / wk.len;
       const done = wk.dir > 0 ? wk.u >= 1 : wk.u <= 0;
       const u = Math.max(0, Math.min(1, wk.u));

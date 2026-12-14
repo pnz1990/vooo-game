@@ -112,9 +112,12 @@ export function unlockedCount(s: SaveData): number {
   return n;
 }
 
-/** Permanent health: 3 hearts plus one per collected boss Heart Container. */
+/** Every level hides three Star Seeds; finding all of them grows a heart. */
+export const ALL_SEEDS = 0b111;
+
+/** Permanent health: 3 hearts, plus one per boss Heart Container and one per level whose three Star Seeds are all found. */
 export function maxHearts(s: SaveData): number {
-  return START_HEARTS + s.levels.filter((l) => l.container).length;
+  return START_HEARTS + s.levels.filter((l) => l.container).length + s.levels.filter((l) => (l.seeds & ALL_SEEDS) === ALL_SEEDS).length;
 }
 
 export function abilities(s: SaveData): Abilities {

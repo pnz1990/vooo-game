@@ -98,7 +98,7 @@ body {
 .hearts-row {
   display: flex;
   flex-wrap: wrap;
-  max-width: calc(6 * 38px);
+  max-width: calc(10 * 38px);
   gap: 2px 4px;
   filter: drop-shadow(0 3px 0 rgba(42, 26, 46, 0.45)) drop-shadow(0 6px 10px rgba(20, 10, 40, 0.3));
 }

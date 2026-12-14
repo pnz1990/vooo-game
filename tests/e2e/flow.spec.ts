@@ -594,6 +594,32 @@ test('Pip flies with Vooo, and glows brighter and leans toward a Star Seed that 
   expect(errors).toEqual([]);
 });
 
+test('the third Star Seed of a level grows an extra heart, kept for the next level', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = window.__VOOO__!.game as any;
+    // two found on an earlier run
+    g.save.levels[0].seeds = 0b011;
+    g.startLevel(1, { instant: true });
+    const w = g.world;
+    const before = w.s.maxHearts;
+    const sd = w.level.starSeeds[2];
+    const p = w.s.player;
+    p.x = sd.x - p.w / 2;
+    p.y = sd.y - p.h / 2;
+    p.vx = p.vy = 0;
+    w.step({ left: false, right: false, jump: false, down: false });
+    g.handleEvents(w.events);
+    return { before, after: w.s.maxHearts, hearts: w.s.hearts, seeds: g.save.levels[0].seeds };
+  });
+  expect(r.seeds).toBe(0b111);
+  expect(r.after).toBe(r.before + 1);
+  expect(r.hearts).toBe(r.after);
+  await expect(page.locator('.hearts .heart')).toHaveCount(r.after);
+  expect(errors).toEqual([]);
+});
+
 test('the Acorn Shield: found in Berry Island, held up with Down a pea bounces off it and pops the pod', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);

@@ -38,6 +38,15 @@ describe('save data', () => {
     expect(back.mapNode).toBe(3);
   });
 
+  test('all three Star Seeds of a level grow a heart for good; two do not', () => {
+    const s = defaultSave(SAVE_SLOTS);
+    s.levels[0].seeds = 0b011;
+    expect(maxHearts(s)).toBe(3);
+    s.levels[0].seeds = 0b111;
+    s.levels[0].container = true;
+    expect(maxHearts(s)).toBe(5);
+  });
+
   test('corrupted values are repaired, never trusted', () => {
     const st = memStore({ 'vooo-save-v3': JSON.stringify({ v: 3, levels: [{ done: 'yes', best: -5, container: 1 }], items: { slingshot: 'true' }, mapNode: 99, music: 'loud' }) });
     const s = loadSave(SAVE_SLOTS, st);
