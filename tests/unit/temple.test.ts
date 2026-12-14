@@ -3,6 +3,7 @@ import { getLevel } from '../../src/sim/levels';
 import { World } from '../../src/sim/world';
 import { EMBER, NOTE, PEARL, STONE } from '../../src/sim/temple';
 import { flatLevel, input, run } from '../helpers/flat';
+import { PHYS } from '../../src/sim/constants';
 
 const right = input({ right: true });
 const left = input({ left: true });
@@ -245,11 +246,16 @@ describe('eye switches: a pebble wakes the eye, and its gate stands open only wh
       const level = getLevel(id);
       for (const e of level.eyes ?? []) {
         const g = level.stoneGates[e.gate];
-        // the run: from within slingshot range of the eye to the far side of the gate, at full speed,
-        // with a quarter of the time to spare (and two seconds more per extra eye to shoot)
+        // the run: from a shot a little before the eye to the far side of the gate, at full speed,
+        // plus a moment per extra eye to shoot. It must fit with a little to spare, but not with
+        // much more (playtest Dec 2026: a gate that stayed open far too long was no challenge)
         const extra = (level.eyes!.filter((x) => x.gate === e.gate).length - 1) * 0.6;
-        const dist = g.x + g.w - (e.x - 550);
-        expect(dist / 275 + extra, `level ${id} eye at ${e.x}`).toBeLessThan(e.time * 0.75);
+        const dist = g.x + g.w - (e.x - 300);
+        const need = dist / PHYS.runMax + extra;
+        expect(need, `level ${id} eye at ${Math.round(e.x)}: time to run`).toBeLessThan(e.time * 0.85);
+        // (the gate's farthest eye sets how long they all stay open)
+        const farthest = Math.min(...level.eyes!.filter((x) => x.gate === e.gate).map((x) => x.x)) === e.x;
+        if (farthest) expect(e.time, `level ${id} eye at ${Math.round(e.x)}: too long open`).toBeLessThanOrEqual(need + 1.5);
       }
     }
   });
@@ -595,3 +601,4 @@ describe('sliding crystal blocks', () => {
     expect(w.s.stoneGatesT[gate] >= 0).toBe(true);
   });
 });
+

@@ -221,7 +221,7 @@ export function level3() {
   // the Watcher's Door: an eye carved in the bough's knot above; a pebble wakes it, and its door
   // further along the bough stands open only while it watches
   const watchDoor = b.gate(36600, Math.round(fy(bough4, 36600)), 60, 300);
-  b.eye(35600, Math.round(fy(bough4, 35600)) + 230, watchDoor, 9);
+  b.eye(35600, Math.round(fy(bough4, 35600)) + 230, watchDoor, 4);
   // the orchard floor: the low road, with the grotto
   trail(24000, 26900, 14);
   foe(25400);
@@ -286,8 +286,8 @@ export function level3() {
   trail(44600, 45500, 6);
   // the Twin Eyes: their door opens only while both are awake, so shoot one, then the other, and run
   const twinDoor = b.gate(45300, g(45300), 60, 300);
-  b.eye(44800, g(44800) + 260, twinDoor, 7);
-  b.eye(45050, g(45050) + 330, twinDoor, 7);
+  b.eye(44800, g(44800) + 260, twinDoor, 4.5);
+  b.eye(45050, g(45050) + 330, twinDoor, 4.5);
   b.checkpoint(46000, 2000);
   // the Court Gate and its three bells
   float(
