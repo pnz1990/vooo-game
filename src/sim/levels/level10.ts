@@ -168,5 +168,8 @@ export function level10() {
   // (long flat runs halved, playtest Dec 2026: the same things to meet, closer together)
   b.squeeze(12020, 14840, 1410);
   b.squeeze(26260, 30340, 2040);
+  // low steps to hop over where the floor is pieced together (final x, after the squeezes)
+  b.step(6492, 760);
+  b.step(25677, 1000);
   return b.build();
 }

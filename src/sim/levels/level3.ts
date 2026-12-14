@@ -376,5 +376,8 @@ export function level3() {
   // knolls in the longest level runs (final x, after the squeezes): the ground climbs and drops
   b.knoll(25560, 1800);
   b.knoll(27153, 1800);
+  // low steps to hop over where the floor is pieced together (final x, after the squeezes)
+  b.step(28530, 1658);
+  b.step(29790, 1660);
   return b.build();
 }

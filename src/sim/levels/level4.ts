@@ -430,5 +430,11 @@ export function level4() {
   b.knoll(10658, 500);
   b.knoll(18298, 500);
   b.knoll(20450, 1500);
+  // low steps to hop over where the floor is pieced together (final x, after the squeezes)
+  b.step(16339, 0);
+  b.step(19997, 1000);
+  b.step(14982, 0);
+  b.step(21263, 2000);
+  b.knoll(20083, 2000);
   return b.build();
 }

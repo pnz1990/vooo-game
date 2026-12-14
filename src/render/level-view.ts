@@ -587,7 +587,12 @@ export class LevelView {
     for (const c of grounds) {
       const top = c.y + c.h;
       const isBlock = c.kind === 'block';
-      const bodyH = isBlock ? c.h : BODY_H;
+      // a block seated on the floor (a step to hop over) grows out of it: no broken-off underside,
+      // and its foot sits behind the floor's top edge
+      const mid = c.x + c.w / 2;
+      const seated =
+        isBlock && c.y > 0 && level.colliders.some((o) => o !== c && (o.land || o.kind === 'ground' || o.kind === 'block') && o.x <= mid && o.x + o.w >= mid && Math.abs(topAt(o, mid) - (c.y + 40)) < 8);
+      const bodyH = isBlock ? (seated ? c.h - 34 : c.h) : BODY_H;
       let body: THREE.Mesh;
       if (rockPal) {
         // painted worlds: procedural rock, unique everywhere, never tiling
@@ -602,7 +607,7 @@ export class LevelView {
           rockMaterial(rockPal, level.seed + Math.round(c.x), isBlock ? {} : rockOpts),
         );
       } else body = this.tiledQuad(bodyTex, c.x, top - bodyH, c.w, bodyH, TILE_W, isBlock ? bodyH / BODY_H : 1);
-      body.position.z = isBlock ? 0.55 : 0;
+      body.position.z = seated ? 0.45 : isBlock ? 0.55 : 0;
       g.add(body);
       if (!isBlock) {
         const deep = new THREE.Mesh(new THREE.PlaneGeometry(c.w, 600), solidMat);
@@ -610,10 +615,10 @@ export class LevelView {
         g.add(deep);
       }
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(c.w, bodyH - 18), isBlock ? blockFallMat : falloffMat);
-      fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, isBlock ? 0.57 : 0.05);
+      fall.position.set(c.x + c.w / 2, top - 18 - (bodyH - 18) / 2, seated ? 0.46 : isBlock ? 0.57 : 0.05);
       g.add(fall);
       // a slab floating above the ground breaks off underneath, roots trailing
-      if (isBlock && painted && c.y > 0) {
+      if (isBlock && painted && c.y > 0 && !seated) {
         const u = new Sprite2D(canvasTexture(paintedUnderside(t.id, c.w, level.seed + Math.round(c.x))), c.w + 20, 70, { pivot: [0.5, 60 / 70] });
         u.position.set(c.x + c.w / 2, c.y, 0.58);
         g.add(u);
@@ -626,7 +631,7 @@ export class LevelView {
       g.add(rim);
       const hasLeft = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x + o.w - c.x) < 1 && Math.abs(o.y + o.h - top) < 1);
       const hasRight = grounds.some((o) => o !== c && o.kind === c.kind && Math.abs(o.x - (c.x + c.w)) < 1 && Math.abs(o.y + o.h - top) < 1);
-      const edgeH = isBlock ? c.h + 12 : BODY_H + 12;
+      const edgeH = seated ? bodyH + 10 : isBlock ? c.h + 12 : BODY_H + 12;
       if (!hasLeft && c.x > 0) {
         const e = new Sprite2D(edgeL, 30, edgeH, { pivot: [0, 1] });
         e.position.set(c.x - 2, top + 12, 0.7);
@@ -705,13 +710,15 @@ export class LevelView {
       }
       const skyW = level.length + 4000;
       const sky = new Sprite2D(canvasTexture(paintSurfaceSky()), skyW, 3000, { pivot: [0, 0] });
-      sky.position.set(-2000, level.water + 24, 0.4);
+      // (behind the ground: rock that rises out of the sea, a reef wall or a cave roof, must show
+      // as rock, not as open sky with an invisible wall in it)
+      sky.position.set(-2000, level.water + 24, -0.3);
       g.add(sky);
       // clouds drift along low over the sea, above any dry land a swimmer climbs onto
       const clouds = this.cache.get('sea-clouds', () => paintSeaClouds(3));
       for (let x = -1024; x < level.length + 1024; x += 1024) {
         const c = new Sprite2D(clouds, 1024, 256, { pivot: [0, 0] });
-        c.position.set(x, level.water + 90 + ((x / 1024) % 3) * 40, 0.405);
+        c.position.set(x, level.water + 90 + ((x / 1024) % 3) * 40, -0.29);
         g.add(c);
       }
     }

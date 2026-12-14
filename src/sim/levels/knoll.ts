@@ -6,6 +6,7 @@
 // ground (coins, hearts, signs, chests) rise with it. Foes and lanterns are kept off it (one set on
 // a slope starts beside the surface), and a stone's grooves stay level, with room to push.
 import type { LevelDef } from '../types';
+import { topAt } from '../collision';
 
 /** half the knoll's width and the run of each slope */
 export const KNOLL_HALF = 380;
@@ -67,6 +68,11 @@ export function knollBlocked(def: LevelDef, cx: number, gy: number, h: number): 
     const t = c.y + c.h;
     if (t > y0 + 3 && c.y < top) return `land overhead at ${Math.round(c.x)},${Math.round(t)}`;
   }
+  return thingInWay(def, cx, a, b, y0, top);
+}
+
+/** A thing (not coins, hearts, signs or chests) standing in [a, b] between heights y0 and top. */
+function thingInWay(def: LevelDef, cx: number, a: number, b: number, y0: number, top: number): string | null {
   for (const [key, list] of Object.entries(def)) {
     if (NOT_THINGS.has(key) || !Array.isArray(list)) continue;
     const lifted = (LIFTED as readonly string[]).includes(key);
@@ -81,10 +87,43 @@ export function knollBlocked(def: LevelDef, cx: number, gy: number, h: number): 
       return `${key} at ${Math.round(t.x)}`;
     }
   }
-  for (const k of ['spawn', 'goal'] as const) if (Math.abs(def[k].x - cx) < KNOLL_HALF + 200) return k;
+  for (const k of ['spawn', 'goal'] as const) if (Math.abs(def[k].x - cx) < (b - a) / 2 + 200) return k;
   if (def.arena.x1 > a - 200 && def.arena.x0 < b + 200) return 'arena';
   if (def.water !== undefined && def.water !== null && y0 < def.water) return 'under water';
   return null;
+}
+
+// Steps: where the floor is pieced from several lands (a knoll needs one), a low block of ground
+// to hop up onto and down from, w wide and h high, standing on the floor at height y.
+const STEP_SIDE = 60;
+
+/** Why a step cannot stand at x on the floor at y (null: it can). */
+export function stepBlocked(def: LevelDef, cx: number, y: number, w: number, h: number): string | null {
+  const a = cx - w / 2;
+  const b = cx + w / 2;
+  for (let x = a - STEP_SIDE; x <= b + STEP_SIDE; x += 20) {
+    const under = def.colliders.some((c) => (c.land || c.kind === 'ground' || c.kind === 'block') && x >= c.x && x <= c.x + c.w && Math.abs(topAt(c, x) - y) < 6);
+    if (!under) return `no floor at ${Math.round(x)}`;
+  }
+  const top = y + h + HEADROOM;
+  for (const c of def.colliders) {
+    if (c.x >= b + STEP_SIDE || c.x + c.w <= a - STEP_SIDE) continue;
+    const t = c.y + c.h;
+    if (t > y + 6 && c.y < top) return `${c.kind} at ${Math.round(c.x)},${Math.round(t)}`;
+  }
+  return thingInWay(def, cx, a, b, y, top) ?? (def.water !== null && y < def.water ? 'under water' : null);
+}
+
+/** Add steps [x, floor y, w, h]; addBlock makes the block collider (Builder.block). */
+export function addSteps(def: LevelDef, steps: [number, number, number, number][], addBlock: (x: number, w: number, h: number, base: number) => void): void {
+  for (const [cx, y, w, h] of steps) {
+    const why = stepBlocked(def, cx, y, w, h);
+    if (why) throw new Error(`step at ${cx}: ${why}`);
+    addBlock(cx - w / 2, w, h, y);
+    for (const key of LIFTED) {
+      for (const t of (def[key] ?? []) as { x: number; y: number }[]) if (t.x > cx - w / 2 - 10 && t.x < cx + w / 2 + 10 && t.y >= y - 20 && t.y < y + h + 60) t.y += h;
+    }
+  }
 }
 
 /** Raise knolls [x, ground y, h] in the built level; rebuildLand re-adds a land polyline's colliders. */

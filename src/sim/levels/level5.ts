@@ -330,5 +330,7 @@ export function level5() {
   b.squeeze(27860, 30460, 1300);
   b.squeeze(38670, 41990, 1660);
   b.squeeze(46270, 48600, 1160);
+  // low steps to hop over where the floor is pieced together (final x, after the squeezes)
+  b.step(36962, 1800);
   return b.build();
 }
