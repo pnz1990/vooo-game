@@ -57,8 +57,9 @@ export function level8() {
   b.seal(5950, 0, reefGate);
   b.heart(5750, 120);
   trail(5650, 6250, 4, 60);
-  // the reef wall and its tunnel
-  const reef = flatLand(7000, 7600, 1100, 700);
+  // the reef wall and its tunnel (the wall stands 400 out of the water: a leap and a triple jump
+  // from the surface top out at about 310 above it, so the tunnel is the only way on)
+  const reef = flatLand(7000, 7600, 1260, 860);
   trail(7050, 7550, 5, 50);
   b.checkpoint(8000, 200);
   foe(8600);
@@ -85,7 +86,8 @@ export function level8() {
   // the sunken ship: its Hull Door has one seal on the coral pinnacle the wreck struck, and one
   // deep in the hold
   const pinnacle = flatLand(14150, 14450, 760, 160);
-  const hull = flatLand(15000, 18000, 1100, 400);
+  // (her deck stands 400 out of the water, out of reach of a leap: the Hull Door is the way through)
+  const hull = flatLand(15000, 18000, 1260, 560);
   const hullDoor = b.gate(17950, 200, 60, 500);
   b.seal(14380, 760, hullDoor);
   b.seal(17400, 200, hullDoor);

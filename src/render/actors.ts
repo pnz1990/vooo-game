@@ -128,6 +128,8 @@ export class HeroView {
   private hurtT = 0;
 
   private swimPhase = 0;
+  /** the whole body's tilt while swimming: head first along the way he is going */
+  private swimTilt = 0;
   private runPhase = 0;
   private sx = new Spring();
   private sy = new Spring();
@@ -417,14 +419,17 @@ export class HeroView {
         tArmB = s * 0.8;
       }
     } else if (air && p.swimming) {
-      // swimming: a breaststroke that pulls on every stroke, legs fluttering behind, leaning in
+      // swimming: the whole body lies along the way he is going (flat when swimming forward, head
+      // down in a dive, upright when treading water or stroking straight up); a breaststroke that
+      // sweeps from overhead (ahead of him) back to his sides on every stroke, legs kicking behind
       this.swimPhase += dt * (p.strokeCd > 0 ? 14 : 4);
       const s = Math.sin(this.swimPhase);
-      tArmF = 1.7 + s * 1.2;
-      tArmB = 1.5 - s * 1.2;
-      tLegF = 0.35 + Math.sin(this.swimPhase * 2) * 0.35;
-      tLegB = -0.15 - Math.sin(this.swimPhase * 2) * 0.35;
-      tLean = -0.3 * Math.min(1, speed / 200) - 0.05;
+      tArmF = 1.75 + s * 1.25;
+      tArmB = 1.55 - s * 1.25;
+      tLegF = 0.08 + Math.sin(this.swimPhase * 2) * 0.32;
+      tLegB = -0.08 - Math.sin(this.swimPhase * 2) * 0.32;
+      tKneeF = -0.15 - Math.max(0, Math.sin(this.swimPhase * 2)) * 0.4;
+      tKneeB = -0.15 - Math.max(0, -Math.sin(this.swimPhase * 2)) * 0.4;
       bob = Math.sin(time * 2) * 2;
       rate = 10;
     } else if (air) {
@@ -543,6 +548,21 @@ export class HeroView {
     this.head.position.y = 44 + breathe * 30;
     this.head.material.map = this.faces[face];
 
+    // ---------------------------------------------------------------- swimming tilt
+    {
+      let target = 0;
+      if (air && p.swimming && !this.death && p.stun <= 0) {
+        // (a slow passive sink is not a dive: only Down sends him head first to the bottom)
+        const vy = p.vy < 0 && !world.s.prevDown ? p.vy * 0.2 : p.vy;
+        const fwd = p.vx * p.facing;
+        const mag = Math.hypot(fwd, vy);
+        const k = Math.max(0, Math.min(1, (mag - 50) / 130));
+        // head along the velocity: the head's up vector turned by θ is (-sin θ, cos θ)
+        if (k > 0) target = Math.atan2(-fwd, vy) * k;
+      }
+      this.swimTilt = damp(this.swimTilt, target, 7, dt);
+    }
+
     // ---------------------------------------------------------------- squash, spin, facing
     const sx = this.sx.update(dt);
     const sy = this.sy.update(dt);
@@ -561,7 +581,7 @@ export class HeroView {
         this.trailT = 0.025;
         fx.sparkle(x, y + 30, '#9ad8ff');
       }
-    } else if (!this.death) this.spin.rotation.z = 0;
+    } else if (!this.death) this.spin.rotation.z = this.swimTilt;
     this.root.position.set(x, y + bob * RIG, 5);
 
     // ---------------------------------------------------------------- the Acorn Shield
