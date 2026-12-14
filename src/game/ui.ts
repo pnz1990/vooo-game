@@ -3,14 +3,13 @@ import { paintHead } from '../render/art/hero';
 import { paintGem, paintHeartPickup } from '../render/art/props';
 import { HeartsHud } from './hearts-hud';
 import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
-import { paintEnding } from '../render/art/title';
+import { TitleStage } from './title-stage';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
 import { maxHearts } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHudHeart } from '../render/art/props';
-import { paintTitle } from '../render/art/title';
 import { paintLogo } from '../render/art/logo';
 
 export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'ending' | 'none';
@@ -201,7 +200,10 @@ export class UI {
     t.prepend(this.vista);
     window.addEventListener('resize', () => {
       clearTimeout(this.vistaTimer);
-      this.vistaTimer = window.setTimeout(() => this.paintVista(), 200);
+      this.vistaTimer = window.setTimeout(() => {
+        if (this.current === 'title') this.titleStage?.resize();
+        if (this.current === 'ending') this.endingStage?.resize();
+      }, 200);
     });
     const tm = h('div', 'menu');
     const playBtn = this.btn('Start adventure', 'primary', () => this.on.play());
@@ -368,10 +370,17 @@ export class UI {
     // the closing painting: Vooo on the hill at sunset, looking out at every world he crossed
     const artBox = en.querySelector('.ending-art')!;
     artBox.innerHTML = '';
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const art = paintEnding(window.innerWidth * dpr, window.innerHeight * dpr);
+    const art = document.createElement('canvas');
     art.className = 'ending-canvas';
+    art.setAttribute('aria-hidden', 'true');
     artBox.append(art);
+    this.endingStage?.stop();
+    try {
+      this.endingStage = new TitleStage(art, 'ending');
+    } catch (e) {
+      console.warn('ending art', e);
+      this.endingStage = null;
+    }
     const box = en.querySelector('.ending-lines')!;
     box.innerHTML = '';
     lines.forEach((t, i) => {
@@ -390,6 +399,11 @@ export class UI {
     foot_.append(note, btn);
     (foot_ as HTMLElement).style.animationDelay = `${0.8 + lines.length * 2.6}s`;
     this.show('ending');
+    try {
+      this.endingStage?.start();
+    } catch (e) {
+      console.warn('ending art', e);
+    }
   }
 
   /** A found memory's line, held at the bottom of the screen long enough to read. */
@@ -405,24 +419,18 @@ export class UI {
   }
 
   private vista!: HTMLCanvasElement;
-  private vistaKey = '';
   private vistaTimer = 0;
 
-  /** Paint the title vista at the screen's size, if the title is showing and the size changed. */
+  private titleStage: TitleStage | null = null;
+  private endingStage: TitleStage | null = null;
+
+  /** Run the living title painting while the title shows (its layers repaint when the size changes). */
   private paintVista(): void {
     if (this.current !== 'title') return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.round(window.innerWidth * dpr);
-    const hgt = Math.round(window.innerHeight * dpr);
-    const key = w + 'x' + hgt;
-    if (key === this.vistaKey) return;
-    this.vistaKey = key;
     // (decoration: a failure here must never stop the game from starting)
     try {
-      const src = paintTitle(w, hgt);
-      this.vista.width = w;
-      this.vista.height = hgt;
-      this.vista.getContext('2d')!.drawImage(src, 0, 0);
+      this.titleStage ??= new TitleStage(this.vista, 'title');
+      this.titleStage.start();
     } catch (e) {
       console.warn('title vista', e);
     }
@@ -432,6 +440,8 @@ export class UI {
     for (const [k, el] of this.screens) el.classList.toggle('hidden', k !== id);
     this.current = id;
     if (id === 'title') this.paintVista();
+    else this.titleStage?.stop();
+    if (id !== 'ending') this.endingStage?.stop();
     const el = this.screens.get(id);
     if (el && id === 'map') {
       // the map is driven by arrows/Enter; only its Play button takes focus, never a toolbar icon

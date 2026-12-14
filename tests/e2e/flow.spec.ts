@@ -451,6 +451,35 @@ test('the title shows the painted vista from the concept art, at the size of the
   expect(errors).toEqual([]);
 });
 
+test('the title and the epilogue are living paintings: they move while shown and stop when left', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page);
+  const sample = (sel: string) =>
+    page.evaluate((sel) => {
+      const c = document.querySelector<HTMLCanvasElement>(sel)!;
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let h = 0;
+      for (let i = 0; i < d.length; i += 4 * 211) h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0;
+      return h;
+    }, sel);
+  const a = await sample('.title .vista');
+  await page.waitForTimeout(700);
+  const b = await sample('.title .vista');
+  expect(a, 'the title moves').not.toBe(b);
+  // leaving the title stops its loop
+  await page.evaluate(() => (window.__VOOO__!.game as any).ui.show('map'));
+  const running = await page.evaluate(() => (window.__VOOO__!.game as any).ui.titleStage.running);
+  expect(running).toBe(false);
+  // the epilogue paints and moves too
+  await page.evaluate(() => (window.__VOOO__!.game as any).ui.showEnding(['The rift is closed.'], 'Thank you for playing'));
+  await page.waitForTimeout(400);
+  const e1 = await sample('.ending-canvas');
+  await page.waitForTimeout(700);
+  const e2 = await sample('.ending-canvas');
+  expect(e1, 'the epilogue moves').not.toBe(e2);
+  expect(errors).toEqual([]);
+});
+
 test('performance budget on every level: CPU frame cost, draw calls, triangles and textures leave a desktop GPU ample headroom for 60 fps @timing', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchErrors(page);
