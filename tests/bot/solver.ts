@@ -14,6 +14,7 @@ import { World } from '../../src/sim/world';
 import type { Collider, InputFrame, LevelDef, WorldState } from '../../src/sim/types';
 import { solidOverlap } from '../../src/sim/collision';
 import { MASK, maskToInput } from './tape';
+import { songGateNear } from '../../src/sim/features';
 import { slingTarget, somethingClose } from '../../src/sim/items';
 import { spongeValves } from '../../src/sim/bosses/sponge';
 
@@ -109,7 +110,7 @@ export interface SNode<R = unknown> {
   info: NodeInfo;
 }
 
-export const INPUTS: InputFrame[] = Array.from({ length: 32 }, (_, m) => maskToInput(m));
+export const INPUTS: InputFrame[] = Array.from({ length: 64 }, (_, m) => maskToInput(m));
 
 /** Plain-data deep copy; much faster than structuredClone for the world state. */
 function deepCopy<T>(v: T): T {
@@ -156,7 +157,9 @@ function buildMacros(M: number) {
   const down = dirs.map((d) => fill(M, () => MASK.down | d));
   // slingshot: tap Action on the first frame (a fresh press every macro), standing or moving on
   const fire = [MASK.right, 0, MASK.left].map((d) => fill(M, (i) => (i === 0 ? MASK.fire : 0) | d));
-  return { fresh: combine(jumpsFresh), held: combine(jumpsHeld), down, fire };
+  // the melodica at a song gate: the song is played (in the game, a pause to play it) and heard
+  const song = [fill(M, (i) => (i === 0 ? MASK.song : 0))];
+  return { fresh: combine(jumpsFresh), held: combine(jumpsHeld), down, fire, song };
 }
 
 // ------------------------------------------------------------------ solver
@@ -278,6 +281,8 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     s.notesTaken.forEach((t) => t && n++);
     // (an anchor in hand, or set down, is a step on the way)
     s.anchors.forEach((a) => (a.held || a.placed) && n++);
+    // (a song gate played open)
+    level.stoneGates.forEach((g, i) => g.song && s.stoneGatesT[i] >= 0 && n++);
     return n;
   }
 
@@ -479,6 +484,7 @@ export function makeSearch(level: LevelDef, opts: Pick<SolveOptions, 'macroFrame
     const canShoot = s.abilities.slingshot && s.pebbles.length === 0 && slingTarget(w0);
     const canSwing = s.abilities.sword && somethingClose(w0);
     if (s.fireCooldown <= 0 && (canShoot || canSwing)) all = all.concat(macros.fire);
+    if (songGateNear(w0) >= 0) all = all.concat(macros.song);
     for (let mi = 0; mi < all.length; mi++) {
       const masks = all[mi];
       const last = mi === all.length - 1;
@@ -566,7 +572,7 @@ function localBackend(level: LevelDef, opts: SolveOptions): Backend<World> {
     async root(prefix) {
       const w = new World(level);
       opts.init?.(w);
-      for (const m of prefix) w.step(INPUTS[m & 31]);
+      for (const m of prefix) w.step(INPUTS[m & 63]);
       return { ref: w, info: search.infoOf(w) };
     },
     async expand(beam) {
@@ -850,6 +856,6 @@ async function search<R>(level: LevelDef, opts: SolveOptions, backend: Backend<R
 /** Replay a mask tape on a fresh world. */
 export function replay(level: LevelDef, masks: ArrayLike<number>): World {
   const w = new World(level);
-  for (let i = 0; i < masks.length; i++) w.step(INPUTS[masks[i] & 31]);
+  for (let i = 0; i < masks.length; i++) w.step(INPUTS[masks[i] & 63]);
   return w;
 }

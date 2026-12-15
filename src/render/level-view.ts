@@ -102,6 +102,7 @@ import {
   paintBarrelChute,
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
+import { paintSongGate, paintSongTablet } from './art/music-art';
 import { makeRng } from '../sim/rng';
 import type { Interp } from './interp';
 
@@ -204,6 +205,7 @@ export class LevelView {
   /** cold torches: the stand (cold, then lit), and the flame and glow that show once lit */
   private torchViews: { s: Sprite2D; flame: Sprite2D; glow: Sprite2D; lit: THREE.Texture; t: number }[] = [];
   private gateViews: { s: Sprite2D; y: number; h: number; shown: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number; note?: number }[] }[] = [];
+  private tabletGlow: Sprite2D | null = null;
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
   private surface: { s: Sprite2D; x: number }[] = [];
@@ -969,7 +971,7 @@ export class LevelView {
         this.gateViews.push({ s, y: d.y, h: 0, shown: 0, lamps: [] });
         return;
       }
-      const s = new Sprite2D(canvasTexture(t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
+      const s = new Sprite2D(canvasTexture(d.song ? paintSongGate(d.w, d.h) : t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
         pivot: [0.5, 2 / (d.h + 12)],
       });
       s.position.set(d.x + d.w / 2, d.y, -0.2);
@@ -1186,6 +1188,18 @@ export class LevelView {
         { pivot: [0.5, 0] },
       );
       s.position.set(sg.x, sg.y - 2, -0.6);
+      g.add(s);
+    }
+
+    // the song tablet, softly glowing
+    if (level.tablet) {
+      const tb = level.tablet;
+      const glow = new Sprite2D(this.glowTex, 220, 220, { additive: true, color: new THREE.Color('#ffd98a').multiplyScalar(0.35) });
+      glow.position.set(tb.x, tb.y + 70, -0.62);
+      g.add(glow);
+      this.tabletGlow = glow;
+      const s = new Sprite2D(this.cache.get('song-tablet', paintSongTablet), 96, 120, { pivot: [0.5, 0] });
+      s.position.set(tb.x, tb.y - 4, -0.6);
       g.add(s);
     }
 
@@ -1712,6 +1726,7 @@ export class LevelView {
         d.opacity = hurry;
       });
     });
+    if (this.tabletGlow) this.tabletGlow.opacity = 0.65 + 0.35 * Math.sin(time * 1.6);
     this.gateViews.forEach((v, i) => {
       const t = s.stoneGatesT[i];
       // a gate shut again (an eye fell asleep) rises fast out of the ground

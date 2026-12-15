@@ -1415,9 +1415,11 @@ describe('Challenger Deep', () => {
     for (const k of ['angler', 'jelly', 'shrimp'] as const) expect(kinds.has(k)).toBe(true);
     // every gate's wall reaches out of the water, so none can be swum over
     for (const g of lvl.stoneGates.filter((g) => g.w > 0)) {
-      const wall = lvl.colliders.find((c) => c.floating && c.x <= g.x && c.x + c.w >= g.x + g.w && c.y <= g.y + g.h + 1);
-      expect(wall, `gate at ${g.x} has a wall over it`).toBeTruthy();
-      expect(wall!.y + wall!.h).toBeGreaterThan(lvl.water! + 200);
+      // the wall may be one rock or several touching pieces, together spanning the gate
+      const pieces = lvl.colliders.filter((c) => c.floating && c.x < g.x + g.w && c.x + c.w > g.x && c.y <= g.y + g.h + 1).sort((p, q) => p.x - q.x);
+      let reach = g.x;
+      for (const c of pieces) if (c.x <= reach + 1 && c.y + c.h > lvl.water! + 200) reach = Math.max(reach, c.x + c.w);
+      expect(reach, `gate at ${g.x} has a wall over it`).toBeGreaterThanOrEqual(g.x + g.w);
     }
   });
 });

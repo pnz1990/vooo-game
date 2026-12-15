@@ -15,7 +15,7 @@ export interface LevelRecord {
   seeds: number;
 }
 
-export const ITEM_IDS: ItemId[] = ['shield', 'slingshot', 'sword', 'windBoots', 'bubble'];
+export const ITEM_IDS: ItemId[] = ['shield', 'slingshot', 'sword', 'windBoots', 'bubble', 'melodica'];
 
 export interface SaveData {
   v: 3;
@@ -32,6 +32,11 @@ export interface SaveData {
   highScore: number;
   /** story scenes already seen ("3:intro", "3:after"), so they play once per adventure */
   seen: string[];
+  /** melodica songs learned (by level), with the learning modes finished for each (bit flags:
+   *  1 listen, 2 step by step, 4 play along, 8 on my own, 16 played at its gate) */
+  songs: Record<number, number>;
+  /** the microphone's last calibration (room gate and instrument tuning), if any */
+  mic: { gate: number; tuning: number } | null;
 }
 
 /** One record per world on the map, built or not, so progress survives new worlds being added. */
@@ -46,7 +51,7 @@ export function defaultSave(count: number): SaveData {
   return {
     v: 3,
     levels: Array.from({ length: count }, emptyLevel),
-    items: { shield: false, slingshot: false, sword: false, windBoots: false, bubble: false },
+    items: { shield: false, slingshot: false, sword: false, windBoots: false, bubble: false, melodica: false },
     mapNode: 1,
     music: 0.7,
     sfx: 0.9,
@@ -55,6 +60,8 @@ export function defaultSave(count: number): SaveData {
     quality: 'high',
     highScore: 0,
     seen: [],
+    songs: {},
+    mic: null,
   };
 }
 
@@ -90,6 +97,12 @@ export function loadSave(count: number, storage: Pick<Storage, 'getItem'> | null
     d.haptics = s.haptics !== false;
     d.quality = s.quality === 'low' ? 'low' : 'high';
     d.highScore = num(s.highScore, 0, 1e9, 0);
+    if (s.songs && typeof s.songs === 'object')
+      for (const [k, v] of Object.entries(s.songs)) {
+        const lv = Number(k);
+        if (Number.isInteger(lv) && lv >= 1 && lv <= count && typeof v === 'number') d.songs[lv] = Math.floor(num(v, 0, 31, 0));
+      }
+    if (s.mic && typeof s.mic === 'object') d.mic = { gate: num(s.mic.gate, 0.001, 0.2, 0.01), tuning: num(s.mic.tuning, -50, 50, 0) };
     d.seen = Array.isArray(s.seen) ? s.seen.filter((k: unknown): k is string => typeof k === 'string' && k.length < 24).slice(0, 200) : [];
   } catch {
     return d;
@@ -121,7 +134,7 @@ export function maxHearts(s: SaveData): number {
 }
 
 export function abilities(s: SaveData): Abilities {
-  return { slingshot: s.items.slingshot, tripleJump: s.items.windBoots, bubble: s.items.bubble, shield: s.items.shield, sword: s.items.sword };
+  return { slingshot: s.items.slingshot, tripleJump: s.items.windBoots, bubble: s.items.bubble, shield: s.items.shield, sword: s.items.sword, melodica: s.items.melodica };
 }
 
 function safeStorage(): Storage | null {

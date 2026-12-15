@@ -17,6 +17,9 @@ import { UI, type ScreenId } from './ui';
 import { Dialogue } from './dialogue';
 import { ITEM_STORY, STORY, type Line } from './story';
 import type { ItemId } from '../sim/types';
+import { MelodicaPanel, type PanelRequest } from '../music/melodica/panel';
+import { songFor } from '../audio/compose/songs';
+import { songGateNear } from '../sim/features';
 import { loadSave, writeSave, defaultSave, maxHearts, ALL_SEEDS, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
 import { Overworld, type NodeInfo } from '../overworld/overworld';
@@ -109,6 +112,12 @@ export class Game {
   private bossIntroShown = false;
   /** the last finished level opened a new world (celebrated on the map) */
   private justUnlocked = false;
+  /** the melodica: free play, song tablets, song gates and the song book */
+  readonly melodica: MelodicaPanel;
+  private meloHud: HTMLButtonElement;
+  /** a song gate heard its song: the next sim step carries it */
+  private pendingSong = false;
+  private meloHinted = { tablet: false, gate: false };
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -137,6 +146,7 @@ export class Game {
         next: () => this.nextLevel(),
         retry: () => this.retry(),
         pause: () => this.pause(),
+        songBook: () => this.openSongBook(),
         setMusic: (v) => {
           this.save.music = v;
           this.audio.setMusicVolume(v);
@@ -173,6 +183,31 @@ export class Game {
       },
       allLevels(),
     );
+    const game = this;
+    this.melodica = new MelodicaPanel(
+      {
+        audio: this.audio,
+        get songs() {
+          return game.save.songs;
+        },
+        get mic() {
+          return game.save.mic;
+        },
+        set mic(v) {
+          game.save.mic = v;
+        },
+        persist: () => writeSave(this.save),
+      },
+      root,
+    );
+    this.meloHud = document.createElement('button');
+    this.meloHud.className = 'melo-hud';
+    this.meloHud.textContent = '🎵';
+    this.meloHud.title = 'Melodica (E)';
+    this.meloHud.setAttribute('aria-label', 'Melodica');
+    this.meloHud.hidden = true;
+    this.meloHud.addEventListener('click', () => this.melodicaAction());
+    root.append(this.meloHud);
     this.audio.setMusicVolume(this.save.music);
     this.audio.setSfxVolume(this.save.sfx);
     this.audio.setMuted(this.save.muted);
@@ -398,6 +433,8 @@ export class Game {
       this.ghostHinted = false;
       this.eyeHinted = false;
       this.eyeTick = 0;
+      this.meloHinted = { tablet: false, gate: false };
+      this.pendingSong = false;
       this.screenStack = [];
       this.ui.show('none');
       this.ui.setLevelName(this.world.level);
@@ -412,6 +449,7 @@ export class Game {
       if (!back) this.tell(`${id}:intro`, STORY[id]?.intro);
       this.input.clearHeld();
       this.setMode('playing');
+      this.audio.setMusicLevel(id);
       this.music(THEME_MUSIC[this.world.level.theme]);
       this.ui.fadeIn();
     };
@@ -643,6 +681,9 @@ export class Game {
           this.sfx('swim', { pan: pan(e.x), pitch: 0.7 });
           this.renderer.snapCamera();
           break;
+        case 'songGate':
+          this.ui.toast('The gate heard its song!');
+          break;
         case 'gateOpen':
           this.sfx('gate', { pan: pan(e.x) });
           // an eye's gate opens in plain sight: no word needed
@@ -864,6 +905,7 @@ export class Game {
     // on phones the Action button also shows while Vooo stands at a chest's Open prompt
     const ws = this.world.s;
     this.ui.setFireButton(ws.abilities.slingshot || ws.abilities.sword || ws.chestNear >= 0);
+    this.melodicaHints();
     // at a triple-jump sign without the Wind Boots: say it is for later, so it never reads as a bug
     if (!this.laterHinted && !this.world.s.abilities.tripleJump) {
       const p = this.world.s.player;
@@ -940,6 +982,10 @@ export class Game {
       const key = this.pendingTell;
       this.pendingTell = null;
       this.tell(key, ITEM_STORY[key.slice(5) as ItemId]);
+    } else if (this.melodica.open) {
+      // the world holds still while the melodica is out
+      this.renderer.interp.alpha = 1;
+      this.melodica.update(dt);
     } else if (this.frozen || this.talking) {
       this.renderer.interp.alpha = 1;
       this.dialogue.update(dt);
@@ -947,7 +993,11 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       while (this.acc >= DT && steps < 6) {
-        const input: InputFrame = this.mode === 'playing' ? this.input.frame() : NO_INPUT;
+        let input: InputFrame = this.mode === 'playing' ? this.input.frame() : NO_INPUT;
+        if (this.pendingSong) {
+          input = { ...input, song: true };
+          this.pendingSong = false;
+        }
         this.stepWorld(input);
         this.acc -= DT;
         steps++;
@@ -989,6 +1039,7 @@ export class Game {
         this.ui.toast(this.save.muted ? 'Sound off' : 'Sound on');
         continue;
       }
+      if (this.melodica.open) continue;
       if (this.talking) {
         if (a === 'confirm') this.dialogue.advance();
         else if (a === 'back' || a === 'pause') this.dialogue.skip();
@@ -996,6 +1047,7 @@ export class Game {
       }
       if (this.mode === 'playing' && this.ui.current === 'none') {
         if (a === 'pause') this.pause();
+        else if (a === 'melodica') this.melodicaAction();
         continue;
       }
       if (this.ui.current === 'none') continue;
@@ -1030,6 +1082,67 @@ export class Game {
           break;
       }
     }
+  }
+
+  // ------------------------------------------------------------------ the melodica
+
+  /** Where Vooo stands, as far as the melodica is concerned. */
+  private meloSpot(): 'tablet' | 'gate' | null {
+    const lvl = this.world.level;
+    const p = this.world.s.player;
+    const cx = p.x + p.w / 2;
+    if (lvl.tablet && Math.abs(cx - lvl.tablet.x) < 120 && Math.abs(p.y - lvl.tablet.y) < 90) return 'tablet';
+    if (songGateNear(this.world) >= 0) return 'gate';
+    return null;
+  }
+
+  /** The HUD button (shown once the melodica is found, or at a tablet or gate) and first-time hints. */
+  private melodicaHints(): void {
+    if (this.tapeRun) return;
+    const spot = this.meloSpot();
+    const has = !!this.world.s.abilities.melodica;
+    this.meloHud.hidden = !(this.mode === 'playing' && this.ui.current === 'none' && (has || spot));
+    this.meloHud.classList.toggle('call', !!spot);
+    if (spot === 'tablet' && !this.meloHinted.tablet) {
+      this.meloHinted.tablet = true;
+      this.ui.toast(has ? 'A song tablet! Press E (or 🎵) to learn its song.' : 'A song tablet... if only you had an instrument to play it.');
+    }
+    if (spot === 'gate' && !this.meloHinted.gate) {
+      this.meloHinted.gate = true;
+      this.ui.toast('A song gate! Press E (or 🎵) and play this world’s song.');
+    }
+  }
+
+  /** E, gamepad Y or the 🎵 button: read the tablet, play to the gate, or just play. */
+  private melodicaAction(): void {
+    if (this.mode !== 'playing' || this.ui.current !== 'none' || this.talking || this.melodica.open || this.tapeRun) return;
+    const spot = this.meloSpot();
+    const song = songFor(this.levelId);
+    const has = !!this.world.s.abilities.melodica;
+    let req: PanelRequest;
+    if (spot === 'gate' && song) req = { kind: 'gate', song };
+    else if (spot === 'tablet' && song) {
+      if (!has) {
+        this.ui.toast('The tablet is carved with a song. You need an instrument to play it!');
+        return;
+      }
+      req = { kind: 'tablet', song };
+    } else if (has) req = { kind: 'free' };
+    else return;
+    this.input.clearHeld();
+    this.meloHud.hidden = true;
+    this.sfx('uiSelect');
+    void this.melodica.show(req).then(({ opened }) => {
+      if (opened) this.pendingSong = true;
+      this.input.clearHeld();
+      this.acc = 0;
+    });
+  }
+
+  /** The song book, from the pause menu. */
+  private openSongBook(): void {
+    this.ui.show('none');
+    void this.melodica.show({ kind: 'book' }).then(() => this.ui.show('pause'));
   }
 
   // ------------------------------------------------------------------ test hook: deterministic tape replay

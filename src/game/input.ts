@@ -1,6 +1,6 @@
 import type { InputFrame } from '../sim/types';
 
-export type Action = 'pause' | 'mute' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right';
+export type Action = 'pause' | 'mute' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right' | 'melodica';
 
 const KEYS: Record<string, keyof InputFrame | undefined> = {
   ArrowLeft: 'left',
@@ -24,6 +24,7 @@ const ACTION_KEYS: Record<string, Action | undefined> = {
   Escape: 'pause',
   KeyP: 'pause',
   KeyM: 'mute',
+  KeyE: 'melodica',
   Enter: 'confirm',
   Space: 'confirm',
   Backspace: 'back',
@@ -43,7 +44,7 @@ const ACTION_KEYS: Record<string, Action | undefined> = {
  */
 export class Input {
   private held = new Set<string>();
-  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false, fire: false };
+  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false, fire: false, song: false };
   private actions: Action[] = [];
   /** an Action tap shorter than one frame still fires once */
   private fireLatch = false;
@@ -137,13 +138,13 @@ export class Input {
         right: ax > 0.35 || b(15),
         jump: b(0) || b(1) || b(12),
         down: ay > 0.6 || b(13),
-        fire: b(2) || b(3) || b(5),
+        fire: b(2) || b(5),
         pause: b(9),
         confirm: b(0),
         back: b(1),
       };
-      const now = [state.pause, state.confirm, state.back, state.left, state.right, b(12) || ay < -0.6, state.down];
-      const names: Action[] = ['pause', 'confirm', 'back', 'left', 'right', 'up', 'down'];
+      const now = [state.pause, state.confirm, state.back, state.left, state.right, b(12) || ay < -0.6, state.down, b(3)];
+      const names: Action[] = ['pause', 'confirm', 'back', 'left', 'right', 'up', 'down', 'melodica'];
       now.forEach((v, i) => {
         if (v && !this.padPrev[i]) {
           this.actions.push(names[i]);

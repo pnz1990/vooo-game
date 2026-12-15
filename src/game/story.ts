@@ -66,6 +66,11 @@ export const ITEM_STORY: Record<ItemId, Line[]> = {
   bubble: [
     { who: 'pip', text: 'A bubble of the deep sea. It will take a hit for you, and the lanterns fill it again.', mood: 'happy' },
   ],
+  melodica: [
+    { who: 'vooo', text: 'A melodica! Grandmother Bramble used to play one on the porch.', mood: 'happy' },
+    { who: 'pip', text: 'Blow into the tube and press the keys. Press E (or Y) to play it any time!' },
+    { who: 'pip', text: 'The old song tablets on these islands each teach a song. Let us find one!' },
+  ],
 };
 
 export const STORY: Record<number, LevelStory> = {

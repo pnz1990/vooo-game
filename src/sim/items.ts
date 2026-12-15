@@ -37,7 +37,7 @@ export const SWORD = {
 } as const;
 
 /** Which ability an item grants. */
-export const ITEM_ABILITY: Record<ItemId, keyof Abilities> = { shield: 'shield', slingshot: 'slingshot', sword: 'sword', windBoots: 'tripleJump', bubble: 'bubble' };
+export const ITEM_ABILITY: Record<ItemId, keyof Abilities> = { shield: 'shield', slingshot: 'slingshot', sword: 'sword', windBoots: 'tripleJump', bubble: 'bubble', melodica: 'melodica' };
 
 export const ITEM_INFO: Record<ItemId, { name: string; text: string }> = {
   shield: { name: 'Acorn Shield', text: 'Hold Down to raise it: shots that hit it bounce back!' },
@@ -45,6 +45,7 @@ export const ITEM_INFO: Record<ItemId, { name: string; text: string }> = {
   sword: { name: 'Thorn Sword', text: 'Press Action (X) up close to swing it. It cuts thorn tangles!' },
   windBoots: { name: 'Wind Boots', text: 'Jump a third time in mid-air.' },
   bubble: { name: 'Protection Bubble', text: 'Blocks one hit. Lanterns refill it.' },
+  melodica: { name: 'Melodica', text: 'Press E (or Y) to play it. Song tablets teach you their songs!' },
 };
 
 export function chestRect(x: number, y: number): Rect {
@@ -59,7 +60,7 @@ export function bellRect(b: { x: number; y: number }): Rect {
 /** Initial chest and bell state for a level: chests whose item Vooo already owns start open. */
 export function initItems(level: World['level'], abilities: Abilities) {
   return {
-    chests: level.chests.map((c) => ({ opened: !!c.item && abilities[ITEM_ABILITY[c.item]], t: 99 })),
+    chests: level.chests.map((c) => ({ opened: !!c.item && !!abilities[ITEM_ABILITY[c.item]], t: 99 })),
     chestNear: -1,
     bells: level.bells.map(() => ({ rung: false, t: 0 })),
   };

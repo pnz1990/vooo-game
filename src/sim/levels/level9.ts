@@ -163,6 +163,9 @@ export function level9() {
   shrimp(37000);
   trail(36400, 37700, 6, 60);
   b.sign(37800, 'boss', 0);
+  // the song gate, with a rock lintel down to its top so it cannot be swum over
+  b.gate(38100, 0, 60, 480, true);
+  flatLand(38020, 38240, 3000, 2520);
   b.arena(38400, 39800);
   b.boss({ kind: 'shark', name: 'Abyssal Great White Shark', x: 39300, hp: 7, speedScale: 1.15 });
   b.goal(40300, 0);

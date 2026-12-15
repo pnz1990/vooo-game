@@ -53,6 +53,7 @@ export interface UiHandlers {
   next(): void;
   retry(): void;
   pause(): void;
+  songBook(): void;
   setMusic(v: number): void;
   setSfx(v: number): void;
   setMuted(m: boolean): void;
@@ -319,8 +320,10 @@ export class UI {
           <div><b>Treasure</b><span>Walk into a chest to open it. Some hold new gear for Vooo!</span></div>
           <div><b>Slingshot</b><span class="k">Once you find it: X, J or Shift fires. It aims by itself.</span><span class="t">Once you find it, its button appears by Jump. It aims by itself.</span></div>
           <div><b>Checkpoints</b><span>Touch a lantern. If you run out of hearts you start again from there.</span></div>
+          <div><b>Melodica</b><span class="k">Once you find it: E plays it. Keys A S D F G H J K L ; are the notes (or arrows and Space).</span><span class="t">Once you find it, tap the 🎵 button and play the keys.</span></div>
+          <div><b>Songs</b><span>Each world has a song tablet that teaches its song. Before a guardian, a song gate opens only to its song. You can also play a real melodica into the microphone!</span></div>
           <div class="k"><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
-          <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Start to pause.</span></div>
+          <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Y for the melodica, Start to pause.</span></div>
         </div>
       </div>`;
     hp.querySelector('.panel')!.append(this.btn('Got it', 'primary', () => this.on.back()));
@@ -331,6 +334,7 @@ export class UI {
     pa.querySelector('.panel')!.append(
       this.btn('Resume', 'primary', () => this.on.resume()),
       this.btn('Restart level', '', () => this.on.restart()),
+      this.btn('Song Book', '', () => this.on.songBook()),
       this.btn('Settings', '', () => this.on.settings()),
       this.btn('Leave level', 'ghost', () => this.on.quit()),
     );

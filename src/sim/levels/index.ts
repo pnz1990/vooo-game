@@ -20,10 +20,46 @@ export function getLevel(id: number): LevelDef {
   let lvl = cache.get(id);
   if (!lvl) {
     lvl = builders[id - 1]();
+    songFeatures(lvl);
     tallGates(lvl);
     cache.set(id, lvl);
   }
   return lvl;
+}
+
+/** Height of the ground's top at x: every land polyline and solid collider over x. */
+function surfacesAt(lvl: LevelDef, x: number): number[] {
+  const tops: number[] = [];
+  for (const l of lvl.lands)
+    for (let i = 0; i + 1 < l.pts.length; i++) {
+      const [x0, y0] = l.pts[i];
+      const [x1, y1] = l.pts[i + 1];
+      if (x >= x0 && x <= x1 && x1 > x0) tops.push(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));
+    }
+  for (const c of lvl.colliders) if (!c.oneway && x >= c.x && x <= c.x + c.w) tops.push(c.y + c.h);
+  return tops;
+}
+
+/**
+ * The melodica's places in a world: its song tablet, by the lantern nearest the middle of the
+ * level (on the main path, where a rest is natural), and in a world with a guardian, a song gate
+ * on the ground before the arena. Level 1 also hides the melodica itself, in a chest by the
+ * lantern before the tablet.
+ */
+function songFeatures(lvl: LevelDef): void {
+  const mid = lvl.length / 2;
+  const cp = [...lvl.checkpoints].sort((a, b) => Math.abs(a.x - mid) - Math.abs(b.x - mid))[0];
+  if (cp) lvl.tablet = { x: cp.x + 170, y: cp.y };
+  if (lvl.id === 1) {
+    const before = lvl.checkpoints.filter((c) => c.x < (cp?.x ?? mid) - 1000).sort((a, b) => b.x - a.x)[0];
+    if (before) lvl.chests.push({ id: lvl.chests.length, x: before.x + 200, y: before.y, item: 'melodica', coins: 0, heart: false });
+  }
+  if (!lvl.bosses.length || lvl.stoneGates.some((g) => g.song)) return;
+  const gx = lvl.arena.x0 - 320;
+  const floor = Math.min(...surfacesAt(lvl, lvl.arena.respawnX).filter((y) => y >= -60));
+  const tops = surfacesAt(lvl, gx + 20);
+  const y = tops.length ? tops.reduce((a, b) => (Math.abs(b - floor) < Math.abs(a - floor) ? b : a)) : floor;
+  lvl.stoneGates.push({ id: lvl.stoneGates.length, x: gx, y, w: 40, h: GATE_CLEAR, song: true });
 }
 
 export function allLevels(): LevelDef[] {

@@ -408,8 +408,8 @@ export class LevelBuilder {
   }
 
   /** A stone gate (x, base, w, h) that opens only once every one of its seals is broken; returns its index. */
-  gate(x: number, base: number, w: number, h: number): number {
-    this.def.stoneGates.push({ id: this.nextId++, x, y: base, w, h });
+  gate(x: number, base: number, w: number, h: number, song = false): number {
+    this.def.stoneGates.push({ id: this.nextId++, x, y: base, w, h, ...(song ? { song: true } : {}) });
     return this.def.stoneGates.length - 1;
   }
 

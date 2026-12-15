@@ -1,6 +1,7 @@
 import type { SignDef } from '../../sim/types';
 import { OUTLINE, ellipse, fillOutline, gloss, heartPath, linear, makeCanvas, mix, paintWorld, radial, roundRect, shade, starPath, type Ctx } from '../paint';
 import { cel, ellipsePath, glint, inkLine, tones } from './cel';
+import { paintMelodica } from './music-art';
 
 /**
  * A gem: a double-pointed crystal cut in flat facets (light, body, shadow), drawn with an ink line
@@ -1369,7 +1370,8 @@ export function paintThornSword(ctx: Ctx, cx: number, cy: number, len: number, a
   ctx.restore();
 }
 
-export function paintItem(item: 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble'): HTMLCanvasElement {
+export function paintItem(item: 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble' | 'melodica'): HTMLCanvasElement {
+  if (item === 'melodica') return paintMelodica();
   return paintWorld(80, 80, (ctx) => {
     if (item === 'sword') {
       paintThornSword(ctx, 20, 64, 70, 0.62);

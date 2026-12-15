@@ -9,6 +9,8 @@ import { DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from './core/bus';
 import { createEnv } from './core/env';
 import { isSampled, warm, type PresetName } from './core/voices';
 import { Track } from './music/sequencer';
+import { OrchestraTrack, orchestraAvailable } from './orchestra/player';
+import type { ScoreRef } from './compose/scores';
 import { getSong, type MusicId } from './music/tracks';
 import { RECIPES, playSfx, type PlayOpts, type Sfx, type SfxEnv } from './sfx/sfx';
 
@@ -16,6 +18,18 @@ export type { MusicId } from './music/tracks';
 export type { PlayOpts, Sfx } from './sfx/sfx';
 
 type Ctor = new (opts?: AudioContextOptions) => AudioContext;
+
+/** What a music track has to do, whichever engine plays it. */
+interface Playing {
+  start(t: number, fadeIn: number): void;
+  fadeOut(t: number, seconds: number): void;
+  schedule(until: number): void;
+  dispose(): void;
+  disposeAt: number;
+}
+
+/** The world each old track name belongs to (the orchestral score of that level plays). */
+const WORLD_OF: Partial<Record<MusicId, number>> = { meadow: 1, ridge: 2, peak: 2, grove: 3, factory: 4, jungle: 5, caverns: 6, marshmallow: 7, bay: 8, deep: 9, rift: 10 };
 
 function audioContextCtor(): Ctor | null {
   if (typeof globalThis === 'undefined') return null;
@@ -53,8 +67,10 @@ export class AudioEngine {
   private resumeAt = -Infinity;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wanted: MusicId | null = null;
-  private current: Track | null = null;
-  private fading: Track[] = [];
+  private current: Playing | null = null;
+  private fading: Playing[] = [];
+  /** the level being played (for its guardian's battle and its victory fanfare) */
+  private musicLevel = 1;
   private lastPlayed = new Map<Sfx, number>();
   private coinChain = 0;
   private voices = 0;
@@ -83,8 +99,8 @@ export class AudioEngine {
     }
   }
 
-  debugInfo(): { state: string; music: MusicId | null; played: number; voices: number } {
-    return { state: this.ctx?.state ?? 'none', music: this.wanted, played: this.played, voices: this.voices };
+  debugInfo(): { state: string; music: MusicId | null; played: number; voices: number; orchestra: boolean } {
+    return { state: this.ctx?.state ?? 'none', music: this.wanted, played: this.played, voices: this.voices, orchestra: this.current instanceof OrchestraTrack };
   }
 
   /** Call from the first user gesture (click/key/touch). Creates/resumes the AudioContext. Safe to call repeatedly. */
@@ -143,6 +159,113 @@ export class AudioEngine {
     } catch {
       /* never throw */
     }
+  }
+
+  // ------------------------------------------------------------------ the melodica
+
+  private reedWave: PeriodicWave | null = null;
+  private reeds = new Map<number, { osc: OscillatorNode[]; g: GainNode; out: AudioNode[] }>();
+  private reedId = 0;
+
+  /** The melodica's free-reed tone: strong odd and even partials, a nasal bump near 1.4 kHz. */
+  private reed(): PeriodicWave | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    if (!this.reedWave) {
+      const n = 40;
+      const re = new Float32Array(n);
+      const im = new Float32Array(n);
+      for (let k = 1; k < n; k++) im[k] = Math.pow(10, (-6 * Math.log2(k)) / 20) * (k === 1 ? 0.8 : 1);
+      this.reedWave = ctx.createPeriodicWave(re, im);
+    }
+    return this.reedWave;
+  }
+
+  /** Start a melodica note now (returns a handle for melodicaOff), or schedule one at `at` for `dur`. */
+  melodicaOn(midi: number, vel = 0.8, at?: number, dur?: number): number {
+    try {
+      const ctx = this.ctx;
+      const env = this.env;
+      const wave = this.reed();
+      if (!ctx || !env || !wave || this.isMuted) return -1;
+      const t = Math.max(ctx.currentTime, at ?? ctx.currentTime);
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      const peak = 0.16 * (0.5 + vel * 0.5);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * 1.15, t + 0.025);
+      g.gain.linearRampToValueAtTime(peak, t + 0.09);
+      const body = ctx.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.value = 1400;
+      body.Q.value = 1.6;
+      body.gain.value = 6;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+      // two reeds a hair apart: the slight beating a real reed plate has
+      const osc = [0, 3].map((cents) => {
+        const o = ctx.createOscillator();
+        o.setPeriodicWave(wave);
+        o.frequency.value = f;
+        o.detune.value = cents;
+        o.connect(g);
+        o.start(t);
+        return o;
+      });
+      g.connect(body).connect(lp);
+      lp.connect(env.bus.sfxDry);
+      const wet = ctx.createGain();
+      wet.gain.value = 0.25;
+      lp.connect(wet).connect(env.bus.sfxWet);
+      const id = ++this.reedId;
+      this.reeds.set(id, { osc, g, out: [body, lp, wet] });
+      if (dur !== undefined) this.melodicaOff(id, t + dur);
+      return id;
+    } catch {
+      return -1;
+    }
+  }
+
+  /** Release a melodica note (now, or at a context time). */
+  melodicaOff(id: number, at?: number): void {
+    try {
+      const v = this.reeds.get(id);
+      const ctx = this.ctx;
+      if (!v || !ctx) return;
+      this.reeds.delete(id);
+      const t = Math.max(ctx.currentTime, at ?? ctx.currentTime);
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(v.g.gain.value, t);
+      v.g.gain.setTargetAtTime(0, t, 0.025);
+      for (const o of v.osc) o.stop(t + 0.2);
+      v.osc[0].onended = () => {
+        for (const n of [v.g, ...v.out])
+          try {
+            n.disconnect();
+          } catch {
+            /* ignore */
+          }
+      };
+    } catch {
+      /* never throw */
+    }
+  }
+
+  /** The audio clock (for scheduling demonstrations), or 0 before audio starts. */
+  get now(): number {
+    return this.ctx?.currentTime ?? 0;
+  }
+
+  /** The AudioContext, for the microphone (null before the first gesture). */
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
+
+  /** Which level is being played: the boss and victory music are that world's own. */
+  setMusicLevel(level: number): void {
+    if (Number.isFinite(level) && level >= 1) this.musicLevel = Math.floor(level);
   }
 
   setMusicVolume(v: number): void {
@@ -292,16 +415,28 @@ export class AudioEngine {
       this.current = null;
     }
     if (!id) return;
-    const song = getSong(id);
-    const queue: [PresetName, number][] = [];
-    for (const [p, set] of song.notes) for (const m of set) queue.push([p, m]);
-    this.queueWarm(queue);
-    const track = new Track(env, env.bus, song);
     // Crossfade when replacing a track; from silence, come in quickly unless asked otherwise.
     const fadeIn = hadTrack || fadeSeconds !== undefined ? fade : 0.05;
+    let track: Playing;
+    if (orchestraAvailable()) {
+      track = new OrchestraTrack(ctx, env.bus.musicDry, this.scoreRef(id));
+    } else {
+      const song = getSong(id);
+      const queue: [PresetName, number][] = [];
+      for (const [p, set] of song.notes) for (const m of set) queue.push([p, m]);
+      this.queueWarm(queue);
+      track = new Track(env, env.bus, song);
+    }
     track.start(now + 0.06, fadeIn);
     this.current = track;
     track.schedule(now + LOOKAHEAD);
+  }
+
+  private scoreRef(id: MusicId): ScoreRef {
+    if (id === 'title') return { kind: 'title' };
+    if (id === 'boss' || id === 'bossPinch') return { kind: 'boss', level: this.musicLevel, pinch: id === 'bossPinch' };
+    if (id === 'victory') return { kind: 'victory', level: this.musicLevel };
+    return { kind: 'level', level: WORLD_OF[id] ?? this.musicLevel };
   }
 
   private queueWarm(list: [PresetName, number][]): void {

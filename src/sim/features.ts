@@ -130,3 +130,29 @@ export function breakSeals(w: World, gates: number[], x: number, y: number): voi
     w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
   }
 }
+
+/** How near Vooo must stand to a song gate (before it, on its own level) to play to it. */
+export const SONG_REACH = { before: 460, after: 40, dy: 220 };
+
+/** The closed song gate Vooo stands before, or -1. */
+export function songGateNear(w: World): number {
+  const p = w.s.player;
+  const cx = p.x + p.w / 2;
+  let near = -1;
+  w.level.stoneGates.forEach((g, i) => {
+    if (!g.song || w.s.stoneGatesT[i] >= 0) return;
+    if (cx > g.x - SONG_REACH.before && cx < g.x + g.w + SONG_REACH.after && Math.abs(p.y - g.y) < SONG_REACH.dy) near = i;
+  });
+  return near;
+}
+
+/** The level's song, played before its song gate, opens it. */
+export function updateSongGate(w: World, song: boolean | undefined): void {
+  if (!song || w.s.player.mode !== 'play') return;
+  const gi = songGateNear(w);
+  if (gi < 0) return;
+  const g = w.level.stoneGates[gi];
+  w.s.stoneGatesT[gi] = 0;
+  w.emit({ t: 'gateOpen', index: gi, x: g.x + g.w / 2, y: g.y + g.h / 2 });
+  w.emit({ t: 'songGate', x: g.x + g.w / 2, y: g.y });
+}

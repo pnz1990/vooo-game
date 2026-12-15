@@ -133,12 +133,14 @@ export interface Abilities {
   /** Acorn Shield: straight shots from the front bounce off; held up (Down), it also covers above. */
   shield: boolean;
   sword: boolean;
+  /** the melodica: songs to learn from tablets, and to play at song gates */
+  melodica?: boolean;
 }
 
-export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false, shield: false, sword: false };
+export const NO_ABILITIES: Abilities = { tripleJump: false, slingshot: false, bubble: false, shield: false, sword: false, melodica: false };
 
 /** Equipment found in treasure chests. */
-export type ItemId = 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble';
+export type ItemId = 'shield' | 'slingshot' | 'sword' | 'windBoots' | 'bubble' | 'melodica';
 
 export interface ChestDef {
   id: number;
@@ -190,6 +192,8 @@ export interface StoneGateDef {
   y: number;
   w: number;
   h: number;
+  /** a song gate: carved with the level's song, it opens when the song is played before it */
+  song?: boolean;
 }
 
 export interface BellDef {
@@ -281,6 +285,8 @@ export interface LevelDef {
   arena: { x0: number; x1: number; respawnX: number };
   goal: { x: number; y: number };
   signs: SignDef[];
+  /** the song tablet (x the middle, y the base): it teaches the level's melodica song */
+  tablet?: { x: number; y: number };
   /** Spring traps: a coiled pad whose top is at y; landing on it launches Vooo high. */
   springs: { x: number; y: number; w: number }[];
   /** Water surface height: below it Vooo swims. Null for a dry level. */
@@ -564,6 +570,8 @@ export interface InputFrame {
   down: boolean;
   /** Action button: fires the slingshot. */
   fire?: boolean;
+  /** the level's song was just played on the melodica (it opens a song gate Vooo stands before) */
+  song?: boolean;
 }
 
 export const NO_INPUT: InputFrame = { left: false, right: false, jump: false, down: false };
@@ -635,6 +643,8 @@ export type SimEvent =
   | { t: 'warp'; fromX: number; fromY: number; x: number; y: number }
   | { t: 'switch'; id: number; x: number; y: number }
   | { t: 'gateOpen'; index: number; x: number; y: number }
+  /** a song gate heard its song and opens */
+  | { t: 'songGate'; x: number; y: number }
   /** a seal of a gate that needs several was broken; `left` more to go */
   | { t: 'seal'; left: number; x: number; y: number }
   | { t: 'updraft'; x: number; y: number }

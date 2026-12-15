@@ -10,6 +10,8 @@ test('music and sound effects really play', async ({ page }) => {
   await page.locator('[data-screen=title] .btn', { hasText: 'How to play' }).click(); // first gesture unlocks audio
   await expect.poll(async () => (await state(page)).audio.state, { timeout: 10_000 }).toBe('running');
   expect((await state(page)).audio.music).toBe('title');
+  // the orchestra (rendered in a worker) is what plays, not the old fallback tracks
+  expect((await state(page)).audio.orchestra).toBe(true);
   await expect.poll(async () => (await state(page)).audio.level, { timeout: 10_000 }).toBeGreaterThan(0.002);
 
   await page.locator('[data-screen=help] .btn.primary').click();

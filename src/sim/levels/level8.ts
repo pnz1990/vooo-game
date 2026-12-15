@@ -184,6 +184,9 @@ export function level8() {
   trail(38500, 39400, 5, 120);
   b.checkpoint(39300, 0);
   b.sign(39800, 'boss', 0);
+  // the song gate: under the sea it needs a rock lintel down to its top, or it could be swum over
+  b.gate(39980, 0, 60, 480, true);
+  flatLand(39900, 40120, 1300, 820);
   b.arena(40200, 41400);
   b.boss({ kind: 'sponge', name: 'King Neptune Sponge', x: 40900, hp: 6, speedScale: 1.1 });
   b.goal(41800, 0);

@@ -3,7 +3,7 @@
 // tapes against the real game.
 import type { InputFrame } from '../../src/sim/types';
 
-export const MASK = { left: 1, right: 2, jump: 4, down: 8, fire: 16 } as const;
+export const MASK = { left: 1, right: 2, jump: 4, down: 8, fire: 16, song: 32 } as const;
 
 export interface Tape {
   level: number;
@@ -22,7 +22,7 @@ export interface Tape {
 export const MARK_EVERY = 600;
 
 export function inputToMask(i: InputFrame): number {
-  return (i.left ? MASK.left : 0) | (i.right ? MASK.right : 0) | (i.jump ? MASK.jump : 0) | (i.down ? MASK.down : 0) | (i.fire ? MASK.fire : 0);
+  return (i.left ? MASK.left : 0) | (i.right ? MASK.right : 0) | (i.jump ? MASK.jump : 0) | (i.down ? MASK.down : 0) | (i.fire ? MASK.fire : 0) | (i.song ? MASK.song : 0);
 }
 
 export function maskToInput(mask: number): InputFrame {
@@ -32,6 +32,7 @@ export function maskToInput(mask: number): InputFrame {
     jump: (mask & MASK.jump) !== 0,
     down: (mask & MASK.down) !== 0,
     fire: (mask & MASK.fire) !== 0,
+    ...((mask & MASK.song) !== 0 ? { song: true } : {}),
   };
 }
 
@@ -39,7 +40,7 @@ export function maskToInput(mask: number): InputFrame {
 export function encodeTape(level: number, masks: ArrayLike<number>): Tape {
   const runs: [number, number][] = [];
   for (let i = 0; i < masks.length; i++) {
-    const m = masks[i] & 31;
+    const m = masks[i] & 63;
     const last = runs[runs.length - 1];
     if (last && last[1] === m) last[0]++;
     else runs.push([1, m]);
@@ -52,7 +53,7 @@ export function decodeTape(tape: Tape): number[] {
   const out: number[] = [];
   for (const run of tape.runs) {
     const [count, mask] = run;
-    if (!Number.isInteger(count) || count < 1 || !Number.isInteger(mask) || mask < 0 || mask > 31) {
+    if (!Number.isInteger(count) || count < 1 || !Number.isInteger(mask) || mask < 0 || mask > 63) {
       throw new Error(`bad tape run ${JSON.stringify(run)}`);
     }
     for (let i = 0; i < count; i++) out.push(mask);

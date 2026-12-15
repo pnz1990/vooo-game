@@ -23,7 +23,7 @@ export function computeMarks(level: LevelDef, masks: readonly number[]): [number
   const out: [number, string][] = [];
   for (let f = 0; f < masks.length; f++) {
     if (f > 0 && f % MARK_EVERY === 0) out.push([f, fingerprint(w)]);
-    w.step(maskToInput(masks[f] & 31));
+    w.step(maskToInput(masks[f] & 63));
   }
   return out;
 }

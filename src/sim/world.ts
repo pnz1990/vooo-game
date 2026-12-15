@@ -9,7 +9,7 @@ import { createEnemy, updateEnemies } from './enemies';
 import { createBoss, updateBosses } from './bosses';
 import { updateBarrelSpawners, updateExplosions, updateProjectiles } from './projectiles';
 import { interactions, updateArena, updateCheckpoints, updateContainer } from './interactions';
-import { featureColliders, initFeatures, updateFeatures } from './features';
+import { featureColliders, initFeatures, updateFeatures, updateSongGate } from './features';
 import { initItems, updateBells, updateChests, updatePebbles, updateSlingshot, updateSword } from './items';
 import { initHens, updateHens } from './hen';
 import { initTemple, templeColliders, updateEyes, updateTemple } from './temple';
@@ -458,6 +458,7 @@ export class World implements CollisionWorld {
     this.rebuildDynamic();
     updatePlayer(this, input);
     updateFeatures(this, input.down);
+    updateSongGate(this, input.song);
     updateTemple(this, input);
     updateEyes(this);
     updateEnemies(this);
