@@ -2058,7 +2058,9 @@ input[type='checkbox'] {
 .ending-lines p { font-size: clamp(16px, 2.2vw, 24px); margin-bottom: 10px; }
 .ending-lines p.last { margin-top: 16px; font-size: clamp(24px, 3.4vw, 36px); }
 
-/* ------------------------------------------------------------------ the melodica */
+/* ------------------------------------------------------------------ the melodica
+   The level-select kit: a slate plaque in a gold frame with filigree, cream serif type, small gold
+   capitals, gold-edged chips, a gold medallion for the chosen mode, bronze-ringed round buttons. */
 .melo {
   position: fixed;
   inset: 0;
@@ -2066,111 +2068,278 @@ input[type='checkbox'] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(20, 10, 40, 0.05), rgba(20, 10, 40, 0.55));
-  font-family: var(--font);
-  color: var(--ink);
+  padding: max(14px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(10, 16, 24, 0), rgba(10, 16, 24, 0.45));
+  font-family: var(--serif);
+  color: #fbf1d8;
   animation: fadein 0.25s ease;
 }
 .melo[hidden] { display: none; }
 .melo-card {
   width: min(980px, 100%);
-  background: linear-gradient(180deg, #fffaf0, #f4e6cc);
-  border: 4px solid var(--ink);
-  border-radius: 26px;
-  box-shadow: var(--shadow);
-  padding: 14px 16px 12px;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  position: relative;
+  padding: 16px 20px 12px;
+  border-radius: 12px;
+  border: 2px solid #d4a54a;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(44, 58, 72, 0.96), rgba(26, 36, 46, 0.97));
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 24, 30, 0.9),
+    inset 0 0 0 4px rgba(236, 196, 110, 0.45),
+    0 14px 36px rgba(6, 12, 20, 0.55);
 }
-.melo.is-gate .melo-card { background: linear-gradient(180deg, #fff6dc, #e9d6a8); border-color: #6b4a14; }
+.melo-card::before,
+.melo-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 180px;
+  height: 22px;
+  margin-left: -90px;
+  background: var(--orn-divider) center / contain no-repeat;
+  pointer-events: none;
+}
+.melo-card::before { top: -12px; }
+.melo-card::after { bottom: -12px; transform: scaleY(-1); }
+.melo.is-gate .melo-card { border-color: #e8c06a; box-shadow: inset 0 0 0 3px rgba(18, 24, 30, 0.9), inset 0 0 0 4px rgba(236, 196, 110, 0.6), 0 0 30px rgba(255, 210, 120, 0.25), 0 14px 36px rgba(6, 12, 20, 0.55); }
 .melo-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
-.melo-title { font-weight: 900; font-size: clamp(20px, 3.2vw, 28px); }
-.melo-verse { grid-column: 1; font-size: clamp(13px, 1.8vw, 16px); opacity: 0.8; font-style: italic; }
-.melo-x { grid-row: 1 / span 2; grid-column: 2; font: 900 20px var(--font); width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; cursor: pointer; }
-.melo-modes { display: flex; flex-wrap: wrap; gap: 6px; }
-.melo-mode { font: 800 15px var(--font); padding: 6px 14px; border-radius: 999px; border: 3px solid var(--ink); background: #fff; cursor: pointer; }
-.melo-mode.on { background: linear-gradient(180deg, #fff27a, #ffd23f); }
-.melo-mode.done::after { content: ' ★'; color: #e39a0c; }
-.melo-mode.ghost { background: rgba(255, 255, 255, 0.5); }
+.melo-title { font-weight: 700; font-size: clamp(22px, 3.2vw, 30px); color: #fbf1d8; text-shadow: 0 2px 0 rgba(10, 14, 18, 0.7), 0 0 12px rgba(255, 220, 150, 0.15); }
+.melo-verse { grid-column: 1; font-size: clamp(13px, 1.8vw, 16px); color: #e6dcc6; }
+/* round bronze-ringed close button, like the map's tools */
+.melo-x {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font: 700 18px var(--serif);
+  color: #3a2410;
+  border: 3px solid #6a4416;
+  background: radial-gradient(circle at 40% 35%, #fbf0d6, #e6d2a6 60%, #c8ac78);
+  box-shadow: inset 0 0 0 3px #d9a944, inset 0 0 0 5px rgba(106, 68, 22, 0.6), 0 4px 0 #4a2e10, 0 8px 16px rgba(10, 16, 24, 0.4);
+  cursor: pointer;
+}
+.melo-modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* modes and the mic: chips */
+.melo-mode,
+.melo-mic {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: #f0e2c0;
+  background: rgba(20, 28, 36, 0.6);
+  border: 1.5px solid rgba(212, 165, 74, 0.8);
+  cursor: pointer;
+}
+.melo-mode:hover, .melo-mic:hover { border-color: #f3d996; box-shadow: 0 0 12px rgba(255, 210, 120, 0.35); }
+/* the chosen mode: the gold medallion of the Play button */
+.melo-mode.on {
+  color: #fffbe8;
+  border: 2px solid #7a4a10;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #ffe48a, #f2b83a 55%, #c8801c);
+  text-shadow: 0 1px 0 #7a4a10;
+  box-shadow: inset 0 0 0 1px #fff0b0, 0 3px 0 #6a4212, 0 0 14px rgba(255, 200, 90, 0.35);
+}
+.melo-mode.done::after { content: ' ★'; color: #e8c06a; }
+.melo-mode.on.done::after { color: #fff3c0; }
+.melo-mode.ghost { color: rgba(240, 226, 192, 0.8); background: rgba(20, 28, 36, 0.4); border-color: rgba(212, 165, 74, 0.45); }
 .melo-mode[hidden] { display: none; }
-.melo-book { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+/* the song book: slate tiles framed in gold, like the world card's thumbnails */
+.melo-book { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .melo-book[hidden] { display: none; }
-.melo-song { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; font-family: var(--font); cursor: pointer; text-align: left; }
-.melo-song.locked { opacity: 0.45; cursor: default; }
-.ms-world { font-size: 12px; font-weight: 800; opacity: 0.6; }
-.ms-name { font-size: 16px; font-weight: 900; }
-.ms-stars { color: #e39a0c; letter-spacing: 2px; }
-.melo-empty { opacity: 0.7; padding: 10px; }
+.melo-song {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-family: var(--serif);
+  color: #fbf1d8;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(60, 76, 92, 0.9), rgba(34, 46, 58, 0.95));
+  border: 2px solid #d4a54a;
+  box-shadow: 0 0 0 2px #1a2228, 0 4px 10px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.melo-song:not(.locked):hover { box-shadow: 0 0 0 2px #1a2228, 0 0 16px rgba(255, 210, 120, 0.45); }
+.melo-song.locked { cursor: default; border: 2px dashed rgba(220, 180, 100, 0.45); background: rgba(20, 28, 36, 0.45); box-shadow: none; color: rgba(240, 214, 160, 0.55); }
+.ms-world { font-size: 12px; font-weight: 700; color: #e8c06a; letter-spacing: 0.1em; text-transform: uppercase; }
+.melo-song.locked .ms-world { color: rgba(232, 192, 106, 0.5); }
+.ms-name { font-size: 17px; font-weight: 700; }
+.ms-stars { color: #ffd66a; letter-spacing: 2px; }
+.melo-empty { color: #e6dcc6; font-style: italic; padding: 10px; }
 .melo-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 44px; }
 .melo-note {
   --c: #ccc;
   --w: 1;
-  min-width: calc(30px + 14px * (var(--w) - 1));
+  min-width: calc(32px + 14px * (var(--w) - 1));
   height: 40px;
   border-radius: 20px;
-  border: 3px solid var(--ink);
-  background: color-mix(in srgb, var(--c) 35%, white);
+  border: 1.5px solid rgba(212, 165, 74, 0.8);
+  background: color-mix(in srgb, var(--c) 28%, #26323e);
+  color: #fbf1d8;
   display: grid;
   place-items: center;
-  font-weight: 900;
+  font-weight: 700;
   font-size: 18px;
   transition: transform 0.15s, background 0.15s;
 }
-.melo-note.done { background: var(--c); }
-.melo-note.now { transform: translateY(-5px) scale(1.12); box-shadow: 0 0 0 4px #fff, 0 0 18px var(--c); background: var(--c); }
-.melo-note.hidden { background: #efe6d6; color: #9a8f80; }
-.melo-lane { position: relative; height: 52px; border-radius: 16px; background: rgba(42, 26, 46, 0.08); overflow: hidden; }
+.melo-note.done { background: var(--c); color: #2a1a0e; }
+.melo-note.now { transform: translateY(-5px) scale(1.12); background: var(--c); color: #2a1a0e; box-shadow: 0 0 0 2px #fff0b0, 0 0 18px var(--c); }
+.melo-note.hidden { background: rgba(20, 28, 36, 0.6); color: rgba(240, 214, 160, 0.5); border-style: dashed; }
+.melo-lane { position: relative; height: 52px; border-radius: 8px; background: rgba(10, 16, 22, 0.55); border: 1.5px solid rgba(212, 165, 74, 0.5); overflow: hidden; }
 .melo-lane[hidden] { display: none; }
-.melo-line { position: absolute; left: 18%; top: 4px; bottom: 4px; width: 5px; margin-left: -2px; border-radius: 3px; background: var(--ink); opacity: 0.6; }
-.melo-fall { --c: #ccc; position: absolute; top: 8px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; border: 3px solid var(--ink); background: var(--c); display: grid; place-items: center; font-weight: 900; }
-.melo-fall[data-result='perfect'], .melo-fall[data-result='good'] { box-shadow: 0 0 0 4px #fff, 0 0 16px #ffe27a; }
+.melo-line { position: absolute; left: 18%; top: 4px; bottom: 4px; width: 4px; margin-left: -2px; border-radius: 2px; background: linear-gradient(180deg, #ffe48a, #c8801c); box-shadow: 0 0 10px rgba(255, 200, 90, 0.8); }
+.melo-fall { --c: #ccc; position: absolute; top: 7px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; border: 1.5px solid #f3d996; background: var(--c); color: #2a1a0e; display: grid; place-items: center; font-weight: 700; }
+.melo-fall[data-result='perfect'], .melo-fall[data-result='good'] { box-shadow: 0 0 0 3px #fff0b0, 0 0 16px #ffe27a; }
 .melo-fall[data-result='miss'] { opacity: 0.35; }
-.melo-msg { min-height: 26px; text-align: center; font-weight: 900; font-size: clamp(15px, 2.2vw, 19px); }
+.melo-msg { min-height: 26px; text-align: center; font-weight: 700; font-size: clamp(15px, 2.2vw, 19px); color: #ffe6a8; text-shadow: 0 2px 0 rgba(10, 14, 18, 0.6); }
 .melo-msg.pop { animation: melo-pop 0.35s ease; }
 @keyframes melo-pop { from { transform: scale(0.9); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
-.melo-keys { position: relative; height: clamp(110px, 22vh, 170px); touch-action: none; user-select: none; }
-.mk { position: absolute; top: 0; box-sizing: border-box; border: 2px solid var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; gap: 3px; }
-.mk.white { height: 100%; background: linear-gradient(180deg, #fff, #f1ece2); border-radius: 0 0 8px 8px; z-index: 1; }
-.mk.black { height: 60%; background: linear-gradient(180deg, #3a3646, #18151f); border-radius: 0 0 6px 6px; z-index: 2; color: #ddd; }
-.mk.down, .mk.demo { filter: brightness(0.86); transform: translateY(2px); }
-.mk.white.demo, .mk.white.down { background: linear-gradient(180deg, #fff6c8, #ffe27a); }
+/* the keyboard: ivory keys under a gold rail */
+.melo-keys { position: relative; height: clamp(110px, 22vh, 170px); touch-action: none; user-select: none; border-top: 4px solid #d4a54a; border-radius: 3px; box-shadow: 0 -1px 0 #f3d996, 0 0 0 2px #1a2228; }
+.mk { position: absolute; top: 0; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; gap: 3px; }
+.mk.white { height: 100%; background: linear-gradient(180deg, #fffaf0, #e9dfc8); border: 1px solid #8a7a5c; border-radius: 0 0 7px 7px; box-shadow: inset 0 -4px 0 rgba(120, 100, 60, 0.25); z-index: 1; color: #3a2410; }
+.mk.black { height: 60%; background: linear-gradient(180deg, #3a4654, #141c24); border: 1px solid #0c1218; border-radius: 0 0 5px 5px; box-shadow: inset 0 -3px 0 rgba(255, 230, 190, 0.12); z-index: 2; color: #e8d8b8; }
+.mk.down, .mk.demo { transform: translateY(2px); }
+.mk.white.demo, .mk.white.down { background: linear-gradient(180deg, #fff6c8, #ffd970); }
+.mk.black.demo, .mk.black.down { background: linear-gradient(180deg, #7a5a30, #3a2614); }
 .mk.glow { --c: #ffd23f; box-shadow: inset 0 0 0 4px var(--c), 0 0 22px var(--c); animation: melo-glow 0.9s ease-in-out infinite alternate; }
 @keyframes melo-glow { from { filter: brightness(1); } to { filter: brightness(1.18); } }
-.mk.cursor::before { content: '▲'; position: absolute; top: -2px; font-size: 12px; color: var(--ink); }
+.mk.cursor::before { content: '▲'; position: absolute; top: 2px; font-size: 12px; color: #c8801c; }
 .mk.hear { outline: 3px dashed #2b5fd9; outline-offset: -6px; }
-.mk-name { --c: #ccc; width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 900; font-size: 12px; }
-.mk-key { font-size: 10px; font-weight: 800; opacity: 0.55; }
+.mk-name { --c: #ccc; width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 1.5px solid rgba(60, 40, 15, 0.6); color: #2a1a0e; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.mk-key { font-size: 10px; font-weight: 700; opacity: 0.55; }
 .melo-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; }
-.melo-mic { font: 800 14px var(--font); padding: 6px 12px; border-radius: 999px; border: 3px solid var(--ink); background: #fff; cursor: pointer; }
-.melo.listening .melo-mic { background: #cfe3ff; }
-.melo-mic-state { font-weight: 800; }
-.melo-help { margin-left: auto; opacity: 0.6; }
+.melo-mic { font-size: 14px; }
+.melo.listening .melo-mic { color: #e0f4ff; background: rgba(40, 90, 130, 0.6); }
+.melo-mic-state { font-weight: 700; color: #e6dcc6; }
+.melo-help { margin-left: auto; color: rgba(240, 226, 192, 0.65); }
 .melo.cheer .melo-card { animation: melo-cheer 1.2s ease; }
-@keyframes melo-cheer { 0% { box-shadow: var(--shadow); } 30% { box-shadow: 0 0 0 8px #ffe27a, 0 0 60px #ffd23f; } 100% { box-shadow: var(--shadow); } }
+@keyframes melo-cheer { 0%, 100% { filter: none; } 30% { filter: drop-shadow(0 0 24px #ffd23f); } }
 @media (max-height: 480px) {
-  .melo-card { padding: 8px 10px; gap: 4px; }
+  .melo-card { padding: 8px 12px; gap: 4px; }
   .melo-keys { height: 34vh; }
   .melo-help { display: none; }
 }
 
-/* the melodica button on the HUD (and the prompt by a tablet or a song gate) */
+/* the melodica button on the HUD: a bronze-ringed round button, like the map's tools */
 .melo-hud {
   position: absolute;
   top: max(64px, calc(env(safe-area-inset-top) + 58px));
   right: 14px;
   z-index: 6;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  border: 3px solid var(--ink);
-  background: linear-gradient(180deg, #8fdcff, #3a96e0);
-  font-size: 26px;
+  font: 700 22px var(--serif);
+  color: #3a2410;
+  border: 3px solid #6a4416;
+  background: radial-gradient(circle at 40% 35%, #fbf0d6, #e6d2a6 60%, #c8ac78);
+  box-shadow: inset 0 0 0 3px #d9a944, inset 0 0 0 5px rgba(106, 68, 22, 0.6), 0 4px 0 #4a2e10, 0 8px 16px rgba(10, 16, 24, 0.4);
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--ink);
 }
 .melo-hud[hidden] { display: none; }
 .melo-hud.call { animation: melo-call 1s ease-in-out infinite alternate; }
-@keyframes melo-call { from { transform: scale(1); } to { transform: scale(1.14); box-shadow: 0 4px 0 var(--ink), 0 0 24px #ffe27a; } }
+@keyframes melo-call { from { transform: scale(1); } to { transform: scale(1.12); box-shadow: inset 0 0 0 3px #d9a944, 0 4px 0 #4a2e10, 0 0 22px #ffe27a; } }
+
+/* ================================================================== menus in the level-select kit
+   How to play, Settings, Pause, Knocked out, Level complete, Victory and the story's speech panel:
+   the world card's slate plaque in a gold frame, cream serif type, gold capitals, no black outlines. */
+.screen .panel {
+  font-family: var(--serif);
+  color: #fbf1d8;
+  border: 2px solid #d4a54a;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(44, 58, 72, 0.96), rgba(26, 36, 46, 0.97));
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 24, 30, 0.9),
+    inset 0 0 0 4px rgba(236, 196, 110, 0.45),
+    0 14px 36px rgba(6, 12, 20, 0.55);
+}
+.screen .panel h2 {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: #fbf1d8;
+  text-shadow: 0 2px 0 rgba(10, 14, 18, 0.7), 0 0 12px rgba(255, 220, 150, 0.15);
+}
+/* a filigree divider under every menu title */
+.screen .panel h2::after {
+  content: '';
+  display: block;
+  width: min(240px, 70%);
+  height: 20px;
+  margin: 4px auto 0;
+  background: var(--orn-divider) center / contain no-repeat;
+}
+.screen .panel .big-title {
+  color: transparent;
+  -webkit-text-stroke: 0;
+  background: linear-gradient(180deg, #fff6c8 0%, #ffd66a 45%, #e29a2a 80%, #b0661a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(60, 30, 10, 0.75)) drop-shadow(0 0 8px rgba(0, 0, 0, 0.35));
+}
+.screen .panel .big-title.sad {
+  background: linear-gradient(180deg, #eef4ff 0%, #b8ccff 50%, #7f9ae0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.screen .panel .sub { font-weight: 400; color: #e6dcc6; }
+.screen .panel .stat {
+  font-weight: 700;
+  color: #f0e2c0;
+  background: rgba(10, 16, 22, 0.4);
+  border: 1px solid rgba(212, 165, 74, 0.45);
+  border-radius: 8px;
+}
+.screen .panel .stat b { color: #ffd66a; }
+.screen .panel .row { font-weight: 700; color: #f0e2c0; }
+.screen .panel .row.keys { font-weight: 400; color: rgba(240, 226, 192, 0.7); opacity: 1; }
+.screen .panel input[type='range'],
+.screen .panel input[type='checkbox'] { accent-color: #d9a640; }
+.screen .panel .help div { color: #e6dcc6; }
+.screen .panel .help b { font-weight: 700; color: #e8c06a; letter-spacing: 0.04em; }
+
+/* the story's speech panel */
+.dialogue {
+  font-family: var(--serif);
+  border: 2px solid #d4a54a;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(44, 58, 72, 0.96), rgba(26, 36, 46, 0.97));
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 24, 30, 0.9),
+    inset 0 0 0 4px rgba(236, 196, 110, 0.45),
+    0 14px 30px rgba(6, 12, 20, 0.5);
+}
+.d-name { font-weight: 700; color: #e8c06a; letter-spacing: 0.06em; }
+.d-text { font-weight: 400; color: #fbf1d8; text-shadow: 0 1px 0 rgba(10, 14, 18, 0.6); }
+.d-next { color: #e8c06a; }
+.d-skip {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: #f0e2c0;
+  background: rgba(20, 28, 36, 0.9);
+  border: 1.5px solid rgba(212, 165, 74, 0.8);
+}
+.screen .panel .help div { grid-template-columns: 130px 1fr; }
+.screen .panel.narrow .big-title { white-space: nowrap; font-size: clamp(30px, 4vw, 38px) !important; }
+@media (max-height: 500px) {
+  /* a landscape phone: no divider under menu titles, and How to play keeps its compact columns */
+  .screen .panel h2::after { display: none; }
+  .screen .panel .help div { grid-template-columns: 96px 1fr; }
+}

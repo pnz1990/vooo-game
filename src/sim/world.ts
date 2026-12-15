@@ -147,6 +147,8 @@ export class World implements CollisionWorld {
   readonly grid: StaticGrid;
   s: WorldState;
   events: SimEvent[] = [];
+  /** Events raised between steps (a continue after a knockout): delivered with the next step's. */
+  private carried: SimEvent[] = [];
   private dynamic: Collider[] = [];
   /** Player bottom at the start of the step (stomp detection). */
   playerPrevY = 0;
@@ -390,6 +392,9 @@ export class World implements CollisionWorld {
       s.player.safeX = s.checkpoint.x;
       s.player.safeY = s.checkpoint.y;
     }
+    // called between steps: the next step would clear the respawn before the renderer (which
+    // keeps Vooo hidden after a death until it hears it) or the sounds ever saw it
+    this.carried.push(...this.events.splice(0));
   }
 
   private resetBossesForRetry(): void {
@@ -429,6 +434,10 @@ export class World implements CollisionWorld {
 
   step(input: InputFrame): void {
     this.events.length = 0;
+    if (this.carried.length) {
+      this.events.push(...this.carried);
+      this.carried.length = 0;
+    }
     const s = this.s;
     if (s.knockedOut) return;
     if (s.hitstop > 0) {

@@ -202,7 +202,7 @@ export class Game {
     );
     this.meloHud = document.createElement('button');
     this.meloHud.className = 'melo-hud';
-    this.meloHud.textContent = '🎵';
+    this.meloHud.textContent = '♫';
     this.meloHud.title = 'Melodica (E)';
     this.meloHud.setAttribute('aria-label', 'Melodica');
     this.meloHud.hidden = true;
@@ -214,6 +214,8 @@ export class Game {
     this.haptics.enabled = this.save.haptics;
     this.input.bindTouch(this.ui.touchRoot);
     this.input.onAnyInput = () => this.audio.unlock();
+    // a touch's pointerdown is not a user activation on every browser; its pointerup and click are
+    for (const ev of ['pointerup', 'touchend', 'click'] as const) window.addEventListener(ev, () => this.audio.unlock(), { capture: true, passive: true });
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch' && !this.touchSeen) {
         this.touchSeen = true;
@@ -249,6 +251,7 @@ export class Game {
     window.addEventListener('error', (e) => this.errors.push(String(e.message)));
 
     this.toTitle(true);
+    this.audio.prime();
     if (fpsMeterWanted()) {
       const r = this.renderer;
       this.fpsMeter = new FpsMeter(document.body, () => ({ scale: r.resScale, w: r.gl.domElement.width, h: r.gl.domElement.height }), r.gl.getContext());
@@ -525,6 +528,7 @@ export class Game {
 
   pause(): void {
     if (this.mode !== 'playing') return;
+    this.meloHud.hidden = true;
     this.setMode('paused');
     this.ui.show('pause');
     this.sfx('pause');

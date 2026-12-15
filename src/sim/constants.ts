@@ -12,6 +12,7 @@ export const PHYS = {
   maxFall: 950,
 
   runMax: 275,
+  sprintScale: 1.4, // top speed while running (a direction double-tapped and held)
   /** walking with the Acorn Shield held up */
   guardSpeedScale: 0.36,
   groundAccel: 2300,

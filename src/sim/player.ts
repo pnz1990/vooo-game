@@ -127,7 +127,8 @@ export function updatePlayer(w: World, input: InputFrame): void {
   // ---- horizontal control
   const dir = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
   const gliding = holdingHen(w) && !p.grounded;
-  const maxSpeed = (gliding ? HEN.glideSpeed : PHYS.runMax) * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1) * (p.guard ? PHYS.guardSpeedScale : 1);
+  const sprint = input.run && !gliding && !p.swimming && !p.guard ? PHYS.sprintScale : 1;
+  const maxSpeed = (gliding ? HEN.glideSpeed : PHYS.runMax * sprint) * (p.inSyrup ? PHYS.syrupSpeedScale : 1) * (p.swimming ? PHYS.swimSpeedScale : 1) * (p.guard ? PHYS.guardSpeedScale : 1);
   let accel: number;
   if (p.stun > 0) accel = 120;
   else if (p.swimming && !p.grounded) accel = dir !== 0 ? PHYS.swimAccel : PHYS.swimDecel;

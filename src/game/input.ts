@@ -42,9 +42,39 @@ const ACTION_KEYS: Record<string, Action | undefined> = {
  * Collects keyboard, touch and gamepad state into one InputFrame per simulation step,
  * plus discrete menu actions.
  */
+/**
+ * Double tap to run: press a direction, let go, and press the same direction again within
+ * RunDetector.WINDOW ms; Vooo runs for as long as it stays held. Works the same for keys, the
+ * touch arrows and a gamepad, since it only watches the direction each frame.
+ */
+export class RunDetector {
+  static readonly WINDOW = 300;
+  private dir = 0;
+  private releasedDir = 0;
+  private releasedAt = -Infinity;
+  private running = 0;
+
+  update(dir: number, now: number): boolean {
+    if (dir !== this.dir) {
+      if (this.dir !== 0) {
+        this.releasedDir = this.dir;
+        this.releasedAt = now;
+      }
+      this.running = dir !== 0 && dir === this.releasedDir && now - this.releasedAt <= RunDetector.WINDOW ? dir : 0;
+      this.dir = dir;
+    }
+    return this.running !== 0 && this.running === dir;
+  }
+
+  reset(): void {
+    this.dir = this.releasedDir = this.running = 0;
+    this.releasedAt = -Infinity;
+  }
+}
+
 export class Input {
   private held = new Set<string>();
-  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false, fire: false, song: false };
+  private touch: Record<keyof InputFrame, boolean> = { left: false, right: false, jump: false, down: false, fire: false, song: false, run: false };
   private actions: Action[] = [];
   /** an Action tap shorter than one frame still fires once */
   private fireLatch = false;
@@ -53,6 +83,8 @@ export class Input {
   /** set when a tape or test drives the game */
   override: InputFrame | null = null;
   onAnyInput: (() => void) | null = null;
+  /** double-tapping a direction (from any device) runs */
+  readonly runner = new RunDetector();
   lastDevice: 'keyboard' | 'touch' | 'pad' = 'keyboard';
 
   constructor(target: Window = window) {
@@ -70,8 +102,12 @@ export class Input {
       }
       if (KEYS[e.code] === 'fire' && !e.repeat) this.fireLatch = true;
       this.held.add(e.code);
+      this.feedRunner();
     });
-    target.addEventListener('keyup', (e) => this.held.delete(e.code));
+    target.addEventListener('keyup', (e) => {
+      this.held.delete(e.code);
+      this.feedRunner();
+    });
     target.addEventListener('blur', () => this.held.clear());
     target.addEventListener('pointerdown', () => this.onAnyInput?.(), { passive: true });
   }
@@ -82,6 +118,7 @@ export class Input {
     const update = () => {
       this.touch.left = this.touch.right = this.touch.jump = this.touch.down = this.touch.fire = false;
       for (const k of active.values()) this.touch[k] = true;
+      this.feedRunner();
       root.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => el.classList.toggle('on', this.touch[el.dataset.key as keyof InputFrame]));
     };
     const keyAt = (x: number, y: number): keyof InputFrame | null => {
@@ -172,13 +209,31 @@ export class Input {
       return false;
     };
     const p = this.pad();
+    const left = k('left') || this.touch.left || p.left;
+    const right = k('right') || this.touch.right || p.right;
+    const run = this.runner.update((right ? 1 : 0) - (left ? 1 : 0), performance.now());
     return {
-      left: k('left') || this.touch.left || p.left,
-      right: k('right') || this.touch.right || p.right,
+      left,
+      right,
       jump: k('jump') || this.touch.jump || p.jump,
       down: k('down') || this.touch.down || p.down,
       fire: this.takeFireLatch() || k('fire') || !!this.touch.fire || !!p.fire,
+      ...(run ? { run: true } : {}),
     };
+  }
+
+  /**
+   * The double-tap detector also hears every key and touch change as it happens, so a quick tap
+   * that starts and ends between two frames (a slow device) still counts.
+   */
+  private feedRunner(): void {
+    const k = (name: 'left' | 'right') => {
+      for (const [code, v] of Object.entries(KEYS)) if (v === name && this.held.has(code)) return true;
+      return false;
+    };
+    const right = k('right') || this.touch.right;
+    const left = k('left') || this.touch.left;
+    this.runner.update((right ? 1 : 0) - (left ? 1 : 0), performance.now());
   }
 
   /** Poll gamepads for menu actions even when the sim isn't running. */
@@ -204,6 +259,7 @@ export class Input {
 
   clearHeld(): void {
     this.held.clear();
+    this.runner.reset();
     this.touch.left = this.touch.right = this.touch.jump = this.touch.down = false;
   }
 }

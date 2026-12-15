@@ -103,6 +103,21 @@ export class AudioEngine {
     return { state: this.ctx?.state ?? 'none', music: this.wanted, played: this.played, voices: this.voices, orchestra: this.current instanceof OrchestraTrack };
   }
 
+  /**
+   * At boot, before any gesture: make the AudioContext now. Where the browser allows autoplay the
+   * title music simply starts; elsewhere the context waits suspended, but the orchestra is already
+   * composing and rendering the title in its worker, so the first click sounds at once instead of
+   * seconds later.
+   */
+  prime(): void {
+    try {
+      if (!this.ctx && !this.failed) this.init();
+      if (this.ctx && !this.appSuspended && this.ctx.state !== 'running') this.resumeCtx();
+    } catch {
+      /* never throw */
+    }
+  }
+
   /** Call from the first user gesture (click/key/touch). Creates/resumes the AudioContext. Safe to call repeatedly. */
   unlock(): void {
     try {

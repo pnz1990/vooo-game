@@ -312,6 +312,7 @@ export class UI {
         <h2>How to play</h2>
         <div class="help">
           <div><b>Move</b><span class="k">Arrow keys or A / D</span><span class="t">The left and right arrows, bottom left</span></div>
+          <div><b>Run</b><span class="k">Tap a direction twice and hold it.</span><span class="t">Tap an arrow twice and hold it.</span></div>
           <div><b>Jump</b><span class="k">Space, W or Up. Press again in the air to double jump!</span><span class="t">The big button, bottom right. Tap again in the air to double jump!</span></div>
           <div><b>Stomp</b><span>Land on fruit to bop them. Chain stomps for combo points.</span></div>
           <div><b>Drop down</b><span class="k">Hold Down on a thin platform.</span><span class="t">Hold the small down arrow on a thin platform.</span></div>

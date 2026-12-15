@@ -572,6 +572,8 @@ export interface InputFrame {
   fire?: boolean;
   /** the level's song was just played on the melodica (it opens a song gate Vooo stands before) */
   song?: boolean;
+  /** running: a direction double-tapped and still held (faster top speed) */
+  run?: boolean;
 }
 
 export const NO_INPUT: InputFrame = { left: false, right: false, jump: false, down: false };

@@ -272,6 +272,10 @@ describe('hearts, falls, knockouts and checkpoints', () => {
     w.continueFromCheckpoint();
     expect(w.s.knockedOut).toBe(false);
     expect(w.s.hearts).toBe(w.s.maxHearts);
+    // the respawn reaches whoever reads the next step's events: the renderer keeps VOOO hidden
+    // after a death until it hears it
+    w.step(idle);
+    expect(w.events.some((e) => e.t === 'respawn')).toBe(true);
     run(w, 60, idle);
     const p = w.s.player;
     expect(p.mode).toBe('play');

@@ -170,6 +170,7 @@ export class MelodicaPanel {
       this.els.book.append(b);
     }
     this.say('');
+    this.paintKeys();
   }
 
   // ------------------------------------------------------------------ a song and its modes
