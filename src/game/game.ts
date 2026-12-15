@@ -607,6 +607,8 @@ export class Game {
       ],
       `${found} of ${total} memories found`,
     );
+    // the journey closes on the tune it opened with
+    this.music('title');
   }
 
   private showVictory(): void {

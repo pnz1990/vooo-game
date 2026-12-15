@@ -39,6 +39,8 @@ for (let level = 1; level <= LEVEL_COUNT; level++) {
       // the Memory Rift ends with the epilogue, never a score card
       await expect(page.locator('[data-screen=ending]')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('[data-screen=ending] .ending-lines p.last')).toHaveText('Thank you for playing.');
+      // the epilogue plays the title's theme
+      expect(await page.evaluate(() => (window.__VOOO__!.state() as { audio: { music: string } }).audio.music)).toBe('title');
       expect(errors).toEqual([]);
       return;
     }
