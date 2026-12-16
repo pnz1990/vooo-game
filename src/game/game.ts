@@ -15,10 +15,11 @@ import { clearResume, readResume, writeResume } from './resume';
 import { Input } from './input';
 import { UI, type ScreenId } from './ui';
 import { Dialogue } from './dialogue';
-import { ITEM_STORY, STORY, type Line } from './story';
+import { AFTER_FINALE, CLOSING, ENDING, ITEM_STORY, STORY, type Line } from './story';
 import type { ItemId } from '../sim/types';
 import { MelodicaPanel, type PanelRequest } from '../music/melodica/panel';
-import { songFor } from '../audio/compose/songs';
+import { SONGS, songFor } from '../audio/compose/songs';
+import { paintMelodica } from '../render/art/music-art';
 import { songGateNear } from '../sim/features';
 import { loadSave, writeSave, defaultSave, maxHearts, ALL_SEEDS, abilities, SAVE_SLOTS, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
@@ -78,6 +79,9 @@ const GUARD_HINTS: Record<import('../sim/types').BossGuard, string> = {
   hide: 'Its hide is like stone! Lure it into the wall, then bop it while it reels.',
   helmet: 'That helmet turns every bop! Wait for him to come down dizzy out of the fog.',
 };
+
+/** each island's colour, for the notes that rise when its song is played */
+const ISLAND_COLOUR = ['#ff8a8a', '#ffb060', '#ffc0e0', '#ffe066', '#c89cff', '#b8f0ff', '#ffffff', '#7fe8e0', '#8fb8ff', '#fff0b0'];
 
 export class Game {
   readonly renderer: GameRenderer;
@@ -197,12 +201,22 @@ export class Game {
           game.save.mic = v;
         },
         persist: () => writeSave(this.save),
+        // a memory seal lights up note by note as its song is played
+        progress: (lit) => this.renderer.level?.setSongGateLit(lit),
+        // the world answers a song: notes in the air, the tablet flares
+        react: (level) => {
+          const p = this.world.s.player;
+          this.renderer.fx?.musicBurst(p.x + p.w / 2, p.y + 40, ISLAND_COLOUR[level - 1]);
+          this.renderer.level?.flareTablet();
+        },
       },
       root,
     );
     this.meloHud = document.createElement('button');
     this.meloHud.className = 'melo-hud';
-    this.meloHud.textContent = '♫';
+    const icon = paintMelodica();
+    icon.className = 'melo-hud-icon';
+    this.meloHud.append(icon);
     this.meloHud.title = 'Melodica (E)';
     this.meloHud.setAttribute('aria-label', 'Melodica');
     this.meloHud.hidden = true;
@@ -474,6 +488,30 @@ export class Game {
    */
   private pendingTell: string | null = null;
 
+  /**
+   * Pip at a checkpoint, an Echo of the First Song finding its voice: tiny random chirps at first;
+   * once Vooo knows songs, Pip hums the head of one of them, softly.
+   */
+  private pipSings(): void {
+    if (this.tapeRun || !this.storyOn) return;
+    const a = this.audio;
+    const learned = SONGS.filter((x) => this.save.songs[x.level]);
+    let t = a.now + 0.5;
+    if (!learned.length) {
+      for (let i = 0; i < 3; i++) {
+        a.pip(84 + Math.floor(Math.random() * 8), 0.09, t, 0.5);
+        t += 0.13 + Math.random() * 0.08;
+      }
+      return;
+    }
+    const s = learned[Math.floor(Math.random() * learned.length)];
+    const spb = 60 / s.bpm;
+    for (const n of s.notes.slice(0, 4)) {
+      a.pip(n.m + 12, n.b * spb * 0.8, t, 0.45);
+      t += n.b * spb;
+    }
+  }
+
   tell(key: string, lines: Line[] | undefined): boolean {
     if (!lines?.length || !this.storyOn || this.tapeRun || this.save.seen.includes(key)) return false;
     this.input.clearHeld();
@@ -572,7 +610,7 @@ export class Game {
     this.save.highScore = Math.max(this.save.highScore, s.score);
     writeSave(this.save);
     if (lvl.memories?.length) {
-      this.showEnding();
+      void this.showEnding();
       return;
     }
     const last = lvl.id >= WORLDS.length;
@@ -593,26 +631,59 @@ export class Game {
     this.ui.show('complete');
   }
 
-  /** After the Memory Rift: no score card, just the closing lines over the last view of the journey. */
-  private showEnding(): void {
+  /**
+   * After the Memory Rift. On the Shore of Light the Hush hums its unfinished song and Vooo plays it
+   * home (or just listens, Esc); then, back on Berry Island, Bramble plays again, Vooo joins her, and
+   * the orchestra plays the Song of Homecoming under the closing lines. Every part can be skipped,
+   * and a replay (or a tape) goes straight to the closing lines.
+   */
+  private async showEnding(): Promise<void> {
     const s = this.world.s;
     const found = s.memoriesTaken.filter(Boolean).length;
     const total = s.memoriesTaken.length;
+    const story = this.storyOn && !this.tapeRun && !this.save.seen.includes('10:finale');
+    if (story) {
+      this.input.clearHeld();
+      await this.melodica.show({ kind: 'finale' });
+      await this.dialogue.play(AFTER_FINALE);
+    }
     this.setMode('menu-over-level');
     this.ui.showHud(false);
-    this.ui.showEnding(
-      [
-        'From a little meadow to the bottom of the sea,',
-        'every fall taught Vooo to get back up,',
-        'every foe turned out to be a friend he had not met yet,',
-        'and every step of the way became a part of him.',
-        'The journey ends here. The adventure never will.',
-        'Thank you for playing.',
-      ],
-      `${found} of ${total} memories found`,
-    );
-    // the journey closes on the tune it opened with
-    this.music('title');
+    this.ui.showEnding(CLOSING, `${found} of ${total} memories found`);
+    if (!story) {
+      this.music('finale');
+      return;
+    }
+    // Berry Island, under the old tree: the closing lines wait until the conversation is over
+    const screen = document.querySelector<HTMLElement>('[data-screen=ending]');
+    screen?.classList.add('held');
+    this.dialogue.el.classList.add('over-screen');
+    this.music(null);
+    this.dialogue.onLine = (line) => {
+      if (line.cue === 'brambleplays') this.bramblePlays();
+      if (line.cue === 'together') this.music('finale');
+    };
+    await this.dialogue.play(ENDING);
+    this.dialogue.onLine = undefined;
+    this.dialogue.el.classList.remove('over-screen');
+    screen?.classList.remove('held');
+    if (this.audio.debugInfo().music !== 'finale') this.music('finale');
+    if (!this.save.seen.includes('10:finale')) {
+      this.save.seen.push('10:finale');
+      writeSave(this.save);
+    }
+  }
+
+  /** Grandmother Bramble plays again: the Song of Homecoming's opening, slowly, an octave down. */
+  private bramblePlays(): void {
+    const home = songFor(10);
+    if (!home) return;
+    const spb = 60 / (home.bpm * 0.8);
+    let t = this.audio.now + 0.3;
+    for (const n of home.notes.slice(0, 8)) {
+      this.audio.melodicaOn(n.m - 12, 0.6, t, n.b * spb * 0.92);
+      t += n.b * spb;
+    }
   }
 
   private showVictory(): void {
@@ -688,7 +759,7 @@ export class Game {
           this.renderer.snapCamera();
           break;
         case 'songGate':
-          this.ui.toast('The gate heard its song!');
+          this.ui.toast('The seal remembers its song!');
           break;
         case 'gateOpen':
           this.sfx('gate', { pan: pan(e.x) });
@@ -707,6 +778,7 @@ export class Game {
           break;
         case 'checkpoint':
           this.sfx('checkpoint', { pan: pan(e.x) });
+          if (e.index >= 0) this.pipSings();
           if (e.index >= 0) {
             this.ui.toast('Checkpoint!', toastHigh(this.world.level, this.world.s.player.x));
             writeResume({ build: __BUILD_HASH__, level: this.levelId, startScore: this.run.startScore, state: this.world.s });
@@ -773,6 +845,8 @@ export class Game {
           break;
         case 'bossDefeat':
           this.sfx('bossDefeat', { pan: pan(e.x) });
+          // the guardian remembers: their song, whole again, as a frightened Keeper calms down
+          if (this.world.s.bosses.every((b) => b.mode === 'dead')) this.music('restored');
           this.tell(`${this.levelId}:after`, STORY[this.levelId]?.after);
           break;
         case 'hen':
@@ -830,7 +904,8 @@ export class Game {
           this.sfx('missile', { pan: pan(e.x), volume: 0.55 });
           break;
         case 'arenaClear':
-          this.music(THEME_MUSIC[this.world.level.theme]);
+          // (the restored song plays on; only if it never started does the island's theme return)
+          if (this.audio.debugInfo().music !== 'restored') this.music(THEME_MUSIC[this.world.level.theme]);
           break;
         case 'levelComplete':
           clearResume();
@@ -1032,6 +1107,7 @@ export class Game {
       );
     }
 
+    if (this.renderer.actors) this.renderer.actors.hero.playing = this.melodica.open && this.melodica.isPlayable;
     this.renderer.render(this.world, dt, this.mode === 'paused');
     this.ui.updateHud(this.world.s, dt);
   }
@@ -1111,11 +1187,11 @@ export class Game {
     this.meloHud.classList.toggle('call', !!spot);
     if (spot === 'tablet' && !this.meloHinted.tablet) {
       this.meloHinted.tablet = true;
-      this.ui.toast(has ? 'A song tablet! Press E (or 🎵) to learn its song.' : 'A song tablet... if only you had an instrument to play it.');
+      this.ui.toast(has ? 'An Echo Tablet! Press E (or ♫) to hear what it remembers.' : 'An Echo Tablet, humming very softly... if only you had an instrument.');
     }
     if (spot === 'gate' && !this.meloHinted.gate) {
       this.meloHinted.gate = true;
-      this.ui.toast('A song gate! Press E (or 🎵) and play this world’s song.');
+      this.ui.toast('A memory seal. It listens for this island’s song: press E (or ♫).');
     }
   }
 
@@ -1129,7 +1205,7 @@ export class Game {
     if (spot === 'gate' && song) req = { kind: 'gate', song };
     else if (spot === 'tablet' && song) {
       if (!has) {
-        this.ui.toast('The tablet is carved with a song. You need an instrument to play it!');
+        this.ui.toast('The Echo Tablet keeps a song. Grandmother’s melodica would remember it!');
         return;
       }
       req = { kind: 'tablet', song };

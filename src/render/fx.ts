@@ -94,6 +94,16 @@ export class Fx {
     this.glow.spawn({ x: x + rr(-14, 14), y: y + rr(-20, 20), vx: rr(-20, 20), vy: rr(-20, 20), life: rr(0.3, 0.5), size: rr(6, 10), sizeEnd: 0, color, glow: 1.8, alpha: 1, alphaEnd: 0.2, cell: 'star', rot: r() * 6, vrot: rr(-6, 6) });
   }
 
+  /** The world answering a song: notes drifting up around (x, y), with sparkles, in the island's colour. */
+  musicBurst(x: number, y: number, color: string, n = 7): void {
+    for (let i = 0; i < n; i++) {
+      const gx = x + rr(-70, 70);
+      const gy = y + rr(10, 90);
+      this.popup(i % 2 ? '♪' : '♫', gx, gy, color, rr(0.7, 1.1), rr(1.4, 2.2), rr(35, 60));
+      this.sparkle(gx, gy, color);
+    }
+  }
+
   zzz(x: number, y: number): void {
     this.popup('z', x, y, '#e8f0ff', 0.6, 1.6, 30);
   }

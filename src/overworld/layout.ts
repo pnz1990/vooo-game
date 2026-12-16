@@ -21,16 +21,16 @@ export interface WorldNode {
 }
 
 export const WORLDS: WorldNode[] = [
-  { id: 1, name: 'Berry Island', biome: 'berry', act: 1, x: 560, y: 1460, boss: 'Jan the Giant Strawberry', item: null, blurb: 'Where it all begins: giant flowers, waterfalls and very cross Strawbites.' },
-  { id: 2, name: 'Strawblaze Volcano', biome: 'volcano', act: 1, x: 500, y: 930, boss: 'Speedy Strawberry Triplets', item: null, blurb: 'Lava, crystals and three very fast strawberries.' },
-  { id: 3, name: 'Cherry Sky Showdown', biome: 'sky', act: 1, x: 1080, y: 420, boss: 'Cherry King Pitt', item: 'Slingshot', blurb: 'Floating islands high above the sea, and bouncing Cherry Bombs.' },
-  { id: 4, name: 'Banana Factory Mayhem', biome: 'factory', act: 2, x: 1780, y: 590, boss: 'Bannamageddon', item: null, blurb: 'Conveyors, peels and the clanking heart of the banana army.' },
-  { id: 5, name: 'Grape Jungle', biome: 'jungle', act: 2, x: 2440, y: 430, boss: 'Grapezilla', item: 'Wind Boots', blurb: 'A violet jungle of vines, syrup and rolling Grape Grumblers.' },
-  { id: 6, name: 'Cotton Candy Caverns', biome: 'candy', act: 2, x: 2640, y: 980, boss: 'Sir Floofalot', item: null, blurb: 'Pastel crystals glow in caves that melt beneath your feet.' },
-  { id: 7, name: 'Marshmallow Mountains', biome: 'marshmallow', act: 3, x: 2380, y: 1480, boss: null, item: 'Protection Bubble', blurb: 'Climb the bouncy peaks. No boss, just the summit.' },
-  { id: 8, name: 'Bubble Bottom Bay', biome: 'bay', act: 3, x: 1740, y: 1620, boss: 'King Neptune Sponge', item: null, blurb: 'Dive into a turquoise lagoon full of light and coral.' },
-  { id: 9, name: 'Challenger Deep', biome: 'deep', act: 3, x: 1080, y: 1700, boss: 'Abyssal Great White Shark', item: null, blurb: 'The darkest water in the world. Bring your courage.' },
-  { id: 10, name: 'The Memory Rift', biome: 'rift', act: 4, x: 1500, y: 1060, boss: null, item: null, blurb: 'Somewhere every adventure is remembered.' },
+  { id: 1, name: 'Berry Island', biome: 'berry', act: 1, x: 560, y: 1460, boss: 'Jan the Giant Strawberry', item: null, blurb: 'Where it all begins: giant flowers, waterfalls, and a song even the roots have forgotten.' },
+  { id: 2, name: 'Strawblaze Volcano', biome: 'volcano', act: 1, x: 500, y: 930, boss: 'Speedy Strawberry Triplets', item: null, blurb: 'A volcano that has lost its beat, and three strawberries too scared to slow down.' },
+  { id: 3, name: 'Cherry Sky Showdown', biome: 'sky', act: 1, x: 1080, y: 420, boss: 'Cherry King Pitt', item: 'Slingshot', blurb: 'Floating isles where the whole sky once danced, and a king who lost his crown.' },
+  { id: 4, name: 'Banana Factory Mayhem', biome: 'factory', act: 2, x: 1780, y: 590, boss: 'Bannamageddon', item: null, blurb: 'The belts still run, but nobody remembers what for. Machines have songs too.' },
+  { id: 5, name: 'Grape Jungle', biome: 'jungle', act: 2, x: 2440, y: 430, boss: 'Grapezilla', item: 'Wind Boots', blurb: 'A violet jungle whose temple has lost its heartbeat: the drum beneath the vines.' },
+  { id: 6, name: 'Cotton Candy Caverns', biome: 'candy', act: 2, x: 2640, y: 980, boss: 'Sir Floofalot', item: null, blurb: 'Crystals that once sang in harmony now hum alone, in caves that melt beneath your feet.' },
+  { id: 7, name: 'Marshmallow Mountains', biome: 'marshmallow', act: 3, x: 2380, y: 1480, boss: null, item: 'Protection Bubble', blurb: 'No Keeper, just the climb, and everything you have learned on the way.' },
+  { id: 8, name: 'Bubble Bottom Bay', biome: 'bay', act: 3, x: 1740, y: 1620, boss: 'King Neptune Sponge', item: null, blurb: 'A turquoise lagoon whose tide forgot how to breathe.' },
+  { id: 9, name: 'Challenger Deep', biome: 'deep', act: 3, x: 1080, y: 1700, boss: 'Abyssal Great White Shark', item: null, blurb: 'The darkest water in the world, where the Hush is strongest. Bring your courage.' },
+  { id: 10, name: 'The Memory Rift', biome: 'rift', act: 4, x: 1500, y: 1060, boss: null, item: null, blurb: 'Where every song the world ever sang ends up. Even the ones nobody wanted to hear.' },
 ];
 
 /** Path from world i to world i + 1, as hand-placed waypoints between the two nodes. */

@@ -45,7 +45,7 @@ export const ITEM_INFO: Record<ItemId, { name: string; text: string }> = {
   sword: { name: 'Thorn Sword', text: 'Press Action (X) up close to swing it. It cuts thorn tangles!' },
   windBoots: { name: 'Wind Boots', text: 'Jump a third time in mid-air.' },
   bubble: { name: 'Protection Bubble', text: 'Blocks one hit. Lanterns refill it.' },
-  melodica: { name: 'Melodica', text: 'Press E (or Y) to play it. Song tablets teach you their songs!' },
+  melodica: { name: 'Blue Melodica', text: 'Grandmother Bramble’s. Press E (or Y) to play. Echo Tablets teach their songs!' },
 };
 
 export function chestRect(x: number, y: number): Rect {

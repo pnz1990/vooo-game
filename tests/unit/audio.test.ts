@@ -18,7 +18,7 @@ const ALL_SFX: Sfx[] = [
   'ignite', 'fizzle', 'webBurn', 'grind', 'thud', 'eyeOpen', 'eyeShut', 'tick', 'silverNote',
   'zoomRev', 'zoomGo',
 ];
-const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'bossPinch', 'victory'];
+const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'bossPinch', 'victory', 'restored', 'finale'];
 
 function exerciseEverything(a: AudioEngine): void {
   a.unlock();

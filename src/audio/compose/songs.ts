@@ -31,6 +31,8 @@ export interface MelodicaSong {
   purpose: string;
   /** the tablet's line of verse */
   verse: string;
+  /** what the melody remembers: its island's story, as the Musical Journal tells it */
+  memory: string;
   /** tonic pitch class (0 = C) and mode: the key of the level's score */
   tonic: number;
   mode: ModeName;
@@ -59,8 +61,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'sprout',
     level: 1,
     name: 'Song of Sprouting',
-    purpose: 'Wakes the sleeping roots that bar the way to the guardian.',
+    purpose: 'It wakes what Berry Island has forgotten. The seal before the guardian still listens for it.',
     verse: 'Three steps up to greet the sun, then turn for home.',
+    memory: 'Every spring, Berry Island sang its seeds awake with this song. Jan, its Keeper, sang loudest of all, so even the smallest sprouts could hear.',
     tonic: 0,
     mode: 'major',
     meter: 6,
@@ -82,8 +85,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'ember',
     level: 2,
     name: 'Ember Call',
-    purpose: 'Rouses the old fire runes on the guardian’s door.',
+    purpose: "The volcano's own heartbeat. The fire runes on the guardian's door still keep its time.",
     verse: 'Knock twice on the mountain, climb, and fall back to the coals.',
+    memory: 'The volcano used to breathe in time with this call: knock, knock, rumble. The Triplets ran its beat around the crater, so the fire never lost its rhythm.',
     tonic: 9,
     mode: 'minor',
     meter: 4,
@@ -105,8 +109,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'blossom',
     level: 3,
     name: 'Blossom Waltz',
-    purpose: 'Opens the petals of the great cherry gate.',
+    purpose: 'The dance of the cherry sky. The petals of the great gate open only for its steps.',
     verse: 'Up through the branches, dance down the bough, rest in the roots.',
+    memory: 'Once a year, the whole sky danced this waltz beneath the blossoms, and King Pitt led the first dance, crown and all.',
     tonic: 7,
     mode: 'mixolydian',
     meter: 3,
@@ -129,8 +134,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'gears',
     level: 4,
     name: 'Gearwork March',
-    purpose: 'Sets the boiler gears turning that lift the foreman’s door.',
+    purpose: "The factory's own march. The boiler gears before the foreman's door still turn to it.",
     verse: 'Tick, tick, turn the wheel; wind it up and let it go.',
+    memory: 'Whistled at the start of every shift, so nobody forgot why the factory was built: to make good things for people. Bannamageddon kept time with his ladle.',
     tonic: 2,
     mode: 'dorian',
     meter: 2,
@@ -154,8 +160,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'vines',
     level: 5,
     name: 'Vine Drum',
-    purpose: 'Calls the vines to draw back from the grape throne.',
+    purpose: 'A drumbeat older than the temple. The vines draw back when they hear it.',
     verse: 'Beat on the hollow log, and the jungle answers low.',
+    memory: "The jungle's oldest rhythm, felt more than heard. Grapezilla used to sleep to it, deep under the vines, while the whole jungle sang along.",
     tonic: 4,
     mode: 'phrygian',
     meter: 4,
@@ -175,8 +182,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'lantern',
     level: 6,
     name: 'Lantern Lullaby',
-    purpose: 'Lights the sleeping lanterns that guard the caverns’ heart.',
+    purpose: "The crystals' lullaby. The sleeping lanterns before the throne still know it.",
     verse: 'Climb the stair of light, float a while, and come softly down.',
+    memory: 'The crystals sang this lullaby in harmony, each one a different voice. Sir Floofalot kept the lanterns that kept their song alight.',
     tonic: 5,
     mode: 'lydian',
     meter: 3,
@@ -196,8 +204,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'summit',
     level: 7,
     name: 'Summit Song',
-    purpose: 'Sung on the mountaintop, it lifts every heart that hears it.',
+    purpose: 'Nothing to open: it is sung from the top, to every island at once.',
     verse: 'Call to the peaks, and the echo calls you higher.',
+    memory: 'No one keeps the Summit Song. Travellers sing it from the top of the world to every island at once, so no one up there is ever truly alone.',
     tonic: 0,
     mode: 'major',
     meter: 4,
@@ -217,8 +226,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'tide',
     level: 8,
     name: 'Tide Song',
-    purpose: 'Parts the coral curtain before the sea king’s hall.',
+    purpose: "The song of the tides. The coral curtain before the sea king's hall still sways to it.",
     verse: 'The wave comes in, the wave goes out, the shell sings in between.',
+    memory: 'King Neptune hummed this to the sea, and the tide came in and went out like breathing.',
     tonic: 9,
     mode: 'minor',
     meter: 4,
@@ -239,8 +249,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'deep',
     level: 9,
     name: 'Hymn of the Deep',
-    purpose: 'Wakes the ancient light that opens the abyssal door.',
+    purpose: 'The oldest song in the sea. The abyssal door wakes to it.',
     verse: 'Low and slow, as deep as the sea is old.',
+    memory: 'Sung so far down that only the Great White remembers its shape. It was a promise: to guard the way to where all memories rest.',
     tonic: 2,
     mode: 'dorian',
     meter: 5,
@@ -259,8 +270,9 @@ export const SONGS: MelodicaSong[] = [
     id: 'home',
     level: 10,
     name: 'Song of Homecoming',
-    purpose: 'Every song you learned, remembered in one.',
+    purpose: 'Every song you learned, remembered as one.',
     verse: 'From the first seed to the last star: the way home.',
+    memory: 'Not written on any one island. It is made of all the others, and of one part nobody ever finished listening to.',
     tonic: 0,
     mode: 'major',
     meter: 4,
@@ -270,16 +282,41 @@ export const SONGS: MelodicaSong[] = [
       { m: E4, b: 1 },
       { m: C5, b: 2 },
       { m: B4, b: 1 },
-      { m: A4, b: 1 },
-      { m: G4, b: 2 },
+      // the Hush's own song, falling and unfinished all game long, given its last note at last
+      { m: A4, b: 1.5 },
+      { m: G4, b: 0.5 },
       { m: F4, b: 1 },
       { m: E4, b: 1 },
-      { m: D4, b: 1 },
-      { m: C4, b: 5 },
+      { m: D4, b: 2 },
+      { m: C4, b: 4 },
     ],
     gate: false,
   },
 ];
+
+/**
+ * The Hush's song: five falling notes that stop one step short of home. Heard unfinished all
+ * through the game (the title, every frightened guardian, the deep places, the tablets' visions);
+ * in the Memory Rift it turns out to be the last phrase of the Song of Homecoming, and Vooo gives
+ * it its final note.
+ */
+export const HUSH: SongNote[] = [
+  { m: A4, b: 1.5 },
+  { m: G4, b: 0.5 },
+  { m: F4, b: 1 },
+  { m: E4, b: 1 },
+  { m: D4, b: 3 },
+];
+/** the same, as scale degrees above the tonic (0 = tonic), so any score can quote it in its own key */
+export const HUSH_DEGREES: { d: number; b: number }[] = [
+  { d: 5, b: 1.5 },
+  { d: 4, b: 0.5 },
+  { d: 3, b: 1 },
+  { d: 2, b: 1 },
+  { d: 1, b: 3 },
+];
+/** the note it was always missing */
+export const HUSH_HOME = C4;
 
 export function songFor(level: number): MelodicaSong | null {
   return SONGS.find((s) => s.level === level) ?? null;

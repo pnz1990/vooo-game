@@ -21,40 +21,28 @@ character, place, picture and tune in Vooo is our own.
 
 ## The story
 
-**The world.** The islands of Vooo's world are held together by memories: every place remembers
-everyone who has loved it, and the remembering is what keeps the islands afloat. At the centre is
-the Memory Rift, where all of it is kept.
+*The World That Forgot Its Song.* The full narrative bible is **docs/STORY.md**; in short:
 
-**What goes wrong.** A sour wind blows out of the Rift: the **Hush**, a grey forgetting. Where it
-passes, colours fade, paths fall quiet, and the guardian of each island forgets who they are and
-lashes out at everything, frightened.
+**The world.** The islands are held together by the **First Song**, the sound of the world
+beginning. Every island grew its own melody from it, and each guardian was its **Keeper**.
 
-**Vooo.** A small adventurer from Berry Island in a green hood, with a curled wooden staff and
-much more courage than size. The old tree at the heart of Berry Island, **Grandmother Bramble**,
-wakes him: the Hush has reached her roots. She gives him a companion, **Pip**, a firefly seed
-spirit who glows when something is worth a look and talks him through the journey.
+**What goes wrong.** Everything the world forgot (sad things, lonely things, mistakes, promises
+nobody kept) sank into the Memory Rift and became the **Hush**. It is not evil: it is a song
+nobody finished listening to. One night it rose; wherever it passed, the islands forgot their
+songs and the Keepers forgot themselves, and became frightened.
 
-**The quest.** At each island Vooo reaches its guardian (the boss), and the fight is how he reaches
-them through their fear: when it ends they *remember* who they are, thank him, and give him their
-Heart Container (their courage, shared). Each one says a line about the Hush that moves the story
-on, and the three Star Seeds of each level are pieces of that island's memory.
+**Vooo** carries Grandmother Bramble's **blue 32-key melodica** (she was a Listener, and stopped
+playing long ago), which remembers songs even when the world forgets them. **Pip** is an Echo,
+born from the First Song's first notes, who hears memories and finds its voice as Vooo learns.
 
-**Acts.**
-- **I. Discovery (1-3).** The Hush is small and strange. Bramble, the shield, the slingshot.
-- **II. Transformation (4-6).** The Hush is spreading; the guardians are older and angrier. The
-  sword; the Wind Boots. Pip learns the Hush is coming *from* the Rift.
-- **III. The Unknown (7-9).** Alone at the summit, under the sea, in the deepest dark. The Bubble.
-  The Shark guards the way down to the Rift: the Hush has been hiding in the deep.
-- **IV. Remembrance (10).** In the Rift, the Hush turns out to be the world's forgotten sadness.
-  Vooo does not fight it: he walks through every memory of the journey, and the friends he made
-  (every guardian) come to stand with him. Remembered, the Hush lifts, and the islands bloom.
+**The quest.** On each island an **Echo Tablet** shows how the island once looked and teaches its
+song; a **memory seal** before the guardian opens only to that song. Each guardian fight is
+unchanged; when it ends the Keeper remembers, and their song returns whole. The Hush's five falling
+notes follow the journey, never finished, until on the Shore of Light Vooo plays them, and the
+note they never reached. Home on Berry Island, Bramble plays again.
 
-**How the story is told.** Short lines, never walls of text, always skippable:
-- a speech panel with the speaker's portrait for characters (Bramble, Pip, each guardian);
-- Pip's hints at puzzle rooms and come-back-later spots;
-- a guardian's line before the fight (fear) and after it (remembering);
-- level intro cards and region banners;
-- the Memory Rift's memories as the closing chapter.
+**How the story is told.** Short lines, never walls of text, always skippable: the speech panel,
+Echo Tablet visions, the Musical Journal, Pip's voice, and the music itself.
 
 ## Vooo's equipment, in the order he finds it
 

@@ -37,7 +37,12 @@ export function levelThumb(lvl: LevelDef): HTMLCanvasElement {
 
 const Y = (y: number) => THUMB_H - (y - Y_BOTTOM) * K;
 
-function paintThumb(lvl: LevelDef): HTMLCanvasElement {
+/** The island alone, as it was before the Hush: sky, scenery and ground, nobody in it (an Echo Tablet's vision). */
+export function islandMemory(lvl: LevelDef): HTMLCanvasElement {
+  return paintThumb(lvl, false);
+}
+
+function paintThumb(lvl: LevelDef, people = true): HTMLCanvasElement {
   const t = THEMES[lvl.theme];
   const W = THUMB_W;
   const H = THUMB_H;
@@ -51,7 +56,7 @@ function paintThumb(lvl: LevelDef): HTMLCanvasElement {
   sky(ctx, t, rng);
   scenery(ctx, t, lvl);
   ground(ctx, t, lvl);
-  cast(ctx, lvl);
+  if (people) cast(ctx, lvl);
 
   // soft vignette so the card reads like a framed postcard
   ctx.fillStyle = radial(ctx, W / 2, H * 0.55, H * 0.45, W * 0.72, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(10,5,20,0.32)']]);

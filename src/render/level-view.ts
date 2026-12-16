@@ -103,6 +103,10 @@ import {
 } from './art/props';
 import { decorKinds, paintDecor } from './art/decor';
 import { paintSongGate, paintSongTablet } from './art/music-art';
+import { letter, songFor } from '../audio/compose/songs';
+
+/** the melodica's note colours, so a memory seal's lights match the keys being played */
+const NOTE_COLOUR: Record<string, string> = { C: '#ff5a5a', D: '#ff9a3c', E: '#ffd23f', F: '#5fcf5a', G: '#3cc8c0', A: '#4a8dff', B: '#a07cff' };
 import { makeRng } from '../sim/rng';
 import type { Interp } from './interp';
 
@@ -204,8 +208,9 @@ export class LevelView {
   private eyeTex: { awake: THREE.Texture; asleep: THREE.Texture } | null = null;
   /** cold torches: the stand (cold, then lit), and the flame and glow that show once lit */
   private torchViews: { s: Sprite2D; flame: Sprite2D; glow: Sprite2D; lit: THREE.Texture; t: number }[] = [];
-  private gateViews: { s: Sprite2D; y: number; h: number; shown: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number; note?: number }[] }[] = [];
+  private gateViews: { s: Sprite2D; y: number; h: number; shown: number; notes?: { s: Sprite2D; x: number; y: number }[]; lit?: number; lamps: { s: Sprite2D; socket: Sprite2D; x: number; y: number; sw: number; bell: number; torch: number; eye: number; note?: number }[] }[] = [];
   private tabletGlow: Sprite2D | null = null;
+  private tabletFlare = 0;
   private motes: { s: Sprite2D; x: number; y: number; h: number; w: number; phase: number; needs?: number }[] = [];
   private springs: { s: Sprite2D; up: THREE.Texture; down: THREE.Texture; t: number }[] = [];
   private surface: { s: Sprite2D; x: number }[] = [];
@@ -998,7 +1003,23 @@ export class LevelView {
         g.add(lamp);
         return { s: lamp, socket, x: lx, y: ly, ...sl };
       });
-      this.gateViews.push({ s, y: d.y, h: d.h, shown: 0, lamps });
+      // a memory seal: one light for each note of its island's song, climbing the stone, lit as
+      // each note is played (and the colour of that note, as on the melodica's keys)
+      const notes: { s: Sprite2D; x: number; y: number }[] = [];
+      const song = d.song ? songFor(level.id) : null;
+      if (song) {
+        const n = song.notes.length;
+        song.notes.forEach((note, k) => {
+          const lx = d.x + d.w / 2;
+          const ly = d.y + 50 + (k * (d.h - 110)) / Math.max(1, n - 1);
+          const light = new Sprite2D(this.glowTex, 40, 40, { additive: true, color: new THREE.Color(NOTE_COLOUR[letter(note.m)[0]] ?? '#ffe08a') });
+          light.position.set(lx, ly, -0.14);
+          light.visible = false;
+          g.add(light);
+          notes.push({ s: light, x: lx, y: ly });
+        });
+      }
+      this.gateViews.push({ s, y: d.y, h: d.h, shown: 0, lamps, notes, lit: 0 });
     });
     if (level.eyes?.length) {
       this.eyeTex = { awake: this.cache.get('eye-awake', () => paintEye(true)), asleep: this.cache.get('eye-asleep', () => paintEye(false)) };
@@ -1726,7 +1747,11 @@ export class LevelView {
         d.opacity = hurry;
       });
     });
-    if (this.tabletGlow) this.tabletGlow.opacity = 0.65 + 0.35 * Math.sin(time * 1.6);
+    if (this.tabletGlow) {
+      this.tabletFlare = Math.max(0, this.tabletFlare - dt * 0.6);
+      this.tabletGlow.opacity = 0.65 + 0.35 * Math.sin(time * 1.6) + this.tabletFlare * 1.5;
+      this.tabletGlow.scale.setScalar(1 + this.tabletFlare * 0.8);
+    }
     this.gateViews.forEach((v, i) => {
       const t = s.stoneGatesT[i];
       // a gate shut again (an eye fell asleep) rises fast out of the ground
@@ -1747,6 +1772,11 @@ export class LevelView {
         l.s.opacity = 0.9 + 0.1 * Math.sin(time * 4 + l.x);
         l.s.scale.setScalar(1.6);
       }
+      (v.notes ?? []).forEach((nl, k) => {
+        nl.s.position.set(nl.x + shake, nl.y - u * u * (v.h + 20), -0.14);
+        nl.s.visible = u < 1 && k < (v.lit ?? 0);
+        nl.s.opacity = 0.85 + 0.15 * Math.sin(time * 5 + k);
+      });
     });
     for (const m of this.motes) {
       // a dormant vent only wisps until its valve opens; then the column fills up from the bottom
@@ -2110,6 +2140,16 @@ export class LevelView {
       arr[i * 3] = bx - Math.abs(Math.sin(time * 5 + u * 5)) * 2 * u;
     }
     pos.needsUpdate = true;
+  }
+
+  /** A memory seal being played: light its first `lit` notes (every song gate in the level). */
+  setSongGateLit(lit: number): void {
+    this.gateViews.forEach((v) => v.notes?.length && (v.lit = lit));
+  }
+
+  /** The Echo Tablet flares when the world answers a song. */
+  flareTablet(): void {
+    if (this.tabletGlow) this.tabletFlare = 1;
   }
 
   dispose(): void {

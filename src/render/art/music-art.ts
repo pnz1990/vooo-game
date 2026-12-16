@@ -3,59 +3,84 @@
 import { OUTLINE, ellipse, fillOutline, linear, paintWorld, radial, roundRect } from '../paint';
 import { paintStoneGate } from './features';
 
-/** The melodica: a sky-blue body with its keyboard, and the mouthpiece's tube curling off it. */
-export function paintMelodica(): HTMLCanvasElement {
-  return paintWorld(80, 80, (ctx) => {
-    ctx.save();
-    ctx.translate(40, 44);
-    ctx.rotate(-0.38);
-    // the tube and mouthpiece
+/**
+ * Grandmother Bramble's melodica, Theo's own instrument: a BLUE body with a 32-key keyboard, F to
+ * C, exactly as a real 32-key melodica is laid out: 19 white keys, and 13 black keys in groups of
+ * three, two, three, two, three. The mouthpiece tube curls off its left end. A faint gold note is
+ * engraved by the keys: the only magic about it is what it remembers.
+ * Drawn centred at (cx, cy), `len` units long, turned by `angle`.
+ */
+export function drawMelodica(ctx: CanvasRenderingContext2D, cx: number, cy: number, len: number, angle: number, tube = true): void {
+  const k = len / 76; // the body is 76 x 19 at k = 1
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.scale(k, k);
+  if (tube) {
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-26, -6);
-    ctx.bezierCurveTo(-40, -20, -30, -34, -12, -30);
-    ctx.lineWidth = 6;
+    ctx.moveTo(-36, 2);
+    ctx.bezierCurveTo(-50, -6, -46, -24, -30, -22);
+    ctx.lineWidth = 5;
     ctx.strokeStyle = OUTLINE;
     ctx.stroke();
-    ctx.lineWidth = 3.6;
-    ctx.strokeStyle = '#e8f4ff';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#eaf4ff';
     ctx.stroke();
-    roundRect(ctx, -14, -35, 10, 8, 3);
-    fillOutline(ctx, '#f6f6f2', OUTLINE, 1.6);
-    // the body
-    roundRect(ctx, -30, -12, 62, 26, 9);
-    fillOutline(
-      ctx,
-      linear(ctx, 0, -12, 0, 14, [
-        [0, '#7fd3ff'],
-        [0.55, '#3a96e0'],
-        [1, '#22609e'],
-      ]),
-      OUTLINE,
-      2,
-    );
-    // the keyboard: white keys, then the black ones over them
-    const kx = -24;
-    const kw = 50;
-    roundRect(ctx, kx, -6, kw, 13, 2);
-    fillOutline(ctx, '#fbfbf6', OUTLINE, 1.2);
-    ctx.strokeStyle = 'rgba(40,40,60,0.55)';
-    ctx.lineWidth = 0.9;
-    for (let i = 1; i < 10; i++) {
-      ctx.beginPath();
-      ctx.moveTo(kx + (kw / 10) * i, -6);
-      ctx.lineTo(kx + (kw / 10) * i, 7);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#23232e';
-    for (const i of [1, 2, 4, 5, 6, 8, 9]) ctx.fillRect(kx + (kw / 10) * i - 1.8, -6, 3.6, 7);
-    // a shine along the top
-    ctx.globalAlpha = 0.5;
-    roundRect(ctx, -24, -10, 40, 3, 1.5);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.restore();
-  });
+    roundRect(ctx, -32, -26, 9, 7, 2.5);
+    fillOutline(ctx, '#f6f6f2', OUTLINE, 1.2);
+  }
+  // the blue body
+  roundRect(ctx, -38, -9.5, 76, 19, 6);
+  fillOutline(
+    ctx,
+    linear(ctx, 0, -9.5, 0, 9.5, [
+      [0, '#8cdcff'],
+      [0.45, '#3a96e0'],
+      [1, '#1f5a96'],
+    ]),
+    OUTLINE,
+    1.6,
+  );
+  // the keyboard: 19 white keys F3..C6
+  const kx = -34;
+  const kw = 70;
+  const ky = -3.5;
+  const kh = 11;
+  const ww = kw / 19;
+  roundRect(ctx, kx, ky, kw, kh, 1.2);
+  fillOutline(ctx, '#fbfbf6', OUTLINE, 0.9);
+  ctx.strokeStyle = 'rgba(40,40,60,0.6)';
+  ctx.lineWidth = 0.35;
+  for (let i = 1; i < 19; i++) {
+    ctx.beginPath();
+    ctx.moveTo(kx + ww * i, ky);
+    ctx.lineTo(kx + ww * i, ky + kh);
+    ctx.stroke();
+  }
+  // 13 black keys: after F G A, C D, F G A, C D, F G A (white key indices from F3)
+  ctx.fillStyle = '#20202a';
+  for (const i of [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16]) ctx.fillRect(kx + ww * (i + 1) - ww * 0.3, ky, ww * 0.6, kh * 0.6);
+  // a faint gold note engraved by the keys, and a shine along the top
+  ctx.fillStyle = 'rgba(255, 222, 140, 0.85)';
+  ellipse(ctx, 31.5, -6.2, 1.5, 1.1);
+  ctx.fill();
+  ctx.fillRect(32.6, -10.2, 0.5, 4.2);
+  ctx.globalAlpha = 0.45;
+  roundRect(ctx, -34, -8, 60, 2.2, 1.1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+}
+
+/** The melodica as an item (its chest, the inventory, the HUD): tilted, with its tube. Canvas 80 x 80. */
+export function paintMelodica(): HTMLCanvasElement {
+  return paintWorld(80, 80, (ctx) => drawMelodica(ctx, 44, 46, 70, -0.42));
+}
+
+/** The melodica held to play: level, a little shorter, no flourish. Canvas 64 x 28. */
+export function paintMelodicaHeld(): HTMLCanvasElement {
+  return paintWorld(64, 28, (ctx) => drawMelodica(ctx, 34, 16, 54, 0, true));
 }
 
 const NOTE_GLYPH = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => {

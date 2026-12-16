@@ -70,19 +70,19 @@ export function level10() {
   b.region(0, 'The First Meadow', 'Where it all began');
   pal('strawberry', 1100);
   pal('strawberry', 1300, undefined, 1);
-  mem(1700, 'Sunrise Meadow. The very first jump, and the very first fall. You got back up.');
+  mem(1700, 'Sunrise Meadow. The very first jump, the very first fall, and the very first note. You got back up.');
   b.checkpoint(1200, gy(1200));
   pal('cherry', 2500);
   pal('zoomer', 2900);
   pal('pod', 3300);
   cameo('strawberry', 3500);
-  mem(3900, 'Jan the Giant Strawberry. So big, and so scared of being small.');
+  mem(3900, 'Jan, Keeper of the Song of Sprouting. So big, and so scared of being small.');
   pal('cherry', 4300, undefined, 1);
   // an island above the meadow, with the Cherry King on it, reached by a spring
   const kingIsle = isle(4600, 5300, 1000);
   b.spring(4480, gy(4480));
   b.cameo('cherry', 5000, 1000, -1);
-  mem(4750, 'Cherry Sky. Blossoms everywhere, and a king who only wanted his crown back.', kingIsle);
+  mem(4750, 'Cherry Sky. A king who thought his crown was his name, until he remembered the dance.', kingIsle);
 
   // ================================================================== B. The Quiet Factory
   b.region(5500, 'The Quiet Factory', 'The machines are resting now');
@@ -91,11 +91,11 @@ export function level10() {
   pal('banana', 6700, undefined, 1);
   pal('banana', 7900);
   cameo('banana', 8700);
-  mem(8200, 'The Banana Factory. All those belts and boxes, and you found your way through every hall.');
+  mem(8200, 'The Banana Factory. A march whistled every morning: we make good things for people.');
   const shelf = isle(9200, 9900, 1260);
   b.spring(9080, gy(9080));
   pal('banana', 9500, shelf);
-  mem(9700, 'A Heart Container, pulsing in your hands. You were stronger than you knew.', shelf);
+  mem(9700, 'A Heart Container, pulsing in your hands. A Keeper\'s courage, shared.', shelf);
 
   // ================================================================== C. The Grape Garden
   b.region(10500, 'The Grape Garden');
@@ -104,7 +104,7 @@ export function level10() {
   pal('grape', 11900, undefined, 1);
   pal('grape', 12700);
   cameo('grape', 13600);
-  mem(13100, 'Grape Jungle. The Wind Boots, and the first time the sky felt close.');
+  mem(13100, 'Grape Jungle. Boom, ba-boom: the drum beneath the vines, and the first time the sky felt close.');
   pal('grape', 14400, undefined, 1);
 
   // ================================================================== D. The Candy Hollow
@@ -114,7 +114,7 @@ export function level10() {
   drift('floss', 16900, 200);
   pal('lolli', 17400, undefined, 1);
   cameo('floof', 18200);
-  mem(17800, 'Cotton Candy Caverns. It was dark down there, but the crystals sang.');
+  mem(17800, 'Cotton Candy Caverns. It was dark down there, but the crystals sang together again.');
   drift('floss', 18800, 200);
   pal('lolli', 19300);
 
@@ -124,7 +124,7 @@ export function level10() {
   pal('mallo', 20600);
   pal('mallo', 21300, undefined, 1);
   pal('mallo', 22200);
-  mem(23300, 'Marshmallow Mountains. No one waiting at the top. Just the climb, and you.');
+  mem(23300, 'Marshmallow Mountains. No one waiting at the top. Just the climb, and the Summit Song.');
   pal('mallo', 23800, undefined, 1);
 
   // ================================================================== F. The Shore of Light
@@ -134,20 +134,20 @@ export function level10() {
   drift('puffer', 25800, 200);
   pal('urchin', 26300);
   cameo('sponge', 27000);
-  mem(26600, 'Bubble Bottom Bay. You learned to swim, and the sea was kinder than it looked.');
+  mem(26600, 'Bubble Bottom Bay. In, and out: the tide remembered how to breathe.');
   pal('crab', 27500, undefined, 1);
   drift('jelly', 27950, 200);
   pal('shrimp', 28300);
   drift('angler', 28750, 190);
   cameo('shark', 29500);
-  mem(29000, 'Challenger Deep. The darkest water in the world, and you still found the light.');
+  mem(29000, 'Challenger Deep. The darkest water in the world, and an old promise kept.');
   drift('jelly', 29900, 210);
 
   // ================================================================== G. Home
   b.region(30000, 'Home');
   b.checkpoint(30300, gy(30300));
   pal('strawberry', 31600, undefined, 1);
-  mem(33100, 'Every fall, every friend, every victory. All of it made you who you are.');
+  mem(33100, 'Every fall, every friend, every song. The sad notes too. All of it made you who you are.');
   b.goal(33500, gy(33500));
 
   // ------------------------------------------------------------------ the solver's way

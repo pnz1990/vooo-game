@@ -10,6 +10,7 @@ import { maxHearts } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHudHeart } from '../render/art/props';
+import { paintMelodica } from '../render/art/music-art';
 import { paintLogo } from '../render/art/logo';
 
 export type ScreenId = 'title' | 'map' | 'settings' | 'help' | 'pause' | 'complete' | 'gameover' | 'victory' | 'ending' | 'none';
@@ -191,7 +192,7 @@ export class UI {
     t.innerHTML = `
       <div class="logo-wrap">
         <div class="logo" aria-label="VOOO"></div>
-        <div class="tagline">A Fruity Superhero Adventure</div><div class="tagline-orn"></div>
+        <div class="tagline">The World That Forgot Its Song</div><div class="tagline-orn"></div>
       </div>`;
     const logo = t.querySelector('.logo')!;
     logo.append(logoCanvas(900));
@@ -322,7 +323,7 @@ export class UI {
           <div><b>Slingshot</b><span class="k">Once you find it: X, J or Shift fires. It aims by itself.</span><span class="t">Once you find it, its button appears by Jump. It aims by itself.</span></div>
           <div><b>Checkpoints</b><span>Touch a lantern. If you run out of hearts you start again from there.</span></div>
           <div><b>Melodica</b><span class="k">Once you find it: E plays it. Keys A S D F G H J K L ; are the notes (or arrows and Space).</span><span class="t">Once you find it, tap the 🎵 button and play the keys.</span></div>
-          <div><b>Songs</b><span>Each world has a song tablet that teaches its song. Before a guardian, a song gate opens only to its song. You can also play a real melodica into the microphone!</span></div>
+          <div><b>Songs</b><span>Each island has an Echo Tablet that teaches its song. Before a guardian, a memory seal opens only to that song. You can also play a real 32-key melodica into the microphone!</span></div>
           <div class="k"><b>Touch</b><span>On phones and tablets use the on-screen buttons.</span></div>
           <div><b>Gamepad</b><span>Stick or D-pad to move, A to jump, Y for the melodica, Start to pause.</span></div>
         </div>
@@ -335,7 +336,7 @@ export class UI {
     pa.querySelector('.panel')!.append(
       this.btn('Resume', 'primary', () => this.on.resume()),
       this.btn('Restart level', '', () => this.on.restart()),
-      this.btn('Song Book', '', () => this.on.songBook()),
+      this.btn('Musical Journal', '', () => this.on.songBook()),
       this.btn('Settings', '', () => this.on.settings()),
       this.btn('Leave level', 'ghost', () => this.on.quit()),
     );
@@ -358,7 +359,7 @@ export class UI {
 
     // victory
     const v = this.screen('victory', 'panel-screen');
-    v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">You saved Fruitland!</h2><p class="sub">Every fruity villain has been bopped. Vooo is the hero of the day.</p><div class="stats"></div></div>`;
+    v.innerHTML = `<div class="panel"><div class="victory-art"></div><h2 class="big-title">The islands remember!</h2><p class="sub">Every Keeper has their song again. Vooo listened, and the world listened back.</p><div class="stats"></div></div>`;
     v.querySelector('.panel')!.append(this.btn('World map', 'primary', () => this.on.play()));
     const art = paintVictoryArt();
     art.className = 'victory-canvas';
@@ -528,6 +529,11 @@ export class UI {
       it.title = s.items[key] ? label : 'Not found yet';
       items.append(it);
     }
+    // Grandmother Bramble's blue melodica, drawn as it is
+    const mel = h('div', 'map-item melodica' + (s.items.melodica ? ' have' : ''), s.items.melodica ? '' : '?');
+    mel.title = s.items.melodica ? 'Blue Melodica (32 keys)' : 'Not found yet';
+    if (s.items.melodica) mel.append(iconCanvas(paintMelodica(), 26, 'mi-icon'), document.createTextNode('Melodica'));
+    items.append(mel);
     // the world card
     m.querySelector('.mc-act')!.textContent = `World ${w.id} · ${ACTS[w.act]}`;
     m.querySelector('.mc-name')!.textContent = w.name;

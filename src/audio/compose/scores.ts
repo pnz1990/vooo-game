@@ -21,6 +21,11 @@
 // 10 Memory Rift        4/4, C major: piano and strings; the melodica remembers every
 //                       world's song in turn, then the Homecoming theme in full.
 // The title has its own theme, heard nowhere else: a broad hero's call in E-flat major.
+//
+// The Hush has a motif too: five falling notes that never reach home (songs.ts, HUSH). It drifts
+// through the title, the deep worlds and every guardian's battle, always unfinished; only the
+// finale lets it land on its tonic. When a guardian remembers, their song comes back whole: the
+// 'restored' piece, tender and complete.
 import type { InstName } from '../orchestra/instruments';
 import { Key, type Palette, type ScorePlan, type SectionPlan } from './composer';
 import { SONGS, songFor, type SongNote } from './songs';
@@ -167,7 +172,41 @@ SCORES.title = {
     sec('b', ['choir', 'violins'], ['arp', 'pad'], [0.5, 0.6], { counter: ['horns'] }),
     // full orchestra: trumpets and violins, timpani, organ
     sec('a', ['violins', 'trumpets', 'horns'], ['pad', 'chorale', 'timp', 'arp', 'shimmer'], [0.7, 0.82], { counter: ['cellos'], crash: true }),
+    // a grey wind passes: the Hush's five notes, far off, unfinished
+    sec('dev', ['englishHorn'], ['drone'], [0.28, 0.22], { units: 2, hush: true }),
     sec('motif', ['soloViolin'], ['arp', 'drone'], [0.4, 0.25], { units: 1, rit: true }),
+  ],
+};
+
+// the deep worlds hear the Hush most: its motif, alone, before each one's last phrase
+for (const [lv, lead] of [
+  [5, 'soloCello'],
+  [6, 'clarinet'],
+  [9, 'englishHorn'],
+] as const) {
+  const f = SCORES[`level${lv}`].form;
+  f.splice(f.length - 1, 0, sec('dev', [lead], [f[f.length - 1].textures[0]], [0.3, 0.24], { units: 2, hush: true }));
+}
+
+/**
+ * The finale on Berry Island: the title's theme, every island's song remembered in turn, and the
+ * Hush's motif finally reaching home, then the whole orchestra together: the Song of Homecoming.
+ */
+SCORES.finale = {
+  ...SCORES.title,
+  id: 'finale',
+  bpm: 80,
+  seed: 4343,
+  loopFrom: 1,
+  // each world's song, moved so its home note is the finale's (E-flat)
+  quotes: SONGS.filter((s) => s.level < 10).map((s) => s.notes.map((n) => ({ ...n, m: n.m + ((3 - s.tonic + 12) % 12) - (((3 - s.tonic + 12) % 12) > 6 ? 12 : 0) }))),
+  form: [
+    sec('motif', ['melodica'], ['padLow'], [0.3, 0.4], { units: 1 }),
+    sec('a', ['melodica', 'flute'], ['arp', 'padLow'], [0.4, 0.5], { counter: ['soloCello'] }),
+    sec('dev', ['melodica', 'soloViolin'], ['pad', 'arp'], [0.45, 0.58], { units: 9 }),
+    sec('dev', ['englishHorn', 'melodica'], ['pad'], [0.42, 0.5], { units: 3, hush: 'resolved' }),
+    sec('a', ['violins', 'horns', 'choir', 'melodica'], ['pad', 'chorale', 'timp', 'arp', 'shimmer'], [0.7, 0.84], { counter: ['cellos'], crash: true }),
+    sec('motif', ['melodica', 'soloViolin'], ['arp', 'drone'], [0.4, 0.25], { units: 1, rit: true }),
   ],
 };
 
@@ -191,6 +230,30 @@ export function bossScore(level: number, pinch = false): ScorePlan {
       sec('dev', ['trumpets', 'violins'], ['pulse', 'groove'], [0.72, 0.82], { units: 4, artic: 'pairs' }),
       sec('b', ['violins', 'horns'], ['pulse', 'ostinato', 'timp'], [0.75, 0.82], { counter: ['trombones'] }),
       sec('a', ['trumpets', 'violins', 'horns'], ['pulse', 'groove', 'chorale', 'timp'], [0.8, 0.88], { counter: ['cellos'], crash: true }),
+      // the fear underneath: the Hush's five notes, low and unfinished, under the drums
+      sec('dev', ['bassoon', 'cellos'], ['pulse'], [0.6, 0.66], { units: 2, hush: true }),
+    ],
+  };
+}
+
+/** A guardian remembers: their island's song, whole again, slow and tender, then the full strings. */
+export function restoredScore(level: number): ScorePlan {
+  const s = S(level);
+  return {
+    id: `restored${level}`,
+    key: K(level),
+    meter: s.meter,
+    bpm: Math.round(SCORES[`level${level}`].bpm * 0.8),
+    song: s.notes,
+    loopFrom: 1,
+    seed: 9500 + level,
+    rt60: 2.2,
+    palette: { arp: 'harp', sparkle: 'celesta' },
+    form: [
+      sec('motif', ['soloViolin'], ['arp'], [0.3, 0.4], { units: 1 }),
+      sec('a', ['flute', 'soloViolin'], ['arp', 'pad'], [0.42, 0.54], { counter: ['soloCello'] }),
+      sec('a', ['violins', 'horns'], ['arp', 'pad', 'chorale', 'shimmer'], [0.55, 0.66], { counter: ['cellos'] }),
+      sec('b', ['oboe'], ['arp', 'padLow'], [0.4, 0.48], { counter: ['clarinet'] }),
     ],
   };
 }
@@ -215,7 +278,9 @@ export type ScoreRef =
   | { kind: 'title' }
   | { kind: 'level'; level: number }
   | { kind: 'boss'; level: number; pinch: boolean }
-  | { kind: 'victory'; level: number };
+  | { kind: 'victory'; level: number }
+  | { kind: 'restored'; level: number }
+  | { kind: 'finale' };
 
 export function scoreFor(ref: ScoreRef): ScorePlan {
   const lv = 'level' in ref ? Math.max(1, Math.min(10, ref.level)) : 1;
@@ -229,5 +294,9 @@ export function scoreFor(ref: ScoreRef): ScorePlan {
       return bossScore(lv === 7 ? 6 : lv === 10 ? 9 : lv, ref.pinch);
     case 'victory':
       return victoryScore(lv);
+    case 'restored':
+      return restoredScore(lv === 7 ? 6 : lv === 10 ? 9 : lv);
+    case 'finale':
+      return SCORES.finale;
   }
 }

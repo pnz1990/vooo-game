@@ -22,7 +22,7 @@
 import type { Artic, InstName } from '../orchestra/instruments';
 import { range as instRange } from '../orchestra/instruments';
 import type { Placed } from '../orchestra/hall';
-import type { ModeName, SongNote } from './songs';
+import { HUSH_DEGREES, type ModeName, type SongNote } from './songs';
 
 // ------------------------------------------------------------------ scales and degrees
 
@@ -482,6 +482,11 @@ export interface SectionPlan {
   crash?: boolean;
   /** how the melody is played: slurred phrases (default), every note separate, or slurred in pairs */
   artic?: 'legato' | 'detached' | 'pairs';
+  /**
+   * for 'dev' sections: instead of developing the theme, the Hush's five falling notes, in the
+   * piece's own key, left hanging (or, 'resolved', reaching home at last: the finale)
+   */
+  hush?: true | 'resolved';
 }
 
 export interface ScorePlan {
@@ -591,7 +596,7 @@ export function compose(plan: ScorePlan, loops = 1): { notes: Placed[]; loopStar
 }
 
 /** The melody line of a section, in beats from the section start, as MIDI. */
-function sectionMelody(sec: SectionPlan, th: Themes, key: Key, units: number, quotes: SongNote[][] | undefined, r: () => number): { m: number; t: number; b: number }[] {
+function sectionMelody(sec: SectionPlan, th: Themes, key: Key, units: number, quotes: SongNote[][] | undefined, r: () => number, meter = 4): { m: number; t: number; b: number }[] {
   const toM = (ns: MNote[]) => ns.map((n) => ({ m: key.midi(n.d), t: n.t, b: n.b }));
   if (sec.theme === 'a') return toM(th.a);
   if (sec.theme === 'b') return toM(th.b);
@@ -605,6 +610,19 @@ function sectionMelody(sec: SectionPlan, th: Themes, key: Key, units: number, qu
     // the songs of every world remembered one after another
     const out: { m: number; t: number; b: number }[] = [];
     const half = th.motif.filter((n) => n.t < th.unit / 2);
+    if (sec.hush) {
+      // once, across the whole section (in 6/8 a beat is an eighth: it keeps its quarter-note pace)
+      const k = meter === 6 ? 2 : 1;
+      const notes = [...HUSH_DEGREES, ...(sec.hush === 'resolved' ? [{ d: 1, b: 4 }] : [])];
+      const end = units * th.unit;
+      let t = 0;
+      for (const n of notes) {
+        if (t >= end) break;
+        out.push({ m: key.midi(n.d - 1), t, b: Math.min(n.b * k, end - t) });
+        t += n.b * k;
+      }
+      return out;
+    }
     for (let u = 0; u < units; u++) {
       if (quotes && quotes.length) {
         const q = quotes[u % quotes.length];
@@ -632,7 +650,7 @@ function renderSection(ctx: Ctx, sec: SectionPlan, th: Themes, unitBars: number,
   const units = sec.theme === 'a' || sec.theme === 'b' ? 4 : sec.units ?? 2;
   const bars = units * unitBars;
   const beats = bars * meter;
-  const mel = sectionMelody(sec, th, key, units, plan.quotes, ctx.r);
+  const mel = sectionMelody(sec, th, key, units, plan.quotes, ctx.r, meter);
   // harmony: cadences at the end of every second phrase unit (half cadence) and the last bar
   const cad: Record<number, number> = {};
   if (sec.theme === 'a' || sec.theme === 'b' || sec.theme === 'motif') {

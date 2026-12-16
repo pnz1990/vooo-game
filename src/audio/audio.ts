@@ -197,6 +197,66 @@ export class AudioEngine {
   }
 
   /** Start a melodica note now (returns a handle for melodicaOff), or schedule one at `at` for `dur`. */
+  /**
+   * Pip's voice: a tiny Echo of the First Song. A soft whistle (a sine with a breath of its octave)
+   * with a quick vibrato, high and quiet, so it sits above the melodica without covering it.
+   */
+  pip(midi: number, dur = 0.25, at?: number, vel = 0.6): void {
+    this.voiceNote(midi, dur, at, vel, 'pip');
+  }
+
+  /** The Hush's voice: hollow and far away (two soft sines an octave apart, slow to swell, mostly reverb). */
+  hush(midi: number, dur = 0.6, at?: number, vel = 0.6): void {
+    this.voiceNote(midi, dur, at, vel, 'hush');
+  }
+
+  private voiceNote(midi: number, dur: number, at: number | undefined, vel: number, kind: 'pip' | 'hush'): void {
+    try {
+      const ctx = this.ctx;
+      const env = this.env;
+      if (!ctx || !env || this.isMuted) return;
+      const t = Math.max(ctx.currentTime, at ?? ctx.currentTime);
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const g = ctx.createGain();
+      const pip = kind === 'pip';
+      const peak = (pip ? 0.055 : 0.07) * (0.4 + vel * 0.6);
+      const att = pip ? 0.02 : 0.28;
+      const rel = pip ? 0.12 : 0.9;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + att);
+      g.gain.setValueAtTime(peak, t + Math.max(att, dur));
+      g.gain.linearRampToValueAtTime(0, t + Math.max(att, dur) + rel);
+      const end = t + Math.max(att, dur) + rel + 0.05;
+      const parts: [number, number][] = pip ? [[1, 1], [2, 0.18]] : [[1, 1], [0.5, 0.7]];
+      const vib = ctx.createOscillator();
+      vib.frequency.value = pip ? 6.5 : 0.7;
+      const vibG = ctx.createGain();
+      vibG.gain.value = pip ? 14 : 9;
+      vib.connect(vibG);
+      vib.start(t);
+      vib.stop(end);
+      for (const [mul, lv] of parts) {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f * mul;
+        vibG.connect(o.detune);
+        const og = ctx.createGain();
+        og.gain.value = lv;
+        o.connect(og).connect(g);
+        o.start(t);
+        o.stop(end);
+      }
+      const dry = ctx.createGain();
+      dry.gain.value = pip ? 0.8 : 0.25;
+      const wet = ctx.createGain();
+      wet.gain.value = pip ? 0.35 : 1;
+      g.connect(dry).connect(env.bus.sfxDry);
+      g.connect(wet).connect(env.bus.sfxWet);
+    } catch {
+      /* never throw */
+    }
+  }
+
   melodicaOn(midi: number, vel = 0.8, at?: number, dur?: number): number {
     try {
       const ctx = this.ctx;
@@ -451,6 +511,8 @@ export class AudioEngine {
     if (id === 'title') return { kind: 'title' };
     if (id === 'boss' || id === 'bossPinch') return { kind: 'boss', level: this.musicLevel, pinch: id === 'bossPinch' };
     if (id === 'victory') return { kind: 'victory', level: this.musicLevel };
+    if (id === 'restored') return { kind: 'restored', level: this.musicLevel };
+    if (id === 'finale') return { kind: 'finale' };
     return { kind: 'level', level: WORLD_OF[id] ?? this.musicLevel };
   }
 

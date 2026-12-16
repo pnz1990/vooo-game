@@ -12,6 +12,7 @@ import { paintPipSprite } from './art/portraits';
 import { PUFFER } from '../sim/enemies/sea';
 import { STONE } from '../sim/temple';
 import { jellyPulse } from '../sim/enemies/deep';
+import { paintMelodicaHeld } from './art/music-art';
 import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword, paintValve, paintValvePipe } from './art/props';
 import { spongeValves } from '../sim/bosses/sponge';
 import { FLOOF } from '../sim/bosses/floofalot';
@@ -97,6 +98,9 @@ function makeLimb(
 }
 
 export class HeroView {
+  /** the melodica's keyboard is open: Vooo holds it up to play */
+  playing = false;
+  private readonly melodica: Sprite2D;
   readonly root = new THREE.Group();
   private spin = new THREE.Group();
   private parts = new THREE.Group();
@@ -215,6 +219,10 @@ export class HeroView {
     this.torchGlow.position.set(0, 36, -0.05);
     this.torch.add(this.torchGlow, stick, this.torchFlame);
     this.torch.visible = false;
+    // Grandmother Bramble's blue melodica, held up to play while its keyboard is open
+    this.melodica = new Sprite2D(cache.get('melodica-held', paintMelodicaHeld), 40, 17.5);
+    this.melodica.visible = false;
+    this.parts.add(this.melodica);
     this.parts.add(this.sword, this.armB.root, this.legB.root, this.legF.root, this.shield, this.torso, this.head, this.armF.root, this.anchor, this.swoosh, this.torch);
     this.parts.position.y = -32;
     this.spin.position.y = 32;
@@ -618,6 +626,14 @@ export class HeroView {
       this.sword.position.set(-6, 40, -0.02);
       this.sword.rotation.z = 2.55;
       this.swoosh.visible = false;
+    }
+
+    // ---------------------------------------------------------------- the melodica, being played
+    this.melodica.visible = this.playing && !this.death;
+    if (this.melodica.visible) {
+      // held in both hands before his chest, bobbing gently with the breath
+      this.melodica.position.set(14, 30 + Math.sin(time * 3) * 0.8, 0.075);
+      this.melodica.rotation.z = -0.12 + Math.sin(time * 1.5) * 0.03;
     }
 
     // ---------------------------------------------------------------- a carried ember
