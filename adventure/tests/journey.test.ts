@@ -32,7 +32,15 @@ test('new save through all eight Keeper encounters, summit, Rift and ending',()=
     const id=s.id;
     if(s.gear)visit(g,find(s,'chest'));
     visit(g,find(s,'tablet'));play(g);
-    for(const n of orders[id])visit(g,find(s,'bell',n));
+    for(const n of orders[id]){
+      const q=find(s,'bell',n);
+      visit(g,q);
+      if(id===1){g.tick({...still,guard:true},0,1/60);g.use(q)}
+      if(id===3)for(let j=0;j<3&&!g.taken(q);j++)g.use(q);
+      if(id===5||id===7)play(g);
+      if(id===8)for(let j=0;j<120;j++)g.tick({...still,dive:true},0,1/60);
+      expect(g.taken(q),q.key).toBeTruthy()
+    }
     visit(g,find(s,'seal'));play(g);
     if(s.boss){
       expect(g.fight.active).toBe(s);

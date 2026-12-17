@@ -26,14 +26,14 @@ export function studio(actors:Actors,game:Game,hero:Hero,light:Light,wilds:Wilds
     return actors.cast[i].g
   }
   return (name:string,turn=0)=>{
-    light.update(camera,new T.Vector3(),1,10,0,0,0);
+    camera.position.y=6;light.update(camera,new T.Vector3(),1,10,0,0,0);
     ui.innerHTML='';ui.className='';
     game.player.warp({x:0,z:0},0,0);
     game.player.items=['slingshot','shield','windBoots'];
     hero.update(game.player,1,1,false);hero.pip.g.rotation.y=0;
     const g=object(name).clone();g.rotation.y=turn;g.position.set(0,0,0);
     g.visible=true;scene.add(g);g.updateMatrixWorld(true);
-    const bounds=new T.Box3().setFromObject(g),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+    const bounds=new T.Box3();g.traverseVisible(o=>{if(o instanceof T.Mesh){o.geometry.computeBoundingBox();bounds.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld))}});const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     const d=Math.max(size.y,size.x/camera.aspect)*1.75+size.z*.51;
     camera.position.copy(center).add(new T.Vector3(0,d*.084,d));camera.lookAt(center);

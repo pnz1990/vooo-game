@@ -174,6 +174,14 @@ if(import.meta.env.DEV&&qa){
         camera.lookAt(m.pos.x,m.pos.y+.984,m.pos.z);
         if(name==='melodica')game.playSong(0,'tablet')
       }
+      if(name.startsWith('echo')){
+        const target=find(s,'bell',0);
+        const p=at(s,0,5);
+        warp({x:target.x+p.x-s.x,z:target.z+p.z-s.z},target.y,s.yaw);
+        game.save.songs.push(index);game.save.taken.push('0-bramble-0');game.player.items.push('melodica');
+        game.guide=target;
+        follow.turnTo(target);follow.pitch=.136;follow.update(1,true)
+      }
       if(name.startsWith('boss')){
         const q=find(s,'seal');warp(q,q.y,s.yaw);game.fight.start(s);
         const e=game.fight.keepers(s)[0];e.exposed=2;follow.turnTo(e.pos);follow.update(.05,true)

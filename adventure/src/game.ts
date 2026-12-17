@@ -1,3 +1,4 @@
+import {Trials,keyboardTips,nearestSecret,ringOrder,secrets} from './trials';
 import {Vector3} from 'three';
 import {type ItemId} from '../../src/sim/types';
 import {type Line,STORY,ITEM_STORY,AFTER_FINALE,ENDING,VISION_PIP} from '../../src/game/story';
@@ -29,7 +30,7 @@ export function decode(raw:string|null):Save|null{
   }catch{return null}
 }
 export type Page='title'|'play'|'dialog'|'music'|'map'|'pause'|'journal'|'ending'|'concert';
-export type Purpose='tablet'|'seal'|'hush'|'practice'|'free';
+export type Purpose='echo'|'tablet'|'seal'|'hush'|'practice'|'free';
 export interface Events{
   sound:(s:Sfx,p?:Point)=>void;
   save:(s:Save)=>void;
@@ -39,6 +40,7 @@ export interface Events{
   burst:(p:Vector3,color:number)=>void
 }
 export class Game{
+  trials=new Trials(this);
   save:Save=fresh();mode:Page='title';time=0;health=3;bubble=false;
   player:Walker;fight:Battle;
   current=sites[0];prompt:Place|null=null;
@@ -53,7 +55,7 @@ export class Game{
   page(p:Page){this.mode=p;this.events.page()}
   persist(){this.events.save(this.save)}
   start(save:Save|null){
-    this.save=save??fresh();this.player.items=this.save.items;
+    this.trials.reset();this.save=save??fresh();this.player.items=this.save.items;
     for(const e of this.fight.all)e.reset();
     this.respawn();this.page('play');
     this.message(save?'Welcome back, Listener.':'Follow Pip to Grandmother Bramble.')
@@ -111,6 +113,8 @@ export class Game{
     if(d.complete.includes(id))return find(s,'portal');
     if(d.recovered.includes(id))return find(s,'heart');
     if(id===9&&d.complete.length<9)return find(sites.find(r=>!d.complete.includes(r.id))!,'lantern');
+    if(id===1&&!d.items.includes('shield'))return find(sites[0],'chest');
+    if(id===4&&!d.items.includes('sword'))return find(sites[3],'chest');
     if(s.gear&&!d.items.includes(s.gear))return find(s,'chest');
     if(!d.songs.includes(id))return find(s,'tablet');
     if(d.bells[id]<3)return find(s,'bell',orders[id][d.bells[id]]);
@@ -132,12 +136,16 @@ export class Game{
   }
   songPlayed(stars:number){
     const {save:d,song:id,purpose}=this,s=sites[id];
+    if(purpose==='echo'&&this.trials.waiting){
+      const p=this.trials.waiting;this.trials.waiting=null;this.page('play');this.wake(p);this.persist();return
+    }
     d.stars[id]=Math.max(d.stars[id],stars);
     this.resonance=2.4;this.events.burst(this.player.pos,s.accent);this.events.sound('gate');
     this.page('play');
     if(purpose==='tablet'||purpose==='practice'){
       if(!d.songs.includes(id))d.songs.push(id);
-      this.message(SONGS[id].name+' · added to your journal');
+      if(purpose==='tablet')this.talk([{who:'pip',text:keyboardTips[id]},{who:'pip',text:ringOrder(s)}]);
+      else this.message(SONGS[id].name+' · added to your journal');
       this.persist();return
     }
     if(purpose==='seal'){
@@ -178,7 +186,27 @@ export class Game{
     this.events.burst(this.player.pos,p.s.accent);
     if(p===this.guide)this.guide=null
   }
+  wake(p:Place){
+    const d=this.save,id=p.s.id;
+    if(this.taken(p))return;
+    this.take(p);this.events.sound('bellRing');this.events.chime(SONGS[id].notes[d.bells[id]].m);
+    this.resonance=1.55;d.bells[id]++;
+    this.message(d.bells[id]===3?'The memory seal is listening!':p.name+' · '+d.bells[id]+' / 3')
+  }
+  get secret(){
+    const q=nearestSecret(this.player.pos);
+    return q&&Math.abs(this.player.pos.y-q.y)<6.5&&!this.save.taken.includes('secret'+q.info.site)?q:null
+  }
   use(p=this.prompt){
+    if(!p&&this.secret){
+      const {info:q,y}=this.secret;
+      if(!this.save.items.includes(q.item)||q.site===1&&this.player.pos.y-y<3.25){
+        this.message(q.clue);return
+      }
+      this.save.taken.push('secret'+q.site);this.save.gems+=15;
+      this.events.burst(this.player.pos,0xffde63);this.events.sound('levelComplete');
+      this.talk([{who:'pip',text:secrets[q.site]},{who:'pip',text:'A hidden memory! We found 15 gems.'}]);this.persist();return
+    }
     if(!p||!this.enabled(p))return;
     this.prompt=null;
     const {s,n,kind}=p,d=this.save,id=s.id;
@@ -209,9 +237,7 @@ export class Game{
         if(!d.songs.includes(id)){this.message('Listen at the Echo Tablet first.');break}
         if(n!==orders[id][d.bells[id]]){this.message('Listen for '+puzzles[id][orders[id][d.bells[id]]+1]+'.');break}
         if(s.gear&&!d.items.includes(s.gear)){this.message('Open the island’s treasure chest first.');break}
-        this.take(p);this.events.sound('bellRing');this.events.chime(SONGS[id].notes[d.bells[id]].m);
-        this.resonance=1.55;d.bells[id]++;
-        this.message(d.bells[id]===3?'The memory seal is listening!':p.name+' · '+d.bells[id]+' / 3');
+        if(this.trials.allow(p))this.wake(p);
         break
       }
       case 'seal':
@@ -252,6 +278,8 @@ export class Game{
     const p=this.player.pos,s=nearest(p.x,p.z);
     this.current=s;
     if(dist(p,s)<61)this.visit(s);
+    if(this.mode!=='play')return;
+    this.trials.step(a,s,dt);
     if(this.mode!=='play')return;
     if(a.hit||a.fire)this.fight.strike(a.fire);
     this.fight.step(dt,this.time);

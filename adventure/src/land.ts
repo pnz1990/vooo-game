@@ -77,6 +77,7 @@ export function elevation(wx:number,wz:number){
   const a=hypot(x,z+34);
   h=mix(h,s.id===7?-6:s.id===6?46:s.altitude+1,smooth(25,13,a));
   if(s.id===7)h-=6*smooth(3,-15,z)*smooth(18,36,a);
+  if(s.id===7)h-=6.5*dome(x-5,z+13,34,17)*smooth(12,20,a);
   if(s.id===8)h-=3*dome(x,z-5,40,36);
   if(s.id===1)h=min(h,39+n*3);
   const road=smooth(3,1,path(x,z))*smooth(55,46,d);

@@ -1,10 +1,11 @@
+import {echoArt,Features} from './puzzleArt';
 import * as T from 'three';
 import {type Game} from './game';
 import {type Place,places} from './places';
 import {puppet} from './cast';
 import {setAt} from './architecture';
 import {contact} from './vooo';
-import {aqua,arch,brambleTree,chest,gearWheel,glow,gold,lantern,note,shrineBell,slate,starSeed,tabletStone} from './props';
+import {aqua,arch,brambleTree,chest,gearWheel,glow,gold,lantern,note,slate,starSeed,tabletStone} from './props';
 import {group,oval,bake,cyl,gem,hoop,lit,vector} from './forms';
 import {cos,sin,clamp,dist,tau,random,floorAt,type Point} from './land';
 
@@ -25,7 +26,7 @@ function prop(p:Place){
       for(const s of [-1,1])oval(g,0xf53150,.176*s,0,0,.259,.486,.214).rotation.z=-s*.635;
       oval(g,glow,-.239,.167,.201,.071,.081,.039);hoop(g,gold,0,0,0,.653,.049);break;
     case 'seal':return arch(p.s.accent);
-    case 'bell':return shrineBell(p.n,p.s.accent);
+    case 'bell':return echoArt(p);
     case 'valve':{
       const wheel=gearWheel();wheel.scale.setScalar(.55);wheel.position.y=1.35;g.add(wheel);break
     }
@@ -61,6 +62,7 @@ function particles(scene:T.Scene,count:number,size:number,color:number){
   return {m,pos,mat,count}
 }
 export class Actors{
+  features:Features;
   props=new Map<Place,T.Group>();
   cast:ReturnType<typeof puppet>[]=[];
   shadows:ReturnType<typeof contact>[]=[];
@@ -69,6 +71,7 @@ export class Actors{
   dust;burstFx;burstTime=-1;burstPos=vector();weatherFx;weatherSeeds:number[]=[];
   marker=group();
   constructor(readonly scene:T.Scene,readonly game:Game){
+    this.features=new Features(game,scene);
     const templates=new Map<string,T.Group>();
     for(const p of places){
       const k=p.kind+(p.kind==='seal'||p.kind==='bell'?p.s.id+'-'+p.n:'');
@@ -102,6 +105,7 @@ export class Actors{
   }
   update(t:number,dt:number,rain:number){
     const {game}=this,m=game.player,p=m.pos,goal=game.goal();
+    this.features.update(t);
     for(const [q,g] of this.props){
       const {kind}=q;
       g.visible=dist(p,q)<(kind==='seal'||kind==='bramble'?117:62)&&
@@ -110,7 +114,12 @@ export class Actors{
       if(kind==='gem'||kind==='seed'||kind==='heart'){
         g.rotation.y=t*1.61+q.n;g.position.y=q.y+1.11+.163*sin(t*3+q.n)
       }
-      if(kind==='bell')g.scale.y=game.taken(q)?.56:1
+      if(kind==='bell'){
+        const done=game.taken(q);
+        g.getObjectByName('asleep')!.visible=!done;
+        g.getObjectByName('awake')!.visible=done;
+        if(q.s.id===3)g.getObjectByName('wheel')!.rotation.z=done?t*.87:-game.trials.rotations[q.n]*Math.PI/2
+      }
     }
     this.marker.visible=!!goal&&game.mode==='play'&&dist(p,goal)<70;
     if(goal){

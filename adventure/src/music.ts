@@ -4,6 +4,8 @@ import {Lesson,type LessonMode} from '../../src/music/melodica/lesson';
 import {MelodicaMic} from '../../src/music/melodica/mic';
 import type {Game} from './game';
 
+import {echoPhrase} from './trials';
+
 export const keyMap=['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon'];
 export const noteMap=[60,62,64,65,67,69,71,72,74,76];
 const labels=['A','S','D','F','G','H','J','K','L',';'];
@@ -146,7 +148,7 @@ export class Instrument{
     const {purpose,song}=this.game;
     this.close();this.active=true;
     this.free=purpose==='free';
-    this.song=purpose==='hush'?{...SONGS[9],name:'The missing note',verse:'A G F E D … and one more step home.',notes:[...HUSH,{m:60,b:4}]}:SONGS[song];
+    this.song=purpose==='echo'&&this.game.trials.waiting?echoPhrase(song,this.game.trials.waiting.n):purpose==='hush'?{...SONGS[9],name:'The missing note',verse:'A G F E D … and one more step home.',notes:[...HUSH,{m:60,b:4}]}:SONGS[song];
     this.ui.innerHTML='<section class="lesson panel"><div class="eyebrow">'+(this.free?'FREE PLAY':purpose==='seal'?'MEMORY SEAL':purpose==='hush'?'THE HUSH':'ECHO TABLET')+
       '</div><h2>'+(this.free?'Bramble’s melodica':this.song.name)+'</h2><p>'+(this.free?'F3 – C6 · 32 keys':this.song.verse)+'</p>'+
       '<div id="phrase"></div><div id="hint"></div>'+keyboard()+

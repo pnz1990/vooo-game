@@ -125,13 +125,14 @@ export class Interface{
     const g=this.game;if(g.mode!=='play')return;
     const $=(id:string)=>document.getElementById(id)!;
     const d=g.save,q=g.goal(),p=g.player.pos;
-    const signature=[g.health,g.maxHP,g.bubble,d.gems,d.seeds,g.current.id,g.objective,g.prompt?.key,g.fight.active?.id,g.toastTime>0?g.toast:'',Math.floor(d.hour*60)].join('/');
+    const prompt=g.prompt?.kind==='bell'?g.trials.caption(g.prompt):g.prompt?.name??g.secret?.info.name;
+    const signature=[prompt,g.health,g.maxHP,g.bubble,d.gems,d.seeds,g.current.id,g.objective,g.prompt?.key,g.fight.active?.id,g.toastTime>0?g.toast:'',Math.floor(d.hour*60)].join('/');
     if(signature!==this.last){
       this.last=signature;
       $('status').innerHTML='<div>'+Array.from({length:g.maxHP},(_,i)=>'<span style="color:'+(i<g.health?'#fb4c55':'#59494d')+'">'+heart+'</span>').join('')+(g.bubble?' ◯':'')+'</div><div>'+diamond+d.gems+seed+d.seeds+'</div>';
       $('objective').innerHTML='<b>'+g.current.name+'</b><small>'+g.objective+'</small>';
       $('toast').textContent=g.toastTime>0?g.toast:'';
-      $('prompt').innerHTML=g.prompt?'<kbd>'+(this.inputPad?'RB':'E')+'</kbd> '+g.prompt.name:'';
+      $('prompt').innerHTML=prompt?'<kbd>'+(this.inputPad?'RB':'E')+'</kbd> '+prompt:'';
     }
     const pointer=$('pointer');
     pointer.style.display=q?'':'none';

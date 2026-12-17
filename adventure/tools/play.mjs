@@ -37,7 +37,8 @@ export async function play(page,out){
   await page.keyboard.press('KeyA');
   assert.equal(await qa(()=>window.qa.view.instrument.lesson.pos),0);
   for(const code of ['KeyD','KeyG','KeyK','KeyD','KeyG','KeyK','KeyL','KeyJ','KeyK'])await page.keyboard.press(code);
-  await page.waitForFunction(()=>window.qa.game.mode==='play',{},{timeout:5000});
+  await page.waitForFunction(()=>window.qa.game.mode==='dialog',{},{timeout:5000});
+  await page.keyboard.press('Escape');
   assert.ok(await qa(()=>window.qa.game.save.songs.includes(0)));
   await page.keyboard.press('KeyM');await snap('travel');
   await page.keyboard.press('Escape');
