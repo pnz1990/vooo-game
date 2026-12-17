@@ -1,0 +1,104 @@
+import * as T from 'three'
+import {noise,hash,clamp,V,smooth,TAU,mix} from '../math'
+import {star} from '../world/layout'
+import {defaults,type LightStudy} from '../state'
+
+export function texture(data:Uint8Array, w:number,h=w,repeat=true) {
+ const t=new T.DataTexture(data,w,h,T.RGBAFormat,T.UnsignedByteType)
+ t.wrapS=T.RepeatWrapping
+ t.wrapT=repeat?T.RepeatWrapping:T.ClampToEdgeWrapping
+ t.magFilter=T.LinearFilter
+ t.minFilter=T.LinearMipmapLinearFilter
+ t.generateMipmaps=true
+ t.needsUpdate=true
+ return t
+}
+
+export function grain(size=512){
+ // Four periodic fields. R is crumpled pigment, G/B form a flow map,
+ // A is a high frequency random variate for tiny surface detail.
+ const data=new Uint8Array(size*size*4)
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+   const u=i/size,v=j/size
+   const n=(k:number,offset=0)=>noise(k*u+offset,k*v+offset*7,k-1)-.5
+   const h=n(8)*.53+n(16)*.26+n(32)*.145+n(64)*.086+n(128)*.044+n(256)*.024
+   const r=4*(i+size*j)
+   data[r]=255*clamp(.5+h)
+   data[r+1]=255*clamp(.5+n(32,7)*.64+n(64,39)*.32+n(128,8)*.18+n(256,67)*.111)
+   data[r+2]=255*clamp(.5+n(32,26)*.64+n(64,15)*.32+n(128,92)*.18+n(256,56)*.111)
+   data[r+3]=255*hash(i+2974,j-825)
+ }
+ return texture(data,size)
+}
+
+export type Fields=Record<string,T.IUniform>
+export function lights():Fields{
+ const f:Fields={
+  t:{value:0},sun:{value:star.clone()},keyLight:{value:new V()},day:{value:1},gold:{value:1},isMirror:{value:0},
+  pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},
+  viewNear:{value:.045},viewFar:{value:1850},
+ }
+ for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
+ return f
+}
+export function setLight(f:Fields,state:LightStudy,time:number){
+ f.t.value=time
+ for(const k in state)f[k].value=state[k as keyof LightStudy]
+ const angle=(18-state.hour)*TAU/24
+ const s=f.sun.value as V
+ const azimuth=Math.atan2(star.x,-star.z)+(state.hour-defaults.hour)*.205
+ const elevation=.5903*Math.sin(angle)
+ const level=Math.sqrt(1-elevation*elevation)
+ s.set(level*Math.sin(azimuth),elevation,-level*Math.cos(azimuth))
+ const d=f.day.value=smooth(-.20,.035,elevation)
+ f.gold.value=(1-smooth(.06,.38,elevation))*smooth(-.18,-.01,elevation)
+ const l=f.keyLight.value as V
+ l.copy(s)
+ if(elevation<-.1)l.multiplyScalar(-1)
+ l.y=mix(.33,Math.max(.275,elevation),d)
+ l.normalize()
+}
+
+export const globals=/*glsl*/`
+uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;
+uniform vec3 sun,keyLight;
+uniform float isMirror,viewNear,viewFar;
+uniform vec2 pixel;
+uniform sampler2D randomField;
+float sat(float x){return clamp(x,0.,1.);}
+float sq(float x){return x*x;}
+float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
+vec3 dye(vec3 srgb){return pow(max(srgb,vec3(.0)),vec3(2.2));}
+float noise2(vec2 p){return texture(randomField,p*.03125).g;}
+float paper(vec2 p){return texture(randomField,p*.125).r;}
+float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
+float sunward(vec3 dir){return length(dir-sun);}
+vec3 lightColour(){
+ return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.48,.865,.341),gold),day)*sunlight*(1.-.61*wetness);
+}
+vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.59,.78,1.03),vec3(.655,.611,.835),gold),day);}
+vec3 horizonTint(vec3 dir){
+ float a=sunward(dir);
+ vec3 cool=mix(vec3(.8,.91,1.),vec3(.795,.773,.885),gold);
+ vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.664,.469),gold);
+ vec3 sky=mix(cool,warm,.96*exp(-a*a*8.3));
+ return mix(vec3(.026,.044,.103),dye(sky),day);
+}
+vec3 air(vec3 radiance, vec3 P){
+ vec3 delta=P-cameraPosition;
+ float distanceToEye=length(delta);
+ vec3 dir=delta/max(.001,distanceToEye);
+ float nearSun=exp(-sq(sunward(dir))*23.);
+ float height=max(0.,.5*(P.y+cameraPosition.y)-10.);
+ float thickness=(.00265+.00115*nearSun+.0026*wetness)*exp(-height*.022);
+ float z=max(0.,distanceToEye-2.);
+ float scatter=1.-exp(-z*thickness*haze);
+ vec3 veil=horizonTint(dir);
+ vec3 fill=mix(veil*vec3(.43,.63,.94),veil,mix(.11,.89,nearSun*gold));
+ vec3 result=mix(radiance,fill,scatter);
+ result+=vec3(.438,.148,.038)*nearSun*gold*scatter*exp(-z*.003);
+ return mix(radiance,result,atmosphere);
+}
+`
+

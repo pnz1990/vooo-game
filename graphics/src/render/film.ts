@@ -1,0 +1,104 @@
+import * as T from 'three'
+import { globals, type Fields } from './field'
+
+export const fullVert=`
+ varying vec2 tex;
+ void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}
+`
+export function pass(fs:string,uniforms:Fields){
+ const mat=new T.ShaderMaterial({vertexShader:fullVert,fragmentShader:fs,uniforms,depthTest:false,depthWrite:false})
+ const mesh=new T.Mesh(new T.PlaneGeometry(2,2),mat)
+ mesh.frustumCulled=false
+ return mesh
+}
+export function colourTarget(w:number,h:number,depth=false){
+ const buffer=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:depth,generateMipmaps:false})
+ if(depth)buffer.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType)
+ return buffer
+}
+
+const softLight=globals+/*glsl*/`
+ varying vec2 tex;
+ uniform sampler2D source;
+ uniform vec2 stepPx;
+ uniform bool threshold;
+ void main(){
+  vec3 total=vec3(0.);
+  for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+    vec2 p=vec2(float(i),float(j));
+    vec3 a=texture2D(source,tex+p*stepPx).rgb;
+    if(threshold)a=max(vec3(0.),min(a,vec3(5.))-.793);
+    total+=a*(3.-abs(p.x))*(3.-abs(p.y));
+  }
+  gl_FragColor=vec4(total/81.,1.);
+ }
+`
+
+const finish=globals+/*glsl*/`
+ varying vec2 tex;
+ uniform sampler2D scene, halo,wide,zMap;
+ uniform float lensDistance;
+ vec3 negative(vec2 uv){
+   vec3 hdr=max(vec3(0.),texture2D(scene,uv).rgb)*exp2(exposure);
+   vec3 shoulder=max(hdr-.708,vec3(0.));
+   vec3 mapped=min(vec3(.708),hdr)+.292*(1.-exp(-shoulder/.292));
+   return mix(clamp(hdr,0.,1.),mapped,grade);
+ }
+ vec3 antialias(vec2 st){
+   vec3 m=negative(st);
+   if(aa<.5)return m;
+   // Small edge-directed spatial resolve in display-referred light.
+   vec3 a=negative(st+pixel*vec2(-1.,1.));
+   vec3 b=negative(st+pixel*vec2(1.,1.));
+   vec3 c=negative(st+pixel*vec2(-1.,-1.));
+   vec3 d=negative(st+pixel*vec2(1.,-1.));
+   vec4 l=sqrt(vec4(luma(a),luma(b),luma(c),luma(d)));
+   float hi=max(max(l.x,l.y),max(l.z,l.w)),lo=min(min(l.x,l.y),min(l.z,l.w));
+   float range=hi-lo;
+   if(range<max(.054,.13*hi))return m;
+   vec2 dir=vec2(l.z+l.w-l.x-l.y,l.y+l.w-l.x-l.z);
+   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.073),vec2(-4.),vec2(4.))*pixel;
+   vec3 s=.5*(negative(st-.1667*dir)+negative(st+.1667*dir));
+   vec3 q=.5*s+.25*(negative(st-.5*dir)+negative(st+.5*dir));
+   float y=sqrt(luma(q));
+   return mix(m,y<lo||y>hi?s:q,.76);
+ }
+ void main(){
+   vec3 col=antialias(tex);
+   col+=glow*(texture(halo,tex).rgb*.435+texture(wide,tex).rgb*.56);
+   col=mix(col,col*vec3(1.,.994,.992)+vec3(.0034,.002,.0036),grade);
+   float frame=sq(length((tex-.5)*vec2(.99,.76)));
+   col*=1.-grade*.23*frame*frame;
+   col=pow(max(col,vec3(0.)),vec3(.45454545));
+   col+=(rand(gl_FragCoord.xy)-.5)/255.;
+   gl_FragColor=vec4(col,1.);
+ }
+`
+
+export class Film {
+ halo=colourTarget(1,1)
+ wide=colourTarget(1,1)
+ lens:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+ blur:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+ constructor(readonly u:Fields){
+   this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.3}})
+   this.blur=pass(softLight,{...u,source:{value:null},stepPx:{value:new T.Vector2()},threshold:{value:true}})
+ }
+ resize(w:number,h:number){this.halo.setSize(Math.ceil(w/4),Math.ceil(h/4));this.wide.setSize(Math.ceil(w/16),Math.ceil(h/16))}
+ draw(renderer:T.WebGLRenderer,camera:T.Camera,source:T.Texture,z:T.Texture){
+   const b=this.blur.material.uniforms,fx=this.lens.material.uniforms
+   fx.scene.value=source
+   fx.zMap.value=z
+   if(this.u.glow.value>0) {
+     b.threshold.value=true
+     b.source.value=source
+     b.stepPx.value.copy(this.u.pixel.value).multiplyScalar(1.44)
+     renderer.setRenderTarget(this.halo); renderer.render(this.blur,camera)
+     b.threshold.value=false;b.source.value=this.halo.texture
+     b.stepPx.value.multiplyScalar(3.8)
+     renderer.setRenderTarget(this.wide);renderer.render(this.blur,camera)
+   }
+   renderer.setRenderTarget(null)
+   renderer.render(this.lens,camera)
+ }
+}
