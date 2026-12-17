@@ -107,3 +107,15 @@ export const floorAt=(p:Point)=>ground(p.x,p.z);
 export function wave(x:number,z:number,t:number){
   return .13*sin(.45*x+.27*z+t*1.5)+.066*sin(-.43*x+.89*z+t*2.1)+.045*sin(1.24*x+.51*z-t*2.6)
 }
+
+export const bramble=at(sites[0],-6,38);
+export const gift=at(sites[0],-.8,28);
+export const seal=(s:Site)=>at(s,0,-21);
+export const valve=(s:Site,i:number)=>at(s,(i?1:-1)*8,-34);
+export const portal=(s:Site)=>at(s,5,-41);
+export const route=(s:Site,i:number)=>{
+  const a=i*tau/14;
+  return at(s,31*cos(a),31*sin(a))
+}
+export const gearNames:Record<ItemId,string>={shield:'Acorn Shield',slingshot:'Slingshot',sword:'Thorn Sword',
+  windBoots:'Wind Boots',bubble:'Protection Bubble',melodica:'Blue melodica'};

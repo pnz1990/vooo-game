@@ -1,3 +1,4 @@
+import {puzzlePoint} from './places';
 import * as T from 'three';
 import {group,bake,mesh,solid,branch,vector,blade,tint,type XYZ} from './forms';
 import {cos,sin,tau,mix,clamp,smooth,min,abs,hypot,random,noise,ground,nearest,local,heights,div,step,span,path,type Site,sites} from './land';
@@ -107,6 +108,7 @@ class Scatter{
 }
 export function reserved(s:Site,x:number,z:number){
   const q=local(s,x,z);
+  for(let n=0;n<3;n++){const p=puzzlePoint(s,n);if(hypot(p.x-x,p.z-z)<4.5)return true}
   return path(q.x,q.z)<3.8||hypot(q.x,q.z+34)<17||hypot(q.x,q.z-45)<8||
     hypot(q.x+4,q.z-27)<6||hypot(q.x+39,q.z+26)<5||hypot(q.x-45,q.z-26)<4||
     hypot(q.x+27,q.z-39)<5||hypot(q.x-13,q.z-6)<5||hypot(q.x-7,q.z-21)<4||
@@ -145,17 +147,17 @@ export function lawn(i:number,j:number){
   const v=(x:number,y:number,z:number,c:T.Color,l:number,u:number)=>{
     pos.push(x,y,z);clr.push(c.r*l,c.g*l,c.b*l);uv.push(0,u);nor.push(0,1,0)
   };
-  for(let n=0;n<700;n++){
+  for(let n=0;n<925;n++){
     const x=(i+rand())*width,z=(j+rand())*width,h=ground(x,z),s=nearest(x,z);
     if(h<1&&s.id!==8)continue;
     const q=local(s,x,z),road=path(q.x,q.z),k=noise(x,z,.24);
     if(road<1.6+rand()*.8+k||abs(ground(x+.6,z)-h)>.56||noise(x,z,.113)<-.42)continue;
-    const size=(.19+rand()*.28+.21*k)*(s.id===8?2.5:s.id===6?.39:1);
+    const size=(.16+rand()*.24+.21*k)*(s.id===8?2.5:s.id===6?.39:1);
     const c=tint(s.shade,s.grass,clamp(.58+noise(x,z,.07)+rand()*.43));
     for(let a=0;a<4;a++){
       const b=a*2.4,dx=cos(b),dz=sin(b),r=.07+rand()*.15;
       const X=x+r*dx,Z=z+r*dz,Y=ground(X,Z)-.045;
-      const base=pos.length/3,H=size*(.53+rand()*.64),w=.027+rand()*.035;
+      const base=pos.length/3,H=size*(.53+rand()*.64),w=.024+rand()*.024;
       v(X-w*dz,Y,Z+w*dx,c,.52,0);v(X+w*dz,Y,Z-w*dx,c,.59,0);
       v(X+.38*H*dx,Y+H,Z+.41*H*dz,c,1.46,1);ix.push(base,base+2,base+1);
     }

@@ -1,7 +1,10 @@
+import {createServer,preview} from 'vite';
 import {chromium} from '@playwright/test';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
+const prod=process.argv[2]==='production';
+const server=process.env.URL?null:prod?await preview({preview:{host:'127.0.0.1',port:5186,strictPort:true}}):await createServer({server:{host:'127.0.0.1',port:5186,strictPort:true,hmr:false}});if(!prod)await server?.listen()
 const out=resolve(process.env.OUT??'test-results/gallery');
 await mkdir(out,{recursive:true});
 const size=Number(process.env.WIDTH||960);
@@ -17,8 +20,25 @@ try {
     return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL)
   });
   console.log(gpu);
-  if(process.argv[2]!=='probe'){
-    await page.goto((process.env.URL||'http://127.0.0.1:5183/')+'?qa');
+  if(prod){
+    const url=process.env.URL||'http://127.0.0.1:5186/';
+    await page.goto(url);
+    await page.waitForSelector('[data-act=begin]');
+    await page.screenshot({path:out+'/live.png'});
+    await page.locator('[data-act=begin]').click();
+    await page.waitForSelector('#hud');
+    await page.keyboard.press('KeyG');await page.keyboard.down('KeyW');
+    await page.waitForFunction(()=>document.querySelector('#prompt')?.textContent.includes('Bramble'),{},{timeout:45000});
+    await page.keyboard.up('KeyW');await page.keyboard.press('KeyE');
+    await page.waitForSelector('.speech');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-act=return]');
+    await page.reload();
+    await page.getByText('Continue',{exact:true}).waitFor();
+    console.log('Production play and save passed at',url)
+  }else if(process.argv[2]!=='probe'){
+    await page.goto((process.env.URL||'http://127.0.0.1:5186/')+'?qa');
     await page.waitForFunction(()=>window.qa,{},{timeout:45000});
     const shots=process.argv.slice(2);
     const names=shots.length?shots:['title','berry','hero','water','dive',...Array.from({length:10},(_,i)=>'island'+i),'night','storm','sunset'];
@@ -51,4 +71,4 @@ try {
   }
   await page.close();
   if(errors.length)throw new Error(errors[0])
-}finally{await browser.close()}
+}finally{await browser.close();if(prod)server?.httpServer.close();else await server?.close()}

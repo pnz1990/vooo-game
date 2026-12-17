@@ -41,16 +41,16 @@ void main(){
   vec3 d=normalize(sight);
   float a=dot(d,sunRay);
   float h=max(.0,d.y);
-  vec3 col=mix(mist,zenith,pow(smoothstep(-.05,.81,h),.6));
+  vec3 col=mix(mist,zenith,pow(smoothstep(-.08,.66,h),.55));
   col+=gold*(.19*pow(max(a,0.),7.)+.32*pow(max(a,0.),75.));
   col+=vec3(2.,1.52,.93)*smoothstep(.99944,.9996,a)*(1.-rain*.8);
   float stars=noise2D(d.xz/(.28+h)*430.);
   col+=(1.-day)*smoothstep(.93,.996,stars)*smoothstep(.05,.32,h)*2.;
   col+=vec3(.85,.95,1.)*smoothstep(.9988,.999,-a)*(1.-rain*.8);
-  vec2 p=d.xz/(.045+h)*2.75+vec2(clock*.019,clock*.006);
+  vec2 p=d.xz/(.085+h)*1.47+vec2(clock*.019,clock*.006);
   float mass=fb(p)+.09*fb(p*3.)+.13*rain;
   float shadow=fb(p+sunRay.xz*.23+vec2(.08))+.1*fb(p*3.);
-  float density=smoothstep(.491,.59,mass)*smoothstep(-.004,.16,h);
+  float density=smoothstep(.504,.576,mass)*smoothstep(.04,.22,h);
   vec3 cumulus=mix(cloud,mix(zenith,mist,.5)*.84,smoothstep(.49,.73,shadow)*.86);
   cumulus+=gold*.27*max(.0,(mass-shadow)*6.)+gold*.15*pow(max(a,0.),8.);
   col=mix(col,cumulus,density);
@@ -94,6 +94,7 @@ export function pigment(kind:'stone'|'earth'|'crown'|'meadow'|'cloth'|'cascade',
       `:'';
     s.fragmentShader=declaration+common+s.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>',cel)
+      .replace('#include <normal_fragment_begin>',kind==='meadow'?T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''):'#include <normal_fragment_begin>')
       .replace('#include <color_fragment>','#include <color_fragment>\n'+detail)
       .replace('#include <opaque_fragment>',`
         vec3 ray=vWorld-cameraPosition;
@@ -112,7 +113,7 @@ export function pigment(kind:'stone'|'earth'|'crown'|'meadow'|'cloth'|'cascade',
           outgoingLight*=vec3(.45,.89,1.);
           outgoingLight+=vec3(.16,.52,.46)*rays(vWorld)*(.28+day*.62);
         }
-        float distFog=1.-exp(-pow(len*(.006+.004*rain+.008*cave),1.48));
+        float distFog=1.-exp(-pow(len*(.0052+.004*rain+.008*cave),1.48));
         vec3 haze=mix(mist,vec3(.27,.16,.45),cave*.76);
         outgoingLight=mix(outgoingLight,haze+gold*.14*pow(back,5.),distFog);
         if(wet>.0){
@@ -152,8 +153,8 @@ export class Light{
     const a=(hour-6)*tau/24,e=sin(a),day=air.day.value=smooth(-.25,.21,e),warm=1-smooth(.02,.62,Math.abs(e));
     const ray=air.sunRay.value.set(-cos(a),e,.45*sin(a+.5)-.32).normalize();
     const sky=(c:T.Color,n:number,d:number,s:number,r:number)=>c.set(n).lerp(new T.Color(d),day).lerp(new T.Color(s),warm*.85).lerp(new T.Color(r),storm*.8*(.45+.55*day));
-    sky(air.zenith.value,0x11224d,0x188ad1,0x6866a7,0x405e7a);
-    sky(air.mist.value,0x43538a,0xc0e5ec,0xffb481,0x8cabbc);
+    sky(air.zenith.value,0x11224d,0x0875bf,0x6866a7,0x405e7a);
+    sky(air.mist.value,0x43538a,0xb5e1eb,0xffb481,0x8cabbc);
     sky(air.cloud.value,0x526397,0xfffbed,0xffd1ae,0x97aab5);
     sky(air.gold.value,0x364a72,0xfff6cf,0xff9444,0x808080);
     this.sky.position.copy(cam.position);

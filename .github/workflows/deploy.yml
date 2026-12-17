@@ -39,6 +39,12 @@ jobs:
       - name: Build
         run: BUILD_HASH="${GITHUB_SHA::7}" npm run build
 
+      - name: Test and build the standalone 3D adventure
+        run: |
+          npm --prefix adventure test
+          npm --prefix adventure run build
+          cp -R adventure/dist dist/3d
+
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
