@@ -1,0 +1,12 @@
+{
+  "name":"vooo-archipelago",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "dev":"vite --host 127.0.0.1 --port 5183",
+    "build":"tsc --noEmit && vite build",
+    "preview":"vite preview --port 4183",
+    "test":"vitest run",
+    "qa":"node tools/gallery.mjs"
+  }
+}

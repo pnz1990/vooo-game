@@ -1,0 +1,54 @@
+import {chromium} from '@playwright/test';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+
+const out=resolve(process.env.OUT??'test-results/gallery');
+await mkdir(out,{recursive:true});
+const size=Number(process.env.WIDTH||960);
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--enable-gpu','--enable-unsafe-webgpu']});
+const errors=[];
+try {
+  const page=await browser.newPage({viewport:{width:size,height:Math.round(size*9/16)},
+    ...(process.env.VIDEO?{recordVideo:{dir:out,size:{width:size,height:Math.round(size*9/16)}}}:{})});
+  page.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,2500));if(m.type()==='error')errors.push(m.text())});
+  page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+  const gpu=await page.evaluate(()=>{
+    const gl=document.createElement('canvas').getContext('webgl2');
+    return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL)
+  });
+  console.log(gpu);
+  if(process.argv[2]!=='probe'){
+    await page.goto((process.env.URL||'http://127.0.0.1:5183/')+'?qa');
+    await page.waitForFunction(()=>window.qa,{},{timeout:45000});
+    const shots=process.argv.slice(2);
+    const names=shots.length?shots:['title','berry','hero','water','dive',...Array.from({length:10},(_,i)=>'island'+i),'night','storm','sunset'];
+    const stats={gpu};
+    for(const name of names){
+      if(name==='play'){
+        const {play}=await import('./play.mjs');await play(page,out);continue;
+      }
+      const result=await page.evaluate(name=>window.qa.shot(name),name);
+      console.log(name,JSON.stringify(result));
+      stats[name]=result;
+      await page.screenshot({path:out+'/'+name+'.png'});
+    }
+    await writeFile(out+'/report.json',JSON.stringify(stats,null,2));
+    if(names.length>1&&!names.includes('play')){
+      const images=await Promise.all(names.map(async name=>[name,(await readFile(out+'/'+name+'.png')).toString('base64')]));
+      const sheet=await page.evaluate(async images=>{
+        const c=document.createElement('canvas');c.width=1200;c.height=249*Math.ceil(images.length/3);
+        const ctx=c.getContext('2d');ctx.fillStyle='#102633';ctx.fillRect(0,0,c.width,c.height);
+        ctx.fillStyle='white';ctx.font='14px sans-serif';
+        for(const [i,[name,b64]] of images.entries()){
+          const img=new Image();img.src='data:image/png;base64,'+b64;await img.decode();
+          const x=i%3*400,y=Math.floor(i/3)*249;
+          ctx.drawImage(img,x,y,400,225);ctx.fillText(name,x+10,y+242)
+        }
+        return c.toDataURL().split(',')[1]
+      },images);
+      await writeFile(out+'/sheet.png',Buffer.from(sheet,'base64'));
+    }
+  }
+  await page.close();
+  if(errors.length)throw new Error(errors[0])
+}finally{await browser.close()}
