@@ -1,0 +1,24 @@
+{
+  "name": "vooo-berry-graphics",
+  "version": "0.1.0",
+  "description": "A code-grown lakeside study for Vooo and Pip",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5191",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4191",
+    "test": "vitest run",
+    "audit:original": "node tools/original.mjs"
+  },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "@types/node": "26.6.11",
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "prettier": "3.10.2"
+  }
+}
