@@ -22,10 +22,11 @@ export function mesh(parent:Parent,geo:T.BufferGeometry,c:Paint,x=0,y=0,z=0){
   const m=new T.Mesh(geo,paint(c));m.position.set(x,y,z);parent.add(m);
   m.castShadow=m.receiveShadow=true;return m
 }
-const sphere=new T.SphereGeometry(1,20,14), small=new T.SphereGeometry(1,10,7);
+const sphere=new T.SphereGeometry(1,20,14), small=new T.SphereGeometry(1,10,7),bead=new T.SphereGeometry(1,8,5);
 const cube=new T.BoxGeometry(),crystal=new T.OctahedronGeometry(1);
 export function oval(p:Parent,c:Paint,x:number,y:number,z:number,w:number,h=w,d=w,low=false){
-  const m=mesh(p,low?small:sphere,c,x,y,z);m.scale.set(w,h,d);return m
+  const size=Math.max(w,h,d);
+  const m=mesh(p,size<.071?bead:low||size<.156?small:sphere,c,x,y,z);m.scale.set(w,h,d);return m
 }
 export function gem(p:Parent,c:Paint,x:number,y:number,z:number,w:number,h=w,d=w){
   const m=mesh(p,crystal,c,x,y,z);m.scale.set(w,h,d);return m

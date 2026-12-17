@@ -1,3 +1,4 @@
+import {seaGrid} from './lod';
 import * as T from 'three';
 import {air,common} from './light';
 import {ground,clamp} from './land';
@@ -21,6 +22,7 @@ void main(){
   swell(p,vec2(1.24,.51),.045,-2.6);
   float d=length(p.xz-player.xz);
   p.y+=sin(d*8.-clock*6.)*.065*exp(-d*.88)*exp(-abs(player.y+.5));
+  p.y*=1.-smoothstep(40.,132.,length(p.xz-player.xz));
   world=p;
   reflection=mirrorMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -61,12 +63,12 @@ void main(){
   vec3 color=mix(sea,sky,.13+.78*fresnel)+glint;
   float pattern=fb(p*.68+flow*.5);
   float foam=1.-smoothstep(.03,.32,depth-.21*pattern);
-  foam+=.7*smoothstep(.84,.99,cos(depth*6.-clock*1.9+pattern*6.))*smoothstep(1.7,.25,depth)*pattern;
+  foam+=.7*smoothstep(.84,.99,cos(depth*6.-clock*1.9+pattern*6.))*(1.-smoothstep(.25,1.7,depth))*pattern;
   foam+=smoothstep(.72,.9,pattern+world.y*.37)*.6;
   if(distance(player.xz,p)<12.)for(int i=0;i<8;i++){
     float age=clock-wake[i].z;
     float delta=abs(length(p-wake[i].xy)-.26-age*1.26);
-    foam+=max(.0,1.-age*.63)*smoothstep(.1,.019,delta)*(.4+pattern);
+    foam+=max(.0,1.-age*.63)*(1.-smoothstep(.019,.1,delta))*(.4+pattern);
   }
   color=mix(color,vec3(.87,1.,.99)*(.46+.54*day),clamp(foam,0.,1.));
   color=mix(color,mist,1.-exp(-pow(d*.0067,1.55)));
@@ -85,7 +87,7 @@ export class Ocean{
   uniforms={...air,bottomMap:{value:this.terrain},mirror:{value:this.buffer.texture},
     reflectScene:{value:0},mirrorMatrix:{value:new T.Matrix4()},origin:{value:new T.Vector2(999,999)},
     wake:{value:Array.from({length:8},()=>vector(0,0,-10))}};
-  water=new T.Mesh(new T.PlaneGeometry(500,500,250,250).rotateX(-Math.PI/2),
+  water=new T.Mesh(seaGrid(),
     new T.ShaderMaterial({uniforms:this.uniforms,vertexShader:vertex,fragmentShader:fragment,
       transparent:true,side:T.DoubleSide,forceSinglePass:true,depthWrite:false}));
   lastWake=-10;
@@ -103,7 +105,7 @@ export class Ocean{
         data[j*384+i]=Math.round(255*clamp((ground(o.x-191.5+i,o.y-191.5+j)+24)/80));
       this.terrain.needsUpdate=true;
     }
-    this.water.position.set(2*Math.round(pos.x*.5),0,2*Math.round(pos.z*.5));
+    this.water.position.set(Math.round(pos.x*1.75)/1.75,0,Math.round(pos.z*1.75)/1.75);
     if(t-this.lastWake>.25&&Math.abs(pos.y+.53)<1.1){
       this.lastWake=t;this.uniforms.wake.value[this.index++%8].set(pos.x,pos.z,t)
     }

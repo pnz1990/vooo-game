@@ -112,7 +112,7 @@ export const bramble=at(sites[0],-6,38);
 export const gift=at(sites[0],-.8,28);
 export const seal=(s:Site)=>at(s,0,-21);
 export const valve=(s:Site,i:number)=>at(s,(i?1:-1)*8,-34);
-export const portal=(s:Site)=>at(s,5,-41);
+export const portal=(s:Site)=>at(s,s.id===6?0:5,-41);
 export const route=(s:Site,i:number)=>{
   const a=i*tau/14;
   return at(s,31*cos(a),31*sin(a))

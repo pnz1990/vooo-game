@@ -140,11 +140,11 @@ export class Light{
   lamp=new T.PointLight(0xffcf70,2,6,1.7);
   constructor(scene:T.Scene){
     scene.add(this.sky,this.sun,this.sun.target,this.hemi,this.lamp);
-    this.sky.renderOrder=-5;this.sky.frustumCulled=false;
+    this.sky.renderOrder=10000;this.sky.frustumCulled=false;
     this.sun.castShadow=true;
     Object.assign(this.sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:1,far:135});
     this.sun.shadow.camera.updateProjectionMatrix();
-    this.sun.shadow.mapSize.set(1536,1536);
+    this.sun.shadow.mapSize.set(1024,1024);
     this.sun.shadow.bias=-.00026;this.sun.shadow.normalBias=.036;this.sun.shadow.radius=2;
   }
   update(cam:T.Camera,pos:T.Vector3,t:number,hour:number,storm:number,cave:number,magic:number){

@@ -1,3 +1,4 @@
+import {resolutions} from './lod';
 import {puzzlePoint} from './places';
 import * as T from 'three';
 import {group,bake,mesh,solid,branch,vector,blade,tint,type XYZ} from './forms';
@@ -28,6 +29,7 @@ export function terrain(i:number,j:number){
     col.push(color.r,color.g,color.b)
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  geo.setIndex(resolutions[0]);geo.computeBoundingBox();geo.computeBoundingSphere();
   const m=new T.Mesh(geo,earth);m.receiveShadow=m.castShadow=true;return m
 }
 
@@ -182,6 +184,7 @@ export class Wilds{
   chunks:T.Mesh[]=[];
   islands:T.Group[]=[];
   fields=new Map<number,T.Mesh>();
+  cached=new Map<number,T.Mesh>();
   constructor(readonly root:T.Scene,space:Space){
     for(let j=-7;j<=6;j++)for(let i=-10;i<=6;i++){
       const m=terrain(i,j);root.add(m);this.chunks.push(m)
@@ -192,8 +195,12 @@ export class Wilds{
   }
   update(x:number,z:number,full=false,radius=30){
     for(const m of this.chunks){
-      const p=m.geometry.boundingSphere??(m.geometry.computeBoundingSphere(),m.geometry.boundingSphere!);
-      m.visible=hypot(p.center.x-x,p.center.z-z)<255
+      const p=m.geometry.boundingSphere!;
+      const d=hypot(p.center.x-x,p.center.z-z);
+      m.visible=d<255&&(d<67||m.geometry.boundingBox!.max.y>-9);
+      if(!m.visible)continue;
+      m.castShadow=d<88;
+      m.geometry.setIndex(resolutions[d<64?0:d<108?1:d<177?2:3])
     }
     this.islands.forEach((g,i)=>{g.visible=hypot(sites[i].x-x,sites[i].z-z)<151});
     const wanted=new Set<number>();
@@ -206,10 +213,14 @@ export class Wilds{
         if(!this.fields.has(key))patches.push({i,j,key,d})
       }
     for(const [key,m] of this.fields)if(!wanted.has(key)){
-      m.geometry.dispose();this.root.remove(m);this.fields.delete(key)
+      this.root.remove(m);this.fields.delete(key);this.cached.set(key,m);
+      if(this.cached.size>30){
+        const oldest=this.cached.keys().next().value!;
+        this.cached.get(oldest)!.geometry.dispose();this.cached.delete(oldest)
+      }
     }
     for(const {i,j,key} of patches.sort((a,b)=>a.d-b.d).slice(0,full?Infinity:1)){
-      const m=lawn(i,j);this.root.add(m);this.fields.set(key,m)
+      const m=this.cached.get(key)??lawn(i,j);this.cached.delete(key);this.root.add(m);this.fields.set(key,m)
     }
   }
 }

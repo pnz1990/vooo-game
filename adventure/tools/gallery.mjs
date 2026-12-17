@@ -3,8 +3,9 @@ import {chromium} from '@playwright/test';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
-const prod=process.argv[2]==='production';
-const server=process.env.URL?null:prod?await preview({preview:{host:'127.0.0.1',port:5186,strictPort:true}}):await createServer({server:{host:'127.0.0.1',port:5186,strictPort:true,hmr:false}});if(!prod)await server?.listen()
+const live=process.argv[2]==='live';
+const prod=live||process.argv[2]==='production';
+const server=process.env.URL||live?null:prod?await preview({preview:{host:'127.0.0.1',port:5186,strictPort:true}}):await createServer({server:{host:'127.0.0.1',port:5186,strictPort:true,hmr:false}});if(!prod)await server?.listen()
 const out=resolve(process.env.OUT??'test-results/gallery');
 await mkdir(out,{recursive:true});
 const size=Number(process.env.WIDTH||960);
@@ -21,8 +22,16 @@ try {
   });
   console.log(gpu);
   if(prod){
-    const url=process.env.URL||'http://127.0.0.1:5186/';
-    await page.goto(url);
+    const url=live?'https://pnz1990.github.io/vooo-game/3d/':process.env.URL||'http://127.0.0.1:5186/';
+    if(live){
+      const classic=await page.request.get('https://pnz1990.github.io/vooo-game/');
+      console.log('Classic',classic.status(),(await classic.text()).match(/<title>[^<]*/)?.[0])
+    }
+    page.on('response',r=>{if(r.status()>=400||r.url().endsWith('.js'))console.log(r.status(),r.url())});
+    const result=await page.goto(url,{timeout:45000});
+    if(!result.ok())throw Error('Page '+result.status());
+    console.log('New build',await page.title());
+    await page.setViewportSize({width:720,height:405});
     await page.waitForSelector('[data-act=begin]');
     await page.screenshot({path:out+'/live.png'});
     await page.locator('[data-act=begin]').click();
@@ -40,10 +49,13 @@ try {
   }else if(process.argv[2]!=='probe'){
     await page.goto((process.env.URL||'http://127.0.0.1:5186/')+'?qa');
     await page.waitForFunction(()=>window.qa,{},{timeout:45000});
-    const shots=process.argv.slice(2);
+    const shots=process.argv.slice(2).flatMap(s=>s==='cast'?
+      ['vooo','vooo-90','vooo-180','pip','bramble','melodica','boss0','boss1','boss2','boss3','boss4','boss5','boss7','boss8',
+        'strawberry','pod','zoomer','cherry','banana','grape','lolli','floss','mallo','crab','puffer','urchin','angler','shrimp','jelly'].map(k=>'asset-'+k):[s]);
     const names=shots.length?shots:['title','berry','hero','water','dive',...Array.from({length:10},(_,i)=>'island'+i),'night','storm','sunset'];
     const stats={gpu};
     for(const name of names){
+      if(name==="profile"){const {profile}=await import("./profile.mjs");await profile(page,out,gpu);continue}
       if(name==='play'){
         const {play}=await import('./play.mjs');await play(page,out);continue;
       }
@@ -53,7 +65,7 @@ try {
       await page.screenshot({path:out+'/'+name+'.png'});
     }
     await writeFile(out+'/report.json',JSON.stringify(stats,null,2));
-    if(names.length>1&&!names.includes('play')){
+    if(names.length>1&&!names.includes('play')&&!names.includes('profile')){
       const images=await Promise.all(names.map(async name=>[name,(await readFile(out+'/'+name+'.png')).toString('base64')]));
       const sheet=await page.evaluate(async images=>{
         const c=document.createElement('canvas');c.width=1200;c.height=249*Math.ceil(images.length/3);

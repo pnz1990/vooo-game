@@ -1,0 +1,40 @@
+{
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "width": 1920,
+  "height": 1080,
+  "tier": 1,
+  "first": 5771.700000047684,
+  "frames": 24,
+  "wall": {
+    "median": 1672.6000000238419,
+    "p95": 2493.899999976158,
+    "p99": 2559.600000023842,
+    "worst": 2568.7999999523163
+  },
+  "submit": {
+    "median": 4.899999976158142,
+    "p95": 8.800000071525574,
+    "p99": 9.399999976158142,
+    "worst": 12.100000023841858
+  },
+  "gpuTime": null,
+  "loadTime": 1233.6000000238419,
+  "calls": 215,
+  "tri": 865647,
+  "geo": 155,
+  "textures": 4,
+  "programs": 17,
+  "cost": {
+    "terrain": 180224,
+    "groves": 175796,
+    "lawns": 46315,
+    "buildings": 122248,
+    "ocean": 125000,
+    "total": 753383
+  },
+  "allocation": {
+    "unique": 1045,
+    "bytes": 65617376
+  },
+  "heap": 91700000
+}

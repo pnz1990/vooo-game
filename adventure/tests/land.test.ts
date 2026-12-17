@@ -25,3 +25,19 @@ test('push out of trunk across spatial cell boundary and shorten camera boom',()
   a.push(p,0);expect(p.x).toBeCloseTo(13.23);
   expect(a.ray({x:15,y:21,z:0},-1,0,0,6)).toBeLessThan(2.1)
 });
+
+import {resolutions} from '../src/lod';
+test('coarse terrain preserves full edge connectivity, area and winding',()=>{
+  const N=div+1;
+  for(const lod of resolutions){
+    const a=lod.array,edges=new Set<number>();let area=0;
+    for(let i=0;i<a.length;i+=3){
+      const b=a[i],c=a[i+1],d=a[i+2];
+      const twice=(d%N-b%N)*(Math.floor(c/N)-Math.floor(b/N))-(c%N-b%N)*(Math.floor(d/N)-Math.floor(b/N));
+      expect(twice).toBeGreaterThan(0);area+=twice;
+      edges.add(b);edges.add(c);edges.add(d)
+    }
+    expect(area).toBe(2*div*div);
+    for(let i=0;i<=div;i++)for(const v of [i,div*N+i,i*N,i*N+div])expect(edges.has(v)).toBe(true)
+  }
+})

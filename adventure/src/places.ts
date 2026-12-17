@@ -55,3 +55,28 @@ for(const s of sites){
   add('well',at(s,-29,22),'Wishing spring');
 }
 
+
+// Resolve authored collectibles against the same generated solids the camera tests.
+// A steep but visible hillside alone is not enough: leave room to stand next to the item.
+export function seatFinds(space:import('./collision').Space){
+  const clear=(x:number,z:number)=>{
+    const y=floorAt({x,z});
+    if(space.camera(x,y+.84,z))return false;
+    let approaches=0;
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,px=x+Math.sin(a)*.9,pz=z+Math.cos(a)*.9;
+      const h=floorAt({x:px,z:pz});
+      if(Math.abs(y-h)<.91&&!space.camera(px,y+.81,pz)&&!space.camera(px,h+.45,pz))approaches++
+    }
+    return approaches>=7
+  };
+  for(const p of places){
+    if(!['seed','well','gem'].includes(p.kind)||clear(p.x,p.z))continue;
+    for(let i=0;i<380;i++){
+      const r=.65*Math.sqrt(i+1),a=i*2.399963;
+      const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
+      if(!clear(x,z)||places.some(q=>q!==p&&(q.x-x)**2+(q.z-z)**2<4))continue;
+      p.x=x;p.z=z;p.y=floorAt(p);break
+    }
+  }
+}

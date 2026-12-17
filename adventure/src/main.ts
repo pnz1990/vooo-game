@@ -14,7 +14,7 @@ import {Follow} from './travel';
 import {Interface} from './interface';
 import {Controls} from './input';
 import {score} from './music';
-import {find,places} from './places';
+import {find,places,seatFinds} from './places';
 
 const qa=import.meta.env.DEV&&location.search.includes('qa');
 const canvas=document.querySelector('canvas')!;
@@ -23,6 +23,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,innerWidth/innerHeight,.055,800);
 camera.userData.canvas=canvas;
 const space=new Space(),light=new Light(scene),wilds=new Wilds(scene,space),ocean=new Ocean(scene),architecture=new Architecture(scene,space);
+seatFinds(space);
 const hero=new Hero(scene),shadow=contact(scene);
 const engine=new AudioEngine();
 function read(){try{return decode(localStorage.getItem(saveKey))}catch{return null}}
@@ -146,11 +147,16 @@ if(!qa)requestAnimationFrame(frame);
 
 if(import.meta.env.DEV&&qa){
   const loadTime=performance.now();
+  const lab=import('../tools/studio').then(({studio})=>studio(actors,game,hero,light,wilds,renderer,view.ui));
   controls.pauseOnBlur=false;
   function warp(p:Point,y=ground(p.x,p.z),yaw=0){game.warp(p,y,yaw);follow.update(.016,true)}
   function metrics(){return {loadTime,calls:renderer.info.render.calls,tri:renderer.info.render.triangles,geo:renderer.info.memory.geometries,
     textures:renderer.info.memory.textures,programs:renderer.info.programs?.length}}
   function shot(name:string){
+    if(name.startsWith('asset-')){
+      const [,key,degrees]=name.split('-');
+      return lab.then(show=>show(key,Number(degrees??0)*Math.PI/180))
+    }
     elapsed=3;weather='clear';quality(1);
     const index=Number(name.match(/\d+$/)?.[0]??0),s=sites[index];
     if(name==='title')title();
@@ -178,7 +184,7 @@ if(import.meta.env.DEV&&qa){
     render(.016,name==='hero');
     return metrics()
   }
-  Object.assign(window,{qa:{places,game,view,controls,follow,hero,actors,light,air,scene,engine,renderer,camera,shot,warp,render,metrics,act,quality,
+  Object.assign(window,{qa:{wilds,architecture,ocean,places,game,view,controls,follow,hero,actors,light,air,scene,engine,renderer,camera,shot,warp,render,metrics,act,quality,
     set:(hour:number,sky:Weather,time=3)=>{game.save.hour=hour;weather=sky;elapsed=time;full=true},
     run:(on:boolean)=>{if(on&&!running){previous=0;running=true;requestAnimationFrame(frame)}else running=on}}})
 }
