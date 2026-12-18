@@ -23,6 +23,7 @@ export const views:View[]=[
   {name:'trail',title:'Pilgrim road',family:'Terrain',hint:'Look for light through the roadside canopy.',eye:[3.19,9.79,-9.4],aim:[5.61,7.37,-18],fov:57},
   {name:'bilberry',title:'Mother tree',family:'Vegetation',hint:'Inspect the leaves against the low sun.',eye:[-1.534,12.426,-3.68],aim:[-2.012,12.503,-4.415],fov:54},
   {name:'pennants',title:'The wind marker',family:'Materials',hint:'Watch the wind cross cloth, leaves and water.',eye:[7.86,8.69,-28.87],aim:[10.08,7.67,-34.64],fov:42},
+  {name:'house',title:'Listening house',family:'Lighting',hint:'Visit the bell porch at dusk.',eye:[38.44,6.73,-66.05],aim:[44.22,5.881,-75.719],fov:43},
   {name:'water',title:'Open water',family:'Water',hint:'Click the lake to send out ripples.',eye:[-8,3.2,-48],aim:[-10,1.37,-116],fov:49},
   {name:'lilies',title:'The shallows',family:'Water',hint:'Look through the ripples to the lake bed.',eye:[-13.4,1.08,-17.41],aim:[-5.4,-2.47,-74.6],fov:51},
   {name:'dive',title:'Below the surface',family:'Water',hint:'Rise with E or dive with Q.',eye:[-12,-1.27,-28.3],aim:[-12.45,.21,-24.19],fov:76,settings:{hour:14.1}},

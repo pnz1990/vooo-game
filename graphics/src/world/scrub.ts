@@ -31,7 +31,7 @@ export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leave
    dummy.position.set(x,y+wide*.19,z)
    dummy.scale.set(wide*1.12,wide*r(.55,1.12),wide)
    dummy.updateMatrix()
-   sets[variant].push({tx:dummy.matrix.clone(),colour:leaf})
+   if(Math.hypot(x-44.4,z+75.74)>5.1)sets[variant].push({tx:dummy.matrix.clone(),colour:leaf})
  }
  for(const {center,rx,rz,density,flower,scale} of plateau){
    for(let i=0;i<density*3;i++){
@@ -68,6 +68,11 @@ export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leave
    const d=r(12,22)
    const c=pathAt(d)
    brush(r(c.lip-.152,c.x-c.half-.38),-d,r(.16,.377))
+ }
+ for(let j=0;j<75;j++){
+    const a=r(-1.4,2.62),x=44.53+4.74*Math.cos(a),z=-76.28-4.88*Math.sin(a)
+    if(z>-74.4&&x<44.28)continue
+    brush(x,z,r(.131,.69),.16)
  }
  sets.forEach((set,j)=>{
    const m=new T.InstancedMesh(geometry[j],sprays.colour,set.length)

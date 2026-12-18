@@ -103,7 +103,8 @@ export function grove(u:Fields,terrain:Solids){
     const d=r(11.,93.),a=pathAt(d)
     const x=a.x+(d<34?r(5.14,18.61):r(4.9,25.02))
     if(d>64&&Math.abs(x-44)<9.1)continue
-    note(x,-d,r(1.67,4.96),d>49?.21:.024)
+    const opening=d>15&&d<66?Math.max(0,d*.759+.99*Math.sin(d*4.1)+.79-x):0
+    note(x+opening,-d,r(1.67,4.96),d>49?.21:.024)
  }
  for(let j=0;j<45;j++){
     const x=r(-41.,34.),z=r(2.92,14.8)
@@ -111,8 +112,14 @@ export function grove(u:Fields,terrain:Solids){
  }
  note(8.765,-13.147,2.53)
  note(8.594,-13.6,2.11)
- note(8.803,-14.37,2.44)
+ note(9.076,-14.37,2.26)
  note(10.873,-30.46,2.811)
+ note(48.36,-82.71,7.71)
+ note(48.45,-78.33,3.51,1)
+ note(49.64,-77.38,2.79,1)
+ note(49.66,-78.98,3.47,1)
+ note(50.06,-78.15,5.97,1)
+ note(50.24,-79.16,6.57,1)
  for(let j=0;j<species.length;j++){
    const batch=batches[j]
    const branch=new T.InstancedMesh(species[j].wood,treeMat,batch.length)

@@ -110,7 +110,7 @@ function roadMargin(group:T.Group,u:Fields,terrain:Solids){
  const transform=new T.Object3D()
  const canPlant=(x:number,d:number,size:number,flower=false)=>{
     const y=terrain.top(x,-d,52,axis)
-    if(axis.y<.43||y<.4||y-ground(x,-d)>.24)return
+    if(axis.y<.43||y<.4||y-ground(x,-d)>.24||Math.hypot(x-44.4,d-75.74)<5.1)return
     transform.position.set(x,y-.027*size,-d)
     transform.quaternion.setFromUnitVectors(up,axis)
     transform.rotateY(r(0,TAU))

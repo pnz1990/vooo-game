@@ -65,7 +65,14 @@ export const stoneSurface=/*glsl*/`
    ao=A.x*(.79+.21*crust.r)*mix(1.,1.-.43*cleft,detail);
    base=mix(rock*mix(1.,roughness,detail),growth,sat(moss+lichen*detail))*mix(1.,.39,wet);
    n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble)*detail);
-   rim=.16;
+   float incidence=dot(outcrop,keyLight);
+   float warmPaint=smoothstep(.091,.41,incidence+.27*scumble.x);
+   float boulderSky=smoothstep(.34,.98,patchUV.y);
+   float chipLight=smoothstep(.407,.668,wide.r*.45+crust.a*.29+scumble.g*.35+.23);
+   float shaft=shadeAt(P+keyLight*.063,outcrop);
+   float splitPaint=mix(.18,1.,shaft)*warmPaint*boulderSky*(.63+.58*chipLight);
+   add+=day*gold*sunlight*vec3(.547,.237,.071)*splitPaint*(.78+.43*scumble.y);
+   rim=.17;
 `
 export function stone(u:Fields){
  if(!u.plates)u.plates={value:fracture()}

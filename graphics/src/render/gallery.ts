@@ -4,6 +4,7 @@ import {Lake} from './lake'
 import {Shades} from './shadow'
 import {waterfall} from '../world/falls'
 import {basin} from '../world/basin'
+import {lodge} from '../world/lodge'
 import {trail} from '../world/trail'
 import {elder} from '../world/elder'
 import {pasture} from '../world/field'
@@ -43,6 +44,7 @@ export class Gallery{
  grass=pasture(this.u,this.solids)
  bough=elder(this.u)
  way=trail(this.u,this.solids)
+ inn=lodge(this.u)
  falls=waterfall(this.u)
  focus=home.clone()
  meter:Meter
@@ -55,8 +57,8 @@ export class Gallery{
     renderer.info.autoReset=false
     this.meter=new Meter(renderer)
     this.meter.enabled=test
-    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way)
-    for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way])this.shades.register(obj)
+    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
+    for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
  }
@@ -86,7 +88,7 @@ export class Gallery{
    const {camera,focus}=this
    if(preset.name==='lake')focus.copy(home)
    else camera.getWorldDirection(focus).multiplyScalar(7).add(camera.position)
-   this.way.visible=this.bough.visible=this.grass.visible=this.pond.visible=this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
+   this.inn.visible=this.way.visible=this.bough.visible=this.grass.visible=this.pond.visible=this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
    this.terraces.visible=this.rocks.visible=this.falls.visible=preset.name!=='sky'
    this.lake.pulses.forEach(v=>v.set(0,0,0,0))
    this.lake.end=0
