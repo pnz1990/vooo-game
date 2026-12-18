@@ -430,28 +430,24 @@ test('?fps shows a live frame-rate readout for checking real devices; without it
   expect(errors).toEqual([]);
 });
 
-test('the title shows the painted vista from the concept art, at the size of the screen', async ({ page }) => {
+test('the title shows the 3D overlook from Berry Island, full screen, behind the menu', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
-  const v = await page.evaluate(() => {
-    const c = document.querySelector<HTMLCanvasElement>('.title .vista')!;
-    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let opaque = 0;
-    const colours = new Set<number>();
-    for (let i = 0; i < d.length; i += 4 * 997) {
-      if (d[i + 3] === 255) opaque++;
-      colours.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4));
-    }
-    return { w: c.width, h: c.height, cssW: innerWidth, opaque, samples: Math.ceil(d.length / (4 * 997)), colours: colours.size, visible: getComputedStyle(c).display !== 'none' };
+  const f = await page.evaluate(() => {
+    const el = document.querySelector<HTMLIFrameElement>('.title .scene')!;
+    const r = el.getBoundingClientRect();
+    return { src: el.getAttribute('src') ?? el.src, w: r.width, h: r.height, cssW: innerWidth, cssH: innerHeight, clicks: getComputedStyle(el).pointerEvents };
   });
-  expect(v.visible).toBe(true);
-  expect(v.w).toBeGreaterThanOrEqual(v.cssW);
-  expect(v.opaque / v.samples, 'covers the screen').toBeGreaterThan(0.99);
-  expect(v.colours, 'a painting, not a flat fill').toBeGreaterThan(60);
+  expect(f.src).toContain('graphics/?view=lake&embed');
+  expect(f.w).toBe(f.cssW);
+  expect(f.h).toBe(f.cssH);
+  expect(f.clicks, 'the menu stays clickable').toBe('none');
+  // the 2D painting waits as the fallback for browsers without WebGL 2
+  expect(await page.locator('.title .vista').isHidden()).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('the title and the epilogue are living paintings: they move while shown and stop when left', async ({ page }) => {
+test('the epilogue is a living painting: it moves while shown and stops when left', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
   const sample = (sel: string) =>
@@ -462,14 +458,6 @@ test('the title and the epilogue are living paintings: they move while shown and
       for (let i = 0; i < d.length; i += 4 * 211) h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0;
       return h;
     }, sel);
-  const a = await sample('.title .vista');
-  await page.waitForTimeout(700);
-  const b = await sample('.title .vista');
-  expect(a, 'the title moves').not.toBe(b);
-  // leaving the title stops its loop
-  await page.evaluate(() => (window.__VOOO__!.game as any).ui.show('map'));
-  const running = await page.evaluate(() => (window.__VOOO__!.game as any).ui.titleStage.running);
-  expect(running).toBe(false);
   // the epilogue paints and moves too
   await page.evaluate(() => (window.__VOOO__!.game as any).ui.showEnding(['The rift is closed.'], 'Thank you for playing'));
   await page.waitForTimeout(400);

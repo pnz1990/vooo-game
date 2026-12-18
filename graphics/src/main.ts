@@ -4,6 +4,9 @@ import {parseShot} from './controls'
 import {Studio} from './interface'
 
 const params=new URLSearchParams(location.search),test=params.has('qa')
+// ?embed: the scene alone, no studio and no camera controls (the 2D game's title screen frames
+// the overlook this way); tells the page around it once the first frame is drawn
+const embed=params.has('embed')
 const loading=document.getElementById('loading')!
 const canvas=document.querySelector<HTMLCanvasElement>('#view')!
 const message=(text:string)=>{loading.hidden=false;document.getElementById('message')!.textContent=text}
@@ -12,6 +15,27 @@ function boot(){
   const g=new Gallery(canvas,test)
   const shot=parseShot(params)
   g.open(shot.name!,shot)
+  if(embed){
+    document.body.classList.add('embed')
+    loading.style.visibility='hidden'
+    addEventListener('resize',()=>g.resize())
+    let previous=0,shown=false,held=false
+    document.addEventListener('visibilitychange',()=>{previous=0})
+    // the page around it holds the scene while it is out of sight
+    addEventListener('message',e=>{
+      if(e.source!==parent)return
+      if(e.data?.vooo==='hold'){held=true;previous=0}
+      if(e.data?.vooo==='run')held=false
+    })
+    g.renderer.setAnimationLoop(ms=>{
+      if(document.hidden||held)return
+      g.time+=previous?Math.min(.08,(ms-previous)/1000):0
+      previous=ms
+      g.draw()
+      if(!shown){shown=true;loading.hidden=true;parent.postMessage({vooo:'scene-ready'},'*')}
+    })
+    return
+  }
   const look=new Look(g)
   if(test){
     loading.hidden=true
@@ -39,6 +63,7 @@ function boot(){
 canvas.addEventListener('webglcontextlost',()=>message('Graphics paused. Waiting for the browser to recover…'))
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
 try{boot()}catch(e){
+  if(embed)parent.postMessage({vooo:'scene-failed'},'*')
   message('The lake needs WebGL 2 and hardware acceleration. Try a recent browser with graphics enabled.')
   throw e
 }

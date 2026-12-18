@@ -196,10 +196,28 @@ export class UI {
       </div>`;
     const logo = t.querySelector('.logo')!;
     logo.append(logoCanvas(900));
-    // the painted vista behind the title, from the concept painting (repainted when the size changes)
+    // behind the title: the overlook from the 3D Berry Island (graphics/, ?view=lake), Vooo on the
+    // bluff seen from behind, the waterfall running and the lake moving, looping while it shows.
+    // The old 2D painting only comes back where the 3D scene cannot run (no WebGL 2).
     this.vista = h('canvas', 'vista') as HTMLCanvasElement;
     this.vista.setAttribute('aria-hidden', 'true');
-    t.prepend(this.vista);
+    this.vista.hidden = true;
+    this.scene = document.createElement('iframe');
+    this.scene.className = 'scene';
+    this.scene.title = 'Vooo at the overlook on Berry Island';
+    this.scene.setAttribute('aria-hidden', 'true');
+    this.scene.tabIndex = -1;
+    window.addEventListener('message', (e) => {
+      if (e.source !== this.scene.contentWindow) return;
+      const said = (e.data as { vooo?: string } | null)?.vooo;
+      if (said === 'scene-ready') {
+        this.scene.classList.add('live');
+        this.holdScene(this.current !== 'title');
+      } else if (said === 'scene-failed') this.fallBackToPainting();
+    });
+    this.scene.addEventListener('error', () => this.fallBackToPainting());
+    this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
+    t.prepend(this.vista, this.scene);
     window.addEventListener('resize', () => {
       clearTimeout(this.vistaTimer);
       this.vistaTimer = window.setTimeout(() => {
@@ -428,11 +446,26 @@ export class UI {
   private vistaTimer = 0;
 
   private titleStage: TitleStage | null = null;
+  private scene!: HTMLIFrameElement;
+  private painted = false;
+
+  /** Pause the 3D overlook while the title is out of sight, and run it again when it returns. */
+  private holdScene(hold: boolean): void {
+    this.scene?.contentWindow?.postMessage({ vooo: hold ? 'hold' : 'run' }, '*');
+  }
+
+  private fallBackToPainting(): void {
+    if (this.painted) return;
+    this.painted = true;
+    this.scene.remove();
+    this.vista.hidden = false;
+    this.paintVista();
+  }
   private endingStage: TitleStage | null = null;
 
   /** Run the living title painting while the title shows (its layers repaint when the size changes). */
   private paintVista(): void {
-    if (this.current !== 'title') return;
+    if (this.current !== 'title' || !this.painted) return;
     // (decoration: a failure here must never stop the game from starting)
     try {
       this.titleStage ??= new TitleStage(this.vista, 'title');
@@ -447,6 +480,7 @@ export class UI {
     this.current = id;
     if (id === 'title') this.paintVista();
     else this.titleStage?.stop();
+    this.holdScene(id !== 'title');
     if (id !== 'ending') this.endingStage?.stop();
     const el = this.screens.get(id);
     if (el && id === 'map') {

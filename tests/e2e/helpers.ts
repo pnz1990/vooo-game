@@ -25,6 +25,9 @@ export async function boot(page: Page, opts: { clearSave?: boolean } = {}): Prom
       }
     });
   }
+  // the title's 3D overlook (graphics/) is a separate WebGL app: stub it so software-rendered test
+  // browsers spend their time on the game
+  await page.route('**/graphics/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>overlook</title>' }));
   await page.goto('/');
   await page.waitForFunction(() => !!window.__VOOO__);
   await expect(page.locator('[data-screen=title]')).toBeVisible();
