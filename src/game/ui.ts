@@ -217,15 +217,9 @@ export class UI {
     });
     this.scene.addEventListener('error', () => this.fallBackToPainting());
     this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
-    // while the 3D scene starts up the title opens on the lake at sundown, drawn in CSS (sky, sun,
-    // ridges, water) with bilberries bobbing over 'Growing the lakeshore…'; never the map behind it.
-    // The live scene fades in over it once it has drawn its first frame.
-    this.poster = h(
-      'div',
-      'poster',
-      `<div class="p-sun"></div><div class="p-ridge far"></div><div class="p-ridge near"></div><div class="p-lake"></div>` +
-        `<div class="p-wait" role="status"><span class="p-berries"><i></i><i></i><i></i></span>Growing the lakeshore…</div>`,
-    );
+    // while the 3D scene starts up the title sits on a sunset gradient with a spinning loader
+    // (never the map behind it); the live scene fades in over it once it has drawn its first frame
+    this.poster = h('div', 'poster', `<div class="p-wait" role="status" aria-label="Loading"><span class="p-spin"></span></div>`);
     t.classList.add('overlook');
     t.prepend(this.vista, this.poster, this.scene);
     window.addEventListener('resize', () => {
