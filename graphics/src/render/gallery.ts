@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Room} from '../cast/room'
 import {Visibility} from './visibility'
 import {Lake} from './lake'
-import {Shades} from './shadow'
+import {Shades,LIVE} from './shadow'
 import {waterfall} from '../world/falls'
 import {basin} from '../world/basin'
 import {lodge} from '../world/lodge'
@@ -61,6 +61,7 @@ export class Gallery{
     this.meter.enabled=test
     this.scene.add(this.room.group,this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
     for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
+    this.shades.register(this.room.hero.node,LIVE)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
  }
@@ -106,6 +107,8 @@ export class Gallery{
    renderer.info.reset()
    meter.start()
    setLight(u,state,t)
+   if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
+   if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
    meter.begin('shadows')
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()

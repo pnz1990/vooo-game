@@ -59,6 +59,16 @@ export function pasture(u:Fields,solids:Solids){
        starflower(heads,stems,root,r,h+.044,r(.652,1.11)*size,pink)
     }
  }
+ // Fresh blades from last season's flattened spot around the boots.
+ const seed=rng(46993)
+ for(let i=0;i<67;i++){
+    const x=home.x+seed(-.42,.268),z=home.z+seed(.072,.526)
+    const y=ground(x,z)
+    const base=plantOrigin(x,z,y,.035)
+    const colour=seed(.18,.692)
+    const height=seed(.095,.207)+.065*smooth(.186,.415,Math.abs(x-home.x))
+    tuft(mass,base,seed,height,Math.ceil(seed(6,11)),colour,true)
+ }
  const grass=mass.mesh(m,'Bent fescue')
  const stalks=stems.mesh(m,'Daisy stems')
  const stars=heads.mesh(petals,'Field stars')

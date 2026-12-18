@@ -47,7 +47,7 @@ export class Shades{
  near=new Cascade(1536,33,STILL)
  sunlit=new Cascade(1536,14,STILL)
  through=new V()
- actors=new Cascade(1024,13,LIVE)
+ actors=new Cascade(1024,4.5,LIVE)
  mid=new V(7,9,-85)
  dynamic=false
  materials=new Map<T.Mesh,T.Material|T.Material[]>()
@@ -78,7 +78,7 @@ export class Shades{
    this.through.copy(this.u.sun.value)
    this.through.y=Math.max(.111,this.through.y)
    const s=this.sunlit.update(this.through.normalize(),focus,!this.dynamic)
-   const a=this.hasMotion&&this.actors.update(key,focus,false)
+   const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
    if(!w&&!n&&!s&&!a)return
    scene.traverse(o=>{
      if(!(o instanceof T.Mesh)||!(o.layers.isEnabled(STILL)||o.layers.isEnabled(LIVE)))return
@@ -86,7 +86,7 @@ export class Shades{
    })
    for(const [enabled,c] of [[w,this.wide],[n,this.near],[s,this.sunlit],[a,this.actors]] as const){
      if(!enabled)continue
-     visibility.select(c.camera)
+     if(c!==this.actors)visibility.select(c.camera)
      renderer.setRenderTarget(c.target)
      renderer.render(scene,c.camera)
    }
@@ -125,7 +125,7 @@ float shadeAt(vec3 p,vec3 n){
   if(farCoverage>.001 && nearCoverage<.999)v=mix(1.,pcf(wideMap,co,1.04/2048.),farCoverage);
   if(nearCoverage>.001)v=mix(v,pcf(nearbyMap,ci,1.27/1536.),nearCoverage);
   if(actorShade>.5){
-    vec3 ch=(actorsView*vec4(p+n*.009+keyLight*.009,1.)).xyz*.5+.5;
+    vec3 ch=(actorsView*vec4(p+n*.0037+keyLight*.0048,1.)).xyz*.5+.5;
     float m=smoothstep(.01,.15,.5-max(abs(ch.x-.5),abs(ch.y-.5)));
     if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/1024.),m));
   }

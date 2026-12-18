@@ -8,7 +8,7 @@ import {globals,type Fields} from '../render/field'
 // inlays, hair and instrument all share this lighting convention.
 export const figure=/*glsl*/`
 uniform float display;
-vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,float spice) {
+vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,float spice,float softShadow) {
  vec3 toEye=normalize(cameraPosition-p);
  vec3 key=normalize(mix(keyLight,vec3(-.54,.73,.51),display));
  vec3 rimDir=normalize(mix(sun,vec3(.82,.43,-.5),display));
@@ -16,27 +16,31 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float f=sat(dot(toEye,n));
  float opening=sat(.503+.497*n.y);
  float occ=mix(1.,sat(occlusion),ambientOcclusion);
- float visibility=shadeAt(p+n*.001,n);
- float light=smoothstep(.022-wrap,.123-wrap,lambert)*(.247+.753*visibility);
+ float visibility=mix(shadeAt(p+n*.001,n),.93,softShadow*display);
+ float light=smoothstep(.029-wrap,.126-wrap,lambert)*(.352+.648*visibility);
  float bounce=smoothstep(.24,.82,opening);
  float hot=light*smoothstep(.63,.87,lambert);
- float sky=indirect*(.412+.338*bounce);
+ float sky=indirect*(.395+.325*bounce);
  float sunThrough=underLeaf(p,n);
  vec3 daylight=mix(vec3(.27,.36,.66),vec3(1.),day);
  vec3 warm=mix(vec3(1.026,.973,.913),vec3(1.31,.878,.56),gold);
  float direct=sunlight*(1.-wetness*.7);
- vec3 ambient=mix(vec3(.787,.873,1.096),vec3(.977,.814,.821),spice)*sky;
+ vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
  vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192;
  vec3 colour=base*band*daylight*occ;
- colour+=vec3(.013,.016,.031)*ambient*daylight*occ;
+ colour+=vec3(.011,.013,.021)*ambient*daylight*occ;
  float towards=sat(dot(-toEye,rimDir));
  float rimFace=dot(n,rimDir);
- float border=1.-smoothstep(.016,edgeWidth+.015,f);
+ float border=1.-smoothstep(.029,edgeWidth+.059,f);
  float terminator=smoothstep(-.21,.046,rimFace);
  float rim=sat(border*terminator);
- float glancing=smoothstep(-.13,.19,rimFace)*smoothstep(.49,.95,towards);
+ float glancing=smoothstep(-.086,.167,rimFace)*smoothstep(.49,.95,towards);
  vec3 honey=mix(vec3(1.,.906,.671),vec3(1.27,.661,.219),gold);
- colour+=honey*day*direct*(.336+.664*sunThrough)*occ*(rim*(.166+.977*towards)+glancing*(.25+.36*spice));
+ // Diffuse edge colour follows the weave or the skin. Very fine fittings
+ // such as key bevels do not turn into a dotted line at game scale.
+ float wool=smoothstep(.144,.309,edgeWidth);
+ float pigment=.051+.284*wool+.073*spice;
+ colour+=honey*day*direct*(.39+.61*sunThrough)*occ*pigment*(rim*(.322+.401*towards)+glancing*(.294+.716*spice));
  return max(vec3(0.),colour);
 }
 `
@@ -48,11 +52,12 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
    if(isMirror*P.y<-.054)discard;
    vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
    vec3 base=C;
-   float ao=A.x,wrap=.06,rim=.27,spice=.08;
+   float ao=A.x,wrap=.06,rim=.27,spice=.08,softShadow=.0;
    vec3 add=vec3(0.);
    ${paint}
-   vec3 colour=cel(base,n,P,ao,wrap,rim,spice)+add;
-   gl_FragColor=vec4(mix(air(colour,P),colour,display),.72);
+   vec3 colour=cel(base,n,P,ao,wrap,rim,spice,softShadow)+add;
+   // Reserve a band in alpha for the depth-resolved transmission pass.
+   gl_FragColor=vec4(mix(air(colour,P),colour,display),.65+.151*underLeaf(P,n));
  }`
  return new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,side:T.DoubleSide,uniforms:{...u,...extra}})
 }

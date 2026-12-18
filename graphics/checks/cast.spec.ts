@@ -24,3 +24,40 @@ it('section surface wraps the first vertex without a normal discontinuity',()=>{
     expect(dot).toBeGreaterThan(0)
  }
 })
+
+import {Vooo} from '../src/cast/vooo'
+import {Mesh} from 'three'
+
+it('weights the coat, limbs and harness to the same skeleton',()=>{
+ const {rig}=new Vooo({wind:{value:.5}})
+ expect(rig.bones.length).toBe(16)
+ expect(rig.meshes.length).toBeGreaterThan(10)
+ for(const mesh of rig.meshes){
+    expect(mesh.skeleton).toBe(rig.skeleton)
+    const {skinWeight,skinIndex}=mesh.geometry.attributes
+    let maxError=0,maxJoint=0
+    for(let i=0;i<skinWeight.count;i++){
+       const sum=skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i)
+       maxError=Math.max(maxError,Math.abs(sum-1))
+       maxJoint=Math.max(maxJoint,skinIndex.getX(i),skinIndex.getY(i))
+    }
+    expect(maxError).toBeLessThan(1.e-6)
+    expect(maxJoint).toBeLessThan(rig.bones.length)
+ }
+})
+
+it('resets the cloth simulation and blinks without a camera dependency',()=>{
+ const hero=new Vooo({wind:{value:.52}})
+ const tail=hero.node.getObjectByName('First Song scarf') as Mesh
+ const data=()=>Array.from(tail.geometry.attributes.position.array)
+ hero.idle(1.8,true)
+ expect(hero.face.blink.value).toBe(0)
+ hero.idle(2.1,true)
+ expect(hero.face.blink.value).toBe(1)
+ const afterCut=data()
+ for(let i=0;i<12;i++)hero.animate(1.88+i/60,3.7,-1,.75)
+ expect(data()).not.toEqual(afterCut)
+ hero.scarf.reset()
+ hero.idle(2.1,true)
+ expect(data()).toEqual(afterCut)
+})

@@ -186,12 +186,37 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     colour=mix(colour,vec3(.693,.94,.987)*mix(.085,1.,day)*(.49+.51*shadowing),sat(foam*crest));
     return air(colour,p);
  }
+ // Thin warm light along the exposed silhouette, filtered in the
+ // direction of the sun. Test actual disocclusion behind the surface,
+ // so the keys and folds on the figure do not produce bright contours.
+ float reveal(vec2 offset,float d){
+    float z=viewDepth(texture(sceneZ,tex+offset).r);
+    return smoothstep(.192,.471,z-d);
+ }
+ vec3 backlight(vec3 dir,float d,float mask){
+    if(mask<.649||mask>.803||d>18.||day<.01)return vec3(0.);
+    float through=sat((mask-.65)*6.63);
+    float face=smoothstep(.48,.96,dot(dir,sun));
+    vec2 disk=vec2(dot(eyeAxes[0].xyz,sun-dir),dot(eyeAxes[1].xyz,sun-dir));
+    vec2 source=normalize(disk+vec2(.0,.307));
+    vec2 crosswise=vec2(-source.y,source.x);
+    vec2 scalePx=pixel*clamp(.0061/(pixel.y*d),.84,4.);
+    vec2 a=scalePx*source,b=scalePx*crosswise;
+    float edge=.46*reveal(a,d)+.21*reveal(1.77*a,d);
+    edge+=.31*reveal(a*.68+b*.93,d)+.31*reveal(a*.68-b*.93,d);
+    edge+=.23*reveal(-a*.31+1.02*b,d)+.23*reveal(-a*.31-1.02*b,d);
+    edge+=.136*(reveal(b*1.77,d)+reveal(-b*1.77,d));
+    edge+=.164*reveal(1.81*a+1.94*b,d)+.164*reveal(1.81*a-1.94*b,d);
+    vec3 honey=mix(vec3(1.,.911,.727),vec3(1.57,.701,.153),gold);
+    return honey*day*sunlight*(1.-.813*wetness)*face*(.336+.664*through)*edge;
+ }
  void main(){
     vec3 ray=(invProjection*vec4(tex*2.-1.,1.,1.)).xyz;
     vec3 direction=normalize(mat3(eyeAxes)*ray);
     float toObject=viewDepth(texture(sceneZ,tex).r)*length(ray);
     vec4 matte=texture(sceneColour,tex);
     vec3 behind=matte.rgb*mix(shadeCavities(ray*(toObject/length(ray))),1.,matte.a);
+    behind+=backlight(direction,toObject/length(ray),matte.a);
     float signY=direction.y>0.?1.:-1.;
     float denom=signY*max(abs(direction.y),.00016);
     float along=-cameraPosition.y/denom;

@@ -199,7 +199,7 @@ function boulders(b:Rocks){
    if(w>.32)obstructions.push({x,z,radius:Math.min(w,d)*.91,bottom:y-h,top:y+h})
  }
  const p=pipPerch
- b.add(p.x,p.y-.292,p.z,.608,.295,.378,{moss:.38,yaw:-.11,size:19,tilt:.014,shape:.69,color:limestone})
+ b.add(p.x+.058,p.y-.289,p.z,.551,.295,.378,{moss:.38,yaw:-.11,size:19,tilt:.014,shape:.69,color:limestone})
  stoneAt(-2.61,-4.93,.743,.622,.51,.67)
  stoneAt(-2.38,-4.72,.53,.343,.46,.46)
  stoneAt(-.41,-3.48,.157,.123,.142)
