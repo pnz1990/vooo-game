@@ -1,0 +1,70 @@
+// Bearings use metres east and north of the camera at Grandmother's bluff.
+// Three's forward axis faces north (-Z). Keep that conversion in one place.
+export type Point = readonly [east:number, north:number]
+export type Road = readonly Point[]
+export interface Section {
+ name:string
+ mark:Point
+ label:Point
+ route:Road
+ branches:readonly Road[]
+ blurb:string
+}
+export const titles=['Sunrise Meadow','Hollow Hill','Strawberry Fields','The Old Canopy','The Waterfall Cliff','The Windy Highlands','The Royal Garden'] as const
+export const areas:Section[]=[
+ {
+   name:titles[0],mark:[0,4],label:[-14,13],
+   route:[[-1.29,4.2],[2.49,5.5],[5.55,11.5],[5.92,17.5],[8.74,23.4],[12.3,28],[16.61,34],[22.72,41]],
+   branches:[[[10,25],[15.8,25.2],[19.28,29],[19,34],[21,39]]],
+   blurb:'Leave Bramble’s tree. Cross the split meadow and follow the pennants to the first lantern.'
+ },
+ {
+   name:titles[1],mark:[34.5,51],label:[10,42],
+   route:[[22.72,41],[24.7,44.5],[29.2,47.2],[35.6,51],[36.25,57.5],[35,63.2],[39.4,69]],
+   branches:[[[29.2,47.2],[27.5,50.4],[30.3,56],[33.6,59.4]],[[35.6,51],[39.7,53.6],[41.3,58.8],[36.25,57.5]]],
+   blurb:'Take up the Acorn Shield. Look above the hill for the switch that opens the vault below.'
+ },
+ {
+   name:titles[2],mark:[62,64.5],label:[72,48],
+   route:[[39.4,69],[43.8,71.2],[51.2,67.5],[61,63],[69,65.5],[76.3,73.5],[85.8,78.5]],
+   branches:[[[47,69],[53.9,73.4],[65.6,75.4],[74.7,79.4],[85.8,78.5]]],
+   blurb:'Find Bramble’s blue melodica. Jump the streams below or take the high road over the fruit.'
+ },
+ {
+   name:titles[3],mark:[99.3,94.4],label:[93,118],
+   route:[[85.8,78.5],[89.3,84.2],[94.5,88.6],[99.6,95],[96.9,103.3],[88.1,107.2],[79.9,103.4]],
+   branches:[[[89.3,84.2],[85.9,90.6],[84.3,99.8],[89,102],[95.5,97.9],[92,93]]],
+   blurb:'The Echo Tablet keeps the Song of Sprouting. Listen, play, then look for a path among the branches.'
+ },
+ {
+   name:titles[4],mark:[51.5,115.9],label:[36,96],
+   route:[[79.9,103.4],[71.5,99.3],[60.8,99.6],[52.9,104.1],[53.3,111.8],[55.9,119.35],[50.6,122],[45.2,124.2]],
+   branches:[[[71.5,99.3],[67.2,93.6],[62.8,92.7],[56.6,98.9],[52.9,104.1]]],
+   blurb:'Wake the sleeping flower on the cliff. Ride the rising wind up beside the falls.'
+ },
+ {
+   name:titles[5],mark:[16,144],label:[34,157],
+   route:[[45.2,124.2],[39.1,132.8],[31,137.7],[21.1,141.2],[13.5,145.5],[5,145.6],[-4.9,141.3],[-8.8,133]],
+   branches:[[[5,145.6],[4.2,152.2],[-3,153],[-4.9,141.3]],[[5,145.6],[1,138.9],[-5.1,137.2],[-8.8,133]]],
+   blurb:'Cross the wind gap. The Garden Gate listens for two seals, one high and one low.'
+ },
+ {
+   name:titles[6],mark:[1.3,88.8],label:[-16,72],
+   route:[[-8.8,133],[-13.5,126],[-12.5,118],[-4.7,111.3],[-1.1,103.4],[1.3,88.8]],
+   branches:[],
+   blurb:'Play the song at the final seal and help Jan remember why he grew so tall.'
+ }
+]
+export const stars:Point[]=[[33.6,59.4],[92,93],[-3,153]]
+export const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+export function closest(road:Road,x:number,n:number){
+ let best=Infinity
+ for(let i=1;i<road.length;i++){
+    const a=road[i-1],b=road[i],dx=b[0]-a[0],dn=b[1]-a[1]
+    const u=x-a[0],v=n-a[1]
+    const t=Math.max(0,Math.min(1,(u*dx+v*dn)/Math.max(.00001,dx*dx+dn*dn)))
+    const d=(u-t*dx)**2+(v-t*dn)**2
+    if(d<best)best=d
+ }
+ return Math.sqrt(best)
+}

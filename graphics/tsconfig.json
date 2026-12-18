@@ -15,5 +15,5 @@
     "types": ["vite/client", "node"],
     "noEmit": true
   },
-  "include": ["src", "checks", "vite.config.ts"]
+  "include": ["src", "berry", "checks", "vite.config.ts"]
 }

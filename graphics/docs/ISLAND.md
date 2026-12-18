@@ -1,0 +1,41 @@
+# Berry Island • The road around the lake
+
+You can see where you’re going long before you can get there. Pip first looks across the water from Grandmother Bramble’s bluff. Later a flower carries you up the very waterfall you saw on arrival. The last descent turns back towards the bluff. Now you can see where you came from.
+
+![Seven sections around a single lake](../evidence/berry/route.jpg)
+
+The solid line shows the intended journey. Dotted lines mark detours, parallel routes and changes in elevation. The [field chart](../berry/ui/chart.ts) paints this from [world coordinates](../berry/game/route.ts). It is a traveller’s drawing, with exaggerated islets and ridges. The shoreline is schematic. North points along negative Z. The lake gives players a reference direction even when the road turns back on itself.
+
+## Reading the original
+
+I inspected [the built level](../../src/sim/levels/level1.ts) and [its musical additions](../../src/sim/levels/index.ts) at commit 6289a42. I replayed the [full 9,000-frame recording](../../tests/bot/tapes/level1.json) in the simulation through the goal, then looked at 20 frames of the browser game from the first rolling hill through the Heart Container. The playable layout includes the builder’s distance compression and the later placement of the chests, tablet and seal. The recorded run takes the roof of Hollow Hill and the forest floor. It passes the instrument chest. The tape can send the simulation a successful song input, so it is insufficient to verify a real player’s musical path.
+
+| Section | First replay frame | Gems on paths | Enemies | Purpose in the original |
+|---|---:|---:|---:|---|
+| Sunrise Meadow | 1 | 41 | 7 | Move, stomp, jump twice, bounce to the sky ledge |
+| Hollow Hill | 1,389 | 59 | 7 | Shield, pea pods, cloud switch, brazier, two webs, 20-gem chest, first Star Seed |
+| Strawberry Fields | 3,131 | 72 | 12 | Melodica by the lantern, two gaps, low patch and ridge road |
+| The Old Canopy | 4,436 | 61 | 9 | Echo Tablet, four branches, second seed, mushroom and 15-gem chest below |
+| The Waterfall Cliff | 5,480 | 37 | 2 | Wake the flower from a shelf, ride the wind, cross the river |
+| The Windy Highlands | 6,557 | 28 | 2 | Gust over a chasm, upper and lower seals, third seed, Garden Gate |
+| The Royal Garden | 7,573 | 25 | 4 | Descent, healing chest, song gate, Jan, Heart Container and goal |
+
+Counts describe the source. Jump reach, viewing distance and the time a child needs to spot a safe landing determine spacing in 3D. The island has its own progress and save data. Nothing here requires a previous save.
+
+## Route and play
+
+1. **Sunrise Meadow.** Bramble asks Vooo to find Jan, the giant who used to protect the smallest sprouts. Follow green gems along the bank. The first Strawbite has space on both sides to practise a stomp. A break in the meadow teaches the second jump. A red cap carries curious players to a heart above the path. Light the first lantern in sight of the blue banners.
+2. **Hollow Hill.** Open the Acorn Shield chest and turn a pea back at its pod. Circling up the hill reveals a flower and an island above it. The switch there has an effect in the cave below. Use the brazier to carry an ember through both webs, then enter the vault for the first Star Seed. The treasure detour is optional. A view over the house points the way forward.
+3. **Strawberry Fields.** Bramble’s blue 32-key melodica waits near the listening house. The equipment shown in the overlook study belongs to the later journey. The playable opening saves the instrument for this discovery. Low down, the two cuts in the field split up the patrols. High up, a mushroom leads onto the pickers’ ridge. The routes meet under one enormous crown.
+4. **The Old Canopy.** The tablet teaches [the Song of Sprouting](../../src/audio/compose/songs.ts). Its upward phrase echoes the three heights of the landscape. A high spiral of four boughs leads to the second Star Seed. The forest floor offers a chest and a quicker way out. The exit frames the base of the falls.
+5. **The Waterfall Cliff.** The flower is closed. Trace its light to a shelf, bounce up to the switch and watch the flower open. The climb beside the falling water is the first time the whole route is visible from above. A lantern at the rim keeps the next jump low risk.
+6. **The Windy Highlands.** Read the flags to cross a break in the ridge on a column of air. At the Garden Gate the player may take the seals in either order. One is on a cloud, with the third Star Seed, and one is tucked below the path. Both light up on the gate itself.
+7. **The Royal Garden.** Descend through terraces, rest at a lantern and find a healing chest. Play E G C · E G C · D B C at the seal. Jan telegraphs his leaps. Dodge, then bounce onto his crown three times. His fear recedes, the flowers open and he remembers what his size was for. Pick up the Heart Container and finish the island.
+
+## How to judge each release
+
+- Check movement with a keyboard, a pad and touch. Walk back through each open connection. Try to skip each closed crossing and approach it from the side.
+- Verify a clean start, a fall, a knockout and a reload. Opened shortcuts and collectibles must survive. Save the boundary of each playable section so the next release can continue there.
+- Inspect the playable camera and a distant view. Check what cues the next action with the interface hidden. Keep the original lake study and both earlier games accessible.
+- Test the song through the real UI without a microphone. The microphone is an optional way to play the same pitches.
+- Finish at Berry Island. Connections to any other island are outside this chapter.
