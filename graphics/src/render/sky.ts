@@ -44,9 +44,9 @@ function cloudBank(){
  cast(1168,130,59,22,-12);cast(1298,39,39,41,1,3)
  cast(1386,86,61,24,11);cast(1507,110,55,20,9)
  cast(1644,100,81,26,15);cast(735,161,60,20,7)
- cast(445,110,112,61,14);cast(620,91,125,56,36);cast(256,97,90,59,2,3)
+ cast(445,89,101,25,14);cast(627,72,73,18,36);cast(256,97,90,59,2,3)
  cast(25,116,154,57,0,3)
- for(let i=0;i<84;i++)cast(rand(25,826),rand(122,241),rand(7,89),rand(1.15,6.5),rand(8,47),1)
+ for(let i=0;i<106;i++)cast(rand(25,826),rand(116,241),rand(6,79),rand(.82,6),rand(8,47),1)
  for(let i=0;i<79;i++){
     const x=rand(734,span-794)
     const h=rand(96,598)
@@ -73,22 +73,22 @@ vec3 skyBase(vec3 d){
  float hot=exp(-a*a*12.9);
  vec3 daytime=mix(vec3(.785,.899,.972),vec3(.168,.492,.832),1.-exp(-y*3.46));
  vec3 edge=mix(vec3(.688,.683,.826),vec3(.213,.42,.658),1.-exp(-y*1.044));
- vec3 evening=mix(edge,vec3(1.02,.624,.345),hot);
- evening+=vec3(.105,.025,.111)*exp(-a*a*4.8)+vec3(0.,.052,.038)*exp(-sq((a-.287)*9.86));
+ vec3 evening=mix(edge,vec3(1.014,.672,.31),hot);
+ evening+=vec3(.069,.037,.069)*exp(-a*a*4.8)+vec3(0.,.052,.038)*exp(-sq((a-.287)*9.86));
  vec3 rgb=mix(daytime,evening,gold);
  vec3 night=mix(vec3(.209,.255,.438),vec3(.026,.065,.194),1.-exp(-y*4.9));
  rgb=mix(night,rgb,day);
  vec3 sky=dye(rgb);
- sky+=gold*vec3(.562,.157,.012)*exp(-a*15.);
+ sky+=gold*vec3(.442,.265,.017)*exp(-a*15.);
  sky+=day*vec3(1.,.75,.4)*(.004/(a+.045))*mix(1.,.36,gold);
- sky+=day*vec3(1.15,.32,.004)*.046/(.085+a)*exp(-a*30.);
+ sky+=day*vec3(1.15,.45,.001)*.055/(.081+a)*exp(-a*29.);
  if(day<1.){
    vec2 dp=vec2(atan(d.x,-d.z),asin(d.y))*410.;
    float star=rand(floor(dp)+9.47);
    sky+=vec3(1.,1.11,1.46)*smoothstep(.9967,.9998,star)*(1.-day)*smoothstep(.06,.29,d.y)*exp(-24.*dot(fract(dp)-.5,fract(dp)-.5));
  }
  float cover=1.-smoothstep(.0149,.0175,a);
- sky+=day*vec3(1.45,.857,.496)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
+ sky+=day*vec3(1.57,1.123,.927)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
  float moon=length(d+sun);
  sky+=(1.-day)*vec3(.5,.79,1.)*(.001/(moon+.009)+2.5*(1.-smoothstep(.0174,.0189,moon)));
  return mix(sky,mix(vec3(.034,.061,.099),vec3(.50,.55,.62),day),.64*wetness);
@@ -104,7 +104,8 @@ vec3 clouds(vec3 d,vec3 under){
  vec2 delta=texture(randomField,s/574.+vec2(.0009*blow,0.)).gb-.5;
  vec2 streak=texture(randomField,s/171.-vec2(.0015,.001)*blow).gb-.5;
  vec2 fine=texture(randomField,s/43.).gb-.5;
- vec2 q=(s+delta*5.6+streak*2.71+fine*1.29)*spread;
+ vec3 palette=brush(s*vec2(.0051,.0093));
+ vec2 q=(s+delta*7.1+streak*3.8+fine*1.32+palette.gb*3.)*spread;
  vec4 c=texture(columns,q);
  float dist=(255.*c.b-64.)*.2;
  float alpha=smoothstep(-1.4,1.7,dist);
@@ -122,13 +123,13 @@ vec3 clouds(vec3 d,vec3 under){
  float tilt=sat((c.r-larger)*4.6+.079);
  float scatter=1.-smoothstep(.018,.57,opt+.125*(m-.5));
  float edgeFacing=sat(.22+2.4*(c.g-texture(columns,q+L*spread*3.5).g));
- float glowEdge=((rim*.45+fillet*.953)*sat(edgeFacing+.13)+tilt*.38+surface*.58)*(.79+.42*m);
+ float glowEdge=((rim*.45+fillet*.953)*sat(edgeFacing+.13)+tilt*.38+surface*.53)*(.79+.42*m);
  float contrast=sat(scatter*.11+glowEdge*glowEdge*.76+(.5-m)*.089+.56*smoothstep(.37,.56,a)*gold);
  float nearSun=exp(-length(sv)*2.47);
- vec3 shade=mix(vec3(.596,.675,.819),mix(vec3(.49,.55,.752),vec3(1.13,.592,.378),nearSun),gold);
+ vec3 shade=mix(vec3(.596,.675,.819),mix(vec3(.51,.524,.683),vec3(1.16,.697,.318),nearSun),gold);
  shade=mix(shade,pow(min(vec3(1.),under),vec3(.454545)),.24);
- vec3 lit=mix(vec3(.993,.994,.97),mix(vec3(1.1,.757,.757),vec3(1.3,.85,.533),nearSun),gold);
- vec3 col=mix(dye(shade),dye(lit),contrast);
+ vec3 lit=mix(vec3(.993,.994,.97),mix(vec3(1.03,.768,.716),vec3(1.19,.929,.557),nearSun),gold);
+ vec3 col=mix(dye(shade),dye(lit),contrast)*(1.+detail*.206*palette.r);
  col+=mix(vec3(1.),vec3(1.,.602,.245),gold)*max(0.,glowEdge-.83)*(.168+.59*nearSun)*sunlight;
  col+=vec3(.266,.033,.002)*nearSun*gold*scatter;
  col=mix(vec3(.034,.043,.128)*(1.37-contrast),col,day);

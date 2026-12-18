@@ -12,12 +12,14 @@ try{
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' '+m.location().url)})
   if(!process.env.SITE)for(const name of ['../','../3d/']){
+    const p=await browser.newPage({viewport:{width,height}})
     const r=await p.goto(new URL(name,base).href)
     console.log(name,r.status(),await p.title())
     if(!r.ok())throw Error('Route failed')
     await p.waitForSelector('canvas',{state:'attached'})
+    await p.close()
   }
-  console.log("Existing routes",errors.splice(0))
+
   const r=await p.goto(base+'?check='+Date.now()+(process.env.PARAMS||''),{timeout:90000})
   console.log(base,r.status(),await p.title())
   if(!r.ok())throw Error('Lab failed')

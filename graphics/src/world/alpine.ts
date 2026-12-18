@@ -13,7 +13,7 @@ const massif=[
  [935,183],[960,164],[976,168],[995,148],[1018,163],[1043,138],[1053,126],[1067,127],[1086,146],[1101,155],
  [1119,123],[1139,96],[1156,118],[1168,89],[1183,66],[1190,68],[1201,39],[1222,17],[1233,20],[1249,40],
  [1265,68],[1276,61],[1286,54],[1303,73],[1317,83],[1329,82],[1347,99],[1368,93],[1381,79],
- [1400,81],[1412,72],[1436,75],[1467,102],[1506,119],[1537,134],[1589,122],[1612,143],[1676,142],[1920,79],[2150,122]
+ [1400,81],[1412,72],[1436,78],[1467,102],[1506,119],[1537,134],[1589,122],[1612,143],[1676,142],[1920,79],[2150,122]
 ]
 const beyond=[
  [-809,61],[-327,94],[-50,251],[96,249],[147,249],[201,266],[237,265],[295,290],
@@ -49,7 +49,7 @@ const slopeFragment=globals+/*glsl*/`
    float green=info.z;
    vec3 n=normalize(N);
    vec3 f=normalize(cross(dFdx(P),dFdy(P)));
-   if(n.z<-.02)n*=-1.;
+   if(dot(n,direction)>.01)n*=-1.;
    vec2 q=P.xy*vec2(.15,.035)+vec2(.052,.067)*P.z;
    q.x-=q.y*.43;
    vec4 crag=texture(randomField,q*.06);
@@ -61,12 +61,12 @@ const slopeFragment=globals+/*glsl*/`
    float sunFace=smoothstep(.014,.36,diffuse);
    float rock=crag.r*.56+drape.r*.44;
    float base=dot(n,L);
-   float strength=clamp((.51*sunFace+.42*max(0.,base))*(.72-rock*.36+front*.87)*smoothstep(-.43,.20,base),0.,1.);
+   float strength=clamp((.61*sunFace+.42*max(0.,base))*(.72-rock*.36+front*.87)*smoothstep(-.43,.20,base),0.,1.);
    float sight=sunward(direction);
    float warmth=gold*exp(-sight*sight*12.9);
    float rim=exp(-sight*sight*45.)*gold;
    float dust=sat(1.-exp(-haze*.00285*distanceToEye))*(1.-.42*smoothstep(45.,150.,P.y));
-   float fog=sat((dust*.247+.582*(1.-smoothstep(-.07,.152,direction.y)))*(.41+level*.62));
+   float fog=sat((dust*.186+.505*(1.-smoothstep(-.07,.152,direction.y)))*(.41+level*.62));
    float veins=clamp(rock*.73+max(0.,face.y)*.34+front*.1,0.,1.);
    vec3 shadowed=mix(vec3(.182,.237,.382),vec3(.374,.52,.686),veins);
    shadowed=mix(shadowed,vec3(.235,.405,.376),green*.36*smoothstep(.36,.75,face.y));
@@ -76,12 +76,14 @@ const slopeFragment=globals+/*glsl*/`
    float factor=sunShadow*(.335+front*.323+.144*sunFace)*sunlight*(1.-.59*wetness);
    vec3 colour=mix(shadowed,lit,strength*factor);
    colour=mix(colour,bounce,dust*.428);
-   colour=mix(colour,vec3(.856,.551,.559),.43*warmth);
+   colour=mix(colour,vec3(.928,.566,.491),.54*warmth);
    colour=mix(colour,vec3(1.,.676,.476),rim*.34);
    vec3 farLight=mix(vec3(.64,.735,.89),vec3(.971,.704,.636),warmth);
    colour=mix(colour,farLight,sat(fog*atmosphere));
    colour=mix(colour,farLight,smoothstep(.89,1.,level)*.73);
    colour=mix(vec3(.046,.076,.162)+colour*.095,colour,day);
+   vec3 strokes=brush(vec2(P.x-.31*P.z-P.y*.42,P.y*.47+P.z*.068)*.036);
+   colour+=detail*day*(strokes.rgb*.031+strokes.r*.133+strokes.b*.055)*(1.-fog)*.91;
    vec3 hdr=dye(colour);
    hdr+=vec3(.814,.217,.022)*gold*exp(-sight*30.)*(.85+.62*level);
    gl_FragColor=vec4(hdr,1.);
@@ -127,17 +129,37 @@ function ridge(knots:number[][],width:number,rows:number,depth:number,seed:numbe
  return draft.geometry()
 }
 
-function hinterland(){
- const sectors=236,tiers=27,b=new Draft(),white=new T.Color()
- for(let j=0;j<=tiers;j++)for(let i=0;i<=sectors;i++){
-   const angle=.82+(TAU-1.64)*i/sectors,fall=j/tiers
-   const d=465+136*noise(angle*7,3)-194*fall+fbm(angle*28,fall*3)*32
-   const h=(115+66*fbm(angle*9,12,5))*(1-fall)-32*fall+fbm(angle*27,fall*9)*17
-   const p=new V(d*Math.sin(angle),h,-d*Math.cos(angle))
-   b.point(p,white,i/sectors,fall,.71,1-fall,.51)
+// Overlap the forward ranges with two continuous watersheds. The first
+// saddle drops behind the arch to avoid a cut at the edge of the stage.
+function hinterland(group:T.Group,material:T.Material){
+ const start=.391,end=TAU-.234,wedges=17,width=81,rows=32
+ const white=new T.Color()
+ for(let band=0;band<2;band++)for(let section=0;section<wedges;section++){
+   const b=new Draft(),seed=31+band*223
+   for(let i=0;i<=width;i++){
+     const angle=mix(start,end,(section+i/width)/wedges)
+     const ramp=smooth(start,.887,angle)*smooth(end,TAU-.841,angle)
+     const high=noise(angle*6,seed)
+     const spire=1-Math.abs(fbm(angle*12,seed+7,5))
+     const crest=fbm(angle*47,seed+8,5)*22+fbm(angle*108,seed,4)*8
+     const top=(31+121*high*high+spiralRidge(spire,angle,seed)+crest)*(band?.58:1)
+     for(let j=0;j<=rows;j++){
+       const v=j/rows,fall=Math.pow(v,1.29),u=angle+.043*fall
+       const drain=fbm(27*u,seed+v*2,4),crag=fbm(68*u+drain*.95,v*4+seed,3)
+       const cut=35*drain+16*crag+fbm(133*u,v*9+seed,2)*6
+       const d=(band?412:676)-(band?152:218)*fall+cut+(high-.5)*62
+       const h=mix(-52,mix(top+cut*.41,-61,fall),ramp)
+       const p=new V(d*Math.sin(angle),h,-d*Math.cos(angle))
+       b.point(p,white,i/width,v,band?.54:.785,clamp(.48+cut*.014+.29*(1.-v)),band?.81:.13)
+     }
+   }
+   b.join(0,rows,width)
+   group.add(b.mesh(material,'Lateral ridges'))
  }
- b.join(0,sectors,tiers,true)
- return b.geometry()
+}
+
+function spiralRidge(spire:number,a:number,seed:number){
+  return 72*spire*smooth(.22,.815,noise(a*3.2,seed+18)) + fbm(a*18,seed)*39
 }
 
 export function alpine(fields:Fields){
@@ -151,6 +173,6 @@ export function alpine(fields:Fields){
   m.name='Glacial ridge '+seed
   group.add(m)
  }
- group.add(new T.Mesh(hinterland(),mat))
+ hinterland(group,mat)
  return group
 }

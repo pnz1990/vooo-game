@@ -30,7 +30,7 @@ export function fracture(size=384){
 
 export const stoneSurface=/*glsl*/`
    vec3 face=normalize(cross(dFdx(P),dFdy(P)));
-   vec3 outcrop=normalize(mix(n,face,.57));
+   vec3 outcrop=normalize(mix(n,face,.39));
    // Quartz veins run up the exposed faces and scatter on horizontal planes.
    vec3 q=vec3(P.x-P.y*.155,P.y*.644,P.z+P.y*.142);
    vec3 planar=pow(abs(outcrop),vec3(4.));
@@ -42,28 +42,30 @@ export const stoneSurface=/*glsl*/`
    vec3 vein=q+.158*(wide.gbr-.5)+.056*(fine.gbr-.5)+.018*(chip.gbr-.5);
    vec4 crust=triAxis(plates,vein*.169,planar);
    vec4 surface=triAxis(plates,vein*.84,planar);
+   vec3 scumble=(triAxis(daubs,q*vec3(.327,.102,.39)+.04*wide.rgb,planar).rgb-.417)*detail;
    float sunbleach=smoothstep(.29,.72,fine.g*.67+wide.g*.52);
    float cleft=1.-smoothstep(.034,.105+fwidth(crust.r)*.6,crust.r);
    cleft*=smoothstep(.284,.437,fine.r)*smoothstep(.331,.57,wide.b);
    float scaleShade=sat(.05+.53*wide.r+.37*fine.r+.22*chip.b+.33*(crust.a-.5));
    float chipped=smoothstep(.49,.546,.42*fine.b+.31*surface.b+.27*chip.r);
    float scratches=1.-smoothstep(.033,.127,surface.r);
-   float roughness=1.-.67*cleft-.197*scratches+.246*chipped;
+   float roughness=1.-.57*cleft-.137*scratches+.197*chipped+.56*scumble.r+.26*scumble.b;
    vec3 rock=C*mix(.294,1.01,scaleShade);
    rock=mix(rock,rock*vec3(1.13,1.02,.92),sunbleach);
    float salt=smoothstep(.59,.72,fine.g*.51+crust.a*.21+surface.a*.28);
-   rock+=vec3(.087,.065,.049)*salt;
+   rock+=vec3(.058,.046,.039)*salt;
+   rock*=1.+vec3(.31,.197,-.26)*scumble.g;
    float moss=smoothstep(.068,.219,patchUV.y-.73+max(.0,n.y)*.19+(wide.g-.5)*.35+(fine.g-.5)*.26+(chip.b-.5)*.16);
    moss*=A.z*smoothstep(.14,.64,P.y);
    float tuft=smoothstep(.486,.59,wide.g*.33+fine.g*.3+surface.g*.2+chip.b*.17);
-   vec3 growth=mix(dye(vec3(.148,.217,.076)),dye(vec3(.523,.582,.166)),sat(.17+.5*wide.g+.26*tuft+.31*(fine.b-.5)));
+   vec3 growth=mix(dye(vec3(.164,.241,.149)),dye(vec3(.539,.572,.243)),sat(.17+.5*wide.g+.26*tuft+.31*(fine.b-.5)));
    float lichen=smoothstep(.54,.62,surface.a*.27+fine.b*.34+wide.g*.39)*.56*A.z;
    float wet=1.-smoothstep(.17,.39,P.y+fine.g*.166);
-   rough=mix(.792,.21,wet);
+   rough=mix(.95,.71,wet);
    ao=A.x*(.79+.21*crust.r)*mix(1.,1.-.43*cleft,detail);
    base=mix(rock*mix(1.,roughness,detail),growth,sat(moss+lichen*detail))*mix(1.,.39,wet);
-   n=normalize(outcrop+(.25*(fine.gbr-.5)+.138*(chip.gbr-.5)+.109*(surface.abr-.5))*detail);
-   rim=.37;
+   n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble)*detail);
+   rim=.16;
 `
 export function stone(u:Fields){
  if(!u.plates)u.plates={value:fracture()}

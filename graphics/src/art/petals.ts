@@ -27,7 +27,7 @@ export function blade(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Co
 export function flower(b:Draft,origin:V,ray:V,length:number,count:number,base:number,end:number,rise:number,phase:number){
  const right=new V(1,0,0).addScaledVector(ray,-ray.x).normalize()
  const fwd=new V().crossVectors(right,ray)
- const width=length*Math.min(.41,Math.PI/count*.846)
+ const width=length*Math.min(.41,Math.PI/count*(rise<.127?.629:.846))
  const c0=new T.Color(base),c1=new T.Color(end)
  for(let j=0;j<count;j++){
    const a=TAU*j/count+phase

@@ -30,3 +30,9 @@ The 1,160 × 653 view at t=2.1 changed by 0.183 of 255 mean absolute channel uni
 2. Add the framing bough, path architecture, grass and flowers in actual world coordinates.
 3. Test the character and companion at portrait, inspection and play distances. Repeat locomotion over slopes, reversal, airborne and planting transitions. Inspect feet and fabric independently.
 4. Compare the integrated scene, record representative footage and rate each visual area independently. Keep broad game development paused until approval.
+
+## Matte finish • 18 December
+
+- Compare [previous sun](../evidence/materials/glaze-lake.jpg) and [previous day](../evidence/materials/glaze-day.jpg) with [matte sun](../evidence/materials/paint-lake.jpg) and [matte day](../evidence/materials/paint-day.jpg), same 1,254 px camera at t=2.1. Removed opaque specular lobes, added two diffuse knees, cooler fill, a narrow thin-surface rim and directional bristle strokes generated on a torus. The treeline and dirt path now sit behind the golden focal point. The brightest forms still lack shadow-side breakup.
+- Replaced the open-ended rear skirt with overlapping ridges in [the flight](../evidence/materials/sky-edge.jpg). Thin cloud decks preserve a brighter band around the sun. Exposed fields at the world boundary are still visible outside the primary valley.
+- [First tuft pass](../evidence/materials/tufts-lake.jpg) buried the foot area. Isolated ambient occlusion, shadows, both off, AA and glow off. Depth discontinuities caused stipple and the shadow texel exceeded a blade width. Let height govern self-shade on small blades and let other geometry cast onto them. [Second pass](../evidence/materials/meadow-lake.jpg) was too brilliant. [Sunset](../evidence/materials/gold-lake.jpg) and [day](../evidence/materials/gold-day.jpg) after reducing height, clumping colour and separating petal silhouettes. The transition to the unplanted trail remains conspicuous.

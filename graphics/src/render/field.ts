@@ -1,3 +1,4 @@
+import {gouache} from '../art/gouache'
 import * as T from 'three'
 import {noise,hash,clamp,V,smooth,TAU,mix} from '../math'
 import {star} from '../world/layout'
@@ -35,7 +36,7 @@ export type Fields=Record<string,T.IUniform>
 export function lights():Fields{
  const f:Fields={
   t:{value:0},sun:{value:star.clone()},keyLight:{value:new V()},day:{value:1},gold:{value:1},isMirror:{value:0},
-  pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},
+  pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},daubs:{value:texture(gouache(),512)},
   viewNear:{value:.045},viewFar:{value:1850},
  }
  for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
@@ -65,24 +66,31 @@ uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion
 uniform vec3 sun,keyLight;
 uniform float isMirror,viewNear,viewFar;
 uniform vec2 pixel;
-uniform sampler2D randomField;
+uniform sampler2D randomField,daubs;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
 vec3 dye(vec3 srgb){return pow(max(srgb,vec3(.0)),vec3(2.2));}
 float noise2(vec2 p){return texture(randomField,p*.03125).g;}
 float paper(vec2 p){return texture(randomField,p*.125).r;}
+// Two passes of pigment. Coordinates remain attached to the object or terrain.
+vec3 brush(vec2 p) {
+ vec3 under=texture(daubs,p).rgb;
+ vec2 q=mat2(2.71,.69,-.69,2.71)*p;
+ vec3 marks=texture(daubs,q+under.rb*.034).rgb;
+ return (under-.423)*.65+(marks-.428)*.53;
+}
 float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
 float sunward(vec3 dir){return length(dir-sun);}
 vec3 lightColour(){
  return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.78,1.029,.41),gold),day)*sunlight*(1.-.61*wetness);
 }
-vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.59,.78,1.03),vec3(.484,.56,.845),gold),day);}
+vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);}
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
- vec3 cool=mix(vec3(.8,.91,1.),vec3(.795,.773,.885),gold);
- vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.664,.469),gold);
+ vec3 cool=mix(vec3(.8,.91,1.),vec3(.794,.795,.902),gold);
+ vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.723,.461),gold);
  vec3 sky=mix(cool,warm,.96*exp(-a*a*8.3));
  return mix(vec3(.026,.044,.103),dye(sky),day);
 }
@@ -98,7 +106,7 @@ vec3 air(vec3 radiance, vec3 P){
  vec3 veil=horizonTint(dir);
  vec3 fill=mix(veil*vec3(.326,.516,.838),veil,mix(.06,.91,nearSun*gold));
  vec3 result=mix(radiance,fill,scatter);
- result+=vec3(.421,.163,.057)*nearSun*gold*scatter*exp(-z*.005);
+ result+=vec3(.468,.195,.054)*nearSun*gold*scatter*exp(-z*.005);
  return mix(radiance,result,atmosphere);
 }
 `

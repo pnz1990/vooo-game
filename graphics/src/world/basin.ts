@@ -202,9 +202,10 @@ function boulders(b:Rocks){
  b.add(p.x,p.y-.292,p.z,.608,.295,.378,{moss:.38,yaw:-.11,size:19,tilt:.014,shape:.69,color:limestone})
  stoneAt(-2.61,-4.93,.743,.622,.51,.67)
  stoneAt(-2.38,-4.72,.53,.343,.46,.46)
- stoneAt(-.51,-3.68,.131,.097,.12)
+ stoneAt(-.41,-3.48,.157,.123,.142)
+
  stoneAt(.42,-3.28,.174,.112,.165)
- stoneAt(1.94,-3.58,.426,.381,.535)
+ stoneAt(2.438,-3.98,.478,.526,.55)
  stoneAt(-1.59,-2.876,.311,.162,.219)
  for(let j=0;j<86;j++){
    const d=r(8.1,76.),a=pathAt(d),side=r()>.58?1:-1
@@ -219,6 +220,7 @@ export function basin(fields:Fields){
  const blocks=new Rocks(4182),margin=new Rocks(18136),near=new Rocks(54831)
  plateau.length=obstructions.length=0
  shelves(blocks);channel(blocks);bluff(margin);boulders(near);lagoon(near)
+ near.add(.017,10.332,-3.22,.243,.219,.256,{moss:.14,tilt:.16,size:15,color:slate})
  const group=new T.Group()
  group.name='Jointed cliffs'
  group.add(blocks.mesh(mat,'Limestone shelves'),margin.mesh(mat,'Lake margins'),near.mesh(mat,'Glacial erratics'))
