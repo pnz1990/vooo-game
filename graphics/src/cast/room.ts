@@ -4,7 +4,8 @@ import {penumbra} from '../render/shadow'
 import {melodica} from './melodica'
 import {V} from '../math'
 import {Vooo} from './vooo'
-import {home} from '../world/layout'
+import {Pip} from './pip'
+import {home,pipPerch} from '../world/layout'
 
 function cyclorama(u:Fields){
  const mat=new T.ShaderMaterial({uniforms:u,side:T.BackSide,
@@ -49,6 +50,7 @@ export class Room{
   group=new T.Group()
   instrument:T.Group
   hero:Vooo
+  spirit:Pip
   outdoors=false
   backdrop:T.Mesh
   active=false
@@ -60,19 +62,25 @@ export class Room{
      this.instrument.position.set(.028,.731,.0)
      this.instrument.rotation.set(-.227,-.26,-.113)
      this.hero=new Vooo(u)
-     this.group.add(this.backdrop,this.instrument,this.hero.node)
+     this.spirit=new Pip(u)
+     this.group.add(this.backdrop,this.instrument,this.hero.node,this.spirit.node)
      this.group.name='Model studio'
   }
   open(name:string){
     this.hero.scarf.reset()
-    this.active=['melodica','portrait','model','back'].includes(name)
+    this.active=['melodica','portrait','model','back','pip'].includes(name)
     this.outdoors=name==='lake'
     this.group.visible=this.active||this.outdoors
     this.backdrop.visible=this.active
     this.instrument.visible=name==='melodica'
     const hero=this.hero.node
-    hero.visible=this.group.visible&&!this.instrument.visible
-    this.u.actorShade.value=Number(hero.visible)
+    const spirit=this.spirit.node
+    spirit.visible=this.outdoors||name==='pip'
+    hero.visible=this.group.visible&&!this.instrument.visible&&name!=='pip'
+    this.u.actorShade.value=Number(hero.visible||spirit.visible)
+    spirit.position.copy(this.outdoors?pipPerch:new V())
+    if(this.outdoors)spirit.position.y-=.0032
+    spirit.rotation.y=this.outdoors?-2.282:0
     if(this.outdoors){
        hero.position.copy(home)
        hero.rotation.y=Math.PI+.015
@@ -80,8 +88,8 @@ export class Room{
        hero.position.set(0,0,0)
        hero.rotation.y=0
     }
-    this.u.platform.value=Number(this.active&&hero.visible)
+    this.u.platform.value=Number(this.active&&(hero.visible||spirit.visible))
     this.u.display.value=Number(this.active)
-    this.target.set(0,name==='portrait'?1.224:.736,0)
+    this.target.set(0,name==='portrait'?1.224:name==='pip'?.252:.736,0)
   }
 }

@@ -38,6 +38,7 @@ export const views:View[]=[
   {name:'model',title:'Vooo',family:'Model',hint:'Drag to orbit or scroll to zoom.',eye:[0,1.013,2.87],aim:[0,.736,0],fov:34,settings:{hour:14.1}},
   {name:'back',title:'Travelling clothes',family:'Model',hint:'A close look at the scarf and the case.',eye:[-.86,1.307,-2.71],aim:[0,.736,0],fov:34,settings:{hour:17.44}},
   {name:'portrait',title:'Portrait',family:'Model',hint:'Check the light falling across Vooo’s face.',eye:[0,1.214,1.07],aim:[0,1.224,0],fov:28,settings:{hour:14.1}},
+  {name:'pip',title:'Pip',family:'Model',hint:'Orbit to see the folded wings and tail.',eye:[.57,.37,.934],aim:[0,.252,0],fov:33,settings:{hour:15.1}},
   {name:'melodica',title:'Blue melodica',family:'Model',hint:'Theo’s 32 keys, from F to C.',eye:[.0,.736,.802],aim:[.0,.736,0],fov:28,settings:{hour:14.1}},
   {name:'flight',title:'Lake crossing',family:'Camera',hint:'A repeatable flight along the water.'}
 ]

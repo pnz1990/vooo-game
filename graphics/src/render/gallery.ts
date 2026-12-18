@@ -62,6 +62,7 @@ export class Gallery{
     this.scene.add(this.room.group,this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
     for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
     this.shades.register(this.room.hero.node,LIVE)
+    this.shades.register(this.room.spirit.node,LIVE)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
  }
@@ -109,6 +110,7 @@ export class Gallery{
    setLight(u,state,t)
    if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
    if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
+   if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
    meter.begin('shadows')
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()

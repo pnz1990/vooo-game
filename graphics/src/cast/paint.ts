@@ -52,12 +52,13 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
    if(isMirror*P.y<-.054)discard;
    vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
    vec3 base=C;
-   float ao=A.x,wrap=.06,rim=.27,spice=.08,softShadow=.0;
+   float ao=A.x,wrap=.06,rim=.27,spice=.08,softShadow=.0,diffuseOnly=.0;
    vec3 add=vec3(0.);
    ${paint}
    vec3 colour=cel(base,n,P,ao,wrap,rim,spice,softShadow)+add;
+   colour=mix(colour,base+add,diffuseOnly);
    // Reserve a band in alpha for the depth-resolved transmission pass.
-   gl_FragColor=vec4(mix(air(colour,P),colour,display),.65+.151*underLeaf(P,n));
+   gl_FragColor=vec4(mix(air(colour,P),colour,display),mix(.65+.151*underLeaf(P,n),.97,diffuseOnly));
  }`
  return new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,side:T.DoubleSide,uniforms:{...u,...extra}})
 }

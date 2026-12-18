@@ -61,3 +61,16 @@ it('resets the cloth simulation and blinks without a camera dependency',()=>{
  hero.idle(2.1,true)
  expect(data()).toEqual(afterCut)
 })
+
+import {Pip} from '../src/cast/pip'
+
+it('opens the folded pair of wings when leaving the perch',()=>{
+ const pip=new Pip({wind:{value:.5}})
+ pip.animate(1)
+ const folded=pip.wings.map(x=>x.rotation.y)
+ pip.animate(1,1)
+ expect(pip.wings[0].rotation.y-folded[0]).toBeGreaterThan(1)
+ expect(pip.wings[1].rotation.y-folded[1]).toBeLessThan(-1)
+ pip.animate(.364)
+ expect(pip.openEye.value).toBe(0)
+})
