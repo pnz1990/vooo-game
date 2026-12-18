@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
 import {meadowMaterial,plantColour,plantOrigin,starflower,tuft} from '../art/meadow'
-import {V,clamp,noise,rng,smooth,TAU} from '../math'
+import {V,clamp,noise,rng,smooth,TAU,up} from '../math'
 import type {Fields} from '../render/field'
 import {home,pipPerch,stage} from './layout'
 import {ground,pathAt} from './land'
@@ -46,7 +46,7 @@ export function pasture(u:Fields,solids:Solids){
    [397,711,4.26,5,.033],[603,858,3.259,4,.043],[717,886,3.067,6,.056],
    [768,856,3.24,5,.049],[842,848,3.39,3,.04],[892,826,3.62,6,.043],
    [1109,892,3.06,4,.041],[1174,883,3.19,5,.055],[1229,835,3.44,5,.039],
-   [1474,887,3.23,6,.035],[971,755,3.97,3,.036],[1176,912,3.19,6,.032]]
+   [1114,839,3.72,4,.036],[971,755,3.97,3,.036],[1176,912,3.19,6,.032]]
  for(const [px,py,d,num,size] of markers){
     const p=stage(px,py,d),pink=px>=228&&px<344
     for(let j=0;j<num;j++){
@@ -66,5 +66,90 @@ export function pasture(u:Fields,solids:Solids){
  // comes from the height field in the material at the root.
  for(const o of [grass,stalks,stars])o.userData.noShade=true
  group.add(grass,stalks,stars)
+ roadMargin(group,u,solids)
  return group
+}
+
+// Use clumps as the unit of variation, visibility and wind, with a separate
+// field for islands of wildflowers. Avoid uniform dotted lawns.
+function roadMargin(group:T.Group,u:Fields,terrain:Solids){
+ const r=rng(43488),axis=new V(),Z=new V(0,0,1)
+ const mat=meadowMaterial(u),bloom=meadowMaterial(u,true)
+ const flowers=new Draft(),white=new T.Color(0xfff5d1),green=new T.Color(0x728228),orange=new T.Color(0xffb725)
+ for(let j=0;j<8;j++){
+    const x=r(-.231,.231),z=r(-.283,.283),h=r(.152,.271)
+    const n=new V(r(-.49,.37),1,r(-.43,.43)).normalize()
+    const o=new V(x+h*r(-.252,.31),h,z),root=new V(x,-.04,z)
+    const side=new V().crossVectors(n,Z).normalize()
+    const along=new V().crossVectors(side,n)
+    const span=r(.026,.062)
+    const start=flowers.count
+    for(const dir of [-1,1]){
+       flowers.point(root.clone().addScaledVector(side,.006*dir),green,.5,0,.56,0)
+       flowers.point(o.clone().addScaledVector(side,.004*dir),green,.5,1,.85,h)
+    }
+    flowers.quad(start,start+1,start+3,start+2)
+    const c=flowers.point(o,orange,.5,.9,1,h)
+    for(let i=0;i<12;i++){
+       const a=i*TAU/12,radius=i%2?.69:1
+       const tip=o.clone().addScaledVector(side,span*radius*Math.cos(a)).addScaledVector(along,span*radius*Math.sin(a))
+       tip.y+=span*.237
+       flowers.point(tip,white,.5,.76,1,h)
+       flowers.triangle(c,c+1+i,c+1+(i+1)%12)
+    }
+ }
+ const fan=Array.from({length:4},(_,i)=>{
+    const b=new Draft(),plant=new V()
+    for(let k=0;k<3;k++){
+       plant.set(r(-.17,.182),-.05,r(-.161,.208))
+       tuft(b,plant,r,r(.119,.301),Math.floor(r(5,9)),r(i*.16,.576+i*.113),false)
+    }
+    return b
+ })
+ const batches=[...fan,flowers].map(()=>[] as T.Matrix4[])
+ const transform=new T.Object3D()
+ const canPlant=(x:number,d:number,size:number,flower=false)=>{
+    const y=terrain.top(x,-d,52,axis)
+    if(axis.y<.43||y<.4||y-ground(x,-d)>.24)return
+    transform.position.set(x,y-.027*size,-d)
+    transform.quaternion.setFromUnitVectors(up,axis)
+    transform.rotateY(r(0,TAU))
+    transform.scale.set(size,size*r(.76,1.314),size)
+    transform.updateMatrix()
+    const choice=Math.floor(clamp(plantColour(x,-d)*.91+r(-.16,.174),0,.999)*fan.length)
+    batches[flower?fan.length:choice].push(transform.matrix.clone())
+ }
+ for(let j=0;j<3042;j++){
+   const d=3.68+(r()**1.65)*75,side=r()>.51?1:-1
+   const a=pathAt(d)
+   const distance=r()**2*4.7
+   const off=a.half+distance+.04
+   const x=a.x+off*side
+   if(x<a.lip-.08||side<0&&d<5.24&&x<1.57)continue
+   const area=noise(x*.77+41,d*.79)
+   if(distance>1.41&&area<.36)continue
+   const size=(.75+.5*smooth(6,32,d))*r(.51,1.41)*(.39+.83*area)
+   canPlant(x,d,size)
+ }
+ for(let i=0;i<207;i++){
+    const d=6.11+r()**1.18*49,side=r()>.5?1:-1
+    const a=pathAt(d)
+    const x=a.x+(a.half+r(.198,1.33))*side
+    if(x<a.lip||noise(x*1.72,d*.63)<.4)continue
+    const size=r(.63,1.23)
+    canPlant(x,d,size,true)
+    if(r()>.56)canPlant(x,d+.36,size*.95,true)
+ }
+ for(let j=0;j<178;j++){
+    const d=r(13.,24.3),a=pathAt(d),x=r(a.lip,a.x-a.half-.3)
+    canPlant(x,d,r(1.14,1.96))
+ }
+ for(let j=0;j<fan.length+1;j++){
+   const tx=batches[j],isFlowers=j===fan.length
+   const m=new T.InstancedMesh((isFlowers?flowers:fan[j]).geometry(),isFlowers?bloom:mat,tx.length)
+   m.name=isFlowers?'Roadside buttercups':'Roadside grass '+j
+   m.userData.noShade=true
+   for(let i=0;i<tx.length;i++)m.setMatrixAt(i,tx[i])
+   group.add(m)
+ }
 }

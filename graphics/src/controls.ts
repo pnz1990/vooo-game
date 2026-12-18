@@ -31,6 +31,7 @@ export const knobs:Record<string,Setting[]>={
   ],
   'Lens':[
     ['exposure','Exposure',-2.5,2.5],
+    ['focus','Near defocus',0,1.5],
     ['glow','Highlight glow',0,1.5],
     ['grade','Colour grade',0,1],
     ['aa','Edge smoothing',0,1,1],
@@ -42,7 +43,7 @@ export function clockName(hour:number){
   return [Math.floor(minutes/60),minutes%60].map(n=>('0'+n).slice(-2)).join(':')
 }
 export function parseShot(params:URLSearchParams){
-  const name=viewFor(params.get('view')||'lilies').name
+  const name=viewFor(params.get('view')||'lake').name
   const settings:Partial<Lab>={}
   for(const [k,,min,max] of Object.values(knobs).flat()){
     const val=params.get(k)

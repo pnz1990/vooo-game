@@ -55,6 +55,20 @@ export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leave
    const d=r(1,29)
    brush(50.69+.584*d+(r()>.5?1:-1)*r(5.35,8.7),-116.32-d,r(.31,1.54),.13)
  }
+ for(let i=0;i<197;i++){
+   const d=r(5.62,49.1),a=pathAt(d),sign=r()>.491?1:-1
+   const w=r(.14,.74)
+   const x=a.x+(a.half+.23+w+r(0.,2.57))*sign
+   if(x<a.lip-.21)continue
+   if(Math.hypot(x-9.32,d-33.39)<1.31)continue
+   if(fbm(x*.42,d*.57)+r()*.34<.047)continue
+   brush(x,-d,w,r()>.861?.48:.016)
+ }
+ for(let j=0;j<28;j++){
+   const d=r(12,22)
+   const c=pathAt(d)
+   brush(r(c.lip-.152,c.x-c.half-.38),-d,r(.16,.377))
+ }
  sets.forEach((set,j)=>{
    const m=new T.InstancedMesh(geometry[j],sprays.colour,set.length)
    m.name='Brambles '+j

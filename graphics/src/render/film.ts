@@ -63,8 +63,24 @@ const finish=globals+/*glsl*/`
    float y=sqrt(luma(q));
    return mix(m,y<lo||y>hi?s:q,.76);
  }
+ // A near-field circle of confusion. Distance scenes remain sharp. The
+ // blur expands only in front of the plane of the pair, with a soft knee.
+ vec3 lens(vec2 uv){
+   if(focus<.001)return antialias(uv);
+   float dist=viewDepth(texture(zMap,uv).r);
+   float defocus=1.-smoothstep(.51,1.,dist/lensDistance);
+   float radius=min(10.,focus*.0084/pixel.y)*defocus;
+   if(radius<.46)return antialias(uv);
+   vec3 total=negative(uv);
+   vec2 v=vec2(0.,1.);
+   for(int i=1;i<=16;i++){
+     v=mat2(-.73737,.67549,-.67549,-.73737)*v;
+     total+=negative(uv+v*pixel*radius*sqrt(float(i)/16.));
+   }
+   return mix(antialias(uv),total*(1./17.),smoothstep(.42,1.4,radius));
+ }
  void main(){
-   vec3 col=antialias(tex);
+   vec3 col=lens(tex);
    col+=glow*(texture(halo,tex).rgb*.435+texture(wide,tex).rgb*.56);
    col=mix(col,col*vec3(1.,.994,.992)+vec3(.0034,.002,.0036),grade);
    float frame=sq(length((tex-.5)*vec2(.99,.76)));
@@ -81,7 +97,7 @@ export class Film {
  lens:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
  blur:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
  constructor(readonly u:Fields){
-   this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.3}})
+   this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.026}})
    this.blur=pass(softLight,{...u,source:{value:null},stepPx:{value:new T.Vector2()},threshold:{value:true}})
  }
  resize(w:number,h:number){this.halo.setSize(Math.ceil(w/4),Math.ceil(h/4));this.wide.setSize(Math.ceil(w/16),Math.ceil(h/16))}

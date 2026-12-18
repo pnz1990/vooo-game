@@ -205,7 +205,7 @@ function boulders(b:Rocks){
  stoneAt(-.41,-3.48,.157,.123,.142)
 
  stoneAt(.42,-3.28,.174,.112,.165)
- stoneAt(2.438,-3.98,.478,.526,.55)
+ stoneAt(3.122,-4.19,.514,.493,.564)
  stoneAt(-1.59,-2.876,.311,.162,.219)
  for(let j=0;j<86;j++){
    const d=r(8.1,76.),a=pathAt(d),side=r()>.58?1:-1
@@ -220,6 +220,8 @@ export function basin(fields:Fields){
  const blocks=new Rocks(4182),margin=new Rocks(18136),near=new Rocks(54831)
  plateau.length=obstructions.length=0
  shelves(blocks);channel(blocks);bluff(margin);boulders(near);lagoon(near)
+ near.add(3.863,ground(3.863,-14.6)-.153,-14.6,.647,.784,.696,{moss:.4,tilt:.176,size:14,color:slate})
+ near.add(7.24,ground(7.24,-16.82)-.078,-16.82,.357,.386,.282,{moss:.19,tilt:.03,size:14,color:quartz})
  near.add(.017,10.332,-3.22,.243,.219,.256,{moss:.14,tilt:.16,size:15,color:slate})
  const group=new T.Group()
  group.name='Jointed cliffs'

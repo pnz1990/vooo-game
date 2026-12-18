@@ -45,6 +45,8 @@ class Cascade {
 export class Shades{
  wide=new Cascade(2048,219,STILL)
  near=new Cascade(1536,33,STILL)
+ sunlit=new Cascade(1536,14,STILL)
+ through=new V()
  actors=new Cascade(1024,13,LIVE)
  mid=new V(7,9,-85)
  dynamic=false
@@ -52,7 +54,7 @@ export class Shades{
  opaque=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
  private hasMotion=false
  constructor(readonly u:Fields){
-   for(const [name,c] of [['wide',this.wide],['nearby',this.near],['actors',this.actors]]as const){
+   for(const [name,c] of [['wide',this.wide],['nearby',this.near],['glancing',this.sunlit],['actors',this.actors]]as const){
      u[name+'View']={value:c.transform}
      u[name+'Map']={value:c.target.depthTexture}
    }
@@ -67,19 +69,22 @@ export class Shades{
    this.dirty()
  }
  dirty(){
-   this.near.focus.x=this.wide.focus.x=Infinity
+   this.sunlit.focus.x=this.near.focus.x=this.wide.focus.x=Infinity
  }
  draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
    const w=this.wide.update(key,this.mid,!this.dynamic)
    const n=this.near.update(key,focus,!this.dynamic)
+   this.through.copy(this.u.sun.value)
+   this.through.y=Math.max(.111,this.through.y)
+   const s=this.sunlit.update(this.through.normalize(),focus,!this.dynamic)
    const a=this.hasMotion&&this.actors.update(key,focus,false)
-   if(!w&&!n&&!a)return
+   if(!w&&!n&&!s&&!a)return
    scene.traverse(o=>{
      if(!(o instanceof T.Mesh)||!(o.layers.isEnabled(STILL)||o.layers.isEnabled(LIVE)))return
      this.materials.set(o,o.material);o.material=o.customDepthMaterial||this.opaque
    })
-   for(const [enabled,c] of [[w,this.wide],[n,this.near],[a,this.actors]] as const){
+   for(const [enabled,c] of [[w,this.wide],[n,this.near],[s,this.sunlit],[a,this.actors]] as const){
      if(!enabled)continue
      visibility.select(c.camera)
      renderer.setRenderTarget(c.target)
@@ -92,8 +97,8 @@ export class Shades{
 }
 
 export const penumbra=/*glsl*/`
-uniform highp sampler2DShadow wideMap,nearbyMap,actorsMap;
-uniform mat4 wideView,nearbyView,actorsView;
+uniform highp sampler2DShadow wideMap,nearbyMap,actorsMap,glancingMap;
+uniform mat4 wideView,nearbyView,actorsView,glancingView;
 uniform float actorShade;
 float pcf(highp sampler2DShadow slab,vec3 p, float s){
  float f=texture(slab,p)*2.;
@@ -102,6 +107,13 @@ float pcf(highp sampler2DShadow slab,vec3 p, float s){
  f+=texture(slab,p+vec3(s*.19,-s*.89,0.));
  f+=texture(slab,p+vec3(-s*.93,-s*.31,0.));
  return f*(1./6.);
+}
+// Keep the low visible sun separate from the high key used to shape
+// clouds, cliffs and crowns. This light reaches under overhanging limbs.
+float underLeaf(vec3 p,vec3 n){
+ vec3 co=(glancingView*vec4(p+n*.0091+sun*.008,1.)).xyz*.5+.5;
+ float coverage=smoothstep(.01,.121,.5-max(abs(co.x-.5),abs(co.y-.5)));
+ return mix(1.,pcf(glancingMap,co,.989/1536.),coverage*shadow);
 }
 float shadeAt(vec3 p,vec3 n){
   if(shadow<.001)return 1.;
