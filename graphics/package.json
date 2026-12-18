@@ -10,10 +10,12 @@
     "preview": "vite preview --port 4191",
     "test": "vitest run",
     "audit:original": "node tools/original.mjs",
-    "shots": "node tools/photos.mjs"
+    "shots": "node tools/photos.mjs",
+    "measure": "node tools/measure.mjs"
   },
   "dependencies": {
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.10.1"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

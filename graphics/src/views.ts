@@ -1,0 +1,54 @@
+import { PerspectiveCamera } from 'three'
+import { V } from './math'
+import {fov,setVista} from './world/layout'
+import type {Lab} from './state'
+
+export interface Shot{
+  name?:string
+  eye?:number[]
+  aim?:number[]
+  fov?:number
+  settings?:Partial<Lab>
+  time?:number
+  orbit?:number
+}
+interface View extends Shot {
+  name:string
+  title:string
+  family:string
+  hint:string
+}
+export const views:View[]=[
+  {name:'lake',title:'The overlook',family:'Berry Island',hint:'Follow the light from the ridge to the water.'},
+  {name:'water',title:'Open water',family:'Water',hint:'Click the lake to send out ripples.',eye:[-8,3.2,-48],aim:[-10,1.37,-116],fov:49},
+  {name:'lilies',title:'The shallows',family:'Water',hint:'Look through the ripples to the lake bed.',eye:[-11,1.5,-18],aim:[-13,.14,-29],fov:55},
+  {name:'dive',title:'Below the surface',family:'Water',hint:'Rise with E or dive with Q.',eye:[-10,-1.62,-20],aim:[-6,-.36,-25.7],fov:76,settings:{hour:14.1}},
+  {name:'river',title:'Headwaters',family:'Water',hint:'Follow the current to the cliff edge.',eye:[47.3,24.43,-113.1],aim:[54,21,-124]},
+  {name:'falls',title:'Silver Threads',family:'Water',hint:'Watch the streams separate as they fall.',eye:[29.4,3.96,-78.8],aim:[47.2,11.92,-114],fov:46},
+  {name:'pool',title:'Plunge pool',family:'Water',hint:'Watch the foam travel with the surface.',eye:[37.1,1.32,-88.4],aim:[42.1,4.7,-106.1],fov:55},
+  {name:'light',title:'Afterglow',family:'Lighting',hint:'Compare skylight, bounce and shadow.',eye:[-3.4,3.2,-76],aim:[-8.18,4.45,-92],settings:{hour:17.23}},
+  {name:'terrain',title:'The limestone basin',family:'Terrain',hint:'Inspect the bare escarpment.',eye:[-11.4,24.4,-51],aim:[11,3.7,-154],fov:52,settings:{hour:14.8}},
+  {name:'grove',title:'Crown study',family:'Vegetation',hint:'Inspect wind and leaf transmission.',eye:[5.87,9.32,-22.87],aim:[9.56,7.35,-31.6],fov:42},
+  {name:'stone',title:'Strata and moss',family:'Materials',hint:'Compare exposed rock and the wet margin.',eye:[.55,1.33,-41.6],aim:[.915,.55,-47],fov:44},
+  {name:'sky',title:'Late light',family:'Atmosphere',hint:'Compare the ridge line at different hours.',eye:[0,45,-87],aim:[26,67,-257],fov:28},
+  {name:'flight',title:'Lake crossing',family:'Camera',hint:'A repeatable flight along the water.'}
+]
+export const viewFor=(s?:string|null)=>views.find(v=>v.name===s)||views[0]
+export function pose(camera:PerspectiveCamera,shot:Shot){
+ const {eye,aim}=shot
+ if(!eye||!aim){setVista(camera);return}
+ camera.position.fromArray(eye)
+ camera.rotation.order='YXZ'
+ camera.fov=shot.fov||fov
+ camera.lookAt(new V().fromArray(aim))
+ camera.updateProjectionMatrix()
+ camera.updateMatrixWorld()
+}
+export function glide(camera:PerspectiveCamera,time:number){
+  const f=.5-.5*Math.cos(Math.PI*time/15)
+  camera.position.set(-8+27*f,15.1-f*11.24,-17-59*f)
+  camera.lookAt(-11+61*f,1.2+8.47*f,-103-12*f)
+  camera.fov=47-4*f
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}

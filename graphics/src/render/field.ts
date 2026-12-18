@@ -55,7 +55,8 @@ export function setLight(f:Fields,state:LightStudy,time:number){
  const l=f.keyLight.value as V
  l.copy(s)
  if(elevation<-.1)l.multiplyScalar(-1)
- l.y=mix(.33,Math.max(.275,elevation),d)
+ l.x-=.529*f.gold.value
+ l.y=mix(.33,Math.max(.537,elevation),d)
  l.normalize()
 }
 
@@ -75,9 +76,9 @@ float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
 float sunward(vec3 dir){return length(dir-sun);}
 vec3 lightColour(){
- return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.48,.865,.341),gold),day)*sunlight*(1.-.61*wetness);
+ return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.78,1.029,.41),gold),day)*sunlight*(1.-.61*wetness);
 }
-vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.59,.78,1.03),vec3(.655,.611,.835),gold),day);}
+vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.59,.78,1.03),vec3(.484,.56,.845),gold),day);}
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
  vec3 cool=mix(vec3(.8,.91,1.),vec3(.795,.773,.885),gold);
@@ -91,13 +92,13 @@ vec3 air(vec3 radiance, vec3 P){
  vec3 dir=delta/max(.001,distanceToEye);
  float nearSun=exp(-sq(sunward(dir))*23.);
  float height=max(0.,.5*(P.y+cameraPosition.y)-10.);
- float thickness=(.00265+.00115*nearSun+.0026*wetness)*exp(-height*.022);
+ float thickness=(.00183+.00088*nearSun+.0026*wetness)*exp(-height*.022);
  float z=max(0.,distanceToEye-2.);
  float scatter=1.-exp(-z*thickness*haze);
  vec3 veil=horizonTint(dir);
- vec3 fill=mix(veil*vec3(.43,.63,.94),veil,mix(.11,.89,nearSun*gold));
+ vec3 fill=mix(veil*vec3(.326,.516,.838),veil,mix(.06,.91,nearSun*gold));
  vec3 result=mix(radiance,fill,scatter);
- result+=vec3(.438,.148,.038)*nearSun*gold*scatter*exp(-z*.003);
+ result+=vec3(.421,.163,.057)*nearSun*gold*scatter*exp(-z*.005);
  return mix(radiance,result,atmosphere);
 }
 `

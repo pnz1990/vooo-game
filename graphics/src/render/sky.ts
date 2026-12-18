@@ -88,7 +88,7 @@ vec3 skyBase(vec3 d){
    sky+=vec3(1.,1.11,1.46)*smoothstep(.9967,.9998,star)*(1.-day)*smoothstep(.06,.29,d.y)*exp(-24.*dot(fract(dp)-.5,fract(dp)-.5));
  }
  float cover=1.-smoothstep(.0149,.0175,a);
- sky+=day*vec3(1.45,.857,.496)*cover*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
+ sky+=day*vec3(1.45,.857,.496)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
  float moon=length(d+sun);
  sky+=(1.-day)*vec3(.5,.79,1.)*(.001/(moon+.009)+2.5*(1.-smoothstep(.0174,.0189,moon)));
  return mix(sky,mix(vec3(.034,.061,.099),vec3(.50,.55,.62),day),.64*wetness);

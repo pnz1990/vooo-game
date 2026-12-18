@@ -1,0 +1,286 @@
+import * as T from 'three'
+import {V} from '../math'
+import {colourTarget,pass} from './film'
+import {Band} from './spectrum'
+import {globals,type Fields} from './field'
+import {obscurance} from './obscurance'
+import {penumbra} from './shadow'
+
+const ripples=/*glsl*/`
+ uniform sampler2D swell,silk;
+ uniform float spectral;
+ uniform vec4 pulses[12];
+
+ vec3 train(vec2 x,vec2 k,float amplitude,float phase){
+   float a=dot(x,k)+sqrt(9.81*length(k))*t+phase;
+   return vec3(sin(a),k*cos(a))*amplitude;
+ }
+ vec3 gerstner(vec2 x){
+   vec3 a=train(x,vec2(1.12,2.67),.019,.5);
+   vec2 p=x-.107*a.yz;
+   a+=train(p,vec2(-1.83,4.4),.013,2.3);
+   a+=train(p,vec2(3.73,6.13),.0084,1.);
+   a+=train(p,vec2(-4.41,9.24),.0048,.7);
+   a+=train(p,vec2(.03,13.77),.0023,1.);
+   return a;
+ }
+ float wave(vec2 p){
+   float a=0.;
+   if(spectral>.01)a=(textureLod(swell,p/18.,0.).r-.5)*.20253;
+   if(spectral<.99)a=mix(gerstner(p).x,a,spectral);
+   return a*waves*(.343+wind);
+ }
+ vec3 chop(vec2 p,float footprint){
+   vec3 z=vec3(0.);
+   float f=max(.001,footprint);
+   if(spectral>.01){
+     float lod=clamp(log2(f*7.111),0.,5.);
+     vec4 a=textureLod(swell,p/18.,lod);
+     vec4 b=textureLod(silk,p/3.73,clamp(lod+.68,0.,5.));
+     z=vec3((a.r-.5)*.20253,(a.gb-.5)*.533+(b.gb-.5)*.256);
+   }
+   if(spectral<.99)z=mix(gerstner(p)*.537,z,spectral);
+   vec4 cap=textureLod(randomField,(p*vec2(1.,2.96)+t*vec2(.245,.92))/6.71,clamp(log2(f*48.),0.,5.));
+   vec4 free=textureLod(randomField,(p*-vec2(1.52,3.42)+t*vec2(.316,-.896))/4.69,clamp(log2(f*64.),0.,5.));
+   float gust=.79+.98*(paper(p*.281-t*.021)-.5);
+   z.yz+=((cap.gb-.5)*vec2(.034,.071)+(free.gb-.5)*vec2(.032,.051))*detail;
+   return z*gust*waves*(.343+wind);
+ }
+ vec3 impact(vec2 p){
+    vec3 total=vec3(0.);
+    for(int i=0;i<12;i++){
+      vec4 seed=pulses[i];
+      float age=t-seed.z;
+      if(seed.w==0.||age<0.||age>3.)continue;
+      vec2 delta=p-seed.xy;
+      float r=length(delta);
+      float front=r-1.27*age;
+      float s=seed.w*exp(-sq(front/(.21+.234*age))-1.25*age)*smoothstep(0.,.136,age);
+      total.xy+=s*sin(31.*front+age*12.)*delta/max(.04,r);
+      total.z+=s*2.3*smoothstep(.3,.87,sin(front*29.));
+    }
+    return total;
+ }
+`
+
+const reservoir=globals+penumbra+ripples+/*glsl*/`
+ varying vec2 tex;
+ uniform mat4 eyeAxes,invProjection,reflectLens;
+ uniform sampler2D sceneColour,sceneZ,mirror;
+ uniform float submerge;
+ ${obscurance}
+ vec3 beneath(vec3 substrate,vec3 d,vec3 p,float travel){
+    vec3 light=lightColour();
+    vec3 attenuation=vec3(.42,.16,.121)*turbidity;
+    vec3 T=exp(-travel*attenuation);
+    float forward=pow(sat(dot(keyLight,d)),3.);
+    vec3 fog=dye(vec3(.058,.53,.677))*mix(.045,1.,day);
+    fog*=.22+.61*(.57+.47*d.y)+.44*forward;
+    float depth=max(.0,-p.y);
+    vec2 q=p.xz+depth*keyLight.xz*.55;
+    float c=textureLod(swell,q/18.,.8).a;
+    float c2=textureLod(silk,q/3.73,.6).a;
+    float caustic=smoothstep(.53,.63,c*.81+c2*.46-.134);
+    float solar=exp(-depth*.34);
+    vec3 bed=substrate*mix(vec3(1.),vec3(.54,.946,1.),sat(depth*.83));
+    bed+=caustic*solar*light*vec3(.14,.44,.53)*smoothstep(.02,.52,depth);
+    return T*bed+(1.-T)*fog;
+ }
+ vec3 volume(vec3 v,vec3 origin,float travel){
+    // Integrate attenuated, caustic-modulated sunlight in water.
+    float farDist=min(24.,travel);
+    vec3 light=normalize(vec3(keyLight.x,.88,keyLight.z*.73));
+    float beam=0.;
+    float phase=pow(sat(dot(light,v)),3.);
+    for(int i=0;i<10;i++){
+      float a=(float(i)+.5)*farDist*.1;
+      vec3 p=origin+v*a;
+      vec2 q=p.xz-p.y*light.xz/light.y;
+      vec4 s=textureLod(swell,q/18.,2.);
+      vec4 b=textureLod(randomField,(q*.044+t*.003),.79);
+      float ray=smoothstep(.52,.82,2.2*(s.a-.5)+b.r);
+      beam+=ray*exp(-.115*a-.162*abs(p.y));
+    }
+    return day*vec3(.057,.153,.177)*beam*farDist*.019*(.43+phase*1.7);
+ }
+
+ vec3 skyReflection(vec3 r){
+   return mix(horizonTint(r),dye(vec3(.293,.592,.844)),smoothstep(.02,.64,r.y));
+ }
+ vec3 runout(vec2 point){
+    vec2 offset=point-vec2(41.23,-107.47);
+    offset.y-=clamp(offset.x,-4.9,4.9)*.108;
+    offset.x-=clamp(offset.x,-4.9,4.9);
+    float d=length(offset);
+    if(d>16.)return vec3(0.);
+    vec2 dir=offset/max(d,.001);
+    vec2 drift=point*.063-dir*t*.023;
+    vec4 twist=texture(randomField,drift);
+    float choppy=texture(randomField,point*.207+twist.gb*.048+vec2(.005,-.17)*t).g;
+    float edge=d+1.24*(twist.b-.5)+.72*(choppy-.5);
+    float crest=sin(6.3*edge-t*6.7);
+    float mixup=1.-smoothstep(1.,11.7,edge);
+    float material=1.-smoothstep(.4,6.25,edge);
+    float bubble=sat(.32+.41*crest+1.1*choppy);
+    vec2 wave=dir*crest*.067*mixup+.46*(twist.bg-.5)*material;
+    float white=sat(.33*material+material*bubble*.67+.38*mixup*smoothstep(.52,.74,twist.g)*bubble)*sat(.32+twist.r*.57+choppy*.5);
+    return vec3(wave,white);
+ }
+ vec3 surface(vec3 p, vec3 direction, float along, float opticalDepth, float footprint,bool below){
+    vec2 xz=p.xz;
+    float slopeGain=.69+.36*wind;
+    vec3 motion=chop(xz,footprint);
+    vec3 disturbance=impact(xz);
+    vec3 pool=runout(xz);
+    disturbance+=pool;
+    vec2 slope=(motion.yz*slopeGain+disturbance.xy);
+    float thickness=opticalDepth*abs(direction.y);
+    if(!below)slope*=.64+.36*smoothstep(.04,.78,thickness);
+    vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
+    if(below)n=-n;
+    vec3 r=reflect(direction,n);
+    float nV=clamp(dot(-direction,n),.001,1.);
+    float F=.02037+.97963*pow(1.-nV,5.);
+    if(below)F=mix(1.,F,smoothstep(.637,.689,nV));
+    vec4 clip=reflectLens*vec4(p+r*max(1.4,27.-along*.09),1.);
+    vec2 uv=.5+.5*clip.xy/max(.001,clip.w);
+    float valid=smoothstep(0.,.027,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
+    vec3 probe=skyReflection(r);
+    vec3 reflected=mix(probe,textureLod(mirror,clamp(uv,.001,.999),.63+smoothstep(21.,161.,along)*.74).rgb,valid*reflection);
+    vec3 disturbanceV=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
+    vec2 offset=vec2(disturbanceV.x,disturbanceV.z+disturbanceV.y)*.242;
+    offset*=refraction*min(1.,opticalDepth/4.)*sat(16./max(.99,along));
+    vec2 readUV=clamp(tex+offset,.001,.999);
+    float path=viewDepth(texture(sceneZ,readUV).r)*length((invProjection*vec4(2.*readUV-1.,1.,1.)).xyz)-along;
+    if(path<0.){readUV=tex;path=opticalDepth;}
+    vec3 substrate=texture(sceneColour,readUV).rgb;
+    if(below){
+       vec3 outgoing=mix(substrate,reflected,F);
+       return beneath(outgoing,direction,vec3(0.),along)+volume(direction,cameraPosition,along);
+    }
+    vec3 sampleP=cameraPosition+direction*(along+path);
+    vec3 transmissionColour=beneath(substrate,direction,sampleP,path);
+    float shadowing=shadeAt(p,vec3(0.,1.,0.));
+    vec3 wet=transmissionColour*(.685+.315*shadowing);
+    vec3 colour=mix(wet,reflected,F*.799+.063);
+    // Conserve highlights at grazing angles using two finite sun lobes.
+    vec3 halfRay=normalize(sun-direction);
+    vec3 mirrorNormal=normalize(vec3(-slope.x*2.47,1.,-slope.y*2.34));
+    vec2 alignment=halfRay.xz-mirrorNormal.xz;
+    float k=dot(alignment,alignment*vec2(.205,.479));
+    float flash=length(reflect(direction,mirrorNormal)-sun);
+    float micro=textureLod(silk,p.xz*.118+vec2(0.,t*.055),.37).r;
+    float ripple=exp(-sq(flash*44.))*smoothstep(.39,.69,micro)*1.68;
+    float sunPath=length(normalize(direction.xz)-normalize(sun.xz));
+    float swellMask=paper((xz+t*vec2(.29,.67))*vec2(.137,.446));
+    float glitter=exp(-k*1652.)*(3.87+5.49*smoothstep(.29,.69,swellMask))+exp(-k*151.)*.268;
+    float azimuth=exp(-sq(sunPath*12.));
+    float range=exp(-18.*sq(direction.y+sun.y));
+    vec3 shine=mix(vec3(1.,.962,.873),vec3(1.,.485,.171),gold)*day*sunlight*(1.-wetness*.72);
+    colour+=shine*shadowing*(glitter+ripple+.112*azimuth*range);
+    // Fresnel-response white water around intersections, fragmented by swash.
+    vec4 foamDetail=texture(randomField,xz*.162+vec2(.012,-.006)*t);
+    float rim=1.-smoothstep(.005,.21,thickness+.15*(foamDetail.r-.45));
+    float foam=smoothstep(.28,.70,foamDetail.g)*rim*.623+disturbance.z;
+    colour=mix(colour,vec3(.693,.94,.987)*mix(.085,1.,day)*(.49+.51*shadowing),sat(foam*crest));
+    return air(colour,p);
+ }
+ void main(){
+    vec3 ray=(invProjection*vec4(tex*2.-1.,1.,1.)).xyz;
+    vec3 direction=normalize(mat3(eyeAxes)*ray);
+    float toObject=viewDepth(texture(sceneZ,tex).r)*length(ray);
+    vec4 matte=texture(sceneColour,tex);
+    vec3 behind=matte.rgb*mix(shadeCavities(ray*(toObject/length(ray))),1.,matte.a);
+    float signY=direction.y>0.?1.:-1.;
+    float denom=signY*max(abs(direction.y),.00016);
+    float along=-cameraPosition.y/denom;
+    vec3 stillPoint=cameraPosition+direction*along;
+    float footprint=length(dFdx(stillPoint.xz))*.78+length(dFdy(stillPoint.xz))*.09;
+    float h=wave(cameraPosition.xz);
+    bool below=cameraPosition.y<h;
+    if((below?signY<.0:signY>.0)||along>min(390.,toObject+.95)){
+      if(below){
+         vec3 p=cameraPosition+direction*toObject;
+         behind=beneath(behind,direction,p,toObject)+volume(direction,cameraPosition,toObject);
+      }
+      gl_FragColor=vec4(behind,1.);return;
+    }
+    float shift=0.;
+    if(along<42.){
+      for(int i=0;i<3;i++){
+         vec2 uv=cameraPosition.xz+direction.xz*max(.001,along+shift);
+         shift=mix(shift,wave(uv)/denom,.71);
+      }
+      along+=shift*(1.-smoothstep(17.,42.,along));
+    }
+    along=max(.012,along);
+    if(along>=toObject){
+       if(below)behind=beneath(behind,direction,cameraPosition+direction*toObject,toObject);
+       gl_FragColor=vec4(behind,1.);return;
+    }
+    vec3 point=cameraPosition+direction*along;
+    vec3 rgb=surface(point,direction,along,toObject-along,footprint,below);
+    gl_FragColor=vec4(rgb,1.);
+ }
+`
+
+export class Lake {
+ mirror=colourTarget(1,1,true)
+ out=colourTarget(1,1)
+ reflected=new T.PerspectiveCamera()
+ focus=new V()
+ big=new Band(128,18,.08,596,1.1,1113)
+ fine=new Band(64,3.73,.015,75,1.85,271)
+ pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
+ end=0
+ surface
+ constructor(readonly u:Fields) {
+   this.mirror.texture.generateMipmaps=true
+   this.mirror.texture.minFilter=T.LinearMipmapLinearFilter
+   u.swell={value:this.big.map};u.silk={value:this.fine.map}
+   u.spectral={value:1};u.pulses={value:this.pulses};u.submerge={value:0}
+   this.surface=pass(reservoir,{...u,mirror:{value:this.mirror.texture},eyeAxes:{value:null},
+     invProjection:{value:null},reflectLens:{value:new T.Matrix4()},sceneColour:{value:null},sceneZ:{value:null}})
+ }
+ impulse(x:number,z:number,t:number,force=.226){
+    this.pulses[this.end].set(x,z,t,force)
+    this.end=(this.end+1)%12
+ }
+ resize(w:number,h:number){
+    this.mirror.setSize(Math.ceil(w*.58),Math.ceil(h*.58))
+    this.out.setSize(w,h)
+ }
+ prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
+    const {u,reflected:cam}=this
+    if(u.spectral.value>0){this.big.update(u.t.value);this.fine.update(u.t.value)}
+    const below=camera.position.y<this.big.sample(camera.position.x,camera.position.z)*u.waves.value
+    u.submerge.value=Number(below)
+    if(u.reflection.value===0)return
+    cam.position.copy(camera.position);cam.position.y*=-1
+    camera.getWorldDirection(this.focus)
+    this.focus.y*=-1;this.focus.add(cam.position)
+    cam.up.set(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar(-1)
+    cam.up.y*=-1
+    cam.lookAt(this.focus)
+    cam.projectionMatrix.copy(camera.projectionMatrix)
+    cam.projectionMatrix.elements[0]*=.796
+    cam.projectionMatrix.elements[5]*=.737
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+    cam.updateMatrixWorld()
+    this.surface.material.uniforms.reflectLens.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+    u.isMirror.value=below?-1:1
+    renderer.setRenderTarget(this.mirror)
+    renderer.render(scene,cam)
+    u.isMirror.value=0
+ }
+ draw(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
+    const f=this.surface.material.uniforms
+    f.eyeAxes.value=camera.matrixWorld
+    f.invProjection.value=camera.projectionMatrixInverse
+    f.sceneColour.value=source.texture
+    f.sceneZ.value=source.depthTexture
+    renderer.setRenderTarget(this.out)
+    renderer.render(this.surface,camera)
+    return this.out.texture
+ }
+}

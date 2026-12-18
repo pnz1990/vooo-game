@@ -1,0 +1,111 @@
+import * as T from 'three'
+import {Lake} from './lake'
+import {Shades} from './shadow'
+import {waterfall} from '../world/falls'
+import {basin} from '../world/basin'
+import {grove} from '../world/grove'
+import {Solids} from '../world/solids'
+import {earth} from '../world/land'
+import {soil,material} from './surface'
+import {home} from '../world/layout'
+import {valleyClouds} from '../world/mist'
+import {alpine} from '../world/alpine'
+import {makeSky} from './sky'
+import {lights,setLight} from './field'
+import {Film,colourTarget} from './film'
+import {fresh} from '../state'
+import {Meter} from './meter'
+import {pose,glide,type Shot,viewFor} from '../views'
+
+export class Gallery{
+ scene=new T.Scene()
+ state=fresh()
+ u=lights()
+ camera=new T.PerspectiveCamera(42,1,.045,1850)
+ renderer:T.WebGLRenderer
+ film=new Film(this.u)
+ raw=colourTarget(1,1,true)
+ shades=new Shades(this.u)
+ lake=new Lake(this.u)
+ sky=makeSky(this.u)
+ peaks=alpine(this.u)
+ clouds=valleyClouds(this.u)
+ terraces=earth(material(this.u,soil))
+ rocks=basin(this.u)
+ solids=new Solids(this.rocks)
+ trees=grove(this.u,this.solids)
+ falls=waterfall(this.u)
+ focus=home.clone()
+ meter:Meter
+ view=viewFor('lake')
+ time=0
+ constructor(readonly canvas:HTMLCanvasElement,test=false){
+    const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
+    renderer.outputColorSpace=T.LinearSRGBColorSpace
+    renderer.info.autoReset=false
+    this.meter=new Meter(renderer)
+    this.meter.enabled=test
+    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees)
+    for(const obj of [this.terraces,this.rocks,this.trees])this.shades.register(obj)
+    this.open(this.view.name)
+ }
+ resize(){
+   const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
+   if(this.canvas.width!==w||this.canvas.height!==h||this.raw.width!==w||this.raw.height!==h){
+     this.renderer.setSize(w,h,false)
+     this.canvas.style.width='100vw'
+     this.canvas.style.height='100dvh'
+     this.camera.aspect=w/h
+     this.camera.updateProjectionMatrix()
+     this.u.pixel.value.set(1/w,1/h)
+     this.film.resize(w,h)
+     this.lake.resize(w,h)
+     this.raw.setSize(w,h)
+   }
+ }
+ open(name:string,options:Shot={}){
+   const preset=viewFor(name)
+   this.view=preset
+   Object.assign(this.state,fresh(),preset.settings,options.settings)
+   this.time=options.time??0
+   this.resize()
+   pose(this.camera,{...preset,...options})
+   if(preset.name==='flight')glide(this.camera,this.time)
+   const {camera,focus}=this
+   if(preset.name==='lake')focus.copy(home)
+   else camera.getWorldDirection(focus).multiplyScalar(7).add(camera.position)
+   this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
+   this.terraces.visible=this.rocks.visible=this.falls.visible=preset.name!=='sky'
+   this.lake.pulses.forEach(v=>v.set(0,0,0,0))
+   this.lake.end=0
+   this.shades.dirty()
+ }
+ draw(t=this.time){
+   this.time=t
+   const {renderer,camera,scene,lake,raw,meter,u,state}=this
+   renderer.info.reset()
+   meter.start()
+   setLight(u,state,t)
+   meter.begin('shadows')
+   this.shades.draw(renderer,scene,this.focus)
+   meter.end()
+   meter.begin('mirror')
+   lake.prepare(renderer,scene,camera)
+   meter.end()
+   meter.begin('landscape')
+   renderer.setRenderTarget(raw)
+   renderer.render(scene,camera)
+   meter.end()
+   meter.begin('water')
+   const result=lake.draw(renderer,camera,raw)
+   meter.end()
+   meter.begin('film')
+   this.film.draw(renderer,camera,result,raw.depthTexture!)
+   meter.end()
+ }
+ shot(options:Shot={}){
+   this.open(options.name||'lake',options)
+   this.draw()
+   return this.meter.report()
+ }
+}

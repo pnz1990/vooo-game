@@ -1,0 +1,165 @@
+import * as T from 'three'
+import { Draft } from './mesh'
+import {V, rng, TAU} from '../math'
+import {globals,type Fields} from '../render/field'
+import {penumbra} from '../render/shadow'
+
+// Four independently grown terminal shoots. A texel carries leaflet angle,
+// hue variation, relative height, and its cutout. The atlas never stores lighting.
+function shoots(){
+ const size=256
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=2*size
+ const c=canvas.getContext('2d')!
+ const r=rng(31214)
+ for(let k=0;k<4;k++){
+    c.save();c.translate((k%2)*size,Math.floor(k/2)*size);c.beginPath();c.rect(1,1,254,254);c.clip()
+    const stalk=(x:number,y:number,a:number,w:number,n:number)=>{
+       const dx=Math.cos(a),dy=Math.sin(a)
+       const length=n*w*1.32
+       c.strokeStyle='rgb(56,110,51)';c.lineWidth=w*.171
+       c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+length*dx*.48+7,y+length*dy*.48,x+length*dx,y+length*dy);c.stroke()
+       for(let j=0;j<=n;j++){
+          const f=j/n
+          for(const side of j===n?[0]:[-1,1]){
+             const px=x+length*dx*f+13*f*(1-f),py=y+length*dy*f
+             const angle=a+r(.687,1.322)*side
+             const l=w*r(1.66,2.61),h=l*r(.241,.41)
+             c.save();c.translate(px,py)
+             c.rotate(angle)
+             c.beginPath();c.moveTo(0,0)
+             c.bezierCurveTo(l*.22,-h*1.32,l*.69,-h*1.08,l,0)
+             c.bezierCurveTo(l*.68,h*.73,l*.32,h*1.34,0,0)
+             c.fillStyle='rgb('+r(38,232)+','+r(50,216)+','+r(73,242)+')'
+             c.fill()
+             c.restore()
+          }
+       }
+    }
+    const count=8+k
+    for(let i=0;i<count;i++){
+       const a=TAU*(i+r(-.22,.22))/count
+       stalk(128+r(-19,19),127+r(-16,16),a,r(10,14),Math.floor(r(3.7,5.72)))
+    }
+    for(let i=0;i<4;i++)stalk(r(107,158),r(92,139),r(0,TAU),r(9,13),2)
+    c.restore()
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.name='Terminal shoots'
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+ map.anisotropy=4
+ return map
+}
+
+export class Crown extends Draft {
+ add(start:V,radius:number,colour:T.Color,r:ReturnType<typeof rng>,density:number,tilt:number,light:number){
+   const up=new V(0,1,0),center=new V(),across=new V(),along=new V(),normal=new V(),p=new V(),outer=new V()
+   for(let i=0;i<density;i++){
+      const a=TAU*(i*.618033989+r(-.063,.063))
+      const y=r(-.54,1),s=Math.sqrt(1-y*y)
+      const x=Math.cos(a)*s,z=Math.sin(a)*s
+      const size=radius*r(.405,.836)
+      normal.set(x,y,z)
+      center.copy(start).addScaledVector(normal,radius*r(.41,.79))
+      center.y=start.y+(center.y-start.y)*.73
+      normal.y+=tilt
+      normal.normalize()
+      across.crossVectors(normal,up).normalize().applyAxisAngle(normal,r(-.74,.74))
+      along.crossVectors(normal,across)
+      const variant=Math.floor(r(0,4))
+      const shade=r(.65,.99),hue=r(-.089,.096)
+      const k=this.count
+      for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+         p.copy(center).addScaledVector(across,u*size).addScaledVector(along,v*size)
+         outer.copy(p).sub(start).normalize()
+         outer.y+=.19
+         outer.normalize()
+         this.point(p,colour,(variant%2+(u*.5+.5))*.5,(Math.floor(variant/2)+(v*.5+.5))*.5,
+           shade*light,p.y,hue,outer)
+      }
+      this.quad(k,k+1,k+2,k+3)
+   }
+ }
+}
+
+const canopyVertex=/*glsl*/`
+ attribute vec3 mask;
+ varying vec3 P,N,A,C;
+ varying vec2 shoot;
+ uniform float t,wind;
+ void main(){
+   vec4 pos=vec4(position,1.);
+   vec3 n=normal;
+   vec4 anchor=modelMatrix[3];
+   float unit=1.;
+   #ifdef USE_INSTANCING
+    pos=instanceMatrix*pos;
+    anchor=instanceMatrix[3];
+    n=mat3(instanceMatrix)*n;
+    unit=length(instanceMatrix[1].xyz);
+   #endif
+   C=color;
+   #ifdef USE_INSTANCING_COLOR
+    C*=instanceColor;
+   #endif
+   shoot=uv;A=mask;
+   P=(modelMatrix*pos).xyz;
+   N=normalize(mat3(modelMatrix)*n);
+   float phase=t*1.54-dot(P.xz,vec2(.78,.26));
+   float sway=.056*sin(phase)+.041*sin(phase*.571+anchor.x);
+   float beat=sin(P.x*4.5+P.z*2.6+t*3.4);
+   P+=vec3(sway+.018*beat,.024*beat,.42*sway)*wind*mask.y*sqrt(unit);
+   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+ }
+`
+const shadeFragment=/*glsl*/`
+ uniform sampler2D sprig;
+ varying vec2 shoot;
+ void main(){
+   if(texture2D(sprig,shoot).a<.49)discard;
+   gl_FragColor=vec4(1.);
+ }
+`
+const leafFragment=globals+penumbra+/*glsl*/`
+ uniform sampler2D sprig;
+ varying vec2 shoot;
+ varying vec3 P,N,A,C;
+ void main(){
+   if(isMirror*P.y<-.05)discard;
+   vec4 leaf=texture(sprig,shoot,-.32);
+   if(leaf.a<.325)discard;
+   vec3 dir=normalize(P-cameraPosition);
+   vec3 normal=normalize(N+vec3(leaf.r-.5,leaf.b-.5,leaf.g-.5)*.47);
+   float nL=dot(normal,keyLight);
+   float visibility=shadeAt(P+.136*keyLight,normal);
+   float flare=sat(dot(dir,keyLight));
+   float openSky=sat(A.x+.22*normal.y+.26*(leaf.g-.5));
+   float direct=smoothstep(-.092,.602,nL+.46*(leaf.b-.5)+.127*(leaf.r-.5));
+   float luminous=smoothstep(.20,.69,openSky)*direct*(.409+.591*visibility);
+   float lightness=sat(.24+openSky*.63+.13*normal.y+leaf.b*.29);
+   float lime=sat(C.g+A.z+(leaf.r-.5)*.5);
+   float rose=C.r;
+   vec3 lower=mix(vec3(.041,.123,.137),vec3(.157,.293,.157),lime);
+   vec3 fresh=mix(vec3(.084,.266,.181),vec3(.367,.528,.157),lime);
+   vec3 shaded=mix(lower,fresh,.67*lightness*(.84+.26*normal.y)*openSky);
+   vec3 upper=mix(vec3(.614,.829,.267),vec3(.956,.824,.207),gold);
+   upper*=.83+.31*leaf.g;
+   upper+=vec3(.147,.089,.015)*transmission*flare;
+   upper=mix(upper,vec3(1.194,.706,.714),rose);
+   shaded=mix(shaded,vec3(.369,.219,.391)+vec3(.46,.319,.293)*lightness*openSky,rose);
+   float high=smoothstep(.36,.84,luminous);
+   vec3 reflected=mix(dye(shaded),dye(upper),sat(luminous*.44+high*.58)*sunlight);
+   vec3 colour=reflected*mix(vec3(.074,.104,.265),vec3(1.),day);
+   colour*=mix(.34,1.,indirect)*mix(1.,.77+.38*A.x,ambientOcclusion);
+   gl_FragColor=vec4(air(colour,P),0.);
+ }
+`
+
+export function leaves(u:Fields){
+ const sprig={value:shoots()}
+ const params={uniforms:{...u,sprig},vertexShader:canopyVertex,side:T.DoubleSide,vertexColors:true}
+ return {
+  colour:new T.ShaderMaterial({...params,fragmentShader:leafFragment}),
+  cutout:new T.ShaderMaterial({...params,fragmentShader:shadeFragment,colorWrite:false})
+ }
+}

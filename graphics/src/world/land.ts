@@ -1,0 +1,90 @@
+import * as T from 'three'
+import {Draft} from '../art/mesh'
+import {V,clamp,profile,fbm,smooth,mix,noise} from '../math'
+import {home} from './layout'
+
+// Distance north, path centre, elevation, half width in plan and cliff lip.
+// The clear margin is sculpted separately from the path to leave room for
+// a promontory, two little coves, a slope to the water and the shelter.
+const walk=[
+ [-45,-14,12.3,1.7,-22],[-18,-6,11.2,1.25,-13],[-7,-3,10.5,1.05,-9],
+ [-1,.28,10.44,.89,-4],[4,2.33,10.13,.83,-2.2],[7,3.23,9.14,.73,-.45],
+ [9,3.67,8.47,.68,.43],[12,5.18,7.60,.71,.61],[14.1,5.68,7.19,.72,1.28],
+ [17.8,5.10,6.83,.80,1.35],[20,5.99,6.45,1.01,1.83],[23.4,8.84,6.04,1.17,2.85],
+ [26,11.24,5.92,1.14,4.36],[31,13.97,5.51,1.09,6.45],
+ [36,18.95,4.85,1.32,9.41],[41,22.72,4.61,1.22,11.62],[45,24.69,4.35,1.26,15.52],
+ [50.5,26.72,4.31,1.24,20.13],[55.8,30.78,4.05,1.51,23.76],
+ [59,32.57,3.65,1.64,23.45],[64,33.34,3.36,1.44,24.67],[67.5,36.12,3.44,1.93,26.4],
+ [73,42.91,3.67,2.4,30.68],[78,46.2,3.14,2.,36.73],[83,49.4,2.04,1.47,43.6],
+ [92,65,1.42,1.4,56],[102,82,3.7,2.9,74],[150,124,6,2,113],[200,122,12,2,118]
+]
+export function pathAt(d:number){
+ return {x:profile(walk,d,1,1),y:profile(walk,d,2,1),half:profile(walk,d,3),lip:profile(walk,d,4,.98)}
+}
+export function track(d:number){
+  const a=pathAt(d)
+  return new V(a.x,a.y,-d)
+}
+export function trackDistance(x:number,z:number){
+ const a=pathAt(-z)
+ return Math.abs(x-a.x)-a.half
+}
+
+export function ground(x:number,z:number){
+ const d=-z
+ const path=pathAt(d)
+ const broad=fbm(x*.125,d*.123,3)
+ const chip=fbm(x*.697,d*.714,3)
+ const heft=smooth(.27,1.05,Math.hypot(x-home.x,z-home.z))
+ const road=Math.abs(x-path.x)-path.half
+ const distance=Math.max(0,road)
+ const crest=path.lip+.61*broad+.17*chip
+ const lip=x-crest
+ const rise=smooth(0,1,clamp(distance*.22))
+ const cliff=path.y-(Math.max(.0,-lip)*2.86+1.62*(1-smooth(-.8,.59,lip)))
+ const terrace=cliff+.137*chip+.372*broad+rise*(1.12*broad+smooth(.5,12,x-path.x)*1.95)
+ const trail=mix(path.y+chip*.043,terrace,smooth(-.12,1.14,road))
+ const headland=home.y+.064*chip+.104*broad-Math.max(0,d-(4.714+.066*broad+.07*smooth(-2,1,x)))*(1.21+.33*smooth(6,9,d))
+ const down= Math.min(headland,home.y-Math.max(0,x-1.5)*.89)
+ let front=d<0?home.y+.86*broad+.34*chip+Math.sin(z*.25)*.6:down
+ front-=2.3*smooth(.7,4.3,x)+.65*smooth(6,11,d)
+ if(d<3)front=mix(home.y+.048*chip,front,smooth(.4,3,3-d))
+ const shoulder=1-smooth(-.76,.43,lip)
+ let y=mix(trail,Math.max(front,trail),shoulder)
+ if(d<5.5)y=Math.max(front,trail)
+ y=mix(home.y+.007*chip,y,heft)
+ const radius=Math.hypot(x, .782*(z+82))
+ const far=-14+fbm(x*.027,z*.023,4)*7+.57*broad+Math.max(0,radius-92-3.6*broad)*.43
+ const quarry=-11.6+3.1*fbm((x+56)*.042,z*.041)+1.93*broad+.46*chip
+ const outer=Math.min(4.95+fbm(x*.023,d*.023)*5.37,far)-smooth(109,124,radius)*12
+ return Math.max(y,quarry,outer)
+}
+export function normalAt(x:number,z:number,r=.06){
+ return new V(ground(x-r,z)-ground(x+r,z),r*2,ground(x,z-r)-ground(x,z+r)).normalize()
+}
+
+function sequence(anchors:number[][]){
+ const axis:number[]=[]
+ for(let j=0;j<anchors.length-1;j++){
+    const [a,spacing]=anchors[j],b=anchors[j+1][0]
+    const count=Math.ceil((b-a)/spacing)
+    for(let i=0;i<count;i++)axis.push(mix(a,b,i/count))
+ }
+ axis.push(anchors.at(-1)![0])
+ return axis
+}
+
+export function earth(mat:T.Material){
+ const b=new Draft()
+ const row=sequence([[-310,6],[-72,1.5],[-15,.45],[-5,.103],[6,.156],[14,.26],[32,.56],[67,1.57],[136,5.1],[311,0]])
+ const lines=sequence([[-280,6],[-24,.87],[0,.14],[9,.23],[29,.57],[80,1.5],[128,3],[256,0]])
+ const soil=new T.Color(0x879442)
+ for(const d of lines)for(const x of row){
+   const y=ground(x,-d)
+   const band=trackDistance(x,-d)
+   const field=noise(x*.478+10,d*.39)
+   b.point(new V(x,y,-d),soil,band,d,1,field,noise(x*.037,d*.07))
+ }
+ b.join(0,row.length-1,lines.length-1)
+ return b.mesh(mat,'Terrace and lake bed')
+}

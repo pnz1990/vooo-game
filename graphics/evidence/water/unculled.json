@@ -1,0 +1,867 @@
+{
+  "settings": {},
+  "meta": {
+    "gpu": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+    "geometryBytes": 36353052,
+    "firstPixel": 2346,
+    "calls": 90,
+    "triangles": 5901316,
+    "geometries": 29,
+    "textures": 17,
+    "programs": 15,
+    "gpuTimer": true,
+    "passes": {
+      "shadows": {
+        "cpu": 193.29999995231628,
+        "draws": 34,
+        "triangles": 2650868
+      },
+      "mirror": {
+        "cpu": 589.4000000953674,
+        "draws": 26,
+        "triangles": 1625220
+      },
+      "landscape": {
+        "cpu": 0.5999999046325684,
+        "draws": 26,
+        "triangles": 1625220
+      },
+      "water": {
+        "cpu": 340.60000002384186,
+        "draws": 1,
+        "triangles": 2
+      },
+      "film": {
+        "cpu": 25.700000047683716,
+        "draws": 3,
+        "triangles": 6
+      }
+    }
+  },
+  "aggregate": {
+    "name": "lake",
+    "width": 960,
+    "height": 540,
+    "load": 2350,
+    "frames": 12,
+    "readback": true,
+    "heap": 69562825,
+    "rAF": {
+      "p50": 633.2000000000007,
+      "p95": 649.9000000000015,
+      "p99": 649.9000000000015,
+      "worst": 650.0999999999985
+    },
+    "cpu": {
+      "p50": 3.600000023841858,
+      "p95": 4,
+      "p99": 4,
+      "worst": 4.099999904632568
+    },
+    "retired": {
+      "p50": 619.5999999046326,
+      "p95": 643.1999999284744,
+      "p99": 643.1999999284744,
+      "worst": 643.6000000238419
+    },
+    "passes": {
+      "shadows": {
+        "gpu": {
+          "p50": 0.013748,
+          "p95": 0.032,
+          "p99": 0.032,
+          "worst": 0.049423999999999996
+        },
+        "cpu": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "worst": 0.10000002384185791
+        },
+        "triangles": 0
+      },
+      "mirror": {
+        "gpu": {
+          "p50": 279.661123,
+          "p95": 294.41878099999997,
+          "p99": 294.41878099999997,
+          "worst": 299.558863
+        },
+        "cpu": {
+          "p50": 3.299999952316284,
+          "p95": 3.4000000953674316,
+          "p99": 3.4000000953674316,
+          "worst": 3.4000000953674316
+        },
+        "triangles": 1625220
+      },
+      "landscape": {
+        "gpu": {
+          "p50": 311.84618,
+          "p95": 322.065324,
+          "p99": 322.065324,
+          "worst": 322.87741
+        },
+        "cpu": {
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.20000004768371582,
+          "worst": 0.2999999523162842
+        },
+        "triangles": 1625220
+      },
+      "water": {
+        "gpu": {
+          "p50": 13.652747,
+          "p95": 14.623762,
+          "p99": 14.623762,
+          "worst": 17.219055
+        },
+        "cpu": {
+          "p50": 0.10000002384185791,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "worst": 0.20000004768371582
+        },
+        "triangles": 2
+      },
+      "film": {
+        "gpu": {
+          "p50": 9.007501,
+          "p95": 11.057998,
+          "p99": 11.057998,
+          "worst": 11.246037
+        },
+        "cpu": {
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.20000004768371582,
+          "worst": 0.20000004768371582
+        },
+        "triangles": 6
+      }
+    }
+  },
+  "samples": [
+    {
+      "time": 0,
+      "frame": 2355.5,
+      "cpu": 2.399999976158142,
+      "retired": 615.0999999046326,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 325.844633,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 0.8999999761581421,
+          "gpu": 390.77487399999995,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.3999999761581421,
+          "gpu": 315.353119,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.20000004768371582,
+          "gpu": 34.166455,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0,
+          "gpu": 15.80007,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 88539449
+    },
+    {
+      "time": 0.016666666666666666,
+      "frame": 2972,
+      "cpu": 7.800000071525574,
+      "retired": 618.8999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.007273,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 6.799999952316284,
+          "gpu": 279.217845,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.5,
+          "gpu": 313.11051699999996,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.20000004768371582,
+          "gpu": 11.185315,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.20000004768371582,
+          "gpu": 9.379662,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 93515029
+    },
+    {
+      "time": 0.03333333333333333,
+      "frame": 3605.4,
+      "cpu": 4.5,
+      "retired": 633,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.031637,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.700000047683716,
+          "gpu": 279.20644599999997,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.3999999761581421,
+          "gpu": 310.586906,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 14.970823999999999,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.19999992847442627,
+          "gpu": 9.055854,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 94139673
+    },
+    {
+      "time": 0.05,
+      "frame": 4255.4,
+      "cpu": 4.200000047683716,
+      "retired": 615.8000000715256,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.000386,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.399999976158142,
+          "gpu": 272.211588,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.2999999523162842,
+          "gpu": 332.181649,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.20000004768371582,
+          "gpu": 14.181028999999999,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 9.251101,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 94466177
+    },
+    {
+      "time": 0.06666666666666667,
+      "frame": 4872,
+      "cpu": 3.8000000715255737,
+      "retired": 616.3000000715256,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.001116,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.4000000953674316,
+          "gpu": 279.245131,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.19999992847442627,
+          "gpu": 310.95167299999997,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 12.658068,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 9.098165999999999,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 66836473
+    },
+    {
+      "time": 0.08333333333333333,
+      "frame": 5505.4,
+      "cpu": 4.099999904632568,
+      "retired": 619.5999999046326,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0.09999990463256836,
+          "gpu": 0.015399,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.4000000953674316,
+          "gpu": 278.028624,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.2999999523162842,
+          "gpu": 313.191031,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 13.652747,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.19999992847442627,
+          "gpu": 8.797753,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 67177937
+    },
+    {
+      "time": 0.1,
+      "frame": 6138.6,
+      "cpu": 3.899999976158142,
+      "retired": 615.3999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.004822,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.299999952316284,
+          "gpu": 279.80461299999996,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.20000004768371582,
+          "gpu": 312.434571,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.09999990463256836,
+          "gpu": 14.623762,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.20000004768371582,
+          "gpu": 11.246037,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 67504601
+    },
+    {
+      "time": 0.11666666666666667,
+      "frame": 6755.3,
+      "cpu": 4,
+      "retired": 611.6999999284744,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.032,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.4000000953674316,
+          "gpu": 278.41959299999996,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.19999992847442627,
+          "gpu": 311.609463,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 13.027329,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.20000004768371582,
+          "gpu": 9.242276,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 67808481
+    },
+    {
+      "time": 0.13333333333333333,
+      "frame": 7371.9,
+      "cpu": 4,
+      "retired": 623.2999999523163,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0.10000002384185791,
+          "gpu": 0.049423999999999996,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.399999976158142,
+          "gpu": 276.536546,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.10000002384185791,
+          "gpu": 309.103167,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 13.858651,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.20000004768371582,
+          "gpu": 8.725617999999999,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 68093961
+    },
+    {
+      "time": 0.15,
+      "frame": 8005.2,
+      "cpu": 3.700000047683716,
+      "retired": 628.8000000715256,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0.10000002384185791,
+          "gpu": 0.000415,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.299999952316284,
+          "gpu": 274.536423,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.10000002384185791,
+          "gpu": 322.065324,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.20000004768371582,
+          "gpu": 13.806891,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0,
+          "gpu": 9.007501,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 68312657
+    },
+    {
+      "time": 0.16666666666666666,
+      "frame": 8638.5,
+      "cpu": 3.5,
+      "retired": 632.3999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.025307999999999997,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.200000047683716,
+          "gpu": 280.04652,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.10000002384185791,
+          "gpu": 319.141106,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.09999990463256836,
+          "gpu": 17.219055,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 9.752193,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 68533845
+    },
+    {
+      "time": 0.18333333333333332,
+      "frame": 9271.9,
+      "cpu": 3.399999976158142,
+      "retired": 615.8999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.022897999999999998,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.100000023841858,
+          "gpu": 299.558863,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.19999992847442627,
+          "gpu": 308.913597,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0,
+          "gpu": 12.982422,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 8.596214999999999,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 68741377
+    },
+    {
+      "time": 0.2,
+      "frame": 9905.1,
+      "cpu": 3.5,
+      "retired": 615.3999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.007775,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.200000047683716,
+          "gpu": 279.661123,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0.09999990463256836,
+          "gpu": 311.84618,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 12.814433999999999,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 8.65794,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 68950849
+    },
+    {
+      "time": 0.21666666666666667,
+      "frame": 10521.8,
+      "cpu": 3.5,
+      "retired": 630.8999999761581,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0.10000002384185791,
+          "gpu": 0.01249,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.200000047683716,
+          "gpu": 281.877322,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0,
+          "gpu": 309.319296,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.09999990463256836,
+          "gpu": 14.403364999999999,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 8.622353,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 69162257
+    },
+    {
+      "time": 0.23333333333333334,
+      "frame": 11171.7,
+      "cpu": 3.5,
+      "retired": 643.1999999284744,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.02592,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.1999999284744263,
+          "gpu": 284.11936099999997,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0,
+          "gpu": 319.407127,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 13.695698,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.10000002384185791,
+          "gpu": 11.057998,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 69361917
+    },
+    {
+      "time": 0.25,
+      "frame": 11821.8,
+      "cpu": 3.600000023841858,
+      "retired": 643.6000000238419,
+      "calls": 56,
+      "triangles": 3250448,
+      "geometries": 29,
+      "textures": 17,
+      "programs": 15,
+      "gpuTimer": true,
+      "passes": {
+        "shadows": {
+          "cpu": 0,
+          "gpu": 0.013748,
+          "draws": 0,
+          "triangles": 0
+        },
+        "mirror": {
+          "cpu": 3.299999952316284,
+          "gpu": 294.41878099999997,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "landscape": {
+          "cpu": 0,
+          "gpu": 322.87741,
+          "draws": 26,
+          "triangles": 1625220
+        },
+        "water": {
+          "cpu": 0.10000002384185791,
+          "gpu": 13.2067,
+          "draws": 1,
+          "triangles": 2
+        },
+        "film": {
+          "cpu": 0.20000004768371582,
+          "gpu": 9.861695,
+          "draws": 3,
+          "triangles": 6
+        }
+      },
+      "heap": 69562825
+    }
+  ]
+}

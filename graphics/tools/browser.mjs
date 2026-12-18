@@ -18,7 +18,7 @@ export async function withViewer(cb){
  try{
    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
    page.on('console',m=>{
-     if(m.type()==='error')errors.push(m.text())
+     if(m.type()==='error'||m.text().includes('GL_INVALID_'))errors.push(m.text())
      if(!m.text().includes('ReadPixels'))console.log(m.text().slice(0,2500))
    })
    page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
@@ -27,7 +27,7 @@ export async function withViewer(cb){
    await mkdir(out,{recursive:true})
    const start=performance.now()
    await page.goto((SITE||('http://'+host+':'+port+'/'))+'?qa'+(process.env.PARAMS||''),{timeout:95000})
-   await page.waitForFunction(()=>window.lab,null,{timeout:95000})
+   await page.waitForFunction(()=>window.lab,null,{timeout:24000})
    const info=await page.evaluate(()=>{
      const gl=window.lab.renderer.getContext()
      return [gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL),Math.round(performance.now())]
