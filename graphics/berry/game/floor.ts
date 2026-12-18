@@ -79,6 +79,9 @@ export class Floor {
         const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
         if(y<ground(x,z)+.214)return Math.max(.45,step-.19)
         for(const o of this.grid.get(key(x,z))||noStops){
+           // A low rail can briefly touch the bottom of the picture. Avoid
+           // pushing the lens through the hero every time a post goes by.
+           if(o.top-o.bottom<1.74&&y>o.top-.22)continue
            if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.48,step-.174)
         }

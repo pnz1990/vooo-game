@@ -1,0 +1,28 @@
+const ink=(path:string,size=24)=>`<svg width="${size}" height="${size}" viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${path}</svg>`
+
+export const glyph={
+  heart:ink('<path d="M16 28C11 23 2 18 2 10.5S11 1 16 7C21 1 30 3 30 10.5S21 23 16 28Z" fill="currentColor" stroke="#ffd8a5" stroke-width="1.8"/><path d="M6 11 Q6 7 10 7" stroke="#ffe5b9"/>',29),
+  gem:ink('<path fill="#4fc997" stroke="#daffd0" d="M6 11L11 4H21L26 11L16 29Z"/><path d="M7 11H25L16 27Z" fill="#238c81" stroke="none"/><path fill="#a6ffd2" stroke="none" d="M11 11L16 4L21 11L16 27Z"/>',22),
+  seed:ink('<path fill="currentColor" stroke="#fff4c4" d="M16 2L20 11L30 12L22 19L24.5 29L16 24L7.5 29L10 19L2 12L12 11Z"/><path d="M13 19Q12 13 20 12Q20 19 13 19Z" fill="#9a622d" stroke="none"/>',21),
+  map:ink('<path d="M3 7L11 4L21 8L29 5V25L21 28L11 24L3 27ZM11 4V24M21 8V28"/><path d="M6 15Q12 10 16 17T26 16" stroke-width="1.65" stroke-dasharray="1 3"/>'),
+  pause:ink('<path stroke-width="4" d="M11 7V25M21 7V25"/>'),
+  forward:ink('<path d="M5 16H28L19 8M28 16L19 24M4 12Q13 12 16 16" />'),
+  back:ink('<path d="M24 7L7 24M7 7L24 24"/>'),
+  jump:ink('<path d="M6 15L16 5L26 15M6 26L16 16L26 26" stroke-width="3.5"/>',34),
+  act:ink('<path d="M15 2Q18 14 30 15Q18 18 15 30Q13 18 2 15Q13 14 15 2" fill="currentColor"/><path d="M26 2V9M22 5H29"/>'),
+  dash:ink('<path d="M7 8L15 16L7 24M17 8L25 16L17 24" stroke-width="2.9"/>'),
+  pip:ink('<path d="M11 14Q-3 -3 8 3Q13 6 16 12Q20 4 27 3Q32 6 21 14Q28 17 25 25Q17 32 8 25Q5 17 11 14Z"/><path d="M12 20V21M20 20V21" stroke-width="3"/>'),
+  guard:ink('<path d="M16 3L27 8Q28 22 16 29Q4 22 5 8ZM16 4V28M10 12H22"/>'),
+  music:ink('<path d="M12 23V9L26 5V19M12 13L25 9"/><g fill="currentColor"><ellipse cx="8" cy="24" rx="4" ry="3"/><ellipse cx="22" cy="20" rx="4" ry="3"/></g>'),
+  arrow:ink('<path d="M16 2L25 27L16 21L7 27Z" fill="currentColor" stroke="#ffe693" stroke-width="1.5"/><path d="M16 4V20L9 24Z" stroke="none" fill="white"/>',21)
+}
+
+// A spray of three berries and two stems with a falling pair of notes.
+export const crest=`<svg class="crest" viewBox="-124 -3 248 53" fill="currentColor" aria-hidden="true">
+ <g id="side"><path d="M-11 30Q-43 21 -78 31Q-104 39 -122 33Q-103 36 -79 30Q-43 18 -11 30Z"/>
+ <path d="M-34 25Q-52 24 -56 12Q-41 12 -34 25M-61 26Q-72 26 -78 18Q-70 17 -61 26M-51 27Q-62 41 -80 39Q-67 28 -51 27M-18 29Q-28 42 -43 39Q-34 29 -18 29"/>
+ <path d="M-13 24Q-23 5 -37 9Q-31 18 -13 24M-85 33Q-94 41 -107 40Q-93 33 -85 33"/><circle cx="-86" cy="24" r="2.3"/><circle cx="-51" cy="40" r="1.4"/></g>
+ <use href="#side" transform="scale(-1 1)"/>
+ <path d="M-1 18Q-6 7 4 0Q7 11 -1 18M2 21Q8 11 14 13Q12 19 2 21M-3 21Q-12 21 -13 12Q-9 11 -3 21"/>
+ <circle cx="-5.8" cy="28" r="5"/><circle cx="5.8" cy="28" r="5"/><path d="M0 32L6 38L0 47L-6 38Z"/>
+</svg>`

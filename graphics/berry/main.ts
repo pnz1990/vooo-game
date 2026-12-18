@@ -1,0 +1,221 @@
+import {Island} from './game/island'
+import {Journal,logKey} from './game/journal'
+import {tick} from './game/run'
+import {AudioEngine} from '../../src/audio/audio'
+import {STORY,type Line} from '../../src/game/story'
+import {Controller} from './ui/controller'
+import {Display,el,type Screen} from './ui/screen'
+import {clamp} from '../src/math'
+
+const params=new URLSearchParams(location.search)
+const qa=params.has('qa')
+const log=qa&&!params.has('persist')?new Journal():Journal.read()
+const game=new Island(el('game'),log,qa)
+const {run,g,lens}=game
+const audio=new AudioEngine()
+const hud=new Display(run,send)
+const ctl=new Controller(lens,send,()=>false)
+let lines:Line[]=[],line=0
+let then:()=>void=()=>{}
+let last=performance.now(),sinceSave=0
+let auto=1,skipped=0,average=.0167,samples=0
+
+function preferences(){
+  const area=innerWidth*innerHeight
+  g.state.scale=hud.quality===0?Math.min(auto,Math.sqrt(2073600/area)):
+    [1,1,.8,.62][hud.quality]
+  g.state.reflection=hud.quality>=3||hud.quality===0&&auto<.729?0:1
+  if(g.state.reflection)g.lake.last=-100
+  g.resize()
+  audio.setMuted(hud.mute)
+  try{localStorage.setItem('vooo.berry.light',JSON.stringify([hud.quality,hud.mute]))}catch{ /* private context */ }
+}
+function save(){
+   if(qa&&!params.has('persist'))return
+   el('warning').hidden=log.save()
+   run.dirty=false;sinceSave=0
+}
+function switchTo(screen:Screen){
+   ctl.clear()
+   ctl.active=screen==='play'
+   hud.show(screen)
+   if(screen==='play')hud.paint(ctl)
+   if(screen==='pause')hud.updateGuide(ctl)
+   audio.duckMusic(screen==='play'?1:.47)
+   if(game.playing)save()
+   last=performance.now()
+}
+function speak(seq:Line[],done:()=>void){
+   switchTo('talk')
+   lines=seq;line=0;then=done
+   next()
+}
+function next(){
+   if(line>=lines.length){then();return}
+   const who=lines[line].who
+   if(who==='pip'){
+      audio.pip(76,.16)
+      audio.pip(79,.21,audio.now+.17)
+   }else if(who==='bramble'&&line===1)audio.hush(52,.66)
+   else audio.play('uiMove')
+   hud.line(lines[line++],line===lines.length)
+}
+function begin(){
+   audio.music('meadow')
+   log.flags.add('awake')
+   game.start(log.checkpoint==='home')
+   if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
+   run.chapter=3.33
+   switchTo('play')
+}
+function send(key:string){
+   const screen=hud.screen
+   if(key==='up'||key==='down'||key==='left'||key==='right'){
+      if(screen==='play'||screen==='talk')return
+      const buttons=Array.from(el('screen').querySelectorAll('button'))
+      if(!buttons.length)return
+      const i=buttons.findIndex(b=>b===document.activeElement)
+      const change=key==='up'||key==='left'?-1:1
+      buttons[i<0?0:(i+change+buttons.length)%buttons.length].focus()
+      return
+   }
+   if(['dash','guard','soft'].includes(key)||key.startsWith('look')||key.startsWith('tilt'))return
+   audio.unlock()
+   if(key==='next'||key==='act'||key==='jump'){
+      if(screen==='talk'){next();return}
+      if(screen==='play'){ctl.action=true;return}
+      const button=el('screen').querySelector<HTMLButtonElement>('button:focus')??el('screen').querySelector('button')
+      button?.click()
+      return
+   }
+   if(screen==='talk'){
+      if(key==='skip'||key==='esc')then()
+      return
+   }
+   if(screen==='title'){
+      if(key!=='begin')return
+      audio.play('uiSelect')
+      if(log.flags.has('awake'))begin()
+      else speak(STORY[1].intro,begin)
+      return
+   }
+   if(screen==='confirm'){
+      if(key==='reset'){
+         try{localStorage.removeItem(logKey)}catch{ /* no local storage */ }
+         game.playing=false
+         location.reload()
+      }else if(['cancel','esc','back'].includes(key))switchTo('pause')
+      return
+   }
+   if(screen==='pause'){
+      if(key==='mute'||key==='quality'){
+         if(key==='mute')hud.mute=!hud.mute
+         else hud.quality=(hud.quality+1)%4
+         preferences()
+         hud.preferences()
+         game.draw()
+         return
+      }
+      if(key==='new'){switchTo('confirm');return}
+      if(key==='restart'){
+         run.reset();game.align(log.checkpoint==='home')
+         switchTo('play');return
+      }
+   }
+   if(key==='map'){
+      audio.play('uiMove')
+      switchTo(screen==='map'?'play':'map')
+      return
+   }
+   if(key==='pause'||key==='back'||key==='esc'){
+      audio.play('pause')
+      switchTo(screen==='play'?'pause':'play')
+      return
+   }
+   if(screen!=='play')return
+   if(key==='call'){
+      const goal=run.objective()
+      lens.point(goal.at)
+      game.pip.show(goal.at);run.speak(goal.hint,3)
+      audio.pip(76,.176);audio.pip(84,.225,audio.now+.159)
+   }
+}
+function sounds(){
+   const p=run.hero.p
+   for(const cue of run.sounds){
+      game.garden.sparks.emit(cue,game.clock)
+      const {kind,at,tone}=cue
+      const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
+      const volume=1/(1+.026*at.distanceToSquared(p))
+      audio.play(kind,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1)})
+      if(tone)audio.pip(tone+12,.177,audio.now,.31*volume)
+   }
+   run.sounds.length=0
+}
+function update(dt:number,draw=true){
+   ctl.poll()
+   if(hud.screen==='play'){
+      const orders=ctl.read(dt)
+      game.move(orders,dt,false)
+      ctl.finish(orders)
+      sounds()
+      sinceSave+=dt
+      if(run.dirty||sinceSave>6)save()
+      hud.paint(ctl)
+      if(run.showEnd&&run.t-run.checkpointTime>.94){
+         run.showEnd=false
+         switchTo('complete')
+      }
+   }else if(hud.screen==='title'||hud.screen==='talk')game.clock+=dt
+   else return
+   if(draw)game.draw()
+}
+function frame(t:number){
+   requestAnimationFrame(frame)
+   if(document.hidden)return
+   const dt=(t-last)*.001
+   if(dt<0)return
+   if(hud.screen!=='play'&&dt<1/31)return
+   last=t
+   if(hud.screen==='play'&&hud.quality===0&&dt>0&&dt<1.32){
+      average+=(dt-average)*.061
+      if(skipped>0)skipped--
+      else if(++samples>46){
+         const scale=average>1/36?Math.max(.57,auto-.147):average<1/58?Math.min(1,auto+.08):auto
+         samples=0
+         if(auto!==scale){
+           auto=scale;skipped=75
+           preferences()
+         }
+      }
+   }
+   update(Math.min(.104,dt))
+}
+addEventListener('resize',()=>{
+   if(!game.playing)g.open('lake')
+   preferences();game.draw()
+})
+document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){
+      if(hud.screen==='play')switchTo('pause')
+      audio.suspend()
+   }else{
+      last=performance.now()
+      audio.resume()
+   }
+})
+addEventListener('pagehide',()=>{if(game.playing)save()})
+if(qa){
+   Object.assign(window,{island:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,update,send,tick}})
+   if(!params.has('ui'))game.start(false)
+   else game.draw()
+}else{
+   try{
+      const [quality,mute]=JSON.parse(localStorage.getItem('vooo.berry.light')??'[]')
+      if([0,1,2,3].includes(quality))hud.quality=quality
+      hud.mute=mute===true
+   }catch{ /* defaults */ }
+   preferences()
+   last=performance.now()
+   requestAnimationFrame(frame)
+}

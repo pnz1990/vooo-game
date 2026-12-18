@@ -74,10 +74,11 @@ export class Shades{
  draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
    const w=this.wide.update(key,this.mid,!this.dynamic)
-   const n=this.near.update(key,focus,!this.dynamic)
+   const cached=!this.dynamic
+   const n=this.near.update(key,cached&&this.near.focus.distanceToSquared(focus)<22?this.near.focus:focus,cached)
    this.through.copy(this.u.sun.value)
    this.through.y=Math.max(.111,this.through.y)
-   const s=this.sunlit.update(this.through.normalize(),focus,!this.dynamic)
+   const s=this.sunlit.update(this.through.normalize(),cached&&this.sunlit.focus.distanceToSquared(focus)<5?this.sunlit.focus:focus,cached)
    const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
    if(!w&&!n&&!s&&!a)return
    scene.traverse(o=>{

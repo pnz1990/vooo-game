@@ -1,6 +1,6 @@
 # Berry Island • Graphics laboratory
 
-[Explore](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
+[Play Berry Island](https://pnz1990.github.io/vooo-game/berry/) · [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
 
 The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) is being developed in berry/ with a separate game entry and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.
 
@@ -14,7 +14,28 @@ npm run build
 npm run preview
 ```
 
-### Camera and controls
+### Playing the island
+
+Run `npm run island` here for the game or `npm run play` after building. The site publishes the chapter at its own [live address](https://pnz1990.github.io/vooo-game/berry/). View the [island plan and release notes](docs/ISLAND.md).
+
+| Action | Keyboard and mouse | Standard gamepad |
+|---|---|---|
+| Move relative to the camera | WASD or arrows | Left stick |
+| Turn and tilt | Drag, or I J K L | Right stick |
+| Sprint | Hold Shift | Hold right bumper |
+| Jump, jump again in the air | Space | A |
+| Interact | E | X |
+| Ask Pip for directions | C, or click the goal | Click left stick |
+| Map | M | View |
+| Pause, sound, quality, return to lantern | Esc or P | Menu |
+| Move through dialogue | Enter, Space, E or click | A |
+| Skip dialogue | Esc | B |
+
+On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Turn your device sideways for a wider view. A lantern refills hearts and records where to resume in this browser, under the separate key `vooo.berry.journal.v1`. Use the pause menu to start again.
+
+`node tools/traverse.mjs` drives keyboard inputs through the player controller, checks the first lantern, the map and pause, and reloads to verify the save. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
+
+### Graphics laboratory camera and controls
 
 Open the scene picker at top left. Drag or use arrow keys to look. Fly with WASD and Q/E or use the two controller sticks. Shift speeds up. Scroll to dolly. Touch the lake to send a ripple, right drag or Shift-drag for a wake. On a touchscreen, use the stick and height buttons.
 

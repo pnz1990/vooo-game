@@ -7,10 +7,11 @@ export const out=resolve(process.env.OUT??'test-results/shots')
 export const width=Number(process.env.W||1254),height=Number(process.env.H||Math.round(width*941/1672))
 export async function withViewer(cb){
  const {SITE,PROD,MESA,PORT}=process.env
+ const configFile=process.env.ISLAND?'vite.berry.ts':undefined
  const host='127.0.0.1',port=Number(PORT||5216)
  const server=SITE?null:PROD
-   ?await preview({preview:{host,port,strictPort:true}})
-   :await createServer({server:{host,port,strictPort:true,hmr:false,watch:null}})
+   ?await preview({configFile,preview:{host,port,strictPort:true}})
+   :await createServer({configFile,server:{host,port,strictPort:true,hmr:false,watch:null}})
  if(!PROD)await server?.listen()
  const browser=await chromium.launch({headless:!MESA,args:['--enable-gpu','--disable-gpu-watchdog','--enable-unsafe-webgpu',
    ...MESA?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']]})

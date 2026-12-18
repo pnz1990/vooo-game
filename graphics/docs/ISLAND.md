@@ -39,3 +39,13 @@ Counts describe the source. Jump reach, viewing distance and the time a child ne
 - Inspect the playable camera and a distant view. Check what cues the next action with the interface hidden. Keep the original lake study and both earlier games accessible.
 - Test the song through the real UI without a microphone. The microphone is an optional way to play the same pitches.
 - Finish at Berry Island. Connections to any other island are outside this chapter.
+
+## Playtest notebook
+
+### Sunrise Meadow
+
+[Overlook](../evidence/berry/prod-title.jpg) · [Strawbites](../evidence/berry/prod-meadow9.jpg) · [Second jump](../evidence/berry/prod-meadow19.jpg) · [Mushroom](../evidence/berry/prod-meadow21.jpg) · [Field chart](../evidence/berry/prod-map.jpg)
+
+The first build is playable to the first lantern. The guide turns gently when holding forward on the trail. Drag to break away and investigate the shore. Press C to turn back towards the next clue.
+
+A browser run through the production bundle lit the lantern with 18 gems, a stomp and three hearts. I reloaded the page and continued at the light with all 18 gems. A fence initially shortened the camera arm to 0.76 m while passing the first enemy. Keeping the lens above the downhill slope and allowing a low post in the lower frame kept the arm at or above 4.51 m throughout the same keyboard run. Browser captures here use a fixed clock with Mesa llvmpipe. They verify rendering and simulation, and do not measure desktop GPU throughput.

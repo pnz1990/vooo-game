@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5191",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --config vite.berry.ts",
+    "island": "vite --config vite.berry.ts",
+    "play": "vite preview --config vite.berry.ts",
     "preview": "vite preview --port 4191",
     "test": "vitest run",
     "audit:original": "node tools/original.mjs",

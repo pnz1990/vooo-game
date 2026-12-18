@@ -90,7 +90,7 @@ export class Run {
         const lamp=place(at.x-.68,-at.z-.68)
         lamp.y=this.floor.surface(lamp.x,lamp.z,at.y+.4)
         this.hero.set(lamp,Math.PI-.577)
-        this.section=o.area
+        this.section=Math.min(o.area+1,available-1)
      }else{
         this.hero.set(start)
         this.section=0
@@ -172,7 +172,7 @@ export class Run {
   mark(o:Place){
     const {journal}=this
     const finished=o.area+1
-    if(journal.completed>=finished)return
+    if(journal.completed!==o.area)return
     journal.checkpoint=o.id
     journal.completed=finished
     journal.hearts=journal.maxHearts
@@ -243,7 +243,7 @@ export class Run {
   objective():Aim{
     const p=this.hero.p
     if(this.journal.completed===available)return {at:start,hint:'Explore '+areas[this.section].name}
-    if(p.x<1.1&&p.z> -7.6)return {at:place(2.54,5.5),hint:'Find the trail on your right'}
+    if(p.x<1.1&&p.z> -7.6)return {at:place(2.54,5.5),hint:'Follow Pip to the trail'}
     if(-p.z<10.2)return {at:place(5.98,13.3),hint:'Follow the green gems'}
     if(-p.z<24.88)return {at:place(10.67,25.5),hint:'Climb the meadow ledge'}
     return {at:this.book.get('light1').at,hint:'Reach the lantern'}

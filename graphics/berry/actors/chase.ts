@@ -1,0 +1,112 @@
+import type { PerspectiveCamera } from 'three'
+import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
+import { overlook,pitch as firstPitch } from '../../src/world/layout'
+import { pathAt,ground } from '../../src/world/land'
+import type { Run } from '../game/run'
+
+export class Chase {
+  heading=1.204
+  pitch=.249
+  radius=4.51
+  distance=4.51
+  private bearing=0
+  private slope=.22
+  private rest=0
+  private aim=new V()
+  private arm=new V()
+  private anchor=new V()
+  private lastNear=0
+  private focus=false
+  private pan=1
+  private zoom=0
+  constructor(readonly lens:PerspectiveCamera,readonly run:Run){
+     this.reset()
+  }
+  reset(opening=false){
+     const h=this.run.hero
+     this.heading=opening?1.083:wrap(Math.PI-h.yaw)
+     this.bearing=this.heading
+     this.aim.copy(h.p).y+=.941
+     this.slope=this.pitch=.261
+     this.rest=this.run.t
+     this.focus=false
+     this.pan=opening?0:1
+     this.lastNear=0
+     this.distance=this.radius
+     this.render(1/60)
+  }
+  get angle(){return this.heading}
+  rotate(yaw:number,up:number){
+     if(Math.abs(yaw)+Math.abs(up)<1e-7)return
+     this.rest=this.run.t+1.278
+     this.heading+=yaw
+     this.pitch=clamp(this.pitch+up,-.561,1.217)
+     this.focus=false
+  }
+  dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
+  point(target:V){
+     const {p}=this.run.hero
+     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+     this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),.061,.684)
+     this.focus=true
+     this.rest=this.run.t+.86
+  }
+  steer(dt:number,forward:number,side:number){
+     // Gentle road assist only when pressing straight ahead. Let a glance
+     // off the road and a deliberate sideways movement keep their heading.
+     if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
+     this.focus=false
+     const p=this.run.hero.p,n=-p.z
+     if(n<40&&this.run.section===0){
+        const road=pathAt(n)
+        if(Math.abs(p.x-road.x)<3.46&&n>4.37){
+           const towards=Math.atan2(pathAt(n+4).x-p.x,4)
+           const d=wrap(towards-this.heading)
+           if(Math.abs(d)<1.14)this.heading+=clamp(d*1.073,-.841,.841)*dt
+        }
+     }
+  }
+  render(dt:number){
+    const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p
+    const follow=1-Math.exp(-dt*(this.focus?9.3:21.6))
+    this.bearing+=wrap(this.heading-this.bearing)*follow
+    const n=-p.z
+    const behind=ground(p.x-3.32*Math.sin(this.bearing),p.z+3.32*Math.cos(this.bearing))
+    const downhill=h.grounded&&n<41?clamp((behind-p.y)*.103,0,.171):0
+    this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
+    const yaw=this.bearing,pitch=this.slope
+    const d=clamp(h.pace/5.4)
+    this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
+    const rad=this.radius+this.zoom*.38
+    const si=Math.sin(yaw),co=Math.cos(yaw)
+    const lift=clamp(h.v.y*.036,-.35,.36)
+    const lead=.157+.43*d
+    anchor.copy(p)
+    anchor.x+=si*lead;anchor.z-=co*lead
+    anchor.y+=.89+lift
+    // Follow the body through the jump but do not follow the gait's head bob.
+    aim.x=damp(aim.x,anchor.x,16.1,dt)
+    aim.y=damp(aim.y,anchor.y,h.grounded?12.71:7.94,dt)
+    aim.z=damp(aim.z,anchor.z,16.1,dt)
+    aim.y=clamp(aim.y,p.y+.31,p.y+1.57)
+    if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
+    arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
+    const cap=run.floor.cameraDistance(aim,arm)
+    if(cap<rad-.041)this.lastNear=run.t
+    const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
+    this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
+    lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
+    const aspect=clamp(lens.aspect,.46,2.6)
+    let field=clamp(49+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    lens.rotation.set(-pitch,-yaw,0,'YXZ')
+    if(this.pan<1){
+       this.pan=Math.min(1,this.pan+dt/.981)
+       const a=smooth(0,1,this.pan)
+       lens.position.lerp(overlook,1-a)
+       lens.rotation.set(mix(-firstPitch,-pitch,a),mix(0,-yaw,a),0,'YXZ')
+       field=mix(40.95,field,a)
+    }
+    if(Math.abs(lens.fov-field)>.001){lens.fov=field;lens.updateProjectionMatrix()}
+    lens.updateMatrixWorld()
+  }
+}

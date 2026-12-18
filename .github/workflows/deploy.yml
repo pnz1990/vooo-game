@@ -50,6 +50,7 @@ jobs:
           npm --prefix graphics ci
           npm --prefix graphics test
           npm --prefix graphics run build
+          mv graphics/dist/chapter dist/berry
           mkdir -p dist/graphics
           cp -R graphics/dist/. dist/graphics/
           cp -R graphics/evidence dist/graphics/evidence
