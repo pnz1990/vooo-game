@@ -52,3 +52,7 @@ The 1,160 × 653 view at t=2.1 changed by 0.183 of 255 mean absolute channel uni
 ## Pip on the sundial rock
 
 The original seed spirit has diaphanous wings. The new lake painting gives Pip an ivory coat and a fan of blue-tipped feathers. Compare [the folded wings](../evidence/cast/p4-pip.jpg) and [the pair at the overlook](../evidence/cast/p4-lake.jpg). Initial wide splay hid the nearer cheek. Closed the wings along the back, held the auburn pupils through the transmission pass and kept a small warm light in the plumage at dusk. No part of either supplied painting goes into the renderer.
+
+## From rest to a run
+
+[Ten seconds of the studio](../evidence/berry/stride.mp4) at 24 Hz. The 120 Hz solver plants feet in world coordinates and advances the gait on travelled distance. The first pass swung the left hand with the left leg and put the palm inside the bag. Corrected the phase and swept the hand around the bag. In the repeated flat-ground take, the greatest measured slip between planted samples was below 1 mm. Added checks for opposition, ground penetration and clearance through the entire take. The in-world route still needs its own slope and collision checks.

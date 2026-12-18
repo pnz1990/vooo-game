@@ -40,6 +40,8 @@ export const views:View[]=[
   {name:'portrait',title:'Portrait',family:'Model',hint:'Check the light falling across Vooo’s face.',eye:[0,1.214,1.07],aim:[0,1.224,0],fov:28,settings:{hour:14.1}},
   {name:'pip',title:'Pip',family:'Model',hint:'Orbit to see the folded wings and tail.',eye:[.57,.37,.934],aim:[0,.252,0],fov:33,settings:{hour:15.1}},
   {name:'melodica',title:'Blue melodica',family:'Model',hint:'Theo’s 32 keys, from F to C.',eye:[.0,.736,.802],aim:[.0,.736,0],fov:28,settings:{hour:14.1}},
+  {name:'stride',title:'From walk to run',family:'Motion',hint:'Drag to track the feet and the scarf.',eye:[3.04,.961,0],aim:[0,.736,0],fov:34,settings:{hour:15.3}},
+  {name:'leap',title:'Double jump',family:'Motion',hint:'Look for the second push and the soft landing.',eye:[4.43,1.93,3.51],aim:[0,1.866,0],fov:44,settings:{hour:15.3}},
   {name:'flight',title:'Lake crossing',family:'Camera',hint:'A repeatable flight along the water.'}
 ]
 export const viewFor=(s?:string|null)=>views.find(v=>v.name===s)||views[0]

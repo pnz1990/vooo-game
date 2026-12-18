@@ -8,7 +8,7 @@ import {material} from '../render/surface'
 import type {Fields} from '../render/field'
 import {plateau,obstructions} from './basin'
 import type {Solids} from './solids'
-import {pathAt} from './land'
+import {landform,pathAt} from './land'
 
 function specimen(seed:number,spreading:number){
  const r=rng(seed),wood=new Draft(),tips=new Crown()
@@ -59,6 +59,7 @@ export function grove(u:Fields,terrain:Solids){
  const batches:Tree[][]=species.map(()=>[])
  const transform=new T.Object3D()
  const note=(x:number,z:number,tall:number,flower=0,minimum=.35)=>{
+    if(landform?.open(x,-z))return
     const n=new V()
     const base=terrain.top(x,z,56,n)
     if(base<minimum||n.y<.55)return

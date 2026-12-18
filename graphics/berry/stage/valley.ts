@@ -1,0 +1,40 @@
+import { fbm, mix, smooth } from '../../src/math'
+import { pathAt, useLandscape, type Landscape } from '../../src/world/land'
+import { areas, closest } from '../game/route'
+
+// The southern bluff is shared with the look development scene. The
+// meadow climb is graded across the trail so it cannot be skirted on foot.
+function grade(x:number,n:number,h:number){
+ if(n>43||n<0)return h
+ const t=pathAt(n)
+ const side=x-t.x
+ const bank=smooth(5.8,11.1,side)*smooth(3,18,n)
+ const bluff=bank*(4.36+1.92*fbm(x*.21,n*.137))
+ const spring=1.84*smooth(24.72,24.875,n)*(1-smooth(27.8,36.46,n))
+ const crown=smooth(15.6,20.4,n)
+ const pad=smooth(3.52,1.21,Math.hypot(x-15.7,n-28))
+ const terrace=mix(h,6.24,pad)
+ const bankTop=Math.max(h,terrace+bluff)
+ return mix(h,bankTop+spring,crown*smooth(-1.21,1.07,x-t.lip))
+}
+export function trace(x:number,n:number){
+ if(n<41)return Math.abs(x-pathAt(n).x)
+ return Math.min(...areas.slice(1).map(a=>closest(a.route,x,n)))
+}
+const valley:Landscape={
+ sculpt:grade,
+ paint:(_x,_n,band)=>band,
+ open:(x,n)=>{
+   if(n<41){
+     if(n<3)return false
+     const path=pathAt(n)
+     return Math.abs(x-path.x)<path.half+1.16||Math.hypot(x-17.5,n-30)<4.94
+   }
+   return trace(x,n)<3.01
+ },
+ // Keep extra rows at each abrupt break. Elsewhere the coarse LOD can
+ // carry long wavelength terrain without stretching stairs into ramps.
+ crosslines:[[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.183],[14,.23],[32,.32],[56,.64],[116,1.8],[136,5.1],[311,0]],
+ stations:[[-280,6],[-24,.87],[0,.14],[9,.233],[24.72,.068],[24.875,.21],[41,.365],[80,1.05],[128,2],[256,0]]
+}
+export function gradeIsland(){useLandscape(valley)}

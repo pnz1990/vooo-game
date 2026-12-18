@@ -6,7 +6,7 @@ import {ring,sweep} from '../art/sweep'
 import {oval} from '../art/loft'
 import type {Fields} from '../render/field'
 import {material} from '../render/surface'
-import {ground,pathAt} from './land'
+import {ground,landform,pathAt} from './land'
 import {obstructions} from './basin'
 import type {Solids} from './solids'
 
@@ -66,6 +66,7 @@ export function trail(u:Fields,solids:Solids){
     const w=low?.061:.075
     for(let d=from;d<=to+.03;d+=spacing*r(.921,1.093)){
        const path=pathAt(d)
+       if(landform&&(d>40.3||d>24.34&&d<26.4)){last=undefined;continue}
        const x=margin?path.lip+.56:path.x+side*(path.half+.164+r(-.044,.055))
        const y=ground(x,-d)
        const a=new V(x,y,-d),h=r(.96,1.08)*height
@@ -76,6 +77,13 @@ export function trail(u:Fields,solids:Solids){
        if(last){
            const direction=new V().subVectors(a,last).normalize()
            const out=new V().crossVectors(direction,up).multiplyScalar(side*w*.84)
+           if(landform){
+             const count=Math.ceil(last.distanceTo(a)/.28)
+             for(let j=1;j<count;j++){
+               const v=new V().lerpVectors(last,a,j/count)
+               obstructions.push({x:v.x,z:v.z,radius:w*.72,bottom:v.y-.07,top:v.y+height*.83})
+             }
+           }
            for(const f of (low||rope?[.763]:[.352,.81])){
              const p=last.clone().addScaledVector(up,f*height).addScaledVector(direction,-.077)
              const q=a.clone().addScaledVector(up,f*height).addScaledVector(direction,.083)

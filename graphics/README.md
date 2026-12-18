@@ -2,7 +2,7 @@
 
 [Explore](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
 
-The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. No quests or other regions are under development here.
+The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) is being developed in berry/ with a separate game entry and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.
 
 Use Node 24 in this directory.
 

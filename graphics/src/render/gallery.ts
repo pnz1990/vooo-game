@@ -53,6 +53,7 @@ export class Gallery{
  visibility:Visibility
  view=viewFor('lake')
  time=0
+ direct?: (t:number)=>void
  constructor(readonly canvas:HTMLCanvasElement,test=false){
     const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
     renderer.outputColorSpace=T.LinearSRGBColorSpace
@@ -109,8 +110,12 @@ export class Gallery{
    meter.start()
    setLight(u,state,t)
    if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
-   if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
-   if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
+   if(this.direct)this.direct(t)
+   else if(this.room.moving)this.room.study.draw(t)
+   else{
+      if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
+      if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
+   }
    meter.begin('shadows')
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()

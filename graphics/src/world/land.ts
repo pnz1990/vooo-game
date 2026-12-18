@@ -3,6 +3,18 @@ import {Draft} from '../art/mesh'
 import {V,clamp,profile,fbm,smooth,mix,noise} from '../math'
 import {home} from './layout'
 
+// The game and the graphics laboratory have separate page roots. A game
+// can specify local grading and planting easements before creating its valley.
+export interface Landscape {
+  sculpt:(x:number,north:number,under:number)=>number
+  paint:(x:number,north:number,band:number)=>number
+  open:(x:number,north:number)=>boolean
+  stations?:number[][]
+  crosslines?:number[][]
+}
+export let landform:Landscape|undefined
+export function useLandscape(value?:Landscape){landform=value}
+
 // Distance north, path centre, elevation, half width in plan and cliff lip.
 // The clear margin is sculpted separately from the path to leave room for
 // a promontory, two little coves, a slope to the water and the shelter.
@@ -27,7 +39,8 @@ export function track(d:number){
 }
 export function trackDistance(x:number,z:number){
  const a=pathAt(-z)
- return Math.abs(x-a.x)-a.half
+ const band=Math.abs(x-a.x)-a.half
+ return landform?landform.paint(x,-z,band):band
 }
 
 export function ground(x:number,z:number){
@@ -62,7 +75,8 @@ export function ground(x:number,z:number){
  const shelf=Math.hypot((x+14.36+.66*broad)/9,(d-16)/11.4)
  const sandy=-.42-.44*shelf+chip*.221+broad*.289
  const cove=sandy-11.28*smooth(.771,1.55,shelf)+1.43*smooth(-15.23,-21.65,x)*smooth(1.16,.58,shelf)
- return Math.max(y,quarry,outer,cove)
+ const under=Math.max(y,quarry,outer,cove)
+ return landform?landform.sculpt(x,d,under):under
 }
 export function normalAt(x:number,z:number,r=.06){
  return new V(ground(x-r,z)-ground(x+r,z),r*2,ground(x,z-r)-ground(x,z+r)).normalize()
@@ -82,8 +96,8 @@ function sequence(anchors:number[][]){
 export function earth(mat:T.Material){
  const group=new T.Group()
  group.name='Terrace and lake bed'
- const row=sequence([[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.156],[14,.26],[32,.56],[67,1.57],[136,5.1],[311,0]])
- const lines=sequence([[-280,6],[-24,.87],[0,.14],[9,.233],[29,.57],[80,1.5],[128,3],[256,0]])
+ const row=sequence(landform?.crosslines??[[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.156],[14,.26],[32,.56],[67,1.57],[136,5.1],[311,0]])
+ const lines=sequence(landform?.stations??[[-280,6],[-24,.87],[0,.14],[9,.233],[29,.57],[80,1.5],[128,3],[256,0]])
  const soil=new T.Color(0x879442)
  // Camera frusta and the reflection plane cull these tiles independently.
  const step=57

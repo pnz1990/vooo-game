@@ -1,0 +1,118 @@
+import { V,clamp,damp,wrap } from '../../src/math'
+import { start } from './places'
+import type { Floor } from './floor'
+export type Support=Pick<Floor,'surface'|'move'>
+
+export interface Orders {
+  east:number
+  north:number
+  dash:boolean
+  soft:boolean
+  jump:boolean
+  hold:boolean
+  interact:boolean
+  guard:boolean
+}
+export const neutral=():Orders=>({east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false})
+export type Leap='jump'|'doubleJump'|'boing'|'stomp'|'spring'|'hurt'|'land'
+export class Player {
+   p=start.clone()
+   v=new V()
+   push=new V()
+   last=start.clone()
+   safe=start.clone()
+   yaw=-Math.PI+.013
+   spin=0
+   pace=0
+   stride=0
+   grounded=true
+   guard=false
+   hops=0
+   grace=0
+   buffer=0
+   air=0
+   launch:Leap='land'
+   liftAge=2
+   touchdown=1
+   shock=0
+   stun=0
+   immune=0
+   footsteps=0
+   calm=0
+   constructor(readonly floor:Support,readonly event:(name:Leap)=>void){}
+   set(at:V,yaw=-Math.PI){
+      this.p.copy(at)
+      this.safe.copy(at)
+      this.last.copy(at)
+      this.v.set(0,0,0);this.push.set(0,0,0)
+      this.pace=this.stride=this.spin=this.hops=this.grace=this.buffer=this.air=0
+      this.calm=this.stun=this.immune=this.shock=this.footsteps=0
+      this.touchdown=this.liftAge=1
+      this.grounded=true;this.guard=false;this.launch='land'
+      this.yaw=yaw
+   }
+   leap(kind:Leap,velocity:number){
+      this.grounded=false
+      this.launch=kind
+      this.hops=kind==='doubleJump'?2:1
+      this.buffer=this.grace=this.liftAge=this.air=0
+      this.v.y=velocity
+      this.event(kind)
+   }
+   step(dt:number,input:Orders,shield:boolean){
+     const {v,p,last,floor}=this
+     last.copy(p)
+     this.stun=Math.max(0,this.stun-dt)
+     this.immune=Math.max(0,this.immune-dt)
+     this.buffer=input.jump?.173:Math.max(0,this.buffer-dt)
+     this.grace=this.grounded?.127:Math.max(0,this.grace-dt)
+     this.guard=shield&&input.guard&&this.grounded&&!this.stun
+     this.liftAge+=dt;this.touchdown+=dt
+     const strength=this.stun?0:Math.min(1,Math.hypot(input.east,input.north))
+     const speed=this.guard?1.836:input.dash?6.56:input.soft?1.83:4.07
+     const desired=strength?speed/Math.max(1,Math.hypot(input.east,input.north)):0
+     const rate=this.grounded?(strength?16.3:22.66):(strength?9.4:5.8)
+     v.x=damp(v.x,input.east*desired,rate,dt)
+     v.z=damp(v.z,-input.north*desired,rate,dt)
+     const previous=this.yaw
+     if(strength>.014){
+        const heading=Math.atan2(input.east,-input.north)
+        const dif=wrap(heading-this.yaw)
+        this.yaw+=clamp(dif*(1-Math.exp(-19.4*dt)),-15*dt,15*dt)
+     }
+     this.spin=damp(this.spin,(this.yaw-previous)/dt,17.8,dt)
+     // A tap just before touching down should start the next jump and
+     // keep the second jump. This matters after a string of stomps.
+     if(this.buffer>0&&!this.grounded&&v.y<-.25&&p.y-floor.surface(p.x,p.z,p.y+.04)<.142){
+        this.grounded=true;this.grace=.125
+     }
+     if(this.buffer>0&&!this.stun){
+        if(this.grace)this.leap('jump',7.58)
+        else if(this.hops<2&&this.liftAge>.117)this.leap('doubleJump',7.18)
+     }
+     const dx=(v.x+this.push.x)*dt,dz=(v.z+this.push.z)*dt
+     this.push.multiplyScalar(Math.exp(-6.71*dt))
+     floor.move(p,dx,dz)
+     this.stride=Math.hypot(p.x-last.x,p.z-last.z)
+     this.pace=damp(this.pace,Math.min(speed*1.12,this.stride/dt),24,dt)
+     const ground=floor.surface(p.x,p.z,p.y+.125)
+     if(!this.grounded||ground<p.y-.129){
+        if(this.grounded){this.hops=1;this.liftAge=1;this.air=0}
+        this.grounded=false;this.air+=dt
+        const gravity=v.y<0?27.2:21.88
+        v.y=Math.max(-24,v.y-gravity*dt)
+        p.y+=v.y*dt
+        if(p.y<=ground&&v.y<=0){
+           this.shock=clamp(-v.y/10.1)
+           this.grounded=true;this.hops=0;this.touchdown=0
+           if(this.air>.092)this.event('land')
+           this.air=0
+        }
+     }
+     if(this.grounded){
+        p.y=ground;v.y=0
+        this.footsteps+=this.stride
+     }
+     this.calm=this.pace<.11&&this.grounded?this.calm+dt:0
+   }
+}

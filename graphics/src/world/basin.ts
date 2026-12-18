@@ -4,7 +4,7 @@ import {stage,pipPerch} from './layout'
 import {V,rng,TAU,mix,fbm,noise,smooth,clamp,profile} from '../math'
 import type {Fields} from '../render/field'
 import {course} from './falls'
-import {ground,pathAt} from './land'
+import {ground,landform,pathAt} from './land'
 
 export interface Garden{
  center:V;rx:number;rz:number;density:number;scale:number;flower:number
@@ -212,6 +212,7 @@ function boulders(b:Rocks){
    const w=r(.18,.77)
    const x=a.x+side*(a.half+w+r(.42,4.61))
    if(x<a.lip+.37||Math.abs(x-a.x)<a.half+w*.95)continue
+   if(landform?.open(x,d))continue
    stoneAt(x,-d,w,r(.43,1.16)*w,w*r(.78,1.493),r(.25,.91))
  }
 }

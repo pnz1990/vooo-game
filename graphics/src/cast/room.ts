@@ -4,6 +4,7 @@ import {penumbra} from '../render/shadow'
 import {melodica} from './melodica'
 import {V} from '../math'
 import {Vooo} from './vooo'
+import {Study} from '../motion/study'
 import {Pip} from './pip'
 import {home,pipPerch} from '../world/layout'
 
@@ -50,6 +51,8 @@ export class Room{
   group=new T.Group()
   instrument:T.Group
   hero:Vooo
+  study:Study
+  moving=false
   spirit:Pip
   outdoors=false
   backdrop:T.Mesh
@@ -62,13 +65,16 @@ export class Room{
      this.instrument.position.set(.028,.731,.0)
      this.instrument.rotation.set(-.227,-.26,-.113)
      this.hero=new Vooo(u)
+     this.study=new Study(this.hero)
      this.spirit=new Pip(u)
      this.group.add(this.backdrop,this.instrument,this.hero.node,this.spirit.node)
      this.group.name='Model studio'
   }
   open(name:string){
     this.hero.scarf.reset()
-    this.active=['melodica','portrait','model','back','pip'].includes(name)
+    this.moving=name==='stride'||name==='leap'
+    if(this.moving)this.study.reset(name)
+    this.active=this.moving||['melodica','portrait','model','back','pip'].includes(name)
     this.outdoors=name==='lake'
     this.group.visible=this.active||this.outdoors
     this.backdrop.visible=this.active
@@ -90,6 +96,6 @@ export class Room{
     }
     this.u.platform.value=Number(this.active&&(hero.visible||spirit.visible))
     this.u.display.value=Number(this.active)
-    this.target.set(0,name==='portrait'?1.224:name==='pip'?.252:.736,0)
+    this.target.set(0,name==='portrait'?1.224:name==='pip'?.252:name==='leap'?1.866:.736,0)
   }
 }
