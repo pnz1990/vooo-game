@@ -1,0 +1,66 @@
+import * as T from 'three'
+import {globals,type Fields} from '../render/field'
+import {penumbra} from '../render/shadow'
+import {melodica} from './melodica'
+import {V} from '../math'
+
+function cyclorama(u:Fields){
+ const mat=new T.ShaderMaterial({uniforms:u,side:T.BackSide,
+ vertexShader:`varying vec3 dir;
+    void main(){
+      dir=position;
+      gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
+    }`,
+ fragmentShader:globals+penumbra+`
+   varying vec3 dir;
+   uniform float platform;
+   void main(){
+     vec3 d=normalize(dir);
+     vec3 pale=vec3(.894,.848,.734);
+     vec3 blue=vec3(.375,.507,.626);
+     vec3 plaster=mix(pale,blue,smoothstep(-.395,.447,d.y));
+     float corner=dot(d.xz,normalize(vec2(-.222,.643)));
+     plaster+=.069*corner;
+     vec3 light=mix(vec3(.149,.186,.29),mix(vec3(1.),vec3(1.,.846,.734),gold*.65),day);
+     float y=max(.0001,cameraPosition.y);
+     float line=y/max(.0001,-d.y);
+     vec3 p=cameraPosition+d*line;
+     float matte=smoothstep(1.4,16.,line);
+     float k=1.-matte;
+     if(k>.001&&platform>.5){
+       float blocked=shadeAt(p,vec3(0.,1.,0.));
+       float fall=exp(-dot(p.xz,p.xz)*4.91)*.28;
+       plaster*=mix(1.,(.78+.22*blocked)*(1.-fall),k);
+       vec2 field=p.xz*.1;
+       plaster+=.017*brush(field)*k;
+     }
+     gl_FragColor=vec4(dye(plaster)*light,1.);
+   }`})
+ const mesh=new T.Mesh(new T.SphereGeometry(48,14,8),mat)
+ mesh.frustumCulled=false
+ mesh.renderOrder=901
+ mesh.name='Studio horizon'
+ return mesh
+}
+
+export class Room{
+  group=new T.Group()
+  instrument:T.Group
+  backdrop:T.Mesh
+  active=false
+  target=new V()
+  constructor(readonly u:Fields){
+     u.display={value:0};u.platform={value:0}
+     this.backdrop=cyclorama(u)
+     this.instrument=melodica(u)
+     this.instrument.position.set(.028,.731,.0)
+     this.instrument.rotation.set(-.227,-.26,-.113)
+     this.group.add(this.backdrop,this.instrument)
+     this.group.name='Model studio'
+  }
+  open(name:string){
+    this.active=this.group.visible=name==='melodica'
+    this.u.display.value=Number(this.active)
+    this.target.set(0,.736,0)
+  }
+}

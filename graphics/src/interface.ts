@@ -74,7 +74,7 @@ export class Studio {
     const {g}=this
     this.look.reset()
     byId('title').textContent=g.view.title
-    byId('guide').innerHTML='<b>Drag</b> look <b>WASD</b> fly <b>Q E</b> down / up <b>Tap</b> ripple <b>H</b> hide'
+    byId('guide').innerHTML=g.room.active?'<b>Drag</b> orbit <b>W S</b> zoom <b>Q E</b> height <b>R</b> reset <b>H</b> hide':'<b>Drag</b> look <b>WASD</b> fly <b>Q E</b> down / up <b>Tap</b> ripple <b>H</b> hide'
     for(const el of this.root.querySelectorAll<HTMLElement>('[data-view]'))el.setAttribute('aria-pressed',String(el.dataset.view===g.view.name))
     for(const [key] of Object.values(knobs).flat()){
       const el=byId<HTMLInputElement>(key)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Room} from '../cast/room'
 import {Visibility} from './visibility'
 import {Lake} from './lake'
 import {Shades} from './shadow'
@@ -33,6 +34,7 @@ export class Gallery{
  raw=colourTarget(1,1,true)
  shades=new Shades(this.u)
  lake=new Lake(this.u)
+ room=new Room(this.u)
  sky=makeSky(this.u)
  peaks=alpine(this.u)
  clouds=valleyClouds(this.u)
@@ -57,7 +59,7 @@ export class Gallery{
     renderer.info.autoReset=false
     this.meter=new Meter(renderer)
     this.meter.enabled=test
-    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
+    this.scene.add(this.room.group,this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
     for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
@@ -88,8 +90,11 @@ export class Gallery{
    const {camera,focus}=this
    if(preset.name==='lake')focus.copy(home)
    else camera.getWorldDirection(focus).multiplyScalar(7).add(camera.position)
-   this.inn.visible=this.way.visible=this.bough.visible=this.grass.visible=this.pond.visible=this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
-   this.terraces.visible=this.rocks.visible=this.falls.visible=preset.name!=='sky'
+   this.room.open(preset.name)
+   if(this.room.active)focus.copy(this.room.target)
+   this.sky.visible=this.peaks.visible=this.clouds.visible=!this.room.active
+   this.inn.visible=this.way.visible=this.bough.visible=this.grass.visible=this.pond.visible=this.trees.visible=!this.room.active&&preset.name!=='terrain'&&preset.name!=='sky'
+   this.terraces.visible=this.rocks.visible=this.falls.visible=!this.room.active&&preset.name!=='sky'
    this.lake.pulses.forEach(v=>v.set(0,0,0,0))
    this.lake.end=0
    this.shades.dirty()
@@ -105,15 +110,15 @@ export class Gallery{
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()
    meter.begin('mirror')
-   lake.prepare(renderer,scene,camera,this.visibility)
+   if(!this.room.active)lake.prepare(renderer,scene,camera,this.visibility)
    meter.end()
    meter.begin('landscape')
-   this.visibility.select(camera)
+   if(!this.room.active)this.visibility.select(camera)
    renderer.setRenderTarget(raw)
    renderer.render(scene,camera)
    meter.end()
    meter.begin('water')
-   const result=lake.draw(renderer,camera,raw)
+   const result=this.room.active?raw.texture:lake.draw(renderer,camera,raw)
    meter.end()
    meter.begin('film')
    this.film.draw(renderer,camera,result,raw.depthTexture!)

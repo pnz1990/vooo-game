@@ -13,6 +13,8 @@ export class Look {
  direction=new V()
  local=new V()
  momentum=0
+ radius=1
+ distance=1
  private pointer=-1
  private origin=new Vector2()
  private last=new Vector2()
@@ -61,9 +63,11 @@ export class Look {
    camera.rotation.order='YXZ'
    camera.rotation.setFromQuaternion(camera.quaternion,'YXZ')
    this.yaw=camera.rotation.y;this.pitch=camera.rotation.x
+   this.radius=this.distance=camera.position.distanceTo(this.gallery.room.target)
    this.momentum=0;this.moving=false
  }
  touch(x:number,y:number){
+    if(this.gallery.room.active)return
     const {camera,lake,time}=this.gallery
     const p=this.direction.set(x*2/innerWidth-1,1-y*2/innerHeight,.1).unproject(camera).sub(camera.position).normalize()
     const d=-camera.position.y/p.y
@@ -87,10 +91,20 @@ export class Look {
       if(view.name==='flight'){glide(camera,time);this.reset()}
       return
    }
-   this.yaw+=rx*dt*1.57
+   const orbit=this.gallery.room.active
+   this.yaw+=(rx-(orbit?dx:0))*dt*1.57
    this.pitch=clamp(this.pitch+ry*dt*1.32,-1.493,1.493)
    const q=camera.rotation
    q.set(damp(q.x,this.pitch,27,dt),damp(q.y,this.yaw,27,dt),0,'YXZ')
+   if(orbit){
+     this.radius=clamp(this.radius*Math.exp((dz*1.55-this.momentum*.22)*dt),.31,6)
+     this.momentum*=Math.exp(-dt*6)
+     this.distance=damp(this.distance,this.radius,15,dt)
+     if(dy)this.gallery.room.target.y=clamp(this.gallery.room.target.y+dy*dt*.48,.12,1.46)
+     camera.position.set(0,0,this.distance).applyQuaternion(camera.quaternion).add(this.gallery.room.target)
+     camera.updateMatrixWorld()
+     return
+   }
    const speed=(k('ShiftLeft')||k('ShiftRight')||pad?.buttons[0]?.pressed)?15.9:4.33
    this.local.set(dx,0,dz).clampLength(0,1).multiplyScalar(speed)
    this.local.z-=this.momentum

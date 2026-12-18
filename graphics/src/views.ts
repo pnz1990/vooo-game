@@ -35,6 +35,7 @@ export const views:View[]=[
   {name:'grove',title:'Crown study',family:'Vegetation',hint:'Inspect wind and leaf transmission.',eye:[5.87,9.32,-22.87],aim:[9.56,7.35,-31.6],fov:42},
   {name:'stone',title:'Strata and moss',family:'Materials',hint:'Compare exposed rock and the wet margin.',eye:[.55,1.33,-41.6],aim:[.915,.55,-47],fov:44},
   {name:'sky',title:'Late light',family:'Atmosphere',hint:'Compare the ridge line at different hours.',eye:[0,45,-87],aim:[26,67,-257],fov:28},
+  {name:'melodica',title:'Blue melodica',family:'Model',hint:'Theo’s 32 keys, from F to C.',eye:[.0,.736,.802],aim:[.0,.736,0],fov:28,settings:{hour:14.1}},
   {name:'flight',title:'Lake crossing',family:'Camera',hint:'A repeatable flight along the water.'}
 ]
 export const viewFor=(s?:string|null)=>views.find(v=>v.name===s)||views[0]
