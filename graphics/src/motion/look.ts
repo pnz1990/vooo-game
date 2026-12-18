@@ -4,6 +4,7 @@ import {glide} from '../views'
 import {Vector2} from 'three'
 
 export class Look {
+ pad=new Vector2()
  readonly keys=new Set<string>()
  moving=false
  yaw=0
@@ -79,7 +80,7 @@ export class Look {
       const a=pad?.axes[n]??0
       return Math.sign(a)*Math.max(0,(Math.abs(a)-.16)/.84)
    }
-   const dx=k('KeyD')-k('KeyA')+axis(0),dy=k('KeyE')-k('KeyQ'),dz=k('KeyS')-k('KeyW')+axis(1)
+   const dx=k('KeyD')-k('KeyA')+axis(0)+this.pad.x,dy=k('KeyE')-k('KeyQ'),dz=k('KeyS')-k('KeyW')+axis(1)+this.pad.y
    const rx=k('ArrowLeft')-k('ArrowRight')-axis(2),ry=k('ArrowUp')-k('ArrowDown')-axis(3)
    if(dx||dy||dz||rx||ry||Math.abs(this.momentum)>.001)this.moving=true
    if(!this.moving){

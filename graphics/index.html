@@ -2,24 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" content="#222331"/>
-<meta name="description" content="Explore a code-grown lake with Vooo and Pip. A real-time graphics study.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#1c2936"/>
+<meta name="description" content="Explore a lake grown entirely in code. A real-time graphics study for Vooo's Adventure.">
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/styles.css">
 <title>Berry Island · Vooo's Graphics Lab</title>
 </head>
-<body style="background:#222331;margin:0;overflow:hidden;color:#fef5d9">
+<body>
 <canvas id="view" aria-label="Three-dimensional view of Berry Island"></canvas>
-<style>
-body {font: 14px/1.4 system-ui,sans-serif}
-#view {display:block;touch-action:none;cursor:grab}
-#view:active {cursor:grabbing}
-main {position:absolute;left:50%;bottom:clamp(16px,4vh,54px);transform:translateX(-50%);display:flex;align-items:center;gap:1rem;white-space:nowrap;padding:6px 16px 6px 6px;border:1px solid #ffffff55;border-radius:2rem;background:#172536bc;backdrop-filter:blur(16px);box-shadow:0 3px 15px #14243025}
-select {color:#162338;font:inherit;font-weight:600;background:#fff4d9;border:0;border-radius:20px;padding:7px 10px;max-width:48vw}
-@media(max-width:595px){span{display:none}}
-[hidden] {display:none}
-</style>
-<main>Growing the lakeshore…</main>
+<main></main>
+<div id="loading" role="status" style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at bottom,#794e4b,#242e3d 70%);color:#fff1d3;font-family:Georgia,serif">
+ <div><small class="eyebrow">Vooo’s Adventure</small><div style="font-size:clamp(36px,5vw,70px);line-height:1.36">Berry Island</div><div style="margin-top:10px;font-size:16px" id="message">Growing the lakeshore…</div></div>
+</div>
 <script type=module src="./src/main.ts"></script>
 </body>
 </html>

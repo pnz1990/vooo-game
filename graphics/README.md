@@ -1,0 +1,39 @@
+# Berry Island • Graphics laboratory
+
+[Explore](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
+
+The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. No quests or other regions are under development here.
+
+Use Node 24 in this directory.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+npm run preview
+```
+
+### Camera and controls
+
+Open the scene picker at top left. Drag or use arrow keys to look. Fly with WASD and Q/E or use the two controller sticks. Shift speeds up. Scroll to dolly. Touch the lake to send a ripple, right drag or Shift-drag for a wake. On a touchscreen, use the stick and height buttons.
+
+**R** resets the current composition. **G** opens the studio. **P** pauses motion. **F** toggles full screen. **H** hides controls and Escape restores them. The frame meter displays recent wall-clock intervals and pass times. GPU values arrive several frames late on browsers with timer queries. A dash means no measurement.
+
+**Compare** pins the rendered frame to the left. Adjust the hour or the optics, change cameras, or fly to a new view and drag the divider. Close the studio and press Escape to clear the pin. **Save PNG** captures a clean frame. **Copy link** shares the current camera, scene, optical settings and clock, excluding transient ripple history. Add `&pause&clean` for a still.
+
+### Reproducing the inspections
+
+Install Playwright's Chromium with `npx playwright install chromium`. Film recording also needs ffmpeg with libx264. Use a WebGL 2 desktop browser with float colour buffers for interactive viewing. All art, including textures, is synthesized at runtime. Films and photographs in evidence/ are output only.
+
+```sh
+npm run shots -- lake water lilies dive river falls pool light terrain grove stone sky flight
+W=1672 H=941 TIME=2.1 npm run shots -- 'lake@{"label":"noon","settings":{"hour":12}}'
+OUT=test-results/benchmark W=1920 H=1080 npm run measure -- flight 60
+OUT=test-results/film W=1120 H=630 TAKE=water KEEP=1 npm run film -- lilies:3.5 dive:2.5 falls:2.5 flight:3:7
+node tools/live.mjs
+```
+
+Film segments use view, duration in seconds and an optional start time, separated by colons. FPS defaults to 24. Fixed-time recordings reproduce movement independently of render throughput. Set PROD=1 to exercise the production bundle, SITE to target a served laboratory directory with a trailing slash, MESA=1 for a windowed native GL inspection, ASYNC=1 to omit the synchronizing pixel read from a benchmark. The default Playwright path uses software WebGL in headless mode.
+
+[Failure audit](docs/AUDIT.md) · [Research and licensing](docs/SOURCES.md) · [Experiments and decisions](docs/EXPERIMENTS.md)

@@ -10,6 +10,7 @@
     "preview": "vite preview --port 4191",
     "test": "vitest run",
     "audit:original": "node tools/original.mjs",
+    "film": "node tools/film.mjs",
     "shots": "node tools/photos.mjs",
     "measure": "node tools/measure.mjs"
   },
