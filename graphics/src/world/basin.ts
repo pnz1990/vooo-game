@@ -170,6 +170,27 @@ function bluff(b:Rocks){
  }
 }
 
+function lagoon(b:Rocks){
+ const r=rng(847201)
+ const add=(x:number,y:number,z:number,w:number,h:number,d:number,moss:number,size=10)=>{
+   b.add(x,y,z,w,h,d,{moss,size,color:r()>.61?quartz:slate})
+ }
+ for(let i=0;i<259;i++){
+   const x=r(-23.4,-4.47),z=r(-29,-9.32)
+   const floor=ground(x,z)
+   if(floor>1.8||floor<-6.6)continue
+   const patch=Math.max(.065,fbm(x*.51,z*.51)+.217)
+   const w=r(.067,.733)*patch
+   if(w<.052)continue
+   add(x,floor,z,w*r(1.1,2.),w*r(.59,1.52),w*1.25,r(.17,.76),8)
+ }
+ // Stepping stones flank an open sun track.
+ for(const [x,z,w,h] of [[-17.31,-21.45,1.13,1.04],[-18.35,-20.26,1.24,1.12],[-17.94,-22.65,.98,.72],
+    [-19.37,-23.5,.66,.66],[-10.55,-19.96,.59,.47],[-10.05,-21.69,.95,.73],[-8.96,-21.55,1.31,1.11],[-9.65,-22.65,1.24,.43],
+    [-7.54,-22.1,1.2,.92],[-12.35,-19.3,.37,.31],[-15.81,-19.23,.361,.181]]){
+    add(x,-.314,z,w,h,w*.83,r(.54,.95),15)
+ }
+}
 function boulders(b:Rocks){
  const r=b.random
  const stoneAt=(x:number,z:number,w:number,h:number,d:number,moss=.57)=>{
@@ -197,7 +218,7 @@ export function basin(fields:Fields){
  const mat=stone(fields)
  const blocks=new Rocks(4182),margin=new Rocks(18136),near=new Rocks(54831)
  plateau.length=obstructions.length=0
- shelves(blocks);channel(blocks);bluff(margin);boulders(near)
+ shelves(blocks);channel(blocks);bluff(margin);boulders(near);lagoon(near)
  const group=new T.Group()
  group.name='Jointed cliffs'
  group.add(blocks.mesh(mat,'Limestone shelves'),margin.mesh(mat,'Lake margins'),near.mesh(mat,'Glacial erratics'))

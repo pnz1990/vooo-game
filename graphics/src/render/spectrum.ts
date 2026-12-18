@@ -12,6 +12,7 @@ export class Band {
  readonly seed:ReturnType<typeof buildInitialSpectrum>
  readonly re:Float32Array
  readonly im:Float32Array
+ readonly energy:Float32Array
  readonly map
  readonly bytes:Uint8Array
  readonly gain:number
@@ -22,6 +23,7 @@ export class Band {
    this.fft=new FFT(size)
    this.re=new Float32Array(size*size)
    this.im=new Float32Array(size*size)
+   this.energy=new Float32Array(size*size)
    this.bytes=new Uint8Array(size*size*4)
    this.map=texture(this.bytes,size)
    this.map.name='Wind band '+span+' m'
@@ -44,14 +46,26 @@ export class Band {
    this.solve(time)
    const {re,size:n,gain,bytes,significant}=this
    const step=this.span/n,m=n-1
+   const light=this.energy.fill(0)
    for(let j=0;j<n;j++)for(let i=0;i<n;i++)re[n*j+i]*=((i+j)&1)?-gain:gain
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
      const k=n*j+i,a=re[n*j+((i+1)&m)],b=re[n*j+((i-1)&m)],c=re[n*((j+1)&m)+i],d=re[n*((j-1)&m)+i]
      bytes[k*4]=Math.round(255*clamp(.5+.395*re[k]/significant))
      bytes[k*4+1]=Math.round(255*clamp(.5+(a-b)*.674/step))
      bytes[k*4+2]=Math.round(255*clamp(.5+(c-d)*.674/step))
-     bytes[k*4+3]=Math.round(255*clamp(.5+(a+b+c+d-4*re[k])*.49/step))
+     // Splat a regular grid of refracted sunbeams. The paraxial Snell
+     // offset is proportional to height gradient and optical path.
+     const distance=.132*Math.min(8.4,this.span*.483)/(step*step)
+     const px=i+(a-b)*distance,pz=j+(c-d)*distance
+     const i0=Math.floor(px),j0=Math.floor(pz)
+     const tx=px-i0,tz=pz-j0
+     const x0=i0&m,z0=(j0&m)*n,x1=(i0+1)&m,z1=((j0+1)&m)*n
+     light[x0+z0]+=(1-tx)*(1-tz)
+     light[x1+z0]+=tx*(1-tz)
+     light[x0+z1]+=(1-tx)*tz
+     light[x1+z1]+=tx*tz
    }
+   for(let i=0;i<n*n;i++)this.bytes[4*i+3]=Math.round(255*clamp(light[i]*.292))
    this.map.needsUpdate=true
  }
  sample(x:number,z:number){

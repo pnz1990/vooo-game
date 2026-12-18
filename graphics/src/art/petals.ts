@@ -1,0 +1,56 @@
+import * as T from 'three'
+import {Draft} from './mesh'
+import {V,TAU,mix,clamp} from '../math'
+
+// A tapered blade with arched spine, lateral curl and optional midrib.
+export function blade(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Color,
+ options:{rows?:number;cols?:number;taper?:number;crease?:number;curl?:number;wind?:number;weight?:number}={}){
+ const {rows=5,cols=2,taper=.72,crease=.23,curl=.04,wind=0,weight=0}=options
+ const k=b.count
+ const p=new V(),n=new V(),color=new T.Color(),spine=new V()
+ const tangent=new V().subVectors(tip,root)
+ for(let j=0;j<=rows;j++){
+    const v=j/rows
+    spine.copy(root).lerp(tip,v).addScaledVector(bulge,4*v*(1-v))
+    const w=(.018+.982*Math.pow(Math.max(0,Math.sin(Math.PI*(taper>0?v:.5+.5*v))),Math.abs(taper)))
+    n.copy(tangent).addScaledVector(bulge,4-8*v).cross(width).normalize()
+    const h=width.length()*w
+    for(let i=0;i<=cols;i++){
+      const x=i/cols*2-1
+      p.copy(spine).addScaledVector(width,x*w).addScaledVector(n,h*(x*x*curl+(1-Math.abs(x))*crease))
+      color.copy(base).lerp(end,Math.sqrt(v)).multiplyScalar(1+.137*(1-Math.abs(x)))
+      b.point(p,color,x,v,.51+.49*Math.sqrt(v),wind*v*v,weight)
+    }
+ }
+ b.join(k,cols,rows)
+}
+export function flower(b:Draft,origin:V,ray:V,length:number,count:number,base:number,end:number,rise:number,phase:number){
+ const right=new V(1,0,0).addScaledVector(ray,-ray.x).normalize()
+ const fwd=new V().crossVectors(right,ray)
+ const width=length*Math.min(.41,Math.PI/count*.846)
+ const c0=new T.Color(base),c1=new T.Color(end)
+ for(let j=0;j<count;j++){
+   const a=TAU*j/count+phase
+   const v=new V().copy(right).multiplyScalar(Math.cos(a)).addScaledVector(fwd,Math.sin(a))
+   const tip=origin.clone().addScaledVector(v,length*(1+.089*Math.cos(j*29+phase)))
+   tip.addScaledVector(ray,length*rise*(1+.147*Math.sin(j+phase)))
+   const across=new V().crossVectors(v,ray).multiplyScalar(width)
+   const lift=new V().copy(ray).multiplyScalar(length*mix(.126,-.16,clamp(rise*1.3)))
+   lift.addScaledVector(v,length*.091)
+   blade(b,origin,tip,lift,across,c0,c1,{rows:rise>.31?5:3,cols:2,taper:.65,crease:-.12,curl:-.036})
+ }
+}
+export function pad(b:Draft,center:V,size:number,turn:number,hue:number){
+ const sectors=28,layers=4,k=b.count
+ const p=new V(),base=new T.Color(0x1e4f36),tip=new T.Color(hue)
+ for(let j=0;j<=layers;j++){
+    const stretch=(j+.021)/(layers+.021)
+    for(let i=0;i<=sectors;i++){
+       const a=turn+(TAU-.429)*i/sectors
+       const r=size*stretch*(.91+.073*Math.sin(5*a+turn)+.043*Math.cos(3*a))
+       p.set(r*Math.cos(a),size*(stretch**2*(.098+.071*Math.sin(a*4))-.042+Math.sin(a)*.05),r*Math.sin(a)).add(center)
+       b.point(p,base.clone().lerp(tip,stretch).multiplyScalar(i%2===0?.93:1.166),i/sectors,stretch,.68+.29*stretch)
+    }
+ }
+ b.join(k,sectors,layers)
+}

@@ -57,7 +57,12 @@ export function ground(x:number,z:number){
  const far=-14+fbm(x*.027,z*.023,4)*7+.57*broad+Math.max(0,radius-92-3.6*broad)*.43
  const quarry=-11.6+3.1*fbm((x+56)*.042,z*.041)+1.93*broad+.46*chip
  const outer=Math.min(4.95+fbm(x*.023,d*.023)*5.37,far)-smooth(109,124,radius)*12
- return Math.max(y,quarry,outer)
+ // A shallow glacial apron under the headland, with a channel opening
+ // east into deep water. Keep the sand continuous below the shoreline.
+ const shelf=Math.hypot((x+14.36+.66*broad)/9,(d-16)/11.4)
+ const sandy=-.42-.44*shelf+chip*.221+broad*.289
+ const cove=sandy-11.28*smooth(.771,1.55,shelf)+1.43*smooth(-15.23,-21.65,x)*smooth(1.16,.58,shelf)
+ return Math.max(y,quarry,outer,cove)
 }
 export function normalAt(x:number,z:number,r=.06){
  return new V(ground(x-r,z)-ground(x+r,z),r*2,ground(x,z-r)-ground(x,z+r)).normalize()
@@ -75,16 +80,26 @@ function sequence(anchors:number[][]){
 }
 
 export function earth(mat:T.Material){
- const b=new Draft()
- const row=sequence([[-310,6],[-72,1.5],[-15,.45],[-5,.103],[6,.156],[14,.26],[32,.56],[67,1.57],[136,5.1],[311,0]])
- const lines=sequence([[-280,6],[-24,.87],[0,.14],[9,.23],[29,.57],[80,1.5],[128,3],[256,0]])
+ const group=new T.Group()
+ group.name='Terrace and lake bed'
+ const row=sequence([[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.156],[14,.26],[32,.56],[67,1.57],[136,5.1],[311,0]])
+ const lines=sequence([[-280,6],[-24,.87],[0,.14],[9,.233],[29,.57],[80,1.5],[128,3],[256,0]])
  const soil=new T.Color(0x879442)
- for(const d of lines)for(const x of row){
-   const y=ground(x,-d)
-   const band=trackDistance(x,-d)
-   const field=noise(x*.478+10,d*.39)
-   b.point(new V(x,y,-d),soil,band,d,1,field,noise(x*.037,d*.07))
+ // Camera frusta and the reflection plane cull these tiles independently.
+ const step=57
+ for(let j=0;j<lines.length-1;j+=step)for(let i=0;i<row.length-1;i+=step){
+   const b=new Draft(),w=Math.min(step,row.length-i-1),h=Math.min(step,lines.length-j-1)
+   for(let k=0;k<=h;k++)for(let l=0;l<=w;l++){
+     const d=lines[j+k],x=row[i+l]
+     const y=ground(x,-d)
+     const band=trackDistance(x,-d)
+     const field=noise(x*.478+10,d*.39)
+     b.point(new V(x,y,-d),soil,band,d,1,field,noise(x*.037,d*.07))
+   }
+   b.join(0,w,h)
+   const terrain=b.mesh(mat,'Shore '+i+'/'+j)
+   terrain.geometry.computeBoundingBox()
+   group.add(terrain)
  }
- b.join(0,row.length-1,lines.length-1)
- return b.mesh(mat,'Terrace and lake bed')
+ return group
 }

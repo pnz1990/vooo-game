@@ -1,8 +1,10 @@
 import * as T from 'three'
+import {Visibility} from './visibility'
 import {Lake} from './lake'
 import {Shades} from './shadow'
 import {waterfall} from '../world/falls'
 import {basin} from '../world/basin'
+import {littoral} from '../world/lilies'
 import {grove} from '../world/grove'
 import {Solids} from '../world/solids'
 import {earth} from '../world/land'
@@ -34,9 +36,11 @@ export class Gallery{
  rocks=basin(this.u)
  solids=new Solids(this.rocks)
  trees=grove(this.u,this.solids)
+ pond=littoral(this.u,this.solids)
  falls=waterfall(this.u)
  focus=home.clone()
  meter:Meter
+ visibility:Visibility
  view=viewFor('lake')
  time=0
  constructor(readonly canvas:HTMLCanvasElement,test=false){
@@ -45,8 +49,9 @@ export class Gallery{
     renderer.info.autoReset=false
     this.meter=new Meter(renderer)
     this.meter.enabled=test
-    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees)
-    for(const obj of [this.terraces,this.rocks,this.trees])this.shades.register(obj)
+    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond)
+    for(const obj of [this.terraces,this.rocks,this.trees,this.pond])this.shades.register(obj)
+    this.visibility=new Visibility(this.trees,this.terraces)
     this.open(this.view.name)
  }
  resize(){
@@ -60,6 +65,7 @@ export class Gallery{
      this.u.pixel.value.set(1/w,1/h)
      this.film.resize(w,h)
      this.lake.resize(w,h)
+     this.lake.last=-100
      this.raw.setSize(w,h)
    }
  }
@@ -74,11 +80,12 @@ export class Gallery{
    const {camera,focus}=this
    if(preset.name==='lake')focus.copy(home)
    else camera.getWorldDirection(focus).multiplyScalar(7).add(camera.position)
-   this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
+   this.pond.visible=this.trees.visible=preset.name!=='terrain'&&preset.name!=='sky'
    this.terraces.visible=this.rocks.visible=this.falls.visible=preset.name!=='sky'
    this.lake.pulses.forEach(v=>v.set(0,0,0,0))
    this.lake.end=0
    this.shades.dirty()
+   this.lake.last=-100
  }
  draw(t=this.time){
    this.time=t
@@ -87,12 +94,13 @@ export class Gallery{
    meter.start()
    setLight(u,state,t)
    meter.begin('shadows')
-   this.shades.draw(renderer,scene,this.focus)
+   this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()
    meter.begin('mirror')
-   lake.prepare(renderer,scene,camera)
+   lake.prepare(renderer,scene,camera,this.visibility)
    meter.end()
    meter.begin('landscape')
+   this.visibility.select(camera)
    renderer.setRenderTarget(raw)
    renderer.render(scene,camera)
    meter.end()

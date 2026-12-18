@@ -10,7 +10,16 @@
 </head>
 <body style="background:#222331;margin:0;overflow:hidden;color:#fef5d9">
 <canvas id="view" aria-label="Three-dimensional view of Berry Island"></canvas>
-<main></main>
+<style>
+body {font: 14px/1.4 system-ui,sans-serif}
+#view {display:block;touch-action:none;cursor:grab}
+#view:active {cursor:grabbing}
+main {position:absolute;left:50%;bottom:clamp(16px,4vh,54px);transform:translateX(-50%);display:flex;align-items:center;gap:1rem;white-space:nowrap;padding:6px 16px 6px 6px;border:1px solid #ffffff55;border-radius:2rem;background:#172536bc;backdrop-filter:blur(16px);box-shadow:0 3px 15px #14243025}
+select {color:#162338;font:inherit;font-weight:600;background:#fff4d9;border:0;border-radius:20px;padding:7px 10px;max-width:48vw}
+@media(max-width:595px){span{display:none}}
+[hidden] {display:none}
+</style>
+<main>Growing the lakeshore…</main>
 <script type=module src="./src/main.ts"></script>
 </body>
 </html>

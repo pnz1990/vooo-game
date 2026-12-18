@@ -45,6 +45,15 @@ jobs:
           npm --prefix adventure run build
           cp -R adventure/dist dist/3d
 
+      - name: Build the independent Berry Island graphics lab
+        run: |
+          npm --prefix graphics ci
+          npm --prefix graphics test
+          npm --prefix graphics run build
+          mkdir -p dist/graphics
+          cp -R graphics/dist/. dist/graphics/
+          cp -R graphics/evidence dist/graphics/evidence
+
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

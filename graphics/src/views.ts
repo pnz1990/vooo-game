@@ -21,8 +21,8 @@ interface View extends Shot {
 export const views:View[]=[
   {name:'lake',title:'The overlook',family:'Berry Island',hint:'Follow the light from the ridge to the water.'},
   {name:'water',title:'Open water',family:'Water',hint:'Click the lake to send out ripples.',eye:[-8,3.2,-48],aim:[-10,1.37,-116],fov:49},
-  {name:'lilies',title:'The shallows',family:'Water',hint:'Look through the ripples to the lake bed.',eye:[-11,1.5,-18],aim:[-13,.14,-29],fov:55},
-  {name:'dive',title:'Below the surface',family:'Water',hint:'Rise with E or dive with Q.',eye:[-10,-1.62,-20],aim:[-6,-.36,-25.7],fov:76,settings:{hour:14.1}},
+  {name:'lilies',title:'The shallows',family:'Water',hint:'Look through the ripples to the lake bed.',eye:[-13.4,1.08,-17.41],aim:[-5.4,-2.47,-74.6],fov:51},
+  {name:'dive',title:'Below the surface',family:'Water',hint:'Rise with E or dive with Q.',eye:[-12,-1.27,-28.3],aim:[-12.45,.21,-24.19],fov:76,settings:{hour:14.1}},
   {name:'river',title:'Headwaters',family:'Water',hint:'Follow the current to the cliff edge.',eye:[47.3,24.43,-113.1],aim:[54,21,-124]},
   {name:'falls',title:'Silver Threads',family:'Water',hint:'Watch the streams separate as they fall.',eye:[29.4,3.96,-78.8],aim:[47.2,11.92,-114],fov:46},
   {name:'pool',title:'Plunge pool',family:'Water',hint:'Watch the foam travel with the surface.',eye:[37.1,1.32,-88.4],aim:[42.1,4.7,-106.1],fov:55},

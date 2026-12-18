@@ -1,3 +1,4 @@
+import type {Visibility} from './visibility'
 import * as T from 'three'
 import {V} from '../math'
 import type {Fields} from './field'
@@ -68,18 +69,19 @@ export class Shades{
  dirty(){
    this.near.focus.x=this.wide.focus.x=Infinity
  }
- draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V){
+ draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
    const w=this.wide.update(key,this.mid,!this.dynamic)
    const n=this.near.update(key,focus,!this.dynamic)
    const a=this.hasMotion&&this.actors.update(key,focus,false)
    if(!w&&!n&&!a)return
-   scene.traverseVisible(o=>{
+   scene.traverse(o=>{
      if(!(o instanceof T.Mesh)||!(o.layers.isEnabled(STILL)||o.layers.isEnabled(LIVE)))return
      this.materials.set(o,o.material);o.material=o.customDepthMaterial||this.opaque
    })
    for(const [enabled,c] of [[w,this.wide],[n,this.near],[a,this.actors]] as const){
      if(!enabled)continue
+     visibility.select(c.camera)
      renderer.setRenderTarget(c.target)
      renderer.render(scene,c.camera)
    }

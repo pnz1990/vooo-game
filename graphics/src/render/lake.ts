@@ -1,3 +1,4 @@
+import type {Visibility} from './visibility'
 import * as T from 'three'
 import {V} from '../math'
 import {colourTarget,pass} from './film'
@@ -78,12 +79,12 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     fog*=.22+.61*(.57+.47*d.y)+.44*forward;
     float depth=max(.0,-p.y);
     vec2 q=p.xz+depth*keyLight.xz*.55;
-    float c=textureLod(swell,q/18.,.8).a;
-    float c2=textureLod(silk,q/3.73,.6).a;
-    float caustic=smoothstep(.53,.63,c*.81+c2*.46-.134);
-    float solar=exp(-depth*.34);
-    vec3 bed=substrate*mix(vec3(1.),vec3(.54,.946,1.),sat(depth*.83));
-    bed+=caustic*solar*light*vec3(.14,.44,.53)*smoothstep(.02,.52,depth);
+    float c=textureLod(swell,(q+vec2(0.,t*.021))/8.37,.05).a;
+    float c2=textureLod(silk,q/4.31,.06).a;
+    float caustic=.189*c+smoothstep(.384,.691,c)*.77+smoothstep(.42,.83,c2)*.34;
+    float solar=exp(-depth*.26);
+    vec3 bed=substrate*mix(vec3(1.),vec3(.396,.694,.715),sat(depth*1.32));
+    bed+=caustic*solar*light*vec3(.246,.368,.478)*smoothstep(.0,.31,depth)*waves;
     return T*bed+(1.-T)*fog;
  }
  vec3 volume(vec3 v,vec3 origin,float travel){
@@ -98,10 +99,10 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
       vec2 q=p.xz-p.y*light.xz/light.y;
       vec4 s=textureLod(swell,q/18.,2.);
       vec4 b=textureLod(randomField,(q*.044+t*.003),.79);
-      float ray=smoothstep(.52,.82,2.2*(s.a-.5)+b.r);
+      float ray=smoothstep(.508,.691,1.66*(s.a-.283)+b.r+.027);
       beam+=ray*exp(-.115*a-.162*abs(p.y));
     }
-    return day*vec3(.057,.153,.177)*beam*farDist*.019*(.43+phase*1.7);
+    return day*vec3(.087,.204,.264)*beam*farDist*.038*(.395+phase*1.77);
  }
 
  vec3 skyReflection(vec3 r){
@@ -229,6 +230,9 @@ export class Lake {
  out=colourTarget(1,1)
  reflected=new T.PerspectiveCamera()
  focus=new V()
+ cached=new T.Matrix4()
+ last=-100
+ hour=-1
  big=new Band(128,18,.08,596,1.1,1113)
  fine=new Band(64,3.73,.015,75,1.85,271)
  pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
@@ -250,12 +254,16 @@ export class Lake {
     this.mirror.setSize(Math.ceil(w*.58),Math.ceil(h*.58))
     this.out.setSize(w,h)
  }
- prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera){
+ prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility){
     const {u,reflected:cam}=this
     if(u.spectral.value>0){this.big.update(u.t.value);this.fine.update(u.t.value)}
     const below=camera.position.y<this.big.sample(camera.position.x,camera.position.z)*u.waves.value
     u.submerge.value=Number(below)
     if(u.reflection.value===0)return
+    camera.updateMatrixWorld()
+    const instant=u.t.value
+    if(this.last<=instant && instant-this.last<1/15-.0001 && this.hour===u.hour.value&&this.cached.equals(camera.matrixWorld))return
+    this.cached.copy(camera.matrixWorld);this.last=instant;this.hour=u.hour.value
     cam.position.copy(camera.position);cam.position.y*=-1
     camera.getWorldDirection(this.focus)
     this.focus.y*=-1;this.focus.add(cam.position)
@@ -269,6 +277,7 @@ export class Lake {
     cam.updateMatrixWorld()
     this.surface.material.uniforms.reflectLens.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
     u.isMirror.value=below?-1:1
+    visibility.select(cam,u.isMirror.value)
     renderer.setRenderTarget(this.mirror)
     renderer.render(scene,cam)
     u.isMirror.value=0
