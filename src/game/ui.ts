@@ -213,14 +213,19 @@ export class UI {
       if (said === 'scene-ready') {
         this.scene.classList.add('live');
         this.holdScene(this.current !== 'title');
+        this.revealTitle();
       } else if (said === 'scene-failed') this.fallBackToPainting();
     });
     this.scene.addEventListener('error', () => this.fallBackToPainting());
     this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
-    // while the 3D scene starts up the title sits on a sunset gradient with a spinning loader
-    // (never the map behind it); the live scene fades in over it once it has drawn its first frame
+    // while the 3D scene starts up there is only a sunset gradient and a spinning loader (no logo,
+    // no menu, never the map behind); the scene and the title fade in together once it has drawn.
+    // If it never arrives, the title comes anyway, over the 2D painting.
     this.poster = h('div', 'poster', `<div class="p-wait" role="status" aria-label="Loading"><span class="p-spin"></span></div>`);
-    t.classList.add('overlook');
+    t.classList.add('overlook', 'waiting');
+    window.setTimeout(() => {
+      if (!this.scene.classList.contains('live')) this.fallBackToPainting();
+    }, 25000);
     t.prepend(this.vista, this.poster, this.scene);
     window.addEventListener('resize', () => {
       clearTimeout(this.vistaTimer);
@@ -467,6 +472,18 @@ export class UI {
     this.screens.get('title')?.classList.remove('overlook');
     this.vista.hidden = false;
     this.paintVista();
+    this.revealTitle();
+  }
+
+  /** Bring in the logo and the menu once there is something behind them. */
+  private revealTitle(): void {
+    const t = this.screens.get('title');
+    if (!t?.classList.contains('waiting')) return;
+    t.classList.remove('waiting');
+    if (this.current === 'title') {
+      const first = t.querySelector<HTMLButtonElement>('.btn.primary:not([disabled])');
+      setTimeout(() => first?.focus({ preventScroll: true }), 30);
+    }
   }
   private endingStage: TitleStage | null = null;
 

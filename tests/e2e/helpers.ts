@@ -7,7 +7,25 @@ export function loadTape(level: number): Tape {
 }
 
 /** Collects page errors and console errors so every test can assert a clean run. */
+const stubbed = new WeakSet<Page>();
+/**
+ * The title's 3D overlook (graphics/) is a separate WebGL app built on its own: stand in for it with
+ * a page that reports itself drawn, so software-rendered test browsers spend their time on the game
+ * (and runs against a dist without graphics/ see no 404).
+ */
+export async function stubOverlook(page: Page): Promise<void> {
+  if (stubbed.has(page)) return;
+  stubbed.add(page);
+  await page.context().route('**/graphics/**', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>overlook</title><script>parent.postMessage({ vooo: 'scene-ready' }, '*')</script>`,
+    }),
+  );
+}
+
 export function watchErrors(page: Page): string[] {
+  void stubOverlook(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -25,9 +43,7 @@ export async function boot(page: Page, opts: { clearSave?: boolean } = {}): Prom
       }
     });
   }
-  // the title's 3D overlook (graphics/) is a separate WebGL app: stub it so software-rendered test
-  // browsers spend their time on the game
-  await page.route('**/graphics/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>overlook</title>' }));
+  await stubOverlook(page);
   await page.goto('/');
   await page.waitForFunction(() => !!window.__VOOO__);
   await expect(page.locator('[data-screen=title]')).toBeVisible();

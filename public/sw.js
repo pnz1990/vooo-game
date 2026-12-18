@@ -18,6 +18,11 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit ?? caches.match('./index.html'))),
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then(
+          // the title's 3D overlook (graphics/) is its own app: never stand the game in for it
+          (hit) => hit ?? (new URL(req.url).pathname.includes('/graphics/') ? Response.error() : caches.match('./index.html')),
+        ),
+      ),
   );
 });
