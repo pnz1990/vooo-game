@@ -217,7 +217,12 @@ export class UI {
     });
     this.scene.addEventListener('error', () => this.fallBackToPainting());
     this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
-    t.prepend(this.vista, this.scene);
+    // the scene's opening frame as a still, so the title opens on the overlook (never the map
+    // behind it) while the 3D scene starts up; the live scene fades in over it
+    this.poster = h('div', 'poster');
+    this.poster.style.backgroundImage = `url("${new URL('graphics/overlook.jpg', document.baseURI).href}")`;
+    t.classList.add('overlook');
+    t.prepend(this.vista, this.poster, this.scene);
     window.addEventListener('resize', () => {
       clearTimeout(this.vistaTimer);
       this.vistaTimer = window.setTimeout(() => {
@@ -447,6 +452,7 @@ export class UI {
 
   private titleStage: TitleStage | null = null;
   private scene!: HTMLIFrameElement;
+  private poster!: HTMLElement;
   private painted = false;
 
   /** Pause the 3D overlook while the title is out of sight, and run it again when it returns. */
@@ -458,6 +464,8 @@ export class UI {
     if (this.painted) return;
     this.painted = true;
     this.scene.remove();
+    this.poster.remove();
+    this.screens.get('title')?.classList.remove('overlook');
     this.vista.hidden = false;
     this.paintVista();
   }

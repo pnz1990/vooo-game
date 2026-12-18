@@ -512,7 +512,16 @@ body {
 .title {
   isolation: isolate;
 }
-/* the 3D overlook behind the title fades in once it has drawn its first frame */
+/* the title opens on a still of the overlook (opaque, so the map never shows through), and the
+   3D scene fades in over it once it has drawn its first frame */
+.title.overlook { background-color: #6e5a6a; }
+.title .poster {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
 .title .scene {
   position: absolute;
   inset: 0;
@@ -522,7 +531,7 @@ body {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  transition: opacity 0.6s ease;
 }
 .title .scene.live { opacity: 1; }
 
