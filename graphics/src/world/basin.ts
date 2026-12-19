@@ -9,7 +9,7 @@ import {ground,landform,pathAt} from './land'
 export interface Garden{
  center:V;rx:number;rz:number;density:number;scale:number;flower:number
 }
-export interface Obstacle {x:number;z:number;radius:number;bottom:number;top:number}
+export interface Obstacle {x:number;z:number;radius:number;bottom:number;top:number;meshed?:boolean}
 export const plateau:Garden[]=[]
 export const obstructions:Obstacle[]=[]
 
@@ -196,7 +196,7 @@ function boulders(b:Rocks){
  const stoneAt=(x:number,z:number,w:number,h:number,d:number,moss=.57)=>{
    const y=ground(x,z)
    b.add(x,y,z,w,h,d,{moss,size:w>.45?15:9,color:r()>.53?quartz:slate})
-   if(w>.32)obstructions.push({x,z,radius:Math.min(w,d)*.91,bottom:y-h,top:y+h})
+   if(w>.32)obstructions.push({meshed:true,x,z,radius:Math.min(w,d)*.91,bottom:y-h,top:y+h})
  }
  const p=pipPerch
  b.add(p.x+.058,p.y-.289,p.z,.551,.295,.378,{moss:.38,yaw:-.11,size:19,tilt:.014,shape:.69,color:limestone})

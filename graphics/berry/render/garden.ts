@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { V,rng,TAU } from '../../src/math'
+import { V,rng,TAU,smooth } from '../../src/math'
 import { Draft } from '../../src/art/mesh'
 import { loft } from '../../src/art/loft'
 import { meadowMaterial,tuft,starflower } from '../../src/art/meadow'
@@ -12,12 +12,18 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import { hollowHill } from '../stage/hollow'
+import { Verge } from '../stage/verge'
 import { southernCrags } from '../stage/crags'
 import { Treasure } from './treasure'
+import { Fire } from './fire'
 import { Sparks } from './sparks'
+import { Pods } from '../actors/pod'
+import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
+import { poppy } from './poppy'
 import { Bites } from '../actors/fruit'
 
-function shelf(u:Fields,s:Shelf){
+function shelf(u:Fields,s:Shelf,verge:Verge){
  const root=new T.Group(),turf=new Draft(),veins=new Draft(),rock=new Draft(),stems=new Draft(),flowers=new Draft()
  root.name='Hanging turf · '+s.id
  const r=rng(s.id.length*493+16)
@@ -56,8 +62,22 @@ function shelf(u:Fields,s:Shelf){
    if(r()<.168)starflower(flowers,stems,point,r,r(.187,.347),r(.031,.081),false)
    tuft(stems,point,r,r(.09,.317)*f,9,r(.147,1),true)
  }
+ // Work in shelf-local space. Leave the centre clear for the glyph
+ // and thicken the windward edge with ribbons of wildflowers.
+ const rim=verge.patch('Sky meadow',6441+s.id.length,(u,v)=>1+elevation(x+u,n+v),(plant,roll)=>{
+   for(let k=0;k<310;k++){
+      const a=roll(0,TAU),f=.765+.211*roll()**.634
+      const i=w*f*Math.sin(a),j=d*f*Math.cos(a)
+      const shade=Math.cos(a*4.9-.33)+.41*Math.sin(a*3.71)
+      if(shade<-.48&&roll()<.56)continue
+      const scale=roll(.47,1.03)*(.86+shade*.22)
+      plant(i,j,scale,roll()<.4?(shade<.21?6:4):roll()<.121?9:undefined)
+   }
+ })
+ rim.position.y=-1.018
+ root.add(rim)
  root.position.set(x,y,-n)
- root.add(turf.mesh(material(u,'float h=brush(P.xz*.31).r; base=C*(1.+h*.81);'),'Meadow'),
+ root.add(turf.mesh(material(u,'vec3 g=brush(P.xz*.51); float seam=smoothstep(.34,.66,texture(randomField,P.xz*.135).r+g.x*.43);base=mix(vec3(.103,.229,.071),C,seam)*(.87+g.y*.72);'),'Meadow'),
    rock.mesh(stone(u),'Slab'),veins.mesh(material(u,timber),'Hanging roots'),
    stems.mesh(meadowMaterial(u),'Rim grasses'),flowers.mesh(meadowMaterial(u,true),'Stars'))
  return root
@@ -67,21 +87,40 @@ export class Garden {
  root=new T.Group()
  treasure:Treasure
  sparks:Sparks
+ fire:Fire
+ pods:Pods
+ buckler:T.Mesh
  creatures:Bites
  props=new Map<Place,T.Group>()
  constructor(readonly g:Gallery,readonly run:Run){
    const {u}=g
    const cliffs=southernCrags(u)
+   const meadows=new Verge(u)
+   cliffs.add(hollowHill(g,meadows))
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
+   g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-89),new V(100,31,6)))
+   g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
+   g.solids.add(g.bough,m=>m.name==='Twisted branchwood')
+   g.solids.add(g.inn,m=>m.name!=='Hanging gardens')
+   g.solids.add(g.way,m=>m.name==='Hewn rails and lashings')
    this.treasure=new Treasure(u,run.book.items)
    this.sparks=new Sparks(u)
    g.scene.add(this.sparks.mesh)
-   this.creatures=new Bites(u,run.enemies)
-   for(const item of run.book.shelves)this.root.add(shelf(u,item))
+   this.creatures=new Bites(u,run.enemies.filter(e=>e.def.kind==='bite'))
+   this.pods=new Pods(u,run.trail.peas)
+   this.buckler=shield(u)
+   g.room.hero.node.add(this.buckler)
+   g.shades.register(this.buckler,2)
+   g.scene.add(this.pods.root);g.shades.register(this.pods.root,2)
+   for(const item of run.book.shelves){
+      const stone=shelf(u,item,meadows)
+      this.root.add(stone)
+      g.solids.add(stone,m=>m.name==='Slab')
+   }
    for(const o of run.book.places){
-      const prop=o.kind==='sign'?roadside.woodSign(u,['trailhead','bop','lip'].indexOf(o.id)):
-         o.kind==='spring'?roadside.spring(u):roadside.lantern(u)
+      const prop=this.make(o)
+      if(o.angle!==undefined)prop.rotation.y=o.angle
       prop.position.copy(o.at)
       this.root.add(prop)
       this.props.set(o,prop)
@@ -89,14 +128,56 @@ export class Garden {
    g.scene.add(this.root,this.treasure.root,this.creatures.root)
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
+   this.fire=new Fire(g,run)
+ }
+ make(o:Place){
+    const u=this.g.u
+    switch(o.kind){
+       case 'chest':return chest(u)
+       case 'brazier':return brazier(u)
+       case 'web':return web(u)
+       case 'gate':return portcullis(u)
+       case 'switch':return pressurePlate(u)
+       case 'updraft':return poppy(u)
+       case 'sign':return roadside.woodSign(u,Math.max(0,['trailhead','bop','lip'].indexOf(o.id)))
+       case 'spring':return roadside.spring(u)
+       case 'lantern':return roadside.lantern(u)
+    }
  }
  render(t:number){
+   this.fire.animate(t)
    this.sparks.draw(t,this.g.camera)
    const eye=this.g.camera.position
    this.treasure.update(this.run,eye,t)
    this.creatures.update(t,eye)
+   this.pods.update(t,eye)
+   const run=this.run,h=run.hero
+   this.buckler.visible=h.guard
+   this.buckler.position.set(.159,.723,.436)
+   this.buckler.rotation.set(-.175,.226,.141)
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79
+      if(!prop.visible)continue
+      const open=run.trail.unlocked(o),timing=run.trail.opened.get(o.id==='vault'?'cloud':o.id)??-8
+      const age=run.t-timing
+      if(o.kind==='chest'){
+         prop.userData.lid.rotation.x=open?-1.819*smooth(0,.579,age):0
+         const gleam=prop.userData.gleam
+         gleam.visible=!open
+         gleam.position.y=.076*Math.sin(t*3.88)
+         gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
+      }
+      if(o.kind==='web'&&open){
+         prop.visible=age<.293
+         prop.scale.setScalar(Math.max(.001,1-smooth(0,.293,age)))
+      }
+      if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
+      if(o.kind==='gate'&&!open)prop.position.y=o.at.y
+      if(o.kind==='web'&&!open)prop.scale.setScalar(1)
+      if(o.kind==='gate'&&open){
+         prop.position.y=o.at.y+4.14*smooth(0,1.18,age)
+         prop.visible=age<1.15
+      }
       if(o.kind==='spring'){
          const h=this.run.hero,age=h.liftAge
          prop.scale.y=h.launch==='boing'&&age<.43?1-.43*Math.sin(age*41)*Math.exp(-age*7.77):1

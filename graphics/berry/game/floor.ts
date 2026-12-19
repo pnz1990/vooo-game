@@ -1,4 +1,6 @@
-import { V, clamp } from '../../src/math'
+import {bodyHeight,Contact} from './contact'
+import { V, clamp, smooth, mix } from '../../src/math'
+import {roof,vaultCeiling} from '../stage/hill'
 import { ground,pathAt } from '../../src/world/land'
 import type { Obstacle } from '../../src/world/basin'
 import type { Solids } from '../../src/world/solids'
@@ -13,8 +15,11 @@ const noStops:Stop[]=[]
 export class Floor {
   private grid=new Map<number,Stop[]>()
   private direction=new V()
+  progress?:()=>number
+  readonly contact?:Contact
   constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
-    for(const s of scenery)this.add(s)
+    if(rock)this.contact=new Contact(rock)
+    for(const s of scenery)if(!rock||!s.meshed)this.add(s)
     for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
        const {x,y,z}=p.at
        this.add({x,z,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
@@ -30,15 +35,39 @@ export class Floor {
         }
      }
   }
+  ceiling(x:number,z:number,y:number){
+     const roofTop=roof(x,-z)
+     if(y>=roofTop-.411)return Infinity
+     return vaultCeiling(x,-z)
+  }
+  land(x:number,z:number,limit=Infinity){
+     const s=roof(x,-z)
+     return Math.max(ground(x,z),s<=limit?s:-Infinity)
+  }
   surface(x:number,z:number,limit=Infinity){
-     let y=ground(x,z)
-     if(this.rock&&z> -6&&x<.7)y=this.rock.top(x,z,Math.min(14,limit))
+     let y=this.land(x,z,limit)
+     if(this.rock)y=this.rock.support(x,z,y,Math.min(70,limit))
      for(const s of this.book.shelves){
         if(s.y>limit+.06||s.y<y-.06||!holds(s,x,-z))continue
         const h=heightAt(s,x,-z)
         if(h<limit&&h>y)y=h
      }
      return y
+  }
+  resolve(p:V,previous:V){
+     if(!this.contact)return 0
+     const sign=this.contact.solve(p,previous)
+     const ground=this.land(p.x,p.z,p.y+.142)
+     if(ground>p.y+.0001){
+        if(ground-p.y>.195){p.copy(previous);return 0}
+        p.y=ground
+        if(this.contact.penetration(p)>.003){
+           p.copy(previous)
+           return 0
+        }
+        return 1
+     }
+     return sign
   }
   // Project the hero's cylinder out of trunks, railings, rocks and props.
   move(p:V,dx:number,dz:number){
@@ -47,7 +76,7 @@ export class Floor {
      for(let pass=0;pass<2;pass++){
         const near=this.grid.get(key(u,v))||noStops
         for(const s of near){
-           if(p.y>s.top-.02||p.y+1.27<s.bottom||(s.when&&!s.when()))continue
+           if(p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
            const cx=u-s.x,cz=v-s.z,r=s.radius+.191
            const l=cx*cx+cz*cz
            if(l>=r*r)continue
@@ -55,28 +84,31 @@ export class Floor {
            u+=q*cx;v+=q*cz
         }
      }
+     // Follow the banks continuously. Hard changes in the allowed width
+     // at a section line can otherwise snap a runner through a boulder.
+     v=clamp(v,this.progress?.()===0?Math.min(z,-42.94):-70.29,1.88)
      const n=-v
-     if(n<43){
-       const road=pathAt(n)
-       // Thick hedges and the cliffs at the back of the bluff.
-       v=Math.min(1.88,v)
-       u=clamp(u,-4.5,road.x+8.6)
-       v=Math.max(-42.42,v)
-     }
+     const bank=mix(-4.5,11,smooth(24,46,n))
+     u=clamp(u,bank,pathAt(n).x+8.6+3.27*smooth(38,47,n))
      // Test components independently so an oblique approach slides along a wall.
      const step=.121
      const fx=Math.sign(u-x),fz=Math.sign(v-z)
-     if(ground(u,z)<=p.y+step&&ground(u+fx*.171,z)<p.y+.287)p.x=u
-     if(ground(p.x,v)<=p.y+step&&ground(p.x,v+fz*.171)<p.y+.287)p.z=v
+     const pass=(a:number,b:number,up:number)=>{
+        const top=roof(a,-b)
+        if(p.y<top-.41&&p.y+1.186>vaultCeiling(a,-b))return false
+        return this.land(a,b,p.y+.48)<=p.y+up
+     }
+     if(pass(u,z,step)&&pass(u+fx*.171,z,.287))p.x=u
+     if(pass(p.x,v,step)&&pass(p.x,v+fz*.171,.287))p.z=v
   }
   cameraDistance(origin:V,arm:V){
      const max=arm.length()
      const ray=this.direction.copy(arm).normalize()
-     let length=max
-     const hit=this.rock?.hit(origin,ray,max+.16)
-     if(hit)length=Math.min(length,hit.distance-.16)
+     const length=this.rock?.arm(origin,ray,max)??max
      for(let step=.28;step<length+.134;step+=.131){
         const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
+        const cap=roof(x,-z)
+        if(y<cap+.162&&y>vaultCeiling(x,-z)-.126)return Math.max(.45,step-.19)
         if(y<ground(x,z)+.214)return Math.max(.45,step-.19)
         for(const o of this.grid.get(key(x,z))||noStops){
            // A low rail can briefly touch the bottom of the picture. Avoid
@@ -89,6 +121,6 @@ export class Floor {
            if(y<s.y+.19&&y>s.y-1.29&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
         }
      }
-     return Math.max(.48,length)
+     return Math.max(.072,length)
   }
 }

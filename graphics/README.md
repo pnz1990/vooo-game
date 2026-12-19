@@ -24,7 +24,8 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Turn and tilt | Drag, or I J K L | Right stick |
 | Sprint | Hold Shift | Hold right bumper |
 | Jump, jump again in the air | Space | A |
-| Interact | E | X |
+| Read, open a chest or ride a used flower | E | X |
+| Face a pea pod and raise the Acorn Shield | Hold Q | Hold left bumper |
 | Ask Pip for directions | C, or click the goal | Click left stick |
 | Map | M | View |
 | Pause, sound, quality, return to lantern | Esc or P | Menu |
@@ -33,7 +34,7 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 
 On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Turn your device sideways for a wider view. A lantern refills hearts and records where to resume in this browser, under the separate key `vooo.berry.journal.v1`. Use the pause menu to start again.
 
-`node tools/traverse.mjs` drives keyboard inputs through the player controller, checks the first lantern, the map and pause, and reloads to verify the save. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
+`node tools/traverse.mjs` plays through Sunrise Meadow on the keyboard and continues through Hollow Hill with simulated standard gamepad inputs. It checks the vault, the map and pause, then reloads at each lantern to verify the save. Use `NO_VAULT=1` to test the direct path. `TAKE=hill CUTS=flower,lift,shelf,step,cloud,burn,under,seed,reach,wish node tools/traverse.mjs` encodes selected portions of the run with ffmpeg. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
 
 ### Graphics laboratory camera and controls
 

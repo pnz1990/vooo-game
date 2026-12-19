@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Crown,leaves} from '../art/foliage'
 import {rng,V,TAU,clamp,fbm} from '../math'
-import {pathAt} from './land'
+import {pathAt,landform} from './land'
 import type {Fields} from '../render/field'
 import {plateau} from './basin'
 import type {Solids} from './solids'
@@ -21,6 +21,7 @@ export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leave
  const sets=geometry.map(()=>[] as {tx:T.Matrix4,colour:T.Color}[])
  const dummy=new T.Object3D()
  function brush(x:number,z:number,wide:number,flower=0,stem=false){
+   if(z< -41&&landform?.open(x,-z))return
    const y=solids.top(x,z,59,normal)
    if(y<-.16||(!stem&&normal.y<.23))return
    if(z<-113&&Math.abs(x-(50.7-(z+116.32)*.584))<4.7&&z>-151)return

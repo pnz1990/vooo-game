@@ -49,3 +49,13 @@ Counts describe the source. Jump reach, viewing distance and the time a child ne
 The first build is playable to the first lantern. The guide turns gently when holding forward on the trail. Drag to break away and investigate the shore. Press C to turn back towards the next clue.
 
 A browser run through the production bundle lit the lantern with 18 gems, a stomp and three hearts. I reloaded the page and continued at the light with all 18 gems. A fence initially shortened the camera arm to 0.76 m while passing the first enemy. Keeping the lens above the downhill slope and allowing a low post in the lower frame kept the arm at or above 4.51 m throughout the same keyboard run. Browser captures here use a fixed clock with Mesa llvmpipe. They verify rendering and simulation, and do not measure desktop GPU throughput.
+
+### Hollow Hill
+
+[The fork](../evidence/berry/c23-fork.jpg) · [Wind flower](../evidence/berry/hollow-crest.jpg) · [Vault](../evidence/berry/hollow-inside.jpg) · [Descent](../evidence/berry/hollow-descent.jpg) · [Playtest film](../evidence/berry/hollow.mp4)
+
+Continue from the blue flags and open the chest with E. The Acorn Shield returns a pea when Vooo faces the pod and holds Q. The winding climb on the right reaches the listening house and the second lantern. To explore the lower route, ride the wind flower, press the cloud switch, descend to the brazier and carry its flame back into the hill. The ember lasts 12 seconds. A chest adds 20 gems to the 59 scattered along the trails. The cloud seal and webs stay open after collecting the Star Seed. The flower can be ridden again with E.
+
+The excavated trail and its roof occupy the same horizontal coordinates. The foot solver limits downward queries to the current layer. The player capsule resolves against the rendered rocks, walls, tree, fences, floating ledges and transformed cottage meshes at 120 Hz. The camera samples the centre and edges of the arm. Blades, banners and leaves let the player pass. Broad stands of distant trees use simplified trunk bounds. The tests include a thin rotated wall, a jump onto rough rock, the inside and outside of the hill, the old lakeshore collision and 13 starts around the flower.
+
+The controller run crossed the first two lanterns, opened the lower route and reloaded with 90 gems, one seed and full hearts. A separate run took the direct route and left the vault shut. The film contains silent fixed-clock extracts from the earlier 89-gem run. After reviewing it I shortened Pip’s guide flight at the switch and moved several pickups clear of the rock. The cloud view looks across the site of the next planting.

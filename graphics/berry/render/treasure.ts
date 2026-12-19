@@ -67,7 +67,7 @@ class Keepsakes{
   constructor(u:Fields,readonly kind:Good,readonly items:Item[]){
     const shader=celPaint(u,kind==='gem'?
        'add=base*.56+vec3(.029,.174,.093);rim=.137;':
-       'add=base*.51+vec3(.149,.025,.016);rim=.197;')
+       kind==='star'?'add=base*1.28+vec3(.42,.154,.038);rim=.17;':'add=base*.51+vec3(.149,.025,.016);rim=.197;')
     this.inst=new T.InstancedMesh(kind==='gem'?gem():kind==='heart'?heart():star(),shader,Math.max(1,items.length))
     this.inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.inst.name=kind+'s'

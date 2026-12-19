@@ -69,8 +69,11 @@ export class Visibility {
   frustum=new T.Frustum()
   transform=new T.Matrix4()
   constructor(grove:T.Group,readonly tiles:T.Group,...more:T.Group[]){
+    this.register(grove,...more)
+  }
+  register(...roots:T.Group[]){
     const meshes:T.InstancedMesh[]=[]
-    for(const root of [grove,...more])root.traverse(o=>{if(o instanceof T.InstancedMesh)meshes.push(o)})
+    for(const root of roots)root.traverse(o=>{if(o instanceof T.InstancedMesh)meshes.push(o)})
     for(const mesh of meshes)this.groups.push(new Stand(mesh))
   }
   select(camera:T.Camera,clip=0){

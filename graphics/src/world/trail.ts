@@ -72,7 +72,7 @@ export function trail(u:Fields,solids:Solids){
        const a=new V(x,y,-d),h=r(.96,1.08)*height
        const top=a.clone().add(new V(r(-.043,.034),h,r(-.027,.027)))
        timber.beam(new V(x,y-.256,-d),top,w,w*r(.89,1.146),0x66422c,r(-.076,.076),.992)
-       obstructions.push({x,z:-d,bottom:y-.28,top:top.y,radius:w*1.4})
+       obstructions.push({meshed:true,x,z:-d,bottom:y-.28,top:top.y,radius:w*1.4})
        if(!margin&&d<19.3)timber.lash(a.clone().lerp(top,.793),w,.0083)
        if(last){
            const direction=new V().subVectors(a,last).normalize()
@@ -81,7 +81,7 @@ export function trail(u:Fields,solids:Solids){
              const count=Math.ceil(last.distanceTo(a)/.28)
              for(let j=1;j<count;j++){
                const v=new V().lerpVectors(last,a,j/count)
-               obstructions.push({x:v.x,z:v.z,radius:w*.72,bottom:v.y-.07,top:v.y+height*.83})
+               obstructions.push({meshed:true,x:v.x,z:v.z,radius:w*.72,bottom:v.y-.07,top:v.y+height*.83})
              }
            }
            for(const f of (low||rope?[.763]:[.352,.81])){
@@ -120,7 +120,7 @@ export function trail(u:Fields,solids:Solids){
  for(const cap of [a,b,top])oval(metal,cap,.084,.113,.084,0xe6a241)
  timber.lash(yard,.094,.021,3.4)
  for(const z of [0,.1,.25,.37])timber.lash(mast.clone().addScaledVector(up,z),.097,.021,2.)
- obstructions.push({x,z:-d,bottom:mast.y-.021,top:top.y,radius:.131})
+ obstructions.push({meshed:true,x,z:-d,bottom:mast.y-.021,top:top.y,radius:.131})
  pennant(banner,yard,-1,1.945,0xe1ad95)
  pennant(banner,yard,1,1.09,0xc44539)
  const crook=new V().copy(top).add(new V(.04,.3,0))

@@ -2,10 +2,30 @@ import {withViewer,out} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 process.env.ISLAND='1'
 await withViewer(async page=>{
+ await page.evaluate(()=>{
+   const {run,g}=window.island
+   window.baseline={initial:run.hero.p.clone(),settings:{...g.state},enemies:run.enemies.map(e=>[e.phase,e.yaw])}
+ })
  for(const param of process.argv.slice(2)){
    const [label,json]=param.split('@'),o=json?JSON.parse(json):{}
    const {data,...stats}=await page.evaluate(o=>{
-     const game=window.island,{g,run,lens}=game,h=run.hero,at=h.p.clone()
+     const game=window.island,{g,run,lens}=game,h=run.hero,at=window.baseline.initial.clone()
+     const {trail,journal}=run
+     Object.assign(g.state,window.baseline.settings)
+     journal.inventory.clear()
+     journal.flags.clear()
+     journal.completed=run.section=run.t=run.down=run.sayFor=run.seeds=run.coins=0
+     journal.hearts=3
+     trail.reset()
+     trail.opened.clear()
+     trail.hot=-8
+     trail.guide=undefined
+     run.enemies.forEach((e,i)=>{
+        const [phase,yaw]=window.baseline.enemies[i]
+        Object.assign(e,{phase,yaw,hit:-1})
+        e.p.copy(e.def.from)
+     })
+     game.clock=o.time??2.1
      if(o.pos){
         const [x,n,y]=o.pos
         at.set(x,y??run.floor.surface(x,-n),-n)
@@ -15,8 +35,10 @@ await withViewer(async page=>{
      if(o.lamp!==undefined)run.journal.completed=o.lamp
      lens.radius=o.radius??4.51
      game.locate(at,o.yaw??1.22,o.pitch??.232)
-     game.clock=o.time??2.1
+     trail.ember=o.ember??0
      for(let i=0;i<(o.steps??30);i++)game.move({east:0,north:0,...o.move},1/120,false)
+     g.shades.dirty()
+     g.lake.last=-100
      if(o.eye){
        g.camera.position.set(...o.eye)
        g.camera.lookAt(...o.look)

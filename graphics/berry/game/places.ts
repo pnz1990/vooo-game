@@ -2,13 +2,14 @@ import { V, mix, TAU } from '../../src/math'
 import { ground, pathAt } from '../../src/world/land'
 import { home } from '../../src/world/layout'
 import { type Point, type Road } from './route'
+import { hillRoad,cavern,roof } from '../stage/hill'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 1
+export const available = 2
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
-export type PlaceKind='spring'|'lantern'|'sign'|'banner'
+export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'
 export interface Item {
   id:string
   kind:Good
@@ -21,6 +22,8 @@ export interface Place {
   at:V
   area:number
   text:string
+  target?:V
+  angle?:number
 }
 export interface Shelf {
   id:string
@@ -52,8 +55,9 @@ export class Directory {
   constructor(){
     gradeIsland()
     this.meadow()
+    this.hill()
   }
-  put(id:string,kind:PlaceKind,at:V,text=''){
+  put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
     this.places.push(mark);this.named.set(id,mark)
     return mark
@@ -77,6 +81,43 @@ export class Directory {
     this.shelves.push(s)
     return s
   }
+  hill(){
+    this.area=1
+    const high=(x:number,n:number)=>Math.max(roof(x,n),ground(x,-n))
+    const along=(n:number,dx=0)=>place(hillRoad(n)+dx,n,high(hillRoad(n)+dx,n))
+    const under=(n:number,dx=0)=>place(cavern(n)+dx,n)
+    this.put('shield','chest',place(25.82,43.63),'Acorn Shield').angle=-.653
+    this.put('podsign','sign',place(28.17,44.32),'Raise the shield to send peas back to their pods.').angle=-1.26
+    this.put('fire','brazier',place(25.32,46.86),'Brush the flame to carry an ember through the webs.')
+    this.put('veil1','web',under(48.84))
+    this.put('veil2','web',under(54.17))
+    this.put('treasury','chest',under(56.13,1.49),'20 gems').angle=-1.04
+    this.put('vault','gate',under(58.33),'The switch above the hill opens this gate.')
+    const sky=this.shelf('windmill',[40.69,56.93],2.936,2.362,15.64)
+    const light=(x:number,n:number)=>heightAt(sky,x,n)
+    this.put('wind1','updraft',along(55.57,.75),'Ride the flower up to the cloud switch.').target=
+       place(39.68,56.34,sky.y)
+    this.put('cloud','switch',place(42.08,57.47,light(42.08,57.47)),'The seed vault is open. Take the ember into the hill!')
+    this.put('light2','lantern',along(68.64,.79),'Strawberry Fields')
+    this.gems('approach',[[27.56,45.07],[28.6,45.78]],2,.43)
+    this.gems('ascent',[[30.64,46.79],[33.68,48.58],[35.23,50.6],[36.14,53.44]],10,0,high)
+    this.gems('descent',[[35.42,57.78],[35.15,60.1],[35.37,63.56]],10,0,high)
+    this.gems('return',[[35.4,63.98],[36.72,65.85],[38.86,68.55]],7,0,high)
+    this.gems('gust',[[38.68,56.51],[39.58,55.37],[41.24,55.72],[42.17,56.74]],8,0,light)
+    this.gems('gate1',[[27.54,49.21],[28.88,51.54],[29.94,53.45]],8)
+    this.gems('gate2',[[30.06,54.56],[30.41,55.67],[30.59,57.94]],10)
+    this.gems('vault',[[31.87,58.91],[33.23,59.81]],4)
+    this.item('hillHeart','heart',along(54.92,-1.289),.617)
+    this.item('seed1','star',under(59.97,-.36),1.427)
+    const pea=(id:string,p:V)=>this.foe(id,p,p,0,'pod')
+    pea('greenhorn',along(50.88))
+    pea('keeper',along(61.96,-.48))
+    pea('vaultguard',under(52.77))
+    this.foe('crown',along(54.03,-.54),along(56.74,-.771),1.24)
+    this.foe('webbed',under(55.28,-.68),under(57.81,-.44),.87)
+    this.foe('slide',along(63.27,.49),along(65.71,.64),1.23)
+    this.foe('cottage',along(66.26,-.82),along(67.62,-.63),1.58)
+  }
   meadow(){
     this.area=0
     this.put('trailhead','sign',onRoad(6.48,.96),'Follow the green gems to the lantern.')
@@ -84,12 +125,12 @@ export class Directory {
     this.put('lip','sign',onRoad(22.5,-1.42),'Jump again in the air to reach the grass above.')
     this.put('cap','spring',place(15.72,27.44),'Land on the mushroom to reach the sky ledge.')
     const shelf=this.shelf('lookout',[18.32,31.31],2.18,2.96,10.88)
-    this.put('light1','lantern',onRoad(40.9,.68),'Hollow Hill')
+    this.put('light1','lantern',onRoad(40.9,1.392),'Hollow Hill')
     this.gems('st',[[1.36,4.67],[2.84,6.27],[4.55,9.52]],7)
     this.gems('bp',[[5.53,11.61],[6.09,14.19]],4,.75)
-    this.gems('sh',[[4.36,16.15],[3.56,18.23],[4.67,20.96]],6)
+    this.gems('sh',[[4.36,16.15],[3.56,18.23],[5.73,20.96]],6)
     this.gems('up',[[7.02,20.44],[9.65,24.1]],5,.3)
-    this.gems('lip',[[10.28,24.65],[10.49,25.32],[11.25,26.07]],3,.433)
+    this.gems('lip',[[10.02,24.22],[10.49,25.32],[11.25,26.07]],3,.433)
     this.gems('wind',[[12.64,28.42],[14.9,32.1],[18.6,35.79]],6)
     const clouds=(x:number,n:number)=>heightAt(shelf,x,n)
     this.gems('sky',[[17.52,29.62],[18.11,31.66],[19.23,33.11]],5,.087,clouds)

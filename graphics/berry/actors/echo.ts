@@ -6,6 +6,8 @@ import type { Run } from '../game/run'
 export class Echo {
   private velocity=new V()
   private goal=new V()
+  private shoulder=new V()
+  private path=new V()
   private attraction=new V()
   private air=0
   private signal=0
@@ -36,7 +38,10 @@ export class Echo {
     if(this.call>0){
        const guide=attraction.subVectors(this.guide,p).setY(0)
        const distance=Math.max(.01,guide.length())
-       const strength=smooth(0,.72,this.call)
+       // Finish a guide flight alongside Vooo when he catches up, so the
+       // faery cannot linger directly between a moving player and the lens.
+       if(distance<.861)this.call=Math.min(this.call,.47)
+       const strength=smooth(0,.72,this.call)*smooth(.42,1.31,distance)
        goal.lerp(guide.multiplyScalar(Math.min(3.94,distance)/distance).add(p),strength)
        goal.y+=strength*(1.06+.127*Math.cos(time*4))
     }
@@ -61,7 +66,29 @@ export class Echo {
     velocity.addScaledVector(attraction.subVectors(goal,node.position),step*92)
     velocity.multiplyScalar(Math.exp(-13.76*step)).clampLength(0,10.5)
     node.position.addScaledVector(velocity,step)
+    node.scale.setScalar(1-.189*this.air)
+    const behind=(node.position.z-p.z)*co-(node.position.x-p.x)*si
+    if(behind>1.064){
+       node.position.x+=si*(behind-1.064)
+       node.position.z-=co*(behind-1.064)
+    }
     if(node.position.distanceToSquared(goal)>16.5)node.position.copy(goal)
+    // Keep the guiding light on the player's side of solid scenery. The
+    // spring may trail the target by a metre on a sprint or a quick turn.
+    if(floor.rock&&this.air>.2){
+       const origin=this.shoulder.copy(p)
+       origin.y+=1.06
+       const delta=this.path.subVectors(node.position,origin)
+       const span=delta.length()
+       if(span>.052){
+          delta.multiplyScalar(1/span)
+          const hit=floor.rock.hit(origin,delta,span+.176)
+          if(hit){
+             node.position.copy(origin).addScaledVector(delta,Math.max(.03,hit.distance-.176))
+             velocity.addScaledVector(delta,-Math.max(0,delta.dot(velocity)))
+          }
+       }
+    }
     const interest=this.call>0?this.guide:p
     const look=Math.atan2(interest.x-node.position.x,interest.z-node.position.z)
     const yaw=perched?-1.646:hero.pace>2.4&&this.call<=0?hero.yaw:look

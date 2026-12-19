@@ -1,5 +1,6 @@
 import {withViewer,out} from './browser.mjs'
 import assert from 'node:assert/strict'
+import {hollow} from './pilot.mjs'
 process.env.ISLAND='1'
 process.env.PARAMS='&ui&persist'
 
@@ -69,4 +70,16 @@ await withViewer(async page=>{
  assert.equal(restored.coins,saved.coins)
  assert.equal(restored.screen,'play')
  await shot('resume')
+ if(process.env.FIRST)return
+ const second=await hollow(page,shot,!process.env.NO_VAULT)
+ await page.reload()
+ await page.waitForFunction(()=>window.stage)
+ await page.getByText('Continue',{exact:true}).click()
+ await step(62)
+ const over=await state()
+ assert.equal(over.checkpoint,'light2')
+ assert.deepEqual(over.flags,second.flags)
+ assert.equal(over.coins,second.coins)
+ assert.equal(over.screen,'play')
+ await shot('house')
 })

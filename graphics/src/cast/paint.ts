@@ -55,7 +55,7 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
    float ao=A.x,wrap=.06,rim=.27,spice=.08,softShadow=.0,diffuseOnly=.0;
    vec3 add=vec3(0.);
    ${paint}
-   vec3 colour=cel(base,n,P,ao,wrap,rim,spice,softShadow)+add;
+   vec3 colour=paintedLight(cel(base,n,P,ao,wrap,rim,spice,softShadow),base,n,P)+add;
    colour=mix(colour,base+add,diffuseOnly);
    // Reserve a band in alpha for the depth-resolved transmission pass.
    gl_FragColor=vec4(mix(air(colour,P),colour,display),mix(.65+.151*underLeaf(P,n),.97,diffuseOnly));

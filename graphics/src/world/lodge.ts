@@ -39,7 +39,7 @@ const toWorld=(v:V)=>v.clone().applyAxisAngle(up,southwest).add(lodgeOrigin)
 
 // Three point arches and stepped voussoirs use a continuous section. Each
 // reveal can have its own depth so the light really enters the recess.
-function archRing(b:Draft,center:V,width:number,leg:number,height:number,thickness:number,depth:number,colour:number,segments=34,interior=false){
+export function archRing(b:Draft,center:V,width:number,leg:number,height:number,thickness:number,depth:number,colour:number,segments=34,interior=false){
  const c=new T.Color(colour),start=b.count
  const offset=(i:number,r:number,z:number)=>{
    const a=clamp((i-1)/(segments-2))*Math.PI
@@ -275,7 +275,7 @@ export function lodge(u:Fields){
  group.position.copy(origin)
  group.rotation.y=southwest
  const center=toWorld(new V(.267,0,-.681))
- obstructions.push({x:center.x,z:center.z,top:center.y+4.6,bottom:center.y-1.12,radius:3.46})
+ obstructions.push({meshed:true,x:center.x,z:center.z,top:center.y+4.6,bottom:center.y-1.12,radius:3.46})
  return group
 }
 

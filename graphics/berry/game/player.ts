@@ -1,7 +1,7 @@
 import { V,clamp,damp,wrap } from '../../src/math'
 import { start } from './places'
 import type { Floor } from './floor'
-export type Support=Pick<Floor,'surface'|'move'>
+export type Support=Pick<Floor,'surface'|'move'>&Partial<Pick<Floor,'ceiling'|'resolve'>>
 
 export interface Orders {
   east:number
@@ -93,15 +93,15 @@ export class Player {
      const dx=(v.x+this.push.x)*dt,dz=(v.z+this.push.z)*dt
      this.push.multiplyScalar(Math.exp(-6.71*dt))
      floor.move(p,dx,dz)
-     this.stride=Math.hypot(p.x-last.x,p.z-last.z)
-     this.pace=damp(this.pace,Math.min(speed*1.12,this.stride/dt),24,dt)
      const ground=floor.surface(p.x,p.z,p.y+.125)
      if(!this.grounded||ground<p.y-.129){
         if(this.grounded){this.hops=1;this.liftAge=1;this.air=0}
         this.grounded=false;this.air+=dt
         const gravity=v.y<0?27.2:21.88
         v.y=Math.max(-24,v.y-gravity*dt)
+        const cap=this.floor.ceiling?.(p.x,p.z,p.y)??Infinity
         p.y+=v.y*dt
+        if(p.y>cap-1.369&&v.y>0){p.y=cap-1.369;v.y=0}
         if(p.y<=ground&&v.y<=0){
            this.shock=clamp(-v.y/10.1)
            this.grounded=true;this.hops=0;this.touchdown=0
@@ -111,8 +111,18 @@ export class Player {
      }
      if(this.grounded){
         p.y=ground;v.y=0
-        this.footsteps+=this.stride
      }
+     const surface=this.floor.resolve?.(p,last)??0
+     if(surface>0&&v.y<=0&&!this.grounded){
+        this.shock=clamp(-v.y/10.1)
+        this.grounded=true;this.hops=0;this.touchdown=0
+        if(this.air>.092)this.event('land')
+        this.air=0
+        v.y=0
+     }else if(surface<0&&v.y>0)v.y=0
+     this.stride=Math.hypot(p.x-last.x,p.z-last.z)
+     this.pace=damp(this.pace,Math.min(speed*1.12,this.stride/dt),24,dt)
+     if(this.grounded)this.footsteps+=this.stride
      this.calm=this.pace<.11&&this.grounded?this.calm+dt:0
    }
 }

@@ -4,7 +4,7 @@ import {meadowMaterial,plantColour,plantOrigin,starflower,tuft} from '../art/mea
 import {V,clamp,noise,rng,smooth,TAU,up} from '../math'
 import type {Fields} from '../render/field'
 import {home,pipPerch,stage} from './layout'
-import {ground,pathAt} from './land'
+import {ground,pathAt,landform} from './land'
 import type {Solids} from './solids'
 
 export function pasture(u:Fields,solids:Solids){
@@ -119,6 +119,7 @@ function roadMargin(group:T.Group,u:Fields,terrain:Solids){
  const batches=[...fan,flowers].map(()=>[] as T.Matrix4[])
  const transform=new T.Object3D()
  const canPlant=(x:number,d:number,size:number,flower=false)=>{
+    if(d>41&&landform?.open(x,d))return
     const y=terrain.top(x,-d,52,axis)
     if(axis.y<.43||y<.4||y-ground(x,-d)>.24||Math.hypot(x-44.4,d-75.74)<5.1)return
     transform.position.set(x,y-.027*size,-d)

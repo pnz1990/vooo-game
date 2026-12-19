@@ -48,7 +48,7 @@ it.each([0,1,2])('tests the escarpment using %i jumps',n=>{
 
 it('walks from the overlook, chains stomps and lights the lantern, then restores the find',()=>{
   const floor=new Floor(new Directory()),r=new Run(floor)
-  expect(r.book.items.filter(i=>i.kind==='gem')).toHaveLength(41)
+  expect(r.book.items.filter(i=>i.kind==='gem'&&i.area===0)).toHaveLength(41)
   for(const n of [5.5,7,10,12,14,17,19,21,23.61,26,28,32,34,37,41]){
      const x=pathAt(n).x,h=r.hero
      for(let j=0;j<240;j++){

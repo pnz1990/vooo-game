@@ -33,6 +33,7 @@ function skin(){
       <nav>${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
    </header>
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
+   <div id="ember" hidden></div>
    <div id="pipline" role="status">${icon.pip}<span id="say"></span></div>
    <button data-op="act" id="prompt"></button>
    <div id="keybar"></div>
@@ -113,7 +114,7 @@ export class Display{
      }
      if(where==='complete'){
         const area=areas[available-1]
-        const gems=run.book.items.filter(o=>o.kind==='gem').length
+        const gems=run.book.items.filter(o=>o.kind==='gem').length+run.book.places.reduce((n,v)=>n+run.trail.gold(v),0)
         scene.innerHTML=`<section class="page">
          ${crest}
          <div class="stamp">Lantern ${number[available-1]} · Berry Island</div>
@@ -167,10 +168,18 @@ export class Display{
     const diff=objective.at.clone().sub(hero.p)
     const angle=Math.atan2(diff.x,-diff.z)-ctrl.chase.angle
     el('needle').style.transform='rotate('+angle+'rad)'
+    this.container.classList.toggle('equipped',journal.flags.has('shield'))
+    this.container.classList.toggle('music',journal.flags.has('melodica'))
+    const hot=run.trail.ember>0
+    el('ember').hidden=!hot
+    if(hot)put('ember','Ember  '+Math.ceil(run.trail.ember)+'s')
     const speech=run.sayFor>0
-    if(speech)put('say',run.message)
+    if(speech){
+       const shield=ctrl.device==='touch'?'the shield button':ctrl.device==='pad'?'LB':'Q'
+       put('say',run.message.replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
+    }
     el('pipline').classList.toggle('on',speech)
-    const near=run.near,op=near?.kind==='sign'&&!speech?'Read':''
+    const op=run.trail.prompt(run.near)
     el('prompt').hidden=!op
     if(op)put('prompt',(ctrl.device==='touch'?'':ctrl.device==='pad'?'X · ':'E · ')+op)
     if(run.chapter>0){

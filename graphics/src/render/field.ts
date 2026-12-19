@@ -96,6 +96,29 @@ vec3 horizonTint(vec3 dir){
  vec3 sky=mix(cool,warm,.96*exp(-a*a*8.3));
  return mix(vec3(.026,.044,.103),dye(sky),day);
 }
+// Chapters can bind a small bank of diffuse point sources. Each bank
+// has an outer volume so distant fragments skip the individual samples.
+#ifdef LOCAL_LAMPS
+uniform vec4 localLamp[LOCAL_LAMPS],localInk[LOCAL_LAMPS];
+uniform vec3 bankMin,bankMax;
+#endif
+vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
+ #ifdef LOCAL_LAMPS
+ if(all(greaterThan(pos,bankMin))&&all(lessThan(pos,bankMax))){
+    vec3 energy=vec3(0.);
+    for(int i=0;i<LOCAL_LAMPS;i++){
+       vec3 dir=localLamp[i].xyz-pos;
+       float d=dot(dir,dir);
+       float reach=sat(1.-d*localInk[i].w);
+       float face=sat(.22+.78*dot(normal,dir)*inversesqrt(.015+d));
+       float gain=reach*reach*localLamp[i].w/(.45+d);
+       energy+=localInk[i].rgb*gain*(.23+.66*face+.22*smoothstep(.42,.53,face));
+    }
+    sunlit+=energy*(pigment+vec3(.023));
+ }
+ #endif
+ return sunlit;
+}
 vec3 air(vec3 radiance, vec3 P){
  vec3 lantern=P-pipLight.xyz;
  float kernel=dot(lantern,lantern);

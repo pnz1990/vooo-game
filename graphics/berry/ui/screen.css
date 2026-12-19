@@ -137,7 +137,8 @@ aside{max-width:29vw}
  aside button{margin-top:.84em}
  #stick{left:17%;top:79%}
  #pipline{bottom:31%;max-width:84%;min-width:59%;font-size:14px}
- #prompt{bottom:29%}
+ #prompt{bottom:23%}
+ #pipline.on:has(+ #prompt:not([hidden])){bottom:33%}
  .controls{gap:.57em}
  #keybar{white-space:normal;width:83%;gap:11px}
 }
@@ -149,3 +150,4 @@ aside{max-width:29vw}
  .close{top:6px;right:7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#ember{position:absolute;left:var(--edge);top:calc(var(--edge) + 74px);border:1px solid #ffbd7a89;background:#64261cbd;color:#ffdf84;padding:.43em 1em;font-size:14px;font-weight:bold;border-radius:33px}

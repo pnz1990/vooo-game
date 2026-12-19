@@ -36,6 +36,7 @@ export class Island {
     this.garden.root.visible=shown
     this.garden.treasure.root.visible=shown
     this.garden.creatures.root.visible=shown
+    this.garden.pods.root.visible=shown
  }
  start(pan=true){
     this.props(true)
@@ -72,6 +73,11 @@ export class Island {
     this.remainder-=steps*tick
     for(let k=0;k<steps;k++){
        run.step(orders)
+       if(run.trail.guide){
+          this.lens.point(run.trail.guide)
+          this.pip.show(run.trail.guide)
+          run.trail.guide=undefined
+       }
        orders.jump=orders.interact=false
        this.clock+=tick
        this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)

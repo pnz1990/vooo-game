@@ -2,6 +2,7 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import { hillRoad,insideHill,cavern } from '../stage/hill'
 import type { Run } from '../game/run'
 
 export class Chase {
@@ -16,6 +17,8 @@ export class Chase {
   private arm=new V()
   private anchor=new V()
   private lastNear=0
+  private body=new V()
+  private between=new V()
   private focus=false
   private pan=1
   private zoom=0
@@ -57,13 +60,22 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(n<40&&this.run.section===0){
+     if(n<40){
         const road=pathAt(n)
         if(Math.abs(p.x-road.x)<3.46&&n>4.37){
            const towards=Math.atan2(pathAt(n+4).x-p.x,4)
            const d=wrap(towards-this.heading)
            if(Math.abs(d)<1.14)this.heading+=clamp(d*1.073,-.841,.841)*dt
         }
+     }else if(n<68.24&&p.y<11.3){
+        const tunnel=insideHill(p.x,n,p.y)||n>44.71&&p.x<hillRoad(n)-1.42
+        const north=tunnel?cavern:hillRoad
+        const side=p.x-north(n)
+        if(Math.abs(side)>(tunnel?1.94:2.66))return
+        const reach=tunnel?2.34:2.92
+        const target=Math.atan2(north(n+reach)-p.x,reach)
+        const d=wrap(target-this.heading)
+        if(Math.abs(d)<1.02)this.heading+=clamp(d*2.77,-1.14,1.14)*dt
      }
   }
   render(dt:number){
@@ -71,8 +83,10 @@ export class Chase {
     const follow=1-Math.exp(-dt*(this.focus?9.3:21.6))
     this.bearing+=wrap(this.heading-this.bearing)*follow
     const n=-p.z
-    const behind=ground(p.x-3.32*Math.sin(this.bearing),p.z+3.32*Math.cos(this.bearing))
-    const downhill=h.grounded&&n<41?clamp((behind-p.y)*.103,0,.171):0
+    const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
+    const behind=n<41?ground(backX,backZ):run.floor.land(backX,backZ,p.y+2.89)
+    const hillClimb=n>=41&&this.rest<run.t+.01&&!insideHill(p.x,n,p.y)
+    const downhill=h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
     this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing,pitch=this.slope
     const d=clamp(h.pace/5.4)
@@ -90,6 +104,17 @@ export class Chase {
     aim.z=damp(aim.z,anchor.z,16.1,dt)
     aim.y=clamp(aim.y,p.y+.31,p.y+1.57)
     if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
+    // With a wall right in front of the hero the normal look-ahead can
+    // put the pivot on the far side. Start from the chest in that case.
+    const core=this.body.copy(p)
+    core.y+=.904
+    const leadVector=this.between.subVectors(aim,core)
+    const span=leadVector.length()
+    if(span>.115&&run.floor.rock){
+       leadVector.normalize()
+       const edge=run.floor.rock.hit(core,leadVector,span+.152)
+       if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
+    }
     arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
     const cap=run.floor.cameraDistance(aim,arm)
     if(cap<rad-.041)this.lastNear=run.t
