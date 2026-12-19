@@ -2,6 +2,7 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import { fieldTrack,ridgeTrack } from '../stage/fields'
 import { hillRoad,insideHill,cavern } from '../stage/hill'
 import type { Run } from '../game/run'
 
@@ -22,6 +23,7 @@ export class Chase {
   private focus=false
   private pan=1
   private zoom=0
+  private clearance=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
   }
@@ -34,7 +36,7 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-     this.lastNear=0
+     this.lastNear=this.clearance=0
      this.distance=this.radius
      this.render(1/60)
   }
@@ -60,7 +62,15 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(n<40){
+     if(this.run.journal.completed>=2&&p.x>38.414&&n>54.3){
+        const high=p.x>45.91&&p.x<80.883&&Math.abs(n-ridgeTrack(p.x))<2.614&&
+          (p.y>5.25||this.run.hero.launch==='boing'&&this.run.hero.liftAge<1.27)
+        const road=high?ridgeTrack:fieldTrack
+        if(Math.abs(n-road(p.x))>(high?3.3:3.19))return
+        const reach=high?2.53:3.013
+        const d=wrap(Math.atan2(reach,road(p.x+reach)-n)-this.heading)
+        if(Math.abs(d)<1.1)this.heading+=clamp(d*2.79,-1.233,1.233)*dt
+     }else if(n<40){
         const road=pathAt(n)
         if(Math.abs(p.x-road.x)<3.46&&n>4.37){
            const towards=Math.atan2(pathAt(n+4).x-p.x,4)
@@ -86,9 +96,12 @@ export class Chase {
     const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
     const behind=n<41?ground(backX,backZ):run.floor.land(backX,backZ,p.y+2.89)
     const hillClimb=n>=41&&this.rest<run.t+.01&&!insideHill(p.x,n,p.y)
-    const downhill=h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
+    const slope=h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
+    const atWater=run.journal.completed>=2&&n>55&&n<81?
+       1-smooth(2.49,5.36,Math.min(Math.abs(p.x-54.17),Math.abs(p.x-67.49))):0
+    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater):slope
     this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
-    const yaw=this.bearing,pitch=this.slope
+    const yaw=this.bearing
     const d=clamp(h.pace/5.4)
     this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
     const rad=this.radius+this.zoom*.38
@@ -115,8 +128,27 @@ export class Chase {
        const edge=run.floor.rock.hit(core,leadVector,span+.152)
        if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
     }
-    arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
-    const cap=run.floor.cameraDistance(aim,arm)
+    const probe=(pitch:number)=>{
+       arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
+       return run.floor.cameraDistance(aim,arm)
+    }
+    // Raise the boom over a low ledge before shortening it into the
+    // character. A cave roof and a tall wall still stop it immediately.
+    const raw=probe(this.slope)
+    let liftBy=0
+    if(raw<rad-.074&&this.slope<.948){
+       let best=raw
+       for(const rise of [.138,.279,.47,.657]){
+          if(this.slope+rise>1.24)break
+          const reach=probe(this.slope+rise)
+          if(reach>best+.091){best=reach;liftBy=rise}
+          if(reach>rad-.061)break
+       }
+    }
+    this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
+    if(raw<1.14&&liftBy>.01)this.clearance=liftBy
+    const pitch=Math.min(1.237,this.slope+this.clearance)
+    const cap=this.clearance<.0001&&raw>=rad-.074?raw:probe(pitch)
     if(cap<rad-.041)this.lastNear=run.t
     const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))

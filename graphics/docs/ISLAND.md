@@ -59,3 +59,13 @@ Continue from the blue flags and open the chest with E. The Acorn Shield returns
 The excavated trail and its roof occupy the same horizontal coordinates. The foot solver limits downward queries to the current layer. The player capsule resolves against the rendered rocks, walls, tree, fences, floating ledges and transformed cottage meshes at 120 Hz. The camera samples the centre and edges of the arm. Blades, banners and leaves let the player pass. Broad stands of distant trees use simplified trunk bounds. The tests include a thin rotated wall, a jump onto rough rock, the inside and outside of the hill, the old lakeshore collision and 13 starts around the flower.
 
 The controller run crossed the first two lanterns, opened the lower route and reloaded with 90 gems, one seed and full hearts. A separate run took the direct route and left the vault shut. The film contains silent fixed-clock extracts from the earlier 89-gem run. After reviewing it I shortened Pip’s guide flight at the switch and moved several pickups clear of the rock. The cloud view looks across the site of the next planting.
+
+### Strawberry Fields
+
+[Blue melodica](../evidence/berry/fields-play.jpg) · [Lower fields](../evidence/berry/fields-bounce.jpg) · [Ridge stones](../evidence/berry/upper-hopping.jpg) · [Lantern tree](../evidence/berry/upper-view.jpg) · [Third light](../evidence/berry/upper-lantern3.jpg)
+
+The blue chest is next to the listening house. Open it with E. Press F to play any time, or tap the notes. The screen and the model share the same 32 keys, F3 to C6. The original synthesizer and optional microphone worklet supply the sound and pitch detection. Escape puts the instrument away. The third lantern waits until you have the melodica.
+
+The lower path has two streams, nine patrols and 44 gems. Follow the two arcs between blue flags, jumping again over the water. The red mushroom leads to three high ridges with three Strawbites, 28 gems and a heart. The two close stones over the first gap meet at the centre so you can land on either. A miss on either path returns you to the bank you approached from. Movement tests include dropping off all eight approaches and checking the return against the rendered stone meshes.
+
+Browser runs on the two paths reached the light with 121 and 111 gems respectively after visiting the vault. A separate run skipped the vault, took the ridge and reloaded with 66 gems. The follow camera kept at least 4.51 m of its arm throughout both crossings. The camera can still shorten when players back up against the ridge wall. The tests use a software renderer and a fixed clock.

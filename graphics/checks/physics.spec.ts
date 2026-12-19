@@ -13,6 +13,7 @@ import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
 import { Run,tick } from '../berry/game/run'
+import {fieldTrack,ridgeTrack} from '../berry/stage/fields'
 import { cavern } from '../berry/stage/hill'
 
 // Build the same authored meshes as the browser, including the transformed
@@ -137,5 +138,31 @@ it('leaves approach space for treasures along the trail and in the vault',()=>{
    }
    for(const o of floor.book.places){
       if(o.kind==='lantern'||o.kind==='chest')expect(floor.contact!.penetration(o.at),o.id).toBeLessThan(.015)
+   }
+})
+
+it('a missed jump in either direction returns to the same bank without getting wedged under a stone',()=>{
+   const r=new Run(new Floor(floor.book,floor.rock,obstructions)),h=r.hero
+   r.journal.completed=2
+   for(const track of [fieldTrack,ridgeTrack]){
+      const low=track===fieldTrack
+      for(const x of (low?[51.67,64.68,57.16,70.41]:[51.57,63.24,59.31,70.82])){
+         const direction=x<53||x>61&&x<65?1:-1
+         const start=place(x,track(x))
+         h.set(start)
+         h.immune=4
+         r.journal.hearts=3
+         const falls=r.falls
+         for(let k=0;k<205&&r.falls===falls;k++){
+            const dest=h.p.x+direction*.56
+            const d=place(dest,track(dest)).sub(h.p).setY(0).normalize()
+            r.step({...neutral(),east:d.x,north:-d.z})
+            expect(floor.contact!.penetration(h.p)).toBeLessThan(.005)
+            if(h.v.y< -2.1)expect(h.p.y).toBeLessThan(h.last.y)
+         }
+         expect(r.falls).toBe(falls+1)
+         expect(h.grounded).toBe(true)
+         expect(h.p.distanceTo(start)).toBeLessThan(.86)
+      }
    }
 })

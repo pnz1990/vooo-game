@@ -1,12 +1,13 @@
 import {withViewer,out} from './browser.mjs'
 import assert from 'node:assert/strict'
-import {hollow} from './pilot.mjs'
+import {hollow,fields} from './pilot.mjs'
 process.env.ISLAND='1'
 process.env.PARAMS='&ui&persist'
 
 await withViewer(async page=>{
  const shot=async id=>{
-   if(!process.env.SHOTS)return
+   const shots=process.env.SHOTS
+   if(!shots||shots!=='1'&&!shots.split(',').includes(id))return
    await page.evaluate(()=>island.draw())
    await page.screenshot({path:out+'/'+(process.env.LABEL||'walk-')+id+'.png'})
  }
@@ -82,4 +83,19 @@ await withViewer(async page=>{
  assert.equal(over.coins,second.coins)
  assert.equal(over.screen,'play')
  await shot('house')
+ if(process.env.THROUGH==='2')return
+ const restore=async(final,n,name)=>{
+    await page.reload()
+    await page.waitForFunction(()=>window.stage)
+    await page.getByText('Continue',{exact:true}).click()
+    await step(62)
+    const restored=await state()
+    assert.equal(restored.checkpoint,'light'+n)
+    assert.deepEqual(restored.flags,final.flags)
+    assert.equal(restored.coins,final.coins)
+    assert.equal(restored.screen,'play')
+    await shot(name)
+ }
+ const third=await fields(page,shot,!!process.env.RIDGE)
+ await restore(third,3,'chimes')
 })

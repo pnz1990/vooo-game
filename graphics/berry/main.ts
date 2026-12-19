@@ -3,6 +3,7 @@ import {Journal,logKey} from './game/journal'
 import {tick} from './game/run'
 import {AudioEngine} from '../../src/audio/audio'
 import {STORY,type Line} from '../../src/game/story'
+import {MelodicaPanel} from './ui/melodica'
 import {Controller} from './ui/controller'
 import {Display,el,type Screen} from './ui/screen'
 import {clamp} from '../src/math'
@@ -14,7 +15,8 @@ const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
 const hud=new Display(run,send)
-const ctl=new Controller(lens,send,()=>false)
+const music=new MelodicaPanel(audio,()=>switchTo('play'))
+const ctl=new Controller(lens,send,e=>music.key(e))
 let lines:Line[]=[],line=0
 let then:()=>void=()=>{}
 let last=performance.now(),sinceSave=0
@@ -36,12 +38,13 @@ function save(){
    run.dirty=false;sinceSave=0
 }
 function switchTo(screen:Screen){
+   if(hud.screen==='music')music.close()
    ctl.clear()
    ctl.active=screen==='play'
    hud.show(screen)
    if(screen==='play')hud.paint(ctl)
    if(screen==='pause')hud.updateGuide(ctl)
-   audio.duckMusic(screen==='play'?1:.47)
+   audio.duckMusic(screen==='play'?1:screen==='music'?0:.47)
    if(game.playing)save()
    last=performance.now()
 }
@@ -70,6 +73,7 @@ function begin(){
 }
 function send(key:string){
    const screen=hud.screen
+   if(screen==='music'){audio.unlock();music.command(key);return}
    if(key==='up'||key==='down'||key==='left'||key==='right'){
       if(screen==='play'||screen==='talk')return
       const buttons=Array.from(el('screen').querySelectorAll('button'))
@@ -133,6 +137,11 @@ function send(key:string){
       return
    }
    if(screen!=='play')return
+   if(key==='music'&&log.flags.has('melodica')&&!run.down){
+      switchTo('music')
+      music.open(ctl.device==='pad')
+      return
+   }
    if(key==='call'){
       const goal=run.objective()
       lens.point(goal.at)
@@ -154,6 +163,7 @@ function sounds(){
 }
 function update(dt:number,draw=true){
    ctl.poll()
+   if(hud.screen==='music'){music.update(dt);return}
    if(hud.screen==='play'){
       const orders=ctl.read(dt)
       game.move(orders,dt,false)
@@ -197,16 +207,16 @@ addEventListener('resize',()=>{
 })
 document.addEventListener('visibilitychange',()=>{
    if(document.hidden){
-      if(hud.screen==='play')switchTo('pause')
+      if(hud.screen==='play'||hud.screen==='music')switchTo('pause')
       audio.suspend()
    }else{
       last=performance.now()
       audio.resume()
    }
 })
-addEventListener('pagehide',()=>{if(game.playing)save()})
+addEventListener('pagehide',()=>{if(hud.screen==='music')music.close();if(game.playing)save()})
 if(qa){
-   Object.assign(window,{island:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,update,send,tick}})
+   Object.assign(window,{island:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,music,update,send,tick}})
    if(!params.has('ui'))game.start(false)
    else game.draw()
 }else{

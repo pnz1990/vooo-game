@@ -6,6 +6,7 @@ import { available,Directory,place,start,heightAt,type Foe,type Place } from './
 import { Journal } from './journal'
 import { Trail } from './trail'
 import { insideHill,hillRoad } from '../stage/hill'
+import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import { areas } from './route'
 
 export const tick=1/120
@@ -65,6 +66,7 @@ export class Run {
   private lastStep=-1
   private byCap=-2
   private sights=new Set<string>()
+  private ford?:V
   constructor(readonly floor:Floor,readonly journal=new Journal()){
     const {book}=floor
     this.hero=new Player(floor,kind=>{
@@ -91,12 +93,16 @@ export class Run {
   }
   resume(){
      this.trail.reset()
+     this.ford=undefined
      const o=this.book.named.get(this.journal.checkpoint)
      const at=o?.at
      if(o&&at){
-        const lamp=place(at.x-(o.id==='light1'?1.392:.68),-at.z-.68)
+        // Start beside the lantern so holding forward or following Pip
+        // doesn't immediately walk into the post.
+        const lamp=o.id==='light2'?place(at.x-1.064,-at.z+.203):
+           place(at.x-(o.id==='light1'?1.392:.68),-at.z-.68)
         lamp.y=this.floor.surface(lamp.x,lamp.z,at.y+.4)
-        this.hero.set(lamp,Math.PI-.577)
+        this.hero.set(lamp,Math.PI-(o.id==='light1'?.577:o.id==='light2'?1.034:1.136))
         this.section=Math.min(o.area+1,available-1)
      }else{
         this.hero.set(start)
@@ -125,7 +131,8 @@ export class Run {
      }
      if(fall){
         this.trail.reset()
-        const back=h.safe.clone()
+        const back=(this.ford??h.safe).clone()
+        this.ford=undefined
         if(back.y<.6)this.resume()
         else h.set(back,h.yaw)
         this.falls++
@@ -185,6 +192,10 @@ export class Run {
         this.trail.once('findShield','The Acorn Shield is still in the chest at the foot of Hollow Hill.')
         return
     }
+    if(o.id==='light3'&&!journal.flags.has('melodica')){
+       this.trail.once('instrument','Bramble left the blue melodica in a chest by the listening house.')
+       return
+    }
     journal.checkpoint=o.id
     journal.completed=finished
     journal.hearts=journal.maxHearts
@@ -207,23 +218,47 @@ export class Run {
        if(distance>5.3||Math.abs(dy)>2.9)continue
        this.trail.pass(o,distance,dy)
        if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded)this.mark(o)
-       if(o.kind==='sign'&&distance<3.18&&!this.sights.has(o.id)&&!(o.id==='podsign'&&this.hintId==='shield'&&this.sayFor>1)){
+       if(o.id==='fork'&&this.journal.completed===2&&!this.journal.flags.has('melodica')&&distance<2.64){
+          this.trail.once('chestHint','Before we go, open the chest beside the house. Bramble left us something!')
+          continue
+       }
+       if(o.kind==='sign'&&distance<3.18&&!this.sights.has(o.id)&&
+          !(this.sayFor>1&&(o.id==='podsign'&&this.hintId==='shield'||o.id==='fork'&&this.hintId==='melodica'))){
           this.sights.add(o.id)
           this.speak(o.text,4.69,o.id)
        }
        if(o.kind==='spring'){
-          if(distance<2.48&&!this.sights.has(o.id)){
+          if(distance<(o.id==='shroom'?1.25:2.48)&&!this.sights.has(o.id)){
              this.sights.add(o.id)
              this.speak(o.text,4.4,o.id)
           }
           if(distance<1.012&&dy<.736&&dy>-.25&&h.v.y<=.1&&this.t-this.byCap>.341){
              this.byCap=this.t
-             h.p.y=at.y+.692;h.leap('boing',13.63)
+             // Give a walker the same apex as a jumper striking the cap.
+             // Adding the missing potential energy avoids a one-frame step up.
+             h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
           }
        }
        if(this.trail.prompt(o)&&distance<1.97&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
     }
     this.near=nearby
+  }
+  // Remember which bank we came from, even if a stomp carried us all
+  // the way across the ridge without touching down. Both paths work in
+  // either direction. Never return a swimmer to the mushroom or a cliff.
+  private crossingBank(){
+    const {x,y,z}=this.hero.p,n=-z
+    if(x<49||x>73||n<61||n>80){
+       this.ford=undefined
+       return
+    }
+    const i=x<61?0:1
+    const high=y>6.08&&Math.abs(n-ridgeTrack(x))<2.43
+    const track=high?ridgeTrack:fieldTrack
+    if(Math.abs(n-track(x))>2.43)return
+    const banks=high?ridgeBanks[i]:lowBanks[i]
+    const bank=x<=banks[0]?banks[0]:x>=banks[1]?banks[1]:undefined
+    if(bank&&Math.abs(x-bank)<1.35&&this.ford?.x!==bank)this.ford=place(bank,track(bank))
   }
   step(input:Orders,dt=tick){
     this.t+=dt
@@ -239,12 +274,15 @@ export class Run {
        }
        return
     }
+    if(this.journal.completed>=2)this.crossingBank()
     this.trail.stepOrders(dt,input)
     this.footsteps+=h.grounded?h.stride:0
     if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
        this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
     }
-    if(h.p.y<.39||h.p.y<h.safe.y-6.34&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<.36){this.hurt(h.p,true);return}
+    const ravine=this.ford&&this.ford.y>6&&h.p.y<2.04&&Math.abs(-h.p.z-ridgeTrack(h.p.x))<2.82
+    const plunge=h.p.y<h.safe.y-6.34&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<.36
+    if(h.p.y<.39||ravine||plunge){this.hurt(h.p,true);return}
     if(h.grounded&&h.touchdown>.26&&h.p.y>1.66&&!h.immune){
        const y=this.floor.surface(h.p.x,h.p.z-.21,h.p.y+.25)
        if(Math.abs(h.p.y-y)<.117)h.safe.copy(h.p)
@@ -259,6 +297,26 @@ export class Run {
     if(this.journal.completed>=1){
        const n=-p.z,j=this.journal
        const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint})
+       if(j.completed>=2&&(p.x>=42.24||p.x>37.34&&n>=65.7)){
+          if(!j.flags.has('melodica'))return aim('melodica','Find Bramble’s blue melodica')
+          if(j.completed===available){
+             if(!j.inventory.has('seed1'))return aim('wind1','The hidden Star Seed is back at Hollow Hill')
+             return aim('light3','Explore '+areas[this.section].name)
+          }
+          const x=p.x
+          const high=x>46.81&&x<80.32&&Math.abs(n-ridgeTrack(x))<3.38&&p.y>5.17
+          if(x<46.72)return {at:place(46.51,69.42),hint:'Choose a path through the fields'}
+          if(high){
+             if(x<56.998)return {at:place(58.64,ridgeTrack(58.64)),hint:'Jump across the two stones'}
+             if(x<68.8)return {at:place(69.67,ridgeTrack(69.67)),hint:'Cross to the last ridge'}
+             return {at:place(79.63,78.39),hint:'Follow the ridge down'}
+          }
+          for(const river of crossing){
+             if(x<river+.91)return {at:place(river+1.81,fieldTrack(river+1.81)),hint:'Jump the '+(river===crossing[0]?'first':'second')+' stream'}
+          }
+          if(x<77.6)return {at:place(77.8,fieldTrack(77.8)),hint:'Follow the strawberries'}
+          return aim('light3','Reach the lantern under the great tree')
+       }
        if(insideHill(p.x,n,p.y)){
           if(j.inventory.has('seed1'))return aim('fire','Back to the mouth of the hill')
           if(!j.flags.has('cloud'))return aim('fire','Find the switch above the hill')
@@ -272,10 +330,7 @@ export class Run {
        if(j.flags.has('cloud')&&!j.inventory.has('seed1')&&n<54.54)return aim('fire','Take an ember into the vault')
        if(n<48&&p.x<32)return {at:place(hillRoad(47.24),47.24),hint:'Climb the hill on the right'}
        if(n<58.11&&j.flags.has('cloud')&&!j.inventory.has('seed1'))return {at:place(hillRoad(53),53),hint:'Go back down for the ember'}
-       if(j.completed===available){
-          if(!j.inventory.has('seed1'))return aim('wind1','Find the secret under Hollow Hill')
-          return aim('light2','Explore '+areas[this.section].name)
-       }
+       if(j.completed>=2&&!j.inventory.has('seed1'))return aim('wind1','Find the secret under Hollow Hill')
        if(n<53.7&&!j.flags.has('cloud'))return aim('wind1','Find the flower on the crown')
        return aim('light2','Follow the path to the house')
     }

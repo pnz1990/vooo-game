@@ -5,6 +5,7 @@ import {recorder} from './record.mjs'
 // bearings and HUD state, but never moves the hero or modifies a save.
 export async function pilot(page,shot,recording=false){
    const film=await recorder(page,recording)
+   const chapterCheck=recording!=='hill'
    await page.evaluate(()=>{
       const pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))}
       Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]})
@@ -26,7 +27,7 @@ export async function pilot(page,shot,recording=false){
             pad.axes[2]=axis(Math.atan2(Math.sin(correction),Math.cos(correction))*2.57)
             pad.axes[3]=axis(((o.pitch??.244)-lens.pitch)*2.74)
             const bite=run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.976)
-            const jump=(bite&&h.grounded&&o.to&&!o.guard||o.hops?.includes(ticks))&&!o.quiet
+            const jump=bite&&h.grounded&&o.to&&!o.guard&&!o.quiet||o.hops?.includes(ticks)
             pad.buttons[0].pressed=!!jump
             pad.buttons[2].pressed=!!o.interact&&ticks<2
             pad.buttons[4].pressed=!!o.guard
@@ -44,7 +45,7 @@ export async function pilot(page,shot,recording=false){
          pad.axes.fill(0)
          for(const key of pad.buttons)key.pressed=false
          const v=n=>Number(n.toFixed(3))
-         return {ticks,p:[h.p.x,-h.p.z,h.p.y].map(v),arm:v(min),penetration:v(penetration),impact:v(impact),
+         return {ticks,miss:o.to&&Math.hypot(x-h.p.x,n+h.p.z)>stop+.064,p:[h.p.x,-h.p.z,h.p.y].map(v),arm:v(min),penetration:v(penetration),impact:v(impact),
            camera:v(lens.angle),hearts:run.journal.hearts,lantern:run.journal.completed,flags:[...run.journal.flags],
            deaths:run.down,falls:run.falls,kills:run.kills,seeds:run.seeds,coins:run.coins,
            goal:run.objective().hint,near:run.near?.id,screen:stage.hud.screen}
@@ -59,6 +60,7 @@ export async function pilot(page,shot,recording=false){
       if(name)await shot(name)
       assert.ok(!state.deaths&&!state.falls,JSON.stringify(state))
       assert.ok(state.penetration<.006,JSON.stringify(state))
+      if(chapterCheck&&to)assert.ok(!state.miss,JSON.stringify({to,...state}))
       return state
    }
    const wait=(time,extra={},name='')=>go(undefined,{time,...extra},name)
@@ -118,5 +120,64 @@ export async function hollow(page,shot,vault=true){
    assert.equal(finish.lantern,2,JSON.stringify(finish))
    assert.equal(finish.hearts,3)
    return finish
+   }finally{await film.close()}
+}
+
+export async function fields(page,shot,ridge=false){
+   const {go,wait,road,film,report}=await pilot(page,shot,'fields')
+   try{
+      const prompt=await go('melodica',{stop:.96},'blue')
+      assert.equal(prompt.near,'melodica')
+      const instrument=await wait(.49,{interact:true,view:1.34},'melodica')
+      assert.ok(instrument.flags.includes('melodica'))
+      await page.keyboard.press('f')
+      assert.equal(await page.locator('#manual .ivory').count(),19)
+      assert.equal(await page.locator('#manual .ebony').count(),13)
+      await page.keyboard.down('d')
+      assert.equal(await page.locator('#played').textContent(),'E4')
+      await shot('play')
+      await page.keyboard.up('d')
+      await page.locator('[data-note="61"]').click()
+      assert.equal(await page.locator('#played').textContent(),'C♯4')
+      await page.keyboard.press('Escape')
+      assert.equal(await page.evaluate(()=>stage.audio.reeds.size),0)
+      await go([44.34,70.001],{},'fork')
+      if(ridge){
+         await go('shroom',{stop:.68},'launch')
+         await go([49.84,72.095],{view:1.23,pitch:.348},'soar')
+         await go([51,72.367],{},'glide')
+         await go([52.49,72.775],{},'high')
+         await go([54.612,73.408],{hops:[0]},'hopping')
+         await go([56.163,73.82],{hops:[0]},'twin')
+         await go([58.31,74.301],{hops:[0]},'mid')
+         await road([[60.18,74.698],[62.72,74.986],[64.38,75.101]])
+         await go([66.86,75.415],{hops:[0]},'jump')
+         await go([69.63,76.156],{hops:[0]},'picker')
+         await go([72.41,77.667],{},'view')
+         await road([[74.33,78.741],[77.46,79.378],[79.83,78.719],[82.74,77.979]])
+      }else{
+         await go([46.65,68.982],{},'berry')
+         await go([48.63,67.49],{},'fruit')
+         await go([50.22,66.487],{},'bounce')
+         await go([52.798,65.58],{stop:.116},'bank')
+         await go([56.863,64.927],{hops:[0,16]},'rill')
+         await go([58.18,64.11],{},'rush')
+         await go([60.71,63.105],{},'glen')
+         await go([63.91,63.191],{},'stomp')
+         await go([65.887,63.977],{stop:.121},'stream')
+         await go([69.817,66.295],{hops:[0,16]},'cross')
+         await go([71.44,67.702],{},'pears')
+         await go([73.49,70.311],{},'pairs')
+         await go([76,72.509],{},'hollow')
+         await go([78.66,74.701],{},'return')
+         await go([81.74,76.958],{},'sentinel')
+      }
+      await go('light3',{stop:.81,view:.88,pitch:.075},'lantern3')
+      const finish=await wait(1.37,{},'third')
+      console.log(ridge?'Pickers’ ridge':'Strawberry Fields',finish,report())
+      assert.equal(finish.lantern,3,JSON.stringify(finish))
+      assert.equal(finish.hearts,3)
+      assert.ok(finish.coins>instrument.coins+10)
+      return finish
    }finally{await film.close()}
 }

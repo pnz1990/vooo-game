@@ -58,8 +58,8 @@ export function grove(u:Fields,terrain:Solids){
  const species=Array.from({length:5},(_,i)=>specimen(3621+i*301,.76+i*.119))
  const batches:Tree[][]=species.map(()=>[])
  const transform=new T.Object3D()
- const note=(x:number,z:number,tall:number,flower=0,minimum=.35)=>{
-    if(landform?.open(x,-z))return
+ const note=(x:number,z:number,tall:number,flower=0,minimum=.35,placed=false)=>{
+    if(!placed&&landform?.open(x,-z))return
     const n=new V()
     const base=terrain.top(x,z,56,n)
     if(base<minimum||n.y<.55)return
@@ -121,6 +121,7 @@ export function grove(u:Fields,terrain:Solids){
  note(49.66,-78.98,3.47,1)
  note(50.06,-78.15,5.97,1)
  note(50.24,-79.16,6.57,1)
+ if(landform?.woodland)for(const [x,n,h,flower] of landform.woodland)note(x,-n,h,flower,.29,true)
  for(let j=0;j<species.length;j++){
    const batch=batches[j]
    const branch=new T.InstancedMesh(species[j].wood,treeMat,batch.length)

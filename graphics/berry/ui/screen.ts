@@ -7,7 +7,7 @@ import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
 import './screen.css'
 
-export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'
+export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'
 export function el<T extends HTMLElement=HTMLElement>(name:string){return document.getElementById(name)! as T}
 export function put(name:string,str:string){
  const target=el(name)
@@ -176,7 +176,8 @@ export class Display{
     const speech=run.sayFor>0
     if(speech){
        const shield=ctrl.device==='touch'?'the shield button':ctrl.device==='pad'?'LB':'Q'
-       put('say',run.message.replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
+       const music=ctrl.device==='touch'?'Tap the notes':ctrl.device==='pad'?'Press Y':'Press F'
+       put('say',run.message.replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
     }
     el('pipline').classList.toggle('on',speech)
     const op=run.trail.prompt(run.near)

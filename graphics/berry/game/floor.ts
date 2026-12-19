@@ -86,10 +86,14 @@ export class Floor {
      }
      // Follow the banks continuously. Hard changes in the allowed width
      // at a section line can otherwise snap a runner through a boulder.
-     v=clamp(v,this.progress?.()===0?Math.min(z,-42.94):-70.29,1.88)
+     const progress=this.progress?.()??3
+     const north=progress===0?42.94:progress===1?70.29:86.84
+     v=clamp(v,Math.min(z,-north),1.88)
+     if(u>39.7&&progress>=2)v=Math.min(v,Math.max(z,-49))
      const n=-v
      const bank=mix(-4.5,11,smooth(24,46,n))
-     u=clamp(u,bank,pathAt(n).x+8.6+3.27*smooth(38,47,n))
+     const edge=progress>=2&&n>=49?90.41:pathAt(n).x+8.6+3.27*smooth(38,47,n)
+     u=clamp(u,bank,Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.
      const step=.121
      const fx=Math.sign(u-x),fz=Math.sign(v-z)

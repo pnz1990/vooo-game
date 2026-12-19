@@ -98,7 +98,8 @@ export function material(u:Fields,body:string,extra:Fields={},side:T.Side=T.Doub
    float ao=A.x,rough=.824,thin=0.,rim=.26;
    vec3 add=vec3(0.);
    ${body}
-   vec3 colour=paintedLight(wash(base,n,P,ao,rough,thin,rim),base,n,P)+add;
+   vec3 colour=wash(base,n,P,ao,rough,thin,rim)+add;
+   colour=paintedLight(colour,base,n,P);
    gl_FragColor=vec4(air(colour,P),0.);
  }`})
 }

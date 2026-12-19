@@ -127,6 +127,17 @@ const leafFragment=globals+penumbra+/*glsl*/`
  void main(){
    if(isMirror*P.y<-.05)discard;
    vec4 leaf=texture(sprig,shoot,-.32);
+   // In the playable chapter, thin individual leaf cards where they
+   // would cover the centre of the chase camera. Shadows stay intact.
+   if(followTarget.w>0.&&isMirror==0.){
+      vec3 view=followTarget.xyz-cameraPosition;
+      vec3 toLeaf=P-cameraPosition;
+      float x=dot(toLeaf,view)/max(.001,dot(view,view));
+      if(x<1.15){
+         float side=length(toLeaf-view*clamp(x,0.,1.));
+         leaf.a*=smoothstep(.64,1.35,side+.39*x)*smoothstep(1.57,2.61,length(toLeaf));
+      }
+   }
    if(leaf.a<.325)discard;
    vec3 dir=normalize(P-cameraPosition);
    vec3 normal=normalize(N+vec3(leaf.r-.5,leaf.b-.5,leaf.g-.5)*.47);

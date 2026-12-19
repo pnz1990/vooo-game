@@ -11,6 +11,7 @@ export interface Landscape {
   open:(x:number,north:number)=>boolean
   stations?:number[][]
   crosslines?:number[][]
+  woodland?:readonly [number,number,number,number][]
 }
 export let landform:Landscape|undefined
 export function useLandscape(value?:Landscape){landform=value}
@@ -108,7 +109,7 @@ export function earth(mat:T.Material){
      const y=ground(x,-d)
      const band=trackDistance(x,-d)
      const field=noise(x*.478+10,d*.39)
-     b.point(new V(x,y,-d),soil,band,d,1,field,noise(x*.037,d*.07))
+     b.point(new V(x,y,-d),soil,band,landform&&d<92&&x>=39?Math.min(71,d):d,1,field,noise(x*.037,d*.07))
    }
    b.join(0,w,h)
    const terrain=b.mesh(mat,'Shore '+i+'/'+j)

@@ -129,6 +129,7 @@ export class Trail {
           r.coins+=gold
           r.speak('Treasure! '+gold+' gems tucked away in the chest.')
        }
+       if(o.id==='melodica')r.speak('Bramble’s blue melodica! Play a few notes.',5.18,'melodica')
        if(o.id==='shield')r.speak('Bramble’s Acorn Shield! Face a pod and hold the shield up.',5.55,'shield')
     }
   }

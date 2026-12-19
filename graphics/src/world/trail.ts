@@ -10,7 +10,7 @@ import {ground,landform,pathAt} from './land'
 import {obstructions} from './basin'
 import type {Solids} from './solids'
 
-function crest(u:Fields){
+export function crest(u:Fields){
  const mat=material(u,/*glsl*/`
    vec2 uv=patchUV;
    float a=uv.x-.5;
@@ -39,7 +39,7 @@ function crest(u:Fields){
  return mat
 }
 
-function pennant(b:Draft,base:V,side:number,size:number,color:number){
+export function pennant(b:Draft,base:V,side:number,size:number,color:number){
  const first=b.count,cloth=new T.Color(color)
  const w=12,h=26
  for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){

@@ -3,9 +3,10 @@ import { ground, pathAt } from '../../src/world/land'
 import { home } from '../../src/world/layout'
 import { type Point, type Road } from './route'
 import { hillRoad,cavern,roof } from '../stage/hill'
+import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 2
+export const available = 3
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
@@ -28,7 +29,7 @@ export interface Place {
 export interface Shelf {
   id:string
   x:number;n:number;y:number;w:number;d:number
-  kind:'sky'
+  kind:'sky'|'step'
 }
 export interface Foe {
   id:string
@@ -56,6 +57,7 @@ export class Directory {
     gradeIsland()
     this.meadow()
     this.hill()
+    this.fields()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -117,6 +119,45 @@ export class Directory {
     this.foe('webbed',under(55.28,-.68),under(57.81,-.44),.87)
     this.foe('slide',along(63.27,.49),along(65.71,.64),1.23)
     this.foe('cottage',along(66.26,-.82),along(67.62,-.63),1.58)
+  }
+  fields(){
+    this.area=2
+    const low=(x:number,offset=0)=>place(x,fieldTrack(x)+offset)
+    const high=(x:number,offset=0)=>place(x,ridgeTrack(x)+offset)
+    this.put('melodica','chest',place(41.96,70.73),'Bramble’s blue melodica').angle=-1.193
+    this.put('fork','sign',place(45.04,70.972),'Pick a trail! Follow the strawberries or bounce up to the pickers’ ridge.').angle=-.83
+    this.put('shroom','spring',place(46.937,70.654),'Head up the ridge! Jump from stone to stone to reach the heart.')
+    this.put('brook','sign',low(51.59,-1.472),'Jump at the bank, then jump again over the water.').angle=-1.587
+    for(const [i,[x,width,h]] of highStones.entries()){
+       this.shelf('stone'+i,[x,ridgeTrack(x)],width,1.188,h,'step')
+    }
+    const rows=(id:string,from:number,to:number,count:number,track:typeof low)=>{
+       for(let i=0;i<count;i++)this.item(id+i,'gem',track(mix(from,to,i/(count-1))))
+    }
+    const arc=(id:string,left:number,right:number)=>{
+       for(let i=0;i<5;i++){
+          const f=i/4,x=mix(left,right,f)
+          this.item(id+i,'gem',place(x,fieldTrack(x),1.23),.914+1.34*Math.sin(f*Math.PI))
+       }
+    }
+    rows('patchA',47.616,52.286,10,low)
+    arc('brookA',52.86,55.692)
+    rows('patchB',56.283,65.326,14,low)
+    arc('brookB',65.981,68.981)
+    rows('patchC',69.73,81.148,10,low)
+    rows('ridgeA',49.393,52.391,9,high)
+    rows('ridgeB',58.089,64.374,10,high)
+    rows('ridgeC',69.4,77.914,9,high)
+    this.item('ridgeHeart','heart',high(63.296,.721),.679)
+    for(const [i,x] of [48.87,50.42,51.782,57.96,60.2,63.17,71.36,74.3,78.5].entries()){
+       const side=i%2===0?1:-1
+       const width=i<3?.473:.867
+       this.foe('patch'+i,low(x-width,-side*.519),low(x+width,side*.415),1.06+i%3*.18)
+    }
+    for(const [i,x] of [50.374,60.331,73.44].entries()){
+       this.foe('picker'+i,high(x-.77,.207),high(x+.791,-.364),1.252+.126*i)
+    }
+    this.put('light3','lantern',low(85.83,.781),'The Old Canopy')
   }
   meadow(){
     this.area=0

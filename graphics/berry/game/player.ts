@@ -113,7 +113,11 @@ export class Player {
         p.y=ground;v.y=0
      }
      const surface=this.floor.resolve?.(p,last)??0
-     if(surface>0&&v.y<=0&&!this.grounded){
+     // Two opposing steep faces can support the capsule between them.
+     // When the full downward step is blocked, give the player footing
+     // to jump free instead of accumulating an impossible fall speed.
+     const braced=!!this.floor.resolve&&v.y< -2.1&&p.y>=last.y-.0001
+     if((surface>0||braced)&&v.y<=0&&!this.grounded){
         this.shock=clamp(-v.y/10.1)
         this.grounded=true;this.hops=0;this.touchdown=0
         if(this.air>.092)this.event('land')

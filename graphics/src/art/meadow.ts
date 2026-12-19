@@ -46,7 +46,12 @@ export function meadowMaterial(u:Fields,petals=false){
    float highlight=edge*.54+.39*soft;
    add=day*transmission*back*back*shadeAt(P,n)*(.18+.45*A.z)*highlight*blade*vec3(1.,.641,.135);
  `
- const m=material(u,paint)
+ // A low chase camera can pass through a bed of flowers. Keep petals out
+ // of the near plane without thinning the verge in wide views or mirrors.
+ const m=material(u,`
+   if(followTarget.w>0.&&isMirror==0.&&distance(cameraPosition,P)<1.08)discard;
+   ${paint}
+ `)
  m.fragmentShader=m.fragmentShader.replace('air(colour,P),0.', 'air(colour,P),1.')
  if(!petals)m.fragmentShader=m.fragmentShader.replace('vec3 colour=wash(base,n,P,ao,rough,thin,rim)+add;',`
     float sunwardBlade=dot(n,keyLight);

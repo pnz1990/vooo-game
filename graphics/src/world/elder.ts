@@ -10,7 +10,7 @@ import {stage} from './layout'
 import {obstructions} from './basin'
 import {ground} from './land'
 
-const barkPaint=timber+/*glsl*/`
+export const barkPaint=timber+/*glsl*/`
    vec2 trunk=vec2(patchUV.x*2.24,patchUV.y*.701);
    vec3 knife=brush(trunk*vec2(1.92,.523));
    float vertical=texture(randomField,trunk*vec2(2.01,.181)+knife.rg*.068).g;

@@ -1,12 +1,14 @@
 import { fbm, mix, smooth } from '../../src/math'
 import { pathAt, useLandscape, type Landscape } from '../../src/world/land'
+import { orchard } from './orchard'
+import { fieldClear,fieldPaint,strawberry } from './fields'
 import { hollow,hillPaint,hillRoad,cavern } from './hill'
 import { areas, closest } from '../game/route'
 
 // The southern bluff is shared with the look development scene. The
 // meadow climb is graded across the trail so it cannot be skirted on foot.
 function grade(x:number,n:number,h:number){
- if(n>43||n<0)return hollow(x,n,h)
+ if(n>43||n<0)return strawberry(x,n,hollow(x,n,h))
  const t=pathAt(n)
  const side=x-t.x
  const bank=smooth(5.8,11.1,side)*smooth(3,18,n)*smooth(43,36.2,n)
@@ -24,19 +26,21 @@ export function trace(x:number,n:number){
 }
 const valley:Landscape={
  sculpt:grade,
- paint:(x,n,band)=>n>39&&n<72?hillPaint(x,n,band):band,
+ woodland:orchard(),
+ paint:(x,n,band)=>fieldPaint(x,n,n>39&&n<72?hillPaint(x,n,band):band),
  open:(x,n)=>{
    if(n<41){
      if(n<3)return false
      const path=pathAt(n)
      return Math.abs(x-path.x)<path.half+1.16||Math.hypot(x-17.5,n-30)<4.94
    }
+   if(fieldClear(x,n))return true
    if(n<69.44)return Math.abs(x-hillRoad(n))<3.68||Math.abs(x-cavern(n))<3.83
    return trace(x,n)<3.01
  },
  // Keep extra rows at each abrupt break. Elsewhere the coarse LOD can
  // carry long wavelength terrain without stretching stairs into ramps.
- crosslines:[[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.183],[14,.23],[22,.212],[42,.413],[56,.64],[116,1.8],[136,5.1],[311,0]],
- stations:[[-280,6],[-24,.87],[0,.14],[9,.233],[24.72,.068],[24.875,.21],[41,.221],[48.68,.174],[61.52,.314],[71,.625],[80,1.05],[128,2],[256,0]]
+ crosslines:[[-310,6],[-72,1.5],[-23,.25],[-5,.103],[6,.183],[14,.23],[22,.212],[42,.26],[47.4,.146],[49.2,.246],[52.51,.103],[55.93,.132],[58,.248],[64.43,.117],[69.69,.213],[79,.296],[90,.57],[105,1.072],[116,1.8],[136,5.1],[311,0]],
+ stations:[[-280,6],[-24,.87],[0,.14],[9,.233],[24.72,.068],[24.875,.21],[41,.221],[48.68,.174],[61.52,.152],[68.08,.204],[80.4,.331],[87.2,.674],[96,1.35],[128,2],[256,0]]
 }
 export function gradeIsland(){useLandscape(valley)}

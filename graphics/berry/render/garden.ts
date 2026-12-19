@@ -12,6 +12,9 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import { fieldBanks } from '../stage/banks'
+import { strawberryRows } from '../stage/berries'
+import { sentinel } from '../stage/oldTree'
 import { hollowHill } from '../stage/hollow'
 import { Verge } from '../stage/verge'
 import { southernCrags } from '../stage/crags'
@@ -31,7 +34,7 @@ function shelf(u:Fields,s:Shelf,verge:Verge){
  const elevation=(x:number,n:number)=>heightAt(s,x,n)-y
  const colour=new T.Color(0xbcc468)
  const norm=new V(0,1,0)
- const sides=64,layers=13
+ const narrow=s.kind==='step',sides=narrow?36:64,layers=narrow?5:13
  for(let j=0;j<=layers;j++)for(let i=0;i<=sides;i++){
    const f=(j+.001)/(layers+.001),a=TAU*i/sides
    const mod=f*(1+f**4*(.016*Math.cos(a*9)+.007*Math.sin(13*a)))
@@ -47,7 +50,7 @@ function shelf(u:Fields,s:Shelf,verge:Verge){
       p.x+=ridge*Math.sin(a);p.z+=ridge*Math.cos(a)
       p.y+=elevation(x+p.x,n-p.z)+Math.sin(a*13+1.07)*Math.min(.126,-h*.21)
    },pigment:(c,a,h)=>{if(h>-.236+.081*Math.cos(21*a))c.set(0x749443)}})
- for(let i=0;i<16;i++){
+ for(let i=0;i<(narrow?6:16);i++){
    const a=TAU*(i+r())/16
    const dx=Math.sin(a),dz=Math.cos(a)
    const pt=(offset:number,h:number)=>new V(dx*(w+offset),h,(d+offset)*dz)
@@ -55,7 +58,7 @@ function shelf(u:Fields,s:Shelf,verge:Verge){
    sweep(veins,[ring(pt(-.5,-.1),.094),ring(pt(.11,-.29),.077),
       ring(pt(-.092,-.76),.043),ring(foot,.006)],new T.Color(0x664935),{sides:7,divisions:7})
  }
- for(let j=0;j<159;j++){
+ for(let j=0;j<(narrow?24:159);j++){
    const a=r(0,TAU),f=.21+.781*Math.sqrt(r())
    const point=new V(Math.cos(a)*w*f,0,Math.sin(a)*d*f)
    point.y=elevation(x+point.x,n-point.z)-.043
@@ -65,7 +68,7 @@ function shelf(u:Fields,s:Shelf,verge:Verge){
  // Work in shelf-local space. Leave the centre clear for the glyph
  // and thicken the windward edge with ribbons of wildflowers.
  const rim=verge.patch('Sky meadow',6441+s.id.length,(u,v)=>1+elevation(x+u,n+v),(plant,roll)=>{
-   for(let k=0;k<310;k++){
+   for(let k=0;k<(narrow?0:310);k++){
       const a=roll(0,TAU),f=.765+.211*roll()**.634
       const i=w*f*Math.sin(a),j=d*f*Math.cos(a)
       const shade=Math.cos(a*4.9-.33)+.41*Math.sin(a*3.71)
@@ -96,7 +99,9 @@ export class Garden {
    const {u}=g
    const cliffs=southernCrags(u)
    const meadows=new Verge(u)
-   cliffs.add(hollowHill(g,meadows))
+   const crops=strawberryRows(u)
+   g.visibility.register(crops)
+   cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows))
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
    g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-89),new V(100,31,6)))
@@ -139,7 +144,7 @@ export class Garden {
        case 'gate':return portcullis(u)
        case 'switch':return pressurePlate(u)
        case 'updraft':return poppy(u)
-       case 'sign':return roadside.woodSign(u,Math.max(0,['trailhead','bop','lip'].indexOf(o.id)))
+       case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
        case 'spring':return roadside.spring(u)
        case 'lantern':return roadside.lantern(u)
     }
@@ -179,8 +184,14 @@ export class Garden {
          prop.visible=age<1.15
       }
       if(o.kind==='spring'){
+         // A cap seen from below can fill the entire frame when the trail
+         // curves beneath it. Pull it out of the near plane gracefully.
+         const dx=o.at.x-eye.x,dz=o.at.z-eye.z
+         const fade=smooth(1.26,2.42,Math.hypot(dx,dz,o.at.y+.56-eye.y))
+         prop.visible=fade>.05
+         prop.scale.x=prop.scale.z=fade
          const h=this.run.hero,age=h.liftAge
-         prop.scale.y=h.launch==='boing'&&age<.43?1-.43*Math.sin(age*41)*Math.exp(-age*7.77):1
+         prop.scale.y=fade*(h.launch==='boing'&&age<.43?1-.43*Math.sin(age*41)*Math.exp(-age*7.77):1)
       }
       if(o.kind==='lantern')prop.userData.lit.value=Number(this.run.journal.completed>o.area)
    }
