@@ -37,6 +37,7 @@ export function lights():Fields{
  const f:Fields={
   t:{value:0},sun:{value:star.clone()},keyLight:{value:new V()},day:{value:1},gold:{value:1},isMirror:{value:0},
   pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},daubs:{value:texture(gouache(),512)},
+  pipLight:{value:new T.Vector4(0,0,0,0)},
   viewNear:{value:.045},viewFar:{value:1850},
  }
  for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
@@ -64,6 +65,7 @@ export function setLight(f:Fields,state:LightStudy,time:number){
 export const globals=/*glsl*/`
 uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;
 uniform vec3 sun,keyLight;
+uniform vec4 pipLight;
 uniform float isMirror,viewNear,viewFar;
 uniform vec2 pixel;
 uniform sampler2D randomField,daubs;
@@ -95,6 +97,10 @@ vec3 horizonTint(vec3 dir){
  return mix(vec3(.026,.044,.103),dye(sky),day);
 }
 vec3 air(vec3 radiance, vec3 P){
+ vec3 lantern=P-pipLight.xyz;
+ float kernel=dot(lantern,lantern);
+ float influence=(1.-smoothstep(.041,2.56,kernel))*smoothstep(.027,.065,kernel);
+ radiance+=vec3(1.,.624,.136)*radiance*influence*pipLight.w*.62/(.187+kernel);
  vec3 delta=P-cameraPosition;
  float distanceToEye=length(delta);
  vec3 dir=delta/max(.001,distanceToEye);

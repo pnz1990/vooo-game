@@ -129,6 +129,7 @@ export class Gallery{
    meter.end()
    meter.begin('water')
    const result=this.room.active?raw.texture:lake.draw(renderer,camera,raw)
+   this.room.spirit.finish(renderer,camera,raw.depthTexture!)
    meter.end()
    meter.begin('film')
    this.film.draw(renderer,camera,result,raw.depthTexture!)

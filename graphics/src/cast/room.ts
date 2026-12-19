@@ -81,12 +81,14 @@ export class Room{
     this.instrument.visible=name==='melodica'
     const hero=this.hero.node
     const spirit=this.spirit.node
+    this.spirit.outdoors(this.outdoors)
+    this.u.pipLight.value.w=0
     spirit.visible=this.outdoors||name==='pip'
     hero.visible=this.group.visible&&!this.instrument.visible&&name!=='pip'
     this.u.actorShade.value=Number(hero.visible||spirit.visible)
     spirit.position.copy(this.outdoors?pipPerch:new V())
     if(this.outdoors)spirit.position.y-=.0032
-    spirit.rotation.y=this.outdoors?-2.282:0
+    spirit.rotation.y=this.outdoors?-1.646:0
     if(this.outdoors){
        hero.position.copy(home)
        hero.rotation.y=Math.PI+.015

@@ -38,7 +38,7 @@ export const views:View[]=[
   {name:'model',title:'Vooo',family:'Model',hint:'Drag to orbit or scroll to zoom.',eye:[0,1.013,2.87],aim:[0,.736,0],fov:34,settings:{hour:14.1}},
   {name:'back',title:'Travelling clothes',family:'Model',hint:'A close look at the scarf and the case.',eye:[-.86,1.307,-2.71],aim:[0,.736,0],fov:34,settings:{hour:17.44}},
   {name:'portrait',title:'Portrait',family:'Model',hint:'Check the light falling across Vooo’s face.',eye:[0,1.214,1.07],aim:[0,1.224,0],fov:28,settings:{hour:14.1}},
-  {name:'pip',title:'Pip',family:'Model',hint:'Orbit to see the folded wings and tail.',eye:[.57,.37,.934],aim:[0,.252,0],fov:33,settings:{hour:15.1}},
+  {name:'pip',title:'Pip',family:'Model',hint:'Watch the seed glow between two pairs of translucent wings.',eye:[.352,.329,1.121],aim:[0,.281,0],fov:36,settings:{hour:15.1}},
   {name:'melodica',title:'Blue melodica',family:'Model',hint:'Theo’s 32 keys, from F to C.',eye:[.0,.736,.802],aim:[.0,.736,0],fov:28,settings:{hour:14.1}},
   {name:'stride',title:'From walk to run',family:'Motion',hint:'Drag to track the feet and the scarf.',eye:[3.04,.961,0],aim:[0,.736,0],fov:34,settings:{hour:15.3}},
   {name:'leap',title:'Double jump',family:'Motion',hint:'Look for the second push and the soft landing.',eye:[4.43,1.93,3.51],aim:[0,1.866,0],fov:44,settings:{hour:15.3}},

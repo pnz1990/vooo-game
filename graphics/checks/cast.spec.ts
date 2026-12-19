@@ -64,13 +64,30 @@ it('resets the cloth simulation and blinks without a camera dependency',()=>{
 
 import {Pip} from '../src/cast/pip'
 
-it('opens the folded pair of wings when leaving the perch',()=>{
- const pip=new Pip({wind:{value:.5}})
- pip.animate(1)
- const folded=pip.wings.map(x=>x.rotation.y)
- pip.animate(1,1)
- expect(pip.wings[0].rotation.y-folded[0]).toBeGreaterThan(1)
- expect(pip.wings[1].rotation.y-folded[1]).toBeLessThan(-1)
+import {Vector4} from 'three'
+
+it('flutters, blinks and casts brighter firefly light when a seed calls',()=>{
+ const pipLight={value:new Vector4()}
+ const pip=new Pip({wind:{value:.5},pipLight})
+ pip.node.position.set(2,4,-1)
+ pip.animate(0,1)
+ const quiet=pipLight.value.w
+ const resting=pip.wings.map(x=>x.rotation.y)
+ pip.animate(.067,1)
+ expect(pip.wings[0].rotation.y-resting[0]).toBeLessThan(-.46)
+ expect(pip.wings[1].rotation.y-resting[1]).toBeGreaterThan(.46)
+ pip.animate(0,1,0,1)
+ expect(pipLight.value.w).toBeGreaterThan(quiet*2)
+ expect(pipLight.value.x).toBe(2)
+ expect(pipLight.value.z).toBe(-1)
  pip.animate(.364)
  expect(pip.openEye.value).toBe(0)
+})
+
+it('composites the translucent vanes after outdoor water only',()=>{
+ const pip=new Pip({})
+ pip.outdoors(true)
+ expect(pip.wings.every(w=>w.layers.isEnabled(3)&&!w.layers.isEnabled(0))).toBe(true)
+ pip.outdoors(false)
+ expect(pip.wings.every(w=>w.layers.isEnabled(0)&&!w.layers.isEnabled(3))).toBe(true)
 })
