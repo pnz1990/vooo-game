@@ -8,7 +8,7 @@ import { THEMES, type Theme } from '../themes';
 import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
 import { buildLayers, cloudCanvas } from './backgrounds';
 import { BODY_H, TILE_W, TOP_H, paintGroundBody, paintGroundTop } from './terrain';
-import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from './hero';
+import { paintCape, paintForearm, paintHead, paintShin, paintThigh, paintTorsoSide, paintUpperArm } from './hero';
 import { paintBananaBoss,
   paintGrapeBoss, paintCherryBoss, paintStrawberryBoss } from './fruits';
 import { paintFloofBoss } from './candy';
@@ -181,28 +181,44 @@ function tinted(img: HTMLCanvasElement, color: string): HTMLCanvasElement {
 
 /** The hero rig flattened into a single heroic stance (rig units, feet at y = 0, y up). */
 function drawHero(ctx: Ctx, x: number, foot: number, s: number): void {
-  const arm = paintArm();
-  const leg = paintLeg();
   const back = '#b4b8d0';
-  const at = (img: HTMLCanvasElement, x0: number, top: number, w: number, h: number) =>
-    ctx.drawImage(img, x + x0 * s, foot - top * s, w * s, h * s);
+  const upper = paintUpperArm();
+  const fore = paintForearm();
+  const thigh = paintThigh();
+  const shin = paintShin();
+  // one jointed limb: the upper part hangs from its root, the lower from the joint (angles in radians,
+  // positive swings the far end backward)
+  const limb = (
+    u: HTMLCanvasElement, uw: number, uh: number, up: [number, number], uj: [number, number],
+    l: HTMLCanvasElement, lw: number, lh: number, lp: [number, number],
+    rx: number, ry: number, a0: number, a1: number,
+  ) => {
+    ctx.save();
+    ctx.translate(x + rx * s, foot - ry * s);
+    ctx.rotate(a0);
+    ctx.drawImage(u, -up[0] * s, -up[1] * s, uw * s, uh * s);
+    ctx.translate((uj[0] - up[0]) * s, (uj[1] - up[1]) * s);
+    ctx.rotate(a1);
+    ctx.drawImage(l, -lp[0] * s, -lp[1] * s, lw * s, lh * s);
+    ctx.restore();
+  };
+  const arm = (tint: boolean, rx: number, ry: number, a0: number, a1: number) =>
+    limb(tint ? tinted(upper, back) : upper, 9, 13, [4.5, 2.5], [4.5, 11.5], tint ? tinted(fore, back) : fore, 9, 14, [4.5, 2], rx, ry, a0, a1);
+  const leg = (tint: boolean, rx: number, ry: number, a0: number, a1: number) =>
+    limb(tint ? tinted(thigh, back) : thigh, 10, 14, [5, 2.5], [5, 13], tint ? tinted(shin, back) : shin, 16, 14, [5, 2], rx, ry, a0, a1);
   // cape streaming behind
   ctx.save();
   ctx.translate(x - 3 * s, foot - 41 * s);
   ctx.rotate(0.62);
   ctx.drawImage(paintCape(), -14 * s, 0, 28 * s, 44 * s);
   ctx.restore();
-  at(tinted(arm, back), -15, 45, 12, 24);
-  at(tinted(leg, back), -11, 25, 16, 26);
-  at(leg, -2, 25, 16, 26);
-  at(paintTorso(), -15, 48, 30, 30);
-  at(paintHead('happy'), -19, 81, 40, 40);
+  arm(true, -1.5, 41, 0.35, -0.3);
+  leg(true, -1.5, 22, 0.32, -0.32);
+  leg(false, 1.5, 22, -0.22, 0.22);
+  ctx.drawImage(paintTorsoSide(), x - 15 * s, foot - 48 * s, 30 * s, 30 * s);
+  ctx.drawImage(paintHead('happy'), x - 18 * s, foot - 81 * s, 40 * s, 40 * s);
   // front arm raised in a cheerful fist pump
-  ctx.save();
-  ctx.translate(x + 10 * s, foot - 42 * s);
-  ctx.rotate(-Math.PI * 0.8); // up and forward
-  ctx.drawImage(arm, -6 * s, -3 * s, 12 * s, 24 * s);
-  ctx.restore();
+  arm(false, 1.5, 41, -2.5, -0.9);
 }
 
 function cast(ctx: Ctx, lvl: LevelDef): void {

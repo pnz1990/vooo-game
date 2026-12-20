@@ -26,7 +26,7 @@ export class Dialogue {
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-live', 'polite');
     this.el.innerHTML = `
-      <canvas class="d-portrait" width="168" height="168" aria-hidden="true"></canvas>
+      <canvas class="d-portrait" width="256" height="256" aria-hidden="true"></canvas>
       <div class="d-body">
         <div class="d-name"></div>
         <div class="d-text"></div>
@@ -98,7 +98,7 @@ export class Dialogue {
     this.el.dataset.who = line.who;
     const art = paintPortrait(line.who, line.mood ?? 'calm', line.name !== undefined && line.who === 'strawberry');
     const ctx = this.portrait.getContext('2d')!;
-    ctx.clearRect(0, 0, 168, 168);
+    ctx.clearRect(0, 0, 256, 256);
     ctx.drawImage(art, 0, 0);
     this.shown = 0;
     this.t = 0;

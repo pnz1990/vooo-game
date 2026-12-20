@@ -1,5 +1,5 @@
 import * as F from '../src/render/art/fruits';
-import { paintArm, paintCape, paintHead, paintLeg, paintTorso } from '../src/render/art/hero';
+import { paintForearm as paintArm, paintCape, paintHead, paintShin as paintLeg, paintTorsoSide as paintTorso } from '../src/render/art/hero';
 
 const root = document.getElementById('root')!;
 const params = new URLSearchParams(location.search);

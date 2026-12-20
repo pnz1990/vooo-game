@@ -1,6 +1,7 @@
 import type { SignDef } from '../../sim/types';
+import { finish, FINISH } from './finish';
 import { OUTLINE, ellipse, fillOutline, gloss, heartPath, linear, makeCanvas, mix, paintWorld, radial, roundRect, shade, starPath, type Ctx } from '../paint';
-import { cel, ellipsePath, glint, inkLine, tones } from './cel';
+import { cel, ellipsePath, glint, inkLine, tones, type Tones } from './cel';
 import { paintMelodica } from './music-art';
 
 /**
@@ -1670,94 +1671,148 @@ export function paintMemory(): HTMLCanvasElement {
 /** The round hen: a plump cream ball of a bird with a red comb, a sleepy unbothered face and stubby
  * legs. Canvas 64 x 60, feet at the bottom, facing right. */
 export function paintHen(): HTMLCanvasElement {
-  return paintWorld(64, 60, (ctx) => {
-    // legs
-    ctx.lineCap = 'round';
-    for (const x of [26, 38]) {
-      ctx.beginPath();
-      ctx.moveTo(x, 46);
-      ctx.lineTo(x, 56);
-      ctx.lineTo(x + 5, 57);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#e8902a';
-      ctx.stroke();
-    }
-    // tail feathers
-    ctx.beginPath();
-    ctx.moveTo(12, 26);
-    ctx.quadraticCurveTo(2, 14, 8, 8);
-    ctx.quadraticCurveTo(14, 16, 18, 22);
-    ctx.closePath();
-    fillOutline(ctx, '#f4ead8', OUTLINE, 2);
-    // body
-    ctx.beginPath();
-    ctx.ellipse(32, 31, 21, 19, 0, 0, Math.PI * 2);
-    fillOutline(
-      ctx,
-      radial(
-        ctx,
-        32,
-        31,
-        2,
-        22,
-        [
-          [0, '#fffaf0'],
-          [0.7, '#f6ead4'],
-          [1, '#d8c4a4'],
-        ],
-        26,
-        22,
-      ),
-      OUTLINE,
-      2.4,
-    );
-    // comb and wattle
-    for (const [x, y, r] of [
-      [40, 12, 4],
-      [45, 11, 4.4],
-      [50, 13, 3.6],
-    ] as const) {
-      ctx.beginPath();
-      ctx.arc(x, y + 2, r, 0, Math.PI * 2);
-      fillOutline(ctx, '#e8323c', OUTLINE, 1.6);
-    }
-    ctx.beginPath();
-    ctx.ellipse(51, 33, 3, 4.6, 0, 0, Math.PI * 2);
-    fillOutline(ctx, '#e8323c', OUTLINE, 1.4);
-    // beak
-    ctx.beginPath();
-    ctx.moveTo(51, 24);
-    ctx.lineTo(60, 28);
-    ctx.lineTo(51, 31);
-    ctx.closePath();
-    fillOutline(ctx, '#ffb02a', OUTLINE, 1.6);
-    // a sleepy, unbothered eye
-    ctx.beginPath();
-    ctx.moveTo(41, 23);
-    ctx.quadraticCurveTo(44.5, 25.5, 48, 23);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
-    // blush
-    ctx.beginPath();
-    ctx.ellipse(44, 30, 3.4, 2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,140,140,0.45)';
-    ctx.fill();
-  });
+  const FEATHER: Tones = { light: '#fffdf4', mid: '#f1e4cc', dark: '#c2aea6', ink: '#7a5c4c' };
+  const COMB: Tones = { light: '#ff7a6a', mid: '#e2303e', dark: '#9a1832', ink: '#5a0a1a' };
+  const BEAK: Tones = { light: '#ffd27a', mid: '#f4a028', dark: '#b86a1a', ink: '#6a3a0a' };
+  return finish(
+    paintWorld(
+      64,
+      60,
+      (ctx) => {
+        // legs: scaled shanks and three-toed feet
+        for (const x of [26, 38]) {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#a8601a';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(x, 46);
+          ctx.lineTo(x, 56);
+          ctx.stroke();
+          ctx.strokeStyle = '#f0a03a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.strokeStyle = '#a8601a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x, 56);
+          ctx.lineTo(x + 6, 57.4);
+          ctx.moveTo(x, 56);
+          ctx.lineTo(x + 2.6, 58.2);
+          ctx.moveTo(x, 56);
+          ctx.lineTo(x - 3, 57.2);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(120,60,10,0.6)';
+          ctx.lineWidth = 0.5;
+          for (let y = 48; y < 55; y += 2) {
+            ctx.beginPath();
+            ctx.moveTo(x - 1, y);
+            ctx.lineTo(x + 1, y + 0.6);
+            ctx.stroke();
+          }
+        }
+        // tail: three stacked plumes
+        for (const [dx, dy, k] of [[0, 0, 1], [3, 3, 0.85], [-2, 5, 0.75]] as const) {
+          const tail = new Path2D();
+          tail.moveTo(13 + dx, 27 + dy);
+          tail.quadraticCurveTo(2 + dx, 15 + dy - 4 * k, 7 + dx, 6 + dy);
+          tail.quadraticCurveTo(15 + dx, 14 + dy, 19 + dx, 23 + dy);
+          tail.closePath();
+          cel(ctx, tail, 11 + dx, 16 + dy, 14, FEATHER, { shadow: 0.2, light: 0.15, line: 0.9, texture: 0.3 });
+        }
+        // the plump body
+        const body = new Path2D();
+        body.ellipse(32, 31, 21, 19, 0, 0, Math.PI * 2);
+        cel(ctx, body, 32, 31, 42, FEATHER, { shadow: 0.16, light: 0.1, line: 1.1, texture: 0.5, seed: 9 });
+        // breast feathers: rows of soft scallops in the shade tone
+        ctx.save();
+        ctx.clip(body);
+        ctx.strokeStyle = FEATHER.dark;
+        ctx.lineWidth = 0.8;
+        ctx.globalAlpha = 0.7;
+        for (let row = 0; row < 3; row++) {
+          for (let i = 0; i < 4; i++) {
+            const x = 36 + i * 4 - row * 2;
+            const y = 36 + row * 4;
+            ctx.beginPath();
+            ctx.arc(x, y, 2.4, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        // comb and wattle
+        for (const [x, y, r] of [[40, 12, 4], [45, 11, 4.4], [50, 13, 3.6]] as const) {
+          const lobe = new Path2D();
+          lobe.arc(x, y + 2, r, 0, Math.PI * 2);
+          cel(ctx, lobe, x, y + 2, r * 2, COMB, { shadow: 0.24, light: 0.2, line: 0.8, texture: 0 });
+        }
+        const wattle = new Path2D();
+        wattle.ellipse(51, 33, 3, 4.6, 0, 0, Math.PI * 2);
+        cel(ctx, wattle, 51, 33, 8, COMB, { shadow: 0.24, light: 0.2, line: 0.8, texture: 0 });
+        // beak: upper and lower mandible
+        const beak = new Path2D();
+        beak.moveTo(51, 24);
+        beak.quadraticCurveTo(57, 25, 60.4, 28);
+        beak.lineTo(51, 31);
+        beak.closePath();
+        cel(ctx, beak, 55, 27.4, 9, BEAK, { shadow: 0.24, light: 0.2, line: 0.8, texture: 0 });
+        ctx.strokeStyle = BEAK.ink;
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(52, 27.8);
+        ctx.lineTo(59, 28.1);
+        ctx.stroke();
+        // a sleepy, unbothered eye with a heavy lid
+        ctx.beginPath();
+        ctx.moveTo(40.6, 22.6);
+        ctx.quadraticCurveTo(44.5, 25.8, 48.4, 22.6);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#3a2224';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(41.4, 21.2);
+        ctx.quadraticCurveTo(44.5, 20.2, 47.6, 21.4);
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = FEATHER.dark;
+        ctx.stroke();
+        // blush
+        ctx.beginPath();
+        ctx.ellipse(44, 30, 3.4, 2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,130,130,0.45)';
+        ctx.fill();
+      },
+    ),
+    { ...FINISH.creature, ao: 0.12, aoFrom: 0.7 },
+  );
 }
 
 /** One of the round hen's wings. Canvas 30 x 22, the shoulder at the left. */
 export function paintHenWing(): HTMLCanvasElement {
-  return paintWorld(30, 22, (ctx) => {
-    ctx.beginPath();
-    ctx.moveTo(3, 8);
-    ctx.quadraticCurveTo(14, 0, 27, 6);
-    ctx.quadraticCurveTo(22, 12, 26, 15);
-    ctx.quadraticCurveTo(18, 20, 10, 17);
-    ctx.quadraticCurveTo(3, 15, 3, 8);
-    ctx.closePath();
-    fillOutline(ctx, '#efe2c8', OUTLINE, 2);
-  });
+  const FEATHER: Tones = { light: '#fffbf0', mid: '#ece0c6', dark: '#bca898', ink: '#7a5c4c' };
+  return finish(
+    paintWorld(30, 22, (ctx) => {
+      const wing = new Path2D();
+      wing.moveTo(3, 8);
+      wing.quadraticCurveTo(14, 0, 27, 6);
+      wing.quadraticCurveTo(22, 12, 26, 15);
+      wing.quadraticCurveTo(18, 20, 10, 17);
+      wing.quadraticCurveTo(3, 15, 3, 8);
+      wing.closePath();
+      cel(ctx, wing, 14, 10, 22, FEATHER, { shadow: 0.2, light: 0.14, line: 1, texture: 0.3 });
+      // flight feathers: long strokes fanning to the tip
+      ctx.save();
+      ctx.clip(wing);
+      ctx.strokeStyle = FEATHER.dark;
+      ctx.lineWidth = 0.8;
+      for (const [y0, y1] of [[9, 7], [11, 11], [13, 14.6]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(9, y0);
+        ctx.quadraticCurveTo(18, y0 + 0.6, 26, y1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }),
+    FINISH.creature,
+  );
 }
 
 /** A strip of split banana peel, curling outward at the tip. Canvas 34 x 80, the root at the bottom. */
