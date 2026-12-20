@@ -125,6 +125,7 @@ void main() {
   vec2 fp = fract(q);
   float stone = 0.0;
   float lit = 0.0;
+  float stoneD = 9.0;
   vec3 stoneCol = uBase;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 g = vec2(float(i), float(j));
@@ -138,20 +139,41 @@ void main() {
     float inside = present * (1.0 - smoothstep(0.92, 1.0, d));
     if (inside > stone) {
       stone = inside;
+      stoneD = d;
       // toon terminator: the upper-left of the stone lit, the rest in shade
       lit = step(0.0, dot(-r, normalize(vec2(-0.5, 0.85))) + 0.08 * size);
       stoneCol = mix(uBase, uLit, 0.35 + 0.4 * hash(cell + 2.3));
     }
   }
   vec3 stoneShaded = mix(mix(stoneCol, uDark, 0.45), mix(stoneCol, uRim, 0.25), lit);
+  // speckle in the stone, a coloured ink edge all round, and a bright lip where the light meets it
+  stoneShaded *= 0.94 + 0.12 * noise(w / 2.6 + seed);
+  float sEdge = smoothstep(0.7, 0.9, stoneD);
+  stoneShaded = mix(stoneShaded, uDark * 0.75, sEdge * (1.0 - lit) * 0.7);
+  stoneShaded = mix(stoneShaded, mix(stoneCol, uRim, 0.6), sEdge * lit * 0.55);
   col = mix(earth, stoneShaded, stone * uStone);
   // a soft dark rim under each stone where it sits in the earth
   col *= 1.0 - 0.18 * smoothstep(0.0, 1.0, stone) * (1.0 - lit) * uStone;
   }
 
   // ---- brush texture: short horizontal strokes of nearby tone
-  float stroke = noise(vec2(w.x / 18.0, w.y / 5.0) + seed) - 0.5;
-  col *= 1.0 + 0.09 * stroke;
+  float stroke = noise(vec2(w.x / 18.0 + w.y / 40.0, w.y / 5.0) + seed) - 0.5;
+  float dab = noise(vec2(w.x / 46.0 - w.y / 70.0, w.y / 13.0) + seed * 1.9) - 0.5;
+  float grit = noise(w / 2.2 + seed * 3.1) - 0.5;
+  float lift = 0.1 * stroke + 0.12 * dab;
+  col *= 1.0 + lift + 0.05 * grit;
+  col *= mix(vec3(0.97, 0.99, 1.04), vec3(1.03, 1.0, 0.96), step(0.0, lift));
+  // pebbles and grit in the topsoil: tiny cel stones, lit on top and shaded below
+  if (!deep) {
+    vec2 pq = w / 13.0;
+    vec2 pc = floor(pq);
+    vec2 po = hash2(pc + seed * 0.37);
+    float pr = 0.07 + 0.17 * po.x * po.x;
+    vec2 pd = (fract(pq) - (0.3 + 0.4 * po)) * vec2(1.0, 1.3 + 0.6 * po.y);
+    float peb = step(0.8, hash(pc + seed + 41.0)) * (1.0 - smoothstep(pr * 0.8, pr, length(pd))) * (1.0 - bed * 0.6) * uStone;
+    vec3 pebCol = pd.y > 0.02 ? mix(earth, uLit, 0.55) : mix(earth, uDark, 0.45);
+    col = mix(col, pebCol, peb * 0.75);
+  }
 
   // ---- moss and roots creeping down from the surface, thinning with depth
   if (depth < 92.0) {
@@ -168,6 +190,8 @@ void main() {
     float cx = floor(w.x / cellW);
     float best = 0.0;
     float edge = 0.0;
+    float rim = 0.0;
+    float rShadow = 0.0;
     for (int i = -1; i <= 1; i++) {
       float c = cx + float(i);
       float h = hash(vec2(c, seed + 11.0));
@@ -187,14 +211,21 @@ void main() {
         float thick = mix(4.5 - fb * 1.5, 0.6, t);
         float d = abs(w.x - rx);
         float r = 1.0 - smoothstep(thick - 0.6, thick + 0.6, d);
-        if (r > best) { best = r; edge = step(0.0, w.x - rx); }
+        if (r > best) { best = r; edge = step(0.0, rx - w.x); rim = smoothstep(thick * 0.45, thick, d); }
+        rShadow = max(rShadow, 1.0 - smoothstep(thick - 0.4, thick + 1.8, abs(w.x - 2.6 - rx)));
       }
     }
-    vec3 rootCol = mix(mix(uBase, uLit, 0.65), uRim, 0.15 * edge);
-    rootCol = mix(rootCol, uDark, 0.35 * (1.0 - edge));
-    // roots are wood, whatever the stone: pulled toward bark brown so grey rock doesn't turn them grey
-    rootCol = mix(rootCol, vec3(0.42, 0.29, 0.19) * (0.7 + 0.5 * edge), 0.5);
-    col = mix(col, rootCol, best * uRoots * (1.0 - bed * 0.7));
+    // (light from the upper left: the root's left flank lit, its right flank in shade)
+    vec3 rootCol = mix(mix(uBase, uLit, 0.3), uDark, 0.35);
+    // roots are wood, whatever the stone: pulled toward bark brown so grey rock does not turn them grey
+    // (the shader works in linear light, like the colour uniforms: this is sRGB #5f4029)
+    rootCol = mix(rootCol, vec3(0.115, 0.052, 0.024), 0.7);
+    rootCol *= 0.9 + 0.2 * noise(vec2(w.x / 2.0, depth / 7.0) + seed);
+    rootCol = mix(rootCol, mix(rootCol, uRim, 0.45), rim * edge);
+    rootCol = mix(rootCol, uDark * 0.8, rim * (1.0 - edge) * 0.75);
+    float rootAmt = uRoots * (1.0 - bed * 0.7);
+    col = mix(col, col * 0.72, rShadow * (1.0 - best) * 0.6 * rootAmt);
+    col = mix(col, rootCol, best * rootAmt);
   }
 
   // ---- the earth sinks into shadow and the world's haze colour further down

@@ -452,7 +452,7 @@ export function paintCarvedGate(w: number, h: number): HTMLCanvasElement {
     stroke(ctx, lintel, 1.2);
     moss(ctx, 2, -1, W - 6, 17);
     moss(ctx, 4, 2, W * 0.5, 19);
-  }, FINISH.prop, 4);
+  }, { ...FINISH.prop, ink: 0 }, 4);
 }
 
 /** The dormant flower: a lily on a tall stem, its petals shading from pink through violet to gold. */

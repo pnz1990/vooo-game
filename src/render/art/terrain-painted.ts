@@ -5,8 +5,9 @@
 import type { ThemeId } from '../../sim/types';
 import { makeRng } from '../../sim/rng';
 import { linear, mix, paintWorld, shade, type Ctx } from '../paint';
-import { blobPath, dabs, glow, grain, grassTuft, hangingStrands, noiseTexture, occlude, paintShape, rimLight, type Pal } from './painterly';
+import { blobPath, dabs, glow, grain, grassTuft, hangingStrands, noiseTexture, occlude, paintShape, rimLight, wrap, type Pal } from './painterly';
 import { BODY_H, TILE_W, TOP_H } from './terrain';
+import { FINISH, sprite } from './finish';
 
 export interface TerrainPalette {
   rock: Pal;
@@ -209,8 +210,89 @@ export function paintedGroundTop(id: ThemeId, seed: number): HTMLCanvasElement {
         }
         return;
       }
-      // a fringe of moss hanging over the rock face
-      hangingStrands(ctx, 0, w, surface + 12, rng, p.moss.dark, 14, [4, 14], false);
+      // the moss top is lumpy: lit clumps along the crown, darker hollows lower down (wrapped, so
+      // the strip still tiles)
+      const lump = makeRng(seed + 17);
+      ctx.save();
+      ctx.clip(body);
+      for (let i = 0; i < 30; i++) {
+        const x = lump() * w;
+        const r = 2.4 + lump() * 3.2;
+        const y = top(x) + 1.2 + lump() * 4;
+        wrap(w, x, r + 1, (xx) => {
+          ctx.globalAlpha = 0.3 + lump() * 0.2;
+          ctx.fillStyle = p.moss.lit;
+          ctx.beginPath();
+          ctx.ellipse(xx, y, r, r * 0.55, 0, Math.PI, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      for (let i = 0; i < 18; i++) {
+        const x = lump() * w;
+        const r = 3 + lump() * 4;
+        const y = surface + 6 + lump() * 5;
+        wrap(w, x, r + 1, (xx) => {
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = p.moss.dark;
+          ctx.beginPath();
+          ctx.ellipse(xx, y, r, r * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+      // the moss hangs over the rock face in soft rounded tongues, each shaded beneath and lit on its
+      // left flank, with a few fine strands trailing from them
+      const hang = makeRng(seed + 31);
+      const tongueMid = mix(p.moss.base, p.moss.dark, 0.6);
+      const tongueDark = shade(p.moss.dark, -0.25);
+      for (let i = 0; i < 9; i++) {
+        const tx = (i + 0.2 + hang() * 0.6) * (w / 9);
+        const tw = 3 + hang() * 4;
+        const tl = 3 + hang() * 7;
+        const strand = hang() < 0.45 ? 5 + hang() * 11 : 0;
+        const lean = (hang() - 0.5) * 3;
+        const litEdge = hang() < 0.6 ? 0.22 + hang() * 0.2 : 0;
+        wrap(w, tx, tw + 4, (x) => {
+          const y0 = under(x) - 3;
+          const t = new Path2D();
+          t.moveTo(x - tw, y0);
+          t.bezierCurveTo(x - tw, y0 + tl * 0.7, x - tw * 0.4, y0 + tl, x, y0 + tl);
+          t.bezierCurveTo(x + tw * 0.5, y0 + tl, x + tw, y0 + tl * 0.6, x + tw, y0);
+          t.closePath();
+          ctx.fillStyle = tongueMid;
+          ctx.fill(t);
+          ctx.save();
+          ctx.clip(t);
+          ctx.fillStyle = tongueDark;
+          ctx.globalAlpha = 0.7;
+          ctx.beginPath();
+          ctx.ellipse(x + tw * 0.45, y0 + tl * 0.75, tw * 0.9, tl * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = litEdge;
+          ctx.strokeStyle = p.moss.lit;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - tw + 0.6, y0);
+          ctx.quadraticCurveTo(x - tw + 0.4, y0 + tl * 0.75, x - tw * 0.2, y0 + tl - 0.6);
+          ctx.stroke();
+          ctx.restore();
+          if (strand) {
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = tongueDark;
+            ctx.lineCap = 'round';
+            for (let k = 0; k < 4; k++) {
+              const u0 = k / 4;
+              const u1 = (k + 1) / 4;
+              ctx.lineWidth = 1.3 * (1 - u0) + 0.3;
+              ctx.beginPath();
+              ctx.moveTo(x + lean * u0 * u0, y0 + tl - 1 + strand * u0);
+              ctx.lineTo(x + lean * u1 * u1, y0 + tl - 1 + strand * u1);
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+        });
+      }
       // grass blades and tiny lights
       for (let i = 0; i < 10; i++) {
         const x = 6 + (i / 10) * (w - 12) + rng() * 6;
@@ -270,7 +352,7 @@ export function paintedPlatform(id: ThemeId, w: number, seed: number): HTMLCanva
   const p = PAINTED_TERRAIN[id]!;
   const pad = 6;
   const tex = noiseTexture(256, 8, 917, 5, 2);
-  return paintWorld(
+  return sprite(
     w + pad * 2,
     PLATFORM_H,
     (ctx) => {
@@ -339,6 +421,7 @@ export function paintedPlatform(id: ThemeId, w: number, seed: number): HTMLCanva
         glow(ctx, x, top - 2, 5, c, 0.6);
       }
     },
+    { ...FINISH.prop, ink: 0, ao: 0.12, grain: 0.06 },
     3,
   );
 }
@@ -348,7 +431,7 @@ export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HT
   const p = PAINTED_TERRAIN[id]!;
   const pad = 6;
   const tex = noiseTexture(256, 8, 919, 5, 1.5);
-  return paintWorld(
+  return sprite(
     w + pad * 2,
     h + pad * 2,
     (ctx: Ctx) => {
@@ -393,6 +476,7 @@ export function paintedRock(id: ThemeId, w: number, h: number, seed: number): HT
       rimLight(ctx, path, p.moss.rim, 3, 0.6, 0, w + pad * 2, 0, h + pad * 2);
       occlude(ctx, path, pad + h * 0.5, pad + h + 2, p.rock.dark, 0.7);
     },
+    { ...FINISH.prop, ink: 0, ao: 0.15, grain: 0.06 },
     3,
   );
 }
@@ -450,7 +534,7 @@ export function paintedOverhang(id: ThemeId, w: number, h: number, seed: number)
   const W = w + 24;
   const H = h + 70;
   const scale = Math.min(2, 1400 / Math.max(W, H));
-  return paintWorld(
+  return sprite(
     W,
     H,
     (ctx: Ctx) => {
@@ -518,6 +602,7 @@ export function paintedOverhang(id: ThemeId, w: number, h: number, seed: number)
       cap.closePath();
       paintShape(ctx, cap, { top: p.moss.lit, bottom: p.moss.dark, y0: 4, y1: 32, x0: 0, x1: W, rim: p.moss.rim, rimWidth: 2, rimAlpha: 0.7 });
     },
+    { ...FINISH.prop, ink: 0, ao: 0, grain: 0.06 },
     scale,
   );
 }
@@ -530,56 +615,108 @@ export function paintedOverhang(id: ThemeId, w: number, h: number, seed: number)
 export function paintedCrumble(id: ThemeId, w: number, seed: number, cracked: boolean): HTMLCanvasElement {
   const p = PAINTED_TERRAIN[id]!;
   const tex = noiseTexture(256, 8, 919, 5, 1.5);
-  return paintWorld(
+  return sprite(
     w + 8,
     30,
     (ctx: Ctx) => {
       const rng = makeRng(seed);
       const x0 = 4;
+      const x1 = x0 + w;
+      // the stone slab: a flat top, slightly bowed, its underside lumpy with hanging knuckles of rock
       const slab = new Path2D();
-      slab.moveTo(x0, 6);
-      slab.quadraticCurveTo(x0 + w / 2, 1, x0 + w, 6);
-      slab.lineTo(x0 + w - 3, 18);
-      // a lumpy underside with drips
-      for (let x = x0 + w - 6; x > x0 + 4; x -= 8) {
-        const drip = rng() < 0.35 ? 4 + rng() * (cracked ? 9 : 5) : 0;
-        slab.lineTo(x, 18 + drip);
-        slab.lineTo(x - 4, 18);
+      slab.moveTo(x0 + 1, 6);
+      slab.quadraticCurveTo(x0 + w / 2, 3.5, x1 - 1, 6);
+      slab.quadraticCurveTo(x1 + 0.5, 12, x1 - 3, 19);
+      for (let x = x1 - 6; x > x0 + 5; x -= 7 + rng() * 4) {
+        const drop = rng() < 0.4 ? 3 + rng() * (cracked ? 6 : 4) : rng() * 1.5;
+        slab.quadraticCurveTo(x + 2, 20 + drop, x - 2, 19 + drop * 0.3);
       }
-      slab.lineTo(x0 + 3, 18);
+      slab.quadraticCurveTo(x0 - 0.5, 14, x0 + 1, 6);
       slab.closePath();
-      paintShape(ctx, slab, {
-        top: p.moss.lit,
-        bottom: p.moss.dark,
-        y0: 1,
-        y1: 26,
-        tex,
-        texAlpha: 0.3,
-        texScale: 0.5,
-        rim: p.moss.rim,
-        rimWidth: 2,
-        rimAlpha: 0.7,
-      });
+      paintShape(ctx, slab, { top: p.rock.lit, bottom: p.rock.dark, y0: 5, y1: 24, x0, x1, tex, texAlpha: 0.45, texScale: 0.5, rim: p.rock.rim, rimWidth: 1.6, rimAlpha: 0.5 });
+      occlude(ctx, slab, 13, 24, p.rock.dark, 0.55);
+      // joints between the blocks it was laid from, each lit on its left lip
+      ctx.save();
+      ctx.clip(slab);
+      const joints = Math.max(1, Math.round(w / 40));
+      for (let k = 1; k <= joints; k++) {
+        const jx = x0 + (k / (joints + 1)) * w + (rng() - 0.5) * 8;
+        ctx.strokeStyle = shade(p.rock.dark, -0.2, 0.75);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(jx, 6);
+        ctx.lineTo(jx + (rng() - 0.5) * 3, 22);
+        ctx.stroke();
+        ctx.strokeStyle = shade(p.rock.rim, 0, 0.3);
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(jx - 1, 7);
+        ctx.lineTo(jx - 1, 18);
+        ctx.stroke();
+      }
+      // pits and speckle in the stone
+      for (let i = 0; i < w / 6; i++) {
+        const px = x0 + 3 + rng() * (w - 6);
+        const py = 9 + rng() * 10;
+        ctx.fillStyle = shade(p.rock.dark, 0, 0.45);
+        ctx.beginPath();
+        ctx.ellipse(px, py, 0.6 + rng() * 0.8, 0.4 + rng() * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      // the moss cap, lumpy, lit along its crown, with a few tufts
+      const cap = new Path2D();
+      cap.moveTo(x0 - 1, 7);
+      for (let x = x0 - 1; x <= x1 + 1; x += 3) cap.lineTo(x, 4 - Math.sin(x * 0.4) * 0.6 - rng() * 0.6 - Math.sin((Math.PI * (x - x0)) / w) * 1.2);
+      cap.lineTo(x1 + 1, 7.5);
+      for (let x = x1 + 1; x >= x0 - 1; x -= 3) cap.lineTo(x, 8.5 + Math.sin(x * 0.27) * 1.3 + rng() * 1.4);
+      cap.closePath();
+      paintShape(ctx, cap, { top: p.moss.lit, bottom: p.moss.dark, y0: 2, y1: 10, x0, x1, rim: p.moss.rim, rimWidth: 1.8, rimAlpha: 0.75 });
+      for (let i = 0; i < w / 18; i++) grassTuft(ctx, x0 + 4 + rng() * (w - 8), 4, 3 + rng() * 3, rng, p.moss.base, p.moss.lit);
       if (cracked) {
-        ctx.strokeStyle = mix(p.sparks[0], '#ffffff', 0.4);
-        ctx.lineWidth = 1.4;
+        // fissures splitting the slab, lit from within, and chips falling away beneath
         for (let i = 0; i < 3; i++) {
           let x = x0 + (w * (i + 0.5)) / 3 + (rng() - 0.5) * 10;
-          let y = 3;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          while (y < 18) {
-            x += (rng() - 0.5) * 8;
+          let y = 4;
+          const pts: [number, number][] = [[x, y]];
+          while (y < 20) {
+            x += (rng() - 0.5) * 7;
             y += 3 + rng() * 3;
-            ctx.lineTo(x, y);
+            pts.push([x, y]);
           }
-          ctx.stroke();
+          for (const [lw, c] of [
+            [3, shade(p.rock.dark, -0.3, 0.8)],
+            [1.2, mix(p.sparks[0], '#ffffff', 0.4)],
+          ] as const) {
+            ctx.strokeStyle = c;
+            ctx.lineWidth = lw;
+            ctx.beginPath();
+            pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+            ctx.stroke();
+          }
+        }
+        for (let i = 0; i < 4; i++) {
+          const cx = x0 + 6 + rng() * (w - 12);
+          const cy = 23 + rng() * 5;
+          const r = 0.9 + rng() * 1.2;
+          ctx.fillStyle = p.rock.base;
+          ctx.beginPath();
+          ctx.moveTo(cx - r, cy);
+          ctx.lineTo(cx, cy - r);
+          ctx.lineTo(cx + r, cy + r * 0.3);
+          ctx.lineTo(cx - r * 0.2, cy + r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = shade(p.rock.rim, 0, 0.5);
+          ctx.fillRect(cx - r * 0.5, cy - r * 0.6, r * 0.6, r * 0.4);
         }
       }
     },
-    2,
+    { ...FINISH.prop, ink: 0, ao: 0, grain: 0.06 },
+    3,
   );
 }
+
 
 /**
  * The volcano's walkable top, cel-shaded: a crust of pale ash in two flat tones with a lit lip and

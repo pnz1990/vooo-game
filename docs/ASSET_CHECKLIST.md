@@ -121,19 +121,20 @@ All at 6 px/unit (was 4) with the pickup finish: a crisp rim, a little core shad
 - [x] Cushion and spring (marshmallow): the spring repainted in cel (a bolted plate, inked candy coil, a cel pad); the cushion keeps its soft pillows with a pale rim and grain
 
 ## 8. Terrain (per world)
-- [ ] Ground top edge: meadow
-- [ ] Ground top edge: ridge (volcano)
-- [ ] Ground top edge: grove (cherry sky)
-- [ ] Ground top edge: factory
-- [ ] Ground top edge: jungle
-- [ ] Ground top edge: caverns
-- [ ] Ground top edge: marshmallow
-- [ ] Ground top edge: bay
-- [ ] Ground top edge: deep
-- [ ] Ground top edge: rift
-- [ ] Rock body shader (all worlds): anti-aliased stones and seams, richer strata
-- [ ] Platforms (wood, stone, blossom, basalt, steel), crumble blocks, movers
-- [ ] Conveyor belt, syrup, pits, lava, water surface
+Shared across every world, so each world's line below covers the same improvements in its palette.
+- [x] Ground top edge: meadow (moss lip with lit clumps along the crown, darker hollows, rounded moss tongues hanging over the face, shaded beneath and lit on their left flank, a few fine strands; still tiles seamlessly; grass blades fold along their midrib)
+- [x] Ground top edge: ridge (volcano) (ash crust kept; grass folds; the basalt under it gets the new rock brushwork)
+- [x] Ground top edge: grove (cherry sky) (moss tongues and clumps as in the meadow)
+- [x] Ground top edge: factory (steel lip kept; the brick body gets the new brushwork)
+- [x] Ground top edge: jungle (moss tongues and clumps)
+- [x] Ground top edge: caverns (floss-pink tongues and clumps)
+- [x] Ground top edge: marshmallow (snow crust kept; the cliffs get the new brushwork)
+- [x] Ground top edge: bay (sand lip with shells kept; the sediment gets the new brushwork)
+- [x] Ground top edge: deep (teal tongues and clumps)
+- [x] Ground top edge: rift (moss tongues and clumps)
+- [x] Rock body shader (all worlds): slanted brush strokes at two scales, warm where they lift and cool where they sink, fine grit, rare cel pebbles in the topsoil; bedded stones get speckle, a coloured ink edge and a lit lip; roots are bark brown (fixed: the old colour was given in sRGB to a linear shader, so roots came out pale cream) with a lit left flank, a shaded right flank and a shadow cast on the earth
+- [x] Platforms (wood, stone, blossom, basalt, steel), crumble blocks, movers: painted platforms, rocks and overhangs get a soft finish (rim, shade, grain, no ink); the crumble block repainted as a mossy stone slab with joints, pits, a lumpy moss cap and tufts, and lit fissures and falling chips when cracked (3 px/unit, was 2); movers repainted in cel: a cupped leaf with midrib, veins and a blossom, a cloud to ride (floss pink in the caverns, snow white on the mountains; it used to be a yellow hazard plank), a riveted iron raft on a glowing thruster, a hazard-yellow lift deck with rivets
+- [x] Conveyor belt, syrup, pits, lava, water surface: the belt with raised cleats and worn yellow marks and steel rollers end-on with hubs (4 px/unit, was 3); syrup as an amber cel pool with bubbles and gloss (its right end no longer runs off the canvas); lava gets cooled crust plates drifting on its surface with hot seams; the water surface at 2 px/unit (was 1) with a shadowed underside, a bright meniscus, foam on the crests and patches of caustic netting below. Pits kept (a dark chasm with a glow is right as is)
 
 ## 9. Decor (per world)
 - [ ] Meadow decor

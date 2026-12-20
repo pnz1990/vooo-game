@@ -75,6 +75,14 @@ const groups: Record<string, () => Item[]> = {
     ['cushion', CA.paintCushion(120)],
     ['spring', CA.paintSpring(false)],
     ['spring down', CA.paintSpring(true)],
+    ['mover leaf', T.paintMoverBody(THEMES.grove, 'leaf', 120)],
+    ['mover cloud caverns', T.paintMoverBody(THEMES.caverns, 'cloud', 120)],
+    ['mover cloud snow', T.paintMoverBody(THEMES.marshmallow, 'cloud', 120)],
+    ['mover raft', T.paintMoverBody(THEMES.factory, 'raft', 120)],
+    ['mover lift', T.paintMoverBody(THEMES.factory, 'hook', 120)],
+    ['mover basalt', T.paintMoverBody(THEMES.ridge, 'raft', 120)],
+    ['belt', T.paintBelt()],
+    ['syrup', T.paintSyrup(100)],
   ],
   sea: () => [
     ...faces.map((f): Item => [`crab ${f}`, SE.paintCrab(f)]),
@@ -200,6 +208,14 @@ const groups: Record<string, () => Item[]> = {
     ['cushion', CA.paintCushion(120)],
     ['spring', CA.paintSpring(false)],
     ['spring down', CA.paintSpring(true)],
+    ['mover leaf', T.paintMoverBody(THEMES.grove, 'leaf', 120)],
+    ['mover cloud caverns', T.paintMoverBody(THEMES.caverns, 'cloud', 120)],
+    ['mover cloud snow', T.paintMoverBody(THEMES.marshmallow, 'cloud', 120)],
+    ['mover raft', T.paintMoverBody(THEMES.factory, 'raft', 120)],
+    ['mover lift', T.paintMoverBody(THEMES.factory, 'hook', 120)],
+    ['mover basalt', T.paintMoverBody(THEMES.ridge, 'raft', 120)],
+    ['belt', T.paintBelt()],
+    ['syrup', T.paintSyrup(100)],
   ],
   concept: () => [
     ['stone lantern', C.paintStoneLantern(false)],
@@ -245,7 +261,8 @@ function themed(kind: string, id: string): Item[] {
       out.push(['top', TP.paintedGroundTop(id2, 3)]);
       out.push(['edge', TP.paintedEdge(id2, 1)]);
       out.push(['platform', TP.paintedPlatform(id2, 160, 3 as never)]);
-      out.push(['crumble', TP.paintedCrumble(id2, 120 as never)]);
+      out.push(['crumble', TP.paintedCrumble(id2, 120, 5, false)]);
+      out.push(['crumble cracked', TP.paintedCrumble(id2, 120, 5, true)]);
     } catch {
       out.push(['top', T.paintGroundTop(t, 3)]);
       out.push(['edge', T.paintEdge(t, 1)]);

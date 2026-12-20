@@ -155,6 +155,16 @@ void main() {
   float edge = exp(-depth * 0.28);
   col = mix(col, uCore, edge * 0.9);
   float glow = uGoo > 0.5 ? 0.35 : 0.7;
+  // (magma, not goo) cooled crust drifting on the surface: dark plates with hot seams between them
+  if (uGoo < 0.5 && depth < 18.0) {
+    float plate = noise(vec2(x * 0.055 - uTime * 0.22, depth * 0.14 + 3.0));
+    float near = smoothstep(18.0, 4.0, depth) * smoothstep(0.0, 2.5, depth);
+    float body = smoothstep(0.6, 0.66, plate) * near;
+    float seam = smoothstep(0.54, 0.6, plate) * (1.0 - smoothstep(0.6, 0.64, plate)) * near;
+    col = mix(col, uCrust * 0.5, body * 0.85);
+    col = mix(col, uCore, seam * 0.9);
+    edge *= 1.0 - body * 0.8;
+  }
   gl_FragColor = vec4(col * (1.0 + edge * glow), 1.0);
 }`;
 

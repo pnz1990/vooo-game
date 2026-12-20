@@ -1,6 +1,6 @@
 // Procedural terrain textures per theme: tileable ground bodies, grass/top strips, cliff edges,
 // boulders, floating platforms, conveyor belts, crumbling blocks, rafts and hooks.
-import { blob, cel, ellipsePath, glint, type Tones } from './cel';
+import { blob, cel, ellipsePath, glint, inkLine, type Tones } from './cel';
 import { FINISH, sprite } from './finish';
 import type { Theme } from '../themes';
 import {
@@ -516,31 +516,56 @@ export function paintPlatform(t: Theme, w: number, seed: number): HTMLCanvasElem
 
 /** Conveyor belt tile (scrolls). 64 x 22 units. */
 export function paintBelt(): HTMLCanvasElement {
+  // (tiles horizontally every 64 units: every mark repeats on a 16-unit pitch)
   return paintWorld(64, 22, (ctx, w, h) => {
-    ctx.fillStyle = linear(ctx, 0, 0, 0, h, [[0, '#3a3e4a'], [1, '#1a1c22']]);
-    ctx.fillRect(0, 0, w, h);
+    // the rubber belt: dark, with a lit top lip and cleats
+    ctx.fillStyle = linear(ctx, 0, 0, 0, 7, [[0, '#4a4e5c'], [1, '#262830']]);
+    ctx.fillRect(0, 0, w, 7);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(0, 0, w, 0.8);
     for (let x = 0; x < w; x += 16) {
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      // a raised cleat: lit face, shaded back, and a yellow paint mark worn at the edges
+      ctx.fillStyle = '#5a5e6c';
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + 8, 0);
-      ctx.lineTo(x + 4, 6);
+      ctx.moveTo(x + 1, 0.6);
+      ctx.lineTo(x + 7, 0.6);
+      ctx.lineTo(x + 5.5, 5);
+      ctx.lineTo(x + 2.5, 5);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#ffcf1f';
-      ctx.fillRect(x + 2, 1, 4, 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(x + 1.5, 0.8, 5, 0.8);
+      ctx.fillStyle = '#f0b828';
+      ctx.fillRect(x + 2.5, 1.6, 3, 1.5);
+      ctx.fillStyle = 'rgba(255,240,160,0.7)';
+      ctx.fillRect(x + 2.5, 1.6, 3, 0.5);
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(0, 6, w, 2);
-    // rollers
+    ctx.fillStyle = '#18161e';
+    ctx.fillRect(0, 6.2, w, 1.8);
+    // the frame behind the rollers
+    ctx.fillStyle = linear(ctx, 0, 8, 0, h, [[0, '#2e303a'], [1, '#18161e']]);
+    ctx.fillRect(0, 8, w, h - 8);
+    // rollers: brushed steel cylinders end-on, lit upper left, with a hub and a spoke
     for (let x = 8; x < w; x += 16) {
-      ellipse(ctx, x, 14, 5.6, 5.6);
-      fillOutline(ctx, radial(ctx, x - 2, 12, 0.5, 6, [[0, '#d0d8e4'], [1, '#5a6478']]), OUTLINE, 1.2);
-      ellipse(ctx, x, 14, 1.4, 1.4);
-      ctx.fillStyle = OUTLINE;
+      ctx.fillStyle = '#18161e';
+      ctx.beginPath();
+      ctx.arc(x, 14, 6.3, 0, Math.PI * 2);
       ctx.fill();
+      cel(ctx, ellipsePath(x, 14, 5.4, 5.4), x, 14, 5.4, { light: '#e0e6f0', mid: '#8a94a8', dark: '#4a5266', ink: '#22202e' }, { shadow: 0.4, light: 0.3, line: 0 });
+      ctx.strokeStyle = 'rgba(34,32,46,0.5)';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.arc(x, 14, 3.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#2e303a';
+      ctx.beginPath();
+      ctx.arc(x, 14, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c8ccd8';
+      ctx.fillRect(x - 0.3, 10.6, 0.6, 2.2);
+      glint(ctx, x - 2, 11.8, 1.2, 0.8, -0.6);
     }
-  }, 3);
+  }, 4);
 }
 
 export function paintCrumble(t: Theme, w: number, seed: number, cracked: boolean): HTMLCanvasElement {
@@ -585,7 +610,7 @@ export function paintCrumble(t: Theme, w: number, seed: number, cracked: boolean
 
 /** Moving platform visuals: leaf raft, stone raft or crane hook platform. */
 export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasElement {
-  return paintWorld(w + 12, 34, (ctx) => {
+  return sprite(w + 12, 34, (ctx) => {
     const x0 = 6;
     const top = 8;
     if (t.id === 'ridge' && style !== 'leaf') {
@@ -628,45 +653,108 @@ export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasEl
         }
         return;
       }
-      if (style === 'leaf') {
-      ctx.beginPath();
-      ctx.moveTo(x0 - 4, top + 4);
-      ctx.quadraticCurveTo(x0 + w * 0.5, top - 6, x0 + w + 6, top + 2);
-      ctx.quadraticCurveTo(x0 + w * 0.5, top + 22, x0 - 4, top + 4);
-      ctx.closePath();
-      fillOutline(ctx, linear(ctx, 0, top - 4, 0, top + 16, [[0, '#8ee07a'], [1, '#2a8a4a']]), OUTLINE, 1.8);
-      ctx.beginPath();
-      ctx.moveTo(x0, top + 4);
-      ctx.quadraticCurveTo(x0 + w * 0.5, top + 2, x0 + w + 2, top + 3);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.stroke();
-      for (let i = 1; i < 6; i++) {
-        const x = x0 + (w * i) / 6;
-        ctx.beginPath();
-        ctx.moveTo(x, top + 3.5);
-        ctx.lineTo(x + 6, top + 10);
-        ctx.stroke();
-      }
-      // glowing blossom on the leaf
-      ellipse(ctx, x0 + w * 0.8, top, 4, 3);
-      fillOutline(ctx, '#ffc2d8', OUTLINE, 1);
-    } else if (style === 'raft') {
-      roundRect(ctx, x0, top, w, 16, 6);
-      fillOutline(ctx, linear(ctx, 0, top, 0, top + 16, [[0, t.stone[0]], [1, t.stone[2]]]), OUTLINE, 1.8);
-      ctx.fillStyle = shade(t.stone[0], 0.3);
-      ctx.fillRect(x0 + 3, top + 1, w - 6, 2.4);
-      ctx.fillStyle = linear(ctx, 0, top + 10, 0, top + 18, [[0, 'rgba(255,120,30,0)'], [1, 'rgba(255,140,40,0.7)']]);
-      roundRect(ctx, x0, top + 8, w, 8, 6);
-      ctx.fill();
-    } else {
-      roundRect(ctx, x0, top, w, 14, 2);
-      fillOutline(ctx, linear(ctx, 0, top, 0, top + 14, [[0, '#ffd84a'], [1, '#c27a06']]), OUTLINE, 1.8);
+    if (style === 'leaf') {
+      // a broad leaf, cupped: lit along its upper face, a shaded underside, a midrib and veins, a
+      // curled tip, and a blossom resting on it
+      const LEAF: Tones = { light: '#b4ec8a', mid: '#5ab85a', dark: '#2a7a44', ink: '#123a24' };
+      const leaf = new Path2D();
+      leaf.moveTo(x0 - 4, top + 4);
+      leaf.bezierCurveTo(x0 + w * 0.2, top - 5, x0 + w * 0.75, top - 6, x0 + w + 6, top + 1);
+      leaf.quadraticCurveTo(x0 + w + 3, top + 4, x0 + w, top + 5);
+      leaf.bezierCurveTo(x0 + w * 0.7, top + 19, x0 + w * 0.25, top + 18, x0 - 4, top + 4);
+      leaf.closePath();
+      cel(ctx, leaf, x0 + w / 2, top + 4, w * 0.5, LEAF, { shadow: 0.35, light: 0.22, line: 1.6, texture: 0.25, seed: w });
       ctx.save();
-      roundRect(ctx, x0 + 2, top + 8, w - 4, 4, 1);
-      ctx.clip();
+      ctx.clip(leaf);
+      // the cupped underside in shade
+      ctx.fillStyle = 'rgba(18,58,36,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(x0 - 4, top + 5);
+      ctx.quadraticCurveTo(x0 + w * 0.5, top + 6, x0 + w + 4, top + 3);
+      ctx.lineTo(x0 + w + 4, top + 22);
+      ctx.lineTo(x0 - 4, top + 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      inkLine(ctx, [[x0 - 2, top + 4.2], [x0 + w * 0.5, top + 2.4], [x0 + w + 3, top + 2.2]], 'rgba(230,255,200,0.7)', 1.1);
+      for (let i = 1; i < 7; i++) {
+        const x = x0 + (w * i) / 7;
+        const y = top + 3.2 - Math.sin((i / 7) * Math.PI) * 1.4;
+        inkLine(ctx, [[x, y], [x + 3, y - 2.2], [x + 6.5, y - 3]], 'rgba(210,250,170,0.45)', 0.7);
+        inkLine(ctx, [[x, y + 0.6], [x + 3, y + 3.6], [x + 6, y + 6]], 'rgba(18,58,36,0.4)', 0.7);
+      }
+      // the blossom
+      const bx = x0 + w * 0.8;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+        const petal = ellipsePath(bx + Math.cos(a) * 2.4, top - 0.5 + Math.sin(a) * 1.6, 2.2, 1.5);
+        cel(ctx, petal, bx, top - 1, 3, { light: '#fff0f6', mid: '#ffc2d8', dark: '#e07aa4', ink: '#7a2a4a' }, { shadow: 0.3, light: 0.3, line: 0.8 });
+      }
+      glint(ctx, bx, top - 0.5, 1.1, 1, 0, '#ffe890');
+    } else if (style === 'cloud') {
+      // a small cloud to ride: puffs lit on their crowns, cool beneath
+      const CLOUD: Tones =
+        t.id === 'caverns'
+          ? { light: '#fff4fb', mid: '#f8c8e4', dark: '#c88ab8', ink: '#7a3a6a' }
+          : { light: '#ffffff', mid: '#e8eef8', dark: '#a8b8dc', ink: '#4a5a8a' };
+      const n = Math.max(3, Math.round(w / 16));
+      const puffs: [number, number, number][] = [];
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        puffs.push([x0 + u * w, top + 7 - Math.sin(u * Math.PI) * 3, 6 + Math.sin(u * Math.PI) * 3]);
+      }
+      const cloud = new Path2D();
+      for (const [cx, cy, r] of puffs) cloud.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2);
+      cloud.roundRect(x0 - 2, top + 5, w + 4, 9, 4.5);
+      // (the ink goes down first and the fill over it, so only the outer silhouette stays inked)
+      ctx.strokeStyle = CLOUD.ink;
+      ctx.lineWidth = 2.4;
+      ctx.stroke(cloud);
+      cel(ctx, cloud, x0 + w / 2, top + 6, w * 0.45, CLOUD, { shadow: 0.35, light: 0.3, line: 0 });
+      for (const [cx, cy, r] of puffs) glint(ctx, cx - r * 0.35, cy - r * 0.45, r * 0.35, r * 0.18, -0.3, 'rgba(255,255,255,0.8)');
+    } else if (style === 'raft') {
+      // a riveted iron pallet riding on a glowing thruster strip
+      const IRON: Tones = { light: '#b8bcc8', mid: '#7a7e8e', dark: '#4a4c5a', ink: '#22202e' };
+      const deck = new Path2D();
+      deck.roundRect(x0, top, w, 11, 3);
+      cel(ctx, deck, x0 + w / 2, top + 5, w * 0.4, IRON, { shadow: 0.35, light: 0.25, line: 1.6, texture: 0.4, seed: w });
+      ctx.fillStyle = 'rgba(34,32,46,0.6)';
+      ctx.fillRect(x0 + 2, top + 4.5, w - 4, 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x0 + 2, top + 5.5, w - 4, 0.6);
+      for (let x = x0 + 5; x < x0 + w - 3; x += 10) {
+        glint(ctx, x, top + 2.5, 0.9, 0.9, 0, '#e8ecf4');
+        glint(ctx, x, top + 8, 0.9, 0.9, 0, '#c8ccd8');
+      }
+      const jet = ctx.createLinearGradient(0, top + 11, 0, top + 20);
+      jet.addColorStop(0, 'rgba(255,200,90,0.95)');
+      jet.addColorStop(0.4, 'rgba(255,120,30,0.55)');
+      jet.addColorStop(1, 'rgba(255,90,20,0)');
+      ctx.fillStyle = jet;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 6, top + 11);
+      ctx.lineTo(x0 + w - 6, top + 11);
+      ctx.lineTo(x0 + w - 10, top + 20);
+      ctx.lineTo(x0 + 10, top + 20);
+      ctx.closePath();
+      ctx.fill();
+      const nozzle = new Path2D();
+      nozzle.roundRect(x0 + 5, top + 10, w - 10, 2.6, 1.2);
+      cel(ctx, nozzle, x0 + w / 2, top + 11, 6, { light: '#fff0b0', mid: '#ffb040', dark: '#c05a18', ink: '#5a2008' }, { shadow: 0.2, light: 0.4, line: 0.8 });
+    } else {
+      // a lift deck in hazard yellow steel: a lit top lip, rivets, a striped kick plate
+      const STEEL: Tones = { light: '#fff0a0', mid: '#f0b828', dark: '#a86a10', ink: '#3a2208' };
+      const deck = new Path2D();
+      deck.roundRect(x0, top, w, 14, 2.5);
+      cel(ctx, deck, x0 + w / 2, top + 6, w * 0.4, STEEL, { shadow: 0.3, light: 0.25, line: 1.6, texture: 0.3, seed: w });
+      ctx.save();
+      const plate = new Path2D();
+      plate.roundRect(x0 + 2, top + 8, w - 4, 4, 1);
+      ctx.clip(plate);
+      ctx.fillStyle = '#2a2430';
+      ctx.fillRect(x0, top + 8, w, 4);
       for (let x = -10; x < w + 10; x += 8) {
-        ctx.fillStyle = (x / 8) % 2 === 0 ? '#1d1a24' : '#ffcf1f';
+        ctx.fillStyle = '#ffcf1f';
         ctx.beginPath();
         ctx.moveTo(x0 + x, top + 12);
         ctx.lineTo(x0 + x + 4, top + 8);
@@ -675,10 +763,16 @@ export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasEl
         ctx.closePath();
         ctx.fill();
       }
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(x0, top + 8, w, 1);
       ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(x0 + 3, top + 1.2, w - 6, 0.9);
+      for (let x = x0 + 5; x < x0 + w - 3; x += 12) glint(ctx, x, top + 4.5, 0.9, 0.9, 0, '#fff8d0');
     }
-  }, 3);
+  }, FINISH.prop, 4);
 }
+
 
 export function paintChainLink(): HTMLCanvasElement {
   return sprite(8, 12, (ctx) => {
@@ -751,19 +845,42 @@ export function paintHook(): HTMLCanvasElement {
 }
 
 export function paintSyrup(w: number): HTMLCanvasElement {
-  return paintWorld(w + 10, 16, (ctx) => {
+  return sprite(w + 10, 16, (ctx) => {
+    // a sticky pool of syrup: amber, deeper at its heart, with a wet lit lip, bubbles and gloss
+    const SYRUP: Tones = { light: '#ffc04a', mid: '#e08a0b', dark: '#8a4806', ink: '#4a2004' };
+    const pool = new Path2D();
+    // (a lumpy surface of humps 10 wide, ending inside the canvas with rounded lips)
+    const n = Math.max(1, Math.round(w / 10));
+    const step = w / n;
+    pool.moveTo(3, 10.5);
+    pool.quadraticCurveTo(3.5, 7.2, 5.5, 7);
+    for (let i = 0; i < n; i++) pool.quadraticCurveTo(5.5 + step * (i + 0.5), 4 + (i % 2 ? 1 : -1), 5.5 + step * (i + 1), 7);
+    pool.quadraticCurveTo(w + 7.5, 7.2, w + 7, 10.5);
+    pool.quadraticCurveTo(w / 2 + 5, 16, 3, 10.5);
+    pool.closePath();
+    cel(ctx, pool, w / 2 + 5, 9, Math.max(8, w * 0.3), SYRUP, { shadow: 0.4, light: 0.15, line: 1.3 });
+    ctx.save();
+    ctx.clip(pool);
+    ctx.fillStyle = 'rgba(120,50,4,0.35)';
     ctx.beginPath();
-    ctx.moveTo(4, 10);
-    for (let x = 0; x <= w; x += 10) ctx.quadraticCurveTo(5 + x + 5, 4 + (x % 20 ? 1 : -1), 5 + x + 10, 7);
-    ctx.lineTo(w + 6, 12);
-    ctx.quadraticCurveTo(w / 2 + 5, 16, 4, 12);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 4, 0, 14, [[0, '#ffc85a'], [0.5, '#e08a0b'], [1, '#9a5206']]), OUTLINE, 1.4);
-    ctx.globalAlpha = 0.7;
-    gloss(ctx, w * 0.3, 7, w * 0.15, 1.4, 0, 0.9);
-    gloss(ctx, w * 0.75, 7.5, w * 0.08, 1.1, 0, 0.8);
-    ctx.globalAlpha = 1;
-  }, 3);
+    ctx.ellipse(w / 2 + 5, 12, w * 0.4, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    const rng = makeRng(w);
+    for (let i = 0; i < Math.max(2, w / 18); i++) {
+      const bx = 8 + rng() * (w - 6);
+      const by = 8.5 + rng() * 3;
+      const r = 0.7 + rng() * 1;
+      ctx.strokeStyle = 'rgba(255,230,160,0.8)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.stroke();
+      glint(ctx, bx - r * 0.35, by - r * 0.35, r * 0.3, r * 0.25, 0, '#fff8e0');
+    }
+    glint(ctx, w * 0.3, 7.2, w * 0.13, 1.1, 0, 'rgba(255,255,240,0.85)');
+    glint(ctx, w * 0.75, 7.6, w * 0.07, 0.9, 0, 'rgba(255,255,240,0.75)');
+  }, FINISH.pickup, 4);
 }
 
 /** Dark machinery pit for the factory gaps. */

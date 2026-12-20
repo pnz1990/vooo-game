@@ -551,32 +551,84 @@ export const SURFACE_SKY = 'rgba(214,250,246,0.9)';
 /** The water surface: a bright rippling line with the air above it filled in the sky colour and a
  *  glow falling away below. Canvas 512 x 80, the surface at y = 24; tiles seamlessly. */
 export function paintSurface(): HTMLCanvasElement {
+  // (tiles every 512 units: every wave and ripple has a whole number of periods across)
   return paintWorld(512, 80, (ctx) => {
+    const TAU = Math.PI * 2;
     const wave = (x: number) => 24 + Math.sin((x / 512) * Math.PI * 8) * 4 + Math.sin((x / 512) * Math.PI * 14 + 1) * 2.5;
+    const along = (f: (x: number) => number) => {
+      ctx.beginPath();
+      for (let x = 0; x <= 512; x += 2) (x ? ctx.lineTo(x, f(x)) : ctx.moveTo(x, f(x)));
+    };
     // the air above the waves, matching the sky plane that continues upward
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    for (let x = 0; x <= 512; x += 4) ctx.lineTo(x, wave(x));
+    for (let x = 0; x <= 512; x += 2) ctx.lineTo(x, wave(x));
     ctx.lineTo(512, 0);
     ctx.closePath();
     ctx.fillStyle = SURFACE_SKY;
     ctx.fill();
-    // a glow falling away below the surface
+    // light pouring in below the surface, falling away
+    const under = new Path2D();
+    for (let x = 0; x <= 512; x += 2) (x ? under.lineTo(x, wave(x)) : under.moveTo(x, wave(x)));
+    under.lineTo(512, 80);
+    under.lineTo(0, 80);
+    under.closePath();
     ctx.fillStyle = linear(ctx, 0, 20, 0, 80, [[0, 'rgba(210,255,250,0.5)'], [1, 'rgba(210,255,250,0)']]);
-    ctx.beginPath();
-    for (let x = 0; x <= 512; x += 4) (x ? ctx.lineTo(x, wave(x)) : ctx.moveTo(x, wave(x)));
-    ctx.lineTo(512, 80);
-    ctx.lineTo(0, 80);
-    ctx.closePath();
-    ctx.fill();
-    // the bright line of the surface itself
-    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let x = 0; x <= 512; x += 4) (x ? ctx.lineTo(x, wave(x)) : ctx.moveTo(x, wave(x)));
+    ctx.fill(under);
+    // caustic netting just under the surface: two families of ripples crossing into lens-shaped
+    // cells of light, fading with depth
+    ctx.save();
+    ctx.clip(under);
+    ctx.lineCap = 'round';
+    // (drawn in short pieces whose strength swells and fades along the surface, so the netting
+    // breaks up into patches instead of reading as a regular mesh)
+    ctx.strokeStyle = '#eafffa';
+    for (let k = 0; k < 3; k++) {
+      const depth = 7 + k * 9;
+      const f = 10 + k * 5;
+      ctx.lineWidth = 1 - k * 0.2;
+      const fs = [
+        (x: number) => wave(x) + depth + Math.sin((x / 512) * TAU * f + k * 1.7) * 2.4,
+        (x: number) => wave(x) + depth + 2.4 - Math.sin((x / 512) * TAU * f + k * 1.7 + 0.6) * 2.4,
+      ];
+      for (const fy of fs) {
+        for (let x = 0; x < 512; x += 2) {
+          const m = Math.sin((x / 512) * TAU * (5 + k) + k * 2.3) * 0.5 + Math.sin((x / 512) * TAU * (11 + k * 2)) * 0.5;
+          const a = 0.32 * (1 - k / 3.5) * Math.max(0, m) ** 1.5;
+          if (a < 0.02) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.moveTo(x, fy(x));
+          ctx.lineTo(x + 2, fy(x + 2));
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    // the thickness of the surface seen from below: a teal shadow under the bright meniscus
+    ctx.strokeStyle = 'rgba(30,130,150,0.5)';
+    ctx.lineWidth = 3.2;
+    along((x) => wave(x) + 2.6);
     ctx.stroke();
-  }, 1);
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2.4;
+    along(wave);
+    ctx.stroke();
+    // foam catching the sun along the crests (where the wave is highest)
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.2;
+    for (let x = 0; x < 512; x += 2) {
+      const crest = wave(x) < 21;
+      if (!crest) continue;
+      ctx.beginPath();
+      ctx.moveTo(x, wave(x) - 1.6);
+      ctx.lineTo(x + 2, wave(x + 2) - 1.6);
+      ctx.stroke();
+    }
+  }, 2);
 }
+
 
 /** The open air above the sea: pale and luminous, brightest up high. Canvas 4 x 256. */
 export function paintSurfaceSky(): HTMLCanvasElement {

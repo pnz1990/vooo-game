@@ -39,3 +39,26 @@ run were noise: re-runs gave 0.5 ms and 0.3 ms.
 | L8 | 560 | 299 | 72.3 | 75 | 19651 | 0.1 | 0.3 | 206.6 |
 | L9 | 831 | 333 | 114.4 | 76 | 47779 | 0.2 | 0.7 | 161.9 |
 | L10 | 451 | 344 | 62.2 | 57 | 71795 | 0.2 | 1.4 | 165.6 |
+
+## After sections 7 and 8 (features, concept props, terrain)
+
+Measured the same way on the working tree after the section 8 terrain pass. Draws, triangles, texture
+count and frame time (which includes the rock shader's extra brushwork, pebbles and roots) are
+unchanged within noise; two levels use two fewer textures because gates of one kind and size now share
+one painting. Load rose 100 to 400 ms on some levels against the section 6 table (still far below the
+original baseline) because features and terrain sprites now take the finish pass. To keep it down, the
+undersides of floating land skip the finish, and gates and the deep walls skip its ink step. L9's load
+is the middle of three runs (3603 ms outlier, 790, 1096).
+
+| Level | load ms | textures (GL) | texMB | draws | tris | cpu median ms | cpu p95 ms | frame ms (SW) |
+|---|---|---|---|---|---|---|---|---|
+| L1 | 892 | 195 | 116.5 | 76 | 20688 | 0.3 | 1.9 | 161.7 |
+| L2 | 711 | 218 | 68.8 | 58 | 83327 | 0.4 | 1.7 | 152.4 |
+| L3 | 1056 | 236 | 103.2 | 58 | 2443 | 0.3 | 0.6 | 153.1 |
+| L4 | 1159 | 266 | 114.5 | 66 | 2188 | 0.2 | 1.2 | 145.3 |
+| L5 | 1618 | 293 | 99.7 | 70 | 1791 | 0.3 | 2.1 | 171.9 |
+| L6 | 686 | 321 | 73.2 | 68 | 6957 | 0.2 | 0.9 | 158.9 |
+| L7 | 743 | 280 | 53.7 | 63 | 4857 | 0.2 | 0.3 | 157.5 |
+| L8 | 671 | 299 | 74.1 | 75 | 19651 | 0.1 | 1.2 | 215.3 |
+| L9 | 943 | 333 | 105.6 | 76 | 47779 | 0.1 | 0.2 | 163 |
+| L10 | 515 | 344 | 62.4 | 57 | 71795 | 0.1 | 1.2 | 168 |

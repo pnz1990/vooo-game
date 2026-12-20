@@ -281,7 +281,7 @@ export function paintStoneGate(w: number, h: number, volcanic = false): HTMLCanv
       '#3a7a3a',
       2,
     );
-  }, FINISH.prop, 4);
+  }, { ...FINISH.prop, ink: 0 }, 4);
 }
 
 /** A bounce mushroom: a broad spotted cap on a pale stalk. Canvas (w + 16) x 56, cap top at y = 8, ground at 54. */
@@ -770,7 +770,7 @@ export function paintFloorVent(): HTMLCanvasElement {
 
 /** A steel roller shutter between two riveted posts, a hazard band along its foot. Canvas (w + 12) x (h + 12), base at h + 10. */
 export function steelShutter(w: number, h: number): HTMLCanvasElement {
-  return paintWorld(w + 12, h + 12, (ctx) => {
+  return sprite(w + 12, h + 12, (ctx) => {
     const x0 = 6;
     const y0 = 2;
     const base = h + 10;
@@ -808,7 +808,7 @@ export function steelShutter(w: number, h: number): HTMLCanvasElement {
     ctx.strokeStyle = 'rgba(20,16,16,0.85)';
     ctx.lineWidth = 2;
     ctx.strokeRect(x0 + 4, y0 + 6, w - 8, base - y0 - 6);
-  });
+  }, { ...FINISH.prop, ink: 0 }, 4);
 }
 
 /**
@@ -1314,7 +1314,7 @@ export function paintEyePost(h: number): HTMLCanvasElement {
       [33, h],
     ]);
     cel(ctx, foot, 18, h - 7, 16, STONE, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.5, seed: 43 });
-  }, FINISH.prop, 4);
+  }, { ...FINISH.prop, ink: 0 }, 4);
 }
 
 /** A silver note: a bright eighth note in polished silver, with a pale blue sheen. 64 x 80. */
@@ -1472,7 +1472,7 @@ export function paintDeepRock(w: number, h: number, seed: number): HTMLCanvasEle
       ctx.stroke();
       glint(ctx, x - s * 0.35, y - s * 0.6, 1.2, 1.6, 0);
     }
-  }, { ...FINISH.prop, ao: 0, rim: 0.3 }, 3);
+  }, { ...FINISH.prop, ink: 0, ao: 0, rim: 0.3 }, 3);
 }
 
 /** The glowing rim of a wall of the deep, for an additive sprite over paintDeepRock. */
