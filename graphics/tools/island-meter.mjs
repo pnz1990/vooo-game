@@ -17,8 +17,8 @@ await withViewer(async(page,start)=>{
    const meta=await page.evaluate(({name,settings})=>{
       const {run,g}=island,number=Number(name.slice(5))
       if(name!=='home'&&!run.book.named.has(name))throw Error(name)
-      const flags=['awake','shield','melodica','sprout','valve','wind3']
-      for(const f of flags.slice(0,number===5?6:number+1)){
+      const flags=['awake','shield','melodica','sprout','valve','wind3','wind4','moon','wind5','sun','garden']
+      for(const f of flags.slice(0,number>=6?flags.length:number===5?6:number||0)){
          run.journal.flags.add(f)
          run.trail.opened.set(f,-8)
       }

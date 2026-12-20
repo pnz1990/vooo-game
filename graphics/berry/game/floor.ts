@@ -8,7 +8,7 @@ import type { Solids } from '../../src/world/solids'
 import { heightAt,holds,type Directory } from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-export interface Stop extends Obstacle {when?:()=>boolean}
+export interface Stop extends Obstacle {when?:()=>boolean;smallProp?:boolean}
 const noStops:Stop[]=[]
 
 // The drawing, movement and feet use the same terrain function. A shelf
@@ -18,13 +18,14 @@ export class Floor {
   private direction=new V()
   progress?:()=>number
   thornsClosed?:()=>boolean
+  gardenClosed?:()=>boolean
   readonly contact?:Contact
   constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
     if(rock)this.contact=new Contact(rock)
     for(const s of scenery)if(!rock||!s.meshed)this.add(s)
     for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
        const {x,y,z}=p.at
-       this.add({x,z,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
+       this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
     }
   }
   add(o:Stop){
@@ -98,13 +99,17 @@ export class Floor {
      const progress=this.progress?.()??3
      const grove=progress>=3?smooth(73.467,82.914,u):0
      const north=progress===0?42.94:progress===1?70.29:this.thornsClosed?.()?85.485:
-        progress>=4?131.72:84.698+29.47*grove
+        progress>=5?159.748:progress>=4?131.72:84.698+29.47*grove
      v=clamp(v,Math.min(z,-north),1.88)
      if(u>39.7&&progress>=2)v=Math.min(v,Math.max(z,-49))
+     if(progress>=5&&u< -3.21&&z< -119.73){
+        v=Math.min(v,Math.max(z,this.gardenClosed?.()?-136.46:-129.483))
+     }
      const n=-v
-     const bank=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
+     const coast=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
+     const bank=progress>=5?mix(coast,-18.361,smooth(113.314,122.68,n)):coast
      const edge=progress>=2&&n>=49?90.41+(progress>=3?16.72*smooth(77.1,90.43,n):0):pathAt(n).x+8.6+3.27*smooth(38,47,n)
-     u=clamp(u,bank,Math.max(x,edge))
+     u=clamp(u,Math.min(x,bank),Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.
      const step=.121
      const fx=Math.sign(u-x),fz=Math.sign(v-z)
@@ -128,6 +133,7 @@ export class Floor {
         for(const o of this.grid.get(key(x,z))||noStops){
            // A low rail can briefly touch the bottom of the picture. Avoid
            // pushing the lens through the hero every time a post goes by.
+           if(o.smallProp)continue
            if(o.top-o.bottom<1.74&&y>o.top-.22)continue
            if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.48,step-.174)

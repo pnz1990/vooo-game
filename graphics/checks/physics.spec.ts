@@ -13,6 +13,7 @@ import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
 import { Journal } from '../berry/game/journal'
+import {divide,dell} from '../berry/stage/highlands'
 import {strand,crestRoad,crossN,sill} from '../berry/stage/cascade'
 import {limbs,woodland} from '../berry/stage/canopy'
 import { Run,tick,range } from '../berry/game/run'
@@ -337,4 +338,143 @@ it.each(['wind3','down3'])('the two-way flower at the waterfall keeps clear of t
       expect(h.grounded).toBe(true)
       expect(r.near?.id).toBe(o.returnOf?'wind3':'down3')
    }
+})
+
+const afterFalls=[...afterCanopy,'valve','wind3']
+it.each([true,false])('allows either seal order, saves partial progress and reaches lantern six (moon first %s)',moonFirst=>{
+   const {r,j,book,h,walk,wait,next,reload}=journey(5,afterFalls)
+   expect(book.items.filter(p=>p.area===5&&p.kind==='gem')).toHaveLength(28)
+   expect(book.foes.filter(f=>f.area===5)).toHaveLength(2)
+   const along=(...stations:number[])=>stations.forEach(s=>walk(divide.at(s)))
+   const low=(...stations:number[])=>stations.forEach(s=>walk(dell.at(s)))
+   along(2.1,4.73)
+   walk(divide.at(6.336),[],.08)
+   walk(divide.at(10.37),[0,34])
+   along(12,15,18,21,23)
+   walk('wind4',[],.92)
+   wait(2.83)
+   expect(h.p.distanceTo(book.get('back4').at)).toBeLessThan(.023)
+   for(let i=0;i<3;i++)expect(j.inventory.has('windGem'+i)).toBe(true)
+   along(36,39,42,45,47)
+   const sky=()=>{
+      walk('wind5',[],.92)
+      wait(2.2)
+      walk('sun')
+      walk(place(-3,153))
+      expect(j.flags.has('sun')).toBe(true)
+      expect(j.inventory.has('seed3')).toBe(true)
+      walk('down5',[],.89)
+      wait(.2)
+      expect(r.near?.id).toBe('down5')
+      next({interact:true})
+      wait(2.3)
+      expect(h.p.distanceTo(book.get('wind5').at)).toBeLessThan(.021)
+   }
+   const bowl=()=>{
+      low(0,2,4,6)
+      walk('moon')
+      expect(j.flags.has('moon')).toBe(true)
+   }
+   if(moonFirst)bowl()
+   else sky()
+   r.mark(book.get('light6'))
+   const saved=reload()
+   expect(saved.journal.completed).toBe(5)
+   expect(saved.floor.gardenClosed?.()).toBe(true)
+   expect(saved.journal.flags.has(moonFirst?'moon':'sun')).toBe(true)
+   if(moonFirst){
+      low(6.3,4,2,0)
+      sky()
+      along(48,51,54,57)
+   }else{
+      bowl()
+      low(10,12,13,14,15.6)
+   }
+   expect(j.flags.has('garden')).toBe(true)
+   along(60,63,66,69.42)
+   wait(.45)
+   expect(r.coins).toBeGreaterThanOrEqual(24)
+   expect(r.falls).toBe(0)
+   expect(j.hearts).toBe(3)
+   expect(reload().journal.checkpoint).toBe('light6')
+})
+
+it.each([6.247,9.851,23.468,34.39])('recovers on the take-off bank after walking off ridge station %f',s=>{
+   const {h,r,j,next}=journey(5,afterFalls)
+   const forward=s===6.247||s===23.468
+   const start=divide.at(s,s>20?1.74:.441)
+   h.set(place(start.x,-start.z))
+   const end=divide.at(s+(forward?5:-5),s>20?2.451:.421)
+   for(let i=0;i<210&&!r.falls;i++){
+      const d=range(h.p,end)
+      next({east:(end.x-h.p.x)/d,north:(h.p.z-end.z)/d})
+   }
+   expect(r.falls).toBe(1)
+   expect(j.hearts).toBe(2)
+   const station=divide.near(h.p.x,-h.p.z).station
+   expect(forward?station<s:station>s).toBe(true)
+   expect(r.floor.contact!.penetration(h.p)).toBeLessThan(.002)
+   expect(h.grounded).toBe(true)
+})
+
+it.each(['wind4','back4','wind5','down5'])('approaches %s from the whole interaction circle and lands upright',id=>{
+   const {h,r,book,next,wait,reload}=journey(5,[...afterFalls,'wind4','wind5'])
+   const item=book.get(id)
+   for(let i=0;i<16;i++){
+      const a=i*Math.PI/8
+      const v=item.at.clone().add(new V(Math.cos(a),0,Math.sin(a)).multiplyScalar(item.returnOf?1.146:.858))
+      v.y=r.floor.surface(v.x,v.z,item.at.y+.291)
+      expect(Math.abs(v.y-item.at.y)).toBeLessThan(.481)
+      h.set(v)
+      next({interact:true})
+      expect(r.trail.ride?.id).toBe(id)
+      while(r.trail.ride){
+         next()
+         expect(h.p.distanceTo(h.last)).toBeLessThan(.17)
+      }
+      wait(.42)
+      expect(h.p.distanceTo(item.target!)).toBeLessThan(.03)
+      expect(h.grounded).toBe(true)
+   }
+   reload()
+})
+
+it.each(['sun','moon'])('the locked garden leaves hold against walking and jumping with only %s',seal=>{
+   const {r,h,j,book,next}=journey(5,[...afterFalls,'wind4',seal])
+   const door=book.get('garden').at
+   const v=divide.at(64.28)
+   h.set(place(v.x,-v.z))
+   for(let k=0;k<319;k++){
+      next({north:-1,dash:true,jump:k===16||k===52,hold:true})
+      expect(h.p.z).toBeLessThan(door.z-.29)
+      expect(r.floor.contact!.penetration(h.p)).toBeLessThan(.005)
+   }
+   expect(j.completed).toBe(5)
+   expect(j.flags.has('garden')).toBe(false)
+})
+
+it('retraces the wind gap and short jump without losing the sixth lantern',()=>{
+   const {r,h,walk,next,wait,reload,book}=journey(6,[...afterFalls,'wind4','wind5','moon','sun','garden'])
+   for(const s of [69,66,63,60,57,54,51,48,45,42,39,36])walk(divide.at(s))
+   walk('back4',[],.64)
+   wait(.24)
+   expect(r.near?.id).toBe('back4')
+   next({interact:true})
+   wait(3.19)
+   expect(h.p.distanceTo(book.get('back4').target!)).toBeLessThan(.023)
+   for(const s of [21,18,15,12])walk(divide.at(s))
+   walk(divide.at(9.821),[],.07)
+   walk(divide.at(5.732),[0,33])
+   walk(divide.at(3))
+   walk(divide.at(.5))
+   wait(.24)
+   expect(r.falls).toBe(0)
+   expect(reload().journal.completed).toBe(6)
+})
+
+it('does not award uncollected gems simply for continuing at the garden',()=>{
+   const {r,j,wait}=journey(6,[...afterFalls,'wind4','wind5','moon','sun','garden'])
+   wait(1.1)
+   expect(r.coins).toBe(0)
+   expect(j.inventory.size).toBe(0)
 })

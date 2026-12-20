@@ -2,6 +2,8 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import {atWind,windSteer} from '../game/highland'
+import {divide} from '../stage/highlands'
 import {atFalls,onShelf} from '../game/waterfall'
 import {strand,crestRoad} from '../stage/cascade'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
@@ -36,7 +38,7 @@ export class Chase {
      this.heading=opening?1.083:wrap(Math.PI-h.yaw)
      this.bearing=this.heading
      this.aim.copy(h.p).y+=.941
-     this.slope=this.pitch=.261
+     this.slope=this.pitch=this.run.journal.completed>=5&&atWind(h.p)&&h.p.x>41.76?.049:.261
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
@@ -66,7 +68,18 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(this.run.journal.completed>=4&&atFalls(p)){
+     if(this.run.journal.completed>=5&&atWind(p)){
+        if(this.run.trail.ride)return
+        const s=divide.near(p.x,n).station
+        const pitch=s<14.3?.258-.126*smooth(8.32,11.41,s):.251
+        this.pitch=damp(this.pitch,pitch,2.739,dt)
+        const target=windSteer(this.run)
+        if(!target||target.distanceToSquared(p)<.254)return
+        const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+        const bend=this.run.journal.flags.has('garden')&&p.x< -3.67&&p.x> -7.17&&n>139.3&&n<143.23&&d<0
+        const speed=bend?3.41:1.923
+        if(Math.abs(d)<(bend?2.24:1.164))this.heading+=clamp(d*4.89,-speed,speed)*dt
+     }else if(this.run.journal.completed>=4&&atFalls(p)){
         if(this.run.trail.ride)return
         if(p.y<9.3&&this.run.trail.opened.has('valve')&&this.run.t-this.run.trail.opened.get('valve')!<6.11){
            this.pitch=damp(this.pitch,.18,1.69,dt)
@@ -133,6 +146,11 @@ export class Chase {
     const liftView=run.trail.ride
     const rising=liftView&&liftView.id==='wind3'&&this.focus
     let widen=0
+    if(liftView&&(liftView.id==='wind4'||liftView.id==='back4')&&this.focus){
+       const f=clamp(liftView.age/liftView.span)
+       this.pitch=mix(.169,.263,smooth(.192,.834,f))
+       widen=1.321*Math.sin(f*Math.PI)
+    }
     if(rising){
        const f=clamp(liftView.age/liftView.span)
        const bearing=mix(-.241,.824,smooth(.163,.94,f))
@@ -151,7 +169,13 @@ export class Chase {
     const atWater=run.journal.completed>=2&&n>55&&n<81?
        1-smooth(2.49,5.36,Math.min(Math.abs(p.x-54.17),Math.abs(p.x-67.49))):0
     const river=n>121&&n<130&&p.y>19?(1-smooth(2.79,5.62,Math.abs(p.x-55.624)))*.318:0
-    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river):slope
+    let saddle=0
+    if(run.journal.completed>=5&&atWind(p)&&!liftView){
+       const s=divide.near(p.x,n).station
+       saddle=smooth(1.69,5.67,s)*smooth(10.7,7.47,s)*.173+
+          smooth(17.956,22.707,s)*smooth(26.635,24.432,s)*.491
+    }
+    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river,saddle):slope
     this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing
     const d=clamp(h.pace/5.4)

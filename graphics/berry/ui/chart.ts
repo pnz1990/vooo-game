@@ -120,7 +120,28 @@ function compass(c:Ink){
  c.restore()
 }
 
-export function drawChart(canvas:HTMLCanvasElement){
+function seal(c:Ink,x:number,n:number,sun:boolean,lit:boolean){
+   c.save()
+   c.translate(mapX(x),mapY(n))
+   const colour=sun?'#ffb441':'#98e6ff'
+   patch(c,1,2,14,14,'#11243088')
+   patch(c,0,0,13,13,lit?gold:carbon)
+   patch(c,0,0,11.2,11.2,lit?colour:'#1b4451')
+   const ink=lit?carbon:colour
+   if(sun){
+      for(let k=0;k<8;k++){
+         c.rotate(TAU/8)
+         patch(c,0,7.13,1.17,2.041,ink)
+      }
+      patch(c,0,0,4.5,4.5,ink)
+   }else{
+      patch(c,0,0,8.16,8.16,ink)
+      patch(c,3.71,-2.82,6.89,6.89,lit?colour:'#1b4451')
+   }
+   c.restore()
+}
+
+export function drawChart(canvas:HTMLCanvasElement,seals=0){
  canvas.width=canvas.height=930
  const c=canvas.getContext('2d')!
  c.lineCap=c.lineJoin='round'
@@ -142,6 +163,10 @@ export function drawChart(canvas:HTMLCanvasElement){
  path(c,main,'#b2804b',7.2)
  path(c,main,'#ffda87',4.77)
  for(const a of areas)for(const line of a.branches)path(c,line,gold,3.17,[3,6.8])
+ if(seals){
+    seal(c,-.722,152.771,true,!!(seals&2))
+    seal(c,1.037,139.183,false,!!(seals&4))
+ }
  compass(c)
  // A compass, inked place names and seven wax seals. The player's cursor
  // is a separate element so the chart only needs to be painted once.

@@ -12,6 +12,8 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import {mill} from '../stage/mill'
+import {uplands} from '../stage/uplands'
 import {shore} from '../stage/shore'
 import {glade} from '../stage/woodland'
 import {greatBoughs} from '../stage/boughs'
@@ -28,6 +30,7 @@ import { Sparks } from './sparks'
 import { Pods } from '../actors/pod'
 import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
 import {echoTablet,singingVines} from './echoStone'
+import {gardenDoor,seal} from './seals'
 import {flowerWind,windSeal} from './air'
 import { poppy } from './poppy'
 import { Bites } from '../actors/fruit'
@@ -98,6 +101,7 @@ export class Garden {
  sparks:Sparks
  fire:Fire
  windows:()=>void
+ rotor:T.Group
  wind:(t:number)=>void
  pods:Pods
  buckler:T.Mesh
@@ -110,12 +114,18 @@ export class Garden {
    const crops=strawberryRows(u)
    g.visibility.register(crops)
    const falls=shore(u,meadows)
-   g.visibility.register(falls)
+   const hills=uplands(u,meadows)
+   const sails=mill(u)
+   g.visibility.register(falls,hills)
+   cliffs.add(hills,sails.group)
    cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
-   g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-142),new V(111,48,6)))
+   g.solids.cliffs(g.terraces,new T.Box3(new V(-24,-1,-166),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
+   this.rotor=sails.rotor
+   sails.group.add(this.rotor)
+   g.shades.register(this.rotor,2)
    g.solids.add(g.bough,m=>m.name==='Twisted branchwood')
    g.solids.add(g.inn,m=>m.name!=='Hanging gardens')
    g.solids.add(g.way,m=>m.name==='Hewn rails and lashings')
@@ -138,6 +148,7 @@ export class Garden {
       if(o.angle!==undefined)prop.rotation.y=o.angle
       prop.position.copy(o.at)
       this.root.add(prop)
+      if(o.id==='garden')g.solids.add(prop,m=>m.name==='Garden masonry')
       this.props.set(o,prop)
    }
    this.wind=flowerWind(u,run,this.root)
@@ -153,8 +164,8 @@ export class Garden {
        case 'chest':return chest(u)
        case 'brazier':return brazier(u)
        case 'web':return web(u)
-       case 'gate':return portcullis(u)
-       case 'switch':return pressurePlate(u)
+       case 'gate':return o.id==='garden'?gardenDoor(u,this.run):portcullis(u)
+       case 'switch':return o.id==='moon'||o.id==='sun'?seal(u,o.id):pressurePlate(u)
        case 'updraft':return o.returnOf?windSeal(u):poppy(u,o.id==='wind3')
        case 'brambles':return singingVines(u)
        case 'tablet':return echoTablet(u)
@@ -166,6 +177,7 @@ export class Garden {
  render(t:number){
    this.windows()
    this.wind(t)
+   this.rotor.rotation.z=.81+t*.412+.052*Math.sin(t*.761)
    this.fire.animate(t)
    this.sparks.draw(t,this.g.camera)
    const eye=this.g.camera.position
@@ -209,13 +221,31 @@ export class Garden {
          prop.scale.setScalar(Math.max(.001,1-smooth(0,.293,age)))
       }
       if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
+      if(o.kind==='switch'&&prop.userData.wake)prop.userData.wake(t,eye,open?age:0)
+      if(o.id==='garden'){
+         prop.userData.move(t,open?smooth(.099,.869,run.t-run.trail.gateTime):0)
+         continue
+      }
       if(o.kind==='gate'&&!open)prop.position.y=o.at.y
       if(o.kind==='web'&&!open)prop.scale.setScalar(1)
       if(o.kind==='gate'&&open){
          prop.position.y=o.at.y+4.14*smooth(0,1.18,age)
          prop.visible=age<1.15
       }
-      if(o.kind==='sign')prop.visible=Math.hypot(o.at.x-eye.x,o.at.z-eye.z,o.at.y+1.06-eye.y)>1.14
+      if(o.kind==='sign'||o.kind==='lantern'){
+         // Small interactive posts stay solid at the feet. Tuck them
+         // below the view when they sit between the lens and Vooo.
+         const dx=h.p.x-eye.x,dz=h.p.z-eye.z
+         const x=o.at.x-eye.x,z=o.at.z-eye.z
+         const t=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
+         const side=Math.hypot(x-t*dx,z-t*dz)
+         const up=eye.y+(h.p.y+.941-eye.y)*t-o.at.y
+         const clear=t>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
+         const proximity=smooth(.53,1.37,Math.hypot(x,z,o.at.y+1.086-eye.y))
+         const show=Math.min(clear,proximity)
+         prop.position.y=o.at.y-1.971*(1-show)
+         prop.visible=show>.012
+      }
       if(o.kind==='spring'){
          // A cap seen from below can fill the entire frame when the trail
          // curves beneath it. Pull it out of the near plane gracefully.

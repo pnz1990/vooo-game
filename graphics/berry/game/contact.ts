@@ -66,6 +66,16 @@ export class Contact {
        this.set(p)
        world.visit(bounds,this.check)
        if(this.best===0)return this.sign
+       // At the edge of a thin cap a near-vertical normal can project
+       // a tiny overlap several metres sideways. Never move through the
+       // next wall or over a gap to satisfy a contact on this one.
+       if(candidate.lengthSq()>bodyRadius*bodyRadius){
+          // If a loaded or inspected position starts inside geometry
+          // the old position is also invalid. Ease it out in bounded
+          // steps, refreshing the nearby faces between projections.
+          if(this.best>bodyRadius*.975)candidate.setLength(bodyRadius)
+          else {p.copy(previous);return 0}
+       }
        if(candidate.y>.0001)this.sign=1
        else if(candidate.y<-.0001)this.sign=-1
        p.add(candidate)

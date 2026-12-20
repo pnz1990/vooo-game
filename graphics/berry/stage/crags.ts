@@ -43,7 +43,7 @@ export class GardenRock {
   }
   draw(u:Fields){
     const g=new T.Group()
-    g.add(this.rock.mesh(stone(u),'Broken basalt and mica'))
+    if(this.rock.count)g.add(this.rock.mesh(stone(u),'Broken basalt and mica'))
     if(this.soft.count){
       const grass=this.soft.mesh(meadowMaterial(u),'Ivy and fine grass')
       grass.userData.noShade=true

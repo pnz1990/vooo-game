@@ -11,9 +11,11 @@ export class Trail {
   ride?:{id:string;reverse:boolean;from:V;flower:V;to:V;age:number;span:number}
   guide?:V
   hot=-8
+  gateTime=Infinity
   opened=new Map<string,number>()
   private seen=new Set<string>()
   constructor(readonly r:Run){
+    if(r.journal.completed>=6)this.gateTime=-8
     for(const e of r.enemies)if(e.def.kind==='pod')this.peas.push(new Pea(e))
     for(const o of r.book.places){
        if(this.unlocked(o))this.opened.set(o.id,-8)
@@ -65,9 +67,25 @@ export class Trail {
            }
            this.ember=12
         }else if(dist<2.58&&this.ember<=0&&r.hintId!=='shield')this.once(o.id,o.text)
+    }else if(o.id==='garden'&&this.unlocked(o)&&dist<4.89&&this.gateTime>r.t){
+        // Let a returning player see both lights before the doors part.
+        this.gateTime=r.t
+        r.cue('gate',o.at)
     }else if(o.kind==='gate'&&!this.unlocked(o)&&dy<2.7&&dist<2.47){
         this.once(o.id,o.text)
     }else if(o.kind==='switch'&&r.journal.completed>=o.area&&!this.unlocked(o)&&h.grounded&&dy<.33&&dy>-.231&&dist<.856){
+        if(o.id==='sun'||o.id==='moon'){
+           if(!r.journal.flags.has('wind4'))return
+           this.unlock(o)
+           const both=r.journal.flags.has(o.id==='moon'?'sun':'moon')
+           r.cue('bellRing',o.at,undefined,both?2:o.id==='sun'?0:1)
+           if(both){
+              const gate=r.book.get('garden')
+              this.unlock(gate)
+              r.speak('Listen! Sun and moon, together. Let’s go to the Garden Gate!',5.64)
+           }else r.speak(o.text,5.43)
+           return
+        }
         this.unlock(o);r.cue('gate',o.at)
         r.speak(o.text,5.73)
         if(o.id==='valve')this.guide=r.book.get('wind3').at
@@ -75,7 +93,7 @@ export class Trail {
         this.once('asleep','This flower is asleep. Find the seed switch on the shelf above the mushroom.')
     }else if(o.kind==='updraft'&&o.target&&!o.returnOf&&this.canRide(o)){
        if(dist<3.36&&Math.abs(dy)<1.17)this.once(o.id,o.text)
-       if(dist<.94&&dy<.86&&dy>-.31&&h.v.y<=.07&&!this.ride&&r.t-this.hot>1.4&&!r.journal.flags.has(this.rideKey(o))){
+       if(dist<.94&&dy<.86&&dy>-.31&&h.v.y<=.07&&!this.ride&&r.t-this.hot>1.4&&(o.id==='wind4'||!r.journal.flags.has(this.rideKey(o)))){
           this.lift(o)
        }
     }
@@ -93,7 +111,7 @@ export class Trail {
      if(!o.returnOf&&o.id!=='wind1')this.unlock(o)
      const to=o.target!
      const up=to.y-h.p.y
-     const span=Math.max(1.42,.87+Math.abs(up)*.14)
+     const span=o.id==='wind4'?2.24:o.id==='back4'?2.79:Math.max(1.42,.87+Math.abs(up)*.14)
      this.ride={id:o.id,reverse:!!o.returnOf,from:h.p.clone(),flower:o.at,to:to.clone(),age:0,span}
      this.hot=this.r.t
      this.guide=to
@@ -110,9 +128,9 @@ export class Trail {
      if(lift.reverse){
         // Trace the same corridor in reverse. Ease the descent so the
         // final few metres slow to a stop above the flower's centre.
-        flight(h.p,to,to,flower,1-smooth(0,1,f))
+        flight(h.p,to,to,flower,1-smooth(0,1,f),lift.id==='back4'?3.641:undefined)
         h.p.lerp(from,1-smooth(0,.246,f))
-     }else flight(h.p,from,flower,to,f)
+     }else flight(h.p,from,flower,to,f,lift.id==='wind4'?3.641:undefined)
      this.r.floor.resolve(h.p,h.last)
      h.v.subVectors(h.p,h.last).multiplyScalar(1/dt)
      h.immune=.68;h.air+=dt;h.liftAge+=dt;h.stride=0;h.pace*=.907

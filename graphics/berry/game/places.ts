@@ -5,10 +5,12 @@ import { type Point, type Road } from './route'
 import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
+import {flight} from './flight'
+import {divide,dell,lilyRock,starShelf,gardenGate} from '../stage/highlands'
 import {strand,crestRoad,lilyCap,sill,crownFlower,lip,crossN} from '../stage/cascade'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 5
+export const available = 6
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
@@ -63,6 +65,7 @@ export class Directory {
     this.fields()
     this.canopy()
     this.waterfall()
+    this.highlands()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -232,6 +235,47 @@ export class Directory {
     for(let k=0;k<10;k++)this.item('west'+k,'gem',rim(18.415+k*.781))
     this.foe('torrent',rim(6.321,-.449),rim(8.52,.368),1.142)
     this.foe('crozier',rim(20.31,.531),rim(22.713,-.54),1.26)
+  }
+  highlands(){
+    this.area=5
+    const rim=(s:number,d=0)=>toGround(divide.at(s,d),ground)
+    const low=(s:number,d=0)=>toGround(dell.at(s,d),ground)
+    this.put('split','sign',rim(4.87,-1.391),'Run to the blue flags. Jump and jump again to land on the ridge.').angle=1.197
+    this.put('draft','sign',rim(21.144,-1.323),'Look down between the amber banners. Walk off the edge to catch the wind.').angle=1.696
+    const {at,w,d}=lilyRock
+    this.shelf('windCradle',[at.x,-at.z],w,d,at.y)
+    const lily=this.put('wind4','updraft',at.clone(),'Spread your arms! The wind will take us across.')
+    lily.target=rim(35.472)
+    this.returnPoint(lily,'back4')
+    this.get('back4').target=rim(22.645)
+    for(let k=0;k<5;k++){
+       const f=k/4,pos=divide.at(mix(6.45,9.733,f))
+       this.item('skyline'+k,'gem',pos,.723+1.68*Math.sin(f*Math.PI))
+    }
+    for(let k=0;k<7;k++)this.item('ridgeWind'+k,'gem',rim(10.941+k*1.741))
+    for(let k=0;k<3;k++){
+       const pos=flight(new V(),at,at,lily.target,.446+k*.143,3.641)
+       this.item('windGem'+k,'gem',pos,.711)
+    }
+    for(let k=0;k<7;k++)this.item('tallGrass'+k,'gem',rim(36.378+k*1.55))
+    this.foe('miller',rim(14.877,.381),rim(17.641,-.577),1.21)
+    this.foe('leaf',rim(38.264,-.273),rim(40.946,.398),1.29)
+    this.put('twoSeals','sign',rim(45.637,1.234),'Two seals! One is up in the sky. The other is down among the bluebells.').angle=1.141
+    const sky=starShelf
+    const ledge=this.shelf('bellCloud',[sky.x,sky.n],sky.w,sky.d,sky.y)
+    const high=(x:number,n:number)=>place(x,n,heightAt(ledge,x,n))
+    const flower=this.put('wind5','updraft',place(4.717,147.847),'The upper seal! See the little sun floating above it?')
+    flower.target=high(1.057,151.997)
+    this.returnPoint(flower,'down5')
+    this.put('sun','switch',high(-.722,152.771),'The sun seal is awake. Look for the moon below.')
+    this.item('seed3','star',high(-3,153),.821)
+    this.put('moon','switch',low(8.134),'The moon seal is awake. Ride the flower for the sun.')
+    this.put('garden','gate',place(gardenGate.x,gardenGate.n),'Two lights open the Garden Gate. Listen for their chimes.')
+    this.item('sunRoad','gem',place(4.583,146.812))
+    this.item('moonRoad','gem',low(2.528))
+    this.item('moonRoad2','gem',low(5.273))
+    for(let k=0;k<3;k++)this.item('door'+k,'gem',rim(65.664+k*1.019))
+    this.put('light6','lantern',rim(69.135,1.074),'The Royal Garden')
   }
   meadow(){
     this.area=0

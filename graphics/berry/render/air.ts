@@ -25,7 +25,7 @@ export function germ(u:Fields){
 
 // A fine, tapering brushstroke. Adjacent strokes have different periods so
 // the fastest eddies overtake the longer sweeps above the water.
-export function streams(u:Fields,from:V,to:V,wake=false){
+export function streams(u:Fields,from:V,to:V,wake=false,loft?:number){
    const b=new Draft(),r=rng(wake?19467:39265)
    for(let j=0;j<(wake?9:14);j++){
       const start=b.count,phase=r(),radius=r(.477,1.219)
@@ -43,7 +43,7 @@ export function streams(u:Fields,from:V,to:V,wake=false){
             const swell=radius*.831*arc*Math.cos(angle)
             p.x+=swell;p.z-=swell
          }else{
-            flight(p,from,from,to,f)
+            flight(p,from,from,to,f,loft)
             const l=radius*(1+.19*Math.sin(f*10.9+phase))
             p.x+=l*Math.cos(angle);p.z+=l*Math.sin(angle)
             p.y+=.53+l*.329*Math.sin(angle)
@@ -90,11 +90,19 @@ export function streams(u:Fields,from:V,to:V,wake=false){
 export function flowerWind(u:Fields,run:Run,group:T.Group){
    const valve=run.book.get('valve'),lift=run.book.get('wind3')
    const seed=germ(u),song=streams(u,valve.at,lift.at,true),wind=streams(u,lift.at,lift.target!)
+   const currents=['wind4','wind5'].map(id=>{
+      const o=run.book.get(id)
+      const jet=streams(u,o.at,o.target!,false,id==='wind4'?3.641:undefined)
+      jet.flow.value=1
+      group.add(jet.strokes)
+      return {at:o.at,mesh:jet.strokes}
+   })
    group.add(seed,song.strokes,wind.strokes)
    return (t:number)=>{
       const time=run.trail.opened.get('valve')
       const age=time===undefined?-1:run.t-time
       const p=run.hero.p
+      for(const jet of currents)jet.mesh.visible=jet.at.distanceToSquared(p)<52*52
       seed.visible=age<.44&&p.distanceToSquared(valve.at)<53*53
       if(seed.visible){
          seed.rotation.y=t*1.936

@@ -88,9 +88,11 @@ export class Display{
           <h2>${areas[run.section].name}</h2><p>${areas[run.section].blurb}</p>
           <p class="goldtext">${run.objective().hint}</p>
           ${button('back','Back to Vooo','gold')}</aside>${orb('back','Close map','close')}`
-        if(!this.map){
+        const seals=journal.completed<5?0:1+Number(journal.flags.has('sun'))*2+Number(journal.flags.has('moon'))*4
+        if(!this.map||this.map.dataset.seals!==String(seals)){
            this.map=document.createElement('canvas')
-           drawChart(this.map)
+           this.map.dataset.seals=String(seals)
+           drawChart(this.map,seals)
         }
         const {x,z}=run.hero.p
         const pin=document.createElement('span')

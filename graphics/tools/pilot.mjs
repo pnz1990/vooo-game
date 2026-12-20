@@ -373,3 +373,143 @@ export async function fallsKeys(page,shot){
       return end
    }finally{await film.close()}
 }
+
+export async function highlands(page,shot,moonFirst=false){
+   const {go,wait,film,report}=await pilot(page,shot,'highlands')
+   try{
+      const arrival=await wait(.26,{handsOff:true},'harvest')
+      assert.equal(arrival.lantern,5)
+      await go([43.393,125.261],{pitch:.112,view:-.832},'miller')
+      await go([41.391,126.927],{pitch:.271},'saddle')
+      await go([40.462,128.236],{pitch:.418,stop:.068},'pennants')
+      await go([39.548,129.76],{hops:[0,17],pitch:.388,stop:.051},'ravine')
+      await go([38.351,131.671],{pitch:.241},'leap')
+      await go([37.367,132.97],{pitch:.14},'forecourt')
+      await go([35.194,135.026],{pitch:-.043,view:-.753},'sails')
+      await go([32.632,136.577],{pitch:.108,view:-1.214},'mill')
+      await go([29.819,137.613],{pitch:.371},'crosswind')
+      await go([27.93,138.272],{pitch:.761},'abyss')
+      await go('wind4',{stop:.919,pitch:.728},'plunge')
+      await wait(.452,{handsOff:true},'launch4')
+      await wait(.829,{handsOff:true},'soaring')
+      await wait(.64,{handsOff:true},'across4')
+      const far=await wait(.95,{handsOff:true},'cairn')
+      assert.ok(far.flags.includes('wind4')&&far.p[0]<16.718&&far.p[2]>24.51)
+      for(const [x,n,id] of [[15.753,142.736,'return4'],[13.168,144.258,'graze'],[10.53,145.664,'bells'],[7.556,145.926,'fork6'],[5.565,145.755,'sprigs']]){
+         await go([x,n],{pitch:.163},id)
+      }
+      const high=async()=>{
+         await go('wind5',{stop:.907,pitch:-.073},'lark')
+         await wait(.973,{handsOff:true},'skylight')
+         await wait(1.311,{view:-1.061,pitch:.187},'crest5')
+         const sun=await go('sun',{pitch:.291},'sun')
+         assert.ok(sun.flags.includes('sun'))
+         assert.equal(sun.flags.includes('garden'),moonFirst)
+         const wish=await go([-3,153],{pitch:.268},'thirdSeed')
+         assert.equal(wish.seeds,arrival.seeds+1)
+         await wait(1.241,{view:2.566,pitch:.47},'skyView')
+         const home=await go('down5',{stop:.862,pitch:.384},'shuttle')
+         assert.equal(home.near,'down5')
+         await wait(1.247,{interact:true,handsOff:true},'glide5')
+         return wait(1.16,{handsOff:true},'back5')
+      }
+      const low=async()=>{
+         await go([5.449,145.781],{view:-2.691,pitch:.417},'orchids')
+         await go([4.532,144.004],{pitch:.48},'bowl')
+         await go([3.702,142.186],{pitch:.333},'bluebells')
+         await go([2.639,140.506],{pitch:.163},'crescent')
+         const moon=await go('moon',{view:-1.767,pitch:.283},'moon')
+         assert.ok(moon.flags.includes('moon'))
+         assert.equal(moon.flags.includes('garden'),!moonFirst)
+         return wait(.719,{pitch:.19},'chord')
+      }
+      if(moonFirst){
+         await low()
+         await go([2.639,140.506],{},'return-low')
+         await go([3.702,142.186],{pitch:.11},'up-slope')
+         await go([5.449,145.781],{pitch:.041},'high-road')
+         await high()
+         await go([4.567,145.696],{},'heading')
+         await go([1.579,145.757],{},'hilltop')
+         await go([-1.243,144.769],{},'turquoise')
+         await go([-3.722,143.098],{},'saffron')
+      }else{
+         await high()
+         await low()
+         await go([-.837,138.915],{},'petals')
+         await go([-2.823,139.118],{pitch:.096},'springs')
+         await go([-3.741,139.5],{pitch:.011},'ascent')
+         await go([-4.39,140.249],{},'hollow6')
+         await go([-5.15,141.656],{view:-1.92,pitch:.253},'spire')
+      }
+      await go([-5.899,141.034],{view:-2.62,pitch:.141},'royal')
+      await go([-7.833,138.752],{view:-2.896,pitch:.054},'opening')
+      await go([-8.822,135.952],{},'through')
+      await go([-8.808,133.782],{view:-3.164},'lantern6')
+      const finish=await wait(1.56,{},'sixth')
+      console.log('The Windy Highlands',finish,report())
+      assert.ok(finish.flags.includes('garden'))
+      assert.equal(finish.lantern,6)
+      assert.equal(finish.hearts,3)
+      assert.ok(finish.coins>=arrival.coins+21)
+      return finish
+   }finally{await film.close()}
+}
+
+// Play by reading the path from the chase camera. C is the only view
+// input and is used once, to turn around at the end of the upper shelf.
+export async function highlandsKeys(page,shot){
+   let min=99,depth=0
+   const advance=async(count,stop,name)=>{
+      const state=await page.evaluate(({count,stop})=>{
+         const {run,lens}=island,h=run.hero
+         let min=99,depth=0
+         for(let k=0;k<count;k++){
+            const bite=run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.976)
+            const jump=bite&&h.grounded||h.p.z< -127.986&&h.p.x>39.091&&h.p.x<41.424&&
+               (h.grounded||h.hops===1&&h.liftAge>.261)
+            if(jump)dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
+            stage.update(1/60,false)
+            if(jump)dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))
+            min=Math.min(min,lens.distance)
+            depth=Math.max(depth,run.floor.contact.penetration(h.p))
+            if(stop==='seed'&&run.journal.inventory.has('seed3'))break
+            if(stop==='circle'&&run.near?.id==='down5')break
+            if(stop==='gate'&&run.journal.completed===6)break
+         }
+         return {min,depth,p:h.p.toArray(),flags:[...run.journal.flags],falls:run.falls,
+            coins:run.coins,lantern:run.journal.completed,near:run.near?.id,seed:run.journal.inventory.has('seed3')}
+      },{count,stop})
+      min=Math.min(min,state.min)
+      depth=Math.max(depth,state.depth)
+      assert.equal(state.falls,0)
+      if(name)await shot('keys-'+name)
+      return state
+   }
+   await page.keyboard.down('w')
+   await advance(38,'','sails')
+   await advance(309,'','deep')
+   await advance(113,'','cross')
+   const seed=await advance(499,'seed','seed')
+   await page.keyboard.up('w')
+   assert.ok(seed.seed&&seed.flags.includes('sun'),JSON.stringify(seed))
+   await advance(18)
+   await page.keyboard.press('c')
+   await page.keyboard.down('w')
+   const circle=await advance(151,'circle','down')
+   assert.equal(circle.near,'down5')
+   await page.keyboard.up('w')
+   await advance(8)
+   await page.keyboard.press('e')
+   await page.keyboard.down('w')
+   await advance(243,'','grove')
+   await advance(331,'gate','gate')
+   await page.keyboard.up('w')
+   // Deceleration can carry the rider into a last gem after the lamp.
+   const end=await advance(78)
+   console.log('The Windy Highlands by keyboard',end,{min,depth})
+   assert.ok(end.flags.includes('moon')&&end.flags.includes('garden'))
+   assert.equal(end.lantern,6)
+   assert.ok(min>1.63&&depth<.005)
+   return end
+}
