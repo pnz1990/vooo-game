@@ -13,6 +13,7 @@ import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
 import { Journal } from '../berry/game/journal'
+import {strand,crestRoad,crossN,sill} from '../berry/stage/cascade'
 import {limbs,woodland} from '../berry/stage/canopy'
 import { Run,tick,range } from '../berry/game/run'
 import {fieldTrack,ridgeTrack} from '../berry/stage/fields'
@@ -257,4 +258,83 @@ it.each([true,false])('reaches the fourth lamp via the song and woodland (climb 
    expect(r.falls).toBe(0)
    expect(r.seeds).toBe(climb?1:0)
    expect(reload().journal.checkpoint).toBe('light4')
+})
+
+const afterCanopy=[...afterFields,'tablet','sprout']
+it('the waterfall flower sleeps until a mushroom bounce carries Vooo to its switch',()=>{
+   const {r,j,h,book,walk,wait,reload}=journey(4,afterCanopy)
+   const lift=book.get('wind3')
+   expect(book.items.filter(p=>p.area===4&&p.kind==='gem')).toHaveLength(37)
+   expect(book.foes.filter(f=>f.area===4)).toHaveLength(2)
+   r.mark(book.get('light5'))
+   expect(j.completed).toBe(4)
+   expect(r.trail.canRide(lift)).toBe(false)
+   for(const s of [2.11,4.47,6.52,8.29])walk(strand.at(s,s>6?-.54:0))
+   walk('lily',[],.64)
+   expect(h.launch).toBe('boing')
+   walk(place(68.88,95.446))
+   walk(place(66.657,94.861))
+   expect(h.p.y).toBeCloseTo(sill.y,1)
+   walk('valve')
+   wait(.38)
+   expect(r.trail.canRide(lift)).toBe(true)
+   const awake=reload()
+   expect(awake.trail.canRide(lift)).toBe(true)
+   for(const s of [18.845,21.488,24.143,26.98,29.379,31.558])walk(strand.at(s))
+   j.hearts=2
+   walk('wind3',[],.61)
+   wait(4.2)
+   expect(h.p.distanceTo(lift.target!)).toBeLessThan(.021)
+   expect(j.inventory.has('mistHeart')).toBe(true)
+   expect(j.hearts).toBe(3)
+   for(const s of [1.917,3.74,5.684,7.183,9.279,11.207,12.768])walk(crestRoad.at(s))
+   walk(crestRoad.at(13.938),[],.055)
+   walk(crestRoad.at(17.966),[0,34])
+   for(const s of [19.477,21.571,23.414,25.496])walk(crestRoad.at(s))
+   walk('light5',[],.948)
+   wait(.44)
+   expect(j.completed).toBe(5)
+   expect(r.falls).toBe(0)
+   expect(r.coins).toBeGreaterThan(22)
+   expect(reload().journal.checkpoint).toBe('light5')
+})
+
+it.each([-1,1])('recovers in both directions at the head of the falls (east %i)',dir=>{
+   const {h,r,j,next}=journey(4,[...afterCanopy,'valve','wind3'])
+   for(const offset of [-1.09,-.64,0,.47,1.23]){
+      const x=dir>0?53.493:57.697
+      h.set(place(x,crossN(x)+offset))
+      j.hearts=3
+      const before=r.falls
+      for(let i=0;i<184&&r.falls===before;i++)next({east:dir,north:-dir*.082})
+      expect(r.falls).toBe(before+1)
+      expect(h.grounded).toBe(true)
+      expect(Math.abs(h.p.x-x)).toBeLessThan(.43)
+      expect(h.p.y).toBeGreaterThan(23.67)
+      expect(floor.contact!.penetration(h.p)).toBeLessThan(.003)
+   }
+})
+
+it.each(['wind3','down3'])('the two-way flower at the waterfall keeps clear of the cliff on %s',id=>{
+   const {r,h,book}=journey(4,[...afterCanopy,'valve','wind3'])
+   const o=book.get(id)
+   for(let k=0;k<11;k++){
+      const at=o.at.clone().add(new V(Math.cos(k*.571),0,Math.sin(k*.571)).multiplyScalar(o.returnOf?1.134:.913))
+      at.y=floor.surface(at.x,at.z,o.at.y+.291)
+      h.set(at)
+      r.step({...neutral(),interact:true})
+      expect(r.trail.ride?.id).toBe(id)
+      let depth=0,impact=0
+      while(r.trail.ride){
+         r.step(neutral())
+         depth=Math.max(depth,floor.contact!.penetration(h.p))
+         impact=Math.max(impact,h.last.distanceTo(h.p))
+      }
+      expect(depth).toBeLessThan(.002)
+      expect(impact).toBeLessThan(.19)
+      expect(h.p.distanceTo(o.target!)).toBeLessThan(.012)
+      for(let j=0;j<51;j++)r.step(neutral())
+      expect(h.grounded).toBe(true)
+      expect(r.near?.id).toBe(o.returnOf?'wind3':'down3')
+   }
 })

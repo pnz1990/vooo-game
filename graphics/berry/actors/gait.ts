@@ -87,10 +87,11 @@ class Contact{
     w.y=.083+lift*travel+rise
     const high=clamp(.544+h.v.y*.067)
     const leading=sign===(h.hops===2?-1:1)
-    const ankle=leading?.096+.163*high:.128+.047*high
+    const flutter=h.launch==='spring'?smooth(.129,.72,h.liftAge)*Math.sin(h.liftAge*5.33)*sign:0
+    const ankle=(leading?.096+.163*high:.128+.047*high)+flutter*.052
     w.x=mix(w.x,sign*(.115+.026*high),air)
     w.y=mix(w.y,ankle,air)
-    w.z=mix(w.z,leading?.083+.127*high:-.163-.073*high,air)
+    w.z=mix(w.z,(leading?.083+.127*high:-.163-.073*high)+flutter*.074,air)
     const splay=sign*mix(.283,.062,travel)+(plant?clamp(wrap(this.direction-h.yaw),-.34,.34):0)
     this.rotation.setFromUnitVectors(up,side)
     this.rotation.multiply(q.setFromAxisAngle(up,splay))
@@ -135,6 +136,8 @@ export class Gait {
     const thump=h.shock*Math.exp(-h.touchdown*11.1)*Math.sin(Math.min(4.17,h.touchdown*22.7))
     const launch=h.launch==='boing'?1.28:1
     const lift=clamp(.514+h.v.y*.063)
+    const flying=h.launch==='spring'?air*smooth(.08,.62,h.liftAge):0
+    const bank=flying*Math.sin(h.liftAge*3.98)
     const prep=Math.exp(-((h.liftAge-.03)**2)*539)
     const hurt=clamp(h.stun/.15+stumble)
     const crouch=(h.guard?.077:0)+thump*.091+.034*prep
@@ -154,20 +157,20 @@ export class Gait {
     for(const foot of this.feet)solve(r,foot.limb,foot.at,foot.rotation)
     const twist=sway*.196*travel*(1-air)
     const forward=.047+.17*run+.116*sprint+.154*kick+.093*air+.46*this.bounce
-    r.waist.rotation.set(forward-.356*hurt,.036+twist,.018-.173*this.lean,'YXZ')
+    r.waist.rotation.set(forward-.356*hurt-.083*flying,.036+twist+.089*bank,.018-.173*this.lean+.122*bank,'YXZ')
     r.chest.rotation.set(.013*breath+.036*travel*Math.cos(phase*2.)+.116*thump,twist*.24,-.011-.074*this.lean)
     r.head.rotation.set(-.71*forward+.017*Math.sin(t*1.55)-.093*air*(2*lift-1),
-      -.834*twist+.28*this.lean+.097*Math.sin(t*.86)*(1.-travel),-.027+.067*this.lean+.025*Math.sin(t*.76))
+      -.834*twist+.28*this.lean-.28*bank+.097*Math.sin(t*.86)*(1.-travel),-.027+.067*this.lean+.025*Math.sin(t*.76))
     for(const {sign,shoulder,elbow,hand} of r.limbs){
        const arm=sign*sway*travel
        const guard=h.guard&&sign>0?1:0
-       const open=air*(.78+.371*(1.-lift))*launch+.39*hurt
+       const open=air*(.78+.371*(1.-lift))*launch+.39*hurt+flying*(.263+.183*Math.sin(h.liftAge*4.34+sign))
        const pump=.135+.211*run-(sign>0?.181*(1.-travel):0)+arm*(.314+.168*run+.079*sprint)
        const flex=.318+.69*run+.199*sprint-.214*arm
        const reach=sign===(h.hops===2?1:-1)
-       shoulder.rotation.set(mix(pump,reach?.46:-.117-lift*.58,air)-.941*guard,
+       shoulder.rotation.set(mix(pump,reach?.46:-.117-lift*.58,air)-.941*guard+bank*.332*sign,
          sign*(.046-.093*run-.41*guard),sign*(.353-.084*run+open-.38*guard+.081*arm+(sign===1?(.266+.062*(1-run)):0)*smooth(-.382,.675,arm)*travel*(1-air)))
-       elbow.rotation.set(-mix(flex,.293,air)-.426*guard,0,-sign*(.142+.097*run))
+       elbow.rotation.set(-mix(flex,.293,air)-.426*guard-.19*flying+.14*bank*sign,0,-sign*(.142+.097*run))
        hand.rotation.set(.057-.16*run,.134*sign,sign*(.117+.063*arm))
     }
     // The bag is suspended from the belt. Damping persists across a turn.

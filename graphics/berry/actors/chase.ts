@@ -2,6 +2,8 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import {atFalls,onShelf} from '../game/waterfall'
+import {strand,crestRoad} from '../stage/cascade'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
 import { fieldTrack,ridgeTrack } from '../stage/fields'
 import { hillRoad,insideHill,cavern } from '../stage/hill'
@@ -24,6 +26,7 @@ export class Chase {
   private focus=false
   private pan=1
   private zoom=0
+  private sweep=0
   private clearance=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
@@ -37,7 +40,7 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-     this.lastNear=this.clearance=0
+     this.lastNear=this.clearance=this.sweep=0
      this.distance=this.radius
      this.render(1/60)
   }
@@ -63,7 +66,23 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(this.run.journal.completed>=3&&p.x>77&&n>77.97){
+     if(this.run.journal.completed>=4&&atFalls(p)){
+        if(this.run.trail.ride)return
+        if(p.y<9.3&&this.run.trail.opened.has('valve')&&this.run.t-this.run.trail.opened.get('valve')!<6.11){
+           this.pitch=damp(this.pitch,.18,1.69,dt)
+        }
+        const rim=p.y>15&&n>110
+        const path=rim?crestRoad:strand
+        const t=path.near(p.x,n)
+        if(t.distance>4.1&&!onShelf(p))return
+        const valve=!this.run.journal.flags.has('valve')
+        const switchward=valve&&!rim&&(onShelf(p)||t.station>8.219&&p.x>68.375&&n<100.687)
+        let target=path.at(t.station+(rim?2.886:3.851))
+        if(switchward)target=this.run.book.get(onShelf(p)||n<98.36?'valve':'lily').at
+        if(target.distanceToSquared(p)<.29)return
+        const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+        if(Math.abs(d)<1.146)this.heading+=clamp(d*4.74,-1.93,1.93)*dt
+     }else if(this.run.journal.completed>=3&&p.x>77&&n>77.97){
         const path=woodland.near(p.x,n)
         let target=woodland.at(path.station+3.47),dist=path.distance
         if(inTreetops(p)){
@@ -108,6 +127,20 @@ export class Chase {
   }
   render(dt:number){
     const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p
+    // A hands-off lift starts facing the sheet of water. Broaden the view
+    // as the lake opens up and settle behind the rider before touchdown.
+    // A touch on either look control hands the camera back immediately.
+    const liftView=run.trail.ride
+    const rising=liftView&&liftView.id==='wind3'&&this.focus
+    let widen=0
+    if(rising){
+       const f=clamp(liftView.age/liftView.span)
+       const bearing=mix(-.241,.824,smooth(.163,.94,f))
+       this.heading+=wrap(bearing-this.heading)
+       this.pitch=mix(-.163,.294,smooth(.172,.767,f))
+       widen=1.781*Math.sin(f*Math.PI)
+    }
+    this.sweep=damp(this.sweep,widen,5.67,dt)
     const follow=1-Math.exp(-dt*(this.focus?9.3:21.6))
     this.bearing+=wrap(this.heading-this.bearing)*follow
     const n=-p.z
@@ -117,12 +150,13 @@ export class Chase {
     const slope=h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
     const atWater=run.journal.completed>=2&&n>55&&n<81?
        1-smooth(2.49,5.36,Math.min(Math.abs(p.x-54.17),Math.abs(p.x-67.49))):0
-    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater):slope
+    const river=n>121&&n<130&&p.y>19?(1-smooth(2.79,5.62,Math.abs(p.x-55.624)))*.318:0
+    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river):slope
     this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing
     const d=clamp(h.pace/5.4)
     this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
-    const rad=this.radius+this.zoom*.38
+    const rad=this.radius+this.zoom*.38+this.sweep
     const si=Math.sin(yaw),co=Math.cos(yaw)
     const lift=clamp(h.v.y*.036,-.35,.36)
     const lead=.157+.43*d

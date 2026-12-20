@@ -37,9 +37,9 @@ export const areas:Section[]=[
    blurb:'The Echo Tablet keeps the Song of Sprouting. Listen, play, then look for a path among the branches.'
  },
  {
-   name:titles[4],mark:[51.5,115.9],label:[36,96],
-   route:[[79.9,103.4],[71.5,99.3],[60.8,99.6],[52.9,104.1],[53.3,111.8],[55.9,119.35],[50.6,122],[45.2,124.2]],
-   branches:[[[71.5,99.3],[67.2,93.6],[62.8,92.7],[56.6,98.9],[52.9,104.1]]],
+   name:titles[4],mark:[57.59,115.17],label:[36,96],
+   route:[[79.9,103.4],[71,98.9],[63.2,98.4],[54.6,100.4],[50.6,105.68],[57.59,115.17],[62.6,120.5],[60.3,125.1],[50.1,126.1],[45.2,124.2]],
+   branches:[[[71,98.9],[69.7,95.31],[66.2,94.5],[63.2,94.8],[63.2,98.4]]],
    blurb:'Wake the sleeping flower on the cliff. Ride the rising wind up beside the falls.'
  },
  {

@@ -1,4 +1,5 @@
 import {Island} from './game/island'
+import {Ambience} from './game/ambience'
 import {Journal,logKey} from './game/journal'
 import {tick} from './game/run'
 import {songFor} from '../../src/audio/compose/songs'
@@ -15,6 +16,7 @@ const log=qa&&!params.has('persist')?new Journal():Journal.read()
 const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
+const air=new Ambience()
 const hud=new Display(run,send)
 const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{
    run.remember(solo)
@@ -34,6 +36,7 @@ function preferences(){
   if(g.state.reflection)g.lake.last=-100
   g.resize()
   audio.setMuted(hud.mute)
+  if(hud.mute)air.quiet()
   try{localStorage.setItem('vooo.berry.light',JSON.stringify([hud.quality,hud.mute]))}catch{ /* private context */ }
 }
 function save(){
@@ -45,6 +48,7 @@ function switchTo(screen:Screen){
    if(hud.screen==='music')music.close()
    ctl.clear()
    ctl.active=screen==='play'
+   if(!ctl.active)air.quiet()
    hud.show(screen)
    if(screen==='play')hud.paint(ctl)
    if(screen==='pause')hud.updateGuide(ctl)
@@ -176,6 +180,7 @@ function sounds(){
       if(tone)audio.pip(tone+12,.177,audio.now,.31*volume)
    }
    run.sounds.length=0
+   if(!hud.mute)air.update(audio.context,run,lens.angle)
 }
 function update(dt:number,draw=true){
    ctl.poll()

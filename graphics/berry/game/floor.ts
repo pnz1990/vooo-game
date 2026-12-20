@@ -97,11 +97,12 @@ export class Floor {
      // at a section line can otherwise snap a runner through a boulder.
      const progress=this.progress?.()??3
      const grove=progress>=3?smooth(73.467,82.914,u):0
-     const north=progress===0?42.94:progress===1?70.29:this.thornsClosed?.()?85.485:84.698+29.47*grove
+     const north=progress===0?42.94:progress===1?70.29:this.thornsClosed?.()?85.485:
+        progress>=4?131.72:84.698+29.47*grove
      v=clamp(v,Math.min(z,-north),1.88)
      if(u>39.7&&progress>=2)v=Math.min(v,Math.max(z,-49))
      const n=-v
-     const bank=mix(-4.5,11,smooth(24,46,n))
+     const bank=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
      const edge=progress>=2&&n>=49?90.41+(progress>=3?16.72*smooth(77.1,90.43,n):0):pathAt(n).x+8.6+3.27*smooth(38,47,n)
      u=clamp(u,bank,Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.

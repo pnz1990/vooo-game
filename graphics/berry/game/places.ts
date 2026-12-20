@@ -5,9 +5,10 @@ import { type Point, type Road } from './route'
 import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
+import {strand,crestRoad,lilyCap,sill,crownFlower,lip,crossN} from '../stage/cascade'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 4
+export const available = 5
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
@@ -25,6 +26,7 @@ export interface Place {
   area:number
   text:string
   target?:V
+  returnOf?:string
   angle?:number
 }
 export interface Shelf {
@@ -60,6 +62,7 @@ export class Directory {
     this.hill()
     this.fields()
     this.canopy()
+    this.waterfall()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -198,6 +201,37 @@ export class Directory {
     }
     this.put('bounty','chest',foot(42.646,1.39),'A chest under the trees').angle=2.49
     this.put('light4','lantern',foot(51.117,.897),'The Waterfall Cliff')
+  }
+  returnPoint(lift:Place,id:string){
+    const ring=this.put(id,'updraft',lift.target!.clone(),'Ride back')
+    ring.target=lift.at
+    ring.returnOf=lift.id
+  }
+  waterfall(){
+    this.area=4
+    const sand=(s:number,side=0)=>toGround(strand.at(s,side),ground)
+    const rim=(s:number,side=0)=>toGround(crestRoad.at(s,side),ground)
+    const {x,n,y,w,d}=sill
+    const shelf=this.shelf('wildflower',[x,n],w,d,y)
+    const island=(x:number,n:number)=>place(x,n,heightAt(shelf,x,n))
+    this.put('lily','spring',place(...lilyCap),'Ride the mushroom to the green shelf. Step on the seed switch!')
+    this.put('valve','switch',island(63.027,94.42),'You woke the wind flower! Follow the glow to the waterfall.')
+    const lift=this.put('wind3','updraft',toGround(crownFlower.clone(),ground),'The wind will carry us all the way up!')
+    lift.target=toGround(lip.clone(),ground)
+    this.returnPoint(lift,'down3')
+    this.put('race','sign',rim(12.778,1.559),'The current is fast. Jump between the pennants, then jump again.').angle=-1.093
+    this.put('light5','lantern',rim(26.087,-.866),'The Windy Highlands')
+    for(let k=0;k<4;k++)this.item('shelf'+k,'gem',island(68.94-k*1.467,95.694-k*.369))
+    for(let k=0;k<10;k++)this.item('spray'+k,'gem',sand(2.54+k*3.146))
+    this.item('mistHeart','heart',crownFlower,5.611)
+    for(let k=0;k<8;k++)this.item('sill'+k,'gem',rim(1.37+k*1.689))
+    for(let k=0;k<5;k++){
+       const f=k/4,x=mix(57.27,53.975,f)
+       this.item('current'+k,'gem',place(x,crossN(x),mix(24.071,23.89,f)),.871+1.47*Math.sin(f*Math.PI))
+    }
+    for(let k=0;k<10;k++)this.item('west'+k,'gem',rim(18.415+k*.781))
+    this.foe('torrent',rim(6.321,-.449),rim(8.52,.368),1.142)
+    this.foe('crozier',rim(20.31,.531),rim(22.713,-.54),1.26)
   }
   meadow(){
     this.area=0

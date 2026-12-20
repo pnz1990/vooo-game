@@ -9,9 +9,9 @@ import {celPaint} from '../../src/cast/paint'
 
 // Long bladed leaves break up the outline of a wind flower. Floating
 // petals trace the rotating column of warm air, even when seen from above.
-export function poppy(u:Fields){
+export function poppy(u:Fields,sleeper=false){
    const g=new T.Group(),fan=new Draft(),face=new Draft(),petals=new Draft(),stream=new Draft()
-   const r=rng(89132)
+   const r=rng(89132),bud=new Draft()
    const c0=new T.Color(0x165050),c1=new T.Color(0x92c45b)
    for(let i=0;i<22;i++){
       const a=i*2.40001+r(-.151,.151)
@@ -35,6 +35,10 @@ export function poppy(u:Fields){
        new V(.018,r(-.041,.092),.02),s.multiplyScalar(.166-.019*j),
        new T.Color(j===0?0xc53d2b:0xff761d),new T.Color(j===2?0xffeb7c:0xffb83b),
        {rows:6,cols:4,crease:-.27,curl:.26,taper:.54,wind:.21})
+     if(sleeper)blade(bud,l.clone().multiplyScalar(.19).setY(.221+.021*j),
+       l.clone().multiplyScalar(.123-.033*j).setY(1.043+.063*j+.031*Math.sin(3*a)),
+       l.clone().multiplyScalar(.347-.057*j).setY(-.092),s.normalize().multiplyScalar(.192-.019*j),
+       new T.Color(0x53549b),new T.Color(0xf09596),{rows:6,cols:4,taper:.62,curl:.35,crease:-.38})
    }
    for(let i=0;i<42;i++){
       const start=stream.count
@@ -59,7 +63,37 @@ export function poppy(u:Fields){
    const draft=stream.mesh(wind,'Rising pollen')
    draft.geometry.boundingSphere!.radius=4.1
    draft.userData.noShade=true
-   g.add(fan.mesh(meadowMaterial(u),'Sail leaves'),face.mesh(celPaint(u,'add=base*.273;'),'Flower heart'),
-     petals.mesh(meadowMaterial(u,true),'Poppy petals'),draft)
+   const petal=petals.mesh(meadowMaterial(u,true),'Poppy petals')
+   const heart=face.mesh(celPaint(u,'add=base*.273;'),'Flower heart')
+   g.add(fan.mesh(meadowMaterial(u),'Sail leaves'),heart,petal,draft)
+   if(sleeper){
+      // Pair the same ribs in the furled bud and open bloom. Stagger
+      // their release from the outer sepals to the curls in the centre.
+      const closed=bud.geometry()
+      for(const key of ['position','normal','color']){
+         petal.geometry.setAttribute('bud_'+key,closed.getAttribute(key))
+      }
+      const mat=petal.material as T.ShaderMaterial
+      const bloom={value:0}
+      mat.uniforms={...mat.uniforms,bloom}
+      mat.vertexShader=`
+      attribute vec3 bud_position,bud_normal,bud_color;
+      uniform float bloom;
+      `+mat.vertexShader.replace('P=(modelMatrix',`
+        float wait=.074+.21*sin(5.*atan(position.x,position.z))+.15*uv.y;
+        float open=smoothstep(.0,.838,bloom*(1.042+.113*uv.y)-max(0.,wait)*.51);
+        transformed=mix(bud_position,position,open);
+        transformed.y+=sin(open*3.14159)*.291*uv.y;
+        objectNormal=mix(bud_normal,normal,open);
+        C=mix(bud_color,C,open);
+        P=(modelMatrix`)
+      petal.geometry.boundingSphere!.radius=2.04
+      g.userData.flower=(v:number)=>{
+         bloom.value=v
+         draft.visible=v>.481
+         heart.visible=v>.13
+         heart.scale.setScalar(.35+.65*v)
+      }
+   }
    return g
 }

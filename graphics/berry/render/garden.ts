@@ -12,6 +12,7 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import {shore} from '../stage/shore'
 import {glade} from '../stage/woodland'
 import {greatBoughs} from '../stage/boughs'
 import { fieldBanks } from '../stage/banks'
@@ -27,6 +28,7 @@ import { Sparks } from './sparks'
 import { Pods } from '../actors/pod'
 import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
 import {echoTablet,singingVines} from './echoStone'
+import {flowerWind,windSeal} from './air'
 import { poppy } from './poppy'
 import { Bites } from '../actors/fruit'
 
@@ -96,6 +98,7 @@ export class Garden {
  sparks:Sparks
  fire:Fire
  windows:()=>void
+ wind:(t:number)=>void
  pods:Pods
  buckler:T.Mesh
  creatures:Bites
@@ -106,7 +109,9 @@ export class Garden {
    const meadows=new Verge(u)
    const crops=strawberryRows(u)
    g.visibility.register(crops)
-   cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows))
+   const falls=shore(u,meadows)
+   g.visibility.register(falls)
+   cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
    g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-142),new V(111,48,6)))
@@ -135,6 +140,7 @@ export class Garden {
       this.root.add(prop)
       this.props.set(o,prop)
    }
+   this.wind=flowerWind(u,run,this.root)
    g.scene.add(this.root,this.treasure.root,this.creatures.root)
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
@@ -149,7 +155,7 @@ export class Garden {
        case 'web':return web(u)
        case 'gate':return portcullis(u)
        case 'switch':return pressurePlate(u)
-       case 'updraft':return poppy(u)
+       case 'updraft':return o.returnOf?windSeal(u):poppy(u,o.id==='wind3')
        case 'brambles':return singingVines(u)
        case 'tablet':return echoTablet(u)
        case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
@@ -159,6 +165,7 @@ export class Garden {
  }
  render(t:number){
    this.windows()
+   this.wind(t)
    this.fire.animate(t)
    this.sparks.draw(t,this.g.camera)
    const eye=this.g.camera.position
@@ -174,6 +181,14 @@ export class Garden {
       if(!prop.visible)continue
       const open=run.trail.unlocked(o),timing=run.trail.opened.get(o.id==='vault'?'cloud':o.id)??-8
       const age=run.t-timing
+      if(o.returnOf){
+         const lit=run.trail.canRide(o)
+         prop.userData.shine.value=lit?.71+.21*Math.cos(t*2.1):.045
+      }
+      if(o.id==='wind3'){
+         const turned=run.trail.opened.get('valve')
+         prop.userData.flower(turned===undefined?0:smooth(.87,2.01,run.t-turned))
+      }
       if(o.kind==='tablet')prop.userData.awake.value=Number(run.journal.flags.has('sprout'))
       if(o.kind==='brambles'){
          const rise=open?smooth(0,1.47,age):0

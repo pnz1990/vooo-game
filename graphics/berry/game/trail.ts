@@ -1,3 +1,4 @@
+import {flight} from './flight'
 import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Run} from './run'
 import type {Place} from './places'
@@ -7,7 +8,7 @@ import {Pea} from './seeds'
 export class Trail {
   readonly peas:Pea[]=[]
   ember=0
-  ride?:{from:V;flower:V;to:V;age:number;span:number}
+  ride?:{id:string;reverse:boolean;from:V;flower:V;to:V;age:number;span:number}
   guide?:V
   hot=-8
   opened=new Map<string,number>()
@@ -66,10 +67,13 @@ export class Trail {
         }else if(dist<2.58&&this.ember<=0&&r.hintId!=='shield')this.once(o.id,o.text)
     }else if(o.kind==='gate'&&!this.unlocked(o)&&dy<2.7&&dist<2.47){
         this.once(o.id,o.text)
-    }else if(o.kind==='switch'&&!this.unlocked(o)&&h.grounded&&dy<.33&&dy>-.231&&dist<.856){
+    }else if(o.kind==='switch'&&r.journal.completed>=o.area&&!this.unlocked(o)&&h.grounded&&dy<.33&&dy>-.231&&dist<.856){
         this.unlock(o);r.cue('gate',o.at)
         r.speak(o.text,5.73)
-    }else if(o.kind==='updraft'&&o.target&&this.canRide(o)){
+        if(o.id==='valve')this.guide=r.book.get('wind3').at
+    }else if(o.id==='wind3'&&!this.canRide(o)&&dist<3.82){
+        this.once('asleep','This flower is asleep. Find the seed switch on the shelf above the mushroom.')
+    }else if(o.kind==='updraft'&&o.target&&!o.returnOf&&this.canRide(o)){
        if(dist<3.36&&Math.abs(dy)<1.17)this.once(o.id,o.text)
        if(dist<.94&&dy<.86&&dy>-.31&&h.v.y<=.07&&!this.ride&&r.t-this.hot>1.4&&!r.journal.flags.has(this.rideKey(o))){
           this.lift(o)
@@ -79,21 +83,22 @@ export class Trail {
   private rideKey(o:Place){return o.id==='wind1'?'cloud':o.id}
   canRide(o:Place){
      if(this.r.journal.completed<o.area)return false
+     if(o.returnOf)return this.r.journal.flags.has(o.returnOf)
+     if(o.id==='wind3')return this.r.journal.flags.has('valve')
      if(o.id==='wind2')return this.r.journal.flags.has('sprout')
      return true
   }
   lift(o:Place){
      const {hero:h}=this.r
-     if(o.id!=='wind1')this.unlock(o)
+     if(!o.returnOf&&o.id!=='wind1')this.unlock(o)
      const to=o.target!
      const up=to.y-h.p.y
-     const span=Math.max(1.42,.87+up*.14)
-     this.ride={from:h.p.clone(),flower:o.at,to:to.clone(),age:0,span}
+     const span=Math.max(1.42,.87+Math.abs(up)*.14)
+     this.ride={id:o.id,reverse:!!o.returnOf,from:h.p.clone(),flower:o.at,to:to.clone(),age:0,span}
      this.hot=this.r.t
-     this.r.cue('spring',o.at)
      this.guide=to
      h.guard=false
-     h.leap('boing',11.76)
+     h.leap('spring',11.76)
   }
   float(dt:number){
      const lift=this.ride!
@@ -102,11 +107,12 @@ export class Trail {
      const f=clamp(lift.age/lift.span)
      const {from,flower,to}=lift
      h.last.copy(h.p)
-     // Draw in to the column of air before sweeping out over the lip.
-     // Starting at its eastern edge otherwise clips the overhanging rock.
-     h.p.lerpVectors(from,flower,smooth(0,.288,f)).lerp(to,smooth(.325,.983,f))
-     const rise=to.y-from.y
-     h.p.y=from.y+rise*(1-(1-f)**3)+1.343*Math.sin(Math.PI*f)
+     if(lift.reverse){
+        // Trace the same corridor in reverse. Ease the descent so the
+        // final few metres slow to a stop above the flower's centre.
+        flight(h.p,to,to,flower,1-smooth(0,1,f))
+        h.p.lerp(from,1-smooth(0,.246,f))
+     }else flight(h.p,from,flower,to,f)
      this.r.floor.resolve(h.p,h.last)
      h.v.subVectors(h.p,h.last).multiplyScalar(1/dt)
      h.immune=.68;h.air+=dt;h.liftAge+=dt;h.stride=0;h.pace*=.907
@@ -152,7 +158,10 @@ export class Trail {
   prompt(o?:Place){
      if(!o)return ''
      if(o.kind==='tablet'&&this.r.journal.completed>=3)return this.r.journal.flags.has('sprout')?'Play song':'Echo Tablet'
-     if(o.kind==='updraft'&&this.canRide(o)&&this.r.hero.grounded&&this.r.journal.flags.has(this.rideKey(o)))return 'Ride flower'
+     if(o.kind==='updraft'&&this.canRide(o)&&this.r.hero.grounded){
+        if(o.returnOf)return o.text
+        if(this.r.journal.flags.has(this.rideKey(o)))return 'Ride flower'
+     }
      if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
      if(o.kind==='chest'&&this.r.journal.completed>=o.area&&!this.unlocked(o))return 'Open chest'
      return ''

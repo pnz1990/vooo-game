@@ -24,8 +24,8 @@ export async function pilot(page,shot,recording=false){
             const east=o.to?dx/d:0,north=o.to?dn/d:0,c=Math.cos(lens.angle),s=Math.sin(lens.angle)
             pad.axes[0]=axis(east*c-north*s)
             pad.axes[1]=axis(-north*c-east*s)
-            pad.axes[2]=axis(Math.atan2(Math.sin(correction),Math.cos(correction))*2.57)
-            pad.axes[3]=axis(((o.pitch??.244)-lens.pitch)*2.74)
+            pad.axes[2]=o.handsOff?0:axis(Math.atan2(Math.sin(correction),Math.cos(correction))*2.57)
+            pad.axes[3]=o.handsOff?0:axis(((o.pitch??.244)-lens.pitch)*2.74)
             const bite=run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.976)
             const jump=bite&&h.grounded&&o.to&&!o.guard&&!o.quiet||o.hops?.includes(ticks)
             pad.buttons[0].pressed=!!jump
@@ -265,4 +265,111 @@ export async function canopy(page,shot,high=true){
       return finish
    }finally{await film.close()}
    function waitMusic(n){return page.evaluate(n=>{while(n-->0)stage.update(1/60,false)},n)}
+}
+
+export async function falls(page,shot){
+   const {go,wait,report,film}=await pilot(page,shot,'falls')
+   try{
+      const arrival=await wait(.3,{},'lip')
+      assert.equal(arrival.lantern,4)
+      assert.equal(arrival.flags.includes('valve'),false)
+      await go([78.591,102.58],{},'bend')
+      await go([76.482,101.49],{},'stone')
+      await go([74.85,100.151],{},'strand')
+      await go([73.34,99.313],{},'mushroom')
+      await go('lily',{stop:.637,view:-2.33,pitch:.16},'red')
+      const jump=await go([68.88,95.446],{view:-2.2},'ledge')
+      assert.ok(jump.p[2]>8.21,JSON.stringify(jump))
+      await go([66.657,94.861],{view:-1.804},'gold')
+      await go('valve',{stop:1.073},'petal')
+      await go('valve',{view:-1.28},'press')
+      const flower=await wait(1.72,{pitch:.309,view:-.881},'lit')
+      assert.ok(flower.flags.includes('valve')&&!flower.flags.includes('wind3'))
+      await go([62.72,98.44],{pitch:.336},'down')
+      await go([60.193,98.74],{},'road')
+      await go([57.55,99.481],{pitch:.083},'beach')
+      await go([54.94,100.685],{pitch:.012},'salt')
+      await go([52.891,101.841],{pitch:-.117},'spray')
+      await go([51.576,103.518],{pitch:.158},'flower3')
+      await go('wind3',{stop:.813,handsOff:true},'launch')
+      await wait(.816,{handsOff:true},'roar')
+      await wait(.709,{handsOff:true},'rainbow')
+      await wait(.79,{handsOff:true},'current')
+      await wait(.871,{handsOff:true},'lips')
+      const top=await wait(.949,{handsOff:true},'level')
+      assert.ok(top.p[2]>23.31&&top.flags.includes('wind3'),JSON.stringify(top))
+      await go([59.056,116.431],{},'bank')
+      await go([60.286,117.742],{},'turn')
+      await go([61.213,119.422],{},'race')
+      await go([61.478,120.907],{},'merry')
+      await go([60.961,122.915],{},'arc')
+      await go([59.811,124.466],{},'curl')
+      await go([58.48,125.202],{pitch:.35},'sight')
+      await go([57.34,125.527],{stop:.065,pitch:.475,view:-1.521},'blue')
+      await go([55.53,125.619],{stop:.065,hops:[0,17],pitch:.443},'across')
+      await go([53.322,125.791],{pitch:.381},'water')
+      await go([51.817,125.98],{},'land')
+      await go([49.758,126.07],{},'lower')
+      await go([47.983,125.456],{},'vista')
+      await go([46.13,124.646],{},'downs')
+      await go('light5',{stop:.913,view:-1.426},'lantern5')
+      const finish=await wait(1.53,{},'fifth')
+      console.log('The Waterfall Cliff',finish,report())
+      assert.equal(finish.lantern,5)
+      assert.equal(finish.hearts,3)
+      assert.ok(finish.coins>=arrival.coins+22)
+      return finish
+   }finally{await film.close()}
+}
+
+// Keep W down throughout. No look input or automatic rotation from the
+// test harness. The actual chase camera has to read every bend correctly.
+export async function fallsKeys(page,shot){
+   const film=await recorder(page,'keys')
+   try{
+      await page.keyboard.down('w')
+      let min=99,depth=0
+      const clips=['off','irises','towards','spring','float','pathway','fly','buds','valve','turn','drop','slope','curve','sands',
+         'shore','pop','gust','high','rise','waterfall','wind','spray','watch','ledge','top','run','step','stomp','dance','near','river',
+         'lip','air','hop','land','shoreline','sprint','rim','lantern5']
+      for(const name of clips){
+         const chunk=await page.evaluate(async every=>{
+            const {run,lens}=island,h=run.hero
+            let min=99,depth=0
+            for(let i=0;i<30;i++){
+               const bite=run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.976)
+               const jump=bite&&h.grounded||h.p.z< -123.6&&h.p.x>54&&h.p.x<57.424&&
+                  (h.grounded||h.hops===1&&h.liftAge>.261)
+               if(jump)dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
+               stage.update(1/60,false)
+               if(jump)dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))
+               depth=Math.max(depth,run.floor.contact.penetration(h.p))
+               min=Math.min(min,lens.distance)
+               if(every&&i%every===0){
+                  island.draw()
+                  await window.paintRun(island.g.canvas.toDataURL('image/jpeg',.974).split(',')[1])
+               }
+               if(run.journal.completed===5)break
+            }
+            return {min,depth,p:h.p.toArray().map(x=>+x.toFixed(2)),lamp:run.journal.completed,falls:run.falls}
+         },film.options(name).every)
+         await shot('key-'+name)
+         if(process.env.TRACE)console.log(name,chunk.p)
+         min=Math.min(min,chunk.min)
+         depth=Math.max(depth,chunk.depth)
+         assert.equal(chunk.falls,0)
+         if(chunk.lamp===5)break
+      }
+      await page.keyboard.up('w')
+      const end=await page.evaluate(()=>{
+         for(let i=0;i<90;i++)stage.update(1/60,false)
+         const {run}=island
+         return {flags:[...run.journal.flags],coins:run.coins,lantern:run.journal.completed}
+      })
+      console.log('Waterfall by keyboard',end,{min,depth})
+      assert.ok(end.flags.includes('valve')&&end.flags.includes('wind3'))
+      assert.equal(end.lantern,5)
+      assert.ok(min>1.66&&depth<.005)
+      return end
+   }finally{await film.close()}
 }

@@ -8,6 +8,8 @@ import { Trail } from './trail'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
+import {atFalls,fallsAim,riverBank} from './waterfall'
+import {inStream} from '../stage/cascade'
 import { areas } from './route'
 
 export const tick=1/120
@@ -109,7 +111,8 @@ export class Run {
         // doesn't immediately walk into the post.
         const spawns:Record<string,[number,number,number]>={
            light1:[-1.392,-.68,.577],light2:[-1.064,.203,1.034],
-           light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012]
+           light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012],
+           light5:[-.432,1.128,-.637]
         }
         const [dx,dn,heading]=spawns[o.id]??[-.68,-.68,1.136]
         const lamp=place(at.x+dx,-at.z+dn)
@@ -227,6 +230,10 @@ export class Run {
        this.trail.once('lostSong','Listen at the Echo Tablet beside the third lantern. The vines remember the tune.')
        return
     }
+    if(o.id==='light5'&&!journal.flags.has('wind3')){
+       this.trail.once('missedFlower','The wind flower is waiting for us at the foot of the falls.')
+       return
+    }
     journal.checkpoint=o.id
     journal.completed=finished
     journal.hearts=journal.maxHearts
@@ -279,7 +286,7 @@ export class Run {
              h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
           }
        }
-       if(this.trail.prompt(o)&&distance<(o.kind==='tablet'?2.24:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
+       if(this.trail.prompt(o)&&distance<(o.returnOf?1.216:o.kind==='tablet'?2.24:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
     }
     this.near=nearby
   }
@@ -288,6 +295,10 @@ export class Run {
   // either direction. Never return a swimmer to the mushroom or a cliff.
   private crossingBank(){
     const {x,y,z}=this.hero.p,n=-z
+    if(n>112&&this.journal.completed>=4){
+       this.ford=riverBank(this.hero.p,this.ford)
+       return
+    }
     if(x<49||x>73||n<61||n>80){
        this.ford=undefined
        return
@@ -322,7 +333,8 @@ export class Run {
     }
     const ravine=this.ford&&this.ford.y>6&&h.p.y<2.04&&Math.abs(-h.p.z-ridgeTrack(h.p.x))<2.82
     const plunge=h.p.y<h.safe.y-6.34&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<.36
-    if(h.p.y<.39||ravine||plunge){this.hurt(h.p,true);return}
+    const current=this.ford&&this.ford.y>18&&h.p.y<22.174&&inStream(h.p.x,-h.p.z)
+    if(h.p.y<.39||ravine||plunge||current){this.hurt(h.p,true);return}
     if(h.grounded&&h.touchdown>.26&&h.p.y>1.66&&!h.immune){
        const y=this.floor.surface(h.p.x,h.p.z-.21,h.p.y+.25)
        if(Math.abs(h.p.y-y)<.117)h.safe.copy(h.p)
@@ -346,6 +358,7 @@ export class Run {
     if(this.journal.completed>=1){
        const n=-p.z,j=this.journal
        const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint})
+       if(j.completed>=4&&atFalls(p))return fallsAim(this)
        if(j.completed>=3&&(p.x>81.433&&n>75.91||p.x>73.51&&n>85.11)){
           if(!j.flags.has('sprout'))return aim('tablet','Learn the Song of Sprouting')
           const s=woodland.near(p.x,n).station

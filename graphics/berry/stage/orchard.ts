@@ -1,4 +1,5 @@
 import {rng,TAU} from '../../src/math'
+import {fallsClear} from './cascade'
 import {woodClear} from './canopy'
 import {fieldTrack,ridgeTrack,reach} from './fields'
 
@@ -32,7 +33,7 @@ export function orchard(){
          if(y>53&&y<84&&(Math.abs(x-reach(y,0))<2.91||Math.abs(x-reach(y,1))<2.91))continue
          if(x<42.5&&y<66||Math.hypot(x-41.58,y-56.93)<6.82)continue
          const tree:Seed=[x,y,h*r(.54,1.14)*(1.29-.413*q),r()<pink?1:0]
-         if(!woodClear(x,y))stands.push(tree)
+         if(!woodClear(x,y)&&!fallsClear(x,y))stands.push(tree)
       }
    }
    return stands

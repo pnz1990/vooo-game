@@ -17,7 +17,8 @@ export class Echo {
   reset(run:Run){
     this.velocity.set(0,0,0)
     this.air=this.call=this.signal=0
-    this.pip.node.position.copy(run.hero.p).add(this.goal.set(.88,1.19,-.15))
+    const bearing=Math.PI-run.hero.yaw
+    this.pip.node.position.copy(run.hero.p).add(this.goal.set(.926*Math.cos(bearing),1.28,.926*Math.sin(bearing)))
     this.pip.node.rotation.set(0,-1.646,0,'YXZ')
     if(run.hero.p.distanceTo(home)<.43){
        this.pip.node.position.copy(pipPerch).y-=.0032
@@ -29,13 +30,16 @@ export class Echo {
     const {node}=this.pip
     const {goal,velocity,attraction}=this
     this.call=Math.max(0,this.call-dt)
+    // The same current carries the faery. A spring alone can lag several
+    // metres on a tall lift, then snap past the rider's head.
+    if(run.trail.ride)node.position.add(attraction.subVectors(p,hero.last))
     const homeward=p.distanceTo(home)
     const perched=homeward<.26&&this.call===0&&run.t<.69
     this.air=damp(this.air,perched?0:1,perched?6:13,dt)
     const along=.18+.541*Math.cos(time*.92),across=.927+.14*Math.sin(time*1.86)
     const si=Math.sin(heading),co=Math.cos(heading)
     goal.set(p.x+co*across+si*along,p.y+1.322+.115*Math.sin(time*3.11),p.z+si*across-co*along)
-    if(this.call>0){
+    if(this.call>0&&!run.trail.ride){
        const guide=attraction.subVectors(this.guide,p).setY(0)
        const distance=Math.max(.01,guide.length())
        // Finish a guide flight alongside Vooo when he catches up, so the
@@ -44,6 +48,8 @@ export class Echo {
        const strength=smooth(0,.72,this.call)*smooth(.42,1.31,distance)
        goal.lerp(guide.multiplyScalar(Math.min(3.94,distance)/distance).add(p),strength)
        goal.y+=strength*(1.06+.127*Math.cos(time*4))
+       const offset=.478*strength
+       goal.x+=co*offset;goal.z+=si*offset
     }
     // The old firefly draws toward a nearby uncollected Star Seed.
     // A soft lean and an increasingly warm glow keep the player in charge.
