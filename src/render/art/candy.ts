@@ -3,6 +3,7 @@
 import { ellipse, fillOutline, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 import { blob, cel, ellipsePath, glint, type Tones } from './cel';
+import { FINISH, sprite } from './finish';
 
 /** A soft round puff of candy floss: overlapping lit blobs with a bright rim. */
 function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, light: string, base: string, dark: string, seed: number): void {
@@ -27,7 +28,7 @@ function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, lig
   const off = document.createElement('canvas');
   off.width = ctx.canvas.width;
   off.height = ctx.canvas.height;
-  const o = off.getContext('2d')!;
+  const o = off.getContext('2d', { willReadFrequently: true })!;
   o.setTransform(ctx.getTransform());
   o.strokeStyle = dark;
   o.lineWidth = 2.2;
@@ -43,52 +44,65 @@ function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, lig
 
 /** LolliHopper. Canvas 46 x 68, feet line at y = 66: a swirl lollipop on a springy stick. */
 export function paintLolli(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(46, 68, (ctx) => {
-    // a plain wooden stick, as on the enemies sheet
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#6a4a2a';
-    ctx.lineWidth = 4.6;
-    ctx.beginPath();
-    ctx.moveTo(23, 38);
-    ctx.lineTo(23, 65);
-    ctx.stroke();
-    ctx.strokeStyle = '#d8b07a';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    // the candy disc with a pastel swirl
+  const STICK: Tones = { light: '#f4d8a8', mid: '#d8b07a', dark: '#9a7448', ink: '#4a3218' };
+  const DISC: Tones = { light: '#ffffff', mid: '#ffe4ee', dark: '#e8a8c4', ink: '#8a3a5a' };
+  return sprite(46, 68, (ctx) => {
+    // a plain wooden stick, as on the enemies sheet, with a wrapped sugar collar
+    const stick = new Path2D();
+    stick.roundRect(21.4, 36, 3.6, 30, 1.8);
+    cel(ctx, stick, 23, 50, 5, STICK, { shadow: 0.3, light: 0.25, line: 0.7, texture: 0.3 });
     const cx = 23;
     const cy = 22;
     const r = 19;
-    ellipse(ctx, cx, cy, r, r);
-    fillOutline(ctx, radial(ctx, cx - 6, cy - 7, 2, r * 1.2, [[0, '#ffffff'], [0.5, '#ffe4ee'], [1, '#e8a0b8']]), '#8a3a5a', 1.8);
+    const disc = new Path2D();
+    disc.arc(cx, cy, r, 0, Math.PI * 2);
+    cel(ctx, disc, cx, cy, r * 2, DISC, { shadow: 0.12, light: 0.08, line: 0, texture: 0 });
+    // the swirl: three ribbons of hard candy, each lit on its upper edge
     ctx.save();
-    ellipse(ctx, cx, cy, r - 1, r - 1);
-    ctx.clip();
-    ctx.lineWidth = 4.4;
-    for (const [col, off] of [['#f05a8a', 0], ['#fff4f6', Math.PI * 0.66], ['#e04878', Math.PI * 1.33]] as [string, number][]) {
-      ctx.strokeStyle = col;
-      ctx.globalAlpha = 0.95;
-      ctx.beginPath();
-      for (let t = 0; t < 14; t += 0.2) {
-        const rr = t * 1.45;
-        const x = cx + Math.cos(t + off) * rr;
-        const y = cy + Math.sin(t + off) * rr;
-        t ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    ctx.clip(disc);
+    for (const [col, lit, off] of [['#f05a8a', '#ff9ab8', 0], ['#fff4f6', '#ffffff', Math.PI * 0.66], ['#d8406e', '#f47898', Math.PI * 1.33]] as [string, string, number][]) {
+      for (const [w, c, dy] of [[4.6, col, 0], [1.4, lit, -1.1]] as [number, string, number][]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let t = 0; t < 14; t += 0.15) {
+          const rr = t * 1.45;
+          const x = cx + Math.cos(t + off) * rr;
+          const y = cy + Math.sin(t + off) * rr + dy * (t / 14);
+          t ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
     }
+    // the candy is glassy: a cool shade across the lower right and a bright inner rim
+    ctx.fillStyle = 'rgba(150,60,120,0.25)';
+    ctx.beginPath();
+    ctx.arc(cx + 5, cy + 6, r, 0, Math.PI * 2);
+    ctx.arc(cx - 2, cy - 3, r, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
     ctx.restore();
-    gloss(ctx, cx - 7, cy - 8, 6, 3.4, -0.6, 0.85);
-    paintFace(ctx, { cx, cy: cy + 2, scale: 0.95, face, look: 0.6, mouth: 'grr' });
-  });
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 1.6, Math.PI * 1.05, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.strokeStyle = DISC.ink;
+    ctx.lineWidth = 1.1;
+    ctx.stroke(disc);
+    // a crisp glint
+    glint(ctx, cx - 9, cy - 9, 4, 1.8, -0.7, 'rgba(255,255,255,0.95)');
+    glint(ctx, cx - 4, cy - 13, 1.1, 0.8, 0, 'rgba(255,255,255,0.9)');
+    paintFace(ctx, { cx, cy: cy + 2, scale: 0.95, face, look: 0.6, mouth: 'grr', ink: '#4a1030', mouthColor: '#6a1838' });
+  }, FINISH.creature);
 }
 
 /** Cotton Candy Cloud. Canvas 64 x 52: a floating puff of floss with a face. */
 export function paintFloss(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(64, 52, (ctx) => {
+  return sprite(64, 52, (ctx) => {
     flossPuff(ctx, 32, 27, 30, 22, '#ffffff', '#ffc8e0', '#e48ab4', 3);
-    paintFace(ctx, { cx: 32, cy: 28, scale: 1, face, look: 0.5, mouth: face === 'shout' ? 'grr' : 'smirk' });
-  });
+    paintFace(ctx, { cx: 32, cy: 28, scale: 1, face, look: 0.5, mouth: face === 'shout' ? 'grr' : 'smirk', ink: '#5a2048', mouthColor: '#7a2a58' });
+  }, { ...FINISH.creature, ink: 0.6, rimColor: '#ffffff', shadeColor: '#7a4a9a' });
 }
 
 /** Sir Floofalot. Canvas 164 x 168, feet line at y = 160: a great knight of candy floss. */
@@ -249,53 +263,87 @@ export function paintFloofBoss(face: FruitFace): HTMLCanvasElement {
 
 /** A sticky sugar orb in flight. Canvas 30 x 30. */
 export function paintStickyOrb(): HTMLCanvasElement {
-  return paintWorld(30, 30, (ctx) => {
-    ellipse(ctx, 15, 15, 12, 12);
-    fillOutline(ctx, radial(ctx, 11, 10, 1, 16, [[0, '#ffffff'], [0.45, '#ff9ad8'], [1, '#a03a8a']]), undefined, 1.4);
-    gloss(ctx, 10, 9, 4, 2.4, -0.6, 0.9);
-  });
+  return sprite(30, 30, (ctx) => {
+    const orb = new Path2D();
+    orb.arc(15, 15, 12, 0, Math.PI * 2);
+    cel(ctx, orb, 15, 15, 24, { light: '#ffd8f0', mid: '#ff8ad0', dark: '#a8387e', ink: '#5a1448' }, { shadow: 0.2, light: 0.14, line: 1, texture: 0 });
+    // a drip and a glassy rim
+    ctx.save();
+    ctx.clip(orb);
+    ctx.strokeStyle = 'rgba(255,230,246,0.7)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(15, 15, 10.4, Math.PI * 0.15, Math.PI * 0.75);
+    ctx.stroke();
+    ctx.restore();
+    glint(ctx, 10, 9, 3.6, 2, -0.6, 'rgba(255,255,255,0.95)');
+    glint(ctx, 14.5, 6.4, 1, 0.7, 0, 'rgba(255,255,255,0.9)');
+  }, FINISH.pickup);
 }
 
 /** A splat of sticky sugar on the ground. Canvas 76 x 18. */
 export function paintStickySplat(): HTMLCanvasElement {
-  return paintWorld(76, 18, (ctx) => {
-    ctx.beginPath();
-    ctx.moveTo(4, 14);
+  return sprite(76, 18, (ctx) => {
+    const p = new Path2D();
+    p.moveTo(4, 14);
     for (let i = 0; i <= 12; i++) {
       const x = 4 + (i / 12) * 68;
       const y = 14 - Math.sin((i / 12) * Math.PI) * 9 - (i % 2) * 2;
-      ctx.lineTo(x, y);
+      p.lineTo(x, y);
     }
-    ctx.lineTo(72, 16);
-    ctx.quadraticCurveTo(38, 19, 4, 16);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 4, 0, 16, [[0, '#ffd0ee'], [1, mix('#ff7ac0', '#6a2060', 0.3)]]), undefined, 1.2);
-    for (const [x, r] of [[18, 3], [40, 4], [58, 2.6]] as [number, number][]) gloss(ctx, x, 8, r, r * 0.55, 0, 0.8);
-  });
+    p.lineTo(72, 16);
+    p.quadraticCurveTo(38, 19, 4, 16);
+    p.closePath();
+    cel(ctx, p, 38, 11, 30, { light: '#ffe4f4', mid: '#ff9ad0', dark: '#c0508e', ink: '#6a1a50' }, { shadow: 0.12, light: 0.1, line: 0.8, texture: 0 });
+    // glossy bubbles of molten sugar
+    for (const [x, r] of [[18, 3], [40, 4], [58, 2.6]] as [number, number][]) {
+      glint(ctx, x, 8, r, r * 0.45, 0, 'rgba(255,255,255,0.75)');
+    }
+  }, FINISH.pickup);
 }
 
 /** Jumping Mallo. Canvas 50 x 50, feet line at y = 48: a soft marshmallow with toasted edges. */
 export function paintMallo(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(50, 50, (ctx) => {
-    // a squat rounded cylinder: the top face and the side
-    ctx.beginPath();
-    ctx.moveTo(5, 14);
-    ctx.lineTo(5, 40);
-    ctx.quadraticCurveTo(25, 52, 45, 40);
-    ctx.lineTo(45, 14);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, 0, 10, 0, 48, [[0, '#ffffff'], [0.6, '#fbeef4'], [1, '#d8c4dc']]), undefined, 1.6);
-    // the top: a puffy, filled cap toasted golden-brown in the middle (no rim: it is solid)
-    ellipse(ctx, 25, 14, 20, 8);
-    fillOutline(ctx, radial(ctx, 24, 14, 1, 21, [[0, '#c88a4a'], [0.45, '#e8bc80'], [0.8, '#fbe8cc'], [1, '#fff6ea']]), undefined, 1.4);
-    ctx.fillStyle = 'rgba(150,90,40,0.35)';
+  const SIDE: Tones = { light: '#ffffff', mid: '#fbeef4', dark: '#d8c0dc', ink: '#7a5a7a' };
+  const TOP: Tones = { light: '#fff6ea', mid: '#f4d8b0', dark: '#c88a4a', ink: '#7a4a2a' };
+  return sprite(50, 50, (ctx) => {
+    // a squat rounded cylinder: the side, slightly bulging
+    const side = new Path2D();
+    side.moveTo(5, 14);
+    side.bezierCurveTo(3.6, 24, 3.8, 34, 5, 40);
+    side.quadraticCurveTo(25, 52, 45, 40);
+    side.bezierCurveTo(46.2, 34, 46.4, 24, 45, 14);
+    side.closePath();
+    cel(ctx, side, 25, 30, 40, SIDE, { shadow: 0.14, light: 0.08, line: 1, texture: 0.35, seed: 4 });
+    // powdered sugar speckle on the side
+    ctx.save();
+    ctx.clip(side);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 40; i++) {
+      const x = 6 + ((i * 37) % 38);
+      const y = 18 + ((i * 53) % 26);
+      ctx.fillRect(x, y, 0.6, 0.6);
+    }
+    ctx.restore();
+    // the top: a puffy cap toasted golden-brown in the middle, with a pale unbrowned ring
+    const top = new Path2D();
+    top.ellipse(25, 14, 20, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fill(top);
+    const toast = new Path2D();
+    toast.ellipse(24, 14, 14.5, 5.6, 0, 0, Math.PI * 2);
+    cel(ctx, toast, 24, 14, 22, TOP, { shadow: 0.1, light: 0.1, line: 0, texture: 0.5, seed: 8 });
+    ctx.fillStyle = 'rgba(150,90,40,0.45)';
     for (const [tx, ty, tr] of [[20, 13, 3], [29, 15, 2.4], [25, 11, 1.8]] as [number, number, number][]) {
       ellipse(ctx, tx, ty, tr * 1.6, tr * 0.7);
       ctx.fill();
     }
-    gloss(ctx, 13, 24, 3, 7, 0, 0.6);
-    paintFace(ctx, { cx: 25, cy: 30, scale: 0.95, face, look: 0.5, mouth: 'smirk' });
-  });
+    ctx.strokeStyle = SIDE.ink;
+    ctx.lineWidth = 0.9;
+    ctx.stroke(top);
+    glint(ctx, 11, 26, 1.6, 6, 0, 'rgba(255,255,255,0.8)');
+    paintFace(ctx, { cx: 25, cy: 30, scale: 0.95, face, look: 0.5, mouth: 'smirk', ink: '#4a2a4a', mouthColor: '#6a3050' });
+  }, { ...FINISH.creature, shadeColor: '#6a5aa0' });
 }
 
 /** A marshmallow cushion platform. Canvas (w + 16) x 40, top surface at y = 8: a row of soft sugared

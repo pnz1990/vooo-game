@@ -11,21 +11,23 @@
 // - ao: occlusion settling into the base of things that stand on the ground.
 // All passes read the sprite's own alpha, so they follow any silhouette, and the whole finish is
 // a single sweep over the pixels (a few ms for a large boss), done once at load.
-import { hexToRgb } from '../paint';
+import { hexToRgb, paintWorld, type Ctx } from '../paint';
 
 export interface FinishOpts {
+  /** texture pixels per world unit of the canvas; rimW, shadeW and grainScale are in world units */
+  unit?: number;
   /** recolour dark linework toward the local colour (0 = keep, 1 = fully coloured ink) */
   ink?: number;
   /** luminance (0..1) under which a pixel counts as linework */
   inkDark?: number;
   /** rim light strength (0..1) */
   rim?: number;
-  /** rim width in texture pixels */
+  /** rim width (world units) */
   rimW?: number;
   rimColor?: string;
   /** cool core shadow strength (0..1) */
   shade?: number;
-  /** core shadow width in texture pixels */
+  /** core shadow width (world units) */
   shadeW?: number;
   shadeColor?: string;
   /** reflected light on the shadow-side edge (0..1) */
@@ -33,7 +35,7 @@ export interface FinishOpts {
   bounceColor?: string;
   /** gouache texture strength (0..1, ~0.06-0.14 reads as paint) */
   grain?: number;
-  /** grain scale in texture pixels (brush size) */
+  /** grain scale (world units: the brush size) */
   grainScale?: number;
   /** occlusion at the base (0..1) */
   ao?: number;
@@ -45,18 +47,19 @@ export interface FinishOpts {
 }
 
 const DEFAULTS: Required<Omit<FinishOpts, 'seed'>> = {
+  unit: 4,
   ink: 0.85,
   inkDark: 0.2,
   rim: 0.45,
-  rimW: 3,
+  rimW: 0.75,
   rimColor: '#fff1cf',
   shade: 0.3,
-  shadeW: 10,
+  shadeW: 2.5,
   shadeColor: '#3a3670',
   bounce: 0.18,
   bounceColor: '#9ec8ff',
   grain: 0.08,
-  grainScale: 3,
+  grainScale: 0.75,
   ao: 0,
   aoFrom: 0.6,
   light: [-0.6, -0.8],
@@ -201,7 +204,7 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
     }
     if (any) {
       const tmp = new Float32Array(M);
-      const r = Math.max(1, Math.round((Math.min(W, H) / 60 + 2) / B));
+      const r = Math.max(1, Math.round((Math.min(W, H) / 60 + 0.5 * o.unit) / B));
       boxBlur(LR, GW, GH, r, tmp);
       boxBlur(LG, GW, GH, r, tmp);
       boxBlur(LB, GW, GH, r, tmp);
@@ -214,11 +217,11 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
   const [br, bg, bb] = hexToRgb(o.bounceColor);
   const [lx, ly] = o.light;
   const g = o.grain > 0 ? grainField() : null;
-  const gs = 1 / Math.max(0.5, o.grainScale / 2);
+  const gs = 1 / Math.max(0.5, (o.grainScale * o.unit) / 2);
   const seedX = ((o.seed ?? 0) * 37) % TILE;
   const aoTop = H * o.aoFrom;
-  const rimW = Math.max(1, o.rimW);
-  const shW = Math.max(1, o.shadeW);
+  const rimW = Math.max(1, o.rimW * o.unit);
+  const shW = Math.max(1, o.shadeW * o.unit);
   // integer sample offsets, resolved once
   const off = (k: number): [number, number] => [Math.round(lx * k), Math.round(ly * k)];
   const [rx1, ry1] = off(rimW * 0.5);
@@ -335,16 +338,25 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
   return cv;
 }
 
-/** Preset finishes per asset family, so families stay consistent with each other. */
+/** Texture pixels per world unit for sprites: above the densest screens (about 3.6 px per unit on a
+ * retina laptop), so they stay crisp under linear filtering, squash and stretch. */
+export const SPX = 6;
+
+/** Preset finishes per asset family (widths in world units), so families stay consistent. */
 export const FINISH = {
   /** characters and creatures: coloured ink, rim, soft core shadow */
-  creature: { ink: 0.85, rim: 0.5, rimW: 3, shade: 0.28, shadeW: 12, bounce: 0.16, grain: 0.07 } as FinishOpts,
+  creature: { ink: 0.85, rim: 0.5, rimW: 0.75, shade: 0.28, shadeW: 3, bounce: 0.16, grain: 0.07, grainScale: 0.6 } as FinishOpts,
   /** large bosses: wider bands to match their size */
-  boss: { ink: 0.85, rim: 0.5, rimW: 5, shade: 0.3, shadeW: 26, bounce: 0.16, grain: 0.08, grainScale: 4 } as FinishOpts,
+  boss: { ink: 0.85, rim: 0.5, rimW: 1.2, shade: 0.3, shadeW: 6.5, bounce: 0.16, grain: 0.08, grainScale: 1 } as FinishOpts,
   /** small pickups and icons: crisp rim, little shadow */
-  pickup: { ink: 0.8, rim: 0.55, rimW: 3, shade: 0.18, shadeW: 8, bounce: 0.12, grain: 0.04 } as FinishOpts,
+  pickup: { ink: 0.8, rim: 0.55, rimW: 0.7, shade: 0.18, shadeW: 2, bounce: 0.12, grain: 0.04, grainScale: 0.5 } as FinishOpts,
   /** wood, stone and metal props standing in the world */
-  prop: { ink: 0.85, rim: 0.42, rimW: 3, shade: 0.3, shadeW: 14, bounce: 0.12, grain: 0.1, ao: 0.28, aoFrom: 0.7 } as FinishOpts,
+  prop: { ink: 0.85, rim: 0.42, rimW: 0.75, shade: 0.3, shadeW: 3.5, bounce: 0.12, grain: 0.1, grainScale: 0.75, ao: 0.28, aoFrom: 0.7 } as FinishOpts,
   /** plants and decor */
-  decor: { ink: 0.9, rim: 0.4, rimW: 3, shade: 0.26, shadeW: 14, bounce: 0.1, grain: 0.09, ao: 0.22, aoFrom: 0.72 } as FinishOpts,
+  decor: { ink: 0.9, rim: 0.4, rimW: 0.75, shade: 0.26, shadeW: 3.5, bounce: 0.1, grain: 0.09, grainScale: 0.75, ao: 0.22, aoFrom: 0.72 } as FinishOpts,
 } as const;
+
+/** Paint a sprite at `unit` px per world unit (SPX by default) and lay the family's finish over it. */
+export function sprite(w: number, h: number, draw: (ctx: Ctx, w: number, h: number) => void, fin: FinishOpts, unit = SPX): HTMLCanvasElement {
+  return finish(paintWorld(w, h, draw, unit), { ...fin, unit });
+}

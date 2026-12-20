@@ -53,7 +53,7 @@ const PANTS: Tones = { light: '#7c5f46', mid: '#5a4030', dark: '#3a2a26', ink: '
 const BRASS: Tones = { light: '#fff0a8', mid: '#d8b04a', dark: '#8a6430', ink: '#4a3216' };
 
 /** The finish for Vooo's parts, sized for HPX. */
-const FIN: FinishOpts = { ink: 0.6, rim: 0.42, rimW: 0.45 * HPX, shade: 0.16, shadeW: 2.2 * HPX, bounce: 0.14, grain: 0.06, grainScale: 0.5 * HPX };
+const FIN: FinishOpts = { unit: HPX, ink: 0.6, rim: 0.42, rimW: 0.45, shade: 0.16, shadeW: 2.2, bounce: 0.14, grain: 0.06, grainScale: 0.5 };
 
 const hp = (draw: (ctx: Ctx, w: number, h: number) => void, w: number, h: number, fin: FinishOpts = FIN): HTMLCanvasElement =>
   finish(paintWorld(w, h, draw, HPX), fin);
@@ -238,11 +238,11 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
         p.closePath();
       }), '#e8a07a', 0.6);
       // cheeks
-      ellipse(ctx, 28.6, 25.6, 2.6, 1.5);
-      ctx.fillStyle = radial(ctx, 28.6, 25.6, 0.2, 2.8, [[0, 'rgba(250,110,100,0.5)'], [1, 'rgba(250,110,100,0)']]);
+      ellipse(ctx, 28.6, 25.8, 2.4, 1.4);
+      ctx.fillStyle = radial(ctx, 28.6, 25.8, 0.2, 2.6, [[0, 'rgba(250,110,100,0.46)'], [1, 'rgba(250,110,100,0)']]);
       ctx.fill();
-      ellipse(ctx, 18.6, 26, 1.6, 1.2);
-      ctx.fillStyle = radial(ctx, 18.6, 26, 0.2, 1.8, [[0, 'rgba(250,110,100,0.3)'], [1, 'rgba(250,110,100,0)']]);
+      ellipse(ctx, 19.4, 25.8, 2.1, 1.3);
+      ctx.fillStyle = radial(ctx, 19.4, 25.8, 0.2, 2.3, [[0, 'rgba(250,110,100,0.38)'], [1, 'rgba(250,110,100,0)']]);
       ctx.fill();
       ctx.strokeStyle = SKIN.ink;
       ctx.lineWidth = 0.6;
@@ -299,14 +299,14 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
       }, 0.9);
       stitches(ctx, [[31.8, 12.6], [28.6, 8.4], [23.4, 6.6], [17.8, 7], [13.6, 8.6], [10.8, 11.6], [9.8, 15.2]], '#cde49a', 1.5, 0.6, 0.28);
 
-      // eyes: the near eye is larger, the far one narrower (three-quarter view)
+      // eyes: a gentle three-quarter turn, so the pair stays matched (the far eye only a touch narrower)
       const eye = (ex: number, ey: number, rx: number, ry: number, near: boolean) => {
         if (face === 'blink' || face === 'happy') {
           const pts: [number, number][] =
             face === 'happy'
               ? [[ex - rx, ey + 0.7], [ex - rx * 0.4, ey - ry * 0.45], [ex + rx * 0.3, ey - ry * 0.55], [ex + rx, ey + 0.5]]
               : [[ex - rx, ey + 0.2], [ex - rx * 0.3, ey + ry * 0.38], [ex + rx * 0.4, ey + ry * 0.36], [ex + rx * 1.05, ey - 0.1]];
-          taper(ctx, '#3a1c14', pts, near ? 1.2 : 0.9);
+          taper(ctx, '#3a1c14', pts, near ? 1.1 : 1.0);
           return;
         }
         if (face === 'hurt') {
@@ -348,9 +348,9 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
             [ex - rx * 0.6, ey - ry * 0.78],
             [ex + rx * 0.1, ey - ry * 1.02],
             [ex + rx * 0.75, ey - ry * 0.72],
-            [ex + rx * (near ? 1.3 : 1.12), ey - ry * (near ? 0.48 : 0.3)],
+            [ex + rx * (near ? 1.22 : 1.16), ey - ry * (near ? 0.44 : 0.38)],
           ],
-          face === 'shout' ? 1.25 : near ? 1.05 : 0.8,
+          face === 'shout' ? 1.2 : near ? 1.0 : 0.92,
         );
         // a soft lower lid
         line(ctx, '#b06a58', 0.35, (c) => {
@@ -358,65 +358,65 @@ export function paintHead(face: HeroFace): HTMLCanvasElement {
           c.quadraticCurveTo(ex, ey + ry * 1.08, ex + rx * 0.7, ey + ry * 0.8);
         }, 0.7);
       };
-      eye(27.6, 21, 2.9, 3.4, true);
-      eye(21, 21, 1.5, 2.9, false);
+      eye(27.3, 21.2, 2.6, 3.2, true);
+      eye(21.3, 21.2, 2.3, 3.1, false);
 
       // brows: tapered strokes in the hair's dark
       const tilt = face === 'shout' ? 1.4 : face === 'hurt' ? -1.2 : 0;
-      taper(ctx, HAIR.dark, [[24.4, 16.6 + tilt * 0.6], [27.2, 15.5], [30.2, 16.3 - tilt * 0.4]], 0.9);
-      taper(ctx, HAIR.dark, [[19.6, 16.8 - tilt * 0.4], [21, 15.9], [22.6, 16.9 + tilt * 0.5]], 0.75);
+      taper(ctx, HAIR.dark, [[25, 16.7 + tilt * 0.6], [27.4, 15.6], [29.9, 16.3 - tilt * 0.4]], 0.9);
+      taper(ctx, HAIR.dark, [[18.8, 16.4 - tilt * 0.4], [21.2, 15.7], [23.4, 16.8 + tilt * 0.6]], 0.86);
 
       // nose: a shadow wedge on the far side and a lit tip
-      ctx.fillStyle = 'rgba(190,100,80,0.55)';
+      ctx.fillStyle = 'rgba(190,100,80,0.5)';
       ctx.beginPath();
-      ctx.moveTo(30.8, 22.6);
-      ctx.quadraticCurveTo(32.6, 24.8, 30.6, 25.8);
-      ctx.quadraticCurveTo(31.2, 24.6, 30.8, 22.6);
+      ctx.moveTo(24.9, 23.4);
+      ctx.quadraticCurveTo(26.4, 25.2, 24.8, 25.9);
+      ctx.quadraticCurveTo(25.5, 24.8, 24.9, 23.4);
       ctx.fill();
-      ellipse(ctx, 31.2, 23.9, 0.4, 0.3);
-      ctx.fillStyle = 'rgba(255,236,214,0.55)';
+      ellipse(ctx, 25.3, 24.9, 0.35, 0.26);
+      ctx.fillStyle = 'rgba(255,236,214,0.5)';
       ctx.fill();
 
       // mouth
       switch (face) {
         case 'shout': {
           const m = path((p) => {
-            p.moveTo(24.8, 27.6);
-            p.quadraticCurveTo(27.6, 26.8, 29.8, 27.6);
-            p.quadraticCurveTo(28.8, 31.6, 26.6, 31.2);
-            p.quadraticCurveTo(24.8, 30.6, 24.8, 27.6);
+            p.moveTo(23, 27.6);
+            p.quadraticCurveTo(25.8, 26.8, 28, 27.6);
+            p.quadraticCurveTo(27, 31.6, 24.8, 31.2);
+            p.quadraticCurveTo(23, 30.6, 23, 27.6);
             p.closePath();
           });
           ctx.fillStyle = '#6a2230';
           ctx.fill(m);
-          inside(ctx, m, path((p) => p.ellipse(27, 31, 1.8, 1.1, 0, 0, Math.PI * 2)), '#e0707a');
-          inside(ctx, m, path((p) => p.rect(24, 26.8, 6, 1.2)), '#fff8f0');
+          inside(ctx, m, path((p) => p.ellipse(25.2, 31, 1.8, 1.1, 0, 0, Math.PI * 2)), '#e0707a');
+          inside(ctx, m, path((p) => p.rect(22.2, 26.8, 6, 1.2)), '#fff8f0');
           ctx.strokeStyle = SKIN.ink;
           ctx.lineWidth = 0.5;
           ctx.stroke(m);
           break;
         }
         case 'hurt':
-          taper(ctx, SKIN.ink, [[24.8, 29.4], [26, 28.4], [27.2, 29.4], [28.4, 30], [29.4, 29.2]], 0.7);
+          taper(ctx, SKIN.ink, [[23, 29.4], [24.2, 28.4], [25.4, 29.4], [26.6, 30], [27.6, 29.2]], 0.7);
           break;
         case 'happy': {
           const m = path((p) => {
-            p.moveTo(24.8, 27.7);
-            p.quadraticCurveTo(27.4, 30.9, 29.8, 27.4);
-            p.quadraticCurveTo(27.3, 28.3, 24.8, 27.7);
+            p.moveTo(23, 27.7);
+            p.quadraticCurveTo(25.6, 30.9, 28, 27.4);
+            p.quadraticCurveTo(25.5, 28.3, 23, 27.7);
             p.closePath();
           });
           ctx.fillStyle = '#8a3440';
           ctx.fill(m);
-          inside(ctx, m, path((p) => p.ellipse(27.4, 30, 1.5, 0.9, 0, 0, Math.PI * 2)), '#e8848a');
-          inside(ctx, m, path((p) => p.rect(24, 27, 6, 0.9)), '#fff8f0');
+          inside(ctx, m, path((p) => p.ellipse(25.6, 30, 1.5, 0.9, 0, 0, Math.PI * 2)), '#e8848a');
+          inside(ctx, m, path((p) => p.rect(22.2, 27, 6, 0.9)), '#fff8f0');
           ctx.strokeStyle = SKIN.ink;
           ctx.lineWidth = 0.5;
           ctx.stroke(m);
           break;
         }
         default:
-          taper(ctx, SKIN.ink, [[25, 28.3], [27.2, 29.4], [29.6, 27.8]], 0.7);
+          taper(ctx, SKIN.ink, [[23.2, 28.3], [25.4, 29.4], [27.8, 27.8]], 0.7);
       }
     },
     40,

@@ -25,7 +25,7 @@ Legend: `[x]` done and pushed · `[ ]` not done yet. Each done line says what ch
 - [x] Performance baseline (`docs/PERF_BASELINE.md`)
 
 ## 1. Vooo and friends
-- [x] Vooo head (normal, blink, shout, hurt, happy): cel-painted hood with fold wedges, a stitched rolled brim and shadowed cowl; fringe in four lit locks; detailed irises, tapered lashes and brows; 7 px/unit (was 4)
+- [x] Vooo head (normal, blink, shout, hurt, happy): cel-painted hood with fold wedges, a stitched rolled brim and shadowed cowl; fringe in four lit locks; detailed irises, tapered lashes and brows; 7 px/unit (was 4). Eyes rebalanced after playtest: a gentle three-quarter turn with a matched pair (the far eye only a touch narrower), nose and mouth centred under them
 - [x] Vooo torso: cel tunic with fold shapes and a lit hem, a stitched belt, a brass buckle, a leaf-cut mantle and clasp (the unused front-facing torso, arm and leg painters were removed)
 - [x] Vooo arms: gathered linen sleeve; laced bracer with a brass band; a real fist with a wrapped thumb and knuckle creases
 - [x] Vooo legs: wool trousers with a knee fold; boot with a stitched cuff, instep crease, lit toe cap, sole and heel
@@ -35,22 +35,23 @@ Legend: `[x]` done and pushed · `[ ]` not done yet. Each done line says what ch
 - [x] Dialogue portraits: 256 px (was 168, soft on HiDPI); a bevelled, engraved gold medallion with a recessed vignette; Grandmother Bramble repainted (cel leaf clumps, berries, bark crevices, moss, a heartwood face); new Pip. Bosses follow their own repaints (section 3)
 
 ## 2. Enemies
-- [ ] Strawberry (all faces) and its limbs
-- [ ] Zoomer (flaming strawberry)
-- [ ] Pea pod
-- [ ] Cherry pair
-- [ ] Banana
-- [ ] Grape bunch
-- [ ] Lolli (LolliHopper)
-- [ ] Floss (cotton candy)
-- [ ] Mallo (marshmallow)
-- [ ] Crab
-- [ ] Puffer (and puffed)
-- [ ] Urchin
-- [ ] Angler (and gape)
-- [ ] Jelly
-- [ ] Shrimp (and raised)
-- [ ] Enemy accessories: leaf crown, mitts, shoes
+All enemies are now painted at 6 px/unit (was 4) and get the studio finish (coloured ink, rim light, cool core shadow, gouache grain). The shared fruit face was redrawn: lidded eyes with a cream white, a bead pupil with two catch-lights, tapered brows, and teeth and tongue, all in each creature's own deep ink instead of black.
+- [x] Strawberry (all faces) and its limbs: a scalloped shadow from the leaf crown over the shoulders, warm light through the flesh at the lit rim, a crisp glint
+- [x] Zoomer (flaming strawberry): same body, a gold rim light; flame crown with a white-hot heart and sparks
+- [x] Pea pod: cel shell with its pale inside along the lip, veins, a lit seam ridge, a stem cap; cel peas with glints
+- [x] Cherry pair: finish pass over the cel bodies and stems
+- [x] Banana: peel facets, a green blush at the stem, sugar spots, a cut woody stem, a face inked in deep brown
+- [x] Grape bunch: every grape has the dusty bloom and a reflected light; violet-inked face
+- [x] Lolli (LolliHopper): cel wooden stick; a glassy disc whose three swirl ribbons are lit along their edge, a cool shade crescent and an inner rim light
+- [x] Floss (cotton candy): plum-inked face, a white rim light and a violet core shadow
+- [x] Mallo (marshmallow): a gently bulging cel side with powdered sugar speckle, a toasted top with an unbrowned ring
+- [x] Crab: tapered jointed cel legs and stalks, serrated pincers, lit studs and a dark band along the shell rim; cel stalk eyes with catch-lights
+- [x] Puffer (and puffed): cel body, a ray-lined tail and fin, tapered lit spines, a belly with its own shade
+- [x] Urchin: two rows of tapered needles glowing at the tips, rows of tubercles catching violet light, a violet rim
+- [x] Angler (and gape): mottled cel hide, ray-lined tail, translucent lit teeth, a throat glowing with the lure's cyan, glowing photophores, a heavy brow
+- [x] Jelly: layered translucent bell with a thick rim band and inner bell, ruffled oral arms, beaded tentacles, a four-lobed glowing heart
+- [x] Shrimp (and raised): armour segments lit on their leading edges, a three-blade fan tail, jointed legs, a cel claw
+- [x] Enemy accessories: leaf crown, mitts (a cuff seam), shoes (a sole and laces), all at 6 px/unit with the finish
 
 ## 3. Bosses
 - [ ] Jan the Giant Strawberry
@@ -64,10 +65,10 @@ Legend: `[x]` done and pushed · `[ ]` not done yet. Each done line says what ch
 - [ ] Boss accessories: big fists, glove, dizzy stars, flame crown
 
 ## 4. Projectiles and hazards in flight
-- [ ] Pea, grapeshot
+- [x] Pea, grapeshot: cel pea with a glint; grapeshot with the bloomed grape and tapered cross eyes
 - [ ] Banana peel (and flap), missile, bomb (and lit)
-- [ ] Sticky orb and splat
-- [ ] Water jet, sea bubble, snap shot
+- [x] Sticky orb and splat: cel sugar with a glassy rim, glossy molten bubbles
+- [ ] Water jet, sea bubble, snap shot (snap shot done: a shock ring and a refraction crescent)
 - [ ] Barrel
 - [ ] Protection bubble (shield)
 

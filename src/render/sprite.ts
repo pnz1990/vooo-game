@@ -34,7 +34,7 @@ export interface SpriteOptions {
 
 /**
  * A textured quad that behaves like a 2D sprite: positioned in world units with a configurable pivot.
- * The canvas is assumed to be painted at PX pixels per world unit unless a size is given.
+ * Without a size, the canvas's own density (set by paintWorld) gives its world size, PX by default.
  */
 export class Sprite2D extends THREE.Object3D {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -44,9 +44,10 @@ export class Sprite2D extends THREE.Object3D {
 
   constructor(texture: THREE.Texture, w?: number, h?: number, opts: SpriteOptions = {}) {
     super();
-    const img = texture.image as HTMLCanvasElement | undefined;
-    this.w = w ?? (img ? img.width / PX : 1);
-    this.h = h ?? (img ? img.height / PX : 1);
+    const img = texture.image as (HTMLCanvasElement & { ppu?: number }) | undefined;
+    const ppu = img?.ppu ?? PX;
+    this.w = w ?? (img ? img.width / ppu : 1);
+    this.h = h ?? (img ? img.height / ppu : 1);
     this.material = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,

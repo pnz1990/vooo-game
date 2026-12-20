@@ -1,5 +1,5 @@
 import type { SignDef } from '../../sim/types';
-import { finish, FINISH } from './finish';
+import { finish, FINISH, SPX } from './finish';
 import { OUTLINE, ellipse, fillOutline, gloss, heartPath, linear, makeCanvas, mix, paintWorld, radial, roundRect, shade, starPath, type Ctx } from '../paint';
 import { cel, ellipsePath, glint, inkLine, tones, type Tones } from './cel';
 import { paintMelodica } from './music-art';
@@ -1780,8 +1780,9 @@ export function paintHen(): HTMLCanvasElement {
         ctx.fillStyle = 'rgba(255,130,130,0.45)';
         ctx.fill();
       },
+      SPX,
     ),
-    { ...FINISH.creature, ao: 0.12, aoFrom: 0.7 },
+    { ...FINISH.creature, ao: 0.12, aoFrom: 0.7, unit: SPX },
   );
 }
 
@@ -1810,8 +1811,8 @@ export function paintHenWing(): HTMLCanvasElement {
         ctx.stroke();
       }
       ctx.restore();
-    }),
-    FINISH.creature,
+    }, SPX),
+    { ...FINISH.creature, unit: SPX },
   );
 }
 

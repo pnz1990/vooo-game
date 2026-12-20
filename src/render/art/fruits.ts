@@ -1,8 +1,9 @@
 // Fruit enemies and bosses, recreated in code from the original sprites:
 // angry strawberries with orange seeds and leafy tops, twin cherries on a stem,
 // and determined bananas. Bosses are bigger, angrier versions with extra flair.
-import { OUTLINE, clipped, ellipse, fillOutline, gloss, hash2, linear, paintWorld, radial, roundRect, starPath, type Ctx } from '../paint';
+import { OUTLINE, clipped, ellipse, fillOutline, gloss, hash2, linear, mix, paintWorld, roundRect, starPath, type Ctx } from '../paint';
 import { blob, cel, ellipsePath, glint, tones, type Tones } from './cel';
+import { FINISH, SPX, sprite } from './finish';
 
 export type FruitFace = 'angry' | 'blink' | 'squash' | 'hurt' | 'dizzy' | 'shout' | 'happy';
 
@@ -18,56 +19,82 @@ interface FaceSpec {
   /** look direction for pupils, -1..1 */
   look?: number;
   mouth?: 'grr' | 'flat' | 'smirk';
+  /** the face's ink: a deep tone of the body colour (never black) */
+  ink?: string;
+  /** the inside of the mouth */
+  mouthColor?: string;
 }
 
+/** A tapered stroke along a polyline: fine at both ends, `w` wide in the middle. */
+export function taperStroke(ctx: Ctx, pts: [number, number][], w: number, color: string, endW = 0.1): void {
+  const n = pts.length;
+  if (n < 2) return;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const at = (i: number, dir: number): [number, number] => {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const L = Math.hypot(dx, dy) || 1;
+    const t = i / (n - 1);
+    const r = w * 0.5 * Math.max(endW, Math.sin(Math.PI * t));
+    return [pts[i][0] - (dy / L) * r * dir, pts[i][1] + (dx / L) * r * dir];
+  };
+  for (let i = 0; i < n; i++) {
+    const [x, y] = at(i, 1);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    const [x, y] = at(i, -1);
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * The fruit creatures' shared face, in the house style: lidded eyes with a cream white, a bead
+ * pupil with two catch-lights, tapered brows, and a mouth drawn in the body's own deep ink.
+ */
 export function paintFace(ctx: Ctx, f: FaceSpec): void {
   const s = f.scale;
   const ex = 6.2 * s;
   const ey = f.cy - 1.5 * s;
   const look = f.look ?? 0.6;
+  const ink = f.ink ?? '#2c1024';
+  const mouthIn = f.mouthColor ?? '#5a1428';
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const eyeWhite = (x: number, side: number) => {
-    ctx.beginPath();
-    // angry eye: top edge slants down toward the center
-    ctx.moveTo(x - 4.2 * s, ey - 2.6 * s + side * 1.6 * s);
-    ctx.lineTo(x + 4.2 * s, ey - 2.6 * s - side * 1.6 * s);
-    ctx.quadraticCurveTo(x + 4.6 * s, ey + 3.6 * s, x, ey + 3.8 * s);
-    ctx.quadraticCurveTo(x - 4.6 * s, ey + 3.6 * s, x - 4.2 * s, ey - 2.6 * s + side * 1.6 * s);
-    ctx.closePath();
-    fillOutline(ctx, '#fff8ec', BLACK, 1.2 * s);
-  };
-
   for (const side of [-1, 1]) {
     const x = f.cx + side * ex;
     if (f.face === 'blink' || f.face === 'happy') {
-      ctx.beginPath();
-      if (f.face === 'happy') {
-        ctx.moveTo(x - 3.5 * s, ey + 1 * s);
-        ctx.quadraticCurveTo(x, ey - 3 * s, x + 3.5 * s, ey + 1 * s);
-      } else {
-        ctx.moveTo(x - 3.8 * s, ey + 0.5 * s);
-        ctx.quadraticCurveTo(x, ey + 2.6 * s, x + 3.8 * s, ey + 0.5 * s);
+      const up = f.face === 'happy';
+      taperStroke(
+        ctx,
+        up
+          ? [[x - 3.6 * s, ey + 1.2 * s], [x - 1.6 * s, ey - 1.6 * s], [x + 1.6 * s, ey - 1.6 * s], [x + 3.6 * s, ey + 1.2 * s]]
+          : [[x - 3.9 * s, ey + 0.2 * s], [x - 1.4 * s, ey + 1.9 * s], [x + 1.4 * s, ey + 1.9 * s], [x + 3.9 * s, ey + 0.2 * s]],
+        1.7 * s,
+        ink,
+      );
+      if (!up) {
+        // short lashes at the outer corner
+        taperStroke(ctx, [[x + side * 3.4 * s, ey + 0.4 * s], [x + side * 4.6 * s, ey - 0.6 * s]], 0.8 * s, ink);
       }
-      ctx.lineWidth = 1.6 * s;
-      ctx.strokeStyle = BLACK;
-      ctx.stroke();
     } else if (f.face === 'squash' || f.face === 'hurt') {
-      ctx.lineWidth = 1.6 * s;
-      ctx.strokeStyle = BLACK;
-      ctx.beginPath();
-      ctx.moveTo(x - 2.8 * s, ey - 2.4 * s);
-      ctx.lineTo(x + 2.8 * s, ey + 2.6 * s);
-      ctx.moveTo(x + 2.8 * s, ey - 2.4 * s);
-      ctx.lineTo(x - 2.8 * s, ey + 2.6 * s);
-      ctx.stroke();
+      taperStroke(ctx, [[x - 2.8 * s, ey - 2.4 * s], [x, ey + 0.1 * s], [x + 2.8 * s, ey + 2.6 * s]], 1.6 * s, ink);
+      taperStroke(ctx, [[x + 2.8 * s, ey - 2.4 * s], [x, ey + 0.1 * s], [x - 2.8 * s, ey + 2.6 * s]], 1.6 * s, ink);
     } else if (f.face === 'dizzy') {
-      ctx.lineWidth = 1.2 * s;
-      ctx.strokeStyle = BLACK;
+      ctx.lineWidth = 0.9 * s;
+      ctx.strokeStyle = ink;
       ctx.beginPath();
-      for (let a = 0; a < Math.PI * 5; a += 0.2) {
+      for (let a = 0; a < Math.PI * 5; a += 0.18) {
         const r = (a / (Math.PI * 5)) * 3.6 * s;
         const px = x + Math.cos(a * side) * r;
         const py = ey + Math.sin(a * side) * r;
@@ -76,45 +103,103 @@ export function paintFace(ctx: Ctx, f: FaceSpec): void {
       }
       ctx.stroke();
     } else {
-      eyeWhite(x, side);
-      ellipse(ctx, x + look * 1.4 * s - side * 0.5 * s, ey + 1.1 * s, 1.9 * s, 2.2 * s);
-      ctx.fillStyle = BLACK;
-      ctx.fill();
-      ellipse(ctx, x + look * 1.4 * s - side * 0.5 * s + 0.7 * s, ey + 0.3 * s, 0.6 * s, 0.6 * s);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-    }
-    // angry brow
-    if (f.face !== 'happy' && f.face !== 'squash') {
+      // the eye: an angry slanted top, a round bottom
+      const white = new Path2D();
+      white.moveTo(x - 4.2 * s, ey - 2.6 * s + side * 1.6 * s);
+      white.lineTo(x + 4.2 * s, ey - 2.6 * s - side * 1.6 * s);
+      white.quadraticCurveTo(x + 4.6 * s, ey + 3.6 * s, x, ey + 3.8 * s);
+      white.quadraticCurveTo(x - 4.6 * s, ey + 3.6 * s, x - 4.2 * s, ey - 2.6 * s + side * 1.6 * s);
+      white.closePath();
+      ctx.fillStyle = '#fff6e6';
+      ctx.fill(white);
+      ctx.save();
+      ctx.clip(white);
+      // the lid's shade along the top of the white, and a cool lower half
+      ctx.fillStyle = 'rgba(120,90,140,0.32)';
+      ctx.fillRect(x - 5 * s, ey - 5 * s, 10 * s, 3.6 * s);
+      ctx.fillStyle = 'rgba(160,170,210,0.18)';
+      ctx.fillRect(x - 5 * s, ey + 1.6 * s, 10 * s, 3 * s);
+      // pupil: a dark bead with a warm under-light and two catch-lights
+      const px = x + look * 1.4 * s - side * 0.5 * s;
+      ctx.fillStyle = ink;
       ctx.beginPath();
+      ctx.ellipse(px, ey + 1.1 * s, 2 * s, 2.3 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200,110,90,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(px, ey + 2.4 * s, 1.3 * s, 0.7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(px + 0.7 * s, ey + 0.2 * s, 0.7 * s, 0.65 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px - 0.7 * s, ey + 2 * s, 0.32 * s, 0, Math.PI * 2);
+      ctx.fill();
+      // the lid line: heavy along the top, fine below
+      taperStroke(ctx, [[x - 4.4 * s, ey - 2.4 * s + side * 1.6 * s], [x, ey - 2.7 * s], [x + 4.4 * s, ey - 2.8 * s - side * 1.6 * s]], 1.4 * s, ink, 0.3);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 0.55 * s;
+      ctx.beginPath();
+      ctx.moveTo(x + 4.2 * s, ey - 2.6 * s - side * 1.6 * s);
+      ctx.quadraticCurveTo(x + 4.6 * s, ey + 3.6 * s, x, ey + 3.8 * s);
+      ctx.quadraticCurveTo(x - 4.6 * s, ey + 3.6 * s, x - 4.2 * s, ey - 2.6 * s + side * 1.6 * s);
+      ctx.stroke();
+    }
+    // the brow: a tapered wedge, heavy at the inner end when angry
+    if (f.face !== 'happy' && f.face !== 'squash') {
       const outer = x + side * 5 * s;
       const inner = x - side * 3.2 * s;
-      ctx.moveTo(outer, ey - 6.6 * s);
-      ctx.lineTo(inner, ey - 2.6 * s);
-      ctx.lineWidth = 2.4 * s;
-      ctx.strokeStyle = BLACK;
-      ctx.stroke();
+      const pts: [number, number][] = [[outer, ey - 6.6 * s], [(outer + inner) / 2, ey - 5 * s], [inner, ey - 2.6 * s]];
+      ctx.save();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1] + 0.2 * s);
+      ctx.quadraticCurveTo(pts[1][0], pts[1][1] - 0.9 * s, pts[2][0], pts[2][1] - 1.3 * s);
+      ctx.lineTo(pts[2][0] + side * 0.3 * s, pts[2][1] + 1.1 * s);
+      ctx.quadraticCurveTo(pts[1][0], pts[1][1] + 0.9 * s, pts[0][0], pts[0][1] + 0.6 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 
   // mouth
   const my = f.cy + 6 * s;
-  ctx.lineWidth = 1.3 * s;
-  ctx.strokeStyle = BLACK;
+  ctx.lineWidth = 0.8 * s;
+  ctx.strokeStyle = ink;
   if (f.face === 'shout' || f.face === 'hurt') {
+    const m = new Path2D();
+    m.ellipse(f.cx, my + 0.5 * s, 4.2 * s, 3.2 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = mouthIn;
+    ctx.fill(m);
+    ctx.save();
+    ctx.clip(m);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fillRect(f.cx - 4.4 * s, my - 2.9 * s, 8.8 * s, 1.5 * s);
+    ctx.fillStyle = '#e8687a';
     ctx.beginPath();
-    ctx.ellipse(f.cx, my + 0.5 * s, 4.2 * s, 3.2 * s, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#5a1020';
+    ctx.ellipse(f.cx + 0.4 * s, my + 3 * s, 2.8 * s, 1.6 * s, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    ellipse(ctx, f.cx, my + 2 * s, 2.4 * s, 1.2 * s);
-    ctx.fillStyle = '#ff6f7d';
-    ctx.fill();
+    ctx.restore();
+    ctx.stroke(m);
   } else if (f.face === 'happy') {
+    const m = new Path2D();
+    m.moveTo(f.cx - 3.8 * s, my - 0.8 * s);
+    m.quadraticCurveTo(f.cx, my + 4.2 * s, f.cx + 3.8 * s, my - 0.8 * s);
+    m.quadraticCurveTo(f.cx, my + 0.4 * s, f.cx - 3.8 * s, my - 0.8 * s);
+    m.closePath();
+    ctx.fillStyle = mouthIn;
+    ctx.fill(m);
+    ctx.save();
+    ctx.clip(m);
+    ctx.fillStyle = '#e8687a';
     ctx.beginPath();
-    ctx.moveTo(f.cx - 3.5 * s, my - 0.5 * s);
-    ctx.quadraticCurveTo(f.cx, my + 3.5 * s, f.cx + 3.5 * s, my - 0.5 * s);
-    ctx.stroke();
+    ctx.ellipse(f.cx, my + 2.6 * s, 2 * s, 1.2 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.stroke(m);
   } else if (f.face === 'squash' || f.face === 'dizzy') {
     ctx.beginPath();
     for (let i = 0; i <= 6; i++) {
@@ -123,44 +208,50 @@ export function paintFace(ctx: Ctx, f: FaceSpec): void {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
+    ctx.lineWidth = 1 * s;
     ctx.stroke();
   } else if ((f.mouth ?? 'grr') === 'grr') {
-    // grumpy gritted-teeth frown (like the original sprites)
+    // a gritted-teeth frown: teeth with a shaded lower row, dark corners
     const mw = 6.4 * s;
-    ctx.beginPath();
-    ctx.moveTo(f.cx - mw, my + 2.4 * s);
-    ctx.quadraticCurveTo(f.cx - mw * 0.6, my - 1.6 * s, f.cx, my - 1.8 * s);
-    ctx.quadraticCurveTo(f.cx + mw * 0.6, my - 1.6 * s, f.cx + mw, my + 2.4 * s);
-    ctx.quadraticCurveTo(f.cx, my + 1.2 * s, f.cx - mw, my + 2.4 * s);
-    ctx.closePath();
-    ctx.fillStyle = '#5a1020';
-    ctx.fill();
+    const m = new Path2D();
+    m.moveTo(f.cx - mw, my + 2.4 * s);
+    m.quadraticCurveTo(f.cx - mw * 0.6, my - 1.6 * s, f.cx, my - 1.8 * s);
+    m.quadraticCurveTo(f.cx + mw * 0.6, my - 1.6 * s, f.cx + mw, my + 2.4 * s);
+    m.quadraticCurveTo(f.cx, my + 1.2 * s, f.cx - mw, my + 2.4 * s);
+    m.closePath();
+    ctx.fillStyle = mouthIn;
+    ctx.fill(m);
     ctx.save();
-    ctx.clip();
-    ctx.fillStyle = '#fffaf0';
+    ctx.clip(m);
+    ctx.fillStyle = '#fff6ea';
     ctx.fillRect(f.cx - mw, my - 2 * s, mw * 2, 2.2 * s);
-    ctx.strokeStyle = 'rgba(90,16,32,0.6)';
-    ctx.lineWidth = 0.6 * s;
+    ctx.fillStyle = '#e8dcc8';
+    ctx.fillRect(f.cx - mw, my + 0.1 * s, mw * 2, 1.2 * s);
+    ctx.strokeStyle = 'rgba(90,30,50,0.55)';
+    ctx.lineWidth = 0.45 * s;
     for (let i = -2; i <= 2; i++) {
       ctx.beginPath();
       ctx.moveTo(f.cx + i * 2.2 * s, my - 2 * s);
-      ctx.lineTo(f.cx + i * 2.2 * s, my + 0.2 * s);
+      ctx.lineTo(f.cx + i * 2.2 * s + 0.2 * s, my + 1.2 * s);
       ctx.stroke();
     }
     ctx.restore();
-    ctx.lineWidth = 1.3 * s;
-    ctx.strokeStyle = BLACK;
-    ctx.stroke();
+    ctx.lineWidth = 0.8 * s;
+    ctx.strokeStyle = ink;
+    ctx.stroke(m);
   } else if (f.mouth === 'smirk') {
-    ctx.beginPath();
-    ctx.moveTo(f.cx - 3.5 * s, my);
-    ctx.quadraticCurveTo(f.cx, my + 1.4 * s, f.cx + 4 * s, my - 1.2 * s);
-    ctx.stroke();
+    taperStroke(ctx, [[f.cx - 3.6 * s, my], [f.cx, my + 1.2 * s], [f.cx + 4.2 * s, my - 1.4 * s]], 1.2 * s, ink);
   } else {
-    ctx.beginPath();
-    roundRect(ctx, f.cx - 3.6 * s, my - 0.8 * s, 7.2 * s, 2.2 * s, 1 * s);
-    ctx.fillStyle = BLACK;
-    ctx.fill();
+    const m = new Path2D();
+    m.roundRect(f.cx - 3.6 * s, my - 0.8 * s, 7.2 * s, 2.2 * s, 1 * s);
+    ctx.fillStyle = mouthIn;
+    ctx.fill(m);
+    ctx.save();
+    ctx.clip(m);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fillRect(f.cx - 3.6 * s, my - 0.8 * s, 7.2 * s, 0.8 * s);
+    ctx.restore();
+    ctx.stroke(m);
   }
   ctx.restore();
 }
@@ -171,12 +262,12 @@ export function paintFace(ctx: Ctx, f: FaceSpec): void {
 
 /** Strawberry enemy body (with face). Canvas 52 x 50 units, feet line at y = 46. */
 export function paintStrawberry(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(52, 50, (ctx) => {
+  return sprite(52, 50, (ctx) => {
     const cx = 26;
     const top = 5;
     berryBody(ctx, cx, top - 1, 39, 45, 1, 7);
     berryFace(ctx, cx, top + 17, 1, face);
-  });
+  }, FINISH.creature);
 }
 
 /**
@@ -236,16 +327,39 @@ function berryBody(ctx: Ctx, cx: number, top: number, w: number, h: number, sc: 
       ctx.fill();
     }
   }
-  // gloss
+  // light passing through the flesh near the lit rim: a warm translucent band
+  ctx.strokeStyle = 'rgba(255,120,70,0.35)';
+  ctx.lineWidth = w * 0.08;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.47, top + h * 0.5);
+  ctx.bezierCurveTo(cx - w * 0.5, top + h * 0.12, cx - w * 0.3, top + h * 0.02, cx + w * 0.05, top + h * 0.02);
+  ctx.stroke();
+  // the leaf crown's shadow lying over the shoulders: a scalloped band of cool shade
+  ctx.fillStyle = 'rgba(90,10,50,0.42)';
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.5, top);
+  const lobes = 6;
+  for (let i = 0; i <= lobes; i++) {
+    const x = cx - w * 0.42 + (i / lobes) * w * 0.84;
+    const dip = h * (0.1 + 0.05 * Math.sin(i * 2.1 + seed) + (1 - Math.abs(i / lobes - 0.5) * 2) * 0.04);
+    ctx.quadraticCurveTo(x - (w * 0.07), top + dip * 1.4, x, top + dip * 0.7);
+  }
+  ctx.lineTo(cx + w * 0.5, top);
+  ctx.closePath();
+  ctx.fill();
+  // gloss: a crisp sheen and a tiny glint
   ctx.fillStyle = 'rgba(255,235,220,0.7)';
   ctx.beginPath();
-  ctx.ellipse(cx - w * 0.28, top + h * 0.22, w * 0.07, h * 0.035, -0.6, 0, Math.PI * 2);
+  ctx.ellipse(cx - w * 0.28, top + h * 0.24, w * 0.08, h * 0.035, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.arc(cx - w * 0.33, top + h * 0.21, w * 0.018, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-  ctx.lineWidth = 1.3 * sc;
+  ctx.lineWidth = 1.1 * sc;
   ctx.strokeStyle = '#5a0a1a';
   ctx.stroke(p);
-  void seed;
 }
 
 /**
@@ -360,7 +474,7 @@ function berryFace(ctx: Ctx, cx: number, cy: number, s: number, face: FruitFace)
 export function paintLeafCrown(dark = false, big = false): HTMLCanvasElement {
   const W = big ? 72 : 36;
   const H = big ? 34 : 16;
-  return paintWorld(W, H, (ctx) => {
+  return sprite(W, H, (ctx) => {
     const k = big ? 2 : 1;
     const t = tones(dark ? '#2e7a34' : '#48a83e', { warm: '#e8f890', cool: '#1a4a3a', ink: '#163a1a' });
     const leaf = (ang: number, len: number) => {
@@ -392,21 +506,27 @@ export function paintLeafCrown(dark = false, big = false): HTMLCanvasElement {
     const stem = new Path2D();
     stem.roundRect(W / 2 - 1.4 * k, 0.5 * k, 2.8 * k, 6 * k, 1.3 * k);
     cel(ctx, stem, W / 2, 3 * k, 4 * k, { light: '#a8c060', mid: '#6a8a34', dark: '#3a5220', ink: '#1e2e10' }, { line: 1 * k, texture: 0 });
-  });
+  }, big ? FINISH.boss : FINISH.creature, big ? 4 : SPX);
 }
 
 /** Small mitten fist used by fruit enemies. Canvas 10 x 10. */
 export function paintMitt(color: string, dark: string): HTMLCanvasElement {
-  return paintWorld(10, 10, (ctx) => {
-    const t = { light: color, mid: color, dark, ink: '#3a0f24' };
-    cel(ctx, ellipsePath(5, 5, 3.8, 3.6), 5, 5, 7, t, { line: 1.1, texture: 0, light: 0 });
-    cel(ctx, ellipsePath(3, 3.4, 1.4, 1.6), 3, 3.4, 3, t, { line: 0.8, texture: 0, light: 0 });
-  });
+  return sprite(10, 10, (ctx) => {
+    const t = { light: mix(color, '#fff2d8', 0.35), mid: color, dark, ink: mix(dark, '#1a0614', 0.5) };
+    cel(ctx, ellipsePath(5, 5, 3.8, 3.6), 5, 5, 7, t, { line: 0.7, texture: 0, light: 0.1 });
+    cel(ctx, ellipsePath(3, 3.4, 1.4, 1.6), 3, 3.4, 3, t, { line: 0.6, texture: 0, light: 0.15 });
+    // a cuff seam
+    ctx.strokeStyle = t.ink;
+    ctx.lineWidth = 0.35;
+    ctx.beginPath();
+    ctx.arc(5, 5, 2.6, 0.4, 1.6);
+    ctx.stroke();
+  }, FINISH.pickup);
 }
 
 /** Little shoe. Canvas 12 x 8. Toe points to +x. */
 export function paintShoe(color: string, dark: string): HTMLCanvasElement {
-  return paintWorld(12, 8, (ctx) => {
+  return sprite(12, 8, (ctx) => {
     const p = new Path2D();
     p.moveTo(1.5, 6.6);
     p.lineTo(1.5, 3);
@@ -414,9 +534,21 @@ export function paintShoe(color: string, dark: string): HTMLCanvasElement {
     p.quadraticCurveTo(10.5, 1.6, 10.6, 5);
     p.lineTo(10.6, 6.6);
     p.closePath();
-    cel(ctx, p, 6, 4, 9, { light: color, mid: color, dark, ink: '#2a0c10' }, { line: 1.1, texture: 0, light: 0, shadow: 0.25 });
-    glint(ctx, 7.5, 3, 1.4, 0.6, 0.2, 'rgba(255,255,255,0.6)');
-  });
+    cel(ctx, p, 6, 4, 9, { light: mix(color, '#fff2d8', 0.3), mid: color, dark, ink: mix(dark, '#1a0614', 0.5) }, { line: 0.7, texture: 0, light: 0.12, shadow: 0.25 });
+    // the sole and a lace
+    ctx.fillStyle = mix(dark, '#000000', 0.3);
+    ctx.fillRect(1.5, 6, 9.1, 0.8);
+    // laces across the instep
+    ctx.strokeStyle = 'rgba(255,240,220,0.75)';
+    ctx.lineWidth = 0.4;
+    ctx.beginPath();
+    for (const x of [3.4, 4.8]) {
+      ctx.moveTo(x, 1.9);
+      ctx.lineTo(x + 0.7, 3.6);
+    }
+    ctx.stroke();
+    glint(ctx, 7.8, 3, 1.4, 0.55, 0.2, 'rgba(255,255,255,0.6)');
+  }, FINISH.pickup);
 }
 
 // ------------------------------------------------------------------ cherry
@@ -607,11 +739,11 @@ function cherryStems(ctx: Ctx, l: [number, number], r: [number, number], top: [n
 
 /** Twin cherry enemy. Canvas 60 x 58, feet line at y = 54. */
 export function paintCherry(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(60, 58, (ctx) => {
+  return sprite(60, 58, (ctx) => {
     cherryStems(ctx, [17, 30], [43, 30], [31, 9], 1.8, 13);
     cherryBall(ctx, 17, 38, 13.5, face, 0.5);
     cherryBall(ctx, 43, 38, 13.5, face, 0.7);
-  });
+  }, FINISH.creature);
 }
 
 // ------------------------------------------------------------------ banana
@@ -653,35 +785,59 @@ function bananaPath(ctx: Ctx, cx: number, top: number, h: number, w: number): vo
 
 /** Banana enemy. Canvas 40 x 60, feet line at y = 56. */
 export function paintBanana(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(40, 60, (ctx) => {
+  return sprite(40, 60, (ctx) => {
     const cx = 19;
     const top = 6;
     const h = 46;
     const w = 30;
     const path = () => bananaPath(ctx, cx, top, h, w);
-    celFill(ctx, path, BANANA.base, BANANA.dark, '#6a4410', 1.6, w * 0.16);
+    celFill(ctx, path, BANANA.base, BANANA.dark, '#6a4410', 1.1, w * 0.16);
     clipped(ctx, path, () => {
+      // the peel's long facets: a lit ridge down the back and a shaded seam inside it
       ctx.beginPath();
       ctx.moveTo(cx + w * 0.3, top);
       ctx.bezierCurveTo(cx + w * 0.75, top + h * 0.3, cx + w * 0.6, top + h * 0.8, cx + w * 0.1, top + h + 2);
       ctx.lineWidth = 2.6;
       ctx.strokeStyle = BANANA.light;
       ctx.stroke();
-      // tips
+      ctx.beginPath();
+      ctx.moveTo(cx + w * 0.12, top + 2);
+      ctx.bezierCurveTo(cx + w * 0.46, top + h * 0.3, cx + w * 0.4, top + h * 0.75, cx - w * 0.04, top + h * 0.97);
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(190,120,10,0.55)';
+      ctx.stroke();
+      // a green blush toward the stem, as on a just-ripe banana
+      ctx.fillStyle = 'rgba(150,190,40,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(cx, top + 3, w * 0.3, h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // sugar spots
+      ctx.fillStyle = 'rgba(120,70,20,0.55)';
+      for (const [x, y, r] of [[cx + 9, top + 30, 0.9], [cx + 6, top + 36, 0.6], [cx + 10.5, top + 22, 0.55], [cx - 2, top + 41, 0.7], [cx + 3, top + 42.5, 0.45]] as const) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.3, r, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // the dark tip
       ellipse(ctx, cx - w * 0.54, top + h * 0.86, 3.2, 3.2);
       ctx.fillStyle = BANANA.tip;
       ctx.fill();
     });
-    // stem tip on top
+    // the stem: a cut, woody end with a lit top face
+    const stem = new Path2D();
+    stem.moveTo(cx - 3, top + 3);
+    stem.quadraticCurveTo(cx - 3.2, top - 4, cx + 1.6, top - 5.4);
+    stem.lineTo(cx + 3.4, top - 4.4);
+    stem.lineTo(cx + 3, top + 1);
+    stem.closePath();
+    cel(ctx, stem, cx, top - 1, 5, { light: '#b8a060', mid: '#7a6a2e', dark: '#4a3a1a', ink: '#2a1e0a' }, { shadow: 0.3, light: 0.2, line: 0.8, texture: 0 });
+    ctx.fillStyle = '#d8c48a';
     ctx.beginPath();
-    ctx.moveTo(cx - 3, top + 3);
-    ctx.quadraticCurveTo(cx - 3, top - 5, cx + 2, top - 5);
-    ctx.lineTo(cx + 3, top + 1);
-    ctx.closePath();
-    fillOutline(ctx, BANANA.tip, BLACK, 1.4);
-    gloss(ctx, cx + 5, top + 12, 3.4, 7, 0.15, 0.55);
-    paintFace(ctx, { cx: cx + 1, cy: top + 20, scale: 0.86, face, look: 0.5, mouth: face === 'angry' ? 'flat' : 'grr' });
-  });
+    ctx.ellipse(cx + 2.5, top - 4.9, 1.1, 0.6, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    glint(ctx, cx + 6, top + 11, 1.4, 4.4, 0.15, 'rgba(255,255,236,0.6)');
+    paintFace(ctx, { cx: cx + 1, cy: top + 20, scale: 0.86, face, look: 0.5, mouth: face === 'angry' ? 'flat' : 'grr', ink: '#3a2008', mouthColor: '#6a2a12' });
+  }, FINISH.creature);
 }
 
 // ------------------------------------------------------------------ bosses
@@ -1078,11 +1234,24 @@ function grapeBall(ctx: Ctx, x: number, y: number, r: number, k = 1): void {
   ctx.fillStyle = GRAPE.light;
   ctx.fill();
   ctx.restore();
+  // the dusty bloom of a fresh grape: a pale haze over the shoulder, and a reflected light below
+  ctx.save();
   ellipse(ctx, x, y, r, r);
-  ctx.lineWidth = 1.1 * k;
+  ctx.clip();
+  ctx.fillStyle = 'rgba(214,200,240,0.22)';
+  ellipse(ctx, x - r * 0.1, y - r * 0.25, r * 0.85, r * 0.6, -0.4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(190,120,255,0.5)';
+  ctx.lineWidth = r * 0.14;
+  ctx.beginPath();
+  ctx.arc(x - r * 0.06, y - r * 0.06, r * 0.98, Math.PI * 0.1, Math.PI * 0.6);
+  ctx.stroke();
+  ctx.restore();
+  ellipse(ctx, x, y, r, r);
+  ctx.lineWidth = 0.8 * k;
   ctx.strokeStyle = '#2a1440';
   ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ellipse(ctx, x - r * 0.42, y - r * 0.44, r * 0.2, r * 0.12, -0.6);
   ctx.fill();
 }
@@ -1126,7 +1295,7 @@ function grapeTop(ctx: Ctx, x: number, y: number, k: number): void {
 
 /** Grape Grumbler. Canvas 54 x 58, feet line at y = 54: a bunch of grapes, the face on the big front one. */
 export function paintGrape(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(54, 58, (ctx) => {
+  return sprite(54, 58, (ctx) => {
     grapeTop(ctx, 27, 9, 1);
     // a tight bunch of small grapes, broad at the shoulders and tapering down, as on the enemies
     // sheet; the face sits across the whole bunch
@@ -1148,8 +1317,8 @@ export function paintGrape(face: FruitFace): HTMLCanvasElement {
     ctx.fillStyle = sh;
     ctx.fillRect(0, 10, 54, 48);
     ctx.restore();
-    paintFace(ctx, { cx: 27, cy: 30, scale: 1.0, face, look: 0.6, mouth: 'grr' });
-  });
+    paintFace(ctx, { cx: 27, cy: 30, scale: 1.0, face, look: 0.6, mouth: 'grr', ink: '#22103a', mouthColor: '#3a0a3a' });
+  }, FINISH.creature);
 }
 
 /** Grapezilla. Canvas 176 x 178, feet line at y = 164. */
@@ -1351,20 +1520,14 @@ export function paintGrapeBoss(face: FruitFace): HTMLCanvasElement {
 
 /** A loose grape shaken off Grapezilla. Canvas 30 x 30. */
 export function paintGrapeShot(): HTMLCanvasElement {
-  return paintWorld(30, 30, (ctx) => {
+  return sprite(30, 30, (ctx) => {
     grapeBall(ctx, 15, 15, 12.5, 1.3);
     // tiny cross eyes: a grape dizzy from the fall
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = BLACK;
     for (const ex of [11, 19]) {
-      ctx.beginPath();
-      ctx.moveTo(ex - 2, 13);
-      ctx.lineTo(ex + 2, 17);
-      ctx.moveTo(ex + 2, 13);
-      ctx.lineTo(ex - 2, 17);
-      ctx.stroke();
+      taperStroke(ctx, [[ex - 2, 13], [ex, 15], [ex + 2, 17]], 1.5, '#22103a');
+      taperStroke(ctx, [[ex + 2, 13], [ex, 15], [ex - 2, 17]], 1.5, '#22103a');
     }
-  });
+  }, FINISH.pickup);
 }
 
 // ------------------------------------------------------------------ pea pod
@@ -1377,112 +1540,98 @@ const POD = { light: '#b8e86a', base: '#6ab83a', dark: '#2f6a22', pea: '#8ad04a'
  * 60 x 44, base at y = 42, facing right (the snout end).
  */
 export function paintPod(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(60, 44, (ctx) => {
+  const SHELL: Tones = { light: '#c4ec7a', mid: '#6ab83a', dark: '#2f6a2a', ink: '#173a14' };
+  const SHELL_IN: Tones = { light: '#e4f8b0', mid: '#a8d870', dark: '#5a9a40', ink: '#173a14' };
+  const PEA: Tones = { light: '#d8ff9a', mid: '#8ad04a', dark: '#3f8a2a', ink: '#1e4a14' };
+  return sprite(60, 44, (ctx) => {
     const open = face === 'shout' ? 1 : face === 'squash' ? -0.4 : 0.35;
-    // the lower shell
+    // the lower shell, with its pale inside showing along the lip
+    const lower = new Path2D();
+    lower.moveTo(3, 26);
+    lower.bezierCurveTo(8, 44, 46, 46, 58, 24);
+    lower.bezierCurveTo(46, 30, 14, 31, 3, 26);
+    lower.closePath();
+    cel(ctx, lower, 30, 34, 30, SHELL, { shadow: 0.18, light: 0.06, line: 1, texture: 0.4, seed: 3 });
+    ctx.save();
+    ctx.clip(lower);
+    ctx.fillStyle = SHELL_IN.mid;
     ctx.beginPath();
     ctx.moveTo(3, 26);
-    ctx.bezierCurveTo(8, 44, 46, 46, 58, 24);
-    ctx.bezierCurveTo(46, 30, 14, 31, 3, 26);
+    ctx.bezierCurveTo(14, 31, 46, 30, 58, 24);
+    ctx.bezierCurveTo(46, 33, 14, 34, 3, 26);
     ctx.closePath();
-    fillOutline(
-      ctx,
-      linear(ctx, 0, 24, 0, 44, [
-        [0, POD.base],
-        [1, POD.dark],
-      ]),
-      OUTLINE,
-      1.8,
-    );
+    ctx.fill();
+    // veins running along the shell
+    ctx.strokeStyle = SHELL.dark;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 0.5;
+    for (const k of [0.45, 0.7]) {
+      ctx.beginPath();
+      ctx.moveTo(6, 27 + k * 10);
+      ctx.bezierCurveTo(16, 33 + k * 8, 42, 34 + k * 6, 55, 26 + k * 4);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
     // the pea inside, with its face, rising as the shell opens
     const py = 24 - open * 6;
-    ctx.beginPath();
-    ctx.arc(30, py, 11.5, 0, Math.PI * 2);
-    fillOutline(
-      ctx,
-      radial(
-        ctx,
-        30,
-        py,
-        1,
-        12,
-        [
-          [0, '#d8ff9a'],
-          [0.6, POD.pea],
-          [1, POD.peaDark],
-        ],
-        26,
-        py - 4,
-      ),
-      OUTLINE,
-      1.4,
-    );
-    paintFace(ctx, { cx: 31.5, cy: py + 1, scale: 0.78, face: face === 'shout' ? 'shout' : face, look: 0.9 });
+    const pea = new Path2D();
+    pea.arc(30, py, 11.5, 0, Math.PI * 2);
+    cel(ctx, pea, 30, py, 23, PEA, { shadow: 0.18, light: 0.12, line: 0.9, texture: 0.25, seed: 5 });
+    glint(ctx, 25.4, py - 6, 2.2, 1.1, -0.6, 'rgba(255,255,240,0.85)');
+    paintFace(ctx, { cx: 31.5, cy: py + 1, scale: 0.78, face: face === 'shout' ? 'shout' : face, look: 0.9, ink: '#16300e', mouthColor: '#3a1a10' });
     // two sleeping peas beside it
     for (const x of [15, 45]) {
-      ctx.beginPath();
-      ctx.arc(x, 27 - open * 2, 6.5, 0, Math.PI * 2);
-      fillOutline(ctx, POD.pea, OUTLINE, 1.2);
+      const p = new Path2D();
+      p.arc(x, 27 - open * 2, 6.5, 0, Math.PI * 2);
+      cel(ctx, p, x, 27 - open * 2, 13, PEA, { shadow: 0.24, light: 0.15, line: 0.8, texture: 0 });
+      glint(ctx, x - 2.4, 24 - open * 2, 1.2, 0.6, -0.6, 'rgba(255,255,240,0.75)');
     }
     // the upper shell, tipped back by how far the pod is open
     ctx.save();
     ctx.translate(3, 26);
     ctx.rotate(-0.12 - open * 0.32);
+    const upper = new Path2D();
+    upper.moveTo(0, 0);
+    upper.bezierCurveTo(10, -16, 44, -18, 56, -3);
+    upper.bezierCurveTo(42, -6, 14, -5, 0, 0);
+    upper.closePath();
+    cel(ctx, upper, 28, -8, 26, SHELL, { shadow: 0.12, light: 0.14, line: 1, texture: 0.4, seed: 7 });
+    // the shell's seam ridge, lit along its crest
+    ctx.strokeStyle = SHELL.light;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(10, -16, 44, -18, 56, -3);
-    ctx.bezierCurveTo(42, -6, 14, -5, 0, 0);
-    ctx.closePath();
-    fillOutline(
-      ctx,
-      linear(ctx, 0, -18, 0, 0, [
-        [0, POD.light],
-        [1, POD.base],
-      ]),
-      OUTLINE,
-      1.8,
-    );
+    ctx.moveTo(6, -6);
+    ctx.bezierCurveTo(16, -13, 40, -14, 52, -4);
+    ctx.stroke();
     ctx.restore();
-    // a curly tendril at the stem end
+    // a curly tendril at the stem end, and the stem cap
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(4, 24);
     ctx.bezierCurveTo(-2, 14, 10, 8, 8, 14);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = POD.dark;
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = SHELL.ink;
     ctx.stroke();
-    // shine
-    ctx.beginPath();
-    ctx.ellipse(40, 36, 9, 2.4, -0.15, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fill();
-  });
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = SHELL.mid;
+    ctx.stroke();
+    const cap = new Path2D();
+    cap.ellipse(4.4, 25.6, 3.2, 2.4, -0.4, 0, Math.PI * 2);
+    cel(ctx, cap, 4.4, 25.6, 6, { light: '#a8c860', mid: '#5a8a2e', dark: '#2e5a1e', ink: '#173a14' }, { shadow: 0.3, light: 0.2, line: 0.7, texture: 0 });
+    // the shell's sheen
+    glint(ctx, 40, 37, 8, 1.6, -0.15, 'rgba(240,255,220,0.35)');
+  }, FINISH.creature);
 }
 
 /** The pea a pod spits. Canvas 20 x 20. */
 export function paintPea(): HTMLCanvasElement {
-  return paintWorld(20, 20, (ctx) => {
-    ctx.beginPath();
-    ctx.arc(10, 10, 7.5, 0, Math.PI * 2);
-    fillOutline(
-      ctx,
-      radial(
-        ctx,
-        10,
-        10,
-        1,
-        8,
-        [
-          [0, '#e0ffa8'],
-          [0.6, POD.pea],
-          [1, POD.peaDark],
-        ],
-        8,
-        7,
-      ),
-      OUTLINE,
-      1.4,
-    );
-  });
+  return sprite(20, 20, (ctx) => {
+    const p = new Path2D();
+    p.arc(10, 10, 7.5, 0, Math.PI * 2);
+    cel(ctx, p, 10, 10, 15, { light: '#e0ffa8', mid: POD.pea, dark: POD.peaDark, ink: '#1e4a14' }, { shadow: 0.22, light: 0.16, line: 0.9, texture: 0 });
+    glint(ctx, 7.4, 7, 1.8, 1, -0.6, 'rgba(255,255,240,0.9)');
+  }, FINISH.pickup);
 }
 
 /**
@@ -1490,7 +1639,7 @@ export function paintPea(): HTMLCanvasElement {
  * the lit side, magma at the tip), its seeds glow like coals, and a little heat haze rims it.
  */
 export function paintZoomer(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(52, 50, (ctx) => {
+  return sprite(52, 50, (ctx) => {
     const cx = 26;
     const top = 5;
     berryBody(ctx, cx, top - 1, 39, 45, 1, 11);
@@ -1510,12 +1659,12 @@ export function paintZoomer(face: FruitFace): HTMLCanvasElement {
     ctx.fill();
     ctx.restore();
     berryFace(ctx, cx, top + 17, 1, face);
-  });
+  }, { ...FINISH.creature, rimColor: '#ffd890' });
 }
 
 /** A Zoomer's crown: a tuft of flame where a Strawbite has leaves, 36 x 22 (drawn 2x). */
 export function paintFlameCrown(): HTMLCanvasElement {
-  return paintWorld(36, 22, (ctx) => {
+  return sprite(36, 22, (ctx) => {
     const tongue = (x: number, h: number, w: number, lean: number, c0: string, c1: string) => {
       const p = new Path2D();
       p.moveTo(x - w, 21);
@@ -1532,5 +1681,13 @@ export function paintFlameCrown(): HTMLCanvasElement {
     tongue(25, 14, 6, 4, '#ff5a1a', '#ffb02a');
     tongue(18, 21, 8, 1, '#ff3a10', '#ffd04a');
     tongue(18, 13, 4.5, 0, '#ffd04a', '#fff6c8');
-  });
+    // a white-hot heart and a few sparks
+    tongue(18, 8, 2.4, 0, '#fff2b0', '#ffffff');
+    ctx.fillStyle = '#ffe9a0';
+    for (const [x, y, r] of [[8, 4, 0.9], [29, 6, 0.7], [22, 1.6, 0.6]] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, { ink: 0, rim: 0, shade: 0, bounce: 0, grain: 0.03 });
 }

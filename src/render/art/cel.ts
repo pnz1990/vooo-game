@@ -67,7 +67,7 @@ export function cel(ctx: Ctx, path: Path2D, x: number, y: number, size: number, 
     const c = document.createElement('canvas');
     c.width = ctx.canvas.width;
     c.height = ctx.canvas.height;
-    const l = c.getContext('2d')!;
+    const l = c.getContext('2d', { willReadFrequently: true })!;
     l.setTransform(ctx.getTransform());
     l.fillStyle = t.light;
     l.fill(path);

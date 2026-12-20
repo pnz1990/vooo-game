@@ -28,6 +28,8 @@ export function paintWorld(
   const { canvas, ctx } = makeCanvas(wUnits * scale, hUnits * scale);
   ctx.scale(scale, scale);
   draw(ctx, wUnits, hUnits);
+  // remember the density, so a sprite made from this canvas without an explicit size keeps its world size
+  (canvas as HTMLCanvasElement & { ppu?: number }).ppu = scale;
   return canvas;
 }
 

@@ -43,7 +43,7 @@ const BACK: Record<string, [string, string]> = {
 function canvas(): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = c.height = PORTRAIT_PX;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.scale(K, K);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -416,5 +416,5 @@ export function paintPipSprite(): HTMLCanvasElement {
   const [c, ctx] = canvas();
   // (the world adds Pip's glow as light; keep only the body here)
   paintPip(ctx, 'happy', false);
-  return finish(c, { ink: 0, rim: 0.35, rimW: 4, shade: 0.12, shadeW: 14, bounce: 0, grain: 0.04 });
+  return finish(c, { unit: K, ink: 0, rim: 0.35, rimW: 2.6, shade: 0.12, shadeW: 9, bounce: 0, grain: 0.04, grainScale: 2 });
 }

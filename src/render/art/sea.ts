@@ -1,38 +1,43 @@
 // Bubble Bottom Bay characters: Gummy Crabs, Puffers, Sea Urchins and King Neptune Sponge, plus
 // the king's water jets and bubbles. Translucent gummy shapes lit from above by the sea surface.
-import { ellipse, fillOutline, gloss, linear, paintWorld, radial, type Ctx } from '../paint';
+import { ellipse, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 import { blob, cel, ellipsePath, glint, type Tones } from './cel';
+import { FINISH, sprite } from './finish';
 
 /** Stalk eyes for the sea creatures: round white eyes with a pupil, angry or dizzy or shut. */
-function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, side: number, lid = '#c83a24'): void {
+function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, side: number, lid = '#c83a24', ink = '#3a0e08'): void {
+  const ball = ellipsePath(x, y, r, r);
   if (face === 'blink' || face === 'happy') {
-    ellipse(ctx, x, y, r, r);
-    fillOutline(ctx, '#e85a3a', '#5a1a10', 1);
-    ctx.strokeStyle = '#2a0a06';
-    ctx.lineWidth = 1.2;
+    cel(ctx, ball, x, y, r * 2, { light: mix(lid, '#ffffff', 0.35), mid: lid, dark: mix(lid, '#200818', 0.4), ink }, { shadow: 0.2, light: 0.2, line: 0.7, texture: 0 });
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(0.9, r * 0.28);
     ctx.beginPath();
     ctx.arc(x, y + (face === 'happy' ? 1 : 0), r * 0.6, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
     return;
   }
-  ellipse(ctx, x, y, r, r);
-  fillOutline(ctx, '#fffaf0', '#2a0a06', 1);
+  cel(ctx, ball, x, y, r * 2, { light: '#ffffff', mid: '#fff8ec', dark: '#c8c4d8', ink }, { shadow: 0.18, light: 0, line: 0.7, texture: 0 });
   if (face === 'dizzy') {
-    ctx.strokeStyle = '#2a0a06';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    for (let t = 0; t < 10; t += 0.4) ctx.lineTo(x + Math.cos(t) * t * r * 0.08, y + Math.sin(t) * t * r * 0.08);
+    for (let t = 0; t < 10; t += 0.3) ctx.lineTo(x + Math.cos(t) * t * r * 0.08, y + Math.sin(t) * t * r * 0.08);
     ctx.stroke();
     return;
   }
-  ellipse(ctx, x + look * r * 0.3, y + r * 0.1, r * 0.5, r * 0.55);
-  ctx.fillStyle = '#1a0a08';
+  ellipse(ctx, x + look * r * 0.3, y + r * 0.1, r * 0.52, r * 0.58);
+  ctx.fillStyle = '#1a0a10';
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(x + look * r * 0.3 - r * 0.25, y - r * 0.2, r * 0.22, r * 0.22);
+  ellipse(ctx, x + look * r * 0.3 - r * 0.18, y - r * 0.12, r * 0.18, r * 0.16);
+  ctx.fill();
+  ellipse(ctx, x + look * r * 0.3 + r * 0.16, y + r * 0.34, r * 0.08, r * 0.08);
+  ctx.fill();
   if (face === 'angry' || face === 'shout' || face === 'hurt') {
     // a lid slanting down toward the middle
+    ctx.save();
+    ctx.clip(ball);
     ctx.fillStyle = lid;
     ctx.beginPath();
     ctx.moveTo(x - r - 0.5, y - r * (side > 0 ? 0.05 : 0.95));
@@ -41,18 +46,54 @@ function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, lo
     ctx.lineTo(x - r - 0.5, y - r - 1);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(0.7, r * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(x - r - 0.3, y - r * (side > 0 ? 0.05 : 0.95));
+    ctx.lineTo(x + r + 0.3, y - r * (side > 0 ? 0.95 : 0.05));
+    ctx.stroke();
+  }
+}
+
+/** A tapered jointed limb: thick at the root, fine at the tip, with a lit upper edge. */
+function limb(ctx: Ctx, pts: [number, number][], w0: number, w1: number, t: Tones): void {
+  const n = pts.length;
+  const L: [number, number][] = [];
+  const R: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const w = (w0 + (w1 - w0) * (i / (n - 1))) / 2;
+    L.push([pts[i][0] - (dy / len) * w, pts[i][1] + (dx / len) * w]);
+    R.push([pts[i][0] + (dy / len) * w, pts[i][1] - (dx / len) * w]);
+  }
+  const p = new Path2D();
+  p.moveTo(L[0][0], L[0][1]);
+  for (const q of L.slice(1)) p.lineTo(q[0], q[1]);
+  for (const q of R.reverse()) p.lineTo(q[0], q[1]);
+  p.closePath();
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  cel(ctx, p, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, w0 * 2.2, t, { shadow: 0.3, light: 0.25, line: 0.6, texture: 0 });
+  // joints
+  for (let i = 1; i < n - 1; i++) {
+    ctx.fillStyle = t.dark;
+    ctx.beginPath();
+    ctx.arc(pts[i][0], pts[i][1], (w0 + w1) * 0.22, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
 /** Gummy Crab, after the sea creatures sheet: a glossy orange-red shell, eyes on stalks, jointed
  *  legs and big pincers held up. Canvas 60 x 40, feet line at y = 38. */
 export function paintCrab(face: FruitFace): HTMLCanvasElement {
-  const SHELL: [number, string][] = [
-    [0, '#ffc08a'],
-    [0.45, '#f0603a'],
-    [1, '#9a2414'],
-  ];
-  return paintWorld(60, 40, (ctx) => {
+  const SHELL: Tones = { light: '#ffb07a', mid: '#f0603a', dark: '#a8281c', ink: '#4a0e08' };
+  const LEG: Tones = { light: '#ff9a6a', mid: '#e0502e', dark: '#9a2414', ink: '#4a0e08' };
+  return sprite(60, 40, (ctx) => {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     // legs: three a side, each a thigh up and a shin down to a point
@@ -62,35 +103,13 @@ export function paintCrab(face: FruitFace): HTMLCanvasElement {
         const kx = x0 + side * (8 + i * 1.5);
         const ky = 21 - i * 0.5;
         const fx = x0 + side * (12 + i * 2.5);
-        for (const [col, wd] of [
-          ['#5a1408', 4],
-          ['#e0502e', 2.4],
-        ] as [string, number][]) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = wd;
-          ctx.beginPath();
-          ctx.moveTo(x0, 26);
-          ctx.lineTo(kx, ky);
-          ctx.lineTo(fx, 38);
-          ctx.stroke();
-        }
+        limb(ctx, [[x0, 26], [kx, ky], [fx, 38]], 3.4, 1, LEG);
       }
     }
     // the arms and pincers, raised
     for (const side of [-1, 1]) {
       const cx = 30 + side * 21;
-      for (const [col, wd] of [
-        ['#5a1408', 4.4],
-        ['#e8582e', 2.8],
-      ] as [string, number][]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = wd;
-        ctx.beginPath();
-        ctx.moveTo(30 + side * 12, 24);
-        ctx.lineTo(30 + side * 18, 19);
-        ctx.lineTo(cx, 15);
-        ctx.stroke();
-      }
+      limb(ctx, [[30 + side * 12, 24], [30 + side * 18, 19], [cx, 15]], 3.8, 2.6, LEG);
       // the claw: a fat palm with a fixed finger and a hinged one, gaping
       ctx.save();
       ctx.translate(cx, 11);
@@ -103,180 +122,235 @@ export function paintCrab(face: FruitFace): HTMLCanvasElement {
       claw.quadraticCurveTo(1, 0, 6, 1);
       claw.quadraticCurveTo(7, 5, 2, 6);
       claw.closePath();
-      ctx.fillStyle = radial(ctx, -1, -4, 0.5, 10, SHELL);
-      ctx.fill(claw);
-      ctx.strokeStyle = '#5a1408';
-      ctx.lineWidth = 1.2;
-      ctx.stroke(claw);
-      ctx.fillStyle = 'rgba(255,240,220,0.75)';
+      cel(ctx, claw, 0, -1, 12, SHELL, { shadow: 0.22, light: 0.18, line: 0.9, texture: 0 });
+      // the serrated inner edge
+      ctx.strokeStyle = SHELL.light;
+      ctx.lineWidth = 0.4;
       ctx.beginPath();
-      ctx.ellipse(-2, -3, 2, 1, -0.6, 0, Math.PI * 2);
-      ctx.fill();
+      for (let k = 0; k < 3; k++) {
+        ctx.moveTo(3.4 + k * 1.2, -3.4 + k * 0.6);
+        ctx.lineTo(4 + k * 1.2, -2.4 + k * 0.6);
+      }
+      ctx.stroke();
+      glint(ctx, -2, -3, 2, 0.9, -0.6, 'rgba(255,240,220,0.85)');
       ctx.restore();
     }
-    // the shell: a broad dome with a scalloped rim, glossy
+    // the shell: a broad dome with a scalloped rim
     const shell = new Path2D();
     shell.moveTo(12, 28);
     shell.quadraticCurveTo(12, 14, 30, 14);
     shell.quadraticCurveTo(48, 14, 48, 28);
-    for (let k = 0; k <= 4; k++) shell.quadraticCurveTo(48 - k * 9 - 4.5, 34, 48 - (k + 1) * 9 + (k === 4 ? 0 : 0), 30);
+    for (let k = 0; k <= 4; k++) shell.quadraticCurveTo(48 - k * 9 - 4.5, 34, 48 - (k + 1) * 9, 30);
     shell.closePath();
-    ctx.fillStyle = radial(ctx, 25, 17, 1, 22, SHELL);
-    ctx.fill(shell);
-    ctx.strokeStyle = '#5a1408';
-    ctx.lineWidth = 1.4;
-    ctx.stroke(shell);
-    // shell bumps and a glossy highlight
-    ctx.fillStyle = 'rgba(255,200,150,0.6)';
-    for (const [bx, by] of [
-      [22, 20],
-      [30, 18],
-      [38, 20],
-      [26, 25],
-      [34, 25],
-    ])
-      ctx.fillRect(bx - 1, by - 1, 2.2, 2.2);
-    gloss(ctx, 22, 18, 6, 2.6, -0.3, 0.85);
-    // a little mouth under the rim
-    ctx.strokeStyle = '#3a0a06';
-    ctx.lineWidth = 1.1;
+    cel(ctx, shell, 30, 22, 30, SHELL, { shadow: 0.18, light: 0.1, line: 1, texture: 0.35, seed: 6 });
+    // shell bumps: lit studs with a shaded underside, and a darker band along the rim
+    ctx.save();
+    ctx.clip(shell);
+    ctx.fillStyle = 'rgba(120,20,16,0.4)';
     ctx.beginPath();
-    if (face === 'shout' || face === 'hurt') ctx.ellipse(30, 30, 2.4, 1.8, 0, 0, Math.PI * 2);
-    else ctx.arc(30, face === 'happy' ? 27.5 : 31.5, 2.6, face === 'happy' ? 0.2 : Math.PI * 1.2, face === 'happy' ? Math.PI - 0.2 : Math.PI * 1.8);
-    ctx.stroke();
+    ctx.moveTo(10, 27);
+    ctx.quadraticCurveTo(30, 24, 50, 27);
+    ctx.lineTo(50, 36);
+    ctx.lineTo(10, 36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    for (const [bx, by] of [[22, 20], [30, 18], [38, 20], [26, 24.5], [34, 24.5]] as const) {
+      ctx.fillStyle = SHELL.dark;
+      ctx.beginPath();
+      ctx.arc(bx + 0.4, by + 0.5, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffc8a0';
+      ctx.beginPath();
+      ctx.arc(bx - 0.2, by - 0.2, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    glint(ctx, 21, 17.4, 5, 1.6, -0.3, 'rgba(255,240,225,0.85)');
+    // a little mouth under the rim
+    ctx.strokeStyle = SHELL.ink;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    if (face === 'shout' || face === 'hurt') {
+      const m = ellipsePath(30, 30, 2.4, 1.8);
+      ctx.fillStyle = '#4a0a10';
+      ctx.fill(m);
+      ctx.stroke(m);
+    } else {
+      ctx.arc(30, face === 'happy' ? 27.5 : 31.5, 2.6, face === 'happy' ? 0.2 : Math.PI * 1.2, face === 'happy' ? Math.PI - 0.2 : Math.PI * 1.8);
+      ctx.stroke();
+    }
     // eyes on stalks
     for (const side of [-1, 1]) {
       const ex = 30 + side * 6;
-      for (const [col, wd] of [
-        ['#5a1408', 3.4],
-        ['#e8582e', 1.8],
-      ] as [string, number][]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = wd;
-        ctx.beginPath();
-        ctx.moveTo(30 + side * 4, 16);
-        ctx.lineTo(ex, 8);
-        ctx.stroke();
-      }
-      stalkEye(ctx, ex, 6, 3.6, face, 0.4, side);
+      limb(ctx, [[30 + side * 4, 16], [ex, 8]], 2.6, 1.8, LEG);
+      stalkEye(ctx, ex, 6, 3.6, face, 0.4, side, '#d8482c', SHELL.ink);
     }
-  });
+  }, FINISH.creature);
 }
 
 function spikes(ctx: Ctx, cx: number, cy: number, r: number, len: number, n: number, color: string, width: number): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.2;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8);
-    ctx.lineTo(cx + Math.cos(a) * (r + len), cy + Math.sin(a) * (r + len));
-    ctx.stroke();
+    const ux = Math.cos(a);
+    const uy = Math.sin(a);
+    const bx = cx + ux * r * 0.8;
+    const by = cy + uy * r * 0.8;
+    const p = new Path2D();
+    p.moveTo(bx - uy * width, by + ux * width);
+    p.lineTo(cx + ux * (r + len), cy + uy * (r + len));
+    p.lineTo(bx + uy * width, by - ux * width);
+    p.closePath();
+    ctx.fillStyle = color;
+    ctx.fill(p);
+    // the lit side of each spine
+    ctx.fillStyle = 'rgba(255,255,240,0.35)';
+    const q = new Path2D();
+    q.moveTo(bx - uy * width, by + ux * width);
+    q.lineTo(cx + ux * (r + len), cy + uy * (r + len));
+    q.lineTo(bx, by);
+    q.closePath();
+    if (ux + uy < 0) ctx.fill(q);
   }
 }
 
 /** Puffer. Canvas 64 x 60, centred; puffed it is a round spiky ball. */
 export function paintPuffer(face: FruitFace, puffed = false): HTMLCanvasElement {
-  return paintWorld(64, 60, (ctx) => {
+  const BODY: Tones = { light: '#b8f0e0', mid: '#5ac4b8', dark: '#2a7a80', ink: '#123a3c' };
+  const FIN: Tones = { light: '#fff6b0', mid: '#f0c850', dark: '#b88a28', ink: '#5a3a10' };
+  return sprite(64, 60, (ctx) => {
     const cx = 32;
     const cy = 30;
     const rx = puffed ? 22 : 20;
     const ry = puffed ? 22 : 15;
-    // tail fin behind (the art faces right)
-    ctx.beginPath();
-    ctx.moveTo(cx - rx + 3, cy);
-    ctx.lineTo(cx - rx - 12, cy - 9);
-    ctx.lineTo(cx - rx - 9, cy);
-    ctx.lineTo(cx - rx - 12, cy + 9);
-    ctx.closePath();
-    fillOutline(ctx, linear(ctx, cx - rx - 12, 0, cx - rx, 0, [[0, '#fff0a0'], [1, '#e0b040']]), '#2a4a48', 1.2);
+    // tail fin behind (the art faces right), with rays
+    const tail = new Path2D();
+    tail.moveTo(cx - rx + 3, cy);
+    tail.quadraticCurveTo(cx - rx - 8, cy - 4, cx - rx - 12, cy - 10);
+    tail.quadraticCurveTo(cx - rx - 8, cy, cx - rx - 12, cy + 10);
+    tail.quadraticCurveTo(cx - rx - 8, cy + 4, cx - rx + 3, cy);
+    tail.closePath();
+    cel(ctx, tail, cx - rx - 5, cy, 14, FIN, { shadow: 0.24, light: 0.2, line: 0.8, texture: 0 });
+    ctx.strokeStyle = FIN.dark;
+    ctx.lineWidth = 0.5;
+    for (const k of [-6, -2, 2, 6]) {
+      ctx.beginPath();
+      ctx.moveTo(cx - rx + 1, cy);
+      ctx.lineTo(cx - rx - 10, cy + k * 1.3);
+      ctx.stroke();
+    }
     // spines: short when calm, long when it puffs up (teal, as on the sea creatures sheet)
-    spikes(ctx, cx, cy, rx, puffed ? 8 : 3, puffed ? 18 : 14, '#3a8a88', puffed ? 2.4 : 1.6);
-    ellipse(ctx, cx, cy, rx, ry);
-    fillOutline(ctx, radial(ctx, cx - 6, cy - 8, 2, rx * 1.3, [[0, '#c8f4e8'], [0.45, '#5ac4b8'], [1, '#2a7a78']]), '#1e4a48', 1.6);
+    spikes(ctx, cx, cy, rx, puffed ? 8 : 3, puffed ? 18 : 14, '#2e7c7c', puffed ? 1.8 : 1.2);
+    const body = ellipsePath(cx, cy, rx, ry);
+    cel(ctx, body, cx, cy, rx * 2, BODY, { shadow: 0.16, light: 0.1, line: 1.1, texture: 0.3, seed: 2 });
     // pale belly and spots
     ctx.save();
-    ellipse(ctx, cx, cy, rx, ry);
-    ctx.clip();
-    ellipse(ctx, cx + 2, cy + ry * 0.7, rx * 0.9, ry * 0.55);
-    ctx.fillStyle = 'rgba(250,244,210,0.9)';
-    ctx.fill();
-    ctx.fillStyle = 'rgba(20,80,80,0.35)';
-    for (const [sx, sy] of [[-10, -8], [-2, -12], [8, -9], [-12, 2]]) {
-      ellipse(ctx, cx + sx, cy + sy * (ry / 15), 2.2, 2);
+    ctx.clip(body);
+    const belly = ellipsePath(cx + 2, cy + ry * 0.72, rx * 0.92, ry * 0.56);
+    ctx.fillStyle = '#fbf2d2';
+    ctx.fill(belly);
+    ctx.fillStyle = 'rgba(200,180,140,0.55)';
+    ctx.fill(ellipsePath(cx + 6, cy + ry * 0.9, rx * 0.8, ry * 0.4));
+    ctx.fillStyle = 'rgba(20,80,80,0.42)';
+    for (const [sx, sy, sr] of [[-10, -8, 2.2], [-2, -12, 2], [8, -9, 1.8], [-12, 2, 2], [-4, -4, 1.4]] as const) {
+      ellipse(ctx, cx + sx, cy + sy * (ry / 15), sr, sr * 0.9);
       ctx.fill();
     }
     ctx.restore();
     // a side fin
-    ctx.beginPath();
-    ctx.ellipse(cx - 2, cy + 3, 7, 4, 0.6, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(240,200,80,0.95)';
-    ctx.fill();
-    gloss(ctx, cx - 7, cy - ry * 0.6, 6, 3, -0.3, 0.85);
+    const fin = ellipsePath(cx - 2, cy + 3, 7, 4, 0.6);
+    cel(ctx, fin, cx - 2, cy + 3, 10, FIN, { shadow: 0.25, light: 0.2, line: 0.7, texture: 0 });
+    glint(ctx, cx - 8, cy - ry * 0.62, 5, 2, -0.3, 'rgba(255,255,255,0.85)');
     // big round eyes and a little mouth
     for (const [ex, er] of [
       [cx + 4, 5.6],
       [cx + 14, 4.6],
     ] as [number, number][])
-      stalkEye(ctx, ex, cy - 4, er, face, 0.5, ex > cx + 8 ? 1 : -1, '#2a7a78');
-    ctx.strokeStyle = '#1e3a38';
-    ctx.lineWidth = 1.3;
+      stalkEye(ctx, ex, cy - 4, er, face, 0.5, ex > cx + 8 ? 1 : -1, '#2a7a78', BODY.ink);
+    ctx.strokeStyle = BODY.ink;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    if (puffed || face === 'shout') ctx.ellipse(cx + 16, cy + 5, 2.4, 2.8, 0, 0, Math.PI * 2);
-    else ctx.arc(cx + 15, cy + 3, 2.4, 0.3, Math.PI - 0.3);
-    ctx.stroke();
-  });
+    if (puffed || face === 'shout') {
+      const m = ellipsePath(cx + 16, cy + 5, 2.4, 2.8);
+      ctx.fillStyle = '#5a2030';
+      ctx.fill(m);
+      ctx.stroke(m);
+    } else {
+      ctx.arc(cx + 15, cy + 3, 2.4, 0.3, Math.PI - 0.3);
+      ctx.stroke();
+    }
+  }, FINISH.creature);
 }
 
 /** Sea Urchin, after the sea creatures sheet: a near-black spiny ball whose long spines glow violet
  *  at the tips; no face. Canvas 60 x 52, base at y = 50. */
 export function paintUrchin(face: FruitFace): HTMLCanvasElement {
-  return paintWorld(60, 52, (ctx) => {
+  const BODY: Tones = { light: '#5a4a72', mid: '#2e2440', dark: '#140e20', ink: '#05040a' };
+  return sprite(60, 52, (ctx) => {
     const cx = 30;
     const cy = 32;
     const r = 13;
-    ctx.lineCap = 'round';
     const hurt = face === 'hurt' || face === 'dizzy';
-    // the long spines: dark at the root, glowing violet toward the tip
-    for (let i = 0; i < 30; i++) {
-      const a = Math.PI * (1.02 + (i / 29) * 0.96) + Math.sin(i * 7.1) * 0.04;
-      const len = 9 + ((i * 37) % 7) + (i % 3 === 0 ? 4 : 0);
-      const x0 = cx + Math.cos(a) * r * 0.7;
-      const y0 = cy + Math.sin(a) * r * 0.7;
-      const x1 = cx + Math.cos(a) * (r + len);
-      const y1 = cy + Math.sin(a) * (r + len);
-      const g = ctx.createLinearGradient(x0, y0, x1, y1);
-      g.addColorStop(0, '#1a1424');
-      g.addColorStop(0.6, hurt ? '#ff8ab8' : '#6a3ab8');
-      g.addColorStop(1, hurt ? '#ffd0e8' : '#b88aff');
-      ctx.strokeStyle = g;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
+    const tipCol = hurt ? '#ffd0e8' : '#c8a0ff';
+    const midCol = hurt ? '#ff8ab8' : '#6a3ab8';
+    // the long spines: tapered needles, dark at the root, glowing toward the tip; back row first
+    for (const row of [0, 1]) {
+      for (let i = row; i < 30; i += 2) {
+        const a = Math.PI * (1.02 + (i / 29) * 0.96) + Math.sin(i * 7.1) * 0.04;
+        const len = 9 + ((i * 37) % 7) + (i % 3 === 0 ? 4 : 0) - row * 1.5;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const x0 = cx + ux * r * 0.7;
+        const y0 = cy + uy * r * 0.7;
+        const x1 = cx + ux * (r + len);
+        const y1 = cy + uy * (r + len);
+        const w = row ? 1.1 : 0.9;
+        const p = new Path2D();
+        p.moveTo(x0 - uy * w, y0 + ux * w);
+        p.lineTo(x1, y1);
+        p.lineTo(x0 + uy * w, y0 - ux * w);
+        p.closePath();
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, row ? '#1e1630' : '#120c1c');
+        g.addColorStop(0.55, midCol);
+        g.addColorStop(1, tipCol);
+        ctx.fillStyle = g;
+        ctx.fill(p);
+      }
     }
     // short spines down the sides to the ground
-    ctx.strokeStyle = '#2a2034';
-    ctx.lineWidth = 1.6;
+    ctx.fillStyle = '#2a2034';
     for (const a of [0.15, 0.4, Math.PI - 0.15, Math.PI - 0.4]) {
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      ctx.lineTo(cx + Math.cos(a) * (r + 7), cy + Math.sin(a) * (r + 5));
-      ctx.stroke();
+      const ux = Math.cos(a);
+      const uy = Math.sin(a);
+      const p = new Path2D();
+      p.moveTo(cx + ux * r - uy, cy + uy * r + ux);
+      p.lineTo(cx + ux * (r + 7), cy + uy * (r + 5));
+      p.lineTo(cx + ux * r + uy, cy + uy * r - ux);
+      p.closePath();
+      ctx.fill(p);
     }
-    // the body: a dark, slightly flattened ball with a faint sheen
-    ellipse(ctx, cx, cy + 2, r + 2, r);
-    fillOutline(ctx, radial(ctx, cx - 4, cy - 4, 1, r * 1.6, [[0, '#4a3a5a'], [0.5, '#221a2c'], [1, '#0a0810']]), '#05040a', 1.2);
-    ctx.fillStyle = 'rgba(120,90,200,0.5)';
-    for (let i = 0; i < 9; i++) {
-      ctx.beginPath();
-      ctx.arc(cx - 9 + ((i * 7) % 18), cy - 4 + ((i * 5) % 12), 0.9, 0, Math.PI * 2);
-      ctx.fill();
+    // the body: a dark, slightly flattened ball, with rows of tubercles catching violet light
+    const body = ellipsePath(cx, cy + 2, r + 2, r);
+    cel(ctx, body, cx, cy + 2, r * 2, BODY, { shadow: 0.2, light: 0.14, line: 0.9, texture: 0.3 });
+    ctx.save();
+    ctx.clip(body);
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 7; i++) {
+        const x = cx - 11 + i * 3.6 + (row % 2) * 1.8;
+        const y = cy - 6 + row * 4.5;
+        ctx.fillStyle = 'rgba(150,110,230,0.55)';
+        ctx.beginPath();
+        ctx.arc(x, y, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(230,210,255,0.6)';
+        ctx.beginPath();
+        ctx.arc(x - 0.3, y - 0.3, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    gloss(ctx, cx - 5, cy - 6, 4, 2, -0.4, 0.5);
-  });
+    ctx.restore();
+    glint(ctx, cx - 6, cy - 5, 3.6, 1.4, -0.4, 'rgba(220,200,255,0.55)');
+  }, { ...FINISH.creature, ink: 0, rimColor: '#c8a8ff', rim: 0.4 });
 }
 
 /** King Neptune Sponge. Canvas 172 x 180, feet at y = 176: a sea-sponge king with a coral crown,

@@ -169,7 +169,7 @@ function tinted(img: HTMLCanvasElement, color: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = img.width;
   c.height = img.height;
-  const x = c.getContext('2d')!;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
   x.drawImage(img, 0, 0);
   x.globalCompositeOperation = 'multiply';
   x.fillStyle = color;
