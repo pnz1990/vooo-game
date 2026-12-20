@@ -6,6 +6,18 @@ import { makeRng } from '../../sim/rng';
 import { blossomTree, jungleTree, roundTree } from './backgrounds';
 import { PAINTED_DECOR, paintedDecor } from './decor-painted';
 import { OUTLINE, ellipse, fillOutline, linear, paintWorld, radial, roundRect, shade } from '../paint';
+import { FINISH, finish } from './finish';
+
+/**
+ * Lay the studio finish over a piece of painted decor, at whatever density it was painted: a rim of
+ * light on the upper left, core shadow, gouache grain and (for things that stand on the ground) a
+ * contact shadow at the foot. Decor that hangs from a ceiling has no foot to shade.
+ */
+function finishDecor(art: DecorArt): DecorArt {
+  const unit = art.canvas.width / art.w;
+  finish(art.canvas, { ...FINISH.decor, ink: 0.55, unit, ...(art.ceiling ? { ao: 0, openTop: true } : {}) });
+  return art;
+}
 
 export interface DecorArt {
   canvas: HTMLCanvasElement;
@@ -46,7 +58,7 @@ export function decorKinds(t: Theme): string[] {
 
 export function paintDecor(t: Theme, kind: string, seed: number): DecorArt {
   const painted = paintedDecor(t.id, kind, seed);
-  if (painted) return painted;
+  if (painted) return finishDecor(painted);
   const rng = makeRng(seed);
   switch (kind) {
     case 'tree': {

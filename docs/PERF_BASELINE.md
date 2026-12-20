@@ -62,3 +62,8 @@ is the middle of three runs (3603 ms outlier, 790, 1096).
 | L8 | 671 | 299 | 74.1 | 75 | 19651 | 0.1 | 1.2 | 215.3 |
 | L9 | 943 | 333 | 105.6 | 76 | 47779 | 0.1 | 0.2 | 163 |
 | L10 | 515 | 344 | 62.4 | 57 | 71795 | 0.1 | 1.2 | 168 |
+
+## After section 9 (decor)
+
+Decor finish and denser small decor: load within about 150 ms of the section 8 table (L1 1062, L5 1600,
+L9 1278); draws, triangles, textures and frame time unchanged; CPU p95 stays far under the 12 ms budget.

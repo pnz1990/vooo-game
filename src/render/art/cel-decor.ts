@@ -436,7 +436,7 @@ function fireLilies(seed: number): DecorArt {
 /** A small fumarole: a ring of crusted rock around a glowing mouth, breathing a wisp of steam. */
 function fumarole(seed: number): DecorArt {
   const w = 110;
-  const h = 70;
+  const h = 92;
   const canvas = paintWorld(
     w,
     h,
@@ -465,24 +465,64 @@ function fumarole(seed: number): DecorArt {
       ctx.fill(ellipsePath(56, h - 27, 9, 2.6));
       ctx.fillStyle = '#ffd884';
       ctx.fill(ellipsePath(56, h - 27, 5, 1.4));
-      // a wisp of steam: two cel puffs, pale on top, lilac beneath
-      for (const [px, py, pr] of [
-        [58, h - 42, 7],
-        [62, h - 56, 9],
-      ] as [number, number, number][]) {
-        const puff = ellipsePath(px + rr() * 2, py, pr, pr * 0.8);
-        cel(
-          ctx,
-          puff,
-          px,
-          py,
-          pr * 2,
-          { light: '#fff6ee', mid: '#e8dcdc', dark: '#b8a4b4', ink: '#8a7484' },
-          { shadow: 0.3, light: 0.25, line: 0, texture: 0 },
-        );
+      // a wisp of steam rising and drifting: a column of overlapping puffs that grow, thin out and
+      // fade as they climb, warmed orange by the throat at their base
+      const STEAM: Tones = { light: '#fff6ee', mid: '#e8dcdc', dark: '#b8a4b4', ink: '#8a7484' };
+      const puffs: [number, number, number, number][] = [];
+      for (let k = 0; k < 5; k++) {
+        const u = k / 4;
+        puffs.push([56 + Math.sin(u * 2.6 + 0.4) * 6 + u * 12 + (rr() - 0.5) * 3, h - 33 - u * 44, 3.4 + u * 7 + rr() * 1.5, 0.8 - u * 0.5]);
       }
+      // (painted as one merged plume on a layer of its own, then faded toward the top as it thins)
+      const S = 3;
+      const layer = document.createElement('canvas');
+      layer.width = w * S;
+      layer.height = h * S;
+      const lc = layer.getContext('2d', { willReadFrequently: true })!;
+      lc.scale(S, S);
+      const plume = new Path2D();
+      for (const [px, py, pr] of puffs) {
+        plume.moveTo(px + pr, py);
+        plume.ellipse(px, py, pr, pr * 0.78, 0, 0, Math.PI * 2);
+      }
+      // each puff of the merged plume shaded on its lower right and lit on its upper left
+      lc.fillStyle = STEAM.mid;
+      lc.fill(plume);
+      lc.save();
+      lc.clip(plume);
+      lc.fillStyle = STEAM.dark;
+      lc.globalAlpha = 0.6;
+      for (const [px, py, pr] of puffs) {
+        lc.beginPath();
+        lc.ellipse(px + pr * 0.4, py + pr * 0.35, pr * 0.85, pr * 0.6, 0, 0, Math.PI * 2);
+        lc.fill();
+      }
+      lc.globalAlpha = 1;
+      lc.fillStyle = STEAM.light;
+      for (const [px, py, pr] of puffs) {
+        lc.beginPath();
+        lc.ellipse(px - pr * 0.28, py - pr * 0.3, pr * 0.62, pr * 0.42, -0.2, 0, Math.PI * 2);
+        lc.fill();
+      }
+      lc.restore();
+      const fade = lc.createLinearGradient(0, h - 90, 0, h - 30);
+      fade.addColorStop(0, 'rgba(0,0,0,0.15)');
+      fade.addColorStop(1, 'rgba(0,0,0,0.85)');
+      lc.globalCompositeOperation = 'destination-in';
+      lc.fillStyle = fade;
+      lc.fillRect(0, 0, w, h);
+      ctx.drawImage(layer, 0, 0, w, h);
+      ctx.globalAlpha = 0.55;
+      const warm = ctx.createRadialGradient(56, h - 30, 1, 56, h - 32, 10);
+      warm.addColorStop(0, 'rgba(255,150,70,0.9)');
+      warm.addColorStop(1, 'rgba(255,150,70,0)');
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = warm;
+      ctx.fillRect(40, h - 46, 32, 22);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
     },
-    2,
+    3,
   );
   return { w, h, canvas, glows: [{ x: 0, y: 26, r: 30, color: '#ff7a2e', intensity: 0.5 }] };
 }

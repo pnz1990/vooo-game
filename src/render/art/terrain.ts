@@ -704,7 +704,10 @@ export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasEl
         puffs.push([x0 + u * w, top + 7 - Math.sin(u * Math.PI) * 3, 6 + Math.sin(u * Math.PI) * 3]);
       }
       const cloud = new Path2D();
-      for (const [cx, cy, r] of puffs) cloud.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2);
+      for (const [cx, cy, r] of puffs) {
+        cloud.moveTo(cx + r, cy);
+        cloud.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2);
+      }
       cloud.roundRect(x0 - 2, top + 5, w + 4, 9, 4.5);
       // (the ink goes down first and the fill over it, so only the outer silhouette stays inked)
       ctx.strokeStyle = CLOUD.ink;

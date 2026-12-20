@@ -137,16 +137,20 @@ Shared across every world, so each world's line below covers the same improvemen
 - [x] Conveyor belt, syrup, pits, lava, water surface: the belt with raised cleats and worn yellow marks and steel rollers end-on with hubs (4 px/unit, was 3); syrup as an amber cel pool with bubbles and gloss (its right end no longer runs off the canvas); lava gets cooled crust plates drifting on its surface with hot seams; the water surface at 2 px/unit (was 1) with a shadowed underside, a bright meniscus, foam on the crests and patches of caustic netting below. Pits kept (a dark chasm with a glow is right as is)
 
 ## 9. Decor (per world)
-- [ ] Meadow decor
-- [ ] Ridge (mine) decor
-- [ ] Grove decor
-- [ ] Factory decor
-- [ ] Jungle decor
-- [ ] Caverns decor
-- [ ] Marshmallow decor
-- [ ] Bay decor
-- [ ] Deep decor
-- [ ] Rift decor
+Every piece of decor in every world now takes the studio finish in one place (rim, core shade, grain,
+contact shadow; hanging decor gets no foot shadow and no rim along its cut top edge), at the density it
+was painted. The small painterly decor (fern clumps, berry bushes, kelp, coral, anemones, dead trees)
+is painted at 3 px/unit (was 2).
+- [x] Meadow decor: finish on oaks, ferns, berry bushes, flowers, boulders
+- [x] Ridge (mine) decor: the vent's steam is a soft plume that drifts and fades instead of two hard ovals (taller canvas, 3 px/unit)
+- [x] Grove decor: finish on blossom trees, bushes, lanterns, moss stones
+- [x] Factory decor: finish on drums, crates, gears, gauge stands
+- [x] Jungle decor: berries in clusters tucked inside the leaves with cel shading and stems (they used to float beyond the bush); moss stones with a lumpy moss cushion and lobes down the flanks
+- [x] Caverns decor: glowcaps with tapered stems, gills, domed caps lit on the crown and spots; bellflowers as real drooping bells with scalloped lips, lit throats, clappers and leaves
+- [x] Marshmallow decor: the same bellflowers, moss stones and ferns, in snow tones
+- [x] Bay decor: finish on kelp, coral, anemones, moss stones
+- [x] Deep decor: glowcaps and moss stones as above, finish on kelp and anemones
+- [x] Rift decor: bellflowers, glowcaps, berry bushes and moss stones as above
 
 ## 10. Backdrops (parallax, per world)
 - [ ] Berry Island

@@ -5,7 +5,7 @@ import { jungleDecor } from './vista-jungle';
 // Painterly decor for the painted worlds: young trees, ferns, berry bushes, glowing caps and
 // bellflowers, mossy stones. No outlines; light from above; glowing things carry real light sprites.
 import { makeRng } from '../../sim/rng';
-import { mix, paintWorld } from '../paint';
+import { mix, paintWorld, shade } from '../paint';
 import type { DecorArt } from './decor';
 import {
   canopy,
@@ -208,7 +208,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
             fern(ctx, w / 2 - 18, h - 2, 46, r, mix(LEAF.base, LEAF.dark, 0.3), LEAF.lit);
             fern(ctx, w / 2 + 16, h - 2, 52, r, LEAF.base, LEAF.lit);
           },
-          2,
+          3,
         ),
       };
     }
@@ -222,22 +222,47 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
         (ctx) => {
           const r = makeRng(seed + 3);
           canopy(ctx, w / 2, h - 30, w * 0.38, 26, r, LEAF, 0.9);
-          for (let k = 0; k < 7; k++) {
-            const bx = w / 2 + (r() - 0.5) * w * 0.6;
-            const by = h - 30 + (r() - 0.3) * 30;
-            berries.push([bx, by]);
-            glow(ctx, bx, by, 8, P.berryGlow, 0.4);
-            ctx.fillStyle = P.berry;
-            ctx.beginPath();
-            ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,230,230,0.8)';
-            ctx.beginPath();
-            ctx.arc(bx - 1, by - 1.2, 1, 0, Math.PI * 2);
-            ctx.fill();
+          // berries in clusters of two or three, tucked inside the leaves (drawn only over leaf, so
+          // never floating beyond them): each shaded on its lower right, lit with a glint, a stem
+          ctx.globalCompositeOperation = 'source-atop';
+          for (let k = 0; k < 4; k++) {
+            const a = ((k + 0.2 + r() * 0.6) / 4) * Math.PI * 2;
+            const rad = 0.45 + r() * 0.35;
+            const cx = w / 2 + Math.cos(a) * w * 0.38 * 0.75 * rad;
+            const cy = h - 30 + Math.sin(a) * 26 * 0.6 * rad + 3;
+            const n = 2 + Math.floor(r() * 2);
+            for (let j = 0; j < n; j++) {
+              const bx = cx + (j - (n - 1) / 2) * 5.6 + (r() - 0.5) * 1.6;
+              const by = cy + (j % 2) * 3.2;
+              berries.push([bx, by]);
+              glow(ctx, bx, by, 8, P.berryGlow, 0.35);
+              ctx.fillStyle = shade(P.berry, -0.45);
+              ctx.beginPath();
+              ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = P.berry;
+              ctx.beginPath();
+              ctx.arc(bx - 0.35, by - 0.35, 3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = shade(P.berry, -0.3, 0.75);
+              ctx.beginPath();
+              ctx.arc(bx + 0.9, by + 1, 2.1, -0.4, Math.PI * 0.9);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(255,240,240,0.9)';
+              ctx.beginPath();
+              ctx.ellipse(bx - 1.2, by - 1.3, 1.1, 0.75, -0.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = LEAF.dark;
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.moveTo(bx, by - 3.2);
+              ctx.lineTo(bx + 0.6, by - 4.6);
+              ctx.stroke();
+            }
           }
+          ctx.globalCompositeOperation = 'source-over';
         },
-        2,
+        3,
       );
       return { w, h, canvas, glows: [{ x: 0, y: 34, r: 60, color: P.berryGlow, intensity: 0.25 }] };
     }
@@ -252,7 +277,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
       };
     }
     case 'bellflowers': {
-      const w = 80;
+      const w = 96;
       const h = 110;
       const canvas = paintWorld(
         w,
@@ -262,23 +287,68 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
           for (let k = 0; k < 4; k++) {
             const x = w / 2 + (k - 1.5) * 12 + (r() - 0.5) * 6;
             const sh = 60 + r() * 40;
-            const lean = (r() - 0.5) * 24;
+            const lean = (r() - 0.5) * 20;
             ctx.strokeStyle = LEAF.dark;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(x, h - 2);
             ctx.quadraticCurveTo(x + lean * 0.3, h - sh * 0.6, x + lean, h - sh);
             ctx.stroke();
+            // the stem arches over at the top so the bell hangs from it, mouth down
             const fx = x + lean;
             const fy = h - sh;
-            glow(ctx, fx, fy + 5, 16, P.bell, 0.5);
-            ctx.fillStyle = '#fff6c8';
+            const hook = lean >= 0 ? 1 : -1;
             ctx.beginPath();
-            ctx.moveTo(fx - 5, fy);
-            ctx.quadraticCurveTo(fx - 6, fy + 9, fx - 3, fy + 10);
-            ctx.lineTo(fx + 3, fy + 10);
-            ctx.quadraticCurveTo(fx + 6, fy + 9, fx + 5, fy);
-            ctx.closePath();
+            ctx.moveTo(fx, fy);
+            ctx.quadraticCurveTo(fx + hook * 5, fy - 4, fx + hook * 7, fy + 2);
+            ctx.stroke();
+            // a leaf partway up
+            const ly = h - sh * 0.45;
+            const lx = x + lean * 0.15;
+            const side = k % 2 ? 1 : -1;
+            ctx.fillStyle = mix(LEAF.base, LEAF.dark, 0.2);
+            ctx.beginPath();
+            ctx.moveTo(lx, ly);
+            ctx.quadraticCurveTo(lx + side * 6, ly - 7, lx + side * 12, ly - 5);
+            ctx.quadraticCurveTo(lx + side * 6, ly - 1, lx, ly);
+            ctx.fill();
+            const bx = fx + hook * 7;
+            const by = fy + 2;
+            glow(ctx, bx, by + 6, 16, P.bell, 0.5);
+            // the bell: a dome flaring to a scalloped lip, shaded on the side away from the light
+            const bell = new Path2D();
+            bell.moveTo(bx - 2.2, by);
+            bell.quadraticCurveTo(bx - 5, by + 1, bx - 5.2, by + 7);
+            bell.quadraticCurveTo(bx - 6.4, by + 9.6, bx - 7, by + 10.4);
+            for (let j = 0; j < 4; j++) bell.quadraticCurveTo(bx - 7 + 3.5 * j + 1.75, by + 12, bx - 7 + 3.5 * (j + 1), by + 10.4);
+            bell.quadraticCurveTo(bx + 6.4, by + 9.6, bx + 5.2, by + 7);
+            bell.quadraticCurveTo(bx + 5, by + 1, bx + 2.2, by);
+            bell.closePath();
+            ctx.fillStyle = '#fff6c8';
+            ctx.fill(bell);
+            ctx.save();
+            ctx.clip(bell);
+            ctx.fillStyle = mix(P.bell, '#c08a40', 0.35);
+            ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            ctx.ellipse(bx + 4.5, by + 6, 3.6, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(bx - 2.6, by + 4, 1.1, 2.8, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            // the lit throat under the lip, and the clapper
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = '#fff0a0';
+            ctx.beginPath();
+            ctx.ellipse(bx, by + 10.6, 5.4, 1.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = mix(P.bell, '#a06020', 0.5);
+            ctx.beginPath();
+            ctx.arc(bx, by + 12, 1, 0, Math.PI * 2);
             ctx.fill();
           }
           for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 40, h - 2, 18, r, LEAF.base, LEAF.lit);
@@ -300,7 +370,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
             const r = makeRng(seed + 11);
             for (let i = 0; i < 3; i++) kelp(ctx, w / 2 + (i - 1) * 22 + (r() - 0.5) * 10, h - 2, h * (0.6 + r() * 0.35), r, LEAF);
           },
-          2,
+          3,
         ),
       };
     }
@@ -321,7 +391,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
             branchCoral(ctx, w / 2 - 16, h - 2, 120, r, c, '#ffffff');
             brainCoral(ctx, w / 2 + 34, h - 2, 26, r, colors[(seed + 1) % colors.length], noiseTexture(64, 4, seed, 3));
           },
-          2,
+          3,
         ),
       };
     }
@@ -339,7 +409,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
             anemone(ctx, w / 2 - 22, h - 2, 34, r, P.berryGlow);
             anemone(ctx, w / 2 + 20, h - 2, 28, r, P.cap);
           },
-          2,
+          3,
         ),
         glows: [{ x: 0, y: 30, r: 70, color: P.berryGlow, intensity: 0.5 }],
       };
@@ -358,7 +428,7 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
             deadTree(ctx, w / 2, h - 4, h * 0.62, r, BARK.dark);
             for (let i = 0; i < 3; i++) grassTuft(ctx, w / 2 + (r() - 0.5) * 50, h - 2, 12, r, LEAF.base, LEAF.lit);
           },
-          2,
+          3,
         ),
       };
     }
@@ -399,13 +469,52 @@ export function paintedDecor(theme: string, kind: string, seed: number): DecorAr
               const sh = 12 + r() * 14;
               const p = blobPath(sx, h - sh * 0.8, sw, sh, r, 0.1, 12);
               paintShape(ctx, p, { top: STONE.lit, bottom: STONE.dark, y0: h - sh * 1.8, y1: h, x0: 0, x1: w, rim: STONE.rim, rimWidth: 3, rimAlpha: 0.5 });
+              // cracks and speckle in the stone
               ctx.save();
               ctx.clip(p);
-              ctx.fillStyle = LEAF.base;
-              ctx.globalAlpha = 0.85;
+              ctx.strokeStyle = shade(STONE.dark, 0, 0.55);
+              ctx.lineWidth = 0.9;
               ctx.beginPath();
-              ctx.ellipse(sx - sw * 0.2, h - sh * 1.6, sw * 0.8, sh * 0.5, -0.2, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.moveTo(sx + sw * 0.25, h - sh * 1.4);
+              ctx.lineTo(sx + sw * 0.35, h - sh * 0.9);
+              ctx.lineTo(sx + sw * 0.2, h - sh * 0.45);
+              ctx.stroke();
+              for (let i = 0; i < 10; i++) {
+                ctx.fillStyle = shade(i % 2 ? STONE.dark : STONE.lit, 0, 0.4);
+                ctx.beginPath();
+                ctx.arc(sx + (r() - 0.5) * sw * 1.6, h - r() * sh * 1.5, 0.5 + r() * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              // the moss cushion: a lumpy cap with lobes running down the flanks
+              const moss = new Path2D();
+              const cy = h - sh * 1.55;
+              const lobes = 7;
+              moss.moveTo(sx - sw * 1.1, cy - sh);
+              moss.lineTo(sx + sw * 1.1, cy - sh);
+              for (let j = lobes; j >= 0; j--) {
+                const u = j / lobes;
+                const lx = sx - sw * 1.05 + u * sw * 2.1;
+                const drop = sh * (0.2 + 0.25 * Math.sin(u * Math.PI)) + (r() - 0.3) * sh * 0.3 + (j % 3 === 1 ? sh * 0.25 : 0);
+                moss.quadraticCurveTo(lx + sw * 0.15, cy + drop + 3, lx, cy + drop * 0.7);
+              }
+              moss.closePath();
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = LEAF.base;
+              ctx.fill(moss);
+              ctx.save();
+              ctx.clip(moss);
+              ctx.fillStyle = shade(LEAF.dark, 0, 0.38);
+              ctx.translate(0, sh * 0.2);
+              ctx.fill(moss);
+              ctx.restore();
+              for (let i = 0; i < 14; i++) {
+                ctx.globalAlpha = 0.25 + r() * 0.25;
+                ctx.fillStyle = LEAF.lit;
+                ctx.beginPath();
+                ctx.ellipse(sx + (r() - 0.6) * sw * 1.3, cy - sh * 0.3 + r() * sh * 0.45, 1.2 + r() * 2.2, 0.8 + r() * 0.8, (r() - 0.5) * 0.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
               ctx.restore();
             }
             for (let i = 0; i < 4; i++) grassTuft(ctx, 10 + r() * (w - 20), h - 1, 10 + r() * 8, r, LEAF.base, LEAF.lit);

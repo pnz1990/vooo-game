@@ -25,6 +25,8 @@ export interface FinishOpts {
   /** rim width (world units) */
   rimW?: number;
   rimColor?: string;
+  /** the art runs on past the top of the canvas (hanging decor): no rim or shade along that cut edge */
+  openTop?: boolean;
   /** cool core shadow strength (0..1) */
   shade?: number;
   /** core shadow width (world units) */
@@ -48,6 +50,7 @@ export interface FinishOpts {
 
 const DEFAULTS: Required<Omit<FinishOpts, 'seed'>> = {
   unit: 4,
+  openTop: false,
   ink: 0.85,
   inkDark: 0.2,
   rim: 0.45,
@@ -235,6 +238,7 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
   const PW = W + 2 * P;
   const AP = new Float32Array(PW * (H + 2 * P));
   for (let y = 0; y < H; y++) AP.set(A.subarray(y * W, y * W + W), (y + P) * PW + P);
+  if (o.openTop) for (let y = 0; y < P; y++) AP.set(A.subarray(0, W), y * PW + P);
   const dS1 = sy1 * PW + sx1;
   const dS2 = sy2 * PW + sx2;
   const dB1 = by1 * PW + bx1;

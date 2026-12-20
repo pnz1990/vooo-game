@@ -447,26 +447,67 @@ export function grassTuft(ctx: Ctx, x: number, ground: number, h: number, rng: (
 export function glowCaps(ctx: Ctx, x: number, ground: number, s: number, rng: () => number, stem: string, cap: string, glowColor: string): void {
   const n = 2 + Math.floor(rng() * 3);
   glow(ctx, x, ground - s * 0.6, s * 2.2, glowColor, 0.35);
-  for (let i = 0; i < n; i++) {
-    const mx = x + (rng() - 0.5) * s * 1.6;
-    const mh = s * (0.5 + rng() * 0.7);
-    const mr = s * (0.25 + rng() * 0.2);
-    ctx.strokeStyle = stem;
-    ctx.lineWidth = mr * 0.35;
+  const caps: [number, number, number, number][] = [];
+  for (let i = 0; i < n; i++) caps.push([x + (rng() - 0.5) * s * 1.6, s * (0.5 + rng() * 0.7), s * (0.25 + rng() * 0.2), (rng() - 0.5) * 0.5]);
+  // the tallest at the back
+  caps.sort((a, b) => b[1] - a[1]);
+  for (const [mx, mh, mr, lean] of caps) {
+    const tx = mx + lean * mr;
+    const ty = ground - mh;
+    // the stem: tapering from a swollen foot to the cap, lit on its left, shaded on its right
+    const sw = mr * 0.22;
+    const stalk = new Path2D();
+    stalk.moveTo(mx - sw * 1.5, ground);
+    stalk.quadraticCurveTo(mx - sw * 0.8, ground - mh * 0.5, tx - sw * 0.7, ty);
+    stalk.lineTo(tx + sw * 0.7, ty);
+    stalk.quadraticCurveTo(mx + sw * 0.8, ground - mh * 0.5, mx + sw * 1.5, ground);
+    stalk.closePath();
+    ctx.fillStyle = stem;
+    ctx.fill(stalk);
+    ctx.save();
+    ctx.clip(stalk);
+    ctx.fillStyle = shade(stem, -0.35, 0.8);
+    ctx.fillRect(mx + sw * 0.1, ty, sw * 3, mh);
+    ctx.restore();
+    // the gills under the cap, glowing faintly
+    ctx.fillStyle = shade(cap, -0.3);
     ctx.beginPath();
-    ctx.moveTo(mx, ground);
-    ctx.quadraticCurveTo(mx + (rng() - 0.5) * mr, ground - mh * 0.5, mx, ground - mh);
-    ctx.stroke();
+    ctx.ellipse(tx, ty, mr, mr * 0.22, lean * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = shade(cap, 0.35, 0.7);
+    ctx.lineWidth = Math.max(0.3, mr * 0.04);
+    for (let g = -3; g <= 3; g++) {
+      ctx.beginPath();
+      ctx.moveTo(tx + g * mr * 0.12, ty + mr * 0.05);
+      ctx.lineTo(tx + g * mr * 0.28, ty + mr * 0.17);
+      ctx.stroke();
+    }
+    // the cap: a dome, darker on its right, lit across its crown, with pale spots
+    const dome = new Path2D();
+    dome.ellipse(tx, ty, mr, mr * 0.62, lean * 0.3, Math.PI, 0);
+    dome.closePath();
     ctx.fillStyle = cap;
+    ctx.fill(dome);
+    ctx.save();
+    ctx.clip(dome);
+    ctx.fillStyle = shade(cap, -0.3, 0.7);
     ctx.beginPath();
-    ctx.ellipse(mx, ground - mh, mr, mr * 0.55, 0, Math.PI, 0);
+    ctx.ellipse(tx + mr * 0.55, ty, mr * 0.7, mr * 0.75, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = shade(cap, 0.5, 0.8);
+    ctx.fillStyle = shade(cap, 0.5, 0.85);
     ctx.beginPath();
-    ctx.ellipse(mx - mr * 0.25, ground - mh - mr * 0.25, mr * 0.35, mr * 0.15, 0, 0, Math.PI * 2);
+    ctx.ellipse(tx - mr * 0.3, ty - mr * 0.42, mr * 0.45, mr * 0.16, -0.25, 0, Math.PI * 2);
     ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(tx + (k - 1) * mr * 0.45 + (rng() - 0.5) * mr * 0.2, ty - mr * (0.25 + rng() * 0.2), mr * 0.09, mr * 0.06, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 }
+
 
 /** A distant waterfall: falling streaks with a soft mist plume at its base. */
 export function waterfall(ctx: Ctx, x: number, top: number, bottom: number, w: number, rng: () => number, color: string, alpha = 1): void {
