@@ -1,6 +1,7 @@
 import {Island} from './game/island'
 import {Journal,logKey} from './game/journal'
 import {tick} from './game/run'
+import {songFor} from '../../src/audio/compose/songs'
 import {AudioEngine} from '../../src/audio/audio'
 import {STORY,type Line} from '../../src/game/story'
 import {MelodicaPanel} from './ui/melodica'
@@ -15,7 +16,10 @@ const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
 const hud=new Display(run,send)
-const music=new MelodicaPanel(audio,()=>switchTo('play'))
+const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{
+   run.remember(solo)
+   save()
+})
 const ctl=new Controller(lens,send,e=>music.key(e))
 let lines:Line[]=[],line=0
 let then:()=>void=()=>{}
@@ -70,6 +74,10 @@ function begin(){
    if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
    run.chapter=3.33
    switchTo('play')
+}
+function openMusic(teach=false){
+   switchTo('music')
+   music.open(ctl.device==='pad',log.flags.has('tablet'),teach)
 }
 function send(key:string){
    const screen=hud.screen
@@ -138,8 +146,7 @@ function send(key:string){
    }
    if(screen!=='play')return
    if(key==='music'&&log.flags.has('melodica')&&!run.down){
-      switchTo('music')
-      music.open(ctl.device==='pad')
+      openMusic()
       return
    }
    if(key==='call'){
@@ -157,6 +164,15 @@ function sounds(){
       const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
       const volume=1/(1+.026*at.distanceToSquared(p))
       audio.play(kind,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1)})
+      if(cue.phrase!==undefined){
+         const song=songFor(1)!
+         let time=audio.now+.085
+         for(const note of song.notes.slice(cue.phrase*3,cue.phrase*3+3)){
+            const duration=note.b*60/song.bpm
+            audio.pip(note.m+12,duration*.79,time,.41)
+            time+=duration
+         }
+      }
       if(tone)audio.pip(tone+12,.177,audio.now,.31*volume)
    }
    run.sounds.length=0
@@ -172,6 +188,10 @@ function update(dt:number,draw=true){
       sinceSave+=dt
       if(run.dirty||sinceSave>6)save()
       hud.paint(ctl)
+      if(run.teaching){
+         run.teaching=false
+         openMusic(true)
+      }
       if(run.showEnd&&run.t-run.checkpointTime>.94){
          run.showEnd=false
          switchTo('complete')

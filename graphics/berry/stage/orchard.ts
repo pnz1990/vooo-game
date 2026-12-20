@@ -1,4 +1,5 @@
 import {rng,TAU} from '../../src/math'
+import {woodClear} from './canopy'
 import {fieldTrack,ridgeTrack,reach} from './fields'
 
 type Seed=[x:number,north:number,height:number,blossom:number]
@@ -12,7 +13,7 @@ export function orchard(){
       [69.85,70.68,6.66,.09],[70.81,71.78,6.329,1],[70.31,61.65,5.94,.121],
       [73.44,65.242,4.46,1],[76.381,68.65,6.38,.276],[77.716,67.83,5.614,.16],
       [82.037,68.61,6.434,.067],[83.87,69.36,5.48,1],[80.07,83.82,5.26,.41],[79.126,82.797,6.31,1],
-      [82.642,84.42,5.17,.09],[86.79,71.94,4.61,.6],[88.98,74.619,5.68,.06]
+      [80.775,85.86,5.174,.09],[86.79,71.94,4.61,.6],[88.98,74.619,5.68,.06]
    ]
    // Paint the back of the valley in uneven groups. Each group has a
    // different height rhythm and a few outliers, with clear sky between.
@@ -30,7 +31,8 @@ export function orchard(){
          if(Math.abs(y-fieldTrack(x))<3.88||Math.abs(y-ridgeTrack(x))<3.88)continue
          if(y>53&&y<84&&(Math.abs(x-reach(y,0))<2.91||Math.abs(x-reach(y,1))<2.91))continue
          if(x<42.5&&y<66||Math.hypot(x-41.58,y-56.93)<6.82)continue
-         stands.push([x,y,h*r(.54,1.14)*(1.29-.413*q),r()<pink?1:0])
+         const tree:Seed=[x,y,h*r(.54,1.14)*(1.29-.413*q),r()<pink?1:0]
+         if(!woodClear(x,y))stands.push(tree)
       }
    }
    return stands

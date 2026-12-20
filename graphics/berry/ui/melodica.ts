@@ -2,6 +2,7 @@ import type {AudioEngine} from '../../../src/audio/audio'
 import {noteName,letter} from '../../../src/audio/compose/songs'
 import {MelodicaMic} from '../../../src/music/melodica/mic'
 import {reeds,naturals,isBlack} from '../../src/cast/melodica'
+import {SongSheet,tabs} from './song'
 import {glyph} from './emblems'
 import {button,el,put} from './screen'
 import './melodica.css'
@@ -36,16 +37,18 @@ export class MelodicaPanel{
    private cursor=64
    private active=false
    private padOff=0
-   constructor(readonly audio:AudioEngine,readonly exit:()=>void){
+   private sheet?:SongSheet
+   constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
-   open(pad:boolean){
+   open(pad:boolean,unlocked:boolean,teach=false){
       this.active=true
       this.cursor=64
       el('screen').innerHTML=`
        <section id="musicSheet" aria-label="Blue melodica">
-        <div class="stamp">Berry Island · Free play</div>
-        <h2>Bramble’s melodica</h2>
+        <div class="stamp" id="musicLabel">Berry Island · Free play</div>
+        <h2 id="songName">Bramble’s melodica</h2>
+        ${unlocked?tabs():''}
         <div id="notation"><span id="played" aria-live="polite">♪</span></div>
         <p id="tutor">Play the keys or use your own melodica.</p>
         <div class="instrument">${mouthpiece}
@@ -82,11 +85,17 @@ export class MelodicaPanel{
          const key=(e.target as Element).closest<HTMLElement>('[data-note]')
          if(key)this.tap(Number(key.dataset.note))
       }
-      put('musicTip',pad?'D-pad to choose a key · A to play · B to return':'F3 to C6  ·  32 keys')
+      if(unlocked){
+          this.sheet=new SongSheet(this.audio,this.keys,this.finish)
+          this.sheet.select(teach?'guided':'free')
+      }
+      put('musicTip',pad?'D-pad picks · A plays · B exits'+(unlocked?' · X listens · LB guides · RB tests':''):'F3 to C6  ·  32 keys')
       if(pad)this.move(0)
    }
    close(){
       this.active=false
+      this.sheet?.dispose()
+      this.sheet=undefined
       this.stopMic()
       this.silence()
       this.keys.clear()
@@ -95,12 +104,13 @@ export class MelodicaPanel{
       for(const id of this.voices.keys())this.off(id)
    }
    private on(id:string,m:number){
-      if(!this.active||this.voices.get(id)?.m===m)return
+      if(!this.active||this.voices.get(id)?.m===m||this.sheet?.mode==='listen')return
       this.off(id)
       const voice=id==='mic'?-1:this.audio.melodicaOn(m)
       this.voices.set(id,{m,voice})
       this.keys.get(m)?.setAttribute('aria-pressed','true')
-      put('played',noteName(m))
+      if(this.sheet)this.sheet.play(m,id==='mic')
+      else put('played',noteName(m))
    }
    private off(id:string){
       const tone=this.voices.get(id)
@@ -155,9 +165,16 @@ export class MelodicaPanel{
       this.padOff=.29
    }
    update(dt:number){
+      this.sheet?.update(dt)
       if(this.padOff>0&&(this.padOff-=dt)<=0)this.off('pad')
    }
    command(key:string){
+      const selection=key==='act'?'listen':key==='guard'?'guided':key==='dash'?'solo':key
+      if(this.sheet&&(selection==='listen'||selection==='guided'||selection==='solo'||selection==='free')){
+          this.silence()
+          this.sheet.select(selection)
+          return
+      }
       if(['pause','back','esc','music'].includes(key))this.exit()
       else if(key==='microphone')void this.microphone()
       else if(key==='left'||key==='right'){

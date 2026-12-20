@@ -38,6 +38,30 @@ const finish=globals+/*glsl*/`
  varying vec2 tex;
  uniform sampler2D scene, halo,wide,zMap;
  uniform float lensDistance;
+ #ifdef WOOD_WINDOWS
+ uniform mat4 inverseLens;
+ vec3 sunshafts(vec3 col){
+    vec3 local=(inverseLens*vec4(2.*tex-1.,1.,1.)).xyz;
+    vec3 ray=transpose(mat3(viewMatrix))*local;
+    float distanceToSurface=viewDepth(texture(zMap,tex).r)*length(ray);
+    ray=normalize(ray);
+    float far=min(26.,distanceToSurface);
+    float stepSize=far/14.;
+    float light=0.;
+    float mist=0.;
+    for(int i=0;i<14;i++){
+       vec3 p=cameraPosition+ray*((float(i)+.5)*stepSize);
+       float elevation=smoothstep(1.,6.,p.y)*(1.-smoothstep(15.,26.,p.y));
+       vec3 beams=textureLod(crownMap,openingUV(p),2.21).rgb;
+       light+=elevation*beams.r*(.22+.77*beams.g)*stepSize;
+       mist+=elevation*stepSize;
+    }
+    float toward=sat(.52+.48*dot(normalize(raySlant),ray));
+    float veil=inWood*(1.-exp(-mist*.009))*haze;
+    float warm=inWood*day*light*.0096*(.71+1.42*toward*toward);
+    return mix(col,vec3(.22,.392,.516),veil)+vec3(1.,.773,.427)*warm;
+ }
+ #endif
  vec3 negative(vec2 uv){
    vec3 hdr=max(vec3(0.),texture2D(scene,uv).rgb)*exp2(exposure);
    vec3 shoulder=max(hdr-.708,vec3(0.));
@@ -81,6 +105,9 @@ const finish=globals+/*glsl*/`
  }
  void main(){
    vec3 col=lens(tex);
+   #ifdef WOOD_WINDOWS
+   if(inWood>.001)col=sunshafts(col);
+   #endif
    col+=glow*(texture(halo,tex).rgb*.435+texture(wide,tex).rgb*.56);
    col=mix(col,col*vec3(1.,.994,.992)+vec3(.0034,.002,.0036),grade);
    float frame=sq(length((tex-.5)*vec2(.99,.76)));

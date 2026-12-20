@@ -12,7 +12,9 @@ import { Directory,place } from '../berry/game/places'
 import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
-import { Run,tick } from '../berry/game/run'
+import { Journal } from '../berry/game/journal'
+import {limbs,woodland} from '../berry/stage/canopy'
+import { Run,tick,range } from '../berry/game/run'
 import {fieldTrack,ridgeTrack} from '../berry/stage/fields'
 import { cavern } from '../berry/stage/hill'
 
@@ -165,4 +167,94 @@ it('a missed jump in either direction returns to the same bank without getting w
          expect(h.p.distanceTo(start)).toBeLessThan(.86)
       }
    }
+})
+
+// All stations use the same movement inputs as the controller. These routes
+// exercise real colliders, pickup radii, floor changes and save boundaries.
+function journey(completed:number,flags:string[]){
+   const book=floor.book
+   const j=new Journal({version:1,completed,checkpoint:'light'+completed,flags})
+   const r=new Run(new Floor(book,floor.rock,obstructions),j),h=r.hero
+   let depth=0
+   const next=(patch:Partial<ReturnType<typeof neutral>>={})=>{
+      r.step({...neutral(),...patch})
+      depth=Math.max(depth,r.floor.contact!.penetration(h.p))
+   }
+   const walk=(dest:V|string,hops:number[]=[],stop=.265,avoid=true)=>{
+      const to=typeof dest==='string'?book.get(dest).at:dest
+      for(let i=0;i<340&&range(h.p,to)>stop;i++){
+         const d=range(h.p,to)
+         const bite=avoid&&h.grounded&&r.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.933)
+         next({east:(to.x-h.p.x)/d,north:(h.p.z-to.z)/d,hold:true,jump:bite||hops.includes(i)})
+      }
+      expect(range(h.p,to),'walking to '+to.toArray().join('/')).toBeLessThanOrEqual(stop)
+   }
+   const wait=(sec:number)=>{for(let i=0;i<sec*120;i++)next()}
+   const reload=()=>{
+      expect(depth).toBeLessThan(.005)
+      const saved=new Run(new Floor(book,floor.rock,obstructions),new Journal(j.snapshot()))
+      expect(saved.coins).toBe(r.coins)
+      expect(saved.seeds).toBe(r.seeds)
+      expect(saved.hero.p.distanceTo(book.get(j.checkpoint).at)).toBeLessThan(1.81)
+      expect(saved.floor.contact!.penetration(saved.hero.p)).toBeLessThan(.003)
+      expect(saved.journal.flags).toEqual(j.flags)
+      return saved
+   }
+   return {book,j,r,h,next,walk,wait,reload}
+}
+
+const afterFields=['awake','shield','melodica']
+it('keeps the vines closed until the Echo Tablet has been read and its song played',()=>{
+   const {r,j,book,h,next}=journey(3,afterFields)
+   r.remember()
+   expect(j.flags.has('sprout')).toBe(false)
+   r.mark(book.get('light4'))
+   expect(j.completed).toBe(3)
+   expect(r.objective().at).toBe(book.get('tablet').at)
+   for(let t=0;t<276;t++)next({north:1,dash:true,jump:t===47||t===83,hold:true})
+   expect(-h.p.z).toBeLessThanOrEqual(85.486)
+   expect(r.trail.canRide(book.get('wind2'))).toBe(false)
+})
+
+it.each([true,false])('reaches the fourth lamp via the song and woodland (climb %s)',climb=>{
+   const {book,j,r,walk,next,wait,reload}=journey(3,afterFields)
+   expect(book.items.filter(p=>p.area===3&&p.kind==='gem')).toHaveLength(61)
+   expect(book.foes.filter(f=>f.area===3)).toHaveLength(9)
+   walk('tablet',[],1.383)
+   next({interact:true})
+   expect(r.teaching).toBe(true)
+   r.teaching=false
+   r.remember()
+   wait(.72)
+   for(const s of [4.96,6.827,8.31])walk(woodland.at(s))
+   if(climb){
+      walk('wind2',[],.48)
+      wait(1.89)
+      for(const s of [2.39,4.14,5.82])walk(limbs[0].at(s))
+      for(const limb of limbs.slice(1)){
+         walk(limb.at(.776),[0,34])
+         for(const s of [2.391,limb.length-.16])walk(limb.at(s))
+      }
+      wait(.4)
+      expect(j.inventory.has('seed2')).toBe(true)
+   }else{
+      for(const s of [10,12.24,14.3])walk(woodland.at(s))
+   }
+   for(const s of [17.43,19.6,21.18,23,25,27,29,31.41])walk(woodland.at(s))
+   walk('bluecap',[],.68)
+   for(const s of [35.78,37.92,39.83,41.91])walk(woodland.at(s))
+   walk('bounty',[],1.01)
+   const count=r.coins
+   next({interact:true})
+   wait(.174)
+   expect(r.coins).toBe(count+15)
+   next({interact:true})
+   expect(r.coins).toBe(count+15)
+   for(const s of [44.21,46.46,48.87])walk(woodland.at(s))
+   walk('light4',[],.83)
+   wait(.39)
+   expect(j.completed).toBe(4)
+   expect(r.falls).toBe(0)
+   expect(r.seeds).toBe(climb?1:0)
+   expect(reload().journal.checkpoint).toBe('light4')
 })

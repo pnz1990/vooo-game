@@ -1,5 +1,6 @@
 import {bodyHeight,Contact} from './contact'
 import { V, clamp, smooth, mix } from '../../src/math'
+import {limbs,limbWidth} from '../stage/canopy'
 import {roof,vaultCeiling} from '../stage/hill'
 import { ground,pathAt } from '../../src/world/land'
 import type { Obstacle } from '../../src/world/basin'
@@ -16,6 +17,7 @@ export class Floor {
   private grid=new Map<number,Stop[]>()
   private direction=new V()
   progress?:()=>number
+  thornsClosed?:()=>boolean
   readonly contact?:Contact
   constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
     if(rock)this.contact=new Contact(rock)
@@ -47,6 +49,13 @@ export class Floor {
   surface(x:number,z:number,limit=Infinity){
      let y=this.land(x,z,limit)
      if(this.rock)y=this.rock.support(x,z,y,Math.min(70,limit))
+     else if(x>81&&x<98&&z< -88&&z> -104){
+        // Headless simulation without the render meshes.
+        for(const [i,path] of limbs.entries()){
+           const b=path.near(x,-z)
+           if(b.y>y&&b.y<limit&&b.distance<limbWidth(b.station,i))y=b.y
+        }
+     }
      for(const s of this.book.shelves){
         if(s.y>limit+.06||s.y<y-.06||!holds(s,x,-z))continue
         const h=heightAt(s,x,-z)
@@ -87,12 +96,13 @@ export class Floor {
      // Follow the banks continuously. Hard changes in the allowed width
      // at a section line can otherwise snap a runner through a boulder.
      const progress=this.progress?.()??3
-     const north=progress===0?42.94:progress===1?70.29:86.84
+     const grove=progress>=3?smooth(73.467,82.914,u):0
+     const north=progress===0?42.94:progress===1?70.29:this.thornsClosed?.()?85.485:84.698+29.47*grove
      v=clamp(v,Math.min(z,-north),1.88)
      if(u>39.7&&progress>=2)v=Math.min(v,Math.max(z,-49))
      const n=-v
      const bank=mix(-4.5,11,smooth(24,46,n))
-     const edge=progress>=2&&n>=49?90.41:pathAt(n).x+8.6+3.27*smooth(38,47,n)
+     const edge=progress>=2&&n>=49?90.41+(progress>=3?16.72*smooth(77.1,90.43,n):0):pathAt(n).x+8.6+3.27*smooth(38,47,n)
      u=clamp(u,bank,Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.
      const step=.121

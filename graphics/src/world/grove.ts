@@ -72,7 +72,7 @@ export function grove(u:Fields,terrain:Solids){
     batches[Math.floor(r()*batches.length)].push({
       matrix:transform.matrix.clone(),shade:new T.Color(rose,r(.052,.887),r(.2,.85))
     })
-    if(z>-86)obstructions.push({x,z,radius:h*.046,bottom:base,top:base+h*.469})
+    if(z>(landform?-143:-86))obstructions.push({x,z,radius:h*.046,bottom:base,top:base+h*.469})
  }
  for(const shelf of plateau){
    const {center,rx,rz,density,scale,flower}=shelf

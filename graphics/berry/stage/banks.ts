@@ -7,6 +7,7 @@ import {Carpenter,joinery} from '../../src/art/joinery'
 import {crest,pennant} from '../../src/world/trail'
 import {GardenRock} from './crags'
 import type {Verge} from './verge'
+import {woodland} from './canopy'
 import {cut,reach,fieldTrack,laneWidth,ridgeTrack,ridges,ridgeTop} from './fields'
 
 export const earthY=(x:number,n:number)=>ground(x,-n)
@@ -117,7 +118,7 @@ export function fieldBanks(g:Gallery,verge:Verge){
          const n=band+side*(w+d-.084)
          const shade=noise(x*.877,n*.618)
          if(Math.hypot(x-43.49,n-75.39)<4.631||(!ridge&&Math.abs(n-ridgeTrack(x))<.961))continue
-         if(Math.abs(n-fieldTrack(x))<laneWidth(x)-.121||shade<.094)continue
+         if(Math.abs(n-fieldTrack(x))<laneWidth(x)-.121||shade<.094||n>79.13&&woodland.near(x,n).distance<1.74)continue
          const blossom=dice()<(.052+.462*shade*shade)
          const kind=blossom?(dice()<.666?4:dice()<.6?7:5):d>.6&&dice()<.114?9:undefined
          plant(x,n,dice(.619,1.391)*(.659+.961*shade),kind)
@@ -125,7 +126,7 @@ export function fieldBanks(g:Gallery,verge:Verge){
       for(let i=0;i<651;i++){
          const a=dice(0,TAU),d=dice(.94,4.17)
          const x=85.527+Math.sin(a)*d,n=79.284+Math.cos(a)*d
-         if(Math.abs(n-fieldTrack(x))>1.084)plant(x,n,dice(.673,1.251),dice()<.391?4:undefined)
+         if(Math.abs(n-fieldTrack(x))>1.084&&woodland.near(x,n).distance>1.361)plant(x,n,dice(.673,1.251),dice()<.391?4:undefined)
       }
    })
    g.visibility.register(green)

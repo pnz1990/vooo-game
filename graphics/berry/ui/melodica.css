@@ -62,3 +62,34 @@
  .audio-input,#musicActions .gold{font-size:13px;padding:.6em 1.1em}
  .piano-key{font-size:12px;gap:.22em}
 }
+
+#modes{display:flex;align-items:center;justify-content:center;gap:clamp(1px,.5vw,12px);margin:.94em auto 0}
+#modes button{padding:.46em 1.05em;border-radius:2em;font-weight:600;color:#e7dfc4;font-size:clamp(13px,1.49vw,17px);background:#07172252}
+#modes button:hover{color:white}
+#modes button[aria-pressed=true]{background:#ffe69d;color:#142938;text-shadow:none}
+.bud{
+ display:flex;align-items:center;justify-content:center;
+ font:italic 500 clamp(19px,3.7vmin,34px) var(--serif);
+ width:clamp(23px,min(6vw,8.4vh),67px);aspect-ratio:1;border-radius:50%;border:1px solid #e9dfb876;
+ background:#102732b0;color:#ebead7;transition:scale .18s
+}
+.bud:is(:nth-child(3),:nth-child(6)){margin-right:min(1.62vw,29px)}
+#notation:has(.bud)::before,#notation:has(.bud)::after{width:min(7.42vw,94px)}
+.bud.next,.piano-key.glow{background:#ffdd78;color:#3c2719;text-shadow:none;box-shadow:0 0 12px #ffbd4757}
+.bud.next{scale:1.12}
+.bud.sung{background:#86ded0;color:#173545;text-shadow:none;border-color:#a9f8d9}
+.bloom .bud{animation:blossom .51s ease-out}
+.piano-key.glow[aria-pressed=true]{background:#ffab46}
+.piano-key.glow:before{content:"";position:absolute;width:30%;aspect-ratio:1;bottom:39%;background:#904810;transform:rotate(45deg);border-radius:26%}
+@keyframes blossom{40%{scale:1.19;background:#fff4ae}}
+@media(max-height:580px){
+ #modes{margin:.5em 0}
+ #modes button{font-size:13px;padding:.36em .82em}
+ #notation{margin:1.5vh auto}
+ #musicSheet:has(#modes) .instrument{height:28dvh}
+}
+@media(max-width:590px){
+ #modes button{font-size:12px;padding:.75em .73em}
+ #notation:has(.bud)::before,#notation:has(.bud)::after{display:none}
+ .bud{width:8vw;font-size:16px}
+}

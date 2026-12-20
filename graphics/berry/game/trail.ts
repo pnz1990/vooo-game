@@ -21,13 +21,14 @@ export class Trail {
           r.floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
           if(o.kind==='chest'&&r.journal.flags.has(o.id))r.coins+=this.gold(o)
        }
-       if(o.kind==='web'||o.kind==='gate'){
+       if(o.kind==='tablet')r.floor.add({x,z,bottom:y-.15,top:y+2.27,radius:.596})
+       if(o.kind==='web'||o.kind==='gate'||o.kind==='brambles'){
           for(let i=-12;i<=12;i++)r.floor.add({x:x+i*.234,z,bottom:y-.51,top:y+4.12,
              radius:.148,when:()=>!this.unlocked(o)})
        }
     }
   }
-  gold(o:Place){return o.id==='treasury'?20:0}
+  gold(o:Place){return o.id==='treasury'?20:o.id==='bounty'?15:0}
   unlocked(o:Place){return this.r.journal.flags.has(o.id==='vault'?'cloud':o.id)}
   unlock(o:Place){
      const r=this.r
@@ -46,7 +47,11 @@ export class Trail {
   }
   pass(o:Place,dist:number,dy:number){
     const r=this.r,h=r.hero
-    if(o.kind==='web'&&Math.abs(h.p.x-o.at.x)<2.91&&Math.abs(h.p.z-o.at.z)<.792&&dy<3.67&&!this.unlocked(o)){
+    if(o.kind==='tablet'&&dist<3.74&&r.journal.completed>=3&&!r.journal.flags.has('sprout')){
+       this.once('hear','An Echo Tablet! Let’s listen for the island’s song.',4.4)
+    }else if(o.kind==='brambles'&&!this.unlocked(o)&&dist<1.87){
+       this.once('thorns',o.text,4.65)
+    }else if(o.kind==='web'&&Math.abs(h.p.x-o.at.x)<2.91&&Math.abs(h.p.z-o.at.z)<.792&&dy<3.67&&!this.unlocked(o)){
        if(this.ember>0){
           this.unlock(o);r.cue('webBurn',o.at)
        }else this.once(o.id,'Brush the brazier outside to carry an ember.')
@@ -64,15 +69,22 @@ export class Trail {
     }else if(o.kind==='switch'&&!this.unlocked(o)&&h.grounded&&dy<.33&&dy>-.231&&dist<.856){
         this.unlock(o);r.cue('gate',o.at)
         r.speak(o.text,5.73)
-    }else if(o.kind==='updraft'&&o.target){
+    }else if(o.kind==='updraft'&&o.target&&this.canRide(o)){
        if(dist<3.36&&Math.abs(dy)<1.17)this.once(o.id,o.text)
-       if(dist<.94&&dy<.86&&dy>-.31&&h.v.y<=.07&&!this.ride&&r.t-this.hot>1.4&&!r.journal.flags.has('cloud')){
+       if(dist<.94&&dy<.86&&dy>-.31&&h.v.y<=.07&&!this.ride&&r.t-this.hot>1.4&&!r.journal.flags.has(this.rideKey(o))){
           this.lift(o)
        }
     }
   }
+  private rideKey(o:Place){return o.id==='wind1'?'cloud':o.id}
+  canRide(o:Place){
+     if(this.r.journal.completed<o.area)return false
+     if(o.id==='wind2')return this.r.journal.flags.has('sprout')
+     return true
+  }
   lift(o:Place){
      const {hero:h}=this.r
+     if(o.id!=='wind1')this.unlock(o)
      const to=o.target!
      const up=to.y-h.p.y
      const span=Math.max(1.42,.87+up*.14)
@@ -120,7 +132,11 @@ export class Trail {
   interact(o:Place){
     const r=this.r
     if(o.kind==='sign')r.speak(o.text,4.4,o.id)
-    if(o.kind==='updraft'&&o.target&&r.hero.grounded&&!this.ride)this.lift(o)
+    if(o.kind==='tablet'&&r.journal.completed>=3&&r.journal.flags.has('melodica')){
+       this.unlock(o)
+       r.teaching=true
+    }
+    if(o.kind==='updraft'&&o.target&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
     if(o.kind==='chest'&&r.journal.completed>=o.area&&!this.unlocked(o)){
        this.unlock(o)
        r.cue('chestOpen',o.at)
@@ -135,7 +151,8 @@ export class Trail {
   }
   prompt(o?:Place){
      if(!o)return ''
-     if(o.kind==='updraft'&&this.r.hero.grounded&&this.r.journal.flags.has('cloud'))return 'Ride flower'
+     if(o.kind==='tablet'&&this.r.journal.completed>=3)return this.r.journal.flags.has('sprout')?'Play song':'Echo Tablet'
+     if(o.kind==='updraft'&&this.canRide(o)&&this.r.hero.grounded&&this.r.journal.flags.has(this.rideKey(o)))return 'Ride flower'
      if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
      if(o.kind==='chest'&&this.r.journal.completed>=o.area&&!this.unlocked(o))return 'Open chest'
      return ''

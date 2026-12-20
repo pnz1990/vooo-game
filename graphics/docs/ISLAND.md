@@ -62,10 +62,20 @@ The controller run crossed the first two lanterns, opened the lower route and re
 
 ### Strawberry Fields
 
-[Blue melodica](../evidence/berry/fields-play.jpg) · [Lower fields](../evidence/berry/fields-bounce.jpg) · [Ridge stones](../evidence/berry/upper-hopping.jpg) · [Lantern tree](../evidence/berry/upper-view.jpg) · [Third light](../evidence/berry/upper-lantern3.jpg)
+[Blue melodica](../evidence/berry/fields-play.jpg) · [Lower fields](../evidence/berry/fields-bounce.jpg) · [Ridge stones](../evidence/berry/upper-hopping.jpg) · [Lantern tree](../evidence/berry/upper-view.jpg) · [Third light](../evidence/berry/upper-lantern3.jpg) · [Playtest film](../evidence/berry/fields.mp4)
 
 The blue chest is next to the listening house. Open it with E. Press F to play any time, or tap the notes. The screen and the model share the same 32 keys, F3 to C6. The original synthesizer and optional microphone worklet supply the sound and pitch detection. Escape puts the instrument away. The third lantern waits until you have the melodica.
 
 The lower path has two streams, nine patrols and 44 gems. Follow the two arcs between blue flags, jumping again over the water. The red mushroom leads to three high ridges with three Strawbites, 28 gems and a heart. The two close stones over the first gap meet at the centre so you can land on either. A miss on either path returns you to the bank you approached from. Movement tests include dropping off all eight approaches and checking the return against the rendered stone meshes.
 
 Browser runs on the two paths reached the light with 121 and 111 gems respectively after visiting the vault. A separate run skipped the vault, took the ridge and reloaded with 66 gems. The follow camera kept at least 4.51 m of its arm throughout both crossings. The camera can still shorten when players back up against the ridge wall. The tests use a software renderer and a fixed clock.
+
+### The Old Canopy
+
+[Echo Tablet](../evidence/berry/canopy-melody.jpg) · [Wind flower](../evidence/berry/canopy-drift.jpg) · [Star Seed](../evidence/berry/canopy-dream.jpg) · [Forest floor](../evidence/berry/canopy-bell.jpg) · [Playtest film](../evidence/berry/canopy.mp4)
+
+Read the tablet beside the third lantern. Listen, then play the golden keys. The nine pitches are E4 G4 C5 · E4 G4 C5 · D5 B4 C5. On a keyboard, use D G K · D G K · L J K. The song releases the vines. By heart hides the notes for an optional challenge. The chimes in the trees answer each phrase. After visiting the stone you can revisit the lesson from the instrument anywhere.
+
+A wind flower rises to four great branches. Follow the gems and jump twice across each gap for the second Star Seed. A fall brings you back to the forest floor. Ride again with E or follow the bluebells to a mushroom and a 15-gem chest. The forest has 61 gems on the two paths, nine Strawbites and a lantern above the shore.
+
+The browser run through the vault and the canopy restored 185 gems and both seeds. The ridge and forest floor run restored 105 gems without collecting either seed. The second route revealed a missed input while bouncing away from the chest. Interactions now honour the visible prompt and a tap just before reaching a chest. The camera arm shortened to 2.27 m on the drop from the crown. Neither route showed capsule penetration. The 15.9-second film uses silent fixed-clock samples. The optional microphone recognised all nine notes from a generated stream in Chromium. Real instruments, background noise and hardware latency still need a listening test.

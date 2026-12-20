@@ -4,13 +4,14 @@ import { home } from '../../src/world/layout'
 import { type Point, type Road } from './route'
 import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
+import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 3
+export const available = 4
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
-export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'
+export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'
 export interface Item {
   id:string
   kind:Good
@@ -58,6 +59,7 @@ export class Directory {
     this.meadow()
     this.hill()
     this.fields()
+    this.canopy()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -157,7 +159,45 @@ export class Directory {
     for(const [i,x] of [50.374,60.331,73.44].entries()){
        this.foe('picker'+i,high(x-.77,.207),high(x+.791,-.364),1.252+.126*i)
     }
-    this.put('light3','lantern',low(85.83,.781),'The Old Canopy')
+    this.put('light3','lantern',place(85.058,79.54),'The Old Canopy')
+  }
+  canopy(){
+    this.area=3
+    const foot=(s:number,d=0)=>toGround(woodland.at(s,d),ground)
+    const tablet=this.put('tablet','tablet',place(...echoStone),'Song of Sprouting')
+    tablet.angle=.754
+    this.put('sprout','brambles',foot(7.71),'Play the song on the stone to wake these vines.')
+    const flower=this.put('wind2','updraft',place(85.57,87.141),'Ride the wind to four great branches. A Star Seed is shining up there!')
+    flower.target=onLimb(0,.709)
+    for(const [i,path] of limbs.entries()){
+       const last=i===limbs.length-1
+       const count=last?3:6
+       for(let j=0;j<count;j++){
+           const d=mix(.27,path.length-(last?1.49:.344),j/(count-1))
+           this.item('bough'+i+'-'+j,'gem',path.at(d))
+       }
+       if(last)break
+       for(let j=0;j<3;j++){
+          const f=(j+.38)/2.76
+          const p=path.at(path.length-.21).lerp(limbs[i+1].at(.26),f)
+          this.item('bud'+i+'-'+j,'gem',p,.537+1.008*Math.sin(f*Math.PI))
+       }
+    }
+    this.foe('treetop',onLimb(1,1.62,.21),onLimb(1,3.489,-.208),1.353)
+    this.item('seed2','star',onLimb(3,limbs[3].length-.27),.78)
+    for(let i=0;i<14;i++)this.item('grove'+i,'gem',foot(mix(10.713,26.793,i/13)))
+    const bounce=this.put('bluecap','spring',foot(33.879,.937),'Bounce over the Strawbites! Look for a chest in the flowers beyond them.')
+    for(let k=0;k<5;k++){
+       const f=k/4,p=bounce.at.clone().lerp(foot(38.384),f)
+       this.item('arc'+k,'gem',p,.782+4.543*Math.sin(f*Math.PI))
+    }
+    for(let i=0;i<12;i++)this.item('loam'+i,'gem',foot(mix(38.846,48.167,i/11)))
+    for(const [i,s] of [13.99,17.44,22.56,28.11,34.64,39.91,44.54,48.33].entries()){
+       const sign=i%2?1:-1
+       this.foe('wood'+i,foot(s-1.16,sign*.48),foot(s+1.02,-sign*.334),1.031+.177*(i%3))
+    }
+    this.put('bounty','chest',foot(42.646,1.39),'A chest under the trees').angle=2.49
+    this.put('light4','lantern',foot(51.117,.897),'The Waterfall Cliff')
   }
   meadow(){
     this.area=0

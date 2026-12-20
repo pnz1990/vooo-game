@@ -13,6 +13,7 @@ const sprays:Partial<Record<Cue['kind'],number[]>>={
   land:[5,.243,1.57,.027,honey,cream],checkpoint:[56,1.54,1.87,.081,cream,honey],
   hurt:[12,.486,1.37,.053,petal,cream],combo:[12,.59,1.8,.047,seed,honey],
   itemGet:[48,1.38,1.83,.067,honey,mint],gate:[27,1.07,2,.096,mint,honey],
+  bellRing:[21,1.65,1.09,.062,mint,cream],
   block:[11,.372,1.44,.047,wind,cream],webBurn:[45,1.22,1.3,.061,petal,honey]
 }
 

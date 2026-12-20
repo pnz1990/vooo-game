@@ -7,6 +7,7 @@ import { Journal } from './journal'
 import { Trail } from './trail'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
+import {woodland,limbs,inTreetops} from '../stage/canopy'
 import { areas } from './route'
 
 export const tick=1/120
@@ -14,6 +15,7 @@ export interface Cue {
  kind:Sfx
  at:V
  tone?:number
+ phrase?:number
 }
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -60,12 +62,15 @@ export class Run {
   chapter=0
   checkpointTime=-9
   showEnd=false
+  teaching=false
   down=0
   near?:Place
   private footsteps=0
   private lastStep=-1
   private byCap=-2
+  private reach=0
   private sights=new Set<string>()
+  private chimes=[7.71,18.941,37.451].map(s=>woodland.at(s))
   private ford?:V
   constructor(readonly floor:Floor,readonly journal=new Journal()){
     const {book}=floor
@@ -80,29 +85,36 @@ export class Run {
       if(item.kind==='gem')this.coins++
       if(item.kind==='star')this.seeds++
     }
-    this.floor.progress=()=>this.journal.completed
+    this.floor.progress=()=>journal.completed
+    this.floor.thornsClosed=()=>journal.completed===3&&!journal.flags.has('sprout')
     this.trail=new Trail(this)
     this.resume()
   }
   get book():Directory{return this.floor.book}
-  cue(kind:Sfx,at:V,tone?:number){
-     this.sounds.push({kind,at:at.clone(),tone})
+  cue(kind:Sfx,at:V,tone?:number,phrase?:number){
+     this.sounds.push({kind,at:at.clone(),tone,phrase})
   }
   speak(text:string,time=4.6,id=''){
      this.message=text;this.sayFor=time;this.hintId=id
   }
   resume(){
      this.trail.reset()
+     this.reach=0
+     this.near=undefined
      this.ford=undefined
      const o=this.book.named.get(this.journal.checkpoint)
      const at=o?.at
      if(o&&at){
         // Start beside the lantern so holding forward or following Pip
         // doesn't immediately walk into the post.
-        const lamp=o.id==='light2'?place(at.x-1.064,-at.z+.203):
-           place(at.x-(o.id==='light1'?1.392:.68),-at.z-.68)
+        const spawns:Record<string,[number,number,number]>={
+           light1:[-1.392,-.68,.577],light2:[-1.064,.203,1.034],
+           light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012]
+        }
+        const [dx,dn,heading]=spawns[o.id]??[-.68,-.68,1.136]
+        const lamp=place(at.x+dx,-at.z+dn)
         lamp.y=this.floor.surface(lamp.x,lamp.z,at.y+.4)
-        this.hero.set(lamp,Math.PI-(o.id==='light1'?.577:o.id==='light2'?1.034:1.136))
+        this.hero.set(lamp,Math.PI-heading)
         this.section=Math.min(o.area+1,available-1)
      }else{
         this.hero.set(start)
@@ -147,7 +159,7 @@ export class Run {
      const h=this.hero.p
      for(const item of this.book.items){
         const {kind,id,at}=item
-        if(Math.abs(at.z-h.z)>1.31||Math.abs(at.x-h.x)>1.31||this.journal.inventory.has(id))continue
+        if(item.area>this.journal.completed||Math.abs(at.z-h.z)>1.31||Math.abs(at.x-h.x)>1.31||this.journal.inventory.has(id))continue
         if(range(h,at)>(kind==='gem'?.739:.809)||h.y>at.y+.28||h.y+1.57<at.y)continue
         this.journal.inventory.add(id)
         this.dirty=true
@@ -184,6 +196,21 @@ export class Run {
         }else if(dist<.494&&rise<.491&&rise>-.785)this.hurt(e.p)
      }
   }
+  remember(solo=false){
+    const j=this.journal
+    if(!j.flags.has('tablet')||!j.flags.has('melodica')||j.completed<3)return
+    if(solo&&!j.flags.has('solo')){
+       j.flags.add('solo')
+       this.dirty=true
+    }
+    if(!j.flags.has('sprout')){
+       const arch=this.book.get('sprout')
+       this.trail.unlock(arch)
+       this.cue('gate',arch.at)
+       this.trail.guide=arch.at
+       this.speak('Look! The vines remember. The song woke them up!',4.1)
+    }
+  }
   mark(o:Place){
     const {journal}=this
     const finished=o.area+1
@@ -194,6 +221,10 @@ export class Run {
     }
     if(o.id==='light3'&&!journal.flags.has('melodica')){
        this.trail.once('instrument','Bramble left the blue melodica in a chest by the listening house.')
+       return
+    }
+    if(o.id==='light4'&&!journal.flags.has('sprout')){
+       this.trail.once('lostSong','Listen at the Echo Tablet beside the third lantern. The vines remember the tune.')
        return
     }
     journal.checkpoint=o.id
@@ -210,6 +241,15 @@ export class Run {
   visit(){
     const h=this.hero
     if(-h.p.z>42.71&&!this.journal.completed)this.trail.once('lamp1','The lantern by the blue flags will remember where we are.')
+    if(this.journal.flags.has('sprout')&&h.p.x>84&&h.p.z< -83&&h.p.y<8){
+       for(let i=0;i<this.chimes.length;i++){
+          const b=this.chimes[i]
+          if(range(h.p,b)>1.48||this.sights.has('bell'+i))continue
+          this.sights.add('bell'+i)
+          this.cue('bellRing',b,undefined,i)
+          if(i===1)this.speak('Jan used to sing to every little sprout. These bells still know his tune.',5.12,'memory')
+       }
+    }
     let nearby:Place|undefined
     for(const o of this.book.places){
        const {at}=o
@@ -239,7 +279,7 @@ export class Run {
              h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
           }
        }
-       if(this.trail.prompt(o)&&distance<1.97&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
+       if(this.trail.prompt(o)&&distance<(o.kind==='tablet'?2.24:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
     }
     this.near=nearby
   }
@@ -289,17 +329,48 @@ export class Run {
     }
     this.threats(dt,input)
     this.pick()
+    // Honour the prompt that was visible when the button went down.
+    // Allow a slightly early tap when landing beside a chest after a stomp.
+    const shown=input.interact?this.near:undefined
+    this.reach=input.interact?.163:Math.max(0,this.reach-dt)
     this.visit()
-    if(input.interact&&this.near)this.trail.interact(this.near)
+    const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
+    if(target&&this.reach&&(input.interact||target.kind==='chest')){
+       this.trail.interact(target)
+       this.reach=0
+       if(!this.trail.prompt(target))this.near=undefined
+    }
   }
   objective():Aim{
     const p=this.hero.p
     if(this.journal.completed>=1){
        const n=-p.z,j=this.journal
        const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint})
+       if(j.completed>=3&&(p.x>81.433&&n>75.91||p.x>73.51&&n>85.11)){
+          if(!j.flags.has('sprout'))return aim('tablet','Learn the Song of Sprouting')
+          const s=woodland.near(p.x,n).station
+          if(s<6.56)return aim('sprout','Walk through the singing vines')
+          if(this.trail.ride||inTreetops(p)){
+             const star=this.book.items.find(a=>a.id==='seed2')!
+             if(j.inventory.has(star.id))return {at:woodland.at(17.43),hint:'Drop back to the forest floor'}
+             let best=Infinity,branch=0
+             for(const [i,path] of limbs.entries()){
+                const t=path.near(p.x,n)
+                const dist=t.distance+.17*Math.abs(t.y-p.y)
+                if(dist<best){best=dist;branch=i}
+             }
+             if(branch===3)return {at:star.at,hint:'Reach the Star Seed'}
+             return {at:limbs[branch+1].at(.815),hint:'Jump twice to branch '+(branch+2)+' of 4'}
+          }
+          if(j.completed===available&&!j.inventory.has('seed2'))return aim('wind2','Find the Star Seed above the trees')
+          if(s<10.54&&!j.inventory.has('seed2'))return aim('wind2','Ride the flower or follow the trail')
+          if(s>45.37)return aim('light4',j.completed===available?'Explore the old forest':'Reach the lantern by the falls')
+          if(s>39.41&&s<44.52&&!j.flags.has('bounty'))return aim('bounty','Look for a chest in the flowers')
+          return {at:woodland.at(Math.min(s+5.46,woodland.length)),hint:'Follow the path through the woods'}
+       }
        if(j.completed>=2&&(p.x>=42.24||p.x>37.34&&n>=65.7)){
           if(!j.flags.has('melodica'))return aim('melodica','Find Bramble’s blue melodica')
-          if(j.completed===available){
+          if(j.completed>=3){
              if(!j.inventory.has('seed1'))return aim('wind1','The hidden Star Seed is back at Hollow Hill')
              return aim('light3','Explore '+areas[this.section].name)
           }

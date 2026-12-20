@@ -29,6 +29,7 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Ask Pip for directions | C, or click the goal | Click left stick |
 | Play the melodica after opening its chest | F or the notes icon | Y |
 | Play notes | A S D F G H J K L and semicolon, W E T Y U O P for sharps | D-pad left and right for white keys, up and down for semitones, A to play |
+| Echo Tablet lesson | Select Listen, Show me or By heart | X, left bumper or right bumper |
 | Put the melodica away | Escape | B |
 | Map | M | View |
 | Pause, sound, quality, return to lantern | Esc or P | Menu |
@@ -37,7 +38,7 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 
 On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. A lantern refills hearts and records where to resume in this browser, under the separate key `vooo.berry.journal.v1`. Use the pause menu to start again.
 
-`node tools/traverse.mjs` plays through Sunrise Meadow on the keyboard and continues through Hollow Hill and Strawberry Fields with simulated standard gamepad inputs. It checks the vault, the map and pause, then reloads at each lantern to verify the save. Use `NO_VAULT=1` to bypass the vault, `RIDGE=1` to test the pickers’ ridge, and `THROUGH=2` to stop at the listening house. `TAKE=hill CUTS=flower,lift,shelf,step,cloud,burn,under,seed,reach,wish node tools/traverse.mjs` encodes selected portions of the run with ffmpeg. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
+`node tools/traverse.mjs` plays through Sunrise Meadow on the keyboard and continues through Hollow Hill, Strawberry Fields and The Old Canopy with simulated standard gamepad inputs. It checks the vault, the map and pause, then reloads at each lantern to verify the save. Use `NO_VAULT=1` to bypass the vault, `RIDGE=1` to test the pickers’ ridge, `FLOOR=1` for the forest floor and `THROUGH=2` to stop at the listening house. `node tools/ear.mjs` plays the Song of Sprouting through a test microphone stream and checks permission handling. `TAKE=hill CUTS=flower,lift,shelf,step,cloud,burn,under,seed,reach,wish node tools/traverse.mjs` encodes selected portions of the run with ffmpeg. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
 
 ### Graphics laboratory camera and controls
 

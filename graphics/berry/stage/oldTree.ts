@@ -10,6 +10,7 @@ import {celPaint} from '../../src/cast/paint'
 import {barkPaint} from '../../src/world/elder'
 import {ground} from '../../src/world/land'
 import type {Gallery} from '../../src/render/gallery'
+import {woodland} from './canopy'
 import {honey,bronze,indigo} from '../render/heritage'
 
 // The enormous tree seen from the wind flower has two trunks, one split
@@ -39,7 +40,8 @@ export function sentinel(g:Gallery){
      for(const [q,lift,size] of [[.11,h,.97],[.29,h*.422,1.081],[.52,.616,.734],[.78,.136,.396],[1,-.231,.052]]){
         const turn=a+Math.sin(q*5+i)*.16
         const p=point(Math.sin(turn)*d*q,0,Math.cos(turn)*d*q)
-        const clearance=smooth(1.46,3.382,Math.hypot(p.x-85.83,p.z+79.3))
+        const clearance=Math.min(smooth(1.46,3.382,Math.hypot(p.x-85.83,p.z+79.3)),
+           smooth(1.49,3.041,woodland.near(p.x,-p.z).distance))
         p.y=ground(p.x,p.z)+(lift+1.113)*clearance-1.113
         line.push(ring(p,size,size*r(.81,1.29)))
      }
@@ -97,7 +99,7 @@ export function sentinel(g:Gallery){
   }
   leaf(point(.34,23.4,-.66),3.91,1.12)
   // Seven small chimes under the great bough mark the end of this path.
-  const a=point(-6.147,5.544,.114),b=point(-.013,6.052,-6.952)
+  const a=point(-7.816,5.544,.114),b=point(-.013,6.052,-6.952)
   for(const [left,right] of [[a,point(-1.65,8.94,1.14)],[b,point(1.85,9.378,-.166)]]){
      const base=left.clone().setY(ground(left.x,left.z)-.728)
      bough([ring(base,.817),ring(base.clone().lerp(left,.68).add(new V(.17,0,.11)),.519),

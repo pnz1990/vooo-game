@@ -12,6 +12,8 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import {glade} from '../stage/woodland'
+import {greatBoughs} from '../stage/boughs'
 import { fieldBanks } from '../stage/banks'
 import { strawberryRows } from '../stage/berries'
 import { sentinel } from '../stage/oldTree'
@@ -19,10 +21,12 @@ import { hollowHill } from '../stage/hollow'
 import { Verge } from '../stage/verge'
 import { southernCrags } from '../stage/crags'
 import { Treasure } from './treasure'
+import {dapple} from './dapple'
 import { Fire } from './fire'
 import { Sparks } from './sparks'
 import { Pods } from '../actors/pod'
 import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
+import {echoTablet,singingVines} from './echoStone'
 import { poppy } from './poppy'
 import { Bites } from '../actors/fruit'
 
@@ -91,6 +95,7 @@ export class Garden {
  treasure:Treasure
  sparks:Sparks
  fire:Fire
+ windows:()=>void
  pods:Pods
  buckler:T.Mesh
  creatures:Bites
@@ -101,10 +106,10 @@ export class Garden {
    const meadows=new Verge(u)
    const crops=strawberryRows(u)
    g.visibility.register(crops)
-   cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows))
+   cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows))
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
-   g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-89),new V(100,31,6)))
+   g.solids.cliffs(g.terraces,new T.Box3(new V(-8,-1,-142),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
    g.solids.add(g.bough,m=>m.name==='Twisted branchwood')
    g.solids.add(g.inn,m=>m.name!=='Hanging gardens')
@@ -134,6 +139,7 @@ export class Garden {
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
    this.fire=new Fire(g,run)
+   this.windows=dapple(g)
  }
  make(o:Place){
     const u=this.g.u
@@ -144,12 +150,15 @@ export class Garden {
        case 'gate':return portcullis(u)
        case 'switch':return pressurePlate(u)
        case 'updraft':return poppy(u)
+       case 'brambles':return singingVines(u)
+       case 'tablet':return echoTablet(u)
        case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
        case 'spring':return roadside.spring(u)
        case 'lantern':return roadside.lantern(u)
     }
  }
  render(t:number){
+   this.windows()
    this.fire.animate(t)
    this.sparks.draw(t,this.g.camera)
    const eye=this.g.camera.position
@@ -165,6 +174,14 @@ export class Garden {
       if(!prop.visible)continue
       const open=run.trail.unlocked(o),timing=run.trail.opened.get(o.id==='vault'?'cloud':o.id)??-8
       const age=run.t-timing
+      if(o.kind==='tablet')prop.userData.awake.value=Number(run.journal.flags.has('sprout'))
+      if(o.kind==='brambles'){
+         const rise=open?smooth(0,1.47,age):0
+         prop.children.forEach((b,j)=>{
+            b.rotation.z=(j===0?-1:1)*rise*1.14
+            b.rotation.y=(1-rise)*Math.cos(t*2.15+j)*.019
+         })
+      }
       if(o.kind==='chest'){
          prop.userData.lid.rotation.x=open?-1.819*smooth(0,.579,age):0
          const gleam=prop.userData.gleam
@@ -183,6 +200,7 @@ export class Garden {
          prop.position.y=o.at.y+4.14*smooth(0,1.18,age)
          prop.visible=age<1.15
       }
+      if(o.kind==='sign')prop.visible=Math.hypot(o.at.x-eye.x,o.at.z-eye.z,o.at.y+1.06-eye.y)>1.14
       if(o.kind==='spring'){
          // A cap seen from below can fill the entire frame when the trail
          // curves beneath it. Pull it out of the near plane gracefully.

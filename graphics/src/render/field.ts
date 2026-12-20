@@ -103,7 +103,29 @@ vec3 horizonTint(vec3 dir){
 uniform vec4 localLamp[LOCAL_LAMPS],localInk[LOCAL_LAMPS];
 uniform vec3 bankMin,bankMax;
 #endif
+#ifdef WOOD_WINDOWS
+ uniform sampler2D crownMap;
+ uniform vec3 raySlant;
+ uniform float inWood;
+ // Project the skylight openings back to the height of the forest floor.
+ // Both the shaft integral and its landing on an object use this map.
+ vec2 openingUV(vec3 p){
+    vec2 q=p.xz-raySlant.xz*(p.y-4.);
+    q+=.043*wind*vec2(sin(.84*t+q.y*.79),cos(.743*t+q.x));
+    return (q-vec2(71.,-119.))/48.;
+ }
+#endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
+ #ifdef WOOD_WINDOWS
+ if(inWood>.001&&pos.y<28.&&pos.x>69.&&pos.x<112.&&pos.z< -74.&&pos.z> -118.){
+    vec3 windowLight=textureLod(crownMap,openingUV(pos),.32).rgb;
+    float layer=inWood*smoothstep(75.,88.,-pos.z)*(1.-smoothstep(18.,28.,pos.y));
+    float face=sat(.36+.64*dot(normal,normalize(raySlant)));
+    float pool=windowLight.r*.49+smoothstep(.29,.61,windowLight.g)*windowLight.r*.81;
+    vec3 goldleaf=vec3(1.,.696,.267)*day*(.28+.78*face);
+    sunlit=mix(sunlit,sunlit*vec3(.872,1.06,1.084)+pigment*goldleaf*pool,layer);
+ }
+ #endif
  #ifdef LOCAL_LAMPS
  if(all(greaterThan(pos,bankMin))&&all(lessThan(pos,bankMax))){
     vec3 energy=vec3(0.);

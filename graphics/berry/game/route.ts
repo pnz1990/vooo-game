@@ -32,8 +32,8 @@ export const areas:Section[]=[
  },
  {
    name:titles[3],mark:[99.3,94.4],label:[93,118],
-   route:[[85.8,78.5],[89.3,84.2],[94.5,88.6],[99.6,95],[96.9,103.3],[88.1,107.2],[79.9,103.4]],
-   branches:[[[89.3,84.2],[85.9,90.6],[84.3,99.8],[89,102],[95.5,97.9],[92,93]]],
+   route:[[85.8,78.5],[86.4,84.2],[88.55,87.6],[94.5,89.1],[99.6,95],[96.9,103.3],[88.1,107.2],[79.9,103.4]],
+   branches:[[[87.91,87.16],[84.34,90.38],[83.78,96.19],[84.45,98.51],[89,101.37],[91.25,101.27],[94.84,97.85],[94.91,95.39],[91.945,92.693]]],
    blurb:'The Echo Tablet keeps the Song of Sprouting. Listen, play, then look for a path among the branches.'
  },
  {
@@ -55,7 +55,7 @@ export const areas:Section[]=[
    blurb:'Play the song at the final seal and help Jan remember why he grew so tall.'
  }
 ]
-export const stars:Point[]=[[33.6,59.4],[92,93],[-3,153]]
+export const stars:Point[]=[[33.6,59.4],[91.945,92.693],[-3,153]]
 export const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export function closest(road:Road,x:number,n:number){
  let best=Infinity

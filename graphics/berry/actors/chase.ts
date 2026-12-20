@@ -2,6 +2,7 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import {woodland,limbs,inTreetops} from '../stage/canopy'
 import { fieldTrack,ridgeTrack } from '../stage/fields'
 import { hillRoad,insideHill,cavern } from '../stage/hill'
 import type { Run } from '../game/run'
@@ -62,7 +63,24 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(this.run.journal.completed>=2&&p.x>38.414&&n>54.3){
+     if(this.run.journal.completed>=3&&p.x>77&&n>77.97){
+        const path=woodland.near(p.x,n)
+        let target=woodland.at(path.station+3.47),dist=path.distance
+        if(inTreetops(p)){
+           let score=Infinity
+           for(const [i,bough] of limbs.entries()){
+              const b=bough.near(p.x,n)
+              const weight=b.distance+.169*Math.abs(b.y-p.y)
+              if(weight>=score)continue
+              score=weight;dist=b.distance
+              const reach=b.station+2.731
+              target=reach>bough.length&&limbs[i+1]?limbs[i+1].at(.611):bough.at(reach)
+           }
+        }
+        if(dist>3.76||target.distanceToSquared(p)<.54)return
+        const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+        if(Math.abs(d)<1.084)this.heading+=clamp(d*3.72,-1.44,1.44)*dt
+     }else if(this.run.journal.completed>=2&&p.x>38.414&&n>54.3){
         const high=p.x>45.91&&p.x<80.883&&Math.abs(n-ridgeTrack(p.x))<2.614&&
           (p.y>5.25||this.run.hero.launch==='boing'&&this.run.hero.liftAge<1.27)
         const road=high?ridgeTrack:fieldTrack
