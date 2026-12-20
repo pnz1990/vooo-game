@@ -416,18 +416,30 @@ export function fern(ctx: Ctx, x: number, ground: number, size: number, rng: () 
 /** A tuft of grass blades. */
 export function grassTuft(ctx: Ctx, x: number, ground: number, h: number, rng: () => number, color: string, lit?: string): void {
   const n = 5 + Math.floor(rng() * 6);
+  const fold = shade(color, -0.32);
   for (let i = 0; i < n; i++) {
     const bx = x + (rng() - 0.5) * h * 0.6;
     const bh = h * (0.5 + rng() * 0.6);
     const bend = (rng() - 0.5) * h * 0.6;
     const w = 0.8 + rng() * 1.4;
-    ctx.fillStyle = lit && rng() < 0.4 ? lit : color;
+    const isLit = !!lit && rng() < 0.4;
+    ctx.fillStyle = isLit ? lit! : color;
     ctx.beginPath();
     ctx.moveTo(bx - w, ground);
     ctx.quadraticCurveTo(bx + bend * 0.3, ground - bh * 0.6, bx + bend, ground - bh);
     ctx.quadraticCurveTo(bx + bend * 0.3 + w * 0.5, ground - bh * 0.6, bx + w, ground);
     ctx.closePath();
     ctx.fill();
+    // the blade is folded along its midrib: the half turned from the light falls into shade
+    ctx.globalAlpha = isLit ? 0.35 : 0.55;
+    ctx.fillStyle = fold;
+    ctx.beginPath();
+    ctx.moveTo(bx + w * 0.1, ground);
+    ctx.quadraticCurveTo(bx + bend * 0.3 + w * 0.3, ground - bh * 0.6, bx + bend, ground - bh);
+    ctx.quadraticCurveTo(bx + bend * 0.3 + w * 0.5, ground - bh * 0.6, bx + w, ground);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 

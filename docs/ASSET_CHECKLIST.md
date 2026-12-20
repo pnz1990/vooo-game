@@ -100,25 +100,25 @@ All at 6 px/unit (was 4) with the pickup finish: a crisp rim, a little core shad
 - [x] Song tablet and song gate: the tablet in weathered cel stone with a carved border, cracks and moss; its staff and notes cut as grooves that glow gold (the song gate follows the stone gate in section 7)
 
 ## 7. Features and concept props
-- [ ] Burrow (meadow, volcanic, pipe)
-- [ ] Updraft flower, lily, vents
-- [ ] Switch (off, on)
-- [ ] Stone gate, steel shutter, carved gate
-- [ ] Mushroom (bounce)
-- [ ] Steam vent, pipe mouth, floor vent
-- [ ] Chain mount, chain link, hook, vine link and knot
-- [ ] Tangle, web
-- [ ] Brazier (lit, cold, volcanic) and flame
-- [ ] Heavy stone and pressure plate
-- [ ] Eye and eye post
-- [ ] Crate
-- [ ] Deep rock and rim, crystal block, tunnel fixture
-- [ ] Stone lantern (off, lit)
-- [ ] Rune seal (off, on)
-- [ ] Lily and wilted lily
-- [ ] Plank platform, rope bridge
-- [ ] Geodes
-- [ ] Cushion and spring (marshmallow)
+- [x] Burrow (meadow, volcanic, pipe): prop finish (rim, core shade, grain, contact AO)
+- [x] Updraft flower, lily, vents: decor finish at 4 px/unit
+- [x] Switch (off, on): prop finish
+- [x] Stone gate, steel shutter, carved gate: prop finish at 4 px/unit (the song gate still paints onto the stone gate)
+- [x] Mushroom (bounce): decor finish
+- [x] Steam vent, pipe mouth, floor vent: steam vent gets pumice pocks, magma fissures and the throat's heat on the rock; all with the prop finish
+- [x] Chain mount, chain link, hook, vine link and knot: link, hook, vine and knot repainted in cel with coloured ink, lit edges and rivets (no more black outline); the canopy tuft is now cel leaves with midribs and cel grapes
+- [x] Tangle, web: soft decor finish (light ink, low shade)
+- [x] Brazier (lit, cold, volcanic) and flame: prop finish
+- [x] Heavy stone and pressure plate: prop finish
+- [x] Eye and eye post: the eye gets iris fibres, a limbal ring, the lid's shadow, a second glint and a cel stone lid when shut
+- [x] Crate: prop finish
+- [x] Deep rock and rim, crystal block, tunnel fixture: the deep walls repainted as cel slate with dipping strata, cracks and faceted crystals (no more flat gradient)
+- [x] Stone lantern (off, lit): prop finish
+- [x] Rune seal (off, on): prop finish
+- [x] Lily and wilted lily: decor finish
+- [x] Plank platform, rope bridge: prop finish at 4 px/unit
+- [x] Geodes: prop finish
+- [x] Cushion and spring (marshmallow): the spring repainted in cel (a bolted plate, inked candy coil, a cel pad); the cushion keeps its soft pillows with a pale rim and grain
 
 ## 8. Terrain (per world)
 - [ ] Ground top edge: meadow

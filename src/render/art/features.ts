@@ -3,7 +3,7 @@
 import { OUTLINE, fillOutline, paintWorld, type Ctx } from '../paint';
 import { makeRng } from '../../sim/rng';
 import { FINISH, sprite } from './finish';
-import { blob, cel, ellipsePath, glint, inkLine, tones } from './cel';
+import { blob, cel, ellipsePath, glint, inkLine, tones, type Tones } from './cel';
 
 const BARK = tones('#8a5a3a', { cool: '#3a2a5a' });
 const WOOD = tones('#d8a870');
@@ -34,7 +34,7 @@ export function paintBurrow(volcanic = false): HTMLCanvasElement {
   // on the volcano it is a hollow tube of basalt, glowing inside, rather than a mossy log
   const SHELL = volcanic ? tones('#564a48', { cool: '#2a2228', ink: '#141010' }) : BARK;
   const END = volcanic ? tones('#7e706a', { cool: '#3a3034', ink: '#1a1414' }) : WOOD;
-  return paintWorld(130, 92, (ctx) => {
+  return sprite(130, 92, (ctx) => {
     const r = rng(41);
     // the body of the log receding behind the opening
     const body = blob([
@@ -126,7 +126,7 @@ export function paintBurrow(volcanic = false): HTMLCanvasElement {
       ctx.fillStyle = '#f4ead0';
       ctx.fillRect(mx - 1.2 * s, my - 5 * s, 2.4 * s, 5 * s);
     }
-  });
+  }, FINISH.prop, 4);
 }
 
 /**
@@ -134,7 +134,7 @@ export function paintBurrow(volcanic = false): HTMLCanvasElement {
  * Canvas 170 x 120; the ground line is y = 116, the bloom's mouth is centred at x = 85.
  */
 export function paintUpdraftFlower(): HTMLCanvasElement {
-  return paintWorld(170, 120, (ctx) => {
+  return sprite(170, 120, (ctx) => {
     const r = rng(77);
     const STEM = tones('#4a9a4a', { cool: '#1a4a5a' });
     // leaves at the base
@@ -202,12 +202,12 @@ export function paintUpdraftFlower(): HTMLCanvasElement {
     ctx.stroke(cup);
     // pollen specks
     for (let i = 0; i < 9; i++) glint(ctx, 70 + r() * 30, 40 + r() * 8, 1.4, 1.4, 0, '#fff6b0');
-  });
+  }, FINISH.decor, 4);
 }
 
 /** A seed switch: an oval stone plate set in the ground with a carved seed rune. Canvas 76 x 30, ground at y = 26. */
 export function paintSwitch(on: boolean): HTMLCanvasElement {
-  return paintWorld(76, 30, (ctx) => {
+  return sprite(76, 30, (ctx) => {
     const top = on ? 21 : 14;
     const plate = blob([
       [6, 26],
@@ -232,12 +232,12 @@ export function paintSwitch(on: boolean): HTMLCanvasElement {
       ctx.ellipse(38, top + 4, 13, 5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  });
+  }, FINISH.prop);
 }
 
 /** A stone gate: a tall slab of carved stone with a rune and moss, w x (h + 10), base at the bottom. */
 export function paintStoneGate(w: number, h: number, volcanic = false): HTMLCanvasElement {
-  return paintWorld(w + 12, h + 12, (ctx) => {
+  return sprite(w + 12, h + 12, (ctx) => {
     const r = rng(w * 7 + h);
     if (volcanic) return basaltGate(ctx, w, h, r);
     // stacked blocks
@@ -281,12 +281,12 @@ export function paintStoneGate(w: number, h: number, volcanic = false): HTMLCanv
       '#3a7a3a',
       2,
     );
-  });
+  }, FINISH.prop, 4);
 }
 
 /** A bounce mushroom: a broad spotted cap on a pale stalk. Canvas (w + 16) x 56, cap top at y = 8, ground at 54. */
 export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
-  return paintWorld(w + 16, 56, (ctx) => {
+  return sprite(w + 16, 56, (ctx) => {
     const r = rng(w * 3);
     const cx = w / 2 + 8;
     // (on the volcano: an ember cap on an ashen stalk)
@@ -321,7 +321,7 @@ export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
       ctx.fill();
     }
     glint(ctx, cx - w * 0.22, 13, 5, 2, -0.3);
-  });
+  }, FINISH.decor, 4);
 }
 
 /**
@@ -329,7 +329,7 @@ export function paintMushroom(w: number, volcanic = false): HTMLCanvasElement {
  * a glowing throat. Same canvas as the flower (170 x 120, ground at y = 116, mouth at x = 85).
  */
 export function paintSteamVent(): HTMLCanvasElement {
-  return paintWorld(170, 120, (ctx) => {
+  return sprite(170, 120, (ctx) => {
     const r = rng(91);
     // (the same warm basalt as the volcano's ground, shadows plum-brown rather than black)
     const ROCK = { light: '#a8968a', mid: '#6e5c54', dark: '#46322e', ink: '#2e1e1c' };
@@ -407,6 +407,39 @@ export function paintSteamVent(): HTMLCanvasElement {
         1.8,
       );
     }
+    // pumice pocks: little pits, each shadowed on top and lit on its lower lip
+    for (let i = 0; i < 26; i++) {
+      const x = 24 + r() * 124;
+      const y = 66 + r() * 46;
+      const s = 0.8 + r() * 1.6;
+      ctx.fillStyle = 'rgba(46,26,30,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, s * 1.3, s * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200,170,150,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x + 0.3, y + s * 0.7, s * 1.1, s * 0.35, 0, 0, Math.PI);
+      ctx.fill();
+    }
+    // fissures running down from the mouth, the magma showing in their depths
+    for (const pts of [
+      [[74, 60], [68, 72], [71, 82], [62, 96]],
+      [[98, 60], [104, 70], [101, 79], [110, 90], [108, 100]],
+    ] as [number, number][][]) {
+      inkLine(ctx, pts, 'rgba(255,110,40,0.35)', 4.2);
+      inkLine(ctx, pts, '#3a1a14', 2);
+      inkLine(ctx, pts, '#ff8a30', 1);
+    }
+    ctx.restore();
+    // the throat's heat warming the rock around it
+    const heat = ctx.createRadialGradient(85, 54, 4, 85, 58, 34);
+    heat.addColorStop(0, 'rgba(255,140,60,0.42)');
+    heat.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.save();
+    ctx.clip(cone);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = heat;
+    ctx.fillRect(40, 40, 90, 50);
     ctx.restore();
     // the sulphur crust around the rim
     const crust = blob([
@@ -432,7 +465,7 @@ export function paintSteamVent(): HTMLCanvasElement {
     ctx.stroke(mouth);
     // embers caught in the crust
     for (let i = 0; i < 5; i++) glint(ctx, 64 + r() * 42, 47 + r() * 10, 1.3, 1.3, 0, '#ffb04a');
-  });
+  }, FINISH.prop, 4);
 }
 
 const BASALT = tones('#6a5e58', { cool: '#2a2228' });
@@ -516,7 +549,7 @@ function basaltGate(ctx: Ctx, w: number, h: number, r: () => number): void {
  * it and a ring. Canvas 80 x 40; the ring's bottom (where the chain hangs) is at (40, 36).
  */
 export function paintChainMount(volcanic = false): HTMLCanvasElement {
-  return paintWorld(80, 40, (ctx) => {
+  return sprite(80, 40, (ctx) => {
     const rock = volcanic ? BASALT : STONE;
     cel(
       ctx,
@@ -563,7 +596,7 @@ export function paintChainMount(volcanic = false): HTMLCanvasElement {
     ctx.lineWidth = 2.6;
     ctx.stroke();
     glint(ctx, 37, 27, 1.6, 1, -0.6);
-  });
+  }, FINISH.prop);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -626,7 +659,7 @@ function hazard(ctx: Ctx, x: number, y: number, w: number, h: number, step = 14)
  * the burrow: 130 x 92, ground at y = 88, the opening centred at x = 65.
  */
 export function paintPipeMouth(): HTMLCanvasElement {
-  return paintWorld(130, 92, (ctx) => {
+  return sprite(130, 92, (ctx) => {
     // the pipe body: a brass cylinder, lit on the left, banded
     const body = roundRect(36, 40, 58, 50, 4);
     cel(ctx, body, 65, 64, 50, BRASS, { shadow: 0.3, light: 0.2, line: 1.6, texture: 0.3 });
@@ -668,7 +701,7 @@ export function paintPipeMouth(): HTMLCanvasElement {
     ctx.strokeStyle = 'rgba(30,20,20,0.8)';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(34, 80, 62, 8);
-  });
+  }, FINISH.prop, 4);
 }
 
 /**
@@ -676,7 +709,7 @@ export function paintPipeMouth(): HTMLCanvasElement {
  * hazard band. Same canvas as the flower (170 x 120, ground at y = 116, mouth at x = 85).
  */
 export function paintFloorVent(): HTMLCanvasElement {
-  return paintWorld(170, 120, (ctx) => {
+  return sprite(170, 120, (ctx) => {
     // a soft pool of steam light on the floor behind it
     const pool = ctx.createRadialGradient(85, 112, 4, 85, 112, 80);
     pool.addColorStop(0, 'rgba(255,240,210,0.35)');
@@ -732,7 +765,7 @@ export function paintFloorVent(): HTMLCanvasElement {
     }
     ctx.fillStyle = '#6a6458';
     ctx.fillRect(140, 104, 6, 12);
-  });
+  }, FINISH.prop, 4);
 }
 
 /** A steel roller shutter between two riveted posts, a hazard band along its foot. Canvas (w + 12) x (h + 12), base at h + 10. */
@@ -786,7 +819,7 @@ export function steelShutter(w: number, h: number): HTMLCanvasElement {
 export function paintTangle(w: number, h: number): HTMLCanvasElement {
   const W = w + 24;
   const H = h + 12;
-  return paintWorld(W, H, (ctx) => {
+  return sprite(W, H, (ctx) => {
     const rnd = makeRng(Math.round(w * 31 + h));
     // the vines: thick curving strands from the base and from the top, woven back and forth
     const strands: [number, number, number, number, number, number, number, number][] = [];
@@ -846,7 +879,7 @@ export function paintTangle(w: number, h: number): HTMLCanvasElement {
         fillOutline(ctx, '#c8283c', OUTLINE, 1);
       }
     }
-  });
+  }, { ...FINISH.decor, ink: 0.5, shade: 0.12, ao: 0 }, 4);
 }
 
 /** A spider web stretched across a passage, (w + 40) x (h + 12), base at the bottom. A wide, short
@@ -854,7 +887,7 @@ export function paintTangle(w: number, h: number): HTMLCanvasElement {
 export function paintWeb(w: number, h: number): HTMLCanvasElement {
   const W = w + 40;
   const H = h + 12;
-  return paintWorld(W, H, (ctx) => {
+  return sprite(W, H, (ctx) => {
     const r = rng(Math.round(w * 13 + h * 7));
     const cx = W / 2;
     const cy = H * 0.48;
@@ -935,7 +968,7 @@ export function paintWeb(w: number, h: number): HTMLCanvasElement {
       fillOutline(ctx, i % 2 ? '#c8883a' : '#a8a040', OUTLINE, 1.2);
       ctx.restore();
     }
-  });
+  }, { ...FINISH.decor, ink: 0.5, shade: 0.12, ao: 0 }, 4);
 }
 
 /** A stone brazier, after the temple mockup: a carved chalice. A thick lip, a bowl banded with
@@ -943,7 +976,7 @@ export function paintWeb(w: number, h: number): HTMLCanvasElement {
  * y = 88, the bowl's rim at y = 34 (the flame is drawn separately). `cold`: a torch stand waiting
  * for a flame, with grey ash instead of coals. */
 export function paintBrazier(volcanic = false, cold = false): HTMLCanvasElement {
-  return paintWorld(72, 90, (ctx) => {
+  return sprite(72, 90, (ctx) => {
     const t = volcanic ? DARK_STONE : STONE;
     const form = (pts: [number, number][], cx: number, cy: number, size: number, seed: number) =>
       cel(ctx, blob(pts), cx, cy, size, t, { shadow: 0.3, light: 0.16, line: 1.2, texture: 0.65, seed });
@@ -997,7 +1030,7 @@ export function paintBrazier(volcanic = false, cold = false): HTMLCanvasElement 
       ctx.fillStyle = cold ? (i % 2 ? '#6a6670' : '#8a8690') : i % 2 ? '#ff7a2a' : '#ffb040';
       ctx.fill();
     }
-  });
+  }, FINISH.prop);
 }
 
 /** A brazier's flame (and an ember's): a teardrop of fire, white-hot at the heart. Canvas 48 x 64, base at the bottom. */
@@ -1039,7 +1072,7 @@ function sigil(ctx: Ctx, x: number, y: number, r: number, color: string, width: 
 /** A heavy stone block: rough-hewn, chipped at the corners, carved with the ring sigil, mossy on
  * top. Canvas 84 x 84, the block 76 x 76 from (4, 4). */
 export function paintHeavyStone(volcanic = false): HTMLCanvasElement {
-  return paintWorld(84, 84, (ctx) => {
+  return sprite(84, 84, (ctx) => {
     const r = rng(77);
     const block = blob([
       [6, 80],
@@ -1079,13 +1112,13 @@ export function paintHeavyStone(volcanic = false): HTMLCanvasElement {
     sigil(ctx, 42, 44, 15, 'rgba(40,24,40,0.8)', 3.4);
     if (!volcanic) mossCap(ctx, 6, 78, 6, r);
     else for (let i = 0; i < 5; i++) glint(ctx, 14 + r() * 56, 14 + r() * 56, 1.6, 1.6, 0, '#ffb060');
-  });
+  }, FINISH.prop);
 }
 
 /** A heavy plate: a broad iron-bound slab in the ground, carved with the stone's ring sigil.
  * Canvas 76 x 30, ground at y = 26. */
 export function paintHeavyPlate(on: boolean): HTMLCanvasElement {
-  return paintWorld(76, 30, (ctx) => {
+  return sprite(76, 30, (ctx) => {
     const top = on ? 21 : 13;
     const plate = blob([
       [3, 26],
@@ -1103,7 +1136,7 @@ export function paintHeavyPlate(on: boolean): HTMLCanvasElement {
     ctx.scale(1, 0.4);
     sigil(ctx, 0, 0, 10, on ? '#9ff6e0' : 'rgba(30,20,40,0.85)', 4);
     ctx.restore();
-  });
+  }, FINISH.prop);
 }
 
 /**
@@ -1111,7 +1144,7 @@ export function paintHeavyPlate(on: boolean): HTMLCanvasElement {
  * is down and the carving dull; awake, the eye stares, its iris lit cyan-gold.
  */
 export function paintEye(awake: boolean): HTMLCanvasElement {
-  return paintWorld(96, 96, (ctx) => {
+  return sprite(96, 96, (ctx) => {
     const cx = 48;
     const cy = 48;
     // the carved stone disc, with a ring of notches
@@ -1146,19 +1179,40 @@ export function paintEye(awake: boolean): HTMLCanvasElement {
       ctx.beginPath();
       ctx.arc(cx, cy, 14, 0, Math.PI * 2);
       ctx.fill();
+      // the iris's fibres, a dark limbal ring, then the slit pupil
+      ctx.strokeStyle = 'rgba(16,90,110,0.45)';
+      ctx.lineWidth = 0.7;
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5);
+        ctx.lineTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#123a5a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13.4, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.fillStyle = '#101028';
       ctx.beginPath();
       ctx.ellipse(cx, cy, 4, 7, 0, 0, Math.PI * 2);
       ctx.fill();
+      // the stone lid's shadow over the top of the eye
+      ctx.fillStyle = 'rgba(40,30,70,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 30, cy - 2);
+      ctx.quadraticCurveTo(cx, cy - 20, cx + 30, cy - 2);
+      ctx.lineTo(cx + 30, cy - 30);
+      ctx.lineTo(cx - 30, cy - 30);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
       glint(ctx, cx - 6, cy - 6, 3.5, 2.5);
+      glint(ctx, cx + 5, cy + 6, 1.2, 1, 0, 'rgba(255,255,255,0.8)');
     } else {
       // the heavy stone lid, shut, with its lashes cut into the rock
-      ctx.save();
-      ctx.clip(almond);
-      ctx.fillStyle = '#8a8690';
-      ctx.fillRect(cx - 30, cy - 24, 60, 48);
-      ctx.restore();
+      cel(ctx, almond, cx, cy - 4, 40, { light: '#b8b4c4', mid: '#8a8690', dark: '#5a5668', ink: '#2a2440' }, { shadow: 0.3, light: 0.18, line: 0, texture: 0.6, seed: 23 });
       ctx.strokeStyle = '#2a2440';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1175,12 +1229,12 @@ export function paintEye(awake: boolean): HTMLCanvasElement {
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2.2;
     ctx.stroke(almond);
-  });
+  }, FINISH.creature);
 }
 
 /** A heavy freight crate (the factory's push-weight): planks, iron corners, a stencilled weight. */
 export function paintCrate(): HTMLCanvasElement {
-  return paintWorld(84, 84, (ctx) => {
+  return sprite(84, 84, (ctx) => {
     const box = blob([
       [5, 80],
       [4, 6],
@@ -1235,12 +1289,12 @@ export function paintCrate(): HTMLCanvasElement {
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(40,30,60,0.8)';
     ctx.stroke();
-  });
+  }, FINISH.prop);
 }
 
 /** The carved post an eye switch stands on: a slim stone shaft with banded rings. 36 x h. */
 export function paintEyePost(h: number): HTMLCanvasElement {
-  return paintWorld(36, h, (ctx) => {
+  return sprite(36, h, (ctx) => {
     const shaft = blob([
       [10, h],
       [12, 4],
@@ -1260,7 +1314,7 @@ export function paintEyePost(h: number): HTMLCanvasElement {
       [33, h],
     ]);
     cel(ctx, foot, 18, h - 7, 16, STONE, { shadow: 0.25, light: 0.12, line: 1.4, texture: 0.5, seed: 43 });
-  });
+  }, FINISH.prop, 4);
 }
 
 /** A silver note: a bright eighth note in polished silver, with a pale blue sheen. 64 x 80. */
@@ -1361,30 +1415,64 @@ function deepRockPath(w: number, h: number, pad: number, seed: number): Path2D {
 
 /** A wall of the deep: dark slate studded with a few crystals. (w + 24) x (h + 24). */
 export function paintDeepRock(w: number, h: number, seed: number): HTMLCanvasElement {
-  return paintWorld(w + 24, h + 24, (ctx) => {
+  return sprite(w + 24, h + 24, (ctx) => {
     const path = deepRockPath(w, h, 12, seed);
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#1c2a44');
-    g.addColorStop(0.5, '#2a3c5c');
-    g.addColorStop(1, '#16223a');
-    ctx.fillStyle = g;
-    ctx.fill(path);
-    ctx.strokeStyle = '#0a1020';
-    ctx.lineWidth = 3;
-    ctx.stroke(path);
-    ctx.fillStyle = 'rgba(120,230,255,0.55)';
-    for (let k = 0; k < Math.round(h / 90); k++) {
+    const r = rng(seed * 31 + 7);
+    const SLATE: Tones = { light: '#3e5478', mid: '#24345a', dark: '#141e3a', ink: '#080e22' };
+    cel(ctx, path, 12 + w / 2, 12 + h / 2, Math.max(w, h) * 0.7, SLATE, { shadow: 0.3, light: 0.14, line: 2.4, texture: 0.9, seed });
+    ctx.save();
+    ctx.clip(path);
+    // strata: gently dipping beds, each with a lit top edge and a dark seam below
+    for (let y = 12 + 18 + r() * 20; y < h + 12; y += 26 + r() * 30) {
+      const dip = (r() - 0.5) * 10;
+      const seam = new Path2D();
+      seam.moveTo(0, y);
+      seam.bezierCurveTo(w * 0.35, y + dip, w * 0.65, y - dip, w + 24, y + dip * 0.5);
+      ctx.strokeStyle = 'rgba(6,10,28,0.6)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke(seam);
+      ctx.save();
+      ctx.translate(0, 1.6);
+      ctx.strokeStyle = 'rgba(110,150,210,0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke(seam);
+      ctx.restore();
+    }
+    // a few cracks branching down the face
+    for (let k = 0; k < Math.max(1, Math.round(h / 120)); k++) {
+      let x = 12 + 8 + r() * (w - 16);
+      let y = 12 + r() * (h - 30);
+      const pts: [number, number][] = [[x, y]];
+      for (let j = 0; j < 4; j++) {
+        x += (r() - 0.5) * 14;
+        y += 6 + r() * 10;
+        pts.push([x, y]);
+      }
+      inkLine(ctx, pts, 'rgba(6,10,28,0.7)', 1.4);
+    }
+    ctx.restore();
+    // crystals growing out of the face, faceted, with a glint
+    const CRY = tones('#6ae0ff', { warm: '#e8fcff', cool: '#1a5a9a', ink: '#0a2a5a' });
+    for (let k = 0; k < Math.max(1, Math.round(h / 90)); k++) {
       const y = 30 + ((k * 97 + seed * 13) % Math.max(1, h - 40));
       const x = 12 + 10 + ((k * 53 + seed * 7) % Math.max(1, w - 20));
+      const s = 5 + r() * 3;
+      const gem = new Path2D();
+      gem.moveTo(x, y - s * 1.8);
+      gem.lineTo(x + s, y);
+      gem.lineTo(x, y + s * 1.8);
+      gem.lineTo(x - s, y);
+      gem.closePath();
+      cel(ctx, gem, x, y, s * 2, CRY, { shadow: 0.4, light: 0.3, line: 1 });
+      ctx.strokeStyle = 'rgba(10,42,90,0.5)';
+      ctx.lineWidth = 0.6;
       ctx.beginPath();
-      ctx.moveTo(x, y - 9);
-      ctx.lineTo(x + 5, y);
-      ctx.lineTo(x, y + 9);
-      ctx.lineTo(x - 5, y);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(x, y - s * 1.8);
+      ctx.lineTo(x, y + s * 1.8);
+      ctx.stroke();
+      glint(ctx, x - s * 0.35, y - s * 0.6, 1.2, 1.6, 0);
     }
-  });
+  }, { ...FINISH.prop, ao: 0, rim: 0.3 }, 3);
 }
 
 /** The glowing rim of a wall of the deep, for an additive sprite over paintDeepRock. */
@@ -1403,7 +1491,7 @@ export function paintDeepRim(w: number, h: number, seed: number): HTMLCanvasElem
 /** A crystal block for a glassy groove: a pale violet-blue cube of crystal, faceted, with a bright
  * core and glints. 84 x 84 (the block is 76, with room for its outline). */
 export function paintCrystalBlock(): HTMLCanvasElement {
-  return paintWorld(84, 84, (ctx) => {
+  return sprite(84, 84, (ctx) => {
     const body = new Path2D();
     body.moveTo(10, 4);
     body.lineTo(74, 4);
@@ -1439,7 +1527,7 @@ export function paintCrystalBlock(): HTMLCanvasElement {
     ctx.stroke(body);
     glint(ctx, 22, 20, 4, 3);
     glint(ctx, 62, 56, 2.5, 2);
-  });
+  }, FINISH.prop);
 }
 
 /**
@@ -1447,7 +1535,7 @@ export function paintCrystalBlock(): HTMLCanvasElement {
  * and a caged lamp on a bracket. Canvas 300 x 200; the lamp's bulb is at (150, 112).
  */
 export function paintTunnelFixture(variant = 0): HTMLCanvasElement {
-  return paintWorld(520, 200, (ctx) => {
+  return sprite(520, 200, (ctx) => {
     // (the canvas spans the whole gap between lamps, so the pipes run on unbroken from one to the next)
     ctx.translate(110, 0);
     // the pipe run: two brass pipes along the wall, the lower one dropping out of the frame
@@ -1549,5 +1637,5 @@ export function paintTunnelFixture(variant = 0): HTMLCanvasElement {
     ctx.arc(150, 131, 3, 0, Math.PI * 2);
     ctx.fillStyle = '#6a625a';
     ctx.fill();
-  });
+  }, FINISH.prop, 4);
 }

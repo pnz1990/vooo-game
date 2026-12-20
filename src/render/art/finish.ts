@@ -229,7 +229,17 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
   const [sx1, sy1] = off(-shW * 0.5);
   const [sx2, sy2] = off(-shW);
   const [bx1, by1] = off(-1.5);
-  const sample = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? 0 : A[y * W + x]);
+  // alpha padded with a transparent border wide enough for every offset, so the neighbour lookups
+  // below are plain array reads with precomputed index deltas (no bounds checks per pixel)
+  const P = Math.max(Math.abs(rx2), Math.abs(ry2), Math.abs(sx2), Math.abs(sy2), Math.abs(bx1), Math.abs(by1), Math.abs(rx1), Math.abs(ry1), Math.abs(sx1), Math.abs(sy1)) + 1;
+  const PW = W + 2 * P;
+  const AP = new Float32Array(PW * (H + 2 * P));
+  for (let y = 0; y < H; y++) AP.set(A.subarray(y * W, y * W + W), (y + P) * PW + P);
+  const dS1 = sy1 * PW + sx1;
+  const dS2 = sy2 * PW + sx2;
+  const dB1 = by1 * PW + bx1;
+  const dR1 = ry1 * PW + rx1;
+  const dR2 = ry2 * PW + rx2;
   const doShade = o.shade > 0;
   const doBounce = o.bounce > 0;
   const doRim = o.rim > 0;
@@ -245,11 +255,13 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
   for (let y = 0; y < H; y++) {
     const aoT = o.ao > 0 && y > aoTop ? o.ao * smooth(aoTop, H, y) : 0;
     const gy = g ? ((Math.floor(y * gs) % TILE) + TILE) % TILE : 0;
+    const rowP = (y + P) * PW + P;
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       const a = A[i];
       if (a <= 0.004) continue;
       const p = i * 4;
+      const q = rowP + x;
       let r = d[p];
       let gg = d[p + 1];
       let b = d[p + 2];
@@ -282,7 +294,7 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
 
       // core shadow away from the light, and its reflected-light lip
       if (doShade) {
-        const s = a * (1 - (sample(x + sx1, y + sy1) * 0.55 + sample(x + sx2, y + sy2) * 0.45));
+        const s = a * (1 - (AP[q + dS1] * 0.55 + AP[q + dS2] * 0.45));
         if (s > 0) {
           const t = s * o.shade;
           r *= 1 - t + t * sR;
@@ -291,7 +303,7 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
         }
       }
       if (doBounce) {
-        const e = a * (1 - sample(x + bx1, y + by1));
+        const e = a * (1 - AP[q + dB1]);
         if (e > 0) {
           const t = e * o.bounce * 0.5;
           r += (br - r) * t;
@@ -302,7 +314,7 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
 
       // rim light on the silhouette facing the light (screen blend)
       if (doRim) {
-        const e = a * (1 - (sample(x + rx1, y + ry1) * 0.6 + sample(x + rx2, y + ry2) * 0.4));
+        const e = a * (1 - (AP[q + dR1] * 0.6 + AP[q + dR2] * 0.4));
         if (e > 0.01) {
           const t = Math.min(1, e * o.rim * 1.4);
           r = 255 - ((255 - r) * (255 - rr * t)) / 255;

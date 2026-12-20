@@ -1,6 +1,7 @@
 // Procedural terrain textures per theme: tileable ground bodies, grass/top strips, cliff edges,
 // boulders, floating platforms, conveyor belts, crumbling blocks, rafts and hooks.
-import { blob, cel } from './cel';
+import { blob, cel, ellipsePath, glint, type Tones } from './cel';
+import { FINISH, sprite } from './finish';
 import type { Theme } from '../themes';
 import {
   OUTLINE,
@@ -680,32 +681,73 @@ export function paintMoverBody(t: Theme, style: string, w: number): HTMLCanvasEl
 }
 
 export function paintChainLink(): HTMLCanvasElement {
-  return paintWorld(8, 12, (ctx) => {
-    roundRect(ctx, 1.5, 0.5, 5, 11, 2.5);
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = OUTLINE;
+  return sprite(8, 12, (ctx) => {
+    // a forged oval link: dark ink, steel body, a lit arc on the upper left, a shadowed inner edge
+    ctx.lineCap = 'round';
+    roundRect(ctx, 1.5, 0.8, 5, 10.4, 2.5);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#2a2440';
     ctx.stroke();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = '#9aa6ba';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#7a8296';
     ctx.stroke();
-  }, 4);
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = '#c8d2e4';
+    ctx.beginPath();
+    ctx.moveTo(1.9, 8);
+    ctx.lineTo(1.9, 3.2);
+    ctx.quadraticCurveTo(2, 1.3, 4, 1.2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(42,36,64,0.6)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(6.2, 3);
+    ctx.lineTo(6.2, 9);
+    ctx.stroke();
+  }, FINISH.pickup);
 }
 
 export function paintHook(): HTMLCanvasElement {
-  return paintWorld(28, 30, (ctx) => {
+  return sprite(28, 30, (ctx) => {
+    const STEEL: Tones = { light: '#d8e0ee', mid: '#8a94a8', dark: '#4a5266', ink: '#2a2440' };
+    ctx.lineCap = 'round';
+    // the hook: a forged bar curling round, ink under steel, with a lit spine and a shadowed belly
+    const hook = (w: number, c: string) => {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(14, 4);
+      ctx.lineTo(14, 12);
+      ctx.quadraticCurveTo(14, 24, 6, 22);
+      ctx.stroke();
+    };
+    hook(5.4, STEEL.ink);
+    hook(3.6, STEEL.mid);
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = STEEL.dark;
     ctx.beginPath();
-    ctx.moveTo(14, 0);
-    ctx.lineTo(14, 12);
-    ctx.quadraticCurveTo(14, 24, 6, 22);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = OUTLINE;
+    ctx.moveTo(15.2, 6);
+    ctx.lineTo(15.2, 12.5);
+    ctx.quadraticCurveTo(15, 23.5, 7, 23);
     ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#b8c4d8';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = STEEL.light;
+    ctx.beginPath();
+    ctx.moveTo(13, 5);
+    ctx.lineTo(13, 12);
+    ctx.quadraticCurveTo(13, 20, 8.5, 21);
     ctx.stroke();
-    roundRect(ctx, 8, 0, 12, 6, 2);
-    fillOutline(ctx, '#5a6478', OUTLINE, 1.4);
-  }, 4);
+    // the barb's point
+    ctx.fillStyle = STEEL.light;
+    ctx.beginPath();
+    ctx.arc(6.2, 21.8, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    // the swivel block, with two rivets
+    const block = new Path2D();
+    block.roundRect(8, 0.5, 12, 6, 2);
+    cel(ctx, block, 14, 3.5, 8, { light: '#8a94a8', mid: '#5a6478', dark: '#3a4256', ink: '#2a2440' }, { shadow: 0.35, light: 0.25, line: 1.2 });
+    for (const x of [10.5, 17.5]) glint(ctx, x, 3.2, 0.9, 0.9, 0, '#e8eef8');
+  }, FINISH.pickup);
 }
 
 export function paintSyrup(w: number): HTMLCanvasElement {
@@ -778,56 +820,105 @@ export type { Ctx };
 
 /** A twisted green vine segment (jungle swings use these instead of chain links). */
 export function paintVineLink(): HTMLCanvasElement {
-  return paintWorld(10, 12, (ctx) => {
-    ctx.beginPath();
-    ctx.moveTo(3, 0);
-    ctx.quadraticCurveTo(8, 6, 3, 12);
-    ctx.lineWidth = 4.4;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = '#4a9a3a';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(7, 0);
-    ctx.quadraticCurveTo(2, 6, 7, 12);
-    ctx.lineWidth = 3.6;
-    ctx.strokeStyle = OUTLINE;
-    ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#6aba4a';
-    ctx.stroke();
-  }, 4);
+  return sprite(10, 12, (ctx) => {
+    // two strands twisted round each other: each in ink, then its green, then a lit edge
+    ctx.lineCap = 'round';
+    const strand = (x0: number, xm: number, w: number, mid: string, lit: string) => {
+      const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(x0, 0);
+        ctx.quadraticCurveTo(xm, 6, x0, 12);
+      };
+      path();
+      ctx.lineWidth = w + 1.4;
+      ctx.strokeStyle = '#1e3a24';
+      ctx.stroke();
+      path();
+      ctx.lineWidth = w;
+      ctx.strokeStyle = mid;
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(-w * 0.22, 0);
+      path();
+      ctx.lineWidth = w * 0.35;
+      ctx.strokeStyle = lit;
+      ctx.stroke();
+      ctx.restore();
+    };
+    strand(3, 8, 2.6, '#3e8a3a', '#8ad06a');
+    strand(7, 2, 2.1, '#5aa846', '#b0e480');
+  }, FINISH.pickup);
 }
 
 /** A knot of vine with two leaves, where Vooo's raft hangs. */
 export function paintVineKnot(): HTMLCanvasElement {
-  return paintWorld(28, 30, (ctx) => {
-    ellipse(ctx, 14, 8, 6, 6);
-    fillOutline(ctx, '#4a9a3a', OUTLINE, 1.6);
-    ellipse(ctx, 7, 16, 8, 4, 0.8);
-    fillOutline(ctx, '#7ad05a', OUTLINE, 1.4);
-    ellipse(ctx, 21, 16, 8, 4, -0.8);
-    fillOutline(ctx, '#7ad05a', OUTLINE, 1.4);
-  }, 4);
+  return sprite(28, 30, (ctx) => {
+    const VINE: Tones = { light: '#8ad06a', mid: '#4a9a3a', dark: '#2a6a2c', ink: '#1e3a24' };
+    const LEAF: Tones = { light: '#c4ec8a', mid: '#7ad05a', dark: '#3e8a3a', ink: '#1e3a24' };
+    // two leaves splaying out under the knot, each with a midrib
+    for (const [cx, rot] of [[7, 0.8], [21, -0.8]] as const) {
+      const leaf = new Path2D();
+      leaf.ellipse(cx, 16, 8, 4, rot, 0, Math.PI * 2);
+      cel(ctx, leaf, cx, 16, 8, LEAF, { shadow: 0.35, light: 0.25, line: 1.3 });
+      ctx.strokeStyle = 'rgba(30,58,36,0.55)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(rot) * 6.5, 16 - Math.sin(rot) * 6.5);
+      ctx.lineTo(cx + Math.cos(rot) * 6.5, 16 + Math.sin(rot) * 6.5);
+      ctx.stroke();
+    }
+    // the knot itself, wrapped twice
+    cel(ctx, ellipsePath(14, 8, 6, 6), 14, 8, 6, VINE, { shadow: 0.4, light: 0.25, line: 1.5, texture: 0.3, seed: 3 });
+    ctx.strokeStyle = VINE.ink;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(9.5, 6);
+    ctx.quadraticCurveTo(14, 9.5, 18.5, 6);
+    ctx.moveTo(9, 10);
+    ctx.quadraticCurveTo(14, 13, 19, 10);
+    ctx.stroke();
+  }, FINISH.pickup);
 }
 
 /** A tuft of canopy leaves that hides where a vine is tied to a branch above. */
 export function paintCanopyTuft(): HTMLCanvasElement {
-  return paintWorld(180, 80, (ctx) => {
+  return sprite(180, 80, (ctx) => {
     const rng = makeRng(77);
+    const LEAVES: Tones[] = [
+      { light: '#5aa04a', mid: '#2f7a3a', dark: '#1c5030', ink: '#102a1c' },
+      { light: '#7ac25a', mid: '#3f9a46', dark: '#24683a', ink: '#102a1c' },
+      { light: '#a0dc70', mid: '#56b45a', dark: '#2e7a40', ink: '#102a1c' },
+    ];
+    // leaf clumps from the back (darkest) to the front (lit), each a pointed leaf with a midrib
     for (let i = 0; i < 16; i++) {
       const x = 20 + rng() * 140;
       const y = 22 + rng() * 34;
-      ellipse(ctx, x, y, 22 + rng() * 10, 11 + rng() * 5, (rng() - 0.5) * 0.8);
-      fillOutline(ctx, i % 3 === 0 ? '#2f7a3a' : i % 3 === 1 ? '#3f9a46' : '#56b45a', OUTLINE, 1.6);
+      const rx = 22 + rng() * 10;
+      const ry = 11 + rng() * 5;
+      const rot = (rng() - 0.5) * 1.5;
+      const tone = LEAVES[Math.min(2, Math.floor((i / 16) * 3))];
+      const leaf = new Path2D();
+      leaf.moveTo(x - rx * Math.cos(rot), y - rx * Math.sin(rot));
+      leaf.quadraticCurveTo(x - ry * Math.sin(rot) * 1.6, y + ry * Math.cos(rot) * -1.6, x + rx * Math.cos(rot), y + rx * Math.sin(rot));
+      leaf.quadraticCurveTo(x + ry * Math.sin(rot) * 1.6, y + ry * Math.cos(rot) * 1.6, x - rx * Math.cos(rot), y - rx * Math.sin(rot));
+      cel(ctx, leaf, x, y, rx, tone, { shadow: 0.35, light: 0.2, line: 1.4, texture: 0.4, seed: i + 5 });
+      ctx.strokeStyle = 'rgba(16,42,28,0.45)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(x - rx * 0.8 * Math.cos(rot), y - rx * 0.8 * Math.sin(rot));
+      ctx.lineTo(x + rx * 0.8 * Math.cos(rot), y + rx * 0.8 * Math.sin(rot));
+      ctx.stroke();
     }
+    // grape bunches hanging under the leaves
+    const GRAPE: Tones = { light: '#c49aec', mid: '#8a4ac8', dark: '#5a2a8a', ink: '#2a1040' };
     for (let i = 0; i < 3; i++) {
       const x = 50 + i * 40 + rng() * 10;
       for (let k = 0; k < 5; k++) {
-        ellipse(ctx, x + (k % 2) * 7, 52 + Math.floor(k / 2) * 7, 4.5, 4.5);
-        fillOutline(ctx, '#8a4ac8', OUTLINE, 1);
+        const gx = x + (k % 2) * 7;
+        const gy = 52 + Math.floor(k / 2) * 7;
+        cel(ctx, ellipsePath(gx, gy, 4.5, 4.5), gx, gy, 4.5, GRAPE, { shadow: 0.4, light: 0.3, line: 1 });
+        glint(ctx, gx - 1.4, gy - 1.6, 1, 0.8);
       }
     }
-  }, 2);
+  }, FINISH.decor, 4);
 }

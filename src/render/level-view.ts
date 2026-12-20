@@ -976,7 +976,12 @@ export class LevelView {
         this.gateViews.push({ s, y: d.y, h: 0, shown: 0, lamps: [] });
         return;
       }
-      const s = new Sprite2D(canvasTexture(d.song ? paintSongGate(d.w, d.h) : t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge')), d.w + 12, d.h + 12, {
+      // (each kind of gate is seeded only by its size, so gates of one size share one painting)
+      const gateKind = d.song ? 'song' : t.id === 'factory' ? 'steel' : t.id === 'meadow' ? 'carved' : t.id === 'ridge' ? 'basalt' : 'stone';
+      const gateTex = this.cache.get(`gate-${gateKind}-${d.w}x${d.h}`, () =>
+        d.song ? paintSongGate(d.w, d.h) : t.id === 'factory' ? steelShutter(d.w, d.h) : t.id === 'meadow' ? paintCarvedGate(d.w, d.h) : paintStoneGate(d.w, d.h, t.id === 'ridge'),
+      );
+      const s = new Sprite2D(gateTex, d.w + 12, d.h + 12, {
         pivot: [0.5, 2 / (d.h + 12)],
       });
       s.position.set(d.x + d.w / 2, d.y, -0.2);

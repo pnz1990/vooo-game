@@ -1,6 +1,6 @@
 // Cotton Candy Caverns characters: LolliHoppers, Cotton Candy Clouds and Sir Floofalot, plus the
 // sticky sugar orbs. Soft shapes, glowing pastel light and the shared fruit faces.
-import { ellipse, fillOutline, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
+import { ellipse, gloss, linear, mix, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 import { blob, cel, ellipsePath, glint, type Tones } from './cel';
 import { BPX, FINISH, sprite } from './finish';
@@ -349,7 +349,7 @@ export function paintMallo(face: FruitFace): HTMLCanvasElement {
 /** A marshmallow cushion platform. Canvas (w + 16) x 40, top surface at y = 8: a row of soft sugared
  *  pillows pressed together, with powdery highlights, toasted patches and shade where they meet. */
 export function paintCushion(w: number): HTMLCanvasElement {
-  return paintWorld(w + 16, 40, (ctx) => {
+  return sprite(w + 16, 40, (ctx) => {
     const x0 = 8;
     const n = Math.max(2, Math.round(w / 46));
     const seed = w * 7;
@@ -396,35 +396,53 @@ export function paintCushion(w: number): HTMLCanvasElement {
       ctx.stroke(p);
       gloss(ctx, cx - rw * 0.35, top + 4, rw * 0.3, 2.2, -0.15, 0.7);
     }
-  });
+  }, { ...FINISH.prop, ink: 0, ao: 0.12, shade: 0.12, rimColor: '#fff4fa' }, 4);
 }
 
 /** A spring trap: a candy-striped coil under a pad. Canvas 48 x 40, base at y = 38. */
 export function paintSpring(compressed: boolean): HTMLCanvasElement {
-  return paintWorld(48, 40, (ctx) => {
+  return sprite(48, 40, (ctx) => {
     const top = compressed ? 22 : 8;
-    // base plate
-    ctx.beginPath();
-    ctx.roundRect(6, 33, 36, 6, 2);
-    fillOutline(ctx, linear(ctx, 0, 33, 0, 39, [[0, '#c8c8e0'], [1, '#6a6a90']]), undefined, 1.2);
-    // coil
+    const PLATE: Tones = { light: '#e4e4f4', mid: '#a8a8cc', dark: '#6a6a90', ink: '#3a2a5a' };
+    const PAD: Tones = { light: '#ffe0ee', mid: '#ff8abc', dark: '#d0447e', ink: '#6a1a44' };
+    // the base plate, bolted down
+    const plate = new Path2D();
+    plate.roundRect(6, 33, 36, 6, 2);
+    cel(ctx, plate, 24, 36, 18, PLATE, { shadow: 0.35, light: 0.25, line: 1.3 });
+    for (const x of [10, 38]) glint(ctx, x, 36, 1, 1, 0, '#ffffff');
+    // the coil: candy-striped wire, each turn inked, its back half shaded, its front lit
     ctx.lineCap = 'round';
     const turns = 4;
     for (let i = 0; i < turns; i++) {
       const y0 = 33 - (i / turns) * (33 - top - 5);
       const y1 = 33 - ((i + 1) / turns) * (33 - top - 5);
-      ctx.strokeStyle = i % 2 ? '#ffffff' : '#ff5a9a';
-      ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      ctx.moveTo(12, y0);
-      ctx.quadraticCurveTo(24, y0 - 4, 36, (y0 + y1) / 2);
-      ctx.quadraticCurveTo(24, y1 + 2, 12, y1);
+      const turn = () => {
+        ctx.beginPath();
+        ctx.moveTo(12, y0);
+        ctx.quadraticCurveTo(24, y0 - 4, 36, (y0 + y1) / 2);
+        ctx.quadraticCurveTo(24, y1 + 2, 12, y1);
+      };
+      turn();
+      ctx.strokeStyle = '#6a1a44';
+      ctx.lineWidth = 4.6;
       ctx.stroke();
+      turn();
+      ctx.strokeStyle = i % 2 ? '#fff4f8' : '#ff5a9a';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(0, -0.9);
+      turn();
+      ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.9)' : 'rgba(255,200,226,0.85)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
     }
-    // pad
-    ctx.beginPath();
-    ctx.roundRect(4, top, 40, 7, 3);
-    fillOutline(ctx, linear(ctx, 0, top, 0, top + 7, [[0, '#ffd0e8'], [1, '#e04a8a']]), undefined, 1.4);
-    gloss(ctx, 14, top + 2, 6, 1.6, 0, 0.8);
-  });
+    // the pad
+    const pad = new Path2D();
+    pad.roundRect(4, top, 40, 7, 3);
+    cel(ctx, pad, 24, top + 3.5, 20, PAD, { shadow: 0.35, light: 0.3, line: 1.4 });
+    glint(ctx, 14, top + 2, 4, 1.1, 0);
+  }, FINISH.pickup);
 }
+

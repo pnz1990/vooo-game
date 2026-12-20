@@ -2,7 +2,7 @@
 // gem, a Heart Container in a gold filigree frame, carved rune pedestals for seals, a carved stone
 // gate and a lily that blooms in colour once it is woken. Soft painted shading lit from the upper
 // left, thin warm-dark line work.
-import { paintWorld, type Ctx } from '../paint';
+import { type Ctx } from '../paint';
 import { FINISH, sprite } from './finish';
 
 const LINE = 'rgba(40,30,30,0.85)';
@@ -84,7 +84,7 @@ const STONE = { lit: '#cfc8b8', base: '#9a9282', dark: '#5e584e' };
  * Lit, a candle burns inside and the windows glow. The flame is 50 units above the foot.
  */
 export function paintStoneLantern(lit: boolean): HTMLCanvasElement {
-  return paintWorld(48, 96, (ctx) => {
+  return sprite(48, 96, (ctx) => {
     const cx = 24;
     // plinth
     const plinth = new Path2D();
@@ -195,7 +195,7 @@ export function paintStoneLantern(lit: boolean): HTMLCanvasElement {
       ctx.fillRect(0, 20, 48, 60);
       ctx.globalCompositeOperation = 'source-over';
     }
-  });
+  }, FINISH.prop);
 }
 
 /** A gem, 28 x 28: a brilliant-cut green crystal, a faceted crown above a long pointed pavilion. */
@@ -306,7 +306,7 @@ export function paintFiligreeHeart(): HTMLCanvasElement {
  * its front face. Pressed, it sinks and the runes glow teal.
  */
 export function paintRuneSeal(on: boolean): HTMLCanvasElement {
-  return paintWorld(76, 30, (ctx) => {
+  return sprite(76, 30, (ctx) => {
     const top = on ? 20 : 13;
     const face = new Path2D();
     face.moveTo(10, 27);
@@ -347,14 +347,14 @@ export function paintRuneSeal(on: boolean): HTMLCanvasElement {
     }
     moss(ctx, 8, top + 2, 10, 5);
     moss(ctx, 56, 24, 12, 9);
-  });
+  }, FINISH.prop);
 }
 
 /** The carved stone gate: banded iron-grey double doors with ring handles between two carved stone posts, moss on the lintel. */
 export function paintCarvedGate(w: number, h: number): HTMLCanvasElement {
   const W = w + 12;
   const H = h + 12;
-  return paintWorld(W, H, (ctx) => {
+  return sprite(W, H, (ctx) => {
     const cx = W / 2;
     // two posts of stacked blocks
     const postW = Math.max(8, w * 0.22);
@@ -452,13 +452,13 @@ export function paintCarvedGate(w: number, h: number): HTMLCanvasElement {
     stroke(ctx, lintel, 1.2);
     moss(ctx, 2, -1, W - 6, 17);
     moss(ctx, 4, 2, W * 0.5, 19);
-  });
+  }, FINISH.prop, 4);
 }
 
 /** The dormant flower: a lily on a tall stem, its petals shading from pink through violet to gold. */
 export function paintLily(): HTMLCanvasElement {
   // canvas 170 x 120, the base of the stem at (85, 116)
-  return paintWorld(170, 120, (ctx) => {
+  return sprite(170, 120, (ctx) => {
     const cx = 85;
     // leaves at the foot
     for (const side of [-1, 1]) {
@@ -532,7 +532,7 @@ export function paintLily(): HTMLCanvasElement {
       ctx.arc(cx + i * 6, 30, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
-  });
+  }, FINISH.decor, 4);
 }
 
 const WOOD = { lit: '#c8965c', base: '#94663a', dark: '#5a3a20', line: 'rgba(48,28,14,0.9)' };
@@ -545,7 +545,7 @@ const WOOD = { lit: '#c8965c', base: '#94663a', dark: '#5a3a20', line: 'rgba(48,
 export function paintPlankPlatform(w: number, seed: number): HTMLCanvasElement {
   let sd = seed * 7 + 3;
   const r = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
-  return paintWorld(w + 12, 72, (ctx) => {
+  return sprite(w + 12, 72, (ctx) => {
     const x0 = 6;
     const x1 = 6 + w;
     const cx = (x0 + x1) / 2;
@@ -628,12 +628,12 @@ export function paintPlankPlatform(w: number, seed: number): HTMLCanvasElement {
       ctx.ellipse(vx + (k % 2 ? 3 : -2), 23 + k * 6, 2.2, 1.2, k % 2 ? 0.5 : -0.5, 0, Math.PI * 2);
       ctx.fill();
     }
-  });
+  }, FINISH.prop, 4);
 }
 
 /** The same lily asleep: its stem bowed, its head hanging closed, petals grey and curled, leaves limp. */
 export function paintWiltedLily(): HTMLCanvasElement {
-  return paintWorld(170, 120, (ctx) => {
+  return sprite(170, 120, (ctx) => {
     const cx = 85;
     for (const side of [-1, 1]) {
       const l = new Path2D();
@@ -674,7 +674,7 @@ export function paintWiltedLily(): HTMLCanvasElement {
     ctx.beginPath();
     ctx.ellipse(cx + 46, 114, 6, 2, 0.3, 0, Math.PI * 2);
     ctx.fill();
-  });
+  }, FINISH.decor, 4);
 }
 
 /**
@@ -686,7 +686,7 @@ export function paintRopeBridge(w: number, seed: number): HTMLCanvasElement {
   let sd = seed * 13 + 5;
   const r = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
   const DECK = 48;
-  return paintWorld(w + 12, 112, (ctx) => {
+  return sprite(w + 12, 112, (ctx) => {
     const x0 = 6;
     const x1 = w + 6;
     const WOOD = ['#c89a62', '#a8784a', '#8a6038'];
@@ -784,7 +784,7 @@ export function paintRopeBridge(w: number, seed: number): HTMLCanvasElement {
         ctx.strokeRect(px - 6, ly - 2.5, 12, 5);
       }
     }
-  });
+  }, FINISH.prop, 4);
 }
 
 /**
@@ -799,7 +799,7 @@ export function paintGeode(variant: number): HTMLCanvasElement {
     { lit: '#d0f8f8', mid: '#60c0d0', dark: '#2a6a80', glow: 'rgba(120,230,255,0.55)' },
   ];
   const K = KINDS[((variant % 3) + 3) % 3];
-  return paintWorld(84, 64, (ctx) => {
+  return sprite(84, 64, (ctx) => {
     const cx = 42;
     const cy = 32;
     const rng = (() => {
@@ -883,5 +883,5 @@ export function paintGeode(variant: number): HTMLCanvasElement {
       ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7, 0.9 + rng() * 0.6, 0, Math.PI * 2);
       ctx.fill();
     }
-  });
+  }, FINISH.prop);
 }
