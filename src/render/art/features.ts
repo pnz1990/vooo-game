@@ -2,6 +2,7 @@
 // switches, stone gates and bounce mushrooms.
 import { OUTLINE, fillOutline, paintWorld, type Ctx } from '../paint';
 import { makeRng } from '../../sim/rng';
+import { FINISH, sprite } from './finish';
 import { blob, cel, ellipsePath, glint, inkLine, tones } from './cel';
 
 const BARK = tones('#8a5a3a', { cool: '#3a2a5a' });
@@ -1264,7 +1265,7 @@ export function paintEyePost(h: number): HTMLCanvasElement {
 
 /** A silver note: a bright eighth note in polished silver, with a pale blue sheen. 64 x 80. */
 export function paintSilverNote(): HTMLCanvasElement {
-  return paintWorld(64, 80, (ctx) => {
+  return sprite(64, 80, (ctx) => {
     const silver = ctx.createLinearGradient(10, 10, 54, 74);
     silver.addColorStop(0, '#ffffff');
     silver.addColorStop(0.35, '#d8e4f4');
@@ -1289,12 +1290,12 @@ export function paintSilverNote(): HTMLCanvasElement {
     ctx.stroke(shape);
     glint(ctx, 21, 58, 4, 2.5);
     glint(ctx, 37, 16, 2, 4);
-  });
+  }, FINISH.pickup);
 }
 
 /** A Truth Pearl in an open clam: a ribbed shell, and the pearl glowing pale gold and blue. 90 x 76. */
 export function paintPearlClam(): HTMLCanvasElement {
-  return paintWorld(90, 76, (ctx) => {
+  return sprite(90, 76, (ctx) => {
     // the lower shell, a wide ribbed bowl
     const lower = new Path2D();
     lower.moveTo(6, 44);
@@ -1339,7 +1340,7 @@ export function paintPearlClam(): HTMLCanvasElement {
     ctx.lineWidth = 2;
     ctx.stroke();
     glint(ctx, 40, 37, 3.5, 2.5);
-  });
+  }, FINISH.pickup);
 }
 
 /** A blocky rock outline for the deep's walls, as a Path2D within (pad, pad, w, h). */

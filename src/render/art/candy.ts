@@ -3,7 +3,7 @@
 import { ellipse, fillOutline, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 import { blob, cel, ellipsePath, glint, type Tones } from './cel';
-import { FINISH, sprite } from './finish';
+import { BPX, FINISH, sprite } from './finish';
 
 /** A soft round puff of candy floss: overlapping lit blobs with a bright rim. */
 function flossPuff(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, light: string, base: string, dark: string, seed: number): void {
@@ -119,7 +119,7 @@ export function paintFloofBoss(face: FruitFace): HTMLCanvasElement {
   const SKIN: Tones = { light: '#fff0e4', mid: '#ffdcc8', dark: '#e8b09c', ink: '#7a4a40' };
   const LANCE: Tones = { light: '#ffffff', mid: '#fff0f6', dark: '#f0c8dc', ink: INK };
   const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.24, light: 0.16, line, texture: 0.35 });
-  return paintWorld(164, 168, (ctx) => {
+  return sprite(164, 168, (ctx) => {
     ellipse(ctx, 88, 162, 54, 7);
     ctx.fillStyle = 'rgba(60,20,70,0.24)';
     ctx.fill();
@@ -258,7 +258,7 @@ export function paintFloofBoss(face: FruitFace): HTMLCanvasElement {
     // the gauntlet closed around the grip
     form(ctx, ellipsePath(gx + 5, gy + 8, 8, 7), gx + 5, gy + 8, 14, PLATE, 1.4);
     glint(ctx, 70, 30, 6, 3, -0.4, 'rgba(255,255,255,0.7)');
-  });
+  }, FINISH.boss, BPX);
 }
 
 /** A sticky sugar orb in flight. Canvas 30 x 30. */

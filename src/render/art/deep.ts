@@ -1,9 +1,9 @@
 // Challenger Deep characters: Anglerfish, Jellyfish and Sniper Shrimp, plus the shrimp's snap
 // shot. Dark, glossy bodies picked out by their own bioluminescence: a cyan lure, a glowing bell.
-import { ellipse, paintWorld, radial, type Ctx } from '../paint';
+import { ellipse, radial, type Ctx } from '../paint';
 import type { FruitFace } from './fruits';
 import { cel, ellipsePath, glint, type Tones } from './cel';
-import { FINISH, sprite } from './finish';
+import { BPX, FINISH, sprite } from './finish';
 
 /** Anglerfish. Canvas 76 x 64, belly line at y = 60. The art faces right; the lure glows on its own sprite. */
 export function paintAngler(face: FruitFace, gape = false): HTMLCanvasElement {
@@ -414,7 +414,7 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
   const HIDE: Tones = { light: '#9ab0d4', mid: '#5e74a2', dark: '#38486e', ink: INK };
   const FIN: Tones = { light: '#7a90bc', mid: '#46587e', dark: '#2a3858', ink: INK };
   const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.2, light: 0.14, line, texture: 0.35 });
-  return paintWorld(260, 120, (ctx) => {
+  return sprite(260, 120, (ctx) => {
     const top = 22;
     const mid = 66;
     // tail fin (right) and the dorsal fin, behind the body
@@ -562,5 +562,5 @@ export function paintSharkBoss(face: FruitFace): HTMLCanvasElement {
       ctx.lineTo(ex + 10, ey - 7);
       ctx.stroke();
     }
-  });
+  }, FINISH.boss, BPX);
 }

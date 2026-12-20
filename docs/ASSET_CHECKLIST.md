@@ -54,48 +54,50 @@ All enemies are now painted at 6 px/unit (was 4) and get the studio finish (colo
 - [x] Enemy accessories: leaf crown, mitts (a cuff seam), shoes (a sole and laces), all at 6 px/unit with the finish
 
 ## 3. Bosses
-- [ ] Jan the Giant Strawberry
-- [ ] Speedy Strawberry Triplets
-- [ ] Cherry King Pitt (and crown)
-- [ ] Bannamageddon (tractor banana)
-- [ ] Grapezilla
-- [ ] Sir Floofalot
-- [ ] King Neptune Sponge
-- [ ] Abyssal Great White Shark
-- [ ] Boss accessories: big fists, glove, dizzy stars, flame crown
+Every boss now gets the boss finish (coloured ink, a wide rim light, a broad cool core shadow, gouache grain) at 4 px/unit, which keeps their texture memory in check.
+- [x] Jan the Giant Strawberry: legs recast as one cel form per side, with a knee crease and a lit toe cap; the new berry body with the crown's scalloped shadow
+- [x] Speedy Strawberry Triplets: cel sneakers with soles and laces
+- [x] Cherry King Pitt (and crown): velvet capes in cel with lit fold lines; ermine collars and hems as cel fur with proper ermine tails; the crown gains engraving, dents and glints on its studs
+- [x] Bannamageddon (tractor banana): a cut woody stem, brown-inked face, cel road wheels with hub bolts, scuffs on the chassis
+- [x] Grapezilla: boss finish over the cel painting
+- [x] Sir Floofalot: boss finish over the cel painting
+- [x] King Neptune Sponge: boss finish over the cel painting
+- [x] Abyssal Great White Shark: boss finish over the cel painting
+- [x] Boss accessories: big fists (knuckles and finger creases), glove (a padded seam, a laced cuff), dizzy stars (chubby cel stars in amber ink), flame crown (done with the enemies)
 
 ## 4. Projectiles and hazards in flight
 - [x] Pea, grapeshot: cel pea with a glint; grapeshot with the bloomed grape and tapered cross eyes
-- [ ] Banana peel (and flap), missile, bomb (and lit)
+- [x] Banana peel (and flap), missile, bomb (and lit): peel with pale insides, bruised tips and a wet shine; flap with fibres, a ridge and sugar spots; missile with red fins and an exhaust flame; bomb with a twisted fuse, a brass cap and a ragged spark
 - [x] Sticky orb and splat: cel sugar with a glassy rim, glossy molten bubbles
-- [ ] Water jet, sea bubble, snap shot (snap shot done: a shock ring and a refraction crescent)
-- [ ] Barrel
-- [ ] Protection bubble (shield)
+- [x] Water jet, sea bubble, snap shot: jet with a deep-water core, rushing streaks and two-tone droplets; bubble with thin-film colour bands and a window reflection; snap shot with a shock ring
+- [x] Barrel: an end-on barrel with staves, grain, a riveted iron hoop and a painted banana brand
+- [x] Protection bubble (shield): thin-film colour bands, a four-pane window reflection, a pinpoint glint
 
 ## 5. Pickups and items
-- [ ] Gem (brilliant) and hex gem
-- [ ] Heart pickup, filigree heart, heart container
-- [ ] Star seed
-- [ ] Memory orb
-- [ ] Silver note, pearl clam
-- [ ] Items: acorn shield, slingshot, thorn sword, wind boots, bubble, melodica (and held melodica)
+All at 6 px/unit (was 4) with the pickup finish: a crisp rim, a little core shadow, fine grain.
+- [x] Gem (brilliant) and hex gem
+- [x] Heart pickup, filigree heart, heart container
+- [x] Star seed
+- [x] Memory orb (soft finish, no ink, so it stays a glow)
+- [x] Silver note, pearl clam
+- [x] Items: acorn shield, slingshot, thorn sword, wind boots, bubble, melodica (and held melodica)
 
 ## 6. Props
-- [ ] Treasure chest (body, lid, inside, mouth; plain and royal)
-- [ ] Chest "Open" prompt
-- [ ] Checkpoint lantern (off, on)
-- [ ] Signs (every icon)
-- [ ] Flag pole and cloth
-- [ ] Gate (per theme)
-- [ ] Saw and housing
-- [ ] Lamp (off, on)
-- [ ] Bell
-- [ ] Cloud bridge
-- [ ] Pebble
-- [ ] Valve and pipe
-- [ ] Anchor and rack
-- [ ] Barrel chute
-- [ ] Song tablet and song gate
+- [x] Treasure chest (body, lid, inside, mouth; plain and royal): wood grain and knots, riveted bands, an engraved lock plate with a lit keyhole; a cel royal star; the inside in dark planks catching the treasure's glow; coins and a gem in the mouth's light
+- [x] Chest "Open" prompt: parchment bubble in flat tones with a drop shadow and a lit band; a raised key cap
+- [x] Checkpoint lantern (off, on): bark nicks, a twine binding, a brass frame with lit edges, a ring and vents in the cap
+- [x] Signs (every icon): prop finish at 6 px/unit
+- [x] Flag pole and cloth: a cel pole with grain and iron bands, two-tone grass; cloth with cel folds and lit crests, a stitched hem and a stitched leaf
+- [x] Gate (per theme): cel bars (grained wood or gold), riveted iron bands, cel spikes
+- [x] Saw and housing: raked teeth, brushed-steel arcs, lit lightening holes, a painted hub and a hex bolt; the housing with a panel seam, bolts and a recessed hazard plate
+- [x] Lamp (off, on): a caged lens with a glint
+- [x] Bell: a cel cloud cluster, a chain, a gold bell with raised bands, a crown and a clapper, and a clearer target ring
+- [x] Cloud bridge: cel puffs with lit crowns and a cool underside, still seamless
+- [x] Pebble: a cel stone with speckle
+- [x] Valve and pipe: a bronze torus wheel, grips, verdigris and a bored hub; a pipe with rust streaks, barnacles and a bolted flange
+- [x] Anchor and rack: layered iron with a lit edge, cel flukes, rust and barnacles; the rack in grained, split posts with rope lashings and iron pegs
+- [x] Barrel chute: prop finish at 6 px/unit
+- [x] Song tablet and song gate: the tablet in weathered cel stone with a carved border, cracks and moss; its staff and notes cut as grooves that glow gold (the song gate follows the stone gate in section 7)
 
 ## 7. Features and concept props
 - [ ] Burrow (meadow, volcanic, pipe)

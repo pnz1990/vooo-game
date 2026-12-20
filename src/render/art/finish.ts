@@ -342,6 +342,9 @@ export function finish(cv: HTMLCanvasElement, opts: FinishOpts = {}): HTMLCanvas
  * retina laptop), so they stay crisp under linear filtering, squash and stretch. */
 export const SPX = 6;
 
+/** Texture pixels per world unit for bosses: they are drawn large, so the default density is plenty. */
+export const BPX = 4;
+
 /** Preset finishes per asset family (widths in world units), so families stay consistent. */
 export const FINISH = {
   /** characters and creatures: coloured ink, rim, soft core shadow */

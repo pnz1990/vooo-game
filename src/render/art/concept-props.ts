@@ -3,6 +3,7 @@
 // gate and a lily that blooms in colour once it is woken. Soft painted shading lit from the upper
 // left, thin warm-dark line work.
 import { paintWorld, type Ctx } from '../paint';
+import { FINISH, sprite } from './finish';
 
 const LINE = 'rgba(40,30,30,0.85)';
 
@@ -199,7 +200,7 @@ export function paintStoneLantern(lit: boolean): HTMLCanvasElement {
 
 /** A gem, 28 x 28: a brilliant-cut green crystal, a faceted crown above a long pointed pavilion. */
 export function paintHexGem(): HTMLCanvasElement {
-  return paintWorld(28, 28, (ctx) => {
+  return sprite(28, 28, (ctx) => {
     const cx = 14;
     const pts: Record<string, [number, number]> = {
       tl: [cx - 5, 3], tr: [cx + 5, 3], l: [cx - 11, 9.5], r: [cx + 11, 9.5], b: [cx, 26.5],
@@ -241,12 +242,12 @@ export function paintHexGem(): HTMLCanvasElement {
     ctx.ellipse(cx - 3.4, 5.6, 2, 1, -0.3, 0, Math.PI * 2);
     ctx.fill();
     stroke(ctx, outer, 1.3, '#0e4a2a');
-  });
+  }, FINISH.pickup);
 }
 
 /** Heart Container, 84 x 79: a red heart set in an ornate gold filigree frame. */
 export function paintFiligreeHeart(): HTMLCanvasElement {
-  return paintWorld(84, 79, (ctx) => {
+  return sprite(84, 79, (ctx) => {
     const heart = (cx: number, cy: number, s: number) => {
       const p = new Path2D();
       p.moveTo(cx, cy + 30 * s);
@@ -297,7 +298,7 @@ export function paintFiligreeHeart(): HTMLCanvasElement {
     ctx.beginPath();
     ctx.ellipse(cx - 26, cy - 22, 3, 1.6, -0.7, 0, Math.PI * 2);
     ctx.fill();
-  });
+  }, FINISH.pickup);
 }
 
 /**

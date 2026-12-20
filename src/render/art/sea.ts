@@ -1,9 +1,9 @@
 // Bubble Bottom Bay characters: Gummy Crabs, Puffers, Sea Urchins and King Neptune Sponge, plus
 // the king's water jets and bubbles. Translucent gummy shapes lit from above by the sea surface.
-import { ellipse, gloss, linear, mix, paintWorld, radial, type Ctx } from '../paint';
+import { ellipse, linear, mix, paintWorld, radial, type Ctx } from '../paint';
 import { paintFace, type FruitFace } from './fruits';
 import { blob, cel, ellipsePath, glint, type Tones } from './cel';
-import { FINISH, sprite } from './finish';
+import { BPX, FINISH, sprite } from './finish';
 
 /** Stalk eyes for the sea creatures: round white eyes with a pupil, angry or dizzy or shut. */
 function stalkEye(ctx: Ctx, x: number, y: number, r: number, face: FruitFace, look: number, side: number, lid = '#c83a24', ink = '#3a0e08'): void {
@@ -367,7 +367,7 @@ export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
   const KELP: Tones = { light: '#a8c860', mid: '#6a9a3a', dark: '#3e6a2a', ink: '#24401a' };
   const GOLD: Tones = { light: '#fff0a8', mid: '#e8b848', dark: '#a8701a', ink: '#5a3a10' };
   const form = (ctx: Ctx, p: Path2D, x: number, y: number, size: number, t: Tones, line = 1.6) => cel(ctx, p, x, y, size, t, { shadow: 0.22, light: 0.15, line, texture: 0.4 });
-  return paintWorld(172, 180, (ctx) => {
+  return sprite(172, 180, (ctx) => {
     ellipse(ctx, 86, 174, 60, 7);
     ctx.fillStyle = 'rgba(0,30,50,0.25)';
     ctx.fill();
@@ -467,54 +467,83 @@ export function paintSpongeBoss(face: FruitFace): HTMLCanvasElement {
     form(ctx, shell, 86, 42, 18, { light: '#ffd8c0', mid: '#f0a080', dark: '#c06a50', ink: '#6a2a1a' }, 1.4);
     form(ctx, ellipsePath(86, 44, 6.5, 6.5), 86, 44, 12, { light: '#ffffff', mid: '#f0eafa', dark: '#b8a8c8', ink: '#5a4a6a' }, 1.1);
     glint(ctx, 84, 42, 2, 1.4);
-  });
+  }, FINISH.boss, BPX);
 }
 
 /** A water jet: a streaming cone of white water. Canvas 72 x 32, flowing to the right. */
 export function paintJet(): HTMLCanvasElement {
-  return paintWorld(72, 32, (ctx) => {
+  return sprite(72, 32, (ctx) => {
+    const cone = new Path2D();
+    cone.moveTo(0, 12);
+    cone.quadraticCurveTo(40, 2, 70, 9);
+    cone.quadraticCurveTo(62, 16, 70, 23);
+    cone.quadraticCurveTo(40, 30, 0, 20);
+    cone.closePath();
+    ctx.fillStyle = linear(ctx, 0, 0, 72, 0, [[0, 'rgba(120,220,250,0.08)'], [0.5, 'rgba(150,230,255,0.6)'], [1, 'rgba(220,250,255,0.95)']]);
+    ctx.fill(cone);
+    // a deeper core of blue water along the lower half, and the frothing white upper edge
+    ctx.save();
+    ctx.clip(cone);
+    ctx.fillStyle = linear(ctx, 0, 0, 72, 0, [[0, 'rgba(40,140,210,0)'], [0.7, 'rgba(40,150,220,0.4)'], [1, 'rgba(60,170,230,0.5)']]);
     ctx.beginPath();
-    ctx.moveTo(0, 12);
-    ctx.quadraticCurveTo(40, 2, 70, 9);
-    ctx.quadraticCurveTo(62, 16, 70, 23);
-    ctx.quadraticCurveTo(40, 30, 0, 20);
+    ctx.moveTo(0, 17);
+    ctx.quadraticCurveTo(40, 18, 72, 17);
+    ctx.lineTo(72, 32);
+    ctx.lineTo(0, 32);
     ctx.closePath();
-    ctx.fillStyle = linear(ctx, 0, 0, 72, 0, [[0, 'rgba(160,240,255,0.1)'], [0.6, 'rgba(200,250,255,0.75)'], [1, 'rgba(255,255,255,0.95)']]);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(14, 13);
-    ctx.quadraticCurveTo(44, 8, 66, 12);
-    ctx.stroke();
-    for (const [x, y, r] of [[60, 6, 2.5], [52, 26, 2], [40, 4, 1.6]]) {
+    ctx.restore();
+    // streaks of rushing water
+    ctx.lineCap = 'round';
+    for (const [y0, y1, w, a] of [[13, 12, 1.8, 0.85], [16, 15.6, 0.9, 0.6], [19, 20, 0.8, 0.5]] as const) {
+      ctx.strokeStyle = `rgba(255,255,255,${a})`;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(14 + (y0 - 13) * 3, y0);
+      ctx.quadraticCurveTo(44, y0 - 4 + (y0 - 13) * 0.6, 66, y1);
+      ctx.stroke();
+    }
+    // spray: droplets flung off the cone, each with a dark lower edge so they read as water
+    for (const [x, y, r] of [[60, 6, 2.2], [52, 26, 1.8], [40, 4, 1.4], [66, 27, 1.1], [30, 5.4, 0.9]] as const) {
       ellipse(ctx, x, y, r, r);
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = 'rgba(120,200,240,0.85)';
+      ctx.fill();
+      ellipse(ctx, x - r * 0.2, y - r * 0.2, r * 0.75, r * 0.75);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.fill();
     }
-  });
+  }, { ink: 0, rim: 0, shade: 0, bounce: 0, grain: 0.03 });
 }
 
 /** A big trembling bubble. Canvas 48 x 48. */
 export function paintSeaBubble(): HTMLCanvasElement {
-  return paintWorld(48, 48, (ctx) => {
+  return sprite(48, 48, (ctx) => {
     ellipse(ctx, 24, 24, 21, 21);
-    ctx.fillStyle = radial(ctx, 24, 24, 8, 22, [[0, 'rgba(160,240,255,0.08)'], [0.8, 'rgba(160,240,255,0.25)'], [1, 'rgba(230,255,255,0.8)']]);
+    ctx.fillStyle = radial(ctx, 24, 24, 8, 22, [[0, 'rgba(160,240,255,0.06)'], [0.75, 'rgba(160,240,255,0.2)'], [1, 'rgba(230,255,255,0.75)']]);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(230,255,255,0.9)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(230,255,255,0.95)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
-    // a sheen of colour and a highlight
-    ctx.strokeStyle = 'rgba(255,170,230,0.5)';
-    ctx.lineWidth = 2;
+    // thin-film colour: a rainbow band sliding round the lower rim
+    for (const [col, r0, a0, a1] of [['rgba(255,150,220,0.55)', 18.4, 0.3, 1.5], ['rgba(140,220,255,0.55)', 17.2, 0.5, 1.8], ['rgba(255,230,140,0.45)', 19.4, 0.9, 2.2]] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(24, 24, r0, a0, a1);
+      ctx.stroke();
+    }
+    // the window reflection: a curved pane and a bright pinpoint
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath();
-    ctx.arc(24, 24, 17, 0.4, 1.5);
-    ctx.stroke();
-    gloss(ctx, 16, 15, 6, 3.2, -0.6, 0.95);
-    ellipse(ctx, 32, 33, 2, 2);
+    ctx.arc(24, 24, 15.6, Math.PI * 1.08, Math.PI * 1.42);
+    ctx.arc(24, 24, 12.6, Math.PI * 1.4, Math.PI * 1.1, true);
+    ctx.closePath();
+    ctx.fill();
+    glint(ctx, 14.6, 13.4, 1.6, 1.4, 0, 'rgba(255,255,255,1)');
+    ellipse(ctx, 32, 33, 1.6, 1.6);
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.fill();
-  });
+  }, { ink: 0, rim: 0, shade: 0, bounce: 0, grain: 0 });
 }
 
 export const SURFACE_SKY = 'rgba(214,250,246,0.9)';
