@@ -64,6 +64,16 @@ export class Chase {
      this.distance=this.radius
      this.render(1/60)
   }
+  recover(){
+     // Respawn across a cliff or stream with no camera sweep through
+     // the terrain. Preserve the player's look and zoom preferences.
+     this.aim.copy(this.run.hero.p).y+=.94
+     this.distance=this.radius
+     this.lastNear=-1
+     this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=0
+     this.bearing=this.heading
+     this.slope=this.pitch
+  }
   get angle(){return this.heading}
   rotate(yaw:number,up:number){
      if(Math.abs(yaw)+Math.abs(up)<1e-7)return
@@ -83,7 +93,7 @@ export class Chase {
   steer(dt:number,forward:number,side:number){
      // Gentle road assist only when pressing straight ahead. Let a glance
      // off the road and a deliberate sideways movement keep their heading.
-     if(this.mode==='manual'||this.run.t<this.rest||forward<.55||Math.abs(side)>.24||
+     if(this.run.spill||this.mode==='manual'||this.run.t<this.rest||forward<.55||Math.abs(side)>.24||
         this.run.hero.pace<1.||this.run.hero.guard||this.run.jan.inside||this.run.trail.ride)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
@@ -287,6 +297,9 @@ export class Chase {
     anchor.copy(p)
     anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
     anchor.y+=.89+lift-.079*this.cover
+    if(run.spill?.water){
+       anchor.y=mix(anchor.y,run.spill.at.y+.526,smooth(0,.24,run.spill.age))
+    }
     // Keep the telegraph and the jumper in frame without rotating the
     // control axes behind the player during a dodge.
     if(encounter>.001){
@@ -300,7 +313,7 @@ export class Chase {
     aim.x=damp(aim.x,anchor.x,16.1,dt)
     aim.y=damp(aim.y,anchor.y,h.grounded?12.71:7.94,dt)
     aim.z=damp(aim.z,anchor.z,16.1,dt)
-    aim.y=clamp(aim.y,p.y+.31-.481*encounter,p.y+1.57+2.077*encounter)
+    aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31-.481*encounter,p.y+1.57+2.077*encounter)
     if(aim.distanceToSquared(p)>8.7+encounter*86)aim.copy(anchor)
     // With a wall right in front of the hero the normal look-ahead can
     // put the pivot on the far side. Start from the chest in that case.
@@ -356,6 +369,25 @@ export class Chase {
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
     let field=clamp(49+this.jump*1.86+encounter*(4.796+6.44*reach+5*portrait)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
+    if(run.spill?.water){
+       // Shoot the splash from above the bank. A look-at point alone
+       // can clear the dry ledge while the waterline is completely hidden.
+       const drop=run.spill
+       const depth=drop.at.y>12?1.258:1.072
+       const roll=smooth(0,.741,drop.age)
+       const look=this.body.copy(drop.at)
+       look.y+=.393-.184*roll
+       const reach=3.79+.528*roll+.799*portrait
+       let clearance=0
+       for(let tilt=depth;tilt<=1.54;tilt+=.092){
+          arm.set(-si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(reach)
+          clearance=run.floor.cameraDistance(look,arm)
+          if(clearance>=reach-.112)break
+       }
+       lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
+       lens.lookAt(look)
+       field=48+12*portrait
+    }
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt/.981)
        const a=smooth(0,1,this.pan)

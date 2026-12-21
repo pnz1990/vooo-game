@@ -83,7 +83,13 @@ export class Island {
     const steps=Math.floor(this.remainder/tick+1e-8)
     this.remainder-=steps*tick
     for(let k=0;k<steps;k++){
+       const spill=run.spill,down=run.down
        run.step(orders)
+       if((spill&&!run.spill&&!run.down)||(down>0&&run.down<=0)){
+          this.pip.reset(run)
+          this.gait.reset(run.hero)
+          this.lens.recover()
+       }
        if(run.trail.guide){
           if(this.lens.mode==='auto')this.lens.point(run.trail.guide)
           this.pip.show(run.trail.guide)

@@ -215,7 +215,11 @@ export class Display{
        const pad=state==='pad'
        el('keybar').innerHTML=[key(pad?'L':'WASD')+' Move',key(pad?'R':'Drag')+' Look',key(pad?'A':'Space')+' Jump twice',key(pad?'L3':'C')+' Call Pip'].map(a=>'<span>'+a+'</span>').join('')
     }
-    el('keybar').hidden=!!op||run.t>12||speech||journal.checkpoint==='keeper'
-    el('veil').className=run.down>0?'dark':hero.immune>1.52&&hero.launch==='hurt'?'red':''
+    el('keybar').hidden=!!run.spill||!!op||run.t>12||speech||journal.checkpoint==='keeper'
+    const fall=run.spill
+    const veil=el('veil')
+    veil.className=fall&&fall.age<.734?fall.water?'wet':'windfall':run.down>0?'dark':hero.immune>1.52&&hero.launch==='hurt'?'red':''
+    const strength=fall?Math.min(1,Math.max(0,(fall.age-(fall.water?.571:.321))/.17)):0
+    if(fall||veil.style.opacity)veil.style.opacity=fall?String(.213+.787*strength):''
   }
 }

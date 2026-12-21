@@ -185,3 +185,7 @@ aside{max-width:29vw}
  [data-view=complete] .stamp{letter-spacing:.14em}
  [data-view=complete] .page p{font-size:13px;line-height:1.32}
 }
+
+#veil.wet{background:radial-gradient(ellipse 60% 61%,#72dde333,#44afc7bf 69%,#114365e8)}
+#veil.windfall{background:radial-gradient(ellipse at 50% 64%,#9ac5e41c,#eff9ffdc)}
+#veil.wet,#veil.windfall{transition:none}

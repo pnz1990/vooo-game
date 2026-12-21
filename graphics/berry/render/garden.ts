@@ -38,6 +38,7 @@ import { poppy } from './poppy'
 import {nursery} from './nursery'
 import {courtArt} from './court'
 import {keeper} from '../actors/jan'
+import {Splash} from './splash'
 import {wearShield} from '../actors/arms'
 import { Bites } from '../actors/fruit'
 
@@ -105,6 +106,7 @@ export class Garden {
  root=new T.Group()
  treasure:Treasure
  sparks:Sparks
+ splash:Splash
  fire:Fire
  windows:()=>void
  rotor:T.Group
@@ -173,6 +175,8 @@ export class Garden {
    g.scene.add(this.root,this.treasure.root,this.creatures.root)
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
+   this.splash=new Splash(u)
+   g.scene.add(this.splash.root)
    this.fire=new Fire(g,run)
    this.windows=dapple(g)
  }
@@ -197,6 +201,7 @@ export class Garden {
    this.windows()
    this.wind(t)
    this.rotor.rotation.z=.81+t*.412+.052*Math.sin(t*.761)
+   this.splash.draw(this.run.spill)
    this.fire.animate(t)
    this.sparks.draw(t,this.g.camera)
    const eye=this.g.camera.position

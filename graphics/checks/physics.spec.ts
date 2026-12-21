@@ -158,13 +158,16 @@ it('a missed jump in either direction returns to the same bank without getting w
          h.immune=4
          r.journal.hearts=3
          const falls=r.falls
-         for(let k=0;k<205&&r.falls===falls;k++){
+         for(let k=0;k<205&&!r.spill;k++){
             const dest=h.p.x+direction*.56
             const d=place(dest,track(dest)).sub(h.p).setY(0).normalize()
             r.step({...neutral(),east:d.x,north:-d.z})
             expect(floor.contact!.penetration(h.p)).toBeLessThan(.005)
             if(h.v.y< -2.1)expect(h.p.y).toBeLessThan(h.last.y)
          }
+         expect(r.spill?.water).toBe(true)
+         expect(r.journal.hearts).toBe(2)
+         for(let i=0;i<97&&r.spill;i++)r.step(neutral())
          expect(r.falls).toBe(falls+1)
          expect(h.grounded).toBe(true)
          expect(h.p.distanceTo(start)).toBeLessThan(.86)
@@ -308,7 +311,9 @@ it.each([-1,1])('recovers in both directions at the head of the falls (east %i)'
       h.set(place(x,crossN(x)+offset))
       j.hearts=3
       const before=r.falls
-      for(let i=0;i<184&&r.falls===before;i++)next({east:dir,north:-dir*.082})
+      for(let i=0;i<184&&!r.spill;i++)next({east:dir,north:-dir*.082})
+      expect(r.spill?.at.y).toBeGreaterThan(21.28)
+      for(let i=0;i<97&&r.spill;i++)next()
       expect(r.falls).toBe(before+1)
       expect(h.grounded).toBe(true)
       expect(Math.abs(h.p.x-x)).toBeLessThan(.43)
@@ -406,10 +411,12 @@ it.each([6.247,9.851,23.468,34.39])('recovers on the take-off bank after walking
    const start=divide.at(s,s>20?1.74:.441)
    h.set(place(start.x,-start.z))
    const end=divide.at(s+(forward?5:-5),s>20?2.451:.421)
-   for(let i=0;i<210&&!r.falls;i++){
+   for(let i=0;i<210&&!r.spill;i++){
       const d=range(h.p,end)
       next({east:(end.x-h.p.x)/d,north:(h.p.z-end.z)/d})
    }
+   expect(r.spill?.water).toBe(false)
+   for(let i=0;i<68&&r.spill;i++)next()
    expect(r.falls).toBe(1)
    expect(j.hearts).toBe(2)
    const station=divide.near(h.p.x,-h.p.z).station

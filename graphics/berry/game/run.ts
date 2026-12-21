@@ -22,6 +22,13 @@ export interface Cue {
  tone?:number
  phrase?:number
 }
+export interface Spill {
+   at:V
+   back:V
+   water:boolean
+   age:number
+   speed:number
+}
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 export class Enemy{
@@ -82,6 +89,8 @@ export class Run {
   showEnd=false
   teaching=false
   down=0
+  spill?:Spill
+  private wound=-9
   near?:Place
   private footsteps=0
   private lastStep=-1
@@ -123,6 +132,8 @@ export class Run {
      this.trail.reset()
      this.jan.reset()
      this.showEnd=false
+     this.spill=undefined
+     this.wound=-9
      this.reach=0
      this.near=undefined
      this.ford=undefined
@@ -158,30 +169,60 @@ export class Run {
   }
   hurt(source:V,fall=false){
      const h=this.hero
-     if((!fall&&h.immune>0)||this.down>0)return
-     this.journal.hearts--
+     if((!fall&&h.immune>0)||this.down>0||this.spill)return
+     // A single knock that sends Vooo into the stream costs one heart.
+     if(!fall||this.t-this.wound>1.05)this.journal.hearts--
+     this.wound=fall?-9:this.t
      this.dirty=true
-     this.cue(fall?'splash':'hurt',h.p)
      this.combo=0
-     if(!this.journal.hearts){
-        this.down=1.41
-        this.cue('death',h.p)
-        return
-     }
      if(fall){
-        this.trail.reset()
+        const at=h.p.clone()
+        // The feeder stream follows the slope of the upper water sheet.
+        // An open highland crevasse is a wind fall, with no phantom lake.
+        const river=this.journal.completed>=4&&h.p.y>17.91&&inStream(at.x,-at.z)
+        const water=river||at.y<2.21
+        if(water)at.y=river?21.28+.19*(-at.z-116.32)/4.98:0
         const back=this.journal.completed>=5&&cloudTop(h.safe)&&atWind(h.p)?
            this.book.get('down5').at.clone():(this.ford??h.safe).clone()
+        this.spill={at,back,age:0,water,speed:clamp(-h.v.y/12,.57,1.26)}
+        this.trail.reset()
         this.ford=undefined
-        if(back.y<.6)this.resume()
-        else h.set(back,h.yaw)
-        this.falls++
+        this.reach=this.sayFor=this.chapter=0
+        this.near=undefined
+        this.cue(water?'splash':'hurt',at)
+        h.v.setScalar(0);h.push.setScalar(0)
+        h.guard=false;h.pace=h.spin=0
      }else{
+        this.cue('hurt',h.p)
         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(6.7)
         h.v.set(0,3.063,0);h.stun=.163
         h.grounded=false;h.launch='hurt';h.liftAge=0
      }
+     if(!this.journal.hearts){
+        this.down=1.41
+        this.cue('death',h.p)
+     }
      h.immune=1.874
+  }
+  private rescue(spill:Spill,dt:number){
+     if(spill.water&&spill.age<.22&&spill.age+dt>=.22)this.cue('swim',spill.at)
+     spill.age+=dt
+     if(this.down>0)this.down-=dt
+     if(!this.journal.hearts){
+        if(this.down>0)return
+        this.falls++
+        this.journal.hearts=this.journal.maxHearts
+        this.reset();this.dirty=true
+        return
+     }
+     if(spill.age<(spill.water?.76:.51))return
+     this.spill=undefined
+     this.falls++
+     const h=this.hero
+     if(spill.back.y<.6)this.resume()
+     else h.set(spill.back,h.yaw)
+     h.immune=1.874
+     this.cue('respawn',h.p)
   }
   pick(){
      const h=this.hero.p
@@ -385,6 +426,7 @@ export class Run {
     this.sayFor=Math.max(0,this.sayFor-dt)
     this.chapter=Math.max(0,this.chapter-dt)
     const h=this.hero
+    if(this.spill){this.rescue(this.spill,dt);return}
     if(this.down>0){
        this.down-=dt
        if(this.down<=0){

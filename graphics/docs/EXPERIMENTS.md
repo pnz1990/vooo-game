@@ -97,3 +97,11 @@ Close views of the cavern showed a buried lamp and alternating horizontal and ve
 The old flame hovered next to a running arm. The new rig solves the shoulder and elbow in the chest’s frame, then places the bound hazel shaft at the curled fingers. One socket carries its flame, sparks and light. The shield is smaller and sits against the left bracer. A tap thrusts it forward. A held shield faces incoming peas and Jan. A short input is latched until a simulation step, even across a missed render frame.
 
 Alternating left and right views cover standing, running, blocking and thrusting with the melodica on Vooo’s back. In the first keyboard tap test the enemy disappeared behind Vooo’s scarf at contact. Auto now looks over one shoulder without rotating the move axes. In the second recording a single press knocked a berry into the air, left all hearts intact and returned to the relaxed carry pose. Five tests check both enemy families, rear and distance exclusions, no repeat on hold, reflection and wrist placement across 151 samples.
+
+## Missing a jump
+
+The old routine teleported the player before audio panning and volume were computed. It also masked the moment of contact. Recovery now has a 0.76 s water phase. The geometry includes a folding skirt, three broken rings and 108 possible airborne droplets. It uses the local surface elevation at the lip of the waterfall and feeds the lake shader’s wave train at sea level. Wind gaps use a shorter fall. Neither takes a second heart when a blow has just pushed Vooo over the edge.
+
+The first captured recovery was hidden by the near bank, particularly on the high stream. A brief waterline shot now looks down into the opening and probes the boom for intervening terrain. The second Chromium pass showed clear impacts at both heights, one splash and one bubble cue apiece, and a lantern reset on the last heart. The tests keep the original time limit to reach each hazard and check the rescue separately.
+
+Use `SHOTS=1 node tools/island-actions.mjs camera bonk fall` for the settings, single-tap and three fall trials. Skip SHOTS to run just the checks. No save is imported from the player’s browser.

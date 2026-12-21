@@ -193,6 +193,21 @@ export class Gait {
     model.bag.position.x=.178-.058*run
     model.node.position.copy(h.p)
     model.node.rotation.y=h.yaw
+    const spill=this.carry.run?.spill
+    if(spill){
+       const {age,at,water}=spill
+       const surprised=smooth(0,.121,age)
+       if(water){
+          const sink=(.929+.11*Math.sin(age*14.8))*smooth(0,.206,age)
+          model.node.position.y=mix(h.p.y,at.y,surprised)-sink-.466*smooth(.422,.77,age)
+       }else model.node.position.y-=5.21*age*age
+       r.head.rotation.x-=.321*surprised
+       r.waist.rotation.x-=.293*surprised
+       for(const arm of r.limbs){
+          arm.shoulder.rotation.z=mix(arm.shoulder.rotation.z,arm.sign*(2.171+.226*Math.sin(20*age+arm.sign)),surprised)
+          arm.elbow.rotation.x=-.496+.119*Math.cos(17*age)
+       }
+    }
     model.animate(t,pace,h.v.y,this.lean)
   }
 }

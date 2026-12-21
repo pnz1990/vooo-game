@@ -163,7 +163,7 @@ function send(key:string){
       switchTo(screen==='play'?'pause':'play')
       return
    }
-   if(screen!=='play')return
+   if(screen!=='play'||run.spill)return
    if(key==='music'&&log.flags.has('melodica')&&!run.down){
       openMusic()
       return
@@ -187,7 +187,8 @@ function sounds(){
       game.garden.sparks.emit(cue,game.clock)
       const {kind,at,tone}=cue
       const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
-      const volume=1/(1+.026*at.distanceToSquared(p))
+      const volume=kind==='splash'?1.56:1/(1+.026*at.distanceToSquared(p))
+      if(kind==='splash'&&at.y<1)g.lake.impulse(at.x,at.z,game.clock,.446)
       audio.play(kind,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1)})
       if(cue.phrase!==undefined){
          const song=songFor(1)!
