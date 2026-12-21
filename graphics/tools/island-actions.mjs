@@ -137,3 +137,88 @@ await test('fall',async({page,shot,send,step})=>{
    assert.ok(audio.played>0)
    assert.equal(await page.evaluate(()=>hits.filter(([name])=>name==='swim').length),counts.length)
 })
+await test('chest',async({page,shot,send,step})=>{
+   await page.keyboard.press('Enter');await send('skip')
+   await page.evaluate(()=>{
+     const r=island.run
+     r.mark(r.book.get('light1'));r.resume()
+     const p=r.hero.p.clone().set(25.126,4.46,-42.88)
+     island.locate(p,.81,.218)
+   })
+   await step(7,false);await page.keyboard.press('e')
+   await step(31,false)
+   const query=()=>page.evaluate(()=>[island.run.trail.prize?.id,island.run.trail.revealAge,stage.hud.screen,island.run.coins,[...island.run.journal.flags]])
+   const before=await query()
+   console.log(before)
+   assert.equal(before[0],'shield')
+   await page.keyboard.press('Escape')
+   await step(88,false)
+   assert.equal((await query())[1],before[1])
+   await send('back')
+   await page.keyboard.press('e')
+   await step(10)
+   assert.equal((await query())[0],undefined)
+   assert.equal((await query())[3],before[3])
+   await shot('skipped')
+   await page.evaluate(()=>{
+      const r=island.run
+      r.journal.flags.add('cloud');r.journal.flags.add('veil1');r.journal.flags.add('veil2')
+      island.locate(r.hero.p.clone().set(31.26,3.33,-55.86),1.16,.184)
+   })
+   await step(8,false);await page.keyboard.press('e');await step(73)
+   const hold=await query()
+   console.log(hold)
+   assert.equal(hold[0],'treasury')
+   await shot('beforeReload')
+   await page.reload()
+   await page.waitForFunction(()=>!!window.stage)
+   await send('begin')
+   const after=await query()
+   assert.ok(after[4].includes('treasury'))
+   assert.equal(after[3],hold[3])
+   assert.equal(after[0],undefined)
+   await step(23)
+   const loose=await page.evaluate(()=>island.run.book.items.filter(o=>o.kind==='gem'&&island.run.journal.inventory.has(o.id)).map(o=>o.id))
+   console.log('Gems beside the lantern',loose)
+   assert.equal((await query())[3],20+loose.length)
+   await shot('afterReload')
+   console.log('Interruption checks passed',after)
+})
+await test('prizes',async({page,shot,send,step})=>{
+   await send('begin');await send('skip')
+   await step(187,false)
+   for(const id of (process.env.PRIZES||'shield,treasury,melodica,bounty,rest').split(',')){
+     const event=await page.evaluate(({id,clock})=>{
+        const r=island.run,h=r.hero
+        r.t=28;r.chapter=r.sayFor=0
+        r.journal.completed=7
+        r.journal.clock=clock
+        r.journal.flags=new Set(['awake','shield','melodica','tablet','sprout','cloud','veil1','veil2','garden'])
+        r.trail.reset();r.journal.flags.delete(id)
+        const [x,n,yaw]={shield:[25.126,42.88,.81],treasury:[31.26,55.86,1.16],melodica:[41.148,70.243,1.216],bounty:[88.43,107.452,-.71],rest:[.207,107.864,2.384]}[id]
+        const at=r.book.get(id).at
+        const p=h.p.clone().set(x,r.floor.surface(x,-n,at.y+.45),-n)
+        island.locate(p,yaw,.183); h.immune=2.39
+        if(id==='treasury')r.trail.ember=11.22
+        for(let i=0;i<3;i++)stage.update(1/60,false)
+        return {near:r.near?.id,at,p:h.p,yaw:h.yaw}
+     },{id,clock:Number(process.env.TIME??0)})
+     console.log('opening',id,event);assert.equal(event.near,id)
+     await page.keyboard.press('e')
+     const dense=process.env.STUDY?.includes(id)
+     if(dense){
+       await step(15);await shot(id+'reach')
+       await step(11);await shot(id+'catch')
+       await step(16);await shot(id+'turn')
+       await step(18);await shot(id+'up')
+       await step(25)
+     }else await step(85)
+     await shot(id)
+     const key=await page.evaluate(()=>[island.run.trail.prize?.id,document.getElementById('prizeTitle').textContent])
+     console.log(key)
+     assert.equal(key[0],id)
+     await step(53,dense);if(dense)await shot(id+'lower')
+     await step(36,dense);if(dense)await shot(id+'back')
+     assert.ok(await page.evaluate(id=>!island.run.trail.prize&&island.run.journal.flags.has(id),id))
+   }
+})

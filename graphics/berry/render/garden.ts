@@ -213,7 +213,7 @@ export class Garden {
    this.jan.root.visible=this.run.jan.p.distanceToSquared(eye)<63*63
    if(this.jan.root.visible)this.jan.pose(t)
    const run=this.run,h=run.hero
-   this.buckler.visible=run.journal.flags.has('shield')
+   this.buckler.visible=run.journal.flags.has('shield')&&!run.trail.prize
    if(this.buckler.visible)wearShield(this.buckler,this.g.room.hero.rig,h)
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79
@@ -238,7 +238,8 @@ export class Garden {
          })
       }
       if(o.kind==='chest'){
-         prop.userData.lid.rotation.x=open?-1.819*smooth(0,.579,age):0
+         const lid=run.trail.prize===o?run.trail.revealAge:age
+         prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
          const gleam=prop.userData.gleam
          gleam.visible=!open
          gleam.position.y=.076*Math.sin(t*3.88)

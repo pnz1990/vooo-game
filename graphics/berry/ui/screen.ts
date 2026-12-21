@@ -46,6 +46,7 @@ function skin(){
      <div id="stick"><i></i></div>
      ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}
    </div>
+   <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong></button>
    <div id="veil"></div>
  </div>
  <div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>`
@@ -166,6 +167,15 @@ export class Display{
     const {run}=this,{hero,journal}=run
     el('journey').hidden=run.showEnd
     if(run.showEnd)return
+    const prize=run.trail.prize,age=run.trail.revealAge
+    const item=el('prize')
+    el('journey').classList.toggle('discover',!!prize)
+    item.hidden=!prize||age<.812||age>2.363
+    if(prize){
+       const gold=run.trail.gold(prize)
+       put('prizeTitle',gold?gold+' gems':prize.id==='rest'?'A healing heart':prize.text)
+       return
+    }
     const health=String(journal.hearts)+'/'+journal.maxHearts
     if(health!==this.lastHeart){
        this.lastHeart=health

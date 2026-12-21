@@ -63,7 +63,7 @@ export class Controller {
          const {look,joystick}=this
          if(e.pointerId===look.id){
             const speed=e.pointerType==='mouse'?.0052:3.54/Math.min(innerWidth,innerHeight)
-            this.chase.rotate((e.clientX-look.x)*speed,(e.clientY-look.y)*speed)
+            if(!this.chase.run.trail.prize)this.chase.rotate((e.clientX-look.x)*speed,(e.clientY-look.y)*speed)
             look.x=e.clientX;look.y=e.clientY
          }
          if(e.pointerId===joystick.id){
@@ -97,7 +97,7 @@ export class Controller {
       field.addEventListener('wheel',e=>{
          if(!this.active)return
          e.preventDefault()
-         this.chase.dolly(Math.sign(e.deltaY)*.3)
+         if(!this.chase.run.trail.prize)this.chase.dolly(Math.sign(e.deltaY)*.3)
       },{passive:false})
    }
    private centre(){
@@ -149,8 +149,10 @@ export class Controller {
       const side=clamp(this.ax[0]+dir('right','left'),-1,1)
       const forward=clamp(-this.ax[1]+dir('up','down'),-1,1)
       const lens=this.chase
-      lens.rotate((dir('lookRight','lookLeft')+this.ax[2])*2.76*dt,(dir('tiltDown','tiltUp')+this.ax[3])*1.87*dt)
-      lens.steer(dt,forward,side)
+      if(!lens.run.trail.prize){
+         lens.rotate((dir('lookRight','lookLeft')+this.ax[2])*2.76*dt,(dir('tiltDown','tiltUp')+this.ax[3])*1.87*dt)
+         lens.steer(dt,forward,side)
+      }
       const sin=Math.sin(lens.angle),cos=Math.cos(lens.angle)
       const o=this.command
       o.east=sin*forward+cos*side

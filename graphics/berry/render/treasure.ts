@@ -6,7 +6,7 @@ import { Draft } from '../../src/art/mesh'
 import type { Good,Item } from '../game/places'
 import type { Run } from '../game/run'
 
-function gem(){
+export function gem(){
  const b=new Draft(),colour=new T.Color()
  const cuts=[0x06765a,0x13c48c,0xa0f7ad,0x36d38c,0x0f9b81,0x61e797,0x0b8467]
  const shape=[[-.172,.001],[-.003,.102],[.031,.101],[.089,.065],[.094,0]]

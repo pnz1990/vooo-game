@@ -6,6 +6,7 @@ import { V,clamp,smooth } from '../../src/math'
 import { Garden } from '../render/garden'
 import { Gait } from '../actors/gait'
 import { Echo } from '../actors/echo'
+import {Discovery,showTime} from '../actors/discovery'
 import {conversation} from '../actors/conversation'
 import { Chase } from '../actors/chase'
 import { Run,tick } from './run'
@@ -19,6 +20,7 @@ export class Island {
  g:Gallery
  run:Run
  garden:Garden
+ discovery:Discovery
  gait:Gait
  pip:Echo
  lens:Chase
@@ -30,6 +32,7 @@ export class Island {
     g.lakeSight=new LakeSight(g.renderer)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions),journal)
     this.garden=new Garden(g,run)
+    this.discovery=new Discovery(g,run)
     this.gait=new Gait(g.room.hero,run)
     this.pip=new Echo(g.room.spirit)
     this.lens=new Chase(g.camera,run)
@@ -57,12 +60,13 @@ export class Island {
        g.focus.copy(run.showEnd?run.book.get('keeper').at:run.jan.story?run.jan.p:run.hero.p).y+=.423
        g.room.hero.node.visible=g.room.spirit.node.visible=!run.showEnd
        g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
-       g.room.hero.case.visible=run.journal.flags.has('melodica')
+       g.room.hero.case.visible=run.journal.flags.has('melodica')&&run.trail.prize?.id!=='melodica'
        this.garden.render(t)
     }
  }
  align(pan=false){
     const h=this.run.hero
+    this.discovery.close()
     this.g.state.hour=hourAt(this.run.journal.clock)
     this.pip.reset(this.run)
     this.lens.reset(pan)
@@ -77,8 +81,29 @@ export class Island {
     this.lens.pitch=pitch
     this.lens.render(.81)
  }
+ finishPrize(){
+    this.discovery.close()
+    this.gait.reset(this.run.hero)
+    this.gait.pose(this.run.hero,this.clock,tick)
+    this.pip.reset(this.run)
+    this.lens.render(tick)
+ }
+ treasure(dt:number,skip=false){
+    const {trail,hero}=this.run
+    const t=trail.revealAge
+    this.clock+=dt
+    trail.revealAge+=dt
+    if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
+    if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
+ }
  move(orders:Orders,elapsed=tick,paint=true){
     const {run}=this
+    if(run.trail.prize){
+       this.treasure(elapsed,orders.interact||orders.jump)
+       orders.interact=orders.bonk=orders.jump=false
+       if(paint)this.draw()
+       return
+    }
     this.remainder+=elapsed
     const steps=Math.floor(this.remainder/tick+1e-8)
     this.remainder-=steps*tick
@@ -99,11 +124,12 @@ export class Island {
        this.clock+=tick
        this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)
        this.pip.follow(run,this.lens.angle,this.clock,tick)
-       if(run.jan.story)break
+       if(run.jan.story||run.trail.prize)break
     }
     if(steps>0){
        this.g.state.hour=hourAt(run.journal.clock)
        this.lens.render(steps*tick)
+       if(run.trail.prize)this.discovery.begin()
     }
     if(paint)this.draw()
  }
@@ -132,6 +158,7 @@ export class Island {
        camera.setViewOffset(a,1,portrait?0:-.232*a*ease,portrait?.226*ease:0,a,1)
        camera.updateMatrixWorld()
     }else if(camera.view?.enabled)camera.clearViewOffset()
+    if(run.trail.prize)this.discovery.render(this.clock)
     if(jan.story)conversation(camera,this.g.room.hero,this.g.room.spirit,run,this.clock,
        matchMedia('(prefers-reduced-motion:reduce)').matches)
     this.g.draw(this.clock)

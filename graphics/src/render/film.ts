@@ -37,7 +37,7 @@ const softLight=globals+/*glsl*/`
 const finish=globals+/*glsl*/`
  varying vec2 tex;
  uniform sampler2D scene, halo,wide,zMap;
- uniform float lensDistance;
+ uniform float lensDistance, portraitDepth;
  #ifdef WOOD_WINDOWS
  uniform mat4 inverseLens;
  vec3 sunshafts(vec3 col){
@@ -93,6 +93,13 @@ const finish=globals+/*glsl*/`
    if(focus<.001)return antialias(uv);
    float dist=viewDepth(texture(zMap,uv).r);
    float defocus=1.-smoothstep(.51,1.,dist/lensDistance);
+   // During a discovery keep both hands, the item and Vooo's face
+   // sharp. Pull attention away from far paths, lamps and pickups.
+   float beyond=0.;
+   if(portraitDepth>.01){
+      beyond=smoothstep(.31,3.18,dist-portraitDepth);
+      defocus=max(defocus,beyond);
+   }
    float radius=min(10.,focus*.0084/pixel.y)*defocus;
    if(radius<.46)return antialias(uv);
    vec3 total=negative(uv);
@@ -101,7 +108,8 @@ const finish=globals+/*glsl*/`
      v=mat2(-.73737,.67549,-.67549,-.73737)*v;
      total+=negative(uv+v*pixel*radius*sqrt(float(i)/16.));
    }
-   return mix(antialias(uv),total*(1./17.),smoothstep(.42,1.4,radius));
+   vec3 colour=mix(antialias(uv),total*(1./17.),smoothstep(.42,1.4,radius));
+   return colour*(1.-.11*beyond*focus);
  }
  void main(){
    vec3 col=lens(tex);
@@ -124,7 +132,7 @@ export class Film {
  lens:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
  blur:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
  constructor(readonly u:Fields){
-   this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.026}})
+   this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.026},portraitDepth:{value:0}})
    this.blur=pass(softLight,{...u,source:{value:null},stepPx:{value:new T.Vector2()},threshold:{value:true}})
  }
  resize(w:number,h:number){this.halo.setSize(Math.ceil(w/4),Math.ceil(h/4));this.wide.setSize(Math.ceil(w/16),Math.ceil(h/16))}

@@ -7,6 +7,8 @@ import {Pea} from './seeds'
 
 export class Trail {
   readonly peas:Pea[]=[]
+  prize?:Place
+  revealAge=0
   ember=0
   ride?:{id:string;reverse:boolean;from:V;flower:V;to:V;age:number;span:number}
   guide?:V
@@ -40,6 +42,8 @@ export class Trail {
   }
   reset(){
      this.ride=undefined
+     this.prize=undefined
+     this.revealAge=0
      this.ember=0
      for(const p of this.peas){p.alive=false;p.wind=0;p.time=.691}
   }
@@ -164,6 +168,8 @@ export class Trail {
     if(o.kind==='updraft'&&o.target&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
     if(o.kind==='chest'&&r.journal.completed>=o.area&&!this.unlocked(o)){
        this.unlock(o)
+       this.prize=o
+       this.revealAge=0
        r.cue('chestOpen',o.at)
        const gold=this.gold(o)
        if(gold){

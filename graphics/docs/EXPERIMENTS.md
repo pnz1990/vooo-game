@@ -105,3 +105,9 @@ The old routine teleported the player before audio panning and volume were compu
 The first captured recovery was hidden by the near bank, particularly on the high stream. A brief waterline shot now looks down into the opening and probes the boom for intervening terrain. The second Chromium pass showed clear impacts at both heights, one splash and one bubble cue apiece, and a lantern reset on the last heart. The tests keep the original time limit to reach each hazard and check the rescue separately.
 
 Use `SHOTS=1 node tools/island-actions.mjs camera bonk fall` for the settings, single-tap and three fall trials. Skip SHOTS to run just the checks. No save is imported from the player’s browser.
+
+## A treasure in both hands
+
+Each of the five chests has a 2.72 second reveal. Vooo reaches into the lid, turns, brings the item to his palms and returns to play. The lens probes both shoulders for space and checks the projected width of the keyboard on a phone. Reduced motion cuts between the two framings. A closer view of Pip originally washed out the keys and the shield hid Vooo’s mouth. Lowering the shield, placing the sparks around the hands and reducing the light at portrait distance preserved both details.
+
+`SHOTS=1 node tools/island-actions.mjs chest prizes` tests the poses and interruptions. The prize is saved on opening. Pausing freezes the lift, skipping restores control and reloading during the snatch of music at the treasury restores precisely 20 gems. The next pickup beside the lantern is the separate gem `last4`. The full route also opens all five chests, then plays the instrument and reaches the planter.

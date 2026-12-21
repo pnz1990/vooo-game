@@ -129,7 +129,7 @@ export class Fire {
       const wave=Math.sin(7*t)+.541*Math.sin(10.6*t+1.9)
       this.brazier.w=4.91+.578*wave
       this.vault.w=run.journal.inventory.has('seed1')?0:3.23+.58*Math.cos(2.58*t)
-      const hot=clamp(run.trail.ember*1.4)
+      const hot=run.trail.prize?0:clamp(run.trail.ember*1.4)
       wick.w=(1.98+.123*wave)*hot
       shaft.visible=flame.visible=particles.visible=hot>0
       if(!hot)return

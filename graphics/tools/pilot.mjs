@@ -48,7 +48,7 @@ export async function pilot(page,shot,recording=false){
          return {ticks,miss:o.to&&Math.hypot(x-h.p.x,n+h.p.z)>stop+.064,p:[h.p.x,-h.p.z,h.p.y].map(v),arm:v(min),penetration:v(penetration),impact:v(impact),
            camera:v(lens.angle),hearts:run.journal.hearts,lantern:run.journal.completed,flags:[...run.journal.flags],
            deaths:run.down,falls:run.falls,kills:run.kills,seeds:run.seeds,coins:run.coins,
-           phase:run.jan?.phase,phrases:run.jan?.hp,checkpoint:run.journal.checkpoint,
+           prize:run.trail.prize?.id,phase:run.jan?.phase,phrases:run.jan?.hp,checkpoint:run.journal.checkpoint,
            goal:run.objective().hint,near:run.near?.id,screen:stage.hud.screen}
       }
    })
@@ -58,7 +58,12 @@ export async function pilot(page,shot,recording=false){
       minimum=Math.min(minimum,state.arm)
       deep=Math.max(deep,state.penetration)
       if(process.env.TRACE||state.impact>.22||state.arm<1.35)console.log(name||to,state.p,state.hearts,state.near,state.ticks,state.arm,state.impact,state.goal)
-      if(name)await shot(name)
+      if(state.prize){
+         const extra=film.options(name)
+         await page.evaluate(o=>window.pilot(o),{time:.97,...extra})
+         if(name)await shot(name)
+         await page.evaluate(o=>window.pilot(o),{time:1.471,...extra})
+      }else if(name)await shot(name)
       assert.ok(!state.deaths&&!state.falls,JSON.stringify(state))
       assert.ok(state.penetration<.006,JSON.stringify(state))
       if(chapterCheck&&to)assert.ok(!state.miss,JSON.stringify({to,...state}))

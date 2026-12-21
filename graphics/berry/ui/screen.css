@@ -189,3 +189,15 @@ aside{max-width:29vw}
 #veil.wet{background:radial-gradient(ellipse 60% 61%,#72dde333,#44afc7bf 69%,#114365e8)}
 #veil.windfall{background:radial-gradient(ellipse at 50% 64%,#9ac5e41c,#eff9ffdc)}
 #veil.wet,#veil.windfall{transition:none}
+
+#journey.discover>:not(#prize):not(header),#journey.discover header>:not(nav),#journey.discover nav>:not([data-op=pause]){visibility:hidden}
+#prize{position:absolute;bottom:max(3.7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:.3em;padding:.76em 3.25em .95em;min-width:min(94vw,368px);white-space:nowrap;text-shadow:0 2px 6px #102934;color:#fff7e7;background:linear-gradient(90deg,transparent,#113344ce 17%,#0f2c40ed 50%,#113344ce 83%,transparent)}
+#prize .stamp{font-size:clamp(10px,1.57vh,13px);display:flex;align-items:center;gap:1.2em}
+#prize .stamp:before,#prize .stamp:after{content:"";width:5em;height:1px;background:linear-gradient(90deg,transparent,#f0cd85)}
+#prize .stamp:after{transform:rotate(180deg)}
+#prize strong{font:600 clamp(20px,min(5.4vh,5.82vw),37px)/1.1 var(--serif)}
+@media(max-width:510px),(max-height:490px){#prize{font-size:13px;padding:.54em 1.33em .74em;bottom:2.22%}}
+@media(prefers-reduced-motion:no-preference){
+  #prize:not([hidden]){animation:found .24s ease-out}
+  @keyframes found{from{opacity:0;transform:translate(-50%,.65em)}}
+}

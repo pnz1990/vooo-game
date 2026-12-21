@@ -165,10 +165,11 @@ function send(key:string){
    }
    if(screen!=='play'||run.spill)return
    if(key==='music'&&log.flags.has('melodica')&&!run.down){
+      if(run.trail.prize){game.finishPrize();game.draw()}
       openMusic()
       return
    }
-   if(key==='call'){
+   if(key==='call'&&!run.trail.prize){
       const goal=run.objective()
       lens.point(goal.at)
       game.pip.show(goal.at);run.speak(goal.hint,3)
@@ -184,7 +185,7 @@ function sounds(){
    score()
    const p=run.hero.p
    for(const cue of run.sounds){
-      game.garden.sparks.emit(cue,game.clock)
+      if(cue.kind!=='itemGet'||!run.trail.prize)game.garden.sparks.emit(cue,game.clock)
       const {kind,at,tone}=cue
       const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
       const volume=kind==='splash'?1.56:1/(1+.026*at.distanceToSquared(p))
@@ -260,7 +261,7 @@ function frame(t:number){
    }
    // Keep the sun on elapsed play time even if the physics catch-up
    // limit kicks in. Never integrate a hidden tab or a paused menu.
-   if(hud.screen==='play'&&dt>.104)log.clock+=dt-.104
+   if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104
    update(Math.min(.104,dt))
 }
 addEventListener('resize',()=>{
