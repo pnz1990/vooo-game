@@ -80,3 +80,11 @@ repeat 1603), L9 753, L10 515 ms; draws (55-76), textures and frame time unchang
 
 Load L1 1099, L4 1278, L9 880 ms; draws (65-76) and frame time unchanged; CPU p95 at most 2.7 ms. Texture
 memory up by about 1 MB (the particle atlas, glow and contact shadow are painted at higher resolution).
+
+## After the HUD, menus and ending pass (2026-12-21)
+
+| Level | Load (ms) | Draws | Textures | CPU median (ms) | CPU p95 (ms) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1090 | 76 | 193 | 0.5 | 2.8 |
+
+The hourglass is one small canvas painted once; the smoke billows are two cached sprites per colour pair, blitted as the soft discs were. On screens with a device pixel ratio of 1.5 or more the map land is painted at 1 texel per unit (about 50 ms more, once, when the map is built).

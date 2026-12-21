@@ -2765,3 +2765,69 @@ export function paintSwoosh(): HTMLCanvasElement {
     }
   });
 }
+
+/** The HUD clock's hourglass: turned gold caps and posts, a glass lit on its left, the sand running
+ *  from the top bulb into a heap below. Canvas 24 x 30 units. */
+export function paintHourglass(): HTMLCanvasElement {
+  return paintWorld(24, 30, (ctx) => {
+    const INK = '#5a3510';
+    // the glass: two bulbs pinched at the waist
+    const glass = new Path2D();
+    glass.moveTo(6, 5);
+    glass.bezierCurveTo(6, 11, 10.6, 13, 10.6, 15);
+    glass.bezierCurveTo(10.6, 17, 6, 19, 6, 25);
+    glass.lineTo(18, 25);
+    glass.bezierCurveTo(18, 19, 13.4, 17, 13.4, 15);
+    glass.bezierCurveTo(13.4, 13, 18, 11, 18, 5);
+    glass.closePath();
+    ctx.fillStyle = 'rgba(214,236,250,0.55)';
+    ctx.fill(glass);
+    // the sand: what is left in the top bulb, the thread falling, the heap below
+    ctx.save();
+    ctx.clip(glass);
+    ctx.fillStyle = '#e8b44a';
+    ctx.beginPath();
+    ctx.moveTo(7.4, 9.5);
+    ctx.lineTo(16.6, 9.5);
+    ctx.bezierCurveTo(15, 12, 12.6, 13, 12, 15);
+    ctx.bezierCurveTo(11.4, 13, 9, 12, 7.4, 9.5);
+    ctx.fill();
+    ctx.fillRect(11.6, 14.5, 0.8, 7);
+    ctx.beginPath();
+    ctx.moveTo(6, 25);
+    ctx.quadraticCurveTo(12, 17.5, 18, 25);
+    ctx.fill();
+    ctx.fillStyle = '#b07a22';
+    ctx.beginPath();
+    ctx.moveTo(12, 21);
+    ctx.quadraticCurveTo(15.5, 22, 18, 25);
+    ctx.lineTo(12, 25);
+    ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(70,100,130,0.7)';
+    ctx.stroke(glass);
+    // a glint down the left of the glass
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(7.8, 6.8);
+    ctx.quadraticCurveTo(8.2, 10, 10, 12);
+    ctx.stroke();
+    // the posts and the caps, turned gold lit from the left
+    for (const px of [3.4, 20.6]) {
+      ctx.fillStyle = px < 12 ? '#f2c454' : '#a8661a';
+      ctx.fillRect(px - 0.9, 4, 1.8, 22);
+    }
+    for (const cy of [2.2, 25.2]) {
+      ctx.fillStyle = linear(ctx, 1, 0, 23, 0, [[0, '#ffe9a0'], [0.5, '#e2a83a'], [1, '#a8661a']]);
+      ctx.beginPath();
+      ctx.roundRect(1, cy, 22, 3, 1.4);
+      ctx.fill();
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+  });
+}

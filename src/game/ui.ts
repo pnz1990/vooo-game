@@ -9,7 +9,7 @@ import type { SaveData } from './save';
 import { maxHearts } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
-import { paintHudHeart } from '../render/art/props';
+import { paintHourglass, paintHudHeart } from '../render/art/props';
 import { paintMelodica } from '../render/art/music-art';
 import { paintLogo } from '../render/art/logo';
 
@@ -110,11 +110,15 @@ export class UI {
     scoreRow.append(this.score, h('span', 'flourish r'));
     mid.append(this.levelName, scoreRow);
     const right = h('div', 'hud-right');
-    this.time = h('div', 'pill time', '0:00');
+    // (the clock reads with an hourglass beside it, as the gem count reads with its gem)
+    const timeBox = h('div', 'pill time');
+    timeBox.append(iconCanvas(paintHourglass(), 22, 'icon hourglass'));
+    this.time = h('span', 'num', '0:00');
+    timeBox.append(this.time);
     const pauseBtn = h('button', 'pause-btn', '<span></span><span></span>');
     pauseBtn.setAttribute('aria-label', 'Pause');
     pauseBtn.addEventListener('click', () => this.on.pause());
-    right.append(this.time, pauseBtn);
+    right.append(timeBox, pauseBtn);
     this.hud.append(left, mid, right);
 
     this.bossBar = h('div', 'boss hidden');
@@ -295,7 +299,8 @@ export class UI {
     go.append(prev, enter, next);
 
     // settings
-    const s = this.screen('settings', 'panel-screen');
+    // (a modal like the pause menu: the scene behind it dims and softens, so the panel reads clearly)
+    const s = this.screen('settings', 'panel-screen dim');
     s.innerHTML = `
       <div class="panel">
         <h2>Settings</h2>
@@ -337,7 +342,7 @@ export class UI {
     );
 
     // help
-    const hp = this.screen('help', 'panel-screen');
+    const hp = this.screen('help', 'panel-screen dim');
     hp.innerHTML = `
       <div class="panel">
         <h2>How to play</h2>
@@ -727,7 +732,9 @@ export class UI {
   /** A region's name as Vooo walks into it: smaller than the level's own card. */
   regionBanner(name: string, sub?: string): void {
     const b = this.banner;
-    b.innerHTML = `<div class="b-num">~ ${name} ~</div>${sub ? `<div class="b-sub">${sub}</div>` : ''}<div class="b-orn"></div>`;
+    // (the name between two gold scrolls, like the score, and engraved in ivory: a smaller sibling of
+    // the level's gold card)
+    b.innerHTML = `<div class="b-num"><span class="flourish l"></span><span class="r-name">${name}</span><span class="flourish r"></span></div>${sub ? `<div class="b-sub">${sub}</div>` : ''}<div class="b-orn"></div>`;
     b.classList.remove('hidden', 'go', 'region');
     b.classList.add('region');
     void b.offsetWidth;

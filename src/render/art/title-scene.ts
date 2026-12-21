@@ -1108,11 +1108,53 @@ function liveFall(x: number, top: number, bottom: number, w: number, tint: strin
   };
 }
 
-/** Smoke rising from a vent: puffs that grow, lean with the wind and fade. */
+/** A billow of smoke (cached, two layouts): soft-edged lobes heaped into a cauliflower, lit on the
+ *  upper left and sinking into the darker tone where they turn away below. */
+function smokeSprite(light: string, dark: string, variant: number): HTMLCanvasElement {
+  const key = `smoke${light}${dark}${variant}`;
+  let c = sprites.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const lobes = variant
+      ? [[64, 72, 34], [44, 60, 24], [84, 58, 26], [62, 42, 22], [96, 78, 18], [32, 80, 18]]
+      : [[64, 70, 34], [42, 56, 22], [80, 50, 28], [54, 40, 18], [94, 72, 20], [36, 82, 20]];
+    for (const [x, y, r] of lobes) {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r + 10);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.62, 'rgba(255,255,255,0.92)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(x, y, r + 10, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-atop';
+    const lg = g.createLinearGradient(30, 22, 92, 104);
+    lg.addColorStop(0, light);
+    lg.addColorStop(0.5, mix(light, dark, 0.45));
+    lg.addColorStop(1, dark);
+    g.fillStyle = lg;
+    g.fillRect(0, 0, 128, 128);
+    // the sunlit crowns of the upper lobes
+    for (const [x, y, r] of lobes.slice(1, 4)) {
+      const cr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x - r * 0.35, y - r * 0.4, r * 0.75);
+      cr.addColorStop(0, shade(light, 0.25, 0.85));
+      cr.addColorStop(1, shade(light, 0.25, 0));
+      g.fillStyle = cr;
+      g.fillRect(0, 0, 128, 128);
+    }
+    sprites.set(key, c);
+  }
+  return c;
+}
+
+/** Smoke rising from a vent: billows that grow, lean with the wind and fade. */
 function liveSmoke(x: number, y: number, s: number, dark: string, light: string, rate = 3.2, life = 6): Live {
   const r = makeRng(Math.round(x + y * 7));
   const puffs = Array.from({ length: Math.round(rate * life) }, (_, i) => ({ born: -i / rate, j: r() }));
-  const sp = softSprite(light, dark, 1);
+  const sps = [smokeSprite(light, dark, 0), smokeSprite(light, dark, 1)];
   return (ctx, t) => {
     const W = wind(t);
     ctx.save();
@@ -1129,7 +1171,7 @@ function liveSmoke(x: number, y: number, s: number, dark: string, light: string,
       const py = y - v * 210 * s + v * v * 40 * s;
       const pr = (10 + v * 40 + p.j * 6) * s;
       const a = Math.min(1, age * 2) * (1 - v) * 0.85;
-      blit(ctx, sp, px, py, pr, a);
+      blit(ctx, sps[p.j < 0.5 ? 0 : 1], px, py, pr * 1.15, a);
     }
     ctx.restore();
   };

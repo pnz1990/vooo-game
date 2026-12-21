@@ -2544,3 +2544,63 @@ input[type='checkbox'] {
     linear-gradient(90deg, rgba(255, 255, 255, 0) calc(100% - 3px), rgba(255, 230, 200, 0.9) calc(100% - 3px));
   pointer-events: none;
 }
+
+/* the clock pill now carries its hourglass, like the gem pill its gem */
+.pill.time { padding: 5px 16px 5px 9px; gap: 5px; }
+.pill .hourglass { filter: drop-shadow(0 1px 0 rgba(90, 55, 20, 0.35)); }
+
+/* a region's card: its name engraved in ivory (pale at the top, warm parchment below, a thin dark
+   edge and a cast shadow), held between the two gold scrolls the score row uses */
+.banner.region .b-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-shadow: none;
+}
+.banner.region .r-name {
+  color: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #fff4d6 45%, #f0d8a8 75%, #c8a46a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px rgba(40, 22, 10, 0.75);
+  filter: drop-shadow(0 2px 0 rgba(30, 14, 6, 0.7)) drop-shadow(0 0 16px rgba(0, 0, 0, 0.45));
+  padding: 0 0.1em;
+  line-height: 1.15;
+}
+.banner.region .flourish {
+  flex: none;
+  width: clamp(80px, 11vw, 150px);
+  height: 30px;
+  background: var(--orn-flourish) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(20, 10, 5, 0.7));
+}
+.banner.region .flourish.r { transform: scaleX(-1); }
+
+/* checkboxes in the parchment-and-gold style: an inset dark well with a gold rim, filled with gold
+   and a brown check when on (never the browser's own white square) */
+.screen .panel input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border-radius: 5px;
+  border: 2px solid var(--trim);
+  background: linear-gradient(180deg, #1a1420, #2e2630);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(60, 35, 10, 0.6), 0 1px 0 rgba(255, 240, 200, 0.15);
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.screen .panel input[type='checkbox']:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%234a3222' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat,
+    linear-gradient(180deg, #fff0b8, #f2c454 50%, #c98a26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(60, 35, 10, 0.6), 0 0 10px rgba(255, 200, 90, 0.35);
+}
+.screen .panel input[type='checkbox']:focus-visible {
+  outline: 2px solid #fff0c0;
+  outline-offset: 2px;
+}
+/* (the key hint wraps into even lines, never one word alone on the second) */
+.screen .row.keys { text-wrap: balance; }

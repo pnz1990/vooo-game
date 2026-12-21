@@ -176,16 +176,16 @@ is painted at 3 px/unit (was 2).
 
 ## 13. HUD and menus
 - [x] Hearts: reviewed: painted at 4x (128 x 120 shown at 34 px) as ruby cel hearts with a crimson edge and gloss; sharp on every screen
-- [ ] Gem counter, timer, pause button
-- [ ] Level banner and region card
-- [ ] Checkpoint pill, dialogue box
+- [x] Gem counter, timer, pause button: the clock now carries a painted hourglass (gold caps and posts, sand running into a heap) as the gem count carries its gem; both pills and the pause button in parchment with a gold rim (reviewed in game)
+- [x] Level banner and region card: the region card is engraved ivory (pale to warm parchment, a thin dark edge, a cast shadow) between the score's two gold scrolls instead of plain text in tildes; the level banner is engraved gold (reviewed in game)
+- [x] Checkpoint pill, dialogue box: reviewed in game: the checkpoint ribbon is parchment with pointed gold ends, the dialogue a slate panel in a gold frame with the portrait in a gold ring
 - [x] Boss name and health bar: a damage trail (a pale ember segment that holds, then drains behind the red fill), a glossy band along the fill and a bright notch at its leading edge, inside the gold frame with scrolled caps
-- [ ] Pause and settings menus
+- [x] Pause and settings menus: settings and help now dim and soften the scene behind them like the pause menu; checkboxes are gold-rimmed wells that fill with gold and a brown check (no browser white square); the key hint wraps evenly
 - [x] Touch controls: parchment-and-gold discs matching the HUD (gold rim and inner ring, bevel lit from the upper left, warm glow when pressed), rounded brown arrowheads with a lit edge
 
 ## 14. World map and screens
-- [ ] Island land and shallows
+- [x] Island land and shallows: reviewed in game (cel trees with cast shadows, a shaded sand rim, soft shallows); now painted at full density (1 texel per unit, from 0.8) on high-density screens, where it was being upscaled
 - [x] Map nodes (disc, flag, heart, lock, ring, numbers): all at twice the resolution with coloured ink: a gold pedestal with a bevelled rim, studs and a sunk enamel inset, a waving pennant on a turned pole, a steel-and-gold padlock, a glowing halo, cream numerals in brown ink
 - [x] Map clouds, sky isle, rift, waterfall, whirl: the puff is lobed with a lit crown and a cool belly; the sky isle is a faceted keel with strata and roots, a turf lip, cel blossom trees and a spilling waterfall; the waterfall strip has wrapped falling threads; the whirlpool has tapering lit foam arms; the rift swirl has tapering glowing arms strung with motes (all at twice the resolution)
 - [x] Level card thumbnails: their parallax layers get the same edge light and grain as in game
-- [ ] Victory art and ending (in progress: the victory art has amber-inked dizzy stars, folded two-tone confetti and twinkles round the hero; the ending still to review)
+- [x] Victory art and ending: the victory art has amber-inked dizzy stars, folded two-tone confetti and twinkles round the hero; the ending painting's volcano and chimney smoke (and the title scene's) billows in lobed cauliflower puffs lit on the upper left instead of soft grey discs

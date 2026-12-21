@@ -136,7 +136,10 @@ export class Overworld {
     this.owned.push(ocean);
 
     // ---- painted land
-    const landTex = canvasTexture(paintLand(low ? 0.5 : 0.8));
+    // (painted denser on high-density screens, where 0.8 texels per unit would be visibly upscaled;
+    // it costs ~50 ms once, when the map is built)
+    const dense = (globalThis.devicePixelRatio ?? 1) >= 1.5;
+    const landTex = canvasTexture(paintLand(low ? 0.5 : dense ? 1 : 0.8));
     const land = new THREE.Mesh(
       new THREE.PlaneGeometry(MAP_W, MAP_H),
       new THREE.MeshBasicMaterial({ map: landTex, transparent: true, depthTest: false, depthWrite: false }),
