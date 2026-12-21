@@ -512,8 +512,8 @@ body {
 .title {
   isolation: isolate;
 }
-/* while the 3D overlook starts up: a sunset gradient (opaque, so the map never shows through)
-   and a gold ring spinning around a bilberry; the scene fades in over it */
+/* while the 3D overlook starts up: a sunset gradient (opaque, so the map never shows through),
+   under the page's melodica loader (index.html); the scene fades in over it */
 .title.overlook { background-color: #6e5a6a; }
 .title .poster {
   position: absolute;
@@ -522,37 +522,6 @@ body {
   pointer-events: none;
   background: linear-gradient(180deg, #8f8fb8 0%, #d9a5a6 35%, #f6bd8a 62%, #e39a78 100%);
 }
-.title .p-wait {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin: -26px;
-  transition: opacity 0.4s ease;
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-}
-.title .p-wait::before {
-  /* the bilberry at the centre */
-  content: '';
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #a9b8ff, #4a5fc4 55%, #2b3784);
-  box-shadow: 0 1px 2px rgba(20, 20, 60, 0.5);
-}
-.title .p-spin {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 4px solid rgba(255, 244, 220, 0.35);
-  border-top-color: #f6dc8a;
-  border-right-color: #d9a441;
-  animation: p-spin 1s linear infinite;
-}
-@keyframes p-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .title .p-spin { animation-duration: 3s; } }
 .title .scene {
   position: absolute;
   inset: 0;
@@ -568,7 +537,6 @@ body {
 /* nothing but the loader until the scene is ready; then the title and menu fade in with it */
 .title > :not(.poster):not(.scene):not(.vista) { transition: opacity 0.8s ease 0.2s; }
 .title.waiting > :not(.poster):not(.scene):not(.vista) { opacity: 0; visibility: hidden; transition: none; }
-.title:not(.waiting) .p-wait { opacity: 0; }
 
 .logo-wrap {
   text-align: center;
@@ -1023,19 +991,6 @@ input[type='checkbox'] {
   opacity: 1;
 }
 
-.boot {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 900;
-  font-size: 22px;
-  z-index: 60;
-  background: #120a1c;
-  transition: opacity 0.4s;
-}
 
 @media (min-aspect-ratio: 13/10) {
   .title {

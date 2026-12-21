@@ -226,11 +226,14 @@ export class UI {
       } else if (said === 'scene-failed') this.fallBackToPainting();
     });
     this.scene.addEventListener('error', () => this.fallBackToPainting());
+    // its page and code have arrived: only building and the first frame are left
+    this.scene.addEventListener('load', () => window.__vooLoader?.stage(2));
     this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
-    // while the 3D scene starts up there is only a sunset gradient and a spinning loader (no logo,
-    // no menu, never the map behind); the scene and the title fade in together once it has drawn.
-    // If it never arrives, the title comes anyway, over the 2D painting.
-    this.poster = h('div', 'poster', `<div class="p-wait" role="status" aria-label="Loading"><span class="p-spin"></span></div>`);
+    // while the 3D scene starts up the page's loader (index.html: the melodica filling with colour)
+    // covers everything; under it the title waits on a sunset gradient (no logo, no menu, never the
+    // map behind), and the scene and the title fade in together once it has drawn. If it never
+    // arrives, the title comes anyway, over the 2D painting.
+    this.poster = h('div', 'poster');
     t.classList.add('overlook', 'waiting');
     window.setTimeout(() => {
       if (!this.scene.classList.contains('live')) this.fallBackToPainting();
@@ -502,6 +505,7 @@ export class UI {
 
   /** Bring in the logo and the menu once there is something behind them. */
   private revealTitle(): void {
+    window.__vooLoader?.done();
     const t = this.screens.get('title');
     if (!t?.classList.contains('waiting')) return;
     t.classList.remove('waiting');
@@ -525,6 +529,8 @@ export class UI {
   }
 
   show(id: ScreenId): void {
+    // anywhere but the title (a test or tape going straight into a level), the loader just goes
+    if (id !== 'title') window.__vooLoader?.done(true);
     for (const [k, el] of this.screens) el.classList.toggle('hidden', k !== id);
     this.current = id;
     if (id === 'title') this.paintVista();

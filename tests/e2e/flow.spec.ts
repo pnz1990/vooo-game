@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LEVEL_COUNT } from '../../src/sim/levels';
 import { WORLDS } from '../../src/overworld/layout';
-import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStory } from './helpers';
+import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStory, stubOverlook } from './helpers';
 
 test('boots to the title over the living world map, with no errors', async ({ page }) => {
   const errors = watchErrors(page);
@@ -467,6 +467,36 @@ test('?fps shows a live frame-rate readout for checking real devices; without it
   await page.evaluate(() => (window.__VOOO__!.game as any).startLevel(1, { instant: true }));
   const meter = page.locator('.fps-meter');
   await expect(meter).toHaveText(/^\d+ fps · worst \d+ ms · res \d+% \(\d+x\d+\) · .+/, { timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
+test('the loader is the melodica filling with colour, key by key, until the title is ready', async ({ page }) => {
+  const errors = watchErrors(page);
+  await stubOverlook(page);
+  // a 3D scene that takes a few seconds to draw (this route, registered last, answers first)
+  await page.context().route('**/graphics/**', (r) =>
+    r.fulfill({ contentType: 'text/html', body: `<!doctype html><script>setTimeout(() => parent.postMessage({ vooo: 'scene-ready' }, '*'), 4000)</script>` }),
+  );
+  await page.goto('/', { waitUntil: 'commit' });
+  const boot = page.locator('#boot');
+  await expect(boot).toHaveAttribute('role', 'progressbar');
+  await expect(boot.locator('svg')).toHaveCount(1);
+  // how far the colour reaches across the instrument, and how many keys it has lit
+  const reach = () => page.locator('#boot-reach').evaluate((r) => Number(r.getAttribute('width')));
+  await page.waitForFunction(() => !!window.__VOOO__);
+  const r1 = await reach();
+  await page.waitForTimeout(1200);
+  const r2 = await reach();
+  expect(r2, 'the colour keeps filling while the scene loads').toBeGreaterThan(r1);
+  expect(await boot.locator('.k.on').count(), 'keys light as the colour passes').toBeGreaterThan(3);
+  expect(Number(await boot.getAttribute('aria-valuenow'))).toBeGreaterThan(30);
+  // the title's logo and menu wait underneath
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toBeHidden();
+  // the scene is ready: the melodica fills to the last key and the loader gives way to the title
+  await expect(boot).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toBeVisible();
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
   expect(errors).toEqual([]);
 });
 

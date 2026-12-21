@@ -9,11 +9,184 @@
     <meta name="description" content="Vooo: a magical 2.5D platform adventure across ten hand-made worlds, with heart containers, treasure chests, temple puzzles and guardians. Everything is drawn and composed in code." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%232b5fd9' stroke='%232a1a2e' stroke-width='4'/%3E%3Cpath d='M17 18h9l6 17 6-17h9L36 48h-8z' fill='%23ffd23f' stroke='%232a1a2e' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>VOOO</title>
+    <style>
+      /* The loader lives in the page itself, styles and all, so it shows from the very first frame. */
+      .boot {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        /* the title's sunset, so the loader hands over to the title without a seam */
+        background: linear-gradient(180deg, #8f8fb8 0%, #d9a5a6 35%, #f6bd8a 62%, #e39a78 100%);
+        transition: opacity 0.55s ease;
+      }
+      .boot.gone { opacity: 0; }
+      .boot-mel {
+        width: clamp(240px, 44vw, 520px);
+        filter: drop-shadow(0 10px 18px rgba(70, 35, 45, 0.22));
+      }
+      .boot-mel svg { display: block; width: 100%; height: auto; overflow: visible; }
+      .boot .k { opacity: 0; }
+      .boot .k.on { animation: boot-key 0.9s ease-out; }
+      @keyframes boot-key {
+        0% { opacity: 0; }
+        20% { opacity: 0.95; }
+        100% { opacity: 0; }
+      }
+      .boot.full .boot-mel { animation: boot-full 0.5s ease-out; }
+      /* the light on the colour's edge breathes, so a slow last stretch never looks stuck */
+      #boot-front { animation: boot-shimmer 1.3s ease-in-out infinite; }
+      .boot.full #boot-front { animation: none; opacity: 0; transition: opacity 0.25s ease; }
+      @keyframes boot-shimmer {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+      }
+      @keyframes boot-full {
+        0% { transform: scale(1); filter: drop-shadow(0 10px 18px rgba(70, 35, 45, 0.22)); }
+        45% { transform: scale(1.045); filter: drop-shadow(0 0 26px rgba(255, 226, 150, 0.95)); }
+        100% { transform: scale(1); filter: drop-shadow(0 10px 18px rgba(70, 35, 45, 0.22)); }
+      }
+      .boot-msg {
+        max-width: min(560px, 86vw);
+        text-align: center;
+        font: 700 20px/1.4 Georgia, 'Palatino Linotype', Palatino, 'DejaVu Serif', serif;
+        color: #4a2c12;
+      }
+      .boot-msg:empty { display: none; }
+      @media (prefers-reduced-motion: reduce) {
+        .boot .k.on, .boot.full .boot-mel, #boot-front { animation: none; }
+      }
+    </style>
   </head>
   <body>
     <div id="app">
       <canvas id="gl"></canvas>
-      <div id="boot" class="boot">Loading VOOO…</div>
+      <div id="boot" class="boot" role="progressbar" aria-label="Loading VOOO" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="boot-mel"></div>
+        <div class="boot-msg"></div>
+      </div>
+      <script>
+        // The loader: Grandmother Bramble's blue melodica (the same instrument src/render/art/music-art.ts
+        // paints, in the same units: a 76 x 19 body, 19 white keys F3..C6 and 13 black), drawn colourless
+        // at first. Colour fills it from the mouthpiece to the last key as the game arrives, lighting each
+        // key as it passes. The game moves it on with __vooLoader.stage(1 | 2) and ends it with done().
+        (function () {
+          var boot = document.getElementById('boot');
+          var mel = boot.querySelector('.boot-mel');
+          var KX = -34, KW = 70, KY = -3.5, KH = 11, WW = KW / 19;
+          var BLACK = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16];
+          var TUBE = 'M-36 2C-50 -6 -46 -24 -30 -22';
+          function instrument(c, keyLights) {
+            var s =
+              '<path d="' + TUBE + '" fill="none" stroke-linecap="round" stroke="' + c.ink + '" stroke-width="5"/>' +
+              '<path d="' + TUBE + '" fill="none" stroke-linecap="round" stroke="' + c.tube + '" stroke-width="3"/>' +
+              '<rect x="-32" y="-26" width="9" height="7" rx="2.5" fill="' + c.mouth + '" stroke="' + c.ink + '" stroke-width="1.2"/>' +
+              '<rect x="-38" y="-9.5" width="76" height="19" rx="6" fill="' + c.body + '" stroke="' + c.ink + '" stroke-width="1.6"/>' +
+              '<rect x="' + KX + '" y="' + KY + '" width="' + KW + '" height="' + KH + '" rx="1.2" fill="' + c.keys + '" stroke="' + c.ink + '" stroke-width="0.9"/>' +
+              (keyLights || '');
+            for (var i = 1; i < 19; i++) s += '<path d="M' + (KX + WW * i) + ' ' + KY + 'v' + KH + '" stroke="' + c.sep + '" stroke-width="0.35"/>';
+            for (var j = 0; j < BLACK.length; j++)
+              s += '<rect x="' + (KX + WW * (BLACK[j] + 1) - WW * 0.3) + '" y="' + KY + '" width="' + WW * 0.6 + '" height="' + KH * 0.6 + '" fill="' + c.black + '"/>';
+            return s;
+          }
+          var lights = '';
+          for (var k = 0; k < 19; k++) lights += '<rect class="k" x="' + (KX + WW * k + 0.2) + '" y="' + (KY + 0.2) + '" width="' + (WW - 0.4) + '" height="' + (KH - 0.4) + '" fill="#ffd86a"/>';
+          mel.innerHTML =
+            '<svg viewBox="-50 -29 92 41" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs>' +
+            '<linearGradient id="boot-body" gradientUnits="userSpaceOnUse" x1="0" y1="-9.5" x2="0" y2="9.5"><stop offset="0" stop-color="#8cdcff"/><stop offset="0.45" stop-color="#3a96e0"/><stop offset="1" stop-color="#1f5a96"/></linearGradient>' +
+            '<linearGradient id="boot-glow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6d8" stop-opacity="0"/><stop offset="0.55" stop-color="#fff6d8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>' +
+            '<clipPath id="boot-fill"><rect id="boot-reach" x="-52" y="-31" width="0" height="46"/></clipPath>' +
+            '<clipPath id="boot-shape"><rect x="-38.8" y="-10.3" width="77.6" height="20.6" rx="6.6"/></clipPath>' +
+            '</defs>' +
+            // the colourless sketch, waiting
+            '<g>' + instrument({ ink: 'rgba(74,44,52,0.5)', tube: 'rgba(255,246,236,0.5)', mouth: 'rgba(255,246,236,0.45)', body: 'rgba(255,246,236,0.22)', keys: 'rgba(255,246,236,0.42)', sep: 'rgba(74,44,52,0.35)', black: 'rgba(74,44,52,0.4)' }) + '</g>' +
+            // the melodica in colour, revealed as far as the loading has reached
+            '<g clip-path="url(#boot-fill)">' +
+            instrument({ ink: '#2a1a2e', tube: '#eaf4ff', mouth: '#f6f6f2', body: 'url(#boot-body)', keys: '#fbfbf6', sep: 'rgba(40,40,60,0.6)', black: '#20202a' }, lights) +
+            '<ellipse cx="31.5" cy="-6.2" rx="1.5" ry="1.1" fill="rgba(255,222,140,0.85)"/><rect x="32.6" y="-10.2" width="0.5" height="4.2" fill="rgba(255,222,140,0.85)"/>' +
+            '<rect x="-34" y="-8" width="60" height="2.2" rx="1.1" fill="#fff" opacity="0.45"/>' +
+            '</g>' +
+            // a soft light riding the edge of the colour
+            '<g clip-path="url(#boot-shape)"><rect id="boot-front" x="-60" y="-11" width="7" height="22" fill="url(#boot-glow)"/></g>' +
+            '</svg>';
+          var reach = mel.querySelector('#boot-reach');
+          var front = mel.querySelector('#boot-front');
+          var keyEls = mel.querySelectorAll('.k');
+
+          // where the colour has reached, 0..1: each stage creeps toward its ceiling (a quick start that
+          // slows, so it never looks stuck), and each next stage starts where the last one could reach
+          // 0: the game's code is downloading; 1: the game has started and the title's 3D scene is
+          // loading; 2: that scene has loaded and is drawing its first frame
+          var STAGES = [[0, 0.35, 1.2], [0.35, 0.8, 2.6], [0.8, 0.96, 1.6]];
+          var X0 = -47, X1 = 39;
+          var stage = 0, since = performance.now(), last = since, shown = 0, lit = -1, said = 0;
+          var finished = false, over = false;
+          function goal(now) {
+            if (finished) return 1;
+            var s = STAGES[stage];
+            return s[0] + (s[1] - s[0]) * (1 - Math.exp(-Math.max(0, now - since) / 1000 / s[2]));
+          }
+          function draw() {
+            var x = X0 + (X1 - X0) * shown;
+            reach.setAttribute('width', String(x + 52));
+            front.setAttribute('x', String(x - 5));
+            while (lit < 18 && x >= KX + WW * (lit + 1.5)) keyEls[++lit].classList.add('on');
+            var pct = Math.floor(shown * 10) * 10;
+            if (pct !== said) boot.setAttribute('aria-valuenow', String((said = pct)));
+          }
+          function tick(now) {
+            if (over) return;
+            // (a frame's timestamp can be a little older than the moment this script ran: never step back)
+            var dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+            last = Math.max(last, now);
+            shown = Math.min(1, Math.max(shown, shown + (goal(now) - shown) * (1 - Math.exp(-dt / (finished ? 0.1 : 0.3)))));
+            if (finished && shown > 0.996) {
+              shown = 1;
+              draw();
+              return end(false);
+            }
+            draw();
+            requestAnimationFrame(tick);
+          }
+          function end(instant) {
+            if (over) return;
+            over = true;
+            boot.style.pointerEvents = 'none';
+            if (instant) return boot.remove();
+            // full: a little swell and a glow, then the title shows through
+            boot.classList.add('full');
+            setTimeout(function () {
+              boot.classList.add('gone');
+              setTimeout(function () { boot.remove(); }, 600);
+            }, 420);
+          }
+          window.__vooLoader = {
+            stage: function (n) {
+              if (finished || n <= stage || !STAGES[n]) return;
+              stage = n;
+              since = performance.now();
+            },
+            /** The title is ready: fill to the last key, glow, and fade. `instant`: just go (the game went straight on). */
+            done: function (instant) {
+              if (instant) return end(true);
+              if (finished) return;
+              finished = true;
+              boot.style.pointerEvents = 'none';
+            },
+            fail: function (message) {
+              over = true;
+              mel.hidden = true;
+              boot.querySelector('.boot-msg').textContent = message;
+            },
+          };
+          requestAnimationFrame(tick);
+        })();
+      </script>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
