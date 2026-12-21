@@ -4,6 +4,7 @@ import { Floor } from './floor'
 import { Player,type Orders } from './player'
 import { available,Directory,place,start,heightAt,type Foe,type Place } from './places'
 import { Journal } from './journal'
+import { atPalace,court,avenue } from '../stage/royal'
 import { Trail } from './trail'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
@@ -117,9 +118,9 @@ export class Run {
            light5:[-.432,1.128,-.861],light6:[1.273,.108,-2.802]
         }
         const [dx,dn,heading]=spawns[o.id]??[-.68,-.68,1.136]
-        const lamp=place(at.x+dx,-at.z+dn)
+        const lamp=o.id==='light7'?court(31.011,.777):place(at.x+dx,-at.z+dn)
         lamp.y=this.floor.surface(lamp.x,lamp.z,at.y+.4)
-        this.hero.set(lamp,Math.PI-heading)
+        this.hero.set(lamp,Math.PI-(o.id==='light7'?1.786:heading))
         this.section=Math.min(o.area+1,available-1)
      }else{
         this.hero.set(start)
@@ -241,6 +242,7 @@ export class Run {
        this.trail.once('lostSeals','Wake the sun and moon seals before lighting the lantern.')
        return
     }
+    if(o.id==='light7'&&!journal.flags.has('garden'))return
     journal.checkpoint=o.id
     journal.completed=finished
     journal.hearts=journal.maxHearts
@@ -293,7 +295,7 @@ export class Run {
              h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
           }
        }
-       if(this.trail.prompt(o)&&distance<(o.returnOf?1.216:o.kind==='tablet'?2.24:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
+       if(this.trail.prompt(o)&&distance<(o.returnOf?1.216:o.kind==='tablet'?2.24:o.id==='songGate'?3.135:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
     }
     this.near=nearby
   }
@@ -302,6 +304,10 @@ export class Run {
   // either direction. Never return a swimmer to the mushroom or a cliff.
   private crossingBank(){
     const {x,y,z}=this.hero.p,n=-z
+    if(this.journal.completed>=6&&atPalace(this.hero.p)){
+       this.ford=undefined
+       return
+    }
     if(this.journal.completed>=5&&atWind(this.hero.p)){
        this.ford=windBank(this.hero.p,this.ford)
        return
@@ -369,6 +375,13 @@ export class Run {
     if(this.journal.completed>=1){
        const n=-p.z,j=this.journal
        const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint})
+       if(j.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130)){
+          const t=avenue.near(p.x,n)
+          if(j.completed<7&&t.station>=26.68)return aim('light7','Light the last lantern')
+          if(t.station<28.371)return {at:court(t.station+4.97),hint:'Descend the four terraces'}
+          if(!j.flags.has('rest'))return aim('rest','Find the chest among the roses')
+          return aim('light7','Explore the Royal Garden')
+       }
        if(j.completed>=5&&atWind(p))return windAim(this)
        if(j.completed>=4&&atFalls(p))return fallsAim(this)
        if(j.completed>=3&&(p.x>81.433&&n>75.91||p.x>73.51&&n>85.11)){

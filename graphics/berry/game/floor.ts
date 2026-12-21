@@ -1,5 +1,6 @@
 import {bodyHeight,Contact} from './contact'
 import { V, clamp, smooth, mix } from '../../src/math'
+import {songGate} from '../stage/royal'
 import {limbs,limbWidth} from '../stage/canopy'
 import {roof,vaultCeiling} from '../stage/hill'
 import { ground,pathAt } from '../../src/world/land'
@@ -102,12 +103,14 @@ export class Floor {
         progress>=5?159.748:progress>=4?131.72:84.698+29.47*grove
      v=clamp(v,Math.min(z,-north),1.88)
      if(u>39.7&&progress>=2)v=Math.min(v,Math.max(z,-49))
-     if(progress>=5&&u< -3.21&&z< -119.73){
+     if(progress===5&&u< -3.21&&z< -119.73){
         v=Math.min(v,Math.max(z,this.gardenClosed?.()?-136.46:-129.483))
      }
+     const garden=progress>=6&&u<18&&z< -68
+     if(garden)v=Math.min(v,Math.max(z,-songGate.n))
      const n=-v
      const coast=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
-     const bank=progress>=5?mix(coast,-18.361,smooth(113.314,122.68,n)):coast
+     const bank=garden?-24.375:progress>=5?mix(coast,-18.361,smooth(113.314,122.68,n)):coast
      const edge=progress>=2&&n>=49?90.41+(progress>=3?16.72*smooth(77.1,90.43,n):0):pathAt(n).x+8.6+3.27*smooth(38,47,n)
      u=clamp(u,Math.min(x,bank),Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.

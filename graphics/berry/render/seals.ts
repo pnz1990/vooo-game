@@ -211,3 +211,68 @@ export function gardenDoor(u:Fields,run:Run){
    }
    return root
 }
+
+// At the final arch a brass stave runs uninterrupted across both doors.
+// The nine glass seeds follow the contour of the three phrases.
+export function musicDoor(u:Fields){
+   const root=gatehouse(u)
+   const gold=new Draft(),enamel=new Draft(),buds=new Draft()
+   for(let k=0;k<9;k++){
+      const x=(4-k)*.33
+      const y=3.083+[0,.122,.311,0,.122,.311,.382,.25,.311][k]
+      oval(buds,new V(x,y,.602),.087,.061,.047,[0x6bffdc,0xffb13e,0xffd777][k%3],{steps:7,segments:11})
+      piping(gold,[new V(x+.068,y,.564),new V(x+.068,y+.264,.564)],.014,honey)
+   }
+   for(let j=0;j<5;j++){
+      piping(gold,[new V(-1.711,3.077+j*.091,.537),new V(1.711,3.077+j*.091,.537)],.009,0xc88b4b,5,1)
+   }
+   for(const side of [-1,1]){
+      const y=3.14
+      petal(enamel,new V(side*1.671,y,.549),new V(side*1.063,y+.821,.571),new V(.167,.116*side,0),green)
+      petal(gold,new V(side*1.724,y,.596),new V(side*.796,y+.707,.571),new V(.071,.081*side,0),honey)
+   }
+   root.add(enamel.mesh(celPaint(u),'Sprouting arch'),gold.mesh(celPaint(u),'A stave above the gate'))
+   const chord=light(u)
+   root.add(buds.mesh(chord.mat,'Nine notes'))
+   const halves=[-1,1].map(side=>{
+      const leaf=new T.Group(),grain=new Draft(),tracer=new Draft()
+      for(let k=0;k<7;k++){
+         const x=(k+.5)*.235
+         const h=centreY+Math.sqrt(1.688**2-(x-.112)**2)
+         panel(grain,new V(side*x,h*.5-.107,0),.242,h+.22,.216,.029,.011,
+            [0x132f46,0x203e4b,0x174446,0x18474e][k%4])
+      }
+      panel(grain,new V(side*.049,1.92,.123),.091,4.431,.073,.021,.017,bronze)
+      for(const j of [.148,.211,2.77])panel(grain,new V(.823*side,j,.147),1.648,.048,.071,.016,.014,honey)
+      for(const d of [.669,.782]){
+         const curve=Array.from({length:23},(_,i)=>face((.014+i*3.114/22)*side,d,.202).add(new V(0,1.633,0)))
+         piping(tracer,curve,d>.7?.018:.037,d>.7?0xc88b4b:honey,6,1)
+      }
+      const stem=[new V(side*1.49,.297,.174),new V(side*.97,.731,.198),new V(side*1.208,1.292,.202),
+         new V(side*1.303,2.188,.203),new V(side*.417,2.613,.191)]
+      piping(tracer,stem,.032,bronze)
+      for(let k=0;k<4;k++){
+         const v=stem[k+1]
+         petal(tracer,v,v.clone().add(new V(side*.292,-.307,.02)),new V(side*.116,.076,0),k%2?honey:0x7fbb72)
+         petal(tracer,v,v.clone().add(new V(-side*.063,-.433,.024)),new V(side*.086,.039,0),k%2?0x459364:honey)
+      }
+      const x=side*.289,y=1.463+.099*side
+      oval(tracer,new V(x-.067,y,.228),.163,.123,.074,wheat)
+      piping(tracer,[new V(x+.066,y,.226),new V(x+.066,1.995+.091*side,.226)],.034,wheat)
+      piping(tracer,[new V(.0,1.983,.226),new V(x+.066,1.995+.091*side,.226)],.066,wheat)
+      leaf.add(grain.mesh(material(u,'base*=.886+.49*brush(P.xy*vec2(.629,.138)).x;'),'Painted cedar'),
+         tracer.mesh(celPaint(u,'add=.217*base;'),'Golden quavers'))
+      leaf.traverse(m=>m.userData.noShade=true)
+      root.add(leaf)
+      return {side,leaf}
+   })
+   root.rotation.y=Math.PI
+   root.userData.move=(t:number,open:number)=>{
+      chord.power.value=.961+Math.cos(t*2.131)*.358+2.782*Math.sin(Math.PI*open)
+      for(const {side,leaf} of halves){
+         leaf.position.x=side*1.748*open
+         leaf.visible=open<.999
+      }
+   }
+   return root
+}

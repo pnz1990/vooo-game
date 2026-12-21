@@ -103,3 +103,13 @@ The original checkpoint is on the approach to this puzzle. Lantern six here stan
 The first return circle extended beyond the cloud. Moving it inward cleared all 16 tested approach bearings on each of the four lift directions. Collision tests also retrace the whole path backwards, try the locked gate with each single seal, and miss each jump from both banks. A camera check found a lantern covering the rider on departure. Low signs and posts now tuck out of the sightline while keeping their collision surfaces.
 
 Chromium completed both seal orders with simulated gamepad input, picking up all 28 gems each time. A keyboard run used W, Space, C and E and recorded zero falls, zero measured penetration and a shortest camera distance of 2.05 m. A separate two-finger test at 844 × 390 collected the seed, activated both seals and reached the sixth lantern. The silent film uses fixed-clock samples on Mesa llvmpipe.
+
+### The Royal Garden • The seven lanterns
+
+[The view from the gate](../evidence/berry/tr-garland.jpg) · [First landing](../evidence/berry/tr-court1.jpg) · [Gold and slate](../evidence/berry/tr-run3.jpg) · [Lantern seven](../evidence/berry/tr-lantern7.jpg) · [The song door](../evidence/berry/r05-bend.jpg) · [Descent film](../evidence/berry/terraces.mp4)
+
+Walk into the blossom trees below the gate. Four flights through the terraced beds drop just over 18 m to the lake. Each new height has a pair of seed lights. Follow the red banners and gems. Jump onto the Strawbites or pass them along the sides. The light at the foot of the stair is the original checkpoint at 45,600. Beyond it is the healing chest among the roses.
+
+The curved stair originally compressed the steps on the inside of the bend. Several faces were steep enough to push back like a wall. Each flight now projects onto a straight line between its two landings. The tread edges and the analytic walking surface use the same grade. A regression samples 924 positions across all four flights, then walks down and back up with the capsule in contact with the real game geometry.
+
+The controller film follows a 256-gem three-seed run. It is a silent 20 fps capture on a fixed clock, made before the inner edges were regraded. The minimum camera distance was 3.76 m. A two-finger run from a sixth-lantern save reached the seventh with 14 new gems and no falls. Testing a second route revealed an extra gem picked up on reload. Continue now begins just off the line of gems. The dedicated reload test waits on the spot and checks inventory and clearance.

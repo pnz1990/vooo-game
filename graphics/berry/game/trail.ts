@@ -169,6 +169,12 @@ export class Trail {
           r.coins+=gold
           r.speak('Treasure! '+gold+' gems tucked away in the chest.')
        }
+       if(o.id==='rest'){
+          const j=r.journal
+          j.hearts=Math.min(j.maxHearts,j.hearts+1)
+          r.cue('heart',o.at)
+          r.speak(j.hearts===j.maxHearts?'Every heart is full!':'One heart back for the last gate!')
+       }
        if(o.id==='melodica')r.speak('Bramble’s blue melodica! Play a few notes.',5.18,'melodica')
        if(o.id==='shield')r.speak('Bramble’s Acorn Shield! Face a pod and hold the shield up.',5.55,'shield')
     }

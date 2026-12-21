@@ -12,6 +12,7 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import {switchbacks} from '../stage/terraces'
 import {mill} from '../stage/mill'
 import {uplands} from '../stage/uplands'
 import {shore} from '../stage/shore'
@@ -30,7 +31,7 @@ import { Sparks } from './sparks'
 import { Pods } from '../actors/pod'
 import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
 import {echoTablet,singingVines} from './echoStone'
-import {gardenDoor,seal} from './seals'
+import {gardenDoor,musicDoor,seal} from './seals'
 import {flowerWind,windSeal} from './air'
 import { poppy } from './poppy'
 import { Bites } from '../actors/fruit'
@@ -116,12 +117,14 @@ export class Garden {
    const falls=shore(u,meadows)
    const hills=uplands(u,meadows)
    const sails=mill(u)
-   g.visibility.register(falls,hills)
+   const stair=switchbacks(u,meadows)
+   g.visibility.register(falls,hills,stair)
+   cliffs.add(stair)
    cliffs.add(hills,sails.group)
    cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)
    g.shades.register(cliffs,STILL)
-   g.solids.cliffs(g.terraces,new T.Box3(new V(-24,-1,-166),new V(111,48,6)))
+   g.solids.cliffs(g.terraces,new T.Box3(new V(-29,-1,-166),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
    this.rotor=sails.rotor
    sails.group.add(this.rotor)
@@ -148,7 +151,7 @@ export class Garden {
       if(o.angle!==undefined)prop.rotation.y=o.angle
       prop.position.copy(o.at)
       this.root.add(prop)
-      if(o.id==='garden')g.solids.add(prop,m=>m.name==='Garden masonry')
+      if(o.id==='garden'||o.id==='songGate')g.solids.add(prop,m=>m.name==='Garden masonry')
       this.props.set(o,prop)
    }
    this.wind=flowerWind(u,run,this.root)
@@ -164,7 +167,7 @@ export class Garden {
        case 'chest':return chest(u)
        case 'brazier':return brazier(u)
        case 'web':return web(u)
-       case 'gate':return o.id==='garden'?gardenDoor(u,this.run):portcullis(u)
+       case 'gate':return o.id==='garden'?gardenDoor(u,this.run):o.id==='songGate'?musicDoor(u):portcullis(u)
        case 'switch':return o.id==='moon'||o.id==='sun'?seal(u,o.id):pressurePlate(u)
        case 'updraft':return o.returnOf?windSeal(u):poppy(u,o.id==='wind3')
        case 'brambles':return singingVines(u)
@@ -222,6 +225,10 @@ export class Garden {
       }
       if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
       if(o.kind==='switch'&&prop.userData.wake)prop.userData.wake(t,eye,open?age:0)
+      if(o.id==='songGate'){
+         prop.userData.move(t,open?smooth(.064,1.128,age):0)
+         continue
+      }
       if(o.id==='garden'){
          prop.userData.move(t,open?smooth(.099,.869,run.t-run.trail.gateTime):0)
          continue

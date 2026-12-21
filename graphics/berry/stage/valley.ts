@@ -1,5 +1,6 @@
 import { fbm, mix, smooth } from '../../src/math'
 import { pathAt, useLandscape, type Landscape } from '../../src/world/land'
+import {royal,royalPath,royalClear} from './royal'
 import {windy,windClear,windPaint} from './highlands'
 import {fallsClear,fallsGround,fallsPaint} from './cascade'
 import {groveFloor,woodClear,woodPaint} from './canopy'
@@ -11,7 +12,7 @@ import { areas, closest } from '../game/route'
 // The southern bluff is shared with the look development scene. The
 // meadow climb is graded across the trail so it cannot be skirted on foot.
 function grade(x:number,n:number,h:number){
- if(n>43||n<0)return windy(x,n,fallsGround(x,n,groveFloor(x,n,strawberry(x,n,hollow(x,n,h)))))
+ if(n>43||n<0)return royal(x,n,windy(x,n,fallsGround(x,n,groveFloor(x,n,strawberry(x,n,hollow(x,n,h))))))
  const t=pathAt(n)
  const side=x-t.x
  const bank=smooth(5.8,11.1,side)*smooth(3,18,n)*smooth(43,36.2,n)
@@ -30,14 +31,14 @@ export function trace(x:number,n:number){
 const valley:Landscape={
  sculpt:grade,
  woodland:orchard(),
- paint:(x,n,band)=>windPaint(x,n,fallsPaint(x,n,woodPaint(x,n,fieldPaint(x,n,n>39&&n<72?hillPaint(x,n,band):band)))),
+ paint:(x,n,band)=>royalPath(x,n,windPaint(x,n,fallsPaint(x,n,woodPaint(x,n,fieldPaint(x,n,n>39&&n<72?hillPaint(x,n,band):band))))),
  open:(x,n)=>{
    if(n<41){
      if(n<3)return false
      const path=pathAt(n)
      return Math.abs(x-path.x)<path.half+1.16||Math.hypot(x-17.5,n-30)<4.94
    }
-   if(fieldClear(x,n)||woodClear(x,n)||fallsClear(x,n)||windClear(x,n))return true
+   if(fieldClear(x,n)||woodClear(x,n)||fallsClear(x,n)||windClear(x,n)||royalClear(x,n))return true
    if(n<69.44)return Math.abs(x-hillRoad(n))<3.68||Math.abs(x-cavern(n))<3.83
    return trace(x,n)<3.01
  },

@@ -3,7 +3,7 @@ import type {Run,Aim} from './run'
 import {divide,dell,cleft,cut1,starShelf} from '../stage/highlands'
 import {place} from './places'
 
-export const atWind=(p:V)=>p.x<46.282&&p.z< -118.15
+export const atWind=(p:V)=>p.x<46.282&&p.z< -118.15&&(p.x>1.14||p.z< -131.95)
 export const cloudTop=(p:V)=>p.y>starShelf.y-.68&&p.z< -149.74&&p.x<3.5&&p.x> -6.46
 export const windPath=(s:number)=>{const p=divide.at(s);return place(p.x,-p.z)}
 const breaks=[cut1,cleft]

@@ -122,7 +122,7 @@ export class Display{
          <div class="stamp">Lantern ${number[available-1]} · Berry Island</div>
          <h2>${area.name}</h2><p class="goldtext">Lantern lit</p>
          <div class="loot">${icon.gem} ${run.coins} / ${gems} ${icon.seed} ${run.seeds} / 3</div>
-         <p>${el('warning').hidden?'Your journey is saved here.':'Your lantern is lit for this visit.'}<br>The trail to ${areas[available]?.name} opens in the next release.</p>
+         <p>${el('warning').hidden?'Your journey is saved here.':'Your lantern is lit for this visit.'}<br>Jan waits beyond the song gate in the finale.</p>
          <div class="buttons">${button('back','Keep exploring','gold')}${button('map','Map')}</div>
         </section>`
      }

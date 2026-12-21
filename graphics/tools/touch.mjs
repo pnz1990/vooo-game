@@ -52,6 +52,23 @@ await withViewer(async page=>{
       await page.evaluate(()=>island.draw())
       await page.screenshot({path:out+'/touch-'+name+'.png'})
    }
+   if(lamp===6){
+      await step(107)
+      await shot('steps')
+      await jump()
+      await step(129)
+      await shot('ribbon')
+      await step(74)
+      await jump()
+      await step(126)
+      await send('touchEnd')
+      const end=await step(91)
+      await shot('seventh')
+      console.log('Garden by touch',width,height,end)
+      assert.equal(end.lantern,7)
+      assert.equal(end.falls,0)
+      return
+   }
    if(lamp===5){
       await step(89)
       await jump()

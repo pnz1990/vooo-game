@@ -6,11 +6,12 @@ import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
 import {flight} from './flight'
+import {court,songGate} from '../stage/royal'
 import {divide,dell,lilyRock,starShelf,gardenGate} from '../stage/highlands'
 import {strand,crestRoad,lilyCap,sill,crownFlower,lip,crossN} from '../stage/cascade'
 import { gradeIsland } from '../stage/valley'
 
-export const available = 6
+export const available = 7
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
@@ -66,6 +67,7 @@ export class Directory {
     this.canopy()
     this.waterfall()
     this.highlands()
+    this.royal()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -276,6 +278,23 @@ export class Directory {
     this.item('moonRoad2','gem',low(5.273))
     for(let k=0;k<3;k++)this.item('door'+k,'gem',rim(65.664+k*1.019))
     this.put('light6','lantern',rim(69.135,1.074),'The Royal Garden')
+  }
+  royal(){
+    this.area=6
+    const stair=(s:number,d=0)=>toGround(court(s,d),ground)
+    this.put('steps','sign',stair(3.317,-1.338),'Four terraces to Jan’s garden. The flowers are waiting for his song.').angle=-.841
+    for(const [j,start] of [2.306,8.493,15.575].entries()){
+       for(let i=0;i<3;i++)this.item('tier'+j+'-'+i,'gem',stair(start+1.569*i))
+    }
+    for(let i=0;i<16;i++)this.item('parade'+i,'gem',stair(22.149+1.137*i))
+    for(const [i,s] of [9.179,24.114,33.462,38.68].entries()){
+       const side=i%2?1:-1
+       this.foe('rose'+i,stair(s-.738,.416*side),stair(s+.664,-.44*side),1.181+.08*i)
+    }
+    this.put('light7','lantern',stair(30.921,1.291),'The Royal Garden')
+    this.put('rest','chest',stair(35.836,-1.333),'Healing heart').angle=-.673
+    this.put('janSign','sign',stair(40.341,1.447),'When Jan leaps, move away from the ring. When he bows, jump onto his leaves!').angle=-.19
+    this.put('songGate','gate',place(songGate.x,songGate.n),'The song gate will open in the finale.')
   }
   meadow(){
     this.area=0

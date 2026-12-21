@@ -13,6 +13,7 @@ import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
 import { Journal } from '../berry/game/journal'
+import {court,avenue,tiers,songGate} from '../berry/stage/royal'
 import {divide,dell} from '../berry/stage/highlands'
 import {strand,crestRoad,crossN,sill} from '../berry/stage/cascade'
 import {limbs,woodland} from '../berry/stage/canopy'
@@ -475,6 +476,66 @@ it('retraces the wind gap and short jump without losing the sixth lantern',()=>{
 it('does not award uncollected gems simply for continuing at the garden',()=>{
    const {r,j,wait}=journey(6,[...afterFalls,'wind4','wind5','moon','sun','garden'])
    wait(1.1)
+   expect(r.coins).toBe(0)
+   expect(j.inventory.size).toBe(0)
+})
+
+const afterSeals=[...afterFalls,'wind4','wind5','moon','sun','garden']
+it('descends all four terraces, lights the last lantern and climbs back to the two seals',()=>{
+   const {h,r,j,book,walk,wait,reload}=journey(6,afterSeals)
+   for(const s of [1.63,3.61,5.821,7.893,10.04,12.37,14.56,17.212,19.418,21.791,23.568,26.589,28.771,30.943,32.31,34.35]){
+      walk(court(s))
+   }
+   wait(.22)
+   expect(j.checkpoint).toBe('light7')
+   expect(j.hearts).toBe(3)
+   expect(r.coins).toBeGreaterThanOrEqual(12)
+   expect(reload().journal.completed).toBe(7)
+   expect(book.items.filter(a=>a.area===6&&a.kind==='gem')).toHaveLength(25)
+   expect(book.foes.filter(a=>a.area===6)).toHaveLength(4)
+   for(const s of [31.07,29.34,27.77,26.35,24.27,22.71,20.48,18.176,15.764,13.45,11.1,9.31,7.481,5.163,2.817,.34])walk(court(s))
+   wait(.31)
+   expect(r.falls).toBe(0)
+   expect(h.p.y).toBeCloseTo(23.55,1)
+   expect(reload().journal.completed).toBe(7)
+})
+it('keeps the treads and landings clear even alongside the parapets',()=>{
+   for(const s of tiers){
+      for(let i=0;i<=32;i++)for(const side of [-1,-.68,-.33,0,.33,.68,1]){
+         const p=avenue.at(s+i*.135,side)
+         p.y=ground(p.x,p.z)
+         expect(floor.contact!.penetration(p),[s,i,side].join('/')).toBeLessThan(.005)
+         expect(floor.surface(p.x,p.z,p.y+.936)).toBeCloseTo(p.y,3)
+      }
+   }
+})
+it('opens the healing chest once and keeps the song gate solid against a double jump',()=>{
+   const {h,r,j,walk,wait,next,reload}=journey(7,afterSeals)
+   for(const s of [32.31,34.35])walk(court(s))
+   wait(.24)
+   j.hearts=1
+   walk('rest',[],1.384)
+   wait(.36)
+   expect(r.near?.id).toBe('rest')
+   next({interact:true})
+   wait(.3)
+   next({interact:true})
+   expect(j.flags.has('rest')).toBe(true)
+   expect(j.hearts).toBe(2)
+   for(const s of [35.79,37.555,39.53,41.5])walk(court(s))
+   wait(.59)
+   for(let i=0;i<240;i++){
+      next({north:-1,jump:i===41||i===72,hold:true})
+      expect(-h.p.z).toBeGreaterThan(songGate.n+.27)
+   }
+   expect(reload().journal.flags.has('rest')).toBe(true)
+})
+
+it('does not award a gem on a fresh load by the seventh lantern',()=>{
+   const {r,h,j,wait}=journey(7,afterSeals)
+   wait(2.67)
+   expect(h.grounded).toBe(true)
+   expect(r.floor.contact!.penetration(h.p)).toBeLessThan(.005)
    expect(r.coins).toBe(0)
    expect(j.inventory.size).toBe(0)
 })

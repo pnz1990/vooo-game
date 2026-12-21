@@ -1,6 +1,6 @@
 import {withViewer,out} from './browser.mjs'
 import assert from 'node:assert/strict'
-import {hollow,fields,canopy,falls,fallsKeys,highlands,highlandsKeys} from './pilot.mjs'
+import {hollow,fields,canopy,falls,fallsKeys,highlands,highlandsKeys,garden,gardenKeys} from './pilot.mjs'
 process.env.ISLAND='1'
 process.env.PARAMS='&ui&persist'
 
@@ -107,4 +107,7 @@ await withViewer(async page=>{
  if(process.env.THROUGH==='5')return
  const sixth=await (process.env.KEYS?highlandsKeys:highlands)(page,shot,!!process.env.MOON)
  await restore(sixth,6,'sixth-start')
+ if(process.env.THROUGH==='6')return
+ const seventh=await (process.env.KEYS?gardenKeys:garden)(page,shot)
+ await restore(seventh,7,'seventh-start')
 })

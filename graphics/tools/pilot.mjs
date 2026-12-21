@@ -513,3 +513,56 @@ export async function highlandsKeys(page,shot){
    assert.ok(min>1.63&&depth<.005)
    return end
 }
+
+export async function garden(page,shot){
+   const {wait,go,report,film}=await pilot(page,shot,'garden')
+   try{
+      const start=await wait(.533,{view:-2.797,pitch:.203},'rose')
+      assert.equal(start.lantern,6)
+      const route=[
+         [-8.999,131.363,'garland'],[-9.751,129.550,'plaza'],[-11.109,127.807,'stairs'],
+         [-12.569,126.340,'court1'],[-13.925,124.687,'pink'],[-14.942,122.595,'run2'],
+         [-15.353,120.454,'court2'],[-14.865,117.862,'low'],[-13.8,115.943,'run3'],
+         [-12.132,114.259,'court3'],[-10.727,113.173,'firelight'],[-8.177,111.554,'run4'],
+         [-6.262,110.508,'lastStep'],[-4.294,109.591,'lantern7']
+      ]
+      for(const [i,[x,n,name]] of route.entries()){
+         const [nx,nn]=route[i+1]??[-2.4,108.7]
+         await go([x,n],{view:Math.atan2(nx-x,nn-n),pitch:i===0?.329:i<12?.652:.41},name)
+      }
+      const end=await wait(1.672,{view:2.147,pitch:.081},'seventh')
+      console.log('The Royal Garden',end,report())
+      assert.equal(end.lantern,7)
+      assert.ok(end.coins>=start.coins+10)
+      assert.equal(end.hearts,3)
+      return end
+   }finally{await film.close()}
+}
+
+export async function gardenKeys(page,shot){
+   await page.keyboard.down('w')
+   const state=await page.evaluate(()=>{
+      const {run,lens}=island,h=run.hero
+      let min=99,depth=0
+      for(let i=0;i<630;i++){
+         const jump=h.grounded&&run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.976)
+         if(jump)dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
+         stage.update(1/60,false)
+         if(jump)dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))
+         min=Math.min(min,lens.distance)
+         depth=Math.max(depth,run.floor.contact.penetration(h.p))
+         if(run.journal.completed===7)break
+      }
+      return {min,depth,p:h.p.toArray(),falls:run.falls,lantern:run.journal.completed}
+   })
+   await page.keyboard.up('w')
+   assert.equal(state.lantern,7,JSON.stringify(state))
+   assert.ok(state.depth<.005&&state.min>2.137&&state.falls===0,JSON.stringify(state))
+   const end=await page.evaluate(()=>{
+      for(let i=0;i<87;i++)stage.update(1/60,false)
+      return {flags:[...island.run.journal.flags],coins:island.run.coins}
+   })
+   await shot('keys-seventh')
+   console.log('The four terraces by keyboard',state,end)
+   return end
+}

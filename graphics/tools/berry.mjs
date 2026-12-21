@@ -31,7 +31,8 @@ await withViewer(async page=>{
         at.set(x,y??run.floor.surface(x,-n),-n)
      }
      if(o.marker)at.copy(run.book.get(o.marker).at)
-     if(o.flags)o.flags.forEach(f=>run.journal.flags.add(f))
+     if(o.flags)o.flags.forEach(f=>{journal.flags.add(f);trail.opened.set(f,-8)})
+     trail.gateTime=journal.flags.has('garden')?-8:Infinity
      if(o.lamp!==undefined)run.journal.completed=o.lamp
      lens.radius=o.radius??4.51
      game.locate(at,o.yaw??1.22,o.pitch??.232)

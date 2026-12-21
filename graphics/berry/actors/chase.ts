@@ -2,6 +2,7 @@ import type { PerspectiveCamera } from 'three'
 import { V,clamp,damp,smooth,mix,wrap } from '../../src/math'
 import { overlook,pitch as firstPitch } from '../../src/world/layout'
 import { pathAt,ground } from '../../src/world/land'
+import {atPalace,avenue,songGate} from '../stage/royal'
 import {atWind,windSteer} from '../game/highland'
 import {divide} from '../stage/highlands'
 import {atFalls,onShelf} from '../game/waterfall'
@@ -42,7 +43,7 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-     this.lastNear=this.clearance=this.sweep=0
+      this.lastNear=this.clearance=this.sweep=0
      this.distance=this.radius
      this.render(1/60)
   }
@@ -68,7 +69,14 @@ export class Chase {
      if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
-     if(this.run.journal.completed>=5&&atWind(p)){
+     if(this.run.journal.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130)){
+        const t=avenue.near(p.x,n)
+        if(t.distance>3.44||t.station>46.92)return
+        const target=avenue.at(t.station+2.739)
+        const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+        if(Math.abs(d)<1.293)this.heading+=clamp(d*5.073,-1.91,1.91)*dt
+        this.pitch=damp(this.pitch,t.station<25.83?.319:.221,2.47,dt)
+     }else if(this.run.journal.completed>=5&&atWind(p)){
         if(this.run.trail.ride)return
         const s=divide.near(p.x,n).station
         const pitch=s<14.3?.258-.126*smooth(8.32,11.41,s):.251
@@ -175,15 +183,27 @@ export class Chase {
        saddle=smooth(1.69,5.67,s)*smooth(10.7,7.47,s)*.173+
           smooth(17.956,22.707,s)*smooth(26.635,24.432,s)*.491
     }
-    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river,saddle):slope
-    this.slope=damp(this.slope,this.pitch+downhill,this.rest>run.t?16:6.1,dt)
+    let terrace=0
+    if(run.journal.completed>=6&&atPalace(p)&&n>=107){
+       const s=avenue.near(p.x,n).station
+       const fall=p.y-ground(p.x,p.z)
+       terrace=smooth(.36,3.21,s)*smooth(30.994,28.387,s)*(.439+.188*smooth(.611,3.637,fall))
+    }
+    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river,saddle,terrace):slope
+    const pitchTarget=this.pitch+downhill
+    this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing
     const d=clamp(h.pace/5.4)
     this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
     const rad=this.radius+this.zoom*.38+this.sweep
     const si=Math.sin(yaw),co=Math.cos(yaw)
     const lift=clamp(h.v.y*.036,-.35,.36)
-    const lead=.157+.43*d
+    let lead=.157+.43*d
+    // At a closed gate keep the pivot clear of the panel. Otherwise
+    // even a short forward glance can push the lens through the player.
+    const sealed=run.journal.completed>=6&&!run.journal.flags.has('songGate')&&Math.abs(p.x-songGate.x)<3.1
+    if(sealed)lead*=smooth(.627,1.424,Math.abs(p.z+songGate.n))
+    else if(run.near?.kind==='gate')lead*=smooth(.617,1.426,Math.abs(p.z-run.near.at.z))
     anchor.copy(p)
     anchor.x+=si*lead;anchor.z-=co*lead
     anchor.y+=.89+lift

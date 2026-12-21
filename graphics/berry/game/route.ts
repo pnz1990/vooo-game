@@ -50,7 +50,7 @@ export const areas:Section[]=[
  },
  {
    name:titles[6],mark:[1.3,88.8],label:[-16,72],
-   route:[[-8.8,133],[-13.5,126],[-12.5,118],[-4.7,111.3],[-1.1,103.4],[1.3,88.8]],
+   route:[[-8.8,133],[-11.22,127.67],[-15.14,121.97],[-15.3,119.64],[-12.14,114.27],[-3.02,109],[.72,105.59],[1.3,98],[1.3,88.8],[1.3,79]],
    branches:[],
    blurb:'Play the song at the final seal and help Jan remember why he grew so tall.'
  }
