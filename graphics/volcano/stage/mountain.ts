@@ -204,6 +204,8 @@ export const halls:Hollow={
 }
 
 export const crack={x:-11.4,n:148.2,level:17.1}
+// Two metres into the last tunnel, square across it.
+export const crucible={x:-14.38,n:138.24}
 export const mine=new Warren('The Obsidian Mine',[
    {a:[25.6,127.2],b:[16,137],r:2.35,y:[21.1,19.4],top:4.4},
    {a:[16,137],b:[9.5,141.4],r:2.25,y:[19.4,18],top:4.3},

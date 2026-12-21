@@ -79,7 +79,7 @@ export function slopes(c:Climber){
    c.go(-17,38).go(-12,36.9).go(-3,34.8).go(8,36).go(17,38.2,.9).ride()
    c.go(20.5,43.4,.3).leap(18.6,45.2).leap(14.9,46.6)
    c.go(at('east').x,-at('east').z,.5)
-   c.go(13,45,3).go(8,37.5,.8,20).go(3,40).go(3,46.4)
+   c.go(13,45,3).go(8,37.5,.8,20).go(3,40).go(3.4,48)
 }
 export function halls(c:Climber){
    const {run}=c,at=(id:string)=>run.book.get(id).at

@@ -43,3 +43,12 @@ OUT=/tmp/shots node tools/volcano-page.mjs              # title, talk, play, map
 OUT=/tmp/shots node tools/volcano.mjs 'run1@{"pos":[3.4,12.6]}'
 npx vite --config vite.volcano.ts                       # play it on http://127.0.0.1:5196
 ```
+
+## Gates and which way things face
+
+Every prop is modelled looking towards +z, which is south. `put()` takes `faces`, the point its visitor
+comes from, and works out the angle. Don't write an angle by hand.
+
+A running double jump covers about 7 m and rises 2.49 m, so a gate only counts if there is rock on both
+sides and over it. `checks/gates.spec.ts` charges every closed gate, and the burning moat, from every spot
+in front of it. It also checks that each chest, sign and gate shows its front to whoever comes up the road.

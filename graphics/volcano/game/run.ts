@@ -72,7 +72,7 @@ export class Run{
       this.jan=new Trio(this)
       floor.ring=()=>this.jan.inside?{x:0,n:100,r:8.6}:undefined
       const rope=ropes[limit-1]
-      if(rope)floor.closed=rope.past
+      floor.closed=(x,n)=>Math.max(rope?rope.past(x,n):-1,this.jan.past(x,n))
       this.resume()
    }
    get book():Directory{return this.floor.book}

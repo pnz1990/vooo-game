@@ -50,6 +50,8 @@ export class Trail{
          if(journal.flags.has(s.def.plate))s.set(s.length)
       }
       for(const o of book.places){
+         // Whoever has lit the lantern beyond a gate must be able to go back.
+         if(o.kind==='gate'&&o.needs&&journal.completed>o.area)journal.flags.add(o.id)
          if(this.unlocked(o))this.opened.set(o.id,-8)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
@@ -146,10 +148,10 @@ export class Trail{
       const gate=r.book.places.find(g=>g.kind==='gate'&&g.needs?.includes(o.id))
       if(gate?.needs){
          const left=gate.needs.filter(id=>!r.journal.flags.has(id)).length
-         if(!left){
+         if(!left&&!this.unlocked(gate)){
             this.unlock(gate);r.cue('gate',gate.at)
             r.speak(gate.id==='smelter'?'Both seals! The Smelter Gate is rising.':'All three! The Crucible Gate is open.',5)
-         }else r.speak(gate.needs.length===2?o.text:left===1?'Two of three. One seal to go!':'One of three. Two tunnels left.',4.4)
+         }else if(left)r.speak(gate.needs.length===2?o.text:left===1?'Two of three. One seal to go!':'One of three. Two tunnels left.',4.4)
       }else r.speak(o.text,4.6)
       if(o.id==='valve1')this.guide=r.book.get('steam2').at
       if(o.id==='bellows')this.guide=r.book.get('flue').at

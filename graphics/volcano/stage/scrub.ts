@@ -6,7 +6,7 @@ import {blade} from '../../src/art/petals'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {charred,crystal} from '../render/props'
-import {beyond,crack,floorOfCrater,indoors,lava,lake,mine,relief,trodden,burrow} from './mountain'
+import {beyond,crack,crucible,floorOfCrater,indoors,lava,lake,mine,relief,trodden,burrow} from './mountain'
 
 const sway=/*glsl*/`
    float gust=sin(P.x*1.4+P.z*.8-t*2.3)+.5*sin(P.z*3.1+t*3.7);
@@ -117,7 +117,7 @@ export function crags(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
          const cx=room.a[0]+(room.b[0]-room.a[0])*f,cn=room.a[1]+(room.b[1]-room.a[1])*f
          const a=l<.1?TAU*i/count+.3:Math.atan2(room.b[1]-room.a[1],room.b[0]-room.a[0])+side*Math.PI/2
          const x=cx+Math.cos(a)*(room.r-.22),n=cn+Math.sin(a)*(room.r-.22)
-         if(mine.depth(x,n)<-.75||Math.abs(x-crack.x)<3.1&&n>144||Math.hypot(x+17.4,n-136.8)<1.4)continue
+         if(mine.depth(x,n)<-.75||Math.abs(x-crack.x)<3.1&&n>144||Math.hypot(x-crucible.x,n-crucible.n)<3.2)continue
          cluster(x,n,mine.floor(x,n),r(.55,1.05)*(room.r>5?1.35:1))
       }
    }

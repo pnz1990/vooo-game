@@ -111,7 +111,7 @@ export function groove(u:Fields,from:V,to:V){
    return b.mesh(celPaint(u),'Worn groove')
 }
 export function smelterGate(u:Fields,o:Place){
-   const wide=o.id==='smelter'?2.45:2.25
+   const wide=2.6
    const root=portcullis(u,wide,3.9)
    const lamps=new T.Group()
    const lights=(o.needs??[]).map((_,i,all)=>{
@@ -152,7 +152,8 @@ export function emberGate(u:Fields){
    panel(cap,new V(0,4.05,0),4.7,.62,.86,.2,.07,0x5a4249,8)
    sigil(cap,new V(0,4.05,.46),.34,honey)
    root.add(cap.mesh(celPaint(u),'Lintel'))
-   root.userData.move=(f:number)=>leaves.forEach((l,i)=>{l.rotation.y=(i?1:-1)*f*1.72})
+   // Away from the player, who is standing in front with a melodica.
+   root.userData.move=(f:number)=>leaves.forEach((l,i)=>{l.rotation.y=(i?-1:1)*f*1.72})
    return root
 }
 export function plate(u:Fields,o:Place){

@@ -1,33 +1,12 @@
 import {describe,expect,it} from 'vitest'
-import {Floor} from '../volcano/game/floor'
-import {Journal} from '../volcano/game/journal'
 import {Directory} from '../volcano/game/places'
-import {ropes,Run} from '../volcano/game/run'
-import * as T from 'three'
+import {ropes} from '../volcano/game/run'
 import {rng,V} from '../src/math'
-import {earth} from '../src/world/land'
-import {Solids} from '../src/world/solids'
-import {lights} from '../src/render/field'
 import {flight} from '../volcano/game/flight'
-import {Works} from '../volcano/render/works'
-import type {Forge} from '../volcano/render/forge'
 import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
 import {Climber,crater,finale,halls,mine,shoulder,slopes} from './climber'
+import {fresh} from './peak'
 
-// The same rock the player collides with: terrain walls, vaults, crags,
-// columns and props, all in the real triangle search.
-const book=new Directory(),solids=new Solids(new T.Group())
-const studio={u:lights(),solids,terraces:earth(new T.MeshBasicMaterial()),scene:new T.Scene(),ash:{beat:{value:0}},
-   room:{hero:{node:new T.Group()}},visibility:{register(){}},shades:{register(){}}} as unknown as Forge
-new Works(studio,new Run(new Floor(book,solids),new Journal(),5))
-const fresh=(checkpoint?:string,completed=0,flags:string[]=[],limit=5)=>{
-   const j=new Journal()
-   if(checkpoint)j.checkpoint=checkpoint
-   j.completed=completed;flags.forEach(f=>j.flags.add(f))
-   const run=new Run(new Floor(new Directory(),solids),j,limit)
-   run.enemies.length=0
-   return run
-}
 describe('The road up Strawblaze Volcano',()=>{
    it('crosses the slopes and wakes both seals',()=>{
       const run=fresh(undefined,0,[],1);slopes(new Climber(run))

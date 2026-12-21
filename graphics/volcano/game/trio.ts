@@ -8,6 +8,8 @@ const flat=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 const toward=(a:V,b:V)=>Math.atan2(a.x-b.x,a.z-b.z)
 export const dangerRadius=1.78
 export const headHeight=.78
+// Inside this the moat burns man-high until the gate has heard the song.
+export const fence=14.3
 export interface Sprinter {p:V;yaw:number;stride:number;speed:number}
 export interface Pip {p:V;v:V;age:number;alive:boolean;back:boolean}
 
@@ -50,6 +52,16 @@ export class Trio{
    get inTune(){
       const {journal,hero,book}=this.r,gate=book.get('songGate').at
       return journal.completed>=5&&Math.abs(hero.p.y-gate.y)<2&&flat(hero.p,gate)<4.4
+   }
+   // How far past the wall of fire a point lies. A running double jump would
+   // clear the lava anywhere on the rim, and leave the gate for decoration.
+   past(x:number,n:number){return this.song?-1:fence-Math.hypot(x-ring.x,n-ring.n)}
+   private scorch(){
+      const {r}=this,h=r.hero
+      if(Math.abs(this.past(h.p.x,-h.p.z))>.03||Math.abs(h.p.y-ring.y)>4||h.immune>0)return
+      r.hurt(centre)
+      r.cue('fizzle',h.p)
+      r.trail.once('fence','Too hot and too high to jump! The gate must know how to calm it.',4.6)
    }
    // Where a runner belongs in the formation: evenly spread, then in single
    // file, then shoulder to shoulder.
@@ -248,6 +260,7 @@ export class Trio{
    }
    step(dt:number){
       const {r}=this,h=r.hero,hero=h.p
+      if(!this.song)this.scorch()
       if(r.journal.completed<5)return
       this.age+=dt
       if(this.phase==='friend'){this.friend(dt);return}

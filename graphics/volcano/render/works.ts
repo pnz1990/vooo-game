@@ -20,6 +20,7 @@ import {available} from '../game/journal'
 import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
 import {cinder} from './ash'
+import {fence} from './fence'
 import type {Forge} from './forge'
 import {Molten,molten} from './molten'
 import {afloat,boulder,columns,drum,emberGate,groove,plate,smelterGate,steam,type Afloat} from './props'
@@ -46,6 +47,7 @@ export class Works{
    readonly splash:Molten
    readonly blazes:Blazes
    readonly trio:Triplets
+   private fence:ReturnType<typeof fence>
    readonly props=new Map<Place,T.Group>()
    private drifting:Afloat[]=[]
    private stones:T.Group[]=[]
@@ -102,11 +104,12 @@ export class Works{
       this.splash=new Molten(u)
       this.blazes=new Blazes(u,run.enemies)
       this.trio=new Triplets(u,run.jan)
+      this.fence=fence(u)
       this.buckler=shield(u)
       g.room.hero.node.add(this.buckler)
       g.shades.register(this.buckler,2)
       this.root.add(this.still)
-      g.scene.add(this.root,this.treasure.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root)
+      g.scene.add(this.root,this.treasure.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root,this.fence.mesh)
       g.shades.register(this.still,STILL)
       g.shades.register(this.blazes.root,2)
       g.shades.register(this.trio.root,2)
@@ -120,7 +123,7 @@ export class Works{
          case 'gate':return o.id==='songGate'?emberGate(u):smelterGate(u,o)
          case 'tablet':return echoTablet(u,2)
          case 'home':return drum(u)
-         case 'sign':return roadside.woodSign(u,i%3)
+         case 'sign':return roadside.woodSign(u,o.mark??0)
          case 'lantern':return roadside.lantern(u)
       }
    }
@@ -132,6 +135,10 @@ export class Works{
       this.blazes.update(t,eye)
       this.trio.root.visible=run.jan.p.distanceToSquared(eye)<58*58&&run.limit===available
       if(this.trio.root.visible)this.trio.pose(t)
+      // The song lets the fire down, and the way in stands open behind it.
+      const fire=this.fence,heard=run.trail.opened.get('songGate')
+      fire.level.value=heard===undefined?1:1-smooth(.35,2.3,run.t-heard)
+      fire.mesh.visible=fire.level.value>0&&eye.distanceToSquared(this.run.jan.gift)<75*75
       // The drum gives the mountain its pulse back.
       const heat=g.ash.beat,phase=t*2%4
       heat.value=j.flags.has('home')?Math.exp(-(phase%1)*3.2)*(phase<1||phase>=1&&phase<2||phase>=3?1:.25):Math.max(0,1-(run.t-run.jan.phraseAt))
