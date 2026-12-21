@@ -32,13 +32,14 @@ let last=performance.now(),sinceSave=0
 let auto:number=islandLook.scale,skipped=56,average=.0167,samples=0
 
 function preferences(){
+  lens.mode=hud.camera
   g.state.scale=qa&&params.has('native')?1:renderScale(hud.quality,auto)
   g.state.reflection=hud.quality>=3?0:1
   if(g.state.reflection)g.lake.last=-100
   g.resize()
   audio.setMuted(hud.mute)
   if(hud.mute)air.quiet()
-  try{localStorage.setItem('vooo.berry.light',JSON.stringify([hud.quality,hud.mute]))}catch{ /* private context */ }
+  try{localStorage.setItem('vooo.berry.light',JSON.stringify([hud.quality,hud.mute,hud.camera]))}catch{ /* private context */ }
 }
 function save(){
    if(qa&&!params.has('persist'))return
@@ -133,8 +134,9 @@ function send(key:string){
       return
    }
    if(screen==='pause'){
-      if(key==='mute'||key==='quality'){
-         if(key==='mute')hud.mute=!hud.mute
+      if(key==='mute'||key==='quality'||key==='camera'){
+         if(key==='camera')hud.camera=hud.camera==='auto'?'manual':'auto'
+         else if(key==='mute')hud.mute=!hud.mute
          else hud.quality=(hud.quality+1)%4
          preferences()
          hud.preferences()
@@ -264,18 +266,20 @@ addEventListener('pagehide',()=>{
    if(hud.screen==='music')music.close()
    if(game.playing)save()
 })
+if(!qa||params.has('persist')){
+   try{
+      const [quality,mute,mode]=JSON.parse(localStorage.getItem('vooo.berry.light')??'[]')
+      if([0,1,2,3].includes(quality))hud.quality=quality
+      if(mode==='manual')hud.camera=mode
+      hud.mute=mute===true
+   }catch{ /* defaults */ }
+}
+preferences()
 if(qa){
-   preferences()
    Object.assign(window,{island:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,music,musicMeter,update,send,tick}})
    if(!params.has('ui'))game.start(false)
    else game.draw()
 }else{
-   try{
-      const [quality,mute]=JSON.parse(localStorage.getItem('vooo.berry.light')??'[]')
-      if([0,1,2,3].includes(quality))hud.quality=quality
-      hud.mute=mute===true
-   }catch{ /* defaults */ }
-   preferences()
    last=performance.now()
    requestAnimationFrame(frame)
 }

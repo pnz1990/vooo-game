@@ -7,6 +7,7 @@ import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
 import './screen.css'
 
+import type {CameraMode} from '../actors/chase'
 export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'
 export function el<T extends HTMLElement=HTMLElement>(name:string){return document.getElementById(name)! as T}
 export function put(name:string,str:string){
@@ -56,6 +57,7 @@ export class Display{
   map?:HTMLCanvasElement
   mute=false
   quality=0
+  camera:CameraMode='auto'
   private lastHeart=''
   private lastControls=''
   constructor(readonly run:Run,send:(op:string)=>void){
@@ -110,7 +112,7 @@ export class Display{
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('map','Map')}${button('restart',journal.checkpoint==='keeper'?'Back to Jan':'Last lantern')}
-         </div><div class="buttons small">${button('mute','')}${button('quality','')}${button('new','Start over')}</div>
+         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
      }
@@ -137,6 +139,7 @@ export class Display{
      if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
   }
   preferences(){
+    putByOp('camera',this.camera==='auto'?'Camera · Auto':'Camera · Manual')
     putByOp('mute',this.mute?'Sound off':'Sound on')
     putByOp('quality',['Auto · up to 1.6×','High · 1.6×','Balanced · 1×','Light · 0.75×'][this.quality])
     function putByOp(op:string,text:string){

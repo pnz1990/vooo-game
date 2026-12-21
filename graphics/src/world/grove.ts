@@ -58,7 +58,7 @@ export function grove(u:Fields,terrain:Solids){
  const species=Array.from({length:5},(_,i)=>specimen(3621+i*301,.76+i*.119))
  const batches:Tree[][]=species.map(()=>[])
  const transform=new T.Object3D()
- const note=(x:number,z:number,tall:number,flower=0,minimum=.35,placed=false)=>{
+ const note=(x:number,z:number,tall:number,flower=0,minimum=.35,placed=false,northLean=0)=>{
     if(!placed&&landform?.open(x,-z))return
     const n=new V()
     const base=terrain.top(x,z,56,n)
@@ -69,6 +69,12 @@ export function grove(u:Fields,terrain:Solids){
     transform.scale.set(spread,h,spread)
     transform.rotation.set(r(-.078,.078),r(0,TAU),r(-.095,.095),'YXZ')
     transform.updateMatrix()
+    // Bend the trunk and the crown together about the root. Preserve
+    // every spray and the north silhouette when looking from the lake.
+    if(northLean){
+       const e=transform.matrix.elements
+       for(let j=0;j<12;j+=4)e[j+2]=e[j+2]*.78-e[j+1]*northLean
+    }
     batches[Math.floor(r()*batches.length)].push({
       matrix:transform.matrix.clone(),shade:new T.Color(rose,r(.052,.887),r(.2,.85))
     })
@@ -121,7 +127,7 @@ export function grove(u:Fields,terrain:Solids){
  note(49.66,-78.98,3.47,1)
  note(50.06,-78.15,5.97,1)
  note(50.24,-79.16,6.57,1)
- if(landform?.woodland)for(const [x,n,h,flower] of landform.woodland)note(x,-n,h,flower,.29,true)
+ if(landform?.woodland)for(const [x,n,h,flower,lean] of landform.woodland)note(x,-n,h,flower,.29,true,lean)
  for(let j=0;j<species.length;j++){
    const batch=batches[j]
    const branch=new T.InstancedMesh(species[j].wood,treeMat,batch.length)

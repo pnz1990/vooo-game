@@ -32,11 +32,15 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Echo Tablet lesson | Select Listen, Show me or By heart | X, left bumper or right bumper |
 | Put the melodica away | Escape | B |
 | Map | M | View |
-| Pause, sound, quality, return to lantern | Esc or P | Menu |
+| Pause, camera, sound, quality, return to lantern | Esc or P | Menu |
 | Move through dialogue | Enter, Space, E or click | A |
 | Skip dialogue | Esc | B |
 
 On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. Each lantern refills your hearts and records where to resume in this browser under `vooo.berry.journal.v1`. Use the pause menu to start again.
+
+**Camera**
+
+Open Pause and select **Camera · Auto** or **Camera · Manual**. Auto looks into bends, estimates the landing beyond drops, follows a lift and widens for Jan’s leap. Dragging or moving the right stick takes priority. Manual remembers the angle you set through bends, fights and lifts. Both modes avoid walls and support a deliberate recenter with C. The setting stays on this device when you close the game.
 
 **Sun, wind and resolution**
 

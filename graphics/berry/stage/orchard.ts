@@ -3,12 +3,13 @@ import {fallsClear} from './cascade'
 import {woodClear} from './canopy'
 import {fieldTrack,ridgeTrack,reach} from './fields'
 
-type Seed=[x:number,north:number,height:number,blossom:number]
+type Seed=[x:number,north:number,height:number,blossom:number,northLean?:number]
 export function orchard(){
    const r=rng(44289)
    const stands:Seed[]=[
       [43.71,66.18,5.54,0],[46.72,65.31,3.48,.45],[50.28,61.23,6.3,1],[49.371,63.24,5.1,.14],
-      [49.1,75.12,5.46,1],[51.91,76.647,4.71,.05],[58.78,69.52,6.47,.21],
+      // Train this bough back over the bell, leaving a view along the high road.
+      [49.1,75.12,5.46,1,.59],[51.91,76.647,4.71,.05],[58.78,69.52,6.47,.21],
       [61.39,70.386,5.21,1],[62.89,69.7,4.15,.19],[63.81,59.23,5.13,0],[57.84,60.9,5.119,.19],
       [60.741,58.6,7.93,1],[64.812,58.12,3.88,.26],[63.33,79.26,6.12,1],
       [69.85,70.68,6.66,.09],[70.81,71.78,6.329,1],[70.31,61.65,5.94,.121],

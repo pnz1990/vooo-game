@@ -11,7 +11,7 @@ export interface Landscape {
   open:(x:number,north:number)=>boolean
   stations?:number[][]
   crosslines?:number[][]
-  woodland?:readonly [number,number,number,number][]
+  woodland?:readonly [number,number,number,number,number?][]
 }
 export let landform:Landscape|undefined
 export function useLandscape(value?:Landscape){landform=value}

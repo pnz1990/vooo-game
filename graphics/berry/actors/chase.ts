@@ -12,7 +12,14 @@ import { fieldTrack,ridgeTrack } from '../stage/fields'
 import { hillRoad,insideHill,cavern } from '../stage/hill'
 import type { Run } from '../game/run'
 
+function autoLead(pace:number,weight:number,jump:number,portrait:number){
+   return (.61*pace*weight+.213*jump)*(1-.32*portrait)
+}
+
+export type CameraMode='auto'|'manual'
+
 export class Chase {
+  mode:CameraMode='auto'
   heading=1.204
   pitch=.249
   radius=4.51
@@ -34,6 +41,11 @@ export class Chase {
   private duel=new V()
   private reach=0
   private clearance=0
+  private sidestep=0
+  private bias=0
+  private jump=0
+  private landing=0
+  private cover=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
   }
@@ -46,7 +58,7 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-     this.encounter=this.reach=0
+     this.encounter=this.reach=this.bias=this.jump=this.landing=this.sidestep=this.cover=0
      this.lastNear=this.clearance=this.sweep=0
      this.distance=this.radius
      this.render(1/60)
@@ -70,11 +82,18 @@ export class Chase {
   steer(dt:number,forward:number,side:number){
      // Gentle road assist only when pressing straight ahead. Let a glance
      // off the road and a deliberate sideways movement keep their heading.
-     if(this.run.t<this.rest||forward<.55||Math.abs(side)>.18||this.run.hero.pace<1.)return
+     if(this.mode==='manual'||this.run.t<this.rest||forward<.55||Math.abs(side)>.24||
+        this.run.hero.pace<1.||this.run.hero.guard||this.run.jan.inside||this.run.trail.ride)return
      this.focus=false
      const p=this.run.hero.p,n=-p.z
+     if(this.run.journal.completed<5){
+        // Return from a deliberate look gradually while walking, and
+        // avoid pulling a manual view off its subject while standing.
+        const vault=insideHill(p.x,n,p.y)
+        const base=vault?.13:this.run.hero.launch==='boing'&&!this.run.hero.grounded?.174:.245
+        this.pitch=damp(this.pitch,base,1.97*smooth(this.rest,this.rest+.59,this.run.t),dt)
+     }
      if(this.run.journal.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130)){
-        if(this.run.jan.inside)return
         const t=avenue.near(p.x,n)
         if(t.distance>3.44||t.station>46.92)return
         const target=avenue.at(t.station+2.739)
@@ -82,7 +101,6 @@ export class Chase {
         if(Math.abs(d)<1.293)this.heading+=clamp(d*5.073,-1.91,1.91)*dt
         this.pitch=damp(this.pitch,t.station<25.83?.319:.221,2.47,dt)
      }else if(this.run.journal.completed>=5&&atWind(p)){
-        if(this.run.trail.ride)return
         const s=divide.near(p.x,n).station
         const pitch=s<14.3?.258-.126*smooth(8.32,11.41,s):.251
         this.pitch=damp(this.pitch,pitch,2.739,dt)
@@ -93,7 +111,6 @@ export class Chase {
         const speed=bend?3.41:1.923
         if(Math.abs(d)<(bend?2.24:1.164))this.heading+=clamp(d*4.89,-speed,speed)*dt
      }else if(this.run.journal.completed>=4&&atFalls(p)){
-        if(this.run.trail.ride)return
         if(p.y<9.3&&this.run.trail.opened.has('valve')&&this.run.t-this.run.trail.opened.get('valve')!<6.11){
            this.pitch=damp(this.pitch,.18,1.69,dt)
         }
@@ -147,13 +164,18 @@ export class Chase {
         if(Math.abs(side)>(tunnel?1.94:2.66))return
         const reach=tunnel?2.34:2.92
         const target=Math.atan2(north(n+reach)-p.x,reach)
-        const d=wrap(target-this.heading)
+        const returning=tunnel&&Math.cos(this.heading)<-.42
+        const towards=returning?Math.atan2(north(n-reach)-p.x,-reach):target
+        const d=wrap(towards-this.heading)
         if(Math.abs(d)<1.02)this.heading+=clamp(d*2.77,-1.14,1.14)*dt
      }
   }
   render(dt:number){
     const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p,jan=run.jan
-    const close=jan.battling||jan.phase==='settle'
+    const auto=this.mode==='auto'
+    const aspect=clamp(lens.aspect,.41,2.6)
+    const assist=auto?smooth(this.rest,this.rest+.38,run.t):0
+    const close=auto&&(jan.battling||jan.phase==='settle')
     this.encounter=damp(this.encounter,Number(close),close?2.561:4.146,dt)
     const encounter=this.encounter
     // Ease back as Jan coils. Hold the extra headroom through his arc,
@@ -166,7 +188,7 @@ export class Chase {
     // A hands-off lift starts facing the sheet of water. Broaden the view
     // as the lake opens up and settle behind the rider before touchdown.
     // A touch on either look control hands the camera back immediately.
-    const liftView=run.trail.ride
+    const liftView=auto?run.trail.ride:undefined
     const rising=liftView&&liftView.id==='wind3'&&this.focus
     let widen=0
     if(liftView&&(liftView.id==='wind4'||liftView.id==='back4')&&this.focus){
@@ -186,43 +208,67 @@ export class Chase {
     this.bearing+=wrap(this.heading-this.bearing)*follow
     const n=-p.z
     const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
-    const behind=n<41?ground(backX,backZ):run.floor.land(backX,backZ,p.y+2.89)
+    const behind=!auto||!h.grounded?p.y:n<41?ground(backX,backZ):run.floor.land(backX,backZ,p.y+2.89)
     const hillClimb=n>=41&&this.rest<run.t+.01&&!insideHill(p.x,n,p.y)
-    const slope=h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
-    const atWater=run.journal.completed>=2&&n>55&&n<81?
+    const slope=auto&&h.grounded?clamp((behind-p.y)*.103,hillClimb?-.148:0,hillClimb?.258:.171):0
+    const atWater=auto&&run.journal.completed>=2&&n>55&&n<81?
        1-smooth(2.49,5.36,Math.min(Math.abs(p.x-54.17),Math.abs(p.x-67.49))):0
     const river=n>121&&n<130&&p.y>19?(1-smooth(2.79,5.62,Math.abs(p.x-55.624)))*.318:0
     let saddle=0
-    if(run.journal.completed>=5&&atWind(p)&&!liftView){
+    if(auto&&run.journal.completed>=5&&atWind(p)&&!liftView){
        const s=divide.near(p.x,n).station
        saddle=smooth(1.69,5.67,s)*smooth(10.7,7.47,s)*.173+
           smooth(17.956,22.707,s)*smooth(26.635,24.432,s)*.491
     }
     let terrace=0
-    if(run.journal.completed>=6&&atPalace(p)&&n>=107){
+    if(auto&&run.journal.completed>=6&&atPalace(p)&&n>=107){
        const s=avenue.near(p.x,n).station
        const fall=p.y-ground(p.x,p.z)
        terrace=smooth(.36,3.21,s)*smooth(30.994,28.387,s)*(.439+.188*smooth(.611,3.637,fall))
     }
-    const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river,saddle,terrace):slope
-    const pitchTarget=mix(this.pitch+downhill,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
+    // Estimate where the next step or jump will land. Looking down
+    // across a drop early is far gentler than reacting to its far wall.
+    const d=clamp(h.pace/5.4)
+    const vaulted=insideHill(p.x,n,p.y)
+    const following=assist*(1-encounter)*Number(!liftView&&!this.focus)
+    const airborne=following>0&&!h.grounded&&!h.stun
+    this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
+    this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
+    let pitchAhead=0
+    if(following>0&&h.pace>1.3&&!vaulted){
+       const lead=clamp((2.13+d*1.147)/h.pace,.267,.63)
+       const y=run.floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
+       pitchAhead=following*clamp((p.y-y)*.101,-.13,.31)
+       if(airborne)pitchAhead=Math.max(pitchAhead,.065+.128*smooth(3.1,-3.1,h.v.y))
+    }
+    this.landing=damp(this.landing,pitchAhead,5.781,dt)
+    const hazards=Math.max((p.y>5.9?.204:.391)*atWater,river,saddle,terrace)
+    const downhill=mix(slope,Math.max(slope,hazards),assist)
+    const surface=downhill<=0&&this.landing<0?Math.min(this.landing,downhill):Math.max(this.landing,downhill)
+    const pitchTarget=mix(this.pitch+surface,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
     this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing
-    const d=clamp(h.pace/5.4)
-    this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
+    this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace):0,4,dt)
     const separation=Math.min(14.4,Math.hypot(p.x-jan.p.x,p.z-jan.p.z))
-    const rad=this.radius+this.zoom*.38+this.sweep+encounter*(2.349+.479*separation+1.743*reach)
-    const si=Math.sin(yaw),co=Math.cos(yaw)
+    let si=Math.sin(yaw),co=Math.cos(yaw)
+    // Fit an oncoming Jan even on narrow screens. Project the duel on
+    // the horizontal camera axis rather than zooming for a depth change.
+    const width=Math.abs((jan.p.x-p.x)*co+(jan.p.z-p.z)*si)
+    const portrait=smooth(1.15,.495,aspect)
+    const fight=2.349+.479*separation+1.743*reach+portrait*Math.max(0,width*1.068-1.3)
+    const rad=this.radius+this.zoom*.38+this.sweep+encounter*fight+.639*this.jump-.387*this.cover
+    const lateral=(co*h.v.x+si*h.v.z)*.179
+    this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following*(1-.66*this.cover),6.98,dt)
     const lift=clamp(h.v.y*.036,-.35,.36)
-    let lead=.157+.43*d
+    let lead=.157+autoLead(d,following,this.jump,portrait)
     // At a closed gate keep the pivot clear of the panel. Otherwise
     // even a short forward glance can push the lens through the player.
     const sealed=run.journal.completed>=6&&!run.journal.flags.has('songGate')&&Math.abs(p.x-songGate.x)<3.1
     if(sealed)lead*=smooth(.627,1.424,Math.abs(p.z+songGate.n))
     else if(run.near?.kind==='gate')lead*=smooth(.617,1.426,Math.abs(p.z-run.near.at.z))
     anchor.copy(p)
-    anchor.x+=si*lead;anchor.z-=co*lead
-    anchor.y+=.89+lift
+    anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
+    anchor.y+=.89+lift-.079*this.cover
     // Keep the telegraph and the jumper in frame without rotating the
     // control axes behind the player during a dodge.
     if(encounter>.001){
@@ -249,7 +295,8 @@ export class Chase {
        const edge=run.floor.rock.hit(core,leadVector,span+.152)
        if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
     }
-    const probe=(pitch:number)=>{
+    const probe=(pitch:number,offset=0)=>{
+       si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
        arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
        return run.floor.cameraDistance(aim,arm)
     }
@@ -257,26 +304,40 @@ export class Chase {
     // character. A cave roof and a tall wall still stop it immediately.
     const raw=probe(this.slope)
     let liftBy=0
-    if(raw<rad-.074&&this.slope<.948){
-       let best=raw
+    let orbit=0,best=raw
+    if(raw<rad-.074&&this.slope<.948&&(auto||raw<1.14)){
        for(const rise of [.138,.279,.47,.657]){
-          if(this.slope+rise>1.24)break
+          if(this.slope+rise>1.24||(!auto&&rise>.28))break
           const reach=probe(this.slope+rise)
           if(reach>best+.091){best=reach;liftBy=rise}
           if(reach>rad-.061)break
        }
     }
+    // If raising the boom still leaves the lens against Vooo, lean
+    // round the obstruction. Keep one shoulder until the opening clears.
+    if(following>.1&&best<2.18&&rad>2.89){
+       const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
+       for(const angle of [.233,-.233,.479,-.479]){
+          const side=angle*sign
+          const available=probe(this.slope+liftBy,side)
+          if(available>best+.24+(side*this.sidestep<0?.36:0)){
+             best=available
+             orbit=side
+          }
+          if(best>rad-.085)break
+       }
+    }
+    this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
     this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
     if(raw<1.14&&liftBy>.01)this.clearance=liftBy
     const pitch=Math.min(1.237,this.slope+this.clearance)
-    const cap=this.clearance<.0001&&raw>=rad-.074?raw:probe(pitch)
+    const cap=this.clearance<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
     if(cap<rad-.041)this.lastNear=run.t
     const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
-    const aspect=clamp(lens.aspect,.46,2.6)
-    let field=clamp(49+encounter*(4.796+6.44*reach)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
-    lens.rotation.set(-pitch,-yaw,0,'YXZ')
+    let field=clamp(49+this.jump*1.86+encounter*(4.796+6.44*reach+5*portrait)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt/.981)
        const a=smooth(0,1,this.pan)

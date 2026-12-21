@@ -84,7 +84,7 @@ export class Island {
     for(let k=0;k<steps;k++){
        run.step(orders)
        if(run.trail.guide){
-          this.lens.point(run.trail.guide)
+          if(this.lens.mode==='auto')this.lens.point(run.trail.guide)
           this.pip.show(run.trail.guide)
           run.trail.guide=undefined
        }
