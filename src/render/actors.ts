@@ -13,7 +13,7 @@ import { PUFFER } from '../sim/enemies/sea';
 import { STONE } from '../sim/temple';
 import { jellyPulse } from '../sim/enemies/deep';
 import { paintMelodicaHeld } from './art/music-art';
-import { paintBarrel, paintBomb, paintBubble, paintGlow, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword, paintValve, paintValvePipe } from './art/props';
+import { paintBarrel, paintBomb, paintBubble, paintGlow, paintReticle, paintSwoosh, paintHen, paintHenWing, paintItem, paintMissile, paintPeel, paintPeelFlap, paintShadow, paintThornSword, paintValve, paintValvePipe } from './art/props';
 import { spongeValves } from '../sim/bosses/sponge';
 import { FLOOF } from '../sim/bosses/floofalot';
 import { HEN } from '../sim/hen';
@@ -1429,25 +1429,6 @@ function paintShockwave(): HTMLCanvasElement {
   return canvas;
 }
 
-function paintReticle(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(128, 64);
-  ctx.translate(64, 32);
-  ctx.scale(1, 0.42);
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = 'rgba(255,60,40,0.95)';
-  ctx.beginPath();
-  ctx.arc(0, 0, 54, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.arc(0, 0, 26, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,60,40,0.25)';
-  ctx.beginPath();
-  ctx.arc(0, 0, 54, 0, Math.PI * 2);
-  ctx.fill();
-  return canvas;
-}
 
 class ProjectileView {
   readonly root = new THREE.Group();
@@ -1830,20 +1811,6 @@ export class ActorsView {
 }
 
 
-/** The Thorn Sword's swoosh: a bright crescent, fading toward its tail. */
-function paintSwoosh(): HTMLCanvasElement {
-  return paintWorld(70, 70, (ctx) => {
-    for (let i = 0; i < 14; i++) {
-      const a0 = -1.3 + i * 0.16;
-      ctx.beginPath();
-      ctx.arc(20, 35, 30, a0, a0 + 0.18);
-      ctx.lineWidth = 3 + i * 0.75;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(220,255,190,${0.05 + i * 0.05})`;
-      ctx.stroke();
-    }
-  });
-}
 
 /** The round hen: dozing on her perch, or held up over Vooo's head, flapping hard. */
 class HenView {

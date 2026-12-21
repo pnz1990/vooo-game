@@ -967,83 +967,204 @@ export function paintBomb(lit: boolean): HTMLCanvasElement {
   }, FINISH.pickup);
 }
 
-/** Particle atlas: 8 cells of 64 px (soft dot, star, spark, petal, leaf, ring, square, cloud puff). */
+/** Particle atlas: 8 cells of 96 px (soft dot, star, spark, petal, leaf, ring, square, cloud puff).
+ *  White, tinted when drawn: the greys are shading (the tint multiplies them), lit from the upper left. */
 export const PARTICLE_CELLS = { dot: 0, star: 1, spark: 2, petal: 3, leaf: 4, ring: 5, square: 6, puff: 7 } as const;
 export function paintParticleAtlas(): HTMLCanvasElement {
-  const cell = 64;
+  const cell = 96;
   const { canvas, ctx } = makeCanvas(cell * 8, cell);
-  const c = (i: number) => i * cell + cell / 2;
+  // (drawn in a 64-unit cell, scaled up: the shapes keep their old proportions at more resolution)
+  ctx.scale(cell / 64, cell / 64);
+  const c = (i: number) => i * 64 + 32;
+  const halo = (x: number, r: number, a: number) => {
+    ctx.fillStyle = radial(ctx, x, 32, 0, r, [
+      [0, `rgba(255,255,255,${a})`],
+      [0.5, `rgba(255,255,255,${a * 0.3})`],
+      [1, 'rgba(255,255,255,0)'],
+    ]);
+    ctx.fillRect(x - 32, 0, 64, 64);
+  };
   // soft dot
   ctx.fillStyle = radial(ctx, c(0), 32, 0, 30, [
     [0, 'rgba(255,255,255,1)'],
-    [0.4, 'rgba(255,255,255,0.8)'],
+    [0.35, 'rgba(255,255,255,0.8)'],
+    [0.7, 'rgba(255,255,255,0.25)'],
     [1, 'rgba(255,255,255,0)'],
   ]);
-  ctx.fillRect(0, 0, cell, cell);
-  // star
-  starPath(ctx, c(1), 32, 28, 0.42);
+  ctx.fillRect(0, 0, 64, 64);
+  // star: a halo, then a plump star with softened points, pale grey toward its tips, a white heart
+  halo(c(1), 31, 0.35);
+  starPath(ctx, c(1), 32, 25, 0.44);
+  ctx.fillStyle = radial(ctx, c(1) - 3, 29, 0, 26, [
+    [0, '#ffffff'],
+    [0.5, '#f4f4f4'],
+    [1, '#c8c8c8'],
+  ]);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#d4d4d4';
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(c(1) - 3, 27, 5, 3.5, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  // spark: a twinkle, long thin rays crossed by a short diagonal pair, over a halo
+  halo(c(2), 30, 0.45);
+  starPath(ctx, c(2), 32, 30, 0.12, 4, 0);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
-  // spark (4 point)
-  starPath(ctx, c(2), 32, 30, 0.18, 4, 0);
-  ctx.fill();
-  // petal
   ctx.save();
-  ctx.translate(c(3), 32);
-  ctx.beginPath();
-  ctx.moveTo(0, -24);
-  ctx.bezierCurveTo(18, -14, 14, 16, 0, 24);
-  ctx.bezierCurveTo(-14, 16, -18, -14, 0, -24);
+  ctx.translate(c(2), 32);
+  ctx.rotate(Math.PI / 4);
+  starPath(ctx, 0, 0, 13, 0.2, 4, 0);
+  ctx.fillStyle = '#e8e8e8';
   ctx.fill();
   ctx.restore();
-  // leaf
+  // petal: a cherry petal, notched at its tip, cupped (a shaded crease down its middle) and
+  // deeper toward the base where it was attached
+  ctx.save();
+  ctx.translate(c(3), 32);
+  const petal = new Path2D();
+  petal.moveTo(0, 25);
+  petal.bezierCurveTo(-20, 12, -19, -16, -7, -23);
+  petal.quadraticCurveTo(-2, -24, 0, -17);
+  petal.quadraticCurveTo(2, -24, 7, -23);
+  petal.bezierCurveTo(19, -16, 20, 12, 0, 25);
+  ctx.fillStyle = linear(ctx, 0, 25, 0, -24, [
+    [0, '#c4c4c4'],
+    [0.45, '#f2f2f2'],
+    [1, '#ffffff'],
+  ]);
+  ctx.fill(petal);
+  ctx.save();
+  ctx.clip(petal);
+  ctx.fillStyle = 'rgba(150,150,150,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(6, 4, 9, 22, 0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(150,150,150,0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 22);
+  ctx.quadraticCurveTo(-1, 2, 0, -14);
+  ctx.stroke();
+  ctx.restore();
+  // leaf: two halves either side of the midrib (lit on the left, in shade on the right), veins and
+  // a short stalk
   ctx.save();
   ctx.translate(c(4), 32);
   ctx.rotate(0.6);
+  const half = (side: number) => {
+    const p = new Path2D();
+    p.moveTo(0, -26);
+    p.quadraticCurveTo(18 * side, -2, 0, 24);
+    p.closePath();
+    return p;
+  };
+  ctx.fillStyle = '#ffffff';
+  ctx.fill(half(-1));
+  ctx.fillStyle = '#bcbcbc';
+  ctx.fill(half(1));
+  ctx.strokeStyle = '#a4a4a4';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(0, -26);
-  ctx.quadraticCurveTo(18, 0, 0, 26);
-  ctx.quadraticCurveTo(-18, 0, 0, -26);
-  ctx.fill();
+  ctx.moveTo(0, 29);
+  ctx.lineTo(0, -24);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  for (let k = 0; k < 4; k++) {
+    const y = 14 - k * 9;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.quadraticCurveTo(-5, y - 4, -9 + k, y - 9);
+    ctx.moveTo(0, y);
+    ctx.quadraticCurveTo(5, y - 4, 9 - k, y - 9);
+    ctx.stroke();
+  }
   ctx.restore();
-  // ring
+  // ring: a crisp band with a soft glow either side
   ctx.beginPath();
   ctx.arc(c(5), 32, 24, 0, Math.PI * 2);
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.stroke();
+  ctx.lineWidth = 5;
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
-  // square (confetti)
-  ctx.fillRect(c(6) - 14, 32 - 9, 28, 18);
-  // puff
-  ctx.fillStyle = radial(ctx, c(7), 32, 4, 30, [
-    [0, 'rgba(255,255,255,0.95)'],
-    [0.7, 'rgba(255,255,255,0.75)'],
-    [1, 'rgba(255,255,255,0)'],
-  ]);
+  // square (confetti): a slip of paper folded once, one half in shade
+  ctx.save();
+  ctx.translate(c(6), 32);
+  ctx.rotate(0.12);
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(c(7), 32, 30, 0, Math.PI * 2);
+  ctx.moveTo(-14, -9);
+  ctx.lineTo(3, -9);
+  ctx.lineTo(-1, 9);
+  ctx.lineTo(-14, 9);
+  ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = '#c0c0c0';
+  ctx.beginPath();
+  ctx.moveTo(3, -9);
+  ctx.lineTo(14, -7);
+  ctx.lineTo(13, 9);
+  ctx.lineTo(-1, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // puff: a soft cauliflower of lobes, lit on its upper left and grey where it turns away below
+  ctx.save();
+  for (const [dx, dy, r] of [
+    [0, 4, 21],
+    [-11, -2, 15],
+    [9, -6, 16],
+    [-2, -13, 13],
+    [14, 6, 12],
+    [-15, 9, 11],
+  ]) {
+    ctx.fillStyle = radial(ctx, c(7) + dx, 32 + dy, 0, r + 6, [
+      [0, 'rgba(255,255,255,0.95)'],
+      [0.62, 'rgba(255,255,255,0.85)'],
+      [1, 'rgba(255,255,255,0)'],
+    ]);
+    ctx.beginPath();
+    ctx.arc(c(7) + dx, 32 + dy, r + 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = linear(ctx, c(7) - 18, 12, c(7) + 14, 54, [
+    [0, '#ffffff'],
+    [0.5, '#ececec'],
+    [1, '#a8a8b0'],
+  ]);
+  ctx.fillRect(c(7) - 32, 0, 64, 64);
+  ctx.restore();
   return canvas;
 }
 
-/** Soft radial glow for lights. */
+/** Soft radial glow for lights: a smooth, nearly exponential falloff (no visible rings). */
 export function paintGlow(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(128, 128);
-  ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.fillStyle = radial(ctx, 128, 128, 0, 128, [
     [0, 'rgba(255,255,255,1)'],
+    [0.1, 'rgba(255,255,255,0.8)'],
     [0.25, 'rgba(255,255,255,0.55)'],
-    [0.6, 'rgba(255,255,255,0.15)'],
+    [0.42, 'rgba(255,255,255,0.3)'],
+    [0.62, 'rgba(255,255,255,0.14)'],
+    [0.82, 'rgba(255,255,255,0.045)'],
     [1, 'rgba(255,255,255,0)'],
   ]);
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(0, 0, 256, 256);
   return canvas;
 }
 
 /** Blob shadow: soft ellipse, 128 x 32 px. */
 export function paintShadow(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(128, 32);
+  const { canvas, ctx } = makeCanvas(256, 64);
   ctx.save();
-  ctx.scale(1, 0.25);
+  ctx.scale(2, 0.5);
   ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [
     // a dense contact core right under the feet, then a soft falloff: grounds the figure
     [0, 'rgba(24,12,36,0.85)'],
@@ -1066,10 +1187,21 @@ export function paintText(text: string, color: string, size = 28): HTMLCanvasEle
   ctx.font = font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = size * 0.22;
-  ctx.strokeStyle = OUTLINE;
+  // a soft drop shadow, an edge inked in a deep shade of the text's own colour (never black), and
+  // the face lit from above: pale at the top, full colour below
+  const ink = mix(color, '#24102a', 0.72);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.24;
+  ctx.strokeStyle = 'rgba(20,8,24,0.35)';
+  ctx.strokeText(text, w / 2 + size * 0.04, size * 0.8 + size * 0.08);
+  ctx.strokeStyle = ink;
   ctx.strokeText(text, w / 2, size * 0.8);
-  ctx.fillStyle = color;
+  ctx.fillStyle = linear(ctx, 0, size * 0.8 - size * 0.45, 0, size * 0.8 + size * 0.4, [
+    [0, mix(color, '#ffffff', 0.55)],
+    [0.45, mix(color, '#ffffff', 0.15)],
+    [0.55, color],
+    [1, mix(color, ink, 0.25)],
+  ]);
   ctx.fillText(text, w / 2, size * 0.8);
   return canvas;
 }
@@ -2518,4 +2650,118 @@ export function paintBarrelChute(): HTMLCanvasElement {
     ctx.stroke();
     gloss(ctx, 20, 50, 8, 3, -0.2, 0.35);
   }, FINISH.prop);
+}
+
+export function paintReticle(): HTMLCanvasElement {
+  // a target painted on the ground where the shot will land, seen in perspective: a soft warm pool,
+  // an outer ring broken into four arcs, four chevrons pointing in and a small inner ring, each
+  // stroke inked in deep red under a bright core (no black edge)
+  const { canvas, ctx } = makeCanvas(256, 128);
+  ctx.translate(128, 64);
+  ctx.scale(2, 0.84);
+  const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 56);
+  pool.addColorStop(0, 'rgba(255,90,50,0.3)');
+  pool.addColorStop(0.7, 'rgba(255,70,40,0.16)');
+  pool.addColorStop(1, 'rgba(255,60,40,0)');
+  ctx.fillStyle = pool;
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = 'round';
+  const inked = (draw: () => void, w: number) => {
+    ctx.lineWidth = w + 3;
+    ctx.strokeStyle = 'rgba(120,16,20,0.9)';
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = '#ff5a3c';
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+    ctx.lineWidth = w * 0.35;
+    ctx.strokeStyle = 'rgba(255,214,180,0.9)';
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  };
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI / 4;
+    inked(() => ctx.arc(0, 0, 48, a - 0.5, a + 0.5), 5);
+    const ca = (k * Math.PI) / 2;
+    const cx = Math.cos(ca);
+    const cy = Math.sin(ca);
+    inked(() => {
+      ctx.moveTo(cx * 56 - cy * 7, cy * 56 + cx * 7);
+      ctx.lineTo(cx * 44, cy * 44);
+      ctx.lineTo(cx * 56 + cy * 7, cy * 56 - cx * 7);
+    }, 4);
+  }
+  inked(() => ctx.arc(0, 0, 20, 0, Math.PI * 2), 4);
+  ctx.fillStyle = 'rgba(255,220,190,0.9)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+  return canvas;
+}
+
+/** The Thorn Sword's swoosh: a smear of light shaped like a crescent blade, thick and bright at its
+ *  leading edge, thinning and fading along its tail, with a white-hot rim and a few speed lines. */
+export function paintSwoosh(): HTMLCanvasElement {
+  return paintWorld(70, 70, (ctx) => {
+    const cx = 20;
+    const cy = 35;
+    const a0 = -1.3;
+    const a1 = 0.95;
+    // the crescent: the outer arc at full radius, the inner one swelling toward the leading end
+    const N = 40;
+    const inner = (t: number) => 31 - (1.5 + 13 * t * t);
+    const path = new Path2D();
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const a = a0 + (a1 - a0) * t;
+      const r = 31;
+      if (i === 0) path.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      else path.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    for (let i = N; i >= 0; i--) {
+      const t = i / N;
+      const a = a0 + (a1 - a0) * t;
+      const r = inner(t);
+      path.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    path.closePath();
+    // (a gradient along the sweep: the tail transparent, the head at full strength)
+    const tail = [cx + Math.cos(a0) * 31, cy + Math.sin(a0) * 31];
+    const head = [cx + Math.cos(a1) * 31, cy + Math.sin(a1) * 31];
+    ctx.fillStyle = linear(ctx, tail[0], tail[1], head[0], head[1], [
+      [0, 'rgba(150,230,120,0)'],
+      [0.45, 'rgba(170,240,140,0.45)'],
+      [1, 'rgba(220,255,190,0.95)'],
+    ]);
+    ctx.fill(path);
+    // the white-hot rim along the cutting edge
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const t = i / 12;
+      const a = a0 + (a1 - a0) * t;
+      ctx.strokeStyle = `rgba(255,255,240,${0.08 + 0.8 * t * t})`;
+      ctx.lineWidth = 0.8 + 2.2 * t;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30, a, a + (a1 - a0) / 12 + 0.02);
+      ctx.stroke();
+    }
+    // speed lines trailing inside the sweep
+    for (const [r, s0, s1, al] of [
+      [24, 0.35, 0.8, 0.35],
+      [20, 0.55, 0.9, 0.25],
+      [27, 0.15, 0.55, 0.2],
+    ]) {
+      ctx.strokeStyle = `rgba(230,255,210,${al})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, a0 + (a1 - a0) * s0, a0 + (a1 - a0) * s1);
+      ctx.stroke();
+    }
+  });
 }
