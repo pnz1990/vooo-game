@@ -2100,24 +2100,95 @@ function leviathan(ctx: Ctx, x: number, y: number, len: number, color: string): 
   glow(ctx, x - len * 0.38, y - h * 0.1, len * 0.03, '#5af8ff', 0.5);
 }
 
-/** A tube worm colony: pale stalks with glowing plumes. */
+/** A tube worm colony: ringed chalky tubes, lit down their left side, each crowned with a dark collar
+ *  and a feathery plume that glows. */
 function tubeWorms(ctx: Ctx, x: number, ground: number, size: number, rng: () => number, color: string): void {
   const n = 4 + Math.floor(rng() * 4);
-  for (let i = 0; i < n; i++) {
-    const tx = x + (rng() - 0.5) * size;
-    const th = size * (0.6 + rng() * 0.9);
-    const lean = (rng() - 0.5) * size * 0.3;
-    ctx.strokeStyle = '#8a94b8';
-    ctx.lineWidth = Math.max(2, size * 0.07);
-    ctx.lineCap = 'round';
+  const worms = [];
+  for (let i = 0; i < n; i++) worms.push({ tx: x + (rng() - 0.5) * size, th: size * (0.6 + rng() * 0.9), lean: (rng() - 0.5) * size * 0.3, ph: rng() });
+  // (the tallest stand at the back)
+  worms.sort((a, b) => b.th - a.th);
+  for (const { tx, th, lean, ph } of worms) {
+    const at = (t: number) => {
+      // the quadratic curve from the root to the mouth, and its unit normal
+      const mx = tx + lean * 0.3;
+      const my = ground - th * 0.6;
+      const ex = tx + lean;
+      const ey = ground - th;
+      const px = (1 - t) * (1 - t) * tx + 2 * (1 - t) * t * mx + t * t * ex;
+      const py = (1 - t) * (1 - t) * ground + 2 * (1 - t) * t * my + t * t * ey;
+      const dx = 2 * (1 - t) * (mx - tx) + 2 * t * (ex - mx);
+      const dy = 2 * (1 - t) * (my - ground) + 2 * t * (ey - my);
+      const l = Math.hypot(dx, dy) || 1;
+      return { px, py, nx: -dy / l, ny: dx / l };
+    };
+    const r0 = Math.max(1.4, size * 0.042);
+    const width = (t: number) => r0 * (1.15 - 0.3 * t);
+    const tube = new Path2D();
+    const N = 14;
+    for (let k = 0; k <= N; k++) {
+      const { px, py, nx, ny } = at(k / N);
+      const r = width(k / N);
+      if (k === 0) tube.moveTo(px + nx * r, py + ny * r);
+      else tube.lineTo(px + nx * r, py + ny * r);
+    }
+    for (let k = N; k >= 0; k--) {
+      const { px, py, nx, ny } = at(k / N);
+      const r = width(k / N);
+      tube.lineTo(px - nx * r, py - ny * r);
+    }
+    tube.closePath();
+    ctx.fillStyle = '#4a5078';
+    ctx.fill(tube);
+    ctx.save();
+    ctx.clip(tube);
+    // the lit flank (the normal points right of the upward tangent, so the lit side is -n)
+    ctx.strokeStyle = '#9aa4cc';
+    ctx.lineWidth = r0 * 0.9;
     ctx.beginPath();
-    ctx.moveTo(tx, ground);
-    ctx.quadraticCurveTo(tx + lean * 0.3, ground - th * 0.6, tx + lean, ground - th);
+    for (let k = 0; k <= N; k++) {
+      const { px, py, nx, ny } = at(k / N);
+      const r = width(k / N) * 0.55;
+      if (k === 0) ctx.moveTo(px - nx * r, py - ny * r);
+      else ctx.lineTo(px - nx * r, py - ny * r);
+    }
     ctx.stroke();
-    glow(ctx, tx + lean, ground - th, size * 0.22, color, 0.55);
-    ctx.fillStyle = mix(color, '#ffffff', 0.35);
+    // growth rings across the tube
+    ctx.strokeStyle = 'rgba(30,30,60,0.45)';
+    ctx.lineWidth = Math.max(0.6, r0 * 0.25);
+    const rings = Math.max(3, Math.round(th / (r0 * 2.6)));
+    for (let k = 1; k < rings; k++) {
+      const { px, py, nx, ny } = at((k + ph * 0.5) / rings);
+      ctx.beginPath();
+      ctx.moveTo(px - nx * r0 * 1.3, py - ny * r0 * 1.3);
+      ctx.lineTo(px + nx * r0 * 1.3, py + ny * r0 * 1.3);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const top = at(1);
+    glow(ctx, top.px, top.py - size * 0.05, size * 0.24, color, 0.5);
+    // the plume: a fan of feathery filaments opening from the mouth, pale at their tips
+    const fl = size * (0.12 + ph * 0.06);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 7; k++) {
+      const a = -Math.PI / 2 + ((k - 3) / 3) * 0.95 + (ph - 0.5) * 0.3;
+      const ex = top.px + Math.cos(a) * fl;
+      const ey = top.py + Math.sin(a) * fl;
+      ctx.strokeStyle = mix(color, '#1a2040', 0.25);
+      ctx.lineWidth = Math.max(1, r0 * 0.75);
+      ctx.beginPath();
+      ctx.moveTo(top.px, top.py);
+      ctx.quadraticCurveTo(top.px + Math.cos(a) * fl * 0.5 - Math.sin(a) * fl * 0.15, top.py + Math.sin(a) * fl * 0.5, ex, ey);
+      ctx.stroke();
+      ctx.fillStyle = mix(color, '#ffffff', 0.45);
+      ctx.beginPath();
+      ctx.arc(ex, ey, Math.max(0.8, r0 * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // the dark collar the plume springs from
+    ctx.fillStyle = '#262a48';
     ctx.beginPath();
-    ctx.ellipse(tx + lean, ground - th - size * 0.04, size * 0.07, size * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(top.px, top.py, r0 * 1.05, r0 * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -2220,12 +2291,21 @@ export function deepLayers(): LayerArt[] {
           wrap(w, u * w, 200, (xx) => vent(ctx, xx, f(xx) + 10, vh, makeRng(Math.round(u * 977)), rock));
         }
         for (let i = 0; i < 12; i++) {
-          const x = rng() * w;
+          // (each colony's tubes are kept clear of the wrap column, only their soft glow crosses it:
+          // a near-vertical tube edge on the seam reads as a cut however exactly the copies line up)
+          const u = rng();
           const seed = 960 + i;
           const size = 70 + rng() * 60;
+          const x = size * 0.8 + u * (w - size * 1.6);
           wrap(w, x, size * 1.5, (xx) => tubeWorms(ctx, xx, f(xx) + 8, size, makeRng(seed), DEEP.glow[seed % 3]));
         }
-        for (let i = 0; i < 4; i++) jelly(ctx, rng() * w, h * (0.1 + rng() * 0.3), 22 + rng() * 12, DEEP.glow[(i + 1) % 3], rng);
+        // (wrapped like everything else: a jelly's glow near an edge would otherwise be cut at the seam)
+        for (let i = 0; i < 4; i++) {
+          const jx = rng() * w;
+          const jy = h * (0.1 + rng() * 0.3);
+          const jr = 22 + rng() * 12;
+          wrap(w, jx, jr * 3, (xx) => jelly(ctx, xx, jy, jr, DEEP.glow[(i + 1) % 3], makeRng(975 + i)));
+        }
       },
     },
     // 3: the silt close to the path, with glowing anemones
@@ -2294,48 +2374,90 @@ function isle(ctx: Ctx, x: number, top: number, w: number, rng: () => number, P:
   for (let i = left.length - 1; i >= 0; i--) p.lineTo(left[i].x, left[i].y);
   p.closePath();
   paintShape(ctx, p, { top: P.lit, bottom: P.base, y0: top, y1: top + depth, x0: x - w, x1: x + w, tex, texAlpha: 0.3, rim: P.rim, rimWidth: 3, rimAlpha: 0.6 });
+  // faceted flanks: the chunk is broken into planes fanning down to its tip, each toned by the way
+  // it faces (lit on the left, in cool shade on the right, darker still on the underside planes)
   ctx.save();
   ctx.clip(p);
-  // the shaded right half, the lit left face
-  ctx.fillStyle = mix(P.dark, '#6a5a8a', 0.25);
-  ctx.globalAlpha = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(x + w * 0.08, top + 6);
-  ctx.lineTo(x + w, top);
-  ctx.lineTo(x + w, top + depth * 1.2);
-  ctx.lineTo(tip.x, tip.y);
-  ctx.closePath();
-  ctx.fill();
-  // block seams: ledges across, and cracks down
-  ctx.globalAlpha = 0.45;
-  ctx.strokeStyle = P.dark;
-  ctx.lineWidth = Math.max(1, w * 0.008);
-  for (let i = 1; i < steps; i++) {
-    const y = top + depth * (i / steps) + (rng() - 0.5) * 6;
+  const shadeCol = mix(P.dark, '#6a5a8a', 0.25);
+  const n = 5;
+  const topPts: { x: number; y: number }[] = [];
+  const midPts: { x: number; y: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const tx = x - w / 2 - 6 + (i / n) * (w + 12);
+    topPts.push({ x: tx, y: top - 10 });
+    midPts.push({ x: tx + (tip.x - tx) * 0.42 + (rng() - 0.5) * w * 0.06, y: top + depth * (0.48 + (rng() - 0.5) * 0.14) });
+  }
+  const facet = (pts: { x: number; y: number }[], col: string, alpha: number) => {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(x - w / 2, y);
-    ctx.lineTo(x + w / 2, y + (rng() - 0.5) * 8);
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
+    ctx.closePath();
+    ctx.fill();
+  };
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    const upper = [topPts[i], topPts[i + 1], midPts[i + 1], midPts[i]];
+    if (u < 0.45) facet(upper, P.lit, (0.45 - u) * 1.1);
+    else facet(upper, shadeCol, (u - 0.45) * 1.05);
+    facet([midPts[i], midPts[i + 1], { x: tip.x, y: tip.y + 4 }], shadeCol, 0.28 + 0.45 * u);
+  }
+  // the edges between planes: lit where a plane turns toward the light, dark where it turns away
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, w * 0.007);
+  for (let i = 1; i < n; i++) {
+    const lit = i / n < 0.5;
+    ctx.globalAlpha = lit ? 0.4 : 0.3;
+    ctx.strokeStyle = lit ? P.rim : P.dark;
+    ctx.beginPath();
+    ctx.moveTo(topPts[i].x, top + 4);
+    ctx.lineTo(midPts[i].x, midPts[i].y);
+    ctx.lineTo(tip.x, tip.y);
     ctx.stroke();
   }
-  for (let i = 0; i < 5; i++) {
+  ctx.globalAlpha = 0.3;
+  ctx.strokeStyle = P.dark;
+  ctx.beginPath();
+  ctx.moveTo(midPts[0].x, midPts[0].y);
+  for (const q of midPts.slice(1)) ctx.lineTo(q.x, q.y);
+  ctx.stroke();
+  // strata: short broken bands of bedding across the upper planes, each with a lit lip beneath
+  for (let i = 1; i < 4; i++) {
+    const y = top + depth * (i / 8) + (rng() - 0.5) * 4;
+    for (let k = 0; k < 3; k++) {
+      const x0 = x - w * 0.48 + rng() * w * 0.6;
+      const x1 = x0 + w * (0.12 + rng() * 0.2);
+      const dy = (rng() - 0.5) * 4;
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = P.dark;
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.quadraticCurveTo((x0 + x1) / 2, y + dy + 1.5, x1, y + dy);
+      ctx.stroke();
+      if (x0 < x) {
+        ctx.globalAlpha = 0.4;
+        ctx.strokeStyle = P.rim;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 2, y + 2);
+        ctx.quadraticCurveTo((x0 + x1) / 2, y + dy + 3.5, Math.min(x1, x) - 2, y + dy + 2);
+        ctx.stroke();
+      }
+    }
+  }
+  // a few cracks running down from the rim
+  ctx.globalAlpha = 0.4;
+  ctx.strokeStyle = P.dark;
+  for (let i = 0; i < 4; i++) {
     const cx = x + (rng() - 0.5) * w * 0.7;
-    let cy = top + 8 + rng() * depth * 0.3;
+    let cy = top + 8 + rng() * depth * 0.2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     for (let k = 0; k < 3; k++) {
-      cy += depth * 0.12;
+      cy += depth * 0.1;
       ctx.lineTo(cx + (rng() - 0.5) * w * 0.06, cy);
     }
-    ctx.stroke();
-  }
-  // light catching each ledge's lip
-  ctx.globalAlpha = 0.5;
-  ctx.strokeStyle = P.rim;
-  for (let i = 1; i < steps; i++) {
-    const y = top + depth * (i / steps) + 2;
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2, y);
-    ctx.lineTo(x - w * 0.05, y + 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -2366,6 +2488,27 @@ function isle(ctx: Ctx, x: number, top: number, w: number, rng: () => number, P:
   g.lineTo(x - w / 2 + 6, top + 12);
   g.closePath();
   paintShape(ctx, g, { top: G.lit, bottom: G.base, y0: top - w * 0.05, y1: top + 12, x0: x - w, x1: x + w, rim: G.rim, rimWidth: 2, rimAlpha: 0.8 });
+  // the turf rolls over the rim in a fringe of rounded tongues, darker where they curl under
+  const tongues = Math.round(w / 14);
+  for (let i = 0; i < tongues; i++) {
+    const tx = x - w / 2 + 8 + ((i + 0.2 + rng() * 0.6) / tongues) * (w - 16);
+    const tw = 3 + rng() * 3;
+    const tl = 4 + rng() * 7;
+    ctx.fillStyle = G.dark;
+    ctx.beginPath();
+    ctx.moveTo(tx - tw, top + 9);
+    ctx.quadraticCurveTo(tx - tw, top + 10 + tl, tx, top + 10 + tl);
+    ctx.quadraticCurveTo(tx + tw, top + 10 + tl, tx + tw, top + 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = G.base;
+    ctx.beginPath();
+    ctx.moveTo(tx - tw, top + 8);
+    ctx.quadraticCurveTo(tx - tw, top + 8 + tl * 0.8, tx - tw * 0.2, top + 8 + tl * 0.8);
+    ctx.quadraticCurveTo(tx + tw * 0.4, top + 8 + tl * 0.6, tx + tw * 0.5, top + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 /** A small, soft landmark from one of the worlds Vooo crossed, standing on an island top. */
@@ -2422,14 +2565,31 @@ function memento(ctx: Ctx, kind: number, x: number, ground: number, s: number, r
       ctx.beginPath();
       ctx.ellipse(x - 1 * s, peak + 2 * s, 14 * s, 3 * s, 0, 0, Math.PI * 2);
       ctx.fill();
-      // grey smoke, widening as it rises
-      for (let i = 0; i < 5; i++) {
-        const r = (10 + i * 6) * s;
-        ctx.fillStyle = i % 2 ? '#9a9098' : '#b4aab0';
-        ctx.globalAlpha = 0.75 - i * 0.1;
+      // grey smoke billowing up and leaning away on the wind: overlapping lobes, each a shadowed
+      // body with a lit crown on its upper left, thinning as it climbs
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8;
+        const r = (8 + u * 22) * s;
+        const px = x + (u * u * 46 - 4 + Math.sin(i * 1.7) * 4) * s;
+        const py = peak - (8 + u * 92) * s;
+        ctx.globalAlpha = 0.85 - u * 0.55;
+        ctx.fillStyle = '#857a86';
         ctx.beginPath();
-        ctx.arc(x + (i * 8 - 4) * s, peak - (12 + i * 20) * s, r, 0, Math.PI * 2);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#b8aeb6';
+        ctx.beginPath();
+        ctx.arc(px - r * 0.18, py - r * 0.2, r * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e4dade';
+        ctx.beginPath();
+        ctx.arc(px - r * 0.34, py - r * 0.36, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
       break;

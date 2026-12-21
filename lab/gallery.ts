@@ -18,7 +18,8 @@ import { paintForeground } from '../src/render/art/foreground';
 import * as TP from '../src/render/art/terrain-painted';
 import * as T from '../src/render/art/terrain';
 import { PX } from '../src/render/paint';
-import { finish, FINISH } from '../src/render/art/finish';
+import { finish, finishLayer, FINISH } from '../src/render/art/finish';
+import { LOOKS } from '../src/render/look';
 
 const params = new URLSearchParams(location.search);
 const group = params.get('g') ?? 'hero';
@@ -248,7 +249,7 @@ function themed(kind: string, id: string): Item[] {
     for (const k of new Set(decorKinds(t))) for (let i = 0; i < 2; i++) out.push([`${k} #${i}`, paintDecor(t, k, 7 + i * 101 + k.length * 7).canvas]);
     return out;
   }
-  if (kind === 'layers') return buildLayers(t).map((l, i): Item => [`layer ${i} p${l.parallax}`, l.canvas]);
+  if (kind === 'layers') return buildLayers(t).map((l, i): Item => [`layer ${i} p${l.parallax}`, finishLayer(l.canvas, l.canvas.width / l.w, LOOKS[t.id].rim, l.cover ? 0 : 0.5 * LOOKS[t.id].rimStrength)]);
   if (kind === 'fg') {
     const fg = paintForeground(t.id as never, 5) as unknown;
     const list = Array.isArray(fg) ? (fg as { canvas: HTMLCanvasElement }[]) : [fg as { canvas: HTMLCanvasElement }];

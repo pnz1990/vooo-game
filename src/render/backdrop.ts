@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Theme } from './themes';
 import { buildLayers, type LayerArt } from './art/backgrounds';
+import { finishLayer } from './art/finish';
 import { canvasTexture, Sprite2D } from './sprite';
 import type { ParticleSystem } from './particles';
 import { LOOKS, type Look } from './look';
@@ -212,7 +213,12 @@ export class Backdrop {
 
     const look = (this.look = LOOKS[t.id]);
     const arts = buildLayers(t);
+    // (one band of mist, painted once and shared by every layer)
+    let mistTex: THREE.CanvasTexture | undefined;
     arts.forEach((art, i) => {
+      // the studio finish, baked once: an edge of light where each silhouette meets the sky (a cave
+      // layer is rock top to bottom, with no sky to catch it against) and a paper grain
+      finishLayer(art.canvas, art.canvas.width / art.w, look.rim, art.cover ? 0 : 0.5 * look.rimStrength);
       const tex = canvasTexture(art.canvas, true);
       // depth 1 = farthest layer, 0 = nearest
       const depth = arts.length > 1 ? 1 - i / (arts.length - 1) : 0;
@@ -241,7 +247,7 @@ export class Backdrop {
       this.layers.push({ art, mesh, tex });
       // a band of mist pooling at the base of every layer but the nearest
       if (look.mist > 0 && i < arts.length - 1) {
-        const mistTex = canvasTexture(paintMist());
+        mistTex ??= canvasTexture(paintMist());
         for (let k = 0; k < 4; k++) {
           const w = 900 + k * 160;
           const s = new Sprite2D(mistTex, w, 120 + depth * 60, { color: new THREE.Color(look.mistColor), opacity: look.mist * (0.6 + 0.4 * depth) });

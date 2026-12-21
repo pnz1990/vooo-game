@@ -67,3 +67,11 @@ is the middle of three runs (3603 ms outlier, 790, 1096).
 
 Decor finish and denser small decor: load within about 150 ms of the section 8 table (L1 1062, L5 1600,
 L9 1278); draws, triangles, textures and frame time unchanged; CPU p95 stays far under the 12 ms budget.
+
+## After section 10 (backdrops)
+
+The backdrop finish (edge light and paper grain) is baked once per layer with canvas compositing at
+half resolution, so it adds nothing to a frame; a shader version was tried first and dropped because it
+cost a texture read per backdrop pixel. Load: L1 1076, L3 1237, L5 1603 (a first run read 1832, the
+repeat 1603), L9 753, L10 515 ms; draws (55-76), textures and frame time unchanged; CPU p95 at most
+2.7 ms against the 12 ms budget.

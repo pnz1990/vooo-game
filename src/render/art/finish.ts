@@ -379,3 +379,77 @@ export const FINISH = {
 export function sprite(w: number, h: number, draw: (ctx: Ctx, w: number, h: number) => void, fin: FinishOpts, unit = SPX): HTMLCanvasElement {
   return finish(paintWorld(w, h, draw, unit), { ...fin, unit });
 }
+
+
+/**
+ * The studio finish for a backdrop layer that tiles horizontally, baked once at load with canvas
+ * compositing (no per-pixel script, and nothing added to the cost of a frame): a soft edge of light
+ * along every silhouette's upper-left side, where it meets the sky, and a fine paper grain over the
+ * paint. `ppu` is the layer's pixels per world unit. Everything wraps at the left and right edges.
+ */
+export function finishLayer(cv: HTMLCanvasElement, ppu: number, rimColor: string, rimAlpha: number, grainAmt = 0.06): HTMLCanvasElement {
+  const W = cv.width;
+  const H = cv.height;
+  if (W < 16 || H < 16) return cv;
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  if (rimAlpha > 0) {
+    // (worked at half resolution: a quarter of the cost, and the edge comes out soft, as light does)
+    const w = Math.ceil(W / 2);
+    const h = Math.ceil(H / 2);
+    const edge = document.createElement('canvas');
+    edge.width = w;
+    edge.height = h;
+    const e = edge.getContext('2d', { willReadFrequently: true })!;
+    e.drawImage(cv, 0, 0, w, h);
+    e.globalCompositeOperation = 'source-in';
+    e.fillStyle = rimColor;
+    e.fillRect(0, 0, w, h);
+    // the silhouette minus itself moved away from the light leaves a band on its lit side
+    e.globalCompositeOperation = 'destination-out';
+    const dx = Math.max(1, Math.round(ppu * 0.6));
+    const dy = Math.max(1, Math.round(ppu * 0.8));
+    e.drawImage(cv, dx, dy, w, h);
+    e.drawImage(cv, dx - w, dy, w, h);
+    ctx.save();
+    ctx.globalAlpha = rimAlpha;
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.drawImage(edge, 0, 0, W, H);
+    ctx.restore();
+  }
+  if (grainAmt > 0) {
+    // light flecks in white and dark ones in deep violet, on a tile whose width divides the layer's
+    // (so it repeats a whole number of times across it and the seam never shows), laid only over the
+    // paint: the layer's alpha is untouched
+    const GH = 96;
+    let GW = W;
+    for (let k = 2; W / k >= 160; k++) if (W % k === 0) GW = W / k;
+    const g = document.createElement('canvas');
+    g.width = GW;
+    g.height = GH;
+    const gc = g.getContext('2d', { willReadFrequently: true })!;
+    const img = gc.createImageData(GW, GH);
+    const d = img.data;
+    const cell = Math.max(1, Math.round(ppu * 0.6));
+    const cols = Math.ceil(GW / cell);
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        let hh = ((Math.floor(x / cell) % cols) * 374761393 + Math.floor(y / cell) * 668265263) | 0;
+        hh = Math.imul(hh ^ (hh >>> 13), 1274126177);
+        const v = ((hh ^ (hh >>> 16)) & 255) - 128;
+        const p = (y * GW + x) * 4;
+        d[p] = v > 0 ? 255 : 40;
+        d[p + 1] = v > 0 ? 255 : 24;
+        d[p + 2] = v > 0 ? 255 : 60;
+        d[p + 3] = Math.abs(v) * 2;
+      }
+    }
+    gc.putImageData(img, 0, 0);
+    ctx.save();
+    ctx.globalAlpha = grainAmt;
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = ctx.createPattern(g, 'repeat')!;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  return cv;
+}

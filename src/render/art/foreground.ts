@@ -459,20 +459,36 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
 
 /** A long soft band of mist. Canvas 512 x 96, white; tinted when drawn. */
 export function paintMist(): HTMLCanvasElement {
+  // (a band of ground mist: soft pools along the middle, long thin streaks drawn out by the air, and
+  // wisps curling off the top; every mark fades out well before the left and right edges)
   return paintWorld(512, 96, (ctx) => {
-    for (let i = 0; i < 7; i++) {
-      const x = 60 + i * 66;
-      const r = 70 + (i % 3) * 18;
-      const g = ctx.createRadialGradient(x, 52, 1, x, 52, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.55)');
+    let seed = 7;
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const blob = (x: number, y: number, rx: number, ry: number, a: number) => {
+      const g = ctx.createRadialGradient(x, y, 1, x, y, rx);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.55, `rgba(255,255,255,${a * 0.45})`);
       g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
       ctx.save();
-      ctx.translate(0, 52);
-      ctx.scale(1, 0.38);
-      ctx.translate(0, -52);
-      ctx.fillRect(0, -200, 512, 600);
+      ctx.translate(x, y);
+      ctx.scale(1, ry / rx);
+      ctx.translate(-x, -y);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rx, y - rx, rx * 2, rx * 2);
       ctx.restore();
+    };
+    for (let i = 0; i < 7; i++) blob(60 + i * 66, 54, 70 + (i % 3) * 18, 27 + (i % 3) * 7, 0.5);
+    // streaks drawn out along the band
+    for (let i = 0; i < 9; i++) {
+      // (each streak's full length kept inside the band, so it fades out before the edge)
+      const rx = 60 + rnd() * 50;
+      blob(rx + 12 + rnd() * (488 - 2 * rx), 40 + rnd() * 30, rx, 3 + rnd() * 3, 0.35 + rnd() * 0.2);
     }
-  }, 0.5);
+    // wisps rising off the top, leaning with the drift
+    for (let i = 0; i < 6; i++) {
+      const x = 90 + rnd() * 330;
+      for (let k = 0; k < 4; k++) blob(x + k * 7, 34 - k * 6, 16 - k * 2.5, 6 - k, 0.28 - k * 0.05);
+    }
+  }, 1);
 }
+

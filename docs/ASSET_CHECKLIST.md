@@ -153,17 +153,17 @@ is painted at 3 px/unit (was 2).
 - [x] Rift decor: bellflowers, glowcaps, berry bushes and moss stones as above
 
 ## 10. Backdrops (parallax, per world)
-- [ ] Berry Island
-- [ ] Strawblaze Volcano
-- [ ] Cherry Sky (grove)
-- [ ] Banana Factory
-- [ ] Grape Jungle
-- [ ] Cotton Candy Caverns
-- [ ] Marshmallow Mountains
-- [ ] Bubble Bottom Bay
-- [ ] Challenger Deep
-- [ ] The Memory Rift
-- [ ] Clouds, mist, light shafts
+- [x] Berry Island: every layer gets a baked edge of light where it meets the sky, from the upper left, and a fine paper grain
+- [x] Strawblaze Volcano: same finish; the mine halls' back walls are now chiselled blocks, each bevel lit or shaded by the way it faces
+- [x] Cherry Sky (grove): cloud sea rebuilt as cumulus (each billow a body with a crown of lit lobes); island waterfalls are translucent streaked sheets ending in spray
+- [x] Banana Factory: same finish on every layer (reviewed in game: the hall, gears and windows hold up)
+- [x] Grape Jungle: same finish; the temple hall's dressed blocks have rounded worn corners, a lit/shaded chamfer and weathering
+- [x] Cotton Candy Caverns: same grain (cave layers are rock top to bottom, so no sky edge)
+- [x] Marshmallow Mountains: same finish (reviewed in game)
+- [x] Bubble Bottom Bay: same finish (reviewed in game)
+- [x] Challenger Deep: tube worms repainted: tapered ringed tubes lit down one flank, dark collars, glowing feathered plumes
+- [x] The Memory Rift: islands faceted into lit and shaded planes with strata and a fringe of turf over the rim; the volcano breathes billowing cel smoke
+- [x] Clouds, mist, light shafts: ground mist repainted (pools, drawn-out streaks, rising wisps) and painted once per world instead of once per band
 
 ## 11. Foreground (per world)
 - [ ] Foreground plants and frames, all worlds

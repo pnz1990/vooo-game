@@ -77,17 +77,25 @@ void main() {
   fq += (vec2(fbm(fq * 0.7 + seed), fbm(fq * 0.7 + seed + 3.0)) - 0.5) * 0.8;
   vec2 fi = floor(fq);
   vec2 fid = fi;
+  vec2 c1 = fq;
+  vec2 c2 = fq;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 cell = fi + vec2(float(i), float(j));
     vec2 c = cell + 0.15 + hash2(cell + seed * 1.3) * 0.7;
     float d = length(fq - c);
-    if (d < d1) { d2 = d1; d1 = d; fid = cell; }
-    else if (d < d2) d2 = d;
+    if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = c; fid = cell; }
+    else if (d < d2) { d2 = d; c2 = c; }
   }
   float facing = hash(fid + seed * 0.7);
   facet = facing < 0.3 ? mix(uBase, uLit, 0.55) : (facing < 0.72 ? mix(uBase, uLit, 0.15) : mix(uBase, uDark, 0.28));
   // (bedrock can be a different stone from the soil above it: grey rock under brown earth)
   facet = mix(facet, uBed * (facing < 0.3 ? 1.15 : (facing < 0.72 ? 0.95 : 0.72)), uBedAmt);
+  // each facet is chiselled: a bevel along its edges, lit where the edge faces the light (upper
+  // left), in shade where it faces away, so the bedrock reads as carved blocks, not flat paving
+  float band = 1.0 - smoothstep(0.03, 0.16, d2 - d1);
+  float facing2 = dot(normalize(c2 - c1 + 1e-4), normalize(vec2(-0.55, 0.85)));
+  facet = mix(facet, mix(facet, uRim, 0.5), band * smoothstep(0.1, 0.6, facing2) * 0.55);
+  facet = mix(facet, uDark, band * smoothstep(-0.1, -0.6, facing2) * 0.45);
   float crack = 1.0 - smoothstep(0.0, 0.035, d2 - d1);
   facet = mix(facet, uDark, crack * mix(0.3, 0.6, clamp(uScale, 0.0, 1.0)));
   }
@@ -559,13 +567,25 @@ void main() {
     float tx = w.x / tw + hash(vec2(trow, seed + 5.0)) + seed;
     vec2 tc = vec2(floor(tx), trow);
     vec2 tf = vec2(fract(tx) * tw, fract(w.y / th) * th);
-    float te = min(min(tf.x, tw - tf.x), min(tf.y, th - tf.y));
+    // (distance to the block's edge, its corners rounded off by wear: a rounded-box distance)
+    vec2 tq = vec2(7.0) - vec2(min(tf.x, tw - tf.x), min(tf.y, th - tf.y));
+    float te = 7.0 - length(max(tq, 0.0)) - min(max(tq.x, tq.y), 0.0);
     // (worn joints: each block's edges chipped by its own amount, never a ruled black grid)
     float tt = hash(tc + seed);
     float joint = (1.0 - smoothstep(1.0, 3.0 + 4.0 * hash(tc + seed + 7.0), te)) * (0.55 + 0.45 * fbm(w / 30.0 + seed));
     vec3 stone = mix(uBase, uLit, 0.2 + 0.4 * tt);
-    stone *= 1.0 + 0.14 * smoothstep(8.0, 2.0, th - tf.y) - 0.2 * smoothstep(8.0, 2.0, tf.y);
+    // each block a dressed face with a chamfer all round: lit where the chamfer faces the light (top
+    // and left), in shade where it turns away (bottom and right), and the face itself a little
+    // brighter toward its upper-left corner, so the blocks stand proud of the joints
+    float bev = 1.0 - smoothstep(3.0, 9.0, te);
+    float lit = smoothstep(8.0, 2.0, th - tf.y) + 0.7 * smoothstep(8.0, 2.0, tf.x);
+    float shd = smoothstep(8.0, 2.0, tf.y) + 0.7 * smoothstep(8.0, 2.0, tw - tf.x);
+    stone *= 1.0 + bev * (0.2 * min(lit, 1.0) - 0.26 * min(shd, 1.0));
+    stone *= 0.93 + 0.12 * (tf.y / th) * (1.0 - 0.5 * tf.x / tw);
     stone *= 1.0 + 0.1 * (fbm(w / 14.0 + seed) - 0.5);
+    // weathering: pits and small spalls scattered over the faces
+    float pit = smoothstep(0.66, 0.86, noise(w / 7.0 + seed * 5.0)) * smoothstep(0.45, 0.7, fbm(w / 50.0 + seed));
+    stone = mix(stone, uDark, pit * 0.22);
     // a carved band of glyphs on some courses
     float glyphRow = step(0.8, hash(vec2(trow, seed + 4.0)));
     float glyph = glyphRow * step(0.55, hash(floor(w / vec2(22.0, 18.0)) + seed)) * smoothstep(10.0, 14.0, tf.y) * smoothstep(10.0, 14.0, th - tf.y);

@@ -3,7 +3,7 @@
 // carry blossom trees and a lantern spire with warm windows; banks of cloud roll below. Every form
 // is flat tone bands split by a crisp terminator, and each layer further back sinks into the haze.
 import { makeRng } from '../../sim/rng';
-import { mix, paintWorld, type Ctx } from '../paint';
+import { hexToRgb, linear, mix, paintWorld, radial, rgb, type Ctx } from '../paint';
 import type { LayerArt } from './backgrounds';
 import { wrap, type Pal } from './painterly';
 import { haze, type VistaLayer } from './vista';
@@ -22,11 +22,25 @@ function cloudBank(ctx: Ctx, w: number, h: number, base: number, amp: number, se
   // big slow domes in a back row, smaller billows crowding in front of them
   for (let x = 0; x < w; x += 120 + r() * 140) puffs.push([x, h - base - amp * (0.5 + r() * 0.5), 60 + r() * 60]);
   for (let x = 0; x < w; x += 40 + r() * 70) puffs.push([x, h - base + 10 - r() * amp * 0.4, 22 + r() * 30]);
+  // every billow is a cauliflower, not a dome: a body with a crown of smaller lobes heaped round its
+  // upper rim, each lobe lit and shaded on its own, so the bank's edge is scalloped like cumulus
+  const lobes: [number, number, number][] = [];
+  for (const [x, y, rad] of puffs) {
+    const cy = y + rad * 0.12;
+    lobes.push([x, cy, rad * 0.8]);
+    const n = 4 + Math.floor(rad / 18);
+    for (let k = 0; k < n; k++) {
+      const a = Math.PI * (1.06 + (0.88 * (k + 0.5)) / n) + (r() - 0.5) * 0.3;
+      const lr = rad * (0.28 + r() * 0.18);
+      const d = rad * 0.8 - lr * 0.5;
+      lobes.push([x + Math.cos(a) * d, cy + Math.sin(a) * d, lr]);
+    }
+  }
   // the billows wrap: repeat the first few past the right edge
   const all = [
-    ...puffs,
-    ...puffs.filter((p) => p[0] - p[2] < 0).map((p) => [p[0] + w, p[1], p[2]] as [number, number, number]),
-    ...puffs.filter((p) => p[0] + p[2] > w).map((p) => [p[0] - w, p[1], p[2]] as [number, number, number]),
+    ...lobes,
+    ...lobes.filter((p) => p[0] - p[2] < 0).map((p) => [p[0] + w, p[1], p[2]] as [number, number, number]),
+    ...lobes.filter((p) => p[0] + p[2] > w).map((p) => [p[0] - w, p[1], p[2]] as [number, number, number]),
   ];
   const body = new Path2D();
   body.rect(-60, h - base + 10, w + 120, base);
@@ -191,22 +205,68 @@ function island(ctx: Ctx, x: number, top: number, w: number, depth: number, seed
       wd = Math.max(0.8, wd * 0.94);
     }
   }
-  // waterfalls spilling off the rim in a soft white sheet, foaming where they leave the edge
+  // waterfalls spilling off the rim: a translucent sheet that bows out as it leaves the lip and
+  // widens as it falls, streaked with falling water, lit on its left and cool on its right, its foot
+  // breaking up into spray and thinning to nothing in the air
+  const [wr, wg, wb] = hexToRgb(water);
   for (let k = 0; k < falls; k++) {
     const fx = L + w * (0.2 + 0.6 * r());
     const fw = 7 + r() * 6;
-    const g = ctx.createLinearGradient(0, top, 0, top + depth * 2.2);
-    g.addColorStop(0, water);
-    g.addColorStop(0.6, mix(water, '#ffffff', 0.3));
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(fx - fw / 2, top + 2, fw, depth * 2.2);
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillRect(fx - fw * 0.15, top + 2, fw * 0.3, depth * 2);
-    ctx.fillStyle = '#ffffff';
+    const len = depth * (1.7 + r() * 0.7);
+    const y0 = top + 1;
+    const sheet = new Path2D();
+    sheet.moveTo(fx - fw / 2, y0);
+    sheet.bezierCurveTo(fx - fw / 2 - 2, y0 + len * 0.25, fx - fw * 0.72, y0 + len * 0.7, fx - fw * 0.85, y0 + len);
+    sheet.lineTo(fx + fw * 0.85, y0 + len);
+    sheet.bezierCurveTo(fx + fw * 0.72, y0 + len * 0.7, fx + fw / 2 + 2, y0 + len * 0.25, fx + fw / 2, y0);
+    sheet.closePath();
+    ctx.save();
+    ctx.clip(sheet);
+    ctx.fillStyle = linear(ctx, 0, y0, 0, y0 + len, [
+      [0, rgb(Math.min(255, wr + 30), Math.min(255, wg + 20), Math.min(255, wb + 10), 0.95)],
+      [0.45, rgb(wr, wg, wb, 0.8)],
+      [0.8, rgb(255, 255, 255, 0.35)],
+      [1, rgb(255, 255, 255, 0)],
+    ]);
+    ctx.fillRect(fx - fw, y0, fw * 2, len);
+    // (the shaded right of the sheet, cooler and deeper)
+    ctx.fillStyle = linear(ctx, 0, y0, 0, y0 + len, [
+      [0, rgb(wr * 0.6, wg * 0.75, wb * 0.95, 0.4)],
+      [0.7, rgb(wr * 0.6, wg * 0.75, wb * 0.95, 0.15)],
+      [1, rgb(wr * 0.6, wg * 0.75, wb * 0.95, 0)],
+    ]);
+    ctx.fillRect(fx + fw * 0.12, y0, fw, len);
+    // falling streaks: broken threads of white, brightest on the lit side
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const sx = fx - fw * 0.45 + ((i + 0.3 + r() * 0.4) / 6) * fw * 0.9;
+      ctx.strokeStyle = rgb(255, 255, 255, (i < 3 ? 0.75 : 0.4) * (0.6 + r() * 0.4));
+      ctx.lineWidth = 0.7 + r() * 0.9;
+      ctx.setLineDash([6 + r() * 16, 2 + r() * 5]);
+      ctx.lineDashOffset = r() * 20;
+      ctx.beginPath();
+      ctx.moveTo(sx, y0 + 2);
+      ctx.lineTo(sx + (sx - fx) * 0.35, y0 + len * (0.7 + r() * 0.25));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+    // the white lip where the water rolls over the edge
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.beginPath();
-    ctx.ellipse(fx, top + 4, fw * 0.8, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(fx, y0 + 2, fw * 0.62, 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    // spray billowing round the foot of the fall
+    for (let i = 0; i < 5; i++) {
+      const sx = fx + (r() - 0.5) * fw * 1.6;
+      const sy = y0 + len * (0.62 + r() * 0.22);
+      const sr = fw * (0.55 + r() * 0.5);
+      ctx.fillStyle = radial(ctx, sx, sy, 0, sr, [
+        [0, 'rgba(255,255,255,0.45)'],
+        [1, 'rgba(255,255,255,0)'],
+      ]);
+      ctx.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    }
   }
 }
 
