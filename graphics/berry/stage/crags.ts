@@ -44,12 +44,23 @@ export class GardenRock {
   draw(u:Fields){
     const g=new T.Group()
     if(this.rock.count)g.add(this.rock.mesh(stone(u),'Broken basalt and mica'))
-    if(this.soft.count){
-      const grass=this.soft.mesh(meadowMaterial(u),'Ivy and fine grass')
-      grass.userData.noShade=true
-      g.add(grass)
+    // Settle fine details into the bank before dropping a whole bed.
+    // Colliders always use the original rock, independent of the view.
+    const detail=(draft:Draft,name:string,petals:boolean,reach:number)=>{
+       if(!draft.count)return
+       const m=meadowMaterial(u,petals)
+       m.uniforms.bedRange={value:reach}
+       m.vertexShader='uniform float bedRange;\n'+m.vertexShader.replace('gl_Position=projectionMatrix',`
+          P.y-=.682*smoothstep(bedRange*.79,bedRange,distance(P,cameraPosition));
+          gl_Position=projectionMatrix`)
+       const bed=draft.mesh(m,name)
+       bed.userData.viewDistance=reach
+       bed.userData.noShade=!petals
+       bed.userData.noClip=true
+       g.add(bed)
     }
-    if(this.bloom.count)g.add(this.bloom.mesh(meadowMaterial(u,true),'Bluff flowers'))
+    detail(this.soft,'Ivy and fine grass',false,39)
+    detail(this.bloom,'Bluff flowers',true,51)
     return g
   }
 }

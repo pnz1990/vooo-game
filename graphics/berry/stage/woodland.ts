@@ -86,6 +86,7 @@ function meadow(g:Gallery,verge:Verge){
    positions.forEach((m,i)=>fern.setMatrixAt(i,m))
    fern.name='Rain ferns'
    fern.userData.noShade=true
+   fern.userData.viewDistance=47
    patch.add(fern)
    g.visibility.register(patch)
    return patch

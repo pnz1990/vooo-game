@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Room} from '../cast/room'
 import {Visibility} from './visibility'
 import {Lake} from './lake'
+import type {LakeSight} from './lakeSight'
 import {Shades,LIVE} from './shadow'
 import {waterfall} from '../world/falls'
 import {basin} from '../world/basin'
@@ -34,6 +35,7 @@ export class Gallery{
  raw=colourTarget(1,1,true)
  shades=new Shades(this.u)
  lake=new Lake(this.u)
+ lakeSight?:LakeSight
  room=new Room(this.u)
  sky=makeSky(this.u)
  peaks=alpine(this.u)
@@ -108,7 +110,7 @@ export class Gallery{
    const {renderer,camera,scene,lake,raw,meter,u,state}=this
    renderer.info.reset()
    meter.start()
-   setLight(u,state,t)
+   setLight(u,state,t,this.shades.cycling)
    if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
    if(this.direct)this.direct(t)
    else if(this.room.moving)this.room.study.draw(t)
@@ -120,12 +122,15 @@ export class Gallery{
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()
    meter.begin('mirror')
+   const test=this.direct&&state.reflection?this.lakeSight:undefined
+   if(test&&!test.visible(camera))u.reflection.value=0
    if(!this.room.active)lake.prepare(renderer,scene,camera,this.visibility)
    meter.end()
    meter.begin('landscape')
    if(!this.room.active)this.visibility.select(camera)
    renderer.setRenderTarget(raw)
    renderer.render(scene,camera)
+   test?.sample(camera,raw.depthTexture!)
    meter.end()
    meter.begin('water')
    const result=this.room.active?raw.texture:lake.draw(renderer,camera,raw)

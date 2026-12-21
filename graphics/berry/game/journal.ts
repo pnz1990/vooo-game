@@ -37,7 +37,7 @@ export class Journal {
  }
  snapshot():RecordPage{
     return {version:1,completed:this.completed,checkpoint:this.checkpoint,inventory:[...this.inventory],
-       flags:[...this.flags],hearts:this.hearts,clock:Math.floor(this.clock)}
+       flags:[...this.flags],hearts:this.hearts,clock:Math.round(this.clock*1000)/1000}
  }
  save(){
     try{localStorage.setItem(logKey,JSON.stringify(this.snapshot()));return true}

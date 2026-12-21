@@ -1,4 +1,5 @@
 import {glyph as icon,crest} from './emblems'
+import {clockText,hourAt} from '../game/day'
 import {areas} from '../game/route'
 import type {Run} from '../game/run'
 import type {Controller} from './controller'
@@ -104,7 +105,7 @@ export class Display{
      }
      if(where==='pause'){
         scene.innerHTML=`<section class="page">
-         <span class="stamp">Berry Island · ${number[run.section]}</span><h2>${areas[run.section].name}</h2>
+         <span class="stamp">Berry Island · ${number[run.section]} &nbsp;·&nbsp; ${clockText(hourAt(journal.clock))}</span><h2>${areas[run.section].name}</h2>
          <p class="goal">${run.objective().hint}</p>
          <div class="controls" id="guide"></div>
          <div class="buttons">
@@ -137,7 +138,7 @@ export class Display{
   }
   preferences(){
     putByOp('mute',this.mute?'Sound off':'Sound on')
-    putByOp('quality',['Auto quality','High quality','Balanced','Light'][this.quality])
+    putByOp('quality',['Auto · up to 1.6×','High · 1.6×','Balanced · 1×','Light · 0.75×'][this.quality])
     function putByOp(op:string,text:string){
        el('screen').querySelector('[data-op="'+op+'"]')!.textContent=text
     }

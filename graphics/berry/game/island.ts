@@ -1,3 +1,5 @@
+import { hourAt,islandLook } from './day'
+import { LakeSight } from '../../src/render/lakeSight'
 import { Gallery } from '../../src/render/gallery'
 import { obstructions } from '../../src/world/basin'
 import { V,clamp,smooth } from '../../src/math'
@@ -24,12 +26,15 @@ export class Island {
  private remainder=0
  constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
     const g=this.g=new Gallery(canvas,qa)
+    g.lakeSight=new LakeSight(g.renderer)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions),journal)
     this.garden=new Garden(g,run)
     this.gait=new Gait(g.room.hero)
     this.pip=new Echo(g.room.spirit)
     this.lens=new Chase(g.camera,run)
     g.open('lake')
+    Object.assign(g.state,islandLook)
+    g.shades.cycling=true
     this.props(false)
  }
  private props(shown:boolean){
@@ -57,6 +62,7 @@ export class Island {
  }
  align(pan=false){
     const h=this.run.hero
+    this.g.state.hour=hourAt(this.run.journal.clock)
     this.pip.reset(this.run)
     this.lens.reset(pan)
     this.gait.reset(h)
@@ -87,7 +93,10 @@ export class Island {
        this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)
        this.pip.follow(run,this.lens.angle,this.clock,tick)
     }
-    if(steps>0)this.lens.render(steps*tick)
+    if(steps>0){
+       this.g.state.hour=hourAt(run.journal.clock)
+       this.lens.render(steps*tick)
+    }
     if(paint)this.draw()
  }
  draw(){

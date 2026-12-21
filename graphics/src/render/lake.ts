@@ -256,6 +256,9 @@ export class Lake {
  reflected=new T.PerspectiveCamera()
  focus=new V()
  cached=new T.Matrix4()
+ private lastEye=new V()
+ private lastTurn=new T.Quaternion()
+ private lastFov=0
  last=-100
  hour=-1
  big=new Band(128,18,.08,596,1.1,1113)
@@ -287,7 +290,19 @@ export class Lake {
     if(u.reflection.value===0)return
     camera.updateMatrixWorld()
     const instant=u.t.value
-    if(this.last<=instant && instant-this.last<1/15-.0001 && this.hour===u.hour.value&&this.cached.equals(camera.matrixWorld))return
+    const age=instant-this.last
+    // The cached matrix is still the projection of the previous mirror.
+    // Reproject the current wavy surface into it between reflection frames.
+    // An orbit, a camera cut or approaching the surface forces a refresh.
+    if(age>=0&&age<1/15-.0001){
+       if(this.hour===u.hour.value&&this.cached.equals(camera.matrixWorld))return
+       if(age<1/24-.0001&&u.followTarget.value.w>0&&camera.position.y>1.15&&
+          Math.abs(this.hour-u.hour.value)<.017&&this.lastEye.distanceToSquared(camera.position)<.061&&
+          Math.abs(this.lastTurn.dot(camera.quaternion))>.9994&&Math.abs(camera.fov-this.lastFov)<1.79)return
+    }
+    this.lastEye.copy(camera.position)
+    this.lastTurn.copy(camera.quaternion)
+    this.lastFov=camera.fov
     this.cached.copy(camera.matrixWorld);this.last=instant;this.hour=u.hour.value
     cam.position.copy(camera.position);cam.position.y*=-1
     camera.getWorldDirection(this.focus)

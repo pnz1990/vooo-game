@@ -82,6 +82,7 @@ export class Verge{
          if(!array.length)return
          const m=new T.InstancedMesh(this.geometry[i],i>3&&i<9?this.stars:this.grass,array.length)
          m.userData.noShade=true
+         m.userData.viewDistance=i>3&&i<9?54:39
          array.forEach((v,j)=>m.setMatrixAt(j,v))
          m.name=name+' · '+i
          group.add(m)

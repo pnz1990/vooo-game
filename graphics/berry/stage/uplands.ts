@@ -114,6 +114,7 @@ function bluebells(u:Fields){
    const flowers=new T.InstancedMesh(b.geometry(),meadowMaterial(u,true),n)
    flowers.name='Woodland bells'
    flowers.userData.noShade=true
+   flowers.userData.viewDistance=46
    for(let k=0;k<n;k++){
       const s=r(2.1,13.778)
       const v=dell.at(s,(r()<.5?-1:1)*r(.72,1.73))

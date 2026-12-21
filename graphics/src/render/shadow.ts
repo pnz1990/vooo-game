@@ -4,6 +4,7 @@ import {V} from '../math'
 import type {Fields} from './field'
 
 export const STILL=1, LIVE=2
+const firstLayer=3,batches=16
 
 class Cascade {
  camera:T.OrthographicCamera
@@ -20,8 +21,8 @@ class Cascade {
    tex.minFilter=tex.magFilter=T.LinearFilter
    tex.compareFunction=T.LessEqualCompare
  }
- update(dir:V,focus:V,staticShadow:boolean){
-   if(staticShadow&&this.light.distanceToSquared(dir)<1e-7&&this.focus.distanceToSquared(focus)<.01)return false
+ update(dir:V,focus:V,staticShadow:boolean,tolerance=1e-7){
+   if(staticShadow&&this.light.distanceToSquared(dir)<tolerance&&this.focus.distanceToSquared(focus)<.01)return false
    const c=this.camera
    this.focus.copy(focus)
    this.light.copy(dir)
@@ -50,7 +51,12 @@ export class Shades{
  actors=new Cascade(1024,4.5,LIVE)
  mid=new V(7,9,-85)
  dynamic=false
- materials=new Map<T.Mesh,T.Material|T.Material[]>()
+ cycling=false
+ private casters:T.Mesh[]=[]
+ private originals:(T.Material|T.Material[])[]=[]
+ private partitions:T.Mesh[][]=[]
+ private preparing?:Cascade
+ private batch=-1
  opaque=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
  private hasMotion=false
  constructor(readonly u:Fields){
@@ -65,34 +71,91 @@ export class Shades{
    parent.traverse(o=>{
      if(o instanceof T.Mesh && o.userData.noShade!==true)o.layers.enable(layer)
    })
+   this.casters.length=0
    if(layer===LIVE){this.hasMotion=true;this.u.actorShade.value=1;this.u.actorsMap.value=this.actors.target.depthTexture}
    this.dirty()
  }
  dirty(){
    this.sunlit.focus.x=this.near.focus.x=this.wide.focus.x=Infinity
+   this.batch=-1
+ }
+ private collect(scene:T.Scene){
+   const weights=new Float64Array(batches)
+   this.partitions=Array.from({length:batches},()=>[])
+   scene.traverse(o=>{
+      if(o instanceof T.Mesh&&o.layers.isEnabled(STILL))this.casters.push(o)
+   })
+   // Keep every triangle of the far shadow. Split the casters by cost,
+   // so advancing the sun never demands the entire island in one frame.
+   const cost=(o:T.Mesh)=>(o.geometry.index?.count??o.geometry.attributes.position.count)*
+      (o instanceof T.InstancedMesh?o.instanceMatrix.count:1)
+   this.casters.sort((a,b)=>cost(b)-cost(a))
+   for(const m of this.casters){
+      let part=0
+      for(let k=0;k<batches;k++){
+         m.layers.disable(firstLayer+k)
+         if(weights[k]<weights[part])part=k
+      }
+      weights[part]+=cost(m)
+      this.partitions[part].push(m)
+      m.layers.enable(firstLayer+part)
+   }
+ }
+ private paint(renderer:T.WebGLRenderer,scene:T.Scene,c:Cascade,visibility:Visibility,list:T.Mesh[]){
+    visibility.select(c.camera)
+    for(let i=0;i<list.length;i++){
+       const m=list[i]
+       this.originals[i]=m.material
+       m.material=m.customDepthMaterial||this.opaque
+    }
+    renderer.setRenderTarget(c.target)
+    renderer.render(scene,c.camera)
+    for(let i=0;i<list.length;i++)list[i].material=this.originals[i]
+ }
+ private refresh(renderer:T.WebGLRenderer,scene:T.Scene,visibility:Visibility,key:V){
+    if(this.batch<0){
+       if(this.wide.light.distanceToSquared(key)<.000361)return
+       this.batch=0
+       this.preparing??=new Cascade(this.wide.size,this.wide.width,STILL)
+       this.preparing.update(key,this.mid,false)
+    }
+    const next=this.preparing!
+    next.camera.layers.set(firstLayer+this.batch)
+    const clear=renderer.autoClear
+    renderer.autoClear=this.batch===0
+    this.paint(renderer,scene,next,visibility,this.partitions[this.batch])
+    renderer.autoClear=clear
+    if(++this.batch<batches)return
+    next.camera.layers.set(STILL)
+    this.preparing=this.wide
+    this.wide=next
+    this.u.wideView.value=next.transform
+    this.u.wideMap.value=next.target.depthTexture
+    this.batch=-1
  }
  draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
-   const w=this.wide.update(key,this.mid,!this.dynamic)
-   const cached=!this.dynamic
-   const n=this.near.update(key,cached&&this.near.focus.distanceToSquared(focus)<22?this.near.focus:focus,cached)
+   const cached=!this.dynamic,moving=cached&&this.cycling
+   const reset=!Number.isFinite(this.wide.focus.x)
+   const w=(!moving||reset)&&this.wide.update(key,this.mid,cached)
+   const n=this.near.update(key,cached&&this.near.focus.distanceToSquared(focus)<22?this.near.focus:focus,cached,moving?.000081:1e-7)
    this.through.copy(this.u.sun.value)
    this.through.y=Math.max(.111,this.through.y)
-   const s=this.sunlit.update(this.through.normalize(),cached&&this.sunlit.focus.distanceToSquared(focus)<5?this.sunlit.focus:focus,cached)
+   const s=(!moving||reset||this.u.day.value>.01&&(!n||this.sunlit.focus.distanceToSquared(focus)>5))&&
+      this.sunlit.update(this.through.normalize(),cached&&this.sunlit.focus.distanceToSquared(focus)<5?this.sunlit.focus:focus,cached,moving?.000036:1e-7)
    const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
-   if(!w&&!n&&!s&&!a)return
-   scene.traverse(o=>{
-     if(!(o instanceof T.Mesh)||!(o.layers.isEnabled(STILL)||o.layers.isEnabled(LIVE)))return
-     this.materials.set(o,o.material);o.material=o.customDepthMaterial||this.opaque
-   })
-   for(const [enabled,c] of [[w,this.wide],[n,this.near],[s,this.sunlit],[a,this.actors]] as const){
-     if(!enabled)continue
-     if(c!==this.actors)visibility.select(c.camera)
-     renderer.setRenderTarget(c.target)
-     renderer.render(scene,c.camera)
+   if(!this.casters.length)this.collect(scene)
+   if(w)this.paint(renderer,scene,this.wide,visibility,this.casters)
+   if(n)this.paint(renderer,scene,this.near,visibility,this.casters)
+   if(s)this.paint(renderer,scene,this.sunlit,visibility,this.casters)
+   if(moving&&!w&&!n&&!s)this.refresh(renderer,scene,visibility,key)
+   if(a){
+      const previous=scene.overrideMaterial
+      scene.overrideMaterial=this.opaque
+      renderer.setRenderTarget(this.actors.target)
+      renderer.render(scene,this.actors.camera)
+      scene.overrideMaterial=previous
    }
-   for(const [m,mat] of this.materials)m.material=mat
-   this.materials.clear()
    renderer.setRenderTarget(null)
  }
 }

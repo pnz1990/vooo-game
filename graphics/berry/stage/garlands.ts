@@ -116,6 +116,7 @@ function openFlowers(u:Fields,kind:number){
    const flowers=new T.InstancedMesh(b.geometry(),shader,109)
    flowers.name='Three garlands · '+kind
    flowers.userData.noShade=true
+   flowers.userData.viewDistance=58
    const ob=new T.Object3D()
    let q=0
    for(let k=0;k<flowers.count;k++){

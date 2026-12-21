@@ -41,6 +41,16 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float wool=smoothstep(.144,.309,edgeWidth);
  float pigment=.051+.284*wool+.073*spice;
  colour+=honey*day*direct*(.39+.61*sunThrough)*occ*pigment*(rim*(.322+.401*towards)+glancing*(.294+.716*spice));
+ // Blue edge from the rising moon and warm fill from Pip keep the
+ // traveller legible at night, even against similarly coloured moss.
+ if(followTarget.w>0. && day<1.){
+    vec3 toPip=pipLight.xyz-p;
+    float d2=dot(toPip,toPip);
+    float fill=pipLight.w*sat(.38+.62*dot(toPip,n)*inversesqrt(.02+d2))/(.71+d2);
+    float moon=smoothstep(-.34,.42,dot(n,key));
+    colour+=(1.-day)*occ*(vec3(.163,.239,.379)*border*(.267+.73*moon)*wool+
+          (base+vec3(.025))*vec3(.626,.271,.069)*fill);
+ }
  return max(vec3(0.),colour);
 }
 `

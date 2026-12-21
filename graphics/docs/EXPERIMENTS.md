@@ -64,3 +64,18 @@ The [2D portrait](../../src/render/art/portraits.ts) and [in-world companion](..
 The first implementation lost the wings over open water. The lake is composited over opaque terrain depth, so a translucent foreground can disappear. A final pass for the three translucent meshes checks the same landscape depth and blends the wings and halo over the resolved lake before tone mapping.
 
 [Studio](../evidence/berry/fae2-pip.jpg) · [Evening](../evidence/berry/fae2-lake.jpg) · [After dark](../evidence/berry/fae2-night.jpg)
+
+## The moving sun and the sound of the garden • 21 December
+
+One hour takes 30 seconds of active play. The sky uses a periodic 24 hour orbit with a smooth handover to the moon. Clock time lives in the island journal. The game samples the graphics lab controls at wind 0.2, glow 1 and a starting scale of 1.6. High locks that scale. Auto can adjust it. I inspected the same views at dawn, noon, dusk and night and added a cool edge to the clothing and warm light from Pip at night.
+
+The original far cascade redrew the whole island whenever the key moved. A second target now accumulates complete batches of static casters before swapping to the new light projection. The two smaller maps update independently. Close actors still cast each frame. Meadow plants share the frustum pass across all sections. Distant fine growth fades towards its roots. A 72 × 42 depth test asynchronously checks for an appreciable patch of lake. When just a few pixels of water show through a crack, their reflection comes from the sky shader. The water pass and the ripples remain active.
+
+| Lantern seven, 960 × 540, Mesa llvmpipe | Samples | Draws p50 | Triangles p50 | JS submit including simulation p50 / p95 | Completed frame p50 / p95 |
+|---|---:|---:|---:|---:|---:|
+| 0fbae93 | 24 | 920 | 9,918,306 | 13.1 / 18.1 ms | 1705.6 / 1731.8 ms |
+| Moving sun and visibility pass | 28 | 422 | 3,470,468 | 10.0 / 12.4 ms | 645.4 / 691.8 ms |
+
+Reproduce with `PROD=1 W=960 H=540 WARM=4 node tools/island-meter.mjs light7 28`. This uses native test resolution, steady walking and forced pixel readback. Geometry buffers occupied 221 MB in both runs. The sample covers the approach to the chest, so it cannot predict a lake vista, traversal stutter or a 60 fps floor. There is no hardware-accelerated graphics device on this host.
+
+The island uses its own audio transport under the original composer, worker and effects. The worker fills a twelve-second reserve in stereo. Adjacent buffers start at the exact end time of their predecessor. A real AudioContext test at 1.6× held the main thread for 5.49 seconds, crossfaded twice, observed 27 blocks with zero scheduling gaps and checked clock continuity after a page reload. That check cannot rule out device-level dropouts.
