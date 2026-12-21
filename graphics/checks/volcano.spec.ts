@@ -8,6 +8,7 @@ import {rng,V} from '../src/math'
 import {earth} from '../src/world/land'
 import {Solids} from '../src/world/solids'
 import {lights} from '../src/render/field'
+import {flight} from '../volcano/game/flight'
 import {Works} from '../volcano/render/works'
 import type {Forge} from '../volcano/render/forge'
 import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
@@ -81,6 +82,18 @@ describe('The road up Strawblaze Volcano',()=>{
    it('roofs the hall completely, but for the flue',()=>{
       for(let n=46;n<78;n+=.5)for(let x=-13;x<20;x+=.5)if(gallery.depth(x,n)<0&&Math.hypot(x-hall.x,n-hall.n)>hall.flue)
          expect(covered(gallery,x,n),`open sky at ${x},${n}`).toBe(true)
+   })
+   it('carries every steam rider clear of the rock',()=>{
+      const run=fresh(),contact=run.floor.contact!,at=new V(),hits:string[]=[]
+      for(const o of run.book.places)if(o.kind==='vent'){
+         let deep=0,where=''
+         for(let f=0;f<=1;f+=.01){
+            const d=contact.penetration(flight(at,o.at,o,f).clone().setY(at.y+.05))
+            if(d>deep){deep=d;where=`${f.toFixed(2)} at ${at.toArray().map(v=>v.toFixed(1))}`}
+         }
+         if(deep>.12)hits.push(`${o.id} ${deep.toFixed(2)} ${where}`)
+      }
+      expect(hits).toEqual([])
    })
    it('never hangs a rope in front of something it has opened',()=>{
       const {places,items}=new Directory()

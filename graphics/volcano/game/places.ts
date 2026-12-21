@@ -153,7 +153,7 @@ export class Directory{
    }
    shoulder(){
       this.area=2
-      this.put('back2','vent',place(41.6,70.7),'Slide back to the forge',{asks:true,target:place(5.1,64.3,hall.forge),via:place(16,64,43),span:3.4})
+      this.put('back2','vent',place(41.6,70.7),'Slide back to the forge',{asks:true,target:place(4.3,62.7,hall.forge),via:place(5,63.1,46.5),span:3.7})
       this.put('rafts','sign',place(38.4,76.3),'Cooled rock floats. Wait for the raft, then jump aboard.',{angle:.35})
       const y=lake.level+.42
       this.slab('raft1','raft',[41.2,82.7],y,1.55,1.4,{sway:[.35,2.25],rate:.62,foot:y-.5})
@@ -178,7 +178,7 @@ export class Directory{
       this.put('hub','sign',place(6.6,139.4),'Three tunnels, three seals. The gate on the far side counts them.',{angle:-.7})
       this.gems('shaft',[[22,131],[16,137],[9.5,141.4]],5)
       const perch=place(-1.4,135.3)
-      this.put('steam4','vent',place(1.7,140),'Up to the gallery!',{target:perch,via:place(.6,138.4,26),span:1.5})
+      this.put('steam4','vent',place(1.7,140),'Up to the gallery!',{target:perch,via:place(.6,138.4,24.1),span:1.5})
       this.gems('gallery',[[-3,134],[-7.6,130.3]],4)
       this.foe('drill1',place(-8.6,130.6),place(-4,133.3),.7)
       this.put('seal1','switch',place(-10.8,128.2),'One of the three is glowing.')
