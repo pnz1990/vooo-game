@@ -1,6 +1,6 @@
 import {bodyHeight,Contact} from './contact'
 import { V, clamp, smooth, mix } from '../../src/math'
-import {songGate} from '../stage/royal'
+import {janRing,songGate} from '../stage/royal'
 import {limbs,limbWidth} from '../stage/canopy'
 import {roof,vaultCeiling} from '../stage/hill'
 import { ground,pathAt } from '../../src/world/land'
@@ -20,6 +20,8 @@ export class Floor {
   progress?:()=>number
   thornsClosed?:()=>boolean
   gardenClosed?:()=>boolean
+  songClosed?:()=>boolean
+  inRing?:()=>boolean
   readonly contact?:Contact
   constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
     if(rock)this.contact=new Contact(rock)
@@ -107,7 +109,17 @@ export class Floor {
         v=Math.min(v,Math.max(z,this.gardenClosed?.()?-136.46:-129.483))
      }
      const garden=progress>=6&&u<18&&z< -68
-     if(garden)v=Math.min(v,Math.max(z,-songGate.n))
+     if(garden){
+        if(this.songClosed?.())v=Math.min(v,Math.max(z,-songGate.n))
+        if(this.inRing?.()){
+           const dx=u-janRing.x,dz=v+janRing.n
+           const d=Math.hypot(dx,dz)
+           if(d>janRing.r){
+              u=janRing.x+dx*janRing.r/d
+              v=-janRing.n+dz*janRing.r/d
+           }
+        }
+     }
      const n=-v
      const coast=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
      const bank=garden?-24.375:progress>=5?mix(coast,-18.361,smooth(113.314,122.68,n)):coast

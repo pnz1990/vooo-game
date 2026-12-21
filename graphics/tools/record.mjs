@@ -6,7 +6,7 @@ import {out} from './browser.mjs'
 // changes encoding time only. Every cut keeps the same simulation rate.
 export async function recorder(page,chapter){
    const take=process.env.TAKE
-   if(!take||chapter!==(process.env.FILM??'hill'))return {options(){return {}},close(){}}
+   if(!take||chapter!==(process.env.FILM??'hill'))return {options(){return {}},card(){},close(){}}
    const fps=Number(process.env.FPS??20)
    if(60%fps!==0)throw Error('FPS must divide 60')
    const cuts=new Set(process.env.CUTS?.split(',')??[])
@@ -16,12 +16,21 @@ export async function recorder(page,chapter){
      '-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2,scale=out_color_matrix=bt709','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
      '-c:v','libx264','-preset','medium','-crf','17','-movflags','+faststart',path],{stdio:['pipe','inherit','inherit']})
    const done=once(ff,'close')
-   await page.exposeFunction('paintRun',async data=>{
-      if(!ff.stdin.write(Buffer.from(data,'base64')))await once(ff.stdin,'drain')
+   const encode=async frame=>{
+      if(!ff.stdin.write(frame))await once(ff.stdin,'drain')
       if(++serial%40===0)console.log('Recorded',serial,'frames')
-   })
+   }
+   await page.exposeFunction('paintRun',data=>encode(Buffer.from(data,'base64')))
+   const selected=name=>cuts.size===0||cuts.has(name)
    return {
-      options:(name)=>({every:cuts.size===0||cuts.has(name)?60/fps:0}),
+      options:(name)=>({every:selected(name)?60/fps:0}),
+      // The piano keys and speech bubbles are DOM elements above the
+      // canvas. Capture them together and hold still long enough to read.
+      async card(name,seconds){
+         if(!selected(name))return
+         const frame=await page.screenshot({type:'jpeg',quality:97,animations:'disabled'})
+         for(let i=0;i<Math.round(seconds*fps);i++)await encode(frame)
+      },
       async close(){
          ff.stdin.end()
          const [code]=await done

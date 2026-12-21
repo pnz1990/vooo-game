@@ -156,6 +156,7 @@ export class Trail {
   interact(o:Place){
     const r=this.r
     if(o.kind==='sign')r.speak(o.text,4.4,o.id)
+    if(o.id==='songGate'&&r.jan.inTune&&!r.jan.song)r.teaching=true
     if(o.kind==='tablet'&&r.journal.completed>=3&&r.journal.flags.has('melodica')){
        this.unlock(o)
        r.teaching=true
@@ -181,6 +182,7 @@ export class Trail {
   }
   prompt(o?:Place){
      if(!o)return ''
+     if(o.id==='songGate'&&this.r.jan.inTune&&!this.r.jan.song)return 'Play song'
      if(o.kind==='tablet'&&this.r.journal.completed>=3)return this.r.journal.flags.has('sprout')?'Play song':'Echo Tablet'
      if(o.kind==='updraft'&&this.canRide(o)&&this.r.hero.grounded){
         if(o.returnOf)return o.text

@@ -1,6 +1,5 @@
 import {glyph as icon,crest} from './emblems'
 import {areas} from '../game/route'
-import {available} from '../game/places'
 import type {Run} from '../game/run'
 import type {Controller} from './controller'
 import {drawChart,mapX,mapY} from './chart'
@@ -33,6 +32,10 @@ function skin(){
       <nav>${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
    </header>
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
+   <div id="phrases" hidden>
+      <span>Jan</span>
+      ${['E G C','E G C','D B C'].map(s=>`<b>${s}</b>`).join('')}
+   </div>
    <div id="ember" hidden></div>
    <div id="pipline" role="status">${icon.pip}<span id="say"></span></div>
    <button data-op="act" id="prompt"></button>
@@ -70,7 +73,7 @@ export class Display{
        <div class="stamp">Vooo’s Adventure</div>
        <h1>Berry Island</h1>
        <div>${button('begin',(again?'Continue':'Begin')+icon.forward,'gold')}</div>
-       ${again?`<span class="saved">${areas[this.run.section].name}</span>`:''}
+       ${again?`<span class="saved">${j.checkpoint==='keeper'?'Jan’s little sprouts':areas[this.run.section].name}</span>`:''}
        </section>`
   }
   show(where:Screen){
@@ -105,7 +108,7 @@ export class Display{
          <p class="goal">${run.objective().hint}</p>
          <div class="controls" id="guide"></div>
          <div class="buttons">
-         ${button('back','Resume','gold')}${button('map','Map')}${button('restart','Last lantern')}
+         ${button('back','Resume','gold')}${button('map','Map')}${button('restart',journal.checkpoint==='keeper'?'Back to Jan':'Last lantern')}
          </div><div class="buttons small">${button('mute','')}${button('quality','')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
@@ -115,14 +118,15 @@ export class Display{
         <div class="buttons">${button('cancel','Keep playing','gold')}${button('reset','Start over')}</div></section>`
      }
      if(where==='complete'){
-        const area=areas[available-1]
         const gems=run.book.items.filter(o=>o.kind==='gem').length+run.book.places.reduce((n,v)=>n+run.trail.gold(v),0)
         scene.innerHTML=`<section class="page">
          ${crest}
-         <div class="stamp">Lantern ${number[available-1]} · Berry Island</div>
-         <h2>${area.name}</h2><p class="goldtext">Lantern lit</p>
+         <div class="stamp">Berry Island · The Royal Garden</div>
+         <h2>Jan remembers</h2>
+         <p class="goldtext">“I was big so I could shelter the little sprouts.”</p>
+         <div class="whole">${icon.heart.repeat(4)}</div>
          <div class="loot">${icon.gem} ${run.coins} / ${gems} ${icon.seed} ${run.seeds} / 3</div>
-         <p>${el('warning').hidden?'Your journey is saved here.':'Your lantern is lit for this visit.'}<br>Jan waits beyond the song gate in the finale.</p>
+         <p>The Song of Sprouting is safe again.<br>${el('warning').hidden?'Your journey is saved at the little sprouts.':'The sprouts will keep your place for this visit.'}</p>
          <div class="buttons">${button('back','Keep exploring','gold')}${button('map','Map')}</div>
         </section>`
      }
@@ -156,6 +160,8 @@ export class Display{
   }
   paint(ctrl:Controller){
     const {run}=this,{hero,journal}=run
+    el('journey').hidden=run.showEnd
+    if(run.showEnd)return
     const health=String(journal.hearts)+'/'+journal.maxHearts
     if(health!==this.lastHeart){
        this.lastHeart=health
@@ -165,6 +171,14 @@ export class Display{
     put('count',String(run.coins))
     put('total',String(run.seeds))
     el('stars').hidden=!run.seeds
+    const {jan}=run
+    const music=el('phrases')
+    music.hidden=!jan.battling
+    if(jan.battling&&music.dataset.left!==String(jan.hp)){
+       music.dataset.left=String(jan.hp)
+       music.setAttribute('aria-label',`Jan remembers ${3-jan.hp} of 3 phrases`)
+       music.querySelectorAll('b').forEach((b,i)=>b.classList.toggle('tuned',i<3-jan.hp))
+    }
     const objective=run.objective()
     put('taskText',objective.hint)
     const diff=objective.at.clone().sub(hero.p)
@@ -197,7 +211,7 @@ export class Display{
        const pad=state==='pad'
        el('keybar').innerHTML=[key(pad?'L':'WASD')+' Move',key(pad?'R':'Drag')+' Look',key(pad?'A':'Space')+' Jump twice',key(pad?'L3':'C')+' Call Pip'].map(a=>'<span>'+a+'</span>').join('')
     }
-    el('keybar').hidden=!!op||run.t>12||speech
+    el('keybar').hidden=!!op||run.t>12||speech||journal.checkpoint==='keeper'
     el('veil').className=run.down>0?'dark':hero.immune>1.52&&hero.launch==='hurt'?'red':''
   }
 }

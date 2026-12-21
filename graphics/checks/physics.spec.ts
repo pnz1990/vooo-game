@@ -13,7 +13,7 @@ import { Floor } from '../berry/game/floor'
 import { Contact,bodyRadius } from '../berry/game/contact'
 import { Player,neutral } from '../berry/game/player'
 import { Journal } from '../berry/game/journal'
-import {court,avenue,tiers,songGate} from '../berry/stage/royal'
+import {court,avenue,tiers,songGate,janRing} from '../berry/stage/royal'
 import {divide,dell} from '../berry/stage/highlands'
 import {strand,crestRoad,crossN,sill} from '../berry/stage/cascade'
 import {limbs,woodland} from '../berry/stage/canopy'
@@ -538,4 +538,95 @@ it('does not award a gem on a fresh load by the seventh lantern',()=>{
    expect(r.floor.contact!.penetration(h.p)).toBeLessThan(.005)
    expect(r.coins).toBe(0)
    expect(j.inventory.size).toBe(0)
+})
+
+function meetJan(){
+   const trip=journey(7,afterSeals)
+   const {r,h,walk,wait,j,reload,next}=trip
+   r.remember()
+   expect(r.jan.song).toBe(false)
+   for(const s of [33.845,34.4,36.5,38.5,40.69])walk(court(s))
+   wait(.29)
+   expect(r.near?.id).toBe('songGate')
+   next({interact:true})
+   expect(r.teaching).toBe(true)
+   r.teaching=false
+   r.remember()
+   wait(1.12)
+   expect(reload().jan.song).toBe(true)
+   for(const s of [42.31,45,46.662])walk(court(s))
+   walk(new V(janRing.x,janRing.y,-94.75),[],.19)
+   expect(h.grounded).toBe(true)
+   expect(r.jan.story).toBe('before')
+   expect(j.checkpoint).toBe('light7')
+   r.jan.proceed()
+   return trip
+}
+
+it('restarts a lost battle at the seventh lantern with the gate still open',()=>{
+   const {r,j,wait,reload,next}=meetJan()
+   for(let k=0;k<120*24&&!r.down;k++)next()
+   expect(r.down).toBeGreaterThan(0)
+   expect(reload().journal.hearts).toBe(3)
+   wait(2.5)
+   expect(r.sounds.filter(e=>e.kind==='bossLand')).toHaveLength(3)
+   expect(r.sounds.filter(e=>e.kind==='death')).toHaveLength(1)
+   expect(r.jan.phase).toBe('watch')
+   expect(r.jan.hp).toBe(3)
+   expect(j.hearts).toBe(3)
+   expect(j.checkpoint).toBe('light7')
+   expect(j.flags.has('jan')).toBe(false)
+   expect(reload().jan.song).toBe(true)
+})
+
+it.each(['shield','dodge'])('restores Jan’s phrases by %s and keeps each reward through reloads',method=>{
+   const {r,h,next,j,walk,wait,reload}=meetJan()
+   const {jan}=r
+   const mark=new V()
+   for(let i=0;i<120*45&&jan.phase!=='after';i++){
+      const phase=jan.phase
+      if(phase==='warn'&&jan.age===0)mark.copy(jan.target)
+      if(phase==='bow'){
+         const d=Math.max(.001,range(h.p,jan.p))
+         next({hold:true,jump:h.grounded&&d<1.78,east:(jan.p.x-h.p.x)/d,north:(h.p.z-jan.p.z)/d})
+      }else if(phase==='warn'||phase==='leap'){
+         expect(mark.distanceToSquared(jan.target)).toBeLessThan(.0001)
+         const dodge=jan.hp===2?-1:1
+         next(method==='shield'?{guard:true}:{east:range(h.p,mark)<2.371?dodge:0})
+      }else next()
+      if(jan.phase==='settle'&&jan.age===0){
+         const restored=reload()
+         expect(restored.jan.phase).toBe('friend')
+         expect(restored.journal.flags.has('memory')).toBe(false)
+      }
+   }
+   expect(jan.story).toBe('after')
+   expect(r.sounds.filter(e=>e.kind==='bossHit').map(e=>e.phrase)).toEqual([0,1,2])
+   expect(r.sounds.filter(e=>e.kind==='block')).toHaveLength(method==='shield'?3:0)
+   expect(j.hearts).toBe(3)
+   jan.proceed()
+   expect(reload().journal.flags.has('memory')).toBe(true)
+   walk(jan.gift,[],.53,false)
+   wait(.25)
+   const saved=reload()
+   expect(saved.journal.hearts).toBe(4)
+   expect(saved.journal.checkpoint).toBe('light7')
+   expect(saved.jan.phase).toBe('friend')
+   walk('keeper',[],1.832,false)
+   wait(.25)
+   expect(r.showEnd).toBe(true)
+   expect(r.sounds.filter(e=>e.kind==='heartContainer')).toHaveLength(1)
+   expect(r.sounds.filter(e=>e.kind==='levelComplete')).toHaveLength(1)
+   const complete=reload()
+   expect(complete.showEnd).toBe(false)
+   expect(complete.journal.checkpoint).toBe('keeper')
+   expect(complete.journal.hearts).toBe(4)
+   expect(complete.jan.phase).toBe('friend')
+   // Keep exploring restores free movement and never restarts the fight.
+   r.showEnd=false
+   for(const n of [84.73,90.21,95.24,99.84,102.32])walk(place(janRing.x,n),[],.372,false)
+   wait(.21)
+   expect(r.showEnd).toBe(false)
+   expect(jan.phase).toBe('friend')
+   expect(reload().journal.checkpoint).toBe('keeper')
 })

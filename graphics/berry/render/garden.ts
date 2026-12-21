@@ -12,6 +12,7 @@ import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
 import { roadside } from './roadside'
+import {garlands} from '../stage/garlands'
 import {switchbacks} from '../stage/terraces'
 import {mill} from '../stage/mill'
 import {uplands} from '../stage/uplands'
@@ -34,6 +35,9 @@ import {echoTablet,singingVines} from './echoStone'
 import {gardenDoor,musicDoor,seal} from './seals'
 import {flowerWind,windSeal} from './air'
 import { poppy } from './poppy'
+import {nursery} from './nursery'
+import {courtArt} from './court'
+import {keeper} from '../actors/jan'
 import { Bites } from '../actors/fruit'
 
 function shelf(u:Fields,s:Shelf,verge:Verge){
@@ -107,6 +111,9 @@ export class Garden {
  pods:Pods
  buckler:T.Mesh
  creatures:Bites
+ flowers:ReturnType<typeof garlands>
+ court:ReturnType<typeof courtArt>
+ jan:ReturnType<typeof keeper>
  props=new Map<Place,T.Group>()
  constructor(readonly g:Gallery,readonly run:Run){
    const {u}=g
@@ -118,8 +125,9 @@ export class Garden {
    const hills=uplands(u,meadows)
    const sails=mill(u)
    const stair=switchbacks(u,meadows)
-   g.visibility.register(falls,hills,stair)
-   cliffs.add(stair)
+   this.flowers=garlands(u,meadows)
+   g.visibility.register(falls,hills,stair,this.flowers.group)
+   cliffs.add(stair,this.flowers.group)
    cliffs.add(hills,sails.group)
    cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)
@@ -137,6 +145,12 @@ export class Garden {
    g.scene.add(this.sparks.mesh)
    this.creatures=new Bites(u,run.enemies.filter(e=>e.def.kind==='bite'))
    this.pods=new Pods(u,run.trail.peas)
+   this.court=courtArt(u,run)
+   g.scene.add(this.court.root)
+   this.jan=keeper(u,run.jan)
+   g.scene.add(this.jan.root)
+   this.jan.root.visible=false
+   g.shades.register(this.jan.root,2)
    this.buckler=shield(u)
    g.room.hero.node.add(this.buckler)
    g.shades.register(this.buckler,2)
@@ -152,6 +166,7 @@ export class Garden {
       prop.position.copy(o.at)
       this.root.add(prop)
       if(o.id==='garden'||o.id==='songGate')g.solids.add(prop,m=>m.name==='Garden masonry')
+      if(o.kind==='home')g.solids.add(prop)
       this.props.set(o,prop)
    }
    this.wind=flowerWind(u,run,this.root)
@@ -172,6 +187,7 @@ export class Garden {
        case 'updraft':return o.returnOf?windSeal(u):poppy(u,o.id==='wind3')
        case 'brambles':return singingVines(u)
        case 'tablet':return echoTablet(u)
+       case 'home':return nursery(u,this.run)
        case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
        case 'spring':return roadside.spring(u)
        case 'lantern':return roadside.lantern(u)
@@ -187,6 +203,10 @@ export class Garden {
    this.treasure.update(this.run,eye,t)
    this.creatures.update(t,eye)
    this.pods.update(t,eye)
+   this.flowers.open(3-this.run.jan.hp,this.run.t-this.run.jan.phraseAt)
+   this.court.change(t,eye)
+   this.jan.root.visible=this.run.jan.p.distanceToSquared(eye)<63*63
+   if(this.jan.root.visible)this.jan.pose(t)
    const run=this.run,h=run.hero
    this.buckler.visible=h.guard
    this.buckler.position.set(.159,.723,.436)
@@ -204,6 +224,7 @@ export class Garden {
          const turned=run.trail.opened.get('valve')
          prop.userData.flower(turned===undefined?0:smooth(.87,2.01,run.t-turned))
       }
+      if(o.kind==='home')prop.userData.greet(t)
       if(o.kind==='tablet')prop.userData.awake.value=Number(run.journal.flags.has('sprout'))
       if(o.kind==='brambles'){
          const rise=open?smooth(0,1.47,age):0
@@ -226,6 +247,7 @@ export class Garden {
       if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
       if(o.kind==='switch'&&prop.userData.wake)prop.userData.wake(t,eye,open?age:0)
       if(o.id==='songGate'){
+         if((run.jan.battling||run.jan.phase==='settle')&&eye.z<o.at.z+.936&&h.p.z>o.at.z+2.264)prop.visible=false
          prop.userData.move(t,open?smooth(.064,1.128,age):0)
          continue
       }

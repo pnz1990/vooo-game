@@ -1,6 +1,6 @@
 import {withViewer,out} from './browser.mjs'
 import assert from 'node:assert/strict'
-import {hollow,fields,canopy,falls,fallsKeys,highlands,highlandsKeys,garden,gardenKeys} from './pilot.mjs'
+import {hollow,fields,canopy,falls,fallsKeys,highlands,highlandsKeys,garden,gardenKeys,keeper} from './pilot.mjs'
 process.env.ISLAND='1'
 process.env.PARAMS='&ui&persist'
 
@@ -9,7 +9,7 @@ await withViewer(async page=>{
    const shots=process.env.SHOTS
    if(!shots||shots!=='1'&&!shots.split(',').includes(id))return
    await page.evaluate(()=>island.draw())
-   await page.screenshot({path:out+'/'+(process.env.LABEL||'walk-')+id+'.png'})
+   await page.screenshot({animations:'disabled',path:out+'/'+(process.env.LABEL||'walk-')+id+'.png'})
  }
  const step=frames=>page.evaluate(frames=>{for(let i=0;i<frames;i++)stage.update(1/60,false)},frames)
  const state=()=>page.evaluate(()=>({
@@ -90,11 +90,12 @@ await withViewer(async page=>{
     await page.getByText('Continue',{exact:true}).click()
     await step(62)
     const restored=await state()
-    assert.equal(restored.checkpoint,'light'+n)
+    assert.equal(restored.checkpoint,n==='keeper'?n:'light'+n)
     assert.deepEqual(restored.flags,final.flags)
     assert.equal(restored.coins,final.coins)
     assert.equal(restored.screen,'play')
     await shot(name)
+    return restored
  }
  const third=await fields(page,shot,!!process.env.RIDGE)
  await restore(third,3,'chimes')
@@ -110,4 +111,20 @@ await withViewer(async page=>{
  if(process.env.THROUGH==='6')return
  const seventh=await (process.env.KEYS?gardenKeys:garden)(page,shot)
  await restore(seventh,7,'seventh-start')
+ if(process.env.THROUGH==='7')return
+ const finale=await keeper(page,shot)
+ await page.getByText('Keep exploring',{exact:true}).click()
+ await step(90)
+ assert.equal((await state()).screen,'play')
+ const tail=await restore(finale,'keeper','final-start')
+ assert.equal(tail.completed,7)
+ assert.equal(tail.hearts,4)
+ for(const id of ['songGate','jan','memory','container','home'])assert.ok(tail.flags.includes(id))
+ const gardenState=await page.evaluate(()=>{
+    const {jan,hero,showEnd,book,floor}=island.run
+    return {phase:jan.phase,showEnd,spawn:hero.p.distanceTo(book.get('keeper').at),depth:floor.contact.penetration(hero.p)}
+ })
+ assert.equal(gardenState.phase,'friend')
+ assert.ok(!gardenState.showEnd&&gardenState.spawn<1.8&&gardenState.depth<.005)
+ console.log('Restored by the little sprouts',gardenState)
 })

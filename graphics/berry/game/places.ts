@@ -6,7 +6,7 @@ import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
 import {flight} from './flight'
-import {court,songGate} from '../stage/royal'
+import {court,janRing,songGate} from '../stage/royal'
 import {divide,dell,lilyRock,starShelf,gardenGate} from '../stage/highlands'
 import {strand,crestRoad,lilyCap,sill,crownFlower,lip,crossN} from '../stage/cascade'
 import { gradeIsland } from '../stage/valley'
@@ -15,7 +15,7 @@ export const available = 7
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
-export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'
+export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'|'home'
 export interface Item {
   id:string
   kind:Good
@@ -294,7 +294,8 @@ export class Directory {
     this.put('light7','lantern',stair(30.921,1.291),'The Royal Garden')
     this.put('rest','chest',stair(35.836,-1.333),'Healing heart').angle=-.673
     this.put('janSign','sign',stair(40.341,1.447),'When Jan leaps, move away from the ring. When he bows, jump onto his leaves!').angle=-.19
-    this.put('songGate','gate',place(songGate.x,songGate.n),'The song gate will open in the finale.')
+    this.put('songGate','gate',place(songGate.x,songGate.n),'Play the Song of Sprouting for the last gate.')
+    this.put('keeper','home',place(janRing.x,janRing.n-9.841),'Jan’s garden')
   }
   meadow(){
     this.area=0

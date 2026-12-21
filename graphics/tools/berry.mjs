@@ -33,11 +33,13 @@ await withViewer(async page=>{
      if(o.marker)at.copy(run.book.get(o.marker).at)
      if(o.flags)o.flags.forEach(f=>{journal.flags.add(f);trail.opened.set(f,-8)})
      trail.gateTime=journal.flags.has('garden')?-8:Infinity
+     run.jan.reset()
      if(o.lamp!==undefined)run.journal.completed=o.lamp
      lens.radius=o.radius??4.51
      game.locate(at,o.yaw??1.22,o.pitch??.232)
      trail.ember=o.ember??0
      for(let i=0;i<(o.steps??30);i++)game.move({east:0,north:0,...o.move},1/120,false)
+     if(o.jan)Object.assign(run.jan,o.jan)
      g.shades.dirty()
      g.lake.last=-100
      if(o.eye){

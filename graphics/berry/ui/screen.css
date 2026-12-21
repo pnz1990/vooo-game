@@ -151,3 +151,37 @@ aside{max-width:29vw}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #ember{position:absolute;left:var(--edge);top:calc(var(--edge) + 74px);border:1px solid #ffbd7a89;background:#64261cbd;color:#ffdf84;padding:.43em 1em;font-size:14px;font-weight:bold;border-radius:33px}
+
+.whole{display:flex;align-items:center;justify-content:center;color:#ff6c5c;gap:2px;margin:.84em 0}
+#phrases{position:absolute;left:var(--edge);top:calc(var(--edge) + 74px);display:flex;align-items:center;gap:.46em;color:var(--milk);padding:3px 8px 4px 12px;background:#0c2833dc;border:1px solid #e9c27677;border-radius:22px;box-shadow:0 2px 7px #1a181a24}
+#phrases span{font:italic 19px var(--serif);color:var(--honey);margin-right:4px}
+#phrases b{white-space:nowrap;font-size:12px;letter-spacing:.07em;line-height:1;font-variant-numeric:tabular-nums;background:#061b27a6;color:#b7c7c6;padding:.511em .634em;border-radius:17px;transition:color .23s,background .34s}
+#phrases .tuned{background:#ffe6a7;color:#17403c}
+@media(max-width:780px),(max-height:510px){
+ #phrases{top:calc(var(--edge) + 56px);gap:4px;padding:2px 5px 3px 9px}
+ #phrases b{font-size:10px}
+ #phrases span{font-size:16px}
+}
+@media(max-width:540px){
+ #phrases{left:50%;transform:translateX(-50%);top:120px}
+}
+
+[data-view=complete] #screen{justify-content:flex-start;padding:0 4vw;background:linear-gradient(90deg,#092233af,transparent 64%)}
+[data-view=complete] .page{width:min(42vw,580px);padding:clamp(15px,4vh,48px) 2.2vw;animation:arrival .45s ease-out}
+[data-view=complete] h2{font-size:clamp(28px,3.78vw,51px)}
+@keyframes arrival{from{opacity:.01;translate:0 12px}}
+@media(max-aspect-ratio:1/1){
+ [data-view=complete] #screen{padding:0 1vw 3vh;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 30%,#082435ac)}
+ [data-view=complete] .page{width:min(92vw,488px);max-height:50dvh;padding:2vh 3vw}
+}
+@media(max-height:660px){
+ [data-view=complete] .page{padding:14px 1.56vw}
+ [data-view=complete] .page p{font-size:14px;margin:.59em auto}
+ [data-view=complete] .whole,[data-view=complete] .loot{margin:.39em auto}
+ [data-view=complete] .buttons{margin-top:.77em}
+}
+@media(max-height:470px){
+ [data-view=complete] .crest{display:none}
+ [data-view=complete] .stamp{letter-spacing:.14em}
+ [data-view=complete] .page p{font-size:13px;line-height:1.32}
+}

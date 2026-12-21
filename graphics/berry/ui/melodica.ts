@@ -41,7 +41,7 @@ export class MelodicaPanel{
    constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
-   open(pad:boolean,unlocked:boolean,teach=false){
+   open(pad:boolean,unlocked:boolean,teach=false,gate=false){
       this.active=true
       this.cursor=64
       el('screen').innerHTML=`
@@ -86,7 +86,7 @@ export class MelodicaPanel{
          if(key)this.tap(Number(key.dataset.note))
       }
       if(unlocked){
-          this.sheet=new SongSheet(this.audio,this.keys,this.finish)
+          this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate)
           this.sheet.select(teach?'guided':'free')
       }
       put('musicTip',pad?'D-pad picks · A plays · B exits'+(unlocked?' · X listens · LB guides · RB tests':''):'F3 to C6  ·  32 keys')

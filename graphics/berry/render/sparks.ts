@@ -14,6 +14,9 @@ const sprays:Partial<Record<Cue['kind'],number[]>>={
   hurt:[12,.486,1.37,.053,petal,cream],combo:[12,.59,1.8,.047,seed,honey],
   itemGet:[48,1.38,1.83,.067,honey,mint],gate:[27,1.07,2,.096,mint,honey],
   bellRing:[21,1.65,1.09,.062,mint,cream],
+  bossLand:[39,.71,3.1,.079,seed,honey],bossHit:[43,.87,2.81,.093,mint,honey],
+  bossDefeat:[91,2.57,3.47,.096,petal,cream],heartContainer:[67,2.19,2.793,.09,petal,honey],
+  levelComplete:[88,2.634,3.49,.097,honey,mint],silverNote:[25,1.896,1.63,.081,honey,mint],
   block:[11,.372,1.44,.047,wind,cream],webBurn:[45,1.22,1.3,.061,petal,honey]
 }
 

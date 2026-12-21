@@ -26,7 +26,7 @@ function gem(){
  return b.geometry()
 }
 
-function heart(){
+export function heart(){
  const b=new Draft(),point=new V(),r=new T.Color(0xcf283f),c=new T.Color(0xff6751)
  for(let j=0;j<=24;j++){
    const z=Math.cos(j*Math.PI/24),q=Math.sqrt(1-z*z)

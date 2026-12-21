@@ -16,6 +16,7 @@ const log=qa&&!params.has('persist')?new Journal():Journal.read()
 const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
+audio.setMusicLevel(1)
 const air=new Ambience()
 const hud=new Display(run,send)
 const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{
@@ -45,6 +46,10 @@ function save(){
    run.dirty=false;sinceSave=0
 }
 function switchTo(screen:Screen){
+   if(hud.screen==='complete'){
+      run.showEnd=false
+      lens.render(.12)
+   }
    if(hud.screen==='music')music.close()
    ctl.clear()
    ctl.active=screen==='play'
@@ -52,7 +57,9 @@ function switchTo(screen:Screen){
    hud.show(screen)
    if(screen==='play')hud.paint(ctl)
    if(screen==='pause')hud.updateGuide(ctl)
-   audio.duckMusic(screen==='play'?1:screen==='music'?0:.47)
+   if(screen==='complete')audio.music('victory',.48)
+   if(screen==='play')score()
+   audio.duckMusic(screen==='play'||screen==='complete'?1:screen==='music'?0:.47)
    if(game.playing)save()
    last=performance.now()
 }
@@ -76,15 +83,17 @@ function begin(){
    log.flags.add('awake')
    game.start(log.checkpoint==='home')
    if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
-   run.chapter=3.33
+   run.chapter=log.checkpoint==='keeper'?0:3.33
    switchTo('play')
 }
 function openMusic(teach=false){
    switchTo('music')
-   music.open(ctl.device==='pad',log.flags.has('tablet'),teach)
+   const gate=run.jan.inTune&&!run.jan.song
+   music.open(ctl.device==='pad',log.flags.has('tablet'),teach||gate,gate)
 }
 function send(key:string){
    const screen=hud.screen
+   if(screen==='play'&&run.showEnd)return
    if(screen==='music'){audio.unlock();music.command(key);return}
    if(key==='up'||key==='down'||key==='left'||key==='right'){
       if(screen==='play'||screen==='talk')return
@@ -160,7 +169,13 @@ function send(key:string){
       audio.pip(76,.176);audio.pip(84,.225,audio.now+.159)
    }
 }
+function score(){
+   const {jan}=run
+   const track=jan.battling?(jan.hp===1?'bossPinch':'boss'):'meadow'
+   audio.music(track,.64)
+}
 function sounds(){
+   score()
    const p=run.hero.p
    for(const cue of run.sounds){
       game.garden.sparks.emit(cue,game.clock)
@@ -193,14 +208,17 @@ function update(dt:number,draw=true){
       sinceSave+=dt
       if(run.dirty||sinceSave>6)save()
       hud.paint(ctl)
-      if(run.teaching){
+      if(run.jan.story){
+         const story=run.jan.story
+         speak(STORY[1][story]!,()=>{
+            run.jan.proceed()
+            switchTo('play')
+         })
+      }else if(run.teaching){
          run.teaching=false
          openMusic(true)
       }
-      if(run.showEnd&&run.t-run.checkpointTime>.94){
-         run.showEnd=false
-         switchTo('complete')
-      }
+      if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
    }else if(hud.screen==='title'||hud.screen==='talk')game.clock+=dt
    else return
    if(draw)game.draw()
@@ -239,7 +257,11 @@ document.addEventListener('visibilitychange',()=>{
       audio.resume()
    }
 })
-addEventListener('pagehide',()=>{if(hud.screen==='music')music.close();if(game.playing)save()})
+addEventListener('pagehide',()=>{if(hud.screen==='complete'){
+      run.showEnd=false
+      lens.render(.12)
+   }
+   if(hud.screen==='music')music.close();if(game.playing)save()})
 if(qa){
    Object.assign(window,{island:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,music,update,send,tick}})
    if(!params.has('ui'))game.start(false)

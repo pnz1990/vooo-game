@@ -15,13 +15,16 @@ function summary(list){
 }
 await withViewer(async(page,start)=>{
    const meta=await page.evaluate(({name,settings})=>{
-      const {run,g}=island,number=Number(name.slice(5))
+      const {run,g}=island,number=name==='keeper'?7:Number(name.slice(5))
       if(name!=='home'&&!run.book.named.has(name))throw Error(name)
       const flags=['awake','shield','melodica','sprout','valve','wind3','wind4','moon','wind5','sun','garden']
+      if(number>=3)flags.push('tablet')
+      if(name==='keeper')flags.push('songGate','jan','memory','container','home')
       for(const f of flags.slice(0,number>=6?flags.length:number===5?6:number||0)){
          run.journal.flags.add(f)
          run.trail.opened.set(f,-8)
       }
+      run.journal.hearts=run.journal.maxHearts
       run.journal.checkpoint=name
       run.journal.completed=number||0
       run.resume()
@@ -66,7 +69,7 @@ await withViewer(async(page,start)=>{
       gpu:summary(data.map(s=>s.passes[k].gpu)),draws:summary(data.map(s=>s.passes[k].draws)),
       triangles:summary(data.map(s=>s.passes[k].triangles))
    }]))
-   const aggregate={name,width,height,count,settings,heap:data.at(-1).heap,...times,passes}
+   const aggregate={name,width,height,count,settings,geometryBytes:meta.geometryBytes,heap:data.at(-1).heap,...times,passes}
    console.log(JSON.stringify(aggregate))
    await writeFile(out+'/island-'+name+'-'+width+'.json',JSON.stringify({meta,aggregate,samples},null,2))
 })

@@ -30,7 +30,9 @@ export class Journal {
     this.checkpoint=text(page.checkpoint)?page.checkpoint:'home'
     this.inventory=new Set(list(page.inventory))
     this.flags=new Set(list(page.flags))
-    this.hearts=Math.max(1,Math.min(this.maxHearts,Math.floor(finite(page.hearts,3))))
+    // The defeat fade saves immediately. Closing the tab during it
+    // must give the same refill as waiting for the lantern to relight.
+    this.hearts=page.hearts===0?this.maxHearts:Math.max(1,Math.min(this.maxHearts,Math.floor(finite(page.hearts,3))))
     this.clock=Math.max(0,finite(page.clock))
  }
  snapshot():RecordPage{

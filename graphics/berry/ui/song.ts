@@ -20,7 +20,7 @@ export class SongSheet{
    private index=-1
    private quiet=0
    private buds:HTMLElement[]=[]
-   constructor(private audio:AudioEngine,private keys:Map<number,HTMLElement>,private finish:(solo:boolean)=>void){}
+   constructor(private audio:AudioEngine,private keys:Map<number,HTMLElement>,private finish:(solo:boolean)=>void,private gate=false){}
    private stopTone(){
       if(this.voice>=0)this.audio.melodicaOff(this.voice)
       this.voice=-1
@@ -39,7 +39,7 @@ export class SongSheet{
       if(defer)this.quiet=.36
       const free=mode==='free'
       el('notation').classList.remove('bloom')
-      put('musicLabel',free?'Berry Island · Free play':'Echo Tablet  ·  Berry Island')
+      put('musicLabel',free?'Berry Island · Free play':this.gate?'Royal Garden · Song gate':'Echo Tablet  ·  Berry Island')
       put('songName',free?'Bramble’s melodica':tune.name)
       for(const button of el('modes').querySelectorAll<HTMLButtonElement>('button')){
           button.setAttribute('aria-pressed',String(button.dataset.op===mode))
@@ -79,7 +79,8 @@ export class SongSheet{
       if(answer==='ignored')return
       if(answer==='done'){
          this.finish(this.mode==='solo')
-         put('tutor',this.mode==='solo'?'You remembered every note!':'You did it! The trees remember their song.')
+         put('tutor',this.gate?'The gate is open! Put away the melodica to meet Jan.':
+            this.mode==='solo'?'You remembered every note!':'You did it! The trees remember their song.')
          el('notation').classList.add('bloom')
       }else if(answer==='wrong'||answer==='restart')put('tutor',praise(answer,task.slips+1))
       else put('tutor',this.mode==='solo'?'Keep going…':task.pos===3?'Beautiful! Now play those three again.':

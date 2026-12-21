@@ -30,6 +30,9 @@ export class Chase {
   private pan=1
   private zoom=0
   private sweep=0
+  private encounter=0
+  private duel=new V()
+  private reach=0
   private clearance=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
@@ -43,7 +46,8 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-      this.lastNear=this.clearance=this.sweep=0
+     this.encounter=this.reach=0
+     this.lastNear=this.clearance=this.sweep=0
      this.distance=this.radius
      this.render(1/60)
   }
@@ -70,6 +74,7 @@ export class Chase {
      this.focus=false
      const p=this.run.hero.p,n=-p.z
      if(this.run.journal.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130)){
+        if(this.run.jan.inside)return
         const t=avenue.near(p.x,n)
         if(t.distance>3.44||t.station>46.92)return
         const target=avenue.at(t.station+2.739)
@@ -147,7 +152,17 @@ export class Chase {
      }
   }
   render(dt:number){
-    const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p
+    const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p,jan=run.jan
+    const close=jan.battling||jan.phase==='settle'
+    this.encounter=damp(this.encounter,Number(close),close?2.561:4.146,dt)
+    const encounter=this.encounter
+    // Ease back as Jan coils. Hold the extra headroom through his arc,
+    // then settle with him as the leaves become a landing pad.
+    const leap=jan.phase==='leap'
+    const warning=jan.phase==='warn'
+    const open=leap?smooth(1,.581,jan.f):warning?smooth(.182,.926,jan.f):0
+    this.reach=damp(this.reach,open,leap||warning?10.29:6.8,dt)
+    const reach=this.reach
     // A hands-off lift starts facing the sheet of water. Broaden the view
     // as the lake opens up and settle behind the rider before touchdown.
     // A touch on either look control hands the camera back immediately.
@@ -190,12 +205,13 @@ export class Chase {
        terrace=smooth(.36,3.21,s)*smooth(30.994,28.387,s)*(.439+.188*smooth(.611,3.637,fall))
     }
     const downhill=this.rest<run.t+.01?Math.max(slope,(p.y>5.9?.204:.391)*atWater,river,saddle,terrace):slope
-    const pitchTarget=this.pitch+downhill
+    const pitchTarget=mix(this.pitch+downhill,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
     this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing
     const d=clamp(h.pace/5.4)
     this.zoom=damp(this.zoom,smooth(3.54,6.41,h.pace),4,dt)
-    const rad=this.radius+this.zoom*.38+this.sweep
+    const separation=Math.min(14.4,Math.hypot(p.x-jan.p.x,p.z-jan.p.z))
+    const rad=this.radius+this.zoom*.38+this.sweep+encounter*(2.349+.479*separation+1.743*reach)
     const si=Math.sin(yaw),co=Math.cos(yaw)
     const lift=clamp(h.v.y*.036,-.35,.36)
     let lead=.157+.43*d
@@ -207,12 +223,21 @@ export class Chase {
     anchor.copy(p)
     anchor.x+=si*lead;anchor.z-=co*lead
     anchor.y+=.89+lift
+    // Keep the telegraph and the jumper in frame without rotating the
+    // control axes behind the player during a dodge.
+    if(encounter>.001){
+       const point=this.duel.copy(jan.p)
+       if(warning||leap)point.lerp(jan.target,.169)
+       point.y=jan.p.y+1.529
+       anchor.lerp(point,.481*encounter)
+       anchor.y+=encounter*(.177+.41*reach)
+    }
     // Follow the body through the jump but do not follow the gait's head bob.
     aim.x=damp(aim.x,anchor.x,16.1,dt)
     aim.y=damp(aim.y,anchor.y,h.grounded?12.71:7.94,dt)
     aim.z=damp(aim.z,anchor.z,16.1,dt)
-    aim.y=clamp(aim.y,p.y+.31,p.y+1.57)
-    if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
+    aim.y=clamp(aim.y,p.y+.31-.481*encounter,p.y+1.57+2.077*encounter)
+    if(aim.distanceToSquared(p)>8.7+encounter*86)aim.copy(anchor)
     // With a wall right in front of the hero the normal look-ahead can
     // put the pivot on the far side. Start from the chest in that case.
     const core=this.body.copy(p)
@@ -250,7 +275,7 @@ export class Chase {
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
     const aspect=clamp(lens.aspect,.46,2.6)
-    let field=clamp(49+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    let field=clamp(49+encounter*(4.796+6.44*reach)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     lens.rotation.set(-pitch,-yaw,0,'YXZ')
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt/.981)

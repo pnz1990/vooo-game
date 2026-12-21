@@ -22,7 +22,8 @@ await withViewer(async page=>{
    const step=count=>page.evaluate(count=>{
       for(let k=0;k<count;k++)stage.update(1/60,false)
       const {hero,falls,journal}=island.run
-      return {lantern:journal.completed,flags:[...journal.flags],seed:journal.inventory.has('seed3'),near:island.run.near?.id,falls,y:hero.p.y,x:hero.p.x,n:-hero.p.z}
+      return {phase:island.run.jan.phase,screen:stage.hud.screen,phrases:island.run.jan.hp,hearts:journal.hearts,
+        lantern:journal.completed,flags:[...journal.flags],seed:journal.inventory.has('seed3'),near:island.run.near?.id,falls,y:hero.p.y,x:hero.p.x,n:-hero.p.z}
    },count)
    const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints})
    async function button(selector,id=0){
@@ -51,6 +52,87 @@ await withViewer(async page=>{
       if(!process.env.SHOTS)return
       await page.evaluate(()=>island.draw())
       await page.screenshot({path:out+'/touch-'+name+'.png'})
+   }
+   const tap=async selector=>{
+      await send('touchStart',await button(selector,3))
+      await send('touchEnd')
+      await step(5)
+   }
+   const forward=async()=>{
+      await send('touchStart',{...stick,y:stick.y+74})
+      await send('touchMove',stick)
+   }
+   if(lamp===7){
+      const until=async(test,ticks=66)=>{
+         let pos
+         for(let i=0;i<ticks;i++){
+            pos=await step(5)
+            if(test(pos))return pos
+         }
+         assert.fail('Did not reach the next action '+JSON.stringify(pos))
+      }
+      await step(9)
+      await jump()
+      await step(73)
+      await jump()
+      const gate=await until(p=>p.near==='songGate')
+      await send('touchEnd')
+      await step(15)
+      console.log('At song gate',gate)
+      await tap('[data-touch=act]')
+      await shot('gardenKeys')
+      for(const note of [64,67,72,64,67,72,74,71,72]){
+         const rect=await page.locator('#manual [data-note="'+note+'"]').boundingBox()
+         assert.ok(rect)
+         await send('touchStart',{x:rect.x+rect.width/2,y:rect.y+rect.height*.762,id:3})
+         await send('touchEnd')
+         await step(14)
+      }
+      assert.equal(await page.locator('.sung').count(),9)
+      await tap('[data-op=back].gold')
+      const heard=await step(62)
+      assert.ok(heard.flags.includes('songGate'))
+      await forward()
+      await until(p=>p.phase==='before')
+      await send('touchEnd')
+      await shot('guardian')
+      await tap('#voice button')
+      for(let i=1;i<=3;i++){
+         await send('touchStart',await button('[data-touch=guard]',3))
+         await until(p=>p.phase==='leap')
+         await step(26)
+         if(i===1)await shot('charge')
+         await until(p=>p.phase==='bow')
+         await send('touchEnd')
+         await step(14)
+         await tap('#task')
+         await forward()
+         await jump()
+         await step(17)
+         await send('touchEnd')
+         const result=await step(25)
+         console.log('Touch bounce',i,result)
+         assert.equal(result.phrases,3-i)
+         assert.equal(result.hearts,gate.hearts)
+      }
+      await until(p=>p.phase==='after')
+      await shot('jan')
+      for(let i=0;i<3;i++)await tap('#voice button')
+      await tap('#task')
+      await forward()
+      await until(p=>p.hearts===4)
+      await send('touchEnd')
+      await step(12)
+      await tap('#task')
+      await forward()
+      await until(p=>p.flags.includes('home'))
+      await send('touchEnd')
+      const end=await step(179)
+      await shot('ending')
+      assert.equal(end.falls,0)
+      assert.equal(end.screen,'complete')
+      console.log('Little sprouts by touch',width,height,end)
+      return
    }
    if(lamp===6){
       await step(107)
@@ -87,15 +169,6 @@ await withViewer(async page=>{
       console.log('Sun ledge',top)
       assert.ok(top.flags.includes('sun')&&top.y>30&&top.x< -2)
       await shot('sun')
-      const tap=async selector=>{
-         await send('touchStart',await button(selector,3))
-         await send('touchEnd')
-         await step(5)
-      }
-      const forward=async()=>{
-         await send('touchStart',{...stick,y:stick.y+74})
-         await send('touchMove',stick)
-      }
       await tap('#task')
       await forward()
       for(let i=0;i<22;i++)if((await step(4)).near==='down5')break

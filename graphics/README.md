@@ -2,7 +2,7 @@
 
 [Play Berry Island](https://pnz1990.github.io/vooo-game/berry/) · [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
 
-The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) is being developed in berry/ with a separate game entry and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.
+The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) runs from the opening bluff through Jan’s garden in berry/ with a separate entry point and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.
 
 Use Node 24 in this directory.
 
@@ -25,7 +25,7 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Sprint | Hold Shift | Hold right bumper |
 | Jump, jump again in the air | Space | A |
 | Read, open a chest, ride a flower again or ride back on a leaf circle | E | X |
-| Face a pea pod and raise the Acorn Shield | Hold Q | Hold left bumper |
+| Raise the Acorn Shield against a pea or Jan’s leap | Hold Q | Hold left bumper |
 | Ask Pip for directions | C, or click the goal | Click left stick |
 | Play the melodica after opening its chest | F or the notes icon | Y |
 | Play notes | A S D F G H J K L and semicolon, W E T Y U O P for sharps | D-pad left and right for white keys, up and down for semitones, A to play |
@@ -36,11 +36,15 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Move through dialogue | Enter, Space, E or click | A |
 | Skip dialogue | Esc | B |
 
-On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. A lantern refills hearts and records where to resume in this browser, under the separate key `vooo.berry.journal.v1`. Use the pause menu to start again.
+On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. Each lantern refills your hearts and records where to resume in this browser under `vooo.berry.journal.v1`. Use the pause menu to start again.
 
-`node tools/traverse.mjs` plays through Sunrise Meadow on the keyboard and continues through Hollow Hill, Strawberry Fields, The Old Canopy, The Waterfall Cliff, The Windy Highlands and The Royal Garden with simulated standard gamepad inputs. It checks the vault, the map and pause, then reloads at each lantern to verify the save. Use `NO_VAULT=1` to bypass the vault, `RIDGE=1` to test the pickers’ ridge, `FLOOR=1` for the forest floor, `MOON=1` to visit the lower seal first and `THROUGH=2` to stop at the listening house. `node tools/ear.mjs` plays the Song of Sprouting through a test microphone stream and checks permission handling. `TAKE=hill CUTS=flower,lift,shelf,step,cloud,burn,under,seed,reach,wish node tools/traverse.mjs` encodes selected portions of the run with ffmpeg. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
+**Finishing Berry Island**
 
-Use `KEYS=1 node tools/traverse.mjs` to play the waterfall, windmill and garden approaches with the keyboard. Use `W=844 H=390 node tools/touch.mjs` for a two-finger run in Chromium from a fourth-lantern save. Add `LAMP=5` to use the two wind lifts and open the Garden Gate on touch, or `LAMP=6` to descend to the last lantern. To measure the follow camera, use `W=1920 H=1080 node tools/island-meter.mjs light4 120`. The JSON output includes draw calls, geometry counts, simulation cost, pixel readback and per-pass timings. GPU queries depend on browser support. The meter uses a fixed simulation clock, a warm-up and real frame timings.
+Walk down the four flights beyond the two seals. Pass lantern seven and play the Song of Sprouting at the musical door. The keyboard sequence is **D G K · D G K · L J K**. Put the melodica away and meet Jan. Dodge the gold circle or hold your shield. When his leaves light up, jump onto them. After three bounces, collect the fourth heart and go to the little sprouts under the strawberry arch. Continue returns you to their planter with Jan awake. You can explore back across the island.
+
+`node tools/traverse.mjs` plays through Sunrise Meadow on the keyboard and continues through Hollow Hill, Strawberry Fields, The Old Canopy, The Waterfall Cliff, The Windy Highlands and The Royal Garden with simulated standard gamepad inputs. It checks the vault, the map, pause, both song gates and Jan’s three phrases. It reloads at each lantern and at the little sprouts to verify the save. Use `NO_VAULT=1` to bypass the vault, `RIDGE=1` to test the pickers’ ridge, `FLOOR=1` for the forest floor, `MOON=1` to visit the lower seal first and `THROUGH=2` to stop at the listening house. `node tools/ear.mjs` plays the Song of Sprouting through a test microphone stream and checks permission handling. `TAKE=hill CUTS=flower,lift,shelf,step,cloud,burn,under,seed,reach,wish node tools/traverse.mjs` encodes selected portions of the run with ffmpeg. Set `SHOTS=1` to keep images or `PROD=1` to exercise a build. `node tools/berry.mjs 'lookout@{"pos":[18.4,31.3],"yaw":0.55,"pitch":0.36}'` places the camera at a particular location for inspection. Use `SITE` with a trailing slash to target a deployed game.
+
+Use `KEYS=1 node tools/traverse.mjs` to play the waterfall, windmill and garden approaches with the keyboard. Use `W=844 H=390 node tools/touch.mjs` for a two-finger run in Chromium from a fourth-lantern save. Add `LAMP=5` to use the two wind lifts and open the Garden Gate on touch, `LAMP=6` to descend to the last lantern, or `LAMP=7` to play the song, face Jan and reach the sprouts. To measure the follow camera, use `W=1920 H=1080 node tools/island-meter.mjs light4 120`. The JSON output includes draw calls, geometry counts, simulation cost, pixel readback and per-pass timings. GPU queries depend on browser support. The meter uses a fixed simulation clock, a warm-up and real frame timings.
 
 ### Graphics laboratory camera and controls
 

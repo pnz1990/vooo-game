@@ -4,7 +4,8 @@ import { Floor } from './floor'
 import { Player,type Orders } from './player'
 import { available,Directory,place,start,heightAt,type Foe,type Place } from './places'
 import { Journal } from './journal'
-import { atPalace,court,avenue } from '../stage/royal'
+import { Keeper } from './keeper'
+import { atPalace,court } from '../stage/royal'
 import { Trail } from './trail'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
@@ -50,6 +51,7 @@ export class Run {
   readonly hero:Player
   readonly enemies:Enemy[]
   readonly trail:Trail
+  readonly jan:Keeper
   readonly sounds:Cue[]=[]
   t=0
   dirty=false
@@ -93,6 +95,9 @@ export class Run {
     this.floor.gardenClosed=()=>!journal.flags.has('garden')
     this.floor.thornsClosed=()=>journal.completed===3&&!journal.flags.has('sprout')
     this.trail=new Trail(this)
+    this.jan=new Keeper(this)
+    this.floor.songClosed=()=>!this.jan.song
+    this.floor.inRing=()=>this.jan.inside
     this.resume()
   }
   get book():Directory{return this.floor.book}
@@ -104,6 +109,8 @@ export class Run {
   }
   resume(){
      this.trail.reset()
+     this.jan.reset()
+     this.showEnd=false
      this.reach=0
      this.near=undefined
      this.ford=undefined
@@ -115,7 +122,8 @@ export class Run {
         const spawns:Record<string,[number,number,number]>={
            light1:[-1.392,-.68,.577],light2:[-1.064,.203,1.034],
            light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012],
-           light5:[-.432,1.128,-.861],light6:[1.273,.108,-2.802]
+           light5:[-.432,1.128,-.861],light6:[1.273,.108,-2.802],
+           keeper:[.836,1.54,-2.923]
         }
         const [dx,dn,heading]=spawns[o.id]??[-.68,-.68,1.136]
         const lamp=o.id==='light7'?court(31.011,.777):place(at.x+dx,-at.z+dn)
@@ -133,7 +141,8 @@ export class Run {
   reset(){
     this.resume()
     this.cue('respawn',this.hero.p)
-    this.speak(this.journal.checkpoint==='home'?'Back at Bramble’s tree.':'The lantern kept your place.',2.2)
+    this.speak(this.journal.checkpoint==='home'?'Back at Bramble’s tree.':
+       this.journal.checkpoint==='keeper'?'Back with Jan and the little sprouts.':'The lantern kept your place.',2.2)
   }
   hurt(source:V,fall=false){
      const h=this.hero
@@ -210,7 +219,14 @@ export class Run {
        j.flags.add('solo')
        this.dirty=true
     }
-    if(!j.flags.has('sprout')){
+    if(this.jan.inTune&&j.flags.has('sprout')&&!this.jan.song){
+       const gate=this.book.get('songGate')
+       this.trail.unlock(gate)
+       this.cue('gate',gate.at)
+       this.cue('silverNote',gate.at,undefined,2)
+       this.trail.guide=gate.at
+       this.speak('The roots are singing! Jan must be just ahead.',4.03)
+    }else if(!j.flags.has('sprout')){
        const arch=this.book.get('sprout')
        this.trail.unlock(arch)
        this.cue('gate',arch.at)
@@ -251,7 +267,7 @@ export class Run {
     this.cue('checkpoint',o.at)
     this.speak('A light to lead us home.',3.7)
     this.dirty=true
-    if(finished===available)this.showEnd=true
+    if(finished===available)this.speak('All seven lanterns! The last gate knows our song.',4.28)
     else this.chapter=3.43
   }
   visit(){
@@ -331,6 +347,7 @@ export class Run {
   step(input:Orders,dt=tick){
     this.t+=dt
     this.journal.clock+=dt
+    if(this.showEnd)return
     this.sayFor=Math.max(0,this.sayFor-dt)
     this.chapter=Math.max(0,this.chapter-dt)
     const h=this.hero
@@ -357,6 +374,7 @@ export class Run {
        if(Math.abs(h.p.y-y)<.117)h.safe.copy(h.p)
     }
     this.threats(dt,input)
+    if(!this.down)this.jan.step(dt)
     this.pick()
     // Honour the prompt that was visible when the button went down.
     // Allow a slightly early tap when landing beside a chest after a stomp.
@@ -375,13 +393,7 @@ export class Run {
     if(this.journal.completed>=1){
        const n=-p.z,j=this.journal
        const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint})
-       if(j.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130)){
-          const t=avenue.near(p.x,n)
-          if(j.completed<7&&t.station>=26.68)return aim('light7','Light the last lantern')
-          if(t.station<28.371)return {at:court(t.station+4.97),hint:'Descend the four terraces'}
-          if(!j.flags.has('rest'))return aim('rest','Find the chest among the roses')
-          return aim('light7','Explore the Royal Garden')
-       }
+       if(j.completed>=6&&(atPalace(p)||p.x< -3.91&&n<136.41&&n>130))return this.jan.objective()
        if(j.completed>=5&&atWind(p))return windAim(this)
        if(j.completed>=4&&atFalls(p))return fallsAim(this)
        if(j.completed>=3&&(p.x>81.433&&n>75.91||p.x>73.51&&n>85.11)){

@@ -40,7 +40,7 @@ export async function pilot(page,shot,recording=false){
             penetration=Math.max(penetration,run.floor.contact.penetration(h.p))
             impact=Math.max(impact,h.p.distanceTo(h.last))
             min=Math.min(min,lens.distance)
-            if(stage.hud.screen!=='play')break
+            if(stage.hud.screen!=='play'||o.until&&run.jan?.phase===o.until)break
          }
          pad.axes.fill(0)
          for(const key of pad.buttons)key.pressed=false
@@ -48,6 +48,7 @@ export async function pilot(page,shot,recording=false){
          return {ticks,miss:o.to&&Math.hypot(x-h.p.x,n+h.p.z)>stop+.064,p:[h.p.x,-h.p.z,h.p.y].map(v),arm:v(min),penetration:v(penetration),impact:v(impact),
            camera:v(lens.angle),hearts:run.journal.hearts,lantern:run.journal.completed,flags:[...run.journal.flags],
            deaths:run.down,falls:run.falls,kills:run.kills,seeds:run.seeds,coins:run.coins,
+           phase:run.jan?.phase,phrases:run.jan?.hp,checkpoint:run.journal.checkpoint,
            goal:run.objective().hint,near:run.near?.id,screen:stage.hud.screen}
       }
    })
@@ -565,4 +566,96 @@ export async function gardenKeys(page,shot){
    await shot('keys-seventh')
    console.log('The four terraces by keyboard',state,end)
    return end
+}
+
+export async function keeper(page,shot){
+   const {go,wait,report,film}=await pilot(page,shot,'keeper')
+   const jan=()=>page.evaluate(()=>{
+      const {p,hp,phase,target}=island.run.jan
+      return {at:[p.x,-p.z],hp,phase,landing:[target.x,-target.z]}
+   })
+   const watch=async(phase,extra,name)=>{
+      const last=await wait(4.79,{...extra,until:phase},name)
+      assert.equal(last.phase,phase,JSON.stringify(last))
+      return last
+   }
+   const forward=()=>page.locator('#voice button').click()
+   try{
+      await wait(.41,{view:1.95,pitch:.089},'court')
+      await go([-2.141,108.556],{pitch:.084},'roses')
+      await go([-1.262,108.021],{view:2.171,pitch:.151},'bluegold')
+      await go('rest',{stop:1.33,pitch:.228},'sunbeam')
+      const safe=await wait(.631,{view:2.384,pitch:.12},'heal')
+      if(!safe.flags.includes('rest')){
+         assert.equal(safe.near,'rest')
+         const open=await wait(.438,{interact:true,view:2.327,pitch:.073},'healed')
+         assert.ok(open.flags.includes('rest'))
+      }
+      await go([.112,106.532],{view:2.91,pitch:.098},'glass')
+      await go([1.066,104.439],{view:3.107,pitch:.176},'signpost')
+      await go([1.29,102.783],{view:Math.PI,pitch:.147},'seal7')
+      const gate=await wait(.766,{view:Math.PI,pitch:.014},'songDoor')
+      assert.equal(gate.near,'songGate')
+      const open=await wait(.18,{interact:true},'gateKeys')
+      assert.equal(open.screen,'music')
+      assert.match(await page.locator('#musicLabel').textContent(),/Royal Garden/)
+      assert.equal(await page.locator('#manual [data-note]').count(),32)
+      for(const key of 'dgkdgkljk'){
+         await page.keyboard.press(key)
+         await film.card('nine',.25)
+      }
+      assert.equal(await page.locator('.sung').count(),9)
+      await shot('nine')
+      await film.card('nine',.83)
+      await page.keyboard.press('Escape')
+      await wait(.564,{handsOff:true},'opening7')
+      const result=await wait(.943,{view:Math.PI,pitch:.141},'invitation')
+      assert.ok(result.flags.includes('songGate'))
+      await go([1.303,100.126],{view:Math.PI,pitch:.101},'arch')
+      await go([1.303,98.287],{view:Math.PI,pitch:.126},'firstSight')
+      const meet=await go([1.303,94.785],{view:Math.PI,pitch:.154,stop:.179},'warning')
+      assert.equal(meet.screen,'talk')
+      await film.card('warning',2.14)
+      await forward()
+      for(let k=1;k<=3;k++){
+         const view={view:Math.PI,pitch:.342}
+         await watch('warn',view,'advance'+k)
+         await wait(.543,{...view,guard:true},'ring'+k)
+         await watch('leap',{...view,guard:true},'up'+k)
+         await wait(.439,{...view,guard:true},'jump'+k)
+         const landed=await watch('bow',{...view,guard:true},'impact'+k)
+         assert.equal(landed.hearts,gate.hearts)
+         await wait(.442,view,'kneel'+k)
+         const {at}=await jan()
+         await go(at,{...view,hops:[0],stop:.311},'spring'+k)
+         const caught=await wait(.319,view,'bounce'+k)
+         assert.equal(caught.phrases,3-k,JSON.stringify(caught))
+      }
+      await wait(.979,{view:3.321,pitch:.196},'echoes')
+      const remembered=await watch('after',{handsOff:true},'smile')
+      assert.ok(remembered.flags.includes('jan'))
+      await film.card('smile',2.36)
+      await forward()
+      await shot('answer')
+      await film.card('answer',2.29)
+      await forward()
+      await forward()
+      await wait(.859,{view:2.986,pitch:.119},'present')
+      await go([1.913,92.847],{view:2.971,pitch:.125},'walkIn')
+      await go([2.291,89.785],{view:3.186,pitch:.117},'gift')
+      const four=await go([2.698,87.19],{view:3.216,pitch:.268,stop:.564},'heart4')
+      assert.equal(four.hearts,4)
+      assert.ok(four.flags.includes('container'))
+      await wait(.323,{view:3.23,pitch:.111},'four')
+      await go([1.813,83.831],{view:3.291,pitch:.118},'young')
+      await go('keeper',{view:Math.PI,pitch:.114,stop:1.831},'sprouts')
+      await wait(.8,{handsOff:true},'hello')
+      const end=await wait(1.67,{handsOff:true},'home')
+      assert.equal(end.screen,'complete')
+      assert.equal(end.checkpoint,'keeper')
+      await film.card('home',2.36)
+      assert.ok(end.flags.includes('home'))
+      console.log('Jan and the sprouts',end,report())
+      return end
+   }finally{await film.close()}
 }
