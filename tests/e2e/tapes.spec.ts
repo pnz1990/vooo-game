@@ -116,6 +116,9 @@ test('the Memory Rift ends the journey with its closing lines, then the map show
   await expect(page.locator('.ending-note')).toHaveText(`${total} of ${total} memories found`);
   await expect(page.locator('.hud')).toBeHidden();
   await expect(page.locator('[data-screen=ending] .ending-lines p')).toHaveCount(6);
+  // finishing the 2D adventure unlocks the 3D version, and the epilogue says so
+  await expect(page.locator('[data-screen=ending] .unlock3d')).toContainText('VOOO in 3D');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3')!).levels[9].done)).toBe(true);
   // the lines arrive one by one: the last is still hidden at first, and fully shown later
   const opacity = () => page.locator('[data-screen=ending] .ending-lines p.last').evaluate((el) => Number(getComputedStyle(el).opacity));
   expect(await opacity()).toBeLessThan(0.5);

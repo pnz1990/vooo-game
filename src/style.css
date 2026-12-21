@@ -2604,3 +2604,121 @@ input[type='checkbox'] {
 }
 /* (the key hint wraps into even lines, never one word alone on the second) */
 .screen .row.keys { text-wrap: balance; }
+
+/* ------------------------------------------------------------------ the 3D version
+   On the title, Play in 3D waits behind a padlock until the Memory Rift is finished; once open it
+   wears a "New!" badge until first visited. The epilogue announces the unlock in a gold-framed card. */
+.title .btn.three-d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.title .btn.three-d.locked {
+  color: rgba(74, 44, 18, 0.55);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #e6dcc4, #d6c7a4 60%, #c4b088);
+  filter: saturate(0.6);
+}
+.title .btn.three-d .u3-lock { flex: none; color: #8a5a1c; opacity: 0.85; }
+.title .btn.three-d .new {
+  position: absolute;
+  top: -11px;
+  right: -10px;
+  padding: 3px 9px 4px;
+  border-radius: 999px;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #fffbe8;
+  background: linear-gradient(180deg, #ff8a6a, #d8402c);
+  border: 2px solid #7a2a10;
+  box-shadow: 0 2px 0 #6a2410, 0 0 12px rgba(255, 150, 90, 0.7);
+  text-shadow: 0 1px 0 #7a2a10;
+  transform: rotate(8deg);
+  animation: new-badge 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes new-badge {
+  0%, 100% { transform: rotate(8deg) scale(1); }
+  50% { transform: rotate(8deg) scale(1.12); }
+}
+
+.unlock3d {
+  position: relative;
+  width: min(330px, 80vw);
+  padding: 16px 20px 18px;
+  text-align: center;
+  font-family: var(--serif);
+  color: var(--brown);
+  border: 2px solid var(--trim);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 30% 20%, var(--parch-hi), var(--parch) 55%, var(--parch-lo));
+  box-shadow:
+    inset 0 0 0 3px var(--trim-hi),
+    inset 0 0 0 5px rgba(138, 90, 28, 0.45),
+    0 0 0 2px rgba(90, 50, 20, 0.35),
+    0 0 40px rgba(255, 210, 120, 0.55),
+    0 14px 30px rgba(40, 20, 5, 0.4);
+  animation: unlock-glow 2.4s ease-in-out infinite;
+}
+.unlock3d::before {
+  /* the divider ornament along the top edge */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 200px;
+  height: 26px;
+  transform: translateX(-50%);
+  background: var(--orn-divider) center / contain no-repeat;
+}
+.u3-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--trim-lo);
+}
+.u3-title {
+  margin: 2px 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+  font-style: italic;
+  color: #6a3a10;
+  text-shadow: 0 1px 0 rgba(255, 250, 230, 0.9);
+}
+.u3-text { font-size: 16px; line-height: 1.35; }
+.unlock3d .btn.u3-go {
+  margin-top: 12px;
+  color: #fffbe8;
+  border-color: #7a4a10;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #ffe48a, #f2b83a 55%, #c8801c);
+  text-shadow: 0 2px 0 #7a4a10, 0 0 8px rgba(120, 60, 0, 0.5);
+}
+@keyframes unlock-glow {
+  0%, 100% { box-shadow: inset 0 0 0 3px var(--trim-hi), inset 0 0 0 5px rgba(138, 90, 28, 0.45), 0 0 0 2px rgba(90, 50, 20, 0.35), 0 0 30px rgba(255, 210, 120, 0.4), 0 14px 30px rgba(40, 20, 5, 0.4); }
+  50% { box-shadow: inset 0 0 0 3px var(--trim-hi), inset 0 0 0 5px rgba(138, 90, 28, 0.45), 0 0 0 2px rgba(90, 50, 20, 0.35), 0 0 54px rgba(255, 220, 130, 0.8), 0 14px 30px rgba(40, 20, 5, 0.4); }
+}
+@media (max-height: 500px) {
+  .unlock3d { width: min(280px, 40vw); padding: 10px 14px 12px; }
+  .u3-title { font-size: 22px; margin-bottom: 2px; }
+  .u3-text { font-size: 13px; }
+  .unlock3d .btn.u3-go { margin-top: 6px; }
+}
+/* a landscape phone: four title buttons and the logo share the short screen, so both sit a little tighter */
+@media (max-height: 500px) and (min-aspect-ratio: 13/10) {
+  .title { gap: 2.5vh; padding-top: 2vh; padding-bottom: 3vh; }
+  .title .logo-art { width: clamp(220px, 30vw, 400px); }
+  .title .tagline-orn { height: 24px; }
+  .title .menu { gap: 4px; }
+  .title .btn { font-size: 17px; padding: 6px 16px; }
+  .title .btn.primary { font-size: 19px; }
+  .title .btn.three-d .new { top: -9px; font-size: 11px; padding: 2px 7px 3px; }
+}

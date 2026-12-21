@@ -52,6 +52,9 @@ him back on the last safe ground. Lit lanterns are checkpoints: run out of heart
 resumes from the last one with full hearts. Every guardian leaves a Heart Container, and finding
 all three Star Seeds in a level grows another permanent heart. Psst: type `999` during a level.
 
+Finishing the Memory Rift completes the 2D adventure and unlocks **Play in 3D** on the title
+screen, which opens Berry Island in 3D. Until then the button wears a padlock.
+
 Royal treasure chests hold gear, each found where the next worlds start to need it:
 
 | Gear | Found in | What it does |

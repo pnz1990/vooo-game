@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SAVE_SLOTS, abilities, defaultSave, loadSave, maxHearts, unlockedCount, writeSave } from '../../src/game/save';
+import { SAVE_SLOTS, SEEN_3D, abilities, defaultSave, gameComplete, loadSave, maxHearts, unlockedCount, writeSave } from '../../src/game/save';
 
 function memStore(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -11,6 +11,23 @@ function memStore(init: Record<string, string> = {}) {
 }
 
 describe('save data', () => {
+  test('the 3D version unlocks only when the last world, the Memory Rift, is finished, and stays unlocked', () => {
+    const st = memStore();
+    const s = defaultSave(SAVE_SLOTS);
+    expect(gameComplete(s)).toBe(false);
+    // every world but the last is not enough
+    for (let i = 0; i < SAVE_SLOTS - 1; i++) s.levels[i].done = true;
+    expect(gameComplete(s)).toBe(false);
+    s.levels[SAVE_SLOTS - 1].done = true;
+    expect(gameComplete(s)).toBe(true);
+    // the first visit is remembered, so the title's "New!" badge goes
+    s.seen.push(SEEN_3D);
+    writeSave(s, st);
+    const back = loadSave(SAVE_SLOTS, st);
+    expect(gameComplete(back)).toBe(true);
+    expect(back.seen).toContain(SEEN_3D);
+  });
+
   test('a new adventure: 3 hearts, no items, only world 1 open, Vooo on world 1', () => {
     const s = loadSave(SAVE_SLOTS, memStore());
     expect(s.levels).toHaveLength(10);
