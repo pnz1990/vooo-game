@@ -71,7 +71,9 @@ export class Floor{
       // Wedged in a corner, the whole step was refused. Give up the sideways
       // part only, or he would hang in the air for as long as he pushes.
       p.set(previous.x,goal.y,previous.z)
-      return this.settle(p,previous)
+      const less=this.settle(p,previous)
+      // Still refused: rock above ends a jump, rock below carries him.
+      return p.equals(previous)?goal.y>previous.y?-1:1:less
    }
    private settle(p:V,previous:V){
       const contact=this.contact!,sign=contact.solve(p,previous)

@@ -187,7 +187,10 @@ export const halls:Hollow={
    depth(x,n){return Math.min(Math.hypot(x-hall.x,n-hall.n)-hall.r+.5*(noise(x*.4,n*.4)-.5),reach(porch,x,n).d+.2*(noise(x*.7,n*.7)-.5))},
    floor(x,n){
       const r=Math.hypot(x-hall.x,n-hall.n)
-      return mix(gallery(x,n),mix(9.88,10,smooth(43,48,n)),smooth(hall.r-.9,hall.r+.2,r))+.04*(noise(x,n)-.5)
+      // Only the porch leaves through the wall. Everywhere else the ledge runs
+      // right up to it, or a trench would open behind the upper storeys.
+      const door=smooth(4.6,3.4,Math.abs(x-3))*(n<hall.n?1:0)
+      return mix(gallery(x,n),mix(9.88,10,smooth(43,48,n)),smooth(hall.r-.9,hall.r+.2,r)*door)+.04*(noise(x,n)-.5)
    },
    ceiling(x,n){
       const r=Math.hypot(x-hall.x,n-hall.n)

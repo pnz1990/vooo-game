@@ -62,9 +62,9 @@ describe('The road up Strawblaze Volcano',()=>{
       }
    })
    it('never hangs in the air, however he is pushed into the rock',()=>{
-      const r=rng(2),spots=[[14.9,46.6,16.5],[-17,38,16],[8,44,14],[39.5,75.5,24],[13,57.7,21],[29,48.6,12]]
-      for(let k=0;k<30;k++){
-         const [x,n,y]=spots[k%spots.length],run=fresh('light2',2,['smelter','valve1','bellows'],2),h=run.hero
+      const r=rng(2),spots=[[14.9,46.6,16.5],[-17,38,16],[8,44,14],[39.5,75.5,24],[13,57.7,21],[29,48.6,12],[14.5,59,21],[27.5,125.5,24]]
+      for(let k=0;k<40;k++){
+         const [x,n,y]=spots[k%spots.length],run=fresh('light3',3,['smelter','valve1','bellows'],3),h=run.hero
          h.set(new V(x,run.floor.surface(x,-n,y),-n),0)
          const was=h.p.clone()
          let a=r(-3,3),still=0

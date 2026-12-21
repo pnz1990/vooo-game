@@ -14,7 +14,7 @@ project has no image, model, audio or font files.
 |---|---|---|
 | [The game](https://pnz1990.github.io/vooo-game/) | repository root | The complete 2.5D adventure: ten worlds, the world map, the story and the ending |
 | [Berry Island in 3D](https://pnz1990.github.io/vooo-game/berry/) | `graphics/berry` | The first island rebuilt as a third-person chapter, from Sunrise Meadow to Jan. See [graphics/README.md](graphics/README.md) |
-| [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, opened one lantern at a time. Cinder Slopes and the Magma Halls are open. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
+| [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, opened one lantern at a time. The first three sections are open: Cinder Slopes, the Magma Halls and the Steam Shoulder. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
 | [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) | `graphics/` | Lake, water, terrain and character studies. Its lake overlook also plays behind the game's title screen |
 | [3D adventure](https://pnz1990.github.io/vooo-game/3d/) | `adventure/` | An earlier, frozen 3D take on all ten islands. See [adventure/README.md](adventure/README.md) |
 

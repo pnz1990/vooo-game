@@ -14,11 +14,19 @@ const melt=/*glsl*/`
    float fall=A.x<.5?1.:0.;
    vec2 q=fall>.5?vec2(patchUV.x*1.1,patchUV.y*.34-t*.31):P.xz*.17+vec2(t*.013,-t*.009);
    float away=distance(P.xz,cameraPosition.xz);
-   if(fall<.5)q*=mix(1.,.21,smoothstep(60.,150.,away));
    vec4 slow=texture(randomField,q*.31+vec2(t*.0021,0.));
    vec2 warp=q+(slow.gb-.5)*.62;
    vec4 plates=texture(randomField,warp*.74);
    vec4 fine=texture(randomField,warp*2.3+vec2(0.,t*.011));
+   // Far out the plates would repeat. A broader pattern takes over. It is
+   // blended in: stretching q itself draws rings around the camera.
+   float far=smoothstep(34.,120.,away)*(1.-fall);
+   vec2 wide=q*.23;
+   vec4 broad=texture(randomField,wide*.31+vec2(t*.0021,.4));
+   wide+=(broad.gb-.5)*.62;
+   slow=mix(slow,broad,far);
+   plates=mix(plates,texture(randomField,wide*.74),far);
+   fine=mix(fine,texture(randomField,wide*2.3),far);
    float seam=abs(plates.r+.36*(fine.g-.5)+.22*(slow.r-.5)-.5);
    float crustier=smoothstep(.035,.17,seam);
    float shore=fall>.5?smoothstep(.62,1.,abs(patchUV.x)):1.-smoothstep(.05,.62,A.y);
