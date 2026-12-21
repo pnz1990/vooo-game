@@ -46,6 +46,7 @@ export class Chase {
   private jump=0
   private landing=0
   private cover=0
+  private defense=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
   }
@@ -58,7 +59,7 @@ export class Chase {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening?0:1
-     this.encounter=this.reach=this.bias=this.jump=this.landing=this.sidestep=this.cover=0
+     this.encounter=this.reach=this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=0
      this.lastNear=this.clearance=this.sweep=0
      this.distance=this.radius
      this.render(1/60)
@@ -245,9 +246,26 @@ export class Chase {
     const hazards=Math.max((p.y>5.9?.204:.391)*atWater,river,saddle,terrace)
     const downhill=mix(slope,Math.max(slope,hazards),assist)
     const surface=downhill<=0&&this.landing<0?Math.min(this.landing,downhill):Math.max(this.landing,downhill)
-    const pitchTarget=mix(this.pitch+surface,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
+    // A small enemy directly in front can disappear behind the scarf.
+    // Look over one shoulder before the two silhouettes overlap. The
+    // offset is optical only. It must never steer the player's strike.
+    let nearby=0
+    if(following>0&&run.journal.flags.has('shield')&&!run.jan.inside){
+       const a=Math.sin(this.bearing),b=Math.cos(this.bearing)
+       for(const foe of run.enemies){
+          if(foe.hit>.19||Math.abs(foe.p.y-p.y)>1.33)continue
+          const x=foe.p.x-p.x,z=foe.p.z-p.z
+          if(x*x+z*z>10.89)continue
+          const front=a*x-b*z
+          if(front<-.1)continue
+          nearby=Math.max(nearby,smooth(3.22,1.31,front)*smooth(1.48,.27,Math.abs(b*x+a*z)))
+       }
+    }
+    this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
+    const combat=mix(this.pitch+surface,Math.max(this.pitch+surface,vaulted?.53:.816),this.defense)
+    const pitchTarget=mix(combat,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
     this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
-    const yaw=this.bearing
+    const yaw=this.bearing+.364*this.defense
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace):0,4,dt)
     const separation=Math.min(14.4,Math.hypot(p.x-jan.p.x,p.z-jan.p.z))
     let si=Math.sin(yaw),co=Math.cos(yaw)
@@ -260,7 +278,7 @@ export class Chase {
     const lateral=(co*h.v.x+si*h.v.z)*.179
     this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following*(1-.66*this.cover),6.98,dt)
     const lift=clamp(h.v.y*.036,-.35,.36)
-    let lead=.157+autoLead(d,following,this.jump,portrait)
+    let lead=.157+autoLead(d,following,this.jump,portrait)+.343*this.defense
     // At a closed gate keep the pivot clear of the panel. Otherwise
     // even a short forward glance can push the lens through the player.
     const sealed=run.journal.completed>=6&&!run.journal.flags.has('songGate')&&Math.abs(p.x-songGate.x)<3.1

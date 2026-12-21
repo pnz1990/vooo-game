@@ -25,7 +25,8 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Sprint | Hold Shift | Hold right bumper |
 | Jump, jump again in the air | Space | A |
 | Read, open a chest, ride a flower again or ride back on a leaf circle | E | X |
-| Raise the Acorn Shield against a pea or Jan’s leap | Hold Q | Hold left bumper |
+| Bonk a nearby Strawbite or pod in front of Vooo | Tap Q | Tap left bumper |
+| Guard, reflect peas and block Jan’s leap | Hold Q | Hold left bumper |
 | Ask Pip for directions | C, or click the goal | Click left stick |
 | Play the melodica after opening its chest | F or the notes icon | Y |
 | Play notes | A S D F G H J K L and semicolon, W E T Y U O P for sharps | D-pad left and right for white keys, up and down for semitones, A to play |
@@ -36,7 +37,7 @@ Run `npm run island` here for the game or `npm run play` after building. The sit
 | Move through dialogue | Enter, Space, E or click | A |
 | Skip dialogue | Esc | B |
 
-On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. Each lantern refills your hearts and records where to resume in this browser under `vooo.berry.journal.v1`. Use the pause menu to start again.
+On touch screens, drag the left side to run and the right side to look around. Tap the rising arrows to jump. Tap the Acorn Shield to bonk and hold it up to guard. The sparkle interacts with nearby objects. Use the notes icon to play the blue melodica. Touch the keys to play, or select Use microphone to play your own instrument. Pitch detection runs locally on HTTPS or localhost. Putting the instrument away stops the microphone. Turn your device sideways for a wider view. Each lantern refills your hearts and records where to resume in this browser under `vooo.berry.journal.v1`. Use the pause menu to start again.
 
 **Camera**
 

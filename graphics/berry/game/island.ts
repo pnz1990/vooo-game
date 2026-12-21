@@ -30,7 +30,7 @@ export class Island {
     g.lakeSight=new LakeSight(g.renderer)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions),journal)
     this.garden=new Garden(g,run)
-    this.gait=new Gait(g.room.hero)
+    this.gait=new Gait(g.room.hero,run)
     this.pip=new Echo(g.room.spirit)
     this.lens=new Chase(g.camera,run)
     g.open('lake')
@@ -89,7 +89,7 @@ export class Island {
           this.pip.show(run.trail.guide)
           run.trail.guide=undefined
        }
-       orders.jump=orders.interact=false
+       orders.bonk=orders.jump=orders.interact=false
        this.clock+=tick
        this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)
        this.pip.follow(run,this.lens.angle,this.clock,tick)

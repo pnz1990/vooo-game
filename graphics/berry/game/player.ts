@@ -1,4 +1,4 @@
-import { V,clamp,damp,wrap } from '../../src/math'
+import { V,clamp,damp,smooth,wrap } from '../../src/math'
 import { start } from './places'
 import type { Floor } from './floor'
 export type Support=Pick<Floor,'surface'|'move'>&Partial<Pick<Floor,'ceiling'|'resolve'>>
@@ -12,6 +12,7 @@ export interface Orders {
   hold:boolean
   interact:boolean
   guard:boolean
+  bonk?:boolean
 }
 export const neutral=():Orders=>({east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false})
 export type Leap='jump'|'doubleJump'|'boing'|'stomp'|'spring'|'hurt'|'land'
@@ -27,6 +28,11 @@ export class Player {
    stride=0
    grounded=true
    guard=false
+   bashAge=1
+   brace=0
+   private shieldHeld=false
+   get lunge(){return smooth(.035,.137,this.bashAge)*smooth(.343,.164,this.bashAge)}
+   get striking(){return this.guard&&this.bashAge>=.078&&this.bashAge<.227}
    hops=0
    grace=0
    buffer=0
@@ -39,7 +45,7 @@ export class Player {
    immune=0
    footsteps=0
    calm=0
-   constructor(readonly floor:Support,readonly event:(name:Leap)=>void){}
+   constructor(readonly floor:Support,readonly event:(name:Leap|'swing')=>void){}
    set(at:V,yaw=-Math.PI){
       this.p.copy(at)
       this.safe.copy(at)
@@ -48,6 +54,7 @@ export class Player {
       this.pace=this.stride=this.spin=this.hops=this.grace=this.buffer=this.air=0
       this.calm=this.stun=this.immune=this.shock=this.footsteps=0
       this.touchdown=this.liftAge=1
+      this.shieldHeld=false;this.bashAge=1;this.brace=0
       this.grounded=true;this.guard=false;this.launch='land'
       this.yaw=yaw
    }
@@ -66,7 +73,16 @@ export class Player {
      this.immune=Math.max(0,this.immune-dt)
      this.buffer=input.jump?.173:Math.max(0,this.buffer-dt)
      this.grace=this.grounded?.127:Math.max(0,this.grace-dt)
-     this.guard=shield&&input.guard&&this.grounded&&!this.stun
+     const ready=shield&&this.grounded&&!this.stun
+     const tap=input.bonk||input.guard&&!this.shieldHeld
+     this.shieldHeld=!!input.guard
+     this.bashAge=Math.min(1,this.bashAge+dt)
+     if(ready&&tap&&this.bashAge>=.492&&!input.jump){
+        this.bashAge=0
+        this.event('swing')
+     }
+     this.guard=ready&&(input.guard||this.bashAge<.266)
+     this.brace=damp(this.brace,this.guard?1:0,this.guard?26:13.8,dt)
      this.liftAge+=dt;this.touchdown+=dt
      const strength=this.stun?0:Math.min(1,Math.hypot(input.east,input.north))
      const speed=this.guard?1.836:input.dash?6.56:input.soft?1.83:4.07

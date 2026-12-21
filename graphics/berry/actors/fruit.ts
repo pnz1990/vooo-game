@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tumble} from './arms'
 import { Draft } from '../../src/art/mesh'
 import { loft } from '../../src/art/loft'
 import { sweep,ring } from '../../src/art/sweep'
@@ -123,16 +124,18 @@ export class Bites {
      for(let i=0;i<this.actors.length;i++){
         const e=this.actors[i],body=this.creatures[i],p=e.p
         const age=e.hit
-        body.visible=age<.41&&eye.distanceToSquared(p)<62*62
+        const tossed=e.batted
+        body.visible=age<(tossed?.587:.41)&&eye.distanceToSquared(p)<62*62
         if(!body.visible)continue
         const angle=4.18*e.phase+.16*Math.sin(1.23*time)
         const beat=Math.sin(angle)
         const offset=Math.abs(Math.cos(angle))
         body.position.copy(p)
-        body.rotation.y=e.yaw
+        if(tossed)tumble(body,e)
+        else body.rotation.set(0,e.yaw,0,'YXZ')
         const [f,left,right]=body.children
-        const flatten=smooth(0,.096,age)
-        const shrink=1-smooth(.166,.41,age)
+        const flatten=tossed?.29*smooth(.146,0,age):smooth(0,.096,age)
+        const shrink=tossed?1-smooth(.319,.582,age):1-smooth(.166,.41,age)
         body.scale.setScalar(shrink)
         f.position.set(0,.062*offset*(1-flatten)+.027,0)
         f.rotation.set(.096+.046*Math.sin(angle*2+.713),.083*beat,.091*beat)

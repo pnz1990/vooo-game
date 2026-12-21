@@ -44,7 +44,7 @@ function skin(){
    <div id="keybar"></div>
    <div id="portable">
      <div id="stick"><i></i></div>
-     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Shield')}
+     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}
    </div>
    <div id="veil"></div>
  </div>
@@ -158,7 +158,7 @@ export class Display{
        [pad?'Left stick':'W A S D','Move'],[pad?'Right stick':'Drag / I J K L','Look'],
        [pad?'A':'Space','Jump twice'],[pad?'RB':'Shift','Sprint'],
        [pad?'L3':'C','Call Pip'],[pad?'X':'E','Interact'],
-       [pad?'LB':'Q','Shield'],[pad?'Y':'F','Melodica']
+       [pad?'LB':'Q','Bonk / guard'],[pad?'Y':'F','Melodica']
     ]
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }
@@ -197,7 +197,7 @@ export class Display{
     if(speech){
        const shield=ctrl.device==='touch'?'the shield button':ctrl.device==='pad'?'LB':'Q'
        const music=ctrl.device==='touch'?'Tap the notes':ctrl.device==='pad'?'Press Y':'Press F'
-       put('say',run.message.replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
+       put('say',run.message.replace('[shield]',shield).replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
     }
     el('pipline').classList.toggle('on',speech)
     const op=run.trail.prompt(run.near)

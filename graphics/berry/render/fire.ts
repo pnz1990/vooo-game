@@ -2,11 +2,37 @@ import * as T from 'three'
 import { V,clamp,rng,smooth,TAU } from '../../src/math'
 import { Draft } from '../../src/art/mesh'
 import { loft,oval } from '../../src/art/loft'
+import {piping,petal} from '../../src/cast/form'
+import {socket} from '../actors/arms'
+import {bronze,indigo,honey} from './heritage'
 import { celPaint } from '../../src/cast/paint'
 import type { Fields } from '../../src/render/field'
 import type { Gallery } from '../../src/render/gallery'
 import type { Run } from '../game/run'
 import { sconces } from '../stage/hollow'
+
+// The wrist is the origin. The brazier's dark metal and golden acorn
+// cup recur on the traveller’s little bound hazel torch.
+function taper(u:Fields){
+   const shaft=new Draft()
+   loft(shaft,[[-.171,0,0],[-.151,.023,.023],[-.112,.019,.019],[.091,.019,.019],[.271,.027,.027],
+      [.316,.042,.042],[.354,.031,.031]],0x6a3422,{segments:10})
+   const wrap=Array.from({length:61},(_,i)=>new V(.019*Math.cos(.836*i),-.108+.0034*i,.019*Math.sin(.836*i)))
+   piping(shaft,wrap,.006,0x9c5a36,5,1)
+   for(const h of [-.123,.122,.253]){
+      loft(shaft,[[h-.009,.026,.026],[h,.031,.031],[h+.014,.026,.026]],bronze,{segments:9})
+   }
+   loft(shaft,[[.272,.029,.029],[.299,.046,.046],[.333,.081,.081],[.358,.085,.085],[.363,.071,.071],
+      [.319,0,0]],indigo,{segments:14})
+   loft(shaft,[[.344,.085,.085],[.351,.091,.091],[.364,.087,.087]],honey,{segments:14})
+   for(let i=0;i<6;i++){
+      const a=i*TAU/6,s=Math.sin(a),c=Math.cos(a)
+      petal(shaft,new V(s*.038,.286,c*.038),new V(s*.093,.381,c*.093),new V(c*.021,0,-s*.021),bronze,
+         new V(s*.014,0,c*.014))
+      oval(shaft,new V(s*.048,.388,c*.048),.027,.058,.026,0xb15525,{steps:2,segments:6})
+   }
+   return shaft.mesh(celPaint(u,'rim=.264;wrap=.081;'),'The hill’s ember • bound hazel')
+}
 
 function ember(u:Fields){
   const d=new Draft()
@@ -51,9 +77,10 @@ export class Fire {
    private vault:T.Vector4
    private brazier:T.Vector4
    private flame:T.Mesh
+   private shaft:T.Mesh
    private particles:T.Mesh
    private marker=new V()
-   constructor(g:Gallery,readonly run:Run){
+   constructor(readonly g:Gallery,readonly run:Run){
       const register=(v:V,power:number,reach:number,red:number,green:number,blue:number)=>{
          const point=new T.Vector4(v.x,v.y,v.z,power)
          this.lamps.push(point)
@@ -70,6 +97,10 @@ export class Fire {
       const star=run.book.items.find(p=>p.id==='seed1')!
       this.vault=register(star.at,2.23,3.75,1,.717,.156)
       this.wick=register(new V(),0,3.19,1,.313,.033)
+      this.shaft=taper(g.u)
+      g.room.hero.node.add(this.shaft)
+      this.shaft.visible=false
+      g.shades.register(this.shaft,2)
       this.flame=ember(g.u)
       this.particles=embers(g.u)
       g.scene.add(this.flame,this.particles)
@@ -93,19 +124,23 @@ export class Fire {
    }
    private firefly:T.Mesh
    animate(t:number){
-      const {run,flame,particles,wick,marker}=this
+      const {run,shaft,flame,particles,wick,marker}=this
       this.firefly.visible=true
       const wave=Math.sin(7*t)+.541*Math.sin(10.6*t+1.9)
       this.brazier.w=4.91+.578*wave
       this.vault.w=run.journal.inventory.has('seed1')?0:3.23+.58*Math.cos(2.58*t)
       const hot=clamp(run.trail.ember*1.4)
       wick.w=(1.98+.123*wave)*hot
-      flame.visible=particles.visible=hot>0
+      shaft.visible=flame.visible=particles.visible=hot>0
       if(!hot)return
       const h=run.hero
-      marker.set(-.41,1.024+.024*wave,.09).applyAxisAngle(T.Object3D.DEFAULT_UP,h.yaw).add(h.p)
+      socket(this.g.room.hero.rig,0,shaft.position)
+      const sway=.063*Math.sin(h.footsteps*3.81)*smooth(.3,4,h.pace)
+      shaft.rotation.set(.176-.026*h.pace+.016*wave+sway,0,.239+.024*wave+clamp(h.spin*.016,-.12,.12),'YXZ')
+      shaft.scale.setScalar(.59+.41*hot)
+      shaft.localToWorld(marker.set(0,.421+.009*wave,0))
       flame.position.copy(marker);particles.position.copy(marker)
-      flame.scale.setScalar(.87*hot);particles.scale.setScalar(hot)
+      flame.scale.setScalar(.821*hot);particles.scale.setScalar(.761*hot)
       wick.set(marker.x,marker.y,marker.z,wick.w)
    }
 }

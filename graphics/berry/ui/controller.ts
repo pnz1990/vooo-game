@@ -18,6 +18,7 @@ export class Controller {
    active=false
    jump=false
    action=false
+   bonk=false
    private keys=new Set<string>()
    private pad=new Set<string>()
    private joystick={x:0,y:0,id:-1}
@@ -109,10 +110,11 @@ export class Controller {
       this.keys.clear()
       this.pointer.clear()
       this.look.id=-1;this.centre()
-      this.jump=this.action=false
+      this.jump=this.action=this.bonk=false
    }
    press(key:string){
       if(this.active&&key==='jump')this.jump=true
+      else if(this.active&&key==='guard')this.bonk=true
       else if(this.active&&key==='act')this.action=true
       else this.send(key)
    }
@@ -156,10 +158,10 @@ export class Controller {
       o.dash=held('dash')
       o.soft=held('soft')
       o.jump=this.jump;o.hold=held('jump')
-      o.interact=this.action;o.guard=held('guard')
+      o.interact=this.action;o.guard=held('guard');o.bonk=this.bonk
       return o
    }
    finish(o:Orders){
-      this.action=o.interact;this.jump=o.jump
+      this.action=o.interact;this.jump=o.jump;this.bonk=!!o.bonk
    }
 }

@@ -3,6 +3,8 @@ import { V,up,TAU,smooth,mix,clamp,damp,profile,wrap } from '../../src/math'
 import type { Vooo } from '../../src/cast/vooo'
 import type { Rig,Limb } from '../../src/cast/rig'
 import type { Player } from '../game/player'
+import type {Run} from '../game/run'
+import {Carry} from './arms'
 
 const down=new V(0,-1,0),front=new V(0,0,1)
 const thigh=.245, shin=.238
@@ -110,13 +112,16 @@ export class Gait {
   private bounce=0
   private pendulum=0
   private swing=0
-  constructor(readonly model:Vooo){
+  readonly carry:Carry
+  constructor(readonly model:Vooo,run?:Run){
+    this.carry=new Carry(run)
      this.feet=model.rig.limbs.map(l=>new Contact(l))
   }
   reset(h:Player){
     this.phase=this.travel=this.air=this.lean=this.speed=this.bounce=this.pendulum=this.swing=0
     this.path=h.footsteps
     this.model.scarf.reset()
+    this.carry.reset()
     for(const foot of this.feet)foot.planted=false
   }
   pose(h:Player,t:number,dt:number,stumble=0){
@@ -140,7 +145,7 @@ export class Gait {
     const bank=flying*Math.sin(h.liftAge*3.98)
     const prep=Math.exp(-((h.liftAge-.03)**2)*539)
     const hurt=clamp(h.stun/.15+stumble)
-    const crouch=(h.guard?.077:0)+thump*.091+.034*prep
+    const crouch=.068*h.brace+.021*h.lunge+thump*.091+.034*prep
     this.bounce=damp(this.bounce,crouch,27,dt)
     const wave=.5-.5*Math.cos(2*phase)
     const low=travel*(.057-.068*wave)*(1-air)
@@ -173,6 +178,7 @@ export class Gait {
        elbow.rotation.set(-mix(flex,.293,air)-.426*guard-.19*flying+.14*bank*sign,0,-sign*(.142+.097*run))
        hand.rotation.set(.057-.16*run,.134*sign,sign*(.117+.063*arm))
     }
+    this.carry.pose(r,h,t,dt,sway*travel,air)
     // The bag is suspended from the belt. Damping persists across a turn.
     const target=travel*.144*Math.cos(phase)-.233*this.lean-.021*clamp(h.v.y,-5,6)
     const sub=Math.max(1,Math.ceil(dt*90))

@@ -123,6 +123,12 @@ export function shield(u:Fields){
    piping(b,[new V(0,.095,.121),new V(-.012,.213,.111),new V(.042,.282,.083)],.012,honey)
    oval(b,new V(0,.034,.123),.077,.078,.029,bronze)
    sigil(b,new V(0,.035,.151),.067,wheat)
+   // Twin rawhide loops join the back of the shell to the bracer.
+   for(const y of [-.097,.097]){
+      piping(b,[new V(-.176,y,.021),new V(-.119,y,-.083),new V(-.04,y,-.146),
+          new V(.091,y,-.121),new V(.174,y,.028)],.024,0x633623,7,3)
+      for(const s of [-1,1])oval(b,new V(.18*s,y,.003),.028,.038,.027,bronze,tiny)
+   }
    const shield=b.mesh(celPaint(u,'wrap=.176;rim=.246;'),'Acorn Shield')
    shield.visible=false
    return shield

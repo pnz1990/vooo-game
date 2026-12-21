@@ -177,7 +177,7 @@ export class Trail {
           r.speak(j.hearts===j.maxHearts?'Every heart is full!':'One heart back for the last gate!')
        }
        if(o.id==='melodica')r.speak('Bramble’s blue melodica! Play a few notes.',5.18,'melodica')
-       if(o.id==='shield')r.speak('Bramble’s Acorn Shield! Face a pod and hold the shield up.',5.55,'shield')
+       if(o.id==='shield')r.speak('Acorn Shield! Tap [shield] to bonk. Hold to block or reflect peas.',5.55,'shield')
     }
   }
   prompt(o?:Place){

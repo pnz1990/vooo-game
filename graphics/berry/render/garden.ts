@@ -38,6 +38,7 @@ import { poppy } from './poppy'
 import {nursery} from './nursery'
 import {courtArt} from './court'
 import {keeper} from '../actors/jan'
+import {wearShield} from '../actors/arms'
 import { Bites } from '../actors/fruit'
 
 function shelf(u:Fields,s:Shelf,verge:Verge){
@@ -207,9 +208,8 @@ export class Garden {
    this.jan.root.visible=this.run.jan.p.distanceToSquared(eye)<63*63
    if(this.jan.root.visible)this.jan.pose(t)
    const run=this.run,h=run.hero
-   this.buckler.visible=h.guard
-   this.buckler.position.set(.159,.723,.436)
-   this.buckler.rotation.set(-.175,.226,.141)
+   this.buckler.visible=run.journal.flags.has('shield')
+   if(this.buckler.visible)wearShield(this.buckler,this.g.room.hero.rig,h)
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79
       if(!prop.visible)continue

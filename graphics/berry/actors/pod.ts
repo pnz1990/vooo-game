@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tumble} from './arms'
 import {V,TAU,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval,axes} from '../../src/art/loft'
@@ -80,14 +81,17 @@ export class Pods{
           o.position.copy(a.pos)
           o.scale.setScalar(a.reflected?1.436:1)
        }
-       b.visible=e.hit<.394&&e.p.distanceToSquared(eye)<41*41
+       const tossed=e.batted
+       b.visible=e.hit<(tossed?.587:.394)&&e.p.distanceToSquared(eye)<41*41
        if(!b.visible)continue
-       b.position.copy(e.p);b.rotation.y=e.yaw
-       const shrink=1-smooth(.093,.394,e.hit)
+       b.position.copy(e.p)
+       if(tossed)tumble(b,e)
+       else b.rotation.set(0,e.yaw,0,'YXZ')
+       const shrink=tossed?1-smooth(.312,.583,e.hit):1-smooth(.093,.394,e.hit)
        const open=a.wind?.33+.67*smooth(.64,.137,a.wind):0
        const spring=a.alive?1-smooth(0,.269,a.age):0
        const rush=1+.087*Math.cos(t*4.16+i*.732)-.166*spring
-       b.scale.set(shrink,shrink*(1-.66*smooth(0,.119,e.hit)),shrink)
+       b.scale.set(shrink,tossed?shrink:shrink*(1-.66*smooth(0,.119,e.hit)),shrink)
        const face=b.children[1]
        face.position.y=.162+.059*rush
        face.rotation.x=-.027+.291*open-.263*spring

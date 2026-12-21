@@ -29,11 +29,23 @@ export class Enemy{
   yaw=0
   phase:number
   hit=-1
+  knock=new V()
   constructor(readonly def:Foe,number:number){
     this.phase=number*2.419+.091
     this.p=def.from.clone()
     this.yaw=Math.atan2(def.to.x-def.from.x,def.to.z-def.from.z)
   }
+  // A shield strike sends the fruit rolling in the direction of the
+  // blow. Stop the arc short of a solid wall, even in the narrow vault.
+  bonk(from:V,floor:Floor){
+    this.hit=0
+    this.knock.subVectors(this.p,from).setY(0).normalize()
+    if(this.knock.lengthSq()<.001)this.knock.set(1,0,0)
+    const origin=this.p.clone();origin.y+=.61
+    const edge=floor.rock?.hit(origin,this.knock,2.35)
+    this.knock.multiplyScalar(edge?clamp(edge.distance-.328,.03,2.06):2.06)
+  }
+  get batted(){return this.knock.lengthSq()>0&&this.hit>=0}
   patrol(dt:number,floor:Floor){
     if(this.hit>=0){this.hit+=dt;return}
     if(this.def.kind==='pod')return
@@ -200,8 +212,22 @@ export class Run {
         e.patrol(dt,this.floor)
         if(e.hit>=0||Math.abs(e.p.z-h.p.z)>1.6)continue
         const dist=range(h.p,e.p)
-        if(dist>.863)continue
         const rise=h.p.y-e.p.y
+        if(dist<1.256&&h.striking&&Math.abs(rise)<.746){
+           const dot=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
+           if(dot>=.26*dist){
+              const from=h.p.clone()
+              from.y+=.511
+              const ray=e.p.clone().sub(h.p).setY(0).normalize()
+              if(dist>.12&&this.floor.rock?.hit(from,ray,dist-.08))continue
+              e.bonk(h.p,this.floor)
+              this.kills++
+              this.cue('block',from.addScaledVector(ray,Math.min(dist,.697)))
+              this.cue('stomp',e.p)
+              continue
+           }
+        }
+        if(dist>.863)continue
         if(rise>1.024||rise< -1.11)continue
         if(h.v.y<=.0&&!h.grounded&&h.last.y>e.p.y+.283&&rise<=.654&&dist<.773){
            e.hit=0
@@ -209,7 +235,15 @@ export class Run {
            h.leap('stomp',input.hold?9.31:7.68)
            h.immune=Math.max(h.immune,.26)
            if(this.combo>1)this.cue('combo',h.p)
-        }else if(dist<.494&&rise<.491&&rise>-.785)this.hurt(e.p)
+        }else if(dist<.494&&rise<.491&&rise>-.785){
+           const braced=h.guard&&(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)>=.11*dist
+           if(!braced)this.hurt(e.p)
+           else if(!h.immune&&h.bashAge>.266){
+              h.push.copy(h.p).sub(e.p).setY(0).normalize().multiplyScalar(3.949)
+              h.immune=.439
+              this.cue('block',h.p)
+           }
+        }
      }
   }
   remember(solo=false){
