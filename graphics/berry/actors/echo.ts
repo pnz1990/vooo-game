@@ -1,7 +1,7 @@
 import { V,clamp,damp,smooth,wrap } from '../../src/math'
 import { pipPerch,home } from '../../src/world/layout'
 import type { Pip } from '../../src/cast/pip'
-import type { Run } from '../game/run'
+import type { Company } from '../game/company'
 
 export class Echo {
   private velocity=new V()
@@ -14,7 +14,7 @@ export class Echo {
   private call=0
   private guide=new V()
   constructor(readonly pip:Pip){}
-  reset(run:Run){
+  reset(run:Company){
     this.velocity.set(0,0,0)
     this.air=this.call=this.signal=0
     const bearing=Math.PI-run.hero.yaw
@@ -25,7 +25,7 @@ export class Echo {
     }else this.air=1
   }
   show(target:V){this.call=4.5;this.guide.copy(target)}
-  follow(run:Run,heading:number,time:number,dt:number){
+  follow(run:Company,heading:number,time:number,dt:number){
     const {hero,floor}=run,p=hero.p
     const {node}=this.pip
     const {goal,velocity,attraction}=this

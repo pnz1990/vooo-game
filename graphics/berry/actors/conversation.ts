@@ -2,14 +2,14 @@ import type {PerspectiveCamera} from 'three'
 import type {Vooo} from '../../src/cast/vooo'
 import type {Pip} from '../../src/cast/pip'
 import {V,clamp,mix,smooth} from '../../src/math'
-import type {Run} from '../game/run'
+import type {Company,Speaker} from '../game/company'
 
 const ray=new V(),forward=new V()
 
 // Work in Jan’s local frame. A player can arrive at any point of the
 // circle or finish the last bounce at the opposite edge. The marks in
 // this shot affect the cast only, never the physical capsule or the save.
-export function conversation(lens:PerspectiveCamera,hero:Vooo,pip:Pip,run:Run,t:number,reduced:boolean){
+export function conversation(lens:PerspectiveCamera,hero:Vooo,pip:Pip,run:{hero:Company['hero'];jan:Speaker},t:number,reduced:boolean){
    const {jan}=run,p=jan.p,after=jan.story==='after'
    const age=jan.lines,word=jan.saying
    const ease=reduced?1:smooth(0,2.7,age)

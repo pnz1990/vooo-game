@@ -3,7 +3,10 @@ import {letter,noteName,songFor} from '../../../src/audio/compose/songs'
 import {Lesson,praise} from '../../../src/music/melodica/lesson'
 import {button,el,put} from './screen'
 
-const tune=songFor(1)!
+export interface Lore {level:number;island:string;gate:string;opened:string;first:string;second:string}
+export const berryLore:Lore={level:1,island:'Berry Island',gate:'Royal Garden · Song gate',
+   opened:'The gate is open! Put away the melodica to meet Jan.',first:'You did it! The trees remember their song.',
+   second:'Beautiful! Now play those three again.'}
 type Mode='guided'|'listen'|'solo'
 const labels:Record<Mode,string>={listen:'Listen',guided:'Show me',solo:'By heart'}
 export const tabs=()=>`<div id="modes">
@@ -20,7 +23,8 @@ export class SongSheet{
    private index=-1
    private quiet=0
    private buds:HTMLElement[]=[]
-   constructor(private audio:AudioEngine,private keys:Map<number,HTMLElement>,private finish:(solo:boolean)=>void,private gate=false){}
+   constructor(private audio:AudioEngine,private keys:Map<number,HTMLElement>,private finish:(solo:boolean)=>void,private gate=false,private lore=berryLore){}
+   private get tune(){return songFor(this.lore.level)!}
    private stopTone(){
       if(this.voice>=0)this.audio.melodicaOff(this.voice)
       this.voice=-1
@@ -39,8 +43,8 @@ export class SongSheet{
       if(defer)this.quiet=.36
       const free=mode==='free'
       el('notation').classList.remove('bloom')
-      put('musicLabel',free?'Berry Island · Free play':this.gate?'Royal Garden · Song gate':'Echo Tablet  ·  Berry Island')
-      put('songName',free?'Bramble’s melodica':tune.name)
+      put('musicLabel',free?this.lore.island+' · Free play':this.gate?this.lore.gate:'Echo Tablet  ·  '+this.lore.island)
+      put('songName',free?'Bramble’s melodica':this.tune.name)
       for(const button of el('modes').querySelectorAll<HTMLButtonElement>('button')){
           button.setAttribute('aria-pressed',String(button.dataset.op===mode))
       }
@@ -51,23 +55,23 @@ export class SongSheet{
          return
       }
       this.mode=mode
-      this.task=new Lesson(tune,mode,.88)
+      this.task=new Lesson(this.tune,mode,.88)
       const strip=el('notation')
-      strip.innerHTML=tune.notes.map((note,i)=>`<span class="bud" aria-label="${mode==='solo'?'Note '+(i+1):noteName(note.m)}">${mode==='solo'?'·':letter(note.m)}</span>`).join('')
+      strip.innerHTML=this.tune.notes.map((note,i)=>`<span class="bud" aria-label="${mode==='solo'?'Note '+(i+1):noteName(note.m)}">${mode==='solo'?'·':letter(note.m)}</span>`).join('')
       this.buds=Array.from(strip.querySelectorAll('.bud'))
-      put('tutor',mode==='listen'?tune.verse:mode==='solo'?'Play the nine notes from memory. Take your time.':'Play the golden keys, one at a time.')
+      put('tutor',mode==='listen'?this.tune.verse:mode==='solo'?'Play the nine notes from memory. Take your time.':'Play the golden keys, one at a time.')
       this.paint()
    }
    private paint(){
       const task=this.task!
       const listen=this.mode==='listen',hidden=this.mode==='solo'
       const pos=listen?this.index:task.pos
-      const note=hidden||task.done||pos<0?null:tune.notes[pos]?.m
+      const note=hidden||task.done||pos<0?null:this.tune.notes[pos]?.m
       for(const [m,key] of this.keys)key.classList.toggle('glow',m===note)
       this.buds.forEach((b,i)=>{
          b.classList.toggle('sung',i<pos)
          b.classList.toggle('next',!hidden&&i===pos)
-         if(hidden)b.textContent=i<pos?letter(tune.notes[i].m):'·'
+         if(hidden)b.textContent=i<pos?letter(this.tune.notes[i].m):'·'
       })
    }
    play(m:number,mic:boolean){
@@ -79,11 +83,11 @@ export class SongSheet{
       if(answer==='ignored')return
       if(answer==='done'){
          this.finish(this.mode==='solo')
-         put('tutor',this.gate?'The gate is open! Put away the melodica to meet Jan.':
-            this.mode==='solo'?'You remembered every note!':'You did it! The trees remember their song.')
+         put('tutor',this.gate?this.lore.opened:
+            this.mode==='solo'?'You remembered every note!':this.lore.first)
          el('notation').classList.add('bloom')
       }else if(answer==='wrong'||answer==='restart')put('tutor',praise(answer,task.slips+1))
-      else put('tutor',this.mode==='solo'?'Keep going…':task.pos===3?'Beautiful! Now play those three again.':
+      else put('tutor',this.mode==='solo'?'Keep going…':task.pos===3?this.lore.second:
          task.pos===6?'One last phrase…':praise('right',task.pos))
       this.paint()
    }
@@ -97,7 +101,7 @@ export class SongSheet{
       const t=this.elapsed+task.countIn-.18
       const line=task.timeline
       if(this.index>=0){
-         const end=line[this.index].at+tune.notes[this.index].b*task.spb
+         const end=line[this.index].at+this.tune.notes[this.index].b*task.spb
          if(t>end-.083)this.stopTone()
          if(this.index===line.length-1&&t>=end){
             this.select('guided')

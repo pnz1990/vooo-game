@@ -1,5 +1,5 @@
 import { V,clamp,damp,smooth,wrap } from '../../src/math'
-import { start } from './places'
+import { home as start } from '../../src/world/layout'
 import type { Floor } from './floor'
 export type Support=Pick<Floor,'surface'|'move'>&Partial<Pick<Floor,'ceiling'|'resolve'>>
 

@@ -1,3 +1,4 @@
+.beyond{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;opacity:.86}
 *{box-sizing:border-box}
 :root{
   --ink:#103341;--honey:#ffdb88;--milk:#fff8de;

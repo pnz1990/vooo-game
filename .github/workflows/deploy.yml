@@ -51,6 +51,7 @@ jobs:
           npm --prefix graphics test
           npm --prefix graphics run build
           mv graphics/dist/chapter dist/berry
+          mv graphics/dist/volcano dist/volcano
           mkdir -p dist/graphics
           cp -R graphics/dist/. dist/graphics/
           cp -R graphics/evidence dist/graphics/evidence

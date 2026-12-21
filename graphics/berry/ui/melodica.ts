@@ -2,7 +2,7 @@ import type {AudioEngine} from '../../../src/audio/audio'
 import {noteName,letter} from '../../../src/audio/compose/songs'
 import {MelodicaMic} from '../../../src/music/melodica/mic'
 import {reeds,naturals,isBlack} from '../../src/cast/melodica'
-import {SongSheet,tabs} from './song'
+import {SongSheet,berryLore,tabs} from './song'
 import {glyph} from './emblems'
 import {button,el,put} from './screen'
 import './melodica.css'
@@ -38,7 +38,7 @@ export class MelodicaPanel{
    private active=false
    private padOff=0
    private sheet?:SongSheet
-   constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void){
+   constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void,readonly lore=berryLore){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
    open(pad:boolean,unlocked:boolean,teach=false,gate=false){
@@ -46,7 +46,7 @@ export class MelodicaPanel{
       this.cursor=64
       el('screen').innerHTML=`
        <section id="musicSheet" aria-label="Blue melodica">
-        <div class="stamp" id="musicLabel">Berry Island · Free play</div>
+        <div class="stamp" id="musicLabel">${this.lore.island} · Free play</div>
         <h2 id="songName">Bramble’s melodica</h2>
         ${unlocked?tabs():''}
         <div id="notation"><span id="played" aria-live="polite">♪</span></div>
@@ -86,7 +86,7 @@ export class MelodicaPanel{
          if(key)this.tap(Number(key.dataset.note))
       }
       if(unlocked){
-          this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate)
+          this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate,this.lore)
           this.sheet.select(teach?'guided':'free')
       }
       put('musicTip',pad?'D-pad picks · A plays · B exits'+(unlocked?' · X listens · LB guides · RB tests':''):'F3 to C6  ·  32 keys')

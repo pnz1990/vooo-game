@@ -100,6 +100,10 @@ vec3 lightColour(){
 vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);}
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
+ #ifdef ASH
+ vec3 smoke=mix(vec3(.47,.318,.262),vec3(.98,.63,.33),exp(-a*a*1.36));
+ return dye(smoke)*mix(.12,1.,day);
+ #endif
  vec3 cool=mix(vec3(.8,.91,1.),vec3(.794,.795,.902),gold);
  vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.723,.461),gold);
  vec3 sky=mix(cool,warm,.96*exp(-a*a*8.3));
@@ -122,6 +126,26 @@ uniform vec3 bankMin,bankMax;
     q+=.043*wind*vec2(sin(.84*t+q.y*.79),cos(.743*t+q.x));
     return (q-vec2(71.,-119.))/48.;
  }
+#endif
+// A volcanic chapter draws its molten rock into a small plan. Red is the
+// heat of the nearest pool, green its level, blue marks a covered hall
+// and alpha the height of its vault. Everything nearby is lit from below.
+#ifdef ASH
+uniform sampler2D lavaMap;
+uniform vec4 lavaSpan;
+uniform float beat;
+vec4 forge(vec3 pos){return textureLod(lavaMap,(pos.xz-lavaSpan.xy)/lavaSpan.zw,0.);}
+float sheltered(vec3 pos,vec4 plan){return plan.b*(1.-smoothstep(-.8,1.1,pos.y-plan.a*50.));}
+vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   vec4 plan=forge(pos);
+   float cave=sheltered(pos,plan);
+   lit=mix(lit,lit*vec3(.95,.8,.86)+pigment*vec3(.2,.15,.235)+vec3(.004,.003,.007),cave);
+   float rise=max(0.,pos.y-plan.g*50.);
+   float heat=plan.r*exp(-rise*.205)*(.86+.14*sin(t*1.37+pos.x*.31+pos.z*.27))*(1.+.35*beat);
+   float face=sat(.46-.54*normal.y)*.62+.38;
+   lit+=(pigment+vec3(.012,.006,.004))*vec3(3.1,.91,.17)*heat*face*mix(.72,1.18,cave);
+   return lit;
+}
 #endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef WOOD_WINDOWS
@@ -149,6 +173,9 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
     float fade=smoothstep(.0,.796,min(min(margin.x,margin.y),margin.z));
     sunlit+=energy*(pigment+vec3(.021))*fade/(1.+.16*max(energy.x,energy.y));
  }
+ #endif
+ #ifdef ASH
+ sunlit=underglow(sunlit,pigment,normal,pos);
  #endif
  return sunlit;
 }

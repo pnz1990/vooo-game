@@ -12,7 +12,7 @@ import {songFor} from '../../../src/audio/compose/songs'
 
 const turquoise=0x5edfc9,parchment=0xffdf84
 
-export function echoTablet(u:Fields){
+export function echoTablet(u:Fields,level=1){
    const group=new T.Group(),stone=new Draft(),trim=new Draft(),music=new Draft()
    const awake=group.userData.awake={value:0}
    group.name='The island’s memory'
@@ -37,7 +37,7 @@ export function echoTablet(u:Fields){
       const line=.74+.077*i
       piping(trim,[new V(-.556,line,.338),new V(.556,line,.338)],.008,bronze,5,1)
    }
-   const {notes}=songFor(1)!
+   const {notes}=songFor(level)!
    for(const [i,note] of notes.entries()){
       const x=(i-4)*.115+(Math.floor(i/3)-1)*.046
       const y=.769+.0218*(note.m-64)

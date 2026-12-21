@@ -1,9 +1,8 @@
 import {Quaternion,type Object3D} from 'three'
 import {V,clamp,damp,mix,smooth} from '../../src/math'
 import type {Limb,Rig} from '../../src/cast/rig'
-import type {Enemy} from '../game/run'
+import type {Bearer,Rolling} from '../game/company'
 import type {Player} from '../game/player'
-import type {Run} from '../game/run'
 
 const origin=new V(),vector=new V(),out=new V(),towards=new V(),forearm=new V()
 const root=new Quaternion(),q=new Quaternion(),u=new Quaternion(),v=new Quaternion()
@@ -39,7 +38,7 @@ export function reach(r:Rig,arm:Limb,x:number,y:number,z:number,weight:number){
 export class Carry{
    shield=0
    torch=0
-   constructor(readonly run?:Run){}
+   constructor(readonly run?:Bearer){}
    reset(){
       this.shield=Number(!!this.run?.journal.flags.has('shield'))
       this.torch=Number((this.run?.trail.ember??0)>0)
@@ -86,7 +85,7 @@ export function wearShield(b:Object3D,r:Rig,h:Player){
    b.rotation.set(-.126-.185*guard,tilt,-.192+.168*guard+.041*h.lunge,'YXZ')
    b.scale.setScalar(.726)
 }
-export function tumble(node:Object3D,enemy:Enemy){
+export function tumble(node:Object3D,enemy:Rolling){
    const f=clamp(enemy.hit/.586)
    node.position.addScaledVector(enemy.knock,f*(1.49-.49*f))
    node.position.y+=3.53*f*(1-f)

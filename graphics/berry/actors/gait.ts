@@ -3,7 +3,7 @@ import { V,up,TAU,smooth,mix,clamp,damp,profile,wrap } from '../../src/math'
 import type { Vooo } from '../../src/cast/vooo'
 import type { Rig,Limb } from '../../src/cast/rig'
 import type { Player } from '../game/player'
-import type {Run} from '../game/run'
+import type {Bearer} from '../game/company'
 import {Carry} from './arms'
 
 const down=new V(0,-1,0),front=new V(0,0,1)
@@ -113,7 +113,7 @@ export class Gait {
   private pendulum=0
   private swing=0
   readonly carry:Carry
-  constructor(readonly model:Vooo,run?:Run){
+  constructor(readonly model:Vooo,run?:Bearer){
     this.carry=new Carry(run)
      this.feet=model.rig.limbs.map(l=>new Contact(l))
   }

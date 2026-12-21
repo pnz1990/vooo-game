@@ -1,0 +1,132 @@
+import {V,wrap} from '../src/math'
+import {neutral,type Orders} from '../berry/game/player'
+import {Run,tick} from '../volcano/game/run'
+import {onHall} from '../volcano/stage/mountain'
+
+// Plays the volcano through the same orders as a gamepad. It has no idea
+// where the lava is. A jump in the route is a jump it had to make.
+export class Climber{
+   log=''
+   constructor(readonly run:Run,readonly beat:(orders:Orders)=>void=o=>run.step(o,tick)){}
+   private flat(x:number,n:number){const p=this.run.hero.p;return Math.hypot(x-p.x,n+p.z)}
+   private toward(o:Orders,x:number,n:number,speed=1){
+      const p=this.run.hero.p,d=Math.max(.001,this.flat(x,n))
+      o.east=(x-p.x)/d*speed;o.north=(n+p.z)/d*speed
+   }
+   wait(seconds:number){for(let i=0;i<seconds/tick;i++)this.beat(neutral())}
+   until(done:()=>boolean,limit=12){
+      for(let i=0;i<limit/tick;i++){if(done())return this;this.beat(neutral())}
+      return this.fail("waited in vain")
+   }
+   private fail(what:string):never{
+      const p=this.run.hero.p
+      throw Error(`${what} at ${p.x.toFixed(2)},${(-p.z).toFixed(2)},${p.y.toFixed(2)} falls ${this.run.falls} after ${this.log}`)
+   }
+   go(x:number,n:number,near=.36,limit=14){
+      this.log=`go ${x.toFixed(1)},${n.toFixed(1)}`
+      const falls=this.run.falls
+      for(let i=0;i<limit/tick;i++){
+         if(this.run.trail.ride||this.flat(x,n)<near&&this.run.hero.grounded)return this
+         const o=neutral();this.toward(o,x,n);this.beat(o)
+         if(this.run.falls>falls||this.run.spill)this.fail('fell')
+         if(this.run.trail.prize)this.run.trail.prize=undefined
+      }
+      return this.fail('stuck')
+   }
+   leap(x:number,n:number,double=true){
+      this.log=`leap ${x.toFixed(1)},${n.toFixed(1)}`
+      const o=neutral();this.toward(o,x,n);o.jump=o.hold=true;this.beat(o)
+      let second=!double
+      for(let i=0;i<3/tick;i++){
+         const h=this.run.hero,o=neutral();o.hold=true
+         const d=this.flat(x,n)
+         if(d>.12)this.toward(o,x,n,Math.min(1,d*1.6))
+         if(!second&&h.v.y<.4){o.jump=true;second=true}
+         this.beat(o)
+         if(this.run.spill)this.fail('fell')
+         if(h.grounded){
+            if(this.flat(x,n)>1.5)this.fail('landed short')
+            return this
+         }
+      }
+      return this.fail('never landed')
+   }
+   arc(from:number,to:number,r=11.7){
+      const step=Math.sign(to-from)*6
+      for(let a=from;Math.abs(to-a)>6;a+=step)this.go(...onHall(a,r),.7)
+      return this.go(...onHall(to,r))
+   }
+   ride(){
+      this.log+=' then ride'
+      this.until(()=>!!this.run.trail.ride,2)
+      this.until(()=>!this.run.trail.ride&&this.run.hero.grounded,8)
+      return this
+   }
+   interact(){const o=neutral();o.interact=true;this.beat(o);if(this.run.trail.prize)this.run.trail.prize=undefined;this.run.teaching=false;return this}
+   face(to:V){return Math.abs(wrap(Math.atan2(to.x-this.run.hero.p.x,to.z-this.run.hero.p.z)-this.run.hero.yaw))}
+}
+
+export function slopes(c:Climber){
+   const {run}=c,at=(id:string)=>run.book.get(id).at
+   c.go(1,0).go(4,8).go(3.3,14.8,.2).leap(2.6,17.35).leap(1.6,20.6)
+   c.go(.4,22.3,.2).leap(-.35,24.8).leap(-1.3,27).leap(-.6,30)
+   c.go(-5,35.2).go(-13,37.1).go(-17,38).go(-18.6,40)
+   const s=run.trail.stones[0].def.to
+   for(let i=0;i<9/tick&&!run.journal.flags.has('west');i++){
+      const o=neutral(),p=run.hero.p,d=Math.hypot(s.x-p.x,s.z-p.z)
+      o.east=(s.x-p.x)/d;o.north=(p.z-s.z)/d;c.beat(o)
+   }
+   c.go(-17,38).go(-12,36.9).go(-3,34.8).go(8,36).go(17,38.2,.9).ride()
+   c.go(20.5,43.4,.3).leap(18.6,45.2).leap(14.9,46.6)
+   c.go(at('east').x,-at('east').z,.5)
+   c.go(13,45,3).go(8,37.5,.8,20).go(3,40).go(3,46.4)
+}
+export function halls(c:Climber){
+   const {run}=c,at=(id:string)=>run.book.get(id).at
+   c.go(3,49.6).arc(14,46.2).leap(...onHall(59.5)).leap(...onHall(75))
+   c.arc(78,98.4)
+   const hook=run.book.slabs.find(s=>s.id==='hook1')!
+   const near=(x:number,n:number)=>Math.hypot(hook.x-x,hook.n-n)
+   c.until(()=>near(...onHall(99))<2.4)
+   c.leap(hook.x,hook.n)
+   c.until(()=>near(...onHall(136))<2.5).leap(...onHall(138))
+   c.go(...onHall(147,13.4),.6).go(...onHall(164,13.4),.6).go(at('valve1').x,-at('valve1').z,.6)
+   c.go(...onHall(153),.9).ride()
+   c.arc(198,210).leap(...onHall(228.5)).arc(230,239).leap(...onHall(257.5)).go(...onHall(272),.9).ride()
+   c.arc(294,323).go(...onHall(323,9.5),.3).leap(...onHall(323,6.75)).leap(...onHall(323,3.4))
+   c.go(at('bellows').x,-at('bellows').z,.6).go(3,62,.9).ride()
+}
+export function shoulder(c:Climber){
+   const {run}=c,slab=(id:string)=>run.book.slabs.find(s=>s.id===id)!
+   const a=slab('raft1'),b=slab('raft2'),k=slab('cinder1'),t=()=>Math.sin((run.t+1.6)*b.rate+b.phase)
+   c.go(38.9,73.4).go(40.4,76.6).go(40.9,77.5,.3)
+   c.until(()=>a.n<81.2).leap(a.x,a.n)
+   // The slab in the middle will not hold. Leave when the second raft is due.
+   c.until(()=>a.n>84.2&&t()<.1,60).leap(k.x,k.n).leap(b.x,b.n)
+   c.until(()=>b.n>96.2).leap(42.6,101)
+   c.go(41.8,106.2,.9).ride().go(46.9,109.8).leap(43.1,111.8)
+   c.go(39,111.5,1.2).go(35,114.4).go(30,121.6).go(29.6,123.2)
+}
+export function mine(c:Climber){
+   const {run}=c,at=(id:string)=>run.book.get(id).at
+   const to=(id:string,near=.6)=>c.go(at(id).x,-at(id).z,near)
+   c.go(25.6,127.2).go(16,137).go(9.5,141.4)
+   to('steam4',.9).ride().go(-7.6,130.3);to('seal1')
+   c.go(-6,131.7).go(-1.6,135.2).go(1,138.2,1.2).go(4.8,139.4).go(6.6,144).go(8,146.4).go(14.6,150).go(18.4,152.4);to('seal2')
+   c.go(18.4,152.4).go(14.6,150).go(8,146.4).go(4.6,145).go(-1.4,146.2).go(-6.4,148.2).go(-8.3,148.6,.2)
+   c.leap(-11.4,148.6).leap(-15,149.2);to('seal3')
+   c.go(-14.6,149,.2).until(()=>run.book.slabs.every(s=>s.id!=='drift1'||s.touched<0)).leap(-11.4,148.6,true).leap(-7.8,148.5).go(-1.4,146.2).go(1,143).go(-1.6,140.9).go(-12.4,139.2).go(-20,135.5).go(-26.4,132.6)
+}
+export function crater(c:Climber){
+   const {run}=c,at=(id:string)=>run.book.get(id).at,hook=run.book.slabs.find(s=>s.id==='hook2')!
+   c.go(-29.6,128)
+   run.journal.flags.add('tablet');run.remember()
+   c.go(-31.6,121).go(-32.1,114.4,.25)
+   c.until(()=>hook.n>111.6).leap(hook.x,hook.n)
+   c.until(()=>hook.n<109.2).leap(-31.2,106.2)
+   c.go(-30.2,104).go(-28.2,100.8).go(-24,98.4).go(-19.8,98.8)
+   c.go(-15.8,96).go(-10.8,87.6).go(0,83.6).go(11,87.6);c.go(at('songGate').x+31.3,-at('songGate').z+1.4)
+   c.go(11,87.6).go(0,83.6).go(-10.8,87.6).go(-16.4,99.6)
+   run.step(neutral());run.remember()
+   c.go(-7,100)
+}
