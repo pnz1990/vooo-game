@@ -7,6 +7,8 @@ import { makeRng } from '../../sim/rng';
 import { THEMES, type Theme } from '../themes';
 import { radial, shade, ellipse, linear, starPath, type Ctx } from '../paint';
 import { buildLayers, cloudCanvas } from './backgrounds';
+import { finishLayer } from './finish';
+import { LOOKS } from '../look';
 import { BODY_H, TILE_W, TOP_H, paintGroundBody, paintGroundTop } from './terrain';
 import { paintCape, paintForearm, paintHead, paintShin, paintThigh, paintTorsoSide, paintUpperArm } from './hero';
 import { paintBananaBoss,
@@ -112,7 +114,10 @@ function sky(ctx: Ctx, t: Theme, rng: () => number): void {
 function scenery(ctx: Ctx, t: Theme, lvl: LevelDef): void {
   const viewW = THUMB_W / K;
   const camX = lvl.length * 0.66; // a spot past the middle where every theme's landmark is in view
+  const look = LOOKS[t.id];
   for (const a of buildLayers(t)) {
+    // (the same studio finish as in the level: an edge of light against the sky, a fine grain)
+    finishLayer(a.canvas, a.canvas.width / a.w, look.rim, a.cover ? 0 : 0.5 * look.rimStrength);
     const x0 = camX * a.parallax - viewW / 2;
     const top = Y(a.baseY + a.h);
     for (let n = Math.floor(x0 / a.w); n * a.w < x0 + viewW; n++) ctx.drawImage(a.canvas, (n * a.w - x0) * K, top, a.w * K, a.h * K);

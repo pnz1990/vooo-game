@@ -166,13 +166,13 @@ is painted at 3 px/unit (was 2).
 - [x] Clouds, mist, light shafts: ground mist repainted (pools, drawn-out streaks, rising wisps) and painted once per world instead of once per band
 
 ## 11. Foreground (per world)
-- [ ] Foreground plants and frames, all worlds
+- [x] Foreground plants and frames, all worlds: every foreground gets a back-light along its upper-left edges; the volcano (faceted basalt crags with glowing cracks, drifting embers), factory (lattice girders, braced crates, a lit pipe run with flanges), jungle (two-tone ferns and broad leaves) and deep (ringed tube worms with plumes) are repainted; meadow, Cherry Sky, Marshmallow, bay and rift were already two-tone
 
 ## 12. Effects
-- [ ] Particle atlas (sparkles, leaves, embers, petals, snow, bubbles, dust)
-- [ ] Glow, contact shadow
-- [ ] Floating score text
-- [ ] Sword swoosh, aim reticle
+- [x] Particle atlas (sparkles, leaves, embers, petals, snow, bubbles, dust): 96 px cells (from 64), shaded in greys the tint multiplies: a haloed plump star, a twinkle with crossed rays, a notched cupped petal, a two-tone leaf with veins, folded confetti, a lobed puff lit on its upper left
+- [x] Glow, contact shadow: painted at twice the resolution, the glow with a smooth near-exponential falloff (no rings)
+- [x] Floating score text: edged in a deep shade of its own colour instead of black, lit from above, with a soft drop shadow
+- [x] Sword swoosh, aim reticle: the swoosh is a tapered crescent with a white-hot cutting edge and speed lines; the reticle is a ground target with broken rings, chevrons pointing in and red ink under a bright core
 
 ## 13. HUD and menus
 - [ ] Hearts
@@ -181,11 +181,11 @@ is painted at 3 px/unit (was 2).
 - [ ] Checkpoint pill, dialogue box
 - [ ] Boss name and health bar
 - [ ] Pause and settings menus
-- [ ] Touch controls
+- [x] Touch controls: parchment-and-gold discs matching the HUD (gold rim and inner ring, bevel lit from the upper left, warm glow when pressed), rounded brown arrowheads with a lit edge
 
 ## 14. World map and screens
 - [ ] Island land and shallows
-- [ ] Map nodes (disc, flag, heart, lock, ring, numbers)
-- [ ] Map clouds, sky isle, rift, waterfall, whirl
-- [ ] Level card thumbnails
+- [x] Map nodes (disc, flag, heart, lock, ring, numbers): all at twice the resolution with coloured ink: a gold pedestal with a bevelled rim, studs and a sunk enamel inset, a waving pennant on a turned pole, a steel-and-gold padlock, a glowing halo, cream numerals in brown ink
+- [ ] Map clouds, sky isle, rift, waterfall, whirl (in progress: the sky isle is repainted as a faceted keel with a turf lip, cel blossom trees and a spilling waterfall; the waterfall strip has wrapped falling threads; the whirlpool has tapering lit foam arms. Clouds and the rift swirl remain)
+- [x] Level card thumbnails: their parallax layers get the same edge light and grain as in game
 - [ ] Victory art and ending

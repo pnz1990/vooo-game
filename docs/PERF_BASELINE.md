@@ -75,3 +75,8 @@ half resolution, so it adds nothing to a frame; a shader version was tried first
 cost a texture read per backdrop pixel. Load: L1 1076, L3 1237, L5 1603 (a first run read 1832, the
 repeat 1603), L9 753, L10 515 ms; draws (55-76), textures and frame time unchanged; CPU p95 at most
 2.7 ms against the 12 ms budget.
+
+## After sections 11-14 (foregrounds, effects, touch controls, map nodes)
+
+Load L1 1099, L4 1278, L9 880 ms; draws (65-76) and frame time unchanged; CPU p95 at most 2.7 ms. Texture
+memory up by about 1 MB (the particle atlas, glow and contact shadow are painted at higher resolution).

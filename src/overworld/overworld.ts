@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Sprite2D, TextureCache, canvasTexture } from '../render/sprite';
 import { paintGlow, paintShadow } from '../render/art/props';
 import { HeroView } from '../render/actors';
-import { linear, makeCanvas, radial, ellipse, smoothPath, starPath, heartPath, OUTLINE } from '../render/paint';
+import { linear, makeCanvas, radial, ellipse, starPath, heartPath } from '../render/paint';
 import { makeRng } from '../sim/rng';
 import { MAP_H, MAP_W, PATHS, WORLDS, pathLength, pathPoint, type WorldNode } from './layout';
 import { paintLand, paintShallows } from './paint-map';
@@ -646,69 +646,188 @@ function paintCloudShadow(): HTMLCanvasElement {
 }
 
 function paintFallStrip(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(46, 96);
-  ctx.fillStyle = linear(ctx, 0, 0, 46, 0, [[0, 'rgba(160,230,255,0.4)'], [0.2, 'rgba(210,245,255,0.95)'], [0.8, 'rgba(190,240,255,0.95)'], [1, 'rgba(150,220,255,0.4)']]);
+  // a strip of falling water that scrolls down and tiles top to bottom: a pale sheet, cooler and
+  // thinner at its edges, broken threads of white falling in it (each wrapped at the seam)
+  const { canvas, ctx } = makeCanvas(92, 192);
+  ctx.scale(2, 2);
+  ctx.fillStyle = linear(ctx, 0, 0, 46, 0, [[0, 'rgba(140,215,250,0.35)'], [0.18, 'rgba(200,240,255,0.92)'], [0.5, 'rgba(225,248,255,0.96)'], [0.82, 'rgba(175,228,252,0.92)'], [1, 'rgba(130,200,240,0.35)']]);
   ctx.fillRect(0, 0, 46, 96);
-  for (let i = 0; i < 26; i++) {
-    const x = (i * 37) % 44;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 30; i++) {
+    const x = 3 + ((i * 37) % 40);
     const y = (i * 53) % 96;
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillRect(x, y, 2, 14);
+    const len = 10 + ((i * 7) % 14);
+    ctx.strokeStyle = i % 3 ? 'rgba(255,255,255,0.85)' : 'rgba(120,190,230,0.5)';
+    ctx.lineWidth = i % 3 ? 1.4 : 1;
+    for (const dy of [0, -96, 96]) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy);
+      ctx.lineTo(x + 0.6, y + dy + len);
+      ctx.stroke();
+    }
   }
   return canvas;
 }
 
 function paintSkyIsland(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(220, 170);
-  // rocky underside
-  ctx.beginPath();
-  ctx.moveTo(20, 70);
-  ctx.quadraticCurveTo(70, 160, 110, 168);
-  ctx.quadraticCurveTo(160, 150, 200, 70);
-  ctx.closePath();
-  ctx.fillStyle = linear(ctx, 0, 60, 0, 170, [[0, '#9a7a8a'], [1, '#4a3a5a']]);
-  ctx.fill();
-  // grassy top
-  ellipse(ctx, 110, 70, 96, 34);
-  ctx.fillStyle = radial(ctx, 90, 58, 4, 110, [[0, '#9cf08a'], [1, '#3fa85a']]);
-  ctx.fill();
-  // cherry trees and a little waterfall over the edge
-  for (const [x, y, s] of [[70, 60, 1], [140, 52, 1.2], [110, 78, 0.8]] as [number, number, number][]) {
-    ctx.fillStyle = '#6b4526';
-    ctx.fillRect(x - 2, y - 14 * s, 4, 14 * s);
-    ellipse(ctx, x, y - 22 * s, 15 * s, 12 * s);
-    ctx.fillStyle = radial(ctx, x - 4, y - 26 * s, 1, 18 * s, [[0, '#ffc0d8'], [1, '#e0608e']]);
+  // a floating island of Cherry Sky: a faceted rock keel lit on its left, a lip of turf rolling over
+  // the rim, blossom trees in cel tones and a thread of waterfall spilling off the right
+  const { canvas, ctx } = makeCanvas(440, 340);
+  ctx.scale(2, 2);
+  const keel = new Path2D();
+  keel.moveTo(16, 70);
+  keel.lineTo(40, 108);
+  keel.lineTo(62, 122);
+  keel.lineTo(84, 150);
+  keel.lineTo(110, 168);
+  keel.lineTo(134, 146);
+  keel.lineTo(160, 128);
+  keel.lineTo(184, 100);
+  keel.lineTo(204, 70);
+  keel.closePath();
+  ctx.fillStyle = '#7a6474';
+  ctx.fill(keel);
+  ctx.save();
+  ctx.clip(keel);
+  // planes: lit on the left, shaded on the right, darkest under the tip
+  const plane = (pts: number[], col: string) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+    ctx.closePath();
     ctx.fill();
+  };
+  plane([10, 66, 72, 66, 92, 118, 110, 170, 30, 110], '#b49aa6');
+  plane([72, 66, 120, 66, 112, 120, 110, 170, 92, 118], '#957c8c');
+  plane([150, 66, 210, 66, 170, 130, 110, 170, 134, 112], '#5a465e');
+  // strata and cracks
+  ctx.strokeStyle = 'rgba(60,40,64,0.5)';
+  ctx.lineWidth = 1.4;
+  for (const [x0, y0, x1, y1] of [[30, 88, 70, 92], [86, 96, 130, 92], [140, 90, 176, 86], [58, 112, 96, 118], [118, 122, 150, 116]]) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 2, x1, y1);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,240,240,0.5)';
+  for (const [x0, y0, x1, y1] of [[32, 91, 66, 95], [60, 115, 90, 120]]) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#3e2c44';
+  ctx.stroke(keel);
+  // roots dangling from the keel
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5a4030';
+  ctx.lineWidth = 1.6;
+  for (const [x, y, l] of [[70, 118, 20], [96, 144, 18], [128, 150, 14], [156, 122, 22]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 4, y + l * 0.5, x - 1, y + l);
+    ctx.stroke();
+  }
+  // the turf: its shaded underside, a fringe of tongues over the rim, then the lit top
+  ellipse(ctx, 110, 74, 97, 33);
+  ctx.fillStyle = '#2e7a46';
+  ctx.fill();
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI * (0.08 + (0.84 * i) / 15);
+    const tx = 110 + Math.cos(a) * 92;
+    const ty = 74 + Math.sin(a) * 30;
+    ellipse(ctx, tx, ty + 4, 5, 7);
+    ctx.fill();
+  }
+  ellipse(ctx, 108, 68, 95, 31);
+  ctx.fillStyle = radial(ctx, 108, 68, 4, 100, [[0, '#b4f490'], [0.6, '#6cc860'], [1, '#3fa85a']], 80, 52);
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#1e5a34';
+  ellipse(ctx, 110, 74, 97, 33);
+  ctx.stroke();
+  // blossom trees: a trunk lit on its left, a crown of puffs in three tones, red berries
+  for (const [x, y, s] of [[70, 60, 1], [140, 52, 1.2], [110, 80, 0.8]] as [number, number, number][]) {
+    ellipse(ctx, x + 4, y + 1, 12 * s, 3.5 * s);
+    ctx.fillStyle = 'rgba(20,60,30,0.35)';
+    ctx.fill();
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(x - 2.4, y - 15 * s, 4.8, 15 * s);
+    ctx.fillStyle = '#9a6a42';
+    ctx.fillRect(x - 2.4, y - 15 * s, 1.6, 15 * s);
+    const puffs: [number, number, number][] = [[-9, -22, 8], [8, -22, 8.5], [0, -30, 9], [-3, -19, 9], [6, -16, 7]];
+    for (const [tone, dx, dy] of [['#b8487a', 1.5, 1.5], ['#ec7aa8', 0, 0], ['#ffd2e4', -2.2, -2.4]] as [string, number, number][]) {
+      ctx.fillStyle = tone;
+      for (const [px, py, r] of puffs) {
+        const rr = tone === '#ffd2e4' ? r * 0.55 : r;
+        ellipse(ctx, x + (px + dx) * s, y + (py + dy) * s, rr * s, rr * 0.9 * s);
+        ctx.fill();
+      }
+    }
     for (const [dx, dy] of [[-5, -18], [5, -24], [2, -15]] as [number, number][]) {
-      ellipse(ctx, x + dx * s, y + dy * s, 2.6, 2.6);
-      ctx.fillStyle = '#d4143a';
+      ellipse(ctx, x + dx * s, y + dy * s, 2.2, 2.2);
+      ctx.fillStyle = '#c8102e';
       ctx.fill();
     }
   }
-  ctx.fillStyle = 'rgba(200,240,255,0.85)';
-  ctx.fillRect(176, 84, 6, 60);
+  // the waterfall spilling off the right of the rim, thinning into spray
+  ctx.fillStyle = linear(ctx, 0, 84, 0, 160, [[0, 'rgba(225,248,255,0.95)'], [0.7, 'rgba(200,238,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.beginPath();
+  ctx.moveTo(175, 84);
+  ctx.bezierCurveTo(178, 110, 176, 140, 172, 160);
+  ctx.lineTo(186, 160);
+  ctx.bezierCurveTo(184, 140, 184, 110, 183, 84);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(177, 86);
+  ctx.lineTo(176, 130);
+  ctx.stroke();
+  ellipse(ctx, 179, 84, 6, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
   return canvas;
 }
 
 function paintWhirl(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(256, 256);
+  // the whirlpool over Challenger Deep: a dark eye, and arms of foam that taper and fade as they
+  // spiral out, each lit along its inner edge, over a ring of churned teal water
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.scale(2, 2);
   ctx.translate(128, 128);
-  ctx.fillStyle = radial(ctx, 0, 0, 0, 128, [[0, 'rgba(0,4,20,0.95)'], [0.5, 'rgba(5,20,60,0.5)'], [1, 'rgba(5,20,60,0)']]);
+  ctx.fillStyle = radial(ctx, 0, 0, 0, 128, [[0, 'rgba(0,4,20,0.95)'], [0.18, 'rgba(4,16,48,0.85)'], [0.5, 'rgba(8,40,80,0.45)'], [1, 'rgba(10,50,90,0)']]);
   ctx.fillRect(-128, -128, 256, 256);
-  ctx.lineWidth = 3;
-  for (let arm = 0; arm < 4; arm++) {
-    ctx.beginPath();
-    for (let k = 0; k <= 60; k++) {
-      const u = k / 60;
-      const a = arm * (Math.PI / 2) + u * 5.5;
-      const r = 8 + u * 112;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (k === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+  ctx.lineCap = 'round';
+  const arm = (k: number, turn: number, w: number, col: string, off = 0) => {
+    for (let i = 0; i < 60; i++) {
+      const u0 = i / 60;
+      const u1 = (i + 1) / 60;
+      const at = (u: number): [number, number] => {
+        const a = k * (Math.PI / 2) + u * turn;
+        const r = 10 + u * 110 + off;
+        return [Math.cos(a) * r, Math.sin(a) * r];
+      };
+      const [x0, y0] = at(u0);
+      const [x1, y1] = at(u1);
+      // (thickest a third of the way out, thin at the eye and fading at the rim)
+      const env = Math.sin(Math.PI * Math.min(1, u0 * 1.5)) * (1 - u0 * 0.6);
+      ctx.strokeStyle = col.replace('A', String((0.15 + 0.75 * env).toFixed(2)));
+      ctx.lineWidth = 0.5 + w * env;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(120,220,255,0.35)';
-    ctx.stroke();
+  };
+  for (let k = 0; k < 4; k++) {
+    arm(k, 5.5, 7, 'rgba(40,140,170,A)', 3);
+    arm(k, 5.5, 4, 'rgba(150,230,255,A)');
+    arm(k, 5.5, 1.4, 'rgba(240,255,255,A)', -1.5);
   }
   return canvas;
 }
@@ -751,99 +870,213 @@ function paintBubbleDot(): HTMLCanvasElement {
   return canvas;
 }
 
+// The world nodes, painted at twice their old density in the game's cel style: lit from the upper
+// left, every edge inked in a deep shade of its own colour (never black).
+const GOLD_INK = '#5a3510';
+
+/** A gold pedestal seen from above at an angle: its rim catching the light, an inset of blue enamel. */
 function paintNodeDisc(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(128, 80);
-  ellipse(ctx, 64, 46, 60, 30);
-  ctx.fillStyle = 'rgba(20,20,40,0.35)';
+  const { canvas, ctx } = makeCanvas(256, 160);
+  ctx.scale(2, 2);
+  // the cast shadow, then the pedestal's side band (its thickness), then its top
+  ellipse(ctx, 66, 48, 60, 28);
+  ctx.fillStyle = 'rgba(20,16,40,0.32)';
   ctx.fill();
-  ellipse(ctx, 64, 38, 58, 30);
-  ctx.fillStyle = linear(ctx, 0, 8, 0, 68, [[0, '#fff4c0'], [0.5, '#f2c454'], [1, '#b8741c']]);
+  ellipse(ctx, 64, 44, 58, 28);
+  ctx.fillStyle = linear(ctx, 6, 0, 122, 0, [[0, '#d89a34'], [0.35, '#b8741c'], [1, '#7a4610']]);
   ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = GOLD_INK;
+  ctx.stroke();
+  ellipse(ctx, 64, 37, 58, 28);
+  ctx.fillStyle = radial(ctx, 64, 37, 4, 60, [[0, '#ffe9a0'], [0.55, '#f2c454'], [1, '#c98a26']], 46, 24);
+  ctx.fill();
+  ctx.stroke();
+  // the bevel: a bright lip along the upper left of the rim, a dark one along the lower right
+  ctx.save();
+  ellipse(ctx, 64, 37, 58, 28);
+  ctx.clip();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = OUTLINE;
+  ctx.strokeStyle = 'rgba(255,250,220,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(64, 37, 55, 25.5, 0, Math.PI * 0.95, Math.PI * 1.6);
   ctx.stroke();
-  ellipse(ctx, 64, 34, 44, 20);
-  ctx.fillStyle = linear(ctx, 0, 14, 0, 54, [[0, '#4aa3ff'], [1, '#1e3fa8']]);
+  ctx.strokeStyle = 'rgba(120,70,16,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(64, 37, 55, 25.5, 0, Math.PI * 0.05, Math.PI * 0.7);
+  ctx.stroke();
+  ctx.restore();
+  // the enamel inset: sunk below the rim (shaded on its upper left inside edge), with a glint
+  ellipse(ctx, 64, 35, 43, 19);
+  ctx.fillStyle = linear(ctx, 0, 16, 0, 54, [[0, '#1e3fa8'], [0.35, '#2e62d8'], [1, '#5aa8ff']]);
   ctx.fill();
   ctx.lineWidth = 2;
+  ctx.strokeStyle = '#162a6a';
   ctx.stroke();
+  ctx.save();
+  ellipse(ctx, 64, 35, 43, 19);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(10,20,70,0.35)';
+  ellipse(ctx, 60, 31, 43, 19);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ellipse(ctx, 84, 44, 12, 3.2);
+  ctx.fill();
+  ctx.restore();
+  // four studs set in the rim
+  for (const [sx, sy] of [[64, 11], [64, 63], [11, 37], [117, 37]]) {
+    ellipse(ctx, sx, sy, 3.4, 2.4);
+    ctx.fillStyle = '#fff2c0';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = GOLD_INK;
+    ctx.stroke();
+  }
   return canvas;
 }
 
+/** The halo round an open world: a soft glow under a bright gold band. */
 function paintNodeRing(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(152, 92);
+  const { canvas, ctx } = makeCanvas(304, 184);
+  ctx.scale(2, 2);
   ellipse(ctx, 76, 46, 70, 38);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(255,240,180,0.9)';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(255,230,150,0.3)';
   ctx.stroke();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,200,90,0.9)';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,244,200,0.95)';
+  ctx.stroke();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(230,160,50,0.95)';
   ctx.stroke();
   return canvas;
 }
 
+/** A world's number: cream lit from above over a warm brown ink and a soft shadow. */
 function paintNumber(n: number): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(64, 64);
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.scale(2, 2);
   ctx.font = '900 44px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
   ctx.lineWidth = 9;
-  ctx.strokeStyle = OUTLINE;
+  ctx.strokeStyle = 'rgba(20,10,30,0.35)';
+  ctx.strokeText(String(n), 33, 36.5);
+  ctx.strokeStyle = '#3a2210';
   ctx.strokeText(String(n), 32, 34);
-  ctx.fillStyle = '#fff6d0';
+  ctx.fillStyle = linear(ctx, 0, 16, 0, 52, [[0, '#ffffff'], [0.5, '#fff2c4'], [0.56, '#ffe08a'], [1, '#e8a83a']]);
   ctx.fillText(String(n), 32, 34);
   return canvas;
 }
 
+/** A padlock: a steel shackle and a gold body, lit on the left, with a keyhole. */
 function paintLock(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(44, 52);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = OUTLINE;
-  ctx.beginPath();
-  ctx.arc(22, 20, 11, Math.PI, 0);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#d8dce8';
-  ctx.stroke();
-  ctx.fillStyle = OUTLINE;
-  ctx.fillRect(6, 19, 32, 27);
-  ctx.fillStyle = linear(ctx, 0, 21, 0, 44, [[0, '#ffe08a'], [1, '#c0841c']]);
-  ctx.fillRect(9, 22, 26, 21);
-  ctx.fillStyle = OUTLINE;
+  const { canvas, ctx } = makeCanvas(88, 104);
+  ctx.scale(2, 2);
+  ctx.lineCap = 'round';
+  // the shackle: ink, steel, then a bright line along its lit side
+  for (const [lw, col] of [[7, '#2a3044'], [4.4, '#aab2c8'], [1.4, '#f4f6ff']] as const) {
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.arc(lw === 1.4 ? 21 : 22, 20, lw === 1.4 ? 11.5 : 11, Math.PI, lw === 1.4 ? Math.PI * 1.5 : 0);
+    if (lw !== 1.4) ctx.lineTo(33, 22);
+    ctx.stroke();
+  }
+  // the body
+  const body = new Path2D();
+  body.roundRect(6, 19, 32, 28, 5);
+  ctx.fillStyle = linear(ctx, 6, 0, 38, 0, [[0, '#ffe08a'], [0.5, '#e2a83a'], [1, '#a8661a']]);
+  ctx.fill(body);
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = GOLD_INK;
+  ctx.stroke(body);
+  ctx.fillStyle = 'rgba(255,250,220,0.8)';
+  ctx.fillRect(9, 22, 3, 21);
+  ctx.fillStyle = 'rgba(255,250,220,0.6)';
+  ctx.fillRect(9, 22, 26, 2);
+  // the keyhole
+  ctx.fillStyle = '#3a2008';
   ellipse(ctx, 22, 30, 3.4, 3.4);
   ctx.fill();
-  ctx.fillRect(20.5, 31, 3, 7);
+  ctx.beginPath();
+  ctx.moveTo(20.4, 31);
+  ctx.lineTo(19.6, 39);
+  ctx.lineTo(24.4, 39);
+  ctx.lineTo(23.6, 31);
+  ctx.closePath();
+  ctx.fill();
   return canvas;
 }
 
+/** A cleared world's pennant: a turned pole with a gold knob, a blue banner folded in the wind. */
 function paintFlag(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(68, 88);
-  ctx.fillStyle = '#e8e2f0';
-  ctx.fillRect(8, 6, 4, 82);
-  ctx.beginPath();
-  ctx.moveTo(12, 8);
-  ctx.quadraticCurveTo(40, 2, 64, 14);
-  ctx.quadraticCurveTo(44, 26, 12, 34);
-  ctx.closePath();
-  ctx.fillStyle = linear(ctx, 12, 0, 64, 0, [[0, '#3a6ae8'], [1, '#5aa0ff']]);
+  const { canvas, ctx } = makeCanvas(136, 176);
+  ctx.scale(2, 2);
+  // the pole: shaded wood, a lit stripe, a gold knob on top
+  ctx.fillStyle = '#7a5434';
+  ctx.fillRect(8, 6, 4.4, 82);
+  ctx.fillStyle = '#c8945e';
+  ctx.fillRect(8, 6, 1.6, 82);
+  ellipse(ctx, 10.2, 5, 4, 4);
+  ctx.fillStyle = radial(ctx, 9, 3.6, 0.4, 4.4, [[0, '#fff4c0'], [0.6, '#f2c454'], [1, '#a8661a']]);
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = GOLD_INK;
   ctx.stroke();
-  starPath(ctx, 32, 19, 7, 0.45);
+  // the banner, then its fold in shadow and the light along its upper edge
+  const banner = new Path2D();
+  banner.moveTo(12, 9);
+  banner.bezierCurveTo(26, 2, 40, 12, 64, 13);
+  banner.bezierCurveTo(54, 20, 52, 26, 60, 32);
+  banner.bezierCurveTo(40, 32, 28, 26, 12, 33);
+  banner.closePath();
+  ctx.fillStyle = linear(ctx, 12, 0, 64, 0, [[0, '#2e5ad8'], [1, '#5aa0ff']]);
+  ctx.fill(banner);
+  ctx.save();
+  ctx.clip(banner);
+  ctx.fillStyle = 'rgba(16,30,110,0.45)';
+  ctx.beginPath();
+  ctx.moveTo(34, 4);
+  ctx.bezierCurveTo(30, 14, 36, 24, 32, 36);
+  ctx.lineTo(46, 36);
+  ctx.bezierCurveTo(48, 24, 42, 14, 46, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(220,236,255,0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(12, 10);
+  ctx.bezierCurveTo(26, 3, 40, 13, 64, 14);
+  ctx.stroke();
+  ctx.restore();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#142a78';
+  ctx.stroke(banner);
+  // the star
+  starPath(ctx, 24, 20, 6.5, 0.45);
   ctx.fillStyle = '#ffd23f';
   ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = GOLD_INK;
+  ctx.stroke();
   return canvas;
 }
 
+/** A Heart Container won here: a small ruby heart, inked in deep crimson, with a gloss. */
 function paintMiniHeart(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(36, 34);
+  const { canvas, ctx } = makeCanvas(72, 68);
+  ctx.scale(2, 2);
   heartPath(ctx, 18, 3, 30);
-  ctx.fillStyle = radial(ctx, 12, 10, 1, 26, [[0, '#ffc2cb'], [0.5, '#ff3b5c'], [1, '#b0102e']]);
+  ctx.fillStyle = radial(ctx, 12, 10, 1, 26, [[0, '#ffc2cb'], [0.4, '#ff3b5c'], [0.8, '#cc1a30'], [1, '#93101f']]);
   ctx.fill();
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#5e0a16';
   ctx.stroke();
-  void smoothPath;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.ellipse(11.5, 10.5, 4, 2.4, -0.6, 0, Math.PI * 2);
+  ctx.fill();
   return canvas;
 }
