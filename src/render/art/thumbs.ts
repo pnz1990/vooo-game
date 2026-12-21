@@ -300,11 +300,16 @@ export function paintVictoryArt(): HTMLCanvasElement {
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + x;
       starPath(ctx, x + Math.cos(a) * w * 0.32, foot - bh - 4 + Math.sin(a) * 5, 5, 0.45);
+      // (chubby cel stars in amber ink, as on the bosses themselves: never a black edge)
       ctx.fillStyle = '#ffd23f';
       ctx.fill();
+      ctx.lineJoin = 'round';
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = '#2a1a2e';
+      ctx.strokeStyle = '#a8640e';
       ctx.stroke();
+      ctx.fillStyle = '#fff6c4';
+      ellipse(ctx, x + Math.cos(a) * w * 0.32 - 1.2, foot - bh - 5.4 + Math.sin(a) * 5, 1.4, 1);
+      ctx.fill();
     }
   }
   // VOOO, front and centre
@@ -312,18 +317,32 @@ export function paintVictoryArt(): HTMLCanvasElement {
   ellipse(ctx, cx, foot, 24, 6);
   ctx.fill();
   drawHero(ctx, cx, foot, 1.12);
-  // confetti
+  // confetti: slips of paper, each folded once (one half catching the light, the other in shade),
+  // tumbling at every angle and size
   const colors = ['#ff4f6a', '#ffd23f', '#3fa9f5', '#7bdc66', '#ff9ac4'];
   for (let i = 0; i < 46; i++) {
     const x = rng() * W;
     const y = rng() * (H - 30);
     if (Math.abs(x - cx) < 40 && y > 30) continue; // keep the hero clear
+    const k = 0.8 + rng() * 0.6;
+    const col = colors[i % colors.length];
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rng() * Math.PI);
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.fillRect(-3, -1.5, 6, 3);
+    ctx.scale(k, k * (0.5 + rng() * 0.5));
+    ctx.fillStyle = col;
+    ctx.fillRect(-3.4, -1.8, 3.6, 3.6);
+    ctx.fillStyle = shade(col, -0.28);
+    ctx.fillRect(0.2, -1.6, 3.2, 3.4);
     ctx.restore();
+  }
+  // twinkles round the hero
+  for (const [x, y, r] of [[cx - 34, foot - 74, 5], [cx + 36, foot - 62, 4], [cx + 22, foot - 96, 3.4], [cx - 22, foot - 104, 3]] as [number, number, number][]) {
+    ctx.fillStyle = radial(ctx, x, y, 0, r * 2.2, [[0, 'rgba(255,250,210,0.7)'], [1, 'rgba(255,250,210,0)']]);
+    ctx.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
+    starPath(ctx, x, y, r, 0.16, 4, 0);
+    ctx.fillStyle = '#fffbe6';
+    ctx.fill();
   }
   return c;
 }

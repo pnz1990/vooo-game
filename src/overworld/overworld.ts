@@ -611,9 +611,23 @@ class MapHero {
 // ============================================================================ painters
 
 function paintPuff(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(96, 72);
-  for (const [x, y, r] of [[32, 40, 18], [50, 32, 20], [66, 40, 17], [48, 46, 18]] as [number, number, number][]) {
-    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, 'rgba(255,255,255,0.95)'], [0.7, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]);
+  // a small cumulus (smoke, mist and the cloud steps of the sky route; tinted when drawn): soft-edged
+  // lobes, lit on their upper left, a cool grey belly where they turn away
+  const { canvas, ctx } = makeCanvas(192, 144);
+  ctx.scale(2, 2);
+  const lobes: [number, number, number][] = [[32, 42, 17], [50, 32, 20], [67, 41, 16], [47, 47, 18], [40, 30, 12], [60, 26, 11]];
+  for (const [x, y, r] of lobes) {
+    ctx.fillStyle = radial(ctx, x, y, 0, r + 3, [[0, 'rgba(255,255,255,0.97)'], [0.72, 'rgba(255,255,255,0.88)'], [1, 'rgba(255,255,255,0)']]);
+    ctx.beginPath();
+    ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = linear(ctx, 26, 14, 64, 66, [[0, '#ffffff'], [0.5, '#f0f0f2'], [1, '#b4b8c4']]);
+  ctx.fillRect(0, 0, 96, 72);
+  // a cream crown on the lobes that face the light
+  for (const [x, y, r] of lobes.slice(1, 2).concat(lobes.slice(4))) {
+    ctx.fillStyle = radial(ctx, x - r * 0.3, y - r * 0.35, 0, r * 0.7, [[0, 'rgba(255,252,240,0.9)'], [1, 'rgba(255,252,240,0)']]);
     ctx.fillRect(0, 0, 96, 72);
   }
   return canvas;
@@ -833,27 +847,42 @@ function paintWhirl(): HTMLCanvasElement {
 }
 
 function paintRiftSwirl(): HTMLCanvasElement {
-  const { canvas, ctx } = makeCanvas(256, 256);
+  // the Memory Rift's swirl of light (drawn additively, tinted): three arms that taper from a bright
+  // core out to nothing, each a soft wide glow under a fine bright filament, with motes along them
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.scale(2, 2);
   ctx.translate(128, 128);
+  ctx.lineCap = 'round';
   for (let arm = 0; arm < 3; arm++) {
-    ctx.beginPath();
-    for (let k = 0; k <= 50; k++) {
-      const u = k / 50;
-      const a = arm * ((Math.PI * 2) / 3) + u * 4;
-      const r = 6 + u * 118;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (k === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    for (const [w, a] of [[16, 0.12], [7, 0.35], [2, 0.9]] as const) {
+      for (let k = 0; k < 50; k++) {
+        const u0 = k / 50;
+        const u1 = (k + 1) / 50;
+        const at = (u: number): [number, number] => {
+          const ang = arm * ((Math.PI * 2) / 3) + u * 4;
+          const r = 6 + u * 116;
+          return [Math.cos(ang) * r, Math.sin(ang) * r];
+        };
+        const [x0, y0] = at(u0);
+        const [x1, y1] = at(u1);
+        const env = (1 - u0) * Math.min(1, u0 * 6);
+        ctx.strokeStyle = `rgba(255,255,255,${(a * env).toFixed(3)})`;
+        ctx.lineWidth = 0.4 + w * (0.35 + 0.65 * (1 - u0));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
     }
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.stroke();
+    for (let k = 0; k < 9; k++) {
+      const u = 0.15 + k * 0.09;
+      const ang = arm * ((Math.PI * 2) / 3) + u * 4 + 0.12;
+      const r = 6 + u * 116 + (k % 2 ? 7 : -6);
+      ctx.fillStyle = radial(ctx, Math.cos(ang) * r, Math.sin(ang) * r, 0, 3.5, [[0, `rgba(255,255,255,${0.9 - u * 0.6})`], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(Math.cos(ang) * r - 4, Math.sin(ang) * r - 4, 8, 8);
+    }
   }
-  ctx.fillStyle = radial(ctx, 0, 0, 0, 60, [[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.fillStyle = radial(ctx, 0, 0, 0, 60, [[0, 'rgba(255,255,255,0.95)'], [0.3, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
   ctx.fillRect(-60, -60, 120, 120);
   return canvas;
 }
@@ -1079,4 +1108,23 @@ function paintMiniHeart(): HTMLCanvasElement {
   ctx.ellipse(11.5, 10.5, 4, 2.4, -0.6, 0, Math.PI * 2);
   ctx.fill();
   return canvas;
+}
+
+/** The map's painted pieces, for the art lab (inspected inside the running game, where every module
+ *  is already initialised). */
+export function mapArt(): Record<string, HTMLCanvasElement> {
+  return {
+    disc: paintNodeDisc(),
+    ring: paintNodeRing(),
+    number: paintNumber(7),
+    lock: paintLock(),
+    flag: paintFlag(),
+    heart: paintMiniHeart(),
+    puff: paintPuff(),
+    cloud: paintBigCloud(),
+    fall: paintFallStrip(),
+    isle: paintSkyIsland(),
+    whirl: paintWhirl(),
+    rift: paintRiftSwirl(),
+  };
 }

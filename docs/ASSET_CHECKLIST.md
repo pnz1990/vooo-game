@@ -175,17 +175,17 @@ is painted at 3 px/unit (was 2).
 - [x] Sword swoosh, aim reticle: the swoosh is a tapered crescent with a white-hot cutting edge and speed lines; the reticle is a ground target with broken rings, chevrons pointing in and red ink under a bright core
 
 ## 13. HUD and menus
-- [ ] Hearts
+- [x] Hearts: reviewed: painted at 4x (128 x 120 shown at 34 px) as ruby cel hearts with a crimson edge and gloss; sharp on every screen
 - [ ] Gem counter, timer, pause button
 - [ ] Level banner and region card
 - [ ] Checkpoint pill, dialogue box
-- [ ] Boss name and health bar
+- [x] Boss name and health bar: a damage trail (a pale ember segment that holds, then drains behind the red fill), a glossy band along the fill and a bright notch at its leading edge, inside the gold frame with scrolled caps
 - [ ] Pause and settings menus
 - [x] Touch controls: parchment-and-gold discs matching the HUD (gold rim and inner ring, bevel lit from the upper left, warm glow when pressed), rounded brown arrowheads with a lit edge
 
 ## 14. World map and screens
 - [ ] Island land and shallows
 - [x] Map nodes (disc, flag, heart, lock, ring, numbers): all at twice the resolution with coloured ink: a gold pedestal with a bevelled rim, studs and a sunk enamel inset, a waving pennant on a turned pole, a steel-and-gold padlock, a glowing halo, cream numerals in brown ink
-- [ ] Map clouds, sky isle, rift, waterfall, whirl (in progress: the sky isle is repainted as a faceted keel with a turf lip, cel blossom trees and a spilling waterfall; the waterfall strip has wrapped falling threads; the whirlpool has tapering lit foam arms. Clouds and the rift swirl remain)
+- [x] Map clouds, sky isle, rift, waterfall, whirl: the puff is lobed with a lit crown and a cool belly; the sky isle is a faceted keel with strata and roots, a turf lip, cel blossom trees and a spilling waterfall; the waterfall strip has wrapped falling threads; the whirlpool has tapering lit foam arms; the rift swirl has tapering glowing arms strung with motes (all at twice the resolution)
 - [x] Level card thumbnails: their parallax layers get the same edge light and grain as in game
-- [ ] Victory art and ending
+- [ ] Victory art and ending (in progress: the victory art has amber-inked dizzy stars, folded two-tone confetti and twinkles round the hero; the ending still to review)
