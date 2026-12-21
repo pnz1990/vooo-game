@@ -85,7 +85,10 @@ export function afloat(u:Fields,s:Slab):Afloat{
          oval(iron,foot,.12,.09,.12,bronze,{segments:8,steps:3})
       }
       loft(iron,[[swingLength-.12,0,0],[swingLength-.04,.2,.2],[swingLength+.1,.24,.24],[swingLength+.24,.1,.1],[swingLength+.24,0,0]],bronze,{segments:12})
-      const chains=iron.mesh(celPaint(u,'rim=.3;'),'Chains')
+      // The camera swings through the rigging, so it thins out up close.
+      const chains=iron.mesh(celPaint(u,`rim=.3;
+         float near=smoothstep(2.7,1.3,distance(P,cameraPosition));
+         if(near>fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;`),'Chains')
       root.add(chains)
    }
    root.position.set(s.x,s.y,-s.n)

@@ -17,9 +17,9 @@ export const tick=1/120
 // how far beyond it a point lies, so there is always a way back out.
 export const ropes=[
    {x:3,n:50.1,y:10,yaw:0,wide:2.3,past:(_x:number,n:number)=>n-49.9},
-   {x:39.8,n:76.9,y:22.1,yaw:-.2,wide:4.6,past:(x:number,n:number,y:number)=>y<30?Math.min(x-14,n-76.5):-1},
+   {x:39.8,n:76.9,y:22.1,yaw:-.2,wide:4.6,past:(_x:number,n:number)=>n-76.7},
    {x:21.6,n:131.4,y:20.4,yaw:.79,wide:2.2,past:(x:number,n:number)=>Math.min(n-119,23.2-x-(131-n)*.6)},
-   {x:-28.6,n:129.2,y:21.4,yaw:.4,wide:2.4,past:(x:number,n:number)=>Math.min(-14-x,129.6-n)}
+   {x:-28.6,n:129.2,y:21.4,yaw:.4,wide:2.4,past:(x:number,n:number)=>Math.min(-14-x,129.6-n,n-60)}
 ]
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)

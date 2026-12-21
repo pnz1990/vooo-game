@@ -2,14 +2,15 @@ import {describe,expect,it} from 'vitest'
 import {Floor} from '../volcano/game/floor'
 import {Journal} from '../volcano/game/journal'
 import {Directory} from '../volcano/game/places'
-import {Run} from '../volcano/game/run'
+import {ropes,Run} from '../volcano/game/run'
 import * as T from 'three'
-import {V} from '../src/math'
+import {rng,V} from '../src/math'
 import {earth} from '../src/world/land'
 import {Solids} from '../src/world/solids'
 import {lights} from '../src/render/field'
 import {Works} from '../volcano/render/works'
 import type {Forge} from '../volcano/render/forge'
+import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
 import {Climber,crater,halls,mine,shoulder,slopes} from './climber'
 
 // The same rock the player collides with: terrain walls, vaults, crags,
@@ -33,8 +34,9 @@ describe('The road up Strawblaze Volcano',()=>{
       expect(run.journal.completed).toBe(1)
    })
    it('climbs the halls and leaves by the flue',()=>{
-      const run=fresh('light1',1);halls(new Climber(run))
+      const run=fresh('light1',1,[],2);halls(new Climber(run))
       expect(run.hero.p.x).toBeGreaterThan(34)
+      expect(run.journal.completed).toBe(2)
    })
    it('rides the rafts and the geyser',()=>{
       const run=fresh('light2',2);shoulder(new Climber(run))
@@ -51,6 +53,39 @@ describe('The road up Strawblaze Volcano',()=>{
       expect(run.journal.inventory.has('star3')).toBe(true)
       expect(run.journal.completed).toBe(5)
       expect(run.jan.phase).not.toBe('watch')
+   })
+   it('climbs from the first step to the crater in one go',()=>{
+      const run=fresh(),c=new Climber(run)
+      for(const [i,part] of [slopes,halls,shoulder,mine,crater].entries()){
+         part(c)
+         expect(run.journal.completed).toBe(i+1)
+      }
+   })
+   it('never hangs in the air, however he is pushed into the rock',()=>{
+      const r=rng(2),spots=[[14.9,46.6,16.5],[-17,38,16],[8,44,14],[39.5,75.5,24],[13,57.7,21],[29,48.6,12]]
+      for(let k=0;k<30;k++){
+         const [x,n,y]=spots[k%spots.length],run=fresh('light2',2,['smelter','valve1','bellows'],2),h=run.hero
+         h.set(new V(x,run.floor.surface(x,-n,y),-n),0)
+         const was=h.p.clone()
+         let a=r(-3,3),still=0
+         for(let i=0;i<120*12;i++){
+            if(i%45===0)a+=r(-.9,.9)
+            run.step({east:Math.sin(a),north:Math.cos(a),dash:true,soft:false,jump:i%62===0||i%62===34,hold:i%62<56,interact:false,guard:false,bonk:false})
+            run.journal.hearts=3
+            still=!h.grounded&&!run.trail.ride&&!run.spill&&h.p.distanceTo(was)<1e-4?still+1:0
+            expect(still,`hangs at ${h.p.toArray().map(v=>v.toFixed(2))}`).toBeLessThan(60)
+            was.copy(h.p)
+         }
+      }
+   },30000)
+   it('roofs the hall completely, but for the flue',()=>{
+      for(let n=46;n<78;n+=.5)for(let x=-13;x<20;x+=.5)if(gallery.depth(x,n)<0&&Math.hypot(x-hall.x,n-hall.n)>hall.flue)
+         expect(covered(gallery,x,n),`open sky at ${x},${n}`).toBe(true)
+   })
+   it('never hangs a rope in front of something it has opened',()=>{
+      const {places,items}=new Directory()
+      for(const [i,rope] of ropes.entries())for(const o of [...places,...items])if(o.area<=i)
+         expect(rope.past(o.at.x,-o.at.z),`${o.id} behind rope ${i+1}`).toBeLessThan(0)
    })
    it('keeps the road above the last released lantern shut',()=>{
       const run=fresh('light1',1,['smelter'],1),still={dash:true,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false}

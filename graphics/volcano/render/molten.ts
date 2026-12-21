@@ -86,10 +86,11 @@ export function molten(u:Fields){
    add('Moat',b=>pool(b,-15.5,15.5,84.5,115.5,moat.level,.45,(x,n)=>Math.hypot(x,n-100)<15&&relief(x,n)<moat.level+.12))
    add('Falls',b=>{
       const south=Math.PI/180
-      for(const a of [62,215,300]){
+      // Two springs in the wall have eaten the gaps in the middle ledge.
+      for(const [a,w] of [[219,.95],[248,1.15]] as const){
          const s=Math.sin(a*south),c=Math.cos(a*south),o=new V(s,0,c)
          const at=(r:number,y:number)=>new V(hall.x-s*r,y,-(hall.n-c*r))
-         if(a!==62)cascade(b,[at(9.7,21.5),at(9.2,19.6),at(8.8,14),at(8.6,8.1)],a===215?.9:.7,o)
+         cascade(b,[at(14.9,21.2),at(14.1,21),at(13.75,19.6),at(13.6,14.5),at(13.45,8.1)],w,o)
       }
       // The lake is fed from the crater. So is the gully.
       const wall=(x:number,n:number,dx:number,dn:number,top:number,low:number,w:number)=>{

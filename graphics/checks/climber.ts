@@ -95,6 +95,7 @@ export function halls(c:Climber){
    c.arc(198,210).leap(...onHall(228.5)).arc(230,239).leap(...onHall(257.5)).go(...onHall(272),.9).ride()
    c.arc(294,323).go(...onHall(323,9.5),.3).leap(...onHall(323,6.75)).leap(...onHall(323,3.4))
    c.go(at('bellows').x,-at('bellows').z,.6).go(3,62,.9).ride()
+   c.go(at('light2').x,-at('light2').z,1.4)
 }
 export function shoulder(c:Climber){
    const {run}=c,slab=(id:string)=>run.book.slabs.find(s=>s.id===id)!

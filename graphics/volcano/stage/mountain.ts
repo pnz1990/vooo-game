@@ -192,6 +192,8 @@ export const halls:Hollow={
    ceiling(x,n){
       const r=Math.hypot(x-hall.x,n-hall.n)
       const dome=18.2+11.6*Math.sqrt(Math.max(0,1-(r/(hall.r+1.4))**2))+.7*(noise(x*.33,n*.33)-.5)
+         // The south face is thin. The dome stoops, or it would open on the sky.
+         -1.95*smooth(53.5,48.4,n)
       const tunnel=14.3-.16*(x-3)**2
       return mix(dome,tunnel,smooth(hall.r-.5,hall.r+.5,r))
    },

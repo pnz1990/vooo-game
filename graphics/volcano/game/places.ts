@@ -148,11 +148,11 @@ export class Directory{
       this.put('hoard','chest',place(1.1,60.3,hall.forge),'25 gems',{angle:2.4})
       this.put('flue','vent',place(hall.x,hall.n,hall.forge),'Hold on tight!',{needs:['bellows'],
          target:place(37.4,71.2),via:place(15,64,44),span:3.7})
+      const far=shoulder.at(3.2,-1.9)
+      this.put('light2','lantern',place(far.x,-far.z))
    }
    shoulder(){
       this.area=2
-      const far=shoulder.at(3.2,-1.9)
-      this.put('light2','lantern',place(far.x,-far.z))
       this.put('back2','vent',place(41.6,70.7),'Slide back to the forge',{asks:true,target:place(5.1,64.3,hall.forge),via:place(16,64,43),span:3.4})
       this.put('rafts','sign',place(38.4,76.3),'Cooled rock floats. Wait for the raft, then jump aboard.',{angle:.35})
       const y=lake.level+.42

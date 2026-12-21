@@ -14,6 +14,7 @@ const noStops:Stop[]=[]
 export class Floor{
    private grid=new Map<number,Stop[]>()
    private direction=new V()
+   private goal=new V()
    // Pushed stones change place, so they never live in the grid.
    readonly loose:Stop[]=[]
    closed?:(x:number,n:number,y:number)=>number
@@ -63,15 +64,26 @@ export class Floor{
    }
    resolve(p:V,previous:V){
       if(!this.contact)return 0
-      const sign=this.contact.solve(p,previous)
+      const {goal}=this
+      goal.copy(p)
+      const sign=this.settle(p,previous)
+      if(!p.equals(previous)||goal.y===previous.y)return sign
+      // Wedged in a corner, the whole step was refused. Give up the sideways
+      // part only, or he would hang in the air for as long as he pushes.
+      p.set(previous.x,goal.y,previous.z)
+      return this.settle(p,previous)
+   }
+   private settle(p:V,previous:V){
+      const contact=this.contact!,sign=contact.solve(p,previous)
       // Rock may squeeze him along a wall, but never past the rope.
-      if(this.closed&&this.closed(p.x,-p.z,p.y)>Math.max(0,this.closed(previous.x,-previous.z,previous.y))+1e-6){p.x=previous.x;p.z=previous.z}
+      if(this.closed&&this.closed(p.x,-p.z,p.y)>Math.max(0,this.closed(previous.x,-previous.z,previous.y))+1e-6){p.copy(previous);return 0}
       const y=this.land(p.x,p.z,p.y+.142)
       if(y>p.y+.0001){
          if(y-p.y>.195){p.copy(previous);return 0}
          p.y=y
-         if(this.contact.penetration(p)>.003){p.copy(previous);return 0}
-         return 1
+         if(contact.penetration(p)>.003){p.copy(previous);return 0}
+         // Under a low ledge the jump ends at the ledge, not on the ground.
+         return sign<0?-1:1
       }
       return sign
    }
