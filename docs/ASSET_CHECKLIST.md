@@ -19,6 +19,9 @@ CPU frame) per level; every push is compared against it.
 
 Legend: `[x]` done and pushed · `[ ]` not done yet. Each done line says what changed.
 
+**Status (2026-12-21): all 133 items done and pushed.** Load time, draw calls and frame time are
+unchanged against the baseline; texture memory is about 1 MB higher (see `docs/PERF_BASELINE.md`).
+
 ## 0. Tools
 - [x] Asset gallery page (`gallery.html`, `lab/gallery.ts`): every painter, large, on light and dark cards, with a before/after finish preview (`&fin=`)
 - [x] Studio finish pass (`src/render/art/finish.ts`): ink, rim, shade, bounce, grain, AO in one sweep, presets per family
