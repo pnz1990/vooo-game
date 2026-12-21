@@ -1,20 +1,20 @@
 // Climb one section in the page with the real camera, enemies and rock.
 // Saves a contact frame every few seconds of play.
 // FROM and TO limit the frames to a span of seconds.
-// SECTION=slopes|halls|shoulder|mine|crater EVERY=4 OUT=dir node tools/ascent.mjs
+// SECTION=slopes|halls|shoulder|mine|crater|finale EVERY=4 OUT=dir node tools/ascent.mjs
 import {writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 process.env.ISLAND='1';process.env.CHAPTER='volcano'
 process.env.W??='640';process.env.H??='360'
 const {withViewer,out}=await import('./browser.mjs')
-const names=['slopes','halls','shoulder','mine','crater'],section=process.env.SECTION??'slopes',index=names.indexOf(section)
+const names=['slopes','halls','shoulder','mine','crater','finale'],section=process.env.SECTION??'slopes',index=names.indexOf(section)
 await withViewer(async page=>{
    await page.exposeFunction('frame',(name,data)=>writeFile(`${out}/${name}.png`,Buffer.from(data,'base64')))
    const report=await page.evaluate(async({section,index,every,from,to,path,rooms,foes})=>{
       const climb=await import(path),game=window.volcano,{run,g}=game
       const saved=[]
       run.floor.closed=undefined
-      if(index){run.journal.completed=index;run.journal.checkpoint='light'+index;run.resume();game.align(false)}
+      if(index){run.journal.completed=index;run.journal.checkpoint='light'+index;if(index===5)for(const f of ['tablet','ember'])run.journal.flags.add(f);run.resume();game.align(false)}
       if(!foes)run.enemies.length=0
       let time=0,next=.6,n=0,hits=0,near=99,worst=0,lost=0
       const {indoors}=await import(rooms),out=[]

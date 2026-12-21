@@ -5,9 +5,9 @@ painted light, page and audio, with its own mountain, puzzles and guardian. Ever
 
 ## Release by lantern
 
-`released` in `volcano/game/journal.ts` is the last lantern a player can reach. The whole climb is
-simulated and tested, but the road above that lantern is roped off (`ropes` in `game/run.ts`).
-To open the next section, run its checks below and raise the number by one.
+`released` in `volcano/game/journal.ts` is the last lantern a player can reach. All five are open.
+To work on a section without letting players in, lower the number: the road above that lantern is
+roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
 
 | | Section | Lantern | What it asks |
 |-|-|-|-|
@@ -37,6 +37,8 @@ To open the next section, run its checks below and raise the number by one.
 ```
 npx vitest run checks/volcano.spec.ts      # every section on foot, against the real rock
 SECTION=slopes OUT=/tmp/shots node tools/ascent.mjs     # one section in the page, enemies and camera on
+SECTION=finale OUT=/tmp/shots node tools/ascent.mjs     # the Triplets, the heart and the drum
+OUT=/tmp/shots node tools/volcano-song.mjs              # learn the Ember Call, open the gate, see the ending
 OUT=/tmp/shots node tools/volcano-page.mjs              # title, talk, play, map, pause, melodica
 OUT=/tmp/shots node tools/volcano.mjs 'run1@{"pos":[3.4,12.6]}'
 npx vite --config vite.volcano.ts                       # play it on http://127.0.0.1:5196

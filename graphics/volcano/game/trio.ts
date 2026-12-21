@@ -311,6 +311,8 @@ export class Trio{
       for(const [i,m] of this.runners.entries()){
          if(i===this.lit&&(this.phase==='bow'||this.phase==='recall'))continue
          if(m.p.y>ring.y+.5||hero.y>m.p.y+.62||flat(hero,m.p)>.6)continue
+         // Still winded: harmless until it is back in the ring with the others.
+         if(flat(this.slot(i,this.out),m.p)>1.2)continue
          const front=(m.p.x-hero.x)*Math.sin(h.yaw)+(m.p.z-hero.z)*Math.cos(h.yaw)
          if(h.guard&&front>0){
             if(!h.immune){h.push.subVectors(hero,m.p).setY(0).normalize().multiplyScalar(4.4);h.immune=.5;r.cue('block',hero)}

@@ -12,7 +12,7 @@ import {flight} from '../volcano/game/flight'
 import {Works} from '../volcano/render/works'
 import type {Forge} from '../volcano/render/forge'
 import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
-import {Climber,crater,halls,mine,shoulder,slopes} from './climber'
+import {Climber,crater,finale,halls,mine,shoulder,slopes} from './climber'
 
 // The same rock the player collides with: terrain walls, vaults, crags,
 // columns and props, all in the real triangle search.
@@ -99,6 +99,29 @@ describe('The road up Strawblaze Volcano',()=>{
       const {places,items}=new Directory()
       for(const [i,rope] of ropes.entries())for(const o of [...places,...items])if(o.area<=i)
          expect(rope.past(o.at.x,-o.at.z),`${o.id} behind rope ${i+1}`).toBeLessThan(0)
+   })
+   it.each([['dodging',false],['turning its seeds',true]])('wakes the Triplets by %s, and starts the drum',(_how,shield)=>{
+      const run=fresh('light5',5,['ember','tablet']);let lost=0
+      finale(new Climber(run,o=>{const h=run.journal.hearts;run.step(o);if(run.journal.hearts<h){lost++;run.journal.hearts=h}}),shield)
+      expect([...run.journal.flags]).toEqual(expect.arrayContaining(['songGate','trio','memory','container','home']))
+      expect(run.showEnd).toBe(true)
+      expect(run.journal.maxHearts).toBe(4)
+      expect(lost).toBe(0)
+   })
+   it('puts every gem, heart and Star Seed where he can pick it up',()=>{
+      const run=fresh('light5',5,['smelter','crucible','songGate']),{floor,book}=run,contact=floor.contact!,lost:string[]=[]
+      for(const o of book.items){
+         // Standing or jumping within arm's reach of it, clear of the rock.
+         let near=false
+         for(let r=0;r<=1.2&&!near;r+=.4)for(let k=0;k<(r?8:1)&&!near;k++){
+            const x=o.at.x+Math.sin(k*Math.PI/4)*r,z=o.at.z+Math.cos(k*Math.PI/4)*r
+            for(const y of [floor.surface(x,z,o.at.y+.6),o.at.y-.5,o.at.y-1])
+               if(o.at.y-y<1.4&&contact.penetration(new V(x,y+.03,z))<.06){near=true;break}
+         }
+         if(!near)lost.push(o.id)
+      }
+      expect(lost).toEqual([])
+      expect(book.items.filter(o=>o.kind==='star').length).toBe(3)
    })
    it('keeps the road above the last released lantern shut',()=>{
       const run=fresh('light1',1,['smelter'],1),still={dash:true,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false}

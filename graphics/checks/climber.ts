@@ -131,3 +131,46 @@ export function crater(c:Climber){
    run.step(neutral());run.remember()
    c.go(-7,100)
 }
+// Fights the way a careful player would: keep to the middle, leave the
+// circle, jump on whoever is out of breath. `shield` turns a seed instead.
+export function finale(c:Climber,shield=false){
+   const {run}=c,{jan,hero:h}=run,drum=run.book.get('drum').at
+   if(!jan.song){c.go(-16.4,99.6);c.beat(neutral());run.remember()}
+   c.go(-7,100)
+   const run_to=(o:Orders,x:number,z:number,speed=1)=>{
+      const dx=x-h.p.x,dz=z-h.p.z,d=Math.hypot(dx,dz)
+      if(d>.08){o.east=dx/d*speed;o.north=-dz/d*speed}
+      return d
+   }
+   let cool=0
+   for(let i=0;i<150/tick&&!run.journal.flags.has('memory');i++){
+      if(jan.story)jan.proceed()
+      const o=neutral(),p=jan.p,phase=jan.phase
+      cool-=tick
+      if(phase==='warn'||phase==='leap'){
+         // Straight away from the circle, but never into the running berries.
+         const a=Math.atan2(h.p.x-jan.target.x,h.p.z-jan.target.z)||0
+         let x=jan.target.x+Math.sin(a)*2.7,z=jan.target.z+Math.cos(a)*2.7
+         if(Math.hypot(x,z+100)>4.2){x=-jan.target.x*.2;z=-100-(jan.target.z+100)*.2}
+         run_to(o,x,z)
+      }else if(phase==='bow'){
+         const d=run_to(o,p.x,p.z,h.grounded?1:Math.min(1,Math.hypot(p.x-h.p.x,p.z-h.p.z)*1.5))
+         if(h.grounded&&d<2.1&&d>1.1&&cool<0){o.jump=true;cool=.5}
+         o.hold=!h.grounded||o.jump
+         if(h.grounded&&d<=1.1){o.east*=-1;o.north*=-1}
+      }else if(phase==='pace'||phase==='recall'){
+         run_to(o,0,-100,.6)
+         const seed=jan.seeds.find(s=>s.alive&&!s.back)
+         if(seed){
+            const d=Math.hypot(seed.p.x-h.p.x,seed.p.z-h.p.z)
+            if(shield){o.guard=true;run_to(o,seed.p.x,seed.p.z,.2)}
+            else if(d<1.7&&h.grounded&&cool<0){o.jump=o.hold=true;cool=.5}
+         }
+      }
+      c.beat(o)
+   }
+   c.go(jan.gift.x,-jan.gift.z,.8)
+   c.wait(.5)
+   c.until(()=>{const o=neutral();run_to(o,drum.x,drum.z);c.beat(o);return run.showEnd},10)
+}
+
