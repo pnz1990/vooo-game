@@ -2520,3 +2520,27 @@ input[type='checkbox'] {
 .touch .arrow.l { transform: translate(-56%, -50%) scaleX(-1); }
 .touch .arrow.u { width: 32px; height: 32px; transform: translate(-50%, -56%) rotate(-90deg); }
 .touch .arrow.d { width: 22px; height: 22px; transform: translate(-50%, -44%) rotate(90deg); }
+
+/* the boss bar's damage trail: where the health was, a pale ember segment that holds for a beat
+   and then drains away behind the red fill, so each blow reads as a chunk taken out */
+.boss-fill { position: relative; z-index: 1; }
+.boss-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #fff2c8, #ffc070 60%, #e08a3a);
+  transition: width 0.7s cubic-bezier(0.5, 0, 0.3, 1) 0.45s;
+}
+.boss-fill::after {
+  /* a glossy band along the top of the fill, and a bright notch at its leading edge */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 235, 220, 0.45) 0 30%, rgba(255, 255, 255, 0) 31%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0) calc(100% - 3px), rgba(255, 230, 200, 0.9) calc(100% - 3px));
+  pointer-events: none;
+}

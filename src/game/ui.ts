@@ -74,6 +74,7 @@ export class UI {
   private levelName: HTMLElement;
   private bossBar: HTMLElement;
   private bossFill: HTMLElement;
+  private bossGhost: HTMLElement;
   private bossLabel: HTMLElement;
   private banner: HTMLElement;
   private memoryEl: HTMLElement;
@@ -120,7 +121,9 @@ export class UI {
     this.bossLabel = h('div', 'boss-name');
     const track = h('div', 'boss-track');
     this.bossFill = h('div', 'boss-fill');
-    track.append(this.bossFill);
+    // (the damage trail: a pale segment left where the health was, draining after the hit)
+    this.bossGhost = h('div', 'boss-ghost');
+    track.append(this.bossGhost, this.bossFill);
     this.bossBar.append(this.bossLabel, track);
 
     this.banner = h('div', 'banner hidden');
@@ -698,6 +701,7 @@ export class UI {
       if (hp !== this.last.boss) {
         this.bossLabel.textContent = this.bossTitle;
         this.bossFill.style.width = `${(hp / max) * 100}%`;
+        this.bossGhost.style.width = `${(hp / max) * 100}%`;
         if (this.last.boss >= 0 && hp < this.last.boss) this.bump(this.bossBar, 'bad');
         this.last.boss = hp;
       }
