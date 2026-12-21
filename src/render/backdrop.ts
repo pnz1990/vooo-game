@@ -322,7 +322,11 @@ export class Backdrop {
 
     // soft dark silhouettes passing in front of everything
     {
-      const tex = canvasTexture(paintForeground(look.foreground, look.shadow), true);
+      // (a back-light along the silhouettes' upper-left edges keeps them from reading as cut-outs;
+      // no grain: they are out of focus, close to the lens)
+      const fg = paintForeground(look.foreground, look.shadow);
+      finishLayer(fg, fg.width / FG_W, look.rim, 0.3 * look.rimStrength, 0);
+      const tex = canvasTexture(fg, true);
       tex.wrapS = THREE.RepeatWrapping;
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),

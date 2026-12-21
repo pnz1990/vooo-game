@@ -168,20 +168,66 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         break;
       }
       case 'ridge': {
-        // a low rim of cinders along the bottom edge and a few small crags: framing, not a wall
+        // a bank of cinders along the bottom edge and a few basalt crags, close to the lens: dark
+        // rock whose upper-left faces catch the light, split by cracks glowing with the heat inside
+        const BODY = '#2a1814';
+        const LIT = '#5a3628';
+        ctx.fillStyle = BODY;
         mounds(ctx, rng, 26);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 6; i++) {
           const x = rng() * FG_W;
-          const w = 30 + rng() * 40;
-          const h = 30 + rng() * 26;
+          const w = 30 + rng() * 44;
+          const h = 32 + rng() * 34;
+          const px = (rng() - 0.5) * 0.3;
+          const cracks = Array.from({ length: 2 }, () => [rng(), rng(), rng()]);
           wrapX(x, w, (xx) => {
+            const peakX = xx + px * w;
+            ctx.fillStyle = BODY;
             ctx.beginPath();
             ctx.moveTo(xx - w, FG_H + 4);
-            ctx.lineTo(xx - w * 0.4, FG_H - h * 0.7);
-            ctx.lineTo(xx - w * 0.05, FG_H - h);
+            ctx.lineTo(xx - w * 0.45, FG_H - h * 0.68);
+            ctx.lineTo(peakX, FG_H - h);
             ctx.lineTo(xx + w * 0.45, FG_H - h * 0.55);
             ctx.lineTo(xx + w, FG_H + 4);
             ctx.closePath();
+            ctx.fill();
+            // the lit face: from the left flank up to the peak and down a ridge to the foot
+            ctx.fillStyle = LIT;
+            ctx.beginPath();
+            ctx.moveTo(xx - w, FG_H + 4);
+            ctx.lineTo(xx - w * 0.45, FG_H - h * 0.68);
+            ctx.lineTo(peakX, FG_H - h);
+            ctx.lineTo(xx - w * 0.1, FG_H + 4);
+            ctx.closePath();
+            ctx.fill();
+            // glowing cracks: a broad warm haze under a thin bright line
+            for (const [a, b, c] of cracks) {
+              const cx = xx + (a - 0.5) * w * 0.9;
+              const pts: [number, number][] = [[cx, FG_H + 4]];
+              for (let k = 1; k <= 3; k++) pts.push([cx + (b - 0.5) * 14 * k + (k % 2 ? 4 : -4), FG_H - h * (0.15 + 0.13 * k) * (0.6 + c * 0.4)]);
+              for (const [lw, col] of [[7, 'rgba(255,110,40,0.25)'], [2.2, '#ffa050']] as const) {
+                ctx.strokeStyle = col;
+                ctx.lineWidth = lw;
+                ctx.beginPath();
+                pts.forEach(([qx, qy], k) => (k ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy)));
+                ctx.stroke();
+              }
+            }
+          });
+        }
+        // embers drifting up out of the cinders
+        for (let i = 0; i < 18; i++) {
+          const x = rng() * FG_W;
+          const y = FG_H - 20 - rng() * 110;
+          const r = 1.5 + rng() * 2;
+          wrapX(x, 8, (xx) => {
+            ctx.fillStyle = 'rgba(255,120,40,0.3)';
+            ctx.beginPath();
+            ctx.arc(xx, y, r * 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffc070';
+            ctx.beginPath();
+            ctx.arc(xx, y, r, 0, Math.PI * 2);
             ctx.fill();
           });
         }
@@ -299,83 +345,186 @@ export function paintForeground(id: ThemeId, shadow: string): HTMLCanvasElement 
         break;
       }
       case 'jungle': {
-        mounds(ctx, rng, 50);
-        // fern fronds arching out of the undergrowth
-        for (let i = 0; i < 6; i++) {
-          const x = 120 + i * 300 + rng() * 100;
-          const n = 4 + Math.floor(rng() * 3);
-          for (let k = 0; k < n; k++) {
-            const tilt = (k / (n - 1) - 0.5) * 2;
-            frond(ctx, x, 90 + rng() * 50, tilt);
+        // dense undergrowth close to the lens, as in the meadow: fern fronds and broad split leaves
+        // in a deep green body, then their lit faces offset toward the light (upper left)
+        const plants = (body: boolean) => {
+          const r = makeRng(9301);
+          mounds(ctx, r, body ? 50 : 0);
+          for (let i = 0; i < 6; i++) {
+            const x = 120 + i * 300 + r() * 100;
+            const n = 4 + Math.floor(r() * 3);
+            for (let k = 0; k < n; k++) {
+              const tilt = (k / (n - 1) - 0.5) * 2;
+              const len = 90 + r() * 50;
+              wrapX(x, 200, (xx) => frond(ctx, xx, len, tilt));
+            }
           }
-        }
+          for (let i = 0; i < 4; i++) {
+            const x = 260 + i * 440 + r() * 120;
+            const n = 2 + Math.floor(r() * 2);
+            for (let k = 0; k < n; k++) {
+              const tilt = (k / Math.max(1, n - 1) - 0.5) * 1.5 + (r() - 0.5) * 0.2;
+              const hh = 130 + r() * 50;
+              const ww = 38 + r() * 12;
+              wrapX(x, 140, (xx) => leaf(ctx, xx + (k - n / 2) * 16, hh, tilt, ww));
+            }
+          }
+        };
+        ctx.fillStyle = ctx.strokeStyle = '#14221a';
+        plants(true);
+        ctx.save();
+        ctx.translate(-4, -4);
+        ctx.globalAlpha = 0.85;
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = ctx.strokeStyle = '#2e5236';
+        plants(false);
+        ctx.restore();
         break;
       }
       case 'factory': {
+        // a steel pipe run along the bottom, and riveted girders and stacked crates close to the
+        // lens: dark warm iron and timber whose upper-left edges catch the light of the hall
+        const BODY = '#241c16';
+        const LIT = '#4e3e2e';
+        const EDGE = '#7a6248';
+        ctx.fillStyle = BODY;
         mounds(ctx, rng, 26);
-        // girders, pipes and crates
         for (let i = 0; i < 4; i++) {
           const x = 150 + i * 450 + rng() * 80;
-          ctx.fillRect(x, FG_H - 150, 26, 154);
-          ctx.lineWidth = 6;
-          for (let y = FG_H - 140; y < FG_H; y += 46) {
+          // the girder: a lattice column, two rails laced with diagonal bars, lit on its left rail
+          ctx.fillStyle = BODY;
+          ctx.fillRect(x, FG_H - 150, 6, 154);
+          ctx.fillRect(x + 20, FG_H - 150, 6, 154);
+          ctx.fillRect(x - 4, FG_H - 156, 34, 7);
+          ctx.strokeStyle = BODY;
+          ctx.lineWidth = 3.5;
+          for (let y = FG_H - 148, k = 0; y < FG_H; y += 22, k++) {
             ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 26, y + 40);
+            ctx.moveTo(x + 3, k % 2 ? y : y + 22);
+            ctx.lineTo(x + 23, k % 2 ? y + 22 : y);
             ctx.stroke();
           }
-          ctx.fillRect(x + 80, FG_H - 70, 90, 74);
-          ctx.fillRect(x + 100, FG_H - 120, 60, 52);
+          ctx.fillStyle = LIT;
+          ctx.fillRect(x, FG_H - 150, 3, 154);
+          ctx.fillRect(x + 20, FG_H - 150, 2, 154);
+          ctx.fillStyle = EDGE;
+          ctx.fillRect(x - 4, FG_H - 156, 34, 2);
+          for (let y = FG_H - 140; y < FG_H; y += 22) {
+            ctx.beginPath();
+            ctx.arc(x + 3, y, 1.8, 0, Math.PI * 2);
+            ctx.arc(x + 23, y, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // two crates stacked: planks, a Z brace, a lit top and left edge
+          for (const [cx, cy, cw, ch] of [
+            [x + 80, FG_H - 70, 90, 74],
+            [x + 100, FG_H - 122, 60, 52],
+          ]) {
+            ctx.fillStyle = BODY;
+            ctx.fillRect(cx, cy, cw, ch);
+            ctx.fillStyle = LIT;
+            ctx.fillRect(cx, cy, cw, 5);
+            ctx.fillRect(cx, cy, 5, ch);
+            ctx.strokeStyle = 'rgba(10,6,4,0.7)';
+            ctx.lineWidth = 2;
+            for (let py = cy + ch / 3; py < cy + ch - 4; py += ch / 3) {
+              ctx.beginPath();
+              ctx.moveTo(cx + 5, py);
+              ctx.lineTo(cx + cw, py);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = LIT;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx + 8, cy + ch - 6);
+            ctx.lineTo(cx + cw - 6, cy + 9);
+            ctx.stroke();
+          }
         }
+        // the pipe: a dark run with a lit band along its upper side and flanges at the joints
+        ctx.strokeStyle = BODY;
         ctx.lineWidth = 22;
         ctx.beginPath();
         ctx.moveTo(0, FG_H - 40);
         ctx.lineTo(FG_W, FG_H - 40);
         ctx.stroke();
+        ctx.strokeStyle = LIT;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(0, FG_H - 46);
+        ctx.lineTo(FG_W, FG_H - 46);
+        ctx.stroke();
+        for (let fx = 120; fx < FG_W; fx += 300) {
+          ctx.fillStyle = BODY;
+          ctx.fillRect(fx, FG_H - 56, 14, 32);
+          ctx.fillStyle = EDGE;
+          ctx.fillRect(fx, FG_H - 56, 3, 32);
+        }
         break;
       }
       case 'deep': {
-        // tube-worm gardens close to the lens: pale slate tubes in the murk, violet plumes,
-        // and a cold glow at each tip, as in the concept painting
+        // tube-worm gardens close to the lens: ringed slate tubes in the murk, lit down one flank,
+        // each crowned with a fan of violet plume tipped in cold light that glows
         ctx.fillStyle = '#081a22';
         mounds(ctx, rng, 40);
         for (let i = 0; i < 6; i++) {
           const x = 120 + i * 300 + rng() * 100;
           const n = 3 + Math.floor(rng() * 3);
+          const worms = Array.from({ length: n }, (_, k) => ({ h: 70 + rng() * 80, lean: (k - n / 2) * 0.12 + (rng() - 0.5) * 0.1, ph: rng() }));
           wrapX(x, 90, (xx) => {
-            for (let k = 0; k < n; k++) {
+            worms.forEach(({ h, lean, ph }, k) => {
               const bx = xx + (k - n / 2) * 14;
-              const h = 70 + rng() * 80;
-              const lean = (k - n / 2) * 0.12 + (rng() - 0.5) * 0.1;
               const tx = bx + Math.sin(lean) * h;
               const ty = FG_H - h;
-              ctx.strokeStyle = '#2a4450';
-              ctx.lineWidth = 9;
-              ctx.beginPath();
-              ctx.moveTo(bx, FG_H + 4);
-              ctx.quadraticCurveTo(bx + (tx - bx) * 0.3, FG_H - h * 0.5, tx, ty);
-              ctx.stroke();
-              ctx.strokeStyle = '#4a6a76';
-              ctx.lineWidth = 3;
-              ctx.beginPath();
-              ctx.moveTo(bx - 2, FG_H + 4);
-              ctx.quadraticCurveTo(bx - 2 + (tx - bx) * 0.3, FG_H - h * 0.5, tx - 2, ty);
-              ctx.stroke();
-              // the plume, and its glow
-              const gl = ctx.createRadialGradient(tx, ty - 10, 0, tx, ty - 10, 26);
-              gl.addColorStop(0, 'rgba(110,240,255,0.55)');
+              const cx = bx + (tx - bx) * 0.3;
+              const cy = FG_H - h * 0.5;
+              const along = (t: number): [number, number] => [(1 - t) * (1 - t) * bx + 2 * (1 - t) * t * cx + t * t * tx, (1 - t) * (1 - t) * (FG_H + 4) + 2 * (1 - t) * t * cy + t * t * ty];
+              ctx.lineCap = 'round';
+              for (const [lw, col, off] of [[10, '#1e3440', 0], [3, '#4e6e7c', -2.5]] as const) {
+                ctx.strokeStyle = col;
+                ctx.lineWidth = lw;
+                ctx.beginPath();
+                ctx.moveTo(bx + off, FG_H + 4);
+                ctx.quadraticCurveTo(cx + off, cy, tx + off, ty);
+                ctx.stroke();
+              }
+              // growth rings
+              ctx.strokeStyle = 'rgba(6,16,22,0.8)';
+              ctx.lineWidth = 1.6;
+              for (let t = 0.1 + ph * 0.06; t < 0.95; t += 0.09) {
+                const [px, py] = along(t);
+                ctx.beginPath();
+                ctx.moveTo(px - 5, py + 1);
+                ctx.lineTo(px + 5, py - 1);
+                ctx.stroke();
+              }
+              const gl = ctx.createRadialGradient(tx, ty - 10, 0, tx, ty - 10, 28);
+              gl.addColorStop(0, 'rgba(110,240,255,0.5)');
               gl.addColorStop(1, 'rgba(110,240,255,0)');
               ctx.fillStyle = gl;
-              ctx.fillRect(tx - 26, ty - 36, 52, 52);
-              ctx.fillStyle = '#7a4a9a';
+              ctx.fillRect(tx - 28, ty - 38, 56, 56);
+              // the plume: violet filaments fanning from the mouth, cold light at their tips
+              for (let f = 0; f < 7; f++) {
+                const a = -Math.PI / 2 + lean + ((f - 3) / 3) * 0.9;
+                const fl = 16 + ph * 6;
+                const ex = tx + Math.cos(a) * fl;
+                const ey = ty + Math.sin(a) * fl;
+                ctx.strokeStyle = '#6a3e8a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(tx, ty);
+                ctx.quadraticCurveTo(tx + Math.cos(a) * fl * 0.5 - 3, ty + Math.sin(a) * fl * 0.5, ex, ey);
+                ctx.stroke();
+                ctx.fillStyle = '#9af4ff';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = '#10202a';
               ctx.beginPath();
-              ctx.ellipse(tx, ty - 10, 5, 13, lean, 0, Math.PI * 2);
+              ctx.ellipse(tx, ty, 6, 2.6, lean, 0, Math.PI * 2);
               ctx.fill();
-              ctx.fillStyle = '#9af4ff';
-              ctx.beginPath();
-              ctx.ellipse(tx + Math.sin(lean) * 8, ty - 18, 2.5, 5, lean, 0, Math.PI * 2);
-              ctx.fill();
-            }
+            });
           });
         }
         break;
