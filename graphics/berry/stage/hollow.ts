@@ -17,8 +17,13 @@ import {nursery} from './luminous'
 import {GardenRock} from './crags'
 import type {Verge} from './verge'
 
-const points=[[49.09,-1],[51.8,1],[54.11,-1],[56.83,1],[58.86,-1]]
-export const sconces=points.map(([n,s])=>new V(cavern(n)+s*1.854,depth(n)+1.797,-n))
+const postsAt=[mouth-.517,52.35,55.12,58.21]
+const beamWidth=(n:number)=>n<mouth?1.964:1.774
+const lamps=[[0,-1],[1,1],[2,-1],[3,1],[3,-1]]
+export const sconces=lamps.map(([i,s])=>{
+   const n=postsAt[i]
+   return new V(cavern(n)+s*(beamWidth(n)-.371),depth(n)+1.709,-n+.188)
+})
 const upper=(x:number,n:number)=>Math.max(roof(x,n),ground(x,-n))
 
 export function hollowHill(g:Gallery,verge:Verge){
@@ -26,6 +31,7 @@ export function hollowHill(g:Gallery,verge:Verge){
   const group=new T.Group(),top=new Draft(),vault=new Draft(),r=rng(516139)
   group.name='Hollow Hill'
   const walls=new GardenRock(74124),timber=new Carpenter(86455),posts=new Draft(),light=new Draft(),arches=new Draft()
+  const glass=new Draft()
   const road=Array.from({length:70},(_,i)=>{
      const n=41+.45*i
      return [hillRoad(n),n] as Point
@@ -61,15 +67,20 @@ export function hollowHill(g:Gallery,verge:Verge){
   }
   const arch=(n:number,front=false)=>{
     const x=cavern(n),p=new V(x,depth(n)-.19,-n+.11)
-    const w=front?2.126:2.054,c=front?0xbca288:0x8c6c57
-    archRing(arches,p,w,1.927,1.835,front?.319:.194,.322,c)
-    p.z+=.018
-    archRing(arches,p,w,1.927,1.835,.068,.35,0x523f3b)
+    const w=beamWidth(n),c=front?0xbca288:0x8c6c57
+    archRing(arches,p,w,1.927,1.835,front?.362:.258,.322,c)
+    // Every reveal has its own intrados and back plane. The previous
+    // concentric rings shared the entire inside face at grazing angles.
+    const rim=p.clone()
+    rim.z+=.058
+    archRing(arches,rim,w-.036,1.927,1.799,.104,.212,0x523f3b)
+    rim.z+=.042
+    archRing(arches,rim,w+.024,1.927,1.859,.054,.128,bronze)
     if(front){
        p.z+=.041
-       archRing(arches,p,w+.186,1.927,1.835+.187,.11,.33,indigo)
+       archRing(arches,p,w+.186,1.927,1.835+.187,.132,.23,indigo)
        p.z+=.019
-       archRing(arches,p,w+.207,1.927,1.835+.205,.031,.314,honey)
+       archRing(arches,p,w+.207,1.927,1.835+.205,.068,.168,honey)
        const seal=new V(x,p.y+3.967,p.z+.173)
        oval(posts,seal,.381,.43,.163,bronze)
        seal.z+=.09
@@ -77,25 +88,41 @@ export function hollowHill(g:Gallery,verge:Verge){
        sigil(light,seal.add(new V(0,0,.137)),.304,wheat)
     }
     for(const s of [-1,1]){
-       const foot=p.clone().add(new V(s*w,0,.041))
+       const foot=p.clone().add(new V(s*w,0,.087))
        timber.beam(foot,foot.clone().add(new V(.014*s,2.02,.026)),.124,.158,0x63392b)
-       timber.lash(foot.clone().add(new V(0,1.731,.018)),.179,.018,4)
+       timber.lash(foot.clone().add(new V(0,1.31,.014)),.169,.016,3.5)
+       loft(posts,[[1.672,.17,.172],[1.761,.186,.192],[1.823,.214,.201],[1.861,.213,.201]],indigo,
+          {origin:foot,segments:8,steps:1})
+       loft(posts,[[1.733,.189,.194],[1.746,.197,.204],[1.769,.19,.194]],bronze,
+          {origin:foot,segments:8,steps:1})
        loft(posts,[[-.08,.283,.283],[.487,.226,.241],[.55,.258,.261],[.623,.179,.174]],
         0x796661,{origin:foot,segments:8,steps:1})
     }
   }
-  for(const n of [mouth-.517,52.35,55.12,58.21])arch(n,n<mouth)
-  for(let i=0;i<points.length;i++){
-    const [,s]=points[i],p=sconces[i]
-    const a=p.clone().add(new V(0,-.331,0)),b=a.clone().add(new V(.621*s,-.272,0))
-    timber.beam(a,b,.055,.051,0x6c3b24)
-    for(const side of [-1,1])loft(posts,[[-.331,.154,.154],[-.267,.19,.19],[-.23,.124,.124]],indigo,
-       {origin:p,segments:8,rotation:side===1?undefined:new T.Quaternion().setFromAxisAngle(new V(0,0,1),Math.PI)})
-    oval(light,p,.153,.297,.153,i===4?0xc7f6bb:0xffb336,{segments:13,steps:5})
+  for(const n of postsAt)arch(n,n<mouth)
+  for(const [i,[index,s]] of lamps.entries()){
+    const p=sconces[i],sky=index===3
+    const glow=sky?0x85ede6:0xffbd58
+    const shoe=p.clone().add(new V(0,-.277,0))
+    timber.beam(shoe,shoe.clone().add(new V(.398*s,0,0)),.043,.047,0x734425)
+    piping(posts,[shoe,shoe.clone().add(new V(.154*s,-.063,0)),shoe.clone().add(new V(.326*s,-.273,0))],.027,bronze)
+    // Frosted glass, dark bronze flutes, a pierced crown and a drop.
+    loft(glass,[[-.233,.092,.092],[-.172,.128,.128],[.058,.149,.149],[.191,.128,.128],[.227,.101,.101]],glow,
+       {origin:p,segments:18,steps:2,pigment:(c,_a,y)=>{
+          c.lerp(new T.Color(sky?0x4277a2:0xc44c19),.62*smooth(.041,.23,Math.abs(y)))
+       }})
+    for(const side of [-1,1]){
+       const rotation=side===1?undefined:new T.Quaternion().setFromAxisAngle(new V(0,0,1),Math.PI)
+       loft(posts,[[.195,.136,.136],[.209,.164,.164],[.227,.164,.164],[.248,.134,.134],[.302,.068,.068],[.318,.042,.042],[.333,0,0]],
+          indigo,{origin:p,segments:10,rotation})
+       loft(posts,[[.219,.163,.163],[.226,.175,.175],[.243,.168,.168]],bronze,{origin:p,segments:10,rotation})
+       oval(posts,p.clone().add(new V(0,.342*side,0)),.041,.068,.041,honey,{steps:3,segments:8})
+    }
     for(let k=0;k<6;k++){
        const q=k*TAU/6
-       const offset=new V(.161*Math.cos(q),0,.161*Math.sin(q))
-       piping(posts,[p.clone().add(offset).add(new V(0,-.275,0)),p.clone().add(offset).add(new V(0,.275,0))],.013,bronze)
+       const at=(y:number,r:number)=>p.clone().add(new V(r*Math.cos(q),y,r*Math.sin(q)))
+       piping(posts,[at(-.217,.108),at(-.11,.137),at(.07,.151),at(.207,.131)],.011,0x805137)
+       oval(posts,at(.09,.153),.017,.042,.018,honey,{steps:3,segments:6})
     }
   }
   // Basalt layers inside the excavated walls. Keep a playable cross-section.
@@ -160,7 +187,15 @@ export function hollowHill(g:Gallery,verge:Verge){
   }
   group.add(nursery(u),top.mesh(material(u,soil),'Meadow above the vault'),vault.mesh(stone(u),'Vaulted ceiling'),
     walls.draw(u),timber.mesh(joinery(u),'Oak braces'),arches.mesh(celPaint(u),'Seed temple archivolts'),
-    posts.mesh(celPaint(u),'Cast feet and bronze'),light.mesh(celPaint(u,'add=base*2.24;'),'Nectar lamps'),patch)
+    posts.mesh(celPaint(u),'Cast feet and bronze'),light.mesh(celPaint(u,'add=base*1.36;'),'Seed crest'),
+    glass.mesh(celPaint(u,`
+       float facing=abs(dot(n,normalize(cameraPosition-P)));
+       float core=.52+.64*facing*facing;
+       float grain=texture(daubs,P.xy*1.91+P.z*.732).g;
+       add=base*core*(1.021+.14*grain+.025*sin(t*3.57+P.z));
+       base*=.373;
+       diffuseOnly=1.;
+    `),'Fluted nectar glass'),patch)
   g.visibility.register(patch)
   return group
 }

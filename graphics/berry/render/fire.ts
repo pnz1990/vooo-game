@@ -61,8 +61,8 @@ export class Fire {
          return point
       }
       for(const [i,p] of sconces.entries()){
-         if(i===4)register(p,3.67,4.34,.29,1,.897)
-         else register(p,4.12,4.38,1,.392,.09)
+         if(i>=3)register(p,2.64,4.38,.34,.828,1)
+         else register(p,3.59,4.55,1,.434,.149)
       }
       const fire=run.book.get('fire').at.clone()
       fire.y+=1.17

@@ -188,21 +188,29 @@ export function keeper(u:Fields,jan:Keeper){
       const happy=phase==='friend'||phase==='after'?1:phase==='settle'?smooth(.196,.681,f):0
       const glint=phase==='recall'||phase==='settle'?1-smooth(.057,.263,jan.age):0
       const blink=smooth(.071,.016,Math.abs(time%4.117-.622))
-      const fright=phase==='watch'||phase==='before'?.27:phase==='pace'?.089:phase==='leap'?.54:0
+      const talking=jan.story!==undefined,word=jan.saying
+      const syllables=.5+.314*Math.sin(word*18.76)+.186*Math.sin(word*28.119)
+      const phrase=talking?smooth(0,.082,word)*smooth(3.67,3.157,word)*
+         (1-.982*smooth(.183,.027,Math.abs(word-1.311))):0
+      const gesture=phrase*smooth(.051,.482,word)*smooth(1.396,.632,word)
+      const fright=phase==='before'?.167+.623*smooth(.719,2.71,word):
+         phase==='watch'?.27:phase==='pace'?.089:phase==='leap'?.54:0
       const sway=breath*.01+.028*stomp+.069*happy*Math.sin(time*1.523)
       values.joy.value=happy
       values.fogged.value=jan.hp/3
       values.glint.value=glint
-      values.cry.value=(phase==='before'?.946:.118)+.691*crouch+.633*flying+.41*bow+.13*happy
+      values.cry.value=talking?.086+phrase*(.093+syllables*(happy?.53:.92)):
+         .118+.691*crouch+.633*flying+.41*bow+.13*happy
       values.blink.value=Math.max(blink,.913*glint)
       values.worry.value=clamp(fright+.849*bow+.683*glint)
-      values.look.value=.147*Math.sin(1.654*time)
+      values.look.value=talking?-.094+.124*gesture:.147*Math.sin(1.654*time)
       root.position.copy(jan.p)
       root.rotation.y=jan.yaw
       body.scale.set(1+.081*crouch-.079*flying+.129*bow,
          1-.184*crouch+.119*flying-.578*bow+.016*breath,1+.054*crouch+.113*bow)
       body.position.set(-sway,-.156*bow+.054*Math.abs(stomp)+.031*flying,0)
-      body.rotation.set(.151*crouch-.151*flying+.061*happy,.061*stomp,sway)
+      body.rotation.set(.151*crouch-.151*flying+.061*happy+gesture*(happy?.094:-.111),
+         .061*stomp-.09*gesture+(talking&&jan.sentence===1?.132*smooth(0,.79,word):0),sway+.054*gesture)
       leaves.light.value=land?.834+.329*Math.sin(time*7.168):glint*1.463
       leaves.node.rotation.set(.086*Math.sin(time*3.63)+flying*.241-.142*bow,0,.068*breath+.056*stomp)
       for(const {side,hand,foot} of limbs){
@@ -212,8 +220,8 @@ export function keeper(u:Fields,jan:Keeper){
          foot.rotation.y=side*(.297+.113*happy)
          foot.scale.y=1-bow*.666-.338*crouch
          hand.position.set(side*1.015,1.315+.126*breath+.136*crouch,.043)
-         hand.rotation.set(-.36-side*stomp*.519-.472*crouch-.27*happy,side*.172,
-            side*(.391+.166*crouch+flying*1.747+.194*bow+.57*happy+.057*breath))
+         hand.rotation.set(-.36-side*stomp*.519-.472*crouch-.27*happy-gesture*(side===1?1.24:.39),side*.172,
+            side*(.391+.166*crouch+flying*1.747+.194*bow+.57*happy+.057*breath+.47*gesture))
       }
    }
    return {root,pose}

@@ -24,12 +24,17 @@ export async function recorder(page,chapter){
    const selected=name=>cuts.size===0||cuts.has(name)
    return {
       options:(name)=>({every:selected(name)?60/fps:0}),
-      // The piano keys and speech bubbles are DOM elements above the
-      // canvas. Capture them together and hold still long enough to read.
+      // Capture the DOM and canvas together. Advance the dialogue clock
+      // at the recording rate so faces, faery and foliage stay in motion.
       async card(name,seconds){
          if(!selected(name))return
-         const frame=await page.screenshot({type:'jpeg',quality:97,animations:'disabled'})
-         for(let i=0;i<Math.round(seconds*fps);i++)await encode(frame)
+         const talk=await page.evaluate(()=>stage.hud.screen==='talk')
+         let frame
+         for(let i=0;i<Math.round(seconds*fps);i++){
+            if(talk)await page.evaluate(dt=>stage.update(dt),1/fps)
+            if(talk||!frame)frame=await page.screenshot({type:'jpeg',quality:97,animations:'disabled'})
+            await encode(frame)
+         }
       },
       async close(){
          ff.stdin.end()

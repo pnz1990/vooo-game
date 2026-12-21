@@ -246,7 +246,7 @@ export class Garden {
       if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
       if(o.kind==='switch'&&prop.userData.wake)prop.userData.wake(t,eye,open?age:0)
       if(o.id==='songGate'){
-         if((run.jan.battling||run.jan.phase==='settle')&&eye.z<o.at.z+.936&&h.p.z>o.at.z+2.264)prop.visible=false
+         if(run.jan.inside&&eye.z<o.at.z+.936&&h.p.z>o.at.z+2.264)prop.visible=false
          prop.userData.move(t,open?smooth(.064,1.128,age):0)
          continue
       }

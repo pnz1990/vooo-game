@@ -6,6 +6,7 @@ import { V,clamp,smooth } from '../../src/math'
 import { Garden } from '../render/garden'
 import { Gait } from '../actors/gait'
 import { Echo } from '../actors/echo'
+import {conversation} from '../actors/conversation'
 import { Chase } from '../actors/chase'
 import { Run,tick } from './run'
 import { Floor } from './floor'
@@ -54,7 +55,7 @@ export class Island {
     g.state.focus=0
     g.direct=t=>{
        g.focus.copy(run.showEnd?run.book.get('keeper').at:run.jan.story?run.jan.p:run.hero.p).y+=.423
-       g.room.hero.node.visible=g.room.spirit.node.visible=!run.jan.story&&!run.showEnd
+       g.room.hero.node.visible=g.room.spirit.node.visible=!run.showEnd
        g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
        g.room.hero.case.visible=run.journal.flags.has('melodica')
        this.garden.render(t)
@@ -92,6 +93,7 @@ export class Island {
        this.clock+=tick
        this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)
        this.pip.follow(run,this.lens.angle,this.clock,tick)
+       if(run.jan.story)break
     }
     if(steps>0){
        this.g.state.hour=hourAt(run.journal.clock)
@@ -124,18 +126,8 @@ export class Island {
        camera.setViewOffset(a,1,portrait?0:-.232*a*ease,portrait?.226*ease:0,a,1)
        camera.updateMatrixWorld()
     }else if(camera.view?.enabled)camera.clearViewOffset()
-    if(jan.story){
-       const lens=this.g.camera,a=lens.aspect
-       // Dialogue leaves room for a second and third line on small
-       // screens. Keep the close-up on Jan even if he lands behind Vooo.
-       const heading=jan.yaw+(jan.story==='before'?.139:-.188)
-       const reach=a<1?6.54:a>1.93?7.26:6.528
-       lens.position.set(jan.p.x+reach*Math.sin(heading),jan.p.y+1.721,jan.p.z+reach*Math.cos(heading))
-       lens.lookAt(jan.p.x,jan.p.y+(a<1?.781:.664),jan.p.z)
-       lens.fov=a<1?61.1:49.7
-       lens.updateProjectionMatrix()
-       lens.updateMatrixWorld()
-    }
+    if(jan.story)conversation(camera,this.g.room.hero,this.g.room.spirit,run,this.clock,
+       matchMedia('(prefers-reduced-motion:reduce)').matches)
     this.g.draw(this.clock)
  }
 }

@@ -71,6 +71,10 @@ function speak(seq:Line[],done:()=>void){
 }
 function next(){
    if(line>=lines.length){then();return}
+   if(run.jan.story){
+      run.jan.saying=0
+      run.jan.sentence=line
+   }
    const who=lines[line].who
    if(who==='pip'){
       audio.pip(76,.16)
@@ -214,6 +218,9 @@ function update(dt:number,draw=true){
          const story=run.jan.story
          speak(STORY[1][story]!,()=>{
             run.jan.proceed()
+            game.pip.reset(run)
+            game.gait.reset(run.hero)
+            game.lens.render(.32)
             switchTo('play')
          })
       }else if(run.teaching){
@@ -221,7 +228,13 @@ function update(dt:number,draw=true){
          openMusic(true)
       }
       if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
-   }else if(hud.screen==='title'||hud.screen==='talk')game.clock+=dt
+   }else if(hud.screen==='title'||hud.screen==='talk'){
+      game.clock+=dt
+      if(run.jan.story){
+         run.jan.lines+=dt
+         run.jan.saying+=dt
+      }
+   }
    else return
    if(draw)game.draw()
 }

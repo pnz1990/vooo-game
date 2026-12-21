@@ -141,11 +141,13 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
        vec3 dir=localLamp[i].xyz-pos;
        float d=dot(dir,dir);
        float reach=sat(1.-d*localInk[i].w);
-       float face=sat(.22+.78*dot(normal,dir)*inversesqrt(.015+d));
-       float gain=reach*reach*localLamp[i].w/(.45+d);
-       energy+=localInk[i].rgb*gain*(.23+.66*face+.22*smoothstep(.42,.53,face));
+       float face=sat(.29+.71*dot(normal,dir)*inversesqrt(.073+d));
+       float gain=reach*reach*localLamp[i].w/(.587+d);
+       energy+=localInk[i].rgb*gain*(.26+.67*face+.13*smoothstep(.27,.71,face));
     }
-    sunlit+=energy*(pigment+vec3(.023));
+    vec3 margin=min(pos-bankMin,bankMax-pos);
+    float fade=smoothstep(.0,.796,min(min(margin.x,margin.y),margin.z));
+    sunlit+=energy*(pigment+vec3(.021))*fade/(1.+.16*max(energy.x,energy.y));
  }
  #endif
  return sunlit;

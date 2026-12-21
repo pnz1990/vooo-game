@@ -29,6 +29,11 @@ export class Keeper{
    bloom=-9
    phraseAt=-9
    picked=-9
+   // Dialogue has its own clock so the arena can breathe without
+   // moving a danger ring or spending a second of a player's immunity.
+   lines=0
+   saying=0
+   sentence=0
    private ringed=false
    story?:'before'|'after'
    constructor(readonly r:Run){}
@@ -71,9 +76,13 @@ export class Keeper{
    }
    private talk(key:'before'|'after'){
       this.change(key)
+      this.saying=this.lines=this.sentence=0
       this.story=key
       this.yaw=tau(this.r.hero.p,this.p)
       this.r.chapter=this.r.sayFor=0
+      this.r.hero.pace=this.r.hero.spin=this.r.hero.stride=0
+      this.r.hero.guard=false
+      this.r.hero.yaw=this.yaw+Math.PI
       this.r.hero.v.setScalar(0)
       this.r.hero.push.setScalar(0)
       this.r.trail.guide=this.p
