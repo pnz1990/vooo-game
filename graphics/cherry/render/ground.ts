@@ -9,7 +9,7 @@ import {material} from '../../src/render/surface'
 // Fallen petals, one tile. Green holds the rank of the petal on top, so a
 // drift can thin out petal by petal: only ranks below its density show.
 // The lowest ranks are painted last and never have a bite taken out.
-function litter(size=512){
+export function litter(size=512){
    const mask=size-1,data=new Uint8Array(size*size*4),r=rng(77003),count=1150
    const lay=(x:number,y:number,a:number,long:number,rank:number,hue:number)=>{
       const c=Math.cos(a),s=Math.sin(a),R=Math.ceil(long)
@@ -53,6 +53,20 @@ const lawn=/*glsl*/`
    grass*=mix(1.,.62+.2*grit.r,hang);
    grass+=vec3(.075,.082,.02)*smoothstep(.75,.05,patchUV.y)*(1.-hang);
    vec3 land=grass;
+   // Under water lie pebbles, washed round, with sand between them. Along the
+   // edge the ground stays damp.
+   float wet=smoothstep(.30,.62,-A.z+.24*(grit.r-.5)+.16*(paint.b-.5));
+   if(A.z<-.01){
+      vec4 small=texture(plates,p*.235+.01*(grit.gb-.5)),tiny=texture(plates,p*.53+.31);
+      vec3 sand=mix(vec3(.60,.52,.44),vec3(.79,.70,.58),sat(.5+.9*(paint.r-.5)+.5*stroke.x+.4*(grit.g-.5)));
+      vec3 grain=mix(mix(vec3(.50,.47,.50),vec3(.74,.66,.60),tiny.a),vec3(.80,.62,.58),smoothstep(.72,.9,tiny.b));
+      sand=mix(sand*mix(1.,.80,smoothstep(.10,.03,tiny.r)),grain,.55*smoothstep(.09,.17,tiny.r)*step(.35,tiny.b));
+      vec3 stone=mix(mix(vec3(.40,.40,.45),vec3(.72,.67,.64),small.a),mix(vec3(.66,.50,.47),vec3(.47,.54,.46),step(.5,fract(small.b*5.))),smoothstep(.55,.8,small.b));
+      stone*=.88+.3*smoothstep(.10,.30,small.r)+.2*stroke.y;
+      float lies=smoothstep(.075,.13,small.r)*step(.42,fract(small.b*3.7+.2));
+      land=mix(land*mix(1.,.72,smoothstep(.0,.35,-A.z)),mix(sand*mix(1.,.72,(1.-lies)*smoothstep(.13,.02,small.r)*step(.42,fract(small.b*3.7+.2))),stone,lies),wet);
+      n=normalize(n+vec3(small.b-.5,0.,small.a-.5)*.3*lies*wet*detail);
+   }
    // Flagstones, each with its own tilt, grown round by the grass.
    float laid=0.;
    if(A.z>.01){
@@ -68,7 +82,7 @@ const lawn=/*glsl*/`
    }
    // Petals, sharp where the eye can tell them apart.
    vec4 petal=texture(petals,p*.43);
-   float dens=sat(A.y+.42*(paint.b-.5)+.2*(grit.g-.5)-.28*laid)*(1.-hang);
+   float dens=sat(A.y+.42*(paint.b-.5)+.2*(grit.g-.5)-.28*laid-.55*wet)*(1.-hang);
    float keen=smoothstep(dens+.015,dens-.03,petal.g)*smoothstep(.3,.62,petal.a);
    float blur=smoothstep(.12,.92,dens)*.9;
    float fallen=mix(keen,blur,smoothstep(15.,40.,fall));

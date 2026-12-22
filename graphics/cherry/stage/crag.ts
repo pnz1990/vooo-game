@@ -76,6 +76,8 @@ function kernel(s:Isle,b:Draft){
       const a=(i%seg)*TAU/seg,v=j/rows
       onCap(s,a,waist(v)*(s===heart?.93:.86),q)
       p.set(q[0],s.y-.55-v*drop(s,a)*.93,-q[1])
+      // A brook digs deeper than that, and must not lay it bare.
+      if(!s.far)for(const [dx,dn] of [[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]]){const x=q[0]+dx,n=q[1]+dn,e=inset(s,x,n);if(e>.12)p.y=Math.min(p.y,cap(s,x,n,e)-.3)}
       // The mouth of the hollows is bitten out of the south face.
       if(s===heart&&Math.abs(q[0]-mouth.x)<mouth.wide+.45&&q[1]<-20&&p.y>mouth.y-1&&p.y<mouth.y+mouth.high+.9)bitten.add(b.count)
       b.point(p,c,i/seg*2-1,v,.6,.31,0)

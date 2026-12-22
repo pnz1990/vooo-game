@@ -144,10 +144,12 @@ export function trodden(s:Isle,x:number,n:number){
    for(const c of roadsOn.get(s)!)d=Math.min(d,c.near(x,n,near).distance)
    return d
 }
+// Its shore wanders in and out. Nothing that water made is an ellipse.
+const shore=(x:number,n:number)=>{const a=Math.atan2((n-pond.n)/pond.d,(x-pond.x)/pond.w);return Math.hypot((x-pond.x)/pond.w,(n-pond.n)/pond.d)*(1+.045*Math.sin(3*a+.7)+.035*Math.sin(5*a+2.1)+.02*Math.sin(9*a))}
 export function drowned(s:Isle,x:number,n:number){
    let d=99
    for(const o of bedsOn.get(s)!)d=Math.min(d,o.bed.near(x,n,near).distance-o.half)
-   if(s.id==='pond')d=Math.min(d,(Math.hypot((x-pond.x)/pond.w,(n-pond.n)/pond.d)-1)*4)
+   if(s.id==='pond')d=Math.min(d,(shore(x,n)-1)*4)
    return d
 }
 // The living top of an isle. Below its rim there is nothing to stand on.
@@ -161,16 +163,19 @@ export function cap(s:Isle,x:number,n:number,edge=inset(s,x,n)){
       const o=c.near(x,n,near)
       if(o.distance<3.1)y=mix(y,o.y+.03*fine,smooth(3.1,1.15,o.distance))
    }
+   // How far from its outlet. There the shore of the pond is open.
+   let out=1
    for(const {bed,half,deep} of bedsOn.get(s)!){
       const o=bed.near(x,n,near)
+      out=smooth(half*.55,half*1.5,o.distance)
       if(o.distance<half+2.2){
          y=mix(y,o.y+.24,smooth(half+2.2,half+.2,o.distance))
          y-=deep*smooth(half*1.12,half*.42,o.distance)
       }
    }
    if(s.id==='pond'){
-      const r=Math.hypot((x-pond.x)/pond.w,(n-pond.n)/pond.d)
-      y=mix(y,pond.y+.26,smooth(1.5,1.1,r))
+      const r=shore(x,n)
+      y=mix(y,pond.y+.26,smooth(1.5,1.1,r)*out)
       y-=pond.deep*smooth(1.09,.55,r)
    }
    return y-.34*smooth(1.15,0,edge)**2

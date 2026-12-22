@@ -3,13 +3,13 @@ import {V,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
 import {thin} from '../render/shy'
-import {isleOf,onCap,pond,streams} from './isles'
+import {isleOf,onCap,streams} from './isles'
 
 // Petal-pink water. Threads of paint slide down with it and tear into
 // drops, and long before the clouds the whole fall is only mist.
 const water=/*glsl*/`
 varying vec3 P,info;
-varying vec2 river;
+varying vec2 river;varying float brook;
 ${thin}
 void main(){
    float q=river.x,s=river.y,drop1=max(0.,s);
@@ -23,6 +23,9 @@ void main(){
    vec3 deep=vec3(.80,.585,.655),mid=vec3(.935,.765,.775),white=vec3(1.02,.955,.94);
    vec3 c=mix(deep,mid,sat(.3+strand));
    c=mix(c,white,froth*.85);
+   // Over the brink it is still the brook. The petals colour it on its way.
+   float young=(1.-smoothstep(.5,4.2,s+1.4*(grain.r-.5)+1.1*(body.g-.5)))*step(.5,brook);
+   c=mix(c,mix(vec3(.47,.625,.655),vec3(1.,.975,.955),smoothstep(.30,.62,strand+.18*thread.r)),young);
    vec2 f=P.xz*vec2(.31,.23)+vec2(0.,t*.1);
    vec4 run=texture(randomField,f);
    vec4 run2=texture(randomField,P.xz*.93+vec2(.03,.17)*t);
@@ -36,9 +39,9 @@ void main(){
    vec3 lit=dye(c)*mix(vec3(.15,.165,.36),mix(vec3(1.03,.985,.95),vec3(1.14,.83,.72),gold),day);
    gl_FragColor=vec4(air(lit,P),a*parting());
 }`
-interface Fall{line:V[];half:number;long:number;seed:number}
+interface Fall{line:V[];half:number;long:number;seed:number;brook?:boolean}
 function sheet(b:Draft,o:Fall,rows:number,cols:number,start:number){
-   const c=new T.Color(),p=new V(),first=b.count,down=new V(),side=new V()
+   const c=new T.Color(o.brook?1:0,0,0),p=new V(),first=b.count,down=new V(),side=new V()
    for(let j=0;j<=rows;j++){
       const f=j/rows,k=Math.min(o.line.length-2,Math.floor(f*(o.line.length-1))),g=f*(o.line.length-1)-k
       down.subVectors(o.line[k+1],o.line[k])
@@ -69,7 +72,7 @@ export function falls(u:Fields){
          const h=long*(i/16)**1.5,s=Math.sqrt(h/4.9)
          line.push(lip.clone().addScaledVector(out,.25+1.15*s).setY(lip.y-h))
       }
-      sheet(b,{line,half,long,seed},far?14:30,far?6:14,0)
+      sheet(b,{line,half,long,seed,brook:!far},far?14:30,far?6:14,0)
       for(let i=0;i<(far?5:16);i++){
          const f=r(.05,.95)**.7,at=line[Math.floor(f*16)].clone()
          at.x+=r(-1,1)*half;at.z+=r(-1,1)*half*.6
@@ -79,7 +82,6 @@ export function falls(u:Fields){
    }
    for(const [k,o] of streams.entries()){
       const n=40,line=Array.from({length:n+1},(_,i)=>o.bed.at(o.bed.length*i/n).setY(o.bed.at(o.bed.length*i/n).y+.06))
-      sheet(b,{line,half:o.half*1.3,long:o.bed.length,seed:k*3.7},n,10,-o.bed.length)
       const end=line[n],out=end.clone().sub(line[n-2]).setY(0).normalize()
       plunge(end,out,o.half*1.12,o.isle==='pond'?22:37,k*3.7,false)
    }
@@ -89,23 +91,15 @@ export function falls(u:Fields){
       sheet(b,{line:[back.setY(s.y+.35),lip.clone().addScaledVector(out,-s.d*.3).setY(s.y+.3),lip.clone().setY(s.y+.05),lip.clone().addScaledVector(out,.3)],half:half*1.1,long:s.d*.6,seed:x},8,4,-s.d*.6)
       plunge(lip,out,half,long,x*.1,true)
    }
-   // The pond is one still disc under the same paint.
-   const first=b.count,rings=7,seg=40,p=new V()
-   for(let j=0;j<=rings;j++)for(let i=0;i<=seg;i++){
-      const a=i/seg*Math.PI*2,f=j/rings*1.12
-      p.set(pond.x+Math.cos(a)*pond.w*f,pond.y,-(pond.n+Math.sin(a)*pond.d*f))
-      b.point(p,white,0,-9,f*.62,.4,0)
-   }
-   b.join(first,seg,rings,true)
    const stream=b.mesh(new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`
-      attribute vec3 mask;uniform float t,wind;varying vec2 river;varying vec3 P,info;
+      attribute vec3 mask,color;uniform float t,wind;varying vec2 river;varying vec3 P,info;varying float brook;
       void main(){
          float s=max(0.,uv.y),flow=(s-t*3.)*.9;
          vec3 p=position;
          float sway=min(s*.02,.5);
          p.x+=sway*(.5*sin(flow+uv.x*3.)+wind*1.4*sin(t*.7+s*.1));
          p.z+=sway*.5*cos(flow*.8+uv.x*4.);
-         P=p;river=uv;info=mask;
+         P=p;river=uv;info=mask;brook=color.r;
          gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,fragmentShader:globals+water}),'Petal water')
    ;(stream.material as T.ShaderMaterial).forceSinglePass=true

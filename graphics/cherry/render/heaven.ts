@@ -12,6 +12,7 @@ import {firmament,shafts} from './firmament'
 import {indoors,murky,type Glow} from './glow'
 import {inTrunk} from './heartglow'
 import {inBlossom} from '../stage/crown'
+import {Mere} from './mere'
 import {blossomise,petalUniforms,roofs,setDay,type Lamp} from './petal'
 
 // The other chapters bend or mirror the picture before it goes to the film.
@@ -50,7 +51,8 @@ export class Heaven{
    readonly meter:Meter
    readonly visibility=new Visibility(new T.Group(),new T.Group())
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
-   private dome:T.Object3D
+   private dome:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+   readonly mere:Mere
    time=0
    direct?:(t:number)=>void
    // Is anything in sight that the sun shines on?
@@ -65,7 +67,8 @@ export class Heaven{
       this.meter=new Meter(renderer)
       this.meter.enabled=test
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},within:this.petal.within})
-      this.scene.add(this.room.group,this.dome=firmament(this.u))
+      this.scene.add(this.room.group,this.dome=firmament(this.u) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>)
+      this.mere=new Mere(this.u,this.petal,this.dome.material.uniforms)
       this.room.open('lake')
       this.shades.mid.set(2,58,34)
       this.shades.register(this.room.hero.node,LIVE)
@@ -119,7 +122,7 @@ export class Heaven{
          })
          for(const o of [...all,...spare.children])o.frustumCulled=false
          this.descend(below)
-         await Promise.all(into(()=>[...roots,spare].map(o=>renderer.compileAsync(o,camera,scene))))
+         await Promise.all(into(()=>[...roots,spare,this.mere.scene].map(o=>renderer.compileAsync(o,camera,scene))))
          if(idle()){
             const was:(()=>void)[]=[]
             for(const o of scene.children)if(!roots.includes(o)){const {visible}=o;was.push(()=>{o.visible=visible});o.visible=false}
@@ -151,7 +154,7 @@ export class Heaven{
       this.camera.updateProjectionMatrix()
       this.u.pixel.value.set(1/w,1/h)
       this.film.resize(w,h)
-      this.raw.setSize(w,h);this.lit.setSize(w,h)
+      this.raw.setSize(w,h);this.lit.setSize(w,h);this.mere.resize(w,h)
    }
    draw(t=this.time){
       this.time=t
@@ -176,6 +179,7 @@ export class Heaven{
       this.visibility.select(camera)
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
+      this.mere.draw(renderer,camera,raw)
       meter.end()
       meter.begin('film')
       const q=this.resolve.material.uniforms

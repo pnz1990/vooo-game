@@ -242,6 +242,8 @@ vec3 vault(vec3 d){
    return c;
 }
 `
+// The same sky for whatever mirrors it.
+export const skyPaint=paint.replace('varying vec3 skyDir;\n','')
 export function firmament(u:Fields){
    const mat=new T.ShaderMaterial({uniforms:{...u,quilt:{value:quilt()},banks:{value:banks()}},
       vertexShader:`varying vec3 skyDir;

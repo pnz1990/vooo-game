@@ -5,46 +5,10 @@ import {globals,type Fields} from '../../src/render/field'
 import {thin} from './shy'
 import {depth,fall,level,polar,shafts,slide,spot,wall} from '../stage/hollows'
 import {caveLight} from './dew'
+import {Sheet} from './mere'
 
 // The water of the hollows: a still pool that keeps the colour of the petals
 // that fell into it, the fall that feeds it, and the wells of light above.
-const surface=globals+caveLight+/*glsl*/`
-   varying vec3 P;varying vec2 shore;
-   uniform vec4 wake;
-   void main(){
-      vec3 eye=normalize(cameraPosition-P);
-      vec2 q=P.xz;
-      vec4 slow=texture(randomField,q*.045+vec2(t*.004,-t*.006));
-      vec4 run=texture(randomField,q*.21+.05*(slow.gb-.5)+vec2(-t*.013,t*.009));
-      vec4 fine=texture(randomField,q*.62+.1*(run.gb-.5)+vec2(t*.02,t*.011));
-      float d=shore.x;
-      // Rings where the fall lands and round whatever swims.
-      float plunge=length(q-vec2(${polar(fall.deg,fall.r-.5)[0].toFixed(2)},${(-polar(fall.deg,fall.r-.5)[1]).toFixed(2)}));
-      float rings=sin(plunge*5.2-t*4.6+run.r*5.)*exp(-plunge*.42);
-      vec2 w=q-wake.xy;float wr=length(w);
-      rings+=wake.z*sin(wr*6.-t*6.+run.g*3.)*exp(-wr*.75);
-      float body=sat(.5+1.1*(slow.r-.5)+.7*(run.g-.5)+.22*rings);
-      vec3 deep=vec3(.42,.26,.36),mid=vec3(.78,.49,.55),lit=vec3(1.,.79,.76);
-      vec3 c=mix(mix(deep,mid,sat(1.25-.32*d)),lit,smoothstep(.5,.9,body+.2*(fine.r-.5))*.75);
-      // Brush strokes of light that lie across it, long and calm.
-      vec4 stroke=texture(randomField,vec2(dot(q,vec2(.8,.6))*.055+t*.003,dot(q,vec2(-.6,.8))*.27)+.02*(run.gb-.5));
-      float line=smoothstep(.60,.72,stroke.g*.75+.25*fine.r)*smoothstep(.42,.62,slow.g+.2*run.r);
-      c=mix(c,vec3(1.,.86,.83),line*.55);
-      float rim=smoothstep(.42+.3*(fine.r-.5),.1,d)+.6*smoothstep(.55,.95,rings+.3*(fine.g-.5));
-      c=mix(c,vec3(1.,.90,.88),sat(rim)*.7);
-      float graze=pow(1.-sat(eye.y),3.);
-      vec3 l=caved(P+vec3(0.,.7,0.));
-      // The far wall and the lights stand on their heads in it.
-      vec3 mirror=caved(P+vec3(-eye.x,eye.y*.4,-eye.z)*5.+vec3(0.,1.5,0.));
-      vec3 colour=dye(c)*l*1.5+mirror*vec3(.40,.30,.36)*graze*(.6+.5*run.r);
-      for(int i=0;i<3;i++){
-         vec3 a=P-wellFoot[i].xyz;vec3 v=wellWay[i].xyz;float s=dot(a,v),r=length(a-v*s)+.8*(run.r-.5);
-         colour+=dye(c)*lightColour()*wellWay[i].w*.8*smoothstep(wellFoot[i].w,wellFoot[i].w*.6,r)*step(-1.5,s);
-      }
-      float alpha=mix(.66,.97,sat(d*.42+graze*.6))*smoothstep(-.12,.06,d+.1*(fine.r-.5));
-      if(alpha<.01)discard;
-      gl_FragColor=vec4(air(colour,P),alpha);
-   }`
 const curtain=globals+caveLight+/*glsl*/`
    varying vec3 P;varying vec2 q;varying float seed;
    uniform vec4 clear;${thin}
@@ -98,17 +62,19 @@ export function wells(u:Fields){
    m.renderOrder=32
    return m
 }
-export function pool(u:Fields){
-   const root=new T.Group(),b=new Draft(),c=new T.Color(),p=new V(),wake={value:new T.Vector4(0,0,0,0)},clear={value:new T.Vector4(0,-99,0,0)}
-   root.name='Petal pool'
-   const cols=120,rows=30,in0=4.2
+// The water itself, as far as the walls of the hall.
+export function poolSurface(){
+   const s=new Sheet(),p=new V(),cols=120,rows=30,deep:number[]=[]
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const deg=mix(160,292,i/cols),r=mix(in0,wall(deg,27)+1.1,j/rows),[x,n]=polar(deg,r)
-      b.point(p.set(x,level+.02,-n),c,depth(x,n),0)
+      const deg=mix(160,292,i/cols),[x,n]=polar(deg,mix(4.2,wall(deg,27)+1.1,j/rows))
+      deep.push(depth(x,n));s.point(p.set(x,level+.02,-n))
    }
-   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const k=j*(cols+1)+i,m=k+cols+1;if(Math.max(b.uv[2*k],b.uv[2*k+2],b.uv[2*m],b.uv[2*m+2])>-.3)b.quad(k,k+1,m+1,m,true)}
-   const water=b.mesh(new T.ShaderMaterial({uniforms:{...u,wake},transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec3 P;varying vec2 shore;void main(){P=position;shore=uv;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}',fragmentShader:surface}),'Pool')
-   water.renderOrder=20;water.userData.wake=wake
+   s.join(0,cols,rows,(...k)=>Math.max(...k.map(i=>deep[i]))>-.3)
+   return s.geometry()
+}
+export function pool(u:Fields){
+   const root=new T.Group(),c=new T.Color(),p=new V(),wake={value:new T.Vector4(0,0,0,0)},clear={value:new T.Vector4(0,-99,0,0)}
+   root.name='Petal pool'
    // The fall slips out between two ribs and hangs free of the wall.
    const f=new Draft(),out=spot(fall.deg,1,0).normalize().negate(),across=new V(out.z,0,-out.x),lip=spot(fall.deg,fall.r+1.1,fall.top),n=34,long=fall.top-level
    for(const [layer,wide,push] of [[0,1,0],[1,.72,.22]])for(let j=0;j<=n;j++)for(let i=0;i<=10;i++){
@@ -150,8 +116,9 @@ export function pool(u:Fields){
          gl_FragColor=vec4(air(dye(c)*(caved(P+vec3(0.,.6,0.))*1.5+vec3(.34,.21,.17)),P),edge*mix(.42,.92,strand)*smoothstep(1.9,3.6,q.y));
       }`}),'Sap')
    run.renderOrder=21
-   for(const o of [water,sheet,spray,run]){o.userData.noShade=o.userData.noClip=true}
-   root.add(water,sheet,spray,run,wells(u))
+   for(const o of [sheet,spray,run])o.userData.noShade=o.userData.noClip=true
+   root.add(sheet,spray,run,wells(u))
+   root.userData.veils=[sheet,spray]
    root.userData.wake=wake;root.userData.clear=clear
    return root
 }

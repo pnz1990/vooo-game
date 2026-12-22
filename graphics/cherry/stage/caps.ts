@@ -3,7 +3,7 @@ import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import type {Fields} from '../../src/render/field'
 import {turf} from '../render/ground'
-import {cap,carpet,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
+import {cap,carpet,drowned,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
 
 // The living tops. Rows crowd together at the rim, where the turf rolls over.
 function top(s:Isle,b:Draft){
@@ -15,7 +15,7 @@ function top(s:Isle,b:Draft){
       const [x,n]=q,edge=j===rows?0:Math.max(0,inset(s,x,n)),y=cap(s,x,n,edge),road=trodden(s,x,n)
       p.set(x,y,-n)
       const shade=s===heart?mix(.7,1,smooth(11,19,Math.hypot(x,n))):1
-      b.point(p,c,road,edge,shade,s.far?.3*smooth(.4,.7,noise(x*.2,n*.2)):carpet(s,x,n,road),s.far?0:flagged(s,x,n))
+      b.point(p,c,road,edge,shade,s.far?.3*smooth(.4,.7,noise(x*.2,n*.2)):carpet(s,x,n,road),s.far?0:flagged(s,x,n)||-smooth(.42,-.5,drowned(s,x,n)))
    }
    b.join(0,seg,rows,true)
 }

@@ -147,6 +147,12 @@ All six sections are open. While the level was being built they opened one at a 
   `glows` lists what shines. `render/glow.ts` bakes those lights into two volumes, one asleep and one awake.
 - `game/depths.ts` runs the hall: dew and light, the fern, the worm, the flower, the scenes and the hints.
   `render/marvels.ts` shows it, with `dew`, `lotus` and `pool`.
+- `render/mere.ts` is all water that lies still or runs over the ground: the pond, the brooks and the pool of the
+  hollows. It is painted after everything else and looks into the finished picture (`behind`, copied only while water
+  is in view): down to the pebbles, bent by the ripples, and up to the trees, the lanterns and Vooo, who are mirrored
+  in it. What the picture does not hold comes from the sky, or from the lights of the hall. `stage/falls.ts` takes
+  over at the brink and turns the water pink on its way down. `render/ground.ts` lays the pebbles wherever `caps`
+  says that the ground is under water.
 - `game/tips.ts` is Pip's patience. Whoever has been at the same riddle for half a minute without getting any
   further is told how it is done, not only what to do, and again a minute later. Each riddle has its own sentence.
 - `stage/bole.ts` is the outline of the great tree as one function, and `stage/heartwood.ts` the atlas of what is in
@@ -196,7 +202,8 @@ All six sections are open. While the level was being built they opened one at a 
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts
 checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts checks/canopy.spec.ts
 checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts checks/terraces.spec.ts
-checks/heights.spec.ts checks/stair.spec.ts checks/court.spec.ts checks/balance.spec.ts checks/tips.spec.ts`
+checks/heights.spec.ts checks/stair.spec.ts checks/court.spec.ts checks/balance.spec.ts checks/tips.spec.ts
+checks/mere.spec.ts`
 
 - A bot with the player's own orders walks the whole road, once alone, once with every enemy awake on three
   hearts, once by way of every secret.

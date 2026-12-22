@@ -64,6 +64,7 @@ export class Chapter{
       this.boughs=new Boughs(g.u)
       g.scene.add(this.boughs.root)
       g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall],[this.realm.trunk])
+      this.realm.flood()
       g.direct=t=>{
          g.focus.copy(run.showEnd?centre:run.jan.story?run.jan.p:run.hero.p).y+=.423
          g.room.hero.node.visible=g.room.spirit.node.visible=!run.showEnd
