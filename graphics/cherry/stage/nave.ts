@@ -11,7 +11,7 @@ import {humus} from '../render/ground'
 import {grainwood,hearth,honey,wakeful} from '../render/wood'
 import {lantern} from './crafts'
 import {sheer} from '../render/shy'
-import {about,aloft,core,gullet,crown,floorY,gaps,gapOf,ground,inGap,scales,seat,shelves,sill,through,turn,vent,wayOf,within,type Gap,type Shelf} from './heartwood'
+import {about,aloft,core,gullet,crown,floorY,gaps,gapOf,ground,inGap,scales,seat,shelves,sill,through,toes,turn,vent,wayOf,within,type Gap,type Shelf} from './heartwood'
 import {flowering,sprouts} from './sprouts'
 import {brink,edge,lining,outward} from './timber'
 
@@ -154,13 +154,10 @@ function floor(b:Draft){
    b.join(0,cols,rows,true)
 }
 // The great roots part here, and the breath of the flower comes up between.
-function toes(b:Draft,r:Dice){
-   for(let i=0;i<11;i++){
-      const d=i*360/11+r(-6,6),bend=r(-16,16),long=r(3.6,5.6),w=r(.24,.4),line=[]
-      for(const [f,y] of [[-.18,-1.6],[-.06,-.5],[.04,.02],[.16,.22],[.34,.14],[.6,.02],[1,-.3]] as const){
-         const q=vent.r+f*long,[x,n]=about(d+bend*f*f,q,floorY)
-         line.push(ring(new V(x,ground(x,n)+y*(w/.32)+.03,-n),w*(f<.2?1:mix(1,.35,(f-.2)/.8)),w*.8*(f<.2?1:mix(1,.35,(f-.2)/.8))))
-      }
+function claws(b:Draft,r:Dice){
+   for(let i=0;i<toes.length;i++){
+      for(let k=0;k<4;k++)r()
+      const line=toes[i].map(({x,n,y,w})=>ring(new V(x,ground(x,n)+y,-n),w,w*.8))
       woodSweep(b,line,new T.Color(1.1,.96,.88),{sides:12,divisions:28,cavity:.8,ribs:(a,v)=>1+.12*Math.sin(3*a+v*11+i)},.5,.08*i)
    }
 }
@@ -329,7 +326,7 @@ export function nave(u:Fields){
    root.name='Hollow Trunk'
    wall(lined)
    for(const o of gaps)lips(bones,o,r)
-   vault(bones,r);toes(bones,r);chimney(bones)
+   vault(bones,r);claws(bones,r);chimney(bones)
    floor(earth)
    for(const o of shelves)o.boards?gallery(o,wood,r):ledge(o,earth,burl)
    const kit={wood,glass,metal,paper,r}

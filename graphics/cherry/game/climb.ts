@@ -2,7 +2,7 @@ import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import {aboard,aloft,balconies,balconyOf,bark,core,crown,draught,floorY,gapOf,gaps,gapSpot,hollow,inGap,nest,off,reachOf,scales,seat,shelf,shelves,shelfOf,sill,vent,vine,wayOf,within,type Gap} from '../stage/heartwood'
 import {flower} from '../stage/hollows'
 import {pose,type Key,type Scene} from './depths'
-import type {Place,Slab} from './places'
+import {holds,type Place,type Slab} from './places'
 import type {Aim,Orders,Run} from './run'
 import type {Mark} from './trail'
 
@@ -60,7 +60,7 @@ export class Scales{
    }
 }
 // --------------------------------------------------------------- crumbling
-export const brink=.7,healed=2.6
+export const brink=1.4,healed=2.6
 export class Crumb{
    // Seconds since somebody stepped on it, or since it broke.
    age=-1
@@ -69,7 +69,10 @@ export class Crumb{
    step(r:Run,dt:number,on:boolean){
       const {slab}=this
       if(this.age<0){if(on){this.age=0;r.cue('tick',slab.home)}return}
+      const was=this.age
       this.age+=dt
+      // It lets one hear that it will not hold.
+      if(!slab.gone)for(const t of [.45,.9])if(was<t&&this.age>=t)r.cue('tick',slab.home)
       if(!slab.gone&&this.age>brink){slab.gone=true;r.cue('crumble',slab.home)}
       if(slab.gone&&this.age>brink+healed&&r.hero.p.distanceTo(slab.home)>1.7)this.reset()
    }
@@ -250,7 +253,7 @@ export class Climb{
          if(west||r.beetles[2].peace||r.beetles[2].hit>=0){this.pointed=true;if(!this.has(bell)){r.trail.guide=r.book.get(bell).at;r.trail.aside=west?.4:-.45}}
       }
       this.scales.step(dt)
-      for(const c of this.crumbs)c.step(r,dt,h.grounded&&Math.abs(h.p.y-c.slab.y)<.12&&Math.hypot(h.p.x-c.slab.x,h.p.z+c.slab.n)<c.slab.w+.05)
+      for(const c of this.crumbs)c.step(r,dt,h.grounded&&Math.abs(h.p.y-c.slab.y)<.12&&holds(c.slab,h.p.x,-h.p.z,.06))
       // The shield cracks thin amber as well as a pebble does.
       if(!h.striking)this.struck=false
       else if(!this.struck)for(const o of this.panes){

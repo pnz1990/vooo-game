@@ -1,6 +1,6 @@
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
-import {leafRoad,spray,stepReach,type Place,type Slab} from './places'
+import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
@@ -60,13 +60,17 @@ export class Trail{
    constructor(readonly r:Run){
       const {book,floor,journal}=r
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
+      this.leaf.rim=(dx,dn)=>{const a=Math.atan2(dx,-dn)-this.heading;return leafRim(a)}
+      this.steerLeaf()
       for(const o of book.places){
          // Whoever has lit the lantern beyond a gate must be able to go back.
          if(o.kind==='gate'&&o.needs&&journal.completed>o.area)journal.flags.add(o.id)
          if(this.unlocked(o))this.opened.set(o.id,-8)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
-            floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
+            // Three posts in a row make a box that is longer than wide.
+            const a=o.angle??0
+            for(const d of [-.24,0,.24])floor.add({x:x+Math.cos(a)*d,z:z-Math.sin(a)*d,bottom:y-.18,top:y+lidTop-.02,radius:.29,smallProp:true})
             if(this.unlocked(o))r.coins+=this.gold(o)
          }
          if(o.kind==='gate'||o.kind==='curtain'||o.kind==='songGate'){
@@ -113,10 +117,16 @@ export class Trail{
 
    // Afloat on the leaf, and on the way.
    get sailing(){return this.aboard>.2&&Math.abs(this.leafSpeed)>.2}
+   // Which way its tip points.
+   heading=0
+   private steerLeaf(){
+      const L=leafRoad.length,a=leafRoad.at(clamp(this.leafAt-.6,0,L),0,spot),x=a.x,z=a.z,b=leafRoad.at(clamp(this.leafAt+.6,0,L),0,spot)
+      this.heading=Math.atan2(b.x-x,b.z-z)
+   }
    // ---------------------------------------------------------------- leaf
    private sail(dt:number){
       const r=this.r,h=r.hero,s=this.leaf,L=leafRoad.length
-      const on=h.grounded&&!this.ride&&Math.abs(h.p.y-s.y)<.14&&Math.hypot(h.p.x-s.x,-h.p.z-s.n)<s.w+.05
+      const on=h.grounded&&!this.ride&&Math.abs(h.p.y-s.y)<.14&&holds(s,h.p.x,-h.p.z,.06)
       this.aboard=on?this.aboard+dt:0
       if(!on)this.berthed=false
       let want=0
@@ -140,6 +150,7 @@ export class Trail{
       leafRoad.at(this.leafAt,0,spot)
       s.x=spot.x;s.n=-spot.z;s.y=spot.y+.03*Math.sin(r.t*1.7)
       s.dx=s.x-x;s.dn=s.n-n;s.dy=s.y-y
+      if(this.leafAt!==was)this.steerLeaf()
       if(!on)return
       r.floor.move(h.p,s.dx,-s.dn)
       h.p.y=Math.max(s.y,h.p.y+s.dy)

@@ -9,6 +9,8 @@ export type Flute=(angle:number,t:number,tip:V)=>number
 export interface SweepOptions{
  sides?:number; divisions?:number; initial?:V; close?:boolean; ribs?:Flute
  cavity?:number; bend?:number; offset?:number; length?:number
+ // Its back stays up however it winds. Otherwise a bend would roll it over.
+ level?:boolean
 }
 
 export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={}){
@@ -34,7 +36,8 @@ export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={})
    const center=curve.getPoint(v)
    if(j>0){
       curve.getTangent(v,axis)
-      normal.applyQuaternion(delta.setFromUnitVectors(last,axis))
+      if(options.level)normal.copy(up)
+      else normal.applyQuaternion(delta.setFromUnitVectors(last,axis))
       last.copy(axis)
       renorm()
       length+=center.distanceTo(curve.getPoint((j-1)/divisions))

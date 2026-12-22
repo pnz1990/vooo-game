@@ -13,7 +13,7 @@ import {sheer,shy} from '../render/shy'
 import {glowing,lantern,roof,stoneLantern} from './crafts'
 import {cap} from './isles'
 import {highLanterns} from './lamps'
-import {belfry,bells,byCrane,chime,forecourt,lanternPoles,roost,threshold,upon,walls} from './terraces'
+import {bed as straws,belfry,bells,byCrane,chime,forecourt,lanternPoles,roost,threshold,upon,walls} from './terraces'
 
 // What stands about on the King's Terraces: the bed of the great crane, what
 // is left of the bell house, and the red gate before the court.
@@ -138,7 +138,7 @@ function chimeStand(k:Kit){
 }
 // ------------------------------------------------------------ the crane's bed
 function bed(k:Kit){
-   const {straw,r}=k,c=new T.Color(),tones=[0xc7a468,0xb08c55,0xd9bf84,0x9c7a4b,0xe3cb93],long=2.72,wide=2.02
+   const {straw,r}=k,c=new T.Color(),tones=[0xc7a468,0xb08c55,0xd9bf84,0x9c7a4b,0xe3cb93],{long,wide}=straws
    const spot=(a:number,q:number,h:number)=>{const p=byCrane(Math.cos(a)*long*q-.12,Math.sin(a)*wide*q);return p.setY(cap(roost,p.x,-p.z)+h)}
    const cols=64,rows=12,first=straw.count
    // The wall of it, thick as an arm is long, over a floor of trodden straw.

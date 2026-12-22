@@ -1,7 +1,7 @@
-import {V,clamp,fbm,mix,noise,smooth} from '../../src/math'
+import {V,clamp,fbm,mix,noise,rng,smooth} from '../../src/math'
 import {Course,sample} from '../../berry/stage/course'
 import {axisAt,boleAt} from './bole'
-import {lay} from './isles'
+import {easy,lay} from './isles'
 import {polar,turn} from './hollows'
 
 // The Hollow Trunk. Bearings are those of the hall below: 0 looks south, 90
@@ -104,6 +104,39 @@ export function ground(x:number,n:number){
    const r=reachOf(x,n,floorY)
    return floorY+.16*fbm(x*.21+3,n*.21,3)*smooth(3,6,r)+.42*smooth(7,11.5,r)-.35*smooth(vent.r+.5,vent.r-.4,r)
 }
+// The great roots part round the vent. Where each runs, how high its middle
+// lies over the ground, and how thick it is.
+export const toes=(()=>{
+   const r=rng(4177)
+   return Array.from({length:11},(_,i)=>{
+      const d=i*360/11+r(-6,6),bend=r(-16,16),long=r(3.6,5.6),w=r(.24,.4)
+      return ([[-.18,-1.6],[-.06,-.5],[.04,.02],[.16,.22],[.34,.14],[.6,.02],[1,-.3]] as const).map(([f,y])=>{
+         const [x,n]=about(d+bend*f*f,vent.r+f*long,floorY)
+         return {x,n,y:y*(w/.32)+.03,w:w*(f<.2?1:mix(1,.35,(f-.2)/.8))}
+      })
+   })
+})()
+// One walks up over them as over a doorstep, not through them. How high they
+// are is asked at every step, so it is worked out once, on a fine grid.
+const swell=(()=>{
+   const step=.09,line=toes.flat(),x0=Math.min(...line.map(p=>p.x))-.8,n0=Math.min(...line.map(p=>p.n))-.8
+   const wide=Math.ceil((Math.max(...line.map(p=>p.x))+.8-x0)/step)+1,deep=Math.ceil((Math.max(...line.map(p=>p.n))+.8-n0)/step)+1,up=new Float32Array(wide*deep)
+   for(const toe of toes)for(let i=2;i<toe.length-1;i++){
+      const a=toe[i],b=toe[i+1],ex=b.x-a.x,en=b.n-a.n,most=Math.max(a.w,b.w)*1.5
+      const [i0,i1]=[Math.min(a.x,b.x)-most,Math.max(a.x,b.x)+most].map(v=>Math.round((v-x0)/step)),[k0,k1]=[Math.min(a.n,b.n)-most,Math.max(a.n,b.n)+most].map(v=>Math.round((v-n0)/step))
+      for(let k=k0;k<=k1;k++)for(let j=i0;j<=i1;j++){
+         const x=x0+j*step,n=n0+k*step,f=clamp(((x-a.x)*ex+(n-a.n)*en)/(ex*ex+en*en)),w=mix(a.w,b.w,f),d=Math.hypot(x-a.x-ex*f,n-a.n-en*f)/w
+         if(d<1.5)up[k*wide+j]=Math.max(up[k*wide+j],(mix(a.y,b.y,f)+w*.8)*smooth(1.5,.35,d))
+      }
+   }
+   return {step,x0,n0,wide,deep,up}
+})()
+export function footing(x:number,n:number){
+   const y=ground(x,n),{step,x0,n0,wide,deep,up}=swell,u=(x-x0)/step,v=(n-n0)/step
+   if(!(u>=0&&v>=0&&u<wide-1&&v<deep-1))return y
+   const i=Math.floor(u),k=Math.floor(v),a=u-i,b=v-k,q=k*wide+i
+   return y+(up[q]*(1-a)+up[q+1]*a)*(1-b)+(up[q+wide]*(1-a)+up[q+wide+1]*a)*b
+}
 
 // ----------------------------------------------------------------- outside
 export interface Deck{id:string;gap:Gap;y:number;from:number;to:number;half:number}
@@ -130,18 +163,29 @@ export const off=([deg,y,,o]:Step)=>seat(deg,bark(deg,y)+o,y)
 // An old wisteria winds round the back of the tree, as thick as a man.
 export const vine={half:.56,road:new Course(([[192,71.62],[184,71.4],[174,70.7],[163,70.1],[152,69.9],[141,70.2],[130,71],[119,71.9],[108,72.7],[97,73.1],[93,73.12]] as const).map(([d,y])=>{const p=seat(d,bark(d,y)+.92+.12*Math.sin(d*.21),y);return [p.x,-p.z,y] as [number,number,number]}),.35)}
 
-// The stair at the foot. Its top step is level with the threshold.
+// The stair at the foot. Its top step is level with the threshold. Feet do not
+// climb a riser as high as a shin: each has a short ramp in front of it.
 export const stair={from:15.1,to:19.9,half:1.15,top:46.72,steps:8}
-export const tread=(out:number)=>{const f=(out-stair.from)/(stair.to-stair.from);return stair.top-.225*Math.floor(clamp(f,0,.999)*stair.steps)}
+const riser=.225
+export const tread=(out:number)=>{
+   const deep=(stair.to-stair.from)/stair.steps,f=Math.max(0,(out-stair.from)/deep),i=Math.floor(f)
+   return stair.top-riser*(i-(i?Math.max(0,1-(f-i)*deep/easy):0))
+}
 
 // ------------------------------------------------------------ for the feet
 const at=sample(),door=gapOf.get('rootDoor')!
-lay({id:'heartwood',x0:-14,x1:14,n0:-14,n1:14,low:floorY-.6,high:floorY+1,height:(x,n)=>reachOf(x,n,floorY)>core(wayOf(x,n,floorY),floorY+.5)+.3?-Infinity:ground(x,n)})
+lay({id:'heartwood',x0:-14,x1:14,n0:-14,n1:14,low:floorY-.6,high:floorY+1,height(x,n){
+   // On under the folds of the wall, but not out through the door.
+   const over=reachOf(x,n,floorY)-core(wayOf(x,n,floorY),floorY+.5)
+   if(over>1.3)return -Infinity
+   if(over>.3){const {out,side}=gapSpot(door,x,n);if(out>0&&Math.abs(side)<door.half+.3)return -Infinity}
+   return footing(x,n)
+}})
 const span=(points:V[],pad:number)=>{const xs=points.map(p=>p.x),ns=points.map(p=>-p.z);return {x0:Math.min(...xs)-pad,x1:Math.max(...xs)+pad,n0:Math.min(...ns)-pad,n1:Math.max(...ns)+pad}}
 // Through the door, over the threshold and down the steps.
 lay({id:'doorstep',...span([inGap(door,-1.4,9.5,0),inGap(door,1.4,9.5,0),inGap(door,-1.4,20,0),inGap(door,1.4,20,0)],.2),low:stair.top-2.2,high:floorY+1,height(x,n){
    const {out,side}=gapSpot(door,x,n)
-   if(Math.abs(side)>door.half+(out>stair.from?.1:-.02)||out<10||out>stair.to)return -Infinity
+   if(Math.abs(side)>door.half+(out>stair.from?.1:-.02)||out<10||out>stair.to+easy)return -Infinity
    return out>stair.from?tread(out):mix(ground(x,n),stair.top,smooth(10.4,12.6,out))
 }})
 for(const o of shelves){

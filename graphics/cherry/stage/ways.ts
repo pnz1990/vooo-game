@@ -9,7 +9,7 @@ import {celPaint} from '../../src/cast/paint'
 import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {bark,cliff} from '../render/ground'
-import {deckOf,rails,terrace,type Deck} from './isles'
+import {deckOf,rails,terrace,type Deck,rises} from './isles'
 import {pillar} from './crag'
 
 const planks=[0x9d744f,0x8b6343,0xae855c,0x94694a],log=0x7c573c,hemp=0xd0ad7c
@@ -111,7 +111,7 @@ function rootWay(wood:Carpenter,limb:Draft,d:Deck,r:Dice){
    }
 }
 function woodStair(wood:Carpenter,logs:Draft,cord:Draft,d:Deck,r:Dice){
-   const {road,half}=d,L=road.length,n=Math.round((road.at(L).y-road.at(0).y)/.215)
+   const {road,half}=d,L=road.length,n=Math.round((road.at(L).y-road.at(0).y)/rises.stair![0])
    for(let i=0;i<=n;i++){
       const s=(i+.5)*L/(n+1),a=road.at(s,-half),b=road.at(s,half)
       a.y+=.04;b.y+=.04
@@ -176,7 +176,7 @@ export function ways(u:Fields,shades?:Shades){
    const root=new T.Group(),r=rng(3307),wood=new Carpenter(909),logs=new Draft(),cord=new Draft(),limb=new Draft(),green=new Draft(),stone=new Draft(),cloths=new Draft()
    root.name='Ways'
    ropeBridge(wood,logs,cord,deckOf.get('lampBridge')!,r);ropeBridge(wood,logs,cord,deckOf.get('plankBridge')!,r)
-   stairway(stone,deckOf.get('meadowSteps')!,.2,r)
+   stairway(stone,deckOf.get('meadowSteps')!,rises.steps![0],r)
    rootWay(wood,limb,deckOf.get('rootBridge')!,r)
    woodStair(wood,logs,cord,deckOf.get('deckStair')!,r)
    platform(wood,logs,cord,cloths,r)

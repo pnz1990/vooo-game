@@ -23,8 +23,8 @@ export const teal:Hue={top:0x2f6f74,rim:0x8fd9c8,lit:0x8df5de,ink:[.30,1,.84]},r
 interface Patch{at:V;size:number;hue:Hue;count:number;wide:number}
 const patch=(deg:number,r:number,y:number|undefined,size:number,hue:Hue,count=6,wide=.9):Patch=>{const [x,n]=polar(deg,r);return {at:new V(x,y??ground(x,n),-n),size,hue,count,wide}}
 export const patches:Patch[]=[
-   patch(303,15.7,undefined,1,teal,8,1.2),patch(321,16.6,undefined,.8,teal,6),patch(290,14.6,undefined,.6,rose,5,.7),patch(52,15.9,undefined,1.25,teal,8,1.3),patch(80,16.7,undefined,.9,teal,7),
-   patch(99,8.4,undefined,.6,teal,5,.7),patch(133,16.9,undefined,1.35,teal,9,1.4),patch(146,14.4,undefined,.7,rose,6),patch(115,16.8,undefined,.8,teal,6),patch(8,16.9,undefined,.9,rose,7),patch(21,8.9,undefined,.5,teal,5,.6),
+   patch(303,15.7,undefined,1,teal,8,1.2),patch(321,16.6,undefined,.8,teal,6),patch(285,16.6,undefined,.6,rose,5,.6),patch(52,15.9,undefined,1.25,teal,8,1.3),patch(80,16.7,undefined,.9,teal,7),
+   patch(99,8.4,undefined,.6,teal,5,.7),patch(133,16.9,undefined,1.35,teal,9,1.4),patch(146,14.4,undefined,.7,rose,6),patch(115,16.8,undefined,.8,teal,6),patch(8,16.9,undefined,.9,rose,7),patch(24,12.6,undefined,.5,teal,5,.6),
    patch(338,7.6,undefined,.5,rose,5,.7),patch(57,5.4,undefined,.55,rose,5,.6),patch(142,5.2,undefined,.6,rose,6,.7),patch(102,5.1,undefined,.45,amber,4,.5),
    patch(30.5,19.4,37.1,.85,amber,6,.8),patch(-13,20.2,37.1,.8,amber,6,.7),patch(82.6,19.6,34.6,.8,teal,6,.8),patch(116,20.4,34.6,.8,amber,6,.7),patch(151.6,18.6,34.8,.7,teal,6,.7),patch(185.4,20,34.8,.8,amber,6,.7),patch(170,20.6,34.8,.55,teal,5,.7),
    patch(249.6,19.4,undefined,.7,teal,6,.6),patch(262,19.2,undefined,.8,teal,6,.6)
@@ -195,6 +195,8 @@ export function undergrowth(u:Fields){
       const a=i*2.39996+o.at.x,d=i?o.wide*Math.sqrt(i/o.count):0,x=o.at.x+Math.cos(a)*d,z=o.at.z+Math.sin(a)*d,size=o.size*mix(1,.34,i/o.count)*r(.8,1.15)
       const flat=o.at.y>33?ledgeOf.get(o.at.y>36?'balcony':o.at.y<34.7?'dew':'far')!:undefined,y=flat?flat.y:ground(x,-z)
       if(flat&&within(flat,x,-z)<.15)continue
+      // They are as hard as they look, so none of them stands in anybody's way.
+      if(roads.some(q=>{const s=q.road.near(x,-z);return s.distance<q.half+size*.62&&Math.abs(s.y-y)<1.6}))continue
       mushroom(glow,new V(x,y,z),size,new V(Math.cos(a)*r(.05,.3),0,Math.sin(a)*r(.05,.3)),o.hue,r)
    }
    for(const [at,way,s,h] of brackets)bracket(glow,at,way,s,h,r)

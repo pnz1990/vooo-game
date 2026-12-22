@@ -149,7 +149,7 @@ export const pods:{s:number;at:V}[]=(()=>{
    const hang=(s:number,up:number,early=0)=>{const at=crawl.at(s-early);at.y+=up;return {s,at}}
    // The last one is over the stump. It is a long climb to it.
    const start=crawl.at(foot+.6),dx=start.x-sx,dz=start.z+sn,l=Math.hypot(dx,dz)
-   return [hang(7.4,3),hang(shore+6.4,3.4),hang(shore+14.4,3),hang(shore+22,3.4,2.4),hang(foot+.6,3.4,1.6),{s:crawl.length,at:new V(sx+dx/l*2.3,stump.y+3.2,-sn+dz/l*2.3)}]
+   return [hang(7.4,3),hang(shore+6.4,3.4),hang(shore+14.4,3,2.4),hang(shore+22,3.4,2.4),hang(foot+.6,3.4,1.6),{s:crawl.length,at:new V(sx+dx/l*2.3,stump.y+3.2,-sn+dz/l*2.3)}]
 })()
 
 // ------------------------------------------------------------ for the feet

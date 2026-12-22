@@ -4,6 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {trunk} from './elder'
 import {hull} from './crag'
 import {heart,isleOf,isles,mouth,terrace,vestibule} from './isles'
+import {aloft,gapSpot,gaps,sill} from './heartwood'
 import {throat} from './hollow'
 
 const plain=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -40,8 +41,18 @@ export function bodies(crags:T.Object3D){
          return t.intersectsBox(near)&&!(id==='heart'&&Math.abs(dx)<hole&&y<mouth.y+mouth.high+.4&&y>mouth.y-3)
       }),'Beside '+id)
    }
-   const wood=trunk(rng(91),false).bark.geometry()
-   add(pick(wood,(a,b,c)=>Math.max(a.y,b.y,c.y)>heart.y-3),'Bole')
+   // Bole, roots and boughs as they are drawn, only with fewer corners, and a
+   // finger's width under the bark: a way along a bough is laid on its back.
+   const wood=trunk(rng(91),true,.6).bark.geometry()
+   const deck=(p:V)=>p.y>94&&Math.abs(p.x-aloft.x)<aloft.w-.3&&Math.abs(-p.z-aloft.n)<aloft.d-.3
+   // Nobody stubs a toe on the lip of a window. There is a floor in it.
+   const m=new V(),lip=(a:V,b:V,c:V)=>{
+      m.copy(a).add(b).add(c).multiplyScalar(1/3)
+      return gaps.some(o=>{const u=m.y-sill(o),s=Math.abs(u)<.55?gapSpot(o,m.x,-m.z):undefined;return !!s&&s.out>4&&Math.abs(s.side)<o.half+.12})
+   }
+   const tree=pick(wood,(a,b,c)=>Math.max(a.y,b.y,c.y)>heart.y-3&&!deck(a)&&!deck(b)&&!deck(c)&&!lip(a,b,c))
+   tree.translate(0,-.05,0)
+   add(tree,'Wood')
    // The passage, a little smoother than it looks.
    const b=new Draft(),white=new T.Color()
    for(let j=0;j<=16;j++)for(let i=0;i<=12;i++)b.point(throat(j/16,i/12*Math.PI,.4),white)

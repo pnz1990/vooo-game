@@ -5,7 +5,7 @@ import { loft,oval } from '../../src/art/loft'
 import {piping,petal} from '../../src/cast/form'
 import {socket} from '../actors/arms'
 import {bronze,indigo,honey} from './heritage'
-import { celPaint } from '../../src/cast/paint'
+import { celPaint ,himself} from '../../src/cast/paint'
 import type { Fields } from '../../src/render/field'
 import type { Gallery } from '../../src/render/gallery'
 import type { Run } from '../game/run'
@@ -31,7 +31,7 @@ function taper(u:Fields){
          new V(s*.014,0,c*.014))
       oval(shaft,new V(s*.048,.388,c*.048),.027,.058,.026,0xb15525,{steps:2,segments:6})
    }
-   return shaft.mesh(celPaint(u,'rim=.264;wrap=.081;'),'The hill’s ember • bound hazel')
+   return himself(shaft.mesh(celPaint(u,'rim=.264;wrap=.081;'),'The hill’s ember • bound hazel'))
 }
 
 function ember(u:Fields){

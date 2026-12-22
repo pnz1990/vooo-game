@@ -1,10 +1,7 @@
 import * as T from 'three'
 import {V,TAU,mix} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {ring,sweep} from '../../src/art/sweep'
-import {airy,limbs} from './crown'
-import {barrow,boarded,branches,gangway,inKnot,knot,roomR,stair,stands,swallowed} from './canopy'
-import {aloft} from './heartwood'
+import {barrow,boarded,gangway,inKnot,knot,roomR,stair,stands} from './canopy'
 
 // The solid side of the Canopy: boughs, boards, the knot with the door in it
 // and the green barrow down on the orchard floor. What one sees is built on
@@ -72,27 +69,6 @@ export function barrowSkin(b:Draft,inner:boolean,cols=40,rows=9,wave:(a:number,f
 // ------------------------------------------------------------- for shoulders
 export function boughBodies(){
    const root=new T.Group(),plain=new T.MeshBasicMaterial({side:T.DoubleSide}),add=(b:Draft,name:string)=>{if(b.faces.length)root.add(b.mesh(plain,name))}
-   const keep=(b:Draft,ok:(x:number,n:number,y:number)=>boolean)=>{
-      const faces:number[]=[]
-      for(let i=0;i<b.faces.length;i+=3){
-         const t=b.faces.slice(i,i+3),x=(b.p[3*t[0]]+b.p[3*t[1]]+b.p[3*t[2]])/3,y=(b.p[3*t[0]+1]+b.p[3*t[1]+1]+b.p[3*t[2]+1])/3,n=-(b.p[3*t[0]+2]+b.p[3*t[1]+2]+b.p[3*t[2]+2])/3
-         if(ok(x,n,y))faces.push(...t)
-      }
-      b.faces=faces
-   }
-   // Not in the hollow of the trunk, and not on the dancers' deck.
-   const outside=(x:number,n:number,y:number)=>!(Math.hypot(x,n)<9.8&&y<95.6)&&!(Math.abs(x-aloft.x)<aloft.w+.5&&Math.abs(n-aloft.n)<aloft.d+.4&&y>94)
-   const inRoom=(x:number,n:number,y:number)=>swallowed(x,n)&&y>knot.floor-.5&&y<crown
-   for(const [i,l] of limbs.entries()){
-      const b=new Draft()
-      sweep(b,l.map(([x,y,n,q])=>ring(new V(x,y,-n),q*.97)),white,{sides:16,divisions:46})
-      keep(b,(x,n,y)=>outside(x,n,y)&&!inRoom(x,n,y))
-      add(b,'Bough '+i)
-   }
-   const f=new Draft()
-   for(const {l} of branches)if(l[1][3]>.2)sweep(f,l.map(([x,y,n,q])=>ring(new V(x,y,-n),q*.94)),white,{sides:8,divisions:14})
-   keep(f,(x,n,y)=>outside(x,n,y)&&!inRoom(x,n,y)&&airy(x,n,y)<1.2)
-   add(f,'Forks')
    // Boards and platforms: a lid under the top, and a rim.
    const d=new Draft(),disc=(x:number,n:number,y:number,r:number,deep=.5)=>{
       const k=d.count,c=28
@@ -116,7 +92,6 @@ export function boughBodies(){
    shell(k,burlR,knot.y-knot.h*.98,knot.y+knot.h*.995,64,22)
    shell(k,roomR,knot.floor-.4,crown,56,16)
    sleeve(k,mouths[0],knot.room-.5,knot.r+.1);sleeve(k,mouths[1],knot.room-.5,knot.r+.3)
-   keep(k,()=>true)
    add(k,'Knot')
    const g=new Draft()
    barrowSkin(g,true);barrowSkin(g,false)

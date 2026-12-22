@@ -129,8 +129,8 @@ export function rubble(u:Fields,shades?:Shades){
    shades?.register(root,STILL)
    return root
 }
-const bushes:[string,number,number,number,number][]=[['lamp',-11.2,3.4,1.5,1],['lamp',-9.6,6.2,1.1,0],['lamp',2.6,6.6,.9,1],['root',-8.6,4.6,1.2,1],['root',3.8,7.8,1,1],['meadow',-7.2,7.4,1.3,.9],['meadow',12.4,5,1.1,1],
-   ['mill',11.6,1.2,1.5,1],['mill',6.8,7.4,1.2,0],['mill',-6.4,8.4,1,1],['pond',9.6,-1.8,1.1,0],['pond',2.4,7.8,1.3,1],['west1',-6,2.2,1.2,0],['west2',-7,3.4,1.5,0],['west2',7.4,2,1,1],['east2',5.6,3.8,1.4,.9],['east2',-7.8,2.4,1.1,0],['east1',6.2,.6,.9,1],
+export const bushes:[string,number,number,number,number][]=[['lamp',-11.2,3.4,1.5,1],['lamp',-9.6,6.2,1.1,0],['lamp',2.6,6.6,.9,1],['root',-8.6,4.6,1.2,1],['root',2.7,8.9,1,1],['meadow',-5.1,9,1.3,.9],['meadow',12.5,5.8,1.1,1],
+   ['mill',11.6,1.2,1.5,1],['mill',6.8,7.4,1.2,0],['mill',-6.7,9.6,1,1],['pond',10.8,-1.8,1.1,0],['pond',1,8.6,1.2,1],['west1',-6,2.2,1.2,0],['west2',-7,3.4,1.5,0],['west2',7.4,2,1,1],['east2',5.6,3.8,1.4,.9],['east2',-7.8,2.4,1.1,0],['east1',6.2,.6,.9,1],
    ['heart',-29.4,4.4,1.7,0],['heart',-27.6,11.6,1.4,1],['heart',-22,-18.4,1.5,0],['heart',29.6,9.8,1.7,0],['heart',29,-9,1.3,1],['heart',21.6,-21.8,1.4,0],['heart',-10.6,28.8,1.6,1],['heart',17.4,26.4,1.6,0],['heart',-24,18,1.7,0],['court',-14,1,1.4,1],['court',13,4,1.3,0]]
 export function shrubs(u:Fields,shades?:Shades){
    const root=new T.Group(),r=rng(97),paint=blossoms(u,.5),rose=new Bloom(r),leaf=new Bloom(r),roseMass=new Draft(),leafMass=new Draft()

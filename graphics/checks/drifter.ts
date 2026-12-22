@@ -2,6 +2,7 @@
 import {neutral} from '../berry/game/player'
 import {Run,tick,type Orders} from '../cherry/game/run'
 import {brackets,crawl,den,flower,limbOf,pods,polar,slide,spot,stump,sx,sn} from '../cherry/stage/hollows'
+import {leafRoad} from '../cherry/game/places'
 import {deckOf,paths} from '../cherry/stage/isles'
 import type {V} from '../src/math'
 import type {Course} from '../berry/stage/course'
@@ -67,12 +68,12 @@ export class Drifter{
    }
    interact(){const o=neutral();o.interact=true;this.beat(o);this.run.trail.prize=undefined;return this}
    // Aims at anything that can be hit, and says when that has worked.
-   sling(id:string,at:V,done:()=>boolean){
+   sling(id:string,at:V,done:()=>boolean,again=false){
       const look=()=>Math.atan2(at.x-this.p.x,-(at.z-this.p.z))
       this.log='sling '+id
       this.until(()=>this.run.trail.aim?.id===id,3,()=>({...neutral(),look:look()}))
       this.beat({...neutral(),look:look(),shoot:true})
-      return this.until(done,3,()=>({...neutral(),look:look()}))
+      return this.until(done,3,()=>({...neutral(),look:look(),shoot:again&&this.run.trail.aim?.id===id}))
    }
    // Looks towards a point, waits for the mark, and lets one stone fly.
    shoot(id:string){
@@ -99,7 +100,7 @@ export function cloudLedge(c:Drifter){
 }
 export function fallGrotto(c:Drifter){
    const {run}=c,{leaf}=run.trail,g=run.book.slabs.find(s=>s.id==='grotto')!
-   c.until(()=>run.trail.leafAt>13.4,14).leap(g.x,g.n-.3).go(17.5,-28.1,.35).interact().wait(.3)
+   c.until(()=>run.trail.leafAt>leafRoad.near(g.x,g.n).station-1.2,14).leap(g.x,g.n-.6).go(17.5,-28.6,.35).interact().wait(.3)
    if(!run.journal.flags.has('fallChest'))throw Error('the chest behind the fall stayed shut')
    c.leap(leaf.x,leaf.n)
 }
@@ -162,7 +163,7 @@ export function wormRide(c:Drifter,{chest=false}={}){
    const j=worm.joints[3];c.leap(j.x,-j.z)
    for(let i=1;i<pods.length;i++){
       if(!worm.aboard)throw Error('not on its back before fruit '+i+' at '+c.p.toArray().map(x=>x.toFixed(1)))
-      c.sling('pod'+i,pods[i].at,()=>worm.ripe>i)
+      c.sling('pod'+i,pods[i].at,()=>worm.ripe>i,true)
       if(chest&&i===2){
          c.until(()=>{const a=worm.joints[3];return Math.hypot(a.x-spot(den.deg,0,0).x*0-spot(den.deg,14.4,0).x,a.z-spot(den.deg,14.4,0).z)<.6},20)
          c.leap(...at2(den.deg,den.r-.4)).go(...at2(den.deg,den.r-.6),.4).interact().wait(.3)

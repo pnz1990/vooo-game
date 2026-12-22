@@ -208,7 +208,7 @@ function limbBody(b:Draft,o:Limb,reachIn=.06,pad=0,round=true){
       p.y-=thick+pad*.5+over*.42
       line.push(ring(p,thick-pad*.5,half*1.27-pad))
    }
-   sweep(b,line,wood,round?{sides:18,divisions:n*3,cavity:.72,bend:.6,offset:half,initial:up,ribs:(a,v)=>1+(.03+.05*Math.max(0,-Math.cos(a)))*Math.sin(4*a+v*17)+.03*Math.sin(9*a-v*23)}:{sides:10,divisions:n,initial:up})
+   sweep(b,line,wood,round?{sides:18,divisions:n*3,cavity:.72,bend:.6,offset:half,initial:up,level:true,ribs:(a,v)=>1+(.03+.05*Math.max(0,-Math.cos(a)))*Math.sin(4*a+v*17)+.03*Math.sin(9*a-v*23)}:{sides:10,divisions:n,initial:up,level:true})
 }
 function twins(b:Draft,o:Limb,r:Dice,list:[side:number,low:number,thick:number,wave:number][]){
    for(const [side,low,thick,wave] of list){

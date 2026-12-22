@@ -68,6 +68,12 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
  const fragmentShader=globals+penumbra+vSurface+figure+/*glsl*/`
  void main(){
    if(isMirror*P.y<-.054)discard;
+   #ifdef SELF
+   if(followTarget.w>0.&&isMirror==0.){
+      vec3 gap=cameraPosition-followTarget.xyz;gap.y=max(0.,abs(gap.y)-.5);
+      if(smoothstep(.40,.78,length(gap))<rand(gl_FragCoord.xy)*.98+.01)discard;
+   }
+   #endif
    vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
    vec3 base=C;
    float ao=A.x,wrap=.06,rim=.27,spice=.08,softShadow=.0,diffuseOnly=.0;
@@ -79,6 +85,17 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
    gl_FragColor=vec4(mix(air(colour,P),colour,display),mix(.65+.151*underLeaf(P,n),.97,diffuseOnly));
  }`
  return new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,side:T.DoubleSide,uniforms:{...u,...extra}})
+}
+
+// Vooo and whatever he carries dissolve as a whole before the lens can get
+// inside of him. With a wall behind him there is no room for it, and his own
+// hair from within is a black picture.
+export function himself<N extends T.Object3D>(node:N){
+ node.traverse(o=>{
+  const m=(o as T.Mesh).material
+  if(m instanceof T.ShaderMaterial&&m.fragmentShader.includes('ifdef SELF')&&m.defines?.SELF===undefined)m.defines={...m.defines,SELF:1}
+ })
+ return node
 }
 
 export const weave=/*glsl*/`

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {clamp,mix,smooth,type V} from '../../src/math'
+import {himself} from '../../src/cast/paint'
 import {STILL} from '../../src/render/shadow'
 import {chest,shield} from '../../berry/render/heritage'
 import {roadside} from '../../berry/render/roadside'
@@ -11,7 +12,7 @@ import {parasol,underParasol} from '../actors/parasol'
 import {Flights,slingshot,takeAim} from '../actors/sling'
 import {lineOf} from '../game/winds'
 import {buds} from '../stage/arbour'
-import {leafRoad,type Place} from '../game/places'
+import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import {Clouds} from './clouds'
 import {Gales} from './gales'
@@ -77,7 +78,7 @@ export class Works{
       this.buckler=shield(u)
       this.fork=slingshot(u)
       this.shade=parasol(u)
-      g.room.hero.node.add(this.buckler,this.fork,this.shade)
+      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
       shades.register(this.buckler,2);shades.register(this.shade,2)
       this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root)
       scene.add(this.root)
@@ -119,11 +120,11 @@ export class Works{
       takeAim(this.fork,g.room.hero,run)
       underParasol(this.shade,g.room.hero,run,t)
       // The leaf rides nose first and rocks a little with its passenger.
-      const s=trail.leaf,L=leafRoad.length,a=leafRoad.at(clamp(trail.leafAt-.6,0,L)),b=leafRoad.at(clamp(trail.leafAt+.6,0,L))
+      const s=trail.leaf,yaw=trail.heading
       this.leaf.visible=g.sunny&&s.home.distanceToSquared(eye)<95*95
       this.leaf.position.set(s.x,s.y,-s.n)
       const on=h.grounded&&Math.hypot(h.p.x-s.x,h.p.z+s.n)<1.7&&Math.abs(h.p.y-s.y)<.3
-      const px=on?h.p.x-s.x:0,pz=on?h.p.z+s.n:0,yaw=Math.atan2(b.x-a.x,b.z-a.z)
+      const px=on?h.p.x-s.x:0,pz=on?h.p.z+s.n:0
       this.leaf.rotation.set(.03*Math.sin(t*1.3)+.05*(Math.cos(yaw)*pz+Math.sin(yaw)*px),yaw,.035*Math.sin(t*1.7+1)-.05*(Math.cos(yaw)*px-Math.sin(yaw)*pz),'YXZ')
       for(const [o,prop] of this.props){
          const far=o.kind==='bell'?150:o.kind==='breeze'?120:80

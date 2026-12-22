@@ -9,9 +9,9 @@ import {Splash} from '../../berry/render/splash'
 import {GlowWorm,Pears} from '../actors/worm'
 import {Moths} from '../actors/moths'
 import {swing} from '../game/depths'
-import type {Slab} from '../game/places'
 import type {Run} from '../game/run'
 import {buds,fall,flower,foot,level,limbOf,pods,shore,spot,stump,taproot} from '../stage/hollows'
+import {lobed,shelfHall,type Growth} from '../stage/shelves'
 import {dewdrop,fernBridge,ray,size,type Drop} from './dew'
 import type {Heaven} from './heaven'
 import {great,lotus,small} from './lotus'
@@ -22,10 +22,10 @@ import type {Realm} from './realm'
 // flutters down there, and the light that each of them carries along.
 
 // Bracket fungus. It grows out of the taproot in shelves as wide as a step.
-export function shelves(u:Fields,slabs:readonly Slab[]){
+export function shelves(u:Fields){
    const b=new Draft(),r=rng(451),glow={value:.5}
-   const grow=(at:V,w:number,deep:number,seed:number)=>fungus(b,at,new V(at.x,0,at.z).normalize(),Math.hypot(at.x,at.z)-taproot(at.y)+.5,w,deep,seed)
-   for(const [i,s] of slabs.entries())grow(new V(s.x,s.y,-s.n),s.w*1.04,.62,i*1.7+.3)
+   const grow=(at:V,w:number,deep:number,seed:number)=>fungus(b,{at,out:new V(at.x,0,at.z).normalize(),reach:Math.hypot(at.x,at.z)-taproot(at.y)+.5,w,seed},deep)
+   for(const g of shelfHall)fungus(b,g,.62)
    // Smaller ones tie the three of them into one growth.
    for(const [d,out,y,w] of [[52,4.7,35.1,.5],[72,4.8,35.35,.62],[73,4.75,37.2,.46],[94,4.9,35.5,.7],[95,4.8,37.45,.52],[116,4.75,35.3,.5],[64,4.7,34.3,.42],[88,4.6,34.4,.5],[108,4.65,34.55,.44],[84,4.7,38.1,.34],[119,4.7,37.1,.36]] as const)grow(spot(d+r(-2,2),out,y),w,w*.5,r(0,9))
    return b.mesh(fungusPaint(u,glow),'Bracket fungus')
@@ -34,13 +34,8 @@ export const fungusPaint=(u:Fields,glow:{value:number},wake='woken',first='')=>l
 // One shelf, with its back to the wood. `reach` is how far that is behind it.
 export interface Caps{core:number;band:number;old:number;edge:number;gill:number;pit:number}
 const tealy:Caps={core:0xb06a44,band:0xe3a76c,old:0x7d4a48,edge:0xfff0d2,gill:0x9fe0cf,pit:0x4f8f8d}
-export function fungus(b:Draft,at:V,out:V,reach:number,w:number,deep:number,seed:number,hue=tealy){
-   const side=new V(out.z,0,-out.x),seg=40,rows=9,p=new V(),c=new T.Color()
-   const edge=(a:number)=>{
-      // Round in front, and back to the trunk behind.
-      const back=smooth(1.7,3.05,Math.abs(a)),lobe=1+.045*Math.sin(a*5+seed)+.03*Math.sin(a*11+seed*2)
-      return mix(w*lobe,Math.max(w,reach/Math.max(.35,-Math.cos(a))),back)
-   }
+export function fungus(b:Draft,g:Growth,deep:number,hue=tealy){
+   const {at,out,seed}=g,side=new V(out.z,0,-out.x),seg=40,rows=9,p=new V(),c=new T.Color(),edge=(a:number)=>lobed(g,a)
    const put=(a:number,f:number,y:number,tint:T.Color,ao:number,shine:number)=>{
       const e=edge(a)*f
       b.point(p.copy(at).addScaledVector(out,Math.cos(a)*e).addScaledVector(side,Math.sin(a)*e).setY(at.y+y),tint,f*3,a,ao,shine,seed%1)
@@ -165,7 +160,7 @@ export class Marvels{
       this.moths=new Moths(u,run.moths)
       this.whirl=whirl(u)
       this.splash=new Splash(u,[0xfff4f2,0xf6bfc9,0xb46a92,0xffe9ea])
-      const fungus=shelves(u,run.book.slabs.filter(s=>s.kind==='shelf'&&s.y<45))
+      const fungus=shelves(u)
       this.root.add(...this.drops.map(d=>d.root),...this.rays.map(o=>o.root),this.fern.mesh,this.bloom,light,glow,this.shy.root,this.worm.root,this.pears.root,this.moths.root,this.whirl.mesh,fungus)
       this.root.traverse(o=>{o.userData.noClip=true})
       for(const o of [this.fern.mesh,this.whirl.mesh,this.shy.root,this.bloom,light,glow])o.traverse(m=>{m.userData.noShade=true})

@@ -6,6 +6,7 @@ import {chestnut} from './hair'
 import {limbs} from './costume'
 import {satchel,tunic} from './tunic'
 import {melodica} from './melodica'
+import {himself} from './paint'
 import type {Fields} from '../render/field'
 import {V} from '../math'
 
@@ -37,6 +38,7 @@ export class Vooo{
     this.bag.position.set(.198,.008,-.087)
     this.bag.scale.set(1.063,1.114,1.146)
     this.bag.rotation.set(-.186,2.844,-.276,'YXZ')
+    himself(this.node)
   }
   idle(t:number,inWorld:boolean){
     const {rig}=this

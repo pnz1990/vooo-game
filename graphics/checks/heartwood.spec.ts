@@ -218,7 +218,7 @@ describe('The Hollow Trunk',()=>{
       c.wait(.6)
       const niche=run.book.get('nicheChest'),front=niche.at.clone().add(new V(Math.sin(niche.angle!)*1.05,0,Math.cos(niche.angle!)*1.05))
       lift(c,spotOf(80,6,54.7),54.7)
-      c.go(...spotOf(91,6.4,54.7),.3).leap(...spotOf(134,8.2,50.6))
+      c.go(...spotOf(91,6.4,54.7),.3).leap(...spotOf(134,8.2,50.6),false,true)
       c.go(front.x,-front.z,.35).interact().wait(.3)
       expect(flags(run).has('nicheChest')).toBe(true)
       expect(run.falls).toBe(0)

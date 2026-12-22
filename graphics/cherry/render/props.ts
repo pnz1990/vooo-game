@@ -7,7 +7,7 @@ import {ring,sweep} from '../../src/art/sweep'
 import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import type {Place} from '../game/places'
+import {leaf,type Place} from '../game/places'
 import {bark,cliff,turf} from './ground'
 import {pillar} from '../stage/crag'
 import {lantern} from '../stage/crafts'
@@ -153,9 +153,7 @@ export function curtain(u:Fields){
 // A fallen leaf of the great tree, big enough for one. The stem curls up
 // at the back and carries a lamp.
 export function leafRaft(u:Fields){
-   const root=new T.Group(),b=new Draft(),stem=new Draft(),metal=new Draft(),paper=new Draft(),L=2.12,c=new T.Color()
-   // Broad behind the middle, drawn out to a tip that curls up in front.
-   const half=(v:number)=>1.56*Math.max(0,1-Math.abs(v)**2.1)**.66*(1-.24*v)
+   const root=new T.Group(),b=new Draft(),stem=new Draft(),metal=new Draft(),paper=new Draft(),{long:L,half}=leaf,c=new T.Color()
    const comb=(f:number,v:number)=>{const q=(((v-Math.abs(f)*.42)*5.5)%1+1)%1;return Math.abs(q-.5)*2}
    const spot=(f:number,v:number)=>{
       const edge=Math.abs(f),saw=1+.026*smooth(.8,1,edge)*(((v*15)%1+1)%1-.5),w=half(v)*saw

@@ -4,6 +4,7 @@ import type {Point} from '../../berry/game/route'
 import {Course} from '../../berry/stage/course'
 import {cap,deckOf,isleOf,landing,mouth,paths,terrace,tread,vestibule} from '../stage/isles'
 import {brackets,buds,crawl,den,flower,foot,ground,ledge,ledges,lenses,limbOf,polar,shore,slide,spot,stump} from '../stage/hollows'
+import {flaky,rimOf,shelfBark,shelfHall,shelfTrunk} from '../stage/shelves'
 import {balconies,balconyOf,boards,brackets as fungi,brittle,crown,fungus,ground as earth,aloft,inGap,nest,off,plates,scales,seat,shelfOf,shelf as floorOf,floorY,vine} from '../stage/heartwood'
 import {barrow,bees,nest as crow,pillars,south,southEast,southWest,east,northEast,standOf,stepAt,timekeeper,windRoad} from '../stage/canopy'
 import {about,ball,carpet,entry,roofAt,tablet,throne,windAt} from '../stage/court'
@@ -41,7 +42,7 @@ export interface Place{
 // Standing room that is not part of an isle.
 export interface Slab{
    id:string
-   kind:'stone'|'cloud'|'raft'|'shelf'|'bark'|'pan'
+   kind:'stone'|'cloud'|'raft'|'shelf'|'bark'|'pan'|'box'
    x:number;n:number;y:number
    w:number;d:number
    home:V
@@ -51,17 +52,40 @@ export interface Slab{
    gone:boolean
    // The lens looks past it.
    thin?:boolean
+   // How far it reaches in a direction, if it is neither round nor oval.
+   rim?:(dx:number,dn:number)=>number
 }
 export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean;hangs?:boolean;fans?:boolean
    // Which way it looks when it is at home, and the amber it has to break.
    turn?:number;breaks?:string;sun?:V}
 export const place=(x:number,n:number,y=tread(x,n))=>new V(x,y,-n)
-export const holds=(s:Slab,x:number,n:number,margin=.05)=>!s.gone&&((x-s.x)/(s.w+margin))**2+((n-s.n)/(s.d+margin))**2<1
+export function holds(s:Slab,x:number,n:number,margin=.05){
+   if(s.gone)return false
+   const dx=x-s.x,dn=n-s.n
+   if(s.rim)return Math.abs(dx)<4&&Math.abs(dn)<4&&Math.hypot(dx,dn)<s.rim(dx,dn)+margin
+   return (dx/(s.w+margin))**2+(dn/(s.d+margin))**2<1
+}
 export const start=()=>landing.clone()
 export const stepReach=1.02
-// Where the leaf ties up, and the spray it sails through on the way.
-export const leafRoad=new Course([[26.05,-43.5,39.2],[23.6,-39.4,38.9],[20.4,-33.4,38.2],[18.4,-31.2,37.9],[15.8,-34,37.5],[13.05,-39.3,37.08]],.4)
-export const spray={from:9.2,to:15.6}
+// A chest can be stood on, open or not.
+export const lidTop=.64
+// Where the leaf ties up, and the spray it sails through on the way. It keeps
+// an arm's length off the columns beside the fall.
+export const leafRoad=new Course([[26.05,-43.5,39.2],[23.8,-40.3,38.9],[21,-35.3,38.2],[18.6,-33.3,37.9],[15.7,-35.5,37.5],[13.05,-39.3,37.08]],.4)
+// Broad behind the middle, drawn out to a tip in front: how wide it is along
+// its length, and how far it reaches at an angle from its tip.
+export const leaf={long:2.12,half:(v:number)=>1.56*Math.max(0,1-Math.abs(v)**2.1)**.66*(1-.24*v)}
+const outline=Array.from({length:65},(_,i)=>{
+   const a=i/64*Math.PI,s=Math.sin(a),c=Math.cos(a)
+   let near=0,far=2.4
+   for(let k=0;k<22;k++){const r=(near+far)/2;r*s<leaf.half(r*c/leaf.long)*.93&&Math.abs(r*c)<leaf.long*.95?near=r:far=r}
+   return near
+})
+export function leafRim(angle:number){
+   const f=Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))/Math.PI*64,i=Math.min(63,Math.floor(f))
+   return outline[i]+(outline[i+1]-outline[i])*(f-i)
+}
+export const spray=(()=>{const s=leafRoad.near(19.2,-32.2).station;return {from:s-3.2,to:s+2.6}})()
 
 export class Directory{
    readonly items:Item[]=[]
@@ -85,6 +109,10 @@ export class Directory{
       const mark:Place={id,kind,at,area:this.area,text,...more}
       if(faces)mark.angle=Math.atan2(faces[0]-at.x,-faces[1]-at.z)
       this.places.push(mark);this.named.set(id,mark)
+      if(kind==='chest'){
+         const c=Math.cos(mark.angle??0),s=Math.sin(mark.angle??0)
+         this.slab(id+'Lid','box',[at.x,-at.z],at.y+lidTop,.47,{thin:true,rim:(dx,dn)=>Math.hypot(dx,dn)/Math.max(.01,Math.abs(dx*c+dn*s)/.45,Math.abs(dx*s-dn*c)/.32)})
+      }
       return mark
    }
    get(id:string){return this.named.get(id)!}
@@ -116,7 +144,7 @@ export class Directory{
       }
       // The lamp isle.
       const lamp=this.on('lamp',-65.6,-77.2)
-      this.put('breezeBack','breeze',lamp,'Ride back up',{asks:true,line:[at(-65.6,-77.2,lamp.y+.3),at(-67.6,-82,43),at(-66,-94,52),at(-52,-118,62),at(-30,-146,68),at(-13.6,-164,65),at(-6.2,-172.2,60.4),at(-5.4,-172.6,59.66)]})
+      this.put('breezeBack','breeze',lamp,'Ride back up',{asks:true,line:[at(-65.6,-77.2,lamp.y+.3),at(-64.5,-82.4,43.2),at(-63.6,-94,52),at(-52,-118,62),at(-30,-146,68),at(-13.6,-164,65),at(-6.2,-172.2,60.4),at(-5.4,-172.6,59.66)]})
       this.put('lampLight','lantern',this.on('lamp',-59.4,-73.6),'Pip lit a rest lamp. Over the rope bridge next!',{stop:1})
       this.put('east','sign',this.on('lamp',-50.4,-74.4),'East: the rope bridge. North, over the clouds: the great tree.',{mark:0,faces:[-53.6,-77.4]})
       this.row('lamp',paths.lamp,5,2.4,15)
@@ -175,9 +203,9 @@ export class Directory{
       hang('highBell',58.2,-23.2,50.6,'Two! The Orchard Gate is open.',{hung:{from:at(57.8,-22.8,55.4)},phrase:2,angle:Math.PI*.84})
       // The leaf that ferries back along the cliff, and what the fall hides.
       this.slab('leaf','raft',[leafRoad.at(0).x,-leafRoad.at(0).z],leafRoad.at(0).y,1.62,{road:leafRoad})
-      this.row('sail',leafRoad,5,3.4,21)
-      this.slab('grotto','stone',[17.6,-27.6],37.9,1.95)
-      this.put('fallChest','chest',at(17.3,-26.9,37.9),'25 gems',{faces:[17.9,-31]})
+      this.row('sail',leafRoad,5,3.2,leafRoad.length-3.2)
+      this.slab('grotto','stone',[17.6,-28.2],37.9,1.95)
+      this.put('fallChest','chest',at(17.4,-27.4,37.9),'25 gems',{faces:[17.9,-31]})
       // Through the gate.
       this.put('light1','lantern',at(vestibule.x-1.35,vestibule.from+5.6,vestibule.y))
       this.put('curtain','curtain',at(vestibule.x,vestibule.to-1.2,vestibule.y),'The Root Hollows are still asleep. They open soon!')
@@ -191,14 +219,14 @@ export class Directory{
       const up=(id:string,deg:number,r:number)=>{const [x,n]=polar(deg,r);return new V(x,ledge(ledges.find(o=>o.id===id)!,x,n),-n)}
       const face=(p:V):Point=>[p.x,-p.z]
       this.put('hollows','sign',up('balcony',5.5,17),'The Root Hollows. Two buds feed the flower: one drinks light, one wants a glow.',{mark:4,faces:face(up('balcony',14,19.4))})
-      this.row('ramp',limbOf.get('ramp')!.road,5,2.4,16.4)
+      this.row('ramp',limbOf.get('ramp')!.road,5,2.4,15.4)
       // The high road: roots, a stair of bracket fungus, and dew.
       this.row('spoke',limbOf.get('spoke1')!.road,3,3,9)
-      brackets.forEach(([deg,r,y,w],i)=>{const [x,n]=polar(deg,r);this.slab('bracket'+i,'shelf',[x,n],y,w);this.item('shelf'+i,'gem',new V(x,y,-n))})
+      brackets.forEach(([deg,r,y,w],i)=>{const [x,n]=polar(deg,r);this.slab('bracket'+i,'shelf',[x,n],y,w,{rim:rimOf(shelfHall[i])});this.item('shelf'+i,'gem',new V(x,y,-n))})
       this.row('spokeb',limbOf.get('spoke2')!.road,2,4.4,8)
       for(const o of lenses)this.put(o.id,'lens',o.at.clone().setY(o.foot))
       this.put('dew','sign',up('dew',88.6,17.4),'Dew carries light. Bonk a dewdrop, or hit it with a pebble, and it turns.',{mark:2,faces:face(up('dew',95.4,16.2))})
-      this.item('dewgem','gem',up('dew',85,18.8))
+      this.item('dewgem','gem',up('dew',91,19))
       this.row('fern',limbOf.get('fern')!.road,3,3,8.4)
       this.put('farLight','lantern',up('far',152.4,19.6),'A rest lamp among the ferns. That first dewdrop is within reach from here!',{stop:1})
       this.item('fargem','gem',up('far',177,16.8))
@@ -211,7 +239,7 @@ export class Directory{
       // The low road: a beach, and somebody asleep on it.
       this.put('beachLight','lantern',low(343.5,14.5),'A rest lamp by the water.',{stop:2})
       this.put('glow','sign',low(329,13.7),'Glow-worms go where the fruit is ripe. Shoot one down, hop on, hold tight.',{mark:2,faces:face(low(338,13.6))})
-      this.item('beach0','gem',low(336,10));this.item('beach1','gem',low(327,8.6));this.item('beach2','gem',low(300,14.4))
+      this.item('beach0','gem',low(336,10));this.item('beach1','gem',low(327,8.6));this.item('beach2','gem',low(303,13.2))
       this.item('beachHeart','heart',low(351,9.4))
       for(let i=0;i<9;i++){const f=i/8,s=shore+1.6+f*(foot-shore-4.4);this.item('ride'+i,'gem',crawl.at(s,(i%3===1?.24:i%3===2?-.24:0)),1.5+(i%3===2?.75:0))}
       this.put('denChest','chest',spot(den.deg,den.r+.55,den.y),'25 gems',{faces:polar(den.deg,den.r-3)})
@@ -245,19 +273,19 @@ export class Directory{
       this.put('trunk','sign',low(346,6.4),'The Hollow Trunk. When its windows open, it breathes. When it breathes, it lifts.',{mark:4,faces:face(low(346,3))})
       this.put('charge','sign',low(334,8.6),'Please do not wave at the beetle. It takes everything head on.',{mark:3,faces:face(low(338,5.2))})
       this.foe('beetle0',low(292,5),7,false,{horn:true,turn:Math.PI*.62,breaks:'rootDoor',sun:low(322,8.9)})
-      this.item('floorHeart2','heart',low(214,8.2));this.item('trunk0','gem',low(318,8.6));this.item('trunk1','gem',low(312,10));this.item('trunk2','gem',low(96,8));this.item('trunk3','gem',low(180,7.6))
+      this.item('floorHeart2','heart',low(214,8.2));this.item('trunk0','gem',low(318,8.6));this.item('trunk1','gem',low(312,10));this.item('trunk2','gem',low(98,6.9));this.item('trunk3','gem',low(180,7.6))
       this.put('nicheChest','chest',on('niche',143,8.95),'15 gems',{faces:face(seat(141,3,50))})
       ring('puffa',48.4,49.7,2);ring('puffb',51.7,54.9,3,60);ring('puffc',57.4,61.4,3,200);ring('puffd',64,70.6,4,20);ring('puffe',73.8,79.4,3,140)
       ring('crown',83,95.4,6,40)
       // The first ledge, and the fungus that grows from there.
       this.item('firsta','gem',on('first',58,7));this.item('firstb','gem',on('first',84,6.4))
       this.foe('bomb9',on('first',60,6.4),2)
-      fungi.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('bracket'+i+'t','shelf',face(p),y,w,{thin:true});this.item('fungi'+i,'gem',p)})
+      fungi.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('bracket'+i+'t','shelf',face(p),y,w,{thin:true,rim:rimOf(shelfTrunk[i])});this.item('fungi'+i,'gem',p)})
       // Somebody lived here once.
       this.put('note','sign',on('walk',181,6.85),'A note on a tiny door: “Gone up to the dance. Back by supper.” Moss grows on it.',{mark:2,faces:face(seat(184,4,61))})
       this.foe('beetle2',on('walk',204,6.4),4,false,{horn:true,turn:Math.PI*.4})
       this.item('walk0','gem',on('walk',166,5.8));this.item('walk1','gem',on('walk',204,5.9));this.item('walk2','gem',on('walk',211,7.2))
-      brittle.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('brittle'+i,'bark',face(p),y,w,{thin:true});this.item('loose'+i,'gem',p)})
+      brittle.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('brittle'+i,'bark',face(p),y,w,{thin:true,rim:()=>w*flaky});this.item('loose'+i,'gem',p)})
       this.put('honey','sign',on('perch',298.6,6.75),'Honey is heavy. When one leaf goes down, the other goes up.',{mark:2,faces:face(seat(289,5.7,65))})
       this.slab('panNear','pan',face(seat(scales.near.deg,scales.near.r,scales.y)),scales.y,scales.w,{thin:true});this.slab('panFar','pan',face(seat(scales.far.deg,scales.far.r,scales.y)),66.9,scales.w,{thin:true})
       this.item('sill0','gem',on('sillWest',338,6));this.item('sill1','gem',on('sillEast',26,6));this.item('sill2','gem',on('sillEast',50,6))
@@ -267,7 +295,7 @@ export class Directory{
       this.put('bark','sign',out(west,2.1,10.9),'The Bark Road. Loose in places. Do not stop to look down!',{mark:0,faces:face(out(west,.6,9.9))})
       this.put('trunkWest','bell',new V(-17.4,79.6,6.2),'One! High up in the tree something turned.',{hung:{from:new V(-17.4,86.4,6.2)},phrase:0,angle:Math.PI*.8})
       for(const [i,o] of boards.entries()){const p=seat(o.deg,9.9,o.y);this.item('board'+i,'gem',p)}
-      const steps=(id:string,list:typeof plates,kind:Slab['kind'])=>list.forEach((s,i)=>{const p=off(s);this.slab(id+(list.length>1?i:''),kind,face(p),s[1],s[2],{thin:true})})
+      const steps=(id:string,list:typeof plates,kind:Slab['kind'])=>list.forEach((s,i)=>{const p=off(s);this.slab(id+(list.length>1?i:''),kind,face(p),s[1],s[2],{thin:true,rim:kind==='bark'?()=>s[2]*flaky:s===fungus?rimOf(shelfBark):undefined})})
       steps('fungus',[fungus],'shelf');steps('nest',[nest],'shelf');steps('plate',plates,'bark')
       for(const [i,s] of plates.entries())this.item('flake'+i,'gem',off(s))
       this.item('nestHeart','heart',off(nest));this.foe('bomb10',off(fungus),1.2)

@@ -117,7 +117,7 @@ export class Realm{
       const taken=(x:number,n:number,r:number)=>onBall(x,n,-.62-r*.5)||offCarpet(x,n)<carpetHalf+.1+r||Math.hypot(x-throne.x,n-throne.n)<1.25+r||book.places.some(o=>!o.hung&&Math.hypot(x-o.at.x,n+o.at.z)<r+(o.kind==='breeze'?1.25:o.kind==='chest'?.8:.5))||
          book.places.some(o=>!!o.hung?.crook&&Math.hypot(x-o.hung.from.x,n+o.hung.from.z)<r+.7)
       const loose=book.slabs.filter(s=>s.kind==='stone').map(s=>({at:new V(s.x,s.y,-s.n),w:s.w+.06,d:s.d+.06,deep:1.6+s.w*1.3}))
-      const lawn=turfs(u,taken),brink=verges(u,loose),dress=[lanterns(u,shades),flags(u,shades),shrubs(u,shades)]
+      const lawn=turfs(u,taken),brink=verges(u,loose),bushes=shrubs(u,shades),dress=[lanterns(u,shades),flags(u,shades),bushes]
       // Loose stones hang in the air wherever a leap needs one.
       const floes=islets(u,loose)
       floes.name='Floating stones'
@@ -148,7 +148,7 @@ export class Realm{
       this.glare=daylight(u);this.far=distance(u)
       scene.add(this.dusk,this.glare,this.far)
       this.sails=mill.userData.turn as T.Object3D
-      this.solids=firm(u,{crags:rocks,halls:pavilions,mill,stones,gate})
+      this.solids=firm(u,{crags:rocks,halls:pavilions,mill,stones,gate,ways:roads,hall:this.hall,green,sprouts:this.trunk,shrubs:bushes,fair,grove,tree,high,porches,terraces:hall_})
       const near=new T.Group()
       near.add(...rocks.children.filter(m=>!m.userData.noShade).map(m=>m.clone()),...tops.children.filter(m=>!m.userData.noClip).map(m=>m.clone()))
       this.veil=new Solids(near)

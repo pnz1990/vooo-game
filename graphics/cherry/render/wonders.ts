@@ -4,7 +4,8 @@ import {Draft} from '../../src/art/mesh'
 import {Beetles} from '../actors/beetles'
 import type {Run} from '../game/run'
 import {axisAt} from '../stage/bole'
-import {bark,brackets,core,crown,floorY,fungus as shelfOut,gaps,off,seat,wayOf} from '../stage/heartwood'
+import {bark,core,crown,floorY,gaps,seat,wayOf} from '../stage/heartwood'
+import {shelfBark,shelfTrunk} from '../stage/shelves'
 import {plugs,type Pieces} from './amber'
 import {breathing,rays} from './breath'
 import {Flakes} from './flakes'
@@ -44,12 +45,11 @@ export class Wonders{
       this.balances=new Balances(u,climb.scales)
       const [a,b]=[true,false].map(k=>climb.crumbs.filter(c=>inner(c.slab)===k))
       this.brittle=new Flakes(u,a,true);this.loose=new Flakes(u,b,false)
-      const caps=new Draft(),ledge=new Draft(),small=(d:number,r:number,y:number,w:number,seed:number)=>{const p=seat(d,r,y);fungus(caps,p,seat(0,0,y).sub(p).setY(0).normalize(),core(d,y)-r+.4,w,w*.5,seed,honeycap)}
-      brackets.forEach(([d,r,y,w],i)=>small(d,r,y,w*1.03,i*1.9+.4))
+      const caps=new Draft(),ledge=new Draft(),small=(d:number,r:number,y:number,w:number,seed:number)=>{const at=seat(d,r,y);fungus(caps,{at,out:seat(0,0,y).sub(at).setY(0).normalize(),reach:core(d,y)-r+.4,w,seed},w*.5,honeycap)}
+      for(const g of shelfTrunk)fungus(caps,g,g.w*.5,honeycap)
       for(const [d,y,w] of [[103,55.3,.5],[118,57.2,.42],[123,55.9,.36],[139,59.4,.44],[143,57.6,.55],[157,59.2,.46],[126,59.7,.32],[137,56.6,.4]] as const)small(d,core(d,y)-w*.75,y,w,d)
-      const p=off(shelfOut)
-      fungus(ledge,p,p.clone().sub(seat(0,0,p.y)).setY(0).normalize(),shelfOut[3]+.5,shelfOut[2]*1.02,.9,2.2,rosy)
-      for(const [e,y,w] of [[256.5,71.7,.6],[269,73.6,.7],[258,73.8,.45],[266.5,71.2,.8]] as const){const q=seat(e,bark(e,y)+w*.55,y);fungus(ledge,q,q.clone().sub(seat(0,0,y)).setY(0).normalize(),w*.55+.5,w,w*.5,e,rosy)}
+      fungus(ledge,shelfBark,.9,rosy)
+      for(const [e,y,w] of [[256.5,71.7,.6],[269,73.6,.7],[258,73.8,.45],[266.5,71.2,.8]] as const){const at=seat(e,bark(e,y)+w*.55,y);fungus(ledge,{at,out:at.clone().sub(seat(0,0,y)).setY(0).normalize(),reach:w*.55+.5,w,seed:e},w*.5,rosy)}
       this.inside.add(this.wind.root,rays(u),...this.panes.inner,this.panes.frame,...this.panes.shards,this.lid.root,this.balances.root,this.brittle.mesh,caps.mesh(fungusPaint(u,this.gleam,'1.',sheer),'Bracket fungus in the trunk'))
       this.outside.add(...this.panes.outer,this.loose.mesh,ledge.mesh(fungusPaint(u,{value:.1},'1.',sheer),'Bracket fungus on the bark'))
       this.inside.traverse(o=>{o.userData.noShade=o.userData.noClip=true})

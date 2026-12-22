@@ -1,7 +1,7 @@
 import {CatmullRomCurve3} from 'three'
 import {V,smooth} from '../../src/math'
 import {Course,sample} from '../../berry/stage/course'
-import {cap,inset,isleOf} from './isles'
+import {cap,inset,isleOf,lay} from './isles'
 
 // The King's Terraces. Five isles hang one above the other to the north-east
 // of the crown, higher than the tree. The way up is a dance: stones that turn
@@ -46,6 +46,12 @@ export function stoneAt(i:number,k:number,t:number,out:V){
 export const crane={x:roost.x+way[0]*2.6,n:roost.n+way[1]*2.6,face:[-way[0],-way[1]] as [number,number]}
 export const craneY=cap(roost,crane.x,crane.n)
 export const byCrane=(along:number,side:number,up=0)=>at(crane.x+crane.face[0]*along+crane.face[1]*side,crane.n+crane.face[1]*along-crane.face[0]*side,craneY+up)
+// Her bed of straw has a rim as high as a knee, and one walks over it.
+export const bed={long:2.72,wide:2.02}
+lay({id:'straw',x0:crane.x-3.7,x1:crane.x+3.7,n0:crane.n-3.7,n1:crane.n+3.7,low:craneY-.4,high:craneY+.9,height(x,n){
+   const dx=x-crane.x,dn=n-crane.n,q=Math.hypot((dx*crane.face[0]+dn*crane.face[1]+.12)/bed.long,(dx*crane.face[1]-dn*crane.face[0])/bed.wide)
+   return q>1.3?-Infinity:cap(roost,x,n)+.06*smooth(1,.8,q)+.40*smooth(1.29,1.06,q)*smooth(.7,.93,q)
+}})
 // An eye on either side of her head: where it is, and which way it looks.
 export const eyes=[-1,1].map(side=>({side,at:byCrane(6.15,side*.52,1.62),out:new V(crane.face[1]*side,0,crane.face[0]*side).normalize()}))
 // Where one gets on, and where she lets him off.

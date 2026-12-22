@@ -218,22 +218,45 @@ export function lay(t:Tread){
    for(let i=Math.floor(t.x0/step);i<=Math.floor(t.x1/step);i++)for(let j=Math.floor(t.n0/step);j<=Math.floor(t.n1/step);j++){
       const k=i*4096+j
       if(!cells.has(k))cells.set(k,[])
-      cells.get(k)!.push(t)
+      // The highest first. Whoever stands on one need not ask for those below.
+      const list=cells.get(k)!,q=list.findIndex(o=>o.high<t.high)
+      list.splice(q<0?list.length:q,0,t)
    }
    return t
 }
 for(const s of isles){
    const r=Math.max(s.w,s.d)*1.36
-   lay({id:s.id,x0:s.x-r,x1:s.x+r,n0:s.n-r,n1:s.n+r,low:s.y-3,high:s.y+4,height:(x,n)=>cap(s,x,n)})
+   lay({id:s.id,x0:s.x-r,x1:s.x+r,n0:s.n-r,n1:s.n+r,low:s.y-3,high:s.y+(s===heart?2.4:1.1),height:(x,n)=>cap(s,x,n)})
 }
 const at=sample()
+// Steps are steps for the feet as well: level treads, each with a short ramp
+// over the riser to the next one, for nobody climbs a riser with his shins.
+// How high a riser is, how far a tread lies above its course, and how far the
+// upper one juts out over the lower.
+export const easy=.19
+export const rises:Partial<Record<Build,[rise:number,lift:number,nose:number]>>={stair:[.215,.11,.1],steps:[.2,.03,0]}
+export function treadsOf({road,build}:Deck){
+   const [rise,lift,nose]=rises[build]!,L=road.length,n=Math.round(Math.abs(road.at(L).y-road.at(0).y)/rise)+1
+   return {long:L/n,nose,tops:Array.from({length:n},(_,i)=>road.at((i+.5)*L/n).y+lift),ends:[road.at(0).y,road.at(L).y]}
+}
+export type Flight=ReturnType<typeof treadsOf>
+export function onFlight({long,nose,tops,ends}:Flight,station:number){
+   const s=station+nose,i=Math.min(tops.length-1,Math.floor(s/long)),here=tops[i],e=s-i*long,d=i?e:station,below=i?tops[i-1]:ends[0],above=tops[i+1]??ends[1]
+   // The higher it is, the longer it takes.
+   const up=Math.max(easy,Math.abs(above-here)*.9),down=Math.max(easy,Math.abs(below-here)*.9)
+   let y=here
+   if(d<down&&(below>here||!i))y+=(below-here)*(1-d/down)
+   if(long-e<up&&(above>here||i===tops.length-1))y+=(above-here)*(1-(long-e)/up)
+   return y
+}
 for(const d of decks){
    const {road,half}=d,xs=road.road.map(p=>p[0]),ns=road.road.map(p=>p[1]),ys=road.road.map((_,i)=>road.at(road.length*i/(road.road.length-1)).y)
+   const flight=rises[d.build]&&treadsOf(d)
    lay({id:d.id,x0:Math.min(...xs)-half,x1:Math.max(...xs)+half,n0:Math.min(...ns)-half,n1:Math.max(...ns)+half,
-      low:Math.min(...ys),high:Math.max(...ys),needs:d.needs,
+      low:Math.min(...ys),high:Math.max(...ys)+.1,needs:d.needs,
       height(x,n){
          road.near(x,n,at)
-         return at.distance>half||at.station<=0&&at.distance>.02||at.station>=road.length&&at.distance>.02?-Infinity:at.y
+         return at.distance>half||at.station<=0&&at.distance>.02||at.station>=road.length&&at.distance>.02?-Infinity:flight?onFlight(flight,at.station):at.y
       }})
 }
 lay({id:'terrace',x0:terrace.x-terrace.w,x1:terrace.x+terrace.w,n0:terrace.n-terrace.d,n1:terrace.n+terrace.d,low:terrace.y,high:terrace.y,

@@ -4,9 +4,9 @@ import {sample} from '../../berry/stage/course'
 import {TAU,V} from '../../src/math'
 import type {Solids} from '../../src/world/solids'
 import {aloft,core,cut,drum,hedge,hollow as heart,rails as railings,reachOf,sound as standing,vine,wayOf} from '../stage/heartwood'
-import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standOf,steady} from '../stage/canopy'
+import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standOf,steady,timekeeper} from '../stage/canopy'
 import {thicket} from '../stage/crown'
-import {limbs,roofed,sound} from '../stage/hollows'
+import {lenses,limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
 import {highLanterns,poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
@@ -14,6 +14,8 @@ import {ball,carpet,carpetHalf,courtPosts,fences as wings,fenceTop,onBall,paling
 import {court,forecourt,grand,grandHalf,settled,standing as terracePosts} from '../stage/terraces'
 import {holds,type Directory} from './places'
 
+// How high a foot goes by itself.
+const stepUp=.26
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
 const noStops:Stop[]=[],near=sample()
 
@@ -39,6 +41,8 @@ export class Floor{
       const post=(p:V,radius=.093,top=.86)=>this.add({x:p.x,z:p.z,radius,bottom:p.y-.06,top:p.y+top,smallProp:true})
       for(const {road,half,rail,build} of decks){
          if(!rail&&build!=='root'&&build!=='stair')continue
+         // A rope bridge hangs from four logs.
+         if(build==='rope')for(const edge of [-1,1])for(const d of [.02,road.length-.02])post(road.at(d,edge*(half+.18)),.16,1.46)
          for(const edge of [-1,1])for(let d=.1;d<road.length;d+=.21){
             if(build==='root')post(road.at(d,edge*(half+.3)),.24,.44)
             else post(road.at(d,edge*(half+.05)))
@@ -68,13 +72,22 @@ export class Floor{
       for(const o of fences)for(let d=o.from;d<=o.to+.1;d+=5){const p=railAt(standOf.get(o.stand)!,d);this.add({x:p.x,z:p.z,smallProp:true,radius:.10,bottom:p.y-.3,top:p.y+1})}
       for(let a=nestGap;a<TAU-nestGap;a+=.075)this.add({x:nest.x+Math.cos(nestGate+a)*(nest.r+.10),z:-(nest.n+Math.sin(nestGate+a)*(nest.r+.10)),smallProp:true,radius:.22,bottom:nest.y-.8,top:nest.y+.52})
       for(const t of trees)if(!t.far)this.add({x:t.x,z:-t.n,radius:t.girth*.86,bottom:t.y-1,top:t.y+t.tall*.5})
-      for(const o of [...stoneLanterns,...highLanterns])this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
+      for(const o of [...stoneLanterns,...highLanterns])this.add({x:o.x,z:-o.n,smallProp:true,radius:.42,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
       for(const o of [...terracePosts,...courtPosts])this.add({x:o.x,z:-o.n,smallProp:true,radius:o.r,bottom:o.y-.3,top:o.y+o.tall})
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
-         const {x,y,z}=p.at
+         const {x,y,z}=p.at,a=(p.angle??0)-.32
          this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
+         // The boards of a sign stick out on either side.
+         if(p.kind==='sign')for(const s of [-.3,.3])this.add({x:x+Math.cos(a)*s,z:z-Math.sin(a)*s,smallProp:true,radius:.1,bottom:y+.4,top:y+1})
       }
+      // Dewdrops stand on a stump and lie in a cup of leaves.
+      for(const o of lenses){
+         this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.42,bottom:o.foot-.2,top:o.at.y+3})
+         this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.72,bottom:o.at.y-.7,top:o.at.y+3})
+      }
+      // The drum on the eastern bough.
+      this.add({x:timekeeper.at.x,z:timekeeper.at.z,smallProp:true,radius:timekeeper.r,bottom:timekeeper.at.y-.3,top:timekeeper.at.y+1.4})
    }
    add(o:Stop){
       const r=o.radius+.6
@@ -168,13 +181,18 @@ export class Floor{
          if(p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
          const cx=u-s.x,cz=v-s.z,r=s.radius+.191,l=cx*cx+cz*cz
          if(l>=r*r)continue
-         const q=r/Math.sqrt(Math.max(1.e-9,l))-1
+         const d=Math.sqrt(Math.max(1.e-9,l))
+         // Whoever comes down on top of a post slides off, and does not jump aside.
+         const q=(s.top-s.bottom>1&&p.y>s.top-.45?Math.min(r,d+.03):r)/d-1
          u+=q*cx;v+=q*cz
       }
-      const step=.121,fx=Math.sign(u-x),fz=Math.sign(v-z)
+      const fx=Math.sign(u-x),fz=Math.sign(v-z)
       const free=this.shut(x,-z,p.y),pass=(a:number,b:number,up:number)=>this.land(a,b,p.y+.48)<=p.y+up&&(free||!this.shut(a,-b,p.y))
-      if(pass(u,z,step)&&pass(u+fx*.171,z,.287))p.x=u
-      if(pass(p.x,v,step)&&pass(p.x,v+fz*.171,.287))p.z=v
+      if(pass(u,z,stepUp)&&pass(u+fx*.171,z,.287))p.x=u
+      if(pass(p.x,v,stepUp)&&pass(p.x,v+fz*.171,.287))p.z=v
+      // A ledge no higher than a stair does not take a jump.
+      const y=this.land(p.x,p.z,p.y+stepUp)
+      if(y>p.y+.12)p.y=y
    }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()

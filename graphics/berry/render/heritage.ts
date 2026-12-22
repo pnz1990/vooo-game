@@ -4,7 +4,7 @@ import {loft,oval,axes} from '../../src/art/loft'
 import {Draft} from '../../src/art/mesh'
 import {Carpenter,joinery} from '../../src/art/joinery'
 import {piping,panel,petal} from '../../src/cast/form'
-import {celPaint} from '../../src/cast/paint'
+import {celPaint,himself} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 
 export const bronze=0xae7134, honey=0xffc45d, wheat=0xffe4a1, indigo=0x173e52, teal=0x29a594, bark=0x6d3527
@@ -131,7 +131,7 @@ export function shield(u:Fields){
    }
    const shield=b.mesh(celPaint(u,'wrap=.176;rim=.246;'),'Acorn Shield')
    shield.visible=false
-   return shield
+   return himself(shield)
 }
 
 // Wooden stakes lift away along the grooves, leaving the arches in place.

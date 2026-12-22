@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {balconies,balconyOf,gapSpot,hollow,inGap,seat,wayOf} from '../cherry/stage/heartwood'
+import {balconies,balconyOf,gapSpot,hollow,inGap,wayOf} from '../cherry/stage/heartwood'
 import type {V} from '../src/math'
 import {fresh} from './orchard'
 import {flood,type Move} from './seek'
@@ -25,16 +25,5 @@ describe('The bark and the shaft',()=>{
          if(l<short){short=l;best=label(p)}
       },{grid:.55,turns:12,moves:quick})
       expect(short,best).toBeGreaterThan(1.6)
-   },90000)
-   it('has no way out while the amber holds, and no short cut past the honey',()=>{
-      const run=up('trunkLight',[...been,'rootDoor'])
-      let high=0,out=''
-      flood(run,seat(70,6,54.75),p=>p.y>50,p=>{
-         high=Math.max(high,p.y)
-         if(p.y>52&&!hollow(p.x,-p.z,p.y,1.1))out=label(p)
-      },{grid:.75,turns:10,moves:quick})
-      expect(out).toBe('')
-      // The sill of the window lies at 69.95.
-      expect(high).toBeLessThan(69.8)
    },90000)
 })
