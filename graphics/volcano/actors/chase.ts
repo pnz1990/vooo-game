@@ -2,6 +2,7 @@ import type {PerspectiveCamera} from 'three'
 import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
 import type {CameraMode} from '../../berry/actors/chase'
 import {eastWay,hall,indoors,lava,mine,onHall,rimRoad,shoulder,slopes,westWay} from '../stage/mountain'
+import {gardenRoads,landing,landingView,lookout,lookAcross} from '../stage/gardens'
 import type {Run} from '../game/run'
 import type {Boom} from '../../berry/game/company'
 
@@ -97,7 +98,10 @@ export class Chase implements Boom {
      if(!target||target.distanceToSquared(p)<.3)return
      const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
      // Walking back down a trail is as good as walking up it.
-     if(Math.abs(d)<1.12)this.heading+=clamp(d*3.6,-1.5,1.5)*dt
+     if(n< -7&&Math.abs(d)<1.38){
+        const corner=1.48+.238*clamp(this.run.hero.pace-3,0,4)
+        this.heading+=clamp(d*4.36,-corner,corner)*dt
+     }else if(Math.abs(d)<1.12)this.heading+=clamp(d*3.6,-1.5,1.5)*dt
   }
   private target=new V()
   private ahead(x:number,n:number,y:number){
@@ -126,12 +130,12 @@ export class Chase implements Boom {
         return found?out:undefined
      }
      let near=3.3,road
-     for(const c of roads){const s=c.near(x,n);if(s.distance<near&&Math.abs(s.y-y)<3.4){near=s.distance;road=c}}
+     for(const c of n< -7?gardenRoads:roads){const s=c.near(x,n);if(s.distance<near&&Math.abs(s.y-y)<3.4){near=s.distance;road=c}}
      if(!road)return
-     const s=road.near(x,n),a=road.at(s.station),b=road.at(Math.min(road.length,s.station+.6))
+     const s=road.near(x,n),a=road.at(s.station-.3),b=road.at(s.station+.3)
      const way=Math.sin(this.heading)*(b.x-a.x)-Math.cos(this.heading)*(b.z-a.z)<0?-1:1
      const at=s.station+way*3.1
-     if(at<0||at>road.length)return
+     if(at<0||at>road.length)return n< -7?lookAcross(road,at,out):undefined
      return road.at(at,0,out)
   }
   render(dt:number){
@@ -158,7 +162,7 @@ export class Chase implements Boom {
        const f=clamp(liftView.age/liftView.span),far=liftView.span>3
        const to=liftView.vent.target!
        this.heading+=wrap(Math.atan2(to.x-liftView.from.x,liftView.from.z-to.z)-this.heading)*(1-Math.exp(-dt*2.7))
-       this.pitch=mix(far?-.18:.1,far?.42:.3,smooth(.16,.8,f))
+       this.pitch=liftView.vent.ferry?mix(.036,.294,smooth(.42,.96,f)):mix(far?-.18:.1,far?.42:.3,smooth(.16,.8,f))
        widen=(far?3.4:1.2)*Math.sin(f*Math.PI)
     }
     this.sweep=damp(this.sweep,widen,5.67,dt)
@@ -329,12 +333,20 @@ export class Chase implements Boom {
        field=48+12*portrait
     }
     if(this.pan<1){
-       this.pan=Math.min(1,this.pan+dt/2.3)
+       this.pan=Math.min(1,this.pan+dt*(.46+.184*h.pace))
        const a=smooth(0,1,this.pan)
        // Open on the whole mountain, then settle behind Vooo.
-       lens.position.lerp(this.body.set(-9.5,10.6,17),1-a)
-       lens.rotation.set(mix(.07,-pitch,a),mix(-.13,-yaw,a),0,'YXZ')
-       field=mix(52,field,a)
+       // Orbit the moving shoulder from the very first step. A chord
+       // through the camera arc used to push the player out of frame.
+       const dx=lookout.x-landing.x,dz=lookout.z-landing.z
+       const entry=Math.atan2(-dx,dz),arc=entry+wrap(yaw+this.sidestep-entry)*a
+       const reach=mix(Math.hypot(dx,dz),this.distance*Math.cos(pitch),a)
+       const height=mix(lookout.y-landing.y-.941,Math.sin(pitch)*this.distance,a)
+       arm.set(-Math.sin(arc)*reach,height,Math.cos(arc)*reach)
+       const r=arm.length(),limit=run.floor.cameraDistance(aim,arm)
+       lens.position.copy(aim).addScaledVector(arm,mix(1,Math.min(1,limit/r),smooth(0,.54,a)))
+       lens.rotation.set(mix(-landingView.pitch,-pitch,a),-arc+(entry-landingView.yaw)*(1-a),0,'YXZ')
+       field=mix(landingView.fov+16*smooth(1.15,.495,lens.aspect),field,a)
     }
     if(Math.abs(lens.fov-field)>.001){lens.fov=field;lens.updateProjectionMatrix()}
     lens.updateMatrixWorld()

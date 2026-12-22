@@ -156,7 +156,7 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean)
    const comb=(into:Districts,over?:Hollow)=>{
       const height=over?skin:relief
       const slope=(x:number,n:number,e=.12)=>[(height(x+e,n)-height(x-e,n))/(2*e),(height(x,n+e)-height(x,n-e))/(2*e)] as const
-      const coarse=into.name!=='Columns',proxy=into.name==='Columns from afar',pitch=proxy?1.36:coarse?1.72:.6,[x0,n1]=plot(2,2),[x1,n0]=plot(W-3,H-3),[west,east,south,north]=over?.box??[x0,x1,n0,n1]
+      const coarse=into.name!=='Columns',proxy=into.name==='Columns from afar',pitch=proxy?1.36:coarse?1.72:.6,[x0,n1]=plot(2,2),[x1,n0]=plot(W-3,H-3),[west,east,south,north]=over?.box??[x0+16,x1,n0+108,n1]
       for(let row=0,no=south;no<north;no+=pitch*.866,row++)for(let xo=west+(row&1)*pitch*.5;xo<east;xo+=pitch){
          let x=xo+r(-.12,.12)*pitch,n=no+r(-.12,.12)*pitch
          const i=clamp(Math.round((x-x0)/cell)+2,1,W-2),j=clamp(Math.round((n1-n)/cell)+2,1,H-2),k=i+j*W

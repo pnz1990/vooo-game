@@ -11,6 +11,7 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
 
 | | Section | Lantern | What it asks |
 |-|-|-|-|
+| | The Hanging Gardens | rest lamps `isletLight`, `footLight` | Cross the high bridge, ring the Sun Bell and the Bell of Dusk with the shield, beat the drum to call the sky ferry. A chest hides above the second bell. |
 | 1 | Cinder Slopes | `light1` | Jump two lava runs. Push the stone onto its plate and climb the cliff columns. Two seals raise the Smelter Gate. |
 | 2 | The Magma Halls | `light2` | Three storeys round a molten pool: a crumbling slab, a hanging stone, a valve, two vents, the bellows, the flue. |
 | 3 | The Steam Shoulder | `light3` | Drifting rafts over the lava lake. A geyser to the Crown. |
@@ -23,6 +24,12 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
   is hollowed out, `hollows` are the rooms inside it, `relief` is the floor you walk on, `lava(x,n)`
   is the level of the fire and `beyond` is the edge of play. Drawing, physics, the camera, the map
   and the heat plan all read these functions.
+- `stage/gardens.ts` surveys the islands south of the old road: the paths, the two bridges, the bluffs and
+  the raised lava pool. A bridge deck is walkable (`walkable`) but never part of the rock. `stage/aerie.ts`
+  dresses the bluffs and hangs the floating orchards, which are placed by sighting over the title view.
+  `stage/trestles.ts` builds the bridges, `render/ferry.ts` the bells, the piers and the winged skiff,
+  `render/mist.ts` the vapour. A lamp with `stop` saves a return spot without opening the next section.
+- `?replay` plays from the start in a save of its own (`replayKey`), so an old climb is never overwritten.
 - `stage/vaults.ts` closes the hollows with a roof cut from `skin` and `ceiling`.
 - `render/ash.ts` bakes the light into four small plans of the mountain: the heat and level of the
   nearest fire and which ground is under a vault (`lavaMap`), the direction to the fire and to the lamps

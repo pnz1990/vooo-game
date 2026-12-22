@@ -7,13 +7,15 @@ import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Fall} from '../../berry/game/company'
+import {aeries} from '../stage/aerie'
+import {bowl,bowlRadius} from '../stage/gardens'
 import {gully,hall,lake,lava,moat,relief,runs,crack,sea} from '../stage/mountain'
 
 // Four flat tones, laid along the current like gouache. Rafts of crust
 // ride on them with the fire showing between their plates. patchUV runs
 // along and across the flow, A.z tells the open sea from a stream.
 const melt=/*glsl*/`
-   float fall=A.x<.5?1.:0.,sea=A.z;
+   float fall=A.x<.5?1.:0.,sea=fall>.5?0.:A.z;
    float away=distance(P.xz,cameraPosition.xz);
    vec2 q=mix(patchUV*vec2(.075,.155),P.xz*.021,sea)-vec2(t*mix(.0165,.0012,sea),0.);
    vec4 a=texture(randomField,q*.5+vec2(0.,t*.0013));
@@ -31,6 +33,12 @@ const melt=/*glsl*/`
       b=texture(randomField,vec2(patchUV.x*1.3+(a.g-.5)*.34,patchUV.y*.105-t*.33));
       c=texture(randomField,vec2(patchUV.x*3.3+(b.b-.5)*.2,patchUV.y*.21-t*.61));
       float rim=abs(patchUV.x)+(b.g-.5)*.42+(c.r-.5)*.2;
+      if(P.y>25.&&P.z>9.){
+         // The thin spill on a hanging island beads up before it
+         // vanishes in the haze. The channels in the walls run full.
+         float tail=1.-smoothstep(.72,5.1,P.y-A.z);
+         if(rim>.96-.866*tail||c.g+.36*b.r<tail*.93)discard;
+      }
       if(rim>.96)discard;
       heat=.66+1.05*(b.r-.5)+.72*(c.g-.5)-.62*smoothstep(.36,.95,rim)+.3*exp(-patchUV.y*.7)+.22*smoothstep(1.6,0.,P.y-A.z);
       slab=smoothstep(.71,.77,c.b)*.8*smoothstep(1.,3.,patchUV.y);cooled=.4;
@@ -42,6 +50,23 @@ const melt=/*glsl*/`
    hot=mix(hot,vec3(1.46,.52,.046),smoothstep(.485-soft,.485+soft,heat));
    hot=mix(hot,vec3(1.72,1.,.26),smoothstep(.69-soft,.69+soft,heat));
    hot*=.93+.14*c.r;
+   if(fall>.5){
+      vec2 edge=vec2(patchUV.x+.056*(c.g-.5),patchUV.y*.182-t*.629);
+      float strand=texture(randomField,edge).g*.7+b.r*.3;
+      float fringe=smoothstep(.51,.71,strand);
+      hot=mix(hot,vec3(2.33,.348,.001),.51);
+      hot+=vec3(1.2,.96,.03)*fringe;
+   }else if(P.z>45.&&sea<.5){
+      vec2 coals=P.xz*.0225+vec2(.0012,-.0027)*t+(a.gb-.5)*.021+(c.rb-.5)*.006;
+      vec4 seam=texture(plates,coals);
+      float widen=smoothstep(7.,45.,away);
+      float edge=seam.r+.053*(c.r-.5);
+      float crack=1.-smoothstep(.034+.035*widen,.111+.077*widen,edge);
+      hot=mix(vec3(.252,.014,.007),vec3(1.278,.105,.006),sat(.47+.51*(seam.b-.5)+.58*(b.r-.5)));
+      hot+=vec3(.694,.13,.012)*exp(-edge*6.);
+      hot+=vec3(1.24,.87,.042)*crack;
+      slab*=.46;
+   }
    vec3 dark=mix(vec3(.105,.034,.036),vec3(.25,.085,.062),c.r*.7+.3*crust.a);
    dark+=vec3(1.15,.2,.022)*(1.-cooled)*.72;
    hot=mix(hot,dark,slab*mix(.97,.93,sea));
@@ -104,6 +129,8 @@ export function molten(u:Fields){
    for(const [i,run] of runs.entries())add('Lava run '+i,b=>pool(b,-63,63,i?22:9,i?37:25.4,run.level,.5,
       (x,n)=>run.path.near(x,n).distance<run.half+.8&&relief(x,n)<run.level+.12,
       (x,n)=>{const s=run.path.near(x,n);return [-s.station,s.distance*Math.sign(n-s.n)]}))
+   add('Cauldron',b=>pool(b,-61,-17,-81,-51,bowl.y,.37,
+      (x,n)=>bowlRadius(x,n)<1.019&&relief(x,n)<bowl.y+.24,(x,n)=>[x*.47,n*.47]))
    add('The hall’s pool',b=>pool(b,-12,18,47,77,hall.level,.45,(x,n)=>Math.hypot(x-hall.x,n-hall.n)<hall.r+.4&&relief(x,n)<hall.level+.12))
    add('Steam lake',b=>pool(b,30,53,77,101,lake.level,.45))
    add('Mine crack',b=>pool(b,-15,-7.8,143.6,153.6,crack.level,.35,(x,n)=>Math.abs(x-crack.x)<3.3&&relief(x,n)<crack.level+.12))
@@ -130,6 +157,21 @@ export function molten(u:Fields){
       }
       wall(24,89.5,1,0,32,lake.level-.1,1.7)
       wall(-22.5,110.6,-1,0,33,gully.level-.1,1.2)
+      // The embankments pour directly into the lava sea below the ferry.
+      wall(-61.4,-66.3,1,0,24,bowl.y-.19,1.33)
+      wall(-57.8,-79.6,1,0,22.1,sea-.28,.66)
+      wall(-6,-48.4,-1,0,24.36,sea-.28,1.34)
+      wall(5,-35,-1,0,16.29,sea-.28,1.64)
+      wall(-33.21,-53.2,-.61,-.792,14.31,bowl.y-.16,.618)
+      wall(-58.6,-25.6,1,0,10.8,sea-.28,1.04)
+      wall(-37.1,-80.2,1,0,15.21,sea-.28,.419)
+      cascade(b,[new V(-41.3,bowl.y,78.4),new V(-41.3,bowl.y,79.61),new V(-41.3,11.21,80.2),
+         new V(-41.3,9.47,80.93),new V(-41.3,4,81.34),new V(-41.3,1,81.58)],1.073,new V(0,0,1))
+      for(const island of [aeries[0],aeries[1],aeries[2]]){
+         const {x,n,y,r,tail}=island,at=(d:number,h:number)=>new V(x+.61*d*r,y-tail*h,-n+.817*d*r)
+         cascade(b,[at(.74,.001),at(1.01,.007),at(1.04,.132),at(1.048,.5),at(1.063,.78)],r*.042,new V(.61,0,.817))
+      }
+      wall(-78.2,-42.6,0,-1,21.41,sea-.28,1.11)
    })
    // Beyond the foot of the mountain there is nothing but fire.
    const far=new Draft(),c=new T.Color(0xff8a2a),n=36

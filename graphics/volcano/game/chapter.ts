@@ -9,6 +9,7 @@ import {V,smooth} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {Forge} from '../render/forge'
 import {Works} from '../render/works'
+import {landing,landingView,lookout} from '../stage/gardens'
 import {Directory} from './places'
 import {Floor} from './floor'
 import type {Journal} from './journal'
@@ -48,10 +49,19 @@ export class Chapter{
          g.room.hero.case.visible=true
          this.garden.render(t)
       }
+      this.overlook()
+   }
+   // The save may be anywhere on the mountain. Stage the same title shot
+   // every time, and load the actual campsite when the page opens into play.
+   overlook(){
+      this.playing=false
+      this.run.hero.set(landing,Math.PI-.23)
       this.align(false)
+      this.g.state.hour=hourAt(0)
    }
    start(pan=true){
       this.g.shades.dirty()
+      if(!this.playing)this.run.resume()
       this.playing=true
       this.g.state.focus=0
       this.align(pan&&this.run.journal.checkpoint==='home')
@@ -126,10 +136,16 @@ export class Chapter{
    draw(){
       const {run}=this,{jan}=run,camera=this.g.camera,a=camera.aspect
       if(!this.playing){
-         // The title looks up the ash road at the whole mountain.
-         camera.position.set(-2.17+.21*Math.sin(this.clock*.11),8.22,12.48)
-         camera.rotation.set(.111,-.076,0,'YXZ')
-         camera.fov=a<1.23?52+17*(1.23-a):50
+         // Both the title and the first travelling shot share the overlook.
+         this.gait.pose(run.hero,this.clock,tick)
+         const pip=this.pip.pip,t=still()?0:this.clock
+         pip.node.position.set(landing.x-.651+.052*Math.sin(t*1.47),landing.y+1.362+.078*Math.cos(t*2.21),landing.z-.12)
+         pip.node.rotation.set(-.064,2.51+Math.sin(t*.824)*.31,.107,'YXZ')
+         pip.node.scale.setScalar(.758)
+         pip.animate(t,1,0,.19)
+         camera.position.copy(lookout)
+         camera.rotation.set(-landingView.pitch,-landingView.yaw,0,'YXZ')
+         camera.fov=landingView.fov+16*smooth(1.15,.495,a)
          camera.updateProjectionMatrix();camera.updateMatrixWorld()
       }
       if(run.showEnd){

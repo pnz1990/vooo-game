@@ -2,10 +2,11 @@ import {V,mix,TAU} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Item,Good} from '../../berry/game/places'
 import type {Point,Road} from '../../berry/game/route'
+import {landing,orchardBridge,orchardSwing,foundryLane} from '../stage/gardens'
 import {crack,crucible,floorOfCrater,hall,lake,onHall,raise,shoulder,storeys,rimRoad} from '../stage/mountain'
 
 export type {Item,Good}
-export type PlaceKind='lantern'|'sign'|'chest'|'switch'|'vent'|'gate'|'tablet'|'home'
+export type PlaceKind='lantern'|'sign'|'chest'|'switch'|'vent'|'gate'|'tablet'|'home'|'bell'
 export interface Place {
    id:string
    kind:PlaceKind
@@ -21,6 +22,10 @@ export interface Place {
    span?:number
    asks?:boolean
    needs?:string[]
+   // Wayside lamps save a return spot inside a section. They do not
+   // count as the lantern that opens the next section.
+   stop?:number
+   ferry?:boolean
 }
 // Standing room that is not part of the mountain. Columns stay put. The
 // rest move, and carry whoever is on them.
@@ -42,7 +47,7 @@ export interface Runner {id:string;area:number;from:V;to:V;pace:number}
 export interface Boulder {id:string;from:V;to:V;plate:string}
 export const place=(x:number,n:number,y=ground(x,-n))=>new V(x,y,-n)
 export const holds=(s:Slab,x:number,n:number,margin=.04)=>!s.gone&&((x-s.x)/(s.w+margin))**2+((n-s.n)/(s.d+margin))**2<1
-export const start=()=>place(0,-5)
+export const start=()=>landing.clone()
 export const swingLength=4.6
 export const ventReach=1.02
 
@@ -56,6 +61,7 @@ export class Directory{
    area=0
    constructor(){
       raise()
+      this.gardens()
       this.slopes()
       this.halls()
       this.shoulder()
@@ -88,6 +94,41 @@ export class Directory{
       return s
    }
    foe(id:string,from:V,to:V,pace=1){this.foes.push({id,from,to,pace,area:this.area})}
+   gardens(){
+      this.area=0
+      const row=(id:string,c:typeof foundryLane,num:number)=>{
+         for(let k=1;k<=num;k++)this.item(id+k,'gem',c.at(c.length*k/(num+1)))
+      }
+      this.put('crossing','sign',place(-34.91,-101.37),'Two bells call the sky ferry. The little drum tells it when to leave.',{mark:3,faces:[-39.1,-103.45]})
+      row('rope',orchardBridge.road,9)
+      this.gems('sun',[[-23.44,-75.52],[-20.5,-74.44],[-19.2,-71.66]],4)
+      this.put('sunBell','bell',place(-18.48,-69.82),'One! The Sun Bell woke the steam. Hop on for the other garden.',{faces:[-20.62,-73.4]})
+      this.put('updraft','vent',place(-24.1,-65.4),'A warm wind to the middle island.',{
+         needs:['sunBell'],target:place(-34.7,-55.2),via:place(-29.7,-61.2,26.1),span:2.73})
+      this.put('backWind','vent',place(-32.56,-55.38),'Return to the Sun Bell',{asks:true,
+         target:place(-21.6,-67.6),via:place(-28.3,-63.8,26.75),span:2.8})
+      this.put('isletLight','lantern',place(-36.69,-54.21),'Pip lit a rest lamp. Next, the Bell of Dusk!',{stop:1})
+      this.put('lowDrum','bell',place(-35.38,-50.41),'RUMBLE! There’s our sky ferry. Step onto the deck and ring for the mountain.',{
+         faces:[-37.4,-53.4],needs:['sunBell','duskBell']})
+      row('reed',orchardSwing.road,5)
+      this.slab('chimney','column',[-58.86,-48.21],16.75,1.42,1.42,{foot:.36})
+      this.gems('skip',[[-55.8,-48.83],[-58.86,-48.21],[-62.62,-47.37]],5,.718,17.1)
+      this.foe('flareGarden',place(-62.74,-46.45),place(-67.8,-46.94),.63)
+      this.put('duskBell','bell',place(-68.36,-44.69),'Two! The little drum is waiting on the middle island.',{faces:[-64.8,-47.2]})
+      this.put('tailwind','vent',place(-67.84,-49.59),'Fly back to the drum',{asks:true,needs:['duskBell'],
+         target:place(-38.14,-52.19),via:place(-57.63,-55.1,32.9),span:3.98})
+      // The pickers hid their pay on the cliff behind the last bell.
+      this.slab('peel','column',[-71.15,-44.44],19.85,1.25,1.14,{foot:16.4})
+      this.item('peelHeart','heart',place(-71.1,-44.47,19.85))
+      this.put('jam','chest',place(-75.62,-40.1),'30 gems',{faces:[-72.29,-42.4]})
+      this.gems('jamjar',[[-73.18,-41.15],[-74.38,-40.65]],3)
+      this.put('basket','vent',place(-33.45,-49.57),'Ride to the volcano',{asks:true,ferry:true,needs:['lowDrum'],
+         target:place(-12.21,-27.85),span:6.1})
+      this.put('basketBack','vent',place(-12.21,-27.85),'Visit the gardens',{asks:true,ferry:true,needs:['lowDrum'],
+         target:place(-33.45,-49.57),span:6.1})
+      this.put('footLight','lantern',place(-10.54,-26.76),'Cinder Slopes! The next lantern is inside the mountain.',{stop:2})
+      row('vale',foundryLane,8)
+   }
    slopes(){
       this.area=0
       this.put('trailhead','sign',place(-1.72,.4),'Strawblaze Volcano. Mind the glow! Lava burns, so jump it.',{faces:[0,-5],mark:2})
@@ -166,7 +207,9 @@ export class Directory{
       const y=lake.level+.42
       this.slab('raft1','raft',[41.2,82.7],y,1.55,1.4,{sway:[.35,2.25],rate:.62,foot:y-.5})
       this.slab('cinder1','crumble',[42,88.5],y+.24,1.2,1.12,{foot:y-1})
-      this.slab('raft2','raft',[42.5,94.4],y,1.5,1.4,{sway:[-.3,2.3],rate:.7,phase:2.1,foot:y-.5})
+      // They answer one another a double-jump pair apart. With different
+      // periods they eventually make the central hop impossible for a lap.
+      this.slab('raft2','raft',[42.5,94.4],y,1.5,1.4,{sway:[-.3,2.3],rate:.62,phase:Math.PI-.62*1.69,foot:y-.5})
       this.gems('lake',[[41,79.4],[41.4,84],[42,88.5],[42.5,93.4],[42.6,99]],9,.3,y+.42)
       const islet=this.slab('islet','column',[47.6,88.3],y+.66,1.5,1.4,{foot:y-2})
       this.put('drift','chest',place(islet.x+.5,islet.n+.2,islet.y),'20 gems',{faces:[42,87.4]})

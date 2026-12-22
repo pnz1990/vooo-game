@@ -11,6 +11,13 @@ export function crest(vent:Place){
 }
 export const spanOf=(o:Place)=>o.span??Math.max(1.35,.9+Math.abs(o.target!.y-o.at.y)*.14)
 export function flight(p:V,from:V,vent:Place,f:number){
+   if(vent.ferry){
+      const f0=smooth(0,.137,f)
+      const s=smooth(.118,.935,f)
+      const seat=p.lerpVectors(vent.at,vent.target!,s)
+      seat.y+=.14+9.8*Math.sin(Math.PI*s)
+      return p.lerpVectors(from,seat,f0)
+   }
    const to=vent.target!,via=crest(vent)
    a.lerpVectors(from,vent.at,smooth(0,.16,f)).setY(from.y)
    const t=clamp((f-.02)/.98),s=t<.5?1-(1-t*2)**1.7:1

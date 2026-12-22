@@ -2,7 +2,7 @@ import {FrameBudget} from '../berry/game/quality'
 import {Chapter} from './game/chapter'
 import {Ambience} from './game/ambience'
 import {renderScale} from '../berry/game/day'
-import {Journal,logKey} from './game/journal'
+import {Journal,logKey,replayKey} from './game/journal'
 import {tick} from './game/run'
 import {lore,story,volcano} from './ui/edition'
 import {songFor} from '../../src/audio/compose/songs'
@@ -16,7 +16,12 @@ import {clamp} from '../src/math'
 
 const params=new URLSearchParams(location.search)
 const qa=params.has('qa')
-const log=qa&&!params.has('persist')?new Journal():Journal.read()
+const replay=params.has('replay')
+const log=qa&&!params.has('persist')?new Journal(undefined,replay):Journal.read(replay)
+if(replay){
+   volcano.replay='Back to main save'
+   volcano.clear='Clear this replay only? Your main save and Berry Island will stay as they are.'
+}else if(log.flags.has('awake')||log.completed)volcano.replay='Replay · separate save'
 const game=new Chapter(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
@@ -131,6 +136,13 @@ function send(key:string){
       return
    }
    if(screen==='title'){
+      if(key==='replay'){
+         const url=new URL(location.href)
+         if(replay)url.searchParams.delete('replay')
+         else url.searchParams.set('replay','1')
+         location.assign(url)
+         return
+      }
       if(key==='beyond'){location.assign(new URL(hud.book.beyond!.to,location.href));return}
       if(key!=='begin')return
       audio.play('uiSelect')
@@ -140,7 +152,7 @@ function send(key:string){
    }
    if(screen==='confirm'){
       if(key==='reset'){
-         try{localStorage.removeItem(logKey)}catch{ /* no local storage */ }
+         try{localStorage.removeItem(replay?replayKey:logKey)}catch{ /* no local storage */ }
          game.playing=false
          location.reload()
       }else if(['cancel','esc','back'].includes(key))switchTo('pause')

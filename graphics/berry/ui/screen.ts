@@ -31,6 +31,8 @@ export interface Tale extends Company {
 export interface Edition {
    title:string
    areas:Section[]
+   location?(run:Tale):Pick<Section,'name'|'blurb'>
+   replay?:string
    last:string
    rest:string
    again:string
@@ -117,17 +119,18 @@ export class Display{
   }
   title(){
      const j=this.run.journal,again=j.clock>0||j.flags.has('awake')
+     const area=this.book.location?.(this.run)??this.book.areas[this.run.section]
      el('screen').innerHTML=`
        <div class="wind"></div><section class="letter">
        ${crest}
        <div class="stamp">Vooo’s Adventure</div>
        <h1>${this.book.title}</h1>
        <div>${button('begin',(again?'Continue':'Begin')+icon.forward,'gold')}</div>
-       ${again?`<span class="saved">${j.checkpoint===this.book.last?this.book.rest:this.book.areas[this.run.section].name}</span>`:''}
-       </section>${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}`
+       ${again?`<span class="saved">${j.checkpoint===this.book.last?this.book.rest:area.name}</span>`:''}
+       </section>${this.book.replay?button('replay',this.book.replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}`
   }
   show(where:Screen){
-     const {run,book}=this,{journal}=run,{areas}=book
+     const {run,book}=this,{journal}=run,area=book.location?.(run)??book.areas[run.section]
      this.screen=where
      this.container.dataset.view=where
      el('journey').hidden=where!=='play'
@@ -138,7 +141,7 @@ export class Display{
      if(where==='map'){
         scene.innerHTML=`<div id="paper"></div>
           <aside><span class="stamp">${book.title} · ${number[run.section]}</span>
-          <h2>${areas[run.section].name}</h2><p>${areas[run.section].blurb}</p>
+          <h2>${area.name}</h2><p>${area.blurb}</p>
           <p class="goldtext">${run.objective().hint}</p>
           ${button('back','Back to Vooo','gold')}</aside>${orb('back','Close map','close')}`
         const seals=book.stamp(run)
@@ -154,7 +157,7 @@ export class Display{
      }
      if(where==='pause'){
         scene.innerHTML=`<section class="page">
-         <span class="stamp">${book.title} · ${number[run.section]} &nbsp;·&nbsp; ${clockText(book.hour(journal.clock))}</span><h2>${areas[run.section].name}</h2>
+         <span class="stamp">${book.title} · ${number[run.section]} &nbsp;·&nbsp; ${clockText(book.hour(journal.clock))}</span><h2>${area.name}</h2>
          <p class="goal">${run.objective().hint}</p>
          <div class="controls" id="guide"></div>
          <div class="buttons">
@@ -260,7 +263,7 @@ export class Display{
     el('prompt').hidden=!op
     if(op)put('prompt',(ctrl.device==='touch'?'':ctrl.device==='pad'?'X · ':'E · ')+op)
     if(run.chapter>0){
-       put('area',this.book.areas[run.section].name)
+       put('area',(this.book.location?.(run)??this.book.areas[run.section]).name)
        put('sequence',this.book.title+'  ·  '+number[run.section])
     }
     el('chapter').classList.toggle('on',run.chapter>0)

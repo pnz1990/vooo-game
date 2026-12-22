@@ -1,10 +1,14 @@
-import {describe,expect,it} from 'vitest'
+import {describe,expect,it,vi} from 'vitest'
+import {PerspectiveCamera} from 'three'
+import {Chase} from '../volcano/actors/chase'
+import {neutral} from '../berry/game/player'
+import {Journal,logKey,replayKey} from '../volcano/game/journal'
 import {Directory} from '../volcano/game/places'
 import {ropes} from '../volcano/game/run'
 import {rng,V} from '../src/math'
 import {flight} from '../volcano/game/flight'
 import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
-import {Climber,crater,finale,halls,mine,shoulder,slopes} from './climber'
+import {Climber,crater,finale,gardens,halls,mine,shoulder,slopes} from './climber'
 import {fresh} from './peak'
 
 describe('The road up Strawblaze Volcano',()=>{
@@ -117,5 +121,82 @@ describe('The road up Strawblaze Volcano',()=>{
       run.hero.set(new V(30,run.floor.surface(30,-51,16),-51))
       for(let i=0;i<120*3;i++)run.step({...still,east:0,north:-1})
       expect(-run.hero.p.z).toBeLessThan(49.5)
+   })
+})
+
+describe('The Hanging Gardens',()=>{
+   it.each([false,true])('can follow the first bridge by holding forward, sprint %s',dash=>{
+      const run=fresh(),h=run.hero,camera=new PerspectiveCamera(49,1.78,.045,1850)
+      const lens=new Chase(camera,run)
+      vi.stubGlobal('matchMedia',()=>({matches:false}))
+      try{lens.reset(true)}finally{vi.unstubAllGlobals()}
+      let centered=true
+      for(let i=0;i<900&&!run.spill;i++){
+         lens.steer(1/60,1,0)
+         const orders={...neutral(),east:Math.sin(lens.angle),north:Math.cos(lens.angle),dash}
+         run.step(orders);run.step(orders);lens.render(1/60)
+         const pt=h.p.clone().setY(h.p.y+.812).project(camera)
+         if(Math.abs(pt.x)>.66||Math.abs(pt.y)>.66)centered=false
+         if(h.p.distanceTo(run.book.get('sunBell').at)<1.542)break
+      }
+      expect(centered).toBe(true)
+      expect(run.falls).toBe(0)
+      expect(h.p.distanceTo(run.book.get('sunBell').at)).toBeLessThan(1.55)
+   })
+   it('rings with an aimed bonk, holds the ferry for both bells, and answers the drum',()=>{
+      const run=fresh(),{hero,journal,trail,book}=run,c=new Climber(run)
+      const tap=(id:string,face=true)=>{
+         const p=book.get(id).at.clone()
+         p.z+=1.28
+         p.y=run.floor.surface(p.x,p.z,p.y+.4)
+         hero.set(p,face?Math.PI:0)
+         run.step({...neutral(),bonk:true,guard:true});c.wait(.59)
+      }
+      tap('sunBell',false);expect(journal.flags.has('sunBell')).toBe(false)
+      tap('sunBell');expect(journal.flags.has('sunBell')).toBe(true)
+      tap('lowDrum');expect(journal.flags.has('lowDrum')).toBe(false)
+      expect(trail.canRide(book.get('basket'))).toBe(false)
+      tap('duskBell');tap('lowDrum')
+      expect(trail.canRide(book.get('basket'))).toBe(true)
+   })
+   it('rests twice on the new approach and returns on the ferry without losing progress',()=>{
+      const run=fresh(),{journal,book}=run,stops:string[]=[]
+      const c=new Climber(run,o=>{
+         const before=journal.checkpoint
+         run.step(o)
+         if(journal.checkpoint!==before){
+            stops.push(journal.checkpoint)
+            const saved=fresh(journal.checkpoint,journal.completed,[...journal.flags])
+            new Climber(saved).wait(.67)
+            expect(saved.hero.grounded).toBe(true)
+            expect(saved.falls).toBe(0)
+            expect(saved.hero.p.distanceTo(book.get(journal.checkpoint).at)).toBeLessThan(1.5)
+         }
+      })
+      gardens(c)
+      expect(stops).toEqual(['isletLight','footLight'])
+      expect(journal.completed).toBe(0)
+      c.go(-3.1,-12.51).go(-7.14,-14.71).go(-9.1,-18.3).go(-7.46,-21.3)
+      c.go(-8.4,-24.6).go(-11.6,-26.6).go(-12.21,-27.85).interact().ride()
+      c.go(-35.76,-52.25).go(-36.63,-53.12)
+      expect(stops).toHaveLength(2)
+      expect(journal.checkpoint).toBe('footLight')
+   })
+   it('keeps an old climb and the replay in independent slots',()=>{
+      const slots=new Map<string,string>()
+      vi.stubGlobal('localStorage',{getItem:(k:string)=>slots.get(k),setItem:(k:string,v:string)=>slots.set(k,v)})
+      try{
+         const saved=new Journal({version:1,completed:3,checkpoint:'light3',flags:['crucible']})
+         saved.save()
+         const before=slots.get(logKey)
+         const replay=Journal.read(true)
+         expect(replay.flags.has('lowDrum')).toBe(false)
+         replay.checkpoint='isletLight';replay.save()
+         expect(slots.get(replayKey)).toBeDefined()
+         expect(Journal.read(true).checkpoint).toBe('isletLight')
+         expect(slots.get(logKey)).toBe(before)
+         expect(Journal.read().checkpoint).toBe('light3')
+         expect(Journal.read().flags.has('lowDrum')).toBe(true)
+      }finally{vi.unstubAllGlobals()}
    })
 })

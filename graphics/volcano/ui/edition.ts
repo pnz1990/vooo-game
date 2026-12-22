@@ -6,7 +6,11 @@ import {areas} from '../game/route'
 import {drawChart,mapX,mapY} from './chart'
 
 export const volcano:Edition={
-   title:'Strawblaze Volcano',areas,last:'drum',rest:'The mountain’s drum',again:'Back to the drum',
+   title:'Strawblaze Volcano',areas,
+   location:run=>run.hero.p.z>24&&run.hero.p.x< -13?{
+      name:'The Hanging Gardens',
+      blurb:'Ring the Sun Bell, cross the little bridge to the Bell of Dusk, then beat the drum to call the sky ferry.'
+   }:areas[run.section],last:'drum',rest:'The mountain’s drum',again:'Back to the drum',
    guardian:'The Triplets',phrases:['A A A','C B A','A A E'],
    clear:'Your Strawblaze Volcano lanterns, treasures and progress will be cleared. Berry Island is kept.',
    ending:{stamp:'Strawblaze Volcano · The Crater',title:'The Triplets remember',
@@ -14,9 +18,9 @@ export const volcano:Edition={
       words:'The mountain rumbles in time again.',saved:'Your journey is saved beside the drum.',
       unsaved:'The drum will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
-      ['cellar','coffer','hoard','drift'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
-   stamp:()=>'1',
-   chart:canvas=>drawChart(canvas),
+      ['jam','cellar','coffer','hoard','drift'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
+   stamp:run=>['sunBell','duskBell','lowDrum'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
+   chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
    beyond:{to:'../berry/',name:'Berry Island'},
    mapX,mapY

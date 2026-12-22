@@ -7,6 +7,7 @@ import {onHall} from '../volcano/stage/mountain'
 // where the lava is. A jump in the route is a jump it had to make.
 export class Climber{
    log=''
+   explore=false
    constructor(readonly run:Run,readonly beat:(orders:Orders)=>void=o=>run.step(o,tick)){}
    private flat(x:number,n:number){const p=this.run.hero.p;return Math.hypot(x-p.x,n+p.z)}
    private toward(o:Orders,x:number,n:number,speed=1){
@@ -66,7 +67,29 @@ export class Climber{
    face(to:V){return Math.abs(wrap(Math.atan2(to.x-this.run.hero.p.x,to.z-this.run.hero.p.z)-this.run.hero.yaw))}
 }
 
+export function gardens(c:Climber){
+   const {run}=c
+   c.go(-39.86,-103.61).go(-37.6,-102.63).go(-36.32,-99.84).go(-35.13,-95.66)
+   c.go(-35.1,-89.84).go(-34.43,-86.96).go(-32.9,-83.81)
+   c.go(-29.1,-80.05).go(-24.9,-76.82).go(-20,-74.1).go(-18.97,-70.95).interact()
+   c.go(-22.13,-67.07).go(-24.1,-65.4,.86).ride()
+   c.go(-36.91,-53.61).go(-38.5,-52.1).go(-40.9,-51.9).go(-44.53,-51.41)
+   c.go(-48.63,-50.15).go(-52.72,-49.58).go(-55.81,-48.88,.25)
+   c.leap(-58.86,-48.21).leap(-62.92,-47.51).go(-67.24,-45.47).interact()
+   if(c.explore){
+      c.go(-69.47,-45.83,.28).leap(-71.1,-44.46).leap(-73.72,-41.02)
+      c.go(-74.54,-40.62).interact().go(-73.67,-41.23).leap(-71.1,-44.46)
+      c.go(-69.33,-46.19)
+   }
+   c.go(-67.84,-49.59,.4).interact().ride()
+   c.go(-36.5,-51.08).interact()
+   if(!run.journal.flags.has('lowDrum'))throw Error('missed a ferry bell')
+   c.go(-35.74,-52.02).go(-33.45,-49.57,.39).interact().ride()
+   c.go(-11.6,-26.6).go(-8.4,-24.6).go(-7.46,-21.3).go(-9.1,-18.3)
+   c.go(-7.14,-14.71).go(-3.1,-12.51).go(-.6,-9).go(0,-6.9)
+}
 export function slopes(c:Climber){
+   if(c.run.hero.p.z>85)gardens(c)
    const {run}=c,at=(id:string)=>run.book.get(id).at
    c.go(1,0).go(4,8).go(3.3,14.8,.2).leap(2.6,17.35).leap(1.6,20.6)
    c.go(.4,22.3,.2).leap(-.35,24.8).leap(-1.3,27).leap(-.6,30)
@@ -99,11 +122,11 @@ export function halls(c:Climber){
 }
 export function shoulder(c:Climber){
    const {run}=c,slab=(id:string)=>run.book.slabs.find(s=>s.id===id)!
-   const a=slab('raft1'),b=slab('raft2'),k=slab('cinder1'),t=()=>Math.sin((run.t+1.6)*b.rate+b.phase)
+   const a=slab('raft1'),b=slab('raft2'),k=slab('cinder1')
    c.go(38.9,73.4).go(40.4,76.6).go(40.9,77.5,.3)
    c.until(()=>a.n<81.2).leap(a.x,a.n)
    // The slab in the middle will not hold. Leave when the second raft is due.
-   c.until(()=>a.n>84.2&&t()<.1,60).leap(k.x,k.n).leap(b.x,b.n)
+   c.until(()=>a.n>84.87&&b.n<94.02).leap(k.x,k.n).leap(b.x,b.n)
    c.until(()=>b.n>96.2).leap(42.6,101)
    c.go(41.8,106.2,.9).ride().go(46.9,109.8).leap(43.1,111.8)
    c.go(39,111.5,1.2).go(35,114.4).go(30,121.6).go(29.6,123.2)

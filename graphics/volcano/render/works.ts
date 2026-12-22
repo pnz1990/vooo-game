@@ -13,6 +13,8 @@ import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
 import {Blazes,Triplets} from '../actors/flame'
 import {colonnades,soffit,teeth} from '../stage/basalt'
+import {skyGardens,bluffs} from '../stage/aerie'
+import {trestles} from '../stage/trestles'
 import {orchard} from '../stage/orchard'
 import {flora} from '../stage/flora'
 import {indoors} from '../stage/mountain'
@@ -24,6 +26,7 @@ import {available} from '../game/journal'
 import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
 import {crust} from './ash'
+import {Ferry,belfry,pier} from './ferry'
 import {fence} from './fence'
 import type {Forge} from './forge'
 import {Molten,molten} from './molten'
@@ -51,6 +54,7 @@ export class Works{
    readonly splash:Molten
    readonly blazes:Blazes
    readonly trio:Triplets
+   readonly ferry:Ferry
    private fence:ReturnType<typeof fence>
    readonly props=new Map<Place,T.Group>()
    private drifting:Afloat[]=[]
@@ -64,14 +68,14 @@ export class Works{
       const taken=(x:number,n:number,r:number)=>
          book.slabs.some(s=>Math.hypot(x-s.x,n-s.n)<s.w+r)||book.places.some(o=>Math.hypot(x-o.at.x,n+o.at.z)<r+.6)
       const built=workings(u)
-      land.add(vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
+      land.add(trestles(u),vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
       const dress=new T.Group()
       const comb=colonnades(u,taken)
       this.roofs=comb.roofs
-      dress.add(comb.root,comb.roofs,teeth(u,taken),built.root)
-      g.solids.cliffs(g.terraces,new T.Box3(new V(-50,-3,-160),new V(60,45,12)))
+      dress.add(comb.root,comb.roofs,teeth(u,taken),built.root,skyGardens(u),bluffs(u))
+      g.solids.cliffs(g.terraces,new T.Box3(new V(-82,-3,-160),new V(60,45,119)))
       g.solids.add(land)
-      const grass=flora(u,taken),fruit=orchard(u,g.solids)
+      const grass=flora(u,taken),fruit=orchard(u,g.solids,(x,n)=>book.places.some(o=>o.kind==='vent'&&Math.hypot(x-o.at.x,n+o.at.z)<(o.ferry?1.72:1.3)))
       grass.add(fruit)
       g.shades.register(fruit,STILL)
       g.scene.add(land,dress,grass,molten(u),vista(u))
@@ -119,6 +123,9 @@ export class Works{
       this.splash=new Molten(u)
       this.blazes=new Blazes(u,run.enemies)
       this.trio=new Triplets(u,run.jan)
+      this.ferry=new Ferry(u)
+      g.scene.add(this.ferry.node)
+      g.shades.register(this.ferry.node,2)
       this.fence=fence(u)
       this.buckler=shield(u)
       g.room.hero.node.add(this.buckler)
@@ -134,7 +141,8 @@ export class Works{
       switch(o.kind){
          case 'chest':return chest(u)
          case 'switch':return plate(u,o)
-         case 'vent':return steam(u,o,i)
+         case 'bell':return o.id==='lowDrum'?drum(u):belfry(u,o.id==='sunBell')
+         case 'vent':return o.ferry?pier(u):steam(u,o,i)
          case 'gate':return o.id==='songGate'?emberGate(u):smelterGate(u,o)
          case 'tablet':return echoTablet(u,2)
          case 'home':return drum(u)
@@ -144,6 +152,7 @@ export class Works{
    }
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal
+      this.ferry.draw(run)
       this.roofs.visible=!indoors(eye.x,-eye.z,eye.y)
       this.splash.draw(run.spill)
       this.sparks.draw(t,g.camera)
@@ -204,12 +213,23 @@ export class Works{
             prop.visible=f<.99
             ;(prop.userData.lights as {value:number}[]).forEach((l,i)=>{l.value+=(Number(j.flags.has(o.needs![i]))-l.value)*.08})
          }
+         if(o.kind==='bell'){
+            const wave=open?Math.exp(-age*2.1)*Math.sin(11.5*age):0
+            const heat=open?.49+Math.abs(wave)*3.7:run.trail.ready(o)?.86+.37*Math.cos(t*4.7):.085
+            if(o.id==='lowDrum'){
+               prop.userData.warm.value=heat
+               prop.userData.head.position.y=-.091*wave
+            }else{
+               prop.userData.heat.value=heat
+               prop.userData.swing.rotation.x=-.59*wave+.027*Math.sin(t*2.7)
+            }
+         }
          if(o.kind==='home'){
             const on=j.flags.has('home'),hit=on?Math.exp(-(phase%1)*6):0
             prop.userData.warm.value=on?.5+hit:.08
             prop.userData.head.position.y=-.03*hit
          }
-         if(o.kind==='lantern')prop.userData.lit.value=Number(j.completed>o.area)
+         if(o.kind==='lantern')prop.userData.lit.value=Number(open||j.completed>o.area)
          if(o.kind==='sign'||o.kind==='lantern'){
             // Tuck small posts away when they stand between the lens and Vooo.
             const dx=h.p.x-eye.x,dz=h.p.z-eye.z,x=o.at.x-eye.x,z=o.at.z-eye.z

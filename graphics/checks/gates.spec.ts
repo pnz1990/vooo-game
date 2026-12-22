@@ -104,6 +104,7 @@ it('turns every chest, sign and gate to face whoever comes up the road',()=>{
          if(!run.floor.rock?.hit(eye,ray.normalize(),far-.9))seen.set(o.id,p.clone())
       }
    })
+   c.explore=true
    for(const part of [slopes,halls,shoulder,mine,crater])part(c)
    // The side that carries the latch, the arrow, the lamps or the notes.
    const faces:Record<string,string>={chest:'Cedar lid',sign:'Waymark',gate:'Seal lamp',songGate:'Nine embers',tablet:'The island’s memory'}

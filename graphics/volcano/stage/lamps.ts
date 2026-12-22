@@ -1,5 +1,5 @@
 import {rng,TAU,clamp} from '../../src/math'
-import {burrow,crack,crucible,hall,mine,onHall,storeys,type Room} from './mountain'
+import {burrow,relief,crack,crucible,hall,mine,onHall,storeys,type Room} from './mountain'
 
 // Everything under the mountain that gives light of its own, and the
 // timber some of it hangs from. The baked plan reads the lamps, and
@@ -62,6 +62,9 @@ for(let i=0;i<6;i++){
 // Fire baskets light the way round the halls, one or two to a storey, and
 // a pair keeps the gate outside.
 export const braziers:Brazier[]=[{x:-.75,n:43.35,y:9.75,s:1.12},{x:6.75,n:43.35,y:9.75,s:1.12}]
+for(const [x,n,s] of [[-33.5,-100.66,.921],[-22.66,-77.49,1.13],[-42.4,-54.4,1.05],[-54.7,-47.6,1.13],[-46.82,-90.31,1.24],[-10.1,-27.5,1.12],[-62.95,-49.6,1.16]]){
+   if(relief(x,n)>10)braziers.push({x,n,y:relief(x,n),s})
+}
 for(const [theta,storey] of [[29,0],[90,0],[160,0],[204,1],[262,1],[304,2],[329,2]] as const){
    const [x,n]=onHall(theta,hall.r-.72)
    braziers.push({x,n,y:storeys[storey],s:1})

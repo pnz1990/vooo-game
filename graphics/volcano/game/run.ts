@@ -4,6 +4,7 @@ import type {Fall} from '../../berry/game/company'
 import {Player,type Orders} from '../../berry/game/player'
 import type {Sfx} from '../../../src/audio/audio'
 import {eastWay,hall,indoors,lava,relief,rimRoad,shoulder,slopes,westWay} from '../stage/mountain'
+import {gardenLane,foundryLane,market,orchardBridge,orchardSwing,walkable} from '../stage/gardens'
 import {Floor} from './floor'
 import {Journal,available,released} from './journal'
 import {place,start,type Directory,type Place} from './places'
@@ -92,14 +93,15 @@ export class Run{
       if(o){
          // Beside the lantern and facing on, clear of the post itself.
          const spawns:Record<string,[number,number,number]>={
+            isletLight:[-.23,1.13,-1.24],footLight:[.39,1.17,.61],
             light1:[-1.7,.6,0],light2:[-.9,1.3,.2],light3:[-1.2,.9,-.7],light4:[.3,-1.4,-2.6],light5:[1.6,.9,1.25],drum:[-2.4,-1.2,-1.2]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.5)
          hero.set(at,Math.PI-heading)
-         this.section=Math.min(o.area+1,this.limit-1)
+         this.section=Math.min(o.stop?o.area:o.area+1,this.limit-1)
       }else{
-         hero.set(start(),Math.PI-.12)
+         hero.set(start(),Math.PI-1.29)
          this.section=0
       }
       hero.immune=1.6
@@ -108,7 +110,7 @@ export class Run{
       this.resume()
       this.cue('respawn',this.hero.p)
       const at=this.journal.checkpoint
-      this.speak(at==='home'?'Back at the foot of the mountain.':at==='drum'?'Back beside the drum.':'The lantern kept your place.',2.2)
+      this.speak(at==='home'?'Back at the garden bridge.':at==='drum'?'Back beside the drum.':'The lantern kept your place.',2.2)
    }
    hurt(source:V,fall=false,burn=false){
       const h=this.hero
@@ -236,6 +238,16 @@ export class Run{
    mark(o:Place){
       const {journal:j}=this
       if(j.completed!==o.area)return
+      if(o.stop){
+         const saved=this.book.named.get(j.checkpoint)
+         if((saved?.stop??0)>=o.stop||this.trail.ride)return
+         j.checkpoint=o.id;j.hearts=j.maxHearts
+         this.trail.unlock(o)
+         this.checkpointTime=this.t
+         this.cue('checkpoint',o.at)
+         this.speak(o.text,3.18)
+         return
+      }
       if(o.id==='light5'&&!j.flags.has('ember')){
          this.trail.once('lostSong','The Echo Tablet by the fourth lantern has a song for us. We need it here.')
          return
@@ -310,8 +322,8 @@ export class Run{
          // Never send anyone back to a slab that moves or has crumbled.
          if(h.grounded&&h.touchdown>.26&&!h.immune){
             const slab=this.floor.under(h.p.x,h.p.z,h.p.y,.09)
-            const y=slab?slab.kind==='column'?slab.y:-99:relief(h.p.x,-h.p.z)
-            if(Math.abs(h.p.y-y)<.12&&(slab||Math.min(relief(h.p.x+.3,-h.p.z),relief(h.p.x-.3,-h.p.z),relief(h.p.x,-h.p.z+.3),relief(h.p.x,-h.p.z-.3))>h.p.y-.35))h.safe.copy(h.p)
+            const y=slab?slab.kind==='column'?slab.y:-99:walkable(h.p.x,-h.p.z,relief(h.p.x,-h.p.z))
+            if(Math.abs(h.p.y-y)<.12&&(slab||h.p.z>39||Math.min(relief(h.p.x+.3,-h.p.z),relief(h.p.x-.3,-h.p.z),relief(h.p.x,-h.p.z+.3),relief(h.p.x,-h.p.z-.3))>h.p.y-.35))h.safe.copy(h.p)
          }
       }
       this.threats(dt,input)
@@ -334,7 +346,7 @@ export class Run{
          if(n>120)return 'mine'
          if(n>45)return 'halls'
       }
-      if(n<50&&y<21)return 'slopes'
+      if(n<46||n<50&&y<21)return 'slopes'
       return x>14&&y<29.5?'shoulder':'rim'
    }
    objective():Aim{
@@ -349,6 +361,27 @@ export class Run{
       if(this.jan.inside)return this.jan.objective()
       const where=this.where
       if(where==='slopes'){
+         if(n< -7){
+            if(this.trail.ride?.vent.ferry)return {at:this.trail.ride.vent.target!,hint:'Over the lava sea'}
+            if(n< -96&&p.x< -36.6)return on(gardenLane,'Follow the bright fruit to the bridge',4)
+            if(n< -77)return on(orchardBridge.road,'Cross the high bridge',4.6)
+            if(n< -58.7&&p.x> -30){
+               if(!has('sunBell'))return n< -73?on(market,'Find the Sun Bell'):aim('sunBell','Ring the Sun Bell')
+               return aim('updraft','Ride the warm wind')
+            }
+            if(p.x< -24){
+               if(!has('sunBell'))return aim('backWind','Return to the Sun Bell')
+               if(!has('duskBell')){
+                  if(p.x> -51.8)return on(orchardSwing.road,'Cross the little bridge to the west')
+                  if(p.x> -57)return {at:place(-58.86,-48.21,16.75),hint:'Jump to the lone chimney'}
+                  return aim('duskBell','Ring the Bell of Dusk')
+               }
+               if(p.x< -60)return aim('tailwind','Take the shortcut to the drum')
+               if(!has('lowDrum'))return aim('lowDrum','Two bells! Now beat the drum')
+               return aim('basket','Take the sky ferry')
+            }
+            return on(foundryLane,'Follow the path down to the slopes',3.9)
+         }
          if(n<33&&p.y<9.8)return on(slopes,n<21?'Jump the lava runs':'Follow the ash road')
          if(!has('west')&&(p.x<1.5||has('east'))){
             if(!indoors(p.x,n,p.y))return on(westWay,'Look inside the cinder hill',4)

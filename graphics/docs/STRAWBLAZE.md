@@ -41,3 +41,17 @@ The flue now crests at 54 m. A 500-interval sampling of the flight, collision
 tests against the generated rock, all 108 graphics tests and production builds
 passed locally. Preserve the 2D game and the previous 3D world as separate entry
 points throughout this work.
+
+## Second pass: the Hanging Gardens
+
+A new approach leads to the old trailhead. From the overlook the whole route is in sight: the curved
+bridge, the pool under the twin falls, both bells and the mountain. The opening section went from 41 to
+85 seconds on the scripted route. The title and the first travelling shot share one camera, which swings
+round Vooo's shoulder when play begins.
+
+The first raft pair on the steam lake had different periods. After the longer approach they could drift
+until the middle hop was impossible for a lap, so both now keep the same time. Continuous runs use ordinary
+hearts, closed gates and enemies. A script that never dodges loses its three hearts in the mine now and then.
+
+Still open from the list above: more to discover on the steam shoulder, machinery and sound of their own
+for the foundry and the mine, and a rehearsal of the Triplets' rhythm.

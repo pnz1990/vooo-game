@@ -13,7 +13,6 @@ await withViewer(async page=>{
    const report=await page.evaluate(async({section,index,every,from,to,path,rooms,foes})=>{
       const climb=await import(path),game=window.volcano,{run,g}=game
       const saved=[]
-      run.floor.closed=undefined
       if(index){run.journal.completed=index;run.journal.checkpoint='light'+index;if(index===5)for(const f of ['tablet','ember'])run.journal.flags.add(f);run.resume();game.align(false)}
       if(!foes)run.enemies.length=0
       let time=0,next=.6,n=0,hits=0,near=99,worst=0,lost=0
@@ -29,7 +28,6 @@ await withViewer(async page=>{
          }
          game.move(o,1/120,false)
          if(run.journal.hearts<hearts)hits++
-         run.journal.hearts=3
          time+=1/120
          near=Math.min(near,game.lens.distance)
          if(game.lens.distance<1.2&&time-(tight.at(-1)?.[0]??-9)>1)tight.push([+time.toFixed(1),+run.hero.p.x.toFixed(1),+(-run.hero.p.z).toFixed(1),+game.lens.distance.toFixed(2)])
@@ -49,7 +47,7 @@ await withViewer(async page=>{
       try{climb[section](c)}catch(e){error=String(e)}
       game.draw();saved.push([section+'-end',g.canvas.toDataURL().split(',')[1]])
       for(const [name,data] of saved)await window.frame(name,data)
-      return {error,time,lost:+lost.toFixed(2),out,hits,falls:run.falls,near,tight,worst,completed:run.journal.completed,frames:saved.length,gems:run.coins}
+      return {error,time,hearts:run.journal.hearts,lost:+lost.toFixed(2),out,hits,falls:run.falls,near,tight,worst,completed:run.journal.completed,frames:saved.length,gems:run.coins}
    },{section,index,every:Number(process.env.EVERY??5),from:Number(process.env.FROM??0),to:Number(process.env.TO??1e9),path:'/@fs'+resolve('checks/climber.ts'),rooms:'/@fs'+resolve('volcano/stage/mountain.ts'),foes:process.env.FOES!=='0'})
    console.log(JSON.stringify(report))
    if(report.error)process.exitCode=1

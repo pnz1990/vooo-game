@@ -58,6 +58,7 @@ export class Trail{
             floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
             if(this.unlocked(o))r.coins+=this.gold(o)
          }
+         if(o.kind==='bell')floor.add({x,z,bottom:y-.2,top:y+(o.id==='lowDrum'?1.06:2.54),radius:o.id==='lowDrum'?.65:.468})
          if(o.kind==='tablet')floor.add({x,z,bottom:y-.15,top:y+2.27,radius:.596})
          if(o.kind==='home')floor.add({x,z,bottom:y-.15,top:y+1.1,radius:.95})
          if(o.kind==='gate'){
@@ -67,7 +68,7 @@ export class Trail{
          }
       }
    }
-   gold(o:{id:string}){return ({cellar:15,coffer:10,hoard:25,drift:20} as Record<string,number>)[o.id]??0}
+   gold(o:{id:string}){return ({jam:30,cellar:15,coffer:10,hoard:25,drift:20} as Record<string,number>)[o.id]??0}
    unlocked(o:Place){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:Place){
@@ -156,8 +157,28 @@ export class Trail{
       if(o.id==='valve1')this.guide=r.book.get('steam2').at
       if(o.id==='bellows')this.guide=r.book.get('flue').at
    }
+   private ring(o:Place){
+      if(this.unlocked(o))return
+      const r=this.r
+      if(!this.ready(o)){
+         r.cue('thud',o.at)
+         r.speak('Hear that little sound? Both bells need to ring before the drum can call the ferry.')
+         return
+      }
+      this.unlock(o)
+      const drum=o.id==='lowDrum',a=o.id==='sunBell'
+      r.cue(drum?'thud':'bellRing',o.at,drum?45:a?69:72)
+      if(drum)r.cue('silverNote',o.at,undefined,2)
+      r.speak(o.text,4.36)
+      this.guide=r.book.get(drum?'basket':a?'updraft':'tailwind').at
+   }
    pass(o:Place,distance:number,dy:number){
       const r=this.r,h=r.hero
+      if(o.kind==='bell'&&!this.unlocked(o)&&Math.abs(dy)<1.1){
+         const face=(o.at.x-h.p.x)*Math.sin(h.yaw)+(o.at.z-h.p.z)*Math.cos(h.yaw)
+         if(h.striking&&distance<1.79&&face>.22*distance)this.ring(o)
+         else if(distance<3.69&&this.ready(o))this.once(o.id+'knock',o.id==='lowDrum'?'Give the drum one good bonk!':'Try a shield bonk on the bell. You can also ring it by hand.',3.4)
+      }
       if(o.kind==='tablet'&&distance<3.7&&!r.journal.flags.has('ember'))this.once('hear','An Echo Tablet! The mountain wrote its beat down.',4.4)
       else if(o.kind==='gate'&&!this.unlocked(o)&&distance<2.6&&dy<2.7)this.once(o.id,o.text)
       else if(o.kind==='switch'&&!this.unlocked(o)&&h.grounded&&dy<.33&&dy>-.231&&distance<.86){
@@ -165,7 +186,7 @@ export class Trail{
          this.press(o)
       }else if(o.kind==='vent'&&!o.asks){
          if(!this.ready(o)){
-            if(distance<2.6)this.once(o.id+'asleep',o.id==='flue'?'The great flue is asleep. Work the bellows plate!':'No steam. There must be a valve near here.')
+            if(distance<2.6)this.once(o.id+'asleep',o.id==='updraft'?'Knock on the Sun Bell to start this vent.':o.id==='flue'?'The great flue is asleep. Work the bellows plate!':'No steam. There must be a valve near here.')
             return
          }
          if(distance<3.4&&Math.abs(dy)<1.2)this.once(o.id,o.text)
@@ -179,6 +200,12 @@ export class Trail{
       this.hot=this.r.t
       this.left=false
       this.guide=o.target
+      if(o.ferry){
+         this.r.cue('bellRing',o.at,57)
+         h.v.setScalar(0)
+         h.guard=false;h.grounded=true;h.pace=h.stride=0
+         return
+      }
       this.r.cue('ignite',o.at)
       h.guard=false
       h.leap('spring',11.8)
@@ -191,9 +218,14 @@ export class Trail{
       flight(h.p,lift.from,lift.vent,f)
       h.v.subVectors(h.p,h.last).multiplyScalar(1/dt)
       h.immune=.68;h.air+=dt;h.liftAge+=dt;h.stride=0;h.pace*=.907
+      if(lift.vent.ferry){h.air=0;h.grounded=true;h.v.setScalar(0)}
       h.yaw+=wrap(Math.atan2(to.x-lift.from.x,to.z-lift.from.z)-h.yaw)*(1-Math.exp(-dt*9.4))
       if(f>=1){
-         h.v.set(0,-2.07,0)
+         if(lift.vent.ferry){
+            h.set(to,h.yaw)
+            h.immune=.82
+            this.r.cue('bellRing',to,64)
+         }else h.v.set(0,-2.07,0)
          h.safe.copy(to)
          this.hot=this.r.t
          this.ride=undefined
@@ -210,6 +242,7 @@ export class Trail{
    }
    interact(o:Place){
       const r=this.r
+      if(o.kind==='bell')this.ring(o)
       if(o.kind==='sign')r.speak(o.text,4.6,o.id)
       if(o.id==='songGate'&&r.jan.inTune&&!r.jan.song)r.teaching=true
       if(o.kind==='tablet'){this.unlock(o);r.teaching=true}
@@ -229,7 +262,8 @@ export class Trail{
       }
    }
    prompt(o?:Place){
-      if(!o)return ''
+      if(!o||this.ride)return ''
+      if(o.kind==='bell'&&!this.unlocked(o))return o.id==='lowDrum'?'Beat drum':'Ring bell'
       if(o.id==='songGate'&&this.r.jan.inTune&&!this.r.jan.song)return 'Play song'
       if(o.kind==='tablet')return this.r.journal.flags.has('ember')?'Play song':'Echo Tablet'
       if(o.kind==='vent'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text

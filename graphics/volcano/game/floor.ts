@@ -3,6 +3,7 @@ import type {Stop} from '../../berry/game/floor'
 import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Solids} from '../../src/world/solids'
+import {walkable,spans} from '../stage/gardens'
 import {beyond,covered,relief,roomAt,skin} from '../stage/mountain'
 import {holds,type Directory,type Slab} from './places'
 
@@ -55,6 +56,14 @@ export class Floor{
    readonly contact?:Contact
    constructor(readonly book:Directory,readonly rock?:Solids){
       if(rock)this.contact=new Contact(rock)
+      // The two handlines rise with the deck. They hold a running child
+      // but a jump clears the rail. The two ends stay open.
+      for(const {road,half} of spans)for(const edge of [-1,1]){
+         for(let d=.1;d<road.length;d+=.21){
+            const {x,y,z}=road.at(d,edge*half)
+            this.add({x,z,radius:.093,bottom:y-.06,top:y+.86,smallProp:true})
+         }
+      }
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
          const {x,y,z}=p.at
          this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
@@ -82,7 +91,7 @@ export class Floor{
    }
    land(x:number,z:number,limit=Infinity){
       const y=ground(x,z),v=this.vault(x,z)
-      return v&&v.top<=limit?v.top:y
+      return v&&v.top<=limit?v.top:walkable(x,-z,y)
    }
    under(x:number,z:number,limit:number,reach=.06):Slab|undefined{
       let best:Slab|undefined
@@ -161,7 +170,7 @@ export class Floor{
          const [floor,low,top,deep]=this.soundings.read(x,-z)
          if(top>low&&y<top+.162&&y>low-.126)return Math.max(.45,step-.19)
          // Columns line the walls of a room. Keep out from between them.
-         if(y<floor+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.45,step-.19)
+         if(y<walkable(x,-z,floor)+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.45,step-.19)
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue

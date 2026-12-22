@@ -1,5 +1,6 @@
 import {clamp,fbm,mix,noise,profile,smooth} from '../../src/math'
 import {useLandscape,ground,type Landscape} from '../../src/world/land'
+import {promontory,edgeOfGardens,verge,bowl,bowlRadius} from './gardens'
 import {Course,sample} from '../../berry/stage/course'
 
 // One mountain. The trail winds once around it: the cinder slopes to the
@@ -35,6 +36,7 @@ export const inGully=(x:number,n:number)=>x> -42&&x< -24.6&&n>gully.from+.31*Mat
 
 // The skin of the mountain, before anything has been hollowed out of it.
 export function skin(x:number,n:number){
+   if(n< -12)return promontory(x,n)
    const dx=x-core.x,dn=n-core.n,r=Math.hypot(dx,dn)
    const west=smooth(.35,.92,-dx/Math.max(1,r)),north=smooth(.2,.87,dn/Math.max(1,r))
    const south=smooth(.42,.8,-dn/Math.max(1,r))
@@ -132,7 +134,7 @@ export function skin(x:number,n:number){
       const bed=smooth(moat.inner-.36,moat.inner+.3,r+.15*small)*smooth(moat.outer+.3,moat.outer-.32,r+.15*small)
       h=mix(h,moat.level-1.4,bed*clamp(cause))
    }
-   return h
+   return n< -6?mix(promontory(x,n),h,smooth(-12,-6,n)):h
 }
 
 // Capsule rooms, joined where they touch. Each has its own floor.
@@ -273,6 +275,7 @@ export function indoors(x:number,n:number,y:number){
 
 // The level of open lava at a point in plan, or -Infinity on dry rock.
 export function lava(x:number,n:number){
+   if(n< -47&&n> -85&&x< -14&&x> -65&&bowlRadius(x,n)<1.034)return bowl.y
    const r=Math.hypot(x-core.x,n-core.n)
    if(r<moat.outer+.7&&r>moat.inner-.7)return moat.level
    if(Math.hypot(x-hall.x,n-hall.n)<hall.r+.3)return hall.level
@@ -284,7 +287,8 @@ export function lava(x:number,n:number){
 }
 
 export function trodden(x:number,n:number){
-   let d=9
+   if(n< -10)return verge(x,n)
+   let d=n< -6?verge(x,n):9
    const add=(c:Course,w:number)=>{d=Math.min(d,c.near(x,n,a).distance-w)}
    if(near(x,n,[-10,24,-20,50])){add(slopes,1.24);add(eastWay,1)}
    if(near(x,n,[-24,2,30,44]))add(westWay,1)
@@ -303,7 +307,8 @@ const yards:Room[]=([
    [[-25,133.6],[-31.6,121],4.4],[[-31.6,121],[-31.2,106],5],[[-31.2,106],[-24,98.4],4.6],[[-24,98.4],[-16,99.8],3.7]
 ] as const).map(([a,b,r])=>({a,b,r,y:[0,0],top:0}))
 export function beyond(x:number,n:number){
-   let d=Math.hypot(x-core.x,n-core.n)-19.6
+   if(n< -14)return edgeOfGardens(x,n)
+   let d=n<0?edgeOfGardens(x,n):Math.hypot(x-core.x,n-core.n)-19.6
    for(const m of yards)d=Math.min(d,reach(m,x,n).d)
    if(d>0){
       const h=roomAt(x,n,.95)
@@ -318,8 +323,8 @@ const land:Landscape={
    paint:(x,n)=>trodden(x,n),
    open:()=>true,
    woodland:[],
-   crosslines:[[-330,9],[-90,2.4],[-46,.42],[-37,.24],[-14.5,.21],[20,.24],[56,.7],[70,3],[110,9],[330,0]],
-   stations:[[-230,9],[-40,2],[-14,.34],[10,.22],[50,.25],[78,.3],[96,.25],[156,.4],[166,2.4],[210,9],[400,0]]
+   crosslines:[[-330,9],[-110,1.12],[-80,.34],[-54,.24],[-45,.18],[-37,.24],[-14.5,.21],[20,.24],[56,.7],[70,3],[110,9],[330,0]],
+   stations:[[-230,7],[-168,1.27],[-116,.38],[-108,.182],[-94,.424],[-83,.31],[-60,.256],[-40,.46],[-27,.275],[-14,.34],[10,.22],[50,.25],[78,.3],[96,.25],[156,.4],[166,2.4],[210,9],[400,0]]
 }
 export function raise(){useLandscape(land)}
 export const level=(x:number,n:number)=>ground(x,-n)
