@@ -46,6 +46,9 @@ export interface Edition {
    hour(clock:number):number
    // The other chapter, offered on the title page.
    beyond?:{to:string;name:string}
+   further?:{to:string;name:string}
+   // Something found on the way that has a button of its own.
+   tool?:{flag:string;label:string}
    mapX(east:number):number
    mapY(north:number):number
 }
@@ -64,6 +67,7 @@ export const berryEdition:Edition={
    chart:(canvas,run)=>drawChart(canvas,sealsOf(run)),
    hour:hourAt,
    beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
+   further:{to:'../cherry/',name:'Cherry Sky'},
    mapX,mapY
 }
 const number=['I','II','III','IV','V','VI','VII']
@@ -92,7 +96,7 @@ function skin(book:Edition){
    <div id="keybar"></div>
    <div id="portable">
      <div id="stick"><i></i></div>
-     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}
+     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}${book.tool?touch('tool',book.tool.label):''}
    </div>
    <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong></button>
    <div id="veil"></div>
@@ -127,7 +131,7 @@ export class Display{
        <h1>${this.book.title}</h1>
        <div>${button('begin',(again?'Continue':'Begin')+icon.forward,'gold')}</div>
        ${again?`<span class="saved">${j.checkpoint===this.book.last?this.book.rest:area.name}</span>`:''}
-       </section>${this.book.replay?button('replay',this.book.replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}`
+       </section>${this.book.replay?button('replay',this.book.replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}${this.book.further?button('further','Go to '+this.book.further.name+icon.forward,'beyond further'):''}`
   }
   show(where:Screen){
      const {run,book}=this,{journal}=run,area=book.location?.(run)??book.areas[run.section]
@@ -185,8 +189,14 @@ export class Display{
      }
      this.container.classList.toggle('equipped',journal.flags.has('shield'))
      this.container.classList.toggle('music',journal.flags.has('melodica'))
+     this.armed()
      if(where==='play')this.lastControls=''
      if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+  }
+  private armed(){
+     const {tool}=this.book,has=!!tool&&this.run.journal.flags.has(tool.flag)
+     this.container.classList.toggle('armed',has)
+     return has
   }
   preferences(){
     putByOp('camera',this.camera==='auto'?'Camera · Auto':'Camera · Manual')
@@ -210,6 +220,7 @@ export class Display{
        [pad?'L3':'C','Call Pip'],[pad?'X':'E','Interact'],
        [pad?'LB':'Q','Bonk / guard'],[pad?'Y':'F','Melodica']
     ]
+    if(this.armed())list.push([touch?'Fork':pad?'RT':'R / Click',this.book.tool!.label])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }
   paint(ctrl:Controller){
@@ -249,6 +260,7 @@ export class Display{
     el('needle').style.transform='rotate('+angle+'rad)'
     this.container.classList.toggle('equipped',journal.flags.has('shield'))
     this.container.classList.toggle('music',journal.flags.has('melodica'))
+    this.armed()
     const hot=run.trail.ember>0
     el('ember').hidden=!hot
     if(hot)put('ember','Ember  '+Math.ceil(run.trail.ember)+'s')
@@ -256,7 +268,8 @@ export class Display{
     if(speech){
        const shield=ctrl.device==='touch'?'the shield button':ctrl.device==='pad'?'LB':'Q'
        const music=ctrl.device==='touch'?'Tap the notes':ctrl.device==='pad'?'Press Y':'Press F'
-       put('say',run.message.replace('[shield]',shield).replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
+       const shoot=ctrl.device==='touch'?'Tap the fork':ctrl.device==='pad'?'Press RT':'Press R or click'
+       put('say',run.message.replace('[shield]',shield).replace('[shoot]',shoot).replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
     }
     el('pipline').classList.toggle('on',speech)
     const op=run.trail.prompt(run.near)

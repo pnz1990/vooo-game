@@ -1,0 +1,133 @@
+import * as T from 'three'
+import {TAU,clamp,mix,rng} from '../../src/math'
+import {fracture} from '../../src/art/rock'
+import {timber} from '../../src/art/sweep'
+import {texture,type Fields} from '../../src/render/field'
+import {material} from '../../src/render/surface'
+
+// Fallen petals, one tile. Green holds the rank of the petal on top, so a
+// drift can thin out petal by petal: only ranks below its density show.
+// The lowest ranks are painted last and never have a bite taken out.
+function litter(size=512){
+   const mask=size-1,data=new Uint8Array(size*size*4),r=rng(77003),count=1150
+   const lay=(x:number,y:number,a:number,long:number,rank:number,hue:number)=>{
+      const c=Math.cos(a),s=Math.sin(a),R=Math.ceil(long)
+      for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){
+         const u=(i*c+j*s)/long+.5,v=(j*c-i*s)/long
+         if(u<0||u>1)continue
+         const half=.37*Math.sin(Math.PI*Math.min(1,.08+u**.82*.92))**.8,notch=u>.9?(.055-Math.abs(v))*1.4:0
+         const inside=Math.min(half-Math.abs(v),(1-notch-u)*.8)*long
+         if(inside<=-.5)continue
+         const k=4*(((Math.round(x)+i)&mask)+size*((Math.round(y)+j)&mask)),cover=clamp(inside+.5)
+         const vein=.09*Math.max(0,1-Math.abs(v)*18),shade=clamp(.42+.5*u-vein+.24*v+hue*.16)
+         data[k]=mix(data[k],255*shade,cover);data[k+1]=mix(data[k+3]?data[k+1]:255*rank,255*rank,cover)
+         data[k+2]=mix(data[k+2],255*hue,cover);data[k+3]=Math.max(data[k+3],255*cover)
+      }
+   }
+   for(let i=0;i<count;i++){
+      const x=r(0,size),y=r(0,size),rank=1-i/count,hue=r()
+      if(r()<.1){
+         const a=r(0,TAU),l=r(11,14)
+         for(let k=0;k<5;k++)lay(x+Math.cos(a+k*TAU/5)*l*.52,y+Math.sin(a+k*TAU/5)*l*.52,a+k*TAU/5,l,rank,hue)
+      }else lay(x,y,r(0,TAU),r(12,20),rank,hue)
+   }
+   return texture(data,size)
+}
+
+// uv holds the way to the nearest path and in from the rim. The mask is
+// occlusion, how thick the petals lie, and where flagstones are set.
+const lawn=/*glsl*/`
+   vec2 p=P.xz+P.y*vec2(.449,.286);
+   vec4 wide=texture(randomField,p*.0193);
+   vec4 paint=texture(randomField,p*.083+vec2(.475,.21));
+   vec4 grit=texture(randomField,p*vec2(.86,.71));
+   vec3 stroke=brush(p*vec2(.187,.263)+.074*(wide.gb-.5))*detail;
+   float fall=distance(cameraPosition,P);
+   float hang=smoothstep(.0,-1.2,patchUV.y);
+   float tone=sat(.5+1.25*(wide.r-.5)+.8*(paint.r-.5)+.55*stroke.x+.2*(grit.r-.5));
+   vec3 grass=mix(vec3(.275,.318,.182),vec3(.545,.548,.262),tone);
+   grass=mix(grass,vec3(.655,.605,.325),.55*smoothstep(.47,.78,wide.b+.55*stroke.y));
+   grass=mix(grass,vec3(.335,.445,.262),.42*smoothstep(.55,.8,wide.g+.4*stroke.z));
+   // The turf thickens to a bright lip and darkens in its own shade below.
+   grass*=mix(1.,.62+.2*grit.r,hang);
+   grass+=vec3(.075,.082,.02)*smoothstep(.75,.05,patchUV.y)*(1.-hang);
+   vec3 land=grass;
+   // Flagstones, each with its own tilt, grown round by the grass.
+   float laid=0.;
+   if(A.z>.01){
+      vec4 flag=texture(plates,p*.0705+.006*(paint.gb-.5)+.0025*(grit.gb-.5));
+      laid=smoothstep(.085,.155,flag.r-.09*(grit.g-.5))*smoothstep(.28,.5,A.z+.55*(flag.b-.5)+.25*(paint.b-.5));
+      vec3 slab=mix(vec3(.525,.485,.468),vec3(.80,.742,.655),sat(.42+.8*(flag.a-.5)+.5*(paint.r-.5)+.4*stroke.x));
+      slab=mix(slab,vec3(.56,.585,.405),.6*smoothstep(.56,.74,paint.g+.25*grit.b));
+      slab+=vec3(.10,.085,.06)*smoothstep(.21,.13,flag.r);
+      float gap=smoothstep(.0,.12,flag.r)*(1.-laid);
+      land*=1.-.4*gap*smoothstep(.3,.6,A.z);
+      land=mix(land,slab,laid);
+      n=normalize(n+vec3(flag.b-.5,0.,flag.a-.5)*.2*laid*detail);
+   }
+   // Petals, sharp where the eye can tell them apart.
+   vec4 petal=texture(petals,p*.43);
+   float dens=sat(A.y+.42*(paint.b-.5)+.2*(grit.g-.5)-.28*laid)*(1.-hang);
+   float keen=smoothstep(dens+.015,dens-.03,petal.g)*smoothstep(.3,.62,petal.a);
+   float blur=smoothstep(.12,.92,dens)*.9;
+   float fallen=mix(keen,blur,smoothstep(15.,40.,fall));
+   vec3 pink=mix(vec3(.80,.475,.55),vec3(.985,.795,.79),petal.r);
+   pink=mix(pink,vec3(1.,.89,.862),.55*smoothstep(.62,.95,petal.b));
+   pink=mix(pink,mix(vec3(.90,.625,.65),vec3(.975,.775,.765),tone),smoothstep(12.,34.,fall));
+   land*=1.-.2*dens*(1.-fallen);
+   land=mix(land,pink,fallen);
+   base=dye(land)*mix(1.,.80+.22*grit.r+.22*paint.b+.2*stroke.y,detail*(1.-.55*fallen));
+   n=normalize(n+vec3(grit.g-.5,0.,grit.b-.5)*.17*detail*(1.-.5*laid)+vec3(paint.g-.5,0.,paint.b-.5)*.15*detail);
+   n=normalize(n+fallen*(1.-smoothstep(9.,22.,fall))*vec3(petal.r-.6,0.,petal.b-.5)*.24);
+   ao=A.x*mix(.8,1.,paint.r)*mix(1.,.72,hang);
+   // From below there is only the earth that the roots hold together.
+   if(!gl_FrontFacing){base=dye(mix(vec3(.30,.245,.21),vec3(.40,.38,.235),tone))*mix(.7,1.,grit.r);ao*=.7;}
+   thin=.3*hang;rim=.2;rough=.94;
+`
+export function turf(u:Fields){
+   u.plates??={value:fracture()}
+   u.petals??={value:litter()}
+   const m=material(u,lawn)
+   m.fragmentShader='uniform sampler2D plates,petals;\n'+m.fragmentShader
+   return m
+}
+
+// Tall split blocks. uv runs across each face and down it, so the light can
+// catch the chipped arrises the way a loaded brush would.
+const bluff=/*glsl*/`
+   float side=smoothstep(.4,.6,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
+   // Faces that lie flat are painted from above, or their strokes would run.
+   float level=smoothstep(.52,.74,abs(n.y));
+   vec2 q=mix(mix(vec2(P.z,P.y),vec2(P.x,P.y),side),P.xz*vec2(1.,.9),level)+A.y*vec2(13.7,5.1);
+   vec4 wide=texture(randomField,q*vec2(.034,.021));
+   vec4 paint=texture(randomField,q*vec2(.17,.074));
+   vec4 grit=texture(randomField,q*vec2(.71,.43));
+   vec3 stroke=brush(q.yx*vec2(.055,.21)+.05*wide.gb)*detail;
+   float tone=sat(.44+.95*(wide.r-.5)+.6*(paint.r-.5)+.62*stroke.x+.3*(grit.b-.5));
+   vec3 rock=mix(vec3(.335,.285,.30),vec3(.71,.605,.505),tone);
+   rock=mix(rock,vec3(.56,.522,.545),.45*smoothstep(.5,.72,wide.g+.3*stroke.y));
+   rock=mix(rock,vec3(.79,.62,.47),.24*smoothstep(.55,.75,wide.b+.3*stroke.z));
+   // Worn arrises are paler, and the foot of a block sits in shadow.
+   float arris=smoothstep(.80,.97,abs(patchUV.x)+.16*(grit.g-.5))*smoothstep(.36,.62,paint.g+.2*grit.r);
+   rock+=vec3(.115,.10,.082)*arris;
+   rock*=C;
+   float moss=A.z*smoothstep(.36,.62,paint.g*.55+grit.b*.2+.34*stroke.z+.32*(1.-patchUV.y)+.25*max(0.,n.y));
+   rock=mix(rock,mix(vec3(.302,.352,.192),vec3(.60,.615,.29),sat(tone+.2*stroke.y)),moss);
+   base=dye(rock)*mix(1.,.82+.2*grit.r+.2*paint.b+.18*stroke.y,detail);
+   ao=A.x*mix(.84,1.,wide.g);
+   n=normalize(n+(vec3(paint.g,paint.b,paint.r)-.5)*.34*detail+(vec3(grit.b,grit.g,grit.r)-.5)*.2*detail+vec3(stroke.r,.0,stroke.g)*.16);
+   rim=.2;rough=.95;
+`
+// With an axis it is the wall of a burrow, unrolled: round the axis one way
+// and along it the other.
+export function cliff(u:Fields,burrow?:{x:number;y:number}){
+   if(burrow){
+      const flat='   vec2 q=mix(mix(vec2(P.z,P.y),vec2(P.x,P.y),side),P.xz*vec2(1.,.9),level)+A.y*vec2(13.7,5.1);\n'
+      return material(u,bluff.replace(flat,`   vec2 q=vec2(P.z,atan(P.x-${burrow.x.toFixed(2)},P.y-${burrow.y.toFixed(2)})*2.3);\n`))
+   }
+   return material(u,bluff)
+}
+// Bark without the lake's green moss on every limb.
+export function bark(u:Fields,side:T.Side=T.DoubleSide){
+   return material(u,timber.replace('base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);','base=mix(base,dye(vec3(.42,.44,.19)),.5*moss*detail*sat(A.z));'),{},side)
+}

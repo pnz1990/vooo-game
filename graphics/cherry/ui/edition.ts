@@ -1,0 +1,41 @@
+import {berryLore,type Lore} from '../../berry/ui/song'
+import type {Edition,Tale} from '../../berry/ui/screen'
+import {STORY,type Line} from '../../../src/game/story'
+import {hourAt} from '../game/sky'
+import {areas} from '../game/route'
+import {inside,isleAt} from '../stage/isles'
+import {drawChart,mapX,mapY} from './chart'
+
+// The first page is a place of its own, and so is the foot of the tree.
+const lookout={name:'The Lookout',blurb:'The petal stream leaves from the edge. Lean into it, and it will carry you down to the isles.'}
+const foot={name:'The Orchard Floor',blurb:'The ground the great tree stands on. Its trunk is still shut, but the gems are not.'}
+function location(run:Tale){
+   const {x,y,z}=run.hero.p,j=run.journal
+   if(!j.completed&&j.checkpoint==='home'&&isleAt(x,-z,y)?.id==='first')return lookout
+   if(!inside(x,-z,y)&&y<58&&isleAt(x,-z,y)?.id==='heart')return foot
+   return areas[run.section]
+}
+export const cherry:Edition={
+   title:'Cherry Sky',areas,location,
+   last:'court',rest:'The dancing floor',again:'Back to the court',
+   guardian:'King Pitt',phrases:['D B G','D B A','C A F'],
+   clear:'Your Cherry Sky lanterns, treasures and progress will be cleared. The other islands are kept.',
+   ending:{stamp:'Cherry Sky · The King’s Terraces',title:'King Pitt remembers',
+      quote:'“It was only a hat. The dance was me.”',hearts:5,
+      words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
+      unsaved:'The dancing floor will keep your place for this visit.'},
+   treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
+      ['nookChest','fallChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
+   stamp:run=>['cloudBell','pondBell','highBell'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
+   chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
+   hour:hourAt,
+   beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
+   further:{to:'../berry/',name:'Berry Island'},
+   tool:{flag:'sling',label:'Slingshot'},
+   mapX,mapY
+}
+export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
+   opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',
+   second:'One, two, three. And three more!'}
+const tale=STORY[3]
+export const story={intro:tale.intro,before:tale.before! as Line[],after:tale.after!}

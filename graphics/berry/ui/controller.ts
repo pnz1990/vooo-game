@@ -6,7 +6,7 @@ const bindings:Record<string,string>={
   ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',
   Space:'jump',KeyE:'act',Enter:'next',ShiftLeft:'dash',ShiftRight:'dash',
-  KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
+  KeyR:'tool',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
   KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
   AltLeft:'soft',AltRight:'soft'
 }
@@ -19,15 +19,20 @@ export class Controller {
    jump=false
    action=false
    bonk=false
+   shoot=false
    private keys=new Set<string>()
    private pad=new Set<string>()
    private joystick={x:0,y:0,id:-1}
    private look={x:0,y:0,id:-1}
+   // How far a mouse went, and since when. A click that stays put is a shot.
+   private click={way:0,at:0}
    private pointer=new Map<number,string>()
    private stick:HTMLElement
    private ax=[0,0,0,0]
    private command:Orders=neutral()
-   constructor(readonly chase:Boom,readonly send:(name:string)=>void,readonly raw:(event:KeyboardEvent)=>boolean){
+   constructor(readonly chase:Boom,readonly send:(name:string)=>void,readonly raw:(event:KeyboardEvent)=>boolean,
+      // Does Vooo carry something for the other hand yet?
+      readonly tool:()=>boolean=()=>false){
       this.stick=document.querySelector('#stick')!
       addEventListener('keydown',e=>{
          if(e.ctrlKey||e.metaKey)return
@@ -55,7 +60,10 @@ export class Controller {
             this.joystick={id:e.pointerId,x:e.clientX,y:e.clientY}
             this.stick.style.left=e.clientX+'px';this.stick.style.top=e.clientY+'px'
             this.stick.classList.add('on')
-         }else if(this.look.id<0)this.look={id:e.pointerId,x:e.clientX,y:e.clientY}
+         }else if(this.look.id<0){
+            this.look={id:e.pointerId,x:e.clientX,y:e.clientY}
+            this.click={way:touch?99:0,at:e.timeStamp}
+         }
       })
       field.addEventListener('contextmenu',e=>e.preventDefault())
       field.addEventListener('pointermove',e=>{
@@ -64,6 +72,7 @@ export class Controller {
          if(e.pointerId===look.id){
             const speed=e.pointerType==='mouse'?.0052:3.54/Math.min(innerWidth,innerHeight)
             if(!this.chase.run.trail.prize)this.chase.rotate((e.clientX-look.x)*speed,(e.clientY-look.y)*speed)
+            this.click.way+=Math.abs(e.clientX-look.x)+Math.abs(e.clientY-look.y)
             look.x=e.clientX;look.y=e.clientY
          }
          if(e.pointerId===joystick.id){
@@ -88,7 +97,10 @@ export class Controller {
       }
       const lift=(e:PointerEvent)=>{
          this.pointer.delete(e.pointerId)
-         if(e.pointerId===this.look.id)this.look.id=-1
+         if(e.pointerId===this.look.id){
+            this.look.id=-1
+            if(this.active&&e.type==='pointerup'&&this.tool()&&this.click.way<7&&e.timeStamp-this.click.at<300)this.shoot=true
+         }
          if(e.pointerId===this.joystick.id)this.centre()
       }
       addEventListener('pointerup',lift)
@@ -110,12 +122,13 @@ export class Controller {
       this.keys.clear()
       this.pointer.clear()
       this.look.id=-1;this.centre()
-      this.jump=this.action=this.bonk=false
+      this.jump=this.action=this.bonk=this.shoot=false
    }
    press(key:string){
       if(this.active&&key==='jump')this.jump=true
       else if(this.active&&key==='guard')this.bonk=true
       else if(this.active&&key==='act')this.action=true
+      else if(key==='tool'){if(this.active&&this.tool())this.shoot=true}
       else this.send(key)
    }
    poll(){
@@ -124,7 +137,7 @@ export class Controller {
       if(input)for(const g of input)if(g?.connected){pad=g;break}
       if(!pad){if(this.device==='pad')this.ax[0]=this.ax[1]=0;this.pad.clear();this.ax[2]=this.ax[3]=0;return}
       const down=new Set<string>()
-      for(let i=0;i<padNames.length;i++)if(pad.buttons[i]?.pressed)down.add(padNames[i])
+      for(let i=0;i<padNames.length;i++)if(pad.buttons[i]?.pressed)down.add(i===7&&this.tool()?'tool':padNames[i])
       for(let i=0;i<4;i++){
          const v=threshold(pad.axes[i])
          if(v||this.device==='pad'){
@@ -161,9 +174,10 @@ export class Controller {
       o.soft=held('soft')
       o.jump=this.jump;o.hold=held('jump')
       o.interact=this.action;o.guard=held('guard');o.bonk=this.bonk
+      o.shoot=this.shoot;o.look=lens.angle
       return o
    }
    finish(o:Orders){
-      this.action=o.interact;this.jump=o.jump;this.bonk=!!o.bonk
+      this.action=o.interact;this.jump=o.jump;this.bonk=!!o.bonk;this.shoot=!!o.shoot
    }
 }

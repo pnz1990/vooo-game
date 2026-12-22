@@ -179,7 +179,7 @@ float underLeaf(vec3 p,vec3 n){
  float coverage=smoothstep(.01,.121,.5-max(abs(co.x-.5),abs(co.y-.5)));
  return mix(1.,pcf(glancingMap,co,.989/1536.),coverage*shadow);
 }
-#ifdef ASH
+#if defined(ASH)||defined(PETAL)
 const vec2 lift=vec2(.21,.047);
 #else
 const vec2 lift=vec2(.105,.016);

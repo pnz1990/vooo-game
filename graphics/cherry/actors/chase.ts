@@ -1,0 +1,315 @@
+import type {PerspectiveCamera} from 'three'
+import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
+import type {CameraMode} from '../../berry/actors/chase'
+import type {Boom} from '../../berry/game/company'
+import type {Course} from '../../berry/stage/course'
+import {leafRoad} from '../game/places'
+import {along,frame} from '../game/winds'
+import type {Run} from '../game/run'
+import {deckOf,inside,landing,lookout,paths,titleView} from '../stage/isles'
+
+// The camera of the first two islands, taught to fly: it follows the petal
+// stream like a kite on a string, turns with the leaf, and looks up when
+// there is a bell to be shot. A touch on either look control hands it back.
+const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road)]
+const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
+interface End{at:V;into:Course;from:number;way:number}
+const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({at:road.at(from),into:road,from,way})))
+const f0=frame(),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+
+export class Chase implements Boom {
+  mode:CameraMode='auto'
+  heading=1.204
+  pitch=.249
+  radius=4.51
+  distance=4.51
+  private bearing=0
+  private slope=.22
+  private rest=0
+  private aim=new V()
+  private arm=new V()
+  private anchor=new V()
+  private lastNear=0
+  private body=new V()
+  private between=new V()
+  private focus=false
+  private pan=1
+  private zoom=0
+  private sweep=0
+  private flight=0
+  private clearance=0
+  private sidestep=0
+  private bias=0
+  private jump=0
+  private landing=0
+  private cover=0
+  private defense=0
+  private upward=0
+  private roll=0
+  constructor(readonly lens:PerspectiveCamera,readonly run:Run){this.reset()}
+  reset(opening=false){
+     const h=this.run.hero
+     this.heading=wrap(Math.PI-h.yaw)
+     this.bearing=this.heading
+     this.aim.copy(h.p).y+=.941
+     this.slope=this.pitch=.261
+     this.rest=this.run.t
+     this.focus=false
+     this.pan=opening&&!still()?0:1
+     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=0
+     this.lastNear=this.clearance=this.sweep=0
+     this.distance=this.radius
+     this.render(1/60)
+  }
+  recover(){
+     this.aim.copy(this.run.hero.p).y+=.94
+     this.distance=this.radius
+     this.lastNear=-1
+     this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.flight=this.upward=this.roll=0
+     this.bearing=this.heading
+     this.pitch=Math.max(this.pitch,.2)
+     this.slope=this.pitch
+  }
+  get angle(){return this.heading}
+  // How much of the first travelling shot is still to come.
+  get opening(){return 1-this.pan}
+  rotate(yaw:number,up:number){
+     if(Math.abs(yaw)+Math.abs(up)<1e-7)return
+     this.rest=this.run.t+1.278
+     this.heading+=yaw
+     this.pitch=clamp(this.pitch+up,-.72,1.217)
+     this.focus=false
+  }
+  dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
+  point(target:V){
+     const {p}=this.run.hero
+     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+     this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),-.32,.684)
+     this.focus=true
+     this.rest=this.run.t+.86
+  }
+  steer(dt:number,forward:number,side:number){
+     const {run}=this,h=run.hero
+     if(run.spill||this.mode==='manual'||run.t<this.rest||forward<.55||Math.abs(side)>.24||h.pace<1.||h.guard||run.trail.ride)return
+     this.focus=false
+     const p=h.p,n=-p.z
+     this.pitch=damp(this.pitch,inside(p.x,n,p.y)?.17:.255,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
+     const target=this.ahead(p.x,n,p.y)
+     if(!target||target.distanceToSquared(p)<.3)return
+     const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+     // Walking back down a path is as good as walking up it.
+     const corner=1.48+.238*clamp(h.pace-3,0,4)
+     if(Math.abs(d)<1.38)this.heading+=clamp(d*4.2,-corner,corner)*dt
+  }
+  private target=new V()
+  // A little further along the path underfoot, and over its end onto the
+  // next one, which is usually a bridge.
+  private ahead(x:number,n:number,y:number){
+     const out=this.target,open=(c:Course)=>!called.has(c)||this.run.journal.flags.has(called.get(c)!)
+     let near=3.3,road:Course|undefined
+     for(const c of roads){const s=c.near(x,n);if(s.distance<near&&Math.abs(s.y-y)<2.6&&open(c)){near=s.distance;road=c}}
+     if(!road)return
+     const s=road.near(x,n),a=road.at(Math.max(0,s.station-.3)),b=road.at(Math.min(road.length,s.station+.3))
+     const way=Math.sin(this.heading)*(b.x-a.x)-Math.cos(this.heading)*(b.z-a.z)<0?-1:1
+     const at=s.station+way*3.1
+     if(at>=0&&at<=road.length)return road.at(at,0,out)
+     const end=road.at(at<0?0:road.length),left=at<0?-at:at-road.length
+     let best=4.4,next:End|undefined
+     for(const e of ends){
+        const d=e.at.distanceTo(end)
+        if(e.into===road||d>=best||!open(e.into))continue
+        // Not one that would mean a turn on the spot.
+        e.into.at(e.from+e.way*2.6,0,out)
+        if(Math.sin(this.heading)*(out.x-x)-Math.cos(this.heading)*(out.z+n)<.4)continue
+        best=d;next=e
+     }
+     if(!next)return
+     return next.into.at(clamp(next.from+next.way*Math.max(.6,left-best*.5),0,next.into.length),0,out)
+  }
+  render(dt:number){
+    const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p,{trail}=run
+    const auto=this.mode==='auto'
+    const aspect=clamp(lens.aspect,.41,2.6),portrait=smooth(1.15,.495,aspect)
+    const assist=auto?smooth(this.rest,this.rest+.38,run.t):0
+    const n=-p.z,vaulted=inside(p.x,n,p.y)
+    // ------------------------------------------------ carried by the wind
+    const ride=trail.ride,stream=ride?.vent.kind==='breeze'?ride:undefined
+    let widen=0,bank=0
+    if(ride&&!stream&&auto&&assist>0){
+       const f=clamp(ride.age/ride.span),to=ride.vent.target!
+       this.heading+=wrap(Math.atan2(to.x-ride.from.x,ride.from.z-to.z)-this.heading)*(1-Math.exp(-dt*3.1*assist))
+       this.pitch=damp(this.pitch,mix(-.06,.32,smooth(.2,.9,f)),5,dt)
+       widen=1.5*Math.sin(f*Math.PI)
+    }
+    if(stream){
+       const {way}=along(stream.vent,Math.min(1,stream.f+.012),f0)
+       const incline=Math.asin(clamp(way.y,-1,1)),near=smooth(0,.05,stream.f)*smooth(1,.94,stream.f)
+       if(auto&&assist>0){
+          this.heading+=wrap(Math.atan2(way.x,-way.z)-this.heading)*(1-Math.exp(-dt*3.4*assist))
+          this.pitch=damp(this.pitch,clamp(.2-incline*.8,-.12,.66),3.4*assist,dt)
+       }
+       widen=2.1*near
+       if(!still())bank=clamp(-stream.vx*.016,-.09,.09)*near
+    }
+    this.flight=damp(this.flight,stream?smooth(0,.06,stream.f)*smooth(1,.95,stream.f):0,3.6,dt)
+    this.roll=damp(this.roll,bank,4.4,dt)
+    this.sweep=damp(this.sweep,widen,4.2,dt)
+    if(trail.sailing&&auto&&assist>0){
+       const s=clamp(trail.leafAt+trail.leafWay*4.4,0,leafRoad.length),q=leafRoad.at(s,0,this.target)
+       if(q.distanceToSquared(p)>1.4)this.heading+=clamp(wrap(Math.atan2(q.x-p.x,p.z-q.z)-this.heading)*1.7,-1.1,1.1)*dt*assist
+       this.pitch=damp(this.pitch,.2,1.4*assist,dt)
+    }
+    // Turn to what the slingshot has found, up in the air.
+    const mark=trail.aim?.bell?trail.aim:undefined
+    let raise=0,rise=0
+    if(mark&&auto){
+       rise=Math.atan2(mark.at.y-p.y-1.1,Math.max(3,Math.hypot(mark.at.x-p.x,mark.at.z-p.z)))
+       raise=smooth(.1,.55,trail.aimAge)*smooth(.1,.3,rise)
+    }
+    this.upward=damp(this.upward,raise,3.6,dt)
+    const follow=1-Math.exp(-dt*(this.focus?9.3:stream?9:21.6))
+    this.bearing+=wrap(this.heading-this.bearing)*follow
+    const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
+    const behind=!auto||!h.grounded?p.y:run.floor.land(backX,backZ,p.y+2.89)
+    // Nothing but sky behind him: sink a little, and show more of it.
+    const slope=auto&&h.grounded&&!vaulted?clamp((behind-p.y)*.103,-.075,.22):0
+    const d=clamp(h.pace/5.4)
+    const following=assist*Number(!ride&&!this.focus)
+    const airborne=following>0&&!h.grounded&&!h.stun
+    this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
+    this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
+    // Look ahead to where the next step or leap comes down, and over the
+    // edge of an isle before he does.
+    let pitchAhead=0
+    if(following>0&&h.pace>1.3&&!vaulted){
+       const lead=clamp((2.13+d*1.147)/h.pace,.267,.63)
+       const y=run.floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
+       pitchAhead=following*clamp((p.y-y)*.101,-.13,.2)
+       if(airborne)pitchAhead=Math.max(pitchAhead,.065+.15*smooth(3.1,-3.1,h.v.y))
+    }
+    this.landing=damp(this.landing,pitchAhead,5.781,dt)
+    const downhill=slope
+    const surface=downhill<=0&&this.landing<0?Math.min(this.landing,downhill):Math.max(this.landing,downhill)
+    let nearby=0
+    if(following>0){
+       const a=Math.sin(this.bearing),b=Math.cos(this.bearing)
+       for(const foe of run.enemies){
+          if(foe.hit>.19||Math.abs(foe.p.y-p.y)>1.33)continue
+          const x=foe.p.x-p.x,z=foe.p.z-p.z
+          if(x*x+z*z>10.89)continue
+          const front=a*x-b*z
+          if(front<-.1)continue
+          nearby=Math.max(nearby,smooth(3.22,1.31,front)*smooth(1.48,.27,Math.abs(b*x+a*z)))
+       }
+    }
+    this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
+    const combat=mix(this.pitch+surface,Math.max(this.pitch+surface,vaulted?.5:.72),this.defense)
+    const pitchTarget=mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward)
+    this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
+    const yaw=this.bearing+.364*this.defense
+    this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace)*Number(!ride):0,4,dt)
+    let si=Math.sin(yaw),co=Math.cos(yaw)
+    const rad=this.radius+this.zoom*.38+this.sweep+.639*this.jump-.6*this.cover+.5*this.upward
+    const lateral=(co*h.v.x+si*h.v.z)*.179
+    this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following*(1-.66*this.cover),6.98,dt)
+    const lift=clamp(h.v.y*.036,-.35,.36)*(1-this.flight)
+    // Pace is tiny in the stream, because the feet are at rest there.
+    const lead=(.157+(.61*d*following+.213*this.jump)*(1-.32*portrait)+.343*this.defense)*(1-this.flight)+.9*this.flight
+    anchor.copy(p)
+    anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
+    anchor.y+=.89+lift-.079*this.cover+.42*this.flight
+    if(run.spill)anchor.y=mix(anchor.y,run.spill.at.y+.526,smooth(0,.24,run.spill.age))
+    const carried=stream?34:16.1
+    aim.x=damp(aim.x,anchor.x,carried,dt)
+    aim.y=damp(aim.y,anchor.y,stream?30:h.grounded?12.71:7.94,dt)
+    aim.z=damp(aim.z,anchor.z,carried,dt)
+    if(!stream)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57)
+    if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
+    // With a wall right in front of the hero the look-ahead could put the
+    // pivot on the far side. Start from the chest in that case.
+    const core=this.body.copy(p)
+    core.y+=.904
+    const leadVector=this.between.subVectors(aim,core)
+    const span=leadVector.length()
+    if(span>.115&&run.floor.rock&&!stream){
+       leadVector.normalize()
+       const edge=run.floor.rock.hit(core,leadVector,span+.152)
+       if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
+    }
+    const probe=(pitch:number,offset=0)=>{
+       si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
+       arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
+       return stream?rad:run.floor.cameraDistance(aim,arm)
+    }
+    // Raise the boom over a low ledge before shortening it into Vooo.
+    const raw=probe(this.slope)
+    let liftBy=0
+    let orbit=0,best=raw
+    if(raw<rad-.074&&this.slope<.948&&(auto||raw<1.14)){
+       for(const more of [.138,.279,.47,.657]){
+          if(this.slope+more>1.24||(!auto&&more>.28))break
+          const reach=probe(this.slope+more)
+          if(reach>best+.091){best=reach;liftBy=more}
+          if(reach>rad-.061)break
+       }
+    }
+    if(following>.1&&best<2.18&&rad>2.89){
+       const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
+       for(const angle of [.233,-.233,.479,-.479]){
+          const side=angle*sign
+          const available=probe(this.slope+liftBy,side)
+          if(available>best+.24+(side*this.sidestep<0?.36:0)){
+             best=available
+             orbit=side
+          }
+          if(best>rad-.085)break
+       }
+    }
+    this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
+    this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
+    if(raw<1.14&&liftBy>.01)this.clearance=liftBy
+    const pitch=Math.min(1.237,this.slope+this.clearance)
+    const cap=this.clearance<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
+    if(cap<rad-.041)this.lastNear=run.t
+    const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
+    this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
+    lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
+    const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:0
+    let field=clamp(49+this.jump*1.86+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    lens.rotation.set(-pitch,-yaw-this.sidestep,this.roll,'YXZ')
+    if(run.spill){
+       // From above: Vooo sinks into a cloud, and the cloud sea lies below.
+       const drop=run.spill,depth=1.02
+       const look=this.body.copy(drop.at)
+       look.y+=.5
+       const reach=4.6+.9*smooth(0,.8,drop.age)+.8*portrait
+       let clearance=0
+       for(let tilt=depth;tilt<=1.54;tilt+=.092){
+          arm.set(-si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(reach)
+          clearance=run.floor.cameraDistance(look,arm)
+          if(clearance>=reach-.112)break
+       }
+       lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
+       lens.lookAt(look)
+       field=50+12*portrait
+    }
+    if(this.pan<1){
+       this.pan=Math.min(1,this.pan+dt*(.4+.184*h.pace))
+       const a=smooth(0,1,this.pan)
+       // Open on the whole tree, then settle behind Vooo, orbiting the
+       // moving shoulder from the very first step.
+       const dx=lookout.x-landing.x,dz=lookout.z-landing.z
+       const entry=Math.atan2(-dx,dz),arc=entry+wrap(yaw+this.sidestep-entry)*a
+       const reach=mix(Math.hypot(dx,dz),this.distance*Math.cos(pitch),a)
+       const height=mix(lookout.y-landing.y-.941,Math.sin(pitch)*this.distance,a)
+       arm.set(-Math.sin(arc)*reach,height,Math.cos(arc)*reach)
+       const r=arm.length(),limit=run.floor.cameraDistance(aim,arm)
+       lens.position.copy(aim).addScaledVector(arm,mix(1,Math.min(1,limit/r),smooth(0,.54,a)))
+       const view=titleView(lens.aspect)
+       lens.rotation.set(mix(-view.pitch,-pitch,a),-arc+(entry-view.yaw)*(1-a),0,'YXZ')
+       field=mix(view.fov,field,a)
+    }
+    if(Math.abs(lens.fov-field)>.001){lens.fov=field;lens.updateProjectionMatrix()}
+    lens.updateMatrixWorld()
+  }
+}

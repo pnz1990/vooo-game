@@ -6,9 +6,10 @@
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5191",
-    "build": "tsc --noEmit && vite build && vite build --config vite.berry.ts && vite build --config vite.volcano.ts",
+    "build": "tsc --noEmit && vite build && vite build --config vite.berry.ts && vite build --config vite.volcano.ts && vite build --config vite.cherry.ts",
     "island": "vite --config vite.berry.ts",
     "volcano": "vite --config vite.volcano.ts",
+    "cherry": "vite --config vite.cherry.ts",
     "play": "vite preview --config vite.berry.ts",
     "preview": "vite preview --port 4191",
     "test": "vitest run",

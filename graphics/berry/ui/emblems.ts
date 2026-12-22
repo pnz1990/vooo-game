@@ -13,6 +13,7 @@ export const glyph={
   dash:ink('<path d="M7 8L15 16L7 24M17 8L25 16L17 24" stroke-width="2.9"/>'),
   pip:ink('<path d="M9 15C1 16 -2 3 6 7L11 12M23 15C31 16 34 3 26 7L21 12M16 9Q16 2 23 2Q22 6 17 6"/><ellipse cx="16" cy="19" rx="8" ry="9"/><path d="M13 17V18M19 17V18M14 22Q16 24 18 22"/>'),
   guard:ink('<path d="M16 3L27 8Q28 22 16 29Q4 22 5 8ZM16 4V28M10 12H22"/>'),
+  tool:ink('<path d="M16 30V19M16 19Q7 17 7 6M16 19Q25 17 25 6" stroke-width="3.2"/><path d="M7 6Q16 13 25 6" stroke-width="1.6"/><circle cx="16" cy="8" r="3" fill="currentColor" stroke="none"/>'),
   music:ink('<path d="M12 23V9L26 5V19M12 13L25 9"/><g fill="currentColor"><ellipse cx="8" cy="24" rx="4" ry="3"/><ellipse cx="22" cy="20" rx="4" ry="3"/></g>'),
   arrow:ink('<path d="M16 2L25 27L16 21L7 27Z" fill="currentColor" stroke="#ffe693" stroke-width="1.5"/><path d="M16 4V20L9 24Z" stroke="none" fill="white"/>',21)
 }

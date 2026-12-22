@@ -1,0 +1,344 @@
+import {V,clamp,mix} from '../../src/math'
+import type {Cue} from '../../berry/game/run'
+import type {Fall} from '../../berry/game/company'
+import {Player,type Orders as Base} from '../../berry/game/player'
+import type {Course} from '../../berry/stage/course'
+import type {Sfx} from '../../../src/audio/audio'
+import {deckOf,inside,isleAt,landing,mouth,paths,terrace} from '../stage/isles'
+import {Bomb} from './bombs'
+import type {Floor} from './floor'
+import {Journal,available,released} from './journal'
+import {leafRoad,place,start,type Directory,type Place} from './places'
+import {Trail} from './trail'
+
+export {available}
+export const tick=1/120
+export interface Orders extends Base{shoot?:boolean;look?:number}
+export interface Aim{at:V;hint:string}
+export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+// The host of the last terrace joins the cast with the last checkpoint.
+const nobody={battling:false,inside:false,hp:3}
+
+export class Run{
+   readonly hero:Player
+   readonly enemies:Bomb[]
+   readonly trail:Trail
+   readonly jan=nobody
+   readonly sounds:Cue[]=[]
+   t=0
+   dirty=false
+   coins=0
+   seeds=0
+   combo=0
+   falls=0
+   jumps=0
+   kills=0
+   shotsFired=0
+   section=0
+   private wedged=0
+   message=''
+   sayFor=0
+   hintId=''
+   chapter=0
+   checkpointTime=-9
+   showEnd=false
+   down=0
+   spill?:Fall
+   near?:Place
+   private wound=-9
+   private footsteps=0
+   private lastStep=-1
+   private reach=0
+   private notes=0
+   private sights=new Set<string>()
+   constructor(readonly floor:Floor,readonly journal=new Journal(),readonly limit=released){
+      const {book}=floor
+      floor.done=id=>journal.flags.has(id)
+      this.hero=new Player(floor,kind=>{
+         if(kind==='jump'||kind==='doubleJump')this.jumps++
+         if(kind==='land'){this.combo=0;this.lastStep=this.t}
+         this.cue(kind,this.hero.p)
+      })
+      this.enemies=book.foes.map((f,i)=>new Bomb(f,i))
+      for(const item of book.items){
+         if(!journal.inventory.has(item.id))continue
+         if(item.kind==='gem')this.coins++
+         if(item.kind==='star')this.seeds++
+      }
+      this.trail=new Trail(this)
+      this.resume()
+   }
+   get book():Directory{return this.floor.book}
+   cue(kind:Sfx,at:V,tone?:number,phrase?:number){this.sounds.push({kind,at:at.clone(),tone,phrase})}
+   speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
+   resume(){
+      const {hero,journal,book}=this
+      this.trail.reset()
+      this.showEnd=false
+      this.spill=undefined
+      this.near=undefined
+      this.wound=-9
+      this.reach=this.down=this.combo=0
+      for(const e of this.enemies)e.calm()
+      const o=book.named.get(journal.checkpoint)
+      if(o){
+         // Beside the lamp and facing on, clear of the post itself.
+         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0]}
+         const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
+         const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
+         at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
+         hero.set(at,Math.PI-heading)
+         this.section=Math.min(o.stop?o.area:o.area+1,this.limit-1)
+      }else{
+         hero.set(start(),Math.PI+.42)
+         this.section=0
+      }
+      hero.immune=1.6
+   }
+   reset(){
+      this.resume()
+      this.cue('respawn',this.hero.p)
+      this.speak(this.journal.checkpoint==='home'?'Back at the lookout.':'The lantern kept your place.',2.2)
+   }
+   hurt(source:V,fall=false){
+      const h=this.hero
+      if((!fall&&h.immune>0)||this.down>0||this.spill)return
+      if(!fall||this.t-this.wound>1.05)this.journal.hearts--
+      this.wound=fall?-9:this.t
+      this.dirty=true
+      this.combo=0
+      if(fall){
+         // A small cloud is always on its way to whoever falls.
+         const at=h.p.clone();at.y-=.2
+         this.spill={at,back:h.safe.clone(),age:0,water:false,cloud:true,speed:clamp(-h.v.y/12,.57,1.26)}
+         this.trail.reset()
+         this.reach=this.sayFor=this.chapter=0
+         this.near=undefined
+         this.cue('splash',at)
+         h.v.setScalar(0);h.push.setScalar(0)
+         h.guard=false;h.pace=h.spin=0
+      }else{
+         this.cue('hurt',h.p)
+         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(5.6)
+         h.v.set(0,3.063,0);h.stun=.163
+         h.grounded=false;h.launch='hurt';h.liftAge=0
+      }
+      if(!this.journal.hearts){this.down=1.41;this.cue('death',h.p)}
+      h.immune=1.874
+   }
+   private revive(){
+      this.journal.hearts=this.journal.maxHearts
+      this.reset();this.dirty=true
+   }
+   private rescue(spill:Fall,dt:number){
+      spill.age+=dt
+      if(this.down>0)this.down-=dt
+      if(!this.journal.hearts){
+         if(this.down>0)return
+         this.falls++
+         this.revive()
+         return
+      }
+      if(spill.age<.96)return
+      this.spill=undefined
+      this.falls++
+      this.hero.set(spill.back,this.hero.yaw)
+      this.hero.immune=1.874
+      this.cue('respawn',this.hero.p)
+   }
+   private pick(){
+      const h=this.hero.p,riding=!!this.trail.ride
+      for(const {kind,id,at,area} of this.book.items){
+         const wide=riding?1.5:1.31
+         if(area>=this.limit||Math.abs(at.z-h.z)>wide||Math.abs(at.x-h.x)>wide||this.journal.inventory.has(id))continue
+         if(range(h,at)>(riding?1.25:kind==='gem'?.739:.809)||h.y>at.y+(riding?.9:.28)||h.y+1.57<at.y-(riding?.5:0))continue
+         this.journal.inventory.add(id)
+         this.dirty=true
+         if(kind==='gem'){
+            this.coins++
+            // Every gem is the next note of the Blossom Waltz.
+            this.cue('coin',at,[74,71,67,74,71,69,72,69,65,67][this.notes++%10])
+         }else if(kind==='heart'){
+            const refill=this.journal.hearts<this.journal.maxHearts
+            this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
+            this.cue('heart',at)
+            this.speak(refill?'One heart back!':'Every heart is full!',2.3)
+         }else{
+            this.seeds++
+            this.cue('itemGet',at)
+            this.speak('A Star Seed! We’ve found '+this.seeds+' of 3.')
+         }
+      }
+   }
+   private threats(dt:number,input:Orders){
+      const h=this.hero
+      for(const e of this.enemies){
+         if(range(h.p,e.p)>46)continue
+         e.step(this,dt)
+         if(e.hit>=0||e.mood==='tossed')continue
+         const y=e.p.y+e.lift,dist=range(h.p,e.p),rise=h.p.y-y
+         const front=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
+         if(dist<1.3&&h.striking&&Math.abs(rise)<.86&&front>=.22*dist){
+            e.toss(h.p)
+            this.cue('block',e.p)
+            continue
+         }
+         if(dist>.82||rise>1.05||rise< -1.2)continue
+         if(h.v.y<=0&&!h.grounded&&h.last.y>y+.26&&rise<=.74&&dist<.8){
+            e.bop()
+            this.kills++;this.combo++
+            h.leap('stomp',input.hold?9.31:7.68)
+            h.immune=Math.max(h.immune,.26)
+            this.cue('stomp',e.p)
+            if(this.combo>1)this.cue('combo',h.p)
+         }else if(dist<.57&&rise<.56&&rise>-1){
+            if(h.guard&&front>=.1*dist){
+               e.toss(h.p);this.cue('block',h.p)
+               h.push.copy(h.p).sub(e.p).setY(0).normalize().multiplyScalar(3.2)
+            }else if(!h.immune)e.burst(this)
+         }
+      }
+   }
+   remember(solo=false){
+      const j=this.journal
+      if(solo&&!j.flags.has('solo')){j.flags.add('solo');this.dirty=true}
+   }
+   mark(o:Place){
+      const {journal:j}=this
+      if(j.completed!==o.area)return
+      if(o.stop){
+         const saved=this.book.named.get(j.checkpoint)
+         if((saved?.stop??0)>=o.stop||this.trail.ride)return
+         j.checkpoint=o.id;j.hearts=j.maxHearts
+         this.trail.unlock(o)
+         this.checkpointTime=this.t
+         this.cue('checkpoint',o.at)
+         this.speak(o.text,3.18)
+         return
+      }
+      j.checkpoint=o.id
+      j.completed=o.area+1
+      j.hearts=j.maxHearts
+      this.checkpointTime=this.t
+      this.section=Math.min(j.completed,this.limit-1)
+      this.cue('checkpoint',o.at)
+      this.dirty=true
+      if(j.completed>=this.limit&&this.limit<available)this.speak('The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.',6)
+      else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
+   }
+   // Rocks can close on him like a chimney. If he tries for a second and
+   // cannot move at all, put him back on the last ground that held him.
+   private unwedge(input:Orders,dt:number){
+      const h=this.hero,tries=input.jump||Math.hypot(input.east,input.north)>.3
+      if(this.trail.ride||h.p.distanceToSquared(h.last)>1e-7||(this.floor.contact?.penetration(h.p)??0)<.003)this.wedged=0
+      else if(tries)this.wedged+=dt
+      if(this.wedged<1)return
+      this.wedged=0
+      h.set(h.safe.clone(),h.yaw)
+      this.cue('respawn',h.p)
+   }
+   private visit(){
+      const h=this.hero
+      let nearby:Place|undefined,best=Infinity
+      for(const o of this.book.places){
+         const distance=range(h.p,o.at),dy=h.p.y-o.at.y
+         if(o.area>=this.limit||distance>9||Math.abs(dy)>7)continue
+         this.trail.pass(o,distance,dy)
+         if(distance>5.3||Math.abs(dy)>2.9)continue
+         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded)this.mark(o)
+         if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
+            this.sights.add(o.id)
+            this.speak(o.text,4.7,o.id)
+         }
+         if(distance<(o.asks?1.25:1.97)&&distance<best&&Math.abs(dy)<1.15&&this.trail.prompt(o)){nearby=o;best=distance}
+      }
+      this.near=nearby
+   }
+   step(input:Orders,dt=tick){
+      this.t+=dt
+      this.journal.clock+=dt
+      if(this.showEnd)return
+      this.sayFor=Math.max(0,this.sayFor-dt)
+      this.chapter=Math.max(0,this.chapter-dt)
+      const h=this.hero
+      if(this.spill){this.rescue(this.spill,dt);return}
+      if(this.down>0){
+         this.down-=dt
+         if(this.down<=0)this.revive()
+         return
+      }
+      this.trail.stepOrders(dt,input)
+      this.unwedge(input,dt)
+      this.footsteps+=h.grounded?h.stride:0
+      if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
+         this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
+      }
+      if(!this.trail.ride){
+         if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return}
+         // Never send anyone back to a brink, a cloud or a leaf.
+         if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
+      }
+      this.threats(dt,input)
+      this.pick()
+      const shown=input.interact?this.near:undefined
+      this.reach=input.interact?.163:Math.max(0,this.reach-dt)
+      this.visit()
+      const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
+      if(target&&this.reach&&(input.interact||target.kind==='chest')){
+         this.trail.interact(target)
+         this.reach=0
+         if(!this.trail.prompt(target))this.near=undefined
+      }
+   }
+   // The isle or crossing underfoot, or the last one that was.
+   where='first'
+   private locate(){
+      const {x,y,z}=this.hero.p,n=-z
+      if(inside(x,n,y))this.where='gate'
+      else if(Math.abs(x-terrace.x)<terrace.w+1&&Math.abs(n-terrace.n)<terrace.d+1&&Math.abs(y-terrace.y)<2)this.where='terrace'
+      else{
+         for(const [id,d] of deckOf)if(id!=='deckStair'){const s=d.road.near(x,n);if(s.distance<d.half+.4&&Math.abs(s.y-y)<2.6&&s.station>1&&s.station<d.road.length-1)return this.where=id}
+         const s=isleAt(x,n,y)
+         if(s&&y<s.y+9)this.where=s.id
+      }
+      return this.where
+   }
+   objective():Aim{
+      const j=this.journal,p=this.hero.p,n=-p.z
+      const aim=(id:string,hint:string)=>({at:this.book.get(id).at,hint}),has=(id:string)=>j.flags.has(id)
+      const on=(c:Course,hint:string,ahead=5,back=false)=>{
+         const s=c.near(p.x,n).station
+         return {at:c.at(clamp(s+(back?-ahead:ahead),0,c.length)),hint}
+      }
+      const deck=(id:string,hint:string,back=false)=>on(deckOf.get(id)!.road,hint,5,back)
+      if(j.completed>=this.limit&&this.limit<available)return {at:this.book.get('curtain').at,hint:'The Root Hollows open soon'}
+      const at=this.locate(),bells=has('pondBell')&&has('highBell')
+      if(at==='gate')return aim('light1','Light the lantern')
+      if(at==='terrace'&&bells)return {at:place(mouth.x,mouth.n+2,mouth.y),hint:'Through the Orchard Gate'}
+      if(at==='first')return aim('breeze','Step into the petal stream')
+      if(at==='lamp')return p.x< -51?on(paths.lamp,'Cross the rope bridge'):deck('lampBridge','Cross the rope bridge')
+      if(at==='lampBridge')return deck('lampBridge','Cross the rope bridge')
+      const gate='Look at the Orchard Gate'
+      if(!has('sling')){
+         if(!has('sawGate')){
+            if(at==='root')return range(p,paths.ascent.at(99))<3?deck('rootBridge',gate):on(paths.ascent,gate)
+            if(at==='rootBridge')return deck('rootBridge',gate)
+         }
+         if(at==='terrace'||at==='rootBridge')return deck('rootBridge','Find something that reaches the bells',true)
+         if(at==='root'||at==='meadowSteps')return deck('meadowSteps','Down the steps to the meadow')
+         if(at==='meadow'&&p.x<11)return on(paths.meadow,'East across the meadow')
+         if(at==='meadow'||at==='plankBridge')return deck('plankBridge','Cross the plank bridge')
+         if(at==='slab')return p.x<33?on(paths.slab,'Hop up the floating stones'):{at:this.book.slabs.find(s=>s.id==='floe0')!.home,hint:'Hop up the floating stones'}
+         return aim('sling','Open the chest by the windmill')
+      }
+      if(!has('cloudBell'))return aim('cloudBell','Shoot the silver bell')
+      if(at==='mill'||at==='cloudWay')return deck('cloudWay','Cross the clouds to the pond')
+      if(!has('pondBell'))return aim('pondBell','Shoot the bell over the pond')
+      if(!has('highBell'))return at==='perch'?aim('highBell','Shoot the bell under the rock'):aim('mushroom','Bounce up to the ledge')
+      if(at==='perch')return {at:this.book.get('pondLight').at,hint:'Hop back down to the pond'}
+      if(at==='pond'){const l=leafRoad.at(0);return {at:range(p,l)<4?leafRoad.at(4):l,hint:'Ride the leaf to the gate'}}
+      if(['root','rootBridge'].includes(at))return deck('rootBridge','To the Orchard Gate')
+      return {at:leafRoad.at(this.trail.leafAt+3),hint:'To the Orchard Gate'}
+   }
+   get home(){return landing}
+}

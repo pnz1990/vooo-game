@@ -42,6 +42,8 @@ function glints(u:Fields){
 }
 
 export const showTime=2.72
+// Something a later chapter hides in its chests, and how it is held up.
+export interface Find{node:T.Object3D;wide:number;level:number}
 const near=new V(),ray=new V(),from=new V(),at=new V(),left=new V(),right=new V(),item=new V()
 const spin=new T.Object3D(),q=new T.Quaternion()
 
@@ -60,7 +62,7 @@ export class Discovery {
    private eye=new V()
    private yaw=0
    private reduced=false
-   constructor(readonly g:Studio,readonly run:Company){
+   constructor(readonly g:Studio,readonly run:Company,readonly finds:Record<string,Find>={}){
       const u=g.u
       this.acorn=shield(u)
       this.reeds=melodica(u)
@@ -69,6 +71,7 @@ export class Discovery {
       this.glitter=glints(u)
       this.root.name='The treasure in Vooo’s hands'
       this.root.add(this.acorn,this.reeds,this.loot,this.life)
+      for(const f of Object.values(finds))this.root.add(f.node)
       g.scene.add(this.root,this.glitter)
       this.root.visible=this.glitter.visible=false
    }
@@ -88,6 +91,7 @@ export class Discovery {
       this.reeds.visible=chest.id==='melodica'
       this.reeds.scale.setScalar(1.27)
       this.life.visible=chest.id==='rest'
+      for(const [id,f] of Object.entries(this.finds))f.node.visible=chest.id===id
       this.loot.visible=run.trail.gold(chest)>0
       // Prefer the player's side of the chest, but test both shoulders
       // before committing to a dolly. This also works against a cave wall.
@@ -151,8 +155,9 @@ export class Discovery {
       rig.chest.rotation.set(-.079*lift,.097*sides,.013)
       rig.head.rotation.set(.168*bend+.273*lift-.073*turn+.022*Math.sin(time*3.17),
          -.176*sides,-.071*turn+.027*Math.sin(time*2.333))
-      const wide=this.reeds.visible?.243:this.life.visible?.136:this.acorn.visible?.236:.174
-      const level=this.acorn.visible?.659:this.reeds.visible?.866:.776
+      const find=this.finds[chest.id]
+      const wide=find?find.wide:this.reeds.visible?.243:this.life.visible?.136:this.acorn.visible?.236:.174
+      const level=find?find.level:this.acorn.visible?.659:this.reeds.visible?.866:.776
       const height=level+.011*Math.sin(3.03*time)+lift-.304*bend
       for(const arm of rig.limbs){
          const {sign,hip,knee,ankle}=arm

@@ -12,7 +12,7 @@ export interface Orders {
   hold:boolean
   interact:boolean
   guard:boolean
-  bonk?:boolean
+  bonk?:boolean;shoot?:boolean;look?:number
 }
 export const neutral=():Orders=>({east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false})
 export type Leap='jump'|'doubleJump'|'boing'|'stomp'|'spring'|'hurt'|'land'

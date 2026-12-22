@@ -7,7 +7,8 @@ import type {Journal} from './journal'
 // What the cast, the lens and the page need to know about an adventure.
 // Each chapter has its own geography, puzzles and guardian behind this.
 export interface Mark {id:string;at:V;text:string}
-export interface Fall {at:V;back:V;water:boolean;age:number;speed:number}
+// Over a sea of clouds, a fall ends in one of them.
+export interface Fall {at:V;back:V;water:boolean;age:number;speed:number;cloud?:boolean}
 export interface Bearer {
    journal:Pick<Journal,'flags'>
    trail:{ember:number}

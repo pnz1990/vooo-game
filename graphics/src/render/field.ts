@@ -95,11 +95,29 @@ float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
 float sunward(vec3 dir){return length(dir-sun);}
 vec3 lightColour(){
+ #ifdef PETAL
+ return mix(vec3(.235,.27,.56),mix(vec3(1.27,1.10,.855),vec3(1.72,.99,.54),gold),day)*sunlight;
+ #endif
  return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.78,1.029,.41),gold),day)*sunlight*(1.-.61*wetness);
 }
-vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);}
+vec3 ambientSky(){
+ #ifdef PETAL
+ return mix(vec3(.082,.088,.205),mix(vec3(.63,.615,.80),vec3(.60,.50,.75),gold),day);
+ #endif
+ return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);
+}
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
+ #ifdef PETAL
+ // Cream towards the sun, rose and lavender away from it, and a little
+ // deeper where the eye looks down into the clouds.
+ float near=1.-smoothstep(.34,1.47,a);
+ vec3 dawnVeil=mix(vec3(.868,.79,.85),vec3(.992,.905,.778),near);
+ vec3 duskVeil=mix(vec3(.61,.475,.665),vec3(1.09,.688,.43),near);
+ vec3 dimVeil=mix(vec3(.148,.152,.318),vec3(.268,.272,.462),1.-smoothstep(.3,1.5,length(dir+sun)));
+ vec3 hue=mix(dimVeil,mix(dawnVeil,duskVeil,gold),day);
+ return dye(hue*mix(vec3(1.),vec3(.955,.878,.93),smoothstep(-.02,-.42,dir.y)));
+ #endif
  #ifdef ASH
  vec3 mist=mix(vec3(.706,.78,.906),vec3(.883,.566,.64),gold);
  vec3 light=mix(vec3(.998,.90,.716),vec3(1.066,.734,.426),gold);
@@ -164,6 +182,24 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    return lit;
 }
 #endif
+// The isles float in open air. Clouds below throw a rose light up at what
+// faces down, and every lantern is baked into one coarse volume that all
+// paints read, so a hundred of them cost a single lookup.
+#ifdef PETAL
+uniform highp sampler3D lampVolume;
+uniform vec3 lampMin,lampSpan;
+vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   float under=sat(.42-.58*normal.y);
+   vec3 cloudGlow=mix(vec3(.035,.036,.085),mix(vec3(.335,.262,.292),vec3(.43,.232,.236),gold),day);
+   lit+=pigment*cloudGlow*under;
+   vec3 cell=(pos+normal*.7-lampMin)/lampSpan;
+   if(all(greaterThan(cell,vec3(0.)))&&all(lessThan(cell,vec3(1.)))){
+      vec3 lamp=texture(lampVolume,cell).rgb;
+      lit+=(pigment+vec3(.012))*lamp*lamp*7.5*mix(1.,.3,day);
+   }
+   return lit;
+}
+#endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef WOOD_WINDOWS
  if(inWood>.001&&pos.y<28.&&pos.x>69.&&pos.x<112.&&pos.z< -74.&&pos.z> -118.){
@@ -194,6 +230,9 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef ASH
  sunlit=underglow(sunlit,pigment,normal,pos);
  #endif
+ #ifdef PETAL
+ sunlit=petalLight(sunlit,pigment,normal,pos);
+ #endif
  return sunlit;
 }
 vec3 air(vec3 radiance, vec3 P){
@@ -223,6 +262,16 @@ vec3 air(vec3 radiance, vec3 P){
  float heightFog=(1.-smoothstep(.8,20.,P.y))*smoothstep(16.,119.,path);
  fill=mix(fill,steam,.71*heightFog);
  fill+=vec3(.48,.173,.042)*nearSun*gold*exp(-path*.0032);
+ vec3 result=mix(radiance,fill,scatter);
+ #elif defined(PETAL)
+ // A painter's distance. What is near and in the middle keeps its colour,
+ // and what lies behind it is laid in with one pale wash.
+ float path=max(0.,distanceToEye-5.);
+ float far=path/258.;
+ float low=smoothstep(37.,11.,P.y);
+ float scatter=1.-exp(-haze*(sq(sq(far))*far+path*(.00026+.0005*nearSun+.0021*low)));
+ vec3 fill=horizonTint(dir);
+ fill+=day*vec3(.21,.115,.04)*nearSun*(1.+gold);
  vec3 result=mix(radiance,fill,scatter);
  #else
  float height=max(0.,.5*(P.y+cameraPosition.y)-10.);

@@ -22,7 +22,8 @@ export const volcano:Edition={
    stamp:run=>['sunBell','duskBell','lowDrum'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
-   beyond:{to:'../berry/',name:'Berry Island'},
+   beyond:{to:'../cherry/',name:'Cherry Sky'},
+   further:{to:'../berry/',name:'Berry Island'},
    mapX,mapY
 }
 export const lore:Lore={...berryLore,level:2,island:'Strawblaze Volcano',gate:'The Crater · Song gate',
