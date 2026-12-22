@@ -80,7 +80,7 @@ function leaflet(b:Draft,r:Dice,base:V,theta:number,len:number,high:number){
    }
    b.join(start,2,10)
 }
-function bush(seed:number,fruit:boolean){
+export function bush(seed:number,fruit:boolean){
    const b=new Draft(),r=rng(seed)
    const turn=r(0,TAU)
    for(let i=0;i<6;i++){
@@ -112,7 +112,7 @@ function bush(seed:number,fruit:boolean){
    return b.geometry()
 }
 
-function cropPaint(u:Fields){
+export function cropPaint(u:Fields){
    const m=material(u,`
       if(followTarget.w>0.&&isMirror==0.&&distance(cameraPosition,P)<1.19)discard;
       float fruit=step(.96,A.z);

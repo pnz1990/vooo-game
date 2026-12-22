@@ -5,6 +5,7 @@ import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {lava,roomAt,skin,covered} from '../stage/mountain'
 import {W,H,cell,span,plot,survey} from '../stage/survey'
+import {spillways,spillwayLight} from '../stage/spillways'
 import {lamps} from '../stage/lamps'
 
 const texture=(data:Uint8Array|Uint16Array,type:T.TextureDataType)=>{
@@ -143,8 +144,23 @@ const cinder=/*glsl*/`
    ash=mix(ash,ash*vec3(.56,.52,.62),cave);
    vec3 trail=mix(vec3(.575,.435,.355),vec3(.93,.745,.565),sat(.5+1.05*(paint.g-.5)+.42*(grit.g-.5)+.22*stroke.x));
    vec3 land=mix(rock,ash,drift*.9);
+   // Rich tuff on the old lava, young iron-red scree around fresh fire.
+   // These broad painted edges follow the slopes between wild fruit beds.
+   float fertility=1.-smoothstep(9.,41.,-P.z);
+   float orchard=(1.-cave)*(1.-steep)*(1.-smoothstep(.042,.61,near));
+   orchard*=sat(fertility+.33*smoothstep(40.,26.,P.y));
+   float gleam=sat(.48+1.55*(pattern.r-.5)+.82*(paint.g-.5)+.66*(A.y-.5)+.7*stroke.z);
+   vec3 turf=mix(vec3(.168,.208,.12),vec3(.583,.626,.198),gleam);
+   turf=mix(turf,vec3(.683,.563,.209),.66*smoothstep(.45,.73,pattern.b+.62*stroke.y));
+   float border=smoothstep(.26,.53,pattern.b*.43+paint.g*.26+grit.r*.16+.25*fertility+.21*stroke.y);
+   land=mix(land,turf,orchard*border);
+   float mantle=smoothstep(12.,25.,P.y)*(1.-cave)*smoothstep(35.,55.,-P.z);
+   float flake=sat(.49+1.1*(pattern.g-.5)+.78*(paint.r-.5)+.85*(joint.b-.5)+.8*stroke.x);
+   vec3 mauve=mix(vec3(.132,.123,.214),vec3(.446,.34,.37),flake);
+   mauve+=vec3(.171,.09,.047)*smoothstep(.46,.64,n.y+stroke.g*.7)*flake;
+   land=mix(land,mauve,mantle);
    land=mix(land,trail,road*.94);
-   float bare=1.-max(drift*.8,road*.76);
+   float bare=(1.-max(drift*.8*(1.-mantle),road*.76))*(1.-.86*orchard*border);
    land*=1.-.66*seam*bare;
    land+=vec3(.085,.064,.05)*chip*bare*(.55+.9*grit.r);
    land*=mix(vec3(1.),vec3(.87,.8,1.),cave);
@@ -162,11 +178,13 @@ const cinder=/*glsl*/`
    n=normalize(n+tilt*detail+vec3(grit.g-.5,0.,grit.b-.5)*.2*detail+vec3(paint.g-.5,0.,paint.b-.5)*.17*detail);
    ao=texture(nookMap,planned(P)).r*mix(1.,.62,seam*bare)*mix(.8,1.,paint.r);
    rough=.93;
+   ${spillwayLight}
 `
 export function crust(u:Fields){
    u.plates??={value:fracture()}
+   u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap;\n'+m.fragmentShader
+   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

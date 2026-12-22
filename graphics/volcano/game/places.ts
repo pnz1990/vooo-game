@@ -155,7 +155,7 @@ export class Directory{
       this.put('bellows','switch',place(4.9,63.3,hall.forge),'The bellows breathe again. The great flue is open!')
       this.put('hoard','chest',place(1.1,60.3,hall.forge),'25 gems',{faces:[5.6,59.4]})
       this.put('flue','vent',place(hall.x,hall.n,hall.forge),'Hold on tight!',{needs:['bellows'],
-         target:place(37.4,71.2),via:place(15,64,44),span:3.7})
+         target:place(37.4,71.2),via:place(15,64,54),span:4.08})
       const far=shoulder.at(3.2,-1.9)
       this.put('light2','lantern',place(far.x,-far.z))
    }

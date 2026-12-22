@@ -35,7 +35,12 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
 - `stage/basalt.ts` stands columns on every steep face, inside and out. They follow the wall Vooo bumps
   into and have no colliders, so none may look like a step: beside level ground they lie flush with it.
 - `stage/workings.ts` is what people built (frames, rails, the arch, baskets, chains, banners),
-  `stage/flora.ts` the planting, `stage/scrub.ts` loose rock and crystals, `stage/vista.ts` the far cones.
+  `stage/flora.ts` the planting, `stage/scrub.ts` loose rock and crystals, `stage/vista.ts` the three folded chains beyond the island.
+- `stage/spillways.ts` grows the branching lava beds into the skin, with a second projection
+  for near-vertical cliffs. `render/plume.ts` shades the rising smoke lobes and throws cinders.
+  The mountain and Berry Island share the 30-second hour, 0.2 wind, 1.0 glow and adaptive scale.
+- `stage/orchard.ts` plants the sheltered ground with the flowering varieties from Berry Island.
+  `stage/fruit.ts` grows the giant strawberries, with a recessed cup for each seed.
 - `game/` holds the run. `places.ts` is the directory, `trail.ts` the plates, stone, vents and moving
   slabs, `runner.ts` the Strawblazes and `trio.ts` the Triplets.
 - `berry/game/company.ts` is the narrow interface through which Berry's cast, camera helpers and page

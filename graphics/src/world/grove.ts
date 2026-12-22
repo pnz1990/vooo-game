@@ -10,7 +10,7 @@ import {plateau,obstructions} from './basin'
 import type {Solids} from './solids'
 import {landform,pathAt} from './land'
 
-function specimen(seed:number,spreading:number){
+export function specimen(seed:number,spreading:number){
  const r=rng(seed),wood=new Draft(),tips=new Crown()
  const bark=new T.Color(0x634139)
  const white=new T.Color(1,1,1)

@@ -161,6 +161,12 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean)
          let x=xo+r(-.12,.12)*pitch,n=no+r(-.12,.12)*pitch
          const i=clamp(Math.round((x-x0)/cell)+2,1,W-2),j=clamp(Math.round((n1-n)/cell)+2,1,H-2),k=i+j*W
          if(!over&&Math.hypot(ground[k+1]-ground[k-1],ground[k-W]-ground[k+W])/(2*cell)<.95)continue
+         // Columns only grew on rapidly cooled banks. At the crown,
+         // folded rock and bright spillways should read as one surface.
+         const y=over?skin(x,n):ground[k]
+         if(n< -4||y>30.84||n>42&&n<80&&y>18+6*noise(x*.16,n*.16)&&!roomAt(x,n,1.2))continue
+         if(over&&y>17.5)continue
+         if(!over&&n>42&&n<83&&y>16&&x> -32&&x<26)continue
          const out=beyond(x,n)
          if(coarse&&!proxy?out<8.6||out>46:out>9.4)continue
          if((proxy||!coarse)&&taken(x,n,proxy?1.5:.35))continue

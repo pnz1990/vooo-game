@@ -169,7 +169,8 @@ const leafFragment=globals+penumbra+/*glsl*/`
 `
 
 export function leaves(u:Fields){
- const sprig={value:shoots()}
+ // Collision tests build the same trees without a canvas or a renderer.
+ const sprig={value:typeof document==='undefined'?null:shoots()}
  const params={uniforms:{...u,sprig},vertexShader:canopyVertex,side:T.DoubleSide,vertexColors:true}
  return {
   colour:new T.ShaderMaterial({...params,fragmentShader:leafFragment}),

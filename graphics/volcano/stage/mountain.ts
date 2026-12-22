@@ -48,6 +48,28 @@ export function skin(x:number,n:number){
    if(r<24)h+=smooth(19,22,r)*(.8*small+1.3*large)
    if(r<18)h+=.03*small
    h=Math.max(h,mix(-6,h,smooth(132,104,q)))
+   // Split the caldera into a pair of broken horns, with a saddle where
+   // the southern spillway begins. The lava cut deep radial pleats into
+   // the mantle. Keep enough rock over both the high gallery and the flue.
+   if(r>19&&r<74){
+      const sx=dx/r,sz=dn/r,along=dx-.204*dn
+      const ridge=fbm(sx*17.43+r*.047,sz*17.43,4)
+      const band=fbm(sx*6.68+32,sz*6.68-r*.035,3)
+      const groove=1-Math.abs(ridge)
+      const fold=(ridge*6.8+band*3.4+small*.68-groove*1.6)
+      const shoulder=smooth(71,29,r)
+      const shards=4.8*smooth(5,1,Math.abs(along-9))+5.9*smooth(6,1,Math.abs(along+8))
+      const lip=47.5+shards-.94*Math.max(0,Math.abs(along)-10)-.173*Math.max(0,sz*18)
+      const rim=Math.max(31.2,lip+.52*fold+small*.9)
+      const toe=smooth(58,65,r)*south
+      const seam=Math.max(0,1-Math.abs(dx+4+dn*.025)/5)
+      const height=Math.min(h+fold*shoulder+.42*large,rim)+.32*large-2.6*seam*south
+      const cap=Math.max(height,Math.min(h,30.86+.53*large))
+      const stone=mix(h,cap,smooth(19.4,23,r)*smooth(63,49,r)*(1-toe))
+      const spur=10.7*band+4.9*ridge+2.1*large
+      h=stone+smooth(33,47,r)*smooth(73,55,r)*smooth(9,29,Math.abs(dx))*
+         Math.max(0,spur+4.3-4.7*north)
+   }
    // The cinder hill beside the trail is a small cone of its own.
    if(near(x,n,[-37,-8,24,56])){
       const d=Math.hypot(x+22.3,n-39.7)
@@ -291,6 +313,7 @@ export function beyond(x:number,n:number){
 }
 
 const land:Landscape={
+   independent:true,
    sculpt:(x,n)=>relief(x,n),
    paint:(x,n)=>trodden(x,n),
    open:()=>true,

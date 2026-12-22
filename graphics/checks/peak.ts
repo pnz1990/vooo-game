@@ -13,7 +13,7 @@ import type {Forge} from '../volcano/render/forge'
 // columns and props, all in the real triangle search.
 export const book=new Directory(),solids=new Solids(new T.Group())
 const studio={u:lights(),solids,terraces:earth(new T.MeshBasicMaterial()),scene:new T.Scene(),ash:{beat:{value:0}},
-   room:{hero:{node:new T.Group()}},visibility:{register(){}},shades:{register(){}}} as unknown as Forge
+   room:{hero:{node:new T.Group()}},visibility:{register(){},subdivide(){}},shades:{register(){}}} as unknown as Forge
 export const works=new Works(studio,new Run(new Floor(book,solids),new Journal(),5))
 export const fresh=(checkpoint?:string,completed=0,flags:string[]=[],limit=5)=>{
    const j=new Journal()

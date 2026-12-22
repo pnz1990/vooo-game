@@ -40,7 +40,7 @@ export function crags(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
          }
          if(shards<30&&r()<.5){shards++;cluster(x+s*r(.9,1.3),n+r(-.6,.6)*s,y,r(.6,1.1))}
       }else if(g<.6&&r()<.05)loose.add(x,y+.03,-n,r(.09,.3),r(.08,.2),r(.09,.27),{moss:0,color:0x84675a,size:7})
-      else if(trees<24&&g<.5&&bare>2.6&&y<24&&r()<.02&&Math.hypot(x+5,n+10)>13){trees++;charred(wood,new V(x,y-.1,-n),r(2.2,4.3),()=>r())}
+      else if(trees<20&&n>31&&g<.5&&bare>2.6&&y<24&&r()<.02&&Math.hypot(x+5,n+10)>13){trees++;charred(wood,new V(x,y-.1,-n),r(2.2,4.3),()=>r())}
    }
    for(const c of clusters)cluster(c.x,c.n,c.y,c.s)
    const rock=stone(u)

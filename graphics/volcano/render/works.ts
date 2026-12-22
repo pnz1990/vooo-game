@@ -13,6 +13,7 @@ import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
 import {Blazes,Triplets} from '../actors/flame'
 import {colonnades,soffit,teeth} from '../stage/basalt'
+import {orchard} from '../stage/orchard'
 import {flora} from '../stage/flora'
 import {indoors} from '../stage/mountain'
 import {crags} from '../stage/scrub'
@@ -70,9 +71,12 @@ export class Works{
       dress.add(comb.root,comb.roofs,teeth(u,taken),built.root)
       g.solids.cliffs(g.terraces,new T.Box3(new V(-50,-3,-160),new V(60,45,12)))
       g.solids.add(land)
-      const grass=flora(u,taken)
+      const grass=flora(u,taken),fruit=orchard(u,g.solids)
+      grass.add(fruit)
+      g.shades.register(fruit,STILL)
       g.scene.add(land,dress,grass,molten(u),vista(u))
       g.visibility.register(grass,dress)
+      g.visibility.subdivide(g.terraces,land,dress)
       g.shades.register(land,STILL)
       g.shades.register(built.root,STILL)
       for(const s of book.slabs){

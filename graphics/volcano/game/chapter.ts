@@ -15,9 +15,7 @@ import type {Journal} from './journal'
 import {Run,tick} from './run'
 
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-// Late light through smoke. The mountain begins a little earlier in the
-// evening than Berry Island ended.
-export const volcanoLook={...islandLook,glow:.8,cloud:.3,wind:.3,exposure:.1,haze:1} as const
+export const volcanoLook={...islandLook,cloud:1,exposure:0,haze:1} as const
 
 export class Chapter{
    readonly book:Directory
@@ -129,8 +127,8 @@ export class Chapter{
       const {run}=this,{jan}=run,camera=this.g.camera,a=camera.aspect
       if(!this.playing){
          // The title looks up the ash road at the whole mountain.
-         camera.position.set(-9.5+.4*Math.sin(this.clock*.11),10.6,17)
-         camera.rotation.set(.105,-.2,0,'YXZ')
+         camera.position.set(-2.17+.21*Math.sin(this.clock*.11),8.22,12.48)
+         camera.rotation.set(.111,-.076,0,'YXZ')
          camera.fov=a<1.23?52+17*(1.23-a):50
          camera.updateProjectionMatrix();camera.updateMatrixWorld()
       }

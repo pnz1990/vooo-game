@@ -34,7 +34,7 @@ function species(u:Fields):Record<string,Species>{
    const solid=celPaint(u,'ao=A.x;rim=.13;wrap=.1;')
    return {
       grass:{name:'Ash grass',mat:leaf,reach:44,align:1,geo:make(4,(b,k)=>{
-         for(let i=0;i<3;i++)tussock(b,r,new V(r(-.13,.13),-.03,r(-.13,.13)),r(.15,.3),8,k%2?[0xd9b75c,0xb7a04a,0xf0d07c]:[0xa79a4c,0xc9a653,0x8d8f4a])
+         for(let i=0;i<3;i++)tussock(b,r,new V(r(-.13,.13),-.03,r(-.13,.13)),r(.15,.3),8,k%2?[0xd3ba41,0x8b9a35,0xf2cf59]:[0x8c9730,0xb69e32,0x6e8838])
       })},
       feather:{name:'Feather grass',mat:leaf,reach:56,align:.4,geo:make(2,b=>{
          tussock(b,r,new V(0,-.04,0),.34,13,[0xbfa250,0xa89148])
@@ -76,12 +76,12 @@ function species(u:Fields):Record<string,Species>{
          }
       })},
       spire:{name:'Fire spires',mat:bloom,reach:96,align:.2,geo:make(3,(b,k)=>{
-         const tall=[1.25,1.7,2.15][k],wide=.15+.03*k
+         const tall=[.48,.77,1.2][k],wide=.083+.018*k
          for(let i=0;i<26;i++){
             const a=i*2.39996,l=r(.26,.46)
             blade(b,new V(Math.sin(a)*.05,r(-.03,.12),Math.cos(a)*.05),new V(Math.sin(a)*l,r(.02,.24),Math.cos(a)*l),new V(0,.14,0),new V(Math.cos(a)*.02,0,-Math.sin(a)*.02),ink(0x4d5a4a),ink(0xaebb9a),{rows:4,cols:1,taper:.5,crease:.3,wind:l*.3})
          }
-         const n=150+34*k
+         const n=48+14*k
          for(let i=0;i<n;i++){
             const f=(i/n)**.86,a=i*2.39996,y=.16+f*tall,w=wide*(1-f)**.6*(1+.12*Math.sin(f*11+k))*r(.82,1.1)+.012,s=(.074-.042*f)*r(.75,1.25)
             const p=new V(Math.sin(a)*w,y,Math.cos(a)*w),out=new V(Math.sin(a),.24,Math.cos(a)).normalize(),from=b.count
@@ -119,7 +119,7 @@ export function flora(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
       pose.rotateY(r(0,TAU))
       pose.scale.set(scale,scale*r(.82,1.2),scale)
       pose.updateMatrix()
-      const key=kind+'/'+k+'/'+Math.floor(x/18)+'/'+Math.floor(n/18)
+      const key=kind+'/'+k+'/'+Math.floor((x+18)/42)+'/'+Math.floor(n/40)
       if(!bins.has(key))bins.set(key,[])
       bins.get(key)!.push(pose.matrix.clone())
    }
@@ -128,7 +128,7 @@ export function flora(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
       const edge=beyond(x,n)
       if(edge>4.4)continue
       const bare=trodden(x,n)
-      if(bare<.1)continue
+      if(bare<.1||n< -9)continue
       const y=relief(x,n),melt=lava(x,n)
       if(melt>y-.16||indoors(x,n,y)||Math.hypot(x-hall.x,n-hall.n)<hall.r+.6)continue
       const slope=Math.hypot(relief(x+.25,n)-y,relief(x,n+.25)-y)/.25
@@ -139,17 +139,17 @@ export function flora(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
       const border=Math.exp(-(((bare-.75)/.95)**2)),lush=smooth(.36,.58,patch+.13*border)
       const want=lush*(.34+.66*border)*(1-.55*high)
       if(dice>want*.95+.02)continue
-      if(pick<.7)plant('grass',x,n,y,r(.75,1.35))
+      if(pick<.7)plant('grass',x,n,y,r(.81,1.4))
       else if(taken(x,n,.45))continue
       else if(pick<.79){if(other>.44)plant('star',x,n,y,r(.8,1.35));else plant('grass',x,n,y,r(.9,1.4))}
       else if(pick<.88){if(other<.5||hot)plant('lily',x,n,y,r(.8,1.35));else plant('star',x,n,y,r(.8,1.2))}
       else if(pick<.925)plant('feather',x,n,y,r(.7,1.2))
       else if(pick<.952)plant('rosette',x,n,y,r(.75,1.5))
       else if(bare>.7&&!taken(x,n,1.2)){
-         const spire=pick>.976,room=spire?1.5:1.9
-         if(spire&&bare<1.7||big.some(o=>Math.hypot(o[0]-x,o[1]-n)<room)||r()>.42)continue
+         const spire=pick>.976,room=spire?2.6:2.1
+         if(spire&&bare<1.9||big.some(o=>Math.hypot(o[0]-x,o[1]-n)<room)||r()>.42)continue
          big.push([x,n])
-         plant(spire?'spire':'thorn',x,n,y,spire?r(.72,1.12):r(.9,1.7))
+         plant(spire?'spire':'thorn',x,n,y,spire?r(.72,1.02):r(.9,1.7))
          // A spire stands in a skirt of its own flowers.
          if(spire)for(let j=0;j<5;j++){
             const a=r(0,TAU),d=r(.3,.75),px=x+Math.sin(a)*d,pn=n+Math.cos(a)*d

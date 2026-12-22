@@ -6,6 +6,8 @@ import {home} from './layout'
 // The game and the graphics laboratory have separate page roots. A game
 // can specify local grading and planting easements before creating its valley.
 export interface Landscape {
+  // A complete surface can skip construction of the lake underneath.
+  independent?:boolean
   sculpt:(x:number,north:number,under:number)=>number
   paint:(x:number,north:number,band:number)=>number
   open:(x:number,north:number)=>boolean
@@ -39,12 +41,14 @@ export function track(d:number){
   return new V(a.x,a.y,-d)
 }
 export function trackDistance(x:number,z:number){
+ if(landform?.independent)return landform.paint(x,-z,0)
  const a=pathAt(-z)
  const band=Math.abs(x-a.x)-a.half
  return landform?landform.paint(x,-z,band):band
 }
 
 export function ground(x:number,z:number){
+ if(landform?.independent)return landform.sculpt(x,-z,0)
  const d=-z
  const path=pathAt(d)
  const broad=fbm(x*.125,d*.123,3)

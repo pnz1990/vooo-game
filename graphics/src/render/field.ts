@@ -101,8 +101,9 @@ vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
  #ifdef ASH
- vec3 smoke=mix(vec3(.47,.318,.262),vec3(.98,.63,.33),exp(-a*a*1.36));
- return dye(smoke)*mix(.12,1.,day);
+ vec3 mist=mix(vec3(.706,.78,.906),vec3(.883,.566,.64),gold);
+ vec3 light=mix(vec3(.998,.90,.716),vec3(1.066,.734,.426),gold);
+ return mix(vec3(.041,.052,.139),dye(mix(mist,light,exp(-a*a*7.8))),day);
  #endif
  vec3 cool=mix(vec3(.8,.91,1.),vec3(.794,.795,.902),gold);
  vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.723,.461),gold);
@@ -208,6 +209,22 @@ vec3 air(vec3 radiance, vec3 P){
  float distanceToEye=length(delta);
  vec3 dir=delta/max(.001,distanceToEye);
  float nearSun=exp(-sq(sunward(dir))*23.);
+ #ifdef ASH
+ // A low, peach-coloured inversion at the foot of the volcano and a
+ // thinner, cooler air above it. Preserve the hot cores of lava veins.
+ float high=smoothstep(6.,53.,P.y);
+ float path=max(0.,distanceToEye-5.);
+ float scatter=1.-exp(-haze*path*(.00435-.00246*high+.002*nearSun));
+ vec3 farInk=horizonTint(dir);
+ vec3 ridge=mix(vec3(.089,.136,.302),vec3(.31,.19,.342),gold);
+ ridge=mix(vec3(.029,.035,.087),ridge,day);
+ vec3 fill=mix(ridge,farInk,sat(.56-.4*high+.64*nearSun+.32*smoothstep(280.,680.,path)));
+ vec3 steam=mix(vec3(.196,.046,.068),mix(vec3(.926,.655,.565),vec3(1.04,.405,.235),gold),day);
+ float heightFog=(1.-smoothstep(.8,20.,P.y))*smoothstep(16.,119.,path);
+ fill=mix(fill,steam,.71*heightFog);
+ fill+=vec3(.48,.173,.042)*nearSun*gold*exp(-path*.0032);
+ vec3 result=mix(radiance,fill,scatter);
+ #else
  float height=max(0.,.5*(P.y+cameraPosition.y)-10.);
  float thickness=(.00183+.00088*nearSun+.0026*wetness)*exp(-height*.022);
  float z=max(0.,distanceToEye-2.);
@@ -216,6 +233,7 @@ vec3 air(vec3 radiance, vec3 P){
  vec3 fill=mix(veil*vec3(.326,.516,.838),veil,mix(.06,.91,nearSun*gold));
  vec3 result=mix(radiance,fill,scatter);
  result+=vec3(.468,.195,.054)*nearSun*gold*scatter*exp(-z*.005);
+ #endif
  return mix(radiance,result,atmosphere);
 }
 `
