@@ -3,8 +3,6 @@ import {V,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
-import {stone} from '../../src/art/rock'
-import {material} from '../../src/render/surface'
 import {STILL} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {chest,shield} from '../../berry/render/heritage'
@@ -14,12 +12,17 @@ import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
 import {Blazes,Triplets} from '../actors/flame'
-import {crags,scrub} from '../stage/scrub'
-import {portals,vaults} from '../stage/vaults'
+import {colonnades,soffit,teeth} from '../stage/basalt'
+import {flora} from '../stage/flora'
+import {indoors} from '../stage/mountain'
+import {crags} from '../stage/scrub'
+import {vaults} from '../stage/vaults'
+import {vista} from '../stage/vista'
+import {workings} from '../stage/workings'
 import {available} from '../game/journal'
 import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
-import {cinder} from './ash'
+import {crust} from './ash'
 import {fence} from './fence'
 import type {Forge} from './forge'
 import {Molten,molten} from './molten'
@@ -53,17 +56,25 @@ export class Works{
    private stones:T.Group[]=[]
    private buckler:T.Mesh
    private still=new T.Group()
+   private roofs:T.Group
    constructor(readonly g:Forge,readonly run:Run){
-      const {u}=g,{book}=run,rock=stone(u)
+      const {u}=g,{book}=run
       const land=new T.Group()
-      land.add(vaults(material(u,cinder),rock),portals(rock),crags(u,(x,n,r)=>
-         book.slabs.some(s=>Math.hypot(x-s.x,n-s.n)<s.w+r)||book.places.some(o=>Math.hypot(x-o.at.x,n+o.at.z)<r+.6)))
+      const taken=(x:number,n:number,r:number)=>
+         book.slabs.some(s=>Math.hypot(x-s.x,n-s.n)<s.w+r)||book.places.some(o=>Math.hypot(x-o.at.x,n+o.at.z)<r+.6)
+      const built=workings(u)
+      land.add(vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
+      const dress=new T.Group()
+      const comb=colonnades(u,taken)
+      this.roofs=comb.roofs
+      dress.add(comb.root,comb.roofs,teeth(u,taken),built.root)
       g.solids.cliffs(g.terraces,new T.Box3(new V(-50,-3,-160),new V(60,45,12)))
       g.solids.add(land)
-      const grass=scrub(u)
-      g.scene.add(land,grass,molten(u))
-      g.visibility.register(grass)
+      const grass=flora(u,taken)
+      g.scene.add(land,dress,grass,molten(u),vista(u))
+      g.visibility.register(grass,dress)
       g.shades.register(land,STILL)
+      g.shades.register(built.root,STILL)
       for(const s of book.slabs){
          if(s.kind==='column'){
             const c=columns(u,s)
@@ -129,6 +140,7 @@ export class Works{
    }
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal
+      this.roofs.visible=!indoors(eye.x,-eye.z,eye.y)
       this.splash.draw(run.spill)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t)

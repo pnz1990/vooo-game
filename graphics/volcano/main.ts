@@ -303,4 +303,5 @@ if(qa){
 }else{
    last=performance.now()
    requestAnimationFrame(frame)
+   void g.warm(()=>!game.playing)
 }

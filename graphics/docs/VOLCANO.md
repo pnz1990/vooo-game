@@ -24,9 +24,18 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
   is the level of the fire and `beyond` is the edge of play. Drawing, physics, the camera, the map
   and the heat plan all read these functions.
 - `stage/vaults.ts` closes the hollows with a roof cut from `skin` and `ceiling`.
-- `render/ash.ts` bakes where the lava is, how high it stands and which ground is covered into one
-  small texture. `kindle()` sets the `ASH` define on every painted material, which adds firelight,
-  cave light and the smoky horizon in `src/render/field.ts` and `sky.ts`. Berry never sets it.
+- `render/ash.ts` bakes the light into four small plans of the mountain: the heat and level of the
+  nearest fire and which ground is under a vault (`lavaMap`), the direction to the fire and to the lamps
+  (`aimMap`), the colour and height of every lamp and crystal (`glowMap`), and how enclosed the ground is
+  (`nookMap`). `kindle()` sets the `ASH` define on every painted material, which adds firelight, lamp
+  light, cave light and the smoky horizon in `src/render/field.ts` and `sky.ts`. Berry never sets it.
+  A lamp costs nothing per frame, so add as many as a place needs.
+- `stage/lamps.ts` lists everything that shines: crystal clusters, pit props with a lantern, fire
+  baskets. The plans and whatever builds the thing read the same lists.
+- `stage/basalt.ts` stands columns on every steep face, inside and out. They follow the wall Vooo bumps
+  into and have no colliders, so none may look like a step: beside level ground they lie flush with it.
+- `stage/workings.ts` is what people built (frames, rails, the arch, baskets, chains, banners),
+  `stage/flora.ts` the planting, `stage/scrub.ts` loose rock and crystals, `stage/vista.ts` the far cones.
 - `game/` holds the run. `places.ts` is the directory, `trail.ts` the plates, stone, vents and moving
   slabs, `runner.ts` the Strawblazes and `trio.ts` the Triplets.
 - `berry/game/company.ts` is the narrow interface through which Berry's cast, camera helpers and page
@@ -43,6 +52,16 @@ OUT=/tmp/shots node tools/volcano-page.mjs              # title, talk, play, map
 OUT=/tmp/shots node tools/volcano.mjs 'run1@{"pos":[3.4,12.6]}'
 npx vite --config vite.volcano.ts                       # play it on http://127.0.0.1:5196
 ```
+
+## What a frame costs
+
+- Columns are one-sided, sorted front row first, merged in 13 m districts and swapped for coarse
+  stand-ins beyond 58 m (`viewFrom` in `src/render/visibility.ts`). Before that they were 40% of a frame.
+- No paint here may `discard` unless it must: it stops the depth test from saving the pixels behind.
+  Columns thin out near the lens with a second paint that only the district around the lens uses.
+- `Forge.warm()` builds every program and uploads every mesh while the title is up. A material that is
+  swapped in later has to be listed in `userData.paints`, or its first use will hold the picture.
+- The camera reads the rock from `Soundings` in `game/floor.ts`, a lattice that fills in as it is used.
 
 ## Gates and which way things face
 

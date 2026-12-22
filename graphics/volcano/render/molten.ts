@@ -2,49 +2,63 @@ import * as T from 'three'
 import {V,TAU,clamp,noise,rng,smooth,mix} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {oval} from '../../src/art/loft'
+import {fracture} from '../../src/art/rock'
 import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Fall} from '../../berry/game/company'
 import {gully,hall,lake,lava,moat,relief,runs,crack,sea} from '../stage/mountain'
 
-// Slow plates of crust ride a brighter current. The seams between them
-// are the light source for everything around, so they go past white.
+// Four flat tones, laid along the current like gouache. Rafts of crust
+// ride on them with the fire showing between their plates. patchUV runs
+// along and across the flow, A.z tells the open sea from a stream.
 const melt=/*glsl*/`
-   float fall=A.x<.5?1.:0.;
-   vec2 q=fall>.5?vec2(patchUV.x*1.1,patchUV.y*.34-t*.31):P.xz*.17+vec2(t*.013,-t*.009);
+   float fall=A.x<.5?1.:0.,sea=A.z;
    float away=distance(P.xz,cameraPosition.xz);
-   vec4 slow=texture(randomField,q*.31+vec2(t*.0021,0.));
-   vec2 warp=q+(slow.gb-.5)*.62;
-   vec4 plates=texture(randomField,warp*.74);
-   vec4 fine=texture(randomField,warp*2.3+vec2(0.,t*.011));
-   // Far out the plates would repeat. A broader pattern takes over. It is
-   // blended in: stretching q itself draws rings around the camera.
-   float far=smoothstep(34.,120.,away)*(1.-fall);
-   vec2 wide=q*.23;
-   vec4 broad=texture(randomField,wide*.31+vec2(t*.0021,.4));
-   wide+=(broad.gb-.5)*.62;
-   slow=mix(slow,broad,far);
-   plates=mix(plates,texture(randomField,wide*.74),far);
-   fine=mix(fine,texture(randomField,wide*2.3),far);
-   float seam=abs(plates.r+.36*(fine.g-.5)+.22*(slow.r-.5)-.5);
-   float crustier=smoothstep(.035,.17,seam);
-   float shore=fall>.5?smoothstep(.62,1.,abs(patchUV.x)):1.-smoothstep(.05,.62,A.y);
-   float pulse=.88+.12*sin(t*1.1+slow.b*9.)+.4*beat;
-   vec3 glowing=mix(vec3(1.,.31,.028),vec3(1.,.72,.2),1.-smoothstep(0.,.05,seam));
-   vec3 cooled=mix(vec3(.56,.055,.012),vec3(.93,.19,.02),sat(.35+1.4*(plates.b-.5)+.5*(fine.r-.5)));
-   vec3 hot=mix(glowing*1.75,cooled*.92,crustier*(fall>.5?.55:.86));
-   hot=mix(hot,vec3(1.75,1.16,.46),shore*.74*(.7+.6*fine.b));
-   hot=mix(hot,cooled*(.34+.5*slow.b),smoothstep(70.,210.,away)*(1.-fall));
+   vec2 q=mix(patchUV*vec2(.075,.155),P.xz*.021,sea)-vec2(t*mix(.0165,.0012,sea),0.);
+   vec4 a=texture(randomField,q*.5+vec2(0.,t*.0013));
+   vec2 w=q+(a.gb-.5)*.46;
+   vec4 b=texture(randomField,w*1.3-vec2(t*.009,0.));
+   vec4 c=texture(randomField,w*3.7-vec2(t*.019,0.));
+   float heat=.5+1.55*(b.r-.5)+.52*(c.g-.5)+.55*(a.r-.5)+.42*(1.-smoothstep(.02,.5,A.y))*(.5+c.b)*(1.-sea);
+   vec4 crust=texture(plates,mix(patchUV*.047-vec2(t*.0052,0.),P.xz*.0052,sea)+(a.gb-.5)*.085);
+   float raft=smoothstep(.475,.53,a.r*.46+b.g*.27+crust.b*.3+.075*sea-.2*(1.-smoothstep(.1,.45,A.y))*(1.-sea));
+   float slab=smoothstep(.055,.15,crust.r+.05*(c.r-.5))*raft;
+   float cooled=smoothstep(.15,.46,crust.r);
+   if(fall>.5){
+      vec2 s=vec2(patchUV.x*.62,patchUV.y*.062-t*.17);
+      a=texture(randomField,s*vec2(.6,.5));
+      b=texture(randomField,vec2(patchUV.x*1.3+(a.g-.5)*.34,patchUV.y*.105-t*.33));
+      c=texture(randomField,vec2(patchUV.x*3.3+(b.b-.5)*.2,patchUV.y*.21-t*.61));
+      float rim=abs(patchUV.x)+(b.g-.5)*.42+(c.r-.5)*.2;
+      if(rim>.96)discard;
+      heat=.66+1.05*(b.r-.5)+.72*(c.g-.5)-.62*smoothstep(.36,.95,rim)+.3*exp(-patchUV.y*.7)+.22*smoothstep(1.6,0.,P.y-A.z);
+      slab=smoothstep(.71,.77,c.b)*.8*smoothstep(1.,3.,patchUV.y);cooled=.4;
+   }
+   heat+=.12*beat;
+   float soft=.022+.0011*min(away,60.);
+   vec3 hot=vec3(.7,.075,.012);
+   hot=mix(hot,vec3(1.14,.235,.018),smoothstep(.31-soft,.31+soft,heat));
+   hot=mix(hot,vec3(1.46,.52,.046),smoothstep(.485-soft,.485+soft,heat));
+   hot=mix(hot,vec3(1.72,1.,.26),smoothstep(.69-soft,.69+soft,heat));
+   hot*=.93+.14*c.r;
+   vec3 dark=mix(vec3(.105,.034,.036),vec3(.25,.085,.062),c.r*.7+.3*crust.a);
+   dark+=vec3(1.15,.2,.022)*(1.-cooled)*.72;
+   hot=mix(hot,dark,slab*mix(.97,.93,sea));
+   // Out at sea the crust closes, and the haze takes the glare off it.
+   float off=sea*smoothstep(35.,330.,away);
+   hot=mix(hot,mix(vec3(.2,.062,.045),vec3(.86,.21,.035),smoothstep(.55,.72,heat)*.8),off*.82);
    base=vec3(0.);rim=0.;
-   add=hot*pulse;
+   add=hot;
 `
 export const lavaPaint=(u:Fields)=>{
+   u.plates??={value:fracture()}
    const m=material(u,melt)
-   m.fragmentShader=m.fragmentShader.replace('colour=paintedLight(colour,base,n,P);','')
+   m.fragmentShader='uniform sampler2D plates;\n'+m.fragmentShader.replace('colour=paintedLight(colour,base,n,P);','')
    return m
 }
-function pool(b:Draft,x0:number,x1:number,n0:number,n1:number,level:number,size:number,wet=(x:number,n:number)=>relief(x,n)<level+.12){
+type Flow=(x:number,n:number)=>readonly [number,number]
+function pool(b:Draft,x0:number,x1:number,n0:number,n1:number,level:number,size:number,wet=(x:number,n:number)=>relief(x,n)<level+.12,flow:Flow=(x,n)=>[x,n]){
    const nx=Math.ceil((x1-x0)/size),nz=Math.ceil((n1-n0)/size),ids=new Int32Array((nx+1)*(nz+1)).fill(-1)
    const c=new T.Color(0xff8a2a),up=new V(0,1,0)
    const deep=new Float32Array(ids.length)
@@ -53,7 +67,8 @@ function pool(b:Draft,x0:number,x1:number,n0:number,n1:number,level:number,size:
       if(ids[k]>=0)return ids[k]
       const x=x0+k%(nx+1)*size,n=n0+Math.floor(k/(nx+1))*size
       ids[k]=b.count
-      b.point(new V(x,level,-n),c,x,n,1,clamp((level-relief(x,n))*.62),0,up)
+      const [s,o]=flow(x,n)
+      b.point(new V(x,level,-n),c,s,o,1,clamp((level-relief(x,n))*.62),0,up)
       return ids[k]
    }
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -63,14 +78,15 @@ function pool(b:Draft,x0:number,x1:number,n0:number,n1:number,level:number,size:
 }
 // A ribbon of lava down a wall. The path is given from the lip downward.
 function cascade(b:Draft,path:V[],width:number,out:V){
-   const c=new T.Color(0xffa040),curve=new T.CatmullRomCurve3(path),first=b.count,rows=26,cols=6
+   const foot=path.at(-1)!.y
+   const c=new T.Color(0xffa040),curve=new T.CatmullRomCurve3(path),first=b.count,rows=34,cols=8
    const side=new V(out.z,0,-out.x)
    for(let j=0;j<=rows;j++){
       const f=j/rows,p=curve.getPoint(f)
-      const w=width*(1+.16*Math.sin(f*7+1)+.3*f*f)
+      const w=width*(1.06+.1*Math.sin(f*7+1)+.42*f**3)
       for(let i=0;i<=cols;i++){
          const s=i/cols*2-1
-         b.point(p.clone().addScaledVector(side,s*w).addScaledVector(out,.3*(1-s*s)+.1*noise(i*1.7,j*.7)),c,s,f*curve.getLength(),0,0,0,out)
+         b.point(p.clone().addScaledVector(side,s*w).addScaledVector(out,.42*(1-s*s)+.16*noise(i*1.7,j*.7)+.3*f**4),c,s,f*curve.getLength(),0,0,foot,out)
       }
    }
    b.join(first,cols,rows)
@@ -86,7 +102,8 @@ export function molten(u:Fields){
       root.add(m)
    }
    for(const [i,run] of runs.entries())add('Lava run '+i,b=>pool(b,-63,63,i?22:9,i?37:25.4,run.level,.5,
-      (x,n)=>run.path.near(x,n).distance<run.half+.8&&relief(x,n)<run.level+.12))
+      (x,n)=>run.path.near(x,n).distance<run.half+.8&&relief(x,n)<run.level+.12,
+      (x,n)=>{const s=run.path.near(x,n);return [-s.station,s.distance*Math.sign(n-s.n)]}))
    add('The hall’s pool',b=>pool(b,-12,18,47,77,hall.level,.45,(x,n)=>Math.hypot(x-hall.x,n-hall.n)<hall.r+.4&&relief(x,n)<hall.level+.12))
    add('Steam lake',b=>pool(b,30,53,77,101,lake.level,.45))
    add('Mine crack',b=>pool(b,-15,-7.8,143.6,153.6,crack.level,.35,(x,n)=>Math.abs(x-crack.x)<3.3&&relief(x,n)<crack.level+.12))
@@ -118,7 +135,7 @@ export function molten(u:Fields){
    const far=new Draft(),c=new T.Color(0xff8a2a),n=36
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const bend=(k:number)=>{const f=k/n*2-1;return Math.sign(f)*(Math.abs(f)*140+f*f*560)}
-      far.point(new V(bend(i),sea,-(90+bend(j))),c,0,0,1,.5,0,new V(0,1,0))
+      far.point(new V(bend(i),sea,-(90+bend(j))),c,bend(i),bend(j),1,.8,1,new V(0,1,0))
    }
    far.join(0,n,n)
    const ocean=far.mesh(mat,'The burning sea')

@@ -1,8 +1,6 @@
 import * as T from 'three'
 import {V,noise} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {Rocks} from '../../src/art/rock'
-import {ground} from '../../src/world/land'
 import {covered,hollows,skin,trodden} from './mountain'
 
 // The heightfield holds the floor of each hollow. Above it goes a slab of
@@ -63,26 +61,4 @@ export function vaults(earthy:T.Material,rock:T.Material){
       }
    }
    return root
-}
-
-// Boulders shoulder each mouth, so a visitor sees an arch rather than
-// the edge of a grid.
-export const mouths=[
-   {x:3,n:44.7,y:9.9,half:2.75,top:4.7,yaw:0},
-   {x:-14.1,n:37.4,y:8.2,half:2.15,top:3.6,yaw:1.36},
-   {x:23.6,n:129.3,y:20.9,half:2.55,top:4.5,yaw:.79},
-   {x:-24,n:133.6,y:20.1,half:2.5,top:4.4,yaw:1.12}
-]
-export function portals(rock:T.Material){
-   const b=new Rocks(5521)
-   for(const m of mouths){
-      const c=Math.cos(m.yaw),s=Math.sin(m.yaw)
-      for(let i=0;i<15;i++){
-         const a=-.12+i/14*(Math.PI+.24)
-         const out=m.half+.62,x=Math.cos(a)*out,y=Math.max(-.3,Math.sin(a))*(m.top+.35)
-         const px=m.x+c*x,pn=m.n+s*x
-         b.add(px,Math.max(ground(px,-pn)-.2,m.y)+y,-pn,b.random(.62,.95),b.random(.66,1.02),b.random(.7,1.15),{moss:0,color:i%3?0x6b5654:0x82685c,cut:1.1})
-      }
-   }
-   return b.mesh(rock,'Portal stones')
 }

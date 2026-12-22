@@ -5,14 +5,13 @@ import {earth} from '../../src/world/land'
 import {Solids} from '../../src/world/solids'
 import {Film,colourTarget,pass} from '../../src/render/film'
 import {globals,lights,setLight,type Fields} from '../../src/render/field'
-import {material} from '../../src/render/surface'
 import {makeSky} from '../../src/render/sky'
 import {Shades,LIVE} from '../../src/render/shadow'
 import {Visibility} from '../../src/render/visibility'
 import {Meter} from '../../src/render/meter'
 import {fresh} from '../../src/state'
-import {raise} from '../stage/mountain'
-import {ashUniforms,cinder,kindle} from './ash'
+import {core,raise} from '../stage/mountain'
+import {ashUniforms,crust,kindle} from './ash'
 import {drifting} from './embers'
 import {plume} from './plume'
 
@@ -65,11 +64,11 @@ export class Forge{
       renderer.info.autoReset=false
       this.meter=new Meter(renderer)
       this.meter.enabled=test
-      this.terraces=earth(material(this.u,cinder))
+      this.terraces=earth(crust(this.u))
       this.embers=drifting(this.u)
       this.resolve=pass(shimmer,{...this.u,...this.ash,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()}})
       this.resolve.material.defines={ASH:1}
-      this.scene.add(this.room.group,this.sky,this.terraces,plume(this.u),this.embers.mesh)
+      this.scene.add(this.room.group,this.sky,this.terraces,plume(this.u,{x:core.x,n:core.n,y:44,h:140,r0:9,r1:46,lean:74,near:true,seed:0}),this.embers.mesh)
       this.room.open('lake')
       this.shades.mid.set(4,14,-66)
       this.shades.register(this.terraces)
@@ -79,6 +78,40 @@ export class Forge{
    }
    // Call once everything is in the scene.
    kindle(){kindle(this.scene,this.ash);this.shades.dirty()}
+   // Build every paint and hand over every mesh while the title is up. The
+   // first strawberry or geyser to come into view would otherwise hold the
+   // picture until its program is linked.
+   async warm(idle:()=>boolean){
+      const {renderer,scene,camera}=this,small=colourTarget(16,9,true),spare=new T.Group(),seen=new Set<T.Material>()
+      scene.traverse(o=>{
+         if(o instanceof T.Mesh)for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){
+            seen.add(m)
+            const twin=new T.Mesh(o.geometry,m)
+            twin.frustumCulled=false
+            spare.add(twin)
+         }
+      })
+      const into=<R>(draw:()=>R)=>{
+         const before=renderer.getRenderTarget()
+         renderer.setRenderTarget(small)
+         const result=draw()
+         renderer.setRenderTarget(before)
+         return result
+      }
+      await Promise.all(into(()=>[renderer.compileAsync(scene,camera),renderer.compileAsync(spare,camera,scene)]))
+      if(idle()){
+         const was:(()=>void)[]=[]
+         scene.traverse(o=>{
+            const {visible,frustumCulled}=o,count=o instanceof T.InstancedMesh?o.count:0
+            was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;if(o instanceof T.InstancedMesh)o.count=count})
+            o.visible=true;o.frustumCulled=false
+            if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
+         })
+         into(()=>{renderer.render(scene,camera);renderer.render(spare,camera)})
+         for(const undo of was)undo()
+      }
+      small.dispose()
+   }
    resize(){
       const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
       if(this.canvas.width===w&&this.canvas.height===h&&this.raw.width===w&&this.raw.height===h)return

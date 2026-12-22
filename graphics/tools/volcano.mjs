@@ -4,7 +4,7 @@ process.env.ISLAND='1';process.env.CHAPTER='volcano'
 const {withViewer,out}=await import('./browser.mjs')
 await withViewer(async page=>{
    for(const param of process.argv.slice(2)){
-      const at=param.indexOf('@'),label=at<0?param:param.slice(0,at),o=at<0?{}:JSON.parse(param.slice(at+1))
+      const at=param.indexOf('@'),label=at<0?param:param.slice(0,at),o={once:!!process.env.ONCE,...at<0?{}:JSON.parse(param.slice(at+1))}
       const {data,...stats}=await page.evaluate(o=>{
          const game=window.volcano,{g,run,lens}=game,h=run.hero,{journal,trail}=run
          journal.flags.clear();journal.inventory.clear()
@@ -28,7 +28,7 @@ await withViewer(async page=>{
          }
          Object.assign(g.state,o.settings)
          g.meter.enabled=true
-         game.draw();const t=performance.now();game.draw()
+         game.draw();const t=performance.now();if(!o.once)game.draw()
          return {data:g.canvas.toDataURL().split(',')[1],ms:Math.round(performance.now()-t),...g.meter.report(),at:h.p.toArray().map(v=>+v.toFixed(2)),arm:lens.distance}
       },o)
       const path=`${out}/${label}.png`

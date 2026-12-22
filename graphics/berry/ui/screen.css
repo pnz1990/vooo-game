@@ -113,6 +113,7 @@ aside{max-width:29vw}
  .loot{font-size:14px}
  #task,#keybar{font-size:13px}
  #pipline{width:max-content;max-width:54vw;bottom:4%;font-size:13px}
+ #pipline.on + #prompt:not([hidden]){bottom:calc(4% + 69px)}
  #chapter{top:22%}
  #chapter h2{font-size:31px}
  #voice{padding:1em 1.62em 1.87em}

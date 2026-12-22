@@ -3,45 +3,27 @@ import {V,TAU,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
 import {ring as hoop,sweep} from '../../src/art/sweep'
-import {Rocks,stone} from '../../src/art/rock'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import {panel,petal,piping} from '../../src/cast/form'
 import type {Fields} from '../../src/render/field'
 import {bronze,honey,indigo,portcullis,pressurePlate,sigil,wheat} from '../../berry/render/heritage'
+import {basalt,shaft} from '../stage/basalt'
 import {swingLength,type Place,type Slab} from '../game/places'
 import {flight} from '../game/flight'
 
-// Six-sided joints, with a worn bright cap and a dark foot.
-export function prism(b:Draft,x:number,z:number,r:number,top:number,foot:number,turn:number,tint:T.Color,mark=0){
-   const levels=[[foot,1,.42],[top-.09,1,.86],[top,.93,1.2]],first=b.count
-   for(const [y,scale,value] of levels)for(let i=0;i<=6;i++){
-      const a=turn+i*TAU/6
-      b.point(new V(x+Math.sin(a)*r*scale,y,z+Math.cos(a)*r*scale),tint.clone().multiplyScalar(value),i/6,y,value>1?1:.8,mark,0,new V(Math.sin(a),value>1?.55:0,Math.cos(a)))
-   }
-   b.join(first,6,2)
-   const cap=b.count
-   b.point(new V(x,top+.012,z),tint.clone().multiplyScalar(1.28),0,0,1,mark,0,new V(0,1,0))
-   for(let i=0;i<6;i++){const a=turn+i*TAU/6;b.point(new V(x+Math.sin(a)*r*.93,top,z+Math.cos(a)*r*.93),tint.clone().multiplyScalar(1.17),1,i,1,mark,0,new V(0,1,0))}
-   for(let i=0;i<6;i++)b.triangle(cap,cap+1+i,cap+1+(i+1)%6)
-}
-const basalt=(u:Fields)=>material(u,`
-   vec3 g=brush(P.xz*.51+P.y*.3);
-   vec4 grain=texture(randomField,vec2(P.x+P.z,P.y)*.31);
-   base=C*(.74+.42*grain.r+.38*g.x);
-   base=mix(base,dye(vec3(.86,.63,.31)),smoothstep(.75,1.,n.y)*smoothstep(.42,.66,grain.b+.4*g.y)*.52);
-   rim=.31;rough=.9;`)
+// A bench of joints to stand on. The heads lie level and true, so they read
+// as floor. The outer ones have broken off and never look like a step.
 export function columns(u:Fields,s:Slab){
-   const b=new Draft(),r=rng(s.id.length*917+Math.round(s.w*100)),size=s.w>1.4?.44:.36
+   const b=new Draft(),r=rng(s.id.length*917+Math.round(s.w*100)),size=s.w>1.4?.46:.38
    const root=new T.Group()
    for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){
       const x=(i+.5*(j&1))*size*1.74,z=j*size*1.51
       const q=(x/(s.w+size*.4))**2+(z/(s.d+size*.4))**2
       if(q>1.55)continue
-      // Joints inside the footing carry weight. The outer ones have broken off.
-      const inside=q<1,drop=inside?0:r(.35,2.6)
-      const tone=new T.Color(0x6a5558).lerp(new T.Color(0x8a6a5c),r())
-      prism(b,x,z,size*1.02,-drop,s.foot-s.y,0,tone)
+      const inside=q<1,drop=inside?0:r(.5,2.6)
+      const tone=new T.Color(0x5c4d58).lerp(new T.Color(0x93807a),r())
+      shaft(b,new V(x,-drop-(inside?r(0,.012):0),z),size*1.03,s.foot-s.y,r,tone,.96,inside?0:.7)
    }
    const m=b.mesh(basalt(u),'Basalt columns')
    root.add(m)
@@ -94,15 +76,21 @@ export function afloat(u:Fields,s:Slab):Afloat{
    root.position.set(s.x,s.y,-s.n)
    return {slab:s,root,heat}
 }
+// One drum of an old pillar. The star on its lid is the star on the plate.
 export function boulder(u:Fields){
-   const root=new T.Group(),b=new Rocks(77)
-   b.add(0,.68,0,.84,.78,.84,{moss:0,color:0x7c6766,cut:.62,tilt:.02,size:14,shape:.94,yaw:.2})
-   const trim=new Draft()
-   for(const y of [.5,.92]){
-      const pts=Array.from({length:33},(_,i)=>new V(Math.sin(i*TAU/32)*.86,y,Math.cos(i*TAU/32)*.86))
-      piping(trim,pts,.035,bronze,6,1)
+   const root=new T.Group(),b=new Draft(),trim=new Draft(),mark=new Draft(),lid=new Draft()
+   loft(b,[[.0,.78,.78],[.07,.86,.86],[.42,.88,.88],[.46,.84,.84],[.86,.84,.84],[.9,.88,.88],[1.26,.86,.86],[1.35,.78,.78],[1.35,0,0]],0x85706f,{segments:8,steps:1})
+   loft(trim,[[.47,.85,.85],[.5,.872,.872],[.83,.872,.872],[.86,.85,.85]],indigo,{segments:8,steps:1})
+   for(const y of [.45,.88])loft(trim,[[y-.035,.86,.86],[y-.02,.902,.902],[y+.02,.902,.902],[y+.035,.86,.86]],bronze,{segments:8,steps:1})
+   for(let i=0;i<8;i++){
+      const a=(i+.5)*TAU/8,p=new V(Math.sin(a)*.815,.66,Math.cos(a)*.815),side=new V(Math.cos(a)*.06,0,-Math.sin(a)*.06)
+      petal(mark,p.clone().add(new V(0,-.13,0)),p.clone().add(new V(0,.13,0)),side,honey,new V(Math.sin(a)*.03,0,Math.cos(a)*.03))
    }
-   root.add(b.mesh(stone(u),'Heavy stone'),trim.mesh(celPaint(u),'Iron bands'))
+   sigil(lid,new V(),.46,honey)
+   const star=lid.mesh(celPaint(u,'add=C*(.3+.1*sin(t*2.4));'),'Star on the lid')
+   star.rotation.x=-Math.PI/2;star.position.y=1.372
+   root.add(b.mesh(celPaint(u,`vec4 g=texture(randomField,vec2(P.x+P.z,P.y)*.41);base*=.74+.52*g.r;rim=.24;`),'Heavy stone'),
+      trim.mesh(celPaint(u,'rim=.3;'),'Bronze bands'),mark.mesh(celPaint(u,'add=C*(.26+.1*sin(t*2.4));'),'Eight petals'),star)
    return root
 }
 export function groove(u:Fields,from:V,to:V){
@@ -115,14 +103,18 @@ export function smelterGate(u:Fields,o:Place){
    const root=portcullis(u,wide,3.9)
    const lamps=new T.Group()
    const lights=(o.needs??[]).map((_,i,all)=>{
-      const lit={value:0},b=new Draft(),x=(i-(all.length-1)/2)*.92
-      oval(b,new V(x,3.02,.2),.25,.25,.1,0xffb648,{segments:16,steps:5})
-      const mat=celPaint(u,'base*=.24+.9*lit;add=C*lit*(1.4+.3*sin(t*4.));',{lit})
-      mat.fragmentShader='uniform float lit;\n'+mat.fragmentShader
+      const lit={value:0},b=new Draft(),x=(i-(all.length-1)/2)*.92,at=new V(x,3.02,.2)
+      oval(b,at,.25,.25,.12,0xffb648,{segments:18,steps:6})
+      const mat=celPaint(u,`float up=sat((P.y-heart)*2.4+.5);
+         base=mix(vec3(.022,.04,.075)+vec3(.02,.03,.05)*up,C,lit);rim=.7;
+         add=C*lit*(1.4+.3*sin(t*4.));`,{lit,heart:{value:o.at.y+3.02}})
+      mat.fragmentShader='uniform float lit,heart;\n'+mat.fragmentShader
       lamps.add(b.mesh(mat,'Seal lamp'))
-      const rim=new Draft()
-      piping(rim,Array.from({length:21},(_,k)=>new V(x+Math.sin(k*TAU/20)*.27,3.02+Math.cos(k*TAU/20)*.27,.24)),.035,bronze,6,1)
-      lamps.add(rim.mesh(celPaint(u),'Lamp ring'))
+      const rim=new Draft(),ring=(r:number,z:number)=>Array.from({length:25},(_,k)=>new V(x+Math.sin(k*TAU/24)*r,3.02+Math.cos(k*TAU/24)*r,z))
+      piping(rim,ring(.275,.22),.042,bronze,7,1);piping(rim,ring(.325,.2),.018,honey,5,1)
+      for(let k=0;k<8;k++){const a=(k+.5)*TAU/8;oval(rim,new V(x+Math.sin(a)*.275,3.02+Math.cos(a)*.275,.265),.022,.022,.018,honey,{segments:6,steps:3})}
+      sigil(rim,new V(x,3.02,.315),.12,bronze)
+      lamps.add(rim.mesh(celPaint(u,'rim=.3;'),'Lamp ring'))
       return lit
    })
    root.add(lamps)
@@ -144,13 +136,26 @@ export function emberGate(u:Fields){
       leaf.position.x=side*1.74
       leaf.add(b.mesh(celPaint(u),'Iron leaf'),glow.mesh(celPaint(u,'add=C*(.75+.35*sin(t*4.+P.y*3.));'),'Nine embers'))
       root.add(leaf);leaves.push(leaf)
-      const post=new Rocks(side>0?31:63)
-      for(let i=0;i<4;i++)post.add(side*2.05,.4+i*1.02,0,.5,.68,.6,{moss:0,color:0x6d5552,cut:.8})
-      root.add(post.mesh(stone(u),'Gate posts'))
    }
+   // Dressed drums, like the pillars of the arch at the foot of the mountain.
+   const post=new Draft(),trim=new Draft(),mark=new Draft()
+   for(const side of [-1,1]){
+      const x=side*2.12
+      for(let i=0;i<5;i++)loft(post,[[i*.7-.3,.44-.012*i,.44-.012*i],[i*.7-.24,.49-.012*i,.49-.012*i],[i*.7+.34,.48-.012*i,.48-.012*i],[i*.7+.4,.43-.012*i,.43-.012*i]],i%2?0x6c5b62:0x7d6a69,{origin:new V(x,0,0),segments:8,steps:1})
+      loft(trim,[[3.18,.46,.46],[3.22,.56,.56],[3.36,.6,.6],[3.42,.52,.52]],indigo,{origin:new V(x,0,0),segments:8,steps:1})
+      loft(trim,[[3.37,.6,.6],[3.4,.635,.635],[3.45,.62,.62],[3.47,.5,.5]],honey,{origin:new V(x,0,0),segments:8,steps:1})
+      loft(trim,[[.02,.5,.5],[.05,.545,.545],[.12,.545,.545],[.15,.49,.49]],bronze,{origin:new V(x,0,0),segments:8,steps:1})
+      for(let k=0;k<3;k++)petal(mark,new V(x+(k-1)*.15,1.72,.47),new V(x+(k-1)*.21,2.16-.1*Math.abs(k-1),.48),new V(.066,0,0),honey,new V(0,0,.04))
+   }
+   root.add(post.mesh(celPaint(u,'vec4 g=texture(randomField,vec2(P.x+P.z,P.y)*.41);base*=.74+.52*g.r;rim=.24;'),'Gate posts'),
+      trim.mesh(celPaint(u,'rim=.3;'),'Capitals'),mark.mesh(celPaint(u,'add=C*(.34+.12*sin(t*2.));'),'Flames on the posts'))
    const cap=new Draft()
-   panel(cap,new V(0,4.05,0),4.7,.62,.86,.2,.07,0x5a4249,8)
-   sigil(cap,new V(0,4.05,.46),.34,honey)
+   panel(cap,new V(0,3.86,0),5.5,.66,.94,.16,.07,0x6c5b62,8)
+   panel(cap,new V(0,3.86,.04),5.1,.42,.98,.1,.03,indigo,8)
+   for(const y of [3.6,4.12])panel(cap,new V(0,y,.06),5.36,.07,.98,.03,.014,honey)
+   for(const [w,y] of [[3.9,4.3],[2.5,4.52]])panel(cap,new V(0,y,0),w,.24,.74,.08,.05,0x7d6a69,8)
+   oval(cap,new V(0,3.96,.5),.5,.55,.14,bronze);oval(cap,new V(0,3.96,.56),.43,.48,.13,indigo)
+   sigil(cap,new V(0,3.96,.7),.38,honey)
    root.add(cap.mesh(celPaint(u),'Lintel'))
    // Away from the player, who is standing in front with a melodica.
    root.userData.move=(f:number)=>leaves.forEach((l,i)=>{l.rotation.y=(i?-1:1)*f*1.72})
@@ -163,17 +168,18 @@ export function plate(u:Fields,o:Place){
 }
 // Steam climbs the same curve that carries the rider.
 export function steam(u:Fields,o:Place,seed:number){
-   const root=new T.Group(),collar=new Rocks(400+seed),on={value:0},r=rng(seed+61)
-   for(let i=0;i<9;i++){
-      const a=i*TAU/9
-      collar.add(Math.sin(a)*1.02,.02,Math.cos(a)*1.02,.27,r(.17,.3),.25,{moss:0,color:i%2?0x93705c:0x6e5a58,cut:.7,size:8})
+   const root=new T.Group(),collar=new Draft(),on={value:0},r=rng(seed+61)
+   // The rim is the ring of columns the steam has pushed out of the floor.
+   for(let i=0;i<13;i++){
+      const a=(i+r(-.12,.12))*TAU/13,d=r(1,1.12)
+      shaft(collar,new V(Math.sin(a)*d,r(.1,.27),Math.cos(a)*d),r(.24,.3),-.5,r,new T.Color(0x5a4a55).lerp(new T.Color(0x97827a),r()),.95,.8)
    }
    const throat=new Draft()
    loft(throat,[[.07,.86,.86],[.05,.7,.7],[-.05,.52,.52],[-.05,0,0]],0x2c1c22,{segments:20})
    const inside=throat.mesh(celPaint(u,'add=vec3(1.5,.33,.04)*on*smoothstep(.75,.2,length(P.xz-heart))*(.8+.2*sin(t*6.));',{on,heart:{value:new T.Vector2(o.at.x,o.at.z)}}),'Throat')
    const paint=inside.material as T.ShaderMaterial
    paint.fragmentShader='uniform float on;uniform vec2 heart;\n'+paint.fragmentShader
-   root.add(collar.mesh(stone(u),'Collar'),inside)
+   root.add(collar.mesh(basalt(u),'Collar'),inside)
    const b=new Draft(),white=new T.Color(0xfff3dc),count=o.asks?5:11
    for(let j=0;j<count;j++){
       const first=b.count,phase=r(),speed=r(.34,.56),wide=r(.09,.26),radius=r(.12,.62)

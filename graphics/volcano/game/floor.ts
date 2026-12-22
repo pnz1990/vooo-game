@@ -3,11 +3,43 @@ import type {Stop} from '../../berry/game/floor'
 import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Solids} from '../../src/world/solids'
-import {beyond,covered,roomAt,skin} from '../stage/mountain'
+import {beyond,covered,relief,roomAt,skin} from '../stage/mountain'
 import {holds,type Directory,type Slab} from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
 const noStops:Stop[]=[]
+
+// What the camera needs to know of the rock: the ground, the slab over a
+// vault, and how far inside a wall a point is. The boom feels its way in
+// small steps, several times a frame, so every point of a fine lattice is
+// worked out once and kept.
+class Soundings{
+   private readonly nx=660;private readonly nz=900;private readonly size=.2
+   private readonly data=new Float32Array(this.nx*this.nz*4).fill(NaN)
+   readonly at=new Float32Array(4)
+   private cell(i:number,j:number){
+      const k=4*(i+j*this.nx),{data}=this
+      if(data[k]!==data[k]){
+         const x=-66+i*this.size,n=-12+j*this.size,h=roomAt(x,n,1.2),top=skin(x,n),roofed=!!h&&covered(h,x,n,top)
+         data[k]=relief(x,n)
+         data[k+1]=roofed?h.ceiling(x,n):1e4
+         data[k+2]=roofed?top:-1e4
+         data[k+3]=roofed?h.depth(x,n):-9
+      }
+      return k
+   }
+   // Ground, lowest roof, highest skin, depth into the wall.
+   read(x:number,n:number){
+      const {at,data}=this,u=(x+66)/this.size,v=(n+12)/this.size,i=Math.floor(u),j=Math.floor(v)
+      if(i<0||j<0||i>=this.nx-1||j>=this.nz-1){at[0]=ground(x,-n);at[1]=1e4;at[2]=-1e4;at[3]=-9;return at}
+      const a=this.cell(i,j),b=this.cell(i+1,j),c=this.cell(i,j+1),d=this.cell(i+1,j+1),f=u-i,g=v-j
+      at[0]=(data[a]*(1-f)+data[b]*f)*(1-g)+(data[c]*(1-f)+data[d]*f)*g
+      at[1]=Math.min(data[a+1],data[b+1],data[c+1],data[d+1])
+      at[2]=Math.max(data[a+2],data[b+2],data[c+2],data[d+2])
+      at[3]=(data[a+3]*(1-f)+data[b+3]*f)*(1-g)+(data[c+3]*(1-f)+data[d+3]*f)*g
+      return at
+   }
+}
 
 // The mountain has two walkable layers: its skin, and the floors of the
 // rooms cut into it. Slabs are a third, and may be moving.
@@ -15,6 +47,7 @@ export class Floor{
    private grid=new Map<number,Stop[]>()
    private direction=new V()
    private goal=new V()
+   private soundings=new Soundings()
    // Pushed stones change place, so they never live in the grid.
    readonly loose:Stop[]=[]
    closed?:(x:number,n:number,y:number)=>number
@@ -125,9 +158,10 @@ export class Floor{
       const length=this.rock?.arm(origin,ray,max)??max
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
-         const cap=this.vault(x,z)
-         if(cap&&y<cap.top+.162&&y>cap.low-.126)return Math.max(.45,step-.19)
-         if(y<ground(x,z)+.214)return Math.max(.45,step-.19)
+         const [floor,low,top,deep]=this.soundings.read(x,-z)
+         if(top>low&&y<top+.162&&y>low-.126)return Math.max(.45,step-.19)
+         // Columns line the walls of a room. Keep out from between them.
+         if(y<floor+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.45,step-.19)
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
