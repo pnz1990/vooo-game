@@ -28,7 +28,7 @@ beforeAll(()=>{
   const book=new Directory(),u={}
   const solids=new Solids(basin(u))
   const world={u,solids,way:trail(u,solids),bough:new T.Group(),inn:lodge(u),terraces:earth(new T.MeshBasicMaterial()),
-     scene:new T.Scene(),room:{hero:{node:new T.Group()}},visibility:{register(){}},shades:{register(){}}}
+     scene:new T.Scene(),room:{hero:{node:new T.Group()}},visibility:{register(){},subdivide(){}},shades:{register(){}}}
   floor=new Floor(book,solids,obstructions)
   new Garden(world as unknown as Gallery,new Run(floor))
   // Test contacts in every section independently of checkpoint locks.

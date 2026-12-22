@@ -118,13 +118,15 @@ export class Gallery{
       if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
       if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
    }
+   // Shadows, the reflected view and the colour pass share this pose.
+   if(!scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
    meter.begin('shadows')
    this.shades.draw(renderer,scene,this.focus,this.visibility)
    meter.end()
    meter.begin('mirror')
    const test=this.direct&&state.reflection?this.lakeSight:undefined
    if(test&&!test.visible(camera))u.reflection.value=0
-   if(!this.room.active)lake.prepare(renderer,scene,camera,this.visibility)
+   if(!this.room.active)lake.prepare(renderer,scene,camera,this.visibility,test?.rect)
    meter.end()
    meter.begin('landscape')
    if(!this.room.active)this.visibility.select(camera)

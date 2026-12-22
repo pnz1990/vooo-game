@@ -1,4 +1,5 @@
 import { hourAt,islandLook } from './day'
+import { Horizon } from '../../src/render/horizon'
 import { LakeSight } from '../../src/render/lakeSight'
 import { Gallery } from '../../src/render/gallery'
 import { obstructions } from '../../src/world/basin'
@@ -30,6 +31,8 @@ export class Island {
  constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
     const g=this.g=new Gallery(canvas,qa)
     g.lakeSight=new LakeSight(g.renderer)
+    g.scene.matrixWorldAutoUpdate=false
+    g.visibility.horizon=new Horizon(g.terraces)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions),journal)
     this.garden=new Garden(g,run)
     this.discovery=new Discovery(g,run)

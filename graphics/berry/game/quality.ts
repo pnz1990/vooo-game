@@ -1,0 +1,69 @@
+import {islandLook} from './day'
+
+// Budget for 60 presentations per second, even on a faster display. A
+// single shader compile, tab wake or resize is not evidence of a slow GPU.
+const budget=1/60
+const floor=.75
+export class FrameBudget{
+   scale:number=islandLook.scale
+   private settle=2
+   private length=0
+   private sum=0
+   private late=0
+   private veryLate=0
+   private clean=0
+   private retry=4
+   private trial=0
+   private clear(){
+      this.length=this.sum=this.late=this.veryLate=0
+   }
+   resume(){
+      this.clear()
+      this.settle=2
+   }
+   private resize(next:number){
+      this.scale=Math.min(islandLook.scale,Math.max(floor,next))
+      this.clean=0
+      this.resume()
+      return true
+   }
+   sample(seconds:number){
+      if(!Number.isFinite(seconds)||seconds<=0)return false
+      if(this.settle>0){this.settle--;return false}
+      const dt=Math.min(.12,seconds)
+      this.length++
+      this.sum+=dt
+      if(dt>budget+.0016)this.late++
+      if(dt>budget*1.8)this.veryLate++
+      this.trial=Math.max(0,this.trial-dt)
+      // A 4K display on integrated graphics can take seconds just to
+      // produce a few frames. Count late frames, including very long ones.
+      const urgent=this.veryLate>=4&&this.length<=7
+      const slow=this.length>=12&&this.late>this.length*.42
+      const average=this.sum/this.length
+      const loaded=this.length>=36&&this.late>=3&&average>budget*1.035
+      if(urgent||slow||loaded){
+         this.clean=0
+         if(this.trial>0){
+            // A trial step just failed. Give the same view time to
+            // change before requesting that size again.
+            this.retry=Math.min(90,this.retry*3)
+            this.trial=0
+         }
+         this.clear()
+         if(this.scale<=floor)return false
+         const factor=Math.sqrt(budget/Math.max(average,budget))
+         const desired=this.scale*Math.max(.61,Math.min(.944,.977*factor))
+         return this.resize(Math.round(desired*10)/10)
+      }
+      if(this.length<36)return false
+      // Do not chase tiny variations in the 16.67 ms VSync interval.
+      if(this.late<=1&&average<budget+.00037){
+         this.clean+=this.sum
+      }else this.clean=0
+      this.clear()
+      if(this.scale>=islandLook.scale||this.clean<this.retry)return false
+      this.trial=2.35
+      return this.resize(Math.floor(this.scale*10+1.001)/10)
+   }
+}

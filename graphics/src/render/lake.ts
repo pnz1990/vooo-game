@@ -2,7 +2,7 @@ import type {Visibility} from './visibility'
 import * as T from 'three'
 import {V} from '../math'
 import {colourTarget,pass} from './film'
-import {Band} from './spectrum'
+import {WindBands} from './windBands'
 import {globals,type Fields} from './field'
 import {obscurance} from './obscurance'
 import {penumbra} from './shadow'
@@ -67,6 +67,7 @@ const ripples=/*glsl*/`
 const reservoir=globals+penumbra+ripples+/*glsl*/`
  varying vec2 tex;
  uniform mat4 eyeAxes,invProjection,reflectLens;
+ uniform vec4 mirrorBounds;
  uniform sampler2D sceneColour,sceneZ,mirror;
  uniform float submerge;
  ${obscurance}
@@ -145,7 +146,8 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     if(below)F=mix(1.,F,smoothstep(.637,.689,nV));
     vec4 clip=reflectLens*vec4(p+r*max(1.4,27.-along*.09),1.);
     vec2 uv=.5+.5*clip.xy/max(.001,clip.w);
-    float valid=smoothstep(0.,.027,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
+    vec2 safe=min(uv-mirrorBounds.xy,mirrorBounds.zw-uv);
+    float valid=smoothstep(0.,.027,min(safe.x,safe.y));
     vec3 probe=skyReflection(r);
     vec3 reflected=mix(probe,textureLod(mirror,clamp(uv,.001,.999),.63+smoothstep(21.,161.,along)*.74).rgb,valid*reflection);
     vec3 disturbanceV=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
@@ -256,22 +258,23 @@ export class Lake {
  reflected=new T.PerspectiveCamera()
  focus=new V()
  cached=new T.Matrix4()
+ readonly bounds=new T.Vector4(0,0,1,1)
+ private crop=new T.Matrix4()
  private lastEye=new V()
  private lastTurn=new T.Quaternion()
  private lastFov=0
  last=-100
  hour=-1
- big=new Band(128,18,.08,596,1.1,1113)
- fine=new Band(64,3.73,.015,75,1.85,271)
+ bands=new WindBands()
  pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
  end=0
  surface
  constructor(readonly u:Fields) {
    this.mirror.texture.generateMipmaps=true
    this.mirror.texture.minFilter=T.LinearMipmapLinearFilter
-   u.swell={value:this.big.map};u.silk={value:this.fine.map}
+   u.swell={value:this.bands.swell};u.silk={value:this.bands.silk}
    u.spectral={value:1};u.pulses={value:this.pulses};u.submerge={value:0}
-   this.surface=pass(reservoir,{...u,mirror:{value:this.mirror.texture},eyeAxes:{value:null},
+   this.surface=pass(reservoir,{...u,mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},
      invProjection:{value:null},reflectLens:{value:new T.Matrix4()},sceneColour:{value:null},sceneZ:{value:null}})
  }
  impulse(x:number,z:number,t:number,force=.226){
@@ -282,10 +285,11 @@ export class Lake {
     this.mirror.setSize(Math.ceil(w*.58),Math.ceil(h*.58))
     this.out.setSize(w,h)
  }
- prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility){
+ prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility,rect?:T.Vector4){
     const {u,reflected:cam}=this
-    if(u.spectral.value>0){this.big.update(u.t.value);this.fine.update(u.t.value)}
-    const below=camera.position.y<this.big.sample(camera.position.x,camera.position.z)*u.waves.value
+    const eye=camera.position
+    if(u.spectral.value>0)this.bands.update(u.t.value,eye.y,u.waves.value)
+    const below=this.bands.below(eye.x,eye.y,eye.z,u.waves.value)
     u.submerge.value=Number(below)
     if(u.reflection.value===0)return
     camera.updateMatrixWorld()
@@ -296,9 +300,12 @@ export class Lake {
     // An orbit, a camera cut or approaching the surface forces a refresh.
     if(age>=0&&age<1/15-.0001){
        if(this.hour===u.hour.value&&this.cached.equals(camera.matrixWorld))return
-       if(age<1/24-.0001&&u.followTarget.value.w>0&&camera.position.y>1.15&&
-          Math.abs(this.hour-u.hour.value)<.017&&this.lastEye.distanceToSquared(camera.position)<.061&&
-          Math.abs(this.lastTurn.dot(camera.quaternion))>.9994&&Math.abs(camera.fov-this.lastFov)<1.79)return
+       const b=this.bounds
+       const corner=rect&&(b.z-b.x)*(b.w-b.y)<.404&&rect.x>b.x-.102&&rect.y>b.y-.102&&
+          rect.z<b.z+.102&&rect.w<b.w+.102
+       if((corner||age<1/24-.0001)&&u.followTarget.value.w>0&&camera.position.y>1.15&&
+          Math.abs(this.hour-u.hour.value)<.017&&this.lastEye.distanceToSquared(camera.position)<(corner?.227:.061)&&
+          Math.abs(this.lastTurn.dot(camera.quaternion))>(corner?.99898:.9994)&&Math.abs(camera.fov-this.lastFov)<1.79)return
     }
     this.lastEye.copy(camera.position)
     this.lastTurn.copy(camera.quaternion)
@@ -316,6 +323,21 @@ export class Lake {
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     cam.updateMatrixWorld()
     this.surface.material.uniforms.reflectLens.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+    this.bounds.set(0,0,1,1)
+    const m=this.mirror
+    m.viewport.set(0,0,m.width,m.height)
+    if(rect&&!below&&(rect.x+rect.y>0||rect.z+rect.w<2)){
+       const x=Math.floor(rect.x*m.width),y=Math.floor(rect.y*m.height)
+       const w=Math.ceil(rect.z*m.width)-x,h=Math.ceil(rect.w*m.height)-y
+       m.viewport.set(x,y,w,h)
+       this.bounds.set(x/m.width,y/m.height,(x+w)/m.width,(y+h)/m.height)
+       // Keep the full projection in reflectLens. Clip just the draw
+       // camera to a texel-aligned subfrustum in the original target.
+       this.crop.makeScale(m.width/w,m.height/h,1)
+       this.crop.setPosition((m.width-2*x-w)/w,(m.height-2*y-h)/h,0)
+       cam.projectionMatrix.premultiply(this.crop)
+       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+    }
     u.isMirror.value=below?-1:1
     visibility.select(cam,u.isMirror.value)
     renderer.setRenderTarget(this.mirror)

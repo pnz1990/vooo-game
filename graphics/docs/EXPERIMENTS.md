@@ -111,3 +111,19 @@ Use `SHOTS=1 node tools/island-actions.mjs camera bonk fall` for the settings, s
 Each of the five chests has a 2.72 second reveal. Vooo reaches into the lid, turns, brings the item to his palms and returns to play. The lens probes both shoulders for space and checks the projected width of the keyboard on a phone. Reduced motion cuts between the two framings. A closer view of Pip originally washed out the keys and the shield hid Vooo’s mouth. Lowering the shield, placing the sparks around the hands and reducing the light at portrait distance preserved both details.
 
 `SHOTS=1 node tools/island-actions.mjs chest prizes` tests the poses and interruptions. The prize is saved on opening. Pausing freezes the lift, skipping restores control and reloading during the snatch of music at the treasury restores precisely 20 gems. The next pickup beside the lantern is the separate gem `last4`. The full route also opens all five chests, then plays the instrument and reaches the planter.
+
+## Drawing the island around a moving camera
+
+The game solves both wind spectra in a module worker, with one transferable packet. It returns to the same synchronous solver beside the waterline, on a jump in the clock and if the worker fails. `PROD=1 node tools/waves.mjs` matched the two RGBA maps byte for byte across a 60 Hz run, then checked transitions, stale packets and fallback. Auto starts at 1.6× and can now respond within six frames to very slow devices, including frames longer than a second. It waits for sustained headroom before increasing detail again.
+
+Three visibility experiments made the cut. A horizon built from actual land triangles can reject objects hidden behind hills. Maps of visible index spans keep whole valleys out of each draw, in authored triangle order. An initial spatial sort changed a few overlapping pixels. Preserving order restored identical pixels across 23 views. The mirror can now focus on a corner of the screen with the same texel density. Querying a pixel buffer stalled submission, so narrow visibility queries measure both axes independently. A 15-frame garden turn showed a peak difference of 5/255 in a channel, with eleven frames matching exactly.
+
+`W=848 UNCUT=1 LABEL=ref- node tools/island-vistas.mjs` captures the originals. Repeat with `REF=ref- LABEL=cull-` in place of `UNCUT=1 LABEL=ref-` to compare. Both lock the mirror to its full size. For relative hotspots use `node tools/island-costs.mjs light7`. GPU queries can overlap in the driver, so compare synchronized whole frames with `island-meter.mjs` instead of adding timers.
+
+| 1920 × 1080 at 1.6×, llvmpipe | Triangles p50 before → after | Completed frame p50 before → after | p95 before → after |
+|---|---:|---:|---:|
+| Bramble | 3.91M → 3.07M | 1676 → 1612 ms | 2471 → 2368 ms |
+| Fourth lantern | 4.12M → 2.03M | 1866 → 1619 ms | 2537 → 1939 ms |
+| Seventh lantern | 3.51M → 1.98M | 1369 → 1221 ms | 1981 → 1471 ms |
+
+Each row compares 0189efe with the visibility and worker changes, 31 walking frames after five warm-ups. Chromium renders at 3072 × 1728 on a CPU-only Xeon 8488C VM. JS heap grew from about 284 to 322 MB. At Bramble the additional culling cost raised median CPU submission from 11.3 to 15.5 ms. No discrete GPU is available here to certify 60 fps. Run `DISPLAY_SCALE=1 PROD=1 W=1920 H=1080 WARM=5 node tools/island-meter.mjs light7 31` on a target device.

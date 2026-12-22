@@ -1,6 +1,7 @@
 import {withViewer,width,height,out} from './browser.mjs'
 import {writeFile} from 'node:fs/promises'
 process.env.ISLAND='1'
+if(!process.env.SYNC)process.env.PARAMS=(process.env.PARAMS||'')+'&waves'
 
 // Use the real follow camera, never the freely flying lab observer.
 // Include one pixel of readback to force GPU retirement before reporting.
@@ -70,10 +71,11 @@ await withViewer(async(page,start)=>{
    const fields=['cpu','sim','total','calls','triangles']
    const times=Object.fromEntries(fields.map(k=>[k,summary(data.map(s=>s[k]))]))
    const passes=Object.fromEntries(Object.keys(data[0].passes).map(k=>[k,{
+      submit:summary(data.map(s=>s.passes[k].cpu)),
       gpu:summary(data.map(s=>s.passes[k].gpu)),draws:summary(data.map(s=>s.passes[k].draws)),
       triangles:summary(data.map(s=>s.passes[k].triangles))
    }]))
-   const aggregate={name,width,height,pixels:meta.pixels,stride,count,settings,geometryBytes:meta.geometryBytes,heap:data.at(-1).heap,...times,passes}
+   const aggregate={name,width,height,pixels:meta.pixels,stride,count,worker:!process.env.SYNC,settings,geometryBytes:meta.geometryBytes,heap:data.at(-1).heap,...times,passes}
    console.log(JSON.stringify(aggregate))
    await writeFile(out+'/island-'+name+'-'+width+'.json',JSON.stringify({meta,aggregate,samples},null,2))
 })

@@ -1,11 +1,16 @@
 import {withViewer,out} from './browser.mjs'
-import {writeFile} from 'node:fs/promises'
+import {readFile,writeFile} from 'node:fs/promises'
 process.env.ISLAND='1'
 await withViewer(async page=>{
- await page.evaluate(()=>{
+ await page.evaluate(([uncut,mirror])=>{
    const {run,g}=window.island
+   if(uncut){
+      g.visibility.horizon=undefined
+      g.visibility.sections.length=0
+   }
+   if(mirror)g.lakeSight=undefined
    window.baseline={initial:run.hero.p.clone(),settings:{...g.state},enemies:run.enemies.map(e=>[e.phase,e.yaw])}
- })
+ },[!!process.env.UNCUT,!!process.env.FULL_MIRROR])
  for(const param of process.argv.slice(2)){
    const [label,json]=param.split('@'),o=json?JSON.parse(json):{}
    const {data,...stats}=await page.evaluate(o=>{
@@ -16,6 +21,11 @@ await withViewer(async page=>{
      journal.flags.clear()
      journal.completed=run.section=run.t=run.down=run.sayFor=run.seeds=run.coins=0
      journal.hearts=3
+     journal.clock=0
+     run.spill=undefined
+     run.sounds.length=0
+     run.wound=-9
+     run.showEnd=false
      trail.reset()
      trail.opened.clear()
      trail.hot=-8
@@ -55,6 +65,28 @@ await withViewer(async page=>{
    const path=out+'/'+(process.env.LABEL||'')+label+'.png'
    if(process.env.UI)await page.screenshot({path})
    else await writeFile(path,Buffer.from(data,'base64'))
+   if(process.env.REF){
+      const reference=await readFile(out+'/'+process.env.REF+label+'.png','base64')
+      const diff=await page.evaluate(async ref=>{
+         const canvas=island.g.canvas
+         const image=new Image()
+         image.src='data:image/png;base64,'+ref
+         await image.decode()
+         if(canvas.width!==image.width||canvas.height!==image.height)throw Error('Mismatched screenshot dimensions')
+         const c=new OffscreenCanvas(canvas.width,canvas.height).getContext('2d',{willReadFrequently:true})
+         const pixels=src=>{c.drawImage(src,0,0);return c.getImageData(0,0,canvas.width,canvas.height).data}
+         const a=pixels(image),b=pixels(canvas)
+         let peak=0,diff=0
+         for(let i=0;i<a.length;i+=4){
+            const error=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))
+            if(error>0)diff++
+            peak=Math.max(peak,error)
+         }
+         return {peak,diff}
+      },reference)
+      console.log(label,'compared',diff)
+      if(diff.peak>Number(process.env.TOLERANCE||0))throw Error('Unexpected visual change at '+label)
+   }
    console.log(label,stats)
  }
 })

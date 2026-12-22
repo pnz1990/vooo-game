@@ -1,7 +1,7 @@
 import {FFT,fft2d} from '../vendor/spectral/fft.js'
 import {buildInitialSpectrum} from '../vendor/spectral/spectrum.js'
-import {clamp} from '../math'
-import {texture} from './field'
+// Keep the wave worker independent of Three and its browser setup.
+const byte=(v:number)=>Math.round(255*Math.max(0,Math.min(v,1)))
 
 // The wave vectors in the MIT implementation are ordered row, column.
 // Our texture runs along world X and Z. The 2-D inverse transform recovers
@@ -13,7 +13,6 @@ export class Band {
  readonly re:Float32Array
  readonly im:Float32Array
  readonly energy:Float32Array
- readonly map
  readonly bytes:Uint8Array
  readonly gain:number
  private last=NaN
@@ -25,8 +24,6 @@ export class Band {
    this.im=new Float32Array(size*size)
    this.energy=new Float32Array(size*size)
    this.bytes=new Uint8Array(size*size*4)
-   this.map=texture(this.bytes,size)
-   this.map.name='Wind band '+span+' m'
    this.solve(0)
    this.gain=significant/(4*Math.sqrt(this.re.reduce((s,n)=>s+n*n,0)/(size*size)))
    this.update(0)
@@ -41,7 +38,7 @@ export class Band {
    fft2d(re,im,size,true,this.fft)
  }
  update(time:number){
-   if(time===this.last)return
+   if(time===this.last)return false
    this.last=time
    this.solve(time)
    const {re,size:n,gain,bytes,significant}=this
@@ -50,9 +47,9 @@ export class Band {
    for(let j=0;j<n;j++)for(let i=0;i<n;i++)re[n*j+i]*=((i+j)&1)?-gain:gain
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
      const k=n*j+i,a=re[n*j+((i+1)&m)],b=re[n*j+((i-1)&m)],c=re[n*((j+1)&m)+i],d=re[n*((j-1)&m)+i]
-     bytes[k*4]=Math.round(255*clamp(.5+.395*re[k]/significant))
-     bytes[k*4+1]=Math.round(255*clamp(.5+(a-b)*.674/step))
-     bytes[k*4+2]=Math.round(255*clamp(.5+(c-d)*.674/step))
+     bytes[k*4]=byte(.5+.395*re[k]/significant)
+     bytes[k*4+1]=byte(.5+(a-b)*.674/step)
+     bytes[k*4+2]=byte(.5+(c-d)*.674/step)
      // Splat a regular grid of refracted sunbeams. The paraxial Snell
      // offset is proportional to height gradient and optical path.
      const distance=.132*Math.min(8.4,this.span*.483)/(step*step)
@@ -65,11 +62,22 @@ export class Band {
      light[x0+z1]+=(1-tx)*tz
      light[x1+z1]+=tx*tz
    }
-   for(let i=0;i<n*n;i++)this.bytes[4*i+3]=Math.round(255*clamp(light[i]*.292))
-   this.map.needsUpdate=true
+   for(let i=0;i<n*n;i++)this.bytes[4*i+3]=byte(light[i]*.292)
+   return true
  }
  sample(x:number,z:number){
    const {size:n,span}=this
    return this.re[(Math.floor(z*n/span)&(n-1))*n+(Math.floor(x*n/span)&(n-1))]
  }
+}
+
+// Both threads use exactly the same spectra. The large band drives the
+// submersion test as well as the displaced surface.
+export function windBands(){
+   return [new Band(128,18,.08,596,1.1,1113),new Band(64,3.73,.015,75,1.85,271)] as const
+}
+
+export interface WaveFrame{
+   time:number
+   data:Uint8Array<ArrayBuffer>
 }

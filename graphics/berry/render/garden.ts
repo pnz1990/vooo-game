@@ -133,6 +133,7 @@ export class Garden {
    cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)
    g.visibility.register(cliffs)
+   g.visibility.subdivide(g.terraces,g.peaks,g.rocks,g.grass,g.bough,g.pond,g.inn,g.way,cliffs)
    g.shades.register(cliffs,STILL)
    g.solids.cliffs(g.terraces,new T.Box3(new V(-29,-1,-166),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))

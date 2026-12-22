@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {Facets} from './facets'
+import type {Horizon} from './horizon'
 
 // Keep immutable placement information and fill a compact visible prefix per
 // pass. The low-detail shoots are only used where individual leaves are tiny.
@@ -43,7 +45,7 @@ class Stand {
        mesh.parent!.add(low)
      }
   }
-  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number){
+  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,horizon?:Horizon){
      const {mesh,low,tint,source,bounds,count}=this
      if(!mesh.parent?.visible)return
      mesh.count=0
@@ -55,6 +57,7 @@ class Stand {
        const b=bounds[i]
        const d2=b.center.distanceToSquared(eye)
        if(d2>=far||(clip&&b.center.y*clip< -b.radius)||!frustum.intersectsSphere(b))continue
+       if(horizon?.hidden(b.center.x,b.center.z,b.center.y+b.radius*1.19+.274,b.radius*1.19+.274))continue
        const proxy=low&&b.radius*b.radius<threshold*d2
        const batch=proxy?low:mesh
        const at=batch.count++
@@ -91,7 +94,9 @@ function upload(mesh:T.InstancedMesh){
 }
 
 export class Visibility {
+  horizon?:Horizon
   groups:Stand[]=[]
+  private sections:Facets[]=[]
   private patches:{mesh:T.Mesh;bounds:T.Box3;range:number}[]=[]
   frustum=new T.Frustum()
   transform=new T.Matrix4()
@@ -111,19 +116,38 @@ export class Visibility {
     })
     for(const mesh of meshes)this.groups.push(new Stand(mesh))
   }
+  subdivide(...roots:T.Group[]){
+     for(const root of roots){
+        root.updateWorldMatrix(true,true)
+        root.traverse(m=>{
+           if(!(m instanceof T.Mesh)||m instanceof T.InstancedMesh||m instanceof T.SkinnedMesh||
+              !m.geometry.index||m.geometry.index.count<4200*3||Array.isArray(m.material)||
+              m.material.transparent||!m.frustumCulled||m.geometry.groups.length)return
+           const ground=root===this.tiles
+           const size=m.name.startsWith('Glacial ridge')?32:m.name==='Lateral ridges'?21:ground?5.76:3.97
+           this.sections.push(new Facets(m,size,ground?.02:.32))
+        })
+     }
+  }
   select(camera:T.Camera,clip=0){
     camera.updateMatrixWorld()
     this.frustum.setFromProjectionMatrix(this.transform.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const threshold=camera instanceof T.OrthographicCamera?0:clip?.0022:.000145
-    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip)
+    for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.restore()
+    const horizon=threshold&&!clip?this.horizon:undefined
+    horizon?.begin(camera.position)
+    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip,horizon)
     for(const p of this.patches){
-       p.mesh.visible=!threshold||p.bounds.distanceToPoint(camera.position)<p.range&&this.frustum.intersectsBox(p.bounds)
+       p.mesh.visible=!threshold||p.bounds.distanceToPoint(camera.position)<p.range&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293)
     }
     for(const m of this.tiles.children){
        if(m instanceof T.Mesh&&camera.layers.test(m.layers)){
           const b=m.geometry.boundingBox
-          m.visible=this.frustum.intersectsBox(b)&&(!clip||(clip>0?b.max.y>-.05:b.min.y<.05))
+          m.visible=this.frustum.intersectsBox(b)&&(!clip||(clip>0?b.max.y>-.05:b.min.y<.05))&&!horizon?.box(b)
        }
+    }
+    if(threshold||camera instanceof T.OrthographicCamera&&camera.right<36){
+       for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.select(this.frustum,!!threshold&&!clip,clip,horizon)
     }
   }
 }

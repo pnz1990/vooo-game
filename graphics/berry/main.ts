@@ -1,6 +1,7 @@
 import {Island} from './game/island'
 import {Ambience} from './game/ambience'
 import {islandLook,renderScale} from './game/day'
+import {FrameBudget} from './game/quality'
 import {Journal,logKey} from './game/journal'
 import {tick} from './game/run'
 import {songFor} from '../../src/audio/compose/songs'
@@ -17,6 +18,8 @@ const qa=params.has('qa')
 const log=qa&&!params.has('persist')?new Journal():Journal.read()
 const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
+// Locked-clock captures use the exact requested sample on the same thread.
+if(!qa||params.has('waves'))g.lake.bands.start()
 const audio=new AudioEngine()
 audio.setMusicLevel(1)
 const air=new Ambience()
@@ -29,11 +32,11 @@ const ctl=new Controller(lens,send,e=>music.key(e))
 let lines:Line[]=[],line=0
 let then:()=>void=()=>{}
 let last=performance.now(),sinceSave=0
-let auto:number=islandLook.scale,skipped=56,average=.0167,samples=0
+const budget=new FrameBudget()
 
 function preferences(){
   lens.mode=hud.camera
-  g.state.scale=qa&&params.has('native')?1:renderScale(hud.quality,auto)
+  g.state.scale=qa&&params.has('native')?1:renderScale(hud.quality,budget.scale)
   g.state.reflection=hud.quality>=3?0:1
   if(g.state.reflection)g.lake.last=-100
   g.resize()
@@ -56,7 +59,7 @@ function switchTo(screen:Screen){
    ctl.active=screen==='play'
    if(!ctl.active)air.quiet()
    hud.show(screen)
-   if(screen==='play')hud.paint(ctl)
+   if(screen==='play'){budget.resume();hud.paint(ctl)}
    if(screen==='pause')hud.updateGuide(ctl)
    if(screen==='complete')audio.music('victory',.48)
    if(screen==='play')score()
@@ -247,18 +250,7 @@ function frame(t:number){
    if(dt<0)return
    if(hud.screen!=='play'&&dt<1/31)return
    last=t
-   if(hud.screen==='play'&&hud.quality===0&&dt>0&&dt<1.32){
-      average+=(dt-average)*.061
-      if(skipped>0)skipped--
-      else if(++samples>46){
-         const scale=average>.0189?Math.max(.75,Math.round(auto*(average>.034?7:8.7))/10):average<.01695?Math.min(islandLook.scale,auto+.1):auto
-         samples=0
-         if(auto!==scale){
-           auto=scale;skipped=75
-           preferences()
-         }
-      }
-   }
+   if(hud.screen==='play'&&hud.quality===0&&budget.sample(dt))preferences()
    // Keep the sun on elapsed play time even if the physics catch-up
    // limit kicks in. Never integrate a hidden tab or a paused menu.
    if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104
