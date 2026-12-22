@@ -88,7 +88,7 @@ export interface Pillar{id:string;x:number;n:number;foot:number;top:number;r:num
 const well=(id:string,dx:number,dn:number,top:number):Pillar=>{const s=isleOf.get(id)!,x=s.x+dx,n=s.n+dn;return {id:id+'Well',x,n,foot:cap(s,x,n),top,r:2.7,needs:'parasol'}}
 export const pillars:Pillar[]=[
    {id:'gulf',x:7.5,n:-27.6,foot:cap(heart,7.5,-27.6),top:112.2,r:3,needs:'parasol'},
-   {id:'eastWell',x:29,n:-.5,foot:cap(heart,29,-.5),top:93.8,r:2.9,needs:'eastLight'},
+   {id:'eastWell',x:29,n:-.5,foot:cap(heart,29,-.5),top:92.3,r:2.9,needs:'eastLight'},
    {id:'lookoutWell',x:standOf.get('hollyhock')!.x,n:standOf.get('hollyhock')!.n,foot:standOf.get('hollyhock')!.y,top:115.4,r:2.5,needs:'parasol'},
    // Wherever one can glide to, there is a way back to the tree.
    well('first',-2.9,-1.9,102),well('lamp',5,3.6,84),well('mill',1.6,-8.6,86),well('west1',1.5,-4.2,90),well('west2',-1,-4.4,96),well('east1',-4.4,-2.6,84),well('east2',-4,-4,92),

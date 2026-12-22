@@ -90,9 +90,9 @@ All six sections are open. While the level was being built they opened one at a 
   once round the room. Off the road: a chest behind the fall, three shy mushrooms that rise when the light is on
   them, three rest lamps. The woken flower lifts Vooo up into the trunk.
 - [x] **3. The Hollow Trunk.** A shaft of forty metres, from the flower to the crown. The tree holds its breath,
-  because every way out is stopped with amber. A beetle breaks the root door, a pebble the round pane, and dripping
+  because every way out is stopped with amber. Four knocks with pebbles or the shield break the old, brittle amber of the root door, a pebble the round pane, and dripping
   honey tips the scales up to the west window. The first bell hangs outside, and the bark road runs round the back
-  of the tree to the second: boards, brittle bark, a fungus, a nest, an old wisteria. The last beetle has to be led
+  of the tree to the second: boards, brittle bark, a fungus, a nest, an old wisteria. A beetle has to be led
   into the east window. When both bells have rung the Crown Door turns, and the wind carries Vooo out through the
   crown to the Dancers' Deck and the third lantern. Off the road: a chest in the niche and one in the honey loft,
   a note on a tiny door, two rest lamps.

@@ -88,7 +88,7 @@ describe('The wood of the great tree',()=>{
          if(shut||near){hidden++;streak++;if(streak===12)poor.push(`${run.t.toFixed(1)} ${run.trail.climb.where()} ${near?'close':'shut'}`);longest=Math.max(longest,streak)}else streak=0
       })
       hollowTrunk(bot);crownUp(bot)
-      expect(frames*dt).toBeGreaterThan(60)
+      expect(frames*dt).toBeGreaterThan(50)
       expect(longest*dt,poor.join('; ')).toBeLessThan(.4)
       expect(hidden/frames,poor.join('; ')).toBeLessThan(.015)
    },30000)

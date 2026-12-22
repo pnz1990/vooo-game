@@ -7,7 +7,7 @@ import {aloft,balconies,brittle,crown,draught,floorY,gapOf,gapSpot,inGap,off,rea
 import {V} from '../src/math'
 import {Drifter} from './drifter'
 import {fresh} from './orchard'
-import {ascend,barkRoad,bottom,crownUp,eastWindow,gapAt,hollowTrunk,lift,shelvesUp,spotOf,weigh} from './petals'
+import {ascend,barkRoad,bottom,crownUp,eastWindow,gapAt,hollowTrunk,lift,lure,shelvesUp,spotOf,weigh} from './petals'
 
 // Section three: the Hollow Trunk, from the flower to the lantern in the crown.
 const came=['sling','cloudBell','pondBell','highBell','orchardGate','sawGate','sawHollows','sealLight','sealGlow','bloom','caps','farLight','beachLight','light2'],been=[...came,'sawTrunk','trunkLight']
@@ -98,39 +98,60 @@ describe('The Hollow Trunk',()=>{
          expect(o.at.distanceTo(at),label).toBeGreaterThan(.2)
       }
    })
+   it('opens the brittle amber in the doorway with pebbles or with the shield, and not before the fourth knock',()=>{
+      for(const shield of [false,true]){
+         const run=up('trunkLight',[...been,'shield']),{climb}=run.trail,c=new Drifter(run),pane=gapOf.get('rootDoor')!
+         run.enemies.length=0
+         c.wait(.5).go(...gapAt('rootDoor',0,shield?9.6:7.4),.4)
+         // One cannot squeeze past it first.
+         for(let i=0;i<120*3;i++){const o=still(),to=inGap(pane,0,16,pane.y),d=Math.hypot(to.x-run.hero.p.x,to.z-run.hero.p.z);o.east=(to.x-run.hero.p.x)/d;o.north=-(to.z-run.hero.p.z)/d;o.dash=true;o.jump=i%50===0;run.step(o)}
+         expect(gapSpot(pane,run.hero.p.x,-run.hero.p.z).out).toBeLessThan(climb.panes[0].depth-.3)
+         c.wait(.6)
+         for(let k=1;k<=4;k++){
+            expect(flags(run).has('rootDoor')).toBe(false);expect(climb.panes[0].cracks).toBe(k-1)
+            if(shield){const o=still();o.bonk=true;run.step(o);c.wait(.7)}
+            else c.sling('rootDoor',inGap(pane,0,16,pane.y),()=>climb.panes[0].cracks>=k||flags(run).has('rootDoor')).wait(.4)
+         }
+         expect(flags(run).has('rootDoor'),shield?'shield':'pebbles').toBe(true)
+      }
+   })
+   const eastward=()=>{
+      const run=up('westLight',[...been,'rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast'],false),[x,n]=gapAt('windowEast',0,8.9)
+      run.hero.set(new V(x,run.floor.surface(x,-n,gapOf.get('windowEast')!.y+1),-n),0)
+      return run
+   }
    it('lets nothing but a horn through the thick amber',()=>{
-      const run=up('trunkLight',been),{climb}=run.trail,c=new Drifter(run),pane=gapOf.get('rootDoor')!
+      const run=eastward(),{climb}=run.trail,c=new Drifter(run)
       run.enemies.length=0
-      c.wait(.5).go(...gapAt('rootDoor',0,9.2),.4)
-      for(let i=0;i<3;i++)climb.crack(climb.panes[0],false)
-      expect(flags(run).has('rootDoor')).toBe(false)
-      // Not with the shield, either, and one cannot squeeze past it.
-      for(let i=0;i<120*4;i++){const o=still(),to=inGap(pane,0,16,pane.y),d=Math.hypot(to.x-run.hero.p.x,to.z-run.hero.p.z);o.east=(to.x-run.hero.p.x)/d;o.north=-(to.z-run.hero.p.z)/d;o.dash=true;o.bonk=i%90===0;o.jump=i%130===60;run.step(o)}
-      expect(flags(run).has('rootDoor')).toBe(false)
-      expect(gapSpot(pane,run.hero.p.x,-run.hero.p.z).out).toBeLessThan(climb.panes[0].depth-.3)
+      c.wait(.5)
+      for(let i=0;i<6;i++)climb.crack(climb.panes[3],false)
+      for(let i=0;i<120*2;i++){const o=still();o.bonk=i%90===0;run.step(o)}
+      expect(flags(run).has('windowEast')).toBe(false)
    })
    it('sends another beetle as long as the amber holds, and lets the last one lie in the sun',()=>{
-      const run=up('trunkLight',been,false),beetle=run.beetles[0]
+      const run=eastward(),beetle=run.beetles[1]
+      expect(beetle.def.breaks).toBe('windowEast')
       run.enemies.length=0;run.enemies.push(beetle)
       const c=new Drifter(run)
+      // Both bells: the Crown Door takes its time, and everybody watches.
       beetle.hit=0
-      c.wait(4)
+      c.wait(2.4).until(()=>!run.trail.scene,12)
       expect(beetle.hit).toBeGreaterThan(0)
-      c.wait(1)
-      expect(beetle.hit).toBeLessThan(0)
-      bottom(c)
+      c.until(()=>beetle.hit<0,6)
+      expect(flags(run).has('windowEast')).toBe(false)
+      lure(c,1,gapOf.get('windowEast')!,gapAt('windowEast',0,8.7),gapAt('windowEast',-1.7,10.4))
       c.wait(9)
       expect(beetle.peace).toBe(true)
       expect(beetle.mood).toBe('bask')
       expect(beetle.p.distanceTo(beetle.def.sun!)).toBeLessThan(.6)
       // It is nobody's enemy now, however close he stands.
       const hearts=run.journal.hearts
-      c.go(beetle.p.x+.9,-beetle.p.z+.6,.5).wait(5)
+      c.go(...gapAt('windowEast',.9,10.2),.5).wait(5)
       expect(run.journal.hearts).toBe(hearts)
    },15000)
    it('makes a drum of a beetle on its back',()=>{
       const run=up('trunkLight',been,false),beetle=run.beetles[0],h=run.hero
-      run.enemies.length=0;run.enemies.push(beetle)
+      run.enemies.length=0;run.enemies.push(beetle);beetle.p.copy(seat(60,4.6,floorY))
       beetle.flip(beetle.p.clone().add(new V(.5,0,0)))
       for(let i=0;i<120;i++)run.step(still())
       expect(beetle.mood).toBe('flipped')

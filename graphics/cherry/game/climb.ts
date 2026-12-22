@@ -114,7 +114,7 @@ export class Climb{
    private pointed=false
    constructor(readonly r:Run){
       const {slabs}=r.book,slab=(id:string)=>slabs.find(s=>s.id===id)!
-      this.panes=[new Pane(gapOf.get('rootDoor')!,1,true),new Pane(gapOf.get('paneNorth')!,2),new Pane(gapOf.get('windowWest')!,3),new Pane(gapOf.get('windowEast')!,1,true)]
+      this.panes=[new Pane(gapOf.get('rootDoor')!,4),new Pane(gapOf.get('paneNorth')!,2),new Pane(gapOf.get('windowWest')!,3),new Pane(gapOf.get('windowEast')!,1,true)]
       this.scales=new Scales(r,slab('panNear'),slab('panFar'))
       this.crumbs=slabs.filter(s=>s.kind==='bark').map(s=>new Crumb(s))
       // Amber is as good as a wall.
@@ -159,7 +159,7 @@ export class Climb{
    // ------------------------------------------------------------- targets
    marks(list:Mark[]){
       if(!this.here)return
-      for(const o of this.panes)if(o.burst<0)list.push({id:o.id,at:o.at,hit:at=>this.crack(o,false,at)})
+      for(const o of this.panes)if(o.burst<0)list.push({id:o.id,at:o.at,close:true,hit:at=>this.crack(o,false,at)})
       if(this.scales.ripe&&this.inside)list.push({id:'honey',at:this.scales.at,high:true,hit:()=>this.scales.let()})
    }
    crack(o:Pane,hard:boolean,at=o.at){
@@ -168,7 +168,12 @@ export class Climb{
       o.age=0
       if(o.thick&&!hard){r.cue('pebbleTink',at);r.trail.once('thick'+o.id,'Not even a scratch! That wants something as hard as a horn.',4);return}
       o.cracks+=hard?o.need:1
-      if(o.cracks<o.need){r.cue('slip',at);r.cue('pebbleHit',at);return}
+      if(o.cracks<o.need){
+         r.cue('slip',at);r.cue('pebbleHit',at)
+         // Through the first crack one hears what is waiting outside.
+         if(o.id==='rootDoor'&&o.cracks===1){r.cue('bubblePop',at);r.trail.once('hiss','It cracks! Hear the air whistle in? Again!',3.4)}
+         return
+      }
       o.burst=0
       r.trail.unlock({id:o.id})
       r.cue('gate',at);r.cue('zoomGo',at);r.cue('crumble',at)
@@ -248,10 +253,12 @@ export class Climb{
       const deck=balconies.find(o=>Math.abs(h.p.y-o.y)<.2),spot=deck&&h.grounded?gapSpot(deck.gap,h.p.x,-h.p.z):undefined
       if(!spot||spot.out<7||Math.abs(spot.side)>4)this.pointed=this.pointed&&!h.grounded
       else if(!this.pointed&&spot.out>10.8&&!this.scene){
-         const west=deck===balconies[0],bell=west?'trunkWest':'trunkEast'
+         const west=deck===balconies[0],rammer=r.beetles.find(b=>b.def.breaks==='windowEast')!,bell=west?'trunkWest':'trunkEast'
          // Not while somebody with a horn is after him.
-         if(west||r.beetles[2].peace||r.beetles[2].hit>=0){this.pointed=true;if(!this.has(bell)){r.trail.guide=r.book.get(bell).at;r.trail.aside=west?.4:-.45}}
+         if(west||rammer.peace||rammer.hit>=0){this.pointed=true;if(!this.has(bell)){r.trail.guide=r.book.get(bell).at;r.trail.aside=west?.4:-.45}}
       }
+      if(!this.scene&&r.sayFor<.4&&h.grounded&&!this.has('rootDoor')&&h.p.distanceTo(this.panes[0].at)<7.5)r.trail.once('amber','Amber has grown over the way out. It looks brittle! Pebbles or the shield?',4.8)
+      if(!this.scene&&spot&&deck===balconies[1]&&!this.has('windowEast')&&this.has('trunkEast')&&spot.out<10.6)r.trail.once('ram','This amber is thick. Let the beetle charge at it, and jump aside!',4.8)
       this.scales.step(dt)
       for(const c of this.crumbs)c.step(r,dt,h.grounded&&Math.abs(h.p.y-c.slab.y)<.12&&holds(c.slab,h.p.x,-h.p.z,.06))
       // The shield cracks thin amber as well as a pebble does.
@@ -332,7 +339,7 @@ export class Climb{
       if(at==='orchard')return gap('rootDoor',11,'Back into the trunk')
       if(at==='aloft')return place('light3','Light the lantern in the crown')
       if(open('crownDoor'))return this.stage<4?this.east(at,p,n):lift('Let the wind carry you up, out of the crown')
-      if(!open('rootDoor'))return gap('rootDoor',9.6,'Get the beetle to run into the amber')
+      if(!open('rootDoor'))return gap('rootDoor',9.6,'Break the amber in the doorway')
       if(!open('paneNorth')){
          if(at==='first')return {at:r.book.slabs.find(s=>s.id==='bracket0t')!.home,hint:'Up over the fungus shelves'}
          if(at==='brackets')return mid(shelfOf.get('walk')!,'Up over the fungus shelves',166)

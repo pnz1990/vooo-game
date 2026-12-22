@@ -17,7 +17,10 @@ export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:numb
    // Anything else that answers to a pebble, and whether one looks up at it.
    hit?:(at:V)=>void;high?:boolean
    // It moves, and `at` moves with it. And one finds it whichever way one looks.
-   live?:boolean;wide?:boolean}
+   live?:boolean;wide?:boolean
+   // Large enough to be hit with one's nose against it.
+   close?:boolean
+}
 export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
 export const range=20,nock=.13,rate=.42
@@ -177,7 +180,7 @@ export class Trail{
       for(const m of this.marks()){
          line.subVectors(m.at,eye)
          const d=line.length()
-         if(d>range||d<1.1)continue
+         if(d>range||d<(m.close?.25:1.1))continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)

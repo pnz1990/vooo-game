@@ -49,14 +49,21 @@ export const amberGlsl=/*glsl*/`
    // Air that was caught in it.
    float bead=smoothstep(.70,.735,bubble.g)*(1.-smoothstep(.735,.80,bubble.g));
    sap+=vec3(.28,.2,.08)*bead;
-   // Where it has been hit.
-   float hurt=crack[int(A.z+.5)];
+   // Where it has been hit: a star that grows with every knock, dark lines
+   // with the daylight in them, and between them splinters that no longer hold
+   // together. What is caught in it stays whole.
+   float hurt=crack[int(A.z+.5)]*step(.6,C.r);
    if(hurt>0.){
-      vec4 shard=texture(plates,q*.17+A.z*.31);
-      float reach=smoothstep(hurt*1.25,hurt*.55,length(q-vec2(.1,-.05)));
-      float split=(1.-smoothstep(.012,.05,shard.r))*reach;
-      sap=mix(sap,vec3(1.,.93,.7),split);
-      sap*=1.-.25*reach*step(.5,fract(shard.b*7.));
+      vec2 from=(q-vec2(.1,-.05))*vec2(1.,1.35);
+      float away=length(from),reach=1.-smoothstep(hurt*.95,hurt*1.35+.06,away);
+      vec4 shard=texture(plates,q*.34+A.z*.31);
+      float ray=abs(fract(atan(from.y,from.x)*1.4324+.16*sin(away*11.)+.09*sin(away*23.))-.5)*away;
+      float gap=min(ray*1.5,shard.r*.8+.05*(1.-reach));
+      float dark=(1.-smoothstep(.030,.062,gap))*reach,light=(1.-smoothstep(.010,.024,gap))*reach;
+      sap*=1.+(.62*fract(shard.b*7.)-.36)*reach;
+      sap=mix(sap,vec3(1.,.90,.66),.34*reach*step(.62,fract(shard.b*13.)));
+      sap=mix(sap,vec3(.20,.055,.02),.92*dark);
+      sap=mix(sap,vec3(1.25,1.12,.86),light);
    }
    base=dye(sap);
    ao=1.;wrap=.5;rim=.55;spice=1.;

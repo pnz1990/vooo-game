@@ -57,7 +57,8 @@ export function lift(c:Drifter,to:[number,number],y:number,wait=y+.55){
 export function bottom(c:Drifter){
    const {run}=c,door=gapOf.get('rootDoor')!
    c.go(...spotOf(14,4.6,floorY)).wait(.2)
-   lure(c,0,door,gapAt('rootDoor',.2,9.8),gapAt('rootDoor',-2.6,7.4))
+   c.go(...gapAt('rootDoor',.2,7.4),.4)
+   for(let k=1;k<=4;k++)c.sling('rootDoor',inGap(door,0,9,door.y),()=>run.trail.climb.panes[0].cracks>=k||run.journal.flags.has('rootDoor')).wait(.4)
    c.until(()=>!run.trail.climb.scene,6)
 }
 export function shelvesUp(c:Drifter){
@@ -93,7 +94,7 @@ export function barkRoad(c:Drifter){
 export function eastWindow(c:Drifter){
    c.go(...gapAt('windowEast',0,11),.25)
    if(!c.run.journal.flags.has('trunkEast'))c.shoot('trunkEast')
-   lure(c,2,gapOf.get('windowEast')!,gapAt('windowEast',0,8.7),gapAt('windowEast',-1.7,10.4))
+   lure(c,1,gapOf.get('windowEast')!,gapAt('windowEast',0,8.7),gapAt('windowEast',-1.7,10.4))
 }
 export function crownUp(c:Drifter){
    const {run}=c
