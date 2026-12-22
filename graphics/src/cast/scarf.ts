@@ -83,6 +83,7 @@ export class Scarf {
  reset(){this.last=-1}
  // Another cloth, with every fold as light or dark as it was before.
  dye(cloth:number,edge=cloth){
+    this.plain()
     const c=new T.Color(),a=new T.Color(cloth),b=new T.Color(edge),light=(o:T.Color)=>.21*o.r+.72*o.g+.07*o.b,was=light(blue)
     for(const m of [this.collar,this.fabric]){
        const attr=m.geometry.getAttribute('color') as T.BufferAttribute,uv=m.geometry.getAttribute('uv')
@@ -92,6 +93,14 @@ export class Scarf {
           attr.setXYZ(i,c.r,c.g,c.b)
        }
        attr.needsUpdate=true
+    }
+ }
+ // As it was woven.
+ plain(){
+    for(const m of [this.collar,this.fabric]){
+       const attr=m.geometry.getAttribute('color') as T.BufferAttribute
+       const first=(m.userData.woven??=Float32Array.from(attr.array)) as Float32Array
+       attr.array.set(first);attr.needsUpdate=true
     }
  }
  // Where the loose end of it is, in the world.

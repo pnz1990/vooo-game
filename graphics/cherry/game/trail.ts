@@ -285,6 +285,7 @@ export class Trail{
          if(!r.journal.flags.has('sawGate')){r.journal.flags.add('sawGate');r.dirty=true}
          this.once(o.id,this.armed?o.text:'Two silver bells hold this gate shut. Both hang out of reach. What could hit them?',5.4)
       }
+      if(o.kind==='stall'&&distance<7&&r.sayFor<.5&&!r.journal.flags.has('moss'))this.once('moss','That is Moss, who trades! Our gems are worth something there.',4.6)
       if(o.kind==='curtain'&&r.limit===o.area+1&&distance<4.4)this.once(o.id,o.text,5)
       this.court.pass(o,distance,dy)
       if(o.kind==='bell'&&!this.unlocked(o)&&!this.armed&&distance<9)this.once(o.id+'far','A silver bell! Much too far to reach by hand...',3.6)
@@ -362,6 +363,7 @@ export class Trail{
    interact(o:Place){
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,4.8,o.id)
+      if(o.kind==='stall'){r.trading=true;return}
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
       this.depths.interact(o);this.climb.interact(o);this.canopy.interact(o);this.terraces.interact(o);this.court.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
@@ -383,6 +385,7 @@ export class Trail{
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
+      if(o.kind==='stall')return 'Trade with Moss'
       return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)||this.terraces.prompt(o)||this.court.prompt(o)
    }
 }

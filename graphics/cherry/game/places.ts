@@ -15,7 +15,7 @@ export type {Good,Item}
 export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'|'drum'|'perch'
    // The gate that listens, the stone with the tune on it, and spots that are
    // only there to be pointed at.
-   |'songGate'|'tablet'|'spot'
+   |'songGate'|'tablet'|'spot'|'stall'
 export interface Place{
    id:string
    kind:PlaceKind
@@ -101,6 +101,11 @@ export class Directory{
       this.canopy()
       this.terraces()
       this.theCourt()
+      // One snail, five places. Always the one Vooo happens to come by.
+      for(const [area,x,n,y,to] of [[0,-13.7,-76.1,35.25,[-16.6,-78.6]],[1,.4,-4.2,27.18,[1.2,-8]],[2,4.2,-3.8,46.5,[1.2,-1.4]],[3,1.4,-3.3,96,[-1.2,-.4]],[4,86.2,21.8,134,[86.6,17]]] as [number,number,number,number,Point][]){
+         this.area=area
+         this.put('moss'+area,'stall',new V(x,y,-n),'Moss, who trades',{faces:to})
+      }
    }
    on(id:string,x:number,n:number){return new V(x,cap(isleOf.get(id)!,x,n),-n)}
    // Props are built looking south, towards +z. Give the point their visitor

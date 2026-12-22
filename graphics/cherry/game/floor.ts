@@ -81,6 +81,7 @@ export class Floor{
          // The boards of a sign stick out on either side.
          if(p.kind==='sign')for(const s of [-.3,.3])this.add({x:x+Math.cos(a)*s,z:z-Math.sin(a)*s,smallProp:true,radius:.1,bottom:y+.4,top:y+1})
       }
+      for(const p of book.places)if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:.68,bottom:p.at.y-.2,top:p.at.y+1.5})
       // Dewdrops stand on a stump and lie in a cup of leaves.
       for(const o of lenses){
          this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.42,bottom:o.foot-.2,top:o.at.y+3})

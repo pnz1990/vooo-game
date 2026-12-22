@@ -31,7 +31,7 @@ describe('What the chests hold',()=>{
    })
    it('is there for a save that opened them long ago, which is told once',()=>{
       const old=fresh('light1',5,all,5)
-      expect(old.gifts.has('magnet')&&old.gifts.has('twins')&&old.gifts.dew).toBe(true)
+      expect(old.gifts.has('magnet')&&old.gifts.has('twins')&&old.gifts.dew).toBe(1)
       expect(old.journal.petals).toBe(4)
       expect(old.gifts.late()).toBe(true)
       expect(old.gifts.late()).toBe(false)
@@ -79,10 +79,10 @@ describe('What they are good for',()=>{
       const run=fresh('light1',1,[...open,'denChest'],5),j=run.journal,sting=()=>{run.hero.immune=0;j.hearts=1;run.hurt(run.hero.p.clone().add(new V(.5,0,0)),false,1)}
       wait(run,.2)
       sting()
-      expect(run.down).toBeLessThanOrEqual(0);expect(j.hearts).toBe(3);expect(run.gifts.dew).toBe(false)
+      expect(run.down).toBeLessThanOrEqual(0);expect(j.hearts).toBe(3);expect(run.gifts.dew).toBe(0)
       const lamp=beside(run,'lampLight')
       expect(lamp.kind).toBe('lantern')
-      wait(run,.5);expect(run.gifts.dew).toBe(true)
+      wait(run,.5);expect(run.gifts.dew).toBe(1)
       wait(run,3);j.flags.add('sipped');sting()
       expect(run.down).toBeGreaterThan(0)
    })

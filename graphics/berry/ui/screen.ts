@@ -9,7 +9,7 @@ import {NAMES,type Line} from '../../../src/game/story'
 import './screen.css'
 
 import type {CameraMode} from '../actors/chase'
-export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'
+export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'|'stall'
 export function el<T extends HTMLElement=HTMLElement>(name:string){return document.getElementById(name)! as T}
 export function put(name:string,str:string){
  const target=el(name)
@@ -43,6 +43,11 @@ export interface Edition {
    // What he carries, next to the hearts and on the page of the pause.
    charms?(run:Tale):string
    bag?(run:Tale):{name:string;does:string}[]
+   // What is left to spend, where there is somebody who takes gems.
+   purse?(run:Tale):number
+   // A page only this chapter has, and what else is written on its map.
+   page?(where:Screen,run:Tale):string|undefined
+   legend?(run:Tale):{pins:string;words:string}
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
    hour(clock:number):number
@@ -165,13 +170,14 @@ export class Display{
      el('journey').hidden=where!=='play'
      const scene=el('screen')
      scene.hidden=where==='play'
-     scene.innerHTML=''
+     scene.innerHTML=this.book.page?.(where,run)??''
      if(where==='title')this.title()
      if(where==='map'){
+        const legend=book.legend?.(run)
         scene.innerHTML=`<div id="paper"></div>
           <aside><span class="stamp">${book.title} · ${number[run.section]}</span>
           <h2>${area.name}</h2><p>${area.blurb}</p>
-          <p class="goldtext">${run.objective().hint}</p>
+          <p class="goldtext">${run.objective().hint}</p>${legend?.words??''}
           ${button('back','Back to Vooo','gold')}</aside>${orb('back','Close map','close')}`
         const seals=book.stamp(run)
         if(!this.map||this.map.dataset.seals!==seals){
@@ -184,6 +190,7 @@ export class Display{
         const [left,top]=book.pin?.(run)??[book.mapX(x),book.mapY(-z)]
         pin.id='pin';pin.style.left=left/9.3+'%';pin.style.top=top/9.3+'%'
         el('paper').append(this.map,pin)
+        if(legend)el('paper').insertAdjacentHTML('beforeend',legend.pins)
      }
      if(where==='pause'){
         scene.innerHTML=`<section class="page">
@@ -296,7 +303,7 @@ export class Display{
        el('hearts').setAttribute('aria-label',health+' hearts')
        el('hearts').classList.toggle('many',journal.maxHearts>6)
     }
-    put('count',String(run.coins))
+    put('count',String(this.book.purse?.(run)??run.coins))
     put('total',String(run.seeds))
     el('stars').hidden=!run.seeds
     const {jan}=run

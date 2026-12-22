@@ -20,8 +20,9 @@ export const glyph={
 
 // Four petals of a heart, as many of them filled as have been found.
 export const quarters=(n:number)=>ink([0,90,180,270].map((a,i)=>`<path transform="rotate(${a} 16 16)" d="M16 15.4C10 11 9.6 2.6 13.6 2.6Q15.6 2.6 16 5.2Q16.4 2.6 18.4 2.6C22.4 2.6 22 11 16 15.4Z" fill="${i<n?'#ff7f93':'#14303c88'}" stroke="${i<n?'#ffe3d6':'#ffe3d6a0'}" stroke-width="1.3"/>`).join(''),25)
-export const flask=(full:boolean)=>ink(`<path d="M13 5H19V9Q19 11.4 21.4 13.4Q27 18 24.4 24.6Q21.6 29 16 29Q10.4 29 7.6 24.6Q5 18 10.6 13.4Q13 11.4 13 9Z" fill="${full?'#4cc8cf':'#14303c88'}" stroke="#e9fff4" stroke-width="1.5"/><path d="M12.4 3.6H19.6" stroke="#e9b04a" stroke-width="3"/>${full?'<path d="M10.6 20Q10.4 24.6 14.4 26" stroke="#eafffb" stroke-width="1.6"/>':''}`,23)
+export const flask=(full:unknown)=>ink(`<path d="M13 5H19V9Q19 11.4 21.4 13.4Q27 18 24.4 24.6Q21.6 29 16 29Q10.4 29 7.6 24.6Q5 18 10.6 13.4Q13 11.4 13 9Z" fill="${full?'#4cc8cf':'#14303c88'}" stroke="#e9fff4" stroke-width="1.5"/><path d="M12.4 3.6H19.6" stroke="#e9b04a" stroke-width="3"/>${full?'<path d="M10.6 20Q10.4 24.6 14.4 26" stroke="#eafffb" stroke-width="1.6"/>':''}`,23)
 
+export const closed=ink('<path d="M4 14Q4 6 16 6T28 14V26H4Z" fill="#8a4a2c" stroke="#ffd98a" stroke-width="1.8"/><path d="M4 15H28" stroke="#ffd98a" stroke-width="1.8"/><path d="M13 13H19V19H13Z" fill="#ffc45d" stroke="none"/>',22)
 // A spray of three berries and two stems with a falling pair of notes.
 export const crest=`<svg class="crest" viewBox="-124 -3 248 53" fill="currentColor" aria-hidden="true">
  <g id="side"><path d="M-11 30Q-43 21 -78 31Q-104 39 -122 33Q-103 36 -79 30Q-43 18 -11 30Z"/>

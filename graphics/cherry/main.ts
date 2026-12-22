@@ -107,6 +107,18 @@ function send(key:string){
       buttons[i<0?0:(i+change+buttons.length)%buttons.length].focus()
       return
    }
+   if(screen==='stall'&&key.startsWith('buy:')){
+      const deal=run.stall.take(key.slice(4)),good=deal==='bought'||deal==='worn'
+      audio.unlock();audio.play(good?deal==='bought'?'itemGet':'uiSelect':'pebbleTink')
+      if(good){game.garden.boons.dress();save()}
+      hud.show('stall');el('screen').querySelector<HTMLButtonElement>(`[data-op="${key}"]`)?.focus({preventScroll:true})
+      return
+   }
+   if(screen==='map'&&key.startsWith('fly:')){
+      if(!run.stall.fly(key.slice(4)))return
+      audio.unlock();switchTo('play');game.align(false);sounds();save()
+      return
+   }
    if(['dash','guard','soft'].includes(key)||key.startsWith('look')||key.startsWith('tilt'))return
    audio.unlock()
    if(key==='next'||key==='act'||key==='jump'){
@@ -247,6 +259,7 @@ function update(dt:number,draw=true){
             switchTo('play')
          })
       }else if(run.teaching){run.teaching=false;openMusic(true)}
+      else if(run.trading){run.trading=false;run.stall.hello();audio.play('uiSelect');switchTo('stall')}
       if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
    }else if(hud.screen==='title'||hud.screen==='talk'){
       game.clock+=dt

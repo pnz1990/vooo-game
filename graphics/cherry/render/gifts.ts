@@ -175,7 +175,7 @@ export class Boons{
    private tip=new V()
    private spin=new T.Object3D()
    private r=rng(4471)
-   private dyed=false
+   private worn='sky'
    constructor(u:Fields,readonly run:Run,readonly hero:Vooo,readonly buckler:T.Mesh){
       const b=new Draft(),white=new T.Color(0xffffff),p=new V()
       for(let j=0;j<=5;j++)for(let i=0;i<=72;i++){const a=i*TAU/72;p.set(Math.sin(a)*(.72+.28*j/5),.55*Math.sin(j/5*Math.PI)*.4,Math.cos(a)*(.72+.28*j/5));b.point(p,white,i/72,j/5,1,0,0)}
@@ -194,6 +194,13 @@ export class Boons{
       this.tail.name='Tail of the comet';this.tail.frustumCulled=false;this.tail.instanceMatrix.setUsage(T.DynamicDrawUsage);this.tail.visible=false
       this.root.add(this.ring,this.tail)
    }
+   // The scarf he has chosen, or the one he came with.
+   dress(){
+      const {id,tint}=this.run.stall.scarf
+      if(id===this.worn)return
+      this.worn=id
+      if(tint)this.hero.scarf.dye(...tint);else this.hero.scarf.plain()
+   }
    render(t:number,dt:number,camera:T.Camera){
       const {run,ring,hero}=this,{gifts,hero:h}=run,{at,age}=gifts.burst
       if(gifts.has('storm'))gild(this.buckler)
@@ -203,8 +210,9 @@ export class Boons{
          const w=squall*(1-(1-clamp(age/.42))**3)
          ring.position.copy(at).y+=.12+.3*age;ring.scale.set(Math.max(.2,w),1+1.4*clamp(age/.3),Math.max(.2,w))
       }
-      if(!gifts.has('comet')||run.trail.prize&&run.trail.revealAge<1.2)return
-      if(!this.dyed){this.dyed=true;hero.scarf.dye(cloth,lining);this.last.copy(h.p)}
+      if(run.trail.prize&&run.trail.revealAge<1.2)return
+      this.dress()
+      if(!gifts.has('comet')){this.last.copy(h.p);return}
       const {tail,motes,tip,spin,r}=this
       hero.scarf.end(tip)
       const pace=dt>0?tip.distanceTo(this.last)/dt:0

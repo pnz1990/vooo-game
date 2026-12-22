@@ -34,7 +34,10 @@ export class Gifts{
    constructor(readonly r:Run){}
    has(gift:Exclude<Gift,'petal'>){return this.r.journal.flags.has(holder[gift])}
    // Is there still dew in the flask?
-   get dew(){return this.has('flask')&&!this.r.journal.flags.has('sipped')}
+   get dew(){
+      const {flags}=this.r.journal
+      return this.has('flask')?Number(!flags.has('sipped'))+Number(this.r.stall.owns('sip')&&!flags.has('sipped:2')):0
+   }
    // Everything that has been found, for the page that lists it.
    get bag(){
       const {petals,flags}=this.r.journal,list=Object.entries(presents).filter(([id,o])=>o.gift!=='petal'&&flags.has(id)).map(([,o])=>({name:o.name,does:o.gift==='flask'&&!this.dew?'Empty. The next lantern refills it.':o.does}))
@@ -61,17 +64,17 @@ export class Gifts{
    }
    // The last heart is gone. True if the flask has caught him.
    sip(){
-      const {r}=this,{journal:j}=r
+      const {r}=this,{journal:j}=r,left=this.dew-1
       if(!this.dew)return false
-      j.flags.add('sipped');j.hearts=Math.min(3,j.maxHearts)
+      j.flags.add(j.flags.has('sipped')?'sipped:2':'sipped');j.hearts=Math.min(3,j.maxHearts)
       r.cue('heartContainer',r.hero.p)
-      r.speak('The Dew Flask! Up we get. The next lantern will fill it again.',4.6)
+      r.speak(left?'The Dew Flask! Up we get. There is one more sip in it.':'The Dew Flask! Up we get. The next lantern will fill it again.',4.6)
       return true
    }
    refill(o:Place){
       const {r}=this,{flags}=r.journal
-      if(!flags.has('sipped')||!(o.stop&&r.trail.unlocked(o)||r.journal.completed>o.area))return
-      flags.delete('sipped');r.dirty=true
+      if(!flags.has('sipped')&&!flags.has('sipped:2')||!(o.stop&&r.trail.unlocked(o)||r.journal.completed>o.area))return
+      flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
       r.cue('splash',o.at)
       if(r.sayFor<1)r.speak('The lantern fills the Dew Flask to the brim.',2.8)
    }

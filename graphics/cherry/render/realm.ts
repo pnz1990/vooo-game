@@ -114,7 +114,7 @@ export class Realm{
       const tree=elder(u,shades),grove=sakuras(u,shades)
       this.ghosts=grove.userData.ghosts as Ghost[]
       // Room for feet, props and gems.
-      const taken=(x:number,n:number,r:number)=>onBall(x,n,-.62-r*.5)||offCarpet(x,n)<carpetHalf+.1+r||Math.hypot(x-throne.x,n-throne.n)<1.25+r||book.places.some(o=>!o.hung&&Math.hypot(x-o.at.x,n+o.at.z)<r+(o.kind==='breeze'?1.25:o.kind==='chest'?.8:.5))||
+      const taken=(x:number,n:number,r:number)=>onBall(x,n,-.62-r*.5)||offCarpet(x,n)<carpetHalf+.1+r||Math.hypot(x-throne.x,n-throne.n)<1.25+r||book.places.some(o=>!o.hung&&Math.hypot(x-o.at.x,n+o.at.z)<r+(o.kind==='stall'?1.02:o.kind==='breeze'?1.25:o.kind==='chest'?.8:.5))||
          book.places.some(o=>!!o.hung?.crook&&Math.hypot(x-o.hung.from.x,n+o.hung.from.z)<r+.7)
       const loose=book.slabs.filter(s=>s.kind==='stone').map(s=>({at:new V(s.x,s.y,-s.n),w:s.w+.06,d:s.d+.06,deep:1.6+s.w*1.3}))
       const lawn=turfs(u,taken),brink=verges(u,loose),bushes=shrubs(u,shades),dress=[lanterns(u,shades),flags(u,shades),bushes]

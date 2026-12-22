@@ -1,5 +1,8 @@
 import {berryLore,type Lore} from '../../berry/ui/song'
-import {flask} from '../../berry/ui/emblems'
+import {closed,flask,glyph} from '../../berry/ui/emblems'
+import {button} from '../../berry/ui/screen'
+import type {V} from '../../src/math'
+import {counter} from './counter'
 import type {Edition,Tale} from '../../berry/ui/screen'
 import type {Run} from '../game/run'
 import {STORY,type Line} from '../../../src/game/story'
@@ -28,6 +31,11 @@ function location(run:Tale){
    if(isle&&isle!=='first')return areas[0]
    return areas[run.section]
 }
+// Up in the crown he is where he is. Inside the tree there is a window.
+const onChart=(run:Tale,{x,y,z}:V)=>{const high=run.journal.completed>3?upThere(x,-z,y):undefined;return high??(run.journal.completed>2&&y>aloft.y-1.5)?high:under(x,-z,y)??aloftOn(x,-z,y)}
+const pinned=(run:Tale,at:V)=>{const [x,y]=onChart(run,at)??[mapX(at.x),mapY(-at.z)];return `left:${(Math.max(14,Math.min(916,x))/9.3).toFixed(2)}%;top:${(Math.max(14,Math.min(916,y))/9.3).toFixed(2)}%`}
+const lampName:Record<string,string>={lampLight:'Lamp isle',millLight:'The mill',pondLight:'The pond',light1:'Orchard Gate',farLight:'The far ledge',beachLight:'The beach',light2:'The great flower',trunkLight:'Foot of the trunk',westLight:'West window',light3:'Dancers’ Deck',
+   perchLight:'End of the bough',eastLight:'Eastern bough',light4:'The crown',stepsLight:'First terrace',bellLight:'The bell house',light5:'The Song Gate'}
 export const cherry:Edition={
    title:'Cherry Sky',areas,location,
    last:'court',rest:'The dancing floor',again:'Back to the court',
@@ -37,7 +45,15 @@ export const cherry:Edition={
       quote:'“It was only a hat. The dance was me.”',
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
-   charms:run=>{const {gifts}=run as unknown as Run;return gifts.has('flask')?`<i class="charm" title="Dew Flask">${flask(gifts.dew)}</i>`:''},
+   charms:run=>{const {gifts}=run as unknown as Run;return gifts.has('flask')?`<i class="charm" title="Dew Flask">${flask(gifts.dew)}${gifts.dew>1?'<b>2</b>':''}</i>`:''},
+   purse:run=>(run as unknown as Run).stall.purse,
+   page:(where,run)=>where==='stall'?counter((run as unknown as Run).stall):undefined,
+   legend:run=>{
+      const {stall}=run as unknown as Run,marks=stall.marks,lit=stall.grounded?stall.lit:[]
+      const pins=marks.map(o=>`<i class="mark" style="${pinned(run,o.at)}" title="${o.star?'Star Seed':'Closed chest'}">${o.star?glyph.seed:closed}</i>`).join('')+lit.map(o=>button('fly:'+o.id,'','lamp',lampName[o.id]??'Lantern').replace('<button','<button style="'+pinned(run,o.at)+'"')).join('')
+      const words=(stall.owns('chart')?`<p class="legend">${marks.length?`${closed} chest &nbsp; ${glyph.seed} Star Seed`:'Every chest and every Star Seed is found!'}</p>`:'')+(lit.length?'<p class="legend">Tap a glowing lantern: the leaf takes you there.</p>':'')
+      return {pins,words}
+   },
    bag:run=>(run as unknown as Run).gifts.bag,
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
    stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair','songGate','metPitt','king','home'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
@@ -46,8 +62,7 @@ export const cherry:Edition={
    beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
    further:{to:'../berry/',name:'Berry Island'},
    tool:{flag:'sling',label:'Slingshot'},
-   // Up in the crown he is where he is. Inside the tree there is a window.
-   mapX,mapY,pin:run=>{const {x,y,z}=run.hero.p,high=run.journal.completed>3?upThere(x,-z,y):undefined;return high??(run.journal.completed>2&&y>aloft.y-1.5)?high:under(x,-z,y)??aloftOn(x,-z,y)}
+   mapX,mapY,pin:run=>onChart(run,run.hero.p)
 }
 export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
    opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',
