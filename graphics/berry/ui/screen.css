@@ -1,3 +1,4 @@
+.beyond{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;opacity:.86}
 *{box-sizing:border-box}
 :root{
   --ink:#103341;--honey:#ffdb88;--milk:#fff8de;
@@ -149,6 +150,15 @@ aside{max-width:29vw}
  .page{max-width:93vw}
  .close{top:6px;right:7px}
 }
+/* Where the screen is short, the prompt steps up to let Pip speak. */
+@media(max-height:680px) and (min-aspect-ratio:1/1){#pipline.on + #prompt:not([hidden]){bottom:calc(6% + 71px)}}
+/* A phone on its side. Nothing may lie under the thumbs or over a button. */
+@media(max-height:540px) and (min-aspect-ratio:1/1){
+ #pipline.on + #prompt:not([hidden]){bottom:calc(4% + 69px)}
+ [data-device=touch] #pipline{max-width:min(54vw,100vw - 2*(6vw + clamp(68px,19vmin,95px) + clamp(44px,12vmin,61px) + 9px))}
+ .beyond{right:auto;left:max(26px,env(safe-area-inset-left))}
+}
+@media(max-width:590px) and (min-aspect-ratio:1/1){#chapter{top:33%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #ember{position:absolute;left:var(--edge);top:calc(var(--edge) + 74px);border:1px solid #ffbd7a89;background:#64261cbd;color:#ffdf84;padding:.43em 1em;font-size:14px;font-weight:bold;border-radius:33px}
 
@@ -162,6 +172,8 @@ aside{max-width:29vw}
  #phrases b{font-size:10px}
  #phrases span{font-size:16px}
 }
+/* The goal hangs lower on a narrow screen, so what sits under the hearts does too. */
+@media(max-width:590px){#phrases,#ember{top:calc(var(--edge) + 95px)}}
 @media(max-width:540px){
  #phrases{left:50%;transform:translateX(-50%);top:120px}
 }

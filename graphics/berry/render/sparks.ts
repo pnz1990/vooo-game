@@ -36,7 +36,7 @@ export class Sparks {
   private r=rng(971365)
   private next=0
   private temp=new T.Object3D()
-  constructor(u:Fields){
+  constructor(u:Fields,private extra:Partial<Record<Cue['kind'],number[]>>={}){
     const b=new Draft(),p=new V(),light=new T.Color(0xffffff)
     for(const s of [-1,1]){
        for(let j=0;j<8;j++){
@@ -59,7 +59,7 @@ export class Sparks {
     mesh.instanceColor!.setUsage(T.DynamicDrawUsage)
   }
   emit({at,kind}:Cue,t:number){
-    const spray=sprays[kind]
+    const spray=this.extra[kind]??sprays[kind]
     if(!spray)return
     const [count,life,spread,size,a,b]=spray,r=this.r
     const circle=kind==='doubleJump'

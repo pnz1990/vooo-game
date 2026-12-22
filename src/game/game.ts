@@ -21,7 +21,7 @@ import { MelodicaPanel, type PanelRequest } from '../music/melodica/panel';
 import { SONGS, songFor } from '../audio/compose/songs';
 import { paintMelodica } from '../render/art/music-art';
 import { songGateNear } from '../sim/features';
-import { loadSave, writeSave, defaultSave, maxHearts, ALL_SEEDS, abilities, SAVE_SLOTS, type SaveData } from './save';
+import { loadSave, writeSave, defaultSave, maxHearts, ALL_SEEDS, abilities, SAVE_SLOTS, gameComplete, SEEN_3D, type SaveData } from './save';
 import { maskToInput, decodeTape, type Tape } from '../../tests/bot/tape';
 import { Overworld, type NodeInfo } from '../overworld/overworld';
 import { ITEM_INFO } from '../sim/items';
@@ -55,6 +55,9 @@ export interface TapeResult {
   frames: number;
   coins: number;
 }
+
+/** Where the 3D version lives, beside this game on the same site (graphics/berry, built into dist/berry by CI). */
+export const THREE_D_URL = 'berry/';
 
 const THEME_MUSIC: Record<string, MusicId> = {
   meadow: 'meadow',
@@ -151,6 +154,7 @@ export class Game {
         retry: () => this.retry(),
         pause: () => this.pause(),
         songBook: () => this.openSongBook(),
+        play3d: () => this.play3d(),
         setMusic: (v) => {
           this.save.music = v;
           this.audio.setMusicVolume(v);
@@ -333,6 +337,23 @@ export class Game {
     };
     if (instant) go();
     else void this.ui.fadeOut().then(go);
+  }
+
+  /**
+   * The 3D version (for now Berry Island, published beside the game at berry/). It opens once the
+   * whole 2D adventure is finished; before that the padlocked button says how to unlock it.
+   */
+  private play3d(): void {
+    if (!gameComplete(this.save)) {
+      this.ui.toast('Finish all ten worlds to unlock the 3D version!');
+      return;
+    }
+    if (!this.save.seen.includes(SEEN_3D)) {
+      this.save.seen.push(SEEN_3D);
+      writeSave(this.save);
+    }
+    this.music(null);
+    void this.ui.fadeOut(400).then(() => window.location.assign(new URL(THREE_D_URL, document.baseURI).href));
   }
 
   // ------------------------------------------------------------------ overworld

@@ -87,6 +87,15 @@ vec3 skyBase(vec3 d){
    float star=rand(floor(dp)+9.47);
    sky+=vec3(1.,1.11,1.46)*smoothstep(.9967,.9998,star)*(1.-day)*smoothstep(.06,.29,d.y)*exp(-24.*dot(fract(dp)-.5,fract(dp)-.5));
  }
+ #ifdef ASH
+ // Smoke hangs over the whole sky and the sun is a pale coin behind it.
+ float veil=texture(randomField,vec2(atan(d.x,-d.z)*.71+t*.0011,y*1.13-t*.0007)).r;
+ vec3 smoke=mix(vec3(.93,.635,.4),vec3(.4,.292,.272),1.-exp(-y*(2.5+1.7*veil)));
+ smoke=mix(smoke,vec3(1.03,.78,.46),exp(-a*a*3.1)*.8);
+ smoke*=.86+.3*veil;
+ sky=dye(smoke)*mix(.1,1.,day)+day*vec3(1.,.55,.18)*.02/(.07+a);
+ sky+=vec3(.55,.09,.012)*exp(-y*9.)*(.35+.65*(1.-day));
+ #endif
  float cover=1.-smoothstep(.0149,.0175,a);
  sky+=day*vec3(1.57,1.123,.927)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
  float moon=length(d+sun);
@@ -138,7 +147,11 @@ vec3 clouds(vec3 d,vec3 under){
 }
 void main(){
  vec3 d=normalize(skyDir);
- vec3 rgb=clouds(d,skyBase(d));
+ vec3 under=skyBase(d);
+ vec3 rgb=clouds(d,under);
+ #ifdef ASH
+ rgb=mix(under,rgb*vec3(.71,.5,.42),.62);
+ #endif
  gl_FragColor=vec4(rgb,1.);
 }
 `

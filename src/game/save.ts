@@ -125,6 +125,14 @@ export function unlockedCount(s: SaveData): number {
   return n;
 }
 
+/** The whole 2D adventure is finished once the last world (the Memory Rift) is: that unlocks the 3D version. */
+export function gameComplete(s: SaveData): boolean {
+  return s.levels[s.levels.length - 1]?.done === true;
+}
+
+/** The 3D version has been opened at least once (until then its title button wears a "New" badge). */
+export const SEEN_3D = '3d';
+
 /** Every level hides three Star Seeds; finding all of them grows a heart. */
 export const ALL_SEEDS = 0b111;
 

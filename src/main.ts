@@ -38,13 +38,13 @@ function boot(): void {
       },
       art: { layerSeams, decorClipping },
     };
-    if (bootEl) {
-      bootEl.style.opacity = '0';
-      setTimeout(() => bootEl.remove(), 450);
-    }
+    // the loader's melodica keeps filling while the title's 3D scene loads; the title ends it
+    window.__vooLoader?.stage(1);
   } catch (err) {
     console.error(err);
-    if (bootEl) bootEl.textContent = 'Sorry, this device could not start the game (WebGL is required).';
+    const sorry = 'Sorry, this device could not start the game (WebGL is required).';
+    if (window.__vooLoader) window.__vooLoader.fail(sorry);
+    else if (bootEl) bootEl.textContent = sorry;
   }
 }
 

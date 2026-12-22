@@ -6,7 +6,7 @@ import { levelThumb, paintVictoryArt } from '../render/art/thumbs';
 import { TitleStage } from './title-stage';
 import type { LevelDef, WorldState } from '../sim/types';
 import type { SaveData } from './save';
-import { maxHearts } from './save';
+import { maxHearts, gameComplete, SEEN_3D } from './save';
 import { WORLDS } from '../overworld/layout';
 import type { NodeInfo } from '../overworld/overworld';
 import { paintHourglass, paintHudHeart } from '../render/art/props';
@@ -55,6 +55,8 @@ export interface UiHandlers {
   retry(): void;
   pause(): void;
   songBook(): void;
+  /** the 3D version: opens Berry Island in 3D once the 2D adventure is finished, else says how to unlock it */
+  play3d(): void;
   setMusic(v: number): void;
   setSfx(v: number): void;
   setMuted(m: boolean): void;
@@ -224,11 +226,14 @@ export class UI {
       } else if (said === 'scene-failed') this.fallBackToPainting();
     });
     this.scene.addEventListener('error', () => this.fallBackToPainting());
+    // its page and code have arrived: only building and the first frame are left
+    this.scene.addEventListener('load', () => window.__vooLoader?.stage(2));
     this.scene.src = new URL('graphics/?view=lake&embed', document.baseURI).href;
-    // while the 3D scene starts up there is only a sunset gradient and a spinning loader (no logo,
-    // no menu, never the map behind); the scene and the title fade in together once it has drawn.
-    // If it never arrives, the title comes anyway, over the 2D painting.
-    this.poster = h('div', 'poster', `<div class="p-wait" role="status" aria-label="Loading"><span class="p-spin"></span></div>`);
+    // while the 3D scene starts up the page's loader (index.html: the melodica filling with colour)
+    // covers everything; under it the title waits on a sunset gradient (no logo, no menu, never the
+    // map behind), and the scene and the title fade in together once it has drawn. If it never
+    // arrives, the title comes anyway, over the 2D painting.
+    this.poster = h('div', 'poster');
     t.classList.add('overlook', 'waiting');
     window.setTimeout(() => {
       if (!this.scene.classList.contains('live')) this.fallBackToPainting();
@@ -244,8 +249,12 @@ export class UI {
     const tm = h('div', 'menu');
     const playBtn = this.btn('Start adventure', 'primary', () => this.on.play());
     playBtn.dataset.role = 'play';
+    // the 3D version waits behind a padlock until the whole 2D adventure is finished
+    const play3d = this.btn('', 'three-d', () => this.on.play3d());
+    play3d.dataset.role = 'play3d';
     tm.append(
       playBtn,
+      play3d,
       this.btn('How to play', '', () => this.on.help()),
       this.btn('Settings', '', () => this.on.settings()),
     );
@@ -436,8 +445,19 @@ export class UI {
     const note = document.createElement('div');
     note.className = 'ending-note';
     note.textContent = foot;
+    // finishing the Memory Rift finishes the 2D adventure, and that unlocks the 3D version
+    const unlock = h(
+      'div',
+      'unlock3d',
+      `<div class="u3-kicker">Unlocked</div><div class="u3-title">VOOO in 3D</div>` +
+        `<div class="u3-text">You finished the 2D adventure! Berry Island now waits for you in 3D. Find it on the title screen any time.</div>`,
+    );
+    unlock.setAttribute('role', 'status');
+    const go3d = this.btn('Play in 3D', 'u3-go', () => this.on.play3d());
+    go3d.dataset.role = 'play3d';
+    unlock.append(go3d);
     const btn = this.btn('Back to the map', 'primary', () => this.on.play());
-    foot_.append(note, btn);
+    foot_.append(unlock, note, btn);
     (foot_ as HTMLElement).style.animationDelay = `${0.8 + lines.length * 2.6}s`;
     this.show('ending');
     try {
@@ -485,6 +505,7 @@ export class UI {
 
   /** Bring in the logo and the menu once there is something behind them. */
   private revealTitle(): void {
+    window.__vooLoader?.done();
     const t = this.screens.get('title');
     if (!t?.classList.contains('waiting')) return;
     t.classList.remove('waiting');
@@ -508,6 +529,8 @@ export class UI {
   }
 
   show(id: ScreenId): void {
+    // anywhere but the title (a test or tape going straight into a level), the loader just goes
+    if (id !== 'title') window.__vooLoader?.done(true);
     for (const [k, el] of this.screens) el.classList.toggle('hidden', k !== id);
     this.current = id;
     if (id === 'title') this.paintVista();
@@ -569,6 +592,14 @@ export class UI {
     hi.textContent = s.highScore > 0 ? `★ Best Score: ${s.highScore.toLocaleString()}` : '';
     const started = s.levels.some((l) => l.done);
     t.querySelector<HTMLElement>('[data-role=play]')!.textContent = started ? 'Continue' : 'Start adventure';
+    const open = gameComplete(s);
+    const b3 = t.querySelector<HTMLElement>('[data-role=play3d]')!;
+    b3.classList.toggle('locked', !open);
+    b3.setAttribute('aria-disabled', String(!open));
+    b3.title = open ? 'Play Berry Island in 3D' : 'Finish the adventure to unlock the 3D version';
+    b3.innerHTML = open
+      ? `Play in 3D${s.seen.includes(SEEN_3D) ? '' : '<span class="new">New!</span>'}`
+      : `<svg class="u3-lock" viewBox="0 0 20 24" width="16" height="19" aria-hidden="true"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="2" y="10" width="16" height="12" rx="3" fill="currentColor"/><circle cx="10" cy="15.4" r="1.9" fill="#f3e3bd"/></svg>Play in 3D`;
   }
 
   /** Fill the world map overlay for the world Vooo is standing on. */

@@ -179,10 +179,15 @@ float underLeaf(vec3 p,vec3 n){
  float coverage=smoothstep(.01,.121,.5-max(abs(co.x-.5),abs(co.y-.5)));
  return mix(1.,pcf(glancingMap,co,.989/1536.),coverage*shadow);
 }
+#ifdef ASH
+const vec2 lift=vec2(.21,.047);
+#else
+const vec2 lift=vec2(.105,.016);
+#endif
 float shadeAt(vec3 p,vec3 n){
   if(shadow<.001)return 1.;
-  vec3 co=(wideView*vec4(p+n*.105+keyLight*.066,1.)).xyz*.5+.5;
-  vec3 ci=(nearbyView*vec4(p+n*.016+keyLight*.016,1.)).xyz*.5+.5;
+  vec3 co=(wideView*vec4(p+n*lift.x+keyLight*.066,1.)).xyz*.5+.5;
+  vec3 ci=(nearbyView*vec4(p+n*lift.y+keyLight*.016,1.)).xyz*.5+.5;
   float farCoverage=smoothstep(0.,.057,.5-max(abs(co.x-.5),abs(co.y-.5)));
   float nearCoverage=smoothstep(.01,.12,.5-max(abs(ci.x-.5),abs(ci.y-.5)));
   float v=1.;

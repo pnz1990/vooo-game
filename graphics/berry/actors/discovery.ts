@@ -5,10 +5,11 @@ import {melodica} from '../../src/cast/melodica'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import type {Gallery} from '../../src/render/gallery'
+type Studio=Pick<Gallery,'u'|'scene'|'camera'|'room'|'state'|'film'>
 import {shield} from '../render/heritage'
 import {heart,gem} from '../render/treasure'
 import {reach,socket} from './arms'
-import type {Run} from '../game/run'
+import type {Company} from '../game/company'
 
 function jewelled(u:Fields){
    const g=new T.Group(),stone=gem()
@@ -59,7 +60,7 @@ export class Discovery {
    private eye=new V()
    private yaw=0
    private reduced=false
-   constructor(readonly g:Gallery,readonly run:Run){
+   constructor(readonly g:Studio,readonly run:Company){
       const u=g.u
       this.acorn=shield(u)
       this.reeds=melodica(u)

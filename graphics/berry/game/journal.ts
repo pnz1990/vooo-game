@@ -21,6 +21,7 @@ export class Journal {
  flags=new Set<string>()
  hearts=3
  clock=0
+ protected get key(){return logKey}
  get maxHearts(){return this.flags.has('container')?4:3}
  constructor(data?:unknown){
     if(!data||typeof data!=='object')return
@@ -40,7 +41,7 @@ export class Journal {
        flags:[...this.flags],hearts:this.hearts,clock:Math.round(this.clock*1000)/1000}
  }
  save(){
-    try{localStorage.setItem(logKey,JSON.stringify(this.snapshot()));return true}
+    try{localStorage.setItem(this.key,JSON.stringify(this.snapshot()));return true}
     catch{return false}
  }
  static read(){

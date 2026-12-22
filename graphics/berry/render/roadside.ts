@@ -20,9 +20,16 @@ function woodSign(u:Fields,n:number){
     oval(marks,new V(.304*side,y+.015*side,.134),.015,.015,.011,slate,{segments:8,steps:4})
  }
  const ink=(a:number,h:number,x:number,y:number,r=.016)=>piping(marks,[new V(a,.724+h,.139),new V(x,.724+y,.139)],r,cream)
- if(n===0){
-    ink(-.164,-.011,.171,.007,.021)
-    ink(.171,.007,.067,.101,.022);ink(.171,.007,.086,-.094,.022)
+ // 0 right, 1 stomp, 2 jump twice, 3 left, 4 both ways, 5 three seals.
+ if(n===0||n===3||n===4){
+    const way=n===3?-1:1
+    ink(-.164*way,-.011,.171*way,.007,.021)
+    for(const s of n===4?[1,-1]:[way]){ink(.171*s,.007,.067*s,.101,.022);ink(.171*s,.007,.086*s,-.094,.022)}
+ }else if(n===5){
+    for(const x of [-.19,0,.19])for(let i=0;i<8;i++){
+       const a=i*TAU/8,c=a+TAU/8
+       ink(x+.058*Math.sin(a),.058*Math.cos(a),x+.058*Math.sin(c),.058*Math.cos(c),.017)
+    }
  }else{
     const arrows=n===1?[0]:[-.114,.114]
     for(const x of arrows){

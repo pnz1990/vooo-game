@@ -7,7 +7,7 @@ export const out=resolve(process.env.OUT??'test-results/shots')
 export const width=Number(process.env.W||1254),height=Number(process.env.H||Math.round(width*941/1672))
 export async function withViewer(cb){
  const {SITE,PROD,MESA,PORT}=process.env
- const configFile=process.env.ISLAND?'vite.berry.ts':undefined
+ const configFile=process.env.ISLAND?process.env.CHAPTER==='volcano'?'vite.volcano.ts':'vite.berry.ts':undefined
  const host='127.0.0.1',port=Number(PORT||5216)
  const server=SITE?null:PROD
    ?await preview({configFile,preview:{host,port,strictPort:true}})

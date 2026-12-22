@@ -100,6 +100,10 @@ vec3 lightColour(){
 vec3 ambientSky(){return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);}
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
+ #ifdef ASH
+ vec3 smoke=mix(vec3(.47,.318,.262),vec3(.98,.63,.33),exp(-a*a*1.36));
+ return dye(smoke)*mix(.12,1.,day);
+ #endif
  vec3 cool=mix(vec3(.8,.91,1.),vec3(.794,.795,.902),gold);
  vec3 warm=mix(vec3(1.,.967,.87),vec3(1.,.723,.461),gold);
  vec3 sky=mix(cool,warm,.96*exp(-a*a*8.3));
@@ -122,6 +126,42 @@ uniform vec3 bankMin,bankMax;
     q+=.043*wind*vec2(sin(.84*t+q.y*.79),cos(.743*t+q.x));
     return (q-vec2(71.,-119.))/48.;
  }
+#endif
+// A volcanic chapter draws its light into three small plans. lavaMap holds
+// the heat of the nearest pool, its level, where a vault covers the floor
+// and how high it stands. glowMap is the light of every lamp and crystal
+// and its height. aimMap points to the fire and to the lamps.
+#ifdef ASH
+uniform sampler2D lavaMap,glowMap,aimMap;
+uniform vec4 lavaSpan;
+uniform float beat;
+vec2 planned(vec3 pos){return (pos.xz-lavaSpan.xy)/lavaSpan.zw;}
+vec4 forge(vec3 pos){return textureLod(lavaMap,planned(pos),0.);}
+float sheltered(vec3 pos,vec4 plan){return plan.b*(1.-smoothstep(-.8,1.1,pos.y-plan.a*50.));}
+vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   vec4 plan=forge(pos);
+   vec2 at=planned(pos);
+   vec4 aim=textureLod(aimMap,at,0.)*2.-1.;
+   float cave=sheltered(pos,plan);
+   // No sky under a vault. What is left is a low violet, the same all day.
+   vec3 dim=pigment*mix(vec3(.25,.2,.34),vec3(.4,.31,.4),sat(.5+.5*normal.y))+vec3(.0035,.0025,.007);
+   lit=mix(lit,dim+lit*.34,cave);
+   // The fire lies low and to one side. What faces it is painted by it.
+   float rise=max(0.,pos.y-plan.g*50.);
+   float heat=plan.r*exp(-rise*mix(.2,.165,cave))*(.88+.12*sin(t*1.37+pos.x*.31+pos.z*.27))*(1.+.35*beat);
+   float side=length(aim.xy);
+   vec3 toFire=normalize(vec3(aim.x*1.7,-.3-1.1*(1.-side)-.05*rise,aim.y*1.7));
+   float face=dot(normal,toFire);
+   float lick=.07+.26*sat(face)+.67*smoothstep(.12,.46,face);
+   lit*=mix(vec3(1.),vec3(.95,.7,.46),sat(heat*1.15));
+   lit+=(pigment+vec3(.014,.009,.003))*vec3(3.5,1.12,.13)*heat*lick*mix(.8,1.4,cave);
+   vec4 lamp=textureLod(glowMap,at,0.);
+   float above=pos.y-lamp.a;
+   vec3 toLamp=normalize(vec3(aim.z,.16-above*.42,aim.w)+vec3(0.,.001,0.));
+   float turn=dot(normal,toLamp);
+   lit+=(pigment+vec3(.016))*lamp.rgb*exp(-above*above*.085)*(.2+.34*sat(turn)+.46*smoothstep(.05,.44,turn))*mix(1.,.55,day*(1.-cave));
+   return lit;
+}
 #endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef WOOD_WINDOWS
@@ -149,6 +189,9 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
     float fade=smoothstep(.0,.796,min(min(margin.x,margin.y),margin.z));
     sunlit+=energy*(pigment+vec3(.021))*fade/(1.+.16*max(energy.x,energy.y));
  }
+ #endif
+ #ifdef ASH
+ sunlit=underglow(sunlit,pigment,normal,pos);
  #endif
  return sunlit;
 }

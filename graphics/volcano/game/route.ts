@@ -1,0 +1,18 @@
+import type {Section} from '../../berry/game/route'
+import {rimRoad,shoulder,slopes,westWay,eastWay,onHall} from '../stage/mountain'
+
+export const areas:Section[]=[
+ {name:'Cinder Slopes',mark:[0,-3],label:[-25,2],route:slopes.road,branches:[westWay.road,eastWay.road],
+  blurb:'Cross the lava runs. Wake two seals, one under the cinder hill and one on the cliff, to raise the Smelter Gate.'},
+ {name:'The Magma Halls',mark:[3,51],label:[-33,62],
+  route:Array.from({length:25},(_,i)=>[...onHall(8+i*13)] as [number,number]),branches:[],
+  blurb:'Climb three storeys round the molten pool to the forge. Its flue is the way out.'},
+ {name:'The Steam Shoulder',mark:[38,73],label:[52,112],route:shoulder.road,branches:[[[40.5,106.6],[46.4,110.5]]],
+  blurb:'Ride the drifting rafts over the lava lake. A geyser reaches the Crown.'},
+ {name:'The Obsidian Mine',mark:[27,125.6],label:[4,163],
+  route:[[26,127],[16,137],[9.5,141.4],[4,143],[-1.6,140.9],[-12.4,139.2],[-26,132.6]],
+  branches:[[[4,143],[-.6,135.9],[-10.2,128.7]],[[4,143],[14.6,150],[20.6,153.4]],[[4,143],[-6.4,148.2],[-15,149.2]]],
+  blurb:'Three tunnels leave the crystal chamber. Three seals hold the Crucible Gate.'},
+ {name:'The Crater',mark:[-26,132],label:[-49,99],route:[...rimRoad.road,[0,100]],branches:[],
+  blurb:'Swing across the gully and follow the rim. The Triplets are running circles round the mountain’s heart.'}
+]

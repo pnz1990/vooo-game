@@ -4,7 +4,7 @@ import type { Fields } from '../../src/render/field'
 import { celPaint } from '../../src/cast/paint'
 import { Draft } from '../../src/art/mesh'
 import type { Good,Item } from '../game/places'
-import type { Run } from '../game/run'
+import type { Company } from '../game/company'
 
 export function gem(){
  const b=new Draft(),colour=new T.Color()
@@ -73,7 +73,7 @@ class Keepsakes{
     this.inst.name=kind+'s'
     this.inst.frustumCulled=false
   }
-  update(run:Run,eye:V,time:number){
+  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number){
     let n=0
     const m=this.scratch
     const near=run.hero.p.distanceTo(eye)
@@ -101,7 +101,7 @@ export class Treasure {
      this.batch=(['gem','heart','star'] as const).map(k=>new Keepsakes(u,k,items.filter(i=>i.kind===k)))
      for(const group of this.batch)this.root.add(group.inst)
   }
-  update(run:Run,eye:V,time:number){
+  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number){
      for(const group of this.batch)group.update(run,eye,time)
   }
 }

@@ -14,6 +14,7 @@ project has no image, model, audio or font files.
 |---|---|---|
 | [The game](https://pnz1990.github.io/vooo-game/) | repository root | The complete 2.5D adventure: ten worlds, the world map, the story and the ending |
 | [Berry Island in 3D](https://pnz1990.github.io/vooo-game/berry/) | `graphics/berry` | The first island rebuilt as a third-person chapter, from Sunrise Meadow to Jan. See [graphics/README.md](graphics/README.md) |
+| [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, from the Cinder Slopes to the Strawberry Triplets. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
 | [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) | `graphics/` | Lake, water, terrain and character studies. Its lake overlook also plays behind the game's title screen |
 | [3D adventure](https://pnz1990.github.io/vooo-game/3d/) | `adventure/` | An earlier, frozen 3D take on all ten islands. See [adventure/README.md](adventure/README.md) |
 
@@ -51,6 +52,9 @@ Vooo starts with three hearts. A hit costs one. Falling into a pit or lava also 
 him back on the last safe ground. Lit lanterns are checkpoints: run out of hearts and "Try again"
 resumes from the last one with full hearts. Every guardian leaves a Heart Container, and finding
 all three Star Seeds in a level grows another permanent heart. Psst: type `999` during a level.
+
+Finishing the Memory Rift completes the 2D adventure and unlocks **Play in 3D** on the title
+screen, which opens Berry Island in 3D. Until then the button wears a padlock.
 
 Royal treasure chests hold gear, each found where the next worlds start to need it:
 

@@ -1,6 +1,6 @@
 import {clamp} from '../../src/math'
 import {neutral,type Orders} from '../game/player'
-import type {Chase} from '../actors/chase'
+import type {Boom} from '../game/company'
 
 const bindings:Record<string,string>={
   ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
@@ -27,7 +27,7 @@ export class Controller {
    private stick:HTMLElement
    private ax=[0,0,0,0]
    private command:Orders=neutral()
-   constructor(readonly chase:Chase,readonly send:(name:string)=>void,readonly raw:(event:KeyboardEvent)=>boolean){
+   constructor(readonly chase:Boom,readonly send:(name:string)=>void,readonly raw:(event:KeyboardEvent)=>boolean){
       this.stick=document.querySelector('#stick')!
       addEventListener('keydown',e=>{
          if(e.ctrlKey||e.metaKey)return

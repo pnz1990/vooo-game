@@ -126,6 +126,7 @@ function send(key:string){
       return
    }
    if(screen==='title'){
+      if(key==='beyond'){location.assign(new URL(hud.book.beyond!.to,location.href));return}
       if(key!=='begin')return
       audio.play('uiSelect')
       if(log.flags.has('awake'))begin()

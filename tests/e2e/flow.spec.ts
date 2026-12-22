@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { LEVEL_COUNT } from '../../src/sim/levels';
 import { WORLDS } from '../../src/overworld/layout';
-import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStory } from './helpers';
+import { boot, state, watchErrors, canvasStats, waitSteps, playFromMap, skipStory, stubOverlook } from './helpers';
 
 test('boots to the title over the living world map, with no errors', async ({ page }) => {
   const errors = watchErrors(page);
@@ -223,6 +223,46 @@ test('Vooo walks the map path to an opened world, and the map remembers where he
   expect(errors).toEqual([]);
 });
 
+test('the 3D version: padlocked on the title until the adventure is finished, then it opens Berry Island in 3D', async ({ page }) => {
+  const errors = watchErrors(page);
+  // stand in for the separately built 3D chapter
+  await page.context().route('**/berry/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Berry Island 3D</title>' }));
+  await boot(page);
+  const b3 = page.locator('[data-screen=title] [data-role=play3d]');
+  await expect(b3).toBeVisible();
+  await expect(b3).toHaveClass(/locked/);
+  await expect(b3).toHaveAttribute('aria-disabled', 'true');
+  await expect(b3.locator('.u3-lock')).toHaveCount(1);
+  // locked, it explains itself and stays put (aria-disabled for screen readers, yet still answers a click)
+  await b3.click({ force: true });
+  await expect(page.locator('.toast')).toHaveText('Finish all ten worlds to unlock the 3D version!');
+  await page.waitForTimeout(600);
+  expect((await state(page)).mode).toBe('title');
+  expect(page.url()).not.toContain('berry');
+
+  // a save that has finished all ten worlds
+  await page.evaluate(() => {
+    const lv = () => ({ done: true, best: 1000, coins: 0, time: 0, container: true, seeds: 0 });
+    localStorage.setItem('vooo-save-v3', JSON.stringify({ v: 3, levels: Array.from({ length: 10 }, lv), mapNode: 10 }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await expect(b3).not.toHaveClass(/locked/);
+  await expect(b3).toHaveAttribute('aria-disabled', 'false');
+  await expect(b3).toContainText('Play in 3D');
+  await expect(b3.locator('.new')).toHaveText('New!');
+  // it goes straight to Berry Island, and the visit is remembered
+  await b3.click();
+  await page.waitForURL(/\/berry\/$/);
+  await expect(page).toHaveTitle('Berry Island 3D');
+  await page.goto('/');
+  await page.waitForFunction(() => !!window.__VOOO__);
+  await expect(b3).not.toHaveClass(/locked/);
+  await expect(b3.locator('.new')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vooo-save-v3')!).seen)).toContain('3d');
+  expect(errors).toEqual([]);
+});
+
 test('a corrupted save never breaks the game', async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript(() => localStorage.setItem('vooo-save-v3', '{"levels":[{"done":"yes","best":-5}],"music":"loud"'));
@@ -430,6 +470,36 @@ test('?fps shows a live frame-rate readout for checking real devices; without it
   expect(errors).toEqual([]);
 });
 
+test('the loader is the melodica filling with colour, key by key, until the title is ready', async ({ page }) => {
+  const errors = watchErrors(page);
+  await stubOverlook(page);
+  // a 3D scene that takes a few seconds to draw (this route, registered last, answers first)
+  await page.context().route('**/graphics/**', (r) =>
+    r.fulfill({ contentType: 'text/html', body: `<!doctype html><script>setTimeout(() => parent.postMessage({ vooo: 'scene-ready' }, '*'), 4000)</script>` }),
+  );
+  await page.goto('/', { waitUntil: 'commit' });
+  const boot = page.locator('#boot');
+  await expect(boot).toHaveAttribute('role', 'progressbar');
+  await expect(boot.locator('svg')).toHaveCount(1);
+  // how far the colour reaches across the instrument, and how many keys it has lit
+  const reach = () => page.locator('#boot-reach').evaluate((r) => Number(r.getAttribute('width')));
+  await page.waitForFunction(() => !!window.__VOOO__);
+  const r1 = await reach();
+  await page.waitForTimeout(1200);
+  const r2 = await reach();
+  expect(r2, 'the colour keeps filling while the scene loads').toBeGreaterThan(r1);
+  expect(await boot.locator('.k.on').count(), 'keys light as the colour passes').toBeGreaterThan(3);
+  expect(Number(await boot.getAttribute('aria-valuenow'))).toBeGreaterThan(30);
+  // the title's logo and menu wait underneath
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toBeHidden();
+  // the scene is ready: the melodica fills to the last key and the loader gives way to the title
+  await expect(boot).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('[data-screen=title] [data-role=play]')).toBeVisible();
+  await page.locator('[data-screen=title] [data-role=play]').click();
+  await expect.poll(async () => (await state(page)).mode).toBe('map');
+  expect(errors).toEqual([]);
+});
+
 test('the title shows the 3D overlook from Berry Island, full screen, behind the menu', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page);
@@ -460,6 +530,9 @@ test('the epilogue is a living painting: it moves while shown and stops when lef
     }, sel);
   // the epilogue paints and moves too
   await page.evaluate(() => (window.__VOOO__!.game as any).ui.showEnding(['The rift is closed.'], 'Thank you for playing'));
+  // the epilogue announces the 3D version, unlocked by finishing the adventure
+  await expect(page.locator('[data-screen=ending] .unlock3d')).toContainText('You finished the 2D adventure!');
+  await expect(page.locator('[data-screen=ending] .unlock3d [data-role=play3d]')).toHaveText('Play in 3D');
   await page.waitForTimeout(400);
   const e1 = await sample('.ending-canvas');
   await page.waitForTimeout(700);
