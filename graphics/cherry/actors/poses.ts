@@ -5,6 +5,7 @@ import {reach,wearShield} from '../../berry/actors/arms'
 import {solve} from '../../berry/actors/gait'
 import type {Run} from '../game/run'
 import {aloftFor} from '../game/terraces'
+import {air,buffet,treadAir} from './balance'
 
 const turn=new V(),centre=new V(0,.573,0),identity=new Quaternion(),q0=new Quaternion(),q1=new Quaternion(),p0=new V(),e0=new Euler()
 // Down the old root on his shield: sideways on, knees soft, arms out. How
@@ -88,29 +89,32 @@ function saddled(hero:Vooo,run:Run,t:number){
 // comes down in the cloud that was sent for him.
 export function overlay(hero:Vooo,run:Run,t:number){
    const {ride}=run.trail,r=hero.rig,h=run.hero,drop=run.spill
+   buffet(run,t);treadAir(hero,t)
    if(ride?.vent.kind==='breeze'){
       const w=smooth(.02,.09,ride.f)*smooth(.985,.93,ride.f)
       if(w>.002){
          // Face down on the wind, arms out like a child being a crane. A
          // hop turns into one quick roll of the shoulders.
-         const lean=clamp(ride.vx*.16,-.75,.75),lift=clamp(ride.vy*.09,-.3,.4),climb=clamp(h.v.y*.045,-.5,.35),flap=Math.sin(t*5.1)
-         turn.set(1.12-climb-lift,0,-lean)
+         const lean=clamp(ride.vx*.16,-.75,.75),lift=clamp(ride.vy*.09,-.3,.4),climb=clamp(h.v.y*.045,-.5,.35),flap=Math.sin(t*5.1),{x,z,flail,phase}=air
+         turn.set(1.12-climb-lift+.45*x,0,-lean+.95*z)
          r.root.rotation.x+=turn.x*w
          r.root.rotation.z+=turn.z*w
-         r.root.position.y+=.16*w
-         r.waist.rotation.x-=(.2+.04*flap)*w
+         r.root.position.x+=.08*Math.sin(t*1.7+.5)*w
+         r.root.position.y+=(.16+.07*Math.sin(t*2.4)+.03*Math.sin(t*4.3+1))*w
+         r.waist.rotation.x-=(.2+.04*flap+.4*x)*w;r.waist.rotation.z-=.45*z*w
          r.head.rotation.x-=(.62-climb*.6)*w
-         r.head.rotation.y+=lean*.35*w
+         r.head.rotation.y+=(lean*.35-.4*z)*w
          for(const limb of r.limbs){
-            const {sign,hip,knee,ankle}=limb,kick=Math.sin(t*6.3+sign*1.5)
+            const {sign,hip,knee,ankle}=limb,kick=Math.sin(phase*.8+sign*1.5)*(1+1.8*flail)
             hip.quaternion.slerp(identity,.85*w);knee.quaternion.slerp(identity,.8*w);ankle.quaternion.slerp(identity,.7*w)
             hip.rotation.x+=(.1+.09*kick)*w;knee.rotation.x+=(.24+.12*kick)*w;ankle.rotation.x+=.7*w
-            hip.rotation.z+=sign*.07*w
+            hip.rotation.z+=(sign*(.07+.12*flail)-.45*z)*w
          }
          // The reach is measured in the moving hips, so it follows the roll.
          for(const limb of r.limbs){
-            const {sign}=limb,up=.045*flap+.13*lift*3+.05*sign*lean
-            turn.set(sign*.46,1.02+up,.2).sub(centre)
+            // Rowing for balance: the wing he falls away from goes up.
+            const {sign}=limb,row=(.03+.17*flail),up=.045*flap+.13*lift*3+.05*sign*lean+.55*sign*z+row*Math.sin(phase+sign*1.2)
+            turn.set(sign*.46,1.02+up,.2+row*Math.cos(phase+sign*1.2)).sub(centre)
             turn.applyQuaternion(r.root.quaternion).add(r.root.position)
             reach(r,limb,turn.x,turn.y,turn.z,.94*w)
          }

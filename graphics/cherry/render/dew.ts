@@ -8,6 +8,7 @@ import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {globals,type Fields} from '../../src/render/field'
 import {lit} from './props'
+import {sheer} from './shy'
 
 // How bright it is at a point of the hollows, for whatever is not painted
 // with the paints of the chapter: water, dew, light itself.
@@ -27,6 +28,7 @@ const water=globals+caveLight+/*glsl*/`
    uniform float lustre;
    uniform vec3 inward,outward;
    void main(){
+   ${sheer}
       vec3 n=normalize(N),v=normalize(cameraPosition-P);
       float f=sat(dot(n,v)),edge=1.-f;
       vec3 r=refract(-v,n,.72),m=reflect(-v,n);
@@ -72,11 +74,11 @@ export function dewdrop(u:Fields,foot:number,seed:number):Drop{
       blade(point?mark:c,d.clone().multiplyScalar(.5).setY(-.46),d.clone().multiplyScalar(l).setY(point?-.2:-.36),new V(0,.05,0),new V(d.z,0,-d.x).multiplyScalar(point?.2:.15),new T.Color(point?0xffb27a:0xc45a72),new T.Color(point?0xfff0c4:0xf2b3b4),{rows:6,cols:4,taper:.66,crease:-.2,curl:.1})
    }
    oval(mark,new V(0,-.36,.62),.06,.05,.06,0xfff0c4,{segments:10,steps:5})
-   collar.add(c.mesh(celPaint(u,'rim=.22;wrap=.16;'),'Collar'),mark.mesh(lit(u,glow,'add=C*(.14+.62*heat);rim=.2;wrap=.2;'),'Pointer'))
+   collar.add(c.mesh(celPaint(u,sheer+'rim=.22;wrap=.16;'),'Collar'),mark.mesh(lit(u,glow,sheer+'add=C*(.14+.62*heat);rim=.2;wrap=.2;'),'Pointer'))
    const b=new Draft()
    loft(b,Array.from({length:19},(_,i)=>{const a=i/18*Math.PI,y=-Math.cos(a),w=Math.sin(a)*(1-.1*smooth(.1,1,y));return [size*(y+.05*smooth(.45,1,y)),size*w,size*w] as [number,number,number]}),0xffffff,{segments:34,steps:1})
    const body=b.mesh(new T.ShaderMaterial({uniforms:{...u,lustre:glow,inward,outward},vertexShader:'varying vec3 P,N;void main(){vec4 p=modelMatrix*vec4(position,1.);P=p.xyz;N=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:water}),'Dew')
-   root.add(stem.mesh(celPaint(u,'vec3 g=brush(patchUV*vec2(.8,3.));base*=.82+.4*g.r;rim=.18;'),'Dew stand'),green.mesh(celPaint(u,'rim=.24;wrap=.18;'),'Dew cup'),collar,body)
+   root.add(stem.mesh(celPaint(u,sheer+'vec3 g=brush(patchUV*vec2(.8,3.));base*=.82+.4*g.r;rim=.18;'),'Dew stand'),green.mesh(celPaint(u,sheer+'rim=.24;wrap=.18;'),'Dew cup'),collar,body)
    for(const m of [body])m.userData.noShade=true
    root.traverse(o=>{o.userData.noClip=true})
    return {root,collar,body,glow,inward,outward}
@@ -119,6 +121,41 @@ export function ray(u:Fields){
    const root=new T.Group()
    for(const m of [shaft,spot]){m.frustumCulled=false;m.renderOrder=34;m.userData.noShade=m.userData.noClip=true;root.add(m)}
    return {root,from,to,power}
+}
+
+// Where a knock would send the light next: dots that drift there, and a ring
+// of dashes round the place. Then nobody has to guess what a dewdrop does.
+export function omen(u:Fields){
+   const from={value:new V()},to={value:new V()},power={value:0},count=34,g=new T.InstancedBufferGeometry(),plane=new T.PlaneGeometry(2,2)
+   g.index=plane.index;g.setAttribute('position',plane.getAttribute('position'))
+   g.setAttribute('turn',new T.InstancedBufferAttribute(Float32Array.from({length:count},(_,i)=>i),1));g.instanceCount=count
+   const mesh=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...u,from,to,power},transparent:true,depthWrite:false,vertexShader:/*glsl*/`
+      attribute float turn;uniform vec3 from,to;uniform float t;varying vec2 q;varying float ring,shown;
+      void main(){
+         vec3 d=to-from;float L=length(d);d/=L;
+         ring=step(${count-1}.-.5,turn);q=position.xy;
+         float gap=max(.62,L/${count-2}.),s=(turn+fract(t*.55))*gap;
+         vec3 at=mix(from+d*s,to-d*.25,ring);
+         shown=mix(smoothstep(0.,1.1,s)*smoothstep(L,L-1.3,s),1.,ring);
+         vec4 e=viewMatrix*vec4(at,1.);
+         // Far away they do not shrink to nothing.
+         float size=mix(.062+.0021*max(0.,-e.z-6.),.62+.05*sin(t*3.1),ring);
+         e.xy+=position.xy*size;e.z+=.3*ring;
+         // Nor do they get in the way of whoever looks past them.
+         shown*=smoothstep(1.4,3.6,-e.z);
+         gl_Position=projectionMatrix*e;
+      }`,fragmentShader:globals+/*glsl*/`
+      uniform float power;varying vec2 q;varying float ring,shown;
+      void main(){
+         float r=length(q),a=atan(q.y,q.x)+t*.5;
+         float bead=smoothstep(1.,.62,r),dash=smoothstep(.11,.07,abs(r-.84))*smoothstep(-.25,.05,sin(a*8.));
+         float k=mix(bead,dash,ring)*shown*power;
+         if(k<.01)discard;
+         gl_FragColor=vec4(mix(vec3(.95,.62,.24),vec3(1.5,1.32,.94),smoothstep(.95,.45,mix(r,0.,ring))),k*.92);
+      }`}))
+   mesh.name='Where the light goes next';mesh.frustumCulled=false;mesh.renderOrder=35;mesh.visible=false
+   mesh.userData.noShade=mesh.userData.noClip=true
+   return {mesh,from,to,power}
 }
 
 // The fern. Its mesh lies flat along z: across, up, and how far along the

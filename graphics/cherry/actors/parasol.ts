@@ -8,6 +8,7 @@ import type {Vooo} from '../../src/cast/vooo'
 import type {Fields} from '../../src/render/field'
 import {reach,socket} from '../../berry/actors/arms'
 import type {Run} from '../game/run'
+import {air} from './balance'
 
 // The dancers' parasol: sixteen ribs of bamboo, oiled paper with the blossom
 // of the island on it, and a red band. The origin is where the fist closes.
@@ -96,20 +97,23 @@ export function underParasol(node:T.Object3D,hero:Vooo,run:Run,t:number){
    const on=clamp((h.v.x*sn+h.v.z*cs)/7.5,-1,1),off=clamp((h.v.x*cs-h.v.z*sn)/7.5,-1,1),rise=clamp(h.v.y/9,-1,1),bob=Math.sin(t*2.3)
    sway.x=damp(sway.x,on,3.6,dt);sway.z=damp(sway.z,off,3.6,dt);sway.spin+=dt*(canopy.up?.45+2.6*Math.max(0,rise)+1.7*canopy.blown:0)
    if(w>.003){
-      r.root.rotation.x+=(.06+.36*sway.x+.03*bob)*w
-      r.root.rotation.z+=(-.30*sway.z+.03*Math.sin(t*1.7))*w
-      r.waist.rotation.x+=(-.08-.10*sway.x)*w
+      // He hangs from his fist, so the wind swings him like a bell.
+      const {x,z,flail,phase,on}=air
+      r.root.rotation.x+=(.06+.36*sway.x+.03*bob+.9*x*on)*w
+      r.root.rotation.z+=(-.30*sway.z+.03*Math.sin(t*1.7)+.95*z*on)*w
+      r.root.position.x+=.10*z*on*w;r.root.position.y+=.045*Math.sin(t*2.6)*on*w;r.root.position.z-=.10*x*on*w
+      r.waist.rotation.x+=(-.08-.10*sway.x-.4*x*on)*w;r.waist.rotation.z-=.4*z*on*w
       r.head.rotation.x-=(.12*sway.x+.24*Math.max(0,rise)-.10*Math.max(0,-rise))*w
       for(const limb of r.limbs){
-         const {sign,hip,knee,ankle}=limb,kick=Math.sin(t*3.4+sign*1.4)
+         const {sign,hip,knee,ankle}=limb,step=phase*.7+sign*1.4,kick=Math.sin(step)*(1+2*flail*on)
          hip.quaternion.slerp(none,.92*w);knee.quaternion.slerp(none,.9*w);ankle.quaternion.slerp(none,.85*w)
-         hip.rotation.x+=(-.12+.30*sway.x+.13*kick+.16*sign)*w;hip.rotation.z+=(sign*.06+.10*sway.z)*w
-         knee.rotation.x+=(.42+.16*Math.sin(t*3.4+sign*1.4+.9)-.10*sign)*w;ankle.rotation.x+=.55*w
+         hip.rotation.x+=(-.12+.30*sway.x+.13*kick+.16*sign)*w;hip.rotation.z+=(sign*(.06+.12*flail*on)+.10*sway.z-.4*z*on)*w
+         knee.rotation.x+=(.42+.16*Math.sin(step+.9)*(1+1.6*flail*on)-.10*sign)*w;ankle.rotation.x+=.55*w
       }
       // Both hands are measured in the moving hips.
       for(const limb of r.limbs){
          if(limb.sign<0)turn.set(-.105,1.50+.018*bob,.10)
-         else turn.set(.44,1.00+.07*Math.sin(t*2.1+1)-.10*sway.z,.14)
+         else turn.set(.44,1.00+.07*Math.sin(t*2.1+1)-.10*sway.z+(.7*z+.17*flail*Math.sin(phase))*on,.14+.15*flail*Math.cos(phase)*on)
          turn.sub(centre).applyQuaternion(r.root.quaternion).add(r.root.position)
          reach(r,limb,turn.x,turn.y,turn.z,(limb.sign<0?1:.85)*w)
       }

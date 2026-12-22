@@ -19,6 +19,7 @@ import {Flurry} from './flurries'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
 import {Gifts} from './gifts'
+import {Tips} from './tips'
 import {Stall} from './stall'
 import {leafRoad,place,start,type Directory,type Place} from './places'
 import {Trail} from './trail'
@@ -39,6 +40,7 @@ export class Run{
    readonly enemies:Foe[]
    readonly trail:Trail
    readonly gifts:Gifts
+   readonly tips:Tips
    readonly stall:Stall
    // Somebody is standing at the counter.
    trading=false
@@ -89,7 +91,7 @@ export class Run{
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
       }
-      this.stall=new Stall(this);this.gifts=new Gifts(this)
+      this.stall=new Stall(this);this.gifts=new Gifts(this);this.tips=new Tips(this)
       this.trail=new Trail(this)
       if(limit>1)floor.back=(x,n,top)=>top>100?Math.max(this.trail.terraces.back(x,n,top),this.trail.court.back(x,n,top)):this.trail.depths.worm.back(x,n,top)
       this.resume()
@@ -317,7 +319,7 @@ export class Run{
       }
       if(!this.trail.scene)this.threats(dt,input)
       this.trail.court.after(dt)
-      this.gifts.step(dt)
+      this.gifts.step(dt);this.tips.step(dt)
       this.pick()
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)

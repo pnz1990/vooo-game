@@ -20,7 +20,8 @@ export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:numb
    live?:boolean;wide?:boolean
    // Large enough to be hit with one's nose against it.
    close?:boolean
-}
+   // It can be hit from this far away.
+   far?:number}
 export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
 export const range=20,nock=.13,rate=.42
@@ -57,7 +58,7 @@ export class Trail{
    private berthed=false
    private hot=-8
    private left=true
-   private seen=new Set<string>()
+   readonly seen=new Set<string>()
    readonly depths:Depths
    readonly climb:Climb
    readonly canopy:Canopy
@@ -165,7 +166,7 @@ export class Trail{
 
    // ----------------------------------------------------------- slingshot
    get armed(){return this.r.journal.flags.has('sling')}
-   private marks(){
+   marks(){
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+e.heart).clone(),foe:e})
@@ -180,7 +181,7 @@ export class Trail{
       for(const m of this.marks()){
          line.subVectors(m.at,eye)
          const d=line.length()
-         if(d>range||d<(m.close?.25:1.1))continue
+         if(d>(m.far??range)||d<(m.close?.25:1.1))continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)

@@ -230,7 +230,7 @@ export class Directory{
       brackets.forEach(([deg,r,y,w],i)=>{const [x,n]=polar(deg,r);this.slab('bracket'+i,'shelf',[x,n],y,w,{rim:rimOf(shelfHall[i])});this.item('shelf'+i,'gem',new V(x,y,-n))})
       this.row('spokeb',limbOf.get('spoke2')!.road,2,4.4,8)
       for(const o of lenses)this.put(o.id,'lens',o.at.clone().setY(o.foot))
-      this.put('dew','sign',up('dew',88.6,17.4),'Dew carries light. Bonk a dewdrop, or hit it with a pebble, and it turns.',{mark:2,faces:face(up('dew',95.4,16.2))})
+      this.put('dew','sign',up('dew',88.6,17.4),'Dew carries light. Knock on a drop with [shield], or shoot it. The dots show where its light goes next.',{mark:2,faces:face(up('dew',95.4,16.2))})
       this.item('dewgem','gem',up('dew',91,19))
       this.row('fern',limbOf.get('fern')!.road,3,3,8.4)
       this.put('farLight','lantern',up('far',152.4,19.6),'A rest lamp among the ferns. That first dewdrop is within reach from here!',{stop:1})

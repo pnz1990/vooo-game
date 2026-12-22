@@ -40,6 +40,8 @@ export class Vooo{
     this.bag.rotation.set(-.186,2.844,-.276,'YXZ')
     himself(this.node)
   }
+  // How hard the air he hangs in blows from below.
+  updraft=0
   idle(t:number,inWorld:boolean){
     const {rig}=this
     const breath=Math.sin(t*2.16)
@@ -59,6 +61,6 @@ export class Vooo{
   }
   animate(t:number,pace=0,speedY=0,yaw=0){
     this.face.animate(t,pace*.071)
-    this.scarf.update(t,this.u.wind.value,pace,speedY,yaw)
+    this.scarf.update(t,this.u.wind.value+.09*this.updraft,pace,speedY-this.updraft,yaw)
   }
 }

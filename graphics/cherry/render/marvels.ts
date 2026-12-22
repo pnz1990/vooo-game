@@ -12,7 +12,7 @@ import {swing} from '../game/depths'
 import type {Run} from '../game/run'
 import {buds,fall,flower,foot,level,limbOf,pods,shore,spot,stump,taproot} from '../stage/hollows'
 import {lobed,shelfHall,type Growth} from '../stage/shelves'
-import {dewdrop,fernBridge,ray,size,type Drop} from './dew'
+import {dewdrop,fernBridge,omen,ray,size,type Drop} from './dew'
 import type {Heaven} from './heaven'
 import {great,lotus,small} from './lotus'
 import {lit} from './props'
@@ -130,6 +130,7 @@ export class Marvels{
    private pears:Pears
    private drops:Drop[]
    private rays:ReturnType<typeof ray>[]
+   private omens:ReturnType<typeof omen>[]
    private fern:ReturnType<typeof fernBridge>
    private bloom:T.Group
    private buds:[id:'sealLight'|'sealGlow',node:T.Group][]
@@ -143,7 +144,7 @@ export class Marvels{
       const {u}=g,{depths}=run.trail,way=limbOf.get('fern')!.road
       this.root.name='Marvels'
       this.drops=depths.glass.map((o,i)=>{const d=dewdrop(u,o.o.at.y-o.o.foot,31+i);d.root.position.copy(o.o.at);return d})
-      this.rays=depths.glass.map(()=>ray(u))
+      this.rays=depths.glass.map(()=>ray(u));this.omens=depths.glass.map(()=>omen(u))
       this.fern=fernBridge(u,way.at(0),way.at(way.length),.62)
       this.bloom=lotus(u,great,{seed:5})
       this.bloom.position.set(flower.x,flower.y-.12,-flower.n);this.bloom.name='The great flower'
@@ -161,7 +162,7 @@ export class Marvels{
       this.whirl=whirl(u)
       this.splash=new Splash(u,[0xfff4f2,0xf6bfc9,0xb46a92,0xffe9ea])
       const fungus=shelves(u)
-      this.root.add(...this.drops.map(d=>d.root),...this.rays.map(o=>o.root),this.fern.mesh,this.bloom,light,glow,this.shy.root,this.worm.root,this.pears.root,this.moths.root,this.whirl.mesh,fungus)
+      this.root.add(...this.drops.map(d=>d.root),...this.rays.map(o=>o.root),...this.omens.map(o=>o.mesh),this.fern.mesh,this.bloom,light,glow,this.shy.root,this.worm.root,this.pears.root,this.moths.root,this.whirl.mesh,fungus)
       this.root.traverse(o=>{o.userData.noClip=true})
       for(const o of [this.fern.mesh,this.whirl.mesh,this.shy.root,this.bloom,light,glow])o.traverse(m=>{m.userData.noShade=true})
       realm.hall.add(this.root)
@@ -187,6 +188,9 @@ export class Marvels{
          this.lustre[i]=damp(this.lustre[i],target,9,dt)
          ray.root.visible=this.lustre[i]>.02
          ray.from.value.copy(o.o.at).addScaledVector(a0,size*.9);ray.to.value.copy(o.to);ray.power.value=this.lustre[i]*(.92+.08*Math.sin(t*2.3+i))
+         const next=this.omens[i],a=depths.next(o)
+         next.power.value=damp(next.power.value,a?1:0,a?5:12,dt);next.mesh.visible=next.power.value>.02
+         if(a){next.from.value.copy(o.o.at).addScaledVector(b0.subVectors(a,o.o.at).normalize(),size*1.1);next.to.value.copy(a)}
       })
       const clear=realm.water.userData.clear.value as T.Vector4,onFall=glass[1].glow>.6&&glass[1].target==='fall'?1:0
       a0.copy(spot(fall.deg,fall.r-1,level+2.2));clear.set(a0.x,a0.y,a0.z,damp(clear.w,onFall,2.6,dt))

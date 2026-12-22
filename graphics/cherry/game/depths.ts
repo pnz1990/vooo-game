@@ -1,6 +1,6 @@
 import {V,clamp,damp,mix,smooth,wrap} from '../../src/math'
 import {sample} from '../../berry/stage/course'
-import {bearing,buds,crawl,den,depth,foot,hollow,ledge,ledgeOf,ledges,lenses,level,limbOf,limbs,pods,roofed,shore,slide,spot,strip,stump,sx,sn,within,type Lens} from '../stage/hollows'
+import {bearing,buds,crawl,den,depth,fernEye,foot,hollow,ledge,ledgeOf,ledges,lenses,level,limbOf,limbs,pods,roofed,shore,slide,spot,strip,stump,sx,sn,within,type Lens} from '../stage/hollows'
 import {vestibule} from '../stage/isles'
 import type {Place} from './places'
 import type {Aim,Orders,Run} from './run'
@@ -170,6 +170,8 @@ const heart=new V(0,29.4,0)
 export const scenes:Record<string,Omit<Scene,'age'>>={
    // Seen once, on the way in: down over the edge, to where it sleeps.
    sawHollows:{id:'sawHollows',span:6.6,glide:true,keys:[key(0,spot(14,17.6,39.7),new V(-2,33,-1),58),key(1.9,spot(-4,13.6,36.6),new V(-1.4,30.6,0),56),key(3.5,spot(-13,9.6,30.9),heart,50),key(4.7,spot(-17,8.7,30.3),heart,47),key(6.6,spot(10,17,39.4),new V(0,32,-2),56)]},
+   // The light finds the fern, and it unrolls all the way across.
+   fern:{id:'fern',span:4.6,glide:true,keys:[key(0,spot(99,13.4,38.4),fernEye,50),key(1.3,spot(103,12.2,38.6),limbOf.get('fern')!.road.at(2.4),50),key(3.4,spot(113,9.4,38.9),limbOf.get('fern')!.road.at(8.6),54),key(4.6,spot(113,9.4,38.9),limbOf.get('fern')!.road.at(9),54)]},
    bloom:{id:'bloom',span:8.4,glide:false,keys:[key(0,spot(-12,10,29.5),new V(0,28.9,0),45,true),key(3.4,spot(-4,8.6,30.3),new V(0,29.1,0),50),key(3.41,spot(-6,11.4,31.2),new V(0,30.6,0),58,true),key(8.4,spot(15,14.6,38.9),new V(-1.2,31,.6),66)]}
 }
 export function pose(o:Scene,eye:V,look:V){
@@ -252,14 +254,25 @@ export class Depths{
    marks(list:Mark[]){
       const w=this.worm,h=this.r.hero.p
       if(this.r.limit<2||h.y>45)return
-      for(const g of this.glass)if(g.age>=swing&&!(this.has('sealLight')))list.push({id:g.o.id,at:g.o.at,glass:g})
+      for(const g of this.glass)if(g.age>=swing&&!(this.has('sealLight')))list.push({id:g.o.id,at:g.o.at,glass:g,far:g===this.glass[0]&&this.where()==='far'?28:undefined})
       if(w.ripe<pods.length&&w.ripe<=w.fed&&!this.has('sealGlow'))list.push({id:'pod'+w.ripe,at:pods[w.ripe].at,pod:w.ripe})
    }
    turn(g:Glass){
       if(!g.knock())return
       const r=this.r
       r.cue('bubbleOn',g.o.at,[67,71,74][g.aim])
-      if(g===this.glass[0]&&g.aim===1)r.trail.guide=limbOf.get('fern')!.road.at(5)
+      if(g!==this.glass[0]||this.has('sealLight'))return
+      // The first time one watches it unroll.
+      if(g.aim===1){if(this.has('sawFern')||this.where()!=='dew')r.trail.guide=limbOf.get('fern')!.road.at(5);else{this.pending='fern';this.wait=swing*.7}}
+      else if(this.where()==='dew'){if(g.aim)r.trail.once('dewAcross','Now it lights the other dewdrop! But first we have to get over there.',4.4);else r.trail.once('dewRoot','Nothing but an old root there. Knock again!',3)}
+   }
+   // Where the next knock would send the light of this drop, for as long as
+   // that is of any interest to him.
+   next(g:Glass){
+      const first=g===this.glass[0],p=this.r.hero.p
+      if(this.has('sealLight')||g.age<swing||!first&&g.glow<.8)return
+      if(this.r.trail.aim?.id!==g.o.id&&g.o.at.distanceTo(p)>(first?7.5:9)&&!(first&&this.where()==='far'&&g.target!=='lens2'))return
+      return g.o.aims[(g.aim+1)%g.o.aims.length].to
    }
    ripen(i:number){
       const w=this.worm,r=this.r
@@ -358,9 +371,13 @@ export class Depths{
       const on=!!h.grounded&&strip(limbOf.get('fern')!,h.p.x,-h.p.z)>h.p.y-.3
       this.grace=lit?7:Math.max(on?1:0,this.grace-dt)
       const was=this.fern
-      this.fern=clamp(this.fern+(this.grace>0?dt/1.25:-dt/2.8))
+      this.fern=clamp(this.fern+(this.grace>0?dt/(this.scene?.id==='fern'?2.3:1.25):-dt/2.8))
       if(!was&&this.fern)r.cue('briar',limbOf.get('fern')!.road.at(1))
-      if(lit&&this.bridge&&was<=.975){r.cue('land',limbOf.get('fern')!.road.at(11));r.trail.once('fern','The fern reaches for the light! Quick, across.',3.8)}
+      if(lit&&this.bridge&&was<=.975){r.cue('land',limbOf.get('fern')!.road.at(11));r.trail.once('fern','The fern drinks the light and unrolls. There is our bridge!',3.8)}
+      if(this.where()==='far'&&h.grounded&&!this.has('sealLight')&&r.sayFor<.3){
+         if(second&&g2.glow>.8){if(g2.target!=='sealLight')r.trail.once('dewFull','It is full of light! Knock on it until it shines on the bud.',4.6)}
+         else if(!second&&g2.o.at.distanceTo(h.p)<7.5&&!r.trail.seen.has('dewDark')){r.trail.once('dewDark','This one is dark. The light has to follow us: shoot the first dewdrop, back there!',5.4);r.trail.guide=g1.o.at.clone()}
+      }
       this.caps=damp(this.caps,g2.glow>.8&&g2.target==='caps'?1:0,2.4,dt)
       if(this.caps>.7&&!this.has('caps')){this.r.journal.flags.add('caps');this.r.dirty=true;this.dropped=r.t;r.cue('bubblePop',lenses[1].aims[0].to);r.trail.once('caps','Oh! They only open for light. Shy things.',3.4)}
       this.spill()
@@ -399,6 +416,7 @@ export class Depths{
    private close(s:Scene){
       const r=this.r
       this.scene=undefined
+      if(s.id==='fern'){r.journal.flags.add('sawFern');r.dirty=true}
       if(s.id==='bloom'){
          if(!this.has('bloom'))r.trail.unlock({id:'bloom'})
          this.wake=this.open.bloom=1

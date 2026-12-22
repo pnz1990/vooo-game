@@ -40,7 +40,8 @@ look down on it from the boughs and leave it by the high isles.
 - **Cloud bridges** that a bell calls up, puff by puff.
 - **Cherry bombs.** They hop, and burst when touched. Bop them, bonk them, or shoot them from afar.
 - **Light that can be turned.** Dewdrops catch a ray and send it on. A bonk or a pebble turns them, and what the
-  light touches wakes up: a fern unrolls into a bridge, a bud opens.
+  light touches wakes up: a fern unrolls into a bridge, a bud opens. A trail of dots shows where the next knock
+  will send it, before anybody knocks.
 - **A root to surf on**, down the old water slide, with gems to lean for.
 - **A glow-worm to ride.** Shoot down the fruit it is after, and it swims there with Vooo on its back.
 - **A tree that breathes.** A column of petals stands in the trunk, and every window that is opened makes it higher.
@@ -51,7 +52,8 @@ look down on it from the boughs and leave it by the high isles.
   sinks, faster and steeper on a sprint. From then on every isle can be flown to, except the King's Court, and a
   flower that breathes stands on each of them, so that one always gets back up.
 - **Wind that has a shape.** Pillars that climb out of flowers, and one long road round the shoulder of the crown.
-  He may lean about in them and step out wherever he likes.
+  He may lean about in them and step out wherever he likes. He never hangs still in them: he is pushed over, swings
+  back, treads air and rows with his arms (`actors/balance.ts`).
 - **Paper wheels** that a pebble sets spinning. Each sounds a note of the waltz, and all three together call the wind.
 - **Bees one can hop on.** They come when the dinner bell rings, and do not mind at all.
 - **A door that is only open while it is looked at.** The Watcher sleeps. A pebble wakes it for nine seconds.
@@ -145,6 +147,8 @@ All six sections are open. While the level was being built they opened one at a 
   `glows` lists what shines. `render/glow.ts` bakes those lights into two volumes, one asleep and one awake.
 - `game/depths.ts` runs the hall: dew and light, the fern, the worm, the flower, the scenes and the hints.
   `render/marvels.ts` shows it, with `dew`, `lotus` and `pool`.
+- `game/tips.ts` is Pip's patience. Whoever has been at the same riddle for half a minute without getting any
+  further is told how it is done, not only what to do, and again a minute later. Each riddle has its own sentence.
 - `stage/bole.ts` is the outline of the great tree as one function, and `stage/heartwood.ts` the atlas of what is in
   it and on it, in degrees and metres from its axis. `nave` builds the inside, `porch` the balconies, the bark road
   and the small houses, `arbour` the deck in the crown, `timber` what a shoulder meets. `game/climb.ts` runs the
@@ -192,7 +196,7 @@ All six sections are open. While the level was being built they opened one at a 
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts
 checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts checks/canopy.spec.ts
 checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts checks/terraces.spec.ts
-checks/heights.spec.ts checks/stair.spec.ts checks/court.spec.ts`
+checks/heights.spec.ts checks/stair.spec.ts checks/court.spec.ts checks/balance.spec.ts checks/tips.spec.ts`
 
 - A bot with the player's own orders walks the whole road, once alone, once with every enemy awake on three
   hearts, once by way of every secret.
