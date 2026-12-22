@@ -99,22 +99,45 @@ float sunward(vec3 dir){return length(dir-sun);}
 // in and out asks at every point (HOLLOWS), and one that never leaves the hall
 // need not ask (INDOORS). roofed says how far in the point is that is being
 // painted, and nook how much of the light in there still finds it. Both are
-// set where its shade is looked up.
+// set where its shade is looked up. The hollow trunk above has a light of its
+// own and the same three kinds of paint (HEART instead of HOLLOWS).
+#if defined(HOLLOWS)||defined(HEART)
+#define ROOF
+#endif
 #ifdef PETAL
 uniform float woken,within;
 uniform vec4 murk;
 #endif
-#ifdef HOLLOWS
-uniform highp sampler3D glowVolume,dawnVolume;
-uniform vec3 glowMin,glowSpan;
-uniform vec4 wellFoot[3],wellWay[3],spark[5],blot[6];
+#ifdef ROOF
+uniform vec4 spark[5],blot[6];
 uniform vec3 sparkInk[5];
 #ifdef INDOORS
 const float roofed=1.;
 #else
 float roofed=0.;
 #endif
-float nook=1.,awake=0.;
+float nook=1.,awake=0.,storey=0.;
+#endif
+#ifdef HEART
+uniform highp sampler3D heartVolume,gapVolume;
+uniform vec3 heartMin,heartSpan;
+uniform vec4 gapOpen,beamFoot[5],beamWay[5];
+uniform vec2 breath;
+uniform float cored,crowned;
+// What lies below the top of the wind is awake. Above it the tree sleeps.
+float woke(vec3 p){return smoothstep(breath.x+8.,breath.x-7.,p.y);}
+// Lanterns up there go on one after the other, as the wind reaches them.
+float kindled(float y){return mix(.15,1.,smoothstep(breath.x+3.4,breath.x-1.4,y));}
+float underRoof(vec3 p){
+   if(p.y<45.2||p.y>87.)return 0.;
+   float wide=mix(11.3,8.1,smoothstep(47.,57.,p.y));
+   return 1.-smoothstep(wide-.7,wide+.7,length(p.xz-vec2(.1,0.)));
+}
+#endif
+#ifdef HOLLOWS
+uniform highp sampler3D glowVolume,dawnVolume;
+uniform vec3 glowMin,glowSpan;
+uniform vec4 wellFoot[3],wellWay[3];
 // The light of the great flower does not fill the hall at once. It rolls out
 // from the middle of the floor with a bright crest, and stays where it was.
 float front(vec3 p){return woken*52.-4.-distance(p,vec3(0.,28.6,0.));}
@@ -140,6 +163,9 @@ vec3 ambientSky(){
  vec3 open=mix(vec3(.082,.088,.205),mix(vec3(.63,.615,.80),vec3(.60,.50,.75),gold),day);
  #ifdef HOLLOWS
  open=mix(open,mix(vec3(.165,.128,.285),vec3(.325,.235,.43),awake),roofed);
+ #endif
+ #ifdef HEART
+ open=mix(open,mix(vec3(.150,.100,.215),mix(vec3(.225,.150,.285),vec3(.33,.225,.335),storey),awake)*mix(.62,1.,day),roofed);
  #endif
  return open;
  #endif
@@ -271,17 +297,69 @@ vec3 hollowLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    return (lit+(pigment+vec3(.010,.008,.014))*glow*nook)*(1.-foot);
 }
 #endif
+#ifdef HEART
+// In the trunk: what burns there, what the openings let in, the wind in the
+// middle that carries petals and their light, and beams that cross the shaft.
+vec3 heartLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   vec3 cell=(pos+normal*.7-heartMin)/heartSpan;
+   vec3 a=texture(heartVolume,cell).rgb;
+   vec4 seen=texture(gapVolume,cell);
+   seen*=seen*2.;
+   vec3 sun_=lightColour(),sap=vec3(1.7,.72,.16)*mix(.14,.62,day),outside=sun_*1.25+mix(vec3(.10,.12,.28),vec3(.62,.60,.74),day);
+   vec3 glow=a*a*6.*mix(1.12,.82,awake)*kindled(pos.y)+sap*dot(seen,1.-gapOpen);
+   vec2 way=vec2(.15,0.)-pos.xz;
+   // The petals carry the light along as they turn, so it falls on every
+   // flute a little from one side.
+   float far=length(way),up_=1.2+.16*clamp(breath.x-pos.y,0.,16.),face=dot(normal,normalize(vec3(way.x*.50+way.y*.87,up_,way.y*.50-way.x*.87))),risen=smoothstep(breath.x+2.5,breath.x-3.5,pos.y);
+   float shape=.07+.30*sat(.5+.5*face)+.70*smoothstep(.04,.62,face),turned=mix(1.,.40+.80*shape,.35+.65*crowned);
+   glow+=outside*dot(seen,gapOpen)*1.05*turned;
+   glow+=mix(vec3(.10,.055,.115),mix(vec3(.92,.45,.47),vec3(.98,.63,.47),storey)*mix(.55,1.,day),risen)*shape*(1.+1.2*breath.y*risen)/(1.+far*far*.018);
+   for(int i=0;i<5;i++){
+      if(spark[i].w<=0.)continue;
+      vec3 q=spark[i].xyz-pos;
+      float d=dot(q,q);
+      glow+=sparkInk[i]*spark[i].w*(.34+.66*sat(dot(normal,q)*inversesqrt(d+.02)))/(.7+d);
+   }
+   float speck=.5*(texture(randomField,pos.xz*.13+pos.y*.09).r-.5);
+   for(int i=0;i<5;i++){
+      if(beamWay[i].w<=0.)continue;
+      vec3 q=pos-beamFoot[i].xyz,w=beamWay[i].xyz;
+      float s=dot(q,w),r=length(q-w*s)+speck,wide=beamFoot[i].w*(1.+.012*s);
+      glow+=sun_*beamWay[i].w*smoothstep(wide,wide*.66,r)*step(-1.,s)*exp(-s*.022)*(.16+.84*sat(-dot(normal,w)));
+   }
+   // Whatever the crown lets in falls on all that looks up.
+   glow+=outside*crowned*turned*(.12+.42*sat(normal.y))*exp((pos.y-86.)*.028)*(1.-.5*smoothstep(3.5,8.,far));
+   // With every window open there is light to spare, and eyes get used to it.
+   float glare=dot(glow,vec3(.3333));
+   glow/=1.+.62*crowned*glare;glare/=1.+.62*crowned*glare;
+   if(glare>1.2)glow*=(1.2+(glare-1.2)*.24)/glare;
+   float foot=0.,flat_=sat(normal.y*1.6);
+   if(flat_>0.){
+      vec3 q=pos-followTarget.xyz;
+      float drop=max(0.,-.80-q.y);
+      foot=followTarget.w*.62*exp(-dot(q.xz,q.xz)*mix(9.,2.4,sat(drop*.3))-drop*.42)*smoothstep(-.5,-.8,q.y)*flat_;
+      for(int i=0;i<6;i++){
+         if(blot[i].w<=0.)continue;
+         vec3 k=pos-blot[i].xyz;
+         float low=max(0.,-.1-k.y);
+         foot+=(1.-foot)*.56*exp(-dot(k.xz,k.xz)/(blot[i].w*blot[i].w)*mix(1.7,.7,sat(low*.3))-low*.36)*smoothstep(-.05,-.35,k.y)*flat_;
+      }
+   }
+   return (lit+(pigment+vec3(.012,.008,.010))*glow*nook)*(1.-foot);
+}
+#define hollowLight heartLight
+#endif
 vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    #ifdef INDOORS
    lit=hollowLight(lit,pigment,normal,pos);
    #else
    float under=sat(.42-.58*normal.y);
    vec3 cloudGlow=mix(vec3(.035,.036,.085),mix(vec3(.335,.262,.292),vec3(.43,.232,.236),gold),day);
-   #ifdef HOLLOWS
+   #ifdef ROOF
    under*=1.-roofed;
    #endif
    lit+=pigment*cloudGlow*under;
-   #ifdef HOLLOWS
+   #ifdef ROOF
    if(roofed>0.)lit=mix(lit,hollowLight(lit,pigment,normal,pos),roofed);
    #endif
    #endif
@@ -384,6 +462,23 @@ vec3 air(vec3 radiance, vec3 P){
  // From below, the world outside is seen through all the air of the hall. It
  // is a small hole far away, so one colour does for the lot.
  result=mix(result,murk.rgb,murk.a);
+ #endif
+ #ifdef HEART
+ #ifndef INDOORS
+ float inhale=cored*underRoof(P);
+ #else
+ float inhale=cored;
+ #endif
+ if(inhale>0.){
+    // Forty metres of air that takes the colour of the light in it.
+    vec3 heart=mix(cameraPosition,P,.6),cell=(heart-heartMin)/heartSpan;
+    vec3 a=texture(heartVolume,cell).rgb;
+    vec4 seen=texture(gapVolume,cell);
+    float on=woke(heart),level=smoothstep(47.,85.,heart.y);
+    vec3 mist=mix(vec3(.072,.044,.082),mix(vec3(.36,.205,.20),vec3(.80,.56,.42),level),on)*mix(.5,1.,day)+.8*a*a*kindled(heart.y);
+    mist+=dot(seen*seen,mix(vec4(.35),vec4(1.),gapOpen))*mix(vec3(.10,.12,.24),vec3(.95,.62,.34),day)*.8+crowned*day*vec3(.42,.32,.25)*level;
+    result=mix(result,mix(radiance,mist,(1.-exp(-max(0.,distanceToEye-4.)*mix(.015,.0105,on)))*haze),inhale);
+ }
  #endif
  #else
  float height=max(0.,.5*(P.y+cameraPosition.y)-10.);

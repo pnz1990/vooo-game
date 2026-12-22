@@ -4,7 +4,7 @@ import {V} from '../math'
 import {ground,normalAt} from './land'
 
 const identity=new Matrix4()
-type Region={bounds:Box3,bvh:MeshBVH,name:string}
+type Region={bounds:Box3,bvh:MeshBVH,name:string,sheer?:boolean}
 export type Query=(triangle:ExtendedTriangle)=>boolean|void
 
 // All spatial queries take world coordinates. Rigid, authored meshes with
@@ -29,7 +29,7 @@ export class Solids{
      if(!source.getAttribute('position')?.count||source.index?.count===0)return
      const geo=o.matrixWorld.equals(identity)&&source.index?source:source.clone().applyMatrix4(o.matrixWorld)
      const bvh=new MeshBVH(geo,{strategy:CENTER,indirect:true})
-     this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:o.name})
+     this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:o.name,sheer:o.userData.sheer})
    })
  }
  // Analytic grading gives a smooth floor. The steep sides of the actual
@@ -65,11 +65,12 @@ export class Solids{
     }
     return false
  }
- hit(from:V,dir:V,max=Infinity){
+ // `past` looks through what opens up by itself between the lens and Vooo.
+ hit(from:V,dir:V,max=Infinity,past=false){
     this.ray.set(from,dir)
     let result=null
-    for(const {bounds,bvh} of this.chunks){
-      if(!this.ray.intersectsBox(bounds))continue
+    for(const {bounds,bvh,sheer} of this.chunks){
+      if(past&&sheer||!this.ray.intersectsBox(bounds))continue
       const hit=bvh.raycastFirst(this.ray,DoubleSide,.0005,max)
       if(hit&&hit.distance<max){max=hit.distance;result=hit}
     }
@@ -85,7 +86,7 @@ export class Solids{
     let d=span
     for(let i=-2;i<=2;i++){
        this.offsetRay.copy(origin).addScaledVector(Math.abs(i)===2?this.lateral:this.vertical,Math.sign(i)*radius)
-       const hit=this.hit(this.offsetRay,unit,d+.111)
+       const hit=this.hit(this.offsetRay,unit,d+.111,true)
        if(hit)d=Math.min(d,hit.distance-.111)
     }
     return Math.max(0,d)

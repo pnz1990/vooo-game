@@ -12,7 +12,7 @@ import {Heaven} from '../render/heaven'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {landing,lookout,titleView} from '../stage/isles'
-import {glows} from '../stage/glows'
+import {glows,hearts} from '../stage/glows'
 import {lamps} from '../stage/lamps'
 import {hourAt} from './sky'
 import {Directory} from './places'
@@ -38,7 +38,7 @@ export class Chapter{
    clock=0
    private remainder=0
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
-      const g=this.g=new Heaven(canvas,lamps,glows,qa)
+      const g=this.g=new Heaven(canvas,lamps,glows,hearts,qa)
       this.realm=new Realm(g,this.book)
       const run=this.run=new Run(new Floor(this.book,this.realm.solids,this.realm.veil),journal)
       this.garden=new Works(g,run,this.realm)
@@ -52,7 +52,7 @@ export class Chapter{
       g.shades.cycling=true
       this.boughs=new Boughs(g.u)
       g.scene.add(this.boughs.root)
-      g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall])
+      g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall],[this.realm.trunk])
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
@@ -132,9 +132,9 @@ export class Chapter{
             this.lens.recover()
          }
          if(run.trail.guide){
-            if(this.lens.mode==='auto'&&!run.trail.ride)this.lens.point(run.trail.guide)
+            if(this.lens.mode==='auto'&&!run.trail.ride)this.lens.point(run.trail.guide,run.trail.aside)
             this.pip.show(run.trail.guide)
-            run.trail.guide=undefined
+            run.trail.guide=undefined;run.trail.aside=0
          }
          orders.bonk=orders.jump=orders.interact=orders.shoot=false
          this.clock+=tick

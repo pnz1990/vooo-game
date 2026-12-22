@@ -140,6 +140,6 @@ export function cliff(u:Fields,burrow?:{x:number;y:number}){
    return material(u,bluff)
 }
 // Bark without the lake's green moss on every limb.
-export function bark(u:Fields,side:T.Side=T.DoubleSide){
-   return material(u,timber.replace('base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);','base=mix(base,dye(vec3(.42,.44,.19)),.5*moss*detail*sat(A.z));'),{},side)
+export function bark(u:Fields,side:T.Side=T.DoubleSide,first=''){
+   return material(u,first+timber.replace('base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);','base=mix(base,dye(vec3(.42,.44,.19)),.5*moss*detail*sat(A.z));'),{},side)
 }

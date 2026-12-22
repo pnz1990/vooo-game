@@ -6,6 +6,7 @@ import type {Fields} from '../../src/render/field'
 import {sample} from '../../berry/stage/course'
 import {bearing,depth,ground,ledges,limbs,slide,spot,stump,sx,sn,wall,within} from './hollows'
 import {vestibule} from './isles'
+import {aside} from '../render/shy'
 
 // What the great flower wakes: every root in the hall remembers that it
 // belongs to a cherry tree. The buds are all there from the start, folded up
@@ -15,7 +16,7 @@ const near=sample(),c0=new T.Color(),c1=new T.Color(),side=new V(),fore=new V(),
 const hues:[root:number,tip:number][]=[[0xe58ba0,0xffe4e4],[0xd9748f,0xf9bccb],[0xeb9aa6,0xfff1ec],[0xf0a884,0xfff0d6]]
 // `late` is how long it waits after the light has passed, `sway` how far the
 // air carries it.
-function blossom(b:Draft,at:V,out:V,size:number,r:Dice,late:number,sway=0){
+export function blossom(b:Draft,at:V,out:V,size:number,r:Dice,late:number,sway=0){
    side.crossVectors(out,Math.abs(out.y)>.9?p.set(1,0,0):up).normalize();fore.crossVectors(side,out)
    const [root,rim]=hues[r()<.1?3:Math.floor(r(0,2.99))],a0=r(0,TAU),cup=r(.1,.5)
    c0.set(root);c1.set(rim)
@@ -34,7 +35,7 @@ function blossom(b:Draft,at:V,out:V,size:number,r:Dice,late:number,sway=0){
    for(let i=0;i<3;i++){const a=a0+i*TAU/3;q.copy(side).multiplyScalar(Math.cos(a)*size*.17).addScaledVector(fore,Math.sin(a)*size*.17);b.point(p.copy(at).add(q).addScaledVector(out,size*.13),c0.set(0xf6c766),late,sway,at.x,at.y,at.z,out)}
    b.triangle(k,k+1,k+2)
 }
-function leaf(b:Draft,at:V,out:V,way:V,size:number,r:Dice,late:number,sway=0){
+export function leaf(b:Draft,at:V,out:V,way:V,size:number,r:Dice,late:number,sway=0){
    const k=b.count,w=size*.3
    side.crossVectors(out,way).normalize();c0.set(r()<.5?0x5f8a4a:0x7c9a4e)
    for(const [l,x,h,s] of [[0,0,0,.7],[.5,-1,.1,.95],[1,0,.04,1.15],[.5,1,.1,1.05]])b.point(p.copy(at).addScaledVector(way,l*size).addScaledVector(side,x*w).addScaledVector(out,h*size),c0.clone().multiplyScalar(s),late,sway,at.x,at.y,at.z,out)
@@ -50,7 +51,7 @@ function clear(x:number,y:number,n:number){
    if(Math.hypot(x-sx,n-sn)<2.05&&y>stump.y-.4)return false
    return !(n<-18.4&&Math.abs(x-vestibule.x)<2.7&&y>36.6)
 }
-function strew(b:Draft,m:T.Mesh,tries:number,size:[number,number],least:number,r:Dice){
+export function strew(b:Draft,m:T.Mesh,tries:number,size:[number,number],least:number,r:Dice,free=clear){
    const g=m.geometry,P=g.getAttribute('position'),N=g.getAttribute('normal'),at=g.index!,sum:number[]=[],A=new V(),B=new V(),C=new V(),out=new V()
    let all=0
    for(let i=0;i<at.count;i+=3){
@@ -66,7 +67,7 @@ function strew(b:Draft,m:T.Mesh,tries:number,size:[number,number],least:number,r
       out.normalize()
       const {x,y,z}=spotAt
       // They come in drifts, and never on the far side of a root.
-      if(fbm(x*.36+y*.3+3,z*.36-y*.21,3)<least||out.y<-.72||!clear(x,y,-z))continue
+      if(fbm(x*.36+y*.3+3,z*.36-y*.21,3)<least||out.y<-.72||!free(x,y,-z))continue
       const count=1+Math.floor(r(1,4.4)),late=r(0,3.4),s=r(...size)
       side.crossVectors(out,up).normalize()
       const e=new V().copy(side),f=new V().crossVectors(e,out)
@@ -107,7 +108,7 @@ function meadow(b:Draft,r:Dice){
       blossom(b,at,new V(r(-.4,.4),1,r(-.4,.4)).normalize(),r(.055,.115),r,r(0,3),.02)
    }
 }
-export function awakening(u:Fields,hall:T.Object3D,aside:string){
+export function awakening(u:Fields,hall:T.Object3D){
    const b=new Draft(),r=rng(3307),mesh=(name:string)=>hall.getObjectByName(name) as T.Mesh
    strew(b,mesh('Taproot'),1500,[.13,.21],.1,r)
    strew(b,mesh('Hollow roots'),1500,[.11,.18],.06,r)

@@ -269,5 +269,6 @@ if(qa){
 }else{
    last=performance.now()
    requestAnimationFrame(frame)
-   void g.warm(()=>!game.playing,game.realm.hall,game.realm.open,log.completed>0&&log.completed<3)
+   const {open,hall,trunk}=game.realm
+   void g.warm(()=>!game.playing,{open,hall,trunk},log.completed===2?'trunk':log.completed===1?'hall':'open')
 }

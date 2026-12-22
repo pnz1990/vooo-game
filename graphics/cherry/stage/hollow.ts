@@ -10,6 +10,7 @@ import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {bark,cliff} from '../render/ground'
 import {glowing,lantern,roof} from './crafts'
+import {shy} from '../render/shy'
 import {pillar} from './crag'
 import {mouth,vestibule} from './isles'
 import {at,block} from './ways'
@@ -129,7 +130,7 @@ export function hollow(u:Fields,shades?:Shades){
          pigment:(c,g,h)=>c.multiplyScalar(1.05+.2*Math.cos(5*g)-.5*Math.max(0,h/size))})
    }
    root.add(rock.mesh(cliff(u),'Gate rock'),shell.mesh(cliff(u,{x:vestibule.x,y:vestibule.y+1.1}),'Passage'),limb.mesh(bark(u),'Gate roots'),stone.mesh(cliff(u),'Gate stones'),wood.mesh(joinery(u),'Gate timber'),
-      metal.mesh(celPaint(u,'rim=.18;'),'Gate metal'),paper.mesh(glowing(u),'Gate paper'),
+      metal.mesh(celPaint(u,shy+'rim=.18;'),'Gate metal'),paper.mesh(glowing(u),'Gate paper'),
       tiles.mesh(celPaint(u,'vec3 stroke=brush(P.xz*.3+P.y*.2);base*=.86+.5*stroke.r;rim=.2;'),'Gate tiles'),ridge.mesh(celPaint(u,'rim=.2;'),'Gate ridge'),
       pods.mesh(celPaint(u,'add=C*vec3(1.,.62,.5)*(.95+.3*sin(t*1.3+P.z*2.));rim=.16;spice=.3;'),'Glow buds'))
    for(const m of root.children)if(['Gate metal','Gate paper','Gate ridge','Gate tiles','Glow buds'].includes(m.name))m.userData.noClip=true

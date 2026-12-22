@@ -185,11 +185,14 @@ const vec2 lift=vec2(.21,.047);
 const vec2 lift=vec2(.105,.016);
 #endif
 float shadeAt(vec3 p,vec3 n){
+  #ifdef HEART
+  storey=smoothstep(47.,84.,p.y);
+  #endif
   #ifdef INDOORS
   awake=woke(p);
   return 0.;
   #else
-  #ifdef HOLLOWS
+  #ifdef ROOF
   roofed=underRoof(p);awake=roofed>0.?woke(p):0.;
   if(roofed>.995)return 0.;
   #endif
@@ -207,7 +210,7 @@ float shadeAt(vec3 p,vec3 n){
     if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/1024.),m));
   }
   v=mix(1.,v,sat(shadow));
-  #ifdef HOLLOWS
+  #ifdef ROOF
   v*=1.-roofed;
   #endif
   return v;

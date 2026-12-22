@@ -97,7 +97,7 @@ export class Visibility {
   horizon?:Horizon
   groups:Stand[]=[]
   private sections:Facets[]=[]
-  private patches:{mesh:T.Mesh;bounds:T.Box3;range:number;from:number}[]=[]
+  private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;range:number;from:number}[]=[]
   frustum=new T.Frustum()
   transform=new T.Matrix4()
   constructor(grove:T.Group,readonly tiles:T.Group,...more:T.Group[]){
@@ -111,8 +111,9 @@ export class Visibility {
           if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
           o.updateWorldMatrix(true,false)
           const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
-          // A stand-in only shows from where the real thing no longer does.
-          this.patches.push({mesh:o,bounds,range:o.userData.viewDistance,from:o.userData.viewFrom??0})
+          // A stand-in only shows from where the real thing no longer does. How
+          // far away a sprawling thing is can be measured to its middle.
+          this.patches.push({mesh:o,bounds,near:o.userData.viewBox??bounds,range:o.userData.viewDistance,from:o.userData.viewFrom??0})
        }
     })
     for(const mesh of meshes)this.groups.push(new Stand(mesh))
@@ -139,7 +140,7 @@ export class Visibility {
     horizon?.begin(camera.position)
     for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip,horizon)
     for(const p of this.patches){
-       const away=threshold?p.bounds.distanceToPoint(camera.position):p.from
+       const away=threshold?p.near.distanceToPoint(camera.position):p.from
        p.mesh.visible=!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293)
     }
     for(const m of this.tiles.children){

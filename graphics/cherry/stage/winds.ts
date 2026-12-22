@@ -1,5 +1,6 @@
 import {V,TAU} from '../../src/math'
 import type {Current} from '../render/drift'
+import {aloft} from './heartwood'
 
 // Where the wind goes. A curl is what a painter adds to a line of wind to
 // show that it has nowhere in particular to be.
@@ -17,6 +18,8 @@ function spiral(x:number,n:number,r0:number,r1:number,y0:number,y1:number,from:n
    return Array.from({length:steps+1},(_,i)=>{const f=i/steps,a=from+f*TAU*turns,r=r0+(r1-r0)*f;return at(x+Math.cos(a)*r,n+Math.sin(a)*r,y0+(y1-y0)*f)})
 }
 export const winds:Current[]=[
+   // What the tree breathes out when its last door is open.
+   {id:'breath',line:spiral(aloft.x,aloft.n,.7,3.2,93.5,150,.4,3.4),wide:1.5,petals:260,strokes:6,speed:.085,thick:.05,span:.12},
    // Past the overlook, over the meadow and up round the right of the tree.
    {id:'vista',line:[...curl([at(-46,-150,60),at(-24,-136,56)],at(-6,-124,50),new V(1,0,-.35),5.5),at(16,-108,53),at(38,-84,57),at(50,-52,66),at(48,-16,78),at(30,16,86)],wide:2.6,petals:120,strokes:6,speed:.034,thick:.09,span:.17},
    {id:'east',line:[...curl([at(4,-134,47),at(24,-122,46)],at(44,-108,46),new V(1,0,-.2),6),at(66,-94,52),at(92,-66,62),at(102,-30,78)],wide:2.4,petals:90,strokes:5,speed:.04,thick:.085,span:.18},

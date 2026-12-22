@@ -23,38 +23,43 @@ import type {Realm} from './realm'
 
 // Bracket fungus. It grows out of the taproot in shelves as wide as a step.
 export function shelves(u:Fields,slabs:readonly Slab[]){
-   const b=new Draft(),r=rng(451),p=new V(),c=new T.Color(),glow={value:.5}
-   const grow=(at:V,w:number,deep:number,seed:number)=>{
-      const out=new V(at.x,0,at.z).normalize(),side=new V(out.z,0,-out.x),reach=Math.hypot(at.x,at.z)-taproot(at.y)+.5,seg=40,rows=9
-      const edge=(a:number)=>{
-         // Round in front, and back to the trunk behind.
-         const back=smooth(1.7,3.05,Math.abs(a)),lobe=1+.045*Math.sin(a*5+seed)+.03*Math.sin(a*11+seed*2)
-         return mix(w*lobe,Math.max(w,reach/Math.max(.35,-Math.cos(a))),back)
-      }
-      const put=(a:number,f:number,y:number,tint:T.Color,ao:number,shine:number)=>{
-         const e=edge(a)*f
-         b.point(p.copy(at).addScaledVector(out,Math.cos(a)*e).addScaledVector(side,Math.sin(a)*e).setY(at.y+y),tint,f*3,a,ao,shine,seed%1)
-      }
-      const top=b.count
-      for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
-         const f=j/rows,a=(i%seg)/seg*TAU-Math.PI,ring=f*7+.5*Math.sin(a*3+seed)
-         c.set(0xb06a44).lerp(new T.Color(0xe3a76c),.5+.5*Math.sin(ring*2.6)).lerp(new T.Color(0x7d4a48),.55*smooth(.5,1,Math.sin(ring*1.3+1))).lerp(new T.Color(0xfff0d2),smooth(.84,.95,f))
-         put(a,f,-.02-.075*f**3+.03*(1-f)*Math.sin(a*2+seed),c,mix(.86,1,f),.75*smooth(.86,.97,f))
-      }
-      b.join(top,seg,rows,true)
-      // Gills underneath, and they are what glows.
-      const low=b.count
-      for(let j=0;j<=5;j++)for(let i=0;i<=seg*2;i++){
-         const f=1-j/5,a=(i%(seg*2))/(seg*2)*TAU-Math.PI,rib=i%2,back=.5-.5*Math.cos(a)
-         c.set(rib?0x9fe0cf:0x4f8f8d).lerp(new T.Color(0xfff0d2),smooth(.8,1,f)*.7)
-         put(a,f,-.10-deep*(1-f)*(.35+.65*back)-(rib?.0:.035)*Math.min(1,(1-f)*4),c,mix(.5,.9,f),(rib?.9:.4)*smooth(0,.4,f))
-      }
-      b.join(low,seg*2,5)
-   }
+   const b=new Draft(),r=rng(451),glow={value:.5}
+   const grow=(at:V,w:number,deep:number,seed:number)=>fungus(b,at,new V(at.x,0,at.z).normalize(),Math.hypot(at.x,at.z)-taproot(at.y)+.5,w,deep,seed)
    for(const [i,s] of slabs.entries())grow(new V(s.x,s.y,-s.n),s.w*1.04,.62,i*1.7+.3)
    // Smaller ones tie the three of them into one growth.
    for(const [d,out,y,w] of [[52,4.7,35.1,.5],[72,4.8,35.35,.62],[73,4.75,37.2,.46],[94,4.9,35.5,.7],[95,4.8,37.45,.52],[116,4.75,35.3,.5],[64,4.7,34.3,.42],[88,4.6,34.4,.5],[108,4.65,34.55,.44],[84,4.7,38.1,.34],[119,4.7,37.1,.36]] as const)grow(spot(d+r(-2,2),out,y),w,w*.5,r(0,9))
-   return b.mesh(lit(u,glow,'vec3 g=brush(patchUV*vec2(.9,1.4));base*=.9+.24*g.r;rim=.2;wrap=.2;add=C*A.y*heat*mix(1.,.55,woken);'),'Bracket fungus')
+   return b.mesh(fungusPaint(u,glow),'Bracket fungus')
+}
+export const fungusPaint=(u:Fields,glow:{value:number},wake='woken',first='')=>lit(u,glow,first+`vec3 g=brush(patchUV*vec2(.9,1.4));base*=.9+.24*g.r;rim=.2;wrap=.2;add=C*A.y*heat*mix(1.,.55,${wake});`)
+// One shelf, with its back to the wood. `reach` is how far that is behind it.
+export interface Caps{core:number;band:number;old:number;edge:number;gill:number;pit:number}
+const tealy:Caps={core:0xb06a44,band:0xe3a76c,old:0x7d4a48,edge:0xfff0d2,gill:0x9fe0cf,pit:0x4f8f8d}
+export function fungus(b:Draft,at:V,out:V,reach:number,w:number,deep:number,seed:number,hue=tealy){
+   const side=new V(out.z,0,-out.x),seg=40,rows=9,p=new V(),c=new T.Color()
+   const edge=(a:number)=>{
+      // Round in front, and back to the trunk behind.
+      const back=smooth(1.7,3.05,Math.abs(a)),lobe=1+.045*Math.sin(a*5+seed)+.03*Math.sin(a*11+seed*2)
+      return mix(w*lobe,Math.max(w,reach/Math.max(.35,-Math.cos(a))),back)
+   }
+   const put=(a:number,f:number,y:number,tint:T.Color,ao:number,shine:number)=>{
+      const e=edge(a)*f
+      b.point(p.copy(at).addScaledVector(out,Math.cos(a)*e).addScaledVector(side,Math.sin(a)*e).setY(at.y+y),tint,f*3,a,ao,shine,seed%1)
+   }
+   const top=b.count
+   for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
+      const f=j/rows,a=(i%seg)/seg*TAU-Math.PI,ring=f*7+.5*Math.sin(a*3+seed)
+      c.set(hue.core).lerp(new T.Color(hue.band),.5+.5*Math.sin(ring*2.6)).lerp(new T.Color(hue.old),.55*smooth(.5,1,Math.sin(ring*1.3+1))).lerp(new T.Color(hue.edge),smooth(.84,.95,f))
+      put(a,f,-.02-.075*f**3+.03*(1-f)*Math.sin(a*2+seed),c,mix(.86,1,f),.75*smooth(.86,.97,f))
+   }
+   b.join(top,seg,rows,true)
+   // Gills underneath, and they are what glows.
+   const low=b.count
+   for(let j=0;j<=5;j++)for(let i=0;i<=seg*2;i++){
+      const f=1-j/5,a=(i%(seg*2))/(seg*2)*TAU-Math.PI,rib=i%2,back=.5-.5*Math.cos(a)
+      c.set(rib?hue.gill:hue.pit).lerp(new T.Color(hue.edge),smooth(.8,1,f)*.7)
+      put(a,f,-.10-deep*(1-f)*(.35+.65*back)-(rib?.0:.035)*Math.min(1,(1-f)*4),c,mix(.5,.9,f),(rib?.9:.4)*smooth(0,.4,f))
+   }
+   b.join(low,seg*2,5)
 }
 
 // Caps that keep themselves shut in the dark.
@@ -160,7 +165,7 @@ export class Marvels{
       this.moths=new Moths(u,run.moths)
       this.whirl=whirl(u)
       this.splash=new Splash(u,[0xfff4f2,0xf6bfc9,0xb46a92,0xffe9ea])
-      const fungus=shelves(u,run.book.slabs.filter(s=>s.kind==='shelf'))
+      const fungus=shelves(u,run.book.slabs.filter(s=>s.kind==='shelf'&&s.y<45))
       this.root.add(...this.drops.map(d=>d.root),...this.rays.map(o=>o.root),this.fern.mesh,this.bloom,light,glow,this.shy.root,this.worm.root,this.pears.root,this.moths.root,this.whirl.mesh,fungus)
       this.root.traverse(o=>{o.userData.noClip=true})
       for(const o of [this.fern.mesh,this.whirl.mesh,this.shy.root,this.bloom,light,glow])o.traverse(m=>{m.userData.noShade=true})

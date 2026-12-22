@@ -4,10 +4,11 @@ import type {Point} from '../../berry/game/route'
 import {Course} from '../../berry/stage/course'
 import {cap,deckOf,isleOf,landing,mouth,paths,terrace,tread,vestibule} from '../stage/isles'
 import {brackets,buds,crawl,den,flower,foot,ground,ledge,ledges,lenses,limbOf,polar,shore,slide,spot,stump} from '../stage/hollows'
+import {balconies,balconyOf,boards,brackets as fungi,brittle,crown,fungus,ground as earth,aloft,inGap,nest,off,plates,scales,seat,shelfOf,shelf as floorOf,floorY,vine} from '../stage/heartwood'
 import {along,frame} from './winds'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'
+export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'
 export interface Place{
    id:string
    kind:PlaceKind
@@ -34,7 +35,7 @@ export interface Place{
 // Standing room that is not part of an isle.
 export interface Slab{
    id:string
-   kind:'stone'|'cloud'|'raft'|'shelf'
+   kind:'stone'|'cloud'|'raft'|'shelf'|'bark'|'pan'
    x:number;n:number;y:number
    w:number;d:number
    home:V
@@ -42,8 +43,12 @@ export interface Slab{
    road?:Course
    dx:number;dn:number;dy:number
    gone:boolean
+   // The lens looks past it.
+   thin?:boolean
 }
-export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean}
+export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean
+   // Which way it looks when it is at home, and the amber it has to break.
+   turn?:number;breaks?:string;sun?:V}
 export const place=(x:number,n:number,y=tread(x,n))=>new V(x,y,-n)
 export const holds=(s:Slab,x:number,n:number,margin=.05)=>!s.gone&&((x-s.x)/(s.w+margin))**2+((n-s.n)/(s.d+margin))**2<1
 export const start=()=>landing.clone()
@@ -62,6 +67,7 @@ export class Directory{
    constructor(){
       this.blossomIsles()
       this.rootHollows()
+      this.hollowTrunk()
    }
    on(id:string,x:number,n:number){return new V(x,cap(isleOf.get(id)!,x,n),-n)}
    // Props are built looking south, towards +z. Give the point their visitor
@@ -83,7 +89,7 @@ export class Directory{
       this.slabs.push(s)
       return s
    }
-   foe(id:string,at:V,roam=5,flies=false){this.foes.push({id,at,roam,area:this.area,flies})}
+   foe(id:string,at:V,roam=5,flies=false,more:Partial<Hopper>={}){this.foes.push({id,at,roam,area:this.area,flies,...more})}
    blossomIsles(){
       this.area=0
       const at=(x:number,n:number,y:number)=>new V(x,y,-n)
@@ -217,5 +223,53 @@ export class Directory{
       for(let i=0;i<10;i++){along(o,.09+.8*i/9,f);this.item('lap'+i,'gem',f.at.clone().addScaledVector(f.side,1.3*Math.sin(i*.9)),.72)}
       this.put('light2','lantern',low(11,7.3),'It will not burn while the flower sleeps. Two buds, one of light and one of glow.',{needs:['bloom']})
       this.put('bloom','bud',new V(flower.x,flower.y,0))
+   }
+   // Up through the great tree. It holds its breath, and every window that is
+   // opened makes the wind in the shaft climb one storey higher.
+   hollowTrunk(){
+      this.area=2
+      const low=(deg:number,r:number)=>{const p=seat(deg,r,floorY);p.y=earth(p.x,-p.z);return p}
+      const on=(id:string,deg:number,r:number)=>{const o=shelfOf.get(id)!,p=seat(deg,r,o.y);p.y=Math.max(o.y-.1,floorOf(o,p.x,-p.z));return p}
+      const face=(p:V):Point=>[p.x,-p.z],ring=(id:string,y0:number,y1:number,count:number,turn=0)=>{for(let i=0;i<count;i++)this.item(id+i,'gem',seat(turn+i*118,.5,count>1?mix(y0,y1,i/(count-1)):y0),0)}
+      this.put('breath','breath',new V(flower.x,flower.y,-flower.n),'Climb into the flower',{needs:['bloom']})
+      this.put('trunkLight','lantern',low(14,5.6),'A rest lamp inside the great tree.',{stop:1})
+      this.put('trunk','sign',low(346,6.4),'The Hollow Trunk. When its windows open, it breathes. When it breathes, it lifts.',{mark:4,faces:face(low(346,3))})
+      this.put('charge','sign',low(334,8.6),'Please do not wave at the beetle. It takes everything head on.',{mark:3,faces:face(low(338,5.2))})
+      this.foe('beetle0',low(292,5),7,false,{horn:true,turn:Math.PI*.62,breaks:'rootDoor',sun:low(322,8.9)})
+      this.item('floorHeart2','heart',low(214,8.2));this.item('trunk0','gem',low(318,8.6));this.item('trunk1','gem',low(312,10));this.item('trunk2','gem',low(96,8));this.item('trunk3','gem',low(180,7.6))
+      this.put('nicheChest','chest',on('niche',143,8.95),'15 gems',{faces:face(seat(141,3,50))})
+      ring('puffa',48.4,49.7,2);ring('puffb',51.7,54.9,3,60);ring('puffc',57.4,61.4,3,200);ring('puffd',64,70.6,4,20);ring('puffe',73.8,79.4,3,140)
+      ring('crown',83,95.4,6,40)
+      // The first ledge, and the fungus that grows from there.
+      this.item('firsta','gem',on('first',58,7));this.item('firstb','gem',on('first',84,6.4))
+      this.foe('bomb9',on('first',60,6.4),2)
+      fungi.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('bracket'+i+'t','shelf',face(p),y,w,{thin:true});this.item('fungi'+i,'gem',p)})
+      // Somebody lived here once.
+      this.put('note','sign',on('walk',181,6.85),'A note on a tiny door: “Gone up to the dance. Back by supper.” Moss grows on it.',{mark:2,faces:face(seat(184,4,61))})
+      this.foe('beetle2',on('walk',204,6.4),4,false,{horn:true,turn:Math.PI*.4})
+      this.item('walk0','gem',on('walk',166,5.8));this.item('walk1','gem',on('walk',204,5.9));this.item('walk2','gem',on('walk',211,7.2))
+      brittle.forEach(([deg,r,y,w],i)=>{const p=seat(deg,r,y);this.slab('brittle'+i,'bark',face(p),y,w,{thin:true});this.item('loose'+i,'gem',p)})
+      this.put('honey','sign',on('perch',298.6,6.75),'Honey is heavy. When one leaf goes down, the other goes up.',{mark:2,faces:face(seat(289,5.7,65))})
+      this.slab('panNear','pan',face(seat(scales.near.deg,scales.near.r,scales.y)),scales.y,scales.w,{thin:true});this.slab('panFar','pan',face(seat(scales.far.deg,scales.far.r,scales.y)),66.9,scales.w,{thin:true})
+      this.item('sill0','gem',on('sillWest',338,6));this.item('sill1','gem',on('sillEast',26,6));this.item('sill2','gem',on('sillEast',50,6))
+      // Out on the balcony, with all of the first morning below.
+      const west=balconyOf.get('balconyWest')!,east=balconyOf.get('balconyEast')!,out=(o:typeof balconies[number],side:number,r:number)=>inGap(o.gap,side,r,o.y)
+      this.put('westLight','lantern',out(west,-1.7,9.7),'A rest lamp with a view. There is where we began!',{stop:2})
+      this.put('bark','sign',out(west,2.1,10.9),'The Bark Road. Loose in places. Do not stop to look down!',{mark:0,faces:face(out(west,.6,9.9))})
+      this.put('trunkWest','bell',new V(-17.4,79.6,6.2),'One! High up in the tree something turned.',{hung:{from:new V(-17.4,86.4,6.2)},phrase:0,angle:Math.PI*.8})
+      for(const [i,o] of boards.entries()){const p=seat(o.deg,9.9,o.y);this.item('board'+i,'gem',p)}
+      const steps=(id:string,list:typeof plates,kind:Slab['kind'])=>list.forEach((s,i)=>{const p=off(s);this.slab(id+(list.length>1?i:''),kind,face(p),s[1],s[2],{thin:true})})
+      steps('fungus',[fungus],'shelf');steps('nest',[nest],'shelf');steps('plate',plates,'bark')
+      for(const [i,s] of plates.entries())this.item('flake'+i,'gem',off(s))
+      this.item('nestHeart','heart',off(nest));this.foe('bomb10',off(fungus),1.2)
+      this.row('vine',vine.road,6,1.6,vine.road.length-1.4)
+      this.put('trunkEast','bell',new V(17.6,79.2,7.2),'Two! The Crown Door is turning!',{hung:{from:new V(17.6,85.6,7.2)},phrase:3,angle:Math.PI*1.2})
+      this.foe('beetle1',out(east,1.2,10),4,false,{horn:true,turn:Math.PI*1.2,breaks:'windowEast',sun:out(east,1.75,10.1)})
+      // Above it all: the loft where the honey comes from, and the lid.
+      this.put('loftChest','chest',on('loft',236,7.3),'25 gems',{faces:face(seat(236,3,79))})
+      this.item('loftHeart','heart',on('loft',112,6.4));this.item('loft0','gem',on('loft',134,6));this.item('loft1','gem',on('loft',160,6.4));this.item('loft2','gem',on('loft',188,6));this.item('loft3','gem',on('loft',212,6.4))
+      this.put('crownDoor','lid',seat(0,0,crown.y),'',{needs:['trunkWest','trunkEast']})
+      this.put('light3','lantern',new V(aloft.x-1.9,aloft.y,-(aloft.n-4.2)),'A light in the crown of the oldest tree.')
+      this.put('curtain3','curtain',new V(aloft.x,aloft.y,-(aloft.n-aloft.d)),'The boughs are still in bud. The Canopy opens soon!',{faces:[aloft.x,aloft.n]})
    }
 }

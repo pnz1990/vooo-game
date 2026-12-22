@@ -15,8 +15,12 @@ import {hollow as gateway} from '../stage/hollow'
 import {hollow} from '../stage/hollows'
 import {sakuras} from '../stage/sakura'
 import {rubble,shrubs,turfs} from '../stage/turf'
+import {arbour} from '../stage/arbour'
 import {awakening} from '../stage/awakening'
-import {aside,undergrowth} from '../stage/undergrowth'
+import {aloft,crown,floorY,gaps,gullet,hollow as shaft,inGap,bark as barkAt,reachOf,seat} from '../stage/heartwood'
+import {nave} from '../stage/nave'
+import {porch} from '../stage/porch'
+import {undergrowth} from '../stage/undergrowth'
 import {verges} from '../stage/verge'
 import {ways} from '../stage/ways'
 import {winds} from '../stage/winds'
@@ -38,18 +42,33 @@ function peep(eye:V,near:End,far:End){
 }
 
 const within=(p:V)=>hollow(p.x,-p.z,p.y)
-// What one can see through the gate from where the lens is: four planes
+const a0=new V(),b0=new V()
+// What one can see through an opening from where the lens is: four planes
 // through its frame, and everything behind it.
-const keyhole=new T.Frustum(),corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>new V(outer.x+x*outer.wide,y<0?outer.low:outer.high,-outer.n)),a0=new V(),b0=new V(),amid=new V(outer.x,(outer.low+outer.high)/2,-outer.n)
-function keep(eye:V){
-   corners.forEach((c,i)=>{
-      a0.subVectors(c,eye);b0.subVectors(corners[(i+1)%4],eye)
-      const p=keyhole.planes[i]
-      p.setFromNormalAndCoplanarPoint(a0.cross(b0).normalize(),eye)
-      if(p.distanceToPoint(amid)<0)p.negate()
-   })
-   for(const i of [4,5]){keyhole.planes[i].normal.set(0,0,1);keyhole.planes[i].constant=outer.n+1}
+class Keyhole{
+   readonly view=new T.Frustum()
+   readonly amid:V
+   constructor(readonly corners:V[],readonly out:V){this.amid=corners.reduce((s,c)=>s.add(c),new V()).multiplyScalar(1/corners.length)}
+   // Is it in the picture, and does one look out of it?
+   shows(eye:V){return a0.subVectors(this.amid,eye).dot(this.out)>-.4&&frustum.intersectsBox(door.setFromPoints(this.corners).expandByScalar(.2))}
+   turn(eye:V){
+      const {corners,view,amid,out}=this
+      corners.forEach((c,i)=>{
+         a0.subVectors(c,eye);b0.subVectors(corners[(i+1)%4],eye)
+         const p=view.planes[i]
+         // Right in the frame there is no saying what is hidden by it.
+         if(a0.cross(b0).lengthSq()<.04){p.normal.copy(out);p.constant=1e4;return}
+         p.setFromNormalAndCoplanarPoint(a0.normalize(),eye)
+         if(p.distanceToPoint(amid)<0)p.negate()
+      })
+      for(const i of [4,5])view.planes[i].setFromNormalAndCoplanarPoint(out,amid).translate(b0.copy(out).multiplyScalar(-1))
+      return view
+   }
 }
+const gateway_=new Keyhole([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>new V(outer.x+x*outer.wide,y<0?outer.low:outer.high,-outer.n)),new V(0,0,1))
+// The ways out of the trunk, the last one through its crown.
+const holes=[...gaps.map(o=>{const r=barkAt(o.deg,o.y)+.1,c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>inGap(o,x*(o.half+.1),r,o.y+y*(o.tall+.1)));return new Keyhole(c,inGap(o,0,r+1,o.y).sub(inGap(o,0,r,o.y)))}),
+   new Keyhole([45,135,225,315].map(d=>seat(d,crown.r*1.45,crown.y+.4)),new V(0,1,0))]
 // Everything in Cherry Sky that would be there without Vooo.
 export class Realm{
    // What a shoulder meets, and what only the lens has to mind.
@@ -59,6 +78,9 @@ export class Realm{
    readonly air:ReturnType<typeof drift>
    readonly breath:ReturnType<typeof drift>
    readonly hall:T.Group
+   readonly trunk:T.Group
+   // Which openings of the trunk are open: door, three windows, crown.
+   readonly ajar=[false,false,false,false,false]
    readonly water:T.Group
    readonly bloom:T.Mesh
    // The isles, the tree and all that grows under the open sky.
@@ -86,14 +108,18 @@ export class Realm{
       const floes=islets(u,loose)
       floes.name='Floating stones'
       shades.register(floes,STILL)
-      const flocks=cranes(u,[{at:new V(-30,88,40),r:46,count:7,speed:.07},{at:new V(66,74,96),r:30,count:5,speed:-.085}])
-      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,...dress)
+      // They circle in front of the crown, clear of the tree.
+      const flocks=cranes(u,[{at:new V(-20,90,99),r:35,count:7,speed:.092},{at:new V(66,74,96),r:30,count:5,speed:-.085}])
+      const porches=porch(u,shades),bower=arbour(u,shades)
+      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,porches,bower,...dress)
       scene.add(gate)
-      visibility.register(grove,lawn,brink)
+      visibility.register(grove,lawn,brink,porches,bower)
+      // Its flowers are far too many to be asked one by one.
+      const wood=new T.Group();wood.name='Wood of the great tree';wood.add(...tree.children.filter(o=>o.userData.viewDistance));tree.add(wood);visibility.register(wood)
       this.hall=cavern(u)
       const green=undergrowth(u)
       this.water=pool(u)
-      this.bloom=awakening(u,this.hall,aside)
+      this.bloom=awakening(u,this.hall)
       this.hall.add(this.water,green,this.bloom)
       visibility.register(green)
       scene.add(this.hall)
@@ -103,6 +129,8 @@ export class Realm{
       this.breath=drift(u,streams.filter(low),{far:0})
       this.open.add(this.air.root)
       this.hall.add(this.breath.root)
+      this.trunk=nave(u)
+      scene.add(this.trunk)
       this.glare=daylight(u);this.far=distance(u)
       scene.add(this.dusk,this.glare,this.far)
       this.sails=mill.userData.turn as T.Object3D
@@ -124,7 +152,7 @@ export class Realm{
    // From below the world is a hole of light. What does not stand behind that
    // hole is left out of the picture, though not out of the shadow maps, which
    // have layers of their own.
-   private peek(eye?:V){
+   private peek(eye?:V,through:readonly Keyhole[]=[]){
       if(!eye&&!this.narrow)return
       if(!this.outside){
          const {groups}=this.g.visibility
@@ -147,18 +175,40 @@ export class Realm{
             this.outside!.push({mesh:o,box:box.expandByScalar(.6)})
          })
       }
-      if(eye)keep(eye)
+      const views=eye?through.map(o=>o.turn(eye)):[]
       this.narrow=!!eye
-      for(const {mesh,box} of this.outside)if(!eye||keyhole.intersectsBox(box))mesh.layers.enable(0);else mesh.layers.disable(0)
+      for(const {mesh,box} of this.outside)if(!eye||views.some(o=>o.intersectsBox(box)))mesh.layers.enable(0);else mesh.layers.disable(0)
    }
    // Is this side of the gate in sight at all?
-   shows(at:V){return within(at)?this.hall.visible:this.open.visible}
+   shows(at:V){return within(at)?this.hall.visible:shaft(at.x,-at.z,at.y)?this.trunk.visible:this.open.visible}
    // What can be seen from where the lens is. True if the sky is in sight.
    look(ajar:boolean){
-      const {camera,shades,u}=this.g,eye=camera.position,n=-eye.z
+      const {camera}=this.g,eye=camera.position,n=-eye.z
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       const shows=(e:End)=>{door.min.set(e.x-e.wide,e.low,-e.n-.4);door.max.set(e.x+e.wide,e.high,-e.n+.4);return frustum.intersectsBox(door)}
+      const height=eye.y,r=reachOf(eye.x,n,Math.min(height,crown.y))
+      // In the chimney, with the deck over it: both sides are in sight.
+      if(this.ajar[4]&&height>crown.y-.2&&height<aloft.y+.4&&Math.hypot(eye.x-aloft.x,n-aloft.n)<gullet(height)+.3){
+         this.trunk.visible=true
+         this.hall.visible=this.dusk.visible=this.glare.visible=this.far.visible=false
+         this.wakeSun(true);this.g.descend('trunk');this.peek()
+         return this.open.visible=true
+      }
+      if(height>floorY-1.4&&height<crown.y+9&&(shaft(eye.x,n,Math.min(height,crown.y),height>crown.y?-3:1.3)||holes.some((o,i)=>i<4&&this.ajar[i]&&a0.subVectors(eye,o.amid).lengthSq()<6&&a0.dot(o.out)<0))){
+         // In the trunk. The sky is what one sees through its openings.
+         const out=holes.filter((o,i)=>this.ajar[i]&&o.shows(eye)),sky=out.length>0
+         this.trunk.visible=true
+         this.hall.visible=this.dusk.visible=this.glare.visible=this.far.visible=false
+         this.wakeSun(sky)
+         this.g.descend('trunk')
+         this.peek(sky?eye:undefined,out)
+         return this.open.visible=sky
+      }
+      // From outside one looks in where something is open, if it is close.
+      const close_=height>floorY-4&&height<crown.y+14&&r<34
+      this.trunk.visible=close_&&holes.some((o,i)=>this.ajar[i]&&eye.distanceToSquared(o.amid)<(i<4?26:22)**2&&a0.subVectors(eye,o.amid).dot(o.out)>-.5&&frustum.intersectsBox(door.setFromPoints(o.corners)))
+      const beside=close_&&(height>62&&r<19||this.ajar[0]&&eye.distanceToSquared(holes[0].amid)<18*18)
       const under=n>outer.n&&eye.y<43&&eye.y>22&&(n<inner.n?Math.abs(eye.x-vestibule.x)<vestibule.wide+1.4:Math.hypot(eye.x,n)<23.4)
       const deep=under&&n>=inner.n
       const seen=!under||(deep?peep(eye,inner,outer)&&shows(inner):shows(outer)),away=deep?Math.hypot(eye.x-inner.x,n-inner.n):0
@@ -169,16 +219,17 @@ export class Realm{
       this.dusk.visible=!hall&&!under
       this.glare.visible=under&&seen
       this.far.visible=under&&seen&&away>afar.from
-      if(sky&&!this.open.visible){
-         // The sun has moved on while nobody was looking.
-         const key=u.keyLight.value as V
-         if(this.dawn.distanceToSquared(key)>.006)shades.dirty()
-      }
-      if(sky)this.dawn.copy(u.keyLight.value as V)
+      this.wakeSun(sky)
       // Whoever looks in through the open gate sees the light change, too.
-      this.g.descend(under||ajar&&eye.distanceToSquared(this.dusk.position)<96*96)
-      this.peek(under&&sky?eye:undefined)
+      this.g.descend(beside?'trunk':under||ajar&&eye.distanceToSquared(this.dusk.position)<96*96?'hall':'open')
+      this.peek(under&&sky?eye:undefined,[gateway_])
       return this.open.visible=sky
+   }
+   private wakeSun(sky:boolean){
+      const key=this.g.u.keyLight.value as V
+      // The sun has moved on while nobody was looking.
+      if(sky&&!this.open.visible&&this.dawn.distanceToSquared(key)>.006)this.g.shades.dirty()
+      if(sky)this.dawn.copy(key)
    }
    render(t:number,eye:V){
       const {wind}=this.g.state

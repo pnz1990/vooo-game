@@ -41,7 +41,7 @@ export function bodies(crags:T.Object3D){
       }),'Beside '+id)
    }
    const wood=trunk(rng(91),false).bark.geometry()
-   add(pick(wood,(a,b,c)=>Math.min(a.y,b.y,c.y)<61&&Math.max(a.y,b.y,c.y)>heart.y-3),'Bole')
+   add(pick(wood,(a,b,c)=>Math.max(a.y,b.y,c.y)>heart.y-3),'Bole')
    // The passage, a little smoother than it looks.
    const b=new Draft(),white=new T.Color()
    for(let j=0;j<=16;j++)for(let i=0;i<=12;i++)b.point(throat(j/16,i/12*Math.PI,.4),white)

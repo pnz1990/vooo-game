@@ -9,7 +9,7 @@ import {Bloom,blossoms,type Puff} from '../render/blossom'
 import {cliff} from '../render/ground'
 import {pillar} from './crag'
 import {cap,carpet,drowned,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
-import {boleAt} from './elder'
+import {boleAt} from './bole'
 import {trees} from './sakura'
 
 // Is there room for something of this size to grow or lie here?

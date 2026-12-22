@@ -63,15 +63,15 @@ function banks(){
       const R=Math.ceil((w+22)*unit),i0=Math.round(x*unit),j0=Math.max(0,Math.floor((y-h-22)*unit)),j1=Math.min(tall,Math.ceil((y+h+22)*unit))
       const size=Math.min(w,h)
       for(let j=j0;j<j1;j++){
-         const dy=(j/unit-y)/h
+         const dy=(j/unit-y)/h,row=j*wide,rim=size*-1.5,rise=clamp((j/unit-floor)/(crown-floor))
          for(let i=i0-R;i<=i0+R;i++){
-            const dx=(i/unit-x)/w,q=1-dx*dx-dy*dy,k=((i%wide)+wide)%wide+j*wide
-            edge[k]=Math.max(edge[k],size*.5*Math.max(q,-3))
+            const dx=(i/unit-x)/w,q=1-dx*dx-dy*dy,k=row+(i<0?(i%wide+wide)%wide:i<wide?i:i%wide),e=q>-3?size*.5*q:rim
+            if(e>edge[k])edge[k]=e
             if(q<=0)continue
             const s=Math.sqrt(q),d=z+s*size
             if(d<=front[k])continue
             front[k]=d;lean[2*k]=dx;lean[2*k+1]=dy
-            level[k]=clamp((j/unit-floor)/(crown-floor))
+            level[k]=rise
          }
       }
       if(!young)return

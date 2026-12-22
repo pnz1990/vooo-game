@@ -22,13 +22,14 @@ export const grainPaint=/*glsl*/`
    ao=A.x;
    rim=.16;rough=.97;
 `
-export function joinery(u:Fields){
- return material(u,grainPaint)
+export function joinery(u:Fields,first=''){
+ return material(u,first+grainPaint)
 }
 
 export class Carpenter extends Draft{
  dice
- constructor(seed:number){super();this.dice=rng(seed)}
+ // Twelve sides for a beam one walks on. Small sticks do with fewer.
+ constructor(seed:number,readonly sides=12){super();this.dice=rng(seed)}
  beam(a:V,b:V,w:number,d:number,paint:number,roll=0,taper=.912){
    const direction=b.clone().sub(a),height=direction.length()
    direction.normalize()
@@ -47,7 +48,7 @@ export class Carpenter extends Draft{
      [0,w*.84,d*.87],[clip,w,d],[height*.4,w*.976,d,shift],
      [height*.76,w*taper,d*taper*.971,shift*.43],[height-clip,w*taper,d*taper],
      [height,w*taper*.917,d*taper*.885],[height+.003,0,0],
-   ],tint,{origin:a,rotation:q,segments:12,steps:1,flatten:.22,
+   ],tint,{origin:a,rotation:q,segments:this.sides,steps:1,flatten:.22,
      deform:(p,theta,_,t)=>{p.x*=1+.024*Math.cos(theta*3+shift+3*t);if(t>.796)p.y+=Math.sin(theta*4+height)*clip*.173},
      pigment:(c,_,y)=>{if(y>=height-.003)c.multiplyScalar(1.34)},
      mask:(_,y)=>[.71+.28*Math.min(1,y*3.6),0,0]})

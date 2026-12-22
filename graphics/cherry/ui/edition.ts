@@ -4,18 +4,23 @@ import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
 import {areas} from '../game/route'
 import {hollow} from '../stage/hollows'
+import {aboard,aloft} from '../stage/heartwood'
 import {inside,isleAt} from '../stage/isles'
 import {drawChart,mapX,mapY} from './chart'
+import {aloftOn} from './cutaway'
 import {under} from './plan'
 
 // The first page is a place of its own, and so is the foot of the tree.
 const lookout={name:'The Lookout',blurb:'The petal stream leaves from the edge. Lean into it, and it will carry you down to the isles.'}
 const foot={name:'The Orchard Floor',blurb:'The ground the great tree stands on. Its trunk is still shut, but the gems are not.'}
+const doorstep={name:'The Orchard Floor',blurb:'The ground the great tree stands on. A stair leads up between two roots, and the way in is open.'}
+const deck={name:'The Dancers’ Deck',blurb:'Here the whole island danced once a year, round the place where the tree breathes out.'}
 function location(run:Tale){
    const {x,y,z}=run.hero.p,j=run.journal
+   if(j.completed>1&&aboard(x,-z,y))return y>aloft.y-1.5?deck:areas[2]
    if(!j.completed&&j.checkpoint==='home'&&isleAt(x,-z,y)?.id==='first')return lookout
    const isle=y<58&&!inside(x,-z,y)&&!hollow(x,-z,y)?isleAt(x,-z,y)?.id:undefined
-   if(isle==='heart')return foot
+   if(isle==='heart')return j.flags.has('rootDoor')?doorstep:foot
    // Whoever has gone back for a gem is where he is.
    if(isle&&isle!=='first')return areas[0]
    return areas[run.section]
@@ -30,14 +35,14 @@ export const cherry:Edition={
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
-      ['nookChest','fallChest','denChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
-   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
+      ['nookChest','fallChest','denChest','nicheChest','loftChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
+   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
    beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
    further:{to:'../berry/',name:'Berry Island'},
    tool:{flag:'sling',label:'Slingshot'},
-   mapX,mapY,pin:run=>{const {x,y,z}=run.hero.p;return under(x,-z,y)}
+   mapX,mapY,pin:run=>{const {x,y,z}=run.hero.p;return under(x,-z,y)??aloftOn(x,-z,y)}
 }
 export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
    opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',

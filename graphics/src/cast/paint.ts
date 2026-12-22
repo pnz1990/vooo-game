@@ -25,8 +25,13 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  vec3 daylight=mix(vec3(.27,.36,.66),vec3(1.),day);
  vec3 warm=mix(vec3(1.026,.973,.913),vec3(1.31,.878,.56),gold);
  float direct=sunlight*(1.-wetness*.7);
- #ifdef HOLLOWS
- daylight=mix(daylight,vec3(.41,.36,.60),roofed);direct*=1.-roofed;light*=1.-.8*roofed;sunThrough*=1.-roofed;nook=occ;
+ #ifdef ROOF
+ #ifdef HEART
+ vec3 gloom=mix(vec3(.44,.33,.45),vec3(.72,.56,.50),awake)*mix(.6,1.,day);
+ #else
+ const vec3 gloom=vec3(.41,.36,.60);
+ #endif
+ daylight=mix(daylight,gloom,roofed);direct*=1.-roofed;light*=1.-.8*roofed;sunThrough*=1.-roofed;nook=occ;
  #endif
  vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
  vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192;

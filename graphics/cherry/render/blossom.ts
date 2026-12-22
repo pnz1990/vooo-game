@@ -48,6 +48,7 @@ function sprays(size=512){
    }
    const map=new T.CanvasTexture(canvas)
    map.name='Cherry sprays'
+   map.wrapS=map.wrapT=T.RepeatWrapping
    map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.anisotropy=4
    map.flipY=false
    return map
@@ -78,6 +79,9 @@ export function openness(p:V,all:readonly Puff[],unit:number){
    return light
 }
 export class Bloom extends Draft{
+   // Where no blossom may be, and where its mass gives way to.
+   skip?:(p:V)=>boolean
+   push?:(p:V)=>void
    constructor(readonly r:ReturnType<typeof rng>){super()}
    add(o:Puff,cards:number,size:number,low=-.62,open?:(p:V)=>number,parent?:Puff){
       const {r}=this,{at,r:rx,h:ry}=o,n=new V(),p=new V(),across=new V(),along=new V(),soft=new V(),big=new V(),up=new V(0,1,0),c=new T.Color(1,1,1)
@@ -91,6 +95,7 @@ export class Bloom extends Draft{
          across.crossVectors(Math.abs(soft.y)>.93?new V(1,0,0):up,soft).normalize().applyAxisAngle(soft,r(0,TAU))
          along.crossVectors(soft,across)
          const v=Math.floor(r(0,4)),shade=o.light*(open?open(p):1)*(.76+.24*clamp(.5+.62*n.y+r(-.2,.2))),tint=o.hue+r(-.14,.14),k=this.count
+         if(this.skip?.(p))continue
          for(const [u,w] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
             const q=p.clone().addScaledVector(across,u*l).addScaledVector(along,w*l)
             soft.copy(q).sub(at);soft.x/=rx;soft.y=soft.y/ry+.24;soft.z/=rx;soft.normalize()
@@ -110,6 +115,7 @@ export class Bloom extends Draft{
          n.set(Math.cos(a)*s,Math.sin(e),Math.sin(a)*s)
          const lump=share*(1+.12*Math.sin(a*3+ph+e*2)*s+.08*Math.sin(a*5-ph+e*4)*s)
          p.set(at.x+n.x*rx*lump,at.y+n.y*ry*lump,at.z+n.z*rx*lump)
+         this.push?.(p)
          n.y+=.2;n.normalize()
          if(parent){big.copy(p).sub(parent.at);big.x/=parent.r;big.y=big.y/parent.h+.2;big.z/=parent.r;n.addScaledVector(big.normalize(),.7).normalize()}
          b.point(p,c,-1,-1,o.light*(open?open(p):1)*(.62+.28*clamp(.5+.55*n.y)),Math.max(0,p.y),o.hue,n)
@@ -172,7 +178,16 @@ const colour=globals+penumbra+/*glsl*/`
          if(x<1.12)s.a*=smoothstep(.62,1.3,length(toP-view*clamp(x,0.,1.))+.3*x)*smoothstep(1.1,2.1,reach);
       }
       if(s.a<.42)discard;
-   }else s.rgb=mix(s.rgb,texture(randomField,dab*.55).gbr,.9);
+   }else{
+      // The mass is covered with the same flowers, two coats of them, and
+      // between them one looks into the dark.
+      vec3 w=abs(N);
+      vec2 q=(w.y>.62?P.xz:w.x>w.z?P.zy:P.xy)/(3.1*mix(1.,grandeur,.42));
+      vec4 one=texture(sprig,q),two=texture(sprig,q.yx*1.31+vec2(.37,.71));
+      vec3 pile=mix(vec3(.16,.14,.5),two.rgb*vec3(.80,.7,1.),smoothstep(.3,.6,two.a));
+      pile=mix(pile,one.rgb,smoothstep(.3,.6,one.a));
+      s.rgb=mix(pile,texture(randomField,dab*.55).gbr,.16);
+   }
    vec3 dir=toP/max(.001,reach);
    vec3 n=normalize(N+vec3(s.r-.5,s.g-.5,s.b-.5)*.5);
    vec3 stroke=brush(dab*.17/grandeur)*detail;
@@ -182,11 +197,14 @@ const colour=globals+penumbra+/*glsl*/`
    float open=sat(A.x*1.06+.12*n.y+.2*(s.r-.5));
    float key=smoothstep(-.18,.62,facing)*(.34+.66*seen);
    float tone=sat(-.02+.52*open+.56*key*mix(.35,1.,open)+.27*(s.r-.45)+.1*stroke.y);
-   vec3 deep=mix(vec3(.535,.305,.41),vec3(.665,.39,.465),s.b);
+   vec3 deep=mix(vec3(.545,.325,.41),vec3(.675,.41,.468),s.b);
    vec3 mid=mix(vec3(.80,.47,.565),vec3(.88,.555,.585),sat(s.b+A.z));
    vec3 lit=mix(vec3(.968,.715,.745),vec3(.992,.782,.755),sat(s.b+A.z));
    vec3 hot=vec3(1.02,.906,.868);
    vec3 ink=mix(deep,mid,smoothstep(.16,.44,tone));
+   // The sea of clouds lights the underside of a great crown, softly.
+   float lift=sat(-n.y*.75+.35)*step(4.,grandeur)*day;
+   ink=mix(ink,mix(vec3(.695,.445,.500),vec3(.912,.672,.682),smoothstep(.30,.78,s.r)),lift*.8*(1.-smoothstep(.3,.6,tone)));
    ink=mix(ink,lit,smoothstep(.43,.70,tone));
    ink=mix(ink,hot,smoothstep(.74,.98,tone)*(.5+.5*s.r));
    ink=mix(ink,ink*vec3(1.07,.945,.86),.8*C.g*key);

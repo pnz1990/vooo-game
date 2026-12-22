@@ -3,6 +3,7 @@ import type {Stop} from '../../berry/game/floor'
 import {sample} from '../../berry/stage/course'
 import {V} from '../../src/math'
 import type {Solids} from '../../src/world/solids'
+import {aloft,core,cut,drum,hedge,hollow as heart,rails as railings,reachOf,sound as standing,vine,wayOf} from '../stage/heartwood'
 import {limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
 import {poles,posts,stoneLanterns} from '../stage/lamps'
@@ -24,6 +25,8 @@ export class Floor{
    done:(id:string)=>boolean=()=>true
    // Rock behind a closed gate. Whatever gap a leap may find, it ends here.
    shut:(x:number,n:number,y:number)=>boolean=()=>false
+   // What a head meets that is not rock.
+   ceiling?:(x:number,z:number,y:number)=>number
    // Something alive that can be stood on.
    back?:(x:number,n:number,limit:number)=>number
    constructor(readonly book:Directory,readonly rock?:Solids,readonly veil?:Solids){
@@ -37,10 +40,18 @@ export class Floor{
             else post(road.at(d,edge*(half+.05)))
          }
       }
-      for(const line of rails)for(let i=0;i<line.length-1;i++){
+      const fence=(line:readonly (readonly [number,number])[],y:number)=>{for(let i=0;i<line.length-1;i++){
          const [a,b]=[line[i],line[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1])
-         for(let d=0;d<=l;d+=.21)post(new V(a[0]+(b[0]-a[0])*d/l,terrace.y,-(a[1]+(b[1]-a[1])*d/l)))
+         for(let d=0;d<=l;d+=.21)post(new V(a[0]+(b[0]-a[0])*d/l,y,-(a[1]+(b[1]-a[1])*d/l)))
+      }}
+      for(const line of rails)fence(line,terrace.y)
+      for(const {line,y} of railings)fence(line,y)
+      // The hedge round the deck in the crown is higher than any leap.
+      for(let i=1;i<hedge.length;i++){
+         const [a,b]=[hedge[i-1],hedge[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1])
+         for(let d=0;d<=l;d+=.21)this.add({x:a[0]+(b[0]-a[0])*d/l,z:-(a[1]+(b[1]-a[1])*d/l),radius:.16,bottom:aloft.y-.6,top:aloft.y+9,smallProp:true})
       }
+      this.add({x:drum.x,z:-drum.n,radius:drum.r,bottom:aloft.y-.2,top:aloft.y+1.45,smallProp:true})
       for(const t of trees)if(!t.far)this.add({x:t.x,z:-t.n,radius:t.girth*.86,bottom:t.y-1,top:t.y+t.tall*.5})
       for(const o of stoneLanterns)this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
@@ -76,6 +87,7 @@ export class Floor{
       if(Math.abs(x-terrace.x)<terrace.w-margin&&Math.abs(n-terrace.n)<terrace.d-margin&&Math.abs(y-terrace.y)<.2)return true
       if(Math.abs(x-vestibule.x)<vestibule.wide-.4&&n>vestibule.from&&n<vestibule.to&&Math.abs(y-vestibule.y)<.2)return true
       if(roofed(x,n,y))return sound(x,n,y,margin)
+      if(heart(x,n,y)||y>60)return standing(x,n,y,margin)
       const s=isleAt(x,n,y)
       return !!s&&Math.abs(y-s.y)<4&&inset(s,x,n)>margin
    }
@@ -88,6 +100,10 @@ export class Floor{
          if(near.distance<d.half&&Math.abs(near.y-p.y)<.3){out.set(near.x,near.y,-near.n);return true}
       }
       // On the ramp and the great roots, but not on a fern that rolls up.
+      if(p.y>69&&p.y<74){
+         vine.road.near(p.x,-p.z,near)
+         if(near.distance<vine.half*.8&&Math.abs(near.y-p.y)<.3&&near.station>.6&&near.station<vine.road.length-.6){out.set(near.x,near.y,-near.n);return true}
+      }
       if(p.y>27&&p.y<38)for(const o of limbs){
          if(o.needs)continue
          o.road.near(p.x,-p.z,near)
@@ -138,14 +154,17 @@ export class Floor{
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       let length=this.rock?.arm(origin,ray,max)??max
       if(this.veil)length=this.veil.arm(origin,ray,length)
+      const nave=heart(origin.x,-origin.z,origin.y)
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
+         // The flutes of the trunk stand out further than its smooth wall.
+         if(nave&&step>.4){const d=wayOf(x,-z,y),r=reachOf(x,-z,y);if(r>core(d,y)-(y<52?.62:.42)&&r<core(d,y)+.4&&!cut(d,y,-.12))return Math.max(.48,step-.16)}
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.48,step-.174)
          }
-         for(const s of this.book.slabs)if(s.kind!=='cloud'&&y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
+         for(const s of this.book.slabs)if(s.kind!=='cloud'&&!s.thin&&y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
       }
       return Math.max(.072,length)
    }

@@ -7,6 +7,7 @@ import {loft} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
+import {aside,shy} from '../render/shy'
 import {globals,type Fields} from '../../src/render/field'
 import type {Glow} from '../render/glow'
 import {bearing,crawl,den,depth,fall,ground,ledge,ledgeOf,ledges,level,limbs,polar,shellAt,spot,stump,strands,sx,sn,taproot,turn,wall,within} from './hollows'
@@ -17,8 +18,8 @@ import {lawnBlades} from './turf'
 // What grows in the dark makes its own light. This list plants it, and the
 // same list tells the volume of light where every glow comes from.
 type Dice=ReturnType<typeof rng>
-interface Hue{top:number;rim:number;lit:number;ink:[number,number,number]}
-const teal:Hue={top:0x2f6f74,rim:0x8fd9c8,lit:0x8df5de,ink:[.30,1,.84]},rose:Hue={top:0x9c4a66,rim:0xf0a9b4,lit:0xffb3bd,ink:[1,.44,.56]},amber:Hue={top:0xa8683c,rim:0xf4c98a,lit:0xffcf86,ink:[1,.60,.24]}
+export interface Hue{top:number;rim:number;lit:number;ink:[number,number,number]}
+export const teal:Hue={top:0x2f6f74,rim:0x8fd9c8,lit:0x8df5de,ink:[.30,1,.84]},rose:Hue={top:0x9c4a66,rim:0xf0a9b4,lit:0xffb3bd,ink:[1,.44,.56]},amber:Hue={top:0xa8683c,rim:0xf4c98a,lit:0xffcf86,ink:[1,.60,.24]}
 interface Patch{at:V;size:number;hue:Hue;count:number;wide:number}
 const patch=(deg:number,r:number,y:number|undefined,size:number,hue:Hue,count=6,wide=.9):Patch=>{const [x,n]=polar(deg,r);return {at:new V(x,y??ground(x,n),-n),size,hue,count,wide}}
 export const patches:Patch[]=[
@@ -55,7 +56,7 @@ export const growing:Glow[]=[
    ...brackets.filter(o=>o[2]>.55).map(([at,way,s,h]):Glow=>({at:at.clone().addScaledVector(way,.6).setY(at.y-.2),reach:3.4+s,power:2.1*s,ink:h.ink}))
 ]
 
-function mushroom(b:Draft,at:V,size:number,lean:V,h:Hue,r:Dice){
+export function mushroom(b:Draft,at:V,size:number,lean:V,h:Hue,r:Dice){
    const tall=size*r(.95,1.75),wide=size*r(.42,.66),foot=at.clone().setY(at.y-.12),top=at.clone().addScaledVector(lean,tall).setY(at.y+tall),mid=foot.clone().lerp(top,.5).addScaledVector(lean,-tall*.22),id=r()
    sweep(b,[ring(foot,size*.13),ring(mid,size*.075),ring(top,size*.085)],new T.Color(0xcdb7ae),{sides:8,divisions:7,cavity:.7,bend:.32,offset:id})
    const rim=new T.Color(h.rim),crown=new T.Color(h.top),lit=new T.Color(h.lit),tilt=new T.Quaternion().setFromUnitVectors(up,new V(lean.x*.8,1,lean.z*.8).normalize()),wave=r(0,6)
@@ -64,7 +65,7 @@ function mushroom(b:Draft,at:V,size:number,lean:V,h:Hue,r:Dice){
        pigment:(c,a,y,t)=>{t<.36?c.copy(lit).multiplyScalar(.8+.2*Math.cos(a*18)):c.copy(rim).lerp(crown,smooth(.42,.74,t)).multiplyScalar(1+.1*Math.sin(5*a+y*30))},
        mask:(_a,_y,t)=>[t<.36?1:.92,t<.36?1:.30*smooth(.62,.4,t),id]})
 }
-function bracket(b:Draft,at:V,way:V,size:number,h:Hue,r:Dice){
+export function bracket(b:Draft,at:V,way:V,size:number,h:Hue,r:Dice){
    const lit=new T.Color(h.lit),rim=new T.Color(h.rim),crown=new T.Color(h.top),id=r(),q=new T.Quaternion().setFromAxisAngle(up,Math.atan2(way.x,way.z))
    for(let i=0;i<3;i++){
       const s=size*[1,.66,.44][i],o=at.clone().add(new V([0,.5,-.42][i]*size,[0,.4,-.34][i]*size,0).applyQuaternion(q))
@@ -94,9 +95,10 @@ function room(x:number,n:number,y:number,r=.35){
    if(y<29&&Math.hypot(x,n)<3.4)return false
    return roads.every(o=>{const s=o.road.near(x,n);return s.distance>o.half+r||Math.abs(s.y-y)>1.2})
 }
-function planting(u:Fields,root:T.Group){
-   const r=rng(9127),kinds:T.BufferGeometry[]=[],cells:T.Matrix4[][]=[],o=new T.Object3D()
-   for(let k=0;k<3;k++){const b=new Draft();for(let i=0;i<3;i++)tuft(b,new V(r(-.14,.14),-.04,r(-.14,.14)),r,r(.13,.26)+.05*k,6,r(.1,.5),false);kinds.push(b.geometry());cells.push([])}
+// Three kinds of tuft and two of fern.
+export function sprigs(r:Dice){
+   const kinds:T.BufferGeometry[]=[]
+   for(let k=0;k<3;k++){const b=new Draft();for(let i=0;i<3;i++)tuft(b,new V(r(-.14,.14),-.04,r(-.14,.14)),r,r(.13,.26)+.05*k,6,r(.1,.5),false);kinds.push(b.geometry())}
    for(let k=0;k<2;k++){
       // Ferns that arch over from the middle, each with a row of leaflets.
       const b=new Draft(),dark=new T.Color(0x27443a),light=new T.Color(k?0x86ab72:0x6f9f86),big=k?.72:1.05
@@ -107,8 +109,22 @@ function planting(u:Fields,root:T.Group){
             for(const s of [-1,1]){const tip=p.clone().addScaledVector(side,s*l).addScaledVector(d,l*.45);tip.y-=l*.22;blade(b,p,tip,new V(0,l*.1,0),new V(d.x,0,d.z).multiplyScalar(l*.2),dark,light,{rows:2,cols:1,wind:long*f*.12,taper:.6})}
          }
       }
-      kinds.push(b.geometry());cells.push([])
+      kinds.push(b.geometry())
    }
+   return kinds
+}
+export function sow(u:Fields,root:T.Group,kinds:readonly T.BufferGeometry[],cells:readonly T.Matrix4[][],name='Undergrowth '){
+   const grass=lawnBlades(u),fern=celPaint(u,shy+'rim=.2;wrap=.2;',{},'P.xz+=A.y*vec2(sin(t*1.1+P.x*1.3),cos(t*.9+P.z*1.1))*.5;')
+   cells.forEach((list,i)=>{
+      if(!list.length)return
+      const m=new T.InstancedMesh(kinds[i],i>2?fern:grass,list.length)
+      list.forEach((v,j)=>m.setMatrixAt(j,v))
+      m.name=name+i;m.userData.noShade=m.userData.noClip=true;m.userData.viewDistance=i>2?40:26
+      root.add(m)
+   })
+}
+function planting(u:Fields,root:T.Group){
+   const r=rng(9127),kinds=sprigs(r),cells:T.Matrix4[][]=kinds.map(()=>[]),o=new T.Object3D()
    const plant=(x:number,n:number,y:number,scale:number,kind:number)=>{
       o.position.set(x,y-.01,-n);o.rotation.set(r(-.1,.1),r(0,TAU),r(-.1,.1));o.scale.set(scale,scale*r(.8,1.25),scale);o.updateMatrix();cells[kind].push(o.matrix.clone())
    }
@@ -125,14 +141,7 @@ function planting(u:Fields,root:T.Group){
          plant(x,n,ledge(l,x,n),r(.8,1.3),r()<.16?3+Math.floor(r(0,1.99)):Math.floor(r(0,2.99)))
       }
    }
-   const grass=lawnBlades(u),fern=celPaint(u,'rim=.2;wrap=.2;',{},'P.xz+=A.y*vec2(sin(t*1.1+P.x*1.3),cos(t*.9+P.z*1.1))*.5;')
-   cells.forEach((list,i)=>{
-      if(!list.length)return
-      const m=new T.InstancedMesh(kinds[i],i>2?fern:grass,list.length)
-      list.forEach((v,j)=>m.setMatrixAt(j,v))
-      m.name='Undergrowth '+i;m.userData.noShade=m.userData.noClip=true;m.userData.viewDistance=i>2?40:26
-      root.add(m)
-   })
+   sow(u,root,kinds,cells)
 }
 // Pads and lotus on the pool. They are small, and nobody would try them.
 function lilies(b:Draft,bloom:Draft,r:Dice){
@@ -179,13 +188,6 @@ export function floating(u:Fields){
    for(const m of [petals,flies]){m.frustumCulled=false;m.userData.noShade=m.userData.noClip=true;root.add(m)}
    return root
 }
-// What stands between the lens and Vooo is wiped away with a dry brush.
-export const aside=/*glsl*/`
-   vec3 sight=followTarget.xyz-cameraPosition;
-   float on=clamp(dot(P-cameraPosition,sight)/max(.01,dot(sight,sight)),0.,1.);
-   float gone=followTarget.w*smoothstep(1.3,.62,distance(P,cameraPosition+sight*on))*smoothstep(.98,.82,on);
-   if(gone>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone))discard;
-`
 export function undergrowth(u:Fields){
    const root=new T.Group(),r=rng(1207),glow=new Draft(),cord=new Draft(),pads=new Draft(),lotus=new Draft()
    root.name='Undergrowth'
@@ -198,7 +200,7 @@ export function undergrowth(u:Fields){
    for(const [at,way,s,h] of brackets)bracket(glow,at,way,s,h,r)
    for(const [d,q,y,s,h] of bells)bell(glow,cord,spot(d,q,y),s*.78,h,r)
    lilies(pads,lotus,r)
-   root.add(glow.mesh(celPaint(u,aside+'add=C*A.y*(.92+.2*sin(t*.8+A.z*6.3))*(1.2-.25*woken);rim=.2;spice=.2;'),'Glowing caps'),cord.mesh(celPaint(u,'rim=.14;'),'Cords'),pads.mesh(celPaint(u,'rim=.16;'),'Lily pads'),lotus.mesh(celPaint(u,'rim=.22;wrap=.3;add=base*.22;'),'Lotus'))
+   root.add(glow.mesh(celPaint(u,aside+'add=C*A.y*(.92+.2*sin(t*.8+A.z*6.3))*(1.2-.25*woken);rim=.2;spice=.2;'),'Glowing caps'),cord.mesh(celPaint(u,shy+'rim=.14;'),'Cords'),pads.mesh(celPaint(u,'rim=.16;'),'Lily pads'),lotus.mesh(celPaint(u,'rim=.22;wrap=.3;add=base*.22;'),'Lotus'))
    planting(u,root)
    for(const m of root.children)m.userData.noClip=m.userData.noShade=true
    root.add(floating(u))

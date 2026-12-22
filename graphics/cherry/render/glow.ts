@@ -14,8 +14,13 @@ function solid(x:number,y:number,n:number){
    const r=Math.hypot(x,n)
    if(y>31&&r<taproot(y)-.3)return true
    if(r>14.8)for(const o of ledges)if(y<o.y-.25&&within(o,x,n)>.3)return true
-   return r>12&&n>-19&&r>wall(bearing(x,n),y)+1.2
+   if(r<12||n<=-19)return false
+   const [near,far]=belt[clamp(Math.floor(y-glowBox.y),0,glowBox.h)]
+   return r>near&&(r>far||r>wall(bearing(x,n),y)+1.2)
 }
+// Between which two circles the rock begins at every height. It is only
+// measured there.
+const belt=Array.from({length:glowBox.h+1},(_,i)=>{let a=Infinity,b=0;for(let d=0;d<360;d+=1.5)for(const f of [0,.25,.5,.75,1]){const q=wall(d,glowBox.y+i+f);a=Math.min(a,q);b=Math.max(b,q)}return [a+1.2-.2,b+1.2+.2]})
 export function bake(list:readonly Glow[]){
    const {x,y,z,w,h,d,cell}=glowBox,nx=Math.round(w/cell),ny=Math.round(h/cell),nz=Math.round(d/cell)
    const light=new Float32Array(nx*ny*nz*3)

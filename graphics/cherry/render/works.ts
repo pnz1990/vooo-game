@@ -9,11 +9,13 @@ import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
 import {Flights,slingshot,takeAim} from '../actors/sling'
 import {lineOf} from '../game/winds'
+import {buds} from '../stage/arbour'
 import {leafRoad,type Place} from '../game/places'
 import type {Run} from '../game/run'
 import {Clouds} from './clouds'
 import type {Heaven} from './heaven'
 import {Marvels} from './marvels'
+import {Wonders} from './wonders'
 import {curtain,leafRaft,orchardGate,silverBell,windwell} from './props'
 import type {Realm} from './realm'
 
@@ -26,6 +28,7 @@ export class Works{
    readonly clouds:Clouds
    readonly flights:Flights
    readonly marvels:Marvels
+   readonly wonders:Wonders
    readonly props=new Map<Place,T.Group>()
    readonly leaf:T.Group
    private buckler:T.Mesh
@@ -56,6 +59,7 @@ export class Works{
       this.clouds=new Clouds(u,run)
       this.flights=new Flights(u)
       this.marvels=new Marvels(g,run,realm)
+      this.wonders=new Wonders(g,run,realm)
       this.buckler=shield(u)
       this.fork=slingshot(u)
       g.room.hero.node.add(this.buckler,this.fork)
@@ -75,7 +79,7 @@ export class Works{
          case 'breeze':return o.needs?undefined:windwell(u,o.asks)
          case 'mushroom':{const g=new T.Group(),m=roadside.spring(u);m.scale.setScalar(1.12);g.add(m);g.userData.cap=m;return g}
          case 'gate':return orchardGate(u)
-         case 'curtain':return this.run.limit===1?curtain(u):undefined
+         case 'curtain':return this.run.limit!==o.area+1?undefined:o.id==='curtain3'?buds(u):curtain(u)
          case 'sign':return roadside.woodSign(u,o.mark??0)
          case 'lantern':return roadside.lantern(u)
       }
@@ -83,6 +87,7 @@ export class Works{
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run
       const dt=clamp(t-this.was,0,.1);this.was=t
+      this.wonders.before()
       g.sunny=this.realm.look(trail.unlocked(this.gate))
       this.realm.render(t,eye)
       this.sparks.draw(t,g.camera)
@@ -91,7 +96,7 @@ export class Works{
       this.bombs.update(t,eye,seen)
       this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
-      this.marvels.render(t,dt)
+      this.marvels.render(t,dt);this.wonders.render(t,dt)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
@@ -104,7 +109,7 @@ export class Works{
       this.leaf.rotation.set(.03*Math.sin(t*1.3)+.05*(Math.cos(yaw)*pz+Math.sin(yaw)*px),yaw,.035*Math.sin(t*1.7+1)-.05*(Math.cos(yaw)*px-Math.sin(yaw)*pz),'YXZ')
       for(const [o,prop] of this.props){
          const far=o.kind==='bell'?150:o.kind==='breeze'?120:80
-         prop.visible=o.at.distanceToSquared(eye)<far*far&&o.area<run.limit&&(o.area===1?this.realm.hall.visible:g.sunny||o===this.gate||o.id==='light1')
+         prop.visible=o.at.distanceToSquared(eye)<far*far&&o.area<run.limit&&(o.area?seen(o.at):g.sunny||o===this.gate||o.id==='light1')
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
          if(o.kind==='chest'){

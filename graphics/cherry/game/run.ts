@@ -8,6 +8,7 @@ import {deckOf,inside,isleAt,landing,mouth,paths,terrace,vestibule} from '../sta
 import {level} from '../stage/hollows'
 import {Bomb} from './bombs'
 import type {Foe} from './foes'
+import {Beetle} from './beetles'
 import {Moth} from './moths'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
@@ -26,6 +27,7 @@ export class Run{
    readonly hero:Player
    readonly bombs:Bomb[]
    readonly moths:Moth[]
+   readonly beetles:Beetle[]
    readonly enemies:Foe[]
    readonly trail:Trail
    readonly jan=nobody
@@ -64,9 +66,10 @@ export class Run{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.bombs=book.foes.filter(f=>!f.flies).map((f,i)=>new Bomb(f,i))
+      this.bombs=book.foes.filter(f=>!f.flies&&!f.horn).map((f,i)=>new Bomb(f,i))
       this.moths=book.foes.filter(f=>f.flies).map((f,i)=>new Moth(f,i))
-      this.enemies=[...this.bombs,...this.moths]
+      this.beetles=book.foes.filter(f=>f.horn).map((f,i)=>new Beetle(f,i))
+      this.enemies=[...this.bombs,...this.moths,...this.beetles]
       for(const item of book.items){
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
@@ -91,7 +94,7 @@ export class Run{
       const o=book.named.get(journal.checkpoint)
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12]}
+         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
@@ -183,9 +186,11 @@ export class Run{
    private threats(dt:number,input:Orders){
       const h=this.hero
       for(const e of this.enemies){
-         if(range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
+         if(e.def.area>=this.limit||range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
          e.step(this,dt)
-         if(e.hit>=0||e.away||e.peace)continue
+         if(e.hit>=0||e.away)continue
+         if(e.meet){e.meet(this,input);continue}
+         if(e.peace)continue
          const y=e.p.y+e.lift,dist=range(h.p,e.p),rise=h.p.y-y
          const front=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
          if(dist<1.3&&h.striking&&Math.abs(rise)<.86&&front>=.22*dist){
@@ -236,7 +241,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit&&this.limit<available)this.speak(j.completed===1?'The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.':'The second lantern! The way up inside the trunk opens soon.',6)
+      if(j.completed>=this.limit&&this.limit<available)this.speak(j.completed===1?'The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.':j.completed===2?'The second lantern! The way up inside the trunk opens soon.':'The third lantern, in the crown of the tree! The Canopy opens soon.',6)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    // Rocks can close on him like a chimney. If he tries for a second and
@@ -288,11 +293,11 @@ export class Run{
       }
       if(!this.trail.busy){
          if(this.trail.depths.wet(h.p)){this.hurt(h.p,true);return}
-         if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return}
+         if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&!this.trail.climb.inside&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return}
          // Never send anyone back to a brink, a cloud or a leaf.
          if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
       }
-      if(!this.trail.depths.scene)this.threats(dt,input)
+      if(!this.trail.scene)this.threats(dt,input)
       this.pick()
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)
@@ -325,8 +330,13 @@ export class Run{
          return {at:c.at(clamp(s+(back?-ahead:ahead),0,c.length)),hint}
       }
       const deck=(id:string,hint:string,back=false)=>on(deckOf.get(id)!.road,hint,5,back)
-      const {depths}=this.trail
-      if(j.completed>=this.limit&&this.limit<available)return this.limit===1?{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'}:{at:place(0,0,31),hint:'The way up the trunk opens soon'}
+      const {depths,climb}=this.trail
+      if(j.completed>=this.limit&&this.limit<available)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'}][this.limit-1]
+      if(j.completed===2){
+         if(climb.here)return climb.objective()
+         if(depths.here)return depths.where()==='floor'||depths.where()==='beach'?{at:this.book.get('breath').at,hint:'Climb into the great flower'}:depths.objective()
+         if(has('rootDoor')&&(p.y>40&&p.y<50&&Math.hypot(p.x,p.z)<32))return climb.objective()
+      }
       if(depths.here&&j.completed===1)return depths.objective()
       const at=this.locate(),bells=has('pondBell')&&has('highBell')
       if(at==='gate')return j.completed?{at:place(vestibule.x,vestibule.to+2,vestibule.y),hint:'Into the Root Hollows'}:aim('light1','Light the lantern')

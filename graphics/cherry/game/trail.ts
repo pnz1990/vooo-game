@@ -3,13 +3,16 @@ import type {Orders} from '../../berry/game/player'
 import {leafRoad,spray,stepReach,type Place,type Slab} from './places'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
+import {Climb} from './climb'
 import {Depths,type Glass} from './depths'
 import type {Foe} from './foes'
 import type {Run} from './run'
 
 // What the slingshot can find: bells, dewdrops, ripe fruit, and anything
 // alive.
-export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:number}
+export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:number
+   // Anything else that answers to a pebble, and whether one looks up at it.
+   hit?:(at:V)=>void;high?:boolean}
 export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
 export const range=20,nock=.13,rate=.42
@@ -21,6 +24,8 @@ export class Trail{
    readonly ember=0
    ride?:Ride
    guide?:V
+   // How far beside it the lens should turn, where something is in the way.
+   aside=0
    readonly opened=new Map<string,number>()
    // The slingshot: what it would hit now, how far it is raised and drawn.
    aim?:Mark
@@ -43,6 +48,7 @@ export class Trail{
    private left=true
    private seen=new Set<string>()
    readonly depths:Depths
+   readonly climb:Climb
    constructor(readonly r:Run){
       const {book,floor,journal}=r
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
@@ -58,17 +64,20 @@ export class Trail{
          if(o.kind==='gate'||o.kind==='curtain'){
             const a=o.angle??0
             for(let i=-13;i<=13;i++)floor.add({x:x+Math.cos(a)*i*.21,z:z-Math.sin(a)*i*.21,bottom:y-.6,top:y+5,radius:.16,
-               when:()=>o.kind==='curtain'?r.limit===1:!this.unlocked(o)})
+               when:()=>o.kind==='curtain'?r.limit===o.area+1:!this.unlocked(o)})
          }
          if(o.kind==='gate')floor.shut=(x,n,y)=>!this.unlocked(o)&&Math.abs(x-o.at.x)<5.6&&n>-o.at.z+.25&&n<vestibule.to+2&&y>o.at.y-2.6&&y<o.at.y+6.2
          if(o.hung?.crook){const p=o.hung.from;floor.add({x:p.x,z:p.z,bottom:p.y-.4,top:p.y+4,radius:.2})}
       }
       this.depths=new Depths(r)
+      this.climb=new Climb(r)
       this.gather()
    }
    // Carried, or watching. Nobody may touch him, and his feet are not his own.
-   get busy(){return !!this.ride||!!this.depths.surf||!!this.depths.scene}
-   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25} as Record<string,number>)[o.id]??0}
+   get busy(){return !!this.ride||!!this.depths.surf||!!this.scene}
+   // Something is being shown. The lens is not his at the moment.
+   get scene(){return this.depths.scene??this.climb?.scene}
+   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25,nicheChest:15,loftChest:25} as Record<string,number>)[o.id]??0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:{id:string}){
@@ -77,12 +86,12 @@ export class Trail{
       this.gather()
    }
    // Clouds that have not been called hold nobody.
-   private gather(){for(const s of this.r.book.slabs)s.gone=!!s.needs&&!this.r.journal.flags.has(s.needs)}
+   private gather(){for(const s of this.r.book.slabs)if(s.needs)s.gone=!this.r.journal.flags.has(s.needs)}
    reset(){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true;this.aim=undefined;this.shots.length=0
       this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
-      this.depths.reset()
+      this.depths.reset();this.climb.reset()
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -131,7 +140,7 @@ export class Trail{
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+e.heart).clone(),foe:e})
-      this.depths.marks(list)
+      this.depths.marks(list);this.climb.marks(list)
       return list
    }
    // Nearest to where the player looks wins, and only what is in sight.
@@ -145,7 +154,7 @@ export class Trail{
          if(d>range||d<1.1)continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(turn>(m.id===this.aim?.id?1.16:1.02))continue
-         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)
+         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0)
          if(value>=score)continue
          const hit=floor.rock?.hit(eye,line.multiplyScalar(1/d),d-.5)
          if(hit)continue
@@ -173,8 +182,9 @@ export class Trail{
       s.spent=0
       if(!s.mark){r.cue('pebbleTink',s.p);return}
       const {bell,foe,glass,pod}=s.mark
+      s.mark.hit?.(s.p)
       if(bell&&!this.unlocked(bell))this.ring(bell)
-      if(foe&&foe.hit<0){foe.pop(r);r.kills++;r.cue('pebbleHit',s.p)}
+      if(foe&&foe.hit<0){foe.pop(r);if(foe.hit>=0){r.kills++;r.cue('pebbleHit',s.p)}}
       if(glass)this.depths.turn(glass)
       if(pod!==undefined)this.depths.ripen(pod)
    }
@@ -212,9 +222,15 @@ export class Trail{
       this.unlock(o)
       r.cue('bellRing',o.at,undefined,o.phrase)
       this.guide=o.at
-      const gate=r.book.places.find(g=>g.kind==='gate'&&g.needs?.includes(o.id))
+      const gate=r.book.places.find(g=>(g.kind==='gate'||g.kind==='lid')&&g.needs?.includes(o.id))
       if(gate?.needs){
          const left=gate.needs.filter(id=>!r.journal.flags.has(id)).length
+         if(gate.kind==='lid'){
+            // The climb has a scene of its own for it.
+            r.speak(left?o.text:'Both bells! The Crown Door is turning!',4.6)
+            if(!left)this.climb.reset()
+            return
+         }
          if(!left&&!this.unlocked(gate)){
             this.unlock(gate);r.cue('gate',gate.at)
             r.speak('Both bells! The Orchard Gate is opening. The leaf will take us there.',5.4)
@@ -234,7 +250,7 @@ export class Trail{
          if(!r.journal.flags.has('sawGate')){r.journal.flags.add('sawGate');r.dirty=true}
          this.once(o.id,this.armed?o.text:'Two silver bells hold this gate shut. Both hang out of reach. What could hit them?',5.4)
       }
-      if(o.kind==='curtain'&&r.limit===1&&distance<4.4)this.once(o.id,o.text,5)
+      if(o.kind==='curtain'&&r.limit===o.area+1&&distance<4.4)this.once(o.id,o.text,5)
       if(o.kind==='bell'&&!this.unlocked(o)&&!this.armed&&distance<9)this.once(o.id+'far','A silver bell! Much too far to reach by hand...',3.6)
       if(o.kind!=='breeze'&&o.kind!=='mushroom')return
       if(distance<4&&Math.abs(dy)<1.4&&!o.asks&&!this.busy&&this.ready(o))this.once(o.id,o.text,5)
@@ -287,7 +303,7 @@ export class Trail{
       this.ride=undefined
    }
    stepOrders(dt:number,orders:Orders){
-      const carried=this.depths.step(dt,orders)
+      const below=this.depths.step(dt,orders),carried=this.climb.step(dt,orders)||below
       this.shoot(dt,orders)
       this.sail(dt)
       if(carried)return
@@ -307,7 +323,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,4.8,o.id)
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
-      this.depths.interact(o)
+      this.depths.interact(o);this.climb.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
@@ -324,6 +340,6 @@ export class Trail{
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
-      return this.depths.prompt(o)
+      return this.depths.prompt(o)||this.climb.prompt(o)
    }
 }

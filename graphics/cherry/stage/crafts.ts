@@ -9,6 +9,7 @@ import {piping} from '../../src/cast/form'
 import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {cliff} from '../render/ground'
+import {shy} from '../render/shy'
 import {cap,heart,isleOf} from './isles'
 import {hanging,line,poles,posts,stoneLanterns} from './lamps'
 
@@ -35,7 +36,7 @@ export function lantern(metal:Draft,paper:Draft,p:V,size:number,chain:number,tur
    loft(metal,[[-.92*s,.05*s,.05*s],[-.72*s,.042*s,.042*s],[-.66*s,.02*s,.02*s]],vermilion,{segments:6,steps:1,origin:p})
 }
 export function glowing(u:Fields){
-   return celPaint(u,'float lamp=mix(1.75,.42,day)*(.94+.06*sin(t*2.3+P.x*3.+P.z*2.));add=C*vec3(1.,.72,.38)*lamp;rim=.12;spice=.5;')
+   return celPaint(u,shy+'float lamp=mix(1.75,.42,day)*(.94+.06*sin(t*2.3+P.x*3.+P.z*2.));add=C*vec3(1.,.72,.38)*lamp;rim=.12;spice=.5;')
 }
 
 function lampPost(wood:Carpenter,metal:Draft,paper:Draft,o:{x:number;n:number;y:number;turn:number}){
@@ -70,7 +71,7 @@ export function lanterns(u:Fields,shades?:Shades){
       wood.beam(at(x,(Number.isFinite(g)?g:60.7)-.5,n),at(x+.06,y+.35,n),.13,.13,oak,0,.8)
    }
    piping(metal,Array.from({length:13},(_,i)=>{const f=i/12;return at(mix(line.a[0],line.b[0],f),mix(line.a[2],line.b[2],f)-3.6*f*(1-f),mix(line.a[1],line.b[1],f))}),.022,rope,5,1)
-   root.add(wood.mesh(joinery(u),'Lamp posts'),metal.mesh(celPaint(u,'rim=.16;'),'Lantern metal'),paper.mesh(glowing(u),'Lantern paper'),stone.mesh(cliff(u),'Stone lanterns'))
+   root.add(wood.mesh(joinery(u),'Lamp posts'),metal.mesh(celPaint(u,shy+'rim=.16;'),'Lantern metal'),paper.mesh(glowing(u),'Lantern paper'),stone.mesh(cliff(u),'Stone lanterns'))
    for(const m of root.children)if(m.name==='Lantern metal'||m.name==='Lantern paper')m.userData.noClip=true
    shades?.register(root,STILL)
    return root
@@ -112,21 +113,10 @@ function pavilion(wood:Carpenter,tiles:Draft,trim:Draft,stone:Draft,x:number,n:n
    roof(tiles,trim,g(0,2.78,0),2.35*size,1.95*size,1.5*size,turn)
    loft(wood,[[0,0,0],[0,2.28,1.88],[.1,2.3,1.9],[.1,0,0]],0x6d4636,{segments:4,steps:1,origin:g(0,2.7,0),rotation:q.clone().multiply(new T.Quaternion().setFromAxisAngle(up,Math.PI/4)),deform:p=>{p.x*=size*1.2;p.z*=size*1.2}})
 }
-// Little shingled eaves over the openings in the bark.
-function eave(wood:Carpenter,p:V,out:V,size:number){
-   const side=new V(-out.z,0,out.x),g=(a:number,h:number,o:number)=>p.clone().addScaledVector(side,a*size).addScaledVector(out,o*size).add(new V(0,h*size,0))
-   for(let i=0;i<7;i++){const f=i/6;wood.beam(g(-1.7,.95-f*.62,-.7+f*2.1),g(1.7,.95-f*.62+.03*(i%2),-.7+f*2.1),.09*size,.38*size,i%2?0x7a5a45:0x886650,-.28,1)}
-   for(const s of [-1,1]){
-      wood.beam(g(s*1.3,-1.1,-.3),g(s*1.3,.72,.15),.12*size,.12*size,dark)
-      wood.beam(g(s*1.3,-.5,-.1),g(s*1.32,.42,1.15),.1*size,.1*size,dark)
-   }
-   wood.beam(g(-1.75,.34,1.22),g(1.75,.34,1.22),.11*size,.1*size,dark)
-}
 export function halls(u:Fields,shades?:Shades){
    const root=new T.Group(),wood=new Carpenter(2210),tiles=new Draft(),trim=new Draft(),stone=new Draft()
    root.name='Pavilions'
    pavilion(wood,tiles,trim,stone,-18.6,16.4,.5,1.5);pavilion(wood,tiles,trim,stone,18.4,15.6,-.42,1.5)
-   eave(wood,at(-6.8,71.4,-9.1),new V(-.36,0,.93).normalize(),1.55);eave(wood,at(6.7,72.6,-8.4),new V(.42,0,.9).normalize(),1.55)
    root.add(wood.mesh(joinery(u),'Pavilion timber'),tiles.mesh(celPaint(u,'vec3 stroke=brush(P.xz*.3+P.y*.2);base*=.86+.5*stroke.r;rim=.2;'),'Blue tiles'),
       trim.mesh(celPaint(u,'rim=.2;'),'Ridge tiles'),stone.mesh(cliff(u),'Pavilion plinths'))
    shades?.register(root,STILL)
@@ -166,8 +156,8 @@ export function windmill(u:Fields,shades?:Shades){
 }
 
 // Cloth that the wind reaches. mask.y is how far a point is from its rope.
-function cloth(u:Fields){
-   return celPaint(u,'vec3 stroke=brush(P.xy*.4+P.z*.3);base*=.9+.35*stroke.r;wrap=.3;add=base*.12*day;rim=.2;',{},`
+export function cloth(u:Fields){
+   return celPaint(u,shy+'vec3 stroke=brush(P.xy*.4+P.z*.3);base*=.9+.35*stroke.r;wrap=.3;add=base*.12*day;rim=.2;',{},`
       float fly=A.y,ph=t*(2.1+wind*3.)+P.x*1.7+P.y*1.3+A.z*7.;
       P+=vec3(sin(ph)*.35,.12*sin(ph*1.3),cos(ph*.83)*.5)*fly*(.35+wind*1.2);`)
 }

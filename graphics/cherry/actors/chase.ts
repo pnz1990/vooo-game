@@ -7,17 +7,31 @@ import {leafRoad} from '../game/places'
 import {pose} from '../game/depths'
 import {along,frame} from '../game/winds'
 import type {Run} from '../game/run'
+import {aloft,balconyOf,boards,brackets,brittle,crown,floorY,fungus,gapOf,gapSpot,gullet,hollow,inGap,nest,off,plates,reachOf,scales,seat,turn,vine,wayOf} from '../stage/heartwood'
 import {crawl,limbOf,polar,slide} from '../stage/hollows'
 import {deckOf,inside,landing,lookout,paths,titleView} from '../stage/isles'
 
 // The camera of the first two islands, taught to fly: it follows the petal
-// stream like a kite on a string, turns with the leaf, and looks up when
-// there is a bell to be shot. A touch on either look control hands it back.
+// stream like a kite on a string, turns with the leaf, rises with the breath
+// of the great tree, and looks up when there is a bell to be shot. A touch on
+// either look control hands it back.
 const low=(...knots:[deg:number,r:number,y:number][])=>new Course(knots.map(([a,r,y])=>[...polar(a,r),y] as [number,number,number]),.4)
 // Under the tree: off the end of the ramp to where somebody sleeps, over
 // the beach to the flower, and round by the east to the spring mushroom.
 const hollows=[...['ramp','spoke1','spoke2','spiral'].map(id=>limbOf.get(id)!.road),low([287,13.9,27.95],[296,12.6,27.7],[306,10.4,27.9]),low([318,9.4,27.8],[340,8.8,27.6],[357,8.2,27.5],[20,9.4,27.7],[44,12,28],[66,13.6,28.1],[86,13.4,28.1])]
-const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road]
+// In the trunk: over the floor to the door, from ledge to ledge, out of one
+// window and round on the bark to the other.
+const spot=(p:V):[number,number,number]=>[p.x,-p.z,p.y],up=(...knots:(readonly [deg:number,r:number,y:number]|V)[])=>new Course(knots.map(k=>spot(k instanceof V?k:seat(k[0],k[1],k[2]))),.4)
+const west=balconyOf.get('balconyWest')!,east=balconyOf.get('balconyEast')!,on=(o:typeof west,side:number,out:number)=>inGap(o.gap,side,out,o.y)
+const trunk=[
+   up([10,5,46.7],[346,5.4,46.7],[324,6.9,46.7],[312,8.6,46.8],[312,10.6,46.8]),
+   up([48,6.1,54.7],[70,6.2,54.7],[90,6.1,54.7],...brackets.map(o=>[o[0],o[1],o[2]] as const),[164,6,61.3],[186,6,61.3],[208,6,61.3],...brittle.map(o=>[o[0],o[1],o[2]] as const),[282,5.9,64.9],[290,5,64.95],[scales.near.deg,scales.near.r,scales.y]),
+   up([303,5.2,69.95],[315,5.7,69.95],[323.5,6.6,69.95],on(west,0,8.4),on(west,0,9.8)),
+   up(on(west,.4,9.4),on(west,2.2,9.9),...boards.map(o=>[o.deg,9.9,o.y] as const),off(fungus),...plates.slice(0,3).map(off),off(nest)),vine.road,
+   up(...plates.slice(3).map(off),on(east,-1.9,10.2),on(east,-.3,9.7),on(east,0,8.2),[38.5,5.6,71.15],[24,5.4,71.15]),
+   up([96,6.3,79.4],[130,6.3,79.4],[164,6.3,79.4],[200,6.3,79.4],[238,6.4,79.4]),
+   new Course([[aloft.x-2.95,aloft.n+3,aloft.y],[aloft.x-2.95,aloft.n-.4,aloft.y],[aloft.x-2,aloft.n-3.4,aloft.y],[aloft.x,aloft.n-5.4,aloft.y]],.4)]
+const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk]
 const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
 called.set(limbOf.get('fern')!.road,'fern')
 interface End{at:V;into:Course;from:number;way:number}
@@ -54,6 +68,12 @@ export class Chase implements Boom {
   private defense=0
   private upward=0
   private roll=0
+  // How much of the view across the shaft there is, and which way he goes on.
+  tower=0
+  private onward=1
+  private porch=0
+  private gaze=0
+  private sight=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){this.reset()}
   reset(opening=false){
      const h=this.run.hero
@@ -64,8 +84,8 @@ export class Chase implements Boom {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening&&!still()?0:1
-     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=0
-     this.lastNear=this.clearance=this.sweep=0
+     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=this.tower=this.porch=this.gaze=0
+     this.lastNear=this.clearance=this.sweep=0;this.onward=1
      this.distance=this.radius
      this.render(1/60)
   }
@@ -89,16 +109,16 @@ export class Chase implements Boom {
      this.focus=false
   }
   dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
-  point(target:V){
+  point(target:V,aside=0){
      const {p}=this.run.hero
-     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)+aside-this.heading)
      this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),-.32,.684)
      this.focus=true
      this.rest=this.run.t+.86
   }
   steer(dt:number,forward:number,side:number){
      const {run}=this,h=run.hero
-     if(run.spill||this.mode==='manual'||run.t<this.rest||forward<.55||Math.abs(side)>.24||h.pace<1.||h.guard||run.trail.busy)return
+     if(run.spill||this.mode==='manual'||this.tower>.3||run.t<this.rest||forward<.55||Math.abs(side)>.24||h.pace<1.||h.guard||run.trail.busy)return
      this.focus=false
      const p=h.p,n=-p.z
      this.pitch=damp(this.pitch,inside(p.x,n,p.y)?.17:.255,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
@@ -160,7 +180,8 @@ export class Chase implements Boom {
        if(!still())bank=clamp(-stream.vx*.016,-.09,.09)*near
     }
     // ---------------------------------------- down the root, over the pool
-    const {surf,worm}=trail.depths
+    const {depths:{surf,worm},climb}=trail,shaft=climb.live&&hollow(p.x,n,p.y),borne=shaft&&climb.borne>.12
+    const flue=climb.live&&!climb.scene&&run.journal.flags.has('crownDoor')&&!h.grounded&&p.y>crown.y-10&&p.y<aloft.y+4&&Math.hypot(p.x-aloft.x,n-aloft.n)<gullet(p.y)+.5&&(climb.borne>.12||p.y>crown.y-1)
     if(surf){
        const q=slide.at(Math.min(slide.length,surf.s+3.6),0,this.target),way=surf.fly?.way
        const face=way?Math.atan2(way.x,-way.z):Math.atan2(q.x-p.x,p.z-q.z)
@@ -175,6 +196,59 @@ export class Chase implements Boom {
        if(q.distanceToSquared(p)>1)this.heading+=clamp(wrap(Math.atan2(q.x-p.x,p.z-q.z)-this.heading)*1.5,-.95,.95)*dt*assist
        this.pitch=damp(this.pitch,.24,1.2*assist,dt)
     }
+    // -------------------------------------------------- up with the petals
+    if(borne&&!flue&&!climb.scene){
+       // Round to the side he will want to leave it on, looking up as long as
+       // there is a way to go, and across once there is none.
+       const {at}=run.objective(),x=at.x-p.x,z=at.z-p.z,left=climb.top-p.y
+       if(auto&&assist>0){
+          if(x*x+z*z>5)this.heading+=clamp(wrap(Math.atan2(x,-z)-this.heading)*2.2,-1.5,1.5)*dt*assist
+          this.pitch=damp(this.pitch,mix(.27,-.17,smooth(.8,6.5,left)),2.6*assist,dt)
+       }
+       widen=1.35
+    }
+    // Up the chimney the lens hangs under him, and he flies into the light.
+    // Out over the deck it comes up behind him and looks to the way on.
+    if(flue){
+       const out=p.y>aloft.y+.35,{at}=run.objective(),x=at.x-p.x,z=at.z-p.z,k=smooth(crown.y-10,crown.y-2.4,p.y)
+       if(auto&&assist>0){
+          if(p.y>crown.y+2&&x*x+z*z>2)this.heading+=clamp(wrap(Math.atan2(x,-z)-this.heading)*2.6,-2.4,2.4)*dt*assist
+          this.pitch=damp(this.pitch,out?.17:mix(-.17,-.88,k),4.4*assist,dt)
+       }
+       widen=out?.7:mix(1.35,-1.5,k)
+    }
+    // On a ledge there is a wall at his back whichever way he looks. The lens
+    // stands off on the far side of the wind instead and looks out, as if the
+    // tree were cut open, and the way on runs across the picture.
+    // Out on the bark it is the other way about: half along the tree and half
+    // at it, or the trunk would hide the next step.
+    // It goes there as soon as he makes for the gap in the rail, and not in
+    // the middle of his first leap.
+    const where=climb.here&&!climb.scene?climb.where():'',from=gapOf.get('windowWest')!,exit=gapSpot(from,p.x,n)
+    const leaving=where==='windowWest'&&exit.side>.9&&exit.out>8.5&&run.journal.flags.has('trunkWest'),bark=(leaving||where==='bark')&&p.y>66&&p.y<82
+    // Whatever it was shown, it lets go of.
+    if(leaving&&this.focus){this.focus=false;this.rest=Math.min(this.rest,run.t-.4)}
+    const across=bark||shaft&&!borne&&!climb.scene&&p.y>floorY+3&&reachOf(p.x,n,p.y)>2.2
+    if(across&&auto&&assist>0){
+       const a=wayOf(p.x,n,p.y)*Math.PI/180,pace=h.v.x*Math.cos(a)-h.v.z*Math.sin(a),drop=climb.scales.at
+       if(this.tower<.05)this.onward=bark&&a>Math.PI?-1:1
+       else if(Math.abs(pace)>1.1)this.onward=damp(this.onward,Math.sign(pace),2.4,dt)
+       // Only the leaf has something to look at on the inside.
+       const leaf=where==='panNear'&&climb.scales.f<.12,want=bark?-a+mix(.3,1,smooth(20,35,Math.abs(turn(from.deg,a*180/Math.PI))))*this.onward:leaf?Math.atan2(drop.x-p.x,p.z-drop.z):Math.PI-a-.46*this.onward,d=wrap(want-this.heading)
+       // Whoever comes in through a window looks in, and may go on doing so.
+       if(this.tower>.05||Math.abs(d)<2.1||!where.startsWith('sill')){this.heading+=clamp(d*3.2,-2.1,2.1)*dt*assist;this.tower=damp(this.tower,1,2.6,dt)}
+       this.pitch=damp(this.pitch,leaf?.05:bark?.25:.2,2.2*assist,dt)
+    }else{
+       this.tower=damp(this.tower,0,3.4,dt)
+       // A look up at something ends when he walks on.
+       if(auto&&assist>0&&this.pitch<.14&&h.pace>1&&!ride&&!surf&&!borne&&!climb.scene&&!trail.aim?.bell)this.pitch=damp(this.pitch,.2,1.7*assist,dt)
+    }
+    widen+=(shaft?1.75:.95)*this.tower
+    // On a balcony it stays above the boards: from underneath there would be
+    // nothing but planks to see, and the rail would cut him in two.
+    const deck=where==='windowWest'||where==='windowEast'?gapOf.get(where)!:undefined
+    if(deck)this.sight=mix(this.focus?.11:.28,-.07,smooth(-.1,.75,Math.cos(this.heading-Math.PI+deck.deg*Math.PI/180)))
+    this.porch=damp(this.porch,Number(auto&&!!deck&&reachOf(p.x,n,p.y)>7.4),4.6,dt)
     this.flight=damp(this.flight,stream?smooth(0,.06,stream.f)*smooth(1,.95,stream.f):0,3.6,dt)
     this.roll=damp(this.roll,bank,4.4,dt)
     this.sweep=damp(this.sweep,widen,4.2,dt)
@@ -184,7 +258,7 @@ export class Chase implements Boom {
        this.pitch=damp(this.pitch,.2,1.4*assist,dt)
     }
     // Turn to what the slingshot has found, up in the air.
-    const mark=trail.aim?.bell||trail.aim?.pod!==undefined?trail.aim:undefined
+    const mark=trail.aim?.bell||trail.aim?.high||trail.aim?.pod!==undefined?trail.aim:undefined
     let raise=0,rise=0
     if(mark&&auto){
        rise=Math.atan2(mark.at.y-p.y-1.1,Math.max(3,Math.hypot(mark.at.x-p.x,mark.at.z-p.z)))
@@ -229,7 +303,10 @@ export class Chase implements Boom {
     this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
     const combat=mix(this.pitch+surface,Math.max(this.pitch+surface,vaulted?.5:.72),this.defense)
     const pitchTarget=mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward)
-    this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
+    // On the floor of the trunk it does not sink into the moss either. It
+    // tilts instead.
+    const low=auto&&shaft&&h.grounded&&p.y<floorY+1.2?Math.asin(clamp((p.y+.46-aim.y)/Math.max(2,this.distance),-.5,.2)):-9
+    this.slope=damp(this.slope,Math.max(low,mix(pitchTarget,Math.max(pitchTarget,this.sight),this.porch)),this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing+.364*this.defense
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace)*Number(!ride):0,4,dt)
     let si=Math.sin(yaw),co=Math.cos(yaw)
@@ -271,7 +348,7 @@ export class Chase implements Boom {
     let orbit=0,best=raw
     // Down in the hall there is a wall behind him more often than not. There
     // the lens may come closer before it climbs, or one only sees the floor.
-    const hall=n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
+    const hall=shaft||n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
     if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
        let score=raw
        for(const more of hall?[.138,.279,.47]:[.138,.279,.47,.657]){
@@ -305,7 +382,10 @@ export class Chase implements Boom {
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
     const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:0
     let field=clamp(49+this.jump*1.86+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
-    lens.rotation.set(-pitch,-yaw-this.sidestep,this.roll,'YXZ')
+    // Where the ground keeps the lens from sinking far enough, it tilts.
+    this.gaze=damp(this.gaze,Math.max(this.upward,Number(auto&&this.focus))*clamp(pitch-pitchTarget,0,.36),7,dt)
+    field=Math.min(81,field+8*smooth(.05,.34,this.gaze))
+    lens.rotation.set(this.gaze-pitch,-yaw-this.sidestep,this.roll,'YXZ')
     if(run.spill){
        // From above: Vooo sinks into a cloud, and the cloud sea lies below.
        const drop=run.spill,depth=1.02
@@ -322,7 +402,7 @@ export class Chase implements Boom {
        lens.lookAt(look)
        field=50+12*portrait
     }
-    const scene=trail.depths.scene
+    const {scene}=trail
     if(scene){
        // A look round. The lens leaves his shoulder and comes back to it, or
        // cuts away and back when something has to be seen at once.
