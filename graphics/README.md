@@ -16,7 +16,7 @@ npm run preview
 
 ### Playing the island
 
-Run `npm run island` here for the game or `npm run play` after building. The site publishes the chapter at its own [live address](https://pnz1990.github.io/vooo-game/berry/). View the [island plan and release notes](docs/ISLAND.md). The second chapter, [Strawblaze Volcano](docs/VOLCANO.md), lives in volcano/ and runs with `npm run volcano`. The third, [Cherry Sky](docs/CHERRY_SKY.md), lives in cherry/, runs with `npm run cherry` and opens lantern by lantern.
+Run `npm run island` here for the game or `npm run play` after building. The site publishes the chapter at its own [live address](https://pnz1990.github.io/vooo-game/berry/). View the [island plan and release notes](docs/ISLAND.md). The second chapter, [Strawblaze Volcano](docs/VOLCANO.md), lives in volcano/ and runs with `npm run volcano`. The third, [Cherry Sky](docs/CHERRY_SKY.md), lives in cherry/ and runs with `npm run cherry`.
 
 | Action | Keyboard and mouse | Standard gamepad |
 |---|---|---|

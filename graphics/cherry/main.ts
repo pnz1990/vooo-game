@@ -1,9 +1,10 @@
 import {FrameBudget} from '../berry/game/quality'
+import {neutral} from '../berry/game/player'
 import {Chapter} from './game/chapter'
 import {Ambience} from './game/ambience'
 import {renderScale} from '../berry/game/day'
 import {Journal,logKey,replayKey} from './game/journal'
-import {tick} from './game/run'
+import {tick,type Orders} from './game/run'
 import {cherry,lore,story} from './ui/edition'
 import {songFor} from '../../src/audio/compose/songs'
 import {musicMeter} from '../berry/sound/player'
@@ -35,7 +36,7 @@ const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{
 const ctl=new Controller(lens,send,e=>music.key(e),()=>run.trail.armed)
 let lines:Line[]=[],line=0
 let then:()=>void=()=>{}
-let last=performance.now(),sinceSave=0
+let last=performance.now(),sinceSave=0,answered=0
 const budget=new FrameBudget()
 
 function preferences(){
@@ -53,6 +54,7 @@ function save(){
 }
 function switchTo(screen:Screen){
    if(hud.screen==='music')music.close()
+   if(hud.screen==='complete'){run.showEnd=false;lens.render(.12)}
    ctl.clear()
    ctl.active=screen==='play'
    if(!ctl.active)air.quiet()
@@ -60,7 +62,8 @@ function switchTo(screen:Screen){
    if(screen==='play'){budget.resume();hud.paint(ctl)}
    if(screen==='pause')hud.updateGuide(ctl)
    if(screen==='play')score()
-   audio.duckMusic(screen==='play'?1:screen==='music'?0:.47)
+   if(screen==='complete')audio.music('victory',.48)
+   audio.duckMusic(screen==='play'||screen==='complete'?1:screen==='music'?0:.47)
    if(game.playing)save()
    last=performance.now()
 }
@@ -71,6 +74,7 @@ function speak(seq:Line[],done:()=>void){
 }
 function next(){
    if(line>=lines.length){then();return}
+   if(run.jan.story){run.jan.saying=0;run.jan.sentence=line}
    const who=lines[line].who
    if(who==='pip'){
       audio.pip(76,.16)
@@ -83,12 +87,15 @@ function begin(){
    log.flags.add('awake')
    game.start(log.checkpoint==='home')
    if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
-   run.chapter=3.33
+   run.chapter=log.checkpoint==='court'?0:3.33
    switchTo('play')
 }
-function openMusic(){
+// The gate only opens for all ten notes in a row, with or without help.
+function openMusic(teach=false){
+   answered=0
    switchTo('music')
-   music.open(ctl.device==='pad',log.flags.has('tablet'),false,false)
+   const gate=run.jan.inTune&&!run.jan.song
+   music.open(ctl.device==='pad',log.flags.has('tablet'),teach||gate,gate)
 }
 function send(key:string){
    const screen=hud.screen
@@ -178,7 +185,23 @@ function send(key:string){
       audio.pip(76,.176);audio.pip(84,.225,audio.now+.159)
    }
 }
-const score=()=>audio.music('grove',.64)
+// When the paper opens the island holds its breath. Then the king's own
+// waltz, twice as fast as he remembers it, and after that nothing but the
+// notes that somebody dances. The rest of the tune comes back with the last.
+function score(){
+   const {jan,trail:{court}}=run,{scene}=court
+   const quiet=scene?.id==='arrive'||jan.phase==='settle'||jan.phase==='after'||jan.phase==='arrive'||jan.phase==='before'||court.king.awake&&!log.flags.has('danced')&&court.here
+   const track=jan.battling?(jan.hp===1?'bossPinch':'boss'):scene?.id==='finale'||log.flags.has('home')&&court.here?'restored':quiet?null:'grove'
+   audio.music(track,track==='boss'||track==='bossPinch'?.12:track===null?.9:.64)
+}
+// He dances to what one really hears, so the rules follow the band.
+function count(){
+   const {jan,trail:{court}}=run,ctx=audio.context
+   if(!jan.battling&&court.scene?.id!=='finale'||!ctx||ctx.state!=='running'||hud.mute)return
+   if(musicMeter.tune!==(jan.battling?jan.hp===1?'bossPinch':'boss':'restored'))return
+   const late=ctx.currentTime-musicMeter.origin-(ctx.outputLatency||ctx.baseLatency||0)
+   if(late>=0)court.hear(late/(jan.battling?jan.bar:180/122))
+}
 function sounds(){
    score()
    const p=run.hero.p
@@ -209,8 +232,14 @@ function sounds(){
 }
 function update(dt:number,draw=true){
    ctl.poll()
-   if(hud.screen==='music'){music.update(dt);return}
+   if(hud.screen==='music'){
+      music.update(dt)
+      // The gate has heard all it wants to hear. Nobody should miss the answer.
+      if(run.trail.scene?.id==='unroll'&&(answered+=dt)>1.5)switchTo('play')
+      return
+   }
    if(hud.screen==='play'){
+      count()
       const orders=ctl.read(dt)
       game.move(orders,dt,false)
       ctl.finish(orders)
@@ -218,8 +247,24 @@ function update(dt:number,draw=true){
       sinceSave+=dt
       if(run.dirty||sinceSave>6)save()
       hud.paint(ctl)
+      // Nothing but the picture while there is something to look at.
+      el('journey').classList.toggle('watching',!!run.trail.scene||run.showEnd)
+      if(run.jan.story){
+         const scene=run.jan.story
+         speak(story[scene],()=>{
+            run.jan.proceed()
+            game.pip.reset(run);game.gait.reset(run.hero);lens.render(.32)
+            switchTo('play')
+         })
+      }else if(run.teaching){run.teaching=false;openMusic(true)}
+      if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
    }else if(hud.screen==='title'||hud.screen==='talk'){
       game.clock+=dt
+      if(run.jan.story){run.jan.lines+=dt;run.jan.saying+=dt}
+   }else if(hud.screen==='complete'){
+      // Behind the last page the king goes on dancing.
+      game.move(neutral() as Orders,dt,false)
+      run.sounds.length=0
    }
    else return
    if(draw)game.draw()

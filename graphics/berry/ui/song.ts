@@ -3,7 +3,8 @@ import {letter,noteName,songFor} from '../../../src/audio/compose/songs'
 import {Lesson,praise} from '../../../src/music/melodica/lesson'
 import {button,el,put} from './screen'
 
-export interface Lore {level:number;island:string;gate:string;opened:string;first:string;second:string}
+export interface Lore {level:number;island:string;gate:string;opened:string;first:string;second:string;third?:string;last?:string}
+const count=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve']
 export const berryLore:Lore={level:1,island:'Berry Island',gate:'Royal Garden · Song gate',
    opened:'The gate is open! Put away the melodica to meet Jan.',first:'You did it! The trees remember their song.',
    second:'Beautiful! Now play those three again.'}
@@ -59,7 +60,7 @@ export class SongSheet{
       const strip=el('notation')
       strip.innerHTML=this.tune.notes.map((note,i)=>`<span class="bud" aria-label="${mode==='solo'?'Note '+(i+1):noteName(note.m)}">${mode==='solo'?'·':letter(note.m)}</span>`).join('')
       this.buds=Array.from(strip.querySelectorAll('.bud'))
-      put('tutor',mode==='listen'?this.tune.verse:mode==='solo'?'Play the nine notes from memory. Take your time.':'Play the golden keys, one at a time.')
+      put('tutor',mode==='listen'?this.tune.verse:mode==='solo'?'Play the '+(count[this.tune.notes.length]??'')+' notes from memory. Take your time.':'Play the golden keys, one at a time.')
       this.paint()
    }
    private paint(){
@@ -88,7 +89,7 @@ export class SongSheet{
          el('notation').classList.add('bloom')
       }else if(answer==='wrong'||answer==='restart')put('tutor',praise(answer,task.slips+1))
       else put('tutor',this.mode==='solo'?'Keep going…':task.pos===3?this.lore.second:
-         task.pos===6?'One last phrase…':praise('right',task.pos))
+         task.pos===6?this.lore.third??'One last phrase…':task.pos===9?this.lore.last??'One more…':praise('right',task.pos))
       this.paint()
    }
    update(dt:number){

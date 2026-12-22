@@ -17,7 +17,10 @@ import {Clouds} from './clouds'
 import {Gales} from './gales'
 import type {Heaven} from './heaven'
 import {Marvels} from './marvels'
+import {echoTablet} from '../../berry/render/echoStone'
+import {Revels} from './revels'
 import {Waltz} from './waltz'
+import {songGate} from './welcome'
 import {Wonders} from './wonders'
 import {curtain,leafRaft,orchardGate,silverBell,windwell} from './props'
 import type {Realm} from './realm'
@@ -34,6 +37,7 @@ export class Works{
    readonly wonders:Wonders
    readonly gales:Gales
    readonly waltz:Waltz
+   readonly revels:Revels
    readonly props=new Map<Place,T.Group>()
    readonly leaf:T.Group
    private buckler:T.Mesh
@@ -68,6 +72,8 @@ export class Works{
       this.wonders=new Wonders(g,run,realm)
       this.gales=new Gales(g,run,realm)
       this.waltz=new Waltz(g,run,realm)
+      const court_=book.get('songGate')
+      this.revels=new Revels(g,run,realm,this.bombs,()=>this.props.get(court_))
       this.buckler=shield(u)
       this.fork=slingshot(u)
       this.shade=parasol(u)
@@ -91,6 +97,8 @@ export class Works{
          case 'curtain':return this.run.limit!==o.area+1?undefined:o.id==='curtain3'?buds(u):curtain(u)
          case 'sign':return roadside.woodSign(u,o.mark??0)
          case 'lantern':return roadside.lantern(u)
+         case 'tablet':return echoTablet(u,3)
+         case 'songGate':return songGate(u)
       }
    }
    render(t:number){
@@ -105,7 +113,7 @@ export class Works{
       this.bombs.update(t,eye,seen)
       this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
-      this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt);this.waltz.render(t,dt)
+      this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt);this.waltz.render(t,dt);this.revels.render(t,dt)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
@@ -119,7 +127,7 @@ export class Works{
       this.leaf.rotation.set(.03*Math.sin(t*1.3)+.05*(Math.cos(yaw)*pz+Math.sin(yaw)*px),yaw,.035*Math.sin(t*1.7+1)-.05*(Math.cos(yaw)*px-Math.sin(yaw)*pz),'YXZ')
       for(const [o,prop] of this.props){
          const far=o.kind==='bell'?150:o.kind==='breeze'?120:80
-         prop.visible=o.at.distanceToSquared(eye)<far*far&&o.area<run.limit&&(o.area?seen(o.at):g.sunny||o===this.gate||o.id==='light1')
+         prop.visible=o.at.distanceToSquared(eye)<far*far&&(o.area<run.limit||run.limit>4&&(o.kind==='songGate'||o.kind==='tablet'))&&(o.area?seen(o.at):g.sunny||o===this.gate||o.id==='light1')
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
          if(o.kind==='chest'){
@@ -149,6 +157,7 @@ export class Works{
             const dx=o.at.x-h.p.x,dz=o.at.z-h.p.z,l=Math.max(1,Math.hypot(dx,dz)),still=.035*Math.sin(t*1.25+o.at.x)
             ;(prop.userData.swing as T.Object3D).rotation.set(.62*wave*dz/l+still,0,-.62*wave*dx/l+still*.6)
          }
+         if(o.kind==='tablet')prop.userData.awake.value=j.flags.has('tablet')?1.35+.25*Math.sin(t*2.6):.38+.16*Math.sin(t*1.7)
          if(o.kind==='lantern')prop.userData.lit.value=mix(prop.userData.lit.value,Number(open||j.completed>o.area),.08)
          if(o.kind==='sign'||o.kind==='lantern'){
             // Tuck small posts away when they stand between the lens and Vooo.

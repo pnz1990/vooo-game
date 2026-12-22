@@ -37,9 +37,9 @@ export function echoTablet(u:Fields,level=1){
       const line=.74+.077*i
       piping(trim,[new V(-.556,line,.338),new V(.556,line,.338)],.008,bronze,5,1)
    }
-   const {notes}=songFor(level)!
+   const {notes}=songFor(level)!,phrases=Math.ceil(notes.length/3),step=notes.length>9?.1:.115
    for(const [i,note] of notes.entries()){
-      const x=(i-4)*.115+(Math.floor(i/3)-1)*.046
+      const x=(i-(notes.length-1)/2)*step+(Math.floor(i/3)-(phrases-1)/2)*.046
       const y=.769+.0218*(note.m-64)
       piping(music,[new V(x+.027,y,.362),new V(x+.027,y+.173,.362)],.009,parchment,5,1)
       oval(music,new V(x,y,.36),.041,.031,.021,turquoise,{segments:10,steps:4})
@@ -60,10 +60,10 @@ export function echoTablet(u:Fields,level=1){
    group.add(stone.mesh(paint,'Carved slate'),trim.mesh(celPaint(u),'Inlaid brass'))
    const enamel=celPaint(u,`
       float breath=.5+.5*sin(3.44*t-P.y*2.9);
-      add=base*(.64+breath*.95+.43*awake);
-   `,{awake})
-   enamel.fragmentShader='uniform float awake;\n'+enamel.fragmentShader
-   const jewel=music.mesh(enamel,'Nine notes')
+      add=base*(.64+breath*.95+.43*roused);
+   `,{roused:awake})
+   enamel.fragmentShader='uniform float roused;\n'+enamel.fragmentShader
+   const jewel=music.mesh(enamel,'Notes of the song')
    jewel.userData.noShade=true
    group.add(jewel)
    return group

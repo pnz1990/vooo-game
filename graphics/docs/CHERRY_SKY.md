@@ -76,8 +76,8 @@ look down on it from the boughs and leave it by the high isles.
 
 ## Progress
 
-Sections open one at a time (`released` in `cherry/game/journal.ts`). The road past the last one is closed
-by a curtain of roots and light.
+All six sections are open. While the level was being built they opened one at a time (`released` in
+`cherry/game/journal.ts`), and a curtain of roots and light closed the road past the last one.
 
 - [x] **1. The Blossom Isles.** Lookout, petal stream, seven isles, slingshot, cloud bridge, two gate bells,
   mushroom, leaf ferry, Orchard Gate, first lantern. The orchard floor can be explored by the cliff stairs.
@@ -116,7 +116,19 @@ by a curtain of roots and light.
   somebody practises with a fan. At the top a red gate, the fifth lantern, and over it a paper parasol with the shadow
   of a giant who dances all alone. Off the road: a chest behind the sleeper, another on a cradle of rock under the
   king's chair, two rest lamps, and a wind flower far below that now blows as high as the terraces hang.
-- [ ] 6. The Court
+- [x] **6. The King's Court.** Behind the red gate somebody dances alone. An Echo Tablet has the whole Blossom Waltz
+  carved on it, ten notes, and the gate has ten buds that open one by one while it is played. A red carpet rolls out
+  up to the king's isle, and on the paper of his parasol stands the shadow of a giant with two heads. The paper folds
+  up: two cherries on one stem, and only one of them has the crown. He fights the way he dances, a figure to a bar,
+  and whatever hits the ground hits it on ONE. He whirls across the floor, throws three cherry bombs with gaps to
+  stand in, and leaps: the circle on the floor says where he will land, and the ring that runs out from there wants
+  to be jumped or taken on the shield. As long as he wears the crown one only bounces off. A pebble knocks it down
+  when he stands still, or a bomb bonked back at him, and for the last two phrases he holds on to it with both hands
+  until a leap or a push on the beat has made him dizzy. Then they run after it, the wind plays with it for a while,
+  and whoever jumps on them brings back a phrase of the song. Four phrases, and he knows how it goes. The crown stays
+  on the throne, the wind brings a heart, and the last dance goes over ten blossoms, one to a note, while the sky
+  turns to evening. At the end the lens goes back until the whole tree is in it, with the cranes in a wedge before
+  the sun. Off the road: a last star on the roof of the parasol, for whoever finds the wind beside the floor.
 
 ## How it is put together
 
@@ -149,6 +161,13 @@ by a curtain of roots and light.
   shows them, with `grandstair` (one body of 36 slabs, each on its own way home) and `pavilion` (the king's parasol).
   `actors/crane.ts` is the bird, `roosting` what she does, `escort` the others. `ui/heights.ts` draws the terraces on
   the chart, from the side.
+- `stage/court.ts` is the atlas of the king's isle: floor, ring, carpet, pole and roof, in degrees round the pole.
+  `courtyard` builds what stands on it. `game/court.ts` runs the gate, the carpet, the scenes and the last dance, and
+  `game/pitt.ts` the duel. Its clock is the band: every figure, step and blow is a place in the bar, and the page
+  hands it the time of the music itself, so he stays on the beat when a frame is late. `actors/pitt.ts` is the king,
+  `render/ballfloor` the floor that shows where he will land, `welcome` the gate and the carpet, `revels` the rest.
+- Three trees stand round the floor, and the lens goes through where their crowns are. A crown that comes between the
+  lens and the dancers is brushed out, card by card (`GHOST` in `render/blossom.ts`).
 - Blossom has two paints. Sprays are cut out of cards; the mass they grow on never drops a pixel, so it hides what is
   behind it before anybody has painted that. Inside the crown the cards turn to the lens, their outlines are drawn
   first, and what grows on the far side of its heap is left out: a wall seen along its length used to be fifty
@@ -161,6 +180,10 @@ by a curtain of roots and light.
   leaves the hall skips sun and shadow (`HOLLOWS` with `INDOORS`), and what goes in and out, Vooo for one, is
   switched at the gate. `Realm.look` decides what is drawn at all: the hall, the sky, or both through the
   keyhole of the gate, and a painted card stands in for the world outside when it is far away.
+- The ground one stands on hides most of the world below it. `render/ledge.ts` finds the largest lid that lies wholly
+  inside the turf of an isle, and whatever can only be seen through that is not drawn. What sprawls, the crown and the
+  roots, is drawn cell by cell (`src/render/facets.ts`), because the box round a dome is mostly air. Shadow maps still
+  get everything.
 - `game/trail.ts` runs the slingshot, the bells, the rides, the leaf and the gate. `game/winds.ts` has the
   curves both riders and petals follow, `game/bombs.ts` the Cherry Bombs.
 
@@ -169,7 +192,7 @@ by a curtain of roots and light.
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts
 checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts checks/canopy.spec.ts
 checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts checks/terraces.spec.ts
-checks/heights.spec.ts checks/stair.spec.ts`
+checks/heights.spec.ts checks/stair.spec.ts checks/court.spec.ts`
 
 - A bot with the player's own orders walks the whole road, once alone, once with every enemy awake on three
   hearts, once by way of every secret.
@@ -209,14 +232,25 @@ checks/heights.spec.ts checks/stair.spec.ts`
 - Every dancing stone carries him four times round without losing him, and no stone ever touches another. The bells are
   rung in five wrong orders before the right one, the fan is met bare, behind the shield and with a push. From every
   lamp and with eight half done saves the way goes on.
+- The court has a bot of its own (`checks/dancer.ts`). It plays from the last lantern to the end of the level, wins
+  on three hearts with pebbles or with the shield, and goes on from every half-done save. Whoever just stands there
+  loses exactly three hearts and wakes at the lantern. The gate opens for the whole waltz and for nothing else, a
+  fall does not cost a phrase, and three searchers with 600,000 moves each found no way past the shut gate. Open, the
+  same searchers find the carpet after 61,000 to 173,000 moves.
+- On the page itself, played in real time, the king lands within 7 ms of the downbeat one hears, and still does when
+  the band plays the last phrase faster.
+- What the ground hides was left out and put back in 260 random views all over the level, inside the hall, the trunk
+  and the crown as well, and the pictures compared. Four of them differ, by at most four pixels.
+  `checks/ledge.spec.ts` traces the lines of sight.
+- Every paint is compiled on the plain page before a release. A name that two shaders share only fails there: the
+  Echo Tablet once came without its enamel.
 
-Cost of a moving frame, triangles and draws: lookout 1.72M / 268, meadow 1.44M / 268, gate 1.76M / 338, in the hall
-0.63 to 0.80M / 89 to 156, in the trunk 0.84 to 0.92M / 70 to 111, out on the bark 1.34 to 1.55M / 182 to 240, on the
-deck 1.48M / 258, up in the crown 0.70 to 1.97M / 133 to 314, on the terraces 0.63 to 1.52M / 140 to 270, on the back
-of the crane up to 1.7M. In software (SwiftShader, 640 × 360) a frame takes 644 to 704 ms in the open, 2 to 4 % more
-than before there was a canopy, 277 ms in the trunk and 274 to 977 ms in the crown. The exception is the lookout
-below the nest with 1.2 s: the outer blossom behind the near one is painted twice there. On the terraces it is 276 to
-841 ms, and everywhere else at most 3 % more than before, except where one now looks at them from the nest (9 %). The
-page is ready to play 0.2 s later than with four sections and keeps 295 MB. The world is built once, so nothing that
-is asked for often may cost much: `boleAt` skips the roots where there are none, and the baked light only measures
-walls near walls.
+Cost of a moving frame, triangles and draws: lookout 1.53M / 270, meadow 1.16M / 272, gate 1.53M / 350, in the hall
+0.63 to 0.80M / 89 to 156, in the trunk 0.84 to 0.92M / 70 to 111, on the deck 0.98M / 273, up in the crown 0.65 to
+1.52M / 153 to 335, on the terraces 0.59 to 0.93M / 142 to 238, on the king's court 0.75 to 1.40M / 211 to 344, in
+the duel 0.87M / 265. Since the ground hides what is under it, that is 5 to 49 % fewer triangles than before wherever
+one can see the sky. In software (SwiftShader, 640 × 360) a frame takes 606 to 632 ms on the first terrace instead of
+678 to 818, 535 ms in the duel, 1.0 to 1.5 s where the blossom of the crown fills the picture, and nowhere noticeably
+more than before. The page is ready to play 0.2 s later than with five sections and keeps 308 MB, 11 MB more. The
+world is built once, so nothing that is asked for often may cost much: `boleAt` skips the roots where there are none,
+and the baked light only measures walls near walls.

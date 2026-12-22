@@ -232,7 +232,13 @@ const colour=globals+penumbra+/*glsl*/`
  varying vec2 st;
  varying vec3 P,N,A,C;
  ${trim}
+ #ifdef GHOST
+ uniform float ghost;
+ #endif
  void main(){
+   #ifdef GHOST
+   if(ghost>.004&&texture(randomField,P.xz*.21+P.y*vec2(.19,.27)).g<mix(.22,1.02,ghost))discard;
+   #endif
    vec3 toP=P-cameraPosition;
    float reach=length(toP);
    vec4 s=vec4(1.);
@@ -298,14 +304,15 @@ const colour=globals+penumbra+/*glsl*/`
    c=paintedLight(c,dye(ink)*.8,n,P);
    gl_FragColor=vec4(air(c,P),0.);
  }`
-export function blossoms(u:Fields,grandeur=1,{facing=false,inks=rose}={}){
+// A crown with a `ghost` can be brushed away while it stands in the picture.
+export function blossoms(u:Fields,grandeur=1,{facing=false,inks=rose,ghost}:{facing?:boolean;inks?:Inks;ghost?:{value:number}}={}){
    // Collision tests build the same trees without a canvas or a renderer.
    u.sprig??={value:typeof document==='undefined'?null:sprays()}
-   const uniforms={...u,grandeur:{value:grandeur},inks:{value:inks.map(o=>new V(...o))}},of=(fragmentShader:string,defines:Record<string,number>,more:T.ShaderMaterialParameters={})=>
+   const uniforms={...u,grandeur:{value:grandeur},inks:{value:inks.map(o=>new V(...o))},...ghost?{ghost}:{}},veiled:Record<string,number>=ghost?{GHOST:1}:{},of=(fragmentShader:string,defines:Record<string,number>,more:T.ShaderMaterialParameters={})=>
       new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader,side:T.DoubleSide,defines,...more})
    return {
-      spray:facing?of(colour,{FACING:1},{depthFunc:T.EqualDepth,depthWrite:false}):of(colour,{}),
-      mass:of(colour,{MASS:1}),
+      spray:facing?of(colour,{FACING:1},{depthFunc:T.EqualDepth,depthWrite:false}):of(colour,{...veiled}),
+      mass:of(colour,{MASS:1,...veiled}),
       outline:of(outline,{FACING:1},{colorWrite:false})
    }
 }

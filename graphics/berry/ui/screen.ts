@@ -253,8 +253,8 @@ export class Display{
     music.hidden=!jan.battling
     if(jan.battling&&music.dataset.left!==String(jan.hp)){
        music.dataset.left=String(jan.hp)
-       music.setAttribute('aria-label',`${this.book.guardian}: ${3-jan.hp} of 3 phrases remembered`)
-       music.querySelectorAll('b').forEach((b,i)=>b.classList.toggle('tuned',i<3-jan.hp))
+       music.setAttribute('aria-label',`${this.book.guardian}: ${this.book.phrases.length-jan.hp} of ${this.book.phrases.length} phrases remembered`)
+       music.querySelectorAll('b').forEach((b,i)=>b.classList.toggle('tuned',i<this.book.phrases.length-jan.hp))
     }
     const objective=run.objective()
     put('taskText',objective.hint)

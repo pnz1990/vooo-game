@@ -124,9 +124,9 @@ export class Heaven{
             const was:(()=>void)[]=[]
             for(const o of scene.children)if(!roots.includes(o)){const {visible}=o;was.push(()=>{o.visible=visible});o.visible=false}
             for(const root of roots)root.traverse(o=>{
-               const {visible,frustumCulled}=o,count=o instanceof T.InstancedMesh?o.count:0
-               was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;if(o instanceof T.InstancedMesh)o.count=count})
-               o.visible=true;o.frustumCulled=false
+               const {visible,frustumCulled}=o,{mask}=o.layers,count=o instanceof T.InstancedMesh?o.count:0
+               was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;o.layers.mask=mask;if(o instanceof T.InstancedMesh)o.count=count})
+               o.visible=true;o.frustumCulled=false;o.layers.enable(0)
                if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
             })
             this.descend(below)

@@ -7,6 +7,8 @@ import type {Sfx} from '../../../src/audio/audio'
 import {deckOf,inside,isleAt,landing,mouth,paths,terrace,vestibule} from '../stage/isles'
 import {level} from '../stage/hollows'
 import {aloft,roofed} from '../stage/heartwood'
+import {entry} from '../stage/court'
+import {court as terraceOf} from '../stage/terraces'
 import {Bomb} from './bombs'
 import type {Foe} from './foes'
 import {Beetle} from './beetles'
@@ -23,8 +25,6 @@ export const tick=1/120
 export interface Orders extends Base{shoot?:boolean;look?:number}
 export interface Aim{at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
-// The host of the last terrace joins the cast with the last checkpoint.
-const nobody={battling:false,inside:false,hp:3}
 
 export class Run{
    readonly hero:Player
@@ -35,7 +35,6 @@ export class Run{
    readonly flurries:Flurry[]
    readonly enemies:Foe[]
    readonly trail:Trail
-   readonly jan=nobody
    readonly sounds:Cue[]=[]
    t=0
    dirty=false
@@ -54,6 +53,8 @@ export class Run{
    chapter=0
    checkpointTime=-9
    showEnd=false
+   // The melodica comes out by itself, with the golden keys lit.
+   teaching=false
    down=0
    spill?:Fall
    near?:Place
@@ -83,16 +84,18 @@ export class Run{
          if(item.kind==='star')this.seeds++
       }
       this.trail=new Trail(this)
-      if(limit>1)floor.back=(x,n,top)=>top>100?this.trail.terraces.back(x,n,top):this.trail.depths.worm.back(x,n,top)
+      if(limit>1)floor.back=(x,n,top)=>top>100?Math.max(this.trail.terraces.back(x,n,top),this.trail.court.back(x,n,top)):this.trail.depths.worm.back(x,n,top)
       this.resume()
    }
    get book():Directory{return this.floor.book}
+   // Whoever waits at the end. The page knows him by the name of the first.
+   get jan(){return this.trail.court.king}
    cue(kind:Sfx,at:V,tone?:number,phrase?:number){this.sounds.push({kind,at:at.clone(),tone,phrase})}
    speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
    resume(){
       const {hero,journal,book}=this
       this.trail.reset()
-      this.showEnd=false
+      this.showEnd=this.teaching=false
       this.spill=undefined
       this.near=undefined
       this.wound=-9
@@ -101,7 +104,7 @@ export class Run{
       const o=book.named.get(journal.checkpoint)
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,.6],stepsLight:[1.6,1.1,.47],bellLight:[-1.3,-1.4,-.3],light5:[-1.6,.9,-.5]}
+         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,.6],stepsLight:[1.6,1.1,.47],bellLight:[-1.3,-1.4,-.3],light5:[-1.6,.9,-.5],court:[0,0,Math.atan2(-Math.cos(entry),-Math.sin(entry))]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
@@ -131,7 +134,7 @@ export class Run{
          const at=h.p.clone(),water=this.trail.depths.wet(at)
          at.y=water?level:at.y-.2
          this.spill={at,back:h.safe.clone(),age:0,water,cloud:!water,speed:clamp(-h.v.y/12,.57,1.26)}
-         this.trail.reset()
+         this.trail.reset(true)
          this.reach=this.sayFor=this.chapter=0
          this.near=undefined
          this.cue('splash',at)
@@ -222,8 +225,11 @@ export class Run{
       }
    }
    remember(solo=false){
-      const j=this.journal
+      const j=this.journal,{court}=this.trail
       if(solo&&!j.flags.has('solo')){j.flags.add('solo');this.dirty=true}
+      if(!j.flags.has('tablet'))return
+      if(court.king.inTune&&!court.open)court.unlock()
+      else this.speak('The petals turn round to listen.',2.6)
    }
    mark(o:Place){
       const {journal:j}=this
@@ -305,6 +311,7 @@ export class Run{
          if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
       }
       if(!this.trail.scene)this.threats(dt,input)
+      this.trail.court.after(dt)
       this.pick()
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)
@@ -337,10 +344,13 @@ export class Run{
          return {at:c.at(clamp(s+(back?-ahead:ahead),0,c.length)),hint}
       }
       const deck=(id:string,hint:string,back=false)=>on(deckOf.get(id)!.road,hint,5,back)
-      const {depths,climb,canopy,terraces}=this.trail
-      if(j.completed>=this.limit)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'},{at:this.book.get('light4').at,hint:'The King’s Terraces open soon'},{at:this.book.get('curtain5').at,hint:'The King’s Court opens soon'}][this.limit-1]
+      const {depths,climb,canopy,terraces,court}=this.trail
+      if(j.completed>=this.limit)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'},{at:this.book.get('light4').at,hint:'The King’s Terraces open soon'},{at:this.book.get('songGate').at,hint:'The King’s Court opens soon'}][this.limit-1]
       const flowerward=()=>depths.where()==='floor'||depths.where()==='beach'?{at:this.book.get('breath').at,hint:'Climb into the great flower'}:depths.objective()
-      if(j.completed===4)return depths.here?flowerward():terraces.objective()
+      if(j.completed===5&&court.here)return court.objective()
+      // Everything is done, and he is somewhere below.
+      if(j.completed===5&&has('home')&&j.inventory.has('star3'))return {at:place(terraceOf.x,terraceOf.n,terraceOf.y),hint:'Explore Cherry Sky'}
+      if(j.completed>=4)return depths.here?flowerward():terraces.objective()
       if(j.completed===3){
          // Back in the tree, everything that blows blows upwards.
          if(roofed(p.x,n,p.y))return {at:place(aloft.x,aloft.n,aloft.y),hint:'Let the petals carry you up'}

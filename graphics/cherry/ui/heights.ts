@@ -1,4 +1,5 @@
 import {TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
+import {carpet} from '../stage/court'
 import type {Isle} from '../stage/isles'
 import {trees} from '../stage/sakura'
 import {aloftHere,bells,belfry,court,crane,forecourt,grand,landing,pairs,roost,steps,terraces,tier,walls} from '../stage/terraces'
@@ -10,6 +11,8 @@ const px=(x:number)=>left+4+(x-west)*scale,py=(y:number)=>foot-(y-floor)*scale
 export const heading=[(left+right)/2,top-13] as const
 // The end of the stair, for the badge of this chapter.
 export const ending=[px(forecourt.x)-13,py(forecourt.y)+43] as const
+// The last badge, and its name in the bit of sky beside the court.
+export const summit={badge:[px(court.x)-55,py(court.y)+3],name:[px(court.x)-113,py(court.y)-8]} as const
 type Ink=CanvasRenderingContext2D
 const plum='#4b2a48',paper='#fff3e4'
 export function upThere(x:number,n:number,y:number):[number,number]|undefined{
@@ -59,15 +62,25 @@ export function drawHeights(c:Ink,flags:Set<string>,completed:number){
       rock(c,s)
       if(s===court){
          const x=px(s.x),y=py(s.y);c.strokeStyle='#8f3f36';c.lineWidth=1.6;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-33);c.stroke()
-         for(let i=0;i<6;i++){const a=(i/6-.5)*15,b=((i+1)/6-.5)*15;c.fillStyle=i%2?'#f6dcc4':'#e99aa6';c.beginPath();c.moveTo(x,y-31);c.lineTo(x+a,y-1.5);c.lineTo(x+b,y-1.5);c.closePath();c.fill()}
-         c.strokeStyle='#c4485c';c.lineWidth=2;c.beginPath();c.moveTo(x-7.4,y-2);c.lineTo(x+7.4,y-2);c.stroke();dot(c,x,y-33,1.8,'#e0ab52')
+         // Open for good, once there is dancing under it again.
+         if(has('king')){
+            const wide=29,rim=y-23.5,crest=y-33
+            for(let i=0;i<8;i++){const a=wide*Math.sin((i/8-.5)*Math.PI),b=wide*Math.sin(((i+1)/8-.5)*Math.PI);c.fillStyle=i%2?'#f6dcc4':'#e99aa6';c.beginPath();c.moveTo(x,crest);c.quadraticCurveTo(x+a*.55,crest+2.2,x+a,rim);c.quadraticCurveTo(x+(a+b)/2,rim-1.6,x+b,rim);c.quadraticCurveTo(x+b*.55,crest+2.2,x,crest);c.closePath();c.fill()}
+            c.strokeStyle='#c4485c';c.lineWidth=1.6;c.beginPath();c.moveTo(x-wide,rim);c.quadraticCurveTo(x,rim-1.4,x+wide,rim);c.stroke()
+            for(const f of [-.98,-.6,-.2,.2,.6,.98])dot(c,x+wide*f,rim+3.4,1.5,'#ffcf6a')
+         }else for(let i=0;i<6;i++){const a=(i/6-.5)*15,b=((i+1)/6-.5)*15;c.fillStyle=i%2?'#f6dcc4':'#e99aa6';c.beginPath();c.moveTo(x,y-31);c.lineTo(x+a,y-1.5);c.lineTo(x+b,y-1.5);c.closePath();c.fill()}
+         if(!has('king')){c.strokeStyle='#c4485c';c.lineWidth=2;c.beginPath();c.moveTo(x-7.4,y-2);c.lineTo(x+7.4,y-2);c.stroke()}dot(c,x,y-33.6,1.8,'#e0ab52')
       }
       if(s===belfry){
          const a=px(walls[1].b[0]),b=px(walls[0].a[0]),y=py(s.y);c.fillStyle='#8f3f36';c.fillRect(a-1,y-15,2.2,15);c.fillRect(b-1.4,y-10,2.2,10)
          c.fillStyle='#e6d3bb';c.beginPath();c.moveTo(a,y);c.lineTo(a,y-12);c.lineTo(a+8,y-15);c.lineTo(a+15,y-13);c.lineTo(b-5,y-9);c.lineTo(b,y-8);c.lineTo(b,y);c.closePath();c.fill()
          c.fillStyle='#4f6076';c.beginPath();c.moveTo(a-4,y-15);c.quadraticCurveTo(a+4,y-19,a+7,y-22);c.lineTo(a+14,y-21);c.quadraticCurveTo(a+15,y-17,a+18,y-15.4);c.closePath();c.fill()
       }
-      if(s===forecourt){const x=px(120.2),y=py(s.y);c.strokeStyle='#b8503f';c.lineWidth=2;c.beginPath();c.moveTo(x-6,y);c.lineTo(x-5.4,y-13);c.moveTo(x+6,y);c.lineTo(x+5.4,y-13);c.moveTo(x-8.5,y-10);c.lineTo(x+8.5,y-10);c.stroke();c.strokeStyle='#3c3540';c.lineWidth=2.6;c.beginPath();c.moveTo(x-10,y-15);c.quadraticCurveTo(x,y-12.6,x+10,y-15);c.stroke()}
+      if(s===forecourt){const x=px(120.2),y=py(s.y);
+         // Paper doors with a tune on them, or the carpet that lay behind.
+         if(has('songGate')){for(const [tint,wide] of [['#5b2a35',4.6],['#c4485c',2.8]] as const){c.strokeStyle=tint;c.lineWidth=wide;c.beginPath();for(let i=0;i<=16;i++){const p=carpet.at(carpet.length*i/16);if(i)c.lineTo(px(p.x),py(p.y));else c.moveTo(px(p.x),py(p.y))}c.stroke()}}
+         else{c.fillStyle='#fff3e4';c.fillRect(x-5.6,y-9.4,11.2,9.4);c.strokeStyle='#b8503f';c.lineWidth=.8;for(const q of [-2.8,0,2.8]){c.beginPath();c.moveTo(x+q,y-9);c.lineTo(x+q,y);c.stroke()}}
+         c.strokeStyle='#b8503f';c.lineWidth=2;c.beginPath();c.moveTo(x-6,y);c.lineTo(x-5.4,y-13);c.moveTo(x+6,y);c.lineTo(x+5.4,y-13);c.moveTo(x-8.5,y-10);c.lineTo(x+8.5,y-10);c.stroke();c.strokeStyle='#3c3540';c.lineWidth=2.6;c.beginPath();c.moveTo(x-10,y-15);c.quadraticCurveTo(x,y-12.6,x+10,y-15);c.stroke()}
       for(const o of trees)if(Math.abs(o.y-s.y)<4&&Math.hypot((o.x-s.x)/s.w,(o.n-s.n)/s.d)<1.1&&o.n<=s.n)wood(o)
    }
    // The stones that dance, two by two.

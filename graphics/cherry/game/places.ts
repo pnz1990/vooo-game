@@ -6,11 +6,15 @@ import {cap,deckOf,isleOf,landing,mouth,paths,terrace,tread,vestibule} from '../
 import {brackets,buds,crawl,den,flower,foot,ground,ledge,ledges,lenses,limbOf,polar,shore,slide,spot,stump} from '../stage/hollows'
 import {balconies,balconyOf,boards,brackets as fungi,brittle,crown,fungus,ground as earth,aloft,inGap,nest,off,plates,scales,seat,shelfOf,shelf as floorOf,floorY,vine} from '../stage/heartwood'
 import {barrow,bees,nest as crow,pillars,south,southEast,southWest,east,northEast,standOf,stepAt,timekeeper,windRoad} from '../stage/canopy'
-import {belfry as belfryOf,byCrane,cradle,flight,forecourt,grand,landing as halfway,mount,pairs,roost,spring as bounce,steps,tier,upon} from '../stage/terraces'
+import {about,ball,carpet,entry,roofAt,tablet,throne,windAt} from '../stage/court'
+import {belfry as belfryOf,byCrane,court,cradle,flight,forecourt,grand,landing as halfway,mount,pairs,roost,spring as bounce,steps,threshold,tier,upon} from '../stage/terraces'
 import {along,frame} from './winds'
 
 export type {Good,Item}
 export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'|'drum'|'perch'
+   // The gate that listens, the stone with the tune on it, and spots that are
+   // only there to be pointed at.
+   |'songGate'|'tablet'|'spot'
 export interface Place{
    id:string
    kind:PlaceKind
@@ -72,6 +76,7 @@ export class Directory{
       this.hollowTrunk()
       this.canopy()
       this.terraces()
+      this.theCourt()
    }
    on(id:string,x:number,n:number){return new V(x,cap(isleOf.get(id)!,x,n),-n)}
    // Props are built looking south, towards +z. Give the point their visitor
@@ -381,6 +386,22 @@ export class Directory{
       this.put('sling2','mushroom',upon(cradle,105.4,25.7),'Bouncy! This one throws you back up to the stair.',{target:at(halfway.x,halfway.n+.6,halfway.y),crest:2.2,span:1.7})
       // The last lantern, and the door of the king.
       this.put('light5','lantern',upon(forecourt,123.2,33.2),'The last lantern below the court.')
-      this.put('curtain5','curtain',upon(forecourt,120.2,39.6),'Shh! Somebody is dancing up there, all alone and out of step. The King’s Court opens soon!',{faces:[120.2,30]})
+   }
+   // Through the gate that listens, up the carpet, and onto the floor.
+   theCourt(){
+      this.area=5
+      const roof=(a:number,r:number)=>{const p=about(a,r);return p.setY(roofAt(p.x,-p.z))}
+      this.put('tablet','tablet',new V(tablet.x,tablet.y,-tablet.n),'',{faces:tablet.faces})
+      this.put('songGate','songGate',upon(forecourt,threshold.x,threshold.n),'',{faces:[threshold.x,threshold.n-9]})
+      this.item('gateHeart','heart',upon(forecourt,124.4,30.6))
+      this.row('carpet',carpet,8,2.2,carpet.length-1.4,0)
+      this.put('court','spot',about(entry,6.4,ball.y))
+      const by=about(throne.angle-.17,8.75,throne.y)
+      this.put('chair','sign',new V(by.x,upon(court,by.x,-by.z).y,by.z),'The king’s chair. It would do for a bear, and nobody has ever seen him sit in it.',{mark:3,faces:[court.x,court.n]})
+      // The wind by the floor blows as high as his roof, and there is a view.
+      this.put('courtBud','spot',upon(court,windAt.x,windAt.n))
+      this.put('starRoof','spot',roof(Math.PI,1.7))
+      this.item('star3','star',roof(Math.PI,1.7),.62)
+      for(let i=0;i<10;i++)this.item('roof'+i,'gem',roof(Math.PI+.3+i*TAU/10,6.6))
    }
 }

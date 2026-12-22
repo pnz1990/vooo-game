@@ -4,6 +4,7 @@ import {leafRoad,spray,stepReach,type Place,type Slab} from './places'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
+import {Court} from './court'
 import {Terraces} from './terraces'
 import {Climb} from './climb'
 import {Depths,type Glass} from './depths'
@@ -14,7 +15,9 @@ import type {Run} from './run'
 // alive.
 export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:number
    // Anything else that answers to a pebble, and whether one looks up at it.
-   hit?:(at:V)=>void;high?:boolean}
+   hit?:(at:V)=>void;high?:boolean
+   // It moves, and `at` moves with it. And one finds it whichever way one looks.
+   live?:boolean;wide?:boolean}
 export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
 export const range=20,nock=.13,rate=.42
@@ -53,6 +56,7 @@ export class Trail{
    readonly climb:Climb
    readonly canopy:Canopy
    readonly terraces:Terraces
+   readonly court:Court
    constructor(readonly r:Run){
       const {book,floor,journal}=r
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
@@ -65,7 +69,7 @@ export class Trail{
             floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
             if(this.unlocked(o))r.coins+=this.gold(o)
          }
-         if(o.kind==='gate'||o.kind==='curtain'){
+         if(o.kind==='gate'||o.kind==='curtain'||o.kind==='songGate'){
             const a=o.angle??0
             for(let i=-13;i<=13;i++)floor.add({x:x+Math.cos(a)*i*.21,z:z-Math.sin(a)*i*.21,bottom:y-.6,top:y+5,radius:.16,
                when:()=>o.kind==='curtain'?r.limit===o.area+1:!this.unlocked(o)})
@@ -77,12 +81,13 @@ export class Trail{
       this.climb=new Climb(r)
       this.canopy=new Canopy(r)
       this.terraces=new Terraces(r)
+      this.court=new Court(r)
       this.gather()
    }
    // Carried, or watching. Nobody may touch him, and his feet are not his own.
    get busy(){return !!this.ride||!!this.depths.surf||!!this.terraces.ride||!!this.scene}
    // Something is being shown. The lens is not his at the moment.
-   get scene(){return this.depths.scene??this.climb?.scene??this.canopy?.scene??this.terraces?.scene}
+   get scene(){return this.depths.scene??this.climb?.scene??this.canopy?.scene??this.terraces?.scene??this.court?.scene}
    gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25,nicheChest:15,loftChest:25,westChest:25,barrowChest:25,cloudChest:25,roostChest:25,cradleChest:25} as Record<string,number>)[o.id]??0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
@@ -93,11 +98,12 @@ export class Trail{
    }
    // Clouds that have not been called hold nobody.
    private gather(){for(const s of this.r.book.slabs)if(s.needs)s.gone=!this.r.journal.flags.has(s.needs)}
-   reset(){
+   // Whoever only falls finds the king as he left him.
+   reset(fallen=false){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true;this.aim=undefined;this.shots.length=0
       this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
-      this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset()
+      this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -146,7 +152,7 @@ export class Trail{
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+e.heart).clone(),foe:e})
-      this.depths.marks(list);this.climb.marks(list);this.canopy.marks(list);this.terraces.marks(list)
+      this.depths.marks(list);this.climb.marks(list);this.canopy.marks(list);this.terraces.marks(list);this.court.marks(list)
       return list
    }
    // Nearest to where the player looks wins, and only what is in sight.
@@ -159,7 +165,7 @@ export class Trail{
          const d=line.length()
          if(d>range||d<1.1)continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
-         if(turn>(m.id===this.aim?.id?1.16:1.02))continue
+         if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0)
          if(value>=score)continue
          const hit=floor.rock?.hit(eye,line.multiplyScalar(1/d),d-.5)
@@ -216,6 +222,7 @@ export class Trail{
          s.age+=dt
          if(s.spent>=0){s.spent+=dt;continue}
          if(s.mark?.foe&&s.mark.foe.hit<0)s.to.copy(s.mark.foe.p).y+=s.mark.foe.heart
+         if(s.mark?.live)s.to.copy(s.mark.at)
          const f=clamp(s.age/s.span)
          s.p.lerpVectors(s.from,s.to,f).y+=.055*s.from.distanceTo(s.to)*f*(1-f)
          if(f>=1)this.strike(s)
@@ -257,6 +264,7 @@ export class Trail{
          this.once(o.id,this.armed?o.text:'Two silver bells hold this gate shut. Both hang out of reach. What could hit them?',5.4)
       }
       if(o.kind==='curtain'&&r.limit===o.area+1&&distance<4.4)this.once(o.id,o.text,5)
+      this.court.pass(o,distance,dy)
       if(o.kind==='bell'&&!this.unlocked(o)&&!this.armed&&distance<9)this.once(o.id+'far','A silver bell! Much too far to reach by hand...',3.6)
       if(o.kind!=='breeze'&&o.kind!=='mushroom')return
       if(o.text&&distance<4&&Math.abs(dy)<1.4&&!o.asks&&!this.busy&&this.ready(o))this.once(o.id,o.text,5)
@@ -309,6 +317,7 @@ export class Trail{
       this.ride=undefined
    }
    stepOrders(dt:number,orders:Orders){
+      this.court.step(dt,orders)
       const below=this.depths.step(dt,orders),within=this.climb.step(dt,orders)||below
       this.canopy.step(dt,orders)
       const carried=this.terraces.step(dt,orders)||within
@@ -332,7 +341,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,4.8,o.id)
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
-      this.depths.interact(o);this.climb.interact(o);this.canopy.interact(o);this.terraces.interact(o)
+      this.depths.interact(o);this.climb.interact(o);this.canopy.interact(o);this.terraces.interact(o);this.court.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
@@ -353,6 +362,6 @@ export class Trail{
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
-      return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)||this.terraces.prompt(o)
+      return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)||this.terraces.prompt(o)||this.court.prompt(o)
    }
 }

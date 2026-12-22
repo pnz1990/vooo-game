@@ -29,15 +29,15 @@ function location(run:Tale){
 export const cherry:Edition={
    title:'Cherry Sky',areas,location,
    last:'court',rest:'The dancing floor',again:'Back to the court',
-   guardian:'King Pitt',phrases:['D B G','D B A','C A F'],
+   guardian:'King Pitt',phrases:['D B G','D B A','C A F','G'],
    clear:'Your Cherry Sky lanterns, treasures and progress will be cleared. The other islands are kept.',
-   ending:{stamp:'Cherry Sky · The King’s Terraces',title:'King Pitt remembers',
-      quote:'“It was only a hat. The dance was me.”',hearts:5,
+   ending:{stamp:'Cherry Sky · The King’s Court',title:'King Pitt remembers',
+      quote:'“It was only a hat. The dance was me.”',hearts:4,
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
       ['nookChest','fallChest','denChest','nicheChest','loftChest','westChest','barrowChest','cloudChest','roostChest','cradleChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
-   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
+   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair','songGate','metPitt','king','home'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
    beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
@@ -48,6 +48,11 @@ export const cherry:Edition={
 }
 export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
    opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',
-   second:'One, two, three. And three more!'}
+   second:'One, two, three. And three more!',third:'Now a little lower…',last:'And the last one, long and warm.'}
 const tale=STORY[3]
-export const story={intro:tale.intro,before:tale.before! as Line[],after:tale.after!}
+// Up here he has just caught his crown again when they meet.
+const before:Line[]=[
+   {who:'cherry',name:'The king with two heads',text:'Phew! That wind. It blew my name away, and now it wants my crown as well. Who are YOU?',mood:'angry'},
+   {who:'cherry',name:'The king with two heads',text:'You want it too! Everybody wants it. Well then: may I have this dance?',mood:'angry'},
+   {who:'pip',text:'As long as he wears that crown, nobody can bop him. A pebble will knock it right off!'}]
+export const story={intro:tale.intro,before,after:tale.after!}

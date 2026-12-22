@@ -75,29 +75,43 @@ const heights:Seat[]=[
 ]
 const plant=(high:boolean)=>([id,dx,dn,tall,sort,turn,far]:Seat)=>{
    const s=isleOf.get(id)!,x=s.x+dx,n=s.n+dn
-   return {x,n,y:cap(s,x,n),tall,sort,turn,far:!!far,high,girth:tall*.058}
+   return {x,n,y:cap(s,x,n),tall,sort,turn,far:!!far,high,court:id==='court',girth:tall*.058}
 }
 export const trees=[...seats.map(plant(false)),...heights.map(plant(true))].filter(o=>Number.isFinite(o.y))
 
+// A crown that can be brushed away: where it is, how wide and how high.
+export interface Ghost{ghost:{value:number};at:V;wide:number;high:number}
 export function sakuras(u:Fields,shades?:Shades){
    const root=new T.Group(),timber=bark(u),paint=blossoms(u)
    root.name='Sakuras'
    const kinds=[specimen(501,.19,1.24),specimen(77,.13,1.08),specimen(913,-.16,1.16),specimen(38,.22,1.32),specimen(620,-.12,1.36)]
-   const place=new T.Object3D()
+   const place=new T.Object3D(),ghosts:Ghost[]=[]
+   root.userData.ghosts=ghosts
    for(const [high,r] of [[false,rng(31)],[true,rng(3131)]] as const)kinds.forEach((kind,k)=>{
-      const mine=trees.filter(o=>o.sort===k&&o.high===high)
-      const wood=new T.InstancedMesh(kind.wood,timber,mine.length),flowers=new T.InstancedMesh(kind.flowers,paint.spray,mine.length),mass=new T.InstancedMesh(kind.mass,paint.mass,mine.length)
-      mine.forEach((o,i)=>{
+      const all=trees.filter(o=>o.sort===k&&o.high===high),own=all.filter(o=>o.court),mine=all.filter(o=>!o.court)
+      const three=(paint:{spray:T.Material;mass:T.Material},timber:T.Material,n:number)=>[new T.InstancedMesh(kind.wood,timber,n),new T.InstancedMesh(kind.flowers,paint.spray,n),new T.InstancedMesh(kind.mass,paint.mass,n)] as const
+      const crowd=three(paint,timber,mine.length)
+      // Those round the king's floor step aside for the lens, each by itself.
+      const single=own.map(o=>{
+         const ghost={value:0},m=bark(u,T.DoubleSide,'if(ghost>.004&&texture(randomField,P.xz*.21+P.y*vec2(.19,.27)).g<mix(.22,1.02,ghost))discard;')
+         m.uniforms.ghost=ghost;m.fragmentShader='uniform float ghost;\n'+m.fragmentShader
+         ghosts.push({ghost,at:new V(o.x,o.y+o.tall*.74,-o.n),wide:o.tall*.47,high:o.tall*.25})
+         return three(blossoms(u,1,{ghost}),m,1)
+      })
+      all.forEach(o=>{
+         const set=o.court?single[own.indexOf(o)]:crowd,[wood,flowers,mass]=set,i=o.court?0:mine.indexOf(o)
          place.position.set(o.x,o.y-.05,-o.n);place.rotation.set(0,o.turn,0);place.scale.set(o.tall*r(.94,1.06),o.tall,o.tall*r(.94,1.06));place.updateMatrix()
          const c=new T.Color(r(.35,1),r(0,1),r()<.3?r(.2,.8):0)
          for(const m of [wood,flowers,mass])m.setMatrixAt(i,place.matrix)
          flowers.setColorAt(i,c);mass.setColorAt(i,c)
       })
-      wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
-      flowers.userData.noShade=true
-      if(high)for(const m of [wood,flowers,mass])m.userData.viewDistance=170
-      root.add(wood,mass,flowers)
-      shades?.register(wood,STILL);shades?.register(mass,STILL)
+      for(const [wood,flowers,mass] of mine.length?[crowd,...single]:single){
+         wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
+         flowers.userData.noShade=true
+         if(high)for(const m of [wood,flowers,mass])m.userData.viewDistance=170
+         root.add(wood,mass,flowers)
+         shades?.register(wood,STILL);shades?.register(mass,STILL)
+      }
    })
    return root
 }

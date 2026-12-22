@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Horizon} from './horizon'
+import type {Cover} from './horizon'
 
 type Indices=Uint16Array|Uint32Array
 
@@ -13,7 +13,7 @@ class Selection{
    constructor(count:number){
       this.previous=new Uint8Array(count)
    }
-   geometry(geom:T.BufferGeometry,cells:T.Box3[],runs:Uint32Array,frustum:T.Frustum,clip:number,horizon?:Horizon){
+   geometry(geom:T.BufferGeometry,cells:T.Box3[],runs:Uint32Array,frustum:T.Frustum,clip:number,horizon?:Cover){
       let included=0,changed=false
       for(let i=0;i<cells.length;i++){
          const b=cells[i]
@@ -81,25 +81,31 @@ export class Facets{
       const index=geo.index!.array as Indices
       const p=geo.attributes.position.array
       const key=new Map<number,number>()
-      const runs:number[]=[]
-      const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+      const runs:number[]=[],low:number[]=[],high:number[]=[]
       const scale=1/(3*width)
+      // Every page sorts a million triangles here before it can open, and
+      // most of them lie in the cell of the one before.
+      let last=NaN,j=-1
       for(let i=0;i<index.length;i+=3){
-         a.fromArray(p,3*index[i])
-         b.fromArray(p,3*index[i+1])
-         c.fromArray(p,3*index[i+2])
-         const id=Math.floor((a.x+b.x+c.x)*scale)+
-            2048*Math.floor((a.z+b.z+c.z)*scale)+4194304*Math.floor((a.y+b.y+c.y)*scale)
-         let j=key.get(id)
-         if(j===undefined){
-            j=this.cells.length
-            key.set(id,j)
-            this.cells.push(new T.Box3())
+         const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
+         const ax=p[a],ay=p[a+1],az=p[a+2],bx=p[b],by=p[b+1],bz=p[b+2],cx=p[c],cy=p[c+1],cz=p[c+2]
+         const id=Math.floor((ax+bx+cx)*scale)+
+            2048*Math.floor((az+bz+cz)*scale)+4194304*Math.floor((ay+by+cy)*scale)
+         if(id===last)runs[runs.length-1]=i+3
+         else{
+            last=id
+            const known=key.get(id)
+            if(known===undefined){
+               key.set(id,j=key.size)
+               low.push(Infinity,Infinity,Infinity);high.push(-Infinity,-Infinity,-Infinity)
+            }else j=known
+            runs.push(j,i+3)
          }
-         this.cells[j].expandByPoint(a).expandByPoint(b).expandByPoint(c)
-         if(runs[runs.length-2]===j)runs[runs.length-1]=i+3
-         else runs.push(j,i+3)
+         const k=3*j
+         low[k]=Math.min(low[k],ax,bx,cx);low[k+1]=Math.min(low[k+1],ay,by,cy);low[k+2]=Math.min(low[k+2],az,bz,cz)
+         high[k]=Math.max(high[k],ax,bx,cx);high[k+1]=Math.max(high[k+1],ay,by,cy);high[k+2]=Math.max(high[k+2],az,bz,cz)
       }
+      for(let k=0;k<low.length;k+=3)this.cells.push(new T.Box3(new T.Vector3(low[k],low[k+1],low[k+2]),new T.Vector3(high[k],high[k+1],high[k+2])))
       this.runs=new Uint32Array(runs)
       for(const box of this.cells){
          box.applyMatrix4(this.transform).expandByScalar(margin)
@@ -115,7 +121,7 @@ export class Facets{
       }
       this.mesh.geometry=this.source
    }
-   select(frustum:T.Frustum,main:boolean,clip:number,horizon?:Horizon){
+   select(frustum:T.Frustum,main:boolean,clip:number,horizon?:Cover){
       const m=this.mesh
       if(!m.visible||!m.parent?.visible||!m.matrixWorld.equals(this.transform))return
       if(!frustum.intersectsBox(this.bounds)||horizon?.box(this.bounds)){

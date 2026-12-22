@@ -15,7 +15,13 @@ for(let i=0;i<sectors;i++){
    dz[i]=Math.sin((i+.5)/turn)
 }
 
-export class Horizon{
+// Whatever can tell that a thing is hidden from where the lens is.
+export interface Cover{
+   begin(eye:Vector3):void
+   box(b:Box3,pad?:number):boolean
+   hidden(x:number,z:number,top:number,radius:number):boolean
+}
+export class Horizon implements Cover{
    private minimum=[new Float32Array(stride*stride).fill(Infinity)]
    private upper=new Float32Array(stride*stride).fill(-Infinity)
    private profile=new Float32Array(sectors*(steps+1))

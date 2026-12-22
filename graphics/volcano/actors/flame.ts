@@ -188,7 +188,7 @@ export class Triplets{
       this.heart.position.y=trio.gift.y+.75+.09*Math.sin(t*2.1)
    }
 }
-function heartContainer(u:Fields){
+export function heartContainer(u:Fields){
    const b=new Draft(),shape=(k:number,s:number)=>{
       const a=k*TAU/40
       return new V(s*.021*16*Math.sin(a)**3,s*.021*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)),0)

@@ -8,7 +8,7 @@ import {released} from '../game/journal'
 import {trees} from '../stage/sakura'
 import {amid,drawCutaway,half,low,top} from './cutaway'
 import {drawCrown} from './crownmap'
-import {drawHeights,ending,heading} from './heights'
+import {drawHeights,ending,heading,summit} from './heights'
 import {centre,drawPlan,rim} from './plan'
 
 const scale=3.16
@@ -99,9 +99,10 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    if(inCrown)bell(c,mapX(18.6),mapY(-1.9),flags.has('dinnerBell'))
    for(const [i,a] of areas.entries()){
       // Once there is a window on the hollows, their name is its title.
-      const titled=i===1&&below,tall=i===2&&within,over=i===4&&higher,x=over?ending[0]:mapX(a.mark[0]),y=over?ending[1]:mapY(a.mark[1]),lx=titled?centre[0]+3:tall?amid:over?heading[0]:mapX(a.label[0]),ly=titled?centre[1]-rim-15:tall?top-16:over?heading[1]:mapY(a.label[1]),here=i<released
-      dot(c,x+1,y+2,18,'#4b2a4866');dot(c,x,y,16.5,paper);dot(c,x,y,14,completed>i?'#3e8f86':here?'#c4485c':'#a08fa6')
+      const titled=i===1&&below,tall=i===2&&within,over=i===4&&higher,last=i===5&&higher,x=over?ending[0]:last?summit.badge[0]:mapX(a.mark[0]),y=over?ending[1]:last?summit.badge[1]:mapY(a.mark[1]),lx=titled?centre[0]+3:tall?amid:over?heading[0]:mapX(a.label[0]),ly=titled?centre[1]-rim-15:tall?top-16:over?heading[1]:mapY(a.label[1]),here=i<released
+      dot(c,x+1,y+2,18,'#4b2a4866');dot(c,x,y,16.5,paper);dot(c,x,y,14,completed>i||last&&flags.has('home')?'#3e8f86':here?'#c4485c':'#a08fa6')
       words(c,String(i+1),x,y+7,'bold 20px Georgia, serif','#fff3e4','#0000',0)
+      if(last){words(c,'The King’s',summit.name[0]+1,summit.name[1],'bold 15px Georgia, serif',plum,'#fff3e4d8',4);words(c,'Court',summit.name[0]+1,summit.name[1]+17,'bold 15px Georgia, serif',plum,'#fff3e4d8',4);continue}
       words(c,a.name,lx,ly,here?'bold 23px Georgia, serif':'italic 20px Georgia, serif',here?plum:'#7c6582')
    }
    if(below){

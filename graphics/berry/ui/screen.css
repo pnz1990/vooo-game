@@ -52,6 +52,9 @@ nav{display:flex;gap:.48em}
 #task{top:1px;max-width:48vw;padding:8px 17px 8px 11px}
 #pipline{bottom:6%;padding:.9em 1.49em;width:max-content;max-width:71vw;font-size:clamp(14px,1.34vw,19px);background:#0f2531d9}
 #pipline svg{color:var(--honey);margin-right:3px}
+#journey header,#portable,#keybar,#prompt,#phrases{transition:opacity .35s}
+.watching #portable{opacity:0}
+.watching header,.watching #keybar,.watching #prompt,.watching #phrases{opacity:0;pointer-events:none}
 #chapter{top:20%;text-shadow:0 2px 4px #071a21ad,0 1px 16px #1c292ecc;width:100%}
 #chapter h2{margin:.086em auto .2em;width:max-content;max-width:94vw;color:#fffbed}
 #chapter .stamp{color:#fff7ce}

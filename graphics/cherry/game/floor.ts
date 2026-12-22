@@ -10,7 +10,8 @@ import {limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
 import {highLanterns,poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
-import {grand,grandHalf,settled,standing as terracePosts} from '../stage/terraces'
+import {ball,carpet,carpetHalf,courtPosts,fences as wings,fenceTop,onBall,paling} from '../stage/court'
+import {court,forecourt,grand,grandHalf,settled,standing as terracePosts} from '../stage/terraces'
 import {holds,type Directory} from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
@@ -43,12 +44,15 @@ export class Floor{
             else post(road.at(d,edge*(half+.05)))
          }
       }
-      const fence=(line:readonly (readonly [number,number])[],y:number)=>{for(let i=0;i<line.length-1;i++){
+      const fence=(line:readonly (readonly [number,number])[],y:number,high?:number)=>{for(let i=0;i<line.length-1;i++){
          const [a,b]=[line[i],line[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1])
-         for(let d=0;d<=l;d+=.21)post(new V(a[0]+(b[0]-a[0])*d/l,y,-(a[1]+(b[1]-a[1])*d/l)))
+         for(let d=0;d<=l;d+=.21)post(new V(a[0]+(b[0]-a[0])*d/l,y,-(a[1]+(b[1]-a[1])*d/l)),high?.13:undefined,high)
       }}
       for(const line of rails)fence(line,terrace.y)
       for(const {line,y} of railings)fence(line,y)
+      // A cord round the court, and a red fence on either side of his gate.
+      for(const line of paling)fence(line,court.y)
+      for(const line of wings)fence(line,forecourt.y,fenceTop)
       // The hedge round the deck in the crown is higher than any leap. Whoever
       // has a parasol comes and goes over the top of it.
       for(let i=1;i<hedge.length;i++){
@@ -66,7 +70,7 @@ export class Floor{
       for(const t of trees)if(!t.far)this.add({x:t.x,z:-t.n,radius:t.girth*.86,bottom:t.y-1,top:t.y+t.tall*.5})
       for(const o of [...stoneLanterns,...highLanterns])this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
-      for(const o of terracePosts)this.add({x:o.x,z:-o.n,smallProp:true,radius:o.r,bottom:o.y-.3,top:o.y+o.tall})
+      for(const o of [...terracePosts,...courtPosts])this.add({x:o.x,z:-o.n,smallProp:true,radius:o.r,bottom:o.y-.3,top:o.y+o.tall})
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
          const {x,y,z}=p.at
          this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
@@ -99,6 +103,7 @@ export class Floor{
       if(Math.abs(x-terrace.x)<terrace.w-margin&&Math.abs(n-terrace.n)<terrace.d-margin&&Math.abs(y-terrace.y)<.2)return true
       if(Math.abs(x-vestibule.x)<vestibule.wide-.4&&n>vestibule.from&&n<vestibule.to&&Math.abs(y-vestibule.y)<.2)return true
       if(roofed(x,n,y))return sound(x,n,y,margin)
+      if(y>150&&onBall(x,n)&&Math.abs(y-ball.y)<.2)return onBall(x,n,margin*.6)
       if(heart(x,n,y)||y>60)return standing(x,n,y,margin)||y>78&&steady(x,n,y,margin*.6)||y>100&&settled(x,n,y,margin)
       const s=isleAt(x,n,y)
       return !!s&&Math.abs(y-s.y)<4&&inset(s,x,n)>margin
@@ -120,6 +125,10 @@ export class Floor{
       if(p.y>grand.at(0).y&&this.done('grandStair')){
          grand.near(p.x,-p.z,near)
          if(near.distance<grandHalf*.8&&Math.abs(near.y-p.y)<.3){out.set(near.x,near.y,-near.n);return true}
+      }
+      if(p.y>153&&this.done('songGate')){
+         carpet.near(p.x,-p.z,near)
+         if(near.distance<carpetHalf*.8&&Math.abs(near.y-p.y)<.3){out.set(near.x,near.y,-near.n);return true}
       }
       if(p.y>27&&p.y<38)for(const o of limbs){
          if(o.needs)continue

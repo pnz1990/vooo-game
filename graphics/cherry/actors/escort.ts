@@ -6,6 +6,8 @@ import type {Ride} from '../game/terraces'
 // The others. When the great crane passes over the crown they come up out of
 // the blossom, lead her in a wedge, and turn off before the last climb.
 const flock=[0,1,2,3,4,5,6,7].map(i=>{const s=i%2?1:-1,k=i>>1;return {out:new V(s*(5.2+3.7*k),1.7-.25*k+.3*(i%3),9.4-3.5*k),from:new V(s*(4+3.4*k),-6.5-k,20+4*k),late:.10*i+.12*k,pace:1+.05*(i*3%5)}})
+// One more flies at the point of the wedge when the great crane stays at home.
+flock.push({out:new V(0,1.9,12.6),from:new V(0,-8,24),late:0,pace:1.08})
 const span=[.25,.855] as const,joining=2.1
 export class Escort{
    readonly mesh:T.InstancedMesh
@@ -45,8 +47,9 @@ export class Escort{
       m.name='Escort';m.frustumCulled=false;m.visible=false;m.userData.noShade=m.userData.noClip=true
       m.instanceMatrix.setUsage(T.DynamicDrawUsage)
    }
-   render(t:number,ride?:Ride){
+   render(t:number,ride?:Ride,alone=false){
       const {mesh:m,pose}=this
+      m.count=flock.length-Number(!alone)
       if(!ride){m.visible=false;this.since=this.till=-1;return}
       if(ride.f<span[0]){m.visible=false;this.since=-1;return}
       if(this.since<0||this.since>ride.age){this.since=ride.age;this.till=-1}

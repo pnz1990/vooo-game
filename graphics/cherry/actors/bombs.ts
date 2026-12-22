@@ -10,7 +10,7 @@ import {lit} from '../render/props'
 
 const R=.4
 // A cherry that has had enough. Its face is on the +z side.
-function cherry(u:Fields,fuse:{value:number}){
+export function cherry(u:Fields,fuse:{value:number}){
    const fruit=new T.Group(),b=new Draft(),face=new Draft(),green=new Draft(),spark=new Draft()
    const skin=new T.Color(0xc42a44),deep=new T.Color(0x7d1430),pale=new T.Color(0xf0707a)
    loft(b,[[-.98,0,0],[-.93,.3,.3],[-.7,.7,.7],[-.3,.96,.96],[.12,1,1],[.52,.86,.86],[.78,.58,.58],[.86,.34,.34],[.8,.12,.12],[.76,0,0]],0xffffff,{segments:36,steps:3,
@@ -49,6 +49,7 @@ export class Bombs{
    private smoke:T.InstancedMesh
    private pose=new T.Object3D()
    private seeds:V[]=[]
+   private size=new V()
    constructor(u:Fields,readonly actors:readonly Bomb[]){
       this.root.name='Cherry Bombs'
       const foot=boot(u)
@@ -66,9 +67,9 @@ export class Bombs{
       const drop=new Draft(),ball=new Draft()
       petal(drop,new V(0,-1,0),new V(0,1,0),new V(.55,0,0),0xffffff,new V(0,0,.3))
       oval(ball,new V(),1,.86,1,0xffffff,{segments:14,steps:8})
-      this.rings=new T.InstancedMesh(flat.geometry(),celPaint(u,'add=C*.9;diffuseOnly=1.;'),6)
+      this.rings=new T.InstancedMesh(flat.geometry(),celPaint(u,'base*=vec3(1.,.80,.74);add=C*vec3(.34,.24,.20);diffuseOnly=1.;'),6)
       this.bits=new T.InstancedMesh(drop.geometry(),celPaint(u,'add=base*.35;rim=.1;',{},'C*=instanceColor;'),150)
-      this.smoke=new T.InstancedMesh(ball.geometry(),celPaint(u,'float over=smoothstep(-.8,.7,n.y);base*=mix(dye(vec3(.72,.44,.52)),dye(vec3(1.,.86,.80)),over);wrap=.5;rim=.26;add=base*.16*day;'),54)
+      this.smoke=new T.InstancedMesh(ball.geometry(),celPaint(u,'float over=smoothstep(-.8,.7,n.y);base*=mix(dye(vec3(.66,.42,.50)),dye(vec3(.925,.765,.735)),over)*(.9+.2*brush(P.xz*.4+P.y*.3).r);wrap=.5;rim=.16;add=base*.05*day;'),54)
       for(let i=0;i<25;i++){const a=i*2.39996,e=r(.15,1.2);this.seeds.push(new V(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)).multiplyScalar(r(.7,1.25)))}
       const tints=[0xc42a44,0xffb7bd,0xffe3dc,0xf0707a,0x9db252]
       for(let i=0;i<150;i++)this.bits.setColorAt(i,new T.Color(tints[i%5]))
@@ -80,12 +81,12 @@ export class Bombs{
       this.pose.updateMatrix();m.setMatrixAt(m.count++,this.pose.matrix)
    }
    update(t:number,eye:V,seen:(at:V)=>boolean){
-      const {pose}=this,size=new V()
+      const {pose}=this
       for(const m of [this.rings,this.bits,this.smoke])m.count=0
       this.actors.forEach((e,i)=>{
          const b=this.bodies[i],age=e.hit,gone=age>=0,near=eye.distanceToSquared(e.p)<64*64&&seen(e.p)
          b.root.visible=near&&(!gone||!e.boom&&age<.42)
-         if(near&&gone&&e.boom&&age<1.1)this.burst(e,age,size)
+         if(near&&gone&&e.boom&&age<1.1)this.burst(e.p,age)
          if(!b.root.visible)return
          const angry=e.mood==='spot'||e.mood==='hop'||e.mood==='rest',flat=gone?smooth(0,.09,age):0,doze=e.mood==='doze'
          b.root.position.copy(e.p)
@@ -103,15 +104,25 @@ export class Bombs{
       for(const m of [this.rings,this.bits,this.smoke])m.instanceMatrix.needsUpdate=true
       pose.scale.setScalar(1)
    }
-   private burst(e:Bomb,age:number,size:V){
-      const {pose}=this,{x,y,z}=e.p
-      if(age<.42){pose.position.set(x,y+.06,z);pose.rotation.set(0,0,0);const w=blast*smooth(-.1,.34,age);this.stamp(this.rings,size.set(w,1,w))}
+   // One frame of a burst that is `age` seconds old. Call it after `update`.
+   // A `heavy` one only sends dust along the floor, and hides nobody.
+   burst(at:V,age:number,wide=blast,heavy=false,size=this.size){
+      const {pose}=this,{x,y,z}=at
+      if(age<.42){pose.position.set(x,y+.06,z);pose.rotation.set(0,0,0);const w=wide*smooth(-.1,.34,age);this.stamp(this.rings,size.set(w,1,w))}
       this.seeds.forEach((s,i)=>{
          const v=6.2*s.y+1.5,far=1.9*(1-Math.exp(-age*4.2))
          pose.position.set(x+s.x*far,Math.max(y+.04,y+.45+v*age-9.5*age*age),z+s.z*far)
          pose.rotation.set(age*9+i,age*7+i*2,i)
          this.stamp(this.bits,(.055+.05*(i%3))*smooth(1.1,.6,age))
       })
+      if(heavy){
+         for(let i=0;i<14;i++){
+            const a=i*TAU/14+.3*Math.sin(i*5),f=clamp(age/.8),out=mix(.9,wide*1.35,1-(1-f)**2.4)+.12*(i%3),r=mix(.10,.27+.06*(i%2),smooth(0,.3,f))*(1-smooth(.4,1,f))
+            pose.position.set(x+Math.sin(a)*out,y+.10+.12*f,z+Math.cos(a)*out);pose.rotation.set(0,i,0)
+            if(r>.01)this.stamp(this.smoke,size.set(r*1.25,r*.72,r*1.25))
+         }
+         return
+      }
       for(let i=0;i<9;i++){
          const s=this.seeds[i*2],f=clamp(age/.75),r=mix(.16,.56,smooth(0,.35,f))*(1-smooth(.45,1,f))
          pose.position.set(x+s.x*(.35+.7*f),y+.45+Math.abs(s.y)*.55+f*.7,z+s.z*(.35+.7*f));pose.rotation.set(0,i,0)

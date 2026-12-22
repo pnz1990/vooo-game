@@ -1,6 +1,7 @@
 import type {Lamp} from '../render/petal'
 import {cap,isleOf} from './isles'
 import {knot,poles as crooks,stepAt} from './canopy'
+import {brinkLights,tablet} from './court'
 import {court,lanternPoles} from './terraces'
 
 // Every lantern that hangs, stands or glows. The same list builds the
@@ -38,6 +39,8 @@ export const lamps:Lamp[]=[
    ...lanternPoles.map(o=>({x:o.x+Math.sin(o.turn)*.72,n:o.n-Math.cos(o.turn)*.72,y:o.y+2,reach:8,power:8,ink:[1,.6,.26] as [number,number,number]})),
    // The king's parasol is a lamp as well, as big as a house.
    {x:court.x,n:court.n,y:court.y+3.4,reach:17,power:22,ink:[1,.56,.4]},
+   ...brinkLights.map(o=>({x:o.x-Math.cos(o.angle)*.6,n:o.n-Math.sin(o.angle)*.6,y:o.y+1.7,reach:7,power:6.5,ink:[1,.6,.26] as [number,number,number]})),
+   {x:tablet.x+.4,n:tablet.n-.3,y:tablet.y+1.7,reach:5,power:3,ink:[.5,1,.8]},
    // The buds in the passage.
    {x:4.9,n:-28.2,y:39.3,reach:7,power:8,ink:[1,.55,.4]}
 ]

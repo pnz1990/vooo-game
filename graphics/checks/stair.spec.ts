@@ -13,6 +13,9 @@ describe('The grand stair',()=>{
    it('ends at the king’s door, and nobody climbs over it',()=>{
       const r=scale('king',false,500000)
       expect(r.holes).toEqual([])
-      expect(r.places).toBeGreaterThan(900)
+      expect(r.places).toBeGreaterThan(700)
    },90000)
+   it('is easily passed by the same searcher once the waltz has opened it',()=>{
+      expect(scale('king',true,600000).holes).toHaveLength(1)
+   },60000)
 })

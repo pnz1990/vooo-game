@@ -2,8 +2,11 @@ import {islandLook} from '../../berry/game/day'
 import {Gait} from '../../berry/actors/gait'
 import {Echo} from '../../berry/actors/echo'
 import {Discovery,showTime} from '../../berry/actors/discovery'
+import {conversation} from '../../berry/actors/conversation'
 import type {Orders} from '../../berry/game/player'
-import type {V} from '../../src/math'
+import {smooth,type V} from '../../src/math'
+import {centre} from './pitt'
+import {about,entry} from '../stage/court'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {parasol} from '../actors/parasol'
@@ -56,7 +59,8 @@ export class Chapter{
       g.scene.add(this.boughs.root)
       g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall],[this.realm.trunk])
       g.direct=t=>{
-         g.focus.copy(run.hero.p).y+=.423
+         g.focus.copy(run.showEnd?centre:run.jan.story?run.jan.p:run.hero.p).y+=.423
+         g.room.hero.node.visible=g.room.spirit.node.visible=!run.showEnd
          g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
          g.room.hero.case.visible=true
          this.garden.render(t)
@@ -142,7 +146,7 @@ export class Chapter{
          this.clock+=tick
          this.pose(tick)
          this.pip.follow(run,this.lens.angle,this.clock,tick)
-         if(run.trail.prize)break
+         if(run.jan.story||run.trail.prize)break
       }
       if(steps>0){
          this.g.state.hour=hourAt(run.journal.clock)
@@ -167,6 +171,15 @@ export class Chapter{
          camera.fov=view.fov
          camera.updateProjectionMatrix();camera.updateMatrixWorld()
       }
+      if(run.showEnd){
+         // What stays on the page: the floor, the two of them on it, and the
+         // tree they all danced under.
+         const portrait=a<=1,ease=still()?1:smooth(.17,1.93,run.t-run.checkpointTime),reach=portrait?15.5:Math.max(12.4,17/a),eye=about(portrait?.2:entry+.34,reach,centre.y+3.1-.5*ease)
+         camera.position.copy(eye);camera.lookAt(centre.x,centre.y+2.2,centre.z);camera.fov=portrait?60:49
+         camera.setViewOffset(a,1,portrait?0:-.232*a*ease,portrait?.226*ease:0,a,1)
+         camera.updateMatrixWorld()
+      }else if(camera.view?.enabled)camera.clearViewOffset()
+      if(run.jan.story)conversation(camera,this.g.room.hero,this.g.room.spirit,run,this.clock,still())
       if(run.trail.prize){
          if(run.trail.prize.id==='parasol')this.shade.userData.show(run.trail.revealAge)
          this.discovery.render(this.clock)

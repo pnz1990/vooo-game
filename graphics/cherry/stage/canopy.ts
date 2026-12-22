@@ -94,7 +94,9 @@ export const pillars:Pillar[]=[
    well('first',-2.9,-1.9,102),well('lamp',5,3.6,84),well('mill',1.6,-8.6,86),well('west1',1.5,-4.2,90),well('west2',-1,-4.4,96),well('east1',-4.4,-2.6,84),well('east2',-4,-4,92),
    // Once the light burns on top of the world, the one below the terraces
    // blows as high as they hang.
-   {...well('east2',-4,-4,132),id:'skyWell',needs:'light4'}
+   {...well('east2',-4,-4,132),id:'skyWell',needs:'light4'},
+   // And one beside the dancing floor, as high as the king's own roof.
+   {...well('court',-11.1,-1.2,174.5),r:1.9,needs:'king'}
 ]
 // The wind road, out of the window and round the shoulder of the crown.
 const w=standOf.get('window')!,k=standOf.get('dock')!

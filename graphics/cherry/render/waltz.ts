@@ -11,14 +11,15 @@ import {Crane} from '../actors/crane'
 import {Escort} from '../actors/escort'
 import {FanSparrow,Gusts} from '../actors/fansparrow'
 import {Roosting} from '../actors/roosting'
+import type {Scene} from '../game/depths'
 import type {Run} from '../game/run'
+import type {Ride} from '../game/terraces'
 import {chimeFrame} from '../stage/ballroom'
 import {pillar} from '../stage/crag'
 import {bar,beat,bells,byCrane,chime,court,crane,craneY,pairs,resting,step,stone,way} from '../stage/terraces'
 import {Puffs} from './gales'
 import {grandStair} from './grandstair'
 import type {Heaven} from './heaven'
-import {kingsParasol} from './pavilion'
 import {gilt,lit,silverBell} from './props'
 import type {Realm} from './realm'
 import {shy} from './shy'
@@ -137,7 +138,6 @@ export class Waltz{
    private peal:T.Group[]
    private grand:T.Group
    private warm=.3
-   private parasol:T.Group
    private sparrows:FanSparrow[]
    private gusts:Gusts
    private puffs:Puffs
@@ -167,7 +167,7 @@ export class Waltz{
       this.pipes=pipes(u,this.heats)
       still.add(...this.peal,this.pipes)
       // -- the stair, and who practises on it
-      this.grand=grandStair(u);this.parasol=kingsParasol(u);still.add(this.grand,this.parasol)
+      this.grand=grandStair(u);still.add(this.grand)
       this.sparrows=run.flurries.map(f=>new FanSparrow(u,f));this.moods=run.flurries.map(f=>f.mood)
       live.add(...this.sparrows.map(o=>o.root))
       this.gusts=new Gusts(u);this.puffs=new Puffs(u);this.escort=new Escort(u)
@@ -175,13 +175,22 @@ export class Waltz{
       realm.open.add(root)
       shades.register(still,STILL);shades.register(live,2)
    }
+   // The cranes come by once more, when the whole level comes into view.
+   private flight:Ride={age:0,f:.5,x:0,y:0,vx:0,vy:0,at:new V(),yaw:-.41,pitch:-.05,roll:.06,beat:0,power:0}
+   private homage(s?:Scene){
+      const o=this.flight,k=(s?.age??0)-14.5
+      if(s?.id!=='finale'||k<-4)return
+      o.age=k+4
+      o.at.set(145.4-3.9*k,130.4-.25*k,5.8+8.9*k)
+      return o
+   }
    render(t:number,dt:number){
       const {run,g,realm}=this,rules=run.trail.terraces,eye=g.camera.position,{hero}=run
       this.root.visible=run.limit>4&&realm.open.visible
       if(!this.root.visible)return
       this.crane.root.visible=!rules.home||eye.distanceTo(roostAt)<240
       if(this.crane.root.visible)this.roosting.render(t,dt,hero.p)
-      this.escort.render(t,rules.ride)
+      this.escort.render(t,rules.ride??this.homage(run.trail.court.scene),!rules.ride)
       this.shade.visible=rules.home;this.shade.children[1].visible=!rules.awake
       // On ONE the stones shine, and a little on two and three.
       const near=eye.distanceTo(stones)<120
@@ -214,12 +223,6 @@ export class Waltz{
       this.grand.visible=eye.distanceTo(kings)<150
       this.warm=damp(this.warm,rules.row===3?.55+.14*Math.sin(t*1.7):.30+.45*rules.row/3,2,dt)
       this.grand.userData.call(rules.called,rules.row,sour>=0&&sour<1.2?Math.exp(-sour*3):0,this.warm,dt)
-      // Up on his rock the king practises, a little too fast, and all alone.
-      this.parasol.visible=this.grand.visible
-      if(this.parasol.visible){
-         const q=run.t*1.17,b=q/beat%3,hop=Math.max(0,Math.sin((b%1)*Math.PI))*(b<1?.42:.16)
-         ;(this.parasol.userData.dance.value as T.Vector4).set(.62*Math.sin(q*.41)+.30*Math.sin(q*.93),hop,.20*Math.sin(q/beat*Math.PI/3),1)
-      }
       this.sparrows.forEach((o,i)=>{
          o.render(t,dt,eye)
          const {foe}=o

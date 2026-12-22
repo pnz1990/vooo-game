@@ -284,7 +284,7 @@ export class Terraces{
       const {r}=this,{p}=r.hero,here=this.where(),n=-p.z
       const place=(id:string,hint:string)=>({at:r.book.get(id).at,hint})
       if(here==='flight')return {at:alight,hint:this.has('flown')?'Hold on, or [interact] to be there':'Lean, and look around'}
-      if(here==='forecourt'||here==='stair'&&this.row===3)return here==='stair'?{at:grand.at(Math.min(grand.length,grand.near(p.x,n).station+4)),hint:'Up the grand stair'}:place('light5','Light the last lantern')
+      if(here==='forecourt'||here==='stair'&&this.row===3)return here==='stair'?{at:grand.at(Math.min(grand.length,grand.near(p.x,n).station+4)),hint:'Up the grand stair'}:this.r.journal.completed>4?r.trail.court.objective():place('light5','Light the last lantern')
       if(p.y>belfry.y-1.4&&p.y<belfry.y+20&&(here==='belfry'||here==='tier'||here==='stair'||Math.hypot(p.x-belfry.x,n-belfry.n)<16)){
          if(this.row===3)return {at:grand.at(Math.max(1,Math.min(grand.length,grand.near(p.x,n).station+3))),hint:'Up the grand stair'}
          if(this.row===2&&here!=='tier')return {at:at(spring.x,spring.n,spring.y),hint:'The lowest bell hangs behind the wall'}

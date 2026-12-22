@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Facets} from './facets'
-import type {Horizon} from './horizon'
+import type {Cover} from './horizon'
 
 // Keep immutable placement information and fill a compact visible prefix per
 // pass. The low-detail shoots are only used where individual leaves are tiny.
@@ -45,7 +45,7 @@ class Stand {
        mesh.parent!.add(low)
      }
   }
-  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,horizon?:Horizon){
+  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,horizon?:Cover){
      const {mesh,low,tint,source,bounds,count}=this
      if(!mesh.parent?.visible)return
      mesh.count=0
@@ -94,7 +94,7 @@ function upload(mesh:T.InstancedMesh){
 }
 
 export class Visibility {
-  horizon?:Horizon
+  horizon?:Cover
   groups:Stand[]=[]
   private sections:Facets[]=[]
   private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;range:number;from:number}[]=[]
@@ -131,6 +131,8 @@ export class Visibility {
         })
      }
   }
+  // One mesh, in cells as wide as its owner sees fit.
+  cut(mesh:T.Mesh,width:number,margin:number){this.sections.push(new Facets(mesh,width,margin))}
   select(camera:T.Camera,clip=0){
     camera.updateMatrixWorld()
     this.frustum.setFromProjectionMatrix(this.transform.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))

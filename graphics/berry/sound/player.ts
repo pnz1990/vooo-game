@@ -8,7 +8,9 @@ let failed=false
 let serial=0
 let current:OrchestraTrack|undefined
 const ahead=12
-export const musicMeter={blocks:0,gaps:0,seconds:0,shortest:Infinity}
+// `origin` is when the first sample of the piece that plays now was heard,
+// or would have been, had there been no gap. Whoever dances counts from it.
+export const musicMeter={blocks:0,gaps:0,seconds:0,shortest:Infinity,tune:'',origin:Infinity}
 type Answer={id:number;type:'chunk'|'end'|'error';l:Float32Array;r:Float32Array}
 
 export function orchestraAvailable(){
@@ -32,12 +34,14 @@ export class OrchestraTrack{
    private first=0
    private pending=0
    private ended=false
+   private played=0
    disposeAt=Infinity
    constructor(private ctx:BaseAudioContext,dest:AudioNode,ref:ScoreRef){
       this.out=ctx.createGain()
       this.out.gain.value=0
       this.out.connect(dest)
       current=this
+      musicMeter.tune=ref.kind+(ref.kind==='boss'&&ref.pinch?'Pinch':'');musicMeter.origin=Infinity
       worker!.postMessage({type:'start',id:this.id,ref,sr:ctx.sampleRate})
    }
    start(t:number,seconds:number){
@@ -77,11 +81,12 @@ export class OrchestraTrack{
          gain.cancelScheduledValues(now)
          gain.setValueAtTime(0,this.until)
          gain.linearRampToValueAtTime(.9,this.until+this.fade)
+         if(this===current)musicMeter.origin=this.until-this.played
       }else musicMeter.shortest=Math.min(musicMeter.shortest,this.until-now)
       // A lead-in belongs to the first block only. Every subsequent
       // sample starts at the precise end of the preceding buffer.
       src.start(this.until)
-      this.until+=buf.duration
+      this.until+=buf.duration;this.played+=buf.duration
       this.sources.add(src)
       src.onended=()=>{src.disconnect();this.sources.delete(src)}
       musicMeter.blocks++
