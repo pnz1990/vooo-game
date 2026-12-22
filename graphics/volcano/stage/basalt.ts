@@ -4,7 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {fracture} from '../../src/art/rock'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
-import {beyond,covered,hollows,lava,relief,roomAt,skin,type Hollow} from './mountain'
+import {beyond,covered,hall,hollows,lava,relief,roomAt,skin,type Hollow} from './mountain'
 import {H,W,cell,plot,survey} from './survey'
 
 type Dice=ReturnType<typeof rng>
@@ -201,6 +201,12 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean)
          else if(under)top=Math.min(top,h!.ceiling(x,n)+.7)
          if(top-foot<.3||!over&&lava(ax,an)>rest+.05)continue
          const ink=tone(x,n,rest,lava(x-ux,n-un)>foot-1.2)
+         // The central pillar wears a fitted copper jacket. Keep the
+         // deterministic fracture sequence without piercing the shutters.
+         if(!over&&Math.hypot(ax-hall.x,an-hall.n)<5.54){
+            shaft(new Draft(),new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1)
+            continue
+         }
          into.put(x,n,foot,b=>shaft(b,new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1))
       }
    }

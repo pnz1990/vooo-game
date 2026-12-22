@@ -16,6 +16,8 @@ export class Journal extends Page{
       // Earlier saves started at the foot. Keep both directions of the
       // ferry open for everyone who has already entered the mountain.
       if(this.completed>0)this.flags.add('sunBell').add('duskBell').add('lowDrum')
+      if(this.completed>=2||this.flags.has('bellows'))this.flags.add('key1').add('key2').add('key3')
+      if(['seal1','seal2','seal3'].every(id=>this.flags.has(id)))this.flags.add('crucible')
    }
    static override read(replay=false){
       return new Journal(stored(slot('volcano',replay)),replay,carried('volcano',replay))

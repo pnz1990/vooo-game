@@ -206,7 +206,7 @@ function gallery(x:number,n:number){
    return mix(hall.level-1.6,y,smooth(hall.pool-.2,hall.pool+.5,r+.18*Math.sin(t*.21)+.12*Math.sin(t*.53)))
 }
 const porch:Room={a:[3,42.9],b:[3,48.6],r:2.55,y:[9.88,10],top:4.6}
-export const halls:Hollow={
+const galleryHall:Hollow={
    name:'The Magma Halls',box:[-15,21,39,80],
    depth(x,n){return Math.min(Math.hypot(x-hall.x,n-hall.n)-hall.r+.5*(noise(x*.4,n*.4)-.5),reach(porch,x,n).d+.2*(noise(x*.7,n*.7)-.5))},
    floor(x,n){
@@ -225,6 +225,42 @@ export const halls:Hollow={
       return mix(dome,tunnel,smooth(hall.r-.5,hall.r+.5,r))
    },
    open:(x,n)=>Math.hypot(x-hall.x,n-hall.n)<hall.flue
+}
+
+// The key chamber shares a mouth with the middle gallery. A tongue of
+// solid rock reaches into the bowl so a missed jump never resets a lap.
+export const organ={x:24,n:70.8,r:7.32,level:13.15}
+const threshold:Room={a:[15.1,64.6],b:[19.3,64.6],r:1.98,y:[15,15],top:5.7}
+const tongue:Room={a:threshold.b,b:[22.7,66.4],r:1.82,y:[15,15],top:6.6}
+const keys=new Warren('The brass lung',[
+   threshold,tongue,{a:[24,70.8],b:[24,70.8],r:organ.r,y:[15,15],top:12.4}
+],(x,n,y)=>{
+   const d=Math.hypot(x-organ.x,n-organ.n)
+   const lip=Math.min(reach(tongue,x,n).d,reach(threshold,x,n).d)
+   const wet=smooth(7.04,6.24,d)*smooth(-.24,.32,lip)
+   return mix(y,organ.level-1.2,wet)
+})
+const sideRoom=(x:number,n:number)=>x>13.45&&n>61.7
+export const halls:Hollow={
+   name:galleryHall.name,box:[-15,35,39,82],
+   depth(x,n){
+      const d=galleryHall.depth(x,n)
+      return sideRoom(x,n)?Math.min(d,keys.depth(x,n)):d
+   },
+   floor(x,n){
+      if(!sideRoom(x,n))return galleryHall.floor(x,n)
+      const f=smooth(.53,-.53,keys.depth(x,n)-galleryHall.depth(x,n))
+      return mix(galleryHall.floor(x,n),keys.floor(x,n),f)
+   },
+   ceiling(x,n){
+      if(!sideRoom(x,n))return galleryHall.ceiling(x,n)
+      const f=smooth(16,17.74,x)*smooth(61.7,62.63,n)
+      const roof=keys.ceiling(x,n)
+      // Keep the low arch outside the old circle, including the full width
+      // of the doorway where the original dome curves into rock.
+      return mix(Math.max(galleryHall.ceiling(x,n),roof),roof,f)
+   },
+   open:galleryHall.open
 }
 
 export const crack={x:-11.4,n:148.2,level:17.1}
@@ -278,6 +314,7 @@ export function lava(x:number,n:number){
    if(n< -47&&n> -85&&x< -14&&x> -65&&bowlRadius(x,n)<1.034)return bowl.y
    const r=Math.hypot(x-core.x,n-core.n)
    if(r<moat.outer+.7&&r>moat.inner-.7)return moat.level
+   if(x>16&&n>62&&Math.hypot(x-organ.x,n-organ.n)<organ.r+.1)return organ.level
    if(Math.hypot(x-hall.x,n-hall.n)<hall.r+.3)return hall.level
    if(Math.abs(x-crack.x)<3.2&&n>143&&n<154)return crack.level
    if(Math.abs(x-lake.x)<lake.w+1&&Math.abs(n-lake.n)<lake.d+1)return lake.level

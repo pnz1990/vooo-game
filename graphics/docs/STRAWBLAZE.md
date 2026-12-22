@@ -94,3 +94,23 @@ The most visible differences were among small flowers on the cinder slopes.
 The gate, pool and mine entrance matched pixel for pixel. The public build
 still needs a hardware 1080p frame pacing run. The triangle counts alone cannot
 establish a 60 Hz floor.
+
+## The brass keys
+
+The second storey branches through two copper arches into a new vaulted room.
+The physical notes have one, two and three marks in addition to their colour.
+Jump onto the turquoise key. Each played key sounds, lifts, stays gold, and
+carries Vooo up within reach of its neighbour. There is no timing penalty.
+The third opens the high steam pipe back in the gallery. The column beside the
+heart leads down to the arch. The first Star Seed is farther round the upper
+ledge, past the jump to the furnace.
+
+`organLight` saves inside that section without counting as one of the five
+lanterns. Earlier saves with the bellows or the second lantern keep the vent
+open. The test route plays the sequence, including a restart with each possible
+number of keys raised. An ordinary ascent through the halls now took 46.74
+seconds with one hit, zero falls and no detected rock penetration. The first
+camera pass clipped a pipe, and the light from the whole organ was competing
+with the next note. A second pass tests the arch clearance, selective fading,
+lower bounce and the visibility of the cyan key. Use `SECTION=halls` with
+`tools/ascent.mjs` to repeat it.

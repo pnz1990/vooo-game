@@ -8,7 +8,7 @@ import {ropes} from '../volcano/game/run'
 import {rng,V} from '../src/math'
 import {flight} from '../volcano/game/flight'
 import {covered,hall,halls as gallery} from '../volcano/stage/mountain'
-import {Climber,crater,finale,gardens,halls,mine,shoulder,slopes} from './climber'
+import {Climber,crater,finale,gardens,halls,pipeKeys,mine,shoulder,slopes} from './climber'
 import {fresh} from './peak'
 
 describe('The road up Strawblaze Volcano',()=>{
@@ -20,6 +20,7 @@ describe('The road up Strawblaze Volcano',()=>{
    it('climbs the halls and leaves by the flue',()=>{
       const run=fresh('light1',1,[],2);halls(new Climber(run))
       expect(run.hero.p.x).toBeGreaterThan(34)
+      for(const id of ['organLight','key1','key2','key3','bellows'])expect(run.journal.flags.has(id),id).toBe(true)
       expect(run.journal.completed).toBe(2)
    })
    it('rides the rafts and the geyser',()=>{
@@ -63,7 +64,7 @@ describe('The road up Strawblaze Volcano',()=>{
       }
    },30000)
    it('roofs the hall completely, but for the flue',()=>{
-      for(let n=46;n<78;n+=.5)for(let x=-13;x<20;x+=.5)if(gallery.depth(x,n)<0&&Math.hypot(x-hall.x,n-hall.n)>hall.flue)
+      for(let n=46;n<78;n+=.5)for(let x=-13;x<33;x+=.5)if(gallery.depth(x,n)<0&&Math.hypot(x-hall.x,n-hall.n)>hall.flue)
          expect(covered(gallery,x,n),`open sky at ${x},${n}`).toBe(true)
    })
    it('carries every steam rider clear of the rock',()=>{
@@ -121,6 +122,35 @@ describe('The road up Strawblaze Volcano',()=>{
       run.hero.set(new V(30,run.floor.surface(30,-51,16),-51))
       for(let i=0;i<120*3;i++)run.step({...still,east:0,north:-1})
       expect(-run.hero.p.z).toBeLessThan(49.5)
+   })
+})
+
+describe('The brass keys',()=>{
+   it('does not play a high key early or open the steam pipe',()=>{
+      const r=fresh('organLight',1,['valve1','organLight']),c=new Climber(r)
+      const high=r.book.slabs.find(s=>s.id==='key3')!
+      r.hero.set(high.home.clone(),0);c.wait(1.38)
+      expect(r.trail.nextKey()?.id).toBe('key1')
+      expect(high.y).toBe(high.home.y)
+      expect(r.trail.canRide(r.book.get('steam3'))).toBe(false)
+   })
+   it.each([0,1,2,3])('restores %i played keys, carries the rider and leaves a playable path',played=>{
+      const r=fresh('organLight',1,['organLight','valve1',...['key1','key2','key3'].slice(0,played)])
+      const c=new Climber(r)
+      c.wait(.53)
+      expect(r.floor.contact!.penetration(r.hero.p)).toBeLessThan(.003)
+      expect(r.trail.nextKey()?.id).toBe(played<3?'key'+(played+1):undefined)
+      pipeKeys(c)
+      expect(r.trail.canRide(r.book.get('steam3'))).toBe(true)
+      expect(r.falls).toBe(0)
+      expect(r.journal.completed).toBe(1)
+      expect(r.journal.checkpoint).toBe('organLight')
+   })
+   it('keeps the upper vent usable for existing saves',()=>{
+      const j=new Journal({version:1,completed:2,checkpoint:'light2',inventory:['star1']})
+      expect([...j.flags].filter(x=>x.startsWith('key'))).toEqual(['key1','key2','key3'])
+      expect(j.checkpoint).toBe('light2')
+      expect(j.seeds).toBe(1)
    })
 })
 

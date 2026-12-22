@@ -104,6 +104,18 @@ export function slopes(c:Climber){
    c.go(at('east').x,-at('east').z,.5)
    c.go(13,45,3).go(8,37.5,.8,20).go(3,40).go(3.4,48)
 }
+export function pipeKeys(c:Climber){
+   const {run}=c
+   const at=(id:string)=>run.book.slabs.find(s=>s.id===id)!
+   c.go(19.13,64.61).go(21.64,66.29,.21)
+   for(let i=1;i<=3;i++){
+      const key=at('key'+i)
+      c.leap(key.x,key.n)
+      c.until(()=>key.y>=key.home.y+key.note!.rise-.02,2)
+   }
+   c.leap(26.72,68.33).leap(22.48,66.45)
+   c.go(19.05,64.66).go(16.38,64.49)
+}
 export function halls(c:Climber){
    const {run}=c,at=(id:string)=>run.book.get(id).at
    c.go(3,49.6).arc(14,46.2).leap(...onHall(59.5)).leap(...onHall(75))
@@ -115,8 +127,12 @@ export function halls(c:Climber){
    c.until(()=>near(...onHall(136))<2.5).leap(...onHall(138))
    c.go(...onHall(147,13.4),.6).go(...onHall(164,13.4),.6).go(at('valve1').x,-at('valve1').z,.6)
    c.go(...onHall(153),.9).ride()
-   c.arc(198,210).leap(...onHall(228.5)).arc(230,239).leap(...onHall(257.5)).go(...onHall(272),.9).ride()
-   c.arc(294,323).go(...onHall(323,9.5),.3).leap(...onHall(323,6.75)).leap(...onHall(323,3.4))
+   c.arc(198,210).leap(...onHall(228.5)).arc(230,239).leap(...onHall(257.5))
+   pipeKeys(c)
+   c.go(...onHall(272),.9).ride()
+   c.arc(294,323)
+   if(c.explore)c.go(...onHall(332,13),.37).go(...onHall(324,11.5))
+   c.go(...onHall(323,9.5),.3).leap(...onHall(323,6.75)).leap(...onHall(323,3.4))
    c.go(at('bellows').x,-at('bellows').z,.6).go(3,62,.9).ride()
    c.go(at('light2').x,-at('light2').z,1.4)
 }

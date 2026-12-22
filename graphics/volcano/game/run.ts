@@ -94,7 +94,7 @@ export class Run{
          // Beside the lantern and facing on, clear of the post itself.
          const spawns:Record<string,[number,number,number]>={
             isletLight:[-.23,1.13,-1.24],footLight:[.39,1.17,.61],
-            light1:[-1.7,.6,0],light2:[-.9,1.3,.2],light3:[-1.2,.9,-.7],light4:[.3,-1.4,-2.6],light5:[1.6,.9,1.25],drum:[-2.4,-1.2,-1.2]}
+            light1:[-1.7,.6,0],organLight:[.37,1.47,.86],light2:[-.9,1.3,.2],light3:[-1.2,.9,-.7],light4:[.3,-1.4,-2.6],light5:[1.6,.9,1.25],drum:[-2.4,-1.2,-1.2]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.5)
@@ -320,7 +320,8 @@ export class Run{
          // Never send anyone back to a slab that moves or has crumbled.
          if(h.grounded&&h.touchdown>.26&&!h.immune){
             const slab=this.floor.under(h.p.x,h.p.z,h.p.y,.09)
-            const y=slab?slab.kind==='column'?slab.y:-99:walkable(h.p.x,-h.p.z,relief(h.p.x,-h.p.z))
+            const raised=slab?.note&&this.t-(this.trail.opened.get(slab.id)??Infinity)>1.08
+            const y=slab?slab.kind==='column'||raised?slab.y:-99:walkable(h.p.x,-h.p.z,relief(h.p.x,-h.p.z))
             if(Math.abs(h.p.y-y)<.12&&(slab||h.p.z>39||Math.min(relief(h.p.x+.3,-h.p.z),relief(h.p.x-.3,-h.p.z),relief(h.p.x,-h.p.z+.3),relief(h.p.x,-h.p.z-.3))>h.p.y-.35))h.safe.copy(h.p)
          }
       }
@@ -395,6 +396,17 @@ export class Run{
          if(j.completed<1)return aim('light1','Light the lantern')
          if(p.y>20.4&&range(p,this.book.get('flue').at)<4.6)return has('bellows')?aim('flue','Ride the great flue'):aim('bellows','Step on the bellows plate')
          const a=this.trail.turn()
+         if(p.x>17&&n>61||p.x>11&&p.y>13.6&&p.y<18.6&&a>=254&&!has('key3')){
+            const next=this.trail.nextKey()
+            if(next){
+               if(p.x<17.8)return {at:place(19,64.6,15),hint:'Find the brass keys through the arch'}
+               if(n<67.12&&p.x<21)return {at:place(22.23,66.57,15),hint:'Jump on the glowing key'}
+               return {at:next.home,hint:'Jump on the bright key  ·  '+next.note!.rank+' of 3'}
+            }
+            if(p.y>17.79)return {at:this.book.slabs.find(s=>s.id==='bellStep')!.home,hint:'Jump down to the short column'}
+            if(p.x>23.8)return {at:place(22,66.66,15),hint:'Jump back to the passage'}
+            return p.x>18.6?{at:place(16.4,64.39,15),hint:'Return through the brass arch'}:aim('steam3','Ride the steam up')
+         }
          if(p.y>18.6)return a<312?{at:place(...this.round(Math.min(318,a+24)),20),hint:'Follow the ledge to the bridge'}:aim('flue','Jump over to the forge')
          if(p.y>13.6)return a>260?aim('steam3','Ride the steam up'):{at:place(...this.round(Math.min(270,a+24)),15),hint:'Keep climbing round the pool'}
          if(!has('valve1'))return a<150?{at:place(...this.round(a+24),10),hint:'Round the pool to the vent'}:aim('valve1','Find the valve past the vent')
@@ -412,6 +424,7 @@ export class Run{
          // Finish the tunnel you are in, or point at the nearest one left.
          const left=seals.slice(2).filter(id=>!has(id)).map(id=>this.book.get(id))
          const next=left.sort((a,b)=>range(a.at,p)+3*Math.abs(a.at.y-p.y)-range(b.at,p)-3*Math.abs(b.at.y-p.y))[0]
+         if(!next)return aim('crucible','Go through the Crucible Gate')
          if(next.id==='seal1'&&p.y<22)return aim('steam4','Ride the vent to the gallery')
          return {at:next.at,hint:'Find the '+(left.length===3?'first':left.length===2?'second':'last')+' seal'}
       }

@@ -1,4 +1,4 @@
-import {V,clamp,wrap} from '../../src/math'
+import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
 import type {Stop} from '../../berry/game/floor'
 import {bearing} from '../stage/mountain'
@@ -49,6 +49,11 @@ export class Trail{
          floor.loose.push(s.stop)
          if(journal.flags.has(s.def.plate))s.set(s.length)
       }
+      for(const key of book.slabs)if(key.note){
+         if(journal.flags.has(key.id))this.opened.set(key.id,-8)
+         this.drift(key,0)
+         floor.add({x:key.x,z:-key.n,radius:key.w-.16,bottom:11,get top(){return key.y-.048}})
+      }
       for(const o of book.places){
          // Whoever has lit the lantern beyond a gate must be able to go back.
          if(o.kind==='gate'&&o.needs&&journal.completed>o.area)journal.flags.add(o.id)
@@ -86,9 +91,36 @@ export class Trail{
       this.seen.add(key)
       this.r.speak(message,time,key)
    }
+   nextKey(){
+      return this.r.book.slabs.find(s=>s.note&&!this.r.journal.flags.has(s.id))
+   }
+   private playKey(key:Slab){
+      const r=this.r
+      if(r.journal.flags.has(key.id))return
+      const next=this.nextKey()
+      if(next!==key){
+         this.once(key.id+'wait','Listen for the bright key first. It will lift you up!')
+         return
+      }
+      this.opened.set(key.id,r.t)
+      r.journal.flags.add(key.id);r.dirty=true
+      const i=key.note!.rank
+      r.cue(i===3?'thud':'bellRing',key.home,[69,72,45][i-1])
+      r.cue('ignite',key.home)
+      if(i===3)r.cue('silverNote',key.home,undefined,2)
+      const after=this.nextKey()
+      r.speak(['One! Let it lift you to the next key.','Two! One big note left…','RUMBLE! The high vent is blowing. Hop down by the heart.'][i-1],i===3?5.1:2.83)
+      this.guide=after?.home??r.book.slabs.find(s=>s.id==='bellStep')!.home
+   }
    // Rafts and hooks follow the clock. A crumbling slab answers a footstep.
    private drift(s:Slab,t:number){
       const {x,n,y}=s
+      if(s.note){
+         const at=this.opened.get(s.id)
+         const age=at===undefined?-1:t-at
+         const lift=smooth(.13,.98,age)
+         s.y=s.home.y+s.note.rise*lift-.114*Math.sin(Math.PI*smooth(0,.31,age))
+      }
       if(s.sway){
          const k=Math.sin(t*s.rate+s.phase)
          s.x=s.home.x+s.sway[0]*k;s.n=-s.home.z+s.sway[1]*k
@@ -110,10 +142,11 @@ export class Trail{
       const riding=under&&Math.abs(under.y-h.p.y)<.12?under:undefined
       for(const s of r.book.slabs)this.drift(s,r.t)
       if(!riding)return
+      if(riding.note)this.playKey(riding)
       if(riding.kind==='crumble'&&riding.touched<0){riding.touched=r.t;r.cue('tick',h.p)}
       if(riding.gone)return
-      if(riding.dx||riding.dn){
-         r.floor.move(h.p,riding.dx,-riding.dn)
+      if(riding.dx||riding.dn||riding.dy){
+         if(riding.dx||riding.dn)r.floor.move(h.p,riding.dx,-riding.dn)
          h.p.y=Math.max(riding.y,h.p.y+riding.dy)
       }
    }
@@ -186,7 +219,7 @@ export class Trail{
          this.press(o)
       }else if(o.kind==='vent'&&!o.asks){
          if(!this.ready(o)){
-            if(distance<2.6)this.once(o.id+'asleep',o.id==='updraft'?'Knock on the Sun Bell to start this vent.':o.id==='flue'?'The great flue is asleep. Work the bellows plate!':'No steam. There must be a valve near here.')
+            if(distance<2.6)this.once(o.id+'asleep',o.id==='steam3'?'Hear the knocking? Find the three brass keys in the side tunnel.':o.id==='updraft'?'Knock on the Sun Bell to start this vent.':o.id==='flue'?'The great flue is asleep. Work the bellows plate!':'No steam. There must be a valve near here.')
             return
          }
          if(distance<3.4&&Math.abs(dy)<1.2)this.once(o.id,o.text)

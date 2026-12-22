@@ -4,7 +4,7 @@ import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Solids} from '../../src/world/solids'
 import {walkable,spans} from '../stage/gardens'
-import {beyond,covered,relief,roomAt,skin} from '../stage/mountain'
+import {beyond,covered,organ,relief,roomAt,skin} from '../stage/mountain'
 import {holds,type Directory,type Slab} from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
@@ -56,6 +56,12 @@ export class Floor{
    readonly contact?:Contact
    constructor(readonly book:Directory,readonly rock?:Solids){
       if(rock)this.contact=new Contact(rock)
+      // Keep the boom out of the organ pipes and the paired arches.
+      for(let i=0;i<23;i++){
+         const a=1.29+i*.142
+         this.add({x:organ.x+6.49*Math.sin(a),z:-organ.n+6.49*Math.cos(a),radius:.483,bottom:11.72,top:22.43+.363*(8-Math.abs(i-11))+1.69*Math.cos(i*.973)})
+      }
+      for(const x of [17.81,19.56])for(const z of [-66.36,-62.84])this.add({x,z,bottom:14.93,top:18.16,radius:.251})
       // The two handlines rise with the deck. They hold a running child
       // but a jump clears the rail. The two ends stay open.
       for(const {road,half} of spans)for(const edge of [-1,1]){
@@ -171,6 +177,7 @@ export class Floor{
          if(top>low&&y<top+.162&&y>low-.126)return Math.max(.45,step-.19)
          // Columns line the walls of a room. Keep out from between them.
          if(y<walkable(x,-z,floor)+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.45,step-.19)
+         if(x>17.44&&x<20.01&&y>18.11&&y<19.56&&z> -66.36&&z< -62.84)return Math.max(.52,step-.168)
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue

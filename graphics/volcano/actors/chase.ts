@@ -107,6 +107,10 @@ export class Chase implements Boom {
   private ahead(x:number,n:number,y:number){
      const out=this.target
      const r=Math.hypot(x-hall.x,n-hall.n)
+     if(x>14.2&&x<21.1&&n>62.64&&n<66.51&&y>13.6&&y<18.69&&Math.abs(Math.sin(this.heading))>.69){
+        const east=Math.sin(this.heading)>0
+        return out.set(east?21.65:14.57,15,east?-65.78:-64.38)
+     }
      if(r<hall.r&&y<24){
         if(r<hall.pillar+3)return
         const a=this.run.trail.turn(),way=Math.cos(this.heading+a*Math.PI/180+Math.PI/2)>0?1:-1
@@ -181,7 +185,8 @@ export class Chase implements Boom {
           const a=p.x+si*d,b=n+co*d
           if(lava(a,b)>run.floor.land(a,-b,p.y+1))burning=Math.max(burning,smooth(4.6,1.4,d))
        }
-       burning*=vaulted?.2:.34
+       const keys=p.x>17&&p.x<31.5&&n>62&&n<78.3&&p.y<23
+       burning*=keys?.35:vaulted?.2:.34
     }
     // Estimate where the next step or jump will land. Looking down
     // across a drop early is far gentler than reacting to its far wall.

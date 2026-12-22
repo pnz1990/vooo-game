@@ -27,6 +27,7 @@ import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
 import {crust} from './ash'
 import {Ferry,belfry,pier} from './ferry'
+import {Foundry} from './foundry'
 import {fence} from './fence'
 import type {Forge} from './forge'
 import {Molten,molten} from './molten'
@@ -55,6 +56,7 @@ export class Works{
    readonly blazes:Blazes
    readonly trio:Triplets
    readonly ferry:Ferry
+   readonly foundry:Foundry
    private fence:ReturnType<typeof fence>
    readonly props=new Map<Place,T.Group>()
    private drifting:Afloat[]=[]
@@ -85,7 +87,11 @@ export class Works{
       g.visibility.subdivide(g.terraces,land,dress)
       g.shades.register(land,STILL)
       g.shades.register(built.root,STILL)
+      this.foundry=new Foundry(u,book.slabs)
+      g.scene.add(this.foundry.root)
+      g.visibility.subdivide(this.foundry.root)
       for(const s of book.slabs){
+         if(s.note)continue
          if(s.kind==='column'){
             const c=columns(u,s)
             this.still.add(c)
@@ -155,6 +161,7 @@ export class Works{
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal
       this.ferry.draw(run)
+      this.foundry.draw(run,eye,t)
       this.roofs.visible=!indoors(eye.x,-eye.z,eye.y)
       this.splash.draw(run.spill)
       this.sparks.draw(t,g.camera)

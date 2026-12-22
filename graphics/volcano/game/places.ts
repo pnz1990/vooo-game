@@ -31,7 +31,7 @@ export interface Place {
 // rest move, and carry whoever is on them.
 export interface Slab {
    id:string
-   kind:'column'|'crumble'|'raft'|'swing'
+   kind:'column'|'crumble'|'raft'|'swing'|'key'
    x:number;n:number;y:number
    w:number;d:number
    home:V
@@ -42,6 +42,7 @@ export interface Slab {
    touched:number
    gone:boolean
    foot:number
+   note?:{rank:number;rise:number}
 }
 export interface Runner {id:string;area:number;from:V;to:V;pace:number}
 export interface Boulder {id:string;from:V;to:V;plate:string}
@@ -187,7 +188,19 @@ export class Directory{
       row('halld',199,250,7,middle,.4)
       this.foe('coal2',at(228,middle),at(239,middle),.8)
       this.foe('coal3',at(258,middle,11.1),at(264,middle,12.7),.9)
-      this.put('steam3','vent',at(272,middle),'Up a storey on the steam!',{target:at(291,high),via:at(281,high+2.4,10.6),span:1.7})
+      this.put('steam3','vent',at(272,middle),'The high pipe is singing! Ride the steam.',{needs:['key3'],target:at(291,high),via:at(281,high+2.4,10.6),span:1.7})
+      this.put('organLight','lantern',place(18.82,63.24),'The brass keys! Jump on them in order. One, two, RUMBLE!',{stop:1})
+      this.gems('pipes',[[15.7,64.45],[19,64.5],[22.15,66.4]],5)
+      // The top of each key becomes a step to its neighbour. Saved keys
+      // stay up but remain within a child's double jump from the one below.
+      this.slab('key1','key',[20.3,70.21],15.11,1.48,1.48,{note:{rank:1,rise:1.4}})
+      this.slab('key2','key',[22.66,74.06],16.48,1.54,1.54,{note:{rank:2,rise:1.41}})
+      this.slab('key3','key',[27.03,73.1],17.91,1.64,1.64,{note:{rank:3,rise:1.08}})
+      this.slab('bellStep','column',[26.72,68.33],17.32,1.46,1.44,{foot:11.4})
+      this.item('chord','heart',place(26.75,68.45,17.32))
+      this.gems('quaver',[[26.71,72.31],[26.82,69.01]],4,.87,18.48)
+      this.item('echo0','gem',place(25.42,67.68,18.22))
+      this.item('echo1','gem',place(23.63,66.91,16.51))
       this.foe('coal4',at(298,high),at(316,high),.55)
       row('halle',295,320,4,high)
       this.item('star1','star',at(332,high,13))

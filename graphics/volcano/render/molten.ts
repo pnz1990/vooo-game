@@ -9,7 +9,7 @@ import type {Fields} from '../../src/render/field'
 import type {Fall} from '../../berry/game/company'
 import {aeries} from '../stage/aerie'
 import {bowl,bowlRadius} from '../stage/gardens'
-import {gully,hall,lake,lava,moat,relief,runs,crack,sea} from '../stage/mountain'
+import {gully,hall,organ,lake,lava,moat,relief,runs,crack,sea} from '../stage/mountain'
 
 // Four flat tones, laid along the current like gouache. Rafts of crust
 // ride on them with the fire showing between their plates. patchUV runs
@@ -132,6 +132,7 @@ export function molten(u:Fields){
    add('Cauldron',b=>pool(b,-61,-17,-81,-51,bowl.y,.37,
       (x,n)=>bowlRadius(x,n)<1.019&&relief(x,n)<bowl.y+.24,(x,n)=>[x*.47,n*.47]))
    add('The hall’s pool',b=>pool(b,-12,18,47,77,hall.level,.45,(x,n)=>Math.hypot(x-hall.x,n-hall.n)<hall.r+.4&&relief(x,n)<hall.level+.12))
+   add('The tuning bowl',b=>pool(b,16,32,62.8,79,organ.level,.3,(x,n)=>Math.hypot(x-organ.x,n-organ.n)<organ.r+.18&&relief(x,n)<organ.level+.18))
    add('Steam lake',b=>pool(b,30,53,77,101,lake.level,.45))
    add('Mine crack',b=>pool(b,-15,-7.8,143.6,153.6,crack.level,.35,(x,n)=>Math.abs(x-crack.x)<3.3&&relief(x,n)<crack.level+.12))
    add('Gully',b=>pool(b,-42,-24,106,115,gully.level,.45,(x,n)=>lava(x,n)===gully.level&&relief(x,n)<gully.level+.12))

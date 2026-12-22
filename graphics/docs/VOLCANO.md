@@ -13,7 +13,7 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
 |-|-|-|-|
 | | The Hanging Gardens | rest lamps `isletLight`, `footLight` | Cross the high bridge, ring the Sun Bell and the Bell of Dusk with the shield, beat the drum to call the sky ferry. A chest hides above the second bell. |
 | 1 | Cinder Slopes | `light1` | Jump two lava runs. Push the stone onto its plate and climb the cliff columns. Two seals raise the Smelter Gate. |
-| 2 | The Magma Halls | `light2` | Three storeys round a molten pool: a crumbling slab, a hanging stone, a valve, two vents, the bellows, the flue. |
+| 2 | The Magma Halls | `light2` | Swing around the furnace. Turn the valve and play the three rising keys in the side room. Jump across to the bellows and ride the flue. |
 | 3 | The Steam Shoulder | `light3` | Drifting rafts over the lava lake. A geyser to the Crown. |
 | 4 | The Obsidian Mine | `light4` | Three tunnels off one chamber, three seals for the Crucible Gate. |
 | 5 | The Crater | `light5` | The Ember Call, the gully, the rim, then the Strawberry Triplets. |
