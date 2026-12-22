@@ -17,6 +17,7 @@ import {Clouds} from './clouds'
 import {Gales} from './gales'
 import type {Heaven} from './heaven'
 import {Marvels} from './marvels'
+import {Waltz} from './waltz'
 import {Wonders} from './wonders'
 import {curtain,leafRaft,orchardGate,silverBell,windwell} from './props'
 import type {Realm} from './realm'
@@ -32,6 +33,7 @@ export class Works{
    readonly marvels:Marvels
    readonly wonders:Wonders
    readonly gales:Gales
+   readonly waltz:Waltz
    readonly props=new Map<Place,T.Group>()
    readonly leaf:T.Group
    private buckler:T.Mesh
@@ -65,6 +67,7 @@ export class Works{
       this.marvels=new Marvels(g,run,realm)
       this.wonders=new Wonders(g,run,realm)
       this.gales=new Gales(g,run,realm)
+      this.waltz=new Waltz(g,run,realm)
       this.buckler=shield(u)
       this.fork=slingshot(u)
       this.shade=parasol(u)
@@ -102,7 +105,7 @@ export class Works{
       this.bombs.update(t,eye,seen)
       this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
-      this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt)
+      this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt);this.waltz.render(t,dt)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)

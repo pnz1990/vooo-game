@@ -60,24 +60,32 @@ const seats:Seat[]=[
    ['east1',4.4,3.6,5.6,2,4.4],['east2',2.2,1.4,12.6,0,5.3],['east2',-6,5.6,6.4,3,1],
    ['heart',-26.5,8,9.6,1,.5],['heart',-24.4,-13.2,7.2,2,3.3],['heart',26.8,6.6,9.8,4,1.7],['heart',27.4,-11.8,6.8,3,5],
    ['heart',-13,26,9,0,2.6],['heart',14.8,25.6,8.6,1,4.1],
-   ['court',-15.4,5,10.4,4,1.1],['court',14.2,8.6,9.8,0,3.9],['court',1,15.2,9,1,.2],
+   ['roost',-15.4,5,10.4,4,1.1],['roost',14.2,8.6,9.8,0,3.9],['roost',1,15.2,9,1,.2],
    ['faraway1',-5,1,13.6,0,1,1],['faraway1',4.4,4.4,9.4,2,3,1],['faraway1',9.6,-2,7.2,3,5,1],
    ['faraway2',-6,2,14,4,2,1],['faraway2',7.4,3,11,1,4,1],['faraway2',1,-5,8.6,2,.3,1],
    ['faraway3',-4,2,15,1,.8,1],['faraway3',8,1,11,0,2.2,1],['faraway4',-7,3,14,0,.8,1],['faraway4',5,2,17,4,3.2,1],['faraway4',13,-3,9,2,1.2,1],
    ['faraway5',-5,2,14,1,.4,1],['faraway5',6,4,11,3,2,1],['faraway6',-6,2,15,4,3,1],['faraway6',8,3,12,0,.6,1],['faraway7',0,1,14,2,1.5,1],['faraway7',9,-2,9,1,.1,1]
 ]
-export const trees=seats.map(([id,dx,dn,tall,sort,turn,far])=>{
+// On the terraces above the crown. From the ground nobody can see them, so
+// they are drawn on their own, and only from nearby.
+const heights:Seat[]=[
+   ['steps',5.9,-2.7,6.6,1,.7],['steps',-6.3,3.5,5.4,3,3.4],
+   ['belfry',-2.3,7.5,4.7,2,1.9],['forecourt',4.1,2.7,5.7,3,4.6],
+   ['court',-8,5.1,8.6,4,.3],['court',6.7,7.5,7.8,0,2.7],['court',-6.4,-7.6,6.6,2,5.2],['cradle',1.6,-1.3,3,1,1.1]
+]
+const plant=(high:boolean)=>([id,dx,dn,tall,sort,turn,far]:Seat)=>{
    const s=isleOf.get(id)!,x=s.x+dx,n=s.n+dn
-   return {x,n,y:cap(s,x,n),tall,sort,turn,far:!!far,girth:tall*.058}
-}).filter(o=>Number.isFinite(o.y))
+   return {x,n,y:cap(s,x,n),tall,sort,turn,far:!!far,high,girth:tall*.058}
+}
+export const trees=[...seats.map(plant(false)),...heights.map(plant(true))].filter(o=>Number.isFinite(o.y))
 
 export function sakuras(u:Fields,shades?:Shades){
    const root=new T.Group(),timber=bark(u),paint=blossoms(u)
    root.name='Sakuras'
    const kinds=[specimen(501,.19,1.24),specimen(77,.13,1.08),specimen(913,-.16,1.16),specimen(38,.22,1.32),specimen(620,-.12,1.36)]
-   const place=new T.Object3D(),r=rng(31)
-   kinds.forEach((kind,k)=>{
-      const mine=trees.filter(o=>o.sort===k)
+   const place=new T.Object3D()
+   for(const [high,r] of [[false,rng(31)],[true,rng(3131)]] as const)kinds.forEach((kind,k)=>{
+      const mine=trees.filter(o=>o.sort===k&&o.high===high)
       const wood=new T.InstancedMesh(kind.wood,timber,mine.length),flowers=new T.InstancedMesh(kind.flowers,paint.spray,mine.length),mass=new T.InstancedMesh(kind.mass,paint.mass,mine.length)
       mine.forEach((o,i)=>{
          place.position.set(o.x,o.y-.05,-o.n);place.rotation.set(0,o.turn,0);place.scale.set(o.tall*r(.94,1.06),o.tall,o.tall*r(.94,1.06));place.updateMatrix()
@@ -87,6 +95,7 @@ export function sakuras(u:Fields,shades?:Shades){
       })
       wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
       flowers.userData.noShade=true
+      if(high)for(const m of [wood,flowers,mass])m.userData.viewDistance=170
       root.add(wood,mass,flowers)
       shades?.register(wood,STILL);shades?.register(mass,STILL)
    })

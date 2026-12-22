@@ -82,7 +82,8 @@ describe('The wind in the crown',()=>{
    })
    it('waits in a flower on every isle, and the way back from each leads to the tree',()=>{
       const bad:string[]=[]
-      for(const o of pillars){
+      // The one below the terraces only wakes with the fourth lantern.
+      for(const o of pillars.filter(o=>o.id!=='skyWell')){
          const run=up([...lit],'perchLight'),h=run.hero
          // Into it on foot, from most sides at least.
          let ways=0

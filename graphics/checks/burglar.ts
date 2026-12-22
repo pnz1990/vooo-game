@@ -1,8 +1,10 @@
 import {V} from '../src/math'
 import {boughs,east,northEast,south,southEast,southWest} from '../cherry/stage/crown'
-import {knot,pillars,standOf} from '../cherry/stage/canopy'
+import {knot,nest,pillars,standOf} from '../cherry/stage/canopy'
+import {belfry,byCrane,court,cradle,forecourt,grand,landing,pairs,steps,threshold,tier,upon} from '../cherry/stage/terraces'
 import {explore} from './explorer'
 import {fresh} from './orchard'
+import {higher} from './waltz'
 import {earned} from './wings'
 
 // Can the riddles of the crown be flown round? Somebody with the parasol and
@@ -29,4 +31,32 @@ export function burgle(id:keyof typeof gates,open:boolean,ticks:number,seed=1){
       if(!q.hero.grounded||w==='northEast'&&northEast.near(p.x,-p.z).s<northEast.near(17.4,11.6).s)return
       return beyond.includes(w)?w:undefined
    },{ticks,seed})
+}
+// And those of the terraces. The crane is the only way up to the bell house,
+// the stair the only way on from there, and the king's door is still shut.
+// For her there is nothing to open that somebody without hands would find, so
+// the counter-check lends him a wind that blows higher than any does up here.
+const over=(o:{x:number;n:number;y:number},lift=.2)=>new V(o.x,o.y+lift,-o.n),sky=pillars.find(o=>o.id==='skyWell')!
+interface Height{flags:string[];key:string[];home:string;done:number;from:()=>V[];to:V[];beyond:string[];low:number;gale?:number}
+export const heights:Record<'crane'|'stair'|'king',Height>={
+   crane:{flags:['stepsLight'],key:[],home:'stepsLight',done:4,gale:154,low:98,
+      from:()=>[over(nest),over(steps),...pairs.map(o=>o.at.clone().add(new V(0,2.4,0))),byCrane(7,5,.3),byCrane(-9,3,.3),byCrane(0,-12,.3),byCrane(2,13,.3),new V(sky.x,sky.top,-sky.n)],
+      to:[over(belfry),over(tier),over(landing),over(cradle)],beyond:['belfry','tier','stair','cradle','forecourt','court']},
+   stair:{flags:['stepsLight','crane','flown','bellLight'],key:['grandStair'],home:'bellLight',done:4,low:126,
+      from:()=>[over(belfry),upon(belfry,87,15,.2),upon(belfry,82,14,.2),over(tier)],
+      to:[over(landing),over(cradle),over(forecourt)],beyond:['cradle','forecourt','court','stair']},
+   king:{flags:['stepsLight','crane','flown','bellLight','grandStair'],key:[],home:'light5',done:5,low:138,
+      from:()=>[over(forecourt),upon(forecourt,threshold.x,threshold.n-2,.2),upon(forecourt,117,36,.2),grand.at(grand.length-1).add(new V(0,.2,0)),over(landing),over(cradle)],
+      to:[over(court),upon(court,108,36,.2),upon(court,101,28,.2)],beyond:['court']}
+}
+export function scale(id:keyof typeof heights,open:boolean,ticks:number,seed=1){
+   const {flags,key,home,done,from,to,beyond,low,gale}=heights[id],top=sky.top,run=fresh(home,done,[...higher,'light3','light4',...flags,...open?key:[]],5)
+   if(open&&gale)sky.top=gale
+   const spots=from()
+   try{
+      return explore(run,spots,to,q=>{
+         const w=q.trail.terraces.where()
+         return q.hero.grounded&&beyond.includes(w)?w:undefined
+      },{ticks,seed,low,wide:175})
+   }finally{sky.top=top}
 }

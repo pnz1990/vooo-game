@@ -31,7 +31,7 @@ export function setDay(u:Fields,state:LightStudy,time:number,cycling:boolean){
 // Every lantern of the chapter, in a grid of two metre cells. Colour is
 // stored as its square root, which keeps the soft edges in eight bits.
 export interface Lamp{x:number;n:number;y:number;reach:number;power:number;ink:[number,number,number]}
-export const lampBox={x:-112,y:18,z:-84,w:240,h:104,d:270,cell:2.5}
+export const lampBox={x:-112,y:18,z:-171.5,w:240,h:150,d:357.5,cell:2.5}
 export function lampVolume(lamps:readonly Lamp[]){
    const {x,y,z,w,h,d,cell}=lampBox,nx=Math.round(w/cell),ny=Math.round(h/cell),nz=Math.round(d/cell)
    const light=new Float32Array(nx*ny*nz*3)

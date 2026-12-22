@@ -2,18 +2,20 @@ import {clamp,fbm,mix,noise,smooth,TAU} from '../../src/math'
 import type {Road} from '../../berry/game/route'
 import {areas} from '../game/route'
 import {deckOf,heart,inset,isles,onCap,paths,pond,streams,vestibule} from '../stage/isles'
+import {terraces} from '../stage/terraces'
 import {leafRoad} from '../game/places'
 import {released} from '../game/journal'
 import {trees} from '../stage/sakura'
 import {amid,drawCutaway,half,low,top} from './cutaway'
 import {drawCrown} from './crownmap'
+import {drawHeights,ending,heading} from './heights'
 import {centre,drawPlan,rim} from './plan'
 
 const scale=3.16
 export const mapX=(east:number)=>455+(east-12)*scale
 export const mapY=(north:number)=>440-(north+50)*scale
 type Ink=CanvasRenderingContext2D
-const plum='#4b2a48',paper='#fff3e4',near=isles.filter(s=>!s.far)
+const plum='#4b2a48',paper='#fff3e4',near=isles.filter(s=>!s.far&&!terraces.includes(s))
 
 // Drawn as somebody up there would: every isle from above, a little of its
 // rock below, and clouds wherever there is nothing.
@@ -74,7 +76,7 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    c.fillStyle='#f0b3bd';c.beginPath();c.ellipse(mapX(pond.x),mapY(pond.n),pond.w*scale,pond.d*scale,0,0,TAU);c.fill();c.strokeStyle='#fff3e4';c.lineWidth=1.6;c.stroke()
    // Every tree is a round of blossom. The great one covers its own isle, so
    // it is only breathed on.
-   for(const t of trees)if(!t.far){const x=mapX(t.x),y=mapY(t.n)-5,r=t.tall*.46*scale*.72;dot(c,x+1,y+3,r,'#7b3f5a55');for(let i=0;i<7;i++){const a=i*2.4;dot(c,x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.4,r*.52,i%2?'#e59aa6':'#f3bcc0')}}
+   for(const t of trees)if(!t.far&&t.y<90){const x=mapX(t.x),y=mapY(t.n)-5,r=t.tall*.46*scale*.72;dot(c,x+1,y+3,r,'#7b3f5a55');for(let i=0;i<7;i++){const a=i*2.4;dot(c,x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.4,r*.52,i%2?'#e59aa6':'#f3bcc0')}}
    const inCrown=released>3&&completed>2
    if(!inCrown)for(let i=0;i<46;i++){const a=i*2.39996,r=Math.sqrt(i/46)*31;c.globalAlpha=.32;dot(c,mapX(heart.x+Math.cos(a)*r),mapY(heart.n+Math.sin(a)*r),15,i%3?'#eda9b3':'#f9d2cc')}
    c.globalAlpha=1
@@ -89,13 +91,15 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    path(c,[[-1.5,-168.4],[9.4,-126],[3.4,-72],[-4.6,-52],[-20.4,-41.6],[-50.4,-56.4],[-62,-74]].map(p=>p as [number,number]),'#e87f93',3,[1,9])
    // Whoever has climbed the tree sees it as the birds do.
    if(inCrown)drawCrown(c,flags,mapX,mapY,scale)
+   const higher=released>4&&completed>3
+   if(higher)drawHeights(c,flags,completed)
    c.textAlign='center'
    const below=flags.has('sawHollows')||completed>1,within=released>2&&(flags.has('sawTrunk')||completed>2)
    for(const [id,x,n] of [['cloudBell',58.7,-65.6],['pondBell',43,-44.4],['highBell',58.2,-23.2]] as const)bell(c,mapX(x),mapY(n),flags.has(id))
    if(inCrown)bell(c,mapX(18.6),mapY(-1.9),flags.has('dinnerBell'))
    for(const [i,a] of areas.entries()){
       // Once there is a window on the hollows, their name is its title.
-      const x=mapX(a.mark[0]),y=mapY(a.mark[1]),titled=i===1&&below,tall=i===2&&within,lx=titled?centre[0]+3:tall?amid:mapX(a.label[0]),ly=titled?centre[1]-rim-15:tall?top-16:mapY(a.label[1]),here=i<released
+      const titled=i===1&&below,tall=i===2&&within,over=i===4&&higher,x=over?ending[0]:mapX(a.mark[0]),y=over?ending[1]:mapY(a.mark[1]),lx=titled?centre[0]+3:tall?amid:over?heading[0]:mapX(a.label[0]),ly=titled?centre[1]-rim-15:tall?top-16:over?heading[1]:mapY(a.label[1]),here=i<released
       dot(c,x+1,y+2,18,'#4b2a4866');dot(c,x,y,16.5,paper);dot(c,x,y,14,completed>i?'#3e8f86':here?'#c4485c':'#a08fa6')
       words(c,String(i+1),x,y+7,'bold 20px Georgia, serif','#fff3e4','#0000',0)
       words(c,a.name,lx,ly,here?'bold 23px Georgia, serif':'italic 20px Georgia, serif',here?plum:'#7c6582')

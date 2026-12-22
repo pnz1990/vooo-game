@@ -149,7 +149,7 @@ function beamwork(u:Fields){
 }
 // -------------------------------------------------------------- brushed petals
 const tone=new T.Color()
-class Puffs{
+export class Puffs{
    readonly mesh:T.InstancedMesh
    private pool=Array.from({length:72},()=>({p:new V(),v:new V(),born:-9,spin:0,size:0}))
    private next=0
@@ -204,16 +204,19 @@ export class Gales{
    private shafts:T.Mesh
    private marks:T.Mesh
    private bud:number[]=pillars.map(()=>0)
+   // Two winds may come out of one flower: the second only blows higher.
+   private twin=pillars.map((o,i)=>pillars.findIndex(q=>q.x===o.x&&q.n===o.n)<i)
    constructor(readonly g:Heaven,readonly run:Run,readonly realm:Realm){
       const {u,shades}=g,r=rng(9091),{root}=this,still=new T.Group(),live=new T.Group(),stones=new Draft(),glow=new Draft(),wood=new Carpenter(6611,8),trim=new Draft(),paint=new Draft()
       root.name='Gales'
       // -- a flower at the foot of every pillar, in a ring of low stones
       const inks:[number,number,number][]=[[0xb0486a,0xec94a8,0xffdcd6],[0xb98a3c,0xf3c878,0xfff0cf],[0x9a5aa0,0xd9a0d6,0xfbe2f2]]
       pillars.forEach((o,i)=>{
+         if(this.twin[i])return
          const main=i<3,tone=inks[i<3?i:0],f=lotus(u,small(...tone,main?1.18:1.02),{seed:30+i,heart:0xffdc8e,glow:0xffc0a8,stamens:main?26:16}),lean=o.id==='lookoutWell'
          f.position.set(o.x,o.foot-.02,-o.n)
          f.traverse(q=>{q.userData.noClip=true})
-         this.flowers.push(f);live.add(f)
+         this.flowers[i]=f;live.add(f)
          if(lean)return
          for(let j=0;j<9;j++){
             const a=(j+r(-.2,.2))*TAU/9,x=o.x+Math.sin(a)*1.62,n=o.n-Math.cos(a)*1.62,y=main?cap(heart,x,n):o.foot
@@ -302,12 +305,13 @@ export class Gales{
       realm.air.blow('windRoad',road?Math.round(smooth(.2,3,since)*10)/10:0)
       if(!this.root.visible)return
       pillars.forEach((o,i)=>{
+         if(this.twin[i])return
          const f=this.flowers[i],far=seen(o,o.foot,eye_)
          f.visible=far<(i<3?90:70)
          const goal=c.blows(o)?1:.10+.02*Math.sin(t*1.3+i)
          this.bud[i]=Math.abs(goal-this.bud[i])<.003?goal:damp(this.bud[i],goal,2.1,dt)
          if(!f.visible)return
-         f.userData.set(Math.round(this.bud[i]*400)/400);f.userData.heat.value=c.blows(o)?.75+.35*Math.sin(t*2.2+i)+(c.pillar===o?.5:0):.12
+         f.userData.set(Math.round(this.bud[i]*400)/400);f.userData.heat.value=c.blows(o)?.75+.35*Math.sin(t*2.2+i)+(c.pillar?.x===o.x?.5:0):.12
          f.rotation.y=t*.10*this.bud[i]
       })
       const lookout=standOf.get('hollyhock')!;this.flowers[2].position.y=levelOf(lookout,lookout.x,lookout.n)-.02

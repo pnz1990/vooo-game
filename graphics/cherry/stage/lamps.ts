@@ -1,6 +1,7 @@
 import type {Lamp} from '../render/petal'
 import {cap,isleOf} from './isles'
 import {knot,poles as crooks,stepAt} from './canopy'
+import {court,lanternPoles} from './terraces'
 
 // Every lantern that hangs, stands or glows. The same list builds the
 // metalwork and the light that it sheds on the turf and the rock.
@@ -22,16 +23,21 @@ const post=(id:string,x:number,n:number,turn:number):Post=>({x,n,y:cap(isleOf.ge
 export const posts:Post[]=[post('lamp',-54.6,-73.4,-.4),post('mill',50.6,-78.6,2.2),post('heart',-15.6,-26,.6),post('heart',19.6,-24.6,2.6)]
 export const stoneLanterns:Post[]=[post('lamp',-51.4,-70.6,.3),post('root',-12.6,-73.6,.9),post('meadow',-9.6,-98.8,.2),post('pond',40.2,-52.8,.5),
    post('heart',-28.8,-3,.1),post('heart',-6.8,27.4,.7),post('heart',27.6,14,.4),post('west1',-43.4,-15.6,.2)]
+// And up on the terraces, where they are built with everything else.
+export const highLanterns:Post[]=[post('steps',54.2,51.4,.4),post('roost',71.6,88.8,.2),post('roost',83.6,84,.7),post('roost',95.8,96.6,.5),post('belfry',80.2,14.6,.3)]
 // What the bunting on the mill isle is tied to.
 export const poles=[{x:48.2,n:-72.6,tall:3.9},{x:52.5,n:-69.9,tall:4.2},{x:66.4,n:-71.6,tall:4.3}].map(o=>({...o,y:cap(isleOf.get('mill')!,o.x,o.n)}))
 export const lamps:Lamp[]=[
    ...hanging.map(o=>({x:o.x,n:o.n,y:o.y,reach:5.5+4.5*o.size,power:9*o.size,ink:[1,.6,.24] as [number,number,number]})),
    ...posts.map(o=>({x:o.x+Math.sin(o.turn)*.8,n:o.n-Math.cos(o.turn)*.8,y:o.y+2.5,reach:10,power:13,ink:[1,.6,.24] as [number,number,number]})),
-   ...stoneLanterns.map(o=>({x:o.x,n:o.n,y:o.y+1.25,reach:7,power:7,ink:[1,.56,.22] as [number,number,number]})),
+   ...[...stoneLanterns,...highLanterns].map(o=>({x:o.x,n:o.n,y:o.y+1.25,reach:7,power:7,ink:[1,.56,.22] as [number,number,number]})),
    // Up in the crown: poles along the boughs, and the stair with its gates.
    ...crooks.map(o=>({x:o.lamp.x,n:-o.lamp.z,y:o.lamp.y,reach:8,power:8,ink:[1,.6,.26] as [number,number,number]})),
    ...[.1,.23,.36,.49,.62,.75,.88].map(f=>{const p=stepAt(f,0,2);return {x:p.x,n:-p.z,y:p.y,reach:7,power:6.5,ink:[1,.52,.24] as [number,number,number]}}),
    {x:knot.x,n:knot.n,y:knot.floor+2.4,reach:6,power:7,ink:[1,.62,.28]},
+   ...lanternPoles.map(o=>({x:o.x+Math.sin(o.turn)*.72,n:o.n-Math.cos(o.turn)*.72,y:o.y+2,reach:8,power:8,ink:[1,.6,.26] as [number,number,number]})),
+   // The king's parasol is a lamp as well, as big as a house.
+   {x:court.x,n:court.n,y:court.y+3.4,reach:17,power:22,ink:[1,.56,.4]},
    // The buds in the passage.
    {x:4.9,n:-28.2,y:39.3,reach:7,power:8,ink:[1,.55,.4]}
 ]

@@ -1,0 +1,18 @@
+import {describe,expect,it} from 'vitest'
+import {scale} from './burglar'
+
+describe('The grand stair',()=>{
+   it('is the only way on from the bell house',()=>{
+      const r=scale('stair',false,600000)
+      expect(r.holes).toEqual([])
+      expect(r.places).toBeGreaterThan(900)
+   },90000)
+   it('is found at once when it has been called',()=>{
+      expect(scale('stair',true,400000).holes).toHaveLength(1)
+   },60000)
+   it('ends at the king’s door, and nobody climbs over it',()=>{
+      const r=scale('king',false,500000)
+      expect(r.holes).toEqual([])
+      expect(r.places).toBeGreaterThan(900)
+   },90000)
+})

@@ -91,7 +91,10 @@ export const pillars:Pillar[]=[
    {id:'eastWell',x:29,n:-.5,foot:cap(heart,29,-.5),top:93.8,r:2.9,needs:'eastLight'},
    {id:'lookoutWell',x:standOf.get('hollyhock')!.x,n:standOf.get('hollyhock')!.n,foot:standOf.get('hollyhock')!.y,top:115.4,r:2.5,needs:'parasol'},
    // Wherever one can glide to, there is a way back to the tree.
-   well('first',-2.9,-1.9,102),well('lamp',5,3.6,84),well('mill',1.6,-8.6,86),well('west1',1.5,-4.2,90),well('west2',-1,-4.4,96),well('east1',-4.4,-2.6,84),well('east2',-4,-4,92)
+   well('first',-2.9,-1.9,102),well('lamp',5,3.6,84),well('mill',1.6,-8.6,86),well('west1',1.5,-4.2,90),well('west2',-1,-4.4,96),well('east1',-4.4,-2.6,84),well('east2',-4,-4,92),
+   // Once the light burns on top of the world, the one below the terraces
+   // blows as high as they hang.
+   {...well('east2',-4,-4,132),id:'skyWell',needs:'light4'}
 ]
 // The wind road, out of the window and round the shoulder of the crown.
 const w=standOf.get('window')!,k=standOf.get('dock')!

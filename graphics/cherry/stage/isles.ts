@@ -42,15 +42,24 @@ export const isles:Isle[]=[
    isle('west2',-88,-21,66.5,10.8,9,15,{turn:-.2}),
    isle('east1',53,-21,60.9,8.8,7.4,12.6),
    isle('east2',92,-12,73.7,13,10.6,17,{turn:.24}),
-   isle('court',116,62,103,19,17,26,{lump:.2}),
+   // Where the great crane sleeps, behind the crown.
+   isle('roost',82,97.6,116,19,17,20,{lump:.2}),
    // Neighbours nobody visits. They carry falls and trees of their own.
    isle('faraway1',-94,42,41.7,18.5,14,20,{far:true}),
-   isle('faraway2',133,128,60,22,16,25,{far:true}),
+   isle('faraway2',146,156,60,22,16,25,{far:true}),
    isle('faraway3',-168,96,53,24,18,28,{far:true}),
-   isle('faraway4',58,150,39,25,19,27,{far:true}),
+   isle('faraway4',52,172,39,25,19,27,{far:true}),
    isle('faraway5',-30,205,66,23,17,27,{far:true}),
    isle('faraway6',214,20,48,26,19,30,{far:true}),
-   isle('faraway7',-196,-58,37,21,16,24,{far:true})
+   isle('faraway7',-196,-58,37,21,16,24,{far:true}),
+   // The King's Terraces, one above the other. The painting shows them as a
+   // rock high up on the right with a few stones about it.
+   isle('steps',59.6,53.4,106.5,8.4,7.4,12,{lump:.12,turn:.4}),
+   isle('belfry',83.6,20.5,134,6.6,8.8,10,{lump:.12}),
+   isle('forecourt',120.4,34.6,153.5,5.6,6.6,10,{lump:.08}),
+   isle('court',101,37,158,11.6,11.2,21,{lump:.08}),
+   // Under the king's chair. Only from the stair can one see that it is there.
+   isle('cradle',106.4,27.2,143.6,2.9,2.7,5,{lump:.06})
 ]
 export const isleOf=new Map(isles.map(s=>[s.id,s]))
 export const heart=isleOf.get('heart')!

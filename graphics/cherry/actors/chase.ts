@@ -7,11 +7,13 @@ import {leafRoad} from '../game/places'
 import {pose} from '../game/depths'
 import {along,frame} from '../game/winds'
 import type {Run} from '../game/run'
+import {aloftFor} from '../game/terraces'
 import {bees,east as eastern,gangway,gust,inKnot,knot,northEast,onStair,south,southEast,stair,standOf,stepAt,gateAt} from '../stage/canopy'
 import type {Bough} from '../stage/crown'
 import {aloft,balconyOf,boards,brackets,brittle,crown,floorY,fungus,gapOf,gapSpot,gullet,hollow,inGap,nest,off,plates,reachOf,scales,seat,turn,vine,wayOf} from '../stage/heartwood'
 import {crawl,limbOf,polar,slide} from '../stage/hollows'
-import {deckOf,inside,landing,lookout,paths,titleView} from '../stage/isles'
+import {deckOf,inside,isleOf,landing,lookout,paths,titleView} from '../stage/isles'
+import {alight,court,grand,mount,roost,span as shores,spring as bounce,steps,upon,way as onward} from '../stage/terraces'
 
 // The camera of the first two islands, taught to fly: it follows the petal
 // stream like a kite on a string, turns with the leaf, rises with the breath
@@ -42,14 +44,23 @@ const bough=(b:Bough,from:[number,number],to:[number,number],...more:V[])=>{
 const pad=(id:string)=>{const o=standOf.get(id)!;return new V(o.x,o.y,-o.n)},ferry=up(eastern.on(eastern.near(24.6,-7).s),...bees.map(([x,n,y])=>new V(x,y+.5,-n)),northEast.on(northEast.near(19.4,13).s))
 const crownWays=[up(new V(gangway.x,gangway.y,-gangway.n),south.on(south.near(1.2,-15).s),...[-18,-21,-24,-27,-30,-33,-36].map(n=>south.on(south.near(-3,n).s)),pad('perch')),bough(southEast,[14.4,-14.4],[31,-29],pad('window')),bough(eastern,[45.8,-8],[18.4,-6]),
    bough(northEast,[17.4,11.6],[26.4,18.8],inKnot(-4.4,0,knot.floor),inKnot(-1.4,0,knot.floor),inKnot(0,1.2,knot.floor)),ferry]
-const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk,...crownWays]
+// On the terraces: over the first one to the stones, from the stones round to
+// where one climbs on her back, through the bell house, and up the stair.
+const over=(s:typeof steps,...knots:[number,number][])=>up(...knots.map(([x,n])=>upon(s,x,n))),ashore=(d:number)=>[steps.x+onward[0]*d,steps.n+onward[1]*d] as [number,number]
+const terraceWays=[over(steps,[55.4,47.6],[57.4,50.4],[59.6,53.4],ashore(shores.from-.5)),
+   over(roost,ashore(shores.to+.5),ashore(shores.to+3.4),[74.6,91.8],[mount.x-1.1,-mount.z-.4],[mount.x,-mount.z]),
+   over(isleOf.get('belfry')!,[alight.x,-alight.z],[bounce.x+1.7,bounce.n+.8],[84.2,21.4]),over(isleOf.get('belfry')!,[84.2,17.6],[86,16.4],[87.6,15.7]),
+   grand,over(isleOf.get('forecourt')!,[120.3,29.4],[120.7,32],[120.2,36.6])]
+const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk,...crownWays,...terraceWays]
 const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
-called.set(limbOf.get('fern')!.road,'fern');called.set(ferry,'dinnerBell')
+called.set(limbOf.get('fern')!.road,'fern');called.set(ferry,'dinnerBell');called.set(grand,'grandStair')
 interface End{at:V;into:Course;from:number;way:number}
 const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({at:road.at(from),into:road,from,way})))
 const turned=new PerspectiveCamera()
 // The Watcher's Door, and which way one goes in.
 const doorway=inKnot(gateAt,0,knot.floor),inward=inKnot(gateAt+1,0,knot.floor).sub(doorway).normalize()
+// What there is to see from the back of the crane, and from where to where.
+const sights:[from:number,till:number,x:number,n:number,most:number][]=[[.44,.68,0,0,.5],[.76,.95,court.x,court.n,.45]]
 const f0=frame(),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 
 export class Chase implements Boom {
@@ -178,7 +189,7 @@ export class Chase implements Boom {
     const assist=auto?smooth(this.rest,this.rest+.38,run.t):0
     const n=-p.z,vaulted=inside(p.x,n,p.y)
     // ------------------------------------------------ carried by the wind
-    const ride=trail.ride,stream=ride?.vent.kind==='breeze'?ride:undefined
+    const ride=trail.ride,stream=ride?.vent.kind==='breeze'?ride:undefined,wing=trail.terraces.ride
     let widen=0,bank=0
     if(ride&&!stream&&auto&&assist>0){
        const f=clamp(ride.age/ride.span),to=ride.vent.target!
@@ -195,6 +206,25 @@ export class Chase implements Boom {
        }
        widen=2.1*near
        if(!still())bank=clamp(-stream.vx*.016,-.09,.09)*near
+    }
+    // On the back of the crane it hangs far enough behind to have both of her
+    // wings in the picture, and looks past her at the world.
+    if(wing){
+       const near=smooth(.4,3,wing.age)*smooth(aloftFor-.2,aloftFor-2.6,wing.age)
+       if(auto&&assist>0){
+          // It leans towards whatever there is to see: down there the tree in
+          // all its height, and on the way up the king's rock.
+          let toward=Math.PI-wing.yaw,low=0
+          for(const [from,till,x,m,most] of sights){
+             const k=smooth(from,from+.05,wing.f)*smooth(till,till-.05,wing.f)
+             toward+=clamp(wrap(Math.atan2(x-p.x,m-n)-Math.PI+wing.yaw),-most,most)*k
+             if(!x)low=k
+          }
+          this.heading+=wrap(toward-this.heading)*(1-Math.exp(-dt*2.7*assist))
+          this.pitch=damp(this.pitch,clamp(.23+wing.pitch*.62-.13*low,-.06,.66),2.4*assist,dt)
+       }
+       widen=8.4*near
+       if(!still())bank=-.20*wing.roll*near
     }
     // ---------------------------------------- down the root, over the pool
     const {depths:{surf,worm},climb}=trail,shaft=climb.live&&hollow(p.x,n,p.y),borne=shaft&&climb.borne>.12
@@ -308,9 +338,17 @@ export class Chase implements Boom {
           turnTo(inward.x,inward.z,3,2.6);this.pitch=damp(this.pitch,.16,5*assist,dt)
        }else if(post==='nest'&&!this.focus){
           // The whole sky, and the court of the king in it.
-          if(h.pace<2&&!h.guard)turnTo(116-p.x,-62-p.z,.9,.7)
+          if(h.pace<2&&!h.guard)turnTo(run.limit>4?70-p.x:116-p.x,run.limit>4?-52-p.z:-62-p.z,.9,.7)
           this.pitch=damp(this.pitch,.16,1.6*assist,dt);widen=1.5
        }
+    }
+    // With the dancing stones it does not turn. It looks on to the next pair,
+    // from high enough to see what is on top of it.
+    const {terraces}=trail,waltz=terraces.here&&!wing&&!terraces.scene?terraces.where():''
+    if(auto&&assist>0&&(waltz==='stones'||waltz==='air'&&p.y>steps.y-1&&p.y<roost.y+4&&n>steps.n&&n<roost.n-14)){
+       const {at}=run.objective(),x=at.x-p.x,z=at.z-p.z,d=wrap(Math.atan2(x,-z)-this.heading)
+       if(x*x+z*z>4&&Math.abs(d)<2.7)this.heading+=clamp(d*1.7,-1.35,1.35)*dt*assist
+       this.pitch=damp(this.pitch,.24,1.8*assist,dt);widen=1.1
     }
     this.spiral=post==='stair'
     if(!(sail&&canopy.blown>.25))this.gale=damp(this.gale,0,2.4,dt)
@@ -320,9 +358,9 @@ export class Chase implements Boom {
     const deck=where==='windowWest'||where==='windowEast'?gapOf.get(where)!:undefined
     if(deck)this.sight=mix(this.focus?.11:.28,-.07,smooth(-.1,.75,Math.cos(this.heading-Math.PI+deck.deg*Math.PI/180)))
     this.porch=damp(this.porch,Number(auto&&!!deck&&reachOf(p.x,n,p.y)>7.4),4.6,dt)
-    this.flight=damp(this.flight,stream?smooth(0,.06,stream.f)*smooth(1,.95,stream.f):0,3.6,dt)
+    this.flight=damp(this.flight,stream?smooth(0,.06,stream.f)*smooth(1,.95,stream.f):wing?smooth(.5,3,wing.age)*smooth(aloftFor,aloftFor-2,wing.age):0,wing?2.2:3.6,dt)
     this.roll=damp(this.roll,bank,4.4,dt)
-    this.sweep=damp(this.sweep,widen,4.2,dt)
+    this.sweep=damp(this.sweep,widen,wing?1.9:4.2,dt)
     if(trail.sailing&&auto&&assist>0){
        const s=clamp(trail.leafAt+trail.leafWay*4.4,0,leafRoad.length),q=leafRoad.at(s,0,this.target)
        if(q.distanceToSquared(p)>1.4)this.heading+=clamp(wrap(Math.atan2(q.x-p.x,p.z-q.z)-this.heading)*1.7,-1.1,1.1)*dt*assist
@@ -336,14 +374,14 @@ export class Chase implements Boom {
        raise=smooth(.1,.55,trail.aimAge)*smooth(.1,.3,rise)
     }
     this.upward=damp(this.upward,raise,3.6,dt)
-    const follow=1-Math.exp(-dt*(this.focus?9.3:stream?9:21.6))
+    const follow=1-Math.exp(-dt*(this.focus?9.3:stream?9:wing?6:21.6))
     this.bearing+=wrap(this.heading-this.bearing)*follow
     const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
     const behind=!auto||!h.grounded?p.y:run.floor.land(backX,backZ,p.y+2.89)
     // Nothing but sky behind him: sink a little, and show more of it.
     const slope=auto&&h.grounded&&!vaulted&&post!=='stair'?clamp((behind-p.y)*.103,-.075,.22):0
     const d=clamp(h.pace/5.4)
-    const following=assist*Number(!ride&&!this.focus)
+    const following=assist*Number(!ride&&!wing&&!this.focus)
     const airborne=following>0&&!h.grounded&&!h.stun&&!sail
     this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
     this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
@@ -388,16 +426,16 @@ export class Chase implements Boom {
     this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following*(1-.66*this.cover),6.98,dt)
     const lift=clamp(h.v.y*.036,-.35,.36)*(1-this.flight)
     // Pace is tiny in the stream, because the feet are at rest there.
-    const lead=(.157+(.61*d*following+.213*this.jump)*(1-.32*portrait)+.343*this.defense)*(1-this.flight)+.9*this.flight
+    const lead=(.157+(.61*d*following+.213*this.jump)*(1-.32*portrait)+.343*this.defense)*(1-this.flight)+(wing?2.4:.9)*this.flight
     anchor.copy(p)
     anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
     anchor.y+=.89+lift-.079*this.cover+.42*this.flight
     if(run.spill)anchor.y=mix(anchor.y,run.spill.at.y+.526,smooth(0,.24,run.spill.age))
-    const carried=stream?34:16.1
+    const carried=stream||wing?34:16.1
     aim.x=damp(aim.x,anchor.x,carried,dt)
-    aim.y=damp(aim.y,anchor.y,stream?30:h.grounded?12.71:7.94,dt)
+    aim.y=damp(aim.y,anchor.y,stream||wing?30:h.grounded?12.71:7.94,dt)
     aim.z=damp(aim.z,anchor.z,carried,dt)
-    if(!stream)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57)
+    if(!stream&&!wing)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57)
     if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
     // With a wall right in front of the hero the look-ahead could put the
     // pivot on the far side. Start from the chest in that case.
@@ -405,7 +443,7 @@ export class Chase implements Boom {
     core.y+=.904
     const leadVector=this.between.subVectors(aim,core)
     const span=leadVector.length()
-    if(span>.115&&run.floor.rock&&!stream){
+    if(span>.115&&run.floor.rock&&!stream&&!wing){
        leadVector.normalize()
        const edge=run.floor.rock.hit(core,leadVector,span+.152)
        if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
@@ -413,7 +451,7 @@ export class Chase implements Boom {
     const probe=(pitch:number,offset=0)=>{
        si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
        arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
-       return stream?rad:run.floor.cameraDistance(aim,arm)
+       return stream||wing?rad:run.floor.cameraDistance(aim,arm)
     }
     // Raise the boom over a low ledge before shortening it into Vooo.
     const raw=probe(this.slope)
@@ -453,7 +491,7 @@ export class Chase implements Boom {
     const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
-    const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:0
+    const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:wing?.75+.25*smooth(-.1,.5,wing.pitch):0
     let field=clamp(49+this.jump*1.86+9*this.flight*speed+8*this.gale+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     // Where the ground keeps the lens from sinking far enough, it tilts.
     this.gaze=damp(this.gaze,Math.max(this.upward,Number(auto&&this.focus))*clamp(pitch-pitchTarget,0,.36),7,dt)

@@ -8,8 +8,9 @@ import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standO
 import {thicket} from '../stage/crown'
 import {limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
-import {poles,posts,stoneLanterns} from '../stage/lamps'
+import {highLanterns,poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
+import {grand,grandHalf,settled,standing as terracePosts} from '../stage/terraces'
 import {holds,type Directory} from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
@@ -63,8 +64,9 @@ export class Floor{
       for(const o of fences)for(let d=o.from;d<=o.to+.1;d+=5){const p=railAt(standOf.get(o.stand)!,d);this.add({x:p.x,z:p.z,smallProp:true,radius:.10,bottom:p.y-.3,top:p.y+1})}
       for(let a=nestGap;a<TAU-nestGap;a+=.075)this.add({x:nest.x+Math.cos(nestGate+a)*(nest.r+.10),z:-(nest.n+Math.sin(nestGate+a)*(nest.r+.10)),smallProp:true,radius:.22,bottom:nest.y-.8,top:nest.y+.52})
       for(const t of trees)if(!t.far)this.add({x:t.x,z:-t.n,radius:t.girth*.86,bottom:t.y-1,top:t.y+t.tall*.5})
-      for(const o of stoneLanterns)this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
+      for(const o of [...stoneLanterns,...highLanterns])this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
+      for(const o of terracePosts)this.add({x:o.x,z:-o.n,smallProp:true,radius:o.r,bottom:o.y-.3,top:o.y+o.tall})
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
          const {x,y,z}=p.at
          this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
@@ -88,7 +90,7 @@ export class Floor{
       const y=this.land(x,z,limit)
       if(!this.rock)return y
       // Boulders and roots. Nothing further down than a long drop matters.
-      const top=Math.min(130,limit),low=Math.max(y,top-14),hit=this.rock.support(x,z,low,top)
+      const top=Math.min(176,limit),low=Math.max(y,top-14),hit=this.rock.support(x,z,low,top)
       return hit>low?hit:y
    }
    // Is this ground that will still be there, with room to stand around it?
@@ -97,7 +99,7 @@ export class Floor{
       if(Math.abs(x-terrace.x)<terrace.w-margin&&Math.abs(n-terrace.n)<terrace.d-margin&&Math.abs(y-terrace.y)<.2)return true
       if(Math.abs(x-vestibule.x)<vestibule.wide-.4&&n>vestibule.from&&n<vestibule.to&&Math.abs(y-vestibule.y)<.2)return true
       if(roofed(x,n,y))return sound(x,n,y,margin)
-      if(heart(x,n,y)||y>60)return standing(x,n,y,margin)||y>78&&steady(x,n,y,margin*.6)
+      if(heart(x,n,y)||y>60)return standing(x,n,y,margin)||y>78&&steady(x,n,y,margin*.6)||y>100&&settled(x,n,y,margin)
       const s=isleAt(x,n,y)
       return !!s&&Math.abs(y-s.y)<4&&inset(s,x,n)>margin
    }
@@ -113,6 +115,11 @@ export class Floor{
       if(p.y>69&&p.y<74){
          vine.road.near(p.x,-p.z,near)
          if(near.distance<vine.half*.8&&Math.abs(near.y-p.y)<.3&&near.station>.6&&near.station<vine.road.length-.6){out.set(near.x,near.y,-near.n);return true}
+      }
+      // Nobody is sent back to a stair that may still fall apart.
+      if(p.y>grand.at(0).y&&this.done('grandStair')){
+         grand.near(p.x,-p.z,near)
+         if(near.distance<grandHalf*.8&&Math.abs(near.y-p.y)<.3){out.set(near.x,near.y,-near.n);return true}
       }
       if(p.y>27&&p.y<38)for(const o of limbs){
          if(o.needs)continue

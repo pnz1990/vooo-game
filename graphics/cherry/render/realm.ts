@@ -18,6 +18,7 @@ import {rubble,shrubs,turfs} from '../stage/turf'
 import {aerie} from '../stage/aerie'
 import {arbour} from '../stage/arbour'
 import {awakening} from '../stage/awakening'
+import {ballroom} from '../stage/ballroom'
 import {bower} from '../stage/bower'
 import {aloft,crown,floorY,gaps,gullet,hollow as shaft,inGap,bark as barkAt,reachOf,seat} from '../stage/heartwood'
 import {nave} from '../stage/nave'
@@ -31,6 +32,7 @@ import {cranes,drift,type Current} from './drift'
 import {gusts} from './gusts'
 import {pool} from './pool'
 import {islets} from './props'
+import {skyRocks} from '../stage/aloft'
 import type {Heaven} from './heaven'
 
 // Both ends of the passage. What lies beyond is only drawn while the lens can
@@ -113,10 +115,10 @@ export class Realm{
       shades.register(floes,STILL)
       // They circle in front of the crown, clear of the tree.
       const flocks=cranes(u,[{at:new V(-20,90,99),r:35,count:7,speed:.092},{at:new V(66,74,96),r:30,count:5,speed:-.085}])
-      const porches=porch(u,shades),fair=arbour(u,shades),within_=bower(u),high=aerie(u,shades)
-      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,porches,fair,within_,high,...dress)
+      const porches=porch(u,shades),fair=arbour(u,shades),within_=bower(u),high=aerie(u,shades),hall_=ballroom(u,shades)
+      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,porches,fair,within_,high,hall_,skyRocks(u),...dress)
       scene.add(gate)
-      visibility.register(grove,lawn,brink,porches,fair,within_,high)
+      visibility.register(grove,lawn,brink,porches,fair,within_,high,hall_)
       // Its flowers are far too many to be asked one by one.
       const wood=new T.Group();wood.name='Wood of the great tree';wood.add(...tree.children.filter(o=>o.userData.viewDistance));tree.add(wood);visibility.register(wood)
       this.hall=cavern(u)

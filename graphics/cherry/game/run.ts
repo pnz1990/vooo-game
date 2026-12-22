@@ -12,6 +12,7 @@ import type {Foe} from './foes'
 import {Beetle} from './beetles'
 import {Moth} from './moths'
 import {Silk} from './silks'
+import {Flurry} from './flurries'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
 import {leafRoad,place,start,type Directory,type Place} from './places'
@@ -31,6 +32,7 @@ export class Run{
    readonly moths:Moth[]
    readonly beetles:Beetle[]
    readonly silks:Silk[]
+   readonly flurries:Flurry[]
    readonly enemies:Foe[]
    readonly trail:Trail
    readonly jan=nobody
@@ -69,18 +71,19 @@ export class Run{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.bombs=book.foes.filter(f=>!f.flies&&!f.horn&&!f.hangs).map((f,i)=>new Bomb(f,i))
+      this.bombs=book.foes.filter(f=>!f.flies&&!f.horn&&!f.hangs&&!f.fans).map((f,i)=>new Bomb(f,i))
       this.moths=book.foes.filter(f=>f.flies).map((f,i)=>new Moth(f,i))
       this.beetles=book.foes.filter(f=>f.horn).map((f,i)=>new Beetle(f,i))
       this.silks=book.foes.filter(f=>f.hangs).map((f,i)=>new Silk(f,i))
-      this.enemies=[...this.bombs,...this.moths,...this.beetles,...this.silks]
+      this.flurries=book.foes.filter(f=>f.fans).map((f,i)=>new Flurry(f,i))
+      this.enemies=[...this.bombs,...this.moths,...this.beetles,...this.silks,...this.flurries]
       for(const item of book.items){
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
          if(item.kind==='star')this.seeds++
       }
       this.trail=new Trail(this)
-      if(limit>1)floor.back=(x,n,top)=>this.trail.depths.worm.back(x,n,top)
+      if(limit>1)floor.back=(x,n,top)=>top>100?this.trail.terraces.back(x,n,top):this.trail.depths.worm.back(x,n,top)
       this.resume()
    }
    get book():Directory{return this.floor.book}
@@ -98,7 +101,7 @@ export class Run{
       const o=book.named.get(journal.checkpoint)
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,1.2]}
+         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,.6],stepsLight:[1.6,1.1,.47],bellLight:[-1.3,-1.4,-.3],light5:[-1.6,.9,-.5]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
@@ -164,7 +167,7 @@ export class Run{
       this.cue('respawn',this.hero.p)
    }
    private pick(){
-      const h=this.hero.p,riding=!!this.trail.ride||!!this.trail.depths.surf
+      const h=this.hero.p,riding=!!this.trail.ride||!!this.trail.depths.surf||!!this.trail.terraces.ride
       for(const {kind,id,at,area} of this.book.items){
          const wide=riding?1.5:1.31
          if(area>=this.limit||Math.abs(at.z-h.z)>wide||Math.abs(at.x-h.x)>wide||this.journal.inventory.has(id))continue
@@ -245,7 +248,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit&&this.limit<available)this.speak(['The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.','The second lantern! The way up inside the trunk opens soon.','The third lantern, in the crown of the tree! The Canopy opens soon.','The fourth lantern, on top of the world! The King’s Terraces open soon.'][j.completed-1],6)
+      if(j.completed>=this.limit)this.speak(['The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.','The second lantern! The way up inside the trunk opens soon.','The third lantern, in the crown of the tree! The Canopy opens soon.','The fourth lantern, on top of the world! The King’s Terraces open soon.','The fifth lantern! Up there somebody is dancing all alone. The King’s Court opens soon.'][j.completed-1],6)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    // Rocks can close on him like a chimney. If he tries for a second and
@@ -334,9 +337,10 @@ export class Run{
          return {at:c.at(clamp(s+(back?-ahead:ahead),0,c.length)),hint}
       }
       const deck=(id:string,hint:string,back=false)=>on(deckOf.get(id)!.road,hint,5,back)
-      const {depths,climb,canopy}=this.trail
-      if(j.completed>=this.limit&&this.limit<available)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'},{at:this.book.get('light4').at,hint:'The King’s Terraces open soon'}][this.limit-1]
+      const {depths,climb,canopy,terraces}=this.trail
+      if(j.completed>=this.limit)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'},{at:this.book.get('light4').at,hint:'The King’s Terraces open soon'},{at:this.book.get('curtain5').at,hint:'The King’s Court opens soon'}][this.limit-1]
       const flowerward=()=>depths.where()==='floor'||depths.where()==='beach'?{at:this.book.get('breath').at,hint:'Climb into the great flower'}:depths.objective()
+      if(j.completed===4)return depths.here?flowerward():terraces.objective()
       if(j.completed===3){
          // Back in the tree, everything that blows blows upwards.
          if(roofed(p.x,n,p.y))return {at:place(aloft.x,aloft.n,aloft.y),hint:'Let the petals carry you up'}

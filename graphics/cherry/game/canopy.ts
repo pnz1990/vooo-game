@@ -3,6 +3,8 @@ import {aloft} from '../stage/heartwood'
 import {airy,thicket} from '../stage/crown'
 import {barrow,bees as homes,beyond,eye,gateAt,gust,inCanopy,inKnot,knot,knotSpot,nest,onStair,pillars,stair,stairLength,standOf,steady,stepAt,timekeeper,wheels,windReach,windRoad,type Pillar,east,northEast,south,southEast} from '../stage/canopy'
 import {barrowSpot,rollsBy,stoneOut} from '../stage/knotwork'
+import {isles} from '../stage/isles'
+import {midst} from '../stage/terraces'
 import type {Key,Scene} from './depths'
 import type {Place} from './places'
 import type {Aim,Orders,Run} from './run'
@@ -103,8 +105,10 @@ export class Canopy{
       for(const b of this.bees)b.come=Number(this.has('dinnerBell'))
    }
    reset(){this.scene=undefined;this.up=this.pressed=this.carried=this.through=false;this.bounces=0;this.open=this.age=this.awake=this.blown=this.flower=this.leaning=this.shaken=0;this.pillar=undefined;this.r.hero.sail=undefined;if(!this.has('watcher'))this.ajar=0}
-   blows(o:Pillar){return this.armed&&this.has(o.needs)}
-   get here(){const {x,y,z}=this.r.hero.p;return this.live&&this.r.journal.completed>2&&inCanopy(x,-z,y)&&!(y<96.6&&y>95.4&&Math.abs(x-aloft.x)<aloft.w&&Math.abs(-z-aloft.n)<aloft.d&&!this.has('light3'))}
+   blows(o:Pillar){return this.armed&&(o.needs==='light4'?this.r.limit>4&&this.r.journal.completed>3:this.has(o.needs))}
+   // The strongest wind that blows where he is.
+   private windAt(test:(o:Pillar)=>boolean){let best:Pillar|undefined;for(const o of pillars)if((!best||o.top>best.top)&&this.blows(o)&&test(o))best=o;return best}
+   get here(){const {x,y,z}=this.r.hero.p;return this.live&&this.r.journal.completed>2&&!this.r.trail?.terraces?.ride&&inCanopy(x,-z,y)&&!(y<96.6&&y>95.4&&Math.abs(x-aloft.x)<aloft.w&&Math.abs(-z-aloft.n)<aloft.d&&!this.has('light3'))}
    // The cloud leaves him alone as long as he could still open the parasol
    // and get somewhere: until he is below the lowest of the isles.
    get forgiving(){
@@ -161,7 +165,7 @@ export class Canopy{
       if(h.grounded){
          this.up=this.carried=false;this.pillar=undefined
          // Into a wind flower, and it takes him along.
-         const o=pillars.find(q=>this.blows(q)&&Math.abs(p.y-q.foot)<.9&&Math.hypot(p.x-q.x,-p.z-q.n)<1.15)
+         const o=this.windAt(q=>Math.abs(p.y-q.foot)<.9&&Math.hypot(p.x-q.x,-p.z-q.n)<1.15)
          this.flower=o?this.flower+dt:0
          if(o&&this.flower>.16&&!h.guard){h.leap('spring',7.4);this.up=this.carried=true;this.age=0;this.flower=0}
       }
@@ -176,7 +180,7 @@ export class Canopy{
       v.y+=(v.y<0?27.2:21.88)*dt
       const idle=Math.hypot(orders.east,orders.north)<.1
       let goal=orders.dash?-3.7:-1.85,rate=v.y<goal-4?6.4:4.2,speed=orders.dash?8.5:6.35,x=0,z=0
-      const o=pillars.find(q=>this.blows(q)&&p.y>q.foot-.6&&p.y<q.top+1.4&&Math.hypot(p.x-q.x,-p.z-q.n)<q.r)
+      const o=this.windAt(q=>p.y>q.foot-.6&&p.y<q.top+1.4&&Math.hypot(p.x-q.x,-p.z-q.n)<q.r)
       if(o){
          const dx=o.x-p.x,dz=-o.n-p.z,hold=smooth(o.r,o.r*.66,Math.hypot(dx,dz)),left=o.top-p.y
          goal=mix(goal,clamp(left*2.1,-1.3,mix(8.4,15,smooth(9,22,left))),hold);rate=4.6
@@ -195,8 +199,8 @@ export class Canopy{
       }
       v.y=damp(v.y,goal,rate,dt)
       // Nobody has ever sailed off the edge of the sky. Far out the wind turns.
-      const far=smooth(96,110,offing(p.x,-p.z))
-      if(far>0){const a=homeward(p.x,-p.z);x+=a[0]*far*7.6;z-=a[1]*far*7.6;r.trail.once('offing','The wind is turning us round. There is only sky out there.',4)}
+      const out=offing(p.x,-p.z),far=smooth(96,110,out)*7.6+smooth(108,122,out)*4
+      if(far>0){const a=homeward(p.x,-p.z);x+=a[0]*far;z-=a[1]*far;r.trail.once('offing','The wind is turning us round. There is only sky out there.',4)}
       if(this.shaken>0){this.shaken-=dt;speed*=.1}
       h.sail={speed,rate:this.blown>.2?3.4:2.3,x,z}
       this.lean.x=damp(this.lean.x,clamp(v.x/8,-1,1),4,dt);this.lean.z=damp(this.lean.z,clamp(v.z/8,-1,1),4,dt)
@@ -323,7 +327,16 @@ export class Canopy{
    }
 }
 // How far out over the sea of clouds somebody is, measured from the line
-// between the lookout and the great tree, and which way is back.
-const offing=(x:number,n:number)=>Math.hypot(x,n-clamp(n,-170,-25))
-const homeward=(x:number,n:number):[number,number]=>{const c=clamp(n,-170,-25),d=Math.max(.01,Math.hypot(x,n-c));return [-x/d,(c-n)/d]}
+// between the lookout and the great tree or from the midst of the terraces,
+// and which way is back. The nearest of the isles that are only there to be
+// looked at has a wind of its own: nobody would get away from it again.
+const faraway=isles.find(o=>o.id==='faraway1')!
+const lonely=(x:number,n:number)=>126-1.2*Math.max(0,Math.hypot(x-faraway.x,n-faraway.n)-faraway.w)
+const offing=(x:number,n:number)=>Math.max(Math.min(Math.hypot(x,n-clamp(n,-170,-25)),Math.hypot(x-midst.x,n-midst.n)+36),lonely(x,n))
+const homeward=(x:number,n:number):[number,number]=>{
+   const l=Math.max(.01,Math.hypot(x-faraway.x,n-faraway.n))
+   if(lonely(x,n)>96&&l<Math.hypot(faraway.x,faraway.n+25))return [(x-faraway.x)/l,(n-faraway.n)/l]
+   const over=Math.hypot(x-midst.x,n-midst.n)+36<Math.hypot(x,n-clamp(n,-170,-25)),cx=over?midst.x:0,cn=over?midst.n:clamp(n,-170,-25),d=Math.max(.01,Math.hypot(x-cx,n-cn))
+   return [(cx-x)/d,(cn-n)/d]
+}
 export {airy,offing,steady}

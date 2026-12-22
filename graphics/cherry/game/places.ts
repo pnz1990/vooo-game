@@ -6,10 +6,11 @@ import {cap,deckOf,isleOf,landing,mouth,paths,terrace,tread,vestibule} from '../
 import {brackets,buds,crawl,den,flower,foot,ground,ledge,ledges,lenses,limbOf,polar,shore,slide,spot,stump} from '../stage/hollows'
 import {balconies,balconyOf,boards,brackets as fungi,brittle,crown,fungus,ground as earth,aloft,inGap,nest,off,plates,scales,seat,shelfOf,shelf as floorOf,floorY,vine} from '../stage/heartwood'
 import {barrow,bees,nest as crow,pillars,south,southEast,southWest,east,northEast,standOf,stepAt,timekeeper,windRoad} from '../stage/canopy'
+import {belfry as belfryOf,byCrane,cradle,flight,forecourt,grand,landing as halfway,mount,pairs,roost,spring as bounce,steps,tier,upon} from '../stage/terraces'
 import {along,frame} from './winds'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'|'drum'
+export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'|'drum'|'perch'
 export interface Place{
    id:string
    kind:PlaceKind
@@ -47,7 +48,7 @@ export interface Slab{
    // The lens looks past it.
    thin?:boolean
 }
-export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean;hangs?:boolean
+export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean;hangs?:boolean;fans?:boolean
    // Which way it looks when it is at home, and the amber it has to break.
    turn?:number;breaks?:string;sun?:V}
 export const place=(x:number,n:number,y=tread(x,n))=>new V(x,y,-n)
@@ -70,6 +71,7 @@ export class Directory{
       this.rootHollows()
       this.hollowTrunk()
       this.canopy()
+      this.terraces()
    }
    on(id:string,x:number,n:number){return new V(x,cap(isleOf.get(id)!,x,n),-n)}
    // Props are built looking south, towards +z. Give the point their visitor
@@ -334,5 +336,51 @@ export class Directory{
       const {x,n,y,face:way}=barrow,l=Math.hypot(way[0]-x,way[1]-n),ux=(way[0]-x)/l,un=(way[1]-n)/l
       this.put('barrowChest','chest',at(x-ux*.75,n-un*.75,y),'25 gems',{faces:way})
       this.item('star2','star',at(x+ux*.45,n+un*.45,y))
+   }
+   // Up to the king, one terrace after the other. All of it dances, and most of
+   // it has forgotten with whom.
+   terraces(){
+      this.area=4
+      const at=(x:number,n:number,y:number)=>new V(x,y,-n),face=(p:V):Point=>[p.x,-p.z]
+      // A line of gems out of the nest shows where the first terrace hangs.
+      for(let i=0;i<8;i++){const f=(i+.6)/8.6;this.item('sail'+i+'k','gem',at(mix(crow.x+2,steps.x-3,f)+1.1*Math.sin(i*1.2),mix(crow.n+3,steps.n-3,f),mix(crow.y+2.6,steps.y+5.4,f)),0)}
+      this.put('stepsLight','lantern',upon(steps,57.2,48.8),'A rest lamp on the first terrace. Do you hear that? One, two, three...',{stop:1})
+      this.put('terraces','sign',upon(steps,63.9,55),'The King’s Terraces. Stones that turn: step on when they are low, step off when they are high.',{mark:0,faces:face(at(60.6,52,0))})
+      this.foe('flurry0',upon(steps,61.6,57.4),4,false,{fans:true,turn:Math.PI*.95})
+      this.item('steps0','gem',upon(steps,54.4,54.6));this.item('steps1','gem',upon(steps,56.2,57.8));this.item('steps2','gem',upon(steps,58.8,59))
+      // Where one pair hands him over to the next.
+      for(const [i,o] of pairs.entries())this.item('turn'+i,'gem',at(o.at.x+o.way[0]*3.9,-o.at.z+o.way[1]*3.9,o.at.y+2.5),0)
+      // The roost, and who sleeps there.
+      this.put('hush','sign',upon(roost,77.6,86.6),'Please do not wake her! Cranes sleep with one eye at a time. Only when both are open is a crane awake.',{mark:3,faces:face(at(74.4,83.6,0))})
+      this.put('crane','perch',mount.clone())
+      this.foe('flurry1',byCrane(5.4,7.4),4,false,{fans:true,turn:Math.PI*.9});this.foe('flurry2',byCrane(4.6,-7.6),4,false,{fans:true,turn:Math.PI*.4})
+      this.foe('bomb15',byCrane(-4.4,8.6),3.4);this.foe('bomb16',byCrane(-6.2,-6.4),3.4)
+      this.item('roostHeart','heart',byCrane(-8.6,1.2));for(let i=0;i<5;i++){const a=-1.2+i*.6;this.item('roost'+i,'gem',byCrane(-Math.cos(a)*8.2,Math.sin(a)*9.4))}
+      this.put('roostChest','chest',upon(roost,96.4,104.4),'25 gems',{faces:[90,99]})
+      // A string of gems all along her way. Lean for them.
+      const w=new V(),out=new V(0,1,0)
+      for(let i=0;i<28;i++){
+         const f=.07+.86*i/27,p=flight.getPointAt(f);flight.getTangentAt(f,w)
+         const right=new V(-w.z,0,w.x).normalize(),lean=1.7*Math.sin(i*.74)
+         this.item('crane'+i,'gem',p.addScaledVector(right,lean).addScaledVector(out,.7),0)
+      }
+      // The bell house.
+      this.put('bellLight','lantern',upon(belfryOf,86.2,18.6),'A rest lamp in the old bell house. The chime is still playing!',{stop:2})
+      this.put('peal','sign',upon(belfryOf,82.2,20.8),'Three stones, three bells. Ring them as the chime plays: high, middle, low.',{mark:2,faces:face(at(83.6,17.6,0))})
+      this.foe('flurry3',upon(belfryOf,86.4,23.4),2.4,false,{fans:true,turn:0})
+      this.slab('tier','stone',[tier.x,tier.n],tier.y,tier.r)
+      this.put('spring','mushroom',at(bounce.x,bounce.n,bounce.y),'',{target:at(tier.x+.35,tier.n,tier.y),crest:4.2,span:1.6})
+      for(const [i,[x,n]] of ([[-.9,.9],[-.9,-.7],[.5,1.2]] as const).entries())this.item('tier'+i,'gem',at(tier.x+x,tier.n+n,tier.y))
+      // Up the grand stair. Somebody practises on the landing.
+      this.slab('halfway','stone',[halfway.x,halfway.n],halfway.y,halfway.r)
+      this.foe('flurry4',at(halfway.x+.3,halfway.n,halfway.y),1.2,false,{fans:true,turn:-1.52})
+      for(let i=0;i<12;i++){const s=2.4+(grand.length-4.6)*i/11;if(Math.abs(s-halfway.s)>2.2)this.item('grand'+i,'gem',grand.at(s,.72*Math.sin(i*1.05)))}
+      // Under the king's chair, for whoever looks to the side.
+      this.put('cradleChest','chest',upon(cradle,107,28.2),'25 gems',{faces:[106.2,25]})
+      this.item('cradleHeart','heart',upon(cradle,105,27.8))
+      this.put('sling2','mushroom',upon(cradle,105.4,25.7),'Bouncy! This one throws you back up to the stair.',{target:at(halfway.x,halfway.n+.6,halfway.y),crest:2.2,span:1.7})
+      // The last lantern, and the door of the king.
+      this.put('light5','lantern',upon(forecourt,123.2,33.2),'The last lantern below the court.')
+      this.put('curtain5','curtain',upon(forecourt,120.2,39.6),'Shh! Somebody is dancing up there, all alone and out of step. The King’s Court opens soon!',{faces:[120.2,30]})
    }
 }

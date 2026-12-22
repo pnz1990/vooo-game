@@ -49,7 +49,7 @@ function lampPost(wood:Carpenter,metal:Draft,paper:Draft,o:{x:number;n:number;y:
    lantern(metal,paper,p.clone().addScaledVector(d,.82).setY(o.y+2.32),.78,.24,o.turn)
 }
 // Carved granite, moss at its feet, a flame inside after dark.
-function stoneLantern(b:Draft,paper:Draft,o:{x:number;n:number;y:number;turn:number}){
+export function stoneLantern(b:Draft,paper:Draft,o:{x:number;n:number;y:number;turn:number}){
    const origin=at(o.x,o.y-.12,o.n),rotation=new T.Quaternion().setFromAxisAngle(up,o.turn),r={segments:6,steps:1,origin,rotation}
    const grey=0xb7aca6,mask=(_a:number,_y:number,t:number):[number,number,number]=>[.8+.2*t,.4+o.turn,.5*(1-t)]
    loft(b,[[0,.44,.44],[.2,.44,.44],[.26,.36,.36],[.34,.2,.2],[.78,.165,.165],[.86,.2,.2],[.93,.33,.33],[1.05,.35,.35],[1.08,.3,.3]],grey,{...r,mask})

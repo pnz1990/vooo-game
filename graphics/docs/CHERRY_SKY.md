@@ -11,7 +11,8 @@ game opens on is the painting's composition, and everything in it can be walked 
 
 - the great tree in the middle, its roots spilling over the rim, two pink falls and the timber deck below it;
 - four low isles in front, joined by rope bridges, stone steps and floating stones, with the windmill at the right;
-- two chains of high isles, left and right, and the King's Court as a small bright shape at the top right;
+- two chains of high isles, left and right, and the loose rocks high up in the painted sky (`stage/aloft.ts` hangs
+  them where the painting has them). The King's Terraces float just above the frame;
 - a sea of clouds underneath, never a floor. There are no invisible walls. Step off and a cloud catches you.
 
 Blue at the top left, cream round the morning sun at the top right, lavender and rose near the clouds.
@@ -25,7 +26,7 @@ Matte paint, two graphic shadow edges, no ink outlines.
 | B | The Root Hollows | Bring light into the dark. Two ways through one cavern. | The great flower, two seals |
 | C | The Hollow Trunk | Let fresh air in. Every opened window lifts the petals a storey, and two bells hang outside on the bark. | Crown Door, two bells |
 | D | The Canopy | Find the parasol, and the wind is a way. Four boughs with gulfs between them, and no fall is a mishap any more. | Watcher's Door, an eye that falls asleep |
-| E | The King's Terraces | Two eyes at once, then three bells in the order of the waltz. | Court Gate, three bells |
+| E | The King's Terraces | Step in time. Two eyes at once, round the whole island on the back of a crane, then three bells in the order of the waltz. | The grand stair, three bells |
 | F | The Court | Dance with Cherry King Pitt. A pebble for the crown, a bop for the king. | The Blossom Waltz |
 
 The orchard floor round the trunk is the hub. You see it first from below, pass under it, climb through it,
@@ -55,6 +56,13 @@ look down on it from the boughs and leave it by the high isles.
 - **Bees one can hop on.** They come when the dinner bell rings, and do not mind at all.
 - **A door that is only open while it is looked at.** The Watcher sleeps. A pebble wakes it for nine seconds.
 - **Blossom that is soft.** One bounces on it, leans into it, and nobody gets through a whole bough of it.
+- **Stones that waltz.** Off with the first beat, there with the second, still on the third. They carry whoever stands
+  on them, and give a little under his feet.
+- **A crane that sleeps with one eye at a time**, and flies once round everything Vooo has walked. He may lean on her
+  back, and there are gems to lean for. The second time he may skip it.
+- **Fan sparrows.** Round as dumplings, and nobody has shown them the steps. A gust from a fan hurts nobody, it only
+  takes him along. The shield stands firm in it, and a well-timed push sends it back.
+- **Bells that want a melody.** The wrong one only makes the stones shiver, and lets fall what had come together.
 
 ## Rules this chapter keeps
 
@@ -97,7 +105,17 @@ by a curtain of roots and light.
   look at the King's Court, too far to fly to. Off the road: a drum that counts to three and is answered down on the
   orchard floor, a chest at the end of the forgotten western bough and one on the highest western isle, two rest
   lamps, and every isle of the level from above.
-- [ ] 5. The King's Terraces
+- [x] **5. The King's Terraces.** Five isles, one above the other, higher than the tree, and all of it dances. A glide
+  from the nest to the first one. Six stones turn in pairs to the waltz: on where they are low, off where they are high.
+  On the roost lies a crane as big as a house. Cranes sleep with one eye at a time, so both have to be open at once: a
+  pebble for one, round her beak, a pebble for the other. She gets up, spreads her wings, and takes Vooo on her back
+  over the pink roof of the crown, down its edge, between the western isles, along the row of the first ones and up
+  again past the windmill, with the others flying ahead of her. She lets him off in what is left of a bell house. Its
+  chime plays three falling notes, high, middle, low, and three bells hang under stones of their own, the last of them
+  behind the wall. Rung like that they call the grand stair together out of the sky, a third with every bell. Halfway up
+  somebody practises with a fan. At the top a red gate, the fifth lantern, and over it a paper parasol with the shadow
+  of a giant who dances all alone. Off the road: a chest behind the sleeper, another on a cradle of rock under the
+  king's chair, two rest lamps, and a wind flower far below that now blows as high as the terraces hang.
 - [ ] 6. The Court
 
 ## How it is put together
@@ -125,6 +143,12 @@ by a curtain of roots and light.
   atlas of what is in it, `aerie` the carpentry, `knotwork` the knot with the eye, `bower` the walls in flower.
   `game/canopy.ts` runs the parasol, the wind, the wheels, the bees, the eye and the hints, `game/silks.ts` the
   caterpillars. `render/gales.ts` and `watcher.ts` show them, `ui/crownmap.ts` draws the crown on the chart.
+- `stage/terraces.ts` is the atlas of everything above the crown, and its clock: one bar of the waltz moves the stones,
+  the chime, the king's shadow and the petals. `ballroom` builds the bell house, the bed of the crane and the red gate.
+  `game/terraces.ts` runs the dance, the eyes, the ride and the bells, `game/flurries.ts` the sparrows. `render/waltz.ts`
+  shows them, with `grandstair` (one body of 36 slabs, each on its own way home) and `pavilion` (the king's parasol).
+  `actors/crane.ts` is the bird, `roosting` what she does, `escort` the others. `ui/heights.ts` draws the terraces on
+  the chart, from the side.
 - Blossom has two paints. Sprays are cut out of cards; the mass they grow on never drops a pixel, so it hides what is
   behind it before anybody has painted that. Inside the crown the cards turn to the lens, their outlines are drawn
   first, and what grows on the far side of its heap is left out: a wall seen along its length used to be fifty
@@ -144,7 +168,8 @@ by a curtain of roots and light.
 
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts
 checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts checks/canopy.spec.ts
-checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts`
+checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts checks/terraces.spec.ts
+checks/heights.spec.ts checks/stair.spec.ts`
 
 - A bot with the player's own orders walks the whole road, once alone, once with every enemy awake on three
   hearts, once by way of every secret.
@@ -174,12 +199,24 @@ checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.t
   walked into from nearly all sides, lifts to its full height, and from every isle the way home is one glide.
 - Played with everybody awake on three hearts and resumed from every lamp with every half done save. On the whole
   way the lens loses him in single instants only.
+- The terraces have three gates that hang in the open air: the sleeper, the bells and the red gate. Shut, three
+  searchers with up to 1.6 million moves each found no way past any of them; open, the first two are found after 3,500
+  to 63,000 moves. The searchers once found something else, and it had been there since the crown: an isle that is only
+  scenery, just near enough to land on under a parasol, and too far out to leave again. A wind of its own keeps it now.
+- The ride is measured along its whole length: wings and isles never touch, neither does the way home of the crane,
+  and there is always an isle ahead of the lens. The bot's run through this part was looked at ten times a second, and
+  he is never hidden.
+- Every dancing stone carries him four times round without losing him, and no stone ever touches another. The bells are
+  rung in five wrong orders before the right one, the fan is met bare, behind the shield and with a push. From every
+  lamp and with eight half done saves the way goes on.
 
-Cost of a moving frame, triangles and draws: lookout 1.72M / 268, meadow 1.44M / 268, gate 1.76M / 338, in the
-hall 0.63 to 0.80M / 89 to 156, in the trunk 0.84 to 0.92M / 70 to 111, out on the bark 1.34 to 1.55M / 182 to 240, on
-the deck 1.48M / 258, up in the crown 0.70 to 1.97M / 133 to 314. In software (SwiftShader, 640 × 360) a frame takes 644
-to 704 ms in the open, 2 to 4 % more than before there was a canopy, 277 ms in the trunk and 274 to 977 ms in the crown.
-The exception is the lookout below the nest with 1.2 s: the outer blossom behind the near one is painted twice there.
-The page is ready to play in 4.0 s, half a second later than with three sections. The world is built once, so nothing
-that is asked for often may cost much: `boleAt` skips the roots where there are none, and the baked light only measures
+Cost of a moving frame, triangles and draws: lookout 1.72M / 268, meadow 1.44M / 268, gate 1.76M / 338, in the hall
+0.63 to 0.80M / 89 to 156, in the trunk 0.84 to 0.92M / 70 to 111, out on the bark 1.34 to 1.55M / 182 to 240, on the
+deck 1.48M / 258, up in the crown 0.70 to 1.97M / 133 to 314, on the terraces 0.63 to 1.52M / 140 to 270, on the back
+of the crane up to 1.7M. In software (SwiftShader, 640 × 360) a frame takes 644 to 704 ms in the open, 2 to 4 % more
+than before there was a canopy, 277 ms in the trunk and 274 to 977 ms in the crown. The exception is the lookout
+below the nest with 1.2 s: the outer blossom behind the near one is painted twice there. On the terraces it is 276 to
+841 ms, and everywhere else at most 3 % more than before, except where one now looks at them from the nest (9 %). The
+page is ready to play 0.2 s later than with four sections and keeps 295 MB. The world is built once, so nothing that
+is asked for often may cost much: `boleAt` skips the roots where there are none, and the baked light only measures
 walls near walls.

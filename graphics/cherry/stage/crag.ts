@@ -4,7 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
 import {bark,cliff} from '../render/ground'
-import {cap,heart,isles,mouth,onCap,type Isle} from './isles'
+import {cap,heart,inset,isles,mouth,onCap,type Isle} from './isles'
 
 type Dice=ReturnType<typeof rng>
 // The share of the cap's width that is left at a share of its depth.
@@ -152,6 +152,11 @@ export function roots(u:Fields){
          out.y=r(-.35,.35)
          sweep(b,[ring(back,thick*1.3),ring(at,thick*1.05)],tint,{sides:6})
          rootlet(b,at,out.normalize(),size*r(.42,.86)+1.2,thick*1.05,s.far?1:2,r,tint)
+      }
+      // They come out of the rock, and never up through the grass.
+      for(let i=0;i<b.p.length;i+=3){
+         const x=b.p[i],n=-b.p[i+2],e=inset(s,x,n)
+         if(e>.12)b.p[i+1]=Math.min(b.p[i+1],cap(s,x,n,e)-.06-.5*Math.min(.5,e))
       }
       const m=b.mesh(mat,'Roots '+s.id)
       m.userData.noClip=true

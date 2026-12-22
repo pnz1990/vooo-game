@@ -4,6 +4,7 @@ import {V,TAU,clamp,damp,mix,smooth} from '../../src/math'
 import {reach,wearShield} from '../../berry/actors/arms'
 import {solve} from '../../berry/actors/gait'
 import type {Run} from '../game/run'
+import {aloftFor} from '../game/terraces'
 
 const turn=new V(),centre=new V(0,.573,0),identity=new Quaternion(),q0=new Quaternion(),q1=new Quaternion(),p0=new V(),e0=new Euler()
 // Down the old root on his shield: sideways on, knees soft, arms out. How
@@ -57,6 +58,32 @@ export function carryShield(b:Object3D,hero:Vooo,run:Run){
    b.position.lerpVectors(p0,turn.set(0,deck,0),w).y+=.5*w*(1-w)
    b.scale.setScalar(mix(.726,.98,w))
 }
+// On the back of the great crane: astride, both hands in her plumes, and as
+// soon as it goes down steeply they are up in the air.
+let joy=0,seated=0
+function saddled(hero:Vooo,run:Run,t:number){
+   const o=run.trail.terraces.ride,r=hero.rig,dt=clamp(t-seated,0,.05)
+   seated=t
+   if(!o){joy=0;return}
+   const w=smooth(.22,.72,o.age)*smooth(aloftFor,aloftFor-.3,o.age)
+   if(w<=0)return
+   joy=damp(joy,smooth(.20,.42,o.pitch)*smooth(4,6,o.age),4,dt)
+   const heave=.03*o.power*Math.sin(o.beat-.9),lean=clamp(o.vx*.05,-.22,.22)
+   q0.setFromEuler(e0.set(o.pitch*.9+.20-.30*joy,0,o.roll*.9,'YXZ'));r.root.quaternion.slerp(q0,w)
+   r.root.position.lerp(p0.set(0,.17+heave,-.05),w)
+   r.waist.quaternion.slerp(q0.setFromEuler(e0.set(.10-.16*joy,0,-lean-.25*o.roll)),w)
+   r.chest.quaternion.slerp(q0.setFromEuler(e0.set(.04-.10*joy,0,-lean)),w)
+   r.head.quaternion.slerp(q0.setFromEuler(e0.set(-.24-.10*joy-.4*o.pitch,-o.roll*.5,-.3*o.roll,'YXZ')),w)
+   for(const {sign,hip,knee,ankle} of r.limbs){
+      hip.quaternion.slerp(q0.setFromEuler(e0.set(-1.02,sign*.25,sign*.78,'YXZ')),w)
+      knee.quaternion.slerp(q0.setFromEuler(e0.set(1.22+.12*joy,0,0)),w);ankle.quaternion.slerp(q0.setFromEuler(e0.set(.35,0,0)),w)
+   }
+   for(const limb of r.limbs){
+      const {sign}=limb,wave=.05*Math.sin(t*9+sign)*joy
+      turn.set(sign*mix(.13,.40,joy),mix(-.10,.86+wave,joy),mix(.40,.12,joy)).applyQuaternion(r.root.quaternion).add(r.root.position)
+      reach(r,limb,turn.x,turn.y,turn.z,w)
+   }
+}
 // Laid over the finished walk: how Vooo lies on a petal stream, and how he
 // comes down in the cloud that was sent for him.
 export function overlay(hero:Vooo,run:Run,t:number){
@@ -90,6 +117,7 @@ export function overlay(hero:Vooo,run:Run,t:number){
       }
    }
    surf(hero,run,t)
+   saddled(hero,run,t)
    if(drop?.cloud){
       const {age}=drop,sink=smooth(0,.2,age),bounce=Math.exp(-age*4)*Math.sin(age*15)
       hero.node.position.y=mix(h.p.y,drop.at.y+.12,sink)-.34*bounce*sink-.75*smooth(.66,.96,age)
