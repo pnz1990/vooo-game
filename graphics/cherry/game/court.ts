@@ -282,7 +282,7 @@ export class Court{
             j.flags.add('container');j.hearts=j.maxHearts
             king.picked=r.t
             r.cue('heartContainer',h.p)
-            r.speak('Four hearts! And now he wants to dance. Ten blossoms, ten notes: follow the light!',5)
+            r.speak(j.maxHearts+' hearts! And now he wants to dance. Ten blossoms, ten notes. Follow the light!',5)
             r.dirty=true
             king.phase='dance';this.phi=this.goal=entry+Math.PI;this.bars=0
             r.trail.guide=ring[0].at

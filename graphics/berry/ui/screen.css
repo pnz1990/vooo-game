@@ -226,3 +226,52 @@ aside{max-width:29vw}
   #prize:not([hidden]){animation:found .24s ease-out}
   @keyframes found{from{opacity:0;transform:translate(-50%,.65em)}}
 }
+
+/* The set grows a heart in flight. The seal and its three stars stay clear
+   of the landing, the conversation strip and the touch controls. */
+#newHeart{
+ position:absolute;top:17.3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(90deg,transparent,#12212df2 17%,#1a2631f2 83%,transparent);padding:.81em 2.74em;
+ gap:.97em;width:max-content;max-width:100%;text-shadow:var(--shade);font-size:clamp(13px,1.41vw,19px);
+}
+#newHeart:before,#newHeart:after{content:"";position:absolute;width:82%;height:1px;left:9%;top:0;background:linear-gradient(90deg,transparent,#efc17d,#fff3b6,#efc17d,transparent)}
+#newHeart:after{top:auto;bottom:0}
+#newHeart h2{font-size:2em;margin:1px 0 .091em;white-space:nowrap}
+#newHeart .stamp{font-size:.708em;letter-spacing:.18em}
+#heartCount{font-weight:500;font-size:.869em}
+.heartBloom{position:relative;color:#ffcf62;font-size:1em;width:4.14em;height:4.14em;flex:none}
+.heartBloom svg{position:absolute;left:50%;top:50%;width:1.14em;height:1.14em;transform:translate(-50%,-50%);filter:drop-shadow(0 0 6px #ffb02869)}
+.heartBloom svg:nth-child(1){translate:-1.43em -1.06em;rotate:-16deg}
+.heartBloom svg:nth-child(2){translate:0 -1.81em}
+.heartBloom svg:nth-child(3){translate:1.43em -1.27em;rotate:16deg}
+.heartBloom svg:last-child{width:3.19em;height:3.19em;color:#f04d3f;translate:0 .44em}
+.seedLine{display:flex;align-items:center;justify-content:center;gap:.36em;font-size:.879em;color:#fff0c6;margin-bottom:1.08em}
+.seedLine svg{color:#ffc961;width:1.4em;height:1.4em}
+#stars span{opacity:.84;font-size:.82em}
+#hearts.many svg{width:clamp(15px,2.46vw,27px);height:auto;aspect-ratio:1}
+@media(prefers-reduced-motion:no-preference){
+ #newHeart{animation:unfold .35s ease-out both}
+ .heartBloom svg:nth-child(-n+3){animation:stardust .62s ease-in-out both}
+ .heartBloom svg:last-child{animation:flowerHeart .72s .13s ease-in-out both}
+ #journey:has(#newHeart:not([hidden])) #hearts span:last-child{animation:heartbeat .78s .27s ease-in-out both}
+}
+@keyframes unfold{from{opacity:0;translate:0 7px}}
+@keyframes stardust{from{opacity:0;translate:0 .17em;scale:.2}}
+@keyframes flowerHeart{0%{opacity:0;scale:.09}65%{opacity:1;scale:1.21}}
+@keyframes heartbeat{50%{scale:1.36;filter:drop-shadow(0 0 7px #ffbc42)}}
+@media(max-width:590px){
+ #newHeart{top:max(112px,19%);font-size:12px}
+ #hearts svg{width:min(23px,6.1vw);height:auto}
+ #hearts.many svg{width:min(20px,calc((100vw - 158px)/9))}
+}
+@media(max-height:540px) and (min-aspect-ratio:1/1){
+ #newHeart{top:16%;font-size:11px;padding:.4em 2.19em}
+ #hearts.many svg{width:2.39vw}
+}
+@media(max-height:680px) and (min-aspect-ratio:1/1){
+ .other-trip:has(~ .further){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 72px)}
+}
+@media(max-aspect-ratio:1/1){
+ .beyond{font-size:clamp(11px,3vw,15px);right:12px}
+ .whole svg{width:min(29px,7.8vw)}
+}

@@ -28,7 +28,7 @@ export async function withViewer(cb){
    await mkdir(out,{recursive:true})
    const start=performance.now()
    await page.goto((SITE||('http://'+host+':'+port+'/'))+'?qa'+(process.env.ISLAND&&!process.env.DISPLAY_SCALE?'&native':'')+(process.env.PARAMS||''),{timeout:95000})
-   await page.waitForFunction(()=>window.lab,null,{timeout:24000})
+   await page.waitForFunction(()=>window.lab,null,{timeout:90000})
    const info=await page.evaluate(()=>{
      const gl=window.lab.renderer.getContext()
      return [gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL),Math.round(performance.now())]

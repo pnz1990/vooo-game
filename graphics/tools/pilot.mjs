@@ -124,7 +124,7 @@ export async function hollow(page,shot,vault=true){
    const finish=await wait(1.38,{},'second')
    console.log('Hollow Hill',finish,report())
    assert.equal(finish.lantern,2,JSON.stringify(finish))
-   assert.equal(finish.hearts,3)
+   assert.equal(finish.hearts,finish.seeds===3?4:3)
    return finish
    }finally{await film.close()}
 }
@@ -182,7 +182,7 @@ export async function fields(page,shot,ridge=false){
       const finish=await wait(1.37,{},'third')
       console.log(ridge?'Pickers’ ridge':'Strawberry Fields',finish,report())
       assert.equal(finish.lantern,3,JSON.stringify(finish))
-      assert.equal(finish.hearts,3)
+      assert.equal(finish.hearts,finish.seeds===3?4:3)
       assert.ok(finish.coins>instrument.coins+10)
       return finish
    }finally{await film.close()}
@@ -267,7 +267,7 @@ export async function canopy(page,shot,high=true){
       const finish=await wait(1.39,{},'fourth')
       console.log(high?'The Old Canopy':'Forest floor',finish,report())
       assert.equal(finish.lantern,4,JSON.stringify(finish))
-      assert.equal(finish.hearts,3)
+      assert.equal(finish.hearts,finish.seeds===3?4:3)
       return finish
    }finally{await film.close()}
    function waitMusic(n){return page.evaluate(n=>{while(n-->0)stage.update(1/60,false)},n)}
@@ -322,7 +322,7 @@ export async function falls(page,shot){
       const finish=await wait(1.53,{},'fifth')
       console.log('The Waterfall Cliff',finish,report())
       assert.equal(finish.lantern,5)
-      assert.equal(finish.hearts,3)
+      assert.equal(finish.hearts,finish.seeds===3?4:3)
       assert.ok(finish.coins>=arrival.coins+22)
       return finish
    }finally{await film.close()}
@@ -456,7 +456,7 @@ export async function highlands(page,shot,moonFirst=false){
       console.log('The Windy Highlands',finish,report())
       assert.ok(finish.flags.includes('garden'))
       assert.equal(finish.lantern,6)
-      assert.equal(finish.hearts,3)
+      assert.equal(finish.hearts,finish.seeds===3?4:3)
       assert.ok(finish.coins>=arrival.coins+21)
       return finish
    }finally{await film.close()}
@@ -540,7 +540,7 @@ export async function garden(page,shot){
       console.log('The Royal Garden',end,report())
       assert.equal(end.lantern,7)
       assert.ok(end.coins>=start.coins+10)
-      assert.equal(end.hearts,3)
+      assert.equal(end.hearts,end.seeds===3?4:3)
       return end
    }finally{await film.close()}
 }
@@ -648,9 +648,9 @@ export async function keeper(page,shot){
       await wait(.859,{view:2.986,pitch:.119},'present')
       await go([1.913,92.847],{view:2.971,pitch:.125},'walkIn')
       await go([2.291,89.785],{view:3.186,pitch:.117},'gift')
-      const four=await go([2.698,87.19],{view:3.216,pitch:.268,stop:.564},'heart4')
-      assert.equal(four.hearts,4)
-      assert.ok(four.flags.includes('container'))
+      const restored=await go([2.698,87.19],{view:3.216,pitch:.268,stop:.564},'heart4')
+      assert.equal(restored.hearts,restored.seeds===3?5:4)
+      assert.ok(restored.flags.includes('container'))
       await wait(.323,{view:3.23,pitch:.111},'four')
       await go([1.813,83.831],{view:3.291,pitch:.118},'young')
       await go('keeper',{view:Math.PI,pitch:.114,stop:1.831},'sprouts')

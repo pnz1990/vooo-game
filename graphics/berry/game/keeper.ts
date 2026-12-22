@@ -170,7 +170,7 @@ export class Keeper{
          j.hearts=j.maxHearts
          this.picked=r.t
          r.cue('heartContainer',h.p)
-         r.speak('Four hearts! Let’s carry the song to the little sprouts.',4.13)
+         r.speak(j.maxHearts+' hearts! Let’s carry the song to the little sprouts.',4.13)
          r.dirty=true
          this.r.trail.guide=r.book.get('keeper').at
       }else if(!j.flags.has('home')&&h.grounded&&r.book.get('keeper').at.distanceTo(h.p)<1.823){

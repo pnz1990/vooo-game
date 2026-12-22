@@ -2,7 +2,7 @@ import {Island} from './game/island'
 import {Ambience} from './game/ambience'
 import {islandLook,renderScale} from './game/day'
 import {FrameBudget} from './game/quality'
-import {Journal,logKey} from './game/journal'
+import {Journal} from './game/journal'
 import {tick} from './game/run'
 import {songFor} from '../../src/audio/compose/songs'
 import {musicMeter} from './sound/player'
@@ -15,7 +15,8 @@ import {clamp} from '../src/math'
 
 const params=new URLSearchParams(location.search)
 const qa=params.has('qa')
-const log=qa&&!params.has('persist')?new Journal():Journal.read()
+const replay=params.has('replay')
+const log=qa&&!params.has('persist')?new Journal(undefined,'berry',replay):Journal.read(replay)
 const game=new Island(el('game'),log,qa)
 const {run,g,lens}=game
 // Locked-clock captures use the exact requested sample on the same thread.
@@ -126,7 +127,7 @@ function send(key:string){
       return
    }
    if(screen==='title'){
-      if(key==='beyond'||key==='further'){location.assign(new URL(hud.book[key]!.to,location.href));return}
+      if(hud.changeIsland(key))return
       if(key!=='begin')return
       audio.play('uiSelect')
       if(log.flags.has('awake'))begin()
@@ -135,7 +136,7 @@ function send(key:string){
    }
    if(screen==='confirm'){
       if(key==='reset'){
-         try{localStorage.removeItem(logKey)}catch{ /* no local storage */ }
+         try{localStorage.removeItem(log.key)}catch{ /* no local storage */ }
          game.playing=false
          location.reload()
       }else if(['cancel','esc','back'].includes(key))switchTo('pause')
@@ -275,6 +276,7 @@ addEventListener('pagehide',()=>{
    if(game.playing)save()
 })
 if(!qa||params.has('persist')){
+   log.watch()
    try{
       const [quality,mute,mode]=JSON.parse(localStorage.getItem('vooo.berry.light')??'[]')
       if([0,1,2,3].includes(quality))hud.quality=quality

@@ -7,14 +7,15 @@ import {drawChart,mapX,mapY} from './chart'
 
 export const volcano:Edition={
    title:'Strawblaze Volcano',areas,
-   location:run=>run.hero.p.z>24&&run.hero.p.x< -13?{
+   location:run=>(run.t===0?['home','isletLight'].includes(run.journal.checkpoint):
+      run.hero.p.z>24&&run.hero.p.x< -13)?{
       name:'The Hanging Gardens',
       blurb:'Ring the Sun Bell, cross the little bridge to the Bell of Dusk, then beat the drum to call the sky ferry.'
    }:areas[run.section],last:'drum',rest:'The mountain’s drum',again:'Back to the drum',
    guardian:'The Triplets',phrases:['A A A','C B A','A A E'],
-   clear:'Your Strawblaze Volcano lanterns, treasures and progress will be cleared. Berry Island is kept.',
+   clear:'Your Strawblaze Volcano lanterns, treasures and progress will be cleared. Your progress on the other islands is kept.',
    ending:{stamp:'Strawblaze Volcano · The Crater',title:'The Triplets remember',
-      quote:'“We stopped... and we are still here!”',hearts:4,
+      quote:'“We stopped... and we are still here!”',
       words:'The mountain rumbles in time again.',saved:'Your journey is saved beside the drum.',
       unsaved:'The drum will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+

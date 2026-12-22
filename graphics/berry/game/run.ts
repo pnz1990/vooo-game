@@ -1,3 +1,4 @@
+import {rewardSeed} from './rewards'
 import { V,clamp,mix,wrap } from '../../src/math'
 import type { Sfx } from '../../../src/audio/audio'
 import { Floor } from './floor'
@@ -75,7 +76,7 @@ export class Run {
   t=0
   dirty=false
   coins=0
-  seeds=0
+  get seeds(){return this.journal.seeds}
   combo=0
   falls=0
   jumps=0
@@ -110,7 +111,6 @@ export class Run {
     for(const item of book.items){
       if(!journal.inventory.has(item.id))continue
       if(item.kind==='gem')this.coins++
-      if(item.kind==='star')this.seeds++
     }
     this.floor.progress=()=>journal.completed
     this.floor.gardenClosed=()=>!journal.flags.has('garden')
@@ -241,9 +241,7 @@ export class Run {
            this.cue('heart',at)
            this.speak(refill?'One heart back!':'Every heart is full!',2.3)
         }else{
-           this.seeds++
-           this.cue('itemGet',at)
-           this.speak('A Star Seed! We’ve found '+this.seeds+' of 3.')
+           rewardSeed(this,at)
         }
      }
   }

@@ -32,7 +32,7 @@ export const cherry:Edition={
    guardian:'King Pitt',phrases:['D B G','D B A','C A F','G'],
    clear:'Your Cherry Sky lanterns, treasures and progress will be cleared. The other islands are kept.',
    ending:{stamp:'Cherry Sky · The King’s Court',title:'King Pitt remembers',
-      quote:'“It was only a hat. The dance was me.”',hearts:4,
+      quote:'“It was only a hat. The dance was me.”',
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+

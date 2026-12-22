@@ -244,7 +244,7 @@ export class Trio{
          j.hearts=j.maxHearts
          this.picked=r.t
          r.cue('heartContainer',h.p)
-         r.speak('Four hearts! Now let’s start the mountain’s drum.',4.1)
+         r.speak(j.maxHearts+' hearts! Now let’s start the mountain’s drum.',4.1)
          r.dirty=true
          r.trail.guide=drum
       }else if(!j.flags.has('home')&&h.grounded&&drum.distanceTo(h.p)<1.9){

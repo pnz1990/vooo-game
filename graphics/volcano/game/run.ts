@@ -1,3 +1,4 @@
+import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
 import type {Cue} from '../../berry/game/run'
 import type {Fall} from '../../berry/game/company'
@@ -34,7 +35,7 @@ export class Run{
    t=0
    dirty=false
    coins=0
-   seeds=0
+   get seeds(){return this.journal.seeds}
    combo=0
    falls=0
    jumps=0
@@ -67,7 +68,6 @@ export class Run{
       for(const item of book.items){
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
-         if(item.kind==='star')this.seeds++
       }
       this.trail=new Trail(this)
       this.jan=new Trio(this)
@@ -175,9 +175,7 @@ export class Run{
             this.cue('heart',at)
             this.speak(refill?'One heart back!':'Every heart is full!',2.3)
          }else{
-            this.seeds++
-            this.cue('itemGet',at)
-            this.speak('A Star Seed! We’ve found '+this.seeds+' of 3.')
+            rewardSeed(this,at)
          }
       }
    }

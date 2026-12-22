@@ -118,7 +118,8 @@ await withViewer(async page=>{
  assert.equal((await state()).screen,'play')
  const tail=await restore(finale,'keeper','final-start')
  assert.equal(tail.completed,7)
- assert.equal(tail.hearts,4)
+ assert.equal(tail.hearts,['seed1','seed2','seed3'].every(id=>tail.inventory.includes(id))?5:4)
+ assert.equal(tail.capacity,tail.hearts)
  for(const id of ['songGate','jan','memory','container','home'])assert.ok(tail.flags.includes(id))
  const gardenState=await page.evaluate(()=>{
     const {jan,hero,showEnd,book,floor}=island.run

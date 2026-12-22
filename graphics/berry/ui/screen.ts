@@ -32,14 +32,13 @@ export interface Edition {
    title:string
    areas:Section[]
    location?(run:Tale):Pick<Section,'name'|'blurb'>
-   replay?:string
    last:string
    rest:string
    again:string
    guardian:string
    phrases:string[]
    clear:string
-   ending:{stamp:string;title:string;quote:string;hearts:number;words:string;saved:string;unsaved:string}
+   ending:{stamp:string;title:string;quote:string;words:string;saved:string;unsaved:string}
    treasure(run:Tale):number
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
@@ -60,7 +59,7 @@ export const berryEdition:Edition={
    guardian:'Jan',phrases:['E G C','E G C','D B C'],
    clear:'Your Berry Island lanterns, treasures and progress will be cleared.',
    ending:{stamp:'Berry Island · The Royal Garden',title:'Jan remembers',
-      quote:'“I was big so I could shelter the little sprouts.”',hearts:4,
+      quote:'“I was big so I could shelter the little sprouts.”',
       words:'The Song of Sprouting is safe again.',saved:'Your journey is saved at the little sprouts.',
       unsaved:'The sprouts will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
@@ -80,7 +79,7 @@ function skin(book:Edition){
    <header>
       <div id="vitals">
        <div id="hearts"></div>
-       <div class="loot">${icon.gem}<b id="count">0</b><span id="stars">${icon.seed}<b id="total">0</b></span></div>
+       <div class="loot">${icon.gem}<b id="count">0</b><span id="stars">${icon.seed}<b id="total">0</b><span>/ 3</span></span></div>
       </div>
       <button data-op="call" id="task" title="Ask Pip to lead the way (C)">
         <span id="needle">${icon.arrow}</span><span id="taskText"></span>
@@ -88,6 +87,11 @@ function skin(book:Edition){
       <nav>${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
    </header>
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
+   <div id="newHeart" role="status" hidden>
+      <div class="heartBloom" aria-hidden="true">${icon.seed.repeat(3)}${icon.heart}</div>
+      <div><span class="stamp">Three Star Seeds</span><h2>Heart Container</h2>
+      <div id="heartCount"></div></div>
+   </div>
    <div id="phrases" hidden>
       <span>${book.guardian}</span>
       ${book.phrases.map(s=>`<b>${s}</b>`).join('')}
@@ -114,8 +118,11 @@ export class Display{
   quality=0
   camera:CameraMode='auto'
   private lastHeart=''
+  private collected:number
+  private giftUntil=-1
   private lastControls=''
   constructor(readonly run:Tale,send:(op:string)=>void,readonly book=berryEdition){
+     this.collected=run.journal.restoredSeeds?2:run.seeds
      this.container.innerHTML=skin(book)
      this.container.onclick=e=>{
         const op=(e.target as Element).closest<HTMLElement>('[data-op]')?.dataset.op
@@ -123,9 +130,20 @@ export class Display{
      }
      this.show('title')
   }
+  changeIsland(key:string){
+     const replay=this.run.journal.replay
+     const to=key==='replay'?location.href:(key==='beyond'||key==='further')?this.book[key]?.to:undefined
+     if(!to)return false
+     const url=new URL(to,location.href)
+     if(key==='replay'?!replay:replay)url.searchParams.set('replay','1')
+     else url.searchParams.delete('replay')
+     location.assign(url)
+     return true
+  }
   title(){
      const j=this.run.journal,again=j.clock>0||j.flags.has('awake')
      const area=this.book.location?.(this.run)??this.book.areas[this.run.section]
+     const replay=j.replay?'Back to main save':again?'Replay · separate save':''
      el('screen').innerHTML=`
        <div class="wind"></div><section class="letter">
        ${crest}
@@ -133,7 +151,7 @@ export class Display{
        <h1>${this.book.title}</h1>
        <div>${button('begin',(again?'Continue':'Begin')+icon.forward,'gold')}</div>
        ${again?`<span class="saved">${j.checkpoint===this.book.last?this.book.rest:area.name}</span>`:''}
-       </section>${this.book.replay?button('replay',this.book.replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}${this.book.further?button('further','Go to '+this.book.further.name+icon.forward,'beyond further'):''}`
+       </section>${replay?button('replay',replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}${this.book.further?button('further','Go to '+this.book.further.name+icon.forward,'beyond further'):''}`
   }
   show(where:Screen){
      const {run,book}=this,{journal}=run,area=book.location?.(run)??book.areas[run.section]
@@ -166,6 +184,7 @@ export class Display{
         scene.innerHTML=`<section class="page">
          <span class="stamp">${book.title} · ${number[run.section]} &nbsp;·&nbsp; ${clockText(book.hour(journal.clock))}</span><h2>${area.name}</h2>
          <p class="goal">${run.objective().hint}</p>
+         <div class="seedLine">${icon.seed} ${run.seeds} / 3 Star Seeds <span>·</span> ${run.seeds===3?'Heart Container earned':'Find all three for a heart'}</div>
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('map','Map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
@@ -174,7 +193,8 @@ export class Display{
         this.preferences()
      }
      if(where==='confirm'){
-        scene.innerHTML=`<section class="page"><h2>Start again?</h2><p>${book.clear}</p>
+        scene.innerHTML=`<section class="page"><h2>Start again?</h2><p>${journal.replay?'Clear this replay only? Your main save is safe.':book.clear}</p>
+        <p>Heart Containers earned here will also leave this journey.</p>
         <div class="buttons">${button('cancel','Keep playing','gold')}${button('reset','Start over')}</div></section>`
      }
      if(where==='complete'){
@@ -184,7 +204,7 @@ export class Display{
          <div class="stamp">${end.stamp}</div>
          <h2>${end.title}</h2>
          <p class="goldtext">${end.quote}</p>
-         <div class="whole">${icon.heart.repeat(end.hearts)}</div>
+         <div class="whole" aria-label="${journal.maxHearts} hearts">${icon.heart.repeat(journal.maxHearts)}</div>
          <div class="loot">${icon.gem} ${run.coins} / ${gems} ${icon.seed} ${run.seeds} / 3</div>
          <p>${end.words}<br>${el('warning').hidden?end.saved:end.unsaved}</p>
          <div class="buttons">${button('back','Keep exploring','gold')}${button('map','Map')}</div>
@@ -239,11 +259,21 @@ export class Display{
        put('prizeTitle',gold?gold+' gems':prize.id==='rest'?'A healing heart':prize.text)
        return
     }
+    if(run.seeds!==this.collected){
+       this.collected=run.seeds
+       if(run.seeds===3){
+          this.giftUntil=run.t+3.78
+          put('heartCount',journal.maxHearts+' hearts · Health restored')
+       }
+    }
+    const growing=this.giftUntil>run.t
+    el('newHeart').hidden=!growing
     const health=String(journal.hearts)+'/'+journal.maxHearts
     if(health!==this.lastHeart){
        this.lastHeart=health
        el('hearts').innerHTML=Array.from({length:journal.maxHearts},(_,i)=>`<span class="${i>=journal.hearts?'empty':''}">${icon.heart}</span>`).join('')
        el('hearts').setAttribute('aria-label',health+' hearts')
+       el('hearts').classList.toggle('many',journal.maxHearts>6)
     }
     put('count',String(run.coins))
     put('total',String(run.seeds))
@@ -282,7 +312,7 @@ export class Display{
        put('area',(this.book.location?.(run)??this.book.areas[run.section]).name)
        put('sequence',this.book.title+'  ·  '+number[run.section])
     }
-    el('chapter').classList.toggle('on',run.chapter>0)
+    el('chapter').classList.toggle('on',run.chapter>0&&!growing)
     const state=ctrl.device
     if(this.lastControls!==state){
        this.container.dataset.device=state

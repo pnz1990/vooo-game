@@ -3,7 +3,7 @@ import {neutral} from '../berry/game/player'
 import {Chapter} from './game/chapter'
 import {Ambience} from './game/ambience'
 import {renderScale} from '../berry/game/day'
-import {Journal,logKey,replayKey} from './game/journal'
+import {Journal} from './game/journal'
 import {tick,type Orders} from './game/run'
 import {cherry,lore,story} from './ui/edition'
 import {songFor} from '../../src/audio/compose/songs'
@@ -19,10 +19,6 @@ const params=new URLSearchParams(location.search)
 const qa=params.has('qa')
 const replay=params.has('replay')
 const log=qa&&!params.has('persist')?new Journal(undefined,replay):Journal.read(replay)
-if(replay){
-   cherry.replay='Back to main save'
-   cherry.clear='Clear this replay only? Your main save and the other islands will stay as they are.'
-}else if(log.flags.has('awake')||log.completed)cherry.replay='Replay · separate save'
 const game=new Chapter(el('game'),log,qa)
 const {run,g,lens}=game
 const audio=new AudioEngine()
@@ -124,14 +120,7 @@ function send(key:string){
       return
    }
    if(screen==='title'){
-      if(key==='replay'){
-         const url=new URL(location.href)
-         if(replay)url.searchParams.delete('replay')
-         else url.searchParams.set('replay','1')
-         location.assign(url)
-         return
-      }
-      if(key==='beyond'||key==='further'){location.assign(new URL(hud.book[key]!.to,location.href));return}
+      if(hud.changeIsland(key))return
       if(key!=='begin')return
       audio.play('uiSelect')
       if(log.flags.has('awake'))begin()
@@ -140,7 +129,7 @@ function send(key:string){
    }
    if(screen==='confirm'){
       if(key==='reset'){
-         try{localStorage.removeItem(replay?replayKey:logKey)}catch{ /* no local storage */ }
+         try{localStorage.removeItem(log.key)}catch{ /* no local storage */ }
          game.playing=false
          location.reload()
       }else if(['cancel','esc','back'].includes(key))switchTo('pause')
@@ -299,6 +288,7 @@ addEventListener('pagehide',()=>{
    if(game.playing)save()
 })
 if(!qa||params.has('persist')){
+   log.watch()
    try{
       const [quality,mute,mode]=JSON.parse(localStorage.getItem('vooo.cherry.light')??'[]')
       if([0,1,2,3].includes(quality))hud.quality=quality

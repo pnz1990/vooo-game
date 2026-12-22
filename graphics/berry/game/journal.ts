@@ -1,6 +1,15 @@
-// Store milestones and stable pickup names. Never persist a transient
-// position, an enemy timer, or an index into the current build's draw list.
-export const logKey='vooo.berry.journal.v1'
+// The three page roots share an origin on the deployed site. A page owns
+// its own progress. Only the number of containers travels between them.
+const books={
+   berry:{key:'vooo.berry.journal.v1',seeds:['seed1','seed2','seed3']},
+   volcano:{key:'vooo.volcano.journal.v1',seeds:['star1','star2','star3']},
+   cherry:{key:'vooo.cherry.journal.v1',seeds:['star1','star2','star3']}
+} as const
+export type Island=keyof typeof books
+const islands=Object.keys(books) as Island[]
+export function slot(name:Island,replay=false){return books[name].key+(replay?'.replay':'')}
+export const logKey=slot('berry')
+export const replayKey=slot('berry',true)
 export interface RecordPage {
   version:1
   completed:number
@@ -9,10 +18,34 @@ export interface RecordPage {
   flags:string[]
   hearts:number
   clock:number
+  // Used only to tell a newly awarded refill from ordinary saved damage.
+  // Capacity itself is always earned by the inventory and guardian flags.
+  capacity?:number
 }
 const text=(x:unknown):x is string=>typeof x==='string'&&x.length<64
 const list=(x:unknown)=>Array.isArray(x)?x.filter(text).slice(0,2000):[]
 const finite=(x:unknown,f=0)=>typeof x==='number'&&Number.isFinite(x)?x:f
+export function stored(key:string):RecordPage|undefined{
+   try{
+      const data=JSON.parse(localStorage.getItem(key)??'null')
+      if(data?.version===1)return data
+   }catch{ /* A bad or unavailable page cannot strand the other islands. */ }
+}
+function seedCount(name:Island,items:Set<string>){
+   const [a,b,c]=books[name].seeds
+   return Number(items.has(a))+Number(items.has(b))+Number(items.has(c))
+}
+export function carried(name:Island,replay=false){
+   let count=0
+   for(const other of islands){
+      if(other===name)continue
+      const page=stored(slot(other,replay))
+      if(!page)continue
+      if(list(page.flags).includes('container'))count++
+      if(seedCount(other,new Set(list(page.inventory)))===3)count++
+   }
+   return count
+}
 
 export class Journal {
  completed=0
@@ -21,9 +54,13 @@ export class Journal {
  flags=new Set<string>()
  hearts=3
  clock=0
- protected get key(){return logKey}
- get maxHearts(){return this.flags.has('container')?4:3}
- constructor(data?:unknown){
+ // A pre-reward save with all three seeds gets its presentation on resume.
+ restoredSeeds=false
+ get key(){return slot(this.name,this.replay)}
+ get seeds(){return seedCount(this.name,this.inventory)}
+ get maxHearts(){return 3+this.travel+Number(this.flags.has('container'))+Number(this.seeds===3)}
+ constructor(data?:unknown,readonly name:Island='berry',readonly replay=false,private travel=0){
+    this.hearts=this.maxHearts
     if(!data||typeof data!=='object')return
     const page=data as RecordPage
     if(page.version!==1)return
@@ -31,21 +68,40 @@ export class Journal {
     this.checkpoint=text(page.checkpoint)?page.checkpoint:'home'
     this.inventory=new Set(list(page.inventory))
     this.flags=new Set(list(page.flags))
-    // The defeat fade saves immediately. Closing the tab during it
-    // must give the same refill as waiting for the lantern to relight.
-    this.hearts=page.hearts===0?this.maxHearts:Math.max(1,Math.min(this.maxHearts,Math.floor(finite(page.hearts,3))))
     this.clock=Math.max(0,finite(page.clock))
+    const oldMax=finite(page.capacity,3+Number(this.flags.has('container')))
+    this.restoredSeeds=page.capacity===undefined&&this.seeds===3
+    // A reward also heals. Never heal a second time on reload, even after
+    // a hit on the same tick. Defeat saves, as before, start at full health.
+    const max=this.maxHearts
+    this.hearts=page.hearts===0||oldMax<max?max:Math.max(1,Math.min(max,Math.floor(finite(page.hearts,3))))
+ }
+ // Re-read other pages when returning via browser history or another tab.
+ // A reset of that chapter can remove its hearts but never changes this
+ // chapter's inventory, guardian state or checkpoint.
+ refresh(){
+    const before=this.maxHearts
+    this.travel=carried(this.name,this.replay)
+    const next=this.maxHearts
+    if(this.hearts>0)this.hearts=next>before?next:Math.min(next,this.hearts)
+    return before!==next
+ }
+ watch(){
+    const update=()=>this.refresh()
+    addEventListener('pageshow',e=>{if(e.persisted)update()})
+    addEventListener('storage',e=>{
+       if(e.key===null||islands.some(id=>id!==this.name&&slot(id,this.replay)===e.key))update()
+    })
  }
  snapshot():RecordPage{
     return {version:1,completed:this.completed,checkpoint:this.checkpoint,inventory:[...this.inventory],
-       flags:[...this.flags],hearts:this.hearts,clock:Math.round(this.clock*1000)/1000}
+       flags:[...this.flags],hearts:this.hearts,capacity:this.maxHearts,clock:Math.round(this.clock*1000)/1000}
  }
  save(){
     try{localStorage.setItem(this.key,JSON.stringify(this.snapshot()));return true}
     catch{return false}
  }
- static read(){
-    try{return new Journal(JSON.parse(localStorage.getItem(logKey)??'null'))}
-    catch{return new Journal()}
+ static read(replay=false){
+    return new Journal(stored(slot('berry',replay)),'berry',replay,carried('berry',replay))
  }
 }
