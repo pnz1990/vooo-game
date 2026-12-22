@@ -64,7 +64,9 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
    const add=(kind:number,speed:number,size:number,core=0)=>{ids.push(kind,speed,size);cores.push(core);seeds.push(r(),r(),r(),r())}
    for(let i=0;i<near;i++)add(-1,0,r(.03,.058))
    for(let i=0;i<far;i++)add(-2,0,r(.09,.17))
-   list.forEach((o,j)=>{for(let i=0;i<o.petals;i++)add(j,o.speed*r(.75,1.3),o.core?r(.055,.125):r(.05,.1)*(o.wide>2.5?1.5:1),o.core)})
+   // Where the petals of each current end, so that a sleeping one costs nothing.
+   const ends:number[]=[]
+   list.forEach((o,j)=>{ends[j]=near+far+list.slice(0,j+1).reduce((s,q)=>s+q.petals,0);for(let i=0;i<o.petals;i++)add(j,o.speed*r(.75,1.3),o.core?r(.055,.125):r(.05,.1)*(o.wide>2.5?1.5:1),o.core)})
    petals.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(ids),3))
    petals.setAttribute('seed',new T.InstancedBufferAttribute(new Float32Array(seeds),4))
    petals.setAttribute('core',new T.InstancedBufferAttribute(new Float32Array(cores),1))
@@ -124,7 +126,7 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
    petal.name='Petals in the air'
 
    // ------------------------------------------------------------ strokes
-   const strokes=new T.BufferGeometry(),pos:number[]=[],who:number[]=[],how:number[]=[],index:number[]=[]
+   const strokes=new T.BufferGeometry(),pos:number[]=[],who:number[]=[],how:number[]=[],index:number[]=[],drawn:number[]=[]
    list.forEach((o,j)=>{
       const broad=o.ribbons??0,calm=1-(o.core??0)
       for(let k=0;k<o.strokes+broad;k++){
@@ -133,6 +135,7 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
          for(let i=0;i<=cuts;i++)for(const s of [-1,1]){pos.push(i/cuts,s,wide);who.push(j,phase,angle,radius);how.push(speed,span,o.turns?o.turns*TAU:7,.4*calm)}
          for(let i=0;i<cuts;i++){const a=first+2*i;index.push(a,a+1,a+3,a,a+3,a+2)}
       }
+      drawn[j]=index.length
    })
    strokes.setAttribute('position',new T.Float32BufferAttribute(pos,3))
    strokes.setAttribute('who',new T.Float32BufferAttribute(who,4))
@@ -213,8 +216,10 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
          const i=list.findIndex(o=>o.id===id)
          if(i<0||strength[i*4]===power)return
          strength.fill(power,i*4,i*4+4);lively.needsUpdate=true
-         const calm=!list.some((_,k)=>strength[k*4]>0)
-         petals.instanceCount=calm?near+far:ids.length/3;stroke.visible=!calm
+         let last=list.length-1
+         while(last>=0&&strength[last*4]<=0)last--
+         petals.instanceCount=last<0?near+far:ends[last];stroke.visible=last>=0
+         strokes.setDrawRange(0,last<0?0:drawn[last])
       }}
 }
 

@@ -11,6 +11,7 @@ import {fresh} from '../../src/state'
 import {firmament,shafts} from './firmament'
 import {indoors,murky,type Glow} from './glow'
 import {inTrunk} from './heartglow'
+import {inBlossom} from '../stage/crown'
 import {blossomise,petalUniforms,roofs,setDay,type Lamp} from './petal'
 
 // The other chapters bend or mirror the picture before it goes to the film.
@@ -159,8 +160,8 @@ export class Heaven{
       meter.start()
       setDay(u,state,t,this.shades.cycling)
       this.direct?.(t)
-      const {within,woken,cored}=this.petal
-      within.value=indoors(camera.position);cored.value=inTrunk(camera.position)
+      const {within,woken,cored,bowered}=this.petal
+      within.value=indoors(camera.position);cored.value=inTrunk(camera.position);bowered.value=inBlossom(camera.position)
       // Eyes open wide at night, but not in a hall that is as bright as day.
       u.exposure.value-=.44*(1-u.day.value)*within.value*woken.value
       murky(this.petal,camera.position,state.haze)

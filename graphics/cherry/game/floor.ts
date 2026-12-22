@@ -1,9 +1,11 @@
 import {bodyHeight,Contact} from '../../berry/game/contact'
 import type {Stop} from '../../berry/game/floor'
 import {sample} from '../../berry/stage/course'
-import {V} from '../../src/math'
+import {TAU,V} from '../../src/math'
 import type {Solids} from '../../src/world/solids'
 import {aloft,core,cut,drum,hedge,hollow as heart,rails as railings,reachOf,sound as standing,vine,wayOf} from '../stage/heartwood'
+import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standOf,steady} from '../stage/canopy'
+import {thicket} from '../stage/crown'
 import {limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
 import {poles,posts,stoneLanterns} from '../stage/lamps'
@@ -46,12 +48,20 @@ export class Floor{
       }}
       for(const line of rails)fence(line,terrace.y)
       for(const {line,y} of railings)fence(line,y)
-      // The hedge round the deck in the crown is higher than any leap.
+      // The hedge round the deck in the crown is higher than any leap. Whoever
+      // has a parasol comes and goes over the top of it.
       for(let i=1;i<hedge.length;i++){
          const [a,b]=[hedge[i-1],hedge[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1])
-         for(let d=0;d<=l;d+=.21)this.add({x:a[0]+(b[0]-a[0])*d/l,z:-(a[1]+(b[1]-a[1])*d/l),radius:.16,bottom:aloft.y-.6,top:aloft.y+9,smallProp:true})
+         for(let d=0;d<=l;d+=.21){
+            const o={x:a[0]+(b[0]-a[0])*d/l,z:-(a[1]+(b[1]-a[1])*d/l),radius:.16,smallProp:true}
+            this.add({...o,bottom:aloft.y-.6,top:aloft.y+1.7});this.add({...o,bottom:aloft.y+1.7,top:aloft.y+9,when:()=>!this.done('parasol')})
+         }
       }
       this.add({x:drum.x,z:-drum.n,radius:drum.r,bottom:aloft.y-.2,top:aloft.y+1.45,smallProp:true})
+      // Poles and rails in the crown, and the rim of the nest.
+      for(const o of crooks)this.add({x:o.foot.x,z:o.foot.z,smallProp:true,radius:.075,bottom:o.foot.y-.3,top:o.top.y})
+      for(const o of fences)for(let d=o.from;d<=o.to+.1;d+=5){const p=railAt(standOf.get(o.stand)!,d);this.add({x:p.x,z:p.z,smallProp:true,radius:.10,bottom:p.y-.3,top:p.y+1})}
+      for(let a=nestGap;a<TAU-nestGap;a+=.075)this.add({x:nest.x+Math.cos(nestGate+a)*(nest.r+.10),z:-(nest.n+Math.sin(nestGate+a)*(nest.r+.10)),smallProp:true,radius:.22,bottom:nest.y-.8,top:nest.y+.52})
       for(const t of trees)if(!t.far)this.add({x:t.x,z:-t.n,radius:t.girth*.86,bottom:t.y-1,top:t.y+t.tall*.5})
       for(const o of stoneLanterns)this.add({x:o.x,z:-o.n,smallProp:true,radius:.34,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
@@ -87,7 +97,7 @@ export class Floor{
       if(Math.abs(x-terrace.x)<terrace.w-margin&&Math.abs(n-terrace.n)<terrace.d-margin&&Math.abs(y-terrace.y)<.2)return true
       if(Math.abs(x-vestibule.x)<vestibule.wide-.4&&n>vestibule.from&&n<vestibule.to&&Math.abs(y-vestibule.y)<.2)return true
       if(roofed(x,n,y))return sound(x,n,y,margin)
-      if(heart(x,n,y)||y>60)return standing(x,n,y,margin)
+      if(heart(x,n,y)||y>60)return standing(x,n,y,margin)||y>78&&steady(x,n,y,margin*.6)
       const s=isleAt(x,n,y)
       return !!s&&Math.abs(y-s.y)<4&&inset(s,x,n)>margin
    }
@@ -159,6 +169,9 @@ export class Floor{
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
          // The flutes of the trunk stand out further than its smooth wall.
          if(nave&&step>.4){const d=wayOf(x,-z,y),r=reachOf(x,-z,y);if(r>core(d,y)-(y<52?.62:.42)&&r<core(d,y)+.4&&!cut(d,y,-.12))return Math.max(.48,step-.16)}
+         // Nor does the lens look out of the middle of a bough of blossom,
+         // unless somebody has cut a way through it.
+         if(y>78&&thicket(x,-z,y)<.24&&free(x,-z,y)>-.16)return Math.max(.48,step-.2)
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue

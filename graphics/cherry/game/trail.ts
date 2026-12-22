@@ -3,6 +3,7 @@ import type {Orders} from '../../berry/game/player'
 import {leafRoad,spray,stepReach,type Place,type Slab} from './places'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
+import {Canopy} from './canopy'
 import {Climb} from './climb'
 import {Depths,type Glass} from './depths'
 import type {Foe} from './foes'
@@ -49,6 +50,7 @@ export class Trail{
    private seen=new Set<string>()
    readonly depths:Depths
    readonly climb:Climb
+   readonly canopy:Canopy
    constructor(readonly r:Run){
       const {book,floor,journal}=r
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
@@ -71,13 +73,14 @@ export class Trail{
       }
       this.depths=new Depths(r)
       this.climb=new Climb(r)
+      this.canopy=new Canopy(r)
       this.gather()
    }
    // Carried, or watching. Nobody may touch him, and his feet are not his own.
    get busy(){return !!this.ride||!!this.depths.surf||!!this.scene}
    // Something is being shown. The lens is not his at the moment.
-   get scene(){return this.depths.scene??this.climb?.scene}
-   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25,nicheChest:15,loftChest:25} as Record<string,number>)[o.id]??0}
+   get scene(){return this.depths.scene??this.climb?.scene??this.canopy?.scene}
+   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25,nicheChest:15,loftChest:25,westChest:25,barrowChest:25,cloudChest:25} as Record<string,number>)[o.id]??0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:{id:string}){
@@ -91,7 +94,7 @@ export class Trail{
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true;this.aim=undefined;this.shots.length=0
       this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
-      this.depths.reset();this.climb.reset()
+      this.depths.reset();this.climb.reset();this.canopy.reset()
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -140,7 +143,7 @@ export class Trail{
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+e.heart).clone(),foe:e})
-      this.depths.marks(list);this.climb.marks(list)
+      this.depths.marks(list);this.climb.marks(list);this.canopy.marks(list)
       return list
    }
    // Nearest to where the player looks wins, and only what is in sight.
@@ -304,13 +307,15 @@ export class Trail{
    }
    stepOrders(dt:number,orders:Orders){
       const below=this.depths.step(dt,orders),carried=this.climb.step(dt,orders)||below
+      this.canopy.step(dt,orders)
       this.shoot(dt,orders)
       this.sail(dt)
       if(carried)return
       if(this.ride)this.float(dt,orders)
       else{
+         this.canopy.before(dt,orders)
          this.r.hero.step(dt,orders,true)
-         this.depths.after()
+         this.depths.after();this.canopy.after(dt)
          if(!this.left){
             const p=this.r.hero.p
             this.left=!this.r.book.places.some(o=>(o.kind==='breeze'||o.kind==='mushroom')&&!o.asks&&Math.hypot(o.at.x-p.x,o.at.z-p.z)<stepReach+.3)
@@ -323,7 +328,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,4.8,o.id)
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
-      this.depths.interact(o);this.climb.interact(o)
+      this.depths.interact(o);this.climb.interact(o);this.canopy.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
@@ -334,12 +339,16 @@ export class Trail{
          r.speak('A slingshot! [shoot]: it aims by itself. Those silver bells want ringing!',8)
          this.guide=r.book.get('cloudBell').at
       }
+      if(o.id==='parasol'){
+         r.speak('The dancers’ parasol! Hold [jump] in the air, and it carries us.',8)
+         this.guide=this.canopy.calls(0)
+      }
    }
    prompt(o?:Place){
       if(!o||this.busy)return ''
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
-      return this.depths.prompt(o)||this.climb.prompt(o)
+      return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)
    }
 }

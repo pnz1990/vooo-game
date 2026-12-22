@@ -6,6 +6,7 @@ import type {Orders} from '../../berry/game/player'
 import type {V} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
+import {parasol} from '../actors/parasol'
 import {slingshot} from '../actors/sling'
 import {Boughs} from '../render/boughs'
 import {Heaven} from '../render/heaven'
@@ -34,6 +35,7 @@ export class Chapter{
    readonly pip:Echo
    readonly lens:Chase
    private boughs:Boughs
+   private shade:ReturnType<typeof parasol>
    playing=false
    clock=0
    private remainder=0
@@ -42,9 +44,9 @@ export class Chapter{
       this.realm=new Realm(g,this.book)
       const run=this.run=new Run(new Floor(this.book,this.realm.solids,this.realm.veil),journal)
       this.garden=new Works(g,run,this.realm)
-      const prize=slingshot(g.u)
-      prize.scale.setScalar(1.24)
-      this.discovery=new Discovery(g,run,{sling:{node:prize,wide:.12,level:.69}})
+      const prize=slingshot(g.u),shade=this.shade=parasol(g.u)
+      prize.scale.setScalar(1.24);shade.scale.setScalar(.92)
+      this.discovery=new Discovery(g,run,{sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
@@ -165,7 +167,10 @@ export class Chapter{
          camera.fov=view.fov
          camera.updateProjectionMatrix();camera.updateMatrixWorld()
       }
-      if(run.trail.prize)this.discovery.render(this.clock)
+      if(run.trail.prize){
+         if(run.trail.prize.id==='parasol')this.shade.userData.show(run.trail.revealAge)
+         this.discovery.render(this.clock)
+      }
       this.g.draw(this.clock)
    }
 }

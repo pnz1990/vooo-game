@@ -79,6 +79,10 @@ export function openness(p:V,all:readonly Puff[],unit:number){
    return light
 }
 export class Bloom extends Draft{
+   // Cards that turn towards the eye: they keep to the middle of their spray
+   // and their size takes the place of the height for the sway. For flowers
+   // one walks between, where a wall is mostly seen along its face.
+   facing=false
    // Where no blossom may be, and where its mass gives way to.
    skip?:(p:V)=>boolean
    push?:(p:V)=>void
@@ -96,6 +100,14 @@ export class Bloom extends Draft{
          along.crossVectors(soft,across)
          const v=Math.floor(r(0,4)),shade=o.light*(open?open(p):1)*(.76+.24*clamp(.5+.62*n.y+r(-.2,.2))),tint=o.hue+r(-.14,.14),k=this.count
          if(this.skip?.(p))continue
+         if(this.facing){
+            soft.copy(n);soft.y+=.24
+            if(parent){big.copy(p).sub(parent.at);big.x/=parent.r;big.y=big.y/parent.h+.2;big.z/=parent.r;soft.normalize().addScaledVector(big.normalize(),.7)}
+            soft.normalize()
+            for(const [u,w] of [[-1,-1],[1,-1],[1,1],[-1,1]])this.point(p,c,(v%2+(u*.496+.5))*.5,((v>>1)+(w*.496+.5))*.5,shade,l,tint,soft)
+            this.quad(k,k+1,k+2,k+3)
+            continue
+         }
          for(const [u,w] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
             const q=p.clone().addScaledVector(across,u*l).addScaledVector(along,w*l)
             soft.copy(q).sub(at);soft.x/=rx;soft.y=soft.y/ry+.24;soft.z/=rx;soft.normalize()
@@ -108,6 +120,7 @@ export class Bloom extends Draft{
    // The mass inside a cluster. Opaque, so most of the cards behind it are
    // never shaded, and the only part that has to throw a shadow.
    core(b:Draft,o:Puff,share=.8,detail=1,open?:(p:V)=>number,parent?:Puff){
+      if(share<=0)return
       const seg=Math.round(11*detail),rows=Math.round(7*detail),first=b.count,p=new V(),n=new V(),big=new V(),c=new T.Color(1,1,1),{r}=this,ph=r(0,9)
       const {at,r:rx,h:ry}=o
       for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
@@ -129,6 +142,8 @@ const vertex=/*glsl*/`
  varying vec3 P,N,A,C;
  varying vec2 st;
  uniform float t,wind;
+ // Both passes have to land on the very same depth.
+ invariant gl_Position;
  void main(){
    vec4 pos=vec4(position,1.);
    vec3 n=normal;
@@ -145,6 +160,25 @@ const vertex=/*glsl*/`
    st=uv;A=mask;
    P=(modelMatrix*pos).xyz;
    N=normalize(mat3(modelMatrix)*n);
+   #ifdef FACING
+   {
+      vec3 look=P-cameraPosition;
+      float away=length(look),dice=fract(sin(dot(position,vec3(12.99,78.2,37.7)))*4375.5),roll=dice*6.283;
+      look/=away;
+      // What grows on the far side of its heap is hidden by it, and from afar
+      // the heap itself wears the same flowers: there only its rim needs
+      // sprays. Without this they would lie fifty deep along a wall.
+      float face=-dot(N,look),far=smoothstep(8.,22.,away),thin=far*mix(.36,.9,smoothstep(.05,.55,face));
+      float size=mask.y*smoothstep(-.34,-.06,face)*step(thin,fract(dice*7.13))*(1.+.18*far);
+      // Every spray has a turn of its own and keeps it.
+      vec2 corner=step(.5,fract(uv*2.))*2.-1.;
+      corner=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*corner*size;
+      vec3 right=normalize(vec3(-look.z,1e-4,look.x)),high=cross(right,look);
+      P+=right*corner.x+high*corner.y;
+      N=normalize(N+(right*corner.x+high*corner.y)*.22);
+      unit=9./max(.01,mask.y);
+   }
+   #endif
    float phase=t*1.31-dot(P.xz,vec2(.31,.13));
    float sway=.05*sin(phase)+.036*sin(phase*.53+P.y*.2);
    float beat=sin(P.x*3.1+P.z*2.3+t*2.9)*step(0.,uv.x);
@@ -152,42 +186,78 @@ const vertex=/*glsl*/`
    P+=vec3(sway+.014*beat,.02*beat,.5*sway)*wind*free;
    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
-const cut=/*glsl*/`
- uniform sampler2D sprig;varying vec2 st;
- void main(){if(st.x>=0.&&texture2D(sprig,st).a<.45)discard;gl_FragColor=vec4(1.);}`
+// How much of a spray is there at all, seen from here. Both passes ask.
+const trim=/*glsl*/`
+ float spray(float a,vec3 toP,float reach){
+   // Small mips lose their holes, large ones their edges. Keep both.
+   a*=1.+.22*sat((fwidth(st.x)*1024.-1.)*.5);
+   if(followTarget.w>0.){
+      vec3 view=followTarget.xyz-cameraPosition;
+      float x=dot(toP,view)/max(.001,dot(view,view));
+      if(x<1.12)a*=smoothstep(.62,1.3,length(toP-view*clamp(x,0.,1.))+.3*x)*smoothstep(1.1,2.1,reach);
+   }
+   #ifndef FACING
+   // Seen from its edge a card is a streak, and flowers have no edge.
+   vec3 g=cross(dFdx(P),dFdy(P));
+   a*=smoothstep(.05,.26,abs(dot(g,toP))*inversesqrt(max(1e-12,dot(g,g)*reach*reach)));
+   #endif
+   return a;
+ }`
+// Flowers one walks between lie ten deep over each other. There the outlines
+// go first, and then every flower is painted once, not ten times.
+const outline=/*glsl*/`
+ uniform sampler2D sprig;
+ uniform vec4 followTarget;
+ varying vec2 st;
+ varying vec3 P;
+ float sat(float x){return clamp(x,0.,1.);}
+ ${trim}
+ void main(){
+   vec3 toP=P-cameraPosition;
+   if(spray(texture(sprig,st).a,toP,length(toP))<.42)discard;
+   gl_FragColor=vec4(0.);
+ }`
 // Four tones of gouache, from the violet inside of the crown to the cream
 // where the sun comes through. The instance colour is light, warmth, and
-// how much of a young red leaf shows between the flowers.
+// how much of a young red leaf shows between the flowers. A spray is cut out
+// of its card; the mass inside a cluster never drops a pixel, so that it can
+// hide what is behind it before anybody has painted that.
+export type Inks=readonly (readonly [number,number,number])[]
+const rose:Inks=[[.545,.325,.41],[.675,.41,.468],[.80,.47,.565],[.88,.555,.585],[.968,.715,.745],[.992,.782,.755],[1.02,.906,.868],[.17,.058,0]]
+export const laurel:Inks=[[.17,.235,.205],[.245,.295,.19],[.325,.41,.235],[.43,.47,.225],[.55,.60,.29],[.66,.655,.30],[.83,.80,.45],[.10,.10,0]]
 const colour=globals+penumbra+/*glsl*/`
  uniform sampler2D sprig;
  uniform float grandeur;
+ uniform vec3 inks[8];
  varying vec2 st;
  varying vec3 P,N,A,C;
+ ${trim}
  void main(){
    vec3 toP=P-cameraPosition;
    float reach=length(toP);
-   vec4 s=vec4(.5,.42,.5,1.);
+   vec4 s=vec4(1.);
    vec2 dab=P.xz*.31+P.y*vec2(.23,.37);
-   if(st.x>=0.){
-      s=texture(sprig,st);
-      // Small mips lose their holes, large ones their edges. Keep both.
-      s.a*=1.+.22*sat((fwidth(st.x)*1024.-1.)*.5);
-      if(followTarget.w>0.){
-         vec3 view=followTarget.xyz-cameraPosition;
-         float x=dot(toP,view)/max(.001,dot(view,view));
-         if(x<1.12)s.a*=smoothstep(.62,1.3,length(toP-view*clamp(x,0.,1.))+.3*x)*smoothstep(1.1,2.1,reach);
-      }
-      if(s.a<.42)discard;
-   }else{
-      // The mass is covered with the same flowers, two coats of them, and
-      // between them one looks into the dark.
-      vec3 w=abs(N);
+   #ifndef MASS
+   s=texture(sprig,st);
+   #ifndef FACING
+   if(spray(s.a,toP,reach)<.42)discard;
+   #endif
+   #else
+      // The mass is covered with the same flowers. The first coat sits in the
+      // corners the sprays of the last one leave empty, and between them one
+      // looks into the dark. Laid on along the surface as it is, not as it is
+      // lit, or the flowers would run into streaks.
+      vec3 w=abs(normalize(cross(dFdx(P),dFdy(P))+vec3(0.,1e-9,0.)));
       vec2 q=(w.y>.62?P.xz:w.x>w.z?P.zy:P.xy)/(3.1*mix(1.,grandeur,.42));
-      vec4 one=texture(sprig,q),two=texture(sprig,q.yx*1.31+vec2(.37,.71));
-      vec3 pile=mix(vec3(.16,.14,.5),two.rgb*vec3(.80,.7,1.),smoothstep(.3,.6,two.a));
+      vec4 one=texture(sprig,q),two=texture(sprig,q.yx*1.31+vec2(.37,.71)),under=texture(sprig,q+.25);
+      vec3 pile=mix(vec3(.16,.14,.5),under.rgb*vec3(.70,.6,1.),smoothstep(.3,.6,under.a));
+      pile=mix(pile,two.rgb*vec3(.80,.7,1.),smoothstep(.3,.6,two.a));
       pile=mix(pile,one.rgb,smoothstep(.3,.6,one.a));
       s.rgb=mix(pile,texture(randomField,dab*.55).gbr,.16);
-   }
+      // From afar the flowers run into one flat tone. Bunches of them keep
+      // apart, or the mass would show the planes it is made of.
+      float heaps=smoothstep(9.,30.,reach)*((texture(randomField,dab*.83).g-.5)*.62+(texture(randomField,dab*2.3+.37).b-.5)*.5);
+   #endif
    vec3 dir=toP/max(.001,reach);
    vec3 n=normalize(N+vec3(s.r-.5,s.g-.5,s.b-.5)*.5);
    vec3 stroke=brush(dab*.17/grandeur)*detail;
@@ -197,31 +267,45 @@ const colour=globals+penumbra+/*glsl*/`
    float open=sat(A.x*1.06+.12*n.y+.2*(s.r-.5));
    float key=smoothstep(-.18,.62,facing)*(.34+.66*seen);
    float tone=sat(-.02+.52*open+.56*key*mix(.35,1.,open)+.27*(s.r-.45)+.1*stroke.y);
-   vec3 deep=mix(vec3(.545,.325,.41),vec3(.675,.41,.468),s.b);
-   vec3 mid=mix(vec3(.80,.47,.565),vec3(.88,.555,.585),sat(s.b+A.z));
-   vec3 lit=mix(vec3(.968,.715,.745),vec3(.992,.782,.755),sat(s.b+A.z));
-   vec3 hot=vec3(1.02,.906,.868);
+   #ifdef MASS
+   tone+=.34*heaps;
+   #endif
+   // Close by, one flower throws its shade on the next.
+   #ifdef FACING
+   tone=tone*.84+.30*(s.r-.6);
+   #else
+   tone=mix(tone*.80+.34*(s.r-.6),tone,smoothstep(16.,52.,reach));
+   #endif
+   vec3 deep=mix(inks[0],inks[1],s.b),mid=mix(inks[2],inks[3],sat(s.b+A.z)),lit=mix(inks[4],inks[5],sat(s.b+A.z)),hot=inks[6];
    vec3 ink=mix(deep,mid,smoothstep(.16,.44,tone));
    // The sea of clouds lights the underside of a great crown, softly.
    float lift=sat(-n.y*.75+.35)*step(4.,grandeur)*day;
    ink=mix(ink,mix(vec3(.695,.445,.500),vec3(.912,.672,.682),smoothstep(.30,.78,s.r)),lift*.8*(1.-smoothstep(.3,.6,tone)));
    ink=mix(ink,lit,smoothstep(.43,.70,tone));
    ink=mix(ink,hot,smoothstep(.74,.98,tone)*(.5+.5*s.r));
+   #ifdef MASS
+   // The full sun and the deep shade would swallow what is painted on it.
+   ink*=.80+.36*s.r+.10*heaps;
+   #endif
    ink=mix(ink,ink*vec3(1.07,.945,.86),.8*C.g*key);
    // Young bronze leaves deep between the flowers.
    ink=mix(ink,vec3(.46,.29,.27),C.b*smoothstep(.62,.9,s.b)*smoothstep(.5,.2,s.g));
    // Thin clusters glow salmon when the sun stands behind them.
    float edge=pow(through,3.)*(.35+.65*open)*(.3+.7*seen);
-   ink+=vec3(.17,.058,.0)*edge*sunlight*day;
+   ink+=inks[7]*edge*sunlight*day;
    vec3 dusk=mix(vec3(1.),vec3(1.09,.86,.86),gold);
    vec3 c=dye(ink*mix(.86,1.03,C.r))*mix(mix(vec3(.13,.145,.34),vec3(.21,.225,.43),key),dusk*mix(vec3(.83,.80,.90),vec3(1.06,1.01,.965),key),day);
    c=paintedLight(c,dye(ink)*.8,n,P);
    gl_FragColor=vec4(air(c,P),0.);
  }`
-export function blossoms(u:Fields,grandeur=1){
+export function blossoms(u:Fields,grandeur=1,{facing=false,inks=rose}={}){
    // Collision tests build the same trees without a canvas or a renderer.
    u.sprig??={value:typeof document==='undefined'?null:sprays()}
-   const params={uniforms:{...u,grandeur:{value:grandeur}},vertexShader:vertex,side:T.DoubleSide}
-   return {colour:new T.ShaderMaterial({...params,fragmentShader:colour}),
-      cutout:new T.ShaderMaterial({...params,fragmentShader:cut,colorWrite:false})}
+   const uniforms={...u,grandeur:{value:grandeur},inks:{value:inks.map(o=>new V(...o))}},of=(fragmentShader:string,defines:Record<string,number>,more:T.ShaderMaterialParameters={})=>
+      new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader,side:T.DoubleSide,defines,...more})
+   return {
+      spray:facing?of(colour,{FACING:1},{depthFunc:T.EqualDepth,depthWrite:false}):of(colour,{}),
+      mass:of(colour,{MASS:1}),
+      outline:of(outline,{FACING:1},{colorWrite:false})
+   }
 }

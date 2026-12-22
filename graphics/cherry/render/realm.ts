@@ -15,8 +15,10 @@ import {hollow as gateway} from '../stage/hollow'
 import {hollow} from '../stage/hollows'
 import {sakuras} from '../stage/sakura'
 import {rubble,shrubs,turfs} from '../stage/turf'
+import {aerie} from '../stage/aerie'
 import {arbour} from '../stage/arbour'
 import {awakening} from '../stage/awakening'
+import {bower} from '../stage/bower'
 import {aloft,crown,floorY,gaps,gullet,hollow as shaft,inGap,bark as barkAt,reachOf,seat} from '../stage/heartwood'
 import {nave} from '../stage/nave'
 import {porch} from '../stage/porch'
@@ -26,6 +28,7 @@ import {ways} from '../stage/ways'
 import {winds} from '../stage/winds'
 import {afar,daylight,distance,dusk} from './daylight'
 import {cranes,drift,type Current} from './drift'
+import {gusts} from './gusts'
 import {pool} from './pool'
 import {islets} from './props'
 import type {Heaven} from './heaven'
@@ -110,10 +113,10 @@ export class Realm{
       shades.register(floes,STILL)
       // They circle in front of the crown, clear of the tree.
       const flocks=cranes(u,[{at:new V(-20,90,99),r:35,count:7,speed:.092},{at:new V(66,74,96),r:30,count:5,speed:-.085}])
-      const porches=porch(u,shades),bower=arbour(u,shades)
-      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,porches,bower,...dress)
+      const porches=porch(u,shades),fair=arbour(u,shades),within_=bower(u),high=aerie(u,shades)
+      this.open.add(tree,grove,falls(u),mill,pavilions,stones,roads,lawn,brink,floes,flocks,porches,fair,within_,high,...dress)
       scene.add(gate)
-      visibility.register(grove,lawn,brink,porches,bower)
+      visibility.register(grove,lawn,brink,porches,fair,within_,high)
       // Its flowers are far too many to be asked one by one.
       const wood=new T.Group();wood.name='Wood of the great tree';wood.add(...tree.children.filter(o=>o.userData.viewDistance));tree.add(wood);visibility.register(wood)
       this.hall=cavern(u)
@@ -125,7 +128,7 @@ export class Realm{
       scene.add(this.hall)
       const streams:Current[]=book.places.filter(o=>o.line).map(o=>({id:o.id,line:o.line!,wide:2.6,petals:o.asks?420:3000,strokes:o.asks?5:15,ribbons:o.asks?3:12,core:.55,turns:o.asks?3:6,speed:.05,thick:.03,span:.085}))
       const low=(o:Current)=>within(o.line[0])
-      this.air=drift(u,[...winds,...streams.filter(o=>!low(o))])
+      this.air=drift(u,[...winds,...streams.filter(o=>!low(o)),...gusts])
       this.breath=drift(u,streams.filter(low),{far:0})
       this.open.add(this.air.root)
       this.hall.add(this.breath.root)

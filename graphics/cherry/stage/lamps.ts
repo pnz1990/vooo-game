@@ -1,5 +1,6 @@
 import type {Lamp} from '../render/petal'
 import {cap,isleOf} from './isles'
+import {knot,poles as crooks,stepAt} from './canopy'
 
 // Every lantern that hangs, stands or glows. The same list builds the
 // metalwork and the light that it sheds on the turf and the rock.
@@ -27,6 +28,10 @@ export const lamps:Lamp[]=[
    ...hanging.map(o=>({x:o.x,n:o.n,y:o.y,reach:5.5+4.5*o.size,power:9*o.size,ink:[1,.6,.24] as [number,number,number]})),
    ...posts.map(o=>({x:o.x+Math.sin(o.turn)*.8,n:o.n-Math.cos(o.turn)*.8,y:o.y+2.5,reach:10,power:13,ink:[1,.6,.24] as [number,number,number]})),
    ...stoneLanterns.map(o=>({x:o.x,n:o.n,y:o.y+1.25,reach:7,power:7,ink:[1,.56,.22] as [number,number,number]})),
+   // Up in the crown: poles along the boughs, and the stair with its gates.
+   ...crooks.map(o=>({x:o.lamp.x,n:-o.lamp.z,y:o.lamp.y,reach:8,power:8,ink:[1,.6,.26] as [number,number,number]})),
+   ...[.1,.23,.36,.49,.62,.75,.88].map(f=>{const p=stepAt(f,0,2);return {x:p.x,n:-p.z,y:p.y,reach:7,power:6.5,ink:[1,.52,.24] as [number,number,number]}}),
+   {x:knot.x,n:knot.n,y:knot.floor+2.4,reach:6,power:7,ink:[1,.62,.28]},
    // The buds in the passage.
    {x:4.9,n:-28.2,y:39.3,reach:7,power:8,ink:[1,.55,.4]}
 ]

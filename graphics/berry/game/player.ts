@@ -45,6 +45,9 @@ export class Player {
    immune=0
    footsteps=0
    calm=0
+   // Something overhead that catches the air: how fast one drifts under it,
+   // how soon, and where the air itself is going.
+   sail?:{speed:number;rate:number;x:number;z:number}
    constructor(readonly floor:Support,readonly event:(name:Leap|'swing')=>void){}
    set(at:V,yaw=-Math.PI){
       this.p.copy(at)
@@ -56,6 +59,7 @@ export class Player {
       this.touchdown=this.liftAge=1
       this.shieldHeld=false;this.bashAge=1;this.brace=0
       this.grounded=true;this.guard=false;this.launch='land'
+      this.sail=undefined
       this.yaw=yaw
    }
    leap(kind:Leap,velocity:number){
@@ -85,11 +89,11 @@ export class Player {
      this.brace=damp(this.brace,this.guard?1:0,this.guard?26:13.8,dt)
      this.liftAge+=dt;this.touchdown+=dt
      const strength=this.stun?0:Math.min(1,Math.hypot(input.east,input.north))
-     const speed=this.guard?1.836:input.dash?6.56:input.soft?1.83:4.07
+     const {sail}=this,speed=this.guard?1.836:sail?sail.speed:input.dash?6.56:input.soft?1.83:4.07
      const desired=strength?speed/Math.max(1,Math.hypot(input.east,input.north)):0
-     const rate=this.grounded?(strength?16.3:22.66):(strength?9.4:5.8)
-     v.x=damp(v.x,input.east*desired,rate,dt)
-     v.z=damp(v.z,-input.north*desired,rate,dt)
+     const rate=sail?sail.rate:this.grounded?(strength?16.3:22.66):(strength?9.4:5.8)
+     v.x=damp(v.x,input.east*desired+(sail?.x??0),rate,dt)
+     v.z=damp(v.z,-input.north*desired+(sail?.z??0),rate,dt)
      const previous=this.yaw
      if(strength>.014){
         const heading=Math.atan2(input.east,-input.north)

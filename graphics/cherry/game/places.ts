@@ -5,10 +5,11 @@ import {Course} from '../../berry/stage/course'
 import {cap,deckOf,isleOf,landing,mouth,paths,terrace,tread,vestibule} from '../stage/isles'
 import {brackets,buds,crawl,den,flower,foot,ground,ledge,ledges,lenses,limbOf,polar,shore,slide,spot,stump} from '../stage/hollows'
 import {balconies,balconyOf,boards,brackets as fungi,brittle,crown,fungus,ground as earth,aloft,inGap,nest,off,plates,scales,seat,shelfOf,shelf as floorOf,floorY,vine} from '../stage/heartwood'
+import {barrow,bees,nest as crow,pillars,south,southEast,southWest,east,northEast,standOf,stepAt,timekeeper,windRoad} from '../stage/canopy'
 import {along,frame} from './winds'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'
+export type PlaceKind='lantern'|'sign'|'chest'|'bell'|'breeze'|'mushroom'|'gate'|'curtain'|'lens'|'bud'|'breath'|'lid'|'drum'
 export interface Place{
    id:string
    kind:PlaceKind
@@ -46,7 +47,7 @@ export interface Slab{
    // The lens looks past it.
    thin?:boolean
 }
-export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean
+export interface Hopper{id:string;area:number;at:V;roam:number;flies?:boolean;horn?:boolean;hangs?:boolean
    // Which way it looks when it is at home, and the amber it has to break.
    turn?:number;breaks?:string;sun?:V}
 export const place=(x:number,n:number,y=tread(x,n))=>new V(x,y,-n)
@@ -68,6 +69,7 @@ export class Directory{
       this.blossomIsles()
       this.rootHollows()
       this.hollowTrunk()
+      this.canopy()
    }
    on(id:string,x:number,n:number){return new V(x,cap(isleOf.get(id)!,x,n),-n)}
    // Props are built looking south, towards +z. Give the point their visitor
@@ -271,5 +273,66 @@ export class Directory{
       this.put('crownDoor','lid',seat(0,0,crown.y),'',{needs:['trunkWest','trunkEast']})
       this.put('light3','lantern',new V(aloft.x-1.9,aloft.y,-(aloft.n-4.2)),'A light in the crown of the oldest tree.')
       this.put('curtain3','curtain',new V(aloft.x,aloft.y,-(aloft.n-aloft.d)),'The boughs are still in bud. The Canopy opens soon!',{faces:[aloft.x,aloft.n]})
+   }
+   // Out on the boughs, and on the wind between them. A parasol makes the
+   // difference: before it a fall is a mishap, and afterwards a way down.
+   canopy(){
+      this.area=3
+      const face=(p:V):Point=>[p.x,-p.z],at=(x:number,n:number,y:number)=>new V(x,y,-n)
+      const on=(id:string,x:number,n:number)=>{const o=standOf.get(id)!;return at(o.x+x,o.n+n,o.y)}
+      const along3=(id:string,b:typeof south,from:number,to:number,count:number,weave=0)=>{for(let i=0;i<count;i++){const p=b.on(mix(from,to,count>1?i/(count-1):0),weave*Math.sin(i*1.4)),y=tread(p.x,-p.z,p.y+.9);this.item(id+i,'gem',p.setY(Math.max(p.y,y)))}}
+      // The southern bough, and what the dancers left at its end.
+      this.put('canopy','sign',south.on(south.near(.9,-15.6).s,1.5),'The Canopy. The dancers kept their parasols at the end of this bough.',{mark:0,faces:face(south.on(south.near(1.3,-13.6).s,.2))})
+      along3('south',south,south.near(1,-17.4).s,south.near(-3.4,-30.4).s,6,.6)
+      this.foe('bomb11',south.on(south.near(.5,-20.8).s),2.6);this.foe('bomb12',south.on(south.near(-1.5,-26.8).s),2.2)
+      this.put('parasol','chest',on('perch',-.55,-1.1),'The dancers’ parasol',{faces:face(on('perch',.9,3))})
+      this.put('perchLight','lantern',on('perch',-1.55,.75),'A rest lamp at the end of the bough.',{stop:1})
+      // Up with the wind, and over.
+      const gulf=pillars[0]
+      for(let i=0;i<5;i++){const a=i*2.1;this.item('gulf'+i,'gem',at(gulf.x+Math.cos(a)*.9,gulf.n+Math.sin(a)*.9,91+i*4.4),0)}
+      const over=southEast.on(southEast.near(18.4,-17.9).s)
+      for(let i=0;i<4;i++){const f=(i+.8)/4.4;this.item('over'+i,'gem',at(mix(gulf.x,over.x,f),mix(gulf.n,-over.z,f),mix(gulf.top-.6,over.y+1.4,f)),0)}
+      // The south-eastern bough: silk, and three paper wheels.
+      this.put('wheels','sign',southEast.on(southEast.near(21.4,-20.6).s,1.15),'Three paper wheels. When all of them sing, the wind remembers its road.',{mark:2,faces:face(southEast.on(southEast.near(19.4,-18.8).s))})
+      along3('silk',southEast,southEast.near(21,-20.3).s,southEast.near(31,-29).s,5,.3)
+      for(const [i,[x,n]] of ([[23.6,-22.6],[28.6,-26.9]] as const).entries()){const o=southEast.near(x,n),p=southEast.on(o.s);this.foe('silk'+i,new V(p.x,p.y+5.4,p.z),4.35,false,{hangs:true,turn:Math.atan2(o.way[0],o.way[1])})}
+      this.item('windowHeart','heart',on('window',-.9,-1.3))
+      // The wind road: gems in a long slow wave, like the first one.
+      for(let i=0;i<16;i++){
+         const f=.05+.87*i/15,p=windRoad.getPointAt(f),w=windRoad.getTangentAt(f),l=Math.hypot(w.x,w.z),lean=1.5*Math.sin(i*.8)
+         this.item('gale'+i,'gem',p.add(new V(-w.z/l*lean,.8+.5*Math.cos(i*.8),w.x/l*lean)),0)
+      }
+      // The eastern bough, from its tip to the heart of the tree.
+      along3('east',east,east.near(43,-8.4).s,east.near(24.6,-7.2).s,6,.7)
+      this.foe('bomb13',east.on(east.near(36.6,-8.9).s),2.4);this.foe('bomb14',east.on(east.near(30.4,-8.3).s),2.6)
+      this.put('eastLight','lantern',east.on(east.near(24,-7.1).s,1.3),'A rest lamp, and right below it a wind flower opens!',{stop:2})
+      this.put('timekeeper','drum',timekeeper.at.clone(),'',{faces:[barrow.x,barrow.n]})
+      this.put('supper','sign',east.on(east.near(22.2,-6.7).s,-1.5),'The dinner bell. Ring it for the bees. They are heavy sleepers, and light on their feet.',{mark:1,faces:face(east.on(east.near(24.6,-7.2).s,-.2))})
+      const hook=at(18.6,-1.9,96.4)
+      this.put('dinnerBell','bell',at(18.6,-1.9,93.8),'The dinner bell! Here they come, round and hungry. Hop from back to back!',{hung:{from:hook},phrase:2,angle:Math.PI*.6})
+      bees.forEach(([x,n,y],i)=>this.item('bee'+i,'gem',at(x,n,y+2.7),0))
+      // The north-eastern bough, the knot with the door, and the lookout.
+      along3('north',northEast,northEast.near(17.6,11.6).s,northEast.near(25.6,17.8).s,3,.5)
+      this.put('watch','sign',northEast.on(northEast.near(25,17.4).s,1.15),'The Watcher’s Door. It only looks up. From here it sees no more than your hat.',{mark:3,faces:face(northEast.on(northEast.near(23,15.8).s))})
+      this.item('watchHeart','heart',on('lookout',-1.1,-.5));this.item('watch0','gem',on('lookout',.9,-1));this.item('watch1','gem',on('lookout',.3,1.5))
+      this.put('blink','sign',on('lookout',-1.2,1),'It wakes for a pebble, and falls asleep again before you can say parasol.',{mark:3,faces:face(on('lookout',.6,-.4))})
+      // Up through the roof of the world.
+      for(let i=0;i<10;i++){const f=.08+.84*i/9;this.item('stair'+i,'gem',stepAt(f,.5*Math.sin(i*1.3)))}
+      this.item('nestHeart2','heart',at(crow.x+1.6,crow.n-1.5,crow.y))
+      this.put('light4','lantern',at(crow.x+1.1,crow.n+1.7,crow.y),'A light on top of the world.')
+      // For whoever goes looking: a bough in the west, and a green barrow.
+      const nook=southWest.near(-22.6,-20.5)
+      this.put('westChest','chest',southWest.on(nook.s+2.6),'25 gems',{faces:face(southWest.on(nook.s-2))})
+      along3('west',southWest,southWest.near(-15.4,-14).s,nook.s+.6,4,.4)
+      // The sky is open now. A long line of gems leads home to the lookout, and
+      // somebody has left something on the western isles.
+      for(let i=0;i<9;i++){const f=i/8;this.item('home'+i,'gem',at(mix(-7.6,-4.4,f)+1.2*Math.sin(i*1.1),mix(-50,-160,f),mix(102.6,69.6,f)),0)}
+      const w1=isleOf.get('west1')!,w2=isleOf.get('west2')!
+      for(let i=0;i<5;i++){const a=-.3-i*.62;this.item('isle'+i,'gem',this.on('west1',w1.x+Math.cos(a)*5.4,w1.n+Math.sin(a)*4.2))}
+      this.item('isleHeart','heart',this.on('west1',w1.x-5.6,w1.n-1.6))
+      this.put('cloudChest','chest',this.on('west2',w2.x-5,w2.n-.6),'25 gems',{faces:[w2.x+2,w2.n-1.6]})
+      const {x,n,y,face:way}=barrow,l=Math.hypot(way[0]-x,way[1]-n),ux=(way[0]-x)/l,un=(way[1]-n)/l
+      this.put('barrowChest','chest',at(x-ux*.75,n-un*.75,y),'25 gems',{faces:way})
+      this.item('star2','star',at(x+ux*.45,n+un*.45,y))
    }
 }

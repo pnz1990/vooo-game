@@ -105,7 +105,7 @@ float sunward(vec3 dir){return length(dir-sun);}
 #define ROOF
 #endif
 #ifdef PETAL
-uniform float woken,within;
+uniform float woken,within,bowered;
 uniform vec4 murk;
 #endif
 #ifdef ROOF
@@ -444,6 +444,21 @@ vec3 air(vec3 radiance, vec3 P){
  vec3 fill=horizonTint(dir);
  fill+=day*vec3(.21,.115,.04)*nearSun*(1.+gold);
  vec3 result=mix(radiance,fill,scatter);
+ #if !defined(INDOORS)
+ if(bowered>0.){
+    // Within the crown of the great tree the light is the colour of petals.
+    // The further back a wall of blossom stands, the paler it is, and all
+    // that lies outside is seen through as much of it as there is on the way.
+    vec3 span=vec3(.0185,.040,.0192),o=(cameraPosition-vec3(0.,101.,0.))*span,w=dir*span;
+    float b=dot(o,w),a=dot(w,w);
+    float leave=(sqrt(max(0.,b*b-a*(dot(o,o)-1.)))-b)/a;
+    float inside=max(0.,min(distanceToEye,leave)-7.);
+    float toSun=smoothstep(1.7,.15,sunward(dir));
+    vec3 rosy=mix(vec3(.885,.655,.725),vec3(1.05,.85,.76),toSun)*mix(.88,1.07,smoothstep(88.,118.,mix(cameraPosition.y,P.y,.6)));
+    rosy=mix(vec3(.105,.095,.225),mix(rosy,rosy*vec3(1.05,.80,.76),gold),day);
+    result=mix(result,rosy,bowered*haze*(1.-exp(-inside*.0140)));
+ }
+ #endif
  #ifdef HOLLOWS
  #ifndef INDOORS
  if(P.z>34.3||distanceToEye>62.)return mix(result,murk.rgb,murk.a);

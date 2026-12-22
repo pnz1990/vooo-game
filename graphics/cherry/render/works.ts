@@ -7,12 +7,14 @@ import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
 import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
+import {parasol,underParasol} from '../actors/parasol'
 import {Flights,slingshot,takeAim} from '../actors/sling'
 import {lineOf} from '../game/winds'
 import {buds} from '../stage/arbour'
 import {leafRoad,type Place} from '../game/places'
 import type {Run} from '../game/run'
 import {Clouds} from './clouds'
+import {Gales} from './gales'
 import type {Heaven} from './heaven'
 import {Marvels} from './marvels'
 import {Wonders} from './wonders'
@@ -29,10 +31,12 @@ export class Works{
    readonly flights:Flights
    readonly marvels:Marvels
    readonly wonders:Wonders
+   readonly gales:Gales
    readonly props=new Map<Place,T.Group>()
    readonly leaf:T.Group
    private buckler:T.Mesh
    private fork:T.Group
+   private shade:T.Group
    private still=new T.Group()
    private was=0
    private gate:Place
@@ -60,10 +64,12 @@ export class Works{
       this.flights=new Flights(u)
       this.marvels=new Marvels(g,run,realm)
       this.wonders=new Wonders(g,run,realm)
+      this.gales=new Gales(g,run,realm)
       this.buckler=shield(u)
       this.fork=slingshot(u)
-      g.room.hero.node.add(this.buckler,this.fork)
-      shades.register(this.buckler,2)
+      this.shade=parasol(u)
+      g.room.hero.node.add(this.buckler,this.fork,this.shade)
+      shades.register(this.buckler,2);shades.register(this.shade,2)
       this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
@@ -96,10 +102,11 @@ export class Works{
       this.bombs.update(t,eye,seen)
       this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
-      this.marvels.render(t,dt);this.wonders.render(t,dt)
+      this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
+      underParasol(this.shade,g.room.hero,run,t)
       // The leaf rides nose first and rocks a little with its passenger.
       const s=trail.leaf,L=leafRoad.length,a=leafRoad.at(clamp(trail.leafAt-.6,0,L)),b=leafRoad.at(clamp(trail.leafAt+.6,0,L))
       this.leaf.visible=g.sunny&&s.home.distanceToSquared(eye)<95*95

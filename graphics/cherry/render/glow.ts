@@ -47,7 +47,7 @@ export function bake(list:readonly Glow[]){
 export function glowUniforms(list:readonly Glow[]):Fields{
    const {x,y,z,w,h,d}=glowBox
    return {glowVolume:{value:bake(list.filter(o=>!o.woken))},dawnVolume:{value:bake(list.filter(o=>o.woken))},glowMin:{value:new V(x,y,z)},glowSpan:{value:new V(w,h,d)},
-      woken:{value:0},within:{value:0},murk:{value:new T.Vector4()},
+      woken:{value:0},within:{value:0},bowered:{value:0},murk:{value:new T.Vector4()},
       wellFoot:{value:shafts.map(s=>new T.Vector4(s.foot.x,s.foot.y,s.foot.z,s.wide))},
       wellWay:{value:shafts.map((s,i)=>{const way=s.top.clone().sub(s.foot).normalize();return new T.Vector4(way.x,way.y,way.z,i?1.5:2)})},
       spark:{value:Array.from({length:5},()=>new T.Vector4())},sparkInk:{value:Array.from({length:5},()=>new V(1,1,1))},blot:{value:Array.from({length:6},()=>new T.Vector4())}}

@@ -1,3 +1,4 @@
+import {celPaint} from '../../src/cast/paint'
 import * as T from 'three'
 import {TAU,clamp,mix,rng} from '../../src/math'
 import {fracture} from '../../src/art/rock'
@@ -138,6 +139,17 @@ export function cliff(u:Fields,burrow?:{x:number;y:number}){
       return material(u,bluff.replace(flat,`   vec2 q=vec2(P.z,atan(P.x-${burrow.x.toFixed(2)},P.y-${burrow.y.toFixed(2)})*2.3);\n`))
    }
    return material(u,bluff)
+}
+// Dressed stone, set by people long ago: pale, brushed in broad strokes, cool
+// where it is worn, with moss on every ledge. The third mask says how much.
+export function granite(u:Fields,first=''){
+   return celPaint(u,first+`
+      vec3 g=brush(P.xz*.42+P.y*vec2(.31,.57)),h=brush(vec2(P.x+P.z*.8,P.y)*1.15);
+      base*=.80+.30*g.r+.18*h.g;
+      base=mix(base,base*vec3(.80,.80,.92),smoothstep(.50,.78,h.b)*.55);
+      base=mix(base,base*vec3(1.12,1.02,.88),smoothstep(.55,.80,g.b)*.5);
+      base=mix(base,dye(vec3(.47,.50,.28)),sat(smoothstep(.30,.85,n.y+.7*(g.g-.5))+.35*smoothstep(.62,.80,g.g))*A.z);
+      rim=.22;wrap=.16;spice=.2;`)
 }
 // Bark without the lake's green moss on every limb.
 export function bark(u:Fields,side:T.Side=T.DoubleSide,first=''){

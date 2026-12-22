@@ -78,14 +78,14 @@ export function sakuras(u:Fields,shades?:Shades){
    const place=new T.Object3D(),r=rng(31)
    kinds.forEach((kind,k)=>{
       const mine=trees.filter(o=>o.sort===k)
-      const wood=new T.InstancedMesh(kind.wood,timber,mine.length),flowers=new T.InstancedMesh(kind.flowers,paint.colour,mine.length),mass=new T.InstancedMesh(kind.mass,paint.colour,mine.length)
+      const wood=new T.InstancedMesh(kind.wood,timber,mine.length),flowers=new T.InstancedMesh(kind.flowers,paint.spray,mine.length),mass=new T.InstancedMesh(kind.mass,paint.mass,mine.length)
       mine.forEach((o,i)=>{
          place.position.set(o.x,o.y-.05,-o.n);place.rotation.set(0,o.turn,0);place.scale.set(o.tall*r(.94,1.06),o.tall,o.tall*r(.94,1.06));place.updateMatrix()
          const c=new T.Color(r(.35,1),r(0,1),r()<.3?r(.2,.8):0)
          for(const m of [wood,flowers,mass])m.setMatrixAt(i,place.matrix)
          flowers.setColorAt(i,c);mass.setColorAt(i,c)
       })
-      wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;mass.name='Cherry mass '+k
+      wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
       flowers.userData.noShade=true
       root.add(wood,mass,flowers)
       shades?.register(wood,STILL);shades?.register(mass,STILL)

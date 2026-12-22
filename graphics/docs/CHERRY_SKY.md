@@ -24,7 +24,7 @@ Matte paint, two graphic shadow edges, no ink outlines.
 | A | Blossom Isles | Find the slingshot, then aim. Silver bells answer a pebble. | Orchard Gate, two bells |
 | B | The Root Hollows | Bring light into the dark. Two ways through one cavern. | The great flower, two seals |
 | C | The Hollow Trunk | Let fresh air in. Every opened window lifts the petals a storey, and two bells hang outside on the bark. | Crown Door, two bells |
-| D | The Canopy | Cross four boughs on the wind. The orchard floor is a low road back up. | Watcher's Door, an eye that falls asleep |
+| D | The Canopy | Find the parasol, and the wind is a way. Four boughs with gulfs between them, and no fall is a mishap any more. | Watcher's Door, an eye that falls asleep |
 | E | The King's Terraces | Two eyes at once, then three bells in the order of the waltz. | Court Gate, three bells |
 | F | The Court | Dance with Cherry King Pitt. A pebble for the crown, a bop for the king. | The Blossom Waltz |
 
@@ -46,6 +46,15 @@ look down on it from the boughs and leave it by the high isles.
 - **Festival beetles** that take everything head on. Stand before the amber, and jump aside. One on its back is a drum.
 - **A pair of scales** made of two leaves and a vine. Honey is heavy.
 - **Brittle bark** that holds for as long as it takes to say so, inside the tree and out on it.
+- **A paper parasol.** Hold a jump in the air and it opens. It carries Vooo three and a half times as far as he
+  sinks, faster and steeper on a sprint. From then on every isle can be flown to, except the King's Court, and a
+  flower that breathes stands on each of them, so that one always gets back up.
+- **Wind that has a shape.** Pillars that climb out of flowers, and one long road round the shoulder of the crown.
+  He may lean about in them and step out wherever he likes.
+- **Paper wheels** that a pebble sets spinning. Each sounds a note of the waltz, and all three together call the wind.
+- **Bees one can hop on.** They come when the dinner bell rings, and do not mind at all.
+- **A door that is only open while it is looked at.** The Watcher sleeps. A pebble wakes it for nine seconds.
+- **Blossom that is soft.** One bounces on it, leans into it, and nobody gets through a whole bough of it.
 
 ## Rules this chapter keeps
 
@@ -78,8 +87,16 @@ by a curtain of roots and light.
   of the tree to the second: boards, brittle bark, a fungus, a nest, an old wisteria. The last beetle has to be led
   into the east window. When both bells have rung the Crown Door turns, and the wind carries Vooo out through the
   crown to the Dancers' Deck and the third lantern. Off the road: a chest in the niche and one in the honey loft,
-  a note on a tiny door, two rest lamps. The boughs beyond the deck are still in bud.
-- [ ] 4. The Canopy
+  a note on a tiny door, two rest lamps.
+- [x] **4. The Canopy.** The great crown from within: rooms of blossom, and boughs as wide as roads. At the end of
+  the southern one the dancers left a parasol. Up with the wind and over the gulf, past caterpillars on threads, to
+  three paper wheels. When all of them spin the wind finds its road again, out of the window and round the crown to
+  the eastern bough. The dinner bell brings three bees to hop across on. The Watcher's Door is shut as long as its
+  eye sleeps, so up to the lookout, wake it with a pebble, and be inside before it nods off. Behind it the dancers'
+  stair winds up under red gates to the cranes' nest on top of the world: the fourth lantern, and the first good
+  look at the King's Court, too far to fly to. Off the road: a drum that counts to three and is answered down on the
+  orchard floor, a chest at the end of the forgotten western bough and one on the highest western isle, two rest
+  lamps, and every isle of the level from above.
 - [ ] 5. The King's Terraces
 - [ ] 6. The Court
 
@@ -103,6 +120,15 @@ by a curtain of roots and light.
   and the small houses, `arbour` the deck in the crown, `timber` what a shoulder meets. `game/climb.ts` runs the
   breath, the amber, the scales, the bells and the hints, `game/beetles.ts` the beetles. `render/heartglow.ts` bakes
   the light: one volume for lanterns and honey, one that knows how much of each window can be seen from anywhere.
+- `stage/crown.ts` is the shape of the crown as one function: heaps of blossom, and the rooms the wind keeps open in
+  them. Walls, physics, camera, chart and the flowers themselves ask the same `thicket`. `stage/canopy.ts` is the
+  atlas of what is in it, `aerie` the carpentry, `knotwork` the knot with the eye, `bower` the walls in flower.
+  `game/canopy.ts` runs the parasol, the wind, the wheels, the bees, the eye and the hints, `game/silks.ts` the
+  caterpillars. `render/gales.ts` and `watcher.ts` show them, `ui/crownmap.ts` draws the crown on the chart.
+- Blossom has two paints. Sprays are cut out of cards; the mass they grow on never drops a pixel, so it hides what is
+  behind it before anybody has painted that. Inside the crown the cards turn to the lens, their outlines are drawn
+  first, and what grows on the far side of its heap is left out: a wall seen along its length used to be fifty
+  flowers deep.
 - Thin things never push the lens. Roofs, brackets and planks open up round the line of sight (`render/shy.ts`), and
   whatever is a step away from the lens dissolves.
 - Big skins are drawn in pieces (`src/art/pieces.ts`), so that a lens, a keyhole or a shadow map leaves out what it
@@ -117,7 +143,8 @@ by a curtain of roots and light.
 ## Checks
 
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts
-checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts`
+checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.spec.ts checks/canopy.spec.ts
+checks/wind.spec.ts checks/walls.spec.ts checks/bees.spec.ts checks/doors.spec.ts`
 
 - A bot with the player's own orders walks the whole road, once alone, once with every enemy awake on three
   hearts, once by way of every secret.
@@ -137,10 +164,22 @@ checks/heartwood.spec.ts checks/bark.spec.ts checks/crown.spec.ts checks/timber.
   short cut over the roof of the western balcony, so the roofs are steep now. Played with everybody awake, resumed
   from every lamp with every half done save, pushed about 54 times. On the whole way up the lens is hidden for less
   than 1.5 % of the time.
+- Nobody can flood the open air, so the crown has an explorer (`checks/explorer.ts`). It keeps the best height it has
+  ever had over every patch of the crown, starts over from there and tries something else, under the parasol, off the
+  blossom and with the wind. Every gate is tried twice (`checks/burglar.ts`): closed, and open. Open, the way is found
+  after 130,000 to 270,000 moves on average, so "nothing found" means something. Closed, eight searchers with
+  1.6 million moves each found no way past the wheels, the bees or the sleeping eye. The first version of the search
+  failed the open wheels, because it only ever went towards its goal.
+- Under the parasol 90 flights in every direction neither hang nor end in a corner. Every flower that breathes can be
+  walked into from nearly all sides, lifts to its full height, and from every isle the way home is one glide.
+- Played with everybody awake on three hearts and resumed from every lamp with every half done save. On the whole
+  way the lens loses him in single instants only.
 
-Cost of a moving frame, triangles and draws: lookout 1.72M / 261, meadow 1.40M / 258, gate 1.18M / 198, in the
+Cost of a moving frame, triangles and draws: lookout 1.72M / 268, meadow 1.44M / 268, gate 1.76M / 338, in the
 hall 0.63 to 0.80M / 89 to 156, in the trunk 0.84 to 0.92M / 70 to 111, out on the bark 1.34 to 1.55M / 182 to 240, on
-the deck 1.09 to 1.26M / 165 to 194. In software (SwiftShader, 640 × 360) a frame takes 607 to 658 ms in the open, 1 to
-5 % more than before there was a trunk, and 285 to 615 ms everywhere in and on the tree. The page is ready to play one
-second later than with two sections. The world is built once, so nothing that is asked for often may cost much:
-`boleAt` skips the roots where there are none, and the baked light only measures walls near walls.
+the deck 1.48M / 258, up in the crown 0.70 to 1.97M / 133 to 314. In software (SwiftShader, 640 × 360) a frame takes 644
+to 704 ms in the open, 2 to 4 % more than before there was a canopy, 277 ms in the trunk and 274 to 977 ms in the crown.
+The exception is the lookout below the nest with 1.2 s: the outer blossom behind the near one is painted twice there.
+The page is ready to play in 4.0 s, half a second later than with three sections. The world is built once, so nothing
+that is asked for often may cost much: `boleAt` skips the roots where there are none, and the baked light only measures
+walls near walls.

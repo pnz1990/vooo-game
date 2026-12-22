@@ -7,6 +7,8 @@ import {leafRoad} from '../game/places'
 import {pose} from '../game/depths'
 import {along,frame} from '../game/winds'
 import type {Run} from '../game/run'
+import {bees,east as eastern,gangway,gust,inKnot,knot,northEast,onStair,south,southEast,stair,standOf,stepAt,gateAt} from '../stage/canopy'
+import type {Bough} from '../stage/crown'
 import {aloft,balconyOf,boards,brackets,brittle,crown,floorY,fungus,gapOf,gapSpot,gullet,hollow,inGap,nest,off,plates,reachOf,scales,seat,turn,vine,wayOf} from '../stage/heartwood'
 import {crawl,limbOf,polar,slide} from '../stage/hollows'
 import {deckOf,inside,landing,lookout,paths,titleView} from '../stage/isles'
@@ -31,12 +33,23 @@ const trunk=[
    up(...plates.slice(3).map(off),on(east,-1.9,10.2),on(east,-.3,9.7),on(east,0,8.2),[38.5,5.6,71.15],[24,5.4,71.15]),
    up([96,6.3,79.4],[130,6.3,79.4],[164,6.3,79.4],[200,6.3,79.4],[238,6.4,79.4]),
    new Course([[aloft.x-2.95,aloft.n+3,aloft.y],[aloft.x-2.95,aloft.n-.4,aloft.y],[aloft.x-2,aloft.n-3.4,aloft.y],[aloft.x,aloft.n-5.4,aloft.y]],.4)]
-const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk]
+// In the crown: along every bough to where it ends, over the bees, and
+// through the door in the knot.
+const bough=(b:Bough,from:[number,number],to:[number,number],...more:V[])=>{
+   const a=b.near(...from).s,c=b.near(...to).s,n=Math.max(2,Math.round(Math.abs(c-a)/2.4))
+   return up(...Array.from({length:n+1},(_,i)=>b.on(mix(a,c,i/n))),...more)
+}
+const pad=(id:string)=>{const o=standOf.get(id)!;return new V(o.x,o.y,-o.n)},ferry=up(eastern.on(eastern.near(24.6,-7).s),...bees.map(([x,n,y])=>new V(x,y+.5,-n)),northEast.on(northEast.near(19.4,13).s))
+const crownWays=[up(new V(gangway.x,gangway.y,-gangway.n),south.on(south.near(1.2,-15).s),...[-18,-21,-24,-27,-30,-33,-36].map(n=>south.on(south.near(-3,n).s)),pad('perch')),bough(southEast,[14.4,-14.4],[31,-29],pad('window')),bough(eastern,[45.8,-8],[18.4,-6]),
+   bough(northEast,[17.4,11.6],[26.4,18.8],inKnot(-4.4,0,knot.floor),inKnot(-1.4,0,knot.floor),inKnot(0,1.2,knot.floor)),ferry]
+const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk,...crownWays]
 const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
-called.set(limbOf.get('fern')!.road,'fern')
+called.set(limbOf.get('fern')!.road,'fern');called.set(ferry,'dinnerBell')
 interface End{at:V;into:Course;from:number;way:number}
 const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({at:road.at(from),into:road,from,way})))
 const turned=new PerspectiveCamera()
+// The Watcher's Door, and which way one goes in.
+const doorway=inKnot(gateAt,0,knot.floor),inward=inKnot(gateAt+1,0,knot.floor).sub(doorway).normalize()
 const f0=frame(),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 
 export class Chase implements Boom {
@@ -74,6 +87,10 @@ export class Chase implements Boom {
   private porch=0
   private gaze=0
   private sight=0
+  // Up or down the winding stair, and how much of a gale he rides.
+  private wind=1
+  private spiral=false
+  private gale=0
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){this.reset()}
   reset(opening=false){
      const h=this.run.hero
@@ -84,7 +101,7 @@ export class Chase implements Boom {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening&&!still()?0:1
-     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=this.tower=this.porch=this.gaze=0
+     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=this.tower=this.porch=this.gaze=this.gale=0;this.spiral=false
      this.lastNear=this.clearance=this.sweep=0;this.onward=1
      this.distance=this.radius
      this.render(1/60)
@@ -217,6 +234,8 @@ export class Chase implements Boom {
        }
        widen=out?.7:mix(1.35,-1.5,k)
     }
+    // Up in the crown, where, and whether he hangs on his parasol.
+    const {canopy}=trail,lofty=canopy.here&&!canopy.scene&&!flue,post=lofty?canopy.where():'',sail=lofty&&canopy.up
     // On a ledge there is a wall at his back whichever way he looks. The lens
     // stands off on the far side of the wind instead and looks out, as if the
     // tree were cut open, and the way on runs across the picture.
@@ -241,8 +260,60 @@ export class Chase implements Boom {
     }else{
        this.tower=damp(this.tower,0,3.4,dt)
        // A look up at something ends when he walks on.
-       if(auto&&assist>0&&this.pitch<.14&&h.pace>1&&!ride&&!surf&&!borne&&!climb.scene&&!trail.aim?.bell)this.pitch=damp(this.pitch,.2,1.7*assist,dt)
+       if(auto&&assist>0&&this.pitch<.14&&h.pace>1&&!ride&&!surf&&!borne&&!climb.scene&&!trail.aim?.bell&&!sail&&post!=='stair')this.pitch=damp(this.pitch,.2,1.7*assist,dt)
     }
+    // --------------------------------------------------------- in the crown
+    if(lofty&&auto){
+       const {v}=h,turnTo=(x:number,z:number,rate:number,most:number)=>{this.heading+=clamp(wrap(Math.atan2(x,-z)-this.heading)*rate,-most,most)*dt*assist}
+       if(sail&&canopy.blown>.25){
+          // On the wind road it looks where the wind is going.
+          const {f}=gust(p,this.target),way=this.target,incline=Math.asin(clamp(way.y,-1,1)),k=smooth(.99,.93,f)
+          turnTo(way.x,way.z,2.7*k,1.9)
+          this.pitch=damp(this.pitch,clamp(.17-incline*.7,-.05,.5),3*assist,dt)
+          widen=1.9;this.gale=damp(this.gale,k,2,dt)
+          if(!still())bank=clamp(wrap(Math.atan2(v.x,-v.z)-this.heading)*.22,-.10,.10)
+       }else if(sail){
+          const o=canopy.pillar
+          if(o){
+             // Up with a pillar, and round to where he will want to leave it.
+             const {at}=run.objective(),x=at.x-p.x,z=at.z-p.z
+             if(x*x+z*z>6)turnTo(x,z,1.7,1.25)
+             this.pitch=damp(this.pitch,mix(.24,-.12,smooth(1,9,o.top-p.y)),2.4*assist,dt)
+          }else{
+             // Gliding, it swings round after him, a little at a time.
+             const d=wrap(Math.atan2(v.x,-v.z)-this.heading)
+             if(!this.focus&&Math.hypot(v.x,v.z)>2.4&&Math.abs(d)<2.2)turnTo(v.x,v.z,1.15,.95)
+             if(!this.focus)this.pitch=damp(this.pitch,.27,2*assist,dt)
+          }
+          widen=1.35
+          if(!still())bank=-.07*clamp((v.x*Math.cos(this.heading)+v.z*Math.sin(this.heading))/7)
+       }else if(post==='stair'){
+          // Round and round under the red gates. It stays low behind him on
+          // the way up and high on the way down, or it would be in the roof.
+          const {f}=onStair(p.x,n,p.y),a=stair.start+f*stair.sweep,tx=-Math.sin(a),tn=Math.cos(a),pace=v.x*tx-v.z*tn
+          if(!this.spiral)this.wind=Math.sin(this.heading)*tx+Math.cos(this.heading)*tn<-.3?-1:1
+          else if(Math.abs(pace)>1.2)this.wind=Math.sign(pace)
+          const b=a+.10*this.wind
+          turnTo(-Math.sin(b)*this.wind,-Math.cos(b)*this.wind,5.2,3.6)
+          const flat_=f<.06||f>.97
+          this.pitch=damp(this.pitch,flat_?.12:this.wind>0?-.19:.62,3.6*assist,dt)
+          widen=-1.05
+       }else if(post==='knot'){
+          const q=stepAt(.07)
+          if(p.y>knot.floor-.2&&h.pace>1&&onStair(p.x,n,p.y).side<0)turnTo(q.x-p.x,q.z-p.z,2.6,2.6)
+          this.pitch=damp(this.pitch,.24,2.4*assist,dt);widen=-1.5
+       }else if(canopy.ajar>.4&&post!=='lookout'&&Math.abs(p.y-knot.floor)<9&&Math.hypot(p.x-doorway.x,p.z-doorway.z)<7){
+          // In by the open door, not along the wall beside it, and low enough
+          // to see through under the lintel.
+          turnTo(inward.x,inward.z,3,2.6);this.pitch=damp(this.pitch,.16,5*assist,dt)
+       }else if(post==='nest'&&!this.focus){
+          // The whole sky, and the court of the king in it.
+          if(h.pace<2&&!h.guard)turnTo(116-p.x,-62-p.z,.9,.7)
+          this.pitch=damp(this.pitch,.16,1.6*assist,dt);widen=1.5
+       }
+    }
+    this.spiral=post==='stair'
+    if(!(sail&&canopy.blown>.25))this.gale=damp(this.gale,0,2.4,dt)
     widen+=(shaft?1.75:.95)*this.tower
     // On a balcony it stays above the boards: from underneath there would be
     // nothing but planks to see, and the rail would cut him in two.
@@ -270,16 +341,16 @@ export class Chase implements Boom {
     const backX=p.x-3.32*Math.sin(this.bearing),backZ=p.z+3.32*Math.cos(this.bearing)
     const behind=!auto||!h.grounded?p.y:run.floor.land(backX,backZ,p.y+2.89)
     // Nothing but sky behind him: sink a little, and show more of it.
-    const slope=auto&&h.grounded&&!vaulted?clamp((behind-p.y)*.103,-.075,.22):0
+    const slope=auto&&h.grounded&&!vaulted&&post!=='stair'?clamp((behind-p.y)*.103,-.075,.22):0
     const d=clamp(h.pace/5.4)
     const following=assist*Number(!ride&&!this.focus)
-    const airborne=following>0&&!h.grounded&&!h.stun
+    const airborne=following>0&&!h.grounded&&!h.stun&&!sail
     this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
     this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
     // Look ahead to where the next step or leap comes down, and over the
     // edge of an isle before he does.
     let pitchAhead=0
-    if(following>0&&h.pace>1.3&&!vaulted){
+    if(following>0&&h.pace>1.3&&!vaulted&&!sail&&post!=='stair'){
        const lead=clamp((2.13+d*1.147)/h.pace,.267,.63)
        const y=run.floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
        pitchAhead=following*clamp((p.y-y)*.101,-.13,.2)
@@ -305,7 +376,9 @@ export class Chase implements Boom {
     const pitchTarget=mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward)
     // On the floor of the trunk it does not sink into the moss either. It
     // tilts instead.
-    const low=auto&&shaft&&h.grounded&&p.y<floorY+1.2?Math.asin(clamp((p.y+.46-aim.y)/Math.max(2,this.distance),-.5,.2)):-9
+    const low=auto&&shaft&&h.grounded&&p.y<floorY+1.2?Math.asin(clamp((p.y+.46-aim.y)/Math.max(2,this.distance),-.5,.2)):
+       // Nor below the boards of a bough, whose ends would stand in the picture.
+       auto&&lofty&&!sail&&post!=='stair'&&post!=='knot'?Math.asin(clamp((p.y+1.16-aim.y)/Math.max(2,this.distance),-.3,.2)):-9
     this.slope=damp(this.slope,Math.max(low,mix(pitchTarget,Math.max(pitchTarget,this.sight),this.porch)),this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing+.364*this.defense
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace)*Number(!ride):0,4,dt)
@@ -348,13 +421,13 @@ export class Chase implements Boom {
     let orbit=0,best=raw
     // Down in the hall there is a wall behind him more often than not. There
     // the lens may come closer before it climbs, or one only sees the floor.
-    const hall=shaft||n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
+    const hall=shaft||post==='knot'||n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
     if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
        let score=raw
-       for(const more of hall?[.138,.279,.47]:[.138,.279,.47,.657]){
+       for(const more of hall?[.138,.279,.47]:sail||post==='stair'?[.138,-.138,.279,-.279,.47]:[.138,.279,.47,.657]){
           if(this.slope+more>1.24||(!auto&&more>.28))break
           const reach=probe(this.slope+more)
-          const worth=hall?Math.min(reach,enough)-1.5*more:reach
+          const worth=hall?Math.min(reach,enough)-1.5*more:sail?Math.min(reach,enough)-.9*Math.abs(more):reach
           if(worth>score+.091){score=worth;best=reach;liftBy=more}
           if(reach>enough)break
        }
@@ -373,15 +446,15 @@ export class Chase implements Boom {
     }
     this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
     this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
-    if(raw<1.14&&liftBy>.01)this.clearance=liftBy
+    if(raw<1.14&&Math.abs(liftBy)>.01)this.clearance=liftBy
     const pitch=Math.min(1.237,this.slope+this.clearance)
-    const cap=this.clearance<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
+    const cap=Math.abs(this.clearance)<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
     if(cap<rad-.041)this.lastNear=run.t
     const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
     lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
     const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:0
-    let field=clamp(49+this.jump*1.86+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    let field=clamp(49+this.jump*1.86+9*this.flight*speed+8*this.gale+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     // Where the ground keeps the lens from sinking far enough, it tilts.
     this.gaze=damp(this.gaze,Math.max(this.upward,Number(auto&&this.focus))*clamp(pitch-pitchTarget,0,.36),7,dt)
     field=Math.min(81,field+8*smooth(.05,.34,this.gaze))

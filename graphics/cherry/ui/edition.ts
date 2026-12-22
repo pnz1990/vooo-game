@@ -35,14 +35,15 @@ export const cherry:Edition={
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
-      ['nookChest','fallChest','denChest','nicheChest','loftChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
-   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
+      ['nookChest','fallChest','denChest','nicheChest','loftChest','westChest','barrowChest','cloudChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
+   stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
    beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
    further:{to:'../berry/',name:'Berry Island'},
    tool:{flag:'sling',label:'Slingshot'},
-   mapX,mapY,pin:run=>{const {x,y,z}=run.hero.p;return under(x,-z,y)??aloftOn(x,-z,y)}
+   // Up in the crown he is where he is. Inside the tree there is a window.
+   mapX,mapY,pin:run=>{const {x,y,z}=run.hero.p;return run.journal.completed>2&&y>aloft.y-1.5?undefined:under(x,-z,y)??aloftOn(x,-z,y)}
 }
 export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
    opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',

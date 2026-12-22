@@ -13,7 +13,7 @@ import {Bloom,blossoms,type Puff} from '../render/blossom'
 import {blossom,leaf} from './awakening'
 import {cloth,glowing,lantern} from './crafts'
 import {shy} from '../render/shy'
-import {hide,limbs} from './elder'
+import {hide} from './elder'
 import {aloft,drum,hedge} from './heartwood'
 
 // The deck in the crown. Here the island danced once a year, round the place
@@ -104,26 +104,6 @@ function garlands(k:Kit){
    hang(SW,L,.7);hang(SE,R,.7);hang(L,NW,.55);hang(R,NE,.55);hang(NW,NE,.5)
    hang(at(-9.6,4.2,8.6),at(9.7,3,8.4),1.5);hang(at(-8.6,3.6,7.2),at(1.6,-13.6,4.9),1.3)
 }
-// The way on: a gangway, and rungs along the back of the lowest bough.
-const byway=new T.CatmullRomCurve3(limbs[4].map(([x,y,n])=>new V(x,y,-n)),false,'centripetal')
-function road(k:Kit){
-   const {wood,r}=k,back=(f:number)=>{const p=byway.getPoint(f),way=byway.getTangent(f),l=limbs[4],e=f*(l.length-1),i=Math.min(l.length-2,Math.floor(e)),q=mix(l[i][3],l[i+1][3],e-i),side=new V(-way.z,0,way.x).normalize(),n=new V().crossVectors(side,way).normalize();if(n.y<0)n.negate();return {p:p.addScaledVector(n,q*1.02),side,way}}
-   // Down from the deck to where the bough is broad enough to stand on.
-   const start=at(0,-aloft.d-.05,-.05),foot=back(.335).p,steps=13
-   for(let i=0;i<=steps;i++){const p=start.clone().lerp(foot,i/steps);p.y-=.5*Math.sin(i/steps*Math.PI);wood.beam(p.clone().add(new V(-.95-.08*r(),0,0)),p.clone().add(new V(.95+.08*r(),.02,0)),.045,.21,[oak,pale,grey][i%3],0,1)}
-   for(const s of [-1,1])for(const h of [-.09,.82])piping(k.cords,Array.from({length:9},(_,i)=>{const p=start.clone().lerp(foot,i/8);p.y+=h-(h<0?.5:.62)*Math.sin(i/8*Math.PI);p.x+=s*.93;return p}),.034,rope,6,1)
-   for(const s of [-1,1])for(const p of [start,foot]){const q=p.clone().add(new V(s*.93,-.3,0));wood.beam(q,q.clone().add(new V(0,1.3,0)),.07,.07,oak,.3,.9)}
-   for(let i=0;i<22;i++){
-      const f=.345+i*.0215,{p,side}=back(f),w=mix(.92,.55,i/22)
-      wood.beam(p.clone().addScaledVector(side,-w),p.clone().addScaledVector(side,w),.05,.075,[pale,oak,grey][i%3],r(0,.4),1)
-      if(i%4===2){
-         const s=i%8===2?-1:1,q=p.clone().addScaledVector(side,s*(w+.28)),top=q.clone().add(new V(0,1.65,0)),arm=top.clone().addScaledVector(side,-s*.42).add(new V(0,.05,0))
-         wood.beam(q.clone().add(new V(0,-.4,0)),top,.055,.055,oak,.3,.8);wood.beam(top.clone().add(new V(0,-.05,0)).addScaledVector(side,s*.08),arm,.035,.035,oak,0,.8)
-         lantern(k.metal,k.paper,arm.clone().add(new V(0,-.42,0)),.36,.10,i)
-      }
-      for(const s of [-1,1])if(r()<.7)tuft(k.leaf,p.clone().addScaledVector(side,s*(w+r(.1,.7))).add(new V(0,-.16,0)),r,r(.16,.34),6,r(.1,.5),false)
-   }
-}
 // Buds on strings where the way is still shut.
 export function buds(u:Fields){
    const root=new T.Group(),b=new Draft(),cords=new Draft(),r=rng(3303),green=new T.Color(0x8fa264),pink=new T.Color(0xd9778b)
@@ -146,8 +126,9 @@ export function buds(u:Fields){
    return root
 }
 // The drum that kept the time. One, two, three.
-function kettle(k:Kit){
-   const {wood}=k,p=new V(drum.x,aloft.y+.86,-drum.n),face=new V(aloft.x-.4-drum.x,.10,-(aloft.n-2.4)+drum.n).normalize(),q=new T.Quaternion().setFromUnitVectors(up,face),o={origin:p,rotation:q,segments:28,steps:2}
+const kettle=(k:Kit)=>taiko(k,new V(drum.x,aloft.y+.86,-drum.n),new V(aloft.x-.4-drum.x,.10,-(aloft.n-2.4)+drum.n).normalize(),aloft.y)
+export function taiko(k:Pick<Kit,'wood'|'paint'|'cords'|'metal'>,p:V,face:V,ground:number){
+   const {wood}=k,q=new T.Quaternion().setFromUnitVectors(up,face),o={origin:p,rotation:q,segments:28,steps:2}
    loft(k.paint,[[-.42,.40,.40],[-.40,.44,.44],[-.2,.535,.535],[0,.565,.565],[.2,.535,.535],[.40,.44,.44],[.42,.40,.40]],red,{...o,pigment:(c,a,y)=>c.multiplyScalar(.92+.10*Math.sin(a*14)+.25*y)})
    for(const s of [-1,1]){
       loft(k.paint,[[s*.425,.43,.43],[s*.445,.40,.40],[s*.447,0,0]],0xdcc7a4,{...o,steps:1,reverse:s<0})
@@ -162,7 +143,7 @@ function kettle(k:Kit){
       piping(k.cords,Array.from({length:29},(_,i)=>new V(Math.sin(i*TAU/28)*.452,s*.40,Math.cos(i*TAU/28)*.452).applyQuaternion(q).add(p)),.034,0xd8b36a,6,1)
       for(let i=0;i<18;i++){const a=i*TAU/18;oval(k.metal,new V(Math.sin(a)*.462,s*.335,Math.cos(a)*.462).applyQuaternion(q).add(p),.024,.024,.024,0xe0bd72,{segments:6,steps:2})}
    }
-   const side=new V().crossVectors(up,face).normalize(),foot=(s:number,f:number,h:number)=>new V(p.x,aloft.y+h,p.z).addScaledVector(side,s).addScaledVector(face.clone().setY(0).normalize(),f)
+   const side=new V().crossVectors(up,face).normalize(),foot=(s:number,f:number,h:number)=>new V(p.x,ground+h,p.z).addScaledVector(side,s).addScaledVector(face.clone().setY(0).normalize(),f)
    for(const f of [-.30,.30])for(const s of [-1,1])wood.beam(foot(s*.62,f,0),foot(-s*.30,f,.62),.05,.06,dark,0,1)
    for(const s of [-1,1])wood.beam(foot(s*.52,-.42,.12),foot(s*.52,.42,.12),.045,.05,dark,0,1)
    // The sticks still lie on it.
@@ -216,13 +197,13 @@ function daylight(u:Fields){
 export function arbour(u:Fields,shades?:Shades){
    const root=new T.Group(),r=rng(9120),k:Kit={wood:new Carpenter(5177,8),metal:new Draft(),paper:new Draft(),cords:new Draft(),cloth:new Draft(),leaf:new Draft(),bloom:new Draft(),paint:new Draft(),r},stem=new Draft(),flowers=new Bloom(r),mass=new Draft()
    root.name='Arbour'
-   deck(k);arch(k,stem);garlands(k);road(k);kettle(k);thicket(k,flowers,mass)
+   deck(k);arch(k,stem);garlands(k);kettle(k);thicket(k,flowers,mass)
    const paint=blossoms(u,1)
    const kept=new T.Group(),loose=new T.Group()
-   kept.add(k.wood.mesh(joinery(u),'Arbour timber'),stem.mesh(hide(u),'Arbour boughs'),mass.mesh(paint.colour,'Hedge'))
+   kept.add(k.wood.mesh(joinery(u),'Arbour timber'),stem.mesh(hide(u),'Arbour boughs'),mass.mesh(paint.mass,'Hedge'))
    loose.add(k.paint.mesh(celPaint(u,'vec4 dust=texture(randomField,patchUV*vec2(.35,.09));base*=.86+.28*dust.g;rim=.08;wrap=.2;'),'Inlay and drum'),k.metal.mesh(celPaint(u,shy+'rim=.18;'),'Arbour metal'),k.paper.mesh(glowing(u),'Arbour lanterns'),k.cords.mesh(celPaint(u,shy+'rim=.14;wrap=.2;'),'Arbour cords'),k.cloth.mesh(cloth(u),'Paper strips'),
       k.leaf.mesh(celPaint(u,shy+'rim=.2;wrap=.34;spice=.2;add=base*.10*day;',{},'P.xz+=A.y*vec2(sin(t*1.7+P.x*1.3),cos(t*1.4+P.z*1.1))*(.4+1.4*wind);'),'Arbour grass'),
-      k.bloom.mesh(celPaint(u,shy+'ao=1.;wrap=.42;spice=.3;rim=.2;add=base*vec3(.20,.12,.095)*mix(.5,1.,day);'),'Arbour flowers'),flowers.mesh(paint.colour,'Hedge flowers'),daylight(u))
+      k.bloom.mesh(celPaint(u,shy+'ao=1.;wrap=.42;spice=.3;rim=.2;add=base*vec3(.20,.12,.095)*mix(.5,1.,day);'),'Arbour flowers'),flowers.mesh(paint.spray,'Hedge flowers'),daylight(u))
    for(const m of [...loose.children,kept.children[2]])m.userData.noClip=true
    for(const m of loose.children)m.userData.noShade=true
    // From outside the crown hides it.

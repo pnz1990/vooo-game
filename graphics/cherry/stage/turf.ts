@@ -5,7 +5,7 @@ import {blade,flower} from '../../src/art/petals'
 import {meadowMaterial,tuft} from '../../src/art/meadow'
 import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
-import {Bloom,blossoms,type Puff} from '../render/blossom'
+import {Bloom,blossoms,laurel,type Puff} from '../render/blossom'
 import {cliff} from '../render/ground'
 import {pillar} from './crag'
 import {cap,carpet,drowned,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
@@ -145,15 +145,11 @@ export function shrubs(u:Fields,shades?:Shades){
          b.core(m,o,.82,.7,undefined,whole);b.add(o,Math.round(26*size),.17*Math.sqrt(size),-.4,undefined,whole)
       }
    }
-   const green=blossoms(u,.5)
    // The same clusters in three greens.
-   green.colour.fragmentShader=green.colour.fragmentShader.replace('vec3 deep=mix(vec3(.535,.305,.41),vec3(.665,.39,.465),s.b);','vec3 deep=mix(vec3(.17,.235,.205),vec3(.245,.295,.19),s.b);')
-      .replace('vec3 mid=mix(vec3(.80,.47,.565),vec3(.88,.555,.585),sat(s.b+A.z));','vec3 mid=mix(vec3(.325,.41,.235),vec3(.43,.47,.225),sat(s.b+A.z));')
-      .replace('vec3 lit=mix(vec3(.968,.715,.745),vec3(.992,.782,.755),sat(s.b+A.z));','vec3 lit=mix(vec3(.55,.60,.29),vec3(.66,.655,.30),sat(s.b+A.z));')
-      .replace('vec3 hot=vec3(1.02,.906,.868);','vec3 hot=vec3(.83,.80,.45);').replace('vec3(.17,.058,.0)*edge','vec3(.10,.10,.0)*edge')
+   const green=blossoms(u,.5,{inks:laurel})
    for(const [b,m,p,name] of [[rose,roseMass,paint,'Azalea'],[leaf,leafMass,green,'Laurel']] as const){
-      const inner=m.mesh(p.colour,name+' mass'),f=b.mesh(p.colour,name+' sprays')
-      f.userData.noShade=true
+      const inner=m.mesh(p.mass,name+' mass'),f=b.mesh(p.spray,name+' sprays')
+      f.userData.noShade=true;f.renderOrder=1
       inner.userData.noClip=f.userData.noClip=true
       root.add(inner,f)
       shades?.register(inner,STILL)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,TAU,clamp,mix,rng,smooth,up} from '../../src/math'
+import {V,TAU,clamp,mix,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {pieces} from '../../src/art/pieces'
 import {fracture} from '../../src/art/rock'
@@ -8,7 +8,9 @@ import {STILL,type Shades} from '../../src/render/shadow'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {Bloom,blossoms,openness,type Puff} from '../render/blossom'
-import {axisAt,bole,boleAt,buttress,turnOf} from './bole'
+import {axisAt,bole,boleAt,buttress} from './bole'
+import {branches,free,knot,swallowed} from './canopy'
+import {girth,limbs,puffs,spine,wellAt,inWell} from './crown'
 import {aloft,bark as barkAt,core,cut,gaps,gapSpot,gullet,reachOf,stair,through,turn,wayOf} from './heartwood'
 import {cap,heart} from './isles'
 
@@ -51,68 +53,6 @@ export function hide(u:Fields){
    return m
 }
 
-type Limb=[x:number,y:number,n:number,r:number][]
-export const limbs:Limb[]=[
-   [[-3.4,81,-.6,4.6],[-11.5,87,-3.5,3.3],[-22,90.8,-7.4,2.5],[-34,92.4,-9.4,1.9],[-46,95.4,-8.6,1.15],[-57,99.4,-6,.45]],
-   [[3.8,79.5,-.8,4.7],[12.2,84.4,-4,3.4],[23.4,87.6,-7,2.55],[35.4,89.6,-8.8,1.9],[46.6,93.4,-8,1.15],[57,97.8,-5.6,.45]],
-   [[-2.6,86,.6,5],[-7.4,96.6,1.8,3.6],[-13.6,104.6,4.4,2.6],[-22,111.4,7.8,1.6],[-32,117.4,11,.5]],
-   [[2.8,86,.8,4.8],[7.8,96.4,1.4,3.5],[15.6,104.8,3.2,2.4],[25.4,111,6,1.5],[36,115.8,9,.5]],
-   // This one lies low, like a road that leads away from the deck.
-   [[.2,84,-2.4,4.1],[1.5,91.6,-10.4,3.1],[.4,95.6,-21.6,2.3],[-4.6,99,-33.6,1.5],[-9,103.4,-45,.45]],
-   [[1.6,84,3.4,4.6],[5.6,92.4,13,3.2],[10.6,97.4,26,2.3],[13,101.6,40,1.4],[14.6,106,53,.45]],
-   [[-3,84.6,3,4.2],[-12.6,91.6,13,2.9],[-24,96.4,24.4,2.05],[-34,101,35.4,1.2],[-43,105.6,45,.4]],
-   [[4,84,2,4.2],[16,91,10.6,2.9],[29,95.6,20.4,2],[40.6,100.6,30,1.15],[50,105.4,38,.4]],
-   [[2.4,88,-2,3.4],[9.4,97.6,-9.6,2.5],[19.6,103.4,-19,1.75],[30.4,106.4,-28.4,1.05],[39,109.6,-36,.35]],
-   [[-2,88,-2,3.3],[-11.4,97.8,-10.4,2.4],[-22,103,-20,1.7],[-32.4,106,-28.6,1],[-41,109,-36,.35]]
-]
-// Every bough forks the way old cherries do: outwards, upwards, and never
-// in a straight line.
-const spine=(l:Limb)=>new T.CatmullRomCurve3(l.map(([x,y,n])=>new V(x,y,-n)),false,'centripetal')
-const girth=(l:Limb,t:number)=>{const f=t*(l.length-1),i=Math.min(l.length-2,Math.floor(f));return mix(l[i][3],l[i+1][3],f-i)}
-export const forks:Limb[]=(()=>{
-   const r=rng(6077),list:Limb[]=[]
-   const grow=(l:Limb,from:number,to:number,count:number,long:number,thick:number,spread:number,turn:number)=>{
-      const curve=spine(l)
-      for(let k=0;k<count;k++){
-         const t=mix(from,to,count>1?k/(count-1):.5)+r(-.03,.03),s=(k+turn)%2?1:-1,p=curve.getPoint(t),way=curve.getTangent(t),q=girth(l,t)*thick*r(.9,1.1)
-         const d=way.clone().applyAxisAngle(up,s*spread*r(.75,1.2));d.y=Math.max(0,d.y)*.4+r(.10,.40);d.normalize()
-         const side=new V(-d.z,0,d.x).multiplyScalar(s),reach=long*r(.85,1.2)*(1-.35*t),at=(f:number,w:number,h:number)=>p.clone().addScaledVector(d,reach*f).addScaledVector(side,-reach*w).add(new V(0,reach*h,0))
-         list.push([p.clone().addScaledVector(way,-q*.8),at(.24,-.035,-.02).addScaledVector(way,q*.5),at(.52,.085,-.035),at(.78,.07,.06),at(1,-.05,.20)].map((v,i)=>[v.x,v.y,-v.z,q*[1.12,.80,.56,.36,.10][i]]))
-      }
-   }
-   limbs.forEach((l,i)=>grow(l,.34,.80,4,15,.60,.80,i))
-   list.slice().forEach((l,i)=>grow(l,.46,.78,2,6.4,.62,.75,i))
-   return list
-})()
-// The wind that comes up through the trunk has kept a hole open in the
-// blossom over it: how wide, by height.
-export const wellAt=(y:number)=>mix(9.5,4.9,smooth(101,115,y))+2.4*smooth(126,139,y)
-const inWell=(p:V,slack:number)=>p.y>100&&Math.hypot(p.x-aloft.x,p.z+aloft.n)<wellAt(p.y)+slack
-export function puffs(){
-   const r=rng(4242),list:Puff[]=[]
-   const put=(x:number,y:number,n:number,rad:number,h:number,light:number,hue=0)=>list.push({at:new V(x,y,-n),r:rad,h,light,hue})
-   put(0,126,2,19.5,11.5,1.08)
-   const hoop=(count:number,reach:number,y:number,rad:number,h:number,light:number,turn:number,skip?:(a:number)=>boolean)=>{
-      for(let i=0;i<count;i++){
-         const a=turn+i*TAU/count+r(-.1,.1)
-         if(skip?.(a))continue
-         const q=reach*r(.93,1.06),x=Math.cos(a)*q
-         // Coral on the side the sun rises over, cooler rose on the other.
-         put(x,y+r(-1.6,1.6),Math.sin(a)*q*.95,rad*r(.88,1.12),h*r(.9,1.12),light*r(.95,1.03),.16*x/60+r(-.06,.06))
-      }
-   }
-   const facing=(a:number,w:number)=>Math.abs(turnOf(a+Math.PI/2))<w
-   hoop(7,22,120,16.5,10,1.05,.3)
-   hoop(11,42,110.5,15,9.4,1,.1)
-   hoop(15,56.5,99.5,12.6,8.6,.95,.24,a=>facing(a,.1))
-   hoop(13,59,89.5,9.8,7.2,.86,.05,a=>facing(a,.62))
-   hoop(7,50,82.5,7.4,5.4,.78,.62,a=>facing(a,.8))
-   // A dim inner storey, seen between the limbs from below.
-   hoop(9,33,108.5,13.5,8,.62,.5)
-   hoop(4,15,114,13,7,.6,.8)
-   return list
-}
-
 function twig(b:Draft,from:V,to:V,thick:number,tint:T.Color,r:ReturnType<typeof rng>,sides=7){
    const mid=from.clone().lerp(to,.52),k=b.count
    mid.y-=from.distanceTo(to)*r(.03,.12);mid.x+=r(-1,1)*thick*2;mid.z+=r(-1,1)*thick*2
@@ -147,7 +87,7 @@ const porchway=gaps.find(o=>o.id==='rootDoor')!
 // smoother: they get the tree without its folds. fine says how closely it is
 // woven, for those who only see it from afar.
 export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
-   const bark=new Draft(),tint=new T.Color(1,1,1),p=new V(),joints:V[]=[]
+   const bark=new Draft(),tint=new T.Color(1,1,1),p=new V(),joints:{at:V;r:number}[]=[]
    const less=(n:number)=>Math.max(5,Math.round(n*fine))
    const seg=limbed?less(324):150,rows=limbed?less(132):96,top=94
    for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
@@ -194,13 +134,13 @@ export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
       r(0,4)
       limb(bark,nodes,tint,less(30),less(78),i*.7+.2,l[1][3]*.8)
       const curve=new T.CatmullRomCurve3(nodes.map(o=>o.point),false,'centripetal')
-      for(let k=3;k<=10;k++)joints.push(curve.getPoint(k/10))
+      for(let k=3;k<=10;k++)joints.push({at:curve.getPoint(k/10),r:girth(l,k/10)})
    })
-   if(limbed)for(const [i,l] of forks.entries()){
-      const big=i<limbs.length*4,line=l.map(([x,y,n,q])=>ring(new V(x,y,-n),q))
+   if(limbed)for(const {l,big,i} of branches){
+      const line=l.map(([x,y,n,q])=>ring(new V(x,y,-n),q))
       limb(bark,line,tint,less(big?14:8),less(big?26:13),i*.37,Math.max(.2,l[1][3]))
       const curve=spine(l)
-      for(const t of [.55,.8,1])joints.push(curve.getPoint(t))
+      for(const t of [.55,.8,.97])joints.push({at:curve.getPoint(t),r:girth(l,t)})
    }
    // Roots and boughs begin deep in the wood. The tree is hollow, so what
    // would stick out in there is left away.
@@ -208,6 +148,8 @@ export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
    const bare=(i:number)=>{
       const x=bark.p[3*i],y=bark.p[3*i+1],n=-bark.p[3*i+2],r=reachOf(x,n,Math.min(y,93.8))
       if(r<(y>86?gullet(y):core(wayOf(x,n,y),y)+.12))return true
+      // Nor does a bough go through the room in the knot.
+      if(y>knot.floor-.5&&y<knot.floor+4.4&&x>20&&swallowed(x,n))return true
       // No root lies across the threshold.
       const {out,side}=gapSpot(porchway,x,n)
       return y>stair.top-.1&&y<stair.top+3&&out>9&&out<stair.from+1&&Math.abs(side)<porchway.half+.12
@@ -221,19 +163,36 @@ export function elder(u:Fields,shades?:Shades){
    const root=new T.Group(),r=rng(91),{bark,joints,tint}=trunk(r)
    root.name='The great tree'
    const twigs=new Draft(),cloud=puffs(),flowers=[0,1,2,3].map(()=>new Bloom(r)),mass=new Draft()
+   // Nor does anything grow in the rooms the wind has kept open. Their walls
+   // are drawn by themselves.
    for(const f of flowers){
-      f.skip=p=>inWell(p,.4)
+      f.skip=p=>inWell(p,.4)||p.y>78&&p.y<142&&free(p.x,-p.z,p.y)<1.2
       f.push=p=>{if(!inWell(p,0))return;const dx=p.x-aloft.x,dz=p.z+aloft.n,d=Math.max(.01,Math.hypot(dx,dz)),w=wellAt(p.y)*(1+.05*Math.sin(5*Math.atan2(dz,dx)+p.y*.6));p.x=aloft.x+dx/d*w;p.z=-aloft.n+dz/d*w}
+   }
+   // The mass inside a heap keeps out of the rooms: it is as large as they let
+   // it be, and always whole.
+   const probe=new V(),snug=(at:V,r:number,h:number,share:number)=>{
+      if(at.y+h<80||free(at.x,-at.z,at.y)>Math.max(r,h)*share+1.2&&!inWell(at,r+1))return share
+      for(let q=share;q>.33;q-=.09){
+         let ok=true
+         for(let j=0;j<5&&ok;j++)for(let i=0;i<9;i++){
+            const e=(j/4-.5)*Math.PI*.94,a=i/9*TAU,c=Math.cos(e)
+            probe.set(at.x+Math.cos(a)*c*r*q*1.16,at.y+Math.sin(e)*h*q*1.16,at.z+Math.sin(a)*c*r*q*1.16)
+            if(free(probe.x,-probe.z,probe.y)<1.5||inWell(probe,-.1)){ok=false;break}
+         }
+         if(ok)return q
+      }
+      return 0
    }
    for(const o of cloud){
       const under=o.at.clone().setY(o.at.y-o.h*.3)
       let best=joints[0],d=Infinity
-      for(const j of joints){const e=j.distanceToSquared(under)+(j.y>under.y?90:0);if(e<d){d=e;best=j}}
-      const free=!inWell(under,1)
-      if(d>4&&free)twig(twigs,best,under,clamp(Math.sqrt(d)*.034,.24,.72),tint,r)
+      for(const j of joints){const e=j.at.distanceToSquared(under)+(j.at.y>under.y?90:0);if(e<d){d=e;best=j}}
+      const room=(q:V)=>inWell(q,1)||free(q.x,-q.z,q.y)<.6,thick=Math.min(best.r*.94,clamp(Math.sqrt(d)*.034,.24,.72)),mid=best.at.clone().lerp(under,.5),kept=!room(under)
+      if(d>4&&kept&&!room(mid)&&!room(mid.clone().lerp(under,.5))&&!room(mid.lerp(best.at,.5)))twig(twigs,best.at,under,thick,tint,r)
       for(let i=0;i<3;i++){
          const a=r(0,TAU),end=under.clone().add(new V(Math.cos(a)*o.r*.72,r(.1,.5)*o.h,Math.sin(a)*o.r*.72))
-         if(free&&!inWell(end,1))twig(twigs,under,end,.26,tint,r,5)
+         if(kept&&!room(end)&&!room(end.clone().lerp(under,.5)))twig(twigs,under,end,Math.min(.26,thick*.6),tint,r,5)
       }
       // Every great form is a heap of smaller ones: many on its back, a few
       // under it. Quarters of the crown are drawn apart, so that a lens
@@ -244,10 +203,14 @@ export function elder(u:Fields,shades?:Shades){
          const y=i?1-1.5*(i+r(-.2,.2))/many:1,a=i*2.39996+o.r,k=Math.sqrt(Math.max(0,1-y*y)),s=o.r*(y>.4?r(.4,.56):r(.3,.46))
          const at=o.at.clone().add(new V(Math.cos(a)*k*o.r*.66,y*o.h*.58,Math.sin(a)*k*o.r*.66))
          const child:Puff={at,r:s,h:s*r(.62,.82),light:o.light*(y>0?1:.9),hue:o.hue+r(-.08,.08)}
-         part.core(mass,child,.82,1,open,o)
-         part.add(child,Math.round(14+s*s*1.25),1.12+s*.075,y>.2?-.35:-.8,open,o)
+         part.core(mass,child,snug(at,s,child.h,.82),1,open,o)
+         // Whoever walks in the crown sees them from below as well.
+         const seen=free(at.x,-at.z,at.y)<s+6
+         part.add(child,Math.round((14+s*s*1.25)*(seen?1.4:1)),1.12+s*.075,seen?-.96:y>.2?-.35:-.8,open,o)
       }
-      part.core(mass,o,.6,1.2,open)
+      part.core(mass,o,snug(o.at,o.r,o.h,.6),1.2,open)
+      // And where one can see down to it between them, it is in flower, too.
+      part.add({...o,r:o.r*.63,h:o.h*.63},Math.round(o.r*2.2),1.75,-.45,open)
    }
    // Nothing spans the well, and its wall is in full flower.
    mass.faces=mass.faces.filter((_,i,all)=>{
@@ -280,9 +243,9 @@ export function elder(u:Fields,shades?:Shades){
    afar.userData.viewBox=amid;afar.userData.viewFrom=28;afar.userData.viewDistance=1e6
    afar.userData.noShade=shoots.userData.noShade=true
    root.add(...wood,afar,shoots)
-   for(const m of pieces(mass,paint.colour,'Crown mass',(x,_,z)=>quarter(x,z))){m.userData.noClip=true;root.add(m);shades?.register(m,STILL)}
+   for(const m of pieces(mass,paint.mass,'Crown mass',(x,_,z)=>quarter(x,z))){m.userData.noClip=true;root.add(m);shades?.register(m,STILL)}
    flowers.forEach((f,i)=>{
-      const m=f.mesh(paint.colour,'Crown flowers '+i)
+      const m=f.mesh(paint.spray,'Crown flowers '+i);m.renderOrder=1
       m.userData.noShade=m.userData.noClip=true
       root.add(m)
    })

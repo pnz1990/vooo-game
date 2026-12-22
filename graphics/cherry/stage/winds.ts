@@ -24,7 +24,8 @@ export const winds:Current[]=[
    {id:'vista',line:[...curl([at(-46,-150,60),at(-24,-136,56)],at(-6,-124,50),new V(1,0,-.35),5.5),at(16,-108,53),at(38,-84,57),at(50,-52,66),at(48,-16,78),at(30,16,86)],wide:2.6,petals:120,strokes:6,speed:.034,thick:.09,span:.17},
    {id:'east',line:[...curl([at(4,-134,47),at(24,-122,46)],at(44,-108,46),new V(1,0,-.2),6),at(66,-94,52),at(92,-66,62),at(102,-30,78)],wide:2.4,petals:90,strokes:5,speed:.04,thick:.085,span:.18},
    {id:'west',line:[...curl([at(-22,-140,63),at(-40,-122,60)],at(-58,-106,60),new V(-1,0,-.4),6.5),at(-76,-80,68),at(-80,-46,78),at(-58,-24,84),at(-30,-20,82)],wide:2.6,petals:90,strokes:5,speed:.036,thick:.085,span:.18},
-   // Rising round the trunk and out over the crown.
-   {id:'trunk',line:spiral(0,0,21,38,50,106,-2.4,1.7),wide:3.2,petals:150,strokes:7,speed:.03,thick:.1,span:.13},
+   // Rising round the trunk until it is lost under the crown. There are rooms
+   // up there now, and nobody wants a draught in them.
+   {id:'trunk',line:spiral(0,0,21,31.2,50,83.6,-2.4,1.02),wide:3.2,petals:110,strokes:6,speed:.05,thick:.1,span:.21},
    {id:'crown',line:spiral(0,0,64,56,72,98,.4,.92),wide:4,petals:110,strokes:5,speed:.026,thick:.12,span:.14}
 ]

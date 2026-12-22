@@ -6,6 +6,7 @@ import {hallBodies} from './cavern'
 import {heartBodies} from './timber'
 import {ribBodies} from './nave'
 import {porchBodies} from './porch'
+import {boughBodies} from './knotwork'
 import {crags} from './crag'
 import {halls,windmill} from './crafts'
 import {hollow} from './hollow'
@@ -20,6 +21,6 @@ export function firm(u:Fields,built:Built={crags:crags(u),halls:halls(u),mill:wi
    // The hull is bitten out round the passage, so its lining and the rocks
    // that close the front have to hold as well.
    solids.add(built.gate,m=>['Gate timber','Gate roots','Gate rock','Passage'].includes(m.name))
-   solids.add(hallBodies());solids.add(heartBodies());solids.add(ribBodies());solids.add(porchBodies())
+   solids.add(hallBodies());solids.add(heartBodies());solids.add(ribBodies());solids.add(porchBodies());solids.add(boughBodies())
    return solids
 }

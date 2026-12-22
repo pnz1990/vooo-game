@@ -6,6 +6,7 @@ import {leafRoad} from '../game/places'
 import {released} from '../game/journal'
 import {trees} from '../stage/sakura'
 import {amid,drawCutaway,half,low,top} from './cutaway'
+import {drawCrown} from './crownmap'
 import {centre,drawPlan,rim} from './plan'
 
 const scale=3.16
@@ -74,7 +75,8 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    // Every tree is a round of blossom. The great one covers its own isle, so
    // it is only breathed on.
    for(const t of trees)if(!t.far){const x=mapX(t.x),y=mapY(t.n)-5,r=t.tall*.46*scale*.72;dot(c,x+1,y+3,r,'#7b3f5a55');for(let i=0;i<7;i++){const a=i*2.4;dot(c,x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.4,r*.52,i%2?'#e59aa6':'#f3bcc0')}}
-   for(let i=0;i<46;i++){const a=i*2.39996,r=Math.sqrt(i/46)*31;c.globalAlpha=.32;dot(c,mapX(heart.x+Math.cos(a)*r),mapY(heart.n+Math.sin(a)*r),15,i%3?'#eda9b3':'#f9d2cc')}
+   const inCrown=released>3&&completed>2
+   if(!inCrown)for(let i=0;i<46;i++){const a=i*2.39996,r=Math.sqrt(i/46)*31;c.globalAlpha=.32;dot(c,mapX(heart.x+Math.cos(a)*r),mapY(heart.n+Math.sin(a)*r),15,i%3?'#eda9b3':'#f9d2cc')}
    c.globalAlpha=1
    dot(c,mapX(0),mapY(0),25,'#6b4838');dot(c,mapX(0),mapY(0),19,'#9a6e52');for(const r of [14,9,4]){c.strokeStyle='#6b4838';c.lineWidth=1.3;c.beginPath();c.arc(mapX(0),mapY(0),r,0,TAU);c.stroke()}
    const road=(r:Road)=>{path(c,r,'#5b3a42c8',8);path(c,r,paper,4.4)}
@@ -85,9 +87,12 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    path(c,[[vestibule.x,vestibule.from-4],[vestibule.x,vestibule.to]],paper,5)
    // The petal stream, down from the lookout.
    path(c,[[-1.5,-168.4],[9.4,-126],[3.4,-72],[-4.6,-52],[-20.4,-41.6],[-50.4,-56.4],[-62,-74]].map(p=>p as [number,number]),'#e87f93',3,[1,9])
+   // Whoever has climbed the tree sees it as the birds do.
+   if(inCrown)drawCrown(c,flags,mapX,mapY,scale)
    c.textAlign='center'
    const below=flags.has('sawHollows')||completed>1,within=released>2&&(flags.has('sawTrunk')||completed>2)
    for(const [id,x,n] of [['cloudBell',58.7,-65.6],['pondBell',43,-44.4],['highBell',58.2,-23.2]] as const)bell(c,mapX(x),mapY(n),flags.has(id))
+   if(inCrown)bell(c,mapX(18.6),mapY(-1.9),flags.has('dinnerBell'))
    for(const [i,a] of areas.entries()){
       // Once there is a window on the hollows, their name is its title.
       const x=mapX(a.mark[0]),y=mapY(a.mark[1]),titled=i===1&&below,tall=i===2&&within,lx=titled?centre[0]+3:tall?amid:mapX(a.label[0]),ly=titled?centre[1]-rim-15:tall?top-16:mapY(a.label[1]),here=i<released
