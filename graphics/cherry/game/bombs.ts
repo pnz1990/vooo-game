@@ -1,4 +1,5 @@
 import {V,clamp,smooth,wrap} from '../../src/math'
+import type {Foe} from './foes'
 import type {Hopper} from './places'
 import type {Run} from './run'
 
@@ -8,8 +9,10 @@ export const hopTime=.46,blast=1.75
 // Cherry Bomb. It dozes until somebody walks by, jumps with fright, and
 // then hops straight at them. It is only a danger to who it touches. From
 // above it is a cushion, and a pebble sets it off where it stands.
-export class Bomb{
+export class Bomb implements Foe{
    readonly p:V
+   readonly heart=.42
+   readonly peace=false
    yaw:number
    phase:number
    // Seconds since it was dealt with. `boom` tells a burst from a bop.
@@ -27,6 +30,9 @@ export class Bomb{
       this.phase=index*2.31
       this.yaw=index*1.9
    }
+   get away(){return this.mood==='tossed'}
+   touch(r:Run){this.burst(r)}
+   pop(r:Run){this.burst(r,true)}
    calm(){
       if(this.hit>=0)return
       this.p.copy(this.def.at);this.mood='doze';this.clock=.8;this.lift=0
@@ -37,7 +43,7 @@ export class Bomb{
       this.hit=0;this.boom=true
       r.cue('explode',this.p)
       // One sets off the next, and whoever stands too close gets singed.
-      for(const e of r.enemies)if(e!==this&&e.hit<0&&e.p.distanceTo(this.p)<blast+.5){e.burst(r,quiet);if(quiet)r.kills++}
+      for(const e of r.bombs)if(e!==this&&e.hit<0&&e.p.distanceTo(this.p)<blast+.5){e.burst(r,quiet);if(quiet)r.kills++}
       if(!quiet||r.hero.p.distanceTo(this.p)<1.05)if(r.hero.p.distanceTo(this.p)<blast&&!r.hero.guard)r.hurt(this.p)
    }
    // Knocked away by the shield. It goes off where it comes down.
@@ -68,7 +74,7 @@ export class Bomb{
       if(this.hit>=0){this.hit+=dt;return}
       const {p,def}=this,h=r.hero
       const dx=h.p.x-p.x,dz=h.p.z-p.z,d=Math.hypot(dx,dz),home=Math.hypot(p.x-def.at.x,p.z-def.at.z)
-      const free=!r.down&&!r.spill&&!r.trail.ride&&!h.immune
+      const free=!r.down&&!r.spill&&!r.trail.busy&&!h.immune
       const near=free&&d<6.6&&Math.abs(h.p.y-p.y)<1.7&&Math.hypot(h.p.x-def.at.x,h.p.z-def.at.z)<def.roam+4.4
       this.clock+=dt;this.phase+=dt
       const face=(x:number,z:number,k:number)=>{this.yaw+=clamp(wrap(Math.atan2(x,z)-this.yaw),-dt*k,dt*k)}

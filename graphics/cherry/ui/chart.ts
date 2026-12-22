@@ -5,6 +5,7 @@ import {deckOf,heart,inset,isles,onCap,paths,pond,streams,vestibule} from '../st
 import {leafRoad} from '../game/places'
 import {released} from '../game/journal'
 import {trees} from '../stage/sakura'
+import {centre,drawPlan,rim} from './plan'
 
 const scale=3.16
 export const mapX=(east:number)=>455+(east-12)*scale
@@ -84,12 +85,21 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    // The petal stream, down from the lookout.
    path(c,[[-1.5,-168.4],[9.4,-126],[3.4,-72],[-4.6,-52],[-20.4,-41.6],[-50.4,-56.4],[-62,-74]].map(p=>p as [number,number]),'#e87f93',3,[1,9])
    c.textAlign='center'
+   const below=flags.has('sawHollows')||completed>1
    for(const [id,x,n] of [['cloudBell',58.7,-65.6],['pondBell',43,-44.4],['highBell',58.2,-23.2]] as const)bell(c,mapX(x),mapY(n),flags.has(id))
    for(const [i,a] of areas.entries()){
-      const x=mapX(a.mark[0]),y=mapY(a.mark[1]),lx=mapX(a.label[0]),ly=mapY(a.label[1]),here=i<released
+      // Once there is a window on the hollows, their name is its title.
+      const x=mapX(a.mark[0]),y=mapY(a.mark[1]),titled=i===1&&below,lx=titled?centre[0]+3:mapX(a.label[0]),ly=titled?centre[1]-rim-15:mapY(a.label[1]),here=i<released
       dot(c,x+1,y+2,18,'#4b2a4866');dot(c,x,y,16.5,paper);dot(c,x,y,14,completed>i?'#3e8f86':here?'#c4485c':'#a08fa6')
       words(c,String(i+1),x,y+7,'bold 20px Georgia, serif','#fff3e4','#0000',0)
       words(c,a.name,lx,ly,here?'bold 23px Georgia, serif':'italic 20px Georgia, serif',here?plum:'#7c6582')
+   }
+   if(below){
+      // From the gate to the window on what lies below it.
+      const x=mapX(vestibule.x),y=mapY(vestibule.from)
+      c.beginPath();c.moveTo(x-6,y+4);c.bezierCurveTo(x-60,y+150,x-120,y+240,centre[0]+rim*.86,centre[1]-rim*.42)
+      c.strokeStyle='#4b2a48b0';c.lineWidth=2.4;c.setLineDash([3,8]);c.stroke();c.setLineDash([])
+      drawPlan(c,flags)
    }
    const f=isles.find(s=>s.id==='first')!
    words(c,'The Lookout',mapX(f.x)+92,mapY(f.n)+7,'italic 21px Georgia, serif')

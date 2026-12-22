@@ -3,11 +3,13 @@ import type {Orders} from '../../berry/game/player'
 import {leafRoad,spray,stepReach,type Place,type Slab} from './places'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
-import type {Bomb} from './bombs'
+import {Depths,type Glass} from './depths'
+import type {Foe} from './foes'
 import type {Run} from './run'
 
-// What the slingshot can find. Bells, and anything alive.
-export interface Mark{id:string;at:V;bell?:Place;foe?:Bomb}
+// What the slingshot can find: bells, dewdrops, ripe fruit, and anything
+// alive.
+export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:number}
 export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
 export const range=20,nock=.13,rate=.42
@@ -40,6 +42,7 @@ export class Trail{
    private hot=-8
    private left=true
    private seen=new Set<string>()
+   readonly depths:Depths
    constructor(readonly r:Run){
       const {book,floor,journal}=r
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
@@ -60,9 +63,12 @@ export class Trail{
          if(o.kind==='gate')floor.shut=(x,n,y)=>!this.unlocked(o)&&Math.abs(x-o.at.x)<5.6&&n>-o.at.z+.25&&n<vestibule.to+2&&y>o.at.y-2.6&&y<o.at.y+6.2
          if(o.hung?.crook){const p=o.hung.from;floor.add({x:p.x,z:p.z,bottom:p.y-.4,top:p.y+4,radius:.2})}
       }
+      this.depths=new Depths(r)
       this.gather()
    }
-   gold(o:{id:string}){return ({nookChest:15,fallChest:25} as Record<string,number>)[o.id]??0}
+   // Carried, or watching. Nobody may touch him, and his feet are not his own.
+   get busy(){return !!this.ride||!!this.depths.surf||!!this.depths.scene}
+   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25} as Record<string,number>)[o.id]??0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:{id:string}){
@@ -76,6 +82,7 @@ export class Trail{
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true;this.aim=undefined;this.shots.length=0
       this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
+      this.depths.reset()
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -123,7 +130,8 @@ export class Trail{
    private marks(){
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
-      for(const e of this.r.enemies)if(e.hit<0)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+.42).clone(),foe:e})
+      for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:spot.copy(e.p).setY(e.p.y+e.heart).clone(),foe:e})
+      this.depths.marks(list)
       return list
    }
    // Nearest to where the player looks wins, and only what is in sight.
@@ -137,7 +145,7 @@ export class Trail{
          if(d>range||d<1.1)continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(turn>(m.id===this.aim?.id?1.16:1.02))continue
-         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.bell?.12:0)
+         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)
          if(value>=score)continue
          const hit=floor.rock?.hit(eye,line.multiplyScalar(1/d),d-.5)
          if(hit)continue
@@ -164,17 +172,19 @@ export class Trail{
       const r=this.r
       s.spent=0
       if(!s.mark){r.cue('pebbleTink',s.p);return}
-      const {bell,foe}=s.mark
+      const {bell,foe,glass,pod}=s.mark
       if(bell&&!this.unlocked(bell))this.ring(bell)
-      if(foe&&foe.hit<0){foe.burst(r,true);r.kills++;r.cue('pebbleHit',s.p)}
+      if(foe&&foe.hit<0){foe.pop(r);r.kills++;r.cue('pebbleHit',s.p)}
+      if(glass)this.depths.turn(glass)
+      if(pod!==undefined)this.depths.ripen(pod)
    }
    private shoot(dt:number,orders:Orders&{shoot?:boolean;look?:number}){
       const r=this.r,h=r.hero
       this.look=orders.look??Math.PI-h.yaw
       this.aimAge+=dt
-      if(this.armed&&!this.ride&&!h.guard)this.seek();else this.aim=undefined
+      if(this.armed&&!this.busy&&!h.guard)this.seek();else this.aim=undefined
       const since=r.t-this.loosed
-      if(orders.shoot&&this.armed&&!this.ride&&!h.guard&&!h.stun&&since>rate&&this.pending<0){this.pending=0;this.loosed=r.t}
+      if(orders.shoot&&this.armed&&!this.busy&&!h.guard&&!h.stun&&since>rate&&this.pending<0){this.pending=0;this.loosed=r.t}
       orders.shoot=false
       if(this.pending>=0){
          // Turn to the target while the band goes back, then let go.
@@ -189,7 +199,7 @@ export class Trail{
       for(const s of this.shots){
          s.age+=dt
          if(s.spent>=0){s.spent+=dt;continue}
-         if(s.mark?.foe&&s.mark.foe.hit<0)s.to.copy(s.mark.foe.p).y+=.42
+         if(s.mark?.foe&&s.mark.foe.hit<0)s.to.copy(s.mark.foe.p).y+=s.mark.foe.heart
          const f=clamp(s.age/s.span)
          s.p.lerpVectors(s.from,s.to,f).y+=.055*s.from.distanceTo(s.to)*f*(1-f)
          if(f>=1)this.strike(s)
@@ -224,11 +234,11 @@ export class Trail{
          if(!r.journal.flags.has('sawGate')){r.journal.flags.add('sawGate');r.dirty=true}
          this.once(o.id,this.armed?o.text:'Two silver bells hold this gate shut. Both hang out of reach. What could hit them?',5.4)
       }
-      if(o.kind==='curtain'&&distance<4.4)this.once(o.id,o.text,5)
+      if(o.kind==='curtain'&&r.limit===1&&distance<4.4)this.once(o.id,o.text,5)
       if(o.kind==='bell'&&!this.unlocked(o)&&!this.armed&&distance<9)this.once(o.id+'far','A silver bell! Much too far to reach by hand...',3.6)
       if(o.kind!=='breeze'&&o.kind!=='mushroom')return
-      if(distance<4&&Math.abs(dy)<1.4&&!o.asks&&!this.ride)this.once(o.id,o.text,5)
-      if(o.asks||distance>stepReach||dy>.9||dy<-.4||h.v.y>.07||this.ride||!this.left||r.t-this.hot<.9)return
+      if(distance<4&&Math.abs(dy)<1.4&&!o.asks&&!this.busy&&this.ready(o))this.once(o.id,o.text,5)
+      if(o.asks||!this.ready(o)||distance>stepReach||dy>.9||dy<-.4||h.v.y>.07||this.busy||!this.left||r.t-this.hot<.9)return
       this.lift(o)
    }
    canRide(o:Place){return (o.kind==='breeze'||o.kind==='mushroom')&&this.ready(o)}
@@ -277,11 +287,14 @@ export class Trail{
       this.ride=undefined
    }
    stepOrders(dt:number,orders:Orders){
+      const carried=this.depths.step(dt,orders)
       this.shoot(dt,orders)
       this.sail(dt)
+      if(carried)return
       if(this.ride)this.float(dt,orders)
       else{
          this.r.hero.step(dt,orders,true)
+         this.depths.after()
          if(!this.left){
             const p=this.r.hero.p
             this.left=!this.r.book.places.some(o=>(o.kind==='breeze'||o.kind==='mushroom')&&!o.asks&&Math.hypot(o.at.x-p.x,o.at.z-p.z)<stepReach+.3)
@@ -294,6 +307,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,4.8,o.id)
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
+      this.depths.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
@@ -306,10 +320,10 @@ export class Trail{
       }
    }
    prompt(o?:Place){
-      if(!o||this.ride)return ''
+      if(!o||this.busy)return ''
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
-      return ''
+      return this.depths.prompt(o)
    }
 }

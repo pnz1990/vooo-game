@@ -4,8 +4,11 @@ import type {Fall} from '../../berry/game/company'
 import {Player,type Orders as Base} from '../../berry/game/player'
 import type {Course} from '../../berry/stage/course'
 import type {Sfx} from '../../../src/audio/audio'
-import {deckOf,inside,isleAt,landing,mouth,paths,terrace} from '../stage/isles'
+import {deckOf,inside,isleAt,landing,mouth,paths,terrace,vestibule} from '../stage/isles'
+import {level} from '../stage/hollows'
 import {Bomb} from './bombs'
+import type {Foe} from './foes'
+import {Moth} from './moths'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
 import {leafRoad,place,start,type Directory,type Place} from './places'
@@ -21,7 +24,9 @@ const nobody={battling:false,inside:false,hp:3}
 
 export class Run{
    readonly hero:Player
-   readonly enemies:Bomb[]
+   readonly bombs:Bomb[]
+   readonly moths:Moth[]
+   readonly enemies:Foe[]
    readonly trail:Trail
    readonly jan=nobody
    readonly sounds:Cue[]=[]
@@ -53,19 +58,22 @@ export class Run{
    private sights=new Set<string>()
    constructor(readonly floor:Floor,readonly journal=new Journal(),readonly limit=released){
       const {book}=floor
-      floor.done=id=>journal.flags.has(id)
+      floor.done=id=>id==='fern'?this.trail.depths.bridge:journal.flags.has(id)
       this.hero=new Player(floor,kind=>{
          if(kind==='jump'||kind==='doubleJump')this.jumps++
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.enemies=book.foes.map((f,i)=>new Bomb(f,i))
+      this.bombs=book.foes.filter(f=>!f.flies).map((f,i)=>new Bomb(f,i))
+      this.moths=book.foes.filter(f=>f.flies).map((f,i)=>new Moth(f,i))
+      this.enemies=[...this.bombs,...this.moths]
       for(const item of book.items){
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
          if(item.kind==='star')this.seeds++
       }
       this.trail=new Trail(this)
+      if(limit>1)floor.back=(x,n,top)=>this.trail.depths.worm.back(x,n,top)
       this.resume()
    }
    get book():Directory{return this.floor.book}
@@ -83,7 +91,7 @@ export class Run{
       const o=book.named.get(journal.checkpoint)
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0]}
+         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
          const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
          at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
@@ -100,7 +108,7 @@ export class Run{
       this.cue('respawn',this.hero.p)
       this.speak(this.journal.checkpoint==='home'?'Back at the lookout.':'The lantern kept your place.',2.2)
    }
-   hurt(source:V,fall=false){
+   hurt(source:V,fall=false,shove=5.6){
       const h=this.hero
       if((!fall&&h.immune>0)||this.down>0||this.spill)return
       if(!fall||this.t-this.wound>1.05)this.journal.hearts--
@@ -108,9 +116,11 @@ export class Run{
       this.dirty=true
       this.combo=0
       if(fall){
-         // A small cloud is always on its way to whoever falls.
-         const at=h.p.clone();at.y-=.2
-         this.spill={at,back:h.safe.clone(),age:0,water:false,cloud:true,speed:clamp(-h.v.y/12,.57,1.26)}
+         // A small cloud is always on its way to whoever falls. Under the
+         // roof there is only the pool.
+         const at=h.p.clone(),water=this.trail.depths.wet(at)
+         at.y=water?level:at.y-.2
+         this.spill={at,back:h.safe.clone(),age:0,water,cloud:!water,speed:clamp(-h.v.y/12,.57,1.26)}
          this.trail.reset()
          this.reach=this.sayFor=this.chapter=0
          this.near=undefined
@@ -119,7 +129,7 @@ export class Run{
          h.guard=false;h.pace=h.spin=0
       }else{
          this.cue('hurt',h.p)
-         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(5.6)
+         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(shove)
          h.v.set(0,3.063,0);h.stun=.163
          h.grounded=false;h.launch='hurt';h.liftAge=0
       }
@@ -147,7 +157,7 @@ export class Run{
       this.cue('respawn',this.hero.p)
    }
    private pick(){
-      const h=this.hero.p,riding=!!this.trail.ride
+      const h=this.hero.p,riding=!!this.trail.ride||!!this.trail.depths.surf
       for(const {kind,id,at,area} of this.book.items){
          const wide=riding?1.5:1.31
          if(area>=this.limit||Math.abs(at.z-h.z)>wide||Math.abs(at.x-h.x)>wide||this.journal.inventory.has(id))continue
@@ -173,9 +183,9 @@ export class Run{
    private threats(dt:number,input:Orders){
       const h=this.hero
       for(const e of this.enemies){
-         if(range(h.p,e.p)>46)continue
+         if(range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
          e.step(this,dt)
-         if(e.hit>=0||e.mood==='tossed')continue
+         if(e.hit>=0||e.away||e.peace)continue
          const y=e.p.y+e.lift,dist=range(h.p,e.p),rise=h.p.y-y
          const front=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
          if(dist<1.3&&h.striking&&Math.abs(rise)<.86&&front>=.22*dist){
@@ -185,7 +195,7 @@ export class Run{
          }
          if(dist>.82||rise>1.05||rise< -1.2)continue
          if(h.v.y<=0&&!h.grounded&&h.last.y>y+.26&&rise<=.74&&dist<.8){
-            e.bop()
+            e.bop(this)
             this.kills++;this.combo++
             h.leap('stomp',input.hold?9.31:7.68)
             h.immune=Math.max(h.immune,.26)
@@ -195,7 +205,7 @@ export class Run{
             if(h.guard&&front>=.1*dist){
                e.toss(h.p);this.cue('block',h.p)
                h.push.copy(h.p).sub(e.p).setY(0).normalize().multiplyScalar(3.2)
-            }else if(!h.immune)e.burst(this)
+            }else if(!h.immune&&!this.trail.busy)e.touch(this)
          }
       }
    }
@@ -207,8 +217,10 @@ export class Run{
       const {journal:j}=this
       if(j.completed!==o.area)return
       if(o.stop){
+         // On the isles one lamp follows the other. Below, the ways part, and
+         // the lamp he touched last is the one that keeps his place.
          const saved=this.book.named.get(j.checkpoint)
-         if((saved?.stop??0)>=o.stop||this.trail.ride)return
+         if((o.area?j.checkpoint===o.id:(saved?.stop??0)>=o.stop)||this.trail.busy)return
          j.checkpoint=o.id;j.hearts=j.maxHearts
          this.trail.unlock(o)
          this.checkpointTime=this.t
@@ -216,6 +228,7 @@ export class Run{
          this.speak(o.text,3.18)
          return
       }
+      if(!this.trail.ready(o)){this.trail.once(o.id,o.text,4.6);return}
       j.checkpoint=o.id
       j.completed=o.area+1
       j.hearts=j.maxHearts
@@ -223,14 +236,14 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit&&this.limit<available)this.speak('The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.',6)
+      if(j.completed>=this.limit&&this.limit<available)this.speak(j.completed===1?'The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.':'The second lantern! The way up inside the trunk opens soon.',6)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    // Rocks can close on him like a chimney. If he tries for a second and
    // cannot move at all, put him back on the last ground that held him.
    private unwedge(input:Orders,dt:number){
       const h=this.hero,tries=input.jump||Math.hypot(input.east,input.north)>.3
-      if(this.trail.ride||h.p.distanceToSquared(h.last)>1e-7||(this.floor.contact?.penetration(h.p)??0)<.003)this.wedged=0
+      if(this.trail.busy||h.p.distanceToSquared(h.last)>1e-7||(this.floor.contact?.penetration(h.p)??0)<.003)this.wedged=0
       else if(tries)this.wedged+=dt
       if(this.wedged<1)return
       this.wedged=0
@@ -273,12 +286,13 @@ export class Run{
       if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
          this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
       }
-      if(!this.trail.ride){
+      if(!this.trail.busy){
+         if(this.trail.depths.wet(h.p)){this.hurt(h.p,true);return}
          if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return}
          // Never send anyone back to a brink, a cloud or a leaf.
          if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
       }
-      this.threats(dt,input)
+      if(!this.trail.depths.scene)this.threats(dt,input)
       this.pick()
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)
@@ -311,9 +325,11 @@ export class Run{
          return {at:c.at(clamp(s+(back?-ahead:ahead),0,c.length)),hint}
       }
       const deck=(id:string,hint:string,back=false)=>on(deckOf.get(id)!.road,hint,5,back)
-      if(j.completed>=this.limit&&this.limit<available)return {at:this.book.get('curtain').at,hint:'The Root Hollows open soon'}
+      const {depths}=this.trail
+      if(j.completed>=this.limit&&this.limit<available)return this.limit===1?{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'}:{at:place(0,0,31),hint:'The way up the trunk opens soon'}
+      if(depths.here&&j.completed===1)return depths.objective()
       const at=this.locate(),bells=has('pondBell')&&has('highBell')
-      if(at==='gate')return aim('light1','Light the lantern')
+      if(at==='gate')return j.completed?{at:place(vestibule.x,vestibule.to+2,vestibule.y),hint:'Into the Root Hollows'}:aim('light1','Light the lantern')
       if(at==='terrace'&&bells)return {at:place(mouth.x,mouth.n+2,mouth.y),hint:'Through the Orchard Gate'}
       if(at==='first')return aim('breeze','Step into the petal stream')
       if(at==='lamp')return p.x< -51?on(paths.lamp,'Cross the rope bridge'):deck('lampBridge','Cross the rope bridge')

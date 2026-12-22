@@ -15,7 +15,7 @@ project has no image, model, audio or font files.
 | [The game](https://pnz1990.github.io/vooo-game/) | repository root | The complete 2.5D adventure: ten worlds, the world map, the story and the ending |
 | [Berry Island in 3D](https://pnz1990.github.io/vooo-game/berry/) | `graphics/berry` | The first island rebuilt as a third-person chapter, from Sunrise Meadow to Jan. See [graphics/README.md](graphics/README.md) |
 | [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, from the Cinder Slopes to the Strawberry Triplets. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
-| [Cherry Sky in 3D](https://pnz1990.github.io/vooo-game/cherry/) | `graphics/cherry` | The third island in 3D, in progress: from the Lookout over the Blossom Isles to the Orchard Gate. See [graphics/docs/CHERRY_SKY.md](graphics/docs/CHERRY_SKY.md) |
+| [Cherry Sky in 3D](https://pnz1990.github.io/vooo-game/cherry/) | `graphics/cherry` | The third island in 3D, in progress: from the Lookout over the Blossom Isles, through the Orchard Gate and down into the Root Hollows. See [graphics/docs/CHERRY_SKY.md](graphics/docs/CHERRY_SKY.md) |
 | [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) | `graphics/` | Lake, water, terrain and character studies. Its lake overlook also plays behind the game's title screen |
 | [3D adventure](https://pnz1990.github.io/vooo-game/3d/) | `adventure/` | An earlier, frozen 3D take on all ten islands. See [adventure/README.md](adventure/README.md) |
 

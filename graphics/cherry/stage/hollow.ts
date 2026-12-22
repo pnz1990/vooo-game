@@ -18,7 +18,7 @@ const vermilion=0xb8503f,dark=0x5d4335,gilt=0xc98a3f,iron=0x3c3540,rosewood=0x8a
 // The inside of the passage, as a share of the way in and an angle that
 // runs from the floor on the left over the crown to the floor on the right.
 export function throat(f:number,a:number,rough=1){
-   const {from,to,wide,high,x,y}=vestibule,n=mix(from+.5,to+1.6,f)
+   const {from,to,wide,high,x,y}=vestibule,n=mix(from+.5,to+.2,f)
    const swell=1+.09*Math.sin(f*7.4)+.05*Math.sin(f*17),c=Math.cos(a),s=Math.max(0,Math.sin(a))
    const k=(wide+.16)*swell+rough*.34*(noise(n*.9+c*2.1,s*3.1+8)-.4),h=(high-.25)*swell*(1-.1*f)+rough*.4*(noise(n*.8-c*1.7,s*2.3+40)-.5)
    return new V(x-c*Math.max(wide+.03,k)*(1-.1*s**4),y-.12+s**.74*h,-n)
@@ -28,9 +28,19 @@ function lining(b:Draft,cols:number,rows:number,rough:number){
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const f=j/rows,a=i/cols*Math.PI
       c.setScalar(mix(1.02,.86,f))
-      b.point(throat(f,a,rough),c,Math.sin(i*2.1+j)*.6,.5,mix(.92,.44,smooth(0,.75,f)),(Math.floor(i/3)*.37+Math.floor(j/3)*.61)%1,.34*smooth(.4,0,f))
+      b.point(throat(f,a,rough),c,Math.sin(i*2.1+j)*.6,.5,mix(.92,.5,smooth(0,.6,f))+.3*smooth(.72,1,f),(Math.floor(i/3)*.37+Math.floor(j/3)*.61)%1,.34*smooth(.4,0,f))
    }
-   b.join(first,cols,rows)
+   // Its far end opens out into the wall of the hall, like the bell of a horn.
+   for(const [out,back,shade] of [[.24,.04,.74],[.7,-.12,.66],[1.4,-.45,.62],[2.3,-1.05,.55],[3.2,-2.2,.45]])for(let i=0;i<=cols;i++){
+      const a=i/cols*Math.PI,p=throat(1,a,rough),lump=1+.3*(noise(i*.4,out*2.3)-.5)
+      p.x-=Math.cos(a)*out*lump;p.y+=Math.sin(a)*out*.8*lump;p.z-=back
+      b.point(p,c.setScalar(.84),Math.sin(i*2.1+out*3)*.6,.5,shade,(Math.floor(i/3)*.37+out)%1,0)
+   }
+   b.join(first,cols,rows+5)
+   // Packed earth under the flagstones, or the sky shines through the joints.
+   const bed=b.count,trough=[[-1,.35],[-1,-.3],[1,-.3],[1,.35]]
+   for(let j=0;j<=6;j++)for(const [s,h] of trough)b.point(new V(vestibule.x+s*(vestibule.wide+.8),vestibule.y+h,-mix(vestibule.from+.3,vestibule.to+.2,j/6)),c.setScalar(.5),s,j,.4,.4,0)
+   b.join(bed,3,6,true)
 }
 // Root ribs that hold the passage open.
 function ribs(b:Draft,r:ReturnType<typeof rng>){
@@ -52,7 +62,7 @@ function ribs(b:Draft,r:ReturnType<typeof rng>){
    }
 }
 // Buds that keep a little daylight for later. More of them wait below.
-export const buds:[f:number,a:number,size:number][]=[[.36,1.25,.2],[.5,2.02,.16],[.62,1.02,.24],[.72,1.8,.18],[.86,1.4,.26],[.9,2.3,.17]]
+export const buds:[f:number,a:number,size:number][]=[[.36,1.25,.2],[.5,2.02,.16],[.62,1.02,.24],[.7,2.25,.15]]
 function porch(wood:Carpenter,metal:Draft,paper:Draft,tiles:Draft,ridge:Draft,stone:Draft,r:ReturnType<typeof rng>){
    const {x,y,n}=mouth,z=n-.62,half=2.36
    for(const s of [-1,1]){
@@ -71,12 +81,12 @@ function porch(wood:Carpenter,metal:Draft,paper:Draft,tiles:Draft,ridge:Draft,st
    // The boards one sees from below, between the eaves.
    for(let i=0;i<7;i++)wood.beam(at(x-3.1,y+4.4,z-.96+i*.29),at(x+3.1,y+4.4,z-.96+i*.29),.06,.27,rosewood)
    // Worn flagstones, from the last plank to the dark.
-   for(let j=0;j<9;j++){
+   for(let j=0;j<13;j++){
       const k=j%2?3:2,span=vestibule.wide*2+.1
       let q=-span/2
       for(let i=0;i<k;i++){
          const w=i===k-1?span/2-q:span/k*r(.82,1.16),c=q+w/2
-         block(stone,at(x+c,y+r(-.012,.016),vestibule.from+.72+j*1.16),new V(1,0,r(-.02,.02)).normalize(),new V(r(-.02,.02),0,-1).normalize(),w-.05,.5,1.1,r,.22*(1-j/11),mix(1.08,.8,j/9))
+         block(stone,at(x+c,y+r(-.012,.016),vestibule.from+.72+j*1.16),new V(1,0,r(-.02,.02)).normalize(),new V(r(-.02,.02),0,-1).normalize(),w-.05,.5,1.1,r,.22*Math.max(0,1-j/11),mix(1.08,.8,Math.min(1,j/9)))
          q+=w
       }
    }

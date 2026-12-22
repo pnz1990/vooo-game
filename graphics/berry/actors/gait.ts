@@ -18,7 +18,7 @@ const upper=new Quaternion(),lower=new Quaternion(),q=new Quaternion()
 function joint(r:Rig,l:Limb){
  return hip.copy(l.hip.position).applyQuaternion(r.root.quaternion).add(r.root.position)
 }
-function solve(r:Rig,l:Limb,target:V,tilt:Quaternion){
+export function solve(r:Rig,l:Limb,target:V,tilt:Quaternion){
   delta.subVectors(target,joint(r,l))
   const length=clamp(delta.length(),.083,thigh+shin-.00009)
   delta.normalize()

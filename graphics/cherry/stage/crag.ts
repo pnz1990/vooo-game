@@ -10,7 +10,8 @@ type Dice=ReturnType<typeof rng>
 // The share of the cap's width that is left at a share of its depth.
 const waist=(v:number)=>.965*(1-Math.min(1,v)**1.5)**.6
 // Some sides hang far lower than others, which gives each isle its teeth.
-export const drop=(s:Isle,a:number)=>s.tail*clamp(.8+.95*fbm(Math.cos(a)*1.5+s.seed,Math.sin(a)*1.5,2),.45,1.16)
+// The heart has to be deep everywhere. There is a hall inside it.
+export const drop=(s:Isle,a:number)=>s.tail*clamp(.8+.95*fbm(Math.cos(a)*1.5+s.seed,Math.sin(a)*1.5,2),s===heart?.88:.45,1.16)
 
 // One split block. Its sides do not share corners, so every face is a flat
 // plane of its own tone. The foot is cut slantwise to a blunt wedge.
@@ -70,16 +71,21 @@ function pillars(s:Isle,b:Draft,r:Dice){
 }
 // A plain dark heart behind the blocks, so no gap ever shows the sky.
 function kernel(s:Isle,b:Draft){
-   const seg=s===heart?120:s.far?22:44,rows=9,first=b.count,q:[number,number]=[0,0],c=new T.Color(.52,.5,.56),p=new V()
+   const seg=s===heart?120:s.far?22:44,rows=9,first=b.count,q:[number,number]=[0,0],c=new T.Color(.52,.5,.56),p=new V(),bitten=new Set<number>()
    for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
       const a=(i%seg)*TAU/seg,v=j/rows
       onCap(s,a,waist(v)*(s===heart?.93:.86),q)
       p.set(q[0],s.y-.55-v*drop(s,a)*.93,-q[1])
       // The mouth of the hollows is bitten out of the south face.
-      if(s===heart&&Math.abs(q[0]-mouth.x)<mouth.wide+1.3&&q[1]<-20&&p.y>mouth.y-1.6&&p.y<mouth.y+mouth.high+1.6)p.z=-Math.max(q[1],mouth.n+11.2)
+      if(s===heart&&Math.abs(q[0]-mouth.x)<mouth.wide+.45&&q[1]<-20&&p.y>mouth.y-1&&p.y<mouth.y+mouth.high+.9)bitten.add(b.count)
       b.point(p,c,i/seg*2-1,v,.6,.31,0)
    }
-   b.join(first,seg,rows)
+   // One can look through it into the hall. Its edge stays in the rock.
+   for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){
+      const k=first+j*(seg+1)+i,m=k+seg+1
+      if([k,k+1,m,m+1].some(o=>bitten.has(o)))continue
+      b.quad(k,k+1,m+1,m)
+   }
 }
 export function crags(u:Fields){
    const root=new T.Group(),mat=cliff(u)
@@ -115,7 +121,7 @@ export function hull(s:Isle){
 }
 
 // Roots that grew through the rock and found nothing below but air.
-function rootlet(b:Draft,at:V,way:V,long:number,thick:number,young:number,r:Dice,tint:T.Color){
+export function rootlet(b:Draft,at:V,way:V,long:number,thick:number,young:number,r:Dice,tint:T.Color){
    const line=[ring(at.clone(),thick)],p=at.clone(),d=way.clone(),steps=Math.max(4,Math.round(long/Math.max(.6,thick*4.4))),l=long/steps
    for(let i=1;i<=steps;i++){
       const f=i/steps

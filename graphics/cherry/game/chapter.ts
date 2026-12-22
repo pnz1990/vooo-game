@@ -12,6 +12,7 @@ import {Heaven} from '../render/heaven'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {landing,lookout,titleView} from '../stage/isles'
+import {glows} from '../stage/glows'
 import {lamps} from '../stage/lamps'
 import {hourAt} from './sky'
 import {Directory} from './places'
@@ -37,7 +38,7 @@ export class Chapter{
    clock=0
    private remainder=0
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
-      const g=this.g=new Heaven(canvas,lamps,qa)
+      const g=this.g=new Heaven(canvas,lamps,glows,qa)
       this.realm=new Realm(g,this.book)
       const run=this.run=new Run(new Floor(this.book,this.realm.solids,this.realm.veil),journal)
       this.garden=new Works(g,run,this.realm)
@@ -51,7 +52,7 @@ export class Chapter{
       g.shades.cycling=true
       this.boughs=new Boughs(g.u)
       g.scene.add(this.boughs.root)
-      g.bloom()
+      g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall])
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)

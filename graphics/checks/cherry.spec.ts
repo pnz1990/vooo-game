@@ -19,7 +19,7 @@ describe('The road through Cherry Sky',()=>{
          // Whoever carries the slingshot uses it on what comes close.
          const foe=run.trail.aim?.foe
          if(foe&&foe.p.distanceTo(h.p)<6)o.shoot=true
-         const near=run.enemies.find(e=>e.hit<0&&e.p.distanceTo(h.p)<1.5&&e.mood!=='doze')
+         const near=run.bombs.find(e=>e.hit<0&&e.p.distanceTo(h.p)<1.5&&e.mood!=='doze')
          if(near&&h.grounded&&h.immune<=0){o.jump=o.hold=true}
          run.step(o)
          if(run.journal.hearts<hearts)lost++

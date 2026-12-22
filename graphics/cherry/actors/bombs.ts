@@ -79,11 +79,11 @@ export class Bombs{
       if(typeof size==='number')this.pose.scale.setScalar(size);else this.pose.scale.copy(size)
       this.pose.updateMatrix();m.setMatrixAt(m.count++,this.pose.matrix)
    }
-   update(t:number,eye:V){
+   update(t:number,eye:V,seen:(at:V)=>boolean){
       const {pose}=this,size=new V()
       for(const m of [this.rings,this.bits,this.smoke])m.count=0
       this.actors.forEach((e,i)=>{
-         const b=this.bodies[i],age=e.hit,gone=age>=0,near=eye.distanceToSquared(e.p)<64*64
+         const b=this.bodies[i],age=e.hit,gone=age>=0,near=eye.distanceToSquared(e.p)<64*64&&seen(e.p)
          b.root.visible=near&&(!gone||!e.boom&&age<.42)
          if(near&&gone&&e.boom&&age<1.1)this.burst(e,age,size)
          if(!b.root.visible)return

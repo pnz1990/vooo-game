@@ -1,20 +1,28 @@
-import type {PerspectiveCamera} from 'three'
+import {PerspectiveCamera} from 'three'
 import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
 import type {CameraMode} from '../../berry/actors/chase'
 import type {Boom} from '../../berry/game/company'
-import type {Course} from '../../berry/stage/course'
+import {Course} from '../../berry/stage/course'
 import {leafRoad} from '../game/places'
+import {pose} from '../game/depths'
 import {along,frame} from '../game/winds'
 import type {Run} from '../game/run'
+import {crawl,limbOf,polar,slide} from '../stage/hollows'
 import {deckOf,inside,landing,lookout,paths,titleView} from '../stage/isles'
 
 // The camera of the first two islands, taught to fly: it follows the petal
 // stream like a kite on a string, turns with the leaf, and looks up when
 // there is a bell to be shot. A touch on either look control hands it back.
-const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road)]
+const low=(...knots:[deg:number,r:number,y:number][])=>new Course(knots.map(([a,r,y])=>[...polar(a,r),y] as [number,number,number]),.4)
+// Under the tree: off the end of the ramp to where somebody sleeps, over
+// the beach to the flower, and round by the east to the spring mushroom.
+const hollows=[...['ramp','spoke1','spoke2','spiral'].map(id=>limbOf.get(id)!.road),low([287,13.9,27.95],[296,12.6,27.7],[306,10.4,27.9]),low([318,9.4,27.8],[340,8.8,27.6],[357,8.2,27.5],[20,9.4,27.7],[44,12,28],[66,13.6,28.1],[86,13.4,28.1])]
+const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road]
 const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
+called.set(limbOf.get('fern')!.road,'fern')
 interface End{at:V;into:Course;from:number;way:number}
 const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({at:road.at(from),into:road,from,way})))
+const turned=new PerspectiveCamera()
 const f0=frame(),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 
 export class Chase implements Boom {
@@ -90,7 +98,7 @@ export class Chase implements Boom {
   }
   steer(dt:number,forward:number,side:number){
      const {run}=this,h=run.hero
-     if(run.spill||this.mode==='manual'||run.t<this.rest||forward<.55||Math.abs(side)>.24||h.pace<1.||h.guard||run.trail.ride)return
+     if(run.spill||this.mode==='manual'||run.t<this.rest||forward<.55||Math.abs(side)>.24||h.pace<1.||h.guard||run.trail.busy)return
      this.focus=false
      const p=h.p,n=-p.z
      this.pitch=damp(this.pitch,inside(p.x,n,p.y)?.17:.255,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
@@ -105,7 +113,7 @@ export class Chase implements Boom {
   // A little further along the path underfoot, and over its end onto the
   // next one, which is usually a bridge.
   private ahead(x:number,n:number,y:number){
-     const out=this.target,open=(c:Course)=>!called.has(c)||this.run.journal.flags.has(called.get(c)!)
+     const out=this.target,open=(c:Course)=>!called.has(c)||this.run.floor.done(called.get(c)!)
      let near=3.3,road:Course|undefined
      for(const c of roads){const s=c.near(x,n);if(s.distance<near&&Math.abs(s.y-y)<2.6&&open(c)){near=s.distance;road=c}}
      if(!road)return
@@ -151,6 +159,22 @@ export class Chase implements Boom {
        widen=2.1*near
        if(!still())bank=clamp(-stream.vx*.016,-.09,.09)*near
     }
+    // ---------------------------------------- down the root, over the pool
+    const {surf,worm}=trail.depths
+    if(surf){
+       const q=slide.at(Math.min(slide.length,surf.s+3.6),0,this.target),way=surf.fly?.way
+       const face=way?Math.atan2(way.x,-way.z):Math.atan2(q.x-p.x,p.z-q.z)
+       if(auto&&assist>0){
+          this.heading+=wrap(face-this.heading)*(1-Math.exp(-dt*4.6*assist))
+          this.pitch=damp(this.pitch,surf.fly?.3:.37-.02*surf.hop,4*assist,dt)
+       }
+       widen=1.1
+       if(!still())bank=-.085*surf.lean
+    }else if(worm.carrying>.3&&Math.abs(worm.v)>.4&&auto&&assist>0&&h.pace<1.4){
+       const q=crawl.at(clamp(worm.s+3.4,0,crawl.length),0,this.target)
+       if(q.distanceToSquared(p)>1)this.heading+=clamp(wrap(Math.atan2(q.x-p.x,p.z-q.z)-this.heading)*1.5,-.95,.95)*dt*assist
+       this.pitch=damp(this.pitch,.24,1.2*assist,dt)
+    }
     this.flight=damp(this.flight,stream?smooth(0,.06,stream.f)*smooth(1,.95,stream.f):0,3.6,dt)
     this.roll=damp(this.roll,bank,4.4,dt)
     this.sweep=damp(this.sweep,widen,4.2,dt)
@@ -160,7 +184,7 @@ export class Chase implements Boom {
        this.pitch=damp(this.pitch,.2,1.4*assist,dt)
     }
     // Turn to what the slingshot has found, up in the air.
-    const mark=trail.aim?.bell?trail.aim:undefined
+    const mark=trail.aim?.bell||trail.aim?.pod!==undefined?trail.aim:undefined
     let raise=0,rise=0
     if(mark&&auto){
        rise=Math.atan2(mark.at.y-p.y-1.1,Math.max(3,Math.hypot(mark.at.x-p.x,mark.at.z-p.z)))
@@ -245,12 +269,17 @@ export class Chase implements Boom {
     const raw=probe(this.slope)
     let liftBy=0
     let orbit=0,best=raw
-    if(raw<rad-.074&&this.slope<.948&&(auto||raw<1.14)){
-       for(const more of [.138,.279,.47,.657]){
+    // Down in the hall there is a wall behind him more often than not. There
+    // the lens may come closer before it climbs, or one only sees the floor.
+    const hall=n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
+    if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
+       let score=raw
+       for(const more of hall?[.138,.279,.47]:[.138,.279,.47,.657]){
           if(this.slope+more>1.24||(!auto&&more>.28))break
           const reach=probe(this.slope+more)
-          if(reach>best+.091){best=reach;liftBy=more}
-          if(reach>rad-.061)break
+          const worth=hall?Math.min(reach,enough)-1.5*more:reach
+          if(worth>score+.091){score=worth;best=reach;liftBy=more}
+          if(reach>enough)break
        }
     }
     if(following>.1&&best<2.18&&rad>2.89){
@@ -292,6 +321,16 @@ export class Chase implements Boom {
        lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
        lens.lookAt(look)
        field=50+12*portrait
+    }
+    const scene=trail.depths.scene
+    if(scene){
+       // A look round. The lens leaves his shoulder and comes back to it, or
+       // cuts away and back when something has to be seen at once.
+       const eye=this.body,look=this.between,q=lens.quaternion.clone(),view=pose(scene,eye,look)
+       const w=scene.glide?smooth(0,1.5,scene.age)*smooth(0,1.2,scene.span-scene.age):1
+       lens.position.lerp(eye,w);turned.position.copy(lens.position);turned.lookAt(look);lens.quaternion.slerpQuaternions(q,turned.quaternion,w)
+       // Upright screens see less to either side.
+       field=mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)
     }
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.4+.184*h.pace))

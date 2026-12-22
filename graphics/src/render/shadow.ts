@@ -185,6 +185,14 @@ const vec2 lift=vec2(.21,.047);
 const vec2 lift=vec2(.105,.016);
 #endif
 float shadeAt(vec3 p,vec3 n){
+  #ifdef INDOORS
+  awake=woke(p);
+  return 0.;
+  #else
+  #ifdef HOLLOWS
+  roofed=underRoof(p);awake=roofed>0.?woke(p):0.;
+  if(roofed>.995)return 0.;
+  #endif
   if(shadow<.001)return 1.;
   vec3 co=(wideView*vec4(p+n*lift.x+keyLight*.066,1.)).xyz*.5+.5;
   vec3 ci=(nearbyView*vec4(p+n*lift.y+keyLight*.016,1.)).xyz*.5+.5;
@@ -198,6 +206,11 @@ float shadeAt(vec3 p,vec3 n){
     float m=smoothstep(.01,.15,.5-max(abs(ch.x-.5),abs(ch.y-.5)));
     if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/1024.),m));
   }
-  return mix(1.,v,sat(shadow));
+  v=mix(1.,v,sat(shadow));
+  #ifdef HOLLOWS
+  v*=1.-roofed;
+  #endif
+  return v;
+  #endif
 }
 `

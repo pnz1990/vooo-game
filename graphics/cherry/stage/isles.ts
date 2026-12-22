@@ -36,7 +36,7 @@ export const isles:Isle[]=[
    isle('mill',59.4,-80,38,14.4,12.2,17.5,{turn:.16}),
    isle('pond',41,-44.4,39.5,13.2,11.2,17,{turn:-.35}),
    isle('perch',52.6,-30.4,45.7,4.7,3.9,8.6,{lump:.1}),
-   isle('heart',0,0,44,34.4,33.2,30,{lump:.8,seed:3.7}),
+   isle('heart',0,0,44,34.4,33.2,35,{lump:.8,seed:3.7}),
    // The two chains of high isles, left and right of the tree.
    isle('west1',-48.6,-20,59.4,10.4,8.6,13,{turn:.2}),
    isle('west2',-88,-21,66.5,10.8,9,15,{turn:-.2}),
@@ -231,7 +231,7 @@ lay({id:'terrace',x0:terrace.x-terrace.w,x1:terrace.x+terrace.w,n0:terrace.n-ter
    height:(x,n)=>Math.abs(x-terrace.x)<=terrace.w&&Math.abs(n-terrace.n)<=terrace.d?terrace.y:-Infinity})
 
 // Behind the Orchard Gate a passage runs into the rock, under the turf.
-export const vestibule={x:4.9,from:-34.9,to:-24.4,y:37.12,wide:2.25,high:3.9}
+export const vestibule={x:4.9,from:-34.9,to:-20.2,y:37.12,wide:2.25,high:3.9}
 lay({id:'vestibule',x0:vestibule.x-vestibule.wide,x1:vestibule.x+vestibule.wide,n0:vestibule.from,n1:vestibule.to,low:vestibule.y,high:vestibule.y,
    height:(x,n)=>Math.abs(x-vestibule.x)<=vestibule.wide&&n>=vestibule.from&&n<=vestibule.to?vestibule.y:-Infinity})
 export const inside=(x:number,n:number,y:number)=>Math.abs(x-vestibule.x)<vestibule.wide+.6&&n>vestibule.from+.4&&n<vestibule.to+1&&y<vestibule.y+vestibule.high

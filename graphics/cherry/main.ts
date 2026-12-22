@@ -186,8 +186,10 @@ function sounds(){
       if(cue.kind!=='itemGet'||!run.trail.prize)game.garden.sparks.emit(cue,game.clock)
       const {kind,at,tone}=cue
       const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
-      const far=1/(1+.026*at.distanceToSquared(p)),volume=kind==='bellRing'||kind==='gate'?Math.max(.55,far):far
-      audio.play(kind,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1)})
+      const far=1/(1+.026*at.distanceToSquared(p)),volume=kind==='bellRing'||kind==='gate'||kind==='silverNote'?Math.max(.55,far):far
+      // A silver note is a bell of its own. It takes its pitch from the tune.
+      const sung=kind==='silverNote'&&tone!==undefined
+      audio.play(kind,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1),pitch:sung?2**((tone-79)/12):undefined})
       if(cue.phrase!==undefined){
          const song=songFor(3)!
          let time=audio.now+.085
@@ -197,7 +199,7 @@ function sounds(){
             time+=duration
          }
       }
-      if(tone)audio.pip(tone+12,.177,audio.now,.31*volume)
+      if(tone&&!sung)audio.pip(tone+12,.177,audio.now,.31*volume)
    }
    run.sounds.length=0
    if(hud.mute)return
@@ -267,5 +269,5 @@ if(qa){
 }else{
    last=performance.now()
    requestAnimationFrame(frame)
-   void g.warm(()=>!game.playing)
+   void g.warm(()=>!game.playing,game.realm.hall,game.realm.open,log.completed>0&&log.completed<3)
 }

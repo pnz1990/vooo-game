@@ -1,17 +1,22 @@
 import {clamp,mix,rng,smooth} from '../../src/math'
-import {inside,streams} from '../stage/isles'
+import {fall,level,roofed,spot} from '../stage/hollows'
+import {streams} from '../stage/isles'
 import type {Run} from './run'
 
-const lips=streams.map(o=>{const p=o.bed.at(o.bed.length);return {x:p.x,n:-p.z,y:p.y}})
+const lips=streams.map(o=>{const p=o.bed.at(o.bed.length);return {x:p.x,n:-p.z,y:p.y,in:false}})
+// And the one that comes down inside the tree.
+{const p=spot(fall.deg,fall.r-1.2,level+2);lips.push({x:p.x,n:-p.z,y:p.y,in:true})}
 // Three filtered loops of the same noise: the big slow wind, leaves and
 // blossom close by, and the hush of falling petals. A rider hears the wind
-// of his own speed.
+// of his own speed. Under the tree the wind is only a low breath, and water
+// drips from the roots into the dark.
 export class Ambience{
    private next=0
    private voices:((amount:number,pan?:number,hz?:number)=>void)[]=[]
    private failed=false
    private audible=false
    private chime=6
+   private drop=2
    private r=rng(4413)
    quiet(){
       if(!this.audible)return
@@ -41,6 +46,17 @@ export class Ambience{
          })
       }
    }
+   // One drop, and its echo from the far wall.
+   private drip(ctx:AudioContext,volume:number,side:number){
+      const hz=this.r(620,1180)
+      for(const [late,share,turn] of [[0,1,1],[.17,.34,-.6],[.36,.13,.4]] as const){
+         const t=ctx.currentTime+.02+late,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner()
+         o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*1.75,t+.055)
+         g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume*share,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.16)
+         p.pan.value=clamp(side*turn,-.8,.8)
+         o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.2)
+      }
+   }
    // Returns the silver bell the wind has just touched, if any.
    update(ctx:AudioContext|null,run:Run,yaw:number){
       if(!ctx||this.failed||run.t<this.next)return
@@ -48,16 +64,23 @@ export class Ambience{
       this.next=run.t+step
       if(!this.voices.length)try{this.open(ctx)}catch{this.failed=true;this.voices=[];return}
       this.audible=true
-      const h=run.hero.p,t=run.t,{ride}=run.trail,cave=inside(h.x,-h.z,h.y)?1:0
+      const h=run.hero.p,t=run.t,{ride}=run.trail,cave=run.limit>1&&roofed(h.x,-h.z,h.y)?1:0
       const gust=.5+.5*Math.sin(t*.31)*Math.sin(t*.83+1),fly=ride?.vent.kind==='breeze'?Math.sin(Math.PI*clamp(ride.f))**.5:0
       let hush=0,side=0
       for(const f of lips){
-         const d=Math.hypot(f.x-h.x,f.n+h.z,Math.max(0,f.y-h.y-3,h.y-f.y)),v=smooth(26,3,d)
+         // Rock keeps the falls outside from being heard in here, and the other way round.
+         if(f.in!==!!cave)continue
+         const d=Math.hypot(f.x-h.x,f.n+h.z,Math.max(0,f.y-h.y-3,(h.y-f.y)*(f.in?.5:1))),v=smooth(26,3,d)
          if(v>hush){hush=v;side=((f.x-h.x)*Math.cos(yaw)+(-f.n-h.z)*Math.sin(yaw))/Math.max(2,d)}
       }
       this.voices[0](mix(.05+.05*gust,.03,cave)+.12*fly,0,mix(190+120*gust,150,cave)+420*fly)
       this.voices[1]((.006+.012*gust)*(1-.8*cave)+.02*fly,.4*Math.sin(t*.2),1700+700*gust+900*fly)
-      this.voices[2](.02*hush*(1-.5*cave),side*.8)
+      this.voices[2]((cave?.026:.02)*hush,side*.8,cave?2300:3600)
+      if(cave){
+         this.drop-=step
+         if(this.drop<=0){this.drop=this.r(.7,3.6);this.drip(ctx,this.r(.006,.022),this.r(-1,1))}
+         return
+      }
       this.chime-=step
       if(this.chime>0||ride)return
       this.chime=this.r(5,11)

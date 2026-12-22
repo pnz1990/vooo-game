@@ -51,6 +51,8 @@ export interface Edition {
    tool?:{flag:string;label:string}
    mapX(east:number):number
    mapY(north:number):number
+   // A place the chart shows in a window of its own.
+   pin?(run:Tale):[x:number,y:number]|undefined
 }
 const sealsOf=({journal}:Tale)=>journal.completed<5?0:1+Number(journal.flags.has('sun'))*2+Number(journal.flags.has('moon'))*4
 export const berryEdition:Edition={
@@ -156,7 +158,8 @@ export class Display{
         }
         const {x,z}=run.hero.p
         const pin=document.createElement('span')
-        pin.id='pin';pin.style.left=book.mapX(x)/9.3+'%';pin.style.top=book.mapY(-z)/9.3+'%'
+        const [left,top]=book.pin?.(run)??[book.mapX(x),book.mapY(-z)]
+        pin.id='pin';pin.style.left=left/9.3+'%';pin.style.top=top/9.3+'%'
         el('paper').append(this.map,pin)
      }
      if(where==='pause'){

@@ -73,14 +73,14 @@ class Keepsakes{
     this.inst.name=kind+'s'
     this.inst.frustumCulled=false
   }
-  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number){
+  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number,seen?:(at:V)=>boolean){
     let n=0
     const m=this.scratch
     const near=run.hero.p.distanceTo(eye)
     for(let i=0;i<this.items.length;i++){
        const {id,at}=this.items[i]
        const d=eye.distanceToSquared(at)
-       if(run.journal.inventory.has(id)||d>44*44)continue
+       if(run.journal.inventory.has(id)||d>44*44||seen?.(at)===false)continue
        m.position.copy(at)
        m.position.y+=.087*Math.sin(time*2.56+i*.618)
        m.rotation.y=this.kind==='gem'?time*1.83+.479*i:Math.atan2(eye.x-at.x,eye.z-at.z)+.55*Math.sin(time*2.46)
@@ -101,7 +101,7 @@ export class Treasure {
      this.batch=(['gem','heart','star'] as const).map(k=>new Keepsakes(u,k,items.filter(i=>i.kind===k)))
      for(const group of this.batch)this.root.add(group.inst)
   }
-  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number){
-     for(const group of this.batch)group.update(run,eye,time)
+  update(run:Pick<Company,'hero'|'journal'>,eye:V,time:number,seen?:(at:V)=>boolean){
+     for(const group of this.batch)group.update(run,eye,time,seen)
   }
 }

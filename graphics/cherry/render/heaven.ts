@@ -9,6 +9,7 @@ import {Visibility} from '../../src/render/visibility'
 import {Meter} from '../../src/render/meter'
 import {fresh} from '../../src/state'
 import {firmament,shafts} from './firmament'
+import {indoors,murky,type Glow} from './glow'
 import {blossomise,petalUniforms,setDay,type Lamp} from './petal'
 
 // The other chapters bend or mirror the picture before it goes to the film.
@@ -18,6 +19,7 @@ const veil=globals+/*glsl*/`
    uniform sampler2D scene,zMap;
    uniform mat4 unproject;
    uniform vec3 eye;
+   uniform float within;
    ${shafts}
    void main(){
       vec4 w=unproject*vec4(tex*2.-1.,2.*texture2D(zMap,tex).r-1.,1.);
@@ -25,7 +27,7 @@ const veil=globals+/*glsl*/`
       float d=length(p);
       gl_FragColor=texture2D(scene,tex);
       float reach=smoothstep(24.,260.,d);
-      if(reach>0.&&day>0.)gl_FragColor.rgb+=shafts(p/d)*reach;
+      if(reach>0.&&day>0.&&(within<.5||d>55.))gl_FragColor.rgb+=shafts(p/d)*reach;
    }`
 
 export class Heaven{
@@ -45,36 +47,51 @@ export class Heaven{
    readonly meter:Meter
    readonly visibility=new Visibility(new T.Group(),new T.Group())
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+   private dome:T.Object3D
    time=0
    direct?:(t:number)=>void
-   constructor(readonly canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
-      this.petal=petalUniforms(lamps)
+   // Is anything in sight that the sun shines on?
+   sunny=true
+   // A map nobody has drawn yet is no map: once is a must.
+   private mapped=false
+   constructor(readonly canvas:HTMLCanvasElement,lamps:readonly Lamp[],glows:readonly Glow[],test=false){
+      this.petal=petalUniforms(lamps,glows)
       const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
       renderer.outputColorSpace=T.LinearSRGBColorSpace
       renderer.info.autoReset=false
       this.meter=new Meter(renderer)
       this.meter.enabled=test
-      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()}})
-      this.scene.add(this.room.group,firmament(this.u))
+      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},within:this.petal.within})
+      this.scene.add(this.room.group,this.dome=firmament(this.u))
       this.room.open('lake')
       this.shades.mid.set(2,58,34)
       this.shades.register(this.room.hero.node,LIVE)
       this.shades.register(this.room.spirit.node,LIVE)
    }
+   // Paints that are used on either side of the gate, and whether they know
+   // about the hall at the moment. Nobody pays for it out in the open.
+   private common:T.ShaderMaterial[]=[]
+   private below=false
    // Call once everything is in the scene.
-   bloom(){blossomise(this.scene,this.petal);this.shades.dirty()}
+   bloom(open:readonly T.Object3D[],hall:readonly T.Object3D[]){
+      this.common=blossomise(this.scene,this.petal,[this.dome,...open],hall)
+      this.shades.dirty()
+   }
+   descend(below:boolean){
+      if(below===this.below)return
+      this.below=below
+      for(const m of this.common){
+         if(below)m.defines.HOLLOWS=1
+         else delete m.defines.HOLLOWS
+         m.needsUpdate=true
+      }
+   }
    // Build every paint and hand over every mesh while the title is up, or
    // the first tree to come into view holds the picture until it is linked.
-   async warm(idle:()=>boolean){
-      const {renderer,scene,camera}=this,small=colourTarget(16,9,true),spare=new T.Group(),seen=new Set<T.Material>()
-      scene.traverse(o=>{
-         if(o instanceof T.Mesh)for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){
-            seen.add(m)
-            const twin=new T.Mesh(o.geometry,m)
-            twin.frustumCulled=false
-            spare.add(twin)
-         }
-      })
+   // The side of the gate he wakes on comes first. Once play has begun, the
+   // rest is handed over a few pieces at a time.
+   async warm(idle:()=>boolean,hall:T.Object3D,open:T.Object3D,inside=false){
+      const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
       const into=<R>(draw:()=>R)=>{
          const before=renderer.getRenderTarget()
          renderer.setRenderTarget(small)
@@ -82,17 +99,41 @@ export class Heaven{
          renderer.setRenderTarget(before)
          return result
       }
-      await Promise.all(into(()=>[renderer.compileAsync(scene,camera),renderer.compileAsync(spare,camera,scene)]))
-      if(idle()){
-         const was:(()=>void)[]=[]
-         scene.traverse(o=>{
-            const {visible,frustumCulled}=o,count=o instanceof T.InstancedMesh?o.count:0
-            was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;if(o instanceof T.InstancedMesh)o.count=count})
-            o.visible=true;o.frustumCulled=false
-            if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
+      // A stand-in for a mesh in one of its paints.
+      const twin=(o:T.Mesh,paint:T.Material)=>{
+         if(!(o instanceof T.InstancedMesh))return new T.Mesh(o.geometry,paint)
+         const q=new T.InstancedMesh(o.geometry,paint,0)
+         q.instanceMatrix=o.instanceMatrix;q.instanceColor=o.instanceColor;q.count=1
+         return q
+      }
+      for(const below of [inside,!inside]){
+         const roots=scene.children.filter(o=>below?o!==open&&o!==this.dome:o!==hall),spare=new T.Group(),all:T.Mesh[]=[],seen=new Set<T.Material>()
+         for(const root of roots)root.traverse(o=>{
+            if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh)return
+            all.push(twin(o,([o.material].flat() as T.Material[])[0]))
+            for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){seen.add(m);spare.add(twin(o,m))}
          })
-         into(()=>{renderer.render(scene,camera);renderer.render(spare,camera)})
-         for(const undo of was)undo()
+         for(const o of [...all,...spare.children])o.frustumCulled=false
+         this.descend(below)
+         await Promise.all(into(()=>[...roots,spare].map(o=>renderer.compileAsync(o,camera,scene))))
+         if(idle()){
+            const was:(()=>void)[]=[]
+            for(const o of scene.children)if(!roots.includes(o)){const {visible}=o;was.push(()=>{o.visible=visible});o.visible=false}
+            for(const root of roots)root.traverse(o=>{
+               const {visible,frustumCulled}=o,count=o instanceof T.InstancedMesh?o.count:0
+               was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;if(o instanceof T.InstancedMesh)o.count=count})
+               o.visible=true;o.frustumCulled=false
+               if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
+            })
+            this.descend(below)
+            into(()=>{renderer.render(scene,camera);renderer.render(spare,camera)})
+            for(const undo of was)undo()
+         }else for(const list=[...all,...spare.children];list.length;){
+            const some=new T.Group()
+            some.add(...list.splice(0,6))
+            await new Promise(requestAnimationFrame)
+            into(()=>renderer.render(some,camera))
+         }
       }
       small.dispose()
    }
@@ -115,9 +156,18 @@ export class Heaven{
       meter.start()
       setDay(u,state,t,this.shades.cycling)
       this.direct?.(t)
-      meter.begin('shadows')
-      this.shades.draw(renderer,scene,this.focus,this.visibility)
-      meter.end()
+      const {within,woken}=this.petal
+      within.value=indoors(camera.position)
+      // Eyes open wide at night, but not in a hall that is as bright as day.
+      u.exposure.value-=.44*(1-u.day.value)*within.value*woken.value
+      murky(this.petal,camera.position,state.haze)
+      this.dome.visible=this.sunny
+      if(this.sunny||!this.mapped){
+         this.mapped=true
+         meter.begin('shadows')
+         this.shades.draw(renderer,scene,this.focus,this.visibility)
+         meter.end()
+      }
       meter.begin('landscape')
       this.visibility.select(camera)
       renderer.setRenderTarget(raw)

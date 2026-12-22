@@ -45,6 +45,8 @@ const along=/*glsl*/`
    return mat3(side,cross(side,way),way);
  }`
 
+// Two of these can share the picture, one on either side of a gate: what is
+// close to the lens is the same in both, petal for petal.
 export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=120}={}){
    const root=new T.Group(),r=rng(2707),lens={value:new V()},carry={value:new V()}
    root.name='Drift'
@@ -174,9 +176,9 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
    ;(stroke.material as T.ShaderMaterial).forceSinglePass=true
 
    // -------------------------------------------------------------- motes
-   const gold=new T.InstancedBufferGeometry(),dust=new Float32Array(motes*4)
+   const gold=new T.InstancedBufferGeometry(),dust=new Float32Array(motes*4),grain=rng(88)
    gold.setAttribute('position',petals.getAttribute('position'));gold.setIndex([0,1,2,0,2,3])
-   for(let i=0;i<dust.length;i++)dust[i]=r()
+   for(let i=0;i<dust.length;i++)dust[i]=grain()
    gold.setAttribute('seed',new T.InstancedBufferAttribute(dust,4));gold.instanceCount=motes
    const mote=new T.Mesh(gold,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:globals+/*glsl*/`
       attribute vec4 seed;uniform vec3 lens;varying vec2 q;varying float fade;
@@ -209,7 +211,10 @@ export function drift(u:Fields,list:readonly Current[],{near=300,far=720,motes=1
       },
       blow(id:string,power:number){
          const i=list.findIndex(o=>o.id===id)
-         if(i>=0&&strength[i*4]!==power){strength.fill(power,i*4,i*4+4);lively.needsUpdate=true}
+         if(i<0||strength[i*4]===power)return
+         strength.fill(power,i*4,i*4+4);lively.needsUpdate=true
+         const calm=!list.some((_,k)=>strength[k*4]>0)
+         petals.instanceCount=calm?near+far:ids.length/3;stroke.visible=!calm
       }}
 }
 

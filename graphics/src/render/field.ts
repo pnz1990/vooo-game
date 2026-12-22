@@ -94,6 +94,41 @@ vec3 brush(vec2 p) {
 float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
 float sunward(vec3 dir){return length(dir-sun);}
+// Inside the great isle of the third chapter there is no sky. A paint that
+// is only used in the open knows nothing of that (PETAL alone). One that goes
+// in and out asks at every point (HOLLOWS), and one that never leaves the hall
+// need not ask (INDOORS). roofed says how far in the point is that is being
+// painted, and nook how much of the light in there still finds it. Both are
+// set where its shade is looked up.
+#ifdef PETAL
+uniform float woken,within;
+uniform vec4 murk;
+#endif
+#ifdef HOLLOWS
+uniform highp sampler3D glowVolume,dawnVolume;
+uniform vec3 glowMin,glowSpan;
+uniform vec4 wellFoot[3],wellWay[3],spark[5],blot[6];
+uniform vec3 sparkInk[5];
+#ifdef INDOORS
+const float roofed=1.;
+#else
+float roofed=0.;
+#endif
+float nook=1.,awake=0.;
+// The light of the great flower does not fill the hall at once. It rolls out
+// from the middle of the floor with a bright crest, and stays where it was.
+float front(vec3 p){return woken*52.-4.-distance(p,vec3(0.,28.6,0.));}
+float woke(vec3 p){return smoothstep(0.,9.,front(p));}
+float surge(vec3 p){return woken>0.&&woken<1.?exp(-sq(front(p)-1.6)*.11)*smoothstep(0.,.08,woken)*smoothstep(1.,.9,woken):0.;}
+float underRoof(vec3 p){
+   float r=length(p.xz);
+   if(r>36.||p.y<22.||p.y>43.)return 0.;
+   float wide=min(22.9,19.3+.355*max(0.,p.y-26.));
+   if(p.x<-15.&&p.z<.5&&p.z>-9.5&&p.y<33.)wide+=3.4;
+   if(r<wide&&p.y<43.-.3*max(0.,r-15.))return 1.;
+   return p.z>0.&&abs(p.x-4.9)<3.3&&p.y>36.3&&p.y<41.6?smoothstep(34.6,26.5,p.z):0.;
+}
+#endif
 vec3 lightColour(){
  #ifdef PETAL
  return mix(vec3(.235,.27,.56),mix(vec3(1.27,1.10,.855),vec3(1.72,.99,.54),gold),day)*sunlight;
@@ -102,7 +137,11 @@ vec3 lightColour(){
 }
 vec3 ambientSky(){
  #ifdef PETAL
- return mix(vec3(.082,.088,.205),mix(vec3(.63,.615,.80),vec3(.60,.50,.75),gold),day);
+ vec3 open=mix(vec3(.082,.088,.205),mix(vec3(.63,.615,.80),vec3(.60,.50,.75),gold),day);
+ #ifdef HOLLOWS
+ open=mix(open,mix(vec3(.165,.128,.285),vec3(.325,.235,.43),awake),roofed);
+ #endif
+ return open;
  #endif
  return mix(vec3(.048,.074,.159),mix(vec3(.61,.766,.956),vec3(.508,.622,.957),gold),day);
 }
@@ -188,10 +227,64 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
 #ifdef PETAL
 uniform highp sampler3D lampVolume;
 uniform vec3 lampMin,lampSpan;
+#ifdef HOLLOWS
+// The light of the hollows comes from what grows there, from three wells in
+// the turf, and most of all from the middle of the room.
+vec3 hollowLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   vec3 cell=(pos+normal*.8-glowMin)/glowSpan;
+   vec3 a=texture(glowVolume,cell).rgb,b=texture(dawnVolume,cell).rgb;
+   float on=woke(pos);
+   vec3 glow=a*a*6.+b*b*6.*on+vec3(2.1,1.3,.68)*surge(pos);
+   vec3 way=vec3(0.,clamp(pos.y+1.5,29.,38.),0.)-pos;
+   float far=dot(way,way),face=dot(normal,way)*inversesqrt(far+.01);
+   glow+=mix(vec3(.24,.125,.215),vec3(1.32,.82,.55),on)*(.16+.84*smoothstep(-.3,.9,face))/(1.+far*.0065);
+   for(int i=0;i<5;i++){
+      if(spark[i].w<=0.)continue;
+      vec3 q=spark[i].xyz-pos;
+      float d=dot(q,q);
+      glow+=sparkInk[i]*spark[i].w*(.34+.66*sat(dot(normal,q)*inversesqrt(d+.02)))/(.7+d);
+   }
+   float speck=.9*(texture(randomField,pos.xz*.11+pos.y*.07).r-.5);
+   vec3 well=lightColour();
+   for(int i=0;i<3;i++){
+      vec3 q=pos-wellFoot[i].xyz,w=wellWay[i].xyz;
+      float s=dot(q,w),r=length(q-w*s)+speck;
+      glow+=well*wellWay[i].w*smoothstep(wellFoot[i].w,wellFoot[i].w*.62,r)*step(-1.4,s)*(.2+.8*sat(dot(normal,w)));
+   }
+   // Eyes get used to a bright spot, and petals keep their colour in it.
+   float glare=dot(glow,vec3(.3333));
+   if(glare>1.15)glow*=(1.15+(glare-1.15)*.2)/glare;
+   // No sun to throw a shadow. A soft one at his feet shows where Vooo is.
+   // Walls take none.
+   float foot=0.,flat_=sat(normal.y*1.6);
+   if(flat_>0.){
+      vec3 q=pos-followTarget.xyz;
+      float drop=max(0.,-.80-q.y);
+      foot=followTarget.w*.62*exp(-dot(q.xz,q.xz)*mix(9.,2.4,sat(drop*.3))-drop*.42)*smoothstep(-.5,-.8,q.y)*flat_;
+      for(int i=0;i<6;i++){
+         if(blot[i].w<=0.)continue;
+         vec3 k=pos-blot[i].xyz;
+         float low=max(0.,-.1-k.y);
+         foot+=(1.-foot)*.56*exp(-dot(k.xz,k.xz)/(blot[i].w*blot[i].w)*mix(1.7,.7,sat(low*.3))-low*.36)*smoothstep(-.05,-.35,k.y)*flat_;
+      }
+   }
+   return (lit+(pigment+vec3(.010,.008,.014))*glow*nook)*(1.-foot);
+}
+#endif
 vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+   #ifdef INDOORS
+   lit=hollowLight(lit,pigment,normal,pos);
+   #else
    float under=sat(.42-.58*normal.y);
    vec3 cloudGlow=mix(vec3(.035,.036,.085),mix(vec3(.335,.262,.292),vec3(.43,.232,.236),gold),day);
+   #ifdef HOLLOWS
+   under*=1.-roofed;
+   #endif
    lit+=pigment*cloudGlow*under;
+   #ifdef HOLLOWS
+   if(roofed>0.)lit=mix(lit,hollowLight(lit,pigment,normal,pos),roofed);
+   #endif
+   #endif
    vec3 cell=(pos+normal*.7-lampMin)/lampSpan;
    if(all(greaterThan(cell,vec3(0.)))&&all(lessThan(cell,vec3(1.)))){
       vec3 lamp=texture(lampVolume,cell).rgb;
@@ -273,6 +366,25 @@ vec3 air(vec3 radiance, vec3 P){
  vec3 fill=horizonTint(dir);
  fill+=day*vec3(.21,.115,.04)*nearSun*(1.+gold);
  vec3 result=mix(radiance,fill,scatter);
+ #ifdef HOLLOWS
+ #ifndef INDOORS
+ if(P.z>34.3||distanceToEye>62.)return mix(result,murk.rgb,murk.a);
+ #endif
+ if(within>0.){
+    // Air one can see: it takes the colour of whatever glows on the way.
+    // Awake, it is gold over the water and lilac under the vault.
+    vec3 heart=mix(cameraPosition,P,.62),cell=(heart-glowMin)/glowSpan;
+    vec3 a=texture(glowVolume,cell).rgb,b=texture(dawnVolume,cell).rgb;
+    float on=woke(heart);
+    vec3 mist=mix(vec3(.066,.049,.118),mix(vec3(.47,.28,.25),vec3(.315,.225,.375),smoothstep(28.,40.,heart.y)),on)+1.15*a*a+.7*b*b*on+vec3(.5,.3,.15)*surge(heart);
+    float veil=1.-exp(-max(0.,distanceToEye-3.)*mix(.0235,.0112,on));
+    result=mix(result,mix(radiance,mist,veil*haze),within);
+ }
+ #else
+ // From below, the world outside is seen through all the air of the hall. It
+ // is a small hole far away, so one colour does for the lot.
+ result=mix(result,murk.rgb,murk.a);
+ #endif
  #else
  float height=max(0.,.5*(P.y+cameraPosition.y)-10.);
  float thickness=(.00183+.00088*nearSun+.0026*wetness)*exp(-height*.022);

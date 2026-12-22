@@ -2,6 +2,7 @@ import * as T from 'three'
 import {TAU,V,clamp,mix,smooth} from '../../src/math'
 import {setLight,type Fields} from '../../src/render/field'
 import type {LightStudy} from '../../src/state'
+import {glowUniforms,type Glow} from './glow'
 
 // On these isles the sun comes up to the right of the great tree, crosses
 // behind its crown at noon and goes down over the western isles. The same
@@ -53,25 +54,33 @@ export function lampVolume(lamps:readonly Lamp[]){
    map.needsUpdate=true
    return map
 }
-export function petalUniforms(lamps:readonly Lamp[]):Fields{
+export function petalUniforms(lamps:readonly Lamp[],glows:readonly Glow[]=[]):Fields{
    const {x,y,z,w,h,d}=lampBox
-   return {lampVolume:{value:lampVolume(lamps)},lampMin:{value:new V(x,y,z)},lampSpan:{value:new V(w,h,d)}}
+   return {lampVolume:{value:lampVolume(lamps)},lampMin:{value:new V(x,y,z)},lampSpan:{value:new V(w,h,d)},...glowUniforms(glows)}
 }
 
 // Everything that takes the painted light or fades into the distance takes
-// this chapter's version of both.
-function dress(m:T.Material,bank:Fields){
-   if(!(m instanceof T.ShaderMaterial)||m.defines?.PETAL!==undefined)return
-   if(!/paintedLight\(|horizonTint\(|air\(/.test(m.fragmentShader))return
-   m.defines={...m.defines,PETAL:1}
+// this chapter's version of both. What only stands in the open is spared the
+// questions about the hall, and what never leaves the hall those about the sky.
+const OPEN=1,HALL=2,BOTH=4
+function dress(m:T.ShaderMaterial,bank:Fields,where:number){
+   if(m.defines?.PETAL!==undefined||!/paintedLight\(|horizonTint\(|air\(/.test(m.fragmentShader))return false
+   m.defines={...m.defines,PETAL:1,...where===HALL?{HOLLOWS:1,INDOORS:1}:{}}
    // No lake to be mirrored in. A paint that never drops a pixel lets the
    // depth test save the ones behind it.
    m.fragmentShader=m.fragmentShader.replace(/if\(isMirror\*P\.y<-[\d.]+\)discard;/,'')
    Object.assign(m.uniforms,bank)
    m.needsUpdate=true
+   return where!==OPEN&&where!==HALL
 }
-export function blossomise(root:T.Object3D,bank:Fields){
-   root.traverse(o=>{
-      if(o instanceof T.Mesh)for(const m of (o.userData.paints??[o.material].flat()) as T.Material[])dress(m,bank)
-   })
+// Returns the paints that are used on either side of the gate.
+export function blossomise(scene:T.Object3D,bank:Fields,open:readonly T.Object3D[],hall:readonly T.Object3D[]){
+   const used=new Map<T.ShaderMaterial,number>()
+   const visit=(o:T.Object3D,where:number)=>{
+      if(open.includes(o))where=OPEN;else if(hall.includes(o))where=HALL
+      if(o instanceof T.Mesh)for(const m of (o.userData.paints??[o.material].flat()) as T.Material[])if(m instanceof T.ShaderMaterial)used.set(m,(used.get(m)??0)|where)
+      for(const c of o.children)visit(c,where)
+   }
+   visit(scene,BOTH)
+   return [...used].filter(([m,where])=>dress(m,bank,where)).map(([m])=>m)
 }

@@ -1,18 +1,19 @@
 import * as T from 'three'
-import {clamp,mix,smooth} from '../../src/math'
+import {clamp,mix,smooth,type V} from '../../src/math'
 import {STILL} from '../../src/render/shadow'
 import {chest,shield} from '../../berry/render/heritage'
 import {roadside} from '../../berry/render/roadside'
 import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
-import {wearShield} from '../../berry/actors/arms'
 import {Bombs} from '../actors/bombs'
+import {carryShield} from '../actors/poses'
 import {Flights,slingshot,takeAim} from '../actors/sling'
 import {lineOf} from '../game/winds'
 import {leafRoad,type Place} from '../game/places'
 import type {Run} from '../game/run'
 import {Clouds} from './clouds'
 import type {Heaven} from './heaven'
+import {Marvels} from './marvels'
 import {curtain,leafRaft,orchardGate,silverBell,windwell} from './props'
 import type {Realm} from './realm'
 
@@ -24,15 +25,18 @@ export class Works{
    readonly bombs:Bombs
    readonly clouds:Clouds
    readonly flights:Flights
+   readonly marvels:Marvels
    readonly props=new Map<Place,T.Group>()
-   private leaf:T.Group
+   readonly leaf:T.Group
    private buckler:T.Mesh
    private fork:T.Group
    private still=new T.Group()
    private was=0
+   private gate:Place
    constructor(readonly g:Heaven,readonly run:Run,readonly realm:Realm){
       const {u,shades,scene}=g,{book}=run
       this.root.name='Works'
+      this.gate=book.get('orchardGate')
       for(const o of book.places){
          const prop=this.make(o)
          if(!prop)continue
@@ -48,9 +52,10 @@ export class Works{
       this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,pink],spring:[34,.9,2.1,.07,pink,cream],boing:[24,.66,1.7,.056,cream,pink],
          stomp:[17,.48,1.83,.059,red,pink],explode:[12,.5,2.2,.06,cream,pink],pebbleTink:[7,.3,1.1,.035,cream,pink],pebbleHit:[14,.42,1.9,.05,cream,red],
          bellRing:[44,1.5,2.3,.075,0xe9f2ff,cream],splash:[46,.95,2.6,.085,cream,pink],respawn:[26,.8,1.5,.06,cream,pink],sling:[4,.2,.8,.024,cream,cream]})
-      this.bombs=new Bombs(u,run.enemies)
+      this.bombs=new Bombs(u,run.bombs)
       this.clouds=new Clouds(u,run)
       this.flights=new Flights(u)
+      this.marvels=new Marvels(g,run,realm)
       this.buckler=shield(u)
       this.fork=slingshot(u)
       g.room.hero.node.add(this.buckler,this.fork)
@@ -66,7 +71,8 @@ export class Works{
       switch(o.kind){
          case 'chest':return chest(u)
          case 'bell':return silverBell(u,o)
-         case 'breeze':return windwell(u,o.asks)
+         // The one on the stump blows out of a flower.
+         case 'breeze':return o.needs?undefined:windwell(u,o.asks)
          case 'mushroom':{const g=new T.Group(),m=roadside.spring(u);m.scale.setScalar(1.12);g.add(m);g.userData.cap=m;return g}
          case 'gate':return orchardGate(u)
          case 'curtain':return this.run.limit===1?curtain(u):undefined
@@ -77,25 +83,28 @@ export class Works{
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run
       const dt=clamp(t-this.was,0,.1);this.was=t
+      g.sunny=this.realm.look(trail.unlocked(this.gate))
       this.realm.render(t,eye)
       this.sparks.draw(t,g.camera)
-      this.treasure.update(run,eye,t)
-      this.bombs.update(t,eye)
-      this.clouds.render(run,t)
+      const seen=(at:V)=>this.realm.shows(at)
+      this.treasure.update(run,eye,t,seen)
+      this.bombs.update(t,eye,seen)
+      this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
+      this.marvels.render(t,dt)
       this.buckler.visible=!trail.prize
-      if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
+      if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
       // The leaf rides nose first and rocks a little with its passenger.
       const s=trail.leaf,L=leafRoad.length,a=leafRoad.at(clamp(trail.leafAt-.6,0,L)),b=leafRoad.at(clamp(trail.leafAt+.6,0,L))
-      this.leaf.visible=s.home.distanceToSquared(eye)<95*95
+      this.leaf.visible=g.sunny&&s.home.distanceToSquared(eye)<95*95
       this.leaf.position.set(s.x,s.y,-s.n)
       const on=h.grounded&&Math.hypot(h.p.x-s.x,h.p.z+s.n)<1.7&&Math.abs(h.p.y-s.y)<.3
       const px=on?h.p.x-s.x:0,pz=on?h.p.z+s.n:0,yaw=Math.atan2(b.x-a.x,b.z-a.z)
       this.leaf.rotation.set(.03*Math.sin(t*1.3)+.05*(Math.cos(yaw)*pz+Math.sin(yaw)*px),yaw,.035*Math.sin(t*1.7+1)-.05*(Math.cos(yaw)*px-Math.sin(yaw)*pz),'YXZ')
       for(const [o,prop] of this.props){
          const far=o.kind==='bell'?150:o.kind==='breeze'?120:80
-         prop.visible=o.at.distanceToSquared(eye)<far*far&&o.area<run.limit
+         prop.visible=o.at.distanceToSquared(eye)<far*far&&o.area<run.limit&&(o.area===1?this.realm.hall.visible:g.sunny||o===this.gate||o.id==='light1')
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
          if(o.kind==='chest'){

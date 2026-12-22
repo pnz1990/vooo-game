@@ -75,6 +75,9 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   float backlit=sat(dot(key,-v));
   vec3 upper=ambientSky()*mix(.34,.82,skyOpen);
   vec3 bounce=mix(vec3(.18,.175,.128),vec3(.225,.152,.097),gold)*(.84-.54*n.y)*mix(.13,1.,day);
+  #ifdef HOLLOWS
+  bounce*=1.-.88*roofed;nook=occlusion;
+  #endif
   vec3 amb=(upper+bounce)*occlusion*indirect;
   vec3 warm=lightColour();
   float wrap=thin*transmission*sat(-direct*.59+.41)*(.33+.97*backlit);

@@ -16,9 +16,9 @@ export class Splash {
    private drops:T.InstancedMesh
    private pose=new T.Object3D()
    private grains:{delay:number;radius:number;x:number;z:number;speed:number;height:number}[]=[]
-   constructor(u:Fields){
-      const random=rng(21533),shell=new Draft(),foam=new T.Color(0xf8fef9)
-      const edge=new T.Color(0x9fe7ed),lagoon=new T.Color(0x399eb0)
+   constructor(u:Fields,[white,pale,deep,dew]=[0xf8fef9,0x9fe7ed,0x399eb0,0xdcffff]){
+      const random=rng(21533),shell=new Draft(),foam=new T.Color(white)
+      const edge=new T.Color(pale),lagoon=new T.Color(deep)
       const mat=celPaint(u,'rim=.053;wrap=.14;add=base*(.29+.32*day);diffuseOnly=.38;')
       this.root.visible=false
       this.root.name='Spray and breaking rings'
@@ -59,7 +59,7 @@ export class Splash {
          this.rings.push(wake)
       }
       const drop=new Draft()
-      oval(drop,new V(),1,1,1,0xdcffff,{steps:3,segments:6})
+      oval(drop,new V(),1,1,1,dew,{steps:3,segments:6})
       this.drops=new T.InstancedMesh(drop.geometry(),mat,108)
       this.drops.frustumCulled=false
       this.drops.name='Dew and spindrift'

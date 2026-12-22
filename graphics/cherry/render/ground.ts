@@ -92,6 +92,18 @@ export function turf(u:Fields){
    return m
 }
 
+// What grows where the sun never comes: the same strokes, in deeper and
+// bluer moss, with loam showing between the cushions.
+export function humus(u:Fields){
+   const m=turf(u)
+   const swap=(a:string,b:string)=>{if(!m.fragmentShader.includes(a))throw new Error('No such stroke: '+a);m.fragmentShader=m.fragmentShader.replace(a,b)}
+   swap('mix(vec3(.275,.318,.182),vec3(.545,.548,.262),tone)','mix(vec3(.17,.235,.215),vec3(.43,.51,.335),tone)')
+   swap('vec3(.655,.605,.325)','vec3(.565,.595,.385)')
+   swap('vec3(.335,.445,.262)','vec3(.215,.395,.365)')
+   swap('vec3 land=grass;','vec3 land=mix(grass,mix(vec3(.27,.215,.235),vec3(.47,.385,.36),paint.b),.75*smoothstep(.56,.72,wide.a*.2+paint.g*.55+.3*wide.r+.12*grit.g));')
+   return m
+}
+
 // Tall split blocks. uv runs across each face and down it, so the light can
 // catch the chipped arrises the way a loaded brush would.
 const bluff=/*glsl*/`

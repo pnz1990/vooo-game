@@ -1,7 +1,9 @@
 
 import {neutral} from '../berry/game/player'
 import {Run,tick,type Orders} from '../cherry/game/run'
+import {brackets,crawl,den,flower,limbOf,pods,polar,slide,spot,stump,sx,sn} from '../cherry/stage/hollows'
 import {deckOf,paths} from '../cherry/stage/isles'
+import type {V} from '../src/math'
 import type {Course} from '../berry/stage/course'
 
 // Plays Cherry Sky with the same orders as a gamepad. It does not know that
@@ -64,6 +66,14 @@ export class Drifter{
       return this
    }
    interact(){const o=neutral();o.interact=true;this.beat(o);this.run.trail.prize=undefined;return this}
+   // Aims at anything that can be hit, and says when that has worked.
+   sling(id:string,at:V,done:()=>boolean){
+      const look=()=>Math.atan2(at.x-this.p.x,-(at.z-this.p.z))
+      this.log='sling '+id
+      this.until(()=>this.run.trail.aim?.id===id,3,()=>({...neutral(),look:look()}))
+      this.beat({...neutral(),look:look(),shoot:true})
+      return this.until(done,3,()=>({...neutral(),look:look()}))
+   }
    // Looks towards a point, waits for the mark, and lets one stone fly.
    shoot(id:string){
       const at=this.run.book.get(id).at,look=Math.atan2(at.x-this.p.x,-(at.z-this.p.z))
@@ -119,3 +129,68 @@ export function blossomIsles(c:Drifter,{detour=true,nook=false,ledge=false,grott
    c.go(9.4,-39.4,.5).go(4.9,-37).go(4.9,-33).go(at('light1').x+1.2,-at('light1').z,.6).wait(.3)
 }
 
+// ------------------------------------------------------- the Root Hollows
+const at2=(deg:number,r:number)=>polar(deg,r)
+export function lightRoad(c:Drifter,{from='balcony'}={}){
+   const {run}=c,{depths}=run.trail,[g1,g2]=depths.glass
+   if(from==='balcony'){
+      c.go(...at2(22,17.6)).road(limbOf.get('spoke1')!.road,false,.4,0,10.6)
+      for(const [d,r] of brackets)c.leap(...at2(d,r))
+      c.leap(...at2(120.5,6.1)).road(limbOf.get('spoke2')!.road,false,.4,2.4,11)
+   }else c.go(...at2(70,13)).go(...at2(88,13.9),.4).ride()
+   c.go(...at2(101,16.8),.4)
+   c.until(()=>g1.target!=='')
+   while(g1.target as string!=='fern')c.sling('lens1',g1.o.at,()=>g1.age<.2).wait(.8)
+   c.go(...at2(113,17)).until(()=>depths.bridge,4).road(limbOf.get('fern')!.road,false,.45,0,limbOf.get('fern')!.road.length).go(...at2(155,17.6))
+   while(g1.target as string!=='lens2')c.sling('lens1',g1.o.at,()=>g1.age<.2).wait(.8)
+   c.go(...at2(174.5,18.2),.4)
+   while(g2.target as string!=='sealLight')c.sling('lens2',g2.o.at,()=>g2.age<.2).wait(.8)
+   c.until(()=>run.journal.flags.has('sealLight'),4)
+}
+export function surfDown(c:Drifter){
+   const {depths}=c.run.trail
+   c.go(...at2(168,17.6),.4)
+   const e=slide.at(3)
+   c.log='step on the slide'
+   for(let i=0;i<3/tick&&!depths.surf;i++){const o=neutral(),d=Math.hypot(e.x-c.p.x,e.z-c.p.z);o.east=(e.x-c.p.x)/d;o.north=-(e.z-c.p.z)/d;c.beat(o)}
+   if(!depths.surf)throw Error('the slide did not take him')
+   c.until(()=>!depths.surf&&c.run.hero.grounded,12)
+}
+export function wormRide(c:Drifter,{chest=false}={}){
+   const {run}=c,{worm}=run.trail.depths
+   c.go(...at2(302,14.2),.6).sling('pod0',pods[0].at,()=>worm.awake).until(()=>worm.fed===1,8)
+   const j=worm.joints[3];c.leap(j.x,-j.z)
+   for(let i=1;i<pods.length;i++){
+      if(!worm.aboard)throw Error('not on its back before fruit '+i+' at '+c.p.toArray().map(x=>x.toFixed(1)))
+      c.sling('pod'+i,pods[i].at,()=>worm.ripe>i)
+      if(chest&&i===2){
+         c.until(()=>{const a=worm.joints[3];return Math.hypot(a.x-spot(den.deg,0,0).x*0-spot(den.deg,14.4,0).x,a.z-spot(den.deg,14.4,0).z)<.6},20)
+         c.leap(...at2(den.deg,den.r-.4)).go(...at2(den.deg,den.r-.6),.4).interact().wait(.3)
+         if(!run.journal.flags.has('denChest'))throw Error('the chest in the den stayed shut')
+         const a=worm.joints[2];c.leap(a.x,-a.z)
+      }
+      c.until(()=>worm.fed>i,24)
+   }
+   c.until(()=>run.journal.flags.has('sealGlow'),4)
+   c.leap(sx,sn)
+}
+export function wakeFlower(c:Drifter){
+   const {run}=c
+   c.until(()=>run.journal.flags.has('bloom')&&!run.trail.depths.scene,14)
+}
+export function rootHollows(c:Drifter,{first='light' as 'light'|'glow',chest=false}={}){
+   const {run}=c
+   c.go(4.9,-22).go(5.2,-19.4)
+   c.until(()=>run.journal.flags.has('sawHollows')&&!run.trail.depths.scene,10)
+   if(first==='light'){
+      lightRoad(c);surfDown(c);wormRide(c,{chest});wakeFlower(c)
+      c.go(-run.book.get('spiral').at.x*-1,-run.book.get('spiral').at.z,.4).ride()
+   }else{
+      c.go(...at2(-6,18.2)).road(limbOf.get('ramp')!.road,false,.5);wormRide(c,{chest})
+      c.leap(...at2(231,5.6)).go(...at2(231,3.6)).go(...at2(300,2.6)).go(...at2(357,3.4)).go(...at2(3,7)).go(...at2(20,8.6)).go(...at2(50,11.8))
+      lightRoad(c,{from:'floor'});wakeFlower(c);surfDown(c)
+   }
+   const l=run.book.get('light2').at
+   c.go(l.x+.9,-l.z,.6).wait(.3)
+}
+export {crawl,flower,stump}

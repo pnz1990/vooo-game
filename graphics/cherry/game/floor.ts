@@ -3,6 +3,7 @@ import type {Stop} from '../../berry/game/floor'
 import {sample} from '../../berry/stage/course'
 import {V} from '../../src/math'
 import type {Solids} from '../../src/world/solids'
+import {limbs,roofed,sound} from '../stage/hollows'
 import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
 import {poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
@@ -23,6 +24,8 @@ export class Floor{
    done:(id:string)=>boolean=()=>true
    // Rock behind a closed gate. Whatever gap a leap may find, it ends here.
    shut:(x:number,n:number,y:number)=>boolean=()=>false
+   // Something alive that can be stood on.
+   back?:(x:number,n:number,limit:number)=>number
    constructor(readonly book:Directory,readonly rock?:Solids,readonly veil?:Solids){
       if(rock)this.contact=new Contact(rock)
       // Handlines hold a running child. A jump clears them.
@@ -58,7 +61,7 @@ export class Floor{
    land(x:number,z:number,limit=Infinity){
       let y=tread(x,-z,limit,this.done)
       for(const s of this.book.slabs)if(s.y>y&&s.y<=limit&&holds(s,x,-z))y=s.y
-      return y
+      return this.back?Math.max(y,this.back(x,-z,limit)):y
    }
    surface(x:number,z:number,limit=Infinity){
       const y=this.land(x,z,limit)
@@ -72,6 +75,7 @@ export class Floor{
       const n=-z
       if(Math.abs(x-terrace.x)<terrace.w-margin&&Math.abs(n-terrace.n)<terrace.d-margin&&Math.abs(y-terrace.y)<.2)return true
       if(Math.abs(x-vestibule.x)<vestibule.wide-.4&&n>vestibule.from&&n<vestibule.to&&Math.abs(y-vestibule.y)<.2)return true
+      if(roofed(x,n,y))return sound(x,n,y,margin)
       const s=isleAt(x,n,y)
       return !!s&&Math.abs(y-s.y)<4&&inset(s,x,n)>margin
    }
@@ -82,6 +86,12 @@ export class Floor{
          if(d.needs&&!this.done(d.needs)||d.build==='cloud')continue
          d.road.near(p.x,-p.z,near)
          if(near.distance<d.half&&Math.abs(near.y-p.y)<.3){out.set(near.x,near.y,-near.n);return true}
+      }
+      // On the ramp and the great roots, but not on a fern that rolls up.
+      if(p.y>27&&p.y<38)for(const o of limbs){
+         if(o.needs)continue
+         o.road.near(p.x,-p.z,near)
+         if(near.distance<o.half*.8&&Math.abs(near.y-p.y)<.3&&near.station>.6&&near.station<o.road.length-.6){out.set(near.x,near.y,-near.n);return true}
       }
       return false
    }
