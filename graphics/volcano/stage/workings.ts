@@ -205,7 +205,7 @@ export function workings(u:Fields){
    for(const [m,to] of parts){if(to===root)m.userData.noClip=true;to.add(m)}
 
    const flags=new Flags(90177)
-   for(const [x,n,a,c] of [[5.35,14.6,2.5,0x27709a],[-2.55,29.4,.5,0x27709a],[18.9,37.1,2.7,0xe39a2f],[-10.9,34.7,.6,0x27709a],[35,73.4,1.1,0xe39a2f],[39.2,107.6,.4,0xe39a2f],[-30.35,115.9,1.2,0x27709a],[-34.2,106.4,2.1,0xe39a2f]])flags.put(new V(x,relief(x,n),-n),a,2.4,c)
+   for(const [x,n,a,c] of [[5.35,14.6,2.5,0x27709a],[-2.55,29.4,.5,0x27709a],[18.9,37.1,2.7,0xe39a2f],[-10.9,34.7,.6,0x27709a],[33.65,74.4,2.24,0xe39a2f],[39.2,107.6,.4,0xe39a2f],[-30.35,115.9,1.2,0x27709a],[-34.2,106.4,2.1,0xe39a2f]])flags.put(new V(x,relief(x,n),-n),a,2.4,c)
    const cloth=flags.group(u);cloth.traverse(o=>{o.userData.noClip=true})
    root.add(cloth,flames(u,braziers.map(o=>({x:o.x,n:o.n,y:o.y,s:o.s}))))
    return {root,solid}

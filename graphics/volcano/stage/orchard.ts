@@ -23,10 +23,10 @@ const ink=new T.Color(0x475728),lime=new T.Color(0x9fae31)
 // Fruit fed by a hot spring grows as tall as its pickers. The full serrated
 // leaflets make a dark bed under it. The high heart-shaped leaves turn
 // their brighter side toward the sky, with a web of yellow-green ribs.
-function giant(seed:number){
+function giant(seed:number,far=false){
    const b=new Draft(),r=rng(seed)
    const up=new V(r(-.12,.12),1,r(-.11,.11)).normalize(),origin=new V(0,.86,0)
-   fieldBerry(b,origin,up,seed)
+   fieldBerry(b,origin,up,seed,far)
    for(let i=0;i<17;i++){
       const a=i*2.39996+r(-.17,.17),large=i>=12
       const out=new V(Math.sin(a),0,Math.cos(a)),across=new V(out.z,0,-out.x)
@@ -35,9 +35,9 @@ function giant(seed:number){
       const neck=base.clone().addScaledVector(out,large?.12:r(.43,.76)).setY(large?1.9:r(.18,.47))
       const head=neck.clone().addScaledVector(out,length).setY(neck.y+(large?r(.07,.4):r(-.29,.081)))
       const hue=large?lime.clone().lerp(ink,r(.09,.49)):ink.clone().multiplyScalar(.83)
-      sweep(b,[ring(base,.037),ring(neck,.02)],ink,{sides:5})
+      sweep(b,[ring(base,.037),ring(neck,.02)],ink,{sides:far?3:5})
       blade(b,neck,head,new V(0,length*.34,0),across.multiplyScalar(.26*length),
-         ink,hue.clone().lerp(lime,r(.12,.68)),{rows:10,cols:4,weight:-1,crease:-.279,curl:.176})
+         ink,hue.clone().lerp(lime,r(.12,.68)),{rows:far?4:10,cols:far?2:4,weight:-1,crease:-.279,curl:.176})
    }
    return b.geometry()
 }
@@ -124,7 +124,9 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
          list.push({mat})
          if(j<gardenCount&&y>3&&x> -80)body(berries,mat,'Giant strawberry')
       }
-      stand('Hot spring strawberries',berries,plants,list)
+      const fruit=stand('Hot spring strawberries',berries,plants,list)
+      fruit.userData.distant=giant(172+k,true)
+      fruit.userData.relativeRadius=.118
    }
    const sides:Instance[][]=[[],[],[]]
    const sow=(x:number,n:number,s:number,fruit=true)=>{

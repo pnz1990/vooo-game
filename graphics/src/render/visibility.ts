@@ -12,13 +12,16 @@ class Stand {
   range:number
   private footprint=new T.Box3()
   low?:T.InstancedMesh
+  private cutoff:number
+  private detail:T.BufferGeometry
   constructor(readonly mesh:T.InstancedMesh){
      this.count=mesh.count
+     this.cutoff=mesh.userData.relativeRadius??0
      this.range=mesh.userData.viewDistance??Infinity
      mesh.updateWorldMatrix(true,false)
      this.source=new Float32Array(mesh.instanceMatrix.array)
      if(mesh.instanceColor)this.tint=new Float32Array(mesh.instanceColor.array)
-     const g=mesh.geometry
+     const g=this.detail=mesh.geometry
      if(!g.boundingSphere)g.computeBoundingSphere()
      const transform=new T.Matrix4()
      for(let i=0;i<mesh.count;i++){
@@ -28,14 +31,17 @@ class Stand {
         this.footprint.union(ball.getBoundingBox(new T.Box3()))
      }
      mesh.frustumCulled=false
-     if(mesh.name.startsWith('Sprays')||mesh.name.startsWith('Brambles')){
-       const lod=new T.BufferGeometry()
+     let lod:T.BufferGeometry|undefined=mesh.userData.distant
+     if(!lod&&(mesh.name.startsWith('Sprays')||mesh.name.startsWith('Brambles'))){
+       lod=new T.BufferGeometry()
        for(const name in g.attributes)lod.setAttribute(name,g.attributes[name])
        const indices:number[]=[],src=g.index!.array
        for(let i=0;i<src.length;i+=12){
          for(let j=i;j<i+6&&j<src.length;j++)indices.push(src[j])
        }
        lod.setIndex(indices)
+     }
+     if(lod){
        const low=this.low=new T.InstancedMesh(lod,mesh.material,this.count)
        low.name=mesh.name+' · reduced'
        if(mesh.instanceColor)low.instanceColor=mesh.instanceColor.clone() as T.InstancedBufferAttribute
@@ -45,20 +51,23 @@ class Stand {
        mesh.parent!.add(low)
      }
   }
-  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,horizon?:Cover){
+  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover){
      const {mesh,low,tint,source,bounds,count}=this
      if(!mesh.parent?.visible)return
+     // A far sun texel spans ten centimetres. The same reduced silhouette
+     // is ample there. Keep the near cascades at their authored density.
+     if(this.cutoff&&low)mesh.geometry=wide?low.geometry:this.detail
      mesh.count=0
      if(low)low.count=0
      const range=threshold?this.range*(clip?.736:1):Infinity
      if(this.footprint.distanceToPoint(eye)>range||!frustum.intersectsBox(this.footprint))return
-     const far=range*range
+     const far=range*range,lod=threshold&&this.cutoff?this.cutoff*this.cutoff:threshold
      for(let i=0;i<count;i++){
        const b=bounds[i]
        const d2=b.center.distanceToSquared(eye)
        if(d2>=far||(clip&&b.center.y*clip< -b.radius)||!frustum.intersectsSphere(b))continue
        if(horizon?.hidden(b.center.x,b.center.z,b.center.y+b.radius*1.19+.274,b.radius*1.19+.274))continue
-       const proxy=low&&b.radius*b.radius<threshold*d2
+       const proxy=low&&b.radius*b.radius<lod*d2
        const batch=proxy?low:mesh
        const at=batch.count++
        const matrix=batch.instanceMatrix.array
@@ -140,7 +149,7 @@ export class Visibility {
     for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.restore()
     const horizon=threshold&&!clip?this.horizon:undefined
     horizon?.begin(camera.position)
-    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip,horizon)
+    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip,camera instanceof T.OrthographicCamera&&camera.right>36,horizon)
     for(const p of this.patches){
        const away=threshold?p.near.distanceToPoint(camera.position):p.from
        p.mesh.visible=!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293)

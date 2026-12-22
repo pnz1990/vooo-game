@@ -4,7 +4,7 @@ import {Mesh,type Group,type Vector3,type Box3} from 'three'
 // heightfield. Bridges, roofs and foliage can never seal a hole in it.
 // Build a lower bound for each cell from every triangle touching it. A
 // triangle's entire XZ rectangle and its lowest corner are conservative.
-const stride=512,unit=.5,west=-88,south=-196
+const stride=512
 const sectors=256,turn=sectors/(2*Math.PI),halfAngle=Math.PI/sectors
 const pitch=1.125,steps=112,cosine=Math.cos(halfAngle)
 const width=Math.tan(halfAngle)
@@ -30,7 +30,7 @@ export class Horizon implements Cover{
    private y=Infinity
    private z=Infinity
    private active=false
-   constructor(readonly tiles:Group){
+   constructor(readonly tiles:Group,private west=-88,private south=-196,private unit=.5,private clearance=.052){
       for(const tile of tiles.children){
          if(!(tile instanceof Mesh))continue
          const {geometry}=tile
@@ -96,7 +96,7 @@ export class Horizon implements Cover{
       this.x=eye.x;this.y=eye.y;this.z=eye.z
       this.ready.fill(0)
       // Never use the horizon with an eye or near plane below terrain.
-      const x=(eye.x-west)/unit,z=(eye.z-south)/unit
+      const x=(eye.x-this.west)/this.unit,z=(eye.z-this.south)/this.unit
       this.active=false
       if(x<1||z<1||x>=stride-1||z>=stride-1)return
       for(let j=Math.floor(z-.36);j<=z+.36;j++)for(let i=Math.floor(x-.36);i<=x+.36;i++){
@@ -107,8 +107,8 @@ export class Horizon implements Cover{
       this.active=true
    }
    private trace(sector:number){
-      const x=this.x-west,z=this.z-south,ax=dx[sector],az=dz[sector]
-      let slope=-Infinity,scale=unit,level=0,n=stride
+      const x=this.x-this.west,z=this.z-this.south,ax=dx[sector],az=dz[sector]
+      let slope=-Infinity,scale=this.unit,level=0,n=stride
       const start=sector*(steps+1)
       this.profile[start]=slope
       // At radius r in the bisector direction every ray in this wedge
@@ -121,7 +121,7 @@ export class Horizon implements Cover{
          const i1=Math.floor((px+w)/scale),k1=Math.floor((pz+w)/scale)
          if(i0>=0&&k0>=0&&i1<n&&k1<n){
             const map=this.minimum[level],a=k0*n,b=k1*n
-            const h=Math.min(map[a+i0],map[a+i1],map[b+i0],map[b+i1])-this.y-.052
+            const h=Math.min(map[a+i0],map[a+i1],map[b+i0],map[b+i1])-this.y-this.clearance
             slope=Math.max(slope,h*(h>0?cosine:1)/r)
          }
          this.profile[start+j]=slope

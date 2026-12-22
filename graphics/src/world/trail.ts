@@ -12,6 +12,9 @@ import type {Solids} from './solids'
 
 export function crest(u:Fields){
  const mat=material(u,/*glsl*/`
+   #ifdef ASH
+   if(smoothstep(.63,1.34,distance(P,cameraPosition))<rand(gl_FragCoord.xy))discard;
+   #endif
    vec2 uv=patchUV;
    float a=uv.x-.5;
    vec2 sigil=vec2(a,(uv.y-.36)*2.57);

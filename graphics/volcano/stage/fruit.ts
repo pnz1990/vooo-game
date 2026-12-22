@@ -6,7 +6,7 @@ import {blade} from '../../src/art/petals'
 
 // The fruit on the ferry islands is seen at arm's length. Displace the
 // skin into little cups, then seat the gold seeds in the same coordinates.
-export function fieldBerry(b:Draft,p:V,axis:V,seed:number){
+export function fieldBerry(b:Draft,p:V,axis:V,seed:number,far=false){
    const r=rng(172025+seed),q=new T.Quaternion().setFromUnitVectors(up,axis)
    const count=[6,9,11,13,14,12,9],first=b.count
    const rows=count.map((n,i)=>Array.from({length:n},(_,j)=>({
@@ -19,13 +19,13 @@ export function fieldBerry(b:Draft,p:V,axis:V,seed:number){
       return new V(Math.sin(a)*w,y,Math.cos(a)*w).applyQuaternion(q).add(p)
    }
    const dark=new T.Color(0x912033),mid=new T.Color(0xef2b31),sun=new T.Color(0xff7545)
-   const n=72,m=35
+   const n=far?26:72,m=far?13:35
    for(let i=0;i<=m;i++){
       const v=i/m,w=radius(v)
       for(let j=0;j<=n;j++){
          const a=TAU*(j%n)/n
          let pit=0
-         for(const row of rows)for(const o of row){
+         if(!far)for(const row of rows)for(const o of row){
             if(Math.abs(o.v-v)>.08)continue
             const x=Math.abs(a-o.a)
             const d=(Math.min(x,TAU-x)*w/o.w)**2+((o.v-v)*26)**2
@@ -39,8 +39,19 @@ export function fieldBerry(b:Draft,p:V,axis:V,seed:number){
    }
    b.join(first,n,m)
    for(const row of rows)for(const {a,v,w} of row){
-      const pt=pick(v,a,.39)
-      oval(b,pt,.42*w,.753*w,.43*w,r()>.37?0xffba43:0xffd665,{segments:6,steps:4})
+      const pt=pick(v,a,far?-.09:.39),tint=r()>.37?0xffba43:0xffd665
+      if(far){
+         // Beyond arm's reach keep the profile, crown and every seed in
+         // place. A foreshortened pair of triangles stands in for its cup.
+         const side=new V(Math.cos(a),0,-Math.sin(a)).applyQuaternion(q)
+         const along=pick(v+.013,a).sub(pick(v-.013,a)).normalize()
+         const c=new T.Color(tint),k=b.count
+         b.point(pt.clone().addScaledVector(along,-w*.956),c)
+         b.point(pt.clone().addScaledVector(side,w*.69),c)
+         b.point(pt.clone().addScaledVector(along,w*.997),c)
+         b.point(pt.clone().addScaledVector(side,-w*.69),c)
+         b.quad(k,k+1,k+2,k+3)
+      }else oval(b,pt,.42*w,.753*w,.43*w,tint,{segments:6,steps:4})
    }
    const top=p.clone().addScaledVector(axis,1.049)
    for(let i=0;i<9;i++){
@@ -49,6 +60,6 @@ export function fieldBerry(b:Draft,p:V,axis:V,seed:number){
       const tip=top.clone().addScaledVector(lie,r(.57,.82)).addScaledVector(axis,r(-.23,.066))
       const span=new V(Math.cos(a),0,-Math.sin(a)).applyQuaternion(q).multiplyScalar(r(.13,.22))
       blade(b,top,tip,axis.clone().multiplyScalar(.19),span,new T.Color(0x304525),new T.Color(0x8caa32),
-         {rows:7,cols:4,weight:-1,crease:-.24,curl:.2})
+         {rows:far?3:7,cols:far?2:4,weight:-1,crease:-.24,curl:.2})
    }
 }

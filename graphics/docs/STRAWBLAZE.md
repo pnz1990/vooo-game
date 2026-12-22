@@ -55,3 +55,42 @@ hearts, closed gates and enemies. A script that never dodges loses its three hea
 
 Still open from the list above: more to discover on the steam shoulder, machinery and sound of their own
 for the foundry and the mine, and a rehearsal of the Triplets' rhythm.
+
+## Performance pass after the gardens
+
+The terrain atlas now covers the entire island. The main camera rejects terrain,
+orchards and distant folds behind the mountain. Indexed right triangles preserve
+the edge of every tile and the full collision surface. Both sides of a shared
+edge consult the same split decision. Distant fruit and flower geometry retain
+their placement, colours, wind and silhouettes. Near shadow passes keep full
+detail. A close cloth fade and moving the shoulder standard off the camera line
+keep the lake visible when restarting at the second lantern.
+
+Use `OUT=test-results/profile FRAMES=3 node tools/volcano-profile.mjs` with the
+same Chromium setup as the other tools. `LIST=pool,hub` selects named views.
+Each file records individual draw costs, frame samples and a PNG of the view.
+Keep the interior camera heights explicit. An unconstrained floor query on top
+of a cave returns the **roof** and measures a different scene.
+
+Measurements against c00bc05, before further changes to the playable route.
+Chromium, Mesa llvmpipe, 770 × 433. Landscape triangles exclude other passes.
+Times include three complete frames and the final readback, divided by three.
+These are comparative software-renderer timings, not desktop GPU frame rates.
+
+| View | Triangles before | Triangles after | ms before | ms after | Mean absolute RGB difference out of 255 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Overlook | 2,741,920 | 1,384,284 | 738 | 371 | .177 |
+| Bridge | 2,786,048 | 1,415,134 | 726 | 369 | .180 |
+| Cinders | 2,038,283 | 889,338 | 548 | 243 | .641 |
+| Gate | 327,023 | 238,760 | 150 | 106 | .000 |
+| Magma pool | 748,440 | 281,859 | 227 | 123 | .000 |
+| Lake | 927,736 | 402,774 | 301 | 144 | .199 |
+| Mine entrance | 636,051 | 301,722 | 206 | 135 | .000 |
+| Mine hub | 1,002,606 | 317,411 | 280 | 133 | .006 |
+| Rim | 1,089,147 | 440,626 | 330 | 163 | .013 |
+| Crater | 891,497 | 288,207 | 255 | 120 | .001 |
+
+The most visible differences were among small flowers on the cinder slopes.
+The gate, pool and mine entrance matched pixel for pixel. The public build
+still needs a hardware 1080p frame pacing run. The triangle counts alone cannot
+establish a 60 Hz floor.

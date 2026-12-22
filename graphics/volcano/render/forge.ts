@@ -7,7 +7,7 @@ import {Film,colourTarget,pass} from '../../src/render/film'
 import {globals,lights,setLight,type Fields} from '../../src/render/field'
 import {makeSky} from '../../src/render/sky'
 import {Shades,LIVE} from '../../src/render/shadow'
-import {Visibility} from '../../src/render/visibility'
+import {Sight} from './sight'
 import {Meter} from '../../src/render/meter'
 import {fresh} from '../../src/state'
 import {raise} from '../stage/mountain'
@@ -54,7 +54,7 @@ export class Forge{
    readonly embers:ReturnType<typeof drifting>
    readonly focus=new V()
    readonly meter:Meter
-   readonly visibility:Visibility
+   readonly visibility:Sight
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
    time=0
    direct?:(t:number)=>void
@@ -75,7 +75,7 @@ export class Forge{
       this.shades.register(this.terraces)
       this.shades.register(this.room.hero.node,LIVE)
       this.shades.register(this.room.spirit.node,LIVE)
-      this.visibility=new Visibility(new T.Group(),this.terraces)
+      this.visibility=new Sight(this.terraces)
    }
    // Call once everything is in the scene.
    kindle(){kindle(this.scene,this.ash);this.shades.dirty()}
