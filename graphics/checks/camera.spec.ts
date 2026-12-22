@@ -84,3 +84,23 @@ it.each([.46,1.78])('keeps a sideways encounter visible at aspect %s',aspect=>{
       expect(Math.abs(q.y)).toBeLessThan(.86)
    }
 })
+
+it('comes round behind him when he turns off the road, and leaves the stick its meaning',()=>{
+   const {run,h,lens}=rig()
+   run.enemies.length=0
+   const from=lens.angle,go=(forward:number,side:number,n:number)=>{
+      for(let i=0;i<n;i++){
+         run.t+=1/60
+         lens.steer(1/60,forward,side)
+         const way=lens.frame+Math.atan2(side,forward)
+         h.yaw=Math.PI-way;h.v.set(Math.sin(way)*4,0,-Math.cos(way)*4)
+         lens.render(1/60)
+      }
+      return lens.frame+Math.atan2(side,forward)
+   }
+   // The way he runs stays where the stick pointed, and the view comes to it.
+   expect(go(0,1,80)).toBeCloseTo(from+Math.PI/2,2)
+   expect(lens.angle).toBeCloseTo(from+Math.PI/2,1)
+   // Then straight on is straight ahead.
+   expect(go(1,0,1)).toBeCloseTo(from+Math.PI/2,1)
+})

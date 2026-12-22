@@ -166,7 +166,7 @@ export class Controller {
          lens.rotate((dir('lookRight','lookLeft')+this.ax[2])*2.76*dt,(dir('tiltDown','tiltUp')+this.ax[3])*1.87*dt)
          lens.steer(dt,forward,side)
       }
-      const sin=Math.sin(lens.angle),cos=Math.cos(lens.angle)
+      const frame=lens.frame??lens.angle,sin=Math.sin(frame),cos=Math.cos(frame)
       const o=this.command
       o.east=sin*forward+cos*side
       o.north=cos*forward-sin*side

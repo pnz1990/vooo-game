@@ -42,7 +42,7 @@ On touch screens, drag the left side to run and the right side to look around. T
 
 **Camera**
 
-Open Pause and select **Camera · Auto** or **Camera · Manual**. Auto looks into bends, estimates the landing beyond drops, follows a lift and widens for Jan’s leap. Dragging or moving the right stick takes priority. Manual remembers the angle you set through bends, fights and lifts. Both modes avoid walls and support a deliberate recenter with C. The setting stays on this device when you close the game.
+Open Pause and select **Camera · Auto** or **Camera · Manual**. Auto comes round behind Vooo wherever he turns: push the stick to the side or back and he keeps to that direction while the view swings round, push it half way over and he runs a curve. It looks into bends, estimates the landing beyond drops, follows a lift and widens for Jan’s leap. Dragging or moving the right stick takes priority. Manual remembers the angle you set through bends, fights and lifts. Both modes avoid walls and support a deliberate recenter with C. The setting stays on this device when you close the game.
 
 **Sun, wind and resolution**
 

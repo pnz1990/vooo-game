@@ -56,7 +56,7 @@ describe('The wood of the great tree',()=>{
          const heading=k*Math.PI*2/(mode==='auto'?3:8)
          h.set(new V(at.x,run.floor.surface(at.x,at.z,at.y+.5),at.z),Math.PI-heading);h.grounded=true
          c.mode=mode;c.reset();c.heading=heading;(c as unknown as {bearing:number}).bearing=heading
-         for(let i=0;i<150;i++){run.t+=1/60;c.render(1/60)}
+         for(let i=0;i<150;i++){run.t+=1/60;c.steer(1/60,0,0);c.render(1/60)}
          const eye=lens.position,to=new V(h.p.x,h.p.y+.95,h.p.z).sub(eye),far=to.length()
          seen++
          if(rock.hit(eye,to.normalize(),far-.35)||far<1.25)poor.push(`${mode} ${name} ${k} ${far.toFixed(1)}`)

@@ -11,6 +11,7 @@ import {woodland,limbs,inTreetops} from '../stage/canopy'
 import { fieldTrack,ridgeTrack } from '../stage/fields'
 import { hillRoad,insideHill,cavern } from '../stage/hill'
 import type { Run } from '../game/run'
+import {Behind} from './behind'
 
 function autoLead(pace:number,weight:number,jump:number,portrait:number){
    return (.61*pace*weight+.213*jump)*(1-.32*portrait)
@@ -33,6 +34,8 @@ export class Chase {
   private lastNear=0
   private body=new V()
   private between=new V()
+  private pivot=new V()
+  private drawn=0
   private focus=false
   private pan=1
   private zoom=0
@@ -47,6 +50,9 @@ export class Chase {
   private landing=0
   private cover=0
   private defense=0
+  private leading=false
+  private led=false
+  readonly behind=new Behind()
   constructor(readonly lens:PerspectiveCamera,readonly run:Run){
      this.reset()
   }
@@ -60,7 +66,7 @@ export class Chase {
      this.focus=false
      this.pan=opening?0:1
      this.encounter=this.reach=this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=0
-     this.lastNear=this.clearance=this.sweep=0
+     this.lastNear=this.clearance=this.sweep=0;this.leading=false;this.behind.reset(this.heading)
      this.distance=this.radius
      this.render(1/60)
   }
@@ -71,14 +77,15 @@ export class Chase {
      this.distance=this.radius
      this.lastNear=-1
      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=0
-     this.bearing=this.heading
+     this.bearing=this.heading;this.behind.reset(this.heading)
      this.slope=this.pitch
   }
   get angle(){return this.heading}
+  get frame(){return this.heading+this.behind.offset}
   rotate(yaw:number,up:number){
      if(Math.abs(yaw)+Math.abs(up)<1e-7)return
      this.rest=this.run.t+1.278
-     this.heading+=yaw
+     this.heading+=yaw;this.behind.hand(yaw)
      this.pitch=clamp(this.pitch+up,-.561,1.217)
      this.focus=false
   }
@@ -90,12 +97,28 @@ export class Chase {
      this.focus=true
      this.rest=this.run.t+.86
   }
+  // How far off it could stand, looking that way.
+  private room=(heading:number)=>{
+     const {run,arm,body}=this,reach=Math.min(3.2,this.radius)
+     body.copy(run.hero.p).y+=.95
+     return run.floor.cameraDistance(body,arm.set(-Math.sin(heading)*.96*reach,.27*reach,Math.cos(heading)*.96*reach))
+  }
   steer(dt:number,forward:number,side:number){
-     // Gentle road assist only when pressing straight ahead. Let a glance
-     // off the road and a deliberate sideways movement keep their heading.
-     if(this.run.spill||this.mode==='manual'||this.run.t<this.rest||forward<.55||Math.abs(side)>.24||
-        this.run.hero.pace<1.||this.run.hero.guard||this.run.jan.inside||this.run.trail.ride)return
-     this.focus=false
+     const {run,behind}=this,h=run.hero,looking=this.mode==='auto'&&run.t<this.rest
+     const led=run.jan.inside||run.jan.battling||run.jan.phase==='settle'||!!run.trail.ride||!!run.spill
+     const free=this.mode==='auto'&&!looking&&!led,walks=h.pace>1&&Math.hypot(forward,side)>.55
+     // Whatever it was shown, it lets go of when he walks on.
+     if(free&&walks)this.focus=false
+     this.heading=behind.turn(dt,run,this.heading,{forward,side,looking,free:free&&!this.focus,room:this.room})
+     // Gentle road assist only when pressing straight ahead. A turn off the
+     // road is meant, and keeps its heading.
+     if(free&&walks&&!h.guard&&forward>=.55&&Math.abs(side)<=.24)this.road(dt)
+     else this.leading=false
+     behind.leave(this.heading)
+  }
+  private leads(d:number,most:number){return this.leading=Math.abs(d)<(this.led?most:Math.min(most,.75))}
+  private road(dt:number){
+     this.led=this.leading;this.leading=false
      const p=this.run.hero.p,n=-p.z
      if(this.run.journal.completed<5){
         // Return from a deliberate look gradually while walking, and
@@ -109,7 +132,7 @@ export class Chase {
         if(t.distance>3.44||t.station>46.92)return
         const target=avenue.at(t.station+2.739)
         const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
-        if(Math.abs(d)<1.293)this.heading+=clamp(d*5.073,-1.91,1.91)*dt
+        if(this.leads(d,1.293))this.heading+=clamp(d*5.073,-1.91,1.91)*dt
         this.pitch=damp(this.pitch,t.station<25.83?.319:.221,2.47,dt)
      }else if(this.run.journal.completed>=5&&atWind(p)){
         const s=divide.near(p.x,n).station
@@ -120,7 +143,7 @@ export class Chase {
         const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
         const bend=this.run.journal.flags.has('garden')&&p.x< -3.67&&p.x> -7.17&&n>139.3&&n<143.23&&d<0
         const speed=bend?3.41:1.923
-        if(Math.abs(d)<(bend?2.24:1.164))this.heading+=clamp(d*4.89,-speed,speed)*dt
+        if(this.leads(d,bend?2.24:1.164))this.heading+=clamp(d*4.89,-speed,speed)*dt
      }else if(this.run.journal.completed>=4&&atFalls(p)){
         if(p.y<9.3&&this.run.trail.opened.has('valve')&&this.run.t-this.run.trail.opened.get('valve')!<6.11){
            this.pitch=damp(this.pitch,.18,1.69,dt)
@@ -135,7 +158,7 @@ export class Chase {
         if(switchward)target=this.run.book.get(onShelf(p)||n<98.36?'valve':'lily').at
         if(target.distanceToSquared(p)<.29)return
         const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
-        if(Math.abs(d)<1.146)this.heading+=clamp(d*4.74,-1.93,1.93)*dt
+        if(this.leads(d,1.146))this.heading+=clamp(d*4.74,-1.93,1.93)*dt
      }else if(this.run.journal.completed>=3&&p.x>77&&n>77.97){
         const path=woodland.near(p.x,n)
         let target=woodland.at(path.station+3.47),dist=path.distance
@@ -152,7 +175,7 @@ export class Chase {
         }
         if(dist>3.76||target.distanceToSquared(p)<.54)return
         const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
-        if(Math.abs(d)<1.084)this.heading+=clamp(d*3.72,-1.44,1.44)*dt
+        if(this.leads(d,1.084))this.heading+=clamp(d*3.72,-1.44,1.44)*dt
      }else if(this.run.journal.completed>=2&&p.x>38.414&&n>54.3){
         const high=p.x>45.91&&p.x<80.883&&Math.abs(n-ridgeTrack(p.x))<2.614&&
           (p.y>5.25||this.run.hero.launch==='boing'&&this.run.hero.liftAge<1.27)
@@ -160,13 +183,13 @@ export class Chase {
         if(Math.abs(n-road(p.x))>(high?3.3:3.19))return
         const reach=high?2.53:3.013
         const d=wrap(Math.atan2(reach,road(p.x+reach)-n)-this.heading)
-        if(Math.abs(d)<1.1)this.heading+=clamp(d*2.79,-1.233,1.233)*dt
+        if(this.leads(d,1.1))this.heading+=clamp(d*2.79,-1.233,1.233)*dt
      }else if(n<40){
         const road=pathAt(n)
         if(Math.abs(p.x-road.x)<3.46&&n>4.37){
            const towards=Math.atan2(pathAt(n+4).x-p.x,4)
            const d=wrap(towards-this.heading)
-           if(Math.abs(d)<1.14)this.heading+=clamp(d*1.073,-.841,.841)*dt
+           if(this.leads(d,1.14))this.heading+=clamp(d*1.073,-.841,.841)*dt
         }
      }else if(n<68.24&&p.y<11.3){
         const tunnel=insideHill(p.x,n,p.y)||n>44.71&&p.x<hillRoad(n)-1.42
@@ -178,7 +201,7 @@ export class Chase {
         const returning=tunnel&&Math.cos(this.heading)<-.42
         const towards=returning?Math.atan2(north(n-reach)-p.x,-reach):target
         const d=wrap(towards-this.heading)
-        if(Math.abs(d)<1.02)this.heading+=clamp(d*2.77,-1.14,1.14)*dt
+        if(this.leads(d,1.02))this.heading+=clamp(d*2.77,-1.14,1.14)*dt
      }
   }
   render(dt:number){
@@ -326,14 +349,25 @@ export class Chase {
        const edge=run.floor.rock.hit(core,leadVector,span+.152)
        if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
     }
+    // Close to a wall that point may touch the wall itself, and there would be
+    // no way for the lens to go. It looks past his own shoulder there.
+    const pivot=this.pivot,draw=(k:number)=>pivot.lerpVectors(aim,this.body.copy(p).setY(p.y+.904),this.drawn=k)
+    draw(damp(this.drawn,0,4,dt))
     const probe=(pitch:number,offset=0)=>{
        si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
        arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
-       return run.floor.cameraDistance(aim,arm)
+       return run.floor.cameraDistance(pivot,arm)
     }
     // Raise the boom over a low ledge before shortening it into the
     // character. A cave roof and a tall wall still stop it immediately.
-    const raw=probe(this.slope)
+    let raw=probe(this.slope)
+    if(raw<.6)for(const k of [.5,1]){
+       const was=this.drawn
+       if(k<=was)continue
+       draw(k);const reach=probe(this.slope)
+       if(reach>raw+.3)raw=reach;else draw(was)
+       if(raw>2)break
+    }
     let liftBy=0
     let orbit=0,best=raw
     if(raw<rad-.074&&this.slope<.948&&(auto||raw<1.14)){
@@ -366,7 +400,7 @@ export class Chase {
     if(cap<rad-.041)this.lastNear=run.t
     const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
     this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
-    lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
+    lens.position.copy(pivot).addScaledVector(arm,this.distance/rad)
     let field=clamp(49+this.jump*1.86+encounter*(4.796+6.44*reach+5*portrait)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
     if(run.spill?.water){

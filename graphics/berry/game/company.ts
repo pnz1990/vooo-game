@@ -34,6 +34,8 @@ export interface Speaker {p:V;yaw:number;lines:number;saying:number;story?:'befo
 export interface Boom {
    readonly run:{trail:{prize?:Mark}}
    readonly angle:number
+   // What the stick is read against, where that is not the picture itself.
+   readonly frame?:number
    rotate(yaw:number,up:number):void
    dolly(amount:number):void
    steer(dt:number,forward:number,side:number):void
