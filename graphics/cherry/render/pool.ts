@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,TAU,mix,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
+import {thin} from './shy'
 import {depth,fall,level,polar,shafts,slide,spot,wall} from '../stage/hollows'
 import {caveLight} from './dew'
 
@@ -46,7 +47,7 @@ const surface=globals+caveLight+/*glsl*/`
    }`
 const curtain=globals+caveLight+/*glsl*/`
    varying vec3 P;varying vec2 q;varying float seed;
-   uniform vec4 clear;
+   uniform vec4 clear;${thin}
    void main(){
       vec2 w=vec2(q.x,q.y*.9-t*(1.05+.02*q.y));
       vec4 body=texture(randomField,w*vec2(.16,.045)+seed);
@@ -66,7 +67,7 @@ const curtain=globals+caveLight+/*glsl*/`
       a*=mix(.24,1.,smoothstep(1.1,4.6,distance(cameraPosition,P)));
       if(a<.01)discard;
       vec3 l=caved(P+vec3(1.4,0.,.3))*1.7+vec3(.16,.11,.15)+lightColour()*lens*.5;
-      gl_FragColor=vec4(air(dye(c)*l,P),a*.94);
+      gl_FragColor=vec4(air(dye(c)*l,P),a*.94*parting());
    }`
 // Light that hangs in the air of a well: cream by day, silver by night.
 const beam=globals+/*glsl*/`

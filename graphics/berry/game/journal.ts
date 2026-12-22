@@ -5,6 +5,9 @@ const books={
    volcano:{key:'vooo.volcano.journal.v1',seeds:['star1','star2','star3']},
    cherry:{key:'vooo.cherry.journal.v1',seeds:['star1','star2','star3']}
 } as const
+// Four chests in the Cherry Sky hold a quarter of a heart each.
+const quarters=['nicheChest','westChest','cloudChest','roostChest']
+const petalCount=(name:Island,flags:Set<string>)=>name==='cherry'?quarters.filter(id=>flags.has(id)).length:0
 export type Island=keyof typeof books
 const islands=Object.keys(books) as Island[]
 export function slot(name:Island,replay=false){return books[name].key+(replay?'.replay':'')}
@@ -42,6 +45,7 @@ export function carried(name:Island,replay=false){
       const page=stored(slot(other,replay))
       if(!page)continue
       if(list(page.flags).includes('container'))count++
+      if(petalCount(other,new Set(list(page.flags)))===4)count++
       if(seedCount(other,new Set(list(page.inventory)))===3)count++
    }
    return count
@@ -58,7 +62,8 @@ export class Journal {
  restoredSeeds=false
  get key(){return slot(this.name,this.replay)}
  get seeds(){return seedCount(this.name,this.inventory)}
- get maxHearts(){return 3+this.travel+Number(this.flags.has('container'))+Number(this.seeds===3)}
+ get petals(){return petalCount(this.name,this.flags)}
+ get maxHearts(){return 3+this.travel+Number(this.flags.has('container'))+Number(this.seeds===3)+Number(this.petals===4)}
  constructor(data?:unknown,readonly name:Island='berry',readonly replay=false,private travel=0){
     this.hearts=this.maxHearts
     if(!data||typeof data!=='object')return

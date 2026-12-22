@@ -4,6 +4,7 @@ import {Draft} from '../art/mesh'
 import {V,up,TAU,mix,smooth,clamp} from '../math'
 import type {Fields} from '../render/field'
 import {celPaint,weave} from './paint'
+const blue=new T.Color(0x2672ae)
 
 // A separate gathered collar, with an embroidered tail sewn under the fold.
 function cowl(){
@@ -51,6 +52,7 @@ const woven=/*glsl*/`
 export class Scarf {
  group=new T.Group()
  private fabric
+ private collar
  private centers:V[]=[]
  private spine=Array.from({length:36},()=>new V())
  private tangent=new V()
@@ -61,7 +63,7 @@ export class Scarf {
  private readonly rows=35
  private readonly columns=8
  constructor(u:Fields){
-    const collar=cowl().mesh(celPaint(u,weave),'Gathered collar')
+    const collar=this.collar=cowl().mesh(celPaint(u,weave),'Gathered collar')
     const b=new Draft(),colour=new T.Color(0x2672ae)
     for(let j=0;j<=this.rows;j++){
        this.centers.push(new V())
@@ -79,6 +81,21 @@ export class Scarf {
     this.group.position.y=-.871
  }
  reset(){this.last=-1}
+ // Another cloth, with every fold as light or dark as it was before.
+ dye(cloth:number,edge=cloth){
+    const c=new T.Color(),a=new T.Color(cloth),b=new T.Color(edge),light=(o:T.Color)=>.21*o.r+.72*o.g+.07*o.b,was=light(blue)
+    for(const m of [this.collar,this.fabric]){
+       const attr=m.geometry.getAttribute('color') as T.BufferAttribute,uv=m.geometry.getAttribute('uv')
+       for(let i=0;i<attr.count;i++){
+          const k=light(c.fromBufferAttribute(attr,i))/was
+          c.copy(m===this.fabric&&Math.abs(uv.getY(i))>.7?b:a).multiplyScalar(clamp(k,.4,1.5))
+          attr.setXYZ(i,c.r,c.g,c.b)
+       }
+       attr.needsUpdate=true
+    }
+ }
+ // Where the loose end of it is, in the world.
+ end(out:V){return this.group.localToWorld(out.copy(this.centers[this.rows]))}
  update(t:number,wind:number,pace:number,sink:number,yaw:number){
     const {spine,centers,tangent,lateral,normal,vertex,rows,columns}=this
     const attr=this.fabric.geometry.getAttribute('position') as T.BufferAttribute

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
+import {thin} from '../render/shy'
 import {isleOf,onCap,pond,streams} from './isles'
 
 // Petal-pink water. Threads of paint slide down with it and tear into
@@ -9,6 +10,7 @@ import {isleOf,onCap,pond,streams} from './isles'
 const water=/*glsl*/`
 varying vec3 P,info;
 varying vec2 river;
+${thin}
 void main(){
    float q=river.x,s=river.y,drop1=max(0.,s);
    float falls=smoothstep(-.15,.25,s);
@@ -32,7 +34,7 @@ void main(){
    float a=edge*mix(.86,mix(1.,smoothstep(.3,.62,strand+.24*(1.-fray)),fray),falls)*(1.-smoothstep(.45,1.,info.z+.2*(body.r-.5)));
    if(a<.006)discard;
    vec3 lit=dye(c)*mix(vec3(.15,.165,.36),mix(vec3(1.03,.985,.95),vec3(1.14,.83,.72),gold),day);
-   gl_FragColor=vec4(air(lit,P),a);
+   gl_FragColor=vec4(air(lit,P),a*parting());
 }`
 interface Fall{line:V[];half:number;long:number;seed:number}
 function sheet(b:Draft,o:Fall,rows:number,cols:number,start:number){

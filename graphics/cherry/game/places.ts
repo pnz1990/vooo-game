@@ -149,7 +149,7 @@ export class Directory{
       this.put('east','sign',this.on('lamp',-50.4,-74.4),'East: the rope bridge. North, over the clouds: the great tree.',{mark:0,faces:[-53.6,-77.4]})
       this.row('lamp',paths.lamp,5,2.4,15)
       this.slab('nook','stone',[-77.3,-76.4],35.7,2)
-      this.put('nookChest','chest',at(-78,-76.5,35.7),'15 gems',{faces:[-74,-76]})
+      this.put('nookChest','chest',at(-78,-76.5,35.7),'Treasure Bell',{faces:[-74,-76]})
       this.item('nookgem0','gem',this.on('lamp',-71.6,-75.6));this.item('nookgem1','gem',at(-75.9,-76.2,35.7))
       this.row('rope',deckOf.get('lampBridge')!.road,4,3.4,15)
       // The root isle, where every way meets.
@@ -205,7 +205,7 @@ export class Directory{
       this.slab('leaf','raft',[leafRoad.at(0).x,-leafRoad.at(0).z],leafRoad.at(0).y,1.62,{road:leafRoad})
       this.row('sail',leafRoad,5,3.2,leafRoad.length-3.2)
       this.slab('grotto','stone',[17.6,-28.2],37.9,1.95)
-      this.put('fallChest','chest',at(17.4,-27.4,37.9),'25 gems',{faces:[17.9,-31]})
+      this.put('fallChest','chest',at(17.4,-27.4,37.9),'Magnet Blossom',{faces:[17.9,-31]})
       // Through the gate.
       this.put('light1','lantern',at(vestibule.x-1.35,vestibule.from+5.6,vestibule.y))
       this.put('curtain','curtain',at(vestibule.x,vestibule.to-1.2,vestibule.y),'The Root Hollows are still asleep. They open soon!')
@@ -242,7 +242,7 @@ export class Directory{
       this.item('beach0','gem',low(336,10));this.item('beach1','gem',low(327,8.6));this.item('beach2','gem',low(303,13.2))
       this.item('beachHeart','heart',low(351,9.4))
       for(let i=0;i<9;i++){const f=i/8,s=shore+1.6+f*(foot-shore-4.4);this.item('ride'+i,'gem',crawl.at(s,(i%3===1?.24:i%3===2?-.24:0)),1.5+(i%3===2?.75:0))}
-      this.put('denChest','chest',spot(den.deg,den.r+.55,den.y),'25 gems',{faces:polar(den.deg,den.r-3)})
+      this.put('denChest','chest',spot(den.deg,den.r+.55,den.y),'Dew Flask',{faces:polar(den.deg,den.r-3)})
       for(const [i,f] of [.2,.42,.64].entries())this.item('coil'+i,'gem',crawl.at(foot+f*(crawl.length-foot)),1.5)
       this.put('sealGlow','bud',buds.sealGlow.clone())
       // The floor in the east, for whoever fell or went looking.
@@ -274,7 +274,7 @@ export class Directory{
       this.put('charge','sign',low(334,8.6),'Please do not wave at the beetle. It takes everything head on.',{mark:3,faces:face(low(338,5.2))})
       this.foe('beetle0',low(292,5),7,false,{horn:true,turn:Math.PI*.62,breaks:'rootDoor',sun:low(322,8.9)})
       this.item('floorHeart2','heart',low(214,8.2));this.item('trunk0','gem',low(318,8.6));this.item('trunk1','gem',low(312,10));this.item('trunk2','gem',low(98,6.9));this.item('trunk3','gem',low(180,7.6))
-      this.put('nicheChest','chest',on('niche',143,8.95),'15 gems',{faces:face(seat(141,3,50))})
+      this.put('nicheChest','chest',on('niche',143,8.95),'Heart Petal',{faces:face(seat(141,3,50))})
       ring('puffa',48.4,49.7,2);ring('puffb',51.7,54.9,3,60);ring('puffc',57.4,61.4,3,200);ring('puffd',64,70.6,4,20);ring('puffe',73.8,79.4,3,140)
       ring('crown',83,95.4,6,40)
       // The first ledge, and the fungus that grows from there.
@@ -303,7 +303,7 @@ export class Directory{
       this.put('trunkEast','bell',new V(17.6,79.2,7.2),'Two! The Crown Door is turning!',{hung:{from:new V(17.6,85.6,7.2)},phrase:3,angle:Math.PI*1.2})
       this.foe('beetle1',out(east,1.2,10),4,false,{horn:true,turn:Math.PI*1.2,breaks:'windowEast',sun:out(east,1.75,10.1)})
       // Above it all: the loft where the honey comes from, and the lid.
-      this.put('loftChest','chest',on('loft',236,7.3),'25 gems',{faces:face(seat(236,3,79))})
+      this.put('loftChest','chest',on('loft',236,7.3),'Cherry Twins',{faces:face(seat(236,3,79))})
       this.item('loftHeart','heart',on('loft',112,6.4));this.item('loft0','gem',on('loft',134,6));this.item('loft1','gem',on('loft',160,6.4));this.item('loft2','gem',on('loft',188,6));this.item('loft3','gem',on('loft',212,6.4))
       this.put('crownDoor','lid',seat(0,0,crown.y),'',{needs:['trunkWest','trunkEast']})
       this.put('light3','lantern',new V(aloft.x-1.9,aloft.y,-(aloft.n-4.2)),'A light in the crown of the oldest tree.')
@@ -357,7 +357,7 @@ export class Directory{
       this.put('light4','lantern',at(crow.x+1.1,crow.n+1.7,crow.y),'A light on top of the world.')
       // For whoever goes looking: a bough in the west, and a green barrow.
       const nook=southWest.near(-22.6,-20.5)
-      this.put('westChest','chest',southWest.on(nook.s+2.6),'25 gems',{faces:face(southWest.on(nook.s-2))})
+      this.put('westChest','chest',southWest.on(nook.s+2.6),'Heart Petal',{faces:face(southWest.on(nook.s-2))})
       along3('west',southWest,southWest.near(-15.4,-14).s,nook.s+.6,4,.4)
       // The sky is open now. A long line of gems leads home to the lookout, and
       // somebody has left something on the western isles.
@@ -365,9 +365,9 @@ export class Directory{
       const w1=isleOf.get('west1')!,w2=isleOf.get('west2')!
       for(let i=0;i<5;i++){const a=-.3-i*.62;this.item('isle'+i,'gem',this.on('west1',w1.x+Math.cos(a)*5.4,w1.n+Math.sin(a)*4.2))}
       this.item('isleHeart','heart',this.on('west1',w1.x-5.6,w1.n-1.6))
-      this.put('cloudChest','chest',this.on('west2',w2.x-5,w2.n-.6),'25 gems',{faces:[w2.x+2,w2.n-1.6]})
+      this.put('cloudChest','chest',this.on('west2',w2.x-5,w2.n-.6),'Heart Petal',{faces:[w2.x+2,w2.n-1.6]})
       const {x,n,y,face:way}=barrow,l=Math.hypot(way[0]-x,way[1]-n),ux=(way[0]-x)/l,un=(way[1]-n)/l
-      this.put('barrowChest','chest',at(x-ux*.75,n-un*.75,y),'25 gems',{faces:way})
+      this.put('barrowChest','chest',at(x-ux*.75,n-un*.75,y),'Storm Buckler',{faces:way})
       this.item('star2','star',at(x+ux*.45,n+un*.45,y))
    }
    // Up to the king, one terrace after the other. All of it dances, and most of
@@ -389,7 +389,7 @@ export class Directory{
       this.foe('flurry1',byCrane(5.4,7.4),4,false,{fans:true,turn:Math.PI*.9});this.foe('flurry2',byCrane(4.6,-7.6),4,false,{fans:true,turn:Math.PI*.4})
       this.foe('bomb15',byCrane(-4.4,8.6),3.4);this.foe('bomb16',byCrane(-6.2,-6.4),3.4)
       this.item('roostHeart','heart',byCrane(-8.6,1.2));for(let i=0;i<5;i++){const a=-1.2+i*.6;this.item('roost'+i,'gem',byCrane(-Math.cos(a)*8.2,Math.sin(a)*9.4))}
-      this.put('roostChest','chest',upon(roost,96.4,104.4),'25 gems',{faces:[90,99]})
+      this.put('roostChest','chest',upon(roost,96.4,104.4),'Heart Petal',{faces:[90,99]})
       // A string of gems all along her way. Lean for them.
       const w=new V(),out=new V(0,1,0)
       for(let i=0;i<28;i++){
@@ -409,7 +409,7 @@ export class Directory{
       this.foe('flurry4',at(halfway.x+.3,halfway.n,halfway.y),1.2,false,{fans:true,turn:-1.52})
       for(let i=0;i<12;i++){const s=2.4+(grand.length-4.6)*i/11;if(Math.abs(s-halfway.s)>2.2)this.item('grand'+i,'gem',grand.at(s,.72*Math.sin(i*1.05)))}
       // Under the king's chair, for whoever looks to the side.
-      this.put('cradleChest','chest',upon(cradle,107,28.2),'25 gems',{faces:[106.2,25]})
+      this.put('cradleChest','chest',upon(cradle,107,28.2),'Comet Scarf',{faces:[106.2,25]})
       this.item('cradleHeart','heart',upon(cradle,105,27.8))
       this.put('sling2','mushroom',upon(cradle,105.4,25.7),'Bouncy! This one throws you back up to the stair.',{target:at(halfway.x,halfway.n+.6,halfway.y),crest:2.2,span:1.7})
       // The last lantern, and the door of the king.

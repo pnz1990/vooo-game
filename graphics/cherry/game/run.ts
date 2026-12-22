@@ -18,6 +18,7 @@ import {Silk} from './silks'
 import {Flurry} from './flurries'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
+import {Gifts} from './gifts'
 import {leafRoad,place,start,type Directory,type Place} from './places'
 import {Trail} from './trail'
 
@@ -36,6 +37,7 @@ export class Run{
    readonly flurries:Flurry[]
    readonly enemies:Foe[]
    readonly trail:Trail
+   readonly gifts:Gifts
    readonly sounds:Cue[]=[]
    t=0
    dirty=false
@@ -83,6 +85,7 @@ export class Run{
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
       }
+      this.gifts=new Gifts(this)
       this.trail=new Trail(this)
       if(limit>1)floor.back=(x,n,top)=>top>100?Math.max(this.trail.terraces.back(x,n,top),this.trail.court.back(x,n,top)):this.trail.depths.worm.back(x,n,top)
       this.resume()
@@ -146,7 +149,7 @@ export class Run{
          h.v.set(0,3.063,0);h.stun=.163
          h.grounded=false;h.launch='hurt';h.liftAge=0
       }
-      if(!this.journal.hearts){this.down=1.41;this.cue('death',h.p)}
+      if(!this.journal.hearts&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
       h.immune=1.874
    }
    private revive(){
@@ -274,7 +277,7 @@ export class Run{
          if(o.area>=this.limit||distance>9||Math.abs(dy)>7)continue
          this.trail.pass(o,distance,dy)
          if(distance>5.3||Math.abs(dy)>2.9)continue
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded)this.mark(o)
+         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
          if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
             this.sights.add(o.id)
             this.speak(o.text,4.7,o.id)
@@ -310,6 +313,7 @@ export class Run{
       }
       if(!this.trail.scene)this.threats(dt,input)
       this.trail.court.after(dt)
+      this.gifts.step(dt)
       this.pick()
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)

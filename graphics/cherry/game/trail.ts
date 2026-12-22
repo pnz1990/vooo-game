@@ -34,6 +34,9 @@ export class Trail{
    readonly opened=new Map<string,number>()
    // The slingshot: what it would hit now, how far it is raised and drawn.
    aim?:Mark
+   // The next best foe or bell, for whoever throws two at once. Never a dewdrop:
+   // that one turns, and nobody wants it turned by accident.
+   spare?:Mark
    aimAge=0
    readonly shots:Shot[]=[]
    raise=0
@@ -71,7 +74,6 @@ export class Trail{
             // Three posts in a row make a box that is longer than wide.
             const a=o.angle??0
             for(const d of [-.24,0,.24])floor.add({x:x+Math.cos(a)*d,z:z-Math.sin(a)*d,bottom:y-.18,top:y+lidTop-.02,radius:.29,smallProp:true})
-            if(this.unlocked(o))r.coins+=this.gold(o)
          }
          if(o.kind==='gate'||o.kind==='curtain'||o.kind==='songGate'){
             const a=o.angle??0
@@ -92,7 +94,8 @@ export class Trail{
    get busy(){return !!this.ride||!!this.depths.surf||!!this.terraces.ride||!!this.scene}
    // Something is being shown. The lens is not his at the moment.
    get scene(){return this.depths.scene??this.climb?.scene??this.canopy?.scene??this.terraces?.scene??this.court?.scene}
-   gold(o:{id:string}){return ({nookChest:15,fallChest:25,denChest:25,nicheChest:15,loftChest:25,westChest:25,barrowChest:25,cloudChest:25,roostChest:25,cradleChest:25} as Record<string,number>)[o.id]??0}
+   // No chest up here holds nothing but gems. See `gifts`.
+   gold(_o:{id:string}){return 0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:{id:string}){
@@ -105,9 +108,9 @@ export class Trail{
    // Whoever only falls finds the king as he left him.
    reset(fallen=false){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
-      this.left=true;this.aim=undefined;this.shots.length=0
+      this.left=true;this.aim=this.spare=undefined;this.shots.length=0
       this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
-      this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
+      this.r.gifts.reset();this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -169,7 +172,7 @@ export class Trail{
    // Nearest to where the player looks wins, and only what is in sight.
    private seek(){
       const {hero:h,floor}=this.r
-      let best:Mark|undefined,score=Infinity
+      let best:Mark|undefined,score=Infinity,next:Mark|undefined,second=Infinity
       eye.copy(h.p).y+=1.18
       for(const m of this.marks()){
          line.subVectors(m.at,eye)
@@ -177,12 +180,16 @@ export class Trail{
          if(d>range||d<1.1)continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
-         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0)
-         if(value>=score)continue
+         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)
+         if(value>=(also?second:score))continue
          const hit=floor.rock?.hit(eye,line.multiplyScalar(1/d),d-.5)
          if(hit)continue
-         best=m;score=value
+         if(value<score){
+            if(best&&(best.foe||best.bell)){next=best;second=score}
+            best=m;score=value
+         }else{next=m;second=value}
       }
+      this.spare=this.r.gifts.has('twins')?next:undefined
       if(best?.id!==this.aim?.id)this.aimAge=0
       this.aim=best
    }
@@ -199,6 +206,10 @@ export class Trail{
       this.shots.push({p:from.clone(),from,to,mark:m,age:0,span:Math.max(.08,from.distanceTo(to)/31),spent:-1})
       r.cue('sling',from)
       r.shotsFired++
+      if(!r.gifts.has('twins'))return
+      // The second one goes for something else, or flies along beside it.
+      const s=this.spare,aside=s?s.at.clone():to.clone().add(new V(Math.cos(this.look)*.42,.16,Math.sin(this.look)*.42))
+      this.shots.push({p:from.clone(),from:from.clone(),to:aside,mark:s,age:-.07,span:Math.max(.08,from.distanceTo(aside)/31),spent:-1})
    }
    private strike(s:Shot){
       const r=this.r
@@ -357,8 +368,7 @@ export class Trail{
       this.unlock(o)
       this.prize=o;this.revealAge=0
       r.cue('chestOpen',o.at)
-      const gold=this.gold(o)
-      if(gold){r.coins+=gold;r.speak('Treasure! '+gold+' gems tucked away in the chest.')}
+      r.gifts.open(o)
       if(o.id==='sling'){
          r.speak('A slingshot! [shoot]: it aims by itself. Those silver bells want ringing!',8)
          this.guide=r.book.get('cloudBell').at

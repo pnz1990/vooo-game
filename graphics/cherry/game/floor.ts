@@ -7,7 +7,7 @@ import {aloft,core,cut,drum,hedge,hollow as heart,rails as railings,reachOf,soun
 import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standOf,steady,timekeeper} from '../stage/canopy'
 import {thicket} from '../stage/crown'
 import {lenses,limbs,roofed,sound} from '../stage/hollows'
-import {deckOf,decks,inset,isleAt,rails,terrace,tread,vestibule} from '../stage/isles'
+import {cap,deckOf,decks,inset,isleAt,isles,rails,terrace,tread,vestibule,type Isle} from '../stage/isles'
 import {highLanterns,poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
 import {ball,carpet,carpetHalf,courtPosts,fences as wings,fenceTop,onBall,paling} from '../stage/court'
@@ -17,7 +17,7 @@ import {holds,type Directory} from './places'
 // How high a foot goes by itself.
 const stepUp=.26
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-const noStops:Stop[]=[],near=sample()
+const noStops:Stop[]=[],none:Isle[]=[],near=sample()
 
 // Isles, crossings and floating stones in thin air. The atlas says where a
 // foot finds hold. The rock itself is what a shoulder meets, and the lens
@@ -199,6 +199,9 @@ export class Floor{
       let length=this.rock?.arm(origin,ray,max)??max
       if(this.veil)length=this.veil.arm(origin,ray,length)
       const nave=heart(origin.x,-origin.z,origin.y)
+      // Isles this arm could reach into. Their turf is no body of its own: from
+      // a stone below the rim one would look straight into the soil.
+      const hills=origin.y<162&&!nave?isles.filter(s=>origin.y+Math.min(0,arm.y)<s.y+2&&origin.y+Math.max(0,arm.y)>s.y-3.4&&Math.hypot(origin.x-s.x,origin.z+s.n)<1.4*Math.max(s.w,s.d)+max):none
       let was=nave?reachOf(origin.x,-origin.z,origin.y):0,among=origin.y>77&&thicket(origin.x,-origin.z,origin.y)<.24
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
@@ -209,6 +212,7 @@ export class Floor{
          // unless somebody has cut a way through it. Where Vooo is among the
          // blossom himself, it is better off outside.
          if(y>78){const deep=thicket(x,-z,y)<.24&&free(x,-z,y)>-.16;if(deep&&!among)return Math.max(.48,step-.2);among&&=deep}
+         for(const s of hills){const edge=inset(s,x,-z);if(edge>.05){const top=cap(s,x,-z,edge);if(y<top+.05&&y>top-3.2)return Math.max(.48,step-.24)}}
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue

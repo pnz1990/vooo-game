@@ -98,12 +98,14 @@ export class Discovery {
       const bearing=Math.atan2(g.camera.position.x-h.p.x,g.camera.position.z-h.p.z)
       near.copy(h.p).y+=.963
       let score=-Infinity
-      for(const a of [0,.39,-.39,.84,-.84,1.37,-1.37,2.09,-2.09,Math.PI]){
+      // Where every side is cramped there may still be room above him.
+      search:for(const rise of [.178,1.24,2.05])for(const a of [0,.39,-.39,.84,-.84,1.37,-1.37,2.09,-2.09,Math.PI]){
          const yaw=bearing+a
          ray.set(Math.sin(yaw)*2.811,.178,Math.cos(yaw)*2.811)
+         if(rise>.2)ray.setY(rise).setLength(2.811)
          const space=run.floor.cameraDistance(near,ray)
          const forward=ray.dot(at.subVectors(chest.at,h.p).setY(0).normalize())/2.811
-         let value=Math.min(space,2.811)-.448*Math.abs(a)-1.31*smooth(.503,.992,forward)
+         let value=Math.min(space,2.811)-.448*Math.abs(a)-1.31*smooth(.503,.992,forward)-.36*(rise-.178)
          // A patrolling berry can stand right between the lens and
          // the hands. Frame around it while the game is paused.
          for(const enemy of run.enemies){
@@ -113,11 +115,12 @@ export class Discovery {
             const side=Math.abs(at.x*Math.cos(yaw)-at.z*Math.sin(yaw))
             if(along>0&&along<space+.51&&Math.abs(at.y)<1.48)value-=1.58*smooth(.91,.37,side)
          }
+         if(space<1.7)value-=1.6*(1.7-space)
          if(value<=score)continue
          this.yaw=yaw
          score=value
          this.eye.copy(near).addScaledVector(ray.normalize(),Math.min(2.811,space))
-         if(value>2.79)break
+         if(value>2.79)break search
       }
    }
    close(){

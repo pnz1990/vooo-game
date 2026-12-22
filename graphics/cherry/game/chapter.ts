@@ -10,6 +10,7 @@ import {about,entry} from '../stage/court'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {parasol} from '../actors/parasol'
+import {cherryTwins,cometScarf,dewFlask,heartPetal,magnetBlossom,stormBuckler,treasureBell} from '../render/gifts'
 import {slingshot} from '../actors/sling'
 import {Boughs} from '../render/boughs'
 import {Heaven} from '../render/heaven'
@@ -39,6 +40,7 @@ export class Chapter{
    readonly lens:Chase
    private boughs:Boughs
    private shade:ReturnType<typeof parasol>
+   private magnet:ReturnType<typeof magnetBlossom>
    playing=false
    clock=0
    private remainder=0
@@ -49,7 +51,11 @@ export class Chapter{
       this.garden=new Works(g,run,this.realm)
       const prize=slingshot(g.u),shade=this.shade=parasol(g.u)
       prize.scale.setScalar(1.24);shade.scale.setScalar(.92)
-      this.discovery=new Discovery(g,run,{sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62}})
+      const petal=()=>({node:heartPetal(g.u),wide:.11,level:.75}),magnet=this.magnet=magnetBlossom(g.u)
+      this.discovery=new Discovery(g,run,{sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62},
+         nookChest:{node:treasureBell(g.u),wide:.13,level:.74},fallChest:{node:magnet,wide:.15,level:.77},denChest:{node:dewFlask(g.u),wide:.10,level:.74},
+         nicheChest:petal(),westChest:petal(),cloudChest:petal(),roostChest:petal(),loftChest:{node:cherryTwins(g.u),wide:.15,level:.75},
+         barrowChest:{node:stormBuckler(g.u),wide:.236,level:.66},cradleChest:{node:cometScarf(g.u),wide:.15,level:.74}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
@@ -142,6 +148,7 @@ export class Chapter{
             this.pip.show(run.trail.guide)
             run.trail.guide=undefined;run.trail.aside=0
          }
+         if(run.gifts.call){this.pip.show(run.gifts.call);run.gifts.call=undefined}
          orders.bonk=orders.jump=orders.interact=orders.shoot=false
          this.clock+=tick
          this.pose(tick)
@@ -182,6 +189,7 @@ export class Chapter{
       if(run.jan.story)conversation(camera,this.g.room.hero,this.g.room.spirit,run,this.clock,still())
       if(run.trail.prize){
          if(run.trail.prize.id==='parasol')this.shade.userData.show(run.trail.revealAge)
+         if(run.trail.prize.id==='fallChest')this.magnet.userData.show(run.trail.revealAge)
          this.discovery.render(this.clock)
       }
       this.g.draw(this.clock)

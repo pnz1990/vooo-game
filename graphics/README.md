@@ -48,6 +48,8 @@ Open Pause and select **Camera · Auto** or **Camera · Manual**. Auto comes rou
 
 Each 3D island has three Star Seeds. Find all three, in any order and across any number of visits, for one Heart Container and a full refill. The guardian gives a separate container. Hearts travel in both directions, so all three chapters together can bring Vooo from three hearts to nine. Older saves get credit when opened. Progress, collectibles and the clock stay local to each chapter. Starting an island over also removes the hearts earned on it.
 
+In the Cherry Sky every chest holds something to use: four Heart Petals for one more container, a flask that catches Vooo once, a magnet for gems, a second pebble, a storm in the shield, a bell that finds chests and a scarf made of stars. The pause page lists them.
+
 Choose **Replay · separate save** on the title screen to keep a second journey. Chapter links keep you in that journey. Main and replay hearts never mix. The games share storage when played on the same origin in the same browser profile, as on the live site. Separate development ports have separate storage. After building, run `node tools/hearts.mjs` for a same-origin Chromium test of all three chapters, migration, HUD, fanfare and replay isolation.
 
 Thirty seconds of play advances the sky by an hour. The clock pauses with the game, appears in the pause menu and carries across saves. Wind is 0.2 and highlight glow is 1.0. Auto starts at 1.6× the viewport dimensions and can reduce them when the frame budget is tight. Select High in Pause for a fixed 1.6×, Balanced for 1× or Light for 0.75×. Light uses the sky for reflections. The graphics lab retains its independent controls.

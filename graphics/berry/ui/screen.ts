@@ -1,4 +1,4 @@
-import {glyph as icon,crest} from './emblems'
+import {glyph as icon,crest,quarters} from './emblems'
 import {clockText,hourAt} from '../game/day'
 import {areas} from '../game/route'
 import type {Company} from '../game/company'
@@ -40,6 +40,9 @@ export interface Edition {
    clear:string
    ending:{stamp:string;title:string;quote:string;words:string;saved:string;unsaved:string}
    treasure(run:Tale):number
+   // What he carries, next to the hearts and on the page of the pause.
+   charms?(run:Tale):string
+   bag?(run:Tale):{name:string;does:string}[]
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
    hour(clock:number):number
@@ -89,7 +92,7 @@ function skin(book:Edition){
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
    <div id="newHeart" role="status" hidden>
       <div class="heartBloom" aria-hidden="true">${icon.seed.repeat(3)}${icon.heart}</div>
-      <div><span class="stamp">Three Star Seeds</span><h2>Heart Container</h2>
+      <div><span class="stamp" id="giftOf">Three Star Seeds</span><h2>Heart Container</h2>
       <div id="heartCount"></div></div>
    </div>
    <div id="phrases" hidden>
@@ -119,10 +122,12 @@ export class Display{
   camera:CameraMode='auto'
   private lastHeart=''
   private collected:number
+  private quarters:number
   private giftUntil=-1
   private lastControls=''
   constructor(readonly run:Tale,send:(op:string)=>void,readonly book=berryEdition){
      this.collected=run.journal.restoredSeeds?2:run.seeds
+     this.quarters=run.journal.petals
      this.container.innerHTML=skin(book)
      this.container.onclick=e=>{
         const op=(e.target as Element).closest<HTMLElement>('[data-op]')?.dataset.op
@@ -185,6 +190,7 @@ export class Display{
          <span class="stamp">${book.title} · ${number[run.section]} &nbsp;·&nbsp; ${clockText(book.hour(journal.clock))}</span><h2>${area.name}</h2>
          <p class="goal">${run.objective().hint}</p>
          <div class="seedLine">${icon.seed} ${run.seeds} / 3 Star Seeds <span>·</span> ${run.seeds===3?'Heart Container earned':'Find all three for a heart'}</div>
+         ${this.bag()}
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('map','Map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
@@ -215,6 +221,11 @@ export class Display{
      this.armed()
      if(where==='play')this.lastControls=''
      if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+  }
+  // Everything he has found that is good for something.
+  private bag(){
+     const list=this.book.bag?.(this.run)??[]
+     return list.length?`<ul class="bag">${list.map(o=>`<li><b>${o.name}</b> ${o.does}</li>`).join('')}</ul>`:''
   }
   private armed(){
      const {tool}=this.book,has=!!tool&&this.run.journal.flags.has(tool.flag)
@@ -263,15 +274,25 @@ export class Display{
        this.collected=run.seeds
        if(run.seeds===3){
           this.giftUntil=run.t+3.78
+          put('giftOf','Three Star Seeds')
+          put('heartCount',journal.maxHearts+' hearts · Health restored')
+       }
+    }
+    if(journal.petals!==this.quarters){
+       this.quarters=journal.petals
+       if(journal.petals===4){
+          this.giftUntil=run.t+3.78
+          put('giftOf','Four Heart Petals')
           put('heartCount',journal.maxHearts+' hearts · Health restored')
        }
     }
     const growing=this.giftUntil>run.t
     el('newHeart').hidden=!growing
     const health=String(journal.hearts)+'/'+journal.maxHearts
-    if(health!==this.lastHeart){
-       this.lastHeart=health
-       el('hearts').innerHTML=Array.from({length:journal.maxHearts},(_,i)=>`<span class="${i>=journal.hearts?'empty':''}">${icon.heart}</span>`).join('')
+    const charms=(journal.petals%4?`<i class="charm" title="Heart Petals">${quarters(journal.petals)}</i>`:'')+(this.book.charms?.(run)??'')
+    if(health+charms!==this.lastHeart){
+       this.lastHeart=health+charms
+       el('hearts').innerHTML=Array.from({length:journal.maxHearts},(_,i)=>`<span class="${i>=journal.hearts?'empty':''}">${icon.heart}</span>`).join('')+charms
        el('hearts').setAttribute('aria-label',health+' hearts')
        el('hearts').classList.toggle('many',journal.maxHearts>6)
     }

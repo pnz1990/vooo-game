@@ -84,6 +84,7 @@ function begin(){
    game.start(log.checkpoint==='home')
    if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
    run.chapter=log.checkpoint==='court'?0:3.33
+   if(run.gifts.late())run.speak('The chests we opened had false bottoms! Everything we found is in our bag now.',8)
    switchTo('play')
 }
 // The gate only opens for all ten notes in a row, with or without help.

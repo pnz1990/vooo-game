@@ -254,3 +254,22 @@ one can see the sky. In software (SwiftShader, 640 × 360) a frame takes 606 to 
 more than before. The page is ready to play 0.2 s later than with five sections and keeps 308 MB, 11 MB more. The
 world is built once, so nothing that is asked for often may cost much: `boleAt` skips the roots where there are none,
 and the baked light only measures walls near walls.
+
+## What the chests hold
+
+Every chest in the sky holds something that is good for something from then on (`cherry/game/gifts.ts`, models in
+`cherry/render/gifts.ts`). None of it lets Vooo reach further than before, so no gate depends on it. The prize goes by
+the flag of the chest itself: a save that opened one long ago has it too, and is told so once.
+
+| Chest | Prize | What it does |
+|---|---|---|
+| The nook by the lamp isle | Treasure Bell | Rings near chests nobody has opened; Pip shows the way |
+| Behind the petal fall | Magnet Blossom | Gems and hearts within 4.6 m come flying, never through a wall |
+| The den of the glow-worm | Dew Flask | Catches him once when the last heart goes; any lit lantern refills it |
+| The honey loft | Cherry Twins | A second pebble for the next best foe or bell, never for a dewdrop |
+| The barrow | Storm Buckler | A bonk tosses every foe within 3.7 m |
+| The cradle under the king's chair | Comet Scarf | A golden scarf that draws a tail of stars |
+| Niche, western bough, highest isle, roost | Heart Petals | Four of them are a Heart Container, on every island |
+
+Pip smells a Star Seed within 14.5 m without any of this. `checks/gifts.spec.ts` tries each prize, and
+`checks/reveal.spec.ts` looks at every chest from all sides: the lens that shows the prize must stand in the open.

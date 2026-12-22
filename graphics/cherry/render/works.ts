@@ -6,6 +6,7 @@ import {chest,shield} from '../../berry/render/heritage'
 import {roadside} from '../../berry/render/roadside'
 import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
+import {Boons} from './gifts'
 import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
 import {parasol,underParasol} from '../actors/parasol'
@@ -42,6 +43,7 @@ export class Works{
    readonly props=new Map<Place,T.Group>()
    readonly leaf:T.Group
    private buckler:T.Mesh
+   readonly boons:Boons
    private fork:T.Group
    private shade:T.Group
    private still=new T.Group()
@@ -65,7 +67,7 @@ export class Works{
       const pink=0xffb7bd,cream=0xfff1dc,red=0xc42a44
       this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,pink],spring:[34,.9,2.1,.07,pink,cream],boing:[24,.66,1.7,.056,cream,pink],
          stomp:[17,.48,1.83,.059,red,pink],explode:[12,.5,2.2,.06,cream,pink],pebbleTink:[7,.3,1.1,.035,cream,pink],pebbleHit:[14,.42,1.9,.05,cream,red],
-         bellRing:[44,1.5,2.3,.075,0xe9f2ff,cream],splash:[46,.95,2.6,.085,cream,pink],respawn:[26,.8,1.5,.06,cream,pink],sling:[4,.2,.8,.024,cream,cream]})
+         bellRing:[44,1.5,2.3,.075,0xe9f2ff,cream],splash:[46,.95,2.6,.085,cream,pink],respawn:[26,.8,1.5,.06,cream,pink],sling:[4,.2,.8,.024,cream,cream],shockwave:[38,.6,4.6,.062,0xbfe4ff,cream]})
       this.bombs=new Bombs(u,run.bombs)
       this.clouds=new Clouds(u,run)
       this.flights=new Flights(u)
@@ -80,7 +82,8 @@ export class Works{
       this.shade=parasol(u)
       g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
       shades.register(this.buckler,2);shades.register(this.shade,2)
-      this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root)
+      this.boons=new Boons(u,run,g.room.hero,this.buckler)
+      this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root,this.boons.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.bombs.root,2)
@@ -115,6 +118,7 @@ export class Works{
       this.clouds.render(run,t);this.clouds.root.visible=g.sunny
       this.flights.render(run,g.camera,dt)
       this.marvels.render(t,dt);this.wonders.render(t,dt);this.gales.render(t,dt);this.waltz.render(t,dt);this.revels.render(t,dt)
+      this.boons.render(t,dt,g.camera)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)

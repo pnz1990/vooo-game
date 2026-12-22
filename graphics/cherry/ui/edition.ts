@@ -1,5 +1,7 @@
 import {berryLore,type Lore} from '../../berry/ui/song'
+import {flask} from '../../berry/ui/emblems'
 import type {Edition,Tale} from '../../berry/ui/screen'
+import type {Run} from '../game/run'
 import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
 import {areas} from '../game/route'
@@ -35,8 +37,9 @@ export const cherry:Edition={
       quote:'“It was only a hat. The dance was me.”',
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
-   treasure:run=>run.book.items.filter(o=>o.kind==='gem').length+
-      ['nookChest','fallChest','denChest','nicheChest','loftChest','westChest','barrowChest','cloudChest','roostChest','cradleChest'].reduce((n,id)=>n+run.trail.gold({id,at:run.hero.p,text:''}),0),
+   charms:run=>{const {gifts}=run as unknown as Run;return gifts.has('flask')?`<i class="charm" title="Dew Flask">${flask(gifts.dew)}</i>`:''},
+   bag:run=>(run as unknown as Run).gifts.bag,
+   treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
    stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair','songGate','metPitt','king','home'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
