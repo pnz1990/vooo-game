@@ -118,9 +118,11 @@ describe('The King’s Terraces',()=>{
       // From the front there is only a beak to aim at, and no way onto her back.
       expect(q.prompt(run.book.get('crane'))).toBe('')
       c.sling('eye1',eyes[1].at,()=>q.lids[1]>0)
+      expect(run.trail.status).toContain('Crane')
       expect(flags(run).has('crane')).toBe(false)
       c.wait(wink+.3)
       expect(q.lids).toEqual([0,0])
+      expect(run.trail.status).toBe('')
       // Once more, and this time in a hurry.
       const took=twinEyes(c)
       expect(took).toBeLessThan(wink-.8)

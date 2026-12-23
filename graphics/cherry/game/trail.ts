@@ -24,6 +24,15 @@ export class Trail{
    prize?:Place
    revealAge=0
    readonly ember=0
+   get status(){
+      const {canopy,terraces}=this
+      if(canopy.awake>0)return 'Watcher · '+Math.ceil(canopy.awake)+'s'
+      if(!terraces.awake){
+         const left=Math.max(terraces.lids[0],terraces.lids[1])
+         if(left>0)return 'Crane · '+Math.ceil(left)+'s'
+      }
+      return terraces.caption
+   }
    ride?:Ride
    guide?:V
    // How far beside it the lens should turn, where something is in the way.

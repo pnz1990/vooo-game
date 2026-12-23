@@ -233,12 +233,20 @@ export class Terraces{
       return false
    }
    // The chime plays its three notes, over and over, for whoever listens.
+   private get hearsChime(){
+      const {x,y,z}=this.r.hero.p
+      return !this.scene&&Math.hypot(x-chime.x,-z-chime.n)<=30&&Math.abs(y-chime.y)<=18
+   }
+   get caption(){
+      if(this.row===3||this.rang<0||!this.hearsChime)return ''
+      return '♪ '+['High','Middle','Low'][this.rang]+' · '+this.row+'/3'
+   }
    private ring(){
-      const {r}=this,{p}=r.hero,t=r.t%chime.every,k=[0,2,3].filter(b=>t>=b*beat).length-1
+      const {r}=this,t=r.t%chime.every,k=[0,2,3].filter(b=>t>=b*beat).length-1
       if(t>=6*beat){this.rang=-1;return}
       if(k===this.rang)return
       this.rang=k
-      if(this.scene||Math.hypot(p.x-chime.x,-p.z-chime.n)>30||Math.abs(p.y-chime.y)>18)return
+      if(!this.hearsChime)return
       r.cue('silverNote',spot.set(chime.x,chime.y+2.4,-chime.n),bells[k].tone)
    }
    private blow(dt:number){

@@ -43,6 +43,8 @@ export interface Edition {
    title:string
    areas:Section[]
    location?(run:Tale):Pick<Section,'name'|'blurb'>
+   mapExtra?(run:Tale):string
+   status?(run:Tale):string
    last:string
    rest:string
    again:string
@@ -181,7 +183,7 @@ export class Display{
         scene.innerHTML=`<div id="paper"></div>
           <aside><span class="stamp">${book.title} · ${number[run.section]}</span>
           <h2>${area.name}</h2><p>${area.blurb}</p>
-          <p class="goldtext">${run.objective().hint}</p>${words}
+          <p class="goldtext">${run.objective().hint}</p>${book.mapExtra?.(run)??''}${words}
           <div class="buttons">${button('back','Back to Vooo','gold')}${button('world',icon.world+'World map')}</div></aside>${orb('back','Close map','close')}`
         const seals=book.stamp(run)
         if(!this.map||this.map.dataset.seals!==seals){
@@ -325,9 +327,9 @@ export class Display{
     this.container.classList.toggle('equipped',journal.flags.has('shield'))
     this.container.classList.toggle('music',journal.flags.has('melodica'))
     this.armed()
-    const hot=run.trail.ember>0
-    el('ember').hidden=!hot
-    if(hot)put('ember','Ember  '+Math.ceil(run.trail.ember)+'s')
+    const status=this.book.status?.(run)??(run.trail.ember>0?'Ember  '+Math.ceil(run.trail.ember)+'s':'')
+    el('ember').hidden=!status
+    if(status)put('ember',status)
     const speech=run.sayFor>0
     if(speech)put('say',spoken(run.message,ctrl.device))
     el('pipline').classList.toggle('on',speech)

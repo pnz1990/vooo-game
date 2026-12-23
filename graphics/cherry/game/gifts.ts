@@ -1,3 +1,4 @@
+import {dances} from './encore'
 import {Gifts as Shared,pull,squall} from '../../berry/game/gifts'
 import type {Place} from './places'
 import type {Foe} from './foes'
@@ -36,6 +37,27 @@ export class Gifts extends Shared<Run>{
          busy:()=>r.trail.busy||r.jan.battling||!!r.trail.aim?.foe||!!r.trail.shots.length,
          held:()=>r.trail.busy||!!r.trail.scene||r.jan.battling||!!r.jan.story||r.down>0||!!r.spill
       })
+   }
+   get canDance(){
+      const r=this.r
+      return r.limit===6&&r.journal.completed===5&&r.journal.flags.has('home')&&this.canLeave&&!r.trail.prize&&!r.showEnd
+   }
+   override fly(id:string){
+      if(!id.startsWith('dance-'))return super.fly(id)
+      const dance=dances.find(d=>id==='dance-'+d.lamp)
+      if(!dance||!this.canDance)return false
+      const r=this.r
+      r.journal.checkpoint=dance.lamp
+      r.resume()
+      // A returning dancer looks towards the detour, not the next chapter.
+      const {hero:h}=r
+      const goal=dance.lamp==='pondLight'?r.book.slabs.find(s=>s.id==='puff1')!.home:
+         r.book.get(dance.lamp==='court'?'courtBud':'timekeeper').at
+      h.yaw=Math.PI-Math.atan2(goal.x-h.p.x,h.p.z-goal.z)+(dance.lamp==='eastLight'?.38:0)
+      r.dirty=true
+      r.cue('doubleJump',r.hero.p)
+      r.speak('One, two, three… '+dance.name+'!',2.5)
+      return true
    }
    // Here the chests themselves are at hand.
    override has(gift:string){return this.r.journal.flags.has(holder[gift as keyof typeof holder])}

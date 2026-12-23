@@ -301,3 +301,23 @@ the treasure chart writes closed chests and Star Seeds on the map (50), the leaf
 lantern (80), a second sip lets the Dew Flask catch him twice (90), and four dyes change the scarf (25 each). All of it
 together costs less than the 374 gems that lie about. What was bought is a flag in the journal; the purse is the gems
 found minus the price of the flags, so nothing can be lost or spent twice. The last page still counts the gems found.
+
+### Pitt’s petal rides
+
+After the last dance, stand on solid ground and open the island map (M).
+The three rides revisit the pond, eastern bough and court. A filled star means
+the seed on that route has already been collected. Each ride changes the saved
+lantern without refilling hearts. It requires neither a chart nor a whistle.
+The whistle still serves the full network of lanterns during the story.
+
+At the pond, follow the gold petals out to the bend of the cloud bridge.
+On the eastern bough, beat the drum and glide around the bee ladder to the
+orchard floor. At court, use the wind to reach the top of Pitt’s parasol.
+All three seeds together add one permanent heart, independent of the king’s
+heart and the four Heart Petals.
+
+The Watcher and crane timers follow the simulation ticks. The bell caption
+names the pitch playing now and shows how many bells have answered correctly.
+For route checks run `npx vitest run checks/encore.spec.ts` from graphics.
+For desktop and phone map captures and all three arrival angles run
+`W=900 OUT=test-results/cherry node tools/cherry-review.mjs` with Playwright Chromium.
