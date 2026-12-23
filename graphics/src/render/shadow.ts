@@ -72,7 +72,7 @@ export class Shades{
      if(o instanceof T.Mesh && o.userData.noShade!==true)o.layers.enable(layer)
    })
    this.casters.length=0
-   if(layer===LIVE){this.hasMotion=true;this.u.actorShade.value=1;this.u.actorsMap.value=this.actors.target.depthTexture}
+   if(layer===LIVE){this.hasMotion=true;this.u.actorShade.value=1}
    this.dirty()
  }
  dirty(){
@@ -144,6 +144,9 @@ export class Shades{
    const s=(!moving||reset||this.u.day.value>.01&&(!n||this.sunlit.focus.distanceToSquared(focus)>5))&&
       this.sunlit.update(this.through.normalize(),cached&&this.sunlit.focus.distanceToSquared(focus)<5?this.sunlit.focus:focus,cached,moving?.000036:1e-7)
    const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
+   // WebGL validates every shadow sampler even when its branch is disabled.
+   // Views opened without actors have never drawn into the actor depth target.
+   this.u.actorsMap.value=(a?this.actors:this.near).target.depthTexture
    if(!this.casters.length)this.collect(scene)
    if(w)this.paint(renderer,scene,this.wide,visibility,this.casters)
    if(n)this.paint(renderer,scene,this.near,visibility,this.casters)

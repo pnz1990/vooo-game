@@ -1,7 +1,7 @@
 import {AudioEngine} from '../../src/audio/audio'
 import {Journal as BerryJournal,satchel,type Island} from '../berry/game/journal'
 import {FrameBudget} from '../berry/game/quality'
-import {renderScale} from '../berry/game/day'
+import {renderScale} from '../src/render/style'
 import {el} from '../berry/ui/kit'
 import {account,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
 import {things} from '../shell/bag'

@@ -17,7 +17,7 @@ import {home} from '../world/layout'
 import {valleyClouds} from '../world/mist'
 import {alpine} from '../world/alpine'
 import {makeSky} from './sky'
-import {setLight} from './field'
+import {smooth} from '../math'
 import {fresh} from '../state'
 import {pose,glide,type Shot,viewFor} from '../views'
 
@@ -40,7 +40,6 @@ export class Gallery extends Stage{
  focus=home.clone()
  visibility:Visibility
  view=viewFor('lake')
- time=0
  direct?: (t:number)=>void
  constructor(canvas:HTMLCanvasElement,test=false){
     super(canvas,test,42)
@@ -72,11 +71,8 @@ export class Gallery extends Stage{
    this.lake.last=-100
  }
  draw(t=this.time){
-   this.time=t
+   this.beginFrame(t)
    const {renderer,camera,scene,lake,raw,meter,u,state}=this
-   renderer.info.reset()
-   meter.start()
-   setLight(u,state,t,this.shades.cycling)
    if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
    if(this.direct)this.direct(t)
    else if(this.room.moving)this.room.study.draw(t)
@@ -84,6 +80,7 @@ export class Gallery extends Stage{
       if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
       if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
    }
+   if(!this.room.active)this.lighting.layer('underwater',smooth(-.06,-.48,camera.position.y))
    // Shadows, the reflected view and the colour pass share this pose.
    if(!scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
    meter.begin('shadows')

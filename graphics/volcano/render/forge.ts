@@ -4,7 +4,7 @@ import {V} from '../../src/math'
 import {earth} from '../../src/world/land'
 import {Solids} from '../../src/world/solids'
 import {colourTarget,pass} from '../../src/render/film'
-import {globals,setLight,type Fields} from '../../src/render/field'
+import {globals,type Fields} from '../../src/render/field'
 import {makeSky} from '../../src/render/sky'
 import {Sight} from './sight'
 import {raise} from '../stage/mountain'
@@ -43,7 +43,6 @@ export class Forge extends Stage{
    readonly focus=new V()
    readonly visibility:Sight
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
-   time=0
    direct?:(t:number)=>void
    constructor(canvas:HTMLCanvasElement,test=false){
       super(canvas,test)
@@ -96,11 +95,8 @@ export class Forge extends Stage{
    }
    protected resizePasses(w:number,h:number){this.bent.setSize(w,h)}
    draw(t=this.time){
-      this.time=t
-      const {renderer,camera,scene,raw,bent,meter,u,state}=this
-      renderer.info.reset()
-      meter.start()
-      setLight(u,state,t,this.shades.cycling)
+      this.beginFrame(t)
+      const {renderer,camera,scene,raw,meter}=this
       this.direct?.(t)
       this.embers.drift(camera.position,t)
       meter.begin('shadows')
@@ -111,15 +107,6 @@ export class Forge extends Stage{
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
       meter.end()
-      meter.begin('film')
-      const q=this.resolve.material.uniforms
-      q.scene.value=raw.texture;q.zMap.value=raw.depthTexture
-      q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-      q.eye.value.copy(camera.position)
-      renderer.setRenderTarget(bent)
-      renderer.render(this.resolve,camera)
-      this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-      this.film.draw(renderer,camera,bent.texture,raw.depthTexture!)
-      meter.end()
+      this.resolveFrame(this.resolve,this.bent)
    }
 }

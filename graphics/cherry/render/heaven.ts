@@ -1,3 +1,4 @@
+import {skyArc} from '../game/sky'
 import {Stage} from '../../src/render/stage'
 import * as T from 'three'
 import {V} from '../../src/math'
@@ -10,7 +11,7 @@ import {indoors,murky,type Glow} from './glow'
 import {inTrunk} from './heartglow'
 import {inBlossom} from '../stage/crown'
 import {Mere} from './mere'
-import {blossomise,petalUniforms,roofs,setDay,type Lamp} from './petal'
+import {blossomise,petalUniforms,roofs,type Lamp} from './petal'
 
 // The other chapters bend or mirror the picture before it goes to the film.
 // Here the same step lays the morning's long shafts over the distance.
@@ -40,14 +41,13 @@ export class Heaven extends Stage{
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
    private dome:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
    readonly mere:Mere
-   time=0
    direct?:(t:number)=>void
    // Is anything in sight that the sun shines on?
    sunny=true
    // A map nobody has drawn yet is no map: once is a must.
    private mapped=false
    constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],glows:readonly Glow[],hearts:readonly Glow[],test=false){
-      super(canvas,test)
+      super(canvas,test,49,{sky:skyArc})
       this.petal=petalUniforms(lamps,glows,hearts)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},within:this.petal.within})
       this.scene.add(this.dome=firmament(this.u) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>)
@@ -129,16 +129,13 @@ export class Heaven extends Stage{
    }
    protected resizePasses(w:number,h:number){this.lit.setSize(w,h);this.mere.resize(w,h)}
    draw(t=this.time){
-      this.time=t
-      const {renderer,camera,scene,raw,lit,meter,u,state}=this
-      renderer.info.reset()
-      meter.start()
-      setDay(u,state,t,this.shades.cycling)
+      this.beginFrame(t)
+      const {renderer,camera,scene,raw,meter,state}=this
       this.direct?.(t)
       const {within,woken,cored,bowered}=this.petal
       within.value=indoors(camera.position);cored.value=inTrunk(camera.position);bowered.value=inBlossom(camera.position)
       // Eyes open wide at night, but not in a hall that is as bright as day.
-      u.exposure.value-=.44*(1-u.day.value)*within.value*woken.value
+      this.lighting.layer('underground',within.value*woken.value)
       murky(this.petal,camera.position,state.haze)
       this.dome.visible=this.sunny
       if(this.sunny||!this.mapped){
@@ -153,15 +150,6 @@ export class Heaven extends Stage{
       renderer.render(scene,camera)
       this.mere.draw(renderer,camera,raw)
       meter.end()
-      meter.begin('film')
-      const q=this.resolve.material.uniforms
-      q.scene.value=raw.texture;q.zMap.value=raw.depthTexture
-      q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-      q.eye.value.copy(camera.position)
-      renderer.setRenderTarget(lit)
-      renderer.render(this.resolve,camera)
-      this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-      this.film.draw(renderer,camera,lit.texture,raw.depthTexture!)
-      meter.end()
+      this.resolveFrame(this.resolve,this.lit)
    }
 }

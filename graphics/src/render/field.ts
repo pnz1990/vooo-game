@@ -1,8 +1,8 @@
 import {gouache} from '../art/gouache'
 import * as T from 'three'
-import {noise,hash,clamp,V,smooth,TAU,mix} from '../math'
+import {noise,hash,clamp,V} from '../math'
 import {star} from '../world/layout'
-import {defaults,type LightStudy} from '../state'
+import {defaults} from '../state'
 
 export function texture(data:Uint8Array, w:number,h=w,repeat=true) {
  const t=new T.DataTexture(data,w,h,T.RGBAFormat,T.UnsignedByteType)
@@ -44,32 +44,7 @@ export function lights():Fields{
  for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
  return f
 }
-export function setLight(f:Fields,state:LightStudy,time:number,cycling=false){
- f.t.value=time
- for(const k in state)f[k].value=state[k as keyof LightStudy]
- const angle=(18-state.hour)*TAU/24
- const s=f.sun.value as V
- const azimuth=Math.atan2(star.x,-star.z)+(state.hour-defaults.hour)*(cycling?TAU/24:.205)
- const elevation=.5903*Math.sin(angle)
- const level=Math.sqrt(1-elevation*elevation)
- s.set(level*Math.sin(azimuth),elevation,-level*Math.cos(azimuth))
- const d=f.day.value=smooth(-.20,.035,elevation)
- f.gold.value=(1-smooth(.06,.38,elevation))*smooth(-.18,-.01,elevation)
- const l=f.keyLight.value as V
- l.copy(s)
- if(cycling){
-    // Rotate the key from sun to moon through twilight. Both the orbit
-    // and the light direction agree on either side of midnight.
-    const sky=1-d
-    const a=azimuth+Math.PI*sky
-    l.set(Math.sin(a)*level,elevation,-Math.cos(a)*level)
-    f.exposure.value=state.exposure+.65*sky
-    f.shadow.value=state.shadow*(1-2.1*sky*d)
- }else if(elevation<-.1)l.multiplyScalar(-1)
- l.x-=.529*f.gold.value
- l.y=mix(.33,Math.max(.537,elevation),d)
- l.normalize()
-}
+export {setLight} from './lighting'
 
 export const globals=/*glsl*/`
 uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;

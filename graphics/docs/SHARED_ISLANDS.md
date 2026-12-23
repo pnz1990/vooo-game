@@ -71,3 +71,36 @@ before and after editing using `W=640 OUT=test-results/reference node tools/chap
 and `W=640 BASE=test-results/reference OUT=test-results/candidate node tools/chapter-trace.mjs`.
 For a quick camera-only comparison set TRACE_ONLY=1. Each frame checks position, rotation,
 field of view, direction of travel and time. PNGs are for visual review.
+
+## Time and light
+
+The shared clock in `src/day.ts` uses active play seconds, with 30 seconds per hour.
+Use `clockFrom(skyArc.hour)` for a custom opening time. A SolarArc specifies the initial
+azimuth, direction of travel, height, twilight, gold light, night exposure and key.
+Use the coastal rim light by default. The tree canopy uses a side light and the factory
+keeps its key at the windows. See the small profiles in `cherry/game/sky.ts` and
+`banana/game/sky.ts`.
+
+Pass a LightingProfile as the fourth Stage constructor argument. Call beginFrame(t)
+once before directing the camera. This resets the frame counters and sets all outdoor
+lighting uniforms. After camera placement call lighting.layer(zone, amount) once per
+active zone, before shadows or reflection. The amount is a blend from 0 to 1. For
+an adapting zone keep passing zero when outside to ease out. A cut at the same or
+earlier time settles immediately. Only override the fields you need.
+
+| Zone | Default | Example |
+| --- | --- | --- |
+| indoor | Adapt to a slightly higher exposure | The factory doors in Foundry |
+| underground | Reduce the night lift for an already lit space | The awakened tree in Heaven |
+| underwater | Lift indirect light, soften shadows and reduce air haze | Gallery’s dive view |
+
+Reuse bakeLamps in `src/render/lamps.ts` for static local lighting. Give it grid cell
+counts, spacing in metres and the same lamp list used to place the geometry. Set
+inside to prevent light passing through walls. Optionally supply windows and an
+occupancy test for blocked skylight. Decode RGB squared times range, with sky visibility
+in alpha. Cherry and Banana use that same bake at different scales. Stage.resolveFrame
+performs depth reconstruction setup, the chapter’s atmospheric pass, Pip and the film.
+
+Run `npx vitest run checks/lighting.spec.ts` to exercise the full day, zones and
+occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
+without actor shadows and switching between lab and world lighting.
