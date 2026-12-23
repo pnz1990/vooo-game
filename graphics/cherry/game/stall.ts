@@ -1,7 +1,5 @@
-import {V} from '../../src/math'
-import type {Place} from './places'
 import type {Run} from './run'
-import {comet,eat,piesIn,scarfIn,sky,spentIn,wareKey as key,wares,wear,type Ware} from '../../berry/game/wares'
+import {comet,eat,piesIn,sky,spentIn,wareKey as key,wares,wear,type Ware} from '../../berry/game/wares'
 
 // Moss is a snail with a shop for a shell. Never in a hurry, and still there
 // before everybody else. What gems are for is settled here.
@@ -17,7 +15,7 @@ export class Stall{
    get spent(){return spentIn(this.flags)}
    // Gems are gems, wherever they were found.
    get purse(){return Math.max(0,this.r.coins+this.r.journal.abroad-this.spent)}
-   get scarf():Ware{return scarfIn(this.flags,this.owns('comet'))}
+   get scarf():Ware{return this.r.gifts.scarf}
    get shelf(){return [...wares,...(this.owns('comet')?[comet]:[]),...(wares.some(o=>o.tint&&this.owns(o.id))||this.owns('comet')?[sky]:[])]}
    // What the button beside it says.
    state(o:Ware):Deal|'buy'{
@@ -53,24 +51,5 @@ export class Stall{
       this.says=first?'Good day! I am Moss. I have been waiting here for you, and I left only yesterday.'
          :this.purse<12?'Just looking? Looking is free, and so is the shade.':'Back again! And with full pockets, I hear.'
       return first
-   }
-   // -------------------------------------------------- lanterns and marks
-   get lit():Place[]{const {journal:j,trail,limit,book}=this.r;return book.places.filter(o=>o.kind==='lantern'&&o.area<limit&&(j.completed>o.area||!!o.stop&&trail.unlocked(o)))}
-   get grounded(){const {hero:h,trail,jan,down,spill}=this.r;return this.owns('whistle')&&h.grounded&&!trail.busy&&!trail.scene&&!jan.battling&&!jan.story&&!(down>0)&&!spill}
-   fly(id:string){
-      const o=this.lit.find(p=>p.id===id),{r}=this
-      if(!o||!this.grounded)return false
-      r.journal.checkpoint=o.id
-      r.reset();r.dirty=true
-      r.cue('doubleJump',r.hero.p)
-      r.speak('Whee! The leaf set us down by the lantern.',2.6)
-      return true
-   }
-   // What is still out there: closed chests and Star Seeds.
-   get marks():{at:V;star:boolean}[]{
-      if(!this.owns('chart'))return []
-      const {book,journal:j,limit}=this.r
-      return [...book.places.filter(o=>o.kind==='chest'&&o.area<limit&&!j.flags.has(o.id)).map(o=>({at:o.at,star:false})),
-         ...book.items.filter(o=>o.kind==='star'&&o.area<limit&&!j.inventory.has(o.id)).map(o=>({at:o.at,star:true}))]
    }
 }

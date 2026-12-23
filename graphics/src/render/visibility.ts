@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Facets} from './facets'
 import type {Cover} from './horizon'
+import {Sight} from './culling'
 
 // Keep immutable placement information and fill a compact visible prefix per
 // pass. The low-detail shoots are only used where individual leaves are tiny.
@@ -8,7 +9,10 @@ class Stand {
   source:Float32Array
   tint?:Float32Array
   count:number
-  bounds:T.Sphere[]=[]
+  // Around every one of them: the middle and the radius, four numbers each.
+  balls:Float64Array
+  // The plane that hid it last time, for the picture and for the mirror.
+  private hints:[Uint8Array,Uint8Array]
   range:number
   private footprint=new T.Box3()
   low?:T.InstancedMesh
@@ -24,10 +28,11 @@ class Stand {
      const g=this.detail=mesh.geometry
      if(!g.boundingSphere)g.computeBoundingSphere()
      const transform=new T.Matrix4()
+     this.balls=new Float64Array(4*mesh.count);this.hints=[new Uint8Array(mesh.count),new Uint8Array(mesh.count)]
      for(let i=0;i<mesh.count;i++){
         mesh.getMatrixAt(i,transform)
         const ball=g.boundingSphere!.clone().applyMatrix4(transform).applyMatrix4(mesh.matrixWorld)
-        this.bounds.push(ball)
+        this.balls.set([ball.center.x,ball.center.y,ball.center.z,ball.radius],4*i)
         this.footprint.union(ball.getBoundingBox(new T.Box3()))
      }
      mesh.frustumCulled=false
@@ -51,8 +56,8 @@ class Stand {
        mesh.parent!.add(low)
      }
   }
-  select(frustum:T.Frustum,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover){
-     const {mesh,low,tint,source,bounds,count}=this
+  select(frustum:T.Frustum,sight:Sight,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover){
+     const {mesh,low,tint,source,balls,count}=this
      if(!mesh.parent?.visible)return
      // A far sun texel spans ten centimetres. The same reduced silhouette
      // is ample there. Keep the near cascades at their authored density.
@@ -62,12 +67,13 @@ class Stand {
      const range=threshold?this.range*(clip?.736:1):Infinity
      if(this.footprint.distanceToPoint(eye)>range||!frustum.intersectsBox(this.footprint))return
      const far=range*range,lod=threshold&&this.cutoff?this.cutoff*this.cutoff:threshold
+     const hint=this.hints[clip?1:0],{x:ex,y:ey,z:ez}=eye
      for(let i=0;i<count;i++){
-       const b=bounds[i]
-       const d2=b.center.distanceToSquared(eye)
-       if(d2>=far||(clip&&b.center.y*clip< -b.radius)||!frustum.intersectsSphere(b))continue
-       if(horizon?.hidden(b.center.x,b.center.z,b.center.y+b.radius*1.19+.274,b.radius*1.19+.274))continue
-       const proxy=low&&b.radius*b.radius<lod*d2
+       const b=4*i,x=balls[b],y=balls[b+1],z=balls[b+2],radius=balls[b+3]
+       const dx=x-ex,dy=y-ey,dz=z-ez,d2=dx*dx+dy*dy+dz*dz
+       if(d2>=far||(clip&&y*clip< -radius)||!sight.ball(balls,i,hint))continue
+       if(horizon?.hidden(x,z,y+radius*1.19+.274,radius*1.19+.274))continue
+       const proxy=low&&radius*radius<lod*d2
        const batch=proxy?low:mesh
        const at=batch.count++
        const matrix=batch.instanceMatrix.array
@@ -108,6 +114,9 @@ export class Visibility {
   private sections:Facets[]=[]
   private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;range:number;from:number}[]=[]
   frustum=new T.Frustum()
+  private sight=new Sight()
+  private rim=new Sight()
+  private wider=new T.Frustum()
   transform=new T.Matrix4()
   constructor(grove:T.Group,readonly tiles:T.Group,...more:T.Group[]){
     this.register(grove,...more)
@@ -145,11 +154,19 @@ export class Visibility {
   select(camera:T.Camera,clip=0){
     camera.updateMatrixWorld()
     this.frustum.setFromProjectionMatrix(this.transform.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const sight=this.sight.look(this.frustum)
     const threshold=camera instanceof T.OrthographicCamera?0:clip?.0022:.000145
+    // The same view, three degrees wider all round.
+    let wide:Sight|undefined
+    if(threshold){
+       const e=this.transform.copy(camera.projectionMatrix).elements
+       for(let k=0;k<16;k+=4){e[k]*=.9;e[k+1]*=.9}
+       wide=this.rim.look(this.wider.setFromProjectionMatrix(this.transform.multiply(camera.matrixWorldInverse)))
+    }
     for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.restore()
     const horizon=threshold&&!clip?this.horizon:undefined
     horizon?.begin(camera.position)
-    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,camera.position,threshold,clip,camera instanceof T.OrthographicCamera&&camera.right>36,horizon)
+    for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,sight,camera.position,threshold,clip,camera instanceof T.OrthographicCamera&&camera.right>36,horizon)
     for(const p of this.patches){
        const away=threshold?p.near.distanceToPoint(camera.position):p.from
        p.mesh.visible=!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293)
@@ -161,7 +178,7 @@ export class Visibility {
        }
     }
     if(threshold||camera instanceof T.OrthographicCamera&&camera.right<36){
-       for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.select(this.frustum,!!threshold&&!clip,clip,horizon)
+       for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.select(this.frustum,sight,wide,!!threshold&&!clip,clip,horizon)
     }
   }
 }

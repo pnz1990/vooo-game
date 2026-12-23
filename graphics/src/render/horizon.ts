@@ -19,6 +19,8 @@ for(let i=0;i<sectors;i++){
 export interface Cover{
    begin(eye:Vector3):void
    box(b:Box3,pad?:number):boolean
+   // The same for a row of boxes: the lowest corner, then the highest.
+   cell?(boxes:Float64Array,i:number,pad?:number):boolean
    hidden(x:number,z:number,top:number,radius:number):boolean
 }
 export class Horizon implements Cover{
@@ -134,6 +136,12 @@ export class Horizon implements Cover{
       const x=(min.x+max.x)*.5,z=(min.z+max.z)*.5
       const w=max.x-x+pad,d=max.z-z+pad
       return this.hidden(x,z,max.y+pad,Math.sqrt(w*w+d*d))
+   }
+   cell(boxes:Float64Array,i:number,pad=0){
+      if(!this.active)return false
+      const a=6*i,x=(boxes[a]+boxes[a+3])*.5,z=(boxes[a+2]+boxes[a+5])*.5
+      const w=boxes[a+3]-x+pad,d=boxes[a+5]-z+pad
+      return this.hidden(x,z,boxes[a+4]+pad,Math.sqrt(w*w+d*d))
    }
    hidden(x:number,z:number,top:number,radius:number){
       if(!this.active)return false

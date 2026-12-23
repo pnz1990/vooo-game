@@ -1,4 +1,4 @@
-import {glyph as icon,crest,quarters} from './emblems'
+import {glyph as icon,crest,flask,quarters} from './emblems'
 import {clockText,hourAt} from '../game/day'
 import {areas} from '../game/route'
 import type {Company} from '../game/company'
@@ -7,6 +7,11 @@ import type {Controller} from './controller'
 import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
 import {button,el} from './kit'
+import {legend} from './legend'
+import {spentIn} from '../game/wares'
+import type {Gifts} from '../game/gifts'
+import {things} from '../../shell/bag'
+import type {V} from '../../src/math'
 import './screen.css'
 
 import type {CameraMode} from '../actors/chase'
@@ -25,6 +30,7 @@ export interface Tale extends Company {
    section:number;coins:number;seeds:number;message:string;sayFor:number;chapter:number;showEnd:boolean
    down:number;near?:{id:string;at:Company['hero']['p'];text:string}
    jan:{battling:boolean;hp:number}
+   readonly gifts:Pick<Gifts,'dew'|'marks'|'lit'|'grounded'|'owns'|'fly'>
    readonly trail:Company['trail']&{prompt(o?:unknown):string}
    objective():{at:Company['hero']['p'];hint:string}
 }
@@ -40,14 +46,11 @@ export interface Edition {
    clear:string
    ending:{stamp:string;title:string;quote:string;words:string;saved:string;unsaved:string}
    treasure(run:Tale):number
-   // What he carries, next to the hearts and on the page of the pause.
-   charms?(run:Tale):string
+   // What he found here that is no use anywhere else.
    bag?(run:Tale):{name:string;does:string}[]
-   // What is left to spend, where there is somebody who takes gems.
-   purse?(run:Tale):number
-   // A page only this chapter has, and what else is written on its map.
+   // A page only this chapter has, and what its lanterns are called.
    page?(where:Screen,run:Tale):string|undefined
-   legend?(run:Tale):{pins:string;words:string}
+   lamps?:Record<string,string>
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
    hour(clock:number):number
@@ -56,8 +59,10 @@ export interface Edition {
    mapX(east:number):number
    mapY(north:number):number
    // A place the chart shows in a window of its own.
-   pin?(run:Tale):[x:number,y:number]|undefined
+   pin?(run:Tale,at:V):[x:number,y:number]|undefined
 }
+// Gems are gems, wherever they were found.
+export const purse=({coins,journal}:Tale)=>Math.max(0,coins+journal.abroad-spentIn(journal.flags))
 const sealsOf=({journal}:Tale)=>journal.completed<5?0:1+Number(journal.flags.has('sun'))*2+Number(journal.flags.has('moon'))*4
 export const berryEdition:Edition={
    title:'Berry Island',areas,last:'keeper',rest:'Jan’s little sprouts',again:'Back to Jan',
@@ -72,7 +77,8 @@ export const berryEdition:Edition={
    stamp:run=>String(sealsOf(run)),
    chart:(canvas,run)=>drawChart(canvas,sealsOf(run)),
    hour:hourAt,
-   mapX,mapY
+   mapX,mapY,
+   lamps:{light1:'Hollow Hill',light2:'Strawberry Fields',light3:'The Old Canopy',light4:'The waterfall',light5:'The highlands',light6:'The Royal Garden',light7:'Jan’s gate'}
 }
 const number=['I','II','III','IV','V','VI','VII']
 function skin(book:Edition){
@@ -168,11 +174,12 @@ export class Display{
      scene.innerHTML=this.book.page?.(where,run)??''
      if(where==='title')this.title()
      if(where==='map'){
-        const legend=book.legend?.(run)
+        const spot=(at:V)=>book.pin?.(run,at)??[book.mapX(at.x),book.mapY(-at.z)] as [number,number]
+        const {pins,words}=legend(run.gifts,spot,book.lamps)
         scene.innerHTML=`<div id="paper"></div>
           <aside><span class="stamp">${book.title} · ${number[run.section]}</span>
           <h2>${area.name}</h2><p>${area.blurb}</p>
-          <p class="goldtext">${run.objective().hint}</p>${legend?.words??''}
+          <p class="goldtext">${run.objective().hint}</p>${words}
           <div class="buttons">${button('back','Back to Vooo','gold')}${button('world',icon.world+'World map')}</div></aside>${orb('back','Close map','close')}`
         const seals=book.stamp(run)
         if(!this.map||this.map.dataset.seals!==seals){
@@ -180,12 +187,10 @@ export class Display{
            this.map.dataset.seals=seals
            book.chart(this.map,run)
         }
-        const {x,z}=run.hero.p
-        const pin=document.createElement('span')
-        const [left,top]=book.pin?.(run)??[book.mapX(x),book.mapY(-z)]
+        const pin=document.createElement('span'),[left,top]=spot(run.hero.p)
         pin.id='pin';pin.style.left=left/9.3+'%';pin.style.top=top/9.3+'%'
         el('paper').append(this.map,pin)
-        if(legend)el('paper').insertAdjacentHTML('beforeend',legend.pins)
+        el('paper').insertAdjacentHTML('beforeend',pins)
      }
      if(where==='pause'){
         scene.innerHTML=`<section class="page">
@@ -226,7 +231,7 @@ export class Display{
   }
   // Everything he has found that is good for something.
   private bag(){
-     const list=this.book.bag?.(this.run)??[]
+     const list=[...things(this.run.journal.flags),...(this.book.bag?.(this.run)??[])]
      return list.length?`<ul class="bag">${list.map(o=>`<li><b>${o.name}</b> ${o.does}</li>`).join('')}</ul>`:''
   }
   private armed(){
@@ -291,14 +296,14 @@ export class Display{
     const growing=this.giftUntil>run.t
     el('newHeart').hidden=!growing
     const health=String(journal.hearts)+'/'+journal.maxHearts
-    const charms=(journal.petals%4?`<i class="charm" title="Heart Petals">${quarters(journal.petals)}</i>`:'')+(this.book.charms?.(run)??'')
+    const charms=(journal.petals%4?`<i class="charm" title="Heart Petals">${quarters(journal.petals)}</i>`:'')+(journal.has('flask')||journal.flags.has('denChest')?`<i class="charm" title="Dew Flask">${flask(run.gifts.dew)}${run.gifts.dew>1?'<b>2</b>':''}</i>`:'')
     if(health+charms!==this.lastHeart){
        this.lastHeart=health+charms
        el('hearts').innerHTML=Array.from({length:journal.maxHearts},(_,i)=>`<span class="${i>=journal.hearts?'empty':''}">${icon.heart}</span>`).join('')+charms
        el('hearts').setAttribute('aria-label',health+' hearts')
        el('hearts').classList.toggle('many',journal.maxHearts>6)
     }
-    put('count',String(this.book.purse?.(run)??run.coins))
+    put('count',String(purse(run)))
     put('total',String(run.seeds))
     el('stars').hidden=!run.seeds
     const {jan}=run

@@ -23,7 +23,8 @@ export const volcano:Edition={
    stamp:run=>['sunBell','duskBell','lowDrum'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
-   mapX,mapY
+   mapX,mapY,
+   lamps:{isletLight:'The islet',footLight:'Cinder Slopes',light1:'The mountain’s door',organLight:'The brass keys',light2:'The far shore',light3:'The shoulder',light4:'The old mine',light5:'The rim'}
 }
 export const lore:Lore={...berryLore,level:2,island:'Strawblaze Volcano',gate:'The Crater · Song gate',
    opened:'The gate is open! Put away the melodica to meet the Triplets.',first:'You did it! The mountain knocked back.',

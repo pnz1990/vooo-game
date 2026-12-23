@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { V,rng,TAU,smooth } from '../../src/math'
+import { V,clamp,rng,TAU,smooth } from '../../src/math'
 import { Draft } from '../../src/art/mesh'
 import { loft } from '../../src/art/loft'
 import { meadowMaterial,tuft,starflower } from '../../src/art/meadow'
@@ -26,6 +26,7 @@ import { hollowHill } from '../stage/hollow'
 import { Verge } from '../stage/verge'
 import { southernCrags } from '../stage/crags'
 import { Treasure } from './treasure'
+import {Boons} from './boons'
 import {dapple} from './dapple'
 import { Fire } from './fire'
 import { Sparks } from './sparks'
@@ -105,6 +106,8 @@ function shelf(u:Fields,s:Shelf,verge:Verge){
 export class Garden {
  root=new T.Group()
  treasure:Treasure
+ private boons:Boons
+ private was=0
  sparks:Sparks
  splash:Splash
  fire:Fire
@@ -157,6 +160,7 @@ export class Garden {
    this.buckler=shield(u)
    g.room.hero.node.add(this.buckler)
    g.shades.register(this.buckler,2)
+   this.boons=new Boons(u,run,g.room.hero,this.buckler)
    g.scene.add(this.pods.root);g.shades.register(this.pods.root,2)
    for(const item of run.book.shelves){
       const stone=shelf(u,item,meadows)
@@ -173,7 +177,7 @@ export class Garden {
       this.props.set(o,prop)
    }
    this.wind=flowerWind(u,run,this.root)
-   g.scene.add(this.root,this.treasure.root,this.creatures.root)
+   g.scene.add(this.root,this.treasure.root,this.creatures.root,this.boons.root)
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
    this.splash=new Splash(u)
@@ -216,6 +220,7 @@ export class Garden {
    const run=this.run,h=run.hero
    this.buckler.visible=run.journal.flags.has('shield')&&!run.trail.prize
    if(this.buckler.visible)wearShield(this.buckler,this.g.room.hero.rig,h)
+   this.boons.render(t,clamp(t-this.was,0,.1),this.g.camera);this.was=t
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79
       if(!prop.visible)continue

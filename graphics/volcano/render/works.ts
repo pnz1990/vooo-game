@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,smooth} from '../../src/math'
+import {V,smooth,clamp} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
@@ -9,6 +9,7 @@ import {chest,shield} from '../../berry/render/heritage'
 import {roadside} from '../../berry/render/roadside'
 import {echoTablet} from '../../berry/render/echoStone'
 import {Treasure} from '../../berry/render/treasure'
+import {Boons} from '../../berry/render/boons'
 import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
 import {Blazes,Triplets} from '../actors/flame'
@@ -51,6 +52,8 @@ function rope(u:Fields,wide:number){
 export class Works{
    readonly root=new T.Group()
    readonly treasure:Treasure
+   private boons:Boons
+   private was=0
    readonly sparks:Sparks
    readonly splash:Molten
    readonly blazes:Blazes
@@ -137,9 +140,10 @@ export class Works{
       this.fence=fence(u)
       this.buckler=shield(u)
       g.room.hero.node.add(this.buckler)
+      this.boons=new Boons(u,run,g.room.hero,this.buckler)
       g.shades.register(this.buckler,2)
       this.root.add(this.still)
-      g.scene.add(this.root,this.treasure.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root,this.fence.mesh)
+      g.scene.add(this.root,this.treasure.root,this.boons.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root,this.fence.mesh)
       g.shades.register(this.still,STILL)
       g.shades.register(this.blazes.root,2)
       g.shades.register(this.trio.root,2)
@@ -178,6 +182,7 @@ export class Works{
       heat.value=j.flags.has('home')?Math.exp(-(phase%1)*3.2)*(phase<1||phase>=1&&phase<2||phase>=3?1:.25):Math.max(0,1-(run.t-run.jan.phraseAt))
       this.buckler.visible=!run.trail.prize
       if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
+      this.boons.render(t,clamp(t-this.was,0,.1),g.camera);this.was=t
       run.trail.stones.forEach((s,i)=>{
          const m=this.stones[i]
          m.position.copy(s.p)

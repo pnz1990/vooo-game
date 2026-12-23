@@ -1,0 +1,165 @@
+import {V} from '../../src/math'
+import type {Journal} from './journal'
+import type {Player} from './player'
+import type {Sfx} from '../../../src/audio/audio'
+import {comet,scarfIn,wareKey,type Ware} from './wares'
+
+interface Spot{id:string;kind:string;at:V;area:number}
+// The gifts out of the chests of the Cherry Sky, and what Moss sells, do what
+// they do on every island. This is what they need to know about the island
+// they are used on.
+export interface Ground{
+   readonly hero:Player
+   readonly journal:Journal
+   readonly book:{items:Spot[];places:Spot[]}
+   readonly floor:{rock?:{hit(at:V,way:V,far:number):{distance:number}|null|undefined}}
+   readonly enemies:readonly {p:V}[]
+   t:number
+   dirty:boolean
+   sayFor:number
+   cue(kind:Sfx,at:V,tone?:number):void
+   speak(text:string,time?:number):void
+   reset():void
+}
+// What each island adds.
+export interface Customs{
+   // How far the road is open, and which lanterns burn along it.
+   open(area:number):boolean
+   lit(o:never):boolean
+   // Chests the story itself leads to. The bell need not ring for those.
+   told?(o:Spot):boolean
+   // What the storm does to one of those who live here. False if it is out of
+   // reach or does not mind.
+   blow(foe:never,from:V):boolean
+   // A scene, in which nothing of all this happens. Then a time when Pip had
+   // better keep quiet, and one when no leaf can come for him.
+   scene?():boolean
+   busy():boolean
+   held():boolean
+}
+export const pull=4.6,squall=3.7
+const chest=new V(),line=new V()
+interface Called{item:Spot;home:V;speed:number}
+export class Gifts<R extends Ground=Ground>{
+   // Where the storm broke last, and how long ago.
+   readonly burst={at:new V(),age:9}
+   // Pip has noticed something. Whoever draws him picks this up.
+   call?:V
+   private called=new Map<string,Called>()
+   private rung=new Map<string,number>()
+   private peal=0
+   private since=0
+   private struck=false
+   constructor(readonly r:R,private readonly customs:Customs){}
+   has(gift:string){return this.r.journal.has(gift)}
+   owns(ware:string){return this.r.journal.flags.has(wareKey(ware))}
+   get scarf():Ware{return scarfIn(this.r.journal.flags,this.has(comet.id))}
+   // Is there still dew in the flask?
+   get dew(){
+      const {flags}=this.r.journal
+      return this.has('flask')?Number(!flags.has('sipped'))+Number(this.owns('sip')&&!flags.has('sipped:2')):0
+   }
+   // The last heart is gone. True if the flask has caught him.
+   sip(){
+      const {r}=this,{journal:j}=r,left=this.dew-1
+      if(!this.dew)return false
+      j.flags.add(j.flags.has('sipped')?'sipped:2':'sipped');j.hearts=Math.min(3,j.maxHearts)
+      r.dirty=true
+      r.cue('heartContainer',r.hero.p)
+      r.speak(left?'The Dew Flask! Up we get. There is one more sip in it.':'The Dew Flask! Up we get. The next lantern will fill it again.',4.6)
+      return true
+   }
+   refill(o:Spot){
+      const {r}=this,{flags}=r.journal
+      if(!flags.has('sipped')&&!flags.has('sipped:2')||!this.customs.lit(o as never))return
+      flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
+      r.cue('splash',o.at)
+      if(r.sayFor<1)r.speak('The lantern fills the Dew Flask to the brim.',2.8)
+   }
+   reset(){
+      for(const {item,home} of this.called.values())item.at.copy(home)
+      this.called.clear();this.struck=false;this.peal=0;this.burst.age=9
+   }
+   private attract(dt:number){
+      const {r,customs}=this,{journal:j,hero:h}=r
+      if(!this.has('magnet'))return
+      chest.copy(h.p).y+=.8
+      const full=j.hearts>=j.maxHearts
+      for(const item of r.book.items){
+         const {at,id,kind}=item
+         if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||!customs.open(item.area)||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
+         const d=line.subVectors(at,chest).length()
+         // Not through a wall. That would give away what is behind it.
+         if(d>pull||r.floor.rock?.hit(chest,line.multiplyScalar(1/Math.max(.01,d)),Math.max(0,d-.4)))continue
+         this.called.set(id,{item,home:at.clone(),speed:0})
+      }
+      for(const [id,o] of this.called){
+         if(j.inventory.has(id)){this.called.delete(id);continue}
+         line.subVectors(chest,o.item.at)
+         const d=line.length()
+         o.speed=Math.min(19,o.speed+30*dt)
+         if(d>.01)o.item.at.addScaledVector(line,Math.min(1,o.speed*dt/d))
+      }
+   }
+   // A bonk lets the storm out of the shield.
+   private storm(){
+      const {r}=this,h=r.hero,now=h.striking
+      if(now&&!this.struck&&this.has('storm')){
+         this.burst.at.copy(h.p);this.burst.age=0
+         r.cue('shockwave',h.p)
+         for(const e of r.enemies)if(this.customs.blow?.(e as never,h.p))r.cue('block',e.p)
+      }
+      this.struck=now
+   }
+   // What is hidden close by? Pip smells a star by himself. For chests he
+   // needs the bell.
+   private scent(dt:number){
+      const {r,customs}=this,{journal:j,hero:h}=r,bell=this.has('bell')
+      if(this.peal>0){
+         const was=this.peal
+         this.peal=Math.max(0,this.peal-dt)
+         for(const [k,tone] of [[.42,86],[.24,90],[.06,93]])if(was>k&&this.peal<=k)r.cue('silverNote',h.p,tone)
+      }
+      if((this.since+=dt)<.25)return
+      this.since=0
+      if(!h.grounded||r.sayFor>.4||customs.busy())return
+      let near=bell?21:14.5,id='',at:V|undefined
+      const look=(o:{id:string;at:V;area:number})=>{
+         const d=o.at.distanceTo(h.p)
+         if(customs.open(o.area)&&d<near&&d>2.4&&Math.abs(o.at.y-h.p.y)<10){near=d;id=o.id;at=o.at}
+      }
+      for(const o of r.book.items)if(o.kind==='star'&&!j.inventory.has(o.id))look(o)
+      const star=id
+      if(bell)for(const o of r.book.places)if(o.kind==='chest'&&!customs.told?.(o)&&!j.flags.has(o.id))look(o)
+      if(!at||r.t-(this.rung.get(id)??-99)<34)return
+      const first=!this.rung.has(id)
+      this.rung.set(id,r.t)
+      this.call=at.clone();this.peal=.6
+      if(first)r.speak(id===star?'I smell stardust! A Star Seed is hidden close by.':'Ding! There is a chest nobody has opened. Over there!',4)
+   }
+   step(dt:number){
+      this.burst.age+=dt
+      if(this.customs.scene?.())return
+      this.attract(dt);this.storm();this.scent(dt)
+   }
+   // -------------------------------------------------- lanterns and marks
+   get lit():Spot[]{return this.r.book.places.filter(o=>o.kind==='lantern'&&this.customs.lit(o as never))}
+   get grounded(){return this.owns('whistle')&&this.r.hero.grounded&&!this.customs.held()}
+   // The leaf comes for him and sets him down at a lantern he has lit.
+   fly(id:string){
+      const o=this.lit.find(p=>p.id===id),{r}=this
+      if(!o||!this.grounded)return false
+      r.journal.checkpoint=o.id
+      r.reset();r.dirty=true
+      r.cue('doubleJump',r.hero.p)
+      r.speak('Whee! The leaf set us down by the lantern.',2.6)
+      return true
+   }
+   // What is still out there: closed chests and Star Seeds.
+   get marks():{at:V;star:boolean}[]{
+      if(!this.owns('chart'))return []
+      const {r,customs}=this,{book,journal:j}=r
+      return [...book.places.filter(o=>o.kind==='chest'&&customs.open(o.area)&&!j.flags.has(o.id)).map(o=>({at:o.at,star:false})),
+         ...book.items.filter(o=>o.kind==='star'&&customs.open(o.area)&&!j.inventory.has(o.id)).map(o=>({at:o.at,star:true}))]
+   }
+}

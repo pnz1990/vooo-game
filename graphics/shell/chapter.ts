@@ -178,6 +178,10 @@ export function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;pe
          return
       }
       if(plan.opened?.(key,switchTo,audio,save))return
+      if(key.startsWith('fly:')){
+         if(hud.screen==='map'&&run.gifts.fly(key.slice(4))){audio.unlock();switchTo('play');game.align(false);save()}
+         return
+      }
       if(['dash','guard','soft'].includes(key)||key.startsWith('look')||key.startsWith('tilt'))return
       audio.unlock()
       if(key==='world'||key==='onward'){sail(key==='onward');return}

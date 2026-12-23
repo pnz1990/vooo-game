@@ -11,6 +11,7 @@ import {Journal,available,released} from './journal'
 import {place,start,type Directory,type Place} from './places'
 import {Blaze} from './runner'
 import {Trail,seals} from './trail'
+import {Gifts,squall} from '../../berry/game/gifts'
 import {Trio} from './trio'
 
 export {available,seals}
@@ -30,6 +31,7 @@ export class Run{
    readonly hero:Player
    readonly enemies:Blaze[]
    readonly trail:Trail
+   readonly gifts:Gifts
    readonly jan:Trio
    readonly sounds:Cue[]=[]
    t=0
@@ -71,6 +73,13 @@ export class Run{
       }
       this.trail=new Trail(this)
       this.jan=new Trio(this)
+      this.gifts=new Gifts(this,{
+         open:area=>area<this.limit&&area<=journal.completed,
+         lit:(o:Place)=>o.area<this.limit&&(journal.completed>o.area||!!o.stop&&this.trail.unlocked(o)),
+         blow:(e:Blaze,from)=>this.blown(e,from),
+         busy:()=>this.jan.battling||!!this.jan.story||!!this.trail.ride,
+         held:()=>this.jan.battling||!!this.jan.story||!!this.trail.ride||!!this.trail.prize||this.down>0||!!this.spill
+      })
       floor.ring=()=>this.jan.inside?{x:0,n:100,r:8.6}:undefined
       const rope=ropes[limit-1]
       floor.closed=(x,n)=>Math.max(rope?rope.past(x,n):-1,this.jan.past(x,n))
@@ -83,6 +92,7 @@ export class Run{
       const {hero,journal,book}=this
       this.trail.reset()
       this.jan.reset()
+      this.gifts.reset()
       this.showEnd=false
       this.spill=undefined
       this.near=undefined
@@ -135,7 +145,7 @@ export class Run{
          h.v.set(0,3.063,0);h.stun=.163
          h.grounded=false;h.launch='hurt';h.liftAge=0
       }
-      if(!this.journal.hearts){this.down=1.41;this.cue('death',h.p)}
+      if(!this.journal.hearts&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
       h.immune=1.874
    }
    private revive(){
@@ -178,6 +188,16 @@ export class Run{
             rewardSeed(this,at)
          }
       }
+   }
+   // The storm out of the shield, on an island where everybody burns.
+   private blown(e:Blaze,from:V){
+      if(e.hit>=0||e.p.distanceTo(from)>=squall||Math.abs(e.p.y-from.y)>=1.9)return false
+      const eye=from.clone(),ray=e.p.clone().sub(from).setY(0),dist=ray.length()
+      eye.y+=.511
+      if(dist>.12&&this.floor.rock?.hit(eye,ray.normalize(),dist-.08))return false
+      e.bonk(from,this.floor)
+      this.kills++
+      return true
    }
    private threats(dt:number,input:Orders){
       const h=this.hero
@@ -283,7 +303,7 @@ export class Run{
          // Nothing of the road above speaks up before it opens.
          if(o.area>=this.limit)continue
          this.trail.pass(o,distance,dy)
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded)this.mark(o)
+         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
          if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
             this.sights.add(o.id)
             this.speak(o.text,4.7,o.id)
@@ -328,6 +348,7 @@ export class Run{
       this.threats(dt,input)
       if(!this.down)this.jan.step(dt)
       this.pick()
+      this.gifts.step(dt)
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)
       this.visit()

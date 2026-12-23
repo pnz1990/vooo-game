@@ -49,10 +49,6 @@ play(({qa,replay,persist,audio,muted,canvas})=>{
             switchTo('stall');document.querySelector<HTMLButtonElement>(`#screen [data-op="${key}"]`)?.focus({preventScroll:true})
             return true
          }
-         if(on==='map'&&key.startsWith('fly:')){
-            if(run.stall.fly(key.slice(4))){audio.unlock();switchTo('play');game.align(false);save()}
-            return true
-         }
          return false
       },
       turned:(switchTo,audio)=>{

@@ -178,7 +178,7 @@ export class Realm{
       this.open.traverse(o=>{
          if(!(o instanceof T.Mesh)||!(o.layers.mask&1))return
          const stand=groups.find(s=>s.mesh===o||s.low===o),box=new T.Box3()
-         if(stand)for(const b of stand.bounds)box.expandByPoint(a0.copy(b.center).subScalar(b.radius)).expandByPoint(a0.copy(b.center).addScalar(b.radius))
+         if(stand)for(let i=0,{balls}=stand;i<balls.length;i+=4)box.expandByPoint(a0.fromArray(balls,i).subScalar(balls[i+3])).expandByPoint(a0.fromArray(balls,i).addScalar(balls[i+3]))
          else{
             // Whatever moves by itself is always drawn as well.
             if(!o.frustumCulled||o instanceof T.InstancedMesh)return

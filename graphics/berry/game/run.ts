@@ -8,6 +8,7 @@ import { Journal } from './journal'
 import { Keeper } from './keeper'
 import { atPalace,court } from '../stage/royal'
 import { Trail } from './trail'
+import {Gifts,squall} from './gifts'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
@@ -71,6 +72,7 @@ export class Run {
   readonly hero:Player
   readonly enemies:Enemy[]
   readonly trail:Trail
+  readonly gifts:Gifts
   readonly jan:Keeper
   readonly sounds:Cue[]=[]
   t=0
@@ -117,6 +119,14 @@ export class Run {
     this.floor.thornsClosed=()=>journal.completed===3&&!journal.flags.has('sprout')
     this.trail=new Trail(this)
     this.jan=new Keeper(this)
+    this.gifts=new Gifts(this,{
+       open:area=>area<=journal.completed,
+       lit:(o:Place)=>journal.completed>o.area,
+       told:o=>o.id==='shield'||o.id==='melodica',
+       blow:(e:Enemy,from)=>this.blown(e,from),
+       busy:()=>this.jan.battling||!!this.jan.story||!!this.trail.ride,
+       held:()=>this.jan.battling||!!this.jan.story||!!this.trail.ride||!!this.trail.prize||this.down>0||!!this.spill
+    })
     this.floor.songClosed=()=>!this.jan.song
     this.floor.inRing=()=>this.jan.inside
     this.resume()
@@ -131,6 +141,7 @@ export class Run {
   resume(){
      this.trail.reset()
      this.jan.reset()
+     this.gifts.reset()
      this.showEnd=false
      this.spill=undefined
      this.wound=-9
@@ -198,7 +209,7 @@ export class Run {
         h.v.set(0,3.063,0);h.stun=.163
         h.grounded=false;h.launch='hurt';h.liftAge=0
      }
-     if(!this.journal.hearts){
+     if(!this.journal.hearts&&!this.gifts.sip()){
         this.down=1.41
         this.cue('death',h.p)
      }
@@ -244,6 +255,17 @@ export class Run {
            rewardSeed(this,at)
         }
      }
+  }
+  // The storm out of the shield reaches further than a bonk, but it does
+  // not go through a wall either.
+  private blown(e:Enemy,from:V){
+     if(e.hit>=0||e.p.distanceTo(from)>=squall||Math.abs(e.p.y-from.y)>=1.9)return false
+     const eye=from.clone(),ray=e.p.clone().sub(from).setY(0),dist=ray.length()
+     eye.y+=.511
+     if(dist>.12&&this.floor.rock?.hit(eye,ray.normalize(),dist-.08))return false
+     e.bonk(from,this.floor)
+     this.kills++
+     return true
   }
   threats(dt:number,input:Orders){
      const h=this.hero
@@ -362,7 +384,7 @@ export class Run {
        const distance=range(h.p,at),dy=h.p.y-at.y
        if(distance>5.3||Math.abs(dy)>2.9)continue
        this.trail.pass(o,distance,dy)
-       if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded)this.mark(o)
+       if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
        if(o.id==='fork'&&this.journal.completed===2&&!this.journal.flags.has('melodica')&&distance<2.64){
           this.trail.once('chestHint','Before we go, open the chest beside the house. Bramble left us something!')
           continue
@@ -450,6 +472,7 @@ export class Run {
     this.threats(dt,input)
     if(!this.down)this.jan.step(dt)
     this.pick()
+    this.gifts.step(dt)
     // Honour the prompt that was visible when the button went down.
     // Allow a slightly early tap when landing beside a chest after a stomp.
     const shown=input.interact?this.near:undefined

@@ -1,5 +1,6 @@
-import {V,clamp} from '../../src/math'
-import type {Item,Place} from './places'
+import {Gifts as Shared,pull,squall} from '../../berry/game/gifts'
+import type {Place} from './places'
+import type {Foe} from './foes'
 import type {Run} from './run'
 
 // What the hard chests hold. Everything in here is good for something from
@@ -18,26 +19,26 @@ export const presents:Record<string,Present>={
 }
 const chestOf=(gift:Gift)=>Object.keys(presents).find(id=>presents[id].gift===gift)!
 const holder={bell:chestOf('bell'),magnet:chestOf('magnet'),flask:chestOf('flask'),twins:chestOf('twins'),storm:chestOf('storm'),comet:chestOf('comet')}
-export const pull=4.6,squall=3.7
-const chest=new V(),line=new V()
-interface Called{item:Item;home:V;speed:number}
-export class Gifts{
-   // Where the storm broke last, and how long ago.
-   readonly burst={at:new V(),age:9}
-   // Pip has noticed something. Whoever draws him picks this up.
-   call?:V
-   private called=new Map<string,Called>()
-   private rung=new Map<string,number>()
-   private peal=0
-   private since=0
-   private struck=false
-   constructor(readonly r:Run){}
-   has(gift:Exclude<Gift,'petal'>){return this.r.journal.flags.has(holder[gift])}
-   // Is there still dew in the flask?
-   get dew(){
-      const {flags}=this.r.journal
-      return this.has('flask')?Number(!flags.has('sipped'))+Number(this.r.stall.owns('sip')&&!flags.has('sipped:2')):0
+export {pull,squall}
+export class Gifts extends Shared<Run>{
+   constructor(r:Run){
+      super(r,{
+         open:area=>area<r.limit,
+         lit:(o:Place)=>o.area<r.limit&&(r.journal.completed>o.area||!!o.stop&&r.trail.unlocked(o)),
+         told:o=>!presents[o.id],
+         // A horned beetle does not mind the storm, it has been through worse.
+         blow:(e:Foe,from)=>{
+            if(e.hit>=0||e.away||e.peace||e.meet||e.def.area>=r.limit||e.p.distanceTo(from)>=squall||Math.abs(e.p.y+e.lift-from.y)>=1.9)return false
+            e.toss(from)
+            return true
+         },
+         scene:()=>!!r.trail.scene,
+         busy:()=>r.trail.busy||r.jan.battling||!!r.trail.aim?.foe||!!r.trail.shots.length,
+         held:()=>r.trail.busy||!!r.trail.scene||r.jan.battling||!!r.jan.story||r.down>0||!!r.spill
+      })
    }
+   // Here the chests themselves are at hand.
+   override has(gift:string){return this.r.journal.flags.has(holder[gift as keyof typeof holder])}
    // Everything that has been found, for the page that lists it.
    get bag(){
       const {petals,flags}=this.r.journal,list=Object.entries(presents).filter(([id,o])=>o.gift!=='petal'&&flags.has(id)).map(([,o])=>({name:o.name,does:o.gift==='flask'&&!this.dew?'Empty. The next lantern refills it.':o.does}))
@@ -62,93 +63,4 @@ export class Gifts{
       }else if(present.gift==='petal'&&j.petals>1)r.speak(j.petals===3?'The third Heart Petal! Only one more.':'Another Heart Petal! Two more, and they grow a new heart.',5)
       else r.speak(present.says,6.4)
    }
-   // The last heart is gone. True if the flask has caught him.
-   sip(){
-      const {r}=this,{journal:j}=r,left=this.dew-1
-      if(!this.dew)return false
-      j.flags.add(j.flags.has('sipped')?'sipped:2':'sipped');j.hearts=Math.min(3,j.maxHearts)
-      r.cue('heartContainer',r.hero.p)
-      r.speak(left?'The Dew Flask! Up we get. There is one more sip in it.':'The Dew Flask! Up we get. The next lantern will fill it again.',4.6)
-      return true
-   }
-   refill(o:Place){
-      const {r}=this,{flags}=r.journal
-      if(!flags.has('sipped')&&!flags.has('sipped:2')||!(o.stop&&r.trail.unlocked(o)||r.journal.completed>o.area))return
-      flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
-      r.cue('splash',o.at)
-      if(r.sayFor<1)r.speak('The lantern fills the Dew Flask to the brim.',2.8)
-   }
-   reset(){
-      for(const {item,home} of this.called.values())item.at.copy(home)
-      this.called.clear();this.struck=false;this.peal=0;this.burst.age=9
-   }
-   private attract(dt:number){
-      const {r}=this,{journal:j,hero:h}=r
-      if(!this.has('magnet'))return
-      chest.copy(h.p).y+=.8
-      const full=j.hearts>=j.maxHearts
-      for(const item of r.book.items){
-         const {at,id,kind}=item
-         if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||item.area>=r.limit||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
-         const d=line.subVectors(at,chest).length()
-         // Not through a wall. That would give away what is behind it.
-         if(d>pull||r.floor.rock?.hit(chest,line.multiplyScalar(1/Math.max(.01,d)),Math.max(0,d-.4)))continue
-         this.called.set(id,{item,home:at.clone(),speed:0})
-      }
-      for(const [id,o] of this.called){
-         if(j.inventory.has(id)){this.called.delete(id);continue}
-         line.subVectors(chest,o.item.at)
-         const d=line.length()
-         o.speed=Math.min(19,o.speed+30*dt)
-         if(d>.01)o.item.at.addScaledVector(line,Math.min(1,o.speed*dt/d))
-      }
-   }
-   // A bonk lets the storm out of the shield. A horned beetle does not mind,
-   // it has been through worse.
-   private storm(){
-      const {r}=this,h=r.hero,now=h.striking
-      if(now&&!this.struck&&this.has('storm')){
-         this.burst.at.copy(h.p);this.burst.age=0
-         r.cue('shockwave',h.p)
-         for(const e of r.enemies){
-            if(e.hit>=0||e.away||e.peace||e.meet||e.def.area>=r.limit)continue
-            if(e.p.distanceTo(h.p)<squall&&Math.abs(e.p.y+e.lift-h.p.y)<1.9){e.toss(h.p);r.cue('block',e.p)}
-         }
-      }
-      this.struck=now
-   }
-   // What is hidden close by? Pip smells a star by himself. For chests he
-   // needs the bell.
-   private scent(dt:number){
-      const {r}=this,{journal:j,hero:h}=r,bell=this.has('bell')
-      if(this.peal>0){
-         const was=this.peal
-         this.peal=Math.max(0,this.peal-dt)
-         for(const [k,tone] of [[.42,86],[.24,90],[.06,93]])if(was>k&&this.peal<=k)r.cue('silverNote',h.p,tone)
-      }
-      if((this.since+=dt)<.25)return
-      this.since=0
-      if(!h.grounded||r.sayFor>.4||r.jan.battling||r.trail.aim?.foe||r.trail.shots.length)return
-      let near=bell?21:14.5,id='',at:V|undefined
-      const look=(o:{id:string;at:V;area:number})=>{
-         const d=o.at.distanceTo(h.p)
-         if(o.area<r.limit&&d<near&&d>2.4&&Math.abs(o.at.y-h.p.y)<10){near=d;id=o.id;at=o.at}
-      }
-      for(const o of r.book.items)if(o.kind==='star'&&!j.inventory.has(o.id))look(o)
-      const star=!!at
-      if(bell)for(const o of r.book.places)if(presents[o.id]&&!j.flags.has(o.id))look(o)
-      if(!at||r.t-(this.rung.get(id)??-99)<34)return
-      const first=!this.rung.has(id)
-      this.rung.set(id,r.t)
-      this.call=at.clone();this.peal=.6
-      if(first)r.speak(star&&r.book.items.some(o=>o.id===id)?'I smell stardust! A Star Seed is hidden close by.':'Ding! There is a chest nobody has opened. Over there!',4)
-   }
-   step(dt:number){
-      this.burst.age+=dt
-      const {trail}=this.r
-      if(trail.scene)return
-      this.attract(dt);this.storm()
-      if(!trail.busy)this.scent(dt)
-   }
 }
-export const glow=(age:number)=>clamp(1-age/.62)

@@ -312,5 +312,5 @@ aside .buttons{justify-content:flex-start;align-items:center}
 #paper .mark svg{display:block;width:clamp(16px,2.6vmin,24px);height:auto}
 #paper .lamp{position:absolute;translate:-50% -50%;width:34px;height:34px;padding:0;border-radius:50%;background:radial-gradient(circle,#fff3b8 0 18%,#ffb347 32%,#ffb34755 48%,transparent 66%);cursor:pointer}
 #paper .lamp:hover,#paper .lamp:focus-visible{outline:2px solid #fff3b8;outline-offset:-4px;scale:1.2}
-.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.3em;font-size:14px;color:#ffe9b8}
+.legend{display:flex;margin-left:0;margin-right:0;padding:0;align-items:center;flex-wrap:wrap;gap:.3em;font-size:14px;color:#ffe9b8}
 .legend svg{color:#ffc961;width:20px;height:20px}

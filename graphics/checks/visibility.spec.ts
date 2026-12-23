@@ -1,3 +1,4 @@
+import {Sight} from '../src/render/culling'
 import {describe,test,expect} from 'vitest'
 import * as T from 'three'
 import {Horizon} from '../src/render/horizon'
@@ -52,7 +53,7 @@ describe('Conservative island visibility',()=>{
          eye.position.set(x,0,5)
          eye.updateMatrixWorld()
          const frustum=new T.Frustum().setFromProjectionMatrix(eye.projectionMatrix.clone().multiply(eye.matrixWorldInverse))
-         f.select(frustum,true,0)
+         f.select(frustum,new Sight().look(frustum),undefined,true,0)
          expect(mesh.visible).toBe(x!==23)
          if(mesh.visible){
             const slot=3*(x/8+1)
@@ -65,7 +66,7 @@ describe('Conservative island visibility',()=>{
          expect(mesh.visible).toBe(true)
          expect(mesh.geometry).toBe(source)
          mesh.matrixWorld.makeTranslation(4,0,0)
-         f.select(frustum,false,1)
+         f.select(frustum,new Sight().look(frustum),undefined,false,1)
          expect(mesh.geometry).toBe(source)
          mesh.matrixWorld.identity()
       }

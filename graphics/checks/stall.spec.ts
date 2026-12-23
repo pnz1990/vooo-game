@@ -1,3 +1,4 @@
+import {legend} from '../berry/ui/legend'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../berry/game/player'
 import {cherry} from '../cherry/ui/edition'
@@ -48,22 +49,22 @@ describe('Moss, who trades',()=>{
       expect(wares.reduce((n,o)=>n+o.price,0)).toBeLessThanOrEqual(gems)
    })
    it('flies from any lit lantern to any other, lands on firm ground and gets nobody past a gate',()=>{
-      const run=rich(),{stall}=run
-      expect(stall.fly('lampLight')).toBe(false)
+      const run=rich(),{gifts}=run
+      expect(gifts.fly('lampLight')).toBe(false)
       run.journal.flags.add('ware:whistle')
       wait(run,.4)
-      const lit=stall.lit.map(o=>o.id);expect(lit.length).toBe(16)
+      const lit=gifts.lit.map(o=>o.id);expect(lit.length).toBe(16)
       for(const id of lit){
          const o=run.book.get(id);wait(run,.3)
-         expect(stall.fly(id),id).toBe(true)
+         expect(gifts.fly(id),id).toBe(true)
          expect(run.hero.p.distanceTo(o.at),id).toBeLessThan(4.2)
          wait(run,1)
          expect(run.hero.grounded,id).toBe(true);expect(run.spill,id).toBeUndefined()
          expect(run.floor.contact!.penetration(run.hero.p),id).toBeLessThan(.02)
       }
       const young=fresh('home',0,['ware:whistle','sling'],5);wait(young,.4)
-      expect(young.stall.lit).toEqual([]);for(const o of young.book.places)if(o.kind==='lantern')expect(young.stall.fly(o.id)).toBe(false)
-      young.journal.flags.add('lampLight');expect(young.stall.lit.map(o=>o.id)).toEqual(['lampLight'])
+      expect(young.gifts.lit).toEqual([]);for(const o of young.book.places)if(o.kind==='lantern')expect(young.gifts.fly(o.id)).toBe(false)
+      young.journal.flags.add('lampLight');expect(young.gifts.lit.map(o=>o.id)).toEqual(['lampLight'])
    })
    it('stands in every part of the sky where one can walk up and talk',()=>{
       const run=rich(),stalls=run.book.places.filter(o=>o.kind==='stall')
@@ -80,11 +81,11 @@ describe('Moss, who trades',()=>{
       }
    })
    it('writes chests and Star Seeds on the chart, all of them on the paper, until they are found',()=>{
-      const run=rich();expect(run.stall.marks).toEqual([])
+      const run=rich();expect(run.gifts.marks).toEqual([])
       run.stall.take('chart')
-      const all=run.stall.marks.length;expect(all).toBe(run.book.places.filter(o=>o.kind==='chest'&&!run.journal.flags.has(o.id)).length+3)
-      const {pins,words}=cherry.legend!(run as never)
+      const all=run.gifts.marks.length;expect(all).toBe(run.book.places.filter(o=>o.kind==='chest'&&!run.journal.flags.has(o.id)).length+3)
+      const {pins,words}=legend(run.gifts,at=>cherry.pin!(run as never,at)??[cherry.mapX(at.x),cherry.mapY(-at.z)],cherry.lamps)
       expect(pins.match(/class="mark"/g)).toHaveLength(all);expect(words).toContain('Star Seed');expect(pins).not.toMatch(/NaN|undefined/)
-      run.journal.inventory.add('star1');run.journal.flags.add('nookChest');expect(run.stall.marks).toHaveLength(all-2)
+      run.journal.inventory.add('star1');run.journal.flags.add('nookChest');expect(run.gifts.marks).toHaveLength(all-2)
    })
 })
