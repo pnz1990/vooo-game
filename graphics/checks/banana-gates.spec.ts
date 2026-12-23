@@ -3,7 +3,7 @@ import {Directory} from '../banana/game/places'
 import {Floor} from '../banana/game/floor'
 import {Journal} from '../banana/game/journal'
 import {Run} from '../banana/game/run'
-import {at,floorY,landingY,lowY,upper} from '../banana/stage/plan'
+import {at,cellarY,floorY,landingY,lowDeck,lowY,perch,upper} from '../banana/stage/plan'
 import {Hand} from './foreman'
 import {flood,type Move} from './seek'
 
@@ -40,5 +40,29 @@ describe('the gates of the high docks',()=>{
       expect(h.run.hero.grounded&&h.run.hero.p.y>upper-.1).toBe(true)
       h.run.hero.set(at(20,34.6,lowY),0);h.wait(.5)
       expect(h.run.hero.grounded).toBe(true)
+   })
+})
+describe('the gates of the great hall',()=>{
+   const done=['westSwitch','eastSwitch','feed','light1']
+   it('has no way up to the middle wheel without steam, not even from the highest of the floors',()=>{
+      const run=fresh(...done,'floors:201'),holes:string[]=[]
+      run.trail.mill.reset();for(const e of run.enemies)e.hit=9
+      const r=flood(run,at(84,-4,23),p=>p.x>64&&p.x<101&&-p.z>-16&&-p.z<8&&p.y>lowDeck.y-4.6,p=>{if(p.y>26&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:2.2,turns:8,moves:all,settle:3})
+      expect([r.left,r.patches>20,holes]).toEqual([0,true,[]])
+   },150000)
+   it('has no way under the roof while both vents share the steam',()=>{
+      const run=fresh(...done,'press','steam','vents:AB'),holes:string[]=[]
+      run.trail.mill.reset();for(const e of run.enemies)e.hit=9
+      const r=flood(run,at(78.4,1,lowDeck.y),p=>p.x>66&&p.x<83&&-p.z>-14&&-p.z<8&&p.y>lowDeck.y-1,p=>{if(p.y>perch.y-1&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.6,turns:8,moves:[...all,[true,4,9]],settle:3})
+      expect([r.left,r.patches>10,holes]).toEqual([0,true,[]])
+   },150000)
+   it('has a gutter that only goes down',()=>{
+      const run=fresh(...done),holes:string[]=[]
+      const r=flood(run,at(43.4,-22.6,landingY),p=>p.x>39&&p.x<54&&-p.z>-28&&-p.z<-9&&p.y>landingY-1,p=>{if(p.y>landingY+5.4&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.2,turns:8,moves:all,settle:3})
+      expect([r.left,r.patches>10,holes]).toEqual([0,true,[]])
+   },150000)
+   it('keeps the cellar shut until the lift goes down',()=>{
+      const h=new Hand();h.run.journal.flags.add('feed');h.run.hero.set(at(50,-15.4,cellarY),0);h.wait(.2)
+      expect(h.run.spill).toBeDefined()
    })
 })

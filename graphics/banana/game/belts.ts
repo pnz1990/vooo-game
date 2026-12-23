@@ -1,4 +1,4 @@
-import {V,damp} from '../../src/math'
+import {V,damp,wrap} from '../../src/math'
 import {boxed,feedY,mainBelt,slopeOf,type Slope} from '../stage/plan'
 import type {Mover} from './floor'
 import type {Run} from './run'
@@ -19,9 +19,9 @@ export function onMain(d:number,out:V){
 export const apart=9.1,parcel=1.05
 export class Belts{
    // Up the slope is above zero. Which way the paddle lies decides for both.
-   readonly speed:Record<string,number>={A:-against,B:along,main:0}
+   readonly speed:Record<string,number>={A:-against,B:along,main:0,chute:11,line:0}
    // How far each of them has run, for whoever draws them.
-   readonly run:Record<string,number>={A:0,B:0,main:0}
+   readonly run:Record<string,number>={A:0,B:0,main:0,chute:0,line:0}
    // The paddle: 0 as one finds it, 1 struck once.
    turned=false
    swung=9
@@ -65,6 +65,7 @@ export class Belts{
       // Downhill they run faster than anybody can hop, with a parasol or not.
       speed.A=damp(speed.A,turned?along:-against,4.6,dt);speed.B=damp(speed.B,turned?-against:along,4.6,dt)
       speed.main=damp(speed.main,this.awake?cargo:0,.9,dt)
+      speed.line=damp(speed.line,this.r.journal.flags.has('press')?2.2:0,1.6,dt)
       for(const k in run)run[k]+=speed[k]*dt
       const {hero:h,floor}=this.r,on=h.grounded?floor.under(h.p.x,h.p.z,h.p.y).mover:undefined
       this.put()
@@ -83,6 +84,8 @@ export class Belts{
          wind.multiplyScalar(Math.exp(-dt*(r.glide.up&&wind.x*h.v.x+wind.z*h.v.z>0?2.4:.35)))
       }
       if(wind.lengthSq()<1e-4){wind.set(0,0,0);return}
+      // In the gutter nobody runs. One sits down and looks where it goes.
+      if(h.grounded&&wind.length()>8.6)h.yaw+=wrap(Math.atan2(wind.x,wind.z)-h.yaw)*(1-Math.exp(-dt*9))
       const x=h.p.x,z=h.p.z
       r.floor.move(h.p,wind.x*dt,wind.z*dt)
       // Against a wall there is nothing left of it.

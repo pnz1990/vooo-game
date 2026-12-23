@@ -2,7 +2,8 @@ import * as T from 'three'
 import {V,TAU,mix,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {lit} from '../../berry/render/glow'
-import {Smith,brass,copper,cream,dark,iron,steel} from '../stage/smith'
+import {Smith,brass,copper,cream,dark,gear,iron,steel,tooth} from '../stage/smith'
+import {pitch,radius,teeth,type Size} from '../stage/wheels'
 import type {Paints} from './paints'
 
 // What one can put a hand to in the factory. All of it is a size too big, as
@@ -89,6 +90,43 @@ export function signal(u:Fields,p:Paints,heats:{value:number}[]){
       root.add(g.mesh(lit(u,heat,'base=C*mix(.16,.8,min(1.,heat));add=C*C*heat;rim=.24;spice=0.;'),'Signal'))
    })
    root.add(s.mesh(p.iron,'Signal box'))
+   return root
+}
+// Hangs over the gap between two floors, and is the same from both sides: two
+// arrows that say change places.
+export function target(p:Paints,u:Fields){
+   const root=new T.Group(),s=new Smith(101),glow=new Smith(102),heat={value:0}
+   s.drum(o(0,0,-.11),o(0,0,.11),.98,steel,{sides:28});s.drum(o(0,0,-.13),o(0,0,.13),.88,cream,{sides:28});s.drum(o(0,0,-.145),o(0,0,.145),.62,red,{sides:26});s.drum(o(0,0,-.16),o(0,0,.16),.36,cream,{sides:22})
+   for(const x of [-.5,.5]){s.beam(o(x,.8,0),o(x,1.75,0),.05,.05,iron)}
+   s.drum(o(-.7,1.75,0),o(.7,1.75,0),.05,dark,{sides:8})
+   // An arrow up on one side, an arrow down on the other.
+   for(const e of [-1,1])for(const z of [-.14,.14]){s.solid(o(e*1.32,0,z),X,Y,Z,.085,.40,.03,0xe5ae2c);for(const k of [-1,1])s.solid(o(e*1.32+k*.13,e*.36,z),new V(.707*k,-.707*e,0),new V(.707*e*k,.707,0),Z,.21,.075,.03,0xe5ae2c)}
+   s.solid(o(0,0,0),X,Y,Z,1.42,.07,.07,iron)
+   for(const z of [-.14,.14])for(let i=0;i<12;i++){const g=(i+.5)/12*TAU;glow.drum(o(Math.cos(g)*.75,Math.sin(g)*.75,z*.8),o(Math.cos(g)*.75,Math.sin(g)*.75,z*1.25),.05,0xffdf96,{sides:8})}
+   root.add(s.mesh(p.iron,'Target'),glow.mesh(lit(u,heat),'Target lights'));root.userData.heat=heat
+   return root
+}
+// A pipe that comes out of the floor, a red wheel to turn, and over it a round
+// disc that shows from far off whether it is open. A pebble turns it as well.
+export function valve(u:Fields,p:Paints){
+   const root=new T.Group(),s=new Smith(111),w=new Smith(112),f=new Smith(113),glow=new Smith(114),heat={value:0},turn=new T.Group(),flag=new T.Group()
+   s.drum(o(0,0,0),o(0,.08,0),.34,iron,{sides:16});s.drum(o(0,0,0),o(0,1.18,0),.15,copper,{sides:16});for(const y of [.42,.92])s.drum(o(0,y,0),o(0,y+.09,0),.21,brass,{sides:16})
+   s.drum(o(0,1.18,0),o(0,1.38,0),.055,dark,{sides:8});s.beam(o(0,.98,-.15),o(0,1.45,-.24),.05,.05,iron)
+   for(let i=0;i<14;i++){const a=i/14*TAU,b=(i+1)/14*TAU;w.beam(o(Math.cos(a)*.34,0,Math.sin(a)*.34),o(Math.cos(b)*.34,0,Math.sin(b)*.34),.06,.06,red)}for(let i=0;i<5;i++){const a=i/5*TAU;w.beam(o(0,0,0),o(Math.cos(a)*.34,0,Math.sin(a)*.34),.045,.045,red)}
+   turn.position.y=1.36;turn.add(w.mesh(p.iron,'Valve wheel'))
+   for(const [r,z,c] of [[.46,.05,steel],[.41,.065,cream],[.26,.075,red]] as const)s.drum(o(0,1.75,-.22-z),o(0,1.75,-.22+z),r,c,{sides:22})
+   f.solid(o(0,0,0),X,Y,Z,.045,.30,.10,0xe5ae2c);flag.position.set(0,1.75,-.22);flag.add(f.mesh(p.iron,'Valve hand'))
+   for(let i=0;i<8;i++){const g=(i+.5)/8*TAU;glow.drum(o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.30),o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.14),.03,0xffdf96,{sides:6})}
+   root.add(s.mesh(p.iron,'Valve'),turn,flag,glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,flag}
+   return root
+}
+// One of the lost wheels on a stand.
+export function standing(u:Fields,p:Paints,size:Size){
+   const root=new T.Group(),s=new Smith(121),r=radius(teeth[size]),glow=new Smith(122),heat={value:0}
+   s.lathe(0,0,[[.46,0],[.46,.12],[.34,.18],[.30,.62],[.40,.70],[.40,.78],[0,.78]],0x5d6a63,22);for(const x of [-.13,.13])s.beam(o(0,.78,x*1.4),o(0,.86+r,x*1.2),.09,.05,brass);s.drum(o(0,.86+r,-.2),o(0,.86+r,.2),.04,dark,{sides:8})
+   for(let i=0;i<10;i++){const g=i/10*TAU;glow.drum(o(Math.cos(g)*.37,.775,Math.sin(g)*.37),o(Math.cos(g)*.37,.80,Math.sin(g)*.37),.03,0xffdf96,{sides:6})}
+   const cog=gear(teeth[size],.17,size==='S'?0xd9a441:0xb5623a,{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(p.iron,'Lost wheel');cog.position.y=.86+r
+   root.add(s.mesh(p.iron,'Stand'),cog,glow.mesh(lit(u,heat),'Stand lights'));root.userData={cog,heat}
    return root
 }
 export {smooth}

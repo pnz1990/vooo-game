@@ -22,7 +22,7 @@ export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
 // he goes: the tools, and the gifts.
 const given:Partial<Record<Island,Record<string,string>>>={
    cherry:{sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
-   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs'}
+   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap'}
 }
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.

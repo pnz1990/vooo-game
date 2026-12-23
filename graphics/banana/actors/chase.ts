@@ -8,8 +8,9 @@ import {Course} from '../../berry/stage/course'
 import type {Run} from '../game/run'
 import {start} from '../game/places'
 import {onMain,mainLong} from '../game/belts'
-import {at,bays,cells,feedY,indoors,landingY,lane,lowRun,slopeOf,towers,upper} from '../stage/plan'
+import {at,bays,cells,feedY,floorY,highDeck,hung,indoors,landingY,lane,lowRun,perch,press,slopeOf,towers,upper} from '../stage/plan'
 import {lookout,titleView} from '../stage/title'
+import {wallN} from '../stage/wheels'
 
 // The camera of the other islands at work in the factory. It stands behind
 // Vooo, rides the belts and the lines with him, and steps back to show the
@@ -21,7 +22,9 @@ const roads:Course[]=[
    up([15.4,-6,upper],[15.8,4,upper],[17,16,upper],[18.4,25,upper],[18.5,33,upper]),up([18.5,33,upper],[18.9,38,upper],[19,44,upper],[18.6,48.4,upper]),
    up([18.5,33,upper],[24,36.6,upper],[33,37,upper],[43.4,37,upper]),up([20,38.6,upper],[23,40.7,upper],[29.6,40.9,feedY],[33,42.6,feedY]),
    ramp('beltA'),up([62,37,landingY],[64.6,37.4,landingY],[66,41,landingY]),ramp('beltB'),up([66,59,towers.two.y],[66.4,61.6,towers.two.y],[70,63,towers.two.y]),ramp('lane'),up([92,63,towers.east.y],[94.4,63.8,towers.east.y],[94.6,65.4,towers.east.y]),
-   up([35,-20.6,landingY],[33.4,-23.4,landingY],[30.6,-24.2,landingY]),ramp('stairs')
+   up([35,-20.6,landingY],[33.4,-23.4,landingY],[30.6,-24.2,landingY]),ramp('stairs'),
+   up([press.x0-6,press.mid,floorY],[press.x0,press.mid,press.y],[press.x1-6,press.mid,press.y],[97,19.6,press.y],[97.3,15.4,floorY],[97,11,floorY]),
+   up([highDeck.x1-1,-6.4,highDeck.y],[78.6,-9,perch.y]),up([78.4,-9.4,perch.y],...hung.map(p=>[p.x,-p.z,p.y] as [number,number,number]))
 ]
 const mode=PerspectiveCamera
 const turned=new mode()
@@ -30,6 +33,8 @@ const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 // From the console the yard is seen from behind him and from above.
 const yardEye=at(18.6,37.2,38.6),yardLook=at(cells.x+6.2,cells.n+2.2,23.6)
+// The gear board fills the picture, with the rack to its right.
+const boardEye=at(40.2,-20.9,28.5),boardLook=at(39.1,wallN,27.1)
 
 export class Chase implements Boom {
   mode:CameraMode='auto'
@@ -64,6 +69,8 @@ export class Chase implements Boom {
   private gaze=0
   // How much of the picture belongs to the crane.
   private yard=0
+  // And how much of it to the gear board.
+  private board=0
   private led=false
   private leading=false
   readonly behind=new Behind()
@@ -77,7 +84,7 @@ export class Chase implements Boom {
      this.rest=this.run.t
      this.focus=false
      this.pan=opening&&!still()?0:1
-     this.bias=this.jump=this.landing=this.sidestep=this.defense=this.upward=this.roll=this.flight=this.gaze=this.yard=0
+     this.bias=this.jump=this.landing=this.sidestep=this.defense=this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=0
      this.lastNear=this.clearance=this.sweep=0;this.led=this.leading=false;this.behind.reset(this.heading)
      this.distance=this.radius
      this.render(1/60)
@@ -92,11 +99,11 @@ export class Chase implements Boom {
      this.slope=this.pitch
   }
   get angle(){return this.heading}
-  get frame(){return this.yard>.5?0:this.heading+this.behind.offset}
+  get frame(){return this.yard>.5?0:this.board>.5?Math.PI:this.heading+this.behind.offset}
   // How much of the first travelling shot is still to come.
   get opening(){return 1-this.pan}
   rotate(yaw:number,up:number){
-     if(Math.abs(yaw)+Math.abs(up)<1e-7||this.run.trail.docks.crane.manned)return
+     if(Math.abs(yaw)+Math.abs(up)<1e-7||this.run.trail.manned)return
      this.rest=this.run.t+1.278
      this.heading+=yaw;this.behind.hand(yaw)
      this.pitch=clamp(this.pitch+up,-.72,1.217)
@@ -192,6 +199,11 @@ export class Chase implements Boom {
        widen=1.35
        if(!still())bank=-.07*clamp((h.v.x*Math.cos(this.heading)+h.v.z*Math.sin(this.heading))/7)
     }
+    // Down the gutter on the seat of his trousers.
+    const slides=h.grounded&&docks.belts.carrying>8.6
+    if(slides&&auto&&assist>0){turnTo(docks.belts.way.x,docks.belts.way.z,4.4,3.2);this.pitch=damp(this.pitch,.34,3*assist,dt);widen=1.5}
+    // Between the boilers one looks up at where the steam goes.
+    if(auto&&sail&&trail.mill.steam.riding>.3&&!own&&assist>0){this.pitch=damp(this.pitch,.05,1.8*assist,dt);widen=1.9}
     // Up the lane the barrels have to be seen in time.
     if(auto&&assist>0&&!own&&p.x>69&&p.x<93&&Math.abs(n-63)<4.2&&p.y>27.5&&Math.cos(this.heading-Math.PI/2)>.3){this.pitch=damp(this.pitch,.42,1.8*assist,dt);widen=1.3}
     this.flight=damp(this.flight,line?smooth(0,.10,line.at/line.long)*smooth(1,.9,line.at/line.long):0,3.6,dt)
@@ -350,7 +362,16 @@ export class Chase implements Boom {
        lens.position.lerp(yardEye,w);turned.position.copy(lens.position);turned.lookAt(look);lens.quaternion.slerpQuaternions(q,turned.quaternion,w)
        field=mix(field,narrow(52),w)
     }
-    this.led=!!(line||trail.scene||crane.manned)||!own&&great
+    // --------------------------------------------- the gear board and the rack
+    const at=trail.mill.board
+    this.board=damp(this.board,Number(at.manned),at.manned?3.6:4.6,dt);if(this.board<.002)this.board=0
+    if(this.board){
+       const w=smooth(0,1,this.board),q=lens.quaternion.clone(),look=this.between.copy(boardLook),eye=this.body.copy(boardEye)
+       look.x+=(at.cursor.x-look.x)*.14;look.y+=(at.cursor.y-look.y)*.10;eye.x+=(at.cursor.x-eye.x)*.10
+       lens.position.lerp(eye,w);turned.position.copy(lens.position);turned.lookAt(look);lens.quaternion.slerpQuaternions(q,turned.quaternion,w)
+       field=mix(field,narrow(50),w)
+    }
+    this.led=!!(line||trail.scene||trail.manned)||!own&&great
     const {scene}=trail
     if(scene){
        const eye=this.body,look=this.between,q=lens.quaternion.clone(),view=pose(scene,eye,look)

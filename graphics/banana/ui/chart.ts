@@ -1,6 +1,6 @@
 import {TAU,clamp,fbm,mix,noise,smooth} from '../../src/math'
 import {areas} from '../game/route'
-import {bodies,boilers,cells,crates,hall,lane,mast,mouth,pit,slopeOf,stairs,towers,train,ways,yard,type Body} from '../stage/plan'
+import {bodies,boilers,cells,chute,crates,hall,hung,lane,lobby,mast,mouth,pit,press,slabs,slopeOf,stairs,towers,train,vents,ways,yard,type Body} from '../stage/plan'
 
 // The factory as its first foreman drew it: brown ink on ochre paper, every
 // deck in its place, and the harbour in the north.
@@ -47,6 +47,13 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    rect(c,{x0:0,x1:hall.x1,n0:-hall.n,n1:hall.n},'#d8b480',umber,0)
    for(const b of [...bodies].filter(b=>['stone','steel','plank'].includes(b.look)&&b.y1>11&&b.y1<40).sort((a,b)=>a.y1-b.y1))rect(c,b,tone(b),'#4a2f22a0',1.2)
    rect(c,pit,'#6d4a36');c.strokeStyle='#d8b480';c.lineWidth=2;c.beginPath();c.moveTo(mapX(pit.x0),mapY(pit.n0));c.lineTo(mapX(pit.x1),mapY(pit.n1));c.moveTo(mapX(pit.x1),mapY(pit.n0));c.lineTo(mapX(pit.x0),mapY(pit.n1));c.stroke()
+   // What hangs under the roof, and the gutter down from it.
+   const trace=(line:readonly {x:number;z:number}[],wide:number,fill:string)=>{for(const [w,s] of [[wide*scale+3,umber],[wide*scale,fill]] as const){c.lineWidth=w;c.strokeStyle=s;c.lineCap='butt';c.beginPath();line.forEach((p,i)=>i?c.lineTo(mapX(p.x),mapY(-p.z)):c.moveTo(mapX(p.x),mapY(-p.z)));c.stroke()}}
+   if(flags.has('lift'))rect(c,lobby,'#9c7250','#4a2f22a0',1.2)
+   for(const [i,q] of slabs.entries()){rect(c,q,'#e6c98f');for(let k=0;k<=i;k++)dot(c,mapX((q.x0+q.x1)/2)+(k-i/2)*11,mapY((q.n0+q.n1)/2),4,'#a4532f')}
+   rect(c,{x0:press.x0,x1:press.x1,n0:press.n0,n1:press.n1},'#8a7767');for(const x of press.stamps)rect(c,{x0:x-press.half,x1:x+press.half,n0:press.n0+.6,n1:press.n1-.6},'#c0482f',umber,1)
+   for(const v of vents){dot(c,mapX(v.x),mapY(v.n),12,umber);dot(c,mapX(v.x),mapY(v.n),10,'#c4713f');dot(c,mapX(v.x),mapY(v.n),6,'#fbeccb')}
+   trace(hung,2.2,'#e9d3a2');trace(chute,1.7,'#c98f4c')
    for(const q of crates)if(q.y<13||q.y>20)rect(c,{x0:q.x-q.s/2,x1:q.x+q.s/2,n0:q.n-q.s/2,n1:q.n+q.s/2},'#c98f4c','#4a2f22',1)
    // Walls, with the door and the mouth of the great belt left open.
    c.strokeStyle=umber;c.lineWidth=8;c.lineCap='butt';c.beginPath();const y=mapY(hall.n+.6),z=mapY(-hall.n-.6)
@@ -68,6 +75,7 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
       dot(c,x+1,y+2,18,'#4a2f2255');dot(c,x,y,16.5,paper);dot(c,x,y,14,done?'#3f8a7c':here?'#c0482f':shut);words(c,String(i+1),x,y+7,'bold 20px Georgia, serif',paper,'#0000',0)
       words(c,a.name,x,y+38,here?'bold 22px Georgia, serif':'italic 18px Georgia, serif',here||done?umber:'#6f5540')
    }
+   if(completed>0){const f='italic 15px Georgia, serif';words(c,'Stamping line',mapX(79),mapY(12.6),f);words(c,'The floors that trade places',mapX(95),mapY(-16.6),f);words(c,'The hung walk',mapX(64),mapY(-27.2),f);words(c,'Gear board',mapX(38.5),mapY(-32.4),f)}
    words(c,'The crane yard',mapX((yard.x0+yard.x1)/2),mapY(49),'italic 17px Georgia, serif');words(c,'The towers',mapX(82),mapY(70.4),'italic 19px Georgia, serif')
    words(c,'B A N A N A   F A C T O R Y',652,858,'bold 30px Georgia,serif');words(c,'Gearwork March',652,888,'italic 20px Georgia,serif','#a4532f')
    c.save();c.translate(842,116);for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.fillStyle=i%2?umber:'#c0482f';c.beginPath();c.moveTo(-6,0);c.lineTo(0,i%2?-38:-24);c.lineTo(6,0);c.fill()}dot(c,0,0,5,umber);dot(c,0,0,3,paper);words(c,'N',0,-44,'bold 17px Georgia, serif');c.restore()

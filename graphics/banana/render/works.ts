@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp,mix,smooth,type V} from '../../src/math'
+import {clamp,damp,mix,smooth,type V} from '../../src/math'
 import {himself} from '../../src/cast/paint'
 import {LIVE,STILL} from '../../src/render/shadow'
 import {chest,shield} from '../../berry/render/heritage'
@@ -17,7 +17,8 @@ import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import type {Foundry} from './foundry'
 import {Machines} from './machines'
-import {desk,knifeSwitch,paddle} from './props'
+import {MillArt} from './mill'
+import {desk,knifeSwitch,paddle,standing,target,valve} from './props'
 import type {Realm} from './realm'
 
 // Everything that answers to Vooo, and how it looks while it does.
@@ -28,6 +29,7 @@ export class Works{
    readonly patrol:Patrol
    readonly flights:Flights
    readonly machines:Machines
+   readonly mill:MillArt
    readonly boons:Boons
    readonly props=new Map<Place,T.Group>()
    private homes=new Map<Place,boolean>()
@@ -54,12 +56,12 @@ export class Works{
          pebbleTink:[7,.3,1.1,.035,cream,amber],pebbleHit:[14,.42,1.9,.05,cream,rust],ignite:[26,.62,2.2,.05,0xbff0b0,cream],thud:[18,.5,2.5,.06,0xd9c9a4,cream],respawn:[26,.8,1.5,.06,cream,amber],sling:[4,.2,.8,.024,cream,cream],splash:[46,.95,2.6,.085,0xeaf6f4,0x9fd6d2]})
       this.patrol=new Patrol(u,run.patrol,run.peels)
       this.flights=new Flights(u)
-      this.machines=new Machines(g,run,realm)
+      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm)
       this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
       g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
       shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
-      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both)
+      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.patrol.root,LIVE)
@@ -73,6 +75,9 @@ export class Works{
          case 'stall':return moss(u,this.run.journal.reach)
          case 'switch':return knifeSwitch(u,p)
          case 'console':return desk(u,p)
+         case 'valve':return valve(u,p)
+         case 'wheel':return standing(u,p,o.id==='wheelM'?'M':'S')
+         case 'target':return target(p,u)
          // On the outer wall, and it looks north.
          case 'paddle':{const g=paddle(p,u);g.rotation.y=Math.PI;return g}
       }
@@ -82,7 +87,7 @@ export class Works{
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
-      this.machines.render(t)
+      this.machines.render(t);this.mill.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
       this.patrol.update(t,eye,this.shows)
@@ -93,7 +98,7 @@ export class Works{
       takeAim(this.fork,g.room.hero,run)
       underParasol(this.shade,g.room.hero,run,t)
       for(const [o,prop] of this.props){
-         const far=o.kind==='paddle'||o.kind==='switch'?120:80
+         const far=o.kind==='paddle'||o.kind==='switch'||o.kind==='target'?120:80
          prop.visible=o.at.distanceToSquared(eye)<far*far&&(this.homes.get(o)?g.sees.inner:g.sees.outer)&&!(o.kind==='chest'&&docks.buried(o))
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
@@ -116,6 +121,18 @@ export class Works{
             prop.userData.turn.rotation.z=lay+.14*Math.sin(belts.swung*17)*Math.exp(-belts.swung*3.4)*Number(belts.swung>.3)
             prop.userData.heat.value=trail.aim?.bell===o?1.5+.6*Math.sin(t*9):.55+.25*Math.sin(t*2.4)+1.4*Math.exp(-belts.swung*2)
          }
+         if(o.kind==='target'){
+            const k=trail.mill.scales.hit[Number(o.id==='floorsB')],still=trail.mill.scales.still
+            prop.rotation.x=.5*Math.sin(k*9)*Math.exp(-k*2.4)
+            prop.userData.heat.value=trail.aim?.bell===o?1.6+.6*Math.sin(t*9):still&&trail.mill.awake?.7+.3*Math.sin(t*2.4):.12
+         }
+         if(o.kind==='valve'){
+            const i=Number(o.id==='valveB'),k=trail.mill.steam.turned[i],on=trail.mill.steam.open[i]
+            prop.userData.turn.rotation.y=(on?1:-1)*2.6*(1-smooth(0,.7,k))
+            prop.userData.flag.rotation.z=damp(prop.userData.flag.rotation.z,on?0:-Math.PI/2,7,dt)
+            prop.userData.heat.value=trail.aim?.bell===o?1.6+.6*Math.sin(t*9):trail.mill.steam.on?.6+.25*Math.sin(t*2.4):.05
+         }
+         if(o.kind==='wheel'){prop.userData.cog.visible=!open;prop.userData.cog.rotation.z=t*.35;prop.userData.heat.value=open?0:1.1+.4*Math.sin(t*2.6)}
          if(o.kind==='console'){
             const {crane}=docks,[a,b]=prop.userData.levers as T.Group[]
             a.rotation.set(-crane.vn*.09,0,0);b.rotation.set(0,0,-crane.vx*.09)

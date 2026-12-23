@@ -19,8 +19,8 @@ The two halves are never drawn together unless one looks through a door (`render
 | | Section | What it asks of Vooo | The lock | |
 |---|---|---|---|---|
 | 1 | The High Docks | Stack containers with a crane into a stair. Turn two belts round with one pebble. Dodge what the cooper lets roll. | The great belt, two switches | playable |
-| 2 | The Great Hall | Give the machine its wheels back | The freight lift goes down | next |
-| 3 | The Underworks | The Thorn Sword, and all that hangs on a rope | The fourth wheel | planned |
+| 2 | The Great Hall | Give the machine its three wheels back: run with five stamps, make floors change places, share one boiler between two vents, roll a wheel along under the roof. Then hang them on the gear board. | The freight lift goes down | playable |
+| 3 | The Underworks | The Thorn Sword, and all that hangs on a rope | The fourth wheel | next |
 | 4 | The Sorting Tower | Be a parcel | The freight lift goes up | planned |
 | 5 | The Rooftops | Chimneys, cables, and a clock that has stopped | The whistle | planned |
 | 6 | The Shipping Hall | Bannamageddon | The Gearwork March | planned |
@@ -28,12 +28,26 @@ The two halves are never drawn together unless one looks through a door (`render
 `available` and `released` in `game/journal.ts` say how many lanterns can be lit. A save from a later version is cut
 back to that, and `Run.limit` keeps everything behind it asleep.
 
-## How it is made
+### The Great Hall
+
+Everything hangs together, and nothing has to be done in a fixed order once the great belt runs.
+
+- **The stamping line** (`game/press.ts`) beats the Gearwork March: left, right, and on. The belt runs against him.
+  Whoever stands below a stamp is flat for a moment, and loses one heart.
+- **The moving floors** (`game/scales.ts`): two targets, each swaps two neighbours. From 0-2-1 to 1-0-2 takes three
+  shots and a ride. The first Star Seed of the hall lies in a hole that only shows when the first floor is up.
+- **The vents** (`game/steam.ts`) share one boiler. Alone, one of them carries him 14.6 m up, and both together half as
+  far. The parasol catches the steam, and a pebble turns a valve from far away. That is the whole riddle of the roof.
+- **The big wheel** (`game/hoop.ts`) is pushed along under the roof, past two crates that swing, and takes the gutter.
+- **The gear board** (`stage/wheels.ts`, `game/board.ts`): teeth that meet turn each other. Pegs and wheels are laid out
+  so that three wheels have one solution, and it turns the lift down. With the fourth wheel there is another one, with
+  one wheel more in the chain, and so the lift goes up.
+
 
 - **The plan** (`stage/plan.ts`) is the level: boxes, sloping ways and posts. Feet, shoulders, pebbles and the lens ask
   only the plan (`game/floor.ts`), and what is drawn is drawn over it. A bot in a check walks on exactly what one sees.
 - **Machines are rules without pictures** (`game/crane.ts`, `belts.ts`, `barrels.ts`, `lines.ts`, `hoist.ts`,
-  `patrol.ts`), and `render/machines.ts` draws them.
+  `patrol.ts`; for the second section `mill.ts` and what it owns), and `render/machines.ts` and `render/mill.ts` draw them.
 - **A belt gives its speed to whoever stands on it**, and he keeps it when he leaps. Against him it runs faster than
   anybody can hop, with a parasol or without, and with him a leap goes further than any other.
 - **Light in the hall** comes from a coarse volume (`render/ochre.ts`) that knows for every point how much of the windows
@@ -41,9 +55,11 @@ back to that, and `Run.limit` keeps everything behind it asleep.
   are one sum per window and pixel, not a march. At night every lamp is lit, and by day those of a machine that runs.
 - **Steam, embers and smoke** (`render/steam.ts`) never leave their places. The shader moves them.
 
+- **The Foreman's Cap** is a gift for every island: `berry/game/gifts.ts` (`ward`), drawn by `berry/render/boons.ts`.
+
 ## Checks
 
-- `checks/banana-docks.spec.ts`: a bot plays the section with the orders of a player, both ways round.
+- `checks/banana-docks.spec.ts` and `banana-hall.spec.ts`: a bot plays the sections with the orders of a player.
 - `checks/banana-gates.spec.ts`: somebody very stubborn, with every tool, does not get past a machine that sleeps.
 - `checks/banana-lens.spec.ts`: the lens keeps Vooo in sight on the whole road, the harbour gives him back, and a save
   remembers every switch.

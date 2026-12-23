@@ -120,7 +120,9 @@ export class House{
       // Pilasters, a stone foot for each, and a cornice all round.
       for(let x=0;x<=x1;x+=14)for(const s of [1,-1]){
          const a=Math.max(x0,x-.75),b=Math.min(x1,x+.75)
-         wall.box(a,b,s>0?N-.55:-N,s>0?N:-N+.55,-3,eaves-.4,brick,{skip:s>0?'nb':'sb'})
+         // One of them makes room for the gear board.
+         if(x===42&&s<0){wall.box(a,b,-N,-N+.55,-3,24.3,brick,{skip:'sb'});wall.box(a,b,-N,-N+.55,31.4,eaves-.4,brick,{skip:'s'});sills.box(a-.12,b+.12,-N,-N+.72,31,31.5,stone,{skip:'s',foot:.8})}
+         else wall.box(a,b,s>0?N-.55:-N,s>0?N:-N+.55,-3,eaves-.4,brick,{skip:s>0?'nb':'sb'})
          if(x>x0)sills.box(a-.12,b+.12,s>0?N-.72:-N,s>0?N:-N+.72,12,14.1,stone,{skip:s>0?'nb':'sb',foot:.8})
          if(x>=14&&x<=28&&s>0)sills.box(a-.12,b+.12,N-.72,N,21,22.9,stone,{skip:'nb',foot:.8})
          sills.box(a-.16,b+.16,s>0?N-.75:-N,s>0?N:-N+.75,eaves-.9,eaves-.35,stone,{skip:s>0?'n':'s'})

@@ -14,7 +14,8 @@ export const gifts:Record<string,Thing>={
    comet:{name:comet.name,does:'Draws a tail of stars.'},
    soles:{name:'Grip Soles',does:'Nothing makes Vooo slip any more.'},
    lunch:{name:'Lunchbox',does:'Stand still when hurt, and Vooo has a bite. Lanterns refill it.'},
-   cogs:{name:'Cog Pebbles',does:'Pebbles bounce on to the next foe.'}
+   cogs:{name:'Cog Pebbles',does:'Pebbles bounce on to the next foe.'},
+   cap:{name:'Foreman’s Cap',does:'The first knock costs no heart. Lanterns polish it again.'}
 }
 // The dew left in the flask: none, one sip or two.
 export const dewIn=(flags:ReadonlySet<string>)=>flags.has('gift:flask')||flags.has('denChest')?Number(!flags.has('sipped'))+Number(flags.has(wareKey('sip'))&&!flags.has('sipped:2')):0

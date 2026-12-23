@@ -1,9 +1,9 @@
 import type {V} from '../../src/math'
 import type {Good,Item} from '../../berry/game/places'
-import {at,cellAt,feedY,floorY,landingY,lane,lowY,mast,roofTop,slopeOf,towers,upper} from '../stage/plan'
+import {at,cellAt,cellarY,feedY,floorY,highDeck,landingY,lane,lowDeck,lowY,mast,nook,perch,press,racks,roofTop,slopeOf,towers,upper} from '../stage/plan'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'
+export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'
 export interface Place{
    id:string;kind:PlaceKind;at:V;area:number;text:string
    angle?:number;mark?:number;needs?:string[]
@@ -31,9 +31,10 @@ export class Directory{
    private item(id:string,kind:Good,p:V,area=0){this.items.push({id,kind,at:p,area})}
    private count=0
    // Gems on a line, so many of them, at the height of a hand.
-   private row(a:V,b:V,n:number,lift=.62,arch=0){
-      for(let i=0;i<n;i++){const f=n>1?i/(n-1):0,p=a.clone().lerp(b,f);p.y+=lift+arch*4*f*(1-f);this.item('gem'+this.count++,'gem',p)}
+   private row(a:V,b:V,n:number,lift=.62,arch=0,area=0){
+      for(let i=0;i<n;i++){const f=n>1?i/(n-1):0,p=a.clone().lerp(b,f);p.y+=lift+arch*4*f*(1-f);this.gem(p,area)}
    }
+   private gem(p:V,area=0){this.item('gem'+this.count++,'gem',p,area)}
    private guard(id:string,from:V,to:V,area=0){this.guards.push({id,area,from,to})}
    get(id:string){const o=this.named.get(id);if(!o)throw Error('Nothing here is called '+id);return o}
    constructor(){
@@ -69,12 +70,51 @@ export class Directory{
       this.guard('quayGuard',at(41.6,33.4,upper),at(33.4,38.6,upper));this.guard('yardGuard',at(12.4,52.6,upper),at(25.6,52.6,upper));this.guard('dockGuard',at(13.6,34.7,lowY),at(20.6,34.7,lowY))
       // ------------------------------------------------------- the great hall
       this.put('light1','lantern',at(30,-25.2,landingY),'',{needs:['westSwitch','eastSwitch'],...post})
-      this.put('hallSign','sign',at(39.4,-23.4,landingY),'Freight lift. Up: parcels. Down: do not go down. Out of order until somebody finds its wheels.',{angle:-1.1,mark:2,...post})
+      this.put('hallSign','sign',at(38.2,-22.5,landingY),'Freight lift. Up: parcels. Down: do not go down. Out of order until somebody finds its wheels.',{angle:-.5,mark:2,...post})
       this.put('hallChest','chest',at(104.6,-26.4,floorY),'',{angle:west})
       this.item('hallHeart','heart',at(83.6,-27.4,floorY+.7));this.item('lipHeart','heart',at(13.4,-24.6,upper+.7))
       this.row(at(15.8,-8.8,upper),at(15.8,-23,upper),5)
-      this.row(at(39,-14,floorY),at(39,-6,floorY),4);this.row(at(55.6,10,floorY),at(72,10,floorY),6);this.row(at(84,-10,floorY),at(101,-22,floorY),7);this.row(at(82,14,floorY),at(100,14,floorY),6);this.row(at(25,-12,floorY),at(25,10,floorY),6);this.row(at(48.4,24,floorY+1),at(33.6,25.4,upper-1),5)
+      this.row(at(39,-14,floorY),at(39,-6,floorY),4);this.row(at(55.6,10,floorY),at(72,10,floorY),6);this.row(at(84,-16,floorY),at(103,-19,floorY),7);this.row(at(82,14,floorY),at(100,14,floorY),6);this.row(at(25,-12,floorY),at(25,10,floorY),6);this.row(at(48.4,24,floorY+1),at(33.6,25.4,upper-1),5)
       this.guard('hallGuard1',at(52,-12,floorY),at(66,-14,floorY));this.guard('hallGuard2',at(80,8,floorY),at(96,6,floorY));this.guard('hallGuard3',at(92,-18,floorY),at(104,-20,floorY));this.guard('hallGuard4',at(26,-14,floorY),at(26,6,floorY))
+      this.machine()
+   }
+   // What the machine has lost, and what stands between him and it.
+   private machine(){
+      const post:Partial<Place>={solid:[.17,1.4],area:1},a:Partial<Place>={area:1}
+      this.put('board','board',at(40.6,-28,landingY),'',a)
+      this.put('hallStall','stall',at(24.8,-28.2,landingY),'',{angle:north,solid:[.95,1.6],area:1})
+      // The stamping line and the small wheel.
+      this.put('pressLight','lantern',at(58.2,22,floorY),'A lamp by the stamping line. Take your time.',{stop:1,...post})
+      this.put('pressLever','switch',at(60.4,15,floorY),'',{angle:west,solid:[.55,1.6],area:1})
+      this.put('wheelS','wheel',at(97.2,press.mid,press.y),'Take the small wheel',{angle:west,solid:[.4,.9],area:1})
+      for(const x of [69.1,75.3,81.5,87.7])this.gem(at(x,press.mid,press.y+.62),1)
+      this.gem(at(93.4,press.mid-1,press.y+.62),1);this.gem(at(93.4,press.mid+1,press.y+.62),1)
+      this.item('lineHeart','heart',at(98.6,21.4,press.y+.7),1)
+      // The floors that hang from one another, and the walk in the east.
+      this.put('floorsA','target',at(racks[1],-.5,25.1),'',a);this.put('floorsB','target',at(racks[2],-.5,25.1),'',a)
+      this.item('star2','star',at((nook.x0+nook.x1)/2,(nook.n0+nook.n1)/2,nook.y+1.15),1)
+      for(const [x,n] of [[84.4,-9.2],[87.8,-9.2],[84.4,-4.8],[87.8,-4.8]] as const)this.gem(at(x,n,nook.y+.62),1)
+      this.put('eastLight','lantern',at(110.8,-8.4,23),'A lamp high over the hall. What a view!',{stop:1,...post})
+      this.put('steamSwitch','switch',at(110.9,3.4,23),'',{angle:west,solid:[.55,1.6],area:1})
+      this.put('hallLine','line',at(109,9.7,23),'Slide down',{to:at(77.6,12.4,floorY),area:1})
+      this.row(at(110,12,23),at(110,26,23),5,.62,0,1);this.item('eastHeart','heart',at(110,27.8,23.7),1)
+      // Steam, and the middle wheel.
+      this.put('valveA','valve',at(81.3,10.8,floorY),'',{angle:north,solid:[.24,1.3],area:1})
+      this.put('valveB','valve',at(79.9,4.6,lowDeck.y),'',{angle:north,solid:[.24,1.3],area:1})
+      this.put('boilerLight','lantern',at(77,4,lowDeck.y),'A lamp between the boilers. Nice and warm.',{stop:1,...post})
+      this.put('wheelM','wheel',at(70.7,-7.6,highDeck.y),'Take the middle wheel',{angle:east-.5,solid:[.4,.9],area:1})
+      for(let i=0;i<4;i++)this.gem(at(78.6,8.9,floorY+3.4+i*2.4),1)
+      for(let i=0;i<5;i++)this.gem(at(78.5,-3.3,lowDeck.y+2.6+i*2.4),1)
+      // Under the roof, and the way to the foreman's balcony.
+      this.row(at(78.4,-15,perch.y),at(78.4,-19,perch.y),3,.62,0,1);this.row(at(76.2,-23.2,perch.y),at(73.4,-24.5,perch.y),3,.62,0,1);this.row(at(69.1,-23,perch.y),at(67,-20.4,perch.y),3,.62,0,1);this.row(at(64.4,-15.2,perch.y),at(61.2,-12.4,perch.y),3,.62,0,1)
+      this.put('walkLight','lantern',at(76,-8.4,perch.y),'A lamp right under the roof. Do not look down!',{stop:1,...post})
+      this.item('walkHeart','heart',at(81,-12.6,perch.y+.7),1)
+      this.put('balconyLine','line',at(52.6,-11.4,perch.y),'Ride over to the balcony',{to:at(30.7,28,27),area:1})
+      this.put('balconyChest','chest',at(27.4,28.9,27),'',{angle:south,area:1})
+      this.guard('walkGuard1',at(76.3,-23.1,perch.y),at(73.7,-24.4,perch.y),1);this.guard('walkGuard2',at(64.2,-15,perch.y),at(61.4,-12.6,perch.y),1);this.guard('eastGuard',at(110,-14,23),at(110,-24,23),1)
+      // Down in the cellar, before the briars.
+      this.put('light2','lantern',at(47.4,-13.2,cellarY),'',{needs:['lift'],...post})
+      this.row(at(50,-18.6,cellarY),at(50,-16.4,cellarY),2,.62,0,1)
    }
 }
 void lane

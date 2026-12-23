@@ -7,7 +7,7 @@ import type {V} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
-import {cogPebbles,gripSoles,lunchbox} from '../render/gifts'
+import {cap,cogPebbles,gripSoles,lunchbox,smallWheel} from '../render/gifts'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
@@ -42,7 +42,7 @@ export class Chapter{
       const run=this.run=new Run(new Floor(this.book),journal)
       this.garden=new Works(g,run,this.realm)
       const cogs=this.cogs=cogPebbles(g.u)
-      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75}})
+      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
@@ -51,7 +51,7 @@ export class Chapter{
       g.ready([this.realm.inner],[this.realm.outer])
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
-         if(run.trail.scene||run.trail.docks.crane.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)
+         if(run.trail.scene||run.trail.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)
          g.u.followTarget.value.set(run.hero.p.x,run.hero.p.y+.84,run.hero.p.z,1)
          g.room.hero.case.visible=true
          const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t

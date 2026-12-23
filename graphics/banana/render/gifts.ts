@@ -5,6 +5,9 @@ import {loft,oval} from '../../src/art/loft'
 import {panel,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
+import {hardHat} from '../../berry/render/cap'
+import {pitch,radius,teeth,type Size} from '../stage/wheels'
+import {gear,tooth} from '../stage/smith'
 
 // The prizes of the factory, as he holds them up out of the chest.
 const shiny='rim=.3;wrap=.2;add=base*.22;'
@@ -34,6 +37,14 @@ export function lunchbox(u:Fields){
    for(let i=0;i<8;i++){const w=.0065+.012*Math.sin((i+.5)/8*Math.PI);piping(b,[line[i],line[i+1]],w,0xf3c23a,8,1)}
    oval(b,line[0],.007,.007,.006,0x5a3a22,{segments:8,steps:4});oval(b,line[8],.008,.010,.006,0x8f9a34,{segments:8,steps:4})
    return b.mesh(celPaint(u,shiny),'Lunchbox')
+}
+// The hat, as he holds it: tipped towards whoever looks.
+export function cap(u:Fields){const root=new T.Group(),m=hardHat(u);m.scale.setScalar(.72);m.rotation.set(.35,.35,0);m.position.y=-.05;root.add(m);return root}
+// One of the lost wheels, small enough for two hands.
+export function smallWheel(paint:T.Material,size:Size){
+   const root=new T.Group(),k=.155/radius(teeth[size]),m=gear(teeth[size],.17,size==='S'?0xd9a441:0xb5623a,{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(paint,'A wheel for the board')
+   m.scale.setScalar(k);m.position.y=.04;root.add(m)
+   return root
 }
 // Three little cogs that never lie still.
 export function cogPebbles(u:Fields){

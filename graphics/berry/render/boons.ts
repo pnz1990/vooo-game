@@ -7,9 +7,10 @@ import type {Fields} from '../../src/render/field'
 import type {Journal} from '../game/journal'
 import {squall,type Gifts} from '../game/gifts'
 import {scarfIn} from '../game/wares'
+import {hardHat} from './cap'
 
 const pale=0xffe7a6
-interface Bearer{readonly hero:{p:V};readonly journal:Journal;readonly gifts:Pick<Gifts,'has'|'burst'>;readonly trail:{prize?:unknown;revealAge:number}}
+interface Bearer{readonly hero:{p:V};readonly journal:Journal;readonly gifts:Pick<Gifts,'has'|'burst'|'capped'>;readonly trail:{prize?:{id?:string}|unknown;revealAge:number}}
 // The buckler he has carried since the first island, with the storm let into
 // it: the walnut has gone to blue slate, and three arms of a whirl run from
 // the boss out to the rim.
@@ -60,6 +61,11 @@ export class Boons{
    private spin=new T.Object3D()
    private r=rng(4471)
    private worn='sky'
+   // The hard hat on his head, and the one that flies off when it is hit.
+   private hat:T.Mesh
+   private lost:T.Mesh
+   private fled=9
+   private from=new V()
    constructor(u:Fields,readonly run:Bearer,readonly hero:Vooo,readonly buckler:T.Mesh){
       const b=new Draft(),white=new T.Color(0xffffff),p=new V()
       for(let j=0;j<=5;j++)for(let i=0;i<=72;i++){const a=i*TAU/72;p.set(Math.sin(a)*(.72+.28*j/5),.55*Math.sin(j/5*Math.PI)*.4,Math.cos(a)*(.72+.28*j/5));b.point(p,white,i/72,j/5,1,0,0)}
@@ -77,6 +83,8 @@ export class Boons{
       this.tail=new T.InstancedMesh(sparkle(),celPaint(u,'diffuseOnly=1.;base=mix(base,dye(vec3(1.,.74,.32)),.5);add=base*1.15;'),this.motes.length)
       this.tail.name='Tail of the comet';this.tail.frustumCulled=false;this.tail.instanceMatrix.setUsage(T.DynamicDrawUsage);this.tail.visible=false
       this.root.add(this.ring,this.tail)
+      this.hat=hardHat(u);this.hat.visible=false;this.hat.position.set(-.003,.226,-.012);this.hat.rotation.x=-.13
+      this.lost=this.hat.clone();this.lost.name='A cap in the air';this.root.add(this.lost)
    }
    // The scarf he has chosen, or the one he came with.
    dress(){
@@ -84,6 +92,18 @@ export class Boons{
       if(id===this.worn)return
       this.worn=id
       if(tint)this.hero.scarf.dye(...tint);else this.hero.scarf.plain()
+   }
+   // One knock, and it hops off his head, turns over, and is gone until the
+   // next lantern.
+   private topple(dt:number){
+      const {hat,lost,run,from}=this,on=run.gifts.capped&&!(run.trail.prize&&run.trail.revealAge<1.2)
+      if(hat.visible&&!on&&!run.trail.prize&&run.gifts.has('cap')){this.fled=0;hat.getWorldPosition(from)}
+      if(!hat.parent)this.hero.rig.head.add(hat)
+      hat.visible=on
+      const f=this.fled+=dt
+      lost.visible=f<1.05
+      if(!lost.visible)return
+      lost.position.copy(from);lost.position.y+=3.5*f-4.6*f*f;lost.position.x+=.7*f;lost.rotation.set(f*9,f*3,f*2);lost.scale.setScalar(smooth(1.05,.75,f))
    }
    render(t:number,dt:number,camera:T.Camera){
       const {run,ring,hero}=this,{gifts,hero:h}=run,{at,age}=gifts.burst
@@ -94,6 +114,7 @@ export class Boons{
          const w=squall*(1-(1-clamp(age/.42))**3)
          ring.position.copy(at).y+=.12+.3*age;ring.scale.set(Math.max(.2,w),1+1.4*clamp(age/.3),Math.max(.2,w))
       }
+      this.topple(dt)
       if(run.trail.prize&&run.trail.revealAge<1.2)return
       this.dress()
       if(!gifts.has('comet')){this.last.copy(h.p);return}

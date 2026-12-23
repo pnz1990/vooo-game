@@ -22,12 +22,13 @@ export function steam(u:Fields,vents:readonly Vent[],name='Steam',alive:T.IUnifo
       varying vec2 q;varying vec3 P,tone;varying vec3 life;
       void main(){
          float f=fract(who.x+t*go.w),e=1.-pow(1.-f,1.7),on=${alive?'alive[int(who.z+.5)]':'1.'};
-         vec3 p=origin.xyz+vec3(go.x*f*f,go.y*e,go.z*f*f)+vec3(sin(t*.31+who.y*17.),0.,cos(t*.27+who.y*11.))*origin.w*.55*f;
+         ${alive?'e=f*(1.55-.55*f);':''}
+         vec3 p=origin.xyz+vec3(go.x*f*f,go.y*e*${alive?'on':'1.'},go.z*f*f)+vec3(sin(t*.31+who.y*17.),0.,cos(t*.27+who.y*11.))*origin.w*.55*f;
          float size=origin.w*mix(.28,1.35,pow(f,.65))*(.75+.5*who.y),turn=who.y*6.28+(who.y-.5)*t*.32;
          vec3 x=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
          vec2 k=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*position.xy;
          p+=(x*k.x+y*k.y)*size;
-         q=position.xy;P=p;tone=hue;life=vec3(f,who.y,who.w*on*smoothstep(0.,.12,f)*pow(1.-f,1.2));
+         q=position.xy;P=p;tone=hue;life=vec3(f,who.y,who.w*${alive?'smoothstep(.02,.3,on)':'on'}*smoothstep(0.,.12,f)*pow(1.-f,1.2));
          gl_Position=life.z<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);
       }`,fragmentShader:globals+/*glsl*/`
       varying vec2 q;varying vec3 P,tone;varying vec3 life;

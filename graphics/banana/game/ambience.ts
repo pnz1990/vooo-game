@@ -1,5 +1,5 @@
 import {clamp,mix,rng,smooth} from '../../src/math'
-import {boilers,indoors,towers} from '../stage/plan'
+import {boilers,indoors,towers,vents} from '../stage/plan'
 import type {Run} from './run'
 
 // Three filtered loops of the same noise: the wheels of the factory that one
@@ -67,6 +67,8 @@ export class Ambience{
          // The nearest boiler is the one that hisses.
          let hiss=0,side=0
          for(const b of boilers){const d=Math.hypot(b.x-h.x,b.n-n),v=smooth(24,4,d);if(v>hiss){hiss=v;side=pan(b.x,-b.n,d)}}
+         // Where a vent is open, nobody misses it.
+         const {steam}=run.trail.mill;for(const [i,b] of vents.entries())if(steam.high[i]>1){const d=Math.hypot(b.x-h.x,b.n-n,Math.max(0,b.y-h.y,h.y-b.y-steam.high[i])),v=(.9+steam.high[i]*.07)*smooth(17,1.5,d);if(v>hiss){hiss=v;side=pan(b.x,-b.n,d)}}
          this.voices[0](mix(.085,.13,awake)+mix(.03,.085,awake)*stroke,0,mix(105,150,awake)+60*stroke)
          this.voices[1](.004+.012*hiss*(.6+.4*Math.sin(t*.7))+.004*stroke*awake,side*.8)
          this.voices[2](.016+.05*fly,0,360+400*fly)

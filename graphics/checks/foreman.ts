@@ -104,3 +104,14 @@ export function east(h:Hand){
    expect(h.go(94.6,65)).toBe(true);h.act('eastSwitch');h.rest()
    expect(run.journal.flags.has('eastSwitch')).toBe(true)
 }
+
+// Somebody who has lit the first lantern of the factory, with whatever he has
+// done since.
+export function begin(...flags:string[]){
+   const j=new Journal()
+   j.completed=1;j.checkpoint='light1'
+   for(const f of ['westSwitch','eastSwitch','feed',...flags])j.flags.add(f)
+   const h=new Hand(j)
+   h.wait(.5)
+   return h
+}

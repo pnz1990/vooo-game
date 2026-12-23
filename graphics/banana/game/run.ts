@@ -91,7 +91,7 @@ export class Run{
       this.reach=this.down=this.combo=0
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5]}
+         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)
@@ -112,7 +112,7 @@ export class Run{
    hurt(source:V,fall=false,shove=5.6){
       const h=this.hero
       if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(!fall||this.t-this.wound>1.05)this.journal.hearts--
+      if(fall?this.t-this.wound>1.05:!this.gifts.ward())this.journal.hearts--
       this.wound=fall?-9:this.t
       this.dirty=true
       this.combo=0
@@ -152,7 +152,7 @@ export class Run{
       this.spill=undefined
       this.falls++
       this.hero.set(spill.back,this.hero.yaw)
-      this.trail.docks.belts.reset();this.trail.docks.hoist.reset()
+      this.trail.docks.belts.reset();this.trail.docks.hoist.reset();this.trail.mill.lift.reset()
       this.hero.immune=1.874
       // Nobody throws anything at somebody who is still dripping.
       for(const e of this.enemies)e.calm(2.6)
@@ -233,7 +233,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit)this.speak('The first lantern of the Banana Factory! The freight lift is still asleep. It wakes soon.',6.5)
+      if(j.completed>=this.limit)this.speak('The lantern of the Underworks! Behind the briars it goes on. Soon.',6.5)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    private visit(){
@@ -249,7 +249,7 @@ export class Run{
             this.sights.add(o.id)
             this.speak(o.text,5.6,o.id)
          }
-         if(distance<1.97&&distance<best&&Math.abs(dy)<1.15&&(this.trail.prompt(o)||o.kind==='console'&&this.trail.docks.crane.manned)){nearby=o;best=distance}
+         if(distance<1.97&&distance<best&&Math.abs(dy)<1.15&&(this.trail.prompt(o)||(o.kind==='console'||o.kind==='board')&&this.trail.manned)){nearby=o;best=distance}
       }
       this.near=nearby
    }
@@ -267,14 +267,14 @@ export class Run{
          return
       }
       // What he does at the console is said there, and not with his hands.
-      const crane=this.trail.docks.crane,manned=crane.manned
+      const manned=this.trail.manned
       this.trail.stepOrders(dt,input)
       this.footsteps+=h.grounded?h.stride:0
       if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
          this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
       }
       if(!this.trail.busy){
-         if(h.p.y<deep){this.hurt(h.p,true);return}
+         if(h.p.y<(this.journal.flags.has('lift')&&indoors(h.p.x,-h.p.z,h.p.y)?-1:deep)){this.hurt(h.p,true);return}
          // Never send anyone back to a brink, a belt or a crate that moves.
          if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
       }
@@ -294,8 +294,8 @@ export class Run{
    }
    objective():Aim{
       const j=this.journal
-      if(j.completed>=this.limit)return {at:this.book.get('hallSign').at,hint:'The Great Hall opens soon'}
-      return this.trail.docks.objective()
+      if(j.completed>=this.limit)return {at:this.book.get('light2').at,hint:'The Underworks open soon'}
+      return j.completed?this.trail.mill.objective():this.trail.docks.objective()
    }
 }
 void upper

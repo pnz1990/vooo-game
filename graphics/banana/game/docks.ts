@@ -45,6 +45,7 @@ export class Docks{
    reset(){this.crane.reset();this.belts.reset();this.lines.reset();this.barrels.reset();this.hoist.reset()}
    // A chest with a container over it is no chest yet.
    buried(o:Place){return o.id==='yardChest'&&this.crane.boxes.some(b=>o.at.x>b.x0&&o.at.x<b.x1&&-o.at.z>b.n0&&-o.at.z<b.n1&&b.y0<upper+.5)}
+   throw(o:Place){this.thrown.set(o.id,this.r.t);this.trail.unlock(o);this.r.cue('gate',o.at);this.r.cue('ignite',o.at)}
    // How long ago a switch was thrown.
    since(o:Place){return this.r.t-(this.thrown.get(o.id)??(this.has(o.id)?-9:Infinity))}
    marks(list:Mark[]){
@@ -70,7 +71,7 @@ export class Docks{
       if(o.id==='paddle'&&distance<16&&!r.journal.flags.has('paddled')&&r.hero.p.x>38&&r.hero.p.x<48&&r.hero.p.y<upper+2&&!indoors(r.hero.p.x,-r.hero.p.z,r.hero.p.y))trail.once('paddle','The belt runs the wrong way. See the paddle on the wall? [shoot]!',5)
    }
    prompt(o:Place){
-      if(o.kind==='switch'&&!this.has(o.id))return 'Pull the switch'
+      if(o.area===0&&o.kind==='switch'&&!this.has(o.id))return 'Pull the switch'
       if(o.kind==='line'&&this.lines.ready(o)&&this.r.hero.grounded)return o.text
       return ''
    }
@@ -84,9 +85,8 @@ export class Docks{
             r.speak('Steer the magnet over a container and lift it. [jump]: step back.',6)
          }
       }
-      if(o.kind==='switch'&&!this.has(o.id)){
-         this.thrown.set(o.id,r.t);trail.unlock(o)
-         r.cue('gate',o.at);r.cue('ignite',o.at)
+      if(o.area===0&&o.kind==='switch'&&!this.has(o.id)){
+         this.throw(o)
          const both=this.has('westSwitch')&&this.has('eastSwitch')
          if(!both){
             const text=o.id==='westSwitch'?'One switch is on! The other one is where the barrels come from.':'One switch is on, and no more barrels! The other one is on the crane house.'

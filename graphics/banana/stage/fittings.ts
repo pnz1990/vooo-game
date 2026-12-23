@@ -5,6 +5,7 @@ import {beltPaintOf,type Paints} from '../render/paints'
 import {Smith,at,brass,brick,bronze,copper,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
 import {bodies,boilers,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
+import {millwork} from './millwork'
 
 // Everything that stands, hangs or turns in the hall and on the quay. What
 // one can stand on is drawn from the same plan that holds one's feet.
@@ -123,13 +124,14 @@ export class Fittings{
          if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
       }
       this.crates()
-      this.hallWorks(hall)
+      this.hallWorks(hall);millwork(hall)
       this.pipes(hall)
       this.quayWorks(quay)
       this.wheels()
       this.lights(hall,quay)
       const rolls:{x:V;axis:V}[]=[]
       const door=57-30.6;this.belts.set('main',belt(mainBelt,quay,u,this.outer,rolls,undefined,[0,door]));belt(mainBelt,hall,u,this.inner,rolls,this.belts.get('main'),[door,1e3])
+      this.belts.set('line',belt(ways.filter(w=>w.belt==='line'),hall,u,this.inner,rolls))
       for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
       this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
       for(const [s,g] of [[hall,this.inner],[quay,this.outer]] as const)for(const k of ['brick','slab','iron','board'] as const)if(s[k].count){const m=s[k].mesh(paint[k],k+' of the '+(s===hall?'hall':'quay'));g.add(m)}
@@ -211,6 +213,8 @@ export class Fittings{
       const {x0,x1,n0,n1}=pit
       for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.box(x-.3,x+.3,n-.3,n+.3,-3,43,steel,{skip:'tb'});s.box(x-.44,x+.44,n-.44,n+.44,floorY,floorY+.5,steel)}
       for(let y=16.5;y<43;y+=4.4)for(const [a,e] of [[at(x0+.35,n0+.35,y),at(x1-.35,n0+.35,y)],[at(x0+.35,n0+.35,y),at(x0+.35,n1-.35,y)],[at(x1-.35,n0+.35,y),at(x1-.35,n1-.35,y)]] as const){
+         // One gets on in the west: nothing crosses the way there.
+         if(e.x<x0+1&&y>20&&y<28){if(y<24)for(const [q,w,h] of [[24.05,.2,.3],[29.0,.26,.36]] as const)s.beam(a.clone().setY(q),e.clone().setY(q),w,h,steel);if(y<24){s.beam(a,e.clone().setY(23.9),.09,.12,iron);s.beam(e,a.clone().setY(23.9),.09,.12,iron);s.beam(a,e,.2,.3,steel)}continue}
          s.beam(a,e,.2,.3,steel);const up_=a.clone().setY(y+4.1),q=e.clone().setY(y+4.1)
          if(y<40){s.beam(a,q,.09,.12,iron);s.beam(e,up_,.09,.12,iron)}
       }
@@ -275,7 +279,7 @@ export class Fittings{
       // Along the north wall, over the gallery and down again.
       s.pipe([at(0,28.9,28.3),at(12.4,28.9,28.3),at(12.4,28.9,21.4)],.62,grey,{every:4})
       s.pipe([at(-1,28.2,26.4),at(9.4,28.2,26.4),at(9.4,28.2,17)],.55,grey)
-      s.pipe([at(12.4,28.9,28.3),at(38.6,28.9,28.3),at(38.6,28.9,13)],.5,grey,{every:5})
+      s.pipe([at(12.4,28.9,28.3),at(20.4,28.9,28.3),at(20.4,28.9,33),at(34.4,28.9,33),at(34.4,28.9,28.3),at(38.6,28.9,28.3),at(38.6,28.9,13)],.5,grey,{every:5})
       s.pipe([at(39.6,29.2,25.4),at(47.4,29.2,25.4),at(47.4,29.2,19),at(55,29.2,19),at(55,29.2,12)],.42,warm)
       s.pipe([at(17.4,29.6,27.3),at(22.4,29.6,27.3),at(22.4,29.6,22.6)],.09,0x5c6660,{turn:.3,every:2})
       s.pipe([at(68,29,12),at(68,29,25.8),at(84,29,25.8),at(84,29,31),at(111,29,31)],.5,grey);s.pipe([at(74,29.3,12),at(74,29.3,21),at(104,29.3,21),at(104,29.3,12)],.3,warm)

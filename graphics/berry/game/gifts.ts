@@ -76,10 +76,25 @@ export class Gifts<R extends Ground=Ground>{
          flags.delete('bite');flags.delete('bite:2');r.dirty=true
          if(!flags.has('sipped')&&r.sayFor<1)r.speak('The Lunchbox is full again.',2.4)
       }
+      if(this.has('cap')&&flags.has('dented')){
+         flags.delete('dented');r.dirty=true
+         if(!flags.has('sipped')&&r.sayFor<1)r.speak('The Foreman’s Cap shines again.',2.4)
+      }
       if(!flags.has('sipped')&&!flags.has('sipped:2'))return
       flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
       r.cue('splash',o.at)
       if(r.sayFor<1)r.speak('The lantern fills the Dew Flask to the brim.',2.8)
+   }
+   // The Foreman's Cap has room for one dent.
+   get capped(){return this.has('cap')&&!this.r.journal.flags.has('dented')}
+   // Somebody has hit him. True if it was the cap that took it.
+   ward(){
+      const {r}=this
+      if(!this.capped)return false
+      r.journal.flags.add('dented');r.dirty=true
+      r.cue('block',r.hero.p)
+      r.speak('Dong! That one only cost us a dent in the cap.',3.2)
+      return true
    }
    // How many bites are left in the box.
    get lunch(){const {flags}=this.r.journal;return this.has('lunch')?2-Number(flags.has('bite'))-Number(flags.has('bite:2')):0}

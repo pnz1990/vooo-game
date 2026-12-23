@@ -18,6 +18,11 @@ export const fires=[{x:27,n:-29,y:13.6},{x:33,n:-29,y:13.6},{x:39,n:-29,y:13.6}]
 for(const f of fires)lamps.push({...f,n:f.n+2.2,reach:15,power:21,ink:fire,kind:'fire'})
 // Somewhere down in the well something is always burning.
 lamps.push({x:7.2,n:-6.4,y:16.4,reach:9,power:11,ink:fire})
+// Along the stamping line, on the decks between the boilers, and down in the
+// first room of the cellar.
+for(const x of [75.3,87.7])shade(x,19.2,17.4,1,9,8);shade(97,19.2,16.8,1.6,11,9)
+shade(77.4,1.4,25.6,6,9,9);shade(72,-7.6,30.8,8,8,9);shade(80.6,-8.6,38.6,4.6,9,10);shade(110.2,-3,26.8,16,11,12)
+shade(50,-13.4,5.2,1.6,11,11);wall(50,-29.7,4.2,Math.PI,7,10);lamps.push({x:45.6,n:-18.6,y:2,reach:7,power:7,ink:fire})
 // Out on the quay: lamps on the wall and on posts.
 wall(15,31.4,24.8,0,8,12);wall(22.4,31.4,24.8,0,8,12);wall(31.6,31.4,28.6,0,8,12)
 const lantern=(x:number,n:number,y:number,power=11,reach=13)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'post'})

@@ -41,7 +41,7 @@ const solidAt=()=>{
    const slim=(b:Body)=>b.y1-b.y0<1.2?[b.y0-.35,b.y1+.35]:[b.y0,b.y1]
    for(const b of bodies)if(!b.when&&!b.unless){
       // The walls themselves have windows in them, and the light starts there.
-      if(b.look==='none'&&b.y0<0&&b.y1>40)continue
+      if(b.look==='none'&&(b.thin||b.y0<0&&b.y1>40))continue
       const [y0,y1]=slim(b);fill(b.x0,b.x1,y0,y1,-b.n1,-b.n0)
    }
    for(const w of ways)if(w.half<20&&!w.stairs){
