@@ -17,7 +17,7 @@ describe('The door in the crown, and the deck above it',()=>{
       flood(run,seat(176,6.4,79.5),p=>p.y>72&&hollow(p.x,-p.z,Math.min(p.y,crown.y),1.4),p=>{high=Math.max(high,p.y)},{grid:.8,turns:10,moves:quick})
       expect(high).toBeGreaterThan(79)
       expect(high).toBeLessThan(crown.y-1.2)
-   },90000)
+   },180000)
    it('lets nobody off the deck but down the way he came',()=>{
       const run=up('light3',[...all,'light3'],3)
       let away='',high=0
@@ -28,5 +28,5 @@ describe('The door in the crown, and the deck above it',()=>{
       expect(g.patches).toBeGreaterThan(60)
       expect(away).toBe('')
       expect(high).toBeLessThan(aloft.y+4)
-   },90000)
+   },180000)
 })

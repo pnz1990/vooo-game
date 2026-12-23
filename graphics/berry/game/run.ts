@@ -55,14 +55,17 @@ export class Enemy{
     this.knock.multiplyScalar(edge?clamp(edge.distance-.328,.03,2.06):2.06)
   }
   get batted(){return this.knock.lengthSq()>0&&this.hit>=0}
-  patrol(dt:number,floor:Floor){
+  // Far off, where nobody can tell, the ground under it need not be looked
+  // up with every tick.
+  patrol(dt:number,floor:Floor,measure=true){
     if(this.hit>=0){this.hit+=dt;return}
     if(this.def.kind==='pod')return
     const {from,to,pace,shelf}=this.def
     this.phase+=pace*dt
     const k=.5+.5*Math.sin(this.phase)
     this.p.lerpVectors(from,to,k)
-    this.p.y=shelf?heightAt(shelf,this.p.x,-this.p.z):floor.surface(this.p.x,this.p.z,Math.max(from.y,to.y)+.32)
+    const y=this.p.y
+    this.p.y=!measure?y:shelf?heightAt(shelf,this.p.x,-this.p.z):floor.surface(this.p.x,this.p.z,Math.max(from.y,to.y)+.32)
     const heading=Math.atan2(to.x-from.x,to.z-from.z)+(Math.cos(this.phase)<0?Math.PI:0)
     this.yaw+=clamp(wrap(heading-this.yaw),-dt*9,dt*9)
   }
@@ -269,8 +272,9 @@ export class Run {
   }
   threats(dt:number,input:Orders){
      const h=this.hero
+     const turn=Math.round(this.t/tick)
+     this.enemies.forEach((e,i)=>e.patrol(dt,this.floor,(turn+i)%8===0||Math.abs(e.p.x-h.p.x)+Math.abs(e.p.z-h.p.z)<44))
      for(const e of this.enemies){
-        e.patrol(dt,this.floor)
         if(e.hit>=0||Math.abs(e.p.z-h.p.z)>1.6)continue
         const dist=range(h.p,e.p)
         const rise=h.p.y-e.p.y

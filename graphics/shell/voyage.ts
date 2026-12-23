@@ -16,11 +16,13 @@ export function address(to:Port,options:Ticket={}){
    return url
 }
 // An island takes a few seconds to grow. Where the browser can do that out of
-// sight, it is told early where he is likely to go. The others ignore this.
+// sight, it is told early where he is likely to go. The others ignore this,
+// and a phone has no room for two islands at once.
 let foreseen=''
+const roomy=()=>((navigator as {deviceMemory?:number}).deviceMemory??8)>=8&&!matchMedia('(pointer:coarse)').matches
 export function foresee(to?:Port,options?:Ticket){
    const url=to?address(to,options).href:''
-   if(url===foreseen||!HTMLScriptElement.supports?.('speculationrules'))return
+   if(url===foreseen||!HTMLScriptElement.supports?.('speculationrules')||!roomy())return
    foreseen=url
    document.getElementById('foreseen')?.remove()
    if(!url)return
