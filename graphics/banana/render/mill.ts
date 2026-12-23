@@ -155,7 +155,7 @@ export class MillArt{
       this.gears(dt,t)
       // --------------------------------------------------- the freight lift
       const {lift}=mill;this.lift.position.y=lift.y1;this.lamp.value=mill.has('lift')?1.5+.2*Math.sin(t*2):.1
-      ;[-1.2,1.2].forEach((x,i)=>this.rope(this.ropes,i,50+x*.2,-25,lift.y1+4.6,44.2));this.ropes.instanceMatrix.needsUpdate=true
+      ;[-1.2,1.2].forEach((x,i)=>this.rope(this.ropes,i,50+x*.2,-25,lift.y1+4.6,46.4));this.ropes.instanceMatrix.needsUpdate=true
       for(const i of [0,1])this.jets.value[i]=mill.steam.high[i]/strong
       this.fires.value=damp(this.fires.value,mill.steam.on?1.5+.35*Math.sin(t*7):.05,1.5,dt)
    }

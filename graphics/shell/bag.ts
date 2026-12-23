@@ -18,7 +18,9 @@ export const gifts:Record<string,Thing>={
    cap:{name:'Foreman’s Cap',does:'The first knock costs no heart. Lanterns polish it again.'},
    sword:{name:'Thorn Sword',does:'Cuts briars, ropes and tins. Same button as the slingshot, up close.'},
    whirl:{name:'Briar Bloom',does:'The second stroke in a row goes all the way round.'},
-   duck:{name:'Rubber Duck',does:'The first fall costs no heart. Lanterns blow it up again.'}
+   duck:{name:'Rubber Duck',does:'The first fall costs no heart. Lanterns blow it up again.'},
+   card:{name:'Stamp Card',does:'Every eighth foe gives a heart back.'},
+   letter:{name:'Love Letter',does:'Keeps two spare hearts for when only one is left.'}
 }
 // The dew left in the flask: none, one sip or two.
 export const dewIn=(flags:ReadonlySet<string>)=>flags.has('gift:flask')||flags.has('denChest')?Number(!flags.has('sipped'))+Number(flags.has(wareKey('sip'))&&!flags.has('sipped:2')):0

@@ -199,7 +199,7 @@ export class Run{
             const refill=this.journal.hearts<this.journal.maxHearts
             this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
             this.cue('heart',at)
-            this.speak(refill?'One heart back!':'Every heart is full!',2.3)
+            this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
          }else{
             rewardSeed(this,at)
          }

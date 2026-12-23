@@ -6,7 +6,12 @@ import {areas} from '../game/route'
 import {cave,chamber,far,floorY,gantryY,hall,highDeck,indoors,landingY,lowDeck,perch,press,slabs,towers,upper,yard} from '../stage/plan'
 import {drawChart,mapX,mapY} from './chart'
 import {below,cellarPin,drawCellar} from './cellar'
+import type {Run} from '../game/run'
+import {drawShaft,shaftPin,within} from './shaft'
+import {inTower} from '../stage/tower'
 
+// The label he wears is something only this island knows about.
+const towerOf=(run:Tale)=>(run as unknown as Run).trail.tower
 const spots={
    gallery:{name:'The Gallery',blurb:'From up here one can see the whole machine. The loading door at its end leads out to the harbour.'},
    yard:{name:'The Crane Yard',blurb:'Four containers and a magnet. The big switch is on the roof of the crane house.'},
@@ -25,10 +30,25 @@ const spots={
    bed:{name:'The Ground of the Lake',blurb:'Nobody has walked here for a long time. Three rafts are tied to the path.'},
    gantry:{name:'Under the Vault',blurb:'Three thick roots end up here, one in the west, one in the east, one in the south.'},
    shore:{name:'The Far Shore',blurb:'The fourth wheel hung over this bank. A tunnel leads back to where the thorn grew.'},
-   tunnel:{name:'The Old Tunnel',blurb:'A bridge on two ropes makes it a short way back.'}
+   tunnel:{name:'The Old Tunnel',blurb:'A bridge on two ropes makes it a short way back.'},
+   bridge:{name:'The Letter Bridge',blurb:'High over the yard. On the other side stands the tower.'},
+   reception:{name:'The Reception',blurb:'Whoever comes in gets a label. The big tube reads it and does the rest.'},
+   gifts:{name:'The Hanging Presents',blurb:'Nobody ever unpacked them. Whoever does has a floor.'},
+   ledge:{name:'The Ledge',blurb:'The first of three valves stands here. They let the air back into the tubes.'},
+   ring:{name:'The Sorting Ring',blurb:'It turns and turns. Behind each flap is a deck, and each flap knows one label.'},
+   street:{name:'The Stamping Street',blurb:'The belt runs against us, and the stamps do not ask. The last label is the one that counts.'},
+   trays:{name:'The Trays',blurb:'From the letters up to the clock, over the top, and down again.'},
+   letters:{name:'The Letters Nobody Got',blurb:'Soft to land on. The tube with the arrow goes back up.'},
+   office:{name:'The Dead Letter Office',blurb:'Only for letters without a label. Water washes ink away.'},
+   clock:{name:'The Clock Chamber',blurb:'It stopped on the day the factory did.'}
 }
 function location(run:Tale){
    const {x,y,z}=run.hero.p,n=-z
+   if(inTower(x,n,y,.4)){
+      const w=towerOf(run).where()
+      return spots[w==='chamber'||w==='shelf'?'clock':w==='trays'||w==='crown'||w==='high'?'trays':w==='street'||w==='arrival'||w==='end'?'street':w==='letters'||w==='gangway'&&y<40?'letters':w==='office'?'office':w==='gifts'||w==='west'?'gifts':w==='ledge'?'ledge':w==='reception'||w==='gangway'?'reception':'ring']
+   }
+   if(n<-31.4&&y>38&&n>-46.2)return spots.bridge
    if(indoors(x,n,y)){
       if(below(run.hero.p)){
          if(n<cave.n0-.4)return x>chamber.x1?spots.tunnel:x>chamber.x0-1?spots.roots:areas[2]
@@ -59,9 +79,9 @@ export const banana:Edition={
       unsaved:'The Shipping Hall will keep your place for this visit.'},
    lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks',bankLight:'The syrup lake',gantryLight:'Under the vault',light3:'The far shore'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
-   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():''),
-   chart:(canvas,run)=>(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
-   pin:(run,at)=>below(run.hero.p)?cellarPin(at):undefined,
+   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():'')+(within(run.hero.p)?'tower'+towerOf(run).label+[...run.journal.flags].filter(id=>/^(gift\d|air[ABC]|spineOn)$/.test(id)).join():''),
+   chart:(canvas,run)=>within(run.hero.p)?drawShaft(canvas,run.journal.flags,towerOf(run).label):(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
+   pin:(run,at)=>within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
    hour:hourAt,mapX,mapY
 }
 export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Shipping Hall · Song gate',

@@ -21,7 +21,7 @@ The two halves are never drawn together unless one looks through a door (`render
 | 1 | The High Docks | Stack containers with a crane into a stair. Turn two belts round with one pebble. Dodge what the cooper lets roll. | The great belt, two switches | playable |
 | 2 | The Great Hall | Give the machine its three wheels back: run with five stamps, make floors change places, share one boiler between two vents, roll a wheel along under the roof. Then hang them on the gear board. | The freight lift goes down | playable |
 | 3 | The Underworks | The Thorn Sword, and all that hangs on a rope | The fourth wheel | playable |
-| 4 | The Sorting Tower | Be a parcel | The freight lift goes up | planned |
+| 4 | The Sorting Tower | Be a parcel: wear the right label, unpack presents to stand on, ride a ring, a street of stamps and an endless chain of trays | The freight lift goes up, three valves | playable |
 | 5 | The Rooftops | Chimneys, cables, and a clock that has stopped | The whistle | planned |
 | 6 | The Shipping Hall | Bannamageddon | The Gearwork March | planned |
 
@@ -61,6 +61,29 @@ A lake of banana syrup lies under the hall, and the roots of the jungle next doo
   lake), `render/deep.ts` (all that moves). The lake lights the vault from below, in the shader of every wall
   (`src/render/field.ts`, `lake`), and `render/foundry.ts` draws only what can be seen: hall, cellar or shaft.
 
+### The Sorting Tower
+
+A shaft 32 metres square and 54 high behind the hall. The freight lift now goes up to a door high in the south wall
+(`game/freight.ts`), and a bridge leads over. Inside, Vooo is a parcel, and one rule holds everywhere: **the label says
+where he may go**. A banana goes west, a star east, a leaf south.
+
+- **Stamps** (`game/stamps.ts`) put a label on whoever stands below them (`game/sorting.ts`, `label`). It hangs on his
+  back. Some wait for him, some fall on the beat of the march, and some have feet (`game/stamper.ts`): they are the only
+  foes of the island that one wants to be caught by. Water washes the label off, and without one there is one more door.
+- **Tubes** (`game/tubes.ts`) read the label and take him along in glass. The lens flies behind him, inside.
+- **Presents** (`game/parcels.ts`) hang on ropes, shut. One stroke through the ribbon, and all four sides fold out into
+  a floor. Some swing, one bobs, and in one of them somebody has been waiting.
+- **The ring** turns with the clock. Behind it lie three cages, and each flap knows one label. Two stamps on the way
+  put the wrong one on him.
+- **The stamping street** runs against him, with three gates that want a banana, a star and a leaf. The last label is
+  the one that counts, and so the riddle is which stamp to stand under and which to run past.
+- **Three valves** let the air back in: the star stamp wakes, the tubes with the leaf breathe, and the trays run
+  (`game/trays.ts`), an endless chain from the letters at the bottom right up to the crown.
+- **Whoever falls** falls softly, on eighty years of letters, and a tube with an arrow brings him back up.
+- **How it looks**: `stage/mailroom.ts` (plaster over brick, pigeonholes, herringbone lofts, stained glass, the clock
+  from inside), `render/tower.ts` and `actors/stamper.ts` (all that moves), `stage/labels.ts` (the three signs, also as
+  shapes, so that nobody has to tell colours apart), `ui/shaft.ts` (its map, cut open like a doll's house).
+
 ### The thorn on the other islands
 
 Vooo has the Thorn Sword with him wherever he goes. On Berry Island (by the lake behind the inn), on the volcano (beside
@@ -89,5 +112,6 @@ the chest. Each rose lets the thorn reach further. With all three, a stroke at f
 - `checks/banana-docks.spec.ts`, `banana-hall.spec.ts` and `banana-deep.spec.ts`: a bot plays the sections with the
   orders of a player. In the Underworks the camera of the game looks on (`checks/film.ts`) and must not lose him.
 - `checks/banana-gates.spec.ts` and `banana-underworks.spec.ts`: somebody very stubborn, with every tool, does not get past a machine that sleeps.
+- `checks/banana-tower.spec.ts` plays the Sorting Tower, and `banana-tower-gates.spec.ts` looks for ways round its valves and labels.
 - `checks/banana-lens.spec.ts`: the lens keeps Vooo in sight on the whole road, the harbour gives him back, and a save
   remembers every switch.

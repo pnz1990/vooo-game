@@ -6,6 +6,7 @@ import {Smith,at,brass,brick,bronze,copper,dark,gear,ink,iron,plank,steel,stone,
 import {cellar,shaftway} from './cellar'
 import {bodies,boilers,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
+import {inTower} from './tower'
 import {millwork} from './millwork'
 
 // Everything that stands, hangs or turns in the hall and on the quay. What
@@ -13,11 +14,11 @@ import {millwork} from './millwork'
 const indoor=(b:{x0:number;x1:number;n0:number;n1:number})=>b.n1<31.4&&b.n0>-31.4
 interface Spinner{node:T.Object3D;speed:number;phase:number}
 export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith}
-const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3)})
+export const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3)})
 
 // A deck: what one walks on, an iron lip with rivets round it, and a grid of
 // beams below.
-function deck(s:Side,b:Body){
+export function deck(s:Side,b:Body){
    const {x0,x1,n0,n1,y0,y1,look}=b,w=x1-x0,d=n1-n0,bare=b.bare??'',lip=look==='plank'?0:look==='stone'?.52:.34
    if(look==='brick'){s.brick.box(x0,x1,n0,n1,y0,y1,brick,{skip:'b'});return}
    if(look==='stone'){
@@ -50,7 +51,7 @@ function grate(s:Side,x0:number,x1:number,n0:number,n1:number,y:number){
    for(let n=n0+.09;n<n1;n+=.18)s.iron.box(x0,x1,n-.018,n+.018,y,y+.018,0x6b5d50,{skip:'bew'})
    for(const [a,b,c,d] of [[x0-.1,x1+.1,n0-.1,n0],[x0-.1,x1+.1,n1,n1+.1],[x0-.1,x0,n0,n1],[x1,x1+.1,n0,n1]] as const)s.iron.box(a,b,c,d,y,y+.03,iron,{skip:'b'})
 }
-function sloping(s:Side,w:Way){
+export function sloping(s:Side,w:Way){
    const q=slopeOf.get(w.id)!,edge=(d:number,k:number,y=0)=>{const p=q.point(d,k*w.half);p.y+=y;return p}
    if(w.stairs){
       const n=Math.round(Math.abs(w.to.y-w.from.y)/.2),run=q.long/n
@@ -114,15 +115,15 @@ export class Fittings{
       // Under the floor of the hall, and in the shaft that leads down there.
       const low=(x:number,n:number,y:number)=>y>=floorY-.95||x>nook.x0-.6&&x<nook.x1+.6&&n>nook.n0-.6&&n<nook.n1+.6&&y>8?undefined:deepIn(x,n,y)?deep:x>pit.x0-1.1&&x<pit.x1+1.1&&n<pit.n1+1.1?shaft:undefined
       for(const b of bodies){
-         if(b.look==='none'||b.id==='pier')continue
-         deck(low((b.x0+b.x1)/2,(b.n0+b.n1)/2,Math.min(b.y1,floorY-1))??(indoor(b)?hall:quay),b)
+         if(b.look==='none'||b.id==='pier'||b.id!=='span'&&inTower((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1,-.2))continue
+         deck(b.id==='span'?quay:low((b.x0+b.x1)/2,(b.n0+b.n1)/2,Math.min(b.y1,floorY-1))??(indoor(b)?hall:quay),b)
       }
       for(const b of bodies)if(b.id==='pier')quay.brick.box(b.x0,b.x1,b.n0,b.n1,b.y0,b.y1,brick)
-      for(const w of ways)if(w.look!=='none'&&!w.belt)sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
-      for(const l of rails)(low(l[0].x,-l[0].z,l[0].y)??(l[0].z>-31?hall:quay)).iron.rail(l)
+      for(const w of ways)if(w.look!=='none'&&!w.belt&&!inTower(w.from.x,-w.from.z,w.from.y))sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
+      for(const l of rails)if(!inTower(l[0].x,-l[0].z,l[0].y,-.05))(low(l[0].x,-l[0].z,l[0].y)??(Math.abs(l[0].z)<31.1?hall:quay)).iron.rail(l)
       for(const p of posts){
          // The mast belongs to the ship.
-         if(!p.thin||p.x===mast.x)continue
+         if(!p.thin||p.x===mast.x||inTower(p.x,p.n,p.y1))continue
          const s=low(p.x,p.n,p.y1)??(p.n<31.2?hall:quay)
          if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
       }
@@ -214,15 +215,16 @@ export class Fittings{
       }
       // The freight lift: four posts from the cellar to the roof.
       const {x0,x1,n0,n1}=pit
-      for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.box(x-.3,x+.3,n-.3,n+.3,-3,43,steel,{skip:'tb'});s.box(x-.44,x+.44,n-.44,n+.44,floorY,floorY+.5,steel)}
-      for(let y=16.5;y<43;y+=4.4)for(const [a,e] of [[at(x0+.35,n0+.35,y),at(x1-.35,n0+.35,y)],[at(x0+.35,n0+.35,y),at(x0+.35,n1-.35,y)],[at(x1-.35,n0+.35,y),at(x1-.35,n1-.35,y)]] as const){
+      for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.box(x-.3,x+.3,n-.3,n+.3,-3,45.2,steel,{skip:'tb'});s.box(x-.44,x+.44,n-.44,n+.44,floorY,floorY+.5,steel)}
+      for(let y=16.5;y<40;y+=4.4)for(const [a,e] of [[at(x0+.35,n0+.35,y),at(x1-.35,n0+.35,y)],[at(x0+.35,n0+.35,y),at(x0+.35,n1-.35,y)],[at(x1-.35,n0+.35,y),at(x1-.35,n1-.35,y)]] as const){
          // One gets on in the west: nothing crosses the way there.
          if(e.x<x0+1&&y>20&&y<28){if(y<24)for(const [q,w,h] of [[24.05,.2,.3],[29.0,.26,.36]] as const)s.beam(a.clone().setY(q),e.clone().setY(q),w,h,steel);if(y<24){s.beam(a,e.clone().setY(23.9),.09,.12,iron);s.beam(e,a.clone().setY(23.9),.09,.12,iron);s.beam(a,e,.2,.3,steel)}continue}
          s.beam(a,e,.2,.3,steel);const up_=a.clone().setY(y+4.1),q=e.clone().setY(y+4.1)
-         if(y<40){s.beam(a,q,.09,.12,iron);s.beam(e,up_,.09,.12,iron)}
+         // On the south side there is a door, high up.
+         if(y<40&&!(y>37&&a.z>28&&e.z>28)){s.beam(a,q,.09,.12,iron);s.beam(e,up_,.09,.12,iron)}
       }
-      s.box(x0-.2,x1+.2,n0-.2,n1+.2,43,44.2,steel);s.drum(at(x0+1.6,-25,45),at(x1-1.6,-25,45),.9,iron,{sides:16})
-      for(const x of [x0+2.4,x1-2.4])s.drum(at(x,-25,landingY+4.2),at(x,-25,44),.045,dark,{sides:5,caps:''})
+      s.box(x0-.2,x1+.2,n0-.2,n1+.2,45.2,45.9,steel);s.drum(at(x0+1.6,-25,46.5),at(x1-1.6,-25,46.5),.62,iron,{sides:16})
+      for(const x of [x0+2.4,x1-2.4])s.drum(at(x,-25,landingY+4.2),at(x,-25,45.4),.045,dark,{sides:5,caps:''})
       // Braces under the landing, and the furnaces below it.
       for(const x of [23,29.5,40.5,45.4])for(const k of [-1,1])if(x+k*2.2>22&&x+k*2.2<46)s.beam(at(x,-21.9,landingY-2.6),at(x+k*2.1,-21.9,landingY-.4),.16,.2,iron)
       s.girder(at(22,-21.6,landingY-.55),at(46,-21.6,landingY-.55),.3,.6,iron)
@@ -340,6 +342,7 @@ export class Fittings{
    private lights({iron:s}:Side,{iron:o}:Side,{iron:d}:Side){
       const above=new Smith(5),below=new Smith(5),glow=ink(0xffd48a)
       for(const l of lamps){
+         if(l.tower)continue
          const i=l.deep?d:l.n<31.2?s:o,bulbs=l.deep?below:above,p=at(l.x,l.n,l.y)
          if(l.kind==='shade'){
             i.drum(p.clone().setY(l.y+.7),p.clone().setY(l.y+(l.drop??3)),.03,dark,{sides:4,caps:''})

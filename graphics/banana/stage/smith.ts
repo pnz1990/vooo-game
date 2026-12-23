@@ -15,7 +15,8 @@ export const ink=(c:number|T.Color)=>{
    if(!t)tones.set(c,t=new T.Color(c))
    return t
 }
-const X=new V(),Y=new V(),Z=new V(),p=new V(),o=new V(),q=new V(),a=new V(),b=new V()
+const corners=[[-1,-1],[1,-1],[1,1],[-1,1]] as const
+const X=new V(),Y=new V(),Z=new V(),p=new V(),q=new V(),a=new V(),b=new V()
 export interface BoxStyle{
    // Faces to leave out: t b n e s w, or along a beam: a (start) and z (end).
    skip?:string
@@ -25,29 +26,53 @@ export interface BoxStyle{
 export class Smith extends Draft{
    readonly dice:ReturnType<typeof rng>
    constructor(seed=7){super();this.dice=rng(seed)}
-   private face(c:V,n:V,u:V,v:V,hu:number,hv:number,tone:T.Color,low:number,high:number){
-      const first=this.count
-      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]] as const){
-         p.copy(c).addScaledVector(u,s*hu).addScaledVector(v,t*hv)
-         this.point(p,tone,s*hu,t*hv,t<0?low:high,hu,hv)
-      }
-      // u × v is the way out, or it is drawn the other way round.
-      q.crossVectors(u,v)
-      this.quad(first,first+1,first+2,first+3,q.dot(n)<0)
-   }
    // A box with axes of its own. x is right, y is up, z is towards the eye.
+   // Nothing that was cast, sawn or hewn has an edge like a knife: where two
+   // of its faces meet, a narrow strip leads from one into the other, and the
+   // light runs round the corner with it.
    solid(centre:V,x:V,y:V,z:V,hx:number,hy:number,hz:number,colour:number|T.Color,{skip='',foot=1,head=1}:BoxStyle={}){
-      const tone=ink(colour),c=o
-      const put=(key:string,n:V,s:number,h:number,u:V,v:V,hu:number,hv:number,low:number,high:number)=>{
-         if(skip.includes(key))return
-         c.copy(centre).addScaledVector(n,s*h)
-         this.face(c,s>0?n:Z.copy(n).negate(),u,v,hu,hv,tone,low,high)
+      const tone=ink(colour),axes=[x,y,z],half=[hx,hy,hz],least=Math.min(hx,hy,hz),soft=least<.045?0:Math.min(.075,least*.36)
+      // The sides by axis, first the one that looks along it.
+      const names=['e','w','t','b','s','n'],there=names.map(k=>!skip.includes(k)),at_=[-1,-1,-1,-1,-1,-1]
+      const shade=(face:number,up_:number)=>face===2?head:face===3?foot*.8:up_<0?foot:head
+      for(let f=0;f<6;f++){
+         if(!there[f])continue
+         const i=f>>1,s=f&1?-1:1,[j,k]=i===0?[2,1]:i===1?[0,2]:[0,1]
+         at_[f]=this.count
+         for(const [u,v] of corners){
+            // Back from the edge, if there is another side to lead over to.
+            const du=soft&&there[j*2+(u<0?1:0)]?soft:0,dv=soft&&there[k*2+(v<0?1:0)]?soft:0
+            p.copy(centre).addScaledVector(axes[i],s*half[i]).addScaledVector(axes[j],u*(half[j]-du)).addScaledVector(axes[k],v*(half[k]-dv))
+            this.point(p,tone,u*half[j],v*half[k],shade(f,k===1?v:1),half[j],half[k])
+         }
+         this.turned(at_[f],at_[f]+1,at_[f]+2,at_[f]+3,centre)
       }
-      put('t',y,1,hy,x,z,hx,hz,head,head);put('b',y,-1,hy,x,z,hx,hz,foot*.8,foot*.8)
-      put('s',z,1,hz,x,y,hx,hy,foot,head);put('n',z,-1,hz,x,y,hx,hy,foot,head)
-      put('e',x,1,hx,z,y,hz,hy,foot,head);put('w',x,-1,hx,z,y,hz,hy,foot,head)
+      if(!soft)return this
+      const corner=(f:number,s:readonly number[])=>{const i=f>>1,[j,k]=i===0?[2,1]:i===1?[0,2]:[0,1];return at_[f]+corners.findIndex(([u,v])=>u===s[j]&&v===s[k])}
+      const s=[0,0,0]
+      for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)for(const a_ of [1,-1])for(const b_ of [1,-1]){
+         const f=i*2+(a_<0?1:0),g=j*2+(b_<0?1:0),k=3-i-j
+         if(!there[f]||!there[g])continue
+         s[i]=a_;s[j]=b_
+         s[k]=1;const p0=corner(f,s),q0=corner(g,s);s[k]=-1;const p1=corner(f,s),q1=corner(g,s)
+         this.turned(p0,p1,q1,q0,centre)
+      }
+      for(const a_ of [1,-1])for(const b_ of [1,-1])for(const c_ of [1,-1]){
+         const f=[a_<0?1:0,b_<0?3:2,c_<0?5:4]
+         if(!f.every(k=>there[k]))continue
+         s[0]=a_;s[1]=b_;s[2]=c_
+         const [u,v,w]=f.map(k=>corner(k,s))
+         if(this.inward(u,v,w,centre))this.triangle(u,w,v);else this.triangle(u,v,w)
+      }
       return this
    }
+   // Whether three points, taken in this order, look towards the middle.
+   private inward(u:number,v:number,w:number,c:V){
+      const P=this.p,g=(k:number,o:V)=>o.set(P[3*k],P[3*k+1],P[3*k+2])
+      g(u,X);g(v,Y).sub(X);g(w,Z).sub(X);q.crossVectors(Y,Z)
+      return q.dot(X.sub(c))<0
+   }
+   private turned(u:number,v:number,w:number,k:number,c:V){this.quad(u,v,w,k,this.inward(u,v,k,c))}
    box(x0:number,x1:number,n0:number,n1:number,y0:number,y1:number,colour:number|T.Color,style?:BoxStyle){
       return this.solid(at((x0+x1)/2,(n0+n1)/2,(y0+y1)/2),new V(1,0,0),new V(0,1,0),new V(0,0,1),(x1-x0)/2,(y1-y0)/2,(n1-n0)/2,colour,style)
    }

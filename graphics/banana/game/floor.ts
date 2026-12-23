@@ -11,6 +11,8 @@ import type {Directory} from './places'
 export const stepUp=.26,girth=.25
 // A box that moves, or that somebody puts down somewhere else.
 export interface Mover extends Body{vx?:number;vn?:number;vy?:number;gone?:boolean}
+// A flat ring that turns, clockwise for whoever looks down on it.
+export interface Turntable{x:number;n:number;r0:number;r1:number;y:number;thick:number;spin:number}
 const height=bodyHeight
 const slopeTops=(s:Slope,at:number)=>{const top=s.height(at);return [top-s.way.thick,top] as const}
 
@@ -28,6 +30,7 @@ export class Floor{
    private hills=new Grid<Slope>()
    private posts=new Grid<Post>()
    readonly movers:Mover[]=[]
+   readonly rings:Turntable[]=[]
    readonly rock:Walls=new Walls(this)
    // Which deeds are done in the run that owns this floor.
    done:(id:string)=>boolean=()=>false
@@ -63,12 +66,15 @@ export class Floor{
          if(h>y&&h<=limit)y=h
       }
       for(const b of this.movers)if(!b.gone&&b.y1>y&&b.y1<=limit&&x>=b.x0&&x<=b.x1&&n>=b.n0&&n<=b.n1)y=b.y1
+      for(const o of this.rings)if(o.y>y&&o.y<=limit&&this.over(o,x,n))y=o.y
       return y
    }
    surface(x:number,z:number,limit=Infinity){return this.land(x,z,limit)}
+   private over(o:Turntable,x:number,n:number,pad=0){const d=Math.hypot(x-o.x,n-o.n);return d>=o.r0-pad&&d<=o.r1+pad}
    // The slope or box he has under his feet.
-   under(x:number,z:number,y:number):{slope?:Slope;mover?:Mover}{
+   under(x:number,z:number,y:number):{slope?:Slope;mover?:Mover;ring?:Turntable}{
       const n=-z
+      for(const o of this.rings)if(Math.abs(o.y-y)<.12&&this.over(o,x,n))return {ring:o}
       for(const b of this.movers)if(!b.gone&&Math.abs(b.y1-y)<.12&&x>=b.x0&&x<=b.x1&&n>=b.n0&&n<=b.n1)return {mover:b}
       for(const s of this.hills.at(x,n))if(s.holds(x,n)&&this.there(s.way)&&Math.abs(s.height(s.along(x,n))-y)<.12)return {slope:s}
       return {}
@@ -79,6 +85,7 @@ export class Floor{
       const cap=(b:Body)=>{if(b.y0>waist&&b.y0<low&&x>=b.x0-r&&x<=b.x1+r&&n>=b.n0-r&&n<=b.n1+r)low=b.y0}
       for(const b of this.boxes.at(x,n))if(this.there(b))cap(b)
       for(const b of this.movers)if(!b.gone)cap(b)
+      for(const o of this.rings){const h=o.y-o.thick;if(h>waist&&h<low&&this.over(o,x,n,r))low=h}
       for(const s of this.hills.at(x,n))if(s.holds(x,n,r)&&this.there(s.way)){const h=s.height(s.along(x,n))-s.way.thick;if(h>waist&&h<low)low=h}
       return low
    }
@@ -97,6 +104,13 @@ export class Floor{
       }
       for(const b of this.boxes.at(p.x,-p.z))if(this.there(b))against(b)
       for(const b of this.movers)if(!b.gone)against(b)
+      for(const o of this.rings){
+         if(o.y<=step||o.y-o.thick>=top)continue
+         const dx=p.x-o.x,dn=-p.z-o.n,d=Math.hypot(dx,dn)||1e-6
+         if(d<=o.r0-r||d>=o.r1+r)continue
+         const to=d-o.r0<o.r1-d?o.r0-r:o.r1+r
+         hit=true;p.x=o.x+dx/d*to;p.z=-(o.n+dn/d*to)
+      }
       for(const s of this.hills.at(p.x,-p.z)){
          const w=s.way,n=-p.z
          if(!s.holds(p.x,n,r)||!this.there(w))continue
@@ -151,7 +165,8 @@ export class Floor{
    }
    // Firm ground with room all round, that will still be there afterwards.
    haven(p:V,out:V){
-      if(this.under(p.x,p.z,p.y).slope||this.under(p.x,p.z,p.y).mover)return false
+      const {slope,mover,ring}=this.under(p.x,p.z,p.y)
+      if(slope||mover||ring)return false
       for(const [a,b] of [[.6,0],[-.6,0],[0,.6],[0,-.6]])if(Math.abs(this.land(p.x+a,p.z+b,p.y+.2)-p.y)>.06)return false
       out.copy(p)
       return true
@@ -183,6 +198,10 @@ export class Floor{
          for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if(!(lens&&o.thin)&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
       }
       for(const b of this.movers)if(!b.gone&&!(lens&&b.thin))slab(b)
+      if(Math.abs(dy)>1e-6)for(const o of this.rings)for(const h of [o.y+pad,o.y-o.thick-pad]){
+         const t=(h-oy)/dy
+         if(t>0&&t<best&&this.over(o,ox+dx*t,on+dn*t,pad))best=t
+      }
       return best
    }
    private seen=new Set<object>()

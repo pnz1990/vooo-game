@@ -10,7 +10,7 @@ import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
 import {thornSword} from '../../berry/actors/blade'
 import {rubberDuck} from '../../berry/render/duck'
-import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel} from '../render/gifts'
+import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel,loveLetter,stampCard} from '../render/gifts'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
@@ -48,12 +48,13 @@ export class Chapter{
       const blade=thornSword(g.u);blade.scale.setScalar(.62);blade.rotation.z=-.5;blade.position.set(-.13,-.16,0)
       const thorn=new Group();thorn.add(blade)
       const nest=new Group();nest.add(duck)
-      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74}})
+      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74},cardChest:{node:stampCard(g.u),wide:.16,level:.74},letterChest:{node:loveLetter(g.u),wide:.16,level:.74}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
       g.useIslandLook()
-      g.ready([this.realm.inner],[this.realm.outer],[this.realm.deep],[this.realm.shaft])
+      g.ready([this.realm.inner],[this.realm.outer],[this.realm.deep],[this.realm.shaft],[this.realm.tower])
+      g.leaves=()=>[run.trail.tower.doors[0].open,run.trail.tower.doors[1].open]
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          if(run.trail.scene||run.trail.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)

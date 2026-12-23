@@ -1,5 +1,6 @@
 import {clamp,mix,rng,smooth} from '../../src/math'
 import {boilers,deepIn,indoors,towers,vents} from '../stage/plan'
+import {inTower,mouths} from '../stage/tower'
 import type {Run} from './run'
 
 // Three filtered loops of the same noise: the wheels of the factory that one
@@ -74,7 +75,18 @@ export class Ambience{
          p.pan.value=clamp(side*(k?-1:1),-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.12)
       }
    }
-   private bubble=1;private drop=3
+   // Somebody lives up there: three soft notes, the middle one the longest.
+   private pigeon(ctx:AudioContext,volume:number,side:number){
+      const hz=this.r(330,410)
+      for(const [at,long,k] of [[0,.16,.94],[.24,.42,1.06],[.74,.20,.92]] as const){
+         const t=ctx.currentTime+.03+at,o=ctx.createOscillator(),wob=ctx.createOscillator(),depth=ctx.createGain(),g=ctx.createGain(),p=ctx.createStereoPanner()
+         o.type='sine';o.frequency.setValueAtTime(hz*k*.94,t);o.frequency.linearRampToValueAtTime(hz*k,t+long*.4);o.frequency.linearRampToValueAtTime(hz*k*.92,t+long)
+         wob.frequency.value=21;depth.gain.value=9;wob.connect(depth).connect(o.frequency)
+         g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+long)
+         p.pan.value=clamp(side,-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);wob.start(t);o.stop(t+long+.03);wob.stop(t+long+.03)
+      }
+   }
+   private bubble=1;private drop=3;private coo=4
    update(ctx:AudioContext|null,run:Run,yaw:number){
       if(!ctx||this.failed||run.t<this.next)return
       const step=.08
@@ -95,6 +107,18 @@ export class Ambience{
          this.voices[2]((.014+.05*pour*lake+.03*near*lake)*(.8+.2*Math.sin(t*1.3))+.06*fly,side*.6,250+260*pour+420*fly)
          if((this.bubble-=step)<=0){this.bubble=this.r(.35,1.5);this.glug(ctx,this.r(.010,.030)*mix(.4,1,near)*lake,this.r(-1,1))}
          if((this.drop-=step)<=0){this.drop=this.r(1.6,5.5);this.drip(ctx,this.r(.004,.011),this.r(-1,1))}
+         return
+      }
+      if(inTower(h.x,n,h.y)){
+         // Paper, wood and air. A clock that does not tick, and pigeons in the
+         // roof. Whoever is in a tube hears nothing but the wind.
+         const {tubes:q,trays:c}=run.trail.tower,trip=q.ride?q.ride.v/15:0;let air=0,side=0
+         for(const m of mouths){if(!q.live(m))continue;const [x,k,y]=m.mouth,d=Math.hypot(x-h.x,k-n,(y-h.y)*1.6),v=smooth(13,1,d);if(v>air){air=v;side=pan(x,-k,d)}}
+         const chain=Math.min(1,c.speed/1.6)*smooth(14,2,Math.hypot(h.x-50,n+62))
+         this.voices[0](.030+.07*chain*(.5+.5*stroke)+.05*trip,0,110+50*stroke)
+         this.voices[1](.0022+.007*air+.026*trip,side*.7)
+         this.voices[2](.012+.030*air+.17*trip+.05*fly,side*.5,300+260*air+900*trip+400*fly)
+         if((this.coo-=step)<=0){this.coo=this.r(6,15);if(!trip)this.pigeon(ctx,this.r(.006,.014)*mix(.5,1,smooth(41,80,h.y)),this.r(-1,1))}
          return
       }
       if(home){

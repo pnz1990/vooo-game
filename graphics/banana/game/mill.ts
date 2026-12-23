@@ -1,11 +1,11 @@
 import {V} from '../../src/math'
 import {key,type Scene} from '../../berry/game/scenes'
 import type {Orders} from '../../berry/game/player'
-import {at,arch,cellarY,floorY,highDeck,indoors,landingY,lowDeck,perch,pit,press,slabs,upper,vents} from '../stage/plan'
+import {at,arch,floorY,highDeck,indoors,landingY,lowDeck,perch,pit,press,slabs,upper,vents} from '../stage/plan'
 import {wallN} from '../stage/wheels'
 import {Board} from './board'
 import {onMain} from './belts'
-import {Hoist} from './hoist'
+import {Freight} from './freight'
 import {Hoop} from './hoop'
 import {Press} from './press'
 import {Scales} from './scales'
@@ -24,7 +24,9 @@ export const scenes:Record<string,Omit<Scene,'age'>>={
    // Steam: the fires are up, and the first vent blows.
    steam:{id:'steam',span:5.2,glide:true,keys:[key(0,at(92,15,26),at(70,1,19),54,true),key(2.6,at(87,16.6,20),at(77,5,19),52),key(5.2,at(84.6,16,18.6),at(77.6,5.6,21.6),50)]},
    // The board turns, and then the lift lets go.
-   geared:{id:'geared',span:8,glide:true,keys:[key(0,at(40.6,-24.4,27),at(41.4,wallN,26.9),50,true),key(3,at(42.4,-23.6,27.2),at(42.6,wallN,26.9),46),key(5,at(39.4,-20.4,28.6),at(48.6,-25,25.6),50),key(8,at(41.4,-21.6,27.4),at(49.6,-25,24.2),50)]}
+   geared:{id:'geared',span:8,glide:true,keys:[key(0,at(40.6,-24.4,27),at(41.4,wallN,26.9),50,true),key(3,at(42.4,-23.6,27.2),at(42.6,wallN,26.9),46),key(5,at(39.4,-20.4,28.6),at(48.6,-25,25.6),50),key(8,at(41.4,-21.6,27.4),at(49.6,-25,24.2),50)]},
+   // And the other way: up the shaft, to a door nobody could reach.
+   risen:{id:'risen',span:7,glide:true,keys:[key(0,at(40.6,-24.4,27),at(41.4,wallN,26.9),50,true),key(2.2,at(41.6,-20.6,28),at(48.6,-25,28),54),key(4.8,at(42.4,-15.4,34),at(50,-29,41.6),54),key(7,at(43.4,-14.8,36.4),at(50,-30,42.4),44)]}
 }
 const spot=new V()
 export class Mill{
@@ -33,11 +35,11 @@ export class Mill{
    readonly steam:Steam
    readonly hoop:Hoop
    readonly board:Board
-   readonly lift:Hoist
+   readonly lift:Freight
    constructor(readonly r:Run,readonly trail:Trail){
       this.press=new Press(r);this.scales=new Scales(r);this.steam=new Steam(r);this.hoop=new Hoop(r)
       this.board=new Board(r)
-      this.lift=new Hoist(r,{x0:pit.x0+.1,x1:pit.x1-.1,n0:pit.n0+.1,n1:pit.n1-.1,low:cellarY+.24,high:landingY,pace:4.6,near:11,awake:()=>r.journal.flags.has('lift')})
+      this.lift=new Freight(r)
    }
    has(id:string){return this.r.journal.flags.has(id)}
    get awake(){return this.has('feed')}
@@ -61,6 +63,14 @@ export class Mill{
       this.board.leave()
       r.cue('gate',r.hero.p)
       trail.show(scenes.geared,()=>r.speak('The freight lift is awake! With three wheels it turns downwards. Hop on!',6.4))
+   }
+   // Four wheels, and it turns the other way.
+   risen(){
+      const {r,trail}=this
+      this.board.leave()
+      if(this.has('liftUp'))return
+      r.journal.flags.add('liftUp');r.dirty=true;r.cue('gate',r.hero.p)
+      trail.show(scenes.risen,()=>r.speak('Four wheels, and it turns the other way round. Up! There is a door under the roof.',6))
    }
    rolled(){
       const {r,trail}=this
@@ -120,15 +130,17 @@ export class Mill{
       if(x>press.x0+1&&x<press.x1&&n>press.n0&&n<press.n1&&y<press.roof-1)return 'line'
       return y<upper-1?'floor':'roof'
    }
+   // From anywhere in the hall back to the landing.
+   toBoard():Aim{
+      const w=this.where()
+      if(w==='belt'){onMain(Math.min(86,57+this.r.hero.p.z+9),spot);return {at:spot.clone(),hint:'Ride the great belt to its end'}}
+      if(w==='gallery'||w==='out')return {at:w==='out'?at(29.4,40.9,24):at(18.5,33,upper),hint:'Back in with the great belt'}
+      if(w==='walk')return {at:at(50.6,-11.4,perch.y),hint:'Down the gutter to the landing'}
+      return {at:at(29.6,0,14),hint:'Climb the crates, up to the belt'}
+   }
    objective():Aim{
       const {r,steam,scales}=this,w=this.where(),{x}=r.hero.p,S=this.has('wheelS'),M=this.has('wheelM'),L=this.has('wheelL')
-      const aim=(id:string,hint:string):Aim=>({at:r.book.get(id).at,hint})
-      const toBoard=():Aim=>{
-         if(w==='belt'){onMain(Math.min(86,57+r.hero.p.z+9),spot);return {at:spot.clone(),hint:'Ride the great belt to its end'}}
-         if(w==='gallery'||w==='out')return {at:w==='out'?at(29.4,40.9,24):at(18.5,33,upper),hint:'Back in with the great belt'}
-         if(w==='walk')return {at:at(50.6,-11.4,perch.y),hint:'Down the gutter to the landing'}
-         return {at:at(29.6,0,14),hint:'Climb the crates, up to the belt'}
-      }
+      const aim=(id:string,hint:string):Aim=>({at:r.book.get(id).at,hint}),toBoard=()=>this.toBoard()
       if(w==='out')return toBoard()
       if(this.has('lift')){
          if(w==='cellar')return aim('light2','Light the lantern')

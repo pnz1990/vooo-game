@@ -7,7 +7,7 @@ import type {Run} from './run'
 // a belt takes its speed along into the air. That is why nobody gets up one
 // that runs the other way, however he hops, and why a leap with the belt goes
 // further than any other.
-export const against=10,along=7.6,cargo=4.4
+export const against=10,along=7.6,cargo=4.4,creep=1.7
 const main=mainBelt.map(w=>slopeOf.get(w.id)!)
 export const mainLong=main.reduce((l,s)=>l+s.long,0)
 // Where on the great belt one is, so many metres from the hopper.
@@ -19,9 +19,9 @@ export function onMain(d:number,out:V){
 export const apart=9.1,parcel=1.05
 export class Belts{
    // Up the slope is above zero. Which way the paddle lies decides for both.
-   readonly speed:Record<string,number>={A:-against,B:along,main:0,chute:11,line:0}
+   readonly speed:Record<string,number>={A:-against,B:along,main:0,chute:11,line:0,street:creep}
    // How far each of them has run, for whoever draws them.
-   readonly run:Record<string,number>={A:0,B:0,main:0,chute:0,line:0}
+   readonly run:Record<string,number>={A:0,B:0,main:0,chute:0,line:0,street:0}
    // The paddle: 0 as one finds it, 1 struck once.
    turned=false
    swung=9
@@ -41,8 +41,9 @@ export class Belts{
       const {r}=this,h=r.hero
       out.set(0,0,0)
       if(!h.grounded)return false
-      const {slope,mover}=r.floor.under(h.p.x,h.p.z,h.p.y)
-      if(mover)out.set(mover.vx??0,0,-(mover.vn??0))
+      const {slope,mover,ring}=r.floor.under(h.p.x,h.p.z,h.p.y)
+      if(ring)out.set(ring.spin*(-h.p.z-ring.n),0,ring.spin*(h.p.x-ring.x))
+      else if(mover)out.set(mover.vx??0,0,-(mover.vn??0))
       else if(slope?.way.belt){const v=this.speed[slope.way.belt];out.set(slope.dx*v,0,-slope.dn*v)}
       else return false
       return true
@@ -66,6 +67,7 @@ export class Belts{
       speed.A=damp(speed.A,turned?along:-against,4.6,dt);speed.B=damp(speed.B,turned?-against:along,4.6,dt)
       speed.main=damp(speed.main,this.awake?cargo:0,.9,dt)
       speed.line=damp(speed.line,this.r.journal.flags.has('press')?2.2:0,1.6,dt)
+      speed.street=damp(speed.street,this.r.journal.flags.has('spineOn')?0:creep,1.6,dt)
       for(const k in run)run[k]+=speed[k]*dt
       const {hero:h,floor}=this.r,on=h.grounded?floor.under(h.p.x,h.p.z,h.p.y).mover:undefined
       this.put()
@@ -85,6 +87,8 @@ export class Belts{
       }
       if(wind.lengthSq()<1e-4){wind.set(0,0,0);return}
       // In the gutter nobody runs. One sits down and looks where it goes.
+      const {ring}=h.grounded?r.floor.under(h.p.x,h.p.z,h.p.y):{ring:undefined}
+      if(ring)h.yaw-=ring.spin*dt
       if(h.grounded&&wind.length()>8.6)h.yaw+=wrap(Math.atan2(wind.x,wind.z)-h.yaw)*(1-Math.exp(-dt*9))
       const x=h.p.x,z=h.p.z
       r.floor.move(h.p,wind.x*dt,wind.z*dt)

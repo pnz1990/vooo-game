@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,TAU,clamp,fbm,mix,rng,smooth} from '../../src/math'
+import {V,TAU,clamp,fbm,mix,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
 import {penumbra} from '../../src/render/shadow'
@@ -7,7 +7,9 @@ import {material} from '../../src/render/surface'
 import type {Paints} from '../render/paints'
 import {Smith,at,brass,brick,dark,iron,ink,plank,steel,stone} from './smith'
 import {banana,emblem} from './emblem'
+import {hillAt} from './hill'
 import {eavesAt,mast} from './plan'
+import {tower} from './tower'
 
 // What lies round the factory: the sea, a coast in the haze, the banana hill
 // it was built against, its chimneys, and the ship that has been waiting for
@@ -52,20 +54,15 @@ const landPaint=/*glsl*/`
    n=normalize(n+vec3(quick.g-.5,0.,quick.b-.5)*.35*detail+vec3(fine.g-.5,0.,fine.b-.5)*.2*detail);
    ao=A.x;rough=.95;rim=.12;
 `
-// How high the ground is. The hall has been cut into the foot of the hill.
-export function hillAt(x:number,n:number){
-   const away=Math.max(0,-14-x,x-128),south=Math.max(0,-n-34)
-   const shore=smooth(46,16,n+.25*Math.max(0,-x-40)),out=smooth(190,150,Math.hypot(x+10,n+60)*.72)
-   const rise=smooth(0,46,away)*24*(x<56?1:.45)+smooth(2,64,south)*46+7*fbm(x*.018,n*.018)+2.4*fbm(x*.06,n*.06)
-   const flat=smooth(2,16,Math.max(away*1.4,south))
-   return mix(-6,mix(9.4,9.4+rise,flat),shore*out)-(n>22&&x>-14&&x<128?20*smooth(22,32,n):0)
-}
 function land(){
-   const d=new Draft(),nx=92,nz=74,x0=-190,x1=210,n0=-230,n1=66,c=new T.Color(1,1,1),p=new V()
-   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=mix(x0,x1,i/nx),n=mix(n0,n1,j/nz);d.point(p.set(x,hillAt(x,n),-n),c,x,n)}
+   const d=new Draft(),nx=92,nz=74,c=new T.Color(1,1,1),p=new V(),{x0,x1,n0,n1,wall:W}=tower
+   // The tower has been let into the slope: the grid meets its walls halfway.
+   const lines=(a:number,b:number,k:number,...at:number[])=>{const l=Array.from({length:k+1},(_,i)=>mix(a,b,i/k));for(const v of at){let m=0;l.forEach((o,i)=>{if(Math.abs(o-v)<Math.abs(l[m]-v))m=i});l[m]=v}return l}
+   const xs=lines(-190,210,nx,x0-W/2,x1+W/2),ns=lines(-230,66,nz,n0-W/2,n1+W/2)
+   for(const n of ns)for(const x of xs)d.point(p.set(x,hillAt(x,n),-n),c,x,n)
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-      const mx=mix(x0,x1,(i+.5)/nx),mn=mix(n0,n1,(j+.5)/nz)
-      if(mx>2&&mx<110&&Math.abs(mn)<26||hillAt(mx,mn)<-4)continue
+      const mx=(xs[i]+xs[i+1])/2,mn=(ns[j]+ns[j+1])/2
+      if(mx>2&&mx<110&&Math.abs(mn)<26||mx>x0-W&&mx<x1+W&&mn>n0-W&&mn<n1+W||hillAt(mx,mn)<-4)continue
       const a=j*(nx+1)+i;d.quad(a,a+1,a+nx+2,a+nx+1)
    }
    return d
@@ -88,7 +85,7 @@ function coast(){
 export class Harbour{
    readonly root=new T.Group()
    readonly ship=new T.Group()
-   readonly stacks=[[30,-46,82],[60,-50,90],[90,-46,78]] as const
+   readonly stacks=[[18,-46,82],[84,-50,90],[106,-46,78]] as const
    constructor(u:Fields,paint:Paints){
       const disc=new T.CircleGeometry(1780,72);disc.rotateX(-Math.PI/2)
       const sea=new T.Mesh(disc,new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec3 P;void main(){P=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}',fragmentShader:globals+penumbra+seaPaint}))
@@ -169,7 +166,7 @@ export class Harbour{
       const geo=d.geometry(),mat=material(u,`thin=.8;rim=.3;base*=.72+.6*texture(randomField,P.xz*.3+P.y*.2).g;ao=A.x;n=normalize(n+vec3(0.,.5,0.));`)
       mat.vertexShader=mat.vertexShader.replace('P=(modelMatrix','transformed+=vec3(sin(t*.9+transformed.x),0.,cos(t*.8+transformed.z))*.06*mask.y*mask.y*(1.+wind);\n   P=(modelMatrix')
       const spots:[number,number][]=[]
-      for(let i=0;i<2600&&spots.length<340;i++){const x=r(-150,190),n=r(-150,30),y=hillAt(x,n);if(y<9||x>-16&&x<128&&n>-36||fbm(x*.03+9,n*.03)<-.06)continue;const e=Math.hypot(hillAt(x+1,n)-y,hillAt(x,n+1)-y);if(e<.75)spots.push([x,n])}
+      for(let i=0;i<2600&&spots.length<340;i++){const x=r(-150,190),n=r(-150,30),y=hillAt(x,n);if(y<9||x>-16&&x<128&&n>-36||x>28&&x<72&&n>-84||fbm(x*.03+9,n*.03)<-.06)continue;const e=Math.hypot(hillAt(x+1,n)-y,hillAt(x,n+1)-y);if(e<.75)spots.push([x,n])}
       const m=new T.InstancedMesh(geo,mat,spots.length),o=new T.Object3D()
       spots.forEach(([x,n],i)=>{const s=r(1.1,1.9);o.position.set(x,hillAt(x,n)-.15,-n);o.rotation.set(0,r(0,TAU),0);o.scale.set(s,s*r(.9,1.25),s);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
       m.name='Banana plants';m.userData.viewDistance=360;m.userData.noShade=true

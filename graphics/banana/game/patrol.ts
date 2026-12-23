@@ -21,7 +21,9 @@ export const windup=.62,sight=8.6,lies=8
 export class Banana implements Foe{
    readonly p:V
    readonly heart=.86
-   readonly peace=false
+   // Whoever sits in a parcel does nothing until somebody opens it.
+   out=true
+   get peace(){return !this.out}
    yaw=0
    // How far it has walked, for its feet.
    walked=0
@@ -42,6 +44,7 @@ export class Banana implements Foe{
       this.yaw=Math.atan2(this.line.x,this.line.z)
    }
    get away(){return this.mood==='tossed'}
+   wake(){this.out=true;this.mood='spot';this.clock=0}
    calm(wait=0){if(this.hit>=0&&this.hit<3)return;this.mood='walk';this.clock=-wait;this.lift=0;this.armed=1}
    touch(r:Run){r.hurt(this.p)}
    bop(r:Run){this.hit=0;r.peels.drop(this.p)}
@@ -65,6 +68,7 @@ export class Banana implements Foe{
    }
    private face(x:number,z:number,k:number,dt:number){this.yaw+=clamp(wrap(Math.atan2(x,z)-this.yaw),-dt*k,dt*k)}
    step(r:Run,dt:number){
+      if(!this.out)return
       if(this.hit>=0){
          this.hit+=dt
          // They get up again when nobody is looking.

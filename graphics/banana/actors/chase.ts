@@ -1,12 +1,13 @@
 import {CameraRoutes} from '../../src/camera/routes'
 import {FollowCamera,autoLead,aerialView} from '../../src/camera/follow'
 import type {PerspectiveCamera} from 'three'
-import {clamp,damp,smooth,mix,wrap} from '../../src/math'
+import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
 import {Course} from '../../berry/stage/course'
 import type {Run} from '../game/run'
 import {onMain,mainLong} from '../game/belts'
 import {at,bays,cellarY,cells,far,feedY,gantryY,northBank,tide,floorY,highDeck,hung,indoors,landingY,lane,lowRun,perch,press,slopeOf,towers,upper} from '../stage/plan'
 import {lookout,titleView} from '../stage/title'
+import {crown,shelf,spine,street,tower,upY} from '../stage/tower'
 import {wallN} from '../stage/wheels'
 
 // The camera of the other islands at work in the factory. It stands behind
@@ -27,6 +28,10 @@ const roads:Course[]=[
    ramp('deepStairs'),up([70,-4.6,tide.causeway],[72,-3,tide.causeway],[72.2,1,tide.causeway],[72.2,10,tide.causeway],[72,16,tide.causeway],[69.6,17.5,tide.causeway],[63.4,17.6,tide.causeway],[61.6,19.4,tide.causeway],[60.6,22.4,tide.causeway],[56,22.9,tide.causeway],[37.2,22.9,tide.causeway]),up([71.4,5.2,tide.causeway],[66,5.2,tide.causeway],[49,5.2,tide.causeway]),
    up([73,24.4,gantryY],[67,24.5,gantryY],[56,24.5,gantryY],[45.4,24.5,gantryY],[39.6,24.9,gantryY]),up([77,24.4,gantryY],[84,24.5,gantryY],[90.4,24.5,gantryY],[96,24,gantryY],[102.4,23.4,gantryY]),up([66.4,25.4,northBank.y],[72.6,25.6,northBank.y]),
    up([77,5.3,far.y],[90,5.2,far.y],[95.6,3,far.y],[98.4,-2,far.y],[99,-7,far.y],[99,-13,cellarY],[97,-15.8,cellarY],[92,-16,cellarY],[84,-16,cellarY],[76,-16,cellarY],[71,-15.6,cellarY]),
+   // The tower: over the bridge, along the street against the belt, round to
+   // the trays, and from the shelf up to the clock.
+   up([50,-29.6,upY],[50,-36,upY],[50,-44,upY],[50,-49,upY]),up([50,-49.6,upY],[52,-51,upY],[52.4,-54,upY],[52.4,-59.6,upY]),up([35.4,-74.7,street.y],[42,-74.7,street.y],[52,-74.7,street.y],[62,-74.7,street.y]),
+   up([63.4,-74,street.y],[63.6,-70,street.y],[63.2,-65,street.y],[60.4,-62,street.y],[55,-62,street.y]),up([58.4,-73,shelf.y],[62,-72.4,shelf.y],[63.6,-70,shelf.y]),up([63.6,-69,shelf.y],[63.6,-60,tower.floor]),
    up([highDeck.x1-1,-6.4,highDeck.y],[78.6,-9,perch.y]),up([78.4,-9.4,perch.y],...hung.map(p=>[p.x,-p.z,p.y] as [number,number,number]))
 ]
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -43,13 +48,17 @@ export class Chase extends FollowCamera<Run>{
   private gaze=0
   private yard=0
   private board=0
+  // On air through the tubes.
+  private air=0
+  private tube?:{point(s:number,out?:V):V;long:number}
+  private along=0
   constructor(lens:PerspectiveCamera,run:Run){
      const routes=new CameraRoutes(roads,{width:2.6,height:2.2,gap:2.6})
      super(lens,run,{...aerialView,routes})
      this.reset()
   }
   protected override resetView(){
-     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=0
+     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=this.air=0
      this.led=false
   }
   protected override recoverView(){this.flight=this.upward=this.roll=0}
@@ -66,7 +75,8 @@ export class Chase extends FollowCamera<Run>{
     let widen=0,bank=0
     const turnTo=(x:number,z:number,rate:number,most:number)=>{this.heading+=clamp(wrap(Math.atan2(x,-z)-this.heading)*rate,-most,most)*dt*assist}
     // ------------------------------------------------------- down the line
-    const line=docks.lines.ride,sail=run.glide.up
+    const line=docks.lines.ride,sail=run.glide.up,trip=trail.tower.tubes.ride
+    if(trip){this.tube=trip.c;this.along=trip.at;const w=trip.c.along(Math.min(trip.c.long-.1,trip.at+2),this.target);if(Math.hypot(w.x,w.z)>.3)this.heading+=wrap(Math.atan2(w.x,-w.z)-this.heading)*(1-Math.exp(-dt*5));this.pitch=damp(this.pitch,.24,3,dt);this.rest=Math.min(this.rest,run.t)}
     if(line){
        const {o}=line,x=o.to!.x-o.at.x,z=o.to!.z-o.at.z,near=smooth(0,.10,line.at/line.long)*smooth(1,.86,line.at/line.long)
        if(auto&&assist>0){turnTo(x,z,3.6,2.8);this.pitch=damp(this.pitch,.17,2.6*assist,dt)}
@@ -92,6 +102,10 @@ export class Chase extends FollowCamera<Run>{
     if(slides&&auto&&assist>0){turnTo(docks.belts.way.x,docks.belts.way.z,4.4,3.2);this.pitch=damp(this.pitch,.34,3*assist,dt);widen=1.5}
     // Between the boilers one looks up at where the steam goes.
     if(auto&&sail&&trail.mill.steam.riding>.3&&!own&&assist>0){this.pitch=damp(this.pitch,.05,1.8*assist,dt);widen=1.9}
+    // Up on a tray: it turns until he looks at the deck where he gets off. That
+    // side of the chain is free all the way, through the middle of the ring.
+    const tray=h.grounded&&trail.tower.has('spineOn')&&Math.abs(p.x-spine.x-spine.off)<1.3&&Math.abs(n-spine.n)<1.3&&p.y>spine.low&&p.y<crown.y+.6
+    if(tray&&auto&&!own&&assist>0){turnTo(-.12,-1,1.7,1.5);this.pitch=damp(this.pitch,mix(.10,.20,smooth(crown.y-7,crown.y-1,p.y)),1.6*assist,dt);widen=1.1}
     // Up the lane the barrels have to be seen in time.
     if(auto&&assist>0&&!own&&p.x>69&&p.x<93&&Math.abs(n-63)<4.2&&p.y>27.5&&Math.cos(this.heading-Math.PI/2)>.3){this.pitch=damp(this.pitch,.42,1.8*assist,dt);widen=1.3}
     this.flight=damp(this.flight,line?smooth(0,.10,line.at/line.long)*smooth(1,.9,line.at/line.long):0,3.6,dt)
@@ -133,9 +147,9 @@ export class Chase extends FollowCamera<Run>{
     anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
     anchor.y+=.89+lift+.42*this.flight
     if(run.spill)anchor.y=mix(anchor.y,run.spill.at.y+.526,smooth(0,.24,run.spill.age))
-    const carried=line||riding?30:16.1
+    const carried=trip?60:line||riding?30:16.1
     aim.x=damp(aim.x,anchor.x,carried,dt)
-    aim.y=damp(aim.y,anchor.y,line||riding?24:h.grounded?12.71:7.94,dt)
+    aim.y=damp(aim.y,anchor.y,trip?60:line||riding?24:h.grounded?12.71:7.94,dt)
     aim.z=damp(aim.z,anchor.z,carried,dt)
     if(!line)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57)
     if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
@@ -166,7 +180,16 @@ export class Chase extends FollowCamera<Run>{
        lens.position.lerp(eye,w);turned.position.copy(lens.position);turned.lookAt(look);lens.quaternion.slerpQuaternions(q,turned.quaternion,w)
        field=mix(field,narrow(50),w)
     }
-    this.led=!!(line||trail.scene||trail.manned)||!own&&great
+    // ------------------------------------------------------- through a tube
+    // It flies along inside, a few steps behind him, and looks where he goes.
+    this.air=damp(this.air,Number(!!trip),trip?5.2:6.5,dt);if(this.air<.002)this.air=0
+    if(this.air&&this.tube){
+       const w=smooth(0,1,this.air),q=lens.quaternion.clone(),c=this.tube,eye=c.point(Math.max(0,this.along-3.7),this.body),look=c.point(Math.min(c.long,this.along+2.4),this.between)
+       if(this.along<3.7)eye.lerp(lens.position,1-this.along/3.7)
+       eye.y+=.26;turned.position.copy(eye);turned.lookAt(look);turned.rotateZ(still()?0:.10*Math.sin(run.t*2.1))
+       lens.position.lerp(eye,w);lens.quaternion.slerpQuaternions(q,turned.quaternion,w);field=mix(field,Math.min(84,field+20),w)
+    }
+    this.led=!!(trip||line||trail.scene||trail.manned)||!own&&great
     if(trail.scene)field=this.cutaway(trail.scene,aspect,field)
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.34+.16*h.pace))

@@ -6,9 +6,10 @@ import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
 import {makeSky} from '../../src/render/sky'
-import {beams,ochre,ochred,panesOf} from './ochre'
+import {beams,houses,ochre,ochred,type House} from './ochre'
 import type {Lamp} from '../stage/lamps'
 import {arch,cellarY,deepIn,door,floorY,indoors,mouth,pit} from '../stage/plan'
+import {inTower,tower,upDoor} from '../stage/tower'
 
 // Between the picture and the film the beams are laid over it. What a beam
 // adds between the eye and whatever is behind it is one sum per window.
@@ -39,8 +40,15 @@ export class Foundry extends Stage{
    private inner:T.Mesh[]=[];private outer:T.Mesh[]=[]
    // The cellar, and the shaft of the lift that belongs to both.
    private deep:T.Mesh[]=[];private shaft:T.Mesh[]=[]
-   private seen={inner:true,outer:true,deep:true,shaft:true}
-   get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean}>{return this.seen}
+   // The tower where the letters are.
+   private high:T.Mesh[]=[]
+   private readonly houses:{hall:House;tower:House}
+   private seen={inner:true,outer:true,deep:true,shaft:true,tower:true}
+   get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean;tower:boolean}>{return this.seen}
+   // How far the two doors of the bridge are open: the one of the hall, and
+   // the one of the tower.
+   leaves:()=>readonly [number,number]=()=>[0,0]
+   private passage:T.Box3[]
    private readonly archway=new T.Box3(new V(arch.x0,cellarY,-pit.n1-1),new V(arch.x1,arch.top,-pit.n1))
    private frustum=new T.Frustum();private matrix=new T.Matrix4()
    private gaps:{box:T.Box3;open:()=>boolean}[]
@@ -53,46 +61,55 @@ export class Foundry extends Stage{
    direct?:(t:number)=>void
    constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
       super(canvas,test,49,{sky:skyArc})
-      this.bank=ochre(lamps)
-      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:panesOf()},ajar:{value:0}})
+      this.houses=houses(lamps);this.bank=ochre(this.houses.hall)
+      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:this.houses.hall.panes},ajar:{value:0},wallAt:{value:-30}})
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)
       const gap=(o:typeof door)=>new T.Box3(new V(o.x0,o.y0,-31.4),new V(o.x1,o.y1,-29.8))
-      this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02}]
+      this.passage=[new T.Box3(new V(upDoor.x0,upDoor.y0,29.8),new V(upDoor.x1,upDoor.y1,31.4)),new T.Box3(new V(upDoor.x0,upDoor.y0,-tower.n1-1.5),new V(upDoor.x1,upDoor.y1,-tower.n1+.1))]
+      this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02},{box:this.passage[0],open:()=>this.leaves()[0]>.01}]
    }
    // Call once everything is in the scene.
-   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[]){
+   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[],high:readonly T.Object3D[]=[]){
       const list=(roots:readonly T.Object3D[])=>{const l:T.Mesh[]=[];for(const r of roots)r.traverse(o=>{if(o instanceof T.Mesh)l.push(o)});return l}
-      this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft)
+      this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft);this.high=list(high)
       ochred(this.scene,this.bank)
       this.shades.dirty()
    }
    // Half the world is behind a wall. Its shadows are still wanted, so only
    // the eye is told to pass over it.
    private look(){
-      const {camera}=this,home=this.staged||indoors(camera.position.x,-camera.position.z,camera.position.y)
+      const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.passage[1].containsPoint(camera.position)),home=this.staged||!up&&indoors(camera.position.x,-camera.position.z,camera.position.y)
       camera.updateMatrixWorld()
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
       // Out of the first room one looks up the shaft, and out of the shaft into
       // the first room.
       const under=home&&!below&&y<floorY&&x>pit.x0-1.5&&x<pit.x1+1.5&&-z<pit.n1+1,look=(below&&-z<pit.n1+6&&Math.abs(x-50)<7||under)&&this.frustum.intersectsBox(this.archway)
-      const inner=home&&(!below||look)||!home&&through,outer=!home||through&&!below,deep=below||look
+      // Out of one door and in by the other: the tower has only the one.
+      const across=this.leaves()[1]>.01&&this.frustum.intersectsBox(this.passage[1])&&this.passage[1].distanceToPoint(camera.position)<60
+      const inner=home&&(!below||look)||!home&&!up&&through,outer=!home&&!up||home&&through&&!below||up&&across,deep=below||look,high=up||!home&&across
+      const house=up||!home&&z>40?this.houses.tower:this.houses.hall,{bank}=this
+      if(bank.hallVolume.value!==house.map){
+         bank.hallVolume.value=house.map;bank.hallMin.value=house.min;bank.hallSpan.value=house.span
+         Object.assign(this.resolve.material.uniforms.pane,{value:house.panes});this.resolve.material.uniforms.wallAt.value=house.wall
+      }
       this.bank.lake.value.w=below?1:0
-      this.bank.inhall.value=home?1:0
+      this.bank.inhall.value=home||up?1:0
       const set=(l:T.Mesh[],on:boolean)=>{for(const m of l)on?m.layers.enable(0):m.layers.disable(0)}
       if(inner!==this.seen.inner){this.seen.inner=inner;set(this.inner,inner)}
       if(outer!==this.seen.outer){this.seen.outer=outer;set(this.outer,outer)}
       if(deep!==this.seen.deep){this.seen.deep=deep;set(this.deep,deep)}
+      if(high!==this.seen.tower){this.seen.tower=high;set(this.high,high)}
       if((inner||deep)!==this.seen.shaft){this.seen.shaft=inner||deep;set(this.shaft,inner||deep)}
    }
    async warm(idle:()=>boolean){
       const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
       const into=<R>(draw:()=>R)=>{const before=renderer.getRenderTarget();renderer.setRenderTarget(small);const r=draw();renderer.setRenderTarget(before);return r}
-      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft]
+      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft,...this.high]
       for(const m of every)m.layers.enable(0)
-      this.seen={inner:true,outer:true,deep:true,shaft:true}
+      this.seen={inner:true,outer:true,deep:true,shaft:true,tower:true}
       await into(()=>renderer.compileAsync(scene,camera))
       if(idle()){
          const undo:(()=>void)[]=[]

@@ -65,6 +65,32 @@ export function cogPebbles(u:Fields){
    root.userData.show=(t:number)=>{cogs[0].rotation.z=t*1.5;cogs[1].rotation.z=-t*1.5*10/8+.3;cogs[2].rotation.z=-t*1.5*10/8}
    return root
 }
+// A card with eight fields, five of them stamped already.
+export function stampCard(u:Fields){
+   const b=new Draft(),inks=[0xe0a92c,0xc8503a,0x5f9440]
+   panel(b,new V(0,0,0),.30,.21,.014,.022,.005,0xf4e6c2);panel(b,new V(0,.078,.006),.262,.026,.008,.010,.003,0x3f7f78)
+   for(let i=0;i<8;i++){
+      const x=-.099+(i%4)*.066,y=.026-Math.floor(i/4)*.070,ring=Array.from({length:17},(_,k)=>new V(x+Math.cos(k/16*TAU)*.025,y+Math.sin(k/16*TAU)*.025,.008))
+      piping(b,ring,.0026,0xb98d5e,5,1)
+      if(i<5){if(i%3===1)for(let k=0;k<5;k++){const a=k/5*TAU,d=new V(Math.sin(a),Math.cos(a),0);petal(b,new V(x,y,.010),new V(x,y,.012).addScaledVector(d,.024),new V(d.y,-d.x,0).multiplyScalar(.008),inks[1])}
+         else if(i%3===0)piping(b,Array.from({length:7},(_,k)=>{const a=-2.6+k*.36;return new V(x+Math.cos(a)*.017,y+.010+Math.sin(a)*.020,.012)}),.0062,inks[0],7,2)
+         else petal(b,new V(x,y-.022,.010),new V(x,y+.024,.013),new V(.012,0,0),inks[2])}
+   }
+   const root=new T.Group(),m=b.mesh(celPaint(u,shiny),'Stamp Card');m.rotation.set(-.12,.22,.10);root.add(m)
+   return root
+}
+// A letter that waited for eighty years, and still has a heart on it.
+export function loveLetter(u:Fields){
+   const b=new Draft()
+   panel(b,new V(0,0,0),.30,.20,.018,.016,.006,0xf6e4d0)
+   for(const s of [-1,1]){piping(b,[new V(s*.143,.092,.011),new V(s*.07,.034,.015),new V(0,-.016,.017)],.0042,0xd9a58a,6,3);piping(b,[new V(s*.143,-.092,.011),new V(s*.06,-.020,.012)],.0032,0xe3bfa4,6,2)}
+   // The seal: a heart of wax, a little too much of it.
+   for(const s of [-1,1])oval(b,new V(.023*s,-.008,.020),.031,.030,.014,0xc2362f,{segments:18,steps:9})
+   petal(b,new V(0,.010,.026),new V(0,-.066,.018),new V(.050,0,0),0xc2362f);oval(b,new V(-.026,.002,.032),.009,.006,.004,0xf09a86,{segments:8,steps:4})
+   for(let i=0;i<3;i++)piping(b,[new V(.070,.078-.016*i,.012),new V(.124-.018*i,.078-.016*i,.012)],.0024,0xa8866a,5,1)
+   const root=new T.Group(),m=b.mesh(celPaint(u,shiny),'Love Letter');m.rotation.set(-.10,-.20,-.08);root.add(m)
+   return root
+}
 // The bloom of a briar: five wild petals, a heart of gold, and a tendril that
 // would like to wind itself round something.
 export function briarBloom(u:Fields){

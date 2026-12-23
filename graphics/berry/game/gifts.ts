@@ -16,6 +16,7 @@ export interface Ground{
    readonly enemies:readonly {p:V}[]
    t:number
    dirty:boolean
+   kills:number
    sayFor:number
    cue(kind:Sfx,at:V,tone?:number):void
    speak(text:string,time?:number):void
@@ -113,6 +114,38 @@ export class Gifts<R extends Ground=Ground>{
       r.speak('Quack! The Rubber Duck carries us back.',3.2)
       return true
    }
+   // Hearts he does not need go into the Love Letter. It holds two of them, and
+   // opens when he is down to his last.
+   get posted(){const {flags}=this.r.journal;return this.has('letter')?Number(flags.has('posted'))+Number(flags.has('posted:2')):0}
+   post(){
+      const {flags}=this.r.journal,n=this.posted
+      if(!this.has('letter')||n>1)return false
+      flags.add(n?'posted:2':'posted');this.r.dirty=true
+      return true
+   }
+   private unseal(){
+      const {r}=this,{journal:j,hero:h}=r,n=this.posted
+      if(j.hearts!==1||j.maxHearts<2||!n||h.calm<.5||this.customs.held())return
+      j.flags.delete('posted');j.flags.delete('posted:2');j.hearts=Math.min(j.maxHearts,1+n);r.dirty=true
+      r.cue('heart',h.p);r.speak(n>1?'The Love Letter opens by itself. Two hearts were in it!':'The Love Letter opens by itself. There was a heart in it!',3.6)
+   }
+   // The Stamp Card: every foe is a stamp, and the eighth one is a heart.
+   private kills=-1
+   get stamps(){for(const f of this.r.journal.flags)if(f.startsWith('card:'))return Number(f.slice(5))||0;return 0}
+   private card(){
+      const {r}=this,{journal:j}=r,news=r.kills-this.kills
+      this.kills=r.kills
+      if(news<=0||news>9||!this.has('card'))return
+      const was=this.stamps,n=Math.min(8,was+news)
+      if(n!==was){j.flags.delete('card:'+was);j.flags.add('card:'+n);r.dirty=true}
+   }
+   private redeem(){
+      const {r}=this,{journal:j}=r
+      if(j.hearts<1||j.hearts>=j.maxHearts||!j.flags.has('card:8')||!this.has('card')||this.customs.held())return
+      j.flags.delete('card:8');j.hearts++;r.dirty=true
+      r.cue('heart',r.hero.p)
+      if(r.sayFor<1)r.speak('Eight stamps on the card! That is one heart for us.',2.8)
+   }
    // How many bites are left in the box.
    get lunch(){const {flags}=this.r.journal;return this.has('lunch')?2-Number(flags.has('bite'))-Number(flags.has('bite:2')):0}
    private bite(){
@@ -130,7 +163,7 @@ export class Gifts<R extends Ground=Ground>{
       const {r,customs}=this,{journal:j,hero:h}=r
       if(!this.has('magnet'))return
       chest.copy(h.p).y+=.8
-      const full=j.hearts>=j.maxHearts
+      const full=j.hearts>=j.maxHearts&&!(this.has('letter')&&this.posted<2)
       for(const item of r.book.items){
          const {at,id,kind}=item
          if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||!customs.open(item.area)||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
@@ -186,8 +219,9 @@ export class Gifts<R extends Ground=Ground>{
    step(dt:number){
       this.swam+=dt
       this.burst.age+=dt
+      this.card()
       if(this.customs.scene?.())return
-      this.attract(dt);this.storm();this.scent(dt);this.bite()
+      this.attract(dt);this.storm();this.scent(dt);this.bite();this.redeem();this.unseal()
    }
    // -------------------------------------------------- lanterns and marks
    get lit():Spot[]{return this.r.book.places.filter(o=>o.kind==='lantern'&&this.customs.lit(o as never))}

@@ -120,6 +120,27 @@ export function valve(u:Fields,p:Paints){
    root.add(s.mesh(p.iron,'Valve'),turn,flag,glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,flag}
    return root
 }
+// Air for the tubes. A pipe as thick as a tree, a wheel to turn with both
+// hands, and a dial over it that everybody can read from the other side.
+export function airValve(u:Fields,p:Paints){
+   const root=new T.Group(),s=new Smith(131),w=new Smith(132),g=new Smith(133),glow=new Smith(134),heat={value:0},turn=new T.Group(),needle=new T.Group(),teal=0x3f7f78
+   s.lathe(0,0,[[.46,0],[.46,.08],[.40,.12],[.34,.13],[.30,.24],[.29,.62],[.34,.72],[.40,.76],[.40,.88],[.34,.93],[.27,1.02],[.25,1.5],[.31,1.56],[.31,1.66],[.24,1.72],[.22,1.80]],0xb08a3c,26)
+   s.tube([o(0,1.0,-.02),o(0,1.0,-.62),o(0,2.6,-.62)],.17,copper,{turn:.34,sides:14});for(const y of [1.5,2.2])s.drum(o(0,y,-.62),o(0,y+.1,-.62),.23,brass,{sides:16})
+   s.drum(o(0,.98,.2),o(0,.98,.56),.13,brass,{sides:16});s.drum(o(0,.98,.44),o(0,.98,.50),.20,steel,{sides:16})
+   // The wheel: a round rim, five bent spokes.
+   const rim:V[]=[];for(let i=0;i<=28;i++){const a=i/28*TAU;rim.push(o(Math.cos(a)*.47,Math.sin(a)*.47,0))}
+   w.tube(rim,.052,red,{turn:.03,sides:9,steps:1});for(let i=0;i<5;i++){const a=i/5*TAU;w.tube([o(0,0,.03),o(Math.cos(a+.25)*.24,Math.sin(a+.25)*.24,.05),o(Math.cos(a)*.46,Math.sin(a)*.46,0)],.036,red,{turn:.1,sides:7});}
+   w.lathe(0,0,[[0,0]],brass,3);w.drum(o(0,0,-.05),o(0,0,.10),.10,brass,{sides:14});for(let i=0;i<5;i++){const a=(i+.5)/5*TAU;w.drum(o(Math.cos(a)*.47,Math.sin(a)*.47,-.05),o(Math.cos(a)*.47,Math.sin(a)*.47,.05),.065,brass,{sides:10})}
+   turn.position.set(0,.98,.56);turn.add(w.mesh(p.iron,'Air wheel'))
+   for(const [r,z,c] of [[.44,.09,brass],[.38,.11,cream]] as const)s.drum(o(0,2.12,-z),o(0,2.12,z),r,c,{sides:30})
+   s.drum(o(0,1.74,0),o(0,1.84,0),.10,dark,{sides:10})
+   for(let i=0;i<9;i++){const a=2.1-3.6*i/8+Math.PI/2;s.solid(o(Math.cos(a)*.30,2.12+Math.sin(a)*.30,.112),o(-Math.sin(a),Math.cos(a),0),o(Math.cos(a),Math.sin(a),0),Z,.018,i%4?.03:.05,.006,i>5?0x4f8a3f:i<3?red:dark)}
+   g.solid(o(0,.10,0),X,Y,Z,.026,.17,.010,dark);g.drum(o(0,0,-.02),o(0,0,.03),.05,brass,{sides:12});needle.position.set(0,2.12,.13);needle.add(g.mesh(p.iron,'Needle'))
+   for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;glow.drum(o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.08),o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.12),.028,0xffdf96,{sides:7})}
+   void teal
+   root.add(s.mesh(p.iron,'Air valve'),turn,needle,glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,needle}
+   return root
+}
 // One of the lost wheels on a stand.
 export function standing(u:Fields,p:Paints,size:Size){
    const root=new T.Group(),s=new Smith(121),r=radius(teeth[size]),glow=new Smith(122),heat={value:0}

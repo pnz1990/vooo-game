@@ -7,11 +7,14 @@ import {Player,type Orders as Base} from '../../berry/game/player'
 import {Stall} from '../../berry/game/stall'
 import {Tips} from '../../berry/game/nudge'
 import type {Sfx} from '../../../src/audio/audio'
-import {indoors,upper} from '../stage/plan'
+import {indoors as inHall} from '../stage/plan'
+import {hillAt} from '../stage/hill'
+import {inTower} from '../stage/tower'
 import type {Floor} from './floor'
 import {Gifts} from './gifts'
 import {Journal,available,released} from './journal'
 import {Banana,Peels,type Foe} from './patrol'
+import {Stamper} from './stamper'
 import {Tin} from './tin'
 import {start,type Directory,type Place} from './places'
 import {Trail} from './trail'
@@ -30,12 +33,14 @@ export class Nobody{
 }
 // How deep one may fall. The harbour is down there, and in the hall the dark.
 export const deep=3.2
+const indoors=(x:number,n:number,y:number)=>inHall(x,n,y)||inTower(x,n,y)
 
 export class Run{
    readonly hero:Player
    readonly enemies:Foe[]
    readonly patrol:Banana[]
    readonly tins:Tin[]
+   readonly stampers:Stamper[]
    readonly peels:Peels
    readonly trail:Trail
    readonly gifts:Gifts
@@ -74,8 +79,9 @@ export class Run{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.patrol=book.guards.filter(f=>!f.tin).map((f,i)=>new Banana(f,i));this.tins=book.guards.filter(f=>f.tin).map((f,i)=>new Tin(f,i))
-      this.enemies=[...this.patrol,...this.tins]
+      this.stampers=book.guards.filter(f=>f.stamp).map((f,i)=>new Stamper(f,i))
+      this.patrol=book.guards.filter(f=>!f.tin&&!f.stamp).map((f,i)=>new Banana(f,i));this.tins=book.guards.filter(f=>f.tin).map((f,i)=>new Tin(f,i))
+      this.enemies=[...this.patrol,...this.tins,...this.stampers]
       this.peels=new Peels(this)
       for(const item of book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
       this.stall=new Stall(this);this.gifts=new Gifts(this)
@@ -94,7 +100,7 @@ export class Run{
       this.reach=this.down=this.combo=0
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6]}
+         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)
@@ -105,6 +111,7 @@ export class Run{
       }
       this.trail.reset();this.peels.reset()
       for(const e of this.enemies)e.calm()
+      for(const e of this.patrol)if(e.def.when)e.out=this.journal.flags.has(e.def.when)
       hero.immune=1.6
    }
    reset(){
@@ -120,7 +127,7 @@ export class Run{
       this.dirty=true
       this.combo=0
       if(fall){
-         const at=h.p.clone(),lake=this.trail.deep.tide.under(at.x,-at.z,at.y),water=lake>-9||!indoors(at.x,-at.z,at.y)
+         const at=h.p.clone(),lake=this.trail.deep.tide.under(at.x,-at.z,at.y),hill=-at.z<-29&&!indoors(at.x,-at.z,at.y),water=lake>-9||!hill&&!indoors(at.x,-at.z,at.y)
          at.y=lake>-9?lake+.05:water?.1:at.y
          this.spill={at,back:h.safe.clone(),age:0,water,speed:clamp(-h.v.y/12,.57,1.26)}
          this.reach=this.sayFor=this.chapter=0
@@ -178,7 +185,7 @@ export class Run{
             const refill=this.journal.hearts<this.journal.maxHearts
             this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
             this.cue('heart',at)
-            this.speak(refill?'One heart back!':'Every heart is full!',2.3)
+            this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
          }else rewardSeed(this,at)
       }
    }
@@ -238,7 +245,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit)this.speak('The fourth lantern! With this wheel the lift goes up, into the Sorting Tower. Soon.',7)
+      if(j.completed>=this.limit)this.speak('The fifth lantern, right below the clock! Next we go out onto the rooftops. Soon.',7)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    private visit(){
@@ -301,14 +308,17 @@ export class Run{
    // hole he has fallen into.
    private brim(){
       const {x,y,z}=this.hero.p
+      // In the tower everybody lands in the letters. Between it and the hall is
+      // the hill.
+      if(inTower(x,-z,y))return -9
+      if(z>29&&!indoors(x,-z,y))return hillAt(x,-z)+.3
       if(!this.journal.flags.has('lift')||!indoors(x,-z,y))return deep
       const lake=this.trail.deep.tide.under(x,-z,y)
       return lake>-9?lake-.12:-1
    }
    objective():Aim{
       const j=this.journal
-      if(j.completed>=this.limit)return {at:this.book.get('light3').at,hint:'The Sorting Tower opens soon'}
-      return j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
+      if(j.completed>=this.limit)return this.trail.tower.objective()
+      return j.completed>2?this.trail.tower.objective():j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
    }
 }
-void upper

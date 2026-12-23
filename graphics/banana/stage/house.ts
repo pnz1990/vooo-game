@@ -1,3 +1,4 @@
+import {upDoor} from './tower'
 import * as T from 'three'
 import {V,TAU,mix} from '../../src/math'
 import type {Fields} from '../../src/render/field'
@@ -14,7 +15,7 @@ const {x0,x1,n:N,wall:W,eaves,ridge}=hall
 type Hole=[number,number,number,number]
 const flat=new V()
 // A flat wall in the plane z=const or x=const, with rectangles cut out.
-function sheet(d:Smith,where:(u:number,y:number)=>V,u0:number,u1:number,y0:number,y1:number,holes:readonly Hole[],colour:number,flip:boolean){
+export function sheet(d:Smith,where:(u:number,y:number)=>V,u0:number,u1:number,y0:number,y1:number,holes:readonly Hole[],colour:number,flip:boolean){
    const cut=(a:number,b:number,l:number[])=>[...new Set([a,...l.filter(v=>v>a&&v<b),b])].sort((p,q)=>p-q)
    const us=cut(u0,u1,holes.flatMap(h=>[h[0],h[1]])),ys=cut(y0,y1,holes.flatMap(h=>[h[2],h[3]])),tone=ink(colour)
    for(let j=1;j<ys.length;j++)for(let i=1;i<us.length;i++){
@@ -25,10 +26,10 @@ function sheet(d:Smith,where:(u:number,y:number)=>V,u0:number,u1:number,y0:numbe
       d.quad(k,k+1,k+2,k+3,flip)
    }
 }
-interface Opening{mid:number;half:number;y0:number;y1:number}
-const archY=(o:Opening,u:number,r=rise)=>o.y1+r*Math.sqrt(Math.max(0,1-((u-o.mid)/o.half)**2))
+export interface Opening{mid:number;half:number;y0:number;y1:number}
+export const archY=(o:Opening,u:number,r=rise)=>o.y1+r*Math.sqrt(Math.max(0,1-((u-o.mid)/o.half)**2))
 // Wall above and beside an arched window, between u0 and u1.
-function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:number,top:(u:number)=>number,colour:number,flip:boolean){
+export function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:number,top:(u:number)=>number,colour:number,flip:boolean){
    const tone=ink(colour)
    const column=(a:number,b:number,lo:(u:number)=>number)=>{
       const k=d.count
@@ -39,7 +40,7 @@ function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:number,
    for(let i=0;i<archSteps;i++){const a=o.mid-o.half*Math.cos(i/archSteps*Math.PI),b=o.mid-o.half*Math.cos((i+1)/archSteps*Math.PI);column(a,b,u=>archY(o,u))}
 }
 // The inside of the opening, and a ring of bricks set on edge round its top.
-function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,colour:number,deep:number,proud:number,flip:boolean){
+export function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,colour:number,deep:number,proud:number,flip:boolean){
    const tone=ink(colour).clone().multiplyScalar(.84),line:[number,number][]=[[o.mid-o.half,o.y0]]
    for(let i=0;i<=archSteps;i++){const u=o.mid-o.half*Math.cos(i/archSteps*Math.PI);line.push([u,archY(o,u)])}
    line.push([o.mid+o.half,o.y0])
@@ -58,7 +59,7 @@ function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,colour
    for(let i=0;i<archSteps*2;i++)for(let k=0;k<3;k++){const p=first+4*i+k;d.quad(p,p+1,p+5,p+4,flip)}
 }
 // The iron in a window and the panes between it.
-function glazing(iron_:Smith,glass:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,across:number,deep:number,outer:number){
+export function glazing(iron_:Smith,glass:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,across:number,deep:number,outer:number){
    const bar=(a:V,b:V,w:number)=>iron_.beam(a,b,w,.13,dark,{skip:'ew'})
    const tall=o.y1+rise-o.y0,rows=Math.round((o.y1-o.y0)/1.18)
    for(let i=1;i<across;i++){const u=o.mid-o.half+2*o.half*i/across;bar(face(u,o.y0,deep),face(u,archY(o,u)-.02,deep),i%2?.07:.10)}
@@ -76,6 +77,14 @@ function glazing(iron_:Smith,glass:Smith,face:(u:number,y:number,deep:number)=>V
    }
    void tall
 }
+// The frame of a doorway in a thick wall: stone on all sides, and an arch
+// over it on the face that people see first.
+export function threshold(d:Smith,n0:number,n1:number){
+   const {x0:a,x1:b,y0,y1}=upDoor,lo=Math.min(n0,n1),hi=Math.max(n0,n1),m=(a+b)/2
+   for(const [p,q] of [[a-.34,a+.02],[b-.02,b+.34]] as const)d.box(p,q,lo-.10,hi+.10,y0-.12,y1,stone)
+   d.box(a-.5,b+.5,lo-.14,hi+.14,y1,y1+.42,0xc4b08c);d.box(m-.3,m+.3,lo-.2,hi+.2,y1-.06,y1+.56,0xd0bd98)
+   d.box(a-.02,b+.02,lo,hi,y0-.35,y0+.004,0x9c8a70)
+}
 export class House{
    readonly inner=new T.Group();readonly outer=new T.Group()
    // The end wall behind the title camera, and what hides the well from it.
@@ -92,8 +101,11 @@ export class House{
          const o={mid:w.x,half:w.half,y0:w.y0,y1:w.y1},a=14*i,b=a+14
          for(const s of [1,-1]){
             const inner=s>0?north:south,face=(u:number,y:number,q:number)=>at(u,s*(N+q),y),out=(u:number,y:number,q:number)=>at(u,s*(N+W-q),y)
-            bay(wall,inner,o,a,b,()=>top,brick,s<0)
-            bay(outside,s>0?farN:farS,o,i?a:x0-W,i<7?b:x1+W,()=>top,brick,s>0)
+            // High up in the south there is one more door, over to the tower.
+            const gate=s<0&&i===3,to=gate?upDoor.y0-.1:top
+            bay(wall,inner,o,a,b,()=>to,brick,s<0)
+            bay(outside,s>0?farN:farS,o,i?a:x0-W,i<7?b:x1+W,()=>to,brick,s>0)
+            if(gate){const hole:Hole[]=[[upDoor.x0,upDoor.x1,upDoor.y0-.2,upDoor.y1]];sheet(wall,inner,a,b,to,top,hole,brick,true);sheet(outside,farS,a,b,to,top,hole,brick,false);threshold(sills,-N,-N-W)}
             reveal(wall,face,o,brick,W*.5,.07,s>0);reveal(outside,out,o,brick,W*.5,.09,s<0)
             // The south side looks at the hill, and no sun ever shines in there.
             glazing(frame,glass,face,o,6,W*.55,s>0?1:.9)

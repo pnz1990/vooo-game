@@ -81,7 +81,7 @@ export class Board{
       }
       this.at.set(size,c.id);this.hand=o;this.age=0;r.cue('thud',r.hero.p);if(this.running>.5&&!c.rack&&this.chain.some(l=>l.cog.size===size))r.cue('zoomRev',r.hero.p)
       if(!o)this.save()
-      if(!this.hand&&this.pull>0)r.trail.mill.geared()
+      if(!this.hand&&this.pull)this.pull>0?r.trail.mill.geared():r.trail.mill.risen()
    }
    private slide(x:number,y:number){
       let best:Slot|undefined,score=Infinity

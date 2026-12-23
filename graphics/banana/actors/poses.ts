@@ -9,7 +9,7 @@ import type {Run} from '../game/run'
 // Laid over the finished walk: how he hangs from a trolley, how he drives the
 // crane, how a belt makes him keep his balance, and what a peel does to him.
 const none=new Quaternion(),q0=new Quaternion(),e=new Euler(),p=new V()
-const now={line:0,desk:0,slide:0,was:0,ride:0,board:0}
+const now={line:0,desk:0,slide:0,was:0,ride:0,board:0,air:0}
 export function overlay(hero:Vooo,run:Run,t:number){
    const r=hero.rig,h=run.hero,{docks,mill}=run.trail,{lines,crane,belts}=docks,s=lines.ride,dt=clamp(t-now.was,0,.05)
    now.was=t
@@ -59,6 +59,18 @@ export function overlay(hero:Vooo,run:Run,t:number){
       const w=now.ride,k=Math.sin(t*7.4)
       r.root.position.y-=(.022+.008*k)*w;r.waist.rotation.z+=.035*Math.sin(t*2.9)*w
       for(const l of r.limbs){l.shoulder.rotation.z+=l.sign*(.26+.07*Math.sin(t*3.3+l.sign))*w;l.hip.rotation.x-=.10*w;l.knee.rotation.x+=.20*w}
+   }
+   now.air=damp(now.air,Number(!!run.trail.tower.tubes.ride),12,dt)
+   if(now.air>.002){
+      // Flat on his belly through the tube, arms ahead, like a letter that can
+      // hardly wait. He rolls over once in every long bend.
+      const w=now.air,tube=run.trail.tower.tubes.ride,k=Math.sin(t*15),climb=tube?clamp(tube.c.along(tube.at,p).y,-.96,.96):0
+      q0.setFromEuler(e.set(Math.PI/2-Math.asin(climb)*.92,0,.16*Math.sin(t*3.3)));r.root.quaternion.slerp(q0,w);r.root.position.y+=(.66-r.root.position.y)*w
+      r.waist.rotation.x-=.10*w;r.head.rotation.x-=.62*w
+      for(const l of r.limbs){
+         l.hip.quaternion.slerp(q0.setFromEuler(e.set(.10+.15*l.sign*k,0,l.sign*.10)),w);l.knee.quaternion.slerp(q0.setFromEuler(e.set(.22+.12*l.sign*k,0,0)),w);l.ankle.quaternion.slerp(q0.setFromEuler(e.set(.7,0,0)),w)
+         l.shoulder.quaternion.slerp(q0.setFromEuler(e.set(-2.85+.06*k*l.sign,0,l.sign*.22)),w);l.elbow.quaternion.slerp(none,.85*w)
+      }
    }
    const age=run.peels.slipped
    if(age<1.15){

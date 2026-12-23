@@ -3,6 +3,8 @@ import {V,mix} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {bakeLamps,type Aperture} from '../../src/render/lamps'
 import {bodies,gable,grates,hall,pit,tide,ways,windows,Slope,type Body} from '../stage/plan'
+import {arches,dial} from '../stage/mailroom'
+import {inTower,tower} from '../stage/tower'
 import type {Lamp} from '../stage/lamps'
 
 // One coarse picture of the light in the hall and round it: what the lamps
@@ -10,7 +12,9 @@ import type {Lamp} from '../stage/lamps'
 // seen from there. Every paint reads it once.
 export const cell=2.5
 export const volume={x:-7,y:-11,z:-87,w:48,h:28,d:48}
-const solidAt=()=>{
+// The tower has one of its own, with the clock on top.
+export const shaftVolume={x:31.25,y:22.5,z:43.25,w:15,h:34,d:15}
+const solidAt=(volume:{x:number;y:number;z:number;w:number;h:number;d:number},skip:(b:Body)=>boolean)=>{
    // Which cells of a finer grid are full.
    const c=1.25,nx=volume.w*2,ny=volume.h*2,nz=volume.d*2,full=new Uint8Array(nx*ny*nz)
    const fill=(x0:number,x1:number,y0:number,y1:number,z0:number,z1:number)=>{
@@ -20,7 +24,7 @@ const solidAt=()=>{
    const slim=(b:Body)=>b.y1-b.y0<1.2?[b.y0-.35,b.y1+.35]:[b.y0,b.y1]
    for(const b of bodies)if(!b.when&&!b.unless){
       // The walls themselves have windows in them, and the light starts there.
-      if(b.look==='none'&&(b.thin||b.id==='cage'||b.y0<0&&b.y1>40))continue
+      if(b.look==='none'&&(b.thin||b.id==='cage')||skip(b))continue
       const [y0,y1]=slim(b);fill(b.x0,b.x1,y0,y1,-b.n1,-b.n0)
    }
    for(const w of ways)if(w.half<20&&!w.stairs){
@@ -42,10 +46,26 @@ export function hallVolume(lamps:readonly Lamp[]){
    for(const o of windows)for(const f of [.25,.78])eyes.push([o.x,mix(o.y0,o.y1+1,f),-hall.n+.4,0,1,40])
    for(const o of gable)eyes.push([hall.x1-.4,31,-o.n,-1,0,60])
    for(let i=0;i<4;i++)eyes.push([14+28*i,54,0,0,0,46])
-   return bakeLamps({...volume,cell},lamps,{falloff:2.6,range:8,room:(x,y,z)=>within(x,y,z)?sunken(x,y,z)?2:1:0,dark:sunken,windows:eyes,occupied:solidAt()})
+   return bakeLamps({...volume,cell},lamps,{falloff:2.6,range:8,room:(x,y,z)=>within(x,y,z)?sunken(x,y,z)?2:1:0,dark:sunken,windows:eyes,occupied:solidAt(volume,b=>b.look==='none'&&b.y0<0&&b.y1>40)})
 }
-export function ochre(lamps:readonly Lamp[]):Fields{
-   return {hallVolume:{value:hallVolume(lamps)},hallMin:{value:new V(volume.x,volume.y,volume.z)},hallSpan:{value:new V(volume.w*cell,volume.h*cell,volume.d*cell)},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))}}
+export function towerVolume(lamps:readonly Lamp[]){
+   const {x0,x1,n0,n1,ceil}=tower,eyes:Aperture[]=[],o=arches.high,mid=(o.y0+o.y1)/2+1
+   for(const u of [-12,-4,4,12]){
+      eyes.push([tower.x+u,mid,-n1+.4,0,1,46],[tower.x+u,mid,-n0-.4,0,-1,34],[x1-.4,mid,-tower.n-u,-1,0,38],[x0+.4,mid,-tower.n-u,1,0,38])
+      eyes.push([tower.x+u,87,-n0-.4,0,-1,18],[x1-.4,87,-tower.n-u,-1,0,18],[x0+.4,87,-tower.n-u,1,0,18])
+   }
+   eyes.push([tower.x,dial.y,-n1+.4,0,1,150])
+   const within_=(x:number,y:number,z:number)=>inTower(x,-z,y,.4)
+   return bakeLamps({...shaftVolume,cell},lamps,{falloff:2.6,range:8,room:(x,y,z)=>within_(x,y,z)?y>ceil+.5?2:1:0,windows:eyes,occupied:solidAt(shaftVolume,b=>b.look==='none'&&!(b.id==='letters')||b.id==='bars')})
+}
+export interface House{map:T.Data3DTexture;min:V;span:V;wall:number;panes:T.Vector4[]}
+export function houses(lamps:readonly Lamp[]):{hall:House;tower:House}{
+   const of=(v:typeof volume,map:T.Data3DTexture,wall:number,panes:T.Vector4[]):House=>({map,min:new V(v.x,v.y,v.z),span:new V(v.w*cell,v.h*cell,v.d*cell),wall,panes}),o=arches.high,h=2.9
+   const none=new T.Vector4(-1e3,-999,-1e3,-999)
+   return {hall:of(volume,hallVolume(lamps),-30,panesOf()),tower:of(shaftVolume,towerVolume(lamps),-tower.n1,[...[-12,-4,4,12].map(u=>new T.Vector4(tower.x+u-h,tower.x+u+h,o.y0,o.y1+1.7)),none,none,none,none,none,new T.Vector4(tower.x-dial.r*.84,tower.x+dial.r*.84,dial.y-dial.r*.84,dial.y+dial.r*.84)])}
+}
+export function ochre(hall:House):Fields{
+   return {hallVolume:{value:hall.map},hallMin:{value:hall.min},hallSpan:{value:hall.span},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))}}
 }
 // Everything that takes light or fades into the distance does it the way it
 // is done here.
@@ -70,7 +90,7 @@ export function ochred(scene:T.Object3D,bank:Fields){
 // be worked out without walking there step by step.
 export const beams=/*glsl*/`
    uniform vec4 pane[10];
-   uniform float ajar;
+   uniform float ajar,wallAt;
    uniform vec4 lake;
    uniform vec3 grate[5];
    const vec2 lean=vec2(.16,.10);
@@ -118,7 +138,7 @@ export const beams=/*glsl*/`
       vec3 k=keyLight,o=cameraPosition;
       // Where the lines through the ray meet the wall, z=-30, and how that
       // point moves as one looks further along it.
-      float s0=(-30.-o.z)/k.z,ds=-ray.z/k.z;
+      float s0=(wallAt-o.z)/k.z,ds=-ray.z/k.z;
       vec2 a=o.xy+k.xy*s0,b=ray.xy+k.xy*ds;
       if(ds<-1e-4)far=min(far,s0/-ds);
       float light=0.;

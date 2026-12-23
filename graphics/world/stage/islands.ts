@@ -10,9 +10,10 @@ import {axisAt,bole,boleAt} from '../../cherry/stage/bole'
 import {forks,girth,limbs,puffs,spine} from '../../cherry/stage/crown'
 import {isles,onCap} from '../../cherry/stage/isles'
 import {banana} from '../../banana/stage/emblem'
-import {hillAt} from '../../banana/stage/harbour'
+import {hillAt} from '../../banana/stage/hill'
 import {bodies,cellAt,eavesAt,hall,mast,runway,ways,windows} from '../../banana/stage/plan'
 import {Smith} from '../../banana/stage/smith'
+import {inTower,tower} from '../../banana/stage/tower'
 import {siteOf,spot,type Site} from './sites'
 
 // The factory looks north over its harbour. On the map it looks at the leaf.
@@ -222,8 +223,25 @@ function factory(u:Fields,song:Song){
    for(const x of runway.x){s.beam(turned(o,x,runway.y,runway.n[0]),turned(o,x,runway.y,runway.n[3]),.07,.08,0xd9a03c);for(const n of runway.n)s.beam(turned(o,x,21,n),turned(o,x,runway.y,n),.05,.05,0x6b5a4a)}
    s.beam(turned(o,runway.x[0],runway.y+.8,60),turned(o,runway.x[1],runway.y+.8,60),.1,.1,0xd9a03c)
    for(const [i,j,tone] of [[0,1,0x3f8f8c],[3,1,0xd9a03c],[5,3,0xc0482f],[2,4,0x6f9a4c]] as const){const e=cellAt(i,j);put(s,e.x-1.6,e.x+1.6,e.n-1.6,e.n+1.6,21,24,tone)}
-   for(const [x,n,top] of [[30,-46,82],[60,-50,90],[90,-46,78]] as const){put(b,x-6,x+6,n-6,n+6,0,24,0x9a5036);b.drum(turned(o,x,23,n),turned(o,x,top,n),.42,0xa85a3c,{sides:14,top:.27});b.drum(turned(o,x,top-4,n),turned(o,x,top-1,n),.34,0xe0c391,{sides:14})}
+   for(const [x,n,top] of [[18,-46,82],[84,-50,90],[106,-46,78]] as const){put(b,x-6,x+6,n-6,n+6,0,24,0x9a5036);b.drum(turned(o,x,23,n),turned(o,x,top,n),.42,0xa85a3c,{sides:14,top:.27});b.drum(turned(o,x,top-4,n),turned(o,x,top-1,n),.34,0xe0c391,{sides:14})}
    banana(leaves,(x,n,y)=>turned(o,x,y,n),o.s)
+   // The sorting tower, with its clock towards the harbour.
+   {
+      const {x0,x1,n0,n1,wall:W,top}=tower,cx=tower.x,cn=tower.n,a=x0-W,e=x1+W,c0=n0-W,c1=n1+W,pin=(x:number,n:number,r:number,y0:number,y1:number,tone:number,t=r)=>s.drum(turned(o,x,y0,n),turned(o,x,y1,n),r*o.s,tone,{sides:12,top:t*o.s})
+      put(b,a,e,c0,c1,6,top,0xa85a3c)
+      for(const y of [52,62.9,79.4,95])put(s,a-.7,e+.7,c0-.7,c1+.7,y-.6,y+.6,0xdcc7a0)
+      for(const u of [-12,-4,4,12])for(const [y0,y1] of [[53.6,59],[64.6,74.2]] as const)put(s,cx+u-2.2,cx+u+2.2,c1-.4,c1+.5,y0,y1+1,0xf3d9a0)
+      for(const u of [-16.6,-8,0,8,16.6])put(b,cx+u-.8,cx+u+.8,c1,c1+1,40,78.6,0x9a5036)
+      s.drum(turned(o,cx,87.6,c1-.4),turned(o,cx,87.6,c1+.7),.68,0xc9973a,{sides:28});s.drum(turned(o,cx,87.6,c1),turned(o,cx,87.6,c1+1),.59,0xfff0cf,{sides:28})
+      for(const [g,l,w] of [[2*Math.PI/3,4.2,.05],[Math.PI*22/18,2.9,.07]] as const)s.beam(turned(o,cx,87.6,c1+1.3),turned(o,cx-Math.sin(g)*l,87.6+Math.cos(g)*l,c1+1.3),w,.03,0x4a2f22)
+      put(s,cx-6.6,cx+6.6,c1,c1+1.8,79.8,80.8,0xdcc7a0)
+      for(const x of [a,e])for(const n of [c0,c1]){pin(x,n,1.9,8,96,0xa85a3c,1.7);pin(x,n,2.4,96,102.6,0x5b9685,.2)}
+      // A roof bent like a bell, of copper gone green.
+      const ringAt=(f:number)=>{const r=(e-a)/2*1.12*Math.pow(1-f,1.2)+.5,y=95.6+(tower.peak+1-95.6)*Math.pow(f,.92);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>turned(o,cx+p*r,y,cn+q*r))}
+      for(let j=0;j<7;j++){const p=ringAt(j/7),q=ringAt((j+1)/7);for(let i=0;i<4;i++){const k=(i+1)%4,f=s.count;for(const [v,t] of [[p[i],0],[p[k],0],[q[k],1],[q[i],1]] as const)s.point(v,hex((i+j)%2?0x5b9685:0x4f8a7c),i,j+t,1,0,0);s.quad(f,f+1,f+2,f+3,true)}}
+      pin(cx,cn,.5,109,117,0x5b9685,.15)
+      put(s,48,52,-46,-30,40.4,41,0xb08450)
+   }
    // The Sunday Banana, at anchor.
    {const hull=(f:number,w:number,y0:number,y1:number,tone:number)=>put(s,mast.x-w,mast.x+w,62+f*17-3.6,62+f*17+3.6,y0,y1,tone);for(const [f,w] of [[-.8,2.6],[-.4,4],[0,4.4],[.4,4],[.8,2.4]] as const){hull(f,w,0,4.6,0x2f6b72);hull(f,w+.3,4.6,5.6,0xe6d3a4)}put(s,mast.x-2.6,mast.x+2.6,50,55,5,9.6,0xf0e2bd)}
    s.beam(turned(o,mast.x,4,mast.n),turned(o,mast.x,mast.y+4,mast.n),.05,.05,0x8a6238);put(s,mast.x-1.4,mast.x+1.4,mast.n-1.4,mast.n+1.4,mast.y-.6,mast.y+.7,0x8a6238)
@@ -252,7 +270,9 @@ export function lamps(o:Site,u:Fields,heats:{value:number}[]){
          if(y<43&&h<30){const f=-1.2+.5*x/20;[x,n]=onCap(isles.find(s=>s.id==='heart')!,f,.93);y=43-(43-y)*.9}
          else if(y<97&&h<13){const a=-1.57+x*.12,[ax,an]=axisAt(y),d=boleAt(a,y)+1;x=ax+Math.cos(a)*d;n=an+Math.sin(a)*d}
       }
-      // What burns in the hall is shown on its roof.
+      // What burns in the tower is shown on the side with the clock, and what
+      // burns in the hall on its roof.
+      if(o.name==='banana'&&inTower(x,n,y)){n=tower.n1+tower.wall+1.4;x=tower.x+(x-tower.x)*.8}else
       if(o.name==='banana'&&Math.abs(n)<hall.n)y=eavesAt(n)+.3
       const at=o.name==='banana'?turned(o,x,y,n):spot(o,x,o.ground?Math.max(y,o.ground.at(x,n)):y,n),b=new Draft(),lit=new Draft(),heat={value:0}
       sweep(b,[ring(at.clone().setY(at.y-.06),.034),ring(at.clone().setY(at.y+.34),.022)],hex(0x5c4a4a),{sides:6,divisions:2})

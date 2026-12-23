@@ -1,12 +1,13 @@
 import type {Lamp as Source} from '../../src/render/lamps'
-import {bodies} from './plan'
 // Whatever gives light in here by itself. Drawn where it says so, and poured
 // into the picture of the light by the same list.
 export interface Lamp extends Source{kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number;
    // On a wall that looks east or west: which way it sticks out.
    side?:1|-1
    // Under the floor of the hall, where it is never day.
-   deep?:boolean}
+   deep?:boolean;
+   // In the sorting tower, which has a picture of its own light.
+   tower?:boolean}
 const warm:[number,number,number]=[1,.60,.24],fire:[number,number,number]=[1.15,.42,.10],milk:[number,number,number]=[1,.78,.46]
 export const lamps:Lamp[]=[]
 const shade=(x:number,n:number,y:number,drop:number,power=13,reach=15)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'shade',drop})
@@ -45,5 +46,17 @@ lamps.push({x:84,n:5.3,y:5.6,reach:7,power:7,ink:[.80,.95,.34],deep:true},{x:70.
 wall(15,31.4,24.8,0,8,12);wall(22.4,31.4,24.8,0,8,12);wall(31.6,31.4,28.6,0,8,12)
 const lantern=(x:number,n:number,y:number,power=11,reach=13)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'post'})
 lantern(4,41.2,24.6);lantern(43,41,24.6);lantern(9.2,58,24.6);lantern(28.8,62,24.6);lantern(63,40,28);lantern(63,60,31.6);lantern(100,67,37.6);lantern(24.4,79.4,30.8)
+// The sorting tower. Shades on long cords over every loft, a warm one by
+// every door, and one that swings low over the letters.
+{
+   const hang=(x:number,n:number,y:number,drop:number,power=11,reach=13)=>lamps.push({x,n,y,reach:reach+1,power:power*1.4,ink:warm,kind:'shade',drop,tower:true})
+   const by=(x:number,n:number,y:number,power=7,reach=9)=>lamps.push({x,n,y,reach,power:power*1.3,ink:milk,tower:true})
+   hang(45,-50.6,45.6,4.6,12,14);hang(57,-50.6,45.6,4.6,12,14);hang(37.4,-62.6,50.2,3.4,11,12);hang(63.4,-61.4,50.6,.9,9,10)
+   hang(62.8,-65,56.2,1.2,10,11);hang(62.8,-58,56.2,1.2,9,11);hang(50,-66.6,61.6,17,8,12);hang(43.4,-62,60.4,18,9,13);hang(56.6,-55.4,58.6,8,9,12)
+   hang(50,-73.6,55.8,1.4,8,8);hang(37.4,-62,55.8,3,8,9);hang(50,-49.4,55.8,3,8,9)
+   for(const x of [41.6,46.6,51.6,56.6])by(x,-76.6,61.4,7,8)
+   hang(63.6,-68,61.6,16,9,11);hang(52,-57.6,74,4.6,11,13);hang(39,-57,75.4,3.2,9,13);hang(44,-71,76.6,2,10,13);hang(61.6,-73.4,78.2,.4,9,9)
+   hang(43,-66,32.4,40,13,17);hang(58.6,-66.4,33.6,24,12,16);hang(57,-50.4,29.6,.6,7,7)
+   hang(43.4,-67,86,14,14,18);hang(57,-54,86,14,14,18);by(50,-49.4,87,9,12)
+}
 export const lampPosts=lamps.filter(o=>o.kind==='post')
-void bodies

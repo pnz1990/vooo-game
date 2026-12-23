@@ -146,7 +146,9 @@ float housedAt=0.,sunken=0.;
 float cellar(vec3 p){return step(20.6,p.x)*step(p.x,109.4)*step(abs(p.z),30.6)*smoothstep(11.25,10.85,p.y);}
 float housed(vec3 p){
  vec2 d=abs(p.xz-vec2(56.,0.))-vec2(56.6,30.6);
- return (1.-smoothstep(-.45,.35,max(d.x,d.y)))*smoothstep(.5,-.5,p.y-46.3-max(0.,30.-abs(p.z))*.3333)*step(-20.,p.y);
+ vec2 e=abs(p.xz-vec2(50.,62.))-vec2(16.6);
+ // The hall under its long roof, and the tower on the hill behind it.
+ return max((1.-smoothstep(-.45,.35,max(d.x,d.y)))*smoothstep(.5,-.5,p.y-46.3-max(0.,30.-abs(p.z))*.3333)*step(-20.,p.y),(1.-smoothstep(-.5,.5,max(e.x,e.y)))*step(20.,p.y)*step(p.y,112.));
 }
 void enter(vec3 p,vec3 n){
  housedAt=housed(p);sunken=cellar(p);

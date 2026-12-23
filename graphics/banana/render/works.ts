@@ -13,15 +13,18 @@ import {parasol,underParasol} from '../../berry/actors/parasol'
 import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
 import {Swordplay} from '../../berry/render/swordplay'
 import {deepIn,indoors} from '../stage/plan'
+import {inTower} from '../stage/tower'
 import {Patrol} from '../actors/patrol'
 import {Tins} from '../actors/tin'
+import {Stampers} from '../actors/stamper'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import type {Foundry} from './foundry'
 import {Machines} from './machines'
 import {DeepArt} from './deep'
 import {MillArt} from './mill'
-import {desk,knifeSwitch,paddle,standing,target,valve,winch} from './props'
+import {TowerArt} from './tower'
+import {airValve,desk,knifeSwitch,paddle,standing,target,valve,winch} from './props'
 import type {Realm} from './realm'
 
 // Everything that answers to Vooo, and how it looks while it does.
@@ -35,9 +38,11 @@ export class Works{
    readonly machines:Machines
    readonly mill:MillArt
    readonly deep:DeepArt
+   readonly tower:TowerArt
+   readonly stampers:Stampers
    readonly boons:Boons
    readonly props=new Map<Place,T.Group>()
-   private homes=new Map<Place,'inner'|'outer'|'deep'>()
+   private homes=new Map<Place,'inner'|'outer'|'deep'|'tower'>()
    private buckler:T.Mesh
    private fork:T.Group
    private shade:T.Group
@@ -63,16 +68,18 @@ export class Works{
       this.patrol=new Patrol(u,run.patrol,run.peels)
       this.tins=new Tins(u,run.tins)
       this.flights=new Flights(u)
-      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm)
+      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm);this.tower=new TowerArt(g,run,realm);this.stampers=new Stampers(u,run.stampers)
+      // On his back, a little below the case, where whoever follows him sees it.
+      this.tower.tag.position.set(.10,-.13,-.215);g.room.hero.rig.chest.add(this.tower.tag)
       this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
       g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
       shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
       this.sword=new Swordplay(u,run,g.room.hero,shades,{here:true})
-      this.root.add(this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root)
+      this.root.add(this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root,this.tower.root,this.stampers.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
-      shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE)
+      shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE);shades.register(this.stampers.root,LIVE)
    }
    private make(o:Place):T.Group|undefined{
       const {u}=this.g,p=this.realm.paint
@@ -85,6 +92,7 @@ export class Works{
          case 'console':return desk(u,p)
          case 'valve':return valve(u,p)
          case 'winch':return winch(u,p)
+         case 'air':return airValve(u,p)
          // The fourth one hangs in the roots, and they are drawn elsewhere.
          case 'wheel':return o.id==='wheelF'?undefined:standing(u,p,o.id==='wheelM'?'M':'S')
          case 'target':return target(p,u)
@@ -93,15 +101,15 @@ export class Works{
       }
    }
    // Is this on the side of the wall the eye can see?
-   private side=(at:V)=>deepIn(at.x,-at.z,at.y+.5)?'deep':indoors(at.x,-at.z,at.y+.5)?'inner':'outer'
+   private side=(at:V)=>inTower(at.x,-at.z,at.y+.5)?'tower':deepIn(at.x,-at.z,at.y+.5)?'deep':indoors(at.x,-at.z,at.y+.5)?'inner':'outer'
    shows=(at:V)=>this.g.sees[this.side(at)]
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
-      this.machines.render(t);this.mill.render(t);this.deep.render(t)
+      this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
-      this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows)
+      this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows);this.stampers.update(t,eye,this.shows)
       this.flights.render(run,g.camera,dt)
       this.boons.render(t,dt,g.camera)
       this.buckler.visible=!trail.prize
@@ -143,6 +151,13 @@ export class Works{
             prop.userData.turn.rotation.y=(on?1:-1)*2.6*(1-smooth(0,.7,k))
             prop.userData.flag.rotation.z=damp(prop.userData.flag.rotation.z,on?0:-Math.PI/2,7,dt)
             prop.userData.heat.value=trail.aim?.bell===o?1.6+.6*Math.sin(t*9):trail.mill.steam.on?.6+.25*Math.sin(t*2.4):.05
+         }
+         if(o.kind==='air'){
+            const k=trail.tower.age(o.id),on=k>=0
+            // Three turns of the wheel, and the needle climbs into the green.
+            prop.userData.turn.rotation.z=on?-11*smooth(0,1.5,k):.05*Math.sin(t*1.7)
+            prop.userData.needle.rotation.z=on?mix(2.1,-1.5,smooth(.3,1.7,k))+.10*Math.sin(t*11)*Math.exp(-k*.8)+.03*Math.sin(t*5):2.1
+            prop.userData.heat.value=on?1.3:.8+.5*Math.sin(t*3)
          }
          if(o.kind==='winch'){
             const {tide}=trail.deep

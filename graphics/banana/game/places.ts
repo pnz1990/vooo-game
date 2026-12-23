@@ -1,10 +1,11 @@
 import type {V} from '../../src/math'
 import type {Good,Item} from '../../berry/game/places'
 import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
+import {crown,eastEnd,eastLoft,ledgeA,northDeck,office,parcels,shelf,south as southDeck,street,tower,upY,westDeck,westLoft,type Label} from '../stage/tower'
 import {bulbs,thorn} from './spots'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'|'thorn'|'winch'|'bulb'
+export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'|'thorn'|'winch'|'bulb'|'air'
 export interface Place{
    id:string;kind:PlaceKind;at:V;area:number;text:string
    angle?:number;mark?:number;needs?:string[]
@@ -15,7 +16,11 @@ export interface Place{
    // A line to slide down on.
    to?:V
 }
-export interface Guard{id:string;area:number;from:V;to:V;tin?:boolean}
+export interface Guard{id:string;area:number;from:V;to:V;tin?:boolean;
+   // A stamp on legs, with this label, and the room it keeps to.
+   stamp?:Label;room?:[x0:number,x1:number,n0:number,n1:number]
+   // It sits in this parcel until somebody opens it.
+   when?:string}
 export const south=0,west=-Math.PI/2,east=Math.PI/2,north=Math.PI
 export const start=()=>at(16.6,10.6,upper)
 // Where the eye goes when somebody opens the belts.
@@ -154,6 +159,47 @@ export class Directory{
       this.guard('shoreGuard',at(95,-2,Y),at(105,-2,Y),2);this.row(at(78,5.3,far.y),at(81.6,5.3,far.y),3,.62,0,2);this.row(at(87,5.3,far.y),at(94,5.3,far.y),4,.62,0,2);this.item('shoreHeart','heart',at(106.4,12.4,Y+.7),2)
       this.put('light3','lantern',at(96.4,2.6,Y),'',{needs:['wheelF'],...post})
       this.row(at(99,-10,Y),at(99,-15,Y),3,.62,0,2);this.row(at(95,-16,Y),at(88,-16,Y),4,.62,0,2)
+      this.sorting()
+   }
+   // The tower where everything gets a label.
+   private sorting(){
+      const post:Partial<Place>={solid:[.17,1.4],area:3},L=westLoft.y,E=eastLoft.y,S=street.y
+      const walker=(id:string,mark:Label,from:V,to:V,room:[number,number,number,number])=>this.guards.push({id,area:3,from,to,stamp:mark,room})
+      // The reception, where one becomes a parcel.
+      this.put('mailLight','lantern',at(54.4,-51.6,upY),'A lamp in the sorting tower. So many letters!',{stop:1,...post})
+      this.put('mailSign','sign',at(46.6,-47.6,upY),'Label first, tube second. Bananas go west, stars go east, leaves go south. No label, no ride!',{angle:south+.2,mark:3,...post})
+      this.put('mailStall','stall',at(56.6,-47.6,upY),'',{angle:south,solid:[.95,1.6],area:3})
+      this.row(at(50,-34,upY),at(50,-43,upY),6,.62,0,3);this.row(at(40,-51.8,upY),at(36,-51.8,upY),3,.62,0,3);this.item('mailHeart','heart',at(64.6,-52.4,upY+.7),3)
+      // The loft in the west, and the presents.
+      this.put('westLight','lantern',at(35.2,-65.4,L),'A lamp in the west loft. Mind the edge.',{stop:1,...post})
+      for(const o of parcels)if(o.id!=='gift2')this.gem(at(o.x,o.n,o.y+3.5),3)
+      this.guards.push({id:'giftGuard',area:3,from:at(51.6,-71.6,46.6),to:at(53.6,-71.6,46.6),when:'gift2'})
+      this.item('westLoftHeart','heart',at(35,-68.2,L+.7),3)
+      this.put('airA','air',at(65.1,-62.4,ledgeA.y),'',{angle:west,solid:[.42,1.4],area:3})
+      this.row(at(61.6,-65,ledgeA.y),at(63.8,-65,ledgeA.y),3,.62,0,3)
+      // The loft in the east, the ring, and three doors.
+      this.put('ringLight','lantern',at(65,-55.4,E),'A lamp by the sorting ring. Round and round it goes.',{stop:1,...post})
+      walker('leafStamp1',3,at(61.2,-60.4,E),at(61.2,-64.8,E),[59.8,65.4,-68.9,-55.2]);walker('leafStamp2',3,at(64,-68,E),at(64,-61.4,E),[59.8,65.4,-68.9,-55.2])
+      for(let i=0;i<8;i++){const g=(i+.5)*Math.PI/4;this.gem(at(50+Math.sin(g)*6.9,-62+Math.cos(g)*6.9,E+.62),3)}
+      this.put('airB','air',at(52.2,-73.6,southDeck.y),'',{angle:west,solid:[.42,1.4],area:3})
+      this.put('cardChest','chest',at(50,-47.3,northDeck.y),'',{angle:south,area:3})
+      this.item('deckHeart','heart',at(38.4,-60,westDeck.y+.7),3);this.row(at(38.8,-63.8,westDeck.y),at(35.4,-63.8,westDeck.y),4,.62,0,3)
+      // The street of stamps.
+      this.put('streetLight','lantern',at(35.2,-72.2,S),'A lamp before the stamping street. Deep breath!',{stop:1,...post})
+      for(const x of [40.4,44.4,46.9,50,53.9,57.9])this.gem(at(x,street.mid,S+.62),3)
+      this.put('airC','air',at(65.1,-70.4,S),'',{angle:west,solid:[.42,1.4],area:3})
+      this.item('endHeart','heart',at(64.8,-76.8,S+.7),3);this.row(at(eastEnd.x0+2,-68,S),at(eastEnd.x0+2,-64,S),3,.62,0,3)
+      // All the way up.
+      this.put('crownLight','lantern',at(56,-56,crown.y),'A lamp above the trays. Only the clock is higher.',{stop:1,...post})
+      this.item('shelfHeart','heart',at(58.8,-77,shelf.y+.7),3);this.row(at(60.4,-75.6,shelf.y),at(63.6,-72,shelf.y),4,.62,0,3)
+      this.put('light4','lantern',at(50,-59.6,tower.floor),'',{needs:['spineOn'],...post})
+      this.row(at(60.4,-59.6,tower.floor),at(53.4,-59.6,tower.floor),5,.62,0,3)
+      // And at the very bottom, letters that never arrived.
+      const F=tower.foot
+      this.put('bottomSign','sign',at(54.8,-54.8,F),'Dead Letter Office. Only for mail that nobody can read any more. No labels, please!',{angle:north,mark:3,...post})
+      this.put('letterChest','chest',at(60.4,-47.4,office.y),'',{angle:west,area:3})
+      this.row(at(54,-49.8,F),at(58.6,-49.8,F),4,.62,0,3);this.row(at(38,-60,F),at(38,-70,F),5,.62,0,3);this.item('bottomHeart','heart',at(63.8,-75.8,F+.7),3)
+      walker('starStamp',2,at(45,-66,F),at(45,-73,F),[36,63,-76,-55.5]);walker('bananaStamp',1,at(56,-59,F),at(61,-68,F),[36,64,-76,-55.5])
    }
 }
 void lane

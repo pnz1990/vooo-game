@@ -100,7 +100,7 @@ export class Patrol{
    update(t:number,eye:V,seen:(at:V)=>boolean){
       this.actors.forEach((e,i)=>{
          const {root,torso,arms,legs,calm,cross,hand}=this.bodies[i],age=e.hit,gone=age>=0
-         root.visible=eye.distanceToSquared(e.p)<62*62&&seen(e.p)&&(!gone||age<.34)
+         root.visible=eye.distanceToSquared(e.p)<62*62&&seen(e.p)&&e.out&&(!gone||age<.34)
          if(!root.visible)return
          const angry=e.mood!=='walk'||gone,flat=gone?smooth(0,.1,age):0,spin=e.mood==='tossed'?e.clock*13:0,cock=e.cock
          root.position.copy(e.p);root.position.y+=e.lift

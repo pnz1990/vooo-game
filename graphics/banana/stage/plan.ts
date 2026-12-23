@@ -1,4 +1,5 @@
 import {V,clamp} from '../../src/math'
+import {sortingTower,upDoor,upY} from './tower'
 
 // The factory on paper. Whatever a foot, a shoulder or the lens can meet is a
 // plain solid in here: boxes, sloping ways and round posts. What is drawn is
@@ -52,7 +53,8 @@ const {x0,x1,n:N,wall:W}=hall
 box('none',x0-W,door.x0,N,N+W,-3,47);box('none',door.x1,mouth.x0,N,N+W,-3,47);box('none',mouth.x1,x1+W,N,N+W,-3,47)
 box('none',door.x0,door.x1,N,N+W,-3,door.y0);box('none',door.x0,door.x1,N,N+W,door.y1,47)
 box('none',mouth.x0,mouth.x1,N,N+W,-3,mouth.y0);box('none',mouth.x0,mouth.x1,N,N+W,mouth.y1,47)
-box('none',x0-W,x1+W,-N-W,-N,-3,47)
+// The south wall, with a door high up that only the lift gets to.
+box('none',x0-W,upDoor.x0,-N-W,-N,-3,47);box('none',upDoor.x1,x1+W,-N-W,-N,-3,47);box('none',upDoor.x0,upDoor.x1,-N-W,-N,-3,upY);box('none',upDoor.x0,upDoor.x1,-N-W,-N,upDoor.y1,47)
 box('none',x0-W,x0,-N,N,-3,58);box('none',x1,x1+W,-N,N,-3,58)
 way('roofN','none',at(56,N+1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7});way('roofS','none',at(56,-N-1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7})
 // The floor. Below the gallery everything is brick, and west of it the light
@@ -77,7 +79,7 @@ box('none',47,53,lobby.n1+.2,lobby.n1+.9,0,5,{id:'briars',unless:'gateCut'})
 box('brick',pit.x0,pit.x1,-N,pit.n0,0,floorY-1)
 // The cage of the freight lift. Its braces are thin, but no lens looks
 // through them. In the north it is open, and in the west at the landing.
-box('none',pit.x0,pit.x1,pit.n0,pit.n0+.3,floorY,43,{id:'cage'});box('none',pit.x1-.3,pit.x1,pit.n0+.3,pit.n1-.3,floorY,43,{id:'cage'});box('none',pit.x0,pit.x0+.3,pit.n0+.3,pit.n1-.3,floorY,landingY-1,{id:'cage'})
+box('none',pit.x0,pit.x1,pit.n0,pit.n0+.3,floorY,upY-.4,{id:'cage'});box('none',pit.x1-.3,pit.x1,pit.n0+.3,pit.n1-.3,floorY,45,{id:'cage'});box('none',pit.x0,pit.x0+.3,pit.n0+.3,pit.n1-.3,floorY,landingY-1,{id:'cage'})
 // --------------------------------------------------------------- the underworks
 // Below the hall lies a lake of banana syrup. A sluice in the west lets it out
 // and holds it back, and there is a way over it when it is high and another one
@@ -290,6 +292,8 @@ rail(feedY,[30.15,41.95],[30.15,45.85],[33.75,45.85]);rail(feedY,[36.25,45.85],[
    rail(g,[45.85,23.3],[45.85,21.55],[35.15,21.55],[35.15,28.25],[45.85,28.25],[45.85,25.7])
    rail(cellarY,[27,-5.15],[39.9,-5.15])
 }
+
+sortingTower({box,deck,way,post,rail})
 
 // ----------------------------------------------------------- small company
 export interface Crate{x:number;n:number;y:number;s:number;turn:number}

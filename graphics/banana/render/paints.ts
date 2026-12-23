@@ -8,12 +8,16 @@ import {buildingPaints,distanceField} from '../../src/render/buildings'
 // mirror by day and a lit room at night. mask.x says which pane it is.
 export const panePaint=/*glsl*/`
    float dice=fract(sin(A.x*91.7)*437.1),milk=texture(randomField,P.xy*.11+P.z*.07).r,smear=texture(randomField,vec2(P.x+P.z,P.y)*vec2(.37,.09)).g;
-   float out_=step(.5,A.y)*step(cameraPosition.z,-30.6)+step(1.5,A.y)*step(56.,cameraPosition.y);
+   float out_=min(1.,step(.5,A.y)*step(cameraPosition.z,-30.6)+step(1.5,A.y)*step(A.y,9.)*step(56.,cameraPosition.y)+step(9.,A.y));
    vec3 v=normalize(P-cameraPosition);
    float low=smoothstep(-.35,.55,v.y);
    vec3 sky=mix(vec3(.93,.72,.42),vec3(.98,.86,.62),low);
    sky=mix(sky,vec3(1.16,.60,.24),gold*.7);
    vec3 bright=mix(vec3(.045,.060,.135),sky*1.24,day);
+   // In the tower somebody has put coloured glass between the clear.
+   float dye=step(.1,A.y)*step(A.y,.3),pick=fract(dice*7.13);
+   vec3 tint=pick<.40?vec3(1.):pick<.56?vec3(1.10,.72,.30):pick<.72?vec3(.42,.82,.80):pick<.86?vec3(1.05,.50,.38):vec3(.62,.86,.42);
+   bright*=mix(vec3(1.),tint,dye*.72);
    bright*=.80+.26*dice+.30*(milk-.5)-.20*smoothstep(.55,.7,smear);
    // A dark pane with a piece of the sky in it, each hung a little differently.
    vec3 back=reflect(v,normalize(n+vec3(dice-.5,milk-.5,0.)*.10));

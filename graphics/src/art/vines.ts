@@ -31,7 +31,7 @@ export const leafPaint=/*glsl*/`
 export const barkOf=(u:Fields,pulse:T.IUniform)=>{const m=material(u,barkPaint,{pulse});m.fragmentShader='uniform float pulse;\n'+m.fragmentShader;return m}
 export const leafOf=(u:Fields)=>material(u,leafPaint)
 export type Split='end'|'middle'|'none'
-export interface StemStyle{r0?:number;r1?:number;sides?:number;steps?:number;ink?:number;leaves?:number;thorns?:number;split?:Split;group?:number;seed?:number;gnarl?:number}
+export interface StemStyle{r0?:number;r1?:number;sides?:number;steps?:number;ink?:number;leaves?:number;leafSize?:number;thorns?:number;split?:Split;group?:number;seed?:number;gnarl?:number}
 // Stems that can be cut. A cut one draws itself in, away from the blade.
 export class Vines{
    readonly bark=new Draft();readonly leaf=new Draft()
@@ -43,7 +43,7 @@ export class Vines{
    private state:number[]=[]
    readonly root=new T.Group()
    constructor(name:string){this.root.name=name}
-   stem(line:readonly V[],{r0=.1,r1=r0*.5,sides=7,steps=5,ink=old,leaves=0,thorns=0,split='none',group=0,seed=1,gnarl=.16}:StemStyle={}){
+   stem(line:readonly V[],{r0=.1,r1=r0*.5,sides=7,steps=5,ink=old,leaves=0,leafSize=1,thorns=0,split='none',group=0,seed=1,gnarl=.16}:StemStyle={}){
       const r=rng(seed*977+31),b=this.bark,first=b.count,n=(line.length-1)*steps,curve=new T.CatmullRomCurve3(line as V[],false,'centripetal'),kind=this.kinds.length,phase=r(0,6.28)
       this.kinds.push({split,group,late:r(0,.22)})
       sweep(b,line.map((p,i)=>ring(p,mix(r0,r1,i/(line.length-1)))),new T.Color(ink).multiplyScalar(r(.88,1.12)),{sides,divisions:n,bend:1,offset:r(),ribs:(a,v)=>1+gnarl*Math.sin(3*a+v*17+phase)+gnarl*.6*Math.sin(2*a-v*31+phase*2)})
@@ -58,7 +58,7 @@ export class Vines{
          for(let i=q;i<b.count;i++)this.book.bark.push(c.x,c.y,c.z,f,kind)
       }
       for(let k=0;k<leaves;k++){
-         const f=clamp((k+r(.1,.9))/leaves),w=spot(f,r(0,TAU)),l=r(.16,.30),q=this.leaf.count
+         const f=clamp((k+r(.1,.9))/leaves),w=spot(f,r(0,TAU)),l=r(.16,.30)*leafSize,q=this.leaf.count
          side_.crossVectors(tan,out).multiplyScalar(l*.30);tip.copy(c).addScaledVector(out,w+l).addScaledVector(tan,r(-.12,.2)).addScaledVector(up,r(-.10,.06))
          petal(this.leaf,c.clone().addScaledVector(out,w*.8),tip.clone(),side_.clone(),leafInk[Math.floor(r(0,2.99))],out.clone().cross(side_).normalize().multiplyScalar(-l*.12))
          for(let i=q;i<this.leaf.count;i++)this.book.leaf.push(c.x,c.y,c.z,f,kind)
