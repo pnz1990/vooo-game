@@ -89,5 +89,5 @@ it('a bell of the volcano answers from right in front of it, never from afar',()
 })
 it('lists what he carries the same way everywhere',()=>{
    const here=things(new Set(['sling','parasol'])).map(o=>o.name),away=things(new Set(both)).map(o=>o.name)
-   expect(here).toEqual(['Slingshot','Paper Parasol']);expect(away).toEqual(here)
+   expect(here).toEqual(['Slingshot','Dancers’ Parasol']);expect(away).toEqual(here)
 })

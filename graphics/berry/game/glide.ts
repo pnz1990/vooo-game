@@ -2,7 +2,7 @@ import {damp,smooth,type V} from '../../src/math'
 import type {Sfx} from '../../../src/audio/audio'
 import type {Orders,Player} from './player'
 
-// The king's paper parasol comes out of a chest in the Cherry Sky, where the
+// The dancers' paper parasol comes out of a chest in the Cherry Sky, where the
 // wind carries it. On every other island the air is still: it holds him up,
 // and lets him down slowly, wherever he likes. Only where the song is still
 // missing it does not even do that, so nobody floats past what an island has to

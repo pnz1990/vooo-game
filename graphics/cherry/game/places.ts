@@ -324,7 +324,7 @@ export class Directory{
       this.put('canopy','sign',south.on(south.near(.9,-15.6).s,1.5),'The Canopy. The dancers kept their parasols at the end of this bough.',{mark:0,faces:face(south.on(south.near(1.3,-13.6).s,.2))})
       along3('south',south,south.near(1,-17.4).s,south.near(-3.4,-30.4).s,6,.6)
       this.foe('bomb11',south.on(south.near(.5,-20.8).s),2.6);this.foe('bomb12',south.on(south.near(-1.5,-26.8).s),2.2)
-      this.put('parasol','chest',on('perch',-.55,-1.1),'The dancers’ parasol',{faces:face(on('perch',.9,3))})
+      this.put('parasol','chest',on('perch',-.55,-1.1),'Dancers’ Parasol',{faces:face(on('perch',.9,3))})
       this.put('perchLight','lantern',on('perch',-1.55,.75),'A rest lamp at the end of the bough.',{stop:1})
       // Up with the wind, and over.
       const gulf=pillars[0]

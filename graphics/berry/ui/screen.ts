@@ -69,7 +69,7 @@ const sealsOf=({journal}:Tale)=>journal.completed<5?0:1+Number(journal.flags.has
 export const berryEdition:Edition={
    title:'Berry Island',areas,last:'keeper',rest:'Jan’s little sprouts',again:'Back to Jan',
    guardian:'Jan',phrases:['E G C','E G C','D B C'],
-   clear:'Your Berry Island lanterns, treasures and progress will be cleared.',
+   clear:'Your Berry Island lanterns, treasures and progress will be cleared. The other islands are kept.',
    ending:{stamp:'Berry Island · The Royal Garden',title:'Jan remembers',
       quote:'“I was big so I could shelter the little sprouts.”',
       words:'The Song of Sprouting is safe again.',saved:'Your journey is saved at the little sprouts.',

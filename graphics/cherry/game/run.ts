@@ -131,7 +131,8 @@ export class Run{
    reset(){
       this.resume()
       this.cue('respawn',this.hero.p)
-      this.speak(this.journal.checkpoint==='home'?'Back at the lookout.':'The lantern kept your place.',2.2)
+      const at=this.journal.checkpoint
+      this.speak(at==='home'?'Back at the lookout.':at==='court'?'Back on the dancing floor.':'The lantern kept your place.',2.2)
    }
    hurt(source:V,fall=false,shove=5.6){
       const h=this.hero

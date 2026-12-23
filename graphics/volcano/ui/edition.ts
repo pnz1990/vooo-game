@@ -13,7 +13,7 @@ export const volcano:Edition={
       blurb:'Ring the Sun Bell, cross the little bridge to the Bell of Dusk, then beat the drum to call the sky ferry.'
    }:areas[run.section],last:'drum',rest:'The mountain’s drum',again:'Back to the drum',
    guardian:'The Triplets',phrases:['A A A','C B A','A A E'],
-   clear:'Your Strawblaze Volcano lanterns, treasures and progress will be cleared. Your progress on the other islands is kept.',
+   clear:'Your Strawblaze Volcano lanterns, treasures and progress will be cleared. The other islands are kept.',
    ending:{stamp:'Strawblaze Volcano · The Crater',title:'The Triplets remember',
       quote:'“We stopped... and we are still here!”',
       words:'The mountain rumbles in time again.',saved:'Your journey is saved beside the drum.',
