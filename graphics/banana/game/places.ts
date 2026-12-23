@@ -1,9 +1,10 @@
 import type {V} from '../../src/math'
 import type {Good,Item} from '../../berry/game/places'
-import {at,cellAt,cellarY,feedY,floorY,highDeck,landingY,lane,lowDeck,lowY,mast,nook,perch,press,racks,roofTop,slopeOf,towers,upper} from '../stage/plan'
+import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
+import {bulbs,thorn} from './spots'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'
+export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'|'thorn'|'winch'|'bulb'
 export interface Place{
    id:string;kind:PlaceKind;at:V;area:number;text:string
    angle?:number;mark?:number;needs?:string[]
@@ -14,7 +15,7 @@ export interface Place{
    // A line to slide down on.
    to?:V
 }
-export interface Guard{id:string;area:number;from:V;to:V}
+export interface Guard{id:string;area:number;from:V;to:V;tin?:boolean}
 export const south=0,west=-Math.PI/2,east=Math.PI/2,north=Math.PI
 export const start=()=>at(16.6,10.6,upper)
 // Where the eye goes when somebody opens the belts.
@@ -35,7 +36,7 @@ export class Directory{
       for(let i=0;i<n;i++){const f=n>1?i/(n-1):0,p=a.clone().lerp(b,f);p.y+=lift+arch*4*f*(1-f);this.gem(p,area)}
    }
    private gem(p:V,area=0){this.item('gem'+this.count++,'gem',p,area)}
-   private guard(id:string,from:V,to:V,area=0){this.guards.push({id,area,from,to})}
+   private guard(id:string,from:V,to:V,area=0,tin=false){this.guards.push({id,area,from,to,tin})}
    get(id:string){const o=this.named.get(id);if(!o)throw Error('Nothing here is called '+id);return o}
    constructor(){
       const post:Partial<Place>={solid:[.17,1.4]}
@@ -115,6 +116,44 @@ export class Directory{
       // Down in the cellar, before the briars.
       this.put('light2','lantern',at(47.4,-13.2,cellarY),'',{needs:['lift'],...post})
       this.row(at(50,-18.6,cellarY),at(50,-16.4,cellarY),2,.62,0,1)
+      this.underworks()
+   }
+   // The lake of syrup, and the roots that have grown into it.
+   private underworks(){
+      const post:Partial<Place>={solid:[.17,1.4],area:2},a:Partial<Place>={area:2},Y=cellarY,G=gantryY,low=tide.causeway
+      this.put('cellarStall','stall',at(45,-17.6,Y),'',{angle:east-.4,solid:[.95,1.6],area:2})
+      // The chamber of the roots.
+      bulbs.forEach((p,i)=>this.put('bulb'+i,'bulb',p.clone(),'',a))
+      this.put('sword','thorn',thorn.clone(),'',{angle:west-.5,solid:[.5,.8],area:2})
+      this.put('cageChest','chest',at(65.4,-12.8,Y),'',{angle:south,area:2})
+      this.row(at(58.4,-15.2,Y),at(61.6,-15.2,Y),3,.62,0,2);this.row(at(66,-25.4,Y),at(74.6,-25.4,Y),5,.62,0,2);this.item('chamberHeart','heart',at(75.2,-27.2,Y+.7),2)
+      // The south bank and the sluice.
+      this.put('bankLight','lantern',at(54.4,-6.4,Y),'A lamp by the lake. It smells of pancakes here.',{stop:1,...post})
+      this.put('lakeSign','sign',at(47.2,-2.4,Y),'Syrup lake. High tide: please go by raft. Low tide: please wipe your boots.',{angle:.4,mark:1,...post})
+      this.put('winch','winch',at(24.9,-6.2,Y),'',{angle:south+.35,solid:[.6,1.3],area:2})
+      this.row(at(38.6,-6.2,Y),at(29,-6.2,Y),6,.62,0,2);this.item('bankHeart','heart',at(23.3,-6.4,Y+.7),2)
+      this.guard('bankGuard',at(43,-4,Y),at(54,-4,Y),2)
+      // Along the bed.
+      this.row(at(60.4,-4.6,Y-1.4),at(68,-4.6,low+1.2),4,.62,0,2)
+      this.row(at(72.2,0,low),at(72.2,15,low),6,.62,0,2);this.row(at(66,5.2,low),at(52,5.2,low),6,.62,0,2);this.row(at(60,17.5,low),at(69,17.5,low),4,.62,0,2);this.row(at(53.7,22.9,low),at(38.4,22.9,low),6,.62,0,2)
+      this.guard('bedTin1',at(66.4,5.2,low),at(51,5.2,low),2,true);this.guard('bedTin2',at(72.2,1,low),at(72.2,14,low),2,true)
+      this.put('tideChest','chest',at(24.2,21.7,low),'',{angle:east,area:2});this.item('bedHeart','heart',at(74,-6.4,low+.7),2)
+      // Over it.
+      for(const o of rafts)this.gem(at(o.x,o.n,1.5),2)
+      this.row(at(43,18.6,isle.y),at(48,18.6,isle.y),3,.62,0,2);this.item('isleHeart','heart',at(42.4,14.8,isle.y+.7),2);this.guard('isleGuard',at(43,16,isle.y),at(48.4,16,isle.y),2)
+      this.put('ledgeChest','chest',at(24,23.6,ledge.y),'',{angle:south,area:2});this.row(at(24,19.6,ledge.y),at(24,21.6,ledge.y),2,.62,0,2)
+      this.guard('northGuard',at(68.6,24.4,northBank.y),at(68.6,28,northBank.y),2);this.item('northHeart','heart',at(82,28,northBank.y+.7),2);this.row(at(78.6,24.6,northBank.y),at(82.6,24.6,northBank.y),3,.62,0,2)
+      // Up on the gantry.
+      this.put('gantryLight','lantern',at(81.8,27.4,G),'A lamp under the ceiling. The lake looks small from here.',{stop:1,...post})
+      this.row(at(63.8,24.5,G),at(48.6,24.5,G),7,.62,0,2);this.guard('westTin',at(38,26.8,G),at(43.6,23,G),2,true);this.item('westHeart','heart',at(36.2,27.4,G+.7),2)
+      this.guard('eastTin1',at(93,20,G),at(103,20,G),2,true);this.guard('eastTin2',at(93,27,G),at(102,27,G),2,true);this.guard('eastGuard2',at(97,23.4,G),at(97,25.6,G),2);this.item('eastHeart2','heart',at(104.6,28,G+.7),2);this.row(at(85.4,24.5,G),at(89,24.5,G),3,.62,0,2)
+      for(const o of anchors)this.put(o.id,'spot',at(o.x,o.n,G),'',a)
+      this.row(at(62.6,-1.6,G),at(60.4,-3,G),2,.62,0,2);this.item('southHeart','heart',at(63.8,-6.4,G+.7),2)
+      // Where the wheel comes down, and the way home.
+      this.put('wheelF','wheel',at(knot.x,knot.n,far.y),'',{angle:west-.3,area:2})
+      this.guard('shoreGuard',at(95,-2,Y),at(105,-2,Y),2);this.row(at(78,5.3,far.y),at(81.6,5.3,far.y),3,.62,0,2);this.row(at(87,5.3,far.y),at(94,5.3,far.y),4,.62,0,2);this.item('shoreHeart','heart',at(106.4,12.4,Y+.7),2)
+      this.put('light3','lantern',at(96.4,2.6,Y),'',{needs:['wheelF'],...post})
+      this.row(at(99,-10,Y),at(99,-15,Y),3,.62,0,2);this.row(at(95,-16,Y),at(88,-16,Y),4,.62,0,2)
    }
 }
 void lane

@@ -1,5 +1,5 @@
 import {clamp,mix,rng,smooth} from '../../src/math'
-import {boilers,indoors,towers,vents} from '../stage/plan'
+import {boilers,deepIn,indoors,towers,vents} from '../stage/plan'
 import type {Run} from './run'
 
 // Three filtered loops of the same noise: the wheels of the factory that one
@@ -54,6 +54,27 @@ export class Ambience{
          o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.24)
       }
    }
+   // A bubble that comes up through something thick.
+   private glug(ctx:AudioContext,volume:number,side:number){
+      const n=Math.round(this.r(1,3)),hz=this.r(110,210)
+      for(let i=0;i<n;i++){
+         const t=ctx.currentTime+.03+i*this.r(.09,.16),o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner(),f=hz*(1+.22*i)
+         o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.5,t+.10)
+         g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.13)
+         p.pan.value=clamp(side,-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.16)
+      }
+   }
+   // A drop that falls from the vault, and the room it falls in.
+   private drip(ctx:AudioContext,volume:number,side:number){
+      const hz=this.r(1150,1900)
+      for(const [k,v] of [[0,1],[.17,.34],[.36,.14]] as const){
+         const t=ctx.currentTime+.03+k,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner()
+         o.type='sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*1.5,t+.045)
+         g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*v),t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.10)
+         p.pan.value=clamp(side*(k?-1:1),-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.12)
+      }
+   }
+   private bubble=1;private drop=3
    update(ctx:AudioContext|null,run:Run,yaw:number){
       if(!ctx||this.failed||run.t<this.next)return
       const step=.08
@@ -63,6 +84,19 @@ export class Ambience{
       const h=run.hero.p,t=run.t,n=-h.z,home=indoors(h.x,n,h.y),{docks,ride}=run.trail,awake=docks.belts.speed.main/4.4
       const pan=(x:number,z:number,d:number)=>((x-h.x)*Math.cos(yaw)+(z-h.z)*Math.sin(yaw))/Math.max(3,d)
       const stroke=Math.exp(-((t%beat)/beat)*3.4),fly=ride?ride.v/14.5:run.glide.up?.4:0
+      if(deepIn(h.x,n,h.y)){
+         // Under the floor the machine is only a hum. What one hears is the
+         // syrup, and the drops from the vault.
+         const {tide}=run.trail.deep,near=smooth(9,1,Math.max(0,h.y-tide.level)),lake=n>-8?1:.35
+         let pour=0,side=0
+         for(const [x,q] of [[38.9,25.3],[104.3,17.2],...tide.gate>.3&&!tide.low?[[23,6.2]]:[]]){const d=Math.hypot(x-h.x,q-n),v=smooth(26,2,d)*(x<24?1.7:1);if(v>pour){pour=v;side=pan(x,-q,d)}}
+         this.voices[0](mix(.075,.10,awake)+.03*stroke*awake,0,92)
+         this.voices[1](.0016+.003*pour,side*.7)
+         this.voices[2]((.014+.05*pour*lake+.03*near*lake)*(.8+.2*Math.sin(t*1.3))+.06*fly,side*.6,250+260*pour+420*fly)
+         if((this.bubble-=step)<=0){this.bubble=this.r(.35,1.5);this.glug(ctx,this.r(.010,.030)*mix(.4,1,near)*lake,this.r(-1,1))}
+         if((this.drop-=step)<=0){this.drop=this.r(1.6,5.5);this.drip(ctx,this.r(.004,.011),this.r(-1,1))}
+         return
+      }
       if(home){
          // The nearest boiler is the one that hisses.
          let hiss=0,side=0

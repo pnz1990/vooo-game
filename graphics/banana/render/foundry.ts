@@ -7,7 +7,7 @@ import {Visibility} from '../../src/render/visibility'
 import {makeSky} from '../../src/render/sky'
 import {beams,ochre,ochred,panesOf,setDay} from './ochre'
 import type {Lamp} from '../stage/lamps'
-import {door,indoors,mouth} from '../stage/plan'
+import {arch,cellarY,deepIn,door,floorY,indoors,mouth,pit} from '../stage/plan'
 
 // Between the picture and the film the beams are laid over it. What a beam
 // adds between the eye and whatever is behind it is one sum per window.
@@ -36,8 +36,11 @@ export class Foundry extends Stage{
    // What is only seen from inside, and what is only seen from outside.
    // Nobody sees both, except through a door.
    private inner:T.Mesh[]=[];private outer:T.Mesh[]=[]
-   private seen={inner:true,outer:true}
-   get sees():Readonly<{inner:boolean;outer:boolean}>{return this.seen}
+   // The cellar, and the shaft of the lift that belongs to both.
+   private deep:T.Mesh[]=[];private shaft:T.Mesh[]=[]
+   private seen={inner:true,outer:true,deep:true,shaft:true}
+   get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean}>{return this.seen}
+   private readonly archway=new T.Box3(new V(arch.x0,cellarY,-pit.n1-1),new V(arch.x1,arch.top,-pit.n1))
    private frustum=new T.Frustum();private matrix=new T.Matrix4()
    private gaps:{box:T.Box3;open:()=>boolean}[]
    gate=0
@@ -51,7 +54,7 @@ export class Foundry extends Stage{
    constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
       super(canvas,test)
       this.bank=ochre(lamps)
-      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,pane:{value:panesOf()},ajar:{value:0}})
+      this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:panesOf()},ajar:{value:0}})
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)
@@ -59,9 +62,9 @@ export class Foundry extends Stage{
       this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02}]
    }
    // Call once everything is in the scene.
-   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[]){
+   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[]){
       const list=(roots:readonly T.Object3D[])=>{const l:T.Mesh[]=[];for(const r of roots)r.traverse(o=>{if(o instanceof T.Mesh)l.push(o)});return l}
-      this.inner=list(inner);this.outer=[...list(outer),this.sky]
+      this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft)
       ochred(this.scene,this.bank)
       this.shades.dirty()
    }
@@ -71,18 +74,25 @@ export class Foundry extends Stage{
       const {camera}=this,home=this.staged||indoors(camera.position.x,-camera.position.z,camera.position.y)
       camera.updateMatrixWorld()
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),inner=home||through,outer=!home||through
+      const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
+      // Out of the first room one looks up the shaft, and out of the shaft into
+      // the first room.
+      const under=home&&!below&&y<floorY&&x>pit.x0-1.5&&x<pit.x1+1.5&&-z<pit.n1+1,look=(below&&-z<pit.n1+6&&Math.abs(x-50)<7||under)&&this.frustum.intersectsBox(this.archway)
+      const inner=home&&(!below||look)||!home&&through,outer=!home||through&&!below,deep=below||look
+      this.bank.lake.value.w=below?1:0
       this.bank.inhall.value=home?1:0
       const set=(l:T.Mesh[],on:boolean)=>{for(const m of l)on?m.layers.enable(0):m.layers.disable(0)}
       if(inner!==this.seen.inner){this.seen.inner=inner;set(this.inner,inner)}
       if(outer!==this.seen.outer){this.seen.outer=outer;set(this.outer,outer)}
+      if(deep!==this.seen.deep){this.seen.deep=deep;set(this.deep,deep)}
+      if((inner||deep)!==this.seen.shaft){this.seen.shaft=inner||deep;set(this.shaft,inner||deep)}
    }
    async warm(idle:()=>boolean){
       const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
       const into=<R>(draw:()=>R)=>{const before=renderer.getRenderTarget();renderer.setRenderTarget(small);const r=draw();renderer.setRenderTarget(before);return r}
-      const every:T.Mesh[]=[...this.inner,...this.outer]
+      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft]
       for(const m of every)m.layers.enable(0)
-      this.seen={inner:true,outer:true}
+      this.seen={inner:true,outer:true,deep:true,shaft:true}
       await into(()=>renderer.compileAsync(scene,camera))
       if(idle()){
          const undo:(()=>void)[]=[]

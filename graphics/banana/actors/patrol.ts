@@ -10,9 +10,9 @@ import type {Banana,Peels} from '../game/patrol'
 // The Banana Patrol, as on the sheet: a tall crescent on thin legs, with half
 // an eye on whoever comes by and a peel ready in one hand.
 const yellow=new T.Color(0xf0bd2c),ripe=new T.Color(0xd99422),green=new T.Color(0x93a83a),brown=new T.Color(0x5a3a22),pale=0xfff0b4
-const skin='rim=.24;wrap=.16;spice=.28;'
+export const skin='rim=.24;wrap=.16;spice=.28;'
 const front=(x:number,y:number)=>{const w=mix(.205,.17,smooth(.8,1.2,y));return new V(x-.02,y,Math.sqrt(Math.max(.001,1-(x/w)**2))*w*.96)}
-function body(){
+export function body(){
    const b=new Draft()
    loft(b,[[.27,0,0,.18],[.275,.035,.035,.18],[.31,.055,.055,.168],[.38,.115,.11,.135],[.52,.18,.172,.055],[.72,.214,.2,-.018],[.95,.21,.196,-.036],[1.16,.178,.168,0],[1.33,.11,.105,.07],[1.42,.062,.06,.118],[1.48,.046,.045,.146],[1.59,.052,.051,.192],[1.615,.046,.045,.2],[1.618,0,0,.2]],0xffffff,{segments:30,steps:3,
       deform:(p,a,y)=>{const k=1+.045*Math.cos(5*a)*smooth(.3,.5,y)*smooth(1.45,1.2,y),x=mix(.05,0,smooth(.4,.8,y));p.x=(p.x-x)*k+x;p.z*=k},
@@ -20,7 +20,7 @@ function body(){
    // The seams of the peel, a little darker.
    return b
 }
-function face(cross:boolean){
+export function face(cross:boolean){
    const b=new Draft()
    for(const s of [-1,1]){
       const e=front(.082*s-.01,1.0)
@@ -42,7 +42,7 @@ function face(cross:boolean){
    for(const s of [-1,1])oval(b,front(.125*s-.01,.925).add(new V(0,0,-.008)),.026,.017,.012,0xef9a4a,{segments:10,steps:5})
    return b
 }
-function arm(s:number){
+export function arm(s:number){
    const b=new Draft()
    piping(b,[new V(0,0,0),new V(.075*s,-.085,.0),new V(.115*s,-.2,.015),new V(.105*s,-.33,.05)],.024,0xf0bd2c,8,5)
    oval(b,new V(.104*s,-.365,.058),.042,.05,.038,0xf6cc48,{segments:12,steps:7})
@@ -50,7 +50,7 @@ function arm(s:number){
    piping(b,[new V(.075*s,-.35,.078),new V(.055*s,-.385,.095)],.012,0xf6cc48,6,2)
    return b
 }
-function leg(){
+export function leg(){
    const b=new Draft()
    piping(b,[new V(0,.02,0),new V(0,-.14,.012),new V(0,-.3,0)],.029,0xe2aa28,8,4)
    loft(b,[[-.36,.05,.075,0,.03],[-.352,.062,.095,0,.03],[-.325,.055,.085,0,.027],[-.295,.034,.036,0,.004],[-.28,.028,.028]],0xc9861f,{segments:16,steps:2})

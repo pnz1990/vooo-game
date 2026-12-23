@@ -8,9 +8,10 @@ import type {Journal} from '../game/journal'
 import {squall,type Gifts} from '../game/gifts'
 import {scarfIn} from '../game/wares'
 import {hardHat} from './cap'
+import {rubberDuck} from './duck'
 
 const pale=0xffe7a6
-interface Bearer{readonly hero:{p:V};readonly journal:Journal;readonly gifts:Pick<Gifts,'has'|'burst'|'capped'>;readonly trail:{prize?:{id?:string}|unknown;revealAge:number}}
+interface Bearer{readonly hero:{p:V};readonly journal:Journal;readonly gifts:Pick<Gifts,'has'|'burst'|'capped'|'swam'>;readonly spill?:{at:V;age:number};readonly trail:{prize?:{id?:string}|unknown;revealAge:number}}
 // The buckler he has carried since the first island, with the storm let into
 // it: the walnut has gone to blue slate, and three arms of a whirl run from
 // the boss out to the rim.
@@ -65,6 +66,8 @@ export class Boons{
    private hat:T.Mesh
    private lost:T.Mesh
    private fled=9
+   // What comes up under him when he has fallen in.
+   private duck:T.Mesh
    private from=new V()
    constructor(u:Fields,readonly run:Bearer,readonly hero:Vooo,readonly buckler:T.Mesh){
       const b=new Draft(),white=new T.Color(0xffffff),p=new V()
@@ -85,6 +88,7 @@ export class Boons{
       this.root.add(this.ring,this.tail)
       this.hat=hardHat(u);this.hat.visible=false;this.hat.position.set(-.003,.226,-.012);this.hat.rotation.x=-.13
       this.lost=this.hat.clone();this.lost.name='A cap in the air';this.root.add(this.lost)
+      this.duck=rubberDuck(u);this.duck.visible=false;this.root.add(this.duck)
    }
    // The scarf he has chosen, or the one he came with.
    dress(){
@@ -115,6 +119,12 @@ export class Boons{
          ring.position.copy(at).y+=.12+.3*age;ring.scale.set(Math.max(.2,w),1+1.4*clamp(age/.3),Math.max(.2,w))
       }
       this.topple(dt)
+      const spill=run.spill,duck=this.duck
+      duck.visible=!!spill&&gifts.swam<1.2
+      if(spill&&duck.visible){
+         const f=smooth(.10,.42,spill.age)
+         duck.position.copy(spill.at).y+=.16+.05*Math.sin(t*7)-.7*(1-f);duck.rotation.set(.05*Math.sin(t*6),t*1.4,.09*Math.sin(t*5));duck.scale.setScalar(1.9*f+.02)
+      }
       if(run.trail.prize&&run.trail.revealAge<1.2)return
       this.dress()
       if(!gifts.has('comet')){this.last.copy(h.p);return}

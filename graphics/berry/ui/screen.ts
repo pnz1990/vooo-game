@@ -266,6 +266,7 @@ export class Display{
        [pad?'LB':'Q','Bonk / guard'],[pad?'Y':'F','Melodica']
     ]
     if(this.armed())list.push([touch?'Fork':pad?'RT':'R / Click','Slingshot'])
+    if(this.run.journal.carries('sword'))list.push([touch?'Fork':pad?'RT':'R / Click','Sword, up close'])
     if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':pad?'Hold A':'Hold Space','Parasol'])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }

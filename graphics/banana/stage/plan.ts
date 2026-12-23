@@ -68,13 +68,89 @@ box('stone',pit.x0,pit.x1,-N,pit.n0,floorY-1,floorY,{bare:'nesw'})
 deck('stone',x0,10,-N,N,.7,.6,{bare:'nesw'});deck('stone',pit.x0-1,pit.x1+1,-N,pit.n1+1,.7,.6,{bare:'nesw'})
 box('brick',pit.x0-1,pit.x0,-N,pit.n1+1,0,floorY-1);box('brick',pit.x1,pit.x1+1,-N,pit.n1+1,0,floorY-1);
 // A way out of the bottom of the shaft, and the first room of the cellar.
-export const cellarY=.7,arch={x0:47.7,x1:52.3,top:5.1},lobby={x0:43.4,x1:56.6,n0:pit.n1+1,n1:-8.6,top:7.4}
+export const cellarY=.7,arch={x0:47.7,x1:52.3,top:5.1},lobby={x0:43.4,x1:56.6,n0:pit.n1+1,n1:-8.6,top:7.4},side={n0:-17,n1:-13.4,top:4.6}
 box('brick',pit.x0,arch.x0,pit.n1,pit.n1+1,0,floorY-1);box('brick',arch.x1,pit.x1,pit.n1,pit.n1+1,0,floorY-1);box('brick',arch.x0,arch.x1,pit.n1,pit.n1+1,arch.top,floorY-1);box('stone',arch.x0,arch.x1,pit.n1,pit.n1+1,cellarY-.6,cellarY,{bare:'nesw'})
-deck('stone',lobby.x0,lobby.x1,lobby.n0,lobby.n1,cellarY,.6,{bare:'nesw'});box('brick',lobby.x0-1,lobby.x0,lobby.n0,lobby.n1,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,lobby.n0,lobby.n1,0,lobby.top);box('brick',lobby.x0-1,lobby.x1+1,lobby.n0,lobby.n1+1,lobby.top,lobby.top+.8)
+deck('stone',lobby.x0,lobby.x1,lobby.n0,lobby.n1,cellarY,.6,{bare:'nesw'});box('brick',lobby.x0-1,lobby.x0,lobby.n0,lobby.n1,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,lobby.n0,side.n0,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,side.n1,lobby.n1,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,side.n0,side.n1,side.top,lobby.top);box('stone',lobby.x1,lobby.x1+1,side.n0,side.n1,cellarY-.6,cellarY,{bare:'nesw'});box('brick',lobby.x0-1,lobby.x1+1,lobby.n0,lobby.n1+1,lobby.top,lobby.top+.8)
 box('brick',lobby.x0-1,47,lobby.n1,lobby.n1+1,0,lobby.top);box('brick',53,lobby.x1+1,lobby.n1,lobby.n1+1,0,lobby.top);box('brick',47,53,lobby.n1,lobby.n1+1,5,lobby.top)
 // Briars have grown through the gate behind it.
-box('none',47,53,lobby.n1+.2,lobby.n1+.9,0,5,{id:'briars',unless:'thorn'})
+box('none',47,53,lobby.n1+.2,lobby.n1+.9,0,5,{id:'briars',unless:'gateCut'})
 box('brick',pit.x0,pit.x1,-N,pit.n0,0,floorY-1)
+// The cage of the freight lift. Its braces are thin, but no lens looks
+// through them. In the north it is open, and in the west at the landing.
+box('none',pit.x0,pit.x1,pit.n0,pit.n0+.3,floorY,43,{id:'cage'});box('none',pit.x1-.3,pit.x1,pit.n0+.3,pit.n1-.3,floorY,43,{id:'cage'});box('none',pit.x0,pit.x0+.3,pit.n0+.3,pit.n1-.3,floorY,landingY-1,{id:'cage'})
+// --------------------------------------------------------------- the underworks
+// Below the hall lies a lake of banana syrup. A sluice in the west lets it out
+// and holds it back, and there is a way over it when it is high and another one
+// along its bed when it is low.
+export const cave={x0:22,x1:108,n0:-7.6,n1:29.4,top:floorY-1,bed:-9}
+export const tide={low:-7,high:-.15,causeway:-6.3}
+export const gantryY=6.6
+// The chamber where the roots keep their thorn, and what lies between it and
+// the tunnel to the far shore.
+export const chamber={x0:62,x1:84,n0:-29,n1:-11,top:9.6,brink:77}
+export const tunnel={x0:84,x1:101,n0:-18,n1:-14,east:97,top:4.9}
+export const sluice={n0:3.4,n1:9,foot:-7.6,top:2.6,rope:{x:24,n:-.6}}
+// Rafts of barrels, each between two poles. They lie where they lie until
+// somebody cuts them loose, and from then on they go up and down with the lake.
+export const rafts=[{id:'raftA',x:45,n:5.6},{id:'raftB',x:58.1,n:19.3},{id:'raftC',x:33.8,n:21.5}] as const
+export const raftHalf=2.1,raftHigh=.9
+export const isle={x0:41,x1:50.6,n0:13,n1:20,y:1},northBank={x0:65.6,x1:84,n0:22.6,n1:cave.n1,y:1},far={x0:75,x1:92,n0:1.6,n1:9,y:cellarY},shore={x0:92,x1:cave.x1,n0:cave.n0,n1:14,y:cellarY},ledge={x0:cave.x0,x1:26.6,n0:18.5,n1:25,y:1.2}
+export const southBank={x0:40,x1:58,n0:cave.n0,n1:-1.6,y:cellarY}
+// A basket on the end of a rope, and the heavy vat on its other end.
+export const cradle={x0:73.6,x1:76.4,n0:24.4,n1:27.2,low:northBank.y+.12,high:gantryY,vat:{x:70.6,n:19.4}}
+export const westEnd={x0:35,x1:46,n0:21.4,n1:28.4},eastEnd={x0:90,x1:106,n0:17.5,n1:cave.n1},southEnd={x0:57,x1:65,n0:cave.n0,n1:-.4}
+// The narrow walk in the north-west, and the vats that swing across it.
+export const alley={x0:46,x1:66,n0:23.6,n1:25.4,vats:[61.9,58.2,51.6]}
+// Two plates on long rods. Until somebody cuts them down they hang under the
+// ceiling, and then they swing.
+export const plates=[{id:'swingA',x:67.6,n:16.6,dx:0,dn:2.2},{id:'swingB',x:64,n:6.6,dx:2.4,dn:0}] as const
+export const plateHalf=1.35,plateRod=4.2
+export const anchors=[{id:'rootW',x:36.6,n:24.9},{id:'rootE',x:104.4,n:23.4},{id:'rootS',x:59,n:-4}] as const
+export const knot={x:84,n:5.3,y:5.6}
+// Iron grates in the floor of the hall. That is all the daylight there is.
+export const grates=[{x:51.7,n:12},{x:28,n:10},{x:85.2,n:5.3},{x:70.5,n:-18.5},{x:98.8,n:4}].map(o=>({...o,half:1.7}))
+export const ribs=[33,44.5,56,67.5,79,90.5,102]
+export const deepIn=(x:number,n:number,y:number)=>y<floorY-1&&x>20.6&&x<109.4&&n<30&&!(n<pit.n1+.9&&x<pit.x1+1.4)
+function underworks(){
+   const {x0:a,x1:e,n0:s,n1:n,bed}=cave,Y=cellarY
+   const bank=(o:{x0:number;x1:number;n0:number;n1:number;y:number},bare='')=>{box('brick',o.x0,o.x1,o.n0,o.n1,bed,o.y-.5);return deck('stone',o.x0,o.x1,o.n0,o.n1,o.y,.5,{bare})}
+   // The walls round the lake.
+   box('none',a-1,47,s-1,s,bed,cellarY-.6);box('none',a-1,lobby.x0-1,s-1,s,Y-.6,cave.top);box('none',lobby.x0-1,lobby.x1+1,s-1,s,lobby.top,cave.top);box('none',47,tunnel.east,s-1,s,bed,Y-.6)
+   box('none',lobby.x1+1,tunnel.east,s-1,s,Y-.6,cave.top);box('none',tunnel.east,tunnel.x1,s-1,s,bed,Y-.6);box('none',tunnel.east,tunnel.x1,s-1,s,tunnel.top,cave.top);box('none',tunnel.x1,e+1,s-1,s,bed,cave.top)
+   box('none',a-1,e+1,n,n+.6,bed,cave.top);box('none',e,e+1,s,n,bed,cave.top)
+   // In the west with the mouth of the sluice.
+   box('none',a-1,a,s,sluice.n0,bed,cave.top);box('none',a-1,a,sluice.n1,n,bed,cave.top);box('none',a-1,a,sluice.n0,sluice.n1,sluice.top,cave.top);box('none',a-1,a-.6,sluice.n0,sluice.n1,bed,sluice.top)
+   for(const x of ribs)for(const [q,z] of [[n-1.5,n],[s,s+1]] as const)box('none',x-1,x+1,q,z,bed,cave.top,{id:'pier'})
+   // The arches come down to them, and nobody gets through where they do.
+   for(const x of ribs)for(const [q,z,y] of [[n-2.5,n-1.5,6.65],[n-3.5,n-2.5,7.5],[n-4.5,n-3.5,8.2],[n-5.5,n-4.5,8.7],[s+1,s+2.5,6.15],[s+2.5,s+3.5,7.5],[s+3.5,s+4.5,8.2],[s+4.5,s+5.5,8.7]] as const)box('none',x-.8,x+.8,q,z,y,cave.top,{id:'rib'})
+   // The south bank, and west along the wall to the sluice.
+   deck('stone',47,53,s-1,s,Y,.6,{bare:'nesw'});bank(southBank,'w');deck('steel',27,southBank.x0,s,-5,Y,.4,{bare:'esw'});bank({x0:a,x1:27,n0:s,n1:.8,y:Y},'w')
+   // Down to the bed of the lake.
+   way('deepStairs','steel',at(southBank.x1,-4.6,Y),at(70,-4.6,tide.causeway),1.4,{stairs:true,rails:true})
+   const low=(x0:number,x1:number,n0:number,n1:number)=>box('stone',x0,x1,n0,n1,bed,tide.causeway,{id:'causeway',bare:'nesw'})
+   low(69.8,75,s,-1.4);low(71,73.4,-1.4,18.8);low(47.3,71,3.9,6.5);low(60.4,71,16.2,18.8);low(60.4,62.8,18.8,24.2);low(36.1,60.4,21.6,24.2);low(23,31.5,20.2,23.2)
+   for(const r of rafts)for(const k of [-1,1])post(r.x+k*(raftHalf+.16),r.n+k*(raftHalf-.25),.13,bed,2.4,{thin:true})
+   bank(isle);bank(northBank);bank(far,'e');bank(shore,'w')
+   deck('steel',ledge.x0,ledge.x1,ledge.n0,ledge.n1,ledge.y,.4,{bare:'w'})
+   // The gantry, below the ceiling. In the middle of it a hole for the basket.
+   const g=(x0:number,x1:number,n0:number,n1:number,bare='')=>deck('steel',x0,x1,n0,n1,gantryY,.35,{bare}),c=cradle
+   g(66,c.x0-.1,21.6,n,'en');g(c.x1+.1,84,21.6,n,'wn');g(c.x0-.1,c.x1+.1,21.6,c.n0-.1,'ew');g(c.x0-.1,c.x1+.1,c.n1+.1,n,'ewn')
+   g(alley.x0,alley.x1,alley.n0,alley.n1,'ew');g(westEnd.x0,westEnd.x1,westEnd.n0,westEnd.n1)
+   g(84,eastEnd.x0,23.4,25.6,'ew');g(eastEnd.x0,eastEnd.x1,eastEnd.n0,eastEnd.n1,'n');g(southEnd.x0,southEnd.x1,southEnd.n0,southEnd.n1,'s')
+   // From the first room to the chamber of the roots, and round it.
+   const u=-3,t=cave.top,C=chamber,T=tunnel
+   deck('stone',lobby.x1+1,C.x0,side.n0-.4,side.n1+.4,Y,.8,{bare:'nesw'});deck('stone',C.x0,C.brink,C.n0,C.n1,Y,.8,{bare:'nsw'})
+   box('none',lobby.x1+1,C.x0,C.n0,side.n0-.4,u,t);box('none',lobby.x1+1,C.x0,side.n1+.4,s-1,u,t);box('none',lobby.x1+1,C.x0,side.n0-.4,side.n1+.4,side.top,t)
+   box('none',C.x0,C.x1,C.n1,s-1,u,t);box('none',C.x1,T.east,T.n1,s-1,u,t);box('none',T.x1,cave.x1+1,-N,s-1,u,t);box('none',C.x1,T.x1,-N,T.n0,u,t);box('none',lobby.x1+1,C.x1+1,C.n0-1,C.n0,u,t)
+   box('none',C.x1,T.x1,T.n0,T.n1,T.top,t);box('none',T.east,T.x1,T.n1,s-1,T.top,t);box('none',C.x0,C.x1,C.n0,C.n1,C.top,t)
+   deck('stone',C.x1,T.x1,T.n0,T.n1,Y,.8,{bare:'nes'});deck('stone',T.east,T.x1,T.n1,s,Y,.6,{bare:'nesw'})
+   // The bridge stands on end and shuts the tunnel, until its ropes are cut.
+   box('none',C.x1-.45,C.x1-.05,T.n0,T.n1,Y-.4,7.8,{id:'bridgeUp',unless:'tunnel'});box('none',C.brink,C.x1,T.n0+.3,T.n1-.3,Y-.3,Y+.04,{id:'bridgeDown',when:'tunnel'})
+   // Briars: over the way out once he has pulled the thorn, and round a chest.
+   box('none',60.5,61.3,side.n0-.4,side.n1+.4,0,side.top,{id:'doorBriars',when:'sword',unless:'doorCut'})
+   for(const [x0,x1,n0,n1] of [[64,66.8,-14.3,-13.9],[64,66.8,-11.7,-11.3],[64,64.4,-13.9,-11.7],[66.4,66.8,-13.9,-11.7]] as const)box('none',x0,x1,n0,n1,Y,Y+2,{id:'cageBriars',unless:'cageCut',thin:true})
+}
+underworks()
 // Pilasters between the bays.
 for(let x=14;x<x1;x+=14)for(const s of [-1,1])box('none',x-.75,x+.75,s>0?N-.55:-N,s>0?N:-N+.55,-3,46)
 // The gallery, right across the west end.
@@ -204,6 +280,16 @@ rail(landingY,[62.15,35.7],[62.15,33.15],[69.85,33.15],[69.85,40.85],[67.3,40.85
 rail(28,[64.7,59.15],[62.15,59.15],[62.15,66.85],[69.85,66.85],[69.85,64.9]);rail(28,[67.3,59.15],[69.85,59.15],[69.85,61.1])
 rail(34,[92.15,61.1],[92.15,58.15],[100.85,58.15],[100.85,67.85],[92.15,67.85],[92.15,64.9])
 rail(feedY,[30.15,41.95],[30.15,45.85],[33.75,45.85]);rail(feedY,[36.25,45.85],[39.85,45.85],[39.85,44.9]);rail(feedY,[39.85,42.1],[39.85,39.95],[36.25,39.95])
+
+{
+   const g=gantryY,{x0:a,x1:b,n0:c,n1:d}=cradle,{n1:n}=cave
+   rail(g,[66.15,23.3],[66.15,21.75]);rail(g,[69.2,21.75],[83.85,21.75],[83.85,23.2]);rail(g,[66.15,25.7],[66.15,27.8]);rail(g,[83.85,25.8],[83.85,n-.1])
+   rail(g,[a-.15,c-.15],[b+.15,c-.15]);rail(g,[a-.15,d+.15],[b+.15,d+.15]);rail(g,[b+.15,c+.4],[b+.15,d-.4])
+   rail(g,[84,23.5],[90,23.5]);rail(g,[84,25.5],[90,25.5])
+   rail(g,[90.15,23.2],[90.15,17.65],[105.85,17.65],[105.85,n-.1]);rail(g,[90.15,25.8],[90.15,n-.1])
+   rail(g,[45.85,23.3],[45.85,21.55],[35.15,21.55],[35.15,28.25],[45.85,28.25],[45.85,25.7])
+   rail(cellarY,[27,-5.15],[39.9,-5.15])
+}
 
 // ----------------------------------------------------------- small company
 export interface Crate{x:number;n:number;y:number;s:number;turn:number}

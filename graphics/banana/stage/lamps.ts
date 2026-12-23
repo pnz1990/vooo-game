@@ -1,7 +1,11 @@
 import {bodies} from './plan'
 // Whatever gives light in here by itself. Drawn where it says so, and poured
 // into the picture of the light by the same list.
-export interface Lamp{x:number;n:number;y:number;reach:number;power:number;ink:[number,number,number];kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number}
+export interface Lamp{x:number;n:number;y:number;reach:number;power:number;ink:[number,number,number];kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number;
+   // On a wall that looks east or west: which way it sticks out.
+   side?:1|-1
+   // Under the floor of the hall, where it is never day.
+   deep?:boolean}
 const warm:[number,number,number]=[1,.60,.24],fire:[number,number,number]=[1.15,.42,.10],milk:[number,number,number]=[1,.78,.46]
 export const lamps:Lamp[]=[]
 const shade=(x:number,n:number,y:number,drop:number,power=13,reach=15)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'shade',drop})
@@ -22,7 +26,20 @@ lamps.push({x:7.2,n:-6.4,y:16.4,reach:9,power:11,ink:fire})
 // first room of the cellar.
 for(const x of [75.3,87.7])shade(x,19.2,17.4,1,9,8);shade(97,19.2,16.8,1.6,11,9)
 shade(77.4,1.4,25.6,6,9,9);shade(72,-7.6,30.8,8,8,9);shade(80.6,-8.6,38.6,4.6,9,10);shade(110.2,-3,26.8,16,11,12)
-shade(50,-13.4,5.2,1.6,11,11);wall(50,-29.7,4.2,Math.PI,7,10);lamps.push({x:45.6,n:-18.6,y:2,reach:7,power:7,ink:fire})
+wall(50,-29.7,4.2,Math.PI,7,10);lamps.push({x:45.6,n:-18.6,y:2,reach:7,power:7,ink:fire,deep:true})
+// Round the lake of syrup: small lights in a large dark place.
+const low=(x:number,n:number,y:number,more:Partial<Lamp>,power=8,reach=12)=>lamps.push({x,n,y,reach,power,ink:milk,kind:'bulkhead',deep:true,...more})
+const southWall={turn:Math.PI},northWall={},eastWall={side:-1 as const},westWall={side:1 as const}
+for(const x of [44.4,55.8])low(x,-7.3,6.2,southWall,9,12)
+for(const x of [30,72,93.6])low(x,-7.3,5.8,southWall)
+for(const x of [39,61.8,73,96])low(x,29.1,4.2,northWall,9,13)
+for(const n of [-2,20])low(107.7,n,5.4,eastWall)
+for(const n of [-2.6,14,26])low(22.3,n,5.4,westWall)
+low(50,-13.4,5.2,{kind:'shade',drop:1.6,ink:warm},11,11)
+for(const [x,n,power] of [[72.4,23,11],[41,25,10],[98,23.6,11],[61,-3.6,9]] as const)low(x,n,9.6,{kind:'shade',drop:1.2,ink:warm},power,13)
+low(59.8,-13.2,3.4,northWall,5,8);low(92,-14.2,3.6,northWall,6,9);low(97.2,-11,3.6,westWall,6,9);low(62.3,-20.6,5.4,westWall,6,11);low(50,-8.8,4.4,northWall,4,8)
+// And a little light of its own round what the roots hold on to.
+lamps.push({x:84,n:5.3,y:5.6,reach:7,power:7,ink:[.80,.95,.34],deep:true},{x:70.5,n:-18.5,y:2.2,reach:6,power:5,ink:[.72,.95,.36],deep:true})
 // Out on the quay: lamps on the wall and on posts.
 wall(15,31.4,24.8,0,8,12);wall(22.4,31.4,24.8,0,8,12);wall(31.6,31.4,28.6,0,8,12)
 const lantern=(x:number,n:number,y:number,power=11,reach=13)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'post'})

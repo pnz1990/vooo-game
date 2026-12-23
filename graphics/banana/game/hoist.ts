@@ -17,7 +17,7 @@ export class Hoist implements Mover{
    readonly thin=true
    private aboard=0
    private goal=0
-   private left=true
+   protected left=true
    constructor(readonly r:Run,readonly s:Shaft=basket){this.x0=s.x0;this.x1=s.x1;this.n0=s.n0;this.n1=s.n1;r.floor.movers.push(this);this.reset()}
    get awake(){return this.s.awake?.()??true}
    reset(){const {low,high}=this.s,down=this.awake&&this.r.hero.p.y<high-2-(high-low)*.4*Number(!!this.s.awake);this.y1=this.goal=down?low:high;this.y0=this.y1-.2;this.aboard=0;this.vy=0;this.left=true}

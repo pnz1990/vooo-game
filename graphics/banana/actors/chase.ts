@@ -5,7 +5,7 @@ import {clamp,damp,smooth,mix,wrap} from '../../src/math'
 import {Course} from '../../berry/stage/course'
 import type {Run} from '../game/run'
 import {onMain,mainLong} from '../game/belts'
-import {at,bays,cells,feedY,floorY,highDeck,hung,indoors,landingY,lane,lowRun,perch,press,slopeOf,towers,upper} from '../stage/plan'
+import {at,bays,cellarY,cells,far,feedY,gantryY,northBank,tide,floorY,highDeck,hung,indoors,landingY,lane,lowRun,perch,press,slopeOf,towers,upper} from '../stage/plan'
 import {lookout,titleView} from '../stage/title'
 import {wallN} from '../stage/wheels'
 
@@ -21,6 +21,12 @@ const roads:Course[]=[
    ramp('beltA'),up([62,37,landingY],[64.6,37.4,landingY],[66,41,landingY]),ramp('beltB'),up([66,59,towers.two.y],[66.4,61.6,towers.two.y],[70,63,towers.two.y]),ramp('lane'),up([92,63,towers.east.y],[94.4,63.8,towers.east.y],[94.6,65.4,towers.east.y]),
    up([35,-20.6,landingY],[33.4,-23.4,landingY],[30.6,-24.2,landingY]),ramp('stairs'),
    up([press.x0-6,press.mid,floorY],[press.x0,press.mid,press.y],[press.x1-6,press.mid,press.y],[97,19.6,press.y],[97.3,15.4,floorY],[97,11,floorY]),
+   // Under the hall: the first rooms, along the bank, over the ground of the
+   // lake, on the walk under the ceiling, and round through the tunnel.
+   up([50,-23,cellarY],[50.4,-18,cellarY],[53.4,-15.6,cellarY],[58,-15.2,cellarY],[63.4,-15.4,cellarY],[66.6,-16.6,cellarY]),up([50,-18,cellarY],[50,-12,cellarY],[50,-6.4,cellarY],[49,-4.4,cellarY]),up([50,-5.4,cellarY],[44,-5.4,cellarY],[39,-6.2,cellarY],[28,-6.2,cellarY],[25.4,-5,cellarY],[24.4,-1.8,cellarY]),
+   ramp('deepStairs'),up([70,-4.6,tide.causeway],[72,-3,tide.causeway],[72.2,1,tide.causeway],[72.2,10,tide.causeway],[72,16,tide.causeway],[69.6,17.5,tide.causeway],[63.4,17.6,tide.causeway],[61.6,19.4,tide.causeway],[60.6,22.4,tide.causeway],[56,22.9,tide.causeway],[37.2,22.9,tide.causeway]),up([71.4,5.2,tide.causeway],[66,5.2,tide.causeway],[49,5.2,tide.causeway]),
+   up([73,24.4,gantryY],[67,24.5,gantryY],[56,24.5,gantryY],[45.4,24.5,gantryY],[39.6,24.9,gantryY]),up([77,24.4,gantryY],[84,24.5,gantryY],[90.4,24.5,gantryY],[96,24,gantryY],[102.4,23.4,gantryY]),up([66.4,25.4,northBank.y],[72.6,25.6,northBank.y]),
+   up([77,5.3,far.y],[90,5.2,far.y],[95.6,3,far.y],[98.4,-2,far.y],[99,-7,far.y],[99,-13,cellarY],[97,-15.8,cellarY],[92,-16,cellarY],[84,-16,cellarY],[76,-16,cellarY],[71,-15.6,cellarY]),
    up([highDeck.x1-1,-6.4,highDeck.y],[78.6,-9,perch.y]),up([78.4,-9.4,perch.y],...hung.map(p=>[p.x,-p.z,p.y] as [number,number,number]))
 ]
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches

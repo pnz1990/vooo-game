@@ -159,21 +159,29 @@ float underRoof(vec3 p){
 uniform highp sampler3D hallVolume;
 uniform vec3 hallMin,hallSpan;
 uniform float lamped,inhall;
+// Below the floor of the hall there is no daylight but what falls through a
+// few iron grates (x, z, half as wide as it is), and a lake that glows: how
+// high it stands, how strong, how far the roots have come into bloom, and
+// whether the eye is down there.
+uniform vec4 lake;
+uniform vec3 grate[5];
+const vec2 lean=vec2(.16,.10);
 vec4 hall=vec4(0.);
-float housedAt=0.;
+float housedAt=0.,sunken=0.;
+float cellar(vec3 p){return step(20.6,p.x)*step(p.x,109.4)*step(abs(p.z),30.6)*smoothstep(11.25,10.85,p.y);}
 float housed(vec3 p){
  vec2 d=abs(p.xz-vec2(56.,0.))-vec2(56.6,30.6);
  return (1.-smoothstep(-.45,.35,max(d.x,d.y)))*smoothstep(.5,-.5,p.y-46.3-max(0.,30.-abs(p.z))*.3333)*step(-20.,p.y);
 }
 void enter(vec3 p,vec3 n){
- housedAt=housed(p);
+ housedAt=housed(p);sunken=cellar(p);
  vec3 cell=(p+n*.9-hallMin)/hallSpan;
  hall=all(greaterThan(cell,vec3(0.)))&&all(lessThan(cell,vec3(1.)))?texture(hallVolume,cell):vec4(0.,0.,0.,1.);
 }
 #endif
 vec3 lightColour(){
  #ifdef BRICK
- return mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
+ return (1.-sunken)*mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
  #endif
  #ifdef PETAL
  return mix(vec3(.235,.27,.56),mix(vec3(1.27,1.10,.855),vec3(1.72,.99,.54),gold),day)*sunlight;
@@ -184,6 +192,7 @@ vec3 ambientSky(){
  #ifdef BRICK
  vec3 sky=mix(vec3(.064,.080,.185),mix(vec3(.60,.66,.80),vec3(.60,.50,.66),gold),day);
  vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.30,.215,.165),vec3(.33,.205,.150),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.47,.375,.27),day);
+ room=mix(room,mix(vec3(.105,.092,.150),vec3(.128,.136,.196),day),sunken);
  return mix(sky,room,housedAt);
  #endif
  #ifdef PETAL
@@ -407,7 +416,24 @@ vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
 #ifdef BRICK
 vec3 workLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
  vec3 lamp=hall.rgb*hall.rgb*8.;
- lit+=(pigment+vec3(.013,.009,.006))*lamp*mix(.30,1.,lamped)*mix(2.1,.55,day);
+ lit+=(pigment+vec3(.013,.009,.006))*lamp*mix(mix(.30,1.,lamped)*mix(2.1,.55,day),1.25,sunken);
+ if(sunken>0.){
+  // The syrup gives light like embers do, from below and not very far.
+  float high=max(0.,pos.y-lake.x),below=.24+.86*sat(.42-.62*normal.y);
+  float over=smoothstep(8.4,7.2,pos.z)*lake.y*exp(-high*.25);
+  float ditch=step(8.6,pos.z)*exp(-max(0.,76.6-pos.x)*.24-max(0.,pos.x-84.)*.5-max(0.,pos.y+.3)*.20)*step(60.,pos.x);
+  lit+=(pigment+vec3(.02,.012,.004))*vec3(1.34,.80,.225)*below*(over*1.15+ditch*1.1);
+  // Daylight through the grates, with their bars in it.
+  vec3 sunny=mix(vec3(.30,.38,.80),mix(vec3(2.5,2.05,1.35),vec3(2.7,1.65,.80),gold),day);
+  for(int i=0;i<5;i++){
+   vec2 q=abs(pos.xz-grate[i].xy-lean*(11.-pos.y));
+   float soft=.10+.05*(11.-pos.y),in_=smoothstep(grate[i].z+soft*.4,grate[i].z-soft,max(q.x,q.y));
+   if(in_<=0.)continue;
+   vec2 bar=abs(fract(q/.62)-.5);
+   float bars=mix(1.,smoothstep(.02,.16,min(bar.x,bar.y)),.62*exp(-(11.-pos.y)*.11));
+   lit+=(pigment+vec3(.01))*sunny*in_*bars*sat(.10+.95*normal.y+.25*abs(normal.x));
+  }
+ }
  // Lamps throw no shadow of their own. A soft one at his feet says where
  // Vooo is, wherever the sun does not say it already.
  float up_=sat(normal.y*1.6);
@@ -499,6 +525,8 @@ vec3 air(vec3 radiance, vec3 P){
   float north=smoothstep(26.,-26.,mix(cameraPosition.z,P.z,.75));
   vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.135,.083,.048),vec3(.66,.445,.205),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
   dust+=.42*hall.rgb*hall.rgb*mix(.3,1.,lamped)*mix(1.,.4,day);
+  float down=cellar(P);
+  dust=mix(dust,vec3(.074,.070,.098)+vec3(.225,.142,.040)*lake.y*exp(-max(0.,P.y-lake.x)*.30),down);
   // The nearest things stand clear of it, like the front of a stage.
   float deep=max(0.,path-5.);deep*=deep/(deep+16.);
   result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0090)),share);

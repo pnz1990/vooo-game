@@ -1,0 +1,87 @@
+import {V,clamp,wrap} from '../../src/math'
+import type {Orders} from './player'
+import type {Archer,Mark} from './sling'
+
+// The Thorn Sword grew in the cellar of the Banana Factory. It is swung with
+// the same button that lets a pebble fly: whatever is close is cut, and for
+// everything else there is the slingshot. So nobody ever has to choose.
+export interface Cut{
+   id:string;at:V
+   // How close he has to be, and how far above or below him it may be.
+   far?:number;tall?:number
+   // Briars are as wide as a gate. Then `at` is the point of them next to him.
+   cut(from:V):void
+}
+export interface Edge<M extends Mark>{
+   armed():boolean
+   busy():boolean
+   marks():M[]
+   slash(mark:M,at:V):void
+   cuts?():Cut[]
+}
+export const length=2.05,wide=2.75,rhythm=.27,bite=.085
+const line=new V()
+export class Blade<M extends Mark=Mark>{
+   // How long ago the last stroke began, to which side it went, and whether
+   // it goes all the way round.
+   age=9;side=1;round=false
+   // What it would cut now.
+   near?:{at:V;id:string}
+   nearAge=0
+   // Where something has just been cut, for the sparks.
+   readonly struck={at:new V(),age:9}
+   private done=true
+   private queued=false
+   constructor(readonly r:Archer,private readonly on:Edge<M>){}
+   get armed(){return this.on.armed()}
+   get swinging(){return this.age<.36}
+   reset(){this.age=9;this.done=true;this.queued=false;this.near=undefined}
+   private cutAt(c:Cut){
+      const h=this.r.hero.p,d=Math.hypot(c.at.x-h.x,c.at.z-h.z),dy=c.at.y-h.y
+      return d<(c.far??2.1)&&dy>-(c.tall??1.2)&&dy<(c.tall??2.5)?d:Infinity
+   }
+   private foe(m:M,reach:number,all:boolean){
+      if(!m.foe||m.foe.hit>=0)return Infinity
+      const h=this.r.hero,x=m.foe.p.x-h.p.x,z=m.foe.p.z-h.p.z,d=Math.hypot(x,z)
+      if(d>reach||Math.abs(m.foe.p.y-h.p.y)>1.5)return Infinity
+      return all||d<1||x*Math.sin(h.yaw)+z*Math.cos(h.yaw)>-.2*d?d:Infinity
+   }
+   private seek(){
+      let best:{at:V;id:string}|undefined,near=Infinity
+      for(const c of this.on.cuts?.()??[]){const d=this.cutAt(c);if(d<near){near=d;best=c}}
+      for(const m of this.on.marks()){const d=this.foe(m,length,true)+.2;if(d<near){near=d;best=m}}
+      if(best?.id!==this.near?.id)this.nearAge=0
+      this.near=best
+   }
+   private stroke(){
+      const {r}=this,h=r.hero
+      // The second one in a row goes all the way round, for whoever has found
+      // out how.
+      this.round=r.gifts.has('whirl')&&this.age<.62&&!this.round
+      this.side=-this.side;this.age=0;this.done=false
+      r.cue(this.round?'swing':'slash',h.p)
+      const n=this.near
+      if(!n)return
+      const x=n.at.x-h.p.x,z=n.at.z-h.p.z,d=Math.hypot(x,z)
+      if(d>.05)h.yaw+=wrap(Math.atan2(x,z)-h.yaw)*.8
+      // Half a step into it.
+      if(d>1.1&&h.grounded)h.push.set(x/d,0,z/d).multiplyScalar(clamp((d-1)*2.6,0,2.4))
+   }
+   private strike(){
+      const {r}=this,reach=this.round?wide:length
+      let hit=false
+      for(const m of this.on.marks())if(this.foe(m,reach,this.round)<Infinity){this.struck.at.copy(m.at);hit=true;this.on.slash(m,m.at)}
+      const cuts=(this.on.cuts?.()??[]).map(c=>[this.cutAt(c),c] as const).filter(([d])=>d<Infinity).sort((a,b)=>a[0]-b[0])
+      if(cuts.length){const c=cuts[0][1];this.struck.at.copy(c.at);hit=true;c.cut(line.copy(r.hero.p))}
+      if(hit)this.struck.age=0
+   }
+   // Before the slingshot: what this one takes, that one does not see.
+   step(dt:number,orders:Orders){
+      this.age+=dt;this.nearAge+=dt;this.struck.age+=dt
+      const h=this.r.hero,free=this.armed&&!this.on.busy()&&!h.guard&&!h.stun
+      if(free)this.seek();else this.near=undefined
+      if(free&&orders.shoot&&(this.near||this.age<.5)){this.queued=true;orders.shoot=false}
+      if(this.queued&&this.age>=rhythm){this.queued=false;if(free)this.stroke()}
+      if(!this.done&&this.age>=bite){this.done=true;this.strike()}
+   }
+}

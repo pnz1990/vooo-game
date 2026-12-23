@@ -5,6 +5,8 @@ import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
 import {Glide} from '../../berry/game/glide'
 import type {Scene} from '../../berry/game/scenes'
 import {hall,towers,yard} from '../stage/plan'
+import {Blade} from '../../berry/game/blade'
+import {Deep} from './deep'
 import {Docks} from './docks'
 import {Mill} from './mill'
 import type {Foe} from './patrol'
@@ -40,21 +42,24 @@ export class Trail{
    readonly seen=new Set<string>()
    readonly docks:Docks
    readonly mill:Mill
+   readonly deep:Deep
+   readonly blade:Blade<Mark>
    // How long ago something came down on him.
    flat=9
    constructor(readonly r:Run){
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.carries('sling'),busy:()=>this.busy,marks:()=>this.marks(),
          strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>true,busy:()=>this.busy,home,says:(id,text)=>this.once(id,text)})
-      for(const o of r.book.places)if(this.unlocked(o))this.opened.set(o.id,-8)
-      this.docks=new Docks(r,this);this.mill=new Mill(r,this)
+      for(const o of r.book.places)if(this.unlocked(o)){this.opened.set(o.id,-8);if(o.kind==='chest')r.coins+=this.gold(o)}
+      this.docks=new Docks(r,this);this.mill=new Mill(r,this);this.deep=new Deep(r,this)
+      this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.deep.cuts(),slash:(m,at)=>this.slash(m,at)})
    }
    get ride(){return this.docks.lines.ride}
    // Carried, at work, or watching. His feet are not his own.
    get busy(){return !!this.scene||!!this.ride||this.manned}
    // At a console: what he does with his hands happens somewhere else.
    get manned(){return this.docks.crane.manned||this.mill?.board.manned}
-   gold(_o:{id:string}){return 0}
+   gold(o:{id:string}){return o.id==='tideChest'?20:0}
    unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
    ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
    unlock(o:{id:string}){
@@ -63,7 +68,7 @@ export class Trail{
    }
    reset(){
       this.prize=undefined;this.revealAge=0
-      this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.flat=9
+      this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.deep.reset();this.blade.reset();this.flat=9
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -81,16 +86,23 @@ export class Trail{
    marks(){
       const list:Mark[]=[]
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:e.p.clone().setY(e.p.y+e.heart),foe:e})
-      this.docks.marks(list);this.mill.marks(list)
+      this.docks.marks(list);this.mill.marks(list);this.deep.marks(list)
       return list
    }
    private strike({foe}:Mark,at:V){
       const {r}=this
       if(foe&&foe.hit<0){foe.pop(r);if(foe.hit>=0){r.kills++;r.cue('pebbleHit',at)}}
    }
+   private slash({foe,hit}:Mark,at:V){
+      const {r}=this
+      if(!foe){hit?.(at);return}
+      if(foe.hit>=0)return
+      foe.split?.(r,r.hero.p)
+      if(foe.hit>=0){r.kills++;r.combo++;r.cue('stomp',at)}
+   }
    pass(o:Place,distance:number,dy:number){
       if(o.kind==='stall')this.r.stall.notice(distance)
-      this.docks.pass(o,distance,dy);this.mill.pass(o,distance,dy)
+      this.docks.pass(o,distance,dy);this.mill.pass(o,distance,dy);this.deep.pass(o,distance,dy)
    }
    stepOrders(dt:number,orders:Orders){
       if(this.scene){
@@ -101,8 +113,8 @@ export class Trail{
       }
       this.flat+=dt
       const carried=this.docks.step(dt,orders)
-      this.mill.step(dt,orders)
-      this.sling.step(dt,orders)
+      this.mill.step(dt,orders);this.deep.step(dt)
+      this.blade.step(dt,orders);this.sling.step(dt,orders)
       if(carried)return
       const still=this.manned?{...orders,east:0,north:0,jump:false,guard:false,bonk:false,dash:false}:orders
       this.glide.step(dt,still);this.mill.steam.lift(dt)
@@ -113,11 +125,13 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,5.6,o.id)
       if(o.kind==='stall'){r.trading=true;return}
-      this.docks.interact(o);this.mill.interact(o)
+      this.docks.interact(o);this.mill.interact(o);this.deep.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
       r.cue('chestOpen',o.at)
+      const gold=this.gold(o)
+      if(gold){r.coins+=gold;r.speak(gold+' gems, and only a little sticky!',4.6);return}
       r.gifts.open(o)
    }
    prompt(o?:Place){
@@ -128,6 +142,6 @@ export class Trail{
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o)&&!this.docks.buried(o))return 'Open chest'
       if(o.kind==='stall')return asks
-      return this.docks.prompt(o)||this.mill.prompt(o)
+      return this.docks.prompt(o)||(o.area===2?this.deep.prompt(o):this.mill.prompt(o))
    }
 }

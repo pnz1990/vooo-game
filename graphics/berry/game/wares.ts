@@ -37,4 +37,4 @@ export function eat(flags:Set<string>){
    flags.delete(pies+n);flags.add(pies+(n+1))
 }
 // Bought, worn, sipped: it is his, not the island's.
-export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'||flag==='bite'||flag==='bite:2'||flag==='dented'
+export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'||flag==='bite'||flag==='bite:2'||flag==='soaked'||flag==='dented'

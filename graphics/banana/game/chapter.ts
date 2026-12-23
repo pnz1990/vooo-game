@@ -1,3 +1,4 @@
+import {Group} from 'three'
 import {Motion} from '../../shell/motion'
 import {Gait} from '../../berry/actors/gait'
 import {Echo} from '../../berry/actors/echo'
@@ -7,7 +8,9 @@ import type {V} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
-import {cap,cogPebbles,gripSoles,lunchbox,smallWheel} from '../render/gifts'
+import {thornSword} from '../../berry/actors/blade'
+import {rubberDuck} from '../../berry/render/duck'
+import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel} from '../render/gifts'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
@@ -41,12 +44,16 @@ export class Chapter{
       const run=this.run=new Run(new Floor(this.book),journal)
       this.garden=new Works(g,run,this.realm)
       const cogs=this.cogs=cogPebbles(g.u)
-      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75}})
+      const duck=rubberDuck(g.u);duck.scale.setScalar(.42)
+      const blade=thornSword(g.u);blade.scale.setScalar(.62);blade.rotation.z=-.5;blade.position.set(-.13,-.16,0)
+      const thorn=new Group();thorn.add(blade)
+      const nest=new Group();nest.add(duck)
+      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
       g.useIslandLook()
-      g.ready([this.realm.inner],[this.realm.outer])
+      g.ready([this.realm.inner],[this.realm.outer],[this.realm.deep],[this.realm.shaft])
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          if(run.trail.scene||run.trail.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)

@@ -5,13 +5,15 @@ import type {Run} from './run'
 
 // What the chests of the factory hold. Each of these is good for something
 // wherever he goes from here.
-export type Gift='soles'|'lunch'|'cogs'|'cap'
+export type Gift='soles'|'lunch'|'cogs'|'cap'|'whirl'|'duck'
 export interface Present{gift:Gift;name:string;says:string;does:string}
 export const presents:Record<string,Present>={
    yardChest:{gift:'soles',name:'Grip Soles',says:'Grip Soles! With these on our boots, nothing makes us slip any more.',does:'Nothing makes Vooo slip any more.'},
    dockChest:{gift:'lunch',name:'Lunchbox',says:'A Lunchbox! Stand still for a moment when you are hurt, and we have a bite. Lanterns fill it again.',does:'Stand still when hurt, and Vooo has a bite. Lanterns refill it.'},
    hallChest:{gift:'cogs',name:'Cog Pebbles',says:'Cog Pebbles! They bounce off one foe and straight on to the next.',does:'Pebbles bounce on to the next foe.'},
-   balconyChest:{gift:'cap',name:'Foreman’s Cap',says:'The Foreman’s Cap! The first knock on the head costs us nothing. Lanterns polish it again.',does:'The first knock costs no heart. Lanterns polish it again.'}
+   balconyChest:{gift:'cap',name:'Foreman’s Cap',says:'The Foreman’s Cap! The first knock on the head costs us nothing. Lanterns polish it again.',does:'The first knock costs no heart. Lanterns polish it again.'},
+   cageChest:{gift:'whirl',name:'Briar Bloom',says:'A Briar Bloom! It winds itself round the thorn. Two strokes in a row, and the second one goes all the way round.',does:'The second stroke in a row goes all the way round.'},
+   ledgeChest:{gift:'duck',name:'Rubber Duck',says:'A Rubber Duck! The next time we fall into something deep, it carries us back for free. Lanterns blow it up again.',does:'The first fall costs no heart. Lanterns blow it up again.'}
 }
 export class Gifts extends Shared<Run>{
    constructor(r:Run){

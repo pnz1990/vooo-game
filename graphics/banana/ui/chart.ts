@@ -7,8 +7,8 @@ import {bodies,boilers,cells,chute,crates,hall,hung,lane,lobby,mast,mouth,pit,pr
 const scale=6.55
 export const mapX=(east:number)=>26+(east+12)*scale
 export const mapY=(north:number)=>846-(north+33)*scale
-type Ink=CanvasRenderingContext2D
-const umber='#4a2f22',paper='#fbeccb',shut='#a98f6d'
+export type Ink=CanvasRenderingContext2D
+export const umber='#4a2f22',paper='#fbeccb',shut='#a98f6d'
 function sheet(c:Ink){
    const size=310,tile=document.createElement('canvas');tile.width=tile.height=size
    const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
@@ -21,9 +21,9 @@ function sheet(c:Ink){
    pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
 }
 const rect=(c:Ink,b:{x0:number;x1:number;n0:number;n1:number},fill:string,line=umber,wide=1.6)=>{const x=mapX(b.x0),y=mapY(b.n1),w=(b.x1-b.x0)*scale,h=(b.n1-b.n0)*scale;c.fillStyle=fill;c.fillRect(x,y,w,h);if(wide){c.strokeStyle=line;c.lineWidth=wide;c.strokeRect(x,y,w,h)}}
-function words(c:Ink,text:string,x:number,y:number,font:string,fill=umber,halo='#fbeccbe8',wide=6){c.font=font;c.lineWidth=wide;c.strokeStyle=halo;c.strokeText(text,x,y);c.fillStyle=fill;c.fillText(text,x,y)}
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-function cog(c:Ink,x:number,y:number,r:number,tint:string){
+export function words(c:Ink,text:string,x:number,y:number,font:string,fill=umber,halo='#fbeccbe8',wide=6){c.font=font;c.lineWidth=wide;c.strokeStyle=halo;c.strokeText(text,x,y);c.fillStyle=fill;c.fillText(text,x,y)}
+export function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+export function cog(c:Ink,x:number,y:number,r:number,tint:string){
    const n=Math.round(r*1.1);c.beginPath()
    for(let i=0;i<n*4;i++){const a=i/(n*4)*TAU,q=i%4<2?r+2.4:r-1.4;i?c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}
    c.closePath();c.fillStyle=tint;c.fill();c.strokeStyle=umber;c.lineWidth=1.4;c.stroke();dot(c,x,y,r*.28,umber)
@@ -34,6 +34,13 @@ function road(c:Ink,id:string,fill:string,running?:number){
    c.lineCap='butt';c.beginPath();c.moveTo(mapX(a.x),mapY(-a.z));c.lineTo(mapX(b.x),mapY(-b.z));c.strokeStyle=umber;c.lineWidth=w+3.4;c.stroke();c.strokeStyle=fill;c.lineWidth=w;c.stroke()
    if(running)for(let d=2.4;d<s.long-1;d+=3.4){const p=s.point(d),x=mapX(p.x),y=mapY(-p.z),k=running*5;c.strokeStyle='#fbeccb';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(x-s.dx*k-s.dn*k*.8,y+s.dn*k-s.dx*k*.8);c.lineTo(x,y);c.lineTo(x-s.dx*k+s.dn*k*.8,y+s.dn*k+s.dx*k*.8);c.stroke()}
    c.lineCap='round'
+}
+// A compass, and a line all round.
+export function rose(c:Ink,x:number,y:number){
+   c.save();c.translate(x,y);for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.fillStyle=i%2?umber:'#c0482f';c.beginPath();c.moveTo(-6,0);c.lineTo(0,i%2?-38:-24);c.lineTo(6,0);c.fill()}dot(c,0,0,5,umber);dot(c,0,0,3,paper);words(c,'N',0,-44,'bold 17px Georgia, serif');c.restore()
+}
+export function frame(c:Ink){
+   c.strokeStyle='#6f4a30aa';c.lineWidth=2;c.strokeRect(12,12,906,906);c.lineWidth=1;c.strokeRect(17,17,896,896)
 }
 export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:number){
    canvas.width=canvas.height=930
@@ -78,7 +85,6 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    if(completed>0){const f='italic 15px Georgia, serif';words(c,'Stamping line',mapX(79),mapY(12.6),f);words(c,'The floors that trade places',mapX(95),mapY(-16.6),f);words(c,'The hung walk',mapX(64),mapY(-27.2),f);words(c,'Gear board',mapX(38.5),mapY(-32.4),f)}
    words(c,'The crane yard',mapX((yard.x0+yard.x1)/2),mapY(49),'italic 17px Georgia, serif');words(c,'The towers',mapX(82),mapY(70.4),'italic 19px Georgia, serif')
    words(c,'B A N A N A   F A C T O R Y',652,858,'bold 30px Georgia,serif');words(c,'Gearwork March',652,888,'italic 20px Georgia,serif','#a4532f')
-   c.save();c.translate(842,116);for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.fillStyle=i%2?umber:'#c0482f';c.beginPath();c.moveTo(-6,0);c.lineTo(0,i%2?-38:-24);c.lineTo(6,0);c.fill()}dot(c,0,0,5,umber);dot(c,0,0,3,paper);words(c,'N',0,-44,'bold 17px Georgia, serif');c.restore()
-   c.strokeStyle='#6f4a30aa';c.lineWidth=2;c.strokeRect(12,12,906,906);c.lineWidth=1;c.strokeRect(17,17,896,896)
+   rose(c,842,116);frame(c)
 }
 void lane;void towers

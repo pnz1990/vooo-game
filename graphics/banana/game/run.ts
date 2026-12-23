@@ -12,6 +12,7 @@ import type {Floor} from './floor'
 import {Gifts} from './gifts'
 import {Journal,available,released} from './journal'
 import {Banana,Peels,type Foe} from './patrol'
+import {Tin} from './tin'
 import {start,type Directory,type Place} from './places'
 import {Trail} from './trail'
 import {tips} from './tips'
@@ -34,6 +35,7 @@ export class Run{
    readonly hero:Player
    readonly enemies:Foe[]
    readonly patrol:Banana[]
+   readonly tins:Tin[]
    readonly peels:Peels
    readonly trail:Trail
    readonly gifts:Gifts
@@ -72,8 +74,8 @@ export class Run{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.patrol=book.guards.map((f,i)=>new Banana(f,i))
-      this.enemies=[...this.patrol]
+      this.patrol=book.guards.filter(f=>!f.tin).map((f,i)=>new Banana(f,i));this.tins=book.guards.filter(f=>f.tin).map((f,i)=>new Tin(f,i))
+      this.enemies=[...this.patrol,...this.tins]
       this.peels=new Peels(this)
       for(const item of book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
       this.stall=new Stall(this);this.gifts=new Gifts(this)
@@ -92,7 +94,7 @@ export class Run{
       this.reach=this.down=this.combo=0
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3]}
+         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)
@@ -113,17 +115,17 @@ export class Run{
    hurt(source:V,fall=false,shove=5.6){
       const h=this.hero
       if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(fall?this.t-this.wound>1.05:!this.gifts.ward())this.journal.hearts--
+      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
       this.wound=fall?-9:this.t
       this.dirty=true
       this.combo=0
       if(fall){
-         const at=h.p.clone(),water=!indoors(at.x,-at.z,at.y)
-         at.y=water?.1:at.y
+         const at=h.p.clone(),lake=this.trail.deep.tide.under(at.x,-at.z,at.y),water=lake>-9||!indoors(at.x,-at.z,at.y)
+         at.y=lake>-9?lake+.05:water?.1:at.y
          this.spill={at,back:h.safe.clone(),age:0,water,speed:clamp(-h.v.y/12,.57,1.26)}
          this.reach=this.sayFor=this.chapter=0
          this.near=undefined
-         this.glide.reset()
+         this.glide.reset();this.trail.blade.reset()
          this.cue(water?'splash':'fall',at)
          h.v.setScalar(0);h.push.setScalar(0)
          h.guard=false;h.pace=h.spin=0
@@ -154,6 +156,8 @@ export class Run{
       this.falls++
       this.hero.set(spill.back,this.hero.yaw)
       this.trail.docks.belts.reset();this.trail.docks.hoist.reset();this.trail.mill.lift.reset()
+      // Where he last stood the syrup may stand by now.
+      if(this.trail.deep.tide.under(spill.back.x,-spill.back.z,spill.back.y)>spill.back.y){this.resume();this.cue('respawn',this.hero.p);return}
       this.hero.immune=1.874
       // Nobody throws anything at somebody who is still dripping.
       for(const e of this.enemies)e.calm(2.6)
@@ -194,7 +198,7 @@ export class Run{
          if(dist>.86||rise>1.7||rise< -1.2)continue
          if(h.v.y<=0&&!h.grounded&&h.last.y>y+.9&&rise<=1.45){
             e.bop(this)
-            this.kills++;this.combo++
+            if(e.hit>=0){this.kills++;this.combo++}
             h.leap('stomp',input.hold?9.31:7.68)
             h.immune=Math.max(h.immune,.26)
             this.cue('stomp',e.p)
@@ -234,7 +238,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit)this.speak('The lantern of the Underworks! Behind the briars it goes on. Soon.',6.5)
+      if(j.completed>=this.limit)this.speak('The fourth lantern! With this wheel the lift goes up, into the Sorting Tower. Soon.',7)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    private visit(){
@@ -275,7 +279,7 @@ export class Run{
          this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
       }
       if(!this.trail.busy){
-         if(h.p.y<(this.journal.flags.has('lift')&&indoors(h.p.x,-h.p.z,h.p.y)?-1:deep)){this.hurt(h.p,true);return}
+         if(h.p.y<this.brim()){this.hurt(h.p,true);return}
          // Never send anyone back to a brink, a belt or a crate that moves.
          if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
       }
@@ -293,10 +297,18 @@ export class Run{
          if(!this.trail.prompt(target))this.near=undefined
       }
    }
+   // How deep he may be here. As long as the lift is asleep the cellar is only a
+   // hole he has fallen into.
+   private brim(){
+      const {x,y,z}=this.hero.p
+      if(!this.journal.flags.has('lift')||!indoors(x,-z,y))return deep
+      const lake=this.trail.deep.tide.under(x,-z,y)
+      return lake>-9?lake-.12:-1
+   }
    objective():Aim{
       const j=this.journal
-      if(j.completed>=this.limit)return {at:this.book.get('light2').at,hint:'The Underworks open soon'}
-      return j.completed?this.trail.mill.objective():this.trail.docks.objective()
+      if(j.completed>=this.limit)return {at:this.book.get('light3').at,hint:'The Sorting Tower opens soon'}
+      return j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
    }
 }
 void upper

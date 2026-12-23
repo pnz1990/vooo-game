@@ -1,14 +1,14 @@
-import {V,TAU,rng} from '../../src/math'
+import {V,TAU} from '../../src/math'
 import type {Side} from './fittings'
-import {Smith,at,brass,bronze,copper,cream,dark,ink,iron,steel} from './smith'
-import {arch,cellarY,chute,floorY,highDeck,hung,landingY,lobby,lowDeck,nook,perch,pit,press,racks,slabs,vents} from './plan'
+import {Smith,at,brass,bronze,copper,cream,dark,iron,steel} from './smith'
+import {chute,floorY,highDeck,hung,landingY,lowDeck,nook,perch,press,racks,slabs,vents} from './plan'
 import {driven,driver,slots,wallN} from './wheels'
 
 // What stands still in the machine: the cage of the stamping line, the rig
 // from which three floors hang, pipes and vents, the gutter, the gear board,
 // and the first room of the cellar.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b
-export function millwork({iron:s,slab,brick:b,board}:Side){
+export function millwork({iron:s,slab,brick:b}:Side){
    // ------------------------------------------------------ the stamping line
    {
       const {x0,x1,n0,n1,roof,stamps,half,cell,door}=press,y=floorY,post=(x:number,n:number,w=.17)=>s.box(x-w,x+w,n-w,n+w,y,roof+.2,0x6a5a48)
@@ -103,27 +103,6 @@ export function millwork({iron:s,slab,brick:b,board}:Side){
       s.girder(at(x0-.5,n+.92,y1+.62),at(x1+.5,n+.92,y1+.62),.16,.26,yellow);for(const x of [x0-.1,37.85,x1])s.beam(at(x,n-.3,y1+.62),at(x,n+1,y1+.62),.10,.14,iron)
       // A plate that says what it is for: a lift, and an arrow down.
       s.box(44.6,45.3,n+.1,n+.14,y1-1.15,y1-.25,cream);s.box(44.91,44.99,n+.14,n+.16,y1-.95,y1-.42,dark);for(const k of [-1,1])s.solid(at(44.95+k*.08,n+.15,y1-.95),new V(.707*k,.707,0),new V(-.707,.707*k,0),Z,.14,.035,.01,dark)
-   }
-   // --------------------------------------------- the first room of the cellar
-   {
-      const {x0,x1,n0,n1,top}=lobby
-      // An arch of iron round the way out of the shaft, and beams overhead.
-      for(const x of [arch.x0,arch.x1])s.box(x-.22,x+.22,pit.n1-.12,pit.n1+1.12,cellarY,arch.top,steel);s.box(arch.x0-.22,arch.x1+.22,pit.n1-.12,pit.n1+1.12,arch.top-.1,arch.top+.4,steel)
-      for(const n of [n0+2.6,(n0+n1)/2,n1-2.6]){s.girder(at(x0,n,top-.25),at(x1,n,top-.25),.36,.5,iron);for(const x of [x0+.3,x1-.3])s.box(x-.28,x+.28,n-.28,n+.28,cellarY,top-.4,0x6a4636)}
-      s.pipe([at(x0+.7,n0+.1,4.6),at(x0+.7,n1,4.6)],.34,0x6f4a36,{every:4});s.pipe([at(x1-.6,n0+.1,5.4),at(x1-.6,n1,5.4)],.24,0x5d5650,{every:3});s.pipe([at(x1-.6,n0+.1,2.2),at(x1-.6,n1,2.2)],.2,0x6f4a36,{every:3})
-      // The gate in the north: bars, and what has grown through them.
-      s.box(46.7,53.3,n1-.1,n1+.3,4.9,5.4,steel);for(const x of [46.9,53.1])s.box(x-.24,x+.24,n1-.1,n1+.4,cellarY,5,steel)
-      for(let i=1;i<10;i++){const x=47+6*i/10;s.drum(at(x,n1+.55,cellarY),at(x,n1+.55,5),.05,dark,{sides:6,caps:''})}
-      // Behind them it is dark, for now.
-      const deep=n1+4.4,black=0x1b1311;b.box(46.6,53.4,deep,deep+.2,cellarY-.2,5.3,black,{skip:'netb'});for(const x of [46.5,53.4])b.box(x,x+.1,n1+1,deep,cellarY-.2,5.3,black);b.box(46.6,53.4,n1+1,deep,cellarY-.5,cellarY-.01,0x2a1f1b);b.box(46.6,53.4,n1+1,deep,5.01,5.2,black)
-      const r=rng(812),green=0x3c4a2c
-      for(let i=0;i<13;i++){
-         const line:V[]=[at(47.2+r()*5.6,n1+.4+r()*.3,cellarY-.1)];let x=line[0].x,y=cellarY
-         for(let k=0;k<6;k++){x=Math.max(47.1,Math.min(52.9,x+r(-1.5,1.5)));y+=r(.35,1.05);line.push(at(x,n1+.28+r()*.45,Math.min(5,y)))}
-         const w=r(.05,.12);s.tube(line,w,ink(green).clone().multiplyScalar(r(.7,1.25)),{turn:.4,sides:6,steps:3})
-         for(let k=1;k<line.length;k++)for(let j=0;j<3;j++){const p=line[k-1].clone().lerp(line[k],r()),d=new V(r(-1,1),r(-.4,1),r(.1,1)).normalize();s.drum(p,p.clone().addScaledVector(d,w+.16),w*.55,0x7a6a44,{sides:4,top:.004,caps:''})}
-      }
-      for(const [x,n,q] of [[45.2,-11,1.2],[55,-18.4,1.1]] as const)board.box(x-q/2,x+q/2,n-q/2,n+q/2,cellarY,cellarY+q,0xb27e3d)
    }
 }
 void Y;void Smith

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {TAU,V,clamp,mix,smooth} from '../../src/math'
 import {setLight,type Fields} from '../../src/render/field'
 import type {LightStudy} from '../../src/state'
-import {bodies,gable,hall,ways,windows,Slope,type Body} from '../stage/plan'
+import {bodies,gable,grates,hall,pit,tide,ways,windows,Slope,type Body} from '../stage/plan'
 import type {Lamp} from '../stage/lamps'
 
 // The factory has its long side to the harbour in the north, and the sun goes
@@ -30,7 +30,7 @@ export function setDay(u:Fields,state:LightStudy,time:number,cycling:boolean){
 // give, as its square root, and in the alpha how much of the windows can be
 // seen from there. Every paint reads it once.
 export const cell=2.5
-export const volume={x:-7,y:-6,z:-87,w:48,h:26,d:48}
+export const volume={x:-7,y:-11,z:-87,w:48,h:28,d:48}
 const solidAt=()=>{
    // Which cells of a finer grid are full.
    const c=1.25,nx=volume.w*2,ny=volume.h*2,nz=volume.d*2,full=new Uint8Array(nx*ny*nz)
@@ -54,15 +54,17 @@ const solidAt=()=>{
    }
 }
 const within=(x:number,y:number,z:number)=>x>hall.x0-.6&&x<hall.x1+.6&&Math.abs(z)<hall.n+.6&&y<hall.eaves+1+Math.max(0,hall.n-Math.abs(z))/3
+// Down in the cellar, where the lamps of the hall do not reach.
+const sunken=(x:number,y:number,z:number)=>y<10.8&&x>20.6&&!(z>-pit.n1-1&&x<pit.x1+1&&x>pit.x0-1)
 export function hallVolume(lamps:readonly Lamp[]){
    const {x,y,z,w,h,d}=volume,light=new Float32Array(w*h*d*3),open=new Float32Array(w*h*d).fill(1),full=solidAt()
    const inside=(o:{x:number;y:number;n:number})=>within(o.x,o.y,-o.n)
    for(const o of lamps){
-      const r=o.reach,home=inside(o)
+      const r=o.reach,home=inside(o),deep=sunken(o.x,o.y,-o.n)
       const i0=Math.max(0,Math.floor((o.x-r-x)/cell)),i1=Math.min(w-1,Math.ceil((o.x+r-x)/cell)),j0=Math.max(0,Math.floor((o.y-r-y)/cell)),j1=Math.min(h-1,Math.ceil((o.y+r-y)/cell)),k0=Math.max(0,Math.floor((-o.n-r-z)/cell)),k1=Math.min(d-1,Math.ceil((-o.n+r-z)/cell))
       for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
          const px=x+(i+.5)*cell,py=y+(j+.5)*cell,pz=z+(k+.5)*cell
-         if(within(px,py,pz)!==home)continue
+         if(within(px,py,pz)!==home||home&&sunken(px,py,pz)!==deep)continue
          const d2=(px-o.x)**2+(py-o.y)**2+(pz+o.n)**2,f=1-d2/(r*r)
          if(f<=0)continue
          const e=o.power*f*f/(2.6+d2),q=3*(i+w*(j+h*k))
@@ -78,6 +80,7 @@ export function hallVolume(lamps:readonly Lamp[]){
    for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const px=x+(i+.5)*cell,py=y+(j+.5)*cell,pz=z+(k+.5)*cell
       if(!within(px,py,pz))continue
+      if(sunken(px,py,pz)){open[i+w*(j+h*k)]=0;continue}
       let sum=0
       for(const [ex,ey,ez,nx,nz,area] of eyes){
          const dx=ex-px,dy=ey-py,dz=ez-pz,d2=dx*dx+dy*dy+dz*dz,l=Math.sqrt(d2)
@@ -109,7 +112,7 @@ export function hallVolume(lamps:readonly Lamp[]){
    return map
 }
 export function ochre(lamps:readonly Lamp[]):Fields{
-   return {hallVolume:{value:hallVolume(lamps)},hallMin:{value:new V(volume.x,volume.y,volume.z)},hallSpan:{value:new V(volume.w*cell,volume.h*cell,volume.d*cell)},lamped:{value:0},inhall:{value:1}}
+   return {hallVolume:{value:hallVolume(lamps)},hallMin:{value:new V(volume.x,volume.y,volume.z)},hallSpan:{value:new V(volume.w*cell,volume.h*cell,volume.d*cell)},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))}}
 }
 // Everything that takes light or fades into the distance does it the way it
 // is done here.
@@ -135,13 +138,50 @@ export function ochred(scene:T.Object3D,bank:Fields){
 export const beams=/*glsl*/`
    uniform vec4 pane[10];
    uniform float ajar;
+   uniform vec4 lake;
+   uniform vec3 grate[5];
+   const vec2 lean=vec2(.16,.10);
    float chord(vec2 a,vec2 b,vec4 w,float far){
       vec2 inv=1./(b+vec2(step(abs(b.x),1e-5),step(abs(b.y),1e-5))*1e-5),u=(w.xz-a)*inv,v=(w.yw-a)*inv;
       vec2 lo=min(u,v),hi=max(u,v);
       return max(0.,min(min(hi.x,hi.y),far)-max(max(lo.x,lo.y),0.));
    }
+   // Down there: five shafts of light that lean over, and a glow that lies on
+   // the lake like mist.
+   vec3 shafts(vec3 ray,float far){
+      vec3 o=cameraPosition,ry=vec3(abs(ray.x)<1e-4?1e-4:ray.x,abs(ray.y)<1e-4?1e-4:ray.y,abs(ray.z)<1e-4?1e-4:ray.z);
+      // Between the walls of the cave, and between its floor and its ceiling.
+      vec3 inv=1./ry,u=(vec3(21.,-7.4,-29.4)-o)*inv,v=(vec3(108.,11.,7.6)-o)*inv,lo=min(u,v),hi=max(u,v);
+      float a=max(0.,max(max(lo.x,lo.y),lo.z)),b=min(far,min(min(hi.x,hi.y),hi.z));
+      vec3 sum=vec3(0.);
+      if(b>a){
+         float k=.62,h=max(0.,o.y+ry.y*a-lake.x),s=ry.y*k,l=b-a;
+         float mist=exp(-k*h)*(abs(s*l)<1e-3?l:(1.-exp(-clamp(s*l,-9.,9.)))/s);
+         float drift=.55+.9*texture(randomField,(o.xz+ray.xz*min(b,30.))*.011+t*.0021).g;
+         sum+=vec3(.205,.122,.030)*min(mist,22.)*.060*drift*lake.y;
+      }
+      vec3 light=mix(vec3(.10,.15,.36),mix(vec3(1.,.80,.50),vec3(1.12,.60,.24),gold),day);
+      float all=0.;
+      for(int i=0;i<5;i++){
+         // In a frame that leans with it, it is a square post.
+         vec2 p=o.xz-grate[i].xy-lean*(11.-o.y),d=ray.xz+lean*ray.y;
+         d+=vec2(step(abs(d.x),1e-5),step(abs(d.y),1e-5))*1e-5;
+         vec2 e=(-grate[i].z-p)/d,f=(grate[i].z-p)/d,lo2=min(e,f),hi2=max(e,f);
+         float base_=i==3?.7:lake.x,y0=(base_-o.y)*inv.y,y1=(11.-o.y)*inv.y;
+         float s=max(max(lo2.x,lo2.y),max(min(y0,y1),0.)),z=min(min(hi2.x,hi2.y),min(max(y0,y1),far));
+         if(z<=s)continue;
+         float m=.5*(s+z);
+         vec2 at=(p+d*m)/grate[i].z;
+         float y=o.y+ray.y*m,dust=.55+.85*texture(randomField,vec2(at.x*.17+at.y*.11+float(i)*.31,y*.021-t*.0026)).r;
+         float edge=(1.-smoothstep(.55,1.,abs(at.x)))*(1.-smoothstep(.55,1.,abs(at.y)));
+         all+=(z-s)*dust*(.35+.65*edge)*(.38+.62*smoothstep(lake.x-1.,11.,y));
+      }
+      sum+=light*(1.-exp(-all*.055))*.62*haze;
+      return sum;
+   }
    vec3 beams(vec3 ray,float far){
       if(inhall<=0.)return vec3(0.);
+      if(lake.w>0.)return shafts(ray,far);
       vec3 k=keyLight,o=cameraPosition;
       // Where the lines through the ray meet the wall, z=-30, and how that
       // point moves as one looks further along it.

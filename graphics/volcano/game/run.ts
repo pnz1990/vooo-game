@@ -152,7 +152,7 @@ export class Run{
    hurt(source:V,fall=false,burn=false){
       const h=this.hero
       if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(fall?this.t-this.wound>1.05:!this.gifts.ward())this.journal.hearts--
+      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
       this.wound=fall?-9:this.t
       this.dirty=true
       this.combo=0

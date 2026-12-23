@@ -22,11 +22,11 @@ export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
 // he goes: the tools, and the gifts.
 const given:Partial<Record<Island,Record<string,string>>>={
    cherry:{sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
-   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap'}
+   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck'}
 }
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
-export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{}}
+export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20}}
 export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
 export const logKey=slot('berry')
 export const replayKey=slot('berry',true)

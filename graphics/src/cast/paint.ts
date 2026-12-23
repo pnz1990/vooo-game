@@ -35,6 +35,7 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  #endif
  #ifdef BRICK
  daylight=mix(daylight,mix(vec3(.36,.31,.40),vec3(.80,.63,.50),day)*(.62+.62*hall.a),housedAt);
+ if(sunken>0.){daylight=mix(daylight,mix(vec3(.40,.35,.46),vec3(.52,.43,.44),day),sunken);direct*=1.-sunken;light*=1.-.7*sunken;}
  #endif
  vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
  vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192;

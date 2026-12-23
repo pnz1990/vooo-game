@@ -3,8 +3,9 @@ import type {Edition,Tale} from '../../berry/ui/screen'
 import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
 import {areas} from '../game/route'
-import {floorY,hall,highDeck,indoors,landingY,lowDeck,perch,press,slabs,towers,upper,yard} from '../stage/plan'
+import {cave,chamber,far,floorY,gantryY,hall,highDeck,indoors,landingY,lowDeck,perch,press,slabs,towers,upper,yard} from '../stage/plan'
 import {drawChart,mapX,mapY} from './chart'
+import {below,cellarPin,drawCellar} from './cellar'
 
 const spots={
    gallery:{name:'The Gallery',blurb:'From up here one can see the whole machine. The loading door at its end leads out to the harbour.'},
@@ -18,11 +19,21 @@ const spots={
    east:{name:'The Walk in the East',blurb:'The big switch up here lights the boilers. A line leads down to them.'},
    decks:{name:'Between the Boilers',blurb:'Two vents share one boiler. Whichever blows alone blows twice as high.'},
    walk:{name:'The Hung Walk',blurb:'Right under the roof. The big wheel stands here, and at the end there is a gutter.'},
-   balcony:{name:'The Foreman’s Balcony',blurb:'From here somebody kept an eye on everything.'}
+   balcony:{name:'The Foreman’s Balcony',blurb:'From here somebody kept an eye on everything.'},
+   roots:{name:'The Root Chamber',blurb:'The jungle next door has come in through the walls. It holds on to a thorn of its own.'},
+   lake:{name:'The Syrup Lake',blurb:'A whole lake of banana syrup. The red wheel in the west lets it out, and what swims comes up with it again.'},
+   bed:{name:'The Ground of the Lake',blurb:'Nobody has walked here for a long time. Three rafts are tied to the path.'},
+   gantry:{name:'Under the Vault',blurb:'Three thick roots end up here, one in the west, one in the east, one in the south.'},
+   shore:{name:'The Far Shore',blurb:'The fourth wheel hung over this bank. A tunnel leads back to where the thorn grew.'},
+   tunnel:{name:'The Old Tunnel',blurb:'A bridge on two ropes makes it a short way back.'}
 }
 function location(run:Tale){
    const {x,y,z}=run.hero.p,n=-z
    if(indoors(x,n,y)){
+      if(below(run.hero.p)){
+         if(n<cave.n0-.4)return x>chamber.x1?spots.tunnel:x>chamber.x0-1?spots.roots:areas[2]
+         return y>gantryY-1?spots.gantry:y<-2?spots.bed:x>far.x0-1&&n<14.4?spots.shore:spots.lake
+      }
       if(y<floorY-3)return areas[Math.min(2,areas.length-1)]
       if(y>perch.y-1.4)return spots.walk
       if(x>107.3&&y>22)return spots.east
@@ -46,10 +57,11 @@ export const banana:Edition={
       quote:'“I was built to send good things to everybody.”',
       words:'The whistle blows every morning again.',saved:'Your journey is saved in the Shipping Hall.',
       unsaved:'The Shipping Hall will keep your place for this visit.'},
-   lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks'},
+   lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks',bankLight:'The syrup lake',gantryLight:'Under the vault',light3:'The far shore'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
-   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed,
-   chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
+   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():''),
+   chart:(canvas,run)=>(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
+   pin:(run,at)=>below(run.hero.p)?cellarPin(at):undefined,
    hour:hourAt,mapX,mapY
 }
 export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Shipping Hall · Song gate',

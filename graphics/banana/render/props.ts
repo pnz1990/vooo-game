@@ -129,4 +129,22 @@ export function standing(u:Fields,p:Paints,size:Size){
    root.add(s.mesh(p.iron,'Stand'),cog,glow.mesh(lit(u,heat),'Stand lights'));root.userData={cog,heat}
    return root
 }
+// The winch of the sluice: a drum of rope between two cheeks of iron, and a
+// wheel as tall as Vooo to turn it with.
+export function winch(u:Fields,p:Paints){
+   const root=new T.Group(),s=new Smith(131),w=new Smith(132),b=new Smith(133),glow=new Smith(134),heat={value:0},turn=new T.Group()
+   s.solid(o(0,.05,-.12),X,Y,Z,.80,.05,.52,iron)
+   for(const x of [-.56,.40]){s.solid(o(x,.48,-.16),X,Y,Z,.055,.42,.34,0x5d6a63);s.drum(o(x-.06,.94,-.16),o(x+.06,.94,-.16),.34,0x5d6a63,{sides:20})}
+   s.drum(o(-.72,.94,-.16),o(.56,.94,-.16),.055,dark,{sides:10})
+   // Rope on the drum, layer beside layer.
+   for(let i=0;i<9;i++)b.drum(o(-.48+i*.092,.94,-.16),o(-.48+i*.092+.088,.94,-.16),.235,i%2?0xc9a468:0xb8925a,{sides:18,caps:''})
+   for(let i=0;i<20;i++){const a=i/20*TAU,e=(i+1)/20*TAU;w.beam(o(0,Math.cos(a)*.58,Math.sin(a)*.58),o(0,Math.cos(e)*.58,Math.sin(e)*.58),.075,.085,red)}
+   for(let i=0;i<6;i++){const a=i/6*TAU;w.beam(o(0,0,0),o(0,Math.cos(a)*.58,Math.sin(a)*.58),.06,.06,red);w.drum(o(0,Math.cos(a)*.58,Math.sin(a)*.58),o(0,Math.cos(a)*.80,Math.sin(a)*.80),.032,0xb98343,{sides:8,top:.042})}
+   w.drum(o(-.07,0,0),o(.09,0,0),.12,brass,{sides:14})
+   turn.position.set(.62,.94,-.16);turn.add(w.mesh(p.iron,'Wheel of the winch'))
+   s.lathe(-.20,.16,[[.06,.10],[.05,.12]],brass,10)
+   for(const x of [-.56,.40]){s.drum(o(x,1.24,-.16),o(x,1.33,-.16),.075,brass,{sides:12});glow.lathe(x,.16,[[.066,1.32],[.078,1.39],[.05,1.48],[0,1.51]],0xffcf6a,12)}
+   root.add(s.mesh(p.iron,'Winch'),b.mesh(p.board,'Rope on the winch'),turn,glow.mesh(lit(u,heat),'Winch lights'));root.userData={turn,heat}
+   return root
+}
 export {smooth}

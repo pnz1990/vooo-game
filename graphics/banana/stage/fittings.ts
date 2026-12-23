@@ -3,7 +3,8 @@ import {V,TAU,rng} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {beltPaintOf,type Paints} from '../render/paints'
 import {Smith,at,brass,brick,bronze,copper,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
-import {bodies,boilers,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
+import {cellar,shaftway} from './cellar'
+import {bodies,boilers,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
 import {millwork} from './millwork'
 
@@ -100,7 +101,7 @@ function belt(list:readonly Way[],s:Side,u:Fields,g:T.Group,rolls:{x:V;axis:V}[]
    return moving
 }
 export class Fittings{
-   readonly inner=new T.Group();readonly outer=new T.Group()
+   readonly inner=new T.Group();readonly outer=new T.Group();readonly deep=new T.Group();readonly shaft=new T.Group()
    readonly belts=new Map<string,{run:T.IUniform<number>;way:T.IUniform<number>}>()
    readonly spinners:Spinner[]=[]
    // Runs when the main belt runs, and stands still otherwise.
@@ -109,32 +110,34 @@ export class Fittings{
    crateShape!:T.BufferGeometry
    readonly glows:T.Mesh
    constructor(u:Fields,private readonly paint:Paints){
-      const hall=side(101),quay=side(201)
+      const hall=side(101),quay=side(201),deep=side(301),shaft=side(401)
+      // Under the floor of the hall, and in the shaft that leads down there.
+      const low=(x:number,n:number,y:number)=>y>=floorY-.95||x>nook.x0-.6&&x<nook.x1+.6&&n>nook.n0-.6&&n<nook.n1+.6&&y>8?undefined:deepIn(x,n,y)?deep:x>pit.x0-1.1&&x<pit.x1+1.1&&n<pit.n1+1.1?shaft:undefined
       for(const b of bodies){
          if(b.look==='none'||b.id==='pier')continue
-         deck(indoor(b)?hall:quay,b)
+         deck(low((b.x0+b.x1)/2,(b.n0+b.n1)/2,Math.min(b.y1,floorY-1))??(indoor(b)?hall:quay),b)
       }
       for(const b of bodies)if(b.id==='pier')quay.brick.box(b.x0,b.x1,b.n0,b.n1,b.y0,b.y1,brick)
-      for(const w of ways)if(w.look!=='none'&&!w.belt)sloping(-w.from.z<31&&-w.to.z<31?hall:quay,w)
-      for(const l of rails)(l[0].z>-31?hall:quay).iron.rail(l)
+      for(const w of ways)if(w.look!=='none'&&!w.belt)sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
+      for(const l of rails)(low(l[0].x,-l[0].z,l[0].y)??(l[0].z>-31?hall:quay)).iron.rail(l)
       for(const p of posts){
          // The mast belongs to the ship.
          if(!p.thin||p.x===mast.x)continue
-         const s=p.n<31.2?hall:quay
+         const s=low(p.x,p.n,p.y1)??(p.n<31.2?hall:quay)
          if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
       }
       this.crates()
-      this.hallWorks(hall);millwork(hall)
+      this.hallWorks(hall);millwork(hall);cellar(deep);shaftway(shaft)
       this.pipes(hall)
       this.quayWorks(quay)
       this.wheels()
-      this.lights(hall,quay)
+      this.lights(hall,quay,deep)
       const rolls:{x:V;axis:V}[]=[]
       const door=57-30.6;this.belts.set('main',belt(mainBelt,quay,u,this.outer,rolls,undefined,[0,door]));belt(mainBelt,hall,u,this.inner,rolls,this.belts.get('main'),[door,1e3])
       this.belts.set('line',belt(ways.filter(w=>w.belt==='line'),hall,u,this.inner,rolls))
       for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
       this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
-      for(const [s,g] of [[hall,this.inner],[quay,this.outer]] as const)for(const k of ['brick','slab','iron','board'] as const)if(s[k].count){const m=s[k].mesh(paint[k],k+' of the '+(s===hall?'hall':'quay'));g.add(m)}
+      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board'] as const)if(s[k].count){const m=s[k].mesh(paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
       this.glows=this.fires()
    }
    private rollers(list:{x:V;axis:V}[],g:T.Group){
@@ -259,6 +262,7 @@ export class Fittings{
       // Handwheels, painted red so they are found in a hurry.
       for(const [x,n,y,r] of [[46-.7,-20.9,17.4,.95],[60.2,.4,17.6,.5],[45.2,-20.95,28.2,.6]] as const)this.handwheel(s,at(x,n,y),r)
       grate(this.slabOf,12.2,17.6,3.9,8.1,upper);grate(this.slabOf,12.6,18.8,-9.4,-4,upper);grate(this.slabOf,12.4,18,-19.6,-16.6,upper)
+      for(const o of grates)grate(this.slabOf,o.x-o.half,o.x+o.half,o.n-o.half,o.n+o.half,floorY)
       // Below the lip of the gallery: a lattice, corbels, and what is left of
       // a wall that somebody once wanted to mend.
       s.truss(at(9.8,-29.5,19.1),at(9.8,-7,19.1),1.3,14,.2,iron);s.truss(at(9.8,3.4,19.1),at(9.8,29.5,19.1),1.3,16,.2,iron)
@@ -333,14 +337,18 @@ export class Fittings{
       // Bollards, for ships that come in at high tide.
       for(const x of [6,12.6,26,33,40])s.lathe(x,41.3,[[.26,upper],[.2,upper+.35],[.34,upper+.5],[.3,upper+.66],[.0,upper+.7]],dark,12)
    }
-   private lights({iron:s}:Side,{iron:o}:Side){
-      const bulbs=new Smith(5),glow=ink(0xffd48a)
+   private lights({iron:s}:Side,{iron:o}:Side,{iron:d}:Side){
+      const above=new Smith(5),below=new Smith(5),glow=ink(0xffd48a)
       for(const l of lamps){
-         const i=l.n<31.2?s:o,p=at(l.x,l.n,l.y)
+         const i=l.deep?d:l.n<31.2?s:o,bulbs=l.deep?below:above,p=at(l.x,l.n,l.y)
          if(l.kind==='shade'){
             i.drum(p.clone().setY(l.y+.7),p.clone().setY(l.y+(l.drop??3)),.03,dark,{sides:4,caps:''})
             i.lathe(l.x,l.n,[[.72,l.y-.02],[.7,l.y+.05],[.44,l.y+.36],[.16,l.y+.52],[.12,l.y+.74],[0,l.y+.76]],0x3d5a50,16);i.lathe(l.x,l.n,[[0,l.y+.4],[.40,l.y+.34],[.68,l.y+.02]],0xe9d9b4,16)
             bulbs.lathe(l.x,l.n,[[0,l.y-.08],[.12,l.y],[.16,l.y+.12],[.08,l.y+.3]],glow,10)
+         }else if(l.kind==='bulkhead'&&l.side){
+            const x=l.x+.3*l.side
+            i.tube([at(l.x-.5*l.side,l.n,l.y+.5),at(x,l.n,l.y+.5),at(x,l.n,l.y+.12)],.035,dark,{turn:.2,sides:6});i.lathe(x,l.n,[[.26,l.y+.06],[.24,l.y+.12],[.09,l.y+.24],[0,l.y+.25]],0x3d5a50,12)
+            bulbs.lathe(x,l.n,[[0,l.y-.12],[.10,l.y-.06],[.12,l.y+.04],[.06,l.y+.14]],glow,10)
          }else if(l.kind==='bulkhead'){
             const out=l.turn?-1:1,w=l.n>31.2?1:-out,n=l.n
             i.tube([at(l.x,n-w*.5,l.y+.5),at(l.x,n+w*.3,l.y+.5),at(l.x,n+w*.3,l.y+.12)],.035,dark,{turn:.2,sides:6});i.lathe(l.x,n+w*.3,[[.26,l.y+.06],[.24,l.y+.12],[.09,l.y+.24],[0,l.y+.25]],0x3d5a50,12)
@@ -350,8 +358,9 @@ export class Fittings{
             bulbs.lathe(l.x,l.n,[[.19,l.y+.04],[.23,l.y+.3],[.23,l.y+.5]],glow,8)
          }
       }
-      const m=bulbs.mesh(this.paint.bulb,'Bulbs');m.userData.noShade=true
+      const m=above.mesh(this.paint.bulb,'Bulbs');m.userData.noShade=true
       this.inner.add(m)
+      this.deep.add(below.mesh(this.paint.torch,'Bulbs of the cellar'))
       for(const k of ['iron','slab'] as const){const f=this.floorBits[k];if(f.count){const g=f.mesh(this.paint[k],'Grates');g.userData.noShade=true;this.inner.add(g)}}
    }
    // What burns behind the furnace doors.

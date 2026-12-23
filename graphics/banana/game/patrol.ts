@@ -13,6 +13,8 @@ export interface Foe{
    readonly away:boolean;readonly peace:boolean;readonly hard?:boolean
    step(r:Run,dt:number):void
    calm(wait?:number):void;bop(r:Run):void;pop(r:Run):void;toss(from:V):void;touch(r:Run):void
+   // What a blade does to it.
+   split?(r:Run,from:V):void
 }
 export type Mood='walk'|'spot'|'wind'|'rest'|'tossed'
 export const windup=.62,sight=8.6,lies=8
@@ -44,6 +46,7 @@ export class Banana implements Foe{
    touch(r:Run){r.hurt(this.p)}
    bop(r:Run){this.hit=0;r.peels.drop(this.p)}
    pop(r:Run){if(this.hit>=0)return;this.hit=0;r.peels.drop(this.p)}
+   split(r:Run,_from:V){this.pop(r)}
    toss(from:V){
       this.knock.subVectors(this.p,from).setY(0)
       if(this.knock.lengthSq()<.001)this.knock.set(1,0,0)

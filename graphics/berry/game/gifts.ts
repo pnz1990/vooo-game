@@ -80,6 +80,10 @@ export class Gifts<R extends Ground=Ground>{
          flags.delete('dented');r.dirty=true
          if(!flags.has('sipped')&&r.sayFor<1)r.speak('The Foreman’s Cap shines again.',2.4)
       }
+      if(this.has('duck')&&flags.has('soaked')){
+         flags.delete('soaked');r.dirty=true
+         if(!flags.has('sipped')&&r.sayFor<1)r.speak('The Rubber Duck is round again.',2.4)
+      }
       if(!flags.has('sipped')&&!flags.has('sipped:2'))return
       flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
       r.cue('splash',o.at)
@@ -94,6 +98,19 @@ export class Gifts<R extends Ground=Ground>{
       r.journal.flags.add('dented');r.dirty=true
       r.cue('block',r.hero.p)
       r.speak('Dong! That one only cost us a dent in the cap.',3.2)
+      return true
+   }
+   // The Rubber Duck swims once, and then it wants air.
+   // How long ago it did.
+   swam=9
+   get afloat(){return this.has('duck')&&!this.r.journal.flags.has('soaked')}
+   // He has fallen into something deep. True if the duck was there first.
+   float(){
+      const {r}=this
+      if(!this.afloat)return false
+      r.journal.flags.add('soaked');r.dirty=true;this.swam=0
+      r.cue('boing',r.hero.p)
+      r.speak('Quack! The Rubber Duck carries us back.',3.2)
       return true
    }
    // How many bites are left in the box.
@@ -167,6 +184,7 @@ export class Gifts<R extends Ground=Ground>{
       if(first)r.speak(id===star?'I smell stardust! A Star Seed is hidden close by.':'Ding! There is a chest nobody has opened. Over there!',4)
    }
    step(dt:number){
+      this.swam+=dt
       this.burst.age+=dt
       if(this.customs.scene?.())return
       this.attract(dt);this.storm();this.scent(dt);this.bite()

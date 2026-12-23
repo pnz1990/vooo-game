@@ -11,14 +11,17 @@ import {attend,moss} from '../../berry/render/moss'
 import {wearShield} from '../../berry/actors/arms'
 import {parasol,underParasol} from '../../berry/actors/parasol'
 import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
-import {indoors} from '../stage/plan'
+import {slashMark,swing,thornSword} from '../../berry/actors/blade'
+import {deepIn,indoors} from '../stage/plan'
 import {Patrol} from '../actors/patrol'
+import {Tins} from '../actors/tin'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import type {Foundry} from './foundry'
 import {Machines} from './machines'
+import {DeepArt} from './deep'
 import {MillArt} from './mill'
-import {desk,knifeSwitch,paddle,standing,target,valve} from './props'
+import {desk,knifeSwitch,paddle,standing,target,valve,winch} from './props'
 import type {Realm} from './realm'
 
 // Everything that answers to Vooo, and how it looks while it does.
@@ -27,22 +30,25 @@ export class Works{
    readonly treasure:Treasure
    readonly sparks:Sparks
    readonly patrol:Patrol
+   readonly tins:Tins
    readonly flights:Flights
    readonly machines:Machines
    readonly mill:MillArt
+   readonly deep:DeepArt
    readonly boons:Boons
    readonly props=new Map<Place,T.Group>()
-   private homes=new Map<Place,boolean>()
+   private homes=new Map<Place,'inner'|'outer'|'deep'>()
    private buckler:T.Mesh
    private fork:T.Group
    private shade:T.Group
+   private thorn:T.Group;private path:T.Mesh
    private still=new T.Group()
    private was=0
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
       const {u,shades,scene}=g,{book}=run
       this.root.name='Works'
       for(const o of book.places){
-         this.homes.set(o,indoors(o.at.x,-o.at.z,o.at.y+.5))
+         this.homes.set(o,this.side(o.at))
          const prop=this.make(o)
          if(!prop)continue
          if(o.angle!==undefined)prop.rotation.y=o.angle
@@ -55,16 +61,17 @@ export class Works{
       this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,amber],boing:[20,.6,1.7,.052,cream,amber],crumble:[16,.5,2.4,.06,0xd6a05a,cream],stomp:[17,.48,1.83,.059,amber,cream],
          pebbleTink:[7,.3,1.1,.035,cream,amber],pebbleHit:[14,.42,1.9,.05,cream,rust],ignite:[26,.62,2.2,.05,0xbff0b0,cream],thud:[18,.5,2.5,.06,0xd9c9a4,cream],respawn:[26,.8,1.5,.06,cream,amber],sling:[4,.2,.8,.024,cream,cream],splash:[46,.95,2.6,.085,0xeaf6f4,0x9fd6d2]})
       this.patrol=new Patrol(u,run.patrol,run.peels)
+      this.tins=new Tins(u,run.tins)
       this.flights=new Flights(u)
-      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm)
-      this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
-      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
-      shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
+      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm)
+      this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u);this.thorn=thornSword(u);this.path=slashMark(u)
+      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade),himself(this.thorn),this.path)
+      shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE);shades.register(this.thorn,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
-      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root)
+      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
-      shades.register(this.patrol.root,LIVE)
+      shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE)
    }
    private make(o:Place):T.Group|undefined{
       const {u}=this.g,p=this.realm.paint
@@ -76,30 +83,34 @@ export class Works{
          case 'switch':return knifeSwitch(u,p)
          case 'console':return desk(u,p)
          case 'valve':return valve(u,p)
-         case 'wheel':return standing(u,p,o.id==='wheelM'?'M':'S')
+         case 'winch':return winch(u,p)
+         // The fourth one hangs in the roots, and they are drawn elsewhere.
+         case 'wheel':return o.id==='wheelF'?undefined:standing(u,p,o.id==='wheelM'?'M':'S')
          case 'target':return target(p,u)
          // On the outer wall, and it looks north.
          case 'paddle':{const g=paddle(p,u);g.rotation.y=Math.PI;return g}
       }
    }
    // Is this on the side of the wall the eye can see?
-   shows=(at:V)=>indoors(at.x,-at.z,at.y+.5)?this.g.sees.inner:this.g.sees.outer
+   private side=(at:V)=>deepIn(at.x,-at.z,at.y+.5)?'deep':indoors(at.x,-at.z,at.y+.5)?'inner':'outer'
+   shows=(at:V)=>this.g.sees[this.side(at)]
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
-      this.machines.render(t);this.mill.render(t)
+      this.machines.render(t);this.mill.render(t);this.deep.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
-      this.patrol.update(t,eye,this.shows)
+      this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows)
       this.flights.render(run,g.camera,dt)
       this.boons.render(t,dt,g.camera)
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
       takeAim(this.fork,g.room.hero,run)
+      swing(this.thorn,this.path,g.room.hero,run)
       underParasol(this.shade,g.room.hero,run,t)
       for(const [o,prop] of this.props){
          const far=o.kind==='paddle'||o.kind==='switch'||o.kind==='target'?120:80
-         prop.visible=o.at.distanceToSquared(eye)<far*far&&(this.homes.get(o)?g.sees.inner:g.sees.outer)&&!(o.kind==='chest'&&docks.buried(o))
+         prop.visible=o.at.distanceToSquared(eye)<far*far&&g.sees[this.homes.get(o)!]&&!(o.kind==='chest'&&docks.buried(o))
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
          if(o.kind==='chest'){
@@ -131,6 +142,11 @@ export class Works{
             prop.userData.turn.rotation.y=(on?1:-1)*2.6*(1-smooth(0,.7,k))
             prop.userData.flag.rotation.z=damp(prop.userData.flag.rotation.z,on?0:-Math.PI/2,7,dt)
             prop.userData.heat.value=trail.aim?.bell===o?1.6+.6*Math.sin(t*9):trail.mill.steam.on?.6+.25*Math.sin(t*2.4):.05
+         }
+         if(o.kind==='winch'){
+            const {tide}=trail.deep
+            prop.userData.turn.rotation.x=tide.up?5.2*smooth(0,1.7,tide.wound):5.2*Math.max(0,1-tide.cut*2.4)
+            prop.userData.heat.value=tide.up?.10:tide.gate?.3:.7+.4*Math.sin(t*2.4)
          }
          if(o.kind==='wheel'){prop.userData.cog.visible=!open;prop.userData.cog.rotation.z=t*.35;prop.userData.heat.value=open?0:1.1+.4*Math.sin(t*2.6)}
          if(o.kind==='console'){

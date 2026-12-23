@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,TAU,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
-import {panel,piping} from '../../src/cast/form'
+import {panel,petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {hardHat} from '../../berry/render/cap'
@@ -42,7 +42,7 @@ export function lunchbox(u:Fields){
 export function cap(u:Fields){const root=new T.Group(),m=hardHat(u);m.scale.setScalar(.72);m.rotation.set(.35,.35,0);m.position.y=-.05;root.add(m);return root}
 // One of the lost wheels, small enough for two hands.
 export function smallWheel(paint:T.Material,size:Size){
-   const root=new T.Group(),k=.155/radius(teeth[size]),m=gear(teeth[size],.17,size==='S'?0xd9a441:0xb5623a,{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(paint,'A wheel for the board')
+   const root=new T.Group(),k=.155/radius(teeth[size]),m=gear(teeth[size],.17,{S:0xd9a441,M:0xb5623a,L:0x9a7a3a,F:0x7d8f86}[size],{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(paint,'A wheel for the board')
    m.scale.setScalar(k);m.position.y=.04;root.add(m)
    return root
 }
@@ -64,4 +64,15 @@ export function cogPebbles(u:Fields){
    })
    root.userData.show=(t:number)=>{cogs[0].rotation.z=t*1.5;cogs[1].rotation.z=-t*1.5*10/8+.3;cogs[2].rotation.z=-t*1.5*10/8}
    return root
+}
+// The bloom of a briar: five wild petals, a heart of gold, and a tendril that
+// would like to wind itself round something.
+export function briarBloom(u:Fields){
+   const b=new Draft()
+   for(let k=0;k<5;k++){const a=k/5*TAU+.3,d=new V(Math.sin(a),Math.cos(a),0);petal(b,d.clone().multiplyScalar(.012),d.clone().multiplyScalar(.155).setZ(.030),new V(d.y,-d.x,0).multiplyScalar(.072),k%2?0xf2a7b8:0xf7bfca,new V(0,0,.022))}
+   for(let k=0;k<5;k++){const a=k/5*TAU+.93,d=new V(Math.sin(a),Math.cos(a),0);petal(b,d.clone().multiplyScalar(.02).setZ(-.012),d.clone().multiplyScalar(.150).setZ(-.02),new V(d.y,-d.x,0).multiplyScalar(.030),0x5f8f45)}
+   oval(b,new V(0,0,.024),.034,.034,.018,0xf3c23a,{segments:16,steps:8});for(let i=0;i<9;i++){const a=i/9*TAU;oval(b,new V(Math.cos(a)*.044,Math.sin(a)*.044,.036),.007,.007,.007,0xd98a2a,{segments:8,steps:4})}
+   piping(b,Array.from({length:30},(_,i)=>{const f=i/29,a=-1.2+f*7.4,r=.17-.028*f*2;return new V(Math.cos(a)*r,Math.sin(a)*r*.86,-.03+.03*Math.sin(f*9))}),.0085,0x6d7f3a,6,2)
+   for(let i=0;i<7;i++){const f=(i+.5)/7,a=-1.2+f*7.4,r=.17-.056*f,p=new V(Math.cos(a)*r,Math.sin(a)*r*.86,-.03+.03*Math.sin(f*9));petal(b,p,p.clone().add(new V(Math.cos(a)*.05,Math.sin(a)*.05,.01)),new V(-Math.sin(a),Math.cos(a),0).multiplyScalar(.016),i%2?0x79a552:0x5b8a3c)}
+   return b.mesh(celPaint(u,shiny),'Briar Bloom')
 }

@@ -51,9 +51,13 @@ export const emberPaint=/*glsl*/`
    heat=mix(heat,vec3(.20,.045,.02),smoothstep(.30,.72,h));
    base=vec3(0.);add=heat*mix(.86,1.1,texture(randomField,vec2(t*.05,A.x)).r);ao=1.;rim=0.;
 `
+// Where it is never day they are always lit.
+const torchPaint=/*glsl*/`base=C*.4;add=C*1.7;ao=1.;rim=0.;`
+// The sky, seen through an iron grate from below.
+const openPaint=/*glsl*/`base=vec3(0.);add=mix(vec3(.10,.14,.30),mix(vec3(1.9,1.62,1.12),vec3(2.0,1.22,.60),gold),day);ao=1.;rim=0.;`
 export const paints=(u:Fields)=>({
    ...buildingPaints(u),
-   pane:material(u,panePaint),bulb:material(u,bulbPaint),ember:material(u,emberPaint)
+   pane:material(u,panePaint),bulb:material(u,bulbPaint),torch:material(u,torchPaint),open:material(u,openPaint),ember:material(u,emberPaint)
 })
 export type Paints=ReturnType<typeof paints>
 export const beltPaintOf=(u:Fields,run:T.IUniform,way:T.IUniform)=>{const m=material(u,beltPaint,{run,way});m.fragmentShader='uniform float run,way;\n'+m.fragmentShader;return m}
