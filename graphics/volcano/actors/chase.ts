@@ -1,99 +1,31 @@
+import {FollowCamera,autoLead} from '../../src/camera/follow'
 import type {PerspectiveCamera} from 'three'
 import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
-import type {CameraMode} from '../../berry/actors/chase'
 import {eastWay,hall,indoors,lava,mine,onHall,rimRoad,shoulder,slopes,westWay} from '../stage/mountain'
 import {gardenRoads,landing,landingView,lookout,lookAcross} from '../stage/gardens'
 import type {Run} from '../game/run'
-import type {Boom} from '../../berry/game/company'
 
 // Berry Island's camera, taught the shape of a mountain: it follows the
 // nearest trail, walks round the halls and looks down when lava is close.
 const roads=[slopes,westWay,eastWay,shoulder,rimRoad]
-function autoLead(pace:number,weight:number,jump:number,portrait:number){
-   return (.61*pace*weight+.213*jump)*(1-.32*portrait)
-}
-
-export class Chase implements Boom {
-  mode:CameraMode='auto'
-  heading=1.204
-  pitch=.249
-  radius=4.51
-  distance=4.51
-  private bearing=0
-  private slope=.22
-  private rest=0
-  private aim=new V()
-  private arm=new V()
-  private anchor=new V()
-  private lastNear=0
-  private body=new V()
-  private between=new V()
-  private focus=false
-  private pan=1
-  private zoom=0
-  private sweep=0
+export class Chase extends FollowCamera<Run>{
   private encounter=0
   private duel=new V()
   private reach=0
-  private clearance=0
-  private sidestep=0
-  private bias=0
-  private jump=0
-  private landing=0
   private cover=0
-  private defense=0
   private hazard=0
-  constructor(readonly lens:PerspectiveCamera,readonly run:Run){
+  constructor(lens:PerspectiveCamera,run:Run){
+     super(lens,run,{steering:'trail',pullPivot:false})
      this.reset()
   }
-  reset(opening=false){
-     const h=this.run.hero
-     this.heading=wrap(Math.PI-h.yaw)
-     this.bearing=this.heading
-     this.aim.copy(h.p).y+=.941
-     this.slope=this.pitch=.261
-     this.rest=this.run.t
-     this.focus=false
-     this.pan=opening&&!matchMedia('(prefers-reduced-motion:reduce)').matches?0:1
-     this.encounter=this.reach=this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=0
-     this.lastNear=this.clearance=this.sweep=0
-     this.distance=this.radius
-     this.render(1/60)
-  }
-  recover(){
-     // Respawn across a cliff or stream with no camera sweep through
-     // the terrain. Preserve the player's look and zoom preferences.
-     this.aim.copy(this.run.hero.p).y+=.94
-     this.distance=this.radius
-     this.lastNear=-1
-     this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=0
-     this.bearing=this.heading
-     this.slope=this.pitch
-  }
-  get angle(){return this.heading}
-  rotate(yaw:number,up:number){
-     if(Math.abs(yaw)+Math.abs(up)<1e-7)return
-     this.rest=this.run.t+1.278
-     this.heading+=yaw
-     this.pitch=clamp(this.pitch+up,-.561,1.217)
-     this.focus=false
-  }
-  dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
-  point(target:V){
+  protected override resetView(){this.encounter=this.reach=this.cover=0}
+  protected override get directed(){return this.run.jan.inside||!!this.run.trail.ride}
+  protected override get walkingPitch(){
      const {p}=this.run.hero
-     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
-     this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),.061,.684)
-     this.focus=true
-     this.rest=this.run.t+.86
+     return indoors(p.x,-p.z,p.y)?.17:.255
   }
-  steer(dt:number,forward:number,side:number){
-     // Gentle road assist only when pressing straight ahead. Let a glance
-     // off the road and a deliberate sideways movement keep their heading.
-     if(this.run.spill||this.mode==='manual'||this.run.t<this.rest||forward<.55||Math.abs(side)>.24||
-        this.run.hero.pace<1.||this.run.hero.guard||this.run.jan.inside||this.run.trail.ride)return
-     this.focus=false
-     const p=this.run.hero.p,n=-p.z,inside=indoors(p.x,n,p.y)
-     this.pitch=damp(this.pitch,inside?.17:.255,1.97*smooth(this.rest,this.rest+.59,this.run.t),dt)
+  protected override road(dt:number){
+     const p=this.run.hero.p,n=-p.z
      const target=this.ahead(p.x,n,p.y)
      if(!target||target.distanceToSquared(p)<.3)return
      const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
@@ -103,7 +35,6 @@ export class Chase implements Boom {
         this.heading+=clamp(d*4.36,-corner,corner)*dt
      }else if(Math.abs(d)<1.12)this.heading+=clamp(d*3.6,-1.5,1.5)*dt
   }
-  private target=new V()
   private ahead(x:number,n:number,y:number){
      const out=this.target
      const r=Math.hypot(x-hall.x,n-hall.n)
@@ -142,7 +73,7 @@ export class Chase implements Boom {
      if(at<0||at>road.length)return n< -7?lookAcross(road,at,out):undefined
      return road.at(at,0,out)
   }
-  render(dt:number){
+  protected override compose(dt:number){
     const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p,jan=run.jan
     const auto=this.mode==='auto'
     const aspect=clamp(lens.aspect,.41,2.6)
@@ -192,44 +123,21 @@ export class Chase implements Boom {
     // across a drop early is far gentler than reacting to its far wall.
     const d=clamp(h.pace/5.4)
     const following=assist*(1-encounter)*Number(!liftView&&!this.focus)
-    const airborne=following>0&&!h.grounded&&!h.stun
-    this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
     this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
-    let pitchAhead=0
-    if(following>0&&h.pace>1.3&&!vaulted){
-       const lead=clamp((2.13+d*1.147)/h.pace,.267,.63)
-       const y=run.floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
-       pitchAhead=following*clamp((p.y-y)*.101,-.13,.31)
-       if(airborne)pitchAhead=Math.max(pitchAhead,.065+.128*smooth(3.1,-3.1,h.v.y))
-    }
-    this.landing=damp(this.landing,pitchAhead,5.781,dt)
     this.hazard=damp(this.hazard,burning,3.4,dt)
     const hazards=this.hazard
     const downhill=mix(slope,Math.max(slope,hazards),assist)
-    const surface=downhill<=0&&this.landing<0?Math.min(this.landing,downhill):Math.max(this.landing,downhill)
+    const surface=this.terrain(dt,following,downhill,!vaulted)
     // A small enemy directly in front can disappear behind the scarf.
     // Look over one shoulder before the two silhouettes overlap. The
     // offset is optical only. It must never steer the player's strike.
-    let nearby=0
-    if(following>0&&run.journal.flags.has('shield')&&!run.jan.inside){
-       const a=Math.sin(this.bearing),b=Math.cos(this.bearing)
-       for(const foe of run.enemies){
-          if(foe.hit>.19||Math.abs(foe.p.y-p.y)>1.33)continue
-          const x=foe.p.x-p.x,z=foe.p.z-p.z
-          if(x*x+z*z>10.89)continue
-          const front=a*x-b*z
-          if(front<-.1)continue
-          nearby=Math.max(nearby,smooth(3.22,1.31,front)*smooth(1.48,.27,Math.abs(b*x+a*z)))
-       }
-    }
-    this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
-    const combat=mix(this.pitch+surface,Math.max(this.pitch+surface,vaulted?.5:.76),this.defense)
+    const combat=this.combat(dt,run.journal.flags.has('shield')&&!run.jan.inside?following:0,surface,vaulted?.5:.76)
     const pitchTarget=mix(combat,clamp(.498+.413*this.pitch-.051*reach,.391,1.033),encounter)
     this.slope=damp(this.slope,pitchTarget,this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing+.364*this.defense
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace):0,4,dt)
     const separation=Math.min(14.4,Math.hypot(p.x-jan.p.x,p.z-jan.p.z))
-    let si=Math.sin(yaw),co=Math.cos(yaw)
+    const si=Math.sin(yaw),co=Math.cos(yaw)
     // Fit an oncoming Jan even on narrow screens. Project the duel on
     // the horizontal camera axis rather than zooming for a depth change.
     const width=Math.abs((jan.p.x-p.x)*co+(jan.p.z-p.z)*si)
@@ -264,79 +172,10 @@ export class Chase implements Boom {
     aim.z=damp(aim.z,anchor.z,16.1,dt)
     aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31-.481*encounter,p.y+1.57+2.077*encounter)
     if(aim.distanceToSquared(p)>8.7+encounter*86)aim.copy(anchor)
-    // With a wall right in front of the hero the normal look-ahead can
-    // put the pivot on the far side. Start from the chest in that case.
-    const core=this.body.copy(p)
-    core.y+=.904
-    const leadVector=this.between.subVectors(aim,core)
-    const span=leadVector.length()
-    if(span>.115&&run.floor.rock){
-       leadVector.normalize()
-       const edge=run.floor.rock.hit(core,leadVector,span+.152)
-       if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
-    }
-    const probe=(pitch:number,offset=0)=>{
-       si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
-       arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
-       return run.floor.cameraDistance(aim,arm)
-    }
-    // Raise the boom over a low ledge before shortening it into the
-    // character. A cave roof and a tall wall still stop it immediately.
-    const raw=probe(this.slope)
-    let liftBy=0
-    let orbit=0,best=raw
-    if(raw<rad-.074&&this.slope<.948&&(auto||raw<1.14)){
-       for(const rise of [.138,.279,.47,.657]){
-          if(this.slope+rise>1.24||(!auto&&rise>.28))break
-          const reach=probe(this.slope+rise)
-          if(reach>best+.091){best=reach;liftBy=rise}
-          if(reach>rad-.061)break
-       }
-    }
-    // If raising the boom still leaves the lens against Vooo, lean
-    // round the obstruction. Keep one shoulder until the opening clears.
-    if(following>.1&&best<2.18&&rad>2.89){
-       const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
-       for(const angle of [.233,-.233,.479,-.479]){
-          const side=angle*sign
-          const available=probe(this.slope+liftBy,side)
-          if(available>best+.24+(side*this.sidestep<0?.36:0)){
-             best=available
-             orbit=side
-          }
-          if(best>rad-.085)break
-       }
-    }
-    this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
-    this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
-    if(raw<1.14&&liftBy>.01)this.clearance=liftBy
-    const pitch=Math.min(1.237,this.slope+this.clearance)
-    const cap=this.clearance<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
-    if(cap<rad-.041)this.lastNear=run.t
-    const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
-    this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
-    lens.position.copy(aim).addScaledVector(arm,this.distance/rad)
+    const pitch=this.place(dt,yaw,rad,following)
     let field=clamp(49+this.jump*1.86+encounter*(4.796+6.44*reach+5*portrait)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
-    if(run.spill?.water){
-       // Shoot the splash from above the bank. A look-at point alone
-       // can clear the dry ledge while the waterline is completely hidden.
-       const drop=run.spill
-       const depth=1.16
-       const roll=smooth(0,.741,drop.age)
-       const look=this.body.copy(drop.at)
-       look.y+=.393-.184*roll
-       const reach=3.79+.528*roll+.799*portrait
-       let clearance=0
-       for(let tilt=depth;tilt<=1.54;tilt+=.092){
-          arm.set(-si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(reach)
-          clearance=run.floor.cameraDistance(look,arm)
-          if(clearance>=reach-.112)break
-       }
-       lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
-       lens.lookAt(look)
-       field=48+12*portrait
-    }
+    if(run.spill?.water)field=this.aboveDrop(run.spill,portrait,1.16,true)
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.46+.184*h.pace))
        const a=smooth(0,1,this.pan)
@@ -353,7 +192,6 @@ export class Chase implements Boom {
        lens.rotation.set(mix(-landingView.pitch,-pitch,a),-arc+(entry-landingView.yaw)*(1-a),0,'YXZ')
        field=mix(landingView.fov+16*smooth(1.15,.495,lens.aspect),field,a)
     }
-    if(Math.abs(lens.fov-field)>.001){lens.fov=field;lens.updateProjectionMatrix()}
-    lens.updateMatrixWorld()
+    return field
   }
 }

@@ -1,0 +1,290 @@
+import {PerspectiveCamera} from 'three'
+import {V,clamp,damp,mix,smooth,wrap} from '../math'
+import {Behind,type Scene as Cast} from './behind'
+import type {CameraRoutes} from './routes'
+import {pose,type Scene} from './scenes'
+
+export type CameraMode='auto'|'manual'
+export interface CameraScene extends Cast{
+   hero:Cast['hero']&{stun?:number}
+   floor:{
+      land?(x:number,z:number,limit:number):number
+      cameraDistance(origin:V,arm:V):number
+      rock?:{hit(from:V,dir:V,max:number):{distance:number}|null|undefined}
+   }
+   spill?:{at:V;age:number}
+}
+export interface FollowSettings{
+   routes?:CameraRoutes
+   radius?:number
+   minPitch?:number
+   minFocusPitch?:number
+   recoveryPitch?:number
+   dropPitch?:number
+   fallLead?:number
+   /** A narrow, winding trail may guide a forward push without turning a side push. */
+   steering?:'follow'|'trail'
+   pullPivot?:boolean
+}
+export const aerialView={minPitch:-.72,minFocusPitch:-.32,recoveryPitch:.2,dropPitch:.2,fallLead:.15} as const
+const high=[.138,.279,.47,.657],low=[.138,.279,.47],both=[.138,-.138,.279,-.279,.47]
+const shoulders=[.233,-.233,.479,-.479],retract=[.5,1]
+type Clearance='outside'|'hall'|'glide'|'stairs'|'rope'|'free'
+export const autoLead=(pace:number,weight:number,jump:number,portrait:number)=>(.61*pace*weight+.213*jump)*(1-.32*portrait)
+
+// One camera per chapter. Island directors contribute local framing in
+// compose(), and can use the default chase unmodified on ordinary terrain.
+// Call reset after the local scene is ready, never from the base constructor.
+export class FollowCamera<R extends CameraScene>{
+   mode:CameraMode='auto'
+   readonly behind=new Behind()
+   heading=0
+   pitch=.249
+   radius:number
+   distance:number
+   protected aim=new V()
+   protected anchor=new V()
+   protected arm=new V()
+   protected body=new V()
+   protected between=new V()
+   protected target=new V()
+   protected bearing=0
+   protected slope=.22
+   protected rest=0
+   protected focus=false
+   protected leading=false
+   protected pan=1
+   protected zoom=0
+   protected sweep=0
+   protected sidestep=0
+   protected bias=0
+   protected jump=0
+   protected landing=0
+   protected defense=0
+   private clearance=0
+   private lastNear=0
+   private drawn=0
+   private pivot=new V()
+   private probeYaw=0
+   protected readonly turned=new PerspectiveCamera()
+
+   constructor(readonly lens:PerspectiveCamera,readonly run:R,protected readonly settings:FollowSettings={}){
+      this.radius=this.distance=settings.radius??4.51
+   }
+   protected resetView(_opening:boolean){}
+   protected recoverView(){}
+   reset(opening=false){
+      const h=this.run.hero
+      this.heading=wrap(Math.PI-h.yaw)
+      this.aim.copy(h.p).y+=.941
+      this.pitch=.261
+      this.rest=this.run.t
+      this.focus=this.leading=false
+      this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
+      this.bias=this.jump=this.landing=this.sidestep=this.defense=0
+      this.lastNear=this.clearance=this.sweep=this.drawn=0
+      this.distance=this.radius
+      this.resetView(opening)
+      this.bearing=this.heading;this.slope=this.pitch
+      this.behind.reset(this.heading)
+      this.render(1/60)
+   }
+   recover(){
+      this.aim.copy(this.run.hero.p).y+=.94
+      this.distance=this.radius
+      this.lastNear=-1
+      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=0
+      this.bearing=this.heading;this.behind.reset(this.heading)
+      this.pitch=Math.max(this.pitch,this.settings.recoveryPitch??-Infinity)
+      this.slope=this.pitch
+      this.recoverView()
+   }
+   get angle(){return this.heading}
+   get frame(){return this.heading+this.behind.offset}
+   get opening(){return 1-this.pan}
+   rotate(yaw:number,up:number){
+      if(Math.abs(yaw)+Math.abs(up)<1e-7)return
+      this.rest=this.run.t+1.278
+      this.heading+=yaw;this.behind.hand(yaw)
+      this.pitch=clamp(this.pitch+up,this.settings.minPitch??-.561,1.217)
+      this.focus=false
+   }
+   dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
+   point(target:V,aside=0){
+      const {p}=this.run.hero
+      this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)+aside-this.heading)
+      this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),this.settings.minFocusPitch??.061,.684)
+      this.focus=true
+      this.rest=this.run.t+.86
+   }
+   private room=(heading:number)=>{
+      const reach=Math.min(3.2,this.radius)
+      this.body.copy(this.run.hero.p).y+=.95
+      return this.run.floor.cameraDistance(this.body,this.arm.set(-Math.sin(heading)*.96*reach,.27*reach,Math.cos(heading)*.96*reach))
+   }
+   protected get directed(){return false}
+   protected get airControl(){return .4}
+   protected get walkingPitch():number|undefined{return .25}
+   steer(dt:number,forward:number,side:number){
+      const {run,behind}=this,h=run.hero,auto=this.mode==='auto',looking=auto&&run.t<this.rest
+      const free=auto&&!looking&&!run.spill&&!this.directed
+      const trail=this.settings.steering==='trail',straight=forward>=.55&&Math.abs(side)<=.24
+      const walks=trail?straight&&h.pace>=1&&!h.guard:h.pace>1&&Math.hypot(forward,side)>.55
+      if(free&&walks)this.focus=false
+      if(!trail)this.heading=behind.turn(dt,run,this.heading,{forward,side,looking,free:free&&!this.focus,air:this.airControl,room:this.room})
+      if(free&&walks&&!h.guard){
+         const pitch=this.walkingPitch
+         if(pitch!==undefined)this.pitch=damp(this.pitch,pitch,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
+         if(straight)this.road(dt);else this.leading=false
+      }else this.leading=false
+      behind.leave(this.heading)
+   }
+   protected road(dt:number){
+      const {p,pace}=this.run.hero,target=this.settings.routes?.ahead(p,this.heading,this.target)
+      if(!target||target.distanceToSquared(p)<.3){this.leading=false;return}
+      const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
+      this.leading=Math.abs(d)<(this.leading?1.38:.75)
+      const corner=1.48+.238*clamp(pace-3,0,4)
+      if(this.leading)this.heading+=clamp(d*4.2,-corner,corner)*dt
+   }
+   // Anticipate a landing without pitching down through a cave ceiling or
+   // tracking a surface far below a glider.
+   protected terrain(dt:number,following:number,slope:number,lookAhead=true,gliding=false){
+      const {hero:h,floor}=this.run,p=h.p
+      const airborne=following>0&&!h.grounded&&!h.stun&&!gliding
+      this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
+      let pitchAhead=0
+      if(following>0&&h.pace>1.3&&lookAhead&&!gliding&&floor.land){
+         const lead=clamp((2.13+clamp(h.pace/5.4)*1.147)/h.pace,.267,.63)
+         const y=floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
+         pitchAhead=following*clamp((p.y-y)*.101,-.13,this.settings.dropPitch??.31)
+         if(airborne)pitchAhead=Math.max(pitchAhead,.065+(this.settings.fallLead??.128)*smooth(3.1,-3.1,h.v.y))
+      }
+      this.landing=damp(this.landing,pitchAhead,5.781,dt)
+      return slope<=0&&this.landing<0?Math.min(this.landing,slope):Math.max(this.landing,slope)
+   }
+   // Keep the enemy and shield readable without moving the stick frame.
+   protected combat(dt:number,following:number,surface:number,minimum:number){
+      const {p}=this.run.hero
+      let nearby=0
+      if(following>0){
+         const a=Math.sin(this.bearing),b=Math.cos(this.bearing)
+         for(const foe of this.run.enemies){
+            if(foe.hit>.19||Math.abs(foe.p.y-p.y)>1.33)continue
+            const x=foe.p.x-p.x,z=foe.p.z-p.z
+            if(x*x+z*z>10.89)continue
+            const front=a*x-b*z
+            if(front<-.1)continue
+            nearby=Math.max(nearby,smooth(3.22,1.31,front)*smooth(1.48,.27,Math.abs(b*x+a*z)))
+         }
+      }
+      this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
+      return mix(this.pitch+surface,Math.max(this.pitch+surface,minimum),this.defense)
+   }
+   private drawPivot(k:number){
+      const p=this.run.hero.p
+      this.pivot.lerpVectors(this.aim,this.body.copy(p).setY(p.y+.904),this.drawn=k)
+   }
+   private probe(yaw:number,pitch:number,radius:number,free:boolean){
+      this.probeYaw=yaw
+      this.arm.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(radius)
+      return free?radius:this.run.floor.cameraDistance(this.pivot,this.arm)
+   }
+   // Keep the pivot on the near side of a wall. Raise the boom over low
+   // obstacles, lean around tall ones, shorten immediately and ease back out.
+   protected place(dt:number,yaw:number,rad:number,following:number,space:Clearance='outside'){
+      const {run,aim}=this,auto=this.mode==='auto',free=space==='free'
+      const core=this.body.copy(run.hero.p)
+      core.y+=.904
+      const leadVector=this.between.subVectors(aim,core),span=leadVector.length()
+      if(span>.115&&run.floor.rock&&!free&&space!=='rope'){
+         const edge=run.floor.rock.hit(core,leadVector.normalize(),span+.152)
+         if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
+      }
+      this.drawPivot(damp(this.drawn,0,4,dt))
+      let raw=this.probe(yaw,this.slope,rad,free)
+      if(raw<.6&&!free&&this.settings.pullPivot!==false)for(const k of retract){
+         const was=this.drawn
+         if(k<=was)continue
+         this.drawPivot(k)
+         const reach=this.probe(yaw,this.slope,rad,false)
+         if(reach>raw+.3)raw=reach;else this.drawPivot(was)
+         if(raw>2)break
+      }
+      let liftBy=0,orbit=0,best=raw
+      const hall=space==='hall',glide=space==='glide',enough=hall?Math.min(2.75,rad-.061):rad-.061
+      if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
+         let score=raw
+         for(const more of hall?low:glide||space==='stairs'?both:high){
+            if(this.slope+more>1.24||(!auto&&more>.28))break
+            const reach=this.probe(yaw,this.slope+more,rad,false)
+            const worth=hall?Math.min(reach,enough)-1.5*more:glide?Math.min(reach,enough)-.9*Math.abs(more):reach
+            if(worth>score+.091){score=worth;best=reach;liftBy=more}
+            if(reach>enough)break
+         }
+      }
+      if(following>.1&&best<2.18&&rad>2.89){
+         const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
+         for(const angle of shoulders){
+            const side=angle*sign,available=this.probe(yaw+side,this.slope+liftBy,rad,false)
+            if(available>best+.24+(side*this.sidestep<0?.36:0)){best=available;orbit=side}
+            if(best>rad-.085)break
+         }
+      }
+      this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
+      this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
+      if(raw<1.14&&Math.abs(liftBy)>.01)this.clearance=liftBy
+      const pitch=Math.min(1.237,this.slope+this.clearance)
+      const cap=Math.abs(this.clearance)<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:this.probe(yaw+this.sidestep,pitch,rad,free)
+      if(cap<rad-.041)this.lastNear=run.t
+      const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
+      this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
+      this.lens.position.copy(this.pivot).addScaledVector(this.arm,this.distance/rad)
+      return pitch
+   }
+   protected aboveDrop(drop:{at:V;age:number},portrait:number,depth=1.02,water=false){
+      const roll=smooth(0,.741,drop.age),look=this.body.copy(drop.at)
+      look.y+=water?.393-.184*roll:.5
+      const reach=water?3.79+.528*roll+.799*portrait:4.6+.9*smooth(0,.8,drop.age)+.8*portrait
+      let clearance=0
+      for(let tilt=depth;tilt<=1.54;tilt+=.092){
+         this.arm.set(-Math.sin(this.probeYaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(this.probeYaw)*Math.cos(tilt)).multiplyScalar(reach)
+         clearance=this.run.floor.cameraDistance(look,this.arm)
+         if(clearance>=reach-.112)break
+      }
+      this.lens.position.copy(look).addScaledVector(this.arm,Math.min(1,clearance/reach))
+      this.lens.lookAt(look)
+      return (water?48:50)+12*portrait
+   }
+   protected cutaway(scene:Scene,aspect:number,field:number){
+      const {lens,turned}=this,view=pose(scene,this.body,this.between)
+      const w=scene.glide?smooth(0,1.5,scene.age)*smooth(0,1.2,scene.span-scene.age):1
+      lens.position.lerp(this.body,w);turned.position.copy(lens.position);turned.lookAt(this.between)
+      lens.quaternion.slerp(turned.quaternion,w)
+      return mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)
+   }
+   // A level without authored shots already gets a playable follow view.
+   protected compose(dt:number){
+      const {lens,run}=this,h=run.hero
+      const following=this.mode==='auto'&&!this.focus?smooth(this.rest,this.rest+.38,run.t):0
+      this.bearing+=wrap(this.heading-this.bearing)*(1-Math.exp(-dt*(this.focus?9.3:21.6)))
+      const slope=this.terrain(dt,following,0)
+      this.slope=damp(this.slope,this.combat(dt,following,slope,.62),this.rest>run.t?16:6.1,dt)
+      this.zoom=damp(this.zoom,following*smooth(3.54,6.41,h.pace),4,dt)
+      const aspect=clamp(lens.aspect,.41,2.6),portrait=smooth(1.15,.495,aspect)
+      const yaw=this.bearing+.364*this.defense,lead=.157+autoLead(clamp(h.pace/5.4),following,this.jump,portrait)+.343*this.defense
+      this.anchor.copy(h.p);this.anchor.x+=Math.sin(yaw)*lead;this.anchor.z-=Math.cos(yaw)*lead
+      this.anchor.y+=.89+clamp(h.v.y*.036,-.35,.36)
+      if(this.aim.distanceToSquared(h.p)>8.7)this.aim.copy(this.anchor)
+      else this.aim.lerp(this.anchor,1-Math.exp(-dt*16.1))
+      const pitch=this.place(dt,yaw,this.radius+this.zoom*.38+.639*this.jump,following)
+      lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
+      if(run.spill)return this.aboveDrop(run.spill,portrait)
+      return clamp(49+this.jump*1.86+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+   }
+   render(dt:number){
+      const field=this.compose(dt)
+      if(Math.abs(this.lens.fov-field)>.001){this.lens.fov=field;this.lens.updateProjectionMatrix()}
+      this.lens.updateMatrixWorld()
+   }
+}

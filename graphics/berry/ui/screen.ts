@@ -17,7 +17,7 @@ import {things} from '../../shell/bag'
 import type {V} from '../../src/math'
 import './screen.css'
 
-import type {CameraMode} from '../actors/chase'
+import type {CameraMode} from '../../src/camera/follow'
 export {button,el}
 export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'|'stall'
 export function put(name:string,str:string){

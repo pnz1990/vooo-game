@@ -47,3 +47,27 @@ LEVELS accepts a comma-separated subset. Each test runs one second of movement a
 It checks position, velocity, camera position, clock and visual settings exactly, then compares
 the rendered frames. Only Berry allows a small pixel tolerance because its lake varies on
 repeat runs. Compare visually and exercise special camera routes separately.
+
+## Camera direction
+
+`src/camera/follow.ts` works directly with a PerspectiveCamera, a hero, enemies, elapsed
+simulation time and a floor. Call reset() once the scene is ready. Before reading the
+stick, steer(dt, forward, side) and read frame. After simulation, render(dt) updates the
+actual view. angle is the view heading. frame can differ during a deliberate turn. Manual
+mode retains orbit and zoom. recover() follows a respawn without sweeping across the map.
+
+Use CameraRoutes from `src/camera/routes.ts` with one or more Course objects. The open
+callback can hide locked paths. The routes use east, north and height. A world vector
+uses east, height and negative north. The default controller handles stick turns, focus,
+slope and landing anticipation, close foes, portrait screens, obstruction and recovery.
+For local events override compose() and return the desired field of view. The place()
+helper handles the shoulder pivot, low ceilings, lateral searches and collision. Cherry
+uses different probe angles in the hollows, on the stair and while gliding. Volcano uses
+trail steering for the narrow climb. Banana can lock the view to the gear board and
+Berry directs the camera through the waterfall. Authored keyframes use cutaway().
+
+Replay the same turns, jumps, zoom, manual orbit and recovery at eight checkpoints
+before and after editing using `W=640 OUT=test-results/reference node tools/chapter-trace.mjs`
+and `W=640 BASE=test-results/reference OUT=test-results/candidate node tools/chapter-trace.mjs`.
+For a quick camera-only comparison set TRACE_ONLY=1. Each frame checks position, rotation,
+field of view, direction of travel and time. PNGs are for visual review.

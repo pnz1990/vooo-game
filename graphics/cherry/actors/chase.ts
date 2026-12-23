@@ -1,11 +1,9 @@
-import {PerspectiveCamera} from 'three'
+import {CameraRoutes} from '../../src/camera/routes'
+import {FollowCamera,autoLead,aerialView} from '../../src/camera/follow'
+import type {PerspectiveCamera} from 'three'
 import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
-import type {CameraMode} from '../../berry/actors/chase'
-import type {Boom} from '../../berry/game/company'
-import {Behind} from '../../berry/actors/behind'
 import {Course} from '../../berry/stage/course'
 import {leafRoad} from '../game/places'
-import {pose} from '../game/depths'
 import {along,frame} from '../game/winds'
 import type {Run} from '../game/run'
 import {aloftFor} from '../game/terraces'
@@ -56,163 +54,46 @@ const terraceWays=[over(steps,[55.4,47.6],[57.4,50.4],[59.6,53.4],ashore(shores.
 const roads:Course[]=[...Object.values(paths),...[...deckOf.values()].map(d=>d.road),...hollows,limbOf.get('fern')!.road,...trunk,...crownWays,...terraceWays]
 const called=new Map([...deckOf.values()].filter(d=>d.needs).map(d=>[d.road,d.needs!]))
 called.set(limbOf.get('fern')!.road,'fern');called.set(ferry,'dinnerBell');called.set(grand,'grandStair');called.set(carpet,'songGate')
-interface End{at:V;into:Course;from:number;way:number}
-const ends=roads.flatMap(road=>[[0,1],[road.length,-1]].map(([from,way]):End=>({at:road.at(from),into:road,from,way})))
-const turned=new PerspectiveCamera()
 // The Watcher's Door, and which way one goes in.
 const doorway=inKnot(gateAt,0,knot.floor),inward=inKnot(gateAt+1,0,knot.floor).sub(doorway).normalize()
 // What there is to see from the back of the crane, and from where to where.
 const sights:[from:number,till:number,x:number,n:number,most:number][]=[[.44,.68,0,0,.5],[.76,.95,court.x,court.n,.45]]
 const f0=frame(),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 
-export class Chase implements Boom {
-  mode:CameraMode='auto'
-  heading=1.204
-  pitch=.249
-  radius=4.51
-  distance=4.51
-  private bearing=0
-  private slope=.22
-  private rest=0
-  private aim=new V()
-  private arm=new V()
-  private anchor=new V()
-  private lastNear=0
-  private body=new V()
-  private between=new V()
-  private pivot=new V()
-  private drawn=0
-  private focus=false
-  private pan=1
-  private zoom=0
-  private sweep=0
-  private flight=0
-  private clearance=0
-  private sidestep=0
-  private bias=0
-  private jump=0
-  private landing=0
+export class Chase extends FollowCamera<Run>{
+  private encounter=0
+  private duel=new V()
+  private reach=0
   private cover=0
-  private defense=0
+  private led=false
+  private flight=0
   private upward=0
   private roll=0
-  // How much there is of the view along a wall, inside the tree or out on it.
-  tower=0
   private over=0
-  // The view is somebody else's: a ride, a dance, something to look at.
-  private led=false
-  private leading=false
-  readonly behind=new Behind()
   private porch=0
   private gaze=0
   private sight=0
-  // Up or down the winding stair, and how much of a gale he rides.
   private wind=1
   private spiral=false
   private gale=0
-  // The duel with the king: how much of it is in the picture, and how far
-  // it has drawn back for one of his leaps.
-  private encounter=0
-  private reach=0
-  private duel=new V()
-  constructor(readonly lens:PerspectiveCamera,readonly run:Run){this.reset()}
-  reset(opening=false){
-     const h=this.run.hero
-     this.heading=wrap(Math.PI-h.yaw)
-     this.bearing=this.heading
-     this.aim.copy(h.p).y+=.941
-     this.slope=this.pitch=.261
-     this.rest=this.run.t
-     this.focus=false
-     this.pan=opening&&!still()?0:1
-     this.bias=this.jump=this.landing=this.sidestep=this.cover=this.defense=this.upward=this.roll=this.flight=this.tower=this.over=this.porch=this.gaze=this.gale=this.encounter=this.reach=0;this.spiral=false
-     this.lastNear=this.clearance=this.sweep=0;this.led=this.leading=false;this.behind.reset(this.heading)
-     this.distance=this.radius
-     this.render(1/60)
+  tower=0
+  constructor(lens:PerspectiveCamera,run:Run){
+     const routes=new CameraRoutes(roads,{open:c=>!called.has(c)||run.floor.done(called.get(c)!)})
+     super(lens,run,{...aerialView,routes})
+     this.reset()
   }
-  recover(){
-     this.aim.copy(this.run.hero.p).y+=.94
-     this.distance=this.radius
-     this.lastNear=-1
-     this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.flight=this.upward=this.roll=0
-     this.bearing=this.heading;this.behind.reset(this.heading)
-     this.pitch=Math.max(this.pitch,.2)
-     this.slope=this.pitch
+  protected override resetView(){
+     this.cover=this.upward=this.roll=this.flight=this.tower=this.over=this.porch=this.gaze=this.gale=this.encounter=this.reach=0
+     this.spiral=this.led=false
   }
-  get angle(){return this.heading}
-  get frame(){return this.heading+this.behind.offset}
-  // How much of the first travelling shot is still to come.
-  get opening(){return 1-this.pan}
-  rotate(yaw:number,up:number){
-     if(Math.abs(yaw)+Math.abs(up)<1e-7)return
-     this.rest=this.run.t+1.278
-     this.heading+=yaw;this.behind.hand(yaw)
-     this.pitch=clamp(this.pitch+up,-.72,1.217)
-     this.focus=false
-  }
-  dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
-  point(target:V,aside=0){
+  protected override recoverView(){this.flight=this.upward=this.roll=0}
+  protected override get directed(){return this.led||this.run.trail.busy||this.run.jan.inside}
+  protected override get airControl(){return this.run.trail.canopy.up?.8:.4}
+  protected override get walkingPitch(){
      const {p}=this.run.hero
-     this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)+aside-this.heading)
-     this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),-.32,.684)
-     this.focus=true
-     this.rest=this.run.t+.86
+     return inside(p.x,-p.z,p.y)?.17:.255
   }
-  // How far off it could stand, looking that way.
-  private room=(heading:number)=>{
-     const {run,arm,body}=this,reach=Math.min(3.2,this.radius)
-     body.copy(run.hero.p).y+=.95
-     return run.floor.cameraDistance(body,arm.set(-Math.sin(heading)*.96*reach,.27*reach,Math.cos(heading)*.96*reach))
-  }
-  steer(dt:number,forward:number,side:number){
-     const {run,behind}=this,h=run.hero,auto=this.mode==='auto',looking=auto&&run.t<this.rest
-     const free=auto&&!looking&&!this.led&&!run.spill&&!run.trail.busy&&!run.jan.inside,walks=h.pace>1&&Math.hypot(forward,side)>.55
-     // Whatever it was shown, it lets go of when he walks on.
-     if(free&&walks)this.focus=false
-     this.heading=behind.turn(dt,run,this.heading,{forward,side,looking,free:free&&!this.focus,air:run.trail.canopy.up?.8:.4,room:this.room})
-     if(free&&walks&&!h.guard){
-        this.pitch=damp(this.pitch,inside(h.p.x,-h.p.z,h.p.y)?.17:.255,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
-        // Only whoever runs straight ahead is led along a road.
-        if(forward>=.55&&Math.abs(side)<=.24)this.road(dt);else this.leading=false
-     }else this.leading=false
-     behind.leave(this.heading)
-  }
-  private road(dt:number){
-     const {p,pace}=this.run.hero,target=this.ahead(p.x,-p.z,p.y)
-     if(!target||target.distanceToSquared(p)<.3){this.leading=false;return}
-     const d=wrap(Math.atan2(target.x-p.x,p.z-target.z)-this.heading)
-     // Walking back down a path is as good as walking up it, but whoever
-     // turns away from one means it.
-     this.leading=Math.abs(d)<(this.leading?1.38:.75)
-     const corner=1.48+.238*clamp(pace-3,0,4)
-     if(this.leading)this.heading+=clamp(d*4.2,-corner,corner)*dt
-  }
-  private target=new V()
-  // A little further along the path underfoot, and over its end onto the
-  // next one, which is usually a bridge.
-  private ahead(x:number,n:number,y:number){
-     const out=this.target,open=(c:Course)=>!called.has(c)||this.run.floor.done(called.get(c)!)
-     let near=3.3,road:Course|undefined
-     for(const c of roads){const s=c.near(x,n);if(s.distance<near&&Math.abs(s.y-y)<2.6&&open(c)){near=s.distance;road=c}}
-     if(!road)return
-     const s=road.near(x,n),a=road.at(Math.max(0,s.station-.3)),b=road.at(Math.min(road.length,s.station+.3))
-     const way=Math.sin(this.heading)*(b.x-a.x)-Math.cos(this.heading)*(b.z-a.z)<0?-1:1
-     const at=s.station+way*3.1
-     if(at>=0&&at<=road.length)return road.at(at,0,out)
-     const end=road.at(at<0?0:road.length),left=at<0?-at:at-road.length
-     let best=4.4,next:End|undefined
-     for(const e of ends){
-        const d=e.at.distanceTo(end)
-        if(e.into===road||d>=best||!open(e.into))continue
-        // Not one that would mean a turn on the spot.
-        e.into.at(e.from+e.way*2.6,0,out)
-        if(Math.sin(this.heading)*(out.x-x)-Math.cos(this.heading)*(out.z+n)<.4)continue
-        best=d;next=e
-     }
-     if(!next)return
-     return next.into.at(clamp(next.from+next.way*Math.max(.6,left-best*.5),0,next.into.length),0,out)
-  }
-  render(dt:number){
+  protected override compose(dt:number){
     const {lens,run,aim,arm,anchor}=this,h=run.hero,p=h.p,{trail}=run
     const auto=this.mode==='auto'
     const aspect=clamp(lens.aspect,.41,2.6),portrait=smooth(1.15,.495,aspect)
@@ -414,35 +295,9 @@ export class Chase implements Boom {
     const slope=auto&&h.grounded&&!vaulted&&post!=='stair'?clamp((behind-p.y)*.103,-.075,.22):0
     const d=clamp(h.pace/5.4)
     const following=assist*(1-encounter)*Number(!ride&&!wing&&!this.focus)
-    const airborne=following>0&&!h.grounded&&!h.stun&&!sail
-    this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
     this.cover=damp(this.cover,vaulted?following:0,4.61,dt)
-    // Look ahead to where the next step or leap comes down, and over the
-    // edge of an isle before he does.
-    let pitchAhead=0
-    if(following>0&&h.pace>1.3&&!vaulted&&!sail&&post!=='stair'){
-       const lead=clamp((2.13+d*1.147)/h.pace,.267,.63)
-       const y=run.floor.land(p.x+h.v.x*lead,p.z+h.v.z*lead,p.y+3.86)
-       pitchAhead=following*clamp((p.y-y)*.101,-.13,.2)
-       if(airborne)pitchAhead=Math.max(pitchAhead,.065+.15*smooth(3.1,-3.1,h.v.y))
-    }
-    this.landing=damp(this.landing,pitchAhead,5.781,dt)
-    const downhill=slope
-    const surface=downhill<=0&&this.landing<0?Math.min(this.landing,downhill):Math.max(this.landing,downhill)
-    let nearby=0
-    if(following>0){
-       const a=Math.sin(this.bearing),b=Math.cos(this.bearing)
-       for(const foe of run.enemies){
-          if(foe.hit>.19||Math.abs(foe.p.y-p.y)>1.33)continue
-          const x=foe.p.x-p.x,z=foe.p.z-p.z
-          if(x*x+z*z>10.89)continue
-          const front=a*x-b*z
-          if(front<-.1)continue
-          nearby=Math.max(nearby,smooth(3.22,1.31,front)*smooth(1.48,.27,Math.abs(b*x+a*z)))
-       }
-    }
-    this.defense=damp(this.defense,nearby*following,nearby>this.defense?10.81:4.36,dt)
-    const combat=mix(this.pitch+surface,Math.max(this.pitch+surface,vaulted?.5:.72),this.defense)
+    const surface=this.terrain(dt,following,slope,!vaulted&&post!=='stair',sail)
+    const combat=this.combat(dt,following,surface,vaulted?.5:.72)
     const pitchTarget=mix(mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward),clamp(.325+.413*this.pitch-.02*this.reach,.30,1.033),encounter)
     // On the floor of the trunk it does not sink into the moss either. It
     // tilts instead.
@@ -452,7 +307,7 @@ export class Chase implements Boom {
     this.slope=damp(this.slope,Math.max(low,mix(pitchTarget,Math.max(pitchTarget,this.sight),this.porch)),this.rest>run.t?16:6.1,dt)
     const yaw=this.bearing+.364*this.defense+this.over
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace)*Number(!ride):0,4,dt)
-    let si=Math.sin(yaw),co=Math.cos(yaw)
+    const si=Math.sin(yaw),co=Math.cos(yaw)
     // Not through the paper overhead: that is the ceiling of this room.
     const width=Math.abs((jan.p.x-p.x)*co+(jan.p.z-p.z)*si),duel=1.15+.36*separation+1.5*this.reach+portrait*Math.max(0,width*1.07-1.3)
     const rad=mix(this.radius+this.zoom*.38+this.sweep+.639*this.jump-.6*this.cover+.5*this.upward,Math.min(this.radius+duel,7.6/Math.sin(Math.max(.35,this.slope))),encounter)
@@ -460,7 +315,7 @@ export class Chase implements Boom {
     this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following*(1-.66*this.cover),6.98,dt)
     const lift=clamp(h.v.y*.036,-.35,.36)*(1-this.flight)
     // Pace is tiny in the stream, because the feet are at rest there.
-    const lead=(.157+(.61*d*following+.213*this.jump)*(1-.32*portrait)+.343*this.defense)*(1-this.flight)+(wing?2.4:.9)*this.flight
+    const lead=(.157+autoLead(d,following,this.jump,portrait)+.343*this.defense)*(1-this.flight)+(wing?2.4:.9)*this.flight
     anchor.copy(p)
     anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
     anchor.y+=.89+lift-.079*this.cover+.42*this.flight
@@ -475,105 +330,19 @@ export class Chase implements Boom {
     aim.z=damp(aim.z,anchor.z,carried,dt)
     if(!stream&&!wing)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31-.5*encounter,p.y+1.57+2.1*encounter)
     if(aim.distanceToSquared(p)>8.7+encounter*86)aim.copy(anchor)
-    // With a wall right in front of the hero the look-ahead could put the
-    // pivot on the far side. Start from the chest in that case.
-    const core=this.body.copy(p)
-    core.y+=.904
-    const leadVector=this.between.subVectors(aim,core)
-    const span=leadVector.length()
-    if(span>.115&&run.floor.rock&&!stream&&!wing){
-       leadVector.normalize()
-       const edge=run.floor.rock.hit(core,leadVector,span+.152)
-       if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
-    }
-    // Close to a wall that point may touch the wall itself, and there would be
-    // no way for the lens to go. It looks past his own shoulder there.
-    const pivot=this.pivot,draw=(k:number)=>pivot.lerpVectors(aim,this.body.copy(p).setY(p.y+.904),this.drawn=k)
-    draw(damp(this.drawn,0,4,dt))
-    const probe=(pitch:number,offset=0)=>{
-       si=Math.sin(yaw+offset);co=Math.cos(yaw+offset)
-       arm.set(-si*Math.cos(pitch),Math.sin(pitch),co*Math.cos(pitch)).multiplyScalar(rad)
-       return stream||wing?rad:run.floor.cameraDistance(pivot,arm)
-    }
-    // Raise the boom over a low ledge before shortening it into Vooo.
-    let raw=probe(this.slope)
-    if(raw<.6&&!stream&&!wing)for(const k of [.5,1]){
-       const was=this.drawn
-       if(k<=was)continue
-       draw(k);const reach=probe(this.slope)
-       if(reach>raw+.3)raw=reach;else draw(was)
-       if(raw>2)break
-    }
-    let liftBy=0
-    let orbit=0,best=raw
-    // Down in the hall there is a wall behind him more often than not. There
-    // the lens may come closer before it climbs, or one only sees the floor.
-    const hall=shaft||post==='knot'||n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24,enough=hall?Math.min(2.75,rad-.061):rad-.061
-    if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
-       let score=raw
-       for(const more of hall?[.138,.279,.47]:sail||post==='stair'?[.138,-.138,.279,-.279,.47]:[.138,.279,.47,.657]){
-          if(this.slope+more>1.24||(!auto&&more>.28))break
-          const reach=probe(this.slope+more)
-          const worth=hall?Math.min(reach,enough)-1.5*more:sail?Math.min(reach,enough)-.9*Math.abs(more):reach
-          if(worth>score+.091){score=worth;best=reach;liftBy=more}
-          if(reach>enough)break
-       }
-    }
-    if(following>.1&&best<2.18&&rad>2.89){
-       const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
-       for(const angle of [.233,-.233,.479,-.479]){
-          const side=angle*sign
-          const available=probe(this.slope+liftBy,side)
-          if(available>best+.24+(side*this.sidestep<0?.36:0)){
-             best=available
-             orbit=side
-          }
-          if(best>rad-.085)break
-       }
-    }
-    this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
-    this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
-    if(raw<1.14&&Math.abs(liftBy)>.01)this.clearance=liftBy
-    const pitch=Math.min(1.237,this.slope+this.clearance)
-    const cap=Math.abs(this.clearance)<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:probe(pitch,this.sidestep)
-    if(cap<rad-.041)this.lastNear=run.t
-    const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
-    this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
-    lens.position.copy(pivot).addScaledVector(arm,this.distance/rad)
+    const hall=shaft||post==='knot'||n>-19.6&&Math.hypot(p.x,n)<23&&p.y<41&&p.y>24
+    const space=stream||wing?'free':hall?'hall':sail?'glide':post==='stair'?'stairs':'outside'
+    const pitch=this.place(dt,yaw,rad,following,space)
     const speed=stream?Math.sin(Math.PI*clamp(stream.f))**.6:wing?.75+.25*smooth(-.1,.5,wing.pitch):0
     let field=clamp(49+this.jump*1.86+encounter*(4.8+6.4*this.reach+5*portrait)+9*this.flight*speed+8*this.gale+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     // Where the ground keeps the lens from sinking far enough, it tilts.
     this.gaze=damp(this.gaze,Math.max(this.upward,Number(auto&&this.focus))*clamp(pitch-pitchTarget,0,.36),7,dt)
     field=Math.min(81,field+8*smooth(.05,.34,this.gaze))
     lens.rotation.set(this.gaze-pitch,-yaw-this.sidestep,this.roll,'YXZ')
-    if(run.spill){
-       // From above: Vooo sinks into a cloud, and the cloud sea lies below.
-       const drop=run.spill,depth=1.02
-       const look=this.body.copy(drop.at)
-       look.y+=.5
-       const reach=4.6+.9*smooth(0,.8,drop.age)+.8*portrait
-       let clearance=0
-       for(let tilt=depth;tilt<=1.54;tilt+=.092){
-          arm.set(-si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(reach)
-          clearance=run.floor.cameraDistance(look,arm)
-          if(clearance>=reach-.112)break
-       }
-       lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
-       lens.lookAt(look)
-       field=50+12*portrait
-    }
+    if(run.spill)field=this.aboveDrop(run.spill,portrait)
     this.led=!!(ride||wing||surf||flue||borne||trail.sailing||fight||jan.phase==='dance'||trail.scene)||worm.carrying>.3&&Math.abs(worm.v)>.4||
        sail&&(canopy.blown>.25||!!canopy.pillar)||post==='stair'||!own&&(post==='nest'&&h.pace<2||waltz==='stones')
-    const {scene}=trail
-    if(scene){
-       // A look round. The lens leaves his shoulder and comes back to it, or
-       // cuts away and back when something has to be seen at once.
-       const eye=this.body,look=this.between,q=lens.quaternion.clone(),view=pose(scene,eye,look)
-       const w=scene.glide?smooth(0,1.5,scene.age)*smooth(0,1.2,scene.span-scene.age):1
-       lens.position.lerp(eye,w);turned.position.copy(lens.position);turned.lookAt(look);lens.quaternion.slerpQuaternions(q,turned.quaternion,w)
-       // Upright screens see less to either side.
-       field=mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)
-    }
+    if(trail.scene)field=this.cutaway(trail.scene,aspect,field)
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.4+.184*h.pace))
        const a=smooth(0,1,this.pan)
@@ -590,7 +359,6 @@ export class Chase implements Boom {
        lens.rotation.set(mix(-view.pitch,-pitch,a),-arc+(entry-view.yaw)*(1-a),0,'YXZ')
        field=mix(view.fov,field,a)
     }
-    if(Math.abs(lens.fov-field)>.001){lens.fov=field;lens.updateProjectionMatrix()}
-    lens.updateMatrixWorld()
+    return field
   }
 }

@@ -1,4 +1,4 @@
-import type {CameraMode} from '../berry/actors/chase'
+import type {CameraMode} from '../src/camera/follow'
 
 // Sound, picture and camera are chosen once, for the whole journey.
 export interface Settings{quality:number;mute:boolean;camera:CameraMode}
