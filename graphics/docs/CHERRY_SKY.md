@@ -293,9 +293,11 @@ Pip smells a Star Seed within 14.5 m without any of this. `checks/gifts.spec.ts`
 
 ## What gems are for
 
-Moss is a snail with a shop for a shell (`cherry/game/stall.ts`, `cherry/render/moss.ts`, page in `cherry/ui/counter.ts`).
-The same snail stands in five places, one in every part of the sky up to the bell house. A pie fills every heart (12),
+Moss is a snail with a shop for a shell (`berry/game/stall.ts`, `berry/render/moss.ts`, page in `berry/ui/counter.ts`).
+Since December 23 the same snail stands on every island and brings something new to each: pie, chart and the fern scarf
+from Berry Island on, the leaf whistle and the ember scarf from the volcano on, and here the second sip, the rose and
+the plum scarf. Up here it is met in five places, one in every part of the sky up to the bell house. A pie fills every heart (12),
 the treasure chart writes closed chests and Star Seeds on the map (50), the leaf whistle flies from the map to any lit
-lantern (80), a second sip lets the Dew Flask catch him twice (90), and three dyes change the scarf (25 each). All of it
+lantern (80), a second sip lets the Dew Flask catch him twice (90), and four dyes change the scarf (25 each). All of it
 together costs less than the 374 gems that lie about. What was bought is a flag in the journal; the purse is the gems
 found minus the price of the flags, so nothing can be lost or spent twice. The last page still counts the gems found.

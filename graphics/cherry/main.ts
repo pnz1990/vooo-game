@@ -40,22 +40,6 @@ play(({qa,replay,persist,audio,muted,canvas})=>{
       loudness:({kind},far)=>loud.has(kind)?Math.max(.55,far):far,
       // A silver note is a bell of its own. It takes its pitch from the tune.
       sung:({kind,tone})=>kind==='silverNote'&&tone!==undefined,
-      opened:(key,switchTo,audio,save)=>{
-         const on=document.getElementById('hud')!.dataset.view
-         if(on==='stall'&&key.startsWith('buy:')){
-            const deal=run.stall.take(key.slice(4)),good=deal==='bought'||deal==='worn'
-            audio.unlock();audio.play(good?deal==='bought'?'itemGet':'uiSelect':'pebbleTink')
-            if(good){game.garden.boons.dress();save()}
-            switchTo('stall');document.querySelector<HTMLButtonElement>(`#screen [data-op="${key}"]`)?.focus({preventScroll:true})
-            return true
-         }
-         return false
-      },
-      turned:(switchTo,audio)=>{
-         if(!run.trading)return false
-         run.trading=false;run.stall.hello();audio.play('uiSelect');switchTo('stall')
-         return true
-      },
       // The gate has heard all it wants to hear. Nobody should miss the answer.
       answered:()=>run.trail.scene?.id==='unroll',
       watching:()=>!!run.trail.scene||run.showEnd,

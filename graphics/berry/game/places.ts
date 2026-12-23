@@ -15,7 +15,7 @@ export const available = 7
 export const start=home.clone()
 export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
-export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'|'home'
+export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'|'home'|'stall'
 export interface Item {
   id:string
   kind:Good
@@ -68,11 +68,21 @@ export class Directory {
     this.waterfall()
     this.highlands()
     this.royal()
+    this.market()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
     this.places.push(mark);this.named.set(id,mark)
     return mark
+  }
+  // One snail, four places, beside the road and never on it. Always the one
+  // Vooo happens to come by.
+  market(){
+    for(const [area,x,n,to] of [[0,20.7,42.2,[22.5,40.7]],[2,39.4,72.15,[40.3,70.2]],[4,41.15,124.3,[42.3,125.9]],[5,-7.05,132.6,[-8.8,132.5]]] as [number,number,number,Point][]){
+       this.area=area
+       const o=this.put('moss'+area,'stall',place(x,n),'Moss, who trades')
+       o.angle=Math.atan2(to[0]-x,n-to[1])
+    }
   }
   get(id:string){return this.named.get(id)!}
   item(id:string,kind:Good,at:V,offset=.43){

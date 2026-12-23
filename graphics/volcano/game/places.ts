@@ -6,7 +6,7 @@ import {landing,orchardBridge,orchardSwing,foundryLane} from '../stage/gardens'
 import {crack,crucible,floorOfCrater,hall,lake,onHall,raise,shoulder,storeys,rimRoad} from '../stage/mountain'
 
 export type {Item,Good}
-export type PlaceKind='lantern'|'sign'|'chest'|'switch'|'vent'|'gate'|'tablet'|'home'|'bell'
+export type PlaceKind='lantern'|'sign'|'chest'|'switch'|'vent'|'gate'|'tablet'|'home'|'bell'|'stall'
 export interface Place {
    id:string
    kind:PlaceKind
@@ -68,6 +68,7 @@ export class Directory{
       this.shoulder()
       this.mine()
       this.crater()
+      this.market()
    }
    // Props are built looking south, towards +z. Give the point their visitor
    // comes from, never a bare angle: every latch and lamp was once on the
@@ -77,6 +78,14 @@ export class Directory{
       if(faces)mark.angle=Math.atan2(faces[0]-at.x,-faces[1]-at.z)
       this.places.push(mark);this.named.set(id,mark)
       return mark
+   }
+   // One snail, four places, beside the road and never on it. Always the one
+   // Vooo happens to come by.
+   market(){
+      for(const [area,x,n,faces] of [[0,2.9,-2.6,[.7,-3.2]],[1,3.25,51.25,[2.4,49.5]],[2,41.15,73.3,[39.3,74.1]],[4,-24.8,96.55,[-24.3,98.5]]] as [number,number,number,Point][]){
+         this.area=area
+         this.put('moss'+area,'stall',place(x,n),'Moss, who trades',{faces})
+      }
    }
    get(id:string){return this.named.get(id)!}
    item(id:string,kind:Good,at:V,offset=.43){

@@ -42,6 +42,7 @@ import {keeper} from '../actors/jan'
 import {Splash} from './splash'
 import {wearShield} from '../actors/arms'
 import { Bites } from '../actors/fruit'
+import {attend,moss,twice} from './moss'
 
 function shelf(u:Fields,s:Shelf,verge:Verge){
  const root=new T.Group(),turf=new Draft(),veins=new Draft(),rock=new Draft(),stems=new Draft(),flowers=new Draft()
@@ -200,6 +201,7 @@ export class Garden {
        case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
        case 'spring':return roadside.spring(u)
        case 'lantern':return roadside.lantern(u)
+       case 'stall':return moss(u,this.run.journal.reach)
     }
  }
  render(t:number){
@@ -222,8 +224,9 @@ export class Garden {
    if(this.buckler.visible)wearShield(this.buckler,this.g.room.hero.rig,h)
    this.boons.render(t,clamp(t-this.was,0,.1),this.g.camera);this.was=t
    for(const [o,prop] of this.props){
-      prop.visible=o.at.distanceToSquared(eye)<79*79
+      prop.visible=o.at.distanceToSquared(eye)<79*79&&!(o.kind==='stall'&&twice(o,this.props.keys(),this.g.camera))
       if(!prop.visible)continue
+      if(o.kind==='stall')attend(prop,o,h.p,t,!run.jan.battling)
       const open=run.trail.unlocked(o),timing=run.trail.opened.get(o.id==='vault'?'cloud':o.id)??-8
       const age=run.t-timing
       if(o.returnOf){

@@ -2,10 +2,21 @@ import {legend} from '../berry/ui/legend'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../berry/game/player'
 import {cherry} from '../cherry/ui/edition'
-import {wares} from '../cherry/game/stall'
+import {wares} from '../berry/game/stall'
 import {tick,type Orders,type Run} from '../cherry/game/run'
 import {V} from '../src/math'
 import {fresh} from './orchard'
+import {fresh as climb} from './peak'
+import {belongs} from '../berry/game/wares'
+import {areas as berryRoads,closest,type Section} from '../berry/game/route'
+import {areas as volcanoRoads} from '../volcano/game/route'
+import {crestRoad} from '../berry/stage/cascade'
+import {divide,dell} from '../berry/stage/highlands'
+import {shoulder} from '../volcano/stage/mountain'
+import {Run as Berry} from '../berry/game/run'
+import {Floor as Hills} from '../berry/game/floor'
+import {Directory as Gardens} from '../berry/game/places'
+import {Journal as Page} from '../berry/game/journal'
 
 const open=['sling','cloudBell','pondBell','highBell','orchardGate','rootDoor','caps','sealLight','sealGlow','bloom','parasol']
 const wait=(run:Run,seconds:number)=>{for(let i=0;i<seconds/tick;i++){run.step(neutral() as Orders,tick);run.trail.guide=undefined}}
@@ -88,4 +99,52 @@ describe('Moss, who trades',()=>{
       expect(pins.match(/class="mark"/g)).toHaveLength(all);expect(words).toContain('Star Seed');expect(pins).not.toMatch(/NaN|undefined/)
       run.journal.inventory.add('star1');run.journal.flags.add('nookChest');expect(run.gifts.marks).toHaveLength(all-2)
    })
+})
+// The same snail on the other two islands. Berry Island is walked over its
+// bare hills here; the mountain with all its rock.
+const meadow=(completed=7,flags:string[]=[])=>new Berry(new Hills(new Gardens()),new Page({version:1,completed,checkpoint:completed?'light1':'home',flags:['awake','shield','melodica','sprout','garden','sun','moon','cloud',...flags]}))
+type Shop=Pick<Run,'stall'|'hero'|'journal'|'near'|'trading'|'sayFor'|'message'>&{step(o:Orders,dt:number):void;floor:{surface(x:number,z:number,y?:number):number};trail:{prompt(o?:unknown):string;interact(o:unknown):void};book:{places:{id:string;kind:string;at:V;area:number;angle?:number}[]}}
+describe('Moss, on every island',()=>{
+   it.each([['Berry Island',()=>meadow(),4],['Strawblaze Volcano',()=>climb('light1',5,['ember','tablet','west','east','crucible']),4]] as const)('stands on %s where one can walk up and talk',(_,make,count)=>{
+      const run=make() as unknown as Shop,stalls=run.book.places.filter(o=>o.kind==='stall')
+      ;(run as unknown as {enemies:unknown[]}).enemies.length=0
+      expect(stalls).toHaveLength(count)
+      for(const o of stalls){
+         const a=o.angle!,x=o.at.x+Math.sin(a)*2.6,z=o.at.z+Math.cos(a)*2.6,y=run.floor.surface(x,z,o.at.y+1)
+         expect(Math.abs(y-o.at.y),o.id).toBeLessThan(.7)
+         run.hero.set(new V(x,y,z),a+Math.PI)
+         for(let i=0;i<300;i++)run.step({...neutral(),east:Math.sin(a+Math.PI),north:-Math.cos(a+Math.PI)} as Orders,tick)
+         expect(run.near?.id,o.id).toBe(o.id)
+         // Up to the counter, and not through the shell.
+         expect(Math.hypot(run.hero.p.x-o.at.x,run.hero.p.z-o.at.z),o.id).toBeGreaterThan(.6)
+         expect(run.trail.prompt(run.near)).toBe('Trade with Moss')
+         run.trail.interact(run.near);expect(run.trading).toBe(true);run.trading=false
+      }
+   })
+   it('never stands in the road',()=>{
+      const flat=(l:readonly Section[])=>l.flatMap(o=>[o.route,...o.branches]),crossing=[crestRoad,divide,dell].map(c=>Array.from({length:Math.floor(c.length*2)},(_,i)=>{const p=c.at(i/2);return [p.x,-p.z] as const}))
+      for(const [run,roads] of [[meadow(),[...flat(berryRoads),...crossing]],[climb('light1',5),[...flat(volcanoRoads),Array.from({length:Math.floor(shoulder.length*2)},(_,i)=>{const p=shoulder.at(i/2);return [p.x,-p.z] as const})]]] as const)
+         for(const o of (run as unknown as Shop).book.places)if(o.kind==='stall')expect(Math.min(...roads.map(r=>closest(r,o.at.x,-o.at.z))),o.id+' '+o.at.x).toBeGreaterThan(1.7)
+   })
+   it('brings something new to every island, and never takes back what is his',()=>{
+      const on=(reach:number,flags:string[]=[])=>{const run=meadow(7,flags);run.journal.reach=reach;return run.stall.shelf.map(o=>o.id)}
+      expect(on(0)).toEqual(['pie','chart','fern'])
+      expect(on(1)).toEqual(['pie','chart','whistle','fern','ember'])
+      expect(on(2)).toEqual(wares.map(o=>o.id))
+      expect(on(0,['ware:whistle','ware:rose'])).toEqual(['pie','chart','whistle','fern','rose','sky'])
+      const run=meadow();run.coins=500;run.journal.reach=0
+      expect(run.stall.take('whistle')).toBe('needs');expect(run.stall.purse).toBe(500)
+   })
+   it('introduces itself once, greets him on every new island, and has one thing to say about the wind',()=>{
+      const run=meadow();run.coins=40
+      const hear=(r:{stall:{hello():unknown;says:string}})=>{r.stall.hello();return r.stall.says}
+      expect(hear(run)).toMatch(/I am Moss/);expect(hear(run)).toMatch(/grey wind/);expect(hear(run)).toMatch(/Back again/)
+      // On the next island it is met again, but needs no name.
+      const next=climb('light1',5,[...run.journal.flags].filter(belongs))
+      expect(hear(next)).toMatch(/sea floor/);expect(hear(next)).not.toMatch(/I am Moss|grey wind/)
+   })
+})
+it('the gems of every island are enough for what is new there',()=>{
+   const count=(run:{book:{items:{kind:string}[]}})=>run.book.items.filter(o=>o.kind==='gem').length
+   for(const [i,run] of [meadow(),climb('light1',5),rich()].entries())expect(wares.filter(o=>o.from===i).reduce((n,o)=>n+o.price,0),String(i)).toBeLessThanOrEqual(count(run as never))
 })

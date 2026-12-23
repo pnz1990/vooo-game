@@ -1,17 +1,20 @@
-// What gems buy. The snail who sells it lives in the Cherry Sky, but what he
-// sells is worn and used on every island, and gems from anywhere will do.
-export interface Ware{id:string;name:string;does:string;price:number;says:string;tint?:[number,number]}
+// What gems buy. Moss the snail sells it on every island and brings something
+// new to each of them. What is bought stays with Vooo wherever he goes, and
+// gems from anywhere will do.
+// `from` is the island, counted from the first, on which it turns up.
+export interface Ware{id:string;name:string;does:string;price:number;says:string;from:number;tint?:[number,number]}
 export const wares:Ware[]=[
-   {id:'pie',name:'Cherry pie',does:'Fills every heart, here and now.',price:12,says:'Warm from the shell! There, that looks better already.'},
-   {id:'chart',name:'Treasure chart',does:'Marks every chest and Star Seed on every map.',price:50,says:'Drawn it myself. Very slowly, so it is very exact.'},
-   {id:'whistle',name:'Leaf whistle',does:'From the map, fly to any lantern you have lit.',price:80,says:'Blow, and a leaf comes. Open the map and tap a lantern!'},
-   {id:'sip',name:'Second sip',does:'The Dew Flask catches you twice.',price:90,says:'A bigger bottle. Dew is dew, but more dew is more dew.'},
-   {id:'rose',name:'Rose scarf',does:'Pink as the king’s own blossoms.',price:25,says:'Oh, that suits you.',tint:[0xc6506f,0xffc0c8]},
-   {id:'fern',name:'Fern scarf',does:'Green as the roots after rain.',price:25,says:'My favourite colour. I nibbled the hem a bit.',tint:[0x3d8a55,0xc9e08a]},
-   {id:'plum',name:'Plum scarf',does:'The sky here, just before the stars.',price:25,says:'Very elegant. Mind the lanterns.',tint:[0x5b3f8c,0xd9b8f0]}
+   {id:'pie',from:0,name:'Cherry pie',does:'Fills every heart, here and now.',price:12,says:'Warm from the shell! There, that looks better already.'},
+   {id:'chart',from:0,name:'Treasure chart',does:'Marks every chest and Star Seed on every map.',price:50,says:'Drawn it myself. Very slowly, so it is very exact.'},
+   {id:'whistle',from:1,name:'Leaf whistle',does:'From the map, fly to any lantern you have lit.',price:80,says:'Blow, and a leaf comes. Open the map and tap a lantern!'},
+   {id:'sip',from:2,name:'Second sip',does:'The Dew Flask catches you twice.',price:90,says:'A bigger bottle. Dew is dew, but more dew is more dew.'},
+   {id:'fern',from:0,name:'Fern scarf',does:'Green as a garden after rain.',price:25,says:'My favourite colour. I nibbled the hem a bit.',tint:[0x3d8a55,0xc9e08a]},
+   {id:'ember',from:1,name:'Ember scarf',does:'Red as the mountain on a good day.',price:25,says:'It is not hot. I sat on it all the way here to be sure.',tint:[0xb5412c,0xffc46b]},
+   {id:'rose',from:2,name:'Rose scarf',does:'Pink as the king’s own blossoms.',price:25,says:'Oh, that suits you.',tint:[0xc6506f,0xffc0c8]},
+   {id:'plum',from:2,name:'Plum scarf',does:'The evening sky, just before the stars.',price:25,says:'Very elegant. Mind the lanterns.',tint:[0x5b3f8c,0xd9b8f0]}
 ]
-export const sky:Ware={id:'sky',name:'Blue scarf',does:'The one from home.',price:0,says:'The old one is still the best one.'}
-export const comet:Ware={id:'comet',name:'Comet Scarf',does:'It draws its tail in any colour.',price:0,says:'You found that yourself? I am impressed.',tint:[0xc9862b,0xf2c35b]}
+export const sky:Ware={id:'sky',from:0,name:'Blue scarf',does:'The one from home.',price:0,says:'The old one is still the best one.'}
+export const comet:Ware={id:'comet',from:0,name:'Comet Scarf',does:'It draws its tail in any colour.',price:0,says:'You found that yourself? I am impressed.',tint:[0xc9862b,0xf2c35b]}
 
 const pies='pies:',worn='wear:'
 export const wareKey=(id:string)=>'ware:'+id
@@ -32,4 +35,4 @@ export function eat(flags:Set<string>){
    flags.delete(pies+n);flags.add(pies+(n+1))
 }
 // Bought, worn, sipped: it is his, not the island's.
-export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='sipped'||flag==='sipped:2'
+export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'

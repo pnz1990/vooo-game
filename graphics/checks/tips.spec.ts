@@ -2,23 +2,50 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../berry/game/player'
 import {tick,type Orders} from '../cherry/game/run'
-import {again,patience,tips} from '../cherry/game/tips'
+import {again,patience,tipFor} from '../berry/game/nudge'
+import {tips} from '../cherry/game/tips'
+import {tips as berryTips} from '../berry/game/tips'
+import {tips as volcanoTips} from '../volcano/game/tips'
+import {spoken} from '../berry/ui/words'
+import {Directory} from '../berry/game/places'
+import {Floor} from '../berry/game/floor'
+import {Journal} from '../berry/game/journal'
+import {Run} from '../berry/game/run'
 import {lenses,spot} from '../cherry/stage/hollows'
 import {V} from '../src/math'
 import {fresh} from './orchard'
 
-const dir=new URL('../cherry/game/',import.meta.url),sources=readdirSync(dir).filter(f=>f!=='tips.ts').map(f=>readFileSync(new URL(f,dir),'utf8')).join('\n')
+const written=(island:string)=>{const dir=new URL('../'+island+'/game/',import.meta.url);return readdirSync(dir).filter(f=>f!=='tips.ts').map(f=>readFileSync(new URL(f,dir),'utf8')).join('\n')}
 const upper=['sling','cloudBell','pondBell','highBell','orchardGate','sawHollows']
 describe('Pip helps whoever is stuck',()=>{
-   it('has a tip only for goals there are, and says it in one breath',()=>{
-      for(const [hint,tip] of Object.entries(tips)){
-         expect(sources.includes("'"+hint+"'"),hint).toBe(true)
-         // As it reads with a keyboard in hand.
-         const said=tip.replace('[shield]','Q').replace('[shoot]','Press R or click').replace('[jump]','Space')
-         expect(said,hint).not.toMatch(/\[|[a-z,] Press/)
-         expect(said.length,said).toBeLessThanOrEqual(90)
+   it.each([['berry',berryTips],['volcano',volcanoTips],['cherry',tips]] as const)('has a tip only for goals there are on %s, and says it in one breath',(island,table)=>{
+      const sources=written(island)
+      for(const [hint,tip] of Object.entries(table)){
+         // Some goals count: a tip for all of them ends in three dots.
+         const start=hint.replace(/…$/,''),there=sources.includes("'"+start+(start===hint?"'":'')),seal=/^Find the (first|second|last) seal$/.test(hint)&&sources.includes("' seal'")
+         expect(there||seal,hint).toBe(true)
+         // As it reads with a keyboard, a pad or a phone in hand.
+         for(const device of ['keys','pad','touch'] as const){
+            const said=spoken(tip,device)
+            expect(said,hint).not.toMatch(/[[\]]|[a-z,] (Press|Tap)/)
+            expect(said.length,said).toBeLessThanOrEqual(device==='touch'?104:90)
+         }
          expect(tip).not.toBe(hint)
       }
+   })
+   it('knows a goal that counts by how it begins',()=>{
+      expect(tipFor(berryTips,'Jump twice to branch 3 of 4')).toBe(berryTips['Jump twice to branch …'])
+      expect(tipFor(berryTips,'Jump the second stream')).toBe(berryTips['Jump the …'])
+      expect(tipFor(volcanoTips,'Jump on the bright key  ·  2 of 3')).toBe(volcanoTips['Jump on the bright key…'])
+      expect(tipFor(berryTips,'Explore Berry Island')).toBeUndefined()
+   })
+   it('helps on Berry Island too, and not while somebody is trading',()=>{
+      const run=new Run(new Floor(new Directory()),new Journal({version:1,completed:1,checkpoint:'light1',flags:['awake']}))
+      run.enemies.length=0
+      const said=()=>run.message===berryTips['Open the royal chest']
+      run.trading=true;for(let i=0;i<120*(patience+4);i++)run.step(neutral());expect(said()).toBe(false)
+      run.trading=false;for(let i=0;i<120*(patience+12)&&!said();i++)run.step(neutral())
+      expect(run.objective().hint).toBe('Open the royal chest');expect(said()).toBe(true);expect(run.tips.call).toBeDefined()
    })
    it('waits half a minute, says how it is done, and leaves him in peace for a while',()=>{
       const run=fresh('light1',1,upper,2),h=run.hero,p=spot(94,16.6,35)

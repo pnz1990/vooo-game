@@ -4,6 +4,7 @@ import type {Run} from './run'
 import type {Place} from './places'
 import type {Orders} from './player'
 import {Pea} from './seeds'
+import {asks} from './stall'
 
 export class Trail {
   readonly peas:Pea[]=[]
@@ -54,7 +55,8 @@ export class Trail {
   }
   pass(o:Place,dist:number,dy:number){
     const r=this.r,h=r.hero
-    if(o.kind==='tablet'&&dist<3.74&&r.journal.completed>=3&&!r.journal.flags.has('sprout')){
+    if(o.kind==='stall')r.stall.notice(dist)
+    else if(o.kind==='tablet'&&dist<3.74&&r.journal.completed>=3&&!r.journal.flags.has('sprout')){
        this.once('hear','An Echo Tablet! Let’s listen for the island’s song.',4.4)
     }else if(o.kind==='brambles'&&!this.unlocked(o)&&dist<1.87){
        this.once('thorns',o.text,4.65)
@@ -160,6 +162,7 @@ export class Trail {
   interact(o:Place){
     const r=this.r
     if(o.kind==='sign')r.speak(o.text,4.4,o.id)
+    if(o.kind==='stall')r.trading=true
     if(o.id==='songGate'&&r.jan.inTune&&!r.jan.song)r.teaching=true
     if(o.kind==='tablet'&&r.journal.completed>=3&&r.journal.flags.has('melodica')){
        this.unlock(o)
@@ -188,6 +191,7 @@ export class Trail {
   }
   prompt(o?:Place){
      if(!o)return ''
+     if(o.kind==='stall')return asks
      if(o.id==='songGate'&&this.r.jan.inTune&&!this.r.jan.song)return 'Play song'
      if(o.kind==='tablet'&&this.r.journal.completed>=3)return this.r.journal.flags.has('sprout')?'Play song':'Echo Tablet'
      if(o.kind==='updraft'&&this.canRide(o)&&this.r.hero.grounded){

@@ -1,6 +1,7 @@
 import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
 import type {Stop} from '../../berry/game/floor'
+import {asks} from '../../berry/game/stall'
 import {bearing} from '../stage/mountain'
 import {flight,spanOf} from './flight'
 import {ventReach,swingLength,type Boulder,type Place,type Slab} from './places'
@@ -207,6 +208,7 @@ export class Trail{
    }
    pass(o:Place,distance:number,dy:number){
       const r=this.r,h=r.hero
+      if(o.kind==='stall')r.stall.notice(distance)
       if(o.kind==='bell'&&!this.unlocked(o)&&Math.abs(dy)<1.1){
          const face=(o.at.x-h.p.x)*Math.sin(h.yaw)+(o.at.z-h.p.z)*Math.cos(h.yaw)
          if(h.striking&&distance<1.79&&face>.22*distance)this.ring(o)
@@ -277,6 +279,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='bell')this.ring(o)
       if(o.kind==='sign')r.speak(o.text,4.6,o.id)
+      if(o.kind==='stall')r.trading=true
       if(o.id==='songGate'&&r.jan.inTune&&!r.jan.song)r.teaching=true
       if(o.kind==='tablet'){this.unlock(o);r.teaching=true}
       if(o.kind==='vent'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
@@ -296,6 +299,7 @@ export class Trail{
    }
    prompt(o?:Place){
       if(!o||this.ride)return ''
+      if(o.kind==='stall')return asks
       if(o.kind==='bell'&&!this.unlocked(o))return o.id==='lowDrum'?'Beat drum':'Ring bell'
       if(o.id==='songGate'&&this.r.jan.inTune&&!this.r.jan.song)return 'Play song'
       if(o.kind==='tablet')return this.r.journal.flags.has('ember')?'Play song':'Echo Tablet'

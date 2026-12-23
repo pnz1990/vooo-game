@@ -121,6 +121,7 @@ export class Chapter{
             run.trail.guide=undefined
          }
          if(run.gifts.call){this.pip.show(run.gifts.call);run.gifts.call=undefined}
+         if(run.tips.call){this.pip.show(run.tips.call);run.tips.call=undefined}
          orders.bonk=orders.jump=orders.interact=false
          this.clock+=tick
          this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)

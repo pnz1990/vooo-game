@@ -9,6 +9,9 @@ import { Keeper } from './keeper'
 import { atPalace,court } from '../stage/royal'
 import { Trail } from './trail'
 import {Gifts,squall} from './gifts'
+import {Stall} from './stall'
+import {Tips} from './nudge'
+import {tips} from './tips'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
@@ -76,6 +79,9 @@ export class Run {
   readonly enemies:Enemy[]
   readonly trail:Trail
   readonly gifts:Gifts
+  readonly stall=new Stall(this)
+  trading=false
+  readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
   readonly jan:Keeper
   readonly sounds:Cue[]=[]
   t=0
@@ -476,7 +482,7 @@ export class Run {
     this.threats(dt,input)
     if(!this.down)this.jan.step(dt)
     this.pick()
-    this.gifts.step(dt)
+    this.gifts.step(dt);this.tips.step(dt)
     // Honour the prompt that was visible when the button went down.
     // Allow a slightly early tap when landing beside a chest after a stomp.
     const shown=input.interact?this.near:undefined

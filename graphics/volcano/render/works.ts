@@ -9,6 +9,7 @@ import {chest,shield} from '../../berry/render/heritage'
 import {roadside} from '../../berry/render/roadside'
 import {echoTablet} from '../../berry/render/echoStone'
 import {Treasure} from '../../berry/render/treasure'
+import {attend,moss,twice} from '../../berry/render/moss'
 import {Boons} from '../../berry/render/boons'
 import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
@@ -160,6 +161,7 @@ export class Works{
          case 'home':return drum(u)
          case 'sign':return roadside.woodSign(u,o.mark??0)
          case 'lantern':return roadside.lantern(u)
+         case 'stall':return moss(u,this.run.journal.reach)
       }
    }
    render(t:number){
@@ -207,8 +209,9 @@ export class Works{
          }
       }
       for(const [o,prop] of this.props){
-         prop.visible=o.at.distanceToSquared(eye)<(o.kind==='vent'?95*95:70*70)
+         prop.visible=o.at.distanceToSquared(eye)<(o.kind==='vent'?95*95:70*70)&&!(o.kind==='stall'&&twice(o,this.props.keys(),g.camera))
          if(!prop.visible)continue
+         if(o.kind==='stall')attend(prop,o,h.p,t,!run.jan.battling)
          const open=run.trail.unlocked(o),age=run.t-(run.trail.opened.get(o.id)??-8)
          if(o.kind==='chest'){
             const lid=run.trail.prize===o?run.trail.revealAge:age,gleam=prop.userData.gleam

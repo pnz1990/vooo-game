@@ -19,8 +19,9 @@ import {Flurry} from './flurries'
 import type {Floor} from './floor'
 import {Journal,available,released} from './journal'
 import {Gifts} from './gifts'
-import {Tips} from './tips'
-import {Stall} from './stall'
+import {Tips} from '../../berry/game/nudge'
+import {tips} from './tips'
+import {Stall} from '../../berry/game/stall'
 import {leafRoad,place,start,type Directory,type Place} from './places'
 import {Trail} from './trail'
 
@@ -91,7 +92,7 @@ export class Run{
          if(!journal.inventory.has(item.id))continue
          if(item.kind==='gem')this.coins++
       }
-      this.stall=new Stall(this);this.gifts=new Gifts(this);this.tips=new Tips(this)
+      this.stall=new Stall(this);this.gifts=new Gifts(this);this.tips=new Tips(this,tips,()=>!!(this.trail.busy||this.trail.prize||this.spill||this.down||this.trading||this.jan.story))
       this.trail=new Trail(this)
       if(limit>1)floor.back=(x,n,top)=>top>100?Math.max(this.trail.terraces.back(x,n,top),this.trail.court.back(x,n,top)):this.trail.depths.worm.back(x,n,top)
       this.resume()

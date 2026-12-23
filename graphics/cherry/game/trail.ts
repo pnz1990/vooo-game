@@ -1,6 +1,7 @@
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
 import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
+import {asks} from '../../berry/game/stall'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
@@ -289,7 +290,7 @@ export class Trail{
          if(!r.journal.flags.has('sawGate')){r.journal.flags.add('sawGate');r.dirty=true}
          this.once(o.id,this.armed?o.text:'Two silver bells hold this gate shut. Both hang out of reach. What could hit them?',5.4)
       }
-      if(o.kind==='stall'&&distance<7&&r.sayFor<.5&&!r.journal.flags.has('moss'))this.once('moss','That is Moss, who trades! Our gems are worth something there.',4.6)
+      if(o.kind==='stall')r.stall.notice(distance)
       if(o.kind==='curtain'&&r.limit===o.area+1&&distance<4.4)this.once(o.id,o.text,5)
       this.court.pass(o,distance,dy)
       if(o.kind==='bell'&&!this.unlocked(o)&&!this.armed&&distance<9)this.once(o.id+'far','A silver bell! Much too far to reach by hand...',3.6)
@@ -389,7 +390,7 @@ export class Trail{
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
-      if(o.kind==='stall')return 'Trade with Moss'
+      if(o.kind==='stall')return asks
       return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)||this.terraces.prompt(o)||this.court.prompt(o)
    }
 }

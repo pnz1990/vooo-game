@@ -12,6 +12,9 @@ import {place,start,type Directory,type Place} from './places'
 import {Blaze} from './runner'
 import {Trail,seals} from './trail'
 import {Gifts,squall} from '../../berry/game/gifts'
+import {Stall} from '../../berry/game/stall'
+import {Tips} from '../../berry/game/nudge'
+import {tips} from './tips'
 import {Trio} from './trio'
 
 export {available,seals}
@@ -32,6 +35,9 @@ export class Run{
    readonly enemies:Blaze[]
    readonly trail:Trail
    readonly gifts:Gifts
+   readonly stall=new Stall(this)
+   trading=false
+   readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
    readonly jan:Trio
    readonly sounds:Cue[]=[]
    t=0
@@ -348,7 +354,7 @@ export class Run{
       this.threats(dt,input)
       if(!this.down)this.jan.step(dt)
       this.pick()
-      this.gifts.step(dt)
+      this.gifts.step(dt);this.tips.step(dt)
       const shown=input.interact?this.near:undefined
       this.reach=input.interact?.163:Math.max(0,this.reach-dt)
       this.visit()

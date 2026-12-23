@@ -8,6 +8,9 @@ import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
 import {button,el} from './kit'
 import {legend} from './legend'
+import {counter} from './counter'
+import {spoken} from './words'
+import type {Stall} from '../game/stall'
 import {spentIn} from '../game/wares'
 import type {Gifts} from '../game/gifts'
 import {things} from '../../shell/bag'
@@ -30,6 +33,7 @@ export interface Tale extends Company {
    section:number;coins:number;seeds:number;message:string;sayFor:number;chapter:number;showEnd:boolean
    down:number;near?:{id:string;at:Company['hero']['p'];text:string}
    jan:{battling:boolean;hp:number}
+   readonly stall:Stall
    readonly gifts:Pick<Gifts,'dew'|'marks'|'lit'|'grounded'|'owns'|'fly'>
    readonly trail:Company['trail']&{prompt(o?:unknown):string}
    objective():{at:Company['hero']['p'];hint:string}
@@ -48,8 +52,7 @@ export interface Edition {
    treasure(run:Tale):number
    // What he found here that is no use anywhere else.
    bag?(run:Tale):{name:string;does:string}[]
-   // A page only this chapter has, and what its lanterns are called.
-   page?(where:Screen,run:Tale):string|undefined
+   // What its lanterns are called.
    lamps?:Record<string,string>
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
@@ -171,7 +174,7 @@ export class Display{
      el('journey').hidden=where!=='play'
      const scene=el('screen')
      scene.hidden=where==='play'
-     scene.innerHTML=this.book.page?.(where,run)??''
+     scene.innerHTML=where==='stall'?counter(run.stall):''
      if(where==='title')this.title()
      if(where==='map'){
         const spot=(at:V)=>book.pin?.(run,at)??[book.mapX(at.x),book.mapY(-at.z)] as [number,number]
@@ -326,12 +329,7 @@ export class Display{
     el('ember').hidden=!hot
     if(hot)put('ember','Ember  '+Math.ceil(run.trail.ember)+'s')
     const speech=run.sayFor>0
-    if(speech){
-       const shield=ctrl.device==='touch'?'the shield button':ctrl.device==='pad'?'LB':'Q'
-       const music=ctrl.device==='touch'?'Tap the notes':ctrl.device==='pad'?'Press Y':'Press F'
-       const shoot=ctrl.device==='touch'?'Tap the fork':ctrl.device==='pad'?'Press RT':'Press R or click'
-       put('say',run.message.replace('[shield]',shield).replace('[shoot]',shoot).replace('Play a few notes.',music+' to play.').replace('hold the shield up','hold '+shield).replace('Raise the shield','Hold '+shield))
-    }
+    if(speech)put('say',spoken(run.message,ctrl.device))
     el('pipline').classList.toggle('on',speech)
     const op=run.trail.prompt(run.near)
     el('prompt').hidden=!op

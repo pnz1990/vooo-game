@@ -93,12 +93,15 @@ export class Journal {
  // Gems found here, kept up by whoever counts them, and those from elsewhere.
  gems=0
  abroad=0
+ // How far into the journey he has come, counted from the first island.
+ reach=0
  get key(){return slot(this.name,this.replay)}
  get seeds(){return seedCount(this.name,this.inventory)}
  get petals(){return petalCount(this.name,this.flags)}
  get maxHearts(){return 3+this.travel+Number(this.flags.has('container'))+Number(this.seeds===3)+Number(this.petals===4)}
  constructor(data?:unknown,readonly name:Island='berry',readonly replay=false,private travel=0){
     this.hearts=this.maxHearts
+    this.reach=islands.indexOf(name)
     if(!data||typeof data!=='object')return
     const page=data as RecordPage
     if(page.version!==1)return
@@ -134,6 +137,7 @@ export class Journal {
     for(const f of [...this.flags])if(f.startsWith('gift:'))this.flags.delete(f)
     for(const f of giftsAbroad(this.name,this.replay))this.flags.add(f)
     this.abroad=gemsAbroad(this.name,this.replay)
+    this.reach=islands.reduce((far,o,i)=>o===this.name||stored(slot(o,this.replay))?Math.max(far,i):far,0)
  }
  // Re-read other pages when returning via browser history or another tab.
  // A reset of that chapter can remove its hearts but never changes this

@@ -1,6 +1,3 @@
-import type {V} from '../../src/math'
-import type {Run} from './run'
-
 // What Pip says to somebody who has not got any further for a while. The
 // goal in the corner says what to do. This says how.
 export const tips:Record<string,string>={
@@ -44,34 +41,4 @@ export const tips:Record<string,string>={
    'Read the Echo Tablet':'The stone with the notes knows the song for the gate. Go close to it!',
    'Play the waltz at the king’s gate':'Stand before the gate, take out the melodica, and play what the tablet shows.',
    'Up onto the king’s parasol, with the wind':'That wind goes all the way up. Open the parasol in it!'
-}
-// Half a minute at the same riddle, and he helps. After that he waits longer,
-// because somebody may just be enjoying the view.
-export const patience=30,again=55
-export class Tips{
-   private waited=new Map<string,number>()
-   private deeds=-1
-   private rest=0
-   // Where he flies to while he says it.
-   call?:V
-   constructor(readonly r:Run){}
-   reset(){this.call=undefined}
-   step(tick:number){
-      // Four times a second is often enough to ask.
-      this.rest+=tick
-      if(this.rest<.25)return
-      const dt=this.rest,{r}=this,{journal:j,trail}=r,deeds=j.flags.size+j.completed*1000
-      this.rest=0
-      if(deeds!==this.deeds){this.deeds=deeds;this.waited.clear()}
-      if(trail.busy||trail.prize||r.spill||r.down||r.trading||r.jan.story)return
-      const aim=r.objective(),tip=tips[aim.hint]
-      if(!tip)return
-      const was=this.waited.get(aim.hint)??0,now=was+dt
-      // Never into the middle of something else he is saying.
-      if(now>=patience&&r.sayFor>0){this.waited.set(aim.hint,patience-1);return}
-      if(now<patience){this.waited.set(aim.hint,now);return}
-      this.waited.set(aim.hint,patience-again)
-      r.speak(tip,6)
-      this.call=aim.at.clone()
-   }
 }

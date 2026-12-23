@@ -7,12 +7,14 @@ import {petal,piping} from '../../src/cast/form'
 import {Carpenter,joinery} from '../../src/art/joinery'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {dewFlask} from './gifts'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
+import {wares} from '../game/wares'
+import {dewFlask} from './flask'
 
-// Moss carries house and shop on one back. The visitor stands at +z and sees
-// the snail from the side, the head bent round to whoever has come. In front
-// of it a low counter with what there is to buy.
+// Moss carries house and shop on one back, and stands on every island. The
+// visitor is at +z and sees the snail from the side, the head bent round to
+// whoever has come. In front of it a low counter with what there is to buy:
+// it fills up as the journey goes on.
 const skin=0xc9b88a,dark=0x8d7c54,belly=0xe9dcb4
 type Joint=[p:V,w:number,h:number]
 // A limb along a line of joints, flat underneath where it lies on the ground.
@@ -94,7 +96,7 @@ function eyes(b:Draft,lids:Draft){
    piping(b,[new V(-.182,.71,.137),new V(-.13,.722,.143),new V(-.078,.71,.137)],.0055,0xd9a441,6,3)
 }
 function pupils(b:Draft){for(const s of [-1,1]){const x=-.13+s*.117;oval(b,new V(x,.700,.128),.030,.037,.012,0x2b2130,{segments:14,steps:6});oval(b,new V(x+.012,.716,.139),.010,.012,.005,0xffffff,{segments:8,steps:4})}}
-function counter(wood:Carpenter,b:Draft){
+function counter(wood:Carpenter,b:Draft,reach:number){
    const z=.60
    for(const s of [-1,1])for(const d of [-1,1])wood.beam(new V(s*.52,-.03,z+d*.12),new V(s*.50,.27,z+d*.11),.030,.030,0x8a5a36,.05,1)
    for(let i=0;i<3;i++)wood.beam(new V(-.62,.285,z-.13+i*.13),new V(.62,.285+.004*i,z-.13+i*.13),.020,.062,0xa6713f,.01,1)
@@ -114,24 +116,27 @@ function counter(wood:Carpenter,b:Draft){
    // A chart, rolled up, and the whistle on its cord.
    loft(b,[[-.125,.026,.026],[-.120,.031,.031],[.120,.031,.031],[.125,.026,.026],[.122,0,0]],0xf3e3bd,{segments:16,steps:1,origin:new V(-.135,.345,z-.055),rotation:new T.Quaternion().setFromEuler(new T.Euler(0,.35,Math.PI/2))})
    oval(b,new V(-.135,.347,z-.055),.017,.036,.036,0x2f7f86,{segments:14,steps:5})
+   if(reach>0){
    petal(b,new V(-.155,.322,z+.075),new V(-.02,.330,z+.055),new V(0,.004,.030),0x5d9a3f,new V(0,.030,0));petal(b,new V(-.155,.322,z+.075),new V(-.02,.330,z+.055),new V(0,.004,.022),0x9cc457,new V(0,.038,0))
    piping(b,[new V(-.155,.324,z+.075),new V(-.185,.326,z+.10),new V(-.17,.326,z+.135),new V(-.11,.326,z+.13)],.0042,0xb8433f,5,4)
-   // Three scarves, rolled.
-   for(const [i,ink] of [0xc6506f,0x3d8a55,0x5b3f8c].entries())loft(b,[[-.066,.020,.020],[-.062,.036,.036],[.062,.036,.036],[.066,.020,.020],[.064,0,0]],ink,{segments:16,steps:2,origin:new V(.31+(i-1)*.077*(i<2?1:0)+(i===2?-.038:0),.352+(i===2?.064:0),z-.02),rotation:new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)),
-      pigment:(c,_a,y)=>{if(Math.abs(y)>.046&&Math.abs(y)<.0615)c.lerp(new T.Color(0xfff3e4),.75)}})
+   }
+   // The scarves, rolled: three side by side, and one on top of them.
+   const rolls=[[-.077,0],[0,0],[-.038,.064],[.077,0]]
+   for(const [i,o] of wares.filter(o=>o.tint&&o.from<=reach).entries())loft(b,[[-.066,.020,.020],[-.062,.036,.036],[.062,.036,.036],[.066,.020,.020],[.064,0,0]],o.tint![0],{segments:16,steps:2,origin:new V(.31+rolls[i][0],.352+rolls[i][1],z-.02),rotation:new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)),
+      pigment:(c,_a,y)=>{if(Math.abs(y)>.046&&Math.abs(y)<.0615)c.lerp(new T.Color(o.tint![1]),.75)}})
 }
-export function moss(u:Fields){
-   const root=new T.Group(),body=new Draft(),leaf=new Draft(),wares=new Draft(),wood=new Carpenter(912),neck=new Draft(),stalks=new Draft(),lids=new Draft(),dots=new Draft(),lamp=new Draft(),flame=new Draft()
+export function moss(u:Fields,reach:number){
+   const root=new T.Group(),body=new Draft(),leaf=new Draft(),goods=new Draft(),wood=new Carpenter(912),neck=new Draft(),stalks=new Draft(),lids=new Draft(),dots=new Draft(),lamp=new Draft(),flame=new Draft()
    root.name='Moss'
    limb(body,[[new V(.93,.022,-.06),.02,.018],[new V(.72,.055,-.05),.105,.07],[new V(.42,.10,-.04),.18,.12],[new V(.05,.12,-.03),.215,.15],[new V(-.28,.13,-.02),.205,.16],[new V(-.48,.115,.02),.165,.13],[new V(-.61,.085,.06),.09,.08],[new V(-.66,.06,.08),.02,.03]],.72,
       (c,f,a)=>{c.lerp(new T.Color(belly),smooth(-.05,-.5,Math.sin(a))).lerp(new T.Color(dark),.34*smooth(.55,1,Math.sin(a))*(1-.5*f)).multiplyScalar(.95+.07*Math.sin(f*52))},20,6)
-   shell(body);garden(body,leaf);face(neck);eyes(stalks,lids);pupils(dots);counter(wood,wares)
+   shell(body);garden(body,leaf);face(neck);eyes(stalks,lids);pupils(dots);counter(wood,goods,reach)
    // A crook with a lantern, and a string of flags from it to the shell.
    wood.beam(new V(.50,.30,-.26),new V(.60,1.52,-.24),.030,.030,0x7a4f30,.1,.86)
-   piping(wares,[new V(.60,1.50,-.24),new V(.57,1.62,-.20),new V(.46,1.655,-.10),new V(.36,1.60,.0)],.016,0x7a4f30,7,4)
+   piping(goods,[new V(.60,1.50,-.24),new V(.57,1.62,-.20),new V(.46,1.655,-.10),new V(.36,1.60,.0)],.016,0x7a4f30,7,4)
    const line=(f:number)=>new V(mix(.44,-.34,f),mix(1.64,1.06,f)-.12*Math.sin(f*Math.PI),mix(-.09,.02,f))
-   piping(wares,Array.from({length:9},(_,i)=>line(i/8)),.0045,0xf4e2c4,5,2)
-   for(let i=0;i<6;i++){const a=line(.10+i*.15),q=line(.10+i*.15+.10),c=new T.Color([0xb8433f,0xf4e2c4,0x3a98a0][i%3]),k=wares.count,low=a.clone().lerp(q,.5).add(new V(0,-.105,.014));for(const [p,o] of [[a,0],[q,0],[low,.8]] as const)wares.point(p,c,o,0,1);wares.triangle(k,k+1,k+2);wares.triangle(k,k+2,k+1)}
+   piping(goods,Array.from({length:9},(_,i)=>line(i/8)),.0045,0xf4e2c4,5,2)
+   for(let i=0;i<6;i++){const a=line(.10+i*.15),q=line(.10+i*.15+.10),c=new T.Color([0xb8433f,0xf4e2c4,0x3a98a0][i%3]),k=goods.count,low=a.clone().lerp(q,.5).add(new V(0,-.105,.014));for(const [p,o] of [[a,0],[q,0],[low,.8]] as const)goods.point(p,c,o,0,1);goods.triangle(k,k+1,k+2);goods.triangle(k,k+2,k+1)}
    loft(lamp,[[-.135,.0,.0],[-.13,.045,.045],[-.118,.052,.052],[-.112,.040,.040]],0x7a4f30,{segments:8,steps:1});loft(lamp,[[-.02,.044,.044],[-.012,.066,.066],[.016,.030,.030],[.034,.010,.010],[.036,0,0]],0x2f7f86,{segments:8,steps:1})
    for(let i=0;i<4;i++){const a=i*TAU/4+.4;piping(lamp,[new V(Math.cos(a)*.044,-.115,Math.sin(a)*.044),new V(Math.cos(a)*.044,-.015,Math.sin(a)*.044)],.005,0x7a4f30,5,1)}
    oval(flame,new V(0,-.066,0),.034,.043,.034,0xffc866,{segments:12,steps:6})
@@ -140,8 +145,8 @@ export function moss(u:Fields){
    head.position.set(-.40,.23,.03);stare.add(stalks.mesh(paint('rim=.2;wrap=.2;add=base*.12;'),'Eyes'),look,shut)
    head.add(neck.mesh(skinPaint,'Head'),stare)
    hang.position.set(.355,1.585,.0);hang.add(lamp.mesh(stuff,'Lantern'),flame.mesh(celPaint(u,'diffuseOnly=1.;add=base*(1.1+.12*sin(t*7.));'),'Light'))
-   bottle.scale.setScalar(.56);bottle.position.set(.085,.395,.585)
-   root.add(body.mesh(skinPaint,'Snail'),leaf.mesh(celPaint(u,sheer+'rim=.2;wrap=.3;spice=.4;add=base*.10*day;',{},'P.xz+=A.y*vec2(sin(t*1.7+P.x*3.),cos(t*1.4+P.z*3.))*.5;'),'Garden'),wares.mesh(stuff,'Wares'),wood.mesh(joinery(u,sheer),'Counter'),head,hang,bottle)
+   bottle.visible=reach>1;bottle.scale.setScalar(.56);bottle.position.set(.085,.395,.585)
+   root.add(body.mesh(skinPaint,'Snail'),leaf.mesh(celPaint(u,sheer+'rim=.2;wrap=.3;spice=.4;add=base*.10*day;',{},'P.xz+=A.y*vec2(sin(t*1.7+P.x*3.),cos(t*1.4+P.z*3.))*.5;'),'Garden'),goods.mesh(stuff,'Wares'),wood.mesh(joinery(u,sheer),'Counter'),head,hang,bottle)
    let turn=0,up=0,was=0,blink=2
    const r=rng(38)
    root.userData.live=(t:number,x:number,y:number,z:number,shade:boolean)=>{
@@ -158,4 +163,21 @@ export function moss(u:Fields){
       root.children[0].scale.set(1,1+.006*Math.sin(t*1.5),1)
    }
    return root
+}
+interface Pitch{kind:string;at:V;angle?:number}
+// One snail and many places to stand. Two of them in one picture would give
+// the secret away, so then only the nearer one is there.
+const line=new V(),ahead=new V()
+export function twice(o:Pitch,places:Iterable<Pitch>,camera:T.Camera){
+   const eye=camera.position,seen=(q:Pitch)=>{line.subVectors(q.at,eye);const d=line.length();return line.dot(ahead)>.42*d?d:Infinity}
+   camera.getWorldDirection(ahead)
+   const far=seen(o)
+   if(far===Infinity)return false
+   for(const q of places)if(q!==o&&q.kind==='stall'&&seen(q)<far)return true
+   return false
+}
+// It turns to whoever is near, unless there is a fight going on.
+export function attend(prop:T.Object3D,o:Pitch,p:V,t:number,calm:boolean){
+   const dx=p.x-o.at.x,dz=p.z-o.at.z,s=Math.sin(o.angle??0),c=Math.cos(o.angle??0)
+   prop.userData.live(t,dx*c-dz*s,p.y-o.at.y,dx*s+dz*c,calm)
 }

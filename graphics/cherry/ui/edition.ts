@@ -1,6 +1,5 @@
 import {berryLore,type Lore} from '../../berry/ui/song'
 import type {V} from '../../src/math'
-import {counter} from './counter'
 import type {Edition,Tale} from '../../berry/ui/screen'
 import type {Run} from '../game/run'
 import {STORY,type Line} from '../../../src/game/story'
@@ -42,7 +41,6 @@ export const cherry:Edition={
       quote:'“It was only a hat. The dance was me.”',
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
-   page:(where,run)=>where==='stall'?counter((run as unknown as Run).stall):undefined,
    lamps:lampName,
    // The petals and the twins are good for something here only.
    bag:run=>(run as unknown as Run).gifts.bag.filter(o=>/^(Heart|Cherry)/.test(o.name)),

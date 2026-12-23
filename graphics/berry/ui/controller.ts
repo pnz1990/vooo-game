@@ -12,7 +12,7 @@ const bindings:Record<string,string>={
 }
 const padNames=['jump','esc','act','music','guard','dash','guard','dash','map','pause','call','call','up','down','left','right']
 const threshold=(x=0)=>clamp((Math.abs(x)-.153)/.847)*Math.sign(x)
-type Device='pad'|'touch'|'keys'
+export type Device='pad'|'touch'|'keys'
 export class Controller {
    device:Device=matchMedia('(pointer: coarse)').matches?'touch':'keys'
    active=false

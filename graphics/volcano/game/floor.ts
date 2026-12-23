@@ -73,7 +73,7 @@ export class Floor{
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
          const {x,y,z}=p.at
          this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
-      }
+      }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:.68,bottom:p.at.y-.2,top:p.at.y+1.5})
    }
    add(o:Stop){
       const r=o.radius+.6

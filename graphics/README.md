@@ -19,9 +19,10 @@ npm run preview
 `npm run game` serves all of it: the little sea in world/ and the islands in berry/, volcano/ and cherry/. `npm run build` builds the four pages together, and what they share is loaded once.
 
 - `shell/chapter.ts` plays any island. An island hands it a plan with its rules, its band and its guardian’s story.
-- `shell/voyage.ts` is the way from page to page. Where the browser can, the island he is likely to visit next is grown ahead of time.
+- `shell/voyage.ts` is the way from page to page, and `shell/voyage.html.ts` what one sees meanwhile: Bramble’s melodica, filling with colour from left to right as in the first game. Building an island keeps the page busy for seconds, so everything on it moves by `transform` and `opacity` alone, which go on without the page. It is paced by how long this island took the last time. Where the browser can, the island he is likely to visit next is grown ahead of time.
 - `shell/ledger.ts` reads every save and knows how far he has come. `shell/settings.ts` keeps sound, camera and quality for all pages.
 - `berry/game/journal.ts` keeps one page per island, plus a satchel with his hearts and what he bought.
+- **What every island has**, so that none of them has rules of its own: Moss with a counter at four or five places (`berry/game/stall.ts`, `berry/ui/counter.ts`, `berry/render/moss.ts`; the goods and the island they turn up on are in `berry/game/wares.ts`), and Pip, who after half a minute at the same riddle says how it is done (`berry/game/nudge.ts`, with a table per island in its `game/tips.ts`). Names of keys in what he says are written `[shield]`, `[jump]`, `[shoot]` and filled in by `berry/ui/words.ts`.
 - The little islands on the sea are sampled from the real ones. After changing a landscape run `RELIEF=write npx vitest run checks/relief.spec.ts`.
 
 ### Playing the island

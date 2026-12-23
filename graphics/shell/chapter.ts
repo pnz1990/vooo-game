@@ -25,7 +25,7 @@ import {arrived,depart,seen} from './voyage'
 export interface Cue{kind:string;at:V;tone?:number;phrase?:number}
 export interface Journeyman extends Tale{
    journal:Journal
-   dirty:boolean;t:number;checkpointTime:number;teaching:boolean
+   dirty:boolean;t:number;checkpointTime:number;teaching:boolean;trading:boolean
    sounds:Cue[]
    jan:Tale['jan']&{story?:string;saying:number;sentence:number;lines:number;inTune:boolean;song:boolean;proceed():void}
    remember(solo:boolean):void
@@ -70,8 +70,6 @@ export interface Plan<R extends Journeyman>{
    loudness?(cue:Cue,far:number):number
    // A sound that is a note itself, so that nobody sings along with it.
    sung?(cue:Cue):boolean
-   opened?(key:string,switchTo:(s:Screen)=>void,audio:AudioEngine,save:()=>void):boolean
-   turned?(switchTo:(s:Screen)=>void,audio:AudioEngine):boolean
    answered?():boolean
    watching?():boolean
    // Goes on moving behind the last page.
@@ -157,6 +155,15 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       const gate=run.jan.inTune&&!run.jan.song
       music.open(ctl.device==='pad',log.flags.has('tablet'),teach||gate,gate)
    }
+   // Moss hands something over the counter, or does not. The page is written
+   // anew, and the same button keeps the focus.
+   function trade(key:string){
+      const deal=run.stall.take(key.slice(4)),good=deal==='bought'||deal==='worn'
+      audio.unlock();audio.play(good?deal==='bought'?'itemGet':'uiSelect':'pebbleTink')
+      if(good)save()
+      switchTo('stall')
+      el('screen').querySelector<HTMLButtonElement>(`[data-op="${key}"]`)?.focus({preventScroll:true})
+   }
    // Back to the little sea. After a guardian the leaf is off to the next one.
    function sail(onward=false){
       if(gone)return
@@ -178,7 +185,10 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
          buttons[i<0?0:(i+change+buttons.length)%buttons.length].focus()
          return
       }
-      if(plan.opened?.(key,switchTo,audio,save))return
+      if(key.startsWith('buy:')){
+         if(screen==='stall')trade(key)
+         return
+      }
       if(key.startsWith('fly:')){
          if(hud.screen==='map'&&run.gifts.fly(key.slice(4))){audio.unlock();switchTo('play');game.align(false);save()}
          return
@@ -301,7 +311,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
                switchTo('play')
             })
          }else if(run.teaching){run.teaching=false;openMusic(true)}
-         else plan.turned?.(switchTo,audio)
+         else if(run.trading){run.trading=false;run.stall.hello();audio.play('uiSelect');switchTo('stall')}
          if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
       }else if(hud.screen==='title'||hud.screen==='talk'){
          game.clock+=dt

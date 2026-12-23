@@ -7,7 +7,7 @@ import {roadside} from '../../berry/render/roadside'
 import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
 import {Boons} from '../../berry/render/boons'
-import {moss} from './moss'
+import {attend,moss} from '../../berry/render/moss'
 import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
 import {parasol,underParasol} from '../actors/parasol'
@@ -104,7 +104,7 @@ export class Works{
          case 'lantern':return roadside.lantern(u)
          case 'tablet':return echoTablet(u,3)
          case 'songGate':return songGate(u)
-         case 'stall':return moss(u)
+         case 'stall':return moss(u,this.run.journal.reach)
       }
    }
    render(t:number){
@@ -164,10 +164,7 @@ export class Works{
             const dx=o.at.x-h.p.x,dz=o.at.z-h.p.z,l=Math.max(1,Math.hypot(dx,dz)),still=.035*Math.sin(t*1.25+o.at.x)
             ;(prop.userData.swing as T.Object3D).rotation.set(.62*wave*dz/l+still,0,-.62*wave*dx/l+still*.6)
          }
-         if(o.kind==='stall'){
-            const dx=h.p.x-o.at.x,dz=h.p.z-o.at.z,s=Math.sin(o.angle??0),c=Math.cos(o.angle??0)
-            prop.userData.live(t,dx*c-dz*s,h.p.y-o.at.y,dx*s+dz*c,!run.jan.battling)
-         }
+         if(o.kind==='stall')attend(prop,o,h.p,t,!run.jan.battling)
          if(o.kind==='tablet')prop.userData.awake.value=j.flags.has('tablet')?1.35+.25*Math.sin(t*2.6):.38+.16*Math.sin(t*1.7)
          if(o.kind==='lantern')prop.userData.lit.value=mix(prop.userData.lit.value,Number(open||j.completed>o.area),.08)
          if(o.kind==='sign'||o.kind==='lantern'){

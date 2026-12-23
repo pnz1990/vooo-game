@@ -1,5 +1,5 @@
-import {glyph} from '../../berry/ui/emblems'
-import {button} from '../../berry/ui/screen'
+import {glyph} from './emblems'
+import {button} from './kit'
 import type {Stall,Ware} from '../game/stall'
 
 // The page at the counter: what there is, what it costs, and what Moss says.
