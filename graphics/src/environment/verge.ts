@@ -1,10 +1,20 @@
 import * as T from 'three'
-import {V,up,rng,noise,TAU} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {blade} from '../../src/art/petals'
-import {meadowMaterial,tuft} from '../../src/art/meadow'
-import type {Fields} from '../../src/render/field'
+import {V,up,rng,noise,TAU} from '../math'
+import {Draft} from '../art/mesh'
+import {blade} from '../art/petals'
+import {meadowMaterial,tuft} from '../art/meadow'
+import type {Fields} from '../render/field'
 
+export type FlowerPalette=readonly [cream:number,apricot:number,rose:number,lilac:number,blue:number]
+export interface MeadowStyle{
+   colours?:FlowerPalette
+   seed?:number
+   minHeight?:number
+   minNormalY?:number
+   grassDistance?:number
+   flowerDistance?:number
+}
+export const meadowKinds={cream:4,apricot:5,rose:6,lilac:7,blue:8,leaves:9} as const
 type Heights=(x:number,n:number)=>number
 type Dice=ReturnType<typeof rng>
 
@@ -14,10 +24,10 @@ export class Verge{
    geometry:T.BufferGeometry[]=[]
    grass:T.ShaderMaterial
    stars:T.ShaderMaterial
-   constructor(u:Fields){
+   constructor(u:Fields,readonly style:MeadowStyle={}){
       this.grass=meadowMaterial(u)
       this.stars=meadowMaterial(u,true)
-      const r=rng(6738239)
+      const r=rng(style.seed??6738239)
       for(let j=0;j<4;j++){
          const b=new Draft()
          for(let i=0;i<2;i++){
@@ -26,7 +36,7 @@ export class Verge{
          }
          this.geometry.push(b.geometry())
       }
-      const colours=[0xfff9c4,0xffb56a,0xff9087,0xbfbcff,0xcaeff2]
+      const colours=style.colours??[0xfff9c4,0xffb56a,0xff9087,0xbfbcff,0xcaeff2]
       for(const paint of colours){
          const b=new Draft(),tint=new T.Color(paint),tip=new T.Color(0xffdb65),stem=new T.Color(0x79863b)
          for(let j=0;j<6;j++){
@@ -61,15 +71,40 @@ export class Verge{
       }
       this.geometry.push(b.geometry())
    }
+   /** An elliptic drift of grass, with flowers concentrated in pockets
+    * of light. The density callback can reserve a clear path or a doorway. */
+   drift(name:string,seed:number,height:Heights,bed:{
+      x:number;n:number;rx:number;rn:number;count:number
+      density?:(x:number,n:number)=>number
+      flowers?:number
+      scale?:number
+   }){
+      return this.patch(name,seed,height,(plant,r)=>{
+         const {x,n,rx,rn,count,scale=1,flowers=.16,density}=bed
+         const turn=r(0,TAU)
+         for(let j=0;j<count;j++){
+            const angle=turn+j*2.39996323,dist=Math.sqrt((j+r())/count)
+            const east=x+rx*Math.cos(angle)*dist,north=n+rn*Math.sin(angle)*dist
+            if(density&&r()>=density(east,north))continue
+            const size=scale*r(.68,1.26)*(.5+.5*Math.min(1,(1-dist)*6))
+            const light=noise(east*.51,north*.41)
+            plant(east,north,size,r()<.045?meadowKinds.leaves:undefined)
+            if(r()<flowers*light*2){
+               const variety=Math.min(4,Math.floor(noise(east*.27+13,north*.34)*5))
+               plant(east,north,size*r(.87,1.32),4+variety)
+            }
+         }
+      })
+   }
    patch(name:string,seed:number,height:Heights,scatter:(plant:(x:number,n:number,scale:number,kind?:number)=>void,r:Dice)=>void){
       const group=new T.Group(),r=rng(seed),object=new T.Object3D(),normal=new V()
       group.name=name
       const cells=this.geometry.map(()=>[]as T.Matrix4[])
       scatter((x,n,scale,kind)=>{
          const y=height(x,n)
-         if(y<.11||!Number.isFinite(y))return
+         if(y<(this.style.minHeight??.11)||!Number.isFinite(y))return
          normal.set(height(x-.11,n)-height(x+.11,n),.22,height(x,n+.11)-height(x,n-.11)).normalize()
-         if(normal.y<.45)return
+         if(!(normal.y>=(this.style.minNormalY??.45)))return
          const shade=Math.floor(Math.min(3.92,Math.max(.1,noise(x*.36,n*.264)*4.49+r(-.6,.3))))
          object.position.set(x,y-.007*scale,-n)
          object.quaternion.setFromUnitVectors(up,normal)
@@ -82,7 +117,7 @@ export class Verge{
          if(!array.length)return
          const m=new T.InstancedMesh(this.geometry[i],i>3&&i<9?this.stars:this.grass,array.length)
          m.userData.noShade=true
-         m.userData.viewDistance=i>3&&i<9?54:39
+         m.userData.viewDistance=i>3&&i<9?this.style.flowerDistance??54:this.style.grassDistance??39
          array.forEach((v,j)=>m.setMatrixAt(j,v))
          m.name=name+' · '+i
          group.add(m)

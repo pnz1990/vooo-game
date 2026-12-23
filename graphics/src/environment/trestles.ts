@@ -1,20 +1,22 @@
 import * as T from 'three'
-import {V,TAU,rng,up} from '../../src/math'
-import {Carpenter,joinery} from '../../src/art/joinery'
-import {ring,sweep} from '../../src/art/sweep'
-import {Draft} from '../../src/art/mesh'
-import {material} from '../../src/render/surface'
-import type {Fields} from '../../src/render/field'
-import {spans} from './gardens'
+import {V,TAU,rng,up} from '../math'
+import {Carpenter,joinery} from '../art/joinery'
+import {ring,sweep} from '../art/sweep'
+import {Draft} from '../art/mesh'
+import {material} from '../render/surface'
+import type {Fields} from '../render/field'
+import type {Span} from './span'
+
+export interface BridgeStyle{seed?:number;planks?:number;edge?:number;iron?:number;footing?:number}
 
 // Timber trestles on the high road and a lighter suspension span across
 // the western gorge. Plank corners follow the turn, so the inside boards
 // never overlap and the outside ends never part company with the ropes.
-export function trestles(u:Fields){
-   const root=new T.Group(),r=rng(7821)
+export function trestles(u:Fields,spans:readonly Span[],style:BridgeStyle={}){
+   const root=new T.Group(),r=rng(style.seed??7821)
    for(const {road,half,trestles} of spans){
       const b=new Carpenter(792),metal=new Draft(),seam=new Draft()
-      const wood=new T.Color(0xb57544),dark=new T.Color(0x5c3930),iron=new T.Color(0x433444)
+      const wood=new T.Color(style.planks??0xb57544),dark=new T.Color(style.edge??0x5c3930),iron=new T.Color(style.iron??0x433444)
       const beams=Math.ceil(road.length/2.45),boards=beams*6,L=road.length/beams,unit=L/6
       const posts:number[]=[]
       function pt(d:number,side:number,rise:number){
@@ -66,7 +68,7 @@ export function trestles(u:Fields){
             }
             stringer.push(ring(pt(j*L,edge*(half-.208),-.225),.148,.13))
             if(trestles&&j%3===2){
-               const base=a.clone().setY(.4)
+               const base=a.clone().setY(style.footing??.4)
                b.beam(base,cap.clone().setY(a.y),.228,.272,0x503440,r(-.21,.17))
                for(const s of [-1,1]){
                   const brace=pt(j*L+s*1.665,edge*(half-.191),-.286)

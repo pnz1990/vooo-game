@@ -10,9 +10,9 @@ import {material} from '../../src/render/surface'
 import {piping} from '../../src/cast/form'
 import type {Gallery} from '../../src/render/gallery'
 import {woodland,woodWidth,toGround,limbs} from './canopy'
-import {GardenRock} from './crags'
+import {GardenRock} from '../../src/environment/rocks'
 import {sigil,honey,bronze,indigo} from '../render/heritage'
-import type {Verge} from './verge'
+import type {Verge} from '../../src/environment/verge'
 
 // A curled rachis with paired leaflets. Every frond is built once, then
 // instanced in groups alongside the shallow roots that collect rainwater.

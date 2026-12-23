@@ -7,17 +7,17 @@ import {leaves} from '../../src/art/foliage'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Solids} from '../../src/world/solids'
-import {specimen} from '../../src/world/grove'
+import {specimen,plantStand} from '../../src/environment/trees'
+import {stand,type Instance} from '../../src/environment/instances'
 import {fieldBerry} from './fruit'
-import {bush,cropPaint} from '../../berry/stage/berries'
-import {Verge} from '../../berry/stage/verge'
+import {bush,cropPaint} from '../../src/environment/berries'
+import {Verge} from '../../src/environment/verge'
 import {aeries} from './aerie'
 import {spans} from './gardens'
 import {indoors,lava,relief,trodden} from './mountain'
 
 type Tree=[x:number,n:number,h:number,flower?:number,y?:number,spread?:number]
 type Harvest=[x:number,n:number,s:number,y?:number]
-type Instance={mat:T.Matrix4;ink?:T.Color}
 const ink=new T.Color(0x475728),lime=new T.Color(0x9fae31)
 
 // Fruit fed by a hot spring grows as tall as its pickers. The full serrated
@@ -78,17 +78,6 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
       trees.push([x-.42*r,n+.1*r,.48*r,1,y],[x-.57*r,n-.21*r,.31*r,0,y],[x+.7*r,n,.28*r,0,y])
       harvest.push([x+.18*r,n,.219*r,y],[x+.43*r,n-.3*r,.169*r,y],[x-.29*r,n-.26*r,.116*r,y])
    }
-   function stand(name:string,geo:T.BufferGeometry,mat:T.Material,list:Instance[],distance=Infinity){
-      const m=new T.InstancedMesh(geo,mat,list.length)
-      for(const [i,o] of list.entries()){
-         m.setMatrixAt(i,o.mat)
-         if(o.ink)m.setColorAt(i,o.ink)
-      }
-      m.name=name
-      m.userData.viewDistance=distance
-      root.add(m)
-      return m
-   }
    const locate=(x:number,n:number,y:number,s:number,w=s)=>{
       pose.rotation.set(r(-.039,.039),r(0,TAU),r(-.106,.106),'YXZ')
       pose.scale.set(w,s,w)
@@ -113,8 +102,7 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
          list.push({mat,ink:new T.Color(bloom,r(.166,.85),r(.1,.84))})
          if(Math.abs(x)<78&&y<26)body(stem,mat,'Orchard trunk')
       }
-      stand('Forked stems',stem,wood,list)
-      stand('Sprays of blossom',canopy,leaf.colour,list).customDepthMaterial=leaf.cutout
+      plantStand(root,{wood:stem,canopy},wood,leaf,list,'Forked stems','Sprays of blossom')
    }
    for(let k=0;k<2;k++){
       const berries=giant(172+k),list:Instance[]=[]
@@ -124,7 +112,7 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
          list.push({mat})
          if(j<gardenCount&&y>3&&x> -80)body(berries,mat,'Giant strawberry')
       }
-      const fruit=stand('Hot spring strawberries',berries,plants,list)
+      const fruit=stand(root,'Hot spring strawberries',berries,plants,list)
       fruit.userData.distant=giant(172+k,true)
       fruit.userData.relativeRadius=.118
    }
@@ -176,7 +164,7 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
          [-43.33,-103.11,1.26],[-43.87,-105.81,1.43],[-42.76,-102.16,.74],[-45.27,-106.46,1.21]])sow(x,n,s)
    }))
    for(let i=0;i<sides.length;i++){
-      const m=stand('Wild fruit',bush(2409+i,i!==2),plants,sides[i],36)
+      const m=stand(root,'Wild fruit',bush(2409+i,i!==2),plants,sides[i],36)
       m.userData.noShade=true
    }
    return root
