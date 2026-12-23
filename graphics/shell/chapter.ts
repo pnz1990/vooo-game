@@ -61,7 +61,6 @@ export interface Plan<R extends Journeyman>{
    // Build what has not been seen yet while the travel page is up.
    warm(idle:()=>boolean):Promise<unknown>
    // The rest is what one island has and the others do not.
-   aims?():boolean
    begun?():void
    settled?(quality:number):void
    framed?():void
@@ -86,7 +85,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const next=chapters[chapters.findIndex(o=>o.name===name)+1]
    const hud=new Display(run,send,plan.edition,next?.title)
    const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
-   const ctl=new Controller(lens,send,e=>music.key(e),()=>plan.aims?.()??false)
+   const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
    const budget=new FrameBudget()
    let lines:Line[]=[],line=0,then:()=>void=()=>{}
    let last=performance.now(),sinceSave=0,answered=0,gone=false

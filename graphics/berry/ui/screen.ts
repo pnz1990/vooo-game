@@ -34,6 +34,7 @@ export interface Tale extends Company {
    down:number;near?:{id:string;at:Company['hero']['p'];text:string}
    jan:{battling:boolean;hp:number}
    readonly stall:Stall
+   readonly sling:{readonly armed:boolean}
    readonly gifts:Pick<Gifts,'dew'|'marks'|'lit'|'grounded'|'owns'|'fly'>
    readonly trail:Company['trail']&{prompt(o?:unknown):string}
    objective():{at:Company['hero']['p'];hint:string}
@@ -57,8 +58,6 @@ export interface Edition {
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
    hour(clock:number):number
-   // Something found on the way that has a button of its own.
-   tool?:{flag:string;label:string}
    mapX(east:number):number
    mapY(north:number):number
    // A place the chart shows in a window of its own.
@@ -114,7 +113,7 @@ function skin(book:Edition){
    <div id="keybar"></div>
    <div id="portable">
      <div id="stick"><i></i></div>
-     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}${book.tool?touch('tool',book.tool.label):''}
+     ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}${touch('tool','Slingshot')}
    </div>
    <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong></button>
    <div id="veil"></div>
@@ -238,7 +237,7 @@ export class Display{
      return list.length?`<ul class="bag">${list.map(o=>`<li><b>${o.name}</b> ${o.does}</li>`).join('')}</ul>`:''
   }
   private armed(){
-     const {tool}=this.book,has=!!tool&&this.run.journal.flags.has(tool.flag)
+     const has=this.run.sling.armed
      this.container.classList.toggle('armed',has)
      return has
   }
@@ -264,7 +263,8 @@ export class Display{
        [pad?'L3':'C','Call Pip'],[pad?'X':'E','Interact'],
        [pad?'LB':'Q','Bonk / guard'],[pad?'Y':'F','Melodica']
     ]
-    if(this.armed())list.push([touch?'Fork':pad?'RT':'R / Click',this.book.tool!.label])
+    if(this.armed())list.push([touch?'Fork':pad?'RT':'R / Click','Slingshot'])
+    if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':pad?'Hold A':'Hold Space','Parasol'])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }
   paint(ctrl:Controller){

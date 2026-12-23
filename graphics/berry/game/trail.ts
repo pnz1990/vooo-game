@@ -155,6 +155,8 @@ export class Trail {
          r.cue('fizzle',r.hero.p);r.speak('The ember cooled. The brazier is still alight.')
       }
     }
+    r.sling.step(dt,input)
+    r.glide.step(dt,input)
     if(this.ride)this.float(dt)
     else r.hero.step(dt,input,r.journal.flags.has('shield'))
     for(const pea of this.peas)pea.step(r,dt)

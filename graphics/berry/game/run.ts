@@ -12,13 +12,17 @@ import {Gifts,squall} from './gifts'
 import {Stall} from './stall'
 import {Tips} from './nudge'
 import {tips} from './tips'
+import {Sling} from './sling'
+import {Glide,roadsOf,wayOf} from './glide'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
 import {atWind,cloudTop,windAim,windBank,belowWind} from './highland'
 import {atFalls,fallsAim,riverBank} from './waterfall'
-import {inStream} from '../stage/cascade'
+import {inStream,crestRoad,strand} from '../stage/cascade'
 import { areas } from './route'
+import {pathAt} from '../../src/world/land'
+import {divide,dell} from '../stage/highlands'
 
 export const tick=1/120
 export interface Cue {
@@ -36,8 +40,13 @@ export interface Spill {
 }
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Every road of the island, for the wind that takes him back to one.
+const home=roadsOf([...areas.flatMap(a=>[a.route,...a.branches]),...[crestRoad,strand,divide,dell].map(wayOf),
+  wayOf({length:41,at:s=>court(s,0)}),wayOf({length:37,at:s=>place(pathAt(s+5).x,s+5)})])
 export class Enemy{
   p:V
+  // Where a pebble finds it.
+  readonly heart=.42
   yaw=0
   phase:number
   hit=-1
@@ -81,6 +90,13 @@ export class Run {
   readonly gifts:Gifts
   readonly stall=new Stall(this)
   trading=false
+  // Slingshot and parasol, for whoever has been to the Cherry Sky already.
+  private aloft=()=>!!(this.trail.ride||this.trail.prize||this.jan.story)
+  readonly glide=new Glide(this,{has:()=>this.journal.carries('parasol'),sings:()=>this.journal.flags.has('container'),busy:this.aloft,home,
+    says:(id,text)=>this.trail.once(id,text,4)})
+  readonly sling=new Sling(this,{armed:()=>this.journal.carries('sling'),busy:this.aloft,
+    marks:()=>this.enemies.filter(e=>e.hit<0).map(e=>({id:e.def.id,at:new V(e.p.x,e.p.y+e.heart,e.p.z),foe:e})),
+    strike:({foe},at)=>{if(foe&&foe.hit<0){(foe as Enemy).bonk(this.hero.p,this.floor);this.kills++;this.cue('pebbleHit',at)}}})
   readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
   readonly jan:Keeper
   readonly sounds:Cue[]=[]
@@ -149,6 +165,8 @@ export class Run {
   }
   resume(){
      this.trail.reset()
+     this.sling.reset()
+     this.glide.reset()
      this.jan.reset()
      this.gifts.reset()
      this.showEnd=false

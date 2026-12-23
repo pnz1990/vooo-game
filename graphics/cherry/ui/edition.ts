@@ -42,13 +42,12 @@ export const cherry:Edition={
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
    lamps:lampName,
-   // The petals and the twins are good for something here only.
-   bag:run=>(run as unknown as Run).gifts.bag.filter(o=>/^(Heart|Cherry)/.test(o.name)),
+   // The petals are good for something here only.
+   bag:run=>(run as unknown as Run).gifts.bag.filter(o=>/^Heart/.test(o.name)),
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
    stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair','songGate','metPitt','king','home'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
-   tool:{flag:'sling',label:'Slingshot'},
    mapX,mapY,pin:onChart
 }
 export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',

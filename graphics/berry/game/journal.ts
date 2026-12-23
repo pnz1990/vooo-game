@@ -17,9 +17,9 @@ export type Island=keyof typeof books
 export const islands=Object.keys(books) as Island[]
 export function slot(name:Island,replay=false){return books[name].key+(replay?'.replay':'')}
 export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
-// The gifts out of the chests of the Cherry Sky that are good for something
-// wherever he goes.
-export const giftOf:Record<string,string>={nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'}
+// What comes out of the chests of the Cherry Sky and is good for something
+// wherever he goes: two tools, and the gifts.
+export const giftOf:Record<string,string>={sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'}
 // Chests that hold gems, and what has a heart in it instead of a gem.
 export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{}}
 export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
@@ -119,6 +119,8 @@ export class Journal {
     this.gems=Math.max(0,Math.floor(finite(page.gems)))
  }
  has(gift:string){return this.flags.has('gift:'+gift)}
+ // A tool, whether he found it here or brought it along.
+ carries(tool:string){return this.flags.has(tool)||this.has(tool)}
  // What he carries comes with him. A page from before there was a satchel
  // still has it among its own flags.
  protected carry(){

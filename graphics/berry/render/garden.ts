@@ -43,6 +43,7 @@ import {Splash} from './splash'
 import {wearShield} from '../actors/arms'
 import { Bites } from '../actors/fruit'
 import {attend,moss,twice} from './moss'
+import {Tools} from './tools'
 
 function shelf(u:Fields,s:Shelf,verge:Verge){
  const root=new T.Group(),turf=new Draft(),veins=new Draft(),rock=new Draft(),stems=new Draft(),flowers=new Draft()
@@ -108,6 +109,7 @@ export class Garden {
  root=new T.Group()
  treasure:Treasure
  private boons:Boons
+ private tools:Tools
  private was=0
  sparks:Sparks
  splash:Splash
@@ -162,6 +164,7 @@ export class Garden {
    g.room.hero.node.add(this.buckler)
    g.shades.register(this.buckler,2)
    this.boons=new Boons(u,run,g.room.hero,this.buckler)
+   this.tools=new Tools(u,run,g.room.hero,g.shades)
    g.scene.add(this.pods.root);g.shades.register(this.pods.root,2)
    for(const item of run.book.shelves){
       const stone=shelf(u,item,meadows)
@@ -178,7 +181,7 @@ export class Garden {
       this.props.set(o,prop)
    }
    this.wind=flowerWind(u,run,this.root)
-   g.scene.add(this.root,this.treasure.root,this.creatures.root,this.boons.root)
+   g.scene.add(this.root,this.treasure.root,this.creatures.root,this.boons.root,this.tools.root)
    g.shades.register(this.root,STILL)
    g.shades.register(this.creatures.root,2)
    this.splash=new Splash(u)
@@ -222,7 +225,9 @@ export class Garden {
    const run=this.run,h=run.hero
    this.buckler.visible=run.journal.flags.has('shield')&&!run.trail.prize
    if(this.buckler.visible)wearShield(this.buckler,this.g.room.hero.rig,h)
-   this.boons.render(t,clamp(t-this.was,0,.1),this.g.camera);this.was=t
+   const dt=clamp(t-this.was,0,.1);this.was=t
+   this.boons.render(t,dt,this.g.camera)
+   this.tools.render(t,dt,this.g.camera)
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79&&!(o.kind==='stall'&&twice(o,this.props.keys(),this.g.camera))
       if(!prop.visible)continue

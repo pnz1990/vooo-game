@@ -10,8 +10,9 @@ import {Boons} from '../../berry/render/boons'
 import {attend,moss} from '../../berry/render/moss'
 import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
-import {parasol,underParasol} from '../actors/parasol'
-import {Flights,slingshot,takeAim} from '../actors/sling'
+import {air} from '../actors/balance'
+import {parasol,underParasol} from '../../berry/actors/parasol'
+import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
 import {lineOf} from '../game/winds'
 import {buds} from '../stage/arbour'
 import type {Place} from '../game/places'
@@ -124,7 +125,7 @@ export class Works{
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
-      underParasol(this.shade,g.room.hero,run,t)
+      underParasol(this.shade,g.room.hero,run,t,air)
       // The leaf rides nose first and rocks a little with its passenger.
       const s=trail.leaf,yaw=trail.heading
       this.leaf.visible=g.sunny&&s.home.distanceToSquared(eye)<95*95

@@ -191,7 +191,7 @@ export class Trail{
       if(o.id==='valve1')this.guide=r.book.get('steam2').at
       if(o.id==='bellows')this.guide=r.book.get('flue').at
    }
-   private ring(o:Place){
+   ring(o:Place){
       if(this.unlocked(o))return
       const r=this.r
       if(!this.ready(o)){
@@ -268,6 +268,8 @@ export class Trail{
    }
    stepOrders(dt:number,orders:Orders){
       this.carry()
+      this.r.sling.step(dt,orders)
+      this.r.glide.step(dt,orders)
       if(this.ride)this.float(dt)
       else{
          this.push(dt,orders)

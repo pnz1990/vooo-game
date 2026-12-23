@@ -6,15 +6,25 @@ import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Vooo} from '../../src/cast/vooo'
 import type {Fields} from '../../src/render/field'
-import {reach,socket} from '../../berry/actors/arms'
-import type {Run} from '../game/run'
-import {air} from './balance'
+import {reach,socket} from './arms'
+import type {Journal} from '../game/journal'
+
+// Whoever hangs from it, and the wind that shakes him. Away from the Cherry
+// Sky there is none.
+interface Glider{
+   readonly hero:{yaw:number;v:V}
+   readonly glide?:{up:boolean;blown:number;age:number}
+   readonly journal:Pick<Journal,'carries'>
+   readonly trail:{prize?:{id:string}}
+}
+const calm={x:0,z:0,flail:0,phase:0,on:0}
 
 // The dancers' parasol: sixteen ribs of bamboo, oiled paper with the blossom
 // of the island on it, and a red band. The origin is where the fist closes.
 const ribs=16,span=.98,apex=.90
 interface Stitch{f:number;a:number;mid:number;low:number;wide:number;runner?:boolean}
-export function parasol(u:Fields){
+// Under a low red sun the paper would burn out. `shade` takes some of it back.
+export function parasol(u:Fields,shade=0){
    const root=new T.Group(),paper=new Draft(),bones=new Draft(),stick=new Draft(),white=new T.Color(1,1,1),cane=new T.Color(0xb98a55),sewn:Stitch[]=[],spokes:Stitch[]=[],p=new V()
    const rows=10,cols=ribs*2
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){paper.point(p,white,i/cols*TAU,j/rows,1,0,0);sewn.push({f:j/rows,a:i/cols*TAU,mid:i%2,low:0,wide:0})}
@@ -52,10 +62,10 @@ export function parasol(u:Fields){
       base=mix(base,red,max(smoothstep(.150,.138,f),smoothstep(.672,.682,f)*smoothstep(.876,.866,f)));
       base=mix(base,gold_,max(smoothstep(.012,.006,abs(f-.158)),max(smoothstep(.009,.004,abs(f-.656)),smoothstep(.009,.004,abs(f-.892)))));
       float fold=abs(fract(a*2.546479)-.5)*2.;
-      base*=.90+.12*fold;
+      base*=(.90+.12*fold)*${(1-.26*shade).toFixed(3)};
       float through=sat(dot(normalize(P-cameraPosition),keyLight));
-      wrap=.36;rim=.22;spice=.3;
-      add=base*(.13+.34*through*through)*day*vec3(1.05,.95,.82);`),'Parasol paper')
+      wrap=.36;rim=${(.22-.14*shade).toFixed(3)};spice=${(.3-.24*shade).toFixed(3)};
+      add=base*(.13+.34*through*through)*${(1-.72*shade).toFixed(3)}*day*vec3(1.05,.95,.82);`),'Parasol paper')
    const frame=bones.mesh(celPaint(u,'rim=.12;wrap=.3;add=base*.12*day;'),'Parasol ribs'),pole=stick.mesh(celPaint(u,'rim=.18;'),'Parasol stick')
    for(const m of [sheet,frame]){m.frustumCulled=false;(m.geometry.getAttribute('position') as T.BufferAttribute).setUsage(T.DynamicDrawUsage)}
    root.add(sheet,frame,pole)
@@ -87,10 +97,10 @@ const hand=new V(),sling=new V(-.215,.50,-.215),turn=new V(),centre=new V(0,.573
 const sway={x:0,z:0,spin:0,was:0,w:0}
 // Laid over the finished walk: one fist up, legs trailing, and a slow turn of
 // the paper overhead. Shut, it hangs across his back.
-export function underParasol(node:T.Object3D,hero:Vooo,run:Run,t:number){
-   const {canopy,trail}=run.trail.canopy?{canopy:run.trail.canopy,trail:run.trail}:{canopy:undefined!,trail:run.trail},r=hero.rig,h=run.hero,dt=clamp(t-sway.was,0,.05)
+export function underParasol(node:T.Object3D,hero:Vooo,run:Glider,t:number,air=calm){
+   const canopy=run.glide!,r=hero.rig,h=run.hero,dt=clamp(t-sway.was,0,.05)
    sway.was=t
-   node.visible=run.journal.flags.has('parasol')&&trail.prize?.id!=='parasol'
+   node.visible=run.journal.carries('parasol')&&run.trail.prize?.id!=='parasol'
    if(!node.visible)return
    const w=sway.w=damp(sway.w,Number(canopy.up),canopy.up?16:13,dt),cs=Math.cos(h.yaw),sn=Math.sin(h.yaw)
    // Which way the air pushes, as he sees it.

@@ -15,6 +15,9 @@ import {Gifts,squall} from '../../berry/game/gifts'
 import {Stall} from '../../berry/game/stall'
 import {Tips} from '../../berry/game/nudge'
 import {tips} from './tips'
+import {Sling,type Mark} from '../../berry/game/sling'
+import {Glide,roadsOf,wayOf} from '../../berry/game/glide'
+import {areas} from './route'
 import {Trio} from './trio'
 
 export {available,seals}
@@ -30,6 +33,8 @@ export const ropes=[
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 
+// Every road of the mountain, for the wind that takes him back to one.
+const home=roadsOf([...areas.flatMap(a=>[a.route,...a.branches]),...[shoulder,slopes,rimRoad,westWay,eastWay].map(wayOf)])
 export class Run{
    readonly hero:Player
    readonly enemies:Blaze[]
@@ -37,6 +42,19 @@ export class Run{
    readonly gifts:Gifts
    readonly stall=new Stall(this)
    trading=false
+   // Slingshot and parasol, for whoever has been to the Cherry Sky already.
+   private aloft=()=>!!(this.trail.ride||this.trail.prize||this.jan.story)
+   readonly glide=new Glide(this,{has:()=>this.journal.carries('parasol'),sings:()=>this.journal.flags.has('container'),busy:this.aloft,home,
+      says:(id,text)=>this.trail.once(id,text,4)})
+   readonly sling=new Sling<Mark&{bell?:Place}>(this,{armed:()=>this.journal.carries('sling'),busy:this.aloft,
+      marks:()=>[...this.enemies.filter(e=>e.hit<0).map(e=>({id:e.def.id,at:new V(e.p.x,e.p.y+e.heart,e.p.z),foe:e})),
+         // A bell only from right in front of it. Its island comes first.
+         ...this.book.places.filter(o=>o.kind==='bell'&&o.id!=='lowDrum'&&!this.trail.unlocked(o)&&this.trail.ready(o)&&Math.abs(o.at.y-this.hero.p.y)<1.6)
+            .map(o=>({id:o.id,at:new V(o.at.x,o.at.y+1.75,o.at.z),bell:o,far:6}))],
+      strike:({foe,bell},at)=>{
+         if(foe&&foe.hit<0){(foe as Blaze).bonk(this.hero.p,this.floor);this.kills++;this.cue('pebbleHit',at)}
+         if(bell&&!this.trail.unlocked(bell))this.trail.ring(bell)
+      }})
    readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
    readonly jan:Trio
    readonly sounds:Cue[]=[]
@@ -97,6 +115,8 @@ export class Run{
    resume(){
       const {hero,journal,book}=this
       this.trail.reset()
+      this.sling.reset()
+      this.glide.reset()
       this.jan.reset()
       this.gifts.reset()
       this.showEnd=false

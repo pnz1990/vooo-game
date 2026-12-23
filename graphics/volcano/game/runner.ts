@@ -12,6 +12,8 @@ const trot=1.72
 // burst it has to catch its breath.
 export class Blaze{
    readonly p:V
+   // Where a pebble finds it.
+   readonly heart=.42
    yaw:number
    phase:number
    hit=-1

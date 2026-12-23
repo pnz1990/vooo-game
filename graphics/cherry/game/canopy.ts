@@ -1,3 +1,4 @@
+import {brake,pull,still} from '../../berry/game/glide'
 import {V,clamp,damp,mix,smooth} from '../../src/math'
 import {aloft} from '../stage/heartwood'
 import {airy,thicket} from '../stage/crown'
@@ -172,14 +173,14 @@ export class Canopy{
       const want=!h.grounded&&!h.stun&&(this.carried||this.pressed&&orders.hold)
       if(want&&!this.up&&v.y<.5){this.up=true;this.age=0;r.cue('swing',p)}
       if(!want)this.up=false
-      this.open=damp(this.open,Number(this.up),this.up?15:19,dt)
+      this.open=damp(this.open,Number(this.up),this.up?still.open:still.shut,dt)
       this.pillar=undefined;this.blown=damp(this.blown,0,3,dt)
       if(!this.up){h.sail=undefined;this.lean.multiplyScalar(Math.exp(-6*dt));return}
       this.age+=dt
       // The pull of the earth, given back. What is left is the air's.
-      v.y+=(v.y<0?27.2:21.88)*dt
+      v.y+=pull(v)*dt
       const idle=Math.hypot(orders.east,orders.north)<.1
-      let goal=orders.dash?-3.7:-1.85,rate=v.y<goal-4?6.4:4.2,speed=orders.dash?8.5:6.35,x=0,z=0
+      let goal=orders.dash?still.dive:still.fall,rate=brake(v,goal),speed=orders.dash?still.rush:still.pace,x=0,z=0
       const o=this.windAt(q=>p.y>q.foot-.6&&p.y<q.top+1.4&&Math.hypot(p.x-q.x,-p.z-q.n)<q.r)
       if(o){
          const dx=o.x-p.x,dz=-o.n-p.z,hold=smooth(o.r,o.r*.66,Math.hypot(dx,dz)),left=o.top-p.y
@@ -202,7 +203,7 @@ export class Canopy{
       const out=offing(p.x,-p.z),far=smooth(96,110,out)*7.6+smooth(108,122,out)*4
       if(far>0){const a=homeward(p.x,-p.z);x+=a[0]*far;z-=a[1]*far;r.trail.once('offing','The wind is turning us round. There is only sky out there.',4)}
       if(this.shaken>0){this.shaken-=dt;speed*=.1}
-      h.sail={speed,rate:this.blown>.2?3.4:2.3,x,z}
+      h.sail={speed,rate:this.blown>.2?3.4:still.steer,x,z}
       this.lean.x=damp(this.lean.x,clamp(v.x/8,-1,1),4,dt);this.lean.z=damp(this.lean.z,clamp(v.z/8,-1,1),4,dt)
       if(this.age>.1)r.trail.once('float',this.pillar?'Up, up, up! Steer out of it whenever you like.':'We are flying! Let go of [jump], and we drop.',3.6)
    }

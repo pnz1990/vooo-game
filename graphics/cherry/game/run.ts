@@ -27,7 +27,7 @@ import {Trail} from './trail'
 
 export {available}
 export const tick=1/120
-export interface Orders extends Base{shoot?:boolean;look?:number}
+export type Orders=Base
 export interface Aim{at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 
@@ -42,6 +42,8 @@ export class Run{
    readonly trail:Trail
    readonly gifts:Gifts
    readonly tips:Tips
+   get sling(){return this.trail.sling}
+   get glide(){return this.trail.canopy}
    readonly stall:Stall
    // Somebody is standing at the counter.
    trading=false

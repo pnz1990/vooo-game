@@ -23,6 +23,7 @@ npm run preview
 - `shell/ledger.ts` reads every save and knows how far he has come. `shell/settings.ts` keeps sound, camera and quality for all pages.
 - `berry/game/journal.ts` keeps one page per island, plus a satchel with his hearts and what he bought.
 - **What every island has**, so that none of them has rules of its own: Moss with a counter at four or five places (`berry/game/stall.ts`, `berry/ui/counter.ts`, `berry/render/moss.ts`; the goods and the island they turn up on are in `berry/game/wares.ts`), and Pip, who after half a minute at the same riddle says how it is done (`berry/game/nudge.ts`, with a table per island in its `game/tips.ts`). Names of keys in what he says are written `[shield]`, `[jump]`, `[shoot]` and filled in by `berry/ui/words.ts`.
+- **Tools travel.** The slingshot and the parasol come out of chests in the Cherry Sky and go with him from then on (`giftOf` in `berry/game/journal.ts`, `berry/game/sling.ts`, `berry/game/glide.ts`, drawn by `berry/render/tools.ts`). A pebble hits what is alive; a bell of the volcano answers only from right in front of it. The parasol opens once the island has its song back, so nobody floats past a riddle, and far from every road the wind takes him home.
 - The little islands on the sea are sampled from the real ones. After changing a landscape run `RELIEF=write npx vitest run checks/relief.spec.ts`.
 
 ### Playing the island

@@ -2,6 +2,7 @@ import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
 import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
 import {asks} from '../../berry/game/stall'
+import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
@@ -12,21 +13,12 @@ import {Depths,type Glass} from './depths'
 import type {Foe} from './foes'
 import type {Run} from './run'
 
-// What the slingshot can find: bells, dewdrops, ripe fruit, and anything
-// alive.
-export interface Mark{id:string;at:V;bell?:Place;foe?:Foe;glass?:Glass;pod?:number
-   // Anything else that answers to a pebble, and whether one looks up at it.
-   hit?:(at:V)=>void;high?:boolean
-   // It moves, and `at` moves with it. And one finds it whichever way one looks.
-   live?:boolean;wide?:boolean
-   // Large enough to be hit with one's nose against it.
-   close?:boolean
-   // It can be hit from this far away.
-   far?:number}
-export interface Shot{p:V;from:V;to:V;mark?:Mark;age:number;span:number;spent:number}
+// What the slingshot can find up here: bells, dewdrops, ripe fruit, and
+// anything alive.
+export interface Mark extends AnyMark{bell?:Place;foe?:Foe;glass?:Glass;pod?:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
-export const range=20,nock=.13,rate=.42
-const f0=frame(),spot=new V(),line=new V(),eye=new V()
+export {range,nock,rate} from '../../berry/game/sling'
+const f0=frame(),spot=new V(),line=new V()
 
 export class Trail{
    prize?:Place
@@ -37,18 +29,7 @@ export class Trail{
    // How far beside it the lens should turn, where something is in the way.
    aside=0
    readonly opened=new Map<string,number>()
-   // The slingshot: what it would hit now, how far it is raised and drawn.
-   aim?:Mark
-   // The next best foe or bell, for whoever throws two at once. Never a dewdrop:
-   // that one turns, and nobody wants it turned by accident.
-   spare?:Mark
-   aimAge=0
-   readonly shots:Shot[]=[]
-   raise=0
-   draw=0
-   private loosed=-9
-   private pending=-1
-   private look=0
+   readonly sling:Sling<Mark>
    // The leaf remembers how far along its road it is and which way it goes.
    readonly leaf:Slab
    leafAt=0
@@ -67,6 +48,8 @@ export class Trail{
    readonly court:Court
    constructor(readonly r:Run){
       const {book,floor,journal}=r
+      this.sling=new Sling<Mark>(r,{armed:()=>r.journal.flags.has('sling'),busy:()=>this.busy,marks:()=>this.marks(),
+         strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
       this.leaf.rim=(dx,dn)=>{const a=Math.atan2(dx,-dn)-this.heading;return leafRim(a)}
       this.steerLeaf()
@@ -113,8 +96,7 @@ export class Trail{
    // Whoever only falls finds the king as he left him.
    reset(fallen=false){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
-      this.left=true;this.aim=this.spare=undefined;this.shots.length=0
-      this.raise=this.draw=this.aimAge=0;this.pending=-1;this.aboard=0;this.berthed=false
+      this.left=true;this.sling.reset();this.aboard=0;this.berthed=false
       this.r.gifts.reset();this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
    }
    once(key:string,message:string,time=4.1){
@@ -166,7 +148,10 @@ export class Trail{
    }
 
    // ----------------------------------------------------------- slingshot
-   get armed(){return this.r.journal.flags.has('sling')}
+   get armed(){return this.sling.armed}
+   get aim(){return this.sling.aim}
+   get shots(){return this.sling.shots}
+   get aimAge(){return this.sling.aimAge}
    marks(){
       const list:Mark[]=[]
       for(const o of this.r.book.places)if(o.kind==='bell'&&!this.unlocked(o)&&o.area<this.r.limit)list.push({id:o.id,at:o.at,bell:o})
@@ -174,87 +159,12 @@ export class Trail{
       this.depths.marks(list);this.climb.marks(list);this.canopy.marks(list);this.terraces.marks(list);this.court.marks(list)
       return list
    }
-   // Nearest to where the player looks wins, and only what is in sight.
-   private seek(){
-      const {hero:h,floor}=this.r
-      let best:Mark|undefined,score=Infinity,next:Mark|undefined,second=Infinity
-      eye.copy(h.p).y+=1.18
-      for(const m of this.marks()){
-         line.subVectors(m.at,eye)
-         const d=line.length()
-         if(d>(m.far??range)||d<(m.close?.25:1.1))continue
-         const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
-         if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
-         const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)
-         if(value>=(also?second:score))continue
-         const hit=floor.rock?.hit(eye,line.multiplyScalar(1/d),d-.5)
-         if(hit)continue
-         if(value<score){
-            if(best&&(best.foe||best.bell)){next=best;second=score}
-            best=m;score=value
-         }else{next=m;second=value}
-      }
-      this.spare=this.r.gifts.has('twins')?next:undefined
-      if(best?.id!==this.aim?.id)this.aimAge=0
-      this.aim=best
-   }
-   private loose(){
-      const r=this.r,h=r.hero,from=h.p.clone()
-      from.y+=1.06
-      from.x+=Math.sin(h.yaw)*.42;from.z+=Math.cos(h.yaw)*.42
-      const m=this.aim
-      const to=m?m.at.clone():from.clone().add(new V(Math.sin(this.look)*17,-1.2,-Math.cos(this.look)*17))
-      if(!m&&r.floor.rock){
-         line.subVectors(to,from);const d=line.length(),hit=r.floor.rock.hit(from,line.multiplyScalar(1/d),d)
-         if(hit)to.copy(hit.point)
-      }
-      this.shots.push({p:from.clone(),from,to,mark:m,age:0,span:Math.max(.08,from.distanceTo(to)/31),spent:-1})
-      r.cue('sling',from)
-      r.shotsFired++
-      if(!r.gifts.has('twins'))return
-      // The second one goes for something else, or flies along beside it.
-      const s=this.spare,aside=s?s.at.clone():to.clone().add(new V(Math.cos(this.look)*.42,.16,Math.sin(this.look)*.42))
-      this.shots.push({p:from.clone(),from:from.clone(),to:aside,mark:s,age:-.07,span:Math.max(.08,from.distanceTo(aside)/31),spent:-1})
-   }
-   private strike(s:Shot){
+   private strike({bell,foe,glass,pod}:Mark,at:V){
       const r=this.r
-      s.spent=0
-      if(!s.mark){r.cue('pebbleTink',s.p);return}
-      const {bell,foe,glass,pod}=s.mark
-      s.mark.hit?.(s.p)
       if(bell&&!this.unlocked(bell))this.ring(bell)
-      if(foe&&foe.hit<0){foe.pop(r);if(foe.hit>=0){r.kills++;r.cue('pebbleHit',s.p)}}
+      if(foe&&foe.hit<0){foe.pop(r);if(foe.hit>=0){r.kills++;r.cue('pebbleHit',at)}}
       if(glass)this.depths.turn(glass)
       if(pod!==undefined)this.depths.ripen(pod)
-   }
-   private shoot(dt:number,orders:Orders&{shoot?:boolean;look?:number}){
-      const r=this.r,h=r.hero
-      this.look=orders.look??Math.PI-h.yaw
-      this.aimAge+=dt
-      if(this.armed&&!this.busy&&!h.guard)this.seek();else this.aim=undefined
-      const since=r.t-this.loosed
-      if(orders.shoot&&this.armed&&!this.busy&&!h.guard&&!h.stun&&since>rate&&this.pending<0){this.pending=0;this.loosed=r.t}
-      orders.shoot=false
-      if(this.pending>=0){
-         // Turn to the target while the band goes back, then let go.
-         const m=this.aim
-         const goal=m?Math.atan2(m.at.x-h.p.x,m.at.z-h.p.z):Math.PI-this.look
-         h.yaw+=wrap(goal-h.yaw)*(1-Math.exp(-dt*34))
-         this.pending+=dt
-         if(this.pending>=nock){this.pending=-1;this.loose()}
-      }
-      this.raise=damp(this.raise,since<.62?1:0,since<.62?30:9,dt)
-      this.draw=damp(this.draw,this.pending>=0?1:0,this.pending>=0?24:46,dt)
-      for(const s of this.shots){
-         s.age+=dt
-         if(s.spent>=0){s.spent+=dt;continue}
-         if(s.mark?.foe&&s.mark.foe.hit<0)s.to.copy(s.mark.foe.p).y+=s.mark.foe.heart
-         if(s.mark?.live)s.to.copy(s.mark.at)
-         const f=clamp(s.age/s.span)
-         s.p.lerpVectors(s.from,s.to,f).y+=.055*s.from.distanceTo(s.to)*f*(1-f)
-         if(f>=1)this.strike(s)
-      }
-      while(this.shots.length&&this.shots[0].spent>.3)this.shots.shift()
    }
    ring(o:Place){
       if(this.unlocked(o))return
@@ -349,7 +259,7 @@ export class Trail{
       const below=this.depths.step(dt,orders),within=this.climb.step(dt,orders)||below
       this.canopy.step(dt,orders)
       const carried=this.terraces.step(dt,orders)||within
-      this.shoot(dt,orders)
+      this.sling.step(dt,orders)
       this.sail(dt)
       if(carried)return
       if(this.ride)this.float(dt,orders)

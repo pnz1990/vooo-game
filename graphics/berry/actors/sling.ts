@@ -7,9 +7,17 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Vooo} from '../../src/cast/vooo'
 import {globals,type Fields} from '../../src/render/field'
-import {reach,socket} from '../../berry/actors/arms'
-import type {Run} from '../game/run'
-import {gilt,rose} from '../render/props'
+import {reach,socket} from './arms'
+import type {Sling} from '../game/sling'
+
+// Whoever carries it, on whatever island.
+interface Slinger{
+   readonly hero:{p:V}
+   readonly sling:Pick<Sling,'armed'|'aim'|'aimAge'|'shots'|'raise'|'draw'>
+   readonly trail:{prize?:unknown}
+   spill?:unknown;showEnd:boolean
+}
+const gilt=0xd9a24b,rose=0xe58a9a
 
 const tips=[new V(-.088,.17,.012),new V(.088,.17,.012)]
 // A fork of cherry wood with a rose wound round its grip. The origin is
@@ -44,12 +52,12 @@ export function slingshot(u:Fields){
 const hand=new V(),hip=new V(-.205,.6,-.1),q0=new T.Quaternion(),q1=new T.Quaternion(),e=new T.Euler()
 // Overlay on the finished walk: one fist out in front with the fork, the
 // other back at the cheek. Everything else keeps moving as it did.
-export function takeAim(node:T.Object3D,hero:Vooo,run:Run){
-   const {trail}=run,r=hero.rig,w=trail.raise,pull=trail.draw
-   node.visible=trail.armed&&!trail.prize&&!run.spill
+export function takeAim(node:T.Object3D,hero:Vooo,run:Slinger){
+   const {sling}=run,r=hero.rig,w=sling.raise,pull=sling.draw
+   node.visible=sling.armed&&!run.trail.prize&&!run.spill
    if(!node.visible)return
    let tilt=0
-   const m=trail.aim
+   const m=sling.aim
    if(m&&w>.01)tilt=clamp(Math.atan2(m.at.y-run.hero.p.y-1.1,Math.max(.8,Math.hypot(m.at.x-run.hero.p.x,m.at.z-run.hero.p.z))),-.6,1.05)
    if(w>.002){
       r.waist.rotation.x-=.3*tilt*w
@@ -112,22 +120,22 @@ export class Flights{
       this.wreath.userData.noShade=this.stones.userData.noShade=true
       this.root.add(this.stones,this.wreath)
    }
-   render(run:Run,camera:T.PerspectiveCamera,dt:number){
-      const {trail}=run,{pose,stones}=this
+   render(run:Slinger,camera:T.PerspectiveCamera,dt:number){
+      const {sling}=run,{pose,stones}=this
       stones.count=0
-      for(const s of trail.shots){
+      for(const s of sling.shots){
          if(s.spent>=0||stones.count>7)continue
          pose.position.copy(s.p);pose.scale.setScalar(1)
          pose.lookAt(this.at.copy(s.to).addScaledVector(this.at.clone().sub(s.from).normalize(),.6))
          pose.updateMatrix();stones.setMatrixAt(stones.count++,pose.matrix)
       }
       stones.instanceMatrix.needsUpdate=true
-      const m=trail.aim&&!run.spill&&!run.trail.prize&&!run.showEnd?trail.aim:undefined
+      const m=!run.spill&&!run.trail.prize&&!run.showEnd?sling.aim:undefined
       this.shown+=((m?1:0)-this.shown)*(1-Math.exp(-dt*(m?13:20)))
       this.wreath.visible=this.shown>.02
       if(m)this.wreath.position.copy(m.at)
       const d=this.wreath.position.distanceTo(camera.position),size=m?.bell?1.02:.62
-      const settle=1+.7*smooth(.24,0,trail.aimAge)
+      const settle=1+.7*smooth(.24,0,sling.aimAge)
       this.look.value.set(Math.max(size,d*.034)*settle,this.shown,m?.bell?1:1.8,0)
       this.tint.value.set(m?.bell?0xfff3d6:0xffd0d2)
    }

@@ -4,6 +4,9 @@ import {belongs,comet,scarfIn,wares,wareKey} from '../berry/game/wares'
 // What Vooo carries, wherever he is, for the page that lists it.
 export interface Thing{name:string;does:string}
 export const gifts:Record<string,Thing>={
+   sling:{name:'Slingshot',does:'Hits what is out of reach.'},
+   twins:{name:'Cherry Twins',does:'The slingshot hits two things at once.'},
+   parasol:{name:'Paper Parasol',does:'Hold jump in the air, and it lets him down slowly.'},
    bell:{name:'Treasure Bell',does:'Rings near chests nobody has opened.'},
    magnet:{name:'Magnet Blossom',does:'Gems and hearts come flying.'},
    flask:{name:'Dew Flask',does:'Brings Vooo back once. Lanterns refill it.'},
