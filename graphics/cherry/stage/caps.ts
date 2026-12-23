@@ -31,12 +31,17 @@ function fringe(s:Isle,b:Draft){
    })
    const first=b.count
    for(let j=0;j<6;j++)for(let i=0;i<=seg;i++){
-      const k=i%seg,a=k*TAU/seg,l=long[k]
-      const out=[-.55,-.16,.13,.2,.15,.05][j]*(s.far?1.8:1)
+      const k=i%seg,a=k*TAU/seg
+      onCap(s,a,1,q)
+      // Towards a fall the turf slips back under its own edge. Rolled, it
+      // would stick out into the water like a sawn off pipe.
+      const dry=s.far?1:smooth(.1,2.1,drowned(s,q[0],q[1])),l=long[k]*mix(.22,1,dry)
+      const out=[-.55,-.16,.13,.2,.15,.05][j]*(s.far?1.8:mix(.4,1,dry))-.75*(1-dry)
       onCap(s,a,1+out/size,q)
       const edge=Math.max(0,-out),lip=cap(s,...onCap(s,a,.999),0)
       const y=j===0?cap(s,q[0],q[1],Math.max(.02,inset(s,q[0],q[1])))-.05:j===1?lip+.2:j===2?lip+.1:lip+.02-l*[0,0,0,.34,.72,1][j]
-      p.set(q[0],y,-q[1])
+      // The bed runs over it there.
+      p.set(q[0],y-.4*(1-dry),-q[1])
       b.point(p,c,9,j<2?edge:-l*[0,0,.12,.4,.8,1.2][j]-.02,j<2?1:mix(.98,.62,(j-2)/3),j<2?carpet(s,q[0],q[1],9)*.6:0,0)
    }
    b.join(first,seg,5,true)

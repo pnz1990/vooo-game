@@ -148,9 +148,9 @@ void main(){
    vec3 pink=mix(vec3(.84,.50,.58),vec3(1.,.82,.81),petal.r);
    colour=mix(colour,dye(pink)*lit*1.12,mix(dens*.55,leaf,smoothstep(34.,15.,along)));
    // The last finger's breadth is only wet ground.
-   float wash=smoothstep(.0,.028+.05*crumbs.r,thick)*smoothstep(1.95,1.1,F.w+.5*(shred.r-.5));
+   float left=smoothstep(1.95,1.1,F.w+.5*(shred.r-.5)),wash=smoothstep(.0,.028+.05*crumbs.r,thick)*left;
    vec3 dry=texture(behind,scr).rgb;
-   gl_FragColor=vec4(mix(dry*mix(1.,.80,smoothstep(0.,.012,thick)),air(colour,P),wash),1.);
+   gl_FragColor=vec4(mix(dry*mix(1.,.80,smoothstep(0.,.012,thick)*left),air(colour,P),wash),1.);
 }`
 const vertex=`attribute vec4 flow;varying vec3 P;varying vec2 q;varying vec4 F;
 void main(){P=position;q=uv;F=flow;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
