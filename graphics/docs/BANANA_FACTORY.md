@@ -61,6 +61,14 @@ A lake of banana syrup lies under the hall, and the roots of the jungle next doo
   lake), `render/deep.ts` (all that moves). The lake lights the vault from below, in the shader of every wall
   (`src/render/field.ts`, `lake`), and `render/foundry.ts` draws only what can be seen: hall, cellar or shaft.
 
+### The thorn on the other islands
+
+Vooo has the Thorn Sword with him wherever he goes. On Berry Island (by the lake behind the inn), on the volcano (beside
+the lava lake) and in the Cherry Sky (on the first isle) stands a chest behind briars, which nobody can open the first
+time round. `berry/game/roses.ts` is the rule for all three: thorns that keep everybody out, one stroke, and a rose in
+the chest. Each rose lets the thorn reach further. With all three, a stroke at full hearts sends out a wave of petals
+(`Blade.waves`). `berry/render/swordplay.ts` draws the sword, the petals and the briars on every island.
+
 ### How it is built
 
 - **The plan** (`stage/plan.ts`) is the level: boxes, sloping ways and posts. Feet, shoulders, pebbles and the lens ask

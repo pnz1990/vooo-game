@@ -2,6 +2,8 @@ import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../berry/game/player'
 import type {Stop} from '../../berry/game/floor'
 import {asks} from '../../berry/game/stall'
+import {Blade} from '../../berry/game/blade'
+import {RoseCage} from '../../berry/game/roses'
 import {bearing} from '../stage/mountain'
 import {flight,spanOf} from './flight'
 import {ventReach,swingLength,type Boulder,type Place,type Slab} from './places'
@@ -43,8 +45,14 @@ export class Trail{
    private hot=-8
    private left=true
    private seen=new Set<string>()
+   // The thorn from the Banana Factory, for whoever has been there already,
+   // and what only it can cut on this island.
+   readonly blade:Blade
+   readonly rose:RoseCage
    constructor(readonly r:Run){
       const {book,floor,journal}=r
+      this.rose=new RoseCage(r,book.get('roseEmber'))
+      this.blade=new Blade(r,{armed:()=>journal.carries('sword'),busy:()=>!!(this.ride||this.prize||r.jan?.story),marks:()=>r.sling.foes(),cuts:()=>this.rose.cuts(),slash:(m,at)=>r.sling.fell(m,at)})
       this.stones=book.stones.map(s=>new Stone(s))
       for(const s of this.stones){
          floor.loose.push(s.stop)
@@ -84,6 +92,7 @@ export class Trail{
    reset(){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true
+      this.blade.reset()
       for(const s of this.stones)if(!this.r.journal.flags.has(s.def.plate))s.set(0)
       for(const s of this.r.book.slabs){s.touched=-1;s.gone=false}
    }
@@ -268,6 +277,7 @@ export class Trail{
    }
    stepOrders(dt:number,orders:Orders){
       this.carry()
+      this.blade.step(dt,orders);this.rose.step(dt)
       this.r.sling.step(dt,orders)
       this.r.glide.step(dt,orders)
       if(this.ride)this.float(dt)
@@ -285,11 +295,12 @@ export class Trail{
       if(o.id==='songGate'&&r.jan.inTune&&!r.jan.song)r.teaching=true
       if(o.kind==='tablet'){this.unlock(o);r.teaching=true}
       if(o.kind==='vent'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
-      if(o.kind==='chest'&&!this.unlocked(o)){
+      if(o.kind==='chest'&&!this.unlocked(o)&&!this.rose.keeps(o)){
          this.unlock(o)
          this.prize=o;this.revealAge=0
          r.cue('chestOpen',o.at)
          const gold=this.gold(o)
+         if(this.rose.open(o))return
          if(gold){r.coins+=gold;r.speak('Treasure! '+gold+' gems tucked away in the chest.')}
          else{
             const j=r.journal
@@ -307,7 +318,7 @@ export class Trail{
       if(o.kind==='tablet')return this.r.journal.flags.has('ember')?'Play song':'Echo Tablet'
       if(o.kind==='vent'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
-      if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
+      if(o.kind==='chest'&&!this.unlocked(o)&&!this.rose.keeps(o))return 'Open chest'
       return ''
    }
    // Used by the camera and the hints: how far round the halls Vooo is.

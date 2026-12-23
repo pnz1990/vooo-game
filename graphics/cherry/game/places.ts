@@ -101,6 +101,7 @@ export class Directory{
       this.canopy()
       this.terraces()
       this.theCourt()
+      this.briars()
       // One snail, five places. Always the one Vooo happens to come by.
       for(const [area,x,n,y,to] of [[0,-13.7,-76.1,35.25,[-16.6,-78.6]],[1,.4,-4.2,27.18,[1.2,-8]],[2,4.2,-3.8,46.5,[1.2,-1.4]],[3,1.4,-3.3,96,[-1.2,-.4]],[4,86.2,21.8,134,[86.6,17]]] as [number,number,number,number,Point][]){
          this.area=area
@@ -119,6 +120,11 @@ export class Directory{
          this.slab(id+'Lid','box',[at.x,-at.z],at.y+lidTop,.47,{thin:true,rim:(dx,dn)=>Math.hypot(dx,dn)/Math.max(.01,Math.abs(dx*c+dn*s)/.45,Math.abs(dx*s-dn*c)/.32)})
       }
       return mark
+   }
+   // A chest that nobody can open before he has been to the Banana Factory.
+   briars(){
+      this.area=0
+      this.put('roseCloud','chest',new V(-62,37.37,84.9),'A rose for the thorn',{faces:[-58,-80]})
    }
    get(id:string){return this.named.get(id)!}
    item(id:string,kind:Good,at:V,offset=.43){this.items.push({id,kind,at:at.clone().setY(at.y+offset),area:this.area})}

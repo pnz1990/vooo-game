@@ -8,6 +8,7 @@ import {roadside} from '../../berry/render/roadside'
 import {Treasure} from '../../berry/render/treasure'
 import {Sparks} from '../../berry/render/sparks'
 import {Boons} from '../../berry/render/boons'
+import {Swordplay} from '../../berry/render/swordplay'
 import {attend,moss} from '../../berry/render/moss'
 import {Bombs} from '../actors/bombs'
 import {carryShield} from '../actors/poses'
@@ -48,6 +49,7 @@ export class Works{
    readonly leaf:T.Group
    private buckler:T.Mesh
    readonly boons:Boons
+   private sword:Swordplay
    private fork:T.Group
    private shade:T.Group
    private still=new T.Group()
@@ -89,7 +91,8 @@ export class Works{
       g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
       shades.register(this.buckler,2);shades.register(this.shade,2)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
-      this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root,this.boons.root)
+      this.sword=new Swordplay(u,run,g.room.hero,shades,{ground:(x,z)=>run.floor.surface(x,z,run.trail.rose.chest.at.y+1)})
+      this.root.add(this.still,this.leaf,this.treasure.root,this.sparks.mesh,this.bombs.root,this.clouds.root,this.flights.root,this.boons.root,this.sword.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.bombs.root,2)
@@ -130,6 +133,7 @@ export class Works{
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)carryShield(this.buckler,g.room.hero,run)
       takeAim(this.fork,g.room.hero,run)
+      this.sword.render(t)
       underParasol(this.shade,g.room.hero,run,t,air)
       // The leaf rides nose first and rocks a little with its passenger.
       const s=trail.leaf,yaw=trail.heading

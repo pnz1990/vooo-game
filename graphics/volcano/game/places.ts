@@ -69,6 +69,7 @@ export class Directory{
       this.mine()
       this.crater()
       this.market()
+      this.briars()
    }
    // Props are built looking south, towards +z. Give the point their visitor
    // comes from, never a bare angle: every latch and lamp was once on the
@@ -86,6 +87,11 @@ export class Directory{
          this.area=area
          this.put('moss'+area,'stall',place(x,n),'Moss, who trades',{faces})
       }
+   }
+   // A chest that nobody can open before he has been to the Banana Factory.
+   briars(){
+      this.area=2
+      this.put('roseEmber','chest',place(48.9,102.6),'A rose for the thorn',{faces:[44,100]})
    }
    get(id:string){return this.named.get(id)!}
    item(id:string,kind:Good,at:V,offset=.43){

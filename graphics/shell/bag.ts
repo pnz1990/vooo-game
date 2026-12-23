@@ -26,6 +26,8 @@ export function things(flags:Set<string>):Thing[]{
    const has=(id:string)=>flags.has('gift:'+id)||Object.entries(giftOf).some(([chest,g])=>g===id&&flags.has(chest))
    const list=Object.keys(gifts).filter(has).map(id=>id==='flask'&&!dewIn(flags)?{...gifts.flask,does:'Empty. The next lantern refills it.'}:gifts[id])
    for(const o of wares)if(!o.tint&&o.id!=='pie'&&o.id!=='sip'&&flags.has(wareKey(o.id)))list.push(o)
+   const roses=['rose1','rose2','rose3'].filter(has).length
+   if(roses)list.push(roses===3?{name:'Three Roses',does:'With every heart full, the thorn sends out a wave of petals.'}:{name:roses===1?'A Rose for the Thorn':'Two Roses for the Thorn',does:'The Thorn Sword reaches further. There are three of them.'})
    const worn=scarfIn(flags,has('comet'))
    if(worn.tint&&worn!==comet)list.push(worn)
    return list

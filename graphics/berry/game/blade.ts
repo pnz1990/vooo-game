@@ -1,6 +1,7 @@
 import {V,clamp,wrap} from '../../src/math'
 import type {Orders} from './player'
 import type {Archer,Mark} from './sling'
+import {roses} from './roses'
 
 // The Thorn Sword grew in the cellar of the Banana Factory. It is swung with
 // the same button that lets a pebble fly: whatever is close is cut, and for
@@ -19,8 +20,12 @@ export interface Edge<M extends Mark>{
    slash(mark:M,at:V):void
    cuts?():Cut[]
 }
-export const length=2.05,wide=2.75,rhythm=.27,bite=.085
-const line=new V()
+export const length=2.05,wide=2.75,rhythm=.27,bite=.085,growth=.14
+// With all three roses, a stroke at full hearts lets petals fly.
+export interface Wave{p:V;dir:V;yaw:number;age:number;span:number;struck:Set<string>}
+export const gale=12.5,flightTime=.72
+interface Swordsman extends Archer{readonly journal:{hearts:number;readonly maxHearts:number}}
+const line=new V(),eye=new V()
 export class Blade<M extends Mark=Mark>{
    // How long ago the last stroke began, to which side it went, and whether
    // it goes all the way round.
@@ -30,12 +35,15 @@ export class Blade<M extends Mark=Mark>{
    nearAge=0
    // Where something has just been cut, for the sparks.
    readonly struck={at:new V(),age:9}
+   readonly waves:Wave[]=[]
    private done=true
    private queued=false
-   constructor(readonly r:Archer,private readonly on:Edge<M>){}
+   constructor(readonly r:Swordsman,private readonly on:Edge<M>){}
    get armed(){return this.on.armed()}
    get swinging(){return this.age<.36}
-   reset(){this.age=9;this.done=true;this.queued=false;this.near=undefined}
+   get roses(){let n=0;for(const id of roses)if(this.r.gifts.has(id))n++;return n}
+   get reach(){return length+growth*this.roses}
+   reset(){this.waves.length=0;this.age=9;this.done=true;this.queued=false;this.near=undefined}
    private cutAt(c:Cut){
       const h=this.r.hero.p,d=Math.hypot(c.at.x-h.x,c.at.z-h.z),dy=c.at.y-h.y
       return d<(c.far??2.1)&&dy>-(c.tall??1.2)&&dy<(c.tall??2.5)?d:Infinity
@@ -49,7 +57,7 @@ export class Blade<M extends Mark=Mark>{
    private seek(){
       let best:{at:V;id:string}|undefined,near=Infinity
       for(const c of this.on.cuts?.()??[]){const d=this.cutAt(c);if(d<near){near=d;best=c}}
-      for(const m of this.on.marks()){const d=this.foe(m,length,true)+.2;if(d<near){near=d;best=m}}
+      for(const m of this.on.marks()){const d=this.foe(m,this.reach,true)+.2;if(d<near){near=d;best=m}}
       if(best?.id!==this.near?.id)this.nearAge=0
       this.near=best
    }
@@ -68,12 +76,34 @@ export class Blade<M extends Mark=Mark>{
       if(d>1.1&&h.grounded)h.push.set(x/d,0,z/d).multiplyScalar(clamp((d-1)*2.6,0,2.4))
    }
    private strike(){
-      const {r}=this,reach=this.round?wide:length
+      const {r}=this,reach=this.reach+(this.round?wide-length:0)
       let hit=false
       for(const m of this.on.marks())if(this.foe(m,reach,this.round)<Infinity){this.struck.at.copy(m.at);hit=true;this.on.slash(m,m.at)}
       const cuts=(this.on.cuts?.()??[]).map(c=>[this.cutAt(c),c] as const).filter(([d])=>d<Infinity).sort((a,b)=>a[0]-b[0])
       if(cuts.length){const c=cuts[0][1];this.struck.at.copy(c.at);hit=true;c.cut(line.copy(r.hero.p))}
       if(hit)this.struck.age=0
+      const h=r.hero
+      if(this.roses<3||r.journal.hearts<r.journal.maxHearts)return
+      const dir=new V(Math.sin(h.yaw),0,Math.cos(h.yaw)),far=gale*flightTime
+      eye.copy(h.p).y+=.9
+      const wall=r.floor.rock?.hit(eye,dir,far)
+      this.waves.push({p:h.p.clone().addScaledVector(dir,.9),dir,yaw:h.yaw,age:0,span:Math.max(.08,((wall?wall.distance:far)-.9)/gale),struck:new Set()})
+      if(this.waves.length>3)this.waves.shift()
+      r.cue('tripleJump',h.p)
+   }
+   // It goes straight on, through everybody in its way.
+   private blow(dt:number){
+      for(let i=this.waves.length;i--;){
+         const w=this.waves[i]
+         w.age+=dt;w.p.addScaledVector(w.dir,gale*dt)
+         if(w.age>w.span){this.waves.splice(i,1);continue}
+         for(const m of this.on.marks()){
+            if(!m.foe||m.foe.hit>=0||w.struck.has(m.id))continue
+            const {p}=m.foe
+            if(Math.hypot(p.x-w.p.x,p.z-w.p.z)>1.15||Math.abs(p.y-w.p.y)>1.4)continue
+            w.struck.add(m.id);this.struck.at.copy(m.at);this.struck.age=0;this.on.slash(m,m.at)
+         }
+      }
    }
    // Before the slingshot: what this one takes, that one does not see.
    step(dt:number,orders:Orders){
@@ -83,5 +113,6 @@ export class Blade<M extends Mark=Mark>{
       if(free&&orders.shoot&&(this.near||this.age<.5)){this.queued=true;orders.shoot=false}
       if(this.queued&&this.age>=rhythm){this.queued=false;if(free)this.stroke()}
       if(!this.done&&this.age>=bite){this.done=true;this.strike()}
+      if(this.waves.length)this.blow(dt)
    }
 }

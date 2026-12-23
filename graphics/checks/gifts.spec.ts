@@ -15,8 +15,8 @@ const beside=(run:Run,id:string)=>{
 }
 describe('What the chests hold',()=>{
    it('is something to use, in every one of them, and never a handful of gems',()=>{
-      const run=fresh('light1',5,open.filter(k=>k!=='sling'&&k!=='parasol'),5),chests=run.book.places.filter(o=>o.kind==='chest')
-      expect(chests.map(o=>o.id).filter(id=>!presents[id]).sort()).toEqual(['parasol','sling'])
+      const run=fresh('light1',5,[...open.filter(k=>k!=='sling'&&k!=='parasol'),'roseCloud:cut'],5),chests=run.book.places.filter(o=>o.kind==='chest')
+      expect(chests.map(o=>o.id).filter(id=>!presents[id]).sort()).toEqual(['parasol','roseCloud','sling'])
       for(const o of chests){
          beside(run,o.id)
          const coins=run.coins

@@ -18,15 +18,13 @@ export const presents:Record<string,Present>={
    barrowChest:{gift:'storm',name:'Storm Buckler',says:'The Storm Buckler! One bonk, and everything around us goes flying.',does:'A bonk sends everything around flying.'},
    cradleChest:{gift:'comet',name:'Comet Scarf',says:'The Comet Scarf! Run, and it draws a tail of stars behind us.',does:'Draws a tail of stars.'}
 }
-const chestOf=(gift:Gift)=>Object.keys(presents).find(id=>presents[id].gift===gift)!
-const holder={bell:chestOf('bell'),magnet:chestOf('magnet'),flask:chestOf('flask'),twins:chestOf('twins'),storm:chestOf('storm'),comet:chestOf('comet')}
 export {pull,squall}
 export class Gifts extends Shared<Run>{
    constructor(r:Run){
       super(r,{
          open:area=>area<r.limit,
          lit:(o:Place)=>o.area<r.limit&&(r.journal.completed>o.area||!!o.stop&&r.trail.unlocked(o)),
-         told:o=>!presents[o.id],
+         told:o=>!presents[o.id]&&o.id!=='roseCloud',
          // A horned beetle does not mind the storm, it has been through worse.
          blow:(e:Foe,from)=>{
             if(e.hit>=0||e.away||e.peace||e.meet||e.def.area>=r.limit||e.p.distanceTo(from)>=squall||Math.abs(e.p.y+e.lift-from.y)>=1.9)return false
@@ -59,8 +57,6 @@ export class Gifts extends Shared<Run>{
       r.speak('One, two, three… '+dance.name+'!',2.5)
       return true
    }
-   // Here the chests themselves are at hand.
-   override has(gift:string){return this.r.journal.flags.has(holder[gift as keyof typeof holder])}
    // Everything that has been found, for the page that lists it.
    get bag(){
       const {petals,flags}=this.r.journal,list=Object.entries(presents).filter(([id,o])=>o.gift!=='petal'&&flags.has(id)).map(([,o])=>({name:o.name,does:o.gift==='flask'&&!this.dew?'Empty. The next lantern refills it.':o.does}))

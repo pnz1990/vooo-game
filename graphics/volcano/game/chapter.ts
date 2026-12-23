@@ -9,6 +9,7 @@ import {V,smooth} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {Forge} from '../render/forge'
 import {Works} from '../render/works'
+import {rose} from '../../berry/render/swordplay'
 import {landing,landingView,lookout} from '../stage/gardens'
 import {Directory} from './places'
 import {Floor} from './floor'
@@ -34,7 +35,7 @@ export class Chapter{
       this.book=new Directory()
       const run=this.run=new Run(new Floor(this.book,g.solids),journal)
       this.garden=new Works(g,run)
-      this.discovery=new Discovery(g,run)
+      this.discovery=new Discovery(g,run,{roseEmber:{node:rose(g.u,1),wide:.09,level:.76}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)

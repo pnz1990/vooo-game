@@ -13,6 +13,7 @@ import {parasol} from '../../berry/actors/parasol'
 import {dewFlask} from '../../berry/render/flask'
 import {cherryTwins,cometScarf,heartPetal,magnetBlossom,stormBuckler,treasureBell} from '../render/gifts'
 import {slingshot} from '../../berry/actors/sling'
+import {rose} from '../../berry/render/swordplay'
 import {Boughs} from '../render/boughs'
 import {Heaven} from '../render/heaven'
 import {Realm} from '../render/realm'
@@ -52,7 +53,7 @@ export class Chapter{
       const prize=slingshot(g.u),shade=this.shade=parasol(g.u)
       prize.scale.setScalar(1.24);shade.scale.setScalar(.92)
       const petal=()=>({node:heartPetal(g.u),wide:.11,level:.75}),magnet=this.magnet=magnetBlossom(g.u)
-      this.discovery=new Discovery(g,run,{sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62},
+      this.discovery=new Discovery(g,run,{roseCloud:{node:rose(g.u,2),wide:.09,level:.76},sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62},
          nookChest:{node:treasureBell(g.u),wide:.13,level:.74},fallChest:{node:magnet,wide:.15,level:.77},denChest:{node:dewFlask(g.u),wide:.10,level:.74},
          nicheChest:petal(),westChest:petal(),cloudChest:petal(),roostChest:petal(),loftChest:{node:cherryTwins(g.u),wide:.15,level:.75},
          barrowChest:{node:stormBuckler(g.u),wide:.236,level:.66},cradleChest:{node:cometScarf(g.u),wide:.15,level:.74}})

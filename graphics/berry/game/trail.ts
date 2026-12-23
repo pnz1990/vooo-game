@@ -5,6 +5,8 @@ import type {Place} from './places'
 import type {Orders} from './player'
 import {Pea} from './seeds'
 import {asks} from './stall'
+import {Blade} from './blade'
+import {RoseCage} from './roses'
 
 export class Trail {
   readonly peas:Pea[]=[]
@@ -17,7 +19,13 @@ export class Trail {
   gateTime=Infinity
   opened=new Map<string,number>()
   private seen=new Set<string>()
+  // The thorn from the Banana Factory, for whoever has been there already,
+  // and what only it can cut on this island.
+  readonly blade:Blade
+  readonly rose:RoseCage
   constructor(readonly r:Run){
+    this.rose=new RoseCage(r,r.book.get('roseGarden'))
+    this.blade=new Blade(r,{armed:()=>r.journal.carries('sword'),busy:()=>!!(this.ride||this.prize||r.jan?.story),marks:()=>r.sling.foes(),cuts:()=>this.rose.cuts(),slash:(m,at)=>r.sling.fell(m,at)})
     if(r.journal.completed>=6)this.gateTime=-8
     for(const e of r.enemies)if(e.def.kind==='pod')this.peas.push(new Pea(e))
     for(const o of r.book.places){
@@ -46,6 +54,7 @@ export class Trail {
      this.prize=undefined
      this.revealAge=0
      this.ember=0
+     this.blade.reset()
      for(const p of this.peas){p.alive=false;p.wind=0;p.time=.691}
   }
   once(key:string,message:string,time=4.11){
@@ -155,6 +164,7 @@ export class Trail {
          r.cue('fizzle',r.hero.p);r.speak('The ember cooled. The brazier is still alight.')
       }
     }
+    this.blade.step(dt,input);this.rose.step(dt)
     r.sling.step(dt,input)
     r.glide.step(dt,input)
     if(this.ride)this.float(dt)
@@ -171,11 +181,12 @@ export class Trail {
        r.teaching=true
     }
     if(o.kind==='updraft'&&o.target&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
-    if(o.kind==='chest'&&r.journal.completed>=o.area&&!this.unlocked(o)){
+    if(o.kind==='chest'&&r.journal.completed>=o.area&&!this.unlocked(o)&&!this.rose.keeps(o)){
        this.unlock(o)
        this.prize=o
        this.revealAge=0
        r.cue('chestOpen',o.at)
+       this.rose.open(o)
        const gold=this.gold(o)
        if(gold){
           r.coins+=gold
@@ -201,7 +212,7 @@ export class Trail {
         if(this.r.journal.flags.has(this.rideKey(o)))return 'Ride flower'
      }
      if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
-     if(o.kind==='chest'&&this.r.journal.completed>=o.area&&!this.unlocked(o))return 'Open chest'
+     if(o.kind==='chest'&&this.r.journal.completed>=o.area&&!this.unlocked(o)&&!this.rose.keeps(o))return 'Open chest'
      return ''
   }
 }

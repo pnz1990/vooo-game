@@ -69,6 +69,7 @@ export class Directory {
     this.highlands()
     this.royal()
     this.market()
+    this.briars()
   }
   put(id:string,kind:PlaceKind,at:V,text=''):Place{
     const mark={id,kind,at,area:this.area,text}
@@ -83,6 +84,11 @@ export class Directory {
        const o=this.put('moss'+area,'stall',place(x,n),'Moss, who trades')
        o.angle=Math.atan2(to[0]-x,n-to[1])
     }
+  }
+  // A chest that nobody can open before he has been to the Banana Factory.
+  briars(){
+    this.area=1
+    this.put('roseGarden','chest',place(33.2,72.6),'A rose for the thorn').angle=Math.atan2(38.4-33.2,72.6-69.8)
   }
   get(id:string){return this.named.get(id)!}
   item(id:string,kind:Good,at:V,offset=.43){

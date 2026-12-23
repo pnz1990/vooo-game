@@ -8,6 +8,7 @@ import { V,clamp,smooth } from '../../src/math'
 import { Garden } from '../render/garden'
 import { Gait } from '../actors/gait'
 import { Echo } from '../actors/echo'
+import {rose} from '../render/swordplay'
 import {Discovery,showTime} from '../actors/discovery'
 import {conversation} from '../actors/conversation'
 import { Chase } from '../actors/chase'
@@ -36,7 +37,7 @@ export class Island {
     g.visibility.horizon=new Horizon(g.terraces)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions),journal)
     this.garden=new Garden(g,run)
-    this.discovery=new Discovery(g,run)
+    this.discovery=new Discovery(g,run,{roseGarden:{node:rose(g.u,0),wide:.09,level:.76}})
     this.gait=new Gait(g.room.hero,run)
     this.pip=new Echo(g.room.spirit)
     this.lens=new Chase(g.camera,run)

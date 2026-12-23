@@ -11,7 +11,7 @@ import {attend,moss} from '../../berry/render/moss'
 import {wearShield} from '../../berry/actors/arms'
 import {parasol,underParasol} from '../../berry/actors/parasol'
 import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
-import {slashMark,swing,thornSword} from '../../berry/actors/blade'
+import {Swordplay} from '../../berry/render/swordplay'
 import {deepIn,indoors} from '../stage/plan'
 import {Patrol} from '../actors/patrol'
 import {Tins} from '../actors/tin'
@@ -41,7 +41,7 @@ export class Works{
    private buckler:T.Mesh
    private fork:T.Group
    private shade:T.Group
-   private thorn:T.Group;private path:T.Mesh
+   private sword:Swordplay
    private still=new T.Group()
    private was=0
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
@@ -64,11 +64,12 @@ export class Works{
       this.tins=new Tins(u,run.tins)
       this.flights=new Flights(u)
       this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm)
-      this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u);this.thorn=thornSword(u);this.path=slashMark(u)
-      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade),himself(this.thorn),this.path)
-      shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE);shades.register(this.thorn,LIVE)
+      this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
+      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
+      shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
-      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root)
+      this.sword=new Swordplay(u,run,g.room.hero,shades,{here:true})
+      this.root.add(this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE)
@@ -106,7 +107,7 @@ export class Works{
       this.buckler.visible=!trail.prize
       if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
       takeAim(this.fork,g.room.hero,run)
-      swing(this.thorn,this.path,g.room.hero,run)
+      this.sword.render(t)
       underParasol(this.shade,g.room.hero,run,t)
       for(const [o,prop] of this.props){
          const far=o.kind==='paddle'||o.kind==='switch'||o.kind==='target'?120:80

@@ -3,6 +3,8 @@ import type {Orders} from '../../berry/game/player'
 import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
 import {asks} from '../../berry/game/stall'
 import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
+import {Blade} from '../../berry/game/blade'
+import {RoseCage} from '../../berry/game/roses'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
@@ -39,6 +41,10 @@ export class Trail{
    aside=0
    readonly opened=new Map<string,number>()
    readonly sling:Sling<Mark>
+   // The thorn from the Banana Factory, for whoever has been there already,
+   // and what only it can cut up here.
+   readonly blade:Blade<Mark>
+   readonly rose:RoseCage
    // The leaf remembers how far along its road it is and which way it goes.
    readonly leaf:Slab
    leafAt=0
@@ -59,6 +65,8 @@ export class Trail{
       const {book,floor,journal}=r
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.flags.has('sling'),busy:()=>this.busy,marks:()=>this.marks(),
          strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
+      this.rose=new RoseCage(r,book.get('roseCloud'))
+      this.blade=new Blade<Mark>(r,{armed:()=>journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.rose.cuts(),slash:(m,at)=>{if(m.foe)this.strike(m,at)}})
       this.leaf=book.slabs.find(s=>s.kind==='raft')!
       this.leaf.rim=(dx,dn)=>{const a=Math.atan2(dx,-dn)-this.heading;return leafRim(a)}
       this.steerLeaf()
@@ -105,7 +113,7 @@ export class Trail{
    // Whoever only falls finds the king as he left him.
    reset(fallen=false){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
-      this.left=true;this.sling.reset();this.aboard=0;this.berthed=false
+      this.left=true;this.sling.reset();this.blade.reset();this.aboard=0;this.berthed=false
       this.r.gifts.reset();this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
    }
    once(key:string,message:string,time=4.1){
@@ -268,6 +276,7 @@ export class Trail{
       const below=this.depths.step(dt,orders),within=this.climb.step(dt,orders)||below
       this.canopy.step(dt,orders)
       const carried=this.terraces.step(dt,orders)||within
+      this.blade.step(dt,orders);this.rose.step(dt)
       this.sling.step(dt,orders)
       this.sail(dt)
       if(carried)return
@@ -290,11 +299,11 @@ export class Trail{
       if(o.kind==='stall'){r.trading=true;return}
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&r.hero.grounded&&!this.ride)this.lift(o)
       this.depths.interact(o);this.climb.interact(o);this.canopy.interact(o);this.terraces.interact(o);this.court.interact(o)
-      if(o.kind!=='chest'||this.unlocked(o))return
+      if(o.kind!=='chest'||this.unlocked(o)||this.rose.keeps(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
       r.cue('chestOpen',o.at)
-      r.gifts.open(o)
+      r.gifts.open(o);this.rose.open(o)
       if(o.id==='sling'){
          r.speak('A slingshot! [shoot]: it aims by itself. Those silver bells want ringing!',8)
          this.guide=r.book.get('cloudBell').at
@@ -308,7 +317,7 @@ export class Trail{
       if(!o||this.busy)return ''
       if(o.kind==='breeze'&&o.asks&&this.canRide(o)&&this.r.hero.grounded)return o.text
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
-      if(o.kind==='chest'&&!this.unlocked(o))return 'Open chest'
+      if(o.kind==='chest'&&!this.unlocked(o)&&!this.rose.keeps(o))return 'Open chest'
       if(o.kind==='stall')return asks
       return this.depths.prompt(o)||this.climb.prompt(o)||this.canopy.prompt(o)||this.terraces.prompt(o)||this.court.prompt(o)
    }

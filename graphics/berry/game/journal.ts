@@ -21,9 +21,12 @@ export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
 // What comes out of the chests of an island and is good for something wherever
 // he goes: the tools, and the gifts.
 const given:Partial<Record<Island,Record<string,string>>>={
-   cherry:{sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
+   berry:{roseGarden:'rose1'},
+   volcano:{roseEmber:'rose2'},
+   cherry:{roseCloud:'rose3',sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
    banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck'}
 }
+const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
 export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20}}
@@ -123,7 +126,8 @@ export class Journal {
     this.hearts=page.hearts===0||oldMax<max?max:Math.max(1,Math.min(max,Math.floor(finite(page.hearts,3))))
     this.gems=Math.max(0,Math.floor(finite(page.gems)))
  }
- has(gift:string){return this.flags.has('gift:'+gift)}
+ // Out of a chest on this island, or brought along from another.
+ has(gift:string){return this.flags.has('gift:'+gift)||own(this.name,gift,this.flags)}
  // A tool, whether he found it here or brought it along.
  carries(tool:string){return this.flags.has(tool)||this.has(tool)}
  // What he carries comes with him. A page from before there was a satchel

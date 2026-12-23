@@ -11,6 +11,7 @@ import {echoTablet} from '../../berry/render/echoStone'
 import {Treasure} from '../../berry/render/treasure'
 import {attend,moss,twice} from '../../berry/render/moss'
 import {Tools} from '../../berry/render/tools'
+import {Swordplay} from '../../berry/render/swordplay'
 import {Boons} from '../../berry/render/boons'
 import {Sparks} from '../../berry/render/sparks'
 import {wearShield} from '../../berry/actors/arms'
@@ -56,6 +57,7 @@ export class Works{
    readonly treasure:Treasure
    private boons:Boons
    private tools:Tools
+   private sword:Swordplay
    private was=0
    readonly sparks:Sparks
    readonly splash:Molten
@@ -145,9 +147,10 @@ export class Works{
       g.room.hero.node.add(this.buckler)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
       this.tools=new Tools(u,run,g.room.hero,g.shades,1)
+      this.sword=new Swordplay(u,run,g.room.hero,g.shades,{ground:(x,z)=>run.floor.surface(x,z,run.trail.rose.chest.at.y+1)})
       g.shades.register(this.buckler,2)
       this.root.add(this.still)
-      g.scene.add(this.root,this.treasure.root,this.boons.root,this.tools.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root,this.fence.mesh)
+      g.scene.add(this.root,this.treasure.root,this.boons.root,this.tools.root,this.sword.root,this.sparks.mesh,this.splash.root,this.blazes.root,this.trio.root,this.fence.mesh)
       g.shades.register(this.still,STILL)
       g.shades.register(this.blazes.root,2)
       g.shades.register(this.trio.root,2)
@@ -189,7 +192,7 @@ export class Works{
       if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
       const dt=clamp(t-this.was,0,.1);this.was=t
       this.boons.render(t,dt,g.camera)
-      this.tools.render(t,dt,g.camera)
+      this.tools.render(t,dt,g.camera);this.sword.render(t)
       run.trail.stones.forEach((s,i)=>{
          const m=this.stones[i]
          m.position.copy(s.p)

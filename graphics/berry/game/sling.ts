@@ -36,6 +36,9 @@ export interface Range<M extends Mark>{
 export const range=20,nock=.13,rate=.42,brisk=.22,ricochet=8
 const line=new V(),eye=new V()
 export class Sling<M extends Mark=Mark>{
+   // Everybody it could hit, and what happens to him then. The sword asks, too.
+   foes(){return this.on.marks().filter(m=>m.foe)}
+   fell(m:M,at:V){if(m.foe)this.on.strike(m,at)}
    // What it would hit now, how far it is raised and drawn.
    aim?:M
    // The next best foe or bell, for whoever throws two at once. Never a dewdrop:

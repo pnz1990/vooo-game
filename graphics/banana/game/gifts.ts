@@ -31,8 +31,6 @@ export class Gifts extends Shared<Run>{
          held:()=>r.trail.busy||r.jan.battling||!!r.jan.story||r.down>0||!!r.spill
       })
    }
-   // Here the chests themselves are at hand.
-   override has(gift:string){return super.has(gift)||Object.keys(presents).some(id=>presents[id].gift===gift&&this.r.journal.flags.has(id))}
    open(o:Place){
       const present=presents[o.id]
       if(present)this.r.speak(present.says,6.4)
