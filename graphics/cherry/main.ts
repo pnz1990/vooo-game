@@ -1,3 +1,4 @@
+import {Readout} from '../src/render/readout'
 import {FrameBudget} from '../berry/game/quality'
 import {neutral} from '../berry/game/player'
 import {Chapter} from './game/chapter'
@@ -272,6 +273,7 @@ function update(dt:number,draw=true){
    else return
    if(draw)game.draw()
 }
+const readout=params.has('speed')?new Readout(g.meter,()=>`${g.canvas.width} x ${g.canvas.height}`):undefined
 function frame(t:number){
    requestAnimationFrame(frame)
    if(document.hidden)return
@@ -283,7 +285,9 @@ function frame(t:number){
    // Keep the sun on elapsed play time even if the physics catch-up
    // limit kicks in. Never integrate a hidden tab or a paused menu.
    if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104
+   const began=performance.now()
    update(Math.min(.104,dt))
+   readout?.sample(dt,performance.now()-began)
 }
 addEventListener('resize',()=>{
    preferences();game.draw()

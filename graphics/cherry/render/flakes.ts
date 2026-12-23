@@ -7,6 +7,24 @@ import {brink,type Crumb} from '../game/climb'
 import {wayOf} from '../stage/heartwood'
 import {bark} from './ground'
 import {sheer} from './shy'
+import {Puffs} from './gales'
+
+// Dry, pale, and full of cracks, so that nobody takes it for a plank. The
+// cracks gape while it is stood on.
+const cracked=/*glsl*/`
+   {
+      vec2 q=vec2(patchUV.x/1.4,patchUV.y*2.);
+      vec2 bent=q+.16*(texture(randomField,q*.31+crumbs.y).gb-.5);
+      vec4 a=texture(randomField,bent*.105+crumbs.y*vec2(.37,.71)),b=texture(randomField,bent*.21+crumbs.y*vec2(.83,.29));
+      float level=step(.5,abs(n.y)),gape=crumbs.x;
+      float wide=mix(.011,.042,gape),fine=mix(.006,.028,gape);
+      float vein=min(abs(a.g-.5)/wide,abs(b.b-.5)/fine);
+      float gap=(1.-smoothstep(.55,1.,vein))*level,lip=(1.-smoothstep(1.,2.6,vein))*level*(1.-gap);
+      base=mix(base,dot(base,vec3(.3,.5,.2))*vec3(1.42,1.22,1.02),.62);
+      base*=1.-.86*gap;base+=base*.42*lip;
+      ao*=1.-.5*gap;rim*=1.-gap;
+   }
+`
 
 // Old bark that will not hold for long, inside the tree and out on it. Every
 // piece shivers underfoot, breaks away, and grows again.
@@ -26,11 +44,24 @@ function flake(){
    return b.geometry()
 }
 export class Flakes{
+   readonly root=new T.Group()
    readonly mesh:T.InstancedMesh
+   private readonly chips:Puffs
+   private readonly crumbs:T.InstancedBufferAttribute
+   private readonly was:number[]
+   private readonly spot=new V()
    private grown:number[]
    private pose=new T.Object3D()
    constructor(u:Fields,readonly list:readonly Crumb[],readonly inside:boolean){
-      this.mesh=new T.InstancedMesh(flake(),bark(u,T.DoubleSide,sheer),list.length)
+      const paint=bark(u,T.DoubleSide,sheer,cracked),shape=flake()
+      paint.vertexShader='attribute vec2 crumble;varying vec2 crumbs;\n'+paint.vertexShader.replace('patchUV=uv;','patchUV=uv;crumbs=crumble;')
+      paint.fragmentShader='varying vec2 crumbs;\n'+paint.fragmentShader
+      this.crumbs=new T.InstancedBufferAttribute(new Float32Array(list.flatMap((_,i)=>[0,i*.619+.13])),2)
+      shape.setAttribute('crumble',this.crumbs)
+      this.mesh=new T.InstancedMesh(shape,paint,list.length)
+      this.chips=new Puffs(u,[0x9c7a5c,0x6b4f3e]);this.chips.mesh.name='Chips of bark'
+      this.was=list.map(()=>-1)
+      this.root.add(this.mesh,this.chips.mesh)
       this.mesh.name=inside?'Brittle bark':'Loose bark';this.mesh.frustumCulled=false
       this.grown=list.map(()=>1)
    }
@@ -42,12 +73,18 @@ export class Flakes{
          this.grown[i]=s.gone?0:damp(this.grown[i],1,7,dt)
          const g=s.gone?1:smooth(0,1,this.grown[i]),fall=s.gone?Math.max(0,since):0,shiver=shaking?.022*smooth(0,.3,o.age)*(1+2*o.age):0
          live||=s.gone||shaking||g<.99
+         this.crumbs.setX(i,s.gone?1:shaking?.25+.75*Math.min(1,o.age/brink):0)
+         // Chips fly at the first step, at every crack, and when it goes.
+         const was=this.was[i],now=o.age
+         this.was[i]=now
+         for(const [when,count,lift] of [[0,7,.8],[.45,5,.5],[.9,7,.6],[brink,22,1]] as const)if(was<when&&now>=when&&now<when+.2)this.chips.burst(this.spot.set(s.x,s.y+.05,-s.n),t,count,s.w*.7,lift)
          pose.position.set(s.x+shiver*Math.sin(t*71+i),s.y-.07*smooth(0,brink,shaking?o.age:0)-9*fall*fall,-s.n+shiver*Math.cos(t*63+i))
          pose.rotation.set(fall*(1.1+i%3*.4)+.06*Math.sin(i*2.3),Math.atan2(...this.wall(s.x,s.n,s.y)),fall*(i%2?1.3:-1.1)+.05*Math.sin(i*1.7),'YXZ')
          pose.scale.setScalar(s.gone?Math.max(.0001,smooth(1.5,.9,fall)):Math.max(.0001,g)*s.w/.86*.93)
          pose.updateMatrix();this.mesh.setMatrixAt(i,pose.matrix)
       })
-      if(live||!this.settled){this.mesh.instanceMatrix.needsUpdate=true;this.settled=!live}
+      if(live||!this.settled){this.mesh.instanceMatrix.needsUpdate=this.crumbs.needsUpdate=true;this.settled=!live}
+      this.chips.render(t)
       return live
    }
    private settled=false

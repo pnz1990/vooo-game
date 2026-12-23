@@ -261,6 +261,7 @@ export class Climb{
       if(!this.scene&&spot&&deck===balconies[1]&&!this.has('windowEast')&&this.has('trunkEast')&&spot.out<10.6)r.trail.once('ram','This amber is thick. Let the beetle charge at it, and jump aside!',4.8)
       this.scales.step(dt)
       for(const c of this.crumbs)c.step(r,dt,h.grounded&&Math.abs(h.p.y-c.slab.y)<.12&&holds(c.slab,h.p.x,-h.p.z,.06))
+      if(!this.scene&&this.crumbs.some(c=>c.age>=0&&c.age<.3))r.trail.once('crumbs','It is crumbling under you! Jump on, quick!',2.4)
       // The shield cracks thin amber as well as a pebble does.
       if(!h.striking)this.struck=false
       else if(!this.struck)for(const o of this.panes){

@@ -197,6 +197,12 @@ All six sections are open. While the level was being built they opened one at a 
 - `game/trail.ts` runs the slingshot, the bells, the rides, the leaf and the gate. `game/winds.ts` has the
   curves both riders and petals follow, `game/bombs.ts` the Cherry Bombs.
 
+## Speed
+
+Open the page with `?speed` and it says how fast it runs on that machine: pictures per second, the slowest one of
+the last second, the time the script took, and what the graphics card spent on shadows, landscape and film. A flower
+is shaped petal by petal in the script, so only one is bent open in each picture, and what merely breathes is scaled.
+
 ## Checks
 
 `npx vitest run checks/cherry.spec.ts checks/orchardGate.spec.ts checks/openSky.spec.ts checks/hollows.spec.ts

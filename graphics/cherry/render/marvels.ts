@@ -195,10 +195,13 @@ export class Marvels{
       const clear=realm.water.userData.clear.value as T.Vector4,onFall=glass[1].glow>.6&&glass[1].target==='fall'?1:0
       a0.copy(spot(fall.deg,fall.r-1,level+2.2));clear.set(a0.x,a0.y,a0.z,damp(clear.w,onFall,2.6,dt))
       this.fern.open.value=smooth(0,1,depths.fern)
-      ;(this.bloom.userData.set as (n:number)=>void)(depths.open.bloom*(1-.02*Math.sin(t*.8)))
+      ;(this.bloom.userData.set as (n:number)=>void)(depths.open.bloom)
       this.bloom.userData.heat.value=.16+.06*Math.sin(t*1.1)+.30*depths.wake
       this.bloom.rotation.y=.35*smooth(0,1,depths.open.bloom)
-      this.bloom.scale.setScalar(1+.012*Math.sin(t*1.1)*(1-depths.wake))
+      // It breathes by swelling, shut or open: its thirty petals are far too
+      // many to be shaped anew for that.
+      const swell=mix(.012,.016,depths.open.bloom)*Math.sin(t*mix(1.1,.8,depths.wake))
+      this.bloom.scale.set(1+swell,1-.5*swell*depths.open.bloom+swell*(1-depths.open.bloom),1+swell)
       for(const [id,node] of this.buds){
          const open=depths.open[id]
          ;(node.userData.set as (n:number)=>void)(open)

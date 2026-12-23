@@ -50,8 +50,8 @@ export class Wonders{
       for(const [d,y,w] of [[103,55.3,.5],[118,57.2,.42],[123,55.9,.36],[139,59.4,.44],[143,57.6,.55],[157,59.2,.46],[126,59.7,.32],[137,56.6,.4]] as const)small(d,core(d,y)-w*.75,y,w,d)
       fungus(ledge,shelfBark,.9,rosy)
       for(const [e,y,w] of [[256.5,71.7,.6],[269,73.6,.7],[258,73.8,.45],[266.5,71.2,.8]] as const){const at=seat(e,bark(e,y)+w*.55,y);fungus(ledge,{at,out:at.clone().sub(seat(0,0,y)).setY(0).normalize(),reach:w*.55+.5,w,seed:e},w*.5,rosy)}
-      this.inside.add(this.wind.root,rays(u),...this.panes.inner,this.panes.frame,...this.panes.shards,this.lid.root,this.balances.root,this.brittle.mesh,caps.mesh(fungusPaint(u,this.gleam,'1.',sheer),'Bracket fungus in the trunk'))
-      this.outside.add(...this.panes.outer,this.loose.mesh,ledge.mesh(fungusPaint(u,{value:.1},'1.',sheer),'Bracket fungus on the bark'))
+      this.inside.add(this.wind.root,rays(u),...this.panes.inner,this.panes.frame,...this.panes.shards,this.lid.root,this.balances.root,this.brittle.root,caps.mesh(fungusPaint(u,this.gleam,'1.',sheer),'Bracket fungus in the trunk'))
+      this.outside.add(...this.panes.outer,this.loose.root,ledge.mesh(fungusPaint(u,{value:.1},'1.',sheer),'Bracket fungus on the bark'))
       this.inside.traverse(o=>{o.userData.noShade=o.userData.noClip=true})
       this.outside.traverse(o=>{o.userData.noClip=true})
       shades.register(this.outside,2)

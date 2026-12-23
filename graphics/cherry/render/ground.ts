@@ -166,6 +166,6 @@ export function granite(u:Fields,first=''){
       rim=.22;wrap=.16;spice=.2;`)
 }
 // Bark without the lake's green moss on every limb.
-export function bark(u:Fields,side:T.Side=T.DoubleSide,first=''){
-   return material(u,first+timber.replace('base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);','base=mix(base,dye(vec3(.42,.44,.19)),.5*moss*detail*sat(A.z));'),{},side)
+export function bark(u:Fields,side:T.Side=T.DoubleSide,first='',last=''){
+   return material(u,first+timber.replace('base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);','base=mix(base,dye(vec3(.42,.44,.19)),.5*moss*detail*sat(A.z));')+last,{},side)
 }

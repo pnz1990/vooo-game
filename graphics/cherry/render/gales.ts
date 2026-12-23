@@ -155,7 +155,7 @@ export class Puffs{
    private next=0
    private r=rng(4401)
    private pose=new T.Object3D()
-   constructor(u:Fields){
+   constructor(u:Fields,readonly inks:readonly [number,number]=[0xf2a9b4,0xffdcd6]){
       const b=new Draft()
       petal(b,new V(0,-.5,0),new V(0,.5,0),new V(.34,0,0),0xffffff,new V(0,0,.16))
       const paint=celPaint(u,'wrap=.5;rim=.2;add=base*vec3(.22,.12,.10)*mix(.4,1.,day);',{},'C*=instanceColor;')
@@ -177,7 +177,7 @@ export class Puffs{
          const k=(1-Math.exp(-age*2.4))/2.4
          pose.position.set(o.p.x+o.v.x*k+.16*Math.sin(age*5+i),o.p.y+o.v.y*k-.55*age*age,o.p.z+o.v.z*k+.16*Math.cos(age*4+i))
          pose.rotation.set(age*o.spin,age*o.spin*.7+i,Math.sin(age*4+i));pose.scale.setScalar(o.size*(1-smooth(1.2,1.9,age)));pose.updateMatrix()
-         mesh.setColorAt(mesh.count,tone.set(i%3?0xf2a9b4:0xffdcd6));mesh.setMatrixAt(mesh.count++,pose.matrix)
+         mesh.setColorAt(mesh.count,tone.set(this.inks[i%3?0:1]));mesh.setMatrixAt(mesh.count++,pose.matrix)
       }
       mesh.visible=mesh.count>0
       if(!mesh.visible)return
@@ -203,7 +203,9 @@ export class Gales{
    private warm={value:.25}
    private shafts:T.Mesh
    private marks:T.Mesh
-   private bud:number[]=pillars.map(()=>0)
+   private bud:number[]=pillars.map(()=>-1)
+   // How far each flower has really been bent open.
+   private formed:number[]=pillars.map(()=>-1)
    // Two winds may come out of one flower: the second only blows higher.
    private twin=pillars.map((o,i)=>pillars.findIndex(q=>q.x===o.x&&q.n===o.n)<i)
    constructor(readonly g:Heaven,readonly run:Run,readonly realm:Realm){
@@ -308,12 +310,21 @@ export class Gales{
          if(this.twin[i])return
          const f=this.flowers[i],far=seen(o,o.foot,eye_)
          f.visible=far<(i<3?90:70)
-         const goal=c.blows(o)?1:.10+.02*Math.sin(t*1.3+i)
-         this.bud[i]=Math.abs(goal-this.bud[i])<.003?goal:damp(this.bud[i],goal,2.1,dt)
+         // A bud that is shut breathes by swelling. Bending its petals for that
+         // would mean to shape every one of them anew in every single picture.
+         const goal=c.blows(o)?1:.10
+         // Whoever comes back to them finds them as he left them.
+         this.bud[i]=this.bud[i]<0||Math.abs(goal-this.bud[i])<.006?goal:damp(this.bud[i],goal,2.1,dt)
          if(!f.visible)return
-         f.userData.set(Math.round(this.bud[i]*400)/400);f.userData.heat.value=c.blows(o)?.75+.35*Math.sin(t*2.2+i)+(c.pillar?.x===o.x?.5:0):.12
+         f.userData.heat.value=c.blows(o)?.75+.35*Math.sin(t*2.2+i)+(c.pillar?.x===o.x?.5:0):.12
          f.rotation.y=t*.10*this.bud[i]
+         const swell=.022*Math.sin(t*1.3+i)*(1-this.bud[i]);f.scale.set(1+swell,1-.6*swell,1+swell)
       })
+      // Several may open at once. One is shaped in each picture, whichever is
+      // furthest behind, and nobody can tell.
+      let late=-1,most=.004
+      this.flowers.forEach((f,i)=>{const d=f?.visible?Math.abs(this.bud[i]-this.formed[i]):0;if(d>most){most=d;late=i}})
+      if(late>=0)this.flowers[late].userData.set(this.formed[late]=this.bud[late])
       const lookout=standOf.get('hollyhock')!;this.flowers[2].position.y=levelOf(lookout,lookout.x,lookout.n)-.02
       this.warm.value=damp(this.warm.value,(c.armed?.62:.12)+(run.t-c.beaten<3?.8:0),3,dt)
       this.wheels.forEach((w,i)=>{
