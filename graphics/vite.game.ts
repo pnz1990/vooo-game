@@ -1,10 +1,10 @@
 import {defineConfig,type Plugin} from 'vite'
 import {resolve} from 'node:path'
-import {voyage,voyageStyle,type Port} from './shell/voyage.html'
+import {loader,voyage,voyageStyle,type Port} from './shell/voyage.html'
 
 // The whole game: the little sea and its three islands. Four pages that
 // share what they have in common, so the next one is mostly there already.
-const travel:Plugin={name:'voyage',transformIndexHtml:html=>html.replace(/<!--voyage:(\w+)-->/,(_,to:Port)=>voyage(to)).replace('</head>',`<style>${voyageStyle}</style>\n</head>`)}
+const travel:Plugin={name:'voyage',transformIndexHtml:html=>html.replace(/<!--voyage:(\w+)-->/,(_,to:Port)=>voyage(to)+loader(to)).replace('</head>',`<style>${voyageStyle}</style>\n</head>`)}
 const page=(name:string)=>resolve(name+'/index.html')
 export default defineConfig({
   plugins:[travel],

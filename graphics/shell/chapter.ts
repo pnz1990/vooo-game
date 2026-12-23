@@ -18,7 +18,7 @@ import type {LightStudy} from '../src/state'
 import type {WebGLRenderer} from 'three'
 import {chapters,healed} from './ledger'
 import {keep,settings} from './settings'
-import {arrived,depart} from './voyage'
+import {arrived,depart,seen} from './voyage'
 
 // Every island is played on the same page: the same keys, the same screens,
 // the same way in and out. What only one of them has, it brings along.
@@ -77,8 +77,9 @@ export interface Plan<R extends Journeyman>{
    // Goes on moving behind the last page.
    encore?():void
 }
-export function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;persist:boolean;audio:AudioEngine;muted():boolean;canvas:HTMLCanvasElement})=>Plan<R>,extras:object={}){
+export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;persist:boolean;audio:AudioEngine;muted():boolean;canvas:HTMLCanvasElement})=>Plan<R>,extras:object={}){
    const params=new URLSearchParams(location.search)
+   if(!params.has('qa'))await seen()
    const qa=params.has('qa'),replay=params.has('replay'),persist=!qa||params.has('persist')
    const audio=new AudioEngine()
    const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
@@ -357,14 +358,13 @@ export function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;pe
       Object.assign(window,{island:game,[name]:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,music,musicMeter,update,send},...extras})
       if(!params.has('ui'))game.start(false)
       else game.draw()
-      arrived()
+      void arrived(true)
       return
    }
-   const go=()=>{
+   const go=()=>arrived().then(()=>{
       last=performance.now()
-      arrived()
       requestAnimationFrame(frame)
-   }
+   })
    if(params.has('go')){
       // Straight from the little sea. The leaf waits until everything is
       // painted, and then he steps ashore without another page between.
@@ -385,10 +385,11 @@ export function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;pe
             hud.quality=s.quality;hud.camera=s.camera;hud.mute=s.mute
             preferences(false)
          }
-         enter();game.draw();performance.mark('ready');go()
+         enter();game.draw();performance.mark('ready');void go()
       })
    }else{
-      go()
-      void plan.warm(()=>!game.playing)
+      // Only the title. What is behind the next corner can wait until it shows.
+      game.draw()
+      void go().then(()=>plan.warm(()=>!game.playing))
    }
 }

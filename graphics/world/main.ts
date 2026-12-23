@@ -6,12 +6,13 @@ import {el} from '../berry/ui/kit'
 import {account,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
 import {things} from '../shell/bag'
 import {keep,settings} from '../shell/settings'
-import {arrived,depart,foresee} from '../shell/voyage'
+import {arrived,depart,foresee,seen} from '../shell/voyage'
 import {Atlas} from './atlas'
 import {lampName} from './names'
 import * as page from './ui/page'
 
 const params=new URLSearchParams(location.search),qa=params.has('qa'),replay=params.has('replay')
+if(!qa)await seen()
 const known=(s:string|null)=>chapters.find(o=>o.name===s)?.name
 const from=known(params.get('from')),given=known(params.get('at'))
 const prefs=settings()
@@ -158,7 +159,7 @@ function frame(t:number){
    pad()
    if(prefs.quality===0&&budget.sample(dt))preferences()
    step(Math.min(.05,dt))
-   if(first){first=false;arrived()}
+   if(first){first=false;void arrived()}
 }
 addEventListener('resize',()=>{preferences();g.draw(clock)})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.suspend();else{last=performance.now();audio.resume()}})
@@ -181,5 +182,5 @@ preferences()
 if(!qa||params.has('waves'))g.lake.bands.start()
 if(qa){
    Object.assign(window,{atlas,lab:{g,renderer:g.renderer},stage:{send,step,show,audio}})
-   step(.016);first=false;arrived()
+   step(.016);first=false;void arrived(true)
 }else requestAnimationFrame(frame)
