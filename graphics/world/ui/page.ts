@@ -7,10 +7,10 @@ import '../../berry/ui/screen.css'
 import './page.css'
 
 export type Leaf='title'|'map'|'menu'|'confirm'
-export interface Traveller{hearts:number;most:number;petals:number;gems:number;seeds:number;things:Thing[]}
+export interface Traveller{hearts:number;most:number;petals:number;gems:number;seeds:number;of:number;things:Thing[]}
 const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X']
-// The seven that are still to be drawn, for the end of the line of notes.
-const later=['Banana Factory','Grape Jungle','Cotton Candy Caverns','Marshmallow Mountains','Bubble Bottom Bay','Challenger Deep','The Memory Rift']
+// The six that are still to be drawn, for the end of the line of notes.
+const later=['Grape Jungle','Cotton Candy Caverns','Marshmallow Mountains','Bubble Bottom Bay','Challenger Deep','The Memory Rift']
 const orb=(op:string,art:string,label:string)=>button(op,art,'orb',label)
 export const settingText={
    camera:(s:Settings)=>s.camera==='auto'?'Camera · Auto':'Camera · Manual',
@@ -18,7 +18,7 @@ export const settingText={
    quality:(s:Settings)=>['Auto · up to 1.6×','High · 1.6×','Balanced · 1×','Light · 0.75×'][s.quality]
 }
 const vitals=(v:Traveller)=>`<div id="vitals"><div id="hearts" class="${v.most>6?'many':''}" aria-label="${v.hearts} of ${v.most} hearts">${Array.from({length:v.most},(_,i)=>`<span class="${i>=v.hearts?'empty':''}">${icon.heart}</span>`).join('')}${v.petals%4?`<i class="charm" title="Heart Petals">${quarters(v.petals)}</i>`:''}</div>
-   <div class="loot">${icon.gem}<b>${v.gems}</b><span id="stars">${icon.seed}<b>${v.seeds}</b><span>/ 9</span></span></div></div>`
+   <div class="loot">${icon.gem}<b>${v.gems}</b><span id="stars">${icon.seed}<b>${v.seeds}</b><span>/ ${v.of}</span></span></div></div>`
 export const title=(o:{begun:boolean;where:string;replay:boolean})=>`<div class="wind"></div><section class="letter voyageLetter">${crest}
    <div class="stamp">Music is memory</div><h1>Vooo’s Adventure</h1>
    <div>${button('continue',(o.begun?'Continue':'Begin')+icon.forward,'gold')}</div>
@@ -29,7 +29,7 @@ export const title=(o:{begun:boolean;where:string;replay:boolean})=>`<div class=
 // when its song is back.
 const stave=(list:readonly Chapter[],at:string,state:(c:Chapter)=>Account)=>`<ol id="stave" aria-label="The ten worlds">${list.map((c,i)=>{
    const a=state(c),sort=a.healed?'sung':a.reachable?'open':'shut'
-   return `<li class="${sort}${c.name===at?' here':''}" style="--up:${[0,1,2][i]}">${button('to:'+c.name,'<i></i>','note',`${roman[i]} · ${c.title}${a.healed?' · song remembered':a.reachable?'':' · not open yet'}`)}</li>`}).join('')}${later.map((n,i)=>`<li class="far" style="--up:${[3,2,1,2,3,4,3][i]}" title="${roman[i+3]} · ${n} · another day"><span class="note"><i></i></span></li>`).join('')}</ol>`
+   return `<li class="${sort}${c.name===at?' here':''}" style="--up:${[0,1,2,3][i]}">${button('to:'+c.name,'<i></i>','note',`${roman[i]} · ${c.title}${a.healed?' · song remembered':a.reachable?'':' · not open yet'}`)}</li>`}).join('')}${later.map((n,i)=>`<li class="far" style="--up:${[2,1,2,3,4,3][i]}" title="${roman[i+4]} · ${n} · another day"><span class="note"><i></i></span></li>`).join('')}</ol>`
 export function map(o:{list:readonly Chapter[];at:Chapter;state:(c:Chapter)=>Account;traveller:Traveller;moving:boolean;says?:string;place:string}){
    const {list,at:c}=o,a=o.state(c),i=list.indexOf(c),prev=list[i-1],next=list[i+1]
    const words=o.says??(a.healed?c.sung:c.near)
@@ -47,5 +47,5 @@ export const menu=(o:{begun:boolean;settings:Settings;things:Thing[];from:Leaf;r
    <div class="buttons">${button('back',o.from==='map'?'Back to the map':'Back','gold')}${o.from==='map'?button('title','Title page'):''}</div>
    <div class="buttons small">${(['camera','mute','quality'] as const).map(k=>button(k,settingText[k](o.settings))).join('')}${o.begun?button('new','Start over'):''}</div></section>${button('back',icon.back,'orb close','Back')}`
 export const confirm=(replay:boolean)=>`<section class="page"><h2>Start the whole journey again?</h2>
-   <p>${replay?'This clears the separate save on all three islands. Your main save is safe.':'This clears all three islands: lanterns, gems, hearts and everything Vooo carries.'}</p>
+   <p>${replay?'This clears the separate save on every island. Your main save is safe.':'This clears every island: lanterns, gems, hearts and everything Vooo carries.'}</p>
    <div class="buttons">${button('back','Keep my journey','gold')}${button('erase','Start over')}</div></section>`

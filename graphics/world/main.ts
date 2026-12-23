@@ -26,7 +26,7 @@ let leaf:page.Leaf='title',before:page.Leaf='title',says:string|undefined,quiet=
 function traveller():page.Traveller{
    const j=BerryJournal.read(replay),bag=satchel(replay)
    const flags=new Set([...j.flags,...account('cherry',replay).flags])
-   return {hearts:j.hearts,most:j.maxHearts,petals:j.petals,gems:purse(replay),seeds:chapters.reduce((n,c)=>n+account(c.name,replay).seeds,0),
+   return {hearts:j.hearts,most:j.maxHearts,petals:j.petals,gems:purse(replay),seeds:chapters.reduce((n,c)=>n+account(c.name,replay).seeds,0),of:chapters.length*3,
       things:bag||flags.size?things(flags):[]}
 }
 const placeOf=(c:Chapter)=>{const a=atlas.state(c.name);return a.checkpoint==='home'?c.home:lampName[c.name][a.checkpoint]??'Lantern '+Math.max(1,a.lit)}

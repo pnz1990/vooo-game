@@ -1,0 +1,366 @@
+import * as T from 'three'
+import {V,TAU,rng} from '../../src/math'
+import type {Fields} from '../../src/render/field'
+import {beltPaintOf,type Paints} from '../render/paints'
+import {Smith,at,brass,brick,bronze,copper,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
+import {bodies,boilers,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
+import {fires,lamps} from './lamps'
+
+// Everything that stands, hangs or turns in the hall and on the quay. What
+// one can stand on is drawn from the same plan that holds one's feet.
+const indoor=(b:{x0:number;x1:number;n0:number;n1:number})=>b.n1<31.4&&b.n0>-31.4
+interface Spinner{node:T.Object3D;speed:number;phase:number}
+export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith}
+const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3)})
+
+// A deck: what one walks on, an iron lip with rivets round it, and a grid of
+// beams below.
+function deck(s:Side,b:Body){
+   const {x0,x1,n0,n1,y0,y1,look}=b,w=x1-x0,d=n1-n0,bare=b.bare??'',lip=look==='plank'?0:look==='stone'?.52:.34
+   if(look==='brick'){s.brick.box(x0,x1,n0,n1,y0,y1,brick,{skip:'b'});return}
+   if(look==='stone'){
+      s.slab.box(x0,x1,n0,n1,y0,y1,stone,{skip:bare+'b',foot:.7})
+      if(y0>0&&bare!=='nesw'||y0>14)s.slab.box(x0,x1,n0,n1,y0-.01,y0+.02,0x6b5a4a,{skip:'tnesw'})
+   }else if(look==='plank'){
+      const long=w>=d,n=Math.max(1,Math.round((long?d:w)/.42)),r=s.board.dice
+      for(let i=0;i<n;i++){const a=(long?n0:x0)+(long?d:w)*i/n+.015,e=(long?n0:x0)+(long?d:w)*(i+1)/n-.015,t=ink(plank).clone().multiplyScalar(r(.82,1.12));long?s.board.box(x0,x1,a,e,y1-.10,y1,t):s.board.box(a,e,n0,n1,y1-.10,y1,t)}
+      const m=Math.max(2,Math.round((long?w:d)/2.6))
+      for(let i=0;i<=m;i++){const c=(long?x0+.15:n0+.15)+((long?w:d)-.3)*i/m;long?s.board.box(c-.11,c+.11,n0+.06,n1-.06,y1-.34,y1-.10,0x6b4b33):s.board.box(x0+.06,x1-.06,c-.11,c+.11,y1-.34,y1-.10,0x6b4b33)}
+   }else{
+      // Steel plate, on beams.
+      s.iron.box(x0,x1,n0,n1,y1-.09,y1,0x5b5047,{skip:bare})
+      const long=w>=d,m=Math.max(1,Math.round((long?w:d)/2.4))
+      for(let i=0;i<=m;i++){const c=(long?x0+.12:n0+.12)+((long?w:d)-.24)*i/m;long?s.iron.beam(at(c,n0+.05,y1-.23),at(c,n1-.05,y1-.23),.12,.28,iron,{skip:'t'}):s.iron.beam(at(x0+.05,c,y1-.23),at(x1-.05,c,y1-.23),.12,.28,iron,{skip:'t'})}
+   }
+   if(!lip)return
+   const o=.05,y=y1+.012,tone=look==='stone'?0x55483f:iron
+   // Segments, each with its own rivets.
+   const run=(a:number,e:number,put:(p:number,q:number)=>void)=>{const n=Math.max(1,Math.round((e-a)/2.5));for(let i=0;i<n;i++)put(a+(e-a)*i/n+.012,a+(e-a)*(i+1)/n-.012)}
+   if(!bare.includes('n'))run(x0-o,x1+o,(p,q)=>s.iron.box(p,q,n1-.18,n1+o,y-lip,y,tone))
+   if(!bare.includes('s'))run(x0-o,x1+o,(p,q)=>s.iron.box(p,q,n0-o,n0+.18,y-lip,y,tone))
+   if(!bare.includes('e'))run(n0+.18,n1-.18,(p,q)=>s.iron.box(x1-.18,x1+o,p,q,y-lip,y,tone))
+   if(!bare.includes('w'))run(n0+.18,n1-.18,(p,q)=>s.iron.box(x0-o,x0+.18,p,q,y-lip,y,tone))
+}
+// An iron grate let into a floor of stone.
+function grate(s:Side,x0:number,x1:number,n0:number,n1:number,y:number){
+   s.slab.box(x0,x1,n0,n1,y,y+.006,0x120d0d,{skip:'bnesw'})
+   for(let x=x0+.09;x<x1;x+=.18)s.iron.box(x-.018,x+.018,n0,n1,y,y+.02,0x6b5d50,{skip:'bns'})
+   for(let n=n0+.09;n<n1;n+=.18)s.iron.box(x0,x1,n-.018,n+.018,y,y+.018,0x6b5d50,{skip:'bew'})
+   for(const [a,b,c,d] of [[x0-.1,x1+.1,n0-.1,n0],[x0-.1,x1+.1,n1,n1+.1],[x0-.1,x0,n0,n1],[x1,x1+.1,n0,n1]] as const)s.iron.box(a,b,c,d,y,y+.03,iron,{skip:'b'})
+}
+function sloping(s:Side,w:Way){
+   const q=slopeOf.get(w.id)!,edge=(d:number,k:number,y=0)=>{const p=q.point(d,k*w.half);p.y+=y;return p}
+   if(w.stairs){
+      const n=Math.round(Math.abs(w.to.y-w.from.y)/.2),run=q.long/n
+      for(let i=0;i<n;i++){const a=q.point((i+.5)*run);a.y=q.height((i+.5)*run)-.04;s.iron.solid(a,new V(q.dx,0,-q.dn),new V(0,1,0),new V(q.dn,0,q.dx),run*.56,.03,w.half,0x6b5d50)}
+      for(const k of [-1,1])s.iron.beam(edge(0,k,-.2),edge(q.long,k,-.2),.09,.42,iron)
+   }else if(w.look==='plank'){
+      const n=Math.round(q.long/.42),r=s.board.dice
+      for(let i=0;i<n;i++){const a=q.point((i+.5)/n*q.long);a.y-=.05;const x=new V(q.dx,q.rise,-q.dn).normalize(),z=new V(q.dn,0,q.dx);s.board.solid(a,x,new V().crossVectors(z,x),z,q.long/n*.475,.05,w.half,ink(plank).clone().multiplyScalar(r(.8,1.12)))}
+      for(const k of [-1,1])s.board.beam(edge(0,k*.86,-.2),edge(q.long,k*.86,-.2),.16,.22,0x6b4b33)
+   }else if(w.look==='steel'){
+      s.iron.beam(edge(0,0,-.05),edge(q.long,0,-.05),w.half*2,.1,0x5b5047)
+      for(const k of [-1,1])s.iron.beam(edge(0,k,-.16),edge(q.long,k,-.16),.1,.36,iron)
+   }
+   if(w.rails)for(const k of [-1,1])s.iron.rail([edge(0,k*.98),edge(q.long,k*.98)])
+}
+// A belt is a carcass that stays and a skin that runs over it.
+export interface Belt{id:string;run:T.IUniform<number>;rolls:Spinner[]}
+type Moving={run:T.IUniform<number>;way:T.IUniform<number>}
+// `span` draws only a part of it: the great belt lies half in the sun and half
+// in the hall, and the two are not always seen together.
+function belt(list:readonly Way[],s:Side,u:Fields,g:T.Group,rolls:{x:V;axis:V}[],moving:Moving={run:{value:0},way:{value:1}},span:readonly [number,number]=[0,1e3]):Moving{
+   const {run,way}=moving,skin=new Smith(41),tone=ink(0x6d675c)
+   let before=0
+   for(const w of list){
+      const q=slopeOf.get(w.id)!,x=new V(q.dx,q.rise,-q.dn).normalize(),z=new V(q.dn,0,q.dx),y=new V().crossVectors(z,x),flat=x.dot(new V(q.dx,0,-q.dn)),all=q.long/flat,e=w.half+.10,start=Math.max(0,span[0]-before),end=Math.min(all,span[1]-before),long=end-start,far=before+start
+      before+=all
+      if(long<=0)continue
+      const top=(d:number,k:number,h:number)=>q.point((start+d)*flat).addScaledVector(z,k).addScaledVector(y,h)
+      const n=Math.max(1,Math.round(long/3))
+      for(let i=0;i<n;i++){
+         const a=long*i/n,b=long*(i+1)/n,k=skin.count
+         for(const [d,m] of [[a,-1],[a,1],[b,1],[b,-1]] as const)skin.point(top(d,m*(w.half-.06),0),tone,m*(w.half-.06),far+d,1,0,0)
+         skin.quad(k,k+1,k+2,k+3)
+         const c=skin.count
+         for(const [d,m] of [[a,-1],[a,1],[b,1],[b,-1]] as const)skin.point(top(d,m*(w.half-.06),-.5),tone,m*(w.half-.06),-far-d,.5,0,0)
+         skin.quad(c,c+1,c+2,c+3,true)
+      }
+      for(const k of [-1,1]){
+         s.iron.beam(top(0,k*e,-.20),top(long,k*e,-.20),.12,.46,steel)
+         s.iron.beam(top(0,k*(e+.05),.05),top(long,k*(e+.05),.05),.1,.05,copper)
+         for(let d=.6;d<long;d+=1.25)rolls.push({x:top(d,k*(e+.08),-.22),axis:z})
+      }
+      s.iron.beam(top(0,0,-.25),top(long,0,-.25),w.half*2,.22,0x241d1d,{skip:'ew'})
+      for(const d of [0,long]){if(d?end<all:start>0)continue;const c=top(d,0,-.23);s.iron.drum(c.clone().addScaledVector(z,-e-.14),c.clone().addScaledVector(z,e+.14),.30,steel,{sides:14});for(const k of [-1,1])s.iron.drum(c.clone().addScaledVector(z,k*(e+.14)),c.clone().addScaledVector(z,k*(e+.24)),.14,brass,{sides:10})}
+   }
+   const m=skin.mesh(beltPaintOf(u,run,way),'Belt '+list[0].belt)
+   g.add(m)
+   return moving
+}
+export class Fittings{
+   readonly inner=new T.Group();readonly outer=new T.Group()
+   readonly belts=new Map<string,{run:T.IUniform<number>;way:T.IUniform<number>}>()
+   readonly spinners:Spinner[]=[]
+   // Runs when the main belt runs, and stands still otherwise.
+   readonly train:Spinner[]=[]
+   // One crate, a metre wide.
+   crateShape!:T.BufferGeometry
+   readonly glows:T.Mesh
+   constructor(u:Fields,private readonly paint:Paints){
+      const hall=side(101),quay=side(201)
+      for(const b of bodies){
+         if(b.look==='none'||b.id==='pier')continue
+         deck(indoor(b)?hall:quay,b)
+      }
+      for(const b of bodies)if(b.id==='pier')quay.brick.box(b.x0,b.x1,b.n0,b.n1,b.y0,b.y1,brick)
+      for(const w of ways)if(w.look!=='none'&&!w.belt)sloping(-w.from.z<31&&-w.to.z<31?hall:quay,w)
+      for(const l of rails)(l[0].z>-31?hall:quay).iron.rail(l)
+      for(const p of posts){
+         // The mast belongs to the ship.
+         if(!p.thin||p.x===mast.x)continue
+         const s=p.n<31.2?hall:quay
+         if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
+      }
+      this.crates()
+      this.hallWorks(hall)
+      this.pipes(hall)
+      this.quayWorks(quay)
+      this.wheels()
+      this.lights(hall,quay)
+      const rolls:{x:V;axis:V}[]=[]
+      const door=57-30.6;this.belts.set('main',belt(mainBelt,quay,u,this.outer,rolls,undefined,[0,door]));belt(mainBelt,hall,u,this.inner,rolls,this.belts.get('main'),[door,1e3])
+      for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
+      this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
+      for(const [s,g] of [[hall,this.inner],[quay,this.outer]] as const)for(const k of ['brick','slab','iron','board'] as const)if(s[k].count){const m=s[k].mesh(paint[k],k+' of the '+(s===hall?'hall':'quay'));g.add(m)}
+      this.glows=this.fires()
+   }
+   private rollers(list:{x:V;axis:V}[],g:T.Group){
+      const s=new Smith(3)
+      s.drum(new V(0,0,-.03),new V(0,0,.03),.13,steel,{sides:10});s.drum(new V(0,0,-.05),new V(0,0,.05),.05,brass,{sides:6});s.solid(new V(.075,0,0),new V(1,0,0),new V(0,1,0),new V(0,0,1),.03,.02,.04,dark)
+      const m=new T.InstancedMesh(s.geometry(),this.paint.iron,list.length),o=new T.Object3D()
+      list.forEach(({x,axis},i)=>{o.position.copy(x);o.rotation.set(0,Math.atan2(axis.x,axis.z),0);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
+      m.name='Rollers';m.userData.viewDistance=64;m.userData.noShade=true
+      g.add(m)
+   }
+   private crates(){
+      // Boards inside, a frame round every face, and one across.
+      const s=new Smith(77),h=.5,b=.085,t=.028,z=[new V(1,0,0),new V(0,1,0),new V(0,0,1)] as const
+      s.solid(new V(0,.5,0),z[0],z[1],z[2],h-.03,h-.03,h-.03,0xc79a57)
+      const frame=ink(0xb27e3d)
+      for(const [n,a,c] of [[0,1,2],[0,1,2],[1,0,2],[1,0,2],[2,0,1],[2,0,1]].map((q,i)=>[z[q[0]].clone().multiplyScalar(i%2?-1:1),z[q[1]],z[q[2]]] as const)){
+         const m=new V(0,.5,0).addScaledVector(n,h-t)
+         for(const k of [-1,1]){s.solid(m.clone().addScaledVector(a,k*(h-b)),c,a,n,h,b,t,frame);s.solid(m.clone().addScaledVector(c,k*(h-b)),a,c,n,h-2*b,b,t,frame)}
+         const d=a.clone().add(c).normalize(),e=new V().crossVectors(n,d)
+         s.solid(m,d,e,n,(h-2*b)*1.36,b*.9,t*.8,frame)
+      }
+      this.crateShape=s.geometry()
+      const make=(list:typeof crates,g:T.Group)=>{
+         const m=new T.InstancedMesh(this.crateShape,this.paint.board,list.length),o=new T.Object3D(),r=rng(99),c=new T.Color()
+         list.forEach((q,i)=>{o.position.copy(at(q.x,q.n,q.y));o.rotation.set(0,q.turn,0);o.scale.setScalar(q.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setScalar(r(.82,1.12)))})
+         m.name='Crates';m.userData.viewDistance=150
+         g.add(m)
+      }
+      make(crates.filter(q=>q.n<31),this.inner);make(crates.filter(q=>q.n>=31),this.outer)
+   }
+   private spin(node:T.Object3D,speed:number,list=this.spinners){list.push({node,speed,phase:node.rotation.z});return node}
+   private wheels(){
+      const put=(w:{x:number;n:number;y:number;phase?:number;turn?:number},s:Smith,face:'x'|'z',speed:number,list=this.spinners)=>{
+         const m=s.mesh(this.paint.iron,'Wheel'),o=new T.Group()
+         m.rotation.z=w.phase??0
+         o.add(m);o.position.copy(at(w.x,w.n,w.y))
+         if(face==='x')o.rotation.y=Math.PI/2
+         this.inner.add(o)
+         this.spin(m,speed,list)
+         return m
+      }
+      // The train by the belt. Its teeth really go into each other.
+      const big=train[0],mesh=(a:Wheel,b:Wheel,speed:number)=>-speed*a.teeth/b.teeth
+      const v=.42
+      put(big,gear(big.teeth,big.wide,big.ink,{spokes:8,rim:.13}),'x',v,this.train)
+      const link=(b:Wheel)=>{const g=Math.atan2(b.y-big.y,b.n-big.n);return Math.PI+g+g*big.teeth/b.teeth+Math.PI/b.teeth}
+      put({...train[1],phase:link(train[1])},gear(train[1].teeth,train[1].wide,train[1].ink,{spokes:6,rim:.14}),'x',mesh(big,train[1],v),this.train)
+      put({...train[2],phase:.2},gear(train[2].teeth,train[2].wide,train[2].ink,{spokes:8,rim:.13}),'x',-v*.7,this.train)
+      // Old black wheels in the well, slower than anything.
+      put({x:6.2,n:8.9,y:16.7},gear(30,.9,0x5c5046,{spokes:7,rim:.15},.88),'x',.10);put({x:6.4,n:15.9,y:13.3},gear(22,.9,0x574a40,{spokes:6},1.05),'x',-.155)
+      put({x:6.2,n:-10.6,y:16.6},gear(32,1,0x5c5046,{spokes:7,rim:.15},.86),'x',-.12)
+      put({x:8.7,n:-2.6,y:18.7},gear(16,.4,0x6a5e50,{spokes:5},.40),'x',.3)
+      // By the lift, where the cable goes up.
+      put({x:56.4,n:-26.4,y:26.6},gear(30,.8,0x5b4a3c,{spokes:8},.86),'x',.2);put({x:56.6,n:-18.6,y:16.2},gear(34,.9,0x6a5a48,{spokes:8},.9),'x',-.16);put({x:58.2,n:-16.4,y:15.4},gear(28,.9,bronze,{spokes:7},.9),'x',.2)
+      put({x:96,n:27.6,y:21},gear(30,.8,bronze,{spokes:8},.9),'z',.16);put({x:87.6,n:27.4,y:18.2},gear(22,.8,0x6a5a48,{spokes:6},.9),'z',-.2182)
+   }
+   private hallWorks({iron:s,brick:b,slab}:Side){
+      // Bearings for the train: an A of cast iron on either side.
+      for(const w of train.slice(0,2))for(const x of [w.x-1.15,w.x+1.15]){
+         for(const k of [-1,1])s.beam(at(x,w.n+k*w.r*.30,floorY+1),at(x,w.n+k*.18,w.y),.26,.5,0x8a8378)
+         s.drum(at(x-.18,w.n,w.y),at(x+.18,w.n,w.y),.72,0x8a8378,{sides:16});s.drum(at(x-.3,w.n,w.y),at(x+.3,w.n,w.y),.3,dark,{sides:12})
+         s.beam(at(x,w.n-w.r*.24,floorY+2.4),at(x,w.n+w.r*.24,floorY+2.4),.2,.34,0x8a8378)
+      }
+      {const w=train[2];s.drum(at(w.x-.6,w.n,w.y),at(w.x+3,w.n,w.y),.28,dark);s.beam(at(w.x+2.4,w.n,floorY),at(w.x+2.4,w.n,w.y+.2),.5,.5,iron);s.drum(at(w.x+2,w.n,w.y),at(w.x+2.8,w.n,w.y),.6,0x8a8378)}
+      // Boilers and stills.
+      for(const q of boilers){
+         const {x,n,r,tall}=q,c=q.copper?0x9c6a3c:0x74583f,y=floorY,t=y+tall
+         slab.box(x-r-.4,x+r+.4,n-r-.4,n+r+.4,y,y+.5,0x7d6c5c)
+         s.lathe(x,n,[[r*.92,y+.5],[r,y+1],[r,t-r*.95],[r*.93,t-r*.6],[r*.72,t-r*.27],[r*.38,t-r*.04],[r*.30,t+.2],[r*.27,t+1.4],[r*.36,t+1.45],[r*.36,t+1.75],[r*.27,t+1.8]],c,26,h=>h>t-.05?0x5f4a3a:c)
+         for(const h of [y+1.1,y+tall*.38,t-r*.95])s.lathe(x,n,[[r+.0,h-.14],[r+.09,h-.12],[r+.09,h+.12],[r,h+.14]],h>t-r?brass:iron,26)
+         // A porthole with a fire behind it, a gauge, and a wheel to turn.
+         const face=n<-10?1:-1,p=(d:number,h:number,out:number)=>at(x-Math.cos(d)*(r+out)*1,n+face*Math.sin(d)*(r+out)*-1,h)
+         for(const [d,h,k] of [[.15,y+3.1,.62],[1.1,y+3.6,.34],[-.7,y+4.6,.34]] as const){const o=p(d,h,-.1),e=p(d,h,.16);s.drum(o,e,k,brass,{sides:16});s.drum(o,p(d,h,.18),k*.72,d===.15?0x20140f:0xe0cfa6,{sides:14})}
+      }
+      // The freight lift: four posts from the cellar to the roof.
+      const {x0,x1,n0,n1}=pit
+      for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.box(x-.3,x+.3,n-.3,n+.3,-3,43,steel,{skip:'tb'});s.box(x-.44,x+.44,n-.44,n+.44,floorY,floorY+.5,steel)}
+      for(let y=16.5;y<43;y+=4.4)for(const [a,e] of [[at(x0+.35,n0+.35,y),at(x1-.35,n0+.35,y)],[at(x0+.35,n0+.35,y),at(x0+.35,n1-.35,y)],[at(x1-.35,n0+.35,y),at(x1-.35,n1-.35,y)]] as const){
+         s.beam(a,e,.2,.3,steel);const up_=a.clone().setY(y+4.1),q=e.clone().setY(y+4.1)
+         if(y<40){s.beam(a,q,.09,.12,iron);s.beam(e,up_,.09,.12,iron)}
+      }
+      s.box(x0-.2,x1+.2,n0-.2,n1+.2,43,44.2,steel);s.drum(at(x0+1.6,-25,45),at(x1-1.6,-25,45),.9,iron,{sides:16})
+      for(const x of [x0+2.4,x1-2.4])s.drum(at(x,-25,landingY+4.2),at(x,-25,44),.045,dark,{sides:5,caps:''})
+      // Braces under the landing, and the furnaces below it.
+      for(const x of [23,29.5,40.5,45.4])for(const k of [-1,1])if(x+k*2.2>22&&x+k*2.2<46)s.beam(at(x,-21.9,landingY-2.6),at(x+k*2.1,-21.9,landingY-.4),.16,.2,iron)
+      s.girder(at(22,-21.6,landingY-.55),at(46,-21.6,landingY-.55),.3,.6,iron)
+      b.box(23.4,42.6,-30,-27.6,floorY,floorY+5.6,0x7e4030,{skip:'nb'});s.box(23.1,42.9,-30,-27.3,floorY+5.6,floorY+6,iron)
+      for(const f of fires){
+         for(let i=0;i<9;i++){const g=(i-.5)/8*Math.PI,h=(i+.5)/8*Math.PI,p=(a:number)=>at(f.x-Math.cos(a)*1.25,-27.5,floorY+1.1+Math.sin(a)*1.3);if(i<8)s.beam(p(Math.max(0,g)),p(Math.min(Math.PI,h)),.3,.34,iron)}
+         s.box(f.x-1.4,f.x+1.4,-27.6,-27,floorY,floorY+.5,iron);for(const k of [-1,1])s.box(f.x+k*1.32-.2,f.x+k*1.32+.2,-27.6,-27.36,floorY+.5,floorY+1.25,iron);s.beam(at(f.x-2.15,-27.42,floorY+.62),at(f.x-2.15,-27.42,floorY+2.5),1.05,.09,0x3f3835,undefined,new V(1,0,0))
+         s.tube([at(f.x,-28.8,floorY+6),at(f.x,-28.8,floorY+9),at(f.x,-29.6,floorY+9),at(f.x,-29.6,landingY-1)],.4,0x6a4636,{turn:.9})
+      }
+      // A funnel over the fires.
+      s.lathe(36,-25,[[.35,floorY+4.6],[.5,floorY+5],[1.9,floorY+7.4],[1.9,floorY+8.6],[1.4,floorY+8.7],[1.4,floorY+11.6]],0x6a4a36,14)
+      // The hung walk: rods up to the roof.
+      for(let i=0;i<hung.length;i++){const p=hung[i],q=hung[Math.min(hung.length-1,i+1)],o=hung[Math.max(0,i-1)],d=new V().subVectors(q,o).setY(0).normalize(),z=new V(d.z,0,-d.x);for(const k of [-1.1,1.1]){const f=p.clone().addScaledVector(z,k);s.drum(f,f.clone().setY(43.2),.045,dark,{sides:5,caps:''})}}
+      {const e=hung[hung.length-1];s.beam(at(e.x,-e.z-1.15,34.02),at(e.x,-e.z+1.15,34.02),.1,.3,iron)}
+      // Struts below the walk at the far end, and under the balcony.
+      for(let n=-27;n<=27;n+=6.75)s.beam(at(112,n,20.4),at(108.6,n,22.7),.16,.2,iron)
+      for(const x of [22.5,27,31.5])s.beam(at(x,30,24.7),at(x,26.6,26.7),.18,.22,iron)
+      // The door that leads to the balcony, and a lamp in it.
+      s.box(24.5,26.3,29.9,30,27,30.3,iron);s.box(24.66,26.14,29.86,29.95,27,30.14,0x4f626b);s.box(25,25.8,29.82,29.9,28.7,29.5,0xd6b579)
+      // Jib cranes on the pilasters.
+      for(const [x,y,l] of [[42,31.4,9.5],[70,30.6,8.4],[98,31,8]] as const){
+         s.box(x-.35,x+.35,28.9,29.5,y-3,y+1.6,steel)
+         s.truss(at(x,29.2,y),at(x,29.2-l,y),.9,8,.13,bronze);s.beam(at(x,29.2,y-2.6),at(x,29.2-l*.52,y),.18,.22,iron)
+         const n=29.2-l*.72
+         s.box(x-.42,x+.42,n-.5,n+.5,y-.82,y-.1,bronze);s.drum(at(x-.55,n,y-.5),at(x+.55,n,y-.5),.34,bronze,{sides:12})
+         s.chain(at(x,n,y-.8),2.4+l*.1,.13);s.drum(at(x-.1,n,y-3.5),at(x+.1,n,y-3.5),.2,dark,{sides:10});s.tube([at(x,n,y-3.6),at(x,n,y-4),at(x,n+.22,y-4.15),at(x,n+.22,y-3.9)],.05,dark,{turn:.1,sides:6,caps:true})
+         s.cable(at(x+.2,28.8,y-.2),at(x+.2,n+.4,y-.3),.9)
+      }
+      // The overhead crane, right across the hall, with its chains.
+      for(const x of [24.2,26])s.truss(at(x,-28.4,34.4),at(x,28.4,34.4),1.9,24,.24,iron)
+      s.box(23.6,26.6,-28.9,-27.9,33.9,35.4,iron);s.box(23.6,26.6,27.9,28.9,33.9,35.4,iron)
+      s.box(23.8,26.4,8.6,11.2,36.4,37.6,bronze);s.drum(at(24,9.9,37.4),at(26.2,9.9,37.4),.8,iron)
+      for(const [x,n,l] of [[24.2,14.5,8.6],[24.2,12.8,9.6]] as const)s.chain(at(x,n,34.3),l,.24)
+      s.cable(at(24,28.4,34.3),at(24,13,34.4),5.4,.05);s.cable(at(24,13,34.4),at(24,7.6,36.4),1.6,.05);s.cable(at(24,-1,36.2),at(24,-25,36.2),4.6,.06);s.cable(at(24,-22,36),at(24,-29,31),2.6,.05)
+      for(const [x,n,l] of [[42,2.6,13],[42,1.6,9],[56,-6,12],[56,3.4,8.6],[70,6.8,13],[84,-3.4,11],[42,-15,8]] as const){s.box(x-.3,x+.3,n-.3,n+.3,42.4,43.2,iron);s.chain(at(x,n,42.5),l,.22)}
+      s.cable(at(42,20,43),at(42,4,43),3.4,.05);s.cable(at(56,-4,43),at(56,-24,43),4,.05);s.cable(at(84,18,43),at(84,-6,43),5,.05);s.cable(at(108,20,30.6),at(108,-20,30.6),2.4,.05)
+      // Handwheels, painted red so they are found in a hurry.
+      for(const [x,n,y,r] of [[46-.7,-20.9,17.4,.95],[60.2,.4,17.6,.5],[45.2,-20.95,28.2,.6]] as const)this.handwheel(s,at(x,n,y),r)
+      grate(this.slabOf,12.2,17.6,3.9,8.1,upper);grate(this.slabOf,12.6,18.8,-9.4,-4,upper);grate(this.slabOf,12.4,18,-19.6,-16.6,upper)
+      // Below the lip of the gallery: a lattice, corbels, and what is left of
+      // a wall that somebody once wanted to mend.
+      s.truss(at(9.8,-29.5,19.1),at(9.8,-7,19.1),1.3,14,.2,iron);s.truss(at(9.8,3.4,19.1),at(9.8,29.5,19.1),1.3,16,.2,iron)
+      for(const n of [-28.8,-14,-6.4,3,14,28.8]){s.box(9.2,9.9,n-.36,n+.36,-3,20.3,iron,{skip:'tb'});s.box(9,9.9,n-.55,n+.55,19.9,20.4,iron)}
+   }
+   private get slabOf():Side{return this.floorBits}
+   private readonly floorBits:Side=side(301)
+   private handwheel(s:Smith,c:V,r:number,face=new V(0,0,1)){
+      const red=0xa33a22,line:V[]=[]
+      const u=new V(1,0,0),v=new V(0,1,0)
+      for(let i=0;i<=16;i++){const g=i/16*TAU;line.push(c.clone().addScaledVector(u,Math.cos(g)*r).addScaledVector(v,Math.sin(g)*r).addScaledVector(face,.25))}
+      s.tube(line,r*.085,red,{turn:.05,sides:6,steps:1})
+      for(let i=0;i<5;i++){const g=i/5*TAU;s.beam(c.clone().addScaledVector(face,.25),c.clone().addScaledVector(face,.25).addScaledVector(u,Math.cos(g)*r).addScaledVector(v,Math.sin(g)*r),r*.09,r*.09,red)}
+      s.drum(c.clone().addScaledVector(face,-.2),c.clone().addScaledVector(face,.34),r*.17,dark,{sides:8})
+   }
+   private pipes({iron:s}:Side){
+      const grey=0x5d5650,warm=0x6f4a36
+      // Along the north wall, over the gallery and down again.
+      s.pipe([at(0,28.9,28.3),at(12.4,28.9,28.3),at(12.4,28.9,21.4)],.62,grey,{every:4})
+      s.pipe([at(-1,28.2,26.4),at(9.4,28.2,26.4),at(9.4,28.2,17)],.55,grey)
+      s.pipe([at(12.4,28.9,28.3),at(38.6,28.9,28.3),at(38.6,28.9,13)],.5,grey,{every:5})
+      s.pipe([at(39.6,29.2,25.4),at(47.4,29.2,25.4),at(47.4,29.2,19),at(55,29.2,19),at(55,29.2,12)],.42,warm)
+      s.pipe([at(17.4,29.6,27.3),at(22.4,29.6,27.3),at(22.4,29.6,22.6)],.09,0x5c6660,{turn:.3,every:2})
+      s.pipe([at(68,29,12),at(68,29,25.8),at(84,29,25.8),at(84,29,31),at(111,29,31)],.5,grey);s.pipe([at(74,29.3,12),at(74,29.3,21),at(104,29.3,21),at(104,29.3,12)],.3,warm)
+      // The south wall carries the big ones.
+      s.pipe([at(6,-28.4,46),at(6,-28.4,36.4),at(30,-28.4,36.4),at(30,-28.4,31),at(56,-28.4,31)],.85,grey,{every:5})
+      s.pipe([at(12,-29,42),at(12,-29,30.4),at(18.6,-29,30.4),at(18.6,-29,22.2)],.42,warm);s.pipe([at(56,-28.6,38.4),at(98,-28.6,38.4),at(98,-28.6,14)],.7,grey)
+      s.pipe([at(70,-29,12),at(70,-29,29.4),at(92,-29,29.4),at(92,-29,12)],.4,warm)
+      // A flue along the roof, all the way to the back.
+      s.pipe([at(20,-9.6,48.4),at(108,-9.6,48.4),at(108,-9.6,40)],1.05,grey,{every:7,turn:3})
+      // From the boilers to one another and up to the wall.
+      s.pipe([at(60,3.4,floorY+10.2),at(60,3.4,floorY+12.4),at(66.4,3.4,floorY+12.4),at(66.4,-1.6,floorY+12.4),at(66.4,-1.6,floorY+11.6)],.42,0x8a6a4a,{turn:1.1});s.pipe([at(73.4,3.6,floorY+10.4),at(73.4,3.6,floorY+15),at(73.4,29,floorY+15)],.45,0x7a5b42)
+      s.pipe([at(66.4,-1.6,floorY+11.8),at(66.4,-1.6,floorY+17),at(66.4,-29,floorY+17)],.5,0x8a6a4a);s.pipe([at(59,-22.6,floorY+11),at(59,-22.6,floorY+13),at(64,-22.6,floorY+13),at(66,-24,floorY+9.4)],.4,0x8a6a4a)
+      // In the well below the title: one great pipe that dives into the brick.
+      s.pipe([at(8.2,29.5,18.3),at(8.2,2.2,18.3),at(8.2,2.2,10)],.46,0x6f665e,{every:5});s.pipe([at(8.6,-9,18.9),at(8.6,-.4,18.9),at(8.6,-.4,12)],.20,warm);s.pipe([at(8.8,-10,18.2),at(8.8,-1.2,18.2),at(8.8,-1.2,10)],.17,0x6f665e)
+      s.pipe([at(8.6,-29.5,17.4),at(8.6,-25,17.4),at(8.6,-25,10)],.42,grey);for(const n of [-10.6,-11.6])s.pipe([at(8.7,n,20),at(8.7,n,8)],.24,grey)
+      s.pipe([at(23,-26.9,floorY+8.4),at(42,-26.9,floorY+8.4),at(42,-26.9,floorY+3)],.34,warm)
+   }
+   private quayWorks({iron:s,brick:b,slab,board}:Side){
+      // Runway and bridge of the yard crane stand here; what moves on them is
+      // drawn by whoever plays with it.
+      for(const x of runway.x){
+         s.girder(at(x,runway.n[0]-1,runway.y+.3),at(x,runway.n[3]+.4,runway.y+.3),.6,.8,0x8b6a34)
+         for(const n of runway.n)for(const k of [-1,1])if(n+k*2>46&&n+k*2<71)s.beam(at(x,n,runway.y-2.4),at(x,n+k*1.9,runway.y),.2,.22,0x8b6a34)
+      }
+      for(let i=0;i<=cells.wide;i++){const c=cells.x+(i-.5)*cells.size;s.box(c-.05,c+.05,cells.n-1.5,cells.n+(cells.deep-.5)*cells.size,upper+.004,upper+.014,0xd8a13a,{skip:'bnesw'})}
+      for(let i=0;i<=cells.deep;i++){const c=cells.n+(i-.5)*cells.size;s.box(cells.x-1.5,cells.x+(cells.wide-.5)*cells.size,c-.05,c+.05,upper+.004,upper+.014,0xd8a13a,{skip:'bnesw'})}
+      // The hopper from which the belt is fed, high over the water.
+      s.lathe(35,59.5,[[.9,24.6],[1,25.6],[3.4,30],[3.4,34],[3.1,34.4]],0x6a5a4a,18);for(const [x,n] of [[32.4,56.9],[37.6,56.9],[32.4,62.1],[37.6,62.1]] as const)s.box(x-.22,x+.22,n-.22,n+.22,-3,30.4,iron)
+      // Bridges of the belts: a lattice below each of them.
+      s.truss(at(44,37,18.4),at(62,37,21.9),1.5,11,.16,iron,false);s.truss(at(66,41,21.8),at(66,59,25.3),1.6,11,.16,iron,false)
+      for(const [x,n,y] of [[50,37,18.7],[56,37,19.9],[66,47,22.2],[66,53,23.4]] as const){s.box(x-.3,x+.3,n-.3,n+.3,-3,y,iron);}
+      // Legs of the lane for the barrels, and a board along it.
+      const q=slopeOf.get('lane')!
+      for(const k of [-1,1])board.beam(q.point(0,k*1.62).setY(28.12),q.point(q.long,k*1.62).setY(34.12),.09,.24,0x7a5638)
+      // Teeth along the coping and stone feet of the towers.
+      for(const w of [[2,44,31.2,42],[yard.x0,yard.x1,yard.n0,71.2]] as const)slab.box(w[0]-.3,w[1]+.3,w[2],w[3]+.3,-3,-.2,0x6d6255)
+      // Doors and windows of the crane house, a lamp over its gate.
+      b.box(17,21,71.05,71.2,upper,upper+4.4,0x7a3f2e,{skip:'n'});s.box(17.3,20.7,70.98,71.08,upper,upper+4.1,steel)
+      for(const x of [14.6,22.2])s.box(x,x+1.2,71.05,71.2,upper+2.2,upper+4,0x20242a)
+      void lane;void feedY
+      // The cooper's shed on the far tower: three walls of brick, a roof of
+      // boards that leans, and a round board with half a barrel on it.
+      {
+         const {x0,x1,n0,n1,y0,y1}=shed,m=(n0+n1)/2
+         b.box(x1-.4,x1,n0,n1,y0,y1,brick,{skip:'b',foot:.7});for(const n of [n0,n1-.45])b.box(x0,x1,n,n+.45,y0,y1-.5,brick,{skip:'b',foot:.7})
+         slab.box(x0,x1-.4,n0+.45,n1-.45,y0+.004,y0+.02,0x2a1f1c,{skip:'bnesw'});board.box(x0+1.1,x1-.4,n0+.45,n1-.45,y0,y1-.3,0x2a1d17,{skip:'nesb'})
+         for(let i=0;i<8;i++){const n=n0-.35+(n1-n0+.7)*(i+.5)/8;board.beam(at(x0-.75,n,y1-.16),at(x1+.2,n,y1+.42),(n1-n0+.7)/8-.03,.09,ink(plank).clone().multiplyScalar(i%2?1:.86))}
+         for(const n of [n0+.1,n1-.1])board.beam(at(x0-.6,n,y1-.28),at(x1,n,y1+.24),.16,.2,0x6b4b33);board.box(x0-.10,x0+.10,n0,n1,y1-.72,y1-.42,0x6b4b33)
+         s.drum(at(x0-.16,m,y1-.55),at(x0-.10,m,y1-.55),.62,iron,{sides:22});board.drum(at(x0-.20,m,y1-.55),at(x0-.12,m,y1-.55),.54,0xd9b479,{sides:22});for(const k of [-.26,0,.26])s.box(x0-.23,x0-.19,m-.40+Math.abs(k)*.3,m+.40-Math.abs(k)*.3,y1-.58+k,y1-.52+k,0x6b4b33)
+      }
+      // Bollards, for ships that come in at high tide.
+      for(const x of [6,12.6,26,33,40])s.lathe(x,41.3,[[.26,upper],[.2,upper+.35],[.34,upper+.5],[.3,upper+.66],[.0,upper+.7]],dark,12)
+   }
+   private lights({iron:s}:Side,{iron:o}:Side){
+      const bulbs=new Smith(5),glow=ink(0xffd48a)
+      for(const l of lamps){
+         const i=l.n<31.2?s:o,p=at(l.x,l.n,l.y)
+         if(l.kind==='shade'){
+            i.drum(p.clone().setY(l.y+.7),p.clone().setY(l.y+(l.drop??3)),.03,dark,{sides:4,caps:''})
+            i.lathe(l.x,l.n,[[.72,l.y-.02],[.7,l.y+.05],[.44,l.y+.36],[.16,l.y+.52],[.12,l.y+.74],[0,l.y+.76]],0x3d5a50,16);i.lathe(l.x,l.n,[[0,l.y+.4],[.40,l.y+.34],[.68,l.y+.02]],0xe9d9b4,16)
+            bulbs.lathe(l.x,l.n,[[0,l.y-.08],[.12,l.y],[.16,l.y+.12],[.08,l.y+.3]],glow,10)
+         }else if(l.kind==='bulkhead'){
+            const out=l.turn?-1:1,w=l.n>31.2?1:-out,n=l.n
+            i.tube([at(l.x,n-w*.5,l.y+.5),at(l.x,n+w*.3,l.y+.5),at(l.x,n+w*.3,l.y+.12)],.035,dark,{turn:.2,sides:6});i.lathe(l.x,n+w*.3,[[.26,l.y+.06],[.24,l.y+.12],[.09,l.y+.24],[0,l.y+.25]],0x3d5a50,12)
+            bulbs.lathe(l.x,n+w*.3,[[0,l.y-.12],[.10,l.y-.06],[.12,l.y+.04],[.06,l.y+.14]],glow,10)
+         }else if(l.kind==='post'){
+            i.drum(p.clone().setY(l.y-3.6),p.clone().setY(l.y),.07,dark,{sides:8});i.lathe(l.x,l.n,[[.2,l.y-3.6],[.13,l.y-3.2],[.08,l.y-3]],dark,10);i.lathe(l.x,l.n,[[.10,l.y-.02],[.2,l.y],[.22,l.y+.04]],dark,8);i.lathe(l.x,l.n,[[.3,l.y+.5],[.26,l.y+.56],[.08,l.y+.72],[0,l.y+.76]],dark,8)
+            bulbs.lathe(l.x,l.n,[[.19,l.y+.04],[.23,l.y+.3],[.23,l.y+.5]],glow,8)
+         }
+      }
+      const m=bulbs.mesh(this.paint.bulb,'Bulbs');m.userData.noShade=true
+      this.inner.add(m)
+      for(const k of ['iron','slab'] as const){const f=this.floorBits[k];if(f.count){const g=f.mesh(this.paint[k],'Grates');g.userData.noShade=true;this.inner.add(g)}}
+   }
+   // What burns behind the furnace doors.
+   private fires(){
+      const s=new Smith(8),c=ink(0xffffff)
+      for(const f of fires){const k=s.count;for(const [x,y] of [[-1.2,.35],[1.2,.35],[1.2,2.5],[-1.2,2.5]] as const)s.point(at(f.x+x,-27.52,floorY+y),c,x,y,f.x,0,0);s.quad(k,k+1,k+2,k+3)}
+      const m=s.mesh(this.paint.ember,'Fires');m.userData.noShade=true
+      this.inner.add(m)
+      return m
+   }
+   step(t:number,dt:number,turning:number){
+      for(const s of this.spinners)s.node.rotation.z=s.phase+s.speed*t
+      for(const s of this.train)s.phase=s.node.rotation.z=s.node.rotation.z+s.speed*dt*turning
+   }
+}
+void tooth;void wood;void mouth

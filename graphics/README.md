@@ -16,7 +16,7 @@ npm run preview
 
 ### One game
 
-`npm run game` serves all of it: the little sea in world/ and the islands in berry/, volcano/ and cherry/. `npm run build` builds the four pages together, and what they share is loaded once.
+`npm run game` serves all of it: the little sea in world/ and the islands in berry/, volcano/, cherry/ and banana/. `npm run build` builds the five pages together, and what they share is loaded once.
 
 - `shell/chapter.ts` plays any island. An island hands it a plan with its rules, its band and its guardian’s story.
 - `shell/voyage.ts` is the way from page to page, and `shell/voyage.html.ts` what one sees meanwhile: Bramble’s melodica, filling with colour from left to right as in the first game. Building an island keeps the page busy for seconds, so everything on it moves by `transform` and `opacity` alone, which go on without the page. It is paced by how long this island took the last time. Where the browser can, the island he is likely to visit next is grown ahead of time.

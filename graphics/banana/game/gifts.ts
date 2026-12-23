@@ -1,0 +1,37 @@
+import {Gifts as Shared,squall} from '../../berry/game/gifts'
+import type {Place} from './places'
+import type {Foe} from './patrol'
+import type {Run} from './run'
+
+// What the chests of the factory hold. Each of these is good for something
+// wherever he goes from here.
+export type Gift='soles'|'lunch'|'cogs'
+export interface Present{gift:Gift;name:string;says:string;does:string}
+export const presents:Record<string,Present>={
+   yardChest:{gift:'soles',name:'Grip Soles',says:'Grip Soles! With these on our boots, nothing makes us slip any more.',does:'Nothing makes Vooo slip any more.'},
+   dockChest:{gift:'lunch',name:'Lunchbox',says:'A Lunchbox! Stand still for a moment when you are hurt, and we have a bite. Lanterns fill it again.',does:'Stand still when hurt, and Vooo has a bite. Lanterns refill it.'},
+   hallChest:{gift:'cogs',name:'Cog Pebbles',says:'Cog Pebbles! They bounce off one foe and straight on to the next.',does:'Pebbles bounce on to the next foe.'}
+}
+export class Gifts extends Shared<Run>{
+   constructor(r:Run){
+      super(r,{
+         open:area=>area<r.limit,
+         lit:(o:Place)=>r.journal.flags.has(o.id)||!o.stop&&r.journal.completed>o.area,
+         told:o=>!presents[o.id],
+         blow:(e:Foe,from)=>{
+            if(e.hit>=0||e.away||e.peace||e.p.distanceTo(from)>=squall||Math.abs(e.p.y+e.lift-from.y)>=1.9)return false
+            e.toss(from)
+            return true
+         },
+         scene:()=>!!r.trail.scene,
+         busy:()=>r.trail.busy||r.jan.battling||!!r.trail.aim?.foe||!!r.trail.shots.length,
+         held:()=>r.trail.busy||r.jan.battling||!!r.jan.story||r.down>0||!!r.spill
+      })
+   }
+   // Here the chests themselves are at hand.
+   override has(gift:string){return super.has(gift)||Object.keys(presents).some(id=>presents[id].gift===gift&&this.r.journal.flags.has(id))}
+   open(o:Place){
+      const present=presents[o.id]
+      if(present)this.r.speak(present.says,6.4)
+   }
+}

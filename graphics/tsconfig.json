@@ -15,5 +15,5 @@
     "types": ["vite/client", "node"],
     "noEmit": true
   },
-  "include": ["src", "berry", "volcano", "cherry", "checks", "vite.config.ts", "vite.berry.ts", "vite.volcano.ts", "vite.cherry.ts"]
+  "include": ["src", "berry", "volcano", "cherry", "banana", "checks", "vite.config.ts", "vite.berry.ts", "vite.volcano.ts", "vite.cherry.ts", "vite.banana.ts"]
 }

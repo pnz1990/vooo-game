@@ -7,6 +7,7 @@ import {Directory as Berry} from '../berry/game/places'
 import {inland} from '../berry/ui/chart'
 import {Directory as Volcano} from '../volcano/game/places'
 import {Directory as Cherry} from '../cherry/game/places'
+import {Directory as Banana} from '../banana/game/places'
 import {promontory} from '../volcano/stage/gardens'
 import {lava,relief as mountain,raise,trodden} from '../volcano/stage/mountain'
 
@@ -46,7 +47,7 @@ it('keeps the little islands true to the big ones',()=>{
          return isle?mix(-8,y,rim*smooth(-92,-87,n)):mix(y,-8,Math.max(smooth(.93,1.06,shore),smooth(-6,-16,n)))
       },
       kind:(x,n,y)=>y<.1?0:lava(x,n)>y-.05?3:trodden(x,n)<.25?1:n<13&&promontory(x,n)>2.4?2:4},lanterns(new Volcano()))
-   const plain=JSON.stringify({berry,volcano,cherry:{lamps:spots(lanterns(new Cherry()))}})
+   const plain=JSON.stringify({berry,volcano,cherry:{lamps:spots(lanterns(new Cherry()))},banana:{lamps:spots(lanterns(new Banana()))}})
    const text=`// Sampled from the ground of the islands by checks/relief.spec.ts. Do not edit.\nexport type Lamp=readonly [id:string,area:number,x:number,y:number,n:number]\nexport interface Relief{west:number;east:number;south:number;north:number;low:number;high:number;size:number;height:string;kind:string;lamps:readonly Lamp[]}\nexport const reliefs=${plain} as unknown as {berry:Relief;volcano:Relief;cherry:{lamps:readonly Lamp[]}}\n`
    if(process.env.RELIEF)writeFileSync(file,text)
    expect(readFileSync(file,'utf8')===text).toBe(true)

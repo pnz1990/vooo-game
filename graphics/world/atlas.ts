@@ -39,7 +39,7 @@ export class Atlas{
          node.name=site.name;scene.add(node,lit);shades.register(node)
          this.songs.set(site.name,song);this.lights.set(site.name,heats)
       }
-      for(const [name,tint] of [['volcano',0xe3c9cb],['cherry',0xffeef0]] as const){
+      for(const [name,tint] of [['volcano',0xe3c9cb],['cherry',0xffeef0],['banana',0xe9dcc6]] as const){
          const cover=new Cover(siteOf(name),u,tint)
          this.covers.set(name,cover);scene.add(cover.puffs.mesh)
       }

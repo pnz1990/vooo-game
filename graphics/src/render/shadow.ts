@@ -179,12 +179,15 @@ float underLeaf(vec3 p,vec3 n){
  float coverage=smoothstep(.01,.121,.5-max(abs(co.x-.5),abs(co.y-.5)));
  return mix(1.,pcf(glancingMap,co,.989/1536.),coverage*shadow);
 }
-#if defined(ASH)||defined(PETAL)
+#if defined(ASH)||defined(PETAL)||defined(BRICK)
 const vec2 lift=vec2(.21,.047);
 #else
 const vec2 lift=vec2(.105,.016);
 #endif
 float shadeAt(vec3 p,vec3 n){
+  #ifdef BRICK
+  enter(p,n);
+  #endif
   #ifdef HEART
   storey=smoothstep(47.,84.,p.y);
   #endif

@@ -1,0 +1,217 @@
+import {Group} from 'three'
+import {V,clamp} from '../../src/math'
+import {Solids} from '../../src/world/solids'
+import {bodyHeight} from '../../berry/game/contact'
+import {Grid,Slope,bodies,posts,railHigh,slopes,yard,type Body,type Post} from '../stage/plan'
+import type {Directory} from './places'
+
+// Everything here is made of boxes, slopes and posts, and so are the rules.
+// No mesh is asked anything: a foot, a shoulder, a pebble and the lens all
+// look at the same plan, and a bot in a test walks on exactly what is drawn.
+export const stepUp=.26,girth=.25
+// A box that moves, or that somebody puts down somewhere else.
+export interface Mover extends Body{vx?:number;vn?:number;vy?:number;gone?:boolean}
+const height=bodyHeight
+const slopeTops=(s:Slope,at:number)=>{const top=s.height(at);return [top-s.way.thick,top] as const}
+
+class Walls extends Solids{
+   constructor(private readonly f:Floor){super(new Group())}
+   override hit(from:V,dir:V,max=Infinity){
+      const far=Math.min(max,90),d=this.f.ray(from,dir,far,0,false)
+      return d<far?{distance:d,point:from.clone().addScaledVector(dir,d)} as never:null
+   }
+   override arm(from:V,dir:V,span:number){return this.f.ray(from,dir,span,.12,true)}
+   override support(x:number,z:number,floor:number,limit:number){return Math.max(floor,this.f.land(x,z,limit))}
+}
+export class Floor{
+   private boxes=new Grid<Body>()
+   private hills=new Grid<Slope>()
+   private posts=new Grid<Post>()
+   readonly movers:Mover[]=[]
+   readonly rock:Walls=new Walls(this)
+   // Which deeds are done in the run that owns this floor.
+   done:(id:string)=>boolean=()=>false
+   constructor(readonly book:Directory){
+      for(const b of bodies)this.boxes.add(b,b.x0,b.x1,b.n0,b.n1,.8)
+      for(const s of slopes){
+         const {from:a,to:b,half}=s.way
+         this.hills.add(s,Math.min(a.x,b.x)-half,Math.max(a.x,b.x)+half,Math.min(-a.z,-b.z)-half,Math.max(-a.z,-b.z)+half,.8)
+      }
+      for(const p of posts)this.add(p)
+      for(const p of book.places){
+         const {x,y,z}=p.at
+         if(p.kind==='sign'||p.kind==='lantern')this.add({x,n:-z,r:p.kind==='sign'?.15:.225,y0:y-.1,y1:y+1.34,thin:true})
+         if(p.kind==='stall')this.add({x,n:-z,r:.68,y0:y-.2,y1:y+1.5,thin:true})
+         if(p.solid)this.add({x,n:-z,r:p.solid[0],y0:y-.2,y1:y+p.solid[1],thin:true})
+         if(p.kind==='chest'){
+            const turned=Math.abs(Math.sin(p.angle??0))>.7,w=turned?.33:.45,d=turned?.45:.33
+            this.box({look:'none',x0:x-w,x1:x+w,n0:-z-d,n1:-z+d,y0:y,y1:y+.64,thin:true})
+         }
+      }
+   }
+   add(p:Post){this.posts.add(p,p.x-p.r,p.x+p.r,p.n-p.r,p.n+p.r,.8)}
+   box(b:Body){this.boxes.add(b,b.x0,b.x1,b.n0,b.n1,.8);return b}
+   there(b:{when?:string;unless?:string}){return !(b.when&&!this.done(b.when))&&!(b.unless&&this.done(b.unless))}
+   // The highest thing to stand on that is not above `limit`.
+   land(x:number,z:number,limit=Infinity){
+      const n=-z
+      let y=-60
+      for(const b of this.boxes.at(x,n))if(b.y1>y&&b.y1<=limit&&x>=b.x0&&x<=b.x1&&n>=b.n0&&n<=b.n1&&this.there(b))y=b.y1
+      for(const s of this.hills.at(x,n)){
+         if(!s.holds(x,n)||!this.there(s.way))continue
+         const h=s.height(s.along(x,n))
+         if(h>y&&h<=limit)y=h
+      }
+      for(const b of this.movers)if(!b.gone&&b.y1>y&&b.y1<=limit&&x>=b.x0&&x<=b.x1&&n>=b.n0&&n<=b.n1)y=b.y1
+      return y
+   }
+   surface(x:number,z:number,limit=Infinity){return this.land(x,z,limit)}
+   // The slope or box he has under his feet.
+   under(x:number,z:number,y:number):{slope?:Slope;mover?:Mover}{
+      const n=-z
+      for(const b of this.movers)if(!b.gone&&Math.abs(b.y1-y)<.12&&x>=b.x0&&x<=b.x1&&n>=b.n0&&n<=b.n1)return {mover:b}
+      for(const s of this.hills.at(x,n))if(s.holds(x,n)&&this.there(s.way)&&Math.abs(s.height(s.along(x,n))-y)<.12)return {slope:s}
+      return {}
+   }
+   ceiling(x:number,z:number,y:number){
+      const n=-z,waist=y+.85,r=.12
+      let low=Infinity
+      const cap=(b:Body)=>{if(b.y0>waist&&b.y0<low&&x>=b.x0-r&&x<=b.x1+r&&n>=b.n0-r&&n<=b.n1+r)low=b.y0}
+      for(const b of this.boxes.at(x,n))if(this.there(b))cap(b)
+      for(const b of this.movers)if(!b.gone)cap(b)
+      for(const s of this.hills.at(x,n))if(s.holds(x,n,r)&&this.there(s.way)){const h=s.height(s.along(x,n))-s.way.thick;if(h>waist&&h<low)low=h}
+      return low
+   }
+   // Out of everything a shoulder could be in, by the shortest way.
+   private push(p:V){
+      const r=girth,top=p.y+height,step=p.y+stepUp
+      let hit=false
+      const against=(b:Body)=>{
+         if(b.y1<=step||b.y0>=top)return
+         const x=p.x,n=-p.z,qx=clamp(x,b.x0,b.x1),qn=clamp(n,b.n0,b.n1),dx=x-qx,dn=n-qn,d2=dx*dx+dn*dn
+         if(d2>=r*r)return
+         hit=true
+         if(d2>1e-10){const k=r/Math.sqrt(d2);p.x=qx+dx*k;p.z=-(qn+dn*k);return}
+         const w=x-b.x0,e=b.x1-x,s=n-b.n0,o=b.n1-n,m=Math.min(w,e,s,o)
+         if(m===w)p.x=b.x0-r;else if(m===e)p.x=b.x1+r;else if(m===s)p.z=-(b.n0-r);else p.z=-(b.n1+r)
+      }
+      for(const b of this.boxes.at(p.x,-p.z))if(this.there(b))against(b)
+      for(const b of this.movers)if(!b.gone)against(b)
+      for(const s of this.hills.at(p.x,-p.z)){
+         const w=s.way,n=-p.z
+         if(!s.holds(p.x,n,r)||!this.there(w))continue
+         const along=s.along(p.x,n),aside=s.aside(p.x,n),[low,high]=slopeTops(s,along)
+         // Railings along both of its sides, from inside and from outside.
+         if(w.rails&&along>0&&along<s.long&&high+railHigh>step&&high-.4<top&&high-.4<p.y+railHigh){
+            const over=Math.abs(aside)-w.half,k=over<0?-(r+over):r-over
+            if(Math.abs(over)<r){hit=true;const m=k*(aside<0?-1:1);p.x+=s.dn*m;p.z+=s.dx*m;continue}
+         }
+         if(high<=step||low>=top)continue
+         hit=true
+         // Beside it, off its end, or back to where there is room beneath it.
+         const side=w.half+r-Math.abs(aside),ends=Math.min(along+r,s.long+r-along)
+         let move=Infinity
+         if(Math.abs(s.rise)>.02){
+            const free=(top+w.thick+.01-w.from.y)/s.rise,over=(step-.01-w.from.y)/s.rise
+            for(const to of [free,over])if(to>-r&&to<s.long+r&&Math.abs(to-along)<Math.abs(move))move=to-along
+         }
+         if(Math.abs(move)<side&&Math.abs(move)<ends){p.x+=s.dx*move;p.z-=s.dn*move}
+         else if(side<=ends){const k=side*(aside<0?-1:1);p.x+=s.dn*k;p.z+=s.dx*k}
+         else{const k=along+r<s.long+r-along?-(along+r):s.long+r-along;p.x+=s.dx*k;p.z-=s.dn*k}
+      }
+      for(const o of this.posts.at(p.x,-p.z)){
+         if(o.y1<=step||o.y0>=top||!this.there(o))continue
+         const dx=p.x-o.x,dn=-p.z-o.n,d=Math.hypot(dx,dn),reach=o.r+r
+         if(d>=reach)continue
+         hit=true
+         const k=d>1e-5?reach/d:0
+         p.x=o.x+(k?dx*k:reach);p.z=-(o.n+dn*k)
+      }
+      return hit
+   }
+   move(p:V,dx:number,dz:number){
+      const x=p.x,z=p.z,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.17))
+      for(let k=0;k<steps;k++){
+         p.x+=dx/steps;p.z+=dz/steps
+         for(let pass=0;pass<3&&this.push(p);pass++){/* until nothing is in the way */}
+      }
+      // Wedged between two of them: stay.
+      if(this.blocked(p)){p.x=x;p.z=z}
+      const y=this.land(p.x,p.z,p.y+stepUp)
+      if(y>p.y+.12)p.y=y
+   }
+   // Is somebody standing inside of something here?
+   blocked(p:V,slack=.03){
+      const r=girth-slack,top=p.y+height,step=p.y+stepUp,x=p.x,n=-p.z
+      const inside=(b:Body)=>b.y1>step&&b.y0<top&&Math.hypot(x-clamp(x,b.x0,b.x1),n-clamp(n,b.n0,b.n1))<r
+      for(const b of this.boxes.at(x,n))if(inside(b)&&this.there(b))return true
+      for(const b of this.movers)if(!b.gone&&inside(b))return true
+      for(const o of this.posts.at(x,n))if(o.y1>step&&o.y0<top&&Math.hypot(x-o.x,n-o.n)<o.r+r&&this.there(o))return true
+      return false
+   }
+   // Firm ground with room all round, that will still be there afterwards.
+   haven(p:V,out:V){
+      if(this.under(p.x,p.z,p.y).slope||this.under(p.x,p.z,p.y).mover)return false
+      for(const [a,b] of [[.6,0],[-.6,0],[0,.6],[0,-.6]])if(Math.abs(this.land(p.x+a,p.z+b,p.y+.2)-p.y)>.06)return false
+      out.copy(p)
+      return true
+   }
+   // How far one can look from here in this direction. `lens` looks past what
+   // is thin, and keeps a hand's breadth away from everything else.
+   ray(from:V,dir:V,far:number,pad:number,lens:boolean){
+      const ox=from.x,on=-from.z,oy=from.y,dx=dir.x,dn=-dir.z,dy=dir.y,seen=this.seen
+      let best=far
+      const slab=(b:Body)=>{
+         let a=0,z=best
+         for(const [o,d,l,h] of [[ox,dx,b.x0-pad,b.x1+pad],[on,dn,b.n0-pad,b.n1+pad],[oy,dy,b.y0-pad,b.y1+pad]] as const){
+            if(Math.abs(d)<1e-7){if(o<l||o>h)return;continue}
+            let u=(l-o)/d,v=(h-o)/d
+            if(u>v){const w=u;u=v;v=w}
+            if(u>a)a=u
+            if(v<z)z=v
+            if(a>z)return
+         }
+         // Whoever starts inside of it has to get out first.
+         if(a>0)best=Math.min(best,a)
+      }
+      seen.clear()
+      const long=Math.hypot(dx,dn)*far,cuts=Math.max(1,Math.ceil(long/2.4))
+      for(let i=0;i<=cuts;i++){
+         const f=far*i/cuts,x=ox+dx*f,n=on+dn*f
+         for(const b of this.boxes.at(x,n))if(!seen.has(b)){seen.add(b);if(!(lens&&b.thin)&&this.there(b))slab(b)}
+         for(const s of this.hills.at(x,n))if(!seen.has(s)){seen.add(s);if(!(lens&&s.way.thin)&&this.there(s.way))best=Math.min(best,this.pierce(s,ox,on,oy,dx,dn,dy,best,pad))}
+         for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if(!(lens&&o.thin)&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
+      }
+      for(const b of this.movers)if(!b.gone&&!(lens&&b.thin))slab(b)
+      return best
+   }
+   private seen=new Set<object>()
+   // A sloping plank is a box in its own frame.
+   private pierce(s:Slope,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
+      const w=s.way,a0=(ox-w.from.x)*s.dx+(on+w.from.z)*s.dn,b0=(ox-w.from.x)*s.dn-(on+w.from.z)*s.dx,da=dx*s.dx+dn*s.dn,db=dx*s.dn-dn*s.dx
+      const h0=oy-w.from.y-s.rise*a0,dh=dy-s.rise*da
+      let a=0,z=far
+      for(const [o,d,l,h] of [[a0,da,-pad,s.long+pad],[b0,db,-w.half-pad,w.half+pad],[h0,dh,-w.thick-pad*1.2,pad*1.2]] as const){
+         if(Math.abs(d)<1e-7){if(o<l||o>h)return far;continue}
+         let u=(l-o)/d,v=(h-o)/d
+         if(u>v){const q=u;u=v;v=q}
+         a=Math.max(a,u);z=Math.min(z,v)
+         if(a>z)return far
+      }
+      return a>0?a:far
+   }
+   cameraDistance(origin:V,arm:V){
+      const max=arm.length(),dir=this.dir.copy(arm).multiplyScalar(1/Math.max(1e-6,max))
+      return Math.max(.42,this.ray(origin,dir,max,.17,true))
+   }
+   private dir=new V()
+}
+function round(o:Post,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
+   const x=ox-o.x,n=on-o.n,r=o.r+pad,a=dx*dx+dn*dn,b=x*dx+n*dn,c=x*x+n*n-r*r
+   if(c<0||a<1e-9)return far
+   const q=b*b-a*c
+   if(q<0)return far
+   const t=(-b-Math.sqrt(q))/a,y=oy+dy*t
+   return t>0&&t<far&&y>o.y0-pad&&y<o.y1+pad?t:far
+}
+export const inYard=(x:number,n:number)=>x>yard.x0&&x<yard.x1&&n>yard.n0&&n<yard.n1

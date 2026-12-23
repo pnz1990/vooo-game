@@ -8,7 +8,8 @@ import {belongs} from './wares'
 const books={
    berry:{key:'vooo.berry.journal.v1',seeds:['seed1','seed2','seed3']},
    volcano:{key:'vooo.volcano.journal.v1',seeds:['star1','star2','star3']},
-   cherry:{key:'vooo.cherry.journal.v1',seeds:['star1','star2','star3']}
+   cherry:{key:'vooo.cherry.journal.v1',seeds:['star1','star2','star3']},
+   banana:{key:'vooo.banana.journal.v1',seeds:['star1','star2','star3']}
 } as const
 // Four chests in the Cherry Sky hold a quarter of a heart each.
 const quarters=['nicheChest','westChest','cloudChest','roostChest']
@@ -17,11 +18,15 @@ export type Island=keyof typeof books
 export const islands=Object.keys(books) as Island[]
 export function slot(name:Island,replay=false){return books[name].key+(replay?'.replay':'')}
 export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
-// What comes out of the chests of the Cherry Sky and is good for something
-// wherever he goes: two tools, and the gifts.
-export const giftOf:Record<string,string>={sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'}
+// What comes out of the chests of an island and is good for something wherever
+// he goes: the tools, and the gifts.
+const given:Partial<Record<Island,Record<string,string>>>={
+   cherry:{sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
+   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs'}
+}
+export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
-export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{}}
+export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{}}
 export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
 export const logKey=slot('berry')
 export const replayKey=slot('berry',true)
@@ -63,7 +68,7 @@ export function gemsOn(name:Island,replay=false){
    return new Set(list(page.inventory).filter(isGem)).size+Object.entries(hoards[name]).reduce((n,[id,k])=>n+(flags.includes(id)?k:0),0)
 }
 const gemsAbroad=(name:Island,replay=false)=>islands.reduce((n,o)=>n+(o===name?0:gemsOn(o,replay)),0)
-const giftsAbroad=(name:Island,replay=false)=>name==='cherry'?[]:list(stored(slot('cherry',replay))?.flags).filter(id=>giftOf[id]).map(id=>'gift:'+giftOf[id])
+const giftsAbroad=(name:Island,replay=false)=>islands.flatMap(o=>{const gifts=o===name?undefined:given[o];return gifts?list(stored(slot(o,replay))?.flags).filter(id=>gifts[id]).map(id=>'gift:'+gifts[id]):[]})
 function seedCount(name:Island,items:Set<string>){
    const [a,b,c]=books[name].seeds
    return Number(items.has(a))+Number(items.has(b))+Number(items.has(c))

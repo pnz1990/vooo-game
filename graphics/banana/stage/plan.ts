@@ -1,0 +1,215 @@
+import {V,clamp} from '../../src/math'
+
+// The factory on paper. Whatever a foot, a shoulder or the lens can meet is a
+// plain solid in here: boxes, sloping ways and round posts. What is drawn is
+// drawn over these, and the bots that try every way through the level walk on
+// nothing else. East is x, north is n, and z is minus n.
+//
+// The great hall lies along the way one goes, from west to east. Its tall
+// windows look north over the harbour, and that is where the sun is all day.
+export type Look='stone'|'brick'|'steel'|'plank'|'grate'|'crate'|'none'
+export interface Body{
+   id?:string;look:Look
+   x0:number;x1:number;n0:number;n1:number;y0:number;y1:number
+   // Only there while this deed is done, or only until it is.
+   when?:string;unless?:string
+   // The lens passes through it.
+   thin?:boolean
+   // Edges without the lip that every deck has: n, e, s, w.
+   bare?:string
+}
+export interface Way{
+   id:string;look:Look
+   from:V;to:V
+   half:number;thick:number
+   // Which belt lies on it. It runs from `from` to `to` while its speed is above zero.
+   belt?:string
+   stairs?:boolean;rails?:boolean;thin?:boolean
+   when?:string;unless?:string
+}
+export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;when?:string;unless?:string}
+export const at=(x:number,n:number,y:number)=>new V(x,y,-n)
+
+export const sea=0,floorY=12,upper=21,feedY=24,landingY=24.5
+export const hall={x0:0,x1:112,n:30,eaves:46,ridge:56,wall:1.2,bay:14}
+export const eavesAt=(n:number)=>hall.eaves+Math.max(0,hall.n-Math.abs(n))/hall.n*(hall.ridge-hall.eaves)
+export const door={x0:16,x1:21,y0:upper,y1:26.2}
+export const mouth={x0:33.2,x1:36.8,y0:23.3,y1:27.3}
+// Tall windows with a round top. One in every bay, on both long walls.
+export const windows=Array.from({length:8},(_,i)=>({x:7+14*i,half:3,y0:28.4,y1:38.6}))
+export const gable=[-15,0,15].map(n=>({n,half:3.3,y0:24,y1:38.5}))
+
+export const bodies:Body[]=[],ways:Way[]=[],posts:Post[]=[]
+type Extra=Partial<Omit<Body,'x0'|'x1'|'n0'|'n1'|'y0'|'y1'|'look'>>
+const box=(look:Look,x0:number,x1:number,n0:number,n1:number,y0:number,y1:number,more:Extra={})=>{const b:Body={look,x0,x1,n0,n1,y0,y1,...more};bodies.push(b);return b}
+const deck=(look:Look,x0:number,x1:number,n0:number,n1:number,y:number,thick=.8,more:Extra={})=>box(look,x0,x1,n0,n1,y-thick,y,more)
+const way=(id:string,look:Look,from:V,to:V,half:number,more:Partial<Way>={})=>{const w:Way={id,look,from,to,half,thick:.5,...more};ways.push(w);return w}
+const post=(x:number,n:number,r:number,y0:number,y1:number,more:Partial<Post>={})=>{const p:Post={x,n,r,y0,y1,...more};posts.push(p);return p}
+
+// ------------------------------------------------------------- the great hall
+const {x0,x1,n:N,wall:W}=hall
+// North wall, with the loading door and the mouth of the main belt.
+box('none',x0-W,door.x0,N,N+W,-3,47);box('none',door.x1,mouth.x0,N,N+W,-3,47);box('none',mouth.x1,x1+W,N,N+W,-3,47)
+box('none',door.x0,door.x1,N,N+W,-3,door.y0);box('none',door.x0,door.x1,N,N+W,door.y1,47)
+box('none',mouth.x0,mouth.x1,N,N+W,-3,mouth.y0);box('none',mouth.x0,mouth.x1,N,N+W,mouth.y1,47)
+box('none',x0-W,x1+W,-N-W,-N,-3,47)
+box('none',x0-W,x0,-N,N,-3,58);box('none',x1,x1+W,-N,N,-3,58)
+way('roofN','none',at(56,N+1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7});way('roofS','none',at(56,-N-1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7})
+// The floor. Below the gallery everything is brick, and west of it the light
+// falls down a well where the oldest wheels turn.
+export const pit={x0:46,x1:54,n0:-29,n1:-21}
+box('stone',20,x1,pit.n1,N,floorY-1,floorY,{bare:'nesw'});box('stone',20,pit.x0,-N,pit.n1,floorY-1,floorY,{bare:'nesw'});box('stone',pit.x1,x1,-N,pit.n1,floorY-1,floorY,{bare:'nesw'})
+box('stone',pit.x0,pit.x1,-N,pit.n0,floorY-1,floorY,{bare:'nesw'})
+// The well in the west, and the shaft of the lift.
+deck('stone',x0,10,-N,N,.7,.6,{bare:'nesw'});deck('stone',pit.x0-1,pit.x1+1,-N,pit.n1+1,.7,.6,{bare:'nesw'})
+box('brick',pit.x0-1,pit.x0,-N,pit.n1+1,0,floorY-1);box('brick',pit.x1,pit.x1+1,-N,pit.n1+1,0,floorY-1);box('brick',pit.x0,pit.x1,pit.n1,pit.n1+1,0,floorY-1);box('brick',pit.x0,pit.x1,-N,pit.n0,0,floorY-1)
+// Pilasters between the bays.
+for(let x=14;x<x1;x+=14)for(const s of [-1,1])box('none',x-.75,x+.75,s>0?N-.55:-N,s>0?N:-N+.55,-3,46)
+// The gallery, right across the west end.
+box('brick',10,20,-N,N,-3,upper-.7);deck('stone',10,20,-N,N,upper,.7,{bare:'ns'})
+// Its northern arm reaches along under the windows, as far as the stairs.
+box('brick',20,31,17,N,floorY-1,upper-.7);deck('stone',20,31,17,N,upper,.7,{bare:'nw'})
+export const stairs=way('stairs','steel',at(31,25.4,upper),at(46,25.4,floorY),1.5,{stairs:true,rails:true})
+// The foreman's balcony, over the crates.
+deck('steel',22,32,26.2,N,27,.4,{bare:'n'})
+// The landing on the south side, on legs, where the main belt ends.
+deck('steel',22,pit.x0,-N,-21.2,landingY,.45,{bare:'s'})
+box('steel',33.3,36.7,-25.2,-21.9,landingY,landingY+3.4,{id:'inlet'})
+for(const x of [23,29.5,40.5,45.4])post(x,-21.9,.28,floorY,landingY-.4,{thin:true})
+// The walk that hangs from the roof, in one wide curve.
+export const hung:V[]=[at(74,-30,34),at(74,-19,34),at(72.4,-15,34),at(69,-12.4,34),at(64.6,-11.4,34),at(50,-11.4,34)]
+for(let i=1;i<hung.length;i++)way('hung'+i,'steel',hung[i-1],hung[i],1.15,{rails:true,thick:.35})
+// A walk across the far end, below the three windows.
+deck('steel',108.2,x1,-N,N,23,.4,{bare:'nse'})
+// The legs of the overhead crane run on these ledges, out of everybody's way.
+
+// The main belt: in through the wall, down, along, and up to the landing.
+export const lowRun=19.5
+const main:[number,number][]=[[57,feedY],[16,feedY],[6,lowRun],[-6,lowRun],[-16,landingY],[-21.9,landingY]]
+export const mainBelt=main.slice(1).map(([n,y],i)=>way('main'+i,'none',at(35,main[i][0],main[i][1]),at(35,n,y),1.1,{belt:'main',thick:.7}))
+for(const [n,y] of [[24,feedY],[15.6,23.6],[5.6,lowRun],[-5.6,lowRun],[-15.4,24]] as const)for(const s of [-1.3,1.3])post(35+s,n,.17,n>17?upper:floorY,y-.6,{thin:true})
+// What stands on the floor. Whatever is round is a post.
+export const boilers:{x:number;n:number;r:number;tall:number;copper?:boolean}[]=[{x:60,n:3.4,r:2.5,tall:8.4},{x:66.4,n:-1.6,r:3,tall:10.2,copper:true},{x:73.4,n:3.6,r:2.5,tall:8.8},{x:59,n:-22.6,r:2.7,tall:9.4,copper:true},{x:66,n:-24,r:2.3,tall:7.6}]
+for(const b of boilers)post(b.x,b.n,b.r,floorY,floorY+b.tall)
+// The gear train: three wheels in one plane, on a plinth.
+export interface Wheel{x:number;n:number;y:number;r:number;teeth:number;wide:number;turn:number;ink:number;phase:number}
+const tooth=.3376
+const wheel=(x:number,n:number,y:number,teeth:number,wide:number,turn:number,ink:number,phase=0):Wheel=>({x,n,y,teeth,r:teeth*tooth/2,wide,turn,ink,phase})
+export const train:Wheel[]=[wheel(44,9.4,22.6,34,.95,1,0xb98a35),wheel(44,1.2,19.45,18,.95,-1,0xc4933a,.1),wheel(46.6,14.4,25.6,30,.8,1,0x6d5530,.2)]
+box('stone',42,49.6,-1.6,16.6,floorY,floorY+1,{id:'plinth'})
+for(const w of train.slice(0,2))for(const [k,l] of [[.35,.93],[.72,.68]] as const)box('none',w.x-.55,w.x+.55,w.n-w.r*l,w.n+w.r*l,Math.max(floorY+1,w.y-w.r*k),w.y+w.r*k)
+box('none',46.1,47.1,10,18.8,21.6,29.6)
+
+// ------------------------------------------------------------- the high docks
+// The quay outside the loading door, twenty metres over the harbour.
+export const hatch={x0:5.4,x1:8.8,n0:37.6,n1:41}
+const quay=(a:number,b:number,c:number,d:number,bare='')=>deck('stone',a,b,c,d,upper,.8,{bare})
+quay(2,44,N+W,hatch.n0,'s');quay(2,hatch.x0,hatch.n0,42,'s');quay(hatch.x1,44,hatch.n0,42,'s');quay(hatch.x0,hatch.x1,hatch.n1,42,'s')
+box('brick',2,44,N+W,32.4,-3,upper-.8)
+for(const x of [3.4,14,24,34,42.8])box('brick',x-1,x+1,38.4,41.2,-3,x<9?14.7:upper-.8,{id:'pier'})
+// A plank walk under the quay. Nobody goes there without a reason.
+export const lowY=15.5
+deck('plank',4,28,33,36.4,lowY,.3);deck('plank',4,11,36.4,42,lowY,.3)
+// Over to the yard, where the crane is.
+deck('plank',16,22,42,46.5,upper,.4,{id:'yardBridge'})
+export const yard={x0:8,x1:30,n0:46.5,n1:71.2}
+deck('stone',yard.x0,yard.x1,yard.n0,yard.n1,upper,.8);box('brick',yard.x0+.8,yard.x1-.8,yard.n0+.8,yard.n1,-3,upper-.8)
+// Painted squares, one for a container each. (0, 0) is the south-west one.
+export const cells={x:13,n:56,size:3,wide:6,deep:5}
+export const boxed={half:1.42,tall:2.2}
+export const cellAt=(i:number,j:number)=>({x:cells.x+i*cells.size,n:cells.n+j*cells.size})
+// The crane house. Its roof is two containers and a good jump high.
+export const roofTop=27.2
+box('brick',13,25,71.2,80,-3,roofTop-.5,{id:'craneHouse'});deck('stone',12.7,25.3,71.2,80.3,roofTop,.5,{bare:'s'})
+export const runway={y:33.4,x:[8.4,29.6],n:[46.9,54.9,62.9,70.8]} as const
+for(const x of runway.x)for(const n of runway.n)post(x,n,.3,upper,runway.y,{thin:true})
+// Up to the feed, where the belt goes into the wall.
+way('feedRamp','plank',at(23.4,40.9,upper),at(30,40.9,feedY),1,{rails:true,thick:.3})
+deck('steel',30,33.9,39.8,46,feedY,.35,{bare:'e'});deck('steel',36.1,40,39.8,46,feedY,.35,{bare:'w'})
+for(const x of [30.4,39.6])post(x,45.6,.2,8,feedY-.3,{thin:true})
+export const shutter=box('none',mouth.x0,mouth.x1,N+.2,N+.9,mouth.y0,mouth.y1,{id:'shutter',unless:'feed'})
+box('brick',32.6,37.4,57,62,-3,28.4,{id:'hopper'})
+// Two belts and one paddle, and a lane where barrels come down.
+way('beltA','none',at(44,37,upper),at(62,37,landingY),1.1,{belt:'A',thick:.7})
+export const towers={one:{x0:62,x1:70,n0:33,n1:41,y:landingY},two:{x0:62,x1:70,n0:59,n1:67,y:28},east:{x0:92,x1:101,n0:58,n1:68,y:34}}
+for(const t of Object.values(towers)){deck('stone',t.x0,t.x1,t.n0,t.n1,t.y,.7);box('brick',t.x0+1.2,t.x1-1.2,t.n0+1.2,t.n1-1.2,-3,t.y-.7)}
+way('beltB','none',at(66,41,landingY),at(66,59,28),1.1,{belt:'B',thick:.7})
+export const lane=way('lane','plank',at(70,63,28),at(92,63,34),1.7,{thick:.4})
+// Two bays beside the lane, for whoever lets a barrel pass.
+export const bays=[.32,.66].map((f,i)=>{const p=lane.from.clone().lerp(lane.to,f),s=i?1:-1;return {x:p.x,n:63+s*2.75,y:p.y}})
+for(const b of bays)deck('plank',b.x-1.3,b.x+1.3,b.n-1.1,b.n+1.1,b.y+.06,.3)
+for(const x of [76,84])for(const s of [-1.4,1.4])post(x,63+s,.2,-3,lane.from.y+(x-70)/22*6-.4,{thin:true})
+// Where the cooper keeps his barrels.
+export const shed={x0:98.1,x1:100.5,n0:60.7,n1:65.3,y0:34,y1:37.3}
+box('none',shed.x0+.9,shed.x1,shed.n0,shed.n1,shed.y0,shed.y1,{id:'shed'});for(const n of [shed.n0,shed.n1-.45])box('none',shed.x0,shed.x1,n,n+.45,shed.y0,shed.y1)
+// The mast of the ship that waits below, with a basket to look out of.
+export const mast={x:50.5,n:62.6,y:26.4,r:1.15}
+post(mast.x,mast.n,.24,0,mast.y+3.2,{thin:true})
+box('none',mast.x-.95,mast.x+.95,mast.n-.95,mast.n+.95,mast.y-.3,mast.y,{id:'nest',thin:true})
+
+// ----------------------------------------------------------------- railings
+// A hand above the hip. One can lean on them, and one can jump over them.
+export const railHigh=1.04
+export const rails:V[][]=[]
+const rail=(y:number,...line:[number,number][])=>{
+   rails.push(line.map(([x,n])=>at(x,n,y)))
+   for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i];box('none',Math.min(a,c)-.04,Math.max(a,c)+.04,Math.min(b,d)-.04,Math.max(b,d)+.04,y,y+railHigh,{thin:true})}
+}
+rail(upper,[31,29.8],[31,27.1]);rail(upper,[31,23.7],[31,17.15],[19.85,17.15],[19.85,8.4])
+rail(upper,[19.85,3.6],[19.85,-3.4]);rail(upper,[19.85,-10],[19.85,-16]);rail(upper,[19.85,-20.4],[19.85,-29.8])
+rail(27,[22.15,29.8],[22.15,26.35],[31.85,26.35],[31.85,29.8])
+rail(landingY,[33.2,-21.35],[22.15,-21.35],[22.15,-29.8]);rail(landingY,[36.8,-21.35],[45.85,-21.35])
+rail(23,[108.35,29.8],[108.35,-29.8])
+rail(upper,[15.8,41.85],[8.9,41.85]);rail(upper,[2.15,41],[2.15,32.6]);rail(upper,[22.2,41.85],[43.85,41.85],[43.85,38.4]);rail(upper,[43.85,35.6],[43.85,31.4])
+rail(upper,[16.1,42],[16.1,46.5]);rail(upper,[21.9,42],[21.9,46.5])
+rail(upper,[15.9,46.65],[8.15,46.65],[8.15,71]);rail(upper,[22.1,46.65],[29.85,46.65],[29.85,71])
+rail(landingY,[62.15,35.7],[62.15,33.15],[69.85,33.15],[69.85,40.85],[67.3,40.85]);rail(landingY,[64.7,40.85],[62.15,40.85],[62.15,38.3])
+rail(28,[64.7,59.15],[62.15,59.15],[62.15,66.85],[69.85,66.85],[69.85,64.9]);rail(28,[67.3,59.15],[69.85,59.15],[69.85,61.1])
+rail(34,[92.15,61.1],[92.15,58.15],[100.85,58.15],[100.85,67.85],[92.15,67.85],[92.15,64.9])
+rail(feedY,[30.15,41.95],[30.15,45.85],[33.75,45.85]);rail(feedY,[36.25,45.85],[39.85,45.85],[39.85,44.9]);rail(feedY,[39.85,42.1],[39.85,39.95],[36.25,39.95])
+
+// ----------------------------------------------------------- small company
+export interface Crate{x:number;n:number;y:number;s:number;turn:number}
+export const crates:Crate[]=[]
+const crate=(x:number,n:number,y:number,s:number,turn=0)=>{crates.push({x,n,y,s,turn});const h=s/2+.05*Math.abs(Math.sin(turn*2));box('none',x-h,x+h,n-h,n+h,y,y+s,{thin:s<1.4})}
+// By the shutter on the gallery, as in the picture.
+crate(24.4,28.2,upper,1.5,.06);crate(26.1,28.4,upper,1.4,-.05);crate(25,28.3,upper+1.5,1.3,.1);crate(28.6,28.6,upper,1.1,.2);crate(29.7,28.3,upper,.9,-.1);crate(28.8,28.6,upper+1.1,.8,.4)
+crate(12,28.6,upper,1.3,.1);crate(11.8,27.1,upper,1,-.2);crate(11.6,-28.4,upper,1.5,.05);crate(13.2,-28.5,upper,1.2,-.1);crate(12,-26.9,upper,1,.3);crate(12.2,-28.4,upper+1.5,1.1,.2)
+crate(23.6,29.1,27,.9,.1);crate(24.7,29.1,27,.8,-.15)
+// From the floor up to the low run of the belt. One can always get back.
+crate(31.9,0,floorY,2.2,.02);crate(31.9,2.3,floorY,2.2,-.02);crate(31.9,-2.3,floorY,2.2,.03);crate(29.6,1.2,floorY,2.2,-.04);crate(29.5,-1.2,floorY,2.1,.05);crate(27.6,.2,floorY,1.5,.2);crate(31.9,1.1,floorY+2.2,2.2,.04);crate(31.9,-1.2,floorY+2.2,2.1,-.05);crate(32,-.1,floorY+4.4,2,.06);crate(29.9,1.6,floorY+2.2,1.1,.3)
+crate(52,24,floorY,1.7,.1);crate(53.8,24.2,floorY,1.5,-.08);crate(52.8,24.1,floorY+1.7,1.3,.2);crate(80,-26,floorY,1.7,0);crate(81.9,-25.8,floorY,1.7,.1);crate(80.8,-26,floorY+1.7,1.5,-.1);crate(96,22,floorY,1.7,.06);crate(97.8,22.4,floorY,1.4,-.2)
+// On the quay.
+crate(27.6,33.2,upper,1.5,.05);crate(29.3,33.1,upper,1.3,-.1);crate(28.4,33.2,upper+1.5,1.1,.25);crate(41.4,33.4,upper,1.5,.1);crate(41.2,35,upper,1.1,-.2);crate(3.6,33.2,upper,1.4,.1);crate(28.4,48.2,upper,1.4,.1);crate(9.8,48,upper,1.3,-.1)
+crate(68.6,34.4,landingY,1.2,.1);crate(63.4,65.6,28,1.2,.2);crate(99.4,59.6,34,1.3,.1);crate(26,34.2,lowY,.9,.2)
+
+// ------------------------------------------------------------------- queries
+const key=(i:number,j:number)=>i*4096+j,cell=.2
+export class Grid<X>{
+   private map=new Map<number,X[]>()
+   private none:X[]=[]
+   add(o:X,x0:number,x1:number,n0:number,n1:number,pad=.5){
+      for(let i=Math.floor((x0-pad)*cell);i<=Math.floor((x1+pad)*cell);i++)for(let j=Math.floor((n0-pad)*cell);j<=Math.floor((n1+pad)*cell);j++){
+         const k=key(i+200,j+200)
+         let l=this.map.get(k)
+         if(!l)this.map.set(k,l=[])
+         l.push(o)
+      }
+   }
+   at(x:number,n:number){return this.map.get(key(Math.floor(x*cell)+200,Math.floor(n*cell)+200))??this.none}
+}
+// Where on a way a point is: along it, beside it, and how high it is there.
+export class Slope{
+   readonly long:number;readonly dx:number;readonly dn:number;readonly rise:number
+   constructor(readonly way:Way){
+      const {from:a,to:b}=way,x=b.x-a.x,n=a.z-b.z
+      this.long=Math.hypot(x,n);this.dx=x/this.long;this.dn=n/this.long;this.rise=(b.y-a.y)/this.long
+   }
+   along(x:number,n:number){return (x-this.way.from.x)*this.dx+(n+this.way.from.z)*this.dn}
+   aside(x:number,n:number){return (x-this.way.from.x)*this.dn-(n+this.way.from.z)*this.dx}
+   height(s:number){return this.way.from.y+this.rise*clamp(s,0,this.long)}
+   holds(x:number,n:number,pad=0){const s=this.along(x,n);return s>=-pad&&s<=this.long+pad&&Math.abs(this.aside(x,n))<=this.way.half+pad}
+   point(s:number,side=0,out=new V()){return out.set(this.way.from.x+this.dx*s+this.dn*side,this.height(s),this.way.from.z-(this.dn*s-this.dx*side))}
+}
+export const slopes=ways.map(w=>new Slope(w)),slopeOf=new Map(slopes.map(s=>[s.way.id,s]))
+export const indoors=(x:number,n:number,y:number)=>x>x0-W&&x<x1+W&&Math.abs(n)<N+W*.5&&y<eavesAt(n)+.4

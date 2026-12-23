@@ -1,0 +1,181 @@
+import {islandLook} from '../../berry/game/day'
+import {Gait} from '../../berry/actors/gait'
+import {Echo} from '../../berry/actors/echo'
+import {Discovery,showTime} from '../../berry/actors/discovery'
+import type {Orders} from '../../berry/game/player'
+import type {V} from '../../src/math'
+import {Chase} from '../actors/chase'
+import {overlay} from '../actors/poses'
+import {Foundry} from '../render/foundry'
+import {cogPebbles,gripSoles,lunchbox} from '../render/gifts'
+import {Realm} from '../render/realm'
+import {Works} from '../render/works'
+import {lamps} from '../stage/lamps'
+import {lookout,titleView} from '../stage/title'
+import {hourAt} from './sky'
+import {Directory,start} from './places'
+import {Floor} from './floor'
+import type {Journal} from './journal'
+import {Run,tick} from './run'
+
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+export const factoryLook={...islandLook,exposure:0,haze:1} as const
+
+export class Chapter{
+   readonly book=new Directory()
+   readonly g:Foundry
+   readonly realm:Realm
+   readonly run:Run
+   readonly garden:Works
+   readonly discovery:Discovery
+   readonly gait:Gait
+   readonly pip:Echo
+   readonly lens:Chase
+   private cogs:ReturnType<typeof cogPebbles>
+   playing=false
+   clock=0
+   private remainder=0
+   private was=0
+   constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
+      const g=this.g=new Foundry(canvas,lamps,qa)
+      this.realm=new Realm(g)
+      const run=this.run=new Run(new Floor(this.book),journal)
+      this.garden=new Works(g,run,this.realm)
+      const cogs=this.cogs=cogPebbles(g.u)
+      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75}})
+      this.gait=new Gait(g.room.hero,run)
+      this.pip=new Echo(g.room.spirit)
+      this.lens=new Chase(g.camera,run)
+      Object.assign(g.state,factoryLook)
+      g.shades.cycling=true
+      g.ready([this.realm.inner],[this.realm.outer])
+      g.direct=t=>{
+         g.focus.copy(run.hero.p).y+=.423
+         if(run.trail.scene||run.trail.docks.crane.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)
+         g.u.followTarget.value.set(run.hero.p.x,run.hero.p.y+.84,run.hero.p.z,1)
+         g.room.hero.case.visible=true
+         const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
+         g.gate=run.trail.docks.gate
+         g.awake=run.trail.docks.belts.speed.main/4.4*.7
+         this.realm.fittings.step(t,dt,run.trail.docks.belts.speed.main/4.4)
+         // Whoever paints the title stands behind a wall that is not there.
+         const west=g.camera.position.x>.6||this.playing&&this.lens.opening<=0
+         this.realm.house.behind.visible=this.realm.house.front.visible=west
+         this.garden.render(t)
+      }
+      this.overlook()
+   }
+   private ahead=this.book.places[0].at.clone()
+   // The save may be anywhere in the factory. Stage the same title shot every
+   // time, and load the actual place when the page opens into play.
+   overlook(){
+      this.playing=false
+      this.run.hero.set(start(),Math.PI-.62)
+      this.align(false)
+      this.g.state.hour=hourAt(0)
+   }
+   start(pan=true){
+      this.g.shades.dirty()
+      if(!this.playing)this.run.resume()
+      this.playing=true
+      this.g.state.focus=0
+      this.align(pan&&this.run.journal.checkpoint==='home')
+   }
+   align(pan=false){
+      const h=this.run.hero
+      this.discovery.close()
+      this.g.state.hour=hourAt(this.run.journal.clock)
+      this.pip.reset(this.run)
+      this.lens.reset(pan)
+      this.gait.reset(h)
+      this.pose(tick)
+      this.remainder=0
+   }
+   private pose(dt:number){
+      const {run}=this
+      this.gait.pose(run.hero,this.clock,dt,run.down>0?1:0)
+      overlay(this.g.room.hero,run,this.clock)
+   }
+   locate(at:V,bearing:number,pitch=.245){
+      this.run.hero.set(at,Math.PI-bearing)
+      this.align(false)
+      this.lens.pitch=pitch
+      this.lens.render(.81)
+   }
+   finishPrize(){
+      this.discovery.close()
+      this.gait.reset(this.run.hero)
+      this.pose(tick)
+      this.pip.reset(this.run)
+      this.lens.render(tick)
+   }
+   private reveal(dt:number,skip=false){
+      const {trail,hero}=this.run,t=trail.revealAge
+      this.clock+=dt
+      trail.revealAge+=dt
+      if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
+      if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
+   }
+   move(orders:Orders,elapsed=tick,paint=true){
+      const {run}=this
+      if(run.trail.prize){
+         this.reveal(elapsed,orders.interact||orders.jump)
+         orders.interact=orders.bonk=orders.jump=orders.shoot=false
+         if(paint)this.draw()
+         return
+      }
+      this.remainder+=elapsed
+      const steps=Math.floor(this.remainder/tick+1e-8)
+      this.remainder-=steps*tick
+      for(let k=0;k<steps;k++){
+         const spill=run.spill,down=run.down
+         run.step(orders)
+         if((spill&&!run.spill&&!run.down)||(down>0&&run.down<=0)){
+            this.pip.reset(run)
+            this.gait.reset(run.hero)
+            this.lens.recover()
+         }
+         if(run.trail.guide){
+            if(this.lens.mode==='auto'&&!run.trail.ride)this.lens.point(run.trail.guide,run.trail.aside)
+            this.pip.show(run.trail.guide)
+            run.trail.guide=undefined;run.trail.aside=0
+         }
+         if(run.gifts.call){this.pip.show(run.gifts.call);run.gifts.call=undefined}
+         if(run.tips.call){this.pip.show(run.tips.call);run.tips.call=undefined}
+         orders.bonk=orders.jump=orders.interact=orders.shoot=false
+         this.clock+=tick
+         this.pose(tick)
+         this.pip.follow(run,this.lens.angle,this.clock,tick)
+         if(run.trail.prize)break
+      }
+      if(steps>0){
+         this.g.state.hour=hourAt(run.journal.clock)
+         this.lens.render(steps*tick)
+         if(run.trail.prize)this.discovery.begin()
+      }
+      if(paint)this.draw()
+   }
+   draw(){
+      const {run}=this,camera=this.g.camera
+      this.g.staged=!this.playing||this.lens.opening>0
+      if(!this.playing){
+         // Both the title and the first travelling shot share the overlook.
+         this.pose(tick)
+         const p=run.hero.p,pip=this.pip.pip,t=still()?0:this.clock
+         pip.node.position.set(p.x+.32+.052*Math.sin(t*1.47),p.y+1.62+.078*Math.cos(t*2.21),p.z+.86)
+         pip.node.rotation.set(-.064,-.9+Math.sin(t*.824)*.31,-.107,'YXZ')
+         pip.node.scale.setScalar(.758)
+         pip.animate(t,1,0,.19)
+         const view=titleView(camera.aspect)
+         camera.position.copy(lookout)
+         camera.rotation.set(-view.pitch,-view.yaw,0,'YXZ')
+         camera.fov=view.fov
+         camera.updateProjectionMatrix();camera.updateMatrixWorld()
+      }
+      if(run.trail.prize){
+         if(run.trail.prize.id==='hallChest')this.cogs.userData.show(run.trail.revealAge)
+         this.discovery.render(this.clock)
+      }
+      this.g.draw(this.clock)
+   }
+}

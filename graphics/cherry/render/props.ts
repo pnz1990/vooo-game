@@ -6,19 +6,15 @@ import {loft,oval} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
+import {lit} from '../../berry/render/glow'
 import type {Fields} from '../../src/render/field'
 import {leaf,type Place} from '../game/places'
 import {bark,cliff,turf} from './ground'
 import {pillar} from '../stage/crag'
 import {lantern} from '../stage/crafts'
 
+export {lit}
 export const silver=0xd3dae2,tin=0x7f8aa0,gilt=0xd9a24b,rose=0xe58a9a,wine=0x9c3a45,cream=0xfff0d8,oak=0x8f6544,umber=0x5d4335
-// Paint that lights up by itself, as strongly as its `heat` says.
-export function lit(u:Fields,heat:{value:number},glsl='add=C*heat;rim=.17;spice=0.;'){
-   const m=celPaint(u,glsl,{heat})
-   m.fragmentShader='uniform float heat;\n'+m.fragmentShader
-   return m
-}
 const loop=(n:number,f:(a:number)=>V)=>Array.from({length:n+1},(_,i)=>f(i*TAU/n))
 // The island's five-petalled mark, flat on the plane of its two axes.
 export function blossom(b:Draft,p:V,x:V,y:V,r:number,c:number,heart=0xffe6a8){

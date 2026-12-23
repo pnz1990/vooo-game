@@ -15,7 +15,9 @@ export const chapters:readonly Chapter[]=[
    {name:'volcano',title:'Strawblaze Volcano',song:'Ember Call',guardian:'The Triplets',home:'The Hanging Gardens',lanterns:5,seeds:['star1','star2','star3'],
       far:'Too much smoke to land! Once Jan remembers his song, the wind will turn.',near:'The Triplets are afraid to stand still. The mountain shakes with them.',sung:'The mountain rumbles in time again.'},
    {name:'cherry',title:'Cherry Sky',song:'Blossom Waltz',guardian:'King Pitt',home:'The Lookout',lanterns:5,seeds:['star1','star2','star3'],
-      far:'The way up is hidden in the clouds. When the mountain is calm, they will part.',near:'King Pitt lost his crown, and thinks his name went with it.',sung:'The whole sky waltzes again.'}
+      far:'The way up is hidden in the clouds. When the mountain is calm, they will part.',near:'King Pitt lost his crown, and thinks his name went with it.',sung:'The whole sky waltzes again.'},
+   {name:'banana',title:'Banana Factory',song:'Gearwork March',guardian:'Bannamageddon',home:'The gallery',lanterns:6,seeds:['star1','star2','star3'],
+      far:'So much steam, and no whistle to steer by. Once the king remembers his dance, the wind will blow it away.',near:'The belts are running, but nobody remembers what for.',sung:'The whistle blows every morning again.'}
 ]
 export const chapterOf=(name:Island)=>chapters.find(o=>o.name===name)!
 export const pageOf=(name:Island)=>'../'+name+'/'

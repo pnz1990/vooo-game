@@ -33,6 +33,9 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  #endif
  daylight=mix(daylight,gloom,roofed);direct*=1.-roofed;light*=1.-.8*roofed;sunThrough*=1.-roofed;nook=occ;
  #endif
+ #ifdef BRICK
+ daylight=mix(daylight,mix(vec3(.36,.31,.40),vec3(.80,.63,.50),day)*(.62+.62*hall.a),housedAt);
+ #endif
  vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
  vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192;
  vec3 colour=base*band*daylight*occ;

@@ -1,0 +1,26 @@
+import {bodies} from './plan'
+// Whatever gives light in here by itself. Drawn where it says so, and poured
+// into the picture of the light by the same list.
+export interface Lamp{x:number;n:number;y:number;reach:number;power:number;ink:[number,number,number];kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number}
+const warm:[number,number,number]=[1,.60,.24],fire:[number,number,number]=[1.15,.42,.10],milk:[number,number,number]=[1,.78,.46]
+export const lamps:Lamp[]=[]
+const shade=(x:number,n:number,y:number,drop:number,power=13,reach=15)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'shade',drop})
+// Enamel shades on long cords, along both sides of the hall.
+for(const x of [21,49,63,77,91,105])shade(x,14,27,17.4,16)
+for(const x of [14,42,56,84,98])shade(x,-9,28.4,16.2,15)
+shade(35,2,24.4,20.2,12);shade(28,-26,30.6,15.4,9,11);shade(41,-26,30.6,15.4,9,11)
+const wall=(x:number,n:number,y:number,turn:number,power=6,reach=9)=>lamps.push({x,n,y,reach,power,ink:milk,kind:'bulkhead',turn})
+wall(14.4,29.7,25.2,0);wall(23.3,29.7,24.6,0,4,8);wall(12.6,-29.7,24.6,Math.PI,5);wall(31,29.7,29.6,0,4,8)
+for(const x of [44,58,72,86,100])wall(x,29.7,16.4,0,6,10)
+for(const x of [62,76,90,104])wall(x,-29.7,17,Math.PI,6,10)
+// The fires below the landing.
+export const fires=[{x:27,n:-29,y:13.6},{x:33,n:-29,y:13.6},{x:39,n:-29,y:13.6}]
+for(const f of fires)lamps.push({...f,n:f.n+2.2,reach:15,power:21,ink:fire,kind:'fire'})
+// Somewhere down in the well something is always burning.
+lamps.push({x:7.2,n:-6.4,y:16.4,reach:9,power:11,ink:fire})
+// Out on the quay: lamps on the wall and on posts.
+wall(15,31.4,24.8,0,8,12);wall(22.4,31.4,24.8,0,8,12);wall(31.6,31.4,28.6,0,8,12)
+const lantern=(x:number,n:number,y:number,power=11,reach=13)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'post'})
+lantern(4,41.2,24.6);lantern(43,41,24.6);lantern(9.2,58,24.6);lantern(28.8,62,24.6);lantern(63,40,28);lantern(63,60,31.6);lantern(100,67,37.6);lantern(24.4,79.4,30.8)
+export const lampPosts=lamps.filter(o=>o.kind==='post')
+void bodies

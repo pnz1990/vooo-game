@@ -1,3 +1,4 @@
+import {Directory as Factory} from '../banana/game/places'
 import {legend} from '../berry/ui/legend'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../berry/game/player'
@@ -57,7 +58,9 @@ describe('Moss, who trades',()=>{
    })
    it('can afford everything once with the gems that lie about',()=>{
       const gems=rich().book.items.filter(o=>o.kind==='gem').length
-      expect(wares.reduce((n,o)=>n+o.price,0)).toBeLessThanOrEqual(gems)
+      const upTo=(from:number)=>wares.filter(o=>o.from<=from).reduce((n,o)=>n+o.price,0)
+      expect(upTo(2)).toBeLessThanOrEqual(gems)
+      expect(upTo(3)).toBeLessThanOrEqual(gems+new Factory().items.filter(o=>o.kind==='gem').length)
    })
    it('flies from any lit lantern to any other, lands on firm ground and gets nobody past a gate',()=>{
       const run=rich(),{gifts}=run
@@ -130,7 +133,8 @@ describe('Moss, on every island',()=>{
       const on=(reach:number,flags:string[]=[])=>{const run=meadow(7,flags);run.journal.reach=reach;return run.stall.shelf.map(o=>o.id)}
       expect(on(0)).toEqual(['pie','chart','fern'])
       expect(on(1)).toEqual(['pie','chart','whistle','fern','ember'])
-      expect(on(2)).toEqual(wares.map(o=>o.id))
+      expect(on(2)).toEqual(wares.filter(o=>o.from<3).map(o=>o.id))
+      expect(on(3)).toEqual(wares.map(o=>o.id))
       expect(on(0,['ware:whistle','ware:rose'])).toEqual(['pie','chart','whistle','fern','rose','sky'])
       const run=meadow();run.coins=500;run.journal.reach=0
       expect(run.stall.take('whistle')).toBe('needs');expect(run.stall.purse).toBe(500)

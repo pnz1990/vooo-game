@@ -11,7 +11,9 @@ export const wares:Ware[]=[
    {id:'fern',from:0,name:'Fern scarf',does:'Green as a garden after rain.',price:25,says:'My favourite colour. I nibbled the hem a bit.',tint:[0x3d8a55,0xc9e08a]},
    {id:'ember',from:1,name:'Ember scarf',does:'Red as the mountain on a good day.',price:25,says:'It is not hot. I sat on it all the way here to be sure.',tint:[0xb5412c,0xffc46b]},
    {id:'rose',from:2,name:'Rose scarf',does:'Pink as the king’s own blossoms.',price:25,says:'Oh, that suits you.',tint:[0xc6506f,0xffc0c8]},
-   {id:'plum',from:2,name:'Plum scarf',does:'The evening sky, just before the stars.',price:25,says:'Very elegant. Mind the lanterns.',tint:[0x5b3f8c,0xd9b8f0]}
+   {id:'plum',from:2,name:'Plum scarf',does:'The evening sky, just before the stars.',price:25,says:'Very elegant. Mind the lanterns.',tint:[0x5b3f8c,0xd9b8f0]},
+   {id:'band',from:3,name:'Spare band',does:'The slingshot is drawn in half the time.',price:70,says:'Stronger than the old one. It held my shell shut in the storm.'},
+   {id:'sunny',from:3,name:'Sunny scarf',does:'Yellow as a ripe banana.',price:25,says:'They asked me to pack it in a crate. I said it is a gift.',tint:[0xd9a21f,0xfff0a8]}
 ]
 export const sky:Ware={id:'sky',from:0,name:'Blue scarf',does:'The one from home.',price:0,says:'The old one is still the best one.'}
 export const comet:Ware={id:'comet',from:0,name:'Comet Scarf',does:'It draws its tail in any colour.',price:0,says:'You found that yourself? I am impressed.',tint:[0xc9862b,0xf2c35b]}
@@ -35,4 +37,4 @@ export function eat(flags:Set<string>){
    flags.delete(pies+n);flags.add(pies+(n+1))
 }
 // Bought, worn, sipped: it is his, not the island's.
-export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'
+export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'||flag==='bite'||flag==='bite:2'

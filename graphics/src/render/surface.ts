@@ -78,6 +78,10 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   #ifdef ROOF
   bounce*=1.-.88*roofed;nook=occlusion;
   #endif
+  #ifdef BRICK
+  // The windows are high up, so a floor gets much more of them than a wall.
+  bounce*=1.-.55*housedAt;upper*=mix(1.,mix(.80,1.62,sq(skyOpen)),housedAt*day);
+  #endif
   vec3 amb=(upper+bounce)*occlusion*indirect;
   vec3 warm=lightColour();
   float wrap=thin*transmission*sat(-direct*.59+.41)*(.33+.97*backlit);

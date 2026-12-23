@@ -1,4 +1,5 @@
 import {V,clamp,damp,mix,smooth,wrap} from '../../src/math'
+import {key,pose,type Key,type Scene} from '../../berry/game/scenes'
 import {sample} from '../../berry/stage/course'
 import {bearing,buds,crawl,den,depth,fernEye,foot,hollow,ledge,ledgeOf,ledges,lenses,level,limbOf,limbs,pods,roofed,shore,slide,spot,strip,stump,sx,sn,within,type Lens} from '../stage/hollows'
 import {vestibule} from '../stage/isles'
@@ -163,9 +164,7 @@ export interface Surf{s:number;v:number;x:number;vx:number;hop:number;vy:number;
 const near0=sample()
 
 // ---------------------------------------------------------------- scenes
-export interface Key{t:number;eye:V;look:V;fov:number;cut?:boolean}
-export interface Scene{id:string;age:number;span:number;keys:Key[];glide:boolean}
-const key=(t:number,eye:V,look:V,fov:number,cut=false):Key=>({t,eye,look,fov,cut})
+export {pose,type Key,type Scene}
 const heart=new V(0,29.4,0)
 export const scenes:Record<string,Omit<Scene,'age'>>={
    // Seen once, on the way in: down over the edge, to where it sleeps.
@@ -174,18 +173,6 @@ export const scenes:Record<string,Omit<Scene,'age'>>={
    fern:{id:'fern',span:4.6,glide:true,keys:[key(0,spot(99,13.4,38.4),fernEye,50),key(1.3,spot(103,12.2,38.6),limbOf.get('fern')!.road.at(2.4),50),key(3.4,spot(113,9.4,38.9),limbOf.get('fern')!.road.at(8.6),54),key(4.6,spot(113,9.4,38.9),limbOf.get('fern')!.road.at(9),54)]},
    bloom:{id:'bloom',span:8.4,glide:false,keys:[key(0,spot(-12,10,29.5),new V(0,28.9,0),45,true),key(3.4,spot(-4,8.6,30.3),new V(0,29.1,0),50),key(3.41,spot(-6,11.4,31.2),new V(0,30.6,0),58,true),key(8.4,spot(15,14.6,38.9),new V(-1.2,31,.6),66)]}
 }
-export function pose(o:Scene,eye:V,look:V){
-   let i=0
-   while(i<o.keys.length-2&&o.keys[i+1].t<=o.age)i++
-   const a=o.keys[i],b=o.keys[i+1],k=clamp((o.age-a.t)/(b.t-a.t)),hold=b.cut?0:1
-   // One long move, without a stop at every key.
-   const pre=o.keys[i-1]&&!a.cut?o.keys[i-1]:a,post=o.keys[i+2]&&!o.keys[i+2].cut?o.keys[i+2]:b,f=i===0||a.cut?k*k*(2-k):i===o.keys.length-2?k+k*k-k*k*k:k
-   const weave=(p:V,q:V,r:V,s:V,out:V)=>out.set(...(['x','y','z'] as const).map(c=>.5*(2*q[c]+(r[c]-p[c])*f+(2*p[c]-5*q[c]+4*r[c]-s[c])*f*f+(3*q[c]-p[c]-3*r[c]+s[c])*f*f*f)) as [number,number,number])
-   if(!hold){eye.copy(a.eye);look.copy(a.look);return a.fov}
-   weave(pre.eye,a.eye,b.eye,post.eye,eye);weave(pre.look,a.look,b.look,post.look,look)
-   return mix(a.fov,b.fov,smooth(0,1,k))
-}
-
 // Up through the chord of the Blossom Waltz while the light rolls out.
 const rising=[67,71,74,79,83,86,91]
 export class Depths{

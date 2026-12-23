@@ -1,0 +1,138 @@
+import * as T from 'three'
+import {clamp,mix,smooth,type V} from '../../src/math'
+import {himself} from '../../src/cast/paint'
+import {LIVE,STILL} from '../../src/render/shadow'
+import {chest,shield} from '../../berry/render/heritage'
+import {roadside} from '../../berry/render/roadside'
+import {Treasure} from '../../berry/render/treasure'
+import {Sparks} from '../../berry/render/sparks'
+import {Boons} from '../../berry/render/boons'
+import {attend,moss} from '../../berry/render/moss'
+import {wearShield} from '../../berry/actors/arms'
+import {parasol,underParasol} from '../../berry/actors/parasol'
+import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
+import {indoors} from '../stage/plan'
+import {Patrol} from '../actors/patrol'
+import type {Place} from '../game/places'
+import type {Run} from '../game/run'
+import type {Foundry} from './foundry'
+import {Machines} from './machines'
+import {desk,knifeSwitch,paddle} from './props'
+import type {Realm} from './realm'
+
+// Everything that answers to Vooo, and how it looks while it does.
+export class Works{
+   readonly root=new T.Group()
+   readonly treasure:Treasure
+   readonly sparks:Sparks
+   readonly patrol:Patrol
+   readonly flights:Flights
+   readonly machines:Machines
+   readonly boons:Boons
+   readonly props=new Map<Place,T.Group>()
+   private homes=new Map<Place,boolean>()
+   private buckler:T.Mesh
+   private fork:T.Group
+   private shade:T.Group
+   private still=new T.Group()
+   private was=0
+   constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
+      const {u,shades,scene}=g,{book}=run
+      this.root.name='Works'
+      for(const o of book.places){
+         this.homes.set(o,indoors(o.at.x,-o.at.z,o.at.y+.5))
+         const prop=this.make(o)
+         if(!prop)continue
+         if(o.angle!==undefined)prop.rotation.y=o.angle
+         prop.position.copy(o.at)
+         this.still.add(prop)
+         this.props.set(o,prop)
+      }
+      this.treasure=new Treasure(u,book.items)
+      const cream=0xfff1cf,amber=0xffc95e,rust=0xc9702f
+      this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,amber],boing:[20,.6,1.7,.052,cream,amber],crumble:[16,.5,2.4,.06,0xd6a05a,cream],stomp:[17,.48,1.83,.059,amber,cream],
+         pebbleTink:[7,.3,1.1,.035,cream,amber],pebbleHit:[14,.42,1.9,.05,cream,rust],ignite:[26,.62,2.2,.05,0xbff0b0,cream],thud:[18,.5,2.5,.06,0xd9c9a4,cream],respawn:[26,.8,1.5,.06,cream,amber],sling:[4,.2,.8,.024,cream,cream],splash:[46,.95,2.6,.085,0xeaf6f4,0x9fd6d2]})
+      this.patrol=new Patrol(u,run.patrol,run.peels)
+      this.flights=new Flights(u)
+      this.machines=new Machines(g,run,realm)
+      this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
+      g.room.hero.node.add(this.buckler,himself(this.fork),himself(this.shade))
+      shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
+      this.boons=new Boons(u,run,g.room.hero,this.buckler)
+      this.root.add(this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both)
+      scene.add(this.root)
+      shades.register(this.still,STILL)
+      shades.register(this.patrol.root,LIVE)
+   }
+   private make(o:Place):T.Group|undefined{
+      const {u}=this.g,p=this.realm.paint
+      switch(o.kind){
+         case 'chest':return chest(u)
+         case 'sign':return roadside.woodSign(u,o.mark??0)
+         case 'lantern':return roadside.lantern(u)
+         case 'stall':return moss(u,this.run.journal.reach)
+         case 'switch':return knifeSwitch(u,p)
+         case 'console':return desk(u,p)
+         // On the outer wall, and it looks north.
+         case 'paddle':{const g=paddle(p,u);g.rotation.y=Math.PI;return g}
+      }
+   }
+   // Is this on the side of the wall the eye can see?
+   shows=(at:V)=>indoors(at.x,-at.z,at.y+.5)?this.g.sees.inner:this.g.sees.outer
+   render(t:number){
+      const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
+      const dt=clamp(t-this.was,0,.1);this.was=t
+      this.machines.render(t)
+      this.sparks.draw(t,g.camera)
+      this.treasure.update(run,eye,t,this.shows)
+      this.patrol.update(t,eye,this.shows)
+      this.flights.render(run,g.camera,dt)
+      this.boons.render(t,dt,g.camera)
+      this.buckler.visible=!trail.prize
+      if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
+      takeAim(this.fork,g.room.hero,run)
+      underParasol(this.shade,g.room.hero,run,t)
+      for(const [o,prop] of this.props){
+         const far=o.kind==='paddle'||o.kind==='switch'?120:80
+         prop.visible=o.at.distanceToSquared(eye)<far*far&&(this.homes.get(o)?g.sees.inner:g.sees.outer)&&!(o.kind==='chest'&&docks.buried(o))
+         if(!prop.visible)continue
+         const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
+         if(o.kind==='chest'){
+            const lid=trail.prize===o?trail.revealAge:age,gleam=prop.userData.gleam
+            prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
+            gleam.visible=!open
+            gleam.position.y=.076*Math.sin(t*3.88)
+            gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
+         }
+         if(o.kind==='switch'){
+            const s=docks.since(o),down=s<0||s===Infinity?0:smooth(.05,.42,s)+.05*Math.sin(clamp((s-.42)*9,0,6.28))*Math.exp(-(s-.42)*5)*Number(s>.42)
+            prop.userData.throw(down)
+            prop.userData.heat.value=open?1.5+1.5*Math.exp(-Math.max(0,s-.3)*2):.12+.10*Math.sin(t*2.2)
+         }
+         if(o.kind==='paddle'){
+            const {belts}=docks,way=belts.turned?1:-1,f=smooth(0,.42,belts.swung)
+            // The arrow swings over, and trembles a little when it gets there.
+            const lay=(1+way*(2*f-1))/2*Math.PI
+            prop.userData.turn.rotation.z=lay+.14*Math.sin(belts.swung*17)*Math.exp(-belts.swung*3.4)*Number(belts.swung>.3)
+            prop.userData.heat.value=trail.aim?.bell===o?1.5+.6*Math.sin(t*9):.55+.25*Math.sin(t*2.4)+1.4*Math.exp(-belts.swung*2)
+         }
+         if(o.kind==='console'){
+            const {crane}=docks,[a,b]=prop.userData.levers as T.Group[]
+            a.rotation.set(-crane.vn*.09,0,0);b.rotation.set(0,0,-crane.vx*.09)
+            prop.userData.heat.value=crane.manned?1.3+.3*Math.sin(t*4):.42+.32*Math.sin(t*2.4)
+         }
+         if(o.kind==='stall')attend(prop,o,h.p,t,true)
+         if(o.kind==='lantern')prop.userData.lit.value=mix(prop.userData.lit.value,Number(open||j.completed>o.area),.08)
+         if(o.kind==='sign'||o.kind==='lantern'){
+            // Tuck small posts away when they stand between the lens and Vooo.
+            const dx=h.p.x-eye.x,dz=h.p.z-eye.z,x=o.at.x-eye.x,z=o.at.z-eye.z
+            const f=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
+            const side=Math.hypot(x-f*dx,z-f*dz),up=eye.y+(h.p.y+.941-eye.y)*f-o.at.y
+            const clear=f>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
+            const show=Math.min(clear,smooth(.53,1.37,Math.hypot(x,z,o.at.y+1.086-eye.y)))
+            prop.position.y=o.at.y-1.971*(1-show)
+            prop.visible=show>.012
+         }
+      }
+   }
+}

@@ -1,0 +1,82 @@
+import {clamp,mix,rng,smooth} from '../../src/math'
+import {boilers,indoors,towers} from '../stage/plan'
+import type {Run} from './run'
+
+// Three filtered loops of the same noise: the wheels of the factory that one
+// feels more than one hears, steam, and the wind over the harbour. Indoors
+// everything breathes in time with the march, and louder once the great belt
+// runs. Outside there are gulls.
+const beat=60/108
+export class Ambience{
+   private next=0
+   private voices:((amount:number,pan?:number,hz?:number)=>void)[]=[]
+   private failed=false
+   private audible=false
+   private gull=4
+   private r=rng(5519)
+   quiet(){
+      if(!this.audible)return
+      this.audible=false
+      this.voices.forEach(v=>v(0))
+      this.next=0
+   }
+   private open(ctx:AudioContext){
+      const {r}=this,wave=ctx.createBuffer(1,Math.round(4.3*ctx.sampleRate),ctx.sampleRate),p=wave.getChannelData(0)
+      let last=0
+      for(let i=0;i<p.length;i++){last=last*.9+r(-1,1)*.3;p[i]=last}
+      // Meet the start again without a click.
+      const seam=Math.round(.2*ctx.sampleRate)
+      for(let i=0;i<seam;i++){const f=i/seam,k=p.length-seam+i;p[k]=p[k]*(1-f)+p[i]*f}
+      for(const [hz,shape,offset] of [[120,'lowpass',0],[3400,'highpass',1.1],[420,'lowpass',2.3]] as const){
+         const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+         src.buffer=wave;src.loop=true
+         filter.type=shape;filter.frequency.value=hz;filter.Q.value=.6
+         gain.gain.value=0
+         src.connect(filter).connect(pan).connect(gain).connect(ctx.destination)
+         src.start(0,offset)
+         this.voices.push((amount,side=0,freq=hz)=>{
+            const t=ctx.currentTime
+            for(const [q,v] of [[gain.gain,amount],[pan.pan,clamp(side,-.8,.8)],[filter.frequency,freq]] as const){
+               q.cancelScheduledValues(t);q.setTargetAtTime(v,t,amount?.12:.05)
+            }
+         })
+      }
+   }
+   // Two or three cries, each a little lower than the one before.
+   private cry(ctx:AudioContext,volume:number,side:number){
+      const hz=this.r(980,1320),n=Math.round(this.r(2,4))
+      for(let i=0;i<n;i++){
+         const t=ctx.currentTime+.03+i*.24,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner(),f=hz*(1-.05*i)
+         o.type='triangle'
+         o.frequency.setValueAtTime(f*.82,t);o.frequency.linearRampToValueAtTime(f,t+.05);o.frequency.exponentialRampToValueAtTime(f*.70,t+.20)
+         g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume*(1-.16*i),t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.21)
+         p.pan.value=clamp(side,-.8,.8)
+         o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.24)
+      }
+   }
+   update(ctx:AudioContext|null,run:Run,yaw:number){
+      if(!ctx||this.failed||run.t<this.next)return
+      const step=.08
+      this.next=run.t+step
+      if(!this.voices.length)try{this.open(ctx)}catch{this.failed=true;this.voices=[];return}
+      this.audible=true
+      const h=run.hero.p,t=run.t,n=-h.z,home=indoors(h.x,n,h.y),{docks,ride}=run.trail,awake=docks.belts.speed.main/4.4
+      const pan=(x:number,z:number,d:number)=>((x-h.x)*Math.cos(yaw)+(z-h.z)*Math.sin(yaw))/Math.max(3,d)
+      const stroke=Math.exp(-((t%beat)/beat)*3.4),fly=ride?ride.v/14.5:run.glide.up?.4:0
+      if(home){
+         // The nearest boiler is the one that hisses.
+         let hiss=0,side=0
+         for(const b of boilers){const d=Math.hypot(b.x-h.x,b.n-n),v=smooth(24,4,d);if(v>hiss){hiss=v;side=pan(b.x,-b.n,d)}}
+         this.voices[0](mix(.085,.13,awake)+mix(.03,.085,awake)*stroke,0,mix(105,150,awake)+60*stroke)
+         this.voices[1](.004+.012*hiss*(.6+.4*Math.sin(t*.7))+.004*stroke*awake,side*.8)
+         this.voices[2](.016+.05*fly,0,360+400*fly)
+         return
+      }
+      const gust=.5+.5*Math.sin(t*.31)*Math.sin(t*.83+1),high=smooth(12,34,h.y),wall=smooth(26,3,Math.max(0,n-31))
+      this.voices[0](.05*wall*(.6+.6*stroke),pan(Math.min(100,h.x),-31,12)*.4,110)
+      this.voices[1](.0025+.004*gust+.012*fly,.3*Math.sin(t*.2))
+      this.voices[2](.045+.05*gust*(.5+.7*high)+.11*fly,0,300+200*gust+500*fly)
+      if((this.gull-=step)<=0){this.gull=this.r(5,14);this.cry(ctx,this.r(.012,.03),this.r(-1,1))}
+   }
+}
+void towers

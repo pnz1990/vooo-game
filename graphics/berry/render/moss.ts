@@ -121,7 +121,7 @@ function counter(wood:Carpenter,b:Draft,reach:number){
    piping(b,[new V(-.155,.324,z+.075),new V(-.185,.326,z+.10),new V(-.17,.326,z+.135),new V(-.11,.326,z+.13)],.0042,0xb8433f,5,4)
    }
    // The scarves, rolled: three side by side, and one on top of them.
-   const rolls=[[-.077,0],[0,0],[-.038,.064],[.077,0]]
+   const rolls=[[-.077,0],[0,0],[-.038,.064],[.077,0],[.038,.064],[0,.128]]
    for(const [i,o] of wares.filter(o=>o.tint&&o.from<=reach).entries())loft(b,[[-.066,.020,.020],[-.062,.036,.036],[.062,.036,.036],[.066,.020,.020],[.064,0,0]],o.tint![0],{segments:16,steps:2,origin:new V(.31+rolls[i][0],.352+rolls[i][1],z-.02),rotation:new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)),
       pigment:(c,_a,y)=>{if(Math.abs(y)>.046&&Math.abs(y)<.0615)c.lerp(new T.Color(o.tint![1]),.75)}})
 }

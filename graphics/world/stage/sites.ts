@@ -24,7 +24,8 @@ const berry=new Ground(reliefs.berry),volcano=new Ground(reliefs.volcano)
 export const sites:Site[]=[
    {name:'berry',x:0,z:-9.4,s:.1,h:.14,from:0,lift:0,mid:[43,68],ground:berry,lamps:reliefs.berry.lamps,dock:new V(-.6,.08,3.4),heart:new V(0,1.1,-7.5),wide:10,high:5,low:.09},
    {name:'volcano',x:26,z:-13.4,s:.1,h:.13,from:0,lift:0,mid:[-2,42],ground:volcano,lamps:reliefs.volcano.lamps,dock:new V(25.6,.08,3.6),heart:new V(25.6,2.3,-12),wide:10,high:8.4,low:.24},
-   {name:'cherry',x:53,z:-9,s:.1,h:.1,from:36,lift:3,mid:[0,-20],lamps:reliefs.cherry.lamps,dock:new V(50.4,2.5,2.9),heart:new V(53,6.2,-9.4),wide:11,high:15,low:.02}
+   {name:'cherry',x:53,z:-9,s:.1,h:.1,from:36,lift:3,mid:[0,-20],lamps:reliefs.cherry.lamps,dock:new V(50.4,2.5,2.9),heart:new V(53,6.2,-9.4),wide:11,high:15,low:.02},
+   {name:'banana',x:80,z:-13.4,s:.1,h:.1,from:0,lift:0,mid:[52,10],lamps:reliefs.banana.lamps,dock:new V(79.4,.08,3.2),heart:new V(80,2.7,-11),wide:11,high:8,low:.20}
 ]
 export const siteOf=(name:Island)=>sites.find(o=>o.name===name)!
 export const spot=(o:Site,x:number,y:number,n:number)=>new V(o.x+(x-o.mid[0])*o.s,(y-o.from)*o.h+o.lift,o.z-(n-o.mid[1])*o.s)

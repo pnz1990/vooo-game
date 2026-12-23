@@ -127,15 +127,12 @@ export class Trail{
    }
    set(i:number,open:number){this.legs[i].heat.value=open}
 }
-// The seven worlds nobody has mapped in this telling yet. Shapes in the
+// The six worlds nobody has mapped in this telling yet. Shapes in the
 // mist, in the order of the journey, further away with every one.
 export function beyond(u:Fields){
    const root=new T.Group(),b=new Draft(),r=rng(90210)
    const blob=(x:number,y:number,z:number,w:number,h:number,c:number,d=w)=>oval(b,new V(x,y,z),w,h,d,c,{segments:16,steps:9,deform:v=>v.multiplyScalar(1+.06*noise(v.x*.5+x,v.y*.5+v.z*.4))})
    const cone=(x:number,z:number,w:number,h:number,c:number,top=.12)=>loft(b,[[-2,w*1.2,w],[h*.22,w*.82,w*.7],[h*.62,w*.44,w*.4],[h,w*top,w*top],[h+.02,0,0]],c,{segments:14,steps:3,origin:new V(x,0,z),deform:(v,a,y)=>{v.x*=1+.10*Math.sin(3*a+y)}})
-   // Banana Factory: chimneys, and the fruit on its roof.
-   blob(96,0,-66,13,4,0x8aa06a);for(const [x,h] of [[90,11],[95,15],[101,9.4]])loft(b,[[0,1.7,1.7],[h*.8,1.2,1.2],[h,1.6,1.6],[h+.1,0,0]],0xb98a58,{segments:12,steps:2,origin:new V(x,2,-66)})
-   sweep(b,[ring(new V(100,8,-64),.3),ring(new V(104,6.6,-64),1.5),ring(new V(108,8.6,-64),1.4),ring(new V(110,13,-64),.3)],new T.Color(0xe9c04e),{sides:8,divisions:14})
    // Grape Jungle: one great bunch between leaves.
    blob(130,0,-84,15,4.4,0x5e8a58);for(let j=0;j<5;j++)for(let i=0;i<=j;i++)blob(130+(i-j/2)*4.6,6+j*3.7,-84+r(-1,1),2.8,2.8,0x7f63a8)
    blob(122,25,-84,6,1.6,0x6d9a55);blob(139,26,-85,6,1.7,0x6d9a55)

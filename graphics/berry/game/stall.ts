@@ -19,7 +19,8 @@ export const asks='Trade with Moss'
 const arrival:Record<Island,string>={
    berry:'Oh, back home? So am I. I never really left.',
    volcano:'There you are! I took the sea floor, it is quieter. And look, I brought a whistle.',
-   cherry:'Up here already? It is windy, so I brought more scarves.'
+   cherry:'Up here already? It is windy, so I brought more scarves.',
+   banana:'I came in a parcel. They stamped my shell, look. And I have a new band for you.'
 }
 export class Stall{
    // What Moss said last, for the page.

@@ -13,6 +13,7 @@ export const words:Record<Port,[name:string,quiet:string,sung:string]>={
    berry:['Berry Island','The garden has gone quiet','The garden sings again'],
    volcano:['Strawblaze Volcano','The mountain has lost its beat','The mountain rumbles in time again'],
    cherry:['Cherry Sky','Nobody remembers the steps','The whole sky waltzes again'],
+   banana:['Banana Factory','The belts have forgotten what for','The whistle blows in the morning again'],
    world:['The Little Sea','The world that forgot its song','The songs are coming back']
 }
 // 19 white keys from F3 to C6, and 13 black ones.
@@ -41,14 +42,14 @@ export const voyage=(to:Port,sung=false)=>`<div id="voyage" data-to="${to}"${sun
 //
 // How long it takes is what it took here the last time. The colour slows down
 // towards the end and never stops, so a slow last stretch does not look stuck.
-const usual:Record<Port,number>={world:3500,berry:6500,volcano:7000,cherry:8500}
+const usual:Record<Port,number>={world:3500,berry:6500,volcano:7000,cherry:8500,banana:7000}
 const from=(-47-box.x)/box.w,to=(39-box.x)/box.w
 export const loader=(port:Port)=>`<script>(function(){
 var root=document.getElementById('voyage'),ink=root.querySelector('.ink'),inner=ink.firstChild,front=root.querySelector('.front'),keys=root.querySelectorAll('.key');
 var A=${from.toFixed(5)},B=${to.toFixed(5)},began=performance.now(),over=false,pace={},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 var replay=/[?&]replay/.test(location.search)?'.replay':'';
 function sung(name){try{return JSON.parse(localStorage.getItem('vooo.'+name+'.journal.v1'+replay)).flags.indexOf('container')>=0}catch(e){return false}}
-if('${port}'==='world'?['berry','volcano','cherry'].some(sung):sung('${port}'))root.setAttribute('data-sung','');
+if('${port}'==='world'?['berry','volcano','cherry','banana'].some(sung):sung('${port}'))root.setAttribute('data-sung','');
 try{pace=JSON.parse(localStorage.getItem('vooo.pace.v1'))||{}}catch(e){}
 var span=Math.max(1200,Math.min(30000,+pace['${port}']||${usual[port]})),long=span*4;
 function reach(t){return .95*(1-Math.exp(-2.1*t/span))}
@@ -104,7 +105,7 @@ addEventListener('error',function(e){if(e.error)sorry(e)});addEventListener('unh
 })()</script>`
 
 // The sunset is the one of the 2D game's title. Each island has its own hour.
-export const voyageStyle=`@view-transition{navigation:auto}#voyage{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.4vh;overflow:hidden;text-align:center;color:#4a2c12;background:linear-gradient(180deg,#8f8fb8 0%,#d9a5a6 35%,#f6bd8a 62%,#e39a78 100%)}#voyage.full{pointer-events:none}#voyage[data-to=volcano]{background:linear-gradient(180deg,#77668f 0%,#c07e85 33%,#f0a065 63%,#d97a57 100%)}#voyage[data-to=cherry]{background:linear-gradient(180deg,#8fa0d0 0%,#cda6cd 34%,#f8cdc2 63%,#eaa9ae 100%)}#voyage[data-to=world]{background:linear-gradient(180deg,#7f93bd 0%,#cfa5b0 35%,#f8c794 62%,#dd9f86 100%)}`+
+export const voyageStyle=`@view-transition{navigation:auto}#voyage{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.4vh;overflow:hidden;text-align:center;color:#4a2c12;background:linear-gradient(180deg,#8f8fb8 0%,#d9a5a6 35%,#f6bd8a 62%,#e39a78 100%)}#voyage.full{pointer-events:none}#voyage[data-to=volcano]{background:linear-gradient(180deg,#77668f 0%,#c07e85 33%,#f0a065 63%,#d97a57 100%)}#voyage[data-to=cherry]{background:linear-gradient(180deg,#8fa0d0 0%,#cda6cd 34%,#f8cdc2 63%,#eaa9ae 100%)}#voyage[data-to=banana]{background:linear-gradient(180deg,#7d8aa6 0%,#c3a894 33%,#f4c878 63%,#d99a5e 100%)}#voyage[data-to=world]{background:linear-gradient(180deg,#7f93bd 0%,#cfa5b0 35%,#f8c794 62%,#dd9f86 100%)}`+
 `#voyage .mel{position:relative;width:clamp(240px,44vw,540px);filter:drop-shadow(0 10px 18px rgba(70,35,45,.22))}#voyage svg{display:block;width:100%;height:auto}#voyage .ink{position:absolute;inset:0;overflow:hidden;transform:translateX(-100%);will-change:transform}#voyage .ink>div{transform:translateX(100%);will-change:transform}`+
 `#voyage .key{position:absolute;top:${down(top+.2)}%;width:${((white-.4)/box.w*100).toFixed(3)}%;height:${((tall-.4)/box.h*100).toFixed(3)}%;background:#ffd86a;opacity:0}#voyage .shape{position:absolute;left:${across(-38.8)}%;top:${down(-10.3)}%;width:${(77.6/box.w*100).toFixed(3)}%;height:${(20.6/box.h*100).toFixed(3)}%;border-radius:8.5%/32%;overflow:hidden;animation:shimmer 1.3s ease-in-out infinite}#voyage .front{position:absolute;inset:0;transform:translateX(-60%);background:linear-gradient(90deg,#fff6d800 45.5%,#fff6d8f2 50.5%,#fff6d800 54.5%)}`+
 `#voyage.full .shape{animation:none;opacity:0;transition:opacity .25s}#voyage .words{min-height:9em;}#voyage .key{will-change:opacity}#voyage span,#voyage em{display:block;font:600 clamp(11px,1.1vw,15px) 'Trebuchet MS',Ubuntu,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#6d3f2a}#voyage strong{display:block;font:italic 500 clamp(38px,6vw,92px)/1.12 Georgia,'Times New Roman',serif;letter-spacing:-.03em}#voyage em{font:italic 400 clamp(16px,1.6vw,23px) Georgia,serif;letter-spacing:0;text-transform:none;margin-top:.5em;color:#4a2c12}#voyage .sung,#voyage[data-sung] .quiet{display:none}#voyage[data-sung] .sung{display:block}#voyage .mel::after{content:'';position:absolute;inset:-22% -12%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,238,184,.85),rgba(255,226,150,0));opacity:0;transition:opacity .3s}#voyage.full .mel::after{opacity:1}#voyage p{margin:1em auto 0;max-width:min(560px,86vw);font:700 19px/1.4 Georgia,serif}#voyage p:empty,#voyage.sorry em{display:none!important}#voyage.sorry .shape{display:none}`+

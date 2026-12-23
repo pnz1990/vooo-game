@@ -11,6 +11,7 @@
     "island": "vite --config vite.berry.ts",
     "volcano": "vite --config vite.volcano.ts",
     "cherry": "vite --config vite.cherry.ts",
+    "banana": "vite --config vite.banana.ts",
     "play": "vite preview --config vite.game.ts",
     "preview": "vite preview --port 4191",
     "test": "vitest run",

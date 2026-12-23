@@ -71,10 +71,24 @@ export class Gifts<R extends Ground=Ground>{
    }
    refill(o:Spot){
       const {r}=this,{flags}=r.journal
-      if(!flags.has('sipped')&&!flags.has('sipped:2')||!this.customs.lit(o as never))return
+      if(!this.customs.lit(o as never))return
+      if(this.has('lunch')&&(flags.has('bite')||flags.has('bite:2'))){
+         flags.delete('bite');flags.delete('bite:2');r.dirty=true
+         if(!flags.has('sipped')&&r.sayFor<1)r.speak('The Lunchbox is full again.',2.4)
+      }
+      if(!flags.has('sipped')&&!flags.has('sipped:2'))return
       flags.delete('sipped');flags.delete('sipped:2');r.dirty=true
       r.cue('splash',o.at)
       if(r.sayFor<1)r.speak('The lantern fills the Dew Flask to the brim.',2.8)
+   }
+   // How many bites are left in the box.
+   get lunch(){const {flags}=this.r.journal;return this.has('lunch')?2-Number(flags.has('bite'))-Number(flags.has('bite:2')):0}
+   private bite(){
+      const {r}=this,{journal:j,hero:h}=r
+      if(h.calm<1.6||!this.lunch||j.hearts>=j.maxHearts||j.hearts<1||this.customs.held())return
+      j.flags.add(j.flags.has('bite')?'bite:2':'bite');j.hearts++;h.calm=0;r.dirty=true
+      r.cue('heart',h.p)
+      if(r.sayFor<1)r.speak(this.lunch?'A bite from the Lunchbox. Better!':'The last bite. A lantern fills the box again.',2.6)
    }
    reset(){
       for(const {item,home} of this.called.values())item.at.copy(home)
@@ -140,7 +154,7 @@ export class Gifts<R extends Ground=Ground>{
    step(dt:number){
       this.burst.age+=dt
       if(this.customs.scene?.())return
-      this.attract(dt);this.storm();this.scent(dt)
+      this.attract(dt);this.storm();this.scent(dt);this.bite()
    }
    // -------------------------------------------------- lanterns and marks
    get lit():Spot[]{return this.r.book.places.filter(o=>o.kind==='lantern'&&this.customs.lit(o as never))}

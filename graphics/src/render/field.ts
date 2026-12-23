@@ -152,13 +152,40 @@ float underRoof(vec3 p){
    return p.z>0.&&abs(p.x-4.9)<3.3&&p.y>36.3&&p.y<41.6?smoothstep(34.6,26.5,p.z):0.;
 }
 #endif
+// The Banana Factory is one great hall with the harbour outside. Inside, the
+// sky is only what the windows let in: a coarse volume knows for every point
+// what the lamps give (rgb) and how much daylight finds its way there (a).
+#ifdef BRICK
+uniform highp sampler3D hallVolume;
+uniform vec3 hallMin,hallSpan;
+uniform float lamped,inhall;
+vec4 hall=vec4(0.);
+float housedAt=0.;
+float housed(vec3 p){
+ vec2 d=abs(p.xz-vec2(56.,0.))-vec2(56.6,30.6);
+ return (1.-smoothstep(-.45,.35,max(d.x,d.y)))*smoothstep(.5,-.5,p.y-46.3-max(0.,30.-abs(p.z))*.3333)*step(-20.,p.y);
+}
+void enter(vec3 p,vec3 n){
+ housedAt=housed(p);
+ vec3 cell=(p+n*.9-hallMin)/hallSpan;
+ hall=all(greaterThan(cell,vec3(0.)))&&all(lessThan(cell,vec3(1.)))?texture(hallVolume,cell):vec4(0.,0.,0.,1.);
+}
+#endif
 vec3 lightColour(){
+ #ifdef BRICK
+ return mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
+ #endif
  #ifdef PETAL
  return mix(vec3(.235,.27,.56),mix(vec3(1.27,1.10,.855),vec3(1.72,.99,.54),gold),day)*sunlight;
  #endif
  return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.78,1.029,.41),gold),day)*sunlight*(1.-.61*wetness);
 }
 vec3 ambientSky(){
+ #ifdef BRICK
+ vec3 sky=mix(vec3(.064,.080,.185),mix(vec3(.60,.66,.80),vec3(.60,.50,.66),gold),day);
+ vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.30,.215,.165),vec3(.33,.205,.150),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.47,.375,.27),day);
+ return mix(sky,room,housedAt);
+ #endif
  #ifdef PETAL
  vec3 open=mix(vec3(.082,.088,.205),mix(vec3(.63,.615,.80),vec3(.60,.50,.75),gold),day);
  #ifdef HOLLOWS
@@ -173,6 +200,12 @@ vec3 ambientSky(){
 }
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
+ #ifdef BRICK
+ float toSun=1.-smoothstep(.3,1.5,a);
+ vec3 morning=mix(vec3(.700,.780,.840),vec3(1.,.905,.735),toSun);
+ vec3 evening_=mix(vec3(.560,.490,.640),vec3(1.10,.700,.400),toSun);
+ return dye(mix(vec3(.140,.165,.310),mix(morning,evening_,gold),day)*mix(vec3(1.),vec3(.86,.93,.95),smoothstep(0.,-.4,dir.y)));
+ #endif
  #ifdef PETAL
  // Cream towards the sun, rose and lavender away from it, and a little
  // deeper where the eye looks down into the clouds.
@@ -371,6 +404,21 @@ vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    return lit;
 }
 #endif
+#ifdef BRICK
+vec3 workLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
+ vec3 lamp=hall.rgb*hall.rgb*8.;
+ lit+=(pigment+vec3(.013,.009,.006))*lamp*mix(.30,1.,lamped)*mix(2.1,.55,day);
+ // Lamps throw no shadow of their own. A soft one at his feet says where
+ // Vooo is, wherever the sun does not say it already.
+ float up_=sat(normal.y*1.6);
+ if(up_>0.&&followTarget.w>0.){
+  vec3 q=pos-followTarget.xyz;
+  float drop=max(0.,-.80-q.y);
+  lit*=1.-followTarget.w*mix(.30,.60,housedAt)*exp(-dot(q.xz,q.xz)*mix(9.,2.4,sat(drop*.3))-drop*.30)*smoothstep(-.5,-.8,q.y)*up_;
+ }
+ return lit;
+}
+#endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef WOOD_WINDOWS
  if(inWood>.001&&pos.y<28.&&pos.x>69.&&pos.x<112.&&pos.z< -74.&&pos.z> -118.){
@@ -404,6 +452,9 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef PETAL
  sunlit=petalLight(sunlit,pigment,normal,pos);
  #endif
+ #ifdef BRICK
+ sunlit=workLight(sunlit,pigment,normal,pos);
+ #endif
  return sunlit;
 }
 vec3 air(vec3 radiance, vec3 P){
@@ -434,6 +485,24 @@ vec3 air(vec3 radiance, vec3 P){
  fill=mix(fill,steam,.71*heightFog);
  fill+=vec3(.48,.173,.042)*nearSun*gold*exp(-path*.0032);
  vec3 result=mix(radiance,fill,scatter);
+ #elif defined(BRICK)
+ // A hundred metres of flour dust and steam, lit from the windows. Outside,
+ // the haze of a warm morning over the sea.
+ float path=max(0.,distanceToEye-5.);
+ vec3 open=horizonTint(dir);
+ float thick=1.-exp(-haze*path*(.00155+.0016*nearSun)*mix(1.,.55,smoothstep(20.,70.,P.y)));
+ vec3 outside=mix(radiance,open+day*vec3(.20,.12,.04)*nearSun*(1.+gold),thick);
+ vec3 result=outside;
+ float share=inhall*housed(P);
+ if(share>0.){
+  float height=smoothstep(8.,44.,mix(cameraPosition.y,P.y,.7));
+  float north=smoothstep(26.,-26.,mix(cameraPosition.z,P.z,.75));
+  vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.135,.083,.048),vec3(.66,.445,.205),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
+  dust+=.42*hall.rgb*hall.rgb*mix(.3,1.,lamped)*mix(1.,.4,day);
+  // The nearest things stand clear of it, like the front of a stage.
+  float deep=max(0.,path-5.);deep*=deep/(deep+16.);
+  result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0090)),share);
+ }
  #elif defined(PETAL)
  // A painter's distance. What is near and in the middle keeps its colour,
  // and what lies behind it is laid in with one pale wash.

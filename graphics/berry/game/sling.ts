@@ -17,10 +17,10 @@ export interface Mark{id:string;at:V;bell?:object;foe?:Target
    // it may be right in front of him.
    far?:number;close?:boolean
 }
-export interface Shot<M extends Mark=Mark>{p:V;from:V;to:V;mark?:M;age:number;span:number;spent:number}
+export interface Shot<M extends Mark=Mark>{p:V;from:V;to:V;mark?:M;age:number;span:number;spent:number;hops?:number}
 export interface Archer{
    readonly hero:Player
-   readonly gifts:Pick<Gifts,'has'>
+   readonly gifts:Pick<Gifts,'has'|'owns'>
    readonly floor:{rock?:{hit(at:V,way:V,far:number):{distance:number;point:V}|null|undefined}}
    t:number
    cue(kind:Sfx,at:V):void
@@ -33,7 +33,7 @@ export interface Range<M extends Mark>{
    strike(mark:M,at:V):void
    loosed?():void
 }
-export const range=20,nock=.13,rate=.42
+export const range=20,nock=.13,rate=.42,brisk=.22,ricochet=8
 const line=new V(),eye=new V()
 export class Sling<M extends Mark=Mark>{
    // What it would hit now, how far it is raised and drawn.
@@ -94,13 +94,23 @@ export class Sling<M extends Mark=Mark>{
       const s=this.spare,aside=s?s.at.clone():to.clone().add(new V(Math.cos(look)*.42,.16,Math.sin(look)*.42))
       this.shots.push({p:from.clone(),from:from.clone(),to:aside,mark:s,age:-.07,span:Math.max(.08,from.distanceTo(aside)/31),spent:-1})
    }
+   // A cog for a pebble: off one of them, and on to whoever stands closest.
+   private bounce(s:Shot<M>){
+      let next:M|undefined,near=ricochet
+      for(const m of this.on.marks()){
+         if(!m.foe||m.foe===s.mark?.foe||m.foe.hit>=0||this.shots.some(o=>o.spent<0&&o.mark?.foe===m.foe))continue
+         const d=m.at.distanceTo(s.p)
+         if(d<near&&!this.r.floor.rock?.hit(s.p,line.subVectors(m.at,s.p).multiplyScalar(1/Math.max(.01,d)),d-.5)){near=d;next=m}
+      }
+      if(next)this.shots.push({p:s.p.clone(),from:s.p.clone(),to:next.at.clone(),mark:next,age:0,span:Math.max(.08,near/24),spent:-1,hops:(s.hops??0)+1})
+   }
    step(dt:number,orders:Orders){
       const {r}=this,h=r.hero,free=this.armed&&!this.on.busy()&&!h.guard
       this.look=orders.look??Math.PI-h.yaw
       this.aimAge+=dt
       if(free)this.seek();else this.aim=undefined
       const since=r.t-this.last
-      if(orders.shoot&&free&&!h.stun&&since>rate&&this.pending<0){this.pending=0;this.last=r.t}
+      if(orders.shoot&&free&&!h.stun&&since>(r.gifts.owns('band')?brisk:rate)&&this.pending<0){this.pending=0;this.last=r.t}
       orders.shoot=false
       if(this.pending>=0){
          // Turn to the target while the band goes back, then let go.
@@ -125,6 +135,7 @@ export class Sling<M extends Mark=Mark>{
          if(!s.mark){r.cue('pebbleTink',s.p);continue}
          s.mark.hit?.(s.p)
          this.on.strike(s.mark,s.p)
+         if(foe&&r.gifts.has('cogs')&&(s.hops??0)<2)this.bounce(s)
       }
       while(this.shots.length&&this.shots[0].spent>.3)this.shots.shift()
    }

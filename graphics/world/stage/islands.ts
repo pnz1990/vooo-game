@@ -9,7 +9,14 @@ import type {Fields} from '../../src/render/field'
 import {axisAt,bole,boleAt} from '../../cherry/stage/bole'
 import {forks,girth,limbs,puffs,spine} from '../../cherry/stage/crown'
 import {isles,onCap} from '../../cherry/stage/isles'
+import {banana} from '../../banana/stage/emblem'
+import {hillAt} from '../../banana/stage/harbour'
+import {bodies,cellAt,eavesAt,hall,mast,runway,ways,windows} from '../../banana/stage/plan'
+import {Smith} from '../../banana/stage/smith'
 import {siteOf,spot,type Site} from './sites'
+
+// The factory looks north over its harbour. On the map it looks at the leaf.
+const turned=(o:Site,x:number,y:number,n:number)=>new V(o.x-(x-o.mid[0])*o.s,(y-o.from)*o.h+o.lift,o.z+(n-o.mid[1])*o.s)
 
 // How much of its song an island has. Without it the colours are asleep.
 export type Song={value:number}
@@ -182,7 +189,56 @@ function cherry(u:Fields,song:Song){
    root.add(turf.mesh(paint(u,song,land),'Isle turf'),stone.mesh(paint(u,song,rock),'Isle rock'),wood.mesh(paint(u,song,rock),'Great tree'),flower.mesh(paint(u,song,crown),'Great crown'))
    return root
 }
-export const build={berry,volcano,cherry}
+const wall=/*glsl*/`
+   vec3 g=brush(vec2(P.x+P.z*.8,P.y*1.4)*.9);
+   vec4 grit=texture(randomField,vec2(P.x+P.z*.7,P.y*.8)*1.6);
+   float row=smoothstep(.30,.5,abs(fract(P.y*7.)-.5));
+   base*=.74+.30*g.r+.26*grit.r-.09*row*step(abs(n.y),.5);
+   n=normalize(n+(grit.rgb-.5)*.16);
+   ao=A.x;rim=.22;rough=.95;
+`
+// The factory stands with its back to the banana hills. The little sea lies
+// where the harbour is, so the model is turned round: what the leaf sees
+// first is the quay, the ship and the crane.
+function factory(u:Fields,song:Song){
+   const o=siteOf('banana'),root=new T.Group(),land_=new Draft(),b=new Smith(5),s=new Smith(6),leaves=new Draft(),c=new T.Color(),k=90
+   const lie=(x:number,n:number)=>mix(-9,Math.max(-9,hillAt(x,n)),smooth(1.04,.80,Math.hypot((x-52)/104,(n+20)/78)+.05*noise(x*.05,n*.05)))
+   for(let j=0;j<=k;j++)for(let i=0;i<=k;i++){
+      const x=mix(-62,166,i/k),n=mix(-104,74,j/k),y=lie(x,n),v=.5+.5*noise(x*.06,n*.06)
+      c.copy(meadow[0]).lerp(meadow[1],v).lerp(hex(0xc9b266),.5*smooth(18,46,y)).lerp(sand,smooth(3,.8,y));if(y<.4)c.lerp(deep,smooth(.4,-3,y))
+      const p=turned(o,x,y,n);if(y<0)p.y*=1+.05*y*y
+      land_.point(p,c,i/k,j/k,.96,0)
+   }
+   land_.join(0,k,k)
+   // Everything big enough to be seen from up here is where it is.
+   const put=(d:Smith,x0:number,x1:number,n0:number,n1:number,y0:number,y1:number,tone:number)=>{const e=turned(o,(x0+x1)/2,(y0+y1)/2,(n0+n1)/2);d.solid(e,new V(1,0,0),new V(0,1,0),new V(0,0,1),(x1-x0)/2*o.s,(y1-y0)/2*o.h,(n1-n0)/2*o.s,tone,{skip:'b',foot:.82})}
+   put(b,hall.x0,hall.x1,-hall.n,hall.n,0,hall.eaves,0xa85a3c)
+   for(const w of windows){const f=(h0:number,h1:number,half:number,tone:number)=>put(s,w.x-half,w.x+half,hall.n-.5,hall.n+.7,h0,h1,tone);f(w.y0,w.y1,w.half,0xf3d9a0);f(w.y1,w.y1+1.7,w.half*.7,0xf3d9a0);for(const e of [-1,0,1])put(s,w.x+e*1.9-.18,w.x+e*1.9+.18,hall.n,hall.n+1.1,w.y0,w.y1+.6,0x5c4a42);put(b,w.x+6.1,w.x+7.9,hall.n,hall.n+1.4,0,46,0x9a5036)}
+   for(const side of [-1,1]){const q=[turned(o,-3,45.6,side*32),turned(o,115,45.6,side*32),turned(o,115,56.4,0),turned(o,-3,56.4,0)],f=s.count;for(const p of q)s.point(p,hex(0x7f8f88),p.x,p.z,1,0,0);s.quad(f,f+1,f+2,f+3,side>0)}
+   for(const x of [hall.x0,hall.x1]){const f=b.count;for(const p of [turned(o,x,46,-30),turned(o,x,46,30),turned(o,x,56,0)])b.point(p,hex(0xa85a3c),p.z,p.y,1,0,0);b.triangle(f,f+1,f+2)}
+   put(s,3,109,-3,3,55,57.6,0xf0e2bd)
+   for(const t of bodies)if(t.y1<40&&t.y1>12&&t.n1>31&&(t.x1-t.x0)*(t.n1-t.n0)>40)put(t.look==='brick'?b:s,t.x0,t.x1,t.n0,t.n1,Math.max(0,t.y0),t.y1,t.look==='brick'?0xa85a3c:t.look==='steel'?0x6b6158:t.look==='plank'?0xb08450:0xdcc7a0)
+   for(const w of ways)if(w.from.z< -31&&w.id!=='roofN')s.beam(turned(o,w.from.x,w.from.y,-w.from.z),turned(o,w.to.x,w.to.y,-w.to.z),w.half*2*o.s,.05,w.look==='plank'?0xb08450:0x6b5a4a)
+   for(const x of runway.x){s.beam(turned(o,x,runway.y,runway.n[0]),turned(o,x,runway.y,runway.n[3]),.07,.08,0xd9a03c);for(const n of runway.n)s.beam(turned(o,x,21,n),turned(o,x,runway.y,n),.05,.05,0x6b5a4a)}
+   s.beam(turned(o,runway.x[0],runway.y+.8,60),turned(o,runway.x[1],runway.y+.8,60),.1,.1,0xd9a03c)
+   for(const [i,j,tone] of [[0,1,0x3f8f8c],[3,1,0xd9a03c],[5,3,0xc0482f],[2,4,0x6f9a4c]] as const){const e=cellAt(i,j);put(s,e.x-1.6,e.x+1.6,e.n-1.6,e.n+1.6,21,24,tone)}
+   for(const [x,n,top] of [[30,-46,82],[60,-50,90],[90,-46,78]] as const){put(b,x-6,x+6,n-6,n+6,0,24,0x9a5036);b.drum(turned(o,x,23,n),turned(o,x,top,n),.42,0xa85a3c,{sides:14,top:.27});b.drum(turned(o,x,top-4,n),turned(o,x,top-1,n),.34,0xe0c391,{sides:14})}
+   banana(leaves,(x,n,y)=>turned(o,x,y,n),o.s)
+   // The Sunday Banana, at anchor.
+   {const hull=(f:number,w:number,y0:number,y1:number,tone:number)=>put(s,mast.x-w,mast.x+w,62+f*17-3.6,62+f*17+3.6,y0,y1,tone);for(const [f,w] of [[-.8,2.6],[-.4,4],[0,4.4],[.4,4],[.8,2.4]] as const){hull(f,w,0,4.6,0x2f6b72);hull(f,w+.3,4.6,5.6,0xe6d3a4)}put(s,mast.x-2.6,mast.x+2.6,50,55,5,9.6,0xf0e2bd)}
+   s.beam(turned(o,mast.x,4,mast.n),turned(o,mast.x,mast.y+4,mast.n),.05,.05,0x8a6238);put(s,mast.x-1.4,mast.x+1.4,mast.n-1.4,mast.n+1.4,mast.y-.6,mast.y+.7,0x8a6238)
+   // Banana plants up the hill.
+   const r=rng(2071)
+   for(let i=0,made=0;i<2600&&made<150;i++){
+      const x=mix(-56,160,r()),n=mix(-98,24,r()),y=lie(x,n)
+      if(y<7||x>-14&&x<126&&n>-60)continue
+      made++;const p=turned(o,x,y,n),tall=r(.30,.52)
+      for(let e=0;e<4;e++){const a=e*1.57+r(0,.7),q=p.clone().add(new V(Math.cos(a)*tall*.42,tall*.72,Math.sin(a)*tall*.42));oval(leaves,q,tall*.52,tall*.14,tall*.26,hex([0x7d9f42,0x9db552,0x5f8a3c][Math.floor(r()*3)]),{segments:7,steps:4,deform:v=>{const h=v.x*Math.cos(a)+v.z*Math.sin(a);v.y-=.7*h*Math.max(0,h)/tall}})}
+   }
+   root.add(land_.mesh(paint(u,song,land),'Factory hills'),b.mesh(paint(u,song,wall),'Factory brick'),s.mesh(paint(u,song,wall),'Factory iron'),leaves.mesh(paint(u,song,crown),'Banana plants'))
+   return root
+}
+export const build={berry,volcano,cherry,banana:factory}
 
 // A lantern as tall as a hill, so that one sees from afar whether it burns.
 export function lamps(o:Site,u:Fields,heats:{value:number}[]){
@@ -196,7 +252,9 @@ export function lamps(o:Site,u:Fields,heats:{value:number}[]){
          if(y<43&&h<30){const f=-1.2+.5*x/20;[x,n]=onCap(isles.find(s=>s.id==='heart')!,f,.93);y=43-(43-y)*.9}
          else if(y<97&&h<13){const a=-1.57+x*.12,[ax,an]=axisAt(y),d=boleAt(a,y)+1;x=ax+Math.cos(a)*d;n=an+Math.sin(a)*d}
       }
-      const at=spot(o,x,o.ground?Math.max(y,o.ground.at(x,n)):y,n),b=new Draft(),lit=new Draft(),heat={value:0}
+      // What burns in the hall is shown on its roof.
+      if(o.name==='banana'&&Math.abs(n)<hall.n)y=eavesAt(n)+.3
+      const at=o.name==='banana'?turned(o,x,y,n):spot(o,x,o.ground?Math.max(y,o.ground.at(x,n)):y,n),b=new Draft(),lit=new Draft(),heat={value:0}
       sweep(b,[ring(at.clone().setY(at.y-.06),.034),ring(at.clone().setY(at.y+.34),.022)],hex(0x5c4a4a),{sides:6,divisions:2})
       oval(b,at.clone().setY(at.y+.50),.10,.03,.10,0x5c4a4a,{segments:8,steps:4})
       oval(lit,at.clone().setY(at.y+.41),.095,.105,.095,0xffd58a,{segments:10,steps:7})
