@@ -1,4 +1,4 @@
-import {islandLook} from '../../berry/game/day'
+import {Motion} from '../../shell/motion'
 import {Gait} from '../../berry/actors/gait'
 import {Echo} from '../../berry/actors/echo'
 import {Discovery,showTime} from '../../berry/actors/discovery'
@@ -27,7 +27,6 @@ import type {Journal} from './journal'
 import {Run,tick} from './run'
 
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-export const cherryLook={...islandLook,cloud:1,exposure:0,haze:1} as const
 
 export class Chapter{
    readonly book=new Directory()
@@ -44,7 +43,7 @@ export class Chapter{
    private magnet:ReturnType<typeof magnetBlossom>
    playing=false
    clock=0
-   private remainder=0
+   private readonly motion=new Motion({guideOnRides:false})
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
       const g=this.g=new Heaven(canvas,lamps,glows,hearts,qa)
       this.realm=new Realm(g,this.book)
@@ -60,8 +59,7 @@ export class Chapter{
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
-      Object.assign(g.state,cherryLook)
-      g.shades.cycling=true
+      g.useIslandLook()
       this.boughs=new Boughs(g.u)
       g.scene.add(this.boughs.root)
       g.bloom([this.realm.open,this.garden.clouds.root,this.garden.leaf,this.boughs.root],[this.realm.hall],[this.realm.trunk])
@@ -99,9 +97,9 @@ export class Chapter{
       this.lens.reset(pan)
       this.gait.reset(h)
       this.pose(tick)
-      this.remainder=0
+      this.motion.reset()
    }
-   private pose(dt:number){
+   pose(dt:number){
       const {run}=this
       this.gait.pose(run.hero,this.clock,dt,run.down>0?1:0)
       overlay(this.g.room.hero,run,this.clock)
@@ -134,35 +132,7 @@ export class Chapter{
          if(paint)this.draw()
          return
       }
-      this.remainder+=elapsed
-      const steps=Math.floor(this.remainder/tick+1e-8)
-      this.remainder-=steps*tick
-      for(let k=0;k<steps;k++){
-         const spill=run.spill,down=run.down
-         run.step(orders)
-         if((spill&&!run.spill&&!run.down)||(down>0&&run.down<=0)){
-            this.pip.reset(run)
-            this.gait.reset(run.hero)
-            this.lens.recover()
-         }
-         if(run.trail.guide){
-            if(this.lens.mode==='auto'&&!run.trail.ride)this.lens.point(run.trail.guide,run.trail.aside)
-            this.pip.show(run.trail.guide)
-            run.trail.guide=undefined;run.trail.aside=0
-         }
-         if(run.gifts.call){this.pip.show(run.gifts.call);run.gifts.call=undefined}
-         if(run.tips.call){this.pip.show(run.tips.call);run.tips.call=undefined}
-         orders.bonk=orders.jump=orders.interact=orders.shoot=false
-         this.clock+=tick
-         this.pose(tick)
-         this.pip.follow(run,this.lens.angle,this.clock,tick)
-         if(run.jan.story||run.trail.prize)break
-      }
-      if(steps>0){
-         this.g.state.hour=hourAt(run.journal.clock)
-         this.lens.render(steps*tick)
-         if(run.trail.prize)this.discovery.begin()
-      }
+      this.motion.advance(this,orders,elapsed,hourAt)
       if(paint)this.draw()
    }
    draw(){

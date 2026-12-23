@@ -1,5 +1,4 @@
 import {Island} from './game/island'
-import {islandLook} from './game/day'
 import {Journal} from './game/journal'
 import {Ambience} from './game/ambience'
 import {tick} from './game/run'
@@ -21,7 +20,7 @@ play(({qa,replay,persist,canvas})=>{
          g.state.reflection=quality>=3?0:1
          if(g.state.reflection)g.lake.last=-100
       },
-      framed:()=>{if(!game.playing){g.open('lake');Object.assign(g.state,islandLook)}},
+      framed:()=>{if(!game.playing){g.open('lake');g.useIslandLook()}},
       each:({kind,at})=>{if(kind==='splash'&&at.y<1)g.lake.impulse(at.x,at.z,game.clock,.446)},
       loudness:({kind},far)=>kind==='splash'?1.56:far
    }

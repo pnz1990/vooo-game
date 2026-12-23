@@ -1,15 +1,12 @@
+import {Stage} from '../../src/render/stage'
 import * as T from 'three'
 import {V} from '../../src/math'
-import {Room} from '../../src/cast/room'
 import {earth} from '../../src/world/land'
 import {Solids} from '../../src/world/solids'
-import {Film,colourTarget,pass} from '../../src/render/film'
-import {globals,lights,setLight,type Fields} from '../../src/render/field'
+import {colourTarget,pass} from '../../src/render/film'
+import {globals,setLight,type Fields} from '../../src/render/field'
 import {makeSky} from '../../src/render/sky'
-import {Shades,LIVE} from '../../src/render/shadow'
 import {Sight} from './sight'
-import {Meter} from '../../src/render/meter'
-import {fresh} from '../../src/state'
 import {raise} from '../stage/mountain'
 import {ashUniforms,crust,kindle} from './ash'
 import {drifting} from './embers'
@@ -36,45 +33,29 @@ const shimmer=globals+/*glsl*/`
       gl_FragColor=texture2D(scene,clamp(q,.001,.999));
    }`
 
-export class Forge{
-   readonly scene=new T.Scene()
-   readonly state=fresh()
-   readonly u=lights()
+export class Forge extends Stage{
    readonly ash:Fields=ashUniforms()
-   readonly camera=new T.PerspectiveCamera(49,1,.045,1850)
-   readonly renderer:T.WebGLRenderer
-   readonly film=new Film(this.u)
-   readonly raw=colourTarget(1,1,true)
    readonly bent=colourTarget(1,1)
-   readonly shades=new Shades(this.u)
-   readonly room=new Room(this.u)
    readonly sky=makeSky(this.u)
    readonly terraces:T.Group
    readonly solids=new Solids(new T.Group())
    readonly embers:ReturnType<typeof drifting>
    readonly focus=new V()
-   readonly meter:Meter
    readonly visibility:Sight
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
    time=0
    direct?:(t:number)=>void
-   constructor(readonly canvas:HTMLCanvasElement,test=false){
+   constructor(canvas:HTMLCanvasElement,test=false){
+      super(canvas,test)
       raise()
-      const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
-      renderer.outputColorSpace=T.LinearSRGBColorSpace
-      renderer.info.autoReset=false
-      this.meter=new Meter(renderer)
-      this.meter.enabled=test
       this.terraces=earth(crust(this.u))
       this.embers=drifting(this.u)
       this.resolve=pass(shimmer,{...this.u,...this.ash,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()}})
       this.resolve.material.defines={ASH:1}
-      this.scene.add(this.room.group,this.sky,this.terraces,plume(this.u),fumaroles(this.u),this.embers.mesh)
+      this.scene.add(this.sky,this.terraces,plume(this.u),fumaroles(this.u),this.embers.mesh)
       this.room.open('lake')
       this.shades.mid.set(4,14,-66)
       this.shades.register(this.terraces)
-      this.shades.register(this.room.hero.node,LIVE)
-      this.shades.register(this.room.spirit.node,LIVE)
       this.visibility=new Sight(this.terraces)
    }
    // Call once everything is in the scene.
@@ -113,18 +94,7 @@ export class Forge{
       }
       small.dispose()
    }
-   resize(){
-      const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
-      if(this.canvas.width===w&&this.canvas.height===h&&this.raw.width===w&&this.raw.height===h)return
-      this.renderer.setSize(w,h,false)
-      this.canvas.style.width='100vw'
-      this.canvas.style.height='100dvh'
-      this.camera.aspect=w/h
-      this.camera.updateProjectionMatrix()
-      this.u.pixel.value.set(1/w,1/h)
-      this.film.resize(w,h)
-      this.raw.setSize(w,h);this.bent.setSize(w,h)
-   }
+   protected resizePasses(w:number,h:number){this.bent.setSize(w,h)}
    draw(t=this.time){
       this.time=t
       const {renderer,camera,scene,raw,bent,meter,u,state}=this

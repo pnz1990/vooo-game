@@ -1,13 +1,10 @@
+import {Stage} from '../../src/render/stage'
 import * as T from 'three'
 import {V,damp,smooth} from '../../src/math'
-import {Room} from '../../src/cast/room'
-import {Film,colourTarget,pass} from '../../src/render/film'
-import {globals,lights,type Fields} from '../../src/render/field'
-import {Shades,LIVE} from '../../src/render/shadow'
+import {colourTarget,pass} from '../../src/render/film'
+import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
-import {Meter} from '../../src/render/meter'
 import {makeSky} from '../../src/render/sky'
-import {fresh} from '../../src/state'
 import {beams,ochre,ochred,panesOf,setDay} from './ochre'
 import type {Lamp} from '../stage/lamps'
 import {door,indoors,mouth} from '../stage/plan'
@@ -29,20 +26,10 @@ const veil=globals+/*glsl*/`
       gl_FragColor.rgb+=beams(p/d,d);
    }`
 
-export class Foundry{
-   readonly scene=new T.Scene()
-   readonly state=fresh()
-   readonly u=lights()
+export class Foundry extends Stage{
    readonly bank:Fields
-   readonly camera=new T.PerspectiveCamera(49,1,.045,1850)
-   readonly renderer:T.WebGLRenderer
-   readonly film=new Film(this.u)
-   readonly raw=colourTarget(1,1,true)
    readonly lit=colourTarget(1,1)
-   readonly shades=new Shades(this.u)
-   readonly room=new Room(this.u)
    readonly focus=new V()
-   readonly meter:Meter
    readonly visibility=new Visibility(new T.Group(),new T.Group())
    readonly sky=makeSky(this.u)
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
@@ -61,19 +48,13 @@ export class Foundry{
    awake=0
    time=0
    direct?:(t:number)=>void
-   constructor(readonly canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
+   constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
+      super(canvas,test)
       this.bank=ochre(lamps)
-      const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
-      renderer.outputColorSpace=T.LinearSRGBColorSpace
-      renderer.info.autoReset=false
-      this.meter=new Meter(renderer)
-      this.meter.enabled=test
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,pane:{value:panesOf()},ajar:{value:0}})
-      this.scene.add(this.room.group,this.sky)
+      this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)
-      this.shades.register(this.room.hero.node,LIVE)
-      this.shades.register(this.room.spirit.node,LIVE)
       const gap=(o:typeof door)=>new T.Box3(new V(o.x0,o.y0,-31.4),new V(o.x1,o.y1,-29.8))
       this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02}]
    }
@@ -111,16 +92,7 @@ export class Foundry{
       }
       small.dispose()
    }
-   resize(){
-      const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
-      if(this.canvas.width===w&&this.canvas.height===h&&this.raw.width===w&&this.raw.height===h)return
-      this.renderer.setSize(w,h,false)
-      this.canvas.style.width='100vw';this.canvas.style.height='100dvh'
-      this.camera.aspect=w/h
-      this.camera.updateProjectionMatrix()
-      this.u.pixel.value.set(1/w,1/h)
-      this.film.resize(w,h);this.raw.setSize(w,h);this.lit.setSize(w,h)
-   }
+   protected resizePasses(w:number,h:number){this.lit.setSize(w,h)}
    // How bright it is where the eye is. Whoever comes in from the quay sees
    // nothing at first, and then more and more.
    private pupil=0

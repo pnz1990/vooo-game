@@ -1,9 +1,7 @@
-import * as T from 'three'
-import {Room} from '../cast/room'
+import {Stage} from './stage'
 import {Visibility} from './visibility'
 import {Lake} from './lake'
 import type {LakeSight} from './lakeSight'
-import {Shades,LIVE} from './shadow'
 import {waterfall} from '../world/falls'
 import {basin} from '../world/basin'
 import {lodge} from '../world/lodge'
@@ -19,24 +17,13 @@ import {home} from '../world/layout'
 import {valleyClouds} from '../world/mist'
 import {alpine} from '../world/alpine'
 import {makeSky} from './sky'
-import {lights,setLight} from './field'
-import {Film,colourTarget} from './film'
+import {setLight} from './field'
 import {fresh} from '../state'
-import {Meter} from './meter'
 import {pose,glide,type Shot,viewFor} from '../views'
 
-export class Gallery{
- scene=new T.Scene()
- state=fresh()
- u=lights()
- camera=new T.PerspectiveCamera(42,1,.045,1850)
- renderer:T.WebGLRenderer
- film=new Film(this.u)
- raw=colourTarget(1,1,true)
- shades=new Shades(this.u)
+export class Gallery extends Stage{
  lake=new Lake(this.u)
  lakeSight?:LakeSight
- room=new Room(this.u)
  sky=makeSky(this.u)
  peaks=alpine(this.u)
  clouds=valleyClouds(this.u)
@@ -51,39 +38,18 @@ export class Gallery{
  inn=lodge(this.u)
  falls=waterfall(this.u)
  focus=home.clone()
- meter:Meter
  visibility:Visibility
  view=viewFor('lake')
  time=0
  direct?: (t:number)=>void
- constructor(readonly canvas:HTMLCanvasElement,test=false){
-    const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
-    renderer.outputColorSpace=T.LinearSRGBColorSpace
-    renderer.info.autoReset=false
-    this.meter=new Meter(renderer)
-    this.meter.enabled=test
-    this.scene.add(this.room.group,this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
+ constructor(canvas:HTMLCanvasElement,test=false){
+    super(canvas,test,42)
+    this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
     for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
-    this.shades.register(this.room.hero.node,LIVE)
-    this.shades.register(this.room.spirit.node,LIVE)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
  }
- resize(){
-   const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
-   if(this.canvas.width!==w||this.canvas.height!==h||this.raw.width!==w||this.raw.height!==h){
-     this.renderer.setSize(w,h,false)
-     this.canvas.style.width='100vw'
-     this.canvas.style.height='100dvh'
-     this.camera.aspect=w/h
-     this.camera.updateProjectionMatrix()
-     this.u.pixel.value.set(1/w,1/h)
-     this.film.resize(w,h)
-     this.lake.resize(w,h)
-     this.lake.last=-100
-     this.raw.setSize(w,h)
-   }
- }
+ protected resizePasses(w:number,h:number){this.lake.resize(w,h);this.lake.last=-100}
  open(name:string,options:Shot={}){
    const preset=viewFor(name)
    this.view=preset

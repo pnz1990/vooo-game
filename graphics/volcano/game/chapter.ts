@@ -1,4 +1,4 @@
-import {islandLook} from '../../berry/game/day'
+import {Motion} from '../../shell/motion'
 import {hourAt} from './sky'
 import {Gait} from '../../berry/actors/gait'
 import {Echo} from '../../berry/actors/echo'
@@ -16,7 +16,6 @@ import type {Journal} from './journal'
 import {Run,tick} from './run'
 
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-export const volcanoLook={...islandLook,cloud:1,exposure:0,haze:1} as const
 
 export class Chapter{
    readonly book:Directory
@@ -29,7 +28,7 @@ export class Chapter{
    readonly lens:Chase
    playing=false
    clock=0
-   private remainder=0
+   private readonly motion=new Motion()
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
       const g=this.g=new Forge(canvas,qa)
       this.book=new Directory()
@@ -39,8 +38,7 @@ export class Chapter{
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
-      Object.assign(g.state,volcanoLook)
-      g.shades.cycling=true
+      g.useIslandLook()
       g.kindle()
       g.direct=t=>{
          g.focus.copy(run.showEnd?run.book.get('drum').at:run.jan.story?run.jan.p:run.hero.p).y+=.423
@@ -74,7 +72,7 @@ export class Chapter{
       this.lens.reset(pan)
       this.gait.reset(h)
       this.gait.pose(h,this.clock,tick)
-      this.remainder=0
+      this.motion.reset()
    }
    locate(at:V,bearing:number,pitch=.245){
       this.run.hero.set(at,Math.PI-bearing)
@@ -96,6 +94,7 @@ export class Chapter{
       if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
       if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
    }
+   pose(dt:number){this.gait.pose(this.run.hero,this.clock,dt,this.run.down>0?1:0)}
    move(orders:Orders,elapsed=tick,paint=true){
       const {run}=this
       if(run.trail.prize){
@@ -104,35 +103,7 @@ export class Chapter{
          if(paint)this.draw()
          return
       }
-      this.remainder+=elapsed
-      const steps=Math.floor(this.remainder/tick+1e-8)
-      this.remainder-=steps*tick
-      for(let k=0;k<steps;k++){
-         const spill=run.spill,down=run.down
-         run.step(orders)
-         if((spill&&!run.spill&&!run.down)||(down>0&&run.down<=0)){
-            this.pip.reset(run)
-            this.gait.reset(run.hero)
-            this.lens.recover()
-         }
-         if(run.trail.guide){
-            if(this.lens.mode==='auto')this.lens.point(run.trail.guide)
-            this.pip.show(run.trail.guide)
-            run.trail.guide=undefined
-         }
-         if(run.gifts.call){this.pip.show(run.gifts.call);run.gifts.call=undefined}
-         if(run.tips.call){this.pip.show(run.tips.call);run.tips.call=undefined}
-         orders.bonk=orders.jump=orders.interact=false
-         this.clock+=tick
-         this.gait.pose(run.hero,this.clock,tick,run.down>0?1:0)
-         this.pip.follow(run,this.lens.angle,this.clock,tick)
-         if(run.jan.story||run.trail.prize)break
-      }
-      if(steps>0){
-         this.g.state.hour=hourAt(run.journal.clock)
-         this.lens.render(steps*tick)
-         if(run.trail.prize)this.discovery.begin()
-      }
+      this.motion.advance(this,orders,elapsed,hourAt)
       if(paint)this.draw()
    }
    draw(){

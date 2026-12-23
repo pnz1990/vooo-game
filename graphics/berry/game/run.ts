@@ -1,3 +1,4 @@
+import {tick} from '../../shell/motion'
 import {rewardSeed} from './rewards'
 import { V,clamp,mix,wrap } from '../../src/math'
 import type { Sfx } from '../../../src/audio/audio'
@@ -24,7 +25,7 @@ import { areas } from './route'
 import {pathAt} from '../../src/world/land'
 import {divide,dell} from '../stage/highlands'
 
-export const tick=1/120
+export {tick}
 export interface Cue {
  kind:Sfx
  at:V

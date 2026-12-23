@@ -1,13 +1,10 @@
+import {Stage} from '../../src/render/stage'
 import * as T from 'three'
 import {V} from '../../src/math'
-import {Room} from '../../src/cast/room'
 import {Solids} from '../../src/world/solids'
-import {Film,colourTarget,pass} from '../../src/render/film'
-import {globals,lights,type Fields} from '../../src/render/field'
-import {Shades,LIVE} from '../../src/render/shadow'
+import {colourTarget,pass} from '../../src/render/film'
+import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
-import {Meter} from '../../src/render/meter'
-import {fresh} from '../../src/state'
 import {firmament,shafts} from './firmament'
 import {indoors,murky,type Glow} from './glow'
 import {inTrunk} from './heartglow'
@@ -34,21 +31,11 @@ const veil=globals+/*glsl*/`
    }`
 
 export type Roof='open'|'hall'|'trunk'
-export class Heaven{
-   readonly scene=new T.Scene()
-   readonly state=fresh()
-   readonly u=lights()
+export class Heaven extends Stage{
    readonly petal:Fields
-   readonly camera=new T.PerspectiveCamera(49,1,.045,1850)
-   readonly renderer:T.WebGLRenderer
-   readonly film=new Film(this.u)
-   readonly raw=colourTarget(1,1,true)
    readonly lit=colourTarget(1,1)
-   readonly shades=new Shades(this.u)
-   readonly room=new Room(this.u)
    readonly solids=new Solids(new T.Group())
    readonly focus=new V()
-   readonly meter:Meter
    readonly visibility=new Visibility(new T.Group(),new T.Group())
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
    private dome:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
@@ -59,20 +46,14 @@ export class Heaven{
    sunny=true
    // A map nobody has drawn yet is no map: once is a must.
    private mapped=false
-   constructor(readonly canvas:HTMLCanvasElement,lamps:readonly Lamp[],glows:readonly Glow[],hearts:readonly Glow[],test=false){
+   constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],glows:readonly Glow[],hearts:readonly Glow[],test=false){
+      super(canvas,test)
       this.petal=petalUniforms(lamps,glows,hearts)
-      const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
-      renderer.outputColorSpace=T.LinearSRGBColorSpace
-      renderer.info.autoReset=false
-      this.meter=new Meter(renderer)
-      this.meter.enabled=test
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},within:this.petal.within})
-      this.scene.add(this.room.group,this.dome=firmament(this.u) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>)
+      this.scene.add(this.dome=firmament(this.u) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>)
       this.mere=new Mere(this.u,this.petal,this.dome.material.uniforms)
       this.room.open('lake')
       this.shades.mid.set(2,58,34)
-      this.shades.register(this.room.hero.node,LIVE)
-      this.shades.register(this.room.spirit.node,LIVE)
    }
    // Paints that are used both under the sky and under a roof, and which roof
    // they know about at the moment. Nobody pays for one out in the open.
@@ -146,18 +127,7 @@ export class Heaven{
       }
       small.dispose()
    }
-   resize(){
-      const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
-      if(this.canvas.width===w&&this.canvas.height===h&&this.raw.width===w&&this.raw.height===h)return
-      this.renderer.setSize(w,h,false)
-      this.canvas.style.width='100vw'
-      this.canvas.style.height='100dvh'
-      this.camera.aspect=w/h
-      this.camera.updateProjectionMatrix()
-      this.u.pixel.value.set(1/w,1/h)
-      this.film.resize(w,h)
-      this.raw.setSize(w,h);this.lit.setSize(w,h);this.mere.resize(w,h)
-   }
+   protected resizePasses(w:number,h:number){this.lit.setSize(w,h);this.mere.resize(w,h)}
    draw(t=this.time){
       this.time=t
       const {renderer,camera,scene,raw,lit,meter,u,state}=this

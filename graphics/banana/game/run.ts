@@ -1,3 +1,4 @@
+import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
 import type {Cue} from '../../berry/game/run'
@@ -16,7 +17,7 @@ import {Trail} from './trail'
 import {tips} from './tips'
 
 export {available}
-export const tick=1/120
+export {tick}
 export type Orders=Base
 export interface Aim{at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)

@@ -1,5 +1,7 @@
 # Berry Island • Graphics laboratory
 
+[Shared rendering, materials and movement for new levels](docs/SHARED_ISLANDS.md)
+
 [Play the 3D game](https://pnz1990.github.io/vooo-game/world/) · [Berry Island](https://pnz1990.github.io/vooo-game/berry/) · [Strawblaze Volcano](https://pnz1990.github.io/vooo-game/volcano/) · [Cherry Sky](https://pnz1990.github.io/vooo-game/cherry/) · [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
 
 The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) runs from the opening bluff through Jan’s garden in berry/ with a separate entry point and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.

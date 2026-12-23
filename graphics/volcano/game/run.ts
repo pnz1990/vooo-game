@@ -1,3 +1,4 @@
+import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
 import type {Cue} from '../../berry/game/run'
@@ -21,7 +22,7 @@ import {areas} from './route'
 import {Trio} from './trio'
 
 export {available,seals}
-export const tick=1/120
+export {tick}
 // Where the rope hangs while the road above a lantern is closed. `past` is
 // how far beyond it a point lies, so there is always a way back out.
 export const ropes=[
