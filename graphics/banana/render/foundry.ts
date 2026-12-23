@@ -33,7 +33,7 @@ const veil=globals+/*glsl*/`
 export class Foundry extends Stage{
    readonly bank:Fields
    // The harbour is filled with the same water as the lake on the first island.
-   readonly water=new Lake(this.u)
+   readonly water=new Lake(this.u,{openSea:true})
    readonly lit=colourTarget(1,1)
    readonly focus=new V()
    readonly visibility=new Visibility(new T.Group(),new T.Group())
@@ -69,7 +69,6 @@ export class Foundry extends Stage{
       super(canvas,test,49,{sky:skyArc})
       this.houses=houses(lamps);this.bank=ochre(this.houses.hall)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:this.houses.hall.panes},ajar:{value:0},wallAt:{value:-30}})
-      this.water.surface.material.defines={...this.water.surface.material.defines,CALM:1,OPEN:1}
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)

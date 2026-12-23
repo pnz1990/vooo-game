@@ -67,7 +67,7 @@ trail steering for the narrow climb. Banana can lock the view to the gear board 
 Berry directs the camera through the waterfall. Authored keyframes use cutaway();
 a scene with `cut` jumps back to Vooo at its end, for when a wall is in between.
 
-Replay the same turns, jumps, zoom, manual orbit and recovery at eight checkpoints
+Replay the same turns, jumps, zoom, manual orbit and recovery at fourteen checkpoints
 before and after editing using `W=640 OUT=test-results/reference node tools/chapter-trace.mjs`
 and `W=640 BASE=test-results/reference OUT=test-results/candidate node tools/chapter-trace.mjs`.
 For a quick camera-only comparison set TRACE_ONLY=1. Each frame checks position, rotation,
@@ -105,3 +105,28 @@ performs depth reconstruction setup, the chapter’s atmospheric pass, Pip and t
 Run `npx vitest run checks/lighting.spec.ts` to exercise the full day, zones and
 occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
 without actor shadows and switching between lab and world lighting.
+
+## Seaside scenes
+
+Use WaterStage from `src/render/waterStage.ts` for the world map, a shoreline or an
+island surrounded by water. It owns the spectral water bands, reflection and sizing.
+Call beginFrame(t), set the camera and actors, then drawWater(focus,visibility). Pass a
+LakeSight to the last argument when reflections can be occluded by the shore. Start
+lake.bands.start() in interactive play. Keep it synchronous for reproducible captures.
+Use Lake directly for more elaborate pipelines like the factory, where the harbour
+sits outside an indoor volume and needs to be resolved before window shafts.
+
+Set openSea for a distant horizon. Absorption and scatter take triples in RGB order.
+A body of water has no outlet foam until you give it a Runout. For a waterfall,
+place the sill in world coordinates and give the width, launch velocity across and
+out of the cliff, and optional yaw in radians. The sheet, airborne droplets and lake
+foam follow the same trajectory. The sea plane is at y = 0. Use point(across,seconds)
+to build the riverbed. Across runs from -1 to 1 and negative time goes upstream.
+Berry keeps a small adjustment for the sloping shelf in `src/world/falls.ts`.
+
+```ts
+const cataract = new Waterfall({sill: [12, 18, -64], width: 6, launch: [-1, 3]})
+// In a WaterStage subclass
+super(canvas, test, 49, {runout: cataract.runout})
+this.scene.add(cataract.build(this.u))
+```

@@ -31,3 +31,15 @@ it('remembers a switch that was thrown, and the belt that runs',()=>{
    const third=new Hand(new Journal(JSON.parse(JSON.stringify(again.run.journal.snapshot()))));third.wait(1)
    expect(third.run.trail.docks.gate).toBeGreaterThan(.9);expect(third.run.trail.docks.belts.speed.main).toBeGreaterThan(4)
 })
+it('resumes at the gantry with a clear view along the walk, outside the basket rails',()=>{
+   const j=new Journal()
+   j.checkpoint='gantryLight'
+   j.completed=2
+   for(const id of ['light1','light2','rootsOpen','sword','doorCut','basket'])j.flags.add(id)
+   const h=new Hand(j),{lens,seen}=film(h)
+   expect(lens.distance).toBeGreaterThan(3)
+   expect(lens.lens.position.x).toBeGreaterThan(84)
+   expect(h.go(72,23.34,{near:.4})).toBe(true)
+   expect(seen.hidden+seen.close+seen.jumps).toBe(0)
+   expect(h.run.falls).toBe(0)
+})

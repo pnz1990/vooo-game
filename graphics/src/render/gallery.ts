@@ -1,8 +1,7 @@
-import {Stage} from './stage'
+import {WaterStage} from './waterStage'
 import {Visibility} from './visibility'
-import {Lake} from './lake'
 import type {LakeSight} from './lakeSight'
-import {waterfall} from '../world/falls'
+import {berryLake,silverThreads} from '../world/falls'
 import {basin} from '../world/basin'
 import {lodge} from '../world/lodge'
 import {trail} from '../world/trail'
@@ -17,12 +16,10 @@ import {home} from '../world/layout'
 import {valleyClouds} from '../world/mist'
 import {alpine} from '../world/alpine'
 import {makeSky} from './sky'
-import {smooth} from '../math'
 import {fresh} from '../state'
 import {pose,glide,type Shot,viewFor} from '../views'
 
-export class Gallery extends Stage{
- lake=new Lake(this.u)
+export class Gallery extends WaterStage{
  lakeSight?:LakeSight
  sky=makeSky(this.u)
  peaks=alpine(this.u)
@@ -36,19 +33,18 @@ export class Gallery extends Stage{
  bough=elder(this.u)
  way=trail(this.u,this.solids)
  inn=lodge(this.u)
- falls=waterfall(this.u)
+ falls=silverThreads.build(this.u)
  focus=home.clone()
  visibility:Visibility
  view=viewFor('lake')
  direct?: (t:number)=>void
  constructor(canvas:HTMLCanvasElement,test=false){
-    super(canvas,test,42)
+    super(canvas,test,42,berryLake)
     this.scene.add(this.sky,this.peaks,this.clouds,this.terraces,this.rocks,this.falls,this.trees,this.pond,this.grass,this.bough,this.way,this.inn)
     for(const obj of [this.terraces,this.rocks,this.trees,this.pond,this.grass,this.bough,this.way,this.inn])this.shades.register(obj)
     this.visibility=new Visibility(this.trees,this.terraces,this.grass)
     this.open(this.view.name)
  }
- protected resizePasses(w:number,h:number){this.lake.resize(w,h);this.lake.last=-100}
  open(name:string,options:Shot={}){
    const preset=viewFor(name)
    this.view=preset
@@ -72,7 +68,7 @@ export class Gallery extends Stage{
  }
  draw(t=this.time){
    this.beginFrame(t)
-   const {renderer,camera,scene,lake,raw,meter,u,state}=this
+   const {u}=this
    if(this.room.active)u.keyLight.value.set(-.54,.73,.51).normalize()
    if(this.direct)this.direct(t)
    else if(this.room.moving)this.room.study.draw(t)
@@ -80,30 +76,7 @@ export class Gallery extends Stage{
       if(this.room.hero.node.visible)this.room.hero.idle(t,this.room.outdoors)
       if(this.room.spirit.node.visible)this.room.spirit.animate(t,0,this.room.outdoors?.762:0)
    }
-   if(!this.room.active)this.lighting.layer('underwater',smooth(-.06,-.48,camera.position.y))
-   // Shadows, the reflected view and the colour pass share this pose.
-   if(!scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
-   meter.begin('shadows')
-   this.shades.draw(renderer,scene,this.focus,this.visibility)
-   meter.end()
-   meter.begin('mirror')
-   const test=this.direct&&state.reflection?this.lakeSight:undefined
-   if(test&&!test.visible(camera))u.reflection.value=0
-   if(!this.room.active)lake.prepare(renderer,scene,camera,this.visibility,test?.rect)
-   meter.end()
-   meter.begin('landscape')
-   if(!this.room.active)this.visibility.select(camera)
-   renderer.setRenderTarget(raw)
-   renderer.render(scene,camera)
-   test?.sample(camera,raw.depthTexture!)
-   meter.end()
-   meter.begin('water')
-   const result=this.room.active?raw.texture:lake.draw(renderer,camera,raw)
-   this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-   meter.end()
-   meter.begin('film')
-   this.film.draw(renderer,camera,result,raw.depthTexture!)
-   meter.end()
+   this.drawWater(this.focus,this.visibility,this.direct?this.lakeSight:undefined)
  }
  shot(options:Shot={}){
    this.open(options.name||'lake',options)
