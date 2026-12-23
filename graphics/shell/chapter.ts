@@ -1,0 +1,390 @@
+import {AudioEngine} from '../../src/audio/audio'
+import {songFor} from '../../src/audio/compose/songs'
+import type {MusicId} from '../../src/audio/music/tracks'
+import type {Line} from '../../src/game/story'
+import {renderScale} from '../berry/game/day'
+import type {Island as Name,Journal} from '../berry/game/journal'
+import {neutral,type Orders} from '../berry/game/player'
+import {FrameBudget} from '../berry/game/quality'
+import {musicMeter} from '../berry/sound/player'
+import {Controller} from '../berry/ui/controller'
+import {MelodicaPanel} from '../berry/ui/melodica'
+import {Display,el,type Edition,type Screen,type Tale} from '../berry/ui/screen'
+import type {Lore} from '../berry/ui/song'
+import {clamp,type V} from '../src/math'
+import {Readout} from '../src/render/readout'
+import type {Meter} from '../src/render/meter'
+import type {LightStudy} from '../src/state'
+import type {WebGLRenderer} from 'three'
+import {chapters,healed} from './ledger'
+import {keep,settings} from './settings'
+import {arrived,depart} from './voyage'
+
+// Every island is played on the same page: the same keys, the same screens,
+// the same way in and out. What only one of them has, it brings along.
+export interface Cue{kind:string;at:V;tone?:number;phrase?:number}
+export interface Journeyman extends Tale{
+   journal:Journal
+   dirty:boolean;t:number;checkpointTime:number;teaching:boolean
+   sounds:Cue[]
+   jan:Tale['jan']&{story?:string;saying:number;sentence:number;lines:number;inTune:boolean;song:boolean;proceed():void}
+   remember(solo:boolean):void
+   speak(text:string,seconds?:number):void
+   reset():void
+}
+export interface Stage<R extends Journeyman>{
+   readonly run:R
+   readonly g:{canvas:HTMLCanvasElement;renderer:WebGLRenderer;state:LightStudy;meter:Meter;resize():void}
+   readonly lens:ConstructorParameters<typeof Controller>[0]&{mode:'auto'|'manual';render(seconds:number):void;point(at:V):void;readonly angle:number}
+   readonly pip:{show(at:V):void;reset(run:R):void}
+   readonly gait:{reset(hero:R['hero']):void}
+   clock:number
+   playing:boolean
+   start(fresh:boolean):void
+   align(fresh:boolean):void
+   move(orders:Orders,dt:number,draw:boolean):void
+   draw():void
+   finishPrize():void
+}
+export interface Plan<R extends Journeyman>{
+   name:Name
+   game:Stage<R>
+   edition:Edition
+   lore?:Lore
+   story:Record<string,Line[]|undefined>&{intro:Line[]}
+   song:number
+   // The tune an island opens with, and how loud its band sits.
+   opening:MusicId
+   band:number
+   score():[track:MusicId|null,fade:number]
+   air:{quiet():void;update(ctx:AudioContext|null,angle:number):void|{tone:number;volume:number}}
+   // Build what has not been seen yet while the travel page is up.
+   warm(idle:()=>boolean):Promise<unknown>
+   // The rest is what one island has and the others do not.
+   aims?():boolean
+   begun?():void
+   settled?(quality:number):void
+   framed?():void
+   before?():void
+   each?(cue:Cue):void
+   loudness?(cue:Cue,far:number):number
+   // A sound that is a note itself, so that nobody sings along with it.
+   sung?(cue:Cue):boolean
+   opened?(key:string,switchTo:(s:Screen)=>void,audio:AudioEngine,save:()=>void):boolean
+   turned?(switchTo:(s:Screen)=>void,audio:AudioEngine):boolean
+   answered?():boolean
+   watching?():boolean
+   // Goes on moving behind the last page.
+   encore?():void
+}
+export function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;persist:boolean;audio:AudioEngine;muted():boolean;canvas:HTMLCanvasElement})=>Plan<R>,extras:object={}){
+   const params=new URLSearchParams(location.search)
+   const qa=params.has('qa'),replay=params.has('replay'),persist=!qa||params.has('persist')
+   const audio=new AudioEngine()
+   const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
+   const {game,air,name}=plan,{run,g,lens}=game,log=run.journal
+   audio.setMusicLevel(plan.band)
+   const next=chapters[chapters.findIndex(o=>o.name===name)+1]
+   const hud=new Display(run,send,plan.edition,next?.title)
+   const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
+   const ctl=new Controller(lens,send,e=>music.key(e),()=>plan.aims?.()??false)
+   const budget=new FrameBudget()
+   let lines:Line[]=[],line=0,then:()=>void=()=>{}
+   let last=performance.now(),sinceSave=0,answered=0,gone=false
+
+   function preferences(store=true){
+      lens.mode=hud.camera
+      g.state.scale=qa&&params.has('native')?1:renderScale(hud.quality,budget.scale)
+      plan.settled?.(hud.quality)
+      g.resize()
+      audio.setMuted(hud.mute)
+      if(hud.mute)air.quiet()
+      if(store&&persist)keep({quality:hud.quality,mute:hud.mute,camera:hud.camera})
+   }
+   function save(){
+      if(!persist||gone)return
+      log.gems=run.coins
+      el('warning').hidden=log.save()
+      run.dirty=false;sinceSave=0
+   }
+   function switchTo(screen:Screen){
+      if(hud.screen==='music')music.close()
+      if(hud.screen==='complete'){run.showEnd=false;lens.render(.12)}
+      ctl.clear()
+      ctl.active=screen==='play'
+      if(!ctl.active)air.quiet()
+      hud.show(screen)
+      if(screen==='play'){budget.resume();hud.paint(ctl)}
+      if(screen==='pause')hud.updateGuide(ctl)
+      if(screen==='complete')audio.music('victory',.48)
+      if(screen==='play')score()
+      audio.duckMusic(screen==='play'||screen==='complete'?1:screen==='music'?0:.47)
+      if(game.playing)save()
+      last=performance.now()
+   }
+   function speak(seq:Line[],done:()=>void){
+      switchTo('talk')
+      lines=seq;line=0;then=done
+      follow()
+   }
+   function follow(){
+      if(line>=lines.length){then();return}
+      if(run.jan.story){run.jan.saying=0;run.jan.sentence=line}
+      const who=lines[line].who
+      if(who==='pip'){
+         audio.pip(76,.16)
+         audio.pip(79,.21,audio.now+.17)
+      }else if(who==='bramble'&&line===1)audio.hush(52,.66)
+      else audio.play('uiMove')
+      hud.line(lines[line++],line===lines.length)
+   }
+   function begin(){
+      audio.music(plan.opening)
+      log.flags.add('awake')
+      game.start(log.checkpoint==='home')
+      if(matchMedia('(prefers-reduced-motion:reduce)').matches)lens.render(1.2)
+      run.chapter=log.checkpoint===plan.edition.last?0:3.33
+      plan.begun?.()
+      switchTo('play')
+   }
+   const enter=()=>log.flags.has('awake')?begin():speak(plan.story.intro,begin)
+   // Where the melodica is the key to something, it only opens for all the
+   // notes in a row, with or without help.
+   function openMusic(teach=false){
+      answered=0
+      switchTo('music')
+      const gate=run.jan.inTune&&!run.jan.song
+      music.open(ctl.device==='pad',log.flags.has('tablet'),teach||gate,gate)
+   }
+   // Back to the little sea. After a guardian the leaf is off to the next one.
+   function sail(onward=false){
+      if(gone)return
+      if(game.playing)save()
+      gone=true
+      air.quiet();audio.duckMusic(.1);audio.play('uiSelect')
+      depart('world',onward&&healed(name,replay)&&next?{replay,from:name}:{replay,at:name})
+   }
+   function send(key:string){
+      const screen=hud.screen
+      if(gone||screen==='play'&&run.showEnd)return
+      if(screen==='music'){audio.unlock();music.command(key);return}
+      if(key==='up'||key==='down'||key==='left'||key==='right'){
+         if(screen==='play'||screen==='talk')return
+         const buttons=Array.from(el('screen').querySelectorAll('button'))
+         if(!buttons.length)return
+         const i=buttons.findIndex(b=>b===document.activeElement)
+         const change=key==='up'||key==='left'?-1:1
+         buttons[i<0?0:(i+change+buttons.length)%buttons.length].focus()
+         return
+      }
+      if(plan.opened?.(key,switchTo,audio,save))return
+      if(['dash','guard','soft'].includes(key)||key.startsWith('look')||key.startsWith('tilt'))return
+      audio.unlock()
+      if(key==='world'||key==='onward'){sail(key==='onward');return}
+      if(key==='next'||key==='act'||key==='jump'){
+         if(screen==='talk'){follow();return}
+         if(screen==='play'){ctl.action=true;return}
+         const button=el('screen').querySelector<HTMLButtonElement>('button:focus')??el('screen').querySelector('button')
+         button?.click()
+         return
+      }
+      if(screen==='talk'){
+         if(key==='skip'||key==='esc')then()
+         return
+      }
+      if(screen==='title'){
+         if(hud.replay(key)||key!=='begin')return
+         audio.play('uiSelect')
+         enter()
+         return
+      }
+      if(screen==='confirm'){
+         if(key==='reset'){
+            try{localStorage.removeItem(log.key)}catch{ /* no local storage */ }
+            game.playing=false
+            location.reload()
+         }else if(['cancel','esc','back'].includes(key))switchTo('pause')
+         return
+      }
+      if(screen==='pause'){
+         if(key==='mute'||key==='quality'||key==='camera'){
+            if(key==='camera')hud.camera=hud.camera==='auto'?'manual':'auto'
+            else if(key==='mute')hud.mute=!hud.mute
+            else hud.quality=(hud.quality+1)%4
+            preferences()
+            hud.preferences()
+            game.draw()
+            return
+         }
+         if(key==='new'){switchTo('confirm');return}
+         if(key==='restart'){
+            run.reset();game.align(log.checkpoint==='home')
+            switchTo('play');return
+         }
+      }
+      if(key==='map'){
+         audio.play('uiMove')
+         switchTo(screen==='map'?'play':'map')
+         return
+      }
+      if(key==='pause'||key==='back'||key==='esc'){
+         audio.play('pause')
+         switchTo(screen==='play'?'pause':'play')
+         return
+      }
+      if(screen!=='play'||run.spill)return
+      if(key==='music'&&log.flags.has('melodica')&&!run.down){
+         if(run.trail.prize){game.finishPrize();game.draw()}
+         openMusic()
+         return
+      }
+      if(key==='call'&&!run.trail.prize){
+         const goal=run.objective()
+         lens.point(goal.at)
+         game.pip.show(goal.at);run.speak(goal.hint,3)
+         audio.pip(76,.176);audio.pip(84,.225,audio.now+.159)
+      }
+   }
+   function score(){audio.music(...plan.score())}
+   function sounds(){
+      score()
+      const p=run.hero.p
+      for(const cue of run.sounds){
+         plan.each?.(cue)
+         const {kind,at,tone}=cue,sung=plan.sung?.(cue)??false
+         const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
+         const far=1/(1+.026*at.distanceToSquared(p)),volume=plan.loudness?.(cue,far)??far
+         audio.play(kind as never,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1),pitch:sung&&tone!==undefined?2**((tone-79)/12):undefined})
+         if(cue.phrase!==undefined){
+            const song=songFor(plan.song)!
+            let time=audio.now+.085
+            for(const note of song.notes.slice(cue.phrase*3,cue.phrase*3+3)){
+               const duration=note.b*60/song.bpm
+               audio.pip(note.m+12,duration*.79,time,.41)
+               time+=duration
+            }
+         }
+         if(tone&&!sung)audio.pip(tone+12,.177,audio.now,.31*volume)
+      }
+      run.sounds.length=0
+      if(hud.mute)return
+      const touched=air.update(audio.context,lens.angle)
+      if(touched)audio.pip(touched.tone,.9,audio.now+.02,touched.volume)
+   }
+   function update(dt:number,draw=true){
+      ctl.poll()
+      if(hud.screen==='music'){
+         music.update(dt)
+         if(plan.answered?.()&&(answered+=dt)>1.5)switchTo('play')
+         return
+      }
+      if(hud.screen==='play'){
+         plan.before?.()
+         const orders=ctl.read(dt)
+         game.move(orders,dt,false)
+         ctl.finish(orders)
+         sounds()
+         sinceSave+=dt
+         if(run.dirty||sinceSave>6)save()
+         hud.paint(ctl)
+         // Nothing but the picture while there is something to look at.
+         el('journey').classList.toggle('watching',!!plan.watching?.())
+         if(run.jan.story){
+            speak(plan.story[run.jan.story]!,()=>{
+               run.jan.proceed()
+               game.pip.reset(run);game.gait.reset(run.hero);lens.render(.32)
+               switchTo('play')
+            })
+         }else if(run.teaching){run.teaching=false;openMusic(true)}
+         else plan.turned?.(switchTo,audio)
+         if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
+      }else if(hud.screen==='title'||hud.screen==='talk'){
+         game.clock+=dt
+         if(run.jan.story){run.jan.lines+=dt;run.jan.saying+=dt}
+      }else if(hud.screen==='complete'&&plan.encore){
+         plan.encore()
+         game.move(neutral(),dt,false)
+         run.sounds.length=0
+      }
+      else return
+      if(draw)game.draw()
+   }
+   const readout=params.has('speed')?new Readout(g.meter,()=>`${g.canvas.width} x ${g.canvas.height}`):undefined
+   function frame(t:number){
+      requestAnimationFrame(frame)
+      if(document.hidden||gone)return
+      const dt=(t-last)*.001
+      if(dt<0)return
+      if(hud.screen!=='play'&&dt<1/31)return
+      last=t
+      if(hud.screen==='play'&&hud.quality===0&&budget.sample(dt))preferences(false)
+      // Keep the sun on elapsed play time even if the physics catch-up
+      // limit kicks in. Never integrate a hidden tab or a paused menu.
+      if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104
+      const began=performance.now()
+      update(Math.min(.104,dt))
+      const spent=performance.now()-began
+      budget.busy(spent)
+      readout?.sample(dt,spent)
+   }
+   addEventListener('resize',()=>{preferences(false);plan.framed?.();game.draw()})
+   document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+         if(hud.screen==='play'||hud.screen==='music')switchTo('pause')
+         audio.suspend()
+      }else{
+         last=performance.now()
+         audio.resume()
+      }
+   })
+   addEventListener('pagehide',()=>{
+      if(hud.screen==='music')music.close()
+      if(game.playing)save()
+   })
+   // A page the browser has kept knows nothing of the other islands.
+   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+   if(persist){
+      log.watch()
+      const s=settings()
+      hud.quality=s.quality;hud.camera=s.camera;hud.mute=s.mute
+   }
+   preferences(false)
+   if(qa){
+      Object.assign(window,{island:game,[name]:game,lab:{g,renderer:g.renderer},stage:{hud,ctl,audio,music,musicMeter,update,send},...extras})
+      if(!params.has('ui'))game.start(false)
+      else game.draw()
+      arrived()
+      return
+   }
+   const go=()=>{
+      last=performance.now()
+      arrived()
+      requestAnimationFrame(frame)
+   }
+   if(params.has('go')){
+      // Straight from the little sea. The leaf waits until everything is
+      // painted, and then he steps ashore without another page between.
+      history.replaceState(null,'',location.pathname+(replay?'?replay=1':''))
+      const patience=new Promise(done=>setTimeout(done,9000))
+      // One real picture first: the paints want to know the shadows.
+      performance.mark('built')
+      game.draw()
+      performance.mark('drawn')
+      void Promise.race([plan.warm(()=>!game.playing),patience]).then(async()=>{
+         performance.mark('warm')
+         // Grown ahead of time, while he was still looking at the map.
+         if((document as {prerendering?:boolean}).prerendering){
+            await new Promise(done=>document.addEventListener('prerenderingchange',done,{once:true}))
+            performance.mark('called')
+            log.refresh()
+            const s=settings()
+            hud.quality=s.quality;hud.camera=s.camera;hud.mute=s.mute
+            preferences(false)
+         }
+         enter();game.draw();performance.mark('ready');go()
+      })
+   }else{
+      go()
+      void plan.warm(()=>!game.playing)
+   }
+}

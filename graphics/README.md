@@ -1,6 +1,6 @@
 # Berry Island • Graphics laboratory
 
-[Play Berry Island](https://pnz1990.github.io/vooo-game/berry/) · [Play Strawblaze Volcano](https://pnz1990.github.io/vooo-game/volcano/) · [Play Cherry Sky](https://pnz1990.github.io/vooo-game/cherry/) · [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
+[Play the 3D game](https://pnz1990.github.io/vooo-game/world/) · [Berry Island](https://pnz1990.github.io/vooo-game/berry/) · [Strawblaze Volcano](https://pnz1990.github.io/vooo-game/volcano/) · [Cherry Sky](https://pnz1990.github.io/vooo-game/cherry/) · [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) · [Overlook](https://pnz1990.github.io/vooo-game/graphics/?view=lake) · [Below water](https://pnz1990.github.io/vooo-game/graphics/?view=dive) · [First water film](evidence/water/first.mp4)
 
 The lab lives in graphics/ and can be built alone. The [2D game](https://pnz1990.github.io/vooo-game/) and [3D baseline](https://pnz1990.github.io/vooo-game/3d/) are separate projects. The [first island](docs/ISLAND.md) runs from the opening bluff through Jan’s garden in berry/ with a separate entry point and the same renderer. The [motion studio](https://pnz1990.github.io/vooo-game/graphics/?view=stride) exercises its player controller and leg solver.
 
@@ -13,6 +13,16 @@ npm test
 npm run build
 npm run preview
 ```
+
+### One game
+
+`npm run game` serves all of it: the little sea in world/ and the islands in berry/, volcano/ and cherry/. `npm run build` builds the four pages together, and what they share is loaded once.
+
+- `shell/chapter.ts` plays any island. An island hands it a plan with its rules, its band and its guardian’s story.
+- `shell/voyage.ts` is the way from page to page. Where the browser can, the island he is likely to visit next is grown ahead of time.
+- `shell/ledger.ts` reads every save and knows how far he has come. `shell/settings.ts` keeps sound, camera and quality for all pages.
+- `berry/game/journal.ts` keeps one page per island, plus a satchel with his hearts and what he bought.
+- The little islands on the sea are sampled from the real ones. After changing a landscape run `RELIEF=write npx vitest run checks/relief.spec.ts`.
 
 ### Playing the island
 

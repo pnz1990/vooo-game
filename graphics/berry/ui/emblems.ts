@@ -15,6 +15,9 @@ export const glyph={
   guard:ink('<path d="M16 3L27 8Q28 22 16 29Q4 22 5 8ZM16 4V28M10 12H22"/>'),
   tool:ink('<path d="M16 30V19M16 19Q7 17 7 6M16 19Q25 17 25 6" stroke-width="3.2"/><path d="M7 6Q16 13 25 6" stroke-width="1.6"/><circle cx="16" cy="8" r="3" fill="currentColor" stroke="none"/>'),
   music:ink('<path d="M12 23V9L26 5V19M12 13L25 9"/><g fill="currentColor"><ellipse cx="8" cy="24" rx="4" ry="3"/><ellipse cx="22" cy="20" rx="4" ry="3"/></g>'),
+  lamp:ink('<path d="M10 11H22L24 25H8Z" fill="currentColor" fill-opacity=".34"/><path d="M12 11Q12 5 16 5T20 11M7 25H25M16 5V2"/><path d="M16 14Q19.6 18 16 22Q12.4 18 16 14" fill="currentColor"/>',21),
+  shut:ink('<path d="M8 14H24V27H8Z" fill="currentColor" fill-opacity=".3"/><path d="M11 14V10Q11 5 16 5T21 10V14M16 19V22"/>',21),
+  world:ink('<path d="M3 24Q8 20 12 24T21 24T29 23"/><path d="M5 19Q9 9 14 13Q17 4 21 11Q25 10 27 18" fill="currentColor" fill-opacity=".3"/>'),
   arrow:ink('<path d="M16 2L25 27L16 21L7 27Z" fill="currentColor" stroke="#ffe693" stroke-width="1.5"/><path d="M16 4V20L9 24Z" stroke="none" fill="white"/>',21)
 }
 

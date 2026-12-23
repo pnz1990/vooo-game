@@ -17,6 +17,17 @@ const islands:number[][]=[
 const palette=['#113341','#184356','#1e6078','#33858d','#90ccad','#ead392','#8a7958','#548767','#76a364','#b9ba73','#79a15e','#4f8656','#3e7559','#446c4e','#436953','#41654c']
 const rgb=palette.map(h=>[1,3,5].map(x=>parseInt(h.slice(x,x+2),16)))
 
+// How far a point lies behind the coast, in metres. Negative is water.
+export function inland(x:number,y:number){
+ let bank=8.21-closest(coast,x,y)
+ for(const [a,b,w,h] of islands){
+    const reach=1+18/Math.min(w,h)
+    if(Math.abs(x-a)>w*reach||Math.abs(y-b)>h*reach)continue
+    bank=Math.max(bank,(1-Math.sqrt(((x-a)/w)**2+((y-b)/h)**2))*Math.min(w,h))
+ }
+ return bank
+}
+
 function topography(c:Ink){
  const tile=document.createElement('canvas')
  tile.width=tile.height=620
@@ -26,14 +37,7 @@ function topography(c:Ink){
     const x=(i*1.5-246)/5,y=(848-j*1.5)/5
     const flow=fbm(x*.081+41,y*.081,3)
     const warp=fbm(x*.136+1,y*.136,3)
-    const xx=x+flow*1.68,yy=y+warp*1.43
-    let bank=8.21-closest(coast,xx,yy)
-    for(const [a,b,w,h] of islands){
-       const reach=1+18/Math.min(w,h)
-       if(Math.abs(xx-a)>w*reach||Math.abs(yy-b)>h*reach)continue
-       const d=(1-Math.sqrt(((xx-a)/w)**2+((yy-b)/h)**2))*Math.min(w,h)
-       bank=Math.max(bank,d)
-    }
+    const bank=inland(x+flow*1.68,y+warp*1.43)
     const surf=bank+flow*1.72+warp*.72+.472*fbm(x*.722,y*.72,3)
     const strata=clamp(surf<0?5+surf*(.39+.28*smooth(-8,0,surf)):5+surf*.983,0,rgb.length-1.01)
     const depth=Math.floor(strata)

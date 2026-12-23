@@ -73,7 +73,6 @@ kbd{font:700 .889em var(--face);padding:.15em .49em;background:var(--milk);borde
 #portable,.reed,.guard,.tool{display:none}
 [data-device=touch] #portable,.music .reed,.equipped .guard{display:block}
 .music .reed,.equipped .guard,.armed .tool{display:inline-flex}
-.further{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 34px)}
 [data-device=touch] #keybar{display:none}
 .touch,#stick{position:absolute;border-color:#fff3c998;background:#13263183}
 #stick{width:clamp(87px,19vmin,110px);aspect-ratio:1;border:2px solid #fff7cf96;left:13%;top:76%;border-radius:50%;transform:translate(-50%,-50%)}
@@ -112,6 +111,7 @@ kbd{font:700 .889em var(--face);padding:.15em .49em;background:var(--milk);borde
 #pin::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid #e4ffff;animation:pulse 2.38s infinite}
 @keyframes pulse{0%{scale:.75}84%,100%{opacity:0;scale:2.63}}
 aside{max-width:29vw}
+aside .buttons{justify-content:flex-start;align-items:center}
 #warning{position:absolute;bottom:0;right:0;font-size:12px;padding:4px 10px;background:var(--ink)}
 @media(max-height:540px),(max-width:750px){
  :root{--edge:12px}
@@ -136,7 +136,6 @@ aside{max-width:29vw}
 @media(max-aspect-ratio:1/1){
  .wind{background:linear-gradient(transparent 41%,#0c2332bb 83%,#081e2bed)}
  .letter{width:100%;right:0;bottom:10%}
- .letter:has(~ .further){bottom:calc(10% + 24px)}
  .letter h1{font-size:14vw;margin:.061em 0 .32em}
  .letter .gold{min-width:172px}
  .crest{max-width:181px}
@@ -147,7 +146,7 @@ aside{max-width:29vw}
  aside p{margin:.3em auto}
  aside .goldtext{display:none}
  aside .legend{justify-content:center;margin:.2em auto}
- aside button{margin-top:.84em}
+ aside .buttons{justify-content:center;margin-top:.84em}
  #stick{left:17%;top:79%}
  #pipline{bottom:31%;max-width:84%;min-width:59%;font-size:14px}
  #prompt{bottom:23%}
@@ -271,9 +270,6 @@ aside{max-width:29vw}
 @media(max-height:540px) and (min-aspect-ratio:1/1){
  #newHeart{top:16%;font-size:11px;padding:.4em 2.19em}
  #hearts.many svg{width:2.39vw}
-}
-@media(max-height:680px) and (min-aspect-ratio:1/1){
- .other-trip:has(~ .further){bottom:calc(max(12px,env(safe-area-inset-bottom)) + 72px)}
 }
 @media(max-aspect-ratio:1/1){
  .beyond{font-size:clamp(11px,3vw,15px);right:12px}

@@ -133,8 +133,9 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float slopeGain=.69+.36*wind;
     vec3 motion=chop(xz,footprint);
     vec3 disturbance=impact(xz);
-    vec3 pool=runout(xz);
-    disturbance+=pool;
+    #ifndef CALM
+    disturbance+=runout(xz);
+    #endif
     vec2 slope=(motion.yz*slopeGain+disturbance.xy);
     float thickness=opticalDepth*abs(direction.y);
     if(!below)slope*=.64+.36*smoothstep(.04,.78,thickness);

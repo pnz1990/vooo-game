@@ -13,6 +13,7 @@ project has no image, model, audio or font files.
 | Build | Where | What it is |
 |---|---|---|
 | [The game](https://pnz1990.github.io/vooo-game/) | repository root | The complete 2.5D adventure: ten worlds, the world map, the story and the ending |
+| [The 3D game](https://pnz1990.github.io/vooo-game/world/) | `graphics/world` | The rewrite in 3D: a title page, a little sea with every island on it, and one journey. Hearts, gems, Star Seeds and gifts go with Vooo from island to island. The islands below are its chapters |
 | [Berry Island in 3D](https://pnz1990.github.io/vooo-game/berry/) | `graphics/berry` | The first island rebuilt as a third-person chapter, from Sunrise Meadow to Jan. See [graphics/README.md](graphics/README.md) |
 | [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, from the Cinder Slopes to the Strawberry Triplets. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
 | [Cherry Sky in 3D](https://pnz1990.github.io/vooo-game/cherry/) | `graphics/cherry` | The third island in 3D, complete: from the Lookout over the Blossom Isles, through the Orchard Gate, down into the Root Hollows, up through the Hollow Trunk, out under a paper parasol over the Canopy to the cranes' nest on top of the world, up the King's Terraces on the back of a crane, and on to the court of Cherry King Pitt, who fights in three-four time. See [graphics/docs/CHERRY_SKY.md](graphics/docs/CHERRY_SKY.md) |

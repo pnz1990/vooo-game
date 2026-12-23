@@ -59,8 +59,6 @@ export const cherry:Edition={
    stamp:run=>['cloudBell','pondBell','highBell','sawHollows','sealLight','sealGlow','bloom','farLight','beachLight','sawTrunk','trunkLight','rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','barrow','dinnerBell','sawEye','watcher','stepsLight','crane','bellLight','grandStair','songGate','metPitt','king','home'].map(x=>Number(run.journal.flags.has(x))).join('')+run.journal.completed,
    chart:(canvas,run)=>drawChart(canvas,run.journal.flags,run.journal.completed),
    hour:hourAt,
-   beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
-   further:{to:'../berry/',name:'Berry Island'},
    tool:{flag:'sling',label:'Slingshot'},
    mapX,mapY,pin:run=>onChart(run,run.hero.p)
 }

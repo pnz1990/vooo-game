@@ -1,0 +1,23 @@
+import {giftOf} from '../berry/game/journal'
+import {belongs,comet,scarfIn,wares,wareKey} from '../berry/game/wares'
+
+// What Vooo carries, wherever he is, for the page that lists it.
+export interface Thing{name:string;does:string}
+export const gifts:Record<string,Thing>={
+   bell:{name:'Treasure Bell',does:'Rings near chests nobody has opened.'},
+   magnet:{name:'Magnet Blossom',does:'Gems and hearts come flying.'},
+   flask:{name:'Dew Flask',does:'Brings Vooo back once. Lanterns refill it.'},
+   storm:{name:'Storm Buckler',does:'A bonk sends everything around flying.'},
+   comet:{name:comet.name,does:'Draws a tail of stars.'}
+}
+// The dew left in the flask: none, one sip or two.
+export const dewIn=(flags:ReadonlySet<string>)=>flags.has('gift:flask')||flags.has('denChest')?Number(!flags.has('sipped'))+Number(flags.has(wareKey('sip'))&&!flags.has('sipped:2')):0
+export function things(flags:Set<string>):Thing[]{
+   const has=(id:string)=>flags.has('gift:'+id)||Object.entries(giftOf).some(([chest,g])=>g===id&&flags.has(chest))
+   const list=Object.keys(gifts).filter(has).map(id=>id==='flask'&&!dewIn(flags)?{...gifts.flask,does:'Empty. The next lantern refills it.'}:gifts[id])
+   for(const o of wares)if(!o.tint&&o.id!=='pie'&&o.id!=='sip'&&flags.has(wareKey(o.id)))list.push(o)
+   const worn=scarfIn(flags,has('comet'))
+   if(worn.tint&&worn!==comet)list.push(worn)
+   return list
+}
+export {belongs}

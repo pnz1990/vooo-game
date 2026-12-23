@@ -14,6 +14,7 @@ export class FrameBudget{
    private clean=0
    private retry=4
    private trial=0
+   private work=0
    private clear(){
       this.length=this.sum=this.late=this.veryLate=0
    }
@@ -27,10 +28,15 @@ export class FrameBudget{
       this.resume()
       return true
    }
+   // How long the script took over the picture that is on its way. A frame
+   // that is late because of it would be just as late with fewer pixels.
+   busy(milliseconds:number){this.work=milliseconds*.001}
    sample(seconds:number){
       if(!Number.isFinite(seconds)||seconds<=0)return false
       if(this.settle>0){this.settle--;return false}
-      const dt=Math.min(.12,seconds)
+      const dt=Math.min(.12,seconds),{work}=this
+      this.work=0
+      if(dt>budget+.0016&&work>budget*.72&&work>dt*.6)return false
       this.length++
       this.sum+=dt
       if(dt>budget+.0016)this.late++

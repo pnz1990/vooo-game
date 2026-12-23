@@ -1,0 +1,60 @@
+/* The map lets the sea be seen. Only the card and the notes lie on it. */
+[data-view=map] #screen{background:linear-gradient(#0e27333d,transparent 17%),radial-gradient(ellipse 62% 78% at 6% 88%,#0a2531d9,#0b293680 48%,transparent);display:block}
+[data-view=map] header{pointer-events:none}
+[data-view=map] nav{pointer-events:auto}
+[data-view=menu] #screen,[data-view=confirm] #screen{background:#081f2da8}
+.voyageLetter{width:50%;right:2.4%}
+.letter.voyageLetter h1{font-size:clamp(42px,6.5vw,132px);line-height:.98;margin:.03em 0 .3em}
+.second{display:flex;justify-content:center;gap:2.2em;margin-top:3em;font-size:clamp(13px,1.15vw,17px)}
+.second:has(button:only-child){margin-top:1.3em}
+.second svg{width:1.5em;height:1.5em}
+.saved+.second{margin-top:3.4em}
+
+#port{position:absolute;left:var(--edge);bottom:clamp(14px,6vh,72px);width:min(37vw,590px);text-shadow:0 2px 10px #081d27,0 0 22px #061f26d9}
+#port .tally,#port .pipsays,#port .gold,#port small,.turn{transition:opacity .3s}
+#port.moving .tally,#port.moving .pipsays,#port.moving .gold,#port.moving small{opacity:0}
+#port h2{font-size:clamp(34px,4.9vw,84px);line-height:.98;margin:.06em 0 .2em}
+#port .stamp{letter-spacing:.2em}
+#port small{display:inline-block;margin-left:1.2em;color:#fff1c7;font-size:clamp(11px,1vw,15px)}
+.tally{display:flex;align-items:center;flex-wrap:wrap;gap:.3em 1.5em;font-size:clamp(14px,1.2vw,18px);font-variant-numeric:tabular-nums}
+.tally span{display:inline-flex;align-items:center;gap:.36em;color:#e9efe0}
+.tally b{color:#fff}
+.tally svg{width:1.36em;height:1.36em;color:var(--honey);filter:drop-shadow(0 1px 2px #27241da6)}
+.tally span:last-child svg{color:#39464a}
+.tally span.done:last-child svg{color:#e4473d}
+.pipsays{display:flex;align-items:flex-start;gap:.5em;margin:.7em 0 1.1em;max-width:27em;font:italic 500 clamp(15px,1.35vw,20px)/1.3 var(--serif);min-height:1.5em}
+.pipsays svg{color:var(--honey);width:1.35em;height:1.35em}
+.turn{pointer-events:auto;width:clamp(42px,3.4vw,54px);height:clamp(42px,3.4vw,54px);color:var(--honey);flex:none}
+.turn svg{width:46%;height:46%}
+.turn.left svg{transform:rotate(-90deg)}.turn.right:not(.locked) svg{transform:rotate(90deg)}
+.turn.locked{color:#cdd9d6;opacity:.75}
+.turn.none{visibility:hidden}
+
+#journeyLine{position:absolute;top:var(--edge);left:50%;translate:-50% 0;display:flex;align-items:center;gap:clamp(6px,1.1vw,20px)}
+#stave{list-style:none;margin:0;padding:0 14px;display:flex;gap:clamp(12px,1.7vw,30px);height:44px;align-items:flex-end;
+ background:repeating-linear-gradient(#fff3cf5e 0 1px,transparent 1px 9px) 0 5px/100% 37px no-repeat}
+#stave li{--c:#fff3cf;height:44px;position:relative;width:18px}
+.note{position:absolute;left:0;bottom:calc(var(--up)*4.5px);width:18px;height:14px;display:block}
+.note i{position:absolute;inset:0;border-radius:50%;rotate:-22deg;border:2.5px solid var(--c);background:#0f2f3cc9;box-shadow:0 1px 4px #0b25318f}
+.note::after{content:'';position:absolute;right:0;bottom:8px;width:2.5px;height:25px;background:var(--c)}
+button.note::before{content:'';position:absolute;inset:-26px -9px -12px}
+#stave .sung{--c:#ffd884}#stave .sung i{background:#ffd884;box-shadow:0 0 13px #ffc65a}
+#stave .shut,#stave .far{opacity:.6}#stave .far i{background:none;border-style:dotted;border-width:2px}#stave .far .note::after{opacity:.55}
+#stave .here .note{scale:1.4}#stave .here i{animation:beat 1.5s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 6px #fff3cf30,0 0 16px #ffd884}}
+@media(max-width:900px){#journeyLine{top:calc(var(--edge) + 62px)}#stave{gap:clamp(6px,2.2vw,18px);padding:0 8px}}
+@media(max-width:480px){#stave li,.note{width:15px}.note{height:12px}}
+@media(max-aspect-ratio:1/1){
+ [data-view=map] #screen{background:linear-gradient(#0e27333d,transparent 17%,transparent 54%,#0b2531cf 82%)}
+ .voyageLetter{width:100%;right:0;bottom:9%}
+ .letter.voyageLetter h1{font-size:13.4vw}
+ #port{left:0;width:100%;padding:0 18px;text-align:center;bottom:max(18px,env(safe-area-inset-bottom))}
+ #port h2{font-size:clamp(28px,8.6vw,60px)}
+ #port small{display:block;margin:.7em 0 0}
+ .tally,.pipsays{justify-content:center}.pipsays{margin-inline:auto}
+}
+@media(max-height:540px) and (min-aspect-ratio:1/1){
+ #port{bottom:12px;width:min(46vw,400px)}#port h2{font-size:31px}.pipsays{margin:.4em 0 .6em;font-size:14px}.tally{font-size:13px}
+ #journeyLine{top:calc(var(--edge) - 2px);scale:.86}
+ .second,.saved+.second{margin-top:1.9em;font-size:13px}.saved{margin-top:.5em}
+}

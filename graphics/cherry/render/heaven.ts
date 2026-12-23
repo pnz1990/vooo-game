@@ -96,7 +96,7 @@ export class Heaven{
    // the first tree to come into view holds the picture until it is linked.
    // The side of the gate he wakes on comes first. Once play has begun, the
    // rest is handed over a few pieces at a time.
-   async warm(idle:()=>boolean,places:Record<Roof,T.Object3D>,first:Roof='open'){
+   async warm(idle:()=>boolean,places:Record<Roof,T.Object3D>,first:Roof='open',here:()=>void=()=>{}){
       const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
       const into=<R>(draw:()=>R)=>{
          const before=renderer.getRenderTarget()
@@ -141,6 +141,8 @@ export class Heaven{
             await new Promise(requestAnimationFrame)
             into(()=>renderer.render(some,camera))
          }
+         // Enough to begin with. The others are seen to behind his back.
+         if(below===first){here();await new Promise(r=>setTimeout(r,90))}
       }
       small.dispose()
    }

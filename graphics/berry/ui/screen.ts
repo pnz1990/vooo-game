@@ -6,17 +6,17 @@ import type {Section} from '../game/route'
 import type {Controller} from './controller'
 import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
+import {button,el} from './kit'
 import './screen.css'
 
 import type {CameraMode} from '../actors/chase'
+export {button,el}
 export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'|'stall'
-export function el<T extends HTMLElement=HTMLElement>(name:string){return document.getElementById(name)! as T}
 export function put(name:string,str:string){
  const target=el(name)
  if(target.textContent!==str)target.textContent=str
 }
 export const key=(s:string)=>`<kbd>${s}</kbd>`
-export const button=(op:string,text:string,style='',label='')=>`<button type="button" class="${style}" data-op="${op}"${label?' aria-label="'+label+'" title="'+label+'"':''}>${text}</button>`
 const orb=(op:keyof typeof icon,label:string,style='')=>button(op,icon[op],'orb '+style,label)
 const touch=(k:keyof typeof icon,label:string)=>`<button data-touch="${k}" class="orb touch ${k}" type="button" aria-label="${label}">${icon[k]}</button>`
 // The page is shared by every chapter. An edition names its places, its
@@ -51,9 +51,6 @@ export interface Edition {
    chart(canvas:HTMLCanvasElement,run:Tale):void
    stamp(run:Tale):string
    hour(clock:number):number
-   // The other chapter, offered on the title page.
-   beyond?:{to:string;name:string}
-   further?:{to:string;name:string}
    // Something found on the way that has a button of its own.
    tool?:{flag:string;label:string}
    mapX(east:number):number
@@ -75,8 +72,6 @@ export const berryEdition:Edition={
    stamp:run=>String(sealsOf(run)),
    chart:(canvas,run)=>drawChart(canvas,sealsOf(run)),
    hour:hourAt,
-   beyond:{to:'../volcano/',name:'Strawblaze Volcano'},
-   further:{to:'../cherry/',name:'Cherry Sky'},
    mapX,mapY
 }
 const number=['I','II','III','IV','V','VI','VII']
@@ -130,7 +125,8 @@ export class Display{
   private quarters:number
   private giftUntil=-1
   private lastControls=''
-  constructor(readonly run:Tale,send:(op:string)=>void,readonly book=berryEdition){
+  // `onward` is the island that comes after this one, if there is one.
+  constructor(readonly run:Tale,send:(op:string)=>void,readonly book=berryEdition,readonly onward=''){
      this.collected=run.journal.restoredSeeds?2:run.seeds
      this.quarters=run.journal.petals
      this.container.innerHTML=skin(book)
@@ -140,12 +136,11 @@ export class Display{
      }
      this.show('title')
   }
-  changeIsland(key:string){
-     const replay=this.run.journal.replay
-     const to=key==='replay'?location.href:(key==='beyond'||key==='further')?this.book[key]?.to:undefined
-     if(!to)return false
-     const url=new URL(to,location.href)
-     if(key==='replay'?!replay:replay)url.searchParams.set('replay','1')
+  // Over to the other save, and back.
+  replay(key:string){
+     if(key!=='replay')return false
+     const url=new URL(location.href)
+     if(!this.run.journal.replay)url.searchParams.set('replay','1')
      else url.searchParams.delete('replay')
      location.assign(url)
      return true
@@ -161,7 +156,7 @@ export class Display{
        <h1>${this.book.title}</h1>
        <div>${button('begin',(again?'Continue':'Begin')+icon.forward,'gold')}</div>
        ${again?`<span class="saved">${j.checkpoint===this.book.last?this.book.rest:area.name}</span>`:''}
-       </section>${replay?button('replay',replay,'other-trip'):''}${this.book.beyond?button('beyond','Go to '+this.book.beyond.name+icon.forward,'beyond'):''}${this.book.further?button('further','Go to '+this.book.further.name+icon.forward,'beyond further'):''}`
+       </section>${replay?button('replay',replay,'other-trip'):''}${button('world',icon.world+'World map','beyond')}`
   }
   show(where:Screen){
      const {run,book}=this,{journal}=run,area=book.location?.(run)??book.areas[run.section]
@@ -178,7 +173,7 @@ export class Display{
           <aside><span class="stamp">${book.title} · ${number[run.section]}</span>
           <h2>${area.name}</h2><p>${area.blurb}</p>
           <p class="goldtext">${run.objective().hint}</p>${legend?.words??''}
-          ${button('back','Back to Vooo','gold')}</aside>${orb('back','Close map','close')}`
+          <div class="buttons">${button('back','Back to Vooo','gold')}${button('world',icon.world+'World map')}</div></aside>${orb('back','Close map','close')}`
         const seals=book.stamp(run)
         if(!this.map||this.map.dataset.seals!==seals){
            this.map=document.createElement('canvas')
@@ -200,7 +195,7 @@ export class Display{
          ${this.bag()}
          <div class="controls" id="guide"></div>
          <div class="buttons">
-         ${button('back','Resume','gold')}${button('map','Map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
+         ${button('back','Resume','gold')}${button('map','Island map')}${button('world','World map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
          </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
@@ -220,7 +215,7 @@ export class Display{
          <div class="whole" aria-label="${journal.maxHearts} hearts">${icon.heart.repeat(journal.maxHearts)}</div>
          <div class="loot">${icon.gem} ${run.coins} / ${gems} ${icon.seed} ${run.seeds} / 3</div>
          <p>${end.words}<br>${el('warning').hidden?end.saved:end.unsaved}</p>
-         <div class="buttons">${button('back','Keep exploring','gold')}${button('map','Map')}</div>
+         <div class="buttons">${button('onward',this.onward?'Onward to '+this.onward:'Back to the world map','gold')}${button('back','Keep exploring')}</div>
         </section>`
      }
      this.container.classList.toggle('equipped',journal.flags.has('shield'))
