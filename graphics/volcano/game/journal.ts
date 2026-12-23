@@ -20,6 +20,6 @@ export class Journal extends Page{
       if(['seal1','seal2','seal3'].every(id=>this.flags.has(id)))this.flags.add('crucible')
    }
    static override read(replay=false){
-      return new Journal(stored(slot('volcano',replay)),replay,carried('volcano',replay))
+      return new Journal(stored(slot('volcano',replay)),replay,carried('volcano',replay)).carry()
    }
 }

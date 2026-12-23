@@ -1,6 +1,27 @@
 import * as T from 'three'
 import {V} from '../math'
 
+// The same normals three works out, to the last digit, without going through
+// a vector object for every corner. The islands have millions of them.
+export function normals(geo:T.BufferGeometry){
+   const {index,attributes}=geo,p=(attributes.position as T.BufferAttribute).array
+   if(!index)return geo.computeVertexNormals()
+   const f=index.array,n=new Float32Array(p.length)
+   for(let i=0;i<f.length;i+=3){
+      const a=3*f[i],b=3*f[i+1],c=3*f[i+2],bx=p[b],by=p[b+1],bz=p[b+2]
+      const cx=p[c]-bx,cy=p[c+1]-by,cz=p[c+2]-bz,ax=p[a]-bx,ay=p[a+1]-by,az=p[a+2]-bz
+      const x=cy*az-cz*ay,y=cz*ax-cx*az,z=cx*ay-cy*ax
+      n[a]+=x;n[a+1]+=y;n[a+2]+=z
+      n[b]+=x;n[b+1]+=y;n[b+2]+=z
+      n[c]+=x;n[c+1]+=y;n[c+2]+=z
+   }
+   for(let i=0;i<n.length;i+=3){
+      const x=n[i],y=n[i+1],z=n[i+2],l=1/(Math.sqrt(x*x+y*y+z*z)||1)
+      n[i]=x*l;n[i+1]=y*l;n[i+2]=z*l
+   }
+   geo.setAttribute('normal',new T.BufferAttribute(n,3))
+}
+
 // Vertex colour is linear reflectance. Mask channels are specific to each
 // surface family, e.g. cavity, wind response and variation for living things.
 export class Draft {
@@ -40,7 +61,7 @@ export class Draft {
    geo.setAttribute('mask',new T.Float32BufferAttribute(this.mask,3))
    geo.setIndex(this.faces)
    if(this.n.length===this.p.length)geo.setAttribute('normal',new T.Float32BufferAttribute(this.n,3))
-   else geo.computeVertexNormals()
+   else normals(geo)
    geo.computeBoundingSphere()
    return geo
  }

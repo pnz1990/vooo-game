@@ -14,6 +14,6 @@ export class Journal extends Page{
       this.flags.add('shield').add('melodica')
    }
    static override read(replay=false){
-      return new Journal(stored(slot('cherry',replay)),replay,carried('cherry',replay))
+      return new Journal(stored(slot('cherry',replay)),replay,carried('cherry',replay)).carry()
    }
 }

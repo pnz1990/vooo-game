@@ -1,5 +1,10 @@
+import {belongs} from './wares'
+
 // The three page roots share an origin on the deployed site. A page owns
-// its own progress. Only the number of containers travels between them.
+// what happened on its island. What Vooo carries is in a satchel of its own:
+// how many hearts are left, what he bought and the scarf he wears. Containers,
+// gems and gifts are counted on the page where they were found, so whoever
+// starts an island over loses exactly what came from there.
 const books={
    berry:{key:'vooo.berry.journal.v1',seeds:['seed1','seed2','seed3']},
    volcano:{key:'vooo.volcano.journal.v1',seeds:['star1','star2','star3']},
@@ -9,8 +14,15 @@ const books={
 const quarters=['nicheChest','westChest','cloudChest','roostChest']
 const petalCount=(name:Island,flags:Set<string>)=>name==='cherry'?quarters.filter(id=>flags.has(id)).length:0
 export type Island=keyof typeof books
-const islands=Object.keys(books) as Island[]
+export const islands=Object.keys(books) as Island[]
 export function slot(name:Island,replay=false){return books[name].key+(replay?'.replay':'')}
+export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
+// The gifts out of the chests of the Cherry Sky that are good for something
+// wherever he goes.
+export const giftOf:Record<string,string>={nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'}
+// Chests that hold gems, and what has a heart in it instead of a gem.
+export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{}}
+export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
 export const logKey=slot('berry')
 export const replayKey=slot('berry',true)
 export interface RecordPage {
@@ -24,7 +36,10 @@ export interface RecordPage {
   // Used only to tell a newly awarded refill from ordinary saved damage.
   // Capacity itself is always earned by the inventory and guardian flags.
   capacity?:number
+  // Gems found on this island, for the purse on the others.
+  gems?:number
 }
+export interface Satchel{version:1;hearts:number;capacity:number;flags:string[];last:Island}
 const text=(x:unknown):x is string=>typeof x==='string'&&x.length<64
 const list=(x:unknown)=>Array.isArray(x)?x.filter(text).slice(0,2000):[]
 const finite=(x:unknown,f=0)=>typeof x==='number'&&Number.isFinite(x)?x:f
@@ -34,6 +49,21 @@ export function stored(key:string):RecordPage|undefined{
       if(data?.version===1)return data
    }catch{ /* A bad or unavailable page cannot strand the other islands. */ }
 }
+export function satchel(replay=false):Satchel|undefined{
+   try{
+      const data=JSON.parse(localStorage.getItem(satchelKey(replay))??'null')
+      if(data?.version===1&&Array.isArray(data.flags))return data
+   }catch{ /* What he carries is a comfort, not a condition. */ }
+}
+export function gemsOn(name:Island,replay=false){
+   const page=stored(slot(name,replay))
+   if(!page)return 0
+   if(typeof page.gems==='number')return Math.max(0,Math.floor(finite(page.gems)))
+   const flags=list(page.flags)
+   return new Set(list(page.inventory).filter(isGem)).size+Object.entries(hoards[name]).reduce((n,[id,k])=>n+(flags.includes(id)?k:0),0)
+}
+const gemsAbroad=(name:Island,replay=false)=>islands.reduce((n,o)=>n+(o===name?0:gemsOn(o,replay)),0)
+const giftsAbroad=(name:Island,replay=false)=>name==='cherry'?[]:list(stored(slot('cherry',replay))?.flags).filter(id=>giftOf[id]).map(id=>'gift:'+giftOf[id])
 function seedCount(name:Island,items:Set<string>){
    const [a,b,c]=books[name].seeds
    return Number(items.has(a))+Number(items.has(b))+Number(items.has(c))
@@ -60,6 +90,9 @@ export class Journal {
  clock=0
  // A pre-reward save with all three seeds gets its presentation on resume.
  restoredSeeds=false
+ // Gems found here, kept up by whoever counts them, and those from elsewhere.
+ gems=0
+ abroad=0
  get key(){return slot(this.name,this.replay)}
  get seeds(){return seedCount(this.name,this.inventory)}
  get petals(){return petalCount(this.name,this.flags)}
@@ -80,6 +113,27 @@ export class Journal {
     // a hit on the same tick. Defeat saves, as before, start at full health.
     const max=this.maxHearts
     this.hearts=page.hearts===0||oldMax<max?max:Math.max(1,Math.min(max,Math.floor(finite(page.hearts,3))))
+    this.gems=Math.max(0,Math.floor(finite(page.gems)))
+ }
+ has(gift:string){return this.flags.has('gift:'+gift)}
+ // What he carries comes with him. A page from before there was a satchel
+ // still has it among its own flags.
+ protected carry(){
+    const bag=satchel(this.replay)
+    if(bag)this.unpack(bag)
+    this.gather()
+    return this
+ }
+ private unpack(bag:Satchel){
+    for(const f of [...this.flags])if(belongs(f))this.flags.delete(f)
+    for(const f of list(bag.flags))if(belongs(f))this.flags.add(f)
+    const max=this.maxHearts,hearts=Math.floor(finite(bag.hearts,max))
+    this.hearts=hearts<1||finite(bag.capacity,max)<max?max:Math.min(max,hearts)
+ }
+ private gather(){
+    for(const f of [...this.flags])if(f.startsWith('gift:'))this.flags.delete(f)
+    for(const f of giftsAbroad(this.name,this.replay))this.flags.add(f)
+    this.abroad=gemsAbroad(this.name,this.replay)
  }
  // Re-read other pages when returning via browser history or another tab.
  // A reset of that chapter can remove its hearts but never changes this
@@ -87,6 +141,10 @@ export class Journal {
  refresh(){
     const before=this.maxHearts
     this.travel=carried(this.name,this.replay)
+    this.gather()
+    // He has been elsewhere since this page was last written.
+    const bag=satchel(this.replay)
+    if(bag&&bag.last!==this.name&&islands.includes(bag.last))this.unpack(bag)
     const next=this.maxHearts
     if(this.hearts>0)this.hearts=next>before?next:Math.min(next,this.hearts)
     return before!==next
@@ -100,13 +158,18 @@ export class Journal {
  }
  snapshot():RecordPage{
     return {version:1,completed:this.completed,checkpoint:this.checkpoint,inventory:[...this.inventory],
-       flags:[...this.flags],hearts:this.hearts,capacity:this.maxHearts,clock:Math.round(this.clock*1000)/1000}
+       flags:[...this.flags].filter(f=>!f.startsWith('gift:')),hearts:this.hearts,capacity:this.maxHearts,clock:Math.round(this.clock*1000)/1000,gems:this.gems}
  }
  save(){
-    try{localStorage.setItem(this.key,JSON.stringify(this.snapshot()));return true}
+    try{
+       const bag:Satchel={version:1,hearts:this.hearts,capacity:this.maxHearts,flags:[...this.flags].filter(belongs),last:this.name}
+       localStorage.setItem(this.key,JSON.stringify(this.snapshot()))
+       localStorage.setItem(satchelKey(this.replay),JSON.stringify(bag))
+       return true
+    }
     catch{return false}
  }
  static read(replay=false){
-    return new Journal(stored(slot('berry',replay)),'berry',replay,carried('berry',replay))
+    return new Journal(stored(slot('berry',replay)),'berry',replay,carried('berry',replay)).carry()
  }
 }

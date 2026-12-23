@@ -27,17 +27,25 @@ export function lotus(u:Fields,whorls:readonly Whorl[],{heart=0xffd98a,glow=0xff
          b.join(leaf.from,cols,rows)
       }
    }
-   const place=(o:Leaf,x:number,v:number,open:number,out:V)=>{
+   // The middle line of a petal is long to work out and the same all the way
+   // across it. A closed bud breathes, so this is asked for all the time.
+   const line=(o:Leaf,open:number)=>{
       const {w}=o,f=smooth(w.late,w.late+.62,open),spring=f+.09*Math.sin(f*Math.PI)*Math.sin(f*5)
-      const lean=mix(.62,w.lie*.62,spring)+o.tilt,bend=mix(-1.32,w.lie*.38+w.roll*.25,spring),lip=w.roll*smooth(.3,1,f)
+      return {f,lean:mix(.62,w.lie*.62,spring)+o.tilt,bend:mix(-1.32,w.lie*.38+w.roll*.25,spring),lip:w.roll*smooth(.3,1,f),sa:Math.sin(o.a),ca:Math.cos(o.a)}
+   }
+   const rung=(o:Leaf,l:ReturnType<typeof line>,v:number)=>{
+      const {w}=o,{lean,bend,lip}=l
       let q=0,y=0
       const n=8
       for(let i=0;i<n;i++){const s=(i+.5)/n*v,g=lean+bend*s+lip*s**4;q+=Math.sin(g)*v/n;y+=Math.cos(g)*v/n}
-      const g=lean+bend*v+lip*v**4,L=w.long*o.size,half=w.wide*o.size*Math.sin(Math.PI*(v*.955+.03)**.72)**.82
-      const cup=mix(.62,.24,f)*half*x*x,ruffle=.03*w.long*Math.sin(v*9+x*3+o.a)*smooth(.4,1,v)*Math.abs(x)*f
+      const g=lean+bend*v+lip*v**4,L=w.long*o.size
+      return {v,sg:Math.sin(g),cg:Math.cos(g),along:.05*w.long+q*L,up:y*L,half:w.wide*o.size*Math.sin(Math.PI*(v*.955+.03)**.72)**.82}
+   }
+   const place=(o:Leaf,{f,sa,ca}:ReturnType<typeof line>,{v,sg,cg,along,up,half}:ReturnType<typeof rung>,x:number,out:V)=>{
+      const cup=mix(.62,.24,f)*half*x*x,ruffle=.03*o.w.long*Math.sin(v*9+x*3+o.a)*smooth(.4,1,v)*Math.abs(x)*f
       // Across the petal, and in towards the axis at its edges.
-      const rad=.05*w.long+q*L-Math.cos(g)*(cup+ruffle),up=y*L+Math.sin(g)*(cup+ruffle),side=x*half,sa=Math.sin(o.a),ca=Math.cos(o.a)
-      return out.set(sa*rad+ca*side,up,ca*rad-sa*side)
+      const rad=along-cg*(cup+ruffle),side=x*half
+      return out.set(sa*rad+ca*side,up+sg*(cup+ruffle),ca*rad-sa*side)
    }
    const mesh=b.mesh(lit(u,heat,'float vein=.5+.5*sin(patchUV.x*26.);base*=1.-.07*vein*(1.-patchUV.y);rim=.24;wrap=.24;spice=.5;add=C*A.y*heat*1.15+base*heat*.16;'),'Petals'),g=mesh.geometry as T.BufferGeometry
    const pos=g.getAttribute('position') as T.BufferAttribute,nor=g.getAttribute('normal') as T.BufferAttribute,d1=new V(),d2=new V(),q=new V()
@@ -46,12 +54,18 @@ export function lotus(u:Fields,whorls:readonly Whorl[],{heart=0xffd98a,glow=0xff
    const set=(open:number)=>{
       if(Math.abs(open-shown)<.0015)return
       shown=open
-      for(const o of leaves)for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-         const v=j/rows,x=i/cols*2-1,k=o.from+j*(cols+1)+i
-         place(o,x,v,open,p);pos.setXYZ(k,p.x,p.y,p.z)
-         place(o,Math.min(1,x+.05),v,open,d1).sub(place(o,Math.max(-1,x-.05),v,open,q))
-         place(o,x,Math.min(1,v+.03),open,d2).sub(place(o,x,Math.max(0,v-.03),open,q))
-         d2.cross(d1).normalize();nor.setXYZ(k,d2.x,d2.y,d2.z)
+      for(const o of leaves){
+         const l=line(o,open)
+         for(let j=0;j<=rows;j++){
+            const v=j/rows,here=rung(o,l,v),next=rung(o,l,Math.min(1,v+.03)),last=rung(o,l,Math.max(0,v-.03))
+            for(let i=0;i<=cols;i++){
+               const x=i/cols*2-1,k=o.from+j*(cols+1)+i
+               place(o,l,here,x,p);pos.setXYZ(k,p.x,p.y,p.z)
+               place(o,l,here,Math.min(1,x+.05),d1).sub(place(o,l,here,Math.max(-1,x-.05),q))
+               place(o,l,next,x,d2).sub(place(o,l,last,x,q))
+               d2.cross(d1).normalize();nor.setXYZ(k,d2.x,d2.y,d2.z)
+            }
+         }
       }
       pos.needsUpdate=nor.needsUpdate=true
       core.scale.setScalar(mix(.45,1,smooth(.15,.8,open)));core.visible=open>.06
