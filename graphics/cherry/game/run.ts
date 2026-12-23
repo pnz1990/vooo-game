@@ -9,7 +9,7 @@ import {deckOf,inside,isleAt,landing,mouth,paths,terrace,vestibule} from '../sta
 import {level} from '../stage/hollows'
 import {aloft,roofed} from '../stage/heartwood'
 import {entry} from '../stage/court'
-import {court as terraceOf} from '../stage/terraces'
+import {encore} from './encore'
 import {Bomb} from './bombs'
 import type {Foe} from './foes'
 import {Beetle} from './beetles'
@@ -359,9 +359,8 @@ export class Run{
       const {depths,climb,canopy,terraces,court}=this.trail
       if(j.completed>=this.limit)return [{at:this.book.get('curtain').at,hint:'The Root Hollows open soon'},{at:place(0,0,31),hint:'The way up the trunk opens soon'},{at:this.book.get('curtain3').at,hint:'The Canopy opens soon'},{at:this.book.get('light4').at,hint:'The King’s Terraces open soon'},{at:this.book.get('songGate').at,hint:'The King’s Court opens soon'}][this.limit-1]
       const flowerward=()=>depths.where()==='floor'||depths.where()==='beach'?{at:this.book.get('breath').at,hint:'Climb into the great flower'}:depths.objective()
+      if(j.completed===5&&has('home'))return encore(this)
       if(j.completed===5&&court.here)return court.objective()
-      // Everything is done, and he is somewhere below.
-      if(j.completed===5&&has('home')&&j.inventory.has('star3'))return {at:place(terraceOf.x,terraceOf.n,terraceOf.y),hint:'Explore Cherry Sky'}
       if(j.completed>=4)return depths.here?flowerward():terraces.objective()
       if(j.completed===3){
          // Back in the tree, everything that blows blows upwards.

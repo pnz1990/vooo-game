@@ -1,0 +1,14 @@
+.encore{margin:.8em 0;padding:.44em 0;display:flex;flex-wrap:wrap;gap:.34em;border:0;border-top:1px solid #f6cf9280}
+.encore legend{color:#ffdf9d;padding-right:.65em}
+.encore button{font-size:.86em;padding:.46em .75em}
+.encore .found{color:#ffe198}
+.encore:disabled button{opacity:.6}
+[data-view=map] aside:has(.encore){max-height:90dvh;overflow:auto}
+.encore button{border:1px solid #f9cd9066;border-radius:2em;background:#ffdb8810;min-height:2.5em}
+.encore button:hover,.encore button:focus-visible{background:#ffe1a1;color:#113441}
+.encore span{color:#fff0c8;font-size:.86em}
+[data-view=map] aside:has(.encore){touch-action:pan-y;padding:5px}
+@media(max-aspect-ratio:1/1){
+ .encore{justify-content:center}
+ [data-view=map] #paper:has(+ aside .encore){width:min(89vw,47dvh);flex-shrink:0}
+}

@@ -1,3 +1,4 @@
+import {GoldLeaf} from './encore'
 import * as T from 'three'
 import {clamp,mix,smooth,type V} from '../../src/math'
 import {himself} from '../../src/cast/paint'
@@ -34,6 +35,7 @@ export class Works{
    readonly root=new T.Group()
    readonly treasure:Treasure
    readonly sparks:Sparks
+   readonly gold:GoldLeaf
    readonly bombs:Bombs
    readonly clouds:Clouds
    readonly flights:Flights
@@ -65,6 +67,8 @@ export class Works{
       }
       this.leaf=leafRaft(u)
       shades.register(this.leaf,2)
+      this.gold=new GoldLeaf(u,run)
+      this.root.add(this.gold.mesh)
       this.treasure=new Treasure(u,book.items)
       const pink=0xffb7bd,cream=0xfff1dc,red=0xc42a44
       this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,pink],spring:[34,.9,2.1,.07,pink,cream],boing:[24,.66,1.7,.056,cream,pink],
@@ -115,6 +119,7 @@ export class Works{
       g.sunny=this.realm.look(trail.unlocked(this.gate))
       this.realm.render(t,eye)
       this.sparks.draw(t,g.camera)
+      this.gold.render(t)
       const seen=(at:V)=>this.realm.shows(at)
       this.treasure.update(run,eye,t,seen)
       this.bombs.update(t,eye,seen)

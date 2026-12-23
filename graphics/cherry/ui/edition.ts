@@ -1,3 +1,6 @@
+import {dances} from '../game/encore'
+import {button} from '../../berry/ui/kit'
+import './encore.css'
 import {berryLore,type Lore} from '../../berry/ui/song'
 import type {V} from '../../src/math'
 import type {Edition,Tale} from '../../berry/ui/screen'
@@ -20,6 +23,7 @@ const doorstep={name:'The Orchard Floor',blurb:'The ground the great tree stands
 const deck={name:'The Dancers’ Deck',blurb:'Here the whole island danced once a year, round the place where the tree breathes out.'}
 function location(run:Tale){
    const {x,y,z}=run.hero.p,j=run.journal
+   if(j.flags.has('home')&&(run as unknown as Run).trail.court.here)return {name:areas[5].name,blurb:run.seeds===3?'Three Star Seeds, one new heart. The king still keeps the beat.':'Pitt’s petals carry us back to the hidden seeds. Three grow a Heart Container.'}
    if(j.completed>1&&aboard(x,-z,y))return y>aloft.y-1.5?deck:areas[2]
    if(!j.completed&&j.checkpoint==='home'&&isleAt(x,-z,y)?.id==='first')return lookout
    const isle=y<58&&!inside(x,-z,y)&&!hollow(x,-z,y)?isleAt(x,-z,y)?.id:undefined
@@ -41,6 +45,17 @@ export const cherry:Edition={
       quote:'“It was only a hat. The dance was me.”',
       words:'The whole sky waltzes again.',saved:'Your journey is saved on the dancing floor.',
       unsaved:'The dancing floor will keep your place for this visit.'},
+   status:run=>(run as unknown as Run).trail.status,
+   mapExtra(run){
+      if(!run.journal.flags.has('home'))return ''
+      const ready=(run as unknown as Run).gifts.canDance
+      const stops=dances.map(({lamp,name,seed})=>{
+         const found=run.journal.inventory.has(seed)
+         if(!ready)return `<span>${found?'★':'☆'} ${name}</span>`
+         return button('fly:dance-'+lamp,(found?'★ ':'☆ ')+name,found?'found':'',name+(found?' · Seed found':' · Seed missing'))
+      })
+      return `<fieldset class="encore" ${ready?'':'disabled'}><legend>${ready?'Pitt’s petal rides':'Land to ride'} · ${run.seeds}/3 seeds</legend>${stops.join('')}</fieldset>`
+   },
    lamps:lampName,
    // The petals are good for something here only.
    bag:run=>(run as unknown as Run).gifts.bag.filter(o=>/^Heart/.test(o.name)),

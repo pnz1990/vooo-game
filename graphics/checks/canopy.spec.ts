@@ -153,7 +153,9 @@ describe('The Canopy',()=>{
       for(let k=0;k<2;k++){
          c.wait(.4).sling('eye',eye.at,()=>q.awake>0)
          c.wait(1);expect(q.ajar).toBeGreaterThan(.9)
+         expect(run.trail.status).toContain('Watcher')
          c.wait(vigil);expect(q.awake).toBe(0);expect(q.ajar).toBe(0)
+         expect(run.trail.status).toBe('')
          expect(flags(run).has('watcher')).toBe(false)
       }
    })

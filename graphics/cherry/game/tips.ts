@@ -5,6 +5,10 @@ export const tips:Record<string,string>={
    'Shoot the bell over the pond':'It hangs right over the water. Go to the edge and look up. [shoot]!',
    'Shoot the bell under the rock':'Look up under the big rock. The bell hangs in its shadow. [shoot]!',
    'Hop up the floating stones':'They bob up and down. Jump when the next one is low!',
+   'Jump from the cloud bridge to the little puff':'Follow the gold petals to the bend. Take a running double jump off the side!',
+   'Double jump to the high cloud':'Jump once, then tap [jump] again just as we start to fall.',
+   'Beat the drum on the eastern bough':'See that round drum beside the path? Give it a knock with [shield]!',
+   'Glide to the open barrow on the orchard floor':'Float out past the bees. Follow the gold petals down to the doorway in the grass.',
    // The hollows.
    'Turn the dewdrop until the light finds the fern':'Knock on the dewdrop with [shield]. The dots show where its light goes next!',
    'Send the light over here: shoot the first dewdrop':'The light has to follow us. Look back, and shoot the first dewdrop!',

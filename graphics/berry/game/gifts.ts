@@ -144,7 +144,8 @@ export class Gifts<R extends Ground=Ground>{
    }
    // -------------------------------------------------- lanterns and marks
    get lit():Spot[]{return this.r.book.places.filter(o=>o.kind==='lantern'&&this.customs.lit(o as never))}
-   get grounded(){return this.owns('whistle')&&this.r.hero.grounded&&!this.customs.held()}
+   protected get canLeave(){return this.r.hero.grounded&&!this.customs.held()}
+   get grounded(){return this.owns('whistle')&&this.canLeave}
    // The leaf comes for him and sets him down at a lantern he has lit.
    fly(id:string){
       const o=this.lit.find(p=>p.id===id),{r}=this
