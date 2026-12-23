@@ -1,11 +1,12 @@
+import {skyArc} from '../game/sky'
 import {Stage} from '../../src/render/stage'
 import * as T from 'three'
-import {V,damp,smooth} from '../../src/math'
+import {V,smooth} from '../../src/math'
 import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
 import {makeSky} from '../../src/render/sky'
-import {beams,ochre,ochred,panesOf,setDay} from './ochre'
+import {beams,ochre,ochred,panesOf} from './ochre'
 import type {Lamp} from '../stage/lamps'
 import {door,indoors,mouth} from '../stage/plan'
 
@@ -46,10 +47,9 @@ export class Foundry extends Stage{
    // How much of the factory is awake. At night every lamp is lit, by day
    // only those of a machine that runs.
    awake=0
-   time=0
    direct?:(t:number)=>void
    constructor(canvas:HTMLCanvasElement,lamps:readonly Lamp[],test=false){
-      super(canvas,test)
+      super(canvas,test,49,{sky:skyArc})
       this.bank=ochre(lamps)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,pane:{value:panesOf()},ajar:{value:0}})
       this.scene.add(this.sky)
@@ -93,21 +93,13 @@ export class Foundry extends Stage{
       small.dispose()
    }
    protected resizePasses(w:number,h:number){this.lit.setSize(w,h)}
-   // How bright it is where the eye is. Whoever comes in from the quay sees
-   // nothing at first, and then more and more.
-   private pupil=0
    draw(t=this.time){
-      const dt=Math.min(.1,Math.max(0,t-this.time))
-      this.time=t
-      const {renderer,camera,scene,raw,lit,meter,u,state}=this
-      renderer.info.reset()
-      meter.start()
-      setDay(u,state,t,this.shades.cycling)
+      this.beginFrame(t)
+      const {renderer,camera,scene,raw,meter,u}=this
       this.look()
       this.direct?.(t)
       this.bank.lamped.value=Math.max(this.awake,smooth(.72,.18,u.day.value))
-      this.pupil=dt>0?damp(this.pupil,this.bank.inhall.value,2.2,dt):this.bank.inhall.value
-      u.exposure.value+=.14*this.pupil
+      this.lighting.layer('indoor',this.bank.inhall.value)
       meter.begin('shadows')
       this.shades.draw(renderer,scene,this.focus,this.visibility)
       meter.end()
@@ -116,15 +108,7 @@ export class Foundry extends Stage{
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
       meter.end()
-      meter.begin('film')
-      const q=this.resolve.material.uniforms
-      q.scene.value=raw.texture;q.zMap.value=raw.depthTexture
-      q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-      q.eye.value.copy(camera.position);q.ajar.value=this.gate
-      renderer.setRenderTarget(lit)
-      renderer.render(this.resolve,camera)
-      this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-      this.film.draw(renderer,camera,lit.texture,raw.depthTexture!)
-      meter.end()
+      this.resolve.material.uniforms.ajar.value=this.gate
+      this.resolveFrame(this.resolve,this.lit)
    }
 }

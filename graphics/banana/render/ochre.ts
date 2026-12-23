@@ -1,30 +1,9 @@
 import * as T from 'three'
-import {TAU,V,clamp,mix,smooth} from '../../src/math'
-import {setLight,type Fields} from '../../src/render/field'
-import type {LightStudy} from '../../src/state'
+import {V,mix} from '../../src/math'
+import type {Fields} from '../../src/render/field'
+import {bakeLamps,type Aperture} from '../../src/render/lamps'
 import {bodies,gable,hall,ways,windows,Slope,type Body} from '../stage/plan'
 import type {Lamp} from '../stage/lamps'
-
-// The factory has its long side to the harbour in the north, and the sun goes
-// by outside of it from morning to evening. So all day long there are beams
-// in the hall, first slanting down towards the west, then towards the east.
-export const dawnHour=9.4
-export const bearingAt=(hour:number)=>.78-(hour-dawnHour)*TAU/24
-export function setDay(u:Fields,state:LightStudy,time:number,cycling:boolean){
-   setLight(u,state,time,cycling)
-   const height=.74*Math.sin((18-state.hour)*TAU/24),level=Math.sqrt(1-height*height),a=bearingAt(state.hour)
-   ;(u.sun.value as V).set(level*Math.sin(a),height,-level*Math.cos(a))
-   const day=u.day.value=smooth(-.2,.05,height),night=1-day
-   u.gold.value=(1-smooth(.08,.56,height))*smooth(-.2,-.01,height)
-   // What makes the shadows is the sun itself, only never quite so low, or
-   // the beams would not reach the floor any more. The moon stands where the
-   // sun has been, so the windows never go blind.
-   const key=u.keyLight.value as V,b=night>.5?.35*Math.sin((state.hour-24)*.5):clamp(a,-1.02,.9)
-   const h=mix(.60,clamp(height,.44,.62),day),l=Math.sqrt(1-h*h)
-   key.set(Math.sin(b)*l,h,-Math.cos(b)*l).normalize()
-   u.exposure.value=state.exposure+.42*night
-   u.shadow.value=state.shadow*(1-2.1*night*day)
-}
 
 // One coarse picture of the light in the hall and round it: what the lamps
 // give, as its square root, and in the alpha how much of the windows can be
@@ -55,58 +34,13 @@ const solidAt=()=>{
 }
 const within=(x:number,y:number,z:number)=>x>hall.x0-.6&&x<hall.x1+.6&&Math.abs(z)<hall.n+.6&&y<hall.eaves+1+Math.max(0,hall.n-Math.abs(z))/3
 export function hallVolume(lamps:readonly Lamp[]){
-   const {x,y,z,w,h,d}=volume,light=new Float32Array(w*h*d*3),open=new Float32Array(w*h*d).fill(1),full=solidAt()
-   const inside=(o:{x:number;y:number;n:number})=>within(o.x,o.y,-o.n)
-   for(const o of lamps){
-      const r=o.reach,home=inside(o)
-      const i0=Math.max(0,Math.floor((o.x-r-x)/cell)),i1=Math.min(w-1,Math.ceil((o.x+r-x)/cell)),j0=Math.max(0,Math.floor((o.y-r-y)/cell)),j1=Math.min(h-1,Math.ceil((o.y+r-y)/cell)),k0=Math.max(0,Math.floor((-o.n-r-z)/cell)),k1=Math.min(d-1,Math.ceil((-o.n+r-z)/cell))
-      for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
-         const px=x+(i+.5)*cell,py=y+(j+.5)*cell,pz=z+(k+.5)*cell
-         if(within(px,py,pz)!==home)continue
-         const d2=(px-o.x)**2+(py-o.y)**2+(pz+o.n)**2,f=1-d2/(r*r)
-         if(f<=0)continue
-         const e=o.power*f*f/(2.6+d2),q=3*(i+w*(j+h*k))
-         for(let c=0;c<3;c++)light[q+c]+=o.ink[c]*e
-      }
-   }
    // Eleven windows and the strip along the ridge, each asked whether it can
    // be seen from here, and how large it is.
-   const eyes:[number,number,number,number,number,number][]=[]
+   const eyes:Aperture[]=[]
    for(const o of windows)for(const f of [.25,.78])eyes.push([o.x,mix(o.y0,o.y1+1,f),-hall.n+.4,0,1,40])
    for(const o of gable)eyes.push([hall.x1-.4,31,-o.n,-1,0,60])
    for(let i=0;i<4;i++)eyes.push([14+28*i,54,0,0,0,46])
-   for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const px=x+(i+.5)*cell,py=y+(j+.5)*cell,pz=z+(k+.5)*cell
-      if(!within(px,py,pz))continue
-      let sum=0
-      for(const [ex,ey,ez,nx,nz,area] of eyes){
-         const dx=ex-px,dy=ey-py,dz=ez-pz,d2=dx*dx+dy*dy+dz*dz,l=Math.sqrt(d2)
-         const face=nx||nz?Math.max(.12,(-dx*nx-dz*nz)/l):Math.max(.1,dy/l)
-         const steps=Math.ceil(l/1.3)
-         let clear=1
-         for(let s=1;s<steps-1&&clear>.1;s++){const t=(s+.4)/steps;if(full(px+dx*t,py+dy*t,pz+dz*t))clear*=.42}
-         sum+=clear*area*face/(d2+90)
-      }
-      open[i+w*(j+h*k)]=clamp(1-Math.exp(-sum*.62))
-   }
-   // A little of it finds its way round every corner.
-   const soft=new Float32Array(open)
-   for(let k=1;k<d-1;k++)for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
-      const q=i+w*(j+h*k)
-      if(!within(x+(i+.5)*cell,y+(j+.5)*cell,z+(k+.5)*cell))continue
-      let s=2*open[q],m=2
-      for(const o of [1,-1,w,-w,w*h,-w*h])if(open[q+o]<1){s+=open[q+o];m++}
-      soft[q]=s/m
-   }
-   const bytes=new Uint8Array(w*h*d*4)
-   for(let i=0;i<open.length;i++){
-      for(let c=0;c<3;c++)bytes[4*i+c]=255*Math.sqrt(clamp(light[3*i+c]/8))
-      bytes[4*i+3]=255*soft[i]
-   }
-   const map=new T.Data3DTexture(bytes,w,h,d)
-   map.magFilter=map.minFilter=T.LinearFilter
-   map.needsUpdate=true
-   return map
+   return bakeLamps({...volume,cell},lamps,{falloff:2.6,range:8,inside:within,windows:eyes,occupied:solidAt()})
 }
 export function ochre(lamps:readonly Lamp[]):Fields{
    return {hallVolume:{value:hallVolume(lamps)},hallMin:{value:new V(volume.x,volume.y,volume.z)},hallSpan:{value:new V(volume.w*cell,volume.h*cell,volume.d*cell)},lamped:{value:0},inhall:{value:1}}

@@ -1,7 +1,8 @@
+import type {Lamp as Source} from '../../src/render/lamps'
 import {bodies} from './plan'
 // Whatever gives light in here by itself. Drawn where it says so, and poured
 // into the picture of the light by the same list.
-export interface Lamp{x:number;n:number;y:number;reach:number;power:number;ink:[number,number,number];kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number}
+export interface Lamp extends Source{kind?:'shade'|'bulkhead'|'fire'|'post';drop?:number;turn?:number}
 const warm:[number,number,number]=[1,.60,.24],fire:[number,number,number]=[1.15,.42,.10],milk:[number,number,number]=[1,.78,.46]
 export const lamps:Lamp[]=[]
 const shade=(x:number,n:number,y:number,drop:number,power=13,reach=15)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'shade',drop})
