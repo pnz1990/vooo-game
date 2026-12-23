@@ -116,7 +116,7 @@ export function sortingTower({box,deck,way,post,rail}:Tools){
    const {x0,x1,n0,n1,wall:W,foot,ceil,floor,top}=tower,D=upDoor
    // Four walls, with one door in the north.
    box('none',x0-W,x0,n0-W,n1+W,foot-6,top+1);box('none',x1,x1+W,n0-W,n1+W,foot-6,top+1);box('none',x0,x1,n0-W,n0,foot-6,top+1)
-   box('none',x0,D.x0,n1,n1+W,foot-6,top+1);box('none',D.x1,x1,n1,n1+W,foot-6,top+1);box('none',D.x0,D.x1,n1,n1+W,foot-6,D.y0);box('none',D.x0,D.x1,n1,n1+W,D.y1,top+1)
+   box('none',x0,D.x0,n1,n1+W,foot-6,top+1);box('none',D.x1,57.4,n1,n1+W,foot-6,top+1);box('none',59.6,x1,n1,n1+W,foot-6,top+1);box('none',57.4,59.6,n1,n1+W,foot-6,floor);box('none',57.4,59.6,n1,n1+W,82.8,top+1);box('none',D.x0,D.x1,n1,n1+W,foot-6,D.y0);box('none',D.x0,D.x1,n1,n1+W,D.y1,top+1)
    box('none',x0-W,x1+W,n0-W,n1+W,top+1,top+2)
    // The threshold in the hall, and the bridge across the yard.
    deck('steel',47.6,52.4,-31.2,-28.95,upY,.35,{bare:'s'});deck('steel',span.x0,span.x1,span.n0,span.n1,upY,.4,{bare:'ns',id:'span'})

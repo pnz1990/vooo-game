@@ -8,6 +8,11 @@ import {House} from '../stage/house'
 import {Fittings} from '../stage/fittings'
 import {Harbour} from '../stage/harbour'
 import {Mailroom} from '../stage/mailroom'
+import {aloft,lines,shellOf,workshop} from '../stage/aloft'
+import {Kit,stuffs,type Stuffs} from '../stage/kit'
+import {GreatGate} from '../stage/gate'
+import {piles} from '../stage/roofs'
+import {meadow} from '../stage/zinc'
 import {fires} from '../stage/lamps'
 import {at,boilers,floorY,train} from '../stage/plan'
 
@@ -15,11 +20,21 @@ import {at,boilers,floorY,train} from '../stage/plan'
 export class Realm{
    readonly inner=new T.Group();readonly outer=new T.Group();readonly deep=new T.Group();readonly shaft=new T.Group();readonly tower=new T.Group()
    readonly paint:Paints;readonly house:House;readonly fittings:Fittings;readonly harbour:Harbour;readonly mailroom:Mailroom
+   // The paints of everything on the roofs.
+   readonly stuffs:Stuffs
+   readonly gate:GreatGate
    constructor(readonly g:Foundry){
       const {u}=g,p=this.paint=paints(u)
       this.house=new House(u,p);this.fittings=new Fittings(u,p);this.harbour=new Harbour(u,p);this.mailroom=new Mailroom(u,p)
       this.inner.add(this.house.inner,this.fittings.inner);this.outer.add(this.house.outer,this.fittings.outer,this.harbour.root)
       this.deep.add(this.fittings.deep);this.shaft.add(this.fittings.shaft);this.tower.add(this.mailroom.inner);this.outer.add(this.mailroom.outer)
+      // What was never made by a machine: the roofs, and what stands on them.
+      {
+         const m=this.stuffs=stuffs(u,p),kit=(seed:number,name:string,draw:(k:Kit)=>void,to:T.Group)=>{const k=new Kit(seed,name);draw(k);to.add(k.build(m))}
+         kit(2001,'the zinc',meadow,this.outer);kit(2101,'over the zinc',aloft,this.outer);kit(2201,'the ropes',lines,this.outer);kit(2301,'the balcony',shellOf,this.outer)
+         kit(2401,'the old wheels',k=>workshop(k,piles,o=>this.tower.add(o),m.iron),this.tower)
+         this.inner.add((this.gate=new GreatGate(m)).root)
+      }
       const vents:Vent[]=[
          ...boilers.slice(0,3).map((b,i)=>({at:at(b.x+(i-1)*.8,b.n+.6,floorY+b.tall+1.6),rise:9+i,size:1.7,drift:new V(1.6,0,.6),puffs:9,pace:.11,power:.40})),
          {at:at(59,-22.6,24),rise:9,size:1.5,drift:new V(-1,0,1.4),pace:.13,power:.34},

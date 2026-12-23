@@ -168,11 +168,12 @@ export class Sorting{
       const on=best<3.9,to=next[on?near+1:near]
       return to?{at:at(to.x,to.n,to.y),hint:'On to the next present'}:end
    }
-   objective():Aim{
+   // `up` for somebody who only wants to get back to the clock.
+   objective(up=false):Aim{
       const {r,trail}=this,w=this.where(),{label}=this,own=(id:string)=>this.has(id)
       const aim=(id:string,hint:string):Aim=>({at:r.book.get(id).at,hint}),to=(x:number,n:number,y:number,hint:string):Aim=>({at:at(x,n,y),hint})
       const stamp=(id:string,hint:string):Aim=>{const o=stamps.find(s=>s.id===id)!;return to(o.x,o.n,o.y,hint)}
-      if(r.journal.completed>=4)return aim('light4','The rooftops open soon')
+      if(r.journal.completed>=4&&!up)return aim('light4','The rooftops open soon')
       if(w==='deep')return trail.deep.objective()
       if(w==='hall')return trail.mill.toBoard()
       if(w==='landing')return trail.mill.board.pull<0?to(50,-25,landingY,'Up with the freight lift'):aim('board','Hang the fourth wheel on the board')

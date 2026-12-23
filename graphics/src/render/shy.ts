@@ -2,11 +2,15 @@
 // they dissolve, or one tassel would hide half the picture.
 export const shy='{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<1.6&&c<.6+fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;}'
 // What stands between the lens and Vooo is wiped away with a dry brush, as
-// long as it follows him and does not look at something else from afar.
+// long as it follows him and does not look at something else from afar. The
+// ground he walks on never hides him: a floor or a roof with him and the lens
+// both over it stays whole.
 export const aside=/*glsl*/`
    vec3 sight=followTarget.xyz-cameraPosition;
    float on=clamp(dot(P-cameraPosition,sight)/max(.01,dot(sight,sight)),0.,1.);
    float gone=followTarget.w*smoothstep(12.5,10.,length(sight))*smoothstep(1.3,.62,distance(P,cameraPosition+sight*on))*smoothstep(.98,.82,on);
+   vec3 face_=cross(dFdx(P),dFdy(P));face_*=sign(dot(face_,cameraPosition-P));
+   if(face_.y>.6*length(face_)&&dot(followTarget.xyz-P,face_)>0.)gone=0.;
    if(gone>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone))discard;
 `
 // A veil of petals or water has no brush to be wiped with. It thins out

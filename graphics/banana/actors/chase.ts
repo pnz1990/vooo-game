@@ -8,6 +8,8 @@ import {onMain,mainLong} from '../game/belts'
 import {at,bays,cellarY,cells,far,feedY,gantryY,northBank,tide,floorY,highDeck,hung,indoors,landingY,lane,lowRun,perch,press,slopeOf,towers,upper} from '../stage/plan'
 import {lookout,titleView} from '../stage/title'
 import {crown,shelf,spine,street,tower,upY} from '../stage/tower'
+import {gapOf} from '../game/cable'
+import {boards,camp,east,flues,roofY,skylight,west} from '../stage/roofs'
 import {wallN} from '../stage/wheels'
 
 // The camera of the other islands at work in the factory. It stands behind
@@ -32,6 +34,8 @@ const roads:Course[]=[
    // the trays, and from the shelf up to the clock.
    up([50,-29.6,upY],[50,-36,upY],[50,-44,upY],[50,-49,upY]),up([50,-49.6,upY],[52,-51,upY],[52.4,-54,upY],[52.4,-59.6,upY]),up([35.4,-74.7,street.y],[42,-74.7,street.y],[52,-74.7,street.y],[62,-74.7,street.y]),
    up([63.4,-74,street.y],[63.6,-70,street.y],[63.2,-65,street.y],[60.4,-62,street.y],[55,-62,street.y]),up([58.4,-73,shelf.y],[62,-72.4,shelf.y],[63.6,-70,shelf.y]),up([63.6,-69,shelf.y],[63.6,-60,tower.floor]),
+   // The ridge, from one end to the other, and down to what stands on the slopes.
+   up([8,0,boards.y],[24,0,boards.y],[44,0,boards.y],[60,0,boards.y],[86,0,boards.y]),up([51.5,-3,camp.y],[51.5,-8,roofY(8)+.6],[51.5,-13,roofY(13)]),up([51.5,3,camp.y],[51.5,8,roofY(8)+.6],[51.5,13,roofY(13)]),
    up([highDeck.x1-1,-6.4,highDeck.y],[78.6,-9,perch.y]),up([78.4,-9.4,perch.y],...hung.map(p=>[p.x,-p.z,p.y] as [number,number,number]))
 ]
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -52,6 +56,7 @@ export class Chase extends FollowCamera<Run>{
   private air=0
   private tube?:{point(s:number,out?:V):V;long:number}
   private along=0
+  private rail=[{x:0,n:0,y:0},{x:0,n:0,y:0}] as const
   constructor(lens:PerspectiveCamera,run:Run){
      const routes=new CameraRoutes(roads,{width:2.6,height:2.2,gap:2.6})
      super(lens,run,{...aerialView,routes})
@@ -106,6 +111,17 @@ export class Chase extends FollowCamera<Run>{
     // side of the chain is free all the way, through the middle of the ring.
     const tray=h.grounded&&trail.tower.has('spineOn')&&Math.abs(p.x-spine.x-spine.off)<1.3&&Math.abs(n-spine.n)<1.3&&p.y>spine.low&&p.y<crown.y+.6
     if(tray&&auto&&!own&&assist>0){turnTo(-.12,-1,1.7,1.5);this.pitch=damp(this.pitch,mix(.10,.20,smooth(crown.y-7,crown.y-1,p.y)),1.6*assist,dt);widen=1.1}
+    // On the roofs. In a basket it looks where the rope goes, and at the arms in
+    // time; in warm air it looks up to where he will get off.
+    const {roofs}=trail,car=h.grounded&&p.y>60?roofs.cable.here():undefined
+    if(car&&auto&&!own){
+       const l=car.line?east:west,s=(roofs.cable.run+roofs.cable.phaseOf(car.line)+car.i)*gapOf(car.line),a=l.at(s,this.rail[0]),b=l.at(s+7.5,this.rail[1])
+       if(assist>0)turnTo(b.x-a.x,-(b.n-a.n),1.5,1.0)
+       this.pitch=damp(this.pitch,.21,1.4*assist,dt);widen=2.1
+    }else if(h.grounded&&p.y>60&&roofs.vane.here()!==undefined)widen=1.6
+    if(auto&&sail&&roofs.breath.riding>.3&&!own&&assist>0){const o=flues[Math.max(0,roofs.breath.which)];this.pitch=damp(this.pitch,mix(.06,.30,smooth(o.top-9,o.top-1,p.y)),1.8*assist,dt);widen=2.2}
+    // Over the open roof one looks down into the hall.
+    if(auto&&!h.grounded&&!own&&assist>0&&roofs.wings>.6&&p.x>skylight.x0-3&&p.x<skylight.x1+3&&Math.abs(n)<8&&p.y>40&&p.y<62){this.pitch=damp(this.pitch,.62,2.4*assist,dt);widen=1.6}
     // Up the lane the barrels have to be seen in time.
     if(auto&&assist>0&&!own&&p.x>69&&p.x<93&&Math.abs(n-63)<4.2&&p.y>27.5&&Math.cos(this.heading-Math.PI/2)>.3){this.pitch=damp(this.pitch,.42,1.8*assist,dt);widen=1.3}
     this.flight=damp(this.flight,line?smooth(0,.10,line.at/line.long)*smooth(1,.9,line.at/line.long):0,3.6,dt)

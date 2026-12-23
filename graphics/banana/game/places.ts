@@ -3,9 +3,10 @@ import type {Good,Item} from '../../berry/game/places'
 import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
 import {crown,eastEnd,eastLoft,ledgeA,northDeck,office,parcels,shelf,south as southDeck,street,tower,upY,westDeck,westLoft,type Label} from '../stage/tower'
 import {bulbs,thorn} from './spots'
+import {balcony,boards,camp,dovecote,flues,hub,palms,roofY,starDeck,tank,wagon,west as lineW,east as lineE,whistleDeck} from '../stage/roofs'
 
 export type {Good,Item}
-export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'|'thorn'|'winch'|'bulb'|'air'
+export type PlaceKind='lantern'|'sign'|'chest'|'stall'|'switch'|'paddle'|'console'|'line'|'spot'|'board'|'wheel'|'valve'|'target'|'thorn'|'winch'|'bulb'|'air'|'punch'|'flap'|'tablet'|'songGate'
 export interface Place{
    id:string;kind:PlaceKind;at:V;area:number;text:string
    angle?:number;mark?:number;needs?:string[]
@@ -20,7 +21,9 @@ export interface Guard{id:string;area:number;from:V;to:V;tin?:boolean;
    // A stamp on legs, with this label, and the room it keeps to.
    stamp?:Label;room?:[x0:number,x1:number,n0:number,n1:number]
    // It sits in this parcel until somebody opens it.
-   when?:string}
+   when?:string
+   // It only stands on the roofs in one of the two shifts.
+   shift?:'day'|'night'}
 export const south=0,west=-Math.PI/2,east=Math.PI/2,north=Math.PI
 export const start=()=>at(16.6,10.6,upper)
 // Where the eye goes when somebody opens the belts.
@@ -200,6 +203,50 @@ export class Directory{
       this.put('letterChest','chest',at(60.4,-47.4,office.y),'',{angle:west,area:3})
       this.row(at(54,-49.8,F),at(58.6,-49.8,F),4,.62,0,3);this.row(at(38,-60,F),at(38,-70,F),5,.62,0,3);this.item('bottomHeart','heart',at(63.8,-75.8,F+.7),3)
       walker('starStamp',2,at(45,-66,F),at(45,-73,F),[36,63,-76,-55.5]);walker('bananaStamp',1,at(56,-59,F),at(61,-68,F),[36,64,-76,-55.5])
+      this.rooftops()
+   }
+   // Out of the clock, and over the roofs.
+   private rooftops(){
+      const post:Partial<Place>={solid:[.17,1.4],area:4},B=balcony,C=camp,W=whistleDeck
+      const clock=(id:string,x:number,n:number,y:number,angle:number)=>this.put(id,'punch',at(x,n,y),'',{angle,solid:[.3,1.7],area:4})
+      const guard=(id:string,from:V,to:V,shift:'day'|'night')=>this.guards.push({id,area:4,from,to,tin:shift==='night',shift})
+      // The balcony under the dial.
+      clock('balconyPunch',53.4,-43.6,B.y,north);this.put('dropSign','sign',at(46.7,-43.4,B.y),'Mind the gap in the railing. It is for painters. Painters have ropes.',{angle:north-.3,mark:2,...post})
+      this.row(at(50,-37,B.y+.4),at(50,-26,B.y-2.6),5,.62,0,4)
+      // The camp in the middle of the ridge.
+      this.put('campLight','lantern',at(47,-3.1,C.y),'A lamp on top of the hall. You can see everything from here!',{stop:1,...post})
+      this.put('campSign','sign',at(47,3.2,C.y),'By day: warm air and wide-awake guards. By night: cable cars, flowers, and everybody snores.',{angle:north,mark:2,...post})
+      this.put('roofStall','stall',at(54.6,3.3,C.y),'',{angle:south,solid:[.95,1.6],area:4});clock('campPunch',56.2,-3.4,C.y,west)
+      this.row(at(42,0,boards.y),at(16,0,boards.y),9,.62,0,4);this.row(at(61,0,boards.y),at(84,0,boards.y),8,.62,0,4)
+      this.item('ridgeHeart','heart',at(5,0,boards.y+.7),4)
+      // By the first rope, and round the glass house.
+      guard('ropeGuard',at(9.6,9.2,roofY(9.2)),at(15.6,9.2,roofY(9.2)),'day');guard('palmTin',at(8,-8,roofY(8)),at(15,-8,roofY(8)),'night');guard('doveGuard',at(56,10.6,roofY(10.6)),at(58.8,10.6,roofY(10.6)),'day');guard('ridgeGuard',at(27,-11,roofY(11)),at(37,-11,roofY(11)),'day');guard('wagonTin',at(66,-13.6,roofY(13.6)),at(79,-13.6,roofY(13.6)),'night');guard('eastGuard3',at(86,12,roofY(12)),at(94,12,roofY(12)),'day')
+      for(let i=0;i<8;i++){const g=(i+.5)*Math.PI/4;this.gem(at(palms.x+Math.sin(g)*4.4,palms.n+Math.cos(g)*4.4,palms.y+.62),4)}
+      this.item('palmHeart','heart',at(palms.x,palms.n-4.2,palms.y+.7),4)
+      // Where the pigeons live.
+      this.put('doveChest','chest',at(dovecote.x+2.25,dovecote.n,dovecote.y),'',{angle:west,area:4});for(let i=0;i<5;i++)this.gem(at(dovecote.x,dovecote.n,roofY(dovecote.n)+2.4+i*1.5),4)
+      // The wagon of the night watchman.
+      this.put('wagonChest','chest',at(74,wagon.n1-.9,wagon.y),'',{angle:south,area:4});this.item('wagonHeart','heart',at(72.6,wagon.n1-1.2,wagon.y+.7),4)
+      // The mast of the banana.
+      this.put('hubLight','lantern',at(hub.x-1.25,hub.n+.75,hub.y),'A lamp on top of a banana. This is a first.',{stop:1,...post,solid:[.15,1.4]});clock('hubPunch',hub.x+1.2,hub.n+.75,hub.y,south+.6)
+      for(let i=0;i<4;i++)this.gem(at(flues[1].x,flues[1].n,flues[1].y+3+i*3),4)
+      // Along the two lines.
+      const q={x:0,n:0,y:0}
+      for(const [l,from,step,k] of [[lineW,10,5.5,14],[lineE,18,5.2,9]] as const)for(let i=0;i<k;i++){l.at(from+i*step,q);this.gem(at(q.x,q.n,q.y+.75+(i%3===1?.9:0)),4)}
+      // On the tank.
+      this.put('tankLight','lantern',at(tank.x+1.4,tank.n+2.1,tank.y),'A lamp on the water tank. The ropes hum in the wind.',{stop:1,...post});clock('tankPunch',tank.x-1.9,tank.n+1.7,tank.y,south+.5)
+      this.put('flap','flap',at(tank.x+1.1,tank.n-2.3,tank.y),'',{angle:north,solid:[.42,1.4],area:4});this.item('tankHeart','heart',at(tank.x+2.6,tank.n-.2,tank.y+.7),4)
+      for(const [i,k] of [[3,5],[4,7],[5,6]] as const)for(let j=0;j<k;j++)this.gem(at(flues[i].x,flues[i].n,flues[i].y+4+j*3.6),4)
+      // The gallery with the whistle.
+      const on=(g:number,r=4.1)=>at(W.x+Math.sin(g)*r,W.n+Math.cos(g)*r,W.y)
+      this.put('whistleLight','lantern',on(1.35),'A lamp by the whistle. The whole island can hear it from here.',{stop:1,...post})
+      this.put('tablet','tablet',on(-.75,4),'An Echo Tablet',{angle:north-.75,solid:[.5,2.1],area:4})
+      this.put('whistle','songGate',on(.05,3.35),'',{angle:north,area:4});this.item('whistleHeart','heart',on(2.6).setY(W.y+.7),4)
+      // Somebody has lost a star on the other chimney.
+      this.item('star3','star',at(starDeck.x-3.7,starDeck.n-.9,starDeck.y+1.15),4);this.item('starHeart','heart',at(starDeck.x+1.2,starDeck.n-3.6,starDeck.y+.7),4)
+      // Down through the roof and the whole hall.
+      for(let i=0;i<14;i++){const g=i*.62;this.gem(at(96+Math.sin(g)*3.4,Math.cos(g)*3.4,53-i*2.75),4)}
+      this.put('light5','lantern',at(107.6,9.8,floorY),'',{needs:['whistle'],...post})
    }
 }
 void lane

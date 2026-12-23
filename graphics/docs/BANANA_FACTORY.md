@@ -22,8 +22,8 @@ The two halves are never drawn together unless one looks through a door (`render
 | 2 | The Great Hall | Give the machine its three wheels back: run with five stamps, make floors change places, share one boiler between two vents, roll a wheel along under the roof. Then hang them on the gear board. | The freight lift goes down | playable |
 | 3 | The Underworks | The Thorn Sword, and all that hangs on a rope | The fourth wheel | playable |
 | 4 | The Sorting Tower | Be a parcel: wear the right label, unpack presents to stand on, ride a ring, a street of stamps and an endless chain of trays | The freight lift goes up, three valves | playable |
-| 5 | The Rooftops | Chimneys, cables, and a clock that has stopped | The whistle | planned |
-| 6 | The Shipping Hall | Bannamageddon | The Gearwork March | planned |
+| 5 | The Rooftops | Cut the big clock loose, and from then on have day and night in his hand: warm air and guards by day, baskets, moonflowers and snoring by night. | The whistle, and the Gearwork March | playable |
+| 6 | The Shipping Hall | Bannamageddon, who does not accept that the shift is over | Five cables | next |
 
 `available` and `released` in `game/journal.ts` say how many lanterns can be lit. A save from a later version is cut
 back to that, and `Run.limit` keeps everything behind it asleep.
@@ -84,6 +84,31 @@ where he may go**. A banana goes west, a star east, a leaf south.
   from inside), `render/tower.ts` and `actors/stamper.ts` (all that moves), `stage/labels.ts` (the three signs, also as
   shapes, so that nobody has to tell colours apart), `ui/shaft.ts` (its map, cut open like a doll's house).
 
+### The Rooftops
+
+The clock of the tower stopped eighty years ago, in the middle of a shift, and so nobody has ever gone home. Vooo cuts
+the ropes that somebody tied round its pendulum. From then on one rule holds up here: **one blow on a time clock, and
+the next shift begins** (`game/shift.ts`). Nearly everything is only good for one of the two.
+
+- **By day** warm air comes out of the flues and carries the parasol (`game/breath.ts`), and the Patrol is awake.
+- **By night** the cable lines run (`game/cable.ts`), the moonflowers in the house of glass open, and the guards sleep
+  sitting up, with nightcaps. The banana on its mast turns with the wind (`game/vane.ts`): along the roof by day, out
+  over the harbour by night, and so its back is a bridge that somebody has to turn first.
+- **Three ropes hold the banana.** They can be cut in any order: one on the zinc, one with the pigeons (only warm air
+  gets there), one under the dome of the house of glass (only the flowers get there).
+- **Two lines run against each other** over the sea. Signals hold their arms down. A stroke or a pebble on the disc
+  lifts them. In the middle one leaps from one line to the other, and from there onto the water tank, whose wheel
+  opens the big flues.
+- **The whistle** on the chimney has five voices and wants the Gearwork March. It blows the end of the shift, the glass
+  in the ridge opens, and Vooo glides down through the whole hall to the big gate (`stage/gate.ts`).
+- **Off the road**: the Post Pigeon in the dovecote (she looks for a heart when one is missing), and in the wagon of
+  the night watch, which is only open by night, the Alarm Clock (it rings after a knock, and nobody dares to come near for a while).
+- **How it looks**: nothing up here was made by a machine. `stage/kit.ts` has one set of paints and the tools (planks,
+  logs, turned shapes, leaves, ropes with posts), `stage/zinc.ts` the roof itself, `stage/aloft.ts` what stands on it,
+  `render/roofs.ts` all that moves, `render/aloft.ts` the things one can use, `ui/roofs.ts` the map.
+- **Shared from here on**: `src/art/cloth.ts` (awnings, washing, pennants), `src/art/flock.ts` (birds far away, and
+  pigeons that fly up), and the open sea of `src/render/lake.ts` (`OPEN`), the same water as on Berry Island.
+
 ### The thorn on the other islands
 
 Vooo has the Thorn Sword with him wherever he goes. On Berry Island (by the lake behind the inn), on the volcano (beside
@@ -113,5 +138,6 @@ the chest. Each rose lets the thorn reach further. With all three, a stroke at f
   orders of a player. In the Underworks the camera of the game looks on (`checks/film.ts`) and must not lose him.
 - `checks/banana-gates.spec.ts` and `banana-underworks.spec.ts`: somebody very stubborn, with every tool, does not get past a machine that sleeps.
 - `checks/banana-tower.spec.ts` plays the Sorting Tower, and `banana-tower-gates.spec.ts` looks for ways round its valves and labels.
+- `checks/banana-roofs.spec.ts` plays the rooftops by day and by night, and `banana-roofs-gates.spec.ts` looks for ways round the ropes, the shifts and the whistle.
 - `checks/banana-lens.spec.ts`: the lens keeps Vooo in sight on the whole road, the harbour gives him back, and a save
   remembers every switch.

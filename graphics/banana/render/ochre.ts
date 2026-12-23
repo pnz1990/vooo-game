@@ -58,11 +58,16 @@ export function towerVolume(lamps:readonly Lamp[]){
    const within_=(x:number,y:number,z:number)=>inTower(x,-z,y,.4)
    return bakeLamps({...shaftVolume,cell},lamps,{falloff:2.6,range:8,room:(x,y,z)=>within_(x,y,z)?y>ceil+.5?2:1:0,windows:eyes,occupied:solidAt(shaftVolume,b=>b.look==='none'&&!(b.id==='letters')||b.id==='bars')})
 }
+// And one for everything over the hall, by night: pools of light on the zinc.
+export const roofGrid={x:-10,y:46,z:-88,w:44,h:17,d:50,cell:3}
+export const roofVolume=(lamps:readonly Lamp[])=>bakeLamps(roofGrid,lamps,{falloff:2.6,range:8})
 export interface House{map:T.Data3DTexture;min:V;span:V;wall:number;panes:T.Vector4[]}
-export function houses(lamps:readonly Lamp[]):{hall:House;tower:House}{
+export function houses(all:readonly Lamp[]):{hall:House;tower:House;roof:House}{
+   const lamps=all.filter(o=>!o.roof)
    const of=(v:typeof volume,map:T.Data3DTexture,wall:number,panes:T.Vector4[]):House=>({map,min:new V(v.x,v.y,v.z),span:new V(v.w*cell,v.h*cell,v.d*cell),wall,panes}),o=arches.high,h=2.9
    const none=new T.Vector4(-1e3,-999,-1e3,-999)
-   return {hall:of(volume,hallVolume(lamps),-30,panesOf()),tower:of(shaftVolume,towerVolume(lamps),-tower.n1,[...[-12,-4,4,12].map(u=>new T.Vector4(tower.x+u-h,tower.x+u+h,o.y0,o.y1+1.7)),none,none,none,none,none,new T.Vector4(tower.x-dial.r*.84,tower.x+dial.r*.84,dial.y-dial.r*.84,dial.y+dial.r*.84)])}
+   return {roof:{map:roofVolume(all.filter(o=>o.roof||o.y>44&&!o.tower)),min:new V(roofGrid.x,roofGrid.y,roofGrid.z),span:new V(roofGrid.w,roofGrid.h,roofGrid.d).multiplyScalar(roofGrid.cell),wall:-30,panes:panesOf()},
+      hall:of(volume,hallVolume(lamps),-30,panesOf()),tower:of(shaftVolume,towerVolume(lamps),-tower.n1,[...[-12,-4,4,12].map(u=>new T.Vector4(tower.x+u-h,tower.x+u+h,o.y0,o.y1+1.7)),none,none,none,none,none,new T.Vector4(tower.x-dial.r*.84,tower.x+dial.r*.84,dial.y-dial.r*.84,dial.y+dial.r*.84)])}
 }
 export function ochre(hall:House):Fields{
    return {hallVolume:{value:hall.map},hallMin:{value:hall.min},hallSpan:{value:hall.span},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))}}

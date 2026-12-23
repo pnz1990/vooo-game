@@ -41,8 +41,11 @@ export class Belts{
       const {r}=this,h=r.hero
       out.set(0,0,0)
       if(!h.grounded)return false
-      const {slope,mover,ring}=r.floor.under(h.p.x,h.p.z,h.p.y)
-      if(ring)out.set(ring.spin*(-h.p.z-ring.n),0,ring.spin*(h.p.x-ring.x))
+      const {slope,mover,ring,beam}=r.floor.under(h.p.x,h.p.z,h.p.y)
+      if(ring){
+         if(ring.firm||ring.slick)return false
+         out.set(ring.spin*(-h.p.z-ring.n)+(ring.vx??0),0,ring.spin*(h.p.x-ring.x)-(ring.vn??0))
+      }else if(beam)out.set(-beam.spin*(-h.p.z-beam.n),0,-beam.spin*(h.p.x-beam.x))
       else if(mover)out.set(mover.vx??0,0,-(mover.vn??0))
       else if(slope?.way.belt){const v=this.speed[slope.way.belt];out.set(slope.dx*v,0,-slope.dn*v)}
       else return false
@@ -87,8 +90,9 @@ export class Belts{
       }
       if(wind.lengthSq()<1e-4){wind.set(0,0,0);return}
       // In the gutter nobody runs. One sits down and looks where it goes.
-      const {ring}=h.grounded?r.floor.under(h.p.x,h.p.z,h.p.y):{ring:undefined}
+      const {ring,beam}=h.grounded?r.floor.under(h.p.x,h.p.z,h.p.y):{ring:undefined,beam:undefined}
       if(ring)h.yaw-=ring.spin*dt
+      if(beam)h.yaw+=beam.spin*dt
       if(h.grounded&&wind.length()>8.6)h.yaw+=wrap(Math.atan2(wind.x,wind.z)-h.yaw)*(1-Math.exp(-dt*9))
       const x=h.p.x,z=h.p.z
       r.floor.move(h.p,wind.x*dt,wind.z*dt)

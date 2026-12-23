@@ -101,6 +101,8 @@ function belt(list:readonly Way[],s:Side,u:Fields,g:T.Group,rolls:{x:V;axis:V}[]
    g.add(m)
    return moving
 }
+// Over the eaves everything is made by hand, and drawn in zinc.ts and aloft.ts.
+const aloft=(x:number,n:number,y:number)=>y>45&&!(x>pit.x0-1&&x<pit.x1+1&&n<pit.n1+1&&y<46.4)
 export class Fittings{
    readonly inner=new T.Group();readonly outer=new T.Group();readonly deep=new T.Group();readonly shaft=new T.Group()
    readonly belts=new Map<string,{run:T.IUniform<number>;way:T.IUniform<number>}>()
@@ -115,15 +117,15 @@ export class Fittings{
       // Under the floor of the hall, and in the shaft that leads down there.
       const low=(x:number,n:number,y:number)=>y>=floorY-.95||x>nook.x0-.6&&x<nook.x1+.6&&n>nook.n0-.6&&n<nook.n1+.6&&y>8?undefined:deepIn(x,n,y)?deep:x>pit.x0-1.1&&x<pit.x1+1.1&&n<pit.n1+1.1?shaft:undefined
       for(const b of bodies){
-         if(b.look==='none'||b.id==='pier'||b.id!=='span'&&inTower((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1,-.2))continue
+         if(b.look==='none'||b.id==='pier'||aloft((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1)||b.id!=='span'&&inTower((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1,-.2))continue
          deck(b.id==='span'?quay:low((b.x0+b.x1)/2,(b.n0+b.n1)/2,Math.min(b.y1,floorY-1))??(indoor(b)?hall:quay),b)
       }
       for(const b of bodies)if(b.id==='pier')quay.brick.box(b.x0,b.x1,b.n0,b.n1,b.y0,b.y1,brick)
-      for(const w of ways)if(w.look!=='none'&&!w.belt&&!inTower(w.from.x,-w.from.z,w.from.y))sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
-      for(const l of rails)if(!inTower(l[0].x,-l[0].z,l[0].y,-.05))(low(l[0].x,-l[0].z,l[0].y)??(Math.abs(l[0].z)<31.1?hall:quay)).iron.rail(l)
+      for(const w of ways)if(w.look!=='none'&&!w.belt&&!aloft(w.from.x,-w.from.z,Math.max(w.from.y,w.to.y))&&!inTower(w.from.x,-w.from.z,w.from.y))sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
+      for(const l of rails)if(!aloft(l[0].x,-l[0].z,l[0].y)&&!inTower(l[0].x,-l[0].z,l[0].y,-.05))(low(l[0].x,-l[0].z,l[0].y)??(Math.abs(l[0].z)<31.1?hall:quay)).iron.rail(l)
       for(const p of posts){
          // The mast belongs to the ship.
-         if(!p.thin||p.x===mast.x||inTower(p.x,p.n,p.y1))continue
+         if(!p.thin||p.x===mast.x||p.y1>49&&p.n>-31.4||inTower(p.x,p.n,p.y1))continue
          const s=low(p.x,p.n,p.y1)??(p.n<31.2?hall:quay)
          if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
       }

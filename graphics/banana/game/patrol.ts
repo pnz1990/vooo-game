@@ -6,11 +6,12 @@ import type {Run} from './run'
 // comes near gets a peel thrown at him. A peel that misses lies on the floor
 // and does what peels do. The shield sends it back to where it came from.
 export interface Foe{
-   readonly def:{id:string;area:number}
+   readonly def:{id:string;area:number;shift?:'day'|'night'}
    readonly p:V
    yaw:number;hit:number;lift:number
    readonly heart:number
    readonly away:boolean;readonly peace:boolean;readonly hard?:boolean
+   asleep?:boolean
    step(r:Run,dt:number):void
    calm(wait?:number):void;bop(r:Run):void;pop(r:Run):void;toss(from:V):void;touch(r:Run):void
    // What a blade does to it.
@@ -23,7 +24,10 @@ export class Banana implements Foe{
    readonly heart=.86
    // Whoever sits in a parcel does nothing until somebody opens it.
    out=true
-   get peace(){return !this.out}
+   // It has the other shift, and sleeps through this one.
+   asleep=false
+   dozed=0
+   get peace(){return !this.out||this.asleep}
    yaw=0
    // How far it has walked, for its feet.
    walked=0
@@ -63,12 +67,14 @@ export class Banana implements Foe{
       const s=Math.min(d,speed*dt),nx=this.p.x+dx/d*s,nz=this.p.z+dz/d*s
       // It never walks off anything.
       if(Math.abs(r.floor.land(nx+dx/d*.4,nz+dz/d*.4,this.p.y+.3)-this.p.y)>.3)return true
-      this.p.x=nx;this.p.z=nz;this.walked+=s
+      this.p.x=nx;this.p.z=nz;this.p.y=r.floor.land(nx,nz,this.p.y+.3);this.walked+=s
       return d<=s
    }
    private face(x:number,z:number,k:number,dt:number){this.yaw+=clamp(wrap(Math.atan2(x,z)-this.yaw),-dt*k,dt*k)}
    step(r:Run,dt:number){
       if(!this.out)return
+      this.dozed=clamp(this.dozed+(this.asleep?dt/.9:-dt/.5))
+      if(this.dozed>.02&&this.hit<0){this.mood='walk';this.clock=0;this.lift=0;this.armed=1;return}
       if(this.hit>=0){
          this.hit+=dt
          // They get up again when nobody is looking.

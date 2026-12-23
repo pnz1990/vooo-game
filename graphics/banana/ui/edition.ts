@@ -8,10 +8,12 @@ import {drawChart,mapX,mapY} from './chart'
 import {below,cellarPin,drawCellar} from './cellar'
 import type {Run} from '../game/run'
 import {drawShaft,shaftPin,within} from './shaft'
+import {aloft,drawRoofs,roofPin} from './roofs'
 import {inTower} from '../stage/tower'
 
 // The label he wears is something only this island knows about.
 const towerOf=(run:Tale)=>(run as unknown as Run).trail.tower
+const roofsOf=(run:Tale)=>(run as unknown as Run).trail.roofs
 const spots={
    gallery:{name:'The Gallery',blurb:'From up here one can see the whole machine. The loading door at its end leads out to the harbour.'},
    yard:{name:'The Crane Yard',blurb:'Four containers and a magnet. The big switch is on the roof of the crane house.'},
@@ -40,13 +42,29 @@ const spots={
    trays:{name:'The Trays',blurb:'From the letters up to the clock, over the top, and down again.'},
    letters:{name:'The Letters Nobody Got',blurb:'Soft to land on. The tube with the arrow goes back up.'},
    office:{name:'The Dead Letter Office',blurb:'Only for letters without a label. Water washes ink away.'},
-   clock:{name:'The Clock Chamber',blurb:'It stopped on the day the factory did.'}
+   clock:{name:'The Clock Chamber',blurb:'It stopped on the day the factory did.'},
+   ticking:{name:'The Clock Chamber',blurb:'Tick, tock. Every wheel turns again, and the hands show what shift it is.'},
+   terrace:{name:'The Clock Balcony',blurb:'Whoever winds the clock has the best view of the island. One blow on the time clock, and the next shift begins.'},
+   camp:{name:'The Roofers’ Camp',blurb:'They only wanted to mend one tile. That was long ago, and it is very pleasant here.'},
+   zinc:{name:'The Roof of the Hall',blurb:'By day warm air comes out of the flues. By night the baskets run, and everybody snores.'},
+   palms:{name:'The House of Glass',blurb:'Moonflowers grow here. They open by night, and they carry whoever climbs on them.'},
+   doves:{name:'The Pigeons',blurb:'There is no stair. Who needs a stair?'},
+   mast:{name:'The Big Banana',blurb:'It turns with the wind: along the roof by day, out to sea by night.'},
+   west:{name:'The Western Line',blurb:'Baskets on a rope, high over the harbour. A round disc lifts the arm out of the way.'},
+   other:{name:'The Eastern Line',blurb:'It runs the other way round, past the water tank.'},
+   tank:{name:'The Water Tank',blurb:'The wheel up here opens the big flues.'},
+   star:{name:'The Nest on the Chimney',blurb:'Somebody collects everything that glitters.'},
+   whistle:{name:'The Great Whistle',blurb:'It has five voices, and the whole island can hear it: you may go home now.'}
 }
 function location(run:Tale){
    const {x,y,z}=run.hero.p,n=-z
    if(inTower(x,n,y,.4)){
       const w=towerOf(run).where()
-      return spots[w==='chamber'||w==='shelf'?'clock':w==='trays'||w==='crown'||w==='high'?'trays':w==='street'||w==='arrival'||w==='end'?'street':w==='letters'||w==='gangway'&&y<40?'letters':w==='office'?'office':w==='gifts'||w==='west'?'gifts':w==='ledge'?'ledge':w==='reception'||w==='gangway'?'reception':'ring']
+      return spots[w==='chamber'||w==='shelf'?run.journal.flags.has('pendulum')?'ticking':'clock':w==='trays'||w==='crown'||w==='high'?'trays':w==='street'||w==='arrival'||w==='end'?'street':w==='letters'||w==='gangway'&&y<40?'letters':w==='office'?'office':w==='gifts'||w==='west'?'gifts':w==='ledge'?'ledge':w==='reception'||w==='gangway'?'reception':'ring']
+   }
+   if(aloft(run.hero.p)){
+      const w=roofsOf(run).at
+      return spots[w==='balcony'?'terrace':w==='camp'?'camp':w==='palms'?'palms':w==='dove'?'doves':w==='mast'?'mast':w==='west'?'west':w==='east'?'other':w==='tank'?'tank':w==='star'?'star':w==='whistle'?'whistle':'zinc']
    }
    if(n<-31.4&&y>38&&n>-46.2)return spots.bridge
    if(indoors(x,n,y)){
@@ -77,15 +95,15 @@ export const banana:Edition={
       quote:'“I was built to send good things to everybody.”',
       words:'The whistle blows every morning again.',saved:'Your journey is saved in the Shipping Hall.',
       unsaved:'The Shipping Hall will keep your place for this visit.'},
-   lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks',bankLight:'The syrup lake',gantryLight:'Under the vault',light3:'The far shore'},
+   lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks',bankLight:'The syrup lake',gantryLight:'Under the vault',light3:'The far shore',mailLight:'The reception',westLight:'The hanging presents',ringLight:'The sorting ring',streetLight:'The stamping street',crownLight:'The end of the trays',light4:'The clock chamber',campLight:'The roofers’ camp',hubLight:'The big banana',tankLight:'The water tank',whistleLight:'The great whistle',light5:'The big gate'},
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
-   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():'')+(within(run.hero.p)?'tower'+towerOf(run).label+[...run.journal.flags].filter(id=>/^(gift\d|air[ABC]|spineOn)$/.test(id)).join():''),
-   chart:(canvas,run)=>within(run.hero.p)?drawShaft(canvas,run.journal.flags,towerOf(run).label):(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
-   pin:(run,at)=>within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
+   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():'')+(within(run.hero.p)?'tower'+towerOf(run).label+[...run.journal.flags].filter(id=>/^(gift\d|air[ABC]|spineOn)$/.test(id)).join():'')+(aloft(run.hero.p)?'roofs'+Math.round(roofsOf(run).vane.angle*9)+[...run.journal.flags].filter(id=>/^(stay[ABC]|draft|whistle|nightShift)$/.test(id)).join():''),
+   chart:(canvas,run)=>aloft(run.hero.p)?drawRoofs(canvas,run.journal.flags,roofsOf(run).vane.angle):within(run.hero.p)?drawShaft(canvas,run.journal.flags,towerOf(run).label):(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
+   pin:(run,at)=>aloft(run.hero.p)?roofPin(at):within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
    hour:hourAt,mapX,mapY
 }
-export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Shipping Hall · Song gate',
-   opened:'The gate is open! Put away the melodica to go in.',first:'You did it! The wheels are turning.',
+export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Great Whistle · Song gate',
+   opened:'All ten notes! Put away the melodica, and listen.',first:'You did it! The wheels are turning.',
    second:'Left, right. And on!',third:'Now a little lower…',last:'And the last one, long and warm.'}
 const tale=STORY[4]
 export const story:{intro:Line[];before?:Line[];after?:Line[]}={intro:tale.intro,before:tale.before,after:tale.after}

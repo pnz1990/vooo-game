@@ -611,7 +611,7 @@ export class Mailroom{
          for(let i=0;i<16;i++){const g=i/16*TAU,l=i%2?3.5:4.5,k=e.count;for(const [r,a] of [[1.6,-.13],[l,0],[1.6,.13]] as const)e.point(c(r,g+a),ink(i%2?0xb5653a:0xd9a63c),0,0,1);e.triangle(k,k+1,k+2)}
          for(let i=0;i<12;i++){const g=i/12*TAU;mark(e,(1+i%3) as 1|2|3,(a,b,z)=>{const d=new V(Math.sin(g),0,-Math.cos(g)),x=new V(-d.z,0,d.x);return c(5.37,g,.012+z*.06).addScaledVector(d,b).addScaledVector(x,a)},.36,0xf0dfae,0xd8c08a)}
       }
-      // Its works: wheels that have not turned for a long time.
+      // What carries its works.
       this.clockwork()
       for(const [x,m] of [[41,-52],[59,-72.4]] as const)this.pillar(at(x,m,0),.3,floor,floor+7)
       this.bell()
@@ -645,13 +645,8 @@ export class Mailroom{
       // Seen from behind the hours run the other way round.
       for(let i=0;i<12;i++){const g=i/12*TAU,l=i%3?.42:.6;s.iron.solid(f(Math.sin(g)*R*.82,Math.cos(g)*R*.82,W-.48),new V(Math.cos(g),-Math.sin(g),0),new V(Math.sin(g),Math.cos(g),0),new V(0,0,1),i%3?.12:.2,l,.05,dark)
          s.iron.beam(f(0,0,W-.5),f(Math.sin(g+.26)*R,Math.cos(g+.26)*R,W-.5),.07,.07,dark)}
-      for(const [g,l,w] of [[2*Math.PI/3,R*.74,.15],[Math.PI*(7+1/3)/6,R*.5,.22]] as const)s.iron.beam(f(-Math.sin(g)*l*.18,-Math.cos(g)*l*.18,W-.42),f(Math.sin(g)*l,Math.cos(g)*l,W-.42),w,.06,0x241a18,undefined,new V(0,0,1))
    }
    private clockwork(){
-      const {iron:m}=this.paint,place=(g:Smith,p:V,turn:'x'|'z',speed:number,name:string)=>{const o=new T.Group(),k=g.mesh(m,name);o.add(k);o.position.copy(p);if(turn==='x')o.rotation.y=Math.PI/2;this.inner.add(o);void speed}
-      place(gear(34,.5,brass,{spokes:8,rim:.13},.66),at(mx,n1-3.2,dial.y),'z',0,'Clock wheel')
-      place(gear(20,.5,0x9a4f35,{spokes:6,rim:.15},.66),at(mx+5.95,n1-3.2,dial.y-1.2),'z',0,'Clock wheel');place(gear(14,.5,0x7d8f86,{spokes:5},.66),at(mx-5.1,n1-3.2,dial.y-1.8),'z',0,'Clock wheel')
-      place(gear(26,.6,0x9a7a3a,{spokes:7,rim:.14},.8),at(40.5,-60,86.6),'x',0,'Clock wheel');place(gear(16,.6,0x9a4f35,{spokes:5},.8),at(40.5,-54.4,86),'x',0,'Clock wheel')
       const {iron}=this.s,g=this.grain
       iron.drum(at(mx,n1-.2,dial.y),at(mx,n1-6.4,dial.y),.2,steel,{sides:12});for(const n of [n1-2.2,n1-5.6]){g.beam(at(mx-1.6,n,floor),at(mx-.2,n,dial.y-.4),.22,.24,walnut);g.beam(at(mx+1.6,n,floor),at(mx+.2,n,dial.y-.4),.22,.24,walnut);g.beam(at(mx-1.2,n,floor+2),at(mx+1.2,n,floor+2),.16,.18,walnut)}
       iron.drum(at(40.5,-62.4,86.6),at(36.4,-60,86.6),.01,steel,{sides:4});iron.drum(at(37.8,-60,86.6),at(41.6,-60,86.6),.18,steel,{sides:10});iron.drum(at(37.8,-54.4,86),at(41.6,-54.4,86),.16,steel,{sides:10})
@@ -700,14 +695,6 @@ export class Mailroom{
          const hood=(mid:number,h:number,y1:number,q:number)=>{const line:V[]=[];for(let i=0;i<=12;i++){const g=i/12*Math.PI;line.push(f(mid-Math.cos(g)*(h+.72),y1+Math.sin(g)*(rise+.72),-q))}sweep(l,line.map(o=>hoop(o,.17,.15)),ink(0xc4b08c),{sides:7,divisions:14});for(const k of [-1,1])block(l,w,mid+k*(h+.72)-.24,mid+k*(h+.72)+.24,y1-.5,y1+.06,W-.02,W+q+.18,stone)}
          for(const mid of bays){if(w.name!=='s')hood(mid,half,arches.middle.y1,.14);hood(mid,half,arches.high.y1,.14);if(w.name!=='n')hood(mid,1.7,89,.12)}
       }
-      // A balcony under the clock, for whoever winds it.
-      {
-         const Y=80.6,a=mx-6.4,e=mx+6.4,n=n1+W
-         l.box(a,e,n-.1,n+1.7,Y-.34,Y,stone);for(const x of [a+.7,mx-2.2,mx+2.2,e-.7]){const line:V[]=[];for(let i=0;i<=6;i++){const g=i/6*Math.PI/2;line.push(at(x,n+1.4*(1-Math.cos(g)),Y-2.4+2.1*Math.sin(g)))}sweep(l,line.map(o=>hoop(o,.24,.2)),ink(0xa8967a),{sides:8,divisions:8})}
-         const top_=[at(a+.1,n,Y+1.05),at(a+.1,n+1.6,Y+1.05),at(e-.1,n+1.6,Y+1.05),at(e-.1,n,Y+1.05)];s.tube(top_,.07,0x4f8a7c,{turn:.3,sides:8})
-         for(let i=0;i<=26;i++){const x=mix(a+.1,e-.1,i/26);s.lathe(x,n+1.6,[[.03,Y],[.03,Y+.2],[.075,Y+.42],[.03,Y+.66],[.03,Y+1.04]],0x4f8a7c,7)}
-         for(const x of [a+.1,e-.1])for(let i=0;i<3;i++)s.lathe(x,n+.4+i*.5,[[.03,Y],[.03,Y+.2],[.075,Y+.42],[.03,Y+.66],[.03,Y+1.04]],0x4f8a7c,7)
-      }
       // Two long flags with the sign of the house.
       for(const k of [-1,1]){
          const x=mx+k*11.4,d=this.out.enamel,q=d.count,c=ink(0xb5452f),g=ink(0xe0b050),z=(v:number,u:number)=>n1+W+.62+.16*Math.sin(v*5.2+u*1.4+k)+.10*Math.sin(v*11+u*3)
@@ -752,14 +739,13 @@ export class Mailroom{
    }
    private dialFace(){
       const d=this.out.enamel,s=this.out.iron,{y,r:R}=dial,f=(u:number,v:number,z:number)=>at(mx+u,n1+W+z,y+v),k=d.count,n=60
-      // Milk glass, a ring of brass, twelve marks and two hands that stand
-      // still at twenty past seven.
+      // Milk glass, a ring of brass and twelve marks. The two hands are drawn where
+      // they can run.
       d.point(f(0,0,-.2),ink(0xf6e9c6),0,0,1);for(let i=0;i<=n;i++){const g=i/n*TAU;d.point(f(Math.sin(g)*R,Math.cos(g)*R,-.2),ink(0xecd9ab),0,0,1)}
       for(let i=0;i<n;i++)d.triangle(k,k+i+2,k+i+1)
       const ringAt=(r:number,w:number,c:number,z:number)=>{const line:V[]=[];for(let i=0;i<=48;i++){const g=i/48*TAU;line.push(f(Math.sin(g)*r,Math.cos(g)*r,z))}s.tube(line,w,c,{turn:.02,sides:9,steps:1})}
       ringAt(R+.32,.4,brass,.05);ringAt(R-.1,.12,dark,-.08);ringAt(R*.62,.07,brass,-.12)
       for(let i=0;i<12;i++){const g=i/12*TAU,q=i%3===0;d.solid(f(Math.sin(g)*R*.82,Math.cos(g)*R*.82,-.1),new V(Math.cos(g),-Math.sin(g),0),new V(Math.sin(g),Math.cos(g),0),new V(0,0,-1),q?.24:.13,q?.62:.46,.06,0x5a3420)}
-      for(const [g,l,w] of [[2*Math.PI/3,R*.74,.17],[Math.PI*(7+1/3)/6,R*.5,.25]] as const){const tip=[Math.sin(g)*l,Math.cos(g)*l] as const,a=f(-tip[0]*.18,-tip[1]*.18,.06),b=f(tip[0],tip[1],.06);s.beam(a,b,w,.08,dark,undefined,new V(0,0,-1));mark(d,3,flatOn(f(tip[0]*.93,tip[1]*.93,.1),new V(Math.cos(g),-Math.sin(g),0),new V(Math.sin(g),Math.cos(g),0),new V(0,0,-1)),w*2.6,0x3b2a22,0x3b2a22)}
       s.drum(f(0,0,-.1),f(0,0,.24),.46,brass,{sides:20})
    }
    // Wherever there is a window something has found its way in. Seeds come

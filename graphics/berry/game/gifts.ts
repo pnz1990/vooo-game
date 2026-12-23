@@ -155,6 +155,24 @@ export class Gifts<R extends Ground=Ground>{
       r.cue('heart',h.p)
       if(r.sayFor<1)r.speak(this.lunch?'A bite from the Lunchbox. Better!':'The last bite. A lantern fills the box again.',2.6)
    }
+   // The Post Pigeon looks for a heart whenever one is missing.
+   errand=0
+   private pigeon(dt:number){
+      const {r}=this,{journal:j}=r
+      if(!this.has('pigeon')||j.hearts<1||j.hearts>=j.maxHearts){this.errand=0;return}
+      if(this.customs.held())return
+      if((this.errand+=dt)<55)return
+      this.errand=0;j.hearts++;r.dirty=true
+      r.cue('heart',r.hero.p)
+      if(r.sayFor<1)r.speak('Coo! The Post Pigeon has found us a heart.',2.8)
+   }
+   // The Alarm Clock rings when he has been hit, and everybody jumps back.
+   private rang=false
+   private alarm(){
+      const {r}=this,h=r.hero,now=h.launch==='hurt'&&h.immune>1&&h.liftAge<.3
+      if(now&&!this.rang&&this.has('alarm')){h.immune=Math.max(h.immune,3.8);r.cue('bellRing',h.p)}
+      this.rang=now
+   }
    reset(){
       for(const {item,home} of this.called.values())item.at.copy(home)
       this.called.clear();this.struck=false;this.peal=0;this.burst.age=9
@@ -221,7 +239,7 @@ export class Gifts<R extends Ground=Ground>{
       this.burst.age+=dt
       this.card()
       if(this.customs.scene?.())return
-      this.attract(dt);this.storm();this.scent(dt);this.bite();this.redeem();this.unseal()
+      this.attract(dt);this.storm();this.scent(dt);this.pigeon(dt);this.alarm();this.bite();this.redeem();this.unseal()
    }
    // -------------------------------------------------- lanterns and marks
    get lit():Spot[]{return this.r.book.places.filter(o=>o.kind==='lantern'&&this.customs.lit(o as never))}

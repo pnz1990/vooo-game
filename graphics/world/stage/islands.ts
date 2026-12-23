@@ -219,7 +219,7 @@ function factory(u:Fields,song:Song){
    for(const x of [hall.x0,hall.x1]){const f=b.count;for(const p of [turned(o,x,46,-30),turned(o,x,46,30),turned(o,x,56,0)])b.point(p,hex(0xa85a3c),p.z,p.y,1,0,0);b.triangle(f,f+1,f+2)}
    put(s,3,109,-3,3,55,57.6,0xf0e2bd)
    for(const t of bodies)if(t.y1<40&&t.y1>12&&t.n1>31&&(t.x1-t.x0)*(t.n1-t.n0)>40)put(t.look==='brick'?b:s,t.x0,t.x1,t.n0,t.n1,Math.max(0,t.y0),t.y1,t.look==='brick'?0xa85a3c:t.look==='steel'?0x6b6158:t.look==='plank'?0xb08450:0xdcc7a0)
-   for(const w of ways)if(w.from.z< -31&&w.id!=='roofN')s.beam(turned(o,w.from.x,w.from.y,-w.from.z),turned(o,w.to.x,w.to.y,-w.to.z),w.half*2*o.s,.05,w.look==='plank'?0xb08450:0x6b5a4a)
+   for(const w of ways)if(w.from.z< -31&&w.look!=='none'&&w.from.y<50)s.beam(turned(o,w.from.x,w.from.y,-w.from.z),turned(o,w.to.x,w.to.y,-w.to.z),w.half*2*o.s,.05,w.look==='plank'?0xb08450:0x6b5a4a)
    for(const x of runway.x){s.beam(turned(o,x,runway.y,runway.n[0]),turned(o,x,runway.y,runway.n[3]),.07,.08,0xd9a03c);for(const n of runway.n)s.beam(turned(o,x,21,n),turned(o,x,runway.y,n),.05,.05,0x6b5a4a)}
    s.beam(turned(o,runway.x[0],runway.y+.8,60),turned(o,runway.x[1],runway.y+.8,60),.1,.1,0xd9a03c)
    for(const [i,j,tone] of [[0,1,0x3f8f8c],[3,1,0xd9a03c],[5,3,0xc0482f],[2,4,0x6f9a4c]] as const){const e=cellAt(i,j);put(s,e.x-1.6,e.x+1.6,e.n-1.6,e.n+1.6,21,24,tone)}

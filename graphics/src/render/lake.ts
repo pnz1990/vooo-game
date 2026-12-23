@@ -65,6 +65,11 @@ const ripples=/*glsl*/`
 `
 
 const reservoir=globals+penumbra+ripples+/*glsl*/`
+ #ifdef OPEN
+ #define REACH 9000.
+ #else
+ #define REACH 390.
+ #endif
  varying vec2 tex;
  uniform mat4 eyeAxes,invProjection,reflectLens;
  uniform vec4 mirrorBounds;
@@ -187,6 +192,10 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float rim=1.-smoothstep(.005,.21,thickness+.15*(foamDetail.r-.45));
     float foam=smoothstep(.28,.70,foamDetail.g)*rim*.623+disturbance.z;
     colour=mix(colour,vec3(.693,.94,.987)*mix(.085,1.,day)*(.49+.51*shadowing),sat(foam*crest));
+    #ifdef OPEN
+    // Miles of it: the far water goes up into the same haze as the coast.
+    return mix(air(colour,p),horizonTint(direction),.82*(1.-exp(-max(0.,along-140.)*.0011)));
+    #endif
     return air(colour,p);
  }
  // Thin warm light along the exposed silhouette, filtered in the
@@ -217,6 +226,9 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     vec3 ray=(invProjection*vec4(tex*2.-1.,1.,1.)).xyz;
     vec3 direction=normalize(mat3(eyeAxes)*ray);
     float toObject=viewDepth(texture(sceneZ,tex).r)*length(ray);
+    #ifdef OPEN
+    if(texture(sceneZ,tex).r>.999999)toObject=1e6;
+    #endif
     vec4 matte=texture(sceneColour,tex);
     vec3 behind=matte.rgb*mix(shadeCavities(ray*(toObject/length(ray))),1.,matte.a);
     behind+=backlight(direction,toObject/length(ray),matte.a);
@@ -227,7 +239,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float footprint=length(dFdx(stillPoint.xz))*.78+length(dFdy(stillPoint.xz))*.09;
     float h=wave(cameraPosition.xz);
     bool below=cameraPosition.y<h;
-    if((below?signY<.0:signY>.0)||along>min(390.,toObject+.95)){
+    if((below?signY<.0:signY>.0)||along>min(REACH,toObject+.95)){
       if(below){
          vec3 p=cameraPosition+direction*toObject;
          behind=beneath(behind,direction,p,toObject)+volume(direction,cameraPosition,toObject);

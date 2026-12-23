@@ -9,13 +9,13 @@ import type {Run} from '../game/run'
 // Laid over the finished walk: how he hangs from a trolley, how he drives the
 // crane, how a belt makes him keep his balance, and what a peel does to him.
 const none=new Quaternion(),q0=new Quaternion(),e=new Euler(),p=new V()
-const now={line:0,desk:0,slide:0,was:0,ride:0,board:0,air:0}
+const now={line:0,desk:0,slide:0,was:0,ride:0,board:0,air:0,float:0}
 export function overlay(hero:Vooo,run:Run,t:number){
    const r=hero.rig,h=run.hero,{docks,mill}=run.trail,{lines,crane,belts}=docks,s=lines.ride,dt=clamp(t-now.was,0,.05)
    now.was=t
    now.line=s?Math.min(1,now.line+dt/.16):Math.max(0,now.line-dt/.14)
    now.desk=damp(now.desk,Number(crane.manned),9,dt)
-   now.ride=damp(now.ride,Number(h.grounded&&belts.carrying>2&&h.pace<1.4&&!s),6,dt)
+   now.ride=damp(now.ride,Number(h.grounded&&(belts.carrying>2||!!run.trail.roofs.cable.here())&&h.pace<1.4&&!s),6,dt)
    if(now.line>.002){
       // Both fists on the bar, and the legs swing out behind.
       const w=smooth(0,1,now.line),v=s?s.v/14.5:.6,sway=Math.sin(t*3.1),kick=Math.sin(t*6.3)
@@ -59,6 +59,13 @@ export function overlay(hero:Vooo,run:Run,t:number){
       const w=now.ride,k=Math.sin(t*7.4)
       r.root.position.y-=(.022+.008*k)*w;r.waist.rotation.z+=.035*Math.sin(t*2.9)*w
       for(const l of r.limbs){l.shoulder.rotation.z+=l.sign*(.26+.07*Math.sin(t*3.3+l.sign))*w;l.hip.rotation.x-=.10*w;l.knee.rotation.x+=.20*w}
+   }
+   now.float=damp(now.float,run.trail.roofs.breath.riding,7,dt)
+   if(now.float>.002){
+      // The warm air has him: legs drawn up, and they paddle a little.
+      const w=now.float,k=Math.sin(t*4.1)
+      r.root.rotation.x+=.10*w;r.waist.rotation.x-=.06*w;r.head.rotation.x-=.20*w
+      for(const l of r.limbs){l.hip.quaternion.slerp(q0.setFromEuler(e.set(-.55-.20*l.sign*k,0,l.sign*.14)),.8*w);l.knee.quaternion.slerp(q0.setFromEuler(e.set(.95+.18*l.sign*k,0,0)),.8*w)}
    }
    now.air=damp(now.air,Number(!!run.trail.tower.tubes.ride),12,dt)
    if(now.air>.002){

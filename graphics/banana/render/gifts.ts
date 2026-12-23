@@ -102,3 +102,36 @@ export function briarBloom(u:Fields){
    for(let i=0;i<7;i++){const f=(i+.5)/7,a=-1.2+f*7.4,r=.17-.056*f,p=new V(Math.cos(a)*r,Math.sin(a)*r*.86,-.03+.03*Math.sin(f*9));petal(b,p,p.clone().add(new V(Math.cos(a)*.05,Math.sin(a)*.05,.01)),new V(-Math.sin(a),Math.cos(a),0).multiplyScalar(.016),i%2?0x79a552:0x5b8a3c)}
    return b.mesh(celPaint(u,shiny),'Briar Bloom')
 }
+// The watchman's alarm clock: two bells, two feet, and a face that is awake.
+export function alarmClock(u:Fields){
+   const b=new Draft(),o=(x:number,y:number,z:number)=>new V(x,y,z),red=0xc8503a,gold=0xe9b04a,round=(r:number,z:number)=>Array.from({length:25},(_,i)=>o(Math.sin(i/24*TAU)*r,Math.cos(i/24*TAU)*r,z))
+   const body=(rings:[number,number][],c:number)=>loft(b,rings.map(([z,r])=>[z,r,r] as [number,number,number]),c,{segments:36,steps:1,rotation:q(Math.PI/2)})
+   body([[-.052,0],[-.052,.06],[-.044,.102],[-.02,.118],[.03,.118],[.044,.110],[.046,.096],[.036,.094],[.036,0]],red);body([[.036,0],[.0365,.094],[.038,.092],[.038,0]],0xfff1cf)
+   piping(b,round(.112,.044),.009,gold,8,1)
+   for(let i=0;i<12;i++){const a=i/12*TAU,l=i%3?.010:.018;piping(b,[o(Math.sin(a)*.080,Math.cos(a)*.080,.041),o(Math.sin(a)*(.080-l),Math.cos(a)*(.080-l),.041)],i%3?.0028:.0042,0x4a2a1c,5,1)}
+   piping(b,[o(0,0,.045),o(-.030,.034,.045)],.0055,0x4a2a1c,6,1);piping(b,[o(0,0,.047),o(.024,.056,.047)],.0042,0x4a2a1c,6,1);oval(b,o(0,0,.047),.010,.010,.006,gold,{segments:12,steps:5})
+   for(const s of [-1,1]){
+      loft(b,[[0,.052,.052],[.006,.052,.052],[.026,.040,.040],[.042,.020,.020],[.048,0,0]],gold,{segments:24,steps:2,origin:o(.066*s,.118,0),rotation:q(0,0,-.50*s)});oval(b,o(.092*s,.166,0),.010,.010,.010,red,{segments:10,steps:6})
+      piping(b,[o(.070*s,-.092,.0),o(.090*s,-.128,.012),o(.098*s,-.142,.014)],.011,gold,7,2);oval(b,o(.099*s,-.146,.014),.015,.010,.015,red,{segments:10,steps:6})
+   }
+   piping(b,[o(0,.118,0),o(0,.150,0)],.005,0x7a5a3a,6,1);oval(b,o(0,.160,0),.017,.012,.012,0x7a5a3a,{segments:12,steps:6})
+   piping(b,[o(-.050,.158,0),o(-.042,.196,0),o(0,.212,0),o(.042,.196,0),o(.050,.158,0)],.0068,gold,7,4)
+   return b.mesh(celPaint(u,shiny),'Alarm Clock')
+}
+// A pigeon with a cap and a bag, and very good at finding things.
+export function postPigeon(u:Fields){
+   const b=new Draft(),o=(x:number,y:number,z:number)=>new V(x,y,z),grey=new T.Color(0x9aa6b6),neck=new T.Color(0x5f9690),white=new T.Color(0xf1ece0),c0=new T.Color()
+   loft(b,[[-.15,.012,.004,0,-.028],[-.12,.030,.012,0,-.020],[-.07,.050,.046],[0,.072,.074],[.05,.066,.070,0,.006],[.09,.044,.048,0,.022],[.12,.036,.036,0,.040],[.15,.034,.034,0,.058],[.172,.022,.022,0,.066],[.18,0,0,0,.068]],0x9aa6b6,{segments:26,steps:4,rotation:q(Math.PI*.36),pigment:(c,_a,y)=>{c.copy(grey).lerp(neck,smooth(.045,.075,y)*smooth(.125,.10,y)).lerp(white,smooth(.03,-.06,y)*.35)}})
+   void c0
+   for(const s of [-1,1]){
+      const k=b.count;for(let j=0;j<=6;j++)for(let i=0;i<=3;i++){const f=j/6,v=i/3;b.point(o(s*(.070+.012*Math.sin(f*Math.PI)-.02*f),.028-.062*v*(1-.45*f)-.062*f,.040-.165*f),c0.set(j>4?0x3b4256:0x8492a4),f,v,.92)}b.join(k,3,6)
+      oval(b,o(s*.030,.163,.108),.0075,.009,.006,0x241a1c,{segments:9,steps:5});oval(b,o(s*.028,.166,.1135),.0022,.0026,.002,0xffffff,{segments:6,steps:4})
+      piping(b,[o(s*.024,-.066,.010),o(s*.026,-.112,.016),o(s*.026,-.116,.040)],.0055,0xd9704e,6,2)
+   }
+   piping(b,[o(0,.150,.126),o(0,.143,.158)],.0085,0xe9b04a,7,1)
+   // Cap, strap and bag.
+   loft(b,[[0,.037,.037],[.016,.040,.040],[.030,.044,.042],[.038,.030,.030],[.040,0,0]],0x2f5f9a,{segments:20,steps:2,origin:o(0,.182,.086),rotation:q(-.10)});oval(b,o(0,.186,.120),.034,.005,.022,0x22426c,{segments:14,steps:5});oval(b,o(0,.200,.126),.007,.007,.004,0xf0c24a,{segments:9,steps:5})
+   piping(b,[o(-.052,.060,.052),o(0,.052,.102),o(.060,.010,.070),o(.078,-.030,.020)],.0055,0xa8563a,6,5);panel(b,o(.086,-.046,.010),.026,.060,.074,.012,.006,0xa8563a);panel(b,o(.092,-.030,.010),.022,.030,.066,.010,.005,0xc9744f)
+   panel(b,o(.094,-.004,.012),.004,.034,.048,.003,.002,0xfff1cf)
+   const m=b.mesh(celPaint(u,shiny),'Post Pigeon');m.position.y=-.03;return m
+}

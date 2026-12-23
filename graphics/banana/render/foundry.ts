@@ -6,8 +6,10 @@ import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
 import {makeSky} from '../../src/render/sky'
+import {Lake} from '../../src/render/lake'
 import {beams,houses,ochre,ochred,type House} from './ochre'
 import type {Lamp} from '../stage/lamps'
+import {chamber,doorway,skylight} from '../stage/roofs'
 import {arch,cellarY,deepIn,door,floorY,indoors,mouth,pit} from '../stage/plan'
 import {inTower,tower,upDoor} from '../stage/tower'
 
@@ -30,6 +32,8 @@ const veil=globals+/*glsl*/`
 
 export class Foundry extends Stage{
    readonly bank:Fields
+   // The harbour is filled with the same water as the lake on the first island.
+   readonly water=new Lake(this.u)
    readonly lit=colourTarget(1,1)
    readonly focus=new V()
    readonly visibility=new Visibility(new T.Group(),new T.Group())
@@ -42,13 +46,15 @@ export class Foundry extends Stage{
    private deep:T.Mesh[]=[];private shaft:T.Mesh[]=[]
    // The tower where the letters are.
    private high:T.Mesh[]=[]
-   private readonly houses:{hall:House;tower:House}
+   private readonly houses:{hall:House;tower:House;roof:House}
    private seen={inner:true,outer:true,deep:true,shaft:true,tower:true}
    get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean;tower:boolean}>{return this.seen}
-   // How far the two doors of the bridge are open: the one of the hall, and
-   // the one of the tower.
-   leaves:()=>readonly [number,number]=()=>[0,0]
+   // How far the two doors of the bridge are open, the one of the hall and the
+   // one of the tower; then the door of the clock, and the wings of glass.
+   leaves:()=>readonly [number,number,number,number]=()=>[0,0,0,0]
    private passage:T.Box3[]
+   // The two ways into the tower, each with the door that shuts it.
+   private ports:readonly (readonly [T.Box3,number])[]
    private readonly archway=new T.Box3(new V(arch.x0,cellarY,-pit.n1-1),new V(arch.x1,arch.top,-pit.n1))
    private frustum=new T.Frustum();private matrix=new T.Matrix4()
    private gaps:{box:T.Box3;open:()=>boolean}[]
@@ -63,12 +69,14 @@ export class Foundry extends Stage{
       super(canvas,test,49,{sky:skyArc})
       this.houses=houses(lamps);this.bank=ochre(this.houses.hall)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:this.houses.hall.panes},ajar:{value:0},wallAt:{value:-30}})
+      this.water.surface.material.defines={...this.water.surface.material.defines,CALM:1,OPEN:1}
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)
       const gap=(o:typeof door)=>new T.Box3(new V(o.x0,o.y0,-31.4),new V(o.x1,o.y1,-29.8))
       this.passage=[new T.Box3(new V(upDoor.x0,upDoor.y0,29.8),new V(upDoor.x1,upDoor.y1,31.4)),new T.Box3(new V(upDoor.x0,upDoor.y0,-tower.n1-1.5),new V(upDoor.x1,upDoor.y1,-tower.n1+.1))]
-      this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02},{box:this.passage[0],open:()=>this.leaves()[0]>.01}]
+      this.ports=[[this.passage[1],1],[new T.Box3(new V(doorway.x0,chamber.y,-tower.n1-1.5),new V(doorway.x1,doorway.y1,-tower.n1+.1)),2]]
+      this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02},{box:this.passage[0],open:()=>this.leaves()[0]>.01},{box:new T.Box3(new V(skylight.x0,54.6,-skylight.n),new V(skylight.x1,57,skylight.n)),open:()=>this.leaves()[3]>.01}]
    }
    // Call once everything is in the scene.
    ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[],high:readonly T.Object3D[]=[]){
@@ -80,7 +88,7 @@ export class Foundry extends Stage{
    // Half the world is behind a wall. Its shadows are still wanted, so only
    // the eye is told to pass over it.
    private look(){
-      const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.passage[1].containsPoint(camera.position)),home=this.staged||!up&&indoors(camera.position.x,-camera.position.z,camera.position.y)
+      const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.ports.some(([o])=>o.containsPoint(camera.position))),home=this.staged||!up&&indoors(camera.position.x,-camera.position.z,camera.position.y)
       camera.updateMatrixWorld()
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
@@ -88,9 +96,10 @@ export class Foundry extends Stage{
       // the first room.
       const under=home&&!below&&y<floorY&&x>pit.x0-1.5&&x<pit.x1+1.5&&-z<pit.n1+1,look=(below&&-z<pit.n1+6&&Math.abs(x-50)<7||under)&&this.frustum.intersectsBox(this.archway)
       // Out of one door and in by the other: the tower has only the one.
-      const across=this.leaves()[1]>.01&&this.frustum.intersectsBox(this.passage[1])&&this.passage[1].distanceToPoint(camera.position)<60
+      const wide=this.leaves(),across=this.ports.some(([o,i])=>wide[i]>.01&&this.frustum.intersectsBox(o)&&o.distanceToPoint(camera.position)<60)
       const inner=home&&(!below||look)||!home&&!up&&through,outer=!home&&!up||home&&through&&!below||up&&across,deep=below||look,high=up||!home&&across
-      const house=up||!home&&z>40?this.houses.tower:this.houses.hall,{bank}=this
+      // Through the wings of glass one looks at the lamps of the hall.
+      const over=!home&&!up&&y>45&&!(wide[3]>.4&&y<64&&Math.abs(z)<16&&x>82&&x<110),house=over?this.houses.roof:up||!home&&z>40?this.houses.tower:this.houses.hall,{bank}=this
       if(bank.hallVolume.value!==house.map){
          bank.hallVolume.value=house.map;bank.hallMin.value=house.min;bank.hallSpan.value=house.span
          Object.assign(this.resolve.material.uniforms.pane,{value:house.panes});this.resolve.material.uniforms.wallAt.value=house.wall
@@ -119,7 +128,7 @@ export class Foundry extends Stage{
       }
       small.dispose()
    }
-   protected resizePasses(w:number,h:number){this.lit.setSize(w,h)}
+   protected resizePasses(w:number,h:number){this.lit.setSize(w,h);this.water.resize(w,h);this.water.last=-100}
    draw(t=this.time){
       this.beginFrame(t)
       const {renderer,camera,scene,raw,meter,u}=this
@@ -130,12 +139,18 @@ export class Foundry extends Stage{
       meter.begin('shadows')
       this.shades.draw(renderer,scene,this.focus,this.visibility)
       meter.end()
+      // From high above and from under a roof it is only the sky one sees in it.
+      const sea=this.seen.outer&&!this.bank.lake.value.w&&camera.position.y>.6
+      if(sea){u.reflection.value=0;this.water.prepare(renderer,scene,camera,this.visibility)}
       meter.begin('landscape')
       this.visibility.select(camera)
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
       meter.end()
       this.resolve.material.uniforms.ajar.value=this.gate
-      this.resolveFrame(this.resolve,this.lit)
+      meter.begin('water')
+      const colour=sea?this.water.draw(renderer,camera,raw):raw.texture
+      meter.end()
+      this.resolveFrame(this.resolve,this.lit,colour)
    }
 }

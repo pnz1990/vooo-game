@@ -1,6 +1,7 @@
 import {clamp,mix,rng,smooth} from '../../src/math'
 import {boilers,deepIn,indoors,towers,vents} from '../stage/plan'
 import {inTower,mouths} from '../stage/tower'
+import {dovecote,flues} from '../stage/roofs'
 import type {Run} from './run'
 
 // Three filtered loops of the same noise: the wheels of the factory that one
@@ -86,7 +87,16 @@ export class Ambience{
          p.pan.value=clamp(side,-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);wob.start(t);o.stop(t+long+.03);wob.stop(t+long+.03)
       }
    }
-   private bubble=1;private drop=3;private coo=4
+   // A cricket behind a chimney pot: a few quick strokes on one high note.
+   private cricket(ctx:AudioContext,volume:number,side:number){
+      const hz=this.r(3900,4600),n=Math.round(this.r(3,6))
+      for(let i=0;i<n;i++){
+         const t=ctx.currentTime+.03+i*.062,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner()
+         o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.010);g.gain.exponentialRampToValueAtTime(.0001,t+.042)
+         p.pan.value=clamp(side,-.8,.8);o.connect(g).connect(p).connect(ctx.destination);o.start(t);o.stop(t+.05)
+      }
+   }
+   private chirp=1;private bubble=1;private drop=3;private coo=4
    update(ctx:AudioContext|null,run:Run,yaw:number){
       if(!ctx||this.failed||run.t<this.next)return
       const step=.08
@@ -130,6 +140,21 @@ export class Ambience{
          this.voices[0](mix(.085,.13,awake)+mix(.03,.085,awake)*stroke,0,mix(105,150,awake)+60*stroke)
          this.voices[1](.004+.012*hiss*(.6+.4*Math.sin(t*.7))+.004*stroke*awake,side*.8)
          this.voices[2](.016+.05*fly,0,360+400*fly)
+         return
+      }
+      const {roofs}=run.trail
+      if(h.y>44){
+         // High up there is wind, and under it whatever this shift sounds like:
+         // the breath of the flues by day, ropes and crickets by night.
+         const gust=.5+.5*Math.sin(t*.31)*Math.sin(t*.83+1),high=smooth(48,84,h.y),dark=roofs.shift.night?1:0;let warm=0,side=0
+         flues.forEach((o,i)=>{const d=Math.hypot(o.x-h.x,o.n-n,Math.max(0,o.y-h.y,h.y-o.top)),v=roofs.breath.high[i]*smooth(22,1.5,d);if(v>warm){warm=v;side=pan(o.x,-o.n,d)}})
+         let rope=0,far=0;for(const c of roofs.cable.cars){const d=Math.hypot(c.x-h.x,c.n-n,c.y-h.y),v=smooth(26,2,d)*Math.min(1,roofs.cable.speed/2);if(v>rope){rope=v;far=pan(c.x,-c.n,d)}}
+         this.voices[0](.05*rope*(.7+.3*Math.sin(t*7.1))+.07*warm+.02*stroke,far*.6,mix(90,170,rope))
+         this.voices[1](.0018+.004*gust*high+.009*warm+.010*fly,side*.7)
+         this.voices[2](.030+.055*gust*(.4+.7*high)+.05*warm+.11*fly,side*.4,280+190*gust+240*warm+480*fly)
+         if(dark){if((this.chirp-=step)<=0){this.chirp=this.r(.9,2.6);this.cricket(ctx,this.r(.0025,.006)*(1-.6*high),this.r(-1,1))}}
+         else if((this.gull-=step)<=0){this.gull=this.r(6,15);this.cry(ctx,this.r(.010,.024),this.r(-1,1))}
+         const nest=smooth(16,2,Math.hypot(h.x-dovecote.x,n-dovecote.n,h.y-dovecote.y));if(nest>0&&(this.coo-=step)<=0){this.coo=this.r(2,6);this.pigeon(ctx,this.r(.008,.018)*nest,pan(dovecote.x,-dovecote.n,8))}
          return
       }
       const gust=.5+.5*Math.sin(t*.31)*Math.sin(t*.83+1),high=smooth(12,34,h.y),wall=smooth(26,3,Math.max(0,n-31))

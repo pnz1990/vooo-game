@@ -71,7 +71,23 @@ export function peelShape(){
    }
    return b.geometry()
 }
-interface Body{root:T.Group;torso:T.Group;arms:T.Group[];legs:T.Group[];calm:T.Mesh;cross:T.Mesh;hand:T.Mesh}
+// For the hours when nobody is on duty: a cap with a tassel, in stripes.
+const nightcap={x:.05,y:1.32,z:0}
+export function capShape(){
+   const b=new Draft(),red=new T.Color(0xc8503a),white=new T.Color(0xf3e6c8)
+   loft(b,[[-.02,.135,.135],[.02,.15,.15],[.05,.14,.14],[.12,.115,.115,.01,-.01],[.20,.085,.085,.05,-.02],[.26,.055,.055,.115,-.03],[.27,.032,.032,.175,-.03],[.24,.018,.018,.215,-.03],[.235,0,0,.22,-.03]],0xc8503a,{segments:18,steps:4,pigment:(c,_a,y)=>c.copy(y<.052||Math.floor(y*17)%2?white:red)})
+   oval(b,new V(.235,.205,-.03),.045,.045,.045,0xf3e6c8,{segments:12,steps:8})
+   return b.geometry()
+}
+// Eyes shut, and a small round mouth that goes in and out with the breath.
+export function napFace(){
+   const b=new Draft()
+   for(const s of [-1,1])piping(b,[-1,-.5,0,.5,1].map(f=>front(.082*s-.01+f*.05,1.0-.030*(1-f*f)).add(new V(0,0,.010))),.0105,0x3a2412,6,2)
+   for(const s of [-1,1])oval(b,front(.150*s-.01,.93),.032,.022,.010,0xe8893c,{segments:10,steps:5})
+   oval(b,front(-.01,.885).add(new V(0,0,.004)),.026,.028,.016,0x4a2716,{segments:10,steps:6})
+   return b
+}
+interface Body{root:T.Group;torso:T.Group;arms:T.Group[];legs:T.Group[];calm:T.Mesh;cross:T.Mesh;hand:T.Mesh;cap:T.Mesh;asleep:T.Mesh}
 export class Patrol{
    readonly root=new T.Group()
    private bodies:Body[]
@@ -81,7 +97,7 @@ export class Patrol{
       this.root.name='Banana Patrol'
       const paint=celPaint(u,skin),plain=celPaint(u,'rim=.14;wrap=.2;spice=.2;'),peel=celPaint(u,'rim=.2;wrap=.3;spice=.3;add=base*.06*day;')
       peel.side=T.DoubleSide
-      const parts={body:body().geometry(),calm:face(false).geometry(),cross:face(true).geometry(),left:arm(-1).geometry(),right:arm(1).geometry(),leg:leg().geometry(),peel:peelShape()}
+      const parts={body:body().geometry(),calm:face(false).geometry(),cross:face(true).geometry(),left:arm(-1).geometry(),right:arm(1).geometry(),leg:leg().geometry(),peel:peelShape(),cap:capShape(),nap:napFace().geometry()}
       const mesh=(g:T.BufferGeometry,m:T.Material,name:string)=>{const o=new T.Mesh(g,m);o.name=name;return o}
       this.bodies=actors.map(a=>{
          const root=new T.Group(),torso=new T.Group(),calm=mesh(parts.calm,plain,'Banana face'),cross=mesh(parts.cross,plain,'Banana scowl'),hand=mesh(parts.peel,peel,'Peel in hand')
@@ -89,9 +105,10 @@ export class Patrol{
          const arms=[-1,1].map(s=>{const g=new T.Group();g.position.set(.185*s-.02,.84,.02);g.add(mesh(s<0?parts.left:parts.right,paint,'Banana arm'));torso.add(g);return g})
          const legs=[-1,1].map(s=>{const g=new T.Group();g.position.set(.075*s+.04,.36,0);g.add(mesh(parts.leg,paint,'Banana leg'));root.add(g);return g})
          hand.position.set(.105,-.4,.09);hand.rotation.set(Math.PI*.96,0,.15);hand.scale.setScalar(.8);arms[1].add(hand)
+         const cap=mesh(parts.cap,plain,'Nightcap');cap.position.set(nightcap.x,nightcap.y,nightcap.z);cap.visible=false;const asleep=mesh(parts.nap,plain,'Banana asleep');torso.add(cap,asleep)
          root.add(torso);root.name='Banana Patrol · '+a.def.id
          this.root.add(root)
-         return {root,torso,arms,legs,calm,cross,hand}
+         return {root,torso,arms,legs,calm,cross,hand,cap,asleep}
       })
       this.peels=new T.InstancedMesh(parts.peel,peel,loose.list.length)
       this.peels.name='Peels';this.peels.frustumCulled=false;this.peels.count=0;this.peels.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -99,7 +116,7 @@ export class Patrol{
    }
    update(t:number,eye:V,seen:(at:V)=>boolean){
       this.actors.forEach((e,i)=>{
-         const {root,torso,arms,legs,calm,cross,hand}=this.bodies[i],age=e.hit,gone=age>=0
+         const {root,torso,arms,legs,calm,cross,hand,cap,asleep}=this.bodies[i],age=e.hit,gone=age>=0
          root.visible=eye.distanceToSquared(e.p)<62*62&&seen(e.p)&&e.out&&(!gone||age<.34)
          if(!root.visible)return
          const angry=e.mood!=='walk'||gone,flat=gone?smooth(0,.1,age):0,spin=e.mood==='tossed'?e.clock*13:0,cock=e.cock
@@ -110,12 +127,16 @@ export class Patrol{
          torso.rotation.set(-spin+.05*Math.sin(t*2.1+i)-.26*cock,-.35*Math.max(0,cock)+.3*Math.max(0,-cock),.07*Math.sin(step)*walk+.03*Math.sin(t*1.3+i*2))
          torso.scale.set(1+.8*flat,1-.92*flat,1+.8*flat)
          calm.visible=!angry;cross.visible=angry
-         legs.forEach((l,k)=>{const s=k?1:-1;l.rotation.x=spin?s*.7:Math.sin(step)*s*.62*walk;l.visible=!flat})
-         arms[0].rotation.set(-.55*Math.sin(step)*walk*-1,0,angry?-.5+.12*Math.sin(t*9):-.05)
+         // Off duty: it sits down where it is, and its head sinks.
+         const nap=smooth(0,1,e.dozed),breath=Math.sin(t*1.5+i*1.7)
+         cap.visible=nap>.4&&!gone;asleep.visible=nap>.5;calm.visible=!angry&&nap<=.5;cap.scale.setScalar(smooth(.4,.8,e.dozed));cap.rotation.z=-.10+.05*breath
+         if(nap){torso.position.y-=.285*nap;torso.position.z-=.05*nap;torso.rotation.x+=(.20+.05*breath)*nap;torso.rotation.z+=.10*nap;torso.scale.y*=1+.02*breath*nap}
+         legs.forEach((l,k)=>{const s=k?1:-1;l.rotation.x=(spin?s*.7:Math.sin(step)*s*.62*walk)*(1-nap)-1.46*nap;l.rotation.z=.16*s*nap;l.position.y=.36-.30*nap;l.visible=!flat})
+         arms[0].rotation.set(-.55*Math.sin(step)*walk*-1*(1-nap)-.35*nap,0,angry?-.5+.12*Math.sin(t*9):-.05)
          // Back over the shoulder, and then forward with everything it has.
          const back=Math.max(0,cock),through=Math.max(0,-cock)
-         arms[1].rotation.set(walk*.35*Math.sin(step)-1.0*Number(angry)*(1-back)-2.9*back-1.5*through,0,.05+.55*back)
-         hand.visible=e.armed>.05&&!gone;hand.scale.setScalar(.8*e.armed)
+         arms[1].rotation.set(walk*.35*Math.sin(step)*(1-nap)-.35*nap-1.0*Number(angry)*(1-back)-2.9*back-1.5*through,0,.05+.55*back)
+         hand.visible=e.armed>.05&&!gone&&nap<.5;hand.scale.setScalar(.8*e.armed)
       })
       const {pose,peels}=this
       peels.count=0

@@ -12,7 +12,9 @@ export const tuck=.62,dazed=2.3,speed=6.4
 export class Tin implements Foe{
    readonly p:V
    readonly heart=.7
-   readonly peace=false
+   asleep=false
+   dozed=0
+   get peace(){return this.asleep}
    readonly hard=true
    yaw=0;walked=0;hit=-1;lift=0
    mood:TinMood='walk'
@@ -67,13 +69,16 @@ export class Tin implements Foe{
       if(Math.abs(r.floor.land(ax,az,p.y+.3)-p.y)>.3)return false
       this.probe.set(ax,p.y,az)
       if(r.floor.blocked(this.probe))return false
-      p.x+=x;p.z+=z;this.walked+=l
+      p.x+=x;p.z+=z;p.y=r.floor.land(p.x,p.z,p.y+.3);this.walked+=l
       return true
    }
    private probe=new V()
    step(r:Run,dt:number){
       this.opened+=dt
       if(this.hit>=0){this.hit+=dt;return}
+      // At night it shuts the lid and lies down where it is.
+      this.dozed=clamp(this.dozed+(this.asleep&&!this.bare?dt/1.1:-dt/.6))
+      if(this.dozed>.02){this.mood='walk';this.clock=0;this.lift=0;return}
       const {p,def}=this,h=r.hero,dx=h.p.x-p.x,dz=h.p.z-p.z,d=Math.hypot(dx,dz)
       this.clock+=dt
       const free=!r.down&&!r.spill&&!r.trail.busy,near=free&&d<8&&Math.abs(h.p.y-p.y)<1.4&&h.immune<1.2
@@ -127,6 +132,6 @@ export class Tin implements Foe{
    }
    private flee=new V()
    // For the eye: how far head and legs are pulled in, and how far it lies.
-   get tucked(){return this.mood==='tuck'?smooth(0,tuck*.6,this.clock):this.mood==='roll'?1:this.mood==='dizzy'?smooth(.9,.3,this.clock):0}
-   get lying(){return this.mood==='tuck'?smooth(tuck*.35,tuck*.95,this.clock):this.mood==='roll'?1:this.mood==='dizzy'?smooth(.7,.15,this.clock):0}
+   get tucked(){return this.dozed?smooth(0,.6,this.dozed):this.mood==='tuck'?smooth(0,tuck*.6,this.clock):this.mood==='roll'?1:this.mood==='dizzy'?smooth(.9,.3,this.clock):0}
+   get lying(){return this.dozed?smooth(.35,1,this.dozed):this.mood==='tuck'?smooth(tuck*.35,tuck*.95,this.clock):this.mood==='roll'?1:this.mood==='dizzy'?smooth(.7,.15,this.clock):0}
 }

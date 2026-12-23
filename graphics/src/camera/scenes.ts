@@ -1,9 +1,10 @@
 import {V,clamp,mix,smooth} from '../math'
 
 // Something is shown: the lens leaves his shoulder, goes from key to key, and
-// comes back. With `glide` it does so in one move, without a cut.
+// comes back. With `glide` it does so in one move, without a cut; with `cut` as
+// well only the way back is one, for when there is a wall in between.
 export interface Key{t:number;eye:V;look:V;fov:number;cut?:boolean}
-export interface Scene{id:string;age:number;span:number;keys:Key[];glide:boolean}
+export interface Scene{id:string;age:number;span:number;keys:Key[];glide:boolean;cut?:boolean}
 export const key=(t:number,eye:V,look:V,fov:number,cut=false):Key=>({t,eye,look,fov,cut})
 export function pose(o:Scene,eye:V,look:V){
    let i=0

@@ -1,4 +1,6 @@
 import {V,clamp} from '../../src/math'
+import {rooftops} from './roofs'
+import type {Shell,Turntable} from './round'
 import {sortingTower,upDoor,upY} from './tower'
 
 // The factory on paper. Whatever a foot, a shoulder or the lens can meet is a
@@ -40,7 +42,7 @@ export const mouth={x0:33.2,x1:36.8,y0:23.3,y1:27.3}
 export const windows=Array.from({length:8},(_,i)=>({x:7+14*i,half:3,y0:28.4,y1:38.6}))
 export const gable=[-15,0,15].map(n=>({n,half:3.3,y0:24,y1:38.5}))
 
-export const bodies:Body[]=[],ways:Way[]=[],posts:Post[]=[]
+export const bodies:Body[]=[],ways:Way[]=[],posts:Post[]=[],discs:Turntable[]=[],shells:Shell[]=[]
 type Extra=Partial<Omit<Body,'x0'|'x1'|'n0'|'n1'|'y0'|'y1'|'look'>>
 const box=(look:Look,x0:number,x1:number,n0:number,n1:number,y0:number,y1:number,more:Extra={})=>{const b:Body={look,x0,x1,n0,n1,y0,y1,...more};bodies.push(b);return b}
 const deck=(look:Look,x0:number,x1:number,n0:number,n1:number,y:number,thick=.8,more:Extra={})=>box(look,x0,x1,n0,n1,y-thick,y,more)
@@ -56,7 +58,6 @@ box('none',mouth.x0,mouth.x1,N,N+W,-3,mouth.y0);box('none',mouth.x0,mouth.x1,N,N
 // The south wall, with a door high up that only the lift gets to.
 box('none',x0-W,upDoor.x0,-N-W,-N,-3,47);box('none',upDoor.x1,x1+W,-N-W,-N,-3,47);box('none',upDoor.x0,upDoor.x1,-N-W,-N,-3,upY);box('none',upDoor.x0,upDoor.x1,-N-W,-N,upDoor.y1,47)
 box('none',x0-W,x0,-N,N,-3,58);box('none',x1,x1+W,-N,N,-3,58)
-way('roofN','none',at(56,N+1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7});way('roofS','none',at(56,-N-1.4,45.6),at(56,0,hall.ridge),57.4,{thick:.7})
 // The floor. Below the gallery everything is brick, and west of it the light
 // falls down a well where the oldest wheels turn.
 export const pit={x0:46,x1:54,n0:-29,n1:-21}
@@ -213,6 +214,10 @@ box('stone',42,49.6,-1.6,16.6,floorY,floorY+1,{id:'plinth'})
 for(const w of train.slice(0,2))for(const [k,l] of [[.35,.93],[.72,.68]] as const)box('none',w.x-.55,w.x+.55,w.n-w.r*l,w.n+w.r*l,Math.max(floorY+1,w.y-w.r*k),w.y+w.r*k)
 box('none',46.1,47.1,10,18.8,21.6,29.6)
 
+// By the big gate in the east: its feet, and what waits to be sent.
+for(const n of [-.4,9.4])box('none',hall.x1-.85,hall.x1,n-.6,n+.6,floorY,floorY+7,{thin:true})
+for(const [x,n,r,h] of [[110.5,-3,.9,1.55],[109.5,-4.7,.58,1.1],[110.7,11.9,.8,1.2],[111,13.4,.48,.95],[109.7,10.7,.42,.6]] as const)box('none',x-r*.8,x+r*.8,n-r*.8,n+r*.8,floorY,floorY+h,{thin:true})
+
 // ------------------------------------------------------------- the high docks
 // The quay outside the loading door, twenty metres over the harbour.
 export const hatch={x0:5.4,x1:8.8,n0:37.6,n1:41}
@@ -294,6 +299,7 @@ rail(feedY,[30.15,41.95],[30.15,45.85],[33.75,45.85]);rail(feedY,[36.25,45.85],[
 }
 
 sortingTower({box,deck,way,post,rail})
+rooftops({box,deck,way,post,rail},discs,shells)
 
 // ----------------------------------------------------------- small company
 export interface Crate{x:number;n:number;y:number;s:number;turn:number}
@@ -339,4 +345,4 @@ export class Slope{
    point(s:number,side=0,out=new V()){return out.set(this.way.from.x+this.dx*s+this.dn*side,this.height(s),this.way.from.z-(this.dn*s-this.dx*side))}
 }
 export const slopes=ways.map(w=>new Slope(w)),slopeOf=new Map(slopes.map(s=>[s.way.id,s]))
-export const indoors=(x:number,n:number,y:number)=>x>x0-W&&x<x1+W&&Math.abs(n)<N+W*.5&&y<eavesAt(n)+.4
+export const indoors=(x:number,n:number,y:number)=>x>x0-W&&x<x1+W&&Math.abs(n)<N+W*.5&&y<eavesAt(n)+.1

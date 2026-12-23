@@ -1,47 +1,17 @@
 import * as T from 'three'
-import {V,TAU,clamp,fbm,mix,rng} from '../../src/math'
+import {V,TAU,clamp,fbm,mix,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {globals,type Fields} from '../../src/render/field'
-import {penumbra} from '../../src/render/shadow'
+import type {Fields} from '../../src/render/field'
 import {material} from '../../src/render/surface'
 import type {Paints} from '../render/paints'
 import {Smith,at,brass,brick,dark,iron,ink,plank,steel,stone} from './smith'
-import {banana,emblem} from './emblem'
 import {hillAt} from './hill'
-import {eavesAt,mast} from './plan'
+import {mast} from './plan'
 import {tower} from './tower'
 
 // What lies round the factory: the sea, a coast in the haze, the banana hill
 // it was built against, its chimneys, and the ship that has been waiting for
 // a cargo for a very long time.
-const seaPaint=/*glsl*/`
-   varying vec3 P;
-   void main(){
-      vec2 w=P.xz;
-      float d=distance(cameraPosition,P),far=smoothstep(30.,420.,d);
-      vec2 flow=vec2(.013,.007)*t;
-      vec4 a=texture(randomField,w*.021+flow),b=texture(randomField,w*.0071-flow*.6),c=texture(randomField,w*vec2(.085,.13)+flow*2.1+a.gb*.05);
-      vec3 v=normalize(P-cameraPosition),n=normalize(vec3((a.g-.5)*.9+(c.g-.5)*.7,1.7+3.*far,(a.b-.5)*.9+(c.b-.5)*.7));
-      float fres=pow(1.-sat(-dot(v,n)),4.);
-      vec3 r=reflect(v,n);r.y=abs(r.y);
-      vec3 deep=mix(vec3(.018,.036,.075),mix(vec3(.035,.165,.205),vec3(.085,.12,.19),gold),day),shoal=mix(vec3(.03,.05,.09),mix(vec3(.10,.33,.32),vec3(.21,.22,.24),gold),day);
-      // Shallow over the ledge the quay stands on.
-      float ledge=1.-smoothstep(4.,22.,max(max(-6.-w.x,w.x-104.),max(-84.-w.y,w.y+30.))+9.*(b.r-.5));
-      vec3 body=mix(deep,shoal,sat(.75*ledge+.5*(b.g-.42)));
-      body*=.86+.5*(a.r-.5)*(1.-.6*far)+.3*smoothstep(.55,.62,c.r)*(1.-far);
-      vec3 sky=horizonTint(normalize(vec3(r.x,r.y*.35,r.z)));
-      float shade=shadeAt(P,vec3(0.,1.,0.));
-      vec3 colour=mix(body*(.62+.5*shade),sky*.92,sat(.10+.80*fres));
-      float glint=pow(sat(dot(r,normalize(sun+vec3(0.,.04,0.)))),mix(90.,320.,far));
-      colour+=lightColour()*glint*mix(1.5,.7,far)*shade*smoothstep(.40,.60,c.r+.2*far);
-      // Foam where the walls and piers stand in it.
-      vec2 e=max(vec2(2.-w.x,w.x-44.),vec2(-42.-w.y,w.y+30.));
-      float wall=max(e.x,e.y),yard_=max(max(8.-w.x,w.x-30.),max(-80.-w.y,w.y+46.));
-      float edge=min(abs(max(wall,0.))+step(wall,0.)*9.,abs(max(yard_,0.))+step(yard_,0.)*9.);
-      float foam=smoothstep(.52,.60,c.g+.30*exp(-edge*.9)-.06+.05*sin(t*.9+a.r*9.))*exp(-edge*.55);
-      colour=mix(colour,mix(vec3(.12,.14,.22),vec3(.86,.90,.86),day),foam*.75);
-      gl_FragColor=vec4(air(colour,P),0.);
-   }`
 const landPaint=/*glsl*/`
    vec4 slow=texture(randomField,P.xz*.011),quick=texture(randomField,P.xz*.071),fine=texture(randomField,P.xz*.43);
    vec3 stroke=brush(P.xz*.09+slow.gb*.1)*detail;
@@ -51,18 +21,25 @@ const landPaint=/*glsl*/`
    vec3 cliff=mix(vec3(.30,.245,.235),vec3(.60,.50,.415),sat(run.r*1.2+.4*stroke.x-.1+.2*fine.g));
    base=dye(mix(grass,cliff,steep));
    base=mix(base,dye(vec3(.24,.24,.22)),smoothstep(2.4,.2,P.y+quick.r*1.4)*.7);
+   // Under water it is sand, with ripples in it and weed in the hollows.
+   float under=smoothstep(.5,-.7,P.y+quick.r*.8),weed=smoothstep(.53,.68,quick.b*.6+slow.g*.4+.12*fine.r);
+   vec3 sand_=vec3(.72,.62,.40)*(.80+.34*quick.g+.16*sin(dot(P.xz,vec2(.9,2.3))+7.*quick.r+4.*slow.b));
+   base=mix(base,mix(sand_,vec3(.10,.20,.11)*(.6+.9*fine.g),weed*.85),under);
    n=normalize(n+vec3(quick.g-.5,0.,quick.b-.5)*.35*detail+vec3(fine.g-.5,0.,fine.b-.5)*.2*detail);
    ao=A.x;rough=.95;rim=.12;
 `
 function land(){
-   const d=new Draft(),nx=92,nz=74,c=new T.Color(1,1,1),p=new V(),{x0,x1,n0,n1,wall:W}=tower
+   const d=new Draft(),nx=96,nz=92,c=new T.Color(1,1,1),p=new V(),{x0,x1,n0,n1,wall:W}=tower
    // The tower has been let into the slope: the grid meets its walls halfway.
    const lines=(a:number,b:number,k:number,...at:number[])=>{const l=Array.from({length:k+1},(_,i)=>mix(a,b,i/k));for(const v of at){let m=0;l.forEach((o,i)=>{if(Math.abs(o-v)<Math.abs(l[m]-v))m=i});l[m]=v}return l}
-   const xs=lines(-190,210,nx,x0-W/2,x1+W/2),ns=lines(-230,66,nz,n0-W/2,n1+W/2)
-   for(const n of ns)for(const x of xs)d.point(p.set(x,hillAt(x,n),-n),c,x,n)
+   const xs=lines(-190,230,nx,x0-W/2,x1+W/2,-14,128),ns=lines(-230,136,nz,n0-W/2,n1+W/2,32.3)
+   // The harbour is shallow by the quay and falls away where the ships lie.
+   const yard=(x:number,n:number)=>n>31&&x>-15&&x<129
+   const bed=(x:number,n:number)=>{const h=yard(x,n)?-2.7-.9*fbm(x*.05,n*.05)-4.5*smooth(40,78,n):hillAt(x,n),edge=Math.max(smooth(84,132,n),smooth(-118,-186,x),smooth(158,226,x));return h<0?h-24*edge:h}
+   for(const n of ns)for(const x of xs)d.point(p.set(x,bed(x,n),-n),c,x,n)
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
       const mx=(xs[i]+xs[i+1])/2,mn=(ns[j]+ns[j+1])/2
-      if(mx>2&&mx<110&&Math.abs(mn)<26||mx>x0-W&&mx<x1+W&&mn>n0-W&&mn<n1+W||hillAt(mx,mn)<-4)continue
+      if(mx>2&&mx<110&&Math.abs(mn)<26||mx>x0-W&&mx<x1+W&&mn>n0-W&&mn<n1+W||!yard(mx,mn)&&hillAt(mx,mn)<-14)continue
       const a=j*(nx+1)+i;d.quad(a,a+1,a+nx+2,a+nx+1)
    }
    return d
@@ -87,12 +64,9 @@ export class Harbour{
    readonly ship=new T.Group()
    readonly stacks=[[18,-46,82],[84,-50,90],[106,-46,78]] as const
    constructor(u:Fields,paint:Paints){
-      const disc=new T.CircleGeometry(1780,72);disc.rotateX(-Math.PI/2)
-      const sea=new T.Mesh(disc,new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec3 P;void main(){P=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}',fragmentShader:globals+penumbra+seaPaint}))
-      sea.position.set(56,0,-40);sea.name='Harbour water';sea.userData.noShade=true
       const ground=material(u,landPaint)
       const hill=land().mesh(ground,'Banana hill'),far=coast().mesh(ground,'Coast');far.userData.noShade=true
-      this.root.add(sea,hill,far)
+      this.root.add(hill,far)
       this.chimneys(paint);this.freighter(paint);this.grove(u)
    }
    private chimneys(paint:Paints){
@@ -109,9 +83,6 @@ export class Harbour{
          for(const n of [n0-1,n1+1]){const k=s.count,t=ink(0x5f6a66);for(const p of [at(x0-.8,n,h-.4),at(x1+.8,n,h-.4),e,q])s.point(p,t,p.x,p.y,1,0,0);s.quad(k,k+1,k+2,k+3)}
          for(const x of [x0,x1]){const k=b.count,t=ink(brick);for(const p of [at(x,n0,h),at(x,n1,h),at(x,m,h+5)])b.point(p,t,p.z,p.y,1,0,0);b.triangle(k,k+1,k+2)}
       }
-      // Two trestles on the roof, and what they carry.
-      {const {x,n,y}=emblem;for(const k of [-7.4,0,7.4]){const foot=eavesAt(n)+.5,lift=y+(k?3.5:.1);for(const e of [-2.6,2.6]){s.beam(at(x+k,n+e,eavesAt(n+e)-.2),at(x+k,n+e*.34,lift),.34,.34,iron);s.beam(at(x+k-1.5,n+e,eavesAt(n+e)-.2),at(x+k,n+e*.34,lift),.2,.2,iron)}s.beam(at(x+k,n-2.2,foot+.9),at(x+k,n+2.2,foot+.9),.24,.24,iron)}
-      s.beam(at(x-7.4,n,y-.1),at(x+7.4,n,y-.1),.3,.3,iron);const fruit=new Draft();banana(fruit);this.root.add(fruit.mesh(paint.iron,'The banana on the roof'))}
       this.root.add(b.mesh(paint.brick,'Chimneys'),s.mesh(paint.iron,'Chimney iron'))
    }
    // A steamer with one tall mast. x across, z along, the bow to the north.

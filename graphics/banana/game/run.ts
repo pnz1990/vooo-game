@@ -100,7 +100,7 @@ export class Run{
       this.reach=this.down=this.combo=0
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
+         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)
@@ -222,6 +222,9 @@ export class Run{
    remember(solo=false){
       const j=this.journal
       if(solo&&!j.flags.has('solo')){j.flags.add('solo');this.dirty=true}
+      if(!j.flags.has('tablet'))return
+      if(this.trail.roofs.inTune)this.trail.roofs.blow()
+      else this.speak('Somewhere a wheel begins to turn in time.',2.6)
    }
    mark(o:Place){
       const {journal:j}=this
@@ -237,7 +240,7 @@ export class Run{
       }
       if(j.completed>o.area){if(j.checkpoint!==o.id){j.checkpoint=o.id;j.hearts=j.maxHearts;this.dirty=true;this.checkpointTime=this.t;this.cue('checkpoint',o.at)}return}
       if(j.completed!==o.area)return
-      if(!this.trail.ready(o)){this.trail.once(o.id,'This lantern is cold. The belt has to run before it gets any fire.',4.6);return}
+      if(!this.trail.ready(o)){this.trail.once(o.id,o.id==='light5'?'This lantern is cold. It waits for the whistle.':'This lantern is cold. The belt has to run before it gets any fire.',4.6);return}
       j.checkpoint=o.id
       j.completed=o.area+1
       j.hearts=j.maxHearts
@@ -245,7 +248,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit)this.speak('The fifth lantern, right below the clock! Next we go out onto the rooftops. Soon.',7)
+      if(j.completed>=this.limit)this.speak('The sixth lantern! Behind that gate is the Shipping Hall. Soon.',7)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    private visit(){
@@ -311,14 +314,13 @@ export class Run{
       // In the tower everybody lands in the letters. Between it and the hall is
       // the hill.
       if(inTower(x,-z,y))return -9
-      if(z>29&&!indoors(x,-z,y))return hillAt(x,-z)+.3
+      if(!indoors(x,-z,y)&&(z>29||(x<-1.9||x>113.9)&&z>-22))return Math.max(deep,hillAt(x,-z)+.3)
       if(!this.journal.flags.has('lift')||!indoors(x,-z,y))return deep
       const lake=this.trail.deep.tide.under(x,-z,y)
       return lake>-9?lake-.12:-1
    }
    objective():Aim{
       const j=this.journal
-      if(j.completed>=this.limit)return this.trail.tower.objective()
-      return j.completed>2?this.trail.tower.objective():j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
+      return j.completed>3?this.trail.roofs.objective():j.completed>2?this.trail.tower.objective():j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
    }
 }

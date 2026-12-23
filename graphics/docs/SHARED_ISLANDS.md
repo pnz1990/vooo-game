@@ -64,7 +64,8 @@ For local events override compose() and return the desired field of view. The pl
 helper handles the shoulder pivot, low ceilings, lateral searches and collision. Cherry
 uses different probe angles in the hollows, on the stair and while gliding. Volcano uses
 trail steering for the narrow climb. Banana can lock the view to the gear board and
-Berry directs the camera through the waterfall. Authored keyframes use cutaway().
+Berry directs the camera through the waterfall. Authored keyframes use cutaway();
+a scene with `cut` jumps back to Vooo at its end, for when a wall is in between.
 
 Replay the same turns, jumps, zoom, manual orbit and recovery at eight checkpoints
 before and after editing using `W=640 OUT=test-results/reference node tools/chapter-trace.mjs`

@@ -4,6 +4,7 @@ import {V,TAU,mix} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import type {Paints} from '../render/paints'
 import {Smith,at,brick,copper,dark,iron,ink,steel,stone} from './smith'
+import {skylight} from './roofs'
 import {door,eavesAt,gable,hall,mouth,pit,windows} from './plan'
 
 // The hall itself: four walls of brick, eleven tall windows, a roof on iron
@@ -13,7 +14,6 @@ import {door,eavesAt,gable,hall,mouth,pit,windows} from './plan'
 export const rise=1.9,archSteps=14
 const {x0,x1,n:N,wall:W,eaves,ridge}=hall
 type Hole=[number,number,number,number]
-const flat=new V()
 // A flat wall in the plane z=const or x=const, with rectangles cut out.
 export function sheet(d:Smith,where:(u:number,y:number)=>V,u0:number,u1:number,y0:number,y1:number,holes:readonly Hole[],colour:number,flip:boolean){
    const cut=(a:number,b:number,l:number[])=>[...new Set([a,...l.filter(v=>v>a&&v<b),b])].sort((p,q)=>p-q)
@@ -90,7 +90,7 @@ export class House{
    // The end wall behind the title camera, and what hides the well from it.
    readonly behind=new T.Group();readonly front=new T.Group()
    constructor(_u:Fields,paint:Paints){
-      const wall=new Smith(3),frame=new Smith(5),glass=new Smith(9),ribs=new Smith(11),lid=new Smith(13),back=new Smith(17),outside=new Smith(19),sills=new Smith(21),shell=new Smith(23),coping=new Smith(27)
+      const wall=new Smith(3),frame=new Smith(5),glass=new Smith(9),ribs=new Smith(11),lid=new Smith(13),back=new Smith(17),outside=new Smith(19),sills=new Smith(21),coping=new Smith(27)
       const north=(u:number,y:number)=>at(u,N,y),south=(u:number,y:number)=>at(u,-N,y),farN=(u:number,y:number)=>at(u,N+W,y),farS=(u:number,y:number)=>at(u,-N-W,y)
       const doors:Hole[]=[[door.x0,door.x1,door.y0,door.y1],[mouth.x0,mouth.x1,mouth.y0,mouth.y1]]
       const sill=windows[0].y0,top=eaves+.6
@@ -163,24 +163,19 @@ export class House{
          const n=22,t=ink(colour)
          for(let i=0;i<n;i++){const a=mix(x0,x1,i/n),b=mix(x0,x1,(i+1)/n),k=d.count;for(const [x,q] of [[a,from],[b,from],[b,to],[a,to]] as const)d.point(at(x,s*q,eavesAt(q)-drop),t,x-(a+b)/2,q-(from+to)/2,1,(b-a)/2,(to-from)/2);d.quad(k,k+1,k+2,k+3,flip)}
       }
-      const strip=4.6
+      const strip=4.6,wing=[skylight.x0,skylight.x1],above=new Smith(29)
       for(const s of [1,-1]){
          slope(lid,s,strip,N+.3,0,0x5e4c44,s>0)
-         for(let i=0;i<=14;i++){const x=x0+8*i;ribs.beam(at(x,s*.12,ridge-.1),at(x,s*strip,eavesAt(strip)-.1),.12,.16,dark,{skip:'ew'})}
-         for(const q of [.12,1.6,3.1,strip])ribs.beam(at(x0,s*q,eavesAt(q)-.08),at(x1,s*q,eavesAt(q)-.08),q===strip?.24:.1,q===strip?.34:.12,dark,{skip:'ew'})
+         for(let i=0;i<=14;i++){const x=x0+8*i;if(x>wing[0]&&x<wing[1])continue;ribs.beam(at(x,s*.12,ridge-.1),at(x,s*strip,eavesAt(strip)-.1),.12,.16,dark,{skip:'ew'})}
+         // Between 90 and 102 it opens, and there is nothing in the way.
+         for(const x of wing)ribs.beam(at(x,s*.12,ridge-.12),at(x,s*strip,eavesAt(strip)-.12),.2,.34,dark,{skip:'ew'})
+         for(const q of [.12,1.6,3.1,strip])for(const [a,b] of q===strip?[[x0,x1]]:[[x0,wing[0]],[wing[1],x1]])ribs.beam(at(a,s*q,eavesAt(q)-.08),at(b,s*q,eavesAt(q)-.08),q===strip?.24:.1,q===strip?.34:.12,dark,{skip:'ew'})
          for(let q=strip+3.6;q<N;q+=3.7)ribs.beam(at(x0,s*q,eavesAt(q)-.2),at(x1,s*q,eavesAt(q)-.2),.16,.3,iron,{skip:'ew'})
-         for(let i=0;i<28;i++)for(let j=0;j<3;j++){const a=4*i,q0=j*strip/3,q1=(j+1)*strip/3,k=glass.count,id=glass.dice();for(const [x,q] of [[a,q0],[a+4,q0],[a+4,q1],[a,q1]] as const)glass.point(at(x,s*q,eavesAt(q)+.02),ink(0xffffff),x,q,id,2,0);glass.quad(k,k+1,k+2,k+3)}
-         // Seen from outside: sheets of zinc, a gutter, and the glass between.
-         const k=shell.count,t=ink(0x6d7672)
-         for(let i=0;i<29;i++){const x=mix(x0-W-.6,x1+W+.6,i/28);for(const q of [strip-.3,N+W+.9]){flat.copy(at(x,s*q,eavesAt(0)+.75-q/N*10.3));shell.point(flat,t,x*4,q,1,0,0)}}
-         for(let i=0;i<28;i++)shell.quad(k+2*i,k+2*i+2,k+2*i+3,k+2*i+1,s<0)
-         for(let i=0;i<=28;i++){const x=mix(x0-W-.6,x1+W+.6,i/28);coping.beam(at(x,s*(strip-.3),eavesAt(0)+.8-(strip-.3)/N*10.3),at(x,s*(N+W+.9),eavesAt(0)+.8-(N+W+.9)/N*10.3),.12,.14,steel,{skip:'ew'})}
-         coping.drum(at(x0-W-.6,s*(N+W+1),eaves-.35),at(x1+W+.6,s*(N+W+1),eaves-.35),.26,steel,{sides:8})
+         for(let i=0;i<56;i++)for(let j=0;j<3;j++){const a=2*i,q0=j*strip/3,q1=(j+1)*strip/3,k=above.count,id=above.dice();if(a>=wing[0]&&a<wing[1])continue;for(const [x,q] of [[a,q0],[a+2,q0],[a+2,q1],[a,q1]] as const)above.point(at(x,s*q,eavesAt(q)+.02),ink(0xffffff),x,q,id,2,0);above.quad(k,k+1,k+2,k+3)}
       }
       // Nine trusses, each as wide as the hall.
-      for(let x=0;x<=x1;x+=14){
-         const c=x===0||x===x1?.3:.34,end=x===0||x===x1
-         if(end)continue
+      for(const x of [14,28,42,56,70,86.6,105.4]){
+         const c=.34
          ribs.truss(at(x,-N,43.2),at(x,N,43.2),2.6,16,c,iron)
          for(const s of [1,-1]){
             ribs.beam(at(x,s*N,eaves-.35),at(x,0,ridge-.45),c,.42,iron,{skip:'ew'})
@@ -197,12 +192,12 @@ export class House{
       const put=(d:Smith,m:T.Material,name:string,g:T.Group)=>{const o=d.mesh(m,name);o.receiveShadow=true;g.add(o);return o}
       put(wall,paint.brick,'Hall walls',this.inner);put(sills,paint.slab,'Hall stone',this.inner);put(frame,paint.iron,'Window iron',this.inner);put(ribs,paint.iron,'Trusses',this.inner)
       put(lid,paint.board,'Roof boards',this.inner)
-      const panes=put(glass,paint.pane,'Panes',this.inner);panes.userData.noShade=true
+      const panes=put(glass,paint.pane,'Panes',this.inner);panes.userData.noShade=true;put(above,paint.pane,'Panes of the roof',this.inner).userData.noShade=true
       // Both sides see the same glass and the same iron.
       const bars=this.inner.children.find(o=>o.name==='Window iron') as T.Mesh
       for(const o of [panes,bars]){const twin=new T.Mesh(o.geometry,o.material);twin.name=o.name+' from outside';twin.userData.noShade=true;this.outer.add(twin)}
       put(back,paint.brick,'West wall',this.behind);this.inner.add(this.behind)
-      put(front,paint.brick,'West front',this.front);this.outer.add(this.front);put(outside,paint.brick,'Outer walls',this.outer);put(coping,paint.iron,'Outer trim',this.outer);put(shell,paint.iron,'Zinc roof',this.outer)
+      put(front,paint.brick,'West front',this.front);this.outer.add(this.front);put(outside,paint.brick,'Outer walls',this.outer);put(coping,paint.iron,'Outer trim',this.outer)
       void copper;void TAU;void pit
    }
 }

@@ -50,10 +50,10 @@ export abstract class Stage{
    }
 
    /** Combine a depth-aware atmospheric pass, Pip's halo and the common film. */
-   protected resolveFrame(pass:T.Mesh<T.BufferGeometry,T.ShaderMaterial>,target:T.WebGLRenderTarget){
+   protected resolveFrame(pass:T.Mesh<T.BufferGeometry,T.ShaderMaterial>,target:T.WebGLRenderTarget,colour:T.Texture=this.raw.texture){
       const {raw,renderer,camera,meter}=this,q=pass.material.uniforms
       meter.begin('film')
-      q.scene.value=raw.texture
+      q.scene.value=colour
       q.zMap.value=raw.depthTexture
       q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
       q.eye.value.copy(camera.position)

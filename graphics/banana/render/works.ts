@@ -24,6 +24,10 @@ import {Machines} from './machines'
 import {DeepArt} from './deep'
 import {MillArt} from './mill'
 import {TowerArt} from './tower'
+import {RoofArt} from './roofs'
+import {Snores} from '../actors/snores'
+import {helm,timeClock,whistle} from './aloft'
+import {echoTablet} from '../../berry/render/echoStone'
 import {airValve,desk,knifeSwitch,paddle,standing,target,valve,winch} from './props'
 import type {Realm} from './realm'
 
@@ -39,6 +43,8 @@ export class Works{
    readonly mill:MillArt
    readonly deep:DeepArt
    readonly tower:TowerArt
+   readonly roofs:RoofArt
+   private snores:Snores
    readonly stampers:Stampers
    readonly boons:Boons
    readonly props=new Map<Place,T.Group>()
@@ -66,9 +72,9 @@ export class Works{
       this.sparks=new Sparks(u,{doubleJump:[21,.49,1.41,.044,cream,amber],boing:[20,.6,1.7,.052,cream,amber],crumble:[16,.5,2.4,.06,0xd6a05a,cream],stomp:[17,.48,1.83,.059,amber,cream],
          pebbleTink:[7,.3,1.1,.035,cream,amber],pebbleHit:[14,.42,1.9,.05,cream,rust],ignite:[26,.62,2.2,.05,0xbff0b0,cream],thud:[18,.5,2.5,.06,0xd9c9a4,cream],respawn:[26,.8,1.5,.06,cream,amber],sling:[4,.2,.8,.024,cream,cream],splash:[46,.95,2.6,.085,0xeaf6f4,0x9fd6d2]})
       this.patrol=new Patrol(u,run.patrol,run.peels)
-      this.tins=new Tins(u,run.tins)
+      this.tins=new Tins(u,run.tins);this.snores=new Snores(u,[...run.patrol,...run.tins].filter(o=>o.def.shift));this.root.add(this.snores.mesh)
       this.flights=new Flights(u)
-      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm);this.tower=new TowerArt(g,run,realm);this.stampers=new Stampers(u,run.stampers)
+      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm);this.tower=new TowerArt(g,run,realm);this.roofs=new RoofArt(g,run,realm);this.stampers=new Stampers(u,run.stampers)
       // On his back, a little below the case, where whoever follows him sees it.
       this.tower.tag.position.set(.10,-.13,-.215);g.room.hero.rig.chest.add(this.tower.tag)
       this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
@@ -76,7 +82,7 @@ export class Works{
       shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
       this.sword=new Swordplay(u,run,g.room.hero,shades,{here:true})
-      this.root.add(this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root,this.tower.root,this.stampers.root)
+      this.root.add(this.roofs.root,this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root,this.tower.root,this.stampers.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE);shades.register(this.stampers.root,LIVE)
@@ -96,6 +102,10 @@ export class Works{
          // The fourth one hangs in the roots, and they are drawn elsewhere.
          case 'wheel':return o.id==='wheelF'?undefined:standing(u,p,o.id==='wheelM'?'M':'S')
          case 'target':return target(p,u)
+         case 'punch':return timeClock(u,this.realm.stuffs)
+         case 'flap':return helm(u,this.realm.stuffs)
+         case 'songGate':return whistle(u,this.realm.stuffs)
+         case 'tablet':return echoTablet(u,4)
          // On the outer wall, and it looks north.
          case 'paddle':{const g=paddle(p,u);g.rotation.y=Math.PI;return g}
       }
@@ -106,10 +116,10 @@ export class Works{
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
-      this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t)
+      this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t);this.roofs.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
-      this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows);this.stampers.update(t,eye,this.shows)
+      this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows);this.snores.update(t,g.camera,this.shows);this.stampers.update(t,eye,this.shows)
       this.flights.render(run,g.camera,dt)
       this.boons.render(t,dt,g.camera)
       this.buckler.visible=!trail.prize
@@ -159,6 +169,18 @@ export class Works{
             prop.userData.needle.rotation.z=on?mix(2.1,-1.5,smooth(.3,1.7,k))+.10*Math.sin(t*11)*Math.exp(-k*.8)+.03*Math.sin(t*5):2.1
             prop.userData.heat.value=on?1.3:.8+.5*Math.sin(t*3)
          }
+         if(o.kind==='punch'){
+            // The face swings round with the sun, and the bell shakes.
+            const {shift}=trail.roofs,k=run.t-(shift.struck.get(o.id)??-9),f=shift.racing?smooth(.1,.9,shift.since):1,goal=shift.night?Math.PI:0
+            prop.userData.turn.rotation.z=goal-Math.PI*(1-f)+.10*Math.sin(k*19)*Math.exp(-k*3)
+            prop.userData.bell.rotation.set(.34*Math.sin(k*23)*Math.exp(-k*2.6),0,.2*Math.sin(k*17)*Math.exp(-k*2.6))
+            prop.userData.heat.value=!shift.on?.05:trail.aim?.bell===o?1.6+.6*Math.sin(t*9):shift.racing?2.2:.7+.35*Math.sin(t*2.4)
+         }
+         // What is close to the lens fades, and its lights go with it.
+         if(prop.userData.small)prop.userData.small.visible=o.at.distanceToSquared(eye)>7
+         if(o.kind==='flap'){const k=trail.roofs.age('draft'),on=k>=0;prop.userData.turn.rotation.z=on?-7.6*smooth(0,1.9,k):.04*Math.sin(t*1.4);prop.userData.heat.value=on?.3:.9+.5*Math.sin(t*3)}
+         if(o.kind==='songGate'){const k=trail.roofs.age('whistle');prop.userData.heat.value=k>=0?1.2+2*Math.exp(-k*.5):trail.roofs.has('tablet')?.9+.5*Math.sin(t*3):.12;prop.rotation.z=k>=0&&k<3.2?.012*Math.sin(t*61):0}
+         if(o.kind==='tablet')prop.userData.awake.value=mix(prop.userData.awake.value,Number(trail.roofs.has('tablet')),.05)
          if(o.kind==='winch'){
             const {tide}=trail.deep
             prop.userData.turn.rotation.x=tide.up?5.2*smooth(0,1.7,tide.wound):5.2*Math.max(0,1-tide.cut*2.4)

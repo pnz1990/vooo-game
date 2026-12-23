@@ -258,7 +258,7 @@ export class FollowCamera<R extends CameraScene>{
    }
    protected cutaway(scene:Scene,aspect:number,field:number){
       const {lens,turned}=this,view=pose(scene,this.body,this.between)
-      const w=scene.glide?smooth(0,1.5,scene.age)*smooth(0,1.2,scene.span-scene.age):1
+      const w=scene.glide?smooth(0,1.5,scene.age)*(scene.cut?1:smooth(0,1.2,scene.span-scene.age)):1
       lens.position.lerp(this.body,w);turned.position.copy(lens.position);turned.lookAt(this.between)
       lens.quaternion.slerp(turned.quaternion,w)
       return mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)

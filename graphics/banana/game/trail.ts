@@ -11,6 +11,7 @@ import {Deep} from './deep'
 import {Docks} from './docks'
 import {Mill} from './mill'
 import {Sorting} from './sorting'
+import {Rooftops} from './rooftops'
 import type {Foe} from './patrol'
 import type {Place} from './places'
 import type {Run} from './run'
@@ -20,7 +21,7 @@ export interface Mark extends AnyMark{foe?:Foe}
 const inside=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v))
 // The hall, the quay and the towers. Out over the harbour the wind turns him
 // round, before there is nothing but water.
-const grounds=[[0,hall.x1,-hall.n,42],[yard.x0,yard.x1,42,80],[44,towers.one.x1,33,towers.two.n1],[70,towers.east.x1,58,68],[tower.x0,tower.x1,tower.n0,tower.n1],[span.x0,span.x1,tower.n1,-30]] as const
+const grounds=[[0,hall.x1,-hall.n,42],[yard.x0,yard.x1,42,80],[44,towers.one.x1,33,towers.two.n1],[70,towers.east.x1,58,68],[tower.x0,tower.x1,tower.n0,tower.n1],[span.x0,span.x1,tower.n1,-30],[0,hall.x1,42,70],[13,23,-51,-41],[79,111,-55,-hall.n]] as const
 export function home(p:V){
    const n=-p.z
    let far=Infinity,x=0,z=0
@@ -46,6 +47,7 @@ export class Trail{
    readonly mill:Mill
    readonly deep:Deep
    readonly tower:Sorting
+   readonly roofs:Rooftops
    readonly blade:Blade<Mark>
    // How long ago something came down on him.
    flat=9
@@ -54,8 +56,8 @@ export class Trail{
          strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>true,busy:()=>this.busy,home,says:(id,text)=>this.once(id,text)})
       for(const o of r.book.places)if(this.unlocked(o)){this.opened.set(o.id,-8);if(o.kind==='chest')r.coins+=this.gold(o)}
-      this.docks=new Docks(r,this);this.mill=new Mill(r,this);this.deep=new Deep(r,this);this.tower=new Sorting(r,this)
-      this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>[...this.deep.cuts(),...this.tower.cuts()],slash:(m,at)=>this.slash(m,at)})
+      this.docks=new Docks(r,this);this.mill=new Mill(r,this);this.deep=new Deep(r,this);this.tower=new Sorting(r,this);this.roofs=new Rooftops(r,this)
+      this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>[...this.deep.cuts(),...this.tower.cuts(),...this.roofs.cuts()],slash:(m,at)=>this.slash(m,at)})
    }
    get ride(){return this.docks.lines.ride??this.tower?.tubes.ride}
    // Carried, at work, or watching. His feet are not his own.
@@ -71,7 +73,7 @@ export class Trail{
    }
    reset(){
       this.prize=undefined;this.revealAge=0
-      this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.deep.reset();this.tower.reset();this.blade.reset();this.flat=9
+      this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.deep.reset();this.tower.reset();this.roofs.reset();this.blade.reset();this.flat=9
    }
    once(key:string,message:string,time=4.1){
       if(this.seen.has(key))return
@@ -89,7 +91,7 @@ export class Trail{
    marks(){
       const list:Mark[]=[]
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:e.p.clone().setY(e.p.y+e.heart),foe:e})
-      this.docks.marks(list);this.mill.marks(list);this.deep.marks(list)
+      this.docks.marks(list);this.mill.marks(list);this.deep.marks(list);this.roofs.marks(list)
       return list
    }
    private strike({foe}:Mark,at:V){
@@ -105,7 +107,7 @@ export class Trail{
    }
    pass(o:Place,distance:number,dy:number){
       if(o.kind==='stall')this.r.stall.notice(distance)
-      this.docks.pass(o,distance,dy);this.mill.pass(o,distance,dy);this.deep.pass(o,distance,dy);this.tower.pass(o,distance,dy)
+      this.docks.pass(o,distance,dy);this.mill.pass(o,distance,dy);this.deep.pass(o,distance,dy);this.tower.pass(o,distance,dy);this.roofs.pass(o,distance,dy)
    }
    stepOrders(dt:number,orders:Orders){
       if(this.scene){
@@ -116,12 +118,12 @@ export class Trail{
       }
       this.flat+=dt
       const slides=this.docks.step(dt,orders)
-      this.mill.step(dt,orders);this.deep.step(dt)
+      this.mill.step(dt,orders);this.deep.step(dt);this.roofs.step(dt)
       const carried=this.tower.step(dt)||slides
       this.blade.step(dt,orders);this.sling.step(dt,orders)
       if(carried)return
       const still=this.manned?{...orders,east:0,north:0,jump:false,guard:false,bonk:false,dash:false}:orders
-      this.glide.step(dt,still);this.mill.steam.lift(dt)
+      this.glide.step(dt,still);this.mill.steam.lift(dt);this.roofs.lift(dt,still)
       this.r.hero.step(dt,still,true)
       this.docks.after(dt);if(!this.scene)this.mill.hoop.threat()
    }
@@ -129,7 +131,7 @@ export class Trail{
       const r=this.r
       if(o.kind==='sign')r.speak(o.text,5.6,o.id)
       if(o.kind==='stall'){r.trading=true;return}
-      this.docks.interact(o);this.mill.interact(o);this.deep.interact(o);this.tower.interact(o)
+      this.docks.interact(o);this.mill.interact(o);this.deep.interact(o);this.tower.interact(o);this.roofs.interact(o)
       if(o.kind!=='chest'||this.unlocked(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
@@ -146,6 +148,6 @@ export class Trail{
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
       if(o.kind==='chest'&&!this.unlocked(o)&&!this.docks.buried(o))return 'Open chest'
       if(o.kind==='stall')return asks
-      return this.docks.prompt(o)||(o.area===3?this.tower.prompt(o):o.area===2?this.deep.prompt(o):this.mill.prompt(o))
+      return this.docks.prompt(o)||(o.area===4?this.roofs.prompt(o):o.area===3?this.tower.prompt(o):o.area===2?this.deep.prompt(o):this.mill.prompt(o))
    }
 }
