@@ -1,5 +1,5 @@
 import {giftOf} from '../berry/game/journal'
-import {belongs,comet,scarfIn,wares,wareKey} from '../berry/game/wares'
+import {belongs,comet,scarfIn,wares,wareKey} from '../src/gameplay/wares'
 
 // What Vooo carries, wherever he is, for the page that lists it.
 export interface Thing{name:string;does:string}

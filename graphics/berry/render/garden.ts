@@ -1,3 +1,6 @@
+import {Wayside,showProp} from '../../src/environment/wayside'
+import {Treasure} from '../../src/environment/treasure'
+import {twice} from '../../src/cast/moss'
 import * as T from 'three'
 import { V,clamp,rng,TAU,smooth } from '../../src/math'
 import { Draft } from '../../src/art/mesh'
@@ -11,7 +14,6 @@ import type { Fields } from '../../src/render/field'
 import type { Gallery } from '../../src/render/gallery'
 import { heightAt,type Shelf,type Place } from '../game/places'
 import type { Run } from '../game/run'
-import { roadside } from './roadside'
 import {garlands} from '../stage/garlands'
 import {switchbacks} from '../stage/terraces'
 import {mill} from '../stage/mill'
@@ -25,14 +27,13 @@ import { sentinel } from '../stage/oldTree'
 import { hollowHill } from '../stage/hollow'
 import { Verge } from '../../src/environment/verge'
 import { southernCrags } from '../stage/crags'
-import { Treasure } from './treasure'
 import {Boons} from './boons'
 import {dapple} from './dapple'
 import { Fire } from './fire'
 import { Sparks } from './sparks'
 import { Pods } from '../actors/pod'
-import { chest,brazier,portcullis,shield,web,pressurePlate } from './heritage'
-import {echoTablet,singingVines} from './echoStone'
+import {brazier,portcullis,shield,web,pressurePlate} from '../../src/environment/keepsakes'
+import {singingVines} from './echoStone'
 import {gardenDoor,musicDoor,seal} from './seals'
 import {flowerWind,windSeal} from './air'
 import { poppy } from './poppy'
@@ -42,7 +43,6 @@ import {keeper} from '../actors/jan'
 import {Splash} from './splash'
 import {wearShield} from '../actors/arms'
 import { Bites } from '../actors/fruit'
-import {attend,moss,twice} from './moss'
 import {Tools} from './tools'
 import {Swordplay} from './swordplay'
 
@@ -126,7 +126,9 @@ export class Garden {
  court:ReturnType<typeof courtArt>
  jan:ReturnType<typeof keeper>
  props=new Map<Place,T.Group>()
+ private readonly wayside:Wayside
  constructor(readonly g:Gallery,readonly run:Run){
+   this.wayside=new Wayside(g.u,1,run.journal.reach)
    const {u}=g
    const cliffs=southernCrags(u)
    const meadows=new Verge(u)
@@ -196,19 +198,14 @@ export class Garden {
  make(o:Place){
     const u=this.g.u
     switch(o.kind){
-       case 'chest':return chest(u)
        case 'brazier':return brazier(u)
        case 'web':return web(u)
        case 'gate':return o.id==='garden'?gardenDoor(u,this.run):o.id==='songGate'?musicDoor(u):portcullis(u)
        case 'switch':return o.id==='moon'||o.id==='sun'?seal(u,o.id):pressurePlate(u)
        case 'updraft':return o.returnOf?windSeal(u):poppy(u,o.id==='wind3')
        case 'brambles':return singingVines(u)
-       case 'tablet':return echoTablet(u)
        case 'home':return nursery(u,this.run)
-       case 'sign':return roadside.woodSign(u,Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)))
-       case 'spring':return roadside.spring(u)
-       case 'lantern':return roadside.lantern(u)
-       case 'stall':return moss(u,this.run.journal.reach)
+       default:return this.wayside.make(o.kind,o.kind==='sign'?Math.max(0,o.id==='brook'?2:['trailhead','bop','lip'].indexOf(o.id)):0)
     }
  }
  render(t:number){
@@ -232,12 +229,13 @@ export class Garden {
    const dt=clamp(t-this.was,0,.1);this.was=t
    this.boons.render(t,dt,this.g.camera)
    this.tools.render(t,dt,this.g.camera);this.sword.render(t)
+   const view={t,dt,h,eye,journal:run.journal,trail:run.trail,awake:run.journal.flags.has('sprout'),calm:!run.jan.battling}
    for(const [o,prop] of this.props){
       prop.visible=o.at.distanceToSquared(eye)<79*79&&!(o.kind==='stall'&&twice(o,this.props.keys(),this.g.camera))
       if(!prop.visible)continue
-      if(o.kind==='stall')attend(prop,o,h.p,t,!run.jan.battling)
       const open=run.trail.unlocked(o),timing=run.trail.opened.get(o.id==='vault'?'cloud':o.id)??-8
       const age=run.t-timing
+      if(showProp(o,prop,open,age,view))continue
       if(o.returnOf){
          const lit=run.trail.canRide(o)
          prop.userData.shine.value=lit?.71+.21*Math.cos(t*2.1):.045
@@ -247,21 +245,12 @@ export class Garden {
          prop.userData.flower(turned===undefined?0:smooth(.87,2.01,run.t-turned))
       }
       if(o.kind==='home')prop.userData.greet(t)
-      if(o.kind==='tablet')prop.userData.awake.value=Number(run.journal.flags.has('sprout'))
       if(o.kind==='brambles'){
          const rise=open?smooth(0,1.47,age):0
          prop.children.forEach((b,j)=>{
             b.rotation.z=(j===0?-1:1)*rise*1.14
             b.rotation.y=(1-rise)*Math.cos(t*2.15+j)*.019
          })
-      }
-      if(o.kind==='chest'){
-         const lid=run.trail.prize===o?run.trail.revealAge:age
-         prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
-         const gleam=prop.userData.gleam
-         gleam.visible=!open
-         gleam.position.y=.076*Math.sin(t*3.88)
-         gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
       }
       if(o.kind==='web'&&open){
          prop.visible=age<.293
@@ -284,31 +273,6 @@ export class Garden {
          prop.position.y=o.at.y+4.14*smooth(0,1.18,age)
          prop.visible=age<1.15
       }
-      if(o.kind==='sign'||o.kind==='lantern'){
-         // Small interactive posts stay solid at the feet. Tuck them
-         // below the view when they sit between the lens and Vooo.
-         const dx=h.p.x-eye.x,dz=h.p.z-eye.z
-         const x=o.at.x-eye.x,z=o.at.z-eye.z
-         const t=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
-         const side=Math.hypot(x-t*dx,z-t*dz)
-         const up=eye.y+(h.p.y+.941-eye.y)*t-o.at.y
-         const clear=t>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
-         const proximity=smooth(.53,1.37,Math.hypot(x,z,o.at.y+1.086-eye.y))
-         const show=Math.min(clear,proximity)
-         prop.position.y=o.at.y-1.971*(1-show)
-         prop.visible=show>.012
-      }
-      if(o.kind==='spring'){
-         // A cap seen from below can fill the entire frame when the trail
-         // curves beneath it. Pull it out of the near plane gracefully.
-         const dx=o.at.x-eye.x,dz=o.at.z-eye.z
-         const fade=smooth(1.26,2.42,Math.hypot(dx,dz,o.at.y+.56-eye.y))
-         prop.visible=fade>.05
-         prop.scale.x=prop.scale.z=fade
-         const h=this.run.hero,age=h.liftAge
-         prop.scale.y=fade*(h.launch==='boing'&&age<.43?1-.43*Math.sin(age*41)*Math.exp(-age*7.77):1)
-      }
-      if(o.kind==='lantern')prop.userData.lit.value=Number(this.run.journal.completed>o.area)
    }
  }
 }

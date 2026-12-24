@@ -18,7 +18,9 @@
     "audit:original": "node tools/original.mjs",
     "film": "node tools/film.mjs",
     "shots": "node tools/photos.mjs",
-    "measure": "node tools/measure.mjs"
+    "measure": "node tools/measure.mjs",
+    "shots:objects": "node tools/shared-objects.mjs",
+    "measure:routes": "node tools/route-meter.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

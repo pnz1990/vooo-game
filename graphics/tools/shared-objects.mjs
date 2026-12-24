@@ -1,0 +1,125 @@
+// Exercise objects as built by the actual chapters, including the local song,
+// tinting and how the prop is selected by each island's visibility system.
+import {withViewer,out} from './browser.mjs'
+import {writeFile} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+process.env.ISLAND='1'
+const {ROOT,LEVELS,KINDS,STRICT}=process.env
+const types=KINDS?.split(',')??['lantern','sign','chest','open','tablet','stall','spring','mushroom','gem','star','heart','shield']
+for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
+   process.env.CHAPTER=name
+   if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
+   await withViewer(async page=>{
+      const report=await page.evaluate(()=>{
+         const {garden:{props,treasure,buckler},run}=island
+         const groups={},all=new Set()
+         const kinds=['lantern','sign','chest','tablet','stall','spring','mushroom']
+         const wanted=run.book.places.filter(o=>kinds.includes(o.kind))
+         const missing=wanted.filter(o=>!props.get(o)).map(o=>o.id)
+         const baskets=treasure.batch
+         const items=new Set(baskets.flatMap(b=>b.items))
+         const omitted=run.book.items.filter(o=>!items.has(o)).map(o=>o.id)
+         for(const [o,prop] of props){
+            if(!kinds.includes(o.kind))continue
+            const group=groups[o.kind]??={ids:[],roots:[],geos:new Set(),arrays:new Set(),meshes:0,triangles:0}
+            group.ids.push(o.id)
+            group.roots.push(prop.userData.shared)
+            prop.traverse(m=>{
+               if(!m.isMesh)return
+               const geo=m.geometry
+               group.meshes++
+               group.triangles+=(geo.index?.count??geo.attributes.position.count)/3
+               group.geos.add(geo)
+               for(const a of [geo.index,...Object.values(geo.attributes)])if(a){group.arrays.add(a.array.buffer);all.add(a.array.buffer)}
+            })
+         }
+         const bytes=set=>Array.from(set).reduce((n,b)=>n+b.byteLength,0)
+         for(const o of Object.values(groups)){
+            o.geometries=o.geos.size;o.bytes=bytes(o.arrays)
+            delete o.geos;delete o.arrays
+         }
+         return {groups,missing,omitted,expected:[...new Set([...wanted,...items].map(o=>o.kind)),'open','shield'],shared:treasure.root.userData.shared,shield:buckler?.userData.shared,
+            items:run.book.items.length,bytes:bytes(all),shots:{}}
+      })
+      for(const kind of types){
+         const shot=await page.evaluate(({kind,name})=>{
+            const {g,garden,run}=island,{renderer,camera}=g,{hero,journal:j}=run
+            const type=kind==='open'?'chest':kind
+            const target=[...garden.props.keys()].find(o=>o.kind===type&&o.id!=='yardChest'&&o.id!=='cap')
+            const item=run.book.items.find(o=>o.kind===type&&o.id!=='seed1')
+            if(!target&&!item&&type!=='shield')return
+            let root=target?garden.props.get(target):item?garden.treasure.root:garden.buckler
+            if(!root)throw Error('Missing '+kind)
+            const at=target?.at??item?.at??run.book.places.find(o=>o.kind==='lantern').at
+            const [rise,away,side,tilt]={
+               lantern:[.92,2.84,.45,.2],sign:[.58,1.97,.21,.22],
+               chest:[.49,1.95,.52,.27],open:[.54,2.14,.67,.58],
+               tablet:[1.08,3.68,.26,.11],stall:[.65,3.21,.27,.2],
+               spring:[.45,2.81,.5,.33],mushroom:[.45,2.91,.48,.31],
+               gem:[0,1.24,.12,.12],star:[.07,1.15,.12,.12],heart:[.08,1.21,.12,.12],
+               shield:[.83,2.48,.52,.25]
+            }[kind]
+            const yaw=target?root.rotation.y+side:side
+            const axis=at.clone().set(Math.sin(yaw),0,Math.cos(yaw))
+            const centre=at.clone();centre.y+=rise
+            const h=at.clone()
+            if(target){h.x-=3.5*axis.z;h.z+=3.5*axis.x}
+            if(item)h.addScaledVector(axis,.34)
+            if(type==='shield'){
+               h.x+=1;centre.x+=1
+               axis.set(.22,0,-1)
+            }
+            // Aim the actual chapter camera and use its light and post passes.
+            j.completed=target?.area??0
+            if(type==='chest'&&kind==='open'){
+               j.flags.add(target.id);run.trail.opened.set(target.id,-8)
+            }
+            if(type==='shield')j.flags.add('shield')
+            if(type==='tablet'&&name==='banana')for(const id of ['roof','clock','draft','light4','spineOn'])j.flags.add(id)
+            island.clock=2.7
+            island.locate(h,0,.23)
+            if(type==='shield'){hero.guard=true;hero.brace=1}
+            for(let i=0;i<6;i++)island.pose(1/120)
+            g.room.group.visible=type==='shield'
+            g.state.hour=kind==='lantern'?17.1:14
+            g.shades.dirty()
+            if(g.lake)g.lake.last=-100
+            camera.position.copy(centre).addScaledVector(axis,away);camera.position.y+=away*tilt
+            camera.lookAt(centre);camera.fov=42;camera.updateProjectionMatrix();camera.updateMatrixWorld()
+            const list=[],draw=renderer.renderBufferDirect
+            renderer.renderBufferDirect=function(cam,scene,geometry,material,object){
+               if(cam===camera&&(!item||object.name===type+'s'&&object.count)){
+                  for(let p=object;p;p=p.parent)if(p===root){
+                     list.push(object.name||'(child)');break
+                  }
+               }
+               return draw.apply(this,arguments)
+            }
+            try{island.draw()}finally{renderer.renderBufferDirect=draw}
+            return {id:target?.id??item?.id??kind,visible:root.visible,list,
+               image:g.canvas.toDataURL().split(',')[1]}
+         },{kind,name})
+         if(!shot)continue
+         const {image,...row}=shot
+         await writeFile(out+'/'+name+'-'+kind+'.png',Buffer.from(image,'base64'))
+         report.shots[kind]=row
+         console.log(name,kind,row.id,row.list.length)
+      }
+      await writeFile(out+'/'+name+'.json',JSON.stringify(report,null,2))
+      if(STRICT!=='0'){
+         assert.deepEqual(report.missing,[],name+' missing shared props')
+         assert.deepEqual(report.omitted,[],name+' missing collectible instances')
+         for(const kind of report.expected)if(types.includes(kind))assert(report.shots[kind],name+' missing '+kind+' shot')
+         for(const [kind,{ids,roots}] of Object.entries(report.groups)){
+            assert(roots.every(tag=>tag===kind),name+' '+kind+' bypassed shared library')
+            assert(ids.length)
+         }
+         assert.equal(report.shared,'treasure')
+         assert.equal(report.shield,'shield')
+         for(const [kind,shot] of Object.entries(report.shots)){
+            assert(shot.visible&&shot.list.length>0,name+' '+kind+' did not reach the colour pass')
+         }
+      }
+   })
+}

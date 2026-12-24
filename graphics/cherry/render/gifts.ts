@@ -6,7 +6,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {shield} from '../../berry/render/heritage'
-import {gem} from '../../berry/render/treasure'
+import {gem} from '../../src/environment/treasure'
 import {gild} from '../../berry/render/boons'
 
 // The prizes themselves, as he holds them up out of the chest. All of them

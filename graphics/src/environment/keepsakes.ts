@@ -18,8 +18,8 @@ export function sigil(b:Draft,p:V,r:number,c=honey,turn=0){
    oval(b,p,r*.216,r*.216,r*.183,wheat,tiny)
 }
 
-export function chest(u:Fields){
-   const root=new T.Group(),casework=new Draft(),lid=new Draft(),wood=new Carpenter(798)
+export function chestKit(u:Fields){
+   const casework=new Draft(),lid=new Draft(),wood=new Carpenter(798)
    const timber=0x884425
    for(const side of [-1,1]){
       for(let j=0;j<3;j++)wood.beam(new V(-.406,.125+j*.094,.269*side),new V(.406,.125+j*.094,.269*side),.045,.052,timber,.02,1)
@@ -68,8 +68,7 @@ export function chest(u:Fields){
    lidMesh.position.z=.337
    hinge.add(lidMesh)
    hinge.position.set(0,.421,-.337)
-   root.userData.lid=hinge
-   root.add(wood.mesh(joinery(u),'Cedar planks'),casework.mesh(celPaint(u),'Chest and fittings'),hinge)
+   const planks=wood.mesh(joinery(u),'Cedar planks'),box=casework.mesh(celPaint(u),'Chest and fittings')
    const halo=new Draft()
    for(let i=0;i<3;i++){
       const x=Math.cos(TAU*i/3)*.26,z=Math.sin(TAU*i/3)*.19
@@ -84,9 +83,15 @@ export function chest(u:Fields){
    }
    const gleam=halo.mesh(celPaint(u,'add=base*1.68;'),'Treasure light')
    gleam.userData.noShade=true
-   root.userData.gleam=gleam;root.add(gleam)
-   return root
+   return ()=>{
+      const root=new T.Group(),lid=hinge.clone(),spark=gleam.clone()
+      root.add(planks.clone(),box.clone(),lid,spark)
+      root.userData.lid=lid
+      root.userData.gleam=spark
+      return root
+   }
 }
+export function chest(u:Fields){return chestKit(u)()}
 
 export function shield(u:Fields){
    const b=new Draft()
@@ -130,6 +135,7 @@ export function shield(u:Fields){
       for(const s of [-1,1])oval(b,new V(.18*s,y,.003),.028,.038,.027,bronze,tiny)
    }
    const shield=b.mesh(celPaint(u,'wrap=.176;rim=.246;'),'Acorn Shield')
+   shield.userData.shared='shield'
    shield.visible=false
    return himself(shield)
 }
