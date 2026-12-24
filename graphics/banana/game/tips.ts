@@ -81,6 +81,7 @@ export const tips:Record<string,string>={
    'Out to the far shore':'The tunnel comes out on the shore, where the wheel hung.',
    'Round through the tunnel':'Through the tunnel and over the bridge we get back to where we started.',
    'Cut the ropes of the bridge':'The bridge stands on end, held by two ropes. Cut them, and it falls.',
+   'Back through the tunnel':'The tunnel in the south of this shore leads back to the first rooms.',
    'Back to the freight lift':'The lift goes from the first room, right behind the arch.',
    'Up with the freight lift':'The board lifts us now, not lowers us. Stand on the lift and wait a moment.',
    'Out through the door':'High up in the wall is a door, and behind it a bridge.',

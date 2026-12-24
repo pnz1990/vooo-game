@@ -1,7 +1,7 @@
 import {V,TAU,clamp,damp,mix,smooth,wrap} from '../../src/math'
 import {key,type Key,type Scene} from '../../berry/game/scenes'
 import type {Cut} from '../../berry/game/blade'
-import {at} from '../stage/plan'
+import {at,indoors} from '../stage/plan'
 import {gate,leaves} from '../stage/gate'
 import {depot,gates,inDepot,inner,loge,onFloor,outer,place,vents,west} from '../stage/depot'
 import {Banno,centre,deck,deckWide} from './banno'
@@ -358,6 +358,7 @@ export class Depot{
    // --------------------------------------------------------------- where to
    objective():Aim{
       const {r,king}=this,{p}=r.hero,n=-p.z
+      if(p.y<ground-2.5&&indoors(p.x,n,p.y)&&!inDepot(p.x,n,p.y))return r.trail.deep.objective()
       if(!this.has('gateOpen')||!inDepot(p.x,n,p.y)&&p.x<113)return {at:at(gate.n>0?115:115,gate.n,ground+1),hint:this.done?'Explore the Banana Factory':this.mended?'Back to the Shipping Hall':'Through the big gate'}
       if(king.phase==='alone')return {at:mid.clone().setY(ground+2.4),hint:'Who is still working there?'}
       if(!this.mended)return king.hint()

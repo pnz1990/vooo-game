@@ -1,7 +1,7 @@
 import {V} from '../../src/math'
 import {key,type Scene} from '../../berry/game/scenes'
 import type {Orders} from '../../src/gameplay/player'
-import {at,arch,floorY,highDeck,indoors,landingY,lowDeck,perch,pit,press,slabs,upper,vents} from '../stage/plan'
+import {at,arch,floorY,highDeck,indoors,landingY,lowDeck,lowY,perch,pit,press,slabs,upper,vents} from '../stage/plan'
 import {wallN} from '../stage/wheels'
 import {Board} from './board'
 import {onMain} from './belts'
@@ -134,7 +134,9 @@ export class Mill{
    fourth():Aim{return {at:this.r.book.get('board').at,hint:this.board.fourth?'Get all four wheels into one chain':'Hang the fourth wheel on the board'}}
    // From anywhere in the hall back to the landing.
    toBoard():Aim{
-      const w=this.where()
+      const w=this.where(),{x,y,z}=this.r.hero.p
+      // On the lower quay, where the basket hangs.
+      if(w==='out'&&y<upper-1.4&&x<40&& -z<43)return {at:at(6.6,39.3,lowY),hint:'Back up with the basket'}
       if(w==='belt'){onMain(Math.min(86,57+this.r.hero.p.z+9),spot);return {at:spot.clone(),hint:'Ride the great belt to its end'}}
       if(w==='gallery'||w==='out')return {at:w==='out'?at(29.4,40.9,24):at(18.5,33,upper),hint:'Back in with the great belt'}
       if(w==='walk')return {at:at(50.6,-11.4,perch.y),hint:'Down the gutter to the landing'}

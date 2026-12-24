@@ -1,7 +1,7 @@
 import {V,clamp} from '../../src/math'
 import {key,type Scene} from '../../berry/game/scenes'
 import type {Cut} from '../../berry/game/blade'
-import {anchors,arch,at,cave,cellarY,chamber,cradle,eastEnd,far,gantryY,isle,knot,landingY,ledge,lobby,northBank,pit,plates,rafts,shore,side,sluice,southEnd,tide,tunnel,westEnd} from '../stage/plan'
+import {anchors,arch,at,cave,cellarY,chamber,cradle,eastEnd,far,floorY,gantryY,isle,knot,landingY,ledge,lobby,northBank,pit,plates,rafts,shore,side,sluice,southEnd,tide,tunnel,westEnd} from '../stage/plan'
 import {Cradle} from './cradle'
 import {Roots,bulbs} from './roots'
 import {Swings} from './swings'
@@ -140,21 +140,31 @@ export class Deep{
       const {r,roots}=this,w=this.where(),free=(id:string)=>this.has(id)
       const aim=(id:string,hint:string):Aim=>({at:r.book.get(id).at,hint}),to=(x:number,n:number,y:number,hint:string):Aim=>({at:at(x,n,y),hint})
       const {y,z,x}=r.hero.p
-      // Still up in the hall.
-      if(y>=landingY-13.6&&w!=='mid')return -z<pit.n1+1&&y>landingY-1?to(50,-25,landingY,'Down with the freight lift'):r.trail.mill.objective()
-      if(w==='lobby'&&-z<pit.n1+.9)return to(50,-17,cellarY,'Out into the cellar')
+      // Still up in the hall, or in one of its pits. Nobody leaps this high from
+      // the gantry, only the basket throws him for a moment.
+      if(y>gantryY+3&&!(y<floorY-.5&&Math.hypot(x-(cradle.x0+cradle.x1)/2,z+(cradle.n0+cradle.n1)/2)<2.4))return -z<pit.n1+1&&y>landingY-1?to(50,-25,landingY,'Down with the freight lift'):r.trail.mill.objective()
+      if(w==='lobby'&&-z<pit.n1+.9)return r.journal.completed>=3&&free('wheelF')?to(50,-25,r.trail.mill.lift.y1,'Up with the freight lift'):to(50,-17,cellarY,'Out into the cellar')
       if(!this.armed){
          if(w==='lobby')return to(60,-15.2,cellarY,'To where the roots come from')
          if(!free('rootsOpen')){let i=0;while(i<2&&roots.glow[i]>0)i++;return {at:bulbs[i].clone(),hint:'Make all three bulbs glow at once'}}
          return aim('sword','Pull out the thorn')
       }
-      if(!free('wheelF')&&!roots.left)return w==='far'?aim('wheelF','Take the fourth wheel'):y>gantryY-1?to(80,5.3,far.y,'Glide down to the fourth wheel'):w==='chamber'||w==='lobby'?free('tunnel')?to(92,-16,cellarY,'Through the tunnel to the fourth wheel'):this.back(w):this.over(w)
+      const out=to(99.4,-4,cellarY,'Out to the far shore')
+      if(!free('wheelF')&&!roots.left)return w==='tunnel'?out:w==='far'?aim('wheelF','Take the fourth wheel'):y>gantryY-1?to(80,5.3,far.y,'Glide down to the fourth wheel'):w==='chamber'||w==='lobby'?free('tunnel')?to(92,-16,cellarY,'Through the tunnel to the fourth wheel'):this.back(w):this.over(w)
       if(free('wheelF')){
          if(r.journal.completed<3&&w==='far')return aim('light3','Light the lantern')
+         if(w==='far'&&-z> -8)return to(99,-9,cellarY,free('tunnel')?'Back through the tunnel':'Into the tunnel')
          if(w==='far'||w==='tunnel')return free('tunnel')?to(50,-22,cellarY,'Back to the freight lift'):w==='far'?to(99,-9,cellarY,'Into the tunnel'):to(85.2,-16,1.6,'Cut the ropes of the bridge')
+         // Everything is done down here. The lift is right behind the bank, and
+         // nobody has to go round by the far shore again.
+         if(r.journal.completed>=3){
+            if(w==='bank')return to(50,-22,cellarY,'Back to the freight lift')
+            if(w==='isle'||w==='lake'||w==='ledge')return to(45,-3,cellarY,'Back to the bank')
+            if(w==='bed')return to(58.6,-4.6,cellarY,'Back up the stairs')
+         }
          return w==='chamber'||w==='lobby'?to(50,-25,cellarY,'Back to the freight lift'):y>gantryY-1?to(96,2,cellarY,'Glide down to the far shore'):this.over(w)
       }
-      if(w==='tunnel')return free('tunnel')?to(99.4,-4,cellarY,'Out to the far shore'):to(85.2,-16,1.6,'Cut the ropes of the bridge')
+      if(w==='tunnel')return free('tunnel')?out:to(85.2,-16,1.6,'Cut the ropes of the bridge')
       if(w==='far')return free('tunnel')?to(80,-16,cellarY,'Round through the tunnel'):to(99,-9,cellarY,'Into the tunnel')
       if(w==='chamber')return free('doorCut')?this.back(w):to(60.9,-15.2,1.6,'Cut the briars')
       if(w==='lobby')return free('gateCut')?this.back(w):to(50,-8.1,1.8,'Cut the briars at the gate')

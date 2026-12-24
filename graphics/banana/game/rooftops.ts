@@ -220,6 +220,7 @@ export class Rooftops{
       if(w==='chamber'||w==='loft')return to(58.5,-44,chamber.y,'Out of the door onto the balcony')
       if(!own('shifted'))return aim('balconyPunch','Strike the time clock')
       if(w==='below'||w==='hall'){
+         if(p.y<floorY-2.5&&indoors(x,n,p.y))return r.trail.deep.objective()
          if(inTower(x,n,p.y))return r.trail.tower.objective(true)
          return own('roof')?to((winch.x0+winch.x1)/2,(winch.n0+winch.n1)/2,upper,'Up to the roof with the big basket'):r.trail.tower.objective(true)
       }

@@ -198,3 +198,7 @@ In the tower the glass tubes make way for the lens. Every hoop and horn is one i
   stops him at its leaves, a trunk is walked round, and the landing below the clock is free.
 - `checks/banana-solid.spec.ts`: every measured body is a real one, no gem is walled in, and one can stand before
   everything there is to use. `docs/SHARED_ISLANDS.md` says how the bodies in `stage/drawn.ts` are made.
+- `checks/banana-whole.spec.ts` plays the factory from the first step to the last parcel in one run, with nothing handed
+  to the player, and comes back from the save after every step. `LOG=1` prints the journey. The steps live in
+  `foreman`, `miller`, `diver`, `sorter`, `roofer` and `packer`, and the checks of the sections use the same ones.
+- `checks/banana-advice.spec.ts`: whoever wanders off hears from Pip how to get back.
