@@ -6,8 +6,7 @@ import {ring as hoop,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
 import {LIVE} from '../../src/render/shadow'
 import {material} from '../../src/render/surface'
-import {container} from '../../berry/render/court'
-import {heart} from '../../src/environment/treasure'
+import {container,jewel} from '../../src/environment/treasure'
 import {Bannamageddon} from '../actors/banno'
 import {Patrol} from '../actors/patrol'
 import {Banana,Peels} from '../game/patrol'
@@ -202,7 +201,7 @@ export class DepotArt{
       }
       // -------------------------------------------------------- hearts and people
       this.prize=container(u,run);root.add(this.prize.root);shades.register(this.prize.root,LIVE)
-      this.drop=new T.Mesh(heart(),celPaint(u,'add=base*.51+vec3(.149,.025,.016);rim=.197;'));this.drop.scale.setScalar(1.7);live(this.drop)
+      this.drop=jewel(u,'heart');this.drop.scale.setScalar(1.7);live(this.drop)
       this.crowd=Array.from({length:10},(_,i)=>{const a=west+.52+i*(TAU-1.04)/9,p=on(a,loge.r+.95,loge.y);const b=new Banana({id:'crowd'+i,area:5,from:p,to:p.clone().add(new V(.01,0,0))},0);b.yaw=Math.atan2(mid.x-p.x,mid.z-p.z);b.armed=0;return b})
       this.patrol=new Patrol(u,this.crowd,new Peels(run));live(this.patrol.root)
       shades.register(realm.doors,LIVE)

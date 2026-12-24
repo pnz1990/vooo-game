@@ -6,8 +6,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {STILL} from '../../src/render/shadow'
-import {heart} from '../../src/environment/treasure'
-import {heartContainer} from '../../volcano/actors/flame'
+import {container,jewel} from '../../src/environment/treasure'
 import {cherry,type Bombs} from '../actors/bombs'
 import {parasol} from '../../berry/actors/parasol'
 import {Majesty} from '../actors/pitt'
@@ -68,7 +67,7 @@ export class Revels{
    private lights:readonly [T.InstancedMesh,T.InstancedMesh]
    private bombs:{node:T.Group;fuse:{value:number};flame:T.Mesh}[]
    private foam:T.InstancedMesh
-   private gift:T.Object3D
+   readonly prize:ReturnType<typeof container>
    private drop=new T.Group()
    private puffs:Puffs
    private pose=new T.Object3D()
@@ -91,14 +90,14 @@ export class Revels{
       this.foam=new T.InstancedMesh(b.geometry(),celPaint(u,'wrap=.5;rim=.2;add=base*vec3(.30,.18,.15)*mix(.4,1.,day);',{},'C*=instanceColor;'),ripples)
       for(let i=0;i<ripples;i++)this.foam.setColorAt(i,new T.Color([0xf49cab,0xffd9d2,0xf6b9c0,0xfff0e2][i%4]))
       this.foam.name='Petals before the shock';this.foam.frustumCulled=false;this.foam.userData.noShade=this.foam.userData.noClip=true
-      this.gift=new T.Group();this.gift.add(heartContainer(u));this.gift.name='Heart of the court'
+      this.prize=container(u,run,.73);this.prize.root.name='Heart of the court'
       this.drop.name='A heart on a parasol'
       const small=parasol(u);small.scale.setScalar(.92);small.position.y=.62;this.drop.add(small);(small.userData.set as (f:number)=>void)(1)
-      const m=new T.Mesh(heart(),celPaint(u,'rim=.3;add=C*.14;'));m.name='Heart';m.scale.setScalar(1.25);this.drop.add(m)
+      const m=jewel(u,'heart');m.name='Heart';m.scale.setScalar(1.25);this.drop.add(m)
       this.puffs=new Puffs(u)
-      root.add(still,live,...this.lights,this.foam,this.gift,this.drop,this.puffs.mesh)
+      root.add(still,live,...this.lights,this.foam,this.prize.root,this.drop,this.puffs.mesh)
       // These get about, so the box they were built in says nothing.
-      for(const o of [live,this.gift,this.drop])o.traverse(m=>{m.frustumCulled=false})
+      for(const o of [live,this.prize.root,this.drop])o.traverse(m=>{m.frustumCulled=false})
       realm.open.add(yard,root)
       realm.g.visibility.register(yard)
       shades.register(still,STILL);shades.register(live,2)
@@ -225,7 +224,7 @@ export class Revels{
       const shown=near&&(c.scene?.id==='arrive'?c.scene.age>2.71:j.met)
       this.king.root.visible=shown
       if(shown)this.king.render(t,glow.balls.value);else for(let i=0;i<4;i++)glow.balls.value[i].y=-99
-      if(!near){this.foam.visible=this.gift.visible=this.drop.visible=false;for(const b of this.bombs)b.node.visible=false;this.puffs.mesh.visible=false;return}
+      if(!near){this.foam.visible=this.prize.root.visible=this.drop.visible=false;for(const b of this.bombs)b.node.visible=false;this.puffs.mesh.visible=false;return}
       this.boards(t,dt)
       j.bombs.forEach((b,i)=>this.missile(b,i,t))
       // Where he lands, dust and petals fly. Where he remembers something, more.
@@ -235,9 +234,7 @@ export class Revels{
       if(j.bloom!==marks.bloom){marks.bloom=j.bloom;if(now-j.bloom<.2)for(const h of j.heads)this.puffs.burst(place.copy(h.p).setY(ball.y+1.2),t,18,.8,3)}
       if(c.scene?.id==='finale'&&Math.random()<dt*9)this.puffs.burst(place.set(kings.x+(Math.random()-.5)*11,ball.y+7,kings.z+(Math.random()-.5)*11),t,2,.6,.3)
       this.puffs.render(t)
-      const {flags}=run.journal
-      this.gift.visible=flags.has('memory')&&!flags.has('container')
-      if(this.gift.visible){this.gift.position.copy(j.gift).setY(j.gift.y+.75+.09*Math.sin(t*2.1));this.gift.rotation.y=t*.8}
+      this.prize.change(t,eye)
       this.drop.visible=j.drop.alive
       if(j.drop.alive){const d=j.drop;this.drop.position.copy(d.p);this.drop.position.y+=.18;this.drop.rotation.set(.13*Math.sin(t*1.7),t*.5,.13*Math.cos(t*1.4),'YXZ')}
    }

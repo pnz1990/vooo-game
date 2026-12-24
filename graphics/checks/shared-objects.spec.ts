@@ -2,6 +2,7 @@ import * as T from 'three'
 import {it,expect} from 'vitest'
 import {V} from '../src/math'
 import {Wayside,showProp,clearPost} from '../src/environment/wayside'
+import {container,jewel,Treasure} from '../src/environment/treasure'
 
 const place=(kind:string)=>({kind,id:'spinney',at:new V(2,0,2),area:1})
 const view=(t=1,dt=0)=>({
@@ -138,4 +139,69 @@ it('keeps per-object draw and triangle counts within the cost of the original pr
       }
       expect(total,kind).toBeLessThanOrEqual(triangles)
    }
+})
+
+it('shares the cut of a prize with the world, and uploads only live collectible transforms',()=>{
+   const u={},items=[
+      {kind:'gem' as const,id:'out',at:new V(0,0,96)},
+      {kind:'gem' as const,id:'got',at:new V(1,0,-2)},
+      {kind:'gem' as const,id:'lens',at:new V(0,1,4)},
+      {kind:'gem' as const,id:'near',at:new V(2,2,-3)},
+      {kind:'heart' as const,id:'health',at:new V(2,2,-7)},
+      {kind:'star' as const,id:'seed',at:new V(3,2,-8)}
+   ]
+   const treasure=new Treasure(u,items),eye=new V(0,1,4),inventory=new Set(['got'])
+   const state={hero:{p:new V()},journal:{inventory}}
+   const t=2.8
+   treasure.update(state,eye,t)
+   const [gems,hearts,stars]=treasure.batch.map(b=>b.inst)
+   for(const [i,kind] of (['gem','heart','star'] as const).entries()){
+      const inst=treasure.batch[i].inst,held=jewel(u,kind)
+      expect(inst.count).toBe(1)
+      expect(inst.userData.shared).toBe(kind)
+      expect(inst.geometry).toBe(held.geometry)
+      expect(inst.material).toBe(held.material)
+      expect(inst.instanceMatrix.updateRanges).toEqual([{start:0,count:16}])
+   }
+   const matrix=new T.Matrix4(),ref=new T.Object3D()
+   gems.getMatrixAt(0,matrix)
+   ref.position.copy(items[3].at)
+   ref.position.y+=.087*Math.sin(t*2.56+3*.618)
+   ref.rotation.set(0,t*1.83+.479*3,.043*Math.cos(.931*3+t*2.14))
+   ref.updateMatrix()
+   for(const [i,value] of ref.matrix.elements.entries())expect(matrix.elements[i]).toBeCloseTo(value,5)
+   inventory.add('near')
+   treasure.update(state,eye,t,v=>v.z> -8)
+   expect(gems.visible).toBe(false)
+   expect(hearts.count).toBe(1)
+   expect(stars.visible).toBe(false)
+   inventory.delete('near')
+   treasure.update(state,eye,t)
+   expect(gems.visible&&stars.visible).toBe(true)
+   expect(gems.instanceMatrix.updateRanges).toHaveLength(1)
+})
+
+it('shows a single, solid guardian reward and never mutates progress while drawing it',()=>{
+   const journal={flags:new Set<string>()},jan={gift:new V(3,0,-1),picked:-9}
+   const run={journal,jan,t:1,hero:{p:new V(4,0,-1)}},eye=new V(7,1,2)
+   const prize=container({},run)
+   prize.change(1,eye)
+   expect(prize.root.visible).toBe(false)
+   journal.flags.add('memory')
+   prize.change(1,eye)
+   expect(prize.root.visible).toBe(true)
+   const [jewel]=meshes(prize.root)
+   expect(jewel.userData.shared).toBe('container')
+   expect(meshes(prize.root)).toHaveLength(1)
+   const ray=new T.Raycaster(new V(.01,.02,1),new V(0,0,-1))
+   expect(ray.intersectObject(jewel).length).toBeGreaterThanOrEqual(2)
+   jan.picked=1
+   journal.flags.add('container')
+   run.t=1.5
+   prize.change(run.t,eye)
+   expect(prize.root.position.x).toEqual(4)
+   run.t=2
+   prize.change(run.t,eye)
+   expect(prize.root.visible).toBe(false)
+   expect([...journal.flags]).toEqual(['memory','container'])
 })

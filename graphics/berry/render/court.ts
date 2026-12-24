@@ -1,16 +1,16 @@
 import * as T from 'three'
 import {V,TAU,smooth,up} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {oval} from '../../src/art/loft'
-import {piping,petal} from '../../src/cast/form'
+import {wheat} from '../../src/art/filigree'
+import {petal} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {janRing as j} from '../stage/royal'
 import {dangerRadius} from '../game/keeper'
 import type {Run} from '../game/run'
-import {heart} from './treasure'
-import {honey,wheat} from './heritage'
+import {container} from '../../src/environment/treasure'
+export {container,type Keeper} from '../../src/environment/treasure'
 
 const centre=new V(j.x,j.y,-j.n)
 const ring=`
@@ -112,51 +112,6 @@ function floor(u:Fields,run:Run){
          landing?1:1-smooth(0,.221,age))
    }
    return {mesh,change}
-}
-
-// Every guardian gives one of these, and it is the same on every island.
-export interface Keeper{readonly jan:{readonly gift:V;readonly picked:number};readonly journal:{readonly flags:{has(id:string):boolean}};readonly t:number;readonly hero:{readonly p:V}}
-export function container(u:Fields,run:Keeper){
-   const root=new T.Group(),jewel=new T.Mesh(heart(),celPaint(u,'rim=.3;add=.614*base+vec3(.218,.026,.011);'))
-   jewel.scale.setScalar(2.572)
-   jewel.name='Heart Container'
-   const gold=new Draft(),red=new Draft(),leaf=new Draft()
-   const border=(radius:number,dy:number,z:number)=>Array.from({length:71},(_,i)=>{
-      const a=i*TAU/70
-      const y=(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16
-      return new V(Math.sin(a)**3*radius,y*radius+dy,z)
-   })
-   piping(gold,border(.538,.01,0),.054,honey,8,1)
-   piping(gold,border(.503,.0,.046),.018,wheat,6,1)
-   piping(red,border(.477,.003,.012),.041,0xb51539,7,1)
-   for(const side of [-1,1]){
-      const origin=new V(side*.451,-.104,-.047)
-      for(let k=0;k<3;k++){
-         const p=new V(side*(.657+.086*k),-.257+.239*k,-.03)
-         petal(leaf,origin,p,new V(-.021*k,side*.063,0),k%2?wheat:honey)
-      }
-   }
-   const crown=new V(0,.231,-.029)
-   for(const d of [-1,0,1]){
-      petal(leaf,crown,new V(d*.211,.611-.114*d*d,0),new V(.084,-d*.047,0),d?honey:wheat)
-   }
-   oval(gold,new V(-.179,.122,.204),.056,.073,.017,0xffefaf,{segments:12,steps:7})
-   const sheen=celPaint(u,'add=base*1.1;')
-   root.add(jewel,gold.mesh(sheen,'Heart bezel'),red.mesh(celPaint(u),'Garnet seam'),leaf.mesh(sheen,'Golden wings'))
-   const {jan,journal}=run
-   const change=(t:number,eye:V)=>{
-      const has=journal.flags.has('container')
-      const age=run.t-jan.picked
-      root.visible=journal.flags.has('memory')&&(!has||age<.946)
-      if(!root.visible)return
-      const amount=has?smooth(.011,.973,age):0
-      const f=has?smooth(0,.322,age):0
-      root.position.copy(jan.gift).lerp(run.hero.p,f)
-      root.position.y+=1.042+.117*Math.cos(t*2.846)+1.686*f+.291*amount
-      root.rotation.set(0,Math.atan2(eye.x-root.position.x,eye.z-root.position.z)+.372*Math.sin(t*2.421)+amount*TAU,.057*Math.cos(3.298*t))
-      root.scale.setScalar(.896+.219*f-smooth(.548,.952,amount))
-   }
-   return {root,change}
 }
 
 // The same sparks orbit the low crown when it can be jumped on, then

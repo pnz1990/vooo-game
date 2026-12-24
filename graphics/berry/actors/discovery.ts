@@ -7,15 +7,14 @@ import type {Fields} from '../../src/render/field'
 import type {Gallery} from '../../src/render/gallery'
 type Studio=Pick<Gallery,'u'|'scene'|'camera'|'room'|'state'|'film'>
 import {shield} from '../render/heritage'
-import {heart,gem} from '../render/treasure'
+import {jewel} from '../../src/environment/treasure'
 import {reach,socket} from './arms'
 import type {Company} from '../game/company'
 
 function jewelled(u:Fields){
-   const g=new T.Group(),stone=gem()
-   const mat=celPaint(u,'rim=.24;add=.73*base+vec3(.016,.139,.074);')
+   const g=new T.Group()
    for(const side of [-1,0,1]){
-      const mesh=new T.Mesh(stone,mat)
+      const mesh=jewel(u,'gem')
       mesh.scale.setScalar(side?.867:1.211)
       mesh.rotation.z=-side*.382
       mesh.position.set(side*.134,side?-.037:.022,side?-.04:.027)
@@ -67,7 +66,7 @@ export class Discovery {
       this.acorn=shield(u)
       this.reeds=melodica(u)
       this.loot=jewelled(u)
-      this.life=new T.Mesh(heart(),celPaint(u,'add=.57*base+vec3(.149,.026,.017);'))
+      this.life=jewel(u,'heart')
       this.glitter=glints(u)
       this.root.name='The treasure in Vooo’s hands'
       this.root.add(this.acorn,this.reeds,this.loot,this.life)

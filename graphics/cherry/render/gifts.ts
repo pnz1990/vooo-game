@@ -6,7 +6,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {shield} from '../../berry/render/heritage'
-import {gem} from '../../src/environment/treasure'
+import {jewel} from '../../src/environment/treasure'
 import {gild} from '../../berry/render/boons'
 
 // The prizes themselves, as he holds them up out of the chest. All of them
@@ -49,8 +49,8 @@ export function magnetBlossom(u:Fields){
    }
    for(let i=0;i<11;i++){const a=i*TAU/11,r=.043+.014*(i%2);piping(b,[new V(0,0,.01),new V(Math.sin(a)*r*.6,Math.cos(a)*r*.6,.05),new V(Math.sin(a)*r,Math.cos(a)*r,.07)],.0032,pale,4,1);oval(b,new V(Math.sin(a)*r,Math.cos(a)*r,.073),.0078,.0078,.0078,gold,{segments:8,steps:4})}
    oval(b,new V(0,0,.016),.028,.028,.022,gold,fine)
-   const flower=b.mesh(celPaint(u,'rim=.26;wrap=.34;add=base*.3;'),'Magnet Blossom'),swarm=new T.Group(),stone=gem(),mat=celPaint(u,'rim=.24;add=.73*base+vec3(.016,.139,.074);')
-   for(let i=0;i<4;i++){const m=new T.Mesh(stone,mat),a=i*TAU/4+.4;m.scale.setScalar(.36);m.position.set(Math.sin(a)*.205,Math.cos(a)*.205,.05);m.rotation.z=-a;swarm.add(m)}
+   const flower=b.mesh(celPaint(u,'rim=.26;wrap=.34;add=base*.3;'),'Magnet Blossom'),swarm=new T.Group()
+   for(let i=0;i<4;i++){const m=jewel(u,'gem'),a=i*TAU/4+.4;m.scale.setScalar(.36);m.position.set(Math.sin(a)*.205,Math.cos(a)*.205,.05);m.rotation.z=-a;swarm.add(m)}
    root.add(flower,swarm)
    // The gems circle round it, closer and closer.
    root.userData.show=(t:number)=>{swarm.rotation.z=-t*1.9;swarm.scale.setScalar(1-.22*Math.sin(t*2.6)**2)}

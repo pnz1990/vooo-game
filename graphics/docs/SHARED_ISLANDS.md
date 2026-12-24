@@ -281,10 +281,21 @@ second chapter gets its own uniforms. Collectibles use a separate `Treasure`
 with a moving instance batch per kind. Keep pickup detection in the simulation.
 Moss's inventory, pricing and save keys live in `src/gameplay/wares.ts`.
 
+Use `jewel(fields, kind)` for a pickup shown outside the batch. For example
+Discovery, Cherry’s Magnet Blossom and the guards’ heart drops use the same
+buffers and paint as the loose pickups. The four guardian scenes call
+`container(fields, run, scale)` and pass time and camera to its `change`
+function. The guardian owns collection and health. Set scale to match the
+original pickup height in the arena.
+
 * `npm run shots:objects` checks every authored placement and collectible
   against the objects the chapter constructed. It aims the game camera at one
   representative of each kind, verifies a real colour draw, and writes close-ups
-  and unique buffer sizes. It checks an open and a closed chest separately.
+  and unique buffer sizes. A second render without that object checks
+  that its pixels actually reached the middle of the frame. The two tests
+  distinguish an absent mesh from, for example, a seed behind a mast.
+  The audit includes both chest states, active lamps, signs seen from
+  either side, each lesson tablet and all four guardian rewards.
   Set `LEVELS=berry,cherry` or `KINDS=sign,lantern` for a shorter review.
 * `W=1920 H=1080 npm run measure:routes` profiles follow-camera walks at ten
   locations. This records CPU submission, retired frame time, optional GPU

@@ -186,7 +186,7 @@ export class Works{
       this.treasure.update(run,eye,t)
       this.blazes.update(t,eye)
       this.trio.root.visible=run.jan.p.distanceToSquared(eye)<58*58&&run.limit===available
-      if(this.trio.root.visible)this.trio.pose(t)
+      if(this.trio.root.visible)this.trio.pose(t,eye)
       // The song lets the fire down, and the way in stands open behind it.
       const fire=this.fence,heard=run.trail.opened.get('songGate')
       fire.level.value=heard===undefined?1:1-smooth(.35,2.3,run.t-heard)

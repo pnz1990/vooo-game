@@ -191,7 +191,8 @@ const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
       const r=rng(5)
       for(let i=0;i<20;i++){const c=new V(r(-1.7,1.7),5.35+r(0,.3),-6.4+r(-1.5,1.5));for(let k=0;k<5;k++){const a=k*.42-.84,t=r(0,TAU);s.tube([c.clone(),c.clone().add(new V(Math.cos(t+a)*.22,.18,Math.sin(t+a)*.22)),c.clone().add(new V(Math.cos(t+a)*.42,.10,Math.sin(t+a)*.42))],.065,0xe9b52c,{turn:.1,sides:5,caps:true})}}
       // The mast stands where the plan says it does.
-      const foot=new V(0,4.4,mast.n-62-.6),top=mast.y+3.2
+      g.position.set(mast.x,0,-62)
+      const foot=new V(0,4.4,-mast.n-g.position.z),top=mast.y+3.2
       wood.drum(foot.clone().setX(0),foot.clone().setY(top),.3,0x8a6238,{sides:12,top:.17});for(const [y,w] of [[19.4,5.2],[12.6,6.6]] as const)wood.drum(new V(-w,y,foot.z),new V(w,y,foot.z),.13,0x8a6238,{sides:8})
       for(const [y,w] of [[19.4,5],[12.6,6.4]] as const)hull.tube([-1,-.5,0,.5,1].map(k=>new V(k*w,y-.22-.1*(1-k*k),foot.z+.12)),.34,0xe3d3ab,{turn:.6,sides:8,caps:true})
       const n=mast.y
@@ -199,7 +200,7 @@ const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
       for(const [x,k] of [[-4.4,4],[4.4,4],[-4.4,-4],[4.4,-4],[0,-15.4],[0,8.4]] as const)s.tube([new V(x,x?5.4:7.6,foot.z+k*(x?.8:1)),new V(x*.05,n-1,foot.z)],.035,dark,{sides:4})
       s.tube([new V(0,top,foot.z),new V(0,top+.9,foot.z)],.03,brass,{sides:4});const f=hull.count;for(const [y,k] of [[top+.85,0],[top+.62,1.5],[top+.3,0]] as const)hull.point(p.set(0,y,foot.z+k),ink(0xd9a834),0,0);hull.triangle(f,f+1,f+2)
       g.add(hull.mesh(paint.board,'Hull'),wood.mesh(paint.board,'Ship timber'),s.mesh(paint.iron,'Rigging'))
-      g.position.set(mast.x,0,-62);g.name='The Sunday Banana'
+      g.name='The Sunday Banana'
       this.root.add(g)
       void stone;void steel
    }

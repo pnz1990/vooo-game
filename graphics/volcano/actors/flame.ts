@@ -1,3 +1,5 @@
+import {container} from '../../src/environment/treasure'
+export {heartContainer} from '../../src/environment/treasure'
 import * as T from 'three'
 import {V,TAU,clamp,mix,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
@@ -102,7 +104,7 @@ export class Triplets{
    private danger:T.Mesh
    private wave:T.Mesh
    private seeds:T.Mesh[]
-   private heart:T.Object3D
+   readonly prize:ReturnType<typeof container>
    private light={value:0}
    private aim={value:0}
    constructor(u:Fields,readonly trio:Trio){
@@ -137,12 +139,10 @@ export class Triplets{
       const seed=new Draft();oval(seed,new V(),.11,.15,.11,0xffd45c,{segments:11,steps:5})
       const mat=celPaint(u,'add=base*.9;')
       this.seeds=trio.seeds.map(()=>{const m=seed.mesh(mat,'Hot seed');m.userData.noShade=true;this.root.add(m);return m})
-      this.heart=new T.Group()
-      const h=heartContainer(u);this.heart.add(h)
-      this.heart.position.copy(trio.gift)
-      this.root.add(this.danger,this.wave,this.heart)
+      this.prize=container(u,trio.r,.73)
+      this.root.add(this.danger,this.wave,this.prize.root)
    }
-   pose(t:number){
+   pose(t:number,eye:V){
       const {trio}=this,{phase,f}=trio
       trio.runners.forEach((m,i)=>{
          const b=this.bodies[i],lit=i===trio.lit,calm=trio.awake&&phase!=='settle'
@@ -182,25 +182,6 @@ export class Triplets{
          m.position.copy(s.p);m.rotation.set(t*9,t*5,0)
          m.scale.setScalar(clamp(s.age*9,.2,1)*(s.back?1.25:1))
       })
-      const j=trio.r.journal
-      this.heart.visible=j.flags.has('memory')&&!j.flags.has('container')
-      this.heart.rotation.y=t*.8
-      this.heart.position.y=trio.gift.y+.75+.09*Math.sin(t*2.1)
+      this.prize.change(t,eye)
    }
-}
-export function heartContainer(u:Fields){
-   const b=new Draft(),shape=(k:number,s:number)=>{
-      const a=k*TAU/40
-      return new V(s*.021*16*Math.sin(a)**3,s*.021*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)),0)
-   }
-   piping(b,Array.from({length:41},(_,i)=>shape(i,1.16)),.045,0xffc45d,8,1)
-   for(let k=0;k<6;k++){
-      const s=1-k/6
-      for(const z of [-1,1])for(let i=0;i<=40;i++)b.point(shape(i,s).setZ(z*.16*Math.sqrt(1-s*s)),new T.Color(0xff3f52).lerp(new T.Color(0xffa08c),k/6))
-   }
-   for(const side of [0,1])for(let k=0;k<5;k++){
-      const base=b.count-6*82+k*82+side*41
-      for(let i=0;i<40;i++)b.quad(base+i,base+i+1,base+82+i+1,base+82+i)
-   }
-   return b.mesh(celPaint(u,'add=C*(.42+.12*sin(t*3.));'),'Heart Container')
 }
