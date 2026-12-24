@@ -35,7 +35,7 @@ const moon=/*glsl*/`
    // By night they give back what they have kept of the day.
    add+=C*mix(vec3(.26,.36,.62),vec3(.9,.62,.30),smoothstep(.5,.0,far_))*(1.-day)*(.10+.26*vein+.34*smoothstep(.45,.0,far_));
 `
-const draught=/*glsl*/`
+export const draught=/*glsl*/`
    vec3 v=normalize(cameraPosition-P);float i_=A.z*8.,h=patchUV.y,on_=0.;
    for(int i=0;i<6;i++)if(abs(float(i)-i_)<.5)on_=blow[i];
    float s1=texture(randomField,vec2(patchUV.x*1.7+h*.035,h*.045-t*.34)).g,s2=texture(randomField,vec2(patchUV.x*3.1-h*.05,h*.021-t*.52)).r;

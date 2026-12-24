@@ -149,7 +149,7 @@ export class Rooftops{
       if(o.id==='light4'&&this.r.journal.completed>=4&&near&&!this.has('pendulum'))trail.once('stopped','Somebody has tied the pendulum down with two ropes. That is why it is always the same shift!',6)
       if(o.id==='balconyPunch'&&near&&!this.has('shifted')&&this.shift.on)trail.once('clockIn','A time clock! One blow starts the next shift. [shoot]!',5)
       if(o.id==='flap'&&near&&!this.has('draft'))trail.once('flap','This wheel opens the big flues. Then we could fly over to that chimney!',5)
-      if(o.id==='tablet'&&near&&!this.has('tablet'))trail.once('hear','An Echo Tablet! The Gearwork March is on it, all ten notes.',4.8)
+      if(o.id==='tablet'&&near&&!this.has('tablet'))trail.once('hear','An Echo Tablet! The Gearwork March is on it, all eleven notes.',4.8)
       if(o.id==='whistle'&&near&&this.has('tablet')&&!this.has('whistle'))trail.once('whistle','The whistle that says: you may go home now. It only knows one tune.',5)
    }
    prompt(o:Place){
@@ -207,7 +207,6 @@ export class Rooftops{
       const {r,shift}=this,w=this.at,{p}=r.hero,own=(id:string)=>this.has(id),x=p.x,n=-p.z
       const aim=(id:string,hint:string):Aim=>({at:r.book.get(id).at,hint}),to=(x_:number,n_:number,y_:number,hint:string):Aim=>({at:at(x_,n_,y_),hint})
       const flue=(id:string,hint:string)=>{const o=flues.find(f=>f.id===id)!;return to(o.x,o.n,o.y+1.2,hint)}
-      if(r.journal.completed>=5)return aim('light5','The Shipping Hall opens soon')
       if(own('whistle')){
          if(w==='hall')return aim('light5','Light the lantern by the big gate')
          if(w==='below')return p.y<20&&indoors(x,n,p.y)?r.trail.deep.objective():aim('light5','Light the lantern by the big gate')

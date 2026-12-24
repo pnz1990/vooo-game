@@ -5,7 +5,7 @@ import type {Fields} from '../../src/render/field'
 import type {Paints} from '../render/paints'
 import {Smith,at,brick,copper,dark,iron,ink,steel,stone} from './smith'
 import {skylight} from './roofs'
-import {door,eavesAt,gable,hall,mouth,pit,windows} from './plan'
+import {door,eavesAt,gable,hall,mouth,pit,portico,windows} from './plan'
 
 // The hall itself: four walls of brick, eleven tall windows, a roof on iron
 // trusses and a strip of glass along the ridge. The inside and the outside
@@ -115,7 +115,12 @@ export class House{
       })
       // The end wall in the east, up into the gable.
       const east=(u:number,y:number)=>at(x1,u,y),farE=(u:number,y:number)=>at(x1+W,u,y),low=gable[0].y0
-      sheet(wall,east,-N,N,-3,low,[],brick,true);sheet(outside,farE,-N-W,N+W,-3,low,[],brick,false)
+      {
+         // With the biggest gate of the house in it.
+         const {n:m,half:w,spring}=portico,r=w,top=spring+r+.3,tone=ink(brick);sheet(wall,east,-N,N,-3,low,[[m-w,m+w,12,top]],brick,true)
+         for(let i=0;i<20;i++){const a=m-w*Math.cos(i/20*Math.PI),b=m-w*Math.cos((i+1)/20*Math.PI),k=wall.count,y=(u:number)=>spring+Math.sqrt(Math.max(0,r*r-(u-m)**2));for(const [u,v] of [[a,y(a)],[b,y(b)],[b,top],[a,top]] as const)wall.point(east(u,v),tone,u,v,1,0,0);wall.quad(k,k+1,k+2,k+3,true)}
+      }
+      sheet(outside,farE,-N-W,N+W,-3,low,[],brick,false)
       gable.forEach((g,i)=>{
          const o={mid:g.n,half:g.half,y0:g.y0,y1:g.y1},a=i?g.n-7.5:-N,b=i<2?g.n+7.5:N,face=(u:number,y:number,q:number)=>at(x1+q,u,y),out=(u:number,y:number,q:number)=>at(x1+W-q,u,y)
          bay(wall,east,o,a,b,()=>eaves,brick,true);bay(outside,farE,o,i?a:-N-W,i<2?b:N+W,()=>eaves,brick,false)

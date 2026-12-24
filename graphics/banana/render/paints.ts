@@ -8,7 +8,7 @@ import {buildingPaints,distanceField} from '../../src/render/buildings'
 // mirror by day and a lit room at night. mask.x says which pane it is.
 export const panePaint=/*glsl*/`
    float dice=fract(sin(A.x*91.7)*437.1),milk=texture(randomField,P.xy*.11+P.z*.07).r,smear=texture(randomField,vec2(P.x+P.z,P.y)*vec2(.37,.09)).g;
-   float out_=min(1.,step(.5,A.y)*step(cameraPosition.z,-30.6)+step(1.5,A.y)*step(A.y,9.)*step(56.,cameraPosition.y)+step(9.,A.y));
+   float out_=min(1.,step(.5,A.y)*step(cameraPosition.z,-30.6)+step(1.5,A.y)*step(A.y,4.)*step(56.,cameraPosition.y)+step(9.,A.y));
    vec3 v=normalize(P-cameraPosition);
    float low=smoothstep(-.35,.55,v.y);
    vec3 sky=mix(vec3(.93,.72,.42),vec3(.98,.86,.62),low);
@@ -19,11 +19,27 @@ export const panePaint=/*glsl*/`
    vec3 tint=pick<.40?vec3(1.):pick<.56?vec3(1.10,.72,.30):pick<.72?vec3(.42,.82,.80):pick<.86?vec3(1.05,.50,.38):vec3(.62,.86,.42);
    bright*=mix(vec3(1.),tint,stained*.72);
    bright*=.80+.26*dice+.30*(milk-.5)-.20*smoothstep(.55,.7,smear);
+   if(A.y>4.5&&A.y<6.5){
+      // Glass one can look through. The day outside is blue, with clouds that
+      // go by, and at night there are stars. Some panes are older than others.
+      vec2 far_=v.xz/max(.16,abs(v.y)+.12);float puff_=texture(randomField,far_*.105+t*.0009).g*.62+texture(randomField,far_*.31-t*.0012).r*.38,white=smoothstep(.50,.63,puff_)*smoothstep(.02,.22,v.y);
+      vec3 blue=mix(vec3(.72,.86,.90),vec3(.23,.50,.80),smoothstep(-.02,.72,v.y));blue=mix(blue,mix(vec3(1.12,1.08,.98),vec3(.80,.88,.98),smoothstep(.72,.56,puff_)),white*.9);
+      blue=mix(blue,vec3(1.16,.70,.38),gold*.6);float glow_=pow(max(0.,dot(v,sun)),9.);blue+=vec3(1.1,.82,.46)*glow_*.75;
+      vec2 s_=floor(v.xz/(abs(v.y)+.2)*38.);float star=step(.988,fract(sin(dot(s_,vec2(12.9,78.2)))*437.5));
+      vec3 dark_=mix(vec3(.050,.075,.170),vec3(.020,.032,.095),smoothstep(0.,.8,v.y))+vec3(.75,.72,.55)*star*(1.-smoothstep(.1,.5,length(fract(v.xz/(abs(v.y)+.2)*38.)-.5)));
+      bright=mix(dark_,blue,day)*(.86+.18*dice+.12*(milk-.5));bright=mix(bright,vec3(luma(bright))*vec3(1.08,1.02,.90)+.05,.34*step(.80,dice)+.24*smoothstep(.58,.72,smear));
+   }
    // A dark pane with a piece of the sky in it, each hung a little differently.
    vec3 back=reflect(v,normalize(n+vec3(dice-.5,milk-.5,0.)*.10));
    vec3 mirror=mix(vec3(.02,.03,.07),mix(vec3(.050,.078,.092),mix(horizonTint(back)*.60,dye(vec3(.19,.42,.62)),smoothstep(.05,.55,back.y)),.34+.40*sat(back.y*1.6)),day)*(.82+.36*dice);
+   if(A.y>9.){
+      // On the round roofs the clouds go by in the glass.
+      vec2 far_=back.xz/max(.22,abs(back.y)+.15);float puff_=texture(randomField,far_*.095+t*.0009).g*.62+texture(randomField,far_*.29-t*.0012).r*.38;
+      mirror=mix(mirror,vec3(.62,.70,.74)*(.72+.34*dice),smoothstep(.50,.64,puff_)*smoothstep(.0,.30,back.y)*.62*day);
+      mirror+=vec3(1.,.86,.58)*pow(max(0.,dot(back,sun)),90.)*.9*day;
+   }
    mirror+=mix(vec3(1.05,.55,.18),vec3(.10,.06,.025),day)*mix(.45,1.,lamped)*(.45+.75*dice);
-   if(day<.99&&(A.y>1.5&&A.y<9.||A.y>10.5)){
+   if(day<.99&&(A.y>1.5&&A.y<4.||A.y>10.5)){
       // By night one looks down into the hall: the lamps hang far below the
       // glass, and slide along under it as he walks.
       vec3 down=normalize(v+vec3(dice-.5,0.,milk-.5)*.10);
@@ -74,3 +90,12 @@ export const paints=(u:Fields)=>({
 })
 export type Paints=ReturnType<typeof paints>
 export const beltPaintOf=(u:Fields,run:T.IUniform,way:T.IUniform)=>{const m=material(u,beltPaint,{run,way});m.fragmentShader='uniform float run,way;\n'+m.fragmentShader;return m}
+
+// Something one can see through: a shadow, a stripe of light, a dusting of
+// flour. `paint` sets glassy to how much of it there is.
+export const filmOf=(u:Fields,paint:string,extra:Fields={},head='')=>{
+   const m=material(u,paint,extra)
+   m.fragmentShader=head+'\n'+m.fragmentShader.replace('void main(){','float glassy=0.;\nvoid main(){').replace('gl_FragColor=vec4(air(colour,P),0.);','gl_FragColor=vec4(air(colour,P),glassy);')
+   m.transparent=true;m.depthWrite=false
+   return m
+}

@@ -33,7 +33,9 @@ export interface Range<M extends Mark>{
    strike(mark:M,at:V):void
    loosed?():void
 }
-export const range=20,nock=.13,rate=.42,brisk=.22,ricochet=8
+// With an address on them they go farther, but only to whoever it says there:
+// a target stays as far away as it was meant to be.
+export const range=20,posted=32,nock=.13,rate=.42,brisk=.22,ricochet=8
 const line=new V(),eye=new V()
 export class Sling<M extends Mark=Mark>{
    // Everybody it could hit, and what happens to him then. The sword asks, too.
@@ -65,7 +67,7 @@ export class Sling<M extends Mark=Mark>{
       for(const m of this.on.marks()){
          line.subVectors(m.at,eye)
          const d=line.length()
-         if(d>(m.far??range)||d<(m.close?.25:1.1))continue
+         if(d>(m.far??(m.foe&&gifts.has('label')?posted:range))||d<(m.close?.25:1.1))continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)

@@ -1,3 +1,4 @@
+import {shippingHall} from './depot'
 import {V,clamp} from '../../src/math'
 import {rooftops} from './roofs'
 import type {Shell,Turntable} from './round'
@@ -57,7 +58,15 @@ box('none',door.x0,door.x1,N,N+W,-3,door.y0);box('none',door.x0,door.x1,N,N+W,do
 box('none',mouth.x0,mouth.x1,N,N+W,-3,mouth.y0);box('none',mouth.x0,mouth.x1,N,N+W,mouth.y1,47)
 // The south wall, with a door high up that only the lift gets to.
 box('none',x0-W,upDoor.x0,-N-W,-N,-3,47);box('none',upDoor.x1,x1+W,-N-W,-N,-3,47);box('none',upDoor.x0,upDoor.x1,-N-W,-N,-3,upY);box('none',upDoor.x0,upDoor.x1,-N-W,-N,upDoor.y1,47)
-box('none',x0-W,x0,-N,N,-3,58);box('none',x1,x1+W,-N,N,-3,58)
+box('none',x0-W,x0,-N,N,-3,58)
+// The end wall in the east, with the biggest gate of the factory in it. Its
+// arch is a few steps for whoever bumps his head on it.
+export const portico={n:4.5,half:4.2,spring:14.9,top:19.1}
+{
+   const {n:m,half:w,spring,top}=portico
+   box('none',x1,x1+W,-N,m-w,-3,58);box('none',x1,x1+W,m+w,N,-3,58);box('none',x1,x1+W,m-w,m+w,-3,floorY);box('none',x1,x1+W,m-w,m+w,top,58)
+   for(let i=0;i<4;i++){const a=w*(1-i*.17),b=w*(1-(i+1)*.17),y=spring+Math.sqrt(w*w-b*b);for(const s of [-1,1])box('none',x1,x1+W,Math.min(m+s*a,m+s*b),Math.max(m+s*a,m+s*b),y,top)}
+}
 // The floor. Below the gallery everything is brick, and west of it the light
 // falls down a well where the oldest wheels turn.
 export const pit={x0:46,x1:54,n0:-29,n1:-21}
@@ -300,6 +309,7 @@ rail(feedY,[30.15,41.95],[30.15,45.85],[33.75,45.85]);rail(feedY,[36.25,45.85],[
 
 sortingTower({box,deck,way,post,rail})
 rooftops({box,deck,way,post,rail},discs,shells)
+shippingHall(box,discs,shells)
 
 // ----------------------------------------------------------- small company
 export interface Crate{x:number;n:number;y:number;s:number;turn:number}

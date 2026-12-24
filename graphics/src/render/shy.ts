@@ -1,6 +1,8 @@
 // Small things that hang about make way for the lens: within a step of it
 // they dissolve, or one tassel would hide half the picture.
 export const shy='{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<1.6&&c<.6+fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;}'
+// What is long and thick, and swings, needs more room than that.
+export const shier='{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<5.6&&c<2.2+3.4*fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;}'
 // What stands between the lens and Vooo is wiped away with a dry brush, as
 // long as it follows him and does not look at something else from afar. The
 // ground he walks on never hides him: a floor or a roof with him and the lens

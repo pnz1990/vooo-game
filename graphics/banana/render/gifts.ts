@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,TAU,smooth} from '../../src/math'
+import {V,TAU,mix,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
 import {panel,petal,piping} from '../../src/cast/form'
@@ -117,6 +117,22 @@ export function alarmClock(u:Fields){
    piping(b,[o(0,.118,0),o(0,.150,0)],.005,0x7a5a3a,6,1);oval(b,o(0,.160,0),.017,.012,.012,0x7a5a3a,{segments:12,steps:6})
    piping(b,[o(-.050,.158,0),o(-.042,.196,0),o(0,.212,0),o(.042,.196,0),o(.050,.158,0)],.0068,gold,7,4)
    return b.mesh(celPaint(u,shiny),'Alarm Clock')
+}
+// A tag for a parcel, with a string through its eye: a few lines, a stamp, and
+// an arrow that says on it which way everything goes.
+export function addressLabel(u:Fields){
+   const b=new Draft(),o=(x:number,y:number,z:number)=>new V(x,y,z),card=0xf3e2bd,edge=[o(-.150,.072,0),o(-.158,0,0),o(-.150,-.072,0),o(.096,-.076,0),o(.150,-.030,0),o(.150,.030,0),o(.096,.076,0),o(-.150,.072,0)]
+   panel(b,o(-.028,0,0),.246,.146,.014,.012,.005,card);for(let i=0;i<=8;i++){const f=i/8,h=mix(.072,.034,f*f);panel(b,o(.092+.050*f,0,0),.016,h*2,.0138-.0002*i,.004,.003,card)}
+   piping(b,edge,.0052,0xb5552f,7,2)
+   // The eye, and a good strong string.
+   const eye=Array.from({length:17},(_,i)=>o(.116+Math.cos(i/16*TAU)*.019,Math.sin(i/16*TAU)*.019,.008));piping(b,eye,.0062,0xe9b04a,7,1);oval(b,o(.116,0,.0062),.014,.014,.002,0x4a2f22,{segments:14,steps:4})
+   for(const s of [-1,1])piping(b,[o(.116,0,.012),o(.150,.020*s,.026),o(.196,.052+.030*s,.018),o(.214,.104+.012*s,.004),o(.190+.016*s,.150,.0)],.0048,s>0?0xc9a878:0xb8925e,6,5)
+   // To whom, and where to.
+   for(const [y,a,c] of [[.030,-.130,.002],[.006,-.130,-.018],[-.018,-.130,-.034]] as const)piping(b,[o(a,y,.0085),o(mix(a,c,.35),y+.003,.0085),o(mix(a,c,.7),y-.002,.0085),o(c,y+.001,.0085)],.0036,0x6b4a34,5,3)
+   piping(b,[o(-.128,-.048,.009),o(-.04,-.048,.0095),o(.034,-.048,.009)],.0068,0xc8503a,7,3);for(const s of [-1,1])piping(b,[o(.014,-.048+.020*s,.009),o(.038,-.048,.0095)],.0068,0xc8503a,7,1)
+   panel(b,o(.050,.034,.008),.050,.056,.005,.005,.002,0x5f9284);piping(b,Array.from({length:7},(_,i)=>{const a=-2.6+i*.36;return o(.050+Math.cos(a)*.014,.044+Math.sin(a)*.017,.0125)}),.0054,0xf3c23a,7,2)
+   const root=new T.Group(),m=b.mesh(celPaint(u,shiny),'Address Label');m.rotation.set(-.10,-.24,.22);root.add(m)
+   return root
 }
 // A pigeon with a cap and a bag, and very good at finding things.
 export function postPigeon(u:Fields){

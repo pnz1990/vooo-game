@@ -10,6 +10,7 @@ import type {Sfx} from '../../../src/audio/audio'
 import {indoors as inHall} from '../stage/plan'
 import {hillAt} from '../stage/hill'
 import {inTower} from '../stage/tower'
+import {inDepot} from '../stage/depot'
 import type {Floor} from './floor'
 import {Gifts} from './gifts'
 import {Journal,available,released} from './journal'
@@ -25,15 +26,9 @@ export {tick}
 export type Orders=Base
 export interface Aim{at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
-// Whoever waits at the end. He is not at home yet.
-export class Nobody{
-   battling=false;hp:number=5;story?:'before'|'after';saying=0;sentence=0;lines=0;inTune=false;song=false;yaw=0
-   readonly p=new V(100,12,0)
-   proceed(){this.story=undefined}
-}
 // How deep one may fall. The harbour is down there, and in the hall the dark.
 export const deep=3.2
-const indoors=(x:number,n:number,y:number)=>inHall(x,n,y)||inTower(x,n,y)
+const indoors=(x:number,n:number,y:number)=>inHall(x,n,y)||inTower(x,n,y)||inDepot(x,n,y)
 
 export class Run{
    readonly hero:Player
@@ -46,7 +41,8 @@ export class Run{
    readonly gifts:Gifts
    readonly tips:Tips
    readonly stall:Stall
-   readonly jan=new Nobody()
+   // Whoever waits at the end.
+   get jan(){return this.trail.depot.king}
    get sling(){return this.trail.sling}
    get glide(){return this.trail.glide}
    trading=false
@@ -100,7 +96,7 @@ export class Run{
       this.reach=this.down=this.combo=0
       if(o){
          // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
+         const spawns:Record<string,[number,number,number]>={light5:[-3.2,-1.7,1.86],depotLight:[.9,-2.7,1.5],craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1.8,-1.4,Math.PI],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)
@@ -248,7 +244,7 @@ export class Run{
       this.section=Math.min(j.completed,this.limit-1)
       this.cue('checkpoint',o.at)
       this.dirty=true
-      if(j.completed>=this.limit)this.speak('The sixth lantern! Behind that gate is the Shipping Hall. Soon.',7)
+      if(j.completed>=this.limit)this.speak('A light to lead us home. On from here, the way is still shut.',6)
       else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
    }
    private visit(){
@@ -321,6 +317,6 @@ export class Run{
    }
    objective():Aim{
       const j=this.journal
-      return j.completed>3?this.trail.roofs.objective():j.completed>2?this.trail.tower.objective():j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
+      return j.completed>4?this.trail.depot.objective():j.completed>3?this.trail.roofs.objective():j.completed>2?this.trail.tower.objective():j.completed>1?this.trail.deep.objective():j.completed?this.trail.mill.objective():this.trail.docks.objective()
    }
 }

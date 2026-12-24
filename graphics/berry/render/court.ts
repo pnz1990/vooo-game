@@ -114,7 +114,9 @@ function floor(u:Fields,run:Run){
    return {mesh,change}
 }
 
-function container(u:Fields,run:Run){
+// Every guardian gives one of these, and it is the same on every island.
+export interface Keeper{readonly jan:{readonly gift:V;readonly picked:number};readonly journal:{readonly flags:{has(id:string):boolean}};readonly t:number;readonly hero:{readonly p:V}}
+export function container(u:Fields,run:Keeper){
    const root=new T.Group(),jewel=new T.Mesh(heart(),celPaint(u,'rim=.3;add=.614*base+vec3(.218,.026,.011);'))
    jewel.scale.setScalar(2.572)
    jewel.name='Heart Container'

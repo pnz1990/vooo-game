@@ -11,6 +11,7 @@ import {crown,shelf,spine,street,tower,upY} from '../stage/tower'
 import {gapOf} from '../game/cable'
 import {boards,camp,east,flues,roofY,skylight,west} from '../stage/roofs'
 import {wallN} from '../stage/wheels'
+import {depot as round} from '../stage/depot'
 
 // The camera of the other islands at work in the factory. It stands behind
 // Vooo, rides the belts and the lines with him, and steps back to show the
@@ -56,6 +57,14 @@ export class Chase extends FollowCamera<Run>{
   private air=0
   private tube?:{point(s:number,out?:V):V;long:number}
   private along=0
+  // In the Shipping Hall, with somebody who is five times as heavy as he is.
+  private encounter=0
+  private duel=new V()
+  private wall=0
+  private look=0
+  // How far it turns its head on top of that, to have both in the picture.
+  private swivel=0
+  private tuck=0
   private rail=[{x:0,n:0,y:0},{x:0,n:0,y:0}] as const
   constructor(lens:PerspectiveCamera,run:Run){
      const routes=new CameraRoutes(roads,{width:2.6,height:2.2,gap:2.6})
@@ -63,14 +72,29 @@ export class Chase extends FollowCamera<Run>{
      this.reset()
   }
   protected override resetView(){
-     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=this.air=0
+     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=this.air=this.encounter=this.wall=this.tuck=this.look=this.swivel=0
      this.led=false
   }
   protected override recoverView(){this.flight=this.upward=this.roll=0}
   protected override get directed(){return this.led||this.run.trail.busy}
   protected override get airControl(){return this.run.glide.up?.8:.4}
-  override get frame(){return this.yard>.5?0:this.board>.5?Math.PI:super.frame}
+  override get frame(){return this.yard>.5?0:this.board>.5?Math.PI:super.frame+this.tuck+this.swivel}
   override rotate(yaw:number,up:number){if(!this.run.trail.manned)super.rotate(yaw,up)}
+  // How far round to the side the lens has to go to see both of them. From
+  // behind Vooo is best, as long as there is room for it: not in the wall, and
+  // not in the banana.
+  private aside(face:number,apart:number,portrait:number){
+     const {p}=this.run.hero,{jan}=this.run,x=p.x-round.x,z=p.z+round.n,need=Math.min(7,this.radius+1.5+.30*apart)+portrait*2.2,c=x*x+z*z-(round.r-1.1)**2,half=Math.atan(Math.tan(this.lens.fov*Math.PI/360)*this.lens.aspect)*.94
+     let best=0,cost=Infinity
+     for(let i=-11;i<=11;i++){
+        const turn=i*.18,g=face+turn,bx=-Math.sin(g),bz=Math.cos(g),b=x*bx+z*bz,room=b*b>c?Math.max(.3,-b+Math.sqrt(b*b-c)):.3,far=Math.min(room,need)
+        // Where he is in the picture then, and how much of it he fills.
+        const u=jan.p.x-p.x-bx*far,v=jan.p.z-p.z-bz*far,l=Math.hypot(u,v),close=Math.max(0,4.2-l),off=Math.abs(wrap(Math.atan2(u,-v)-g))+1.7/Math.max(2,l)+.16-2*half
+        const bad=Math.abs(turn)*(.45+.10*Math.min(7,apart))+1.1*(need-far)+1.4*close+14*Math.max(0,off)+.55*Math.abs(turn-this.look)
+        if(bad<cost){cost=bad;best=turn}
+     }
+     return best
+  }
   protected override compose(dt:number){
     const {lens,run,aim,anchor}=this,h=run.hero,p=h.p,{trail}=run,{docks}=trail
     const auto=this.mode==='auto'
@@ -120,6 +144,27 @@ export class Chase extends FollowCamera<Run>{
        this.pitch=damp(this.pitch,.21,1.4*assist,dt);widen=2.1
     }else if(h.grounded&&p.y>60&&roofs.vane.here()!==undefined)widen=1.6
     if(auto&&sail&&roofs.breath.riding>.3&&!own&&assist>0){const o=flues[Math.max(0,roofs.breath.which)];this.pitch=damp(this.pitch,mix(.06,.30,smooth(o.top-9,o.top-1,p.y)),1.8*assist,dt);widen=2.2}
+    // ------------------------------------------------------ the Shipping Hall
+    // The lens keeps both of them in the picture from the side of Vooo, and
+    // swings round only as fast as one can think. When he hangs in the air it
+    // looks up at him, and from up there it looks down.
+    const {jan}=run,{depot}=trail,meet=auto&&depot.here&&!trail.scene&&(jan.battling||jan.phase==='settle'),aloft=meet&&jan.high
+    this.encounter=damp(this.encounter,Number(meet&&!aloft),meet?2.6:3.6,dt)
+    const {encounter}=this,separation=Math.min(16,Math.hypot(p.x-jan.p.x,p.z-jan.p.z)),above=aloft&&p.y<jan.p.y+.5&&!this.focus
+    if(meet){
+       this.focus=false
+       const face=Math.atan2(jan.p.x-p.x,p.z-jan.p.z),steady=jan.act==='charge'||jan.act==='turn'&&jan.f>.35||jan.act==='notice'
+       // While he sets off and comes, the picture stays as it is.
+       if(!steady)this.look=damp(this.look,aloft?0:this.aside(face,separation,portrait),3.2,dt)
+       const d=wrap(face+this.look-this.heading),free=aloft?.10:.26
+       if(assist>0&&separation>1.2&&Math.abs(d)>free)this.heading+=clamp((d-Math.sign(d)*free)*1.7,-1.5,1.5)*dt*assist
+       if(aloft&&assist>0){const under=jan.p.y+1.9-p.y;this.pitch=damp(this.pitch,h.grounded&&under>3?.10:mix(.50,.12,smooth(0,8,under)),1.8*assist,dt);widen=2.6}
+    }else if(auto&&depot.here&&assist>0&&!own&&!trail.scene){
+       // Afterwards one wants to see the doors, and what is on the ring.
+       if(sail&&depot.riding>.3){this.pitch=damp(this.pitch,.16,1.8*assist,dt);widen=2.2}
+       else if(depot.delivering&&h.grounded&&p.y<jan.p.y+1){this.pitch=damp(this.pitch,.40,1.6*assist,dt);widen=2.4}
+       else widen=Math.max(widen,1.2)
+    }
     // Over the open roof one looks down into the hall.
     if(auto&&!h.grounded&&!own&&assist>0&&roofs.wings>.6&&p.x>skylight.x0-3&&p.x<skylight.x1+3&&Math.abs(n)<8&&p.y>40&&p.y<62){this.pitch=damp(this.pitch,.62,2.4*assist,dt);widen=1.6}
     // Up the lane the barrels have to be seen in time.
@@ -134,6 +179,7 @@ export class Chase extends FollowCamera<Run>{
        rise=Math.atan2(mark.at.y-p.y-1.1,Math.max(3,Math.hypot(mark.at.x-p.x,mark.at.z-p.z)))
        raise=smooth(.1,.55,trail.aimAge)*smooth(.1,.3,rise)
     }
+    if(above){rise=Math.atan2(jan.p.y+1.6-p.y,Math.max(4,separation));raise=smooth(.12,.5,rise)*(sail?.45:.8)}
     this.upward=damp(this.upward,raise,3.6,dt)
     const follow=1-Math.exp(-dt*(this.focus?9.3:line?9:21.6))
     this.bearing+=wrap(this.heading-this.bearing)*follow
@@ -142,19 +188,39 @@ export class Chase extends FollowCamera<Run>{
     // Nothing but air behind him: sink a little, and show more of what lies below.
     const slope=auto&&h.grounded?clamp((behind-p.y)*.103,-.075,.22):0
     const d=clamp(h.pace/5.4)
-    const following=assist*Number(!line&&!this.focus)
+    const following=assist*(1-encounter)*Number(!line&&!this.focus)
     const surface=this.terrain(dt,following,slope,true,sail)
     const combat=this.combat(dt,following,surface,.62)
-    const pitchTarget=mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward)
+    // With his back to the wall there is no room behind him. Then the lens
+    // climbs up along it, and looks down on both of them.
+    const reach_=this.radius+this.zoom*.38+this.sweep+1.5+.30*separation+portrait*2.2
+    let steep=0,room=99
+    if(meet){
+       const x=aim.x-round.x,z=aim.z+round.n,bx=-Math.sin(this.bearing),bz=Math.cos(this.bearing),b=x*bx+z*bz,c=x*x+z*z-(round.r-.75)**2
+       room=Math.max(.5,-b+Math.sqrt(Math.max(0,b*b-c)));steep=Math.acos(clamp(room/reach_,.58,1))
+    }
+    this.wall=damp(this.wall,steep*encounter,steep>this.wall?6:2.4,dt)
+    const pitchTarget=mix(mix(combat,Math.min(combat,clamp(.2-rise*.74,-.62,.3)),this.upward),Math.max(this.wall,clamp(.26+.413*this.pitch+.10*depot.dusk,.28,1.03)),encounter)
     // Never below the boards he stands on, whose ends would be in the picture.
     const low=auto&&h.grounded?Math.asin(clamp((p.y+.62-aim.y)/Math.max(2,this.distance),-.4,.2)):-9
     this.slope=damp(this.slope,Math.max(low,pitchTarget),this.rest>run.t?16:6.1,dt)
     // Down a line it hangs beside the rope, or there would be nothing to see but
     // rope.
-    const yaw=this.bearing+.364*this.defense+.30*this.flight
+    // Along the round wall it stays on the side of the room, clear of window
+    // sills and lamps, and looks a little outwards.
+    let tuck=0
+    if(depot.here&&!meet&&!trail.scene){
+       const x=aim.x-round.x,z=aim.z+round.n,r=Math.hypot(x,z),far=this.radius*Math.cos(this.slope)
+       if(r>14){
+          const off=wrap(Math.atan2(x,-z)-this.bearing),most=Math.acos(clamp((r*r+far*far-(round.r-1.9)**2)/(2*far*r),-1,1))
+          tuck=Math.sign(off)*clamp(Math.abs(off)-most,0,.62)*smooth(2.75,2.05,Math.abs(off))
+       }
+    }
+    this.tuck=damp(this.tuck,tuck,3.4,dt)
+    const yaw=this.bearing+.364*this.defense+.30*this.flight+this.tuck
     this.zoom=damp(this.zoom,auto?smooth(3.54,6.41,h.pace)*Number(!line):0,4,dt)
     const si=Math.sin(yaw),co=Math.cos(yaw)
-    const rad=this.radius+this.zoom*.38+this.sweep+.639*this.jump+.5*this.upward
+    const rad=Math.min(this.radius+this.zoom*.38+this.sweep+.639*this.jump+.5*this.upward+encounter*(1.5+.30*separation+portrait*2.2),mix(99,room/Math.max(.2,Math.cos(this.slope))+.6,encounter))
     const lateral=(co*h.v.x+si*h.v.z)*.179
     this.bias=damp(this.bias,clamp(lateral,-.843,.843)*following,6.98,dt)
     const lift=clamp(h.v.y*.036,-.35,.36)*(1-this.flight)
@@ -162,20 +228,31 @@ export class Chase extends FollowCamera<Run>{
     anchor.copy(p)
     anchor.x+=si*lead+co*this.bias;anchor.z+=si*this.bias-co*lead
     anchor.y+=.89+lift+.42*this.flight
+    if(encounter>.001){
+       const point=this.duel.copy(jan.p);point.y=p.y+1.7;anchor.lerp(point,encounter*Math.min(.36,2.9/Math.max(1,separation)));anchor.y+=.25*encounter
+    }
     if(run.spill)anchor.y=mix(anchor.y,run.spill.at.y+.526,smooth(0,.24,run.spill.age))
     const carried=trip?60:line||riding?30:16.1
     aim.x=damp(aim.x,anchor.x,carried,dt)
     aim.y=damp(aim.y,anchor.y,trip?60:line||riding?24:h.grounded?12.71:7.94,dt)
     aim.z=damp(aim.z,anchor.z,carried,dt)
-    if(!line)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57)
-    if(aim.distanceToSquared(p)>8.7)aim.copy(anchor)
+    if(!line)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57+1.2*encounter)
+    if(aim.distanceToSquared(p)>8.7+encounter*70)aim.copy(anchor)
     const pitch=this.place(dt,yaw,rad,following,line?'rope':'outside')
     const speed=line?line.v/14.5:0
-    let field=clamp(49+this.jump*1.86+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+    let field=clamp(49+this.jump*1.86+encounter*(5+5*portrait)+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     // Where the ground keeps the lens from sinking far enough, it tilts.
     this.gaze=damp(this.gaze,Math.max(this.upward,Number(auto&&this.focus))*clamp(pitch-pitchTarget,0,.36),7,dt)
-    field=Math.min(81,field+8*smooth(.05,.34,this.gaze))
-    lens.rotation.set(this.gaze-pitch,-yaw-this.sidestep,this.roll,'YXZ')
+    if(above)this.gaze=Math.max(this.gaze,damp(this.gaze,clamp(rise*.62-.10,0,h.grounded?.62:.40),4,dt))
+    field=Math.min(81,field+8*smooth(.05,.34,this.gaze)+6*smooth(.34,.6,this.gaze))
+    let swivel=0
+    if(encounter>.01){
+       const {position:q}=lens,his=Math.atan2(jan.p.x-q.x,q.z-jan.p.z),mine=Math.atan2(p.x-q.x,q.z-p.z),half=Math.atan(Math.tan(field*Math.PI/360)*lens.aspect),apart=wrap(his-mine)
+       // Half way between them, but never so far that Vooo leaves it.
+       swivel=clamp(wrap(mine+clamp(apart*.5,.20-half,half-.20)-yaw-this.sidestep),-1.1,1.1)*encounter
+    }
+    this.swivel=damp(this.swivel,swivel,5,dt)
+    lens.rotation.set(this.gaze-pitch,-yaw-this.sidestep-this.swivel,this.roll,'YXZ')
     if(run.spill)field=this.aboveDrop(run.spill,portrait)
     // ----------------------------------------------- the whole yard at once
     const {turned}=this,{crane}=docks
@@ -205,7 +282,7 @@ export class Chase extends FollowCamera<Run>{
        eye.y+=.26;turned.position.copy(eye);turned.lookAt(look);turned.rotateZ(still()?0:.10*Math.sin(run.t*2.1))
        lens.position.lerp(eye,w);lens.quaternion.slerpQuaternions(q,turned.quaternion,w);field=mix(field,Math.min(84,field+20),w)
     }
-    this.led=!!(trip||line||trail.scene||trail.manned)||!own&&great
+    this.led=!!(trip||line||trail.scene||trail.manned||meet)||!own&&great
     if(trail.scene)field=this.cutaway(trail.scene,aspect,field)
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.34+.16*h.pace))

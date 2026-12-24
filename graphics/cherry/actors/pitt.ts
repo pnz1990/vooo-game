@@ -4,6 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
 import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
+import {Tubes} from '../../src/cast/limbs'
 import type {Fields} from '../../src/render/field'
 import type {Court} from '../game/court'
 import {crownTop,type Cherry} from '../game/pitt'
@@ -172,44 +173,6 @@ function mitts(){
    oval(b,new V(.050,.022,.018),.026,.040,.026,0x8b2238,{segments:9,steps:5})
    loft(b,[[-.085,.048,.048],[-.060,.060,.060],[-.040,.050,.050]],ermine,{segments:12,steps:1})
    return b
-}
-// Limbs and stems bend all the time, so they are drawn anew for every
-// picture. That also gives them a real shadow.
-const along=9,round=7,a0=new V(),a1=new V(),a2=new V(),t0=new V(),n0=new V(),b0=new V()
-class Tubes{
-   readonly mesh:T.Mesh
-   private pos:T.BufferAttribute
-   private nor:T.BufferAttribute
-   constructor(paint:T.Material,tints:[number,number][]){
-      const b=new Draft(),c=new T.Color()
-      for(const [i,[x,y]] of tints.entries()){
-         const k=b.count
-         for(let j=0;j<=along;j++)for(let q=0;q<=round;q++)b.point(new V(),c.setHex(x).lerp(new T.Color(y),j/along),q/round,j/along,1,i,0,up)
-         b.join(k,round,along,true)
-      }
-      this.mesh=b.mesh(paint,'Limbs and stems');this.mesh.frustumCulled=false
-      this.pos=this.mesh.geometry.getAttribute('position') as T.BufferAttribute;this.nor=this.mesh.geometry.getAttribute('normal') as T.BufferAttribute
-      this.pos.setUsage(T.DynamicDrawUsage);this.nor.setUsage(T.DynamicDrawUsage)
-   }
-   set(i:number,p0:V,p1:V,p2:V,p3:V,r0:number,r1:number){
-      let k=i*(along+1)*(round+1)
-      n0.set(.31,.2,.93)
-      for(let j=0;j<=along;j++){
-         const f=j/along,g=1-f
-         a0.set(0,0,0).addScaledVector(p0,g*g*g).addScaledVector(p1,3*g*g*f).addScaledVector(p2,3*g*f*f).addScaledVector(p3,f*f*f)
-         t0.set(0,0,0).addScaledVector(a1.subVectors(p1,p0),g*g).addScaledVector(a1.subVectors(p2,p1),2*g*f).addScaledVector(a1.subVectors(p3,p2),f*f)
-         if(t0.lengthSq()<1e-9)t0.copy(up);t0.normalize()
-         n0.addScaledVector(t0,-n0.dot(t0));if(n0.lengthSq()<1e-6)n0.crossVectors(t0,up);n0.normalize()
-         b0.crossVectors(t0,n0)
-         const r=mix(r0,r1,f)
-         for(let q=0;q<=round;q++){
-            const a=q/round*TAU
-            a2.copy(n0).multiplyScalar(Math.cos(a)).addScaledVector(b0,Math.sin(a))
-            this.nor.setXYZ(k,a2.x,a2.y,a2.z);this.pos.setXYZ(k++,a0.x+a2.x*r,a0.y+a2.y*r,a0.z+a2.z*r)
-         }
-      }
-   }
-   done(){this.pos.needsUpdate=this.nor.needsUpdate=true}
 }
 // What he looks like at the moment: how far he leans, where his hands are.
 interface Bearing{pitch:number;roll:number;hands:[V,V];walk:number;last:V;drag:V;puff:number;mad:number;open:number;shut:number}

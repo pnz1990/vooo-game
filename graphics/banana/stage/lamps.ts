@@ -1,3 +1,4 @@
+import {depot,gates,loge} from './depot'
 import type {Lamp as Source} from '../../src/render/lamps'
 // Whatever gives light in here by itself. Drawn where it says so, and poured
 // into the picture of the light by the same list.
@@ -9,7 +10,9 @@ export interface Lamp extends Source{kind?:'shade'|'bulkhead'|'fire'|'post';drop
    // In the sorting tower, which has a picture of its own light.
    tower?:boolean
    // Over the hall, where the third picture is.
-   roof?:boolean}
+   roof?:boolean;
+   // In the round Shipping Hall behind the big gate.
+   depot?:boolean}
 const warm:[number,number,number]=[1,.60,.24],fire:[number,number,number]=[1.15,.42,.10],milk:[number,number,number]=[1,.78,.46]
 export const lamps:Lamp[]=[]
 const shade=(x:number,n:number,y:number,drop:number,power=13,reach=15)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'shade',drop})
@@ -62,5 +65,14 @@ lantern(4,41.2,24.6);lantern(43,41,24.6);lantern(9.2,58,24.6);lantern(28.8,62,24
    hang(63.6,-68,61.6,16,9,11);hang(52,-57.6,74,4.6,11,13);hang(39,-57,75.4,3.2,9,13);hang(44,-71,76.6,2,10,13);hang(61.6,-73.4,78.2,.4,9,9)
    hang(43,-66,32.4,40,13,17);hang(58.6,-66.4,33.6,24,12,16);hang(57,-50.4,29.6,.6,7,7)
    hang(43.4,-67,86,14,14,18);hang(57,-54,86,14,14,18);by(50,-49.4,87,9,12)
+}
+// The Shipping Hall: a lantern on every bracket, one in the gateway, and one
+// at each door.
+{
+   const put=(g:number,r:number,y:number,power:number,reach:number,ink=warm)=>lamps.push({x:depot.x+Math.sin(g)*r,n:depot.n+Math.cos(g)*r,y,reach,power,ink,depot:true})
+   for(let i=0;i<12;i++)put(-Math.PI/2+(i+.5)*Math.PI/6,loge.r+.1,18.9,11,12)
+   for(const o of gates)put(o.g,depot.r-1.5,16.2,7,9,milk)
+   for(let i=0;i<6;i++)put(-Math.PI/2+(i+.5)*Math.PI/3,depot.r-1.6,23,4,9,milk)
+   lamps.push({x:116.4,n:depot.n,y:16,reach:10,power:11,ink:warm,depot:true})
 }
 export const lampPosts=lamps.filter(o=>o.kind==='post')

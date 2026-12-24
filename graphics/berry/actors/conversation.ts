@@ -9,7 +9,8 @@ const ray=new V(),forward=new V()
 // Work in Jan’s local frame. A player can arrive at any point of the
 // circle or finish the last bounce at the opposite edge. The marks in
 // this shot affect the cast only, never the physical capsule or the save.
-export function conversation(lens:PerspectiveCamera,hero:Vooo,pip:Pip,run:{hero:Company['hero'];jan:Speaker},t:number,reduced:boolean){
+// Whoever is a head or two taller than Jan needs `tall` metres more room.
+export function conversation(lens:PerspectiveCamera,hero:Vooo,pip:Pip,run:{hero:Company['hero'];jan:Speaker},t:number,reduced:boolean,tall=0){
    const {jan}=run,p=jan.p,after=jan.story==='after'
    const age=jan.lines,word=jan.saying
    const ease=reduced?1:smooth(0,2.7,age)
@@ -17,14 +18,14 @@ export function conversation(lens:PerspectiveCamera,hero:Vooo,pip:Pip,run:{hero:
    const a=lens.aspect,portrait=smooth(1.28,.559,a)
    const si=Math.sin(jan.yaw),co=Math.cos(jan.yaw)
    const push=after?.38:.589
-   const height=Math.max(4.369/a,5.744-push*ease+portrait*2.431+.51*smooth(1.85,2.38,a))
+   const height=Math.max(4.369/a,5.744-push*ease+portrait*2.431+.51*smooth(1.85,2.38,a))+tall*.62
    const width=height*Math.min(a,1.92)
    const toSide=width*mix(.128,.073,portrait)
    const back=.411+d*(.282+.056*portrait)
    const away=d+back
    const side=back*(width*.257+toSide)/d
    const up=1.523-.064*ease+.319*portrait
-   const target=.879-.142*ease-.38*portrait-.304*smooth(1.78,2.38,a)
+   const target=.879-.142*ease-.38*portrait-.304*smooth(1.78,2.38,a)+tall*.60
    lens.position.set(p.x+si*away+co*side,p.y+up,p.z+co*away-si*side)
    lens.lookAt(p.x-co*toSide,p.y+target,p.z+si*toSide)
    lens.fov=2*Math.atan2(height*.5,Math.hypot(away,side))*180/Math.PI

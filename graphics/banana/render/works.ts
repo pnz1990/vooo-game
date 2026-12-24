@@ -14,6 +14,7 @@ import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
 import {Swordplay} from '../../berry/render/swordplay'
 import {deepIn,indoors} from '../stage/plan'
 import {inTower} from '../stage/tower'
+import {inDepot} from '../stage/depot'
 import {Patrol} from '../actors/patrol'
 import {Tins} from '../actors/tin'
 import {Stampers} from '../actors/stamper'
@@ -25,6 +26,7 @@ import {DeepArt} from './deep'
 import {MillArt} from './mill'
 import {TowerArt} from './tower'
 import {RoofArt} from './roofs'
+import {DepotArt} from './depot'
 import {Snores} from '../actors/snores'
 import {helm,timeClock,whistle} from './aloft'
 import {echoTablet} from '../../berry/render/echoStone'
@@ -44,11 +46,12 @@ export class Works{
    readonly deep:DeepArt
    readonly tower:TowerArt
    readonly roofs:RoofArt
+   readonly depot:DepotArt
    private snores:Snores
    readonly stampers:Stampers
    readonly boons:Boons
    readonly props=new Map<Place,T.Group>()
-   private homes=new Map<Place,'inner'|'outer'|'deep'|'tower'>()
+   private homes=new Map<Place,'inner'|'outer'|'deep'|'tower'|'depot'>()
    private buckler:T.Mesh
    private fork:T.Group
    private shade:T.Group
@@ -74,7 +77,7 @@ export class Works{
       this.patrol=new Patrol(u,run.patrol,run.peels)
       this.tins=new Tins(u,run.tins);this.snores=new Snores(u,[...run.patrol,...run.tins].filter(o=>o.def.shift));this.root.add(this.snores.mesh)
       this.flights=new Flights(u)
-      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm);this.tower=new TowerArt(g,run,realm);this.roofs=new RoofArt(g,run,realm);this.stampers=new Stampers(u,run.stampers)
+      this.machines=new Machines(g,run,realm);this.mill=new MillArt(g,run,realm);this.deep=new DeepArt(g,run,realm);this.tower=new TowerArt(g,run,realm);this.roofs=new RoofArt(g,run,realm);this.depot=new DepotArt(g,run,realm);this.stampers=new Stampers(u,run.stampers)
       // On his back, a little below the case, where whoever follows him sees it.
       this.tower.tag.position.set(.10,-.13,-.215);g.room.hero.rig.chest.add(this.tower.tag)
       this.buckler=shield(u);this.fork=slingshot(u);this.shade=parasol(u)
@@ -82,7 +85,7 @@ export class Works{
       shades.register(this.buckler,LIVE);shades.register(this.shade,LIVE)
       this.boons=new Boons(u,run,g.room.hero,this.buckler)
       this.sword=new Swordplay(u,run,g.room.hero,shades,{here:true})
-      this.root.add(this.roofs.root,this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root,this.tower.root,this.stampers.root)
+      this.root.add(this.roofs.root,this.depot.root,this.sword.root,this.still,this.treasure.root,this.sparks.mesh,this.patrol.root,this.tins.root,this.flights.root,this.boons.root,this.machines.outdoor,this.machines.both,this.mill.root,this.deep.root,this.tower.root,this.stampers.root)
       scene.add(this.root)
       shades.register(this.still,STILL)
       shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE);shades.register(this.stampers.root,LIVE)
@@ -111,12 +114,12 @@ export class Works{
       }
    }
    // Is this on the side of the wall the eye can see?
-   private side=(at:V)=>inTower(at.x,-at.z,at.y+.5)?'tower':deepIn(at.x,-at.z,at.y+.5)?'deep':indoors(at.x,-at.z,at.y+.5)?'inner':'outer'
+   private side=(at:V)=>inTower(at.x,-at.z,at.y+.5)?'tower':inDepot(at.x,-at.z,at.y+.5)?'depot':deepIn(at.x,-at.z,at.y+.5)?'deep':indoors(at.x,-at.z,at.y+.5)?'inner':'outer'
    shows=(at:V)=>this.g.sees[this.side(at)]
    render(t:number){
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
-      this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t);this.roofs.render(t)
+      this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t);this.roofs.render(t);this.depot.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
       this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows);this.snores.update(t,g.camera,this.shows);this.stampers.update(t,eye,this.shows)

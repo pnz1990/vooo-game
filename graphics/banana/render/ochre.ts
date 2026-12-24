@@ -5,6 +5,7 @@ import {bakeLamps,type Aperture} from '../../src/render/lamps'
 import {bodies,gable,grates,hall,pit,tide,ways,windows,Slope,type Body} from '../stage/plan'
 import {arches,dial} from '../stage/mailroom'
 import {inTower,tower} from '../stage/tower'
+import {apex,depot,domeAt,inDepot,lights} from '../stage/depot'
 import type {Lamp} from '../stage/lamps'
 
 // One coarse picture of the light in the hall and round it: what the lamps
@@ -12,6 +13,10 @@ import type {Lamp} from '../stage/lamps'
 // seen from there. Every paint reads it once.
 export const cell=2.5
 export const volume={x:-7,y:-11,z:-87,w:48,h:28,d:48}
+// The Shipping Hall in the east is a room of its own, and lies in the same
+// picture: whoever looks through the gate sees both.
+export const annex={x:113,y:9,z:-32,w:21,h:16,d:22}
+export const wing=volume.w+annex.w
 // The tower has one of its own, with the clock on top.
 export const shaftVolume={x:31.25,y:22.5,z:43.25,w:15,h:34,d:15}
 const solidAt=(volume:{x:number;y:number;z:number;w:number;h:number;d:number},skip:(b:Body)=>boolean)=>{
@@ -58,19 +63,44 @@ export function towerVolume(lamps:readonly Lamp[]){
    const within_=(x:number,y:number,z:number)=>inTower(x,-z,y,.4)
    return bakeLamps({...shaftVolume,cell},lamps,{falloff:2.6,range:8,room:(x,y,z)=>within_(x,y,z)?y>ceil+.5?2:1:0,windows:eyes,occupied:solidAt(shaftVolume,b=>b.look==='none'&&!(b.id==='letters')||b.id==='bars')})
 }
+export function depotVolume(lamps:readonly Lamp[]){
+   const eyes:Aperture[]=[[depot.x,apex.y,-depot.n,0,0,130]],{x,n}=depot
+   for(let i=0;i<8;i++){const g=(i+.5)*Math.PI/4;eyes.push([x+Math.sin(g)*11,domeAt(11)-.6,-(n+Math.cos(g)*11),0,0,52])}
+   for(const g of lights)eyes.push([x+Math.sin(g)*(depot.r-.4),24,-(n+Math.cos(g)*(depot.r-.4)),-Math.sin(g),Math.cos(g),26])
+   return bakeLamps({...annex,cell},lamps,{falloff:2.6,range:8,room:(x_,y,z)=>inDepot(x_,-z,y)?1:0,windows:eyes})
+}
+// Two pictures side by side in one.
+function join(hall_:T.Data3DTexture,side:T.Data3DTexture){
+   const {w,h,d}=volume,W=wing,a=hall_.image.data as Uint8Array,b=side.image.data as Uint8Array,all=new Uint8Array(W*h*d*4),j0=Math.round((annex.y-volume.y)/cell),k0=Math.round((annex.z-volume.z)/cell)
+   for(let k=0;k<d;k++)for(let j=0;j<h;j++){
+      const row=4*W*(j+h*k);all.set(a.subarray(4*w*(j+h*k),4*w*(j+h*k+1)),row);for(let i=w;i<W;i++)all[row+4*i+3]=255
+      const v=j-j0,u=k-k0;if(v>=0&&u>=0&&v<annex.h&&u<annex.d)all.set(b.subarray(4*annex.w*(v+annex.h*u),4*annex.w*(v+annex.h*u+1)),row+4*w)
+   }
+   const map=new T.Data3DTexture(all,W,h,d);map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+   return map
+}
 // And one for everything over the hall, by night: pools of light on the zinc.
 export const roofGrid={x:-10,y:46,z:-88,w:44,h:17,d:50,cell:3}
 export const roofVolume=(lamps:readonly Lamp[])=>bakeLamps(roofGrid,lamps,{falloff:2.6,range:8})
 export interface House{map:T.Data3DTexture;min:V;span:V;wall:number;panes:T.Vector4[]}
-export function houses(all:readonly Lamp[]):{hall:House;tower:House;roof:House}{
-   const lamps=all.filter(o=>!o.roof)
+export function houses(all:readonly Lamp[]):{hall:House;tower:House;roof:House;depot:House}{
+   const lamps=all.filter(o=>!o.roof&&!o.depot),both=join(hallVolume(lamps),depotVolume(all.filter(o=>o.depot))),long={...volume,w:wing}
    const of=(v:typeof volume,map:T.Data3DTexture,wall:number,panes:T.Vector4[]):House=>({map,min:new V(v.x,v.y,v.z),span:new V(v.w*cell,v.h*cell,v.d*cell),wall,panes}),o=arches.high,h=2.9
    const none=new T.Vector4(-1e3,-999,-1e3,-999)
    return {roof:{map:roofVolume(all.filter(o=>o.roof||o.y>44&&!o.tower)),min:new V(roofGrid.x,roofGrid.y,roofGrid.z),span:new V(roofGrid.w,roofGrid.h,roofGrid.d).multiplyScalar(roofGrid.cell),wall:-30,panes:panesOf()},
-      hall:of(volume,hallVolume(lamps),-30,panesOf()),tower:of(shaftVolume,towerVolume(lamps),-tower.n1,[...[-12,-4,4,12].map(u=>new T.Vector4(tower.x+u-h,tower.x+u+h,o.y0,o.y1+1.7)),none,none,none,none,none,new T.Vector4(tower.x-dial.r*.84,tower.x+dial.r*.84,dial.y-dial.r*.84,dial.y+dial.r*.84)])}
+      hall:of(long,both,-30,panesOf()),depot:of(long,both,-(depot.n+depot.r+.6),domePanes(none)),tower:of(shaftVolume,towerVolume(lamps),-tower.n1,[...[-12,-4,4,12].map(u=>new T.Vector4(tower.x+u-h,tower.x+u+h,o.y0,o.y1+1.7)),none,none,none,none,none,new T.Vector4(tower.x-dial.r*.84,tower.x+dial.r*.84,dial.y-dial.r*.84,dial.y+dial.r*.84)])}
 }
 export function ochre(hall:House):Fields{
-   return {hallVolume:{value:hall.map},hallMin:{value:hall.min},hallSpan:{value:hall.span},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))}}
+   return {hallVolume:{value:hall.map},hallMin:{value:hall.min},hallSpan:{value:hall.span},lamped:{value:0},inhall:{value:1},lake:{value:new T.Vector4(tide.high,1,0,0)},grate:{value:grates.map(o=>new V(o.x,-o.n,o.half))},
+      // Somebody who looks for Vooo in the dark: where his lamp is and how bright,
+      // which way it points, and what stands in its light.
+      seek:{value:new T.Vector4(0,0,0,0)},seekWay:{value:new T.Vector4(1,0,12,.4)},cover:{value:Array.from({length:8},()=>new V(0,0,-1))}}
+}
+// The sun stands in the north. What comes in over the edge of the wall goes
+// through the dome, and its ribs cut the light into strips.
+function domePanes(none:T.Vector4){
+   const l:T.Vector4[]=[];for(let i=0;i<7;i++){const a=-1+2*i/7,b=a+2/7;l.push(new T.Vector4(depot.x+a*16.4+.35,depot.x+b*16.4-.35,28.3,29+30*Math.sqrt(1-((a+b)/2)**2*.8)))}
+   return [...l,none,none,none]
 }
 // Everything that takes light or fades into the distance does it the way it
 // is done here.

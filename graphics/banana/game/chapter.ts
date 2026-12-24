@@ -10,13 +10,15 @@ import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
 import {thornSword} from '../../berry/actors/blade'
 import {rubberDuck} from '../../berry/render/duck'
-import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel,alarmClock,loveLetter,postPigeon,stampCard} from '../render/gifts'
+import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel,addressLabel,alarmClock,loveLetter,postPigeon,stampCard} from '../render/gifts'
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
 import {roofLamps} from '../stage/roofLamps'
 import {lookout,titleView} from '../stage/title'
 import {hourAt} from './sky'
+import {conversation} from '../../berry/actors/conversation'
+import {nightHour} from './shift'
 import {Directory,start} from './places'
 import {Floor} from './floor'
 import type {Journal} from './journal'
@@ -49,13 +51,13 @@ export class Chapter{
       const blade=thornSword(g.u);blade.scale.setScalar(.62);blade.rotation.z=-.5;blade.position.set(-.13,-.16,0)
       const thorn=new Group();thorn.add(blade)
       const nest=new Group();nest.add(duck)
-      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74},cardChest:{node:stampCard(g.u),wide:.16,level:.74},letterChest:{node:loveLetter(g.u),wide:.16,level:.74},doveChest:{node:postPigeon(g.u),wide:.16,level:.74},wagonChest:{node:alarmClock(g.u),wide:.16,level:.74}})
+      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74},cardChest:{node:stampCard(g.u),wide:.16,level:.74},letterChest:{node:loveLetter(g.u),wide:.16,level:.74},doveChest:{node:postPigeon(g.u),wide:.16,level:.74},wagonChest:{node:alarmClock(g.u),wide:.16,level:.74},logeChest:{node:addressLabel(g.u),wide:.17,level:.74}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)
       g.useIslandLook()
-      g.ready([this.realm.inner],[this.realm.outer],[this.realm.deep],[this.realm.shaft],[this.realm.tower])
-      g.leaves=()=>[run.trail.tower.doors[0].open,run.trail.tower.doors[1].open,run.trail.roofs.doors.clock.open,run.trail.roofs.wings]
+      g.ready([this.realm.inner],[this.realm.outer],[this.realm.deep],[this.realm.shaft],[this.realm.tower],[this.realm.depot],[this.realm.doors])
+      g.leaves=()=>[run.trail.tower.doors[0].open,run.trail.tower.doors[1].open,run.trail.roofs.doors.clock.open,run.trail.roofs.wings,run.trail.depot.open]
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          if(run.trail.scene||run.trail.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)
@@ -63,6 +65,7 @@ export class Chapter{
          g.room.hero.case.visible=true
          const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
          g.gate=run.trail.docks.gate
+         const jan=run.jan;if(jan.story)conversation(g.camera,g.room.hero,g.room.spirit,run,this.clock,still(),2.1)
          g.awake=run.trail.docks.belts.speed.main/4.4*.7
          this.realm.fittings.step(t,dt,run.trail.docks.belts.speed.main/4.4)
          // Whoever paints the title stands behind a wall that is not there.
@@ -73,7 +76,8 @@ export class Chapter{
       this.overlook()
    }
    // Once the big clock goes, the shifts say what time it is.
-   private readonly hour=(clock:number)=>this.run.trail.roofs.shift.hour(clock)
+   // And in the Shipping Hall somebody may switch to the night shift by himself.
+   private readonly hour=(clock:number)=>{const h=this.run.trail.roofs.shift.hour(clock);return h+Math.max(0,nightHour-h)*this.run.trail.depot.dusk}
    private ahead=this.book.places[0].at.clone()
    // The save may be anywhere in the factory. Stage the same title shot every
    // time, and load the actual place when the page opens into play.

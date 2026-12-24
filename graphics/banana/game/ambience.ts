@@ -2,6 +2,7 @@ import {clamp,mix,rng,smooth} from '../../src/math'
 import {boilers,deepIn,indoors,towers,vents} from '../stage/plan'
 import {inTower,mouths} from '../stage/tower'
 import {dovecote,flues} from '../stage/roofs'
+import {inDepot} from '../stage/depot'
 import type {Run} from './run'
 
 // Three filtered loops of the same noise: the wheels of the factory that one
@@ -129,6 +130,15 @@ export class Ambience{
          this.voices[1](.0022+.007*air+.026*trip,side*.7)
          this.voices[2](.012+.030*air+.17*trip+.05*fly,side*.5,300+260*air+900*trip+400*fly)
          if((this.coo-=step)<=0){this.coo=this.r(6,15);if(!trip)this.pigeon(ctx,this.r(.006,.014)*mix(.5,1,smooth(41,80,h.y)),this.r(-1,1))}
+         return
+      }
+      if(inDepot(h.x,n,h.y)){
+         // One big round room, and one big engine in it. It purrs while he
+         // stands and roars when he drives; the warm air is louder than both.
+         const {king,gust,dusk}=run.trail.depot,d=Math.hypot(king.p.x-h.x,king.p.z-h.z,(king.p.y-h.y)*.6),near=smooth(24,3,d),side=pan(king.p.x,king.p.z,d),go=Math.min(1,Math.abs(king.speed)/14),chug=.72+.28*Math.sin(t*(king.battling?46:21))
+         this.voices[0]((king.mended?.045:.070+.10*go)*near*chug+.018,side*.6,mix(82,190,go))
+         this.voices[1](.0016+.0045*gust+.004*go*near,side*.5)
+         this.voices[2](.012+.055*gust*(1-.5*dusk)+.05*go*near+.06*fly,side*.4,280+220*gust+300*go+400*fly)
          return
       }
       if(home){

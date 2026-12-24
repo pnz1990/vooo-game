@@ -24,7 +24,7 @@ const given:Partial<Record<Island,Record<string,string>>>={
    berry:{roseGarden:'rose1'},
    volcano:{roseEmber:'rose2'},
    cherry:{roseCloud:'rose3',sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
-   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck',cardChest:'card',letterChest:'letter',doveChest:'pigeon',wagonChest:'alarm'}
+   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck',cardChest:'card',letterChest:'letter',doveChest:'pigeon',wagonChest:'alarm',logeChest:'label'}
 }
 const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))

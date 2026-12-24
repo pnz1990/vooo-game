@@ -4,13 +4,13 @@ import type {Draft} from '../../src/art/mesh'
 import {oval} from '../../src/art/loft'
 import {ring as hoop,sweep} from '../../src/art/sweep'
 import {Kit,type Stuffs} from './kit'
-import {floorY,hall} from './plan'
+import {floorY,hall,portico} from './plan'
 import {at,brass,cream,ink} from './smith'
 
 // The biggest gate of the factory, at the east end of the hall. Everything that
 // was ever made here left through it, and so it is tied up like a present: one
 // ribbon round both doors, and half of the bow on each.
-export const gate={n:4.5,half:4.2,spring:14.9,y:floorY,ring:.92}
+export const gate={...portico,y:floorY,ring:.92}
 const teal=0x2f7f78,deep=0x215c58,red=0xc8442f,rose=0xe2694a,rock=0xc9b792
 // `u` metres north of its middle, `q` metres out of the wall towards the hall.
 const on=(u:number,y:number,q:number)=>at(hall.x1-q,gate.n+u,y)
@@ -65,8 +65,13 @@ export function doorOf(k:Kit,s:1|-1){
       for(let j=0;j<=rows;j++)for(const [v,q] of cols){const top=arch(half-clamp(v,.03,half))-.01,f=j/rows;enamel.point(p(v,mix(y+.05,top,f),q),tone,v,f*(top-y),q<.15?.45:mix(.62,1,clamp(f*5)),0,0)}
       enamel.join(n,cols.length-1,rows,flip)
    }
-   // The back of it is one dark sheet: nobody sees it for long.
-   {const n=enamel.count,tone=ink(deep);for(let j=0;j<=8;j++)for(let i=0;i<=6;i++){const v=i/6*half,top=arch(half-clamp(v,.03,half))-.01;enamel.point(p(v,mix(y+.05,top,j/8),-.02),tone,v,j,.7,0,0)}enamel.join(n,6,8,!flip)}
+   // The back of it: the same boards, darker, and two ledges that hold them.
+   for(let i=0;i<many;i++){
+      const a=i*wide,e=a+wide-.012,tone=ink(i%2?deep:0x2a6b65).multiplyScalar(r(.92,1.08)),n=enamel.count,cols=[[a,.02],[a+.02,-.05],[a+.075,-.08],[(a+e)/2,-.09],[e-.075,-.08],[e-.02,-.05],[e,.02]],rows=8
+      for(let j=0;j<=rows;j++)for(const [v,q] of cols){const top=arch(half-clamp(v,.03,half))-.01,f=j/rows;enamel.point(p(v,mix(y+.05,top,f),q),tone,v,f*(top-y),q>0?.45:mix(.62,1,clamp(f*5)),0,0)}
+      enamel.join(n,cols.length-1,rows,!flip)
+   }
+   for(const h of [y+.62,y+2.1,y+3.5])sweep(iron,[.10,1.1,2.1,3.1,half-.10].map(v=>hoop(p(v,h,-.13),.05,.13)),ink(0x4b3a30),{sides:8,divisions:10,length:1})
    // A brass edge round the top, and a kicking plate that has seen a lot.
    sweep(b,Array.from({length:19},(_,i)=>{const g=i/18*Math.PI/2;return hoop(p(half-Math.cos(g)*(half-.16),gate.spring+Math.sin(g)*(half-.16),.23),.055)}),ink(brass),{sides:7,divisions:40,length:1})
    sweep(b,[hoop(p(.12,y+.08,.235),.05),hoop(p(.12,gate.spring,.235),.05)],ink(brass),{sides:7,divisions:4,length:1})
@@ -126,6 +131,6 @@ export class GreatGate{
    constructor(m:Stuffs){
       const make=(seed:number,name:string,draw:(k:Kit)=>void,to=new T.Group())=>{const k=new Kit(seed,name);draw(k);return k.build(m,to)}
       this.root.name='The big gate';this.root.add(make(2501,'the gate',frameOf),make(2511,'what waits',parcelsOf))
-      this.doors=([1,-1] as const).map(s=>{const g=make(2520+s,'a door',k=>doorOf(k,s));g.position.copy(on(s*gate.half,0,0));this.root.add(g);return g})
+      this.doors=([1,-1] as const).map(s=>{const g=make(2520+s,'a door',k=>doorOf(k,s));g.position.copy(on(s*gate.half,0,0));return g})
    }
 }

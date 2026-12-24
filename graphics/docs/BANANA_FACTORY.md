@@ -23,7 +23,7 @@ The two halves are never drawn together unless one looks through a door (`render
 | 3 | The Underworks | The Thorn Sword, and all that hangs on a rope | The fourth wheel | playable |
 | 4 | The Sorting Tower | Be a parcel: wear the right label, unpack presents to stand on, ride a ring, a street of stamps and an endless chain of trays | The freight lift goes up, three valves | playable |
 | 5 | The Rooftops | Cut the big clock loose, and from then on have day and night in his hand: warm air and guards by day, baskets, moonflowers and snoring by night. | The whistle, and the Gearwork March | playable |
-| 6 | The Shipping Hall | Bannamageddon, who does not accept that the shift is over | Five cables | next |
+| 6 | The Shipping Hall | Bannamageddon, who does not accept that the shift is over. Then four last parcels, each to its own door | Five cables | playable |
 
 `available` and `released` in `game/journal.ts` say how many lanterns can be lit. A save from a later version is cut
 back to that, and `Run.limit` keeps everything behind it asleep.
@@ -132,8 +132,32 @@ the chest. Each rose lets the thorn reach further. With all three, a stroke at f
 - **The Foreman's Cap** is a gift for every island: `berry/game/gifts.ts` (`ward`), drawn by `berry/render/boons.ts`.
   So are the Briar Bloom (the second stroke goes all the way round) and the Rubber Duck (the first fall costs nothing).
 
+### The Shipping Hall
+
+A round house with a dome of glass, behind the biggest gate of all. In the middle stands somebody who has been packing
+for eighty years, because nobody ever told him to stop. He is not wicked. He is on duty.
+
+- **The fight** (`game/banno.ts`): five cables, five ways of getting at his back, and never the same act twice. He
+  drives into the wall. He throws his fists, and a shield sends them home. The belt in the floor turns, and parcels fall
+  from the hatch. Then the lights go out, he looks for Vooo with two headlights, and parcels are something to hide
+  behind. At last he is pulled up under the dome, and three grates let out the warm air that leads up onto his back.
+  A cable that has been cut stays cut, however often one has to come back.
+- **Afterwards** (`game/depot.ts`): the flour comes down, the painted mask falls off, and there is a face behind it.
+  Four parcels go round on the belt. The picture on each is the picture over its door: one knock at the right moment.
+  Then all five doors open, and everybody goes home with bread under his arm.
+- **The gallery** can only be reached with the warm air. The Address Label lies up there (`berry/game/sling.ts`):
+  pebbles reach foes from 32 m instead of 20. Only foes: a target is as far away as it was meant to be.
+- **The lens** (`actors/chase.ts`) keeps both of them in the picture, climbs when there is a wall behind it, looks up
+  when he hangs, and stays on the side of the room along the round wall.
+- **How it looks**: `stage/depot.ts` (the plan), `stage/roundhouse.ts` (walls, floor, dome, inside and out),
+  `stage/crests.ts` (the five signs), `render/depot.ts` (all that moves), `actors/banno.ts` (him: a banana along a
+  spine, five strips of peel, two tracks), `src/cast/limbs.ts` (tubes that bend: his arms, the cables, King Pitt's
+  arms), `ui/round.ts` (its map). `render/ochre.ts` gives it a light volume of its own and the beam of his headlights.
+
 ## Checks
 
+- `checks/banana-depot.spec.ts` plays the whole last fight and the deliveries (`checks/packer.ts`), and
+  `banana-depot-gates.spec.ts` tries to get in too early, out too soon, and onto the dome.
 - `checks/banana-docks.spec.ts`, `banana-hall.spec.ts` and `banana-deep.spec.ts`: a bot plays the sections with the
   orders of a player. In the Underworks the camera of the game looks on (`checks/film.ts`) and must not lose him.
 - `checks/banana-gates.spec.ts` and `banana-underworks.spec.ts`: somebody very stubborn, with every tool, does not get past a machine that sleeps.

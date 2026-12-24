@@ -1,9 +1,9 @@
 import {Journal as Page,slot,stored,carried} from '../../berry/game/journal'
 
 export const logKey=slot('banana')
-// Five lanterns can be lit so far. What lies behind it opens section by section.
-export const available=5
-export const released=5
+// Five lanterns on the way, and the sixth is lit when everybody goes home.
+export const available=6
+export const released=6
 // Shield, melodica, slingshot and parasol were earned on the way here. Without
 // them nobody would get far, so whoever comes here first has them as well.
 export class Journal extends Page{

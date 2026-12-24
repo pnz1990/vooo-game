@@ -130,7 +130,20 @@ export const tips:Record<string,string>={
    'Up with the warm air':'Jump into the warm air, and hold [jump]. Up and up!',
    'Over to the gallery on the chimney':'We are high enough. Glide straight over to the round gallery!',
    'Learn the Gearwork March':'The Echo Tablet stands beside the whistle. Go close and listen.',
-   'Play the march for the whistle':'Take out the melodica, right in front of the whistle. Ten notes!',
+   'Play the march for the whistle':'Take out the melodica, right in front of the whistle. Eleven notes!',
    'Down through the open roof':'The glass in the ridge stands open. Jump in, and hold [jump]!',
-   'Light the lantern by the big gate':'It stands in the east of the hall floor, by the biggest gate of all.'
+   'Light the lantern by the big gate':'It stands in the east of the hall floor, by the biggest gate of all.',
+   'Through the big gate':'It is open now. Straight on, between the two lamps!',
+   'Back to the Shipping Hall':'Through the big gate in the east of the hall floor.',
+   'Who is still working there?':'Somebody is there, in the middle of the round hall. Go closer!',
+   'Let him run into the wall':'Stand with your back to the wall, and run aside when he sets off!',
+   'Send his fist back, or let him hit the wall':'Turn to his fist and hold the shield up. It flies straight back to him!',
+   'Hold up the shield, and send the fist back':'Raise the shield, and look right at the fist. It flies straight home to him!',
+   'Away from the shadows of the parcels':'Keep running! They land where the dark rings are.',
+   'Sneak up behind him, out of his light':'Hide behind the parcels, and go round him while he looks away.',
+   'Cut the glowing cable on his back!':'He is dizzy. Run round behind him, and use the sword!',
+   'Up with the warm air, and onto his back':'Jump over a grate, and hold [jump]. Then steer to the middle.',
+   'Wait until he hangs still':'He is on his way up. Look for a grate with warm air, close by.',
+   'Pick up the Heart Container':'It lies in front of him. He has kept it warm all the time!',
+   'Knock the parcels through their doors…':'Same picture on parcel and door. Wait till the belt brings it there, and knock!'
 }

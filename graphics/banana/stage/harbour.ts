@@ -137,7 +137,7 @@ export class Harbour{
       const geo=d.geometry(),mat=material(u,`thin=.8;rim=.3;base*=.72+.6*texture(randomField,P.xz*.3+P.y*.2).g;ao=A.x;n=normalize(n+vec3(0.,.5,0.));`)
       mat.vertexShader=mat.vertexShader.replace('P=(modelMatrix','transformed+=vec3(sin(t*.9+transformed.x),0.,cos(t*.8+transformed.z))*.06*mask.y*mask.y*(1.+wind);\n   P=(modelMatrix')
       const spots:[number,number][]=[]
-      for(let i=0;i<2600&&spots.length<340;i++){const x=r(-150,190),n=r(-150,30),y=hillAt(x,n);if(y<9||x>-16&&x<128&&n>-36||x>28&&x<72&&n>-84||fbm(x*.03+9,n*.03)<-.06)continue;const e=Math.hypot(hillAt(x+1,n)-y,hillAt(x,n+1)-y);if(e<.75)spots.push([x,n])}
+      for(let i=0;i<2600&&spots.length<340;i++){const x=r(-150,190),n=r(-150,30),y=hillAt(x,n);if(y<9||x>-16&&x<128&&n>-36||x>28&&x<72&&n>-84||fbm(x*.03+9,n*.03)<-.06||Math.hypot(x-139,n-4.5)<27||x>110&&x<122&&Math.abs(n-4.5)<9)continue;const e=Math.hypot(hillAt(x+1,n)-y,hillAt(x,n+1)-y);if(e<.75)spots.push([x,n])}
       const m=new T.InstancedMesh(geo,mat,spots.length),o=new T.Object3D()
       spots.forEach(([x,n],i)=>{const s=r(1.1,1.9);o.position.set(x,hillAt(x,n)-.15,-n);o.rotation.set(0,r(0,TAU),0);o.scale.set(s,s*r(.9,1.25),s);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
       m.name='Banana plants';m.userData.viewDistance=360;m.userData.noShade=true

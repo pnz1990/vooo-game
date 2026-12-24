@@ -144,7 +144,34 @@ const vec2 lean=vec2(.16,.10);
 vec4 hall=vec4(0.);
 float housedAt=0.,sunken=0.;
 float cellar(vec3 p){return step(20.6,p.x)*step(p.x,109.4)*step(abs(p.z),30.6)*smoothstep(11.25,10.85,p.y);}
+// Somebody with two lamps looks for somebody else: where he is and how bright
+// they are, which way they point, how far they reach and half of how wide. A
+// round box in between throws its shadow.
+uniform vec4 seek,seekWay;
+uniform vec3 cover[8];
+vec3 searched(vec3 p,vec3 n){
+ vec2 d=p.xz-seek.xy;float l=length(d);
+ if(l>seekWay.z*1.25||p.y>seek.z+4.)return vec3(0.);
+ vec2 e=d/max(l,.01);float side=acos(clamp(dot(e,seekWay.xy),-1.,1.)),wide=seekWay.w;
+ float cone=smoothstep(wide+.06,wide-.05,side)*smoothstep(seekWay.z*1.16,seekWay.z*.9,l)*smoothstep(.5,1.6,l);
+ if(cone<=0.)return vec3(0.);
+ for(int i=0;i<8;i++){
+  if(cover[i].z<=0.)continue;
+  vec2 c=cover[i].xy-seek.xy;float s=dot(c,e);
+  if(s>0.&&s<l-.2)cone*=smoothstep(cover[i].z-.12,cover[i].z+.10,abs(c.x*e.y-c.y*e.x)+step(1.55,p.y-seek.z)*9.);
+ }
+ vec3 to=normalize(vec3(seek.x-p.x,seek.z+2.2-p.y,seek.y-p.z));
+ return vec3(1.55,1.18,.58)*cone*seek.w*(.42+.58*sat(dot(n,to)))*mix(1.25,.72,l/seekWay.z)*(.86+.14*sin(side*60.));
+}
+// The round Shipping Hall under its dome, and the vault that leads into it.
+float rounded(vec3 p){
+ float q=length(p.xz-vec2(139.,-4.5)),k=sat((q-4.4)/17.5);
+ float r=(1.-smoothstep(20.5,21.1,q))*smoothstep(.3,-.3,p.y-(q<4.6?46.:41.25-13.6*k*k));
+ vec2 v=abs(p.xz-vec2(116.4,-4.5))-vec2(4.2,5.);
+ return max(r,(1.-smoothstep(-.4,.3,max(v.x,v.y)))*step(p.y,20.3))*step(8.,p.y);
+}
 float housed(vec3 p){
+ if(p.x>112.4)return rounded(p);
  vec2 d=abs(p.xz-vec2(56.,0.))-vec2(56.6,30.6);
  vec2 e=abs(p.xz-vec2(50.,62.))-vec2(16.6);
  // The hall under its long roof, and the tower on the hill behind it.
@@ -411,6 +438,7 @@ vec3 workLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    lit+=(pigment+vec3(.01))*sunny*in_*bars*sat(.10+.95*normal.y+.25*abs(normal.x));
   }
  }
+ if(seek.w>0.&&pos.x>113.)lit+=(pigment+vec3(.02))*searched(pos,normal);
  // Lamps throw no shadow of their own. A soft one at his feet says where
  // Vooo is, wherever the sun does not say it already.
  float up_=sat(normal.y*1.6);

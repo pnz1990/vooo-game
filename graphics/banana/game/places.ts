@@ -3,6 +3,8 @@ import type {Good,Item} from '../../berry/game/places'
 import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
 import {crown,eastEnd,eastLoft,ledgeA,northDeck,office,parcels,shelf,south as southDeck,street,tower,upY,westDeck,westLoft,type Label} from '../stage/tower'
 import {bulbs,thorn} from './spots'
+import {depot,loge} from '../stage/depot'
+import {portico as gateway} from '../stage/plan'
 import {balcony,boards,camp,dovecote,flues,hub,palms,roofY,starDeck,tank,wagon,west as lineW,east as lineE,whistleDeck} from '../stage/roofs'
 
 export type {Good,Item}
@@ -247,6 +249,15 @@ export class Directory{
       // Down through the roof and the whole hall.
       for(let i=0;i<14;i++){const g=i*.62;this.gem(at(96+Math.sin(g)*3.4,Math.cos(g)*3.4,53-i*2.75),4)}
       this.put('light5','lantern',at(107.6,9.8,floorY),'',{needs:['whistle'],...post})
+      // The Shipping Hall. The last lantern is lit by itself, when everybody goes
+      // home. Until then there is a lamp in the gateway.
+      const last:Partial<Place>={solid:[.17,1.4],area:5}
+      this.put('depotLight','lantern',at(116.6,8.35,floorY),'A lamp in the gateway. In there somebody is still at work.',{stop:1,...last})
+      const ringAt=(g:number,r:number,y=floorY)=>at(depot.x+Math.sin(g)*r,depot.n+Math.cos(g)*r,y)
+      this.put('logeChest','chest',ringAt(Math.PI/2,18.7,loge.y),'',{angle:west,area:5})
+      this.item('gateHeart','heart',at(116.6,.7,floorY+.7),5);this.item('logeHeart','heart',ringAt(-.52,18.6,loge.y+.7),5)
+      for(let i=0;i<24;i++){const g=(i+.5)*Math.PI/12;if(Math.abs(g-Math.PI/2)>.2)this.gem(ringAt(g,18.5,loge.y+.62),5)}
+      this.row(at(110.4,gateway.n,floorY),at(118.4,gateway.n,floorY),5,.62,0,5)
    }
 }
 void lane

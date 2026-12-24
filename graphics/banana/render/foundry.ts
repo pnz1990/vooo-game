@@ -1,7 +1,7 @@
 import {skyArc} from '../game/sky'
 import {Stage} from '../../src/render/stage'
 import * as T from 'three'
-import {V,smooth} from '../../src/math'
+import {V,mix,smooth} from '../../src/math'
 import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {Visibility} from '../../src/render/visibility'
@@ -12,6 +12,8 @@ import type {Lamp} from '../stage/lamps'
 import {chamber,doorway,skylight} from '../stage/roofs'
 import {arch,cellarY,deepIn,door,floorY,indoors,mouth,pit} from '../stage/plan'
 import {inTower,tower,upDoor} from '../stage/tower'
+import {gate as gateway} from '../stage/gate'
+import {inDepot} from '../stage/depot'
 
 // Between the picture and the film the beams are laid over it. What a beam
 // adds between the eye and whatever is behind it is one sum per window.
@@ -46,12 +48,18 @@ export class Foundry extends Stage{
    private deep:T.Mesh[]=[];private shaft:T.Mesh[]=[]
    // The tower where the letters are.
    private high:T.Mesh[]=[]
-   private readonly houses:{hall:House;tower:House;roof:House}
-   private seen={inner:true,outer:true,deep:true,shaft:true,tower:true}
-   get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean;tower:boolean}>{return this.seen}
+   // The round Shipping Hall, and the doors that stand between it and the hall.
+   private round:T.Mesh[]=[];private pair:T.Mesh[]=[]
+   private readonly houses:{hall:House;tower:House;roof:House;depot:House}
+   private house?:House
+   private seen={inner:true,outer:true,deep:true,shaft:true,tower:true,depot:true,pair:true}
+   get sees():Readonly<{inner:boolean;outer:boolean;deep:boolean;shaft:boolean;tower:boolean;depot:boolean}>{return this.seen}
    // How far the two doors of the bridge are open, the one of the hall and the
-   // one of the tower; then the door of the clock, and the wings of glass.
-   leaves:()=>readonly [number,number,number,number]=()=>[0,0,0,0]
+   // one of the tower; then the door of the clock, the wings of glass, and the big gate.
+   leaves:()=>readonly [number,number,number,number,number]=()=>[0,0,0,0,0]
+   // How much the lights of the Shipping Hall have been put out.
+   dusk=0
+   private readonly gateway=new T.Box3(new V(111.8,12,-gateway.n-gateway.half),new V(113.6,gateway.top,-gateway.n+gateway.half))
    private passage:T.Box3[]
    // The two ways into the tower, each with the door that shuts it.
    private ports:readonly (readonly [T.Box3,number])[]
@@ -79,16 +87,16 @@ export class Foundry extends Stage{
       this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02},{box:this.passage[0],open:()=>this.leaves()[0]>.01},{box:new T.Box3(new V(skylight.x0,54.6,-skylight.n),new V(skylight.x1,57,skylight.n)),open:()=>this.leaves()[3]>.01}]
    }
    // Call once everything is in the scene.
-   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[],high:readonly T.Object3D[]=[]){
+   ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[],high:readonly T.Object3D[]=[],round:readonly T.Object3D[]=[],pair:readonly T.Object3D[]=[]){
       const list=(roots:readonly T.Object3D[])=>{const l:T.Mesh[]=[];for(const r of roots)r.traverse(o=>{if(o instanceof T.Mesh)l.push(o)});return l}
-      this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft);this.high=list(high)
+      this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft);this.high=list(high);this.round=list(round);this.pair=list(pair)
       ochred(this.scene,this.bank)
       this.shades.dirty()
    }
    // Half the world is behind a wall. Its shadows are still wanted, so only
    // the eye is told to pass over it.
    private look(){
-      const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.ports.some(([o])=>o.containsPoint(camera.position))),home=this.staged||!up&&indoors(camera.position.x,-camera.position.z,camera.position.y)
+      const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.ports.some(([o])=>o.containsPoint(camera.position))),round=!this.staged&&inDepot(camera.position.x,-camera.position.z,camera.position.y),home=this.staged||!up&&!round&&indoors(camera.position.x,-camera.position.z,camera.position.y)
       camera.updateMatrixWorld()
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
@@ -97,28 +105,33 @@ export class Foundry extends Stage{
       const under=home&&!below&&y<floorY&&x>pit.x0-1.5&&x<pit.x1+1.5&&-z<pit.n1+1,look=(below&&-z<pit.n1+6&&Math.abs(x-50)<7||under)&&this.frustum.intersectsBox(this.archway)
       // Out of one door and in by the other: the tower has only the one.
       const wide=this.leaves(),across=this.ports.some(([o,i])=>wide[i]>.01&&this.frustum.intersectsBox(o)&&o.distanceToPoint(camera.position)<60)
-      const inner=home&&(!below||look)||!home&&!up&&through,outer=!home&&!up||home&&through&&!below||up&&across,deep=below||look,high=up||!home&&across
+      const ajar=this.frustum.intersectsBox(this.gateway)&&this.gateway.distanceToPoint(camera.position)<120,out=!home&&!up&&!round
+      const inner=home&&(!below||look)||out&&through||round&&ajar&&wide[4]>.01,outer=out||home&&through&&!below||up&&across,deep=below||look,high=up||out&&across
+      const drum=round||home&&!below&&ajar&&wide[4]>.01,pair=inner||round&&ajar
       // Through the wings of glass one looks at the lamps of the hall.
-      const over=!home&&!up&&y>45&&!(wide[3]>.4&&y<64&&Math.abs(z)<16&&x>82&&x<110),house=over?this.houses.roof:up||!home&&z>40?this.houses.tower:this.houses.hall,{bank}=this
-      if(bank.hallVolume.value!==house.map){
+      const over=out&&y>45&&!(wide[3]>.4&&y<64&&Math.abs(z)<16&&x>82&&x<110),house=round?this.houses.depot:over?this.houses.roof:up||!home&&z>40?this.houses.tower:this.houses.hall,{bank}=this
+      if(this.house!==house){
+         this.house=house
          bank.hallVolume.value=house.map;bank.hallMin.value=house.min;bank.hallSpan.value=house.span
          Object.assign(this.resolve.material.uniforms.pane,{value:house.panes});this.resolve.material.uniforms.wallAt.value=house.wall
       }
       this.bank.lake.value.w=below?1:0
-      this.bank.inhall.value=home||up?1:0
+      this.bank.inhall.value=home||up||round?1:0
       const set=(l:T.Mesh[],on:boolean)=>{for(const m of l)on?m.layers.enable(0):m.layers.disable(0)}
       if(inner!==this.seen.inner){this.seen.inner=inner;set(this.inner,inner)}
       if(outer!==this.seen.outer){this.seen.outer=outer;set(this.outer,outer)}
       if(deep!==this.seen.deep){this.seen.deep=deep;set(this.deep,deep)}
       if(high!==this.seen.tower){this.seen.tower=high;set(this.high,high)}
+      if(drum!==this.seen.depot){this.seen.depot=drum;set(this.round,drum)}
+      if(pair!==this.seen.pair){this.seen.pair=pair;set(this.pair,pair)}
       if((inner||deep)!==this.seen.shaft){this.seen.shaft=inner||deep;set(this.shaft,inner||deep)}
    }
    async warm(idle:()=>boolean){
       const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
       const into=<R>(draw:()=>R)=>{const before=renderer.getRenderTarget();renderer.setRenderTarget(small);const r=draw();renderer.setRenderTarget(before);return r}
-      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft,...this.high]
+      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft,...this.high,...this.round,...this.pair]
       for(const m of every)m.layers.enable(0)
-      this.seen={inner:true,outer:true,deep:true,shaft:true,tower:true}
+      this.seen={inner:true,outer:true,deep:true,shaft:true,tower:true,depot:true,pair:true}
       await into(()=>renderer.compileAsync(scene,camera))
       if(idle()){
          const undo:(()=>void)[]=[]
@@ -134,7 +147,7 @@ export class Foundry extends Stage{
       const {renderer,camera,scene,raw,meter,u}=this
       this.look()
       this.direct?.(t)
-      this.bank.lamped.value=Math.max(this.awake,smooth(.72,.18,u.day.value))
+      this.bank.lamped.value=mix(Math.max(this.awake,smooth(.72,.18,u.day.value),this.seen.depot?.55:0),-.34,this.dusk)
       this.lighting.layer('indoor',this.bank.inhall.value)
       meter.begin('shadows')
       this.shades.draw(renderer,scene,this.focus,this.visibility)

@@ -11,6 +11,7 @@ import {Mailroom} from '../stage/mailroom'
 import {aloft,lines,shellOf,workshop} from '../stage/aloft'
 import {Kit,stuffs,type Stuffs} from '../stage/kit'
 import {GreatGate} from '../stage/gate'
+import {Roundhouse} from '../stage/roundhouse'
 import {piles} from '../stage/roofs'
 import {meadow} from '../stage/zinc'
 import {fires} from '../stage/lamps'
@@ -19,6 +20,8 @@ import {at,boilers,floorY,train} from '../stage/plan'
 // The whole island, put together.
 export class Realm{
    readonly inner=new T.Group();readonly outer=new T.Group();readonly deep=new T.Group();readonly shaft=new T.Group();readonly tower=new T.Group()
+   // The Shipping Hall, and the doors between it and the big hall.
+   readonly depot=new T.Group();readonly doors=new T.Group()
    readonly paint:Paints;readonly house:House;readonly fittings:Fittings;readonly harbour:Harbour;readonly mailroom:Mailroom
    // The paints of everything on the roofs.
    readonly stuffs:Stuffs
@@ -33,7 +36,8 @@ export class Realm{
          const m=this.stuffs=stuffs(u,p),kit=(seed:number,name:string,draw:(k:Kit)=>void,to:T.Group)=>{const k=new Kit(seed,name);draw(k);to.add(k.build(m))}
          kit(2001,'the zinc',meadow,this.outer);kit(2101,'over the zinc',aloft,this.outer);kit(2201,'the ropes',lines,this.outer);kit(2301,'the balcony',shellOf,this.outer)
          kit(2401,'the old wheels',k=>workshop(k,piles,o=>this.tower.add(o),m.iron),this.tower)
-         this.inner.add((this.gate=new GreatGate(m)).root)
+         this.inner.add((this.gate=new GreatGate(m)).root);this.doors.add(...this.gate.doors)
+         const hall=new Roundhouse(u,m);this.depot.add(hall.inner);this.outer.add(hall.outer)
       }
       const vents:Vent[]=[
          ...boilers.slice(0,3).map((b,i)=>({at:at(b.x+(i-1)*.8,b.n+.6,floorY+b.tall+1.6),rise:9+i,size:1.7,drift:new V(1.6,0,.6),puffs:9,pace:.11,power:.40})),
@@ -46,9 +50,9 @@ export class Realm{
       const smoke:Vent[]=this.harbour.stacks.map(([x,n,y])=>({at:at(x,n,y-1),rise:26,size:7.5,drift:new V(46,0,18),puffs:16,pace:.035,power:.62,ink:0xd8c9b8}))
       smoke.push({at:at(50.5,49.4,13),rise:9,size:1.3,drift:new V(5,0,2),puffs:8,pace:.09,power:.4,ink:0xe6dccb})
       this.outer.add(steam(u,smoke,'Smoke'))
-      g.scene.add(this.inner,this.outer,this.deep,this.shaft,this.tower)
+      g.scene.add(this.inner,this.outer,this.deep,this.shaft,this.tower,this.depot,this.doors)
       // No sun gets into the cellar, and so nothing in there throws a shadow.
-      for(const r of [this.inner,this.outer,this.shaft,this.tower])g.shades.register(r,STILL)
-      g.visibility.register(this.inner,this.outer,this.tower)
+      for(const r of [this.inner,this.outer,this.shaft,this.tower,this.depot])g.shades.register(r,STILL)
+      g.visibility.register(this.inner,this.outer,this.tower,this.depot)
    }
 }

@@ -10,6 +10,9 @@ import type {Run} from '../game/run'
 import {drawShaft,shaftPin,within} from './shaft'
 import {aloft,drawRoofs,roofPin} from './roofs'
 import {inTower} from '../stage/tower'
+import {depot,inVault,loge} from '../stage/depot'
+import {around,drawRound,roundPin} from './round'
+import {lampName} from '../../world/names'
 
 // The label he wears is something only this island knows about.
 const towerOf=(run:Tale)=>(run as unknown as Run).trail.tower
@@ -54,10 +57,16 @@ const spots={
    other:{name:'The Eastern Line',blurb:'It runs the other way round, past the water tank.'},
    tank:{name:'The Water Tank',blurb:'The wheel up here opens the big flues.'},
    star:{name:'The Nest on the Chimney',blurb:'Somebody collects everything that glitters.'},
+   gateway:{name:'The Big Gate',blurb:'It has a bow on it, like everything that leaves this house.'},
+   round:{name:'The Shipping Hall',blurb:'Somebody in here has been packing for eighty years. Nobody ever told him to stop.'},
+   sending:{name:'The Shipping Hall',blurb:'Four parcels are still going round. Each has a picture on it, and so has each door.'},
+   open:{name:'The Shipping Hall',blurb:'All doors are open, and the bread is still warm.'},
+   loge:{name:'The Round Gallery',blurb:'They all stood up here and watched him. The warm air comes up this far.'},
    whistle:{name:'The Great Whistle',blurb:'It has five voices, and the whole island can hear it: you may go home now.'}
 }
 function location(run:Tale){
    const {x,y,z}=run.hero.p,n=-z
+   if(around(run.hero.p)){const {flags}=run.journal;return inVault(x,n,y)&&x<depot.x-depot.r?spots.gateway:y>loge.y-1?spots.loge:flags.has('home')?spots.open:flags.has('container')?spots.sending:spots.round}
    if(inTower(x,n,y,.4)){
       const w=towerOf(run).where()
       return spots[w==='chamber'||w==='shelf'?run.journal.flags.has('pendulum')?'ticking':'clock':w==='trays'||w==='crown'||w==='high'?'trays':w==='street'||w==='arrival'||w==='end'?'street':w==='letters'||w==='gangway'&&y<40?'letters':w==='office'?'office':w==='gifts'||w==='west'?'gifts':w==='ledge'?'ledge':w==='reception'||w==='gangway'?'reception':'ring']
@@ -89,21 +98,21 @@ function location(run:Tale){
 export const banana:Edition={
    title:'Banana Factory',areas,location,
    last:'shipping',rest:'The Shipping Hall',again:'Back to the hall',
-   guardian:'Bannamageddon',phrases:['D E F G','A F A','G F E D'],
+   guardian:'Bannamageddon',phrases:['D E','F G','A F','A G F','E D'],
    clear:'Your Banana Factory lanterns, treasures and progress will be cleared. The other islands are kept.',
    ending:{stamp:'Banana Factory · The Shipping Hall',title:'Bannamageddon remembers',
       quote:'“I was built to send good things to everybody.”',
       words:'The whistle blows every morning again.',saved:'Your journey is saved in the Shipping Hall.',
       unsaved:'The Shipping Hall will keep your place for this visit.'},
-   lamps:{craneLight:'The crane yard',beltLight:'The first tower',light1:'The landing',pressLight:'The stamping line',eastLight:'The walk in the east',boilerLight:'Between the boilers',walkLight:'Under the roof',light2:'The Underworks',bankLight:'The syrup lake',gantryLight:'Under the vault',light3:'The far shore',mailLight:'The reception',westLight:'The hanging presents',ringLight:'The sorting ring',streetLight:'The stamping street',crownLight:'The end of the trays',light4:'The clock chamber',campLight:'The roofers’ camp',hubLight:'The big banana',tankLight:'The water tank',whistleLight:'The great whistle',light5:'The big gate'},
+   lamps:lampName.banana,
    treasure:run=>run.book.items.filter(o=>o.kind==='gem').length,
-   stamp:run=>['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():'')+(within(run.hero.p)?'tower'+towerOf(run).label+[...run.journal.flags].filter(id=>/^(gift\d|air[ABC]|spineOn)$/.test(id)).join():'')+(aloft(run.hero.p)?'roofs'+Math.round(roofsOf(run).vane.angle*9)+[...run.journal.flags].filter(id=>/^(stay[ABC]|draft|whistle|nightShift)$/.test(id)).join():''),
-   chart:(canvas,run)=>aloft(run.hero.p)?drawRoofs(canvas,run.journal.flags,roofsOf(run).vane.angle):within(run.hero.p)?drawShaft(canvas,run.journal.flags,towerOf(run).label):(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
-   pin:(run,at)=>aloft(run.hero.p)?roofPin(at):within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
+   stamp:run=>(around(run.hero.p)?'round'+[...run.journal.flags].filter(id=>/^(to[JTPB]\w+|mended|home)$/.test(id)).join():'')+['westSwitch','eastSwitch','feed'].filter(id=>run.journal.flags.has(id)).join()+run.journal.completed+(below(run.hero.p)?'cellar'+[...run.journal.flags].filter(id=>/^(raft|root|swing)|^(tunnel|sword|wheelF)$/.test(id)).join():'')+(within(run.hero.p)?'tower'+towerOf(run).label+[...run.journal.flags].filter(id=>/^(gift\d|air[ABC]|spineOn)$/.test(id)).join():'')+(aloft(run.hero.p)?'roofs'+Math.round(roofsOf(run).vane.angle*9)+[...run.journal.flags].filter(id=>/^(stay[ABC]|draft|whistle|nightShift)$/.test(id)).join():''),
+   chart:(canvas,run)=>around(run.hero.p)?drawRound(canvas,run.journal.flags):aloft(run.hero.p)?drawRoofs(canvas,run.journal.flags,roofsOf(run).vane.angle):within(run.hero.p)?drawShaft(canvas,run.journal.flags,towerOf(run).label):(below(run.hero.p)?drawCellar:drawChart)(canvas,run.journal.flags,run.journal.completed),
+   pin:(run,at)=>around(run.hero.p)?roundPin(at):aloft(run.hero.p)?roofPin(at):within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
    hour:hourAt,mapX,mapY
 }
 export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Great Whistle · Song gate',
-   opened:'All ten notes! Put away the melodica, and listen.',first:'You did it! The wheels are turning.',
+   opened:'All eleven notes! Put away the melodica, and listen.',first:'You did it! The wheels are turning.',
    second:'Left, right. And on!',third:'Now a little lower…',last:'And the last one, long and warm.'}
 const tale=STORY[4]
 export const story:{intro:Line[];before?:Line[];after?:Line[]}={intro:tale.intro,before:tale.before,after:tale.after}
