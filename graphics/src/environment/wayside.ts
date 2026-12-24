@@ -2,7 +2,7 @@ import {Group} from 'three'
 import {V,damp,smooth} from '../math'
 import type {Fields} from '../render/field'
 import {attend,stallKit} from '../cast/moss'
-import {chestKit} from './keepsakes'
+import {chestKit} from './chest'
 import {lanternKit,roadside} from './roadside'
 import {echoTablet} from './tablet'
 
@@ -93,10 +93,16 @@ export function showProp(o:Place,prop:Group,open:boolean,age:number,view:View){
    switch(o.kind){
       case 'chest':{
          const lid=trail.prize===o?trail.revealAge:age,gleam=prop.userData.gleam
-         prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
+         // Let the catch give a little before the heavy lid meets the stops.
+         const travel=smooth(.035,.462,lid),settle=Math.max(0,lid-.462)
+         prop.userData.lid.rotation.x=open?-1.819*travel-.097*Math.sin(settle*23)*Math.exp(-settle*12):0
          gleam.visible=!open
-         gleam.position.y=.076*Math.sin(t*3.88)
-         gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
+         if(!open){
+            const size=.94+.102*Math.cos(t*3.7)
+            gleam.rotation.y=Math.atan2(eye.x-o.at.x,eye.z-o.at.z)-prop.rotation.y
+            gleam.position.y=.053*Math.sin(t*3.88)
+            gleam.scale.set(size,1+size*.08,1)
+         }
          break
       }
       case 'tablet':light(prop,'awake',view.awake,t,dt);break

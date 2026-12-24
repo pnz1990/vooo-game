@@ -7,7 +7,7 @@ import {panel,piping,petal} from '../cast/form'
 import {material} from '../render/surface'
 import {celPaint} from '../cast/paint'
 import type {Fields} from '../render/field'
-import {bronze,honey,indigo,sigil} from './keepsakes'
+import {bronze,honey,indigo,sigil} from '../art/filigree'
 import {songFor} from '../../../src/audio/compose/songs'
 
 const turquoise=0x5edfc9,parchment=0xffdf84

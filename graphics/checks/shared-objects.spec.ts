@@ -106,3 +106,36 @@ it('keeps Moss’s gaze, the spring and the larger canopy mushroom independent',
    expect(spring.scale.y).toBe(1)
    expect(w.make('mushroom').userData.cap.scale.y).toBe(1.12)
 })
+
+it('reveals a hollow velvet-lined box under a hinged cedar lid',()=>{
+   const chest=place('chest'),box=new Wayside({},1,1).make('chest')
+   const ray=new T.Raycaster(new V(.03,1.4,.05),new V(0,-1,0))
+   function top(){
+      box.updateMatrixWorld()
+      return ray.intersectObjects(meshes(box).filter(m=>m.visible))[0].point.y
+   }
+   expect(top()).toBeGreaterThan(.62)
+   showProp(chest,box,true,4,view())
+   expect(top()).toBeLessThan(.2)
+   expect(top()).toBeGreaterThan(.1)
+   showProp(chest,box,false,0,view())
+   expect(top()).toBeGreaterThan(.62)
+})
+
+it('keeps per-object draw and triangle counts within the cost of the original props',()=>{
+   const w=new Wayside({},4,4)
+   for(const [kind,draws,triangles] of [
+      ['lantern',3,2466],['sign',2,1450],['chest',3,5300],
+      ['spring',2,5900],['tablet',3,6250],['stall',12,24600]
+   ] as const){
+      const nodes=meshes(w.make(kind))
+      expect(nodes.length,kind).toBeLessThanOrEqual(draws)
+      let total=0
+      for(const {geometry:g} of nodes){
+         expect(g.attributes.position.array.every(Number.isFinite),kind).toBe(true)
+         expect(g.attributes.normal.array.every(Number.isFinite),kind).toBe(true)
+         total+=(g.index?.count??g.attributes.position.count)/3
+      }
+      expect(total,kind).toBeLessThanOrEqual(triangles)
+   }
+})

@@ -5,8 +5,8 @@ import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 process.env.ISLAND='1'
-const {ROOT,LEVELS,KINDS,STRICT}=process.env
-const types=KINDS?.split(',')??['lantern','sign','chest','open','tablet','stall','spring','mushroom','gem','star','heart','shield']
+const {ROOT,LEVELS,KINDS,STRICT,HOUR,YAW}=process.env
+const types=KINDS?.split(',')??['lantern','lit','sign','back','chest','open','tablet','awake','stall','spring','mushroom','gem','star','heart','shield']
 for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
    process.env.CHAPTER=name
    if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
@@ -43,9 +43,9 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
             items:run.book.items.length,bytes:bytes(all),shots:{}}
       })
       for(const kind of types){
-         const shot=await page.evaluate(({kind,name})=>{
+         const shot=await page.evaluate(({kind,name,hour,angle})=>{
             const {g,garden,run}=island,{renderer,camera}=g,{hero,journal:j}=run
-            const type=kind==='open'?'chest':kind
+            const type=({open:'chest',back:'sign',lit:'lantern',awake:'tablet'})[kind]??kind
             const target=[...garden.props.keys()].find(o=>o.kind===type&&o.id!=='yardChest'&&o.id!=='cap')
             const item=run.book.items.find(o=>o.kind===type&&o.id!=='seed1')
             if(!target&&!item&&type!=='shield')return
@@ -59,8 +59,8 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
                spring:[.45,2.81,.5,.33],mushroom:[.45,2.91,.48,.31],
                gem:[0,1.24,.12,.12],star:[.07,1.15,.12,.12],heart:[.08,1.21,.12,.12],
                shield:[.83,2.48,.52,.25]
-            }[kind]
-            const yaw=target?root.rotation.y+side:side
+            }[kind==='open'?'open':type]
+            const yaw=(target?root.rotation.y:0)+side+(kind==='back'?Math.PI:0)+angle
             const axis=at.clone().set(Math.sin(yaw),0,Math.cos(yaw))
             const centre=at.clone();centre.y+=rise
             const h=at.clone()
@@ -76,13 +76,15 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
                j.flags.add(target.id);run.trail.opened.set(target.id,-8)
             }
             if(type==='shield')j.flags.add('shield')
+            if(kind==='lit'){j.completed=target.area+1;j.checkpoint=target.id}
+            if(kind==='awake')j.flags.add(name==='berry'?'sprout':name==='volcano'?'ember':'tablet')
             if(type==='tablet'&&name==='banana')for(const id of ['roof','clock','draft','light4','spineOn'])j.flags.add(id)
-            island.clock=2.7
+            island.clock=kind==='lit'||kind==='awake'?3.7:2.7
             island.locate(h,0,.23)
             if(type==='shield'){hero.guard=true;hero.brace=1}
             for(let i=0;i<6;i++)island.pose(1/120)
             g.room.group.visible=type==='shield'
-            g.state.hour=kind==='lantern'?17.1:14
+            g.state.hour=hour??(type==='lantern'?17.1:14)
             g.shades.dirty()
             if(g.lake)g.lake.last=-100
             camera.position.copy(centre).addScaledVector(axis,away);camera.position.y+=away*tilt
@@ -99,7 +101,7 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
             try{island.draw()}finally{renderer.renderBufferDirect=draw}
             return {id:target?.id??item?.id??kind,visible:root.visible,list,
                image:g.canvas.toDataURL().split(',')[1]}
-         },{kind,name})
+         },{kind,name,hour:HOUR===undefined?undefined:Number(HOUR),angle:Number(YAW??0)})
          if(!shot)continue
          const {image,...row}=shot
          await writeFile(out+'/'+name+'-'+kind+'.png',Buffer.from(image,'base64'))

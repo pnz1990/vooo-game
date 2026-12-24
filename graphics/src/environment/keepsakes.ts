@@ -6,92 +6,10 @@ import {Carpenter,joinery} from '../art/joinery'
 import {piping,panel,petal} from '../cast/form'
 import {celPaint,himself} from '../cast/paint'
 import type {Fields} from '../render/field'
+import {bronze,honey,wheat,indigo,teal,bark,sigil,tiny} from '../art/filigree'
 
-export const bronze=0xae7134, honey=0xffc45d, wheat=0xffe4a1, indigo=0x173e52, teal=0x29a594, bark=0x6d3527
-const tiny={segments:10,steps:4}
-export function sigil(b:Draft,p:V,r:number,c=honey,turn=0){
-   for(let i=0;i<5;i++){
-      const a=i*TAU/5+turn
-      petal(b,p,p.clone().add(new V(Math.sin(a)*r,Math.cos(a)*r,0)),
-        new V(Math.cos(a)*r*.246,-Math.sin(a)*r*.246,0),c)
-   }
-   oval(b,p,r*.216,r*.216,r*.183,wheat,tiny)
-}
-
-export function chestKit(u:Fields){
-   const casework=new Draft(),lid=new Draft(),wood=new Carpenter(798)
-   const timber=0x884425
-   for(const side of [-1,1]){
-      for(let j=0;j<3;j++)wood.beam(new V(-.406,.125+j*.094,.269*side),new V(.406,.125+j*.094,.269*side),.045,.052,timber,.02,1)
-      wood.beam(new V(-.467,.232,.293*side),new V(.467,.232,.293*side),.033,.026,0x593829,.02,1)
-      panel(casework,new V(.416*side,.216,0),.078,.328,.566,.025,.014,timber)
-   }
-   for(const y of [.081,.36]){
-      panel(casework,new V(0,y,0),.952,.066,.682,.03,.011,indigo)
-      panel(casework,new V(0,y+.013,0),.963,.028,.692,.013,.007,y<.3?bronze:honey)
-   }
-   for(const s of [-1,1]){
-      const x=s*.346
-      panel(casework,new V(x,.211,.314),.107,.353,.049,.024,.008,indigo)
-      for(const q of [-1,1])panel(casework,new V(x+q*.047,.193,.342),.011,.281,.011,.005,.002,honey)
-      for(const y of [.151,.223,.3])oval(casework,new V(x,y,.341),.017,.017,.014,honey,tiny)
-      for(const z of [-.26,.257])panel(casework,new V(s*.387,.038,z),.143,.096,.152,.037,.009,bronze)
-   }
-   const hinge=new T.Group()
-   // Barrel vault of narrow planks with a raised iron hoop over each end.
-   const arc=(x:number,w:number,d:number,c:number,a0:number,a1:number)=>{
-      const start=lid.count,colour=new T.Color(c)
-      for(let j=0;j<=19;j++){
-         const a=a0+(a1-a0)*j/19
-         for(const [side,t,shade] of [[-1,-.022,.571],[-1,-.006,.93],[-.9,0,1.3],[.92,0,1],[1,-.006,.82],[1,-.021,.43],[0,-d+.001,.32]]){
-            lid.point(new V(x+w*side,(d+t)*Math.sin(a)*.81,(d+t)*Math.cos(a)),colour.clone().multiplyScalar(shade))
-         }
-      }
-      lid.join(start,6,19)
-   }
-   for(let j=0;j<9;j++)arc(0,.453,.32,j%2?0x984d31:0xaa6538,j*Math.PI/9,(j+1)*Math.PI/9)
-   for(const side of [-1,1]){
-      arc(side*.351,.064,.336,indigo,0,Math.PI)
-      for(const s of [-1,1])arc(side*.351+.057*s,.011,.344,honey,0,Math.PI)
-      arc(side*.451,.023,.331,bronze,0,Math.PI)
-      for(let j=1;j<8;j++){
-         const a=j*Math.PI/8
-         oval(lid,new V(.35*side,.273*Math.sin(a),.336*Math.cos(a)),.018,.018,.017,honey,tiny)
-      }
-   }
-   panel(lid,new V(0,-.007,0),.951,.069,.683,.03,.011,indigo)
-   panel(lid,new V(0,.012,.004),.956,.024,.69,.011,.004,bronze)
-   panel(lid,new V(0,-.035,.356),.206,.238,.04,.064,.014,honey)
-   panel(lid,new V(0,-.036,.381),.169,.196,.021,.057,.006,indigo)
-   sigil(lid,new V(0,-.027,.396),.081,wheat)
-   const lidMesh=lid.mesh(celPaint(u),'Cedar lid')
-   lidMesh.position.z=.337
-   hinge.add(lidMesh)
-   hinge.position.set(0,.421,-.337)
-   const planks=wood.mesh(joinery(u),'Cedar planks'),box=casework.mesh(celPaint(u),'Chest and fittings')
-   const halo=new Draft()
-   for(let i=0;i<3;i++){
-      const x=Math.cos(TAU*i/3)*.26,z=Math.sin(TAU*i/3)*.19
-      const h=.83+.103*i
-      const k=halo.count
-      for(let j=0;j<8;j++){
-         const a=j*TAU/8,r=j%2?.017:.097
-         halo.point(new V(x+r*Math.sin(a),h+r*1.58*Math.cos(a),z),new T.Color(wheat))
-      }
-      halo.point(new V(x,h,z),new T.Color(0xffffff))
-      for(let j=0;j<8;j++)halo.triangle(k+j,k+(j+1)%8,k+8)
-   }
-   const gleam=halo.mesh(celPaint(u,'add=base*1.68;'),'Treasure light')
-   gleam.userData.noShade=true
-   return ()=>{
-      const root=new T.Group(),lid=hinge.clone(),spark=gleam.clone()
-      root.add(planks.clone(),box.clone(),lid,spark)
-      root.userData.lid=lid
-      root.userData.gleam=spark
-      return root
-   }
-}
-export function chest(u:Fields){return chestKit(u)()}
+export {bronze,honey,wheat,indigo,teal,bark,sigil} from '../art/filigree'
+export {chest,chestKit} from './chest'
 
 export function shield(u:Fields){
    const b=new Draft()
