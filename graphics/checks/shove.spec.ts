@@ -24,8 +24,8 @@ it('lays both hands on the big stone, leans into it, sets his feet behind him, a
       if(!h.shove||r.heave<.98)continue
       seen++
       for(const k of [0,1]){
-         const p=palm(k),gap=Math.hypot(p.x-stone.p.x,p.z-stone.p.z)-.70
-         through=Math.max(through,-gap);off=Math.max(off,gap);expect(p.y-h.p.y).toBeGreaterThan(.6)
+         const p=palm(k),gap=-p.sub(stone.p).dot(line)-.70
+         through=Math.max(through,-gap);off=Math.max(off,gap);expect(p.y+stone.p.y-h.p.y).toBeGreaterThan(.6)
       }
       const brow=r.head.getWorldPosition(new V()).sub(h.p),feet=r.limbs.map(l=>l.ankle.getWorldPosition(new V()).sub(h.p).dot(line))
       head=Math.max(head,brow.dot(line));expect(brow.dot(line)-(feet[0]+feet[1])/2).toBeGreaterThan(.2)

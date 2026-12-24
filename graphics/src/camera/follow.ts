@@ -6,7 +6,7 @@ import {pose,type Scene} from './scenes'
 
 export type CameraMode='auto'|'manual'
 export interface CameraScene extends Cast{
-   hero:Cast['hero']&{stun?:number}
+   hero:Cast['hero']&{stun?:number;shove?:{heft:number}}
    floor:{
       land?(x:number,z:number,limit:number):number
       cameraDistance(origin:V,arm:V):number
@@ -77,6 +77,8 @@ export class FollowCamera<R extends CameraScene>{
    private veer=0
    private readonly peek={left:0,next:0}
    private readonly feelers=[0,0];private felt=0;private wary=0
+   // On which side of him it stands while he pushes something.
+   private flank=0
    private readonly held={at:new V(),on:false,since:0,fade:0,seen:0,fell:-9,next:0}
    private fallen?:object
    private fallTurn=0
@@ -281,7 +283,12 @@ export class FollowCamera<R extends CameraScene>{
             this.sidestep=mix(s0,orbit,f);this.clearance=mix(c0,liftBy,f);this.lean=mix(l0,1,f);this.drawPivot(1)
          }
       }else{
-         const drift=orbit||hall||free?0:this.feel(yaw,rad,following)
+         let drift=orbit||hall||free?0:this.feel(yaw,rad,following)
+         // Whoever pushes something is best seen a little from the side: his arms,
+         // and what lies before the thing.
+         if(!run.hero.shove||!auto||free)this.flank=0
+         else if(!this.flank)this.flank=this.probe(yaw+.44,this.slope,rad,false)>=this.probe(yaw-.44,this.slope,rad,false)-.2?1:-1
+         if(this.flank&&!orbit)drift=this.flank*(.06+.38*run.hero.shove!.heft)
          this.sidestep=damp(this.sidestep,orbit||drift,orbit?12.16:drift?3.1:4.06,dt)
          this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
          if(raw<1.14&&Math.abs(liftBy)>.01)this.clearance=liftBy
