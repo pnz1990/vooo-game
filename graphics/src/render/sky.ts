@@ -6,7 +6,7 @@ import {globals,texture,type Fields} from './field'
 // A distant cloud deck is stored in cylindrical coordinates. Every point holds
 // the near and far intersections with billows as well as local optical thickness.
 // This avoids baking in either the viewing direction or the colour of the light.
-function cloudBank(fair:boolean){
+export function cloudBank(fair:boolean){
  const width=4096,height=512,unit=1260,span=TAU*unit
  const f=width/span
  const rand=rng(10488)
@@ -91,74 +91,48 @@ function cloudBank(fair:boolean){
  return texture(data,width,height,false)
 }
 
-const fs=globals+/*glsl*/`
+// Every sky of the game is hung with these clouds. `under` is the bare sky
+// behind them. With FAIR they stand over the open and are lit from above.
+export const cloudDeck=/*glsl*/`
 uniform sampler2D columns;
-varying vec3 skyDir;
 const vec2 spread=vec2(${(1/(TAU*1260)).toPrecision(11)},${(4096/512/(TAU*1260)).toPrecision(11)});
-vec3 skyBase(vec3 d){
- float y=max(d.y,0.);
- float a=length(d-sun);
- float hot=exp(-a*a*12.9);
- vec3 daytime=mix(vec3(.785,.899,.972),vec3(.168,.492,.832),1.-exp(-y*3.46));
- vec3 edge=mix(vec3(.688,.683,.826),vec3(.213,.42,.658),1.-exp(-y*1.044));
- vec3 evening=mix(edge,vec3(1.014,.672,.31),hot);
- evening+=vec3(.069,.037,.069)*exp(-a*a*4.8)+vec3(0.,.052,.038)*exp(-sq((a-.287)*9.86));
- vec3 rgb=mix(daytime,evening,gold);
- vec3 night=mix(vec3(.209,.255,.438),vec3(.026,.065,.194),1.-exp(-y*4.9));
- rgb=mix(night,rgb,day);
- vec3 sky=dye(rgb);
- sky+=gold*vec3(.442,.265,.017)*exp(-a*15.);
- sky+=day*vec3(1.,.75,.4)*(.004/(a+.045))*mix(1.,.36,gold);
- sky+=day*vec3(1.15,.45,.001)*.055/(.081+a)*exp(-a*29.);
- if(day<1.){
-   vec2 dp=vec2(atan(d.x,-d.z),asin(d.y))*410.;
-   float star=rand(floor(dp)+9.47);
-   sky+=vec3(1.,1.11,1.46)*smoothstep(.9967,.9998,star)*(1.-day)*smoothstep(.06,.29,d.y)*exp(-24.*dot(fract(dp)-.5,fract(dp)-.5));
- }
- #ifdef ASH
- // Silica dust makes for a coral transition below a violet cloud shelf.
- float deck=1.-exp(-y*6.57);
- vec3 mauve=mix(vec3(1.057,.589,.387),vec3(.252,.283,.569),deck);
- float column=exp(-a*a*19.);
- mauve=mix(mauve,vec3(1.19,.775,.299),column);
- mauve+=vec3(.064,.046,.026)*exp(-abs(y-.095)*10.);
- vec3 rose=dye(mauve)+vec3(.48,.169,.015)*exp(-a*11.);
- sky=mix(sky,rose,gold*day*.94);
- sky+=vec3(.18,.043,.019)*exp(-y*15.)*(1.-day);
- #endif
- #ifdef ASH
- float cover=1.-smoothstep(.0184,.0201,a);
- #else
- float cover=1.-smoothstep(.0149,.0175,a);
- #endif
- #ifdef ASH
- sky+=day*vec3(.278,.156,.789)*cover;
- #else
- sky+=day*vec3(1.57,1.123,.927)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
- #endif
- float moon=length(d+sun);
- sky+=(1.-day)*vec3(.5,.79,1.)*(.001/(moon+.009)+2.5*(1.-smoothstep(.0174,.0189,moon)));
- return mix(sky,mix(vec3(.034,.061,.099),vec3(.50,.55,.62),day),.64*wetness);
+// Where south is, east meets west. Four neighbouring pixels must not stand on
+// both ends of the picture at once, or a line runs down through the clouds.
+// All four have to be asked, on either side, before anybody is moved.
+float azimuth(vec3 d){float a=atan(d.x,-d.z),jump=fwidth(a);return a<0.&&jump>3.?a+6.28318531:a;}
+// The brush does not come round to where it began. Close to the seam both ends
+// are painted over each other: this says how much of the other one.
+float seam(float a){return .5-.5*smoothstep(0.,.21,3.14159265-abs(a));}
+// How the brush pulls at an outline: where to, the long pull, the pigment and its density.
+void strokes(vec2 s,float blow,out vec2 pull,out vec2 streak,out vec3 palette,out float m){
+ vec2 delta=texture(randomField,s/574.+vec2(.0009*blow,0.)).gb-.5;
+ streak=texture(randomField,s/171.-vec2(.0015,.001)*blow).gb-.5;
+ vec2 fine=texture(randomField,s/43.).gb-.5;
+ palette=brush(s*vec2(.0051,.0093));
+ pull=delta*7.1+streak*3.8+fine*1.32+palette.gb*3.;
+ m=texture(randomField,s/82.).r;
 }
-
 vec3 clouds(vec3 d,vec3 under){
  float h=d.y/max(.0001,length(d.xz));
  if(h<-.079 || h>.69||cloud<.001)return under;
- float a=atan(d.x,-d.z);
+ float a=azimuth(d);
  vec2 s=vec2(1260.*a,1260.*h+114.);
  float blow=t*wind;
  s.x-=blow*.78;
- vec2 delta=texture(randomField,s/574.+vec2(.0009*blow,0.)).gb-.5;
- vec2 streak=texture(randomField,s/171.-vec2(.0015,.001)*blow).gb-.5;
- vec2 fine=texture(randomField,s/43.).gb-.5;
- vec3 palette=brush(s*vec2(.0051,.0093));
- vec2 q=(s+delta*7.1+streak*3.8+fine*1.32+palette.gb*3.)*spread;
+ vec2 pull,streak;vec3 palette;float m;
+ strokes(s,blow,pull,streak,palette,m);
+ float other=seam(a);
+ if(other>0.){
+   vec2 pull1,streak1;vec3 palette1;float m1;
+   strokes(s-vec2(7916.81349*sign(a),0.),blow,pull1,streak1,palette1,m1);
+   pull=mix(pull,pull1,other);streak=mix(streak,streak1,other);palette=mix(palette,palette1,other);m=mix(m,m1,other);
+ }
+ vec2 q=(s+pull)*spread;
  vec4 c=texture(columns,q);
  float dist=(255.*c.b-64.)*.2;
  float alpha=smoothstep(-1.4,1.7,dist);
  if(alpha<.001)return under;
  float opt=c.g;
- float m=texture(randomField,s/82.).r;
  float fillet=exp(-max(dist,0.)*.26);
  vec2 sv=vec2(atan(sun.x,-sun.z)-a,sun.y/max(length(sun.xz),.02)-h);
  sv.x=atan(sin(sv.x),cos(sv.x));
@@ -207,6 +181,10 @@ vec3 clouds(vec3 d,vec3 under){
  #else
  col=mix(vec3(.034,.043,.128)*(1.37-contrast),col,day);
  #endif
+ // An island with colours of its own dips the same clouds into them.
+ #ifdef CLOUD_INK
+ col=CLOUD_INK(contrast,nearSun)*(1.+detail*.12*palette.r);
+ #endif
  col=mix(col,vec3(.23,.272,.339),wetness*.72);
   // Over the open sea the far ones drown in the haze instead of being cut off.
  #ifdef FAIR
@@ -216,6 +194,56 @@ vec3 clouds(vec3 d,vec3 under){
  #endif
  return mix(under,col,alpha*min(cloud,1.)*low*(1.-smoothstep(.54,.69,h)));
 }
+`
+
+const fs=globals+cloudDeck+/*glsl*/`
+varying vec3 skyDir;
+vec3 skyBase(vec3 d){
+ float y=max(d.y,0.);
+ float a=length(d-sun);
+ float hot=exp(-a*a*12.9);
+ vec3 daytime=mix(vec3(.785,.899,.972),vec3(.168,.492,.832),1.-exp(-y*3.46));
+ vec3 edge=mix(vec3(.688,.683,.826),vec3(.213,.42,.658),1.-exp(-y*1.044));
+ vec3 evening=mix(edge,vec3(1.014,.672,.31),hot);
+ evening+=vec3(.069,.037,.069)*exp(-a*a*4.8)+vec3(0.,.052,.038)*exp(-sq((a-.287)*9.86));
+ vec3 rgb=mix(daytime,evening,gold);
+ vec3 night=mix(vec3(.209,.255,.438),vec3(.026,.065,.194),1.-exp(-y*4.9));
+ rgb=mix(night,rgb,day);
+ vec3 sky=dye(rgb);
+ sky+=gold*vec3(.442,.265,.017)*exp(-a*15.);
+ sky+=day*vec3(1.,.75,.4)*(.004/(a+.045))*mix(1.,.36,gold);
+ sky+=day*vec3(1.15,.45,.001)*.055/(.081+a)*exp(-a*29.);
+ if(day<1.){
+   vec2 dp=vec2(atan(d.x,-d.z),asin(d.y))*410.;
+   float star=rand(floor(dp)+9.47);
+   sky+=vec3(1.,1.11,1.46)*smoothstep(.9967,.9998,star)*(1.-day)*smoothstep(.06,.29,d.y)*exp(-24.*dot(fract(dp)-.5,fract(dp)-.5));
+ }
+ #ifdef ASH
+ // Silica dust makes for a coral transition below a violet cloud shelf.
+ float deck=1.-exp(-y*6.57);
+ vec3 mauve=mix(vec3(1.057,.589,.387),vec3(.252,.283,.569),deck);
+ float column=exp(-a*a*19.);
+ mauve=mix(mauve,vec3(1.19,.775,.299),column);
+ mauve+=vec3(.064,.046,.026)*exp(-abs(y-.095)*10.);
+ vec3 rose=dye(mauve)+vec3(.48,.169,.015)*exp(-a*11.);
+ sky=mix(sky,rose,gold*day*.94);
+ sky+=vec3(.18,.043,.019)*exp(-y*15.)*(1.-day);
+ #endif
+ #ifdef ASH
+ float cover=1.-smoothstep(.0184,.0201,a);
+ #else
+ float cover=1.-smoothstep(.0149,.0175,a);
+ #endif
+ #ifdef ASH
+ sky+=day*vec3(.278,.156,.789)*cover;
+ #else
+ sky+=day*vec3(1.57,1.123,.927)*cover*(1.-abs(isMirror))*(1.-gold*.89*smoothstep(.51,.63,noise2(vec2(d.x*64.,d.y*980.)+t*.029)));
+ #endif
+ float moon=length(d+sun);
+ sky+=(1.-day)*vec3(.5,.79,1.)*(.001/(moon+.009)+2.5*(1.-smoothstep(.0174,.0189,moon)));
+ return mix(sky,mix(vec3(.034,.061,.099),vec3(.50,.55,.62),day),.64*wetness);
+}
+
 void main(){
  vec3 d=normalize(skyDir);
  vec3 under=skyBase(d);

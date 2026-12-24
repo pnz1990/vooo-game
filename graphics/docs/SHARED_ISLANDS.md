@@ -86,6 +86,12 @@ keeps its key at the windows. See the small profiles in `cherry/game/sky.ts` and
 `makeSky(u,{fair:true})`: great cumulus towers with small company, white on top and blue below, and far ones that drown
 in the haze over the water. The choice is made once, when the sky is built, and costs the other islands nothing.
 
+The clouds themselves are one piece, `cloudDeck` with `cloudBank`, and hang over every island. An island with a sky of
+its own puts them in front of it: define `CLOUD_INK(light,near)` for its colours, include `cloudDeck`, and call
+`clouds(d,under)`. Cherry Sky does so in `cherry/render/firmament.ts`. Take `azimuth(d)` for anything that is painted
+round the horizon, and blend both ends with `seam(a)`; without them a line runs down the sky due south. Ask `fwidth`
+before the condition that uses it: inside one, the neighbour has not been asked and the answer is chance.
+
 What stands on the horizon comes from `ranges(u,{...})` in `src/world/ranges.ts`, painted with `src/render/mountains.ts`.
 That is the paint of the mountains of level 1: rock with ribs and gullies, snow or green on what is flat, and air that
 thickens with the distance. World map, volcano and factory use it. Do not draw flat silhouettes for a new island.
@@ -160,6 +166,13 @@ super(canvas, test, 49, {runout: cataract.runout})
 this.scene.add(cataract.build(this.u))
 ```
 
+Rocks that stand in the sea need a shelf: two rows of points in front of the foot, from the deep up to just below the
+surface (`shelf` in `banana/stage/harbour.ts`). The lake turns green over it and breaks there. A wall that drops
+straight into deep water has no surf. With `openSea` the surf is wider the further away it is, so that it can be seen.
+
+Paint steep ground from the side and not from above, or its strokes run down it like rain (`daub` in
+`volcano/render/ash.ts`).
+
 ## Environment library
 
 Author the arrangement in the chapter. The modules in `src/environment/` know
@@ -174,6 +187,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
 | rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |
 | berries | bush, strawberryFruit and cropPaint are shared by the rows in Berry and the volcanic orchards. |
+| shrubs | brambles are the low bushes of every island, seated says where one stands. Draw them with stand and leaves(u). |
 | arches | archRing and archFill draw a recessed surround or an arched face into an existing Draft. Width is the inner half span. |
 | smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
 | span and trestles | bridge returns a course with deck width and bounds. Pass the same spans to trestles for the model and bridgeHeight for the floor. A missing surface returns negative infinity. The optional trestles include braces and footings. |

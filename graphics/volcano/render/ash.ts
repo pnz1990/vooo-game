@@ -111,21 +111,44 @@ export function kindle(root:T.Object3D,bank:Fields){
    })
 }
 
+// What the ground is made of at one spot, however it is looked at.
+const daub=/*glsl*/`
+void daub(vec2 q,float up,vec2 dx,vec2 dy,out vec4 grit,out vec4 paint,out vec4 pattern,out vec3 stroke){
+   grit=textureGrad(randomField,q*vec2(.86,.71)+up*.31,dx*vec2(.86,.71),dy*vec2(.86,.71));
+   paint=textureGrad(randomField,q*.089+vec2(.475,.21)+up*.026,dx*.089,dy*.089);
+   pattern=textureGrad(randomField,q*.021,dx*.021,dy*.021);
+   vec2 b=(q+vec2(.449,.286)*up)*vec2(.214,.291)+.074*(pattern.gb-.5),bx=dx*vec2(.214,.291),by=dy*vec2(.214,.291);
+   const mat2 turn=mat2(2.71,.69,-.69,2.71);
+   vec3 under=textureGrad(daubs,b,bx,by).rgb,marks=textureGrad(daubs,turn*b+under.rb*.034,turn*bx,turn*by).rgb;
+   stroke=(under-.423)*.65+(marks-.428)*.53;
+}
+`
 // Basalt breaks into slabs underfoot and into columns where it stands
 // steep. Ash drifts over the flats, and the joints glow beside the fire.
 const cinder=/*glsl*/`
    vec2 p=P.xz;
    float steep=1.-smoothstep(.52,.8,n.y);
-   vec4 grit=texture(randomField,p*vec2(.86,.71)+P.y*.31);
-   vec4 paint=texture(randomField,p*.089+vec2(.475,.21)+P.y*.026);
-   vec4 pattern=texture(randomField,p*.021);
-   vec3 stroke=brush((p+vec2(.449,.286)*P.y)*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
+   // Flat ground is painted from above and a wall from in front, or the strokes
+   // run down it like rain. How fast each of them passes by is asked first:
+   // neighbours may choose differently.
+   float side=smoothstep(.43,.57,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
+   vec4 grit,paint,pattern;vec3 stroke;
+   vec2 px=dFdx(p),py=dFdy(p);
+   vec2 zx=dFdx(P.zy),zy=dFdy(P.zy),xx=dFdx(P.xy),xy=dFdy(P.xy);
+   if(steep<.98)daub(p,P.y,px,py,grit,paint,pattern,stroke);
+   if(steep>.02){
+      bool front=side>.25+.5*textureLod(randomField,p*.21+P.y*.17,1.).r;
+      vec4 grit1,paint1,pattern1;vec3 stroke1;
+      daub((front?P.xy:P.zy+vec2(31.7,0.))*vec2(1.,.72),0.,(front?xx:zx)*vec2(1.,.72),(front?xy:zy)*vec2(1.,.72),grit1,paint1,pattern1,stroke1);
+      if(steep<.98){grit=mix(grit,grit1,steep);paint=mix(paint,paint1,steep);pattern=mix(pattern,pattern1,steep);stroke=mix(stroke,stroke1,steep);}
+      else{grit=grit1;paint=paint1;pattern=pattern1;stroke=stroke1;}
+   }
+   stroke*=detail;
    vec4 plan=forge(P);
    float cave=sheltered(P,plan);
    float near=plan.r*(1.-smoothstep(.6,4.2,P.y-plan.g*50.));
    vec2 crook=(paint.gb-.5)*.0125+(grit.gb-.5)*.0028;
    vec4 slab=texture(plates,p*.0535+crook);
-   float side=smoothstep(.43,.57,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
    vec4 stand=mix(texture(plates,vec2(P.z,P.y*.37)*.066+crook),texture(plates,vec2(P.x,P.y*.37)*.066+crook),side);
    vec4 joint=mix(slab,stand,steep);
    float seam=1.-smoothstep(.02,.078,joint.r);
@@ -184,7 +207,7 @@ export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader
+   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+'void main()')
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

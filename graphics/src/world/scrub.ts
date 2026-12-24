@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {Crown,leaves} from '../art/foliage'
+import type {leaves} from '../art/foliage'
+import {brambles} from '../environment/shrubs'
 import {rng,V,TAU,clamp,fbm} from '../math'
 import {pathAt,landform} from './land'
 import type {Fields} from '../render/field'
@@ -9,15 +10,7 @@ import type {Solids} from './solids'
 export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leaves>){
  const r=rng(52461),group=new T.Group(),normal=new V()
  group.name='Scree gardens'
- const geometry=Array.from({length:3},(_,j)=>{
-    const bush=new Crown()
-    const white=new T.Color(1,1,1)
-    for(let i=0;i<3;i++){
-       const a=i*2.3999
-       bush.add(new V(.33*Math.cos(a),i*.157,.34*Math.sin(a)),r(.527,.837),white,r,8+2*j,.21,.78+i*.09)
-    }
-    return bush.geometry()
- })
+ const geometry=brambles(r)
  const sets=geometry.map(()=>[] as {tx:T.Matrix4,colour:T.Color}[])
  const dummy=new T.Object3D()
  function brush(x:number,z:number,wide:number,flower=0,stem=false){

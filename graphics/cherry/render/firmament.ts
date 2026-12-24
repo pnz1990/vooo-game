@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {TAU,clamp,rng,smooth} from '../../src/math'
 import {globals,texture,type Fields} from '../../src/render/field'
+import {cloudBank,cloudDeck} from '../../src/render/sky'
 
 // A quilt of cloud tops seen from above, on a torus. Red is the height,
 // green and blue its two slopes, alpha how deep a fold lies between domes.
@@ -119,19 +120,12 @@ vec3 shafts(vec3 d){
 }
 `
 const seaTop=17,seaFoot=1.5,tile=560
-const paint=globals+/*glsl*/`
-uniform sampler2D quilt,banks;
-varying vec3 skyDir;
-float hills(vec2 p,float lod){
-   vec2 q=p*${(1/tile).toFixed(7)}+t*wind*vec2(.0031,.0011);
-   float a=textureLod(quilt,q,lod).r;
-   float b=textureLod(quilt,q.yx*.371+vec2(.31,.17)-t*wind*vec2(.0007,.0004),max(0.,lod-1.4)).r;
-   return sat(a*.72+b*.5-.11);
-}
+// The colours of all clouds here, from the shade of a fold to the lit head.
+const inks=/*glsl*/`
 vec3 cloudInk(float light,float toSun){
-   vec3 shade=mix(vec3(.765,.70,.785),vec3(.895,.795,.775),toSun);
+   vec3 shade=mix(vec3(.654,.62,.777),vec3(.867,.747,.751),toSun);
    vec3 half1=mix(vec3(.872,.80,.838),vec3(.972,.878,.818),toSun);
-   vec3 lit=mix(vec3(.958,.905,.892),vec3(1.005,.957,.878),toSun);
+   vec3 lit=mix(vec3(1.008,.945,.918),vec3(1.005,.957,.878),toSun);
    vec3 dusk0=mix(vec3(.405,.318,.505),vec3(.63,.384,.452),toSun);
    vec3 dusk1=mix(vec3(.655,.462,.6),vec3(.965,.585,.468),toSun);
    vec3 dusk2=mix(vec3(.905,.655,.66),vec3(1.12,.796,.522),toSun);
@@ -141,6 +135,17 @@ vec3 cloudInk(float light,float toSun){
    lit=mix(dim2,mix(lit,dusk2,gold),day);
    vec3 c=mix(shade,half1,smoothstep(.04,.42,light));
    return dye(mix(c,lit,smoothstep(.46,.86,light)));
+}
+#define CLOUD_INK(light,near) cloudInk(.15+.79*light,near)
+`
+const paint=globals+inks+'#define FAIR\n'+cloudDeck+/*glsl*/`
+uniform sampler2D quilt,banks;
+varying vec3 skyDir;
+float hills(vec2 p,float lod){
+   vec2 q=p*${(1/tile).toFixed(7)}+t*wind*vec2(.0031,.0011);
+   float a=textureLod(quilt,q,lod).r;
+   float b=textureLod(quilt,q.yx*.371+vec2(.31,.17)-t*wind*vec2(.0007,.0004),max(0.,lod-1.4)).r;
+   return sat(a*.72+b*.5-.11);
 }
 vec3 heaven(vec3 d){
    float a=sunward(d),y=max(0.,d.y);
@@ -169,15 +174,25 @@ vec3 heaven(vec3 d){
    }
    return c;
 }
+void ragged(vec2 s,out vec2 pull,out vec3 stroke){
+   vec2 warp=(texture(randomField,s/610.).gb-.5)*15.+(texture(randomField,s/150.).gb-.5)*7.;
+   stroke=brush(s*vec2(.0044,.0072)+.03*warp);
+   pull=warp+(texture(randomField,s/39.).gb-.5)*4.+stroke.rg*5.;
+}
 vec3 towers(vec3 d,vec3 under){
    float h=d.y/max(.0001,length(d.xz));
    if(h>.62||h<-.02)return under;
-   float az=atan(d.x,-d.z);
+   float az=azimuth(d);
    vec2 s=vec2(1000.*az-t*wind*1.7,1000.*h);
-   vec2 warp=(texture(randomField,s/610.).gb-.5)*15.+(texture(randomField,s/150.).gb-.5)*7.;
-   vec3 stroke=brush(s*vec2(.0044,.0072)+.03*warp);
-   vec2 fine=(texture(randomField,s/39.).gb-.5)*4.;
-   vec2 uv=(s+warp+fine+stroke.rg*5.)*vec2(${(1/span).toPrecision(9)},${(unit/tall).toPrecision(9)});
+   vec2 pull;vec3 stroke;
+   ragged(s,pull,stroke);
+   float other=seam(az);
+   if(other>0.){
+      vec2 pull1;vec3 stroke1;
+      ragged(s-vec2(6283.18531*sign(az),0.),pull1,stroke1);
+      pull=mix(pull,pull1,other);stroke=mix(stroke,stroke1,other);
+   }
+   vec2 uv=(s+pull)*vec2(${(1/span).toPrecision(9)},${(unit/tall).toPrecision(9)});
    vec4 c=texture(banks,uv);
    float inward=(c.b*255.-96.)/3.;
    float alpha=smoothstep(-2.2,3.4,inward+3.*stroke.b);
@@ -193,7 +208,7 @@ vec3 towers(vec3 d,vec3 under){
    vec3 ink=cloudInk(light,toSun);
    // The foot of each bank dissolves into the haze it stands in.
    float foot=smoothstep(-.02,.2,h)*mix(.55,1.,c.a);
-   return mix(under,mix(horizonTint(d),ink,mix(.35,.9,foot)),alpha*min(cloud,1.));
+   return mix(under,mix(horizonTint(d),ink,mix(.30,.98,foot)),alpha*min(cloud,1.));
 }
 vec3 streaks(vec3 d,vec3 under){
    float h=d.y/max(.0001,length(d.xz));
@@ -236,7 +251,9 @@ vec3 sea(vec3 d,vec3 veil){
    return mix(c,veil,haze1);
 }
 vec3 vault(vec3 d){
-   vec3 c=towers(d,streaks(d,heaven(d)));
+   // Thin veils high up, the great banks along the edge of the world, and before
+   // them the clouds that hang over every island.
+   vec3 bare=heaven(d),c=clouds(d,towers(d,mix(bare,streaks(d,bare),.35)));
    float dip=smoothstep(.004,-.05,d.y);
    if(dip>0.)c=mix(c,sea(d,horizonTint(d)),dip);
    return c;
@@ -245,7 +262,7 @@ vec3 vault(vec3 d){
 // The same sky for whatever mirrors it.
 export const skyPaint=paint.replace('varying vec3 skyDir;\n','')
 export function firmament(u:Fields){
-   const mat=new T.ShaderMaterial({uniforms:{...u,quilt:{value:quilt()},banks:{value:banks()}},
+   const mat=new T.ShaderMaterial({uniforms:{...u,columns:{value:cloudBank(true)},quilt:{value:quilt()},banks:{value:banks()}},
       vertexShader:`varying vec3 skyDir;
       void main(){skyDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
       fragmentShader:paint+'void main(){gl_FragColor=vec4(vault(normalize(skyDir)),1.);}',side:T.BackSide,depthWrite:false})

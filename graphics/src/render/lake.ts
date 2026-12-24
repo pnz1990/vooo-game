@@ -197,7 +197,13 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     colour+=shine*shadowing*(glitter+ripple+.112*azimuth*range);
     // Fresnel-response white water around intersections, fragmented by swash.
     vec4 foamDetail=texture(randomField,xz*.162+vec2(.012,-.006)*t);
-    float rim=1.-smoothstep(.005,.21,thickness+.15*(foamDetail.r-.45));
+    #ifdef OPEN
+    // Round the rocks out at sea the surf is seen from far away.
+    float swash=.21+.95*smoothstep(25.,150.,along);
+    #else
+    const float swash=.21;
+    #endif
+    float rim=1.-smoothstep(.005,swash,thickness+.15*(foamDetail.r-.45));
     float foam=smoothstep(.28,.70,foamDetail.g)*rim*.623+disturbance.z;
     colour=mix(colour,vec3(.693,.94,.987)*mix(.085,1.,day)*(.49+.51*shadowing),sat(foam*crest));
     #ifdef OPEN
