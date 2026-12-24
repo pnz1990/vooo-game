@@ -1,13 +1,12 @@
+import {Wayside,showProp} from '../../src/environment/wayside'
+import {Treasure} from '../../src/environment/treasure'
 import * as T from 'three'
 import {clamp,damp,mix,smooth,type V} from '../../src/math'
 import {himself} from '../../src/cast/paint'
 import {LIVE,STILL} from '../../src/render/shadow'
-import {chest,shield} from '../../berry/render/heritage'
-import {roadside} from '../../berry/render/roadside'
-import {Treasure} from '../../berry/render/treasure'
+import {shield} from '../../src/environment/keepsakes'
 import {Sparks} from '../../berry/render/sparks'
 import {Boons} from '../../berry/render/boons'
-import {attend,moss} from '../../berry/render/moss'
 import {wearShield} from '../../src/motion/arms'
 import {parasol,underParasol} from '../../berry/actors/parasol'
 import {Flights,slingshot,takeAim} from '../../berry/actors/sling'
@@ -29,7 +28,6 @@ import {RoofArt} from './roofs'
 import {DepotArt} from './depot'
 import {Snores} from '../actors/snores'
 import {helm,timeClock,whistle} from './aloft'
-import {echoTablet} from '../../berry/render/echoStone'
 import {airValve,desk,knifeSwitch,paddle,standing,target,valve,winch} from './props'
 import type {Realm} from './realm'
 
@@ -58,7 +56,9 @@ export class Works{
    private sword:Swordplay
    private still=new T.Group()
    private was=0
+   private readonly wayside:Wayside
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
+      this.wayside=new Wayside(g.u,4,run.journal.reach)
       const {u,shades,scene}=g,{book}=run
       this.root.name='Works'
       for(const o of book.places){
@@ -94,10 +94,6 @@ export class Works{
       // The lens looks through all of them, and so they make way for it.
       const {u}=this.g,paint=this.realm.paint,p={...paint,iron:paint.post,board:paint.crate}
       switch(o.kind){
-         case 'chest':return chest(u)
-         case 'sign':return roadside.woodSign(u,o.mark??0)
-         case 'lantern':return roadside.lantern(u)
-         case 'stall':return moss(u,this.run.journal.reach)
          case 'switch':return knifeSwitch(u,p)
          case 'console':return desk(u,p)
          case 'valve':return valve(u,p)
@@ -109,9 +105,9 @@ export class Works{
          case 'punch':return timeClock(u,this.realm.stuffs)
          case 'flap':return helm(u,this.realm.stuffs)
          case 'songGate':return whistle(u,this.realm.stuffs)
-         case 'tablet':return echoTablet(u,4)
          // On the outer wall, and it looks north.
          case 'paddle':{const g=paddle(p,u);g.rotation.y=Math.PI;return g}
+         default:return this.wayside.make(o.kind,o.mark)
       }
    }
    // Is this on the side of the wall the eye can see?
@@ -132,18 +128,13 @@ export class Works{
       takeAim(this.fork,g.room.hero,run)
       this.sword.render(t)
       underParasol(this.shade,g.room.hero,run,t)
+      const view={t,dt,h,eye,journal:j,trail,awake:j.flags.has('tablet'),calm:true}
       for(const [o,prop] of this.props){
          const far=o.kind==='paddle'||o.kind==='switch'||o.kind==='target'?120:80
          prop.visible=o.at.distanceToSquared(eye)<far*far&&g.sees[this.homes.get(o)!]&&!(o.kind==='chest'&&docks.buried(o))
          if(!prop.visible)continue
          const open=trail.unlocked(o),age=run.t-(trail.opened.get(o.id)??-8)
-         if(o.kind==='chest'){
-            const lid=trail.prize===o?trail.revealAge:age,gleam=prop.userData.gleam
-            prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
-            gleam.visible=!open
-            gleam.position.y=.076*Math.sin(t*3.88)
-            gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
-         }
+         if(showProp(o,prop,open,age,view))continue
          if(o.kind==='switch'){
             const s=docks.since(o),down=s<0||s===Infinity?0:smooth(.05,.42,s)+.05*Math.sin(clamp((s-.42)*9,0,6.28))*Math.exp(-(s-.42)*5)*Number(s>.42)
             prop.userData.throw(down)
@@ -185,7 +176,6 @@ export class Works{
          if(prop.userData.small)prop.userData.small.visible=o.at.distanceToSquared(eye)>7
          if(o.kind==='flap'){const k=trail.roofs.age('draft'),on=k>=0;prop.userData.turn.rotation.z=on?-7.6*smooth(0,1.9,k):.04*Math.sin(t*1.4);prop.userData.heat.value=on?.3:.9+.5*Math.sin(t*3)}
          if(o.kind==='songGate'){const k=trail.roofs.age('whistle');prop.userData.heat.value=k>=0?1.2+2*Math.exp(-k*.5):trail.roofs.has('tablet')?.9+.5*Math.sin(t*3):.12;prop.rotation.z=k>=0&&k<3.2?.012*Math.sin(t*61):0}
-         if(o.kind==='tablet')prop.userData.awake.value=mix(prop.userData.awake.value,Number(trail.roofs.has('tablet')),.05)
          if(o.kind==='winch'){
             const {tide}=trail.deep
             prop.userData.turn.rotation.x=tide.up?5.2*smooth(0,1.7,tide.wound):5.2*Math.max(0,1-tide.cut*2.4)
@@ -196,18 +186,6 @@ export class Works{
             const {crane}=docks,[a,b]=prop.userData.levers as T.Group[]
             a.rotation.set(-crane.vn*.09,0,0);b.rotation.set(0,0,-crane.vx*.09)
             prop.userData.heat.value=crane.manned?1.3+.3*Math.sin(t*4):.42+.32*Math.sin(t*2.4)
-         }
-         if(o.kind==='stall')attend(prop,o,h.p,t,true)
-         if(o.kind==='lantern')prop.userData.lit.value=mix(prop.userData.lit.value,Number(open||j.completed>o.area),.08)
-         if(o.kind==='sign'||o.kind==='lantern'){
-            // Tuck small posts away when they stand between the lens and Vooo.
-            const dx=h.p.x-eye.x,dz=h.p.z-eye.z,x=o.at.x-eye.x,z=o.at.z-eye.z
-            const f=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
-            const side=Math.hypot(x-f*dx,z-f*dz),up=eye.y+(h.p.y+.941-eye.y)*f-o.at.y
-            const clear=f>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
-            const show=Math.min(clear,smooth(.53,1.37,Math.hypot(x,z,o.at.y+1.086-eye.y)))
-            prop.position.y=o.at.y-1.971*(1-show)
-            prop.visible=show>.012
          }
       }
    }

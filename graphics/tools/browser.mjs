@@ -6,7 +6,7 @@ import {chromium} from 'playwright'
 export const out=resolve(process.env.OUT??'test-results/shots')
 export const width=Number(process.env.W||1254),height=Number(process.env.H||Math.round(width*941/1672))
 export async function withViewer(cb){
- const {SITE,PROD,MESA,PORT}=process.env
+ const {SITE,PROD,MESA,VULKAN,PORT}=process.env
  const configFile=process.env.ISLAND?`vite.${process.env.CHAPTER||'berry'}.ts`:undefined
  const host='127.0.0.1',port=Number(PORT||5216)
  const server=SITE?null:PROD
@@ -14,7 +14,8 @@ export async function withViewer(cb){
    :await createServer({configFile,server:{host,port,strictPort:true,hmr:false,watch:null}})
  if(!PROD)await server?.listen()
  const browser=await chromium.launch({headless:!MESA,args:['--enable-gpu','--disable-gpu-watchdog','--enable-unsafe-webgpu',
-   ...MESA?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']]})
+   ...VULKAN?['--use-gl=angle','--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--ignore-gpu-blocklist']:
+   MESA?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']]})
  const errors=[]
  try{
    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})

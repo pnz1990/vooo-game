@@ -271,3 +271,34 @@ pad that is not there, make one with `/dev/uhid` and the report descriptor of a 
 Run `npx vitest run checks/gameplay.spec.ts` for component contracts. Keep the
 longer route and guardian tests too. They check the order of operations between
 parts, including retries, cutscenes, inventory and the final reward.
+
+## Shared objects
+
+Give each chapter a single `Wayside` from `src/environment/wayside.ts`.
+Pass the chapter's own lighting uniforms, song number and the player's shop
+reach. Call `make(kind, mark)` after handling local props. It returns undefined
+for anything it does not own. Attach the returned group to the local scene
+and keep its placement, collision and visibility rules in the chapter.
+Call `showProp` on each visible group with the elapsed time, camera and local
+story state. This handles the lid, light, gaze, spring and camera clearance.
+The chapter still decides when a chest is available and which song was learnt.
+
+Repeated chests, lamps, stalls, mushrooms and identical signs reuse geometry.
+Each placement gets its own hinges, shader controls and animation state. A
+second chapter gets its own uniforms. Collectibles use a separate `Treasure`
+with a moving instance batch per kind. Keep pickup detection in the simulation.
+Moss's inventory, pricing and save keys live in `src/gameplay/wares.ts`.
+
+* `npm run shots:objects` checks every authored placement and collectible
+  against the objects the chapter constructed. It aims the game camera at one
+  representative of each kind, verifies a real colour draw, and writes close-ups
+  and unique buffer sizes. It checks an open and a closed chest separately.
+  Set `LEVELS=berry,cherry` or `KINDS=sign,lantern` for a shorter review.
+* `W=1920 H=1080 npm run measure:routes` profiles follow-camera walks at ten
+  locations. This records CPU submission, retired frame time, optional GPU
+  timers, draw calls and triangles. One pixel is read back to fence each frame.
+  The retired time includes that cost. It does not measure presentation FPS.
+* Use separate `OUT` directories. Set `ROOT` to the parent URL of production
+  builds, without a trailing slash. For old builds only, `STRICT=0` allows
+  screenshots before the shared tags were introduced. `VULKAN=1` requests
+  hardware ANGLE on Linux. Check the reported adapter before comparing runs.

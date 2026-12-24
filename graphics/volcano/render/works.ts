@@ -1,3 +1,6 @@
+import {Wayside,showProp} from '../../src/environment/wayside'
+import {Treasure} from '../../src/environment/treasure'
+import {twice} from '../../src/cast/moss'
 import * as T from 'three'
 import {V,smooth,clamp} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
@@ -5,11 +8,7 @@ import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {STILL} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
-import {chest,shield} from '../../berry/render/heritage'
-import {roadside} from '../../berry/render/roadside'
-import {echoTablet} from '../../berry/render/echoStone'
-import {Treasure} from '../../berry/render/treasure'
-import {attend,moss,twice} from '../../berry/render/moss'
+import {shield} from '../../src/environment/keepsakes'
 import {Tools} from '../../berry/render/tools'
 import {Swordplay} from '../../berry/render/swordplay'
 import {Boons} from '../../berry/render/boons'
@@ -74,7 +73,9 @@ export class Works{
    private buckler:T.Mesh
    private still=new T.Group()
    private roofs:T.Group
+   private readonly wayside:Wayside
    constructor(readonly g:Forge,readonly run:Run){
+      this.wayside=new Wayside(g.u,2,run.journal.reach)
       const {u}=g,{book}=run
       const land=new T.Group()
       const taken=(x:number,n:number,r:number)=>
@@ -167,16 +168,12 @@ export class Works{
    private make(o:Place,i:number):T.Group{
       const {u}=this.g
       switch(o.kind){
-         case 'chest':return chest(u)
          case 'switch':return plate(u,o)
          case 'bell':return o.id==='lowDrum'?drum(u):belfry(u,o.id==='sunBell')
          case 'vent':return o.ferry?pier(u):steam(u,o,i)
          case 'gate':return o.id==='songGate'?emberGate(u):smelterGate(u,o)
-         case 'tablet':return echoTablet(u,2)
          case 'home':return drum(u)
-         case 'sign':return roadside.woodSign(u,o.mark??0)
-         case 'lantern':return roadside.lantern(u)
-         case 'stall':return moss(u,this.run.journal.reach)
+         default:return this.wayside.make(o.kind,o.mark)
       }
    }
    render(t:number){
@@ -225,21 +222,14 @@ export class Works{
             if(age<2.7&&fall>.7)root.visible=false
          }
       }
+      const view={t,dt,h,eye,journal:j,trail:run.trail,awake:j.flags.has('ember'),calm:!run.jan.battling}
       for(const [o,prop] of this.props){
          prop.visible=o.at.distanceToSquared(eye)<(o.kind==='vent'?95*95:70*70)&&!(o.kind==='stall'&&twice(o,this.props.keys(),g.camera))
          if(!prop.visible)continue
-         if(o.kind==='stall')attend(prop,o,h.p,t,!run.jan.battling)
          const open=run.trail.unlocked(o),age=run.t-(run.trail.opened.get(o.id)??-8)
-         if(o.kind==='chest'){
-            const lid=run.trail.prize===o?run.trail.revealAge:age,gleam=prop.userData.gleam
-            prop.userData.lid.rotation.x=open?-1.819*smooth(0,.486,lid):0
-            gleam.visible=!open
-            gleam.position.y=.076*Math.sin(t*3.88)
-            gleam.scale.setScalar(.96+.18*Math.cos(t*3.7))
-         }
+         if(showProp(o,prop,open,age,view))continue
          if(o.kind==='switch')prop.userData.knob.position.y=open?-.133*smooth(0,.276,age):0
          if(o.kind==='vent')prop.userData.on.value+=((run.trail.ready(o)?1:.0)-prop.userData.on.value)*.06
-         if(o.kind==='tablet')prop.userData.awake.value=Number(j.flags.has('ember'))
          if(o.id==='songGate')prop.userData.move(open?smooth(.06,1.4,age):0)
          else if(o.kind==='gate'){
             const f=open?smooth(.2,1.7,age):0
@@ -262,17 +252,6 @@ export class Works{
             const on=j.flags.has('home'),hit=on?Math.exp(-(phase%1)*6):0
             prop.userData.warm.value=on?.5+hit:.08
             prop.userData.head.position.y=-.03*hit
-         }
-         if(o.kind==='lantern')prop.userData.lit.value=Number(open||j.completed>o.area)
-         if(o.kind==='sign'||o.kind==='lantern'){
-            // Tuck small posts away when they stand between the lens and Vooo.
-            const dx=h.p.x-eye.x,dz=h.p.z-eye.z,x=o.at.x-eye.x,z=o.at.z-eye.z
-            const f=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
-            const side=Math.hypot(x-f*dx,z-f*dz),up=eye.y+(h.p.y+.941-eye.y)*f-o.at.y
-            const clear=f>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
-            const show=Math.min(clear,smooth(.53,1.37,Math.hypot(x,z,o.at.y+1.086-eye.y)))
-            prop.position.y=o.at.y-1.971*(1-show)
-            prop.visible=show>.012
          }
       }
    }
