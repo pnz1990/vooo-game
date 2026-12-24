@@ -12,7 +12,7 @@ import {amberOf} from '../../src/environment/amber'
 import {cellar,shaftway} from './cellar'
 import {craneHouse} from './cranehouse'
 import {lakebed} from './lakebed'
-import {bodies,boilers,cellarY,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
+import {bodies,boilers,cellarY,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,oldWheels,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
 import {inTower} from './tower'
 import {millwork} from './millwork'
@@ -214,13 +214,8 @@ export class Fittings{
       const link=(b:Wheel)=>{const g=Math.atan2(b.y-big.y,b.n-big.n);return Math.PI+g+g*big.teeth/b.teeth+Math.PI/b.teeth}
       put({...train[1],phase:link(train[1])},gear(train[1].teeth,train[1].wide,train[1].ink,{spokes:6,rim:.14}),'x',mesh(big,train[1],v),this.train)
       put({...train[2],phase:.2},gear(train[2].teeth,train[2].wide,train[2].ink,{spokes:8,rim:.13}),'x',-v*.7,this.train)
-      // Old black wheels in the well, slower than anything.
-      put({x:6.2,n:8.9,y:16.7},gear(30,.9,0x5c5046,{spokes:7,rim:.15},.88),'x',.10);put({x:6.4,n:15.9,y:13.3},gear(22,.9,0x574a40,{spokes:6},1.05),'x',-.155)
-      put({x:6.2,n:-10.6,y:16.6},gear(32,1,0x5c5046,{spokes:7,rim:.15},.86),'x',-.12)
-      put({x:8.7,n:-2.6,y:18.7},gear(16,.4,0x6a5e50,{spokes:5},.40),'x',.3)
-      // By the lift, where the cable goes up.
-      put({x:56.4,n:-26.4,y:26.6},gear(30,.8,0x5b4a3c,{spokes:8},.86),'x',.2);put({x:56.6,n:-18.6,y:16.2},gear(34,.9,0x6a5a48,{spokes:8},.9),'x',-.16);put({x:58.2,n:-16.4,y:15.4},gear(28,.9,bronze,{spokes:7},.9),'x',.2)
-      put({x:96,n:27.6,y:21},gear(30,.8,bronze,{spokes:8},.9),'z',.16);put({x:87.6,n:27.4,y:18.2},gear(22,.8,0x6a5a48,{spokes:6},.9),'z',-.2182)
+      // Old black wheels in the well, by the lift and on the north wall.
+      for(const w of oldWheels)put(w,gear(w.teeth,w.wide,w.ink,w.rim?{spokes:w.spokes,rim:w.rim}:{spokes:w.spokes},w.size),w.face,w.speed)
    }
    private hallWorks({iron:s,brick:b,slab}:Side){
       // Bearings for the train: an A of cast iron on either side.

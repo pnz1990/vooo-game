@@ -8,6 +8,7 @@ import type {Paints} from '../render/paints'
 import {Smith,at,brass,brick,dark,iron,ink,plank,steel,stone} from './smith'
 import {quoins} from '../../src/environment/decks'
 import {voussoirs} from '../../src/environment/walls'
+import {ranges} from '../../src/world/ranges'
 import {hillAt} from './hill'
 import {mast} from './plan'
 import {tower} from './tower'
@@ -18,10 +19,23 @@ import {tower} from './tower'
 const landPaint=/*glsl*/`
    vec4 slow=texture(randomField,P.xz*.011),quick=texture(randomField,P.xz*.071),fine=texture(randomField,P.xz*.43);
    vec3 stroke=brush(P.xz*.09+slow.gb*.1)*detail;
-   float steep=1.-smoothstep(.52,.80,n.y+.2*(quick.g-.5)),tone=sat(.5+1.5*(slow.r-.5)+.9*(quick.g-.5)+.8*stroke.x);
-   vec3 grass=mix(vec3(.17,.255,.115),vec3(.50,.52,.19),tone);
+   float steep=1.-smoothstep(.52,.80,n.y+.2*(quick.g-.5));
+   // The meadow of the first island, seen from further away.
+   vec2 plane=P.xz+vec2(.449,.286)*P.y;
+   vec4 paint=texture(randomField,plane*.089+vec2(.475,.21)),pattern=texture(randomField,plane*.021);
+   vec3 grass=turf(paint,pattern,brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail,-.10);
    vec4 run=texture(randomField,vec2(P.x*.07+P.z*.05,P.y*.031));
-   vec3 cliff=mix(vec3(.30,.245,.235),vec3(.60,.50,.415),sat(run.r*1.2+.4*stroke.x-.1+.2*fine.g));
+   // Buttresses stand in the rock, with dark clefts between them, and ledges
+   // run round it. What is far away has the large ones only.
+   vec2 foot_=P.xz+vec2(.16,-.12)*P.y+(slow.gb-.5)*9.;
+   float nearby=smoothstep(150.,40.,length(P-cameraPosition)),e=1.3;
+   #define RIB(q) (1.-abs(2.*texture(randomField,(q)*.021).r-1.)+nearby*.42*(1.-abs(2.*texture(randomField,(q)*.083).g-1.)))
+   float rib=RIB(foot_),ledge=texture(randomField,vec2(P.y*.043+slow.r*.35,slow.g*.4+P.x*.002)).g;
+   vec2 lean=vec2(RIB(foot_+vec2(e,0.)),RIB(foot_+vec2(0.,e)))-rib;
+   n=normalize(n+steep*vec3(-lean.x*2.6,(ledge-.5)*.9,-lean.y*2.6));
+   float cleft=smoothstep(.42,.86,rib);
+   vec3 cliff=mix(vec3(.262,.218,.248),vec3(.66,.545,.44),sat(run.r*.7+.4*stroke.x-.16+.2*fine.g+.34*cleft+.5*(ledge-.5)));
+   cliff=mix(cliff,vec3(.33,.36,.19),.55*smoothstep(.54,.72,ledge+.25*(quick.r-.5))*cleft);
    base=dye(mix(grass,cliff,steep));
    base=mix(base,dye(vec3(.24,.24,.22)),smoothstep(2.4,.2,P.y+quick.r*1.4)*.7);
    // Under water it is sand, with ripples in it and weed in the hollows.
@@ -29,7 +43,7 @@ const landPaint=/*glsl*/`
    vec3 sand_=vec3(.72,.62,.40)*(.80+.34*quick.g+.16*sin(dot(P.xz,vec2(.9,2.3))+7.*quick.r+4.*slow.b));
    base=mix(base,mix(sand_,vec3(.10,.20,.11)*(.6+.9*fine.g),weed*.85),under);
    n=normalize(n+vec3(quick.g-.5,0.,quick.b-.5)*.35*detail+vec3(fine.g-.5,0.,fine.b-.5)*.2*detail);
-   ao=A.x;rough=.95;rim=.12;
+   ao=A.x*mix(1.,.62+.38*cleft,steep);rough=.95;rim=.12;
 `
 function land(){
    const d=new Draft(),nx=96,nz=92,c=new T.Color(1,1,1),p=new V(),{x0,x1,n0,n1,wall:W}=tower
@@ -47,6 +61,9 @@ function land(){
    }
    return d
 }
+// The mountains of the main land on the horizon. In the north, where the ships
+// come from, the sea is open.
+const teeth=[[-180,.09],[-160,.15],[-141,.08],[-122,.19],[-108,.10],[-94,.17],[-80,.07],[-66,.14],[-52,.20],[-41,.11],[-30,.13],[-20,.05],[-12,-.03],[2,-.06],[14,-.03],[24,.06],[35,.15],[44,.09],[58,.21],[70,.10],[84,.13],[99,.05],[116,.16],[131,.09],[150,.18],[166,.07],[180,.09]]
 // Headlands out in the haze, and one with a lighthouse on it.
 function coast(){
    const d=new Draft(),r=rng(77),c=new T.Color(1,1,1),woods:V[]=[]
@@ -54,9 +71,9 @@ function coast(){
    // hills. They are made from noise on the map and not round the circle: all
    // spokes meet at the same height.
    const heap=(x:number,n:number,w:number,l:number,h:number,seed:number)=>{
-      const big=w>20,a=big?64:22,b=big?22:9,first=d.count
+      const big=w>20,a=big?176:34,b=big?26:11,first=d.count
       const spot=(g:number,f:number)=>{
-         const cos=Math.cos(g),sin=Math.sin(g),edge=1+.30*fbm(cos*1.3+seed,sin*1.3)+.10*fbm(cos*4+seed,sin*4),wall=clamp(.36+.62*fbm(cos*1.6+seed*2.3,sin*1.6),.05,.62)
+         const cos=Math.cos(g),sin=Math.sin(g),edge=1+.30*fbm(cos*1.3+seed,sin*1.3)+.10*fbm(cos*4+seed,sin*4)-(big?.17:.26)*Math.abs(fbm(cos*6+seed,sin*6,3))*(1-.6*f)-(big?.085:0)*Math.abs(fbm(cos*19+seed,sin*19,2))*(1-f),wall=clamp(.36+.62*fbm(cos*1.6+seed*2.3,sin*1.6),.05,.62)
          const up=clamp(f/.26,0,1),in_=clamp((f-.26)/.74,0,1),s=(1-.13*up-.87*Math.pow(in_,.86))*edge,X=cos*w*s,Z=sin*l*s,k=2.4/Math.max(w,l)
          const ledge=.10*Math.sin(up*9+3*fbm(cos*3+seed,sin*3))*up*(1-up)*4,dome=Math.pow(Math.sin(Math.min(1,in_*1.04)*Math.PI/2),1.15)
          const hills=.72+.62*fbm(X*k+seed,Z*k)+.24*Math.abs(fbm(X*k*2.6+seed,Z*k*2.6+9))
@@ -81,7 +98,7 @@ export class Harbour{
    constructor(u:Fields,paint:Paints){
       const ground=material(u,landPaint)
       const hill=land().mesh(ground,'Banana hill'),{land:out,woods}=coast(),far=out.mesh(ground,'Coast');far.userData.noShade=true
-      this.root.add(hill,far)
+      this.root.add(hill,far,ranges(u,{teeth,calm:a=>clamp(Math.abs(a+.02)*6-.5,0,1),layers:[{away:905,tall:1,level:.93,lift:.002},{away:640,tall:.62,level:.70,lift:-.016}]}))
       this.chimneys(paint);this.freighter(paint);this.grove(u,woods)
    }
    private chimneys(paint:Paints){

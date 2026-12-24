@@ -92,7 +92,7 @@ describe('the rooftops, from the clock to the gate',()=>{
       wait(4,flues[3].x,flues[3].n);expect(sail(h,flues[4].x,flues[4].n,()=>hero.p.y>83,20),'second flue').toBe(true)
       expect(sail(h,flues[5].x,flues[5].n,()=>hero.p.y>91,24),'third flue').toBe(true)
       expect(sail(h,87,-46.8,()=>hero.grounded,20)).toBe(true);expect(h.where[2]).toBeCloseTo(whistleDeck.y,1)
-      const o=h.run.book.get('tablet').at;expect(h.go(o.x+.9,-o.z+.5,{near:.5})).toBe(true);h.act('tablet');expect(h.run.teaching).toBe(true);h.run.teaching=false
+      const o=h.run.book.get('tablet').at;expect(h.go(86.2,-45.2)&&h.go(84.4,-44.9)&&h.go(82.4,-45.2)).toBe(true);expect(h.go(o.x+.9,-o.z+.5,{near:.5})).toBe(true);h.act('tablet');expect(h.run.teaching).toBe(true);h.run.teaching=false
       expect(top(h).inTune).toBe(true);h.run.remember(true);h.rest();expect(journal.flags.has('whistle')).toBe(true)
       jump(h,96,0);expect(sail(h,96,0,()=>hero.p.y<40,40,true)).toBe(true);expect(sail(h,105.4,7,()=>hero.grounded,30,true)).toBe(true);expect(h.where[2]).toBeCloseTo(floorY,1)
       expect(h.go(106.6,8.8)).toBe(true);expect(journal.completed).toBe(5)

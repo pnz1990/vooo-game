@@ -108,7 +108,7 @@ export function ride(h:Hand,from:[number,number],off:[number,number],y:number){
 export function up(h:Hand){
    const {hero}=h.run,list=tw(h).parcels.list
    ride(h,[54.3,-62],[52.4,-58.4],crown.y)
-   expect(h.go(48,-58.5)).toBe(true);expect(h.go(47.4,-58.5,{near:.15})).toBe(true);cut(h,'gift4')
+   expect(h.go(48,-58.5)).toBe(true);expect(h.go(47.66,-58.5,{near:.15})).toBe(true);cut(h,'gift4')
    h.leap(43.6,-58.5);expect(h.where[2]).toBeCloseTo(71.2,1)
    expect(h.go(42,-62,{near:.2})).toBe(true);cut(h,'gift5')
    h.leap(41.6,-66);expect(h.where[2]).toBeGreaterThan(71.7)

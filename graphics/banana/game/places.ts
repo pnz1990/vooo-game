@@ -52,13 +52,13 @@ export class Directory{
       const post:Partial<Place>={solid:[.17,1.4]}
       // ------------------------------------------------------- the high docks
       this.put('quaySign','sign',at(22.7,34.6,upper),'Crane yard: straight ahead. Belt towers: to the right. Two switches start the great belt!',{angle:-.5,mark:4,...post})
-      this.put('stall','stall',at(26,34,upper),'',{angle:north-.35,solid:[.95,1.6]})
+      this.put('stall','stall',at(26,34,upper),'',{angle:north-.35,solid:[.95,1.66]})
       this.put('craneLight','lantern',at(25.6,49.6,upper),'A lamp by the crane. It keeps our place.',{stop:1,...post})
-      this.put('console','console',at(13.4,49.4,upper),'',{angle:south,solid:[.62,1.15]})
-      this.put('westSwitch','switch',at(19,76.4,roofTop),'',{angle:south,solid:[.55,1.6]})
+      this.put('console','console',at(13.4,49.4,upper),'',{angle:south,solid:[.62,1.62]})
+      this.put('westSwitch','switch',at(19,76.4,roofTop),'',{angle:south,solid:[.55,1.82]})
       this.put('beltLight','lantern',at(68.5,37.6,landingY),'A lamp on the tower. The wind up here!',{stop:1,...post})
       this.put('paddle','paddle',at(50,31.6,27),'')
-      this.put('eastSwitch','switch',at(94.6,66.3,towers.east.y),'',{angle:south,solid:[.55,1.6]})
+      this.put('eastSwitch','switch',at(94.6,66.3,towers.east.y),'',{angle:south,solid:[.55,1.82]})
       this.put('eastLine','line',at(93.7,59.3,towers.east.y),'Slide down',{to:at(38.3,43.4,feedY)})
       this.put('mastLine','line',at(mast.x,mast.n,mast.y),'Slide down',{to:at(40.6,35,upper)})
       const {x,n}=cellAt(5,3)
@@ -93,10 +93,10 @@ export class Directory{
    private machine(){
       const post:Partial<Place>={solid:[.17,1.4],area:1},a:Partial<Place>={area:1}
       this.put('board','board',at(40.6,-28,landingY),'',a)
-      this.put('hallStall','stall',at(24.8,-28.2,landingY),'',{angle:north,solid:[.95,1.6],area:1})
+      this.put('hallStall','stall',at(24.8,-28.2,landingY),'',{angle:north,solid:[.95,1.66],area:1})
       // The stamping line and the small wheel.
       this.put('pressLight','lantern',at(58.2,22,floorY),'A lamp by the stamping line. Take your time.',{stop:1,...post})
-      this.put('pressLever','switch',at(60.4,15,floorY),'',{angle:west,solid:[.55,1.6],area:1})
+      this.put('pressLever','switch',at(60.4,15,floorY),'',{angle:west,solid:[.55,1.82],area:1})
       this.put('wheelS','wheel',at(97.2,press.mid,press.y),'Take the small wheel',{angle:west,solid:[.4,.9],area:1})
       for(const x of [69.1,75.3,81.5,87.7])this.gem(at(x,press.mid,press.y+.62),1)
       this.gem(at(93.4,press.mid-1,press.y+.62),1);this.gem(at(93.4,press.mid+1,press.y+.62),1)
@@ -104,14 +104,14 @@ export class Directory{
       // The floors that hang from one another, and the walk in the east.
       this.put('floorsA','target',at(racks[1],-.5,25.1),'',a);this.put('floorsB','target',at(racks[2],-.5,25.1),'',a)
       this.item('star2','star',at((nook.x0+nook.x1)/2,(nook.n0+nook.n1)/2,nook.y+1.15),1)
-      for(const [x,n] of [[84.4,-9.2],[87.8,-9.2],[84.4,-4.8],[87.8,-4.8]] as const)this.gem(at(x,n,nook.y+.62),1)
+      for(const [x,n] of [[84.4,-9.2],[87.8,-9.2],[84.4,-4.8],[87.8,-4.8]] as const)this.gem(at(x,n,nook.y+(n<-7?1:0)+.62),1)
       this.put('eastLight','lantern',at(110.8,-8.4,23),'A lamp high over the hall. What a view!',{stop:1,...post})
-      this.put('steamSwitch','switch',at(110.9,3.4,23),'',{angle:west,solid:[.55,1.6],area:1})
+      this.put('steamSwitch','switch',at(110.9,3.4,23),'',{angle:west,solid:[.55,1.82],area:1})
       this.put('hallLine','line',at(109,9.7,23),'Slide down',{to:at(77.6,12.4,floorY),area:1})
       this.row(at(110,12,23),at(110,26,23),5,.62,0,1);this.item('eastHeart','heart',at(110,27.8,23.7),1)
       // Steam, and the middle wheel.
-      this.put('valveA','valve',at(81.3,10.8,floorY),'',{angle:north,solid:[.24,1.3],area:1})
-      this.put('valveB','valve',at(79.9,4.6,lowDeck.y),'',{angle:north,solid:[.24,1.3],area:1})
+      this.put('valveA','valve',at(81.3,10.8,floorY),'',{angle:north,solid:[.24,2.2],area:1})
+      this.put('valveB','valve',at(79.9,4.6,lowDeck.y),'',{angle:north,solid:[.24,2.2],area:1})
       this.put('boilerLight','lantern',at(77,4,lowDeck.y),'A lamp between the boilers. Nice and warm.',{stop:1,...post})
       this.put('wheelM','wheel',at(70.7,-7.6,highDeck.y),'Take the middle wheel',{angle:east-.5,solid:[.4,.9],area:1})
       for(let i=0;i<4;i++)this.gem(at(78.6,8.9,floorY+3.4+i*2.4),1)
@@ -131,7 +131,7 @@ export class Directory{
    // The lake of syrup, and the roots that have grown into it.
    private underworks(){
       const post:Partial<Place>={solid:[.17,1.4],area:2},a:Partial<Place>={area:2},Y=cellarY,G=gantryY,low=tide.causeway
-      this.put('cellarStall','stall',at(45,-17.6,Y),'',{angle:east-.4,solid:[.95,1.6],area:2})
+      this.put('cellarStall','stall',at(45,-17.6,Y),'',{angle:east-.4,solid:[.95,1.66],area:2})
       // The chamber of the roots.
       bulbs.forEach((p,i)=>this.put('bulb'+i,'bulb',p.clone(),'',a))
       this.put('sword','thorn',thorn.clone(),'',{angle:west-.5,solid:[.5,.8],area:2})
@@ -140,7 +140,7 @@ export class Directory{
       // The south bank and the sluice.
       this.put('bankLight','lantern',at(54.4,-6.4,Y),'A lamp by the lake. It smells of pancakes here.',{stop:1,...post})
       this.put('lakeSign','sign',at(47.2,-2.4,Y),'Syrup lake. High tide: please go by raft. Low tide: please wipe your boots.',{angle:.4,mark:1,...post})
-      this.put('winch','winch',at(24.9,-6.2,Y),'',{angle:south+.35,solid:[.6,1.3],area:2})
+      this.put('winch','winch',at(24.9,-6.2,Y),'',{angle:south+.35,solid:[.72,1.74],area:2})
       this.row(at(38.6,-6.2,Y),at(29,-6.2,Y),6,.62,0,2);this.item('bankHeart','heart',at(23.3,-6.4,Y+.7),2)
       this.guard('bankGuard',at(39.4,-4,Y),at(44,-4,Y),2)
       // Along the bed.
@@ -173,26 +173,26 @@ export class Directory{
       // The reception, where one becomes a parcel.
       this.put('mailLight','lantern',at(54.4,-51.6,upY),'A lamp in the sorting tower. So many letters!',{stop:1,...post})
       this.put('mailSign','sign',at(46.6,-47.6,upY),'Label first, tube second. Bananas go west, stars go east, leaves go south. No label, no ride!',{angle:south+.2,mark:3,...post})
-      this.put('mailStall','stall',at(56.6,-47.6,upY),'',{angle:south,solid:[.95,1.6],area:3})
+      this.put('mailStall','stall',at(56.6,-47.6,upY),'',{angle:south,solid:[.95,1.66],area:3})
       this.row(at(50,-34,upY),at(50,-43,upY),6,.62,0,3);this.row(at(40,-51.8,upY),at(36,-51.8,upY),3,.62,0,3);this.item('mailHeart','heart',at(64.6,-52.4,upY+.7),3)
       // The loft in the west, and the presents.
       this.put('westLight','lantern',at(35.2,-65.4,L),'A lamp in the west loft. Mind the edge.',{stop:1,...post})
       for(const o of parcels)if(o.id!=='gift2')this.gem(at(o.x,o.n,o.y+3.5),3)
       this.guards.push({id:'giftGuard',area:3,from:at(51.6,-71.6,46.6),to:at(53.6,-71.6,46.6),when:'gift2'})
       this.item('westLoftHeart','heart',at(35,-68.2,L+.7),3)
-      this.put('airA','air',at(65.1,-62.4,ledgeA.y),'',{angle:west,solid:[.42,1.4],area:3})
+      this.put('airA','air',at(65.1,-62.4,ledgeA.y),'',{angle:west,solid:[.5,2.6],area:3})
       this.row(at(61.6,-65,ledgeA.y),at(63.8,-65,ledgeA.y),3,.62,0,3)
       // The loft in the east, the ring, and three doors.
       this.put('ringLight','lantern',at(65,-55.4,E),'A lamp by the sorting ring. Round and round it goes.',{stop:1,...post})
       walker('leafStamp1',3,at(61.2,-60.4,E),at(61.2,-64.8,E),[59.8,65.4,-68.9,-55.2]);walker('leafStamp2',3,at(64,-68,E),at(64,-61.4,E),[59.8,65.4,-68.9,-55.2])
       for(let i=0;i<8;i++){const g=(i+.5)*Math.PI/4;this.gem(at(50+Math.sin(g)*6.9,-62+Math.cos(g)*6.9,E+.62),3)}
-      this.put('airB','air',at(52.2,-73.6,southDeck.y),'',{angle:west,solid:[.42,1.4],area:3})
+      this.put('airB','air',at(52.2,-73.6,southDeck.y),'',{angle:west,solid:[.5,2.6],area:3})
       this.put('cardChest','chest',at(50,-47.3,northDeck.y),'',{angle:south,area:3})
       this.item('deckHeart','heart',at(38.4,-60,westDeck.y+.7),3);this.row(at(38.8,-63.8,westDeck.y),at(35.4,-63.8,westDeck.y),4,.62,0,3)
       // The street of stamps.
       this.put('streetLight','lantern',at(35.2,-72.2,S),'A lamp before the stamping street. Deep breath!',{stop:1,...post})
       for(const x of [40.4,44.4,46.9,50,53.9,57.9])this.gem(at(x,street.mid,S+.62),3)
-      this.put('airC','air',at(65.1,-70.4,S),'',{angle:west,solid:[.42,1.4],area:3})
+      this.put('airC','air',at(65.1,-70.4,S),'',{angle:west,solid:[.5,2.6],area:3})
       this.item('endHeart','heart',at(64.8,-76.8,S+.7),3);this.row(at(eastEnd.x0+2,-68,S),at(eastEnd.x0+2,-64,S),3,.62,0,3)
       // All the way up.
       this.put('crownLight','lantern',at(56,-56,crown.y),'A lamp above the trays. Only the clock is higher.',{stop:1,...post})
@@ -210,7 +210,7 @@ export class Directory{
    // Out of the clock, and over the roofs.
    private rooftops(){
       const post:Partial<Place>={solid:[.17,1.4],area:4},B=balcony,C=camp,W=whistleDeck
-      const clock=(id:string,x:number,n:number,y:number,angle:number)=>this.put(id,'punch',at(x,n,y),'',{angle,solid:[.3,1.7],area:4})
+      const clock=(id:string,x:number,n:number,y:number,angle:number)=>this.put(id,'punch',at(x,n,y),'',{angle,solid:[.42,2.2],area:4})
       const guard=(id:string,from:V,to:V,shift:'day'|'night')=>this.guards.push({id,area:4,from,to,tin:shift==='night',shift})
       // The balcony under the dial.
       clock('balconyPunch',53.4,-43.6,B.y,north);this.put('dropSign','sign',at(46.7,-43.4,B.y),'Mind the gap in the railing. It is for painters. Painters have ropes.',{angle:north-.3,mark:2,...post})
@@ -218,7 +218,7 @@ export class Directory{
       // The camp in the middle of the ridge.
       this.put('campLight','lantern',at(47,-3.1,C.y),'A lamp on top of the hall. You can see everything from here!',{stop:1,...post})
       this.put('campSign','sign',at(47,3.2,C.y),'By day: warm air and wide-awake guards. By night: cable cars, flowers, and everybody snores.',{angle:north,mark:2,...post})
-      this.put('roofStall','stall',at(54.6,3.3,C.y),'',{angle:south,solid:[.95,1.6],area:4});clock('campPunch',56.2,-3.4,C.y,west)
+      this.put('roofStall','stall',at(54.6,3.3,C.y),'',{angle:south,solid:[.95,1.66],area:4});clock('campPunch',56.2,-3.4,C.y,west)
       this.row(at(42,0,boards.y),at(16,0,boards.y),9,.62,0,4);this.row(at(61,0,boards.y),at(84,0,boards.y),8,.62,0,4)
       this.item('ridgeHeart','heart',at(5,0,boards.y+.7),4)
       // By the first rope, and round the glass house.
@@ -237,7 +237,7 @@ export class Directory{
       for(const [l,from,step,k] of [[lineW,10,5.5,14],[lineE,18,5.2,9]] as const)for(let i=0;i<k;i++){l.at(from+i*step,q);this.gem(at(q.x,q.n,q.y+.75+(i%3===1?.9:0)),4)}
       // On the tank.
       this.put('tankLight','lantern',at(tank.x+1.4,tank.n+2.1,tank.y),'A lamp on the water tank. The ropes hum in the wind.',{stop:1,...post});clock('tankPunch',tank.x-1.9,tank.n+1.7,tank.y,south+.5)
-      this.put('flap','flap',at(tank.x+1.1,tank.n-2.3,tank.y),'',{angle:north,solid:[.42,1.4],area:4});this.item('tankHeart','heart',at(tank.x+2.6,tank.n-.2,tank.y+.7),4)
+      this.put('flap','flap',at(tank.x+1.1,tank.n-2.3,tank.y),'',{angle:north,solid:[.46,1.62],area:4});this.item('tankHeart','heart',at(tank.x+2.6,tank.n-.2,tank.y+.7),4)
       for(const [i,k] of [[3,5],[4,7],[5,6]] as const)for(let j=0;j<k;j++)this.gem(at(flues[i].x,flues[i].n,flues[i].y+4+j*3.6),4)
       // The gallery with the whistle.
       const on=(g:number,r=4.1)=>at(W.x+Math.sin(g)*r,W.n+Math.cos(g)*r,W.y)

@@ -76,7 +76,7 @@ export const breath={on:3.4,off:2.2}
 export const stacks=[{x:18,n:-46,top:82},{x:84,n:-50,top:90},{x:106,n:-46,top:78}] as const
 const stackR=(top:number,y:number)=>y<52?mix(3.9,3.3,(y-24)/28):mix(3.3,2.9,Math.min(1,(y-52)/(top-58)))
 export const starDeck={x:18,n:-46,y:74,r0:stackR(82,74),r1:4.7}
-export const whistleDeck={x:84,n:-50,y:84,r0:2.95,r1:5.2}
+export const whistleDeck={x:84,n:-50,y:84,r0:2.95,r1:5.9}
 
 // ----------------------------------------------------------------- the cable cars
 // Two lines in a ring. The first fetches him at the tip of the banana, by night,
@@ -168,7 +168,7 @@ export function rooftops({box,deck,way,post,rail}:Tools,discs:Turntable[],shells
    // the two galleries
    post(88,-39.5,1.15,14,61.4);post(88,-39.5,1.7,60.6,61.9)
    for(const o of [starDeck,whistleDeck])discs.push({id:'gallery',x:o.x,n:o.n,r0:o.r0,r1:o.r1,y:o.y,thick:.35,spin:0,firm:true})
-   for(const o of stacks){const cuts=[24,38,52,66,o.top];for(let i=1;i<cuts.length;i++)post(o.x,o.n,stackR(o.top,cuts[i-1]),cuts[i-1],cuts[i]);disc('stack',o.x,o.n,2.95,o.top,1.2,{slick:true,firm:false})}
+   for(const o of stacks){post(o.x,o.n,5.62,0,21.4);post(o.x,o.n,5.9,21.4,22.8);post(o.x,o.n,4.9,22.8,24);const cuts=[24,38,52,66,o.top];for(let i=1;i<cuts.length;i++)post(o.x,o.n,stackR(o.top,cuts[i-1]),cuts[i-1],cuts[i]);disc('stack',o.x,o.n,2.95,o.top,1.2,{slick:true,firm:false})}
    wall({id:'starRail',x:starDeck.x,n:starDeck.n,r:starDeck.r1-.1,t:.08,y0:starDeck.y,y1:starDeck.y+1,thin:true,gaps:[{g:.9,w:.9}]})
    wall({id:'whistleRail',x:whistleDeck.x,n:whistleDeck.n,r:whistleDeck.r1-.1,t:.08,y0:whistleDeck.y,y1:whistleDeck.y+1,thin:true,gaps:[{g:.42,w:.62}]})
    // ------------------------------------------------- the clock chamber once more

@@ -167,7 +167,13 @@ export function cellar({iron:s,slab,brick:b,board,coat:own,amber}:Side){
    // --------------------------------------------------------------- the tunnel
    {
       const t=tunnel
-      vault(b,coat,t.x0+.4,t.x1,t.n0,t.n1,t.spring,t.top);coat.box(t.x1,t.x1+.4,t.n0,cave.n0-.5,cellarY,t.top,old,{skip:'tbens'})
+      vault(b,undefined,t.x0+.4,t.x1,t.n0,t.n1,t.spring,t.top)
+      // Its north wall ends where the way turns the corner, at a doorway.
+      coat.box(t.x0+.4,t.x1,t.n0-.4,t.n0,cellarY,t.spring,old,{skip:'tbsew',foot:.66});coat.box(t.x0+.4,t.east,t.n1,t.n1+.4,cellarY,t.spring,old,{skip:'tbnew',foot:.66})
+      coat.box(t.east,t.x1,t.n1,t.n1+.3,t.spring,t.top,old,{skip:'tews'})
+      for(const x of [t.east-.02,t.x1+.02])jamb(slab,at(x,t.n1+.15,cellarY),X,Z,t.spring-cellarY-.06,[.24,.34],dressed)
+      lintel(slab,at((t.east+t.x1)/2,t.n1+.15,t.spring-.04),X,Z,2.5,.5,.36)
+      coat.box(t.x1,t.x1+.4,t.n0,cave.n0-.5,cellarY,t.top,old,{skip:'tbens'})
       // Round the corner, and out onto the shore.
       const n0=t.n1,n1=cave.n0-.5;coat.box(t.east-.4,t.east,n0,n1,cellarY,t.top,old,{skip:'tbwns'});b.box(t.east,t.x1,n0,n1,t.top,t.top+.2,old,{skip:'tnesw'})
       // Every few steps a ring of stone, on two flat piers.

@@ -1,3 +1,4 @@
+import type {Stop} from '../../berry/game/floor'
 import * as T from 'three'
 import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
@@ -141,10 +142,10 @@ class Districts{
 // stands steep it shows them, packed like the cells of a comb: each head
 // rises just over the rock behind it and hides the foot of the next, so a
 // wall has no holes and nothing seems to hang. They follow the wall Vooo
-// bumps into, so they need no colliders. For the same reason none may look
-// like a step: a head beside level ground lies flush with it, and nothing
+// bumps into. Every one near the road has a body for his shoulders and none
+// for his feet, or a wall would be a stair. So none may look like a step: a head beside level ground lies flush with it, and nothing
 // stands free in the fire.
-export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
+export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean,bodies:Stop[]=[]){
    const root=new T.Group(),r=rng(33071),ground=survey()
    root.name='Colonnades'
    const near=new Districts('Columns',13),far=new Districts('Far columns',30),stand=new Districts('Columns from afar',13)
@@ -207,6 +208,7 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean)
             shaft(new Draft(),new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1)
             continue
          }
+         if(!coarse&&!over&&top-foot>.8)bodies.push({x:ax,z:-an,radius:size*.9,bottom:foot,top:top-.5,smallProp:true})
          into.put(x,n,foot,b=>shaft(b,new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1))
       }
    }
@@ -236,6 +238,7 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean)
          }
          const hot=lava(x,n)>floor-4
          const head=Math.min(top,lid),ink=tone(x,n,floor,hot)
+         bodies.push({x,z:-n,radius:size*.92,bottom:floor-.4,top:head-.3,smallProp:true})
          near.put(x,n,row*60-30,b=>shaft(b,new V(x,head,-n),size,Math.min(floor,hot?floor-3:floor)-.4,r,ink,row?.72:.86))
       }
    }

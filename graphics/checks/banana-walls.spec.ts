@@ -19,7 +19,8 @@ const studio=()=>{
       // Where there is little room behind him, it takes a moment to climb over him.
       for(let i=0;i<48;i++){h.step({},2);lens.render(1/60)}
       const c=camera.position,p=h.run.hero.p
-      expect(Math.hypot(p.x-x,p.z+n),'he is still where he was put').toBeLessThan(.3)
+      // A root may lie there, or a heap: then he is beside it.
+      expect(Math.hypot(p.x-x,p.z+n),'he is still where he was put').toBeLessThan(1.2)
       expect(c.distanceTo(p),'it follows him').toBeLessThan(7)
       expect(c.y,'and is over the floor').toBeGreaterThan(p.y)
       return {x:c.x,n:-c.z,y:c.y}

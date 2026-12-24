@@ -4,6 +4,7 @@ import {V} from '../math'
 
 const identity=new Matrix4()
 type Region={bounds:Box3,bvh:MeshBVH,name:string,sheer?:boolean}
+export interface Post{x:number;z:number;radius:number;bottom:number;top:number;smallProp?:boolean}
 export type Query=(triangle:ExtendedTriangle)=>boolean|void
 
 // All spatial queries take world coordinates. Rigid, authored meshes with
@@ -11,6 +12,8 @@ export type Query=(triangle:ExtendedTriangle)=>boolean|void
 // MeshBVH's index can be reordered without changing the rendered geometry.
 export class Solids{
  private chunks:Region[]=[]
+ // Slender things that only shoulders meet, for the floor to take up.
+ readonly posts:Post[]=[]
  private ray=new Ray()
  private castBox=new Box3()
  private offsetRay=new V()
@@ -21,14 +24,31 @@ export class Solids{
    this.add(group)
  }
  add(group:Object3D,filter:(m:Mesh)=>boolean=()=>true){
+   this.take(group,o=>!o.userData.noClip&&filter(o))
+ }
+ // Dressing that one can walk up to: solid for him, while the lens looks past.
+ // `keep` tells by the highest corner of a face whether it is worth a body.
+ dress(group:Object3D,names:RegExp,keep?:(top:V)=>boolean){
+   this.take(group,o=>names.test(o.name),true,keep)
+ }
+ private take(group:Object3D,filter:(m:Mesh)=>boolean,sheer=false,keep?:(top:V)=>boolean){
    group.updateWorldMatrix(true,true)
    group.traverse(o=>{
-     if(!(o instanceof Mesh)||o.userData.noClip||o instanceof InstancedMesh||!filter(o))return
+     if(!(o instanceof Mesh)||o instanceof InstancedMesh||!filter(o))return
      const source=o.geometry
      if(!source.getAttribute('position')?.count||source.index?.count===0)return
-     const geo=o.matrixWorld.equals(identity)&&source.index?source:source.clone().applyMatrix4(o.matrixWorld)
+     let geo=o.matrixWorld.equals(identity)&&source.index&&!keep?source:source.clone().applyMatrix4(o.matrixWorld)
+     if(keep){
+        const p=geo.getAttribute('position'),{index}=geo,n=index?index.count:p.count,corners=[new V(),new V(),new V()],at:number[]=[]
+        for(let i=0;i<n;i+=3){
+           corners.forEach((v,k)=>v.fromBufferAttribute(p,index?index.getX(i+k):i+k))
+           if(keep(corners.reduce((a,b)=>b.y>a.y?b:a)))for(const v of corners)at.push(v.x,v.y,v.z)
+        }
+        if(!at.length)return
+        geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(at,3))
+     }
      const bvh=new MeshBVH(geo,{strategy:CENTER,indirect:true})
-     this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:o.name,sheer:o.userData.sheer})
+     this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:o.name,sheer:sheer||o.userData.sheer})
    })
  }
  // Analytic grading gives a smooth floor. The steep sides of the actual

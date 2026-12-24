@@ -1,4 +1,4 @@
-import {bodyHeight,Contact} from './contact'
+import {bodyHeight,Contact,wayside} from './contact'
 import { V, clamp, smooth, mix } from '../../src/math'
 import {janRing,songGate} from '../stage/royal'
 import {limbs,limbWidth} from '../stage/canopy'
@@ -28,8 +28,8 @@ export class Floor {
     for(const s of scenery)if(!rock||!s.meshed)this.add(s)
     for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
        const {x,y,z}=p.at
-       this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
-    }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:.68,bottom:p.at.y-.2,top:p.at.y+1.5})
+       this.add({x,z,smallProp:true,radius:wayside[p.kind].r,bottom:y-.12,top:y+wayside[p.kind].tall})
+    }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:wayside.stall.r,bottom:p.at.y-.2,top:p.at.y+wayside.stall.tall})
   }
   add(o:Stop){
      const r=o.radius+.6

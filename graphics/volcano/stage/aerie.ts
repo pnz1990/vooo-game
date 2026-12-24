@@ -1,3 +1,4 @@
+import type {Stop} from '../../berry/game/floor'
 import * as T from 'three'
 import {V,TAU,noise,rng,fbm,smooth} from '../../src/math'
 import {Rocks} from '../../src/art/rock'
@@ -97,7 +98,7 @@ export function skyGardens(u:Fields){
 
 // Seat splintered outcrops against the sloping sides. Keep the cap open
 // to the sweep of the camera and all of the footpaths free of loose rocks.
-export function bluffs(u:Fields){
+export function bluffs(u:Fields,bodies:Stop[]=[]){
    const root=new T.Group(),r=rng(467),mat=stone(u)
    for(const [i,[x,n,w,d,y]] of heads.entries()){
       const b=new Rocks(7523+i)
@@ -116,7 +117,10 @@ export function bluffs(u:Fields){
          const bury=Math.max(0,s-.922)/s
          const low=!!(j%3)
          const z=low?top-r(2,12):top
-         b.add(px-(px-x)*bury,z-h,-pn+(pn-n)*bury,size,h,size*r(.6,1.2),{size:9,tilt:r(-.27,.3),moss:low?.03:.727,
+         const deep=size*r(.6,1.2),bx=px-(px-x)*bury,bz=-pn+(pn-n)*bury,round=Math.min(size,deep)
+         // For shoulders only, like the columns: no rock here is a step.
+         for(const k of [-.55,0,.55]){const along=size>deep?[k*size,0]:[0,k*deep];if(k&&Math.abs(size-deep)<.3)continue;bodies.push({x:bx+along[0],z:bz+along[1],radius:round*.72,bottom:z-2*h,top:z-.55,smallProp:true})}
+         b.add(bx,z-h,bz,size,h,deep,{size:9,tilt:r(-.27,.3),moss:low?.03:.727,
             color:r()>.48?0x4d394d:0x674546,cut:1.23,shape:r(.38,.8)})
       }
       if(!b.count)continue

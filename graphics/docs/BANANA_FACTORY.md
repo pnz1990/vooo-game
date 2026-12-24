@@ -196,3 +196,5 @@ In the tower the glass tubes make way for the lens. Every hoop and horn is one i
   remembers every switch.
 - `checks/banana-walls.spec.ts`: the lens stays out of vaults and cupboards from many places and sides, the great gate
   stops him at its leaves, a trunk is walked round, and the landing below the clock is free.
+- `checks/banana-solid.spec.ts`: every measured body is a real one, no gem is walled in, and one can stand before
+  everything there is to use. `docs/SHARED_ISLANDS.md` says how the bodies in `stage/drawn.ts` are made.

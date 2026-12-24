@@ -7,6 +7,8 @@ import type {Solids} from './solids'
 // step. Keep the radius larger, including on the shortest axis of contact.
 export const bodyRadius=.253
 export const bodyHeight=1.464
+// What stands by the way on every island, as thick and as tall as it is drawn.
+export const wayside={sign:{r:.15,tall:1.34},lantern:{r:.225,tall:1.85},stall:{r:.68,tall:1.66}} as const
 const separation=.00012
 
 export class Contact {

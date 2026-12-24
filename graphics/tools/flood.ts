@@ -4,10 +4,12 @@ import {MeshBVH,CENTER} from 'three-mesh-bvh'
 // What is drawn solid has to be solid. This goes everywhere a pair of legs can
 // go, with every leap, and notes each place where it walks through something
 // that one can see. Run it with tools/solid-audit.mjs.
-interface Support{surface(x:number,z:number,limit?:number):number;move(p:V,dx:number,dz:number):void;ceiling?(x:number,z:number,y:number):number;resolve?(p:V,last:V):number}
+interface Support{surface(x:number,z:number,limit?:number):number;move(p:V,dx:number,dz:number):void;ceiling?(x:number,z:number,y:number):number;resolve?(p:V,last:V):number;blocked?(p:V):boolean}
 export interface Touched{mesh:Mesh;copy:number;face:number;name:string;count:number;spot:number[]}
-export interface Report{nodes:number;triangles:number;through:[name:string,count:number,spots:number[][]][];touched:Touched[]}
-export interface Wish{scene:Scene;floor:Support;seeds:V[];skip:RegExp;low:number;high?:number;radius?:number;grid?:number;own?:Object3D[]}
+export interface Report{nodes:number;triangles:number;through:[name:string,count:number,spots:number[][]][];touched:Touched[];places:number[][]}
+export interface Wish{scene:Scene;floor:Support;seeds:V[];skip:RegExp;low:number;high?:number;radius?:number;grid?:number;own?:Object3D[];
+   // It goes outwards from every seed at once, so it may be called off.
+   seconds?:number}
 
 export function flood(o:Wish):Report{
    const grid=o.grid??.3,reach=o.radius??1e9,own=new Set<Object3D>()
@@ -68,10 +70,18 @@ export function flood(o:Wish):Report{
    // ------------------------------------------------------- and everywhere
    const {floor}=o,been=new Set<string>(),queue:{p:V;s:number}[]=[]
    const key=(p:V)=>Math.round(p.x/grid)+','+Math.round(p.z/grid)+','+Math.round(p.y/.5)
-   const visit=(p:V,s:number)=>{const k=key(p);if(been.has(k))return;been.add(k);queue.push({p:p.clone(),s})}
-   o.seeds.forEach((s,i)=>{const p=s.clone(),g=floor.surface(p.x,p.z,p.y+.4);if(g>p.y-3&&g>o.low){p.y=g;visit(p,i)}})
+   const places:number[][]=[]
+   const visit=(p:V,s:number)=>{const k=key(p);if(been.has(k))return;been.add(k);places.push([p.x,p.y,-p.z]);queue.push({p:p.clone(),s})}
+   o.seeds.forEach((s,i)=>{
+      const p=s.clone(),g=floor.surface(p.x,p.z,p.y+.4)
+      if(g<=p.y-3||g<=o.low)return;p.y=g
+      // What lies inside of something is fetched from beside it.
+      for(let k=0;k<4;k++)floor.move(p,0,0)
+      if(!floor.blocked?.(p))visit(p,i)
+   })
    const p=new V(),q=new V(),last=new V(),parts=3
-   for(let i=0;i<queue.length;i++){
+   const until=performance.now()+(o.seconds??1e6)*1000
+   for(let i=0;i<queue.length&&performance.now()<until;i++){
       const {p:from,s}=queue[i],root=o.seeds[s]
       // Off the ground as he does it, with whatever is overhead in the way.
       const tops=[from]
@@ -103,7 +113,7 @@ export function flood(o:Wish):Report{
             for(let j=0;j<200;j++){
                const g=floor.surface(p.x,p.z,p.y+.125)
                if(p.y<=g+.001){p.y=g;break}
-               last.copy(p);p.y=Math.max(g,p.y-.2)
+               last.copy(p);p.y=Math.max(g,p.y-.2);floor.move(p,0,0)
                const y=p.y;floor.resolve?.(p,last)
                if(p.y>=last.y-.001&&y<last.y)break
                if(p.y<o.low)break
@@ -114,5 +124,5 @@ export function flood(o:Wish):Report{
       }
    }
    const through=[...hits].map(([k,v])=>[k,[...v.values()].reduce((n,e)=>n+e[3],0),[...v.values()].sort((a,b)=>b[3]-a[3])] as [string,number,number[][]]).sort((a,b)=>b[2].length-a[2].length)
-   return {nodes:been.size,triangles:who.length,through,touched:[...touched.values()]}
+   return {nodes:been.size,triangles:who.length,through,touched:[...touched.values()],places}
 }

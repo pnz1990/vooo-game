@@ -27,6 +27,7 @@ import {crags} from '../stage/scrub'
 import {vaults} from '../stage/vaults'
 import {vista} from '../stage/vista'
 import {workings} from '../stage/workings'
+import {flight} from '../game/flight'
 import {available} from '../game/journal'
 import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
@@ -78,14 +79,19 @@ export class Works{
       const land=new T.Group()
       const taken=(x:number,n:number,r:number)=>
          book.slabs.some(s=>Math.hypot(x-s.x,n-s.n)<s.w+r)||book.places.some(o=>Math.hypot(x-o.at.x,n+o.at.z)<r+.6)
+      // Whoever rides on steam under a roof needs a hole between its teeth.
+      const rides=book.places.filter(o=>o.kind==='vent'&&!o.ferry&&o.target).flatMap(o=>Array.from({length:41},(_,k)=>flight(new V(),o.at,o,k/40).clone()))
+      const flown=(x:number,n:number,r:number)=>taken(x,n,r)||rides.some(q=>Math.hypot(x-q.x,n+q.z)<1)
       const built=workings(u)
       land.add(trestles(u,spans),vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
       const dress=new T.Group()
-      const comb=colonnades(u,taken)
+      const comb=colonnades(u,taken,g.solids.posts)
       this.roofs=comb.roofs
-      dress.add(comb.root,comb.roofs,teeth(u,taken),built.root,skyGardens(u),bluffs(u))
+      dress.add(comb.root,comb.roofs,teeth(u,flown),built.root,skyGardens(u),bluffs(u,g.solids.posts))
       g.solids.cliffs(g.terraces,new T.Box3(new V(-82,-3,-160),new V(60,45,119)))
+      for(const s of g.solids.posts)run.floor.add(s)
       g.solids.add(land)
+      g.solids.dress(dress,/^(Stalactites|Pit props|Arch stones|Bronze and indigo|Cedar spars)$/,at=>at.y>run.floor.land(at.x,at.z,at.y)+.6)
       const grass=flora(u,taken),fruit=orchard(u,g.solids,(x,n)=>book.places.some(o=>o.kind==='vent'&&Math.hypot(x-o.at.x,n+o.at.z)<(o.ferry?1.72:1.3)))
       grass.add(fruit)
       g.shades.register(fruit,STILL)
@@ -98,6 +104,7 @@ export class Works{
       g.shades.register(built.root,STILL)
       this.foundry=new Foundry(u,book.slabs)
       g.scene.add(this.foundry.root)
+      g.solids.dress(this.foundry.root,/^(Furnace lantern|Pipe arch)$/)
       g.visibility.subdivide(this.foundry.root)
       for(const s of book.slabs){
          if(s.note)continue
@@ -125,6 +132,7 @@ export class Works{
          prop.position.copy(o.at)
          this.still.add(prop)
          this.props.set(o,prop)
+         g.solids.dress(prop,/^(Gate posts|Capitals|Carved slate|Belfry beam|Hearth post)$/)
       }
       const barrier=ropes[run.limit-1]
       if(barrier&&run.limit<available){

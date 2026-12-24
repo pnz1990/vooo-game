@@ -26,6 +26,16 @@ export const surfaceVert=/*glsl*/`
    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }
 `
+// The grass of every island. It wants the ground laid flat, two slow looks at
+// the random field and a stroke of the brush, and how much the spot is lit up.
+export const turf=/*glsl*/`
+vec3 turf(vec4 paint,vec4 pattern,vec3 stroke,float lift){
+   float value=sat(sat(.46+1.55*(pattern.r-.5)+.74*(paint.r-.5)+.94*lift)+.59*stroke.x-.18*stroke.z);
+   vec3 grass=mix(vec3(.128,.224,.151),vec3(.568,.639,.285),value);
+   grass=mix(grass,vec3(.71,.589,.316),.6*smoothstep(.446,.74,pattern.b+.59*stroke.y));
+   return grass+vec3(.064,.069,.014)*stroke.y;
+}
+`
 export const soil=/*glsl*/`
    vec2 p=P.xz;
    float slope=1.-smoothstep(.38,.76,n.y);
@@ -35,12 +45,8 @@ export const soil=/*glsl*/`
    vec4 pattern=texture(randomField,plane*.021);
    float path=1.-smoothstep(-.057,.094,patchUV.x+(paint.g-.5)*.205+(grit.g-.5)*.092+(pattern.b-.5)*.262);
    path*=1.-smoothstep(72.,83.,patchUV.y);
-   float sunMeadow=sat(.46+1.55*(pattern.r-.5)+.74*(paint.r-.5)+.94*(A.y-.5));
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
-   float value=sat(sunMeadow+.59*stroke.x-.18*stroke.z);
-   vec3 grass=mix(vec3(.128,.224,.151),vec3(.568,.639,.285),value);
-   grass=mix(grass,vec3(.71,.589,.316),.6*smoothstep(.446,.74,pattern.b+.59*stroke.y));
-   grass+=vec3(.064,.069,.014)*stroke.y;
+   vec3 grass=turf(paint,pattern,stroke,A.y-.5);
    float lines=smoothstep(.54,.64,grit.r+.08*grit.a);
    vec3 trail=mix(vec3(.493,.368,.29),vec3(.886,.727,.542),sat(.51+1.2*(paint.g-.51)+.4*(pattern.r-.5)+.29*grit.g));
    trail*=1.-lines*.089*detail+.27*stroke.x+.163*stroke.z;
@@ -96,7 +102,7 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
 `
 export function material(u:Fields,body:string,extra:Fields={},side:T.Side=T.DoubleSide){
  return new T.ShaderMaterial({uniforms:{...u,...extra},side,vertexColors:true,
- vertexShader:surfaceVert,fragmentShader:globals+penumbra+vSurface+BRDF+/*glsl*/`
+ vertexShader:surfaceVert,fragmentShader:globals+penumbra+vSurface+BRDF+turf+/*glsl*/`
  void main(){
    if(isMirror*P.y<-.045)discard;
    vec3 n=normalize(N);

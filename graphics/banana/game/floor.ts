@@ -1,7 +1,9 @@
 import {Group} from 'three'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
-import {bodyHeight} from '../../src/gameplay/contact'
+import {bodyHeight,wayside} from '../../src/gameplay/contact'
+import {isBox} from '../../src/gameplay/bodies'
+import {drawn} from '../stage/drawn'
 import {Grid,Slope,bodies,discs,posts,railHigh,shells,slopes,yard,type Body,type Post} from '../stage/plan'
 import {bearing,meets,onBeam,passes,topOf,type Beam,type Shell,type Turntable} from '../stage/round'
 import type {Directory} from './places'
@@ -52,12 +54,17 @@ export class Floor{
          this.hills.add(s,Math.min(a.x,b.x)-half,Math.max(a.x,b.x)+half,Math.min(-a.z,-b.z)-half,Math.max(-a.z,-b.z)+half,.8)
       }
       for(const p of posts)this.add(p)
+      // Pillars, pipes, trusses, plinths: whatever is drawn solid is solid.
+      for(const o of drawn){
+         if(isBox(o)){const [x0,x1,n0,n1,y0,y1]=o;this.box({look:'none',x0,x1,n0,n1,y0,y1,thin:true,soft:true})}
+         else{const [x,n,r,y0,y1]=o;this.add({x,n,r,y0,y1,thin:true,soft:true})}
+      }
       for(const o of discs)this.still.add(o,o.x-o.r1,o.x+o.r1,o.n-o.r1,o.n+o.r1,1.7)
       for(const o of shells)this.walls.add(o,o.x-o.r,o.x+o.r,o.n-o.r,o.n+o.r,.8)
       for(const p of book.places){
          const {x,y,z}=p.at
-         if(p.kind==='sign'||p.kind==='lantern')this.add({x,n:-z,r:p.kind==='sign'?.15:.225,y0:y-.1,y1:y+1.34,thin:true})
-         if(p.kind==='stall')this.add({x,n:-z,r:.68,y0:y-.2,y1:y+1.5,thin:true})
+         if(p.kind==='sign'||p.kind==='lantern')this.add({x,n:-z,r:wayside[p.kind].r,y0:y-.1,y1:y+wayside[p.kind].tall,thin:true})
+         if(p.kind==='stall')this.add({x,n:-z,r:wayside.stall.r,y0:y-.2,y1:y+wayside.stall.tall,thin:true})
          if(p.solid)this.add({x,n:-z,r:p.solid[0],y0:y-.2,y1:y+p.solid[1],thin:true})
          if(p.kind==='chest'){
             const turned=Math.abs(Math.sin(p.angle??0))>.7,w=turned?.33:.45,d=turned?.45:.33
@@ -240,10 +247,10 @@ export class Floor{
       const long=Math.hypot(dx,dn)*far,cuts=Math.max(1,Math.ceil(long/2.4))
       for(let i=0;i<=cuts;i++){
          const f=far*i/cuts,x=ox+dx*f,n=on+dn*f
-         for(const b of this.boxes.at(x,n))if(!seen.has(b)){seen.add(b);if(!(lens&&b.thin)&&this.there(b))slab(b)}
+         for(const b of this.boxes.at(x,n))if(!seen.has(b)){seen.add(b);if(!b.soft&&!(lens&&b.thin)&&this.there(b))slab(b)}
          for(const s of this.hills.at(x,n))if(!seen.has(s)){seen.add(s);if(!(lens&&s.way.thin)&&this.there(s.way))best=Math.min(best,this.pierce(s,ox,on,oy,dx,dn,dy,best,pad))}
          for(const o of this.walls.at(x,n))if(!seen.has(o)){seen.add(o);if(!(lens&&o.thin)&&this.there(o))best=Math.min(best,meets(o,ox,on,oy,dx,dn,dy,best,pad))}
-         for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if(!(lens&&o.thin)&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
+         for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if(!o.soft&&!(lens&&o.thin)&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
       }
       for(const b of this.movers)if(!b.gone&&!(lens&&b.thin))slab(b)
       if(Math.abs(dy)>1e-6)for(const l of [this.rings,discs])for(const o of l){

@@ -6,7 +6,7 @@ import {LIVE} from '../../src/render/shadow'
 import {lit} from '../../berry/render/glow'
 import {courses,type Course} from '../game/tubes'
 import {packed} from '../stage/tower'
-import {travel} from '../game/stamps'
+import {padOf,travel} from '../game/stamps'
 import {unfold} from '../game/parcels'
 import type {Run} from '../game/run'
 import {flatOn,inkOf,mark} from '../stage/labels'
@@ -56,7 +56,7 @@ export class TowerArt{
          return g_
       }
       this.heads=run.trail.tower.stamps.heads.map(({o:q})=>{
-         const node=head(q.mark,q.along*.86,Math.min(q.aside*.9,q.aside-.12))
+         const {wide,deep}=padOf(q),node=head(q.mark,wide,deep)
          node.position.copy(at(q.x,q.n,q.y));node.name='Stamp · '+q.id
          return {node:add(node),low:q.y}
       })

@@ -22,7 +22,7 @@ describe('the underworks',()=>{
    it('gives the thorn to whoever lights all three bulbs, and cuts the way out with it',()=>{
       const h=alone(below()),{roots}=h.run.trail.deep
       const clear=watched(h)
-      expect(h.go(50,-15.2)&&h.go(60,-15.2)&&h.go(67.4,-21.4)).toBe(true)
+      expect(h.go(50,-15.2)&&h.go(60,-15.2)&&h.go(69,-17)&&h.go(69,-19.6)&&h.go(67.4,-21.4)).toBe(true)
       expect(h.run.trail.deep.prompt(h.run.book.get('sword'))).toBe('')
       const fire=(i:number)=>{
          const p=roots.bulb(i),{hero}=h.run,look=Math.atan2(p.x-hero.p.x,hero.p.z-p.z)
@@ -113,7 +113,7 @@ describe('the underworks',()=>{
       expect(h.go(82.6,5)).toBe(true);h.act('wheelF');h.wait(1);expect(h.said).toContain('prize:wheelF')
       expect(h.go(84,3.4)&&h.go(94.4,3.6)&&h.go(96.4,3.9)).toBe(true);h.wait(.4);expect(h.run.journal.completed).toBe(3)
       expect(h.go(99,-6)&&h.go(99,-16)&&h.go(86.4,-16)).toBe(true);slash(h,'tunnel');h.rest()
-      expect(h.go(74,-16)&&h.go(62.6,-15.2)&&h.go(50,-15.2)&&h.go(50,-22)).toBe(true)
+      expect(h.go(75,-16)&&h.leap(71,-16.9,{two:false})&&h.go(69,-16.9)&&h.go(62.6,-15.2)&&h.go(50,-15.2)&&h.go(50,-22)).toBe(true)
       expect(h.run.falls).toBe(0)
       clear(2)
    })

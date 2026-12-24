@@ -1,4 +1,4 @@
-import {bodyHeight,Contact} from '../../src/gameplay/contact'
+import {bodyHeight,Contact,wayside} from '../../src/gameplay/contact'
 import type {Stop} from '../../berry/game/floor'
 import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
@@ -56,6 +56,7 @@ export class Floor{
    readonly contact?:Contact
    constructor(readonly book:Directory,readonly rock?:Solids){
       if(rock)this.contact=new Contact(rock)
+      for(const s of rock?.posts??[])this.add(s)
       // Keep the boom out of the organ pipes and the paired arches.
       for(let i=0;i<23;i++){
          const a=1.29+i*.142
@@ -72,8 +73,8 @@ export class Floor{
       }
       for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
          const {x,y,z}=p.at
-         this.add({x,z,smallProp:true,radius:p.kind==='sign'?.15:.225,bottom:y-.12,top:y+1.34})
-      }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:.68,bottom:p.at.y-.2,top:p.at.y+1.5})
+         this.add({x,z,smallProp:true,radius:wayside[p.kind].r,bottom:y-.12,top:y+wayside[p.kind].tall})
+      }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:wayside.stall.r,bottom:p.at.y-.2,top:p.at.y+wayside.stall.tall})
    }
    add(o:Stop){
       const r=o.radius+.6

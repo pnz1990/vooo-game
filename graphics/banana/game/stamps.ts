@@ -1,5 +1,6 @@
 import {V,clamp,smooth} from '../../src/math'
 import {flaps,stamps,tower,type Flap,type Label,type Stamp} from '../stage/tower'
+import {bodyHeight,bodyRadius as girth} from '../../src/gameplay/contact'
 import type {Mover} from './floor'
 import type {Run} from './run'
 
@@ -11,11 +12,20 @@ export interface Head{o:Stamp;
    // Between 0, down, and 1, up. How long ago it struck, and how long he has
    // been standing below it.
    high:number;struck:number;wait:number;
-   // While it is down it stands in the way.
-   block:Mover}
+   // The block, the turned handle on it and the rod that lifts it. It is as
+   // solid as it looks, except to whom it is about to put a label on.
+   block:Mover;parts:Mover[]}
+// Half of the block's sides, as it is drawn.
+export const padOf=(o:Stamp)=>({wide:o.along*.86,deep:Math.min(o.aside*.9,o.aside-.12)})
+function headOf(o:Stamp):Head{
+   const {wide,deep}=padOf(o),k=Math.min(wide,deep)*.42
+   const body=(w:number,d:number,y0:number,y1:number):Mover=>({look:'none',x0:o.x-w,x1:o.x+w,n0:o.n-d,n1:o.n+d,y0:o.y+travel+y0,y1:o.y+travel+y1,thin:true,gone:true})
+   const block=body(wide+.05,deep+.05,0,.52)
+   return {o,high:1,struck:9,wait:0,block,parts:[block,body(k,k,.52,2.36),body(.08,.08,2.36,4.6)]}
+}
 export interface Door extends Mover{o:Flap;open:number;shake:number}
 export class Stamps{
-   readonly heads:Head[]=stamps.map(o=>({o,high:1,struck:9,wait:0,block:{look:'none',x0:o.x-o.along,x1:o.x+o.along,n0:o.n-o.aside,n1:o.n+o.aside,y0:o.y+travel,y1:o.y+travel+1,thin:true,gone:true}}))
+   readonly heads:Head[]=stamps.map(headOf)
    readonly doors:Door[]
    t=0
    private spoke=0
@@ -24,9 +34,16 @@ export class Stamps{
          const w=o.way[0]?.09:o.half,d=o.way[1]?.09:o.half
          return {look:'none',x0:o.x-w,x1:o.x+w,n0:o.n-d,n1:o.n+d,y0:o.y,y1:o.y+o.high,thin:true,o,open:0,shake:9}
       })
-      r.floor.movers.push(...this.doors,...this.heads.map(e=>e.block))
+      r.floor.movers.push(...this.doors,...this.heads.flatMap(e=>e.parts))
    }
-   private solid(e:Head){const {block:b,o}=e;b.y0=o.y+travel*e.high;b.y1=b.y0+1;b.gone=e.high>.62||this.below(o,.3)}
+   private solid(e:Head){
+      const {o,parts,block:b}=e,{p}=this.r.hero,down=o.y+travel*e.high-b.y0
+      for(const m of parts){m.y0+=down;m.y1+=down}
+      const beside=Math.abs(p.x-o.x)>b.x1-o.x+girth||Math.abs(-p.z-o.n)>b.n1-o.n+girth
+      const under=!beside&&p.y<b.y0+.2,into=!beside&&p.y<b.y1-.05&&p.y+bodyHeight>b.y0
+      const gone=under&&e.high<.94||into&&(b.gone??false)
+      for(const m of parts)m.gone=gone
+   }
    reset(){for(const h of this.heads){h.wait=0;h.struck=9;if(h.o.beat===undefined)h.high=1}for(const d of this.doors){d.open=0;d.gone=false}}
    live(o:Stamp){return !o.needs||this.r.journal.flags.has(o.needs)}
    // It lifts slowly, trembles, and falls, once in every bar of the march.

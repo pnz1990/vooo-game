@@ -2,7 +2,8 @@ import * as T from 'three'
 import {Draft} from '../art/mesh'
 import {V,clamp,smooth,TAU,noise,fbm,profile,mix,rng} from '../math'
 import {stage} from './layout'
-import {globals,type Fields} from '../render/field'
+import type {Fields} from '../render/field'
+import {mountains} from '../render/mountains'
 
 // Skyline knots are picked at major changes of slope. The buttresses below
 // the crest spread down-slope and the gullies carve across the broken strata.
@@ -29,66 +30,6 @@ const foothills=[
  [414,335],[492,353],[543,362],[602,337],[668,323],[694,343],[721,353],[869,337],[918,303],[973,325],
  [1039,277],[1111,269],[1153,299],[1280,255],[1359,251],[1388,254],[1566,239],[1822,174],[2221,297]
 ]
-const slopeVertex=/*glsl*/`
- attribute vec3 mask;
- varying vec3 P, N, info;
- void main(){
-  P=position; N=normal; info=mask;
-  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
- }
-`
-const slopeFragment=globals+/*glsl*/`
- varying vec3 P,N,info;
- void main(){
-   if(isMirror>.5&&P.y<-.05)discard;
-   vec3 delta=P-cameraPosition;
-   vec3 direction=normalize(delta);
-   float distanceToEye=length(delta);
-   float level=info.x;
-   float front=info.y;
-   float green=info.z;
-   vec3 n=normalize(N);
-   vec3 f=normalize(cross(dFdx(P),dFdy(P)));
-   if(dot(n,direction)>.01)n*=-1.;
-   vec2 q=P.xy*vec2(.15,.035)+vec2(.052,.067)*P.z;
-   q.x-=q.y*.43;
-   vec4 crag=texture(randomField,q*.06);
-   vec4 drape=texture(randomField,q*.017);
-   vec2 ridges=((crag.gb-.5)*.21+(drape.gb-.5)*.37)*detail;
-   vec3 face=normalize(mix(n,f,.18)+vec3(ridges.x,ridges.y,0.));
-   vec3 L=normalize(vec3(keyLight.x*1.53-.48*gold,keyLight.y*.5,-.54));
-   float diffuse=dot(face,L);
-   float sunFace=smoothstep(.014,.36,diffuse);
-   float rock=crag.r*.56+drape.r*.44;
-   float base=dot(n,L);
-   float strength=clamp((.61*sunFace+.42*max(0.,base))*(.72-rock*.36+front*.87)*smoothstep(-.43,.20,base),0.,1.);
-   float sight=sunward(direction);
-   float warmth=gold*exp(-sight*sight*12.9);
-   float rim=exp(-sight*sight*45.)*gold;
-   float dust=sat(1.-exp(-haze*.00285*distanceToEye))*(1.-.42*smoothstep(45.,150.,P.y));
-   float fog=sat((dust*.186+.505*(1.-smoothstep(-.07,.152,direction.y)))*(.41+level*.62));
-   float veins=clamp(rock*.73+max(0.,face.y)*.34+front*.1,0.,1.);
-   vec3 shadowed=mix(vec3(.182,.237,.382),vec3(.374,.52,.686),veins);
-   shadowed=mix(shadowed,vec3(.235,.405,.376),green*.36*smoothstep(.36,.75,face.y));
-   vec3 bounce=vec3(.43,.544,.731)*(.45+.36*veins);
-   vec3 lit=mix(vec3(.676,.726,.794),vec3(1.16,.613,.339),gold);
-   float sunShadow=smoothstep(.21,.81,front+rock*.84-.40)*(.04+.96*smoothstep(.37,.78,front));
-   float factor=sunShadow*(.335+front*.323+.144*sunFace)*sunlight*(1.-.59*wetness);
-   vec3 colour=mix(shadowed,lit,strength*factor);
-   colour=mix(colour,bounce,dust*.428);
-   colour=mix(colour,vec3(.928,.566,.491),.54*warmth);
-   colour=mix(colour,vec3(1.,.676,.476),rim*.34);
-   vec3 farLight=mix(vec3(.64,.735,.89),vec3(.971,.704,.636),warmth);
-   colour=mix(colour,farLight,sat(fog*atmosphere));
-   colour=mix(colour,farLight,smoothstep(.89,1.,level)*.73);
-   colour=mix(vec3(.046,.076,.162)+colour*.095,colour,day);
-   vec3 strokes=brush(vec2(P.x-.31*P.z-P.y*.42,P.y*.47+P.z*.068)*.036);
-   colour+=detail*day*(strokes.rgb*.031+strokes.r*.133+strokes.b*.055)*(1.-fog)*.91;
-   vec3 hdr=dye(colour);
-   hdr+=vec3(.814,.217,.022)*gold*exp(-sight*30.)*(.85+.62*level);
-   gl_FragColor=vec4(hdr,1.);
- }
-`
 function ridge(knots:number[][],width:number,rows:number,depth:number,seed:number,level:number){
  const draft=new Draft(),random=rng(seed),white=new T.Color()
  const first=knots[0][0],last=knots.at(-1)![0]
@@ -163,7 +104,7 @@ function spiralRidge(spire:number,a:number,seed:number){
 }
 
 export function alpine(fields:Fields){
- const mat=new T.ShaderMaterial({uniforms:fields,side:T.DoubleSide,vertexShader:slopeVertex,fragmentShader:slopeFragment})
+ const mat=mountains(fields)
  const group=new T.Group()
  group.name='Watershed'
  for(const [knots,width,rows,depth,seed,level] of [

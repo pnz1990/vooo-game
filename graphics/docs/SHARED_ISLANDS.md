@@ -86,6 +86,10 @@ keeps its key at the windows. See the small profiles in `cherry/game/sky.ts` and
 `makeSky(u,{fair:true})`: great cumulus towers with small company, white on top and blue below, and far ones that drown
 in the haze over the water. The choice is made once, when the sky is built, and costs the other islands nothing.
 
+What stands on the horizon comes from `ranges(u,{...})` in `src/world/ranges.ts`, painted with `src/render/mountains.ts`.
+That is the paint of the mountains of level 1: rock with ribs and gullies, snow or green on what is flat, and air that
+thickens with the distance. World map, volcano and factory use it. Do not draw flat silhouettes for a new island.
+
 Pass a LightingProfile as the fourth Stage constructor argument. Call beginFrame(t)
 once before directing the camera. This resets the frame counters and sets all outdoor
 lighting uniforms. After camera placement call lighting.layer(zone, amount) once per
@@ -182,6 +186,26 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 
 Use `npx vitest run checks/environment.spec.ts checks/water.spec.ts` for the
 generator contracts. Verify the full scene with the checkpoint and lab captures.
+
+## What is drawn is solid
+
+Nobody may walk into a wall, a box or a machine. There are three ways to make a thing solid, and one tool that finds
+what was forgotten.
+
+- Berry, Volcano and Cherry collide with their meshes. `solids.add(mesh)` for rock and masonry. `solids.dress(group,
+  /names/, keep?)` for what the lens should look past: stalactites, props, combs. `solids.posts` takes round bodies.
+- An island with a plan (Banana) has authored boxes in `stage/plan.ts` and measured ones in `stage/drawn.ts`.
+  `OUT=<part.json> node tools/solid-bake.mjs banana <x0 x1 n0 n1>` measures the meshes named in `tools/solid-names.mjs`, and
+  `node tools/solid-join.mjs banana <parts...>` writes the file. Bake again after moving furniture.
+  A big closed block is better off as one box in the plan than as a measured shell.
+- The sizes of signs, lanterns and stalls are in `wayside` in `src/gameplay/contact.ts`, the same on every island.
+
+`node tools/solid-audit.mjs <island> [x0 x1 n0 n1]` walks and leaps everywhere one can get to and lists each mesh that
+his chest went through, with places. Env `GRID`, `RADIUS`, `SECONDS` and `SPOTS` keep it short. What is only a few
+centimetres of plaster, a leaf, a chain or a thing that moves may stay on the list.
+
+A new solid thing can also be a new step. Run the gate checks of the island afterwards: columns and braces have
+opened short cuts past gates before. Give those a body for the shoulders only.
 
 ## Gameplay components
 

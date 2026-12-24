@@ -7,7 +7,7 @@ import {ballroom,bellBodies} from './ballroom'
 import {bodies,pick} from './bodies'
 import {cavern,hallBodies} from './cavern'
 import {heartBodies} from './timber'
-import {ribBodies} from './nave'
+import {nave,ribBodies} from './nave'
 import {porch,porchBodies} from './porch'
 import {barrow} from './canopy'
 import {boughBodies} from './knotwork'
@@ -16,7 +16,6 @@ import {halls,windmill} from './crafts'
 import {elder} from './elder'
 import {hollow} from './hollow'
 import {sakuras} from './sakura'
-import {sprouts} from './sprouts'
 import {itself,skins,sturdy} from './stout'
 import {rubble,shrubs} from './turf'
 import {undergrowth} from './undergrowth'
@@ -27,7 +26,7 @@ import {ways} from './ways'
 export interface Built{crags:T.Object3D;halls:T.Object3D;mill:T.Object3D;stones:T.Object3D;gate:T.Object3D
    ways:T.Object3D;hall:T.Object3D;green:T.Object3D;sprouts:T.Object3D;shrubs:T.Object3D;fair:T.Object3D;grove:T.Object3D
    tree:T.Object3D;high:T.Object3D;porches:T.Object3D;terraces:T.Object3D}
-const drawn=(u:Fields):Built=>({crags:crags(u),halls:halls(u),mill:windmill(u),stones:rubble(u),gate:hollow(u),ways:ways(u),hall:cavern(u),green:undergrowth(u),sprouts:sprouts(u),shrubs:shrubs(u),fair:arbour(u),grove:sakuras(u),
+const drawn=(u:Fields):Built=>({crags:crags(u),halls:halls(u),mill:windmill(u),stones:rubble(u),gate:hollow(u),ways:ways(u),hall:cavern(u),green:undergrowth(u),sprouts:nave(u),shrubs:shrubs(u),fair:arbour(u),grove:sakuras(u),
    tree:elder(u),high:aerie(u),porches:porch(u),terraces:ballroom(u)})
 export function firm(u:Fields,built=drawn(u)){
    const solids=new Solids(bodies(built.crags) as T.Group)
@@ -37,6 +36,8 @@ export function firm(u:Fields,built=drawn(u)){
    solids.add(built.gate,m=>['Gate timber','Gate roots','Gate rock','Passage'].includes(m.name))
    solids.add(hallBodies());solids.add(heartBodies());solids.add(ribBodies());solids.add(porchBodies());solids.add(boughBodies());solids.add(bellBodies())
    solids.add(thickets(built))
+   // The combs hang where a head gets to.
+   solids.dress(built.sprouts,/^(Honeycomb|Wax)$/)
    return solids
 }
 // What grows. The lens looks past it, and a dry brush wipes away whatever

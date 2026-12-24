@@ -171,23 +171,26 @@ vec3 clouds(vec3 d,vec3 under){
  float scatter=1.-smoothstep(.018,.57,opt+.125*(m-.5));
  float edgeFacing=sat(.22+2.4*(c.g-texture(columns,q+L*spread*3.5).g));
  float glowEdge=((rim*.45+fillet*.953)*sat(edgeFacing+.13)+tilt*.38+surface*.53)*(.79+.42*m);
- float contrast=sat(scatter*.11+glowEdge*glowEdge*.76+(.5-m)*.089+.56*smoothstep(.37,.56,a)*gold);
+ float contrast=sat(scatter*.11+glowEdge*glowEdge*.76+(.5-m)*.089);
  float nearSun=exp(-length(sv)*2.47);
  // By day the light falls from above: white heads, each one round for itself,
  // over a belly that takes the blue of the air below.
+ // In the evening that holds for those the sun does not shine through: it
+ // reaches their heads from the side, and their bellies go mauve.
  #ifdef FAIR
  float fair=(1.-gold*day)*(1.-wetness);
- if(fair>.001){
+ #else
+ const float fair=0.;
+ #endif
+ float across=max(fair,smoothstep(.34,.95,length(sv*vec2(1.,.6)))*gold*day);
+ if(across>.001){
    vec2 up=vec2(clamp(sv.x*1.4,-.55,.55),1.);
    float over=(255.*texture(columns,q+up*spread*25.).b-64.)*.2+streak.x*13.;
    float crown=1.-smoothstep(-9.,25.,over);
    float swell=sat(.42+(c.r-texture(columns,q+up*spread*9.).r)*8.5),lobe=sat(.5+(c.r-texture(columns,q+up*spread*3.4).r)*15.);
    float form=sat(crown*.60+swell*.34+lobe*.24-.20+(m-.5)*.16+fillet*.10);
-   contrast=mix(contrast,form*form*(3.-2.*form),fair);
+   contrast=mix(contrast,form*form*(3.-2.*form),across);
  }
- #else
- const float fair=0.;
- #endif
  vec3 shade=mix(mix(vec3(.596,.675,.819),vec3(.655,.745,.888),fair),mix(vec3(.51,.524,.683),vec3(1.16,.697,.318),nearSun),gold);
  shade=mix(shade,pow(min(vec3(1.),under),vec3(.454545)),.24);
  vec3 lit=mix(vec3(.993,.994,.97),mix(vec3(1.03,.768,.716),vec3(1.19,.929,.557),nearSun),gold);

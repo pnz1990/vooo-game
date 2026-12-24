@@ -19,6 +19,8 @@ export interface Body{
    when?:string;unless?:string
    // The lens passes through it.
    thin?:boolean
+   // A pebble does as well: it is only there for shoulders.
+   soft?:boolean
    // Edges without the lip that every deck has: n, e, s, w.
    bare?:string
 }
@@ -31,7 +33,7 @@ export interface Way{
    stairs?:boolean;rails?:boolean;thin?:boolean
    when?:string;unless?:string
 }
-export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;when?:string;unless?:string}
+export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;soft?:boolean;when?:string;unless?:string}
 export {at}
 
 export const sea=0,floorY=12,upper=21,feedY=24,landingY=24.5
@@ -187,6 +189,8 @@ deck('steel',22,32,26.2,N,27,.4,{bare:'n'})
 deck('steel',22,pit.x0,-N,-21.2,landingY,.45,{bare:'s'})
 box('steel',33.3,36.7,-25.2,-21.9,landingY,landingY+3.4,{id:'inlet'})
 for(const x of [23,29.5,40.5,45.4])post(x,-21.9,.28,floorY,landingY-.4,{thin:true})
+// The breast of the three furnaces, and the board with the wheels.
+box('none',23.4,42.6,-N,-27.6,floorY,floorY+5.6,{id:'breast'});box('none',35.5,45.4,-N,-29.1,landingY,landingY+3.2,{id:'gears',thin:true})
 // The walk that hangs from the roof, in one wide curve.
 export const hung:V[]=[at(78.4,-13.4,34),at(78.4,-19.4,34),at(76.8,-22.9,34),at(73.2,-24.6,34),at(69.4,-23.4,34),at(66.8,-20,34),at(64.6,-15.4,34),at(61,-12.2,34),at(56.4,-11.4,34),at(50,-11.4,34)]
 for(let i=1;i<hung.length;i++)way('hung'+i,'steel',hung[i-1],hung[i],1.15,{rails:true,thick:.35})
@@ -233,6 +237,22 @@ export const train:Wheel[]=[wheel(44,9.4,22.6,34,.95,1,0xb98a35),wheel(44,1.2,19
 box('stone',42,49.6,-1.6,16.6,floorY,floorY+1,{id:'plinth'})
 for(const w of train.slice(0,2))for(const [k,l] of [[.35,.93],[.72,.68]] as const)box('none',w.x-.55,w.x+.55,w.n-w.r*l,w.n+w.r*l,Math.max(floorY+1,w.y-w.r*k),w.y+w.r*k)
 box('none',46.1,47.1,10,18.8,21.6,29.6)
+// Old black wheels in the well, slower than anything; more by the lift, where
+// the cable goes up; and two on the north wall. A wheel is as solid as it is
+// round, whether it turns or not.
+export const oldWheels:{x:number;n:number;y:number;teeth:number;wide:number;ink:number;spokes:number;rim?:number;size:number;face:'x'|'z';speed:number}[]=[
+   {x:6.2,n:8.9,y:16.7,teeth:30,wide:.9,ink:0x5c5046,spokes:7,rim:.15,size:.88,face:'x',speed:.10},{x:6.4,n:15.9,y:13.3,teeth:22,wide:.9,ink:0x574a40,spokes:6,size:1.05,face:'x',speed:-.155},
+   {x:6.2,n:-10.6,y:16.6,teeth:32,wide:1,ink:0x5c5046,spokes:7,rim:.15,size:.86,face:'x',speed:-.12},{x:8.7,n:-2.6,y:18.7,teeth:16,wide:.4,ink:0x6a5e50,spokes:5,size:.40,face:'x',speed:.3},
+   {x:56.4,n:-26.4,y:26.6,teeth:30,wide:.8,ink:0x5b4a3c,spokes:8,size:.86,face:'x',speed:.2},{x:56.6,n:-18.6,y:16.2,teeth:34,wide:.9,ink:0x6a5a48,spokes:8,size:.9,face:'x',speed:-.16},{x:58.2,n:-16.4,y:15.4,teeth:28,wide:.9,ink:0x7d6233,spokes:7,size:.9,face:'x',speed:.2},
+   {x:96,n:27.6,y:21,teeth:30,wide:.8,ink:0x7d6233,spokes:8,size:.9,face:'z',speed:.16},{x:87.6,n:27.4,y:18.2,teeth:22,wide:.8,ink:0x6a5a48,spokes:6,size:.9,face:'z',speed:-.2182}
+]
+for(const w of oldWheels){
+   const r=(w.teeth/2+.8)*tooth*w.size,t=w.wide/2+.04
+   for(let k=0;k<8;k++){
+      const a=r*(k/4-1),b=a+r/4,l=Math.sqrt(Math.max(0,r*r-Math.min(Math.abs(a),Math.abs(b))**2))-.08
+      box('none',w.x-(w.face==='x'?t:l),w.x+(w.face==='x'?t:l),w.n-(w.face==='x'?l:t),w.n+(w.face==='x'?l:t),w.y+a,w.y+b,{thin:true,soft:true})
+   }
+}
 
 // By the big gate in the east: its feet, and what waits to be sent.
 for(const n of [-.4,9.4])box('none',hall.x1-.85,hall.x1,n-.6,n+.6,floorY,floorY+7,{thin:true})
