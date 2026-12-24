@@ -54,7 +54,7 @@ export function windAim(run:Run):Aim{
    if(t.distance>2.63&&low.distance<2.6&&low.station<13.62)return {at:dell.at(low.station+3.713),hint:'Climb out of the bluebells'}
    if(s<60.044)return course(s+4.48,'Go to the Garden Gate')
    if(s<65.34)return aim('garden','Pass through the two seals')
-   return aim('light6',j.completed>=6?'Explore the Windy Highlands':'Light the garden lantern')
+   return aim('light6',j.completed>=6?'Descend the four terraces':'Light the garden lantern')
 }
 
 export function windSteer(r:Run){
