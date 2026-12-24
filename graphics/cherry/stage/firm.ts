@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type {Fields} from '../../src/render/field'
-import {Solids} from '../../src/world/solids'
+import {Solids} from '../../src/gameplay/solids'
 import {aerie} from './aerie'
 import {arbour} from './arbour'
 import {ballroom,bellBodies} from './ballroom'

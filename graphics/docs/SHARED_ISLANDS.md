@@ -11,8 +11,8 @@ walk or to all cast shadows belongs in one shared file.
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | Woodwork and building finishes | `src/art/joinery.ts`, `src/render/buildings.ts` | Shapes, weathering, custom emissive surfaces |
-| Physics and animation | `berry/game/player.ts`, `berry/actors/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
-| Input consumption, simulation timing, Pip and camera recovery | `shell/motion.ts` | Camera routes and ride policy |
+| Physics and animation | `src/gameplay/player.ts`, `src/motion/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
+| Input consumption, simulation timing, Pip and camera recovery | `shell/controller.ts`, `shell/motion.ts` | Camera routes and ride policy |
 
 ## Wiring a new chapter
 
@@ -151,3 +151,34 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 
 Use `npx vitest run checks/environment.spec.ts checks/water.spec.ts` for the
 generator contracts. Verify the full scene with the checkpoint and lab captures.
+
+## Gameplay components
+
+Import the simulation from `src/gameplay/` and let each chapter supply its own small
+set of rules. These components run in Vitest without a canvas or an island save.
+
+| Component | How to use it | Examples in play |
+| --- | --- | --- |
+| Player, Support | Call set at the spawn. Implement surface with world x,z and an upper height limit, plus move for horizontal displacement. Optional ceiling and resolve handle tunnels and full capsule contact. | All four islands, including the factory's catwalks |
+| Solids, Contact | Add rigid meshes once. Query support, hit, arm and visit on the BVH. Contact.solve resolves the upright capsule. Give instanced plants separate trunk obstructions. | Berry’s high ledges, Cherry's stepped tree |
+| Patrol, meetRoller | Patrol between two points, optionally on a particular shelf. Meet once per tick. A shield needs line of sight. A hit uses the actual wall clearance for the tumble. | Berry's Strawbites and Volcano's runners |
+| Foe, meetFoe | Implement the special reaction, optional lift and peaceful state. Pick a ContactShape for shield arc, stomp height, body contact and defeat counting. | Cherry's fliers and Banana’s guards |
+| Switchboard | trigger opens a gate once when needs are met. toggle reverses a switch. restore marks an existing save as already open. Keep animation start times local. | Docks, shutters, day and night, tolls and gates |
+| Sequence, KeyOrder | play reports ignored, advance, wrong or solved. Sequence can restart or keep the cursor on a miss. KeyOrder reads saved ids so a partly completed route needs only missing keys. | Cherry bells and Volcano brass keys |
+| Lift, carry | Register the deck on the floor with y1 as its surface, and step it before the rider. Stops ascend in metres. Supply next for a junction. Horizontal platforms use carry so walls still block a push. | Banana basket and freight lift, Cherry ships and Volcano slabs |
+| Guardian, finishAt | Subclass for local attacks and opportunities. face opens dialogue, proceed goes through the same path on skip. regain counts a legal stomp, collect handles the pickup after the memory, finishAt closes the chapter. | Jan’s leap, the Triplets’ relay and Pitt’s dance |
+
+Render a Patrol with `Bites` from `src/cast/fruit.ts`. Chests, the shield, sun plate,
+portcullis, web and brazier are in `src/environment/keepsakes.ts`. Attach the shield
+with wearShield from `src/motion/arms.ts`. The old Berry entry points re-export the
+same objects for existing tools. They contain no second implementation.
+
+Controller in `shell/controller.ts` reads keyboard, pointer, touch and gamepad for
+the current camera. It expects a canvas with id game, a joystick with id stick, and
+optional buttons with data-touch actions. Call poll, read, Motion.advance and finish
+in that order. A key edge remains pending if less than a tick elapsed. Pass a perch
+to Echo only for a companion with a fixed starting place.
+
+Run `npx vitest run checks/gameplay.spec.ts` for component contracts. Keep the
+longer route and guardian tests too. They check the order of operations between
+parts, including retries, cutscenes, inventory and the final reward.

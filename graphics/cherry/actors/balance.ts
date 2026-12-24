@@ -1,7 +1,7 @@
 import type {Vooo} from '../../src/cast/vooo'
 import {Quaternion} from 'three'
 import {V,clamp,damp,mix,smooth} from '../../src/math'
-import {reach} from '../../berry/actors/arms'
+import {reach} from '../../src/motion/arms'
 import type {Run} from '../game/run'
 
 // Nobody lies still on the wind. It pushes from everywhere, he tips, swings

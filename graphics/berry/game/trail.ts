@@ -1,3 +1,4 @@
+import {Switchboard} from '../../src/gameplay/switches'
 import {flight} from './flight'
 import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Run} from './run'
@@ -8,7 +9,7 @@ import {asks} from './stall'
 import {Blade} from './blade'
 import {RoseCage} from './roses'
 
-export class Trail {
+export class Trail extends Switchboard<Run>{
   readonly peas:Pea[]=[]
   prize?:Place
   revealAge=0
@@ -17,19 +18,18 @@ export class Trail {
   guide?:V
   hot=-8
   gateTime=Infinity
-  opened=new Map<string,number>()
-  private seen=new Set<string>()
   // The thorn from the Banana Factory, for whoever has been there already,
   // and what only it can cut on this island.
   readonly blade:Blade
   readonly rose:RoseCage
-  constructor(readonly r:Run){
+  constructor(r:Run){
+    super(r,4.11)
     this.rose=new RoseCage(r,r.book.get('roseGarden'))
     this.blade=new Blade(r,{armed:()=>r.journal.carries('sword'),busy:()=>!!(this.ride||this.prize||r.jan?.story),marks:()=>r.sling.foes(),cuts:()=>this.rose.cuts(),slash:(m,at)=>r.sling.fell(m,at)})
     if(r.journal.completed>=6)this.gateTime=-8
     for(const e of r.enemies)if(e.def.kind==='pod')this.peas.push(new Pea(e))
     for(const o of r.book.places){
-       if(this.unlocked(o))this.opened.set(o.id,-8)
+       this.restore(o)
        const {x,y,z}=o.at
        if(o.kind==='chest'||o.kind==='brazier'){
           r.floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
@@ -43,12 +43,7 @@ export class Trail {
     }
   }
   gold(o:Place){return o.id==='treasury'?20:o.id==='bounty'?15:0}
-  unlocked(o:Place){return this.r.journal.flags.has(o.id==='vault'?'cloud':o.id)}
-  unlock(o:Place){
-     const r=this.r
-     this.opened.set(o.id,r.t)
-     r.journal.flags.add(o.id);r.dirty=true
-  }
+  override unlocked(o:{id:string}){return this.r.journal.flags.has(o.id==='vault'?'cloud':o.id)}
   reset(){
      this.ride=undefined
      this.prize=undefined
@@ -56,11 +51,6 @@ export class Trail {
      this.ember=0
      this.blade.reset()
      for(const p of this.peas){p.alive=false;p.wind=0;p.time=.691}
-  }
-  once(key:string,message:string,time=4.11){
-     if(this.seen.has(key))return
-     this.seen.add(key)
-     this.r.speak(message,time,key)
   }
   pass(o:Place,dist:number,dy:number){
     const r=this.r,h=r.hero
@@ -92,7 +82,7 @@ export class Trail {
         if(o.id==='sun'||o.id==='moon'){
            if(!r.journal.flags.has('wind4'))return
            this.unlock(o)
-           const both=r.journal.flags.has(o.id==='moon'?'sun':'moon')
+           const both=this.remaining(['sun','moon'])===0
            r.cue('bellRing',o.at,undefined,both?2:o.id==='sun'?0:1)
            if(both){
               const gate=r.book.get('garden')

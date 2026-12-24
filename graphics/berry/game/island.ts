@@ -1,3 +1,4 @@
+import {home,pipPerch} from '../../src/world/layout'
 import {Motion} from '../../shell/motion'
 import { hourAt } from './day'
 import { Horizon } from '../../src/render/horizon'
@@ -39,7 +40,7 @@ export class Island {
     this.garden=new Garden(g,run)
     this.discovery=new Discovery(g,run,{roseGarden:{node:rose(g.u,0),wide:.09,level:.76}})
     this.gait=new Gait(g.room.hero,run)
-    this.pip=new Echo(g.room.spirit)
+    this.pip=new Echo(g.room.spirit,{home,pipPerch})
     this.lens=new Chase(g.camera,run)
     g.open('lake')
     g.useIslandLook()

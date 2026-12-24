@@ -277,13 +277,9 @@ export class Court{
          if(!this.has('memory')){if(h.grounded&&on)king.talk('after');return}
          if(!this.has('container')){
             king.age+=dt
-            if(Math.abs(h.p.y-king.gift.y)>1||flat(h.p,king.gift)>1.25)return
+            if(!king.collect())return
             const j=r.journal
-            j.flags.add('container');j.hearts=j.maxHearts
-            king.picked=r.t
-            r.cue('heartContainer',h.p)
             r.speak(j.maxHearts+' hearts! And now he wants to dance. Ten blossoms, ten notes. Follow the light!',5)
-            r.dirty=true
             king.phase='dance';this.phi=this.goal=entry+Math.PI;this.bars=0
             r.trail.guide=ring[0].at
             return

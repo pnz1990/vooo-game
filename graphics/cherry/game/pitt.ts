@@ -1,3 +1,4 @@
+import {Guardian} from '../../src/gameplay/guardian'
 import {V,TAU,clamp,damp,mix,smooth,wrap} from '../../src/math'
 import {about,ball,entry,seat} from '../stage/court'
 import {threshold} from '../stage/terraces'
@@ -28,7 +29,7 @@ export interface Bomblet{state:'none'|'fly'|'lie'|'back'|'burst';p:V;from:V;to:V
 // A heart that comes down on a parasol of its own, for whoever needs one.
 export interface Drop{alive:boolean;p:V;age:number}
 
-export class Pitt{
+export class Pitt extends Guardian<Run,Phase>{
    readonly heads:[Cherry,Cherry]
    readonly bombs:Bomblet[]=[0,1,2].map(()=>({state:'none',p:new V(),from:new V(),to:new V(),age:0}))
    readonly drop:Drop={alive:false,p:new V(),age:0}
@@ -38,13 +39,9 @@ export class Pitt{
    readonly crown={p:new V(),from:new V(),to:new V(),on:true,age:9,span:1,spin:0}
    readonly p=centre.clone()
    yaw=0
-   phase:Phase='alone'
    figure:Figure='bow'
    next?:{figure:Figure;turn?:Turn}
    turn?:Turn
-   age=0
-   span=1
-   hp=phrases
    // Bars since the music began, and where the band is.
    beat=0
    private place=0
@@ -55,23 +52,21 @@ export class Pitt{
    private way=1
    readonly quake=centre.clone()
    private readonly lead=new V()
-   impact=-9;wave=-9;phraseAt=-9;bloom=-9;picked=-9;boing=-9;tinked=-9
+   impact=-9;wave=-9;boing=-9;tinked=-9
    // After the crown: what he does, for how long, and how often the wind
    // still means to play with him.
    chase:'gasp'|'run'|'bend'|'crown'='gasp'
    private whisks=0
-   lines=0;saying=0;sentence=0
-   story?:'before'|'after'
    private out=new V()
    private spot=new V()
-   constructor(readonly r:Run){
+   constructor(r:Run){
+      super(r,'alone',{id:'king',phrases,reward:'A Heart Container! It was under the crown the whole time.'})
+
       const one=():Cherry=>({p:centre.clone(),from:new V(),to:new V(),yaw:0,lift:0,squash:0,stride:0})
       this.heads=[one(),one()]
       this.reset()
    }
    private has(id:string){return this.r.journal.flags.has(id)}
-   get song(){return this.has('songGate')}
-   get awake(){return this.has('king')}
    get met(){return this.has('metPitt')}
    get inTune(){
       const {journal,hero:{p}}=this.r
@@ -79,7 +74,7 @@ export class Pitt{
    }
    get inside(){return !['alone','friend','dance'].includes(this.phase)}
    get battling(){return (this.phase==='fight'||this.phase==='loose'||this.phase==='recall')&&!this.awake}
-   get f(){return this.phase==='fight'?this.beat-this.step_:clamp(this.age/this.span)}
+   override get f(){return this.phase==='fight'?this.beat-this.step_:clamp(this.age/this.span)}
    get bar(){return barOf(this.hp||1)}
    get fury(){return phrases-this.hp}
    // A pebble finds the crown when he stands still. Later he holds on to it,
@@ -109,10 +104,9 @@ export class Pitt{
       return out.set(centre.x+x*2.5+z*s,ball.y,centre.z+z*2.5-x*s)
    }
    reset(){
-      this.story=undefined
-      this.hp=this.awake?0:phrases
+      this.resetMemory()
       this.age=0;this.span=1;this.beat=this.place=this.held=this.step_=0;this.heard=undefined;this.free=true;this.way=1
-      this.impact=this.wave=this.phraseAt=this.bloom=this.picked=this.boing=this.tinked=-9
+      this.impact=this.wave=this.boing=this.tinked=-9
       this.phase=this.awake?'friend':'alone';this.figure='bow';this.next=this.turn=undefined
       this.bombs.forEach(b=>{b.state='none'});this.drop.alive=false
       this.crown.on=!this.awake;this.crown.age=9;this.crown.p.copy(seat)
@@ -125,7 +119,6 @@ export class Pitt{
       this.p.addVectors(a.p,b.p).multiplyScalar(.5).setY(ball.y)
       if(this.crown.on)this.crown.p.copy(b.p).setY(b.p.y+b.lift+crownTop-.4*b.squash)
    }
-   change(phase:Phase,seconds=1){this.phase=phase;this.age=0;this.span=seconds}
    // Somewhere on the floor, and not up against the pole.
    private bound(p:V,far:number,pole=1.35){
       let x=p.x-centre.x,z=p.z-centre.z,d=Math.hypot(x,z)
@@ -136,29 +129,9 @@ export class Pitt{
    }
    // -------------------------------------------------------------- the talk
    talk(key:'before'|'after'){
-      const {r}=this,h=r.hero
-      this.change(key)
-      this.lines=this.saying=this.sentence=0
-      this.story=key
-      this.yaw=toward(h.p,this.p)
+      this.yaw=toward(this.r.hero.p,this.p)
+      this.face(key,this.yaw)
       this.settle(1,true)
-      r.chapter=r.sayFor=0
-      h.pace=h.spin=h.stride=0;h.guard=false
-      h.yaw=this.yaw+Math.PI
-      h.v.setScalar(0);h.push.setScalar(0)
-      r.trail.guide=this.p
-   }
-   // Also used by Skip. A skipped line is never a skipped encounter.
-   proceed(){
-      const {r}=this
-      this.story=undefined
-      if(this.phase==='before')this.begin()
-      else if(this.phase==='after'){
-         r.journal.flags.add('memory');r.dirty=true
-         this.change('friend')
-         r.speak('A Heart Container! It was under the crown the whole time.',4)
-         r.trail.guide=this.gift
-      }
    }
    begin(){
       const {r}=this
@@ -417,10 +390,7 @@ export class Pitt{
    }
    private remember(c:Cherry){
       const {r}=this,h=r.hero
-      this.hp--
-      this.phraseAt=r.t
-      r.cue('bossHit',c.p,undefined,phrases-1-this.hp)
-      h.leap('stomp',9.16);h.immune=1.25
+      if(!this.regain(c.p))return
       // Thrown towards the middle, and never against the pole.
       const out=this.out.subVectors(centre,this.p).setY(0),d=out.length()
       if(d<2.6)out.subVectors(h.p,centre).setY(0)
@@ -437,10 +407,7 @@ export class Pitt{
             this.bound(this.drop.p.copy(h.p).lerp(centre,.6),5,2.4).y=ball.y+8.4
          }
       }else{
-         r.journal.flags.add('king');r.dirty=true
-         this.bloom=r.t
          this.change('settle',3)
-         r.cue('bossDefeat',this.p)
          r.speak('Listen! They are both humming it. The whole tune!',3)
          // One last time the wind takes the crown, and puts it where it belongs.
          this.crown.to.copy(seat);this.crown.span=2.2

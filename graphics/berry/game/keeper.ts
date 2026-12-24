@@ -1,3 +1,4 @@
+import {Guardian,finishAt} from '../../src/gameplay/guardian'
 import {V,clamp,smooth,wrap} from '../../src/math'
 import {janRing as ring,palaceDistance,avenue,court} from '../stage/royal'
 import type {Run,Aim} from './run'
@@ -13,54 +14,34 @@ export const leafHeight=1.014
 // Jan is the Keeper of this song. A jump is announced by a fixed ring at
 // the point he saw the player. Once he commits, the landing never tracks.
 // Each successful bounce gives back another phrase of the island melody.
-export class Keeper{
+export class Keeper extends Guardian<Run,Phase>{
    readonly p=centre.clone()
    readonly target=centre.clone()
    readonly from=centre.clone()
    readonly gift=centre.clone().add(new V(1.396,0,1.638))
    private out=new V()
-   phase:Phase='watch'
-   age=0
-   span=1
-   hp=3
    yaw=Math.PI
    stride=0
    impact=-9
-   bloom=-9
-   phraseAt=-9
-   picked=-9
-   // Dialogue has its own clock so the arena can breathe without
-   // moving a danger ring or spending a second of a player's immunity.
-   lines=0
-   saying=0
-   sentence=0
    private ringed=false
-   story?:'before'|'after'
-   constructor(readonly r:Run){}
-   get song(){return this.r.journal.flags.has('songGate')}
-   get awake(){return this.r.journal.flags.has('jan')}
+   constructor(r:Run){
+      super(r,'watch',{id:'jan',phrases:3,reward:'A Heart Container! Jan saved it for you.',duration:3.97,immune:1.243})
+   }
    get inside(){return this.phase!=='watch'&&this.phase!=='friend'}
    get battling(){return this.inside&&this.phase!=='before'&&this.phase!=='after'&&!this.awake}
-   get f(){return clamp(this.age/this.span)}
    get inTune(){
       const {journal,hero,book}=this.r
       const gate=book.get('songGate').at
       return journal.completed===7&&Math.abs(hero.p.y-gate.y)<1.979&&separation(hero.p,gate)<4.363
    }
    reset(){
-      this.story=undefined
-      this.hp=this.awake?0:3
+      this.resetMemory()
       this.stride=this.age=0
-      this.impact=this.bloom=this.picked=this.phraseAt=-9
+      this.impact=-9
       this.p.copy(this.awake?shelter:centre)
       this.yaw=this.awake?2.017:Math.PI
       this.phase=this.awake?'friend':'watch'
       this.ringed=false
-   }
-   private change(phase:Phase,seconds=1){
-      this.age=0
-      this.span=seconds
-      this.phase=phase
    }
    private bound(point:V){
       const dx=point.x-ring.x,dz=point.z+ring.n
@@ -75,32 +56,13 @@ export class Keeper{
       point.y=ring.y
    }
    private talk(key:'before'|'after'){
-      this.change(key)
-      this.saying=this.lines=this.sentence=0
-      this.story=key
       this.yaw=tau(this.r.hero.p,this.p)
-      this.r.chapter=this.r.sayFor=0
-      this.r.hero.pace=this.r.hero.spin=this.r.hero.stride=0
-      this.r.hero.guard=false
-      this.r.hero.yaw=this.yaw+Math.PI
-      this.r.hero.v.setScalar(0)
-      this.r.hero.push.setScalar(0)
-      this.r.trail.guide=this.p
+      this.face(key,this.yaw)
    }
-   // Also used by Skip. A skipped line is never a skipped encounter.
-   proceed(){
-      this.story=undefined
-      if(this.phase==='before'){
-         this.change('pace',2.18)
-         this.r.cue('bossWake',this.p)
-         this.r.speak('Step out of the gold circle, then jump on Jan’s leaves!',3.29)
-      }else if(this.phase==='after'){
-         this.r.journal.flags.add('memory')
-         this.r.dirty=true
-         this.change('friend')
-         this.r.speak('A Heart Container! Jan saved it for you.',3.97)
-         this.r.trail.guide=this.gift
-      }
+   protected begin(){
+      this.change('pace',2.18)
+      this.r.cue('bossWake',this.p)
+      this.r.speak('Step out of the gold circle, then jump on Jan’s leaves!',3.29)
    }
    private land(){
       const {r}=this,h=r.hero
@@ -119,11 +81,7 @@ export class Keeper{
    }
    private remember(){
       const {r}=this,h=r.hero
-      this.hp--
-      this.phraseAt=r.t
-      r.cue('bossHit',this.p,undefined,2-this.hp)
-      h.leap('stomp',9.16)
-      h.immune=1.243
+      if(!this.regain(this.p))return
       const out=this.out.subVectors(h.p,this.p).setY(0)
       if(out.lengthSq()<.001)out.set(Math.sin(this.yaw),0,Math.cos(this.yaw))
       out.normalize()
@@ -136,12 +94,8 @@ export class Keeper{
          this.change('recall',1.14)
          r.speak(this.hp===2?'He heard us! Two phrases to go.':'Just the last three notes!',1.976)
       }else{
-         r.journal.flags.add('jan')
-         r.dirty=true
-         this.bloom=r.t
          this.change('settle',2.419)
          this.target.copy(shelter)
-         r.cue('bossDefeat',this.p)
          r.speak('Jan can hear the song again!',2.341)
       }
    }
@@ -165,24 +119,11 @@ export class Keeper{
          this.separate(1.386)
       }
       if(!j.flags.has('container')){
-         if(Math.abs(h.p.y-this.gift.y)>.926||separation(h.p,this.gift)>1.279)return
-         j.flags.add('container')
-         j.hearts=j.maxHearts
-         this.picked=r.t
-         r.cue('heartContainer',h.p)
+         if(!this.collect(1.279,.926))return
          r.speak(j.maxHearts+' hearts! Let’s carry the song to the little sprouts.',4.13)
-         r.dirty=true
          this.r.trail.guide=r.book.get('keeper').at
       }else if(!j.flags.has('home')&&h.grounded&&r.book.get('keeper').at.distanceTo(h.p)<1.823){
-         j.flags.add('home')
-         j.checkpoint='keeper'
-         j.hearts=j.maxHearts
-         r.cue('checkpoint',r.book.get('keeper').at)
-         r.cue('levelComplete',h.p)
-         h.set(h.p,h.yaw)
-         r.chapter=r.sayFor=0
-         r.checkpointTime=r.t
-         r.dirty=r.showEnd=true
+         finishAt(r,'keeper',r.book.get('keeper').at)
       }
    }
    step(dt:number){

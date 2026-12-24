@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {V,clamp} from '../../src/math'
-import {Solids} from '../../src/world/solids'
+import {Solids} from '../../src/gameplay/solids'
 import type {Cover} from '../../src/render/horizon'
 import {STILL} from '../../src/render/shadow'
 import {carpetHalf,offCarpet,onBall,throne} from '../stage/court'

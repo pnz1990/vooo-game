@@ -1,5 +1,7 @@
+import {carry} from '../../src/gameplay/platforms'
+import {Switchboard} from '../../src/gameplay/switches'
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
 import {asks} from '../../berry/game/stall'
 import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
@@ -22,7 +24,7 @@ export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number
 export {range,nock,rate} from '../../berry/game/sling'
 const f0=frame(),spot=new V(),line=new V()
 
-export class Trail{
+export class Trail extends Switchboard<Run>{
    prize?:Place
    revealAge=0
    readonly ember=0
@@ -39,7 +41,6 @@ export class Trail{
    guide?:V
    // How far beside it the lens should turn, where something is in the way.
    aside=0
-   readonly opened=new Map<string,number>()
    readonly sling:Sling<Mark>
    // The thorn from the Banana Factory, for whoever has been there already,
    // and what only it can cut up here.
@@ -55,13 +56,13 @@ export class Trail{
    private berthed=false
    private hot=-8
    private left=true
-   readonly seen=new Set<string>()
    readonly depths:Depths
    readonly climb:Climb
    readonly canopy:Canopy
    readonly terraces:Terraces
    readonly court:Court
-   constructor(readonly r:Run){
+   constructor(r:Run){
+      super(r)
       const {book,floor,journal}=r
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.flags.has('sling'),busy:()=>this.busy,marks:()=>this.marks(),
          strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
@@ -73,7 +74,7 @@ export class Trail{
       for(const o of book.places){
          // Whoever has lit the lantern beyond a gate must be able to go back.
          if(o.kind==='gate'&&o.needs&&journal.completed>o.area)journal.flags.add(o.id)
-         if(this.unlocked(o))this.opened.set(o.id,-8)
+         this.restore(o)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
             // Three posts in a row make a box that is longer than wide.
@@ -101,11 +102,8 @@ export class Trail{
    get scene(){return this.depths.scene??this.climb?.scene??this.canopy?.scene??this.terraces?.scene??this.court?.scene}
    // No chest up here holds nothing but gems. See `gifts`.
    gold(_o:{id:string}){return 0}
-   unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
-   ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
-   unlock(o:{id:string}){
-      this.opened.set(o.id,this.r.t)
-      this.r.journal.flags.add(o.id);this.r.dirty=true
+   override unlock(o:{id:string}){
+      super.unlock(o)
       this.gather()
    }
    // Clouds that have not been called hold nobody.
@@ -115,11 +113,6 @@ export class Trail{
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true;this.sling.reset();this.blade.reset();this.aboard=0;this.berthed=false
       this.r.gifts.reset();this.depths.reset();this.climb.reset();this.canopy.reset();this.terraces.reset();if(!fallen)this.court.reset()
-   }
-   once(key:string,message:string,time=4.1){
-      if(this.seen.has(key))return
-      this.seen.add(key)
-      this.r.speak(message,time,key)
    }
 
    // Afloat on the leaf, and on the way.
@@ -159,8 +152,7 @@ export class Trail{
       s.dx=s.x-x;s.dn=s.n-n;s.dy=s.y-y
       if(this.leafAt!==was)this.steerLeaf()
       if(!on)return
-      r.floor.move(h.p,s.dx,-s.dn)
-      h.p.y=Math.max(s.y,h.p.y+s.dy)
+      carry(r.floor,h.p,s)
       if(this.leafAt>spray.from&&was<=spray.from||this.leafAt<spray.to&&was>=spray.to)r.cue('splash',h.p)
    }
 

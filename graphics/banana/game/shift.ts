@@ -44,13 +44,13 @@ export class Shift{
       this.r.journal.flags.add('pendulum');this.r.journal.flags.delete('nightShift');this.run()
    }
    punch(o:Place){
-      const {r}=this,{flags}=r.journal
+      const {r}=this
       this.struck.set(o.id,r.t)
       r.cue('bellRing',o.at)
       if(!this.on||this.since<race+.25)return false
       this.from=this.hour(r.journal.clock)
-      if(this.night)flags.delete('nightShift');else flags.add('nightShift')
-      r.dirty=true;this.run();r.cue('zoomRev',o.at)
+      r.trail.toggle({id:'nightShift'})
+      this.run();r.cue('zoomRev',o.at)
       return true
    }
    reset(){this.since=99}

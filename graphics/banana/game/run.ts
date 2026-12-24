@@ -1,9 +1,10 @@
+import {meetFoe,tin} from '../../src/gameplay/enemies'
 import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
 import type {Cue} from '../../berry/game/run'
 import type {Fall} from '../../berry/game/company'
-import {Player,type Orders as Base} from '../../berry/game/player'
+import {Player,type Orders as Base} from '../../src/gameplay/player'
 import {Stall} from '../../berry/game/stall'
 import {Tips} from '../../berry/game/nudge'
 import type {Sfx} from '../../../src/audio/audio'
@@ -196,28 +197,7 @@ export class Run{
       for(const e of this.enemies){
          if(range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
          e.step(this,dt)
-         if(e.hit>=0||e.away||e.peace)continue
-         const y=e.p.y+e.lift,dist=range(h.p,e.p),rise=h.p.y-y
-         const front=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
-         if(dist<1.36&&h.striking&&Math.abs(rise)<.9&&front>=.22*dist){
-            e.toss(h.p)
-            this.cue('block',e.p)
-            continue
-         }
-         if(dist>.86||rise>1.7||rise< -1.2)continue
-         if(h.v.y<=0&&!h.grounded&&h.last.y>y+.9&&rise<=1.45){
-            e.bop(this)
-            if(e.hit>=0){this.kills++;this.combo++}
-            h.leap('stomp',input.hold?9.31:7.68)
-            h.immune=Math.max(h.immune,.26)
-            this.cue('stomp',e.p)
-            if(this.combo>1)this.cue('combo',h.p)
-         }else if(dist<.6&&rise<1.1&&rise>-1.3){
-            if(h.guard&&front>=.1*dist){
-               e.toss(h.p);this.cue('block',h.p)
-               h.push.copy(h.p).sub(e.p).setY(0).normalize().multiplyScalar(3.2)
-            }else if(!h.immune&&!this.trail.busy)e.touch(this)
-         }
+         meetFoe(this,e,input.hold,tin)
       }
       this.peels.step(dt)
    }

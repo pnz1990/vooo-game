@@ -1,3 +1,4 @@
+import {bat} from '../../src/gameplay/enemies'
 import {V,clamp,wrap} from '../../src/math'
 import type {Floor} from './floor'
 import type {Runner} from './places'
@@ -31,15 +32,8 @@ export class Blaze{
    get batted(){return this.knock.lengthSq()>0&&this.hit>=0}
    get open(){return this.mode==='pant'}
    get mode(){return this.mood}
-   bonk(from:V,floor:Floor){
-      this.hit=0
-      this.knock.subVectors(this.p,from).setY(0)
-      if(this.knock.lengthSq()<.001)this.knock.set(1,0,0)
-      this.knock.normalize()
-      const origin=this.p.clone();origin.y+=.61
-      const edge=floor.rock?.hit(origin,this.knock,2.35)
-      this.knock.multiplyScalar(edge?clamp(edge.distance-.328,.03,2.06):2.06)
-   }
+   get recoil(){return this.mode==='go'?5.2:3.9}
+   bonk(from:V,floor:Floor){bat(this,from,floor)}
    calm(){this.mood='trot';this.clock=0;this.rest=1.6}
    stagger(){this.mood='pant';this.clock=1.35}
    private free(floor:Floor,dx:number,dz:number){

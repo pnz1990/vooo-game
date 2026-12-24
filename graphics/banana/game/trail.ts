@@ -1,5 +1,6 @@
+import {Switchboard} from '../../src/gameplay/switches'
 import type {V} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {asks} from '../../berry/game/stall'
 import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
 import {Glide} from '../../berry/game/glide'
@@ -31,7 +32,7 @@ export function home(p:V){
    }
    return {x,z,far}
 }
-export class Trail{
+export class Trail extends Switchboard<Run>{
    prize?:Place
    revealAge=0
    readonly ember=0
@@ -39,10 +40,8 @@ export class Trail{
    aside=0
    scene?:Scene
    private after?:()=>void
-   readonly opened=new Map<string,number>()
    readonly sling:Sling<Mark>
    readonly glide:Glide
-   readonly seen=new Set<string>()
    readonly docks:Docks
    readonly mill:Mill
    readonly deep:Deep
@@ -51,7 +50,8 @@ export class Trail{
    readonly blade:Blade<Mark>
    // How long ago something came down on him.
    flat=9
-   constructor(readonly r:Run){
+   constructor(r:Run){
+      super(r)
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.carries('sling'),busy:()=>this.busy,marks:()=>this.marks(),
          strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>true,busy:()=>this.busy,home,says:(id,text)=>this.once(id,text)})
@@ -65,20 +65,9 @@ export class Trail{
    // At a console: what he does with his hands happens somewhere else.
    get manned(){return this.docks.crane.manned||this.mill?.board.manned}
    gold(o:{id:string}){return o.id==='tideChest'?20:0}
-   unlocked(o:{id:string}){return this.r.journal.flags.has(o.id)}
-   ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
-   unlock(o:{id:string}){
-      this.opened.set(o.id,this.r.t)
-      this.r.journal.flags.add(o.id);this.r.dirty=true
-   }
    reset(){
       this.prize=undefined;this.revealAge=0
       this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.deep.reset();this.tower.reset();this.roofs.reset();this.blade.reset();this.flat=9
-   }
-   once(key:string,message:string,time=4.1){
-      if(this.seen.has(key))return
-      this.seen.add(key)
-      this.r.speak(message,time,key)
    }
    // Something is shown. What it leads to happens in any case.
    show(scene:Omit<Scene,'age'>,then?:()=>void){this.end();this.scene={...scene,age:0};this.after=then;this.glide.reset()}
