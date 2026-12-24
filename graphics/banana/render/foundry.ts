@@ -40,7 +40,7 @@ export class Foundry extends Stage{
    readonly lit=colourTarget(1,1)
    readonly focus=new V()
    readonly visibility=new Visibility(new T.Group(),new T.Group())
-   readonly sky=makeSky(this.u)
+   readonly sky=makeSky(this.u,{fair:true})
    private resolve:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
    // What is only seen from inside, and what is only seen from outside.
    // Nobody sees both, except through a door.

@@ -6,7 +6,7 @@ import {globals,texture,type Fields} from './field'
 // A distant cloud deck is stored in cylindrical coordinates. Every point holds
 // the near and far intersections with billows as well as local optical thickness.
 // This avoids baking in either the viewing direction or the colour of the light.
-function cloudBank(){
+function cloudBank(fair:boolean){
  const width=4096,height=512,unit=1260,span=TAU*unit
  const f=width/span
  const rand=rng(10488)
@@ -47,10 +47,38 @@ function cloudBank(){
  cast(445,89,101,25,14);cast(627,72,73,18,36);cast(256,97,90,59,2,3)
  cast(25,116,154,57,0,3)
  for(let i=0;i<106;i++)cast(rand(25,826),rand(116,241),rand(6,79),rand(.82,6),rand(8,47),1)
- for(let i=0;i<79;i++){
+ // Round the rest of the sky.
+ if(!fair)for(let i=0;i<79;i++){
     const x=rand(734,span-794)
     const h=rand(96,598)
     billow(x,h,rand(-21,19),rand(35,138),rand(17,82),rand(30,90),2)
+ }
+ // Or fair weather clouds over the open sea. Heads crowd towards the
+ // middle, and all of them rest on the same calm base. The low ones are far
+ // away and small, so that the sky has a floor one can see run out to sea.
+ function heap(x:number,base:number,w:number,h:number,depth:number){
+    billow(x,base+h*.17,depth,w,h*.21,h*.5,1)
+    const n=3+Math.round(w/19)
+    for(let i=0;i<n;i++){
+       const f=clamp((i+.5+rand(-.38,.38))/n*2-1,-1,1),top=h*(1-.76*Math.pow(Math.abs(f+.16),1.5))*rand(.62,1.04),r=Math.max(6,Math.min(top*.55,w*.42))
+       billow(x+f*w*.8,base+top-r,depth+rand(-9,17),r*rand(1.02,1.32),r,r*1.05,r>17?2:1)
+       if(top>r*2.1)billow(x+f*w*.72+rand(-6,6),base+top*.36,depth+rand(-3,12),r*1.24,top*.33,r,1)
+    }
+ }
+ if(fair){
+    // A few great towers, each with its company of small ones to one side, and
+    // clear blue in between.
+    for(let i=0;i<9;i++){
+       const x=790+(span-1640)*(i+.5+rand(-.24,.24))/9,base=rand(168,262),w=rand(118,206),side=i%2?1:-1
+       heap(x,base,w,w*rand(.62,.96),rand(-12,16))
+       heap(x+side*w*rand(.86,1.12),base+rand(-9,7),w*rand(.42,.6),w*rand(.2,.36),rand(-26,-8))
+       for(let k=0;k<3;k++)heap(x+side*w*rand(1.3,2.5),base+rand(-46,96),rand(20,48),rand(12,27),rand(-14,12))
+    }
+    for(let i=0;i<13;i++)heap(734+(span-1528)*((i*.6180339887+.21)%1),rand(140,172),rand(30,84),rand(12,28),rand(-12,12))
+    for(let i=0;i<8;i++){
+       const x=760+(span-1580)*((i*.6180339887+.4)%1),y=rand(400,560),w=rand(70,150)
+       heap(x,y,w,w*rand(.3,.5),rand(-12,12));if(i%2)heap(x+w*1.5,y+rand(-30,40),w*.4,w*.2,0)
+    }
  }
  const data=new Uint8Array(width*height*4)
  for(let i=0;i<front.length;i++){
@@ -145,7 +173,22 @@ vec3 clouds(vec3 d,vec3 under){
  float glowEdge=((rim*.45+fillet*.953)*sat(edgeFacing+.13)+tilt*.38+surface*.53)*(.79+.42*m);
  float contrast=sat(scatter*.11+glowEdge*glowEdge*.76+(.5-m)*.089+.56*smoothstep(.37,.56,a)*gold);
  float nearSun=exp(-length(sv)*2.47);
- vec3 shade=mix(vec3(.596,.675,.819),mix(vec3(.51,.524,.683),vec3(1.16,.697,.318),nearSun),gold);
+ // By day the light falls from above: white heads, each one round for itself,
+ // over a belly that takes the blue of the air below.
+ #ifdef FAIR
+ float fair=(1.-gold*day)*(1.-wetness);
+ if(fair>.001){
+   vec2 up=vec2(clamp(sv.x*1.4,-.55,.55),1.);
+   float over=(255.*texture(columns,q+up*spread*25.).b-64.)*.2+streak.x*13.;
+   float crown=1.-smoothstep(-9.,25.,over);
+   float swell=sat(.42+(c.r-texture(columns,q+up*spread*9.).r)*8.5),lobe=sat(.5+(c.r-texture(columns,q+up*spread*3.4).r)*15.);
+   float form=sat(crown*.60+swell*.34+lobe*.24-.20+(m-.5)*.16+fillet*.10);
+   contrast=mix(contrast,form*form*(3.-2.*form),fair);
+ }
+ #else
+ const float fair=0.;
+ #endif
+ vec3 shade=mix(mix(vec3(.596,.675,.819),vec3(.655,.745,.888),fair),mix(vec3(.51,.524,.683),vec3(1.16,.697,.318),nearSun),gold);
  shade=mix(shade,pow(min(vec3(1.),under),vec3(.454545)),.24);
  vec3 lit=mix(vec3(.993,.994,.97),mix(vec3(1.03,.768,.716),vec3(1.19,.929,.557),nearSun),gold);
  #ifdef ASH
@@ -155,9 +198,20 @@ vec3 clouds(vec3 d,vec3 under){
  vec3 col=mix(dye(shade),dye(lit),contrast)*(1.+detail*.206*palette.r);
  col+=mix(vec3(1.),vec3(1.,.602,.245),gold)*max(0.,glowEdge-.83)*(.168+.59*nearSun)*sunlight;
  col+=vec3(.266,.033,.002)*nearSun*gold*scatter;
+ #ifdef FAIR
+ // By night the moon does it, more softly.
+ col=mix(mix(vec3(.026,.036,.112),vec3(.118,.142,.292),contrast)*(1.+detail*.16*palette.r),col,day);
+ #else
  col=mix(vec3(.034,.043,.128)*(1.37-contrast),col,day);
+ #endif
  col=mix(col,vec3(.23,.272,.339),wetness*.72);
- return mix(under,col,alpha*min(cloud,1.)*smoothstep(-.06,.043,h)*(1.-smoothstep(.54,.69,h)));
+  // Over the open sea the far ones drown in the haze instead of being cut off.
+ #ifdef FAIR
+ float low=smoothstep(-.004,.105,h);
+ #else
+ float low=smoothstep(-.06,.043,h);
+ #endif
+ return mix(under,col,alpha*min(cloud,1.)*low*(1.-smoothstep(.54,.69,h)));
 }
 void main(){
  vec3 d=normalize(skyDir);
@@ -168,9 +222,11 @@ void main(){
 }
 `
 
-export function makeSky(u:Fields){
+// With `fair` the sky is one of high white clouds over the sea, lit from above.
+// Without it, it is the evening that was composed for the valley.
+export function makeSky(u:Fields,{fair=false}={}){
  const geo=new T.SphereGeometry(1260,32,20,0,PI*2)
- const mat=new T.ShaderMaterial({uniforms:{...u,columns:{value:cloudBank()}},
+ const mat=new T.ShaderMaterial({uniforms:{...u,columns:{value:cloudBank(fair)}},defines:fair?{FAIR:1}:{},
   vertexShader:`
    varying vec3 skyDir;
    void main(){

@@ -82,6 +82,10 @@ Use the coastal rim light by default. The tree canopy uses a side light and the 
 keeps its key at the windows. See the small profiles in `cherry/game/sky.ts` and
 `banana/game/sky.ts`.
 
+`makeSky(u)` is the evening that was composed for the valley of level 1. An island with a wide view over the sea takes
+`makeSky(u,{fair:true})`: great cumulus towers with small company, white on top and blue below, and far ones that drown
+in the haze over the water. The choice is made once, when the sky is built, and costs the other islands nothing.
+
 Pass a LightingProfile as the fourth Stage constructor argument. Call beginFrame(t)
 once before directing the camera. This resets the frame counters and sets all outdoor
 lighting uniforms. After camera placement call lighting.layer(zone, amount) once per
@@ -107,6 +111,11 @@ occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
 without actor shadows and switching between lab and world lighting.
 
 ## Small rooms
+
+What stands between the lens and Vooo makes way through `sheer` (`src/render/shy.ts`). The gap is a cone: as wide as he is
+where he stands, and narrow at the lens, so that a post beside the line of sight stays whole. Whatever the lens is
+allowed to pass through (`thin` or a mover) has to wear such a paint, or it hides him: `buildingPaints(u)` has `crate`
+and `post` for loose crates and slim posts. Walls and floors keep the plain ones, which are faster.
 
 A room hardly bigger than the lens is far from Vooo opens like a stage: `stageLow` and `stageHigh` (uniforms of every
 material, `src/render/field.ts`) are two corners of a box in world space, and `stageLow.w` says how far whatever is in

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {material} from './surface'
 import type {Fields} from './field'
+import {sheer} from './shy'
 
 // Building surfaces share world-space pigment and dirt so a
 // streak of rust runs from an iron lip down over the brick below it.
@@ -133,5 +134,8 @@ const each=(m:T.ShaderMaterial)=>{m.vertexShader=m.vertexShader.replace('C=color
 // Build once per scene. Lighting patches on the resulting materials must
 // stay local to the island that owns the uniform set.
 export const buildingPaints=(u:Fields)=>({
-   brick:material(u,brickPaint),slab:material(u,slabPaint),iron:material(u,ironPaint),board:each(material(u,boardPaint))
+   brick:material(u,brickPaint),slab:material(u,slabPaint),iron:material(u,ironPaint),board:each(material(u,boardPaint)),
+   // For what the lens may pass through, and so has to make way for it: loose
+   // crates and slim posts. To ask that of every wall would cost too much.
+   crate:each(material(u,sheer+boardPaint)),post:material(u,sheer+ironPaint)
 })

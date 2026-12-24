@@ -59,7 +59,7 @@ export class Machines{
    private trolleys=new Map<Place,T.Group>()
    private pose=new T.Object3D();private q0=new T.Quaternion();private e=new T.Euler();private at=new V();private dir=new V()
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
-      const {u,shades}=g,{iron:metal,board}=realm.paint,still=new Smith(600),boards=new Smith(601)
+      const {u,shades}=g,{iron:metal,board,crate,post}=realm.paint,still=new Smith(600),boards=new Smith(601)
       this.outdoor.name='Moving things of the docks';this.both.name='Shutter'
       // ------------------------------------------------------- the yard crane
       const span=new Smith(610),x0=runway.x[0],x1=runway.x[1],yellow=0xc8892b
@@ -94,7 +94,7 @@ export class Machines{
       const lights=signal(u,realm.paint,this.signals);lights.position.copy(at(35,hall.n+hall.wall+.12,28.42))
       this.both.add(this.slats);this.outdoor.add(lights)
       // ------------------------------------------------------------ the parcels
-      this.parcels=new T.InstancedMesh(realm.fittings.crateShape,board,run.trail.docks.belts.crates.length)
+      this.parcels=new T.InstancedMesh(realm.fittings.crateShape,crate,run.trail.docks.belts.crates.length)
       this.parcels.setColorAt(0,new T.Color(1,1,1));for(let i=0;i<this.parcels.count;i++)this.parcels.setColorAt(i,new T.Color().setScalar(.86+.24*((i*.618)%1)))
       this.parcels.name='Parcels';this.both.add(this.parcels)
       // ------------------------------------------------------------ the barrels
@@ -111,7 +111,7 @@ export class Machines{
       for(const z of [-hn,hn])tub.solid(new V(0,.20,z),X,Y,Z,hx,.18,.035,0x7a5636);tub.solid(new V(hx,.20,0),Z,Y,X,hn,.18,.035,0x7a5636)
       for(const x of [-hx,hx])for(const z of [-hn,hn]){rim.solid(new V(x,.3,z),X,Y,Z,.06,.48,.06,iron);rim.beam(new V(x,.74,z),new V(0,2.05,0),.035,.035,dark)}
       rim.drum(new V(-.1,2.1,0),new V(.1,2.1,0),.11,steel,{sides:12});for(const x of [-hx*.6,hx*.6])rim.solid(new V(x,-.14,0),X,Y,Z,.07,.06,hn,iron)
-      this.basket.add(tub.mesh(board,'Basket'),rim.mesh(metal,'Basket iron'));this.basket.position.copy(at(cx,cn,upper))
+      this.basket.add(tub.mesh(crate,'Basket'),rim.mesh(post,'Basket iron'));this.basket.position.copy(at(cx,cn,upper))
       const cord=new T.Mesh(unit(.03,dark),metal);cord.name='Basket rope';this.ties.push(cord)
       for(const n of [hatch.n0-.35,hatch.n1+.35]){still.box(cx-.13,cx+.13,n-.13,n+.13,upper,upper+4.1,iron);still.box(cx-.26,cx+.26,n-.26,n+.26,upper,upper+.14,iron)}
       still.girder(at(cx,hatch.n0-.6,upper+4.2),at(cx,hatch.n1+.6,upper+4.2),.26,.4,0x8b6a34)
@@ -129,7 +129,7 @@ export class Machines{
          gallows(line[24],.9,o.to!.y)
          const t=trolley(realm.paint);t.rotation.y=Math.atan2(way.x,way.z);this.trolleys.set(o,t);this.outdoor.add(t)
       }
-      const fixed=new T.Group();fixed.add(still.mesh(metal,'Gallows'));if(boards.count)fixed.add(boards.mesh(board,'Boards'))
+      const fixed=new T.Group();fixed.add(still.mesh(post,'Gallows'));if(boards.count)fixed.add(boards.mesh(board,'Boards'))
       this.outdoor.add(fixed);shades.register(fixed,STILL);shades.register(lights,STILL)
       for(const o of [this.bridge,...this.boxes,this.slats,this.parcels,this.kegs.staves,this.shards,this.basket,this.wheel,...this.trolleys.values()])shades.register(o,LIVE)
    }

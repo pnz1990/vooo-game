@@ -49,18 +49,30 @@ function land(){
 }
 // Headlands out in the haze, and one with a lighthouse on it.
 function coast(){
-   const d=new Draft(),r=rng(77),c=new T.Color(1,1,1),p=new V()
+   const d=new Draft(),r=rng(77),c=new T.Color(1,1,1),woods:V[]=[]
+   // A cliff out of the sea, here high and there down to a beach, and on it green
+   // hills. They are made from noise on the map and not round the circle: all
+   // spokes meet at the same height.
    const heap=(x:number,n:number,w:number,l:number,h:number,seed:number)=>{
-      const a=26,b=9,first=d.count
-      for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){
-         const g=i/a*TAU,f=j/b,q=1-f,s=Math.pow(q,.42)*(1+.22*fbm(Math.cos(g)*2+seed,Math.sin(g)*2+f*1.4))
-         p.set(x+Math.cos(g)*w*s,-2+h*(1-Math.pow(q,1.7))*(1+.3*fbm(Math.cos(g)*1.7+seed*3,Math.sin(g)*1.7)*f)+2*Math.min(1,f*9),-n+Math.sin(g)*l*s);d.point(p,c,i,j)
+      const big=w>20,a=big?64:22,b=big?22:9,first=d.count
+      const spot=(g:number,f:number)=>{
+         const cos=Math.cos(g),sin=Math.sin(g),edge=1+.30*fbm(cos*1.3+seed,sin*1.3)+.10*fbm(cos*4+seed,sin*4),wall=clamp(.36+.62*fbm(cos*1.6+seed*2.3,sin*1.6),.05,.62)
+         const up=clamp(f/.26,0,1),in_=clamp((f-.26)/.74,0,1),s=(1-.13*up-.87*Math.pow(in_,.86))*edge,X=cos*w*s,Z=sin*l*s,k=2.4/Math.max(w,l)
+         const ledge=.10*Math.sin(up*9+3*fbm(cos*3+seed,sin*3))*up*(1-up)*4,dome=Math.pow(Math.sin(Math.min(1,in_*1.04)*Math.PI/2),1.15)
+         const hills=.72+.62*fbm(X*k+seed,Z*k)+.24*Math.abs(fbm(X*k*2.6+seed,Z*k*2.6+9))
+         return new V(x+X,-3+3*Math.min(1,up*4)+h*(wall*(Math.pow(up,1.25)+ledge)+(1-wall*.5)*dome*hills),-n+Z)
       }
+      for(let j=0;j<=b;j++)for(let i=0;i<=a;i++)d.point(spot(i/a*TAU,j/b),c,i,j)
       d.join(first,a,b,true)
+      // What grows there tells how large it is and how far away.
+      if(big)for(let i=0;i<w*5;i++){
+         const g=r(0,TAU),f=r(.31,.97),o=spot(g,f),e=spot(g,f+.02),run=Math.hypot(e.x-o.x,e.z-o.z)
+         if(o.y>4&&Math.abs(e.y-o.y)<run*.85&&fbm(o.x*.045+seed,o.z*.045)>-.04)woods.push(o)
+      }
    }
    heap(-190,250,90,60,46,3);heap(-90,430,70,44,30,8);heap(170,520,150,50,54,14);heap(330,300,90,80,62,21);heap(40,640,60,30,22,30);heap(250,130,34,26,26,41);heap(-300,60,80,100,58,52)
    for(let i=0;i<7;i++){const g=r(-1.1,1.2),q=r(150,330);heap(56+Math.sin(g)*q,Math.cos(g)*q+20,r(4,10),r(4,9),r(8,24),60+i)}
-   return d
+   return {land:d,woods}
 }
 export class Harbour{
    readonly root=new T.Group()
@@ -68,9 +80,9 @@ export class Harbour{
    readonly stacks=[[18,-46,82],[84,-50,90],[106,-46,78]] as const
    constructor(u:Fields,paint:Paints){
       const ground=material(u,landPaint)
-      const hill=land().mesh(ground,'Banana hill'),far=coast().mesh(ground,'Coast');far.userData.noShade=true
+      const hill=land().mesh(ground,'Banana hill'),{land:out,woods}=coast(),far=out.mesh(ground,'Coast');far.userData.noShade=true
       this.root.add(hill,far)
-      this.chimneys(paint);this.freighter(paint);this.grove(u)
+      this.chimneys(paint);this.freighter(paint);this.grove(u,woods)
    }
    private chimneys(paint:Paints){
       const b=new Smith(61),s=new Smith(62),w=new Smith(63)
@@ -139,7 +151,7 @@ const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
    }
    // Banana plants: a stem of wrapped leaves, great blades that bend under their
    // own weight, torn along the ribs by the wind, and a bunch in the middle.
-   private grove(u:Fields){
+   private grove(u:Fields,woods:readonly V[]){
       const r0=rng(12)
       const plant=(blades:number,n:number,across:number,sides:number,fruit:boolean)=>{
          const d=new Draft(),r=rng(12),p=new V(),green=new T.Color(0x4f8433),pale=new T.Color(0x9fb14a),c=new T.Color(),stem=d.count
@@ -186,5 +198,10 @@ const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
       spots.forEach(([x,n],i)=>{const s=r(1.1,1.9);o.position.set(x,hillAt(x,n)-.15,-n);o.rotation.set(0,r(0,TAU),0);o.scale.set(s,s*r(.9,1.25),s);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
       m.name='Banana plants';m.userData.viewDistance=360;m.userData.distant=far;m.userData.relativeRadius=.055;m.userData.noShade=true
       this.root.add(m)
+      // On the islands out there only their heads are seen, in thick clumps.
+      const w=new T.InstancedMesh(far,mat,woods.length)
+      woods.forEach((p,i)=>{const s=r(1.15,2.3);o.position.copy(p);o.position.y-=.6;o.rotation.set(0,r(0,TAU),0);o.scale.set(s*1.25,s*r(.7,1.05),s*1.25);o.updateMatrix();w.setMatrixAt(i,o.matrix)})
+      w.name='Woods on the coast';w.userData.noShade=true
+      this.root.add(w)
    }
 }

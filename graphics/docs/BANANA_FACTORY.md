@@ -168,6 +168,9 @@ The crane house at the end of the yard is the first thing one sees outside, so i
 the house (`banana/stage/cranehouse.ts`). Every rest lamp is part of the baked light (`restLamps` in `stage/roofLamps.ts`),
 and `checks/banana-lamps.spec.ts` makes sure that nobody is hurt while he looks round beside one.
 
+The islands on the horizon (`coast` in `banana/stage/harbour.ts`) have cliffs, hills and groves of their own. Their hills
+are noise on the map, not round the circle, so that all spokes meet at one height on the summit.
+
 The bed of the lake (`banana/stage/lakebed.ts`) is only seen while the gate is up: a road with kerbs, a garden of sugar,
 and what fell off the gantries. All of it stays below `tide.high`, off the road and out of the way of the rafts. Walls
 that stand in the lake take `soaked` from `render/paints.ts`: icing down from the line where the syrup stops, a crust at

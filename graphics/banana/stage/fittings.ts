@@ -21,8 +21,8 @@ import {millwork} from './millwork'
 // one can stand on is drawn from the same plan that holds one's feet.
 const indoor=(b:{x0:number;x1:number;n0:number;n1:number})=>b.n1<31.4&&b.n0>-31.4
 interface Spinner{node:T.Object3D;speed:number;phase:number}
-export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith;coat?:Smith;amber?:Smith}
-export const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3),coat:new Smith(seed+4),amber:new Smith(seed+5)})
+export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith;post?:Smith;coat?:Smith;amber?:Smith}
+export const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3),coat:new Smith(seed+4),amber:new Smith(seed+5),post:new Smith(seed+6)})
 
 // What the floors are laid with: honey in the light, darker where it is damp.
 const honeyed=[0xa9794a,0x96683d,0xb78a56,0x8a5f3a] as const,damp=[0x84603f,0x745238,0x92704a,0x684a34] as const
@@ -152,7 +152,7 @@ export class Fittings{
          // The mast belongs to the ship.
          if(!p.thin||p.x===mast.x||p.y1>49&&p.n>-31.4||inTower(p.x,p.n,p.y1))continue
          const s=low(p.x,p.n,p.y1)??(p.n<31.2?hall:quay)
-         column(s.iron,p.x,p.n,p.r,p.y0,p.y1,p.n<31.2?iron:frame)
+         column(s.post??s.iron,p.x,p.n,p.r,p.y0,p.y1,p.n<31.2?iron:frame)
       }
       this.crates()
       this.hallWorks(hall);millwork(hall);cellar(deep);lakebed(deep);shaftway(shaft)
@@ -165,7 +165,7 @@ export class Fittings{
       this.belts.set('line',belt(ways.filter(w=>w.belt==='line'),hall,u,this.inner,rolls))
       for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
       this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
-      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board','coat','amber'] as const)if(s[k]?.count){const m=s[k]!.mesh(k==='coat'?lime:k==='amber'?amber:s===deep&&drunk[k]||paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
+      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board','post','coat','amber'] as const)if(s[k]?.count){const m=s[k]!.mesh(k==='coat'?lime:k==='amber'?amber:s===deep&&drunk[k]||paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
       this.glows=this.fires()
    }
    private rollers(list:{x:V;axis:V}[],g:T.Group){
@@ -189,7 +189,7 @@ export class Fittings{
       }
       this.crateShape=s.geometry()
       const make=(list:typeof crates,g:T.Group)=>{
-         const m=new T.InstancedMesh(this.crateShape,this.paint.board,list.length),o=new T.Object3D(),r=rng(99),c=new T.Color()
+         const m=new T.InstancedMesh(this.crateShape,this.paint.crate,list.length),o=new T.Object3D(),r=rng(99),c=new T.Color()
          list.forEach((q,i)=>{o.position.copy(at(q.x,q.n,q.y));o.rotation.set(0,q.turn,0);o.scale.setScalar(q.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setScalar(r(.82,1.12)))})
          m.name='Crates';m.userData.viewDistance=150
          g.add(m)
