@@ -160,7 +160,7 @@ export function mine(c:Climber){
 export function crater(c:Climber){
    const {run}=c,at=(id:string)=>run.book.get(id).at,hook=run.book.slabs.find(s=>s.id==='hook2')!
    c.go(-29.6,128)
-   run.journal.flags.add('tablet');run.remember()
+   c.until(()=>run.near?.id==='tablet',2).interact();run.remember()
    c.go(-31.6,121).go(-32.1,114.4,.25)
    c.until(()=>hook.n>111.6).leap(hook.x,hook.n)
    c.until(()=>hook.n<109.2).leap(-31.2,106.2)
