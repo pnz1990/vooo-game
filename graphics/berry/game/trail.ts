@@ -1,3 +1,4 @@
+import {roundsOf} from '../../src/gameplay/girth'
 import {Switchboard} from '../../src/gameplay/switches'
 import {flight} from './flight'
 import {V,clamp,smooth,wrap} from '../../src/math'
@@ -32,7 +33,9 @@ export class Trail extends Switchboard<Run>{
        this.restore(o)
        const {x,y,z}=o.at
        if(o.kind==='chest'||o.kind==='brazier'){
-          r.floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
+          // Nobody stands in a fire: up there it goes on as far as he can jump.
+          if(o.kind==='brazier')r.floor.add({x,z,bottom:y-.18,top:y+2.9,radius:.28,smallProp:true})
+          for(const b of roundsOf(o))r.floor.add(b.opened?{...b,when:()=>this.unlocked(o)}:b)
           if(o.kind==='chest'&&r.journal.flags.has(o.id))r.coins+=this.gold(o)
        }
        if(o.kind==='tablet')r.floor.add({x,z,bottom:y-.15,top:y+2.27,radius:.596})

@@ -27,9 +27,14 @@ export class Drifter{
    }
    go(x:number,n:number,near=.36,limit=16,dash=false){
       this.log=`go ${x.toFixed(1)},${n.toFixed(1)}`
+      // Held up by a stall or a post: a step to one side, then to the other.
+      let best=Infinity,stale=0,aside=0,side=1
       for(let i=0;i<limit/tick;i++){
          if(this.run.trail.ride||this.flat(x,n)<near&&this.run.hero.grounded)return this
-         const o=neutral();this.toward(o,x,n);o.dash=dash;this.beat(o);this.watch()
+         const o=neutral(),d=this.flat(x,n);this.toward(o,x,n);o.dash=dash
+         if(d<best-.02||!this.run.hero.grounded){best=Math.min(best,d);stale=0}else if(++stale===200){aside=50;side=-side;stale=-50}
+         if(aside-->0){const e=o.east,q=o.north,t=side*1.35;o.east=e*Math.cos(t)+q*Math.sin(t);o.north=q*Math.cos(t)-e*Math.sin(t)}
+         this.beat(o);this.watch()
       }
       return this.fail('stuck')
    }

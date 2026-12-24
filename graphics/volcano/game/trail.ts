@@ -1,3 +1,4 @@
+import {roundsOf} from '../../src/gameplay/girth'
 import {carry} from '../../src/gameplay/platforms'
 import {KeyOrder} from '../../src/gameplay/puzzles'
 import {Switchboard} from '../../src/gameplay/switches'
@@ -73,7 +74,7 @@ export class Trail extends Switchboard<Run>{
          this.restore(o)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
-            floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
+            for(const b of roundsOf(o))floor.add(b.opened?{...b,when:()=>this.unlocked(o)}:b)
             if(this.unlocked(o))r.coins+=this.gold(o)
          }
          if(o.kind==='bell')floor.add({x,z,bottom:y-.2,top:y+(o.id==='lowDrum'?1.06:2.54),radius:o.id==='lowDrum'?.65:.468})

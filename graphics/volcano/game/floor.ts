@@ -1,5 +1,7 @@
+import {roundsOf} from '../../src/gameplay/girth'
+import {braziers} from '../stage/lamps'
 import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact,wayside} from '../../src/gameplay/contact'
+import {bodyHeight,Contact} from '../../src/gameplay/contact'
 import type {Stop} from '../../berry/game/floor'
 import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
@@ -72,10 +74,9 @@ export class Floor{
             this.add({x,z,radius:.093,bottom:y-.06,top:y+.86,smallProp:true})
          }
       }
-      for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
-         const {x,y,z}=p.at
-         this.add({x,z,smallProp:true,radius:wayside[p.kind].r,bottom:y-.12,top:y+wayside[p.kind].tall})
-      }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:wayside.stall.r,bottom:p.at.y-.2,top:p.at.y+wayside.stall.tall})
+      for(const p of book.places)if(p.kind!=='chest')for(const b of roundsOf(p))this.add(b)
+      // The basket itself is iron, and nobody stands in its fire.
+      for(const o of braziers)this.add({x:o.x,z:-o.n,bottom:o.y+.7*o.s,top:o.y+3.4,radius:.35*o.s,smallProp:true})
    }
    add(o:Stop){
       const r=o.radius+.6

@@ -1,8 +1,9 @@
+import {roundsOf} from '../../src/gameplay/girth'
 import {carry} from '../../src/gameplay/platforms'
 import {Switchboard} from '../../src/gameplay/switches'
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../src/gameplay/player'
-import {holds,leafRim,leafRoad,lidTop,spray,stepReach,type Place,type Slab} from './places'
+import {holds,leafRim,leafRoad,spray,stepReach,type Place,type Slab} from './places'
 import {asks} from '../../berry/game/stall'
 import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
 import {Blade} from '../../berry/game/blade'
@@ -77,9 +78,7 @@ export class Trail extends Switchboard<Run>{
          this.restore(o)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
-            // Three posts in a row make a box that is longer than wide.
-            const a=o.angle??0
-            for(const d of [-.24,0,.24])floor.add({x:x+Math.cos(a)*d,z:z-Math.sin(a)*d,bottom:y-.18,top:y+lidTop-.02,radius:.29,smallProp:true})
+            for(const b of roundsOf(o))floor.add(b.opened?{...b,when:()=>this.unlocked(o)}:b)
          }
          if(o.kind==='gate'||o.kind==='curtain'||o.kind==='songGate'){
             const a=o.angle??0

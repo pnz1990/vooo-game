@@ -32,6 +32,7 @@ export const village=()=>{
 export class Villager{
    run:Run
    deepest=0
+   private bound=new V()
    constructor(readonly floor:Floor,page?:object){this.run=this.wake(page)}
    private wake(page?:object){return new Run(new Floor(this.floor.book,this.floor.rock,obstructions),page?new Journal(page as never):undefined)}
    get hero(){return this.run.hero}
@@ -46,9 +47,17 @@ export class Villager{
    wait(s:number,o:Partial<ReturnType<typeof neutral>>={}){for(let i=0;i<s*120;i++)this.next(o)}
    walk(dest:V|string,hops:number[]=[],stop=.27,o:{avoid?:boolean;guard?:boolean}={}){
       const to=typeof dest==='string'?this.book.get(dest).at:dest,h=this.hero
-      for(let i=0;i<420&&range(h.p,to)>stop;i++){
-         const d=range(h.p,to),bite=o.avoid!==false&&h.grounded&&this.run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.95)
-         this.next({east:(to.x-h.p.x)/d,north:(h.p.z-to.z)/d,hold:true,guard:!!o.guard,jump:bite||hops.includes(i)})
+      // Lands first, on the spot he was making for, before a leap that counts.
+      for(let i=0;hops.length&&!h.grounded&&i<120;i++){const b=this.bound,d=Math.max(.3,range(h.p,b));this.next({east:(b.x-h.p.x)/d,north:(h.p.z-b.z)/d,hold:true})}
+      this.bound=to
+      // Runs up against a chest or a post: a step to one side, then to the other.
+      let best=Infinity,stale=0,aside=0,side=1
+      for(let i=0;i<700&&range(h.p,to)>stop;i++){
+         const d=range(h.p,to)
+         if(d<best-.02){best=d;stale=0}else if(++stale===90){aside=45;side=-side;stale=-45}
+         const turn=aside-->0?side*1.35:0,ex=(to.x-h.p.x)/d,nx=(h.p.z-to.z)/d
+         const bite=o.avoid!==false&&h.grounded&&this.run.enemies.some(e=>e.def.kind==='bite'&&e.hit<0&&e.p.distanceTo(h.p)<1.95)
+         this.next({east:ex*Math.cos(turn)+nx*Math.sin(turn),north:nx*Math.cos(turn)-ex*Math.sin(turn),hold:true,guard:!!o.guard,jump:bite||hops.includes(i)})
       }
       expect(range(h.p,to),`stands at ${this.where} on the way to ${typeof dest==='string'?dest:[to.x.toFixed(1),(-to.z).toFixed(1)]}`).toBeLessThanOrEqual(stop)
    }
@@ -145,6 +154,7 @@ export const terraces=(v:Villager)=>{
    v.lit(7)
    v.open('rest',1.384)
    for(const s of [36.5,38.5,40.69])v.walk(court(s))
+   for(let i=0;i<240&&!v.hero.grounded;i++)v.next()
    v.wait(.29);expect(v.run.near?.id).toBe('songGate');v.next({interact:true});v.sing()
 }
 export const guardian=(v:Villager)=>{

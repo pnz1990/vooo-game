@@ -1,5 +1,6 @@
 import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact,wayside} from './contact'
+import {bodyHeight,Contact} from './contact'
+import {roundsOf} from '../../src/gameplay/girth'
 import { V, clamp, smooth, mix } from '../../src/math'
 import {janRing,songGate} from '../stage/royal'
 import {limbs,limbWidth} from '../stage/canopy'
@@ -29,10 +30,7 @@ export class Floor {
   constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
     if(rock)this.contact=new Contact(rock)
     for(const s of scenery)if(!rock||!s.meshed)this.add(s)
-    for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
-       const {x,y,z}=p.at
-       this.add({x,z,smallProp:true,radius:wayside[p.kind].r,bottom:y-.12,top:y+wayside[p.kind].tall})
-    }else if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:wayside.stall.r,bottom:p.at.y-.2,top:p.at.y+wayside.stall.tall})
+    for(const p of book.places)if(p.kind!=='chest')for(const b of roundsOf(p))this.add(b)
   }
   add(o:Stop){
      const r=o.radius+.6

@@ -210,7 +210,7 @@ export class Directory{
    // Out of the clock, and over the roofs.
    private rooftops(){
       const post:Partial<Place>={solid:[.17,1.4],area:4},B=balcony,C=camp,W=whistleDeck
-      const clock=(id:string,x:number,n:number,y:number,angle:number)=>this.put(id,'punch',at(x,n,y),'',{angle,solid:[.42,2.2],area:4})
+      const clock=(id:string,x:number,n:number,y:number,angle:number)=>this.put(id,'punch',at(x,n,y),'',{angle,area:4})
       const guard=(id:string,from:V,to:V,shift:'day'|'night')=>this.guards.push({id,area:4,from,to,tin:shift==='night',shift})
       // The balcony under the dial.
       clock('balconyPunch',53.4,-43.6,B.y,north);this.put('dropSign','sign',at(46.7,-43.4,B.y),'Mind the gap in the railing. It is for painters. Painters have ropes.',{angle:north-.3,mark:2,...post})

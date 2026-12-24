@@ -17,6 +17,8 @@ export interface CameraScene extends Cast{
       rock?:{hit(from:V,dir:V,max:number):{distance:number}|null|undefined}
    }
    spill?:{at:V;age:number}
+   /** Is something wide open over his head? */
+   glide?:{up:boolean}
 }
 export interface FollowSettings{
    routes?:CameraRoutes
@@ -37,6 +39,10 @@ const shoulders=[.233,-.233,.479,-.479],retract=[.5,1]
 // head, or past one shoulder. Tried from the mildest on.
 const round=[0,.3,-.3,.62,-.62,.98,-.98,1.4,-1.4,1.9,-1.9],over=[0,.22,.46,.72,1,1.3]
 const snug=2.35,nearest=1.3,steepest=1.43
+// Under an open parasol there is nothing to see of him from up there. Unless
+// somebody looks down by hand, the boom makes room for itself below the rim,
+// and the shorter it gets, the lower: it is not to come through the paper.
+const brim=(far:number)=>mix(.05,.34,smooth(1.3,2.7,far))
 type Clearance='outside'|'hall'|'glide'|'stairs'|'rope'|'free'
 export const autoLead=(pace:number,weight:number,jump:number,portrait:number)=>(.61*pace*weight+.213*jump)*(1-.32*portrait)
 
@@ -75,6 +81,8 @@ export class FollowCamera<R extends CameraScene>{
    // before him it looks while it is there.
    private corner={on:false,yaw:0,up:0,reach:0,next:0,free:0}
    private veer=0
+   // As steep as it may look down on him just now.
+   private top=steepest
    private readonly peek={left:0,next:0}
    private readonly feelers=[0,0];private felt=0;private wary=0
    // On which side of him it stands while he pushes something.
@@ -225,6 +233,12 @@ export class FollowCamera<R extends CameraScene>{
    protected place(dt:number,yaw:number,rad:number,following:number,space:Clearance='outside'){
       const {run,aim}=this,auto=this.mode==='auto',free=space==='free'
       const {core,corner}=this
+      if(run.glide?.up){
+         const most=brim(this.distance)
+         this.top=damp(this.top,most,most<this.top?13:1.6,dt)
+         if(auto&&following>0&&this.distance<2.7)this.slope=mix(this.slope,Math.min(this.slope,this.top),following)
+      }else this.top=damp(this.top,steepest,3,dt)
+      this.top=Math.max(this.slope,this.top)
       core.copy(run.hero.p).y+=.904
       const leadVector=this.between.subVectors(aim,core),span=leadVector.length()
       // The pivot goes before him, but not into a wall, a gate or a post: from in
@@ -257,7 +271,7 @@ export class FollowCamera<R extends CameraScene>{
       if(raw<enough-.013&&this.slope<.948&&(auto||raw<1.14)){
          let score=raw
          for(const more of hall?low:glide||space==='stairs'?both:high){
-            if(this.slope+more>1.24||(!auto&&more>.28))break
+            if(this.slope+more>Math.min(1.24,this.top)||(!auto&&more>.28))break
             const reach=this.probe(yaw,this.slope+more,rad,false)
             const worth=hall?Math.min(reach,enough)-1.5*more:glide?Math.min(reach,enough)-.9*Math.abs(more):reach
             if(worth>score+.091){score=worth;best=reach;liftBy=more}
@@ -278,7 +292,7 @@ export class FollowCamera<R extends CameraScene>{
          this.sidestep=damp(this.sidestep,orbit,9.4,dt);this.clearance=damp(this.clearance,liftBy,9.4,dt)
          // Swing out of the wall at once, and glide the rest of the way.
          const enough=Math.min(nearest,corner.reach-.1),s0=this.sidestep,c0=this.clearance,l0=this.lean
-         for(let k=1;k<=5&&this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,false)<enough;k++){
+         for(let k=1;k<=5&&this.probe(yaw+this.sidestep,Math.min(this.top,this.slope+this.clearance),rad,false)<enough;k++){
             const f=k/5
             this.sidestep=mix(s0,orbit,f);this.clearance=mix(c0,liftBy,f);this.lean=mix(l0,1,f);this.drawPivot(1)
          }
@@ -295,18 +309,18 @@ export class FollowCamera<R extends CameraScene>{
       }
       let cap=raw
       const swung=Math.abs(this.clearance)>=.0001||Math.abs(this.sidestep)>=.0001
-      if(swung||raw<rad-.074)cap=this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,free)
+      if(swung||raw<rad-.074)cap=this.probe(yaw+this.sidestep,Math.min(this.top,this.slope+this.clearance),rad,free)
       // On the way back from over or beside something the boom may come through
       // it. Then it goes to the other side of it in one step.
       if(swung&&!free&&!corner.on&&cap<best*.62){
          const s0=this.sidestep,c0=this.clearance
          for(let k=1;k<=6;k++){
             this.sidestep=mix(s0,orbit,k/6);this.clearance=mix(c0,liftBy,k/6)
-            const reach=this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,false)
+            const reach=this.probe(yaw+this.sidestep,Math.min(this.top,this.slope+this.clearance),rad,false)
             if(reach>best*.68||k===6){cap=reach;break}
          }
       }
-      const pitch=Math.min(steepest,this.slope+this.clearance)
+      const pitch=Math.min(this.top,this.slope+this.clearance)
       if(cap<rad-.041)this.lastNear=run.t
       const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
       this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
@@ -418,12 +432,12 @@ export class FollowCamera<R extends CameraScene>{
       }else corner.free=0
       const was=corner.on,{lean}=this
       this.lean=1;this.drawPivot(1)
-      if(was)corner.reach=this.probe(yaw+corner.yaw,Math.min(steepest,this.slope+corner.up),rad,false)
+      if(was)corner.reach=this.probe(yaw+corner.yaw,Math.min(this.top,this.slope+corner.up),rad,false)
       if(!was||t>=corner.next||t<corner.next-.3||corner.reach<want*.6){
          corner.next=t+.14
          let score=-Infinity,a=0,b=0,far=0
          for(const o of round)for(const m of over){
-            const up=Math.min(steepest-this.slope,m)
+            const up=Math.min(this.top-this.slope,m)
             if(up<m-.2)continue
             const price=.62*Math.abs(o)+.5*Math.abs(up)
             // Nothing can come of it any more.

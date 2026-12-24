@@ -51,6 +51,10 @@ function peep(eye:V,near:End,far:End){
 }
 
 const within=(p:V)=>hollow(p.x,-p.z,p.y)
+// The wall of the trunk begins at its nominal hollow. Its bark is grooved, up
+// to half a metre deeper than its nominal line: a lens that hangs in a groove
+// is outside. So the border lies in the middle of the wood.
+export const amid=.45
 const a0=new V(),b0=new V()
 // The heart is no lid: there are halls and stairs in it.
 const ledges=isles.filter(s=>!s.far&&s!==heart).map(s=>new Ledge(s))
@@ -237,7 +241,7 @@ export class Realm{
          this.wakeSun(true);this.g.descend('trunk');this.peek()
          return this.open.visible=true
       }
-      if(height>floorY-1.4&&height<crown.y+9&&(shaft(eye.x,n,Math.min(height,crown.y),height>crown.y?-3:1.3)||holes.some((o,i)=>i<4&&this.ajar[i]&&a0.subVectors(eye,o.amid).lengthSq()<6&&a0.dot(o.out)<0))){
+      if(height>floorY-1.4&&height<crown.y+9&&(shaft(eye.x,n,Math.min(height,crown.y),height>crown.y?-3:amid)||holes.some((o,i)=>i<4&&this.ajar[i]&&a0.subVectors(eye,o.amid).lengthSq()<6&&a0.dot(o.out)<0))){
          // In the trunk. The sky is what one sees through its openings.
          const out=holes.filter((o,i)=>this.ajar[i]&&o.shows(eye)),sky=out.length>0
          this.trunk.visible=true

@@ -1,8 +1,9 @@
+import {roundsOf} from '../../src/gameplay/girth'
 import {skirt} from '../../src/camera/skirt'
 import {Group} from 'three'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
-import {bodyHeight,wayside} from '../../src/gameplay/contact'
+import {bodyHeight} from '../../src/gameplay/contact'
 import {isBox,type Drawn} from '../../src/gameplay/bodies'
 import {drawn} from '../stage/drawn'
 import {Grid,Slope,bodies,discs,posts,railHigh,shells,slopes,yard,type Body,type Post} from '../stage/plan'
@@ -66,8 +67,7 @@ export class Floor{
       for(const o of shells)this.walls.add(o,o.x-o.r,o.x+o.r,o.n-o.r,o.n+o.r,.8)
       for(const p of book.places){
          const {x,y,z}=p.at
-         if(p.kind==='sign'||p.kind==='lantern')this.add({x,n:-z,r:wayside[p.kind].r,y0:y-.1,y1:y+wayside[p.kind].tall,thin:true})
-         if(p.kind==='stall')this.add({x,n:-z,r:wayside.stall.r,y0:y-.2,y1:y+wayside.stall.tall,thin:true})
+         for(const b of roundsOf(p))if(p.kind!=='chest'||b.opened)this.add({x:b.x,n:-b.z,r:b.radius,y0:b.bottom,y1:b.top,thin:true,...(b.opened?{when:p.id}:{})})
          if(p.solid)this.add({x,n:-z,r:p.solid[0],y0:y-.2,y1:y+p.solid[1],thin:true})
          if(p.kind==='chest'){
             const turned=Math.abs(Math.sin(p.angle??0))>.7,w=turned?.33:.45,d=turned?.45:.33

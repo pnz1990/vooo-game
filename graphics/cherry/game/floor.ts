@@ -1,5 +1,6 @@
+import {roundsOf} from '../../src/gameplay/girth'
 import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact,wayside} from '../../src/gameplay/contact'
+import {bodyHeight,Contact} from '../../src/gameplay/contact'
 import type {Stop} from '../../berry/game/floor'
 import {sample} from '../../berry/stage/course'
 import {TAU,V} from '../../src/math'
@@ -79,13 +80,7 @@ export class Floor{
       for(const o of [...stoneLanterns,...highLanterns])this.add({x:o.x,z:-o.n,smallProp:true,radius:.42,bottom:o.y-.3,top:o.y+1.62})
       for(const o of [...posts,...poles])this.add({x:o.x,z:-o.n,smallProp:true,radius:.13,bottom:o.y-.3,top:o.y+3.2})
       for(const o of [...terracePosts,...courtPosts])this.add({x:o.x,z:-o.n,smallProp:true,radius:o.r,bottom:o.y-.3,top:o.y+o.tall})
-      for(const p of book.places)if(p.kind==='sign'||p.kind==='lantern'){
-         const {x,y,z}=p.at,a=(p.angle??0)-.32
-         this.add({x,z,smallProp:true,radius:wayside[p.kind].r,bottom:y-.12,top:y+wayside[p.kind].tall})
-         // The boards of a sign stick out on either side.
-         if(p.kind==='sign')for(const s of [-.3,.3])this.add({x:x+Math.cos(a)*s,z:z-Math.sin(a)*s,smallProp:true,radius:.1,bottom:y+.4,top:y+1})
-      }
-      for(const p of book.places)if(p.kind==='stall')this.add({x:p.at.x,z:p.at.z,smallProp:true,radius:wayside.stall.r,bottom:p.at.y-.2,top:p.at.y+wayside.stall.tall})
+      for(const p of book.places)if(p.kind!=='chest')for(const b of roundsOf(p))this.add(b)
       // Dewdrops stand on a stump and lie in a cup of leaves.
       for(const o of lenses){
          this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.42,bottom:o.foot-.2,top:o.at.y+3})
