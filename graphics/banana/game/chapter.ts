@@ -14,7 +14,7 @@ import {briarBloom,cap,cogPebbles,gripSoles,lunchbox,smallWheel,addressLabel,ala
 import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
-import {roofLamps} from '../stage/roofLamps'
+import {restLamps,roofLamps} from '../stage/roofLamps'
 import {gaze,lookout,titleView} from '../stage/title'
 import {hourAt} from './sky'
 import {conversation} from '../../berry/actors/conversation'
@@ -42,7 +42,7 @@ export class Chapter{
    private readonly motion=new Motion({guideOnRides:false})
    private was=0
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
-      const g=this.g=new Foundry(canvas,[...lamps,...roofLamps],qa)
+      const g=this.g=new Foundry(canvas,[...lamps,...roofLamps,...restLamps(this.book.places)],qa)
       this.realm=new Realm(g)
       const run=this.run=new Run(new Floor(this.book),journal)
       this.garden=new Works(g,run,this.realm)

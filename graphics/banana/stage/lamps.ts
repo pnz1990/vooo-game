@@ -56,7 +56,7 @@ lantern(4,41.2,24.6);lantern(43,41,24.6);lantern(9.2,58,24.6);lantern(28.8,62,24
 // The sorting tower. Shades on long cords over every loft, a warm one by
 // every door, and one that swings low over the letters.
 {
-   const hang=(x:number,n:number,y:number,drop:number,power=11,reach=13)=>lamps.push({x,n,y,reach:reach+1,power:power*1.4,ink:warm,kind:'shade',drop,tower:true})
+   const hang=(x:number,n:number,y:number,drop:number,power=11,reach=13)=>lamps.push({x,n,y,reach:reach+1,power:power*1.05,ink:warm,kind:'shade',drop,tower:true})
    const by=(x:number,n:number,y:number,power=7,reach=9)=>lamps.push({x,n,y,reach,power:power*1.3,ink:milk,tower:true})
    hang(45,-50.6,45.6,4.6,12,14);hang(57,-50.6,45.6,4.6,12,14);hang(37.4,-62.6,50.2,3.4,11,12);hang(63.4,-61.4,50.6,.9,9,10)
    hang(62.8,-65,56.2,1.2,10,11);hang(62.8,-58,56.2,1.2,9,11);hang(50,-66.6,61.6,17,8,12);hang(43.4,-62,60.4,18,9,13);hang(56.6,-55.4,58.6,8,9,12)

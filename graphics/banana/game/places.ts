@@ -78,7 +78,7 @@ export class Directory{
       this.item('dockHeart','heart',at(6,34.6,lowY+.7));this.item('towerHeart','heart',at(64.2,64.4,towers.two.y+.7));this.item('yardHeart','heart',at(27.9,53.4,upper+.7))
       // Along the great belt, as it runs into the hall.
       this.row(at(35,36,feedY),at(35,20,feedY),6);this.row(at(35,4.4,19.5),at(35,-4.4,19.5),4);this.row(at(35,-8,20.6),at(35,-15,23.9),4)
-      this.guard('quayGuard',at(41.6,33.4,upper),at(33.4,38.6,upper));this.guard('yardGuard',at(12.4,52.6,upper),at(25.6,52.6,upper));this.guard('dockGuard',at(13.6,34.7,lowY),at(20.6,34.7,lowY))
+      this.guard('quayGuard',at(41.6,33.4,upper),at(33.4,38.6,upper));this.guard('yardGuard',at(12.6,53,upper),at(14.8,49.8,upper));this.guard('dockGuard',at(13.6,34.7,lowY),at(20.6,34.7,lowY))
       // ------------------------------------------------------- the great hall
       this.put('light1','lantern',at(30,-25.2,landingY),'',{needs:['westSwitch','eastSwitch'],...post})
       this.put('hallSign','sign',at(38.2,-22.5,landingY),'Freight lift. Up: parcels. Down: do not go down. Out of order until somebody finds its wheels.',{angle:-.5,mark:2,...post})
@@ -122,7 +122,7 @@ export class Directory{
       this.item('walkHeart','heart',at(81,-12.6,perch.y+.7),1)
       this.put('balconyLine','line',at(52.6,-11.4,perch.y),'Ride over to the balcony',{to:at(30.7,28,27),area:1})
       this.put('balconyChest','chest',at(27.4,28.9,27),'',{angle:south,area:1})
-      this.guard('walkGuard1',at(76.3,-23.1,perch.y),at(73.7,-24.4,perch.y),1);this.guard('walkGuard2',at(64.2,-15,perch.y),at(61.4,-12.6,perch.y),1);this.guard('eastGuard',at(110,-14,23),at(110,-24,23),1)
+      this.guard('walkGuard1',at(76.3,-23.1,perch.y),at(73.7,-24.4,perch.y),1);this.guard('walkGuard2',at(64.2,-15,perch.y),at(61.4,-12.6,perch.y),1);this.guard('eastGuard',at(110,-18.9,23),at(110,-24.4,23),1)
       // Down in the cellar, before the briars.
       this.put('light2','lantern',at(47.4,-13.2,cellarY),'',{needs:['lift'],...post})
       this.row(at(50,-18.6,cellarY),at(50,-16.4,cellarY),2,.62,0,1)
@@ -142,7 +142,7 @@ export class Directory{
       this.put('lakeSign','sign',at(47.2,-2.4,Y),'Syrup lake. High tide: please go by raft. Low tide: please wipe your boots.',{angle:.4,mark:1,...post})
       this.put('winch','winch',at(24.9,-6.2,Y),'',{angle:south+.35,solid:[.6,1.3],area:2})
       this.row(at(38.6,-6.2,Y),at(29,-6.2,Y),6,.62,0,2);this.item('bankHeart','heart',at(23.3,-6.4,Y+.7),2)
-      this.guard('bankGuard',at(43,-4,Y),at(54,-4,Y),2)
+      this.guard('bankGuard',at(39.4,-4,Y),at(44,-4,Y),2)
       // Along the bed.
       this.row(at(60.4,-4.6,Y-1.4),at(68,-4.6,low+1.2),4,.62,0,2)
       this.row(at(72.2,0,low),at(72.2,15,low),6,.62,0,2);this.row(at(66,5.2,low),at(52,5.2,low),6,.62,0,2);this.row(at(60,17.5,low),at(69,17.5,low),4,.62,0,2);this.row(at(53.7,22.9,low),at(38.4,22.9,low),6,.62,0,2)

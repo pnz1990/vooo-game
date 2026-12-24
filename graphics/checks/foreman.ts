@@ -95,7 +95,8 @@ export function east(h:Hand){
    const {barrels}=run.trail.docks
    for(let t=0;t<90&&run.hero.p.x<93.5;t+=tick){
       const p=run.hero.p,next=barrels.list.filter(b=>b.on&&b.hit<0&&b.x>p.x-.4).sort((a,b)=>a.x-b.x)[0],d=next?next.x-p.x:99,o:Partial<Orders>={hold:true,...h.towards(p.x+3,p.x<71?63:63)}
-      if(p.x<70&&-p.z<62.4&&d<16&&next&&next.x<86){h.step();continue}
+      // Whoever waits for a gap does not wait on the lane.
+      if(p.x<70.4&&-p.z<62.4&&d<16&&next&&next.x<86){h.step(-p.z>61.2?h.towards(68.6,60.8):{});continue}
       if(run.hero.grounded&&next&&d<(next.r>.6?3.4:2.3)&&d>0)o.jump=true
       if(!run.hero.grounded&&next&&next.r>.6&&run.hero.hops<2&&run.hero.v.y<2&&d<2.6)o.jump=true
       h.step(o)
