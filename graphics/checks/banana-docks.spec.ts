@@ -1,7 +1,7 @@
 import {beforeEach,describe,expect,it} from 'vitest'
 import {V} from '../src/math'
 import {mainLong,parcelAt} from '../banana/game/belts'
-import {at,eater} from '../banana/stage/plan'
+import {at,eater,mast} from '../banana/stage/plan'
 import {Hand,east,west} from './foreman'
 
 describe('the high docks',()=>{
@@ -30,6 +30,9 @@ describe('the high docks',()=>{
       expect(h.run.journal.completed).toBe(1);expect(h.run.journal.checkpoint).toBe('light1');expect(h.run.falls).toBe(0)
    })
    it('finds the star in the crow’s nest and comes back on the line',()=>{
+      const {x,z}=h.run.book.items.find(item=>item.id==='star1')!.at
+      expect(x-mast.x).toBeGreaterThan(.24+.273)
+      expect(Math.hypot(x-mast.x,z+mast.n)+.273).toBeLessThan(mast.r)
       h.run.hero.set(at(62.6,63,28));h.wait(.3)
       h.run.journal.flags.add('eastSwitch')
       h.leap(50.5,62.6,{glide:true});h.wait(.3)

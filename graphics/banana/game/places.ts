@@ -64,7 +64,8 @@ export class Directory{
       const {x,n}=cellAt(5,3)
       this.put('yardChest','chest',at(x,n,upper),'',{angle:west})
       this.put('dockChest','chest',at(26.4,34.9,lowY),'',{angle:west})
-      this.item('star1','star',at(mast.x,mast.n,mast.y+1.15))
+      // On the approach side of the crow’s nest, clear of the solid mast.
+      this.item('star1','star',at(mast.x+.64,mast.n,mast.y+1.15))
       // Along the gallery and out of the loading door.
       this.row(at(15.6,-3.4,upper),at(15.6,2.8,upper),3);this.row(at(17,15,upper),at(18,23.4,upper),4);this.row(at(18.5,26.4,upper),at(18.5,36,upper),4)
       // Down to the yard, up the containers, and round the console.

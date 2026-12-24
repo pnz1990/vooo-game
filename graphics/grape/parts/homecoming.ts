@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {container} from '../../berry/render/court'
+import {container} from '../../src/environment/treasure'
 import {key} from '../../src/camera/scenes'
 import {Eye} from '../../src/cast/gaze'
 import type {Chat} from '../../src/gameplay/folk'
