@@ -114,6 +114,8 @@ export class Run{
       hero.immune=1.6
    }
    reset(){
+      // Whoever goes back while he is down has got his breath back too.
+      if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
       this.resume()
       this.cue('respawn',this.hero.p)
       this.speak(this.journal.checkpoint==='home'?'Back on the gallery.':'The lantern kept your place.',2.2)
@@ -141,7 +143,7 @@ export class Run{
          h.v.set(0,3.063,0);h.stun=.163
          h.grounded=false;h.launch='hurt';h.liftAge=0
       }
-      if(!this.journal.hearts&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
+      if(this.journal.hearts<1&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
       h.immune=1.874
    }
    private revive(){
@@ -151,7 +153,7 @@ export class Run{
    private rescue(spill:Fall,dt:number){
       spill.age+=dt
       if(this.down>0)this.down-=dt
-      if(!this.journal.hearts){
+      if(this.journal.hearts<1){
          if(this.down>0)return
          this.falls++
          this.revive()

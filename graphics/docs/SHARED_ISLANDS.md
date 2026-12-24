@@ -207,7 +207,9 @@ centimetres of plaster, a leaf, a chain or a thing that moves may stay on the li
 Nobody may get stuck between two of them. `Wedge` in `src/gameplay/wedge.ts` watches whoever pushes for a second and
 cannot move at all, and puts him back on the last ground he walked over; every island with meshes steps it once a tick.
 The floor of the factory lets him squeeze out by himself (`release` in `banana/game/floor.ts`). To look for traps, let
-somebody without a plan loose: `ISLE=<island> SEED=3 SECONDS=120 npx vitest run checks/monkey.spec.ts`.
+somebody without a plan loose: `ISLE=<island> SEED=3 SECONDS=120 npx vitest run checks/monkey.spec.ts`. Its rougher
+sister `checks/mash.spec.ts` presses every button at random with the enemies awake, from every stage
+of the island, and looks for crashes, impossible numbers and scenes that never end.
 
 Every island is also played whole, from the first step to the last word, once in one go and once with a stop and a
 return from the save at every lantern: `checks/{berry,volcano,cherry,banana}-whole.spec.ts`. Run all four after

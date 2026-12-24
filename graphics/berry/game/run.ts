@@ -172,6 +172,8 @@ export class Run {
      this.hero.immune=1.6
   }
   reset(){
+    // Whoever goes back while he is down has got his breath back too.
+    if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
     this.resume()
     this.cue('respawn',this.hero.p)
     this.speak(this.journal.checkpoint==='home'?'Back at Bramble’s tree.':
@@ -208,7 +210,7 @@ export class Run {
         h.v.set(0,3.063,0);h.stun=.163
         h.grounded=false;h.launch='hurt';h.liftAge=0
      }
-     if(!this.journal.hearts&&!this.gifts.sip()){
+     if(this.journal.hearts<1&&!this.gifts.sip()){
         this.down=1.41
         this.cue('death',h.p)
      }
@@ -218,7 +220,7 @@ export class Run {
      if(spill.water&&spill.age<.22&&spill.age+dt>=.22)this.cue('swim',spill.at)
      spill.age+=dt
      if(this.down>0)this.down-=dt
-     if(!this.journal.hearts){
+     if(this.journal.hearts<1){
         if(this.down>0)return
         this.falls++
         this.journal.hearts=this.journal.maxHearts
