@@ -164,6 +164,10 @@ flower pots against the walls. Syrup and lava are one liquid (`src/render/melt.t
 
 Under the roof of the hall a chain of bananas goes round for ever (`banana/render/bunches.ts`).
 
+The crane house at the end of the yard is the first thing one sees outside, so it has a gate, shutters and the sign of
+the house (`banana/stage/cranehouse.ts`). Every rest lamp is part of the baked light (`restLamps` in `stage/roofLamps.ts`),
+and `checks/banana-lamps.spec.ts` makes sure that nobody is hurt while he looks round beside one.
+
 In the tower the glass tubes make way for the lens. Every hoop and horn is one instance with a state of its own (`Brasses` in `banana/stage/mailroom.ts`): it goes as a whole and comes back as a whole, and during a ride all of them stay.
 
 ## Checks

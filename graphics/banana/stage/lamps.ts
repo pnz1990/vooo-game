@@ -52,6 +52,7 @@ lamps.push({x:84,n:5.3,y:5.6,reach:7,power:7,ink:[.80,.95,.34],deep:true},{x:70.
 // Out on the quay: lamps on the wall and on posts.
 wall(15,31.4,24.8,0,8,12);wall(22.4,31.4,24.8,0,8,12);wall(31.6,31.4,28.6,0,8,12)
 const lantern=(x:number,n:number,y:number,power=11,reach=13)=>lamps.push({x,n,y,reach,power,ink:warm,kind:'post'})
+for(const x of [15.6,22.4])wall(x,71.05,25.3,Math.PI,6,10)
 lantern(4,41.2,24.6);lantern(43,41,24.6);lantern(9.2,58,24.6);lantern(28.8,62,24.6);lantern(63,40,28);lantern(63,60,31.6);lantern(100,67,37.6);lantern(24.4,79.4,30.8)
 // The sorting tower. Shades on long cords over every loft, a warm one by
 // every door, and one that swings low over the letters.

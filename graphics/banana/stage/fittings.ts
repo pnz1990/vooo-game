@@ -8,6 +8,7 @@ import {jamb,voussoirs} from '../../src/environment/walls'
 import {plaster} from '../../src/render/plaster'
 import {amberOf} from '../../src/environment/amber'
 import {cellar,shaftway} from './cellar'
+import {craneHouse} from './cranehouse'
 import {bodies,boilers,cellarY,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
 import {inTower} from './tower'
@@ -351,9 +352,7 @@ export class Fittings{
       for(const k of [-1,1])board.beam(q.point(0,k*1.62).setY(28.12),q.point(q.long,k*1.62).setY(34.12),.09,.24,0x7a5638)
       // Teeth along the coping and stone feet of the towers.
       for(const w of [[2,44,31.2,42],[yard.x0,yard.x1,yard.n0,71.2]] as const)slab.box(w[0]-.3,w[1]+.3,w[2],w[3]+.3,-3,-.2,0x6d6255)
-      // Doors and windows of the crane house, a lamp over its gate.
-      b.box(17,21,71.05,71.2,upper,upper+4.4,0x7a3f2e,{skip:'n'});s.box(17.3,20.7,70.98,71.08,upper,upper+4.1,steel)
-      for(const x of [14.6,22.2])s.box(x,x+1.2,71.05,71.2,upper+2.2,upper+4,0x20242a)
+      craneHouse({slab,iron:s,board})
       void lane;void feedY
       // The cooper's shed on the far tower: three walls of brick, a roof of
       // boards that leans, and a round board with half a barrel on it.
@@ -369,10 +368,10 @@ export class Fittings{
       for(const x of [6,12.6,26,33,40])s.lathe(x,41.3,[[.26,upper],[.2,upper+.35],[.34,upper+.5],[.3,upper+.66],[.0,upper+.7]],dark,12)
    }
    private lights({iron:s}:Side,{iron:o}:Side,{iron:d}:Side){
-      const above=new Smith(5),below=new Smith(5),glow=ink(0xffd48a)
+      const above=new Smith(5),below=new Smith(5),street=new Smith(5),glow=ink(0xffd48a)
       for(const l of lamps){
          if(l.tower)continue
-         const i=l.deep?d:l.n<31.2?s:o,bulbs=l.deep?below:above,p=at(l.x,l.n,l.y)
+         const i=l.deep?d:l.n<31.2?s:o,bulbs=l.deep?below:l.n<31.2?above:street,p=at(l.x,l.n,l.y)
          if(l.kind==='shade'){
             i.drum(p.clone().setY(l.y+.7),p.clone().setY(l.y+(l.drop??3)),.03,dark,{sides:4,caps:''})
             i.lathe(l.x,l.n,[[.72,l.y-.02],[.7,l.y+.05],[.44,l.y+.36],[.16,l.y+.52],[.12,l.y+.74],[0,l.y+.76]],0x3d5a50,16);i.lathe(l.x,l.n,[[0,l.y+.4],[.40,l.y+.34],[.68,l.y+.02]],0xe9d9b4,16)
@@ -382,7 +381,7 @@ export class Fittings{
             i.tube([at(l.x-.5*l.side,l.n,l.y+.5),at(x,l.n,l.y+.5),at(x,l.n,l.y+.12)],.035,dark,{turn:.2,sides:6});i.lathe(x,l.n,[[.26,l.y+.06],[.24,l.y+.12],[.09,l.y+.24],[0,l.y+.25]],0x3d5a50,12)
             bulbs.lathe(x,l.n,[[0,l.y-.12],[.10,l.y-.06],[.12,l.y+.04],[.06,l.y+.14]],glow,10)
          }else if(l.kind==='bulkhead'){
-            const out=l.turn?-1:1,w=l.n>31.2?1:-out,n=l.n
+            const out=l.turn?-1:1,w=l.n>31.2?out:-out,n=l.n
             i.tube([at(l.x,n-w*.5,l.y+.5),at(l.x,n+w*.3,l.y+.5),at(l.x,n+w*.3,l.y+.12)],.035,dark,{turn:.2,sides:6});i.lathe(l.x,n+w*.3,[[.26,l.y+.06],[.24,l.y+.12],[.09,l.y+.24],[0,l.y+.25]],0x3d5a50,12)
             bulbs.lathe(l.x,n+w*.3,[[0,l.y-.12],[.10,l.y-.06],[.12,l.y+.04],[.06,l.y+.14]],glow,10)
          }else if(l.kind==='post'){
@@ -392,6 +391,7 @@ export class Fittings{
       }
       const m=above.mesh(this.paint.bulb,'Bulbs');m.userData.noShade=true
       this.inner.add(m)
+      const w=street.mesh(this.paint.bulb,'Bulbs on the quay');w.userData.noShade=true;this.outer.add(w)
       this.deep.add(below.mesh(this.paint.torch,'Bulbs of the cellar'))
       for(const k of ['iron','slab'] as const){const f=this.floorBits[k];if(f.count){const g=f.mesh(this.paint[k],'Grates');g.userData.noShade=true;this.inner.add(g)}}
    }
