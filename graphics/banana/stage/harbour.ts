@@ -5,6 +5,8 @@ import type {Fields} from '../../src/render/field'
 import {material} from '../../src/render/surface'
 import type {Paints} from '../render/paints'
 import {Smith,at,brass,brick,dark,iron,ink,plank,steel,stone} from './smith'
+import {quoins} from '../../src/environment/decks'
+import {voussoirs} from '../../src/environment/walls'
 import {hillAt} from './hill'
 import {mast} from './plan'
 import {tower} from './tower'
@@ -70,37 +72,49 @@ export class Harbour{
       this.chimneys(paint);this.freighter(paint);this.grove(u)
    }
    private chimneys(paint:Paints){
-      const b=new Smith(61),s=new Smith(62)
+      const b=new Smith(61),s=new Smith(62),w=new Smith(63)
       for(const [x,n,top] of this.stacks){
-         b.box(x-5,x+5,n-5,n+5,0,24,brick,{skip:'b'})
+         // Eight sides below, with a skirt of stone, and round above.
+         b.lathe(x,n,[[5.9,0],[5.9,8],[5.7,8.6],[5.7,21.6]],brick,8);s.lathe(x,n,[[5.74,21.4],[6.2,21.9],[6.2,22.7],[5.3,23.6],[4.4,24.4],[3.95,24.6]],stone,8);s.lathe(x,n,[[5.94,7.6],[6.2,7.9],[6.2,8.4],[5.74,8.9]],stone,8)
          const ring:[number,number][]=[[3.9,24],[3.75,34],[3.3,52],[2.9,top-6],[2.8,top-4]];b.lathe(x,n,[...ring,[3.3,top-3.4],[3.3,top-1.6],[2.9,top-1.2],[2.9,top],[2.2,top],[2.1,top-3]],brick,20)
          for(let i=0;i<8;i++){const y=28+i*(top-36)/7,r=mix(3.85,2.85,(y-24)/(top-28));s.lathe(x,n,[[r,y-.16],[r+.12,y-.14],[r+.12,y+.14],[r,y+.16]],iron,20)}
          s.ladder(at(x+.2,n+4.4,24),at(x+.2,n+3.2,top-3),new V(1,0,0))
       }
       // Sheds round about, so the hall does not stand alone.
       for(const [x0,x1,n0,n1,h] of [[-34,-8,-28,-6,26],[-30,-12,6,24,20],[118,142,-26,-4,24],[122,150,2,22,19]] as const){
-         b.box(x0,x1,n0,n1,2,h,brick,{skip:'b'});const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
+         b.box(x0,x1,n0,n1,2,h,brick,{skip:'b'});for(const [sx,sn] of [[1,1],[1,-1],[-1,1],[-1,-1]] as const)quoins(w,sx>0?x1:x0,sn>0?n1:n0,Math.max(4,h-13),h,sx,sn,[0xc9b792,0xbda883,0xb79f7c],{size:.9,every:.9,out:.14})
+         w.box(x0-.2,x1+.2,n0-.2,n1+.2,h-.45,h+.1,0xc4ab80,{soft:.14});for(const n of [n0-.03,n1+.03])for(let i=0;i<4;i++){const x=x0+(x1-x0)*(i+.5)/4,q=(x1-x0)*.07;w.box(x-q-.25,x+q+.25,n-.14,n+.14,h-6.6,h-6.1,stone,{soft:.1});voussoirs(w,at(x,n,h-3.2),new V(1,0,0),new V(0,0,n<0===(n===n0-.03)?1:-1),q,q*.8,[0xc9b792,0xbda883],{many:7,thick:.4,deep:.3});s.box(x-q,x+q,n-.05,n+.05,h-6.1,h-3.1,0x1c262b)}
+const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
          for(const n of [n0-1,n1+1]){const k=s.count,t=ink(0x5f6a66);for(const p of [at(x0-.8,n,h-.4),at(x1+.8,n,h-.4),e,q])s.point(p,t,p.x,p.y,1,0,0);s.quad(k,k+1,k+2,k+3)}
          for(const x of [x0,x1]){const k=b.count,t=ink(brick);for(const p of [at(x,n0,h),at(x,n1,h),at(x,m,h+5)])b.point(p,t,p.z,p.y,1,0,0);b.triangle(k,k+1,k+2)}
       }
-      this.root.add(b.mesh(paint.brick,'Chimneys'),s.mesh(paint.iron,'Chimney iron'))
+      this.root.add(b.mesh(paint.brick,'Chimneys'),s.mesh(paint.iron,'Chimney iron'),w.mesh(paint.slab,'Chimney stone'))
    }
    // A steamer with one tall mast. x across, z along, the bow to the north.
    private freighter(paint:Paints){
-      const hull=new Smith(71),wood=new Smith(72),s=new Smith(73),g=this.ship,L=34,rows=26,sides=12
-      const beam=(f:number)=>4.7*Math.pow(clamp(1-Math.pow(Math.abs(f*2-.9),2.6)*(f>.45?.92:.42)),.62),deckY=(f:number)=>4.6+2.7*Math.pow(Math.abs(f*2-.86),2.4)*(f>.43?1:.55)
+      const hull=new Smith(71),wood=new Smith(72),s=new Smith(73),g=this.ship,L=34,steps=[0,.004,.014,.03,.052,.082,.12,...Array.from({length:24},(_,i)=>.12+.88*(i+1)/24)],rows=steps.length-1,sides=12
+      // Round behind, as if one had cut a barrel in half.
+      const stern=(f:number)=>f<.12?Math.sqrt(1-(1-f/.12)**2):1
+      const beam=(f:number)=>stern(f)*4.7*Math.pow(clamp(1-Math.pow(Math.abs(f*2-.9),2.6)*(f>.45?.92:.42)),.62),deckY=(f:number)=>4.6+2.7*Math.pow(Math.abs(f*2-.86),2.4)*(f>.43?1:.55)
       const z=(f:number)=>-(f-.5)*L,p=new V()
       for(const side of [-1,1]){
          const first=hull.count
          for(let j=0;j<=rows;j++)for(let i=0;i<=sides;i++){
-            const f=j/rows,k=i/sides,w=beam(f),y=mix(-2.4,deckY(f)+.8,k),flare=Math.pow(k,.45)*(f>.7?mix(1,.72+.34*k,(f-.7)/.3):1)
-            hull.point(p.set(side*w*flare,y,z(f)-(f>.8?(k-.5)*3*(f-.8)/.2:0)),ink(y<.7?0x7d3a2c:y<deckY(f)-.4?0x2f5157:0xdcc79b),f*L,y,.7+.3*k,0,0)
+            const f=steps[j],k=i/sides,w=beam(f),y=mix(-2.4,deckY(f)+.8,k),flare=Math.pow(k,f<.2?mix(.95,.45,f/.2):.45)*(f>.7?mix(1,.72+.34*k,(f-.7)/.3):1)
+            hull.point(p.set(side*w*flare,y,z(f)-(f>.8?(k-.5)*3*(f-.8)/.2:0)+(f<.12?(k-.6)*2.6*(1-f/.12):0)),ink(y<.7?0x8f3f2c:y<deckY(f)-.4?0x2f6468:0xe6d2a4),f*L,y,.7+.3*k,0,0)
          }
          hull.join(first,sides,rows,side<0)
       }
       const first=wood.count
-      for(let j=0;j<=rows;j++)for(const side of [-1,1]){const f=j/rows;wood.point(p.set(side*beam(f)*.99,deckY(f)-.1,z(f)),ink(0xa9824f),side*beam(f),f*L,1,5,L/2)}
+      for(let j=0;j<=rows;j++)for(const side of [-1,1]){const f=steps[j];wood.point(p.set(side*beam(f)*.99,deckY(f)-.1,z(f)+(f<.12?.8*(1-f/.12):0)),ink(0xa9824f),side*beam(f),f*L,1,5,L/2)}
       for(let j=0;j<rows;j++)wood.quad(first+2*j,first+2*j+1,first+2*j+3,first+2*j+2)
+      // A rail along the top of the hull, a rubbing strake below it, and round
+      // windows, each with a ring of brass.
+      for(const side of [-1,1]){
+         const edge=(up_:number,out:number)=>steps.filter((_,i)=>i%2===0||i>rows-3).map(f=>new V(side*(beam(f)*(f>.7?mix(1,1.06,(f-.7)/.3):1)+out),deckY(f)+up_,z(f)-(f>.8?1.5*(f-.8)/.2:0)+(f<.12?1.04*(1-f/.12):0)))
+         wood.tube(edge(.84,-.02),.10,0x9a6a3c,{turn:.6,sides:7,steps:2});wood.tube(edge(-.38,.03),.085,0xcaa56a,{turn:.6,sides:6,steps:2})
+         for(let i=0;i<7;i++){const f=.18+i*.095,w=beam(f),k=(deckY(f)-1.15+2.4)/(deckY(f)+.8+2.4),x=side*w*Math.pow(k,.45),q=new V(x-side*.04,deckY(f)-1.15,z(f)),o=new V(side,-.12,0).normalize();s.drum(q,q.clone().addScaledVector(o,.12),.30,brass,{sides:16});s.drum(q,q.clone().addScaledVector(o,.14),.21,0x18262b,{sides:14})}
+      }
       const box=(d:Smith,x:number,y:number,k:number,w:number,h:number,l:number,c:number)=>d.solid(new V(x,y+h/2,k),new V(1,0,0),new V(0,1,0),new V(0,0,1),w/2,h/2,l/2,c)
       // Wheelhouse, funnel, hatches, and the first bananas anybody has seen.
       box(wood,0,4.6,9.6,5.6,2.6,5,0xcdb98d);box(wood,0,7.2,9,4.4,2.2,3.4,0x8c5f3a);box(wood,0,9.4,9,5,.2,4.1,0x3b5a55)

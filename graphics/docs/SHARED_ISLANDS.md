@@ -148,6 +148,12 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | arches | archRing and archFill draw a recessed surround or an arched face into an existing Draft. Width is the inner half span. |
 | smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
 | span and trestles | bridge returns a course with deck width and bounds. Pass the same spans to trestles for the model and bridgeHeight for the floor. A missing surface returns negative infinity. The optional trestles include braces and footings. |
+| decks | boards lays a floor plank by plank, coping puts dressed stones along an edge, band paints an iron edge with a brass bead, and rim runs either round the four sides of a floor. quoins holds a corner of masonry. railing takes a line of points at foot height and draws turned posts, brass balls and hoops. |
+| walls | halfColumn turns any profile of radius and height against a wall, plain or in brick courses. jamb stacks the stones of a gate, voussoirs the wedges of an arch with its keystone. All three draw into a Smith. |
+| ivy | Patch says where a wall is, where the ivy is rooted and how far it may get. A reach below the root makes it hang. ivy draws one instanced mesh per patch with simple leaves far away, so register the containing group with Visibility. |
+| amber | crystal, cluster and drips grow dried syrup on walls and ceilings. Pair the Smith they draw into with amberOf. |
+| render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
+| render/melt | One liquid for lava and syrup. Give it a palette, a pace and a depth, then add local froth or plates on top. |
 
 Use `npx vitest run checks/environment.spec.ts checks/water.spec.ts` for the
 generator contracts. Verify the full scene with the checkpoint and lab captures.

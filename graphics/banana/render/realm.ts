@@ -14,6 +14,7 @@ import {GreatGate} from '../stage/gate'
 import {Roundhouse} from '../stage/roundhouse'
 import {piles} from '../stage/roofs'
 import {meadow} from '../stage/zinc'
+import {overgrown,planted} from '../stage/green'
 import {fires} from '../stage/lamps'
 import {at,boilers,floorY,train} from '../stage/plan'
 
@@ -34,6 +35,7 @@ export class Realm{
       // What was never made by a machine: the roofs, and what stands on them.
       {
          const m=this.stuffs=stuffs(u,p),kit=(seed:number,name:string,draw:(k:Kit)=>void,to:T.Group)=>{const k=new Kit(seed,name);draw(k);to.add(k.build(m))}
+         kit(1901,'the quay',planted,this.outer);overgrown(u,this.outer,this.inner,this.deep)
          kit(2001,'the zinc',meadow,this.outer);kit(2101,'over the zinc',aloft,this.outer);kit(2201,'the ropes',lines,this.outer);kit(2301,'the balcony',shellOf,this.outer)
          kit(2401,'the old wheels',k=>workshop(k,piles,o=>this.tower.add(o),m.iron),this.tower)
          this.inner.add((this.gate=new GreatGate(m)).root);this.doors.add(...this.gate.doors)

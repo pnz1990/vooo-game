@@ -7,11 +7,11 @@ import {driven,driver,slots,wallN} from './wheels'
 // What stands still in the machine: the cage of the stamping line, the rig
 // from which three floors hang, pipes and vents, the gutter, the gear board,
 // and the first room of the cellar.
-const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b
+const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b,frame=0x3b6d66
 export function millwork({iron:s,slab,brick:b}:Side){
    // ------------------------------------------------------ the stamping line
    {
-      const {x0,x1,n0,n1,roof,stamps,half,cell,door}=press,y=floorY,post=(x:number,n:number,w=.17)=>s.box(x-w,x+w,n-w,n+w,y,roof+.2,0x6a5a48)
+      const {x0,x1,n0,n1,roof,stamps,half,cell,door}=press,y=floorY,post=(x:number,n:number,w=.17)=>s.lathe(x,n,[[w*1.7,y],[w*1.7,y+.10],[w*1.2,y+.20],[w*.86,y+.30],[w*.86,y+1.62],[w*1.25,y+1.66],[w*1.25,y+1.74],[w*.86,y+1.78],[w*.86,roof-.1],[w*1.5,roof+.16],[w*1.5,roof+.24],[w*.7,roof+.28],[w*1.0,roof+.40],[w*.7,roof+.54],[0,roof+.58]],frame,12,v=>v>roof+.2||Math.abs(v-y-1.7)<.06?brass:frame)
       const marks=[x0,...stamps.flatMap(x=>[x-half-.35,x+half+.35]),cell,x1]
       for(const n of [n0+.15,n1-.15]){
          for(const x of marks)post(x,n)

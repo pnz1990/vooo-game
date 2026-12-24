@@ -15,7 +15,8 @@ const grime=/*glsl*/`
 export const brickPaint=/*glsl*/`
    ${distanceField}${grime}
    vec2 size=vec2(.60,.215);
-   vec2 g=A.y<-.5?patchUV/vec2(.215,.60):w/size;
+   // On an arch they stand on edge, and round a column they follow it.
+   vec2 g=A.y<-1.5?patchUV/size:A.y<-.5?patchUV/vec2(.215,.60):w/size;
    vec2 soft=fwidth(g);
    float row=floor(g.y);
    g.x+=.5*mod(row,2.)+.045*sin(row*12.9898);
@@ -47,20 +48,32 @@ export const brickPaint=/*glsl*/`
 export const slabPaint=/*glsl*/`
    ${distanceField}${grime}
    if(an.y>.62){
-      vec2 size=vec2(2.5,1.9),g=w/size;
-      float row=floor(g.y);
-      g.x+=.5*mod(row,2.);
-      vec2 id=vec2(floor(g.x),row),f=g-id,e=min(f,1.-f)*size,soft=fwidth(w);
-      float dice=fract(52.9829*fract(dot(id,vec2(.0671106,.1183715)))),wide=max(.016,.7*max(soft.x,soft.y));
-      float seam=1.-smoothstep(wide*.55,wide*1.5,min(e.x,e.y)+(fine.g-.5)*.02);
+      // Flagstones, dressed by hand. They lie in rows of different depth, no
+      // two are as wide as each other, and every one has round corners and a
+      // back that many feet have worn.
+      vec2 q=w+(quick.rb-.5)*.13;
+      float g=q.y/2.7,pair=floor(g),deep=.40+.22*fract(sin(pair*41.3)*17.7),half_=step(deep,g-pair),row=pair*2.+half_;
+      float high=2.7*mix(deep,1.-deep,half_),v=2.7*(g-pair-half_*deep);
+      float shift=fract(sin(row*12.9898)*437.58)*3.1,cell=(q.x+shift)/3.1,cid=floor(cell),cut=.34+.32*fract(sin(cid*78.233+row*37.7)*437.58),right=step(cut,cell-cid);
+      float long_=3.1*mix(cut,1.-cut,right),u=3.1*(cell-cid-right*cut);
+      vec2 id=vec2(cid*2.+right,row),mid_=vec2(long_,high)*.5,o=vec2(u,v)-mid_;
+      float dice=fract(sin(dot(id,vec2(12.9898,78.233)))*437.585),other=fract(dice*7.31),soft=1.1*max(fwidth(w.x),fwidth(w.y));
+      vec2 corner=abs(o)-mid_+.20+.10*other;float in_=-(length(max(corner,0.))+min(max(corner.x,corner.y),0.)-.20-.10*other)+(fine.g-.5)*.035;
+      float gap=1.-smoothstep(.022,.050+soft,in_),far_=smoothstep(.10,.55,soft);
+      vec3 tone=mix(C*vec3(1.05,1.,.92),C*vec3(.86,.80,.78),smoothstep(.35,.75,dice));
+      tone=mix(tone,C*vec3(1.10,.88,.70),step(.86,other)*.7);tone=mix(tone,C*vec3(.80,.86,.74),step(other,.13)*.7);
+      base=mix(tone,C*.95,far_*.7)*(.80+.40*stroke.x+.26*(quick.r-.5)+.16*(fine.r-.5));
       float stain=smoothstep(.50,.66,slow.r*.55+quick.g*.45);
-      base=C*(.82+.26*dice+.40*stroke.x+.18*(quick.r-.5));
-      base=mix(base,base*vec3(.70,.62,.55),stain*.62);
-      base=mix(base,vec3(.40,.24,.13)*(.8+.4*quick.g),smoothstep(.60,.72,quick.b*.6+slow.g*.4)*.35);
-      float crack=1.-smoothstep(.0,.012,abs(quick.r-.5)-.002*away);
-      base*=1.-.46*seam*min(1.,.03/wide+.3)-.22*crack*smoothstep(.52,.62,slow.b)*smoothstep(26.,6.,away);
-      base*=mix(.74,1.,smoothstep(.0,.34,min(e.x,e.y)+.12*quick.r));
-      n=normalize(n+vec3(fine.g-.5,0.,fine.b-.5)*.08*detail);
+      base=mix(base,base*vec3(.74,.66,.60),stain*.55);
+      // A chip here and there, and hollows where the water stands.
+      base*=1.-.16*smoothstep(.62,.72,fine.b*.5+quick.b*.5)*(1.-far_);
+      float back_=smoothstep(.0,.26,in_);
+      base*=mix(.70,1.,back_)*(1.+.10*smoothstep(.10,.20,in_)*smoothstep(.36,.20,in_));
+      // Earth in the joints, and moss on the earth wherever nobody walks.
+      vec3 bed=mix(vec3(.16,.115,.080),vec3(.20,.25,.085),smoothstep(.44,.62,slow.g*.6+quick.b*.4));
+      base=mix(base,bed*(.6+.8*fine.g),gap*mix(.92,.40,far_));
+      base=mix(base,dye(vec3(.30,.36,.12))*(.7+.6*fine.r),smoothstep(.60,.74,slow.g*.5+quick.b*.34+.26*(1.-back_))*.62*(1.-far_*.5));
+      n=normalize(n+vec3(sign(o.x)*step(corner.y,corner.x),0.,sign(o.y)*step(corner.x,corner.y))*(1.-smoothstep(.02,.17,in_))*.34*(1.-far_)*(1.-gap)+vec3(fine.g-.5,0.,fine.b-.5)*.12*detail);
    }else base=C*(.62+.4*quick.g+.4*stroke.x)*mix(.72,1.,smoothstep(-.4,.4,patchUV.y));
    ao=A.x;rough=.93;rim=.05;
 `

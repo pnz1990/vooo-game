@@ -274,6 +274,10 @@ export const mast={x:50.5,n:62.6,y:26.4,r:1.15}
 post(mast.x,mast.n,.24,0,mast.y+3.2,{thin:true})
 box('none',mast.x-.95,mast.x+.95,mast.n-.95,mast.n+.95,mast.y-.3,mast.y,{id:'nest',thin:true})
 
+// Somebody has put out pots with something green in them, against the walls.
+export const pots=[[14.9,31.75,.36],[22.1,31.75,.36],[14.2,32.0,.24],[30.4,31.8,.40],[9.4,31.8,.38],[43,32,.34],[13.6,70.6,.36],[26.4,70.6,.40],[27.3,70.7,.26],[29.2,47.4,.34],[8.9,47.4,.36],[62.7,40.3,.32],[69.3,59.7,.32],[92.7,67.3,.34]].map(([x,n,r],i)=>({x,n,r,y:i===11?landingY:i===12?28:i===13?34:upper}))
+for(const o of pots)box('none',o.x-o.r*.9,o.x+o.r*.9,o.n-o.r*.9,o.n+o.r*.9,o.y,o.y+o.r*1.45,{thin:true})
+
 // ----------------------------------------------------------------- railings
 // A hand above the hip. One can lean on them, and one can jump over them.
 export const railHigh=1.04

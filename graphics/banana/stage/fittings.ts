@@ -2,9 +2,13 @@ import * as T from 'three'
 import {V,TAU,rng} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {beltPaintOf,type Paints} from '../render/paints'
-import {Smith,at,brass,brick,bronze,copper,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
+import {Smith,at,brass,brick,bronze,copper,cream,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
+import {band,boards,coping,quoins,railing,rim} from '../../src/environment/decks'
+import {jamb,voussoirs} from '../../src/environment/walls'
+import {plaster} from '../../src/render/plaster'
+import {amberOf} from '../../src/environment/amber'
 import {cellar,shaftway} from './cellar'
-import {bodies,boilers,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
+import {bodies,boilers,cellarY,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
 import {inTower} from './tower'
 import {millwork} from './millwork'
@@ -13,36 +17,38 @@ import {millwork} from './millwork'
 // one can stand on is drawn from the same plan that holds one's feet.
 const indoor=(b:{x0:number;x1:number;n0:number;n1:number})=>b.n1<31.4&&b.n0>-31.4
 interface Spinner{node:T.Object3D;speed:number;phase:number}
-export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith}
-export const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3)})
+export interface Side{brick:Smith;slab:Smith;iron:Smith;board:Smith;coat?:Smith;amber?:Smith}
+export const side=(seed:number):Side=>({brick:new Smith(seed),slab:new Smith(seed+1),iron:new Smith(seed+2),board:new Smith(seed+3),coat:new Smith(seed+4),amber:new Smith(seed+5)})
 
-// A deck: what one walks on, an iron lip with rivets round it, and a grid of
-// beams below.
+// What the floors are laid with: honey in the light, darker where it is damp.
+const honeyed=[0xa9794a,0x96683d,0xb78a56,0x8a5f3a] as const,damp=[0x84603f,0x745238,0x92704a,0x684a34] as const
+const sandstone=[0xc9b792,0xbda883,0xd3c4a2,0xb79f7c] as const,mossy=[0x9d8f76,0x8f8069,0xa89a80,0x857760] as const
+const frame=0x3b6d66,fence=0xa8482e
+const wet=(y:number)=>y<floorY-1.2
+// A deck: what one walks on, what holds it together, and what it rests on.
 export function deck(s:Side,b:Body){
-   const {x0,x1,n0,n1,y0,y1,look}=b,w=x1-x0,d=n1-n0,bare=b.bare??'',lip=look==='plank'?0:look==='stone'?.52:.34
-   if(look==='brick'){s.brick.box(x0,x1,n0,n1,y0,y1,brick,{skip:'b'});return}
+   const {x0,x1,n0,n1,y0,y1,look}=b,w=x1-x0,d=n1-n0,bare=b.bare??'',long=w>=d
+   if(look==='brick'){
+      // Below the hall every wall has a coat of its own.
+      (y0<floorY-1.2&&n1<31&&s.coat||s.brick).box(x0,x1,n0,n1,y0,y1,brick,{skip:'b'})
+      if(n1>31.4&&y1-y0>3&&Math.min(w,d)>1.6&&b.id!=='craneHouse')for(const [sx,sn] of [[1,1],[1,-1],[-1,1],[-1,-1]] as const)quoins(s.slab,sx>0?x1:x0,sn>0?n1:n0,Math.max(y0,-1.2),y1,sx,sn,sandstone)
+      return
+   }
    if(look==='stone'){
       s.slab.box(x0,x1,n0,n1,y0,y1,stone,{skip:bare+'b',foot:.7})
       if(y0>0&&bare!=='nesw'||y0>14)s.slab.box(x0,x1,n0,n1,y0-.01,y0+.02,0x6b5a4a,{skip:'tnesw'})
-   }else if(look==='plank'){
-      const long=w>=d,n=Math.max(1,Math.round((long?d:w)/.42)),r=s.board.dice
-      for(let i=0;i<n;i++){const a=(long?n0:x0)+(long?d:w)*i/n+.015,e=(long?n0:x0)+(long?d:w)*(i+1)/n-.015,t=ink(plank).clone().multiplyScalar(r(.82,1.12));long?s.board.box(x0,x1,a,e,y1-.10,y1,t):s.board.box(a,e,n0,n1,y1-.10,y1,t)}
-      const m=Math.max(2,Math.round((long?w:d)/2.6))
-      for(let i=0;i<=m;i++){const c=(long?x0+.15:n0+.15)+((long?w:d)-.3)*i/m;long?s.board.box(c-.11,c+.11,n0+.06,n1-.06,y1-.34,y1-.10,0x6b4b33):s.board.box(x0+.06,x1-.06,c-.11,c+.11,y1-.34,y1-.10,0x6b4b33)}
-   }else{
-      // Steel plate, on beams.
-      s.iron.box(x0,x1,n0,n1,y1-.09,y1,0x5b5047,{skip:bare})
-      const long=w>=d,m=Math.max(1,Math.round((long?w:d)/2.4))
-      for(let i=0;i<=m;i++){const c=(long?x0+.12:n0+.12)+((long?w:d)-.24)*i/m;long?s.iron.beam(at(c,n0+.05,y1-.23),at(c,n1-.05,y1-.23),.12,.28,iron,{skip:'t'}):s.iron.beam(at(x0+.05,c,y1-.23),at(x1-.05,c,y1-.23),.12,.28,iron,{skip:'t'})}
+      rim(s.slab,b,y1,bare,(q,f,t,o)=>coping(q,f,t,o,wet(y1)?mossy:sandstone))
+      return
    }
-   if(!lip)return
-   const o=.05,y=y1+.012,tone=look==='stone'?0x55483f:iron
-   // Segments, each with its own rivets.
-   const run=(a:number,e:number,put:(p:number,q:number)=>void)=>{const n=Math.max(1,Math.round((e-a)/2.5));for(let i=0;i<n;i++)put(a+(e-a)*i/n+.012,a+(e-a)*(i+1)/n-.012)}
-   if(!bare.includes('n'))run(x0-o,x1+o,(p,q)=>s.iron.box(p,q,n1-.18,n1+o,y-lip,y,tone))
-   if(!bare.includes('s'))run(x0-o,x1+o,(p,q)=>s.iron.box(p,q,n0-o,n0+.18,y-lip,y,tone))
-   if(!bare.includes('e'))run(n0+.18,n1-.18,(p,q)=>s.iron.box(x1-.18,x1+o,p,q,y-lip,y,tone))
-   if(!bare.includes('w'))run(n0+.18,n1-.18,(p,q)=>s.iron.box(x0-o,x0+.18,p,q,y-lip,y,tone))
+   const tones=wet(y1)?damp:honeyed
+   boards(s.board,b,y1,tones)
+   // Joists below, with a brace to each side where there is room for one.
+   const m=Math.max(1,Math.round((long?w:d)/2.4))
+   for(let i=0;i<=m;i++){
+      const c=(long?x0+.14:n0+.14)+((long?w:d)-.28)*i/m,p=long?at(c,n0+.05,y1-.26):at(x0+.05,c,y1-.26),q=long?at(c,n1-.05,y1-.26):at(x1-.05,c,y1-.26)
+      s.board.beam(p,q,.16,.30,0x6b4b33,{skip:'t',soft:.03})
+   }
+   if(look==='steel')rim(s.iron,b,y1,bare,(q,f,t,o)=>band(q,f,t,o,frame))
 }
 // An iron grate let into a floor of stone.
 function grate(s:Side,x0:number,x1:number,n0:number,n1:number,y:number){
@@ -52,20 +58,24 @@ function grate(s:Side,x0:number,x1:number,n0:number,n1:number,y:number){
    for(const [a,b,c,d] of [[x0-.1,x1+.1,n0-.1,n0],[x0-.1,x1+.1,n1,n1+.1],[x0-.1,x0,n0,n1],[x1,x1+.1,n0,n1]] as const)s.iron.box(a,b,c,d,y,y+.03,iron,{skip:'b'})
 }
 export function sloping(s:Side,w:Way){
-   const q=slopeOf.get(w.id)!,edge=(d:number,k:number,y=0)=>{const p=q.point(d,k*w.half);p.y+=y;return p}
+   const q=slopeOf.get(w.id)!,edge=(d:number,k:number,y=0)=>{const p=q.point(d,k*w.half);p.y+=y;return p},tones=wet(Math.max(w.from.y,w.to.y))?damp:honeyed,r=s.board.dice
+   const x=new V(q.dx,q.rise,-q.dn).normalize(),z=new V(q.dn,0,q.dx),y=new V().crossVectors(z,x),pick=()=>ink(tones[Math.floor(r(0,3.999))]).clone().multiplyScalar(r(.86,1.12))
    if(w.stairs){
       const n=Math.round(Math.abs(w.to.y-w.from.y)/.2),run=q.long/n
-      for(let i=0;i<n;i++){const a=q.point((i+.5)*run);a.y=q.height((i+.5)*run)-.04;s.iron.solid(a,new V(q.dx,0,-q.dn),new V(0,1,0),new V(q.dn,0,q.dx),run*.56,.03,w.half,0x6b5d50)}
-      for(const k of [-1,1])s.iron.beam(edge(0,k,-.2),edge(q.long,k,-.2),.09,.42,iron)
-   }else if(w.look==='plank'){
-      const n=Math.round(q.long/.42),r=s.board.dice
-      for(let i=0;i<n;i++){const a=q.point((i+.5)/n*q.long);a.y-=.05;const x=new V(q.dx,q.rise,-q.dn).normalize(),z=new V(q.dn,0,q.dx);s.board.solid(a,x,new V().crossVectors(z,x),z,q.long/n*.475,.05,w.half,ink(plank).clone().multiplyScalar(r(.8,1.12)))}
-      for(const k of [-1,1])s.board.beam(edge(0,k*.86,-.2),edge(q.long,k*.86,-.2),.16,.22,0x6b4b33)
-   }else if(w.look==='steel'){
-      s.iron.beam(edge(0,0,-.05),edge(q.long,0,-.05),w.half*2,.1,0x5b5047)
-      for(const k of [-1,1])s.iron.beam(edge(0,k,-.16),edge(q.long,k,-.16),.1,.36,iron)
+      for(let i=0;i<n;i++){
+         const a=q.point((i+.5)*run);a.y=q.height((i+.5)*run)-.05
+         s.board.solid(a,new V(q.dx,0,-q.dn),new V(0,1,0),z,run*.60,.045,w.half+.04,pick(),{soft:.03})
+         // Worn brass on every nosing.
+         const e=a.clone().add(new V(q.dx,0,-q.dn).multiplyScalar(run*.58*Math.sign(-q.rise)));e.y+=.032;s.iron.drum(e.clone().addScaledVector(z,-w.half),e.clone().addScaledVector(z,w.half),.020,brass,{sides:6,caps:''})
+      }
+      for(const k of [-1,1]){s.iron.beam(edge(-.1,k*1.04,-.16),edge(q.long+.1,k*1.04,-.16),.09,.46,frame);s.iron.drum(edge(-.1,k*1.04,.08),edge(q.long+.1,k*1.04,.08),.035,brass,{sides:7,caps:''})}
+   }else if(w.look==='plank'||w.look==='steel'){
+      const n=Math.max(1,Math.round(q.long/.38))
+      for(let i=0;i<n;i++){const a=q.point((i+.5)/n*q.long);a.y-=.052+r(0,.014);s.board.solid(a,x,y,z,q.long/n*.478,.045,w.half+r(-.03,.03),pick(),{soft:.022})}
+      if(w.look==='plank')for(const k of [-1,1])s.board.beam(edge(0,k*.86,-.2),edge(q.long,k*.86,-.2),.16,.22,0x6b4b33)
+      else for(const k of [-1,1]){s.iron.beam(edge(-.04,k,-.13),edge(q.long+.04,k,-.13),.09,.28,frame);s.iron.drum(edge(-.04,k,.02),edge(q.long+.04,k,.02),.032,brass,{sides:7,caps:''})}
    }
-   if(w.rails)for(const k of [-1,1])s.iron.rail([edge(0,k*.98),edge(q.long,k*.98)])
+   if(w.rails)for(const k of [-1,1])railing(s.iron,[edge(0,k*.98),edge(q.long,k*.98)],fence)
 }
 // A belt is a carcass that stays and a skin that runs over it.
 export interface Belt{id:string;run:T.IUniform<number>;rolls:Spinner[]}
@@ -101,6 +111,13 @@ function belt(list:readonly Way[],s:Side,u:Fields,g:T.Group,rolls:{x:V;axis:V}[]
    g.add(m)
    return moving
 }
+// Cast iron: a round shaft on a foot, a ring at the height of one's eyes, and
+// a small capital that carries what lies on it.
+export function column(d:Smith,x:number,n:number,r:number,y0:number,y1:number,colour:number=iron){
+   const h=y1-y0,w=r*.86,bead=(y:number,k=1.3):[number,number][]=>[[w,y-.06],[w*k,y-.03],[w*k,y+.03],[w,y+.06]]
+   if(r<.35)d.lathe(x,n,[[w*2.0,y0],[w*2.0,y0+.10],[w*1.55,y0+.17],[w*1.6,y0+.30],[w*1.15,y0+.42],[w,y0+.52],...(h>3.4?bead(y0+1.7):[]),...(h>7?bead(y0+h*.62):[]),[w*.94,y1-.62],...(h>1.6?[[w*1.24,y1-.54],[w*1.0,y1-.46],[w*1.15,y1-.30],[w*1.9,y1-.12],[w*1.9,y1]] as [number,number][]:[[w*1.3,y1-.10],[w*1.3,y1]] as [number,number][]),[0,y1]],colour,12,colour===frame?y=>Math.abs(y-y0-1.7)<.05||h>7&&Math.abs(y-y0-h*.62)<.05||Math.abs(y-y1+.5)<.06?brass:colour:undefined)
+   else d.lathe(x,n,[[r*1.5,y0],[r*1.5,y0+.12],[r*1.1,y0+.18]],colour,20)
+}
 // Over the eaves everything is made by hand, and drawn in zinc.ts and aloft.ts.
 const aloft=(x:number,n:number,y:number)=>y>45&&!(x>pit.x0-1&&x<pit.x1+1&&n<pit.n1+1&&y<46.4)
 export class Fittings{
@@ -113,6 +130,10 @@ export class Fittings{
    crateShape!:T.BufferGeometry
    readonly glows:T.Mesh
    constructor(u:Fields,private readonly paint:Paints){
+      // Lime wash, over tiles as dark as the lake is old. It comes off in
+      // sheets down here, and nobody minds.
+      const amber=amberOf(u),lime=plaster(u,{floor:cellarY,tiles:2.02,glaze:['vec3(.050,.135,.125)','vec3(.095,.215,.185)','vec3(.34,.235,.10)'],tones:[[cellarY,'vec3(.44,.325,.195)'],[5.05,'vec3(.150,.235,.190)']],
+         frieze:{y:4.42,half:.52,every:1.3,inks:['vec3(.60,.36,.075)','vec3(.42,.145,.070)','vec3(.09,.25,.23)','vec3(.20,.29,.105)'],line:'vec3(.42,.145,.070)'},wear:.535,edge:'vec3(.31,.150,.070)'})
       const hall=side(101),quay=side(201),deep=side(301),shaft=side(401)
       // Under the floor of the hall, and in the shaft that leads down there.
       const low=(x:number,n:number,y:number)=>y>=floorY-.95||x>nook.x0-.6&&x<nook.x1+.6&&n>nook.n0-.6&&n<nook.n1+.6&&y>8?undefined:deepIn(x,n,y)?deep:x>pit.x0-1.1&&x<pit.x1+1.1&&n<pit.n1+1.1?shaft:undefined
@@ -122,12 +143,12 @@ export class Fittings{
       }
       for(const b of bodies)if(b.id==='pier')quay.brick.box(b.x0,b.x1,b.n0,b.n1,b.y0,b.y1,brick)
       for(const w of ways)if(w.look!=='none'&&!w.belt&&!aloft(w.from.x,-w.from.z,Math.max(w.from.y,w.to.y))&&!inTower(w.from.x,-w.from.z,w.from.y))sloping(low(w.from.x,-w.from.z,w.from.y)??(-w.from.z<31&&-w.to.z<31?hall:quay),w)
-      for(const l of rails)if(!aloft(l[0].x,-l[0].z,l[0].y)&&!inTower(l[0].x,-l[0].z,l[0].y,-.05))(low(l[0].x,-l[0].z,l[0].y)??(Math.abs(l[0].z)<31.1?hall:quay)).iron.rail(l)
+      for(const l of rails)if(!aloft(l[0].x,-l[0].z,l[0].y)&&!inTower(l[0].x,-l[0].z,l[0].y,-.05))railing((low(l[0].x,-l[0].z,l[0].y)??(Math.abs(l[0].z)<31.1?hall:quay)).iron,l,fence)
       for(const p of posts){
          // The mast belongs to the ship.
          if(!p.thin||p.x===mast.x||p.y1>49&&p.n>-31.4||inTower(p.x,p.n,p.y1))continue
          const s=low(p.x,p.n,p.y1)??(p.n<31.2?hall:quay)
-         if(p.r<.35)s.iron.box(p.x-p.r*.8,p.x+p.r*.8,p.n-p.r*.8,p.n+p.r*.8,p.y0,p.y1,iron,{foot:.7});s.iron.box(p.x-p.r*1.5,p.x+p.r*1.5,p.n-p.r*1.5,p.n+p.r*1.5,p.y0,p.y0+.16,iron)
+         column(s.iron,p.x,p.n,p.r,p.y0,p.y1,p.n<31.2?iron:frame)
       }
       this.crates()
       this.hallWorks(hall);millwork(hall);cellar(deep);shaftway(shaft)
@@ -140,7 +161,7 @@ export class Fittings{
       this.belts.set('line',belt(ways.filter(w=>w.belt==='line'),hall,u,this.inner,rolls))
       for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
       this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
-      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board'] as const)if(s[k].count){const m=s[k].mesh(paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
+      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board','coat','amber'] as const)if(s[k]?.count){const m=s[k]!.mesh(k==='coat'?lime:k==='amber'?amber:paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
       this.glows=this.fires()
    }
    private rollers(list:{x:V;axis:V}[],g:T.Group){
@@ -207,8 +228,8 @@ export class Fittings{
       {const w=train[2];s.drum(at(w.x-.6,w.n,w.y),at(w.x+3,w.n,w.y),.28,dark);s.beam(at(w.x+2.4,w.n,floorY),at(w.x+2.4,w.n,w.y+.2),.5,.5,iron);s.drum(at(w.x+2,w.n,w.y),at(w.x+2.8,w.n,w.y),.6,0x8a8378)}
       // Boilers and stills.
       for(const q of boilers){
-         const {x,n,r,tall}=q,c=q.copper?0x9c6a3c:0x74583f,y=floorY,t=y+tall
-         slab.box(x-r-.4,x+r+.4,n-r-.4,n+r+.4,y,y+.5,0x7d6c5c)
+         const {x,n,r,tall}=q,c=q.copper?0xb8713a:0x8a4030,y=floorY,t=y+tall
+         slab.lathe(x,n,[[r+.62,y],[r+.62,y+.30],[r+.52,y+.42],[r+.30,y+.46],[r+.30,y+.60],[r*.8,y+.66]],0xa8977b,30)
          s.lathe(x,n,[[r*.92,y+.5],[r,y+1],[r,t-r*.95],[r*.93,t-r*.6],[r*.72,t-r*.27],[r*.38,t-r*.04],[r*.30,t+.2],[r*.27,t+1.4],[r*.36,t+1.45],[r*.36,t+1.75],[r*.27,t+1.8]],c,26,h=>h>t-.05?0x5f4a3a:c)
          for(const h of [y+1.1,y+tall*.38,t-r*.95])s.lathe(x,n,[[r+.0,h-.14],[r+.09,h-.12],[r+.09,h+.12],[r,h+.14]],h>t-r?brass:iron,26)
          // A porthole with a fire behind it, a gauge, and a wheel to turn.
@@ -217,7 +238,7 @@ export class Fittings{
       }
       // The freight lift: four posts from the cellar to the roof.
       const {x0,x1,n0,n1}=pit
-      for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.box(x-.3,x+.3,n-.3,n+.3,-3,45.2,steel,{skip:'tb'});s.box(x-.44,x+.44,n-.44,n+.44,floorY,floorY+.5,steel)}
+      for(const x of [x0+.35,x1-.35])for(const n of [n0+.35,n1-.35]){s.drum(at(x,n,-3),at(x,n,45.2),.27,steel,{sides:14,caps:''});s.lathe(x,n,[[.50,floorY],[.50,floorY+.22],[.40,floorY+.34],[.40,floorY+.52],[.27,floorY+.66]],0x8b6a34,16);for(let y=16.5;y<45;y+=4.4)s.lathe(x,n,[[.26,y-.22],[.36,y-.18],[.36,y+.18],[.26,y+.22]],0x8b6a34,14)}
       for(let y=16.5;y<40;y+=4.4)for(const [a,e] of [[at(x0+.35,n0+.35,y),at(x1-.35,n0+.35,y)],[at(x0+.35,n0+.35,y),at(x0+.35,n1-.35,y)],[at(x1-.35,n0+.35,y),at(x1-.35,n1-.35,y)]] as const){
          // One gets on in the west: nothing crosses the way there.
          if(e.x<x0+1&&y>20&&y<28){if(y<24)for(const [q,w,h] of [[24.05,.2,.3],[29.0,.26,.36]] as const)s.beam(a.clone().setY(q),e.clone().setY(q),w,h,steel);if(y<24){s.beam(a,e.clone().setY(23.9),.09,.12,iron);s.beam(e,a.clone().setY(23.9),.09,.12,iron);s.beam(a,e,.2,.3,steel)}continue}
@@ -230,8 +251,10 @@ export class Fittings{
       // Braces under the landing, and the furnaces below it.
       for(const x of [23,29.5,40.5,45.4])for(const k of [-1,1])if(x+k*2.2>22&&x+k*2.2<46)s.beam(at(x,-21.9,landingY-2.6),at(x+k*2.1,-21.9,landingY-.4),.16,.2,iron)
       s.girder(at(22,-21.6,landingY-.55),at(46,-21.6,landingY-.55),.3,.6,iron)
-      b.box(23.4,42.6,-30,-27.6,floorY,floorY+5.6,0x7e4030,{skip:'nb'});s.box(23.1,42.9,-30,-27.3,floorY+5.6,floorY+6,iron)
+      b.box(23.4,42.6,-30,-27.6,floorY,floorY+5.6,0x8a4632,{skip:'sb'});slab.box(23.0,43.0,-30,-27.25,floorY+5.5,floorY+6.05,0xb5a386,{soft:.16});slab.box(23.1,42.9,-30,-27.35,floorY,floorY+.42,0x9d8c72,{soft:.12,skip:'b'})
+      for(const x of [23.4,42.6])quoins(slab,x,-27.6,floorY+.44,floorY+5.5,x<30?-1:1,1,sandstone,{size:.5,every:.62})
       for(const f of fires){
+         voussoirs(slab,at(f.x,-27.55,floorY+1.1),new V(1,0,0),new V(0,0,1),1.44,1.5,sandstone,{many:11,thick:.46,deep:.34,key:1.3});for(const k of [-1,1])jamb(slab,at(f.x+k*1.68,-27.55,floorY+.42),new V(1,0,0),new V(0,0,1),.70,[.22,.17],sandstone,{every:.35,soft:.06,proud:.04})
          for(let i=0;i<9;i++){const g=(i-.5)/8*Math.PI,h=(i+.5)/8*Math.PI,p=(a:number)=>at(f.x-Math.cos(a)*1.25,-27.5,floorY+1.1+Math.sin(a)*1.3);if(i<8)s.beam(p(Math.max(0,g)),p(Math.min(Math.PI,h)),.3,.34,iron)}
          s.box(f.x-1.4,f.x+1.4,-27.6,-27,floorY,floorY+.5,iron);for(const k of [-1,1])s.box(f.x+k*1.32-.2,f.x+k*1.32+.2,-27.6,-27.36,floorY+.5,floorY+1.25,iron);s.beam(at(f.x-2.15,-27.42,floorY+.62),at(f.x-2.15,-27.42,floorY+2.5),1.05,.09,0x3f3835,undefined,new V(1,0,0))
          s.tube([at(f.x,-28.8,floorY+6),at(f.x,-28.8,floorY+9),at(f.x,-29.6,floorY+9),at(f.x,-29.6,landingY-1)],.4,0x6a4636,{turn:.9})
@@ -270,7 +293,7 @@ export class Fittings{
       // Below the lip of the gallery: a lattice, corbels, and what is left of
       // a wall that somebody once wanted to mend.
       s.truss(at(9.8,-29.5,19.1),at(9.8,-7,19.1),1.3,14,.2,iron);s.truss(at(9.8,3.4,19.1),at(9.8,29.5,19.1),1.3,16,.2,iron)
-      for(const n of [-28.8,-14,-6.4,3,14,28.8]){s.box(9.2,9.9,n-.36,n+.36,-3,20.3,iron,{skip:'tb'});s.box(9,9.9,n-.55,n+.55,19.9,20.4,iron)}
+      for(const n of [-28.8,-14,-6.4,3,14,28.8]){s.drum(at(9.5,n,-3),at(9.5,n,19.4),.36,frame,{sides:14,caps:''});s.lathe(9.5,n,[[.36,18.9],[.50,18.98],[.50,19.12],[.38,19.2],[.46,19.5],[.74,19.9],[.74,20.3]],0x8b6a34,16)}
    }
    private get slabOf():Side{return this.floorBits}
    private readonly floorBits:Side=side(301)
@@ -315,10 +338,14 @@ export class Fittings{
       for(let i=0;i<=cells.wide;i++){const c=cells.x+(i-.5)*cells.size;s.box(c-.05,c+.05,cells.n-1.5,cells.n+(cells.deep-.5)*cells.size,upper+.004,upper+.014,0xd8a13a,{skip:'bnesw'})}
       for(let i=0;i<=cells.deep;i++){const c=cells.n+(i-.5)*cells.size;s.box(cells.x-1.5,cells.x+(cells.wide-.5)*cells.size,c-.05,c+.05,upper+.004,upper+.014,0xd8a13a,{skip:'bnesw'})}
       // The hopper from which the belt is fed, high over the water.
-      s.lathe(35,59.5,[[.9,24.6],[1,25.6],[3.4,30],[3.4,34],[3.1,34.4]],0x6a5a4a,18);for(const [x,n] of [[32.4,56.9],[37.6,56.9],[32.4,62.1],[37.6,62.1]] as const)s.box(x-.22,x+.22,n-.22,n+.22,-3,30.4,iron)
+      s.lathe(35,59.5,[[.9,24.6],[1,25.6],[2.2,27.8],[3.1,29.4],[3.4,30.2],[3.44,31.4],[3.46,32.6],[3.42,33.8],[3.3,34.3]],0xd9c08a,28,y=>y<30.1?0xb0522f:0xd9c08a);s.lathe(35,59.5,[[3.62,34.1],[3.70,34.24],[3.5,34.5],[2.2,35.5],[.9,36.2],[.5,36.35],[.42,36.9],[.62,37.0],[.62,37.14],[0,37.7]],frame,28)
+      for(const [r,y] of [[3.42,30.2],[3.47,32.0],[3.45,33.7]] as const)s.lathe(35,59.5,[[r,y-.12],[r+.09,y-.10],[r+.09,y+.10],[r,y+.12]],brass,28)
+      // On all four sides the sign of the house.
+      for(let i=0;i<4;i++){const g=i*Math.PI/2+.4,o=new V(Math.cos(g),0,Math.sin(g)),u=new V(-o.z,0,o.x),m=at(35,59.5,32.85).addScaledVector(o,3.40),q=(x:number,y:number,z:number)=>m.clone().addScaledVector(u,x).add(new V(0,y,0)).addScaledVector(o,z);s.drum(q(0,0,-.1),q(0,0,.10),.82,cream,{sides:26});s.drum(q(0,0,-.1),q(0,0,.12),.68,frame,{sides:26});for(let k=0;k<9;k++){const a=-2.75+k*.235,b_=a+.25,t=.045+.10*Math.sin((k+.5)/9*Math.PI);s.beam(q(Math.cos(a)*.42+.05,Math.sin(a)*.42+.18,.13),q(Math.cos(b_)*.42+.05,Math.sin(b_)*.42+.18,.13),.03,t*2,0xf0c33c)}}
+      for(const [x,n] of [[32.4,56.9],[37.6,56.9],[32.4,62.1],[37.6,62.1]] as const)column(s,x,n,.26,-3,30.4,frame)
       // Bridges of the belts: a lattice below each of them.
       s.truss(at(44,37,18.4),at(62,37,21.9),1.5,11,.16,iron,false);s.truss(at(66,41,21.8),at(66,59,25.3),1.6,11,.16,iron,false)
-      for(const [x,n,y] of [[50,37,18.7],[56,37,19.9],[66,47,22.2],[66,53,23.4]] as const){s.box(x-.3,x+.3,n-.3,n+.3,-3,y,iron);}
+      for(const [x,n,y] of [[50,37,18.7],[56,37,19.9],[66,47,22.2],[66,53,23.4]] as const)column(s,x,n,.34,-3,y,frame)
       // Legs of the lane for the barrels, and a board along it.
       const q=slopeOf.get('lane')!
       for(const k of [-1,1])board.beam(q.point(0,k*1.62).setY(28.12),q.point(q.long,k*1.62).setY(34.12),.09,.24,0x7a5638)

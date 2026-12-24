@@ -5,6 +5,9 @@ import type {Fields} from '../../src/render/field'
 import type {Paints} from '../render/paints'
 import {Smith,at,brick,copper,dark,iron,ink,steel,stone} from './smith'
 import {skylight} from './roofs'
+import {quoins} from '../../src/environment/decks'
+import {halfColumn,jamb as stones,voussoirs} from '../../src/environment/walls'
+import {plaster} from '../../src/render/plaster'
 import {door,eavesAt,gable,hall,mouth,pit,portico,windows} from './plan'
 
 // The hall itself: four walls of brick, eleven tall windows, a roof on iron
@@ -85,17 +88,23 @@ export function threshold(d:Smith,n0:number,n1:number){
    d.box(a-.5,b+.5,lo-.14,hi+.14,y1,y1+.42,0xc4b08c);d.box(m-.3,m+.3,lo-.2,hi+.2,y1-.06,y1+.56,0xd0bd98)
    d.box(a-.02,b+.02,lo,hi,y0-.35,y0+.004,0x9c8a70)
 }
+const sandstone=[0xc9b792,0xbda883,0xd3c4a2,0xb79f7c] as const
 export class House{
    readonly inner=new T.Group();readonly outer=new T.Group()
    // The end wall behind the title camera, and what hides the well from it.
    readonly behind=new T.Group();readonly front=new T.Group()
-   constructor(_u:Fields,paint:Paints){
-      const wall=new Smith(3),frame=new Smith(5),glass=new Smith(9),ribs=new Smith(11),lid=new Smith(13),back=new Smith(17),outside=new Smith(19),sills=new Smith(21),coping=new Smith(27)
+   constructor(u:Fields,paint:Paints){
+      // Tiles as in the round hall, cream above them, and the green of banana
+      // leaves up to the roof.
+      const coat=plaster(u,{floor:12,tiles:14.02,tones:[[12,'vec3(.60,.445,.255)'],[20.62,'vec3(.545,.375,.185)'],[27.3,'vec3(.215,.330,.245)'],[42.4,'vec3(.085,.185,.255)']],
+         frieze:{y:25.95,inks:['vec3(.70,.43,.08)','vec3(.52,.17,.075)','vec3(.10,.30,.28)','vec3(.24,.35,.12)'],line:'vec3(.52,.17,.075)'},
+         signs:{y:17.35,first:7,every:14,size:2.5,inks:['vec3(.66,.40,.075)','vec3(.56,.20,.10)','vec3(.16,.33,.27)']},wear:.555})
+      const wall=new Smith(3),frame=new Smith(5),glass=new Smith(9),ribs=new Smith(11),lid=new Smith(13),back=new Smith(17),outside=new Smith(19),sills=new Smith(21),coping=new Smith(27),facade=new Smith(33)
       const north=(u:number,y:number)=>at(u,N,y),south=(u:number,y:number)=>at(u,-N,y),farN=(u:number,y:number)=>at(u,N+W,y),farS=(u:number,y:number)=>at(u,-N-W,y)
       const doors:Hole[]=[[door.x0,door.x1,door.y0,door.y1],[mouth.x0,mouth.x1,mouth.y0,mouth.y1]]
       const sill=windows[0].y0,top=eaves+.6
       sheet(wall,north,x0,x1,-3,sill,doors,brick,false)
-      sheet(outside,farN,x0-W,x1+W,-3,sill,doors,brick,true)
+      sheet(facade,farN,x0-W,x1+W,-3,sill,doors,brick,true)
       sheet(wall,south,x0,x1,-3,sill,[],brick,true);sheet(outside,farS,x0-W,x1+W,-3,sill,[],brick,false)
       windows.forEach((w,i)=>{
          const o={mid:w.x,half:w.half,y0:w.y0,y1:w.y1},a=14*i,b=a+14
@@ -104,13 +113,15 @@ export class House{
             // High up in the south there is one more door, over to the tower.
             const gate=s<0&&i===3,to=gate?upDoor.y0-.1:top
             bay(wall,inner,o,a,b,()=>to,brick,s<0)
-            bay(outside,s>0?farN:farS,o,i?a:x0-W,i<7?b:x1+W,()=>to,brick,s>0)
+            bay(s>0?facade:outside,s>0?farN:farS,o,i?a:x0-W,i<7?b:x1+W,()=>to,brick,s>0)
             if(gate){const hole:Hole[]=[[upDoor.x0,upDoor.x1,upDoor.y0-.2,upDoor.y1]];sheet(wall,inner,a,b,to,top,hole,brick,true);sheet(outside,farS,a,b,to,top,hole,brick,false);threshold(sills,-N,-N-W)}
-            reveal(wall,face,o,brick,W*.5,.07,s>0);reveal(outside,out,o,brick,W*.5,.09,s<0)
+            reveal(wall,face,o,brick,W*.5,.07,s>0);reveal(s>0?facade:outside,out,o,brick,W*.5,.09,s<0)
+            // On the side of the harbour each has a frame of dressed stone.
+            if(s>0){voussoirs(coping,at(w.x,N+W+.02,w.y1),new V(1,0,0),new V(0,0,-1),w.half+.02,rise+.02,sandstone,{many:13,thick:.58,deep:.36,key:1.35});for(const k of [-1,1])stones(coping,at(w.x+k*(w.half+.28),N+W+.02,w.y0+.02),new V(1,0,0),new V(0,0,-1),w.y1-w.y0-.06,[.26,.17],sandstone,{every:.64,proud:.16})}
             // The south side looks at the hill, and no sun ever shines in there.
             glazing(frame,glass,face,o,6,W*.55,s>0?1:.9)
-            sills.box(w.x-w.half-.45,w.x+w.half+.45,s>0?N-.32:-N-.2,s>0?N+.2:-N+.32,w.y0-.42,w.y0,stone)
-            coping.box(w.x-w.half-.5,w.x+w.half+.5,s>0?N+W-.2:-N-W-.34,s>0?N+W+.34:-N-W+.2,w.y0-.45,w.y0,stone)
+            sills.box(w.x-w.half-.45,w.x+w.half+.45,s>0?N-.32:-N-W*.6,s>0?N+W*.6:-N+.32,w.y0-.42,w.y0+.02,stone)
+            coping.box(w.x-w.half-.5,w.x+w.half+.5,s>0?N+W*.5:-N-W-.34,s>0?N+W+.34:-N-W*.5,w.y0-.45,w.y0,stone)
          }
       })
       // The end wall in the east, up into the gable.
@@ -126,7 +137,7 @@ export class House{
          bay(wall,east,o,a,b,()=>eaves,brick,true);bay(outside,farE,o,i?a:-N-W,i<2?b:N+W,()=>eaves,brick,false)
          reveal(wall,face,o,brick,W*.5,.07,false);reveal(outside,out,o,brick,W*.5,.09,true)
          glazing(frame,glass,face,o,6,W*.55,.9)
-         sills.box(x1-.32,x1+.2,g.n-g.half-.45,g.n+g.half+.45,g.y0-.42,g.y0,stone)
+         sills.box(x1-.32,x1+W*.6,g.n-g.half-.45,g.n+g.half+.45,g.y0-.42,g.y0,stone)
       })
       const pointed=(d:Smith,where:(u:number,y:number)=>V,flip:boolean)=>{const k=d.count,t=ink(brick);for(const [u,y] of [[-N-W,eaves],[N+W,eaves],[0,ridge+.4]] as const)d.point(where(u,y),t,u,y,1,0,0);flip?d.triangle(k,k+1,k+2):d.triangle(k,k+2,k+1)}
       pointed(wall,east,true);pointed(outside,farE,false)
@@ -134,21 +145,44 @@ export class House{
       sheet(back,(u,y)=>at(x0,u,y),-N,N,-3,eaves,[],brick,false);pointed(back,(u,y)=>at(x0,u,y),false)
       const front=new Smith(31)
       sheet(front,(u,y)=>at(x0-W,u,y),-N-W,N+W,-3,eaves,[],brick,true);pointed(front,(u,y)=>at(x0-W,u,y),true)
+      // Towards the open sea: corners of stone, a round window under the ridge,
+      // and what is left of the largest sign on the coast.
+      {
+         const x=x0-W,out=new V(-1,0,0),along=new V(0,0,1)
+         for(const k of [-1,1])quoins(coping,x,k*(N+W),-1,eaves,-1,k,sandstone,{size:.95,every:.85,out:.16})
+         for(const y of [21,40.2])coping.box(x-.24,x,-N-W,N+W,y,y+.52,0xc4ab80,{skip:'e',soft:.12})
+         for(let i=0;i<28;i++){const s=i%2?1:-1,g=(Math.floor(i/2)+.5)/14*Math.PI,p=(a:number)=>at(x-.04,Math.cos(a)*3.0,48.2+s*Math.sin(a)*3.0),a=p(g-Math.PI/28),b=p(g+Math.PI/28),t=new V().subVectors(b,a),l=t.length();t.normalize();coping.solid(a.add(b).multiplyScalar(.5),t,new V().crossVectors(out,t),out,l/2-.012,.30,.24,sandstone[i%4],{soft:.09})}
+         for(const y of [-1.4,0,1.4])frame.beam(at(x-.06,-Math.sqrt(8-y*y),48.2+y),at(x-.06,Math.sqrt(8-y*y),48.2+y),.09,.12,dark);for(const n of [-1.4,0,1.4])frame.beam(at(x-.06,n,48.2-Math.sqrt(8-n*n)),at(x-.06,n,48.2+Math.sqrt(8-n*n)),.09,.12,dark)
+         const k=glass.count;glass.point(at(x-.03,0,48.2),ink(0xffffff),0,48.2,.4,1.8,0);for(let i=0;i<=24;i++){const g=i/24*TAU;glass.point(at(x-.03,Math.cos(g)*2.86,48.2+Math.sin(g)*2.86),ink(0xffffff),Math.cos(g),48,.4,1.8,0)}for(let i=0;i<24;i++)glass.triangle(k,k+i+1,k+i+2)
+         void along
+      }
       // Pilasters, a stone foot for each, and a cornice all round.
       for(let x=0;x<=x1;x+=14)for(const s of [1,-1]){
-         const a=Math.max(x0,x-.75),b=Math.min(x1,x+.75)
+         // Round, as thick as three people can reach, on a foot of stone.
+         const foot=at(x,s*N,0),out=new V(0,0,s),shaft=(from:number,to:number,step=0xa35a3c)=>{const line:[number,number][]=[[.72,from]];for(let y=from+6;y<to-3;y+=6)line.push([.72,y]);line.push([.72,to]);halfColumn(wall,foot,out,line,step,{flat:.80,bricks:true})}
+         const base=(y:number,k=1)=>halfColumn(sills,foot,out,[[.99*k,y-.1],[.99*k,y+.42],[.95*k,y+.52],[.88*k,y+.58],[.90*k,y+.95],[.86*k,y+1.02],[.90*k,y+1.10],[.90*k,y+1.24],[.80*k,y+1.34],[.72,y+1.40]],stone,{flat:.86,foot:.7})
+         const ring_=(y:number)=>halfColumn(sills,foot,out,[[.70,y-.02],[.82,y+.03],[.86,y+.16],[.82,y+.29],[.70,y+.34]],0xc4ab80,{flat:.84})
          // One of them makes room for the gear board.
-         if(x===42&&s<0){wall.box(a,b,-N,-N+.55,-3,24.3,brick,{skip:'sb'});wall.box(a,b,-N,-N+.55,31.4,eaves-.4,brick,{skip:'s'});sills.box(a-.12,b+.12,-N,-N+.72,31,31.5,stone,{skip:'s',foot:.8})}
-         else wall.box(a,b,s>0?N-.55:-N,s>0?N:-N+.55,-3,eaves-.4,brick,{skip:s>0?'nb':'sb'})
-         if(x>x0)sills.box(a-.12,b+.12,s>0?N-.72:-N,s>0?N:-N+.72,12,14.1,stone,{skip:s>0?'nb':'sb',foot:.8})
-         if(x>=14&&x<=28&&s>0)sills.box(a-.12,b+.12,N-.72,N,21,22.9,stone,{skip:'nb',foot:.8})
-         sills.box(a-.16,b+.16,s>0?N-.75:-N,s>0?N:-N+.75,eaves-.9,eaves-.35,stone,{skip:s>0?'n':'s'})
-         outside.box(x-.9,x+.9,s>0?N+W:-N-W-.6,s>0?N+W+.6:-N-W,-3,eaves+.4,brick,{skip:s>0?'sb':'nb'})
+         if(x===42&&s<0){shaft(-3,24.3);shaft(31.4,eaves-1.7)}else shaft(-3,eaves-1.7)
+         if(x>x0)base(12);if(x>=14&&x<=28&&s>0)base(21)
+         for(const y of [20.5,27.1])if(!(x===42&&s<0&&y>25)&&(s<0||y>21))ring_(y)
+         ring_(38.4)
+         halfColumn(sills,foot,out,[[.70,eaves-1.75],[.80,eaves-1.68],[.80,eaves-1.52],[.72,eaves-1.44],[.78,eaves-1.2],[.96,eaves-.98],[1.10,eaves-.90],[1.10,eaves-.55],[1.02,eaves-.45]],stone,{flat:.84})
+         {
+            const f=at(x,s*(N+W),0),o=new V(0,0,-s),line:[number,number][]=[];for(let y=-3;y<eaves+.4;y+=6)line.push([.9,y]);line.push([.9,eaves+.4])
+            halfColumn(s>0?facade:outside,f,o,line,brick,{flat:.68,bricks:true})
+            if(s>0){
+               halfColumn(coping,f,o,[[1.16,20.9],[1.16,21.44],[1.06,21.56],[1.10,21.72],[1.10,21.96],[.96,22.08],[.9,22.12]],stone,{flat:.72,foot:.7})
+               for(const y of [26.45,38.8])halfColumn(coping,f,o,[[.88,y],[1.02,y+.06],[1.06,y+.30],[1.02,y+.58],[.88,y+.66]],0xc4ab80,{flat:.72})
+               halfColumn(coping,f,o,[[.88,eaves-1.5],[1.0,eaves-1.42],[1.0,eaves-1.22],[.92,eaves-1.12],[1.0,eaves-.8],[1.24,eaves-.42],[1.24,eaves+.2],[1.1,eaves+.42]],stone,{flat:.74})
+            }
+         }
          coping.box(x-1.1,x+1.1,s>0?N+W:-N-W-.85,s>0?N+W+.85:-N-W,eaves+.4,eaves+.9,stone)
       }
       for(const s of [1,-1]){
          for(const y of [20.4,27.05])if(s<0||y>21)sills.box(x0,x1,s>0?N-.16:-N,s>0?N:-N+.16,y,y+.42,0x8f6a52,{skip:s>0?'n':'s'})
-         outside.box(x0-W,x1+W,s>0?N+W:-N-W-.22,s>0?N+W+.22:-N-W,26.5,27.1,0x8f6a52,{skip:s>0?'s':'n'})
+         if(s<0)outside.box(x0-W,x1+W,-N-W-.22,-N-W,26.5,27.1,0x8f6a52,{skip:'n'})
+         else{coping.box(x0-W,x1+W,N+W,N+W+.24,26.5,27.02,0xc4ab80,{skip:'s',soft:.12});coping.box(x0-W,x1+W,N+W,N+W+.16,41.2,41.5,0xc4ab80,{skip:'s',soft:.08})}
       }
       // Lintels and jambs of the two openings in the north wall.
       const jamb=(o:typeof door,d:Smith)=>{
@@ -195,14 +229,18 @@ export class House{
       for(const s of [1,-1])ribs.girder(at(x0,s*(N-1.5),33.6),at(x1,s*(N-1.5),33.6),.5,.62,iron)
       for(let x=0;x<=x1;x+=14)for(const s of [1,-1])ribs.beam(at(x,s*N,32),at(x,s*(N-1.8),33.3),.24,.26,iron)
       const put=(d:Smith,m:T.Material,name:string,g:T.Group)=>{const o=d.mesh(m,name);o.receiveShadow=true;g.add(o);return o}
-      put(wall,paint.brick,'Hall walls',this.inner);put(sills,paint.slab,'Hall stone',this.inner);put(frame,paint.iron,'Window iron',this.inner);put(ribs,paint.iron,'Trusses',this.inner)
+      put(wall,coat,'Hall walls',this.inner);put(sills,paint.slab,'Hall stone',this.inner);put(frame,paint.iron,'Window iron',this.inner);put(ribs,paint.iron,'Trusses',this.inner)
       put(lid,paint.board,'Roof boards',this.inner)
       const panes=put(glass,paint.pane,'Panes',this.inner);panes.userData.noShade=true;put(above,paint.pane,'Panes of the roof',this.inner).userData.noShade=true
       // Both sides see the same glass and the same iron.
       const bars=this.inner.children.find(o=>o.name==='Window iron') as T.Mesh
       for(const o of [panes,bars]){const twin=new T.Mesh(o.geometry,o.material);twin.name=o.name+' from outside';twin.userData.noShade=true;this.outer.add(twin)}
-      put(back,paint.brick,'West wall',this.behind);this.inner.add(this.behind)
-      put(front,paint.brick,'West front',this.front);this.outer.add(this.front);put(outside,paint.brick,'Outer walls',this.outer);put(coping,paint.iron,'Outer trim',this.outer)
+      put(back,coat,'West wall',this.behind);this.inner.add(this.behind)
+      put(front,plaster(u,{floor:4,tiles:4.1,tones:[[4,'vec3(.60,.455,.265)'],[21.3,'vec3(.205,.365,.330)'],[40.5,'vec3(.60,.455,.265)']],signs:{y:30.9,first:-2000,every:2000,size:8.2,inks:['vec3(.98,.68,.15)','vec3(.8,.5,.1)','vec3(.8,.5,.1)']},where:[[21.3,45]],wear:.572}),'West front',this.front);this.outer.add(this.front);put(outside,paint.brick,'Outer walls',this.outer);put(coping,paint.slab,'Outer trim',this.outer)
+      // Towards the harbour it was painted once: tiles where the carts go by,
+      // cream up to the windows, and a frieze under the eaves for the ships.
+      put(facade,plaster(u,{floor:21,tiles:22.24,tones:[[21,'vec3(.62,.475,.285)'],[30,'vec3(.225,.385,.345)']],frieze:{y:43.55,half:1.15,every:2.2,inks:['vec3(.74,.47,.10)','vec3(.66,.52,.28)','vec3(.70,.40,.10)','vec3(.62,.47,.22)'],line:'vec3(.66,.50,.24)'},
+         where:[[21,26.5],[41.5,46]],wear:.545}),'Harbour front',this.outer)
       void copper;void TAU;void pit
    }
 }

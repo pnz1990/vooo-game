@@ -154,6 +154,14 @@ for eighty years, because nobody ever told him to stop. He is not wicked. He is 
   spine, five strips of peel, two tracks), `src/cast/limbs.ts` (tubes that bend: his arms, the cables, King Pitt's
   arms), `ui/round.ts` (its map). `render/ochre.ts` gives it a light volume of its own and the beam of his headlights.
 
+## How the older rooms are dressed
+
+The quay, the great hall and the cellar follow the round hall: glazed tiles below, plaster above that has come off, and
+bricks under it. `render/plaster.ts` paints it, `environment/decks.ts` and `walls.ts` lay floors, copings, gates and
+arches, `ivy.ts` and `stage/green.ts` let things grow, and `amber.ts` hangs dried syrup in the cellar. Every post,
+pillar and gear is round or bevelled. The shapes that hold one's feet (`stage/plan.ts`) did not change, apart from a few
+flower pots against the walls. Syrup and lava are one liquid (`src/render/melt.ts`).
+
 ## Checks
 
 - `checks/banana-depot.spec.ts` plays the whole last fight and the deliveries (`checks/packer.ts`), and

@@ -22,6 +22,8 @@ export interface BoxStyle{
    skip?:string
    // How dark it gets towards its foot, and at the top.
    foot?:number;head?:number
+   // How far its edges are rounded, for whoever wants more than usual.
+   soft?:number
 }
 export class Smith extends Draft{
    readonly dice:ReturnType<typeof rng>
@@ -30,8 +32,8 @@ export class Smith extends Draft{
    // Nothing that was cast, sawn or hewn has an edge like a knife: where two
    // of its faces meet, a narrow strip leads from one into the other, and the
    // light runs round the corner with it.
-   solid(centre:V,x:V,y:V,z:V,hx:number,hy:number,hz:number,colour:number|T.Color,{skip='',foot=1,head=1}:BoxStyle={}){
-      const tone=ink(colour),axes=[x,y,z],half=[hx,hy,hz],least=Math.min(hx,hy,hz),soft=least<.045?0:Math.min(.075,least*.36)
+   solid(centre:V,x:V,y:V,z:V,hx:number,hy:number,hz:number,colour:number|T.Color,{skip='',foot=1,head=1,soft:round}:BoxStyle={}){
+      const tone=ink(colour),axes=[x,y,z],half=[hx,hy,hz],least=Math.min(hx,hy,hz),soft=round===undefined?least<.045?0:Math.min(.075,least*.36):Math.min(round,least*.62)
       // The sides by axis, first the one that looks along it.
       const names=['e','w','t','b','s','n'],there=names.map(k=>!skip.includes(k)),at_=[-1,-1,-1,-1,-1,-1]
       const shade=(face:number,up_:number)=>face===2?head:face===3?foot*.8:up_<0?foot:head
@@ -216,12 +218,13 @@ export const tooth=.3376
 export function gear(teeth:number,wide:number,colour:number,{spokes=6,hub=.16,rim=.17,crown=1}:GearStyle={},size=1,seed=3){
    const s=new Smith(seed),m=tooth*size,r=teeth*m/2,tip=r+m*.95*crown,root=r-m*1.12*crown,inner=root-Math.max(m*.8,r*rim),h=wide/2,tone=ink(colour),light=tone.clone().multiplyScalar(1.18),shadow=tone.clone().multiplyScalar(.74)
    const line:[number,number][]=[]
-   for(let i=0;i<teeth;i++)for(const [f,q] of [[-.31,root],[-.17,tip],[.17,tip],[.31,root]] as const){const g=(i+f)/teeth*TAU;line.push([Math.cos(g)*q,Math.sin(g)*q])}
-   const n=line.length,v=new V()
+   for(let i=0;i<teeth;i++)for(const [f,q] of [[-.335,root],[-.285,root+(tip-root)*.16],[-.185,tip-(tip-root)*.20],[-.125,tip],[.125,tip],[.185,tip-(tip-root)*.20],[.285,root+(tip-root)*.16],[.335,root]] as const){const g=(i+f)/teeth*TAU;line.push([Math.cos(g)*q,Math.sin(g)*q])}
+   // The rim of every tooth has been worn round by its neighbours.
+   const n=line.length,v=new V(),bev=Math.min(h*.28,m*.16),edge=(k:number)=>{const [ax,ay]=line[(k+n-1)%n],[bx,by]=line[(k+1)%n],[x,y]=line[k%n],l=Math.hypot(bx-ax,by-ay)||1;return [x-(by-ay)/l*bev,y+(bx-ax)/l*bev] as const}
    for(const side of [1,-1]){
       const first=s.count
       for(let i=0;i<=n;i++){
-         const [x,y]=line[i%n],k=Math.hypot(x,y),high=k>r,a0=Math.atan2(y,x)
+         const [x,y]=edge(i%n),k=Math.hypot(x,y),high=k>r,a0=Math.atan2(y,x)
          s.point(v.set(x,y,side*h),high?light:tone,k,a0*r,1,0,0)
          s.point(v.set(Math.cos(a0)*inner,Math.sin(a0)*inner,side*h),shadow,inner,a0*r,.8,0,0)
       }
@@ -229,8 +232,10 @@ export function gear(teeth:number,wide:number,colour:number,{spokes=6,hub=.16,ri
    }
    for(let i=0;i<n;i++){
       const [x,y]=line[i],[w,z]=line[(i+1)%n],k=s.count,high=Math.hypot(x,y)>r&&Math.hypot(w,z)>r
-      for(const [px,py,pz] of [[x,y,h],[x,y,-h],[w,z,-h],[w,z,h]] as const)s.point(v.set(px,py,pz),high?light:tone,pz,i,high?1:.74,0,0)
+      for(const [px,py,pz] of [[x,y,h-bev],[x,y,bev-h],[w,z,bev-h],[w,z,h-bev]] as const)s.point(v.set(px,py,pz),high?light:tone,pz,i,high?1:.74,0,0)
       s.quad(k,k+1,k+2,k+3)
+      const [ex,ey]=edge(i),[fx,fy]=edge((i+1)%n)
+      for(const side of [1,-1]){const q=s.count;for(const [px,py,pz] of [[x,y,h-bev],[w,z,h-bev],[fx,fy,h],[ex,ey,h]] as const)s.point(v.set(px,py,pz*side),light,pz,i,1,0,0);s.quad(q,q+1,q+2,q+3,side<0)}
    }
    const sides=Math.max(24,Math.round(teeth*1.2)),k0=s.count
    for(let i=0;i<=sides;i++)for(const z of [h,-h]){const g=i/sides*TAU;s.point(v.set(Math.cos(g)*inner,Math.sin(g)*inner,z),shadow,z,g*inner,.7,0,0)}

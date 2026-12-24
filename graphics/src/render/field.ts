@@ -195,7 +195,7 @@ vec3 lightColour(){
 vec3 ambientSky(){
  #ifdef BRICK
  vec3 sky=mix(vec3(.064,.080,.185),mix(vec3(.60,.66,.80),vec3(.60,.50,.66),gold),day);
- vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.30,.215,.165),vec3(.33,.205,.150),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.47,.375,.27),day);
+ vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.345,.290,.262),vec3(.36,.240,.195),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.52,.445,.350),day);
  room=mix(room,mix(vec3(.105,.092,.150),vec3(.128,.136,.196),day),sunken);
  return mix(sky,room,housedAt);
  #endif
@@ -528,7 +528,7 @@ vec3 air(vec3 radiance, vec3 P){
  if(share>0.){
   float height=smoothstep(8.,44.,mix(cameraPosition.y,P.y,.7));
   float north=smoothstep(26.,-26.,mix(cameraPosition.z,P.z,.75));
-  vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.135,.083,.048),vec3(.66,.445,.205),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
+  vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.172,.152,.150),vec3(.70,.505,.285),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
   dust+=.42*hall.rgb*hall.rgb*mix(.3,1.,lamped)*mix(1.,.4,day);
   float down=cellar(P);
   dust=mix(dust,vec3(.074,.070,.098)+vec3(.225,.142,.040)*lake.y*exp(-max(0.,P.y-lake.x)*.30),down);

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,TAU,clamp,noise,rng,smooth,mix} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {oval} from '../../src/art/loft'
-import {fracture} from '../../src/art/rock'
+import {melt,plates} from '../../src/render/melt'
 import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
@@ -11,52 +11,24 @@ import {aeries} from '../stage/aerie'
 import {bowl,bowlRadius} from '../stage/gardens'
 import {gully,hall,organ,lake,lava,moat,relief,runs,crack,sea} from '../stage/mountain'
 
-// Four flat tones, laid along the current like gouache. Rafts of crust
-// ride on them with the fire showing between their plates. patchUV runs
-// along and across the flow, A.z tells the open sea from a stream.
-const melt=/*glsl*/`
-   float fall=A.x<.5?1.:0.,sea=fall>.5?0.:A.z;
-   float away=distance(P.xz,cameraPosition.xz);
-   vec2 q=mix(patchUV*vec2(.075,.155),P.xz*.021,sea)-vec2(t*mix(.0165,.0012,sea),0.);
-   vec4 a=texture(randomField,q*.5+vec2(0.,t*.0013));
-   vec2 w=q+(a.gb-.5)*.46;
-   vec4 b=texture(randomField,w*1.3-vec2(t*.009,0.));
-   vec4 c=texture(randomField,w*3.7-vec2(t*.019,0.));
-   float heat=.5+1.55*(b.r-.5)+.52*(c.g-.5)+.55*(a.r-.5)+.42*(1.-smoothstep(.02,.5,A.y))*(.5+c.b)*(1.-sea);
-   vec4 crust=texture(plates,mix(patchUV*.047-vec2(t*.0052,0.),P.xz*.0052,sea)+(a.gb-.5)*.085);
-   float raft=smoothstep(.475,.53,a.r*.46+b.g*.27+crust.b*.3+.075*sea-.2*(1.-smoothstep(.1,.45,A.y))*(1.-sea));
-   float slab=smoothstep(.055,.15,crust.r+.05*(c.r-.5))*raft;
-   float cooled=smoothstep(.15,.46,crust.r);
-   if(fall>.5){
-      vec2 s=vec2(patchUV.x*.62,patchUV.y*.062-t*.17);
-      a=texture(randomField,s*vec2(.6,.5));
-      b=texture(randomField,vec2(patchUV.x*1.3+(a.g-.5)*.34,patchUV.y*.105-t*.33));
-      c=texture(randomField,vec2(patchUV.x*3.3+(b.b-.5)*.2,patchUV.y*.21-t*.61));
-      float rim=abs(patchUV.x)+(b.g-.5)*.42+(c.r-.5)*.2;
-      if(P.y>25.&&P.z>9.){
+// How lava looks and runs. The hand that paints it is shared with the syrup of
+// the factory (`src/render/melt.ts`). What is said here is only true up here.
+const lava_=melt({
+   tones:['vec3(.7,.075,.012)','vec3(1.14,.235,.018)','vec3(1.46,.52,.046)','vec3(1.72,1.,.26)'],
+   crust:['vec3(.105,.034,.036)','vec3(.25,.085,.062)'],ember:'vec3(1.15,.2,.022)',
+   edge:/*glsl*/`if(P.y>25.&&P.z>9.){
          // The thin spill on a hanging island beads up before it
          // vanishes in the haze. The channels in the walls run full.
          float tail=1.-smoothstep(.72,5.1,P.y-A.z);
          if(rim>.96-.866*tail||c.g+.36*b.r<tail*.93)discard;
       }
-      if(rim>.96)discard;
-      heat=.66+1.05*(b.r-.5)+.72*(c.g-.5)-.62*smoothstep(.36,.95,rim)+.3*exp(-patchUV.y*.7)+.22*smoothstep(1.6,0.,P.y-A.z);
-      slab=smoothstep(.71,.77,c.b)*.8*smoothstep(1.,3.,patchUV.y);cooled=.4;
-   }
-   heat+=.12*beat;
-   float soft=.022+.0011*min(away,60.);
-   vec3 hot=vec3(.7,.075,.012);
-   hot=mix(hot,vec3(1.14,.235,.018),smoothstep(.31-soft,.31+soft,heat));
-   hot=mix(hot,vec3(1.46,.52,.046),smoothstep(.485-soft,.485+soft,heat));
-   hot=mix(hot,vec3(1.72,1.,.26),smoothstep(.69-soft,.69+soft,heat));
-   hot*=.93+.14*c.r;
-   if(fall>.5){
-      vec2 edge=vec2(patchUV.x+.056*(c.g-.5),patchUV.y*.182-t*.629);
+      if(rim>.96)discard;`,
+   pour:/*glsl*/`vec2 edge=vec2(lane.x+.056*(c.g-.5),lane.y*.182-t*.629);
       float strand=texture(randomField,edge).g*.7+b.r*.3;
       float fringe=smoothstep(.51,.71,strand);
       hot=mix(hot,vec3(2.33,.348,.001),.51);
-      hot+=vec3(1.2,.96,.03)*fringe;
-   }else if(P.z>45.&&sea<.5){
+      hot+=vec3(1.2,.96,.03)*fringe;`,
+   more:/*glsl*/`else if(P.z>45.&&sea<.5){
       vec2 coals=P.xz*.0225+vec2(.0012,-.0027)*t+(a.gb-.5)*.021+(c.rb-.5)*.006;
       vec4 seam=texture(plates,coals);
       float widen=smoothstep(7.,45.,away);
@@ -66,19 +38,16 @@ const melt=/*glsl*/`
       hot+=vec3(.694,.13,.012)*exp(-edge*6.);
       hot+=vec3(1.24,.87,.042)*crack;
       slab*=.46;
-   }
-   vec3 dark=mix(vec3(.105,.034,.036),vec3(.25,.085,.062),c.r*.7+.3*crust.a);
-   dark+=vec3(1.15,.2,.022)*(1.-cooled)*.72;
-   hot=mix(hot,dark,slab*mix(.97,.93,sea));
-   // Out at sea the crust closes, and the haze takes the glare off it.
+   }`,
+   last:/*glsl*/`// Out at sea the crust closes, and the haze takes the glare off it.
    float off=sea*smoothstep(35.,330.,away);
    hot=mix(hot,mix(vec3(.2,.062,.045),vec3(.86,.21,.035),smoothstep(.55,.72,heat)*.8),off*.82);
    base=vec3(0.);rim=0.;
-   add=hot;
-`
+   add=hot;`
+})
 export const lavaPaint=(u:Fields)=>{
-   u.plates??={value:fracture()}
-   const m=material(u,melt)
+   u.plates??={value:plates()}
+   const m=material(u,lava_)
    m.fragmentShader='uniform sampler2D plates;\n'+m.fragmentShader.replace('colour=paintedLight(colour,base,n,P);','')
    return m
 }
