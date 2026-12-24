@@ -3,7 +3,7 @@ import {Group} from 'three'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
 import {bodyHeight,wayside} from '../../src/gameplay/contact'
-import {isBox} from '../../src/gameplay/bodies'
+import {isBox,type Drawn} from '../../src/gameplay/bodies'
 import {drawn} from '../stage/drawn'
 import {Grid,Slope,bodies,discs,posts,railHigh,shells,slopes,yard,type Body,type Post} from '../stage/plan'
 import {bearing,meets,onBeam,passes,topOf,type Beam,type Shell,type Turntable} from '../stage/round'
@@ -56,9 +56,11 @@ export class Floor{
       }
       for(const p of posts)this.add(p)
       // Pillars, pipes, trusses, plinths: whatever is drawn solid is solid.
+      const thick=stoutOf(drawn)
       for(const o of drawn){
-         if(isBox(o)){const [x0,x1,n0,n1,y0,y1]=o;this.box({look:'none',x0,x1,n0,n1,y0,y1,thin:true,soft:true})}
-         else{const [x,n,r,y0,y1]=o;this.add({x,n,r,y0,y1,thin:true,soft:true})}
+         const stout=thick.has(o)
+         if(isBox(o)){const [x0,x1,n0,n1,y0,y1]=o;this.box({look:'none',x0,x1,n0,n1,y0,y1,thin:true,soft:true,stout})}
+         else{const [x,n,r,y0,y1]=o;this.add({x,n,r,y0,y1,thin:true,soft:true,stout})}
       }
       for(const o of discs)this.still.add(o,o.x-o.r1,o.x+o.r1,o.n-o.r1,o.n+o.r1,1.7)
       for(const o of shells)this.walls.add(o,o.x-o.r,o.x+o.r,o.n-o.r,o.n+o.r,.8)
@@ -260,8 +262,9 @@ export class Floor{
       return true
    }
    // How far one can look from here in this direction. `lens` looks past what
-   // is thin, and keeps a hand's breadth away from everything else.
-   ray(from:V,dir:V,far:number,pad:number,lens:boolean){
+   // is thin, and keeps a hand's breadth away from everything else. `all` is
+   // for what one sees: pipes and rails count as well.
+   ray(from:V,dir:V,far:number,pad:number,lens:boolean,all=false){
       const ox=from.x,on=-from.z,oy=from.y,dx=dir.x,dn=-dir.z,dy=dir.y,seen=this.seen
       let best=far
       const slab=(b:Body)=>{
@@ -281,10 +284,10 @@ export class Floor{
       const long=Math.hypot(dx,dn)*far,cuts=Math.max(1,Math.ceil(long/2.4))
       for(let i=0;i<=cuts;i++){
          const f=far*i/cuts,x=ox+dx*f,n=on+dn*f
-         for(const b of this.boxes.at(x,n))if(!seen.has(b)){seen.add(b);if(!b.soft&&!(lens&&b.thin)&&this.there(b))slab(b)}
+         for(const b of this.boxes.at(x,n))if(!seen.has(b)){seen.add(b);if((all||(lens?b.stout||!b.soft&&!b.thin:!b.soft))&&this.there(b))slab(b)}
          for(const s of this.hills.at(x,n))if(!seen.has(s)){seen.add(s);if(!(lens&&s.way.thin)&&this.there(s.way))best=Math.min(best,this.pierce(s,ox,on,oy,dx,dn,dy,best,pad))}
          for(const o of this.walls.at(x,n))if(!seen.has(o)){seen.add(o);if(!(lens&&o.thin)&&this.there(o))best=Math.min(best,meets(o,ox,on,oy,dx,dn,dy,best,pad))}
-         for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if(!o.soft&&!(lens&&o.thin)&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
+         for(const o of this.posts.at(x,n))if(!seen.has(o)){seen.add(o);if((all||(lens?o.stout||!o.soft&&!o.thin:!o.soft))&&this.there(o))best=Math.min(best,round(o,ox,on,oy,dx,dn,dy,best,pad))}
       }
       for(const b of this.movers)if(!b.gone&&!(lens&&b.thin))slab(b)
       if(Math.abs(dy)>1e-6)for(const l of [this.rings,discs])for(const o of l){
@@ -317,11 +320,39 @@ export class Floor{
       const {x,y}=lens,n=-lens.z
       for(const o of this.posts.at(x,n))if(o.thin&&o.r<.36&&y<o.y1+.2&&y>o.y0-.2&&this.there(o))skirt(lens,forward,o.x,-o.n,o.r)
    }
+   hides(lens:V,him:V){
+      const {glance:o,line:d}=this
+      for(const h of [.55,1]){
+         o.copy(him).y+=h;const l=d.subVectors(lens,o).length();d.multiplyScalar(1/Math.max(1e-6,l))
+         if(l<.9||this.ray(o,d,l-.1,0,false,true)>l-.12)return false
+      }
+      return true
+   }
+   private glance=new V()
+   private line=new V()
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),dir=this.dir.copy(arm).multiplyScalar(1/Math.max(1e-6,max))
       return Math.max(.09,this.ray(origin,dir,max,.17,true))
    }
    private dir=new V()
+}
+// Pillars, piers and the rim of the clock are entered in many small pieces.
+// What is tall and as wide as a man, taken together, is no rail and no pipe.
+function stoutOf(l:Drawn){
+   const out=new Set<Drawn[number]>(),tall=l.filter(o=>isBox(o)?o[5]-o[4]>=3:o[4]-o[3]>=3&&o[2]>=.36),boxes=tall.filter(isBox).sort((a,b)=>a[0]-b[0]),root=boxes.map((_,i)=>i)
+   for(const o of tall)if(!isBox(o))out.add(o)
+   const find=(i:number):number=>{while(root[i]!==i)i=root[i]=root[root[i]];return i}
+   for(let i=0;i<boxes.length;i++){
+      const a=boxes[i]
+      for(let j=i+1;j<boxes.length&&boxes[j][0]<=a[1]+.02;j++){
+         const b=boxes[j]
+         if(b[2]<=a[3]+.02&&a[2]<=b[3]+.02&&Math.min(a[5],b[5])-Math.max(a[4],b[4])>2)root[find(i)]=find(j)
+      }
+   }
+   const size=new Map<number,number[]>()
+   boxes.forEach((o,i)=>{const k=find(i),s=size.get(k);if(s){s[0]=Math.min(s[0],o[0]);s[1]=Math.max(s[1],o[1]);s[2]=Math.min(s[2],o[2]);s[3]=Math.max(s[3],o[3])}else size.set(k,[...o])})
+   boxes.forEach((o,i)=>{const s=size.get(find(i))!;if(Math.max(s[1]-s[0],s[3]-s[2])>=.6)out.add(o)})
+   return out
 }
 function round(o:Post,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
    const x=ox-o.x,n=on-o.n,r=o.r+pad,a=dx*dx+dn*dn,b=x*dx+n*dn,c=x*x+n*n-r*r

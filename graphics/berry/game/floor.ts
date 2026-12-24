@@ -10,7 +10,8 @@ import type { Solids } from '../../src/world/solids'
 import { heightAt,holds,type Directory } from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-export interface Stop extends Obstacle {when?:()=>boolean;smallProp?:boolean}
+// What is `air` only the lens minds.
+export interface Stop extends Obstacle {when?:()=>boolean;smallProp?:boolean;air?:boolean}
 const noStops:Stop[]=[]
 
 // The drawing, movement and feet use the same terrain function. A shelf
@@ -18,6 +19,7 @@ const noStops:Stop[]=[]
 export class Floor {
   private grid=new Map<number,Stop[]>()
   private direction=new V()
+  private goal=new V()
   progress?:()=>number
   thornsClosed?:()=>boolean
   gardenClosed?:()=>boolean
@@ -140,6 +142,16 @@ export class Floor {
   skirt(lens:V,forward:V){
       const {x,y,z}=lens
       for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
+   }
+   hides(lens:V,him:V){
+      const l=Math.hypot(lens.x-him.x,lens.z-him.z)
+      // Twigs, wreaths and beams that the boom itself reaches past.
+      if(this.rock){const from=this.goal.copy(him),way=this.direction.copy(lens);from.y+=.95;way.sub(from);const far=way.length();if(this.rock.hit(from,way.divideScalar(far),far-.2))return true}
+      for(let d=.5;d<l-.1;d+=.12){
+         const f=d/l,x=him.x+(lens.x-him.x)*f,z=him.z+(lens.z-him.z)*f,y=him.y+.6+(lens.y-him.y-.6)*f
+         for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&(o.x-x)**2+(o.z-z)**2<(o.radius*.85)**2&&y+.3<o.top&&y>o.bottom&&(!o.when||o.when()))return true
+      }
+      return false
    }
    cameraDistance(origin:V,arm:V){
      const max=arm.length()

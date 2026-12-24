@@ -174,6 +174,16 @@ export class Floor{
       const {x,y,z}=lens
       for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
    }
+   hides(lens:V,him:V){
+      const l=Math.hypot(lens.x-him.x,lens.z-him.z)
+      // Twigs, wreaths and beams that the boom itself reaches past.
+      if(this.rock){const from=this.goal.copy(him),way=this.direction.copy(lens);from.y+=.95;way.sub(from);const far=way.length();if(this.rock.hit(from,way.divideScalar(far),far-.2))return true}
+      for(let d=.5;d<l-.1;d+=.12){
+         const f=d/l,x=him.x+(lens.x-him.x)*f,z=him.z+(lens.z-him.z)*f,y=him.y+.6+(lens.y-him.y-.6)*f
+         for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&(o.x-x)**2+(o.z-z)**2<(o.radius*.85)**2&&y+.3<o.top&&y>o.bottom&&(!o.when||o.when()))return true
+      }
+      return false
+   }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       const length=this.rock?.arm(origin,ray,max)??max

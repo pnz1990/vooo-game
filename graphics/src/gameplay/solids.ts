@@ -32,7 +32,9 @@ export class Solids{
    this.take(group,o=>names.test(o.name),true,keep)
  }
  private take(group:Object3D,filter:(m:Mesh)=>boolean,sheer=false,keep?:(top:V)=>boolean){
-   group.updateWorldMatrix(true,true)
+   // Forced: a body placed by a matrix of its own never asks to be moved, and
+   // would be left lying in the middle of the map.
+   group.updateWorldMatrix(true,true,true)
    group.traverse(o=>{
      if(!(o instanceof Mesh)||o instanceof InstancedMesh||!filter(o))return
      const source=o.geometry

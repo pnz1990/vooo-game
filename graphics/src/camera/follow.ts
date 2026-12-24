@@ -12,6 +12,8 @@ export interface CameraScene extends Cast{
       cameraDistance(origin:V,arm:V):number
       /** Move the lens off whatever thin thing it is about to touch. */
       skirt?(lens:V,forward:V):void
+      // Does something that never stops the lens stand between it and him?
+      hides?(lens:V,him:V):boolean
       rock?:{hit(from:V,dir:V,max:number):{distance:number}|null|undefined}
    }
    spill?:{at:V;age:number}
@@ -73,6 +75,9 @@ export class FollowCamera<R extends CameraScene>{
    // before him it looks while it is there.
    private corner={on:false,yaw:0,up:0,reach:0,next:0,free:0}
    private veer=0
+   private readonly peek={left:0,next:0}
+   private readonly feelers=[0,0];private felt=0;private wary=0
+   private readonly held={at:new V(),on:false,since:0,fade:0,seen:0,fell:-9,next:0}
    private fallen?:object
    private fallTurn=0
    private around=new V()
@@ -100,7 +105,7 @@ export class FollowCamera<R extends CameraScene>{
       this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
       this.lastNear=this.clearance=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
-      this.corner.on=false;this.corner.next=0
+      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
       this.distance=this.radius
       this.resetView(opening)
       this.bearing=this.heading;this.slope=this.pitch
@@ -112,7 +117,7 @@ export class FollowCamera<R extends CameraScene>{
       this.distance=this.radius
       this.lastNear=-1
       this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=0
-      this.corner.on=false;this.corner.next=0
+      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
       this.bearing=this.heading;this.behind.reset(this.heading)
       this.pitch=Math.max(this.pitch,this.settings.recoveryPitch??-Infinity)
       this.slope=this.pitch
@@ -220,9 +225,11 @@ export class FollowCamera<R extends CameraScene>{
       const {core,corner}=this
       core.copy(run.hero.p).y+=.904
       const leadVector=this.between.subVectors(aim,core),span=leadVector.length()
-      if(span>.115&&run.floor.rock&&!free&&space!=='rope'){
-         const edge=run.floor.rock.hit(core,leadVector.normalize(),span+.152)
-         if(edge)aim.copy(core).addScaledVector(leadVector,Math.max(0,edge.distance-.152))
+      // The pivot goes before him, but not into a wall, a gate or a post: from in
+      // there the boom would find no way out.
+      if(span>.06&&!free&&space!=='rope'){
+         const room=run.floor.cameraDistance(core,this.arm.copy(leadVector).multiplyScalar(1+.36/span))
+         if(room<span+.34)aim.copy(core).addScaledVector(leadVector,Math.max(0,room-.34)/span)
       }
       // A step before him, as far as there is nothing in the way there.
       if(!free){
@@ -271,18 +278,93 @@ export class FollowCamera<R extends CameraScene>{
             this.sidestep=mix(s0,orbit,f);this.clearance=mix(c0,liftBy,f);this.lean=mix(l0,1,f);this.drawPivot(1)
          }
       }else{
-         this.sidestep=damp(this.sidestep,orbit,orbit?12.16:4.06,dt)
+         const drift=orbit||hall||free?0:this.feel(yaw,rad,following)
+         this.sidestep=damp(this.sidestep,orbit||drift,orbit?12.16:drift?3.1:4.06,dt)
          this.clearance=damp(this.clearance,liftBy,liftBy>this.clearance?16.3:6.7,dt)
          if(raw<1.14&&Math.abs(liftBy)>.01)this.clearance=liftBy
       }
+      let cap=raw
+      const swung=Math.abs(this.clearance)>=.0001||Math.abs(this.sidestep)>=.0001
+      if(swung||raw<rad-.074)cap=this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,free)
+      // On the way back from over or beside something the boom may come through
+      // it. Then it goes to the other side of it in one step.
+      if(swung&&!free&&!corner.on&&cap<best*.62){
+         const s0=this.sidestep,c0=this.clearance
+         for(let k=1;k<=4;k++){
+            this.sidestep=mix(s0,orbit,k/4);this.clearance=mix(c0,liftBy,k/4)
+            const reach=this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,false)
+            if(reach>best*.86||k===4){cap=reach;break}
+         }
+      }
       const pitch=Math.min(steepest,this.slope+this.clearance)
-      const cap=Math.abs(this.clearance)<.0001&&Math.abs(this.sidestep)<.0001&&raw>=rad-.074?raw:this.probe(yaw+this.sidestep,pitch,rad,free)
       if(cap<rad-.041)this.lastNear=run.t
       const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
       this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
       this.lens.position.copy(this.pivot).addScaledVector(this.arm,this.distance/rad)
       if(!free&&run.floor.skirt)this.pass(dt)
+      if(!free&&space!=='rope')this.peep(dt,yaw,pitch,rad)
+      if(!free&&space!=='rope'&&space!=='glide')this.linger(cap);else this.held.on=false
       return pitch
+   }
+   // Two feelers, a little to the left and to the right of the boom, one after
+   // the other. Where one of them touches a hill the lens drifts to the other
+   // side, before the hill comes between it and him.
+   private feel(yaw:number,rad:number,following:number){
+      const {feelers,arm,probeYaw}=this,{x,y,z}=arm,i=this.felt=1-this.felt
+      feelers[i]=following>.1?clamp(1.06-this.probe(yaw+(i?.42:-.42),this.slope,rad,false)/rad):0
+      arm.set(x,y,z);this.probeYaw=probeYaw
+      const push=feelers[0]-feelers[1]
+      this.wary=mix(this.wary,Math.abs(push)<.06?0:clamp(push*.62,-.4,.4),.3)
+      return Math.abs(this.wary)<.004?0:this.wary
+   }
+   // He runs off an edge or hops down a ledge, and for a moment the ground he
+   // has left is between him and the lens. To leap after him would be to look
+   // at the underside of it. The lens stays where it is, up there in the open,
+   // and looks where he went. Half a second later he has walked out from under
+   // the edge, or it is worth a cut.
+   private linger(cap:number){
+      const {held,run,lens}=this,{hero:h,t}=run,falls=!h.grounded&&h.v.y<.5
+      if(falls)held.fell=t
+      if(!held.on){
+         if(held.seen&&t-held.seen<.05&&t-held.fell<.12&&!run.spill&&this.mode==='auto'&&held.at.distanceTo(this.pivot)-cap>.9&&t>held.next){held.on=true;held.since=t;held.fade=0}
+         else{held.at.copy(lens.position);held.seen=t}
+      }
+      if(!held.on||held.fade)return
+      const v=this.between.subVectors(held.at,this.pivot),far=v.length()
+      if(run.spill||run.floor.cameraDistance(this.pivot,v)>=far-.05)held.fade=run.spill?-1:t
+      else if(t-held.since>.5||far>9)held.fade=-1
+      if(held.fade<0){held.on=false;held.next=t+.4}
+   }
+   private dwell(){
+      const {held,lens,turned,run:{t}}=this
+      if(!held.on)return
+      const f=held.fade?smooth(0,.4,t-held.fade):0
+      if(f>=1){held.on=false;held.next=t+.1;return}
+      turned.position.copy(held.at).lerp(lens.position,f);turned.lookAt(this.pivot)
+      // It turns after him no faster than one can follow.
+      lens.quaternion.slerp(turned.quaternion,(1-f)*smooth(0,.16,t-held.since));lens.position.copy(turned.position)
+      held.seen=t
+   }
+   // Whoever stands still behind a switch, a crate or a lantern does not stay
+   // there unseen: the view goes round it, slowly, and no further than needed.
+   // It turns as if by hand, so forward stays forward.
+   private peep(dt:number,yaw:number,pitch:number,rad:number){
+      const {run,peek,between:v}=this,{hero,floor,t}=run
+      if(!floor.hides||hero.pace>.4||this.focus||this.corner.on||t<this.rest+.4){peek.left=0;peek.next=t+.5;return}
+      if(peek.left){
+         const l=Math.abs(peek.left),s=Math.sign(peek.left)*Math.min(l,dt*Math.min(1.15,.16+2.6*l))
+         this.heading+=s;peek.left-=s
+         return
+      }
+      if(t<peek.next&&peek.next<t+1)return
+      peek.next=t+.3
+      if(!floor.hides(this.lens.position,hero.p))return
+      for(const by of [.2,.36,.54,.76,1,1.3])for(const s of [1,-1]){
+         const reach=this.probe(yaw+s*by,pitch,rad,false)
+         if(reach<rad*.7||floor.hides(v.copy(this.pivot).addScaledVector(this.arm,reach/rad),hero.p))continue
+         peek.left=s*(by+.07)
+         return
+      }
    }
    // Past a post, a rail or a lamp: a small step to the side and back again, as
    // somebody with a camera on his shoulder would do it.
@@ -407,6 +489,7 @@ export class FollowCamera<R extends CameraScene>{
    }
    render(dt:number){
       const field=this.compose(dt)
+      this.dwell()
       if(Math.abs(this.lens.fov-field)>.001){this.lens.fov=field;this.lens.updateProjectionMatrix()}
       this.lens.updateMatrixWorld()
    }

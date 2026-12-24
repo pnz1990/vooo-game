@@ -80,6 +80,19 @@ export class Revels{
       root.name='Revels'
       this.glow=glow;this.floor=mesh
       this.parasol=kingsParasol(u)
+      // The shader folds the paper, so the lens is told by hand on which side of
+      // it it is, shut or open.
+      run.floor.screens.push((from,ray,far)=>{
+         if(Math.hypot(from.x-court.x,from.z+court.n)>paper.long+far)return far
+         const at=mix(paper.shut,paper.wide,clamp((this.parasol.userData.open as {value:number}).value)),top=this.parasol.position.y+paper.tall,hem=paper.long*Math.cos(at),flare=Math.tan(at)
+         let was=0
+         for(let d=0;d<far+.2;d+=.12){
+            const down=top-from.y-ray.y*d,side=down<0||down>hem?0:Math.hypot(from.x+ray.x*d-court.x,from.z+ray.z*d+court.n)<down*flare+.12?1:-1
+            if(side&&was&&side!==was)return Math.min(far,Math.max(.09,d-.3))
+            was=side||was
+         }
+         return far
+      })
       this.shades=[wheel(false),wheel(true)]
       still.add(this.parasol,mesh,...this.shades)
       this.carpet=new Carpet(u);still.add(this.carpet.root)

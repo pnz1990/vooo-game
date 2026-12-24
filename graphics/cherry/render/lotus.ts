@@ -4,6 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
 import {piping} from '../../src/cast/form'
 import type {Fields} from '../../src/render/field'
+import {bow} from '../../src/render/shy'
 import {lit} from './props'
 
 // A flower that can be asked to open. Every petal is a strip that bends
@@ -47,7 +48,7 @@ export function lotus(u:Fields,whorls:readonly Whorl[],{heart=0xffd98a,glow=0xff
       const rad=along-cg*(cup+ruffle),side=x*half
       return out.set(sa*rad+ca*side,up+sg*(cup+ruffle),ca*rad-sa*side)
    }
-   const mesh=b.mesh(lit(u,heat,'float vein=.5+.5*sin(patchUV.x*26.);base*=1.-.07*vein*(1.-patchUV.y);rim=.24;wrap=.24;spice=.5;add=C*A.y*heat*1.15+base*heat*.16;'),'Petals'),g=mesh.geometry as T.BufferGeometry
+   const mesh=b.mesh(bow(lit(u,heat,'float vein=.5+.5*sin(patchUV.x*26.);base*=1.-.07*vein*(1.-patchUV.y);rim=.24;wrap=.24;spice=.5;add=C*A.y*heat*1.15+base*heat*.16;')),'Petals'),g=mesh.geometry as T.BufferGeometry
    const pos=g.getAttribute('position') as T.BufferAttribute,nor=g.getAttribute('normal') as T.BufferAttribute,d1=new V(),d2=new V(),q=new V()
    pos.setUsage(T.DynamicDrawUsage);nor.setUsage(T.DynamicDrawUsage)
    let shown=-1

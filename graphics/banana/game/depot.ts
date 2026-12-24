@@ -58,6 +58,7 @@ export class Depot{
    readonly belt:Turntable
    private readonly deck:Turntable
    private readonly doors:Mover
+   private readonly leaf:Mover[]
    // How far the gate is open, how dark it is, and how much air is let out.
    open=0
    dusk=0
@@ -82,7 +83,13 @@ export class Depot{
       r.floor.rings.push(this.belt,this.deck,...this.boxes.map(b=>b.disc))
       const door=(x0:number,x1:number)=>({look:'none' as const,x0,x1,n0:gate.n-gate.half-.1,n1:gate.n+gate.half+.1,y0:ground,y1:gate.top+.2,vx:0,vn:0,vy:0,gone:false})
       this.doors=door(...leaves)
-      r.floor.movers.push(this.doors)
+      // Wide open, each leaf stands in the room like a screen.
+      this.leaf=[-1,1].flatMap(s=>{
+         const n=gate.n+s*(gate.half-.02),x=(leaves[0]+leaves[1])/2,slab=(a:number,b:number,p:number,q:number,y0:number,y1:number)=>({...door(x+a,x+b),n0:Math.min(n-s*p,n-s*q),n1:Math.max(n-s*p,n-s*q),y0,y1,gone:true})
+         // The board, and the half of the bow on it.
+         return [slab(.25,gate.half,-.16,.16,ground,gate.top+.2),slab(2.3,gate.half+.1,.16,.92,ground+2.6,ground+4.2)]
+      })
+      r.floor.movers.push(this.doors,...this.leaf)
       this.settle()
    }
    has(id:string){return this.r.journal.flags.has(id)}
@@ -280,7 +287,7 @@ export class Depot{
    }
    private sync(dt:number){
       const {king,r}=this,h=r.hero
-      this.doors.gone=this.open>.12
+      this.doors.gone=this.open>.12;for(const l of this.leaf)l.gone=this.open<.97
       // Under his feet, as long as he hangs.
       const d=this.deck,hung=king.aloft||king.phase==='fall',was=d.y
       d.gone=!hung;d.x=king.p.x;d.n=-king.p.z;d.y=king.p.y+deck

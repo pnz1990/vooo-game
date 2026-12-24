@@ -40,8 +40,8 @@ export function firm(u:Fields,built=drawn(u)){
    solids.dress(built.sprouts,/^(Honeycomb|Wax)$/)
    return solids
 }
-// What grows. The lens looks past it, and a dry brush wipes away whatever
-// stands between the lens and Vooo.
+// What grows. The lens looks past it, and goes round it when Vooo stands
+// still. A cap as wide as a table is a wall to it.
 function thickets({ways,hall,green,sprouts,shrubs,fair,grove,tree,high,porches,terraces}:Built){
    const root=new T.Group(),get=(o:T.Object3D,name:string)=>o.getObjectByName(name) as T.Mesh
    for(const m of [
@@ -52,7 +52,7 @@ function thickets({ways,hall,green,sprouts,shrubs,fair,grove,tree,high,porches,t
       // One goes in under it.
       skins(get(high,'Barrow stones orchard'),'Barrow stones',{wide:.24,tall:.4,within:(x,n)=>Math.hypot(x-barrow.x,n-barrow.n)>1.2}),
       skins(get(porches,'Porch metal'),'Eggs',{wide:.4}),skins(get(terraces,'Terrace timber'),'Terrace timber',{wide:.16,tall:.8})
-   ]){m.userData.sheer=true;root.add(m)}
+   ]){m.userData.sheer=!m.name.startsWith('Mushrooms');root.add(m)}
    // Boards and steps hold from the side and from below. On top one walks on
    // the course that laid them, higher above this than any riser is tall.
    root.add(itself(get(ways,'Planks'),'Planks',.3),itself(get(ways,'Stone steps'),'Stone steps',.3),itself(get(porches,'Trunk stair'),'Trunk stair',.3))

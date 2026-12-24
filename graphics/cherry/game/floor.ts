@@ -7,9 +7,9 @@ import type {Solids} from '../../src/gameplay/solids'
 import {aloft,core,cut,drum,hedge,hollow as heart,rails as railings,reachOf,sound as standing,vine,wayOf} from '../stage/heartwood'
 import {free,nest,nestGap,nestGate,poles as crooks,railAt,rails as fences,standOf,steady,timekeeper} from '../stage/canopy'
 import {thicket} from '../stage/crown'
-import {lenses,limbs,roofed,sound} from '../stage/hollows'
+import {flower,lenses,limbs,roofed,sound} from '../stage/hollows'
 import {cap,deckOf,decks,inset,isleAt,isles,rails,terrace,tread,vestibule,type Isle} from '../stage/isles'
-import {highLanterns,poles,posts,stoneLanterns} from '../stage/lamps'
+import {highLanterns,lamps,poles,posts,stoneLanterns} from '../stage/lamps'
 import {trees} from '../stage/sakura'
 import {ball,carpet,carpetHalf,courtPosts,fences as wings,fenceTop,onBall,paling} from '../stage/court'
 import {court,forecourt,grand,grandHalf,settled,standing as terracePosts} from '../stage/terraces'
@@ -36,6 +36,9 @@ export class Floor{
    ceiling?:(x:number,z:number,y:number)=>number
    // Something alive that can be stood on.
    back?:(x:number,n:number,limit:number)=>number
+   // What only a lens minds, and what comes and goes: from where, which way and
+   // how far at most, to how far.
+   readonly screens:((from:V,ray:V,far:number)=>number)[]=[]
    constructor(readonly book:Directory,readonly rock?:Solids,readonly veil?:Solids){
       if(rock)this.contact=new Contact(rock)
       // Handlines hold a running child. A jump clears them.
@@ -88,6 +91,10 @@ export class Floor{
          this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.42,bottom:o.foot-.2,top:o.at.y+3})
          this.add({x:o.at.x,z:o.at.z,smallProp:true,radius:.72,bottom:o.at.y-.7,top:o.at.y+3})
       }
+      // A lamp on a chain is no matter to a boy. The lens keeps its nose out of it.
+      for(const o of lamps)if(!stoneLanterns.some(s=>s.x===o.x&&s.n===o.n)&&!highLanterns.some(s=>s.x===o.x&&s.n===o.n))this.add({x:o.x,z:-o.n,radius:.32,bottom:o.y-.5,top:o.y+.45,smallProp:true,air:true})
+      // The great flower is a shut bud, until it wakes.
+      this.add({x:flower.x,z:-flower.n,radius:.92,bottom:flower.y-.3,top:flower.y+3,when:()=>!this.done('bloom')})
       // The drum on the eastern bough.
       this.add({x:timekeeper.at.x,z:timekeeper.at.z,smallProp:true,radius:timekeeper.r,bottom:timekeeper.at.y-.3,top:timekeeper.at.y+1.4})
    }
@@ -180,7 +187,7 @@ export class Floor{
       const x=p.x,z=p.z
       let u=x+dx,v=z+dz
       for(let pass=0;pass<2;pass++)for(const s of this.grid.get(key(u,v))||noStops){
-         if(p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
+         if(s.air||p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
          const cx=u-s.x,cz=v-s.z,r=s.radius+.191,l=cx*cx+cz*cz
          if(l>=r*r)continue
          const d=Math.sqrt(Math.max(1.e-9,l))
@@ -200,10 +207,21 @@ export class Floor{
       const {x,y,z}=lens
       for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
    }
+   hides(lens:V,him:V){
+      const l=Math.hypot(lens.x-him.x,lens.z-him.z)
+      // Twigs, wreaths and beams that the boom itself reaches past.
+      if(this.rock){const from=this.goal.copy(him),way=this.direction.copy(lens);from.y+=.95;way.sub(from);const far=way.length();if(this.rock.hit(from,way.divideScalar(far),far-.2))return true}
+      for(let d=.5;d<l-.1;d+=.12){
+         const f=d/l,x=him.x+(lens.x-him.x)*f,z=him.z+(lens.z-him.z)*f,y=him.y+.6+(lens.y-him.y-.6)*f
+         for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&(o.x-x)**2+(o.z-z)**2<(o.radius*.85)**2&&y+.3<o.top&&y>o.bottom&&(!o.when||o.when()))return true
+      }
+      return false
+   }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       let length=this.rock?.arm(origin,ray,max)??max
       if(this.veil)length=this.veil.arm(origin,ray,length)
+      for(const s of this.screens)length=s(origin,ray,length)
       const nave=heart(origin.x,-origin.z,origin.y)
       // Isles this arm could reach into. Their turf is no body of its own: from
       // a stone below the rim one would look straight into the soil.

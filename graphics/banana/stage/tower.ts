@@ -141,6 +141,11 @@ export function sortingTower({box,deck,way,post,rail}:Tools){
    }
    {const o=westDeck,f=[o.x1-.24,o.x1-.06] as const;bars(o.x0,o.x1,o.n0,o.n0+.12);bars(o.x0,o.x1,o.n1-.12,o.n1);bars(...f,o.n0,-63.1);bars(...f,-60.9,o.n1);bars(...f,-63.1,-60.9,ring.y+2.4)}
    // And a dome over each, too high for whoever comes from a tray that rests.
+   // The painted plates over the flaps: a lens behind one sees nothing else.
+   for(const f of flaps)if(f.half<2&&f.mark){
+      const [a,b]=f.way,m=.13,x=f.x-a*m,n=f.n-b*m,wx=a?.15:.64,wn=b?.15:.64
+      box('none',x-wx,x+wx,n-wn,n+wn,f.y+f.high-.06,f.y+f.high+1.17,{id:'plate'})
+   }
    for(const o of [south,westDeck,northDeck])box('none',o.x0,o.x1,o.n0,o.n1,ring.y+fence,dome,{id:'bars',thin:true})
    // The street, with glass along it and a lid on top.
    const s=street

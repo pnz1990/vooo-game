@@ -31,6 +31,18 @@ const parted=`
          P+=normalize(l+vec3(0.,-1e-4,0.))*(1.25-c)*(1.25-c)*.62;}
    }
 `
+// A petal as long as a man does not lean, it lies down where he is looked at
+// over it. For things that stand on `ground` and may be flattened towards it.
+export function bow<M extends {vertexShader:string}>(m:M){
+   m.vertexShader='uniform vec4 followTarget;uniform float isMirror;\n'+m.vertexShader.replace('gl_Position=projectionMatrix',`
+   if(followTarget.w>0.&&isMirror==0.){
+      vec3 line=followTarget.xyz-cameraPosition;float far=max(.01,dot(line.xz,line.xz)),k=clamp(dot(P.xz-cameraPosition.xz,line.xz)/far,-.12,1.);
+      float over=P.y-(cameraPosition.y+line.y*max(0.,k)-mix(.95,.55,max(0.,k)));
+      P.y-=max(0.,over)*smoothstep(1.9,.8,length(P.xz-cameraPosition.xz-line.xz*k))*smoothstep(9.,6.,sqrt(far));
+   }
+gl_Position=projectionMatrix`)
+   return m
+}
 export function lean<M extends {vertexShader:string}>(m:M){
    m.vertexShader='uniform vec4 followTarget;uniform float isMirror;\n'+m.vertexShader.replace('gl_Position=projectionMatrix',parted+'gl_Position=projectionMatrix')
    return m

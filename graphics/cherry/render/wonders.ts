@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,clamp,damp,mix,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
+import {Solids} from '../../src/gameplay/solids'
 import {Beetles} from '../actors/beetles'
 import type {Run} from '../game/run'
 import {axisAt} from '../stage/bole'
@@ -52,6 +53,12 @@ export class Wonders{
       for(const [e,y,w] of [[256.5,71.7,.6],[269,73.6,.7],[258,73.8,.45],[266.5,71.2,.8]] as const){const at=seat(e,bark(e,y)+w*.55,y);fungus(ledge,{at,out:at.clone().sub(seat(0,0,y)).setY(0).normalize(),reach:w*.55+.5,w,seed:e},w*.5,rosy)}
       this.inside.add(this.wind.root,rays(u),...this.panes.inner,this.panes.frame,...this.panes.shards,this.lid.root,this.balances.root,this.brittle.root,caps.mesh(fungusPaint(u,this.gleam,'1.',sheer),'Bracket fungus in the trunk'))
       this.outside.add(...this.panes.outer,this.loose.root,ledge.mesh(fungusPaint(u,{value:.1},'1.',sheer),'Bracket fungus on the bark'))
+      // As long as a window is closed, the lens stays on this side of its amber.
+      gaps.forEach((_,i)=>{
+         const pane=new Solids(new T.Group())
+         for(const m of [this.panes.inner[i],this.panes.outer[i]])pane.add(new T.Mesh(m.geometry))
+         run.floor.screens.push((from,ray,far)=>climb.panes[i].burst<0?pane.arm(from,ray,far):far)
+      })
       this.inside.traverse(o=>{o.userData.noShade=o.userData.noClip=true})
       this.outside.traverse(o=>{o.userData.noClip=true})
       shades.register(this.outside,2)

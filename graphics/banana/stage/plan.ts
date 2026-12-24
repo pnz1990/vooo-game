@@ -19,6 +19,8 @@ export interface Body{
    when?:string;unless?:string
    // The lens passes through it.
    thin?:boolean
+   // Part of something as thick as a pillar: no lens goes through it.
+   stout?:boolean
    // A pebble does as well: it is only there for shoulders.
    soft?:boolean
    // Edges without the lip that every deck has: n, e, s, w.
@@ -33,7 +35,7 @@ export interface Way{
    stairs?:boolean;rails?:boolean;thin?:boolean
    when?:string;unless?:string
 }
-export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;soft?:boolean;when?:string;unless?:string}
+export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;soft?:boolean;stout?:boolean;when?:string;unless?:string}
 export {at}
 
 export const sea=0,floorY=12,upper=21,feedY=24,landingY=24.5

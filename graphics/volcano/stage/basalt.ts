@@ -208,7 +208,7 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean,
             shaft(new Draft(),new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1)
             continue
          }
-         if(!coarse&&!over&&top-foot>.8)bodies.push({x:ax,z:-an,radius:size*.9,bottom:foot,top:top-.5,smallProp:true})
+         if(!coarse&&!over&&top-foot>.8)bodies.push({x:ax,z:-an,radius:size*.9,bottom:foot,top:top-.5,smallProp:top-foot<2.6})
          into.put(x,n,foot,b=>shaft(b,new V(ax,top,-an),size,Math.min(foot,top-.3),r,ink,clamp(.62+.2*(top-foot),.55,1),flat?0:1))
       }
    }
@@ -238,7 +238,7 @@ export function colonnades(u:Fields,taken:(x:number,n:number,r:number)=>boolean,
          }
          const hot=lava(x,n)>floor-4
          const head=Math.min(top,lid),ink=tone(x,n,floor,hot)
-         bodies.push({x,z:-n,radius:size*.92,bottom:floor-.4,top:head-.3,smallProp:true})
+         bodies.push({x,z:-n,radius:size*.92,bottom:floor-.4,top:head-.3,smallProp:head-floor<2.6})
          near.put(x,n,row*60-30,b=>shaft(b,new V(x,head,-n),size,Math.min(floor,hot?floor-3:floor)-.4,r,ink,row?.72:.86))
       }
    }

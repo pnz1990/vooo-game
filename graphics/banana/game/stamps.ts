@@ -90,6 +90,8 @@ export class Stamps{
       d.open=clamp(d.open+(want?dt/.22:-dt/.4))
       if(before===0&&d.open>0)r.cue('guard',new V(o.x,o.y+1,-o.n))
       d.gone=d.open>.45
+      // While it swings, the lens may come along; once shut, it is a wall.
+      d.thin=d.open>0
       // Somebody pushes, and it only shakes its head.
       if(near&&!want&&deep>-.62&&deep<0&&!r.trail.busy&&r.hero.grounded){
          if(d.shake>1.1){d.shake=0;r.cue('block',p)}
