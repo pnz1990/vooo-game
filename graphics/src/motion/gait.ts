@@ -2,9 +2,9 @@ import { Quaternion } from 'three'
 import { V,up,TAU,smooth,mix,clamp,damp,profile,wrap } from '../math'
 import type { Vooo } from '../cast/vooo'
 import type { Rig,Limb } from '../cast/rig'
-import type { Player } from '../gameplay/player'
+import type { Player,Shove } from '../gameplay/player'
 import type {Bearer} from '../gameplay/party'
-import {Carry} from './arms'
+import {Carry,reach as grip} from './arms'
 
 const down=new V(0,-1,0),front=new V(0,0,1)
 const thigh=.245, shin=.238
@@ -45,7 +45,8 @@ class Contact{
   rotation=new Quaternion()
   direction=0
   constructor(readonly limb:Limb){}
-  sample(h:Player,phase:number,step:number,run:number,travel:number,air:number){
+  // `behind`: how far back from under him he sets his feet.
+  sample(h:Player,phase:number,step:number,run:number,travel:number,air:number,behind=0){
     const {sign}=this.limb
     const stride=step*2
     const duration=clamp(.354/stride,.154,.56)
@@ -56,7 +57,7 @@ class Contact{
     const reach=swing?profile(cycle,f,1,.896)*half/.177:half-local*stride
     const lift=profile(cycle,f,2,.935)*mix(.306,1,run)
     const pitch=swing?profile(cycle,f,3,.86)*mix(.417,1,run):0
-    const w=this.at.set(sign*mix(.136,.091,travel),0,reach*travel)
+    const w=this.at.set(sign*mix(.136,.091,travel),0,reach*travel-behind)
     // Sample heel and toe at this foot's own location. Large discontinuities
     // are ledges and deliberately excluded from the ankle's slope estimate.
     const point=this.world.copy(w).applyAxisAngle(up,h.yaw).add(h.p)
@@ -112,13 +113,15 @@ export class Gait {
   private bounce=0
   private pendulum=0
   private swing=0
+  private shove=0
+  private readonly thing:Shove={x:0,z:1,gap:.3,high:.8,heft:1}
   readonly carry:Carry
   constructor(readonly model:Vooo,run?:Bearer){
     this.carry=new Carry(run)
      this.feet=model.rig.limbs.map(l=>new Contact(l))
   }
   reset(h:Player){
-    this.phase=this.travel=this.air=this.lean=this.speed=this.bounce=this.pendulum=this.swing=0
+    this.phase=this.travel=this.air=this.lean=this.speed=this.bounce=this.pendulum=this.swing=this.shove=0
     this.path=h.footsteps
     this.model.scarf.reset()
     this.carry.reset()
@@ -126,8 +129,13 @@ export class Gait {
   }
   pose(h:Player,t:number,dt:number,stumble=0){
     const {model}=this,r=model.rig
+    // Something heavy is before him: he falls against it with straight arms and
+    // drives it on with his legs.
+    if(h.shove)Object.assign(this.thing,h.shove)
+    this.shove=damp(this.shove,h.shove?1:0,h.shove?8.5:10,dt);if(this.shove<.002)this.shove=0
+    const shove=this.shove,heave=shove*mix(.42,1,this.thing.heft),back=shove*Math.max(0,.53+.07*this.thing.heft-this.thing.gap)
     const pace=h.pace,run=smooth(.86,4.06,pace),sprint=smooth(4.04,6.45,pace)
-    const step=.349+.46*smooth(.18,4.11,pace)+.238*sprint
+    const step=mix(.349+.46*smooth(.18,4.11,pace)+.238*sprint,.33+.2*run,shove)
     const path=h.footsteps
     this.phase=(this.phase+clamp(path-this.path,0,1)/(step*2))%1
     this.path=path
@@ -150,10 +158,12 @@ export class Gait {
     const wave=.5-.5*Math.cos(2*phase)
     const low=travel*(.057-.068*wave)*(1-air)
     const pelvis=r.root
-    pelvis.position.set(-.014*Math.cos(phase)*travel,.565+.0024*breath-low-this.bounce,0)
-    pelvis.rotation.set(.02*travel,-.133*sway*travel*(1-air),-.031*Math.cos(phase)*travel+.041*this.lean)
+    // It gives a little with every step, and between two of them he strains.
+    const drive=heave*(.5-.5*Math.cos(2*phase))*travel,strain=heave*(1-travel)*.006*Math.sin(t*31)
+    pelvis.position.set(-.014*Math.cos(phase)*travel,.565+.0024*breath-low-this.bounce-.088*heave,-back+.03*drive)
+    pelvis.rotation.set(.02*travel+.26*heave,-.133*sway*travel*(1-air),-.031*Math.cos(phase)*travel+.041*this.lean)
     for(const foot of this.feet){
-       foot.sample(h,this.phase,step,run,travel,air)
+       foot.sample(h,this.phase,step,run,travel,air,back+.21*heave+(foot.limb.sign>0?.10:-.06)*heave*(1-travel))
        const dif=delta.subVectors(foot.at,joint(r,foot.limb))
        const limit=Math.sqrt(Math.max(.066,.482**2-dif.x**2-dif.z**2))
        const gap=clamp(-dif.y-limit,0,.131)
@@ -162,9 +172,9 @@ export class Gait {
     for(const foot of this.feet)solve(r,foot.limb,foot.at,foot.rotation)
     const twist=sway*.196*travel*(1-air)
     const forward=.047+.17*run+.116*sprint+.154*kick+.093*air+.46*this.bounce
-    r.waist.rotation.set(forward-.356*hurt-.083*flying,.036+twist+.089*bank,.018-.173*this.lean+.122*bank,'YXZ')
+    r.waist.rotation.set(forward-.356*hurt-.083*flying+(.37+.07*Math.sin(2*phase)*travel)*heave+strain,.036+twist+.089*bank,.018-.173*this.lean+.122*bank,'YXZ')
     r.chest.rotation.set(.013*breath+.036*travel*Math.cos(phase*2.)+.116*thump,twist*.24,-.011-.074*this.lean)
-    r.head.rotation.set(-.71*forward+.017*Math.sin(t*1.55)-.093*air*(2*lift-1),
+    r.head.rotation.set(-.71*forward-.40*heave+.017*Math.sin(t*1.55)-.093*air*(2*lift-1),
       -.834*twist+.28*this.lean-.28*bank+.097*Math.sin(t*.86)*(1.-travel),-.027+.067*this.lean+.025*Math.sin(t*.76))
     for(const {sign,shoulder,elbow,hand} of r.limbs){
        const arm=sign*sway*travel
@@ -179,6 +189,17 @@ export class Gait {
        hand.rotation.set(.057-.16*run,.134*sign,sign*(.117+.063*arm))
     }
     this.carry.pose(r,h,t,dt,sway*travel,air)
+    r.heave=shove
+    if(shove){
+       const s=Math.sin(h.yaw),c=Math.cos(h.yaw),{x,z,gap,high}=this.thing,ahead=x*s+z*c,aside=x*c-z*s
+       for(const arm of r.limbs){
+          // The torch stays up, out of harm's way.
+          const w=shove*(arm.sign<0?1-this.carry.torch:1)
+          grip(r,arm,aside*gap+arm.sign*.150*ahead,high+.015*arm.sign-.02*drive,ahead*gap-.055-.150*arm.sign*aside,w)
+          // The palm lies flat against it, fingers up.
+          arm.hand.rotation.x-=1.12*w
+       }
+    }
     // The bag is suspended from the belt. Damping persists across a turn.
     const target=travel*.144*Math.cos(phase)-.233*this.lean-.021*clamp(h.v.y,-5,6)
     const sub=Math.max(1,Math.ceil(dt*90))

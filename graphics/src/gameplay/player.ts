@@ -21,10 +21,15 @@ export interface Orders {
 }
 export const neutral=():Orders=>({east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false})
 export type Leap='jump'|'doubleJump'|'boing'|'stomp'|'spring'|'hurt'|'land'
+// What he leans into: which way it lies from him, how far from his middle its
+// near side is, where the hands go, and how heavy it is, 0 to 1.
+export interface Shove{x:number;z:number;gap:number;high:number;heft:number;old?:number}
 export class Player {
    p=new V()
    v=new V()
    push=new V()
+   // Told anew every step by whatever he pushes, before or after his own step.
+   shove?:Shove
    last=new V()
    safe=new V()
    yaw=-Math.PI+.013
@@ -64,7 +69,7 @@ export class Player {
       this.touchdown=this.liftAge=1
       this.shieldHeld=false;this.bashAge=1;this.brace=0
       this.grounded=true;this.guard=false;this.launch='land'
-      this.sail=undefined
+      this.sail=this.shove=undefined
       this.yaw=yaw
    }
    leap(kind:Leap,velocity:number){
@@ -78,6 +83,7 @@ export class Player {
    step(dt:number,input:Orders,shield:boolean){
      const {v,p,last,floor}=this
      last.copy(p)
+     if(this.shove&&(this.shove.old=(this.shove.old??0)+1)>1)this.shove=undefined
      this.stun=Math.max(0,this.stun-dt)
      this.immune=Math.max(0,this.immune-dt)
      this.buffer=input.jump?.173:Math.max(0,this.buffer-dt)

@@ -8,9 +8,9 @@ export const shy=touching()
 // What is long and thick, and swings, needs more room than that.
 export const shier=touching(.35,1.1)
 // In a room hardly bigger than the lens is far, the wall before it goes as a
-// whole, like the fourth wall of a stage.
+// whole, like the fourth wall of a stage: it is let down like a blind.
 export const aside=`
-   if(stageLow.w>0.&&all(greaterThan(P,stageLow.xyz))&&all(lessThan(P,stageHigh.xyz))&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,stageLow.w))discard;
+   if(stageLow.w>0.&&all(greaterThan(P,stageLow.xyz))&&all(lessThan(P,stageHigh.xyz))&&P.y>mix(stageHigh.y,stageLow.y,min(1.,stageLow.w*1.03)))discard;
 `
 // A veil of petals or water has no brush to be wiped with. It thins out
 // until whoever stands behind it can be seen: goes into its alpha.

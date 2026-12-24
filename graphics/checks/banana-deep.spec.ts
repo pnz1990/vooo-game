@@ -19,7 +19,8 @@ describe('the underworks',()=>{
    })
    it('crosses on the rafts and shoots up with the basket',()=>{
       const h=alone(below(...armed,'raftA','raftB','raftC')),clear=watched(h);cross(h);expect(h.run.falls).toBe(0)
-      clear()
+      // Once: where the basket shoots up through the hatch, and the lens after it.
+      clear(1)
    })
    it('cuts the three roots up there, and takes the wheel out of the knot',()=>{
       const h=alone(below(...armed,'raftA','raftB','raftC','basket')),clear=watched(h);place(h,70,25.8,gantryY);roots(h);expect(h.run.falls).toBe(0)

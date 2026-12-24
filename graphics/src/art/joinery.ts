@@ -28,6 +28,8 @@ export function joinery(u:Fields,first=''){
 
 export class Carpenter extends Draft{
  dice
+ // How crooked the beams are. What one walks on has to lie flat.
+ warp=1
  // Twelve sides for a beam one walks on. Small sticks do with fewer.
  constructor(seed:number,readonly sides=12){super();this.dice=rng(seed)}
  beam(a:V,b:V,w:number,d:number,paint:number,roll=0,taper=.912){
@@ -40,7 +42,7 @@ export class Carpenter extends Draft{
      q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,direction,z))
    }
    q.multiply(new T.Quaternion().setFromAxisAngle(up,roll))
-   const r=this.dice,shift=r(-.028,.028)*Math.min(3,height)
+   const r=this.dice,shift=r(-.028,.028)*Math.min(3,height)*this.warp
    const clip=Math.min(w*.261,height*.085)
    const tint=new T.Color(paint).multiplyScalar(r(.81,1.14))
    const start=this.count

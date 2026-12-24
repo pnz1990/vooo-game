@@ -95,7 +95,7 @@ export class Kit{
    }
    // ---------------------------------------------------------- how it is made
    // A plank somebody cut by hand.
-   plank(a:V,b:V,wide:number,thick:number,tone:number){const flat=Math.abs(b.y-a.y)<.8*a.distanceTo(b);this.wood.beam(a,b,(flat?thick:wide)*.5,(flat?wide:thick)*.5,tone,0,.97)}
+   plank(a:V,b:V,wide:number,thick:number,tone:number){const flat=Math.abs(b.y-a.y)<.8*a.distanceTo(b);this.wood.warp=flat?.18:1;this.wood.beam(a,b,(flat?thick:wide)*.5,(flat?wide:thick)*.5,tone,0,.97);this.wood.warp=1}
    log(line:readonly V[],r0:number,r1:number,tone:number,sides=9){sweep(this.wood,line.map((p,i)=>hoop(p,mix(r0,r1,i/(line.length-1)))),new T.Color(tone).multiplyScalar(this.dice(.88,1.1)),{sides,divisions:Math.max(line.length-1,(line.length-1)*4),length:1,ribs:(a,v)=>1+.035*Math.sin(3*a+v*9)+.02*Math.sin(5*a-v*21)})}
    rope(a:V,b:V,sag:number,r=.028,tone=0xc3a16a){this.wood.cord(a,b,r,tone,sag)}
    // Posts with a rope from one to the next.

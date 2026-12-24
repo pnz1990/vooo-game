@@ -16,6 +16,8 @@ export class Rig {
  readonly head=this.joint('Head',new V(0,1.032,0),this.chest)
  readonly limbs=[this.limb(-1),this.limb(1)]
  readonly skeleton:T.Skeleton
+ // Both hands on something heavy, 0 to 1: what he wears on his arm slides up it.
+ heave=0
  constructor(){
     this.node.add(this.root)
     this.node.updateMatrixWorld()

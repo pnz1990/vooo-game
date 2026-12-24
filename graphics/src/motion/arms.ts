@@ -78,10 +78,12 @@ export function socket(r:Rig,index:number,out:V,fromWrist=-.045){
 }
 export function wearShield(b:Object3D,r:Rig,h:Player){
    const guard=h.brace
-   const tilt=2.061-1.886*guard-.191*h.lunge
-   socket(r,1,b.position,.044)
-   b.position.x+=.076*Math.sin(tilt)
-   b.position.z+=.076*Math.cos(tilt)
+   const tilt=mix(2.061-1.886*guard-.191*h.lunge,1.52,r.heave)
+   // With both hands on a stone it hangs outside on his upper arm.
+   socket(r,1,b.position,mix(.044,.27,r.heave))
+   b.position.x+=.076*Math.sin(tilt)+.045*r.heave
+   b.position.y-=.05*r.heave
+   b.position.z+=.076*Math.cos(tilt)-.13*r.heave
    b.rotation.set(-.126-.185*guard,tilt,-.192+.168*guard+.041*h.lunge,'YXZ')
    b.scale.setScalar(.726)
 }

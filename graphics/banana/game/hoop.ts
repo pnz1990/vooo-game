@@ -83,6 +83,9 @@ export class Hoop{
             const more=(a<0?1:-1)*(reach-Math.abs(a)),most=5.2*dt,go=clamp(more,-most,most)
             const s=clamp(this.s+go,0,long)
             this.v=(s-this.s)/dt*.9;this.roll+=(s-this.s)/size;this.s=s;this.pushed=1
+            // Hands on it, if it is he who pushes and not the wheel that comes at him.
+            const x=wx*Math.sign(-a),z=-wn*Math.sign(-a)
+            if(h.grounded&&!h.guard&&h.v.x*x+h.v.z*z>.8)h.shove={x,z,gap:.36,high:.84,heft:.35}
             const left=more-go+(this.s===0?Math.min(0,more):0)
             if(Math.abs(left)>1e-4){h.p.x-=wx*left;h.p.z+=wn*left}
             // It leads him to its middle.

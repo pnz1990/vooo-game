@@ -162,7 +162,9 @@ function watch(k:Kit){
    }
    k.log([at(w.x0-.2,w.n0+1.3,Y-.42),at(w.x1+.2,w.n0+1.3,Y-.42)],.11,.11,walnut);k.log([at(w.x0-.2,w.n1-1.3,Y-.5),at(w.x1+.2,w.n1-1.3,Y-.5)],.11,.11,walnut);for(const x of [w.x0+.7,w.x1-.7])k.log([at(x,w.n0+.1,Y-.24),at(x,mn,Y-.26),at(x,w.n1-.1,Y-.24)],.13,.13,walnut)
    // Floor, steps, a stove pipe with a bend in it, and a chair for looking up.
-   for(let i=0;i<12;i++){const x=mix(w.x0+.05,w.x1-.05,(i+.5)/12);k.plank(at(x,w.n0+.02,Y-.05),at(x,w.n1-.05,Y-.05),(w.x1-w.x0)/12-.015,.1,0xa07a4c)}
+   // Felt under the boards, or the light of the yard shines up between them.
+   k.plank(at(mx,w.n0+.04,Y-.155),at(mx,w.n1-.06,Y-.155),w.x1-w.x0-.06,.04,0x3a281c)
+   for(let i=0;i<12;i++){const x=mix(w.x0+.05,w.x1-.05,(i+.5)/12);k.plank(at(x,w.n0+.02,Y-.05),at(x,w.n1-.05,Y-.05),(w.x1-w.x0)/12+.035,.1,0xa07a4c)}
    for(let i=0;i<7;i++){const f=(i+.5)/7,n=mix(-26.2,w.n0,f),y=mix(roofY(26.2),Y,f)+.03;k.plank(at(73.1,n,y-.05),at(74.9,n,y-.05),.44,.09,0x8a6338)}for(const x of [73.2,74.8])k.log([at(x,-26.35,roofY(26.35)),at(x,w.n0,Y-.16)],.09,.09,walnut)
    iron.tube([at(75.7,-17.6,w.wall),at(75.7,-17.6,w.top+.9),at(75.95,-17.6,w.top+1.3),at(75.95,-17.6,w.top+1.6)],.11,0x473d38,{turn:.3,sides:10});iron.lathe(75.95,-17.6,[[.26,w.top+1.66],[.2,w.top+1.74],[0,w.top+1.95]],0x473d38,14)
    wagonRoom(k);void copper;void steel;void cream

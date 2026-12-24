@@ -160,6 +160,8 @@ export class Trail extends Switchboard<Run>{
          if(face<.6)continue
          const go=Math.sin(h.yaw)*s.line.x+Math.cos(h.yaw)*s.line.z
          if(Math.abs(go)<.42){this.once('groove','It only rolls along the groove.',2.6);continue}
+         // Hands on it, whether it moves yet or not.
+         h.shove={x:dx/d,z:dz/d,gap:d-.70,high:.80,heft:1}
          const before=s.along
          s.set(s.along+Math.sign(go)*1.25*dt)
          if(s.along!==before){

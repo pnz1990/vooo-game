@@ -94,6 +94,8 @@ export class Stamps{
       d.thin=d.open>0
       // Somebody pushes, and it only shakes its head.
       if(near&&!want&&deep>-.62&&deep<0&&!r.trail.busy&&r.hero.grounded){
+         const h=r.hero
+         if(!h.guard&&h.v.x*o.way[0]-h.v.z*o.way[1]>1)h.shove={x:o.way[0],z:-o.way[1],gap:Math.max(.2,-deep-.06),high:.88,heft:.7}
          if(d.shake>1.1){d.shake=0;r.cue('block',p)}
          if(!this.spoke&&r.sayFor<=0){this.spoke=7;r.speak(o.mark?'It stays shut. This one only knows '+(['','bananas','stars','leaves'] as const)[o.mark]+'.':'It stays shut. This one is for letters without any label.',3.4)}
       }

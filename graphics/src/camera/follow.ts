@@ -237,7 +237,10 @@ export class FollowCamera<R extends CameraScene>{
          this.fore.set(core.x+s*step,core.y,core.z-c*step)
       }
       this.lean=damp(this.lean,Number(corner.on),corner.on?11:3.4,dt);if(!corner.on&&this.lean<.002)this.lean=0
-      this.drawPivot(damp(this.drawn,corner.on?1:0,corner.on?11:4,dt))
+      // While he falls it looks at him, not at where he was going: the edge he
+      // came off gets between the two sooner than before what lies ahead.
+      const falls=!free&&!run.hero.grounded&&run.hero.v.y<-1.6
+      this.drawPivot(damp(this.drawn,corner.on||falls?1:0,corner.on?11:falls?9:4,dt))
       let raw=this.probe(yaw,this.slope,rad,free)
       if(raw<.6&&!free&&this.settings.pullPivot!==false)for(const k of retract){
          const was=this.drawn
@@ -290,10 +293,10 @@ export class FollowCamera<R extends CameraScene>{
       // it. Then it goes to the other side of it in one step.
       if(swung&&!free&&!corner.on&&cap<best*.62){
          const s0=this.sidestep,c0=this.clearance
-         for(let k=1;k<=4;k++){
-            this.sidestep=mix(s0,orbit,k/4);this.clearance=mix(c0,liftBy,k/4)
+         for(let k=1;k<=6;k++){
+            this.sidestep=mix(s0,orbit,k/6);this.clearance=mix(c0,liftBy,k/6)
             const reach=this.probe(yaw+this.sidestep,Math.min(steepest,this.slope+this.clearance),rad,false)
-            if(reach>best*.86||k===4){cap=reach;break}
+            if(reach>best*.68||k===6){cap=reach;break}
          }
       }
       const pitch=Math.min(steepest,this.slope+this.clearance)
@@ -320,8 +323,8 @@ export class FollowCamera<R extends CameraScene>{
    // He runs off an edge or hops down a ledge, and for a moment the ground he
    // has left is between him and the lens. To leap after him would be to look
    // at the underside of it. The lens stays where it is, up there in the open,
-   // and looks where he went. Half a second later he has walked out from under
-   // the edge, or it is worth a cut.
+   // and looks where he went. A moment later he has walked out from under the
+   // edge, or the boom has risen over it, or it is worth a cut.
    private linger(cap:number){
       const {held,run,lens}=this,{hero:h,t}=run,falls=!h.grounded&&h.v.y<.5
       if(falls)held.fell=t
@@ -331,14 +334,16 @@ export class FollowCamera<R extends CameraScene>{
       }
       if(!held.on||held.fade)return
       const v=this.between.subVectors(held.at,this.pivot),far=v.length()
-      if(run.spill||run.floor.cameraDistance(this.pivot,v)>=far-.05)held.fade=run.spill?-1:t
-      else if(t-held.since>.5||far>9)held.fade=-1
+      // By then the boom has risen, as a rule, and sees him over the edge.
+      if(run.spill)held.fade=-1
+      else if(cap>=Math.min(this.radius,far)*.8||run.floor.cameraDistance(this.pivot,v)>=far-.05)held.fade=t
+      else if(t-held.since>.34||far>9)held.fade=-1
       if(held.fade<0){held.on=false;held.next=t+.4}
    }
    private dwell(){
       const {held,lens,turned,run:{t}}=this
       if(!held.on)return
-      const f=held.fade?smooth(0,.4,t-held.fade):0
+      const f=held.fade?smooth(0,.26,t-held.fade):0
       if(f>=1){held.on=false;held.next=t+.1;return}
       turned.position.copy(held.at).lerp(lens.position,f);turned.lookAt(this.pivot)
       // It turns after him no faster than one can follow.
