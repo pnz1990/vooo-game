@@ -138,7 +138,14 @@ export class House{
          reveal(wall,face,o,brick,W*.5,.07,false);reveal(outside,out,o,brick,W*.5,.09,true)
          glazing(frame,glass,face,o,6,W*.55,.9)
          sills.box(x1-.32,x1+W*.6,g.n-g.half-.45,g.n+g.half+.45,g.y0-.42,g.y0,stone)
+         // Outside, every window has its arch and its sill of stone.
+         const y=(u:number)=>archY(o,u),rise=y(g.n)-y(g.n-g.half),foot=y(g.n-g.half),e=new V(0,0,-1),o_=new V(1,0,0)
+         voussoirs(coping,at(x1+W+.02,g.n,foot),e,o_,g.half+.02,rise+.02,sandstone,{many:13,thick:.58,deep:.36,key:1.35})
+         for(const k of [-1,1])stones(coping,at(x1+W+.02,g.n+k*(g.half+.28),g.y0+.02),e,o_,foot-g.y0-.06,[.26,.17],sandstone,{every:.64,proud:.16})
+         coping.box(x1+W*.5,x1+W+.34,g.n-g.half-.5,g.n+g.half+.5,g.y0-.45,g.y0,stone)
       })
+      for(const k of [-1,1])quoins(coping,x1+W,k*(N+W),-1,eaves,1,k,sandstone,{size:.95,every:.85,out:.16})
+      for(const y of [21,41.2])coping.box(x1+W,x1+W+.24,-N-W,N+W,y,y+.52,0xc4ab80,{skip:'w',soft:.12})
       const pointed=(d:Smith,where:(u:number,y:number)=>V,flip:boolean)=>{const k=d.count,t=ink(brick);for(const [u,y] of [[-N-W,eaves],[N+W,eaves],[0,ridge+.4]] as const)d.point(where(u,y),t,u,y,1,0,0);flip?d.triangle(k,k+1,k+2):d.triangle(k,k+2,k+1)}
       pointed(wall,east,true);pointed(outside,farE,false)
       // The west end is behind whoever looks into the hall for the first time.

@@ -15,7 +15,7 @@ import {Realm} from '../render/realm'
 import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
 import {roofLamps} from '../stage/roofLamps'
-import {lookout,titleView} from '../stage/title'
+import {gaze,lookout,titleView} from '../stage/title'
 import {hourAt} from './sky'
 import {conversation} from '../../berry/actors/conversation'
 import {nightHour} from './shift'
@@ -157,6 +157,8 @@ export class Chapter{
          camera.fov=view.fov
          camera.updateProjectionMatrix();camera.updateMatrixWorld()
       }
+      const early=this.playing?this.lens.opening:1
+      if(early>0)this.g.room.hero.node.rotation.y+=gaze*early*early*(3-2*early)
       if(run.trail.prize){
          if(run.trail.prize.id==='hallChest')this.cogs.userData.show(run.trail.revealAge)
          this.discovery.render(this.clock)

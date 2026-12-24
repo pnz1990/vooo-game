@@ -141,7 +141,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | Module | Use |
 | --- | --- |
 | trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. |
-| instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. |
+| instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. Visibility packs what is seen to the front of the matrices, so a mesh that writes its own matrices or has attributes for every instance needs `userData.loose=true`. |
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
 | rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |
 | berries | bush, strawberryFruit and cropPaint are shared by the rows in Berry and the volcanic orchards. |

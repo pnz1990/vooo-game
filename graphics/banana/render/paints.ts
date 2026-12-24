@@ -31,11 +31,11 @@ export const panePaint=/*glsl*/`
    }
    // A dark pane with a piece of the sky in it, each hung a little differently.
    vec3 back=reflect(v,normalize(n+vec3(dice-.5,milk-.5,0.)*.10));
-   vec3 mirror=mix(vec3(.02,.03,.07),mix(vec3(.050,.078,.092),mix(horizonTint(back)*.60,dye(vec3(.19,.42,.62)),smoothstep(.05,.55,back.y)),.34+.40*sat(back.y*1.6)),day)*(.82+.36*dice);
+   vec3 mirror=mix(vec3(.02,.03,.07),mix(vec3(.030,.082,.105),mix(mix(horizonTint(back),vec3(.40,.70,.86),.66)*.74,dye(vec3(.19,.42,.62)),smoothstep(.05,.55,back.y)),.40+.34*sat(back.y*1.6)+.22*(milk-.5)),day)*(.82+.36*dice);
    if(A.y>9.){
       // On the round roofs the clouds go by in the glass.
       vec2 far_=back.xz/max(.22,abs(back.y)+.15);float puff_=texture(randomField,far_*.095+t*.0009).g*.62+texture(randomField,far_*.29-t*.0012).r*.38;
-      mirror=mix(mirror,vec3(.62,.70,.74)*(.72+.34*dice),smoothstep(.50,.64,puff_)*smoothstep(.0,.30,back.y)*.62*day);
+      mirror=mix(mirror,vec3(.72,.80,.80)*(.74+.34*dice),smoothstep(.50,.64,puff_)*smoothstep(.0,.30,back.y)*.62*day);
       mirror+=vec3(1.,.86,.58)*pow(max(0.,dot(back,sun)),90.)*.9*day;
    }
    mirror+=mix(vec3(1.05,.55,.18),vec3(.10,.06,.025),day)*mix(.45,1.,lamped)*(.45+.75*dice);
@@ -46,7 +46,11 @@ export const panePaint=/*glsl*/`
       vec2 hit=P.xz+down.xz*((27.-P.y)/min(-.10,down.y));
       vec2 e=vec2(mod(hit.x-14.,14.)-7.,hit.y+14.),f=vec2(mod(hit.x-7.,14.)-7.,hit.y-9.);
       float a=dot(e,e),b=dot(f,f),glow=1.5*(exp(-a/5.)+exp(-b/5.))+.46*(exp(-a/64.)+exp(-b/64.));
-      mirror=mix(vec3(1.05,.52,.16)*(.13+glow)*(.55+.5*dice)*(.8+.4*milk)*mix(.45,1.,lamped),mirror,day);
+      // Straight down one sees the light, and flat over the panes the night.
+      float flat_=pow(1.-abs(dot(v,n)),2.2),low_=mix(.45,1.,lamped);
+      vec3 sky_=mix(vec3(.060,.085,.200),vec3(.028,.045,.130),smoothstep(0.,.7,back.y))*(.75+.5*dice);
+      vec3 warm_=mix(vec3(.62,.20,.055),vec3(1.12,.62,.22),smoothstep(.0,.9,glow))*(.10+1.15*glow)*(.55+.5*dice)*(.8+.4*milk)*low_;
+      mirror=mix(warm_*(1.-.55*flat_)+sky_*(.35+1.25*flat_),mirror,day);
    }
    base=vec3(0.);add=mix(bright,mirror,out_);
    ao=1.;rim=0.;

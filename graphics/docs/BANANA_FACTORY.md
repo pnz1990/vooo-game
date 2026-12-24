@@ -6,8 +6,8 @@ and the melodica with the other islands, and borrows its order of events from th
 
 ## The picture
 
-The concept painting is the title. The camera stands a step behind the west wall (`stage/title.ts`) and sees what the
-painter saw: tall windows on the left with the morning in them, the lattice of the overhead crane, two brass wheels
+The concept painting is the title. The camera stands on the gallery over his shoulder (`stage/title.ts`) and sees what
+the painter saw: tall windows on the left with the morning in them, the lattice of the overhead crane, two brass wheels
 and the great belt that goes down, along and up again, the lift on the right, black wheels in the well below.
 Everything in the picture can be walked to.
 
@@ -161,6 +161,10 @@ bricks under it. `render/plaster.ts` paints it, `environment/decks.ts` and `wall
 arches, `ivy.ts` and `stage/green.ts` let things grow, and `amber.ts` hangs dried syrup in the cellar. Every post,
 pillar and gear is round or bevelled. The shapes that hold one's feet (`stage/plan.ts`) did not change, apart from a few
 flower pots against the walls. Syrup and lava are one liquid (`src/render/melt.ts`).
+
+Under the roof of the hall a chain of bananas goes round for ever (`banana/render/bunches.ts`).
+
+In the tower the glass tubes make way for the lens. Every hoop and horn is one instance with a state of its own (`Brasses` in `banana/stage/mailroom.ts`): it goes as a whole and comes back as a whole, and during a ride all of them stay.
 
 ## Checks
 

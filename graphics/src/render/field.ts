@@ -528,13 +528,13 @@ vec3 air(vec3 radiance, vec3 P){
  if(share>0.){
   float height=smoothstep(8.,44.,mix(cameraPosition.y,P.y,.7));
   float north=smoothstep(26.,-26.,mix(cameraPosition.z,P.z,.75));
-  vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.172,.152,.150),vec3(.70,.505,.285),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
+  vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.190,.180,.190),vec3(.80,.605,.360),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
   dust+=.42*hall.rgb*hall.rgb*mix(.3,1.,lamped)*mix(1.,.4,day);
   float down=cellar(P);
   dust=mix(dust,vec3(.074,.070,.098)+vec3(.225,.142,.040)*lake.y*exp(-max(0.,P.y-lake.x)*.30),down);
   // The nearest things stand clear of it, like the front of a stage.
   float deep=max(0.,path-5.);deep*=deep/(deep+16.);
-  result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0090)),share);
+  result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0068)),share);
  }
  #elif defined(PETAL)
  // A painter's distance. What is near and in the middle keeps its colour,

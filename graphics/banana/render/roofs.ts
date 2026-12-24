@@ -117,10 +117,10 @@ export class RoofArt{
       const {vane,m}=this,d=new Draft(),s=new Smith(1101),k=new Kit(1102,'banana'),p=(x:number,n:number,y:number)=>o(x-hub.x,y,-(n-hub.n))
       vane.position.copy(at(hub.x,hub.n,0));banana(d,p)
       const skin=material(this.g.u,/*glsl*/`
-         vec4 a=texture(randomField,P.xz*.07+P.y*.05),b=texture(randomField,P.xz*.31+P.y*.23),f=texture(randomField,P.xy*.9+P.z*.6);vec3 stroke=brush(vec2(P.x*.10+P.z*.31,P.y*.27+P.z*.12)+a.gb*.05)*detail;
+         vec4 a=texture(randomField,P.xz*.07+P.y*.05),b=texture(randomField,P.xz*.31+P.y*.23),f=texture(randomField,patchUV*vec2(5.6,.33));vec3 stroke=brush(vec2(P.x*.10+P.z*.31,P.y*.27+P.z*.12)+a.gb*.05)*detail;
          base=C*(.80+.24*a.r+.30*stroke.x-.10*stroke.z);
          // Paint in many coats, freckles, and a little green near the stalk.
-         base=mix(base,base*vec3(1.10,.94,.62),smoothstep(.48,.66,b.g)*.5);base=mix(base,vec3(.18,.085,.03),smoothstep(.635,.665,f.g*.55+b.r*.45)*.72);
+         base=mix(base,base*vec3(1.10,.94,.62),smoothstep(.48,.66,b.g)*.5);base=mix(base,vec3(.30,.15,.045),smoothstep(.645,.70,f.g*.62+f.b*.20+b.r*.18)*.55);
          base*=1.-.13*smoothstep(.30,.5,abs(fract(patchUV.x*5.)-.5));base=mix(base,dye(vec3(.30,.34,.10)),smoothstep(.60,.72,a.b*.6+b.b*.4)*smoothstep(.2,.9,n.y)*.5);
          ao=A.x;rough=.86;rim=.16;`)
       vane.add(d.mesh(skin,'The banana on the roof'))

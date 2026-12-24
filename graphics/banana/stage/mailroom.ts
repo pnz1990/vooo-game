@@ -5,7 +5,7 @@ import {ring as hoop,sweep} from '../../src/art/sweep'
 import {Vines,barkOf,leafOf} from '../../src/art/vines'
 import {material} from '../../src/render/surface'
 import {boardPaint,brickPaint,ironPaint} from '../../src/render/buildings'
-import {sheer,shy,thin as veil} from '../../src/render/shy'
+import {sheer,thin as veil} from '../../src/render/shy'
 import type {Fields} from '../../src/render/field'
 import {courses} from '../game/tubes'
 import type {Paints} from '../render/paints'
@@ -120,24 +120,54 @@ export const milkPaint=/*glsl*/`
    float f_=texture(randomField,P.xy*.11).g,r_=length(P.xy-vec2(50.,87.6))/5.5;
    base=vec3(0.);add=C*mix(vec3(.30,.27,.30),mix(vec3(1.30,1.06,.70),vec3(1.42,.80,.36),gold),day)*(.80+.3*f_)*(1.12-.34*r_*r_);ao=1.;rim=0.;
 `
-// Tubes are as wide as a door. Where one of them ends beside him it goes away
-// altogether, or he would be looked at through a keyhole.
-const wideAside=/*glsl*/`{
-   vec3 sight=followTarget.xyz-cameraPosition;float on=clamp(dot(P-cameraPosition,sight)/max(.01,dot(sight,sight)),0.,1.);
-   float gone=followTarget.w*smoothstep(12.5,10.,length(sight))*smoothstep(2.7,1.9,distance(P,cameraPosition+sight*on))*smoothstep(1.,.8,on);
-   if(gone>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone))discard;
-}`
+// Tubes are as wide as a door, and one of them may well run between the lens
+// and Vooo. Half a hoop is worse than none, so every hoop and every horn of
+// brass goes as a whole, and comes back as a whole.
+function hoopPaint(u:Fields){
+   const m=material(u,'if(gone_>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone_))discard;'+ironPaint)
+   m.vertexShader=m.vertexShader.replace('void main(){','attribute float gone;varying float gone_;\nvoid main(){gone_=gone;')
+   m.fragmentShader='varying float gone_;\n'+m.fragmentShader
+   return m
+}
+class Brasses{
+   private gone:T.InstancedBufferAttribute;private hub:V[];private sight=new V();private p=new V();private last=new V(0,-99,0)
+   constructor(readonly mesh:T.InstancedMesh,all:readonly T.Matrix4[]){
+      all.forEach((q,i)=>mesh.setMatrixAt(i,q));mesh.computeBoundingSphere()
+      this.hub=all.map(q=>new V().setFromMatrixPosition(q));this.gone=new T.InstancedBufferAttribute(new Float32Array(all.length),1);mesh.geometry.setAttribute('gone',this.gone)
+   }
+   // Whoever flies along inside a tube wants to see them all.
+   render(eye:V,him:V,riding:boolean,dt:number){
+      const {sight,p,gone}=this,a=gone.array as Float32Array,l=sight.subVectors(him,eye).lengthSq(),jump=this.last.distanceToSquared(eye)>9;let moved=false
+      this.last.copy(eye)
+      for(let i=0;i<a.length;i++){
+         const h=this.hub[i],was=a[i],slack=was>.5?.4:0,k=p.subVectors(h,eye).dot(sight)/Math.max(.01,l),near=p.lengthSq()
+         const off=h.distanceTo(p.copy(eye).addScaledVector(sight,clamp(k)))
+         const hides=!riding&&l<150&&(k<1.04+slack*.2&&k>-.4&&off<2.4+slack||near<(3+slack)**2)
+         const to=jump?Number(hides):clamp(was+(hides?1:-1)*Math.min(dt,.1)*4.5)
+         if(to!==was){a[i]=to;moved=true}
+      }
+      if(moved)gone.needsUpdate=true
+   }
+}
+const facing=(c:V,d:V)=>new T.Matrix4().compose(c,new T.Quaternion().setFromUnitVectors(new V(0,0,1),d),new V(1,1,1))
 // Glass: a breath on the edge, a streak of the window, and nothing in between.
 export const glassPaint=/*glsl*/`
    vec3 v=normalize(cameraPosition-P);
    float edge=pow(1.-abs(dot(n,v)),2.6),streak=smoothstep(.56,.70,texture(randomField,vec2(patchUV.x*.7,patchUV.y*.035)).g)*smoothstep(.25,.8,1.-abs(dot(n,v)));
    vec3 tint=mix(vec3(.26,.33,.40),mix(vec3(.93,.90,.74),vec3(1.05,.78,.50),gold),day);
    base=vec3(0.);rim=0.;add=tint*(.55+.35*edge);
-   glassy=(.035+.36*edge+.13*streak)*parting()*smoothstep(.8,3.4,distance(cameraPosition,P));
+   glassy=(.035+.36*edge+.13*streak)*wide_(parting())*smoothstep(1.4,5.,distance(cameraPosition,P));
+`
+// Its edges stand well off the line to him, and they would still be seen.
+const beside=/*glsl*/`
+float wide_(float a){
+   vec3 line=followTarget.xyz-cameraPosition;float k=clamp(dot(P-cameraPosition,line)/max(.01,dot(line,line)),0.,1.);
+   return min(a,1.-.9*followTarget.w*smoothstep(12.5,10.,length(line))*smoothstep(3.6,1.9,distance(P,cameraPosition+line*k))*smoothstep(1.,.86,k));
+}
 `
 export function glassOf(u:Fields){
    const m=material(u,glassPaint)
-   m.fragmentShader=m.fragmentShader.replace('void main(){','float glassy=0.;\n'+veil+'\nvoid main(){').replace('gl_FragColor=vec4(air(colour,P),0.);','gl_FragColor=vec4(air(colour,P),glassy);')
+   m.fragmentShader=m.fragmentShader.replace('void main(){','float glassy=0.;\n'+veil+beside+'\nvoid main(){').replace('gl_FragColor=vec4(air(colour,P),0.);','gl_FragColor=vec4(air(colour,P),glassy);')
    m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide
    return m
 }
@@ -159,11 +189,12 @@ export class Mailroom{
    // What turns with the ring, and wheels that turn by themselves.
    readonly ring:T.Group;readonly spinners:{node:T.Object3D;speed:number}[]=[]
    readonly paints:{paper:T.ShaderMaterial;enamel:T.ShaderMaterial;leaf:T.ShaderMaterial;pipe:T.ShaderMaterial;grain:T.ShaderMaterial;glass:T.ShaderMaterial;coat:T.ShaderMaterial;lantern:T.ShaderMaterial;milk:T.ShaderMaterial;brass:T.ShaderMaterial;turned:T.ShaderMaterial;mail:T.ShaderMaterial}
-   private s:Side;private paper=new Smith(811);private enamel=new Smith(812);private grain=new Carpenter(813,10);private glass=new Smith(814);private pane=new Smith(815);private coat=new Smith(816);private glow=new Smith(817);private milk=new Smith(818);private cage=new Smith(819);private horn=new Smith(818);private spindle=new Smith(820);private heap=new Smith(810)
+   private hoops:T.Matrix4[]=[];private horns:T.Matrix4[]=[];readonly round:Brasses[]=[]
+   private s:Side;private paper=new Smith(811);private enamel=new Smith(812);private grain=new Carpenter(813,10);private glass=new Smith(814);private pane=new Smith(815);private coat=new Smith(816);private glow=new Smith(817);private milk=new Smith(818);private cage=new Smith(819);private spindle=new Smith(820);private heap=new Smith(810)
    private out={brick:new Smith(821),slab:new Smith(822),iron:new Smith(823),pane:new Smith(824),enamel:new Smith(825),grain:new Carpenter(826,9)}
    private dice=rng(5151)
    constructor(u:Fields,private readonly paint:Paints){
-      this.paints={paper:material(u,paperPaint),enamel:material(u,enamelPaint),leaf:material(u,sheer+enamelPaint),pipe:material(u,wideAside+shy+ironPaint),grain:joinery(u,sheer),brass:material(u,sheer+ironPaint),turned:material(u,sheer+boardPaint),mail:material(u,mailPaint),glass:glassOf(u),coat:material(u,coatPaint),lantern:material(u,lanternPaint),milk:material(u,milkPaint)}
+      this.paints={paper:material(u,paperPaint),enamel:material(u,enamelPaint),leaf:material(u,sheer+enamelPaint),pipe:hoopPaint(u),grain:joinery(u,sheer),brass:material(u,sheer+ironPaint),turned:material(u,sheer+boardPaint),mail:material(u,mailPaint),glass:glassOf(u),coat:material(u,coatPaint),lantern:material(u,lanternPaint),milk:material(u,milkPaint)}
       this.s={brick:new Smith(801),slab:new Smith(802),iron:new Smith(803),board:new Smith(804)}
       for(const b of bodies)if(b.look!=='none'&&b.id!=='span'&&b.id!=='office'&&inTower((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1,-.2))b.look==='stone'?deck(this.s,b):this.floorOf(b)
       for(const w of ways)if(w.id==='clockStairs')sloping(this.s,w)
@@ -171,7 +202,7 @@ export class Mailroom{
       this.ring=this.turntable()
       const {inner,outer,s,out}=this,put=(d:{count:number;mesh(m:T.Material,n:string):T.Mesh},m:T.Material,name:string,g:T.Group,quiet=false)=>{if(!d.count)return;const o=d.mesh(m,name);if(quiet)o.userData.noShade=true;g.add(o);return o}
       for(const k of ['brick','slab','iron','board'] as const)put(s[k],paint[k],'Tower '+k,inner)
-      put(this.paper,this.paints.paper,'Letters',inner);put(this.enamel,this.paints.enamel,'Tower enamel',inner);put(this.grain,this.paints.grain,'Tower timber',inner);put(this.pane,paint.pane,'Tower panes',inner,true);put(this.coat,this.paints.coat,'Painted walls',inner);put(this.cage,this.paints.brass,'Cages',inner);put(this.horn,this.paints.pipe,'Brass of the tubes',inner);put(this.spindle,this.paints.turned,'Spindles',inner);put(this.heap,this.paints.mail,'Letters nobody got',inner);put(this.glow,this.paints.lantern,'Paper lanterns',inner,true);put(this.milk,this.paints.milk,'Clock from behind',inner,true)
+      put(this.paper,this.paints.paper,'Letters',inner);put(this.enamel,this.paints.enamel,'Tower enamel',inner);put(this.grain,this.paints.grain,'Tower timber',inner);put(this.pane,paint.pane,'Tower panes',inner,true);put(this.coat,this.paints.coat,'Painted walls',inner);put(this.cage,this.paints.brass,'Cages',inner);this.brasses(inner);put(this.spindle,this.paints.turned,'Spindles',inner);put(this.heap,this.paints.mail,'Letters nobody got',inner);put(this.glow,this.paints.lantern,'Paper lanterns',inner,true);put(this.milk,this.paints.milk,'Clock from behind',inner,true)
       const g=put(this.glass,this.paints.glass,'Tubes',inner,true);if(g)g.renderOrder=12
       inner.add(this.ring)
       for(const k of ['brick','slab','iron'] as const)put(out[k],paint[k],'Tower outside '+k,outer)
@@ -301,6 +332,8 @@ export class Mailroom{
          for(let i=1;i<=line.length;i++){const j=i%line.length+1;w.flip?d.triangle(k,k+i,k+j):d.triangle(k,k+j,k+i)}
       }
       back(s.board,0x5a4030)
+      // It stands on a board, with a lip that keeps the letters in.
+      block(s.board,w,o.mid-half-.04,o.mid+half+.04,o.y0-.07,o.y0+.03,-.07,deep,0x8a5f38)
       const cols=9,wide=2*half/cols,rows=Math.floor((o.y1+rise-o.y0)/.62),tall=.62,span=(y:number)=>y<=o.y1?half:half*Math.sqrt(Math.max(0,1-((y-o.y1)/rise)**2))
       for(let i=1;i<cols;i++){const u=o.mid-half+wide*i;block(s.board,w,u-.028,u+.028,o.y0,archY(o,u),.06,deep,i%3?0x8a5f38:0x9c6e42,'nbt'.replace('n',''))}
       for(let j=1;j<=rows;j++){const y=o.y0+tall*j,h=span(y+.03);if(h<.4)continue;block(s.board,w,o.mid-h,o.mid+h,y-.026,y+.026,.03,deep,j%4?0x8a5f38:0x9c6e42)}
@@ -430,14 +463,14 @@ export class Mailroom{
          // The three from the reception begin as one.
          const from=c.o.id==='toEast'||c.o.id==='toSouth'?6:0
          sweep(glass,line.slice(Math.max(0,from-1)).map(q=>hoop(q,R)),ink(0xffffff),{sides:16,divisions:line.length-1-Math.max(0,from-1),close:false,bend:0})
-         for(let at_=from*.8+.9;at_<c.long-.5;at_+=2.3){c.point(at_,p);c.along(at_,d);this.collar(p,d,R+.03,.055,brass)}
-         c.point(c.long,p);c.along(c.long-.2,d);this.trumpet(p,d,R)
+         for(let at_=from*.8+.9;at_<c.long-.5;at_+=2.3){c.point(at_,p);c.along(at_,d);this.collar(p,d)}
+         c.point(c.long,p);c.along(c.long-.2,d);this.trumpet(p,d)
          const key=c.o.mouth.join()
          if(done.has(key))continue
          done.add(key)
          // The mouth: a brass horn low over the floor, and its sign.
          const [ix,iz]=[c.o.in[0],-c.o.in[1]],m=at(c.o.mouth[0],c.o.mouth[1],c.o.mouth[2]),q=c.point(0,new V()),to=c.along(.1,new V())
-         this.trumpet(q,to.clone().negate(),R)
+         this.trumpet(q,to.clone().negate())
          s.iron.lathe(m.x,-m.z,[[1.06,m.y+.004],[1.02,m.y+.05],[.9,m.y+.05],[.86,m.y+.02],[0,m.y+.018]],brass,26)
          const back=m.clone().add(new V(ix*.95,2.7,iz*.95)),x=new V(iz,0,-ix).negate(),z=new V(-ix,0,-iz)
          if(c.o.id!=='toWest'){this.shield(back,x,z,.62,.62,c.o.mark===3?0x35564a:c.o.mark===1?0x6b4a24:teal,cream);if(c.o.mark)mark(enamel,c.o.mark,flatOn(back.clone().addScaledVector(z,.08),x,new V(0,1,0),z),.36);else this.arrow(back.clone().addScaledVector(z,.08),x,z)}
@@ -448,16 +481,17 @@ export class Mailroom{
       const y=new V(0,1,0),f=flatOn(c,x,y,z),t=new T.Color(cream)
       sweep(this.enamel,[hoop(f(0,-.34,.03),.06),hoop(f(0,.2,.03),.06)],t,{sides:7,divisions:2});for(const k of [-1,1])sweep(this.enamel,[hoop(f(k*.24,.06,.03),.055),hoop(f(0,.34,.03),.06)],t,{sides:7,divisions:2})
    }
-   private collar(c:V,d:V,R:number,r:number,colour:number){
-      const q=new T.Quaternion().setFromUnitVectors(new V(0,0,1),d),k=this.horn.count,n=22,m=7,t=ink(colour),p=new V()
-      for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const g=i/n*TAU,h=j/m*TAU,a=R+r*Math.cos(h);p.set(Math.cos(g)*a,Math.sin(g)*a,r*1.5*Math.sin(h)).applyQuaternion(q).add(c);this.horn.point(p,t,0,0,1)}
-      this.horn.join(k,m,n)
-   }
+   private collar(c:V,d:V){this.hoops.push(facing(c,d))}
    // Flared like the end of a horn.
-   private trumpet(c:V,d:V,R:number){
-      const q=new T.Quaternion().setFromUnitVectors(new V(0,0,1),d),b=this.horn,k=b.count,n=26,p=new V(),line:[number,number][]=[[R+.02,-.5],[R+.05,-.45],[R+.05,-.2],[R+.10,0],[R+.24,.16],[R+.30,.18],[R+.30,.13],[R+.12,-.06],[R-.02,-.2],[R-.03,-.5]]
-      line.forEach(([r,z],j)=>{for(let i=0;i<=n;i++){const g=i/n*TAU;p.set(Math.cos(g)*r,Math.sin(g)*r,z).applyQuaternion(q).add(c);b.point(p,ink(j<6?brass:0x7d6233),0,0,j<6?1:.7)}})
-      b.join(k,n,line.length-1)
+   private trumpet(c:V,d:V){this.horns.push(facing(c,d))}
+   private brasses(inner:T.Group){
+      const R=.94,collar=new Smith(818),horn=new Smith(8181),n=26,m=7,t=ink(brass),dim=ink(0x7d6233)
+      for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const g=i/n*TAU,h=j/m*TAU,a=R+.03+.055*Math.cos(h);collar.point(new V(Math.cos(g)*a,Math.sin(g)*a,.0825*Math.sin(h)),t,0,0,1)}
+      collar.join(0,m,n)
+      const line:[number,number][]=[[R+.02,-.5],[R+.05,-.45],[R+.05,-.2],[R+.10,0],[R+.24,.16],[R+.30,.18],[R+.30,.13],[R+.12,-.06],[R-.02,-.2],[R-.03,-.5]]
+      line.forEach(([r,z],j)=>{for(let i=0;i<=n;i++){const g=i/n*TAU;horn.point(new V(Math.cos(g)*r,Math.sin(g)*r,z),j<6?t:dim,0,0,j<6?1:.7)}})
+      horn.join(0,n,line.length-1)
+      for(const [d,all,name] of [[collar,this.hoops,'Hoops round the tubes'],[horn,this.horns,'Horns of the tubes']] as const){const o=new T.InstancedMesh(d.geometry(),this.paints.pipe,all.length);o.name=name;o.userData.loose=true;this.round.push(new Brasses(o,all));inner.add(o)}
    }
    // --------------------------------------------------- the stamping street
    private lane(){

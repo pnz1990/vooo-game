@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,TAU,clamp,fbm,mix,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
+import {ring,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
 import {material} from '../../src/render/surface'
 import type {Paints} from '../render/paints'
@@ -136,25 +137,54 @@ const m=(n0+n1)/2,q=at(x0-.8,m,h+5.4),e=at(x1+.8,m,h+5.4)
       this.root.add(g)
       void stone;void steel
    }
-   // Banana plants: a stem of wrapped leaves, seven great blades that bend
-   // under their own weight, torn along the ribs by the wind.
+   // Banana plants: a stem of wrapped leaves, great blades that bend under their
+   // own weight, torn along the ribs by the wind, and a bunch in the middle.
    private grove(u:Fields){
-      const d=new Draft(),r=rng(12),p=new V(),green=new T.Color(0x5f8a35),pale=new T.Color(0xb7b64e),c=new T.Color()
-      const stem=d.count
-      for(let j=0;j<=4;j++)for(let i=0;i<=7;i++){const g=i/7*TAU,f=j/4,w=mix(.26,.13,f);d.point(p.set(Math.cos(g)*w,f*2.7,Math.sin(g)*w),c.set(0x8b8a48).lerp(green,f),i,f,.6+.4*f,0,0)}
-      d.join(stem,7,4,true)
-      for(let k=0;k<8;k++){
-         const g=k/8*TAU+r(-.2,.2),long=r(2.4,3.2),high=r(.9,1.7),side=new V(-Math.sin(g),0,Math.cos(g)),out=new V(Math.cos(g),0,Math.sin(g)),first=d.count,n=7
-         for(let j=0;j<=n;j++)for(const s of [-1,0,1]){const f=j/n,w=.52*Math.pow(Math.sin(Math.PI*Math.pow(f*.93+.05,.72)),.8);p.set(0,2.6,0).addScaledVector(out,long*(f-.18*f*f)).addScaledVector(side,s*w).setY(2.6+high*Math.sin(f*2.2)-1.35*f*f*f-(s?w*.34:0));d.point(p,c.copy(green).lerp(pale,s?.12+.5*f:.75),s,f,.62+.38*f,f,0)}
-         d.join(first,2,n)
+      const r0=rng(12)
+      const plant=(blades:number,n:number,across:number,sides:number,fruit:boolean)=>{
+         const d=new Draft(),r=rng(12),p=new V(),green=new T.Color(0x4f8433),pale=new T.Color(0x9fb14a),c=new T.Color(),stem=d.count
+         for(let j=0;j<=4;j++)for(let i=0;i<=sides;i++){const g=i/sides*TAU,f=j/4,w=mix(.27,.12,Math.pow(f,.7));d.point(p.set(Math.cos(g)*w,f*2.75,Math.sin(g)*w),c.set(0x93804c).lerp(green,f*.85),i,f,.6+.4*f,0,0)}
+         d.join(stem,sides,4,true)
+         for(let k=0;k<blades;k++){
+            // The young ones stand up, the old ones hang.
+            const old=((k*5)%blades)/(blades-1),g=k*2.4+r(-.2,.2),long=mix(2.3,3.1,old)*r(.94,1.06),high=mix(2.15,.55,old),sag=mix(.55,2.0,old),side=new V(-Math.sin(g),0,Math.cos(g)),out=new V(Math.cos(g),0,Math.sin(g)),first=d.count
+            for(let j=0;j<=n;j++)for(let q=0;q<=across;q++){
+               const f=j/n,s=q/across*2-1,w=.56*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(f*.94+.03,.74))),.72)
+               const reach=long*(f-.24*old*f*f),y=2.6+high*Math.sin(f*2.1)-sag*f*f*f
+               p.set(0,0,0).addScaledVector(out,reach).addScaledVector(side,s*w).setY(y-Math.abs(s)*w*mix(.20,.62,old*f))
+               d.point(p,c.copy(green).lerp(pale,.10+.42*f*old+.10*(k%3)),s,f,.60+.40*f,f,1)
+            }
+            d.join(first,across,n)
+         }
+         if(fruit){
+            // It hangs from a bent stalk, with the purple bud at the end.
+            const g=.9,out=new V(Math.cos(g),0,Math.sin(g)),knot=(f:number)=>new V(0,2.75-1.25*f*f,0).addScaledVector(out,.95*Math.sin(f*1.5))
+            sweep(d,[ring(knot(0),.05),ring(knot(.5),.045),ring(knot(1),.035),ring(knot(1).add(new V(0,-.30,0)),.03)],new T.Color(0x7c8a3e),{sides:5,divisions:5})
+            sweep(d,[ring(knot(.52),.08),ring(knot(.66),.27),ring(knot(.84),.30),ring(knot(1),.20)],new T.Color(0xe2b93a),{sides:7,divisions:5})
+            sweep(d,[ring(knot(1).add(new V(0,-.26,0)),.03),ring(knot(1).add(new V(0,-.40,0)),.12),ring(knot(1).add(new V(0,-.62,0)),.02)],new T.Color(0x7a2f4c),{sides:6,divisions:4})
+         }
+         return d.geometry()
       }
-      const geo=d.geometry(),mat=material(u,`thin=.8;rim=.3;base*=.72+.6*texture(randomField,P.xz*.3+P.y*.2).g;ao=A.x;n=normalize(n+vec3(0.,.5,0.));`)
+      const geo=plant(9,9,4,8,true),far=plant(7,4,2,5,false),mat=material(u,`
+         vec4 a=texture(randomField,P.xz*.3+P.y*.2);
+         if(A.z>.5){
+            // A pale rib down the middle, folds that run out from it, and tears.
+            float s=abs(patchUV.x),f=patchUV.y,run=f*17.-s*2.6,k=floor(run),dice=fract(sin(k*12.9+step(0.,patchUV.x)*7.7+floor(P.x*.21)*3.1)*437.5),cut=abs(fract(run)-.5);
+            float far_=smoothstep(110.,45.,distance(cameraPosition,P));
+            if(far_>0.&&dice>.42&&f>.12&&f<.95&&s>mix(.25,.75,fract(dice*5.3))&&cut>.5-.17*far_*(s-.1))discard;
+            base*=.84+.24*sin(run*6.28)*.35*far_+.30*(a.g-.3);
+            base=mix(base,vec3(.62,.66,.30),(1.-smoothstep(.03,.11,s))*.75);
+            base=mix(base,vec3(.50,.36,.14),smoothstep(.80,1.,s)*smoothstep(.45,.62,a.b)*.7);
+            thin=.85;
+         }else base*=.78+.5*a.g;
+         rim=.3;ao=A.x;n=normalize(n+vec3(0.,.5,0.));`)
       mat.vertexShader=mat.vertexShader.replace('P=(modelMatrix','transformed+=vec3(sin(t*.9+transformed.x),0.,cos(t*.8+transformed.z))*.06*mask.y*mask.y*(1.+wind);\n   P=(modelMatrix')
+      const r=r0
       const spots:[number,number][]=[]
       for(let i=0;i<2600&&spots.length<340;i++){const x=r(-150,190),n=r(-150,30),y=hillAt(x,n);if(y<9||x>-16&&x<128&&n>-36||x>28&&x<72&&n>-84||fbm(x*.03+9,n*.03)<-.06||Math.hypot(x-139,n-4.5)<27||x>110&&x<122&&Math.abs(n-4.5)<9)continue;const e=Math.hypot(hillAt(x+1,n)-y,hillAt(x,n+1)-y);if(e<.75)spots.push([x,n])}
       const m=new T.InstancedMesh(geo,mat,spots.length),o=new T.Object3D()
       spots.forEach(([x,n],i)=>{const s=r(1.1,1.9);o.position.set(x,hillAt(x,n)-.15,-n);o.rotation.set(0,r(0,TAU),0);o.scale.set(s,s*r(.9,1.25),s);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
-      m.name='Banana plants';m.userData.viewDistance=360;m.userData.noShade=true
+      m.name='Banana plants';m.userData.viewDistance=360;m.userData.distant=far;m.userData.relativeRadius=.055;m.userData.noShade=true
       this.root.add(m)
    }
 }

@@ -99,7 +99,7 @@ export class Run{
          // Beside the lamp and facing on, clear of the post itself.
          // The gantry opens west towards the roots. Leave room behind the
          // camera under the arch and line the walk up with the basket rail.
-         const spawns:Record<string,[number,number,number]>={light5:[-3.2,-1.7,1.86],depotLight:[.9,-2.7,1.5],craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1,-4.06,-Math.PI/2],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-1.2,-1.6,Math.PI+.6],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
+         const spawns:Record<string,[number,number,number]>={light5:[-3.2,-1.7,1.86],depotLight:[.9,-2.7,1.5],craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.1,1.2,-1.2],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.6,-.4],gantryLight:[-1,-4.06,-Math.PI/2],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.2],ringLight:[-2.0,-1.6,Math.PI+.2],streetLight:[1.5,-1.6,Math.PI/2],crownLight:[-1.8,1,-Math.PI/2-.3],light4:[1.4,-1.6,-.4]}
          const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
          p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
          hero.set(p,Math.PI-heading)

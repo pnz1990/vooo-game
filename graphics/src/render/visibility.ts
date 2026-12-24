@@ -124,7 +124,8 @@ export class Visibility {
   register(...roots:T.Group[]){
     const meshes:T.InstancedMesh[]=[]
     for(const root of roots)root.traverse(o=>{
-       if(o instanceof T.InstancedMesh)meshes.push(o)
+       // What writes its own instances every frame is loose, and left alone.
+       if(o instanceof T.InstancedMesh){if(!o.userData.loose)meshes.push(o)}
        else if(o instanceof T.Mesh&&o.userData.viewDistance){
           if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
           o.updateWorldMatrix(true,false)

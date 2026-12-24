@@ -3,6 +3,7 @@ import {V} from '../../src/math'
 import {STILL} from '../../src/render/shadow'
 import {paints,type Paints} from './paints'
 import {embers,steam,type Vent} from './steam'
+import {Bunches} from './bunches'
 import type {Foundry} from './foundry'
 import {House} from '../stage/house'
 import {Fittings} from '../stage/fittings'
@@ -24,6 +25,8 @@ export class Realm{
    // The Shipping Hall, and the doors between it and the big hall.
    readonly depot=new T.Group();readonly doors=new T.Group()
    readonly paint:Paints;readonly house:House;readonly fittings:Fittings;readonly harbour:Harbour;readonly mailroom:Mailroom
+   // Bananas on their way through the hall.
+   readonly bunches:Bunches
    // The paints of everything on the roofs.
    readonly stuffs:Stuffs
    readonly gate:GreatGate
@@ -32,6 +35,7 @@ export class Realm{
       this.house=new House(u,p);this.fittings=new Fittings(u,p);this.harbour=new Harbour(u,p);this.mailroom=new Mailroom(u,p)
       this.inner.add(this.house.inner,this.fittings.inner);this.outer.add(this.house.outer,this.fittings.outer,this.harbour.root)
       this.deep.add(this.fittings.deep);this.shaft.add(this.fittings.shaft);this.tower.add(this.mailroom.inner);this.outer.add(this.mailroom.outer)
+      this.bunches=new Bunches(u,p.iron);this.inner.add(this.bunches.root)
       // What was never made by a machine: the roofs, and what stands on them.
       {
          const m=this.stuffs=stuffs(u,p),kit=(seed:number,name:string,draw:(k:Kit)=>void,to:T.Group)=>{const k=new Kit(seed,name);draw(k);to.add(k.build(m))}

@@ -120,6 +120,7 @@ export class Works{
       const {run,g}=this,eye=g.camera.position,h=run.hero,j=run.journal,{trail}=run,{docks}=trail
       const dt=clamp(t-this.was,0,.1);this.was=t
       this.machines.render(t);this.mill.render(t);this.deep.render(t);this.tower.render(t);this.roofs.render(t);this.depot.render(t)
+      if(g.sees.inner)this.realm.bunches.render(t)
       this.sparks.draw(t,g.camera)
       this.treasure.update(run,eye,t,this.shows)
       this.patrol.update(t,eye,this.shows);this.tins.update(t,eye,this.shows);this.snores.update(t,g.camera,this.shows);this.stampers.update(t,eye,this.shows)
