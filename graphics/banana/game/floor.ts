@@ -204,8 +204,41 @@ export class Floor{
       }
       // Wedged between two of them: stay.
       if(this.blocked(p)){p.x=x;p.z=z}
+      // But somebody who has come down in the middle of things, and gets
+      // nowhere however he pushes, is let out again.
+      const wish=Math.hypot(dx,dz)
+      if(wish>1e-4&&Math.hypot(p.x-x,p.z-z)<wish*.2&&!this.roomy(p))this.release(p,dx,dz)
       const y=this.land(p.x,p.z,p.y+stepUp)
       if(y>p.y+.12)p.y=y
+   }
+   // Free, and not just a crack in the middle of things.
+   private roomy(p:V){
+      if(this.blocked(p))return false
+      const {x,z}=p
+      let ways=0
+      for(let k=0;k<8&&ways<2;k++){
+         p.x=x+Math.sin(k*Math.PI/4)*.3;p.z=z+Math.cos(k*Math.PI/4)*.3
+         if(!this.blocked(p))ways++
+      }
+      p.x=x;p.z=z
+      return ways>1
+   }
+   // The nearest free spot, rather where he wants to go than behind him, and
+   // never on the other side of a wall.
+   private release(p:V,dx:number,dz:number){
+      const {way,spot}=this,wish=Math.atan2(dx,dz)
+      for(let r=.08;r<1.5;r+=.08)for(let k=0;k<12;k++){
+         const a=wish+(k+1>>1)*(k%2?1:-1)*Math.PI/6
+         spot.set(p.x+Math.sin(a)*r,p.y,p.z+Math.cos(a)*r)
+         if(!this.roomy(spot))continue
+         way.set(Math.sin(a),0,Math.cos(a))
+         let clear=true
+         for(const h of [.42,.9,1.32]){spot.y=p.y+h;const {x,z}=spot;spot.x=p.x;spot.z=p.z;if(this.ray(spot,way,r,.1,false)<r-1e-4)clear=false;spot.x=x;spot.z=z}
+         if(!clear)continue
+         // Not in one go: it should look like squeezing out.
+         const k2=Math.min(1,.045/r);p.x+=way.x*r*k2;p.z+=way.z*r*k2
+         return
+      }
    }
    // Is somebody standing inside of something here?
    blocked(p:V,slack=.03){
@@ -263,6 +296,8 @@ export class Floor{
       return best
    }
    private seen=new Set<object>()
+   private way=new V()
+   private spot=new V()
    // A sloping plank is a box in its own frame.
    private pierce(s:Slope,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
       const w=s.way,a0=(ox-w.from.x)*s.dx+(on+w.from.z)*s.dn,b0=(ox-w.from.x)*s.dn-(on+w.from.z)*s.dx,da=dx*s.dx+dn*s.dn,db=dx*s.dn-dn*s.dx

@@ -1,4 +1,5 @@
 import {meetRoller,runner} from '../../src/gameplay/enemies'
+import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
@@ -69,7 +70,7 @@ export class Run{
    jumps=0
    kills=0
    section=0
-   private wedged=0
+   private readonly wedge:Wedge
    message=''
    sayFor=0
    hintId=''
@@ -92,6 +93,7 @@ export class Run{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
+      this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
       this.enemies=book.foes.map((f,i)=>new Blaze(f,i))
       for(const item of book.items){
          if(!journal.inventory.has(item.id))continue
@@ -116,7 +118,7 @@ export class Run{
    speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
    resume(){
       const {hero,journal,book}=this
-      this.trail.reset()
+      this.trail.reset();this.wedge.reset()
       this.sling.reset()
       this.glide.reset()
       this.jan.reset()
@@ -280,17 +282,6 @@ export class Run{
       if(j.completed===available)this.speak('All five lanterns! Now for the crater.',4)
       else this.chapter=3.43
    }
-   // Rocks can close on him like a chimney. If he tries for a second and
-   // cannot move at all, put him back on the last ground that held him.
-   private unwedge(input:Orders,dt:number){
-      const h=this.hero,tries=input.jump||Math.hypot(input.east,input.north)>.3
-      if(this.trail.ride||h.p.distanceToSquared(h.last)>1e-7||(this.floor.contact?.penetration(h.p)??0)<.003)this.wedged=0
-      else if(tries)this.wedged+=dt
-      if(this.wedged<1)return
-      this.wedged=0
-      h.set(h.safe.clone(),h.yaw)
-      this.cue('respawn',h.p)
-   }
    private visit(){
       const h=this.hero,rope=ropes[this.limit-1]
       if(rope&&this.journal.completed>=this.limit&&!this.sayFor&&Math.hypot(h.p.x-rope.x,h.p.z+rope.n)<2.4)
@@ -326,7 +317,7 @@ export class Run{
          return
       }
       this.trail.stepOrders(dt,input)
-      this.unwedge(input,dt)
+      this.wedge.step(input,dt,!!this.trail.ride)
       this.footsteps+=h.grounded?h.stride:0
       if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
          this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t

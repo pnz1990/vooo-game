@@ -1,4 +1,5 @@
 import {Patrol,meetRoller} from '../../src/gameplay/enemies'
+import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
 import {rewardSeed} from './rewards'
 import { V,clamp,mix } from '../../src/math'
@@ -54,6 +55,7 @@ export class Enemy extends Patrol<Foe>{
 
 export class Run {
   readonly hero:Player
+  private readonly wedge:Wedge
   readonly enemies:Enemy[]
   readonly trail:Trail
   readonly gifts:Gifts
@@ -103,6 +105,7 @@ export class Run {
        if(kind==='land'){this.combo=0;this.lastStep=this.t}
        this.cue(kind,this.hero.p)
     })
+    this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
     this.enemies=book.foes.map((f,i)=>new Enemy(f,i))
     for(const item of book.items){
       if(!journal.inventory.has(item.id))continue
@@ -133,7 +136,7 @@ export class Run {
      this.message=text;this.sayFor=time;this.hintId=id
   }
   resume(){
-     this.trail.reset()
+     this.trail.reset();this.wedge.reset()
      this.sling.reset()
      this.glide.reset()
      this.jan.reset()
@@ -419,6 +422,7 @@ export class Run {
     }
     if(this.journal.completed>=2)this.crossingBank()
     this.trail.stepOrders(dt,input)
+    this.wedge.step(input,dt,!!(this.trail.ride||this.trail.prize||this.jan.story))
     this.footsteps+=h.grounded?h.stride:0
     if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
        this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t

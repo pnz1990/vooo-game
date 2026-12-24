@@ -204,6 +204,15 @@ what was forgotten.
 his chest went through, with places. Env `GRID`, `RADIUS`, `SECONDS` and `SPOTS` keep it short. What is only a few
 centimetres of plaster, a leaf, a chain or a thing that moves may stay on the list.
 
+Nobody may get stuck between two of them. `Wedge` in `src/gameplay/wedge.ts` watches whoever pushes for a second and
+cannot move at all, and puts him back on the last ground he walked over; every island with meshes steps it once a tick.
+The floor of the factory lets him squeeze out by himself (`release` in `banana/game/floor.ts`). To look for traps, let
+somebody without a plan loose: `ISLE=<island> SEED=3 SECONDS=120 npx vitest run checks/monkey.spec.ts`.
+
+Every island is also played whole, from the first step to the last word, once in one go and once with a stop and a
+return from the save at every lantern: `checks/{berry,volcano,cherry,banana}-whole.spec.ts`. Run all four after
+moving anything solid.
+
 A new solid thing can also be a new step. Run the gate checks of the island afterwards: columns and braces have
 opened short cuts past gates before. Give those a body for the shoulders only.
 
@@ -216,6 +225,7 @@ set of rules. These components run in Vitest without a canvas or an island save.
 | --- | --- | --- |
 | Player, Support | Call set at the spawn. Implement surface with world x,z and an upper height limit, plus move for horizontal displacement. Optional ceiling and resolve handle tunnels and full capsule contact. | All four islands, including the factory's catwalks |
 | Solids, Contact | Add rigid meshes once. Query support, hit, arm and visit on the BVH. Contact.solve resolves the upright capsule. Give instanced plants separate trunk obstructions. | Berry’s high ledges, Cherry's stepped tree |
+| Wedge | Step it after the hero with his orders, and say when something else carries him. Give it the depth he is in and what to play when he is put back. | Berry, Volcano and Cherry |
 | Patrol, meetRoller | Patrol between two points, optionally on a particular shelf. Meet once per tick. A shield needs line of sight. A hit uses the actual wall clearance for the tumble. | Berry's Strawbites and Volcano's runners |
 | Foe, meetFoe | Implement the special reaction, optional lift and peaceful state. Pick a ContactShape for shield arc, stomp height, body contact and defeat counting. | Cherry's fliers and Banana’s guards |
 | Switchboard | trigger opens a gate once when needs are met. toggle reverses a switch. restore marks an existing save as already open. Keep animation start times local. | Docks, shutters, day and night, tolls and gates |
