@@ -1,3 +1,4 @@
+import {moving} from '../../src/render/shadow'
 import * as T from 'three'
 import {V,TAU,mix,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
@@ -121,7 +122,7 @@ export function valve(u:Fields,p:Paints){
    for(const [r,z,c] of [[.46,.05,steel],[.41,.065,cream],[.26,.075,red]] as const)s.drum(o(0,1.75,-.22-z),o(0,1.75,-.22+z),r,c,{sides:22})
    f.solid(o(0,0,0),X,Y,Z,.045,.30,.10,0xe5ae2c);flag.position.set(0,1.75,-.22);flag.add(f.mesh(p.iron,'Valve hand'))
    for(let i=0;i<8;i++){const g=(i+.5)/8*TAU;glow.drum(o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.30),o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.14),.03,0xffdf96,{sides:6})}
-   root.add(s.mesh(p.iron,'Valve'),turn,flag,glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,flag}
+   root.add(s.mesh(p.iron,'Valve'),moving(turn),moving(flag),glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,flag}
    return root
 }
 // Air for the tubes. A pipe as thick as a tree, a wheel to turn with both
@@ -142,7 +143,7 @@ export function airValve(u:Fields,p:Paints){
    g.solid(o(0,.10,0),X,Y,Z,.026,.17,.010,dark);g.drum(o(0,0,-.02),o(0,0,.03),.05,brass,{sides:12});needle.position.set(0,2.12,.13);needle.add(g.mesh(p.iron,'Needle'))
    for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;glow.drum(o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.08),o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.12),.028,0xffdf96,{sides:7})}
    void teal
-   root.add(s.mesh(p.iron,'Air valve'),turn,needle,glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,needle}
+   root.add(s.mesh(p.iron,'Air valve'),moving(turn),moving(needle),glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,needle}
    return root
 }
 // One of the lost wheels on a stand.
@@ -151,7 +152,7 @@ export function standing(u:Fields,p:Paints,size:Size){
    s.lathe(0,0,[[.46,0],[.46,.12],[.34,.18],[.30,.62],[.40,.70],[.40,.78],[0,.78]],0x5d6a63,22);for(const x of [-.13,.13])s.beam(o(0,.78,x*1.4),o(0,.86+r,x*1.2),.09,.05,brass);s.drum(o(0,.86+r,-.2),o(0,.86+r,.2),.04,dark,{sides:8})
    for(let i=0;i<10;i++){const g=i/10*TAU;glow.drum(o(Math.cos(g)*.37,.775,Math.sin(g)*.37),o(Math.cos(g)*.37,.80,Math.sin(g)*.37),.03,0xffdf96,{sides:6})}
    const cog=gear(teeth[size],.17,size==='S'?0xd9a441:0xb5623a,{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(p.iron,'Lost wheel');cog.position.y=.86+r
-   root.add(s.mesh(p.iron,'Stand'),cog,glow.mesh(lit(u,heat),'Stand lights'));root.userData={cog,heat}
+   root.add(s.mesh(p.iron,'Stand'),moving(cog),glow.mesh(lit(u,heat),'Stand lights'));root.userData={cog,heat}
    return root
 }
 // The winch of the sluice: a drum of rope between two cheeks of iron, and a

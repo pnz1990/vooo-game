@@ -72,6 +72,10 @@ export class FollowCamera<R extends CameraScene>{
    // The way out of a tight corner: how far round, how far up, and how far
    // before him it looks while it is there.
    private corner={on:false,yaw:0,up:0,reach:0,next:0,free:0}
+   private veer=0
+   private fallen?:object
+   private fallTurn=0
+   private around=new V()
    private lean=0
    private shift=0
    private readonly core=new V()
@@ -95,7 +99,7 @@ export class FollowCamera<R extends CameraScene>{
       this.focus=this.leading=false
       this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
-      this.lastNear=this.clearance=this.sweep=this.drawn=this.lean=this.shift=0
+      this.lastNear=this.clearance=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
       this.corner.on=false;this.corner.next=0
       this.distance=this.radius
       this.resetView(opening)
@@ -107,7 +111,7 @@ export class FollowCamera<R extends CameraScene>{
       this.aim.copy(this.run.hero.p).y+=.94
       this.distance=this.radius
       this.lastNear=-1
-      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=0
+      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=0
       this.corner.on=false;this.corner.next=0
       this.bearing=this.heading;this.behind.reset(this.heading)
       this.pitch=Math.max(this.pitch,this.settings.recoveryPitch??-Infinity)
@@ -277,8 +281,33 @@ export class FollowCamera<R extends CameraScene>{
       const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
       this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
       this.lens.position.copy(this.pivot).addScaledVector(this.arm,this.distance/rad)
-      if(!free&&run.floor.skirt)run.floor.skirt(this.lens.position,this.between.copy(this.arm).negate())
+      if(!free&&run.floor.skirt)this.pass(dt)
       return pitch
+   }
+   // Past a post, a rail or a lamp: a small step to the side and back again, as
+   // somebody with a camera on his shoulder would do it.
+   private pass(dt:number){
+      const {lens:{position:p},run:{floor},arm,between:v}=this,l=Math.hypot(arm.x,arm.z)||1,sx=arm.z/l,sz=-arm.x/l,x=p.x,z=p.z
+      const off=(f:number)=>{
+         p.copy(this.pivot).lerp(this.around,f);floor.skirt!(p,v)
+         return ((p.x-mix(this.pivot.x,x,f))*sx+(p.z-mix(this.pivot.z,z,f))*sz)/f
+      }
+      this.around.copy(p);v.copy(arm).negate()
+      let want=clamp(off(1),-.5,.5),haste=want?11:5
+      // Whoever stands still behind a lantern is not to stay hidden by it. While
+      // he walks, it is past before one could step aside.
+      if(!want&&this.run.hero.pace<.5){
+         for(const f of [.88,.76,.64,.52,.42]){const o=clamp(off(f),-1.15,1.15);if(Math.abs(o)>Math.abs(want))want=o}
+         haste=2.6
+      }
+      this.veer=damp(this.veer,want,haste,dt)
+      p.set(x,this.around.y,z)
+      if(Math.abs(this.veer)<.004)return
+      v.set(x+sx*this.veer,p.y,z+sz*this.veer).sub(this.pivot)
+      // Beside the post there may be a wall: then a little closer to him.
+      const long=v.length(),room=floor.cameraDistance(this.pivot,v)
+      if(room<long)v.multiplyScalar(room/long)
+      p.copy(this.pivot).add(v)
    }
    // A picture full of rock, or of the back of his head, is no picture. When
    // the usual ways of making room do not make enough of it, look for the
@@ -319,19 +348,34 @@ export class FollowCamera<R extends CameraScene>{
       const roll=smooth(0,.741,drop.age),look=this.body.copy(drop.at)
       look.y+=water?.393-.184*roll:.5
       const reach=water?3.79+.528*roll+.799*portrait:4.6+.9*smooth(0,.8,drop.age)+.8*portrait
-      let clearance=0
       // Where he went down may lie below the ground, or in a cleft. Look from
       // as low as there is room to look from.
-      search:for(const rise of [0,.45,.6,.9,1.3]){
-         look.y+=rise
-         for(let tilt=depth;tilt<=1.54;tilt+=.092){
-            this.arm.set(-Math.sin(this.probeYaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(this.probeYaw)*Math.cos(tilt)).multiplyScalar(reach)
-            clearance=this.run.floor.cameraDistance(look,this.arm)
-            if(clearance>=reach-.112)break search
+      const {arm}=this,low=look.y,view=(turn:number)=>{
+         const yaw=this.probeYaw+turn;let clearance=0
+         look.y=low
+         for(const rise of [0,.45,.6,.9,1.3]){
+            look.y+=rise
+            for(let tilt=depth;tilt<=1.54;tilt+=.092){
+               arm.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(reach)
+               clearance=this.run.floor.cameraDistance(look,arm)
+               if(clearance>=reach-.112)return clearance
+            }
+            if(clearance>2)break
          }
-         if(clearance>2)break
+         return clearance
       }
-      this.lens.position.copy(look).addScaledVector(this.arm,Math.min(1,clearance/reach))
+      // With rock behind him there is another side to look from. It is chosen
+      // once, as he falls, and kept.
+      if(drop!==this.fallen){
+         this.fallen=drop;this.fallTurn=0
+         let most=view(0)
+         if(most<reach*.8)for(const turn of [.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6,Math.PI]){
+            const room=view(turn)-.22*Math.abs(turn)
+            if(room>most+.2){most=room;this.fallTurn=turn}
+         }
+      }
+      const clearance=view(this.fallTurn)
+      this.lens.position.copy(look).addScaledVector(arm,Math.min(1,clearance/reach))
       this.lens.lookAt(look)
       return (water?48:50)+12*portrait
    }

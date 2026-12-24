@@ -1,3 +1,4 @@
+import {moving} from '../../src/render/shadow'
 import * as T from 'three'
 import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
@@ -52,7 +53,7 @@ export function silverBell(u:Fields,o:Place){
    for(let i=0;i<8;i++){const a=i*TAU/8;piping(trim,[at(-1.24).add(new V(Math.sin(a)*.07,0,Math.cos(a)*.07)),at(-1.6).add(new V(Math.sin(a)*.09,0,Math.cos(a)*.09))],.012,0xc85a5c,4,1)}
    piping(trim,loop(12,a=>new V(Math.sin(a)*.12,.64+.12*Math.cos(a)-top,0)),.035,gilt,6,1)
    swing.add(shell.mesh(celPaint(u,'rim=.3;wrap=.12;spice=.02;base*=1.+.07*sin(P.y*9.);'),'Silver shell'),trim.mesh(celPaint(u,'rim=.17;'),'Bell trim'),glow.mesh(lit(u,heat),'Bell light'))
-   root.add(swing)
+   root.add(moving(swing))
    root.userData.swing=swing;root.userData.heat=heat
    // How it hangs: from a bent pole that leans out over nothing, or on a
    // chain from the rock above.

@@ -6,7 +6,7 @@ import {loft} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
 import {piping} from '../../src/cast/form'
-import {STILL,type Shades} from '../../src/render/shadow'
+import {STILL,type Shades,moving} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {cliff} from '../render/ground'
 import {shy} from '../render/shy'
@@ -150,7 +150,7 @@ export function windmill(u:Fields,shades?:Shades){
    piping(metal,[at(millAt.x-.18,top,millAt.n-.4),at(millAt.x+.1,top,millAt.n+.7)],.1,iron,7,1)
    root.add(wood.mesh(joinery(u),'Mill frame'),metal.mesh(celPaint(u),'Axle'),front)
    front.traverse(o=>{o.userData.noClip=true})
-   root.userData.turn=front
+   root.userData.turn=moving(front)
    shades?.register(root,STILL)
    return root
 }

@@ -175,7 +175,7 @@ export class Chase extends FollowCamera<Run>{
     const pitch=this.place(dt,yaw,rad,following)
     let field=clamp(49+this.jump*1.86+encounter*(4.796+6.44*reach+5*portrait)+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
-    if(run.spill?.water)field=this.aboveDrop(run.spill,portrait,1.16,true)
+    if(run.spill)field=this.aboveDrop(run.spill,portrait,1.16,!!run.spill.water)
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.46+.184*h.pace))
        const a=smooth(0,1,this.pan)

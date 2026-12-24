@@ -1,3 +1,4 @@
+import {moving} from '../../src/render/shadow'
 import * as T from 'three'
 import {V,TAU,rng} from '../../src/math'
 import type {Fields} from '../../src/render/field'
@@ -196,7 +197,7 @@ export class Fittings{
       }
       make(crates.filter(q=>q.n<31),this.inner);make(crates.filter(q=>q.n>=31),this.outer)
    }
-   private spin(node:T.Object3D,speed:number,list=this.spinners){list.push({node,speed,phase:node.rotation.z});return node}
+   private spin(node:T.Object3D,speed:number,list=this.spinners){moving(node);list.push({node,speed,phase:node.rotation.z});return node}
    private wheels(){
       const put=(w:{x:number;n:number;y:number;phase?:number;turn?:number},s:Smith,face:'x'|'z',speed:number,list=this.spinners)=>{
          const m=s.mesh(this.paint.iron,'Wheel'),o=new T.Group()

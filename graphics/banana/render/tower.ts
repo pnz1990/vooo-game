@@ -206,7 +206,6 @@ export class TowerArt{
          p.set(0,knot,0).applyEuler(root.rotation).add(root.position);d.set(q.o.x,top,-q.o.n).sub(p);string.position.copy(p);string.scale.set(1,d.length(),1);string.quaternion.setFromUnitVectors(Y,d.normalize())
       })
       // ---------------------------------------------- letters that still travel
-      for(const o of this.room.round)o.render(this.g.camera.position,run.hero.p,!!w.tubes.ride,dt)
       let k=0
       for(const m of this.mail){
          const live=w.tubes.live(m.c.o)&&(m.c.o.id!=='returns');if(!live)continue

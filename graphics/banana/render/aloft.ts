@@ -1,3 +1,4 @@
+import {moving} from '../../src/render/shadow'
 import * as T from 'three'
 import {V,TAU,mix} from '../../src/math'
 import {ring as hoop,sweep} from '../../src/art/sweep'
@@ -45,7 +46,7 @@ export function helm(u:Fields,m:Stuffs){
    const rim=(r:number,c:number,t:number)=>sweep(w.wood,Array.from({length:25},(_,i)=>{const a=i/24*TAU;return hoop(o(Math.sin(a)*r,Math.cos(a)*r,0),c,c*1.1)}),new T.Color(t),{sides:9,divisions:48,length:1})
    rim(.40,.050,honey);rim(.40,.030,0xc79a5c);w.brass.drum(o(0,0,-.07),o(0,0,.08),.10,brass,{sides:18})
    for(let i=0;i<8;i++){const a=i/8*TAU,d=o(Math.sin(a),Math.cos(a),0);w.log([d.clone().multiplyScalar(.08),d.clone().multiplyScalar(.24),d.clone().multiplyScalar(.40),d.clone().multiplyScalar(.50),d.clone().multiplyScalar(.60)],.028,.030,i?walnut:red,8)}
-   w.build(m,turn);turn.position.set(0,y,.27);g.add(turn);glow.drum(o(0,y,.345),o(0,y,.37),.045,0xffd98a,{sides:12})
+   w.build(m,turn);moving(turn).position.set(0,y,.27);g.add(turn);glow.drum(o(0,y,.345),o(0,y,.37),.045,0xffd98a,{sides:12})
    // A gauge beside it: half red, half green.
    k.brass.drum(o(.34,.70,.02),o(.34,.70,.08),.15,brass,{sides:20});k.enamel.drum(o(.34,.70,.07),o(.34,.70,.09),.125,cream,{sides:20});k.iron.tube([o(0,.62,0),o(.2,.60,0),o(.34,.62,.02)],.035,0x9a4f35,{turn:.08,sides:7})
    k.build(m,g);const small=glow.mesh(lit(u,heat),'Light of the helm');g.add(small);Object.assign(g.userData,{turn,heat,small});return g

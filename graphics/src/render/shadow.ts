@@ -4,7 +4,19 @@ import {V} from '../math'
 import type {Fields} from './field'
 
 export const STILL=1, LIVE=2
+// What turns, swings or springs by itself, in the midst of things that stand
+// still. Its shadow is drawn in every frame, whatever its group is entered as.
+export function moving<O extends T.Object3D>(o:O){
+   o.traverse(m=>{m.userData.moves=true;if(m.layers.isEnabled(STILL)){m.layers.disable(STILL);m.layers.enable(LIVE)}})
+   return o
+}
 const firstLayer=3,batches=16
+// The sun never stands still, and a shadow that follows it in steps ticks like
+// a clock. So each map is drawn anew all the time, a slice in every frame, out
+// of sight, and takes the place of the last one when it is done: its steps are
+// smaller than one of its own dots, and no frame has to pay for all of it.
+type Slot='wide'|'near'|'sunlit'
+interface Work{next:Cascade;at:number;slices:T.Mesh[][];masks:number[]}
 
 class Cascade {
  camera:T.OrthographicCamera
@@ -21,8 +33,8 @@ class Cascade {
    tex.minFilter=tex.magFilter=T.LinearFilter
    tex.compareFunction=T.LessEqualCompare
  }
- update(dir:V,focus:V,staticShadow:boolean,tolerance=1e-7){
-   if(staticShadow&&this.light.distanceToSquared(dir)<tolerance&&this.focus.distanceToSquared(focus)<.01)return false
+ update(dir:V,focus:V,staticShadow:boolean){
+   if(staticShadow&&this.light.distanceToSquared(dir)<1e-7&&this.focus.distanceToSquared(focus)<.01)return false
    const c=this.camera
    this.focus.copy(focus)
    this.light.copy(dir)
@@ -48,15 +60,16 @@ export class Shades{
  near=new Cascade(1536,33,STILL)
  sunlit=new Cascade(1536,14,STILL)
  through=new V()
- actors=new Cascade(1024,4.5,LIVE)
+ // He, whoever goes about, and all that moves, as far as one looks at shadows.
+ actors=new Cascade(2048,16,LIVE)
  mid=new V(7,9,-85)
  dynamic=false
  cycling=false
  private casters:T.Mesh[]=[]
  private originals:(T.Material|T.Material[])[]=[]
  private partitions:T.Mesh[][]=[]
- private preparing?:Cascade
- private batch=-1
+ private work:Partial<Record<Slot,Work>>={}
+ private turn=0
  opaque=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
  private hasMotion=false
  constructor(readonly u:Fields){
@@ -69,7 +82,7 @@ export class Shades{
  }
  register(parent:T.Object3D,layer=STILL) {
    parent.traverse(o=>{
-     if(o instanceof T.Mesh && o.userData.noShade!==true)o.layers.enable(layer)
+     if(o instanceof T.Mesh && o.userData.noShade!==true)o.layers.enable(o.userData.moves?LIVE:layer)
    })
    this.casters.length=0
    if(layer===LIVE){this.hasMotion=true;this.u.actorShade.value=1}
@@ -77,7 +90,7 @@ export class Shades{
  }
  dirty(){
    this.sunlit.focus.x=this.near.focus.x=this.wide.focus.x=Infinity
-   this.batch=-1
+   for(const w of Object.values(this.work))w.at=-1
  }
  private collect(scene:T.Scene){
    const weights=new Float64Array(batches)
@@ -112,37 +125,51 @@ export class Shades{
     renderer.render(scene,c.camera)
     for(let i=0;i<list.length;i++)list[i].material=this.originals[i]
  }
- private refresh(renderer:T.WebGLRenderer,scene:T.Scene,visibility:Visibility,key:V){
-    if(this.batch<0){
-       if(this.wide.light.distanceToSquared(key)<.000361)return
-       this.batch=0
-       this.preparing??=new Cascade(this.wide.size,this.wide.width,STILL)
-       this.preparing.update(key,this.mid,false)
+ // One slice of the next map. `parts` of them make a whole one.
+ private advance(renderer:T.WebGLRenderer,scene:T.Scene,visibility:Visibility,slot:Slot,parts:number,key:V,focus:V){
+    const now=this[slot]
+    let w=this.work[slot]
+    if(!w){
+       const each=batches/parts,slices:T.Mesh[][]=[],masks:number[]=[]
+       for(let i=0;i<parts;i++){
+          slices.push(this.partitions.slice(i*each,(i+1)*each).flat())
+          masks.push(((1<<each)-1)<<(firstLayer+i*each))
+       }
+       w=this.work[slot]={next:new Cascade(now.size,now.width,STILL),at:-1,slices,masks}
     }
-    const next=this.preparing!
-    next.camera.layers.set(firstLayer+this.batch)
-    const clear=renderer.autoClear
-    renderer.autoClear=this.batch===0
-    this.paint(renderer,scene,next,visibility,this.partitions[this.batch])
+    if(w.at<0){
+       if(now.light.distanceToSquared(key)<1e-9&&now.focus.distanceToSquared(focus)<.01)return
+       w.at=0
+       w.next.update(key,focus,false)
+    }
+    const {next}=w,clear=renderer.autoClear
+    next.camera.layers.mask=w.masks[w.at]
+    renderer.autoClear=w.at===0
+    this.paint(renderer,scene,next,visibility,w.slices[w.at])
     renderer.autoClear=clear
-    if(++this.batch<batches)return
+    if(++w.at<parts)return
     next.camera.layers.set(STILL)
-    this.preparing=this.wide
-    this.wide=next
-    this.u.wideView.value=next.transform
-    this.u.wideMap.value=next.target.depthTexture
-    this.batch=-1
+    w.next=now;w.at=-1
+    this[slot]=next
+    const name=slot==='near'?'nearby':slot==='sunlit'?'glancing':'wide'
+    this.u[name+'View'].value=next.transform
+    this.u[name+'Map'].value=next.target.depthTexture
  }
  draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
    const cached=!this.dynamic,moving=cached&&this.cycling
-   const reset=!Number.isFinite(this.wide.focus.x)
-   const w=(!moving||reset)&&this.wide.update(key,this.mid,cached)
-   const n=this.near.update(key,cached&&this.near.focus.distanceToSquared(focus)<22?this.near.focus:focus,cached,moving?.000081:1e-7)
+   const reset=!Number.isFinite(this.near.focus.x)||!Number.isFinite(this.wide.focus.x)
    this.through.copy(this.u.sun.value)
    this.through.y=Math.max(.111,this.through.y)
-   const s=(!moving||reset||this.u.day.value>.01&&(!n||this.sunlit.focus.distanceToSquared(focus)>5))&&
-      this.sunlit.update(this.through.normalize(),cached&&this.sunlit.focus.distanceToSquared(focus)<5?this.sunlit.focus:focus,cached,moving?.000036:1e-7)
+   this.through.normalize()
+   // Whoever is suddenly somewhere else needs his shadows at once.
+   const leapt=(c:Cascade,far:number)=>c.focus.distanceToSquared(focus)>far
+   const whole=!moving||reset
+   const w=whole&&this.wide.update(key,this.mid,cached)
+   const n=(whole||leapt(this.near,30))&&this.near.update(key,cached&&!leapt(this.near,22)?this.near.focus:focus,cached)
+   const s=(whole||leapt(this.sunlit,9))&&this.sunlit.update(this.through,cached&&!leapt(this.sunlit,5)?this.sunlit.focus:focus,cached)
+   if(n&&this.work.near)this.work.near.at=-1
+   if(s&&this.work.sunlit)this.work.sunlit.at=-1
    const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
    // WebGL validates every shadow sampler even when its branch is disabled.
    // Views opened without actors have never drawn into the actor depth target.
@@ -151,7 +178,15 @@ export class Shades{
    if(w)this.paint(renderer,scene,this.wide,visibility,this.casters)
    if(n)this.paint(renderer,scene,this.near,visibility,this.casters)
    if(s)this.paint(renderer,scene,this.sunlit,visibility,this.casters)
-   if(moving&&!w&&!n&&!s)this.refresh(renderer,scene,visibility,key)
+   if(moving&&!w&&!n&&!s){
+      // One slice in a frame: in turn one of the sixteen of the far map, and one
+      // of the near ones, four of the ground about him and two of what lies
+      // below the leaves. Five times a second is less than one dot of them.
+      const day=this.u.day.value>.01,turn=this.turn=(this.turn+1)%(day?12:8)
+      if(turn%2)this.advance(renderer,scene,visibility,'wide',batches,key,this.mid)
+      else if(turn<8)this.advance(renderer,scene,visibility,'near',4,key,this.near.focus.distanceToSquared(focus)<2.5?this.near.focus:focus)
+      else this.advance(renderer,scene,visibility,'sunlit',2,this.through,this.sunlit.focus.distanceToSquared(focus)<1?this.sunlit.focus:focus)
+   }
    if(a){
       const previous=scene.overrideMaterial
       scene.overrideMaterial=this.opaque
@@ -211,9 +246,9 @@ float shadeAt(vec3 p,vec3 n){
   if(farCoverage>.001 && nearCoverage<.999)v=mix(1.,pcf(wideMap,co,1.04/2048.),farCoverage);
   if(nearCoverage>.001)v=mix(v,pcf(nearbyMap,ci,1.27/1536.),nearCoverage);
   if(actorShade>.5){
-    vec3 ch=(actorsView*vec4(p+n*.0037+keyLight*.0048,1.)).xyz*.5+.5;
+    vec3 ch=(actorsView*vec4(p+n*.0061+keyLight*.0074,1.)).xyz*.5+.5;
     float m=smoothstep(.01,.15,.5-max(abs(ch.x-.5),abs(ch.y-.5)));
-    if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/1024.),m));
+    if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/2048.),m));
   }
   v=mix(1.,v,sat(shadow));
   #ifdef ROOF

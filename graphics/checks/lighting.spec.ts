@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {LIVE,Shades} from '../src/render/shadow'
+import {LIVE,STILL,Shades,moving} from '../src/render/shadow'
 import {Visibility} from '../src/render/visibility'
 import {expect,it} from 'vitest'
 import {V} from '../src/math'
@@ -92,4 +92,31 @@ it('always binds an initialised shadow map when starting or returning to an unoc
       expect(targets.has(f.actorsMap.value)).toBe(true)
       expect(f.actorsMap.value).toBe((active?shades.actors:shades.near).target.depthTexture)
    }
+})
+
+it('redraws a map out of sight, a slice in each frame, and never shows half of one',()=>{
+   const f=lights(),shades=new Shades(f),scene=new T.Scene(),visibility=new Visibility(new T.Group(),new T.Group())
+   const drawn:(T.Texture|null)[]=[];let to:T.Texture|null=null
+   const renderer={autoClear:true,setRenderTarget(b:T.WebGLRenderTarget|null){to=b?.depthTexture??null},render(){drawn.push(to)}} as unknown as T.WebGLRenderer
+   for(let i=0;i<20;i++)scene.add(new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial()))
+   shades.register(scene);shades.cycling=true
+   const maps=()=>[f.wideMap.value,f.nearbyMap.value,f.glancingMap.value] as T.Texture[]
+   setLight(f,fresh(),0);shades.draw(renderer,scene,new V(),visibility)
+   const seen=maps().map(m=>new Set([m]));let last=0
+   for(let i=1;i<=120;i++){
+      const state=fresh();state.hour=10+i/60/30;setLight(f,state,0)
+      drawn.length=0;shades.draw(renderer,scene,new V(),visibility)
+      // One slice at most, and not into a map that this picture looks at unfinished.
+      expect(drawn.length).toBeLessThanOrEqual(1)
+      const now=maps();now.forEach((m,k)=>seen[k].add(m))
+      if(drawn[0]&&now.includes(drawn[0] as T.Texture))last=i
+   }
+   // Two of each, in turn: the shadows did move on.
+   expect(seen.map(s=>s.size)).toEqual([2,2,2]);expect(last).toBeGreaterThan(90)
+})
+
+it('draws the shadow of what moves in every frame, also when it stands among still things',()=>{
+   const group=new T.Group(),mill=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial()),sails=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial())
+   group.add(mill,moving(sails));new Shades(lights()).register(group)
+   expect([mill.layers.isEnabled(STILL),mill.layers.isEnabled(LIVE),sails.layers.isEnabled(STILL),sails.layers.isEnabled(LIVE)]).toEqual([true,false,false,true])
 })

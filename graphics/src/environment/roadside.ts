@@ -1,3 +1,4 @@
+import {moving} from '../render/shadow'
 import * as T from 'three'
 import { V, TAU, rng } from '../math'
 import { Draft } from '../art/mesh'
@@ -196,7 +197,7 @@ function spring(u:Fields){
     blade(b,new V(0,0,0),new V(.757*Math.sin(a),.007,.757*Math.cos(a)),new V(0,.198,0),new V(.23*Math.cos(a),0,-.23*Math.sin(a)),new T.Color(0x375130),new T.Color(0xa1aa4f))
  }
  root.add(b.mesh(celPaint(u,'wrap=.172;rim=.179;'),'Spring cap'),dots.mesh(celPaint(u),'Inlaid stars'))
- return root
+ return moving(root)
 }
 
 export const roadside={woodSign,lantern,spring}

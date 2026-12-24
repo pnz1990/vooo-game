@@ -17,7 +17,12 @@ export function colourTarget(w:number,h:number,depth=false){
  return buffer
 }
 
-const softLight=globals+/*glsl*/`
+// One dot that is not a number would grow to a black patch in the glow, and
+// what is not a number is not the same on every card.
+const sound=/*glsl*/`
+ vec3 sound(vec3 c){return vec3(c.r>=0.&&c.r<6e4&&!isnan(c.r)?c.r:0.,c.g>=0.&&c.g<6e4&&!isnan(c.g)?c.g:0.,c.b>=0.&&c.b<6e4&&!isnan(c.b)?c.b:0.);}
+`
+const softLight=globals+sound+/*glsl*/`
  varying vec2 tex;
  uniform sampler2D source;
  uniform vec2 stepPx;
@@ -26,7 +31,7 @@ const softLight=globals+/*glsl*/`
   vec3 total=vec3(0.);
   for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
     vec2 p=vec2(float(i),float(j));
-    vec3 a=texture2D(source,tex+p*stepPx).rgb;
+    vec3 a=sound(texture2D(source,tex+p*stepPx).rgb);
     if(threshold)a=max(vec3(0.),min(a,vec3(5.))-.793);
     total+=a*(3.-abs(p.x))*(3.-abs(p.y));
   }
@@ -34,7 +39,7 @@ const softLight=globals+/*glsl*/`
  }
 `
 
-const finish=globals+/*glsl*/`
+const finish=globals+sound+/*glsl*/`
  varying vec2 tex;
  uniform sampler2D scene, halo,wide,zMap;
  uniform float lensDistance, portraitDepth;
@@ -63,7 +68,7 @@ const finish=globals+/*glsl*/`
  }
  #endif
  vec3 negative(vec2 uv){
-   vec3 hdr=max(vec3(0.),texture2D(scene,uv).rgb)*exp2(exposure);
+   vec3 hdr=sound(texture2D(scene,uv).rgb)*exp2(exposure);
    vec3 shoulder=max(hdr-.708,vec3(0.));
    vec3 mapped=min(vec3(.708),hdr)+.292*(1.-exp(-shoulder/.292));
    return mix(clamp(hdr,0.,1.),mapped,grade);

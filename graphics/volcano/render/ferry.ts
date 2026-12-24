@@ -1,3 +1,4 @@
+import {moving} from '../../src/render/shadow'
 import * as T from 'three'
 import {TAU,V,smooth,up} from '../../src/math'
 import {Carpenter,joinery} from '../../src/art/joinery'
@@ -61,7 +62,7 @@ export function belfry(u:Fields,sun:boolean){
    oval(rim,new V(0,-1.274,0),.122,.127,.122,honey,{segments:12,steps:6})
    piping(b,[new V(0,-1.33,0),new V(.031,-1.714,0)],.032,wheat)
    swing.add(b.mesh(iron,'Hammered bell'),rim.mesh(luminous(u,heat),'Answering chime'))
-   root.add(swing,wood.mesh(joinery(u),'Belfry beam'),bracket.mesh(iron,'Eaves'))
+   root.add(moving(swing),wood.mesh(joinery(u),'Belfry beam'),bracket.mesh(iron,'Eaves'))
    root.userData.swing=swing;root.userData.heat=heat
    return root
 }
