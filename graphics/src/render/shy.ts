@@ -13,6 +13,9 @@ export const aside=/*glsl*/`
    float gone=followTarget.w*smoothstep(12.5,10.,length(sight))*smoothstep(1.3,.62,distance(P,cameraPosition+sight*on))*smoothstep(.98,.82,on);
    vec3 face_=cross(dFdx(P),dFdy(P));face_*=sign(dot(face_,cameraPosition-P));
    if(face_.y>.6*length(face_)&&dot(followTarget.xyz-P,face_)>0.)gone=0.;
+   // In a room hardly bigger than the lens is far, the wall before it goes as
+   // a whole, like the fourth wall of a stage.
+   if(stageLow.w>0.&&all(greaterThan(P,stageLow.xyz))&&all(lessThan(P,stageHigh.xyz)))gone=max(gone,stageLow.w);
    if(gone>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone))discard;
 `
 // A veil of petals or water has no brush to be wiped with. It thins out

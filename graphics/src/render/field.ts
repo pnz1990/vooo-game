@@ -39,6 +39,8 @@ export function lights():Fields{
   pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},daubs:{value:texture(gouache(),512)},
   pipLight:{value:new T.Vector4(0,0,0,0)},
   followTarget:{value:new T.Vector4(0,0,0,0)},
+  // A wall that makes way as a whole: two corners of a box, and how far.
+  stageLow:{value:new T.Vector4(0,0,0,0)},stageHigh:{value:new T.Vector4(0,0,0,0)},
   viewNear:{value:.045},viewFar:{value:1850},
  }
  for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
@@ -49,7 +51,7 @@ export {setLight} from './lighting'
 export const globals=/*glsl*/`
 uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;
 uniform vec3 sun,keyLight;
-uniform vec4 pipLight,followTarget;
+uniform vec4 pipLight,followTarget,stageLow,stageHigh;
 uniform float isMirror,viewNear,viewFar;
 uniform vec2 pixel;
 uniform sampler2D randomField,daubs;

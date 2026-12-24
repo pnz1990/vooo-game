@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {V,TAU,clamp,mix,smooth} from '../../src/math'
-import {pennants,sheet} from '../../src/art/cloth'
+import {pennants} from '../../src/art/cloth'
 import {ring as hoop,sweep} from '../../src/art/sweep'
 import {Kit,patina,straw,zincInk,zincPale} from './kit'
 import {flatOn,mark} from './labels'
 import {at,brass,copper,cream,dark,gear,ink,steel,stone} from './smith'
 import {backAt} from './emblem'
 import {balcony,car,dovecote,east,eave,flues,hub,palms,roofY,stacks,starDeck,stays,tank,wagon,west,whistleDeck} from './roofs'
+import {wagonRoom} from './wagonroom'
 import {lights} from './zinc'
 
 // What stands on the roof of the hall, and higher. A house of glass, a house
@@ -95,7 +96,7 @@ function pigeons(k:Kit){
    for(const y of [D.y+.88,D.wall+.02])k.round(wood,D.x,D.n,y,R+.03,.09,walnut)
    const hole=(g:number,y:number,rr:number,out:number,size=.17)=>{
       const c=e.count,side=new V(Math.cos(g),0,Math.sin(g)),p=on(D,g,rr+out*.02,y);e.point(p,ink(0x1c1512),0,0,.5);for(let i=0;i<=12;i++){const f=i/12*Math.PI*1.25-Math.PI*.125,u=i===0?-1:i===12?1:-Math.cos(f),v=i===0||i===12?-.9:Math.sin(f);e.point(p.clone().addScaledVector(side,u*size).setY(y+v*size*1.15),ink(0x2a1f1a),0,0,.6)}
-      for(let i=0;i<12;i++)e.triangle(c,c+1+i,c+2+i)
+      for(let i=0;i<12;i++)e.triangle(c,c+1+i,c+2+i);e.triangle(c,c+13,c+1)
       const l=Array.from({length:9},(_,i)=>{const f=i/8*Math.PI;return hoop(p.clone().addScaledVector(side,-Math.cos(f)*(size+.03)).setY(y+Math.sin(f)*size*1.15+.0),.032)});sweep(wood,[hoop(l[0].point.clone().setY(y-size),.032),...l,hoop(l[8].point.clone().setY(y-size),.032)],new T.Color(honey),{sides:6,divisions:14,length:1})
       if(out>0){k.log([p.clone().addScaledVector(side,-.24).setY(y-size-.03),p.clone().addScaledVector(side,.24).setY(y-size-.03)],.035,.035,honey,6);k.log([on(D,g,rr-.05,y-size-.12),on(D,g,rr+.34,y-size-.12)],.024,.02,walnut,6)}
    }
@@ -164,9 +165,8 @@ function watch(k:Kit){
    for(let i=0;i<12;i++){const x=mix(w.x0+.05,w.x1-.05,(i+.5)/12);k.plank(at(x,w.n0+.02,Y-.05),at(x,w.n1-.05,Y-.05),(w.x1-w.x0)/12-.015,.1,0xa07a4c)}
    for(let i=0;i<7;i++){const f=(i+.5)/7,n=mix(-26.2,w.n0,f),y=mix(roofY(26.2),Y,f)+.03;k.plank(at(73.1,n,y-.05),at(74.9,n,y-.05),.44,.09,0x8a6338)}for(const x of [73.2,74.8])k.log([at(x,-26.35,roofY(26.35)),at(x,w.n0,Y-.16)],.09,.09,walnut)
    iron.tube([at(75.7,-17.6,w.wall),at(75.7,-17.6,w.top+.9),at(75.95,-17.6,w.top+1.3),at(75.95,-17.6,w.top+1.6)],.11,0x473d38,{turn:.3,sides:10});iron.lathe(75.95,-17.6,[[.26,w.top+1.66],[.2,w.top+1.74],[0,w.top+1.95]],0x473d38,14)
-   sheet(k.cloth,(u,v)=>at(mix(71.95,73.2,u),mix(-17,-18.9,v),Y+.52+.05*Math.sin(u*3.1)+.03*Math.sin(v*7)),(u,v)=>new T.Color((Math.floor(u*4)+Math.floor(v*5))%2?0xc9553c:0xf0dcae),()=>0,{across:12,down:15});k.log([at(71.9,-17.9,Y+.24),at(73.2,-17.9,Y+.24)],.24,.24,honey,8);k.log([at(71.9,-18.6,Y+.24),at(73.2,-18.6,Y+.24)],.24,.24,honey,8)
-   k.pot(at(73.05,-17.05,Y+.0),.16);void copper;void steel;void cream
-   b.lathe(mx,mn,[[0,w.wall+.1],[.10,w.wall+.05],[.16,w.wall-.12],[.04,w.wall-.14]],brass,12);k.bulb.lathe(mx,mn,[[0,w.wall-.40],[.09,w.wall-.34],[.11,w.wall-.22],[.06,w.wall-.13]],0xffcf7a,12);wood.cord(at(mx,mn,w.top),at(mx,mn,w.wall+.08),.015,dark,0)
+   wagonRoom(k);void copper;void steel;void cream
+   b.lathe(mx,mn,[[0,w.wall+.1],[.10,w.wall+.05],[.16,w.wall-.12],[.04,w.wall-.14]],brass,12);k.bulb.lathe(mx,mn,[[0,w.wall-.41],[.045,w.wall-.40],[.082,w.wall-.37],[.106,w.wall-.32],[.112,w.wall-.27],[.10,w.wall-.21],[.075,w.wall-.16],[.06,w.wall-.12]],0xffcf7a,24);wood.cord(at(mx,mn,w.top),at(mx,mn,w.wall+.08),.015,dark,0)
 }
 
 // --------------------------------------------------------------------- the tank

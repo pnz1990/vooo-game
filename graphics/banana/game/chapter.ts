@@ -4,7 +4,7 @@ import {Gait} from '../../src/motion/gait'
 import {Echo} from '../../src/motion/echo'
 import {Discovery,showTime} from '../../berry/actors/discovery'
 import type {Orders} from '../../src/gameplay/player'
-import type {V} from '../../src/math'
+import {damp,type V} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
@@ -16,6 +16,7 @@ import {Works} from '../render/works'
 import {lamps} from '../stage/lamps'
 import {restLamps,roofLamps} from '../stage/roofLamps'
 import {gaze,lookout,titleView} from '../stage/title'
+import {wagon} from '../stage/roofs'
 import {hourAt} from './sky'
 import {conversation} from '../../berry/actors/conversation'
 import {nightHour} from './shift'
@@ -68,6 +69,11 @@ export class Chapter{
          const jan=run.jan;if(jan.story)conversation(g.camera,g.room.hero,g.room.spirit,run,this.clock,still(),2.1)
          g.awake=run.trail.docks.belts.speed.main/4.4*.7
          this.realm.fittings.step(t,dt,run.trail.docks.belts.speed.main/4.4)
+         // In the watchman's wagon the front makes way as long as the lens is outside.
+         {
+            const {stageLow:{value:low},stageHigh:{value:high}}=g.u,h=run.hero.p,n=-h.z,o=wagon,q=g.camera.position,inside=h.x>o.x0&&h.x<o.x1&&n>o.n0+.25&&n<o.n1&&h.y>o.y-.3&&h.y<o.wall
+            low.set(o.x0-.5,o.y+.03,-(o.n0+.30),damp(low.w,Number(inside&&-q.z<o.n0+.5),6,dt));high.set(o.x1+.5,o.top+.9,-(o.n0-.9),0);if(low.w<.004)low.w=0
+         }
          // Whoever paints the title stands behind a wall that is not there.
          const west=g.camera.position.x>.6||this.playing&&this.lens.opening<=0
          this.realm.house.behind.visible=this.realm.house.front.visible=west

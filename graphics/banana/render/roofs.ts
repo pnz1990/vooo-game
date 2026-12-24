@@ -46,7 +46,7 @@ export const draught=/*glsl*/`
 // Where pigeons sit: before their holes, on the hat, in the nest boxes, along
 // the ridge, on the rim of the tank and on the rail of the clock.
 const ringed=(c:{x:number;n:number},r:number,y:number,...list:number[])=>list.map((g,i)=>({at:at(c.x+Math.sin(g)*r,c.n+Math.cos(g)*r,y),yaw:Math.PI-g+(i%3-1)*.5}))
-const perches=[...ringed(dovecote,dovecote.r+.42,dovecote.y+1.12,.35,2.1,3.35,5.1),...ringed(dovecote,dovecote.r+.36,dovecote.y+2.0,1.0,4.4),...ringed(dovecote,2.7,dovecote.y+.02,.5,1.5,3.6,4.3,5.6),...ringed(tank,tank.r-.12,tank.y+.03,.6,1.0,4.4),
+const perches=[...ringed(dovecote,dovecote.r+.42,dovecote.y+1.12,.35,2.1,3.35,5.1),...ringed(dovecote,dovecote.r+.36,dovecote.y+2.0,1.0,4.4),...ringed(dovecote,2.7,dovecote.y+.02,.5,1.5,3.6,4.3,5.6).map(o=>({...o,under:{x:dovecote.x,y:dovecote.y+3.15,z:-dovecote.n,r:2.2}})),...ringed(tank,tank.r-.12,tank.y+.03,.6,1.0,4.4),
    ...[20.4,21.1,33,66.4,67.2,79].map((x,i)=>({at:at(x,(i%2?-.7:.75),boards.y+.02),yaw:i*1.9})),...ringed(balcony,balcony.r-.12,balcony.y+1.1,-.8,-.62,.9),...ringed(starDeck,3.8,starDeck.y+.22,-1.72,-1.9)]
 interface Rope{node:T.Group;id:string;rest:T.Quaternion;hang:T.Quaternion;swing:V}
 export class RoofArt{
@@ -259,7 +259,7 @@ export class RoofArt{
       }
       if(outside||sees.inner)for(const [i,w] of this.wings.entries()){const s=i?-1:1,f=r.wings,e=smooth(0,1,f)+.03*Math.sin(f*9)*(1-f);w.rotation.x=s*e*-1.52*-1}
       const swing=(l:T.Group[],f:number,way:number[],much:number)=>l.forEach((d,i)=>{d.rotation.y=(i?Math.PI:0)+way[i]*much*smooth(0,1,f)})
-      swing(this.doors.clock,r.doors.clock.open,[-1,1],1.75);swing(this.doors.wagon,r.doors.wagon.open,[1],1.95)
+      swing(this.doors.clock,r.doors.clock.open,[-1,1],1.75);swing(this.doors.wagon,r.doors.wagon.open,[1],-2.92)
       if(!outside)return
       this.vane.rotation.y=r.vane.angle+.012*r.vane.tug*Math.sin(t*27);this.vane.rotation.x=.006*Math.sin(t*.9)*(r.vane.free?1:.2)
       // --------------------------------------------------------- baskets, arms

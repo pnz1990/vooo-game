@@ -139,6 +139,8 @@ export function rooftops({box,deck,way,post,rail}:Tools,discs:Turntable[],shells
    box('plank',w.x0,w.x1,w.n0,w.n1,w.y-.5,w.y,{id:'wagon',bare:'nesw'});for(const x of [w.x0,w.x1-.16])box('none',x,x+.16,w.n0,w.n1,w.y,w.wall,{id:'wagon'})
    box('none',w.x0,w.x1,w.n1-.16,w.n1,w.y,w.top,{id:'wagon'});box('none',w.x0,73.1,w.n0,w.n0+.16,w.y,w.top,{id:'wagon'});box('none',74.9,w.x1,w.n0,w.n0+.16,w.y,w.top,{id:'wagon'});box('none',73.1,74.9,w.n0,w.n0+.16,w.y+2.05,w.top,{id:'wagon'})
    box('none',w.x0,w.x1,w.n0,w.n1,w.wall+.5,w.top,{id:'wagon'})
+   // Inside: a bed under the round window, and a small stove.
+   box('none',71.9,73.24,-18.95,w.n1-.16,w.y,w.y+.52,{id:'wagon'});post(75.7,-17.6,.27,w.y,w.y+.95,{thin:true})
    for(const x of [72.6,75.4])for(const n of [-18.2,-21.2])post(x,n,.24,roofY(n)-.4,w.y-.5,{thin:true})
    way('wagonSteps','plank',at(74,-26.2,roofY(26.2)+.05),at(74,w.n0,w.y),.95,{thick:.14})
    // ------------------------------------------------------------------- the tank

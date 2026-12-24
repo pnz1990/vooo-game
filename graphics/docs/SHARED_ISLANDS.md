@@ -106,6 +106,16 @@ Run `npx vitest run checks/lighting.spec.ts` to exercise the full day, zones and
 occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
 without actor shadows and switching between lab and world lighting.
 
+## Small rooms
+
+A room hardly bigger than the lens is far from Vooo opens like a stage: `stageLow` and `stageHigh` (uniforms of every
+material, `src/render/field.ts`) are two corners of a box in world space, and `stageLow.w` says how far whatever is in
+it has made way. Set them each frame while Vooo is inside and the lens is not; every material with `aside` or `sheer`
+from `src/render/shy.ts` follows. The watchman's wagon on the roof of the Banana Factory does it in `banana/game/chapter.ts`.
+
+Birds that sit about (`Perched` in `src/art/flock.ts`) fly away from whoever comes close. Give a perch `under` when it is
+indoors, and they circle below the roof instead of flying through the wall.
+
 ## Seaside scenes
 
 Use WaterStage from `src/render/waterStage.ts` for the world map, a shoreline or an
