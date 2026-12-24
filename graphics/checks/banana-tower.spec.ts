@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest'
 import {Journal} from '../banana/game/journal'
 import {tick} from '../banana/game/run'
-import {at,landingY} from '../banana/stage/plan'
+import {at,cellarY,landingY} from '../banana/stage/plan'
+import {sizes,slotOf,slots,ways,type Size} from '../banana/stage/wheels'
 import {crown,eastLoft,ledgeA,parcels,shelf,street,tower,upY,westLoft} from '../banana/stage/tower'
 import {beat} from '../banana/game/stamps'
 import {Hand} from './foreman'
@@ -15,6 +16,15 @@ export function sorter(where:[number,number,number],...flags:string[]){
    return h
 }
 const tw=(h:Hand)=>h.run.trail.tower
+// Off its peg and onto another one, as somebody does it who sees the board.
+const hang=(h:Hand,s:Size,id:string)=>{
+   const {board}=h.run.trail.mill
+   for(const to of [board.at.get(s)!,id]){
+      for(let k=0;k<30&&board.cursor.id!==to;k++){const o=slotOf.get(to)!,dx=o.x-board.cursor.x,dy=o.y-board.cursor.y,l=Math.hypot(dx,dy);h.step({east:dx/l,north:-dy/l});h.wait(.06)}
+      expect(board.cursor.id).toBe(to);h.step({interact:true});h.wait(.1)
+   }
+   expect(board.at.get(s)).toBe(id)
+}
 // Into the mouth of a tube, and out of the other end.
 export function post(h:Hand,x:number,n:number){
    for(let t=0;t<5&&!tw(h).tubes.ride;t+=tick)h.step({...h.towards(x,n),hold:true})
@@ -112,14 +122,37 @@ export function up(h:Hand){
    expect(h.go(52,-59.6)).toBe(true);h.wait(.3);expect(h.run.journal.completed).toBe(4)
 }
 describe('the sorting tower',()=>{
-   it('takes him up with the lift once the fourth wheel hangs, and over the bridge',()=>{
-      const h=sorter([43,-23,landingY],'liftUp'),{lift,board}=h.run.trail.mill
-      Object.defineProperty(board,'pull',{get:()=>-1})
-      expect(h.go(50,-25)).toBe(true);for(let t=0;t<12&&!(lift.y1>upY-.01);t+=tick)h.step()
+   it('comes up from the cellar, hangs all four wheels, and rides up and over the bridge',()=>{
+      // As he left the lake: the lift still goes down, and the fourth wheel is new.
+      const h=sorter([50,-19,cellarY],'board:bac-'),{lift,board}=h.run.trail.mill,{journal}=h.run
+      expect(h.go(50,-25)).toBe(true);for(let t=0;t<12&&!(lift.y1>landingY-.01);t+=tick)h.step()
+      expect(h.where[2]).toBeCloseTo(landingY,1)
+      expect(h.go(44,-25)&&h.go(40.6,-27.2)).toBe(true);expect(h.run.objective().hint).toBe('Hang the fourth wheel on the board')
+      h.act('board');expect(board.manned).toBe(true);expect(slotOf.get(board.at.get('F')!)!.id).toBe('w')
+      // With nothing but the stick and one button.
+      hang(h,'F','d');expect(journal.flags.has('liftUp')).toBe(false);expect(h.said.at(-1)).toContain('the lift still goes down')
+      expect(h.run.objective().hint).toBe('Get all four wheels into one chain')
+      hang(h,'S','e');expect(journal.flags.has('liftUp')).toBe(true);expect(board.manned).toBe(false);h.rest()
+      expect(h.run.objective().hint).toBe('Up with the freight lift')
+      expect(h.go(44,-25)&&h.go(50,-25)).toBe(true);for(let t=0;t<12&&!(lift.y1>upY-.01);t+=tick)h.step()
       expect(h.where[2]).toBeCloseTo(upY,1)
       expect(h.go(50,-34)).toBe(true);expect(h.go(50,-49)).toBe(true);h.rest()
-      expect(h.run.journal.flags.has('shaft')).toBe(true)
+      expect(journal.flags.has('shaft')).toBe(true)
    },60000)
+   it('tells whoever is stuck at the board where the next wheel goes, until it runs',()=>{
+      const h=sorter([40.6,-27.2,landingY],'board:bac-'),{board}=h.run.trail.mill;h.wait(1);h.act('board')
+      const told=(o:string)=>{for(let t=0;t<90&&!h.said.at(-1)!.includes(o);t+=tick)h.step();expect(h.said.at(-1)).toContain(o)}
+      told('With four in one chain');told('peg above the middle wheel');hang(h,'F','d');told('small wheel has to leave');hang(h,'S','e');expect(board.pull).toBe(-1)
+   },60000)
+   it('has one way to turn the lift up, and Pip knows it',()=>{
+      const h=sorter([43,-23,landingY]),{board}=h.run.trail.mill,pegs=slots.filter(s=>!s.rack),found:string[]=[]
+      const go=(at:[Size,string][])=>{
+         if(at.length<sizes.length){const s=sizes[at.length];go([...at,[s,'wxyz'[at.length]]]);for(const p of pegs)if(!at.some(([,id])=>id===p.id))go([...at,[s,p.id]]);return}
+         board.at.clear();for(const [s,id] of at)board.at.set(s,id)
+         if(at.every(([s,id])=>board.fits(s,slotOf.get(id)!))&&board.pull<0)found.push(at.map(o=>o[1]).join(''))
+      }
+      go([]);expect(found).toEqual([sizes.map(s=>ways.four.find(o=>o[0]===s)![1]).join('')])
+   })
    it('opens all three valves and rides up to the clock',()=>{
       const h=sorter([50,-40,upY],'liftUp'),t_=tw(h)
       reception(h);presents(h)

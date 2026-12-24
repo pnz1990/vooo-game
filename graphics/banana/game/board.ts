@@ -1,6 +1,6 @@
 import {damp} from '../../src/math'
 import type {Orders} from '../../src/gameplay/player'
-import {driven,driver,home,pitch,radius,sizes,slotOf,slots,teeth,type Size,type Slot} from '../stage/wheels'
+import {driven,driver,home,pitch,radius,sizes,slotOf,slots,teeth,ways,type Size,type Slot} from '../stage/wheels'
 import type {Run} from './run'
 
 // He stands before the board and hangs wheels on pegs. Teeth that meet turn
@@ -19,6 +19,11 @@ export class Board{
    age=9
    // It would not go on: for the shake of a head.
    refused=9
+   // How long he has been at it without getting any further, and how much
+   // Pip has told him already.
+   private puzzled=0
+   private told=0
+   private right=0
    private held=0
    private leant=false
    constructor(readonly r:Run){this.read()}
@@ -27,7 +32,7 @@ export class Board{
    private read(){
       const saved=[...this.r.journal.flags].find(f=>f.startsWith('board:'))?.slice(6)??''
       this.at.clear()
-      sizes.forEach((s,i)=>{const id=saved[i];if(this.has(s)&&id&&slotOf.has(id)&&![...this.at.values()].includes(id))this.at.set(s,id)})
+      sizes.forEach((s,i)=>{const id=saved[i];if(this.has(s)&&id&&slotOf.has(id)&&!slotOf.get(id)!.rack&&![...this.at.values()].includes(id))this.at.set(s,id)})
       this.gather()
    }
    // What he has brought in waits on the rack.
@@ -60,6 +65,8 @@ export class Board{
    }
    // 0 while the lift stands still, 1 down, -1 up.
    get pull(){return this.chain.find(l=>l.cog===driven)?.sense??0}
+   // With the fourth wheel in the house, is it on a peg?
+   get fourth(){const id=this.at.get('F');return !!id&&!slotOf.get(id)!.rack}
    get running(){return this.r.trail.docks.belts.speed.main/4.4}
    get prompt(){
       if(!this.manned)return 'Work on the gear board'
@@ -82,6 +89,8 @@ export class Board{
       this.at.set(size,c.id);this.hand=o;this.age=0;r.cue('thud',r.hero.p);if(this.running>.5&&!c.rack&&this.chain.some(l=>l.cog.size===size))r.cue('zoomRev',r.hero.p)
       if(!o)this.save()
       if(!this.hand&&this.pull)this.pull>0?r.trail.mill.geared():r.trail.mill.risen()
+      // It turns, and yet nothing has changed. That has to be said.
+      if(size==='F'&&!c.rack&&this.pull>0)r.speak('It turns with the others, but the lift still goes down. All four have to pass it on, one to the next!',6)
    }
    private slide(x:number,y:number){
       let best:Slot|undefined,score=Infinity
@@ -95,11 +104,24 @@ export class Board{
       }
       if(best){this.cursor=best;this.r.cue('uiMove',this.r.hero.p)}
    }
+   // Whoever does not get any further is told first what it is about, and later
+   // which wheel goes where.
+   private help(dt:number){
+      const {r}=this,four=this.has('F')&&!r.journal.flags.has('liftUp')
+      if(four?this.pull<0:this.pull||this.owned.length<3)return
+      const way=four?ways.four:ways.three,right=way.filter(([s,id])=>this.at.get(s)===id).length
+      if(right>this.right)this.puzzled=0
+      this.right=right;this.puzzled+=dt
+      if(this.puzzled<(this.told?28:36)||r.sayFor>0)return
+      this.puzzled=0
+      r.speak(this.told++?way.find(([s,id])=>this.at.get(s)!==id)![2]:four?'Down there three wheels were enough. With four in one chain, the lift goes up!':'Teeth must touch teeth, all the way from the right to the left.',6)
+   }
    step(dt:number,orders:Orders){
       this.age+=dt;this.refused+=dt
       this.angle+=.9*this.running*dt
       if(!this.manned)return
       const {r}=this,h=r.hero
+      this.help(dt)
       if(orders.jump){this.leave();orders.jump=false;r.cue('uiBack',h.p);return}
       if(orders.interact){this.press();orders.interact=false;if(!this.manned)return}
       // He looks at a wall in the south: what is right for him is west.

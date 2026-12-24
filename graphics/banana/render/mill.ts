@@ -4,7 +4,7 @@ import {LIVE} from '../../src/render/shadow'
 import {lit} from '../../berry/render/glow'
 import {boilers,cellarY,floorY,landingY,pit,press,racks,slabs,vents} from '../stage/plan'
 import {Smith,at,brass,bronze,copper,cream,dark,gear,iron,steel,tooth} from '../stage/smith'
-import {driven,driver,home,onWall,pitch,radius,slotOf,teeth,wallN,type Size} from '../stage/wheels'
+import {driven,driver,home,onWall,pitch,plate,radius,sizes,slotOf,teeth,wallN,type Size} from '../stage/wheels'
 import {slabThick} from '../game/scales'
 import {strong} from '../game/steam'
 import {bend,size as hoopSize,swingLong,swingTop,swingWide,swings,tumble} from '../game/hoop'
@@ -36,6 +36,8 @@ export class MillArt{
    private pose=new T.Object3D();private p=new V();private was=0
    private trolley:T.Mesh;private chains:T.InstancedMesh
    private driverCog:T.Group;private drivenCog:T.Group
+   // On the plate over the board: which way the lift goes, and whether it does.
+   private pointer:T.Mesh;private drives={value:0}
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
       const {u,shades}=g,{iron:metal,board,slab}=realm.paint
       this.root.name='The machine'
@@ -87,7 +89,9 @@ export class MillArt{
       this.driverCog=cog(driver.teeth,0x6d5530,'First wheel');this.drivenCog=cog(driven.teeth,0x4f6f68,'Wheel of the lift')
       onWall(driver.x,driver.y,this.driverCog.position);onWall(driven.x,driven.y,this.drivenCog.position)
       this.cogs.set(driver as Cog,this.driverCog);this.cogs.set(driven as Cog,this.drivenCog)
-      for(const k of ['S','M','L'] as const){const g=cog(teeth[k],inks[k],'Wheel '+k);onWall(slotOf.get(home[k])!.x,landingY+1.7,g.position);this.cogs.set(k,g)}
+      for(const k of sizes){const g=cog(teeth[k],inks[k],'Wheel '+k);onWall(slotOf.get(home[k])!.x,landingY+1.7,g.position);this.cogs.set(k,g)}
+      const arrow=new Smith(742),clay=0xb8482a;arrow.solid(new V(0,0,0),X,Y,Z,.04,.265,.012,clay);for(const s of [-1,1])arrow.solid(new V(s*.08,-.265,0),new V(.707*s,.707,0),new V(-.707,.707*s,0),Z,.14,.038,.012,clay)
+      this.pointer=arrow.mesh(lit(u,this.drives),'Which way the lift goes');this.pointer.position.copy(at(plate.x,plate.n,plate.y));add(this.pointer)
       const cart=new Smith(741);cart.solid(new V(0,-.06,0),X,Y,Z,.24,.10,.13,red);for(const x of [-.15,.15])cart.drum(new V(x,.06,-.12),new V(x,.06,.12),.08,dark,{sides:12});cart.drum(new V(0,-.18,-.10),new V(0,-.18,.10),.12,brass,{sides:14})
       this.trolley=cart.mesh(metal,'Little hoist');onWall(39,railY,this.trolley.position).setZ(-(wallN+.5));this.root.add(this.trolley)
       this.chains=many(cord(.022),metal,3,'Hoist chains',false)
@@ -164,6 +168,9 @@ export class MillArt{
       // The great belt turns the first of them. Every other one takes its angle
       // from the wheel its teeth reach into.
       this.angle.set(this.driverCog,board.angle)
+      // Down with three wheels, and round it goes with four.
+      this.pointer.rotation.z=damp(this.pointer.rotation.z,board.pull<0?Math.PI:board.pull?0:this.pointer.rotation.z>1.5?Math.PI:0,5,dt)
+      this.drives.value=damp(this.drives.value,board.pull&&board.running>.5?.9+.25*Math.sin(t*3):0,4,dt)
       for(const {cog,from} of chain){
          if(!from)continue
          const a=this.of(from),b=this.of(cog)

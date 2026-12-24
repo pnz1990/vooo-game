@@ -35,6 +35,8 @@ export const tips:Record<string,string>={
    'Down the gutter to the landing':'At the end of the walk there is a gutter. Whee!',
    'Back in with the great belt':'The great belt outside takes us straight to the landing.',
    'Hang the wheels on the board':'Teeth must touch teeth, all the way from the right to the left.',
+   'Hang the fourth wheel on the board':'It waits on the rack beside the board. With four wheels in a chain, the lift goes up!',
+   'Get all four wheels into one chain':'Each one has to turn the next. The small one takes a short cut, so it has to move up!',
    'Hop on the freight lift':'It is right beside the gear board. Step on and wait.',
    'Down with the freight lift':'Stand still for a moment, and it goes.',
    'Out into the cellar':'Straight ahead, through the arch. It smells of syrup down here!',

@@ -82,7 +82,7 @@ export class Run{
       this.peels=new Peels(this)
       for(const item of book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
       this.stall=new Stall(this);this.gifts=new Gifts(this)
-      this.tips=new Tips(this,tips,()=>!!(this.trail.scene||this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.jan.story))
+      this.tips=new Tips(this,tips,()=>!!(this.trail.scene||this.trail.mill.board.manned||this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.jan.story))
       this.trail=new Trail(this)
       this.resume()
    }

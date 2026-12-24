@@ -2,7 +2,7 @@ import {V,TAU} from '../../src/math'
 import type {Side} from './fittings'
 import {Smith,at,brass,bronze,copper,cream,dark,iron,steel} from './smith'
 import {chute,floorY,highDeck,hung,landingY,lowDeck,nook,perch,press,racks,slabs,vents} from './plan'
-import {driven,driver,slots,wallN} from './wheels'
+import {driven,driver,plate,slots,wallN} from './wheels'
 
 // What stands still in the machine: the cage of the stamping line, the rig
 // from which three floors hang, pipes and vents, the gutter, the gear board,
@@ -101,8 +101,8 @@ export function millwork({iron:s,slab,brick:b,post:slim=s}:Side){
       // A rail in front of it with a little hoist: that is what holds a wheel
       // while he makes up his mind.
       s.girder(at(x0-.5,n+.92,y1+.62),at(x1+.5,n+.92,y1+.62),.16,.26,yellow);for(const x of [x0-.1,37.85,x1])s.beam(at(x,n-.3,y1+.62),at(x,n+1,y1+.62),.10,.14,iron)
-      // A plate that says what it is for: a lift, and an arrow down.
-      s.box(44.6,45.3,n+.1,n+.14,y1-1.15,y1-.25,cream);s.box(44.91,44.99,n+.14,n+.16,y1-.95,y1-.42,dark);for(const k of [-1,1])s.solid(at(44.95+k*.08,n+.15,y1-.95),new V(.707*k,.707,0),new V(-.707,.707*k,0),Z,.14,.035,.01,dark)
+      // A plate that says what it is for. The arrow on it turns (render/mill.ts).
+      s.box(plate.x-.35,plate.x+.35,plate.n-.05,plate.n-.01,plate.y-.45,plate.y+.45,cream)
    }
 }
 void Y;void Smith

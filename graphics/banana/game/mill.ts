@@ -98,7 +98,7 @@ export class Mill{
       const {r,trail}=this
       if(o.kind==='board'&&this.wheels&&!this.board.manned&&r.hero.grounded){
          this.board.gather();this.board.manned=true;r.hero.v.set(0,0,0);r.cue('uiSelect',o.at)
-         r.speak('Take a wheel off the rack and hang it on a peg. [jump]: step back.',6)
+         r.speak(this.has('wheelF')&&!this.has('liftUp')?'The fourth wheel is on the rack. Get all four into one chain, and the lift goes up! [jump]: step back.':'Take a wheel off the rack and hang it on a peg. [jump]: step back.',6)
          return
       }
       if(o.kind==='wheel'&&!trail.unlocked(o)){
@@ -130,6 +130,8 @@ export class Mill{
       if(x>press.x0+1&&x<press.x1&&n>press.n0&&n<press.n1&&y<press.roof-1)return 'line'
       return y<upper-1?'floor':'roof'
    }
+   // What is left to do at the board, once the fourth wheel is here.
+   fourth():Aim{return {at:this.r.book.get('board').at,hint:this.board.fourth?'Get all four wheels into one chain':'Hang the fourth wheel on the board'}}
    // From anywhere in the hall back to the landing.
    toBoard():Aim{
       const w=this.where()
