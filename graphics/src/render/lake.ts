@@ -1,3 +1,4 @@
+import type {WaterProfile} from '../environment/water'
 import type {Visibility} from './visibility'
 import * as T from 'three'
 import {V} from '../math'
@@ -75,13 +76,14 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
  uniform vec4 mirrorBounds;
  uniform sampler2D sceneColour,sceneZ,mirror;
  uniform float submerge;
+ uniform vec3 absorption,scatterInk;
  ${obscurance}
  vec3 beneath(vec3 substrate,vec3 d,vec3 p,float travel){
     vec3 light=lightColour();
-    vec3 attenuation=vec3(.42,.16,.121)*turbidity;
+    vec3 attenuation=absorption*turbidity;
     vec3 T=exp(-travel*attenuation);
     float forward=pow(sat(dot(keyLight,d)),3.);
-    vec3 fog=dye(vec3(.058,.53,.677))*mix(.045,1.,day);
+    vec3 fog=dye(scatterInk)*mix(.045,1.,day);
     fog*=.22+.61*(.57+.47*d.y)+.44*forward;
     float depth=max(.0,-p.y);
     vec2 q=p.xz+depth*keyLight.xz*.55;
@@ -114,10 +116,15 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
  vec3 skyReflection(vec3 r){
    return mix(horizonTint(r),dye(vec3(.293,.592,.844)),smoothstep(.02,.64,r.y));
  }
+ #ifdef RUNOUT
+ uniform vec4 plunge;
+ uniform vec3 plungeBasis;
  vec3 runout(vec2 point){
-    vec2 offset=point-vec2(41.23,-107.47);
-    offset.y-=clamp(offset.x,-4.9,4.9)*.108;
-    offset.x-=clamp(offset.x,-4.9,4.9);
+    vec2 offset=point-plunge.xy;
+    vec2 halfSpan=plungeBasis.xy;
+    float across=clamp(dot(offset,halfSpan),-plunge.z,plunge.z);
+    offset-=across*(halfSpan+plunge.w*vec2(-halfSpan.y,halfSpan.x));
+    offset/=plungeBasis.z;
     float d=length(offset);
     if(d>16.)return vec3(0.);
     vec2 dir=offset/max(d,.001);
@@ -133,12 +140,13 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float white=sat(.33*material+material*bubble*.67+.38*mixup*smoothstep(.52,.74,twist.g)*bubble)*sat(.32+twist.r*.57+choppy*.5);
     return vec3(wave,white);
  }
+ #endif
  vec3 surface(vec3 p, vec3 direction, float along, float opticalDepth, float footprint,bool below){
     vec2 xz=p.xz;
     float slopeGain=.69+.36*wind;
     vec3 motion=chop(xz,footprint);
     vec3 disturbance=impact(xz);
-    #ifndef CALM
+    #ifdef RUNOUT
     disturbance+=runout(xz);
     #endif
     vec2 slope=(motion.yz*slopeGain+disturbance.xy);
@@ -282,13 +290,23 @@ export class Lake {
  pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
  end=0
  surface
- constructor(readonly u:Fields) {
+ constructor(readonly u:Fields,profile:WaterProfile={}) {
    this.mirror.texture.generateMipmaps=true
    this.mirror.texture.minFilter=T.LinearMipmapLinearFilter
    u.swell={value:this.bands.swell};u.silk={value:this.bands.silk}
    u.spectral={value:1};u.pulses={value:this.pulses};u.submerge={value:0}
-   this.surface=pass(reservoir,{...u,mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},
+   const {runout,openSea,absorption=[.42,.16,.121],scatter=[.058,.53,.677]}=profile
+   this.surface=pass(reservoir,{...u,absorption:{value:new V(...absorption)},scatterInk:{value:new V(...scatter)},
+     mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},
      invProjection:{value:null},reflectLens:{value:new T.Matrix4()},sceneColour:{value:null},sceneZ:{value:null}})
+   const {uniforms,defines}=this.surface.material
+   if(openSea)defines.OPEN=1
+   if(runout){
+      const {x,z,yaw,skew,halfWidth,spread}=runout
+      uniforms.plunge={value:new T.Vector4(x,z,halfWidth,skew)}
+      uniforms.plungeBasis={value:new V(Math.cos(yaw),-Math.sin(yaw),spread)}
+      defines.RUNOUT=1
+   }
  }
  impulse(x:number,z:number,t:number,force=.226){
     this.pulses[this.end].set(x,z,t,force)

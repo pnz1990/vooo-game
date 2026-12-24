@@ -1,5 +1,5 @@
 import {shippingHall} from './depot'
-import {V,clamp} from '../../src/math'
+import {at,V,clamp} from '../../src/math'
 import {rooftops} from './roofs'
 import type {Shell,Turntable} from './round'
 import {sortingTower,upDoor,upY} from './tower'
@@ -32,7 +32,7 @@ export interface Way{
    when?:string;unless?:string
 }
 export interface Post{x:number;n:number;r:number;y0:number;y1:number;thin?:boolean;when?:string;unless?:string}
-export const at=(x:number,n:number,y:number)=>new V(x,y,-n)
+export {at}
 
 export const sea=0,floorY=12,upper=21,feedY=24,landingY=24.5
 export const hall={x0:0,x1:112,n:30,eaves:46,ridge:56,wall:1.2,bay:14}

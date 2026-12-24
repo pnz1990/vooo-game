@@ -11,8 +11,8 @@ walk or to all cast shadows belongs in one shared file.
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | Woodwork and building finishes | `src/art/joinery.ts`, `src/render/buildings.ts` | Shapes, weathering, custom emissive surfaces |
-| Physics and animation | `berry/game/player.ts`, `berry/actors/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
-| Input consumption, simulation timing, Pip and camera recovery | `shell/motion.ts` | Camera routes and ride policy |
+| Physics and animation | `src/gameplay/player.ts`, `src/motion/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
+| Input consumption, simulation timing, Pip and camera recovery | `shell/controller.ts`, `shell/motion.ts` | Camera routes and ride policy |
 
 ## Wiring a new chapter
 
@@ -67,7 +67,7 @@ trail steering for the narrow climb. Banana can lock the view to the gear board 
 Berry directs the camera through the waterfall. Authored keyframes use cutaway();
 a scene with `cut` jumps back to Vooo at its end, for when a wall is in between.
 
-Replay the same turns, jumps, zoom, manual orbit and recovery at eight checkpoints
+Replay the same turns, jumps, zoom, manual orbit and recovery at fourteen checkpoints
 before and after editing using `W=640 OUT=test-results/reference node tools/chapter-trace.mjs`
 and `W=640 BASE=test-results/reference OUT=test-results/candidate node tools/chapter-trace.mjs`.
 For a quick camera-only comparison set TRACE_ONLY=1. Each frame checks position, rotation,
@@ -105,3 +105,80 @@ performs depth reconstruction setup, the chapter’s atmospheric pass, Pip and t
 Run `npx vitest run checks/lighting.spec.ts` to exercise the full day, zones and
 occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
 without actor shadows and switching between lab and world lighting.
+
+## Seaside scenes
+
+Use WaterStage from `src/render/waterStage.ts` for the world map, a shoreline or an
+island surrounded by water. It owns the spectral water bands, reflection and sizing.
+Call beginFrame(t), set the camera and actors, then drawWater(focus,visibility). Pass a
+LakeSight to the last argument when reflections can be occluded by the shore. Start
+lake.bands.start() in interactive play. Keep it synchronous for reproducible captures.
+Use Lake directly for more elaborate pipelines like the factory, where the harbour
+sits outside an indoor volume and needs to be resolved before window shafts.
+
+Set openSea for a distant horizon. Absorption and scatter take triples in RGB order.
+A body of water has no outlet foam until you give it a Runout. For a waterfall,
+place the sill in world coordinates and give the width, launch velocity across and
+out of the cliff, and optional yaw in radians. The sheet, airborne droplets and lake
+foam follow the same trajectory. The sea plane is at y = 0. Use point(across,seconds)
+to build the riverbed. Across runs from -1 to 1 and negative time goes upstream.
+Berry keeps a small adjustment for the sloping shelf in `src/world/falls.ts`.
+
+```ts
+const cataract = new Waterfall({sill: [12, 18, -64], width: 6, launch: [-1, 3]})
+// In a WaterStage subclass
+super(canvas, test, 49, {runout: cataract.runout})
+this.scene.add(cataract.build(this.u))
+```
+
+## Environment library
+
+Author the arrangement in the chapter. The modules in `src/environment/` know
+nothing about its save, terrain or landmarks. Share generators and paints within
+each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
+`src/math.ts` to convert map positions to Three vectors.
+
+| Module | Use |
+| --- | --- |
+| trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. |
+| instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. |
+| verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
+| rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |
+| berries | bush, strawberryFruit and cropPaint are shared by the rows in Berry and the volcanic orchards. |
+| arches | archRing and archFill draw a recessed surround or an arched face into an existing Draft. Width is the inner half span. |
+| smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
+| span and trestles | bridge returns a course with deck width and bounds. Pass the same spans to trestles for the model and bridgeHeight for the floor. A missing surface returns negative infinity. The optional trestles include braces and footings. |
+
+Use `npx vitest run checks/environment.spec.ts checks/water.spec.ts` for the
+generator contracts. Verify the full scene with the checkpoint and lab captures.
+
+## Gameplay components
+
+Import the simulation from `src/gameplay/` and let each chapter supply its own small
+set of rules. These components run in Vitest without a canvas or an island save.
+
+| Component | How to use it | Examples in play |
+| --- | --- | --- |
+| Player, Support | Call set at the spawn. Implement surface with world x,z and an upper height limit, plus move for horizontal displacement. Optional ceiling and resolve handle tunnels and full capsule contact. | All four islands, including the factory's catwalks |
+| Solids, Contact | Add rigid meshes once. Query support, hit, arm and visit on the BVH. Contact.solve resolves the upright capsule. Give instanced plants separate trunk obstructions. | Berry’s high ledges, Cherry's stepped tree |
+| Patrol, meetRoller | Patrol between two points, optionally on a particular shelf. Meet once per tick. A shield needs line of sight. A hit uses the actual wall clearance for the tumble. | Berry's Strawbites and Volcano's runners |
+| Foe, meetFoe | Implement the special reaction, optional lift and peaceful state. Pick a ContactShape for shield arc, stomp height, body contact and defeat counting. | Cherry's fliers and Banana’s guards |
+| Switchboard | trigger opens a gate once when needs are met. toggle reverses a switch. restore marks an existing save as already open. Keep animation start times local. | Docks, shutters, day and night, tolls and gates |
+| Sequence, KeyOrder | play reports ignored, advance, wrong or solved. Sequence can restart or keep the cursor on a miss. KeyOrder reads saved ids so a partly completed route needs only missing keys. | Cherry bells and Volcano brass keys |
+| Lift, carry | Register the deck on the floor with y1 as its surface, and step it before the rider. Stops ascend in metres. Supply next for a junction. Horizontal platforms use carry so walls still block a push. | Banana basket and freight lift, Cherry ships and Volcano slabs |
+| Guardian, finishAt | Subclass for local attacks and opportunities. face opens dialogue, proceed goes through the same path on skip. regain counts a legal stomp, collect handles the pickup after the memory, finishAt closes the chapter. | Jan’s leap, the Triplets’ relay and Pitt’s dance |
+
+Render a Patrol with `Bites` from `src/cast/fruit.ts`. Chests, the shield, sun plate,
+portcullis, web and brazier are in `src/environment/keepsakes.ts`. Attach the shield
+with wearShield from `src/motion/arms.ts`. The old Berry entry points re-export the
+same objects for existing tools. They contain no second implementation.
+
+Controller in `shell/controller.ts` reads keyboard, pointer, touch and gamepad for
+the current camera. It expects a canvas with id game, a joystick with id stick, and
+optional buttons with data-touch actions. Call poll, read, Motion.advance and finish
+in that order. A key edge remains pending if less than a tick elapsed. Pass a perch
+to Echo only for a companion with a fixed starting place.
+
+Run `npx vitest run checks/gameplay.spec.ts` for component contracts. Keep the
+longer route and guardian tests too. They check the order of operations between
+parts, including retries, cutscenes, inventory and the final reward.

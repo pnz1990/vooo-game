@@ -1,6 +1,6 @@
 import {V} from '../../src/math'
 import {key,type Scene} from '../../berry/game/scenes'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {at,arch,floorY,highDeck,indoors,landingY,lowDeck,perch,pit,press,slabs,upper,vents} from '../stage/plan'
 import {wallN} from '../stage/wheels'
 import {Board} from './board'

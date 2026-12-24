@@ -3,7 +3,7 @@ import { Rocks, stone } from '../art/rock'
 import {stage,pipPerch} from './layout'
 import {V,rng,TAU,mix,fbm,noise,smooth,clamp,profile} from '../math'
 import type {Fields} from '../render/field'
-import {course} from './falls'
+import {silverThreads} from './falls'
 import {ground,landform,pathAt} from './land'
 
 export interface Garden{
@@ -116,9 +116,9 @@ function channel(b:Rocks){
  const r=rng(846114)
  for(let j=0;j<=23;j++){
     const s=-j*.272
-    const p=course(0,s)
+    const p=silverThreads.point(0,s)
     for(const side of [-1,1]){
-      const bank=course(side*1.33,s)
+      const bank=silverThreads.point(side*1.33,s)
       const x=bank.x+side*r(.22,1.99)
       b.add(x,p.y-2.61,p.z,2.54,r(2.58,4.65),2.33,{moss:1,color:quartz,size:11})
       if(j%5===0)plateau.push({center:new V(x,p.y+.14,p.z),rx:2,rz:3,density:4,scale:2.4,flower:.17})
@@ -139,7 +139,7 @@ function channel(b:Rocks){
  const start=b.count,stone=new T.Color(0x59636a)
  for(let j=0;j<=71;j++)for(let i=0;i<=36;i++){
     const a=(i-18)/18*1.81
-    const p=course(a,-6.26+j*.09)
+    const p=silverThreads.point(a,-6.26+j*.09)
     const elevation=Math.abs(a)
     p.y+=mix(-.92,.72,smooth(.81,1.41,elevation))+.19*fbm(a*11,j*.174)
     if(j>=70)p.y-=(j-69)**3*1.26

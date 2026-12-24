@@ -14,11 +14,12 @@ import {Tools} from '../../berry/render/tools'
 import {Swordplay} from '../../berry/render/swordplay'
 import {Boons} from '../../berry/render/boons'
 import {Sparks} from '../../berry/render/sparks'
-import {wearShield} from '../../berry/actors/arms'
+import {wearShield} from '../../src/motion/arms'
 import {Blazes,Triplets} from '../actors/flame'
 import {colonnades,soffit,teeth} from '../stage/basalt'
 import {skyGardens,bluffs} from '../stage/aerie'
-import {trestles} from '../stage/trestles'
+import {trestles} from '../../src/environment/trestles'
+import {spans} from '../stage/gardens'
 import {orchard} from '../stage/orchard'
 import {flora} from '../stage/flora'
 import {indoors} from '../stage/mountain'
@@ -78,7 +79,7 @@ export class Works{
       const taken=(x:number,n:number,r:number)=>
          book.slabs.some(s=>Math.hypot(x-s.x,n-s.n)<s.w+r)||book.places.some(o=>Math.hypot(x-o.at.x,n+o.at.z)<r+.6)
       const built=workings(u)
-      land.add(trestles(u),vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
+      land.add(trestles(u,spans),vaults(crust(u),soffit(u)),crags(u,taken),built.solid)
       const dress=new T.Group()
       const comb=colonnades(u,taken)
       this.roofs=comb.roofs

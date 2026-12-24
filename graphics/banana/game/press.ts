@@ -1,5 +1,5 @@
 import {clamp,smooth} from '../../src/math'
-import {bodyHeight} from '../../berry/game/contact'
+import {bodyHeight} from '../../src/gameplay/contact'
 import {press} from '../stage/plan'
 import type {Mover} from './floor'
 import type {Run} from './run'

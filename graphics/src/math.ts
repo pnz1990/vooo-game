@@ -1,6 +1,8 @@
 import { Color, Vector3 as V } from 'three'
 
 export { V }
+// Island plans use east, north and height. Three uses x, y and south.
+export const at=(x:number,n:number,y:number)=>new V(x,y,-n)
 export const PI=Math.PI, TAU=PI*2
 export function clamp(x:number, lo=0, hi=1){return x<lo?lo:x>hi?hi:x}
 export function smooth(lo:number,hi:number,x:number){const t=clamp((x-lo)/(hi-lo));return t*t*(3-2*t)}

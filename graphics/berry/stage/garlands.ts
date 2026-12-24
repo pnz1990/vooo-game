@@ -7,9 +7,9 @@ import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {ground} from '../../src/world/land'
 import {janRing as j} from './royal'
-import {GardenRock} from './crags'
-import type {Verge} from './verge'
-import {strawberryFruit} from './berries'
+import {GardenRock} from '../../src/environment/rocks'
+import type {Verge} from '../../src/environment/verge'
+import {strawberryFruit} from '../../src/environment/berries'
 
 const edge=(a:number,r:number,y=j.y)=>new V(j.x+r*Math.sin(a),y,-j.n+r*Math.cos(a))
 const blue=0x33575a,wheat=0xc9b590

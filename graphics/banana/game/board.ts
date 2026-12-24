@@ -1,5 +1,5 @@
 import {damp} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {driven,driver,home,pitch,radius,sizes,slotOf,slots,teeth,type Size,type Slot} from '../stage/wheels'
 import type {Run} from './run'
 

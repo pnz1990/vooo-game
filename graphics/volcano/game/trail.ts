@@ -1,5 +1,8 @@
+import {carry} from '../../src/gameplay/platforms'
+import {KeyOrder} from '../../src/gameplay/puzzles'
+import {Switchboard} from '../../src/gameplay/switches'
 import {V,clamp,smooth,wrap} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import type {Stop} from '../../berry/game/floor'
 import {asks} from '../../berry/game/stall'
 import {Blade} from '../../berry/game/blade'
@@ -34,23 +37,24 @@ export class Stone{
 }
 
 // Everything on the mountain that answers to Vooo's feet.
-export class Trail{
+export class Trail extends Switchboard<Run>{
+   private readonly keys:KeyOrder<Slab>
    prize?:Place
    revealAge=0
    readonly ember=0
    ride?:{vent:Place;from:V;age:number;span:number}
    guide?:V
-   opened=new Map<string,number>()
    readonly stones:Stone[]
    private hot=-8
    private left=true
-   private seen=new Set<string>()
    // The thorn from the Banana Factory, for whoever has been there already,
    // and what only it can cut on this island.
    readonly blade:Blade
    readonly rose:RoseCage
-   constructor(readonly r:Run){
+   constructor(r:Run){
+      super(r)
       const {book,floor,journal}=r
+      this.keys=new KeyOrder(book.slabs.filter(s=>s.note),journal.flags)
       this.rose=new RoseCage(r,book.get('roseEmber'))
       this.blade=new Blade(r,{armed:()=>journal.carries('sword'),busy:()=>!!(this.ride||this.prize||r.jan?.story),marks:()=>r.sling.foes(),cuts:()=>this.rose.cuts(),slash:(m,at)=>r.sling.fell(m,at)})
       this.stones=book.stones.map(s=>new Stone(s))
@@ -59,14 +63,14 @@ export class Trail{
          if(journal.flags.has(s.def.plate))s.set(s.length)
       }
       for(const key of book.slabs)if(key.note){
-         if(journal.flags.has(key.id))this.opened.set(key.id,-8)
+         this.restore(key)
          this.drift(key,0)
          floor.add({x:key.x,z:-key.n,radius:key.w-.16,bottom:11,get top(){return key.y-.048}})
       }
       for(const o of book.places){
          // Whoever has lit the lantern beyond a gate must be able to go back.
          if(o.kind==='gate'&&o.needs&&journal.completed>o.area)journal.flags.add(o.id)
-         if(this.unlocked(o))this.opened.set(o.id,-8)
+         this.restore(o)
          const {x,y,z}=o.at
          if(o.kind==='chest'){
             floor.add({x,z,bottom:y-.18,top:y+.61,radius:.28})
@@ -83,12 +87,6 @@ export class Trail{
       }
    }
    gold(o:{id:string}){return ({jam:30,cellar:15,coffer:10,hoard:25,drift:20} as Record<string,number>)[o.id]??0}
-   unlocked(o:Place){return this.r.journal.flags.has(o.id)}
-   ready(o:Place){return (o.needs??[]).every(id=>this.r.journal.flags.has(id))}
-   unlock(o:Place){
-      this.opened.set(o.id,this.r.t)
-      this.r.journal.flags.add(o.id);this.r.dirty=true
-   }
    reset(){
       this.ride=undefined;this.prize=undefined;this.revealAge=0
       this.left=true
@@ -96,24 +94,15 @@ export class Trail{
       for(const s of this.stones)if(!this.r.journal.flags.has(s.def.plate))s.set(0)
       for(const s of this.r.book.slabs){s.touched=-1;s.gone=false}
    }
-   once(key:string,message:string,time=4.1){
-      if(this.seen.has(key))return
-      this.seen.add(key)
-      this.r.speak(message,time,key)
-   }
-   nextKey(){
-      return this.r.book.slabs.find(s=>s.note&&!this.r.journal.flags.has(s.id))
-   }
+   nextKey(){return this.keys.next}
    private playKey(key:Slab){
       const r=this.r
-      if(r.journal.flags.has(key.id))return
-      const next=this.nextKey()
-      if(next!==key){
+      const answer=this.keys.play(key,step=>this.unlock(step))
+      if(answer==='ignored')return
+      if(answer==='wrong'){
          this.once(key.id+'wait','Listen for the bright key first. It will lift you up!')
          return
       }
-      this.opened.set(key.id,r.t)
-      r.journal.flags.add(key.id);r.dirty=true
       const i=key.note!.rank
       r.cue(i===3?'thud':'bellRing',key.home,[69,72,45][i-1])
       r.cue('ignite',key.home)
@@ -156,8 +145,7 @@ export class Trail{
       if(riding.kind==='crumble'&&riding.touched<0){riding.touched=r.t;r.cue('tick',h.p)}
       if(riding.gone)return
       if(riding.dx||riding.dn||riding.dy){
-         if(riding.dx||riding.dn)r.floor.move(h.p,riding.dx,-riding.dn)
-         h.p.y=Math.max(riding.y,h.p.y+riding.dy)
+         carry(r.floor,h.p,riding)
       }
    }
    private push(dt:number,orders:Orders){
@@ -191,7 +179,7 @@ export class Trail{
       r.cue(seals.includes(o.id)?'bellRing':'gate',o.at,undefined,seals.includes(o.id)?[0,1,0,1,2][seals.indexOf(o.id)]:undefined)
       const gate=r.book.places.find(g=>g.kind==='gate'&&g.needs?.includes(o.id))
       if(gate?.needs){
-         const left=gate.needs.filter(id=>!r.journal.flags.has(id)).length
+         const left=this.remaining(gate.needs)
          if(!left&&!this.unlocked(gate)){
             this.unlock(gate);r.cue('gate',gate.at)
             r.speak(gate.id==='smelter'?'Both seals! The Smelter Gate is rising.':'All three! The Crucible Gate is open.',5)

@@ -1,24 +1,35 @@
-// Walk, turn and jump in two different parts of each island. Record the
+// Walk, turn and jump around the islands. Record the
 // whole chase camera, not just its last position. Set ROOT to a built game.
 import {withViewer,out} from './browser.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 import {strictEqual} from 'node:assert'
 process.env.ISLAND='1'
+// Play through the newer machinery as well. Keep these additive like the
+// journal. SHORT is useful for comparisons against the two-room factory.
+const under=['westSwitch','eastSwitch','feed','light1','press','steam','wheelS','wheelM','wheelL','lift','light2']
+const tower=[...under,'rootsOpen','sword','doorCut','gateCut','wheelF','light3','tunnel']
+const roofs=[...tower,'liftUp','shaft','clock','airA','airB','airC','spineOn','gift1','gift2','gift3','gift4','gift5','gift6','light4','pendulum','roof']
 const stops={
    berry:[['light2',2],['light5',5]],
    volcano:[['organLight',1,'smelter','valve1'],['light3',3]],
    cherry:[['beachLight',1,'sawHollows','sling'],['eastLight',3,'sling','parasol','windRoad','eastLight']],
-   banana:[['craneLight',0],['pressLight',1,'westSwitch','eastSwitch']]
+   banana:[
+      ['craneLight',0],['pressLight',1,'westSwitch','eastSwitch'],
+      ['bankLight',2,...under],['gantryLight',2,...under,'sword','rootsOpen','doorCut'],
+      ['ringLight',3,...tower],['crownLight',3,...tower,'liftUp','shaft','clock'],
+      ['campLight',4,...roofs],['tankLight',4,...roofs,'draft','nightShift']
+   ]
 }
 for(const name of process.env.LEVELS?.split(',')??Object.keys(stops)){
    process.env.CHAPTER=name
    if(process.env.ROOT)process.env.SITE=process.env.ROOT+'/'+name+'/'
    await withViewer(async page=>{
-      for(const [i,stop] of stops[name].entries()){
+      for(const [i,stop] of stops[name].slice(0,process.env.SHORT?2:undefined).entries()){
          const file='/'+name+'-'+stop[0]
          const {trace,image}=await page.evaluate(({stop,i,shots})=>{
             const g=window.island,{run,lens}=g,j=run.journal,c=g.g.camera
             const [checkpoint,completed,...flags]=stop
+            if(run.book?.named&&!run.book.named.has(checkpoint))throw Error('Missing checkpoint '+checkpoint)
             j.checkpoint=checkpoint;j.completed=completed;j.clock=i?375:50
             flags.forEach(id=>{j.flags.add(id);run.trail.opened?.set(id,-10)})
             run.resume();lens.mode='auto';g.align(false)

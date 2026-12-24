@@ -1,3 +1,4 @@
+import type {Foe as Opponent} from '../../src/gameplay/enemies'
 import {V,clamp,mix,smooth,wrap} from '../../src/math'
 import type {Guard} from './places'
 import type {Run} from './run'
@@ -5,15 +6,10 @@ import type {Run} from './run'
 // The Banana Patrol walks its beat and has forgotten what it guards. Whoever
 // comes near gets a peel thrown at him. A peel that misses lies on the floor
 // and does what peels do. The shield sends it back to where it came from.
-export interface Foe{
+export interface Foe extends Opponent<Run>{
    readonly def:{id:string;area:number;shift?:'day'|'night'}
-   readonly p:V
-   yaw:number;hit:number;lift:number
-   readonly heart:number
-   readonly away:boolean;readonly peace:boolean;readonly hard?:boolean
    asleep?:boolean
-   step(r:Run,dt:number):void
-   calm(wait?:number):void;bop(r:Run):void;pop(r:Run):void;toss(from:V):void;touch(r:Run):void
+   calm(wait?:number):void
    // What a blade does to it.
    split?(r:Run,from:V):void
 }

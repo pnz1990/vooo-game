@@ -64,6 +64,9 @@ export class Chase extends FollowCamera<Run>{
   private look=0
   // How far it turns its head on top of that, to have both in the picture.
   private swivel=0
+  // When he comes too near the lens, it climbs over him.
+  private crowd=0
+  private dip=0
   private tuck=0
   private rail=[{x:0,n:0,y:0},{x:0,n:0,y:0}] as const
   constructor(lens:PerspectiveCamera,run:Run){
@@ -72,7 +75,7 @@ export class Chase extends FollowCamera<Run>{
      this.reset()
   }
   protected override resetView(){
-     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=this.air=this.encounter=this.wall=this.tuck=this.look=this.swivel=0
+     this.upward=this.roll=this.flight=this.gaze=this.yard=this.board=this.air=this.encounter=this.wall=this.tuck=this.look=this.swivel=this.crowd=this.dip=0
      this.led=false
   }
   protected override recoverView(){this.flight=this.upward=this.roll=0}
@@ -155,9 +158,9 @@ export class Chase extends FollowCamera<Run>{
        this.focus=false
        const face=Math.atan2(jan.p.x-p.x,p.z-jan.p.z),steady=jan.act==='charge'||jan.act==='turn'&&jan.f>.35||jan.act==='notice'
        // While he sets off and comes, the picture stays as it is.
-       if(!steady)this.look=damp(this.look,aloft?0:this.aside(face,separation,portrait),3.2,dt)
-       const d=wrap(face+this.look-this.heading),free=aloft?.10:.26
-       if(assist>0&&separation>1.2&&Math.abs(d)>free)this.heading+=clamp((d-Math.sign(d)*free)*1.7,-1.5,1.5)*dt*assist
+       if(!steady)this.look=damp(this.look,aloft?0:this.aside(face,separation,portrait),3.2+3.4*this.crowd,dt)
+       const d=wrap(face+this.look-this.heading),free=aloft?.10:.26,fast=1.5+1.7*this.crowd
+       if(assist>0&&separation>1.2&&Math.abs(d)>free)this.heading+=clamp((d-Math.sign(d)*free)*1.7,-fast,fast)*dt*assist
        if(aloft&&assist>0){const under=jan.p.y+1.9-p.y;this.pitch=damp(this.pitch,h.grounded&&under>3?.10:mix(.50,.12,smooth(0,8,under)),1.8*assist,dt);widen=2.6}
     }else if(auto&&depot.here&&assist>0&&!own&&!trail.scene){
        // Afterwards one wants to see the doors, and what is on the ring.
@@ -239,6 +242,19 @@ export class Chase extends FollowCamera<Run>{
     if(!line)aim.y=clamp(aim.y,(run.spill?.at.y??p.y)+.31,p.y+1.57+1.2*encounter)
     if(aim.distanceToSquared(p)>8.7+encounter*70)aim.copy(anchor)
     const pitch=this.place(dt,yaw,rad,following,line?'rope':'outside')
+    let over=0
+    if(meet&&!aloft){
+       const q=lens.position,gap=Math.hypot(q.x-jan.p.x,q.z-jan.p.z)-1.9
+       over=smooth(2.7,1,gap)
+       this.crowd=damp(this.crowd,over,over>this.crowd?9:2.2,dt)
+    }else this.crowd=damp(this.crowd,0,2.2,dt)
+    let down=0
+    if(this.crowd>.004){
+       // The same point stays in the middle, only from higher up.
+       const q=lens.position,flat=Math.max(1,Math.hypot(q.x-aim.x,q.z-aim.z)),was=Math.atan2(q.y-aim.y,flat)
+       q.y=Math.max(q.y,mix(q.y,jan.p.y+7.4,this.crowd))
+       down=Math.atan2(q.y-aim.y,flat)-was
+    }
     const speed=line?line.v/14.5:0
     let field=clamp(49+this.jump*1.86+encounter*(5+5*portrait)+9*this.flight*speed+3.6*this.zoom+4*this.upward+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
     // Where the ground keeps the lens from sinking far enough, it tilts.
@@ -252,7 +268,12 @@ export class Chase extends FollowCamera<Run>{
        swivel=clamp(wrap(mine+clamp(apart*.5,.20-half,half-.20)-yaw-this.sidestep),-1.1,1.1)*encounter
     }
     this.swivel=damp(this.swivel,swivel,5,dt)
-    lens.rotation.set(this.gaze-pitch,-yaw-this.sidestep-this.swivel,this.roll,'YXZ')
+    if(encounter>.01){
+       // Nor may Vooo drop out of it at the bottom.
+       const q=lens.position,low=Math.atan2(q.y-p.y-.7,Math.max(.6,Math.hypot(q.x-p.x,q.z-p.z)))-(pitch+down-this.gaze)-field*Math.PI/360+.13
+       this.dip=damp(this.dip,clamp(low,0,.7)*encounter,low>this.dip?12:3,dt)
+    }else this.dip=damp(this.dip,0,3,dt)
+    lens.rotation.set(this.gaze-pitch-down-this.dip,-yaw-this.sidestep-this.swivel,this.roll,'YXZ')
     if(run.spill)field=this.aboveDrop(run.spill,portrait)
     // ----------------------------------------------- the whole yard at once
     const {turned}=this,{crane}=docks

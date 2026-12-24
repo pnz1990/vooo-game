@@ -1,17 +1,18 @@
-import type {Company} from '../berry/game/company'
-import type {Orders} from '../berry/game/player'
-import type {Gait} from '../berry/actors/gait'
-import type {Echo} from '../berry/actors/echo'
+import type {Party} from '../src/gameplay/party'
+import type {Orders} from '../src/gameplay/player'
+import type {Gait} from '../src/motion/gait'
+import type {Echo} from '../src/motion/echo'
 import type {V} from '../src/math'
 
 export const tick=1/120
 
-interface Travellers extends Company{
+interface Travellers extends Party{
+   spill?:unknown
    down:number
-   jan:{story?:unknown}
-   gifts:{call?:V}
-   tips:{call?:V}
-   trail:Company['trail']&{guide?:V;aside?:number}
+   jan?:{story?:unknown}
+   gifts?:{call?:V}
+   tips?:{call?:V}
+   trail:Party['trail']&{guide?:V;aside?:number;prize?:unknown}
    step(input:Orders):void
 }
 interface Chapter{
@@ -21,7 +22,7 @@ interface Chapter{
    pip:Echo
    lens:{mode:string;angle:number;recover():void;point(at:V,aside?:number):void;render(dt:number):void}
    g:{state:{hour:number}}
-   discovery:{begin():void}
+   discovery?:{begin():void}
    pose(dt:number):void
 }
 
@@ -51,18 +52,18 @@ export class Motion{
             trail.guide=undefined
             if(trail.aside!==undefined)trail.aside=0
          }
-         if(gifts.call){pip.show(gifts.call);gifts.call=undefined}
-         if(tips.call){pip.show(tips.call);tips.call=undefined}
+         if(gifts?.call){pip.show(gifts.call);gifts.call=undefined}
+         if(tips?.call){pip.show(tips.call);tips.call=undefined}
          orders.bonk=orders.jump=orders.interact=orders.shoot=false
          game.clock+=tick
          game.pose(tick)
          pip.follow(run,lens.angle,game.clock,tick)
-         if(run.jan.story||trail.prize)break
+         if(run.jan?.story||trail.prize)break
       }
       if(steps>0){
          game.g.state.hour=hourAt(run.journal.clock)
          lens.render(steps*tick)
-         if(run.trail.prize)game.discovery.begin()
+         if(run.trail.prize)game.discovery?.begin()
       }
    }
 }

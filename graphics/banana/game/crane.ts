@@ -1,5 +1,5 @@
 import {clamp,damp} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {boxed,cellAt,cells,runway,upper} from '../stage/plan'
 import type {Mover} from './floor'
 import type {Run} from './run'

@@ -6,7 +6,7 @@ import {panel,petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import {type Fields} from '../../src/render/field'
-import {GardenRock} from '../stage/crags'
+import {GardenRock} from '../../src/environment/rocks'
 import {honey,indigo,wheat,bronze} from './heritage'
 import type {Run} from '../game/run'
 

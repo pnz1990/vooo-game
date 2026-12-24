@@ -1,5 +1,6 @@
+import {bridge,bridgeHeight} from '../../src/environment/span'
 import {V,clamp,fbm,mix,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 
 // Survey of the islands between Berry and the old road. Coordinates are
 // east, north and elevation. A deck is a walkable surface above an empty
@@ -25,11 +26,6 @@ export const foundryLane=new Course([
    [-7.14,-14.71,8.14],[-3.1,-12.51,7.37],[-.6,-9,6.41],[0,-6.9,6]
 ],.68)
 
-function bridge(knots:[number,number,number][],half:number,trestles:boolean){
-   const road=new Course(knots,.39)
-   const x=knots.map(k=>k[0]),n=knots.map(k=>k[1])
-   return {road,half,trestles,west:Math.min(...x)-3,east:Math.max(...x)+3,south:Math.min(...n)-3,north:Math.max(...n)+3}
-}
 export const orchardBridge=bridge([
    [-36.32,-99.84,20.64],[-35.13,-95.64,19.88],[-35.11,-89.84,19.01],[-34.46,-86.91,18.57],
    [-32.9,-83.81,18.28],[-29.1,-80.05,18.39],[-24.9,-76.82,18.74]
@@ -148,14 +144,7 @@ export function edgeOfGardens(x:number,n:number){
    return d
 }
 
-export function crossTimber(x:number,n:number){
-   for(const s of spans){
-      if(x<s.west||x>s.east||n<s.south||n>s.north)continue
-      const p=s.road.near(x,n,point)
-      if(p.distance<=s.half+.16)return p.y
-   }
-   return -Infinity
-}
+export const crossTimber=(x:number,n:number)=>bridgeHeight(spans,x,n)
 export function walkable(x:number,n:number,rock:number){
    return n< -45?Math.max(crossTimber(x,n),rock):rock
 }

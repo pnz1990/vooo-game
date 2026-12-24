@@ -1,115 +1,16 @@
-import {Box3,BufferGeometry,Float32BufferAttribute,DoubleSide,Group,InstancedMesh,Matrix4,Mesh,Ray,Vector3,type Object3D} from 'three'
-import {MeshBVH,CENTER,type ExtendedTriangle} from 'three-mesh-bvh'
-import {V} from '../math'
+import {Vector3} from 'three'
 import {ground,normalAt} from './land'
+import {Solids as Meshes} from '../gameplay/solids'
+export type {Query} from '../gameplay/solids'
 
-const identity=new Matrix4()
-type Region={bounds:Box3,bvh:MeshBVH,name:string,sheer?:boolean}
-export type Query=(triangle:ExtendedTriangle)=>boolean|void
-
-// All spatial queries take world coordinates. Rigid, authored meshes with
-// parents (the cottage in particular) get a transformed collision copy.
-// MeshBVH's index can be reordered without changing the rendered geometry.
-export class Solids{
- private chunks:Region[]=[]
- private ray=new Ray()
- private castBox=new Box3()
- private offsetRay=new V()
- private lateral=new V()
- private vertical=new V()
- private overlaps=(box:Box3)=>box.intersectsBox(this.castBox)
- constructor(group:Group){
-   this.add(group)
- }
- add(group:Object3D,filter:(m:Mesh)=>boolean=()=>true){
-   group.updateWorldMatrix(true,true)
-   group.traverse(o=>{
-     if(!(o instanceof Mesh)||o.userData.noClip||o instanceof InstancedMesh||!filter(o))return
-     const source=o.geometry
-     if(!source.getAttribute('position')?.count||source.index?.count===0)return
-     const geo=o.matrixWorld.equals(identity)&&source.index?source:source.clone().applyMatrix4(o.matrixWorld)
-     const bvh=new MeshBVH(geo,{strategy:CENTER,indirect:true})
-     this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:o.name,sheer:o.userData.sheer})
-   })
- }
- // Analytic grading gives a smooth floor. The steep sides of the actual
- // triangulated land still need a wall at the edge of the player's body.
- cliffs(tiles:Group,playable:Box3){
-   const points:number[]=[]
-   const a=new V(),b=new V(),c=new V(),ab=new V(),norm=new V()
-   for(const m of tiles.children){
-      if(!(m instanceof Mesh))continue
-      const {index,attributes:{position},boundingBox}=m.geometry
-      if(!index||!playable.intersectsBox(boundingBox))continue
-      for(let i=0;i<index.count;i+=3){
-          a.fromBufferAttribute(position,index.getX(i))
-          b.fromBufferAttribute(position,index.getX(i+1))
-          c.fromBufferAttribute(position,index.getX(i+2))
-          if(!playable.containsPoint(a)&&!playable.containsPoint(b)&&!playable.containsPoint(c))continue
-          norm.subVectors(c,a).cross(ab.subVectors(b,a))
-          if(norm.y*norm.y>norm.lengthSq()*.312)continue
-          points.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
-      }
-   }
-   if(!points.length)return
-   const geo=new BufferGeometry()
-   geo.setAttribute('position',new Float32BufferAttribute(points,3))
-   const bvh=new MeshBVH(geo,{strategy:CENTER})
-   this.chunks.push({bounds:bvh.getBoundingBox(new Box3()),bvh,name:'Land walls'})
- }
- visit(bounds:Box3,intersectsTriangle:Query){
-    this.castBox.copy(bounds)
-    for(const part of this.chunks){
-       if(!part.bounds.intersectsBox(bounds))continue
-       if(part.bvh.shapecast({intersectsBounds:this.overlaps,intersectsTriangle}))return true
-    }
-    return false
- }
- // `past` looks through what opens up by itself between the lens and Vooo.
- hit(from:V,dir:V,max=Infinity,past=false){
-    this.ray.set(from,dir)
-    let result=null
-    for(const {bounds,bvh,sheer} of this.chunks){
-      if(past&&sheer||!this.ray.intersectsBox(bounds))continue
-      const hit=bvh.raycastFirst(this.ray,DoubleSide,.0005,max)
-      if(hit&&hit.distance<max){max=hit.distance;result=hit}
-    }
-    return result
- }
- // Cast the edges of the near plane as well as its centre. A single
- // centre ray often slips through a narrow gap at the edge of a cliff.
- arm(origin:V,unit:V,span:number,radius=.104){
-    this.lateral.set(-unit.z,0,unit.x)
-    if(this.lateral.lengthSq()<.00001)this.lateral.set(1,0,0)
-    this.lateral.normalize()
-    this.vertical.crossVectors(unit,this.lateral)
-    let d=span
-    for(let i=-2;i<=2;i++){
-       this.offsetRay.copy(origin).addScaledVector(Math.abs(i)===2?this.lateral:this.vertical,Math.sign(i)*radius)
-       const hit=this.hit(this.offsetRay,unit,d+.111,true)
-       if(hit)d=Math.min(d,hit.distance-.111)
-    }
-    return Math.max(0,d)
- }
- // A short down ray for feet and landing, with a separate upper limit
- // for each layer. Never replace the path by a ceiling above a walker.
- support(x:number,z:number,floor:number,limit:number){
-    if(limit<=floor)return floor
-    this.ray.origin.set(x,limit,z)
-    this.ray.direction.set(0,-1,0)
-    for(const {bounds,bvh} of this.chunks){
-       if(limit<bounds.min.y||floor>=bounds.max.y||x<bounds.min.x||x>bounds.max.x||
-          z<bounds.min.z||z>bounds.max.z)continue
-       const hit=bvh.raycastFirst(this.ray,DoubleSide,0,limit-floor)
-       if(hit&&hit.point.y>floor&&Math.abs(hit.face?.normal.y??0)>.46)floor=hit.point.y
-    }
-    return floor
- }
+// The decorators of Berry's original lake can fall back to its analytic land.
+export class Solids extends Meshes{
+ private from=new Vector3()
+ private down=new Vector3(0,-1,0)
  top(x:number,z:number,limit=61,normal?:Vector3){
-    this.ray.origin.set(x,limit,z)
-    this.ray.direction.set(0,-1,0)
+    this.from.set(x,limit,z)
     const floor=ground(x,z)
-    const hit=this.hit(this.ray.origin,this.ray.direction,limit-floor)
+    const hit=this.hit(this.from,this.down,limit-floor)
     if(hit&&hit.point.y>floor){
       if(normal&&hit.face)normal.copy(hit.face.normal).multiplyScalar(hit.face.normal.y>=0?1:-1)
       return hit.point.y

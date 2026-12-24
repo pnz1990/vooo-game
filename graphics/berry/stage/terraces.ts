@@ -6,9 +6,9 @@ import {petal} from '../../src/cast/form'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {ground} from '../../src/world/land'
-import {GardenRock} from './crags'
+import {GardenRock} from '../../src/environment/rocks'
 import {Flags} from './flags'
-import type {Verge} from './verge'
+import type {Verge} from '../../src/environment/verge'
 import {tiers,span,tierHeight,dressedStone as stair,janRing as circle,songGate} from './royal'
 
 const earth=(x:number,n:number)=>ground(x,-n)

@@ -2,10 +2,10 @@ import * as T from 'three'
 import {V,noise,smooth,TAU} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Fields} from '../../src/render/field'
-import {GardenRock} from './crags'
+import {GardenRock} from '../../src/environment/rocks'
 import {Flags} from './flags'
 import {crestRoad,edgeOfRace,saltWidth,strand,topWidth} from './cascade'
-import type {Verge} from './verge'
+import type {Verge} from '../../src/environment/verge'
 import type {Course} from './course'
 
 const land=(x:number,n:number)=>ground(x,-n)

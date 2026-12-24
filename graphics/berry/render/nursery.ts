@@ -9,7 +9,7 @@ import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {honey,wheat,bronze,sigil} from './heritage'
-import {strawberryFruit} from '../stage/berries'
+import {strawberryFruit} from '../../src/environment/berries'
 import type {Run} from '../game/run'
 
 const moss=0x729137,celadon=0x2c6861

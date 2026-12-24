@@ -1,5 +1,5 @@
 import {V,clamp,damp,wrap} from '../../src/math'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import type {Place} from './places'
 import type {Run} from './run'
 

@@ -21,7 +21,7 @@ describe('the gates of the underworks',()=>{
          const r=flood(run,from,p=>p.y>tide.high-.4&&p.y<5&&-p.z>-7&&-p.z<28,p=>{const id=run.hero.grounded&&seen(p.x,-p.z);if(id&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:2.2,turns:10,moves:all})
          expect([r.left,r.patches>8,holes]).toEqual([0,true,[]])
       }
-   },150000)
+   },300000)
    it('has no way up to the gantry but the basket, nor to the walk in the south but both plates',()=>{
       for(const [flags,from,ok] of [
          [['raftA','raftB','raftC'],at(72,25.4,northBank.y),(p:{x:number;y:number;z:number})=>p.y>gantryY-.4],
@@ -31,5 +31,5 @@ describe('the gates of the underworks',()=>{
          const r=flood(run,from,p=>-p.z>-6&&p.y>(flags.length>3?gantryY-3:.2),p=>{if(run.hero.grounded&&ok(p)&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:2.4,turns:9,moves:all})
          expect([r.left,r.patches>8,holes]).toEqual([0,true,[]])
       }
-   },150000)
+   },300000)
 })

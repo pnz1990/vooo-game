@@ -1,7 +1,7 @@
 import {Euler,Quaternion} from 'three'
 import type {Vooo} from '../../src/cast/vooo'
 import {V,clamp,damp,smooth} from '../../src/math'
-import {reach} from '../../berry/actors/arms'
+import {reach} from '../../src/motion/arms'
 import {drop} from '../game/lines'
 import {barDrop} from '../render/props'
 import type {Run} from '../game/run'

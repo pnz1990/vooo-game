@@ -1,6 +1,6 @@
 import {clamp} from '../../src/math'
 import {lane,slopeOf,towers} from '../stage/plan'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import type {Run} from './run'
 
 // Barrels, two small ones and a big one, over and over. They come out of the

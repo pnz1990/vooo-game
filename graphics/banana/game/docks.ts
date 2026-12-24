@@ -1,6 +1,6 @@
 import {V,clamp,damp,smooth} from '../../src/math'
 import {key,type Scene} from '../../berry/game/scenes'
-import type {Orders} from '../../berry/game/player'
+import type {Orders} from '../../src/gameplay/player'
 import {at,cells,feedY,indoors,landingY,lowRun,lowY,mouth,roofTop,shutter,slopeOf,towers,upper,yard} from '../stage/plan'
 import {Barrels} from './barrels'
 import {Belts,onMain} from './belts'
@@ -14,6 +14,7 @@ import type {Mark,Trail} from './trail'
 // The first section. Outside, high over the harbour, two big switches start
 // the great belt: one stands on the roof of the crane house, and one where the
 // barrels come from.
+const conveyor={id:'feed',needs:['westSwitch','eastSwitch']}
 const lampView=at(34.6,41.4,25.6),lampLook=at(35,31.4,28)
 export const scenes:Record<string,Omit<Scene,'age'>>={
    // One switch: a lamp comes on over the shutter.
@@ -60,7 +61,7 @@ export class Docks{
       // While it is being shown, it opens when one can see it.
       const want=scene?.id==='feed'?smooth(1.1,3.2,scene.age):open
       this.gate=scene?.id==='feed'?want:damp(this.gate,want,3,dt)
-      for(const [i,id] of ['westSwitch','eastSwitch'].entries())this.lights[i]=damp(this.lights[i],Number(this.has(id)&&!(scene&&scene.age<.7&&this.since(r.book.get(id))<4)),7,dt)
+      for(const [i,id] of conveyor.needs.entries())this.lights[i]=damp(this.lights[i],Number(this.has(id)&&!(scene&&scene.age<.7&&this.since(r.book.get(id))<4)),7,dt)
       if(scene)return false
       return this.lines.step(dt,orders)
    }
@@ -87,12 +88,12 @@ export class Docks{
       }
       if(o.area===0&&o.kind==='switch'&&!this.has(o.id)){
          this.throw(o)
-         const both=this.has('westSwitch')&&this.has('eastSwitch')
+         const both=trail.ready(conveyor)
          if(!both){
             const text=o.id==='westSwitch'?'One switch is on! The other one is where the barrels come from.':'One switch is on, and no more barrels! The other one is on the crane house.'
             trail.show(scenes.one,()=>r.speak(text,5.2))
          }else{
-            r.journal.flags.add('feed')
+            trail.trigger(conveyor)
             trail.show(scenes.feed,()=>r.speak('The great belt is running! Hop on, it takes us into the hall.',6))
          }
       }

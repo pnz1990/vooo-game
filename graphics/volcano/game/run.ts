@@ -1,9 +1,10 @@
+import {meetRoller,runner} from '../../src/gameplay/enemies'
 import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
 import {V,clamp,mix} from '../../src/math'
 import type {Cue} from '../../berry/game/run'
 import type {Fall} from '../../berry/game/company'
-import {Player,type Orders} from '../../berry/game/player'
+import {Player,type Orders} from '../../src/gameplay/player'
 import type {Sfx} from '../../../src/audio/audio'
 import {eastWay,hall,indoors,lava,relief,rimRoad,shoulder,slopes,westWay} from '../stage/mountain'
 import {gardenLane,foundryLane,market,orchardBridge,orchardSwing,walkable} from '../stage/gardens'
@@ -231,36 +232,7 @@ export class Run{
       for(const e of this.enemies){
          if(range(h.p,e.p)>46)continue
          e.step(this,dt)
-         if(e.hit>=0)continue
-         const dist=range(h.p,e.p),rise=h.p.y-e.p.y
-         const front=(e.p.x-h.p.x)*Math.sin(h.yaw)+(e.p.z-h.p.z)*Math.cos(h.yaw)
-         if(dist<1.256&&h.striking&&Math.abs(rise)<.746&&front>=.26*dist){
-            const from=h.p.clone();from.y+=.511
-            const ray=e.p.clone().sub(h.p).setY(0).normalize()
-            if(dist>.12&&this.floor.rock?.hit(from,ray,dist-.08))continue
-            e.bonk(h.p,this.floor)
-            this.kills++
-            this.cue('block',from.addScaledVector(ray,Math.min(dist,.697)))
-            this.cue('stomp',e.p)
-            continue
-         }
-         if(dist>.863||rise>1.024||rise< -1.11)continue
-         if(h.v.y<=0&&!h.grounded&&h.last.y>e.p.y+.283&&rise<=.654&&dist<.773){
-            e.hit=0
-            this.kills++;this.combo++
-            h.leap('stomp',input.hold?9.31:7.68)
-            h.immune=Math.max(h.immune,.26)
-            this.cue('stomp',e.p)
-            if(this.combo>1)this.cue('combo',h.p)
-         }else if(dist<.52&&rise<.491&&rise>-.785){
-            if(!(h.guard&&front>=.11*dist)){if(!e.open)this.hurt(e.p)}
-            else if(!h.immune&&h.bashAge>.266){
-               h.push.copy(h.p).sub(e.p).setY(0).normalize().multiplyScalar(e.mode==='go'?5.2:3.9)
-               h.immune=.439
-               e.stagger()
-               this.cue('block',h.p)
-            }
-         }
+         meetRoller(this,e,input.hold,runner)
       }
    }
    // The melodica has just finished a complete performance of the song.

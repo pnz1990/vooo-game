@@ -1,3 +1,4 @@
+import {Sequence} from '../../src/gameplay/puzzles'
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import {alight,aloftHere,beat,bells,byCrane,chime,crane,craneY,eyes,flight,flightLength,belfry,grand,landing,mount,onGrand,pairs,roost,saddle,span,spring,steps,stone,stoneAt,terraceAt,tier,way as onward} from '../stage/terraces'
 import {nest,pillars} from '../stage/canopy'
@@ -58,7 +59,8 @@ export class Terraces{
    private ticked=[0,0]
    // The bells: how many have been rung as they should, when each was struck,
    // when one was wrong, and how much of the stair is there.
-   row=0
+   private readonly chimes=new Sequence(bells.map((_,i)=>i))
+   get row(){return this.chimes.progress}
    readonly struck=bells.map(()=>-99)
    sour=-99
    called=0
@@ -77,7 +79,7 @@ export class Terraces{
    get here(){const {x,y,z}=this.r.hero.p;return this.live&&this.r.journal.completed>3&&(!!this.ride||aloftHere(x,-z,y))}
    get awake(){return this.has('crane')}
    get home(){return !this.ride&&this.alone>homing}
-   restore(){this.row=this.has('grandStair')?3:0;this.called=this.row/3}
+   restore(){this.chimes.restore(this.has('grandStair')?bells.length:0);this.called=this.row/bells.length}
    reset(){
       this.scene=undefined;this.ride=undefined;this.gusts.length=0;this.on=-1;this.alone=99
       this.lids[0]=this.lids[1]=0;this.sour=-99
@@ -137,14 +139,13 @@ export class Terraces{
       const {r}=this,o=bells[i],t=r.t
       this.struck[i]=t
       r.cue('silverNote',o.at,o.tone);r.cue('bellRing',o.at)
-      if(this.row===3||i===this.row-1)return
-      if(i!==this.row){
-         const lost=this.row>0
-         this.row=0;this.sour=t;r.cue('fizzle',o.at)
+      const lost=this.row>0,answer=this.chimes.play(i)
+      if(answer==='ignored')return
+      if(answer==='wrong'){
+         this.sour=t;r.cue('fizzle',o.at)
          r.speak(lost?'No, no! The stones fall back. Listen to the chime: high, middle, low.':'The stones only shiver. The chime plays it over and over: high, middle, low.',4.6)
          return
       }
-      this.row++
       r.cue('grind',grand.at(grand.length*(this.row-.5)/3))
       if(this.row<3){r.speak(this.row===1?'The stones heard it! What comes next?':'Two! And now the lowest of all. Where does it hang?',4);return}
       r.trail.unlock({id:'grandStair'});this.play('grand')

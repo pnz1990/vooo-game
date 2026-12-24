@@ -1,3 +1,4 @@
+import {Guardian,finishAt} from '../../src/gameplay/guardian'
 import {V,TAU,clamp,mix,wrap} from '../../src/math'
 import {ring} from '../stage/mountain'
 import type {Aim,Run} from './run'
@@ -16,39 +17,28 @@ export interface Pip {p:V;v:V;age:number;alive:boolean;back:boolean}
 // Three berries run rings round the crater because they are afraid to stop.
 // Only the one carrying the ember glows, and only that one leaps. The ring
 // it aims at is fixed the moment it is drawn, exactly like Jan's.
-export class Trio{
+export class Trio extends Guardian<Run,Phase>{
    readonly runners:Sprinter[]=[0,1,2].map(()=>({p:centre.clone(),yaw:0,stride:0,speed:0}))
    readonly target=centre.clone()
    readonly from=centre.clone()
    readonly gift=centre.clone().add(new V(-1.7,0,1.9))
    readonly seeds:Pip[]=[0,1,2].map(()=>({p:new V(),v:new V(),age:0,alive:false,back:false}))
    lit=0
-   phase:Phase='watch'
-   age=0
-   span=1
-   hp=3
    lap=0
    impact=-9
-   bloom=-9
-   phraseAt=-9
-   picked=-9
    wave=-9
-   lines=0
-   saying=0
-   sentence=0
-   story?:'before'|'after'
    private spit=1
    private out=new V()
    private taught=false
-   constructor(readonly r:Run){this.reset()}
+   constructor(r:Run){
+      super(r,'watch',{id:'trio',phrases:3,reward:'A Heart Container! The Triplets kept it warm for you.'})
+      this.reset()
+   }
    get p(){return this.runners[this.lit].p}
    get yaw(){return this.runners[this.lit].yaw}
    set yaw(a:number){this.runners[this.lit].yaw=a}
-   get song(){return this.r.journal.flags.has('songGate')}
-   get awake(){return this.r.journal.flags.has('trio')}
    get inside(){return this.phase!=='watch'&&this.phase!=='friend'}
    get battling(){return this.inside&&this.phase!=='before'&&this.phase!=='after'&&!this.awake}
-   get f(){return clamp(this.age/this.span)}
    get inTune(){
       const {journal,hero,book}=this.r,gate=book.get('songGate').at
       return journal.completed>=5&&Math.abs(hero.p.y-gate.y)<2&&flat(hero.p,gate)<4.4
@@ -76,11 +66,10 @@ export class Trio{
       return out.set(ring.x+Math.sin(a)*3.4,ring.y,-ring.n+Math.cos(a)*3.4)
    }
    reset(){
-      this.story=undefined
-      this.hp=this.awake?0:3
+      this.resetMemory()
       this.age=0;this.lit=this.awake?1:0
       this.lap=.4
-      this.impact=this.bloom=this.phraseAt=this.picked=this.wave=-9
+      this.impact=this.wave=-9
       this.phase=this.awake?'friend':'watch'
       this.spit=1
       this.seeds.forEach(s=>s.alive=false)
@@ -89,40 +78,22 @@ export class Trio{
          m.yaw=this.awake?-Math.PI/2:0
       })
    }
-   private change(phase:Phase,seconds=1){this.phase=phase;this.age=0;this.span=seconds}
    private bound(p:V,limit=ring.r-dangerRadius+.24){
       const dx=p.x-ring.x,dz=p.z+ring.n,d=Math.hypot(dx,dz)
       if(d>limit){p.x=ring.x+dx*limit/d;p.z=-ring.n+dz*limit/d}
       p.y=ring.y
    }
    private talk(key:'before'|'after'){
-      const {r}=this,h=r.hero
-      this.change(key)
-      this.lines=this.saying=this.sentence=0
-      this.story=key
-      this.yaw=toward(h.p,this.p)
+      this.yaw=toward(this.r.hero.p,this.p)
+      this.face(key,this.yaw)
       this.seeds.forEach(s=>s.alive=false)
-      r.chapter=r.sayFor=0
-      h.pace=h.spin=h.stride=0;h.guard=false
-      h.yaw=this.yaw+Math.PI
-      h.v.setScalar(0);h.push.setScalar(0)
-      r.trail.guide=this.p
    }
-   // Also used by Skip. A skipped line is never a skipped encounter.
-   proceed(){
+   protected begin(){
       const {r}=this
-      this.story=undefined
-      if(this.phase==='before'){
-         this.change('pace',3.1)
-         this.spit=1.9
-         r.cue('bossWake',this.p)
-         r.speak('Watch the glowing one! Dodge its leap, then jump on it.',3.6)
-      }else if(this.phase==='after'){
-         r.journal.flags.add('memory');r.dirty=true
-         this.change('friend')
-         r.speak('A Heart Container! The Triplets kept it warm for you.',4)
-         r.trail.guide=this.gift
-      }
+      this.change('pace',3.1)
+      this.spit=1.9
+      r.cue('bossWake',this.p)
+      r.speak('Watch the glowing one! Dodge its leap, then jump on it.',3.6)
    }
    private volley(dt:number){
       const {r}=this,h=r.hero
@@ -187,11 +158,7 @@ export class Trio{
    }
    private remember(){
       const {r}=this,h=r.hero
-      this.hp--
-      this.phraseAt=r.t
-      r.cue('bossHit',this.p,undefined,2-this.hp)
-      h.leap('stomp',9.16)
-      h.immune=1.25
+      if(!this.regain(this.p))return
       const out=this.out.subVectors(h.p,centre).setY(0)
       if(out.lengthSq()<.01)out.set(1,0,0)
       h.push.copy(out.normalize()).multiplyScalar(-4.6)
@@ -200,10 +167,7 @@ export class Trio{
          this.change('recall',1.3)
          r.speak(this.hp===2?'It remembers! Two phrases to go.':'Just the last three notes!',2)
       }else{
-         r.journal.flags.add('trio');r.dirty=true
-         this.bloom=r.t
          this.change('settle',2.5)
-         r.cue('bossDefeat',this.p)
          r.speak('They’re slowing down. They can hear the beat!',2.4)
       }
    }
@@ -239,23 +203,11 @@ export class Trio{
       }
       const drum=r.book.get('drum').at
       if(!j.flags.has('container')){
-         if(Math.abs(h.p.y-this.gift.y)>.95||flat(h.p,this.gift)>1.25)return
-         j.flags.add('container')
-         j.hearts=j.maxHearts
-         this.picked=r.t
-         r.cue('heartContainer',h.p)
+         if(!this.collect(1.25,.95))return
          r.speak(j.maxHearts+' hearts! Now let’s start the mountain’s drum.',4.1)
-         r.dirty=true
          r.trail.guide=drum
       }else if(!j.flags.has('home')&&h.grounded&&drum.distanceTo(h.p)<1.9){
-         j.flags.add('home')
-         j.checkpoint='drum'
-         j.hearts=j.maxHearts
-         r.cue('checkpoint',drum);r.cue('levelComplete',h.p)
-         h.set(h.p,h.yaw)
-         r.chapter=r.sayFor=0
-         r.checkpointTime=r.t
-         r.dirty=r.showEnd=true
+         finishAt(r,'drum',drum)
       }
    }
    step(dt:number){

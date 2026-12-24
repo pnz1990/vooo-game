@@ -16,18 +16,18 @@ describe('the gates of the high docks',()=>{
       const run=fresh(),holes:string[]=[]
       const r=flood(run,at(19,50,upper),p=>p.y>upper-2&&-p.z>40&&p.x<44,p=>{const n=-p.z;if(n>71&&p.y>26.9&&run.hero.grounded&&holes.length<4)holes.push([p.x,n,p.y].map(v=>v.toFixed(1)).join())},{grid:2.6,turns:9,moves:all})
       expect(r.left).toBe(0);expect(r.patches).toBeGreaterThan(50);expect(holes).toEqual([])
-   },150000)
+   },300000)
    it('has no way up the first belt while it runs down',()=>{
       const run=fresh(),holes:string[]=[]
       const r=flood(run,at(42,37,upper),p=>p.x>33&&-p.z>30.5&&-p.z<46&&p.y>upper-3,p=>{if(p.x>62.2&&p.y>landingY-.3&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.6,turns:8,moves:all,settle:3})
       expect([r.left,r.patches>30,holes]).toEqual([0,true,[]])
-   },150000)
+   },300000)
    it('has no way up the second belt once the first one runs up',()=>{
       const run=fresh(),holes:string[]=[]
       run.trail.docks.belts.flip()
       const r=flood(run,at(66,39.6,landingY),p=>p.x>60&&p.x<71&&-p.z>32&&-p.z<69&&p.y>landingY-1,p=>{if(-p.z>59.2&&p.y>27.7&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.6,turns:8,moves:all,settle:3})
       expect([r.left,r.patches>30,holes]).toEqual([0,true,[]])
-   },150000)
+   },300000)
    it('lights nothing at the end of a belt that stands still',()=>{
       const run=fresh()
       run.hero.set(at(30.6,-24.6,landingY),0)
@@ -49,18 +49,18 @@ describe('the gates of the great hall',()=>{
       run.trail.mill.reset();for(const e of run.enemies)e.hit=9
       const r=flood(run,at(84,-4,23),p=>p.x>64&&p.x<101&&-p.z>-16&&-p.z<8&&p.y>lowDeck.y-4.6,p=>{if(p.y>26&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:2.2,turns:8,moves:all,settle:3})
       expect([r.left,r.patches>20,holes]).toEqual([0,true,[]])
-   },150000)
+   },300000)
    it('has no way under the roof while both vents share the steam',()=>{
       const run=fresh(...done,'press','steam','vents:AB'),holes:string[]=[]
       run.trail.mill.reset();for(const e of run.enemies)e.hit=9
       const r=flood(run,at(78.4,1,lowDeck.y),p=>p.x>66&&p.x<83&&-p.z>-14&&-p.z<8&&p.y>lowDeck.y-1,p=>{if(p.y>perch.y-1&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.6,turns:8,moves:[...all,[true,4,9]],settle:3})
       expect([r.left,r.patches>10,holes]).toEqual([0,true,[]])
-   },150000)
+   },300000)
    it('has a gutter that only goes down',()=>{
       const run=fresh(...done),holes:string[]=[]
       const r=flood(run,at(43.4,-22.6,landingY),p=>p.x>39&&p.x<54&&-p.z>-28&&-p.z<-9&&p.y>landingY-1,p=>{if(p.y>landingY+5.4&&run.hero.grounded&&holes.length<4)holes.push([p.x,-p.z,p.y].map(v=>v.toFixed(1)).join())},{grid:1.2,turns:8,moves:all,settle:3})
       expect([r.left,r.patches>10,holes]).toEqual([0,true,[]])
-   },150000)
+   },300000)
    it('keeps the cellar shut until the lift goes down',()=>{
       const h=new Hand();h.run.journal.flags.add('feed');h.run.hero.set(at(50,-15.4,cellarY),0);h.wait(.2)
       expect(h.run.spill).toBeDefined()

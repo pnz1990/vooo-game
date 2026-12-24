@@ -9,7 +9,7 @@ import {celPaint} from '../../src/cast/paint'
 import {barkPaint} from '../../src/world/elder'
 import {ground} from '../../src/world/land'
 import type {Gallery} from '../../src/render/gallery'
-import {GardenRock} from './crags'
+import {GardenRock} from '../../src/environment/rocks'
 import {woodland,limbs,limbWidth,bole} from './canopy'
 
 // Each walkable bough is a broad living limb with an irregular, nearly
