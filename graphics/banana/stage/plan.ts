@@ -324,11 +324,11 @@ crate(24.4,28.2,upper,1.5,.06);crate(26.1,28.4,upper,1.4,-.05);crate(25,28.3,upp
 crate(12,28.6,upper,1.3,.1);crate(11.8,27.1,upper,1,-.2);crate(11.6,-28.4,upper,1.5,.05);crate(13.2,-28.5,upper,1.2,-.1);crate(12,-26.9,upper,1,.3);crate(12.2,-28.4,upper+1.5,1.1,.2)
 crate(23.6,29.1,27,.9,.1);crate(24.7,29.1,27,.8,-.15)
 // From the floor up to the low run of the belt. One can always get back.
-crate(31.9,0,floorY,2.2,.02);crate(31.9,2.3,floorY,2.2,-.02);crate(31.9,-2.3,floorY,2.2,.03);crate(29.6,1.2,floorY,2.2,-.04);crate(29.5,-1.2,floorY,2.1,.05);crate(27.6,.2,floorY,1.5,.2);crate(31.9,1.1,floorY+2.2,2.2,.04);crate(31.9,-1.2,floorY+2.2,2.1,-.05);crate(32,-.1,floorY+4.4,2,.06);crate(29.9,1.6,floorY+2.2,1.1,.3)
+crate(31.9,0,floorY,2.2,.02);crate(31.9,2.3,floorY,2.2,-.02);crate(31.9,-2.3,floorY,2.2,.03);crate(29.6,1.2,floorY,2.2,-.04);crate(29.5,-1.2,floorY,2.1,.05);crate(27.45,.2,floorY,1.5,.2);crate(31.9,1.1,floorY+2.2,2.2,.04);crate(31.9,-1.2,floorY+2.2,2.1,-.05);crate(32,-.1,floorY+4.4,2,.06);crate(29.9,1.6,floorY+2.2,1.1,.3)
 crate(52,24,floorY,1.7,.1);crate(53.8,24.2,floorY,1.5,-.08);crate(52.8,24.1,floorY+1.7,1.3,.2);crate(80,-26,floorY,1.7,0);crate(81.9,-25.8,floorY,1.7,.1);crate(80.8,-26,floorY+1.7,1.5,-.1);crate(106.4,26.4,floorY,1.7,.06);crate(108.2,26.8,floorY,1.4,-.2)
 // On the quay.
 crate(27.6,33.2,upper,1.5,.05);crate(29.3,33.1,upper,1.3,-.1);crate(28.4,33.2,upper+1.5,1.1,.25);crate(41.4,33.4,upper,1.5,.1);crate(41.2,35,upper,1.1,-.2);crate(3.6,33.2,upper,1.4,.1);crate(28.4,48.2,upper,1.4,.1);crate(9.8,48,upper,1.3,-.1)
-crate(68.6,34.4,landingY,1.2,.1);crate(63.4,65.6,28,1.2,.2);crate(99.4,59.6,34,1.3,.1);crate(26,34.2,lowY,.9,.2)
+crate(68.6,34.4,landingY,1.2,.1);crate(63.4,65.6,28,1.2,.2);crate(99.4,59.6,34,1.3,.1);crate(27.3,33.65,lowY,.9,.2)
 
 // ------------------------------------------------------------------- queries
 const key=(i:number,j:number)=>i*4096+j,cell=.2

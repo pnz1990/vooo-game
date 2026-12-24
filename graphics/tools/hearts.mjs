@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import {withViewer,out} from './browser.mjs'
 const remote=process.env.SITE
 const port=Number(process.env.PORT||5572)
-const server=remote?undefined:await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
-const url=(id,suffix='')=>(remote||'http://127.0.0.1:'+port+'/')+(id==='berry'&&!remote?'chapter':id)+'/'+suffix
+const server=remote?undefined:await preview({configFile:'vite.game.ts',preview:{host:'127.0.0.1',port,strictPort:true}})
+const url=(id,suffix='')=>(remote||'http://127.0.0.1:'+port+'/')+id+'/'+suffix
 const query='?qa&ui&persist&native'
 process.env.SITE=url('berry')
 process.env.ISLAND='1';process.env.PARAMS='&ui&persist'
@@ -29,7 +29,8 @@ try{
       const initial=await page.evaluate(()=>island.run.journal.maxHearts)
       assert.equal(initial,3)
       await ready()
-      for(const [i,id] of ['berry','volcano','cherry'].entries()){
+      const islands=['berry','volcano','cherry','banana'],full=3+2*islands.length
+      for(const [i,id] of islands.entries()){
          if(i)await go(id)
          const before=3+i*2
          const result=await page.evaluate(()=>{
@@ -54,7 +55,8 @@ try{
          })
          console.log(id,result.previous,result.found,result.sounds,result.state.capacity)
          await shot(id+'-seeds')
-         assert.deepEqual(result.previous,{hp:before,max:before,seeds:0})
+         // He arrives with the hearts he had left on the island before.
+         assert.deepEqual(result.previous,{hp:i?2:before,max:before,seeds:0})
          assert.deepEqual(result.found,[[1,1,before],[2,1,before],[2,1,before],[3,before+1,before+1]])
          assert.equal(result.hud,before+1)
          assert.ok(result.active)
@@ -80,20 +82,20 @@ try{
             return healed
          })
          assert.deepEqual(after,[before+2,before+2,3,true])
-         if(i===2){
+         if(i===islands.length-1){
             await page.reload({timeout:100000});await ready()
-            assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts,document.querySelector('#newHeart').hidden]),[2,9,true])
+            assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts,document.querySelector('#newHeart').hidden]),[2,full,true])
          }
       }
       await go('volcano')
-      assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts]),[9,9])
+      assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts]),[2,full])
       await page.evaluate(()=>island.draw())
-      await shot('volcano-nine')
+      await shot('volcano-full')
       await page.evaluate(()=>stage.hud.show('complete'))
-      assert.equal(await page.locator('.whole svg').count(),9)
-      await shot('ending-nine')
+      assert.equal(await page.locator('.whole svg').count(),full)
+      await shot('ending-full')
       await go('volcano','&replay=1')
       assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts,island.run.seeds]),[3,3,0])
-      console.log('Passed. Three seed rewards, three guardian rewards, old saves, saved damage, full ending and isolated replay.')
+      console.log('Passed. Four seed rewards, four guardian rewards, old saves, saved damage, full ending and isolated replay.')
    })
 }finally{await server?.close()}

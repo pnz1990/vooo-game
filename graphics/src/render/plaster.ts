@@ -23,6 +23,8 @@ export interface Coat{
    wear?:number
    // Something of his own to say about the plaster, before it wears.
    more?:string
+   // And about the whole wall, bricks and all, when it is done.
+   last?:string
 }
 const n1=(v:number)=>v.toFixed(3)
 // A banana, a star, a leaf and a present, round the origin and about a metre
@@ -33,7 +35,7 @@ float stencilOf(vec2 q,float which){
    return which<.5?max(length(q-vec2(0.,.12))-.42,.35-length(q-vec2(0.,.32))):which<1.5?r-(.26+.095*cos(5.*a)):which<2.5?max(max(abs(q.x),abs(q.y))-.29-.05*cos(4.*a),-(min(abs(q.x),abs(q.y))-.045)):length(vec2(q.x*(2.0+1.5*q.y),q.y))-.38;
 }`
 export const coated=(o:Coat)=>{
-   const {floor,tiles,tones,frieze,signs,where,wear=.565,more='',edge='vec3(.50,.215,.090)',glaze=['vec3(.070,.225,.215)','vec3(.135,.335,.300)','vec3(.50,.36,.17)']}=o
+   const {floor,tiles,tones,frieze,signs,where,wear=.565,more='',last='',edge='vec3(.50,.215,.090)',glaze=['vec3(.070,.225,.215)','vec3(.135,.335,.300)','vec3(.50,.36,.17)']}=o
    return brickPaint+/*glsl*/`
    if(A.y>-.5&&an.y<.62){
       float h=P.y,u=w.x,soft=.010+fwidth(u)*.7,sh=.010+fwidth(h)*.8;
@@ -79,5 +81,6 @@ export const coated=(o:Coat)=>{
       n=normalize(mix(n,flat_,(1.-max(off,under))*.85)+vec3(fine.g-.5,0.,fine.b-.5)*.07*detail);
       rough=mix(mix(.80,.95,hem),rough,under);
    }
+   ${last}
 `}
 export const plaster=(u:Fields,o:Coat)=>{const m=material(u,coated(o));m.fragmentShader=stencil+'\n'+m.fragmentShader;return m}

@@ -168,6 +168,15 @@ The crane house at the end of the yard is the first thing one sees outside, so i
 the house (`banana/stage/cranehouse.ts`). Every rest lamp is part of the baked light (`restLamps` in `stage/roofLamps.ts`),
 and `checks/banana-lamps.spec.ts` makes sure that nobody is hurt while he looks round beside one.
 
+The bed of the lake (`banana/stage/lakebed.ts`) is only seen while the gate is up: a road with kerbs, a garden of sugar,
+and what fell off the gantries. All of it stays below `tide.high`, off the road and out of the way of the rafts. Walls
+that stand in the lake take `soaked` from `render/paints.ts`: icing down from the line where the syrup stops, a crust at
+the foot, pools on the flat.
+
+What the house hides is not drawn (`banana/render/ridge.ts`): from one side of the roof nothing of the other. Openings in
+`render/foundry.ts` know from which side one can look in. `checks/banana-ridge.spec.ts` proves that nothing in view is
+left out.
+
 In the tower the glass tubes make way for the lens. Every hoop and horn is one instance with a state of its own (`Brasses` in `banana/stage/mailroom.ts`): it goes as a whole and comes back as a whole, and during a ride all of them stay.
 
 ## Checks

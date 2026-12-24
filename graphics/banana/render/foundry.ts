@@ -1,3 +1,4 @@
+import {behindHouse} from './ridge'
 import {skyArc} from '../game/sky'
 import {Stage} from '../../src/render/stage'
 import * as T from 'three'
@@ -65,7 +66,13 @@ export class Foundry extends Stage{
    private ports:readonly (readonly [T.Box3,number])[]
    private readonly archway=new T.Box3(new V(arch.x0,cellarY,-pit.n1-1),new V(arch.x1,arch.top,-pit.n1))
    private frustum=new T.Frustum();private matrix=new T.Matrix4()
-   private gaps:{box:T.Box3;open:()=>boolean}[]
+   // What one can look through, and from where on the outside: nobody on the
+   // roof looks in at the gate below him.
+   private gaps:{box:T.Box3;open:()=>boolean;from:(p:V)=>boolean}[]
+   // Everything that stands outside or moves about, to be left out while the
+   // house is in front of it.
+   private about:T.Mesh[]=[]
+   private readonly bounds=new T.Box3()
    gate=0
    // The title is painted from a place where there is a wall in the story.
    staged=false
@@ -83,13 +90,16 @@ export class Foundry extends Stage{
       const gap=(o:typeof door)=>new T.Box3(new V(o.x0,o.y0,-31.4),new V(o.x1,o.y1,-29.8))
       this.passage=[new T.Box3(new V(upDoor.x0,upDoor.y0,29.8),new V(upDoor.x1,upDoor.y1,31.4)),new T.Box3(new V(upDoor.x0,upDoor.y0,-tower.n1-1.5),new V(upDoor.x1,upDoor.y1,-tower.n1+.1))]
       this.ports=[[this.passage[1],1],[new T.Box3(new V(doorway.x0,chamber.y,-tower.n1-1.5),new V(doorway.x1,doorway.y1,-tower.n1+.1)),2]]
-      this.gaps=[{box:gap(door),open:()=>true},{box:gap(mouth),open:()=>this.gate>.02},{box:this.passage[0],open:()=>this.leaves()[0]>.01},{box:new T.Box3(new V(skylight.x0,54.6,-skylight.n),new V(skylight.x1,57,skylight.n)),open:()=>this.leaves()[3]>.01}]
+      const north=(p:V)=>p.z<-29.7
+      this.gaps=[{box:gap(door),open:()=>true,from:north},{box:gap(mouth),open:()=>this.gate>.02,from:north},{box:this.passage[0],open:()=>this.leaves()[0]>.01,from:p=>p.z>29.7},{box:new T.Box3(new V(skylight.x0,54.6,-skylight.n),new V(skylight.x1,57,skylight.n)),open:()=>this.leaves()[3]>.01,from:p=>p.y>54}]
    }
    // Call once everything is in the scene.
    ready(inner:readonly T.Object3D[],outer:readonly T.Object3D[],deep:readonly T.Object3D[]=[],shaft:readonly T.Object3D[]=[],high:readonly T.Object3D[]=[],round:readonly T.Object3D[]=[],pair:readonly T.Object3D[]=[]){
       const list=(roots:readonly T.Object3D[])=>{const l:T.Mesh[]=[];for(const r of roots)r.traverse(o=>{if(o instanceof T.Mesh)l.push(o)});return l}
       this.inner=list(inner);this.outer=[...list(outer),this.sky];this.deep=list(deep);this.shaft=list(shaft);this.high=list(high);this.round=list(round);this.pair=list(pair)
       ochred(this.scene,this.bank)
+      const rooms=new Set([...this.inner,...this.deep,...this.shaft,...this.high,...this.round,...this.pair,this.sky])
+      this.scene.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&!(o instanceof T.SkinnedMesh)&&o.frustumCulled&&!rooms.has(o))this.about.push(o)})
       this.shades.dirty()
    }
    // Half the world is behind a wall. Its shadows are still wanted, so only
@@ -98,7 +108,7 @@ export class Foundry extends Stage{
       const {camera}=this,up=!this.staged&&(inTower(camera.position.x,-camera.position.z,camera.position.y,.2)||this.ports.some(([o])=>o.containsPoint(camera.position))),round=!this.staged&&inDepot(camera.position.x,-camera.position.z,camera.position.y),home=this.staged||!up&&!round&&indoors(camera.position.x,-camera.position.z,camera.position.y)
       camera.updateMatrixWorld()
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      const through=this.gaps.some(g=>g.open()&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
+      const through=this.gaps.some(g=>g.open()&&(home||g.from(camera.position))&&this.frustum.intersectsBox(g.box)&&g.box.distanceToPoint(camera.position)<140),{x,y,z}=camera.position,below=!this.staged&&deepIn(x,-z,y)
       // Out of the first room one looks up the shaft, and out of the shaft into
       // the first room.
       const under=home&&!below&&y<floorY&&x>pit.x0-1.5&&x<pit.x1+1.5&&-z<pit.n1+1,look=(below&&-z<pit.n1+6&&Math.abs(x-50)<7||under)&&this.frustum.intersectsBox(this.archway)
@@ -140,6 +150,15 @@ export class Foundry extends Stage{
       }
       small.dispose()
    }
+   private behind(){
+      const l:T.Mesh[]=[];if(this.staged||!this.seen.outer||this.bank.inhall.value)return l
+      for(const m of this.about){
+         if(!m.visible||!(m.layers.mask&1))continue
+         const g=m.geometry as T.BufferGeometry;if(!g.boundingBox)g.computeBoundingBox()
+         if(behindHouse(this.camera.position,this.bounds.copy(g.boundingBox!).applyMatrix4(m.matrixWorld))){m.layers.disable(0);l.push(m)}
+      }
+      return l
+   }
    protected resizePasses(w:number,h:number){this.lit.setSize(w,h);this.water.resize(w,h);this.water.last=-100}
    draw(t=this.time){
       this.beginFrame(t)
@@ -156,8 +175,10 @@ export class Foundry extends Stage{
       if(sea){u.reflection.value=0;this.water.prepare(renderer,scene,camera,this.visibility)}
       meter.begin('landscape')
       this.visibility.select(camera)
+      const hidden=this.behind()
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
+      for(const m of hidden)m.layers.enable(0)
       meter.end()
       this.resolve.material.uniforms.ajar.value=this.gate
       meter.begin('water')

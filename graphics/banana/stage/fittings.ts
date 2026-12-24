@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {V,TAU,rng} from '../../src/math'
 import type {Fields} from '../../src/render/field'
-import {beltPaintOf,type Paints} from '../render/paints'
+import {beltPaintOf,soaked,type Paints} from '../render/paints'
+import {brickPaint,slabPaint} from '../../src/render/buildings'
+import {material} from '../../src/render/surface'
 import {Smith,at,brass,brick,bronze,copper,cream,dark,gear,ink,iron,plank,steel,stone,tooth,wood} from './smith'
 import {band,boards,coping,quoins,railing,rim} from '../../src/environment/decks'
 import {jamb,voussoirs} from '../../src/environment/walls'
@@ -9,6 +11,7 @@ import {plaster} from '../../src/render/plaster'
 import {amberOf} from '../../src/environment/amber'
 import {cellar,shaftway} from './cellar'
 import {craneHouse} from './cranehouse'
+import {lakebed} from './lakebed'
 import {bodies,boilers,cellarY,deepIn,grates,cells,crates,feedY,floorY,hung,landingY,lane,mainBelt,mast,mouth,nook,pit,posts,rails,runway,shed,slopeOf,train,upper,ways,yard,type Body,type Way,type Wheel} from './plan'
 import {fires,lamps} from './lamps'
 import {inTower} from './tower'
@@ -134,7 +137,7 @@ export class Fittings{
       // Lime wash, over tiles as dark as the lake is old. It comes off in
       // sheets down here, and nobody minds.
       const amber=amberOf(u),lime=plaster(u,{floor:cellarY,tiles:2.02,glaze:['vec3(.050,.135,.125)','vec3(.095,.215,.185)','vec3(.34,.235,.10)'],tones:[[cellarY,'vec3(.44,.325,.195)'],[5.05,'vec3(.150,.235,.190)']],
-         frieze:{y:4.42,half:.52,every:1.3,inks:['vec3(.60,.36,.075)','vec3(.42,.145,.070)','vec3(.09,.25,.23)','vec3(.20,.29,.105)'],line:'vec3(.42,.145,.070)'},wear:.535,edge:'vec3(.31,.150,.070)'})
+         frieze:{y:4.42,half:.52,every:1.3,inks:['vec3(.60,.36,.075)','vec3(.42,.145,.070)','vec3(.09,.25,.23)','vec3(.20,.29,.105)'],line:'vec3(.42,.145,.070)'},wear:.535,edge:'vec3(.31,.150,.070)',last:soaked}),drunk={brick:material(u,brickPaint+soaked),slab:material(u,slabPaint+soaked)} as Partial<Record<string,T.Material>>
       const hall=side(101),quay=side(201),deep=side(301),shaft=side(401)
       // Under the floor of the hall, and in the shaft that leads down there.
       const low=(x:number,n:number,y:number)=>y>=floorY-.95||x>nook.x0-.6&&x<nook.x1+.6&&n>nook.n0-.6&&n<nook.n1+.6&&y>8?undefined:deepIn(x,n,y)?deep:x>pit.x0-1.1&&x<pit.x1+1.1&&n<pit.n1+1.1?shaft:undefined
@@ -152,7 +155,7 @@ export class Fittings{
          column(s.iron,p.x,p.n,p.r,p.y0,p.y1,p.n<31.2?iron:frame)
       }
       this.crates()
-      this.hallWorks(hall);millwork(hall);cellar(deep);shaftway(shaft)
+      this.hallWorks(hall);millwork(hall);cellar(deep);lakebed(deep);shaftway(shaft)
       this.pipes(hall)
       this.quayWorks(quay)
       this.wheels()
@@ -162,7 +165,7 @@ export class Fittings{
       this.belts.set('line',belt(ways.filter(w=>w.belt==='line'),hall,u,this.inner,rolls))
       for(const id of ['A','B'])this.belts.set(id,belt(ways.filter(w=>w.belt===id),quay,u,this.outer,rolls))
       this.rollers(rolls.filter(o=>o.x.z>-30.6),this.inner);this.rollers(rolls.filter(o=>o.x.z<=-30.6),this.outer)
-      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board','coat','amber'] as const)if(s[k]?.count){const m=s[k]!.mesh(k==='coat'?lime:k==='amber'?amber:paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
+      for(const [s,g] of [[hall,this.inner],[quay,this.outer],[deep,this.deep],[shaft,this.shaft]] as const)for(const k of ['brick','slab','iron','board','coat','amber'] as const)if(s[k]?.count){const m=s[k]!.mesh(k==='coat'?lime:k==='amber'?amber:s===deep&&drunk[k]||paint[k],k+' of the '+(s===hall?'hall':s===quay?'quay':s===deep?'cellar':'shaft'));g.add(m)}
       this.glows=this.fires()
    }
    private rollers(list:{x:V;axis:V}[],g:T.Group){

@@ -36,6 +36,8 @@ const paint=/*glsl*/`
    float shore_=6.;
    if(P.z>8.6)shore_=min(P.x-77.,84.-P.x);
    else{vec2 s=texture(shoreMap,vec2((P.x-22.)/86.,(-P.z+7.6)/37.)).rg;shore_=mix(s.g*s.g,s.r*s.r,full)*6.;}
+   // No shore is as straight as a ruler: it creeps up here, and draws back there.
+   {vec4 s=texture(randomField,(P.xz+drag*.2)*.071),z=texture(randomField,(P.xz+drag*.5)*.31+s.gb*.2);shore_=max(0.,shore_+((s.r-.5)*2.6+(z.g-.5)*1.1)*smoothstep(3.4,.5,shore_)*mix(1.,.45,full));}
    ${melt({...honey,falls:'0.',wide:'0.',depth:'clamp(shore_*.62,0.,1.)',along:'(P.xz+drag)*.62',pace:.5})}
    vec2 q_=P.xz+drag;
    float fine=texture(randomField,q_*.23+(a.gb-.5)*.4).b;
