@@ -12,14 +12,14 @@ project has no image, model, audio or font files.
 
 | Build | Where | What it is |
 |---|---|---|
-| [The game](https://pnz1990.github.io/vooo-game/) | repository root | The complete 2.5D adventure: ten worlds, the world map, the story and the ending |
-| [The 3D game](https://pnz1990.github.io/vooo-game/world/) | `graphics/world` | The rewrite in 3D: a title page, a little sea with every island on it, and one journey. Hearts, gems, Star Seeds and gifts go with Vooo from island to island. The islands below are its chapters |
+| [The game](https://pnz1990.github.io/vooo-game/) | `graphics/world` | The adventure in 3D: a title page, a little sea with every island on it, and one journey. Hearts, gems, Star Seeds and gifts go with Vooo from island to island. The islands below are its chapters. Plays with a Switch Pro Controller, any other pad, keys or fingers, and without a connection once it has been opened |
 | [Berry Island in 3D](https://pnz1990.github.io/vooo-game/berry/) | `graphics/berry` | The first island rebuilt as a third-person chapter, from Sunrise Meadow to Jan. See [graphics/README.md](graphics/README.md) |
 | [Strawblaze Volcano in 3D](https://pnz1990.github.io/vooo-game/volcano/) | `graphics/volcano` | The second island in 3D, from the Cinder Slopes to the Strawberry Triplets. See [graphics/docs/VOLCANO.md](graphics/docs/VOLCANO.md) |
 | [Cherry Sky in 3D](https://pnz1990.github.io/vooo-game/cherry/) | `graphics/cherry` | The third island in 3D, complete: from the Lookout over the Blossom Isles, through the Orchard Gate, down into the Root Hollows, up through the Hollow Trunk, out under a paper parasol over the Canopy to the cranes' nest on top of the world, up the King's Terraces on the back of a crane, and on to the court of Cherry King Pitt, who fights in three-four time. See [graphics/docs/CHERRY_SKY.md](graphics/docs/CHERRY_SKY.md) |
-| [Banana Factory in 3D](https://pnz1990.github.io/vooo-game/banana/) | `graphics/banana` | The fourth island in 3D, opening section by section. The High Docks are playable: a yard crane, belts that turn round, barrels, and the great belt into the hall. Design notes in [graphics/docs/BANANA_FACTORY.md](graphics/docs/BANANA_FACTORY.md) |
-| [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) | `graphics/` | Lake, water, terrain and character studies. Its lake overlook also plays behind the game's title screen |
-| [3D adventure](https://pnz1990.github.io/vooo-game/3d/) | `adventure/` | An earlier, frozen 3D take on all ten islands. See [adventure/README.md](adventure/README.md) |
+| [Banana Factory in 3D](https://pnz1990.github.io/vooo-game/banana/) | `graphics/banana` | The fourth island in 3D, complete: the High Docks, the hall of machines, the Underworks, the Sorting Tower, the roofs by day and by night, and the Shipping Hall, where Bannamageddon works alone. See [graphics/docs/BANANA_FACTORY.md](graphics/docs/BANANA_FACTORY.md) |
+| [Graphics lab](https://pnz1990.github.io/vooo-game/graphics/) | `graphics/` | Lake, water, terrain and character studies |
+| [The 2D game](https://pnz1990.github.io/vooo-game/2d/) | repository root | The complete 2.5D adventure in ten worlds that the 3D game grows out of. Nothing leads there from the game any more |
+| [First 3D take](https://pnz1990.github.io/vooo-game/2d/3d/) | `adventure/` | An earlier, frozen 3D take on all ten islands. See [adventure/README.md](adventure/README.md) |
 
 ## The story
 

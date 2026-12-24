@@ -18,7 +18,11 @@ import type {LightStudy} from '../src/state'
 import type {WebGLRenderer} from 'three'
 import {chapters,healed} from './ledger'
 import {keep,settings} from './settings'
+import {keepHere} from './offline'
 import {arrived,depart,seen} from './voyage'
+import {feel} from './feel'
+import {step} from './focus'
+import {hearing,keepAwake,padline,watchPads} from './notice'
 
 // Every island is played on the same page: the same keys, the same screens,
 // the same way in and out. What only one of them has, it brings along.
@@ -87,6 +91,20 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
    const budget=new FrameBudget()
+   ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
+   ctl.pressed=()=>hearing(audio,()=>hud.mute)
+   ctl.changed=()=>{
+      document.documentElement.dataset.device=hud.container.dataset.device=ctl.device
+      if(hud.screen==='pause')hud.updateGuide(ctl)
+      if(hud.screen!=='play')atHand()
+   }
+   // Whoever holds a pad sees which button is chosen, and what the thumbs do.
+   function atHand(){
+      const s=hud.screen,pad=ctl.device==='pad',box=el('screen')
+      padline(!pad||s==='play'||s==='music'?'none':s==='talk'?'talk':s==='title'?'title':'page',ctl.pad.make,box)
+      if(!pad||s==='play'||s==='talk'||s==='music'||box.contains(document.activeElement))return
+      (box.querySelector<HTMLElement>('.gold')??box.querySelector<HTMLElement>('button'))?.focus({preventScroll:true})
+   }
    let lines:Line[]=[],line=0,then:()=>void=()=>{}
    let last=performance.now(),sinceSave=0,answered=0,gone=false
 
@@ -114,6 +132,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       hud.show(screen)
       if(screen==='play'){budget.resume();hud.paint(ctl)}
       if(screen==='pause')hud.updateGuide(ctl)
+      atHand()
       if(screen==='complete')audio.music('victory',.48)
       if(screen==='play')score()
       audio.duckMusic(screen==='play'||screen==='complete'?1:screen==='music'?0:.47)
@@ -135,6 +154,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       }else if(who==='bramble'&&line===1)audio.hush(52,.66)
       else audio.play('uiMove')
       hud.line(lines[line++],line===lines.length)
+      atHand()
    }
    function begin(){
       audio.music(plan.opening)
@@ -152,7 +172,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       answered=0
       switchTo('music')
       const gate=run.jan.inTune&&!run.jan.song
-      music.open(ctl.device==='pad',log.flags.has('tablet'),teach||gate,gate)
+      music.open(ctl.device==='pad'?ctl.pad.make:undefined,log.flags.has('tablet'),teach||gate,gate)
    }
    // Moss hands something over the counter, or does not. The page is written
    // anew, and the same button keeps the focus.
@@ -177,11 +197,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(screen==='music'){audio.unlock();music.command(key);return}
       if(key==='up'||key==='down'||key==='left'||key==='right'){
          if(screen==='play'||screen==='talk')return
-         const buttons=Array.from(el('screen').querySelectorAll('button'))
-         if(!buttons.length)return
-         const i=buttons.findIndex(b=>b===document.activeElement)
-         const change=key==='up'||key==='left'?-1:1
-         buttons[i<0?0:(i+change+buttons.length)%buttons.length].focus()
+         step(el('screen'),key)
          return
       }
       if(key.startsWith('buy:')){
@@ -195,6 +211,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(['dash','guard','soft'].includes(key)||key.startsWith('look')||key.startsWith('tilt'))return
       audio.unlock()
       if(key==='world'||key==='onward'){sail(key==='onward');return}
+      if(screen==='title'&&key==='esc'){sail();return}
       if(key==='next'||key==='act'||key==='jump'){
          if(screen==='talk'){follow();return}
          if(screen==='play'){ctl.action=true;return}
@@ -268,6 +285,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
          const {kind,at,tone}=cue,sung=plan.sung?.(cue)??false
          const pan=((at.x-p.x)*Math.cos(lens.angle)+(at.z-p.z)*Math.sin(lens.angle))*.216
          const far=1/(1+.026*at.distanceToSquared(p)),volume=plan.loudness?.(cue,far)??far
+         if(ctl.device==='pad')feel(kind,far,ctl.pad.raw)
          audio.play(kind as never,{pan:clamp(pan,-.84,.84),volume:volume*(kind==='step'?.54:kind==='coin'?.46:1),pitch:sung&&tone!==undefined?2**((tone-79)/12):undefined})
          if(cue.phrase!==undefined){
             const song=songFor(plan.song)!
@@ -286,7 +304,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(touched)audio.pip(touched.tone,.9,audio.now+.02,touched.volume)
    }
    function update(dt:number,draw=true){
-      ctl.poll()
+      ctl.poll(dt)
       if(hud.screen==='music'){
          music.update(dt)
          if(plan.answered?.()&&(answered+=dt)>1.5)switchTo('play')
@@ -370,6 +388,9 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       void arrived(true)
       return
    }
+   ctl.changed()
+   watchPads(()=>ctl.device==='pad',()=>{if(hud.screen==='play')switchTo('pause')})
+   keepAwake();keepHere()
    const go=()=>arrived().then(()=>{
       last=performance.now()
       requestAnimationFrame(frame)

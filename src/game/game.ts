@@ -56,8 +56,8 @@ export interface TapeResult {
   coins: number;
 }
 
-/** Where the 3D version lives, beside this game on the same site (graphics/berry, built into dist/berry by CI). */
-export const THREE_D_URL = 'berry/';
+/** Where the 3D version lives: one floor up, because CI puts this game into 2d/ of the same site. */
+export const THREE_D_URL = '../berry/';
 
 const THEME_MUSIC: Record<string, MusicId> = {
   meadow: 'meadow',

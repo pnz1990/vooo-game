@@ -52,16 +52,22 @@ jobs:
           npm --prefix graphics ci
           npm --prefix graphics test
           npm --prefix graphics run build
-          cp -R graphics/dist/game/. dist/
-          rm -r graphics/dist/game
-          mkdir -p dist/graphics
-          cp -R graphics/dist/. dist/graphics/
-          cp -R graphics/evidence dist/graphics/evidence
+          mv graphics/dist/game site
+
+      # The address opens the 3D game. The 2D one it grew out of keeps a place of
+      # its own, to which nothing leads, and so does the lab.
+      - name: Put the site together
+        run: |
+          mv dist site/2d
+          mkdir -p site/graphics site/2d/graphics
+          cp -R graphics/dist/. site/graphics/
+          cp -R graphics/dist/. site/2d/graphics/
+          cp -R graphics/evidence site/graphics/evidence
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: test

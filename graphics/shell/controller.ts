@@ -1,5 +1,6 @@
 import {clamp} from '../src/math'
 import {neutral,type Orders} from '../src/gameplay/player'
+import {Pad,Steps,holding,paging,playing} from './pad'
 
 export interface Boom {
    readonly run:{trail:{prize?:unknown}}
@@ -19,18 +20,23 @@ const bindings:Record<string,string>={
   KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
   AltLeft:'soft',AltRight:'soft'
 }
-const padNames=['jump','esc','act','music','guard','dash','guard','dash','map','pause','call','call','up','down','left','right']
-const threshold=(x=0)=>clamp((Math.abs(x)-.153)/.847)*Math.sign(x)
 export type Device='pad'|'touch'|'keys'
 export class Controller {
-   device:Device=matchMedia('(pointer: coarse)').matches?'touch':'keys'
+   device:Device=holding()?'pad':matchMedia('(pointer: coarse)').matches?'touch':'keys'
    active=false
    jump=false
    action=false
    bonk=false
    shoot=false
    private keys=new Set<string>()
-   private pad=new Set<string>()
+   readonly pad=new Pad()
+   private readonly steps=new Steps()
+   private thumbs=new Set<string>()
+   // What kind of page is up while he does not run about.
+   page:()=>'talk'|'music'|'page'=()=>'page'
+   // He took something else into his hands, or pressed a button of the pad.
+   changed:()=>void=()=>{}
+   pressed:()=>void=()=>{}
    private joystick={x:0,y:0,id:-1}
    private look={x:0,y:0,id:-1}
    // How far a mouse went, and since when. A click that stays put is a shot.
@@ -51,7 +57,7 @@ export class Controller {
          if(!this.active&&document.activeElement?.matches('button:focus-visible')&&['next','jump'].includes(key))return
          e.preventDefault()
          if(e.repeat)return
-         this.device='keys'
+         this.use('keys')
          this.keys.add(key)
          this.press(key)
       })
@@ -64,7 +70,7 @@ export class Controller {
          if(!this.active)return
          field.setPointerCapture(e.pointerId)
          const touch=e.pointerType!=='mouse'
-         this.device=touch?'touch':'keys'
+         this.use(touch?'touch':'keys')
          if(touch&&e.clientX<innerWidth*.425&&this.joystick.id<0){
             this.joystick={id:e.pointerId,x:e.clientX,y:e.clientY}
             this.stick.style.left=e.clientX+'px';this.stick.style.top=e.clientY+'px'
@@ -99,7 +105,7 @@ export class Controller {
             if(!this.active)return
             el.setPointerCapture(e.pointerId)
             const key=el.dataset.touch!
-            this.device='touch'
+            this.use('touch')
             this.pointer.set(e.pointerId,key)
             this.press(key)
          }
@@ -127,8 +133,15 @@ export class Controller {
       this.stick.removeAttribute('style')
       this.ax[0]=this.ax[1]=0
    }
+   use(device:Device){
+      if(device===this.device)return
+      this.device=device
+      holding(device==='pad'?this.pad.make:'')
+      this.changed()
+   }
    clear(){
-      this.keys.clear()
+      this.keys.clear();this.thumbs.clear()
+      this.pad.turn();this.steps.settle(this.pad)
       this.pointer.clear()
       this.look.id=-1;this.centre()
       this.jump=this.action=this.bonk=this.shoot=false
@@ -140,30 +153,36 @@ export class Controller {
       else if(key==='tool'){if(this.active&&this.tool())this.shoot=true}
       else this.send(key)
    }
-   poll(){
-      const input=navigator.getGamepads?.()
-      let pad:Gamepad|undefined
-      if(input)for(const g of input)if(g?.connected){pad=g;break}
-      if(!pad){if(this.device==='pad')this.ax[0]=this.ax[1]=0;this.pad.clear();this.ax[2]=this.ax[3]=0;return}
-      const down=new Set<string>()
-      for(let i=0;i<padNames.length;i++)if(pad.buttons[i]?.pressed)down.add(i===7&&this.tool()?'tool':padNames[i])
-      for(let i=0;i<4;i++){
-         const v=threshold(pad.axes[i])
-         if(v||this.device==='pad'){
-            this.ax[i]=v
-            this.device='pad'
+   poll(dt=1/60){
+      const {pad}=this,make=pad.make,name=pad.name
+      this.thumbs.clear()
+      if(!pad.read()){
+         if(this.device==='pad')this.ax[0]=this.ax[1]=0
+         this.ax[2]=this.ax[3]=0;return
+      }
+      if(pad.moving||pad.fresh.length)this.use('pad')
+      if(this.device!=='pad'){this.ax[2]=this.ax[3]=0;return}
+      if(pad.make!==make||pad.name!==name){holding(pad.make);this.changed()}
+      this.ax[0]=pad.left[0];this.ax[1]=pad.left[1];this.ax[2]=pad.right[0];this.ax[3]=pad.right[1]
+      if(pad.fresh.length)this.pressed()
+      const armed=this.tool()
+      // A button may turn the page. What else is down then belongs to the last one.
+      for(const spot of [...pad.fresh]){
+         if(!pad.holds(spot))continue
+         if(this.active)this.press(playing(pad.make,spot,armed))
+         else{
+            const op=paging(pad.make,spot,this.page())
+            if(op&&op!==spot)this.send(op)
          }
       }
-      if(!this.active&&Math.abs(this.ax[1])>.58)down.add(this.ax[1]>0?'down':'up')
-      for(const key of down)if(!this.pad.has(key)){
-         this.device='pad'
-         this.press(key)
-      }
-      this.pad=down
+      if(this.active)for(const spot of pad.down)if(pad.holds(spot))this.thumbs.add(playing(pad.make,spot,armed))
+      if(this.active)return
+      const way=this.steps.next(pad,dt)
+      if(way)this.send(way)
    }
    read(dt:number){
       const held=(k:string)=>{
-         if(this.keys.has(k)||this.pad.has(k))return true
+         if(this.keys.has(k)||this.thumbs.has(k))return true
          for(const v of this.pointer.values())if(v===k)return true
          return false
       }

@@ -1,0 +1,1 @@
+{"name":"Vooo’s Adventure","short_name":"Vooo","description":"The world that forgot its song","start_url":"./world/","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"landscape","background_color":"#0f3a48","theme_color":"#143a48","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

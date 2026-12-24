@@ -6,7 +6,7 @@ import type {Account,Chapter} from '../../shell/ledger'
 import '../../berry/ui/screen.css'
 import './page.css'
 
-export type Leaf='title'|'map'|'menu'|'confirm'
+export type Leaf='title'|'map'|'menu'|'confirm'|'pad'
 export interface Traveller{hearts:number;most:number;petals:number;gems:number;seeds:number;of:number;things:Thing[]}
 const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X']
 // The six that are still to be drawn, for the end of the line of notes.
@@ -45,7 +45,7 @@ export function map(o:{list:readonly Chapter[];at:Chapter;state:(c:Chapter)=>Acc
 export const menu=(o:{begun:boolean;settings:Settings;things:Thing[];from:Leaf;replay:boolean})=>`<section class="page"><span class="stamp">${o.replay?'Separate save':'Vooo’s Adventure'}</span><h2>${o.from==='map'?'What Vooo carries':'Settings'}</h2>
    ${o.from==='map'?o.things.length?`<ul class="bag">${o.things.map(t=>`<li><b>${t.name}</b> ${t.does}</li>`).join('')}</ul>`:'<p>His melodica case, his scarf, and room for more. The hard chests hold things worth having.</p>':''}
    <div class="buttons">${button('back',o.from==='map'?'Back to the map':'Back','gold')}${o.from==='map'?button('title','Title page'):''}</div>
-   <div class="buttons small">${(['camera','mute','quality'] as const).map(k=>button(k,settingText[k](o.settings))).join('')}${o.begun?button('new','Start over'):''}</div></section>${button('back',icon.back,'orb close','Back')}`
+   <div class="buttons small">${(['camera','mute','quality'] as const).map(k=>button(k,settingText[k](o.settings))).join('')}${button('pad','Controller')}${o.begun?button('new','Start over'):''}</div></section>${button('back',icon.back,'orb close','Back')}`
 export const confirm=(replay:boolean)=>`<section class="page"><h2>Start the whole journey again?</h2>
    <p>${replay?'This clears the separate save on every island. Your main save is safe.':'This clears every island: lanterns, gems, hearts and everything Vooo carries.'}</p>
    <div class="buttons">${button('back','Keep my journey','gold')}${button('erase','Start over')}</div></section>`

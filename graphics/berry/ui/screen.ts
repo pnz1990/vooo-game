@@ -4,12 +4,13 @@ import {areas} from '../game/route'
 import type {Company} from '../game/company'
 import type {Section} from '../game/route'
 import type {Controller} from './controller'
+import {nameOf,type Deed} from '../../shell/pad'
 import {drawChart,mapX,mapY} from './chart'
 import {NAMES,type Line} from '../../../src/game/story'
 import {button,el} from './kit'
 import {legend} from './legend'
 import {counter} from './counter'
-import {spoken} from './words'
+import {spoken,toolOf} from './words'
 import type {Stall} from '../game/stall'
 import {spentIn} from '../game/wares'
 import type {Gifts} from '../game/gifts'
@@ -256,18 +257,18 @@ export class Display{
       <p>${line.text}</p>${button('next',last?'Let’s go':'Next','advance')}</section>${button('skip','Skip','skip')}`
   }
   updateGuide(ctrl:Controller){
-    const pad=ctrl.device==='pad',touch=ctrl.device==='touch'
+    const pad=ctrl.device==='pad',touch=ctrl.device==='touch',{make}=ctrl.pad,on=(deed:Deed)=>pad?nameOf(make,deed):undefined,shot=touch?'Fork':pad?toolOf(make)+(make==='nintendo'?' / ZR':''):'R / Click'
     const list=touch?[
        ['Drag left','Move'],['Drag right','Look'],['Double arrow','Jump twice'],['Hold »','Sprint'],['Tap goal','Call Pip'],['Spark','Interact']
     ]:[
        [pad?'Left stick':'W A S D','Move'],[pad?'Right stick':'Drag / I J K L','Look'],
-       [pad?'A':'Space','Jump twice'],[pad?'RB':'Shift','Sprint'],
-       [pad?'L3':'C','Call Pip'],[pad?'X':'E','Interact'],
-       [pad?'LB':'Q','Bonk / guard'],[pad?'Y':'F','Melodica']
+       [on('jump')??'Space','Jump twice'],[on('dash')??'Shift','Sprint'],
+       [pad?'Push left stick':'C','Call Pip'],[on('act')??'E','Interact'],
+       [on('guard')??'Q','Bonk / guard'],[on('music')??'F','Melodica']
     ]
-    if(this.armed())list.push([touch?'Fork':pad?'RT':'R / Click','Slingshot'])
-    if(this.run.journal.carries('sword'))list.push([touch?'Fork':pad?'RT':'R / Click','Sword, up close'])
-    if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':pad?'Hold A':'Hold Space','Parasol'])
+    if(this.armed())list.push([shot,'Slingshot'])
+    if(this.run.journal.carries('sword'))list.push([shot,'Sword, up close'])
+    if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':'Hold '+(on('jump')??'Space'),'Parasol'])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }
   paint(ctrl:Controller){
@@ -332,22 +333,22 @@ export class Display{
     el('ember').hidden=!status
     if(status)put('ember',status)
     const speech=run.sayFor>0
-    if(speech)put('say',spoken(run.message,ctrl.device))
+    if(speech)put('say',spoken(run.message,ctrl.device,ctrl.pad.make))
     el('pipline').classList.toggle('on',speech)
     const op=run.trail.prompt(run.near)
     el('prompt').hidden=!op
-    if(op)put('prompt',(ctrl.device==='touch'?'':ctrl.device==='pad'?'X · ':'E · ')+op)
+    if(op)put('prompt',(ctrl.device==='touch'?'':ctrl.device==='pad'?nameOf(ctrl.pad.make,'act')+' · ':'E · ')+op)
     if(run.chapter>0){
        put('area',(this.book.location?.(run)??this.book.areas[run.section]).name)
        put('sequence',this.book.title+'  ·  '+number[run.section])
     }
     el('chapter').classList.toggle('on',run.chapter>0&&!growing)
-    const state=ctrl.device
+    const state=ctrl.device+ctrl.pad.make
     if(this.lastControls!==state){
-       this.container.dataset.device=state
+       this.container.dataset.device=ctrl.device
        this.lastControls=state
-       const pad=state==='pad'
-       el('keybar').innerHTML=[key(pad?'L':'WASD')+' Move',key(pad?'R':'Drag')+' Look',key(pad?'A':'Space')+' Jump twice',key(pad?'L3':'C')+' Call Pip'].map(a=>'<span>'+a+'</span>').join('')
+       const pad=ctrl.device==='pad',{make}=ctrl.pad
+       el('keybar').innerHTML=[key(pad?'Left stick':'WASD')+' Move',key(pad?'Right stick':'Drag')+' Look',key(pad?nameOf(make,'jump'):'Space')+' Jump twice',pad?key(nameOf(make,'act'))+' Interact':key('C')+' Call Pip'].map(a=>'<span>'+a+'</span>').join('')
     }
     el('keybar').hidden=!!run.spill||!!op||run.t>12||speech||journal.checkpoint===this.book.last
     const fall=run.spill

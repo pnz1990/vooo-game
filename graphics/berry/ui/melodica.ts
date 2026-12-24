@@ -5,6 +5,7 @@ import {reeds,naturals,isBlack} from '../../src/cast/melodica'
 import {SongSheet,berryLore,tabs} from './song'
 import {glyph} from './emblems'
 import {button,el,put} from './screen'
+import {nameOf,type Make} from '../../shell/pad'
 import './melodica.css'
 
 // The same two rows of the computer keyboard as the original instrument.
@@ -41,7 +42,7 @@ export class MelodicaPanel{
    constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void,readonly lore=berryLore){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
-   open(pad:boolean,unlocked:boolean,teach=false,gate=false){
+   open(pad:Make|undefined,unlocked:boolean,teach=false,gate=false){
       this.active=true
       this.cursor=64
       el('screen').innerHTML=`
@@ -89,7 +90,7 @@ export class MelodicaPanel{
           this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate,this.lore)
           this.sheet.select(teach?'guided':'free')
       }
-      put('musicTip',pad?'D-pad picks · A plays · B exits'+(unlocked?' · X listens · LB guides · RB tests':''):'F3 to C6  ·  32 keys')
+      put('musicTip',pad?`Left and right pick · ${nameOf(pad,'ok')} plays · ${nameOf(pad,'back')} exits`+(unlocked?` · ${nameOf(pad,'listen')} listen · ${nameOf(pad,'guide')} show me · ${nameOf(pad,'heart')} by heart`:''):'F3 to C6  ·  32 keys')
       if(pad)this.move(0)
    }
    close(){
@@ -175,7 +176,7 @@ export class MelodicaPanel{
           this.sheet.select(selection)
           return
       }
-      if(['pause','back','esc','music'].includes(key))this.exit()
+      if(['pause','back','esc','music','map'].includes(key))this.exit()
       else if(key==='microphone')void this.microphone()
       else if(key==='left'||key==='right'){
          const dir=key==='left'?-1:1

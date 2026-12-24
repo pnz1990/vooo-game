@@ -17,7 +17,12 @@ body{color:var(--milk);overflow:hidden;user-select:none;overscroll-behavior:none
 button{background:none;color:inherit;pointer-events:auto;touch-action:none;border:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-shadow:inherit;font:inherit;padding:0;gap:.55em;transition:background .2s, color .18s,transform .17s,opacity .2s;-webkit-tap-highlight-color:transparent}
 button:hover{color:var(--honey)}
 button:active{transform:scale(.96)}
-button:focus-visible{outline:3px solid #fff8cf;outline-offset:3px}
+button:focus-visible,[data-device=pad] button:focus{outline:3px solid #fff8cf;outline-offset:3px}
+[data-device=pad],[data-device=pad] *{cursor:none!important}
+#padline{position:absolute;left:50%;bottom:max(1.2vh,env(safe-area-inset-bottom));translate:-50% 0;display:flex;gap:1.5em;font-size:clamp(13px,1.15vw,18px);color:#fff6d9;text-shadow:0 1px 5px #081d27,0 0 14px #081d27;pointer-events:none;white-space:nowrap}
+#padline kbd{border-radius:1em;min-width:1.75em;text-align:center}
+#notice{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));translate:-50% -90px;opacity:0;transition:translate .35s,opacity .35s;z-index:90;pointer-events:none;max-width:86vw;padding:.7em 1.4em;border-radius:2em;background:#0f2531ed;color:#ffedb7;font:600 clamp(14px,1.2vw,18px)/1.35 'Trebuchet MS','Ubuntu',Arial,sans-serif;text-align:center}
+#notice.on{translate:-50% 0;opacity:1}
 svg{display:block;flex:none}
 button svg{pointer-events:none}
 .gold{color:#26302f;text-shadow:none;min-width:152px;font:700 17px var(--face);border-radius:45px;background:linear-gradient(110deg,#fff1af,#ffc467);padding:.8em 1.77em;box-shadow:0 3px 14px #03191d57,inset 0 0 0 2px #fff2bc7a}
