@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,rng,TAU,smooth,up} from '../math'
 import {Draft} from '../art/mesh'
 import {material} from '../render/surface'
+import {lean,shy} from '../render/shy'
 import type {Fields} from '../render/field'
 import {blade,flower} from '../art/petals'
 import {oval} from '../art/loft'
@@ -112,7 +113,7 @@ export function bush(seed:number,fruit:boolean){
 
 export function cropPaint(u:Fields){
    const m=material(u,`
-      if(followTarget.w>0.&&isMirror==0.&&distance(cameraPosition,P)<1.19)discard;
+      ${shy}
       float fruit=step(.96,A.z);
       float leaf=1.-step(-.86,A.z);
       float line=leaf*(1.-smoothstep(.003,.081,abs(patchUV.x)));
@@ -131,5 +132,5 @@ export function cropPaint(u:Fields){
       float height=max(.0,position.y);
       P.xz+=vec2(1.,.361)*wind*height*.094*bend;
       gl_Position=projectionMatrix`)
-   return m
+   return lean(m)
 }

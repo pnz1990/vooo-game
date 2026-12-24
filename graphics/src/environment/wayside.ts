@@ -65,16 +65,11 @@ export class Wayside{
    }
 }
 
-// Sign and lamp posts stay solid at the feet. Only lower the picture when it
-// stands between the camera and Vooo, or right against the near plane.
-export function clearPost(prop:Group,at:V,p:V,eye:V){
-   const dx=p.x-eye.x,dz=p.z-eye.z,x=at.x-eye.x,z=at.z-eye.z
-   const f=Math.max(0,(x*dx+z*dz)/Math.max(.01,dx*dx+dz*dz))
-   const side=Math.hypot(x-f*dx,z-f*dz),up=eye.y+(p.y+.941-eye.y)*f-at.y
-   const clear=f>=1?1:Math.max(smooth(.357,.85,side),smooth(1.534,2.429,up))
-   const show=Math.min(clear,smooth(.53,1.37,Math.hypot(x,z,at.y+1.086-eye.y)))
-   prop.position.y=at.y-1.971*(1-show)
-   prop.visible=show>.012
+// Sign and lamp posts stay where they are, also when one of them passes
+// between the camera and Vooo. The camera steps round them (see
+// src/camera/skirt.ts). Only a cut can put the lens inside of one.
+export function clearPost(prop:Group,at:V,eye:V){
+   prop.visible=Math.hypot(at.x-eye.x,at.z-eye.z)>.24||eye.y<at.y-.2||eye.y>at.y+2.3
 }
 
 // The first view after loading or returning from far away is already settled.
@@ -109,12 +104,12 @@ export function showProp(o:Place,prop:Group,open:boolean,age:number,view:View){
       case 'sign':
       case 'lantern':
          if(o.kind==='lantern')light(prop,'lit',open||journal.completed>o.area||journal.checkpoint===o.id,t,dt)
-         clearPost(prop,o.at,h.p,eye)
+         clearPost(prop,o.at,eye)
          break
       case 'stall':attend(prop,o,h.p,t,view.calm);break
       case 'spring':{
          const dx=o.at.x-eye.x,dz=o.at.z-eye.z
-         const fade=smooth(1.26,2.42,Math.hypot(dx,dz,o.at.y+.56-eye.y))
+         const fade=smooth(.3,.75,Math.hypot(dx,dz,o.at.y+.56-eye.y))
          prop.visible=fade>.05
          prop.scale.x=prop.scale.z=fade
          const bounce=h.launch==='boing'&&h.liftAge<.43&&o.at.distanceToSquared(h.p)<12

@@ -4,7 +4,8 @@ import {LIVE,STILL} from '../../src/render/shadow'
 import {lit} from '../../berry/render/glow'
 import {boxed,hall,hatch,mouth,runway,upper} from '../stage/plan'
 import {Smith,at,bronze,copper,cream,dark,ink,iron,rust,steel,wood} from '../stage/smith'
-import {Belts,apart,onMain,parcel} from '../game/belts'
+import {Flaps,atEater,atHopper} from '../stage/mouths'
+import {Belts,inside,mainLong,parcel,parcelAt} from '../game/belts'
 import {rope} from '../game/lines'
 import type {Run} from '../game/run'
 import type {Place} from '../game/places'
@@ -58,7 +59,11 @@ export class Machines{
    private basket=new T.Group();private ties:T.Mesh[]=[];private wheel=new T.Group()
    private trolleys=new Map<Place,T.Group>()
    private pose=new T.Object3D();private q0=new T.Quaternion();private e=new T.Euler();private at=new V();private dir=new V()
+   private was=0
+   // The leather before the two mouths of the great belt.
+   private readonly eats:Flaps;private readonly feeds:Flaps
    constructor(readonly g:Foundry,readonly run:Run,readonly realm:Realm){
+      this.eats=new Flaps(realm.stuffs,atEater,.16);this.feeds=new Flaps(realm.stuffs,atHopper,-.05);realm.inner.add(this.eats.root);realm.outer.add(this.feeds.root)
       const {u,shades}=g,{iron:metal,board,crate,post}=realm.paint,still=new Smith(600),boards=new Smith(601)
       this.outdoor.name='Moving things of the docks';this.both.name='Shutter'
       // ------------------------------------------------------- the yard crane
@@ -144,13 +149,19 @@ export class Machines{
       // ---------------------------------------------------------- on the belt
       const {parcels}=this
       parcels.count=0
-      belts.crates.forEach((b,i)=>{
-         if(b.gone)return
-         const s=onMain((belts.run.main+i*apart)%(belts.crates.length*apart),p)
+      let last=-9,first=-9
+      belts.crates.forEach((_,i)=>{
+         const {d,s}=parcelAt(belts.run.main,i,p)
+         if(!belts.awake||d>mainLong+inside)return
+         if(Math.abs(d-mainLong)<Math.abs(last))last=d-mainLong
+         if(Math.abs(d)<Math.abs(first))first=d
          pose.position.copy(p);pose.rotation.set(0,(i*.7)%.24-.12,0);pose.quaternion.premultiply(this.q0.setFromAxisAngle(X,Math.atan(s.rise)*s.dn));pose.scale.setScalar(parcel);pose.updateMatrix()
          parcels.setMatrixAt(parcels.count++,pose.matrix)
       })
       parcels.instanceMatrix.needsUpdate=true
+      const dt=clamp(t-this.was,0,.05);this.was=t
+      if(this.g.sees.inner)this.eats.step(dt,last-.31)
+      if(out)this.feeds.step(dt,first-.09)
       if(!out)return
       // ------------------------------------------------------------- the crane
       this.bridge.position.z=-crane.n;this.cart.position.x=crane.x

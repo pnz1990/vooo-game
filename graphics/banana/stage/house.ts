@@ -32,7 +32,7 @@ export function sheet(d:Smith,where:(u:number,y:number)=>V,u0:number,u1:number,y
 export interface Opening{mid:number;half:number;y0:number;y1:number}
 export const archY=(o:Opening,u:number,r=rise)=>o.y1+r*Math.sqrt(Math.max(0,1-((u-o.mid)/o.half)**2))
 // Wall above and beside an arched window, between u0 and u1.
-export function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:number,top:(u:number)=>number,colour:number,flip:boolean){
+export function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:number,top:(u:number)=>number,colour:number,flip:boolean,r=rise){
    const tone=ink(colour)
    const column=(a:number,b:number,lo:(u:number)=>number)=>{
       const k=d.count
@@ -40,12 +40,12 @@ export function bay(d:Smith,where:(u:number,y:number)=>V,o:Opening,u0:number,u1:
       d.quad(k,k+1,k+2,k+3,flip)
    }
    column(u0,o.mid-o.half,()=>o.y0);column(o.mid+o.half,u1,()=>o.y0)
-   for(let i=0;i<archSteps;i++){const a=o.mid-o.half*Math.cos(i/archSteps*Math.PI),b=o.mid-o.half*Math.cos((i+1)/archSteps*Math.PI);column(a,b,u=>archY(o,u))}
+   for(let i=0;i<archSteps;i++){const a=o.mid-o.half*Math.cos(i/archSteps*Math.PI),b=o.mid-o.half*Math.cos((i+1)/archSteps*Math.PI);column(a,b,u=>archY(o,u,r))}
 }
 // The inside of the opening, and a ring of bricks set on edge round its top.
-export function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,colour:number,deep:number,proud:number,flip:boolean){
+export function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening,colour:number,deep:number,proud:number,flip:boolean,rise_=rise){
    const tone=ink(colour).clone().multiplyScalar(.84),line:[number,number][]=[[o.mid-o.half,o.y0]]
-   for(let i=0;i<=archSteps;i++){const u=o.mid-o.half*Math.cos(i/archSteps*Math.PI);line.push([u,archY(o,u)])}
+   for(let i=0;i<=archSteps;i++){const u=o.mid-o.half*Math.cos(i/archSteps*Math.PI);line.push([u,archY(o,u,rise_)])}
    line.push([o.mid+o.half,o.y0])
    for(let i=1;i<line.length;i++){
       const k=d.count
@@ -55,8 +55,8 @@ export function reveal(d:Smith,face:(u:number,y:number,deep:number)=>V,o:Opening
    const light=ink(colour).clone().multiplyScalar(1.16),ring=.62
    let far=0,first=d.count
    for(let i=0;i<=archSteps*2;i++){
-      const g=i/(archSteps*2)*Math.PI,c=-Math.cos(g),s=Math.sin(g),a=o.mid+c*o.half,y=o.y1+s*rise,b=o.mid+c*(o.half+ring),z=o.y1+s*(rise+ring)
-      if(i)far+=Math.hypot(o.half*Math.sin(g),rise*Math.cos(g))*Math.PI/(archSteps*2)
+      const g=i/(archSteps*2)*Math.PI,c=-Math.cos(g),s=Math.sin(g),a=o.mid+c*o.half,y=o.y1+s*rise_,b=o.mid+c*(o.half+ring),z=o.y1+s*(rise_+ring)
+      if(i)far+=Math.hypot(o.half*Math.sin(g),rise_*Math.cos(g))*Math.PI/(archSteps*2)
       for(const [u,v,q,w] of [[a,y,0,0],[a,y,-proud,0],[b,z,-proud,ring],[b,z,0,ring]] as const)d.point(face(u,v,q),light,w,far,1,-1,0)
    }
    for(let i=0;i<archSteps*2;i++)for(let k=0;k<3;k++){const p=first+4*i+k;d.quad(p,p+1,p+5,p+4,flip)}

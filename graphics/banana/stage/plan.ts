@@ -187,7 +187,10 @@ export const stairs=way('stairs','steel',at(31,25.4,upper),at(46,25.4,floorY),1.
 deck('steel',22,32,26.2,N,27,.4,{bare:'n'})
 // The landing on the south side, on legs, where the main belt ends.
 deck('steel',22,pit.x0,-N,-21.2,landingY,.45,{bare:'s'})
-box('steel',33.3,36.7,-25.2,-21.9,landingY,landingY+3.4,{id:'inlet'})
+// There a machine eats whatever the belt brings, and a pipe behind it goes
+// down through the floor.
+export const eater={x:35,n1:-22.05,long:2.3,pipe:{n:-24.95,r:.60}} as const
+box('none',33.42,36.58,eater.n1-eater.long,eater.n1,landingY,landingY+1.4,{id:'inlet'});box('none',33.8,36.2,eater.n1-eater.long,eater.n1,landingY+1.4,landingY+2.5,{id:'inlet'});post(eater.x,eater.pipe.n,eater.pipe.r+.08,landingY,landingY+1.8)
 for(const x of [23,29.5,40.5,45.4])post(x,-21.9,.28,floorY,landingY-.4,{thin:true})
 // The breast of the three furnaces, and the board with the wheels.
 box('none',23.4,42.6,-N,-27.6,floorY,floorY+5.6,{id:'breast'});box('none',35.5,45.4,-N,-29.1,landingY,landingY+3.2,{id:'gears',thin:true})

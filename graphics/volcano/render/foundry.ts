@@ -21,13 +21,7 @@ const rotate=(p:V,a:number,d:number,h:number)=>radial(a,d,h).add(p)
 function enamel(u:Fields,voices:V){
    const m=material(u,/* glsl */`
       float near=distance(cameraPosition,P);
-      if(near<6.7){
-         vec3 toward=followTarget.xyz-cameraPosition;
-         float f=dot(P-cameraPosition,toward)/max(.1,dot(toward,toward));
-         float clearance=length(P-cameraPosition-toward*f);
-         float veil=max(smoothstep(.59,1.2,clearance),smoothstep(.81,.971,f));
-         if(rand(gl_FragCoord.xy)>min(smoothstep(.92,1.68,near),veil))discard;
-      }
+      if(near<.42&&rand(gl_FragCoord.xy)>smoothstep(.16,.42,near))discard;
       vec3 fleck=texture(randomField,(P.xz+vec2(.47,.71)*P.y)*.29).rgb;
       vec3 brushwork=brush((P.xz+P.y*vec2(.5,.843))*.15);
       float aged=smoothstep(.38,.71,.5*fleck.g+.31*fleck.b+.27*brushwork.x);

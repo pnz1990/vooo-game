@@ -1,3 +1,4 @@
+import {skirt} from '../../src/camera/skirt'
 import {bodyHeight,Contact,wayside} from './contact'
 import { V, clamp, smooth, mix } from '../../src/math'
 import {janRing,songGate} from '../stage/royal'
@@ -136,25 +137,29 @@ export class Floor {
      if(pass(u,z,step)&&pass(u+fx*.171,z,.287))p.x=u
      if(pass(p.x,v,step)&&pass(p.x,v+fz*.171,.287))p.z=v
   }
-  cameraDistance(origin:V,arm:V){
+  skirt(lens:V,forward:V){
+      const {x,y,z}=lens
+      for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
+   }
+   cameraDistance(origin:V,arm:V){
      const max=arm.length()
      const ray=this.direction.copy(arm).normalize()
      const length=this.rock?.arm(origin,ray,max)??max
      for(let step=.28;step<length+.134;step+=.131){
         const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
         const cap=roof(x,-z)
-        if(y<cap+.162&&y>vaultCeiling(x,-z)-.126)return Math.max(.45,step-.19)
-        if(y<ground(x,z)+.214)return Math.max(.45,step-.19)
+        if(y<cap+.162&&y>vaultCeiling(x,-z)-.126)return Math.max(.09,step-.19)
+        if(y<ground(x,z)+.214)return Math.max(.09,step-.19)
         for(const o of this.grid.get(key(x,z))||noStops){
            // A low rail can briefly touch the bottom of the picture. Avoid
            // pushing the lens through the hero every time a post goes by.
            if(o.smallProp)continue
            if(o.top-o.bottom<1.74&&y>o.top-.22)continue
            if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
-           if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.48,step-.174)
+           if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.09,step-.174)
         }
         for(const s of this.book.shelves){
-           if(y<s.y+.19&&y>s.y-1.29&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
+           if(y<s.y+.19&&y>s.y-1.29&&holds(s,x,-z,.11))return Math.max(.09,step-.19)
         }
      }
      return Math.max(.072,length)

@@ -1,3 +1,4 @@
+import {skirt} from '../../src/camera/skirt'
 import {Group} from 'three'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
@@ -312,9 +313,13 @@ export class Floor{
       }
       return a>0?a:far
    }
+   skirt(lens:V,forward:V){
+      const {x,y}=lens,n=-lens.z
+      for(const o of this.posts.at(x,n))if(o.thin&&o.r<.6&&y<o.y1+.2&&y>o.y0-.2&&this.there(o))skirt(lens,forward,o.x,-o.n,o.r)
+   }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),dir=this.dir.copy(arm).multiplyScalar(1/Math.max(1e-6,max))
-      return Math.max(.42,this.ray(origin,dir,max,.17,true))
+      return Math.max(.09,this.ray(origin,dir,max,.17,true))
    }
    private dir=new V()
 }

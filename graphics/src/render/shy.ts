@@ -1,24 +1,16 @@
-// Small things that hang about make way for the lens: within a step of it
-// they dissolve, or one tassel would hide half the picture.
-export const shy='{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<1.6&&c<.6+fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;}'
+// Nothing makes way for the lens. The lens keeps clear of things, and what
+// is thin may pass before it like a lamp post past the window of a train.
+// Only what the lens is just about to touch goes, in the last hand's breadth,
+// or one would look at the inside of it.
+export const grain='fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))'
+export const touching=(from=.16,to=.42)=>`{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<${to.toFixed(3)}&&c<${from.toFixed(3)}+${(to-from).toFixed(3)}*${grain})discard;}`
+export const shy=touching()
 // What is long and thick, and swings, needs more room than that.
-export const shier='{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<5.6&&c<2.2+3.4*fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))))discard;}'
-// What stands between the lens and Vooo is wiped away with a dry brush, as
-// long as it follows him and does not look at something else from afar. The
-// ground he walks on never hides him: a floor or a roof with him and the lens
-// both over it stays whole. The gap is as wide as he is where he stands and
-// narrows towards the lens, as a line of sight does: a post beside it, that hides
-// nothing of him, is left alone.
-export const aside=/*glsl*/`
-   vec3 sight=followTarget.xyz-cameraPosition;
-   float on=clamp(dot(P-cameraPosition,sight)/max(.01,dot(sight,sight)),0.,1.);
-   float gone=followTarget.w*smoothstep(12.5,10.,length(sight))*smoothstep(.98,.70,distance(P,cameraPosition+sight*on)/mix(.46,1.,on))*smoothstep(.98,.82,on);
-   vec3 face_=cross(dFdx(P),dFdy(P));face_*=sign(dot(face_,cameraPosition-P));
-   if(face_.y>.6*length(face_)&&dot(followTarget.xyz-P,face_)>0.)gone=0.;
-   // In a room hardly bigger than the lens is far, the wall before it goes as
-   // a whole, like the fourth wall of a stage.
-   if(stageLow.w>0.&&all(greaterThan(P,stageLow.xyz))&&all(lessThan(P,stageHigh.xyz)))gone=max(gone,stageLow.w);
-   if(gone>.01&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,gone))discard;
+export const shier=touching(.35,1.1)
+// In a room hardly bigger than the lens is far, the wall before it goes as a
+// whole, like the fourth wall of a stage.
+export const aside=`
+   if(stageLow.w>0.&&all(greaterThan(P,stageLow.xyz))&&all(lessThan(P,stageHigh.xyz))&&texture(randomField,P.xz*.34+P.y*vec2(.29,.41)).g<mix(.24,1.02,stageLow.w))discard;
 `
 // A veil of petals or water has no brush to be wiped with. It thins out
 // until whoever stands behind it can be seen: goes into its alpha.
@@ -29,6 +21,17 @@ float parting(){
    return 1.-.93*followTarget.w*smoothstep(12.5,10.,length(line))*smoothstep(1.7,.7,distance(P,cameraPosition+line*k))*smoothstep(1.,.86,k);
 }
 `
-// Brackets, planks, posts and roofs do both, and the lens takes no notice of
-// them: whoever is beside one may be seen right through it.
 export const sheer=`{${aside}}`+shy
+// Grass, flowers and crops lean aside around the lens, like around a hand
+// that is put into them. Goes before the projection in a vertex shader.
+const parted=`
+   if(followTarget.w>0.&&isMirror==0.){
+      vec3 off=P-cameraPosition;float c=length(off);
+      if(c<1.25){vec3 f=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]),l=off-f*dot(off,f);l.y-=.10;
+         P+=normalize(l+vec3(0.,-1e-4,0.))*(1.25-c)*(1.25-c)*.62;}
+   }
+`
+export function lean<M extends {vertexShader:string}>(m:M){
+   m.vertexShader='uniform vec4 followTarget;uniform float isMirror;\n'+m.vertexShader.replace('gl_Position=projectionMatrix',parted+'gl_Position=projectionMatrix')
+   return m
+}

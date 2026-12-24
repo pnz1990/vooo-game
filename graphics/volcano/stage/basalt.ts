@@ -16,7 +16,7 @@ export const basalt=(u:Fields,close=true)=>{
    const m=material(u,`
    #ifdef CLOSE
    float near=distance(P,cameraPosition);
-   if((A.z>.5?smoothstep(.5,1.7,near):smoothstep(.2,.85,near))<rand(gl_FragCoord.xy))discard;
+   if(smoothstep(.12,.36,near)<rand(gl_FragCoord.xy))discard;
    #endif
    vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
    if(dot(facet,cameraPosition-P)<0.)facet=-facet;
@@ -56,7 +56,7 @@ export const soffit=(u:Fields)=>{
    u.plates??={value:fracture()}
    const m=material(u,`
    float near=distance(P,cameraPosition);
-   if(near<.8&&smoothstep(.15,.8,near)<rand(gl_FragCoord.xy))discard;
+   if(near<.36&&smoothstep(.12,.36,near)<rand(gl_FragCoord.xy))discard;
    vec4 wide=texture(randomField,P.xz*.041+P.y*.02);
    vec4 fine=texture(randomField,P.xz*.57+P.y*.31);
    float steep=1.-smoothstep(.5,.78,abs(n.y));

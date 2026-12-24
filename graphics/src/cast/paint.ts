@@ -75,7 +75,7 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
    #ifdef SELF
    if(followTarget.w>0.&&isMirror==0.){
       vec3 gap=cameraPosition-followTarget.xyz;gap.y=max(0.,abs(gap.y)-.5);
-      if(smoothstep(.40,.78,length(gap))<rand(gl_FragCoord.xy)*.98+.01)discard;
+      if(smoothstep(.24,.44,length(gap))<rand(gl_FragCoord.xy)*.98+.01)discard;
    }
    #endif
    vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);

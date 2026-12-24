@@ -17,6 +17,16 @@ export function onMain(d:number,out:V){
    return main[0]
 }
 export const apart=9.1,parcel=1.05
+// The row of parcels is longer than the belt: each has gone through the mouth
+// at its end long before it comes out of the other one again.
+const row=Math.ceil((mainLong+4)/apart),before=1.1
+export const inside=1.35
+// Where parcel `i` is. Before 0 and beyond the belt it slides through a mouth.
+export function parcelAt(run:number,i:number,out:V){
+   const d=((run+i*apart)%(row*apart)+row*apart)%(row*apart)-before,s=onMain(d,out),over=d-mainLong
+   if(over>0){out.x+=s.dx*over;out.z-=s.dn*over}
+   return {d,s}
+}
 export class Belts{
    // Up the slope is above zero. Which way the paddle lies decides for both.
    readonly speed:Record<string,number>={A:-against,B:along,main:0,chute:11,line:0,street:creep}
@@ -29,8 +39,8 @@ export class Belts{
    private wind=new V()
    private flying=false
    constructor(readonly r:Run){
-      const {floor}=r,n=Math.floor((mainLong-6)/apart)
-      for(let i=0;i<n;i++){const b:Mover={look:'none',x0:0,x1:0,n0:0,n1:0,y0:0,y1:0,gone:true,thin:true};this.crates.push(b);floor.movers.push(b)}
+      const {floor}=r
+      for(let i=0;i<row;i++){const b:Mover={look:'none',x0:0,x1:0,n0:0,n1:0,y0:0,y1:0,gone:true,thin:true};this.crates.push(b);floor.movers.push(b)}
       this.reset()
    }
    get awake(){return this.r.journal.flags.has('feed')}
@@ -52,14 +62,14 @@ export class Belts{
       return true
    }
    private put(){
-      const p=new V(),q=new V()
+      const p=new V()
       this.crates.forEach((b,i)=>{
-         const d=((this.run.main+i*apart)%(this.crates.length*apart)),was=(b.x0+b.x1)/2,s=onMain(d,p)
-         b.gone=!this.awake||d<1.2||d>mainLong-1.4
+         const {d,s}=parcelAt(this.run.main,i,p)
+         // In the mouths nobody is pushed, or he would be stuck in there.
+         b.gone=!this.awake||d<1||d>mainLong-1.1
          const h=parcel/2
          b.x0=p.x-h;b.x1=p.x+h;b.n0=-p.z-h;b.n1=-p.z+h;b.y0=p.y-.1;b.y1=p.y+parcel
          b.vx=s.dx*this.speed.main;b.vn=s.dn*this.speed.main;b.vy=s.rise*this.speed.main
-         void was;void q
       })
    }
    // Before his feet move, and after.

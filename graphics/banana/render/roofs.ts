@@ -45,7 +45,7 @@ export const draught=/*glsl*/`
 // Where pigeons sit: before their holes, on the hat, in the nest boxes, along
 // the ridge, on the rim of the tank and on the rail of the clock.
 const ringed=(c:{x:number;n:number},r:number,y:number,...list:number[])=>list.map((g,i)=>({at:at(c.x+Math.sin(g)*r,c.n+Math.cos(g)*r,y),yaw:Math.PI-g+(i%3-1)*.5}))
-const perches=[...ringed(dovecote,dovecote.r+.42,dovecote.y+1.12,.35,2.1,3.35,5.1),...ringed(dovecote,dovecote.r+.36,dovecote.y+2.0,1.0,4.4),...ringed(dovecote,2.7,dovecote.y+.02,.5,1.5,3.6,4.3,5.6).map(o=>({...o,under:{x:dovecote.x,y:dovecote.y+3.15,z:-dovecote.n,r:2.2}})),...ringed(tank,tank.r-.12,tank.y+.03,.6,1.0,4.4),
+const perches=[...ringed(dovecote,dovecote.r+.42,dovecote.y+1.12,.35,2.1,3.35,5.1),...ringed(dovecote,dovecote.r+.36,dovecote.y+2.0,1.0,4.4),...ringed(dovecote,2.7,dovecote.y+.02,.1,2.5,3.6,4.3,5.4).map(o=>({...o,under:{x:dovecote.x,y:dovecote.y+3.15,z:-dovecote.n,r:2.2}})),...ringed(tank,tank.r-.12,tank.y+.03,.6,1.0,4.4),
    ...[20.4,21.1,33,66.4,67.2,79].map((x,i)=>({at:at(x,(i%2?-.7:.75),boards.y+.02),yaw:i*1.9})),...ringed(balcony,balcony.r-.12,balcony.y+1.1,-.8,-.62,.9),...ringed(starDeck,3.8,starDeck.y+.22,-1.72,-1.9)]
 interface Rope{node:T.Group;id:string;rest:T.Quaternion;hang:T.Quaternion;swing:V}
 export class RoofArt{
@@ -221,7 +221,6 @@ export class RoofArt{
       }
       const w=(doorway.x1-doorway.x0)/2,a=make(w,doorway.y1-80,teal,0xc39a3f,2),b=make(w,doorway.y1-80,teal,0xc39a3f,1);a.position.copy(at(doorway.x0,-45.9,80));b.position.copy(at(doorway.x1,-45.9,80));b.rotation.y=Math.PI
       this.doors.clock=[a,b];live(a,this.root);live(b,this.root)
-      const f=new Kit(1161,'frame');sweep(f.wood,[at(doorway.x0-.08,-45.1,80),at(doorway.x0-.08,-45.1,82.2),at(58,-45.1,83),at(59,-45.1,83),at(doorway.x1+.08,-45.1,82.2),at(doorway.x1+.08,-45.1,80)].map(p=>hoop(p,.15)),new T.Color(honey),{sides:9,divisions:30,length:1});sweep(f.wood,[at(doorway.x0-.08,-46.05,80),at(doorway.x0-.08,-46.05,82.2),at(58,-46.05,83),at(59,-46.05,83),at(doorway.x1+.08,-46.05,82.2),at(doorway.x1+.08,-46.05,80)].map(p=>hoop(p,.15)),new T.Color(honey),{sides:9,divisions:30,length:1});this.root.add(f.build(m))
       const c=make(1.72,2.0,0xb5452f,sun,3);c.position.copy(at(73.14,wagon.n0+.05,wagon.y));this.doors.wagon=[c];live(c)
    }
    // Pigeons, always the same ones, round and round.

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {type Fields} from '../render/field'
 import {material} from '../render/surface'
+import {lean,shy} from '../render/shy'
 import {Draft} from './mesh'
 import {V,TAU,clamp,mix,noise,rng,smooth,up} from '../math'
 import {blade,flower} from './petals'
@@ -46,10 +47,9 @@ export function meadowMaterial(u:Fields,petals=false){
    float highlight=edge*.54+.39*soft;
    add=day*transmission*back*back*shadeAt(P,n)*(.18+.45*A.z)*highlight*blade*vec3(1.,.641,.135);
  `
- // A low chase camera can pass through a bed of flowers. Keep petals out
- // of the near plane without thinning the verge in wide views or mirrors.
+ // A low chase camera can pass through a bed of flowers. They lean aside.
  const m=material(u,`
-   if(followTarget.w>0.&&isMirror==0.&&distance(cameraPosition,P)<1.08)discard;
+   ${shy}
    ${paint}
  `)
  m.fragmentShader=m.fragmentShader.replace('air(colour,P),0.', 'air(colour,P),1.')
@@ -72,7 +72,7 @@ export function meadowMaterial(u:Fields,petals=false){
     colour=mix(colour,vec3(dot(colour,vec3(.25,.58,.17))),.086*(1.-gold));
  `)
  m.vertexShader=m.vertexShader.replace('gl_Position=projectionMatrix',bend+'gl_Position=projectionMatrix')
- return m
+ return lean(m)
 }
 
 // A tuft opens in a fan from a common crown. Blade length, lean and roll

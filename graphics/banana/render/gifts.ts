@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,TAU,mix,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
+import {ring as hoop,sweep} from '../../src/art/sweep'
 import {panel,petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
@@ -10,7 +11,7 @@ import {pitch,radius,teeth,type Size} from '../stage/wheels'
 import {gear,tooth} from '../stage/smith'
 
 // The prizes of the factory, as he holds them up out of the chest.
-const shiny='rim=.3;wrap=.2;add=base*.22;'
+const shiny='rim=.3;wrap=.2;add=base*.22;',neck_=new T.Color(0x39435c)
 const q=(a:number,b=0,c=0)=>new T.Quaternion().setFromEuler(new T.Euler(a,b,c))
 // A pair of soles with ridges, and a strap for each.
 export function gripSoles(u:Fields){
@@ -136,18 +137,37 @@ export function addressLabel(u:Fields){
 }
 // A pigeon with a cap and a bag, and very good at finding things.
 export function postPigeon(u:Fields){
-   const b=new Draft(),o=(x:number,y:number,z:number)=>new V(x,y,z),grey=new T.Color(0x9aa6b6),neck=new T.Color(0x5f9690),white=new T.Color(0xf1ece0),c0=new T.Color()
-   loft(b,[[-.15,.012,.004,0,-.028],[-.12,.030,.012,0,-.020],[-.07,.050,.046],[0,.072,.074],[.05,.066,.070,0,.006],[.09,.044,.048,0,.022],[.12,.036,.036,0,.040],[.15,.034,.034,0,.058],[.172,.022,.022,0,.066],[.18,0,0,0,.068]],0x9aa6b6,{segments:26,steps:4,rotation:q(Math.PI*.36),pigment:(c,_a,y)=>{c.copy(grey).lerp(neck,smooth(.045,.075,y)*smooth(.125,.10,y)).lerp(white,smooth(.03,-.06,y)*.35)}})
-   void c0
-   for(const s of [-1,1]){
-      const k=b.count;for(let j=0;j<=6;j++)for(let i=0;i<=3;i++){const f=j/6,v=i/3;b.point(o(s*(.070+.012*Math.sin(f*Math.PI)-.02*f),.028-.062*v*(1-.45*f)-.062*f,.040-.165*f),c0.set(j>4?0x3b4256:0x8492a4),f,v,.92)}b.join(k,3,6)
-      oval(b,o(s*.030,.163,.108),.0075,.009,.006,0x241a1c,{segments:9,steps:5});oval(b,o(s*.028,.166,.1135),.0022,.0026,.002,0xffffff,{segments:6,steps:4})
-      piping(b,[o(s*.024,-.066,.010),o(s*.026,-.112,.016),o(s*.026,-.116,.040)],.0055,0xd9704e,6,2)
+   const b=new Draft(),o=(x:number,y:number,z:number)=>new V(x,y,z),grey=0xa3adbb,white=new T.Color(0xf1ece0),green=new T.Color(0x4f9488),plum=new T.Color(0x8d7fa6),c0=new T.Color()
+   // One line from the tail over the round breast and up the neck into the head.
+   // Dark at the tail, pale below, and that shimmer round the neck.
+   const start=b.count
+   sweep(b,[hoop(o(0,-.030,-.150),.010,.026),hoop(o(0,-.020,-.105),.036,.044),hoop(o(0,-.008,-.045),.066,.064),hoop(o(0,.004,.018),.080,.074),hoop(o(0,.034,.062),.069,.066),hoop(o(0,.078,.080),.044,.046),hoop(o(0,.116,.085),.034,.036),hoop(o(0,.146,.088),.035,.036)],new T.Color(grey),{sides:26,divisions:42,level:false,cavity:.8})
+   for(let i=start;i<b.count;i++){
+      const y=b.p[i*3+1],z=b.p[i*3+2],low=smooth(-.02,-.075,y)*smooth(-.13,-.05,z),shine=smooth(.045,.075,y)*smooth(.128,.108,y)
+      c0.set(grey).lerp(white,low*.6).lerp(green,shine*.86).lerp(plum,smooth(.020,.052,y)*smooth(.082,.058,y)*smooth(.02,.06,z)*.5);b.c[i*3]=c0.r;b.c[i*3+1]=c0.g;b.c[i*3+2]=c0.b
    }
-   piping(b,[o(0,.150,.126),o(0,.143,.158)],.0085,0xe9b04a,7,1)
+   oval(b,o(0,.156,.090),.0400,.0385,.0410,grey,{segments:24,steps:14})
+   // The tail: seven feathers, half shut like a fan, each with a dark tip.
+   for(let i=-3;i<=3;i++){const g=i*.105,at=(l:number,w=0)=>o(Math.sin(g)*l+Math.cos(g)*w,-.026-.002*Math.abs(i)-.055*(l-.10),-.045-Math.cos(g)*l),k=b.count,rows=7
+      for(let j=0;j<=rows;j++)for(const [w,h] of [[-1,0],[-.5,.0035],[0,.005],[.5,.0035],[1,0]] as const){const f=j/rows,l=mix(.08,.205-.004*i*i,f),half=.0165*Math.sqrt(Math.max(.02,1-Math.max(0,(f-.72)/.28)**2))*(.7+.3*f);b.point(at(l,w*half).add(o(0,h,0)),c0.set(f>.74?0x46506a:0x8c97a9),w,f,.86+.14*(1-Math.abs(w)))}
+      b.join(k,4,rows)}
+   for(const s of [-1,1]){
+      // A folded wing: round at the shoulder, two dark bars, a point over the tail.
+      const k=b.count,long=18,wide=8
+      for(let j=0;j<=long;j++)for(let i=0;i<=wide;i++){
+         const f=j/long,v=i/wide,tall=.050*Math.sqrt(Math.max(.004,f<.3?1-(1-f/.3)**2:1-((f-.3)/.7)**1.9)),out=mix(.077,.026,f**1.6)+.011*Math.sin(v*Math.PI)*(1-.55*f)-(v>.5?(v-.5)*.030:(.5-v)*.022)
+         const bar=f>.86?1:Math.abs(f-.50-.05*(v-.5))<.045||Math.abs(f-.69-.05*(v-.5))<.045?.85:0
+         b.point(o(s*out,.010-.030*f+tall*(1-2*v)*.92,.062-.232*f),c0.set(0x93a0b2).lerp(plum,.12).lerp(neck_,bar*.8),f,v,.84+.16*(1-v))
+      }
+      b.join(k,wide,long,s>0)
+      oval(b,o(s*.0305,.162,.1105),.0088,.0105,.0070,0x241a1c,{segments:14,steps:8});oval(b,o(s*.0330,.1655,.1165),.0026,.0030,.0022,0xffffff,{segments:8,steps:4})
+      piping(b,[o(s*.024,-.060,.012),o(s*.026,-.108,.016),o(s*.026,-.114,.040)],.0055,0xd9704e,8,3);for(const e of [-.012,.012])piping(b,[o(s*.026,-.112,.018),o(s*.026+e,-.115,.036)],.0042,0xd9704e,6,1)
+   }
+   // The beak, with a pale lump on it as they have.
+   loft(b,[[0,.0125,.0105],[.012,.0105,.0085],[.026,.0060,.0048,0,-.002],[.033,0,0,0,-.004]],0xe9b04a,{segments:14,steps:3,origin:o(0,.151,.124),rotation:q(Math.PI*.54)});oval(b,o(0,.1585,.131),.0095,.0052,.0060,0xf3e9d8,{segments:12,steps:6})
    // Cap, strap and bag.
-   loft(b,[[0,.037,.037],[.016,.040,.040],[.030,.044,.042],[.038,.030,.030],[.040,0,0]],0x2f5f9a,{segments:20,steps:2,origin:o(0,.182,.086),rotation:q(-.10)});oval(b,o(0,.186,.120),.034,.005,.022,0x22426c,{segments:14,steps:5});oval(b,o(0,.200,.126),.007,.007,.004,0xf0c24a,{segments:9,steps:5})
-   piping(b,[o(-.052,.060,.052),o(0,.052,.102),o(.060,.010,.070),o(.078,-.030,.020)],.0055,0xa8563a,6,5);panel(b,o(.086,-.046,.010),.026,.060,.074,.012,.006,0xa8563a);panel(b,o(.092,-.030,.010),.022,.030,.066,.010,.005,0xc9744f)
-   panel(b,o(.094,-.004,.012),.004,.034,.048,.003,.002,0xfff1cf)
-   const m=b.mesh(celPaint(u,shiny),'Post Pigeon');m.position.y=-.03;return m
+   loft(b,[[0,.0375,.0385],[.016,.0405,.0415],[.030,.0445,.0435],[.038,.030,.030],[.040,0,0]],0x2f5f9a,{segments:24,steps:3,origin:o(0,.176,.086),rotation:q(-.10)});oval(b,o(0,.181,.122),.034,.005,.022,0x22426c,{segments:18,steps:6});oval(b,o(0,.195,.127),.007,.007,.004,0xf2c35b,{segments:12,steps:6})
+   piping(b,[o(-.046,.074,.070),o(-.020,.040,.126),o(.022,.014,.134),o(.066,-.010,.094),o(.084,-.030,.040)],.0058,0xa8563a,8,8);panel(b,o(.094,-.046,.014),.026,.060,.074,.012,.006,0xa8563a);panel(b,o(.100,-.030,.014),.022,.030,.066,.010,.005,0xc9744f)
+   panel(b,o(.102,-.004,.016),.004,.034,.048,.003,.002,0xfff1cf)
+   const m=b.mesh(celPaint(u,shiny),'Post Pigeon');m.position.y=-.03;m.rotation.y=.42;return m
 }

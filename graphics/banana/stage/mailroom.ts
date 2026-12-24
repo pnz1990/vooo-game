@@ -12,6 +12,7 @@ import type {Paints} from '../render/paints'
 import {deck,sloping,type Side} from './fittings'
 import {archY,bay,glazing,reveal,rise,sheet,threshold,type Opening} from './house'
 import {hillAt} from './hill'
+import {doorway} from './roofs'
 import {lamps} from './lamps'
 import {flatOn,mark} from './labels'
 import {rails,ways,bodies} from './plan'
@@ -627,13 +628,13 @@ export class Mailroom{
       const {s,grain,pane}=this,b=s.brick
       for(const w of walls){
          const flat=(u:number,y:number)=>w.face(u,y,0)
-         if(w.name==='n'){this.rose(this.coat,flat,floor,top,!w.flip);this.back();continue}
+         if(w.name==='n'){this.rose(this.coat,flat,floor,top,!w.flip);this.back();this.exit(this.coat,b,w.face,floor-1,top+.2,w.flip,post_,.1);continue}
          const o:Opening[]=bays.map(mid=>({mid,half:1.7,y0:83.4,y1:89}))
          sheet(this.coat,flat,-16,16,floor-1,83.4,[],post_,w.flip)
          o.forEach((a,i)=>{bay(this.coat,flat,a,-16+8*i,-8+8*i,()=>top+.2,post_,w.flip);reveal(b,w.face,a,post_,W*.5,.1,!w.flip);glazing(s.iron,pane,w.face,a,3,W*.5,.2)})
          this.belt(w,-16,16,82.6,.18);this.belt(w,-16,16,93.6,.22)
       }
-      for(const w of walls)for(const u of w.name==='n'?[-8,8]:[-8,0,8])this.pillar(w.face(u,0,-.02),.34,floor,92.6)
+      for(const w of walls)for(const u of w.name==='n'?[-11.6,11.6]:[-8,0,8])this.pillar(w.face(u,0,-.02),.34,floor,92.6)
       for(const x of [x0+.2,x1-.2])for(const n of [n0+.2,n1-.2])this.pillar(at(x,n,0),.55,floor,93.2)
       // Under the roof: rafters that meet at the top, and rings of beams.
       const tip=at(mx,mn,peak-1.6),R=(f:number)=>16*(1-f)
@@ -659,17 +660,29 @@ export class Mailroom{
       sweep(this.grain,[hoop(c.clone().setY(y0),r),hoop(c.clone().setY(y1),r*.88)],new T.Color(honey),{sides:12,divisions:10,length:.8})
       for(const [y,k] of [[y0+.2,1.5],[y1-.2,1.5]] as const)this.s.slab.lathe(c.x,-c.z,[[r*.9,y-.3],[r*k*.94,y-.24],[r*k,y-.06],[r*k*.96,y+.08],[r*1.05,y+.2],[r*.9,y+.28]],0xc9b083,16)
    }
+   // Beside the dial somebody goes out to the balcony. What is a door has to
+   // go through the wall, and so this piece of it is built round one: `e` is
+   // the side of the dial, and the corner lies beyond it.
+   private exit(b:Smith,rim:Smith,face:Face,y0:number,y1:number,flip:boolean,colour:number,proud:number){
+      const flat=(u:number,y:number)=>face(u,y,0),s=face(1,0,0).x>face(0,0,0).x?1:-1,mid=s*((doorway.x0+doorway.x1)/2-mx),half=(doorway.x1-doorway.x0)/2,o:Opening={mid,half,y0:floor,y1:doorway.y1-bow}
+      for(const side of [-1,1]){
+         const [a,e]=side<0?[-16,-flank]:[flank,16]
+         if(side!==s){sheet(b,flat,a,e,y0,y1,[],colour,flip);continue}
+         sheet(b,flat,a,e,y0,floor,[],colour,flip);bay(b,flat,o,a,e,()=>y1,colour,flip,bow)
+         reveal(rim,face,o,colour,W*.5+.01,proud,!flip,bow)
+      }
+   }
    // The north wall with a round hole in it, as big as a house.
    private rose(b:Smith,flat:(u:number,y:number)=>V,y0:number,y1:number,flip:boolean){
       const {y:cy,r:R}=dial,n=64,k=b.count,t=ink(post_)
       for(let i=0;i<=n;i++){
-         const g=i/n*TAU,s=Math.sin(g),c=Math.cos(g),f=Math.min(s>0?16/s:s<0?-16/s:1e9,c>0?(y1+.2-cy)/c:c<0?(y0-1-cy)/c:1e9)
+         const g=i/n*TAU,s=Math.sin(g),c=Math.cos(g),f=Math.min(s>0?flank/s:s<0?-flank/s:1e9,c>0?(y1+.2-cy)/c:c<0?(y0-1-cy)/c:1e9)
          const o:[number,number]=[s*f,cy+c*f],q:[number,number]=[s*(R+.5),cy+c*(R+.5)]
          b.point(flat(q[0],q[1]),t,q[0],q[1],1,0,0);b.point(flat(o[0],o[1]),t,o[0],o[1],1,0,0)
       }
       // Corners need a point of their own, or the wall would be cut off there.
       for(let i=0;i<n;i++)b.quad(k+2*i,k+2*i+1,k+2*i+3,k+2*i+2,flip)
-      for(const [u,y] of [[-16,y0-1],[16,y0-1],[16,y1+.2],[-16,y1+.2]] as const){let best=0,d=1e9;for(let i=0;i<n;i++){const p=b.p,j=3*(k+2*i+1),e=flat(u,y).distanceTo(new V(p[j],p[j+1],p[j+2]));if(e<d){d=e;best=i}}const c=b.point(flat(u,y),t,u,y,1,0,0),a=k+2*best+1,p=k+2*((best+1)%n)+1,q=k+2*((best+n-1)%n)+1;b.triangle(a,c,p);b.triangle(q,c,a)}
+      for(const [u,y] of [[-flank,y0-1],[flank,y0-1],[flank,y1+.2],[-flank,y1+.2]] as const){let best=0,d=1e9;for(let i=0;i<n;i++){const p=b.p,j=3*(k+2*i+1),e=flat(u,y).distanceTo(new V(p[j],p[j+1],p[j+2]));if(e<d){d=e;best=i}}const c=b.point(flat(u,y),t,u,y,1,0,0),a=k+2*best+1,p=k+2*((best+1)%n)+1,q=k+2*((best+n-1)%n)+1;b.triangle(a,c,p);b.triangle(q,c,a)}
       void flip
    }
    private back(){
@@ -709,7 +722,7 @@ export class Mailroom{
             bay(b,flat,a,i?-16+8*i:-17.4,i<3?-8+8*i:17.4,()=>y1,brick,!w.flip);reveal(b,f,a,brick,W*.45,.12,w.flip);glazing(s,p,f,a,5,W*.26,10)
             const c=f(mid,o.y0,-.2),e=f(mid,o.y0,.3);l.box(Math.min(c.x,e.x)-(w.name==='n'||w.name==='s'?half+.4:0),Math.max(c.x,e.x)+(w.name==='n'||w.name==='s'?half+.4:0),-Math.max(c.z,e.z)-(w.name==='e'||w.name==='w'?half+.4:0),-Math.min(c.z,e.z)+(w.name==='e'||w.name==='w'?half+.4:0),o.y0-.4,o.y0,stone)
          }))
-         if(w.name==='n')this.rose(b,flat,ceil+1,top+1.6,w.flip)
+         if(w.name==='n'){this.rose(b,flat,ceil+1,top+1.6,w.flip);this.exit(b,b,f,ceil,top+1.8,!w.flip,brick,.12);l.box(doorway.x0-.02,doorway.x1+.02,n1-.12,n1+W+.16,floor-.35,floor+.012,0x9c8a70)}
          else{
             sheet(b,flat,-17.4,17.4,ceil+1,83.4,[],brick,!w.flip)
             bays.forEach((mid,i)=>{const a:Opening={mid,half:1.7,y0:83.4,y1:89};bay(b,flat,a,i?-16+8*i:-17.4,i<3?-8+8*i:17.4,()=>top+1.6,brick,!w.flip);reveal(b,f,a,brick,W*.45,.1,w.flip);glazing(s,p,f,a,3,W*.45,10)})
@@ -736,7 +749,7 @@ export class Mailroom{
       }
       // Two long flags with the sign of the house.
       for(const k of [-1,1]){
-         const x=mx+k*11.4,d=this.out.enamel,q=d.count,c=ink(0xb5452f),g=ink(0xe0b050),z=(v:number,u:number)=>n1+W+.62+.16*Math.sin(v*5.2+u*1.4+k)+.10*Math.sin(v*11+u*3)
+         const x=mx+k*12.4,d=this.out.enamel,q=d.count,c=ink(0xb5452f),g=ink(0xe0b050),z=(v:number,u:number)=>n1+W+.62+.16*Math.sin(v*5.2+u*1.4+k)+.10*Math.sin(v*11+u*3)
          for(let j=0;j<=22;j++)for(let i=0;i<=8;i++){const v=j/22,u=i/8*2-1,tail=v>.93?(1-Math.abs(u))*1.1*(v-.93)/.07:0;d.point(at(x+u*1.45*(1-.05*Math.sin(v*6)),z(v,u),93.4-12.2*v+tail),Math.abs(u)>.8||v<.03?g:c,u,v,1)}
          d.join(q,8,22,true)
          s.drum(at(x-1.8,n1+W+.62,93.5),at(x+1.8,n1+W+.62,93.5),.09,brass,{sides:10});for(const e of [-1.8,1.8])s.lathe(x+e,n1+W+.62,[[0,93.3],[.17,93.4],[.17,93.6],[0,93.7]],brass,10)
@@ -812,6 +825,8 @@ const paper_=paper
 // Seen from the front nobody needs the back and the sides of a letter.
 const k_=(w:Wall)=>w.name==='n'?'nb':w.name==='s'?'sb':w.name==='e'?'eb':'wb'
 export const dial={y:87.6,r:5.5}
+// How far the wall round the dial goes, and how high the door beside it is bent.
+const flank=6.4,bow=.42
 // How high the letters lie. In the middle one can walk on them.
 export const heapAt=(x:number,n:number)=>{
    const e=Math.min(x-x0,x1-x,n-n0,n1-n),free=x>51&&x<63&&n>-55.4||Math.hypot(x-42,n+49)<2.6||Math.hypot(x-41,n+72.4)<2?0:1

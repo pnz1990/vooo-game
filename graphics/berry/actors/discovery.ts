@@ -90,9 +90,10 @@ export class Discovery {
       this.acorn.scale.setScalar(.746)
       this.reeds.visible=chest.id==='melodica'
       this.reeds.scale.setScalar(1.27)
-      this.life.visible=chest.id==='rest'
       for(const [id,f] of Object.entries(this.finds))f.node.visible=chest.id===id
       this.loot.visible=run.trail.gold(chest)>0
+      // Whatever holds nothing else heals him: his hands are never empty.
+      this.life.visible=![this.acorn,this.reeds,this.loot,...Object.values(this.finds).map(f=>f.node)].some(o=>o.visible)
       // Prefer the player's side of the chest, but test both shoulders
       // before committing to a dolly. This also works against a cave wall.
       const bearing=Math.atan2(g.camera.position.x-h.p.x,g.camera.position.z-h.p.z)

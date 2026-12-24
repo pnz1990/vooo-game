@@ -1,5 +1,7 @@
 import {beforeEach,describe,expect,it} from 'vitest'
-import {at} from '../banana/stage/plan'
+import {V} from '../src/math'
+import {mainLong,parcelAt} from '../banana/game/belts'
+import {at,eater} from '../banana/stage/plan'
 import {Hand,east,west} from './foreman'
 
 describe('the high docks',()=>{
@@ -38,5 +40,24 @@ describe('the high docks',()=>{
       h.run.hero.set(at(4,40,21));h.wait(.2);expect(h.go(6.6,39.3)).toBe(true);h.wait(4)
       expect(h.where[2]).toBeCloseTo(15.5,1);expect(h.go(8,35)).toBe(true)
       expect(h.go(6.6,39.3)).toBe(true);h.wait(4);expect(h.where[2]).toBeCloseTo(21,1)
+   })
+   it('takes every parcel out of one mouth and into the other',()=>{
+      const p=new V(),was:number[]=[]
+      for(let run=0;run<400;run+=.4)for(let i=0;i<4;i++){
+         const {d}=parcelAt(run,i,p),old=was[i];was[i]=d
+         // In one piece all the way: only out of sight it starts again.
+         if(old!==undefined&&d<old){expect(old).toBeGreaterThan(mainLong+1.3);expect(d).toBeLessThan(-.6)}
+      }
+   })
+   it('pushes nobody into the machine who stands before it',()=>{
+      h.run.journal.flags.add('feed');h.run.trail.reset()
+      for(const x of [34.2,35,35.7]){
+         h.run.hero.set(at(x,-20.4,24.6));h.wait(.2);let deep=0,low=99
+         h.watch=()=>{const p=h.run.hero.p;if(p.x>33.5&&p.x<36.5&&-p.z<eater.n1&&-p.z>eater.n1-eater.long&&p.y<27)deep=Math.max(deep,eater.n1+p.z);low=Math.min(low,p.y)}
+         h.wait(24);h.watch=undefined
+         expect(deep,'in the machine').toBeLessThan(.05);expect(low).toBeGreaterThan(24)
+         expect(h.go(32,-23),'and he walks away, from '+h.where).toBe(true)
+      }
+      expect(h.run.journal.hearts).toBe(3);expect(h.run.falls).toBe(0)
    })
 })

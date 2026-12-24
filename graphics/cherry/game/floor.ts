@@ -1,3 +1,4 @@
+import {skirt} from '../../src/camera/skirt'
 import {bodyHeight,Contact,wayside} from '../../src/gameplay/contact'
 import type {Stop} from '../../berry/game/floor'
 import {sample} from '../../berry/stage/course'
@@ -195,6 +196,10 @@ export class Floor{
       const y=this.land(p.x,p.z,p.y+stepUp)
       if(y>p.y+.12)p.y=y
    }
+   skirt(lens:V,forward:V){
+      const {x,y,z}=lens
+      for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
+   }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       let length=this.rock?.arm(origin,ray,max)??max
@@ -208,19 +213,19 @@ export class Floor{
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
          // The flutes of the trunk stand out further than its smooth wall. On
          // the way out from between them there is nothing to run into.
-         if(nave&&step>.4){const d=wayOf(x,-z,y),r=reachOf(x,-z,y);if(r>was-.004&&r>core(d,y)-(y<52?.62:.42)&&r<core(d,y)+.4&&!cut(d,y,-.12))return Math.max(.48,step-.16);was=r}
+         if(nave&&step>.4){const d=wayOf(x,-z,y),r=reachOf(x,-z,y);if(r>was-.004&&r>core(d,y)-(y<52?.62:.42)&&r<core(d,y)+.4&&!cut(d,y,-.12))return Math.max(.09,step-.16);was=r}
          // Nor does the lens look out of the middle of a bough of blossom,
          // unless somebody has cut a way through it. Where Vooo is among the
          // blossom himself, it is better off outside.
-         if(y>78){const deep=thicket(x,-z,y)<.24&&free(x,-z,y)>-.16;if(deep&&!among)return Math.max(.48,step-.2);among&&=deep}
-         for(const s of hills){const edge=inset(s,x,-z);if(edge>.05){const top=cap(s,x,-z,edge);if(y<top+.05&&y>top-3.2)return Math.max(.48,step-.24)}}
+         if(y>78){const deep=thicket(x,-z,y)<.24&&free(x,-z,y)>-.16;if(deep&&!among)return Math.max(.09,step-.2);among&&=deep}
+         for(const s of hills){const edge=inset(s,x,-z);if(edge>.05){const top=cap(s,x,-z,edge);if(y<top+.05&&y>top-3.2)return Math.max(.09,step-.24)}}
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             // Nothing it stands beside is in the way of leaving it.
-            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2&&((o.x-origin.x)**2+(o.z-origin.z)**2>(o.radius+.2)**2||(o.x-origin.x)*ray.x+(o.z-origin.z)*ray.z>0))return Math.max(.48,step-.174)
+            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2&&((o.x-origin.x)**2+(o.z-origin.z)**2>(o.radius+.2)**2||(o.x-origin.x)*ray.x+(o.z-origin.z)*ray.z>0))return Math.max(.09,step-.174)
          }
-         for(const s of this.book.slabs)if(s.kind!=='cloud'&&!s.thin&&y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
+         for(const s of this.book.slabs)if(s.kind!=='cloud'&&!s.thin&&y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.09,step-.19)
       }
       return Math.max(.072,length)
    }

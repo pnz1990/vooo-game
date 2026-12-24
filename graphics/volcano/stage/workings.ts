@@ -15,8 +15,8 @@ import {braziers,hang,props,type Prop} from './lamps'
 import {mine,relief} from './mountain'
 
 // The camera walks through the same tunnels as Vooo. Whatever hangs in
-// its way thins out before it can fill the lens.
-export const thin='if(smoothstep(.62,1.75,distance(P,cameraPosition))<rand(gl_FragCoord.xy))discard;\n'
+// its way only goes when the lens is about to touch it.
+export const thin='if(smoothstep(.16,.42,distance(P,cameraPosition))<rand(gl_FragCoord.xy))discard;\n'
 const oak=0x7d5334,iron=0x4a4148
 const spot=(o:{x:number;n:number;y:number;dx:number;dn:number},side:number,up:number,ahead=0)=>
    new V(o.x+o.dn*side+o.dx*ahead,o.y+up,-(o.n-o.dx*side+o.dn*ahead))

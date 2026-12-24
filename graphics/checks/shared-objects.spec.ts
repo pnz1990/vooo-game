@@ -84,14 +84,11 @@ it('animates checkpoint and tablet light by elapsed time, respecting pause, re-e
    expect(wayside.make('lantern').userData.lit.value).toBe(0)
 })
 
-it('does not lower a post behind Vooo or leave the lowered visual behind after a camera cut',()=>{
-   const at=new V(0,0,2),hero=new V(),prop=new T.Group()
-   clearPost(prop,at,hero,new V(0,1.1,4))
-   expect(prop.visible).toBe(false)
-   expect(prop.position.y).toBeLessThan(-1.8)
-   clearPost(prop,at,hero,new V(0,1,-4))
-   expect(prop.visible).toBe(true)
-   expect(prop.position.y).toBe(at.y)
+it('leaves a post standing before Vooo, and only takes it away with the lens inside of it',()=>{
+   const at=new V(0,0,2),prop=new T.Group()
+   clearPost(prop,at,new V(0,1.1,4));expect(prop.visible).toBe(true)
+   clearPost(prop,at,new V(.1,1.1,2.1));expect(prop.visible).toBe(false)
+   clearPost(prop,at,new V(0,1,-4));expect(prop.visible).toBe(true)
    expect(at.y).toBe(0)
 })
 

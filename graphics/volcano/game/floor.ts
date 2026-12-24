@@ -1,3 +1,4 @@
+import {skirt} from '../../src/camera/skirt'
 import {bodyHeight,Contact,wayside} from '../../src/gameplay/contact'
 import type {Stop} from '../../berry/game/floor'
 import {V} from '../../src/math'
@@ -169,22 +170,26 @@ export class Floor{
       if(pass(u,z,step,true)&&pass(u+fx*.171,z,.287))p.x=u
       if(pass(p.x,v,step,true)&&pass(p.x,v+fz*.171,.287))p.z=v
    }
+   skirt(lens:V,forward:V){
+      const {x,y,z}=lens
+      for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
+   }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       const length=this.rock?.arm(origin,ray,max)??max
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
          const [floor,low,top,deep]=this.soundings.read(x,-z)
-         if(top>low&&y<top+.162&&y>low-.126)return Math.max(.45,step-.19)
+         if(top>low&&y<top+.162&&y>low-.126)return Math.max(.09,step-.19)
          // Columns line the walls of a room. Keep out from between them.
-         if(y<walkable(x,-z,floor)+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.45,step-.19)
-         if(x>17.44&&x<20.01&&y>18.11&&y<19.56&&z> -66.36&&z< -62.84)return Math.max(.52,step-.168)
+         if(y<walkable(x,-z,floor)+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.09,step-.19)
+         if(x>17.44&&x<20.01&&y>18.11&&y<19.56&&z> -66.36&&z< -62.84)return Math.max(.09,step-.168)
          for(const o of this.grid.get(key(x,z))||noStops){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
-            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.48,step-.174)
+            if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.09,step-.174)
          }
-         for(const s of this.book.slabs)if(y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.48,step-.19)
+         for(const s of this.book.slabs)if(y<s.y+.19&&y>s.y-.7&&holds(s,x,-z,.11))return Math.max(.09,step-.19)
       }
       return Math.max(.072,length)
    }
