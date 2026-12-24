@@ -90,8 +90,21 @@ export const car={r:1.35,pace:3.5,west:11,east:13,beside:[[54.2,56],[58.8,56.8]]
 // Arms of signals that hang over the line. A pebble lifts them for a while.
 export const signals=[{id:'signal1',line:0,s:west.near(6.4,50)},{id:'signal2',line:0,s:west.near(32,80)},{id:'signal3',line:1,s:east.near(82,33.6)}] as const
 export const lifted=9
-// Masts that carry the ropes. They stand beside the line, never in it.
-export const masts=[...[[12.6,41.4],[2.4,65],[31,82.6],[55.6,75.4]],...[[62.6,33.6],[96.6,30],[116,36],[101,66.4],[66,75.6]]].map(([x,n])=>({x,n}))
+// The rope runs over the inner rim of the baskets, so that one can jump on and
+// off on the other side.
+export const rope={side:1.72,up:4.15}
+export const ropeAt=(line:0|1,s:number,out:{x:number;n:number;y:number})=>{
+   const l=line?east:west,q={x:0,n:0,y:0};l.at(s,out);l.at(s+.4,q);const dx=q.x-out.x,dn=q.n-out.n,d=Math.hypot(dx,dn)||1,w=line?1:-1
+   out.x+=-dn/d*rope.side*w;out.n+=dx/d*rope.side*w;out.y+=rope.up;return out
+}
+export const pylons=[[0,18.3],[0,44],[0,72],[0,94],[1,3],[1,50.4],[1,91.5],[1,113],[1,141]] as const
+// The trees they hang from. They stand beside the line, never in it, some in the
+// water and one on the zinc.
+export const trunks=pylons.map(([line,s])=>{
+   const l=line?east:west,q={x:0,n:0,y:0},c={x:0,n:0,y:0};l.at(s,c);ropeAt(line,s,q)
+   const dx=(c.x-q.x)/rope.side,dn=(c.n-q.n)/rope.side,x=c.x+dx*2.75,n=c.n+dn*2.75,onRoof=n<eave
+   return {line,s,x,n,dx,dn,top:c.y+rope.up+1.3,foot:onRoof?roofY(n)-.2:-5,onRoof}
+})
 
 // Round windows that look out of the zinc, each under a hood like an eyelid.
 export const dormers=[[43.6,24.6],[67.4,25.2],[79.6,24.6],[89.4,24.2],[8.2,-25],[33.4,-25.4],[64.4,-25],[84.6,-24.4]].map(([x,n])=>({x,n,r:1.35,y:roofY(n)+1.25}))
@@ -119,6 +132,8 @@ export function rooftops({box,deck,way,post,rail}:Tools,discs:Turntable[],shells
    for(const s of [1,-1])way('campSteps','plank',at(51.5,s*10.8,roofY(10.8)+.05),at(51.5,s*camp.n,camp.y),1.25,{thick:.25})
    rail(b.y,[camp.x0+.08,-b.half-.1],[camp.x0+.08,-camp.n+.08],[50.1,-camp.n+.08]);rail(b.y,[52.9,-camp.n+.08],[camp.x1-.08,-camp.n+.08],[camp.x1-.08,-b.half-.1])
    rail(b.y,[camp.x0+.08,b.half+.1],[camp.x0+.08,camp.n-.08],[50.1,camp.n-.08]);rail(b.y,[52.9,camp.n-.08],[camp.x1-.08,camp.n-.08],[camp.x1-.08,b.half+.1])
+   // The trunks lean a little, and are only in the way where one can get at them.
+   for(const o of trunks)if(o.onRoof){post(o.x+o.dx*.48,o.n+o.dn*.48,.36,o.foot,o.foot+9);post(o.x+o.dx*.5,o.n+o.dn*.5,.62,o.foot,o.foot+.6)}else post(o.x+o.dx*.375,o.n+o.dn*.375,.5,o.foot,30)
    for(const o of dormers)disc('dormer',o.x,o.n,o.r,o.y,2.4,{top:d=>o.y-.75*(d/o.r)**2,slick:true,firm:false})
    // ------------------------------------------------------------- the glass house
    const P=palms

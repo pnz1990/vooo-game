@@ -1,3 +1,4 @@
+import {leaves} from '../banana/stage/gate'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../berry/game/player'
 import {tick} from '../banana/game/run'
@@ -39,7 +40,7 @@ describe('the gates of the Shipping Hall',()=>{
    it.each([4,5])('lets nobody out of the fight, or up to the gallery before the wind blows (%i)',seed=>{
       const h=packer('gateOpen','metBanno','foughtBanno');enter(h);const b=h.run.jan
       const goals=[[112,depot.n],[150,16],[139,-14]] as [number,number][];let k=0
-      expect(rage(h,60,seed,()=>goals[Math.floor(k++/9)%3],p=>b.high?undefined:p.x<113.4?'out of the gate':p.y>loge.y-.5?'up on the gallery':radius(p)>depot.r+.3&&p.x>120?'through a wall':undefined)).toBeUndefined()
+      expect(rage(h,60,seed,()=>goals[Math.floor(k++/9)%3],p=>b.high?undefined:p.x<leaves[1]?'out of the gate':p.y>loge.y-.5?'up on the gallery':radius(p)>depot.r+.3&&p.x>120?'through a wall':undefined)).toBeUndefined()
       expect(b.battling).toBe(true)
    },40000)
    it('goes on with as many cables as were left when somebody comes back',()=>{

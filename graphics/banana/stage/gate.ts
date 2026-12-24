@@ -11,6 +11,8 @@ import {at,brass,cream,ink} from './smith'
 // was ever made here left through it, and so it is tied up like a present: one
 // ribbon round both doors, and half of the bow on each.
 export const gate={...portico,y:floorY,ring:.92}
+// How far out and in the shut doors reach, hinges and ribbon and all.
+export const leaves=[hall.x1-.28,hall.x1+.1] as const
 const teal=0x2f7f78,deep=0x215c58,red=0xc8442f,rose=0xe2694a,rock=0xc9b792
 // `u` metres north of its middle, `q` metres out of the wall towards the hall.
 const on=(u:number,y:number,q:number)=>at(hall.x1-q,gate.n+u,y)
@@ -75,7 +77,8 @@ export function doorOf(k:Kit,s:1|-1){
    // A brass edge round the top, and a kicking plate that has seen a lot.
    sweep(b,Array.from({length:19},(_,i)=>{const g=i/18*Math.PI/2;return hoop(p(half-Math.cos(g)*(half-.16),gate.spring+Math.sin(g)*(half-.16),.23),.055)}),ink(brass),{sides:7,divisions:40,length:1})
    sweep(b,[hoop(p(.12,y+.08,.235),.05),hoop(p(.12,gate.spring,.235),.05)],ink(brass),{sides:7,divisions:4,length:1})
-   sweep(b,[hoop(p(half-.07,y+.08,.235),.06),hoop(p(half-.07,arch(.07)-.16,.235),.06)],ink(brass),{sides:7,divisions:6,length:1})
+   // The edges in the middle touch, or daylight would flicker between the doors.
+   sweep(b,[hoop(p(half-.07,y+.08,.235),.074),hoop(p(half-.07,arch(.07)-.16,.235),.074)],ink(brass),{sides:7,divisions:6,length:1})
    for(const h of [.22,.62])sweep(iron,[hoop(p(.16,y+h,.225),.045),hoop(p(half-.1,y+h,.225),.045)],ink(0x5d4636),{sides:7,divisions:3,length:1})
    // Hinges that grew like a vine: a long arm, a curl at its end, and two leaves.
    for(const h of [1.75,5.55]){

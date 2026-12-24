@@ -115,7 +115,13 @@ without actor shadows and switching between lab and world lighting.
 What stands between the lens and Vooo makes way through `sheer` (`src/render/shy.ts`). The gap is a cone: as wide as he is
 where he stands, and narrow at the lens, so that a post beside the line of sight stays whole. Whatever the lens is
 allowed to pass through (`thin` or a mover) has to wear such a paint, or it hides him: `buildingPaints(u)` has `crate`
-and `post` for loose crates and slim posts. Walls and floors keep the plain ones, which are faster.
+and `post` for loose crates and slim posts. Walls and floors keep the plain ones, which are faster. `barkOf` and `leafOf`
+(`src/art/vines.ts`) take such a paint as their last argument, for roots that hang over the way, and ivy always makes way.
+
+The other half of it: what is drawn solid has to be solid in the plan as well, or the lens climbs into it and the whole
+picture is brown. A vault needs its shoulders there and not only its crown (`vaulted` in `banana/stage/plan.ts`), and a
+cupboard needs a body. The lens only climbs when a wall has stood behind it for a moment, so a check has to wait about
+a second before it looks (`checks/banana-walls.spec.ts`).
 
 A room hardly bigger than the lens is far from Vooo opens like a stage: `stageLow` and `stageHigh` (uniforms of every
 material, `src/render/field.ts`) are two corners of a box in world space, and `stageLow.w` says how far whatever is in

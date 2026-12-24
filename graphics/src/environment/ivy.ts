@@ -3,6 +3,7 @@ import {Draft} from '../art/mesh'
 import {TAU,V,fbm,mix,rng,smooth,up} from '../math'
 import {material} from '../render/surface'
 import type {Fields} from '../render/field'
+import {shy} from '../render/shy'
 import {stand,type Instance} from './instances'
 
 // Ivy. It climbs from a crack in the ground, or hangs down over an edge, and
@@ -26,7 +27,7 @@ export const ivyPaint=/*glsl*/`
    thin=.62;rim=.26;rough=.88;ao=A.x;
 `
 export function ivyOf(u:Fields){
-   const m=material(u,ivyPaint)
+   const m=material(u,shy+ivyPaint)
    m.vertexShader=m.vertexShader.replace('C=color;','C=color;\n#ifdef USE_INSTANCING_COLOR\nC*=instanceColor;\n#endif\n').replace('P=(modelMatrix','transformed+=vec3(sin(t*1.1+position.y*3.),.4*sin(t*1.7+position.x*4.),cos(t*.9+position.x*3.))*.022*mask.y*(1.+wind);\n   P=(modelMatrix')
    return m
 }

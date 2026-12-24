@@ -2,7 +2,7 @@ import {V,TAU,clamp,damp,mix,smooth,wrap} from '../../src/math'
 import {key,type Key,type Scene} from '../../berry/game/scenes'
 import type {Cut} from '../../berry/game/blade'
 import {at} from '../stage/plan'
-import {gate} from '../stage/gate'
+import {gate,leaves} from '../stage/gate'
 import {depot,gates,inDepot,inner,loge,onFloor,outer,place,vents,west} from '../stage/depot'
 import {Banno,centre,deck,deckWide} from './banno'
 import type {Mover,Turntable} from './floor'
@@ -58,7 +58,6 @@ export class Depot{
    readonly belt:Turntable
    private readonly deck:Turntable
    private readonly doors:Mover
-   private readonly lid:Mover
    // How far the gate is open, how dark it is, and how much air is let out.
    open=0
    dusk=0
@@ -82,8 +81,8 @@ export class Depot{
       this.deck={...disc(deckWide,.5),x:depot.x,n:depot.n}
       r.floor.rings.push(this.belt,this.deck,...this.boxes.map(b=>b.disc))
       const door=(x0:number,x1:number)=>({look:'none' as const,x0,x1,n0:gate.n-gate.half-.1,n1:gate.n+gate.half+.1,y0:ground,y1:gate.top+.2,vx:0,vn:0,vy:0,gone:false})
-      this.doors=door(113.24,113.62);this.lid=door(111.9,112.02);this.lid.gone=true
-      r.floor.movers.push(this.doors,this.lid)
+      this.doors=door(...leaves)
+      r.floor.movers.push(this.doors)
       this.settle()
    }
    has(id:string){return this.r.journal.flags.has(id)}
@@ -281,7 +280,7 @@ export class Depot{
    }
    private sync(dt:number){
       const {king,r}=this,h=r.hero
-      this.doors.gone=this.open>.12;this.lid.gone=true
+      this.doors.gone=this.open>.12
       // Under his feet, as long as he hangs.
       const d=this.deck,hung=king.aloft||king.phase==='fall',was=d.y
       d.gone=!hung;d.x=king.p.x;d.n=-king.p.z;d.y=king.p.y+deck

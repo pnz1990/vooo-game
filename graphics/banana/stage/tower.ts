@@ -89,6 +89,8 @@ export const flaps:Flap[]=[
 ]
 // The office for letters that nobody can read any more.
 export const office={x0:52,x1:62,n0:-54,n1:tower.n1,y:tower.foot,top:30.4}
+// Chests of drawers along its walls.
+export const drawers=[[53,-46.7],[54.4,-46.7],[55.8,-46.7],[61.4,-51]] as const
 // A pipe has been dripping there for years. No ink survives that.
 export const drip={x:41,n:-72.4,r:1.25,y:tower.foot,from:39}
 // Glass tubes. Air takes along whoever has the right label on.
@@ -157,6 +159,7 @@ export function sortingTower({box,deck,way,post,rail}:Tools){
    // The office at the bottom.
    const o=office,brick=(p:number,q:number,c:number,d:number,y0:number=o.y,y1:number=o.top)=>box('brick',p,q,c,d,y0,y1,{id:'office'})
    brick(o.x0,55.9,o.n0,o.n0+.4);brick(58.1,o.x1,o.n0,o.n0+.4);brick(55.9,58.1,o.n0,o.n0+.4,o.y+2.4);brick(o.x0-.4,o.x0,o.n0,o.n1);brick(o.x1,o.x1+.4,o.n0,o.n1);box('plank',o.x0-.4,o.x1+.4,o.n0,o.n1,o.top,o.top+.3,{id:'office'})
+   for(const [x,n] of drawers)box('none',x-.6,x+.6,n-.33,n+.3,o.y,o.y+2.2,{id:'drawers'})
    // ------------------------------------------------------------- railings
    const R=reception
    rail(upY,[x0+.1,R.n0+.12],[gangway.x0,R.n0+.12]);rail(upY,[gangway.x1,R.n0+.12],[62,R.n0+.12]);rail(upY,[62.12,R.n0],[62.12,-55.08],[x1-.1,-55.08])

@@ -6,7 +6,7 @@ import {Kit,patina,straw,zincInk,zincPale} from './kit'
 import {flatOn,mark} from './labels'
 import {at,brass,copper,cream,dark,gear,ink,steel,stone} from './smith'
 import {backAt} from './emblem'
-import {balcony,car,dovecote,east,eave,flues,hub,palms,roofY,stacks,starDeck,stays,tank,wagon,west,whistleDeck} from './roofs'
+import {balcony,car,dovecote,east,flues,hub,palms,ropeAt,roofY,stacks,starDeck,stays,tank,trunks,wagon,west,whistleDeck} from './roofs'
 import {wagonRoom} from './wagonroom'
 import {lights} from './zinc'
 
@@ -270,23 +270,14 @@ export function workshop(k:Kit,piles:readonly {x:number;n:number;r:number;y:numb
 }
 
 // ------------------------------------------------------------- ropes and pylons
-// The rope runs over the inner rim of the baskets, so that one can jump on and
-// off on the other side.
-export const rope={side:1.72,up:4.15}
-export const ropeAt=(line:0|1,s:number,out:{x:number;n:number;y:number})=>{
-   const l=line?east:west,q={x:0,n:0,y:0};l.at(s,out);l.at(s+.4,q);const dx=q.x-out.x,dn=q.n-out.n,d=Math.hypot(dx,dn)||1,w=line?1:-1
-   out.x+=-dn/d*rope.side*w;out.n+=dx/d*rope.side*w;out.y+=rope.up;return out
-}
-export const pylons=[[0,18.3],[0,44],[0,72],[0,94],[1,3],[1,50.4],[1,91.5],[1,113],[1,141]] as const
 export function lines(k:Kit){
-   const {iron,brass:b,brick}=k,q={x:0,n:0,y:0},c={x:0,n:0,y:0}
+   const {iron,brass:b,brick}=k,q={x:0,n:0,y:0}
    for(const i of [0,1] as const){
       const l=i?east:west,m=Math.round(l.long/1.2),line:T.Vector3[]=[];for(let j=0;j<=m;j++){ropeAt(i,j/m*l.long,q);line.push(at(q.x,q.n,q.y))}
       sweep(iron,line.map(p=>hoop(p,.052)),new T.Color(0x3b332f),{sides:7,divisions:m*2,length:1})
    }
-   for(const [i,s] of pylons){
-      const l=i?east:west,w=i?1:-1;l.at(s,c);ropeAt(i,s,q);const dx=(c.x-q.x)/rope.side,dn=(c.n-q.n)/rope.side,x=c.x+dx*2.75,n=c.n+dn*2.75,top=c.y+rope.up+1.3
-      const onRoof=n<eave,foot=onRoof?roofY(n)-.2:-5,H=top-foot
+   for(const {line:i,s,x,n,dx,dn,top,foot,onRoof} of trunks){
+      const H=top-foot;ropeAt(i,s,q)
       // A tree trunk, tarred at the foot, with bands of iron round it.
       k.log([at(x+dx*.5,n+dn*.5,foot),at(x+dx*.35,n+dn*.35,foot+H*.35),at(x+dx*.06,n+dn*.06,foot+H*.75),at(x,n,top+.3)],onRoof?.34:.62,.2,0x7a5636,12)
       if(!onRoof){k.log([at(x+dx*.5,n+dn*.5,-4),at(x+dx*.49,n+dn*.49,1.2)],.72,.68,0x3d302a,12);for(const g of [0,2.1,4.2])k.log([at(x+Math.sin(g)*1.7,n+Math.cos(g)*1.7,-4),at(x+Math.sin(g)*.8+dx*.3,n+Math.cos(g)*.8+dn*.3,6),at(x+dx*.3,n+dn*.3,13)],.26,.2,0x5f4430,9)}
@@ -297,7 +288,7 @@ export function lines(k:Kit){
       const t=new V(-dn,0,-dx),o=at(q.x,q.n,q.y+.27);for(const e of [-.42,.42]){const h=o.clone().addScaledVector(t,e),z=new V(dx,0,-dn);b.drum(h.clone().addScaledVector(z,-.07),h.clone().addScaledVector(z,.07),.24,brass,{sides:16});b.drum(h.clone().addScaledVector(z,-.11),h.clone().addScaledVector(z,.11),.07,dark,{sides:8})}
       iron.beam(o.clone().addScaledVector(t,-.5).setY(o.y+.05),o.clone().addScaledVector(t,.5).setY(o.y+.05),.05,.12,dark)
       // A lamp for the night, on the end of the arm.
-      const L=p(-.62,-.62);iron.lathe(L.x,-L.z,[[.03,L.y+.1],[.2,L.y],[.23,L.y-.05]],0x3d5a50,12);k.bulb.lathe(L.x,-L.z,[[0,L.y-.36],[.10,L.y-.3],[.14,L.y-.18],[.09,L.y-.05]],0xffcf7a,10);void w;void car
+      const L=p(-.62,-.62);iron.lathe(L.x,-L.z,[[.03,L.y+.1],[.2,L.y],[.23,L.y-.05]],0x3d5a50,12);k.bulb.lathe(L.x,-L.z,[[0,L.y-.36],[.10,L.y-.3],[.14,L.y-.18],[.09,L.y-.05]],0xffcf7a,10);void car
    }
    void stays
 }

@@ -4,7 +4,7 @@ import {halfColumn,jamb,voussoirs} from '../../src/environment/walls'
 import {cluster,drips} from '../../src/environment/amber'
 import type {Side} from './fittings'
 import {at,brass,bronze,copper,cream,dark,ink,iron,steel,type Smith} from './smith'
-import {alley,anchors,arch,cave,cellarY,chamber,cradle,eastEnd,far,gantryY,grates,isle,ledge,lobby,northBank,pit,ribs,shore,side,sluice,southBank,southEnd,tide,tunnel,westEnd} from './plan'
+import {alley,anchors,arch,cave,cellarY,chamber,cradle,eastEnd,far,gantryY,grates,isle,ledge,lobby,northBank,pit,ribs,shore,side,sluice,southBank,southEnd,tide,tunnel,vaultAt,westEnd} from './plan'
 
 // What stands still under the hall: the vaults over the lake of syrup, the
 // piers they rest on, the first room, the chamber of the roots and the tunnel.
@@ -144,19 +144,19 @@ export function cellar({iron:s,slab,brick:b,board,coat:own,amber}:Side){
       lintel(slab,at(x1+.5,(side.n0+side.n1)/2,side.top-.06),Z,X,2.15,.52,.66)
       for(const [x,n,q] of [[45.2,-11,1.2],[55.6,-19.3,1.1]] as const)board.box(x-q/2,x+q/2,n-q/2,n+q/2,cellarY,cellarY+q,0xb27e3d)
       // The way to the chamber, low and round.
-      vault(b,coat,x1+1,chamber.x0,side.n0-.4,side.n1+.4,2.6,side.top)
+      vault(b,coat,x1+1,chamber.x0,side.n0-.4,side.n1+.4,side.spring,side.top)
    }
    // ------------------------------------------------ the chamber of the roots
    {
-      const {x0,x1,n0,n1,top,brink}=chamber,Yy=cellarY
+      const {x0,x1,n0,n1,top,brink,spring}=chamber,Yy=cellarY
       const W=(a:number,e:number,c:number,d:number,y0:number,y1:number,skip:string)=>coat.box(a,e,c,d,y0,y1,old,{skip,foot:.62})
       W(x0-.4,x0,n0,side.n0-.4,Yy,top,'tbwns');W(x0-.4,x0,side.n1+.4,n1,Yy,top,'tbwns');W(x0-.4,x0,side.n0-.4,side.n1+.4,side.top-.4,top,'tbwns')
       W(x0,x1,n0-.4,n0,-3,top,'tbsew');W(x0,x1,n1,n1+.4,-3,top,'tbnew')
       W(x1,x1+.4,n0,tunnel.n0,-3,top,'tbens');W(x1,x1+.4,tunnel.n1,n1,-3,top,'tbens');W(x1,x1+.4,tunnel.n0,tunnel.n1,tunnel.top,top,'tbens');W(x1,x1+.4,tunnel.n0,tunnel.n1,-3,Yy-.4,'tbens')
       // A vault over it, in brick as well, with four ribs of iron.
-      vault(b,undefined,x0,x1,n0,n1,6.2,top)
+      vault(b,undefined,x0,x1,n0,n1,spring,top)
       for(const x of [66,75.6,80.6]){
-         voussoirs(slab,at(x,(n0+n1)/2,6.2),Z,X,(n1-n0)/2-.42,top-6.2-.42,dressed,{many:25,thick:.5,deep:.72,key:1.1})
+         voussoirs(slab,at(x,(n0+n1)/2,spring),Z,X,(n1-n0)/2-.42,top-spring-.42,dressed,{many:25,thick:.5,deep:.72,key:1.1})
          for(const [n,o] of [[n0,-1],[n1,1]] as const){const f=at(x,n,0),w=new V(0,0,o),y=x>brink?-3:Yy;halfColumn(b,f,w,[[.42,y],[.42,3],[.42,5.6]],0x8a5743,{bricks:true,flat:.95,foot:.7});halfColumn(slab,f,w,[[.42,5.46],[.52,5.52],[.50,5.66],[.68,5.92],[.68,6.14],[.46,6.24]],capstone,{flat:.95});if(x<brink)halfColumn(slab,f,w,[[.60,y],[.60,y+.38],[.53,y+.47],[.55,y+.62],[.42,y+.74]],0x9d8c72,{flat:.95,foot:.7})}
       }
       // The edge of the ditch.
@@ -167,25 +167,24 @@ export function cellar({iron:s,slab,brick:b,board,coat:own,amber}:Side){
    // --------------------------------------------------------------- the tunnel
    {
       const t=tunnel
-      vault(b,coat,t.x0+.4,t.x1,t.n0,t.n1,2.9,t.top);coat.box(t.x1,t.x1+.4,t.n0,cave.n0-.5,cellarY,t.top,old,{skip:'tbens'})
+      vault(b,coat,t.x0+.4,t.x1,t.n0,t.n1,t.spring,t.top);coat.box(t.x1,t.x1+.4,t.n0,cave.n0-.5,cellarY,t.top,old,{skip:'tbens'})
       // Round the corner, and out onto the shore.
       const n0=t.n1,n1=cave.n0-.5;coat.box(t.east-.4,t.east,n0,n1,cellarY,t.top,old,{skip:'tbwns'});b.box(t.east,t.x1,n0,n1,t.top,t.top+.2,old,{skip:'tnesw'})
       // Every few steps a ring of stone, on two flat piers.
-      for(const x of [87.4,90.9,94.4]){voussoirs(slab,at(x,(t.n0+t.n1)/2,2.9),Z,X,(t.n1-t.n0)/2-.20,t.top-2.9-.20,dressed,{many:11,thick:.34,deep:.62,key:1.15});for(const [n,k] of [[t.n0,1],[t.n1,-1]] as const)jamb(slab,at(x,n+k*.04,cellarY),X,Z,2.2,[.30,.17],dressed,{every:.55,soft:.07,proud:.05})}
+      for(const x of [87.4,90.9,94.4]){voussoirs(slab,at(x,(t.n0+t.n1)/2,t.spring),Z,X,(t.n1-t.n0)/2-.20,t.top-t.spring-.20,dressed,{many:11,thick:.34,deep:.62,key:1.15});for(const [n,k] of [[t.n0,1],[t.n1,-1]] as const)jamb(slab,at(x,n+k*.04,cellarY),X,Z,2.2,[.30,.17],dressed,{every:.55,soft:.07,proud:.05})}
       s.pipe([at(t.x0+1,t.n0+.3,3.5),at(t.x1-.4,t.n0+.3,3.5),at(t.x1-.4,cave.n0-.6,3.5)],.14,copper,{every:3});for(const x of [t.east-.02,t.x1+.02])jamb(slab,at(x,cave.n0-.14,cellarY),X,Z,t.top-cellarY-.06,[.24,.34],dressed);lintel(slab,at((t.east+t.x1)/2,cave.n0-.14,t.top-.04),X,Z,2.5,.56,.36)
       if(amber)sugar(amber)
       // Arches that somebody has walled up, one between every two piers.
       for(const [i,x] of ribs.entries())if(i){const c=(x+ribs[i-1])/2;arcade(slab,at(c,cave.n1,cellarY+1.9),1);if(c<46||c>54&&c<92)arcade(slab,at(c,cave.n0,cellarY+1.9),-1)}
    }
 }
-// A barrel vault from wall to wall: how high it is so far across.
-const rise=(f:number,y0:number,y1:number)=>y0+(y1-y0)*Math.sqrt(Math.max(0,1-(2*f-1)**2))
+// A barrel vault from wall to wall. The plan knows how high it is where.
 function vault(b:Smith,walls:Smith|undefined,x0:number,x1:number,n0:number,n1:number,spring:number,top:number){
    const seg=14,p=new V(),tone=ink(old)
    if(walls){walls.box(x0,x1,n0-.4,n0,cellarY,spring,old,{skip:'tbsew',foot:.66});walls.box(x0,x1,n1,n1+.4,cellarY,spring,old,{skip:'tbnew',foot:.66})}
    for(let i=0;i<seg;i++){
       const g=i/seg*Math.PI,h=(i+1)/seg*Math.PI,f=(1-Math.cos(g))/2,e=(1-Math.cos(h))/2,c=b.count
-      for(const [x,q] of [[x0,f],[x1,f],[x1,e],[x0,e]] as const)b.point(p.copy(at(x,n0+(n1-n0)*q,rise(q,spring,top))),tone,x,q*(n1-n0),.9,0,0)
+      for(const [x,q] of [[x0,f],[x1,f],[x1,e],[x0,e]] as const)b.point(p.copy(at(x,n0+(n1-n0)*q,vaultAt(q,spring,top))),tone,x,q*(n1-n0),.9,0,0)
       b.quad(c,c+1,c+2,c+3,false)
    }
 }

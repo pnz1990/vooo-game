@@ -4,6 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
 import {petal} from '../../src/cast/form'
 import {material} from '../../src/render/surface'
+import {sheer} from '../../src/render/shy'
 import {lit} from '../../berry/render/glow'
 import {thornSword} from '../../berry/actors/blade'
 import {alley,anchors,cave,cellarY,chamber,cradle,gantryY,knot,lobby,plateHalf,plateRod,plates,raftHalf,raftHigh,side,sluice,tide,tunnel} from '../stage/plan'
@@ -124,8 +125,8 @@ export class DeepArt{
          this.bridge.add(b.mesh(board,'Bridge'),s.mesh(metal,'Iron of the bridge'));this.bridge.position.copy(at(chamber.x1-.08,(tunnel.n0+tunnel.n1)/2,cellarY-.13));add(this.bridge)
       }
       // ------------------------------------------------------------- the roots
-      const bark=barkOf(u,this.pulse),leaf=leafOf(u),dead=barkOf(u,{value:.12})
-      const {vines,buds}=undergrowth();this.buds=buds;add(vines.build(bark,leaf).root)
+      const bark=barkOf(u,this.pulse),leaf=leafOf(u),dead=barkOf(u,{value:.12}),slack=barkOf(u,this.pulse,sheer),frond=leafOf(u,sheer)
+      const {vines,buds}=undergrowth();this.buds=buds;add(vines.build(slack,frond).root)
       const b=this.briars=new Vines('Briars')
       thicket(b,at(60.9,side.n0-.35,cellarY),at(60.9,side.n1+.35,cellarY),3.5,DOOR,1)
       thicket(b,at(47.15,lobby.n1+.5,cellarY),at(52.85,lobby.n1+.5,cellarY),4.0,GATE,2,{many:19})
@@ -149,7 +150,7 @@ export class DeepArt{
             thick.stem(strand,{r0:.165,r1:.085,sides:6,steps:2,ink:s===1?0x6f7440:0x6b5138,leaves:i===0?16:10,thorns:i===0?16:11,split:'end',group:i*3+s,seed:300+i*10+s})
          }
       })
-      add(thick.build(bark,leaf).root)
+      add(thick.build(slack,frond).root)
       // A finger of a bud. It begins at the origin, goes round a ball, and its
       // tip is over the middle again.
       {

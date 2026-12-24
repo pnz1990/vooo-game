@@ -50,6 +50,17 @@ const deck=(look:Look,x0:number,x1:number,n0:number,n1:number,y:number,thick=.8,
 const way=(id:string,look:Look,from:V,to:V,half:number,more:Partial<Way>={})=>{const w:Way={id,look,from,to,half,thick:.5,...more};ways.push(w);return w}
 const post=(x:number,n:number,r:number,y0:number,y1:number,more:Partial<Post>={})=>{const p:Post={x,n,r,y0,y1,...more};posts.push(p);return p}
 
+// How high a barrel vault is, so far across from wall to wall.
+export const vaultAt=(f:number,spring:number,top:number)=>spring+(top-spring)*Math.sqrt(Math.max(0,1-(2*f-1)**2))
+// What the brick of a vault leaves free: flat over the middle, and down in steps
+// to both walls, so that no lens climbs up into its shoulders. The rings of
+// stone in it hang `ring` lower than the brick.
+const vaulted=(x0:number,x1:number,n0:number,n1:number,spring:number,crown:number,roof:number,ring=0)=>{
+   const m=14,q=(i:number)=>(1-Math.cos(i/m*Math.PI))/2,top=crown-ring
+   box('none',x0,x1,n0,n1,top,roof)
+   for(let i=0;i<5;i++){const a=q(i)*(n1-n0),b=q(i+1)*(n1-n0),y=vaultAt(q(i),spring,top);box('none',x0,x1,n0+a,n0+b,y,top,{id:'vault'});box('none',x0,x1,n1-b,n1-a,y,top,{id:'vault'})}
+}
+
 // ------------------------------------------------------------- the great hall
 const {x0,x1,n:N,wall:W}=hall
 // North wall, with the loading door and the mouth of the main belt.
@@ -80,7 +91,7 @@ box('stone',pit.x0,pit.x1,-N,pit.n0,floorY-1,floorY,{bare:'nesw'})
 deck('stone',x0,10,-N,N,.7,.6,{bare:'nesw'});deck('stone',pit.x0-1,pit.x1+1,-N,pit.n1+1,.7,.6,{bare:'nesw'})
 box('brick',pit.x0-1,pit.x0,-N,pit.n1+1,0,floorY-1);box('brick',pit.x1,pit.x1+1,-N,pit.n1+1,0,floorY-1);
 // A way out of the bottom of the shaft, and the first room of the cellar.
-export const cellarY=.7,arch={x0:47.7,x1:52.3,top:5.1},lobby={x0:43.4,x1:56.6,n0:pit.n1+1,n1:-8.6,top:7.4},side={n0:-17,n1:-13.4,top:4.6}
+export const cellarY=.7,arch={x0:47.7,x1:52.3,top:5.1},lobby={x0:43.4,x1:56.6,n0:pit.n1+1,n1:-8.6,top:7.4},side={n0:-17,n1:-13.4,spring:2.6,top:4.6}
 box('brick',pit.x0,arch.x0,pit.n1,pit.n1+1,0,floorY-1);box('brick',arch.x1,pit.x1,pit.n1,pit.n1+1,0,floorY-1);box('brick',arch.x0,arch.x1,pit.n1,pit.n1+1,arch.top,floorY-1);box('stone',arch.x0,arch.x1,pit.n1,pit.n1+1,cellarY-.6,cellarY,{bare:'nesw'})
 deck('stone',lobby.x0,lobby.x1,lobby.n0,lobby.n1,cellarY,.6,{bare:'nesw'});box('brick',lobby.x0-1,lobby.x0,lobby.n0,lobby.n1,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,lobby.n0,side.n0,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,side.n1,lobby.n1,0,lobby.top);box('brick',lobby.x1,lobby.x1+1,side.n0,side.n1,side.top,lobby.top);box('stone',lobby.x1,lobby.x1+1,side.n0,side.n1,cellarY-.6,cellarY,{bare:'nesw'});box('brick',lobby.x0-1,lobby.x1+1,lobby.n0,lobby.n1+1,lobby.top,lobby.top+.8)
 box('brick',lobby.x0-1,47,lobby.n1,lobby.n1+1,0,lobby.top);box('brick',53,lobby.x1+1,lobby.n1,lobby.n1+1,0,lobby.top);box('brick',47,53,lobby.n1,lobby.n1+1,5,lobby.top)
@@ -99,8 +110,8 @@ export const tide={low:-7,high:-.15,causeway:-6.3}
 export const gantryY=6.6
 // The chamber where the roots keep their thorn, and what lies between it and
 // the tunnel to the far shore.
-export const chamber={x0:62,x1:84,n0:-29,n1:-11,top:9.6,brink:77}
-export const tunnel={x0:84,x1:101,n0:-18,n1:-14,east:97,top:4.9}
+export const chamber={x0:62,x1:84,n0:-29,n1:-11,top:9.6,brink:77,spring:6.2}
+export const tunnel={x0:84,x1:101,n0:-18,n1:-14,east:97,top:4.9,spring:2.9}
 export const sluice={n0:3.4,n1:9,foot:-7.6,top:2.6,rope:{x:24,n:-.6}}
 // Rafts of barrels, each between two poles. They lie where they lie until
 // somebody cuts them loose, and from then on they go up and down with the lake.
@@ -152,9 +163,9 @@ function underworks(){
    // From the first room to the chamber of the roots, and round it.
    const u=-3,t=cave.top,C=chamber,T=tunnel
    deck('stone',lobby.x1+1,C.x0,side.n0-.4,side.n1+.4,Y,.8,{bare:'nesw'});deck('stone',C.x0,C.brink,C.n0,C.n1,Y,.8,{bare:'nsw'})
-   box('none',lobby.x1+1,C.x0,C.n0,side.n0-.4,u,t);box('none',lobby.x1+1,C.x0,side.n1+.4,s-1,u,t);box('none',lobby.x1+1,C.x0,side.n0-.4,side.n1+.4,side.top,t)
+   box('none',lobby.x1+1,C.x0,C.n0,side.n0-.4,u,t);box('none',lobby.x1+1,C.x0,side.n1+.4,s-1,u,t);vaulted(lobby.x1+1,C.x0,side.n0-.4,side.n1+.4,side.spring,side.top,t)
    box('none',C.x0,C.x1,C.n1,s-1,u,t);box('none',C.x1,T.east,T.n1,s-1,u,t);box('none',T.x1,cave.x1+1,-N,s-1,u,t);box('none',C.x1,T.x1,-N,T.n0,u,t);box('none',lobby.x1+1,C.x1+1,C.n0-1,C.n0,u,t)
-   box('none',C.x1,T.x1,T.n0,T.n1,T.top,t);box('none',T.east,T.x1,T.n1,s-1,T.top,t);box('none',C.x0,C.x1,C.n0,C.n1,C.top,t)
+   vaulted(C.x1,T.x1,T.n0,T.n1,T.spring,T.top,t,.5);box('none',T.east,T.x1,T.n1,s-1,T.top,t);vaulted(C.x0,C.x1,C.n0,C.n1,C.spring,C.top,t,.8)
    deck('stone',C.x1,T.x1,T.n0,T.n1,Y,.8,{bare:'nes'});deck('stone',T.east,T.x1,T.n1,s,Y,.6,{bare:'nesw'})
    // The bridge stands on end and shuts the tunnel, until its ropes are cut.
    box('none',C.x1-.45,C.x1-.05,T.n0,T.n1,Y-.4,7.8,{id:'bridgeUp',unless:'tunnel'});box('none',C.brink,C.x1,T.n0+.3,T.n1-.3,Y-.3,Y+.04,{id:'bridgeDown',when:'tunnel'})

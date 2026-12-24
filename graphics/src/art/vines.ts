@@ -28,8 +28,9 @@ export const leafPaint=/*glsl*/`
    base*=.82+.42*g.r;thin=.4;rim=.2;rough=.9;ao=.95;
    base*=1.-.22*smoothstep(.10,.0,abs(patchUV.x));
 `
-export const barkOf=(u:Fields,pulse:T.IUniform)=>{const m=material(u,barkPaint,{pulse});m.fragmentShader='uniform float pulse;\n'+m.fragmentShader;return m}
-export const leafOf=(u:Fields)=>material(u,leafPaint)
+// `veil` goes first: how they make way for the lens, where they hang over the way.
+export const barkOf=(u:Fields,pulse:T.IUniform,veil='')=>{const m=material(u,veil+barkPaint,{pulse});m.fragmentShader='uniform float pulse;\n'+m.fragmentShader;return m}
+export const leafOf=(u:Fields,veil='')=>material(u,veil+leafPaint)
 export type Split='end'|'middle'|'none'
 export interface StemStyle{r0?:number;r1?:number;sides?:number;steps?:number;ink?:number;leaves?:number;leafSize?:number;thorns?:number;split?:Split;group?:number;seed?:number;gnarl?:number}
 // Stems that can be cut. A cut one draws itself in, away from the blade.

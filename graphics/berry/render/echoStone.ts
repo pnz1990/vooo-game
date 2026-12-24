@@ -1,3 +1,4 @@
+import {sheer} from '../../src/render/shy'
 import * as T from 'three'
 import {V,rng,TAU} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
@@ -52,7 +53,7 @@ export function echoTablet(u:Fields,level=1){
    sigil(music,sun,.23,parchment)
    oval(music,sun,.098,.096,.082,turquoise)
    for(let i=0;i<3;i++)sigil(trim,new V((i-1)*.466,.226,.456),.097,i===1?honey:indigo)
-   const paint=material(u,`
+   const paint=material(u,sheer+`
      vec3 streak=brush(P.xy*.463+P.z*.263);
      base*=.923+streak.g*.74;
      base=mix(base,vec3(.064,.188,.124),.53*smoothstep(.27,.6,streak.b+.18*n.y));

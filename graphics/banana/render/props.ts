@@ -1,10 +1,14 @@
 import * as T from 'three'
 import {V,TAU,mix,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
-import {lit} from '../../berry/render/glow'
+import {lit as light} from '../../berry/render/glow'
+import {sheer} from '../../src/render/shy'
 import {Smith,brass,copper,cream,dark,gear,iron,steel,tooth} from '../stage/smith'
 import {pitch,radius,teeth,type Size} from '../stage/wheels'
 import type {Paints} from './paints'
+
+// Its lamps go when the machine makes way for the lens.
+const lit=(u:Fields,heat:{value:number},glsl='add=C*heat;rim=.17;spice=0.;')=>light(u,heat,sheer+glsl)
 
 // What one can put a hand to in the factory. All of it is a size too big, as
 // if it had been made for somebody who counts in tons.

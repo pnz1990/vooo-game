@@ -8,26 +8,26 @@ import {driven,driver,slots,wallN} from './wheels'
 // from which three floors hang, pipes and vents, the gutter, the gear board,
 // and the first room of the cellar.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b,frame=0x3b6d66
-export function millwork({iron:s,slab,brick:b}:Side){
+export function millwork({iron:s,slab,brick:b,post:slim=s}:Side){
    // ------------------------------------------------------ the stamping line
    {
-      const {x0,x1,n0,n1,roof,stamps,half,cell,door}=press,y=floorY,post=(x:number,n:number,w=.17)=>s.lathe(x,n,[[w*1.7,y],[w*1.7,y+.10],[w*1.2,y+.20],[w*.86,y+.30],[w*.86,y+1.62],[w*1.25,y+1.66],[w*1.25,y+1.74],[w*.86,y+1.78],[w*.86,roof-.1],[w*1.5,roof+.16],[w*1.5,roof+.24],[w*.7,roof+.28],[w*1.0,roof+.40],[w*.7,roof+.54],[0,roof+.58]],frame,12,v=>v>roof+.2||Math.abs(v-y-1.7)<.06?brass:frame)
+      const {x0,x1,n0,n1,roof,stamps,half,cell,door}=press,y=floorY,post=(x:number,n:number,w=.17)=>slim.lathe(x,n,[[w*1.7,y],[w*1.7,y+.10],[w*1.2,y+.20],[w*.86,y+.30],[w*.86,y+1.62],[w*1.25,y+1.66],[w*1.25,y+1.74],[w*.86,y+1.78],[w*.86,roof-.1],[w*1.5,roof+.16],[w*1.5,roof+.24],[w*.7,roof+.28],[w*1.0,roof+.40],[w*.7,roof+.54],[0,roof+.58]],frame,12,v=>v>roof+.2||Math.abs(v-y-1.7)<.06?brass:frame)
       const marks=[x0,...stamps.flatMap(x=>[x-half-.35,x+half+.35]),cell,x1]
       for(const n of [n0+.15,n1-.15]){
          for(const x of marks)post(x,n)
-         for(const h of [y+.25,y+3.4,roof])s.beam(at(x0,n,h),at(x1,n,h),.16,.24,0x6a5a48,{skip:'ew'})
+         for(const h of [y+.25,y+3.4,roof])slim.beam(at(x0,n,h),at(x1,n,h),.16,.24,0x6a5a48,{skip:'ew'})
          // Wire between the posts: one can look through, and not walk through.
          for(let i=1;i<marks.length;i++){
             const a=marks[i-1],e=marks[i],m=Math.max(2,Math.round((e-a)/.42))
             if(n<press.mid&&a>=cell)continue
-            for(let k=1;k<m;k++){const x=a+(e-a)*k/m;s.drum(at(x,n,y+.3),at(x,n,roof),.026,dark,{sides:4,caps:''})}
+            for(let k=1;k<m;k++){const x=a+(e-a)*k/m;slim.drum(at(x,n,y+.3),at(x,n,roof),.026,dark,{sides:4,caps:''})}
          }
       }
       // Beside the door of the last cell.
-      for(const [a,e] of [[cell,door[0]],[door[1],x1]] as const){const m=Math.max(2,Math.round((e-a)/.42));for(let k=1;k<m;k++){const x=a+(e-a)*k/m;s.drum(at(x,n0+.15,y+.3),at(x,n0+.15,roof),.026,dark,{sides:4,caps:''})}}
-      for(const x of door)post(x,n0+.15,.2);for(let k=1;k<6;k++){const x=door[0]+(door[1]-door[0])*k/6;s.drum(at(x,n0+.15,y+3.4),at(x,n0+.15,roof),.026,dark,{sides:4,caps:''})}
-      for(let k=1;k<15;k++){const n=n0+(n1-n0)*k/15;s.drum(at(x1,n,y+.3),at(x1,n,roof),.026,dark,{sides:4,caps:''})}
-      for(const h of [y+.25,y+3.4,roof])s.beam(at(x1,n0,h),at(x1,n1,h),.16,.24,0x6a5a48,{skip:'ew'})
+      for(const [a,e] of [[cell,door[0]],[door[1],x1]] as const){const m=Math.max(2,Math.round((e-a)/.42));for(let k=1;k<m;k++){const x=a+(e-a)*k/m;slim.drum(at(x,n0+.15,y+.3),at(x,n0+.15,roof),.026,dark,{sides:4,caps:''})}}
+      for(const x of door)post(x,n0+.15,.2);for(let k=1;k<6;k++){const x=door[0]+(door[1]-door[0])*k/6;slim.drum(at(x,n0+.15,y+3.4),at(x,n0+.15,roof),.026,dark,{sides:4,caps:''})}
+      for(let k=1;k<15;k++){const n=n0+(n1-n0)*k/15;slim.drum(at(x1,n,y+.3),at(x1,n,roof),.026,dark,{sides:4,caps:''})}
+      for(const h of [y+.25,y+3.4,roof])slim.beam(at(x1,n0,h),at(x1,n1,h),.16,.24,0x6a5a48,{skip:'ew'})
       // Guides and a press frame over every stamp, and stripes on the floor.
       for(const x of stamps){
          for(const n of [n0+.15,n1-.15]){s.box(x-.55,x+.55,n-.2,n+.2,roof+.2,roof+3.6,bronze);s.box(x-half-.4,x+half+.4,n-.24,n+.24,roof-.1,roof+.35,yellow)}

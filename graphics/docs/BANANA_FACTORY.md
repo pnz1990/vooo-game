@@ -121,6 +121,7 @@ the chest. Each rose lets the thorn reach further. With all three, a stroke at f
 
 - **The plan** (`stage/plan.ts`) is the level: boxes, sloping ways and posts. Feet, shoulders, pebbles and the lens ask
   only the plan (`game/floor.ts`), and what is drawn is drawn over it. A bot in a check walks on exactly what one sees.
+  Vaults (`vaultAt`), the trunks of the ropeway (`trunks`) and the drawers of the office are drawn from the plan.
 - **Machines are rules without pictures** (`game/crane.ts`, `belts.ts`, `barrels.ts`, `lines.ts`, `hoist.ts`,
   `patrol.ts`; for the second section `mill.ts` and what it owns), and `render/machines.ts` and `render/mill.ts` draw them.
 - **A belt gives its speed to whoever stands on it**, and he keeps it when he leaps. Against him it runs faster than
@@ -193,3 +194,5 @@ In the tower the glass tubes make way for the lens. Every hoop and horn is one i
 - `checks/banana-roofs.spec.ts` plays the rooftops by day and by night, and `banana-roofs-gates.spec.ts` looks for ways round the ropes, the shifts and the whistle.
 - `checks/banana-lens.spec.ts`: the lens keeps Vooo in sight on the whole road, the harbour gives him back, and a save
   remembers every switch.
+- `checks/banana-walls.spec.ts`: the lens stays out of vaults and cupboards from many places and sides, the great gate
+  stops him at its leaves, a trunk is walked round, and the landing below the clock is free.

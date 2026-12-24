@@ -16,7 +16,7 @@ import {lamps} from './lamps'
 import {flatOn,mark} from './labels'
 import {rails,ways,bodies} from './plan'
 import {Smith,at,brass,brick,copper,cream,dark,gear,ink,steel,stone} from './smith'
-import {arm,crown,eastEnd,eastLoft,flaps,inTower,ledgeA,northDeck,office,reception,ring,shelf,south,spine,steps,street,tower,westDeck,westLoft} from './tower'
+import {arm,crown,drawers,eastEnd,eastLoft,flaps,inTower,ledgeA,northDeck,office,reception,ring,shelf,south,spine,steps,street,tower,westDeck,westLoft} from './tower'
 
 // The sorting tower, inside and out. It was the pride of the factory: a
 // cathedral of letters, with ribs of wood that lean together under the roof,
@@ -172,6 +172,8 @@ export function glassOf(u:Fields){
    return m
 }
 type Face=(u:number,y:number,deep:number)=>V
+// What stands against the wall under the last landing before the clock.
+const landing=(p:V)=>p.x>shelf.x0-.3&&-p.z<shelf.n1+.3
 interface Wall{face:Face;flip:boolean;name:'n'|'s'|'e'|'w'}
 // Each wall in its own coordinates: along it, up it, and into the brick.
 const walls:Wall[]=[
@@ -240,9 +242,9 @@ export class Mailroom{
       // Half columns between the bays, with a foot and a head.
       for(const w of walls)for(const u of [-8,0,8]){
          if(w.name==='n'&&u===0)continue
-         this.column(w.face(u,0,-.02),.36,foot,72.4)
+         const c=w.face(u,0,-.02);this.column(c,.36,foot,landing(c)?shelf.y-.5:72.4)
       }
-      for(const x of [x0+.2,x1-.2])for(const n of [n0+.2,n1-.2])this.column(at(x,n,0),.62,foot,72.4)
+      for(const x of [x0+.2,x1-.2])for(const n of [n0+.2,n1-.2]){const c=at(x,n,0);this.column(c,.62,foot,landing(c)?shelf.y-.5:72.4)}
       threshold(s.slab,n1,n1+W)
       // Over the door hangs the biggest of them all: a letter with wings.
       {const c=at(mx,n1-.06,48.4),x=new V(1,0,0).negate(),z=new V(0,0,-1).negate(),e=this.enamel
@@ -363,10 +365,13 @@ export class Mailroom{
       }
       for(const w of walls)for(const u of [-8,0,8]){
          if(w.name==='n'&&u===0)continue
+         // Over the landing at the foot of the clock stairs somebody walks: only
+         // a short knee under the ceiling there, higher than his head.
+         if(landing(w.face(u,0,0))){rib(w.face(u,77.5,-.1),w.face(u,ceil-.4,-1.5),.24);continue}
          rib(w.face(u,71.6,-.2),w.face(u,ceil-.45,-6.6))
          for(const k of [-1,1])rib(w.face(u,72.6,-.2),w.face(u+k*3.8,ceil-.35,-1.2),.2)
       }
-      for(const x of [x0,x1])for(const n of [n0,n1])rib(at(mix(x,mx,.02),mix(n,mn,.02),71),at(mix(x,mx,.42),mix(n,mn,.42),ceil-.45),.44)
+      for(const x of [x0,x1])for(const n of [n0,n1])if(landing(at(x,n,0)))rib(at(mix(x,mx,.01),mix(n,mn,.01),77.3),at(mix(x,mx,.11),mix(n,mn,.11),ceil-.4),.3);else rib(at(mix(x,mx,.02),mix(n,mn,.02),71),at(mix(x,mx,.42),mix(n,mn,.42),ceil-.45),.44)
       // Beams across, and boards between them.
       for(const u of [-8,0,8]){
          if(u!==0)grain.beam(at(mx+u,n0,ceil-.36),at(mx+u,n1,ceil-.36),.30,.34,honey,0,1)
@@ -600,7 +605,7 @@ export class Mailroom{
       grain.beam(at(o.x0-.6,o.n0-.2,o.top-.05),at(o.x1+.6,o.n0-.2,o.top-.05),.2,.2,walnut,0,1)
       for(const x of [55.7,58.3])grain.beam(at(x,o.n0-.06,o.y),at(x,o.n0-.06,o.y+2.6),.13,.15,walnut);grain.beam(at(55.4,o.n0-.06,o.y+2.62),at(58.6,o.n0-.06,o.y+2.62),.16,.17,walnut,0,1)
       const c0=at(57,o.n0-.14,o.y+3.35),x=new V(-1,0,0).negate(),z=new V(0,0,1);this.shield(c0,x,z,1.5,.5,0x35564a,cream);mark(enamel,0,flatOn(c0.clone().addScaledVector(z,.08),x,new V(0,1,0),z),.3)
-      for(const [x_,n_] of [[53,-46.7],[54.4,-46.7],[55.8,-46.7],[61.4,-51]] as const){s.board.box(x_-.6,x_+.6,n_-.3,n_+.3,o.y,o.y+2.2,0x8a5f38,{skip:'b'});for(let q=0;q<4;q++){s.board.box(x_-.52,x_+.52,n_-.33,n_-.3,o.y+.14+q*.5,o.y+.56+q*.5,0xa87c4b);s.iron.drum(at(x_,n_-.4,o.y+.35+q*.5),at(x_,n_-.32,o.y+.35+q*.5),.05,brass,{sides:8})}}
+      for(const [x_,n_] of drawers){s.board.box(x_-.6,x_+.6,n_-.3,n_+.3,o.y,o.y+2.2,0x8a5f38,{skip:'b'});for(let q=0;q<4;q++){s.board.box(x_-.52,x_+.52,n_-.33,n_-.3,o.y+.14+q*.5,o.y+.56+q*.5,0xa87c4b);s.iron.drum(at(x_,n_-.4,o.y+.35+q*.5),at(x_,n_-.32,o.y+.35+q*.5),.05,brass,{sides:8})}}
       // Beams, braces, a window with a light in it, and a pot of flowers: some-
       // body has made himself at home down there.
       {

@@ -91,7 +91,8 @@ export class Works{
       shades.register(this.patrol.root,LIVE);shades.register(this.tins.root,LIVE);shades.register(this.stampers.root,LIVE)
    }
    private make(o:Place):T.Group|undefined{
-      const {u}=this.g,p=this.realm.paint
+      // The lens looks through all of them, and so they make way for it.
+      const {u}=this.g,paint=this.realm.paint,p={...paint,iron:paint.post,board:paint.crate}
       switch(o.kind){
          case 'chest':return chest(u)
          case 'sign':return roadside.woodSign(u,o.mark??0)
