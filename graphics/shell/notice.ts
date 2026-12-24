@@ -1,4 +1,5 @@
-import {faceOf,halfDeaf,makeOf,nameOf,type Make} from './pad'
+import {ears} from './ears'
+import {faceOf,halfDeaf,makeFor,nameOf,type Make} from './pad'
 
 // A word from the edge of the page: the pad is there, or it has gone to sleep.
 let timer=0
@@ -17,13 +18,14 @@ const kind:Record<Make,string>={nintendo:'Pro Controller',sony:'PlayStation cont
 const said='vooo.pad.seen'
 // `asleep` is what the page does when the pad in use goes away.
 export function watchPads(inUse:()=>boolean,asleep:()=>void){
+   void ears.start()
    addEventListener('gamepadconnected',e=>{
       const {id}=(e as GamepadEvent).gamepad
       let known=false
       try{known=sessionStorage.getItem(said)===id;sessionStorage.setItem(said,id)}catch{ /* then once on every page */ }
       if(known)return
       if(halfDeaf(id))notice('Firefox does not read all of this controller. Chrome, Edge and Safari do.',12)
-      else notice(kind[makeOf(id)]+' connected')
+      else notice(kind[makeFor(id)]+' connected')
    })
    addEventListener('gamepaddisconnected',()=>{
       if(!inUse())return
@@ -31,6 +33,12 @@ export function watchPads(inUse:()=>boolean,asleep:()=>void){
       notice('The controller has gone to sleep. Press any button on it to go on.',9)
       asleep()
    })
+}
+// On an island there is no room to set it up. He is told once where there is.
+const hint='vooo.pad.deaf'
+export function sayDeaf(){
+   try{if(sessionStorage.getItem(hint))return;sessionStorage.setItem(hint,'1')}catch{ /* then again on the next page */ }
+   notice('Walk with the D-pad for now. The left stick is set up on the title page: Settings, then Controller.',11)
 }
 // The line at the foot of a page, for whoever holds a pad.
 export function padline(where:'talk'|'page'|'title'|'map'|'none',make:Make,host:HTMLElement){

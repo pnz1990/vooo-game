@@ -6,8 +6,10 @@ export function towards(all:readonly Spread[],from:number,way:Way){
    const a=all[from],flat=way==='left'||way==='right',sign=way==='left'||way==='up'?-1:1
    const mid=(o:Spread)=>[o.left+o.width/2,o.top+o.height/2] as const,[x,y]=mid(a)
    let best=-1,least=Infinity
+   // What stands in the same row comes before what is only nearer.
+   const beside=(o:Spread)=>Math.abs(mid(o)[1]-y)<Math.min(a.height,o.height)/2,row=flat&&all.some((o,i)=>i!==from&&beside(o)&&(mid(o)[0]-x)*sign>4)
    all.forEach((o,i)=>{
-      if(i===from)return
+      if(i===from||row&&!beside(o))return
       const [u,v]=mid(o),dx=u-x,dy=v-y,on=(flat?dx:dy)*sign
       // Beside each other means that they really stand beside each other.
       const off=flat?Math.max(0,Math.abs(dy)-(a.height+o.height)/2):Math.max(0,Math.abs(dx)-(a.width+o.width)/2)

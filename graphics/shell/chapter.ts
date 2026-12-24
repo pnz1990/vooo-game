@@ -22,7 +22,8 @@ import {keepHere} from './offline'
 import {arrived,depart,seen} from './voyage'
 import {feel} from './feel'
 import {step} from './focus'
-import {hearing,keepAwake,padline,watchPads} from './notice'
+import {hearing,keepAwake,padline,sayDeaf,watchPads} from './notice'
+import {ears} from './ears'
 
 // Every island is played on the same page: the same keys, the same screens,
 // the same way in and out. What only one of them has, it brings along.
@@ -92,7 +93,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
    const budget=new FrameBudget()
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
-   ctl.pressed=()=>hearing(audio,()=>hud.mute)
+   ctl.pressed=()=>{hearing(audio,()=>hud.mute);if(ctl.pad.deaf&&ears.settled)sayDeaf()}
    ctl.changed=()=>{
       document.documentElement.dataset.device=hud.container.dataset.device=ctl.device
       if(hud.screen==='pause')hud.updateGuide(ctl)

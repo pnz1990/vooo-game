@@ -75,5 +75,8 @@ describe('The buttons of a page',()=>{
       const shelf=[at(0,0),at(120,0),at(0,60),at(120,60),at(60,130)]
       expect(towards(shelf,0,'right')).toBe(1);expect(towards(shelf,0,'down')).toBe(2);expect(towards(shelf,3,'up')).toBe(1);expect(towards(shelf,3,'left')).toBe(2)
       expect(towards(shelf,2,'down')).toBe(4);expect(towards(shelf,4,'down')).toBe(0)
+      // A tall button, its neighbour further off, and a row below that is nearer.
+      const page=[at(0,0,220,56),at(250,14,140,24),at(60,72,190,20),at(280,72,60,20)]
+      expect(towards(page,0,'right')).toBe(1);expect(towards(page,1,'left')).toBe(0);expect(towards(page,0,'down')).toBe(2);expect(towards(page,2,'right')).toBe(3)
    })
 })

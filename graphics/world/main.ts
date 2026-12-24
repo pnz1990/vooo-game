@@ -14,7 +14,8 @@ import * as page from './ui/page'
 import {Pad,Steps,holding,paging} from '../shell/pad'
 import {step as choose} from '../shell/focus'
 import {hearing,keepAwake,padline,watchPads} from '../shell/notice'
-import {Bench} from './bench'
+import {Bench,puzzled} from './bench'
+import {ears} from '../shell/ears'
 
 const params=new URLSearchParams(location.search),qa=params.has('qa'),replay=params.has('replay')
 if(!qa)await seen()
@@ -26,7 +27,7 @@ const {g}=atlas,hud=el('hud'),audio=new AudioEngine(),budget=new FrameBudget()
 audio.setMusicLevel(1)
 hud.innerHTML='<div id="screen"></div><div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>'
 const bench=new Bench()
-let leaf:page.Leaf='title',before:page.Leaf='title',says:string|undefined,quiet=0,leaving=false
+let leaf:page.Leaf='title',before:page.Leaf='title',met=false,says:string|undefined,quiet=0,leaving=false
 
 // What he has with him, as the last island left it.
 function traveller():page.Traveller{
@@ -102,7 +103,8 @@ function send(op:string){
    audio.play(op==='menu'?'pause':'uiMove')
    if(op==='relearn'){bench.learn();return}
    if(op==='forgetpad'){bench.forget();return}
-   if(op==='back')show(leaf==='confirm'||leaf==='pad'?'menu':before)
+   if(op==='ears'){void bench.hear();return}
+   if(op==='back'){const home=leaf==='confirm'||leaf==='pad'&&!met?'menu':before;met=false;show(home)}
    else if(op==='new')show('confirm')
    else if(op==='map'||op==='title'||op==='menu'||op==='pad')show(op)
 }
@@ -156,7 +158,13 @@ for(const kind of ['keydown','pointermove','pointerdown'] as const)addEventListe
 function grip(dt:number){
    if(!pad.read())return
    if(pad.fresh.length||pad.moving)hold(true)
-   if(leaf==='pad'&&bench.busy(pad))return
+   // A pad the browser does not understand is seen to before the journey.
+   if(leaf!=='pad'&&!atlas.sailing&&!leaving){
+      if(pad.raw!.mapping!=='standard'&&!ears.settled)return
+      const why=puzzled(pad)
+      if(why){before=leaf==='menu'||leaf==='confirm'?before:leaf;show('pad');met=true;if(why==='stranger')bench.learn();return}
+   }
+   if(leaf==='pad'&&bench.busy(pad,dt))return
    for(const spot of [...pad.fresh]){
       if(!pad.holds(spot))continue
       hearing(audio,()=>prefs.mute)
@@ -166,8 +174,9 @@ function grip(dt:number){
       else if(op==='esc'&&spot==='plus')press('esc')
       else if((op==='left'||op==='right')&&leaf==='map'){press(op);steps.settle(pad)}
    }
+   // Where the sticks are tried out only the D-pad goes from button to button.
    const way=steps.next(pad,dt,leaf!=='map')
-   if(way)press(way)
+   if(way&&(leaf!=='pad'||pad.holds(way)))press(way)
 }
 let clock=0,last=performance.now(),first=true,resting:Island|undefined,rested=0
 function step(dt:number){

@@ -260,6 +260,14 @@ optional buttons with data-touch actions. Call poll, read, Motion.advance and fi
 in that order. A key edge remains pending if less than a tick elapsed. Pass a perch
 to Echo only for a companion with a fixed starting place.
 
+`shell/pad.ts` turns any pad into places under the thumbs (`south`, `east`, ...). It knows the pads made for the
+Switch by PowerA, PDP and Hori, on a cable (`cable`) and over Bluetooth (`air`), reads a D-pad that comes as one
+axis, and follows the pad on which something moves. Chrome on Windows never delivers the left stick of a licensed
+Bluetooth pad: its generic reader takes the first four axes for the maker's own reports. `shell/ears.ts` therefore
+listens to such a pad directly (WebHID), once it was allowed with one click on the controller page; `pad.deaf` says
+that this is needed. An unknown pad goes through a short lesson on the same page (`world/bench.ts`). To test with a
+pad that is not there, make one with `/dev/uhid` and the report descriptor of a Pro Controller.
+
 Run `npx vitest run checks/gameplay.spec.ts` for component contracts. Keep the
 longer route and guardian tests too. They check the order of operations between
 parts, including retries, cutscenes, inventory and the final reward.

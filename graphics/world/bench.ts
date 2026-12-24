@@ -1,72 +1,131 @@
-import {faceOf,layoutOf,lessons,nameOf,spots,teach,type Deed,type Layout,type Pad,type Spot} from '../shell/pad'
+import {faceOf,kinOf,layoutOf,lessons,nameOf,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from '../shell/pad'
+import {ears} from '../shell/ears'
 import {button} from '../berry/ui/kit'
 import {glyph as icon} from '../berry/ui/emblems'
 
 // The page where a controller is tried out. Every button lights up when it is
-// pressed. If one of them is in the wrong place, the pad can be taught.
+// pressed. If one of them is in the wrong place, the pad can be taught, and if
+// the browser keeps the left stick to itself, the game can listen on its own.
 const place:Record<Spot,[number,number]>={south:[296,122],east:[322,96],west:[270,96],north:[296,70],l:[104,22],r:[296,22],zl:[62,22],zr:[338,22],
    minus:[164,70],plus:[236,70],ls:[104,96],rs:[246,150],up:[154,132],down:[154,168],left:[136,150],right:[172,150]}
 const does:[Deed,string][]=[['jump','Jump, twice in the air'],['act','Interact, yes'],['tool','Slingshot and sword'],['music','Melodica'],['guard','Shield, tap to bonk'],['dash','Sprint'],['call','Ask Pip'],['map','Island map'],['pause','Pause']]
-const order:Spot[]=['east','south','west','north','l','r','zl','zr','minus','plus','up','down','left','right']
-const words:Partial<Record<Spot,string>>={east:'the button on the right',south:'the lowest button',west:'the button on the left',north:'the highest button',l:'the left shoulder',r:'the right shoulder',zl:'the left trigger',zr:'the right trigger',
-   minus:'the small button on the left (−)',plus:'the small button on the right (+)',up:'the cross, up',down:'the cross, down',left:'the cross, left',right:'the cross, right'}
-const pushes=['the left stick to the right','the left stick down','the right stick to the right','the right stick down']
+// What is asked for, one after the other. Where the A lies tells whose letters
+// they are, and nobody has to know the name of the pad.
+type Ask={spot:Spot;words:string;push?:number;letter?:true}
+const asks:Ask[]=[
+   {spot:'ls',push:0,words:'Push the left stick to the right, and let go.'},{spot:'ls',push:1,words:'Push the left stick down, and let go.'},
+   {spot:'rs',push:2,words:'Push the right stick to the right, and let go.'},{spot:'rs',push:3,words:'Push the right stick down, and let go.'},
+   {spot:'south',words:'Press the lowest of the four round buttons.'},{spot:'east',letter:true,words:'Press the button with the letter A, even if it was that one.'},
+   {spot:'west',words:'Press the round button on the left.'},{spot:'north',words:'Press the highest of the four round buttons.'},
+   {spot:'plus',words:'Press the small button on the right (+).'},{spot:'minus',words:'Press the small button on the left (−).'},
+   {spot:'l',words:'Press the left shoulder.'},{spot:'r',words:'Press the right shoulder.'},{spot:'zl',words:'Press the left trigger, behind the shoulder.'},{spot:'zr',words:'Press the right trigger, behind the shoulder.'},
+   {spot:'up',words:'Press the D-pad, up.'},{spot:'down',words:'Press the D-pad, down.'},{spot:'left',words:'Press the D-pad, left.'},{spot:'right',words:'Press the D-pad, right.'}]
+const right:Ask={spot:'east',words:'Press the round button on the right.'}
+const patience=11
 export class Bench{
    private box?:HTMLElement
    private step=-1
+   private list:Ask[]=[]
    private rest:number[]=[]
    private keys:Layout=[]
    private axes:[number,number][]=[]
+   private make?:Make
    private free=true
+   private waited=0
+   private tick=0
+   // What came of asking the browser.
+   private said=''
    open(box:HTMLElement){
-      this.box=box;this.step=-1
+      this.box=box;this.over=false;this.step=-1;this.last='';this.said=''
       box.innerHTML=`<section class="page bench"><span class="stamp" id="padName">No controller yet</span><h2>Controller</h2>
          <svg viewBox="0 0 400 210" aria-hidden="true"><path d="M92 40Q200 26 308 40Q352 44 366 98Q386 176 356 192Q326 202 296 172Q276 156 200 156Q124 156 104 172Q74 202 44 192Q14 176 34 98Q48 44 92 40Z"/>
          ${spots.map(s=>`<g data-spot="${s}" transform="translate(${place[s].join()})">${s==='ls'||s==='rs'?'<circle r="19"/><circle class="knob" r="11"/>':s==='l'||s==='r'||s==='zl'||s==='zr'?'<rect x="-19" y="-9" width="38" height="18" rx="7"/>':['up','down','left','right'].includes(s)?'<rect x="-8" y="-8" width="16" height="16" rx="3"/>':'<circle r="13"/>'}<text y="4.5"></text></g>`).join('')}</svg>
          <p id="padSays" role="status">Connect it, and press any button.</p><ul class="bag" id="padDoes"></ul>
-         <div class="buttons">${button('back','Back','gold')}</div><div class="buttons small">${button('relearn','A button is in the wrong place')}${button('forgetpad','As it was')}</div></section>${button('back',icon.back,'orb close','Back')}`
+         <div class="buttons"><span id="padEars" hidden>${button('ears','Set up the left stick','gold')}</span><span id="padBack">${button('back','Back','gold')}</span></div>
+         <div class="buttons small">${button('relearn','A button is in the wrong place')}${button('forgetpad','As it was')}</div><small id="padRaw"></small></section>${button('back',icon.back,'orb close','Back')}`
    }
    private last=''
-   learn(){this.step=0;this.keys=[];this.axes=[];this.free=false;this.last=''}
+   learn(){this.step=0;this.list=[...asks];this.keys=[];this.axes=[];this.make=undefined;this.free=false;this.waited=0;this.last=''}
    forget(){if(this.id){teach(this.id);this.step=-1;this.last=''}}
+   // The browser asks him which one, in its own little window.
+   async hear(){
+      const how=await ears.ask()
+      this.said=how==='open'?'open':how==='none'?'Nothing was chosen. Try again, and click the controller in the list before you click Connect.':'It could not be opened. Close Steam and other programs that use the controller, and try again.'
+      this.last=''
+   }
    private id=''
    // Draws what the pad says. True while a lesson has the buttons to itself.
-   busy(pad:Pad){
+   busy(pad:Pad,dt=1/60){
       const {box}=this,raw=pad.raw
       if(!box||!raw)return false
-      if(this.id!==raw.id){this.id=raw.id;this.last='';this.rest=[...raw.axes]}
-      for(const s of spots)box.querySelector(`[data-spot=${s}]`)?.classList.toggle('on',pad.down.has(s))
+      const id=raw.id+!!raw.direct
+      if(this.seen!==id){this.seen=id;this.id=raw.id;this.last='';this.rest=[...raw.axes]}
+      const ask=this.list[this.step]
+      for(const s of spots){const c=box.querySelector(`[data-spot=${s}]`)?.classList;c?.toggle('on',this.step<0&&pad.down.has(s));c?.toggle('ask',this.step>=0&&ask?.spot===s)}
       const tilt=(s:string,[x,y]:[number,number])=>box.querySelector(`[data-spot=${s}] .knob`)?.setAttribute('transform',`translate(${(x*8).toFixed(1)},${(y*8).toFixed(1)})`)
       tilt('ls',pad.left);tilt('rs',pad.right)
-      const sort=this.step+pad.make+raw.id
+      if((this.tick+=dt)>.15){
+         this.tick=0
+         box.querySelector('#padRaw')!.textContent=`${raw.id} · ${raw.direct?'direct':raw.mapping||'raw'} · buttons ${raw.buttons.flatMap((b,i)=>b.pressed?[i]:[]).join(' ')||'–'} · axes ${raw.axes.map(v=>v.toFixed(2)).join(' ')}`
+      }
+      const deaf=pad.deaf&&ears.settled,sort=[this.step,pad.make,id,deaf,this.said,pad.taught,pad.helped].join()
       if(sort!==this.last){
          this.last=sort
-         box.querySelector('#padName')!.textContent=raw.id.replace(/\s*\(.*$/,'').slice(0,48)
-         box.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=s==='ls'||s==='rs'||place[s][1]>126&&s!=='south'?'':faceOf(pad.make,s)})
-         box.querySelector('#padDoes')!.innerHTML=this.step<0?does.map(([d,t])=>`<li><b>${nameOf(pad.make,d)}</b> ${t}</li>`).join(''):''
-         const s=order[this.step],push=pushes[this.step-order.length]
-         box.querySelector('#padSays')!.textContent=this.step<0?lessons()[raw.id]?'This controller has been taught by hand.':'Press a button, and it lights up.':s?`Press ${words[s]}.`:push?`Push ${push}, and let go.`:''
+         box.querySelector('#padName')!.textContent=raw.id.replace(/\s*\(.*$/,'').replace(/^Unknown Gamepad$/,pad.make==='nintendo'?'Switch controller':'Controller').slice(0,48)
+         box.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=this.step>=0||s==='ls'||s==='rs'||place[s][1]>126&&s!=='south'?'':faceOf(pad.make,s)})
+         box.querySelector('#padDoes')!.innerHTML=this.step<0&&!deaf?does.map(([d,t])=>`<li><b>${nameOf(pad.make,d)}</b> ${t}</li>`).join(''):''
+         const learning=this.step>=0
+         const listen=box.querySelector<HTMLElement>('#padEars')!
+         listen.hidden=learning||!pad.helped;listen.querySelector('button')!.className=deaf?'gold':''
+         box.querySelector('#padBack')!.innerHTML=button('back',deaf&&!learning?'Play with the D-pad':learning?'Not now':raw.direct||this.said==='open'?'Ready to play':'Back',deaf&&!learning?'':'gold')
+         box.querySelector('#padSays')!.textContent=learning?ask?.words??'':
+            this.said==='open'&&!raw.direct?'It is connected. Push the left stick once.':deaf?this.said||'This browser keeps the left stick of this controller to itself. Press the button below, click the controller in the little window, and then Connect. It is needed only once.':
+            lessons()[raw.id]?'This controller has been taught by hand.':raw.direct?'The game hears all of it now. Push both sticks, press everything: it lights up.':pad.helped?'Press a button, and it lights up. If the left stick stays still, set it up below.':'Press a button, and it lights up.'
+         if(!learning)(deaf?box.querySelector<HTMLElement>('#padEars button'):box.querySelector<HTMLElement>('#padBack button'))?.focus({preventScroll:true})
       }
-      if(this.step<0)return pad.fresh.some(s=>!['east','south','plus'].includes(s))
-      this.listen(raw)
+      // The last button of a lesson is let go before it means anything.
+      if(this.over)return this.over=raw.buttons.some(b=>b.pressed)||raw.axes.some((v,i)=>Math.abs(v-(this.rest[i]??0))>.3)
+      if(this.step<0)return pad.fresh.some(s=>!['east','south','plus','left','right','up','down'].includes(s))
+      this.listen(raw,dt)
       return true
    }
-   private listen(raw:Gamepad){
-      const hit=raw.buttons.findIndex(b=>b.pressed),lean=raw.axes.findIndex((v,i)=>Math.abs(v-(this.rest[i]??0))>.6&&Math.abs(v)>.5&&Math.abs(v)<1.01)
+   private seen=''
+   private over=false
+   private listen(raw:Gamepad,dt:number){
+      const hit=raw.buttons.findIndex(b=>b.pressed),lean=raw.axes.findIndex((v,i)=>Math.abs(v-(this.rest[i]??0))>.45&&Math.abs(v)<1.01),ask=this.list[this.step]
       // One thing at a time: everything has to be let go in between.
       if(!this.free){this.free=hit<0&&lean<0;return}
-      const s=order[this.step]
-      if(s){
-         if(hit<0&&lean<0)return
-         this.keys[spots.indexOf(s)]=hit>=0?hit:[lean,Math.sign(raw.axes[lean])]
+      this.waited+=dt
+      const over=this.waited>patience
+      // A cross that comes as one axis rests outside of what an axis can be.
+      const hat=lean>=0&&Math.abs(this.rest[lean]??0)>1.05
+      if(ask.push!==undefined){
+         // Nothing comes from this stick. A button, or some patience, goes on.
+         if(lean<0&&hit<0&&!over)return
+         this.axes[ask.push]=lean>=0&&!hat?[lean,Math.sign(raw.axes[lean]-(this.rest[lean]??0))]:[ask.push,1]
       }else{
-         if(lean<0)return
-         this.axes[this.step-order.length]=[lean,Math.sign(raw.axes[lean])]
+         if(hit<0&&lean<0&&!over)return
+         const key=over?undefined:hit>=0?hit:hat?{hat:lean,way:['up','right','down','left'].indexOf(ask.spot)*2}:[lean,Math.sign(raw.axes[lean])] as [number,number]
+         if(ask.letter&&hit>=0){
+            const same=hit===this.keys[spots.indexOf('south')]
+            this.make=same?'xbox':'nintendo'
+            if(same)this.list.splice(this.step+1,0,right)
+            else this.keys[spots.indexOf('east')]=hit
+         }else this.keys[spots.indexOf(ask.spot)]=key
       }
-      this.step++;this.free=false
-      if(this.step<order.length+pushes.length)return
+      this.step++;this.free=false;this.waited=0
+      if(this.step<this.list.length)return
       const plain=layoutOf(raw)
-      for(const o of ['ls','rs'] as const)this.keys[spots.indexOf(o)]=plain[spots.indexOf(o)]
-      teach(raw.id,{keys:this.keys,axes:this.axes});this.step=-1;this.last=''
+      for(const o of spots)this.keys[spots.indexOf(o)]??=o==='ls'||o==='rs'?plain[spots.indexOf(o)]:null
+      teach(raw.id,{keys:this.keys,axes:this.axes,make:this.make});this.step=-1;this.over=true;this.last=''
    }
+}
+// A pad that needs a word before it can be played with.
+const asked='vooo.pad.asked'
+export function puzzled(pad:Pad){
+   if(!pad.raw||pad.taught||!pad.raw.buttons.some(b=>b.pressed))return ''
+   const why=pad.deaf?'deaf':kinOf(pad.raw)==='stranger'?'stranger':''
+   if(!why)return ''
+   try{if(sessionStorage.getItem(asked)===pad.raw.id)return '';sessionStorage.setItem(asked,pad.raw.id)}catch{ /* asked every time */ }
+   return why
 }
