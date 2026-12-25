@@ -1,0 +1,166 @@
+import * as T from 'three'
+import {Draft} from '../../src/art/mesh'
+import {ring,sweep} from '../../src/art/sweep'
+import {Course} from '../../src/environment/course'
+import {giant} from '../../src/environment/jungle'
+import {Mason} from '../../src/environment/masonry'
+import {V,TAU,clamp,fbm,mix,noise,rng,smooth} from '../../src/math'
+import type {Fields} from '../../src/render/field'
+import {Relief} from '../../src/world/relief'
+import {hideOf} from '../render/hide'
+import {giantBarkOf,ruinOf,violet} from '../render/paints'
+import {leaves} from '../../src/art/foliage'
+import {tail} from './land'
+
+// The hill in the lake. A back, two shoulders, two hips, a row of leaning
+// stones along the spine. Whoever knows it sees nothing else any more.
+export const crest={x:0,n:.4,y:13,r:9.2}
+export const climb=new Course([[0,-24,1.05],[0,-19.6,1.25],[.8,-16.6,3],[4.6,-14.2,5],[9.4,-12,6.8],[12.6,-8.4,8.5],[11.6,-4.4,10.1],[8.4,-4.6,11.4],[4.8,-7,12.6],[0,-7.4,13]])
+const limbs=[[13.5,-9.6,5.6,4.4],[14.5,9.4,5.2,4],[-13,-10,6.8,5.6],[-13.6,9.8,6.6,5.2]] as const
+function back(x:number,n:number){
+   const a=Math.atan2(n/16.4,x/23.4),rough=fbm(x*.21+7,n*.21,3)-.5
+   let e=Math.hypot(x/23.4,n/16.4)
+   // Folds between the ribs, faint enough to be gullies.
+   e+=.012*Math.sin(x*1.35+.8*Math.sin(n*.3))*smooth(.35,.8,e)-rough*.075
+   let y=e<1?15.2*Math.pow(1-Math.pow(e,2.5),.60):-5*smooth(1,1.12,e)
+   for(const [lx,ln,rx,rn] of limbs){
+      const d=Math.hypot((x-lx)/rx,(n-ln)/rn),up_=6.6*Math.pow(Math.max(0,1-Math.pow(d,2.3)),.62)*(rx>6?1.18:1)
+      // A crease where the leg lies against the body.
+      y=Math.max(y-1.3*smooth(.34,.0,Math.abs(d-1.02))*smooth(1.12,.9,e),d<1.1?up_-5*smooth(1,1.1,d):-9)
+   }
+   y+=rough*1.6*smooth(-1,3,y)+(fbm(x*.9,n*.9,2)-.5)*.42
+   const t=Math.hypot(x-crest.x,n-crest.n)
+   y=t<crest.r?crest.y:mix(crest.y,y,smooth(crest.r,crest.r+3,t))
+   const c=climb.near(x,n)
+   if(c.distance<4&&n<-1)y=mix(c.y,y,smooth(1.5,2.7,c.distance+rough))
+   void a
+   return y
+}
+export const body=new Relief(back,[[-26,.38],[26,.38]],[[-20,.38],[19,.38]])
+export const onBack=(x:number,n:number)=>Math.abs(x)<26&&n>-20&&n<19?body.at(x,n):-9
+// ------------------------------------------------------------------ the head
+// Seen from above it is a head. From the road it is the Nodding Rock, with two
+// caves in it and ferns over them.
+export const skull={x:8.4,n:47.2,long:13.4}
+export const nostrils=[new V(6.7,3.0,-53.1),new V(10.1,3.0,-53.1)]
+const sections=[[0,2.4,2.6,.4],[.10,3.3,3.9,.4],[.24,4.4,5.5,.5],[.36,4.7,6.1,.5],[.46,4.4,5.7,.5],[.58,3.7,4.7,.5],[.72,3.3,4.2,.5],[.86,3.1,4.0,.5],[.95,2.5,3.4,.5],[1,1.2,2.0,.7]]
+const section=(s:number,k:number)=>{let i=1;while(i<sections.length-1&&sections[i][0]<s)i++;const a=sections[i-1],b=sections[i];return mix(a[k],b[k],smooth(a[0],b[0],s))}
+function headPoint(s:number,a:number,out:V){
+   const w=section(s,1),h=section(s,2),lo=section(s,3),c=Math.cos(a),q=Math.sin(a)
+   let x=Math.sign(c)*Math.pow(Math.abs(c),.78)*w,y=q>0?lo+Math.pow(q,.82)*(h-lo):lo-Math.pow(-q,.7)*1.5
+   const n=skull.n+(s-.5)*skull.long
+   // Two brows with a valley between them, and cheeks.
+   const brow=Math.exp(-(((s-.40)/.085)**2)-(((Math.abs(x)-2.75)/.95)**2))*Math.max(0,q);y+=1.15*brow;x+=Math.sign(c)*.35*brow
+   y-=.55*Math.exp(-(((s-.52)/.14)**2)-((x/1.2)**2))*Math.max(0,q)
+   const mouth=smooth(.40,.50,s)*Math.exp(-(((y-1.55-.35*Math.sin((s-.4)*9))/.16)**2))*smooth(.2,.5,Math.abs(c))
+   x*=1-.10*mouth
+   const wob=(noise(s*9+3,a*2.2)-.5)*.5+(noise(s*27,a*6.3)-.5)*.16
+   out.set(skull.x+x*(1+wob*.10),y+wob*.7*Math.max(0,q),-n)
+   // The caves go in where the snout looks up and out.
+   for(const p of nostrils){
+      const dx=out.x-p.x,dy=out.y-p.y,dz=out.z-p.z,d=Math.hypot(dx,dy*1.05,dz*.8)
+      if(d<1.5){const f=smooth(1.12,.62,d);out.z+=2.5*f;out.y-=.35*f;out.x+=-dx*.18*f;if(d>.8)out.z-=.34*smooth(1.5,1.1,d)*smooth(.8,1.1,d)}
+   }
+   return mouth
+}
+function head(paint:T.Material){
+   const b=new Draft(),rows=128,cols=132,p=new V(),ink=new T.Color(),k=new V()
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const s=Math.pow(j/rows,.86),a=-.5*Math.PI+TAU*(i%cols)/cols,mouth=headPoint(s,a,p)
+      let shade=1-.55*mouth
+      for(const q of nostrils)shade*=mix(.10,1,smooth(.0,1.5,k.copy(p).sub(q).length()+Math.max(0,q.z-p.z)*-.6))
+      // Its eyes are shut: a long curve with the lid above it.
+      const ex=(s-.415)/.075,ey=(p.y-2.75-.42*(1-ex*ex)*-1),eye=Math.abs(ex)<1&&Math.abs(p.x-skull.x)>2.6?Math.exp(-((ey/.10)**2))*(1-ex**4):0
+      shade*=1-.62*eye
+      ink.setRGB(shade,shade,shade)
+      b.point(p,ink,20+i/cols*12,s*13,clamp(.55+.45*shade),0,.5)
+   }
+   b.join(0,cols,rows)
+   return b.mesh(paint,'The Nodding Rock')
+}
+// ----------------------------------------------------- the stones on the spine
+export const spines=[[-20.4,1.5,1.5],[-17.2,.9,2.4],[-13.6,.5,3.2],[-10.6,.2,2.6],[10.8,.1,2.7],[14,.4,3.3],[17.4,.8,2.4],[20.4,1.2,1.5]] as const
+function plate(b:Draft,x:number,n:number,high:number,seed:number,thick=.42,foot=-1){
+   const r=rng(seed),y0=foot,rows=16,cols=30,p=new V(),c=new T.Color(),turn=r(-.22,.22),lean=r(.10,.26)*(x<0?-1:1),wide=high*.62
+   const first=b.count,co=Math.cos(turn),si=Math.sin(turn)
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const f=j/rows,a=TAU*(i%cols)/cols,up_=mix(-.7,high,f),w=wide*Math.pow(Math.max(0,1-Math.pow(f,2.2)),.62)*(.86+.24*Math.sin(f*2.6)),d=thick*(1-.55*f)*(f>=1?0:1)
+      const chip=1+.10*(noise(a*2+seed,f*6)-.5)+.07*(noise(a*6+seed,f*14)-.5),u=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.8)*w*chip,v=Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),.7)*d*chip
+      p.set(x+u*co-v*si+up_*lean,y0+up_*Math.cos(lean),-(n+u*si+v*co))
+      c.set(0x857c92).multiplyScalar(.80+.36*noise(u*2+seed,f*7))
+      b.point(p,c,u,f,mix(.55,1,smooth(0,.3,f)),0,seed*.21%1)
+   }
+   b.join(first,cols,rows)
+}
+// Where the tail lies under the water, its plates stand out of it.
+export const stones=Array.from({length:11},(_,i)=>{const s=mix(9.5,tail.length-3.4,i/10),p=tail.at(s,(i%2?1:-1)*.45);return {x:p.x,n:-p.z,y:.34+.10*Math.sin(i*2.1),r:1.02-.03*Math.abs(i-4)}})
+function steppingStone(b:Draft,o:{x:number;n:number;y:number;r:number},seed:number){
+   const cols=26,rows=9,first=b.count,p=new V(),c=new T.Color()
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const a=TAU*(i%cols)/cols,edge=o.r*(1+.13*Math.sin(3*a+seed)+.08*Math.sin(7*a+seed*2)),f=j/rows
+      const w=f<.6?edge*mix(1.25,1,smooth(0,.6,f)):edge*mix(1,0,smooth(.62,1,f)),y=f<.6?mix(-1.4,-.10,f/.6):-.10+.10*smooth(.6,.78,f)
+      p.set(o.x+Math.cos(a)*w,o.y+y+(noise(a*2+seed,f*4)-.5)*.05,-o.n+Math.sin(a)*w)
+      c.set(0x8a8198).multiplyScalar(.82+.32*noise(a*2+seed,f*5));b.point(p,c,a,f,mix(.5,1,smooth(0,.6,f)),0,seed*.17%1)
+   }
+   b.join(first,cols,rows,true)
+}
+// ------------------------------------------------------------------ the temple
+export const door={x:0,n:-4.6,wide:1.25,high:2.9}
+export function temple(m:Mason){
+   const y=crest.y,w=(ax:number,an:number,bx:number,bn:number,y0:number,h:number,d:number,o={})=>m.wall(new V(ax,y0,-an),new V(bx,y0,-bn),h,d,o)
+   // Paving, a little sunken here and there.
+   const r=rng(77)
+   for(let i=-5;i<=5;i++)for(let j=-6;j<=5;j++){
+      const x=i*1.62+(j%2?.4:-.2),n=j*1.42+.4
+      if(Math.hypot(x,n-.4)>8.6||r()<.13)continue
+      m.block(new V(x,y-.16+r(-.05,.03),-n),new V(.79,.2,.69),{yaw:r(-.03,.03),tip:r(-.02,.02),roll:r(-.02,.02),round:.06,cells:2,bare:'-y'})
+   }
+   // Three storeys, each smaller, and each with a carved band.
+   const a=5.4,s0=-4.6,s1=5.6,h1=3.75
+   w(-a,s0,-door.wide,s0,y,h1,1.15,{band:3,ruin:.03});w(door.wide,s0,a,s0,y,h1,1.15,{band:3,ruin:.03})
+   w(-a,s1,a,s1,y,h1,1.15,{band:3,ruin:.05});w(-a,s0,-a,s1,y,h1,1.15,{band:3,ruin:.05});w(a,s0,a,s1,y,h1,1.15,{band:3,ruin:.05})
+   m.block(new V(0,y+door.high+.42,-s0-.05),new V(2.15,.42,.72),{band:[.16,.84],round:.1})
+   for(const e of [-1,1]){m.block(new V(e*(door.wide+.28),y+1.45,-s0+.22),new V(.34,1.48,.5),{round:.09});m.block(new V(e*(a+.05),y+1.95,-s0+.05),new V(.85,1.98,.8),{round:.12});m.block(new V(e*(a+.05),y+1.9,-s1-.05),new V(.85,1.95,.8),{round:.12})}
+   m.block(new V(0,y+h1+.17,-.5),new V(a+.75,.24,5.75),{round:.12,cells:9})
+   const y2=y+h1+.38,b=3.9,n0=-3,n1=4
+   w(-b,n0,b,n0,y2,2.2,.9,{band:1,course:.73,ruin:.04});w(-b,n1,b,n1,y2,2.2,.9,{band:1,course:.73});w(-b,n0,-b,n1,y2,2.2,.9,{band:1,course:.73});w(b,n0,b,n1,y2,2.2,.9,{band:1,course:.73})
+   m.block(new V(0,y2+2.32,-.5),new V(b+.6,.2,4.15),{round:.1,cells:7})
+   const y3=y2+2.5
+   for(const [ax,an,bx,bn] of [[-2.4,-1.5,2.4,-1.5],[-2.4,2.5,2.4,2.5],[-2.4,-1.5,-2.4,2.5],[2.4,-1.5,2.4,2.5]])w(ax,an,bx,bn,y3,1.75,.8,{course:.88,band:0})
+   m.block(new V(0,y3+1.92,-.5),new V(2.95,.19,2.55),{round:.1,cells:5});m.block(new V(0,y3+2.42,-.5),new V(1.7,.34,1.5),{round:.14,band:[.2,.85]});m.block(new V(0,y3+2.95,-.5),new V(.95,.24,.85),{round:.14})
+   // Four columns before the door. Two have stood long enough.
+   m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
+   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(6.9,y-.1,3.4),.44,3.7,{lean:.05,turn:2.4})
+   m.rubble(4.6,y,7.4,1.3,6);m.rubble(-7.4,y,2.2,1.2,5);m.rubble(7.4,y,-3,1.4,7)
+}
+/** Roots that have come down over the storeys from the tree on the top. */
+function roots(b:Draft){
+   const r=rng(41),y=crest.y,tint=new T.Color(0x6d5a58),levels=[[y+8.4,1.2],[y+6.4,2.8],[y+6.3,4.3],[y+4.0,4.7],[y+3.9,6.2],[y+1.6,6.4],[y-.2,7.2]] as const
+   for(let i=0;i<13;i++){
+      const a=TAU*i/13+r(-.16,.16),w=r(.10,.24),far=1+Math.floor(r(1,5.99)),line:V[]=[]
+      for(let k=0;k<=far;k++){const [h,d]=levels[k],c=Math.cos(a+r(-.12,.12)),s=Math.sin(a+r(-.12,.12)),q=d/Math.max(Math.abs(c),Math.abs(s));line.push(new V(c*Math.min(q,d*1.25),h+.08,-.5+s*Math.min(q,d*1.25)))}
+      if(Math.abs(line.at(-1)!.x)<2&&line.at(-1)!.z>2)continue
+      sweep(b,line.map((p,k)=>ring(p,w*(1-.62*k/line.length))),tint,{sides:8,divisions:line.length*5,length:1,offset:r(),ribs:(q,v)=>1+.14*Math.sin(3*q+v*19+i)})
+   }
+}
+export interface Hill{root:T.Group;solid:T.Group;light:T.Group;head:T.Group;crown:T.Group}
+export function hill(u:Fields):Hill{
+   const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u),ink=new T.Color(1,1,1)
+   root.name='The hill in the lake'
+   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=c.distance-1.05;out.v=0;out.mask=[1,0,.5]},'Back',60))
+   const m=new Mason(5);temple(m)
+   for(let i=0;i<47;i++){const s=mix(3.6,climb.length-1.2,i/46),p=climb.at(s),q=climb.at(Math.min(climb.length,s+.3)),yaw=Math.atan2(q.x-p.x,q.z-p.z);m.block(new V(p.x,p.y-.24,p.z),new V(1.36,.29,.44),{yaw:yaw+m.r(-.03,.03),round:.06,cells:3,bare:'-y'})}
+   solid.add(m.mesh(stone,'Temple'))
+   const slabs=new Draft()
+   spines.forEach(([x,n,h],i)=>plate(slabs,x,n,h,i*7+3,.42,onBack(x,n)-.5))
+   stones.forEach((o,i)=>steppingStone(slabs,o,i*3.7+1))
+   solid.add(slabs.mesh(stone,'Leaning stones'))
+   skull_.add(head(hide));solid.add(skull_)
+   const tree=giant(91,{tall:9.6,girth:.62,fins:5,reach:1.15,spread:4.3,boughs:6,head:1.15,thick:15,first:.45}),bark=giantBarkOf(u),leaf=leaves(u,violet),grown=new Draft()
+   roots(grown)
+   const trunk=new T.Mesh(tree.wood,bark);trunk.name='Temple tree';trunk.position.set(0,crest.y+9.1,-.5)
+   const sprays=new T.InstancedMesh(tree.canopy,leaf.colour,1);sprays.setMatrixAt(0,new T.Matrix4().setPosition(0,crest.y+9.1,-.5));sprays.setColorAt(0,new T.Color(.96,.4,.6));sprays.customDepthMaterial=leaf.cutout;sprays.name='Temple tree leaves'
+   const g=grown.mesh(bark,'Roots over the temple');light.add(g,trunk);crown.add(sprays)
+   root.add(solid,light,crown)
+   return {root,solid,light,head:skull_,crown}
+}

@@ -3,7 +3,7 @@ import {stand,type Instance} from './instances'
 import {V,rng,clamp,TAU} from '../math'
 import {Draft} from '../art/mesh'
 import {ring,sweep,timber} from '../art/sweep'
-import {Crown,leaves} from '../art/foliage'
+import {Crown,leaves,type Bloom} from '../art/foliage'
 import {material} from '../render/surface'
 import type {Fields} from '../render/field'
 
@@ -54,6 +54,7 @@ export interface TreeStyle{
    seed?:number
    spreading?:number
    barkColour?:number
+   bloom?:Bloom
 }
 export interface Trunk{x:number;z:number;radius:number;bottom:number;top:number}
 
@@ -77,7 +78,7 @@ export class Grove{
    private transform=new T.Object3D()
    constructor(u:Fields,style:TreeStyle={}){
       this.bark=material(u,timber)
-      this.leaves=leaves(u)
+      this.leaves=leaves(u,style.bloom)
       const {seed=3621,variants=5,spreading=.76,barkColour}=style
       if(!Number.isInteger(variants)||variants<1)throw new Error('A grove needs at least one tree variant')
       this.species=Array.from({length:variants},(_,i)=>specimen(seed+i*301,spreading+i*.119,barkColour))

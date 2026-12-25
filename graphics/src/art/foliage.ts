@@ -120,7 +120,10 @@ const shadeFragment=/*glsl*/`
    gl_FragColor=vec4(1.);
  }
 `
-const leafFragment=globals+penumbra+/*glsl*/`
+// What the crowns wear in bloom: in the light, in the shade, and in between.
+export interface Bloom{lit:string;shade:string;open:string}
+const peach:Bloom={lit:'vec3(1.194,.706,.714)',shade:'vec3(.369,.219,.391)',open:'vec3(.46,.319,.293)'}
+const leafFragment=(bloom:Bloom)=>globals+penumbra+/*glsl*/`
  uniform sampler2D sprig;
  varying vec2 shoot;
  varying vec3 P,N,A,C;
@@ -157,8 +160,8 @@ const leafFragment=globals+penumbra+/*glsl*/`
    vec3 upper=mix(vec3(.654,.762,.392),vec3(.899,.759,.311),gold);
    upper*=.75+.34*leaf.g+.234*stroke.y*detail;
    upper+=vec3(.132,.103,.049)*transmission*flare;
-   upper=mix(upper,vec3(1.194,.706,.714),rose);
-   shaded=mix(shaded,vec3(.369,.219,.391)+vec3(.46,.319,.293)*lightness*openSky,rose);
+   upper=mix(upper,${bloom.lit},rose);
+   shaded=mix(shaded,${bloom.shade}+${bloom.open}*lightness*openSky,rose);
    float high=smoothstep(.61,.91,luminous);
    shaded=mix(shaded,vec3(.123,.223,.285),.132*gold*(1.-visibility)*(1.-rose));
    vec3 reflected=mix(dye(shaded),dye(upper),sat(luminous*.47+high*.54)*sunlight*(1.-wetness*.67));
@@ -168,12 +171,12 @@ const leafFragment=globals+penumbra+/*glsl*/`
  }
 `
 
-export function leaves(u:Fields){
+export function leaves(u:Fields,bloom:Bloom=peach){
  // Collision tests build the same trees without a canvas or a renderer.
  const sprig={value:typeof document==='undefined'?null:shoots()}
  const params={uniforms:{...u,sprig},vertexShader:canopyVertex,side:T.DoubleSide,vertexColors:true}
  return {
-  colour:new T.ShaderMaterial({...params,fragmentShader:leafFragment}),
+  colour:new T.ShaderMaterial({...params,fragmentShader:leafFragment(bloom)}),
   cutout:new T.ShaderMaterial({...params,fragmentShader:shadeFragment,colorWrite:false})
  }
 }

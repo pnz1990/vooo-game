@@ -48,6 +48,8 @@ export class Player {
    get lunge(){return smooth(.035,.137,this.bashAge)*smooth(.343,.164,this.bashAge)}
    get striking(){return this.guard&&this.bashAge>=.078&&this.bashAge<.227}
    hops=0
+   // How many times he can jump before he has to come down again.
+   leaps=2
    grace=0
    buffer=0
    air=0
@@ -135,7 +137,7 @@ export class Player {
      }
      if(this.buffer>0&&!this.stun){
         if(this.grace)this.leap('jump',7.58)
-        else if(this.hops<2&&this.liftAge>.117)this.leap('doubleJump',7.18)
+        else if(this.hops<this.leaps&&this.liftAge>.117){const hop=Math.max(2,this.hops+1);this.leap('doubleJump',7.18);this.hops=hop}
      }
      const dx=(v.x+this.push.x)*dt,dz=(v.z+this.push.z)*dt
      this.push.multiplyScalar(Math.exp(-6.71*dt))

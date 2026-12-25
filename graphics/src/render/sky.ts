@@ -182,6 +182,9 @@ vec3 clouds(vec3 d,vec3 under){
  col=mix(vec3(.034,.043,.128)*(1.37-contrast),col,day);
  #endif
  // An island with colours of its own dips the same clouds into them.
+ #if defined(MOOD)&&!defined(CLOUD_INK)
+ #define CLOUD_INK(c,s) mix(dye(mix(mix(moodZenith,moodFar,.62),moodNear*.94,.5*s)),dye(mix(moodFar*1.16+.05,moodNear*1.13,sat(.25+s))),c)
+ #endif
  #ifdef CLOUD_INK
  col=CLOUD_INK(contrast,nearSun)*(1.+detail*.12*palette.r);
  #endif
@@ -213,6 +216,10 @@ vec3 skyBase(vec3 d){
  sky+=gold*vec3(.442,.265,.017)*exp(-a*15.);
  sky+=day*vec3(1.,.75,.4)*(.004/(a+.045))*mix(1.,.36,gold);
  sky+=day*vec3(1.15,.45,.001)*.055/(.081+a)*exp(-a*29.);
+ #ifdef MOOD
+ sky=mix(dye(moodZenith),horizonTint(normalize(vec3(d.x,.0001,d.z))),exp(-y*3.7));
+ sky+=moodGlow*(1.5*exp(-a*3.4)+.05/(.05+a));
+ #endif
  if(day<1.){
    vec2 dp=vec2(atan(d.x,-d.z),asin(d.y))*410.;
    float star=rand(floor(dp)+9.47);

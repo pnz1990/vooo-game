@@ -9,7 +9,8 @@ const books={
    berry:{key:'vooo.berry.journal.v1',seeds:['seed1','seed2','seed3']},
    volcano:{key:'vooo.volcano.journal.v1',seeds:['star1','star2','star3']},
    cherry:{key:'vooo.cherry.journal.v1',seeds:['star1','star2','star3']},
-   banana:{key:'vooo.banana.journal.v1',seeds:['star1','star2','star3']}
+   banana:{key:'vooo.banana.journal.v1',seeds:['star1','star2','star3']},
+   grape:{key:'vooo.grape.journal.v1',seeds:['star1','star2','star3']}
 } as const
 // Four chests in the Cherry Sky hold a quarter of a heart each.
 const quarters=['nicheChest','westChest','cloudChest','roostChest']
@@ -29,7 +30,7 @@ const given:Partial<Record<Island,Record<string,string>>>={
 const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
-export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20}}
+export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20},grape:{ledgeChest:15,dellChest:20,terraceChest:20}}
 export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
 export const logKey=slot('berry')
 export const replayKey=slot('berry',true)

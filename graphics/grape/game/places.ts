@@ -1,0 +1,60 @@
+import {Directory as Shared,type Knot,type Placed} from '../../src/gameplay/directory'
+import type {Present} from '../../src/gameplay/parts'
+import type {PatrolPath} from '../../src/gameplay/enemies'
+import {V} from '../../src/math'
+import {onBack,stones} from '../stage/hill'
+import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
+
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'
+export interface Place extends Placed{kind:Kind}
+export interface Roamer extends PatrolPath{id:string;area:number}
+export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
+export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
+export const presents:Record<string,Present>={}
+export const gold:Record<string,number>={ledgeChest:15,dellChest:20,terraceChest:20}
+
+const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
+export class Directory extends Shared<Place,Roamer>{
+   constructor(){
+      super(surface)
+      const {put,item}=this,lamp=(id:string,x:number,n:number,area:number,text:string,faces:readonly [number,number]=[0,0])=>{this.area=area;return this.put(id,'lantern',this.at(x,n),text,{faces})}
+      void put;void item
+      // ---------------------------------------------------- the landing, south
+      this.area=0
+      this.put('startSign','sign',this.at(6.4,-82.6),'Down to the lake. The jungle is open: go wherever you like.',{faces:[4,-86],mark:0})
+      this.put('ledgeChest','chest',this.at(1.4,-88.2),'The view was free as well.',{faces:[4,-84]})
+      this.gems('way',[[4,-80.4],[1,-77],[-4,-73.4],[-6.4,-68.5],[-4.6,-63],[-1,-57]],7)
+      lamp('hubLight',-6.4,-48.6,0,'The lantern at the landing. From here every way leads round the lake.',[0,-52])
+      this.put('hubSign','sign',this.at(4.8,-46.8),'Left, the Lantern Falls. Right, the Grape Terraces. Straight on, the temple. Mind the steps, some of them are gone.',{faces:[0,-53],mark:0})
+      this.put('hubStall','stall',this.at(9.6,-54.2),'Moss',{faces:[2,-50]})
+      // Along the back of the Stone Serpent.
+      stones.forEach((o,i)=>{if(i%2)this.item('serpent'+i,'gem',new V(o.x,o.y,-o.n))})
+      // ---------------------------------------------------- once round the lake
+      const road=(id:string,s:number,count:number,side=0)=>this.gems(id,arc(s,s+count*2.1,side),count)
+      road('sw',26,5);road('nw',118,5,.5);road('ne',206,5,-.4);road('se',290,5)
+      this.area=1
+      lamp('fallsLight',-60.4,7.4,1,'Under the falls it is never quite dry.',[-57,4])
+      this.gems('log',[[-57.5,-8.2,1.7],[-57.5,.4,1.7]],4)
+      this.put('dellChest','chest',this.at(dell.x-6.2,dell.n-6.6),'Something was growing on it.',{faces:[dell.x,dell.n]})
+      this.gems('dell',[[dell.x-4,dell.n+3],[dell.x,dell.n+4.6],[dell.x+4,dell.n+3],[dell.x+4.6,dell.n-1]],5)
+      this.area=2
+      lamp('villageLight',-44.6,44,2,'The elders nod. They would have lit it themselves, but the stairs…',[-40,43])
+      this.put('tablet','tablet',this.at(village.x-6.8,village.n+7),'Echo Tablet',{faces:[village.x,village.n]})
+      this.area=3
+      lamp('headLight',18.6,60.6,3,'It is warm here. And it smells of grapes.',[16,56])
+      this.area=4
+      lamp('groveLight',57.4,31,4,'High above somebody is humming.',[53,30])
+      this.area=5
+      lamp('courtLight',59.4,10.6,5,'The stones here have been turned often. One can see it.',[56,7])
+      this.area=6
+      lamp('vineLight',42.2,-40.6,6,'A good place for grapes, and for a rest.',[44,-34])
+      const row=(k:number,b:number)=>{const r=terraces.from+terraces.deep*(k+.5),a=b*Math.PI/180;return this.at(Math.sin(a)*r,Math.cos(a)*r)}
+      this.put('terraceChest','chest',row(4,133),'The best grapes grow at the top.',{faces:[0,0]})
+      for(let k=0;k<4;k++)this.gems('row'+k,Array.from({length:4},(_,i)=>{const p=row(k,122+k%2*8+i*4);return [p.x,-p.z] as Knot}),3)
+      // Who rolls about here.
+      const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})
+      walk('g1',0,[-26,-55],[-34,-51],.9);walk('g2',1,[-61,-14],[-62,-22]);walk('g3',2,[-40,55],[-31,57],.8);walk('g4',3,[25,60],[31,57]);walk('g5',4,[49,45],[55,48],.9);walk('g6',5,[61,-6],[60,-14]);walk('g7',6,[30,-49],[38,-47],.8);walk('g8',1,[-62,17],[-60,26],.9)
+      void start;void descent;void court;void shrine
+   }
+}
+export type Floor=import('../../src/gameplay/terrain').Terrain<Place>

@@ -16,7 +16,7 @@ import {Readout} from '../src/render/readout'
 import type {Meter} from '../src/render/meter'
 import type {LightStudy} from '../src/state'
 import type {WebGLRenderer} from 'three'
-import {chapters,healed} from './ledger'
+import {after,healed} from './ledger'
 import {keep,settings} from './settings'
 import {keepHere} from './offline'
 import {arrived,depart,seen} from './voyage'
@@ -88,7 +88,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
    const {game,air,name}=plan,{run,g,lens}=game,log=run.journal
    audio.setMusicLevel(plan.band)
-   const next=chapters[chapters.findIndex(o=>o.name===name)+1]
+   const next=after(name)
    const hud=new Display(run,send,plan.edition,next?.title)
    const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)

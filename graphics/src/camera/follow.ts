@@ -31,6 +31,8 @@ export interface FollowSettings{
    /** A narrow, winding trail may guide a forward push without turning a side push. */
    steering?:'follow'|'trail'
    pullPivot?:boolean
+   /** The picture behind the title. The first travelling shot sets out from it. */
+   prelude?:{at:V;eye:V;pitch:number;yaw:number;fov(aspect:number):number}
 }
 export const aerialView={minPitch:-.72,minFocusPitch:-.32,recoveryPitch:.2,dropPitch:.2,fallLead:.15} as const
 const high=[.138,.279,.47,.657],low=[.138,.279,.47],both=[.138,-.138,.279,-.279,.47]
@@ -536,7 +538,21 @@ export class FollowCamera<R extends CameraScene>{
       const pitch=this.place(dt,yaw,this.radius+this.zoom*.38+.639*this.jump,following)
       lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
       if(run.spill)return this.aboveDrop(run.spill,portrait)
-      return clamp(49+this.jump*1.86+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+      const field=clamp(49+this.jump*1.86+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
+      return this.pan<1?this.setOut(dt,yaw,pitch,field):field
+   }
+   /** From the title behind his back, round his shoulder and never through him. */
+   protected setOut(dt:number,yaw:number,pitch:number,field:number){
+      const {prelude:o}=this.settings,{lens,arm,aim}=this
+      if(!o){this.pan=1;return field}
+      this.pan=Math.min(1,this.pan+dt*(.46+.184*this.run.hero.pace))
+      const a=smooth(0,1,this.pan),dx=o.eye.x-o.at.x,dz=o.eye.z-o.at.z
+      const entry=Math.atan2(-dx,dz),arc=entry+wrap(yaw+this.sidestep-entry)*a,reach=mix(Math.hypot(dx,dz),this.distance*Math.cos(pitch),a)
+      arm.set(-Math.sin(arc)*reach,mix(o.eye.y-o.at.y-.941,Math.sin(pitch)*this.distance,a),Math.cos(arc)*reach)
+      const r=arm.length(),limit=this.run.floor.cameraDistance(aim,arm)
+      lens.position.copy(aim).addScaledVector(arm,mix(1,Math.min(1,limit/r),smooth(0,.54,a)))
+      lens.rotation.set(mix(-o.pitch,-pitch,a),-arc+(entry-o.yaw)*(1-a),0,'YXZ')
+      return mix(o.fov(lens.aspect),field,a)
    }
    render(dt:number){
       const field=this.compose(dt)

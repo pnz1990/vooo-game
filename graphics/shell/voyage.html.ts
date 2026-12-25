@@ -14,6 +14,7 @@ export const words:Record<Port,[name:string,quiet:string,sung:string]>={
    volcano:['Strawblaze Volcano','The mountain has lost its beat','The mountain rumbles in time again'],
    cherry:['Cherry Sky','Nobody remembers the steps','The whole sky waltzes again'],
    banana:['Banana Factory','The belts have forgotten what for','The whistle blows in the morning again'],
+   grape:['Grape Jungle','Somewhere a drum has stopped','The whole jungle beats in time again'],
    world:['The Little Sea','The world that forgot its song','The songs are coming back']
 }
 // 19 white keys from F3 to C6, and 13 black ones.
@@ -42,14 +43,14 @@ export const voyage=(to:Port,sung=false)=>`<div id="voyage" data-to="${to}"${sun
 //
 // How long it takes is what it took here the last time. The colour slows down
 // towards the end and never stops, so a slow last stretch does not look stuck.
-const usual:Record<Port,number>={world:3500,berry:6500,volcano:7000,cherry:8500,banana:7000}
+const usual:Record<Port,number>={world:3500,berry:6500,volcano:7000,cherry:8500,banana:7000,grape:7500}
 const from=(-47-box.x)/box.w,to=(39-box.x)/box.w
 export const loader=(port:Port)=>`<script>(function(){
 var root=document.getElementById('voyage'),ink=root.querySelector('.ink'),inner=ink.firstChild,front=root.querySelector('.front'),keys=root.querySelectorAll('.key');
 var A=${from.toFixed(5)},B=${to.toFixed(5)},began=performance.now(),over=false,pace={},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 var replay=/[?&]replay/.test(location.search)?'.replay':'';
 function sung(name){try{return JSON.parse(localStorage.getItem('vooo.'+name+'.journal.v1'+replay)).flags.indexOf('container')>=0}catch(e){return false}}
-if('${port}'==='world'?['berry','volcano','cherry','banana'].some(sung):sung('${port}'))root.setAttribute('data-sung','');
+if('${port}'==='world'?['berry','volcano','cherry','banana','grape'].some(sung):sung('${port}'))root.setAttribute('data-sung','');
 try{pace=JSON.parse(localStorage.getItem('vooo.pace.v1'))||{}}catch(e){}
 var span=Math.max(1200,Math.min(30000,+pace['${port}']||${usual[port]})),long=span*4;
 function reach(t){return .95*(1-Math.exp(-2.1*t/span))}

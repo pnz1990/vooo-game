@@ -82,10 +82,21 @@ const fragmentShader=globals+/*glsl*/`
    colour=mix(colour,farLight,sat(fog*atmosphere));
    colour=mix(colour,farLight,smoothstep(.89,1.,level)*.73);
    colour=mix(vec3(.046,.076,.162)+colour*.095,colour,day);
+   #ifdef MOOD
+   // An island with a palette: the same light and shade, in its own colours.
+   vec3 veil=mix(moodFar,moodNear,1.-smoothstep(.22,1.46,sight));
+   colour=mix(mix(mix(moodZenith*.80,moodFar*.86,.25+.6*veins),mix(moodFar*.72,vec3(.33,.40,.32)*(.3+.7*day),.5),green*.6*smoothstep(.36,.75,face.y)),mix(moodFar,moodNear,.80)*1.04,strength*(.25+.75*factor));
+   colour=mix(colour,veil,sat(fog*atmosphere*.9+dust*.34));
+   colour=mix(colour,veil,smoothstep(.89,1.,level)*.6);
+   #endif
    vec3 strokes=brush(vec2(along.x-P.y*.42,along.y*.47)*.036);
    colour+=detail*day*(strokes.rgb*.031+strokes.r*.133+strokes.b*.055)*(1.-fog)*.91;
    vec3 hdr=dye(colour);
+   #ifdef MOOD
+   hdr+=moodGlow*1.2*exp(-sight*3.4)*day;
+   #else
    hdr+=vec3(.814,.217,.022)*gold*exp(-sight*30.)*(.85+.62*level);
+   #endif
    gl_FragColor=vec4(hdr,1.);
  }
 `

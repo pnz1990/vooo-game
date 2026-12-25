@@ -1,0 +1,35 @@
+import * as T from 'three'
+import {Mason} from '../../src/environment/masonry'
+import {Waterfall} from '../../src/environment/waterfall'
+import {Site} from '../../src/gameplay/site'
+import {Terrain} from '../../src/gameplay/terrain'
+import type {Fields} from '../../src/render/field'
+import {Directory,surface,type Floor,type Place,type Roamer} from '../game/places'
+import {floorOf,ruinOf} from '../render/paints'
+import {bays,causeway,relics,vineyard} from './crossing'
+import {crossing,flora,shadeAt,type Flora} from './flora'
+import {hill,type Hill} from './hill'
+import {beyond,lanes,relief} from './land'
+
+/** The falls in the west. Behind them is a ledge one can stand on. */
+export const lantern=new Waterfall({name:'Lantern Falls',sill:[-84.7,13.1,.9],width:6.6,launch:[0,3.1],upstream:[.2,2.6],yaw:Math.PI/2,inletSeconds:4,seed:77})
+export interface Isle{site:Site<Place,Roamer>;floor:Floor;land:T.Group;hill:Hill;flora:Flora}
+// The whole island, put up from nothing. Whoever wants to look at it hands it
+// to a stage, and whoever only wants to know whether one can walk there does
+// without.
+export function island(u:Fields):Isle{
+   const book=new Directory(),site=new Site<Place,Roamer>(u,book)
+   const land=relief.mesh(floorOf(u),(x,n,_y,out)=>{out.u=lanes.at(x,n).distance;out.v=shadeAt(x,n);out.mask=[1,0,.5]},'Ground')
+   const mount=hill(u),plants=flora(u),stone=ruinOf(u),mason=new Mason(31,[0x857c92,0x928799,0x776d86,0x8d8496])
+   causeway(mason);relics(mason);vineyard(mason)
+   // His feet ask the two reliefs, not their triangles.
+   site.set(mount.solid,m=>!m.name.startsWith('Back'))
+   site.show(mount.light);site.show(mount.crown)
+   site.set(mason.mesh(stone,'Old stones'));site.set(crossing(u))
+   site.set(plants.wood,m=>m.name.startsWith('Giant '));site.set(plants.rocks)
+   for(const g of [plants.crowns,plants.low,plants.grass,plants.water])site.show(g)
+   const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond})
+   // Nobody walks through a vine.
+   for(const o of bays)for(let i=-3;i<=3;i++)floor.add({x:o.x+Math.cos(o.yaw)*i*.36,z:-o.n-Math.sin(o.yaw)*i*.36,radius:.17,bottom:o.y-.3,top:o.y+1.85,smallProp:true})
+   return {site,floor,land,hill:mount,flora:plants}
+}

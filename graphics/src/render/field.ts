@@ -185,7 +185,24 @@ void enter(vec3 p,vec3 n){
  hall=all(greaterThan(cell,vec3(0.)))&&all(lessThan(cell,vec3(1.)))?texture(hallVolume,cell):vec4(0.,0.,0.,1.);
 }
 #endif
+// An island that brings only a palette (src/render/mood.ts). What the hour does
+// to it is worked out once a frame, and every paint reads the result.
+#ifdef MOOD
+uniform vec3 moodKey,moodSky,moodGround,moodNear,moodFar,moodZenith,moodGlow;
+uniform vec4 moodAir;
+uniform highp sampler3D lampVolume;
+uniform vec3 lampMin,lampSpan;
+vec3 lampAt(vec3 pos){
+   vec3 cell=(pos-lampMin)/lampSpan;
+   if(any(lessThan(cell,vec3(0.)))||any(greaterThan(cell,vec3(1.))))return vec3(0.);
+   vec3 lamp=texture(lampVolume,cell).rgb;
+   return lamp*lamp*7.5*mix(1.,.34,day);
+}
+#endif
 vec3 lightColour(){
+ #ifdef MOOD
+ return moodKey*sunlight*(1.-.61*wetness);
+ #endif
  #ifdef BRICK
  return (1.-sunken)*mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
  #endif
@@ -195,6 +212,9 @@ vec3 lightColour(){
  return mix(vec3(.185,.26,.52),mix(vec3(1.07,1.02,.94),vec3(1.78,1.029,.41),gold),day)*sunlight*(1.-.61*wetness);
 }
 vec3 ambientSky(){
+ #ifdef MOOD
+ return moodSky;
+ #endif
  #ifdef BRICK
  vec3 sky=mix(vec3(.064,.080,.185),mix(vec3(.60,.66,.80),vec3(.60,.50,.66),gold),day);
  vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.345,.290,.262),vec3(.36,.240,.195),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.52,.445,.350),day);
@@ -215,6 +235,9 @@ vec3 ambientSky(){
 }
 vec3 horizonTint(vec3 dir){
  float a=sunward(dir);
+ #ifdef MOOD
+ return dye(mix(moodFar,moodNear,1.-smoothstep(.22,1.46,a))*mix(vec3(1.),vec3(.80,.88,.93),smoothstep(0.,-.45,dir.y)));
+ #endif
  #ifdef BRICK
  float toSun=1.-smoothstep(.3,1.5,a);
  vec3 morning=mix(vec3(.700,.780,.840),vec3(1.,.905,.735),toSun);
@@ -488,6 +511,11 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef BRICK
  sunlit=workLight(sunlit,pigment,normal,pos);
  #endif
+ #ifdef MOOD
+ // What faces down gets its light from the ground, and by night every lamp
+ // and every glowing flower counts.
+ sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+(pigment+vec3(.012))*lampAt(pos+normal*.7);
+ #endif
  return sunlit;
 }
 vec3 air(vec3 radiance, vec3 P){
@@ -538,6 +566,13 @@ vec3 air(vec3 radiance, vec3 P){
   float deep=max(0.,path-5.);deep*=deep/(deep+16.);
   result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0068)),share);
  }
+ #elif defined(MOOD)
+ // Layers of air: thicker low down over the water, and bright towards the sun.
+ float path=max(0.,distanceToEye-4.);
+ float low=exp(-max(0.,mix(P.y,cameraPosition.y,.35))*moodAir.w);
+ float scatter=1.-exp(-haze*path*(moodAir.x+moodAir.y*nearSun+moodAir.z*low));
+ vec3 fill=horizonTint(dir)+moodGlow*nearSun*(.35+.65*low);
+ vec3 result=mix(radiance,fill,scatter);
  #elif defined(PETAL)
  // A painter's distance. What is near and in the middle keeps its colour,
  // and what lies behind it is laid in with one pale wash.
