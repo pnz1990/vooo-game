@@ -1,5 +1,6 @@
 .bench svg{width:min(400px,66vw,46vh);margin:.2em auto 0}
 .bench svg path{fill:#173a49;stroke:#f9e6bd77;stroke-width:2}
+.bench svg .hub{fill:#0f2531}.bench svg .mute{fill:none;stroke:#f9e6bd55;stroke-width:1.6}
 .bench [data-spot]>*{fill:#0f2531;stroke:#f9e6bd77;stroke-width:1.6;transition:fill .08s}
 .bench [data-spot] text{fill:#ffedb7;stroke:none;font:700 12.5px 'Trebuchet MS','Ubuntu',Arial,sans-serif;text-anchor:middle}
 .bench [data-spot] .knob{fill:#2c5a6b}

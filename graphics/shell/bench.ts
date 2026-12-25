@@ -7,8 +7,8 @@ import './bench.css'
 // The page where a controller is tried out. Every button lights up when it is
 // pressed. If one of them is in the wrong place, the pad can be taught, and if
 // the browser keeps the left stick to itself, the game can listen on its own.
-const place:Record<Spot,[number,number]>={south:[296,122],east:[322,96],west:[270,96],north:[296,70],l:[104,22],r:[296,22],zl:[62,22],zr:[338,22],
-   minus:[164,70],plus:[236,70],ls:[104,96],rs:[246,150],up:[154,132],down:[154,168],left:[136,150],right:[172,150]}
+const place:Record<Spot,[number,number]>={south:[302,118],east:[328,92],west:[276,92],north:[302,66],l:[110,27],r:[290,27],zl:[66,34],zr:[334,34],
+   minus:[158,68],plus:[242,68],ls:[98,92],rs:[252,142],up:[148,126],down:[148,158],left:[132,142],right:[164,142]}
 // What each of them does, told beside the drawing, from top to bottom.
 const words:Partial<Record<Deed,string>>={jump:'Jump, twice in the air',act:'Interact',tool:'Slingshot and sword',music:'Melodica',guard:'Shield, tap to bonk',dash:'Sprint',map:'Island map',pause:'Pause',centre:'Reset camera'}
 const sides:[string,Spot[]][][]=[
@@ -48,7 +48,7 @@ export class Bench{
    open(box:HTMLElement){
       this.box=box;this.over=false;this.step=-1;this.last='';this.said=''
       box.innerHTML=`<section class="page bench"><span class="stamp" id="padName">No controller yet</span><h2>Controller</h2>
-         <div class="padMap"><ul></ul><svg viewBox="0 0 400 210" aria-hidden="true"><path d="M92 40Q200 26 308 40Q352 44 366 98Q386 176 356 192Q326 202 296 172Q276 156 200 156Q124 156 104 172Q74 202 44 192Q14 176 34 98Q48 44 92 40Z"/>
+         <div class="padMap"><ul></ul><svg viewBox="0 0 400 244" aria-hidden="true"><path d="M96 42Q200 31 304 42Q350 46 365 104Q385 176 367 212Q350 240 321 225Q300 212 285 191Q276 180 258 180L142 180Q124 180 115 191Q100 212 79 225Q50 240 33 212Q15 176 35 104Q50 46 96 42Z"/><rect class="mute" x="171" y="86" width="12" height="12" rx="2.5"/><circle class="mute" cx="223" cy="92" r="7"/><rect class="hub" x="139" y="133" width="18" height="18"/>
          ${spots.map(s=>`<g data-spot="${s}" transform="translate(${place[s].join()})">${s==='ls'||s==='rs'?'<circle r="19"/><circle class="knob" r="11"/>':s==='l'||s==='r'||s==='zl'||s==='zr'?'<rect x="-19" y="-9" width="38" height="18" rx="7"/>':['up','down','left','right'].includes(s)?'<rect x="-8" y="-8" width="16" height="16" rx="3"/>':'<circle r="13"/>'}<text y="4.5"></text></g>`).join('')}</svg><ul></ul></div>
          <div id="padSays" role="status"><p>Connect it, and press any button.</p></div>
          <div class="buttons"><span id="padEars" hidden>${button('ears','Set up the left stick','gold')}</span><span id="padBack">${button('back','Back','gold')}</span></div>
@@ -59,7 +59,7 @@ export class Bench{
    private map(make:Make,bare=false){
       const box=this.box!.querySelector('.padMap')!
       box.classList.toggle('bare',bare)
-      this.box!.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=this.step>=0||s==='ls'||s==='rs'||place[s][1]>126&&s!=='south'?'':faceOf(make,s)})
+      this.box!.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=this.step>=0||['ls','rs','up','down','left','right'].includes(s)?'':faceOf(make,s)})
       box.querySelectorAll('ul').forEach((ul,i)=>ul.innerHTML=told(make)[i].map(o=>`<li data-at="${o.at.join(' ')}"><b>${o.name}</b><span>${o.does}</span></li>`).join(''))
    }
    private last=''
