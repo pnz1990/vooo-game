@@ -93,7 +93,6 @@ export const brinkLights=[78,118,163,205,248,277,328,2].map(d=>{const a=d*Math.P
 export const tablet={x:116.2,n:33.7,y:upon(forecourt,116.2,33.7).y,faces:[120.4,31.4] as [number,number]}
 export const courtPosts:Post[]=[
    {x:throne.x,n:throne.n,y:throne.y,r:1.02,tall:throne.tall},
-   {x:tablet.x,n:tablet.n,y:tablet.y,r:.62,tall:2.3},
    {x:court.x,n:court.n,y:court.y,r:pole.r,tall:pole.tall},
    ...brinkLights.map(o=>({x:o.x,n:o.n,y:o.y,r:.13,tall:2.1}))
 ]

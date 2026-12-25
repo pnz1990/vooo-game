@@ -242,7 +242,7 @@ export class Directory{
       // The gallery with the whistle.
       const on=(g:number,r=4.1)=>at(W.x+Math.sin(g)*r,W.n+Math.cos(g)*r,W.y)
       this.put('whistleLight','lantern',on(1.35),'A lamp by the whistle. The whole island can hear it from here.',{stop:1,...post})
-      this.put('tablet','tablet',on(-.75,4),'An Echo Tablet',{angle:north-.75,solid:[.5,2.1],area:4})
+      this.put('tablet','tablet',on(-.75,4),'An Echo Tablet',{angle:north-.75,area:4})
       this.put('whistle','songGate',on(.05,3.35),'',{angle:north,area:4});this.item('whistleHeart','heart',on(2.6).setY(W.y+.7),4)
       // Somebody has lost a star on the other chimney.
       this.item('star3','star',at(starDeck.x-3.7,starDeck.n-.9,starDeck.y+1.15),4);this.item('starHeart','heart',at(starDeck.x+1.2,starDeck.n-3.6,starDeck.y+.7),4)
