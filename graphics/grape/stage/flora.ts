@@ -14,6 +14,7 @@ import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
 import {climb,crest,onBack} from './hill'
 import {bays,stairs} from './crossing'
 import {nearHouse} from './village'
+import {dial} from './hearths'
 import {bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,ring,river,roads,shoreAt,shrine,start,terraces,village} from './land'
 
 // Trees with a place of their own: x, n, height, girth, which kind.
@@ -26,7 +27,7 @@ export const giants:Stem[]=[
    t(-64,-40,20,1.25,2,1),t(-70,-24,21,1.2,0,2.2),t(-44.5,-20.5,17,.95,1,2),t(-67,20,20,1.2,1,.7),t(-72,36,21,1.25,2,3.1),
    t(-33,64,20,1.2,0,1.3),t(-66,63,20,1.2,1,2.6),t(-19.5,63.6,18,1.05,2,.3),
    t(29,66,19,1.15,1,2.4),t(46,61,21,1.3,0,3.6),...treetops,t(80,43,21,1.2,1,1.1),
-   t(64.5,-9.5,19,1.1,2,1.6),t(79,-13,20,1.2,0,2.9),t(65,-25,19,1.15,1,.8),
+   t(60.5,-14.5,19,1.1,2,1.6),t(79,-13,20,1.2,0,2.9),t(65,-25,19,1.15,1,.8),
    t(-59,-68,19,1.15,0,2),t(-37,-73,19,1.2,2,.9)
 ]
 export const shadeAt=(x:number,n:number)=>{let s=.12;for(const o of giants){const d=(x-o.x)**2+(n-o.n)**2;if(d<260)s+=.95*Math.exp(-d/62)}const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n));return clamp(s+.6*smooth(-12,2,e))}
@@ -88,7 +89,7 @@ export function flora(u:Fields):Flora{
    for(const o of giants)for(let i=0;i<15;i++){
       const a=r(0,TAU),d=r(2.4,7.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d,g=Math.max(0,ground(x,n)),top=g+o.tall*mix(.60,.70,r())
       const l=Math.floor(r()*4),end=top-[2.6,4.2,6.4,8.6][l]
-      if(end<g+3.1)continue
+      if(end<g+3.1||Math.hypot(x-dial.x,n-dial.n+13)<13.5)continue
       hang[l].push(put(x,top,n,1,r(0,TAU)))
       if(i%2===0)hung[i%3].push(put(x+r(-.3,.3),Math.max(g+3.4,top-r(1.2,4)),n+r(-.3,.3),r(.9,1.7),r(0,TAU)))
    }
@@ -197,17 +198,18 @@ export function flora(u:Fields):Flora{
    const stones=new Rocks(6417)
    for(let i=0;i<2600;i++){
       const b=r(0,TAU),bank=r()<.45,d=bank?bankAt(b)+r(-2.6,2.4):shoreAt(b)+r(-1.6,1.6),x=Math.sin(b)*d,n=Math.cos(b)*d,c=clear(x,n)
-      if(terraced(x,n)||c<(bank?1.1:.8)||noise(b*23,bank?2:7)<.52||Math.abs(n+4)<6&&x<-40&&!bank)continue
+      if(terraced(x,n)||Math.hypot(x+84,n)<9.6||c<(bank?1.1:.8)||noise(b*23,bank?2:7)<.52||Math.abs(n+4)<6&&x<-40&&!bank)continue
       if(r()>.36)continue
       const s=bank?r(.5,1.9):r(.22,.95),y=Math.max(-.5,ground(x,n))
       stones.add(x,y+s*.14,-n,s*r(.8,1.4),s*r(.55,1.05),s*r(.8,1.3),{moss:r(.45,1),color:[0x857c92,0x7a7088,0x90889a][i%3],size:s>.8?12:9})
    }
-   // Beside the falls the cliff stands bare.
+   // Beside the falls the cliff stands bare. What is set by hand has dice of its own: nothing it stands by may shift.
+   const placed=new Rocks(977)
    for(const [x,y,n,s] of [[-83.5,3,8.6,2.6],[-87.2,10,7.6,2.7],[-83.2,2.4,-7.6,2.8],[-84.2,8.2,-9.6,3.1],[-86.6,13.2,4.6,1.9],[-85,12.8,-5.4,2.1],[-79.5,.4,-8.4,1.9],[-81.2,4.2,-6.6,1.7],[-74,.1,-8.6,1.4],[-70.5,.2,-6.6,1.1],[-78.6,.8,8,1.5]] as const)
-      stones.add(x,y,-n,s,s*1.1,s*.95,{moss:.8,color:0x7d7489,size:14,cut:1.1})
+      placed.add(x,y,-n,s,s*1.1,s*.95,{moss:.8,color:0x7d7489,size:14,cut:1.1})
    // Whoever jumps out through the falls lands on one of these.
-   for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)stones.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x7d7489,size:14,cut:.8,tilt:0})
-   const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders)
+   for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)placed.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x7d7489,size:14,cut:.8,tilt:0})
+   const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders,placed.mesh(s,'Boulders by hand'))
    // ---- mushrooms, where it is dark
    const families=[0,1,2,3].map(i=>{const b=new Draft();toadstools(b,new V(),.34,2+i,rng(71+i*9));return b.geometry()}),troops:Instance[][]=families.map(()=>[])
    for(let i=0;i<900;i++){

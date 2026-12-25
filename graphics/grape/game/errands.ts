@@ -1,5 +1,5 @@
 import type {Aim,Errand} from '../../src/gameplay/errands'
-import {halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
+import {balcony,dial,halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
 import {V} from '../../src/math'
 import type {Run} from './run'
 
@@ -13,7 +13,9 @@ const breeze=(r:Run):Aim=>{
    if(!hot)return lit?{at:halt,hint:'Fetch fire from the second bowl'}:{at:spark,hint:'Take fire from the bowl'}
    return lit?{at:r.hero.p.y>8?niche:new V(leafA.x,r.hero.p.y,leafA.z),hint:'Up the wall on two leaves'}:{at:halt,hint:'Past the caves that breathe'}
 }
-export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight',breeze],['flameStone','The Flame of Stone','courtLight'],['flameLeaves','The Flame of Leaves','groveLight']]
+const middle=new V(dial.x,dial.y,-dial.n),terrace=new V(balcony.x,balcony.y,-balcony.n-.9)
+const floor=(r:Run):Aim=>r.hero.p.distanceTo(terrace)<7.5?{at:middle,hint:'Turn the rings until the fire runs in'}:{at:terrace,hint:'Up to the wheels above the court'}
+export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight',breeze],['flameStone','The Flame of Stone','courtLight',floor],['flameLeaves','The Flame of Leaves','groveLight']]
 export const errands:Errand<Run>[]=[
    {id:'flames',title:'Four flames for the temple door',main:true,
       note:()=>'Four bowls stand before the temple door, up on the hill, and none of them burns. The jungle has the fire: west, north, east, and high up.',

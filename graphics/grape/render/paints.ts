@@ -109,7 +109,8 @@ export const grapeOf=(u:Fields)=>{const m=material(u,grapePaint);
 
 // Old stone: plum-grey blocks, a key pattern cut into the bands (A.y marks
 // where), moss on every ledge and dark streaks below them.
-export const ruinPaint=/*glsl*/`
+// `worn` is how much feet have kept the moss off: then it only sits in the joints and in patches.
+const ruinPaint=(worn:number)=>/*glsl*/`
    vec3 w=abs(n);
    vec2 face_=w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
    if(w.y>.72)face_=P.xz;
@@ -132,14 +133,14 @@ export const ruinPaint=/*glsl*/`
       float worn=smoothstep(.64,.52,a.g*.6+g.b*.42);
       base*=1.-.52*cut*worn;
    }
-   float ledge=smoothstep(.40,.80,n.y*.72+a.g*.42+.22*(g.r-.5)-.04);
+   float ledge=smoothstep(.40,.80,n.y*.72+a.g*.42+.22*(g.r-.5)-.04-${worn.toFixed(2)}*(.40-.62*(1.-A.x)));
    float hang=smoothstep(.55,.72,h.r+.20*A.x)*(1.-smoothstep(.3,.8,n.y));
    vec3 mossInk=mix(dye(vec3(.155,.225,.125)),dye(vec3(.525,.585,.205)),sat(g.r*1.2-.12+.35*n.y));
    base=mix(base,mossInk,sat(ledge*.95+hang*.42)*detail);
    n=normalize(n+(g.rgb-.5)*.34*detail+(a.gbr-.5)*.20*detail);
    ao=A.x;rim=.16;rough=.95;
 `
-export const ruinOf=(u:Fields)=>material(u,ruinPaint)
+export const ruinOf=(u:Fields,worn=0)=>material(u,ruinPaint(worn))
 
 /** Beaten bronze that has stood in the wet for a long time. */
 export const bronzeOf=(u:Fields)=>celPaint(u,'vec4 g_=texture(randomField,vec2(patchUV.x*3.,P.y*1.7));base*=.74+.5*g_.g;base=mix(base,base*vec3(.62,.86,.78),smoothstep(.55,.72,g_.b));rim=.34;wrap=.08;')

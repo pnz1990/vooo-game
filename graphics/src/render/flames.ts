@@ -28,7 +28,7 @@ export class Flames{
    private readonly tip=new V()
    private readonly m=new T.Object3D()
    constructor(readonly g:Studio,readonly run:Told,readonly fires:Fires){
-      const {u}=g,many=fires.bowls.length+4,copy=(m:T.Mesh)=>{const paint=m.material as T.ShaderMaterial,o=new T.InstancedMesh(m.geometry,paint,many);o.name=m.name;o.userData.noShade=o.userData.loose=true;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);return o}
+      const {u}=g,many=fires.bowls.length+4+40*fires.running.length,copy=(m:T.Mesh)=>{const paint=m.material as T.ShaderMaterial,o=new T.InstancedMesh(m.geometry,paint,many);o.name=m.name;o.userData.noShade=o.userData.loose=true;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);return o}
       this.fire=copy(ember(u,true));this.spark=copy(embers(u,true));this.shaft=taper(u);this.shaft.visible=false
       g.room.hero.node.add(this.shaft);g.shades.register(this.shaft,2)
       this.root.name='Flames';this.root.add(this.fire,this.spark)
@@ -46,6 +46,7 @@ export class Flames{
          const age=run.t-(fires.since.get(o.id)??-99),s=(o.size??1)*2.3
          put(o.at,s*(age<1.2?.3+.7*smooth(0,.4,age)+.5*Math.sin(clamp(age/1.1)*Math.PI):1),4.4*(o.size??1))
       }
+      for(const f of fires.running)for(const {at,size} of f())put(at,size,size*1.5)
       const hot=run.trail.prize?0:clamp(run.trail.ember*1.4),h=run.hero
       shaft.visible=hot>0
       if(hot>0){

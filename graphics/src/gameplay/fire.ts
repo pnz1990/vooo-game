@@ -58,6 +58,8 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
    readonly tinder:Tinder[]
    readonly wet:Damp[]
    readonly seconds:number
+   /** Fire that runs along something: whoever makes it adds where it is now. */
+   readonly running:(()=>Iterable<{at:V;size:number}>)[]=[]
    /** When something caught fire, in the time of the run. */
    readonly since=new Map<string,number>()
    private readonly says:typeof words

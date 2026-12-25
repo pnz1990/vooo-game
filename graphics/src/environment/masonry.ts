@@ -22,6 +22,7 @@ export class Mason extends Draft{
    plain=false
    constructor(seed=11,readonly tones:readonly number[]=[0x77708a,0x827a90,0x6d6780,0x8b8296]){super();this.r=rng(seed)}
    private readonly ink=new T.Color()
+   private readonly treads=new Draft()
    /** `at` is the middle of the block, `half` half of its size. */
    block(at:V,half:V,{yaw=0,tip=0,roll=0,round=.09,chip=1,tone,band,bare='',cells}:BlockStyle={}){
       const {r,ink}=this,q=new T.Quaternion().setFromEuler(new T.Euler(tip,yaw,roll,'YXZ')),seed=r(0,90)
@@ -88,7 +89,8 @@ export class Mason extends Draft{
       }
       this.join(first,n,rows+3,true)
    }
-   /** Steps from one point up to another. */
+   /** Steps from one point up to another. Nobody climbs a riser with his shins:
+    * for the feet each has a short ramp in front of it that is never drawn. */
    stair(from:V,to:V,half:number,{rise=.24,deep,tone}:{rise?:number;deep?:number;tone?:number}={}){
       const {r}=this,way=new V().subVectors(to,from),up_=way.y;way.setY(0)
       const long=way.length(),many=Math.max(1,Math.round(Math.abs(up_)/rise)),d=long/many,yaw=Math.atan2(way.x,way.z)
@@ -97,6 +99,17 @@ export class Mason extends Draft{
          const y=from.y+up_*(i+1)/many
          this.block(from.clone().addScaledVector(way,(i+.5)*d+.12).setY(y-.34),new V(half*r(.97,1.03),.34,d/2+(deep??.16)),{yaw:yaw+r(-.02,.02),round:.055,chip:.8,tone,bare:'-y',cells:Math.max(2,Math.round(half*1.5))})
       }
+      const b=this.treads,side=new V(way.z,0,-way.x),h=up_/many,easy=Math.min(d*.92,Math.max(.2,Math.abs(h)*1.02)),first=b.count,front=.12-(deep??.16),ink=this.ink
+      const put=(s:number,y:number)=>{for(const e of [-1,1])b.point(new V().copy(from).addScaledVector(way,s).addScaledVector(side,e*(half-.03)).setY(y),ink)}
+      if(h<=0)return
+      for(let i=0;i<many;i++){const nose=i*d+front;put(nose-easy,from.y+h*i+(i?.004:-.05));put(nose,from.y+h*(i+1)+.004)}
+      put(long+.3,to.y+.004)
+      b.join(first,1,many*2)
+   }
+   override mesh(material:T.Material,name=''){
+      const m=super.mesh(material,name)
+      if(this.treads.count){const f=this.treads.mesh(new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}),'Treads');f.castShadow=f.receiveShadow=false;m.add(f)}
+      return m
    }
    /** Lying about, half sunk. */
    rubble(x:number,y:number,z:number,wide:number,many:number){

@@ -65,9 +65,13 @@ export class Bot<R extends Played>{
       for(let tries=0;;tries++){
          try{
             const line=ways.path(this.p,to,near)
-            line.forEach((p,i)=>{if(i%2&&i<line.length-1)return;this.go(p.x,-p.z,{near:i<line.length-1?.75:.5,dash,patience:3})})
+            line.forEach((p,i)=>{if(!tries&&i%2&&i<line.length-1)return;this.go(p.x,-p.z,{near:i<line.length-1?tries?.3:.75:.5,dash:dash&&!tries,patience:3})})
             return this
-         }catch(e){if(tries>3||String(e).includes('no way'))throw e;this.wait(.2)}
+         }catch(e){
+            if(tries>3||String(e).includes('no way'))throw e
+            // Caught on the corner of something: a step back, and closer to the way.
+            const a=tries*1.7+.6;this.wait(.2).step({east:Math.sin(a),north:Math.cos(a)},14)
+         }
       }
    }
    leap(x:number,n:number,{two=true,dash=true,near=.4,wide=1.3,high}:{two?:boolean;dash?:boolean;near?:number;wide?:number;high?:number}={}){

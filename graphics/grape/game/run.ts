@@ -22,6 +22,7 @@ import {Fires} from '../../src/gameplay/fire'
 import {Gate} from '../parts/gate'
 import {water} from '../parts/falls'
 import {nose} from '../parts/nose'
+import {turning} from '../parts/court'
 import type {Isle} from '../stage/island'
 
 const home=roadsOf(Object.values(roads).map(wayOf))
@@ -42,6 +43,7 @@ export class Run extends Quest<Place,Floor>{
    readonly brood:Brood<Place>
    readonly fires:Fires<Place>
    readonly gate:Gate
+   readonly dials:ReturnType<typeof turning>
    /** Wherever the air rises. */
    readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
@@ -64,7 +66,7 @@ export class Run extends Quest<Place,Floor>{
       this.trail.add(new Folk<Run,Place>(this,people))
       this.brood=this.trail.add(broodOf(this))
       const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
-      water(this,isle,fires,gate);nose(this,isle,fires,gate)
+      water(this,isle,fires,gate);nose(this,isle,fires,gate);this.dials=turning(this,isle,fires,gate)
       // Last, when everything that can be wet or can burn has moved.
       this.trail.add(fires)
       this.resume()

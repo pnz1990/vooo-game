@@ -20,7 +20,12 @@ export interface CameraScene extends Cast{
    /** Is something wide open over his head? */
    glide?:{up:boolean}
 }
+/** A place where there is one thing to look at: a board one works from up here, a
+ * stage, a view. Whoever stands there gets it into the picture without a hand
+ * on the look control; and as soon as there is one, it lets go. */
+export interface Stand{at:V;radius:number;turn:number;pitch:number;wide?:number;when?():boolean}
 export interface FollowSettings{
+   stands?:readonly Stand[]
    routes?:CameraRoutes
    radius?:number
    minPitch?:number
@@ -78,6 +83,8 @@ export class FollowCamera<R extends CameraScene>{
    protected landing=0
    protected defense=0
    private clearance=0
+   // How far it has stepped back for one of the stands.
+   private back=0
    private lastNear=0
    // The way out of a tight corner: how far round, how far up, and how far
    // before him it looks while it is there.
@@ -118,7 +125,7 @@ export class FollowCamera<R extends CameraScene>{
       this.focus=this.leading=false
       this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
-      this.lastNear=this.clearance=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
+      this.lastNear=this.clearance=this.back=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
       this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
       this.home=undefined
       this.distance=this.radius
@@ -523,10 +530,19 @@ export class FollowCamera<R extends CameraScene>{
    }
    /** What is shown just now, for a level that leaves the rest to the lens. */
    protected get showing():Scene|undefined{return undefined}
+   private attend(dt:number,following:number){
+      const {p}=this.run.hero,o=following>0?this.settings.stands?.find(o=>Math.hypot(p.x-o.at.x,p.z-o.at.z)<o.radius&&Math.abs(p.y-o.at.y)<1.6&&o.when?.()!==false):undefined
+      this.back=damp(this.back,o?.wide??0,2.2,dt)
+      if(!o)return
+      const w=following*(1-smooth(o.radius*.72,o.radius,Math.hypot(p.x-o.at.x,p.z-o.at.z)))
+      this.heading+=clamp(wrap(o.turn-this.heading)*2.6,-1.9,1.9)*dt*w
+      this.pitch=damp(this.pitch,o.pitch,2.4*w,dt)
+   }
    // A level without authored shots already gets a playable follow view.
    protected compose(dt:number){
       const {lens,run}=this,h=run.hero
       const following=this.mode==='auto'&&!this.focus?smooth(this.rest,this.rest+.38,run.t):0
+      this.attend(dt,following)
       this.bearing+=wrap(this.heading-this.bearing)*(1-Math.exp(-dt*(this.focus?9.3:21.6)))
       const slope=this.terrain(dt,following,0)
       this.slope=damp(this.slope,this.combat(dt,following,slope,.62),this.rest>run.t?16:6.1,dt)
@@ -537,7 +553,7 @@ export class FollowCamera<R extends CameraScene>{
       this.anchor.y+=.89+clamp(h.v.y*.036,-.35,.36)
       if(this.aim.distanceToSquared(h.p)>8.7)this.aim.copy(this.anchor)
       else this.aim.lerp(this.anchor,1-Math.exp(-dt*16.1))
-      const pitch=this.place(dt,yaw,this.radius+this.zoom*.38+.639*this.jump,following)
+      const pitch=this.place(dt,yaw,this.radius+this.zoom*.38+.639*this.jump+this.back,following)
       lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
       if(run.spill)return this.aboveDrop(run.spill,portrait)
       const field=clamp(49+this.jump*1.86+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)

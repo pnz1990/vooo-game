@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest'
+import type {DialPlan} from '../src/gameplay/dials'
 import {breath} from '../grape/game/breath'
-import {halt,leafA,leafB,niche,rest,shelf,source,spark} from '../grape/stage/hearths'
+import {balcony,halt,leafA,leafB,niche,rest,shelf,source,spark} from '../grape/stage/hearths'
 import {V} from '../src/math'
 import {falls} from '../grape/stage/land'
 import type {Orders} from '../src/gameplay/player'
@@ -68,6 +69,45 @@ describe('The Flame of Breath',()=>{
       let top=0;for(let i=0;i<150;i++){bot.step({hold:true});top=Math.max(top,run.hero.p.y)}
       expect(top).toBeGreaterThan(9)
    })
+})
+describe('The Flame of Stone',()=>{
+   // Rings that turn two at a time keep something: half of all positions can
+   // never be reached from the other half. Nobody shifts a stone uncounted.
+   const way=({rings,steps,turns}:DialPlan)=>{
+      const m=(x:number)=>(x%steps+steps)%steps,done=(t:readonly number[])=>{let want=0;for(const [i,q] of rings.entries()){if(m(q.in+t[i])!==m(want))return false;want=q.out+t[i]}return m(want)===0}
+      const seen=new Set<string>(),queue:{t:number[];by:[string,number][]}[]=[{t:rings.map(q=>m(q.start)),by:[]}]
+      for(const {t,by} of queue){
+         if(done(t))return by
+         for(const [id,which] of Object.entries(turns))for(const d of [1,-1]){const n=t.map((x,i)=>which.includes(i)?m(x+d):x);if(!seen.has(n.join())){seen.add(n.join());queue.push({t:n,by:[...by,[id,d]]})}}
+      }
+   }
+   it('is brought to the middle by turning the floor',()=>{
+      const m=maroon(),{run,bot}=m,{dials}=run,by=way(dials.o)!
+      expect(by.length).toBeGreaterThanOrEqual(3);expect(by.length).toBeLessThanOrEqual(5)
+      run.enemies.length=0;run.hero.set(new V(balcony.x-balcony.wide-7,2,-balcony.n),Math.PI/2);bot.wait(.4)
+      expect(dials.solved).toBe(false)
+      const early=dials.run
+      bot.go(balcony.x-balcony.wide+1,balcony.n-.4)
+      for(const [id,d] of by){
+         const {at}=run.book.get(id)
+         bot.go(at.x+d*.42,-at.z-1.5,{near:.18}).go(at.x+d*.42,-at.z-.98,{near:.14}).act(id).wait(1.3)
+      }
+      expect(dials.solved).toBe(true);expect(run.journal.flags.has('flameStone')).toBe(false)
+      bot.until(()=>run.journal.flags.has('flameStone'),8)
+      expect(dials.run).toBeGreaterThan(early+6);expect(run.trail.scene?.id).toBe('gate2')
+      // Left like this, and found like this.
+      const again=maroon(['flameStone']).run;expect(again.dials.solved).toBe(true);expect(again.dials.run).toBeCloseTo(dials.run,1)
+   },20000)
+   it('carries him round while it turns, and never swallows him',()=>{
+      const {run,bot}=maroon();run.enemies.length=0
+      const {dials}=run,{at}=dials.o
+      for(const far of [8.4,5.8,3.3]){
+         run.hero.set(new V(at.x+far,at.y+.1,at.z),0);bot.wait(.3);const y=run.hero.p.y,a=Math.atan2(-(run.hero.p.z-at.z),run.hero.p.x-at.x)
+         dials.use(run.book.get(far>5?'turnA':'turnB') as never);bot.wait(1.3)
+         expect(Math.abs(run.hero.p.y-y)).toBeLessThan(.12)
+         expect(Math.abs(Math.atan2(-(run.hero.p.z-at.z),run.hero.p.x-at.x)-a)).toBeGreaterThan(.6)
+      }
+   },20000)
 })
 describe('The temple door',()=>{
    it('opens for four flames and not for three',()=>{

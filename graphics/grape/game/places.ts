@@ -4,15 +4,16 @@ import type {PatrolPath} from '../../src/gameplay/enemies'
 import {V} from '../../src/math'
 import {onBack,stones} from '../stage/hill'
 import {bench,pot,seat} from '../stage/village'
+import {balcony,capstans} from '../stage/hearths'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
-export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'
 export interface Place extends Placed{kind:Kind}
 export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
 export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
 export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
+export const gold:Record<string,number>={courtChest:20,shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
 
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
@@ -55,6 +56,9 @@ export class Directory extends Shared<Place,Roamer>{
       lamp('groveLight',57.4,31,4,'High above somebody is humming.',[53,30])
       this.area=5
       lamp('courtLight',59.4,10.6,5,'The stones here have been turned often. One can see it.',[56,7])
+      capstans.forEach((o,i)=>this.put('turn'+'ABC'[i],'capstan',new V(o.x,o.y,-o.n),'',{angle:Math.PI}))
+      this.put('courtSign','sign',this.at(balcony.x-balcony.wide-6.2,balcony.n+2.2),'Every wheel turns two rings. The fire goes in from the outside.',{faces:[62,2],mark:0})
+      this.put('courtChest','chest',this.at(84.4,10.5),'It rattles. One of the stones was loose.',{faces:[80,8]})
       this.area=6
       lamp('vineLight',42.2,-40.6,6,'A good place for grapes, and for a rest.',[44,-34])
       const row=(k:number,b:number)=>{const r=terraces.from+terraces.deep*(k+.5),a=b*Math.PI/180;return this.at(Math.sin(a)*r,Math.cos(a)*r)}
