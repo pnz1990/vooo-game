@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it,vi} from 'vitest'
 import {Journal as Berry,gemsOn,hoards,isGem,satchel,satchelKey,slot} from '../src/gameplay/journal'
 import {Journal as Volcano} from '../volcano/game/journal'
 import {Journal as Cherry} from '../cherry/game/journal'
-import {account,chapters,current,forget,onward,purse,reachable,started} from '../shell/ledger'
+import {account,after,chapters,current,forget,onward,purse,reachable,started} from '../shell/ledger'
 import {keep,settings} from '../shell/settings'
 
 function local(from:Record<string,unknown>={}){
@@ -65,17 +65,21 @@ describe('One journey over three islands',()=>{
    })
    it('opens the islands one after the other, and never closes one he has been to',()=>{
       const slots=local()
-      expect(chapters.map(o=>reachable(o.name))).toEqual([true,false,false,false])
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,false,false,false,false])
       expect([started(),current(),onward()]).toEqual([false,'berry','berry'])
       slots.set(slot('berry'),JSON.stringify(page({flags:['awake','container'],completed:7})))
-      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,false,false])
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,false,false,false])
       expect([started(),current(),onward()]).toEqual([true,'berry','volcano'])
       slots.delete(slot('berry'));slots.set(slot('cherry'),JSON.stringify(page({completed:2,inventory:['star1','star3']})))
-      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,false])
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,false,false])
       expect(account('cherry')).toMatchObject({begun:true,healed:false,lit:2,of:5,seeds:2})
       expect(current()).toBe('cherry')
       expect(reachable('cherry',true)).toBe(false)
       Cherry.read().save()
+      // Whoever has looked at an island that is still being built has not opened anything by it.
+      slots.set(slot('grape'),JSON.stringify(page({flags:['awake','container']})))
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,false,false])
+      expect([current(),after('banana')]).toEqual(['cherry',undefined])
       expect(forget()).toBe(true)
       expect([started(),slots.has(satchelKey()),slots.size]).toEqual([false,false,0])
    })
@@ -90,9 +94,9 @@ describe('One journey over three islands',()=>{
 })
 describe('What is a gem',()=>{
    it('agrees with every island',async()=>{
-      const [a,b,c,d,{raise}]=await Promise.all([import('../berry/game/places'),import('../volcano/game/places'),import('../cherry/game/places'),import('../banana/game/places'),import('../volcano/stage/mountain')])
+      const [a,b,c,d,e,{raise}]=await Promise.all([import('../berry/game/places'),import('../volcano/game/places'),import('../cherry/game/places'),import('../banana/game/places'),import('../grape/game/places'),import('../volcano/stage/mountain')])
       const check=(items:readonly {id:string;kind:string}[])=>{for(const o of items)expect([o.id,isGem(o.id)]).toEqual([o.id,o.kind==='gem'])}
-      check(new a.Directory().items);raise();check(new b.Directory().items);check(new c.Directory().items);check(new d.Directory().items)
+      check(new a.Directory().items);raise();check(new b.Directory().items);check(new c.Directory().items);check(new d.Directory().items);check(new e.Directory().items)
       expect(Object.keys(hoards)).toEqual(chapters.map(o=>o.name))
    })
 })

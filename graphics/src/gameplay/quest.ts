@@ -218,7 +218,8 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    protected sink(_fall:Fall){}
    private pick(){
       const h=this.hero.p,g=this.grip??onFoot,{journal:j}=this
-      for(const {kind,id,at,area} of this.book.items){
+      for(const {kind,id,at,area,when} of this.book.items){
+         if(when&&!j.flags.has(when))continue
          if(!this.open(area)||Math.abs(at.z-h.z)>g.wide||Math.abs(at.x-h.x)>g.wide||j.inventory.has(id))continue
          if(range(h,at)>(g.reach||(kind==='gem'?.739:.809))||h.y>at.y+g.up||h.y+1.57<at.y-g.down)continue
          j.inventory.add(id)

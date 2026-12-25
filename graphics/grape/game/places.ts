@@ -3,6 +3,7 @@ import type {Present} from '../../src/gameplay/parts'
 import type {PatrolPath} from '../../src/gameplay/enemies'
 import {V} from '../../src/math'
 import {onBack,stones} from '../stage/hill'
+import {bench,pot,seat} from '../stage/village'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
 export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'
@@ -39,6 +40,9 @@ export class Directory extends Shared<Place,Roamer>{
       this.gems('dell',[[dell.x-4,dell.n+3],[dell.x,dell.n+4.6],[dell.x+4,dell.n+3],[dell.x+4.6,dell.n-1]],5)
       this.area=2
       lamp('villageLight',-44.6,44,2,'The elders nod. They would have lit it themselves, but the stairs…',[-40,43])
+      this.put('elders','folk',seat(1).setY(ground(bench.x,bench.n)),'The elders',{angle:bench.yaw})
+      this.put('mama','folk',this.at(pot.x-1.0,pot.n+1.6),'Mama Muscat',{faces:[village.x,village.n+1]})
+      this.item('star1','star',this.at(pot.x-2.4,pot.n+1.2),.9,'muscat')
       this.put('tablet','tablet',this.at(village.x-6.8,village.n+7),'Echo Tablet',{faces:[village.x,village.n]})
       this.area=3
       lamp('headLight',18.6,60.6,3,'It is warm here. And it smells of grapes.',[16,56])

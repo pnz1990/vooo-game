@@ -34,7 +34,7 @@ export class Directory<P extends Placed,F=never>{
       this.places.push(o);this.named.set(id,o)
       return o
    }
-   item(id:string,kind:Good,at:V,lift=.62){this.items.push({id,kind,at:at.clone().setY(at.y+lift),area:this.area})}
+   item(id:string,kind:Good,at:V,lift=.62,when?:string){this.items.push({id,kind,at:at.clone().setY(at.y+lift),area:this.area,...(when?{when}:{})})}
    /** Gems at even distances along a line. Without a height they lie on the land. */
    gems(id:string,line:readonly Knot[],count:number,lift=.62){
       const far=[0]

@@ -34,7 +34,7 @@ export class Jungle extends WaterStage{
    constructor(canvas:HTMLCanvasElement,test=false){
       super(canvas,test,49,{runout:lantern.runout,absorption:[.34,.17,.15],scatter:[.030,.052,.070]},{sky:arc})
       const {isle,site,u,scene}=this,{flora,land}=isle
-      scene.add(this.sky,ranges(u,{teeth,foot:-14,rough:.42,ease:.62,layers:[{away:820,tall:1,level:.95,lift:.012},{away:460,tall:.80,level:.78,lift:.018}]}),land,site.root,lantern.build(u),shafts(u,beams),motes(u))
+      scene.add(this.sky,ranges(u,{teeth,foot:-14,rough:.42,ease:.62,layers:[{away:820,tall:1,level:.95,lift:.012,columns:620},{away:460,tall:.80,level:.78,lift:.018,columns:760}]}),land,site.root,lantern.build(u),shafts(u,beams),motes(u))
       this.shades.mid.set(0,6,0)
       this.shades.register(land);this.shades.register(site.still)
       if(site.live.children.length)this.shades.register(site.live,2)

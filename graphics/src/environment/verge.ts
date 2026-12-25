@@ -13,6 +13,10 @@ export interface MeadowStyle{
    minNormalY?:number
    grassDistance?:number
    flowerDistance?:number
+   /** From here on, in metres, a tuft has half its blades. Good for wide meadows. */
+   thinFrom?:number
+   /** The lake does without them. */
+   unmirrored?:boolean
 }
 export const meadowKinds={cream:4,apricot:5,rose:6,lilac:7,blue:8,leaves:9} as const
 type Heights=(x:number,n:number)=>number
@@ -22,6 +26,7 @@ type Dice=ReturnType<typeof rng>
 // Each patch is culled independently in the reflection and the main view.
 export class Verge{
    geometry:T.BufferGeometry[]=[]
+   private readonly sparse:(T.BufferGeometry|undefined)[]=[]
    grass:T.ShaderMaterial
    stars:T.ShaderMaterial
    constructor(u:Fields,readonly style:MeadowStyle={}){
@@ -71,6 +76,15 @@ export class Verge{
       }
       this.geometry.push(b.geometry())
    }
+   private thin(i:number){
+      if(i>8)return undefined
+      return this.sparse[i]??=(()=>{
+         const g=this.geometry[i],low=new T.BufferGeometry(),src=g.index!.array,part=i<4?src.length/12:51,index:number[]=[]
+         for(const name in g.attributes)low.setAttribute(name,g.attributes[name])
+         for(let k=0;k<src.length;k+=2*part)for(let j=k;j<k+part;j++)index.push(src[j])
+         low.setIndex(index);return low
+      })()
+   }
    /** An elliptic drift of grass, with flowers concentrated in pockets
     * of light. The density callback can reserve a clear path or a doorway. */
    drift(name:string,seed:number,height:Heights,bed:{
@@ -119,6 +133,8 @@ export class Verge{
          m.userData.noShade=true
          m.userData.viewDistance=i>3&&i<9?this.style.flowerDistance??54:this.style.grassDistance??39
          array.forEach((v,j)=>m.setMatrixAt(j,v))
+         if(this.style.unmirrored)m.userData.noMirror=true
+         if(this.style.thinFrom){const low=this.thin(i);if(low){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();m.userData.distant=low;m.userData.relativeRadius=m.geometry.boundingSphere!.radius/this.style.thinFrom}}
          m.name=name+' · '+i
          group.add(m)
       })

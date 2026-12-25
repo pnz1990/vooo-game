@@ -39,7 +39,7 @@
 .note::after{content:'';position:absolute;right:0;bottom:8px;width:2.5px;height:25px;background:var(--c)}
 button.note::before{content:'';position:absolute;inset:-26px -9px -12px}
 #stave .sung{--c:#ffd884}#stave .sung i{background:#ffd884;box-shadow:0 0 13px #ffc65a}
-#stave .shut,#stave .far{opacity:.6}#stave .far i{background:none;border-style:dotted;border-width:2px}#stave .far .note::after{opacity:.55}
+#stave .shut,#stave .far{opacity:.6}#stave .building i{background:repeating-linear-gradient(135deg,#f6c64a 0 3px,#3a2c3a 3px 6px)}#stave .far i{background:none;border-style:dotted;border-width:2px}#stave .far .note::after{opacity:.55}
 #stave .here .note{scale:1.4}#stave .here i{animation:beat 1.5s ease-in-out infinite}
 @keyframes beat{50%{box-shadow:0 0 0 6px #fff3cf30,0 0 16px #ffd884}}
 @media(max-width:900px){#journeyLine{top:calc(var(--edge) + 62px)}#stave{gap:clamp(6px,2.2vw,18px);padding:0 8px}}

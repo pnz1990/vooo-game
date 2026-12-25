@@ -206,7 +206,7 @@ export function toadstools(b:Draft,at:V,size:number,many:number,r:Dice,caps:read
       const a=r(0,TAU),d=i?size*r(.5,1.5):0,s=size*(i?r(.35,.75):1),p=at.clone().add(new V(Math.cos(a)*d,0,Math.sin(a)*d)),lean=new V(r(-.12,.12),0,r(-.12,.12)).multiplyScalar(s),cap=caps[Math.floor(r()*caps.length)]
       loft(b,[[-.12*s,.15*s,.15*s],[.10*s,.12*s,.12*s],[.62*s,.085*s,.085*s,lean.x*.6,lean.z*.6],[.92*s,.10*s,.10*s,lean.x,lean.z]],stalk,{origin:p,segments:9,steps:2,mask:(_a,_y,t)=>[.6+.4*t,0,0]})
       const top=p.clone().add(new V(lean.x,.86*s,lean.z)),dots=Array.from({length:9},(_,k)=>[r(0,TAU),.25+.6*Math.sqrt((k+.5)/9),r(.10,.19)] as const)
-      loft(b,[[-.06*s,.12*s,.12*s],[-.08*s,.46*s,.46*s],[.02*s,.56*s,.56*s],[.20*s,.46*s,.46*s],[.36*s,.24*s,.24*s],[.42*s,0,0]],cap,{origin:top,segments:26,steps:4,
+      loft(b,[[-.06*s,.12*s,.12*s],[-.08*s,.46*s,.46*s],[.02*s,.56*s,.56*s],[.20*s,.46*s,.46*s],[.36*s,.24*s,.24*s],[.42*s,0,0]],cap,{origin:top,segments:20,steps:3,
          pigment:(c,q,_y,t)=>{if(t<.24){c.set(0xc9a9c4);return}const l=1.16*(1-t);for(const [da,dl,dr] of dots)if(Math.hypot(l*Math.cos(q)-dl*Math.cos(da),l*Math.sin(q)-dl*Math.sin(da))<dr){c.set(0xf1ddf2);return}c.multiplyScalar(.82+.42*t)}})
    }
 }

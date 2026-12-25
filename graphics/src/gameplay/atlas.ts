@@ -32,6 +32,8 @@ export interface Item {
   kind:Good
   at:V
   area:number
+  /** Not there before this has happened. */
+  when?:string
 }
 // Something in the way, perhaps only for a while. What is `air` only the lens minds.
 export interface Stop extends Obstacle {when?:()=>boolean;smallProp?:boolean;air?:boolean}

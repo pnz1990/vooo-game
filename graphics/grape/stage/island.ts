@@ -10,6 +10,7 @@ import {bays,causeway,relics,vineyard} from './crossing'
 import {crossing,flora,shadeAt,type Flora} from './flora'
 import {hill,type Hill} from './hill'
 import {beyond,lanes,relief} from './land'
+import {village_} from './village'
 
 /** The falls in the west. Behind them is a ledge one can stand on. */
 export const lantern=new Waterfall({name:'Lantern Falls',sill:[-84.7,13.1,.9],width:6.6,launch:[0,3.1],upstream:[.2,2.6],yaw:Math.PI/2,inletSeconds:4,seed:77})
@@ -27,6 +28,7 @@ export function island(u:Fields):Isle{
    site.show(mount.light);site.show(mount.crown)
    site.set(mason.mesh(stone,'Old stones'));site.set(crossing(u))
    site.set(plants.wood,m=>m.name.startsWith('Giant '));site.set(plants.rocks)
+   const homes=village_(u);site.set(homes.solid);site.show(homes.light)
    for(const g of [plants.crowns,plants.low,plants.grass,plants.water])site.show(g)
    const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond})
    // Nobody walks through a vine.

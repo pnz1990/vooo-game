@@ -134,7 +134,7 @@ export class Atlas{
          const a=this.state(c.name),want=Number(a.reachable),was=this.open.get(c.name)!,now=was+clamp(want-was,-dt/2.6,dt/2.6)
          this.open.set(c.name,now)
          this.covers.get(c.name)?.update(t,1-now)
-         this.songs.get(c.name)!.value=a.healed?1:.30+.42*now
+         this.songs.get(c.name)!.value=a.healed?1:c.building?.66:.30+.42*now
          this.lights.get(c.name)!.forEach((h,i)=>{
             const [id,area]=siteOf(c.name).lamps[i],on=a.lit>area||a.flags.has(id)
             h.value=damp(h.value,Number(on)*(.92+.08*Math.sin(t*2.1+i)),3,dt)

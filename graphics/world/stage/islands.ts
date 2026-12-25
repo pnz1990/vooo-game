@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,TAU,clamp,fbm,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {oval} from '../../src/art/loft'
+import {loft,oval} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
@@ -14,6 +14,7 @@ import {hillAt} from '../../banana/stage/hill'
 import {bodies,cellAt,eavesAt,hall,mast,runway,ways,windows} from '../../banana/stage/plan'
 import {Smith} from '../../banana/stage/smith'
 import {inTower,tower} from '../../banana/stage/tower'
+import {chapterOf} from '../../shell/ledger'
 import {siteOf,spot,type Site} from './sites'
 
 // The factory looks north over its harbour. On the map it looks at the leaf.
@@ -256,7 +257,62 @@ function factory(u:Fields,song:Song){
    root.add(land_.mesh(paint(u,song,land),'Factory hills'),b.mesh(paint(u,song,wall),'Factory brick'),s.mesh(paint(u,song,wall),'Factory iron'),leaves.mesh(paint(u,song,crown),'Banana plants'))
    return root
 }
-export const build={berry,volcano,cherry,banana:factory}
+// The jungle: a ring of violet wood round a lake, and in the lake the hill.
+// As long as nobody may land there, it stands in scaffolding.
+const violet=[hex(0x8d62c4),hex(0xa47bd6),hex(0x7450ad),hex(0xc09be4)]
+function jungle(u:Fields,song:Song){
+   const o=siteOf('grape'),g=o.ground!,root=new T.Group(),plum=hex(0x6f6684),floor_=hex(0x4e6a3c)
+   root.add(terrain(o,u,song,(c,x,n,y)=>{
+      const v=fbm(x*.05,n*.05,3)*.7+.5
+      c.copy(meadow[0]).lerp(meadow[1],smooth(.25,.7,v)).lerp(floor_,.6*smooth(3,8,y))
+      c.lerp(plum,smooth(.3,.7,g.share(5,x,n))*smooth(.4,.75,1-v)).lerp(sand,smooth(1.4,.4,y)*Number(Math.hypot(x,n)>90)).lerp(way,smooth(.25,.6,g.share(1,x,n)))
+      if(y<.3)c.lerp(deep,smooth(.3,-3,y))
+      return 0
+   }))
+   const wood=new Draft(),leaves=new Draft(),stone_=new Draft(),r=rng(5521),kept:[number,number][]=[]
+   for(let i=0;i<9000&&kept.length<430;i++){
+      const a=r(0,TAU),d=Math.sqrt(r())*108,x=Math.sin(a)*d,n=Math.cos(a)*d,y=g.at(x,n),far=y>7
+      if(y<(far?7:1.2)||d<48||g.share(1,x,n)>.02||!far&&r()>.05||kept.some(q=>Math.hypot(q[0]-x,q[1]-n)<(far?5.1:8)))continue
+      // The front row stays low, or nobody would see the lake.
+      const front=smooth(-40,-96,n)*smooth(60,20,Math.abs(x))
+      if(front>.5&&r()<.55)continue
+      kept.push([x,n])
+      const p=spot(o,x,y,n),tall=r(.62,.98)*mix(1,.62,front),tint=r()<.2?hex(0x93a852):violet[Math.floor(r()*4)]
+      sweep(wood,[ring(p.clone().setY(p.y-.1),.055),ring(p.clone().setY(p.y+tall*.8),.03)],hex(0x5f4a55),{sides:5,divisions:2})
+      for(let k=0;k<4;k++){
+         const b=k*2.1+r(0,TAU),q=p.clone().add(new V(Math.cos(b)*tall*.26*Number(k>0),tall*(k?.80:1.02),Math.sin(b)*tall*.26*Number(k>0)))
+         oval(leaves,q,tall*(k?.32:.40),tall*(k?.24:.30),tall*(k?.32:.40),tint,{segments:9,steps:5,pigment:(c,_,y)=>c.multiplyScalar(.80+.32*smooth(-.1,.14,y)),deform:v=>v.multiplyScalar(1+.16*noise(v.x*9+i,v.z*9+v.y*7))})
+      }
+   }
+   // The temple, storey on storey, and the leaning stones on either side of it.
+   const step=(half:number,y0:number,y1:number,deep_=half)=>{const c=spot(o,0,(y0+y1)/2,-.4);const w=half*o.s,h=(y1-y0)*o.h/2,d=deep_*o.s;for(const [nx,ny,nz] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]] as const){const a=ny?new V(1,0,0):new V(nz,0,-nx),b=ny?new V(0,0,-1):new V(0,1,0),f=stone_.count,m=c.clone().add(new V(nx*w,ny*h,nz*d)),aw=ny?w:Math.abs(nx)?d:w,bw=ny?d:h
+      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]] as const)stone_.point(m.clone().addScaledVector(a,s*aw).addScaledVector(b,t*bw),hex(0x958ba6),s,t,t<0&&!ny?.7:1,0,0,new V(nx,ny,nz));stone_.quad(f,f+1,f+2,f+3)}}
+   step(6.4,12.6,17);step(4.6,17,19.6);step(2.9,19.6,22);step(1.6,22,23)
+   for(const [x,h] of [[-20,1.7],[-16.6,2.7],[-13,3.6],[-10,2.8],[10.4,2.9],[14,3.6],[17.6,2.7],[20.6,1.7]] as const){const p=spot(o,x,g.at(x,.4)-.4,.4);loft(stone_,[[0,.075,.035],[h*.10,.085,.034],[h*.20,.045,.02],[h*.235,0,0]],0x857c92,{origin:p,segments:8,steps:2})}
+   {const p=spot(o,0,23,-.4);sweep(wood,[ring(p,.05),ring(p.clone().setY(p.y+.5),.03)],hex(0x5f4a55),{sides:6,divisions:3});for(let k=0;k<5;k++)oval(leaves,p.clone().add(new V(Math.cos(k*1.3)*.24*Number(k>0),.62+.1*Number(!k),Math.sin(k*1.3)*.24*Number(k>0))),.27,.20,.27,violet[k%4],{segments:10,steps:6})}
+   root.add(wood.mesh(paint(u,song,crown),'Jungle trunks'),leaves.mesh(paint(u,song,crown),'Violet wood'),stone_.mesh(paint(u,song,wall),'Little temple'))
+   if(chapterOf('grape').building)root.add(scaffold(u,o))
+   return root
+}
+function scaffold(u:Fields,o:Site){
+   const b=new Draft(),root=new T.Group(),pole=(a:V,c:V,w=.022,tone=0xc99a5a)=>sweep(b,[ring(a,w),ring(c,w)],hex(tone),{sides:5,divisions:1}),at=(x:number,y:number,n:number)=>spot(o,x,y,n)
+   const board=(a:V,c:V,deep_:V,tone:number,thick=.028)=>{const f=b.count,up_=new V(0,thick,0);for(const s of [0,1])for(const p of [a,c,c.clone().add(deep_),a.clone().add(deep_)])b.point(p.clone().addScaledVector(up_,s),hex(tone),0,0,1,0,0);b.quad(f+4,f+5,f+6,f+7);b.quad(f,f+3,f+2,f+1);for(let i=0;i<4;i++)b.quad(f+i,f+(i+1)%4,f+4+(i+1)%4,f+4+i)}
+   // Round the temple, three decks high.
+   for(const x of [-8.4,-2.8,2.8,8.4])for(const n of [-8.6,-11])pole(at(x,9,n),at(x,24,n))
+   for(const y of [12.6,17,21.4]){pole(at(-9.4,y,-8.6),at(9.4,y,-8.6));pole(at(-9.4,y,-11),at(9.4,y,-11));board(at(-9.4,y+.2,-11.2),at(9.4,y+.2,-11.2),new V(0,0,-.24),0xe0b878)}
+   pole(at(-8.4,12.6,-11),at(-2.8,17,-11),.016);pole(at(2.8,17,-11),at(8.4,21.4,-11),.016);pole(at(2.8,12.6,-11),at(-2.8,17,-11),.016)
+   // A crane beside the hill, with a block on its rope.
+   const foot=at(27,0,-14),top=at(27,31,-14),jib=at(5,34.5,-13)
+   for(const [x,n] of [[-1.2,-1.2],[1.2,-1.2],[1.2,1.2],[-1.2,1.2]] as const)pole(at(27+x,-1,-14+n),at(27+x*.4,31,-14+n*.4),.024,0xb98048)
+   pole(foot,top,.02,0xb98048);pole(top,jib,.035,0xb98048);pole(top,at(33,33,-14),.03,0xb98048);pole(at(33,33,-14),jib,.010,0x5a4636);pole(jib,at(5,25.6,-13),.010,0x5a4636)
+   const q=at(5,24.6,-13);board(q.clone().add(new V(-.16,-.12,.12)),q.clone().add(new V(.16,-.12,.12)),new V(0,0,-.24),0x958ba6,.22)
+   // And at the landing a board that says so, striped like all such boards.
+   const p=at(-8,1.2,-52);for(const e of [-1,1])pole(p.clone().add(new V(e*.62,-.3,0)),p.clone().add(new V(e*.62,.92,0)),.034,0x8a6238)
+   for(let i=0;i<8;i++){const x=-.72+i*.18,f=b.count;for(const [s,t] of [[0,0],[1,0],[1.35,1],[.35,1]] as const)b.point(p.clone().add(new V(Math.min(.74,x+s*.18),.46+t*.36,.05)),hex(i%2?0xf6c64a:0x3a2c3a),0,0,1,0,0);b.quad(f,f+1,f+2,f+3)}
+   root.add(b.mesh(celPaint(u),'Under construction'))
+   return root
+}
+export const build={berry,volcano,cherry,banana:factory,grape:jungle}
 
 // A lantern as tall as a hill, so that one sees from afar whether it burns.
 export function lamps(o:Site,u:Fields,heats:{value:number}[]){

@@ -18,6 +18,8 @@ export interface BlockStyle{
 }
 export class Mason extends Draft{
    readonly r:Dice
+   /** For what is mostly seen from afar: one row of points less along each edge. */
+   plain=false
    constructor(seed=11,readonly tones:readonly number[]=[0x77708a,0x827a90,0x6d6780,0x8b8296]){super();this.r=rng(seed)}
    private readonly ink=new T.Color()
    /** `at` is the middle of the block, `half` half of its size. */
@@ -31,7 +33,7 @@ export class Mason extends Draft{
          if(bare.includes(name))continue
          const wide=Math.abs(a.dot(half)),tall=Math.abs(b.dot(half)),side=name[1]!=='y'
          // Cells of half a metre, and always one along each worn edge.
-         const div=(l:number)=>{const m=cells??Math.max(1,Math.min(9,Math.round((l-rad)*2/.62))),t=[-1,-1+rad*.45/l,-1+rad*1.1/l];for(let i=1;i<m;i++)t.push(mix(-1+rad*1.1/l,1-rad*1.1/l,i/m));t.push(1-rad*1.1/l,1-rad*.45/l,1);return t}
+         const div=(l:number)=>{const m=cells??Math.max(1,Math.min(9,Math.round((l-rad)*2/.62))),t=this.plain?[-1,-1+rad*.9/l]:[-1,-1+rad*.45/l,-1+rad*1.1/l];for(let i=1;i<m;i++)t.push(mix(-1+rad*1.1/l,1-rad*1.1/l,i/m));if(this.plain)t.push(1-rad*.9/l,1);else t.push(1-rad*1.1/l,1-rad*.45/l,1);return t}
          const us=div(wide),vs=div(tall)
          if(band&&side){for(const f of band)vs.push(f*2-1);vs.sort((x,y)=>x-y)}
          const first=this.count

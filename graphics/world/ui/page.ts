@@ -9,8 +9,8 @@ import './page.css'
 export type Leaf='title'|'map'|'menu'|'confirm'|'pad'
 export interface Traveller{hearts:number;most:number;petals:number;gems:number;seeds:number;of:number;things:Thing[]}
 const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X']
-// The six that are still to be drawn, for the end of the line of notes.
-const later=['Grape Jungle','Cotton Candy Caverns','Marshmallow Mountains','Bubble Bottom Bay','Challenger Deep','The Memory Rift']
+// The five that are still to be drawn, for the end of the line of notes.
+const later=['Cotton Candy Caverns','Marshmallow Mountains','Bubble Bottom Bay','Challenger Deep','The Memory Rift']
 const orb=(op:string,art:string,label:string)=>button(op,art,'orb',label)
 export const settingText={
    camera:(s:Settings)=>s.camera==='auto'?'Camera · Auto':'Camera · Manual',
@@ -28,8 +28,8 @@ export const title=(o:{begun:boolean;where:string;replay:boolean})=>`<div class=
 // The journey as a line of music. A world is a note, and it is filled in
 // when its song is back.
 const stave=(list:readonly Chapter[],at:string,state:(c:Chapter)=>Account)=>`<ol id="stave" aria-label="The ten worlds">${list.map((c,i)=>{
-   const a=state(c),sort=a.healed?'sung':a.reachable?'open':'shut'
-   return `<li class="${sort}${c.name===at?' here':''}" style="--up:${[0,1,2,3][i]}">${button('to:'+c.name,'<i></i>','note',`${roman[i]} · ${c.title}${a.healed?' · song remembered':a.reachable?'':' · not open yet'}`)}</li>`}).join('')}${later.map((n,i)=>`<li class="far" style="--up:${[2,1,2,3,4,3][i]}" title="${roman[i+4]} · ${n} · another day"><span class="note"><i></i></span></li>`).join('')}</ol>`
+   const a=state(c),sort=a.healed?'sung':a.reachable?'open':c.building?'shut building':'shut'
+   return `<li class="${sort}${c.name===at?' here':''}" style="--up:${[0,1,2,3,2][i]}">${button('to:'+c.name,'<i></i>','note',`${roman[i]} · ${c.title}${a.healed?' · song remembered':a.reachable?'':c.building?' · under construction':' · not open yet'}`)}</li>`}).join('')}${later.map((n,i)=>`<li class="far" style="--up:${[1,2,3,4,3][i]}" title="${roman[i+5]} · ${n} · another day"><span class="note"><i></i></span></li>`).join('')}</ol>`
 export function map(o:{list:readonly Chapter[];at:Chapter;state:(c:Chapter)=>Account;traveller:Traveller;moving:boolean;says?:string;place:string}){
    const {list,at:c}=o,a=o.state(c),i=list.indexOf(c),prev=list[i-1],next=list[i+1]
    const words=o.says??(a.healed?c.sung:c.near)

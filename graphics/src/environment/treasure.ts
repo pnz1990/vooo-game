@@ -5,8 +5,8 @@ import { celPaint } from '../cast/paint'
 import { Draft } from '../art/mesh'
 
 type Good='gem'|'heart'|'star'
-interface Item {id:string;kind:Good;at:V}
-interface Collector {hero:{p:V};journal:{inventory:ReadonlySet<string>}}
+interface Item {id:string;kind:Good;at:V;when?:string}
+interface Collector {hero:{p:V};journal:{inventory:ReadonlySet<string>;flags?:ReadonlySet<string>}}
 
 export function gem(){
  const b=new Draft(),colour=new T.Color()
@@ -81,7 +81,8 @@ class Keepsakes{
     const m=this.scratch
     const near=run.hero.p.distanceTo(eye)
     for(let i=0;i<this.items.length;i++){
-       const {id,at}=this.items[i]
+       const {id,at,when}=this.items[i]
+       if(when&&!run.journal.flags?.has(when))continue
        const d=eye.distanceToSquared(at)
        if(run.journal.inventory.has(id)||d>44*44||seen?.(at)===false)continue
        m.position.copy(at)

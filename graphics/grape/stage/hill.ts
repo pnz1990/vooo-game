@@ -107,6 +107,7 @@ function steppingStone(b:Draft,o:{x:number;n:number;y:number;r:number},seed:numb
 // ------------------------------------------------------------------ the temple
 export const door={x:0,n:-4.6,wide:1.25,high:2.9}
 export function temple(m:Mason){
+   m.plain=true
    const y=crest.y,w=(ax:number,an:number,bx:number,bn:number,y0:number,h:number,d:number,o={})=>m.wall(new V(ax,y0,-an),new V(bx,y0,-bn),h,d,o)
    // Paving, a little sunken here and there.
    const r=rng(77)

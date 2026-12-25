@@ -25,6 +25,7 @@ import {step} from './focus'
 import {hearing,keepAwake,padline,sayDeaf,watchPads} from './notice'
 import {ears} from './ears'
 import {Bench,askAgain,puzzled} from './bench'
+import type {Chat} from '../src/gameplay/folk'
 
 // Every island is played on the same page: the same keys, the same screens,
 // the same way in and out. What only one of them has, it brings along.
@@ -33,6 +34,8 @@ export interface Journeyman extends Tale{
    journal:Journal
    dirty:boolean;t:number;checkpointTime:number;teaching:boolean;trading:boolean
    sounds:Cue[]
+   // Somebody on the way who has something to say.
+   chat?:Chat
    jan:Tale['jan']&{story?:string;saying:number;sentence:number;lines:number;inTune:boolean;song:boolean;proceed():void}
    remember(solo:boolean):void
    speak(text:string,seconds?:number):void
@@ -162,11 +165,13 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    function follow(){
       if(line>=lines.length){then();return}
       if(run.jan.story){run.jan.saying=0;run.jan.sentence=line}
+      else if(run.chat){run.chat.saying=0;run.chat.line=lines[line]}
       const who=lines[line].who
       if(who==='pip'){
          audio.pip(76,.16)
          audio.pip(79,.21,audio.now+.17)
-      }else if(who==='bramble'&&line===1)audio.hush(52,.66)
+      }else if(run.chat?.tone)audio.hush(run.chat.tone,.5)
+      else if(who==='bramble'&&line===1)audio.hush(52,.66)
       else audio.play('uiMove')
       hud.line(lines[line++],line===lines.length)
       atHand()
@@ -350,12 +355,20 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
                game.pip.reset(run);game.gait.reset(run.hero);lens.render(.32)
                switchTo('play')
             })
+         }else if(run.chat){
+            const {chat}=run
+            speak(chat.lines,()=>{
+               run.chat=undefined;chat.then?.()
+               game.pip.reset(run);game.gait.reset(run.hero);lens.render(.32)
+               switchTo('play');save()
+            })
          }else if(run.teaching){run.teaching=false;openMusic(true)}
          else if(run.trading){run.trading=false;run.stall.hello();audio.play('uiSelect');switchTo('stall')}
          if(run.showEnd&&run.t-run.checkpointTime>1.936)switchTo('complete')
       }else if(hud.screen==='title'||hud.screen==='talk'){
          game.clock+=dt
          if(run.jan.story){run.jan.lines+=dt;run.jan.saying+=dt}
+         if(run.chat){run.chat.age+=dt;run.chat.saying+=dt}
       }else if(hud.screen==='complete'&&plan.encore){
          plan.encore()
          game.move(neutral(),dt,false)

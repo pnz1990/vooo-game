@@ -16,7 +16,7 @@ const nothing:Stop[]=[]
 export interface Lay{
    at(x:number,n:number):number
 }
-export interface Book<P>{items:Item[];places:P[];named:Map<string,P>}
+export interface Book<P>{items:Item[];places:P[];named:Map<string,P>;get(id:string):P}
 export interface Bounds{
    /** Above zero outside of where he may go, and the more the further out. */
    beyond?(x:number,n:number,y:number):number

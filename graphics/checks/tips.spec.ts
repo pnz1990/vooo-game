@@ -7,6 +7,7 @@ import {tips} from '../cherry/game/tips'
 import {tips as berryTips} from '../berry/game/tips'
 import {tips as volcanoTips} from '../volcano/game/tips'
 import {tips as bananaTips} from '../banana/game/tips'
+import {tips as grapeTips} from '../grape/game/tips'
 import {spoken} from '../shell/ui/words'
 import {Directory} from '../berry/game/places'
 import {Floor} from '../berry/game/floor'
@@ -19,7 +20,7 @@ import {fresh} from './orchard'
 const written=(island:string)=>{const dir=new URL('../'+island+'/game/',import.meta.url);return readdirSync(dir).filter(f=>f!=='tips.ts').map(f=>readFileSync(new URL(f,dir),'utf8')).join('\n')}
 const upper=['sling','cloudBell','pondBell','highBell','orchardGate','sawHollows']
 describe('Pip helps whoever is stuck',()=>{
-   it.each([['berry',berryTips],['volcano',volcanoTips],['cherry',tips],['banana',bananaTips]] as const)('has a tip only for goals there are on %s, and says it in one breath',(island,table)=>{
+   it.each([['berry',berryTips],['volcano',volcanoTips],['cherry',tips],['banana',bananaTips],['grape',grapeTips]] as const)('has a tip only for goals there are on %s, and says it in one breath',(island,table)=>{
       const sources=written(island)
       for(const [hint,tip] of Object.entries(table)){
          // Some goals count: a tip for all of them ends in three dots.

@@ -3,6 +3,8 @@ import {meetRoller,runner} from '../../src/gameplay/enemies'
 import {Gifts} from '../../src/gameplay/gifts'
 import {roadsOf,wayOf} from '../../src/gameplay/glide'
 import {Tips} from '../../src/gameplay/nudge'
+import type {Brood} from '../../src/gameplay/brood'
+import {Folk,type Chat} from '../../src/gameplay/folk'
 import {Handiwork} from '../../src/gameplay/parts'
 import type {Orders} from '../../src/gameplay/player'
 import {Quest,range,type Aim} from '../../src/gameplay/quest'
@@ -14,6 +16,7 @@ import {Dreamer} from './dreamer'
 import {Grumbler} from './grumbler'
 import {lanterns,type Journal} from './journal'
 import {gold,presents,type Floor,type Place} from './places'
+import {broodOf,people} from './people'
 import {tips} from './tips'
 
 const home=roadsOf(Object.values(roads).map(wayOf))
@@ -31,6 +34,9 @@ export class Trail extends Handiwork<Run,Place>{
 export class Run extends Quest<Place,Floor>{
    readonly enemies:Grumbler[]
    readonly trail:Trail
+   readonly brood:Brood<Place>
+   /** Somebody is telling him something. */
+   chat?:Chat
    readonly gifts:Gifts
    readonly stall=new Stall(this)
    readonly jan:Dreamer
@@ -46,6 +52,8 @@ export class Run extends Quest<Place,Floor>{
       })
       this.jan=new Dreamer(this)
       this.trail=new Trail(this)
+      this.trail.add(new Folk<Run,Place>(this,people))
+      this.brood=this.trail.add(broodOf(this))
       this.resume()
    }
    get sling(){return this.trail.sling}

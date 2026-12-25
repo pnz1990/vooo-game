@@ -1,5 +1,6 @@
 import {Mason} from '../../src/environment/masonry'
 import {V,mix,rng} from '../../src/math'
+import {loft} from '../../src/art/loft'
 import {bearingOf,ground,shoreAt,terraces} from './land'
 
 // What is left of the old way to the temple. From the landing slabs lie in the
@@ -11,7 +12,7 @@ export const slabs:Slab[]=[
    {x:.1,n:-28,y:1,half:[1.6,1.15],yaw:.05,tip:.01,roll:.01},{x:0,n:-25.3,y:1.03,half:[1.72,1.2],yaw:0,tip:0,roll:0}
 ]
 export function causeway(m:Mason){
-   for(const [i,o] of slabs.entries()){
+   for(const o of slabs){
       m.block(new V(o.x,o.y-.24,-o.n),new V(o.half[0],.24,o.half[1]),{yaw:o.yaw,tip:o.tip,roll:o.roll,round:.09,cells:5,chip:.05})
       // It stands on the stumps of its piers.
       for(const e of [-1,1])m.block(new V(o.x+e*o.half[0]*.52,o.y-1.55,-o.n+.05),new V(.46,1.15,.6),{yaw:o.yaw+e*.04,round:.1,cells:2})
@@ -30,10 +31,17 @@ export function relics(m:Mason){
    m.block(new V(-6.2,ground(-6.2,-67.4)+4.24,67.4),new V(3.15,.40,.60),{yaw:-.22,band:[.16,.84],round:.1})
    m.block(new V(-6.2,ground(-6.2,-67.4)+4.86,67.4),new V(2.2,.22,.5),{yaw:-.22,round:.09})
    // Broken columns at the shore, and pieces of a wall behind them.
-   for(const [b,h,broken] of [[-2.86,3.1,.5],[-2.52,2.6,.8],[2.62,3.3,.42],[2.94,2.8,.7],[-.55,3,.6],[.62,3.2,.5],[1.2,2.9,.75]] as const){
+   for(const [b,h,broken] of [[-2.70,3.1,.5],[-2.46,2.6,.8],[2.56,3.3,.42],[2.78,2.8,.7],[-.55,3,.6],[.62,3.2,.5],[1.2,2.9,.75]] as const){
       const d=shoreAt(b)+2.1,x=Math.sin(b)*d,n=Math.cos(b)*d
       m.column(new V(x,ground(x,n)-.1,-n),.40,h,{broken,turn:r(0,3),lean:r(-.05,.05)})
       m.rubble(x+1.1,ground(x+1.1,n),-n,1,3)
+   }
+   // Two that still stand, with a bowl on top, where the crossing begins.
+   for(const e of [-1,1]){
+      const x=e*3.35,n=-46.9,y=ground(x,n)-.12
+      m.block(new V(x,y+.18,-n),new V(.52,.24,.52),{yaw:.05*e,round:.08,cells:3});m.column(new V(x,y+.38,-n),.27,1.75,{flutes:11,turn:e})
+      m.block(new V(x,y+2.20,-n),new V(.40,.10,.40),{yaw:.05*e,round:.05,cells:3,band:[.1,.9]})
+      loft(m,[[.0,.16,.16],[.08,.20,.20],[.22,.46,.46],[.40,.60,.60],[.46,.60,.60],[.47,.52,.52],[.34,.42,.42],[.28,.0,.0]],0x8a7f98,{origin:new V(x,y+2.28,-n),segments:26,steps:3,pigment:(c,a,v,t)=>{c.multiplyScalar(.9+.10*Math.sin(a*8)*Number(v>.1&&v<.38&&t<.7))}})
    }
    for(const [x,n,yaw,l] of [[-23.5,-57.2,.18,3.6],[24.6,-55.8,-.22,3.2],[-60.6,24.2,1.4,3],[58.4,21.6,1.52,3.4],[-24.6,58.8,-.1,3.4]] as const){
       const a=new V(x-Math.cos(yaw)*l*.5,0,-(n-Math.sin(yaw)*l*.5)),b=new V(x+Math.cos(yaw)*l*.5,0,-(n+Math.sin(yaw)*l*.5)),y=Math.min(ground(a.x,-a.z),ground(b.x,-b.z))-.1

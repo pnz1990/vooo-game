@@ -13,6 +13,7 @@ import {celPaint} from '../../src/cast/paint'
 import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
 import {climb,crest,onBack} from './hill'
 import {bays,stairs} from './crossing'
+import {nearHouse} from './village'
 import {bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,ring,river,roads,shoreAt,shrine,start,terraces,village} from './land'
 
 // Trees with a place of their own: x, n, height, girth, which kind.
@@ -67,7 +68,7 @@ export function flora(u:Fields):Flora{
    }
    tops.forEach((l,i)=>crown('Crown '+i,kinds[i].canopy,l))
    const frond=frondOf(u),grape=grapeOf(u)
-   tops.forEach((l,i)=>{const m=stand(low,'Ivy '+i,kinds[i].ivy,frond,l.map(o=>({mat:o.mat})),58,false);m.userData.noShade=true})
+   tops.forEach((l,i)=>{const m=stand(low,'Ivy '+i,kinds[i].ivy,frond,l.map(o=>({mat:o.mat})),58,false);m.userData.noShade=m.userData.noMirror=true})
    // ---- the wall of trees on the bank
    const far=[5,6,7,8].map(seed=>farGiant(seed*13)),stock:Instance[][]=far.map(()=>[]),taken:[number,number][]=[]
    for(let i=0;i<5200&&taken.length<330;i++){
@@ -147,15 +148,15 @@ export function flora(u:Fields):Flora{
       else if(w<.17)l[i%3].push(put(x,y-.06,n,r(.6,1.1),r(0,TAU),tint()))
       else if(w<.26)k[i%4].push(seated(r,x,y-.05,-n,r(.6,1.3)))
    }
-   ferns.forEach((g,i)=>{stand(low,'Ferns '+i,g,frond,f[i],54)})
-   broad.forEach((g,i)=>stand(low,'Broad leaves '+i,g,frond,l[i],72))
+   ferns.forEach((g,i)=>{stand(low,'Ferns '+i,g,frond,f[i],54).userData.noMirror=true})
+   broad.forEach((g,i)=>stand(low,'Broad leaves '+i,g,frond,l[i],72).userData.noMirror=true)
    bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,k[i],110);m.customDepthMaterial=green.cutout})
    // ---- grass, thinner in the shade
-   const verge=new Verge(u,{seed:551,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})
-   const both=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n)),bare=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-shrine.x,n-shrine.n)-4.4,Math.hypot(x-court.x,n-court.n)-court.r+.6,river.near(x,n).distance-2.6)
-   for(let s=0;s<40;s++)grass.add(verge.patch('Meadow '+s,900+s,ground,(plant,q_)=>{
-      for(let i=0;i<3100;i++){
-         const b=(s+q_())/40*TAU,d=mix(43,91,Math.sqrt(q_())),x=Math.sin(b)*d,n=Math.cos(b)*d
+   const verge=new Verge(u,{seed:551,thinFrom:15,unmirrored:true,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})
+   const both=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n)),bare=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-shrine.x,n-shrine.n)-4.4,nearHouse(x,n)+.35,Math.hypot(x-court.x,n-court.n)-court.r+.6,river.near(x,n).distance-2.6)
+   for(let s=0;s<18;s++)grass.add(verge.patch('Meadow '+s,900+s,ground,(plant,q_)=>{
+      for(let i=0;i<6900;i++){
+         const b=(s+q_())/18*TAU,d=mix(43,91,Math.sqrt(q_())),x=Math.sin(b)*d,n=Math.cos(b)*d
          if(terraced(x,n)&&d>terraces.from-2.4)continue
          const c=bare(x,n)
          if(c<-.45||!inside(x,n))continue
@@ -166,6 +167,9 @@ export function flora(u:Fields):Flora{
          if(noise(x*.33+7,n*.33)>.60&&q_()<.34)plant(x,n,size*1.1,4+Math.floor(noise(x*.12+31,n*.12)*4.99))
       }
    }))
+   // Richer where one comes by most: the landing, the dell, and beside the road.
+   for(const [i,[x,n,rx,rn,count]] of ([[-13,-55,9,6,2600],[14,-55,9,6,2600],[0,-59,9,4,1700],[-12,-46.6,8,2.6,1300],[13,-46.6,8,2.6,1300],[dell.x,dell.n,11,11,4200],[-44,-26,6,10,2200],[52,-14,6,12,2600],[54,16,6,10,2200],[30,54,9,5,2200],[-24,55.4,9,4,2000]] as const).entries())
+      grass.add(verge.drift('Rich meadow '+i,1200+i,ground,{x,n,rx,rn,count,flowers:.20,density:(a,b)=>nearHouse(a,b)<.3||terraced(a,b)?0:smooth(-.25,.6,bare(a,b))}))
    for(let s=0;s<6;s++)grass.add(verge.patch('On the hill '+s,980+s,onBack,(plant,q_)=>{
       for(let i=0;i<1500;i++){
          const b=(s+q_())/6*TAU,d=Math.sqrt(q_()),x=Math.sin(b)*d*25,n=Math.cos(b)*d*18
@@ -203,13 +207,13 @@ export function flora(u:Fields):Flora{
       stones.add(x,y,-n,s,s*1.1,s*.95,{moss:.8,color:0x7d7489,size:14,cut:1.1})
    const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders)
    // ---- mushrooms, where it is dark
-   const caps=new Draft()
+   const families=[0,1,2,3].map(i=>{const b=new Draft();toadstools(b,new V(),.34,2+i,rng(71+i*9));return b.geometry()}),troops:Instance[][]=families.map(()=>[])
    for(let i=0;i<900;i++){
       const o=giants[i%giants.length],a=r(0,TAU),d=o.girth*2.3+r(.2,3.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d
       if(clear(x,n)<.4||ground(x,n)<.6||r()>.16)continue
-      toadstools(caps,new V(x,ground(x,n),-n),r(.16,.40),Math.floor(r(2,5.9)),r)
+      troops[i%4].push(put(x,ground(x,n)-.01,n,r(.5,1.2),r(0,TAU)))
    }
-   const cap=caps.mesh(celPaint(u,'add=C*(1.-day)*.34;'),'Toadstools');low.add(cap)
+   const cap=celPaint(u,'add=C*(1.-day)*.34;');families.forEach((g,i)=>stand(low,'Toadstools '+i,g,cap,troops[i],52,false).userData.noMirror=true)
    void beyond;void descent;void falls;void ring;void roads
    return {wood,crowns,low,grass,water,rocks}
 }

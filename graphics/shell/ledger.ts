@@ -22,7 +22,7 @@ export const chapters:readonly Chapter[]=[
    {name:'banana',title:'Banana Factory',song:'Gearwork March',guardian:'Bannamageddon',home:'The gallery',lanterns:6,seeds:['star1','star2','star3'],
       far:'So much steam, and no whistle to steer by. Once the king remembers his dance, the wind will blow it away.',near:'The belts are running, but nobody remembers what for.',sung:'The whistle blows every morning again.'},
    {name:'grape',title:'Grape Jungle',song:'Vine Drum',guardian:'Grapezilla',home:'The ledge over the lake',lanterns:7,seeds:['star1','star2','star3'],building:true,
-      far:'Under construction! I can hear hammering in there. We will come back when the scaffolding is gone.',near:'The temple used to have a heartbeat. Now one only hears leaves.',sung:'The whole jungle beats in time again.'}
+      far:'The Grape Jungle is under construction! Hear the hammering? We will come back when the scaffolding is gone.',near:'The temple used to have a heartbeat. Now one only hears leaves.',sung:'The whole jungle beats in time again.'}
 ]
 export const chapterOf=(name:Island)=>chapters.find(o=>o.name===name)!
 export const pageOf=(name:Island)=>'../'+name+'/'

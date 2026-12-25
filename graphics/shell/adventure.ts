@@ -1,10 +1,12 @@
 import type {PerspectiveCamera} from 'three'
 import {V,smooth} from '../src/math'
+import {chatShot} from '../src/cast/chat'
 import {conversation} from '../src/cast/conversation'
 import {showTime,type Discovery} from '../src/cast/discovery'
 import type {Pip} from '../src/cast/pip'
 import type {Vooo} from '../src/cast/vooo'
 import type {Company,Speaker} from '../src/gameplay/company'
+import type {Chat} from '../src/gameplay/folk'
 import type {Orders} from '../src/gameplay/player'
 import type {Echo} from '../src/motion/echo'
 import type {Gait} from '../src/motion/gait'
@@ -21,6 +23,7 @@ interface Lens{mode:string;angle:number;pitch:number;reset(pan?:boolean):void;re
 interface Told extends Company{
    down:number;showEnd:boolean;checkpointTime:number
    jan:Pick<Speaker,'story'>&object
+   chat?:Chat
    cue(kind:'itemGet',at:V):void
    resume():void
    step(input:Orders):void
@@ -152,6 +155,7 @@ export abstract class Adventure<R extends Told,G extends Scenery,L extends Lens>
          this.discovery.render(this.clock)
       }
       if(run.jan.story)this.talk()
+      else if(run.chat)chatShot(g.camera,g.room.hero,g.room.spirit,run.chat,run,this.clock)
       g.draw(this.clock)
    }
    protected finish(){}

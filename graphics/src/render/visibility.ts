@@ -64,6 +64,8 @@ class Stand {
      if(this.cutoff&&low)mesh.geometry=wide?low.geometry:this.detail
      mesh.count=0
      if(low)low.count=0
+     // Too small or too deep in the meadow for the mirror to miss it.
+     if(clip&&mesh.userData.noMirror)return
      const range=threshold?this.range*(clip?.736:1):Infinity
      if(this.footprint.distanceToPoint(eye)>range||!frustum.intersectsBox(this.footprint))return
      const far=range*range,lod=threshold&&this.cutoff?this.cutoff*this.cutoff:threshold
@@ -170,7 +172,7 @@ export class Visibility {
     for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,sight,camera.position,threshold,clip,camera instanceof T.OrthographicCamera&&camera.right>36,horizon)
     for(const p of this.patches){
        const away=threshold?p.near.distanceToPoint(camera.position):p.from
-       p.mesh.visible=!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293)
+       p.mesh.visible=!(clip&&p.mesh.userData.noMirror)&&(!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293))
     }
     for(const m of this.tiles.children){
        if(m instanceof T.Mesh&&camera.layers.test(m.layers)){

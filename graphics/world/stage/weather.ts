@@ -127,15 +127,12 @@ export class Trail{
    }
    set(i:number,open:number){this.legs[i].heat.value=open}
 }
-// The six worlds nobody has mapped in this telling yet. Shapes in the
+// The five worlds nobody has mapped in this telling yet. Shapes in the
 // mist, in the order of the journey, further away with every one.
 export function beyond(u:Fields){
    const root=new T.Group(),b=new Draft(),r=rng(90210)
    const blob=(x:number,y:number,z:number,w:number,h:number,c:number,d=w)=>oval(b,new V(x,y,z),w,h,d,c,{segments:16,steps:9,deform:v=>v.multiplyScalar(1+.06*noise(v.x*.5+x,v.y*.5+v.z*.4))})
    const cone=(x:number,z:number,w:number,h:number,c:number,top=.12)=>loft(b,[[-2,w*1.2,w],[h*.22,w*.82,w*.7],[h*.62,w*.44,w*.4],[h,w*top,w*top],[h+.02,0,0]],c,{segments:14,steps:3,origin:new V(x,0,z),deform:(v,a,y)=>{v.x*=1+.10*Math.sin(3*a+y)}})
-   // Grape Jungle: one great bunch between leaves.
-   blob(130,0,-84,15,4.4,0x5e8a58);for(let j=0;j<5;j++)for(let i=0;i<=j;i++)blob(130+(i-j/2)*4.6,6+j*3.7,-84+r(-1,1),2.8,2.8,0x7f63a8)
-   blob(122,25,-84,6,1.6,0x6d9a55);blob(139,26,-85,6,1.7,0x6d9a55)
    // Cotton Candy Caverns.
    blob(158,0,-112,17,4,0xc796b4);for(const [x,h,w] of [[147,16,6],[157,24,7.6],[168,18,6.4]])for(let k=0;k<3;k++)blob(x+r(-1,1),h-k*w*.85,-112,w*(1-.14*k),w*.7,0xf2b6cf)
    // Marshmallow Mountains.

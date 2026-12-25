@@ -3,7 +3,7 @@ import {Journal as BerryJournal,satchel,type Island} from '../src/gameplay/journ
 import {FrameBudget} from '../src/render/quality'
 import {renderScale} from '../src/render/style'
 import {el} from '../shell/ui/kit'
-import {account,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
+import {account,after,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
 import {things} from '../shell/bag'
 import {keep,settings} from '../shell/settings'
 import {keepHere} from '../shell/offline'
@@ -35,7 +35,7 @@ let leaf:page.Leaf='title',before:page.Leaf='title',met=false,says:string|undefi
 function traveller():page.Traveller{
    const j=BerryJournal.read(replay),bag=satchel(replay)
    const flags=new Set([...j.flags,...account('cherry',replay).flags])
-   return {hearts:j.hearts,most:j.maxHearts,petals:j.petals,gems:purse(replay),seeds:chapters.reduce((n,c)=>n+account(c.name,replay).seeds,0),of:chapters.length*3,
+   return {hearts:j.hearts,most:j.maxHearts,petals:j.petals,gems:purse(replay),seeds:chapters.reduce((n,c)=>n+account(c.name,replay).seeds,0),of:chapters.filter(c=>!c.building).length*3,
       things:bag||flags.size?things(flags):[]}
 }
 const placeOf=(c:Chapter)=>{const a=atlas.state(c.name);return a.checkpoint==='home'?c.home:lampName[c.name][a.checkpoint]??'Lantern '+Math.max(1,a.lit)}
@@ -211,7 +211,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 {
    const flags=new Set([...BerryJournal.read(replay).flags,...account('cherry',replay).flags])
    atlas.dress(flags,flags.has('cradleChest'))
-   const next=from&&chapters[chapters.findIndex(o=>o.name===from)+1]
+   const next=from&&after(from)
    // Straight from a guardian: the clouds part, and the leaf is off.
    if(from&&next&&healed(from,replay)){
       atlas.refresh(true,next.name)
