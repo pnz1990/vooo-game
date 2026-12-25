@@ -11,8 +11,17 @@ export function pass(fs:string,uniforms:Fields){
  mesh.frustumCulled=false
  return mesh
 }
+// three.js gives the depth a new size only when the target itself is bound.
+// A paint that read it before that brought it back in the old size, for good,
+// and the card then refused the whole picture: no land, no sky.
+class Canvas extends T.WebGLRenderTarget{
+ override setSize(w:number,h:number,layers=1){
+  if(this.depthTexture)Object.assign(this.depthTexture.image,{width:w,height:h})
+  super.setSize(w,h,layers)
+ }
+}
 export function colourTarget(w:number,h:number,depth=false){
- const buffer=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:depth,generateMipmaps:false})
+ const buffer=new Canvas(w,h,{type:T.HalfFloatType,depthBuffer:depth,generateMipmaps:false})
  if(depth)buffer.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType)
  return buffer
 }
