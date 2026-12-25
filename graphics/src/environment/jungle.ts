@@ -115,6 +115,20 @@ export function farGiant(seed:number,{tall=17,spread=5.4,thick=11,bark=0x5f4c5a}
    }
    return {wood:wood.geometry(),canopy:crown.geometry()}
 }
+/** A long bough that reaches across from the side of +z and lies in the way, a
+ * good knee high: the wood, and the leaves on it. */
+export function bough(seed:number,{long=5.6,high=.42,bark=0x6d5560}:{long?:number;high?:number;bark?:number}={}){
+   const r=rng(seed),wood=new Draft(),crown=new Crown(),tint=new T.Color(bark),h=long/2
+   const line=[new V(.9,-15,h+9.5),new V(.5,-8.6,h+7),new V(.1,-2.2,h+3.2),new V(-.05,high*.4,h+.7),new V(.12,high,h*.3),new V(-.08,high*1.05,-h*.35),new V(.1,high*.8,-h)]
+   sweep(wood,line.map((p,i)=>ring(p,[.52,.42,.27,.20,.15,.11,.04][i])),tint,{sides:9,divisions:44,length:1,ribs:(q,v)=>1+.10*Math.sin(3*q+v*17)})
+   for(let i=0;i<9;i++){const f=i/8,at=new V(mix(.1,.6,f)+r(-1.2,1.2),mix(-2.4,-9,f)+r(-.6,1.0),h+mix(3.2,7.2,f)+r(-.7,.7));crown.add(at,r(.8,1.25),white,r,22,r(.1,.4),mix(.9,.5,f))}
+   for(let i=0;i<21;i++){
+      const f=i/20,z=mix(h+1.9,-h-.1,f),y=high*(f<.2?.1:1)+r(-.12,.16),x=r(-.62,.62),root=new V(0,Math.min(high,y),z+r(.1,.4)),tip=new V(x,y+.1,z)
+      sweep(wood,[ring(root,.055),ring(root.clone().lerp(tip,.5).add(new V(0,.06,0)),.04),ring(tip,.012)],tint,{sides:5,divisions:5,length:1})
+      crown.add(tip,r(.42,.60),white,r,18,r(.1,.4),r(.72,1))
+   }
+   return {wood:wood.geometry(),leaves:crown.geometry()}
+}
 /** Fronds in a rosette, each with its leaflets. */
 export function fern(seed:number,{size=.95,fronds=9,dark=0x1f5a3c,light=0x9cbf52}:{size?:number;fronds?:number;dark?:number;light?:number}={}){
    const r=rng(seed),b=new Draft(),low=new T.Color(dark),high=new T.Color(light),p=new V(),tan=new V(),out=new V(),side=new V(),c=new T.Color()

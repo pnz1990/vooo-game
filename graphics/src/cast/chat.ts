@@ -22,6 +22,7 @@ export function chatShot(lens:PerspectiveCamera,hero:Vooo,pip:Pip,chat:Chat,{her
    look.copy(mid);look.y-=mix(.30,.62,portrait)*length/3
    lens.position.copy(eye);lens.lookAt(look)
    lens.fov=mix(41,52,portrait)+6*(1-smooth(1.2,2.6,length))
+   if(chat.shot){const {shot}=chat;lens.position.copy(shot.eye);lens.position.y+=.03*Math.sin(t*.7);lens.lookAt(shot.look);lens.fov=shot.fov+(portrait?8*portrait:0)}
    lens.updateProjectionMatrix();lens.updateMatrixWorld()
    hero.idle(t,false)
    const nod=smooth(.2,.5,chat.saying)*smooth(1.1,.6,chat.saying),{rig}=hero

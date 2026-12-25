@@ -1,0 +1,57 @@
+import * as T from 'three'
+import {oval} from '../art/loft'
+import {Draft} from '../art/mesh'
+import {V,clamp,mix} from '../math'
+import type {Fields} from '../render/field'
+import {celPaint} from './paint'
+
+// An eye one can come close to: the white, an iris with its rays, a pupil that
+// goes where the look goes, and a lid that closes over it from above. It looks
+// along +z.
+export interface EyeStyle{size:number;
+   /** Colours of the iris, from the rim to the pupil. */
+   iris?:readonly [T.ColorRepresentation,T.ColorRepresentation]
+   lid:T.Material;
+   /** The lid's colour, from -1 at the bottom to 1 at the top. */
+   ink(c:T.Color,y:number):void
+   /** Where the lid is when open and when shut, in radians round x. */
+   lids?:readonly [open:number,shut:number]
+   /** How much of the eye the iris takes, from 0 to 1. */
+   wide?:number}
+export class Eye{
+   readonly root=new T.Group()
+   private readonly lid=new T.Group()
+   private readonly under=new T.Group()
+   private readonly look={eyeLook:{value:new V(0,0,1)},eyeIris:{value:new T.Color()},eyeHeart:{value:new T.Color()},eyeWide:{value:.5}}
+   private readonly way=new V(0,0,1)
+   private readonly to=new V()
+   constructor(u:Fields,readonly o:EyeStyle){
+      const {size:s,iris=[0x3f7f4a,0xe8c85a],wide=.52}=o,b=new Draft()
+      this.look.eyeIris.value.set(iris[0]);this.look.eyeHeart.value.set(iris[1]);this.look.eyeWide.value=wide
+      oval(b,new V(),s,s,s,0xffffff,{segments:40,steps:28})
+      const m=celPaint(u,/*glsl*/`
+         vec3 o_=normalize(vOwn),e_=normalize(eyeLook);float d_=acos(clamp(dot(o_,e_),-1.,1.))/eyeWide;
+         vec3 s_=normalize(cross(vec3(0.,1.,0.),e_)),t_=cross(e_,s_);vec2 q_=vec2(dot(o_,s_),dot(o_,t_));float a_=atan(q_.y,q_.x);
+         float ray_=texture(randomField,vec2(a_*1.2,d_*.12)).r,rim_=smoothstep(1.02,.94,d_);
+         vec3 iris_=mix(eyeHeart,eyeIris,smoothstep(.36,.95,d_+.28*(ray_-.5)))*(.74+.52*ray_);
+         iris_*=mix(.34,1.,smoothstep(1.0,.84,d_));iris_=mix(iris_,iris_*1.45,smoothstep(.2,-.6,q_.y));
+         base=mix(vec3(.93,.89,.80)*mix(.84,1.,smoothstep(-.9,.4,o_.y)),iris_,rim_);
+         base=mix(base,vec3(.030,.014,.045),smoothstep(.46,.42,d_));
+         float hi_=smoothstep(.20,.16,length(q_-vec2(-.20,.24)*eyeWide*1.5)/eyeWide)+.55*smoothstep(.10,.07,length(q_-vec2(.24,-.20)*eyeWide*1.4)/eyeWide);
+         add=vec3(.95,.93,.88)*hi_*mix(.45,1.,day);rim=.05;wrap=.35;spice=0.;`,this.look as unknown as Fields,'vOwn=position;')
+      m.vertexShader='varying vec3 vOwn;\n'+m.vertexShader;m.fragmentShader='varying vec3 vOwn;uniform vec3 eyeLook,eyeIris,eyeHeart;uniform float eyeWide;\n'+m.fragmentShader
+      this.root.add(b.mesh(m,'Eye'))
+      for(const [g,flip] of [[this.lid,1],[this.under,-1]] as const){
+         const l=new Draft(),w=s*(flip>0?1.09:1.055);oval(l,new V(),w,w,w,0xffffff,{segments:40,steps:20,deform:v=>{if(v.y*flip<0)v.y*=.03},pigment:(c,_a,y)=>o.ink(c,y/s)})
+         g.add(l.mesh(o.lid,'Lid'));this.root.add(g)
+      }
+      this.pose(0,1)
+   }
+   /** `open` from 0, asleep, to 1, wide awake. */
+   pose(dt:number,open:number,target?:V){
+      const {lid,under,o:{lids=[-1.02,.62]},way,to,look}=this
+      lid.rotation.x=mix(lids[1],lids[0],clamp(open));under.rotation.x=mix(-.62,.42,clamp(open*1.4))
+      if(target){to.copy(target);this.root.updateWorldMatrix(true,false);this.root.worldToLocal(to).normalize();to.z=Math.max(.72,to.z);to.normalize()}else to.set(0,-.08,1).normalize()
+      way.lerp(to,dt?1-Math.exp(-7*dt):1).normalize();look.eyeLook.value.copy(way)
+   }
+}

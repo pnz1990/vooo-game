@@ -64,6 +64,8 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
    readonly since=new Map<string,number>()
    private readonly says:typeof words
    private pattered=-9
+   /** His hands are full just now: he takes no flame. */
+   full=()=>false
    constructor(readonly r:Host,readonly hand:Hand,o:Kindling){
       this.bowls=[...o.bowls??[]];this.tinder=[...o.tinder??[]];this.wet=[...o.wet??[]];this.seconds=o.seconds??18;this.says={...words,...o.says}
    }
@@ -117,6 +119,7 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
          const d=Math.hypot(o.at.x-h.p.x,o.at.z-h.p.z),dy=o.at.y-h.p.y,near=o.reach??1.35
          if(d>near||dy<-.4||dy>2.5)continue
          if(this.burns(o)){
+            if(this.full())continue
             if(hand.ember<=0){r.cue('ignite',o.at);hand.once('took',says.took,3.6)}
             hand.ember=Math.max(hand.ember,this.seconds)
          }else if(hand.ember>0&&!o.burning&&!o.shut?.())this.light(o)

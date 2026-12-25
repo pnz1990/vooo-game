@@ -12,7 +12,7 @@ import {gap,type Cog} from '../game/board'
 import type {Run} from '../game/run'
 import type {Foundry} from './foundry'
 import type {Realm} from './realm'
-import {steam} from './steam'
+import {steam} from '../../src/render/steam'
 
 // Everything in the machine that moves by the rules.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b,red=0xa33a22

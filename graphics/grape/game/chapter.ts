@@ -10,6 +10,7 @@ import {Chase,overlook} from '../actors/chase'
 import {Jungle} from '../render/jungle'
 import {hourAt} from '../render/light'
 import {Works} from '../render/works'
+import {skull} from '../stage/hill'
 import {start} from '../stage/land'
 import type {Journal} from './journal'
 import {Run} from './run'
@@ -47,5 +48,5 @@ export class Chapter extends Adventure<Run,Jungle,Chase>{
    protected readonly overture:Overture={hero:start,yaw:Math.PI+.10,pip:{at:[-.78,1.42,-.10],turn:2.4,lean:.10},eye:overlook.eye,view:a=>({pitch:overlook.pitch,yaw:overlook.yaw,fov:overlook.fov(a)})}
    protected hour(clock:number){return hourAt(clock)}
    protected override overlay(){this.run.vine.overlay(this.g.room.hero,this.clock)}
-   protected override farewell(ease:number,portrait:boolean){return {eye:new V(-9,18-.3*ease,14),look:new V(0,15,0),fov:portrait?58:47}}
+   protected override farewell(ease:number,portrait:boolean){const d=portrait?17:12.6;return {eye:new V(skull.x-4.4,5.1-.3*ease,-skull.n-d),look:new V(skull.x+(portrait?0:-2.2),4.3,-skull.n-1.2),fov:portrait?52:43}}
 }

@@ -35,7 +35,7 @@ export class People{
          who.pose({t:t+i*.7,look,talk:speaking(name),asleep:i===2&&!chat&&!near?1:0})
       })
       const m=this.mama.root,done=run.journal.flags.has('muscat')||run.brood.complete
-      if(m.visible=far(m.position))this.mama.pose({t,look:h.distanceTo(m.position)<8?head:undefined,talk:speaking('Mama Muscat'),glad:done?.9:.15,wave:done||chat?0:smooth(13,9,h.distanceTo(m.position))*smooth(3.5,5,h.distanceTo(m.position))})
+      if(m.visible=far(m.position))this.mama.pose({t,look:run.awe??(h.distanceTo(m.position)<8?head:undefined),talk:speaking('Mama Muscat'),glad:run.awe?0:done?.9:.15,wave:done||chat||run.awe?0:smooth(13,9,h.distanceTo(m.position))*smooth(3.5,5,h.distanceTo(m.position))})
       run.brood.kids.forEach((k,i)=>{
          const f=this.kids[i];if(!(f.root.visible=k.p.distanceToSquared(eye)<44*44))return
          f.root.position.copy(k.p);f.root.rotation.y=k.yaw

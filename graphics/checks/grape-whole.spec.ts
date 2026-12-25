@@ -14,7 +14,8 @@ describe('The Grape Jungle',()=>{
       // Behind doors that are still shut: grape-hollow.spec.ts goes there.
       const shut=new Set(['bootsChest','drum','heartDrum','hollowChest'])
       for(const o of [...book.places,...book.items,...m.run.brood.kids.map(k=>({id:k.def.id,kind:'child',at:k.def.at}))]){
-         if(shut.has(o.id))continue
+         // The knots are only there while she stands: grape-colossus.spec.ts goes to each.
+         if(shut.has(o.id)||o.kind==='knot')continue
          const how=byJumping(m.run,ways.spots,o.at,{near:o.kind==='gem'||o.kind==='star'?.72:1.5})
          if(how<0)lost.push(`${o.id} (${o.kind}) at ${o.at.x.toFixed(1)}, ${(-o.at.z).toFixed(1)}, ${o.at.y.toFixed(1)}`)
       }
@@ -22,8 +23,11 @@ describe('The Grape Jungle',()=>{
    },120000)
    it('stands everything on the ground',()=>{
       const {book,floor}=m.run,off:string[]=[]
-      for(const o of book.places)if(o.kind!=='folk'){const y=floor.surface(o.at.x,o.at.z,o.at.y+.5);if(Math.abs(y-o.at.y)>.25)off.push(`${o.id}: ${(o.at.y-y).toFixed(2)}`)}
+      for(const o of book.places)if(o.kind!=='folk'&&o.kind!=='knot'){const y=floor.surface(o.at.x,o.at.z,o.at.y+.5);if(Math.abs(y-o.at.y)>.25)off.push(`${o.id}: ${(o.at.y-y).toFixed(2)}`)}
       expect(off).toEqual([])
+   })
+   it('offers no knot while she sleeps, wherever they lie',()=>{
+      const {run}=m;for(const o of run.book.places.filter(o=>o.kind==='knot')){expect(run.trail.prompt(o),o.id).toBeFalsy();expect(run.near?.id).not.toBe(o.id)}
    })
    it('lets nobody out of the jungle by accident',()=>{
       expect(Math.max(...ways.spots.map(p=>Math.hypot(p.x,p.z)))).toBeLessThan(104)

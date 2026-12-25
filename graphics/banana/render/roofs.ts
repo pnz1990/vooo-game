@@ -19,7 +19,7 @@ import {balcony,boards,car,doorway,dovecote,flues,glass,hub,moonflowers,palms,pe
 import type {Foundry} from './foundry'
 import type {Realm} from './realm'
 import {pipesOf} from './aloft'
-import {steam} from './steam'
+import {steam} from '../../src/render/steam'
 // The bearing on the gallery at which the whistle stands.
 const whistleOn=.05
 

@@ -381,6 +381,15 @@ export class Lake {
     renderer.render(scene,cam)
     u.isMirror.value=0
  }
+ private plain?:ReturnType<typeof pass>
+ /** Without any water: the picture as it is, but in a canvas of its own, so that
+  * whatever is drawn on top may still read how far away things are. */
+ dry(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
+    this.plain??=pass('varying vec2 tex;uniform sampler2D scene;void main(){gl_FragColor=vec4(texture2D(scene,tex).rgb,1.);}',{scene:{value:null}})
+    this.plain.material.uniforms.scene.value=source.texture
+    renderer.setRenderTarget(this.out);renderer.render(this.plain,camera)
+    return this.out.texture
+ }
  draw(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
     const f=this.surface.material.uniforms
     f.eyeAxes.value=camera.matrixWorld

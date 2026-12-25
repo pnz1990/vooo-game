@@ -57,7 +57,7 @@ export function nose(r:Run,isle:Isle,fires:Fires<Place>,gate:Gate){
    m.rubble(shrine.x-3.3,y,-72.8,.8,4)
    site.set(m.mesh(ruinOf(u),'Shrine of the breath'));site.set(bronze.mesh(bronzeOf(u),'Fire bowls'))
    // Something to wonder about.
-   r.trail.add({step:()=>{if(chest().phase>3.6&&Math.hypot(r.hero.p.x-8.4,r.hero.p.z+55)<7)r.trail.once('caves','Caves that breathe. Caves do not breathe, do they? And it smells of grapes.',4.6)}})
+   r.trail.add({step:()=>{if(chest().phase>3.6&&!r.journal.flags.has('songGate')&&Math.hypot(r.hero.p.x-8.4,r.hero.p.z+55)<7)r.trail.once('caves','Caves that breathe. Caves do not breathe, do they? And it smells of grapes.',4.6)}})
    r.trail.add({draw:()=>{wind.power.value=chest().wind;wind.mesh.visible=wind.power.value>.02}})
    return {gale,pans}
 }

@@ -8,15 +8,17 @@ export const hidePaint=/*glsl*/`
    vec2 plane=p+vec2(.449,.286)*P.y;
    vec3 w=abs(n);
    vec2 face_=w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
-   vec4 grit=texture(randomField,plane*vec2(.86,.71));
    vec4 paint=texture(randomField,plane*.089+vec2(.475,.21));
+   // Seen from above where it is flat, and from the side where it is steep, so nothing is drawn out long.
+   vec2 skin_=w.y>.60+.30*(paint.b-.5)?P.xz:face_;
+   vec4 grit=texture(randomField,skin_*vec2(.86,.71));
    vec4 pattern=texture(randomField,plane*.021);
-   vec3 stroke=brush(plane*vec2(.214,.291))*detail;
+   vec3 stroke=brush(skin_*vec2(.214,.291))*detail;
    float value=sat(.44+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x);
    vec3 moss=mix(vec3(.105,.215,.140),vec3(.560,.655,.215),value);
    moss=mix(moss,vec3(.720,.670,.255),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y));
    // Pebbled skin, big scales with small ones between them.
-   vec2 q=face_*1.15+.35*(paint.gb-.5);
+   vec2 q=skin_*1.15+.35*(paint.gb-.5);
    vec2 cell=floor(q),f=fract(q);float near=9.,second=9.,id=0.;
    for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(float(i),float(j)),o=vec2(rand(cell+g+3.7),rand(cell+g+19.1))*.8+.1;float d=length(g+o-f);if(d<near){second=near;near=d;id=rand(cell+g+7.3);}else if(d<second)second=d;}
    // Asleep it is weathered rock in slanting layers. One only guesses the rest.

@@ -11,6 +11,8 @@ import type {Visibility} from './visibility'
 // A chapter with a different pass order can also use Lake directly.
 export abstract class WaterStage extends Stage{
  readonly lake:Lake
+ /** There is no water here just now, and nothing to mirror. */
+ protected dry=false
  protected constructor(canvas:HTMLCanvasElement,test:boolean,fov:number,water:WaterProfile={},light:LightingProfile={}){
    super(canvas,test,fov,light)
    this.lake=new Lake(this.u,water)
@@ -28,9 +30,9 @@ export abstract class WaterStage extends Stage{
    this.shades.draw(renderer,scene,focus,visibility)
    meter.end()
    meter.begin('mirror')
-   const test=state.reflection?sight:undefined
+   const still=this.room.active||this.dry,test=state.reflection&&!this.dry?sight:undefined
    if(test&&!test.visible(camera))u.reflection.value=0
-   if(!this.room.active)lake.prepare(renderer,scene,camera,visibility,test?.rect)
+   if(!still)lake.prepare(renderer,scene,camera,visibility,test?.rect)
    meter.end()
    meter.begin('landscape')
    if(!this.room.active)visibility.select(camera)
@@ -39,7 +41,7 @@ export abstract class WaterStage extends Stage{
    test?.sample(camera,raw.depthTexture!)
    meter.end()
    meter.begin('water')
-   const result=this.room.active?raw.texture:lake.draw(renderer,camera,raw)
+   const result=this.room.active?raw.texture:this.dry?lake.dry(renderer,camera,raw):lake.draw(renderer,camera,raw)
    this.room.spirit.finish(renderer,camera,raw.depthTexture!)
    meter.end()
    meter.begin('film')

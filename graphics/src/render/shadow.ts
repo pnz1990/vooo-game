@@ -88,6 +88,8 @@ export class Shades{
    if(layer===LIVE){this.hasMotion=true;this.u.actorShade.value=1}
    this.dirty()
  }
+ /** Other things stand in the light now than before. */
+ regroup(){this.casters.length=0;this.dirty()}
  dirty(){
    this.sunlit.focus.x=this.near.focus.x=this.wide.focus.x=Infinity
    for(const w of Object.values(this.work))w.at=-1
@@ -113,7 +115,9 @@ export class Shades{
       this.partitions[part].push(m)
       m.layers.enable(firstLayer+part)
    }
+   for(const w of Object.values(this.work))w.slices=this.slice(w.masks.length)
  }
+ private slice(parts:number){const each=batches/parts;return Array.from({length:parts},(_,i)=>this.partitions.slice(i*each,(i+1)*each).flat())}
  private paint(renderer:T.WebGLRenderer,scene:T.Scene,c:Cascade,visibility:Visibility,list:T.Mesh[]){
     visibility.select(c.camera)
     for(let i=0;i<list.length;i++){
@@ -130,11 +134,7 @@ export class Shades{
     const now=this[slot]
     let w=this.work[slot]
     if(!w){
-       const each=batches/parts,slices:T.Mesh[][]=[],masks:number[]=[]
-       for(let i=0;i<parts;i++){
-          slices.push(this.partitions.slice(i*each,(i+1)*each).flat())
-          masks.push(((1<<each)-1)<<(firstLayer+i*each))
-       }
+       const each=batches/parts,slices=this.slice(parts),masks=Array.from({length:parts},(_,i)=>((1<<each)-1)<<(firstLayer+i*each))
        w=this.work[slot]={next:new Cascade(now.size,now.width,STILL),at:-1,slices,masks}
     }
     if(w.at<0){

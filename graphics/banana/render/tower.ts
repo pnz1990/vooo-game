@@ -15,7 +15,7 @@ import {Smith,at,brass,dark,iron,steel} from '../stage/smith'
 import {drip,ring,spine,stamps,street,tower,upDoor,upY,type Label} from '../stage/tower'
 import type {Foundry} from './foundry'
 import type {Realm} from './realm'
-import {steam} from './steam'
+import {steam} from '../../src/render/steam'
 
 // Everything in the sorting tower that moves.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),o=(x:number,y:number,z:number)=>new V(x,y,z)

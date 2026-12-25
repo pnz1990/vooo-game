@@ -4,6 +4,9 @@ import type {Run} from '../game/run'
 import {People} from '../actors/people'
 import {Grumblers} from '../actors/grumblers'
 import type {Jungle} from './jungle'
+import {standing} from '../stage/hill'
+
+const onHer=(at:{x:number;z:number})=>Math.abs(at.x)<27&&Math.abs(at.z)<20
 
 // All that moves or is shown on the island apart from the land itself.
 export class Works{
@@ -23,7 +26,7 @@ export class Works{
    render(t:number){
       const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
       this.fittings.render(t);this.grumblers.render(t,this.g.camera.position);this.people.render(t,this.g.camera.position)
-      this.run.trail.draw(t,dt,this.g.camera.position);this.flames.render(t,this.g.camera.position)
+      this.run.trail.draw(t,dt,this.g.camera.position);this.flames.render(t,this.g.camera.position,standing.up?onHer:undefined)
       this.run.hollow.glow(this.g.mood.fires,t)
    }
 }

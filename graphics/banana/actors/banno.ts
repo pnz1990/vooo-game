@@ -11,7 +11,7 @@ import {beam,cables,type Banno} from '../game/banno'
 import {shier} from '../../src/render/shy'
 import type {Depot} from '../game/depot'
 import {depot} from '../stage/depot'
-import type {Clouds} from '../render/steam'
+import type {Clouds} from '../../src/render/steam'
 
 // Bannamageddon, as on the sheet: a banana as tall as a house door is wide,
 // whose lower end is the bow of a machine on tracks. The stern face is only

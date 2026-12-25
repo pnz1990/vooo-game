@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {V,rng} from '../../src/math'
-import {globals,type Fields} from '../../src/render/field'
-import {thin} from '../../src/render/shy'
+import {V,rng} from '../math'
+import {globals,type Fields} from './field'
+import {thin} from './shy'
 
 // Steam and smoke. Every puff knows when it was let go and works out for
-// itself where it has got to, so nobody has to push it along.
+// itself where it has got to, so nobody has to push it along. The mesh may be
+// moved: what has already risen goes with it.
 export interface Vent{at:V;rise:number;size:number;drift?:V;puffs?:number;pace?:number;ink?:number;power?:number;beat?:number}
 const puff=globals+/*glsl*/`
       varying vec2 q;varying vec3 P,tone;varying vec3 life;
@@ -41,7 +42,7 @@ export function steam(u:Fields,vents:readonly Vent[],name='Steam',alive:T.IUnifo
       void main(){
          float f=fract(who.x+t*go.w),e=1.-pow(1.-f,1.7),on=${alive?'alive[int(who.z+.5)]':'1.'};
          ${alive?'e=f*(1.55-.55*f);':''}
-         vec3 p=origin.xyz+vec3(go.x*f*f,go.y*e*${alive?'on':'1.'},go.z*f*f)+vec3(sin(t*.31+who.y*17.),0.,cos(t*.27+who.y*11.))*origin.w*.55*f;
+         vec3 p=origin.xyz+vec3(go.x*f*f,go.y*e*${alive?'on':'1.'},go.z*f*f)+vec3(sin(t*.31+who.y*17.),0.,cos(t*.27+who.y*11.))*origin.w*.55*f+modelMatrix[3].xyz;
          float size=origin.w*mix(.28,1.35,pow(f,.65))*(.75+.5*who.y),turn=who.y*6.28+(who.y-.5)*t*.32;
          vec3 x=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
          vec2 k=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*position.xy;

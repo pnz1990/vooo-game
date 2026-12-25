@@ -1,0 +1,77 @@
+import {describe,expect,it} from 'vitest'
+import {bells} from '../grape/parts/hollow'
+import {crest} from '../grape/stage/hill'
+import {V} from '../src/math'
+import {maroon} from './castaway'
+
+// She gets up and walks, and he has five knots to untie on her.
+const before=['flameWater','flameBreath','flameStone','flameLeaves','shrineOpen','bootsChest',...bells.map(b=>b.id),'hallOpen','seen:shadow','zilly','tablet','vines']
+const aloft=(more:string[]=[])=>{const m=maroon([...before,'songGate','seen:rise',...more]);m.run.enemies.length=0;m.bot.wait(.4);return m}
+const three=['knotDoor','knotTail','knotTemple']
+describe('Grapezilla gets up',()=>{
+   it('when the drum has its song again, and he stands on her back',()=>{
+      const m=maroon(before),{run,bot}=m;run.enemies.length=0;run.journal.flags.add('songGate');run.jan.rouse()
+      expect(run.trail.scene?.id).toBe('drum')
+      bot.until(()=>!run.trail.scene&&run.colossus.up,30).wait(1)
+      expect(run.hero.p.y).toBeGreaterThan(crest.y-.2);expect(run.hero.grounded).toBe(true);expect(run.jan.battling).toBe(true);expect(run.jan.hp).toBe(5)
+      const was=run.colossus.gone;bot.wait(4);expect(run.colossus.gone).toBeGreaterThan(was+12);expect(run.falls).toBe(0)
+   },20000)
+   it('and one can stand on neck and tail while they move',()=>{
+      const {run,bot}=aloft();for(const [x,n] of [[22,0],[27,0],[-22,0],[-30,0]] as const){run.hero.set(new V(x,run.floor.surface(x,-n,60)+.05,-n),0);bot.wait(3);expect(run.hero.grounded,`${x}`).toBe(true);expect(run.falls).toBe(0)}
+   },20000)
+   it('and whoever falls off is caught by the crowns and comes back to her',()=>{
+      const {run,bot}=aloft();run.hero.set(new V(0,crest.y-3,26),0);run.hero.safe.set(0,crest.y+.05,7.4);bot.until(()=>run.down<=0&&run.hero.grounded&&run.hero.p.y>crest.y-1,9);expect(run.hero.p.y).toBeGreaterThan(crest.y-1)
+   },20000)
+})
+describe('The five knots',()=>{
+   it('one before the door: he only has to walk away with it',()=>{
+      const {run,bot}=aloft();bot.go(0,-7.6,{near:.3});bot.act('knotDoor');expect(run.colossus.yarn.held).toBe(0)
+      bot.go(6.6,-7.5,{near:.4,patience:9});expect(run.journal.flags.has('knotDoor')).toBe(true);expect(run.jan.hp).toBe(4)
+   },20000)
+   it('and lets go when he is hurt, and it winds itself up again',()=>{
+      const {run,bot}=aloft();bot.go(0,-7.6,{near:.3});bot.act('knotDoor');bot.go(4.5,-8.1,{near:.4});expect(run.colossus.yarn.out[0]).toBeGreaterThan(.3)
+      run.hurt(run.hero.p.clone().add(new V(1,0,0)));bot.wait(.4);expect(run.colossus.yarn.held).toBe(-1);bot.wait(4);expect(run.colossus.yarn.out[0]).toBe(0)
+   },20000)
+   it('one round the temple: he goes round it, the way it is not wound',()=>{
+      const {run,bot}=aloft(),h=run.hero;bot.go(0,-7.6,{near:.4})
+      const id='knotTemple'
+      bot.go(-5.6,-7.9,{near:.4}).go(-7.0,-4.4,{near:.4});bot.act(id);expect(run.colossus.yarn.held).toBe(2)
+      // Whoever sees a bough coming jumps over it, and he also jumps where a slab stands in his way.
+      let was=new V(),slow=0
+      const each=()=>{
+         const near=run.colossus.boughs.some(b=>Math.abs(h.p.z-b.lane)<3&&b.x-h.p.x>0&&b.x-h.p.x<4.2);slow=h.p.distanceTo(was)<.004?slow+1:0;was=h.p.clone()
+         return h.grounded&&(near||slow>9)?{jump:true,hold:true}:{hold:true}}
+      for(const [x,n] of [[-5.2,-7.9],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1],[7.0,6.0],[0,7.6],[-6.4,7.0],[-9.3,3.6],[-9.1,-2.4],[-7.9,-4.4],[-7.5,-6.0],[-5.2,-7.7],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1]] as const){if(run.journal.flags.has(id))break;bot.go(x,n,{near:.7,patience:9,each})}
+      expect(run.journal.flags.has(id),String(run.colossus.yarn.out[2])).toBe(true)
+   },20000)
+   it('one at the tip of her tail: back over all three pieces of it',()=>{
+      const {run,bot}=aloft(),h=run.hero,col=run.colossus
+      h.set(new V(-15,run.floor.surface(-15,0,60)+.1,0),0);bot.wait(.4)
+      const middle=(i:number,x:number)=>col.mama.tail[i].localToWorld(new V(x,2.4,0))
+      const over=(list:readonly (readonly [number,number])[],o={})=>{for(const [i,x] of list)for(let k=0;k<500;k++){const p=middle(i,x),d=Math.hypot(p.x-h.p.x,p.z-h.p.z);if(d<.6)break;bot.step({east:(p.x-h.p.x)/d,north:-(p.z-h.p.z)/d,...o});if(k===499)bot.fail('no way over the tail')}}
+      over([[0,-2],[0,-7],[1,-1],[1,-6],[2,-1],[2,-5.2]]);bot.until(()=>run.near?.id==='knotTail',2);bot.step({interact:true}).wait(.1);expect(col.yarn.held).toBe(1)
+      over([[2,-3],[1,-6],[1,-1],[0,-7],[0,-2]])
+      expect(run.journal.flags.has('knotTail'),String(col.yarn.out[1])).toBe(true);expect(run.falls).toBe(0)
+   },20000)
+   it('one in her neck, as soon as she lifts her head: hold up the shield when she shakes herself',()=>{
+      const {run,bot}=aloft(three),h=run.hero,col=run.colossus;bot.until(()=>col.lift>.97,6)
+      h.set(new V(20,run.floor.surface(20,0,60)+.1,0),0);bot.wait(.4)
+      const up=(list:readonly number[],mind=()=>({}))=>{for(const x of list)for(let k=0;k<700;k++){const p=col.mama.neck.localToWorld(new V(x,8,0)),d=Math.hypot(p.x-h.p.x,p.z-h.p.z);if(d<.6)break;bot.step({east:(p.x-h.p.x)/d,north:-(p.z-h.p.z)/d,...mind()});if(k===699)bot.fail('no way up the neck')}}
+      up([4,8,11,13]);bot.until(()=>run.near?.id==='knotNeck',2);bot.step({interact:true}).wait(.1);expect(col.yarn.held).toBe(3)
+      up([8,4,0]);bot.go(6.6,0,{near:.5});expect(run.journal.flags.has('knotNeck'),String(col.yarn.out[3])).toBe(true)
+   },20000)
+   it('and the last between her eyes: over her nose with it, and she wakes and catches him',()=>{
+      const {run,bot}=aloft([...three,'knotNeck']),h=run.hero,col=run.colossus;bot.until(()=>col.lift>.97,6)
+      const neck=col.mama.neck.localToWorld(new V(12.6,8,0)),on=(o:V)=>{const d=Math.hypot(o.x-h.p.x,o.z-h.p.z);return {east:(o.x-h.p.x)/d,north:-(o.z-h.p.z)/d}}
+      h.set(new V(neck.x,run.floor.surface(neck.x,neck.z,60)+.05,neck.z),0);bot.wait(.3)
+      // From the neck up between the leaves of her crest, then on to the brow.
+      const brow=()=>run.book.get('knotBrow').at;let since=0
+      bot.until(()=>run.near?.id==='knotBrow',14,()=>{since++;const o=on(brow());return h.grounded&&since>30?(since=0,{...o,jump:true,hold:true}):since===22?{...o,jump:true,hold:true}:{...o,hold:true}})
+      bot.step({interact:true}).wait(.1);expect(col.yarn.held).toBe(4)
+      let last=0;bot.until(()=>run.trail.scene?.id==='wake',9,()=>{last++;const jump=h.p.x>col.nose().x-1.4&&(h.grounded||h.v.y<.4&&last>20);if(jump)last=0;return {...on(col.nose(14)),jump,hold:true}})
+      expect(run.falls).toBe(0);expect(run.jan.hp).toBe(0)
+      bot.until(()=>run.journal.flags.has('mama'),30);bot.until(()=>!run.trail.scene,14).wait(.5)
+      expect(run.colossus.up).toBe(false);expect(h.p.y).toBeGreaterThan(3);const q=run.colossus.home.gift
+      bot.until(()=>run.journal.flags.has('container'),6,()=>on(q));bot.until(()=>run.showEnd,9);expect(run.journal.flags.has('home')).toBe(true);expect(run.errands.known().find(e=>e.id==='mama')?.done(run)).toBe(true)
+   },30000)
+})

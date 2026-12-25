@@ -23,7 +23,7 @@ import type {Foundry} from './foundry'
 import {filmOf} from './paints'
 import type {Realm} from './realm'
 import {draught} from './roofs'
-import {Clouds,steam} from './steam'
+import {Clouds,steam} from '../../src/render/steam'
 
 // Everything in the Shipping Hall that is not made of stone: him, his parcels
 // and his cables, the ring in the floor, the doors, and what comes up through

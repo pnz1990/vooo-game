@@ -22,6 +22,10 @@ export const tips:Record<string,string>={
    'Who is behind the shadow?':'Where there is a shadow there is a fire. Down there, under the stair!',
    'Learn the song of the drum in the village':'The Echo Tablet stands in the north-west, among the houses.',
    'Play the Vine Drum':'Stand on the big drum, and play it its song.',
+   'Untie the knots in her dream':'Take the loose end, and walk away with it.',
+   'Pull, away from the knot':'The further away, the emptier the knot. Do not let go!',
+   'Round the temple with the thread':'Against the clock. If a bough comes, jump!',
+   'Over the tip of her nose':'Run, jump, and trust me. I have wings.',
    'Take the little ones home':'Mama Muscat stands by the soup pot in the village, north-west of the lake.',
    'A Star Seed, out of the soup!':'It floats beside the pot. Walk through it!',
    'Down to the lake':'Follow the path to the left, down to the water. The lantern there keeps your place.'

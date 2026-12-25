@@ -2,17 +2,19 @@ import {Directory as Shared,type Knot,type Placed} from '../../src/gameplay/dire
 import type {Present} from '../../src/gameplay/parts'
 import type {PatrolPath} from '../../src/gameplay/enemies'
 import {V} from '../../src/math'
-import {cella,crest,stones,underfoot} from '../stage/hill'
+import {cella,crest,standing,stones,underfoot} from '../stage/hill'
 import {drum,stump} from '../stage/hollow'
 import {bench,pot,seat} from '../stage/village'
 import {balcony,capstans,decks,onDeck,shelfA} from '../stage/hearths'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
-export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'|'knot'
 export interface Place extends Placed{kind:Kind}
 export interface Roamer extends PatrolPath{id:string;area:number}
+/** What the grey dream has tied into her sleep, in the order one gets to them. */
+export const tangles=['knotDoor','knotTail','knotTemple','knotNeck','knotBrow'] as const
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
-export const surface=(x:number,n:number,y?:number)=>Math.max(ground(x,n),underfoot(x,n,y))
+export const surface=(x:number,n:number,y?:number)=>{if(!standing.up)return Math.max(ground(x,n),underfoot(x,n,y));const h=underfoot(x,n,y);return h>-2.4?h:-60}
 export const presents:Record<string,Present>={
    bootsChest:{gift:'boots',name:'Wind Boots',says:'The Wind Boots! Up in the air there is a third jump in them. Press [jump] once more!',does:'A third jump, off thin air.'}
 }
@@ -79,6 +81,7 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('drum','lantern',new V(3.9,1.0,-4.7),'Warm light, and below it a heart that beats.',{faces:[0,2]})
       this.put('heartDrum','drum',new V(0,drum.y,-drum.n),'')
       this.put('hollowChest','chest',new V(stump.x,stump.y+.02,-stump.n),'That was a jump more than anybody had reckoned with.',{faces:[4,1]})
+      for(const id of tangles)this.put(id,'knot',new V(0,-40,0),'')
       void start;void descent;void court;void shrine
    }
 }

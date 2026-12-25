@@ -10,6 +10,7 @@ import type {Orders} from '../../src/gameplay/player'
 import {Quest,range,type Aim} from '../../src/gameplay/quest'
 import {Stall} from '../../src/gameplay/stall'
 import {V} from '../../src/math'
+import {standing,underfoot} from '../stage/hill'
 import {bearingOf,roads,start} from '../stage/land'
 import {errands} from './errands'
 import {Dreamer} from './dreamer'
@@ -22,6 +23,7 @@ import {Fires} from '../../src/gameplay/fire'
 import {Boots} from '../parts/boots'
 import {Gate} from '../parts/gate'
 import {Hollow} from '../parts/hollow'
+import {Colossus} from '../parts/colossus'
 import {water} from '../parts/falls'
 import {nose} from '../parts/nose'
 import {turning} from '../parts/court'
@@ -30,7 +32,7 @@ import type {Isle} from '../stage/island'
 
 const home=roadsOf(Object.values(roads).map(wayOf))
 export class Trail extends Handiwork<Run,Place>{
-   constructor(r:Run){super(r,{home,sings:()=>r.journal.flags.has('container'),lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
+   constructor(r:Run){super(r,{home,sings:()=>r.journal.flags.has('container')||standing.up,lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
    protected override carry(){this.r.floor.ride(this.r.hero)}
    protected override settle(){this.r.floor.settle(this.r.hero)}
    protected override use(o:Place){
@@ -49,6 +51,9 @@ export class Run extends Quest<Place,Floor>{
    readonly vine:ReturnType<typeof treetops>
    readonly dials:ReturnType<typeof turning>
    readonly hollow:Hollow
+   readonly colossus:Colossus
+   /** Something so big that everybody looks up at it. */
+   awe?:V
    /** Wherever the air rises. */
    readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
@@ -72,7 +77,7 @@ export class Run extends Quest<Place,Floor>{
       this.brood=this.trail.add(broodOf(this))
       const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
       water(this,isle,fires,gate);nose(this,isle,fires,gate);this.dials=turning(this,isle,fires,gate);this.vine=treetops(this,isle,fires,gate)
-      this.trail.add(new Boots(this,isle,gate));this.hollow=this.trail.add(new Hollow(this,isle,fires,gate))
+      this.trail.add(new Boots(this,isle,gate));this.hollow=this.trail.add(new Hollow(this,isle,fires,gate));this.colossus=this.trail.add(new Colossus(this,isle))
       // Last, when everything that can be wet or can burn has moved.
       this.trail.add(fires)
       this.resume()
@@ -86,7 +91,7 @@ export class Run extends Quest<Place,Floor>{
    protected override settle(){this.trail.reset();this.jan.reset();for(const e of this.enemies)e.calm()}
    protected override open(){return true}
    protected override passes(){return false}
-   protected override landing(at:V){at.y=0;return {water:true,sound:'splash' as const}}
+   protected override landing(at:V){if(standing.up)return {water:false,sound:'fall' as const,cloud:true};at.y=0;return {water:true,sound:'splash' as const}}
    protected override letGo(){this.trail.ember=0}
    protected override rest({water}:{water?:boolean}){return water?.9:.6}
    protected override get airy(){return true}
@@ -100,6 +105,7 @@ export class Run extends Quest<Place,Floor>{
    protected override perils(){
       const h=this.hero
       if(this.trail.ride)return false
+      if(standing.up){if(h.p.y<-5||h.p.y<3&&!this.floor.stood&&underfoot(h.p.x,-h.p.z,h.p.y)<-2.4&&this.floor.matter.support(h.p.x,h.p.z,-9,h.p.y+.1)>h.p.y-.3){this.hurt(h.p,true);return true}if(h.grounded&&h.touchdown>.22&&!h.immune&&!this.floor.stood)this.floor.haven(h.p,h.safe);return false}
       if(h.p.y<-.46){this.hurt(h.p,true);return true}
       if(h.grounded&&h.touchdown>.22&&!h.immune&&h.p.y>.02)this.floor.haven(h.p,h.safe)
       return false

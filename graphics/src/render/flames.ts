@@ -33,7 +33,8 @@ export class Flames{
       g.room.hero.node.add(this.shaft);g.shades.register(this.shaft,2)
       this.root.name='Flames';this.root.add(this.fire,this.spark)
    }
-   render(t:number,eye:V){
+   /** `seen` leaves out the fires that are somewhere else just now. */
+   render(t:number,eye:V,seen?:(at:V)=>boolean){
       const {run,fires,shaft,tip,m,g}=this,wave=Math.sin(7*t)+.541*Math.sin(10.6*t+1.9),lights:{at:V;power:number;d:number}[]=[];let n=0
       const put=(at:V,size:number,power:number,hot=1)=>{
          const d=at.distanceToSquared(eye);if(d>80*80||n>=this.fire.instanceMatrix.count||size<=.01)return
@@ -42,11 +43,11 @@ export class Flames{
          lights.push({at:at.clone(),power:power*(1+.07*wave),d})
       }
       for(const o of fires.bowls){
-         if(!fires.burns(o))continue
+         if(!fires.burns(o)||seen&&!seen(o.at))continue
          const age=run.t-(fires.since.get(o.id)??-99),s=(o.size??1)*2.3
          put(o.at,s*(age<1.2?.3+.7*smooth(0,.4,age)+.5*Math.sin(clamp(age/1.1)*Math.PI):1),4.4*(o.size??1))
       }
-      for(const f of fires.running)for(const {at,size} of f())put(at,size,size*1.5)
+      for(const f of fires.running)for(const {at,size} of f())if(!seen||seen(at))put(at,size,size*1.5)
       const hot=run.trail.prize?0:clamp(run.trail.ember*1.4),h=run.hero
       shaft.visible=hot>0
       if(hot>0){

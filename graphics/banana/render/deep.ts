@@ -18,7 +18,7 @@ import type {Run} from '../game/run'
 import type {Foundry} from './foundry'
 import {boardGear,inks} from './mill'
 import type {Realm} from './realm'
-import {embers,steam} from './steam'
+import {embers,steam} from '../../src/render/steam'
 import {Syrup} from './syrup'
 
 // The lake under the hall, and everything over it that moves: the gate and

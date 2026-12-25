@@ -523,6 +523,7 @@ export class FollowCamera<R extends CameraScene>{
    }
    protected cutaway(scene:Scene,aspect:number,field:number){
       const {lens,turned}=this,view=pose(scene,this.body,this.between)
+      const j=scene.shake?.(scene.age)??0,q=scene.age;if(j){this.body.x+=j*(Math.sin(q*31)+.6*Math.sin(q*47+1));this.body.y+=j*(Math.sin(q*37+2)+.7*Math.sin(q*53));this.between.y+=j*.7*Math.sin(q*41+.5)}
       const w=scene.glide?smooth(0,1.5,scene.age)*(scene.cut?1:smooth(0,1.2,scene.span-scene.age)):1
       lens.position.lerp(this.body,w);turned.position.copy(lens.position);turned.lookAt(this.between)
       lens.quaternion.slerp(turned.quaternion,w)

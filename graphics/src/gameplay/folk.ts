@@ -12,6 +12,8 @@ export interface Chat{
    line?:Line
    /** What their voice sounds like, as a note. */
    tone?:number
+   /** A picture of its own, where the usual one from beside them does not do. */
+   shot?:{eye:V;look:V;fov:number}
    then?():void
 }
 export interface Person<R>{

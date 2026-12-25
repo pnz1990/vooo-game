@@ -8,7 +8,7 @@ import {Directory,surface,type Floor,type Place,type Roamer} from '../game/place
 import {floorOf,ruinOf} from '../render/paints'
 import {bays,causeway,relics,vineyard} from './crossing'
 import {crossing,flora,shadeAt,type Flora} from './flora'
-import {hill,type Hill} from './hill'
+import {hill,standing,type Hill} from './hill'
 import {beyond,lanes,relief} from './land'
 import {village_} from './village'
 
@@ -30,7 +30,7 @@ export function island(u:Fields):Isle{
    site.set(plants.wood,m=>m.name.startsWith('Giant '));site.set(plants.rocks)
    const homes=village_(u);site.set(homes.solid);site.show(homes.light)
    for(const g of [plants.crowns,plants.low,plants.grass,plants.water])site.show(g)
-   const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond})
+   const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond:(x,n,y)=>standing.up?0:beyond(x,n,y)})
    // Nobody walks through a vine.
    for(const o of bays)for(let i=-3;i<=3;i++)floor.add({x:o.x+Math.cos(o.yaw)*i*.36,z:-o.n-Math.sin(o.yaw)*i*.36,radius:.17,bottom:o.y-.3,top:o.y+1.85,smallProp:true})
    return {site,floor,land,hill:mount,flora:plants}

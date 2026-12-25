@@ -38,6 +38,8 @@ function back(x:number,n:number){
    return y
 }
 export const body=new Relief(back,[[-26,.38],[26,.38]],[[-20,.38],[19,.38]])
+/** She stands. Then there is no lake round the hill any more, and no shore. */
+export const standing={up:false}
 export const onBack=(x:number,n:number)=>Math.abs(x)<26&&n>-20&&n<19?body.at(x,n):-9
 /** The same for feet: whoever is inside has the floor of the cave under them. */
 export const underfoot=(x:number,n:number,y=Infinity)=>{const top=onBack(x,n);return below(x,n,y,top)??top}
@@ -82,7 +84,7 @@ function head(paint:T.Material){
    return b.mesh(paint,'The Nodding Rock')
 }
 // ----------------------------------------------------- the stones on the spine
-export const spines=[[-20.4,1.5,1.5],[-17.2,.9,2.4],[-13.6,.5,3.2],[-10.6,.2,2.6],[10.8,.1,2.7],[14,.4,3.3],[17.4,.8,2.4],[20.4,1.2,1.5]] as const
+export const spines=[[-20.4,1.5,1.5],[-17.2,.9,2.4],[-13.6,.5,3.2],[-11.5,.3,2.6],[10.8,.1,2.7],[14,.4,3.3],[17.4,.8,2.4],[20.4,1.2,1.5]] as const
 function plate(b:Draft,x:number,n:number,high:number,seed:number,thick=.42,foot=-1){
    const r=rng(seed),y0=foot,rows=16,cols=30,p=new V(),c=new T.Color(),turn=r(-.22,.22),lean=r(.10,.26)*(x<0?-1:1),wide=high*.62
    const first=b.count,co=Math.cos(turn),si=Math.sin(turn)
@@ -136,7 +138,7 @@ export function temple(m:Mason,floor=m){
    m.block(new V(0,y3+1.92,-.5),new V(2.95,.19,2.55),{round:.1,cells:5});m.block(new V(0,y3+2.42,-.5),new V(1.7,.34,1.5),{round:.14,band:[.2,.85]});m.block(new V(0,y3+2.95,-.5),new V(.95,.24,.85),{round:.14})
    // Four columns before the door. Two have stood long enough.
    m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
-   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(6.9,y-.1,3.4),.44,3.7,{lean:.05,turn:2.4})
+   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(9.1,y-.1,.5),.44,3.7,{lean:.05,turn:2.4})
    m.rubble(4.6,y,7.4,1.3,6);m.rubble(-7.3,y,-4.4,1.2,5);m.rubble(7.4,y,-3,1.4,7)
 }
 /** Roots that have come down over the storeys from the tree on the top. */
@@ -155,7 +157,7 @@ const hall=(x:number,n:number)=>Math.abs(x)<5&&n>-4.4&&n<5.2
 export function hill(u:Fields):Hill{
    const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u),ink=new T.Color(1,1,1)
    root.name='The hill in the lake'
-   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,inWell))
+   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,(x,n)=>inWell(x,n)||back(x,n)<-3.4))
    const m=new Mason(5),paved=new Mason(6);temple(m,paved)
    for(let i=0;i<47;i++){const s=mix(3.6,climb.length-1.2,i/46),p=climb.at(s),q=climb.at(Math.min(climb.length,s+.3)),yaw=Math.atan2(q.x-p.x,q.z-p.z);m.block(new V(p.x,p.y-.24,p.z),new V(1.36,.29,.44),{yaw:yaw+m.r(-.03,.03),round:.06,cells:3,bare:'-y'})}
    solid.add(m.mesh(stone,'Temple'),paved.mesh(ruinOf(u,1),'Floor of the temple'))
