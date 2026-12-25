@@ -1,14 +1,8 @@
-import {deedFor} from '../../src/gameplay/deeds'
-import {meetFoe} from '../../src/gameplay/enemies'
-import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
-import {rewardSeed} from '../../src/gameplay/rewards'
-import {V,clamp,mix} from '../../src/math'
-import type {Cue} from '../../src/gameplay/company'
-import type {Fall} from '../../src/gameplay/company'
-import {Player,type Orders as Base} from '../../src/gameplay/player'
+import {type V,clamp} from '../../src/math'
+import {Quest,range,type Aim,type Spawns} from '../../src/gameplay/quest'
+import type {Orders as Base} from '../../src/gameplay/player'
 import type {Course} from '../../src/environment/course'
-import type {Sfx} from '../../../src/audio/audio'
 import {deckOf,inside,isleAt,landing,mouth,paths,terrace,vestibule} from '../stage/isles'
 import {level} from '../stage/hollows'
 import {aloft,roofed} from '../stage/heartwood'
@@ -26,17 +20,18 @@ import {Gifts} from './gifts'
 import {Tips} from '../../src/gameplay/nudge'
 import {tips} from './tips'
 import {Stall} from '../../src/gameplay/stall'
-import {leafRoad,place,start,type Directory,type Place} from './places'
+import {leafRoad,place,start,type Place} from './places'
 import {Trail} from './trail'
 
 export {available}
 export {tick}
 export type Orders=Base
-export interface Aim{at:V;hint:string}
-export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+export {range,type Aim}
 
-export class Run{
-   readonly hero:Player
+// What is said where the road ends for now, by the lantern lit last.
+const soon=['The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.','The second lantern! The way up inside the trunk opens soon.','The third lantern, in the crown of the tree! The Canopy opens soon.','The fourth lantern, on top of the world! The King’s Terraces open soon.','The fifth lantern! Up there somebody is dancing all alone. The King’s Court opens soon.']
+const riding={wide:1.5,reach:1.25,up:.9,down:.5}
+export class Run extends Quest<Place,Floor>{
    readonly bombs:Bomb[]
    readonly moths:Moth[]
    readonly beetles:Beetle[]
@@ -46,180 +41,45 @@ export class Run{
    readonly trail:Trail
    readonly gifts:Gifts
    readonly tips:Tips
+   readonly stall:Stall
    get sling(){return this.trail.sling}
    get glide(){return this.trail.canopy}
-   readonly stall:Stall
-   // Somebody is standing at the counter.
-   trading=false
-   readonly sounds:Cue[]=[]
-   t=0
-   dirty=false
-   coins=0
-   get seeds(){return this.journal.seeds}
-   combo=0
-   falls=0
-   jumps=0
-   kills=0
-   shotsFired=0
-   section=0
-   private readonly wedge:Wedge
-   message=''
-   sayFor=0
-   hintId=''
-   chapter=0
-   checkpointTime=-9
-   showEnd=false
-   // The melodica comes out by itself, with the golden keys lit.
-   teaching=false
-   down=0
-   spill?:Fall
-   near?:Place
-   private wound=-9
-   private footsteps=0
-   private lastStep=-1
-   private reach=0
-   private notes=0
-   private sights=new Set<string>()
-   constructor(readonly floor:Floor,readonly journal=new Journal(),readonly limit=released){
+   // Whoever waits at the end. The page knows him by the name of the first.
+   get jan(){return this.trail.court.king}
+   constructor(floor:Floor,journal=new Journal(),limit=released){
+      super(floor,journal,limit)
       const {book}=floor
       floor.done=id=>id==='fern'?this.trail.depths.bridge:journal.flags.has(id)
-      this.hero=new Player(floor,kind=>{
-         if(kind==='jump'||kind==='doubleJump')this.jumps++
-         if(kind==='land'){this.combo=0;this.lastStep=this.t}
-         this.cue(kind,this.hero.p)
-      })
-      this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
       this.bombs=book.foes.filter(f=>!f.flies&&!f.horn&&!f.hangs&&!f.fans).map((f,i)=>new Bomb(f,i))
       this.moths=book.foes.filter(f=>f.flies).map((f,i)=>new Moth(f,i))
       this.beetles=book.foes.filter(f=>f.horn).map((f,i)=>new Beetle(f,i))
       this.silks=book.foes.filter(f=>f.hangs).map((f,i)=>new Silk(f,i))
       this.flurries=book.foes.filter(f=>f.fans).map((f,i)=>new Flurry(f,i))
       this.enemies=[...this.bombs,...this.moths,...this.beetles,...this.silks,...this.flurries]
-      for(const item of book.items){
-         if(!journal.inventory.has(item.id))continue
-         if(item.kind==='gem')this.coins++
-      }
       this.stall=new Stall(this);this.gifts=new Gifts(this);this.tips=new Tips(this,tips,()=>!!(this.trail.busy||this.trail.prize||this.spill||this.down||this.trading||this.jan.story))
       this.trail=new Trail(this)
       if(limit>1)floor.back=(x,n,top)=>top>100?Math.max(this.trail.terraces.back(x,n,top),this.trail.court.back(x,n,top)):this.trail.depths.worm.back(x,n,top)
       this.resume()
    }
-   get book():Directory{return this.floor.book}
-   // Whoever waits at the end. The page knows him by the name of the first.
-   get jan(){return this.trail.court.king}
-   cue(kind:Sfx,at:V,tone?:number,phrase?:number){this.sounds.push({kind,at:at.clone(),tone,phrase})}
-   speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
-   resume(){
-      const {hero,journal,book}=this
-      this.trail.reset();this.wedge.reset()
-      this.showEnd=this.teaching=false
-      this.spill=undefined
-      this.near=undefined
-      this.wound=-9
-      this.reach=this.down=this.combo=0
+   protected override readonly spawns:Spawns={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,.6],stepsLight:[1.6,1.1,.47],bellLight:[-1.3,-1.4,-.3],light5:[-1.6,.9,-.5],court:[0,0,Math.atan2(-Math.cos(entry),-Math.sin(entry))]}
+   protected override readonly welcome={home:'Back at the lookout.',court:'Back on the dancing floor.'}
+   // Every gem is the next note of the Blossom Waltz.
+   protected override readonly tune=[74,71,67,74,71,69,72,69,65,67]
+   protected override dawn(){return {at:start(),yaw:Math.PI+.42}}
+   protected override settle(){
+      this.trail.reset()
       for(const e of this.enemies)e.calm()
-      const o=book.named.get(journal.checkpoint)
-      if(o){
-         // Beside the lamp and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={lampLight:[1.4,-1.7,1.6],millLight:[1.3,1.1,.9],pondLight:[-1.2,1.5,-.7],light1:[1.4,-.6,0],farLight:[-1.9,-.5,2.5],beachLight:[.9,1.3,-1],light2:[-1.2,-1.1,.12],trunkLight:[-1.5,.5,0],westLight:[-1.3,.4,2.7],light3:[1.3,.9,3.14],perchLight:[1.3,1.1,.9],eastLight:[-1.5,.9,-1.9],light4:[-1.3,-1.1,.6],stepsLight:[1.6,1.1,.47],bellLight:[-1.3,-1.4,-.3],light5:[-1.6,.9,-.5],court:[0,0,Math.atan2(-Math.cos(entry),-Math.sin(entry))]}
-         const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
-         const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
-         at.y=this.floor.surface(at.x,at.z,o.at.y+.6)
-         hero.set(at,Math.PI-heading)
-         this.section=Math.min(o.stop?o.area:o.area+1,this.limit-1)
-      }else{
-         hero.set(start(),Math.PI+.42)
-         this.section=0
-      }
-      hero.immune=1.6
    }
-   reset(){
-      // Whoever goes back while he is down has got his breath back too.
-      if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
-      this.resume()
-      this.cue('respawn',this.hero.p)
-      const at=this.journal.checkpoint
-      this.speak(at==='home'?'Back at the lookout.':at==='court'?'Back on the dancing floor.':'The lantern kept your place.',2.2)
+   // A small cloud is always on its way to whoever falls. Under the roof there
+   // is only the pool.
+   protected override landing(at:V){
+      const water=this.trail.depths.wet(at)
+      at.y=water?level:at.y-.2
+      return {water,cloud:!water,sound:'splash' as const}
    }
-   hurt(source:V,fall=false,shove=5.6){
-      const h=this.hero
-      if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
-      this.wound=fall?-9:this.t
-      this.dirty=true
-      this.combo=0
-      if(fall){
-         // A small cloud is always on its way to whoever falls. Under the
-         // roof there is only the pool.
-         const at=h.p.clone(),water=this.trail.depths.wet(at)
-         at.y=water?level:at.y-.2
-         this.spill={at,back:h.safe.clone(),age:0,water,cloud:!water,speed:clamp(-h.v.y/12,.57,1.26)}
-         this.trail.reset(true)
-         this.reach=this.sayFor=this.chapter=0
-         this.near=undefined
-         this.cue('splash',at)
-         h.v.setScalar(0);h.push.setScalar(0)
-         h.guard=false;h.pace=h.spin=0
-      }else{
-         this.cue('hurt',h.p)
-         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(shove)
-         h.v.set(0,3.063,0);h.stun=.163
-         h.grounded=false;h.launch='hurt';h.liftAge=0
-      }
-      if(this.journal.hearts<1&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
-      h.immune=1.874
-   }
-   private revive(){
-      this.journal.hearts=this.journal.maxHearts
-      this.reset();this.dirty=true
-   }
-   private rescue(spill:Fall,dt:number){
-      spill.age+=dt
-      if(this.down>0)this.down-=dt
-      if(this.journal.hearts<1){
-         if(this.down>0)return
-         this.falls++
-         this.revive()
-         return
-      }
-      if(spill.age<.96)return
-      this.spill=undefined
-      this.falls++
-      this.hero.set(spill.back,this.hero.yaw)
-      this.hero.immune=1.874
-      this.cue('respawn',this.hero.p)
-   }
-   private pick(){
-      const h=this.hero.p,riding=!!this.trail.ride||!!this.trail.depths.surf||!!this.trail.terraces.ride
-      for(const {kind,id,at,area} of this.book.items){
-         const wide=riding?1.5:1.31
-         if(area>=this.limit||Math.abs(at.z-h.z)>wide||Math.abs(at.x-h.x)>wide||this.journal.inventory.has(id))continue
-         if(range(h,at)>(riding?1.25:kind==='gem'?.739:.809)||h.y>at.y+(riding?.9:.28)||h.y+1.57<at.y-(riding?.5:0))continue
-         this.journal.inventory.add(id)
-         this.dirty=true
-         if(kind==='gem'){
-            this.coins++
-            // Every gem is the next note of the Blossom Waltz.
-            this.cue('coin',at,[74,71,67,74,71,69,72,69,65,67][this.notes++%10])
-         }else if(kind==='heart'){
-            const refill=this.journal.hearts<this.journal.maxHearts
-            this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
-            this.cue('heart',at)
-            this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
-         }else{
-            rewardSeed(this,at)
-         }
-      }
-   }
-   private threats(dt:number,input:Orders){
-      const h=this.hero
-      for(const e of this.enemies){
-         if(e.def.area>=this.limit||range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
-         e.step(this,dt)
-         if(e.hit<0&&!e.away&&e.meet){e.meet(this,input);continue}
-         meetFoe(this,e,input.hold)
-      }
-   }
+   protected override letGo(){this.trail.reset(true)}
+   protected override get grip(){return this.trail.ride||this.trail.depths.surf||this.trail.terraces.ride?riding:undefined}
+   protected override after(dt:number){this.trail.court.after(dt)}
    remember(solo=false){
       const j=this.journal,{court}=this.trail
       if(solo&&!j.flags.has('solo')){j.flags.add('solo');this.dirty=true}
@@ -234,81 +94,20 @@ export class Run{
          // On the isles one lamp follows the other. Below, the ways part, and
          // the lamp he touched last is the one that keeps his place.
          const saved=this.book.named.get(j.checkpoint)
-         if((o.area?j.checkpoint===o.id:(saved?.stop??0)>=o.stop)||this.trail.busy)return
-         j.checkpoint=o.id;j.hearts=j.maxHearts
-         this.trail.unlock(o)
-         this.checkpointTime=this.t
-         this.cue('checkpoint',o.at)
-         this.speak(o.text,3.18)
+         if(!(o.area?j.checkpoint===o.id:(saved?.stop??0)>=o.stop)&&!this.trail.busy)this.camp(o)
          return
       }
       if(!this.trail.ready(o)){this.trail.once(o.id,o.text,4.6);return}
-      j.checkpoint=o.id
-      j.completed=o.area+1
-      j.hearts=j.maxHearts
-      this.checkpointTime=this.t
-      this.section=Math.min(j.completed,this.limit-1)
-      this.cue('checkpoint',o.at)
-      this.dirty=true
-      if(j.completed>=this.limit)this.speak(['The first lantern of Cherry Sky! The Root Hollows below still sleep. They open soon.','The second lantern! The way up inside the trunk opens soon.','The third lantern, in the crown of the tree! The Canopy opens soon.','The fourth lantern, on top of the world! The King’s Terraces open soon.','The fifth lantern! Up there somebody is dancing all alone. The King’s Court opens soon.'][j.completed-1],6)
-      else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
+      const last=soon[o.area]
+      this.kindle(o,last&&o.area+1>=this.limit?[last,6]:undefined)
    }
-   private visit(){
+   protected override perils(){
+      if(this.trail.busy)return false
       const h=this.hero
-      let nearby:Place|undefined,best=Infinity
-      for(const o of this.book.places){
-         const distance=range(h.p,o.at),dy=h.p.y-o.at.y
-         if(o.area>=this.limit||distance>9||Math.abs(dy)>7)continue
-         this.trail.pass(o,distance,dy)
-         if(distance>5.3||Math.abs(dy)>2.9)continue
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
-         if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
-            this.sights.add(o.id)
-            this.speak(o.text,4.7,o.id)
-         }
-         if(distance<(o.asks?1.25:1.97)&&distance<best&&Math.abs(dy)<1.15&&this.trail.prompt(o)){nearby=o;best=distance}
-      }
-      this.near=nearby
-   }
-   step(input:Orders,dt=tick){
-      this.t+=dt
-      this.journal.clock+=dt
-      if(this.showEnd)return
-      this.sayFor=Math.max(0,this.sayFor-dt)
-      this.chapter=Math.max(0,this.chapter-dt)
-      const h=this.hero
-      if(this.spill){this.rescue(this.spill,dt);return}
-      if(this.down>0){
-         this.down-=dt
-         if(this.down<=0)this.revive()
-         return
-      }
-      this.trail.stepOrders(dt,input)
-      this.wedge.step(input,dt,this.trail.busy)
-      this.footsteps+=h.grounded?h.stride:0
-      if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
-         this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
-      }
-      if(!this.trail.busy){
-         if(this.trail.depths.wet(h.p)){this.hurt(h.p,true);return}
-         if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&!this.trail.climb.inside&&!this.trail.canopy.forgiving&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return}
-         // Never send anyone back to a brink, a cloud or a leaf.
-         if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
-      }
-      if(!this.trail.scene)this.threats(dt,input)
-      this.trail.court.after(dt)
-      this.gifts.step(dt);this.tips.step(dt)
-      this.pick()
-      const shown=input.interact?this.near:undefined
-      this.reach=input.interact?.163:Math.max(0,this.reach-dt)
-      this.visit()
-      const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
-      if(target&&this.reach&&(input.interact||target.kind==='chest')){
-         if(target.kind!=='chest')this.hero.deed=deedFor(target)
-         this.trail.interact(target)
-         this.reach=0
-         if(!this.trail.prompt(target))this.near=undefined
-      }
+      if(this.trail.depths.wet(h.p)||h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&!this.trail.climb.inside&&!this.trail.canopy.forgiving&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<15){this.hurt(h.p,true);return true}
+      // Never send anyone back to a brink, a cloud or a leaf.
+      if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
+      return false
    }
    // The isle or crossing underfoot, or the last one that was.
    where='first'

@@ -1,19 +1,16 @@
-import {deedFor} from '../../src/gameplay/deeds'
 import {Patrol,meetRoller} from '../../src/gameplay/enemies'
-import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
-import {rewardSeed} from '../../src/gameplay/rewards'
-import { V,clamp,mix } from '../../src/math'
-import type {Cue,Fall} from '../../src/gameplay/company'
-import type { Sfx } from '../../../src/audio/audio'
+import {V} from '../../src/math'
+import type {Fall} from '../../src/gameplay/company'
+import {Quest,range,type Aim} from '../../src/gameplay/quest'
 import { Floor } from './floor'
-import { Player,type Orders } from '../../src/gameplay/player'
-import { available,Directory,place,start,heightAt,type Foe,type Place } from './places'
+import type {Orders} from '../../src/gameplay/player'
+import { available,place,start,heightAt,type Foe,type Place } from './places'
 import { Journal } from '../../src/gameplay/journal'
 import { Keeper } from './keeper'
 import { atPalace,court } from '../stage/royal'
 import { Trail } from './trail'
-import {Gifts,squall} from '../../src/gameplay/gifts'
+import {Gifts} from '../../src/gameplay/gifts'
 import {Stall} from '../../src/gameplay/stall'
 import {Tips} from '../../src/gameplay/nudge'
 import {tips} from './tips'
@@ -30,8 +27,7 @@ import {pathAt} from '../../src/world/land'
 import {divide,dell} from '../stage/highlands'
 
 export {tick}
-export interface Aim {at:V;hint:string}
-export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+export {range,type Aim}
 // Every road of the island, for the wind that takes him back to one.
 const home=roadsOf([...areas.flatMap(a=>[a.route,...a.branches]),...[crestRoad,strand,divide,dell].map(wayOf),
   wayOf({length:41,at:s=>court(s,0)}),wayOf({length:37,at:s=>place(pathAt(s+5).x,s+5)})])
@@ -42,14 +38,12 @@ export class Enemy extends Patrol<Foe>{
   }
 }
 
-export class Run {
-  readonly hero:Player
-  private readonly wedge:Wedge
+
+export class Run extends Quest<Place,Floor>{
   readonly enemies:Enemy[]
   readonly trail:Trail
   readonly gifts:Gifts
   readonly stall=new Stall(this)
-  trading=false
   // Slingshot and parasol, for whoever has been to the Cherry Sky already.
   private aloft=()=>!!(this.trail.ride||this.trail.prize||this.jan.story)
   readonly glide=new Glide(this,{has:()=>this.journal.carries('parasol'),sings:()=>this.journal.flags.has('container'),busy:this.aloft,home,
@@ -59,47 +53,13 @@ export class Run {
     strike:({foe},at)=>{if(foe&&foe.hit<0){(foe as Enemy).bonk(this.hero.p,this.floor);this.kills++;this.cue('pebbleHit',at)}}})
   readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
   readonly jan:Keeper
-  readonly sounds:Cue[]=[]
-  t=0
-  dirty=false
-  coins=0
-  get seeds(){return this.journal.seeds}
-  combo=0
-  falls=0
-  jumps=0
-  kills=0
-  section=0
-  message=''
-  sayFor=0
-  hintId=''
-  chapter=0
-  checkpointTime=-9
-  showEnd=false
-  teaching=false
-  down=0
-  spill?:Fall
-  private wound=-9
-  near?:Place
-  private footsteps=0
-  private lastStep=-1
   private byCap=-2
-  private reach=0
-  private sights=new Set<string>()
   private chimes=[7.71,18.941,37.451].map(s=>woodland.at(s))
   private ford?:V
-  constructor(readonly floor:Floor,readonly journal=new Journal()){
+  constructor(floor:Floor,journal=new Journal()){
+    super(floor,journal,available)
     const {book}=floor
-    this.hero=new Player(floor,kind=>{
-       if(kind==='jump'||kind==='doubleJump')this.jumps++
-       if(kind==='land'){this.combo=0;this.lastStep=this.t}
-       this.cue(kind,this.hero.p)
-    })
-    this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
     this.enemies=book.foes.map((f,i)=>new Enemy(f,i))
-    for(const item of book.items){
-      if(!journal.inventory.has(item.id))continue
-      if(item.kind==='gem')this.coins++
-    }
     this.floor.progress=()=>journal.completed
     this.floor.gardenClosed=()=>!journal.flags.has('garden')
     this.floor.thornsClosed=()=>journal.completed===3&&!journal.flags.has('sprout')
@@ -117,152 +77,63 @@ export class Run {
     this.floor.inRing=()=>this.jan.inside
     this.resume()
   }
-  get book():Directory{return this.floor.book}
-  cue(kind:Sfx,at:V,tone?:number,phrase?:number){
-     this.sounds.push({kind,at:at.clone(),tone,phrase})
+  // Start beside the lantern so holding forward or following Pip
+  // doesn't immediately walk into the post.
+  protected override readonly spawns={
+     light1:[-1.392,-.68,.577],light2:[-1.064,.203,1.034],
+     light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012],
+     light5:[-.432,1.128,-.861],light6:[1.273,.108,-2.802],
+     keeper:[.836,1.54,-2.923]
+  } as const
+  protected override readonly beside=[-.68,-.68,1.136] as const
+  protected override readonly stepIn=.4
+  protected override readonly welcome={home:'Back at Bramble’s tree.',keeper:'Back with Jan and the little sprouts.'}
+  protected override readonly tune=[64,67,72,64,67,72,74,71,72]
+  protected override readonly shove=6.7
+  protected override readonly notice=[5.3,2.9] as const
+  protected override readonly reading=4.69
+  protected override dawn(){return {at:start}}
+  protected override stand(o:Place){
+     if(o.id!=='light7')return super.stand(o)
+     const at=court(31.011,.777)
+     at.y=this.floor.surface(at.x,at.z,o.at.y+.4)
+     return {at,yaw:Math.PI-1.786}
   }
-  speak(text:string,time=4.6,id=''){
-     this.message=text;this.sayFor=time;this.hintId=id
-  }
-  resume(){
-     this.trail.reset();this.wedge.reset()
+  protected override settle(){
+     this.trail.reset()
      this.sling.reset()
      this.glide.reset()
      this.jan.reset()
      this.gifts.reset()
-     this.showEnd=false
-     this.spill=undefined
-     this.wound=-9
-     this.reach=0
-     this.near=undefined
      this.ford=undefined
-     const o=this.book.named.get(this.journal.checkpoint)
-     const at=o?.at
-     if(o&&at){
-        // Start beside the lantern so holding forward or following Pip
-        // doesn't immediately walk into the post.
-        const spawns:Record<string,[number,number,number]>={
-           light1:[-1.392,-.68,.577],light2:[-1.064,.203,1.034],
-           light3:[1.171,.735,-.019],light4:[-.054,-1.236,-2.012],
-           light5:[-.432,1.128,-.861],light6:[1.273,.108,-2.802],
-           keeper:[.836,1.54,-2.923]
-        }
-        const [dx,dn,heading]=spawns[o.id]??[-.68,-.68,1.136]
-        const lamp=o.id==='light7'?court(31.011,.777):place(at.x+dx,-at.z+dn)
-        lamp.y=this.floor.surface(lamp.x,lamp.z,at.y+.4)
-        this.hero.set(lamp,Math.PI-(o.id==='light7'?1.786:heading))
-        this.section=Math.min(o.area+1,available-1)
-     }else{
-        this.hero.set(start)
-        this.section=0
-     }
-     this.down=0
-     this.combo=0
-     this.hero.immune=1.6
   }
-  reset(){
-    // Whoever goes back while he is down has got his breath back too.
-    if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
-    this.resume()
-    this.cue('respawn',this.hero.p)
-    this.speak(this.journal.checkpoint==='home'?'Back at Bramble’s tree.':
-       this.journal.checkpoint==='keeper'?'Back with Jan and the little sprouts.':'The lantern kept your place.',2.2)
+  protected override open(area:number){return area<=this.journal.completed}
+  protected override passes(){return false}
+  protected override rest({water}:Fall){return water?.76:.51}
+  protected override landing(at:V){
+     const h=this.hero,{completed}=this.journal
+     // The feeder stream follows the slope of the upper water sheet.
+     // An open highland crevasse is a wind fall, with no phantom lake.
+     const river=completed>=4&&h.p.y>17.91&&inStream(at.x,-at.z)
+     const water=river||at.y<2.21
+     if(water)at.y=river?21.28+.19*(-at.z-116.32)/4.98:0
+     const back=completed>=5&&cloudTop(h.safe)&&atWind(h.p)?this.book.get('down5').at:this.ford
+     return {water,sound:water?'splash' as const:'hurt' as const,back}
   }
-  hurt(source:V,fall=false){
-     const h=this.hero
-     if((!fall&&h.immune>0)||this.down>0||this.spill)return
-     // A single knock that sends Vooo into the stream costs one heart.
-     if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
-     this.wound=fall?-9:this.t
-     this.dirty=true
-     this.combo=0
-     if(fall){
-        const at=h.p.clone()
-        // The feeder stream follows the slope of the upper water sheet.
-        // An open highland crevasse is a wind fall, with no phantom lake.
-        const river=this.journal.completed>=4&&h.p.y>17.91&&inStream(at.x,-at.z)
-        const water=river||at.y<2.21
-        if(water)at.y=river?21.28+.19*(-at.z-116.32)/4.98:0
-        const back=this.journal.completed>=5&&cloudTop(h.safe)&&atWind(h.p)?
-           this.book.get('down5').at.clone():(this.ford??h.safe).clone()
-        this.spill={at,back,age:0,water,speed:clamp(-h.v.y/12,.57,1.26)}
-        this.trail.reset()
-        this.ford=undefined
-        this.reach=this.sayFor=this.chapter=0
-        this.near=undefined
-        this.cue(water?'splash':'hurt',at)
-        h.v.setScalar(0);h.push.setScalar(0)
-        h.guard=false;h.pace=h.spin=0
-     }else{
-        this.cue('hurt',h.p)
-        h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(6.7)
-        h.v.set(0,3.063,0);h.stun=.163
-        h.grounded=false;h.launch='hurt';h.liftAge=0
-     }
-     if(this.journal.hearts<1&&!this.gifts.sip()){
-        this.down=1.41
-        this.cue('death',h.p)
-     }
-     h.immune=1.874
+  protected override letGo(){this.trail.reset();this.ford=undefined}
+  protected override sink({at}:Fall){this.cue('swim',at)}
+  protected override fetch(fall:Fall){
+     if(fall.back.y<.6)this.resume()
+     else super.fetch(fall)
   }
-  private rescue(spill:Fall,dt:number){
-     if(spill.water&&spill.age<.22&&spill.age+dt>=.22)this.cue('swim',spill.at)
-     spill.age+=dt
-     if(this.down>0)this.down-=dt
-     if(this.journal.hearts<1){
-        if(this.down>0)return
-        this.falls++
-        this.journal.hearts=this.journal.maxHearts
-        this.reset();this.dirty=true
-        return
-     }
-     if(spill.age<(spill.water?.76:.51))return
-     this.spill=undefined
-     this.falls++
-     const h=this.hero
-     if(spill.back.y<.6)this.resume()
-     else h.set(spill.back,h.yaw)
-     h.immune=1.874
-     this.cue('respawn',h.p)
-  }
-  pick(){
-     const h=this.hero.p
-     for(const item of this.book.items){
-        const {kind,id,at}=item
-        if(item.area>this.journal.completed||Math.abs(at.z-h.z)>1.31||Math.abs(at.x-h.x)>1.31||this.journal.inventory.has(id))continue
-        if(range(h,at)>(kind==='gem'?.739:.809)||h.y>at.y+.28||h.y+1.57<at.y)continue
-        this.journal.inventory.add(id)
-        this.dirty=true
-        if(kind==='gem'){
-           this.coins++
-           this.cue('coin',at,[64,67,72,64,67,72,74,71,72][(this.coins-1)%9])
-        }else if(kind==='heart'){
-           const refill=this.journal.hearts<this.journal.maxHearts
-           this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
-           this.cue('heart',at)
-           this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
-        }else{
-           rewardSeed(this,at)
-        }
-     }
-  }
-  // The storm out of the shield reaches further than a bonk, but it does
-  // not go through a wall either.
-  private blown(e:Enemy,from:V){
-     if(e.hit>=0||e.p.distanceTo(from)>=squall||Math.abs(e.p.y-from.y)>=1.9)return false
-     const eye=from.clone(),ray=e.p.clone().sub(from).setY(0),dist=ray.length()
-     eye.y+=.511
-     if(dist>.12&&this.floor.rock?.hit(eye,ray.normalize(),dist-.08))return false
-     e.bonk(from,this.floor)
-     this.kills++
-     return true
-  }
-  threats(dt:number,input:Orders){
+  protected override get carried(){return !!(this.trail.ride||this.trail.prize||this.jan.story)}
+  protected override threats(dt:number,input:Orders){
      const h=this.hero
      const turn=Math.round(this.t/tick)
      this.enemies.forEach((e,i)=>e.patrol(dt,this.floor,(turn+i)%8===0||Math.abs(e.p.x-h.p.x)+Math.abs(e.p.z-h.p.z)<44))
      for(const e of this.enemies)meetRoller(this,e,input.hold)
   }
+  protected override after(dt:number){if(!this.down)this.jan.step(dt)}
   remember(solo=false){
     const j=this.journal
     if(!j.flags.has('tablet')||!j.flags.has('melodica')||j.completed<3)return
@@ -287,7 +158,6 @@ export class Run {
   }
   mark(o:Place){
     const {journal}=this
-    const finished=o.area+1
     if(journal.completed!==o.area)return
     if(o.id==='light2'&&!journal.flags.has('shield')){
         this.trail.once('findShield','The Acorn Shield is still in the chest at the foot of Hollow Hill.')
@@ -310,18 +180,9 @@ export class Run {
        return
     }
     if(o.id==='light7'&&!journal.flags.has('garden'))return
-    journal.checkpoint=o.id
-    journal.completed=finished
-    journal.hearts=journal.maxHearts
-    this.checkpointTime=this.t
-    this.section=Math.min(finished,available-1)
-    this.cue('checkpoint',o.at)
-    this.speak('A light to lead us home.',3.7)
-    this.dirty=true
-    if(finished===available)this.speak('All seven lanterns! The last gate knows our song.',4.28)
-    else this.chapter=3.43
+    this.kindle(o,o.area+1===available?['All seven lanterns! The last gate knows our song.',4.28]:undefined)
   }
-  visit(){
+  protected override visit(){
     const h=this.hero
     if(-h.p.z>42.71&&!this.journal.completed)this.trail.once('lamp1','The lantern by the blue flags will remember where we are.')
     if(this.journal.flags.has('sprout')&&h.p.x>84&&h.p.z< -83&&h.p.y<8){
@@ -333,39 +194,32 @@ export class Run {
           if(i===1)this.speak('Jan used to sing to every little sprout. These bells still know his tune.',5.12,'memory')
        }
     }
-    let nearby:Place|undefined
-    for(const o of this.book.places){
-       const {at}=o
-       if(Math.abs(at.z-h.p.z)>5.4)continue
-       const distance=range(h.p,at),dy=h.p.y-at.y
-       if(distance>5.3||Math.abs(dy)>2.9)continue
-       this.trail.pass(o,distance,dy)
-       if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
-       if(o.id==='fork'&&this.journal.completed===2&&!this.journal.flags.has('melodica')&&distance<2.64){
-          this.trail.once('chestHint','Before we go, open the chest beside the house. Bramble left us something!')
-          continue
-       }
-       if(o.kind==='sign'&&distance<3.18&&!this.sights.has(o.id)&&
-          !(this.sayFor>1&&(o.id==='podsign'&&this.hintId==='shield'||o.id==='fork'&&this.hintId==='melodica'))){
-          this.sights.add(o.id)
-          this.speak(o.text,4.69,o.id)
-       }
-       if(o.kind==='spring'){
-          if(distance<(o.id==='shroom'?1.25:2.48)&&!this.sights.has(o.id)){
-             this.sights.add(o.id)
-             this.speak(o.text,4.4,o.id)
-          }
-          if(distance<1.012&&dy<.736&&dy>-.25&&h.v.y<=.1&&this.t-this.byCap>.341){
-             this.byCap=this.t
-             // Give a walker the same apex as a jumper striking the cap.
-             // Adding the missing potential energy avoids a one-frame step up.
-             h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
-          }
-       }
-       if(this.trail.prompt(o)&&distance<(o.returnOf?1.216:o.kind==='tablet'?2.24:o.id==='songGate'?3.135:1.97)&&Math.abs(dy)<1.15&&(!nearby||range(h.p,nearby.at)>distance))nearby=o
-    }
-    this.near=nearby
+    super.visit()
   }
+  protected override greet(o:Place,distance:number,dy:number){
+    const h=this.hero
+    if(o.id==='fork'&&this.journal.completed===2&&!this.journal.flags.has('melodica')&&distance<2.64){
+       this.trail.once('chestHint','Before we go, open the chest beside the house. Bramble left us something!')
+       return true
+    }
+    if(o.kind==='spring'){
+       if(distance<(o.id==='shroom'?1.25:2.48)&&!this.sights.has(o.id)){
+          this.sights.add(o.id)
+          this.speak(o.text,4.4,o.id)
+       }
+       if(distance<1.012&&dy<.736&&dy>-.25&&h.v.y<=.1&&this.t-this.byCap>.341){
+          this.byCap=this.t
+          // Give a walker the same apex as a jumper striking the cap.
+          // Adding the missing potential energy avoids a one-frame step up.
+          h.leap('boing',Math.sqrt(13.63**2+2*21.88*Math.max(0,.692-dy)))
+       }
+    }
+    return false
+  }
+  protected override legible(o:Place){
+    return !(this.sayFor>1&&(o.id==='podsign'&&this.hintId==='shield'||o.id==='fork'&&this.hintId==='melodica'))
+  }
+  protected override armLength(o:Place){return o.returnOf?1.216:o.kind==='tablet'?2.24:o.id==='songGate'?3.135:1.97}
   // Remember which bank we came from, even if a stomp carried us all
   // the way across the ridge without touching down. Both paths work in
   // either direction. Never return a swimmer to the mushroom or a cliff.
@@ -395,53 +249,18 @@ export class Run {
     const bank=x<=banks[0]?banks[0]:x>=banks[1]?banks[1]:undefined
     if(bank&&Math.abs(x-bank)<1.35&&this.ford?.x!==bank)this.ford=place(bank,track(bank))
   }
-  step(input:Orders,dt=tick){
-    this.t+=dt
-    this.journal.clock+=dt
-    if(this.showEnd)return
-    this.sayFor=Math.max(0,this.sayFor-dt)
-    this.chapter=Math.max(0,this.chapter-dt)
+  protected override before(){if(this.journal.completed>=2)this.crossingBank()}
+  protected override perils(){
     const h=this.hero
-    if(this.spill){this.rescue(this.spill,dt);return}
-    if(this.down>0){
-       this.down-=dt
-       if(this.down<=0){
-          this.journal.hearts=this.journal.maxHearts
-          this.reset();this.dirty=true
-       }
-       return
-    }
-    if(this.journal.completed>=2)this.crossingBank()
-    this.trail.stepOrders(dt,input)
-    this.wedge.step(input,dt,!!(this.trail.ride||this.trail.prize||this.jan.story))
-    this.footsteps+=h.grounded?h.stride:0
-    if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
-       this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
-    }
     const ravine=this.ford&&this.ford.y>6&&h.p.y<2.04&&Math.abs(-h.p.z-ridgeTrack(h.p.x))<2.82
     const plunge=h.p.y<h.safe.y-6.34&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<.36
     const current=this.ford&&this.ford.y>18&&h.p.y<22.174&&inStream(h.p.x,-h.p.z)
-    if(h.p.y<.39||ravine||plunge||current||this.journal.completed>=5&&belowWind(h.p)){this.hurt(h.p,true);return}
+    if(h.p.y<.39||ravine||plunge||current||this.journal.completed>=5&&belowWind(h.p)){this.hurt(h.p,true);return true}
     if(h.grounded&&h.touchdown>.26&&h.p.y>1.66&&!h.immune){
        const y=this.floor.surface(h.p.x,h.p.z-.21,h.p.y+.25)
        if(Math.abs(h.p.y-y)<.117)h.safe.copy(h.p)
     }
-    this.threats(dt,input)
-    if(!this.down)this.jan.step(dt)
-    this.pick()
-    this.gifts.step(dt);this.tips.step(dt)
-    // Honour the prompt that was visible when the button went down.
-    // Allow a slightly early tap when landing beside a chest after a stomp.
-    const shown=input.interact?this.near:undefined
-    this.reach=input.interact?.163:Math.max(0,this.reach-dt)
-    this.visit()
-    const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
-    if(target&&this.reach&&(input.interact||target.kind==='chest')){
-       if(target.kind!=='chest')this.hero.deed=deedFor(target)
-       this.trail.interact(target)
-       this.reach=0
-       if(!this.trail.prompt(target))this.near=undefined
-    }
+    return false
   }
   objective():Aim{
     const p=this.hero.p

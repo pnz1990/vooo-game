@@ -1,21 +1,17 @@
-import {deedFor} from '../../src/gameplay/deeds'
 import {meetRoller,runner} from '../../src/gameplay/enemies'
-import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
-import {rewardSeed} from '../../src/gameplay/rewards'
-import {V,clamp,mix} from '../../src/math'
-import type {Cue} from '../../src/gameplay/company'
+import {V} from '../../src/math'
+import {Quest,range,type Aim} from '../../src/gameplay/quest'
 import type {Fall} from '../../src/gameplay/company'
-import {Player,type Orders} from '../../src/gameplay/player'
-import type {Sfx} from '../../../src/audio/audio'
+import type {Orders} from '../../src/gameplay/player'
 import {eastWay,hall,indoors,lava,relief,rimRoad,shoulder,slopes,westWay} from '../stage/mountain'
 import {gardenLane,foundryLane,market,orchardBridge,orchardSwing,walkable} from '../stage/gardens'
 import {Floor} from './floor'
 import {Journal,available,released} from './journal'
-import {place,start,type Directory,type Place} from './places'
+import {place,start,type Place} from './places'
 import {Blaze} from './runner'
 import {Trail,seals} from './trail'
-import {Gifts,squall} from '../../src/gameplay/gifts'
+import {Gifts} from '../../src/gameplay/gifts'
 import {Stall} from '../../src/gameplay/stall'
 import {Tips} from '../../src/gameplay/nudge'
 import {tips} from './tips'
@@ -34,18 +30,15 @@ export const ropes=[
    {x:21.6,n:131.4,y:20.4,yaw:.79,wide:2.2,past:(x:number,n:number)=>Math.min(n-119,23.2-x-(131-n)*.6)},
    {x:-28.6,n:129.2,y:21.4,yaw:.4,wide:2.4,past:(x:number,n:number)=>Math.min(-14-x,129.6-n,n-60)}
 ]
-export interface Aim {at:V;hint:string}
-export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+export {range,type Aim}
 
 // Every road of the mountain, for the wind that takes him back to one.
 const home=roadsOf([...areas.flatMap(a=>[a.route,...a.branches]),...[shoulder,slopes,rimRoad,westWay,eastWay].map(wayOf)])
-export class Run{
-   readonly hero:Player
+export class Run extends Quest<Place,Floor>{
    readonly enemies:Blaze[]
    readonly trail:Trail
    readonly gifts:Gifts
    readonly stall=new Stall(this)
-   trading=false
    // Slingshot and parasol, for whoever has been to the Cherry Sky already.
    private aloft=()=>!!(this.trail.ride||this.trail.prize||this.jan.story)
    readonly glide=new Glide(this,{has:()=>this.journal.carries('parasol'),sings:()=>this.journal.flags.has('container'),busy:this.aloft,home,
@@ -61,45 +54,10 @@ export class Run{
       }})
    readonly tips=new Tips(this,tips,()=>!!(this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.teaching||this.jan.story))
    readonly jan:Trio
-   readonly sounds:Cue[]=[]
-   t=0
-   dirty=false
-   coins=0
-   get seeds(){return this.journal.seeds}
-   combo=0
-   falls=0
-   jumps=0
-   kills=0
-   section=0
-   private readonly wedge:Wedge
-   message=''
-   sayFor=0
-   hintId=''
-   chapter=0
-   checkpointTime=-9
-   showEnd=false
-   teaching=false
-   down=0
-   spill?:Fall
-   near?:Place
-   private wound=-9
-   private footsteps=0
-   private lastStep=-1
-   private reach=0
-   private sights=new Set<string>()
-   constructor(readonly floor:Floor,readonly journal=new Journal(),readonly limit=released){
+   constructor(floor:Floor,journal=new Journal(),limit=released){
+      super(floor,journal,limit)
       const {book}=floor
-      this.hero=new Player(floor,kind=>{
-         if(kind==='jump'||kind==='doubleJump')this.jumps++
-         if(kind==='land'){this.combo=0;this.lastStep=this.t}
-         this.cue(kind,this.hero.p)
-      })
-      this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
       this.enemies=book.foes.map((f,i)=>new Blaze(f,i))
-      for(const item of book.items){
-         if(!journal.inventory.has(item.id))continue
-         if(item.kind==='gem')this.coins++
-      }
       this.trail=new Trail(this)
       this.jan=new Trio(this)
       this.gifts=new Gifts(this,{
@@ -114,125 +72,43 @@ export class Run{
       floor.closed=(x,n)=>Math.max(rope?rope.past(x,n):-1,this.jan.past(x,n))
       this.resume()
    }
-   get book():Directory{return this.floor.book}
-   cue(kind:Sfx,at:V,tone?:number,phrase?:number){this.sounds.push({kind,at:at.clone(),tone,phrase})}
-   speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
-   resume(){
-      const {hero,journal,book}=this
-      this.trail.reset();this.wedge.reset()
+   // Beside the lantern and facing on, clear of the post itself.
+   protected override readonly spawns={
+      isletLight:[-.23,1.13,-1.24],footLight:[.39,1.17,.61],
+      light1:[-1.7,.6,0],organLight:[.37,1.47,.86],light2:[-.9,1.3,.2],light3:[-1.2,.9,-.7],light4:[.3,-1.4,-2.6],light5:[1.6,.9,1.25],drum:[-2.4,-1.2,-1.2]
+   } as const
+   protected override readonly stepIn=.5
+   protected override readonly welcome={home:'Back at the garden bridge.',drum:'Back beside the drum.'}
+   // Nine gems ring the Ember Call, an octave under the tablet.
+   protected override readonly tune=[69,69,69,72,71,69,69,69,76]
+   protected override readonly shove=6.7
+   protected override readonly notice=[5.3,2.9] as const
+   protected override dawn(){return {at:start(),yaw:Math.PI-1.29}}
+   protected override settle(){
+      this.trail.reset()
       this.sling.reset()
       this.glide.reset()
       this.jan.reset()
       this.gifts.reset()
-      this.showEnd=false
-      this.spill=undefined
-      this.near=undefined
-      this.wound=-9
-      this.reach=this.down=this.combo=0
       for(const e of this.enemies)e.calm()
-      const o=book.named.get(journal.checkpoint)
-      if(o){
-         // Beside the lantern and facing on, clear of the post itself.
-         const spawns:Record<string,[number,number,number]>={
-            isletLight:[-.23,1.13,-1.24],footLight:[.39,1.17,.61],
-            light1:[-1.7,.6,0],organLight:[.37,1.47,.86],light2:[-.9,1.3,.2],light3:[-1.2,.9,-.7],light4:[.3,-1.4,-2.6],light5:[1.6,.9,1.25],drum:[-2.4,-1.2,-1.2]}
-         const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0]
-         const at=place(o.at.x+dx,-o.at.z+dn,o.at.y)
-         at.y=this.floor.surface(at.x,at.z,o.at.y+.5)
-         hero.set(at,Math.PI-heading)
-         this.section=Math.min(o.stop?o.area:o.area+1,this.limit-1)
-      }else{
-         hero.set(start(),Math.PI-1.29)
-         this.section=0
-      }
-      hero.immune=1.6
    }
-   reset(){
-      // Whoever goes back while he is down has got his breath back too.
-      if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
-      this.resume()
-      this.cue('respawn',this.hero.p)
-      const at=this.journal.checkpoint
-      this.speak(at==='home'?'Back at the garden bridge.':at==='drum'?'Back beside the drum.':'The lantern kept your place.',2.2)
+   protected override open(area:number){return area<=this.journal.completed}
+   // Nothing of the road above speaks up before it opens.
+   protected override passes(o:Place){return o.area>=this.limit}
+   protected override rest({water}:Fall){return water?.76:.51}
+   // Under a raft there is still lava. Only rock keeps it out.
+   private get burning(){
+      const {x,y,z}=this.hero.p,heat=lava(x,-z)
+      return y<heat+.09&&y>heat-3
    }
-   hurt(source:V,fall=false,burn=false){
-      const h=this.hero
-      if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
-      this.wound=fall?-9:this.t
-      this.dirty=true
-      this.combo=0
-      if(fall){
-         const at=h.p.clone()
-         if(burn)at.y=lava(at.x,-at.z)
-         this.spill={at,back:h.safe.clone(),age:0,water:burn,speed:clamp(-h.v.y/12,.57,1.26)}
-         this.trail.reset()
-         this.reach=this.sayFor=this.chapter=0
-         this.near=undefined
-         this.cue(burn?'fizzle':'hurt',at)
-         h.v.setScalar(0);h.push.setScalar(0)
-         h.guard=false;h.pace=h.spin=0
-      }else{
-         this.cue('hurt',h.p)
-         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(6.7)
-         h.v.set(0,3.063,0);h.stun=.163
-         h.grounded=false;h.launch='hurt';h.liftAge=0
-      }
-      if(this.journal.hearts<1&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
-      h.immune=1.874
+   protected override landing(at:V){
+      const water=this.burning
+      if(water)at.y=lava(at.x,-at.z)
+      return {water,sound:water?'fizzle' as const:'hurt' as const}
    }
-   private revive(){
-      this.journal.hearts=this.journal.maxHearts
-      this.reset();this.dirty=true
-   }
-   private rescue(spill:Fall,dt:number){
-      spill.age+=dt
-      if(this.down>0)this.down-=dt
-      if(this.journal.hearts<1){
-         if(this.down>0)return
-         this.falls++
-         this.revive()
-         return
-      }
-      if(spill.age<(spill.water?.76:.51))return
-      this.spill=undefined
-      this.falls++
-      this.hero.set(spill.back,this.hero.yaw)
-      this.hero.immune=1.874
-      this.cue('respawn',this.hero.p)
-   }
-   private pick(){
-      const h=this.hero.p
-      for(const {kind,id,at,area} of this.book.items){
-         if(area>this.journal.completed||Math.abs(at.z-h.z)>1.31||Math.abs(at.x-h.x)>1.31||this.journal.inventory.has(id))continue
-         if(range(h,at)>(kind==='gem'?.739:.809)||h.y>at.y+.28||h.y+1.57<at.y)continue
-         this.journal.inventory.add(id)
-         this.dirty=true
-         if(kind==='gem'){
-            this.coins++
-            // Nine gems ring the Ember Call, an octave under the tablet.
-            this.cue('coin',at,[69,69,69,72,71,69,69,69,76][(this.coins-1)%9])
-         }else if(kind==='heart'){
-            const refill=this.journal.hearts<this.journal.maxHearts
-            this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
-            this.cue('heart',at)
-            this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
-         }else{
-            rewardSeed(this,at)
-         }
-      }
-   }
-   // The storm out of the shield, on an island where everybody burns.
-   private blown(e:Blaze,from:V){
-      if(e.hit>=0||e.p.distanceTo(from)>=squall||Math.abs(e.p.y-from.y)>=1.9)return false
-      const eye=from.clone(),ray=e.p.clone().sub(from).setY(0),dist=ray.length()
-      eye.y+=.511
-      if(dist>.12&&this.floor.rock?.hit(eye,ray.normalize(),dist-.08))return false
-      e.bonk(from,this.floor)
-      this.kills++
-      return true
-   }
-   private threats(dt:number,input:Orders){
+   protected override letGo(){this.trail.reset()}
+   protected override get carried(){return !!this.trail.ride}
+   protected override threats(dt:number,input:Orders){
       const h=this.hero
       for(const e of this.enemies){
          if(range(h.p,e.p)>46)continue
@@ -240,6 +116,7 @@ export class Run{
          meetRoller(this,e,input.hold,runner)
       }
    }
+   protected override after(dt:number){if(!this.down)this.jan.step(dt)}
    // The melodica has just finished a complete performance of the song.
    remember(solo=false){
       const j=this.journal
@@ -262,96 +139,34 @@ export class Run{
       if(j.completed!==o.area)return
       if(o.stop){
          const saved=this.book.named.get(j.checkpoint)
-         if((saved?.stop??0)>=o.stop||this.trail.ride)return
-         j.checkpoint=o.id;j.hearts=j.maxHearts
-         this.trail.unlock(o)
-         this.checkpointTime=this.t
-         this.cue('checkpoint',o.at)
-         this.speak(o.text,3.18)
+         if((saved?.stop??0)<o.stop&&!this.trail.ride)this.camp(o)
          return
       }
       if(o.id==='light5'&&!j.flags.has('ember')){
          this.trail.once('lostSong','The Echo Tablet by the fourth lantern has a song for us. We need it here.')
          return
       }
-      j.checkpoint=o.id
-      j.completed=o.area+1
-      j.hearts=j.maxHearts
-      this.checkpointTime=this.t
-      this.section=Math.min(j.completed,this.limit-1)
-      this.cue('checkpoint',o.at)
-      this.speak('A light to lead us home.',3.7)
-      this.dirty=true
-      if(j.completed===available)this.speak('All five lanterns! Now for the crater.',4)
-      else this.chapter=3.43
+      this.kindle(o,o.area+1===available?['All five lanterns! Now for the crater.',4]:undefined)
    }
-   private visit(){
+   protected override visit(){
       const h=this.hero,rope=ropes[this.limit-1]
       if(rope&&this.journal.completed>=this.limit&&!this.sayFor&&Math.hypot(h.p.x-rope.x,h.p.z+rope.n)<2.4)
          this.trail.once('rope','The road above is still cooling. More of the mountain opens soon!',5)
-      let nearby:Place|undefined,best=Infinity
-      for(const o of this.book.places){
-         const distance=range(h.p,o.at),dy=h.p.y-o.at.y
-         if(distance>5.3||Math.abs(dy)>2.9)continue
-         // Nothing of the road above speaks up before it opens.
-         if(o.area>=this.limit)continue
-         this.trail.pass(o,distance,dy)
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
-         if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
-            this.sights.add(o.id)
-            this.speak(o.text,4.7,o.id)
-         }
-         const reach=o.kind==='tablet'?2.24:o.id==='songGate'?3.135:o.asks?1.25:1.97
-         if(distance<reach&&distance<best&&Math.abs(dy)<1.15&&this.trail.prompt(o)){nearby=o;best=distance}
-      }
-      this.near=nearby
+      super.visit()
    }
-   step(input:Orders,dt=tick){
-      this.t+=dt
-      this.journal.clock+=dt
-      if(this.showEnd)return
-      this.sayFor=Math.max(0,this.sayFor-dt)
-      this.chapter=Math.max(0,this.chapter-dt)
+   protected override armLength(o:Place){return o.kind==='tablet'?2.24:o.id==='songGate'?3.135:super.armLength(o)}
+   protected override perils(){
+      if(this.trail.ride)return false
       const h=this.hero
-      if(this.spill){this.rescue(this.spill,dt);return}
-      if(this.down>0){
-         this.down-=dt
-         if(this.down<=0)this.revive()
-         return
+      if(this.burning||h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<-3){this.hurt(h.p,true);return true}
+      // Never send anyone back to a slab that moves or has crumbled.
+      if(h.grounded&&h.touchdown>.26&&!h.immune){
+         const slab=this.floor.under(h.p.x,h.p.z,h.p.y,.09)
+         const raised=slab?.note&&this.t-(this.trail.opened.get(slab.id)??Infinity)>1.08
+         const y=slab?slab.kind==='column'||raised?slab.y:-99:walkable(h.p.x,-h.p.z,relief(h.p.x,-h.p.z))
+         if(Math.abs(h.p.y-y)<.12&&(slab||h.p.z>39||Math.min(relief(h.p.x+.3,-h.p.z),relief(h.p.x-.3,-h.p.z),relief(h.p.x,-h.p.z+.3),relief(h.p.x,-h.p.z-.3))>h.p.y-.35))h.safe.copy(h.p)
       }
-      this.trail.stepOrders(dt,input)
-      this.wedge.step(input,dt,!!this.trail.ride)
-      this.footsteps+=h.grounded?h.stride:0
-      if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
-         this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
-      }
-      if(!this.trail.ride){
-         const heat=lava(h.p.x,-h.p.z)
-         // Under a raft there is still lava. Only rock keeps it out.
-         if(h.p.y<heat+.09&&h.p.y>heat-3){this.hurt(h.p,true,true);return}
-         if(h.p.y<h.safe.y-6.4&&h.v.y< -12.1&&this.floor.surface(h.p.x,h.p.z,h.p.y+.2)<h.safe.y-9||h.p.y<-3){this.hurt(h.p,true);return}
-         // Never send anyone back to a slab that moves or has crumbled.
-         if(h.grounded&&h.touchdown>.26&&!h.immune){
-            const slab=this.floor.under(h.p.x,h.p.z,h.p.y,.09)
-            const raised=slab?.note&&this.t-(this.trail.opened.get(slab.id)??Infinity)>1.08
-            const y=slab?slab.kind==='column'||raised?slab.y:-99:walkable(h.p.x,-h.p.z,relief(h.p.x,-h.p.z))
-            if(Math.abs(h.p.y-y)<.12&&(slab||h.p.z>39||Math.min(relief(h.p.x+.3,-h.p.z),relief(h.p.x-.3,-h.p.z),relief(h.p.x,-h.p.z+.3),relief(h.p.x,-h.p.z-.3))>h.p.y-.35))h.safe.copy(h.p)
-         }
-      }
-      this.threats(dt,input)
-      if(!this.down)this.jan.step(dt)
-      this.pick()
-      this.gifts.step(dt);this.tips.step(dt)
-      const shown=input.interact?this.near:undefined
-      this.reach=input.interact?.163:Math.max(0,this.reach-dt)
-      this.visit()
-      const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
-      if(target&&this.reach&&(input.interact||target.kind==='chest')){
-         if(target.kind!=='chest')this.hero.deed=deedFor(target)
-         this.trail.interact(target)
-         this.reach=0
-         if(!this.trail.prompt(target))this.near=undefined
-      }
+      return false
    }
    // Which part of the mountain Vooo is standing in, whatever has been lit.
    get where():'slopes'|'halls'|'shoulder'|'mine'|'rim'{

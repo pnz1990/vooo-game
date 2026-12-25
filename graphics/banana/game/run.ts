@@ -1,14 +1,11 @@
-import {deedFor} from '../../src/gameplay/deeds'
-import {meetFoe,tin} from '../../src/gameplay/enemies'
+import {tin} from '../../src/gameplay/enemies'
 import {tick} from '../../shell/motion'
-import {rewardSeed} from '../../src/gameplay/rewards'
-import {V,clamp,mix} from '../../src/math'
-import type {Cue} from '../../src/gameplay/company'
+import type {V} from '../../src/math'
+import {Quest,range,type Aim,type Spawns} from '../../src/gameplay/quest'
 import type {Fall} from '../../src/gameplay/company'
-import {Player,type Orders as Base} from '../../src/gameplay/player'
+import type {Orders as Base} from '../../src/gameplay/player'
 import {Stall} from '../../src/gameplay/stall'
 import {Tips} from '../../src/gameplay/nudge'
-import type {Sfx} from '../../../src/audio/audio'
 import {indoors as inHall} from '../stage/plan'
 import {hillAt} from '../stage/hill'
 import {inTower} from '../stage/tower'
@@ -19,21 +16,22 @@ import {Journal,available,released} from './journal'
 import {Banana,Peels,type Foe} from './patrol'
 import {Stamper} from './stamper'
 import {Tin} from './tin'
-import {start,type Directory,type Place} from './places'
+import {start,type Place} from './places'
 import {Trail} from './trail'
 import {tips} from './tips'
 
 export {available}
 export {tick}
 export type Orders=Base
-export interface Aim{at:V;hint:string}
-export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
+export {range,type Aim}
 // How deep one may fall. The harbour is down there, and in the hall the dark.
 export const deep=3.2
 const indoors=(x:number,n:number,y:number)=>inHall(x,n,y)||inTower(x,n,y)||inDepot(x,n,y)
 
-export class Run{
-   readonly hero:Player
+// How far he reaches on a line or in a tube, and how far on a belt.
+const riding={wide:1.5,reach:1.1,up:.9,down:.5},onBelt={wide:1.31,reach:1.1,up:.28,down:0}
+
+export class Run extends Quest<Place,Floor>{
    readonly enemies:Foe[]
    readonly patrol:Banana[]
    readonly tins:Tin[]
@@ -47,159 +45,51 @@ export class Run{
    get jan(){return this.trail.depot.king}
    get sling(){return this.trail.sling}
    get glide(){return this.trail.glide}
-   trading=false
-   readonly sounds:Cue[]=[]
-   t=0
-   dirty=false
-   coins=0
-   get seeds(){return this.journal.seeds}
-   combo=0;falls=0;jumps=0;kills=0;shotsFired=0
-   section=0
-   message='';sayFor=0;hintId=''
-   chapter=0
-   checkpointTime=-9
-   showEnd=false
-   teaching=false
-   down=0
-   spill?:Fall
-   near?:Place
-   private wound=-9
-   private footsteps=0
-   private lastStep=-1
-   private reach=0
-   private notes=0
-   private sights=new Set<string>()
-   constructor(readonly floor:Floor,readonly journal=new Journal(),readonly limit=released){
+   constructor(floor:Floor,journal=new Journal(),limit=released){
+      super(floor,journal,limit)
       const {book}=floor
       floor.done=id=>journal.flags.has(id)
-      this.hero=new Player(floor,kind=>{
-         if(kind==='jump'||kind==='doubleJump')this.jumps++
-         if(kind==='land'){this.combo=0;this.lastStep=this.t}
-         this.cue(kind,this.hero.p)
-      })
       this.stampers=book.guards.filter(f=>f.stamp).map((f,i)=>new Stamper(f,i))
       this.patrol=book.guards.filter(f=>!f.tin&&!f.stamp).map((f,i)=>new Banana(f,i));this.tins=book.guards.filter(f=>f.tin).map((f,i)=>new Tin(f,i))
       this.enemies=[...this.patrol,...this.tins,...this.stampers]
       this.peels=new Peels(this)
-      for(const item of book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
       this.stall=new Stall(this);this.gifts=new Gifts(this)
       this.tips=new Tips(this,tips,()=>!!(this.trail.scene||this.trail.mill.board.manned||this.trail.ride||this.trail.prize||this.spill||this.down||this.trading||this.jan.story))
       this.trail=new Trail(this)
       this.resume()
    }
-   get book():Directory{return this.floor.book}
-   cue(kind:Sfx,at:V,tone?:number,phrase?:number){this.sounds.push({kind,at:at.clone(),tone,phrase})}
-   speak(text:string,time=4.6,id=''){this.message=text;this.sayFor=time;this.hintId=id}
-   resume(){
-      const {hero,journal,book}=this,o=book.named.get(journal.checkpoint)
-      this.showEnd=this.teaching=false
-      this.spill=undefined;this.near=undefined
-      this.wound=-9
-      this.reach=this.down=this.combo=0
-      if(o){
-         // Beside the lamp and facing on, clear of the post itself.
-         // The gantry opens west towards the roots. Leave room behind the
-         // camera under the arch and line the walk up with the basket rail.
-         const spawns:Record<string,[number,number,number]>={light5:[-3.2,-1.7,1.86],depotLight:[.9,-2.7,1.5],craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.2,-1.7,Math.PI-.25],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.8,-Math.PI/2+.2],gantryLight:[-1,-4.06,-Math.PI/2],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.6],ringLight:[-2.0,-1.6,Math.PI+.2],streetLight:[1.9,-1.6,.85],crownLight:[-1.8,-1.2,-Math.PI/2+.3],light4:[1.4,-1.6,-.4]}
-         const [dx,dn,heading]=spawns[o.id]??[-.8,-.8,0],p=new V(o.at.x+dx,o.at.y,o.at.z-dn)
-         p.y=this.floor.surface(p.x,p.z,o.at.y+.6)
-         hero.set(p,Math.PI-heading)
-         this.section=Math.min(o.stop?o.area:o.area+1,this.limit-1)
-      }else{
-         hero.set(start(),Math.PI-.18)
-         this.section=0
-      }
+   // Beside the lamp and facing on, clear of the post itself. The gantry opens
+   // west towards the roots. Leave room behind the camera under the arch and
+   // line the walk up with the basket rail.
+   protected override readonly spawns:Spawns={light5:[-3.2,-1.7,1.86],depotLight:[.9,-2.7,1.5],craneLight:[-1.6,1.2,-.4],beltLight:[-2.2,1.2,-.35],light1:[1.8,1.9,.5],pressLight:[-1.4,-1.2,1.2],eastLight:[-1.2,-1.7,Math.PI-.25],campLight:[1.6,1.5,.2],hubLight:[1.1,-1.3,.6],tankLight:[-1.5,-1.6,3.3],whistleLight:[-1.1,1.3,-.3],boilerLight:[1.2,-.6,.2],walkLight:[1.8,.2,2.9],light2:[-1.6,-1.8,.3],bankLight:[-1.4,1.8,-Math.PI/2+.2],gantryLight:[-1,-4.06,-Math.PI/2],light3:[2,-1.6,.6],mailLight:[-1.5,.4,Math.PI-.5],westLight:[1.4,.4,2.6],ringLight:[-2.0,-1.6,Math.PI+.2],streetLight:[1.9,-1.6,.85],crownLight:[-1.8,-1.2,-Math.PI/2+.3],light4:[1.4,-1.6,-.4]}
+   protected override readonly welcome={home:'Back on the gallery.'}
+   // Every gem is the next note of the Gearwork March.
+   protected override readonly tune=[74,76,77,79,81,77,81,79,77,76,74]
+   protected override readonly notice=[17,9] as const
+   protected override readonly reading=5.6
+   protected override readonly shape=tin
+   protected override dawn(){return {at:start(),yaw:Math.PI-.18}}
+   protected override settle(){
       this.trail.reset();this.peels.reset()
       for(const e of this.enemies)e.calm()
       for(const e of this.patrol)if(e.def.when)e.out=this.journal.flags.has(e.def.when)
-      hero.immune=1.6
    }
-   reset(){
-      // Whoever goes back while he is down has got his breath back too.
-      if(this.journal.hearts<1)this.journal.hearts=this.journal.maxHearts
-      this.resume()
-      this.cue('respawn',this.hero.p)
-      this.speak(this.journal.checkpoint==='home'?'Back on the gallery.':'The lantern kept your place.',2.2)
+   protected override landing(at:V){
+      const inside=indoors(at.x,-at.z,at.y),lake=this.trail.deep.tide.under(at.x,-at.z,at.y),hill=-at.z<-29&&!inside,water=lake>-9||!hill&&!inside
+      at.y=lake>-9?lake+.05:water?.1:at.y
+      return {water,sound:water?'splash' as const:'fall' as const}
    }
-   hurt(source:V,fall=false,shove=5.6){
-      const h=this.hero
-      if((!fall&&h.immune>0)||this.down>0||this.spill)return
-      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
-      this.wound=fall?-9:this.t
-      this.dirty=true
-      this.combo=0
-      if(fall){
-         const at=h.p.clone(),lake=this.trail.deep.tide.under(at.x,-at.z,at.y),hill=-at.z<-29&&!indoors(at.x,-at.z,at.y),water=lake>-9||!hill&&!indoors(at.x,-at.z,at.y)
-         at.y=lake>-9?lake+.05:water?.1:at.y
-         this.spill={at,back:h.safe.clone(),age:0,water,speed:clamp(-h.v.y/12,.57,1.26)}
-         this.reach=this.sayFor=this.chapter=0
-         this.near=undefined
-         this.glide.reset();this.trail.blade.reset()
-         this.cue(water?'splash':'fall',at)
-         h.v.setScalar(0);h.push.setScalar(0)
-         h.guard=false;h.pace=h.spin=0
-      }else{
-         this.cue('hurt',h.p)
-         h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(shove)
-         h.v.set(0,3.063,0);h.stun=.163
-         h.grounded=false;h.launch='hurt';h.liftAge=0
-      }
-      if(this.journal.hearts<1&&!this.gifts.sip()){this.down=1.41;this.cue('death',h.p)}
-      h.immune=1.874
-   }
-   private revive(){
-      this.journal.hearts=this.journal.maxHearts
-      this.reset();this.dirty=true
-   }
-   private rescue(spill:Fall,dt:number){
-      spill.age+=dt
-      if(this.down>0)this.down-=dt
-      if(this.journal.hearts<1){
-         if(this.down>0)return
-         this.falls++
-         this.revive()
-         return
-      }
-      if(spill.age<.96)return
-      this.spill=undefined
-      this.falls++
-      this.hero.set(spill.back,this.hero.yaw)
+   protected override letGo(){this.glide.reset();this.trail.blade.reset()}
+   protected override fetch(fall:Fall){
+      super.fetch(fall)
       this.trail.docks.belts.reset();this.trail.docks.hoist.reset();this.trail.mill.lift.reset()
       // Where he last stood the syrup may stand by now.
-      if(this.trail.deep.tide.under(spill.back.x,-spill.back.z,spill.back.y)>spill.back.y){this.resume();this.cue('respawn',this.hero.p);return}
-      this.hero.immune=1.874
+      if(this.trail.deep.tide.under(fall.back.x,-fall.back.z,fall.back.y)>fall.back.y)this.resume()
       // Nobody throws anything at somebody who is still dripping.
       for(const e of this.enemies)e.calm(2.6)
-      this.cue('respawn',this.hero.p)
    }
-   private pick(){
-      const h=this.hero.p,riding=!!this.trail.ride,{carrying}=this.trail.docks.belts,wide=riding?1.5:1.31
-      for(const {kind,id,at,area} of this.book.items){
-         if(area>=this.limit||Math.abs(at.z-h.z)>wide||Math.abs(at.x-h.x)>wide||this.journal.inventory.has(id))continue
-         if(range(h,at)>(riding||carrying>3?1.1:kind==='gem'?.739:.809)||h.y>at.y+(riding?.9:.28)||h.y+1.57<at.y-(riding?.5:0))continue
-         this.journal.inventory.add(id)
-         this.dirty=true
-         if(kind==='gem'){
-            this.coins++
-            // Every gem is the next note of the Gearwork March.
-            this.cue('coin',at,[62,64,65,67,69,65,69,67,65,64,62][this.notes++%11]+12)
-         }else if(kind==='heart'){
-            const refill=this.journal.hearts<this.journal.maxHearts
-            this.journal.hearts=Math.min(this.journal.hearts+1,this.journal.maxHearts)
-            this.cue('heart',at)
-            this.speak(refill?'One heart back!':this.gifts.post()?'Into the Love Letter with it, for later.':'Every heart is full!',2.3)
-         }else rewardSeed(this,at)
-      }
-   }
-   private threats(dt:number,input:Orders){
-      const h=this.hero
-      for(const e of this.enemies){
-         if(range(h.p,e.p)>46||Math.abs(e.p.y-h.p.y)>22)continue
-         e.step(this,dt)
-         meetFoe(this,e,input.hold,tin)
-      }
-      this.peels.step(dt)
-   }
+   protected override get grip(){return this.trail.ride?riding:this.trail.docks.belts.carrying>3?onBelt:undefined}
+   protected override threats(dt:number,input:Orders){super.threats(dt,input);this.peels.step(dt)}
    remember(solo=false){
       const j=this.journal
       if(solo&&!j.flags.has('solo')){j.flags.add('solo');this.dirty=true}
@@ -211,83 +101,24 @@ export class Run{
       const {journal:j}=this
       if(o.stop){
          // The lamp he touched last is the one that keeps his place.
-         if(j.checkpoint===o.id||this.trail.busy)return
-         j.checkpoint=o.id;j.hearts=j.maxHearts
-         this.trail.unlock(o)
-         this.checkpointTime=this.t
-         this.cue('checkpoint',o.at)
-         this.speak(o.text,3.18)
+         if(j.checkpoint!==o.id&&!this.trail.busy)this.camp(o)
          return
       }
       if(j.completed>o.area){if(j.checkpoint!==o.id){j.checkpoint=o.id;j.hearts=j.maxHearts;this.dirty=true;this.checkpointTime=this.t;this.cue('checkpoint',o.at)}return}
       if(j.completed!==o.area)return
       if(!this.trail.ready(o)){this.trail.once(o.id,o.id==='light5'?'This lantern is cold. It waits for the whistle.':'This lantern is cold. The belt has to run before it gets any fire.',4.6);return}
-      j.checkpoint=o.id
-      j.completed=o.area+1
-      j.hearts=j.maxHearts
-      this.checkpointTime=this.t
-      this.section=Math.min(j.completed,this.limit-1)
-      this.cue('checkpoint',o.at)
-      this.dirty=true
-      if(j.completed>=this.limit)this.speak('A light to lead us home. On from here, the way is still shut.',6)
-      else{this.speak('A light to lead us home.',3.7);this.chapter=3.43}
+      this.kindle(o,o.area+1>=this.limit?['A light to lead us home. On from here, the way is still shut.',6]:undefined)
    }
-   private visit(){
+   // What he does at the console is said there, and not with his hands.
+   protected override get occupied(){return !!this.trail.manned}
+   protected override offers(o:Place){return this.trail.prompt(o)||(o.kind==='console'||o.kind==='board')&&this.trail.manned}
+   protected override perils(){
+      if(this.trail.busy)return false
       const h=this.hero
-      let nearby:Place|undefined,best=Infinity
-      for(const o of this.book.places){
-         const distance=range(h.p,o.at),dy=h.p.y-o.at.y
-         if(o.area>=this.limit||distance>17||Math.abs(dy)>9)continue
-         this.trail.pass(o,distance,dy)
-         if(distance>5.3||Math.abs(dy)>2.9)continue
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
-         if(o.kind==='sign'&&distance<3.18&&Math.abs(dy)<1.4&&!this.sights.has(o.id)&&this.sayFor<1){
-            this.sights.add(o.id)
-            this.speak(o.text,5.6,o.id)
-         }
-         if(distance<1.97&&distance<best&&Math.abs(dy)<1.15&&(this.trail.prompt(o)||(o.kind==='console'||o.kind==='board')&&this.trail.manned)){nearby=o;best=distance}
-      }
-      this.near=nearby
-   }
-   step(input:Orders,dt=tick){
-      this.t+=dt
-      this.journal.clock+=dt
-      if(this.showEnd)return
-      this.sayFor=Math.max(0,this.sayFor-dt)
-      this.chapter=Math.max(0,this.chapter-dt)
-      const h=this.hero
-      if(this.spill){this.rescue(this.spill,dt);return}
-      if(this.down>0){
-         this.down-=dt
-         if(this.down<=0)this.revive()
-         return
-      }
-      // What he does at the console is said there, and not with his hands.
-      const manned=this.trail.manned
-      this.trail.stepOrders(dt,input)
-      this.footsteps+=h.grounded?h.stride:0
-      if(this.footsteps>mix(.522,1.017,clamp(h.pace*.174))&&this.t-this.lastStep>.154){
-         this.cue('step',h.p);this.footsteps=0;this.lastStep=this.t
-      }
-      if(!this.trail.busy){
-         if(h.p.y<this.brim()){this.hurt(h.p,true);return}
-         // Never send anyone back to a brink, a belt or a crate that moves.
-         if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
-      }
-      if(!this.trail.scene)this.threats(dt,input)
-      this.gifts.step(dt);this.tips.step(dt)
-      this.pick()
-      if(manned){this.visit();return}
-      const shown=input.interact?this.near:undefined
-      this.reach=input.interact?.163:Math.max(0,this.reach-dt)
-      this.visit()
-      const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
-      if(target&&this.reach&&(input.interact||target.kind==='chest')){
-         if(target.kind!=='chest')this.hero.deed=deedFor(target)
-         this.trail.interact(target)
-         this.reach=0
-         if(!this.trail.prompt(target))this.near=undefined
-      }
+      if(h.p.y<this.brim()){this.hurt(h.p,true);return true}
+      // Never send anyone back to a brink, a belt or a crate that moves.
+      if(h.grounded&&h.touchdown>.26&&!h.immune)this.floor.haven(h.p,h.safe)
+      return false
    }
    // How deep he may be here. As long as the lift is asleep the cellar is only a
    // hole he has fallen into.
