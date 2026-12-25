@@ -1,8 +1,8 @@
 # Grape Jungle, level 5 in 3D
 
 The first island without a road. One lake, one hill in the middle of it with a temple on top, and a jungle all round that
-can be walked in any direction. The page lives in `grape/`. While it is being built the world map says so, and whoever
-knows the address (`grape/`) can already play it from the first step to the last word.
+can be walked in any direction. The page lives in `grape/`. It is complete, and
+the world map lands there once the Banana Factory has its song back.
 
 ## The secret
 

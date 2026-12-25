@@ -8,7 +8,7 @@ import {bench,pot,seat} from '../stage/village'
 import {painted,press} from '../stage/crossing'
 import {before} from '../../src/gameplay/paintedwall'
 import {balcony,capstans,decks,onDeck,shelfA,toLake,zipAt} from '../stage/hearths'
-import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
+import {booth,court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
 export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'|'knot'|'mural'
 export interface Place extends Placed{kind:Kind}
@@ -35,7 +35,7 @@ export class Directory extends Shared<Place,Roamer>{
       this.gems('way',[[4,-80.4],[1,-77],[-4,-73.4],[-6.4,-68.5],[-4.6,-63],[-1,-57]],7)
       lamp('hubLight',-6.4,-48.6,0,'The lantern at the landing. From here every way leads round the lake.',[0,-52])
       this.put('hubSign','sign',this.at(4.8,-46.8),'Left, the Lantern Falls. Right, the Grape Terraces. Straight on, the temple. Mind the steps, some of them are gone.',{faces:[0,-53],mark:0})
-      this.put('hubStall','stall',this.at(9.6,-54.2),'Moss',{faces:[2,-50]})
+      this.put('hubStall','stall',this.at(booth.x,booth.n),'Moss',{faces:[2,-50]})
       // Along the back of the Stone Serpent.
       stones.forEach((o,i)=>{if(i%2)this.item('serpent'+i,'gem',new V(o.x,o.y,-o.n))})
       // ------------------------------------------ what the people of the lake painted

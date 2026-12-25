@@ -42,6 +42,8 @@ try{
             for(const idx of [1,0,0,2]){
                const at=put[idx].at.clone()
                j.completed=Math.max(j.completed,put[idx].area)
+               // Some only appear once somebody has been helped.
+               if(put[idx].when)j.flags.add(put[idx].when)
                at.y-=.54
                j.hearts=1
                game.locate(at,.32,.23)
@@ -96,6 +98,6 @@ try{
       await shot('ending-full')
       await go('volcano','&replay=1')
       assert.deepEqual(await page.evaluate(()=>[island.run.journal.hearts,island.run.journal.maxHearts,island.run.seeds]),[3,3,0])
-      console.log('Passed. Four seed rewards, four guardian rewards, old saves, saved damage, full ending and isolated replay.')
+      console.log('Passed. Five seed rewards, five guardian rewards, old saves, saved damage, full ending and isolated replay.')
    })
 }finally{await server?.close()}

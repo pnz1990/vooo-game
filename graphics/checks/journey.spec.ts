@@ -76,10 +76,10 @@ describe('One journey over three islands',()=>{
       expect(current()).toBe('cherry')
       expect(reachable('cherry',true)).toBe(false)
       Cherry.read().save()
-      // Whoever has looked at an island that is still being built has not opened anything by it.
+      // Whoever has been to the last one, by its address, may go everywhere.
       slots.set(slot('grape'),JSON.stringify(page({flags:['awake','container']})))
-      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,false,false])
-      expect([current(),after('banana')]).toEqual(['cherry',undefined])
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,true,true])
+      expect([current(),after('banana')?.name,after('grape')]).toEqual(['cherry','grape',undefined])
       expect(forget()).toBe(true)
       expect([started(),slots.has(satchelKey()),slots.size]).toEqual([false,false,0])
    })

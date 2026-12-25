@@ -12,7 +12,7 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
    if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
    await withViewer(async page=>{
       const report=await page.evaluate(()=>{
-         const {garden:{props,treasure,buckler},run}=island
+         const {run,garden,works}=island,{props,treasure,buckler}=garden??works.fittings
          const groups={},all=new Set()
          const kinds=['lantern','sign','chest','tablet','stall','spring','mushroom']
          const wanted=run.book.places.filter(o=>kinds.includes(o.kind))
@@ -44,11 +44,12 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
       })
       for(const kind of types){
          const shot=await page.evaluate(({kind,name,hour,angle})=>{
-            const {g,garden,run}=island,{renderer,camera}=g,{hero,journal:j}=run
+            const {g,run}=island,garden=island.garden??island.works.fittings,{renderer,camera}=g,{hero,journal:j}=run
             const type=({open:'chest',back:'sign',lit:'lantern',awake:'tablet'})[kind]??kind
             const target=[...garden.props.keys()].find(o=>o.kind===type&&o.id!=='yardChest'&&o.id!=='cap')
             const item=run.book.items.find(o=>o.kind===type&&o.id!=='seed1')
             if(!target&&!item&&type!=='shield')return
+            if(item?.when)j.flags.add(item.when)
             let root=target?garden.props.get(target):item?garden.treasure.root:garden.buckler
             if(!root)throw Error('Missing '+kind)
             const at=target?.at??item?.at??run.book.places.find(o=>o.kind==='lantern').at

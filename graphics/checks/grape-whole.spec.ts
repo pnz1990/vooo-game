@@ -9,8 +9,9 @@ import {V} from '../src/math'
 
 let m:ReturnType<typeof maroon>,ways:Ways
 // The shrine can only be reached in time with the wind: grape-flames.spec.ts goes there.
-// So it is with the second tree, which one reaches by vine.
-beforeAll(()=>{m=maroon();m.run.enemies.length=0;const t=performance.now();ways=onFoot(m.run,[m.run.hero.p.clone(),new V(8,9.7,-69.4),onDeck(decks.b,toA,3,.1)]);process.stdout.write(`grape: ${ways.spots.length} places on foot, ${Math.round(performance.now()-t)} ms\n`)},120000)
+// So it is with the second tree, which one reaches by vine. And the hill begins
+// a leap behind the causeway: grape-journey.spec.ts makes it.
+beforeAll(()=>{m=maroon();m.run.enemies.length=0;const t=performance.now();ways=onFoot(m.run,[m.run.hero.p.clone(),new V(8,9.7,-69.4),onDeck(decks.b,toA,3,.1),climb.at(4.6).setY(1.6)]);process.stdout.write(`grape: ${ways.spots.length} places on foot, ${Math.round(performance.now()-t)} ms\n`)},120000)
 describe('The Grape Jungle',()=>{
    it('has a way to everything that lies or stands in it',()=>{
       const {book}=m.run,lost:string[]=[]

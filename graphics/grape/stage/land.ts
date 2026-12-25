@@ -19,6 +19,8 @@ type Way=[x:number,n:number,y:number]
 export const start=new V(4,9,84),hub=new V(0,1.3,50)
 export const pool={x:-76.5,n:-1,r:6.6}
 export const court={x:73,n:8,r:12.4,y:2.3}
+/** Where Moss has put up the stall, by the road at the landing. */
+export const booth={x:9.6,n:-54.2}
 export const shrine={x:8,n:71,r:4.6,y:9.6}
 export const village={x:-50,n:50,r:13,y:2.1}
 export const dell={x:-49,n:-55,r:12,y:1.05}
