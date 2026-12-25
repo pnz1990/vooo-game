@@ -28,11 +28,15 @@ import {water} from '../parts/falls'
 import {nose} from '../parts/nose'
 import {turning} from '../parts/court'
 import {treetops} from '../parts/leaves'
+import {walls} from '../parts/walls'
+import {racer,Zip} from '../parts/zip'
+import {Press,vintner} from '../parts/press'
 import type {Isle} from '../stage/island'
 
+const calm={x:0,z:0,far:0}
 const home=roadsOf(Object.values(roads).map(wayOf))
 export class Trail extends Handiwork<Run,Place>{
-   constructor(r:Run){super(r,{home,sings:()=>r.journal.flags.has('container')||standing.up,lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
+   constructor(r:Run){super(r,{home:p=>r.zip?.flight.on?calm:home(p),sings:()=>r.journal.flags.has('container')||standing.up,lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
    protected override carry(){this.r.floor.ride(this.r.hero)}
    protected override settle(){this.r.floor.settle(this.r.hero)}
    protected override use(o:Place){
@@ -49,6 +53,9 @@ export class Run extends Quest<Place,Floor>{
    readonly fires:Fires<Place>
    readonly gate:Gate
    readonly vine:ReturnType<typeof treetops>
+   readonly walls:ReturnType<typeof walls>
+   readonly zip:Zip
+   readonly press:Press
    readonly dials:ReturnType<typeof turning>
    readonly hollow:Hollow
    readonly colossus:Colossus
@@ -73,10 +80,10 @@ export class Run extends Quest<Place,Floor>{
       })
       this.jan=new Dreamer(this)
       this.trail=new Trail(this)
-      this.trail.add(new Folk<Run,Place>(this,people))
+      this.trail.add(new Folk<Run,Place>(this,[...people,racer,vintner]))
       this.brood=this.trail.add(broodOf(this))
       const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
-      water(this,isle,fires,gate);nose(this,isle,fires,gate);this.dials=turning(this,isle,fires,gate);this.vine=treetops(this,isle,fires,gate)
+      water(this,isle,fires,gate);nose(this,isle,fires,gate);this.dials=turning(this,isle,fires,gate);this.vine=treetops(this,isle,fires,gate);this.walls=walls(this,isle,fires);this.zip=this.trail.add(new Zip(this,isle));this.press=this.trail.add(new Press(this,isle))
       this.trail.add(new Boots(this,isle,gate));this.hollow=this.trail.add(new Hollow(this,isle,fires,gate));this.colossus=this.trail.add(new Colossus(this,isle))
       // Last, when everything that can be wet or can burn has moved.
       this.trail.add(fires)

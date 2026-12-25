@@ -23,6 +23,8 @@ const facing=(o:Deck,q:Deck)=>Math.atan2(q.n-o.n,q.x-o.x)
 /** Where one leaves each of them and gets on to the next. Never straight away
  * from the trunk: then it would stand between him and the lens. */
 export const toB=facing(decks.a,decks.b)+1.05,toA=facing(decks.b,decks.a)-1.05,toC=facing(decks.b,decks.c)-1.0,fromC=facing(decks.c,decks.b)+1.0,toLake=Math.PI+.62
+/** Where Zip hangs: the middle of him, from the beam over the way out to the lake. */
+export const zipAt=onDeck(decks.c,toLake+.66,3.42,1.98)
 export const shelfA={a:-2.23,d:3.2,y:5.75,size:1.75}
 const leave=onDeck(decks.a,toB,3.6),land=onDeck(decks.b,toA,3.6)
 export const swing={at:leave.clone().lerp(land,.5).setY(18.35),long:9.5,yaw:Math.atan2(land.x-leave.x,leave.z-land.z),most:.76}

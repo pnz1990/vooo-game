@@ -18,6 +18,9 @@ export const wares:Ware[]=[
 export const sky:Ware={id:'sky',from:0,name:'Blue scarf',does:'The one from home.',price:0,says:'The old one is still the best one.'}
 export const comet:Ware={id:'comet',from:0,name:'Comet Scarf',does:'It draws its tail in any colour.',price:0,says:'You found that yourself? I am impressed.',tint:[0xc9862b,0xf2c35b]}
 
+/** What nobody can buy: somebody has made it for him. Once he has it, Moss keeps it with the others. */
+export const made:Ware[]=[{id:'vintage',from:0,name:'Vintage scarf',does:'Trodden in time, by his own feet.',price:0,says:'This year is a very good year. It smells of feet, though.',tint:[0x7d1f4f,0xcfe07a]}]
+
 const pies='pies:',worn='wear:'
 export const wareKey=(id:string)=>'ware:'+id
 const tag=(flags:Iterable<string>,start:string)=>{for(const f of flags)if(f.startsWith(start))return f.slice(start.length)}
@@ -26,7 +29,7 @@ export const spentIn=(flags:Set<string>)=>wares.reduce((n,o)=>n+(o.id==='pie'?pi
 // The scarf round his neck. The comet is put on when it is found.
 export function scarfIn(flags:Set<string>,found:boolean):Ware{
    const id=tag(flags,worn)??(found?'comet':'sky')
-   return [sky,comet,...wares].find(o=>o.id===id&&(o===sky||(o===comet?found:o.tint&&flags.has(wareKey(o.id)))))??sky
+   return [sky,comet,...wares,...made].find(o=>o.id===id&&(o===sky||(o===comet?found:o.tint&&flags.has(wareKey(o.id)))))??sky
 }
 export function wear(flags:Set<string>,id:string){
    for(const f of [...flags])if(f.startsWith(worn))flags.delete(f)

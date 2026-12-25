@@ -18,6 +18,20 @@ const gossip=[
    [say(S,'My grandmother used to say: under the vines beats a drum, and as long as it beats, the jungle sleeps well.'),say(O,'WHAT DOES SHE EAT?'),say(S,'BEATS, Corinth.')],
    [say(O,'The ground was warm again this morning. Good for my feet.'),say(C,'He thinks somebody heats the lake for him.')]
 ]
+// And when the hill has been for a walk.
+const after=[
+   [say(O,'Hills do not walk, they said. HA!'),say(C,'It went for ONE walk, Corinth. In a thousand years.'),say(S,'And it winked at me when it came back.')],
+   [say(C,'So the painter could do hills after all.'),say(S,'He could. It was us who could not do pictures.')],
+   [say(S,'Do you hear it? Boom, ba-boom. Now I know what my grandmother meant.'),say(O,'WHAT DID SHE EAT?'),say(S,'Good night, Corinth.')]
+]
+/** What the three make of the three walls. */
+const readings=[
+   [say(S,'You have read the wall by the court! What is on it?'),pip('A purple lady, as high as the sun, and people who wave at her.'),say(C,'That is the MONSTER! And the people are running away!'),say(O,'They are waving. My grandfather is the one on the left.')],
+   [say(S,'The wall in the north! And?'),pip('A hill that is asleep, and people who play the drum for it.'),say(C,'With a nose? The painter was no good at hills.'),say(S,'It is hard to get hills right. They will not sit still.')],
+   [say(S,'And the wall in the south, what does that one say?'),pip('They build the temple. And inside the hill there is something red, and it beats.'),say(C,'That will be the cellar.'),say(O,'I always said that the cellar is damp.')]
+]
+export const wallsRead=(r:Run)=>[0,1,2].filter(i=>r.journal.flags.has('wall'+i))
+const untold=(r:Run)=>wallsRead(r).find(i=>!r.journal.flags.has('told:'+i))
 export const people:Person<Run>[]=[
    {id:'elders',name:S,tall:1.15,tone:45,
       says:r=>{
@@ -30,13 +44,30 @@ export const people:Person<Run>[]=[
             say(S,'It has a shadow. Nobody has seen more of it than that. The temple door opens for four flames: water, breath, stone and leaves.'),
             pip('West, north, east, and high up. In any order we like!')
          ]
-         if(n===4)return [say(S,'All four flames! The door stands open.'),say(C,'We would come along. But somebody has to guard the bench.')]
-         return gossip[(r.journal.clock/20|0)%gossip.length]
+         const wall=untold(r)
+         if(wall!==undefined){
+            const all=[0,1,2].every(i=>i===wall||f.has('told:'+i))
+            return [...readings[wall],...all?[say(S,'Three walls, and at last I know what is on them. I still do not know what it means. But that was worth something.'),say(S,'It fell into my knitting last spring, straight from the sky. Take it!')]:[]]
+         }
+         if(!f.has('walls:asked')&&!f.has('walls'))return [
+            say(S,'You have young eyes. Round the lake stand three painted walls, older than my grandmother. One by the Turning Court, one in the north, and one in the south, behind the dell.'),
+            say(S,'Dry vines have grown over all of them. Nobody has read them since.'),say(C,'Burn them, I always say.'),say(O,'THE WALLS?'),say(S,'The vines, Corinth. Come and tell us what is on them!')]
+         if(n===4&&!f.has('told:door'))return [say(S,'All four flames! The door stands open.'),say(C,'We would come along. But somebody has to guard the bench.')]
+         const list=f.has('mama')?after:gossip
+         return list[(r.journal.clock/20|0)%list.length]
       },
-      then:r=>{r.journal.flags.add('met:elders');r.dirty=true}},
+      then:r=>{
+         const f=r.journal.flags,wall=untold(r)
+         if(!f.has('met:elders'))f.add('met:elders')
+         else if(wall!==undefined){f.add('told:'+wall);f.add('walls:asked');if([0,1,2].every(i=>f.has('told:'+i))){f.add('walls');r.cue('levelComplete',r.hero.p)}}
+         else if(!f.has('walls:asked')&&!f.has('walls'))f.add('walls:asked')
+         else if(lit(r)===4)f.add('told:door')
+         r.dirty=true
+      }},
    {id:'mama',name:'Mama Muscat',tall:1.25,tone:52,
       says:r=>{
          const f=r.journal.flags,b=r.brood
+         if(f.has('mama')&&f.has('muscat')&&(r.journal.clock/20|0)%2)return ['A FOOT! As big as my kitchen, and right over the soup! And then it wiggled its toes and went away again.','Not a drop spilt. She has good manners, for a hill.']
          if(f.has('muscat'))return ['Listen to them. Do, Re, Mi, Fa, Sol, all day long. I would not want to miss a note of it.']
          if(b.complete)return ['Do, Re, Mi, Fa and Sol! All five! Come here and let me count you again.','This fell into the soup last night, straight from the sky. It is nothing for cooking. You have earned it!']
          if(f.has('met:mama'))return [b.found?`${['','One','Two','Three','Four','Five'][b.found]} of them ${b.found>1?'are':'is'} back! ${['','Four','Three','Two','One','None'][b.found]} still ${b.found===4?'has':'have'} an idea of a hiding place that is much too good.`:'Five of them, and not a sound! When they are quiet I worry.',

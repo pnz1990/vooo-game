@@ -28,5 +28,12 @@ export const tips:Record<string,string>={
    'Over the tip of her nose':'Run, jump, and trust me. I have wings.',
    'Take the little ones home':'Mama Muscat stands by the soup pot in the village, north-west of the lake.',
    'A Star Seed, out of the soup!':'It floats beside the pot. Walk through it!',
+   'Burn the vines off the painted wall':'Fetch a flame from the nearest bowl, and walk up to the vines. They burn like straw.',
+   'Tell Old Sultana what is on the walls':'She sits on the bench in the village, between the other two.',
+   'A Star Seed, out of the knitting!':'It floats beside the bench. Walk through it!',
+   'Jump, and open the parasol':'Run off the edge of the deck, jump, and hold [jump] in the air.',
+   'A Star Seed, over the landing!':'It floats beside the lantern at the landing. Walk through it!',
+   'Into the vat, and tread!':'Jump over the edge, right into the grapes.',
+   'Jump when the ring turns gold':'Watch the light in the vat. It closes, it turns gold, and then: hop!',
    'Down to the lake':'Follow the path to the left, down to the water. The lantern there keeps your place.'
 }

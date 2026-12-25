@@ -24,6 +24,8 @@ export interface Person<R>{
    tone?:number
    /** What they say now. The first name in a line is theirs if none is given. */
    says(r:R):string|readonly(string|Line)[]
+   /** A picture of its own, where the usual one does not do. */
+   shot?(r:R):Chat['shot']
    /** What comes of it. */
    then?(r:R):void
    /** Not here, or not in a mood to talk. */
@@ -42,7 +44,7 @@ export class Folk<R extends Talker,P extends Placed=Placed>{
       const said=p.says(r),list=typeof said==='string'?[said]:said
       r.sayFor=0
       r.hero.yaw=Math.atan2(o.at.x-r.hero.p.x,o.at.z-r.hero.p.z)
-      r.chat={p:o.at,tall:p.tall,age:0,saying:0,tone:p.tone,then:p.then&&(()=>p.then!(r)),
+      r.chat={p:o.at,tall:p.tall,age:0,saying:0,tone:p.tone,shot:p.shot?.(r),then:p.then&&(()=>p.then!(r)),
          lines:list.map(l=>typeof l==='string'?{who:'grape',name:p.name,text:l}:l.who==='pip'||l.name?l:{...l,name:p.name})}
       return true
    }

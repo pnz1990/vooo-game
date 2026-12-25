@@ -1,6 +1,6 @@
 import type {Gifts} from './gifts'
 import type {Island,Journal} from './journal'
-import {comet,eat,piesIn,sky,spentIn,wareKey as key,wares,wear,type Ware} from './wares'
+import {comet,eat,made,piesIn,sky,spentIn,wareKey as key,wares,wear,type Ware} from './wares'
 
 // Moss is a snail with a shop for a shell. Never in a hurry, and still there
 // before everybody else, on every island. What gems are for is settled here.
@@ -35,7 +35,7 @@ export class Stall{
    // Gems are gems, wherever they were found.
    get purse(){return Math.max(0,this.r.coins+this.r.journal.abroad-this.spent)}
    get scarf():Ware{return this.r.gifts.scarf}
-   get shelf(){return [...wares.filter(o=>o.from<=this.r.journal.reach||this.owns(o.id)),...(this.owns('comet')?[comet]:[]),...(wares.some(o=>o.tint&&this.owns(o.id))||this.owns('comet')?[sky]:[])]}
+   get shelf(){return [...wares.filter(o=>o.from<=this.r.journal.reach||this.owns(o.id)),...made.filter(o=>this.owns(o.id)),...(this.owns('comet')?[comet]:[]),...([...wares,...made].some(o=>o.tint&&this.owns(o.id))||this.owns('comet')?[sky]:[])]}
    // What the button beside it says.
    state(o:Ware):Deal|'buy'{
       const {journal:j,gifts}=this.r

@@ -23,6 +23,10 @@ export function causeway(m:Mason){
    m.column(new V(-2.5,.9,43.6),.34,2.5,{turn:1});m.column(new V(2.5,.9,43.6),.34,2.5,{broken:.55,turn:2})
    m.block(new V(4.6,.05,36.4),new V(.4,.4,1.6),{yaw:.8,roll:.4,round:.16,cells:3})
 }
+/** Three walls with a picture on them, in the order in which it happened. They look towards the lake. */
+export const painted=[[59.2,21.8],[-24.8,59.6],[-23.6,-58.4]].map(([x,n],i)=>({id:'wall'+i,at:new V(x,ground(x*.965,n*.965)-.02,-n),yaw:Math.atan2(-x,n)}))
+/** On the long way to the last of them there is a bowl to rest a flame in. */
+export const relay={x:-43.4,n:-37.4}
 /** Ruins here and there round the lake: whoever built this built all round it. */
 export function relics(m:Mason){
    const r=rng(912)
@@ -43,7 +47,7 @@ export function relics(m:Mason){
       m.block(new V(x,y+2.20,-n),new V(.40,.10,.40),{yaw:.05*e,round:.05,cells:3,band:[.1,.9]})
       loft(m,[[.0,.16,.16],[.08,.20,.20],[.22,.46,.46],[.40,.60,.60],[.46,.60,.60],[.47,.52,.52],[.34,.42,.42],[.28,.0,.0]],0x8a7f98,{origin:new V(x,y+2.28,-n),segments:26,steps:3,pigment:(c,a,v,t)=>{c.multiplyScalar(.9+.10*Math.sin(a*8)*Number(v>.1&&v<.38&&t<.7))}})
    }
-   for(const [x,n,yaw,l] of [[-23.5,-57.2,.18,3.6],[24.6,-55.8,-.22,3.2],[-60.6,24.2,1.4,3],[58.4,21.6,1.52,3.4],[-24.6,58.8,-.1,3.4]] as const){
+   for(const [x,n,yaw,l] of [[24.6,-55.8,-.22,3.2],[-60.6,24.2,1.4,3]] as const){
       const a=new V(x-Math.cos(yaw)*l*.5,0,-(n-Math.sin(yaw)*l*.5)),b=new V(x+Math.cos(yaw)*l*.5,0,-(n+Math.sin(yaw)*l*.5)),y=Math.min(ground(a.x,-a.z),ground(b.x,-b.z))-.1
       m.wall(a.setY(y),b.setY(y),mix(1.4,2.2,r()),.62,{course:.62,band:1,ruin:.34})
    }
@@ -56,6 +60,8 @@ export function rowAt(k:number,deg:number,out=0){const d=terraces.from+terraces.
 /** Where stairs lead up, by bearing. One has to look for each. */
 export const stairs=[129,143,122,139,128.5] as const
 export const reach=[terraces.mid-terraces.wide+5.4,terraces.mid+terraces.wide-5.4] as const
+/** Corky's press on the top terrace: the vat, where he stands, and which way the juice runs. */
+export const press=(()=>{const a=134*rad,p=rowAt(terraces.count-1,134,2.35),q=rowAt(terraces.count-1,131.75,1.75);return {x:p.x,n:p.n,bearing:a,spout:new V(Math.cos(a),0,Math.sin(a)).multiplyScalar(2.62),corky:{x:q.x,n:q.n}}})()
 export interface Bay{x:number;n:number;y:number;yaw:number}
 export const bays:Bay[]=[]
 for(let k=0;k<terraces.count;k++){

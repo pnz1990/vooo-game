@@ -1,6 +1,8 @@
 import type {Aim,Errand} from '../../src/gameplay/errands'
-import {balcony,decks,dial,fromC,onDeck,toA,type Deck,halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
+import {balcony,decks,dial,fromC,onDeck,toA,type Deck,halt,leafA,niche,rest,shelf,source,spark,zipAt} from '../stage/hearths'
 import {V} from '../../src/math'
+import {painted,press} from '../stage/crossing'
+import {wallsRead} from './people'
 import type {Run} from './run'
 
 // What there is to do for each flame, once he is there.
@@ -57,5 +59,30 @@ export const errands:Errand<Run>[]=[
       done:r=>r.journal.flags.has('muscat')&&r.journal.inventory.has('star1'),
       tally:r=>[r.brood.found,5],
       here:r=>r.brood.kids.some(k=>k.state==='row')&&r.brood.found===5||r.brood.complete,
-      aim:r=>r.journal.flags.has('muscat')?{at:r.book.items.find(o=>o.id==='star1')!.at,hint:'A Star Seed, out of the soup!'}:r.brood.found===5?{at:r.book.get('mama').at,hint:'Take the little ones home'}:undefined}
+      aim:r=>r.journal.flags.has('muscat')?{at:r.book.items.find(o=>o.id==='star1')!.at,hint:'A Star Seed, out of the soup!'}:r.brood.found===5?{at:r.book.get('mama').at,hint:'Take the little ones home'}:undefined},
+   {id:'walls',title:'What the walls say',
+      known:r=>r.journal.flags.has('walls:asked')||wallsRead(r).length>0,
+      note:r=>{const n=wallsRead(r).length;return r.journal.flags.has('walls')?'All three are read. Old Sultana found something in her knitting for it.':n===3?'All three walls are free. Old Sultana, on the bench in the village, is dying to know what is on them.':'Round the lake stand three painted walls: by the Turning Court, in the north, and in the south behind the dell. Dry vines have grown over them, and dry vines burn like straw.'},
+      done:r=>r.journal.flags.has('walls')&&r.journal.inventory.has('star2'),
+      tally:r=>[wallsRead(r).length,3],
+      here:r=>r.journal.flags.has('walls')||wallsRead(r).length===3||painted.some(o=>!r.journal.flags.has(o.id)&&o.at.distanceTo(r.hero.p)<(r.trail.ember>0?40:15)),
+      aim:r=>{
+         const f=r.journal.flags;if(f.has('walls'))return {at:r.book.items.find(o=>o.id==='star2')!.at,hint:'A Star Seed, out of the knitting!'}
+         if(wallsRead(r).length===3)return {at:r.book.get('elders').at,hint:'Tell Old Sultana what is on the walls'}
+         const next=painted.filter(o=>!f.has(o.id)).sort((a,b)=>a.at.distanceToSquared(r.hero.p)-b.at.distanceToSquared(r.hero.p))[0]
+         return {at:r.book.get(next.id).at,hint:'Burn the vines off the painted wall'}
+      }},
+   {id:'zip',title:'Once round the temple',
+      known:r=>r.journal.flags.has('met:zip'),
+      note:r=>r.journal.flags.has('zip')?'A tie with Zip! His grandfather\'s Star Seed hangs over the landing.':'Zip the bat hangs from the highest deck in the Treetops. Jump off after him, open the parasol, stay in the wind behind him, and through nine of his twelve rings.',
+      done:r=>r.journal.flags.has('zip')&&r.journal.inventory.has('star3'),
+      here:r=>r.zip.flight.on||r.journal.flags.has('zip')||r.hero.p.distanceTo(zipAt)<7,
+      aim:r=>r.journal.flags.has('zip')?{at:r.book.items.find(o=>o.id==='star3')!.at,hint:'A Star Seed, over the landing!'}:r.zip.flight.flying?{at:r.zip.flight.aim,hint:'After Zip, through the rings'}:r.zip.flight.on?{at:r.zip.flight.o.line[0],hint:'Jump, and open the parasol'}:{at:r.book.get('zip').at,hint:'A race with Zip'}},
+   {id:'press',title:'A good year',
+      known:r=>r.journal.flags.has('met:corky'),
+      note:r=>r.journal.flags.has('press')?'A whole barrel, and a scarf the colour of it. Corky says it is a very good year.':'Corky has the best grapes and no feet. Tread them for him, on the top terrace: jump when the ring turns gold, and land when it has closed. Twelve good ones fill the barrel.',
+      done:r=>r.journal.flags.has('press'),
+      tally:r=>[Math.round(r.press.vat.level*12),12],
+      here:r=>Math.hypot(r.hero.p.x-press.x,r.hero.p.z+press.n)<9,
+      aim:r=>({at:new V(press.x,9.5,-press.n),hint:r.press.vat.on?'Jump when the ring turns gold':'Into the vat, and tread!'})}
 ]

@@ -5,10 +5,12 @@ import {V} from '../../src/math'
 import {cella,crest,standing,stones,underfoot} from '../stage/hill'
 import {drum,stump} from '../stage/hollow'
 import {bench,pot,seat} from '../stage/village'
-import {balcony,capstans,decks,onDeck,shelfA} from '../stage/hearths'
+import {painted,press} from '../stage/crossing'
+import {before} from '../../src/gameplay/paintedwall'
+import {balcony,capstans,decks,onDeck,shelfA,toLake,zipAt} from '../stage/hearths'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
-export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'|'knot'
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'|'knot'|'mural'
 export interface Place extends Placed{kind:Kind}
 export interface Roamer extends PatrolPath{id:string;area:number}
 /** What the grey dream has tied into her sleep, in the order one gets to them. */
@@ -36,6 +38,8 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('hubStall','stall',this.at(9.6,-54.2),'Moss',{faces:[2,-50]})
       // Along the back of the Stone Serpent.
       stones.forEach((o,i)=>{if(i%2)this.item('serpent'+i,'gem',new V(o.x,o.y,-o.n))})
+      // ------------------------------------------ what the people of the lake painted
+      for(const o of painted){const p=before(o.at,o.yaw);this.put(o.id,'mural',this.at(p.x,-p.z),'',{faces:[o.at.x,-o.at.z]})}
       // ---------------------------------------------------- once round the lake
       const road=(id:string,s:number,count:number,side=0)=>this.gems(id,arc(s,s+count*2.1,side),count)
       road('sw',26,5);road('nw',118,5,.5);road('ne',206,5,-.4);road('se',290,5)
@@ -52,6 +56,7 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('elders','folk',seat(1).setY(ground(bench.x,bench.n)),'The elders',{angle:bench.yaw})
       this.put('mama','folk',this.at(pot.x-1.0,pot.n+1.6),'Mama Muscat',{faces:[village.x,village.n+1]})
       this.item('star1','star',this.at(pot.x-2.4,pot.n+1.2),.9,'muscat')
+      this.item('star2','star',this.at(bench.x+2.9,bench.n-.6),.9,'walls')
       this.put('tablet','tablet',this.at(village.x-6.8,village.n+7),'Echo Tablet',{faces:[village.x,village.n]})
       this.area=3
       lamp('headLight',18.6,60.6,3,'It is warm here. And it smells of grapes.',[16,56])
@@ -63,6 +68,8 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('groveCap','spring',this.at(55.7,35.7),'')
       this.put('shelfCap','spring',new V(decks.a.x+Math.cos(shelfA.a)*(shelfA.d+.25),shelfA.y,-decks.a.n-Math.sin(shelfA.a)*(shelfA.d+.25)),'')
       {const o=onDeck(decks.b,-1.15,2.5);this.put('deckChest','chest',o,'For whoever comes by air.',{faces:[decks.b.x,decks.b.n+1]})}
+      this.put('zip','folk',onDeck(decks.c,toLake+.60,3.0),'Zip',{faces:[zipAt.x,-zipAt.z]})
+      this.item('star3','star',this.at(1.9,-53.4),.9,'zip')
       this.area=5
       lamp('courtLight',59.4,10.6,5,'The stones here have been turned often. One can see it.',[56,7])
       capstans.forEach((o,i)=>this.put('turn'+'ABC'[i],'capstan',new V(o.x,o.y,-o.n),'',{angle:Math.PI}))
@@ -71,7 +78,8 @@ export class Directory extends Shared<Place,Roamer>{
       this.area=6
       lamp('vineLight',42.2,-40.6,6,'A good place for grapes, and for a rest.',[44,-34])
       const row=(k:number,b:number)=>{const r=terraces.from+terraces.deep*(k+.5),a=b*Math.PI/180;return this.at(Math.sin(a)*r,Math.cos(a)*r)}
-      this.put('terraceChest','chest',row(4,133),'The best grapes grow at the top.',{faces:[0,0]})
+      this.put('corky','folk',this.at(press.corky.x,press.corky.n),'Corky',{faces:[press.x,press.n]})
+      this.put('terraceChest','chest',row(4,139.2),'The best grapes grow at the top.',{faces:[0,0]})
       for(let k=0;k<4;k++)this.gems('row'+k,Array.from({length:4},(_,i)=>{const p=row(k,122+k%2*8+i*4);return [p.x,-p.z] as Knot}),3)
       // Who rolls about here.
       const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})

@@ -12,7 +12,8 @@ describe('The Grape Jungle',()=>{
    it('has a way to everything that lies or stands in it',()=>{
       const {book}=m.run,lost:string[]=[]
       // Behind doors that are still shut: grape-hollow.spec.ts goes there.
-      const shut=new Set(['bootsChest','drum','heartDrum','hollowChest'])
+      // And Zip hangs behind the bridge that the Flame of Leaves lets down: grape-flames.spec.ts crosses it.
+      const shut=new Set(['bootsChest','drum','heartDrum','hollowChest','zip'])
       for(const o of [...book.places,...book.items,...m.run.brood.kids.map(k=>({id:k.def.id,kind:'child',at:k.def.at}))]){
          // The knots are only there while she stands: grape-colossus.spec.ts goes to each.
          if(shut.has(o.id)||o.kind==='knot')continue
