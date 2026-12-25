@@ -9,7 +9,7 @@ import type {Fields} from '../../src/render/field'
 import type {Scales as Balance} from '../game/climb'
 import type {Slab} from '../game/places'
 import {scales,seat} from '../stage/heartwood'
-import {sheer,shy} from './shy'
+import {sheer,shy} from '../../src/render/shy'
 import {honey} from './wood'
 
 // Two leaves on one vine, and the honey that decides between them.

@@ -22,7 +22,7 @@ import {grandStair} from './grandstair'
 import type {Heaven} from './heaven'
 import {gilt,lit,silverBell} from './props'
 import type {Realm} from './realm'
-import {shy} from './shy'
+import {shy} from '../../src/render/shy'
 
 // Everything on the King's Terraces that moves, and most of it in three-four
 // time.

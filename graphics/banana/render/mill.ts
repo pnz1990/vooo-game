@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,TAU,clamp,damp,smooth} from '../../src/math'
 import {LIVE} from '../../src/render/shadow'
-import {lit} from '../../berry/render/glow'
+import {lit} from '../../src/render/glow'
 import {boilers,cellarY,floorY,landingY,pit,press,racks,slabs,vents} from '../stage/plan'
 import {Smith,at,brass,bronze,copper,cream,dark,gear,iron,steel,tooth} from '../stage/smith'
 import {driven,driver,home,onWall,pitch,plate,radius,sizes,slotOf,teeth,wallN,type Size} from '../stage/wheels'

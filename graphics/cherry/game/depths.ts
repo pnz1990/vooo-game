@@ -1,6 +1,6 @@
 import {V,clamp,damp,mix,smooth,wrap} from '../../src/math'
-import {key,pose,type Key,type Scene} from '../../berry/game/scenes'
-import {sample} from '../../berry/stage/course'
+import {key,pose,type Key,type Scene} from '../../src/camera/scenes'
+import {sample} from '../../src/environment/course'
 import {bearing,buds,crawl,den,depth,fernEye,foot,hollow,ledge,ledgeOf,ledges,lenses,level,limbOf,limbs,pods,roofed,shore,slide,spot,strip,stump,sx,sn,within,type Lens} from '../stage/hollows'
 import {vestibule} from '../stage/isles'
 import type {Place} from './places'

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import type {Orders} from '../cherry/game/run'
 import {helpless} from '../cherry/game/beetles'
 import {brink,healed} from '../cherry/game/climb'

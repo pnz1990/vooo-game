@@ -6,7 +6,7 @@ import type {Fields} from '../../src/render/field'
 import {brink,type Crumb} from '../game/climb'
 import {wayOf} from '../stage/heartwood'
 import {bark} from './ground'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
 import {Puffs} from './gales'
 
 // Dry, pale, and full of cracks, so that nobody takes it for a plank. The

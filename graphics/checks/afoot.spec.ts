@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {tick,type Orders} from '../cherry/game/run'
 import {rimOf,shelfHall,shelfTrunk} from '../cherry/stage/shelves'
 import {brittle,gapOf,inGap,seat} from '../cherry/stage/heartwood'

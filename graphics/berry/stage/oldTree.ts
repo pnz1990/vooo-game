@@ -11,7 +11,7 @@ import {barkPaint} from '../../src/world/elder'
 import {ground} from '../../src/world/land'
 import type {Gallery} from '../../src/render/gallery'
 import {woodland} from './canopy'
-import {honey,bronze,indigo} from '../render/heritage'
+import {honey,bronze,indigo} from '../../src/environment/keepsakes'
 
 // The enormous tree seen from the wind flower has two trunks, one split
 // and regrown. Their roots meet again on the far bank, beyond the light.

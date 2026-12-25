@@ -1,6 +1,6 @@
 import {V,clamp} from '../../src/math'
-import {key,type Scene} from '../../berry/game/scenes'
-import type {Cut} from '../../berry/game/blade'
+import {key,type Scene} from '../../src/camera/scenes'
+import type {Cut} from '../../src/gameplay/blade'
 import type {Orders} from '../../src/gameplay/player'
 import {floorY,indoors,upper} from '../stage/plan'
 import {inTower,tower} from '../stage/tower'

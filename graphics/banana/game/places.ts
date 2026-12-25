@@ -1,5 +1,5 @@
 import type {V} from '../../src/math'
-import type {Good,Item} from '../../berry/game/places'
+import type {Good,Item} from '../../src/gameplay/atlas'
 import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
 import {crown,eastEnd,eastLoft,ledgeA,northDeck,office,parcels,shelf,south as southDeck,street,tower,upY,westDeck,westLoft,type Label} from '../stage/tower'
 import {bulbs,thorn} from './spots'

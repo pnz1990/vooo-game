@@ -12,7 +12,7 @@ import {globals,type Fields} from '../../src/render/field'
 import {Bloom,blossoms,type Puff} from '../render/blossom'
 import {blossom,leaf} from './awakening'
 import {cloth,glowing,lantern} from './crafts'
-import {shy} from '../render/shy'
+import {shy} from '../../src/render/shy'
 import {hide} from './elder'
 import {aloft,drum,hedge} from './heartwood'
 

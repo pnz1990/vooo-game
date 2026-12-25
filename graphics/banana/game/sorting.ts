@@ -1,6 +1,6 @@
 import {V,clamp} from '../../src/math'
-import {key,type Scene} from '../../berry/game/scenes'
-import type {Cut} from '../../berry/game/blade'
+import {key,type Scene} from '../../src/camera/scenes'
+import type {Cut} from '../../src/gameplay/blade'
 import {deepIn,floorY,indoors,landingY,pit} from '../stage/plan'
 import {arm,crown,dome,drip,eastLoft,gangway,inTower,ledgeA,northDeck,office,parcels,reception,ring,shelf,south,span,spine,stamps,steps,street,tower,upDoor,upY,westDeck,westLoft,type Label} from '../stage/tower'
 import {Parcels} from './parcels'

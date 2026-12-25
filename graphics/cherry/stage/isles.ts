@@ -1,5 +1,5 @@
 import {V,TAU,clamp,fbm,mix,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 
 // The archipelago. Coordinates are east, north and height above the mean
 // level of the clouds. Every isle was sited by sighting through the title

@@ -1,9 +1,9 @@
 import {expect,it} from 'vitest'
 import {Directory,place} from '../berry/game/places'
-import {Journal} from '../berry/game/journal'
+import {Journal} from '../src/gameplay/journal'
 import {Floor} from '../berry/game/floor'
 import {Run,range} from '../berry/game/run'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {fieldTrack,ridgeTrack} from '../berry/stage/fields'
 import type {V} from '../src/math'
 

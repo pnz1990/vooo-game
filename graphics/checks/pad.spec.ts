@@ -1,7 +1,7 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest'
 import {Pad,Steps,faceOf,layoutOf,makeOf,nameOf,paging,playing,spots,stick,teach,type Layout,type Make} from '../shell/pad'
 import {towards} from '../shell/focus'
-import {spoken} from '../berry/ui/words'
+import {spoken} from '../shell/ui/words'
 
 // What the browsers call a Pro Controller, and the numbers they give its buttons.
 const chrome={id:'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)',mapping:'standard',order:['B','A','Y','X','L','R','ZL','ZR','−','+']}

@@ -1,4 +1,4 @@
-import {neutral,type Orders,type Player} from '../berry/game/player'
+import {neutral,type Orders,type Player} from '../src/gameplay/player'
 import {tick} from '../cherry/game/run'
 import {V} from '../src/math'
 

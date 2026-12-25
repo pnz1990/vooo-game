@@ -1,4 +1,4 @@
-import {giftOf} from '../berry/game/journal'
+import {giftOf} from '../src/gameplay/journal'
 import {belongs,comet,scarfIn,wares,wareKey} from '../src/gameplay/wares'
 
 // What Vooo carries, wherever he is, for the page that lists it.

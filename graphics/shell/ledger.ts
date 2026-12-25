@@ -1,4 +1,4 @@
-import {gemsOn,islands,satchel,satchelKey,slot,stored,type Island} from '../berry/game/journal'
+import {gemsOn,islands,satchel,satchelKey,slot,stored,type Island} from '../src/gameplay/journal'
 import {spentIn} from '../src/gameplay/wares'
 
 // The order of the journey, and what the saves say about it. Reads the pages

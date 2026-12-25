@@ -7,7 +7,8 @@ import {groveFloor,woodClear,woodPaint} from './canopy'
 import { orchard } from './orchard'
 import { fieldClear,fieldPaint,strawberry } from './fields'
 import { hollow,hillPaint,hillRoad,cavern } from './hill'
-import { areas, closest } from '../game/route'
+import {areas} from '../game/route'
+import {closest} from '../../src/gameplay/atlas'
 
 // The southern bluff is shared with the look development scene. The
 // meadow climb is graded across the trail so it cannot be skirted on foot.

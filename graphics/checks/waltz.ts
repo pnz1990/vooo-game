@@ -1,4 +1,4 @@
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {tick,type Orders} from '../cherry/game/run'
 import {alight,bells,byCrane,crane,eyes,forecourt,grand,landing,mount,pairs,spring,steps,stone,stoneAt,tier,way} from '../cherry/stage/terraces'
 import {nest} from '../cherry/stage/canopy'

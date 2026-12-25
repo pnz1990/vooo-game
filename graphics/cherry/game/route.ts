@@ -1,4 +1,4 @@
-import type {Section} from '../../berry/game/route'
+import type {Section} from '../../src/gameplay/atlas'
 import {deckOf,paths} from '../stage/isles'
 
 const road=(...ids:string[])=>ids.flatMap(id=>(id in paths?paths[id as keyof typeof paths]:deckOf.get(id)!.road).road)

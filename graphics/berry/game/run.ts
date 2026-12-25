@@ -2,22 +2,23 @@ import {deedFor} from '../../src/gameplay/deeds'
 import {Patrol,meetRoller} from '../../src/gameplay/enemies'
 import {Wedge} from '../../src/gameplay/wedge'
 import {tick} from '../../shell/motion'
-import {rewardSeed} from './rewards'
+import {rewardSeed} from '../../src/gameplay/rewards'
 import { V,clamp,mix } from '../../src/math'
+import type {Cue,Fall} from '../../src/gameplay/company'
 import type { Sfx } from '../../../src/audio/audio'
 import { Floor } from './floor'
-import { Player,type Orders } from './player'
+import { Player,type Orders } from '../../src/gameplay/player'
 import { available,Directory,place,start,heightAt,type Foe,type Place } from './places'
-import { Journal } from './journal'
+import { Journal } from '../../src/gameplay/journal'
 import { Keeper } from './keeper'
 import { atPalace,court } from '../stage/royal'
 import { Trail } from './trail'
-import {Gifts,squall} from './gifts'
-import {Stall} from './stall'
-import {Tips} from './nudge'
+import {Gifts,squall} from '../../src/gameplay/gifts'
+import {Stall} from '../../src/gameplay/stall'
+import {Tips} from '../../src/gameplay/nudge'
 import {tips} from './tips'
-import {Sling} from './sling'
-import {Glide,roadsOf,wayOf} from './glide'
+import {Sling} from '../../src/gameplay/sling'
+import {Glide,roadsOf,wayOf} from '../../src/gameplay/glide'
 import { insideHill,hillRoad } from '../stage/hill'
 import { crossing,fieldTrack,ridgeTrack,lowBanks,ridgeBanks } from '../stage/fields'
 import {woodland,limbs,inTreetops} from '../stage/canopy'
@@ -29,19 +30,6 @@ import {pathAt} from '../../src/world/land'
 import {divide,dell} from '../stage/highlands'
 
 export {tick}
-export interface Cue {
- kind:Sfx
- at:V
- tone?:number
- phrase?:number
-}
-export interface Spill {
-   at:V
-   back:V
-   water:boolean
-   age:number
-   speed:number
-}
 export interface Aim {at:V;hint:string}
 export const range=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Every road of the island, for the wind that takes him back to one.
@@ -89,7 +77,7 @@ export class Run {
   showEnd=false
   teaching=false
   down=0
-  spill?:Spill
+  spill?:Fall
   private wound=-9
   near?:Place
   private footsteps=0
@@ -217,7 +205,7 @@ export class Run {
      }
      h.immune=1.874
   }
-  private rescue(spill:Spill,dt:number){
+  private rescue(spill:Fall,dt:number){
      if(spill.water&&spill.age<.22&&spill.age+dt>=.22)this.cue('swim',spill.at)
      spill.age+=dt
      if(this.down>0)this.down-=dt

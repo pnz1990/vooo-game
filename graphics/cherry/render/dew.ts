@@ -8,7 +8,7 @@ import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {globals,type Fields} from '../../src/render/field'
 import {lit} from './props'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
 
 // How bright it is at a point of the hollows, for whatever is not painted
 // with the paints of the chapter: water, dew, light itself.

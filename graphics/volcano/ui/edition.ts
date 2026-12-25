@@ -1,5 +1,5 @@
-import {berryLore,type Lore} from '../../berry/ui/song'
-import type {Edition} from '../../berry/ui/screen'
+import type {Lore} from '../../shell/ui/song'
+import type {Edition} from '../../shell/ui/screen'
 import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
 import {areas} from '../game/route'
@@ -26,7 +26,7 @@ export const volcano:Edition={
    mapX,mapY,
    lamps:{isletLight:'The islet',footLight:'Cinder Slopes',light1:'The mountain’s door',organLight:'The brass keys',light2:'The far shore',light3:'The shoulder',light4:'The old mine',light5:'The rim'}
 }
-export const lore:Lore={...berryLore,level:2,island:'Strawblaze Volcano',gate:'The Crater · Song gate',
+export const lore:Lore={level:2,island:'Strawblaze Volcano',gate:'The Crater · Song gate',
    opened:'The gate is open! Put away the melodica to meet the Triplets.',first:'You did it! The mountain knocked back.',
    second:'Now it climbs. Three more!'}
 

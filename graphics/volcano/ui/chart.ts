@@ -1,5 +1,5 @@
 import {clamp,fbm,mix,noise,smooth,TAU} from '../../src/math'
-import type {Road} from '../../berry/game/route'
+import type {Road} from '../../src/gameplay/atlas'
 import {areas,highRoad,bellRoad} from '../game/route'
 import {promontory} from '../stage/gardens'
 import {lava,relief,roomAt} from '../stage/mountain'

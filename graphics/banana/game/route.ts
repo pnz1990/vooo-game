@@ -1,4 +1,4 @@
-import type {Section} from '../../berry/game/route'
+import type {Section} from '../../src/gameplay/atlas'
 
 export const areas:Section[]=[
  {name:'The High Docks',mark:[19,36],label:[19,36],route:[],branches:[],

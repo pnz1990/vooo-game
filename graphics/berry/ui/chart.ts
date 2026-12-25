@@ -1,4 +1,5 @@
-import {areas,closest,type Road} from '../game/route'
+import {areas} from '../game/route'
+import {closest,type Road} from '../../src/gameplay/atlas'
 import {clamp,fbm,noise,TAU,rng,smooth,mix} from '../../src/math'
 
 export const mapX=(east:number)=>246+east*5

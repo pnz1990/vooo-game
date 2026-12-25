@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {begin} from './foreman'
 import {fresh as cherry} from './orchard'
 import {fresh as volcano} from './peak'

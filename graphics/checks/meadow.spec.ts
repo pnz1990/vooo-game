@@ -6,8 +6,8 @@ import { Study } from '../src/motion/study'
 import { Directory,onRoad } from '../berry/game/places'
 import { Run,tick } from '../berry/game/run'
 import { Floor } from '../berry/game/floor'
-import { Journal } from '../berry/game/journal'
-import { Player,neutral } from '../berry/game/player'
+import { Journal } from '../src/gameplay/journal'
+import { Player,neutral } from '../src/gameplay/player'
 
 it('plants the soles, counter-swings the arms and clears the satchel through a complete stride study',()=>{
   const model=new Vooo({wind:{value:.52}}),study=new Study(model),r=model.rig

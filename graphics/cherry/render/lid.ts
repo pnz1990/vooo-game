@@ -9,7 +9,7 @@ import type {Fields} from '../../src/render/field'
 import {crown} from '../stage/heartwood'
 import {axisAt} from '../stage/bole'
 import {gilt,lit,rose,umber} from './props'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
 
 // The Crown Door: a blossom of eight wooden petals that lies shut across
 // the top of the shaft. Four of its petals wake with either bell.

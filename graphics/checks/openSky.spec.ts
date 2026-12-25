@@ -1,6 +1,6 @@
 import {describe,expect,it,vi} from 'vitest'
 import {PerspectiveCamera} from 'three'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {Chase} from '../cherry/actors/chase'
 import {Journal,logKey,replayKey} from '../cherry/game/journal'
 import type {Orders} from '../cherry/game/run'

@@ -5,9 +5,9 @@ import {loft,oval} from '../../src/art/loft'
 import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {shield} from '../../berry/render/heritage'
+import {shield} from '../../src/environment/keepsakes'
 import {gem} from '../../src/environment/treasure'
-import {gild} from '../../berry/render/boons'
+import {gild} from '../../src/cast/boons'
 
 // The prizes themselves, as he holds them up out of the chest. All of them
 // are about as big as his two hands.

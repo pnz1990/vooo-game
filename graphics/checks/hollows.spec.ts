@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {Chase} from '../cherry/actors/chase'
 import type {Orders,Run} from '../cherry/game/run'
 import {cavern} from '../cherry/stage/cavern'

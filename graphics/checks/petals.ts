@@ -1,4 +1,4 @@
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {tick,type Orders} from '../cherry/game/run'
 import {aloft,boards,brackets,brittle,floorY,fungus,gapOf,inGap,nest,off,plates,reachOf,scales,seat,vine,wayOf,type Gap} from '../cherry/stage/heartwood'
 import {V} from '../src/math'

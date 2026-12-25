@@ -1,4 +1,4 @@
-import type {Section} from '../../berry/game/route'
+import type {Section} from '../../src/gameplay/atlas'
 import {duskPath,foundryLane,gardenLane,market,middle,orchardBridge,orchardSwing} from '../stage/gardens'
 import {rimRoad,shoulder,slopes,westWay,eastWay,onHall} from '../stage/mountain'
 

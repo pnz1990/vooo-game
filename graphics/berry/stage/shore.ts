@@ -3,10 +3,10 @@ import {V,noise,smooth,TAU} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Fields} from '../../src/render/field'
 import {GardenRock} from '../../src/environment/rocks'
-import {Flags} from './flags'
+import {Flags} from '../../src/environment/flags'
 import {crestRoad,edgeOfRace,saltWidth,strand,topWidth} from './cascade'
 import type {Verge} from '../../src/environment/verge'
-import type {Course} from './course'
+import type {Course} from '../../src/environment/course'
 
 const land=(x:number,n:number)=>ground(x,-n)
 const foot=(x:number,n:number)=>new V(x,land(x,n),-n)

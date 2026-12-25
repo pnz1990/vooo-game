@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,TAU,clamp,mix,rng,smooth} from '../../src/math'
 import {LIVE,STILL} from '../../src/render/shadow'
-import {lit} from '../../berry/render/glow'
+import {lit} from '../../src/render/glow'
 import {boxed,hall,hatch,mouth,runway,upper} from '../stage/plan'
 import {Smith,at,bronze,copper,cream,dark,ink,iron,rust,steel,wood} from '../stage/smith'
 import {Flaps,atEater,atHopper} from '../stage/mouths'

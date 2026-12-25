@@ -1,5 +1,5 @@
 import {V,clamp,fbm,mix,noise,rng,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 import {axisAt,boleAt} from './bole'
 import {easy,lay} from './isles'
 import {polar,turn} from './hollows'

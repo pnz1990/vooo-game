@@ -1,7 +1,7 @@
 import {faceOf,holding,kinOf,layoutOf,lessons,nameOf,playing,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from './pad'
 import {ears} from './ears'
-import {button} from '../berry/ui/kit'
-import {glyph as icon} from '../berry/ui/emblems'
+import {button} from './ui/kit'
+import {glyph as icon} from './ui/emblems'
 import './bench.css'
 
 // The page where a controller is tried out. Every button lights up when it is

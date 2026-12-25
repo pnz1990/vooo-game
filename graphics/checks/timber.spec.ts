@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {Chase} from '../cherry/actors/chase'
 import type {Orders} from '../cherry/game/run'
 import {aloft,balconies,bark,boards,brackets,core,floorY,gapOf,gapSpot,inGap,off,plates,reachOf,seat,vine,wayOf} from '../cherry/stage/heartwood'

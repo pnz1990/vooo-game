@@ -1,9 +1,9 @@
-import {crest,glyph as icon,quarters} from '../../berry/ui/emblems'
-import {button} from '../../berry/ui/kit'
+import {crest,glyph as icon,quarters} from '../../shell/ui/emblems'
+import {button} from '../../shell/ui/kit'
 import type {Settings} from '../../shell/settings'
 import type {Thing} from '../../shell/bag'
 import type {Account,Chapter} from '../../shell/ledger'
-import '../../berry/ui/screen.css'
+import '../../shell/ui/screen.css'
 import './page.css'
 
 export type Leaf='title'|'map'|'menu'|'confirm'|'pad'

@@ -1,5 +1,5 @@
 import {describe,test,expect} from 'vitest'
-import {FrameBudget} from '../berry/game/quality'
+import {FrameBudget} from '../src/render/quality'
 import {renderScale} from '../berry/game/day'
 
 function drive(q:FrameBudget,hz:number,n:number){

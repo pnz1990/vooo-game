@@ -2,12 +2,12 @@ import {expect,it} from 'vitest'
 import {Group} from 'three'
 import {V} from '../src/math'
 import {Vooo} from '../src/cast/vooo'
-import {Gait} from '../berry/actors/gait'
-import {socket,wearShield} from '../berry/actors/arms'
+import {Gait} from '../src/motion/gait'
+import {socket,wearShield} from '../src/motion/arms'
 import {Directory,onRoad} from '../berry/game/places'
 import {Run,tick} from '../berry/game/run'
 import {Floor} from '../berry/game/floor'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 
 function duel(offset:number,equipped=true,kind:'bite'|'pod'='bite'){
    const book=new Directory(),p=onRoad(14.96)

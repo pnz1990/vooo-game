@@ -1,5 +1,5 @@
 import {mix,noise,smooth} from '../../src/math'
-import {Course,sample} from './course'
+import {Course,sample} from '../../src/environment/course'
 
 // Both trails curve round the same escarpment. At the foot the salt grass
 // runs down into the spray. High above it two spurs pinch the river.

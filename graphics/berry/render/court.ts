@@ -9,8 +9,8 @@ import type {Fields} from '../../src/render/field'
 import {janRing as j} from '../stage/royal'
 import {dangerRadius} from '../game/keeper'
 import type {Run} from '../game/run'
-import {heart} from './treasure'
-import {honey,wheat} from './heritage'
+import {heart} from '../../src/environment/treasure'
+import {honey,wheat} from '../../src/environment/keepsakes'
 
 const centre=new V(j.x,j.y,-j.n)
 const ring=`

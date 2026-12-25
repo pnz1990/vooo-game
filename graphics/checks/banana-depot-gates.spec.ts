@@ -1,6 +1,6 @@
 import {leaves} from '../banana/stage/gate'
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {tick} from '../banana/game/run'
 import {depot,domeAt,inDepot,loge,place,vents} from '../banana/stage/depot'
 import {V,rng} from '../src/math'

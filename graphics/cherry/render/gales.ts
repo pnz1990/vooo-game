@@ -21,7 +21,7 @@ import type {Heaven} from './heaven'
 import {lotus,small} from './lotus'
 import {blossom,gilt,lit} from './props'
 import type {Realm} from './realm'
-import {shy} from './shy'
+import {shy} from '../../src/render/shy'
 import {Watcher} from './watcher'
 
 // What moves in the crown, and what moves it: flowers the wind climbs out of,

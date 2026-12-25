@@ -9,7 +9,7 @@ import {piping} from '../../src/cast/form'
 import {STILL,type Shades,moving} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {cliff} from '../render/ground'
-import {shy} from '../render/shy'
+import {shy} from '../../src/render/shy'
 import {cap,heart,isleOf} from './isles'
 import {hanging,line,poles,posts,stoneLanterns} from './lamps'
 

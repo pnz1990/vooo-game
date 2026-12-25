@@ -2,9 +2,9 @@ import {expect,it} from 'vitest'
 import {V} from '../src/math'
 import {Directory,place} from '../berry/game/places'
 import {Floor} from '../berry/game/floor'
-import {Journal} from '../berry/game/journal'
+import {Journal} from '../src/gameplay/journal'
 import {Run,range} from '../berry/game/run'
-import {neutral,type Orders} from '../berry/game/player'
+import {neutral,type Orders} from '../src/gameplay/player'
 import {cavern,hillRoad} from '../berry/stage/hill'
 
 const setup=()=>{

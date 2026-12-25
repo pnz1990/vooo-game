@@ -4,10 +4,10 @@ import {Switchboard} from '../../src/gameplay/switches'
 import {V,clamp,damp,smooth,wrap} from '../../src/math'
 import type {Orders} from '../../src/gameplay/player'
 import {holds,leafRim,leafRoad,spray,stepReach,type Place,type Slab} from './places'
-import {asks} from '../../berry/game/stall'
-import {Sling,type Mark as AnyMark} from '../../berry/game/sling'
-import {Blade} from '../../berry/game/blade'
-import {RoseCage} from '../../berry/game/roses'
+import {asks} from '../../src/gameplay/stall'
+import {Sling,type Mark as AnyMark} from '../../src/gameplay/sling'
+import {Blade} from '../../src/gameplay/blade'
+import {RoseCage} from '../../src/gameplay/roses'
 import {vestibule} from '../stage/isles'
 import {along,eased,frame,reach,spanOf,toss} from './winds'
 import {Canopy} from './canopy'
@@ -22,7 +22,7 @@ import type {Run} from './run'
 // anything alive.
 export interface Mark extends AnyMark{bell?:Place;foe?:Foe;glass?:Glass;pod?:number}
 export interface Ride{vent:Place;from:V;age:number;span:number;f:number;x:number;y:number;vx:number;vy:number;hops:number}
-export {range,nock,rate} from '../../berry/game/sling'
+export {range,nock,rate} from '../../src/gameplay/sling'
 const f0=frame(),spot=new V(),line=new V()
 
 export class Trail extends Switchboard<Run>{

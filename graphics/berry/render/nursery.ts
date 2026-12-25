@@ -8,7 +8,7 @@ import {piping,petal} from '../../src/cast/form'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {honey,wheat,bronze,sigil} from './heritage'
+import {honey,wheat,bronze,sigil} from '../../src/environment/keepsakes'
 import {strawberryFruit} from '../../src/environment/berries'
 import type {Run} from '../game/run'
 

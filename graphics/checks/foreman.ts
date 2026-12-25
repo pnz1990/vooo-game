@@ -1,5 +1,5 @@
 import {expect} from 'vitest'
-import {neutral,type Orders} from '../berry/game/player'
+import {neutral,type Orders} from '../src/gameplay/player'
 import {Directory} from '../banana/game/places'
 import {Floor} from '../banana/game/floor'
 import {Journal} from '../banana/game/journal'

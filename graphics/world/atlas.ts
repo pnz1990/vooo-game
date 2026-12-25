@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Island} from '../berry/game/journal'
+import type {Island} from '../src/gameplay/journal'
 import {V,clamp,damp,mix,smooth,wrap} from '../src/math'
 import {leafRaft} from '../cherry/render/props'
 import {account,chapters,type Account} from '../shell/ledger'

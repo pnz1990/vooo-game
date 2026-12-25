@@ -1,5 +1,5 @@
 import {TAU,clamp,noise} from '../../src/math'
-import type {Course} from '../../berry/stage/course'
+import type {Course} from '../../src/environment/course'
 import {bearing,brackets,depth,hollow,ledges,lenses,limbs,polar,roofed,slide,spot,stump,sx,sn,wall,within,buds} from '../stage/hollows'
 import {vestibule} from '../stage/isles'
 

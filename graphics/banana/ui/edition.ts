@@ -1,5 +1,5 @@
-import {berryLore,type Lore} from '../../berry/ui/song'
-import type {Edition,Tale} from '../../berry/ui/screen'
+import type {Lore} from '../../shell/ui/song'
+import type {Edition,Tale} from '../../shell/ui/screen'
 import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
 import {areas} from '../game/route'
@@ -111,7 +111,7 @@ export const banana:Edition={
    pin:(run,at)=>around(run.hero.p)?roundPin(at):aloft(run.hero.p)?roofPin(at):within(run.hero.p)?shaftPin(at):below(run.hero.p)?cellarPin(at):undefined,
    hour:hourAt,mapX,mapY
 }
-export const lore:Lore={...berryLore,level:4,island:'Banana Factory',gate:'The Great Whistle · Song gate',
+export const lore:Lore={level:4,island:'Banana Factory',gate:'The Great Whistle · Song gate',
    opened:'All eleven notes! Put away the melodica, and listen.',first:'You did it! The wheels are turning.',
    second:'Left, right. And on!',third:'Now a little lower…',last:'And the last one, long and warm.'}
 const tale=STORY[4]

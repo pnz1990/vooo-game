@@ -7,7 +7,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {carpet,carpetHalf,ring} from '../stage/court'
-import {sheer,shy} from './shy'
+import {sheer,shy} from '../../src/render/shy'
 
 const vermilion=0xb8503f,rust=0x8f3f36,gilt=0xd09a45,cream=0xf0e0c4
 

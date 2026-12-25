@@ -1,4 +1,4 @@
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import type {Orders,Run} from '../cherry/game/run'
 import {stoneAt} from '../cherry/stage/terraces'
 import {V,rng} from '../src/math'

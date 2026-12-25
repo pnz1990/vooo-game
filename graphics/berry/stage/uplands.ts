@@ -7,7 +7,7 @@ import {ground} from '../../src/world/land'
 import type {Fields} from '../../src/render/field'
 import {GardenRock} from '../../src/environment/rocks'
 import {divide,dell,cut1,cleft,windGap,trackBreadth,windPaint} from './highlands'
-import {Flags} from './flags'
+import {Flags} from '../../src/environment/flags'
 import type {Verge} from '../../src/environment/verge'
 
 const land=(x:number,n:number)=>ground(x,-n)

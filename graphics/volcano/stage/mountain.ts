@@ -1,7 +1,7 @@
 import {clamp,fbm,mix,noise,profile,smooth} from '../../src/math'
 import {useLandscape,ground,type Landscape} from '../../src/world/land'
 import {promontory,edgeOfGardens,verge,bowl,bowlRadius} from './gardens'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 
 // One mountain. The trail winds once around it: the cinder slopes to the
 // south, halls inside the southern flank, a steaming shoulder to the east,

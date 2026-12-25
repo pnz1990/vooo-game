@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 export default defineConfig({
   root:'banana',
-  resolve:{alias:[{find:/^\.\/orchestra\/player$/,replacement:resolve('berry/sound/player.ts')}]},
+  resolve:{alias:[{find:/^\.\/orchestra\/player$/,replacement:resolve('shell/sound/player.ts')}]},
   base:'./',
   server:{host:'127.0.0.1',port:5198,fs:{allow:[resolve('..')]}},
   preview:{host:'127.0.0.1',port:4198},

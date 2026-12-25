@@ -1,7 +1,7 @@
 import {V,mix,TAU} from '../../src/math'
 import {ground} from '../../src/world/land'
-import type {Item,Good} from '../../berry/game/places'
-import type {Point,Road} from '../../berry/game/route'
+import type {Item,Good} from '../../src/gameplay/atlas'
+import type {Point,Road} from '../../src/gameplay/atlas'
 import {landing,orchardBridge,orchardSwing,foundryLane} from '../stage/gardens'
 import {crack,crucible,floorOfCrater,hall,lake,onHall,raise,shoulder,storeys,rimRoad} from '../stage/mountain'
 

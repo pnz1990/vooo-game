@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {Directory} from '../banana/game/places'
 import {Floor} from '../banana/game/floor'
 import {Journal} from '../banana/game/journal'

@@ -1,9 +1,9 @@
 import {dances} from '../game/encore'
-import {button} from '../../berry/ui/kit'
+import {button} from '../../shell/ui/kit'
 import './encore.css'
-import {berryLore,type Lore} from '../../berry/ui/song'
+import type {Lore} from '../../shell/ui/song'
 import type {V} from '../../src/math'
-import type {Edition,Tale} from '../../berry/ui/screen'
+import type {Edition,Tale} from '../../shell/ui/screen'
 import type {Run} from '../game/run'
 import {STORY,type Line} from '../../../src/game/story'
 import {hourAt} from '../game/sky'
@@ -65,7 +65,7 @@ export const cherry:Edition={
    hour:hourAt,
    mapX,mapY,pin:onChart
 }
-export const lore:Lore={...berryLore,level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
+export const lore:Lore={level:3,island:'Cherry Sky',gate:'The King’s Terraces · Song gate',
    opened:'The gate is open! Put away the melodica to meet the king.',first:'You did it! The petals are turning.',
    second:'One, two, three. And three more!',third:'Now a little lower…',last:'And the last one, long and warm.'}
 const tale=STORY[3]

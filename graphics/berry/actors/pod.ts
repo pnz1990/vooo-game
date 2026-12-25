@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {tumble} from './arms'
+import {tumble} from '../../src/motion/arms'
 import {V,TAU,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval,axes} from '../../src/art/loft'

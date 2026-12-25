@@ -1,9 +1,9 @@
 import {afterEach,describe,expect,it,vi} from 'vitest'
-import {Journal as Berry,slot} from '../berry/game/journal'
+import {Journal as Berry,slot} from '../src/gameplay/journal'
 import {Journal as Volcano} from '../volcano/game/journal'
 import {Journal as Cherry} from '../cherry/game/journal'
 import {Journal as Banana} from '../banana/game/journal'
-import {rewardSeed} from '../berry/game/rewards'
+import {rewardSeed} from '../src/gameplay/rewards'
 import {V} from '../src/math'
 
 function local(){

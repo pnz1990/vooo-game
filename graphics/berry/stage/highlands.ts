@@ -1,5 +1,5 @@
 import {mix,smooth,noise} from '../../src/math'
-import {Course,sample} from './course'
+import {Course,sample} from '../../src/environment/course'
 
 // The spine is visible from the waterfall. Once the wind carries Vooo
 // across the saddle, the same road forks around a sunken bowl of flowers.

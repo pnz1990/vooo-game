@@ -1,5 +1,5 @@
 import {V,clamp,fbm,mix,noise,profile,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 import {lay,vestibule} from './isles'
 
 // The Root Hollows, under the turf the great tree stands on. Everything is

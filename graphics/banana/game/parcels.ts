@@ -1,5 +1,5 @@
 import {V,clamp,smooth} from '../../src/math'
-import type {Cut} from '../../berry/game/blade'
+import type {Cut} from '../../src/gameplay/blade'
 import {packed,parcels,type Parcel} from '../stage/tower'
 import type {Mover} from './floor'
 import type {Run} from './run'

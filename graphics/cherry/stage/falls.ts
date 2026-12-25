@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
-import {thin} from '../render/shy'
+import {thin} from '../../src/render/shy'
 import {isleOf,onCap,streams} from './isles'
 
 // Petal-pink water. Threads of paint slide down with it and tear into

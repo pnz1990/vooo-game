@@ -1,4 +1,4 @@
-import type {Stop} from '../../berry/game/floor'
+import type {Stop} from '../../src/gameplay/atlas'
 import * as T from 'three'
 import {V,TAU,noise,rng,fbm,smooth} from '../../src/math'
 import {Rocks} from '../../src/art/rock'

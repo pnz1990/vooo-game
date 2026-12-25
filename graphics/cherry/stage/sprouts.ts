@@ -7,7 +7,7 @@ import type {Glow} from '../render/glow'
 import {blossom,leaf,strew} from './awakening'
 import {about,brackets,brittle,core,floorY,gaps,gapOf,ground,reachOf,scales,shelf,shelfOf,shelves,sill,through,turn,vent,wayOf,within} from './heartwood'
 import {brink} from './timber'
-import {aside} from '../render/shy'
+import {aside} from '../../src/render/shy'
 import {amber,mushroom,rose,sow,sprigs,teal,type Hue} from './undergrowth'
 
 // What grows in the Hollow Trunk. The mushrooms have come up with the damp

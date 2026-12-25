@@ -1,11 +1,11 @@
 
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {Run,tick,type Orders} from '../cherry/game/run'
 import {brackets,crawl,den,flower,limbOf,pods,polar,slide,spot,stump,sx,sn} from '../cherry/stage/hollows'
 import {leafRoad} from '../cherry/game/places'
 import {deckOf,paths} from '../cherry/stage/isles'
 import type {V} from '../src/math'
-import type {Course} from '../berry/stage/course'
+import type {Course} from '../src/environment/course'
 
 // Plays Cherry Sky with the same orders as a gamepad. It does not know that
 // the ground can end. Every leap in the route is one it had to make.

@@ -1,4 +1,4 @@
-import type {Island} from '../berry/game/journal'
+import type {Island} from '../src/gameplay/journal'
 
 // The page between two pages: Grandmother Bramble's blue melodica, the same
 // one that opens the 2D game (index.html in the root), in the same units. It

@@ -3,10 +3,10 @@ import {TAU,V,fbm,mix,noise,rng,up} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {sample} from '../../berry/stage/course'
+import {sample} from '../../src/environment/course'
 import {bearing,depth,ground,ledges,limbs,slide,spot,stump,sx,sn,wall,within} from './hollows'
 import {vestibule} from './isles'
-import {aside} from '../render/shy'
+import {aside} from '../../src/render/shy'
 
 // What the great flower wakes: every root in the hall remembers that it
 // belongs to a cherry tree. The buds are all there from the start, folded up

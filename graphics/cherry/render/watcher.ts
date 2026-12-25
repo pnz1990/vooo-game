@@ -6,7 +6,7 @@ import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {eye,gateAt,inKnot,knot} from '../stage/canopy'
 import {blossom,lit} from './props'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
 
 // The watcher in the knot. An old branch broke off there, and over the years
 // the scar has become a face: an eye that sleeps, and under it a mouth that

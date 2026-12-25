@@ -4,11 +4,11 @@ import {flight} from './flight'
 import {V,clamp,smooth,wrap} from '../../src/math'
 import type {Run} from './run'
 import type {Place} from './places'
-import type {Orders} from './player'
+import type {Orders} from '../../src/gameplay/player'
 import {Pea} from './seeds'
-import {asks} from './stall'
-import {Blade} from './blade'
-import {RoseCage} from './roses'
+import {asks} from '../../src/gameplay/stall'
+import {Blade} from '../../src/gameplay/blade'
+import {RoseCage} from '../../src/gameplay/roses'
 
 export class Trail extends Switchboard<Run>{
   readonly peas:Pea[]=[]

@@ -1,4 +1,4 @@
-import type {Island} from '../berry/game/journal'
+import type {Island} from '../src/gameplay/journal'
 import {chapters,healed} from './ledger'
 import {voyage,type Port} from './voyage.html'
 

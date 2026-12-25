@@ -7,7 +7,7 @@ import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import {type Fields} from '../../src/render/field'
 import {GardenRock} from '../../src/environment/rocks'
-import {honey,indigo,wheat,bronze} from './heritage'
+import {honey,indigo,wheat,bronze} from '../../src/environment/keepsakes'
 import type {Run} from '../game/run'
 
 type Mark='moon'|'sun'

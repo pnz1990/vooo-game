@@ -6,7 +6,7 @@ import {piping,petal} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {cavern,depth} from './hill'
-import {indigo,bronze,honey} from '../render/heritage'
+import {indigo,bronze,honey} from '../../src/environment/keepsakes'
 
 // A curl of luminous caps leads from the first web to the seed niche.
 export function nursery(u:Fields){

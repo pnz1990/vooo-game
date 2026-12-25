@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { areas, closest, distance, stars } from '../berry/game/route'
+import {areas,stars} from '../berry/game/route'
+import {closest,distance} from '../src/gameplay/atlas'
 import { mapX, mapY } from '../berry/ui/chart'
 
 it('joins the seven places in world space, with three optional seeds off the road', () => {

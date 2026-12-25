@@ -1,5 +1,5 @@
 import {mix,smooth,noise,V} from '../../src/math'
-import {Course,sample} from './course'
+import {Course,sample} from '../../src/environment/course'
 
 // Walk under the chimes, cross the glade, then turn back towards the lake.
 // The sheltered middle stays low so the crown reads against the mountains.

@@ -1,5 +1,5 @@
 import {TAU,V,mix,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 import {songFor} from '../../../src/audio/compose/songs'
 import {cap,inset,lay} from './isles'
 import {court,forecourt,threshold,upon,type Post} from './terraces'

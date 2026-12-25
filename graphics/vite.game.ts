@@ -19,7 +19,7 @@ const door:Plugin={name:'door',apply:'build',generateBundle:{order:'post',handle
 const page=(name:string)=>resolve(name+'/index.html')
 export default defineConfig({
   plugins:[travel,door],
-  resolve:{alias:[{find:/^\.\/orchestra\/player$/,replacement:resolve('berry/sound/player.ts')}]},
+  resolve:{alias:[{find:/^\.\/orchestra\/player$/,replacement:resolve('shell/sound/player.ts')}]},
   base:'./',
   server:{host:'127.0.0.1',port:5199,fs:{allow:[resolve('..')]},open:false},
   preview:{host:'127.0.0.1',port:4199},

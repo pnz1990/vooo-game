@@ -6,7 +6,7 @@ import {ring as hoop,sweep} from '../../src/art/sweep'
 import {panel,petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {hardHat} from '../../berry/render/cap'
+import {hardHat} from '../../src/cast/cap'
 import {pitch,radius,teeth,type Size} from '../stage/wheels'
 import {gear,tooth} from '../stage/smith'
 

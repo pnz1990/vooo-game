@@ -1,19 +1,18 @@
 import type {Boughs} from '../../src/gameplay/boughs'
 import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact} from './contact'
+import {bodyHeight,Contact} from '../../src/gameplay/contact'
 import {roundsOf} from '../../src/gameplay/girth'
 import { V, clamp, smooth, mix } from '../../src/math'
 import {janRing,songGate} from '../stage/royal'
 import {limbs,limbWidth} from '../stage/canopy'
 import {roof,vaultCeiling} from '../stage/hill'
 import { ground,pathAt } from '../../src/world/land'
-import type { Obstacle } from '../../src/world/basin'
+import type {Stop} from '../../src/gameplay/atlas'
+import type {Obstacle} from '../../src/world/basin'
 import type { Solids } from '../../src/world/solids'
 import { heightAt,holds,type Directory } from './places'
 
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-// What is `air` only the lens minds.
-export interface Stop extends Obstacle {when?:()=>boolean;smallProp?:boolean;air?:boolean}
 const noStops:Stop[]=[]
 
 // The drawing, movement and feet use the same terrain function. A shelf

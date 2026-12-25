@@ -1,6 +1,6 @@
 import {V,clamp} from '../../src/math'
-import {key,type Scene} from '../../berry/game/scenes'
-import type {Cut} from '../../berry/game/blade'
+import {key,type Scene} from '../../src/camera/scenes'
+import type {Cut} from '../../src/gameplay/blade'
 import {anchors,arch,at,cave,cellarY,chamber,cradle,eastEnd,far,floorY,gantryY,isle,knot,landingY,ledge,lobby,northBank,pit,plates,rafts,shore,side,sluice,southEnd,tide,tunnel,westEnd} from '../stage/plan'
 import {Cradle} from './cradle'
 import {Roots,bulbs} from './roots'

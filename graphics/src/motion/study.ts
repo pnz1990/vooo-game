@@ -1,5 +1,5 @@
-import { Player, neutral, type Support } from '../../berry/game/player'
-import { Gait } from '../../berry/actors/gait'
+import { Player, neutral, type Support } from '../gameplay/player'
+import { Gait } from './gait'
 import type { Vooo } from '../cast/vooo'
 
 // Exercise the actual character controller and pose solver without a world

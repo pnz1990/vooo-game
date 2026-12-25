@@ -1,4 +1,4 @@
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {tick,type Orders} from '../cherry/game/run'
 import {centre,dangerRadius} from '../cherry/game/pitt'
 import {carpet,ring,tablet} from '../cherry/stage/court'

@@ -1,5 +1,5 @@
 import {clamp,fbm,mix,noise,smooth,TAU} from '../../src/math'
-import type {Road} from '../../berry/game/route'
+import type {Road} from '../../src/gameplay/atlas'
 import {areas} from '../game/route'
 import {deckOf,heart,inset,isles,onCap,paths,pond,streams,vestibule} from '../stage/isles'
 import {terraces} from '../stage/terraces'

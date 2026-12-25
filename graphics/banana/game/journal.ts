@@ -1,4 +1,4 @@
-import {Journal as Page,slot,stored,carried} from '../../berry/game/journal'
+import {Journal as Page,slot,stored,carried} from '../../src/gameplay/journal'
 
 export const logKey=slot('banana')
 // Five lanterns on the way, and the sixth is lit when everybody goes home.

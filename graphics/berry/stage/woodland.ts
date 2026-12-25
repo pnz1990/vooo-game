@@ -11,7 +11,7 @@ import {piping} from '../../src/cast/form'
 import type {Gallery} from '../../src/render/gallery'
 import {woodland,woodWidth,toGround,limbs} from './canopy'
 import {GardenRock} from '../../src/environment/rocks'
-import {sigil,honey,bronze,indigo} from '../render/heritage'
+import {sigil,honey,bronze,indigo} from '../../src/environment/keepsakes'
 import type {Verge} from '../../src/environment/verge'
 
 // A curled rachis with paired leaflets. Every frond is built once, then

@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest'
 import {Object3D,PerspectiveCamera,Scene} from 'three'
-import {Discovery} from '../berry/actors/discovery'
+import {Discovery} from '../src/cast/discovery'
 import {cap,inset,isles} from '../cherry/stage/isles'
 import {lights} from '../src/render/field'
 import {TAU,V} from '../src/math'

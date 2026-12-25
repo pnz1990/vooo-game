@@ -1,6 +1,6 @@
 import {describe,expect,it,vi} from 'vitest'
-import {neutral} from '../berry/game/player'
-import {Journal as Berry,carried} from '../berry/game/journal'
+import {neutral} from '../src/gameplay/player'
+import {Journal as Berry,carried} from '../src/gameplay/journal'
 import {Journal} from '../cherry/game/journal'
 import {presents,pull,squall} from '../cherry/game/gifts'
 import {tick,type Orders,type Run} from '../cherry/game/run'

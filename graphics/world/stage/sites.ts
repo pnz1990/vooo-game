@@ -1,4 +1,4 @@
-import type {Island} from '../../berry/game/journal'
+import type {Island} from '../../src/gameplay/journal'
 import {V} from '../../src/math'
 import {reliefs,type Lamp} from './relief'
 import {Ground} from './relief-map'

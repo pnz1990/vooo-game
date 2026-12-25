@@ -1,5 +1,5 @@
 import {dances} from './encore'
-import {Gifts as Shared,pull,squall} from '../../berry/game/gifts'
+import {Gifts as Shared,pull,squall} from '../../src/gameplay/gifts'
 import type {Place} from './places'
 import type {Foe} from './foes'
 import type {Run} from './run'

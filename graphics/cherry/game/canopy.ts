@@ -1,4 +1,4 @@
-import {brake,pull,still} from '../../berry/game/glide'
+import {brake,pull,still} from '../../src/gameplay/glide'
 import {V,clamp,damp,mix,smooth} from '../../src/math'
 import {aloft} from '../stage/heartwood'
 import {airy,thicket} from '../stage/crown'

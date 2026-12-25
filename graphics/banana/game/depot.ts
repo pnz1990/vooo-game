@@ -1,6 +1,6 @@
 import {V,TAU,clamp,damp,mix,smooth,wrap} from '../../src/math'
-import {key,type Key,type Scene} from '../../berry/game/scenes'
-import type {Cut} from '../../berry/game/blade'
+import {key,type Key,type Scene} from '../../src/camera/scenes'
+import type {Cut} from '../../src/gameplay/blade'
 import {at,indoors} from '../stage/plan'
 import {gate,leaves} from '../stage/gate'
 import {depot,gates,inDepot,inner,loge,onFloor,outer,place,vents,west} from '../stage/depot'

@@ -3,7 +3,7 @@ import {Ambience} from './game/ambience'
 import {Journal} from './game/journal'
 import {tick} from './game/run'
 import {cherry,lore,story} from './ui/edition'
-import {musicMeter} from '../berry/sound/player'
+import {musicMeter} from '../shell/sound/player'
 import {play} from '../shell/chapter'
 
 play(({qa,replay,persist,audio,muted,canvas})=>{

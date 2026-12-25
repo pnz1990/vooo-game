@@ -1,5 +1,5 @@
 import {V} from '../../src/math'
-import {key,type Scene} from '../../berry/game/scenes'
+import {key,type Scene} from '../../src/camera/scenes'
 import type {Orders} from '../../src/gameplay/player'
 import {at,arch,floorY,highDeck,indoors,landingY,lowDeck,lowY,perch,pit,press,slabs,upper,vents} from '../stage/plan'
 import {wallN} from '../stage/wheels'

@@ -1,8 +1,8 @@
 import {Island} from './game/island'
-import {Journal} from './game/journal'
+import {Journal} from '../src/gameplay/journal'
 import {Ambience} from './game/ambience'
 import {tick} from './game/run'
-import {berryEdition} from './ui/screen'
+import {berry,lore} from './ui/edition'
 import {STORY} from '../../src/game/story'
 import {play} from '../shell/chapter'
 import {ready} from '../shell/ready'
@@ -12,7 +12,7 @@ play(({qa,replay,persist,canvas})=>{
    // Locked-clock captures use the exact requested sample on the same thread.
    if(!qa||new URLSearchParams(location.search).has('waves'))g.lake.bands.start()
    return {
-      name:'berry',game,edition:berryEdition,story:STORY[1] as never,song:1,opening:'meadow',band:1,
+      name:'berry',game,edition:berry,lore,story:STORY[1] as never,song:1,opening:'meadow',band:1,
       score:()=>[run.jan.battling?run.jan.hp===1?'bossPinch':'boss':'meadow',.64],
       air:{quiet:()=>air.quiet(),update:(ctx,angle)=>{air.update(ctx,run,angle)}},
       warm:idle=>ready(g.renderer,g.scene,g.camera,idle),

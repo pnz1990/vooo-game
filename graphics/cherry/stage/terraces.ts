@@ -1,6 +1,6 @@
 import {CatmullRomCurve3} from 'three'
 import {V,smooth} from '../../src/math'
-import {Course,sample} from '../../berry/stage/course'
+import {Course,sample} from '../../src/environment/course'
 import {cap,inset,isleOf,lay} from './isles'
 
 // The King's Terraces. Five isles hang one above the other to the north-east

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {V,TAU,mix} from '../../src/math'
 import {ring as hoop,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
-import {lit} from '../../berry/render/glow'
+import {lit} from '../../src/render/glow'
 import {Kit,type Stuffs} from '../stage/kit'
 import {Smith,brass,copper,cream,dark,ink} from '../stage/smith'
 

@@ -16,7 +16,7 @@ import {crownDoor} from './lid'
 import {fungus,fungusPaint,type Caps} from './marvels'
 import type {Realm} from './realm'
 import {Balances} from './scales'
-import {sheer} from './shy'
+import {sheer} from '../../src/render/shy'
 
 // The wonders of the Hollow Trunk: the wind, what holds it back, and what it
 // moves. Every pane of amber that breaks lets in the day, and lamp after lamp

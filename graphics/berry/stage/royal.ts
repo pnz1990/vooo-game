@@ -1,5 +1,5 @@
 import {V,mix,smooth,noise} from '../../src/math'
-import {Course,sample} from './course'
+import {Course,sample} from '../../src/environment/course'
 
 export const janRing={x:1.303,n:88.83,y:5.371,r:8.461}
 export const songGate={x:janRing.x,n:100.764}

@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest'
 import {clockText,hourAt,islandLook,renderScale,secondsPerHour} from '../berry/game/day'
-import {Journal} from '../berry/game/journal'
+import {Journal} from '../src/gameplay/journal'
 import {fresh} from '../src/state'
 import {lights,setLight} from '../src/render/field'
 

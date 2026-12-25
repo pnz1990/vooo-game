@@ -1,5 +1,5 @@
 import {V,wrap} from '../src/math'
-import {neutral,type Orders} from '../berry/game/player'
+import {neutral,type Orders} from '../src/gameplay/player'
 import {Run,tick} from '../volcano/game/run'
 import {onHall} from '../volcano/stage/mountain'
 

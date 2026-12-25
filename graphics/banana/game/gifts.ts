@@ -1,4 +1,4 @@
-import {Gifts as Shared,squall} from '../../berry/game/gifts'
+import {Gifts as Shared,squall} from '../../src/gameplay/gifts'
 import type {Place} from './places'
 import type {Foe} from './patrol'
 import type {Run} from './run'

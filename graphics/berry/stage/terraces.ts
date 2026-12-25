@@ -7,7 +7,7 @@ import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import {ground} from '../../src/world/land'
 import {GardenRock} from '../../src/environment/rocks'
-import {Flags} from './flags'
+import {Flags} from '../../src/environment/flags'
 import type {Verge} from '../../src/environment/verge'
 import {tiers,span,tierHeight,dressedStone as stair,janRing as circle,songGate} from './royal'
 

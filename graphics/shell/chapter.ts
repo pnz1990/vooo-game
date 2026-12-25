@@ -3,14 +3,14 @@ import {songFor} from '../../src/audio/compose/songs'
 import type {MusicId} from '../../src/audio/music/tracks'
 import type {Line} from '../../src/game/story'
 import {renderScale} from '../src/render/style'
-import type {Island as Name,Journal} from '../berry/game/journal'
+import type {Island as Name,Journal} from '../src/gameplay/journal'
 import {neutral,type Orders} from '../src/gameplay/player'
-import {FrameBudget} from '../berry/game/quality'
-import {musicMeter} from '../berry/sound/player'
+import {FrameBudget} from '../src/render/quality'
+import {musicMeter} from './sound/player'
 import {Controller} from './controller'
-import {MelodicaPanel} from '../berry/ui/melodica'
-import {Display,el,type Edition,type Screen,type Tale} from '../berry/ui/screen'
-import type {Lore} from '../berry/ui/song'
+import {MelodicaPanel} from './ui/melodica'
+import {Display,el,type Edition,type Screen,type Tale} from './ui/screen'
+import type {Lore} from './ui/song'
 import {clamp,type V} from '../src/math'
 import {Readout} from '../src/render/readout'
 import type {Meter} from '../src/render/meter'
@@ -56,7 +56,7 @@ export interface Plan<R extends Journeyman>{
    name:Name
    game:Stage<R>
    edition:Edition
-   lore?:Lore
+   lore:Lore
    story:Record<string,Line[]|undefined>&{intro:Line[]}
    song:number
    // The tune an island opens with, and how loud its band sits.

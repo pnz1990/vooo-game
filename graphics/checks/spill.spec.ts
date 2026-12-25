@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {Run} from '../berry/game/run'
 import {Directory,place} from '../berry/game/places'
 import {Floor} from '../berry/game/floor'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 
 function fall(hearts=3){
    const run=new Run(new Floor(new Directory())),h=run.hero

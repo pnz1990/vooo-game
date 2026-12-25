@@ -1,7 +1,7 @@
 import { V, mix, TAU } from '../../src/math'
 import { ground, pathAt } from '../../src/world/land'
 import { home } from '../../src/world/layout'
-import { type Point, type Road } from './route'
+import type {Good,Item,Point,Road} from '../../src/gameplay/atlas'
 import { hillRoad,cavern,roof } from '../stage/hill'
 import { fieldTrack, ridgeTrack, highStones } from '../stage/fields'
 import {woodland,limbs,echoStone,onLimb,toGround} from '../stage/canopy'
@@ -13,15 +13,8 @@ import { gradeIsland } from '../stage/valley'
 
 export const available = 7
 export const start=home.clone()
-export type Good='gem'|'heart'|'star'
 export type Threat='bite'|'pod'
 export type PlaceKind='spring'|'lantern'|'sign'|'chest'|'brazier'|'web'|'switch'|'updraft'|'gate'|'tablet'|'brambles'|'home'|'stall'
-export interface Item {
-  id:string
-  kind:Good
-  at:V
-  area:number
-}
 export interface Place {
   id:string
   kind:PlaceKind

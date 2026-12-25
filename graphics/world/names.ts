@@ -1,4 +1,4 @@
-import type {Island} from '../berry/game/journal'
+import type {Island} from '../src/gameplay/journal'
 // What a lantern is called on the card of its island.
 export const lampName:Record<Island,Record<string,string>>={
    berry:{light1:'First lantern',light2:'Second lantern',light3:'Third lantern',light4:'Fourth lantern',light5:'Fifth lantern',light6:'Sixth lantern',light7:'Seventh lantern',keeper:'Jan’s little sprouts'},

@@ -7,7 +7,7 @@ import {petal} from '../../src/cast/form'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {honey,sigil} from './heritage'
+import {honey,sigil} from '../../src/environment/keepsakes'
 export {echoTablet} from '../../src/environment/tablet'
 
 const turquoise=0x5edfc9,parchment=0xffdf84

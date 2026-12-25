@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest'
-import {neutral} from '../berry/game/player'
+import {neutral} from '../src/gameplay/player'
 import {V,rng} from '../src/math'
 // Every button at random, enemies awake, from every stage of an island: looks
 // for crashes, impossible numbers and scenes that never end. A tool, run by hand:

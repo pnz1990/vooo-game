@@ -1,5 +1,5 @@
 import {V,clamp,damp,smooth} from '../../src/math'
-import {key,type Scene} from '../../berry/game/scenes'
+import {key,type Scene} from '../../src/camera/scenes'
 import type {Orders} from '../../src/gameplay/player'
 import {at,cells,feedY,indoors,landingY,lowRun,lowY,mouth,roofTop,shutter,slopeOf,towers,upper,yard} from '../stage/plan'
 import {Barrels} from './barrels'
