@@ -1,7 +1,7 @@
 import {Journal as Page,carried,slot,stored} from '../../src/gameplay/journal'
 
 export const logKey=slot('grape')
-export const lanterns=8
+export const lanterns=9
 // Everything he found on the four islands before this one. Whoever comes here
 // first, by the address, has the tools as well: nobody would get far without.
 export class Journal extends Page{

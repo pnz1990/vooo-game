@@ -48,10 +48,12 @@ export class Bot<R extends Played>{
    towards(x:number,n:number){const {p}=this,dx=x-p.x,dn=n+p.z,l=Math.hypot(dx,dn)||1;return {east:dx/l,north:dn/l}}
    flat(x:number,n:number){return Math.hypot(this.p.x-x,this.p.z+n)}
    go(x:number,n:number,{dash=false,near=.35,patience=20,each}:{dash?:boolean;near?:number;patience?:number;each?:()=>Partial<Orders>|void}={}){
-      let best=Infinity,stale=0,aside=0,side=1
+      let best=Infinity,stale=0,aside=0,side=1,shown=0
       for(let t=0;t<patience;t+=tick){
          const d=this.flat(x,n)
          if(d<near)return this
+         // While he is being shown something nobody walks, and nobody loses patience.
+         if((this.run.trail as {scene?:unknown}).scene&&(shown+=tick)<30){t-=tick;this.step(each?.()||{});continue}
          // Held up by a post: a step to one side, then to the other.
          if(d<best-.02||!this.run.hero.grounded){best=Math.min(best,d);stale=0}else if(++stale===200){aside=60;side=-side;stale=-60}
          const o=this.towards(x,n)

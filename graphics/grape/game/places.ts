@@ -85,6 +85,7 @@ export class Directory extends Shared<Place,Roamer>{
       const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})
       walk('g1',0,[-26,-55],[-34,-51],.9);walk('g2',1,[-61,-14],[-62,-22]);walk('g3',2,[-40,55],[-31,57],.8);walk('g4',3,[25,60],[31,57]);walk('g5',4,[49,45],[55,48],.9);walk('g6',5,[61,-6],[60,-14]);walk('g7',6,[30,-49],[38,-47],.8);walk('g8',1,[-62,17],[-60,26],.9)
       this.area=7
+      lamp('templeLight',2.7,-8.35,7,'All the way up. Somebody has kept this one burning for a very long time.',[0,-6])
       this.put('bootsChest','chest',new V(cella.x,crest.y+.03,-(cella.n+.95)),'',{faces:[cella.x,cella.n-6]})
       this.put('drum','lantern',new V(3.9,1.0,-4.7),'Warm light, and below it a heart that beats.',{faces:[0,2]})
       this.put('heartDrum','drum',new V(0,drum.y,-drum.n),'')

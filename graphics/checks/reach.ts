@@ -16,9 +16,9 @@ const key=(p:V,g:number)=>Math.round(p.x/g)*4000000+Math.round(p.z/g)*2000+Math.
 export class Ways{
    readonly spots:V[]=[]
    readonly next:number[][]=[]
-   /** The way on foot between two places, as points to walk to. */
+   /** The way on foot between two places, as points to walk to. Nobody walks along the very edge of the water, or in it, who can help it. */
    path(from:V,to:V,near=1.1){
-      const {spots,next}=this,nearest=(p:V)=>{let b=0,d=Infinity;spots.forEach((s,i)=>{const e=(s.x-p.x)**2+(s.z-p.z)**2+4*(s.y-p.y)**2;if(e<d){d=e;b=i}});return b}
+      const {spots,next}=this,nearest=(p:V)=>{let b=0,d=Infinity;spots.forEach((s,i)=>{if(next[i].length<3)return;const e=(s.x-p.x)**2+(s.z-p.z)**2+4*(s.y-p.y)**2;if(e<d){d=e;b=i}});return b}
       const a=nearest(from),was=new Int32Array(spots.length).fill(-1),far=new Float32Array(spots.length).fill(Infinity),open=[a];was[a]=a;far[a]=0
       const goal=(i:number)=>Math.hypot(spots[i].x-to.x,spots[i].z-to.z)<near&&Math.abs(spots[i].y-to.y)<1.2
       let end=-1
@@ -27,7 +27,7 @@ export class Ways{
       for(let r=0;r<rounds.length&&end<0;r++)for(const i of rounds[r]??[]){
          if(Math.round(far[i]*2)<r)continue
          if(goal(i)){end=i;break}
-         for(const j of next[i]){const d=far[i]+spots[i].distanceTo(spots[j])+.6*Math.max(0,spots[i].y-spots[j].y-1.5);if(d<far[j]-.01){far[j]=d;was[j]=i;const q=Math.max(r+1,Math.round(d*2));for(let k=rounds.length;k<=q;k++)rounds.push([]);rounds[q].push(j)}}
+         for(const j of next[i]){const d=far[i]+spots[i].distanceTo(spots[j])+.6*Math.max(0,spots[i].y-spots[j].y-1.5)+(spots[j].y<.03?12:spots[j].y<.2?2.4:0);if(d<far[j]-.01){far[j]=d;was[j]=i;const q=Math.max(r+1,Math.round(d*2));for(let k=rounds.length;k<=q;k++)rounds.push([]);rounds[q].push(j)}}
       }
       if(end<0)throw Error(`no way on foot from ${from.toArray().map(v=>v.toFixed(1))} to ${to.toArray().map(v=>v.toFixed(1))}`)
       const line:V[]=[];for(let i=end;i!==a;i=was[i])line.unshift(spots[i])
@@ -52,8 +52,14 @@ export function onFoot(run:Isle,starts:V[],{grid=.75,wet=-.3,far=130,sink=30}={}
             if(p.distanceToSquared(last)<1e-6)ok=false
          }
          if(p.y<wet||Math.hypot(p.x,p.z)>far)continue
-         const id=key(p,grid)
-         let j=seen.get(id);if(j===undefined){j=queue.length;seen.set(id,j);queue.push(p)}
+         // Somebody else's spot in the same square may lie behind a fence: then this one stands for itself.
+         const id=key(p,grid),same=(q:V)=>{
+            if(q.distanceToSquared(p)<.04)return true
+            const g=p.clone();for(let j=0;j<8;j++){floor.move(g,(q.x-p.x)/8,(q.z-p.z)/8);const y=floor.surface(g.x,g.z,g.y+.125);if(y<g.y-sink)return false;last.copy(g);g.y=y}
+            return Math.hypot(q.x-g.x,q.z-g.z)<.12
+         }
+         let j=seen.get(id);if(j!==undefined&&!same(queue[j]))j=seen.get(id+.5)
+         if(j===undefined){j=queue.length;seen.set(seen.has(id)?id+.5:id,j);queue.push(p)}
          if(j!==i)to.push(j)
       }
    }

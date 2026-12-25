@@ -1,6 +1,9 @@
 import {decks,onDeck,toA} from '../grape/stage/hearths'
 import {beforeAll,describe,expect,it} from 'vitest'
 import {byJumping,onFoot,type Ways} from './reach'
+import {bays} from '../grape/stage/crossing'
+import {climb} from '../grape/stage/hill'
+import {ground} from '../grape/stage/land'
 import {maroon} from './castaway'
 import {V} from '../src/math'
 
@@ -27,6 +30,20 @@ describe('The Grape Jungle',()=>{
       for(const o of book.places)if(o.kind!=='folk'&&o.kind!=='knot'){const y=floor.surface(o.at.x,o.at.z,o.at.y+.5);if(Math.abs(y-o.at.y)>.25)off.push(`${o.id}: ${(o.at.y-y).toFixed(2)}`)}
       expect(off).toEqual([])
    })
+   it('has a winding stair that he walks up and down, without a leap, wherever he sets his feet',()=>{
+      const {run,bot}=maroon(),h=run.hero;run.enemies.length=0
+      const spot=(s:number,side:number)=>{const p=climb.at(s,side);p.y=run.floor.surface(p.x,p.z,p.y+.7);return p}
+      for(const side of [0,-.8,.8,-.4,.4]){
+         h.set(spot(4.6,side).setY(spot(4.6,side).y+.02),0)
+         for(const up of [true,false])for(let k=0;k<=54;k++){
+            const s=up?5+.5*k:32-.5*k,p=spot(s,side);bot.until(()=>!run.trail.scene&&!run.chat,20)
+            bot.go(p.x,-p.z,{near:.3,patience:2});expect(Math.abs(h.p.y-p.y),`${side} at ${s}`).toBeLessThan(.45)
+         }
+      }
+   })
+   it('has its vines planted in the terraces, all along',()=>{
+      expect(bays.filter(o=>Math.abs(ground(o.x,o.n)-o.y)>.28).map(o=>[o.x,o.n,ground(o.x,o.n)-o.y].map(v=>+v.toFixed(2)).join())).toEqual([])
+   })
    it('offers no knot while she sleeps, wherever they lie',()=>{
       const {run}=m;for(const o of run.book.places.filter(o=>o.kind==='knot')){expect(run.trail.prompt(o),o.id).toBeFalsy();expect(run.near?.id).not.toBe(o.id)}
    })
@@ -52,7 +69,8 @@ describe('The little bunch',()=>{
       expect(brood.found).toBe(5)
       expect(run.errands.current?.id).toBe('muscat')
       const s=run.book.get('hubLight').at;h.set(new V(s.x+1.2,s.y+.2,s.z+1.2),0)
-      bot.walk(ways,mama,{near:1.5}).until(()=>brood.complete,6).act('mama')
+      // Along the road and over the log.
+      bot.walk(ways,new V(-57.4,1.5,12)).walk(ways,mama,{near:1.5}).until(()=>brood.complete,6).act('mama')
       expect(run.journal.flags.has('muscat')).toBe(true)
       const star=run.book.items.find(o=>o.id==='star1')!.at;bot.go(star.x,-star.z,{near:.3}).wait(.2)
       expect(run.journal.inventory.has('star1')).toBe(true)

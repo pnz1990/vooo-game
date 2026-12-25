@@ -29,19 +29,19 @@ describe('The five knots',()=>{
       bot.go(6.6,-7.5,{near:.4,patience:9});expect(run.journal.flags.has('knotDoor')).toBe(true);expect(run.jan.hp).toBe(4)
    },20000)
    it('and lets go when he is hurt, and it winds itself up again',()=>{
-      const {run,bot}=aloft();bot.go(0,-7.6,{near:.3});bot.act('knotDoor');bot.go(4.5,-8.1,{near:.4});expect(run.colossus.yarn.out[0]).toBeGreaterThan(.3)
+      const {run,bot}=aloft();bot.go(0,-7.6,{near:.3});bot.act('knotDoor');bot.go(4.2,-8.1,{near:.4}).wait(.6);expect(run.colossus.yarn.out[0]).toBeGreaterThan(.3)
       run.hurt(run.hero.p.clone().add(new V(1,0,0)));bot.wait(.4);expect(run.colossus.yarn.held).toBe(-1);bot.wait(4);expect(run.colossus.yarn.out[0]).toBe(0)
    },20000)
    it('one round the temple: he goes round it, the way it is not wound',()=>{
       const {run,bot}=aloft(),h=run.hero;bot.go(0,-7.6,{near:.4})
       const id='knotTemple'
-      bot.go(-5.6,-7.9,{near:.4}).go(-7.0,-4.4,{near:.4});bot.act(id);expect(run.colossus.yarn.held).toBe(2)
+      bot.go(-5.6,-7.9,{near:.4}).go(-7.6,-6.1,{near:.4}).go(-7.3,-4.4,{near:.4});bot.act(id);expect(run.colossus.yarn.held).toBe(2)
       // Whoever sees a bough coming jumps over it, and he also jumps where a slab stands in his way.
       let was=new V(),slow=0
       const each=()=>{
-         const near=run.colossus.boughs.some(b=>Math.abs(h.p.z-b.lane)<3&&b.x-h.p.x>0&&b.x-h.p.x<4.2);slow=h.p.distanceTo(was)<.004?slow+1:0;was=h.p.clone()
+         const near=run.colossus.boughs.some(b=>Math.abs(h.p.z-b.lane)<3&&b.x-h.p.x>0&&b.x-h.p.x<2.9);slow=h.p.distanceTo(was)<.004?slow+1:0;was=h.p.clone()
          return h.grounded&&(near||slow>9)?{jump:true,hold:true}:{hold:true}}
-      for(const [x,n] of [[-5.2,-7.9],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1],[7.0,6.0],[0,7.6],[-6.4,7.0],[-9.3,3.6],[-9.1,-2.4],[-7.9,-4.4],[-7.5,-6.0],[-5.2,-7.7],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1]] as const){if(run.journal.flags.has(id))break;bot.go(x,n,{near:.7,patience:9,each})}
+      for(const [x,n] of [[-7.6,-6.1],[-5.2,-7.9],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1],[7.0,6.0],[0,7.6],[-6.4,7.0],[-9.3,3.6],[-9.1,-2.4],[-7.9,-4.4],[-7.5,-6.0],[-5.2,-7.7],[0,-7.9],[5.6,-7.3],[6.5,-4.6],[6.7,-1]] as const){if(run.journal.flags.has(id))break;bot.go(x,n,{near:.7,patience:9,each})}
       expect(run.journal.flags.has(id),String(run.colossus.yarn.out[2])).toBe(true)
    },20000)
    it('one at the tip of her tail: back over all three pieces of it',()=>{

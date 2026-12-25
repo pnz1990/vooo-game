@@ -2,7 +2,7 @@
 
 The first island without a road. One lake, one hill in the middle of it with a temple on top, and a jungle all round that
 can be walked in any direction. The page lives in `grape/`. While it is being built the world map says so, and whoever
-knows the address (`grape/`) can already walk about in it.
+knows the address (`grape/`) can already play it from the first step to the last word.
 
 ## The secret
 
@@ -36,12 +36,13 @@ The main errand is written first in the book, everything else in any order.
 | | The Flame of Stone | east, the Turning Court | Three stone rings with a groove in them. Two rings turn at a time. When the groove runs through, the fire finds its own way. |
 | | The Flame of Leaves | north-east, the Treetops | Rope bridges, hollow logs and swinging vines, twenty metres up. A pebble that is shot through a fire burns. |
 | | After two of them: **the Wind Boots** | the little shrine by the gate | A third jump. Everything high up on the island is in reach from then on. |
-| | The temple, and who lives in it | on the hill | |
-| | The Vine Drum | | |
+| | The temple, and who lives in it | on the hill | Flowers that only open in the dark: he stands before the fire, and his shadow wakes them. A stair down, and a shadow that roars. |
+| | The Vine Drum | under the temple | Its song is on the Echo Tablet in the village. |
+| | **She walks** | on her back, over the crowns | Five knots in her dream. Take the loose end and walk away with it, round what it is wound round, while she sways. |
 | Side | The little bunch | the village | Mama Muscat has lost five children. They play hide-and-seek, and follow whoever finds them. |
-| Side | What the walls say | three ruins | Three murals under dry vines. Old Sultana wants to know what is on them. |
-| Side | The press | the Grape Terraces | Corky needs feet. Stomp in time with the drum. |
-| Side | The bat's round | the Treetops | Zip flies ahead, through rings, down to the lake. |
+| Side | What the walls say | three ruins | Three murals under dry vines. Old Sultana wants to know what is on them. A Star Seed. |
+| Side | The press | the Grape Terraces | Corky needs feet. Land in time with the old drum, twelve times. A scarf nobody can buy. |
+| Side | The bat's round | the Treetops | Zip flies ahead, once round the temple, through twelve rings under the parasol. A Star Seed. |
 | | Three Star Seeds, chests, Moss, an Echo Tablet | | |
 
 ## Described once
@@ -51,4 +52,5 @@ what it does under his feet and in his hands, and what it looks like while it do
 `Matter` (`src/gameplay/matter.ts`) takes the drawn mesh, moving or not, and asks it for floor, walls and a clear line
 for the lens. There is no second plan that could disagree with the picture.
 
-What came out of this island for all the next ones is listed in `SHARED_ISLANDS.md`.
+The whole island is some 3700 lines, a quarter of what the Banana Factory needed. What came out of it for all the next
+ones is listed in `SHARED_ISLANDS.md`, under "The cheapest way to a new island".

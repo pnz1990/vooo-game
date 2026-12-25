@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Hung} from '../../src/gameplay/boughs'
 import {leaves} from '../../src/art/foliage'
 import {Draft} from '../../src/art/mesh'
 import {pad} from '../../src/art/petals'
@@ -138,6 +139,8 @@ export function flora(u:Fields):Flora{
    const poles=giantBarkOf(u)
    rows.forEach((g,i)=>{const w=stand(low,'Trellis '+i,g.wood,poles,bayList[i],90,false);w.userData.noClip=true;stand(low,'Vines '+i,g.vine,frond,bayList[i],90,false)})
    stand(low,'Ripe grapes',bunch[1],grape,bunches,62,false)
+   // He walks along between the rows; the lens goes over them, or he is behind leaves.
+   low.userData.hung=bays.flatMap(o=>[-.92,-.31,.31,.92].map(f=>({x:o.x+Math.cos(o.yaw)*f,z:-o.n-Math.sin(o.yaw)*f,radius:.33,bottom:o.y+.45,top:o.y+1.95,air:true} satisfies Hung)))
    // ---- on the hill, wherever something can hold on
    for(let i=0;i<5200;i++){
       const x=r(-25,25),n=r(-19,18.4),y=onBack(x,n)
@@ -224,7 +227,7 @@ export function flora(u:Fields):Flora{
    return {wood,crowns,low,grass,water,rocks}
 }
 /** The old trunk that lies across the river. The road goes over it. */
-export const log={from:new V(-57.4,-.02,8.6),to:new V(-57.5,-.02,-.8),radius:1.62}
+export const log={from:new V(-57.4,-.02,9.35),to:new V(-57.5,-.02,-.8),radius:1.62}
 export function crossing(u:Fields){
    const b=hollowLog(log.from,log.to,log.radius,{seed:12,sag:-.05})
    return b.mesh(giantBarkOf(u),'Fallen giant')

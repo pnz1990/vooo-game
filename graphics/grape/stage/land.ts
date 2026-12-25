@@ -32,7 +32,8 @@ export const toCourt=new Course([[56.5,7,1.7],[62,7.6,2],[70,8,2.3]] as Way[])
 export const toVillage=new Course([[-45,40,2],[-48,45,2.1],[-50,50,2.1]] as Way[])
 export const toDell=new Course([[-36,-46.5,1.3],[-42,-50.5,1.15],[-49,-55,1.05]] as Way[])
 export const toShrine=new Course([[8,58.4,1.5],[8,61,1.6]] as Way[])
-export const vineyard=new Course([[45,-33,1.4],[46.6,-39,1.5],[46.5,-44.6,1.6],[43.6,-49.6,1.6]] as Way[])
+// To the foot of the first stairs, and no further: the terraces are built, not trodden.
+export const vineyard=new Course([[45,-33,1.4],[45.6,-35.4,1.5],[46.6,-37.7,1.6]] as Way[])
 export const grove=new Course([[51,31,1.7],[56,33.5,1.9],[62,37,2.1],[66,43,2.2]] as Way[])
 export const roads={descent,ring,causeway,falls,toCourt,toVillage,toDell,toShrine,vineyard,grove}
 export const lanes=new Lanes([{course:ring,half:1.55},{course:descent,half:1.4,soft:3.4},{course:causeway,half:1.9},...[falls,toCourt,toVillage,toDell,toShrine,vineyard,grove].map(course=>({course,half:1.25}))])

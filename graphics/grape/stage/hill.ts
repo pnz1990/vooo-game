@@ -16,7 +16,7 @@ import {tail} from './land'
 // The hill in the lake. A back, two shoulders, two hips, a row of leaning
 // stones along the spine. Whoever knows it sees nothing else any more.
 export const crest={x:0,n:.4,y:crestY,r:9.2}
-export const climb=new Course([[0,-24,1.05],[0,-19.6,1.25],[.8,-16.6,3],[4.6,-14.2,5],[9.4,-12,6.8],[12.6,-8.4,8.5],[11.6,-4.4,10.1],[8.4,-4.6,11.4],[4.8,-7,12.6],[0,-7.4,13]])
+export const climb=new Course([[0,-24,1.05],[0,-19.6,1.25],[.8,-16.6,3],[4.6,-14.2,5],[9.4,-12,7],[12.7,-8.5,8.95],[12.5,-5.3,10.35],[10.3,-3.9,11.5],[7.9,-5.1,12.7],[4.9,-7,12.95],[0,-7.4,13]])
 const limbs=[[13.5,-9.6,5.6,4.4],[14.5,9.4,5.2,4],[-13,-10,6.8,5.6],[-13.6,9.8,6.6,5.2]] as const
 function back(x:number,n:number){
    const a=Math.atan2(n/16.4,x/23.4),rough=fbm(x*.21+7,n*.21,3)-.5
@@ -121,6 +121,8 @@ export function temple(m:Mason,floor=m){
    for(let i=-5;i<=5;i++)for(let j=-6;j<=5;j++){
       const x=i*1.62+(j%2?.4:-.2),n=j*1.42+.4
       if(Math.hypot(x,n-.4)>8.6||r()<.13||inWell(x,n)||inWell(x-.8,n)||inWell(x+.8,n)||inWell(x,n-.7)||inWell(x,n+.7))continue
+      // Where the stairs come up they are the floor.
+      const c=climb.near(x,n);if(c.distance<2.1&&climb.at(c.station).y<y-.14)continue
       ;(hall(x,n)?floor:m).block(new V(x,y-.16+r(-.05,.03),-n),new V(.79,.2,.69),{yaw:r(-.03,.03),tip:r(-.02,.02),roll:r(-.02,.02),round:.06,cells:2,bare:'-y'})
    }
    // Three storeys, each smaller, and each with a carved band.
@@ -139,7 +141,7 @@ export function temple(m:Mason,floor=m){
    // Four columns before the door. Two have stood long enough.
    m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
    m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(9.1,y-.1,.5),.44,3.7,{lean:.05,turn:2.4})
-   m.rubble(4.6,y,7.4,1.3,6);m.rubble(-7.3,y,-4.4,1.2,5);m.rubble(7.4,y,-3,1.4,7)
+   m.rubble(8.9,y,-1.2,.7,6);m.rubble(-7.3,y,-4.4,1.2,5);m.rubble(7.4,y,-3,1.4,7)
 }
 /** Roots that have come down over the storeys from the tree on the top. */
 function roots(b:Draft){
@@ -159,7 +161,7 @@ export function hill(u:Fields):Hill{
    root.name='The hill in the lake'
    solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,(x,n)=>inWell(x,n)||back(x,n)<-3.4))
    const m=new Mason(5),paved=new Mason(6);temple(m,paved)
-   for(let i=0;i<47;i++){const s=mix(3.6,climb.length-1.2,i/46),p=climb.at(s),q=climb.at(Math.min(climb.length,s+.3)),yaw=Math.atan2(q.x-p.x,q.z-p.z);m.block(new V(p.x,p.y-.24,p.z),new V(1.36,.29,.44),{yaw:yaw+m.r(-.03,.03),round:.06,cells:3,bare:'-y'})}
+   m.flight(climb,1.27,{from:3.5,to:34.2,y:s=>climb.at(s).y+.11})
    solid.add(m.mesh(stone,'Temple'),paved.mesh(ruinOf(u,1),'Floor of the temple'))
    const slabs=new Draft()
    spines.forEach(([x,n,h],i)=>plate(slabs,x,n,h,i*7+3,.42,onBack(x,n)-.5))

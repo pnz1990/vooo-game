@@ -3,7 +3,7 @@ import {withViewer,out} from './browser.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 import {strictEqual} from 'node:assert'
 process.env.ISLAND='1'
-for(const name of (process.env.LEVELS??'berry,volcano,cherry,banana').split(',')){
+for(const name of (process.env.LEVELS??'berry,volcano,cherry,banana,grape').split(',')){
  process.env.CHAPTER=name
  if(process.env.ROOT)process.env.SITE=process.env.ROOT+'/'+name+'/'
  await withViewer(async page=>{

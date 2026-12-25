@@ -22,8 +22,12 @@ export interface CameraScene extends Cast{
 }
 /** A place where there is one thing to look at: a board one works from up here, a
  * stage, a view. Whoever stands there gets it into the picture without a hand
- * on the look control; and as soon as there is one, it lets go. */
-export interface Stand{at:V;radius:number;turn:number;pitch:number;wide?:number;when?():boolean}
+ * on the look control; and as soon as there is one, it lets go. `share` says from
+ * 0 to 1 how much he is there. Without a `turn` it only looks from higher up: for
+ * rows of plants and hedges, over which one has to see. */
+export interface Stand{share(p:V):number;turn?:number;pitch:number;wide?:number;when?():boolean}
+/** A round place, as a `share`. */
+export const spot=(at:V,radius:number)=>(p:V)=>Math.abs(p.y-at.y)<1.6?1-smooth(radius*.72,radius,Math.hypot(p.x-at.x,p.z-at.z)):0
 export interface FollowSettings{
    stands?:readonly Stand[]
    routes?:CameraRoutes
@@ -532,11 +536,12 @@ export class FollowCamera<R extends CameraScene>{
    /** What is shown just now, for a level that leaves the rest to the lens. */
    protected get showing():Scene|undefined{return undefined}
    private attend(dt:number,following:number){
-      const {p}=this.run.hero,o=following>0?this.settings.stands?.find(o=>Math.hypot(p.x-o.at.x,p.z-o.at.z)<o.radius&&Math.abs(p.y-o.at.y)<1.6&&o.when?.()!==false):undefined
+      let o:Stand|undefined,w=0
+      if(following>0)for(const s of this.settings.stands??[]){const k=s.when?.()===false?0:s.share(this.run.hero.p);if(k>w){o=s;w=k}}
       this.back=damp(this.back,o?.wide??0,2.2,dt)
       if(!o)return
-      const w=following*(1-smooth(o.radius*.72,o.radius,Math.hypot(p.x-o.at.x,p.z-o.at.z)))
-      this.heading+=clamp(wrap(o.turn-this.heading)*2.6,-1.9,1.9)*dt*w
+      w*=following
+      if(o.turn!==undefined)this.heading+=clamp(wrap(o.turn-this.heading)*2.6,-1.9,1.9)*dt*w
       this.pitch=damp(this.pitch,o.pitch,2.4*w,dt)
    }
    // A level without authored shots already gets a playable follow view.

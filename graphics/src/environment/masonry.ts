@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Course} from './course'
 import {Draft} from '../art/mesh'
 import {V,TAU,clamp,fbm,mix,noise,rng,smooth,up} from '../math'
 
@@ -105,6 +106,26 @@ export class Mason extends Draft{
       for(let i=0;i<many;i++){const nose=i*d+front;put(nose-easy,from.y+h*i+(i?.004:-.05));put(nose,from.y+h*(i+1)+.004)}
       put(long+.3,to.y+.004)
       b.join(first,1,many*2)
+   }
+   /** Steps along a way that winds, all of them equally high, as deep as the way is steep. Each has its front square
+    * to the way, and its back lies under the next. Where it is nearly level a step is paved with several stones. For
+    * the feet there is one slope from edge to edge, in strips, so that only the inside of a bend is steep. `y` says how high it is at a station, if not as the way itself. */
+   flight(way:Course,half:number,{from=0,to=way.length,rise=.19,thick=.62,y=(s:number)=>way.at(s).y}:{from?:number;to?:number;rise?:number;thick?:number;y?(s:number):number}={}){
+      const {r,treads:b,ink}=this,low=y(from),up_=y(to)-low,many=Math.max(1,Math.round(up_/rise)),h=up_/many,noses=[from],p=new V(),q=new V()
+      for(let s=from,i=1;i<many;s+=.01)if(y(s)>=low+h*i||s>=to){noses.push(s);i++}
+      noses.push(to)
+      const facing=(s:number)=>{way.at(Math.max(0,s-.6),0,p);way.at(Math.min(way.length,s+.6),0,q);return Math.atan2(q.x-p.x,q.z-p.z)}
+      const row=(s:number,high:number)=>{const a=facing(s);way.at(s,0,p);for(let k=0;k<=6;k++){const e=(k/3-1)*(half-.03);b.point(new V(p.x+Math.cos(a)*e,high,p.z-Math.sin(a)*e),ink)}},first=b.count
+      row(from-.34,low-.05)
+      for(let i=0;i<many;i++){
+         const a=noses[i],z=noses[i+1],top=low+h*(i+1),cut=Math.max(1,Math.round((z-a)/.95))
+         for(let k=0;k<cut;k++){
+            const s=a+(z-a)*k/cut,e=a+(z-a)*(k+1)/cut,yaw=facing(s),turn=Math.abs(Math.atan2(Math.sin(facing(e)-yaw),Math.cos(facing(e)-yaw))),deep=(e-s+(i<many-1||k<cut-1?.12+half*Math.tan(Math.min(turn,.9)):0))/2
+            way.at(s,0,p);this.block(new V(p.x+Math.sin(yaw)*deep,top-thick/2-(k%2)*.012,p.z+Math.cos(yaw)*deep),new V(half*r(.97,1.03),thick/2,deep),{yaw:yaw+r(-.012,.012),round:.055,chip:.8,bare:'-y',cells:3})
+         }
+         row(a-.04,top+.006)
+      }
+      row(to,low+up_+.006);b.join(first,6,many+1)
    }
    override mesh(material:T.Material,name=''){
       const m=super.mesh(material,name)

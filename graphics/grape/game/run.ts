@@ -97,6 +97,8 @@ export class Run extends Quest<Place,Floor>{
    protected override dawn(){return {at:start.clone(),yaw:Math.PI}}
    protected override settle(){this.trail.reset();this.jan.reset();for(const e of this.enemies)e.calm()}
    protected override open(){return true}
+   /** Her drum is as wide as a table, and it is played from its rim. */
+   protected override armLength(o:Place){return o.id==='heartDrum'?2.9:super.armLength(o)}
    protected override passes(){return false}
    protected override landing(at:V){if(standing.up)return {water:false,sound:'fall' as const,cloud:true};at.y=0;return {water:true,sound:'splash' as const}}
    protected override letGo(){this.trail.ember=0}

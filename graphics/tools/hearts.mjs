@@ -29,7 +29,7 @@ try{
       const initial=await page.evaluate(()=>island.run.journal.maxHearts)
       assert.equal(initial,3)
       await ready()
-      const islands=['berry','volcano','cherry','banana'],full=3+2*islands.length
+      const islands=['berry','volcano','cherry','banana','grape'],full=3+2*islands.length
       for(const [i,id] of islands.entries()){
          if(i)await go(id)
          const before=3+i*2

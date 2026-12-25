@@ -1,6 +1,6 @@
 # Building an island
 
-Berry, Volcano, Cherry and Banana share the same renderer foundation and fixed movement loop.
+Berry, Volcano, Cherry, Banana and Grape share the same renderer foundation and fixed movement loop.
 Keep their light sources, silhouettes, weather and special traversal local. A change to Vooo’s
 walk or to all cast shadows belongs in one shared file.
 
@@ -34,6 +34,73 @@ walk or to all cast shadows belongs in one shared file.
    (`hour`), and which prizes move (`lively`).
 4. Keep the island’s actual terrain collisions, landmarks, puzzles and encounters in its own
    directory. Add the entry to vite.game.ts and to the island parity tool.
+
+## The cheapest way to a new island
+
+Start from `grape/`. It is the newest one and the first that describes each thing once: a contraption is one *part*
+that builds its picture, is as solid as that picture, and knows what happens when he steps on it, uses it, shoots at
+it or carries fire to it. Adding one is one file and one line, and no other file has to know.
+
+| Order | What | File on the island | From the library |
+| --- | --- | --- | --- |
+| 1 | The land: a height for every point, and the ways through it | `stage/land.ts` | `src/world/relief.ts`, `src/environment/lanes.ts` |
+| 2 | Who and what stands where | `game/places.ts` | `src/gameplay/directory.ts` |
+| 3 | The stage: rocks, plants, houses, put on it with `site.set` (solid) and `site.show` (only seen) | `stage/island.ts` | `src/gameplay/site.ts`, `matter.ts`, `src/environment/*` |
+| 4 | The rules: `Quest` with a `Handiwork` and its parts | `game/run.ts`, `parts/*.ts` | `src/gameplay/parts.ts` and the table below |
+| 5 | People, errands, tips | `game/people.ts`, `errands.ts`, `tips.ts` | `folk.ts`, `errands.ts`, `nudge.ts` |
+| 6 | Light, as three pages of a paint box | `render/light.ts` | `src/render/mood.ts` |
+| 7 | The picture: a `Stage` with `Fittings` for all that every island has | `render/jungle.ts`, `works.ts` | `src/render/stage.ts`, `fittings.ts` |
+| 8 | Camera stands and routes, the chart, the words | `actors/chase.ts`, `ui/*` | `src/camera/follow.ts`, `shell/ui/cartography.ts` |
+
+Write the checks in the first hour. The island needs no screen, so `maroon(flags,checkpoint)` in `checks/castaway.ts`
+builds the very same one. `onFoot(run,starts)` in `checks/reach.ts` finds everywhere one can walk and leap to, and `Bot`
+in `checks/bot.ts` goes there, rides, shoots, talks and remembers what was said. `checks/grape-whole.spec.ts` then
+proves that there is a way to everything, that nothing hangs in the air, and that nobody gets out by accident.
+
+### Parts that are ready
+
+Each takes the run, the site and a few lines that say where, how big and since when. Look at the file named under
+"in play" for a call to copy.
+
+| Part (`src/gameplay/`) | What it is | In play |
+| --- | --- | --- |
+| `fire` Fires | Bowls, a flame he carries (`trail.ember`), what puts it out, and pebbles that catch fire on their way | everywhere in the jungle |
+| `dryvines` DryVines | A way shut by vines that burn like straw | `parts/leaves.ts` |
+| `paintedwall` PaintedWalls | A picture under such vines, a look at it, and "Look" for ever after | `parts/walls.ts` |
+| `tipping`, `gutter`, `pans` | A leaf that fills and tips over, a log that opens a curtain of water, two leaves on one vine | `parts/falls.ts`, `parts/nose.ts` |
+| `gale` Gale | A wind that comes and goes, pushes, blows out flames and lifts the parasol | `parts/nose.ts` |
+| `dials` Dials | Rings in the floor with a groove for the fire, turned by capstans | `parts/court.ts` |
+| `caps`, `vine`, `unroll` | Mushrooms to bounce on, vines to swing on, a bridge that rolls across | `parts/leaves.ts` |
+| `slider` Slider | Any door, slab or bridge that goes from one place to another once a thing is true | `parts/gate.ts`, `parts/boots.ts` |
+| `nightbells` NightBells | Flowers that open in his shadow | `parts/hollow.ts` |
+| `rockfall` Rockfall | Loose stones, with a warning | `parts/hollow.ts` |
+| `yarn` Yarn | Knots whose loose end he pulls, round posts if there are any | `parts/colossus.ts` |
+| `ringflight` RingFlight | A flight through rings in somebody's slipstream, and back up if it fails | `parts/zip.ts` |
+| `treading` Treading | A vat, and landing in time | `parts/press.ts` |
+| `brood` Brood | Little ones that hide, follow whoever finds them, and run home | `game/people.ts` |
+
+People of any fruit are one line each with `Fruitling` (`src/cast/fruitling.ts`). `Bat`, `Eye` (`gaze.ts`) and `limb`
+(necks and tails, `src/art/limb.ts`) are for whoever is not a fruit. `Person.shot` gives somebody a camera of their own.
+
+Stone, wood and water for ruins and trees: `masonry` (Mason; `flight` lays winding stairs along any `Course`, with a smooth slope for the feet), `ringstones`, `sigils`, `plate`, `cavern`, `logs`,
+`spout`, `treehouse`, `toadstool`, `jungle` (giants, drapes, trellis), `lightstring`, `shafts`, `breeze`, and `drift`
+for a wood without an end that passes below. For light: `flames`, `torch`, `steam`, `glow` (`halo` for something that
+has to be found from far away), `drawn` (a line of light round something), `pulse` (one heartbeat for everything) and
+`shadowplay` (a fire, somebody before it, and a real shadow on the wall).
+
+Things that took a while to find out:
+
+- Whatever moves its own instances sets `userData.loose=true` and `frustumCulled=false`.
+- Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
+  goes, call `shades.regroup()`, or its shadows stay behind.
+- A room under the land needs a gap in the relief, and `mood.den` with `mood.within` for its light.
+- `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it. After any view he is safe for a second.
+- A capsule does not walk up a sharp step of more than ten centimetres. Stairs get a ramp of a few centimetres each.
+- A stand of plants with nothing in view costs nothing, so many small patches are cheaper than a few big ones.
+
+Last comes the journey: `checks/grape-journey.spec.ts` plays the island in one go from the first step to the last word,
+with nothing handed to it, and comes back from the save after every errand. The moves live in one file (`checks/jungle.ts`).
+It found stairs nobody could climb without jumping and a drum nobody could reach, after every single check was green.
 
 ## Where things live
 
@@ -238,7 +305,7 @@ sister `checks/mash.spec.ts` presses every button at random with the enemies awa
 of the island, and looks for crashes, impossible numbers and scenes that never end.
 
 Every island is also played whole, from the first step to the last word, once in one go and once with a stop and a
-return from the save at every lantern: `checks/{berry,volcano,cherry,banana}-whole.spec.ts`. Run all four after
+return from the save at every lantern: `checks/{berry,volcano,cherry,banana,grape}-whole.spec.ts`. Run all of them after
 moving anything solid.
 
 A new solid thing can also be a new step. Run the gate checks of the island afterwards: columns and braces have
@@ -279,6 +346,9 @@ Bluetooth pad: its generic reader takes the first four axes for the maker's own 
 listens to such a pad directly (WebHID), once it was allowed with one click on the controller page; `pad.deaf` says
 that this is needed. An unknown pad goes through a short lesson on the same page (`world/bench.ts`). To test with a
 pad that is not there, make one with `/dev/uhid` and the report descriptor of a Pro Controller.
+
+`npm test` runs every check and belongs before each push. `npm run test:quick` leaves out the long searches that prove
+every gate shut; that is what runs on the way to the public address.
 
 Run `npx vitest run checks/gameplay.spec.ts` for component contracts. Keep the
 longer route and guardian tests too. They check the order of operations between

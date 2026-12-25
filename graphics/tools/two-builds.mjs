@@ -3,7 +3,7 @@
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
 import {chromium} from 'playwright-core'
 import {serve,scratch} from './pad/hands.mjs'
-const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana').split(',')
+const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana,grape').split(',')
 const run=async(root,name,which)=>{
    const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){

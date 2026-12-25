@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 process.env.ISLAND='1'
 const {ROOT,LEVELS,KINDS,STRICT,HOUR,YAW}=process.env
 const types=KINDS?.split(',')??['lantern','lit','sign','back','chest','open','tablet','awake','stall','spring','mushroom','gem','star','heart','shield']
-for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana']){
+for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grape']){
    process.env.CHAPTER=name
    if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
    await withViewer(async page=>{

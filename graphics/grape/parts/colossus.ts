@@ -46,7 +46,7 @@ export class Colossus implements Part<Place>{
       const loop=(a:number)=>{const c=Math.cos(a),s=Math.sin(a),k=Math.pow(Math.pow(Math.abs(c/6.55),7)+Math.pow(Math.abs(s/6.1),7),-1/7);return new V(c*k,0,s*k)}
       const early=()=>this.up&&!r.trail.scene,three=()=>['knotDoor','knotTail','knotTemple'].every(k=>this.has(k))
       const knots:Tangle[]=[
-         {id:'knotDoor',long:5.4,size:.52,at:()=>new V(0,crest.y+.62,8.7),when:early},
+         {id:'knotDoor',long:5,size:.52,at:()=>new V(0,crest.y+.62,8.7),when:early},
          {id:'knotTail',long:20,size:.60,at:()=>at(m.tail[2],tip),when:early},
          {id:'knotTemple',long:1.3,size:.62,at:()=>new V(0,crest.y+1.15,-.5),end:new V(-6.35,crest.y+.95,4.0),post:{at:new V(0,crest.y,-.5),radius:5.6,way:1,loop,far:8.5},when:early},
          {id:'knotNeck',long:19,size:.62,at:()=>at(m.neck,nape),when:()=>early()&&three()&&this.lift>.95},
@@ -168,7 +168,8 @@ export class Colossus implements Part<Place>{
          b.x-=dt*(pace+3.2);b.spin+=dt
          if(b.x<-46){b.x=on?34+11*(i+1):60;b.lane=-b.lane;b.warned=false}
          if(!b.warned&&b.x<24&&Math.hypot(h.p.x,h.p.z)<11){b.warned=true;r.cue('swing',new V(14,crest.y+1,b.lane));r.trail.once('bough','A bough! Jump over it, or go to the other side of the temple.',3.6)}
-         if(Math.abs(h.p.x-b.x)<1.5&&Math.abs(h.p.z-b.lane)<2.7&&h.p.y<crest.y+.66&&h.p.y>crest.y-2&&h.immune<=0&&!h.guard){this.yarn.drop();r.hurt(new V(b.x+2,h.p.y,h.p.z))}
+         // A leap has a good quarter of a second to spare.
+         if(Math.abs(h.p.x-b.x)<1.1&&Math.abs(h.p.z-b.lane)<2.4&&h.p.y<crest.y+.5&&h.p.y>crest.y-2&&h.immune<=0&&!h.guard){this.yarn.drop();r.hurt(new V(b.x+2,h.p.y,h.p.z))}
       }
    }
    // --------------------------------------------------------------- the end

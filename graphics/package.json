@@ -15,7 +15,7 @@
     "play": "vite preview --config vite.game.ts",
     "preview": "vite preview --port 4191",
     "test": "vitest run",
-    "test:quick": "vitest run --exclude 'checks/{banana-gates,banana-tower-gates,banana-underworks,bees,walls,crown,honey,swarm,stair,doors,orchardGate,heights}.spec.ts'",
+    "test:quick": "vitest run --exclude 'checks/{banana-gates,banana-tower-gates,banana-underworks,bees,walls,crown,honey,swarm,stair,doors,orchardGate,heights,grape-journey}.spec.ts'",
     "audit:original": "node tools/original.mjs",
     "film": "node tools/film.mjs",
     "shots": "node tools/photos.mjs",

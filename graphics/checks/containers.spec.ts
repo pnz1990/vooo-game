@@ -3,6 +3,7 @@ import {Journal as Berry,slot} from '../src/gameplay/journal'
 import {Journal as Volcano} from '../volcano/game/journal'
 import {Journal as Cherry} from '../cherry/game/journal'
 import {Journal as Banana} from '../banana/game/journal'
+import {Journal as Grape} from '../grape/game/journal'
 import {rewardSeed} from '../src/gameplay/rewards'
 import {V} from '../src/math'
 
@@ -17,7 +18,7 @@ function local(){
 afterEach(()=>vi.unstubAllGlobals())
 
 describe('Star Seed Heart Containers',()=>{
-   for(const [name,Page,prefix] of [['berry',Berry,'seed'],['volcano',Volcano,'star'],['cherry',Cherry,'star'],['banana',Banana,'star']] as const){
+   for(const [name,Page,prefix] of [['berry',Berry,'seed'],['volcano',Volcano,'star'],['cherry',Cherry,'star'],['banana',Banana,'star'],['grape',Grape,'star']] as const){
       const group=[prefix+'1',prefix+'2',prefix+'3']
       it(name+' credits an incomplete legacy set once, across a save, in any order',()=>{
          local()
