@@ -16,6 +16,7 @@ import {step as choose} from '../shell/focus'
 import {hearing,keepAwake,padline,watchPads} from '../shell/notice'
 import {Bench,puzzled} from './bench'
 import {ears} from '../shell/ears'
+import {holdStill} from '../shell/fingers'
 
 const params=new URLSearchParams(location.search),qa=params.has('qa'),replay=params.has('replay')
 if(!qa)await seen()
@@ -25,6 +26,7 @@ const prefs=settings()
 const atlas=new Atlas(el<HTMLCanvasElement>('game'),replay,from??given??current(replay),qa)
 const {g}=atlas,hud=el('hud'),audio=new AudioEngine(),budget=new FrameBudget()
 audio.setMusicLevel(1)
+holdStill()
 hud.innerHTML='<div id="screen"></div><div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>'
 const bench=new Bench()
 let leaf:page.Leaf='title',before:page.Leaf='title',met=false,says:string|undefined,quiet=0,leaving=false

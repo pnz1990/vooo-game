@@ -1,6 +1,7 @@
 import {clamp} from '../src/math'
 import {neutral,type Orders} from '../src/gameplay/player'
 import {Pad,Steps,holding,paging,playing} from './pad'
+import {holdStill} from './fingers'
 
 export interface Boom {
    readonly run:{trail:{prize?:unknown}}
@@ -49,6 +50,7 @@ export class Controller {
       // Does Vooo carry something for the other hand yet?
       readonly tool:()=>boolean=()=>false){
       this.stick=document.querySelector('#stick')!
+      holdStill()
       addEventListener('keydown',e=>{
          if(e.ctrlKey||e.metaKey)return
          if(this.raw(e))return
