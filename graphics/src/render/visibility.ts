@@ -3,6 +3,12 @@ import {Facets} from './facets'
 import type {Cover} from './horizon'
 import {Sight} from './culling'
 
+// A stand with nothing in view still went through the whole of a draw, for no
+// plant at all: most of the draws of a meadow. Nothing is inside of this ball,
+// so the engine passes over the stand; whoever hides it by hand still can.
+const nowhere=new T.Sphere(new T.Vector3(),-Infinity)
+function pass(mesh:T.InstancedMesh){mesh.boundingSphere=nowhere;mesh.frustumCulled=!mesh.count}
+
 // Keep immutable placement information and fill a compact visible prefix per
 // pass. The low-detail shoots are only used where individual leaves are tiny.
 class Stand {
@@ -56,7 +62,12 @@ class Stand {
        mesh.parent!.add(low)
      }
   }
-  select(frustum:T.Frustum,sight:Sight,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover){
+  select(...view:[frustum:T.Frustum,sight:Sight,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover]){
+     this.fill(...view)
+     pass(this.mesh)
+     if(this.low)pass(this.low)
+  }
+  private fill(frustum:T.Frustum,sight:Sight,eye:T.Vector3,threshold:number,clip:number,wide:boolean,horizon?:Cover){
      const {mesh,low,tint,source,balls,count}=this
      if(!mesh.parent?.visible)return
      // A far sun texel spans ten centimetres. The same reduced silhouette

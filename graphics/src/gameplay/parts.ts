@@ -100,7 +100,8 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
    }
    /** Something is shown. What it leads to happens in any case. */
    show(scene:Omit<Scene,'age'>,then?:()=>void){this.end();this.scene={...scene,age:0};this.after=then;this.glide.reset()}
-   private end(){const f=this.after;this.scene=undefined;this.after=undefined;f?.()}
+   // Whoever comes back from a view has no eyes for what has crept up on him: a second's grace.
+   private end(){const f=this.after,{hero}=this.r;if(this.scene)hero.immune=Math.max(hero.immune,1.4);this.scene=undefined;this.after=undefined;f?.()}
    private marks(){
       const list=this.wrist;list.length=0
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:e.p.clone().setY(e.p.y+e.heart),foe:e})

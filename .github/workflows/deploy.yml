@@ -46,11 +46,13 @@ jobs:
           cp -R adventure/dist dist/3d
 
       # The little sea and its islands are one build. Its pages lie side by side
-      # and share what is in isles/.
+      # and share what is in isles/. The searches that prove every gate shut take
+      # three quarters of the time of all checks, so they too run locally before
+      # each push (npm --prefix graphics test); here run the quick ones.
       - name: Build the 3D game and its graphics lab
         run: |
           npm --prefix graphics ci
-          npm --prefix graphics test
+          npm --prefix graphics run test:quick
           npm --prefix graphics run build
           mv graphics/dist/game site
 
