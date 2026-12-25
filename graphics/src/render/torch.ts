@@ -56,11 +56,12 @@ export function embers(u:Fields,fine=false){
   for(let i=0;i<23;i++){
      const s=r(.004,.022)
      const p=new V(r(-.076,.076),r(0,.781),r(-.064,.064))
-     oval(motes,p,s*(fine?.44:.64),s*(fine?1.25:1.72),s*(fine?.6:1),i%2?0xffd051:0xff8241,{steps:fine?6:3,segments:fine?10:5})
+     oval(motes,p,s*(fine?.44:.64),s*(fine?1.25:1.72),s*(fine?.6:1),i%2?0xffd051:0xff8241,{steps:fine?6:3,segments:fine?10:5,mask:()=>[1,p.y,0]})
   }
   const glow=motes.mesh(celPaint(u,'add=base*2.23;',{},`
-    float k=fract(t*.963+position.y);
-    P.y+=k*.78-position.y;
+    // Every spark keeps its own time, or the ones that start over are torn in two.
+    float k=fract(t*.963+mask.y);
+    P.y+=k*.78-mask.y;
     P.x+=k*.124*sin(k*5.31+position.x*12.);
     P.z+=k*.111*cos(k*4.+position.z*26.);
     C*=1.-smoothstep(.51,1.,k);

@@ -11,7 +11,7 @@ import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import {bronzeOf,giantBarkOf} from '../render/paints'
 import {lantern,type Isle} from '../stage/island'
-import {on,rest,shelf,source} from '../stage/falls'
+import {on,rest,shelf,source} from '../stage/hearths'
 import {falls,ground} from '../stage/land'
 import type {Gate} from './gate'
 

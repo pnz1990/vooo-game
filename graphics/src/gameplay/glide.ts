@@ -44,15 +44,15 @@ export class Glide{
    // Only the wind of the Cherry Sky blows him along.
    readonly blown=0
    private pressed=false
-   constructor(readonly r:Glider,private readonly on:{has():boolean;sings():boolean;busy():boolean;home(p:V):{x:number;z:number;far:number};says(id:string,text:string):void}){}
+   constructor(readonly r:Glider,private readonly on:{has():boolean;sings():boolean;busy():boolean;home(p:V):{x:number;z:number;far:number};lift?(p:V):number;says(id:string,text:string):void}){}
    reset(){this.up=this.pressed=false;this.open=this.age=0;this.r.hero.sail=undefined}
    // Before his feet get to move: what the air does with him.
    step(dt:number,orders:Orders){
       const h=this.r.hero,{v}=h
       if(!this.on.has()||this.on.busy()){this.up=this.pressed=false;h.sail=undefined;this.open=damp(this.open,0,still.shut,dt);return}
       if(orders.jump)this.pressed=!h.grounded&&h.grace<=0
-      const want=!h.grounded&&!h.stun&&this.pressed&&orders.hold
-      if(want&&!this.on.sings()){
+      const want=!h.grounded&&!h.stun&&this.pressed&&orders.hold,rise=want?this.on.lift?.(h.p)??0:0
+      if(want&&!this.up&&rise<=0&&!this.on.sings()){
          if(v.y<-4)this.on.says('stillAir','The air is too still for the parasol. Once the island sings again, it will carry us.')
          return
       }
@@ -62,9 +62,9 @@ export class Glide{
       if(!this.up){h.sail=undefined;return}
       this.age+=dt
       // The pull of the earth, given back. What is left is the air's.
-      const goal=orders.dash?still.dive:still.fall
+      const goal=rise>0?rise:orders.dash?still.dive:still.fall
       v.y+=pull(v)*dt
-      v.y=damp(v.y,goal,brake(v,goal),dt)
+      v.y=damp(v.y,goal,rise>0?3.2:brake(v,goal),dt)
       const {x,z,far}=this.on.home(h.p),turn=smooth(reach[0],reach[1],far)*7.6+smooth(reach[1]-1,reach[2],far)*5
       if(far>reach[0]+2)this.on.says('offing','The wind is turning us round. There is nothing out that way.')
       h.sail={speed:orders.dash?still.rush:still.pace,rate:still.steer,x:x*turn,z:z*turn}

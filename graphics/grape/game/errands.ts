@@ -1,5 +1,6 @@
 import type {Aim,Errand} from '../../src/gameplay/errands'
-import {rest,shelf,source} from '../stage/falls'
+import {halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
+import {V} from '../../src/math'
 import type {Run} from './run'
 
 // What there is to do for each flame, once he is there.
@@ -7,7 +8,12 @@ const water=(r:Run):Aim=>{
    const lit=r.journal.flags.has('fallsRest'),hot=r.trail.ember>0
    return hot?lit?{at:shelf,hint:'Through the curtain of water'}:{at:rest,hint:'Up beside the falls, and stay dry'}:lit?{at:rest,hint:'Fetch fire from the second bowl'}:{at:source,hint:'Take fire from the bowl'}
 }
-export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight'],['flameStone','The Flame of Stone','courtLight'],['flameLeaves','The Flame of Leaves','groveLight']]
+const breeze=(r:Run):Aim=>{
+   const lit=r.journal.flags.has('breathRest'),hot=r.trail.ember>0
+   if(!hot)return lit?{at:halt,hint:'Fetch fire from the second bowl'}:{at:spark,hint:'Take fire from the bowl'}
+   return lit?{at:r.hero.p.y>8?niche:new V(leafA.x,r.hero.p.y,leafA.z),hint:'Up the wall on two leaves'}:{at:halt,hint:'Past the caves that breathe'}
+}
+export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight',breeze],['flameStone','The Flame of Stone','courtLight'],['flameLeaves','The Flame of Leaves','groveLight']]
 export const errands:Errand<Run>[]=[
    {id:'flames',title:'Four flames for the temple door',main:true,
       note:()=>'Four bowls stand before the temple door, up on the hill, and none of them burns. The jungle has the fire: west, north, east, and high up.',

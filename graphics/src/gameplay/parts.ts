@@ -56,6 +56,8 @@ export interface Setting{
    home(p:V):{x:number;z:number;far:number}
    /** Does the air of this island carry the parasol already? */
    sings():boolean
+   /** How fast the air rises where he is, if it does. */
+   lift?(p:V):number
    presents:Record<string,Present>
    gold:Record<string,number>
 }
@@ -77,7 +79,7 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
    constructor(r:R,readonly setting:Setting){
       super(r)
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.carries('sling'),busy:()=>this.busy,marks:()=>this.marks(),strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
-      this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>setting.sings(),busy:()=>this.busy,home:p=>setting.home(p),says:(id,text)=>this.once(id,text)})
+      this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>setting.sings(),busy:()=>this.busy,home:p=>setting.home(p),lift:p=>setting.lift?.(p)??0,says:(id,text)=>this.once(id,text)})
       this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.cuts(),slash:(m,at)=>this.slash(m,at)})
       for(const o of r.book.places){this.restore(o);if(o.kind==='chest'&&this.unlocked(o))r.coins+=this.gold(o)}
    }

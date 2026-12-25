@@ -1,5 +1,7 @@
 import {describe,expect,it} from 'vitest'
-import {rest,shelf,source} from '../grape/stage/falls'
+import {breath} from '../grape/game/breath'
+import {halt,leafA,leafB,niche,rest,shelf,source,spark} from '../grape/stage/hearths'
+import {V} from '../src/math'
 import {falls} from '../grape/stage/land'
 import type {Orders} from '../src/gameplay/player'
 import {maroon} from './castaway'
@@ -37,6 +39,34 @@ describe('The Flame of Water',()=>{
       bot.go(rest.x,-rest.z,{near:1.25});expect(run.trail.ember).toBe(0)
       at(25.6);run.trail.ember=18;bot.go(-83,3,{near:.4});expect(run.trail.ember).toBe(0)
       expect(run.journal.flags.has('flameWater')).toBe(false)
+   })
+})
+describe('The Flame of Breath',()=>{
+   const begin=()=>{
+      const m=maroon(),{run,bot}=m;run.enemies.length=0;run.hero.set(new V(19.4,1.7,-57.6),0);bot.wait(.2)
+      const phase=(from:number,to:number)=>()=>{const f=breath(run.t).phase;return from<to?f>from&&f<to:f>from||f<to}
+      return {...m,phase}
+   }
+   it('is carried between two breaths, and goes up on two leaves',()=>{
+      const {run,bot,phase}=begin()
+      bot.until(phase(3.6,4.2),12).go(spark.x,-spark.z,{near:1.25});expect(run.trail.ember).toBeGreaterThan(10)
+      bot.go(10,58.6).go(halt.x,-halt.z,{near:1.25});expect(run.journal.flags.has('breathRest')).toBe(true)
+      bot.until(phase(8.75,9.3),12).leap(leafA.x,-leafA.z,{two:false,dash:false,high:1.4})
+      bot.until(phase(3.3,3.9),6,()=>({guard:breath(run.t).phase<3.6||breath(run.t).phase>9.2}));expect(run.trail.ember,'the shield keeps the wind off').toBeGreaterThan(0)
+      bot.leap(leafB.x,-leafB.z,{two:false,dash:false,wide:1.6}).go(leafB.x,-leafB.z).until(phase(8.7,9.2),6)
+      bot.leap(7.6,67.4,{dash:true}).go(niche.x-1,-niche.z+1.2,{near:1.4}).go(niche.x,-niche.z,{near:1.7})
+      expect(run.journal.flags.has('flameBreath')).toBe(true);expect(run.falls).toBe(0);bot.until(()=>!run.trail.scene,14);expect(run.gate.lit).toBe(1)
+   })
+   it('is blown out in front of the caves, but not behind a stone',()=>{
+      const {run,bot,phase}=begin(),stand=(x:number,n:number)=>{bot.until(phase(4,5),12);run.hero.set(new V(x,1.7,-n),0);run.trail.ember=18;bot.until(phase(3.2,3.8),12,()=>({guard:true}))}
+      stand(8.4,57.4);expect(run.trail.ember,'the shield does not help here').toBe(0)
+      stand(10.9,57.0);expect(run.trail.ember,'the stone does').toBeGreaterThan(0)
+   })
+   it('takes the parasol up the wall while the air stands still everywhere else',()=>{
+      const {run,bot,phase}=begin();run.hero.set(new V(9.6,1.8,-61),0);bot.until(phase(.5,.9),12)
+      bot.step({jump:true,hold:true}).step({hold:true},22).step({jump:true,hold:true}).step({hold:true},20).step({jump:true,hold:true})
+      let top=0;for(let i=0;i<150;i++){bot.step({hold:true});top=Math.max(top,run.hero.p.y)}
+      expect(top).toBeGreaterThan(9)
    })
 })
 describe('The temple door',()=>{

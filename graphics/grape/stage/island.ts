@@ -20,7 +20,7 @@ export interface Isle{site:Site<Place,Roamer>;floor:Floor;land:T.Group;hill:Hill
 // without.
 export function island(u:Fields):Isle{
    const book=new Directory(),site=new Site<Place,Roamer>(u,book)
-   const land=relief.mesh(floorOf(u),(x,n,_y,out)=>{out.u=lanes.at(x,n).distance;out.v=shadeAt(x,n);out.mask=[1,0,.5]},'Ground')
+   const land=relief.mesh(floorOf(u),(x,n,_y,out)=>{out.u=Math.min(9,lanes.at(x,n).distance);out.v=shadeAt(x,n);out.mask=[1,0,.5]},'Ground')
    const mount=hill(u),plants=flora(u),stone=ruinOf(u),mason=new Mason(31,[0x857c92,0x928799,0x776d86,0x8d8496])
    causeway(mason);relics(mason);vineyard(mason)
    // His feet ask the two reliefs, not their triangles.

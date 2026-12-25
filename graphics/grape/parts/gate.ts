@@ -85,7 +85,7 @@ export class Gate implements Part<Place>{
       if(s?.id.startsWith('gate')){
          if(this.due>=0&&s.age>this.at+1.1)this.kindle()
          // Boom… ba-boom.
-         for(const [n,k] of [2.3,3.2,3.5].entries())if(this.beat===n&&s.age>this.at+k){this.beat++;this.r.cue('bossLand',new V(0,crest.y,0))}
+         if(!this.beat&&s.age>this.at+2.4){this.beat=1;this.r.cue('heartbeat',new V(0,crest.y,0))}
       }
       this.heat.forEach((h,i)=>{h.value=damp(h.value,this.known(i)?1+.12*Math.sin(this.r.t*1.7+i):0,2.4,dt)})
    }

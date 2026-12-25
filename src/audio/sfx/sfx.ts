@@ -10,7 +10,7 @@ export type Sfx =
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
   | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote'
-  | 'zoomRev' | 'zoomGo';
+  | 'zoomRev' | 'zoomGo' | 'heartbeat';
 
 export interface PlayOpts {
   pan?: number;
@@ -673,6 +673,17 @@ export const RECIPES: Record<Sfx, Recipe> = {
       // a heavy stone landing: a deep, dull thump
       tone(v, { dur: 0.3, f: 90 * p, f1: 40 * p, type: 'sine', gain: 0.45, a: 0.002 });
       noise(v, { dur: 0.18, gain: 0.3, type: 'lowpass', f: 500, a: 0.002 });
+    },
+  },
+  heartbeat: {
+    gain: 1, gap: 0.6, vip: true, duck: [0.55, 0.9],
+    play(v, p) {
+      // something very big, a long way down: boom... ba-boom, felt more than heard
+      for (const [at, g] of [[0, 1], [0.62, 0.62], [0.9, 0.9]] as const) {
+        tone(v, { at, dur: 0.55, f: 62 * p, f1: 34 * p, type: 'sine', gain: 0.55 * g, a: 0.012 });
+        note(v, 'taiko', 0, at, 0.5, 0.34 * g, 0.62 * p);
+        noise(v, { at, dur: 0.3, gain: 0.12 * g, type: 'lowpass', f: 210, f1: 70, q: 0.7, a: 0.01, pink: true });
+      }
     },
   },
   briar: {

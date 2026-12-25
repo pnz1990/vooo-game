@@ -21,11 +21,12 @@ import {tips} from './tips'
 import {Fires} from '../../src/gameplay/fire'
 import {Gate} from '../parts/gate'
 import {water} from '../parts/falls'
+import {nose} from '../parts/nose'
 import type {Isle} from '../stage/island'
 
 const home=roadsOf(Object.values(roads).map(wayOf))
 export class Trail extends Handiwork<Run,Place>{
-   constructor(r:Run){super(r,{home,sings:()=>r.journal.flags.has('container'),presents,gold})}
+   constructor(r:Run){super(r,{home,sings:()=>r.journal.flags.has('container'),lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
    protected override carry(){this.r.floor.ride(this.r.hero)}
    protected override settle(){this.r.floor.settle(this.r.hero)}
    protected override use(o:Place){
@@ -41,6 +42,8 @@ export class Run extends Quest<Place,Floor>{
    readonly brood:Brood<Place>
    readonly fires:Fires<Place>
    readonly gate:Gate
+   /** Wherever the air rises. */
+   readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
    chat?:Chat
    readonly gifts:Gifts
@@ -61,7 +64,7 @@ export class Run extends Quest<Place,Floor>{
       this.trail.add(new Folk<Run,Place>(this,people))
       this.brood=this.trail.add(broodOf(this))
       const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
-      water(this,isle,fires,gate)
+      water(this,isle,fires,gate);nose(this,isle,fires,gate)
       // Last, when everything that can be wet or can burn has moved.
       this.trail.add(fires)
       this.resume()

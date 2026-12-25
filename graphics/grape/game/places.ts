@@ -12,7 +12,7 @@ export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
 export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
 export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
+export const gold:Record<string,number>={shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
 
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
@@ -49,6 +49,8 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('tablet','tablet',this.at(village.x-6.8,village.n+7),'Echo Tablet',{faces:[village.x,village.n]})
       this.area=3
       lamp('headLight',18.6,60.6,3,'It is warm here. And it smells of grapes.',[16,56])
+      this.put('noseSign','sign',this.at(14.2,60.6),'It breathes in, it breathes out. In between one gets by.',{faces:[13,57],mark:0})
+      this.put('shrineChest','chest',this.at(11.5,72.7),'Whoever built this liked the view.',{faces:[8,69]})
       this.area=4
       lamp('groveLight',57.4,31,4,'High above somebody is humming.',[53,30])
       this.area=5

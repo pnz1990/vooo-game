@@ -39,7 +39,9 @@ interface Host{
 interface Hand{ember:number;readonly sling:{readonly shots:readonly Shot<Mark>[]};once(key:string,text:string,time?:number):void}
 /** What comes down on him: nothing, drops that a shield keeps off, or a gush. */
 export type Wet=0|1|2
-export interface Kindling{bowls?:readonly Bowl[];tinder?:readonly Tinder[];wet?:readonly ((p:V)=>Wet)[]
+/** Water or wind, and what Pip says when it has put the flame out. */
+export type Damp=((p:V)=>Wet)&{out?:string}
+export interface Kindling{bowls?:readonly Bowl[];tinder?:readonly Tinder[];wet?:readonly Damp[]
    /** How long a flame lasts that is carried. */
    seconds?:number
    says?:Partial<typeof words>}
@@ -47,14 +49,14 @@ const words={
    took:'A flame to carry! Water is its enemy.',
    out:'The flame is out. The bowl still burns: fetch another one.',
    wet:'Pfff! Wet. The bowl still burns: fetch another one.',
-   shield:'The shield keeps the drops off!',
+   shield:'The shield keeps the flame alive!',
    dry:'Dry vines. They would burn like straw.'
 }
 const a=new V(),b=new V()
 export class Fires<P extends Placed=Placed> implements Part<P>{
    readonly bowls:Bowl[]
    readonly tinder:Tinder[]
-   readonly wet:((p:V)=>Wet)[]
+   readonly wet:Damp[]
    readonly seconds:number
    /** When something caught fire, in the time of the run. */
    readonly since=new Map<string,number>()
@@ -94,19 +96,19 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
       r.journal.flags.add(o.id);r.dirty=true;this.since.set(o.id,r.t)
       r.cue('webBurn',o.at);o.burnt?.()
    }
-   quench(why:'wet'|'out'='wet'){
+   quench(says=this.says.wet){
       if(this.hand.ember<=0)return
-      this.hand.ember=0;this.r.cue('fizzle',this.r.hero.p);this.r.speak(this.says[why],3.2)
+      this.hand.ember=0;this.r.cue('fizzle',this.r.hero.p);this.r.speak(says,3.2)
    }
    reset(){this.hand.ember=0}
    step(dt:number){
       const {r,hand,says}=this,h=r.hero
       if(hand.ember>0){
          hand.ember-=dt
-         if(hand.ember<=0){hand.ember=.001;this.quench('out')}
-         let wet:Wet=h.p.y<-.12?2:0
-         for(const f of this.wet)wet=Math.max(wet,f(h.p)) as Wet
-         if(wet===2||wet===1&&!h.guard)this.quench()
+         if(hand.ember<=0){hand.ember=.001;this.quench(says.out)}
+         let wet:Wet=h.p.y<-.12?2:0,out:string|undefined
+         for(const f of this.wet){const w=f(h.p);if(w>wet){wet=w;out=f.out}}
+         if(wet===2||wet===1&&!h.guard)this.quench(out)
          else if(wet&&r.t-this.pattered>.35){this.pattered=r.t;r.cue('pebbleTink',h.p);hand.once('dryUnder',says.shield,2.6)}
       }
       for(const o of this.bowls){

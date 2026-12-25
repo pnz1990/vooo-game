@@ -30,7 +30,7 @@ export const giants:Stem[]=[
    t(-59,-68,19,1.15,0,2),t(-37,-73,19,1.2,2,.9)
 ]
 export const shadeAt=(x:number,n:number)=>{let s=.12;for(const o of giants){const d=(x-o.x)**2+(n-o.n)**2;if(d<260)s+=.95*Math.exp(-d/62)}const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n));return clamp(s+.6*smooth(-12,2,e))}
-const spots=[{x:start.x,n:-85.5,r:6},{x:0,n:-51,r:8},{x:court.x,n:court.n,r:court.r+1.2},{x:shrine.x,n:shrine.n,r:5.4},{x:village.x,n:village.n,r:12},{x:dell.x,n:dell.n,r:6}]
+const spots=[{x:start.x,n:-85.5,r:6},{x:0,n:-51,r:8},{x:court.x,n:court.n,r:court.r+1.2},{x:shrine.x,n:shrine.n,r:5.4},{x:5.2,n:62.2,r:4.2},{x:village.x,n:village.n,r:12},{x:dell.x,n:dell.n,r:6}]
 // How far a plant of radius r would stand clear of everything. Below zero: not here.
 export function clear(x:number,n:number){
    let d=lanes.at(x,n).distance
