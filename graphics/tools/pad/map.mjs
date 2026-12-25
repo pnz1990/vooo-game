@@ -1,0 +1,8 @@
+// The map of the controller: from the middle of the game, with a pad and without one, and while buttons are held. node tools/pad/map.mjs
+import {A,B,L,PLUS,ZR,allow,browser,lean,lights,over,padOff,padOn,say,serve,shot,tap,wait} from './hands.mjs'
+await lights();const base=process.argv[2]??await serve(),{page,errors}=await browser('map'),view=()=>page.evaluate(()=>document.querySelector('#hud').dataset.view)
+await page.goto(base+'berry/?go');await page.waitForFunction(()=>/Skip/.test(document.querySelector('#screen')?.innerText??''),null,{timeout:60000});await page.keyboard.press('Escape');await wait(900)
+await page.keyboard.press('Escape');await wait(500);shot('m0');await page.locator('[data-op=pad]').click();await wait(500);console.log('no pad',await view());shot('m1');await page.keyboard.press('Escape');await wait(300);await page.keyboard.press('Escape');await wait(300)
+await padOn();await tap(B);await wait(500);console.log('lost stick',await view());await tap(A);await allow();await lean(1);await lean();await tap(A);await wait(400);console.log('play',await view())
+await tap(PLUS);await wait(400);shot('m2');await say('h 2');await wait(120);await say('h 8');await wait(200);await tap(A);await wait(500);console.log('map',await view());shot('m3');await say('b '+(1<<ZR|1<<L));await lean(0,-1);await wait(400);shot('m4');await say('b 0');await lean();await wait(200);console.log('still',await view())
+await tap(B);await wait(300);console.log('back',await view());await tap(B);await wait(300);console.log('and on',await view(),'errors',errors);await page.setViewportSize({width:700,height:760}).catch(()=>{});await over()

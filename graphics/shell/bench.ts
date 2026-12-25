@@ -1,4 +1,4 @@
-import {faceOf,kinOf,layoutOf,lessons,nameOf,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from './pad'
+import {faceOf,holding,kinOf,layoutOf,lessons,nameOf,playing,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from './pad'
 import {ears} from './ears'
 import {button} from '../berry/ui/kit'
 import {glyph as icon} from '../berry/ui/emblems'
@@ -9,7 +9,14 @@ import './bench.css'
 // the browser keeps the left stick to itself, the game can listen on its own.
 const place:Record<Spot,[number,number]>={south:[296,122],east:[322,96],west:[270,96],north:[296,70],l:[104,22],r:[296,22],zl:[62,22],zr:[338,22],
    minus:[164,70],plus:[236,70],ls:[104,96],rs:[246,150],up:[154,132],down:[154,168],left:[136,150],right:[172,150]}
-const does:[Deed,string][]=[['jump','Jump, twice in the air'],['act','Interact, yes'],['tool','Slingshot and sword'],['music','Melodica'],['guard','Shield, tap to bonk'],['dash','Sprint'],['call','Ask Pip'],['centre','Reset camera'],['map','Island map'],['pause','Pause']]
+// What each of them does, told beside the drawing, from top to bottom.
+const words:Partial<Record<Deed,string>>={jump:'Jump, twice in the air',act:'Interact',tool:'Slingshot and sword',music:'Melodica',guard:'Shield, tap to bonk',dash:'Sprint',map:'Island map',pause:'Pause',centre:'Reset camera'}
+const sides:[string,Spot[]][][]=[
+   [['',['zl']],['',['l']],['',['minus']],['Left stick',['ls']],['D-pad',['up','down','left','right']]],
+   [['',['zr']],['',['r']],['',['plus']],['',['north']],['',['east']],['',['west']],['',['south']],['Right stick',['rs']]]]
+const meaning=(make:Make,s:Spot)=>s==='ls'?'Walk. Push it in: ask Pip':s==='rs'?'Look round. Push it in: reset camera':s==='up'?'Walk, and choose on a page':
+   (words[playing(make,s,true) as Deed]??'')+(faceOf(make,s)===nameOf(make,'ok')?' · Yes':faceOf(make,s)===nameOf(make,'back')?' · Back':'')
+export const told=(make:Make)=>sides.map(side=>side.map(([name,at])=>({name:name||faceOf(make,at[0]),does:meaning(make,at[0]),at})))
 // What is asked for, one after the other. Where the A lies tells whose letters
 // they are, and nobody has to know the name of the pad.
 type Ask={spot:Spot;words:string;push?:number;letter?:true}
@@ -41,11 +48,19 @@ export class Bench{
    open(box:HTMLElement){
       this.box=box;this.over=false;this.step=-1;this.last='';this.said=''
       box.innerHTML=`<section class="page bench"><span class="stamp" id="padName">No controller yet</span><h2>Controller</h2>
-         <svg viewBox="0 0 400 210" aria-hidden="true"><path d="M92 40Q200 26 308 40Q352 44 366 98Q386 176 356 192Q326 202 296 172Q276 156 200 156Q124 156 104 172Q74 202 44 192Q14 176 34 98Q48 44 92 40Z"/>
-         ${spots.map(s=>`<g data-spot="${s}" transform="translate(${place[s].join()})">${s==='ls'||s==='rs'?'<circle r="19"/><circle class="knob" r="11"/>':s==='l'||s==='r'||s==='zl'||s==='zr'?'<rect x="-19" y="-9" width="38" height="18" rx="7"/>':['up','down','left','right'].includes(s)?'<rect x="-8" y="-8" width="16" height="16" rx="3"/>':'<circle r="13"/>'}<text y="4.5"></text></g>`).join('')}</svg>
-         <div id="padSays" role="status"><p>Connect it, and press any button.</p></div><ul class="bag" id="padDoes"></ul>
+         <div class="padMap"><ul></ul><svg viewBox="0 0 400 210" aria-hidden="true"><path d="M92 40Q200 26 308 40Q352 44 366 98Q386 176 356 192Q326 202 296 172Q276 156 200 156Q124 156 104 172Q74 202 44 192Q14 176 34 98Q48 44 92 40Z"/>
+         ${spots.map(s=>`<g data-spot="${s}" transform="translate(${place[s].join()})">${s==='ls'||s==='rs'?'<circle r="19"/><circle class="knob" r="11"/>':s==='l'||s==='r'||s==='zl'||s==='zr'?'<rect x="-19" y="-9" width="38" height="18" rx="7"/>':['up','down','left','right'].includes(s)?'<rect x="-8" y="-8" width="16" height="16" rx="3"/>':'<circle r="13"/>'}<text y="4.5"></text></g>`).join('')}</svg><ul></ul></div>
+         <div id="padSays" role="status"><p>Connect it, and press any button.</p></div>
          <div class="buttons"><span id="padEars" hidden>${button('ears','Set up the left stick','gold')}</span><span id="padBack">${button('back','Back','gold')}</span></div>
          <div class="buttons small">${button('relearn','A button is in the wrong place')}${button('forgetpad','As it was')}</div><small id="padRaw"></small></section>${button('back',icon.back,'orb close','Back')}`
+      this.map(holding()||'nintendo')
+   }
+   // Everything the thumbs can do, on both sides of the drawing.
+   private map(make:Make,bare=false){
+      const box=this.box!.querySelector('.padMap')!
+      box.classList.toggle('bare',bare)
+      this.box!.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=this.step>=0||s==='ls'||s==='rs'||place[s][1]>126&&s!=='south'?'':faceOf(make,s)})
+      box.querySelectorAll('ul').forEach((ul,i)=>ul.innerHTML=told(make)[i].map(o=>`<li data-at="${o.at.join(' ')}"><b>${o.name}</b><span>${o.does}</span></li>`).join(''))
    }
    private last=''
    learn(){this.step=0;this.list=[...asks];this.keys=[];this.axes=[];this.make=undefined;this.free=false;this.waited=0;this.last=''}
@@ -68,6 +83,10 @@ export class Bench{
       for(const s of spots){const c=box.querySelector(`[data-spot=${s}]`)?.classList;c?.toggle('on',this.step<0&&pad.down.has(s));c?.toggle('ask',this.step>=0&&ask?.spot===s)}
       const tilt=(s:string,[x,y]:[number,number])=>box.querySelector(`[data-spot=${s}] .knob`)?.setAttribute('transform',`translate(${(x*8).toFixed(1)},${(y*8).toFixed(1)})`)
       tilt('ls',pad.left);tilt('rs',pad.right)
+      box.querySelectorAll<HTMLElement>('.padMap li').forEach(li=>{
+         const at=li.dataset.at!.split(' ') as Spot[]
+         li.classList.toggle('on',at.some(s=>pad.down.has(s))||at[0]==='ls'&&!!(pad.left[0]||pad.left[1])||at[0]==='rs'&&!!(pad.right[0]||pad.right[1]))
+      })
       if((this.tick+=dt)>.15){
          this.tick=0
          box.querySelector('#padRaw')!.textContent=`${raw.id} · ${raw.direct?'direct':raw.mapping||'raw'} · buttons ${raw.buttons.flatMap((b,i)=>b.pressed?[i]:[]).join(' ')||'–'} · axes ${raw.axes.map(v=>v.toFixed(2)).join(' ')} · heard ${ears.size} ${ears.last}`
@@ -77,8 +96,7 @@ export class Bench{
       if(sort!==this.last){
          this.last=sort
          box.querySelector('#padName')!.textContent=raw.id.replace(/\s*\(.*$/,'').replace(/^Unknown Gamepad$/,pad.make==='nintendo'?'Switch controller':'Controller').slice(0,48)
-         box.querySelectorAll<SVGTextElement>('[data-spot] text').forEach(t=>{const s=(t.parentNode as SVGElement).dataset.spot as Spot;t.textContent=this.step>=0||s==='ls'||s==='rs'||place[s][1]>126&&s!=='south'?'':faceOf(pad.make,s)})
-         box.querySelector('#padDoes')!.innerHTML=this.step<0&&!deaf?does.map(([d,t])=>`<li><b>${nameOf(pad.make,d)}</b> ${t}</li>`).join(''):''
+         this.map(pad.make,this.step>=0||deaf)
          const learning=this.step>=0
          const listen=box.querySelector<HTMLElement>('#padEars')!
          listen.hidden=learning||!pad.helped;listen.querySelector('button')!.className=deaf?'gold':''

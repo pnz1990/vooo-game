@@ -205,8 +205,8 @@ export class Display{
          ${this.bag()}
          <div class="controls" id="guide"></div>
          <div class="buttons">
-         ${button('back','Resume','gold')}${button('map','Island map')}${button('world','World map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
-         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('pad','Controller')}${button('new','Start over')}</div>
+         ${button('back','Resume','gold')}${button('pad','Controller')}${button('map','Island map')}${button('world','World map')}
+         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
      }
