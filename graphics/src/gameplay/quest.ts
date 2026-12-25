@@ -118,6 +118,9 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    protected after(_dt:number){}
    // His feet are not his own, and nothing can wedge him in.
    protected get carried():boolean{return !!this.trail.busy}
+   // Do the Wind Boots find anything to kick off from? On an island that has
+   // been healed they always do.
+   protected get airy(){return this.journal.flags.has('container')}
    protected get grip():Grip|undefined{return undefined}
    // His hands are at work somewhere else, and reach for nothing here.
    protected get occupied(){return false}
@@ -313,6 +316,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
       }
       this.before()
       const occupied=this.occupied
+      this.hero.leaps=this.airy&&this.journal.carries('boots')?3:2
       this.trail.stepOrders(dt,input)
       this.wedge.step(input,dt,this.carried)
       this.footsteps+=h.grounded?h.stride:0

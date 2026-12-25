@@ -10,11 +10,12 @@ import {Relief} from '../../src/world/relief'
 import {hideOf} from '../render/hide'
 import {giantBarkOf,ruinOf,violet} from '../render/paints'
 import {leaves} from '../../src/art/foliage'
+import {below,crestY,inWell} from './hollow'
 import {tail} from './land'
 
 // The hill in the lake. A back, two shoulders, two hips, a row of leaning
 // stones along the spine. Whoever knows it sees nothing else any more.
-export const crest={x:0,n:.4,y:13,r:9.2}
+export const crest={x:0,n:.4,y:crestY,r:9.2}
 export const climb=new Course([[0,-24,1.05],[0,-19.6,1.25],[.8,-16.6,3],[4.6,-14.2,5],[9.4,-12,6.8],[12.6,-8.4,8.5],[11.6,-4.4,10.1],[8.4,-4.6,11.4],[4.8,-7,12.6],[0,-7.4,13]])
 const limbs=[[13.5,-9.6,5.6,4.4],[14.5,9.4,5.2,4],[-13,-10,6.8,5.6],[-13.6,9.8,6.6,5.2]] as const
 function back(x:number,n:number){
@@ -38,6 +39,8 @@ function back(x:number,n:number){
 }
 export const body=new Relief(back,[[-26,.38],[26,.38]],[[-20,.38],[19,.38]])
 export const onBack=(x:number,n:number)=>Math.abs(x)<26&&n>-20&&n<19?body.at(x,n):-9
+/** The same for feet: whoever is inside has the floor of the cave under them. */
+export const underfoot=(x:number,n:number,y=Infinity)=>{const top=onBack(x,n);return below(x,n,y,top)??top}
 // ------------------------------------------------------------------ the head
 // Seen from above it is a head. From the road it is the Nodding Rock, with two
 // caves in it and ferns over them.
@@ -106,15 +109,17 @@ function steppingStone(b:Draft,o:{x:number;n:number;y:number;r:number},seed:numb
 }
 // ------------------------------------------------------------------ the temple
 export const door={x:0,n:-4.6,wide:1.25,high:2.9}
-export function temple(m:Mason){
+/** The little shrine at the west side of the temple, open to the south. */
+export const cella={x:-7.72,n:-.9,half:.66,deep:1.7,high:1.86}
+export function temple(m:Mason,floor=m){
    m.plain=true
    const y=crest.y,w=(ax:number,an:number,bx:number,bn:number,y0:number,h:number,d:number,o={})=>m.wall(new V(ax,y0,-an),new V(bx,y0,-bn),h,d,o)
    // Paving, a little sunken here and there.
    const r=rng(77)
    for(let i=-5;i<=5;i++)for(let j=-6;j<=5;j++){
       const x=i*1.62+(j%2?.4:-.2),n=j*1.42+.4
-      if(Math.hypot(x,n-.4)>8.6||r()<.13)continue
-      m.block(new V(x,y-.16+r(-.05,.03),-n),new V(.79,.2,.69),{yaw:r(-.03,.03),tip:r(-.02,.02),roll:r(-.02,.02),round:.06,cells:2,bare:'-y'})
+      if(Math.hypot(x,n-.4)>8.6||r()<.13||inWell(x,n)||inWell(x-.8,n)||inWell(x+.8,n)||inWell(x,n-.7)||inWell(x,n+.7))continue
+      ;(hall(x,n)?floor:m).block(new V(x,y-.16+r(-.05,.03),-n),new V(.79,.2,.69),{yaw:r(-.03,.03),tip:r(-.02,.02),roll:r(-.02,.02),round:.06,cells:2,bare:'-y'})
    }
    // Three storeys, each smaller, and each with a carved band.
    const a=5.4,s0=-4.6,s1=5.6,h1=3.75
@@ -132,7 +137,7 @@ export function temple(m:Mason){
    // Four columns before the door. Two have stood long enough.
    m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
    m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(6.9,y-.1,3.4),.44,3.7,{lean:.05,turn:2.4})
-   m.rubble(4.6,y,7.4,1.3,6);m.rubble(-7.4,y,2.2,1.2,5);m.rubble(7.4,y,-3,1.4,7)
+   m.rubble(4.6,y,7.4,1.3,6);m.rubble(-7.3,y,-4.4,1.2,5);m.rubble(7.4,y,-3,1.4,7)
 }
 /** Roots that have come down over the storeys from the tree on the top. */
 function roots(b:Draft){
@@ -145,13 +150,15 @@ function roots(b:Draft){
    }
 }
 export interface Hill{root:T.Group;solid:T.Group;light:T.Group;head:T.Group;crown:T.Group}
+/** Under the roof of the temple nothing grows. */
+const hall=(x:number,n:number)=>Math.abs(x)<5&&n>-4.4&&n<5.2
 export function hill(u:Fields):Hill{
    const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u),ink=new T.Color(1,1,1)
    root.name='The hill in the lake'
-   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=c.distance-1.05;out.v=0;out.mask=[1,0,.5]},'Back',60))
-   const m=new Mason(5);temple(m)
+   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,inWell))
+   const m=new Mason(5),paved=new Mason(6);temple(m,paved)
    for(let i=0;i<47;i++){const s=mix(3.6,climb.length-1.2,i/46),p=climb.at(s),q=climb.at(Math.min(climb.length,s+.3)),yaw=Math.atan2(q.x-p.x,q.z-p.z);m.block(new V(p.x,p.y-.24,p.z),new V(1.36,.29,.44),{yaw:yaw+m.r(-.03,.03),round:.06,cells:3,bare:'-y'})}
-   solid.add(m.mesh(stone,'Temple'))
+   solid.add(m.mesh(stone,'Temple'),paved.mesh(ruinOf(u,1),'Floor of the temple'))
    const slabs=new Draft()
    spines.forEach(([x,n,h],i)=>plate(slabs,x,n,h,i*7+3,.42,onBack(x,n)-.5))
    stones.forEach((o,i)=>steppingStone(slabs,o,i*3.7+1))

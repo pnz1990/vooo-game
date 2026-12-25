@@ -47,7 +47,7 @@ export class Relief{
       return out.set(this.at(x-r,n)-this.at(x+r,n),r*2,this.at(x,n+r)-this.at(x,n-r)).normalize()
    }
    /** Tiles that are culled one by one. `ink` says what each point is painted with. */
-   mesh(paint:T.Material,ink:(x:number,n:number,y:number,out:Ink)=>void,name='Land',step=48){
+   mesh(paint:T.Material,ink:(x:number,n:number,y:number,out:Ink)=>void,name='Land',step=48,gap?:(x:number,n:number)=>boolean){
       const {xs,ns,heights}=this,group=new T.Group(),w=xs.length,out:Ink={colour:new T.Color(1,1,1),u:0,v:0,mask:[1,0,0]},p=new V()
       group.name=name
       // Neighbouring tiles share their normals, or one would see the seams.
@@ -63,7 +63,12 @@ export class Relief{
             ink(x,n,y,out)
             b.point(p.set(x,y,-n),out.colour,out.u,out.v,...out.mask,bend(i+l,j+k,lean))
          }
-         b.join(0,nx,nn)
+         if(!gap)b.join(0,nx,nn)
+         // Where there is a way down, the land is left out.
+         else for(let k=0;k<nn;k++)for(let l=0;l<nx;l++){
+            if(gap((xs[i+l]+xs[i+l+1])/2,(ns[j+k]+ns[j+k+1])/2))continue
+            const a=l+k*(nx+1);b.quad(a,a+1,a+nx+2,a+nx+1)
+         }
          const m=b.mesh(paint,`${name} ${i}/${j}`)
          m.geometry.computeBoundingBox()
          group.add(m)

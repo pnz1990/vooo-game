@@ -1,4 +1,4 @@
-import {readFileSync,readdirSync} from 'node:fs'
+import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../src/gameplay/player'
 import {tick,type Orders} from '../cherry/game/run'
@@ -17,7 +17,7 @@ import {lenses,spot} from '../cherry/stage/hollows'
 import {V} from '../src/math'
 import {fresh} from './orchard'
 
-const written=(island:string)=>{const dir=new URL('../'+island+'/game/',import.meta.url);return readdirSync(dir).filter(f=>f!=='tips.ts').map(f=>readFileSync(new URL(f,dir),'utf8')).join('\n')}
+const written=(island:string)=>['game','parts'].map(folder=>new URL('../'+island+'/'+folder+'/',import.meta.url)).filter(dir=>existsSync(dir)).flatMap(dir=>readdirSync(dir).filter(f=>f.endsWith('.ts')&&f!=='tips.ts').map(f=>readFileSync(new URL(f,dir),'utf8'))).join('\n')
 const upper=['sling','cloudBell','pondBell','highBell','orchardGate','sawHollows']
 describe('Pip helps whoever is stuck',()=>{
    it.each([['berry',berryTips],['volcano',volcanoTips],['cherry',tips],['banana',bananaTips],['grape',grapeTips]] as const)('has a tip only for goals there are on %s, and says it in one breath',(island,table)=>{

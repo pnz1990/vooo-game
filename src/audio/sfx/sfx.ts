@@ -10,7 +10,7 @@ export type Sfx =
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
   | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote'
-  | 'zoomRev' | 'zoomGo' | 'heartbeat';
+  | 'zoomRev' | 'zoomGo' | 'heartbeat' | 'roar';
 
 export interface PlayOpts {
   pan?: number;
@@ -684,6 +684,20 @@ export const RECIPES: Record<Sfx, Recipe> = {
         note(v, 'taiko', 0, at, 0.5, 0.34 * g, 0.62 * p);
         noise(v, { at, dur: 0.3, gain: 0.12 * g, type: 'lowpass', f: 210, f1: 70, q: 0.7, a: 0.01, pink: true });
       }
+    },
+  },
+  roar: {
+    gain: 1, gap: 0.8, vip: true, duck: [0.6, 1.1], rev: 0.5,
+    play(v, p) {
+      // somebody small shouts into a hollow log, and a cave makes it enormous
+      for (const [f, g] of [[92, 0.42], [139, 0.26], [61, 0.4]] as const) {
+        tone(v, { dur: 1.5, f: f * 0.8 * p, f1: f * 0.55 * p, type: 'sawtooth', gain: g * 0.42, a: 0.09 });
+        tone(v, { at: 0.04, dur: 1.3, f: f * 1.02 * p, f1: f * 0.6 * p, type: 'triangle', gain: g * 0.5, a: 0.08 });
+      }
+      noise(v, { dur: 1.5, gain: 0.34, type: 'lowpass', f: 900 * p, f1: 260 * p, q: 1.6, a: 0.10, pink: true });
+      noise(v, { at: 0.1, dur: 1.0, gain: 0.12, type: 'bandpass', f: 420 * p, f1: 300 * p, q: 5, a: 0.12 });
+      // and right at the end it cracks a little
+      tone(v, { at: 1.22, dur: 0.16, f: 380 * p, f1: 520 * p, type: 'triangle', gain: 0.07, a: 0.02 });
     },
   },
   briar: {

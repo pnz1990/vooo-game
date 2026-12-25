@@ -20,7 +20,8 @@ export const gifts:Record<string,Thing>={
    whirl:{name:'Briar Bloom',does:'The second stroke in a row goes all the way round.'},
    duck:{name:'Rubber Duck',does:'The first fall costs no heart. Lanterns blow it up again.'},
    card:{name:'Stamp Card',does:'Every eighth foe gives a heart back.'},
-   letter:{name:'Love Letter',does:'Keeps two spare hearts for when only one is left.'}
+   letter:{name:'Love Letter',does:'Keeps two spare hearts for when only one is left.'},
+   boots:{name:'Wind Boots',does:'A third jump, off thin air. Older islands join in once they sing again.'}
 }
 // The dew left in the flask: none, one sip or two.
 export const dewIn=(flags:ReadonlySet<string>)=>flags.has('gift:flask')||flags.has('denChest')?Number(!flags.has('sipped'))+Number(flags.has(wareKey('sip'))&&!flags.has('sipped:2')):0

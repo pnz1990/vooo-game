@@ -14,7 +14,8 @@ import type {Item,Stop} from './atlas'
 const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
 const nothing:Stop[]=[]
 export interface Lay{
-   at(x:number,n:number):number
+   /** `y` is from where one asks: whoever is in a room under the hill gets its floor. */
+   at(x:number,n:number,y?:number):number
 }
 export interface Book<P>{items:Item[];places:P[];named:Map<string,P>;get(id:string):P}
 export interface Bounds{
@@ -54,9 +55,9 @@ export class Terrain<P extends Thing>{
    }
    /** A chest knocks against whoever runs into it, and more so once it is open. */
    chest(o:P,open:()=>boolean){for(const b of roundsOf(o))this.add(b.opened?{...b,when:open}:b)}
-   land(x:number,z:number,_limit?:number){return this.lay.at(x,-z)}
+   land(x:number,z:number,limit?:number){return this.lay.at(x,-z,limit)}
    surface(x:number,z:number,limit=Infinity){
-      const y=this.lay.at(x,-z)
+      const y=this.lay.at(x,-z,limit)
       return this.matter.support(x,z,y,Math.min(120,Number.isFinite(limit)?limit:y+60))
    }
    /** Called once a step, before he moves: whatever he stands on takes him along. */
@@ -96,7 +97,7 @@ export class Terrain<P extends Thing>{
    private press(p:V,previous:V){
       const {contact,bounds}=this,sign=contact.solve(p,previous)
       if(bounds.beyond&&bounds.beyond(p.x,-p.z,p.y)>Math.max(0,bounds.beyond(previous.x,-previous.z,previous.y))+1e-6){p.copy(previous);return 0}
-      const y=this.lay.at(p.x,-p.z)
+      const y=this.lay.at(p.x,-p.z,p.y)
       if(y>p.y+.0001){
          if(y-p.y>.195){p.copy(previous);return 0}
          p.y=y
@@ -122,7 +123,7 @@ export class Terrain<P extends Thing>{
       const ring=this.ring?.()
       if(ring){const a=u-ring.x,b=v+ring.n,d=Math.hypot(a,b);if(d>ring.r){u=ring.x+a*ring.r/d;v=-ring.n+b*ring.r/d}}
       const step=bounds.step??.121,out=Math.max(0,bounds.beyond?.(x,-z,p.y)??0),fx=Math.sign(u-x),fz=Math.sign(v-z)
-      const pass=(a:number,b:number,up:number,edge=false)=>!(edge&&bounds.beyond&&bounds.beyond(a,-b,p.y)>out+1e-6)&&lay.at(a,-b)<=p.y+up
+      const pass=(a:number,b:number,up:number,edge=false)=>!(edge&&bounds.beyond&&bounds.beyond(a,-b,p.y)>out+1e-6)&&lay.at(a,-b,p.y)<=p.y+up
       if(pass(u,z,step,true)&&pass(u+fx*.171,z,.287))p.x=u
       if(pass(p.x,v,step,true)&&pass(p.x,v+fz*.171,.287))p.z=v
    }
@@ -149,7 +150,7 @@ export class Terrain<P extends Thing>{
       if(this.boughs)length=this.boughs.arm(origin,ray,length)
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
-         if(y<lay.at(x,-z)+.214)return Math.max(.09,step-.19)
+         if(y<lay.at(x,-z,y)+.214)return Math.max(.09,step-.19)
          for(const o of this.grid.get(key(x,z))||nothing){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22)||y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.09,step-.174)

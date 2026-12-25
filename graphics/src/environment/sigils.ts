@@ -4,10 +4,12 @@ import {V,TAU} from '../math'
 
 // Signs that are carved into stone and can glow: one glance says what a door,
 // a bowl or a ring is about, without a word to read.
-export type Sigil='water'|'breath'|'stone'|'leaves'
+export type Sigil='water'|'breath'|'stone'|'leaves'|'wind'
 type Line=[x:number,y:number][]
 const curve=(n:number,f:(k:number)=>[number,number]):Line=>Array.from({length:n+1},(_,i)=>f(i/n))
 const lines:Record<Sigil,Line[]>={
+   // A boot with a wing at its ankle.
+   wind:[[[-.10,.52],[-.12,-.30],[-.16,-.74],[.72,-.74],[.80,-.58],[.66,-.40],[.34,-.26],[.30,.52],[-.10,.52]],[[-.16,-.02],[-.52,.20],[-.80,.62],[-.42,.52]],[[-.42,.52],[-.62,.92],[-.20,.62]],[[-.16,-.22],[-.60,-.12],[-.94,.16],[-.58,.24]]],
    // A drop, and a wave in it.
    water:[curve(28,k=>{const a=k*TAU,w=Math.sin(a/2);return [Math.sin(a)*.66*Math.pow(w,1.1),.98*Math.cos(a)*(Math.cos(a)>0?1:.78)-.12]}),curve(12,k=>[(k-.5)*.62,-.36+.10*Math.sin(k*TAU)])],
    // What comes out of a nose: a curl of air, and two more that follow it.

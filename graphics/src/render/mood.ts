@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V} from '../math'
+import {V,mix} from '../math'
 import type {Fields} from './field'
 import {bakeLamps,type Lamp} from './lamps'
 
@@ -24,12 +24,21 @@ export interface Palette{
     * that thins out with height. */
    air:readonly [everywhere:number,sunward:number,low:number,thin:number]
 }
+/** A room without a sky, with a page of its own. */
+export interface Den{tone:Tone;air:Palette['air'];
+   /** What is left of the day in there. */
+   day:number}
 export interface LampBox{x:number;y:number;z:number;w:number;h:number;d:number;cell:number}
+const inner=new V(),thick=new T.Vector4()
 const names=['key','sky','ground','near','far','zenith','glow'] as const
 export class Mood{
    readonly uniforms:Fields
    /** The four flames next to the eye: where, and how strong. */
    readonly fires=Array.from({length:4},()=>new T.Vector4())
+   /** How far he is inside of `den`. Nobody sees both at once, so the whole
+    * picture changes its light on the way through the door, as eyes do. */
+   within=0
+   den?:Den
    constructor(readonly u:Fields,readonly palette:Palette,box:LampBox,lamps:readonly Lamp[]){
       const {x,y,z,w,h,d,cell}=box
       this.uniforms={moodAir:{value:new T.Vector4(...palette.air)},
@@ -40,12 +49,15 @@ export class Mood{
       this.mix()
    }
    mix(){
-      const {u,palette:{day,gold,night}}=this,d=u.day.value as number,g=u.gold.value as number
+      const {u,palette:{day,gold,night,air},den}=this,w=den?this.within:0,d=u.day.value as number,g=u.gold.value as number
       for(const k of names){
          const v=this.uniforms['mood'+k[0].toUpperCase()+k.slice(1)].value as V
          const c=(i:number)=>night[k][i]+(day[k][i]+(gold[k][i]-day[k][i])*g-night[k][i])*d
          v.set(c(0),c(1),c(2))
+         if(w){const [r,g_,b]=den!.tone[k];v.lerp(inner.set(r,g_,b),w)}
       }
+      const a=this.uniforms.moodAir.value as T.Vector4;a.set(...air)
+      if(w){a.lerp(thick.set(...den!.air),w);u.day.value=mix(d,den!.day,w);u.gold.value=g*(1-w)}
    }
    /** Every paint on the scene that has to do with light or distance. Call it
     * again for whatever joins later. */

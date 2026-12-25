@@ -11,7 +11,7 @@ import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {celPaint} from '../../src/cast/paint'
 import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
-import {climb,crest,onBack} from './hill'
+import {cella,climb,crest,onBack} from './hill'
 import {bays,stairs} from './crossing'
 import {nearHouse} from './village'
 import {dial,swing} from './hearths'
@@ -141,7 +141,7 @@ export function flora(u:Fields):Flora{
    // ---- on the hill, wherever something can hold on
    for(let i=0;i<5200;i++){
       const x=r(-25,25),n=r(-19,18.4),y=onBack(x,n)
-      if(y<.7||Math.hypot(x-crest.x,n-crest.n)<crest.r-.4||climb.near(x,n).distance<1.75)continue
+      if(y<.7||Math.hypot(x-crest.x,n-crest.n)<crest.r-.4||climb.near(x,n).distance<1.75||Math.hypot(x-cella.x-.5,n-cella.n+4.4)<4.6)continue
       const steep=Math.hypot(onBack(x+.3,n)-onBack(x-.3,n),onBack(x,n+.3)-onBack(x,n-.3))/.6,patch=noise(x*.22+4,n*.22)
       if(steep>2.2)continue
       const w=r()

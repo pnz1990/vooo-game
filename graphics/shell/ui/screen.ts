@@ -66,7 +66,7 @@ export interface Edition {
 }
 // Gems are gems, wherever they were found.
 export const purse=({coins,journal}:Tale)=>Math.max(0,coins+journal.abroad-spentIn(journal.flags))
-const number=['I','II','III','IV','V','VI','VII']
+const number=['I','II','III','IV','V','VI','VII','VIII','IX','X']
 function skin(book:Edition){
  return `
  <div id="screen" hidden></div>

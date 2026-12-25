@@ -3,6 +3,7 @@ import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Bloom} from '../../src/art/foliage'
+import {ShadowPlay} from '../../src/render/shadowplay'
 
 // Violet crowns, as in the picture this island was painted after.
 export const violet:Bloom={lit:'vec3(.93,.66,1.02)',shade:'vec3(.225,.165,.375)',open:'vec3(.31,.235,.40)'}
@@ -158,3 +159,51 @@ const plankPaint=/*glsl*/`
    ao=A.x;rim=.18;rough=.94;
 `
 export const woodOf=(u:Fields)=>{const m=material(u,plankPaint);m.vertexShader=m.vertexShader.replace('C=color;','C=color;\n#ifdef USE_INSTANCING_COLOR\n C*=instanceColor;\n#endif\n');return m}
+
+// The inside of the hill: rock like the folds of a very old hide, wet at the
+// foot, with veins in it that glow a little whenever the drum beats. What the
+// fire on the island throws on the wall comes out of the shadow play.
+const cavePaint=/*glsl*/`
+   vec3 w=abs(n);
+   vec2 face_=w.y>.72?P.xz:w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
+   vec4 paint=texture(randomField,face_*.083+.17),grit=texture(randomField,face_*.72),broad=texture(randomField,face_*.021+.4);
+   vec3 stroke=brush(face_*vec2(.21,.27))*detail;
+   float strata=texture(randomField,vec2(face_.x*.04,P.y*.31+.5*(paint.r-.5))).r;
+   vec3 rock=mix(vec3(.225,.170,.255),vec3(.640,.520,.560),sat(.42+1.2*(strata-.5)+.8*(paint.r-.5)+.62*stroke.x));
+   rock=mix(rock,vec3(.60,.40,.42),.38*smoothstep(.52,.72,broad.g+.3*(paint.b-.5)));
+   rock*=1.-.30*smoothstep(.10,.0,abs(fract(P.y*.40+.10*face_.x+.9*(broad.g-.5)+.3*paint.g)-.5)-.41);
+   // The wall for shadows is plainer than the others.
+   rock=mix(vec3(.56,.43,.44)*(.86+.28*paint.r),rock,.30+.70*A.y);
+   float mossy=smoothstep(.62,.84,paint.g*.6+grit.b*.18+.34*n.y)*smoothstep(-1.,1.5,P.y)*A.y;
+   rock=mix(rock,mix(vec3(.14,.22,.16),vec3(.40,.50,.24),grit.r),mossy*.55);
+   float floor_=smoothstep(.55,.8,n.y);
+   vec3 sand=mix(vec3(.30,.225,.27),vec3(.68,.55,.50),sat(.5+1.2*(paint.g-.5)+.5*(grit.g-.5)+.5*stroke.x));
+   rock=mix(rock,sand,floor_*(1.-mossy*.5));
+   float wet=1.-smoothstep(.05,.55,P.y+.3*(paint.g-.5));
+   base=dye(rock*mix(vec3(1.),vec3(.50,.52,.60),wet))*C*mix(1.,.66+.28*grit.r+.36*paint.b,detail);
+   // Veins: where the lines of two slow noises meet.
+   float vein=smoothstep(.050,.0,abs(texture(randomField,face_*.030+.6).g-.5+.10*(paint.r-.5)))*smoothstep(.40,.62,broad.b+.2*paint.b);
+   float fine=smoothstep(.020,.0,abs(texture(randomField,face_*.13+.2).b-.5))*smoothstep(.46,.60,broad.b);
+   float near_=smoothstep(11.,1.,P.y)*.75+.25;
+   // One sees them only while it beats.
+   add+=vec3(.95,.27,.33)*(vein*.17+fine*.02)*(.03+.80*beat)*near_*(1.-.6*wet);
+   add+=vec3(.30,.07,.10)*beat*.07*near_;
+   n=normalize(n+(grit.grb-.5)*.24*detail+(paint.gbr-.5)*.18*detail);
+   add+=(base+vec3(.008,.006,.006))*firelight(P,n);
+   ao=A.x*mix(.70,1.,paint.r);rough=.95;rim=.10;
+`
+export const beat={value:0}
+export const caveOf=(u:Fields,play:ShadowPlay)=>{const m=material(u,cavePaint,{beat,...play.uniforms});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float beat;\n'+ShadowPlay.glsl+'\nvoid main(){');return m}
+
+/** A skin on a frame, painted with rings, that lights up from below. A.y runs from its middle to its rim. */
+export const skinOf=(u:Fields)=>{const m=celPaint(u,/*glsl*/`
+   vec4 g_=texture(randomField,P.xz*.42),h_=texture(randomField,P.xz*1.9);
+   float r_=A.y,a_=patchUV.x*20.;
+   base=dye(mix(vec3(.62,.46,.33),vec3(.93,.80,.60),sat(.35+.9*g_.g+.3*(h_.r-.5))))*mix(1.,.72,smoothstep(.55,1.,r_));
+   vec3 ink=dye(vec3(.52,.13,.20));
+   float ring_=smoothstep(.018,.008,abs(r_-.80))+smoothstep(.026,.014,abs(r_-.28));
+   float tooth=smoothstep(.02,.0,abs(r_-.60)-.11*(1.-abs(fract(a_)*2.-1.)));
+   float sun_=step(r_,.17+.05*step(.5,fract(patchUV.x*10.)));
+   base=mix(base,ink,sat(ring_+tooth+sun_)*(.72+.28*h_.g));
+   base*=1.+.12*beat;add=(vec3(.95,.45,.24)*(1.-r_*.6))*beat*.42;wrap=.12;rim=.12;
+`,{beat});m.fragmentShader='uniform float beat;\n'+m.fragmentShader;return m}

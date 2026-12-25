@@ -23,6 +23,10 @@ const bring=async():Promise<Free>=>{
       const {fresh}=await import('./orchard'),{highest}=await import('./dancer')
       return fresh('light5',5,[...highest,'light1','light2'],6) as never
    }
+   if(isle==='grape'){
+      const {maroon}=await import('./castaway')
+      return maroon(['flameWater','flameBreath','flameStone','flameLeaves','leafTie','leafKnot','shrineOpen','bootsChest','bellWest','bellEast','bellHigh','hallOpen','seen:shadow','zilly','tablet','vines']).run as never
+   }
    if(isle==='volcano'){
       const {fresh}=await import('./peak')
       return fresh('light5',5,['smelter','organLight','key1','key2','key3','valve1','bellows','ember','tablet','crucible']) as never

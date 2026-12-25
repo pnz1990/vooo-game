@@ -13,6 +13,8 @@ export interface Slide{
    sound?:Sfx
    /** Turned by this much as well, about the vertical. */
    turn?:number
+   /** First it sinks by so much, and then it goes: for a slab that slips under a floor. */
+   sink?:number
 }
 export class Slider<P extends Placed=Placed> implements Part<P>{
    f:number
@@ -29,6 +31,7 @@ export class Slider<P extends Placed=Placed> implements Part<P>{
    }
    private place(){
       const {o,mover:{root}}=this,k=this.f*this.f*(3-2*this.f)
-      root.position.lerpVectors(o.shut,o.open,k);if(o.turn)root.rotation.y=o.turn*k
+      const dip=o.sink?.16:0,go=clamp((this.f-dip)/(1-dip))
+      root.position.lerpVectors(o.shut,o.open,dip?go*go*(3-2*go):k);if(dip)root.position.y-=o.sink!*clamp(this.f/dip);if(o.turn)root.rotation.y=o.turn*k
    }
 }

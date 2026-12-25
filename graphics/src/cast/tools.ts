@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Wings} from './boots'
 import type {Vooo} from './vooo'
 import {himself} from './paint'
 import type {Fields} from '../render/field'
@@ -9,9 +10,10 @@ import {parasol,underParasol} from './parasol'
 // What he found in the Cherry Sky and has with him on every island from then
 // on: the slingshot on his hip and the parasol across his back. Nobody who has
 // not been there yet has to wait for them to be made.
-type Bearer=Parameters<typeof takeAim>[2]&Parameters<typeof underParasol>[2]
+type Bearer=Parameters<typeof takeAim>[2]&Parameters<typeof underParasol>[2]&{readonly hero:{grounded:boolean;launch:string;liftAge:number}}
 export class Tools{
    readonly root=new T.Group()
+   private wings?:Wings
    private flights?:Flights
    private fork?:T.Group
    private shade?:T.Group
@@ -30,9 +32,14 @@ export class Tools{
          this.shade=parasol(u,this.dusk);hero.node.add(himself(this.shade));this.shades.register(this.shade,2)
       }
    }
+   private fly(t:number){
+      const {run,hero,u}=this,h=run.hero
+      if(!this.wings&&run.journal.carries('boots')){this.wings=new Wings(u,hero);for(const {g} of this.wings.pair){himself(g);this.shades.register(g,2)}}
+      this.wings?.render(t,h.grounded||h.launch!=='doubleJump'?9:h.liftAge,!h.grounded)
+   }
    render(t:number,dt:number,camera:T.PerspectiveCamera){
       const {run,hero}=this
-      this.make()
+      this.make();this.fly(t)
       if(this.fork)takeAim(this.fork,hero,run)
       this.flights?.render(run,camera,dt)
       if(this.shade)underParasol(this.shade,hero,run,t)

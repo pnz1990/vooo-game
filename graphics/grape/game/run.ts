@@ -19,7 +19,9 @@ import {gold,presents,type Floor,type Place} from './places'
 import {broodOf,people} from './people'
 import {tips} from './tips'
 import {Fires} from '../../src/gameplay/fire'
+import {Boots} from '../parts/boots'
 import {Gate} from '../parts/gate'
+import {Hollow} from '../parts/hollow'
 import {water} from '../parts/falls'
 import {nose} from '../parts/nose'
 import {turning} from '../parts/court'
@@ -46,6 +48,7 @@ export class Run extends Quest<Place,Floor>{
    readonly gate:Gate
    readonly vine:ReturnType<typeof treetops>
    readonly dials:ReturnType<typeof turning>
+   readonly hollow:Hollow
    /** Wherever the air rises. */
    readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
@@ -69,6 +72,7 @@ export class Run extends Quest<Place,Floor>{
       this.brood=this.trail.add(broodOf(this))
       const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
       water(this,isle,fires,gate);nose(this,isle,fires,gate);this.dials=turning(this,isle,fires,gate);this.vine=treetops(this,isle,fires,gate)
+      this.trail.add(new Boots(this,isle,gate));this.hollow=this.trail.add(new Hollow(this,isle,fires,gate))
       // Last, when everything that can be wet or can burn has moved.
       this.trail.add(fires)
       this.resume()
@@ -85,6 +89,7 @@ export class Run extends Quest<Place,Floor>{
    protected override landing(at:V){at.y=0;return {water:true,sound:'splash' as const}}
    protected override letGo(){this.trail.ember=0}
    protected override rest({water}:{water?:boolean}){return water?.9:.6}
+   protected override get airy(){return true}
    protected override get carried(){return !!this.trail.ride}
    protected override threats(dt:number,input:Orders){
       const h=this.hero
@@ -109,6 +114,7 @@ export class Run extends Quest<Place,Floor>{
    }
    remember(solo=false){
       const j=this.journal
+      if(this.jan.inTune){this.jan.rouse();return}
       if(!j.flags.has('tablet'))return
       if(solo)j.flags.add('solo')
       if(!j.flags.has('vines')){j.flags.add('vines');this.speak('The Vine Drum! Did you hear that? Something answered. Very low.',4.6)}

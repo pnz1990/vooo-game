@@ -33,6 +33,17 @@ export const errands:Errand<Run>[]=[
          const next=flames.filter(([id])=>!r.journal.flags.has(id)).map(([,name,lamp,guide])=>({name,at:r.book.get(lamp).at,guide})).sort((a,b)=>a.at.distanceToSquared(r.hero.p)-b.at.distanceToSquared(r.hero.p))[0]
          return next&&(next.guide&&next.at.distanceTo(r.hero.p)<30?next.guide(r):{at:next.at,hint:next.name})
       }},
+   {id:'boots',title:'The shrine with the wings',
+      known:r=>r.journal.flags.has('shrineOpen'),
+      note:()=>'Beside the temple a little shrine has opened. There are wings on its door.',
+      done:r=>r.journal.carries('boots'),
+      here:r=>r.hero.p.y>11&&Math.hypot(r.hero.p.x,r.hero.p.z)<16,
+      aim:r=>({at:r.book.get('bootsChest').at,hint:'The little shrine beside the temple'})},
+   {id:'temple',title:'What roars in the temple',main:true,
+      known:r=>r.gate.open,
+      note:r=>{const f=r.journal.flags;return f.has('zilly')?'The hill is Grapezilla, asleep, and the big drum in the cave is what her heart keeps time with. Somebody ought to play it its song.':f.has('hallOpen')?'A shadow with teeth, as high as a house. But it only ever stays on that one wall.':'The door stands open. It is dark in there, and something roars.'},
+      done:r=>r.jan.song,
+      aim:r=>r.gate.open?r.hollow.objective:undefined},
    {id:'muscat',title:'The little bunch',
       known:r=>r.journal.flags.has('met:mama')||r.brood.found>0,
       note:r=>r.brood.complete?'All five are home. Mama Muscat has something in the soup for you.':'Do, Re, Mi, Fa and Sol are playing hide-and-seek, and nobody is looking for them. They giggle when somebody comes near, and follow whoever finds them home to the village.',

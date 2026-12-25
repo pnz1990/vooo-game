@@ -24,5 +24,6 @@ export class Works{
       const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
       this.fittings.render(t);this.grumblers.render(t,this.g.camera.position);this.people.render(t,this.g.camera.position)
       this.run.trail.draw(t,dt,this.g.camera.position);this.flames.render(t,this.g.camera.position)
+      this.run.hollow.glow(this.g.mood.fires,t)
    }
 }

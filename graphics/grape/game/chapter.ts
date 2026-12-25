@@ -1,5 +1,6 @@
 import {Adventure,type Overture} from '../../shell/adventure'
 import {Motion} from '../../shell/motion'
+import {windBoots} from '../../src/cast/boots'
 import {Discovery} from '../../src/cast/discovery'
 import {Boughs} from '../../src/gameplay/boughs'
 import {V} from '../../src/math'
@@ -27,9 +28,10 @@ export class Chapter extends Adventure<Run,Jungle,Chase>{
       for(const o of g.site.book.places)if(o.kind==='chest')g.isle.floor.chest(o,()=>run.trail.unlocked(o))
       this.works=new Works(g,run)
       g.isle.floor.lensOnly(new Boughs(g.scene))
-      this.discovery=new Discovery(g,run,{})
+      this.discovery=new Discovery(g,run,{bootsChest:{node:windBoots(g.u),wide:.15,level:.80}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
+      g.run=run;run.hollow.play.cast(g.room.hero.node)
       this.lens=new Chase(g.camera,run)
       g.useIslandLook()
       g.settle()

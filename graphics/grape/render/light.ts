@@ -1,6 +1,6 @@
 import type {SolarArc} from '../../src/render/lighting'
 import {clockFrom} from '../../src/day'
-import type {Palette} from '../../src/render/mood'
+import type {Den,Palette} from '../../src/render/mood'
 
 // It is always a little later here than one thinks. One comes in the last gold
 // of the afternoon, then everything goes violet, and by night the lake shines.
@@ -12,3 +12,5 @@ export const palette:Palette={
    night:{key:[.17,.20,.46],sky:[.105,.085,.24],ground:[.03,.045,.09],near:[.25,.24,.48],far:[.17,.14,.34],zenith:[.07,.06,.20],glow:[.012,.016,.045]},
    air:[.0016,.0046,.0044,.10]
 }
+// Inside the hill: plum-coloured dusk, and whatever the fires give to it.
+export const den:Den={day:.10,air:[.0105,0,.006,.12],tone:{key:[.05,.045,.09],sky:[.150,.104,.205],ground:[.075,.042,.060],near:[.150,.085,.150],far:[.105,.062,.130],zenith:[.07,.05,.12],glow:[0,0,0]}}

@@ -8,11 +8,14 @@ import {warmUp} from '../../src/render/warm'
 import {WaterStage} from '../../src/render/waterStage'
 import {motes,shafts,type Shaft} from '../../src/environment/shafts'
 import {ranges} from '../../src/world/ranges'
-import {V} from '../../src/math'
+import {V,smooth} from '../../src/math'
+import type {Run} from '../game/run'
 import {lotuses,giants} from '../stage/flora'
+import {onBack} from '../stage/hill'
+import {inside as within} from '../stage/hollow'
 import {island,lantern} from '../stage/island'
 import {ground} from '../stage/land'
-import {arc,palette} from './light'
+import {arc,den,palette} from './light'
 
 // Ridges behind the trees, blunt as loaves, the nearer ones overgrown.
 const teeth=[[-180,.07],[-160,.12],[-146,.07],[-122,.10],[-100,.17],[-86,.19],[-72,.11],[-52,.07],[-36,.13],[-24,.08],[-6,.045],[10,.085],[28,.14],[44,.08],[70,.065],[92,.12],[108,.16],[124,.08],[150,.06],[166,.10],[180,.07]]
@@ -37,13 +40,24 @@ export class Jungle extends WaterStage{
       scene.add(this.sky,ranges(u,{teeth,foot:-14,rough:.42,ease:.62,layers:[{away:820,tall:1,level:.95,lift:.012,columns:620},{away:460,tall:.80,level:.78,lift:.018,columns:760}]}),land,site.root,lantern.build(u),shafts(u,beams),motes(u))
       this.shades.mid.set(0,6,0)
       this.mood=new Mood(u,palette,{x:-104,y:-1,z:-104,w:208,h:26,d:208,cell:1.6},[...this.lamps()])
-      this.sight=new LakeSight(this.renderer)
+      this.mood.den=den;this.sight=new LakeSight(this.renderer)
       this.room.open('lake')
    }
    private *lamps():Iterable<Lamp>{
       for(const [i,p] of lotuses.entries())yield {x:p.x,n:-p.z,y:.5,reach:3.4,power:.34,ink:i%5===0?[.62,.34,1]:[.20,.62,1]}
       for(const o of this.site.book.places)if(o.kind==='lantern')yield {x:o.at.x,n:-o.at.z,y:o.at.y+1.7,reach:5.2,power:1,ink:[1,.62,.26]}
       for(const o of giants)yield {x:o.x+1.9,n:o.n-1.2,y:ground(o.x+1.9,o.n-1.2)+.5,reach:2.6,power:.22,ink:[1,.50,.24]}
+   }
+   run?:Run
+   /** Is the lens inside the hill? Then nothing of the jungle is to be seen, and
+    * nothing of it is drawn. Its shadows stay where they are. */
+   private buried=false
+   private readonly outside:T.Object3D[]=[]
+   private indoors(on:boolean){
+      if(on===this.buried)return
+      this.buried=on
+      if(!this.outside.length)for(const o of [this.isle.land,...Object.values(this.isle.flora).filter(o=>(o as T.Object3D).isObject3D) as T.Object3D[],this.sky])o.traverse(m=>{this.outside.push(m)})
+      for(const m of this.outside)if(on)m.layers.disable(0);else m.layers.enable(0)
    }
    /** Once everything stands, and whatever answers to him has built its picture. */
    settle(...more:T.Object3D[]){
@@ -57,6 +71,14 @@ export class Jungle extends WaterStage{
    warm(idle:()=>boolean){return warmUp(this,idle)}
    draw(t=this.time){
       this.beginFrame(t)
+      const {camera:{position:e},run}=this,inside=run?.hollow
+      if(inside){
+         // Eyes get used to the dark on the way through the door. A shot from outside is seen in the light of outside.
+         const p=run!.trail.scene||run!.jan.story?e:this.focus,hall=Math.abs(p.x)<5.2&&p.z<5.6&&p.z>-5.6&&p.y>12.2&&p.y<17,deep=p.y<=12.4&&within(p.x,-p.z)&&p.y<onBack(p.x,-p.z)-.5
+         this.mood.within=deep?1:hall?.86*smooth(5.6,3.0,p.z):0
+         this.indoors(e.y<onBack(e.x,-e.z)-.5&&within(e.x,-e.z))
+         if(this.buried||hall)inside.play.render(this.renderer,this.scene,t)
+      }
       this.mood.mix()
       this.direct?.(t)
       this.drawWater(this.focus,this.visibility,this.sight)

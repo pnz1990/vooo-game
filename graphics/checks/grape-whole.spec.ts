@@ -11,7 +11,10 @@ beforeAll(()=>{m=maroon();m.run.enemies.length=0;const t=performance.now();ways=
 describe('The Grape Jungle',()=>{
    it('has a way to everything that lies or stands in it',()=>{
       const {book}=m.run,lost:string[]=[]
+      // Behind doors that are still shut: grape-hollow.spec.ts goes there.
+      const shut=new Set(['bootsChest','drum','heartDrum','hollowChest'])
       for(const o of [...book.places,...book.items,...m.run.brood.kids.map(k=>({id:k.def.id,kind:'child',at:k.def.at}))]){
+         if(shut.has(o.id))continue
          const how=byJumping(m.run,ways.spots,o.at,{near:o.kind==='gem'||o.kind==='star'?.72:1.5})
          if(how<0)lost.push(`${o.id} (${o.kind}) at ${o.at.x.toFixed(1)}, ${(-o.at.z).toFixed(1)}, ${o.at.y.toFixed(1)}`)
       }
@@ -48,7 +51,7 @@ describe('The little bunch',()=>{
       expect(run.journal.flags.has('muscat')).toBe(true)
       const star=run.book.items.find(o=>o.id==='star1')!.at;bot.go(star.x,-star.z,{near:.3}).wait(.2)
       expect(run.journal.inventory.has('star1')).toBe(true)
-      expect(run.errands.list[1].done(run)).toBe(true)
+      expect(run.errands.list.find(e=>e.id==='muscat')!.done(run)).toBe(true)
       expect(run.falls).toBe(0)
    },30000)
 })

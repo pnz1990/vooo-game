@@ -81,6 +81,8 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.carries('sling'),busy:()=>this.busy,marks:()=>this.marks(),strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>setting.sings(),busy:()=>this.busy,home:p=>setting.home(p),lift:p=>setting.lift?.(p)??0,says:(id,text)=>this.once(id,text)})
       this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.cuts(),slash:(m,at)=>this.slash(m,at)})
+      // A chest is called what lies in it.
+      for(const o of r.book.places)if(o.kind==='chest'&&!o.text&&setting.presents[o.id])o.text=setting.presents[o.id].name
       for(const o of r.book.places){this.restore(o);if(o.kind==='chest'&&this.unlocked(o))r.coins+=this.gold(o)}
    }
    add<T extends Part<P>>(p:T){this.parts.push(p);return p}

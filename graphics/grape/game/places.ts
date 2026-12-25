@@ -2,18 +2,21 @@ import {Directory as Shared,type Knot,type Placed} from '../../src/gameplay/dire
 import type {Present} from '../../src/gameplay/parts'
 import type {PatrolPath} from '../../src/gameplay/enemies'
 import {V} from '../../src/math'
-import {onBack,stones} from '../stage/hill'
+import {cella,crest,stones,underfoot} from '../stage/hill'
+import {drum,stump} from '../stage/hollow'
 import {bench,pot,seat} from '../stage/village'
 import {balcony,capstans,decks,onDeck,shelfA} from '../stage/hearths'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
-export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'|'drum'
 export interface Place extends Placed{kind:Kind}
 export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
-export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
-export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={deckChest:25,courtChest:20,shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
+export const surface=(x:number,n:number,y?:number)=>Math.max(ground(x,n),underfoot(x,n,y))
+export const presents:Record<string,Present>={
+   bootsChest:{gift:'boots',name:'Wind Boots',says:'The Wind Boots! Up in the air there is a third jump in them. Press [jump] once more!',does:'A third jump, off thin air.'}
+}
+export const gold:Record<string,number>={deckChest:25,courtChest:20,shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20,hollowChest:25}
 
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
@@ -71,6 +74,11 @@ export class Directory extends Shared<Place,Roamer>{
       // Who rolls about here.
       const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})
       walk('g1',0,[-26,-55],[-34,-51],.9);walk('g2',1,[-61,-14],[-62,-22]);walk('g3',2,[-40,55],[-31,57],.8);walk('g4',3,[25,60],[31,57]);walk('g5',4,[49,45],[55,48],.9);walk('g6',5,[61,-6],[60,-14]);walk('g7',6,[30,-49],[38,-47],.8);walk('g8',1,[-62,17],[-60,26],.9)
+      this.area=7
+      this.put('bootsChest','chest',new V(cella.x,crest.y+.03,-(cella.n+.95)),'',{faces:[cella.x,cella.n-6]})
+      this.put('drum','lantern',new V(3.9,1.0,-4.7),'Warm light, and below it a heart that beats.',{faces:[0,2]})
+      this.put('heartDrum','drum',new V(0,drum.y,-drum.n),'')
+      this.put('hollowChest','chest',new V(stump.x,stump.y+.02,-stump.n),'That was a jump more than anybody had reckoned with.',{faces:[4,1]})
       void start;void descent;void court;void shrine
    }
 }

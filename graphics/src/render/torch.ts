@@ -66,6 +66,8 @@ export function embers(u:Fields,fine=false){
     P.z+=k*.111*cos(k*4.+position.z*26.);
     C*=1.-smoothstep(.51,1.,k);
   `),'Lifting sparks')
+  // What has burnt out adds nothing. It used to hang there as a speck of soot.
+  const paint=glow.material as T.Material;paint.transparent=true;paint.depthWrite=false;paint.blending=T.AdditiveBlending
   glow.userData.noShade=true
   return glow
 }

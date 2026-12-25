@@ -10,7 +10,7 @@ export interface Errand<R>{
    main?:boolean
    /** What the book says about it now. */
    note(r:R):string
-   /** Has he heard of it? What matters is known from the beginning. */
+   /** Has he heard of it? What matters is known from the beginning, unless it says otherwise. */
    known?(r:R):boolean
    done(r:R):boolean
    /** Where it goes on. Without one it only stands in the book. */
@@ -22,7 +22,7 @@ export interface Errand<R>{
 }
 export class Errands<R>{
    constructor(readonly r:R,readonly list:readonly Errand<R>[]){}
-   known(){return this.list.filter(e=>e.main||e.done(this.r)||(e.known?.(this.r)??false))}
+   known(){return this.list.filter(e=>e.done(this.r)||(e.known?e.known(this.r):!!e.main))}
    get current():Errand<R>|undefined{
       const {r}=this,open=this.known().filter(e=>!e.done(r)&&e.aim)
       return open.find(e=>e.here?.(r))??open.find(e=>e.main)??open[0]
