@@ -16,7 +16,7 @@ const ALL_SFX: Sfx[] = [
   'hurt', 'fall', 'checkpoint', 'heartContainer', 'bubbleOn', 'bubblePop', 'tripleJump', 'chestOpen', 'itemGet', 'sling', 'pebbleHit', 'pebbleTink', 'bellRing', 'boing', 'spring', 'splash', 'swim',
   'spit', 'block', 'guard', 'swing', 'slash', 'briar', 'cluck',
   'ignite', 'fizzle', 'webBurn', 'grind', 'thud', 'eyeOpen', 'eyeShut', 'tick', 'silverNote',
-  'zoomRev', 'zoomGo', 'heartbeat',
+  'zoomRev', 'zoomGo', 'heartbeat', 'roar',
 ];
 const ALL_MUSIC: MusicId[] = ['title', 'meadow', 'ridge', 'grove', 'peak', 'factory', 'jungle', 'caverns', 'marshmallow', 'bay', 'deep', 'rift', 'boss', 'bossPinch', 'victory', 'restored', 'finale'];
 
