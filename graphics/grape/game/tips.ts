@@ -8,6 +8,11 @@ export const tips:Record<string,string>={
    'Up the wall on two leaves':'On to the low leaf, and shield up! The wind lifts you. Up there you change over.',
    'Up to the wheels above the court':'The stairs are on the west side. From up there you see the whole floor.',
    'Turn the rings until the fire runs in':'Each wheel turns two rings. Get the outer one right first, then work inwards.',
+   'Up into the tree by mushroom':'Jump on the red cap, then on the one on the big shelf. Up you go!',
+   'Shoot the flame over to the next tree':'With a flame in hand your pebbles catch fire. Aim at the bowl over there.',
+   'Over to the next tree, by vine':'Wait until it swings towards you, leap at it, and leap off on the other side.',
+   'Set fire to the knot that holds the bridge':'Take fire from the bowl, then shoot at the dry vines across the gap.',
+   'Over the bridge with the flame':'What is dry burns away when you come near with fire.',
    'Take the little ones home':'Mama Muscat stands by the soup pot in the village, north-west of the lake.',
    'A Star Seed, out of the soup!':'It floats beside the pot. Walk through it!',
    'Down to the lake':'Follow the path to the left, down to the water. The lantern there keeps your place.'

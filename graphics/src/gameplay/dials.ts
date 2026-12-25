@@ -3,6 +3,7 @@ import {Draft} from '../art/mesh'
 import {loft} from '../art/loft'
 import {ring as knot,sweep} from '../art/sweep'
 import {piping} from '../cast/form'
+import {plate} from '../environment/plate'
 import {channel,stoneRing} from '../environment/ringstones'
 import {V,TAU,clamp,damp,mix,smooth,wrap} from '../math'
 import {lit} from '../render/glow'
@@ -64,7 +65,7 @@ export class Dials<P extends Placed=Placed,F=never> implements Part<P>{
       rings.forEach((q,i)=>{
          const root=new T.Group(),b=new Draft(),a=(s:number)=>s/steps*TAU,sweep_=wrap(a(q.out-q.in))
          root.name='Turning ring';root.position.copy(at)
-         stoneRing(b,{inner:q.inner,outer:q.outer,stones:q.stones,seed:i*7+3});root.add(b.mesh(stone,'Ring '+i))
+         stoneRing(b,{inner:q.inner,outer:q.outer,stones:q.stones,seed:i*7+3});{const m=b.mesh(stone,'Ring '+i);m.userData.noClip=true;root.add(m,plate(q.inner+.02,q.outer-.02,{deep:.5}))}
          const glow={value:0},inlay=new Draft(),g=wrap(a(q.in)),h=wrap(a(q.out))
          for(const [w,gap] of [[q.outer-.20,g],[q.inner+.20,h]])piping(inlay,Array.from({length:73},(_,k)=>{const e=gap+.32/w+(TAU-.64/w)*k/72;return new V(Math.cos(e)*w,.018,-Math.sin(e)*w)}),.034,0xe0a45a,6,1)
          const shine=inlay.mesh(lit(u,glow,'base*=.62+.5*texture(randomField,P.xz*.9).g;add=C*vec3(1.2,.95,.6)*heat;rim=.2;'),'Inlay');shine.userData.noClip=true;root.add(shine);this.glow.push(glow)

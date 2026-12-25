@@ -14,7 +14,7 @@ import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
 import {climb,crest,onBack} from './hill'
 import {bays,stairs} from './crossing'
 import {nearHouse} from './village'
-import {dial} from './hearths'
+import {dial,swing} from './hearths'
 import {bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,ring,river,roads,shoreAt,shrine,start,terraces,village} from './land'
 
 // Trees with a place of their own: x, n, height, girth, which kind.
@@ -89,6 +89,8 @@ export function flora(u:Fields):Flora{
    for(const o of giants)for(let i=0;i<15;i++){
       const a=r(0,TAU),d=r(2.4,7.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d,g=Math.max(0,ground(x,n)),top=g+o.tall*mix(.60,.70,r())
       const l=Math.floor(r()*4),end=top-[2.6,4.2,6.4,8.6][l]
+      // Room for the decks in the trees, for whoever swings, and for the lens.
+      if(treetops.includes(o)&&end<15||Math.hypot(x-swing.at.x,n+swing.at.z)<9&&end<17)continue
       if(end<g+3.1||Math.hypot(x-dial.x,n-dial.n+13)<13.5)continue
       hang[l].push(put(x,top,n,1,r(0,TAU)))
       if(i%2===0)hung[i%3].push(put(x+r(-.3,.3),Math.max(g+3.4,top-r(1.2,4)),n+r(-.3,.3),r(.9,1.7),r(0,TAU)))

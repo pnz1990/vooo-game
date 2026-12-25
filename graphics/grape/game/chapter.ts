@@ -44,5 +44,6 @@ export class Chapter extends Adventure<Run,Jungle,Chase>{
    protected override readonly motion=new Motion()
    protected readonly overture:Overture={hero:start,yaw:Math.PI+.10,pip:{at:[-.78,1.42,-.10],turn:2.4,lean:.10},eye:overlook.eye,view:a=>({pitch:overlook.pitch,yaw:overlook.yaw,fov:overlook.fov(a)})}
    protected hour(clock:number){return hourAt(clock)}
+   protected override overlay(){this.run.vine.overlay(this.g.room.hero,this.clock)}
    protected override farewell(ease:number,portrait:boolean){return {eye:new V(-9,18-.3*ease,14),look:new V(0,15,0),fov:portrait?58:47}}
 }

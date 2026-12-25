@@ -1,5 +1,5 @@
 import type {Aim,Errand} from '../../src/gameplay/errands'
-import {balcony,dial,halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
+import {balcony,decks,dial,fromC,onDeck,toA,type Deck,halt,leafA,niche,rest,shelf,source,spark} from '../stage/hearths'
 import {V} from '../../src/math'
 import type {Run} from './run'
 
@@ -15,7 +15,14 @@ const breeze=(r:Run):Aim=>{
 }
 const middle=new V(dial.x,dial.y,-dial.n),terrace=new V(balcony.x,balcony.y,-balcony.n-.9)
 const floor=(r:Run):Aim=>r.hero.p.distanceTo(terrace)<7.5?{at:middle,hint:'Turn the rings until the fire runs in'}:{at:terrace,hint:'Up to the wheels above the court'}
-export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight',breeze],['flameStone','The Flame of Stone','courtLight',floor],['flameLeaves','The Flame of Leaves','groveLight']]
+const trees=(r:Run):Aim=>{
+   const has=(id:string)=>r.journal.flags.has(id),hot=r.trail.ember>0,at=(id:string)=>r.fires.bowls.find(o=>o.id===id)!.at,{p}=r.hero,up=p.y>8,near=(o:Deck)=>up&&Math.hypot(p.x-o.x,p.z+o.n)<5.4
+   if(has('leafTie'))return hot||near(decks.c)?{at:at('flameLeaves'),hint:'Over the bridge with the flame'}:{at:at('leafB'),hint:'Take fire from the bowl'}
+   if(has('leafB'))return near(decks.b)?{at:onDeck(decks.c,fromC,3.9,.9),hint:'Set fire to the knot that holds the bridge'}:up?{at:onDeck(decks.b,toA,3),hint:'Over to the next tree, by vine'}:{at:r.book.get('groveCap').at,hint:'Up into the tree by mushroom'}
+   if(has('leafA'))return up?{at:at('leafB'),hint:'Shoot the flame over to the next tree'}:{at:r.book.get('groveCap').at,hint:'Up into the tree by mushroom'}
+   return hot?{at:up?at('leafA'):r.book.get('groveCap').at,hint:'Up into the tree by mushroom'}:{at:at('groveFire'),hint:'Take fire from the bowl'}
+}
+export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight',breeze],['flameStone','The Flame of Stone','courtLight',floor],['flameLeaves','The Flame of Leaves','groveLight',trees]]
 export const errands:Errand<Run>[]=[
    {id:'flames',title:'Four flames for the temple door',main:true,
       note:()=>'Four bowls stand before the temple door, up on the hill, and none of them burns. The jungle has the fire: west, north, east, and high up.',

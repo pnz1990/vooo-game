@@ -4,7 +4,7 @@ import type {PatrolPath} from '../../src/gameplay/enemies'
 import {V} from '../../src/math'
 import {onBack,stones} from '../stage/hill'
 import {bench,pot,seat} from '../stage/village'
-import {balcony,capstans} from '../stage/hearths'
+import {balcony,capstans,decks,onDeck,shelfA} from '../stage/hearths'
 import {court,dell,descent,ground,ring,shrine,start,terraces,village} from '../stage/land'
 
 export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'gate'|'folk'|'brazier'|'bowl'|'lever'|'spring'|'mushroom'|'capstan'
@@ -13,7 +13,7 @@ export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
 export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
 export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={courtChest:20,shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
+export const gold:Record<string,number>={deckChest:25,courtChest:20,shrineChest:20,fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
 
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
@@ -54,6 +54,10 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('shrineChest','chest',this.at(11.5,72.7),'Whoever built this liked the view.',{faces:[8,69]})
       this.area=4
       lamp('groveLight',57.4,31,4,'High above somebody is humming.',[53,30])
+      this.put('groveSign','sign',this.at(57.6,37.2),'Up there one goes by vine. And one needs both hands for it!',{faces:[60,31],mark:0})
+      this.put('groveCap','spring',this.at(55.7,35.7),'')
+      this.put('shelfCap','spring',new V(decks.a.x+Math.cos(shelfA.a)*(shelfA.d+.25),shelfA.y,-decks.a.n-Math.sin(shelfA.a)*(shelfA.d+.25)),'')
+      {const o=onDeck(decks.b,-1.15,2.5);this.put('deckChest','chest',o,'For whoever comes by air.',{faces:[decks.b.x,decks.b.n+1]})}
       this.area=5
       lamp('courtLight',59.4,10.6,5,'The stones here have been turned often. One can see it.',[56,7])
       capstans.forEach((o,i)=>this.put('turn'+'ABC'[i],'capstan',new V(o.x,o.y,-o.n),'',{angle:Math.PI}))

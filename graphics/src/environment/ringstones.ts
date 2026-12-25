@@ -4,12 +4,14 @@ import {V,TAU,mix,noise,rng,smooth} from '../math'
 
 /** A flat ring of worn wedge stones round the origin, its top at zero. Two
  * places in it carry a carved band, which one reads from above. */
-export function stoneRing(b:Draft,{inner,outer,stones,deep=.5,seed=1,tones=[0x857c92,0x928799,0x776d86,0x8d8496]}:{inner:number;outer:number;stones:number;deep?:number;seed?:number;tones?:readonly number[]}){
+export function stoneRing(b:Draft,{inner,outer,stones,deep=.5,seed=1,tones=[0x857c92,0x928799,0x776d86,0x8d8496],arc=[0,TAU],ragged=0}:{inner:number;outer:number;stones:number;deep?:number;seed?:number;tones?:readonly number[]
+   /** Only a part of the ring; and how unlike in length its pieces are. */
+   arc?:readonly [from:number,to:number];ragged?:number}){
    const r=rng(seed),p=new V(),c=new T.Color(),us=[-1,-1,-.93,-.6,-.2,.2,.6,.93,1,1]
    for(let k=0;k<stones;k++){
-      const a0=k/stones*TAU+r(-.012,.012),a1=(k+1)/stones*TAU-.03/outer*2,first=b.count,ink=new T.Color(tones[Math.floor(r()*tones.length)]).multiplyScalar(r(.86,1.12)),dy=r(-.022,.014),shift=r(),tilt=r(-.012,.012)
+      const a0=mix(arc[0],arc[1],k/stones)+r(-.004,.016),a1=mix(arc[0],arc[1],(k+1)/stones)-.03/outer*2,far=outer-ragged*r(),first=b.count,ink=new T.Color(tones[Math.floor(r()*tones.length)]).multiplyScalar(r(.86,1.12)),dy=r(-.022,.014),shift=r(),tilt=r(-.012,.012)
       us.forEach((v,j)=>us.forEach((u,i)=>{
-         const skirt=j===0||j===9||i===0||i===9,edge=Math.max(Math.abs(u),Math.abs(v)),a=mix(a0,a1,(u+1)/2),rad=mix(inner+.02,outer-.02,(v+1)/2)+(noise(a*9+seed,v*2)-.5)*.05
+         const skirt=j===0||j===9||i===0||i===9,edge=Math.max(Math.abs(u),Math.abs(v)),a=mix(a0,a1,(u+1)/2),rad=mix(inner+.02,far-.02,(v+1)/2)+(noise(a*9+seed,v*2)-.5)*.05
          const chip=Math.max(0,noise(a*7+seed*3,rad*1.7)-.62)*smooth(.8,1,edge)*.35
          p.set(Math.cos(a)*rad,skirt?-deep:dy+tilt*u+(noise(a*11+seed,rad*2.3)-.5)*.03-.055*smooth(.9,1,edge)-chip,-Math.sin(a)*rad)
          c.copy(ink).multiplyScalar(.86+.26*noise(a*8,rad*1.3))

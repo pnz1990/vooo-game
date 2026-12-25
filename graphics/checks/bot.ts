@@ -17,6 +17,7 @@ export interface Played{
    teaching?:boolean;trading?:boolean;spill?:unknown
    step(o:Orders):void
 }
+const line_=(b:{p:V},ways:Ways,to:V,near:number)=>{const l=ways.path(b.p,to,near);return l[Math.min(2,l.length-1)]}
 export class Bot<R extends Played>{
    seconds=0
    readonly said:string[]=[]
@@ -69,8 +70,9 @@ export class Bot<R extends Played>{
             return this
          }catch(e){
             if(tries>3||String(e).includes('no way'))throw e
-            // Caught on the corner of something: a step back, and closer to the way.
-            const a=tries*1.7+.6;this.wait(.2).step({east:Math.sin(a),north:Math.cos(a)},14)
+// Caught on the corner of something: a step back, and then he does what everybody does, and jumps.
+            const a=tries*1.7+.6,on=line_(this,ways,to,near);this.wait(.2).step({east:Math.sin(a),north:Math.cos(a)},14)
+            this.step({...this.towards(on.x,-on.z),jump:true}).step(this.towards(on.x,-on.z),26)
          }
       }
    }
@@ -94,6 +96,6 @@ export class Bot<R extends Played>{
    shoot(id:string,at:V=this.run.book.get(id).at){
       const look=Math.atan2(at.x-this.p.x,-(at.z-this.p.z))
       this.until(()=>this.run.trail.aim?.id===id,2,()=>({look}))
-      return this.step({look,shoot:true})
+      return this.step({look,shoot:true}).step({look},9)
    }
 }

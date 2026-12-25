@@ -144,3 +144,17 @@ export const ruinOf=(u:Fields,worn=0)=>material(u,ruinPaint(worn))
 
 /** Beaten bronze that has stood in the wet for a long time. */
 export const bronzeOf=(u:Fields)=>celPaint(u,'vec4 g_=texture(randomField,vec2(patchUV.x*3.,P.y*1.7));base*=.74+.5*g_.g;base=mix(base,base*vec3(.62,.86,.78),smoothstep(.55,.72,g_.b));rim=.34;wrap=.08;')
+
+/** Boards that people have sawn and other people have walked on. */
+const plankPaint=/*glsl*/`
+   vec2 g=vec2(patchUV.x*.9+A.z*7.,patchUV.y*.16+A.z*3.);
+   vec4 w=texture(randomField,g*vec2(.8,1.)),f=texture(randomField,g*vec2(3.4,1.3)),d=texture(randomField,P.xz*.23+.3);
+   float line=smoothstep(.05,.0,abs(f.g-.5));
+   base*=.80+.36*w.g+.26*(f.r-.45);
+   base*=1.-.34*line*smoothstep(.35,.6,w.b);
+   float mossy=smoothstep(.60,.78,d.g*.62+f.b*.22+.30*(1.-A.x))*smoothstep(.5,.9,n.y);
+   base=mix(base,mix(dye(vec3(.200,.270,.125)),dye(vec3(.500,.545,.200)),sat(f.r*1.3-.1)),mossy*.72*detail);
+   n=normalize(n+(f.grb-.5)*.26*detail);
+   ao=A.x;rim=.18;rough=.94;
+`
+export const woodOf=(u:Fields)=>{const m=material(u,plankPaint);m.vertexShader=m.vertexShader.replace('C=color;','C=color;\n#ifdef USE_INSTANCING_COLOR\n C*=instanceColor;\n#endif\n');return m}

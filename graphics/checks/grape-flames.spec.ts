@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest'
 import type {DialPlan} from '../src/gameplay/dials'
 import {breath} from '../grape/game/breath'
-import {balcony,halt,leafA,leafB,niche,rest,shelf,source,spark} from '../grape/stage/hearths'
+import {balcony,decks,fromC,halt,onDeck,shelfA,toA,toB,toC,leafA,leafB,niche,rest,shelf,source,spark} from '../grape/stage/hearths'
 import {V} from '../src/math'
 import {falls} from '../grape/stage/land'
 import type {Orders} from '../src/gameplay/player'
@@ -108,6 +108,44 @@ describe('The Flame of Stone',()=>{
          expect(Math.abs(Math.atan2(-(run.hero.p.z-at.z),run.hero.p.x-at.x)-a)).toBeGreaterThan(.6)
       }
    },20000)
+})
+describe('The Flame of Leaves',()=>{
+   const begin=(flags:string[]=[])=>{const m=maroon(flags);m.run.enemies.length=0;return m}
+   const upTo=(m:ReturnType<typeof begin>)=>{
+      const {run,bot}=m,cap=run.book.get('groveCap').at,shelf=run.book.get('shelfCap').at,a=decks.a
+      run.hero.set(new V(57.4,2.4,-33.2),0);bot.wait(.3).go(61.2,33.2,{near:.4});expect(run.trail.ember).toBeGreaterThan(10)
+      bot.go(cap.x+1.3,-cap.z-1.6).go(cap.x,-cap.z,{near:.5}).until(()=>run.hero.p.y>4,3,()=>bot.towards(shelf.x,-shelf.z))
+      bot.until(()=>run.hero.p.y>8,5,()=>bot.towards(shelf.x,-shelf.z))
+      const e=onDeck(a,shelfA.a+.95,2.7);bot.until(()=>run.hero.grounded&&run.hero.p.y>a.y-.2,4,()=>bot.towards(e.x,-e.z))
+      return m
+   }
+   it('goes up by mushroom, over by sling and by vine, and lets a bridge down',()=>{
+      const {run,bot}=upTo(begin()),{trail}=run,flag=(id:string)=>run.journal.flags.has(id),[,leafA,leafB,heart]=run.fires.bowls.filter(o=>['groveFire','leafA','leafB','flameLeaves'].includes(o.id))
+      bot.go(leafA.at.x-.2,-leafA.at.z-.7,{near:.9});expect(flag('leafA')).toBe(true)
+      const edge=onDeck(decks.a,toB,3.3);bot.go(edge.x,-edge.z,{near:.3})
+      bot.shoot('leafB',leafB.at).wait(1.2);expect(flag('leafB'),'the flame has flown over').toBe(true)
+      // The vine comes by, he leaps, and leaps again when it is over there.
+      const v=run.vine;bot.until(()=>v.angle>-.4,8).until(()=>v.angle<-.6,8);bot.step({jump:true,north:0,east:0});
+      const l=onDeck(decks.b,toA,2.4);bot.until(()=>trail.ride===v,2,()=>bot.towards(v.point(8.6).x,-v.point(8.6).z))
+      bot.until(()=>v.angle>.52,4).step({jump:true}).until(()=>run.hero.grounded,3,()=>bot.towards(l.x,-l.z))
+      expect(run.hero.p.y).toBeCloseTo(decks.b.y,0)
+      bot.go(leafB.at.x+.3,-leafB.at.z+1.1,{near:.5});expect(trail.ember).toBeGreaterThan(10)
+      const e=onDeck(decks.b,toC,2.9),knot=onDeck(decks.c,fromC,3.9,.9);bot.go(e.x,-e.z,{near:.3})
+      bot.shoot('leafTie',knot).wait(1);expect(flag('leafTie')).toBe(true);bot.wait(3.2)
+      bot.go(leafB.at.x+.3,-leafB.at.z+1.1,{near:.6}).go(e.x,-e.z,{near:.4})
+      const over=onDeck(decks.c,fromC,2.8),side=onDeck(decks.c,1.2,2.9);bot.go(over.x,-over.z,{near:.5}).go(side.x,-side.z,{near:.5}).go(heart.at.x+1.2,-heart.at.z,{near:.5})
+      expect(flag('leafKnot'),'it burns when he comes near').toBe(true);bot.wait(.5);expect(flag('flameLeaves'),'not through the fire').toBe(false)
+      bot.until(()=>flag('flameLeaves'),4,()=>bot.towards(heart.at.x,-heart.at.z));expect(trail.scene?.id).toBe('gate3')
+   },20000)
+   it('takes both hands for the vine, and gives him back his way',()=>{
+      const {run,bot}=begin(),v=run.vine
+      run.hero.set(new V(0,0,0),0);const p=v.point(8.9);run.trail.ember=12
+      run.hero.set(p.setY(p.y-1.7),0);bot.step({},2);expect(run.trail.ride).toBe(v);expect(run.trail.ember).toBe(0)
+      expect(run.hero.p.distanceTo(v.point(8.9))).toBeLessThan(2.2);bot.wait(3)
+      expect(run.hero.grounded).toBe(false);expect(run.trail.ride).toBe(v)
+      bot.step({jump:true});expect(run.trail.ride).toBeUndefined();bot.until(()=>run.hero.grounded,4)
+      const {journal}=run;expect(journal.hearts).toBe(journal.maxHearts)
+   })
 })
 describe('The temple door',()=>{
    it('opens for four flames and not for three',()=>{
