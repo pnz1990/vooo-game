@@ -104,6 +104,8 @@ export const ground=(x:number,n:number)=>relief.at(x,n)
 export function beyond(x:number,n:number,y:number){
    const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n))-3.4
    if(e<0||y>13.5&&Math.hypot(x-70,n-32)<34)return 0
-   const near=Math.min(Math.hypot(x-4,n+85)-6.4,Math.hypot(x-shrine.x,n-shrine.n)-7,Math.hypot(x+80,n)-10,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
+   // From the ledge one may hop down to the lake wherever one likes, not only by the road.
+   const k=clamp((n+85)/14)
+   const near=Math.min(Math.hypot(x-4-3*k,n+85-14*k)-6.4-1.5*k,Math.hypot(x-shrine.x,n-shrine.n)-7,Math.hypot(x+80,n)-10,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
    return Math.max(0,Math.min(e,near,lanes.at(x,n,at).distance-3.6))
 }

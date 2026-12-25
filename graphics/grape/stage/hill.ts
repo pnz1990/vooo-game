@@ -19,7 +19,7 @@ export const crest={x:0,n:.4,y:crestY,r:9.2}
 export const climb=new Course([[0,-24,1.05],[0,-19.6,1.25],[.8,-16.6,3],[4.6,-14.2,5],[9.4,-12,7],[12.7,-8.5,8.95],[12.5,-5.3,10.35],[10.3,-3.9,11.5],[7.9,-5.1,12.7],[4.9,-7,12.95],[0,-7.4,13]])
 const limbs=[[13.5,-9.6,5.6,4.4],[14.5,9.4,5.2,4],[-13,-10,6.8,5.6],[-13.6,9.8,6.6,5.2]] as const
 function back(x:number,n:number){
-   const a=Math.atan2(n/16.4,x/23.4),rough=fbm(x*.21+7,n*.21,3)-.5
+   const rough=fbm(x*.21+7,n*.21,3)-.5
    let e=Math.hypot(x/23.4,n/16.4)
    // Folds between the ribs, faint enough to be gullies.
    e+=.012*Math.sin(x*1.35+.8*Math.sin(n*.3))*smooth(.35,.8,e)-rough*.075
@@ -34,7 +34,9 @@ function back(x:number,n:number){
    y=t<crest.r?crest.y:mix(crest.y,y,smooth(crest.r,crest.r+3,t))
    const c=climb.near(x,n)
    if(c.distance<4&&n<-1)y=mix(c.y,y,smooth(1.5,2.7,c.distance+rough))
-   void a
+   // Where her neck and her tail begin, one walks up and down without a jump.
+   const d=Math.abs(x)-9.9,w=(x>0?smooth(3.0,1.9,Math.abs(n-.9)):smooth(3.5,2.0,Math.abs(n-.3)))*smooth(0,.6,d)*(x>0?smooth(9.9,8.9,d):smooth(8.5,7.1,d))
+   if(w>0)y=mix(y,crest.y-(d<3?.146*d*d:.875*(d-1.5)),w)
    return y
 }
 export const body=new Relief(back,[[-26,.38],[26,.38]],[[-20,.38],[19,.38]])
@@ -140,8 +142,8 @@ export function temple(m:Mason,floor=m){
    m.block(new V(0,y3+1.92,-.5),new V(2.95,.19,2.55),{round:.1,cells:5});m.block(new V(0,y3+2.42,-.5),new V(1.7,.34,1.5),{round:.14,band:[.2,.85]});m.block(new V(0,y3+2.95,-.5),new V(.95,.24,.85),{round:.14})
    // Four columns before the door. Two have stood long enough.
    m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
-   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(9.1,y-.1,.5),.44,3.7,{lean:.05,turn:2.4})
-   m.rubble(8.9,y,-1.2,.7,6);m.rubble(-7.3,y,-4.4,1.2,5);m.rubble(7.4,y,-3,1.4,7)
+   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(8.4,y-.1,-3.9),.44,3.7,{lean:.05,turn:2.4})
+   m.rubble(8.4,y,-5.0,.8,11);m.rubble(-7.3,y,-4.4,1.2,5)
 }
 /** Roots that have come down over the storeys from the tree on the top. */
 function roots(b:Draft){

@@ -19,6 +19,17 @@ describe('Grapezilla gets up',()=>{
    it('and one can stand on neck and tail while they move',()=>{
       const {run,bot}=aloft();for(const [x,n] of [[22,0],[27,0],[-22,0],[-30,0]] as const){run.hero.set(new V(x,run.floor.surface(x,-n,60)+.05,-n),0);bot.wait(3);expect(run.hero.grounded,`${x}`).toBe(true);expect(run.falls).toBe(0)}
    },20000)
+   it.each([[[]],[three]])('and one walks to her tail and to her neck and back without a jump, with %j undone',done=>{
+      const {run,bot}=aloft(done),h=run.hero,caught:string[]=[]
+      for(const n of [-1,-.2,.6,1.4,2.4])for(const [x0,x1] of [[-15.2,-9.3],[-9.2,-16.6],[7.2,19.4],[20.4,8.8]] as const){
+         // Her great plates stand in the middle, and one goes round those.
+         if(x0>0&&n>-1&&n<1)continue
+         const way=(x:number)=>Math.abs(x)>12?.6*n:n;h.set(new V(x0,run.floor.surface(x0,-way(x0),13.6)+.05,-way(x0)),0);bot.wait(.2)
+         for(let i=0;i<420&&Math.abs(h.p.x-x1)>.5;i++)bot.step({...bot.towards(x1,way(x1)),hold:true})
+         if(Math.abs(h.p.x-x1)>.5)caught.push(`${x0} to ${x1} at ${n}: ${bot.here}`)
+      }
+      expect(caught).toEqual([]);expect(run.falls).toBe(0)
+   },60000)
    it('and whoever falls off is caught by the crowns and comes back to her',()=>{
       const {run,bot}=aloft();run.hero.set(new V(0,crest.y-3,26),0);run.hero.safe.set(0,crest.y+.05,7.4);bot.until(()=>run.down<=0&&run.hero.grounded&&run.hero.p.y>crest.y-1,9);expect(run.hero.p.y).toBeGreaterThan(crest.y-1)
    },20000)

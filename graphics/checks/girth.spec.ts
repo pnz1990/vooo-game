@@ -13,7 +13,7 @@ const corners=(g:Group,low:number,high:number,skip:RegExp)=>{
    return out
 }
 const view=(open:boolean)=>({t:0,dt:0,eye:new V(9,3,9),h:{p:new V(5,0,5),launch:'land',liftAge:9},journal:{completed:0,checkpoint:''},trail:{revealAge:0},awake:false,calm:true,open})
-it.each([['sign',.25,false],['lantern',0,false],['chest',0,false],['chest',0,true],['spring',.3,false],['mushroom',.3,false],['stall',.2,false]] as const)('is as thick as it is drawn: %s (above %s m, open: %s)',(kind,low,open)=>{
+it.each([['sign',.25,false],['lantern',0,false],['chest',0,false],['chest',0,true],['spring',.3,false],['mushroom',.3,false],['stall',.2,false],['tablet',.2,false]] as const)('is as thick as it is drawn: %s (above %s m, open: %s)',(kind,low,open)=>{
    const prop=kit.make(kind)!,o={id:'x',kind,at:new V(0,0,0),area:0,angle:0}
    showProp(o,prop,open,9,view(open) as never)
    const rounds=roundsOf(o).filter(r=>open||!r.opened),bouncy=kind==='spring'||kind==='mushroom',all=corners(prop,low,bouncy?.68:1.4,/Treasure light|sprig|glow/i)
