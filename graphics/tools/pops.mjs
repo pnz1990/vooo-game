@@ -5,6 +5,8 @@
 // `hole` those that the horizon of the hills hides although one can see them.
 // WALK=1 goes from gem to gem instead, with the game's own camera, through every
 // door on the way, and compares ten times a second.
+// With BLOCKS=1 as well it looks for the moments in which something less than a
+// metre from the lens fills more than an eighth of the picture.
 // Env ALL=1, SHARE=0/2, LIMIT seconds, STEP metres, PORT.
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
@@ -18,7 +20,7 @@ const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--
 try{
    const shoot=process.env.SNAP,p=await b.newPage({viewport:shoot?{width:640,height:400}:{width:N,height:N}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(([N,every,share,limit,step,afoot,shoot])=>{
+   const r=await p.evaluate(([N,every,share,limit,step,afoot,shoot,blocks])=>{
       const I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor,R=lab.renderer,M=g.film.lens,RT=g.raw.constructor,W=g.u.pixel.value.constructor,l=g.camera
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       if(every){run.journal.completed=Math.max(...run.book.places.map(o=>o.area??0));for(const o of [...run.book.places,...run.book.items])if(typeof o.id==='string')run.journal.flags.add(o.id)}
@@ -50,7 +52,7 @@ try{
             metres+=was.distanceTo(run.hero.p);done++
             I.draw();const shot=shoot?R.domElement.toDataURL('image/jpeg',.8).split(',')[1]:'',now=pose()
             if(now[0].distanceTo(old[0])<1.6){
-               put(old,34);calm();g.draw(I.clock);const c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock);raw();read(bufs[1]);const q=differ(bufs[0],bufs[1])
+               let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock)}raw();read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){let k=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05)k++;q.n=k>N*N*.12?k:0;q.x=q.y=0;q.near=now[0].distanceTo(h)}
                if(shoot&&q.n>N*N*.005){snaps.push([prior,shot,h.toArray().map(v=>v.toFixed(1)).join(' '),now[0].toArray().map(v=>v.toFixed(1)).join(' '),q.n]);snaps.sort((a,b)=>b[4]-a[4]);snaps.length=Math.min(snaps.length,8)}if(q.n>30)pops.push([q.n,+h.x.toFixed(1),+(-h.z).toFixed(1),+h.y.toFixed(1),0,+q.x.toFixed(2),+q.y.toFixed(2),+q.near.toFixed(1),names(c0,census())])
             }
             old=now;prior=shot
@@ -75,7 +77,7 @@ try{
          }
       }
       return {pops,holes,done,of:spots.length,took:Math.round((performance.now()-T)/1000)}
-   },[N,!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??40)*1000,+(process.env.STEP??1),!!process.env.WALK,!!shoot])
+   },[N,!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??40)*1000,+(process.env.STEP??1),!!process.env.WALK,!!shoot,!!process.env.BLOCKS])
    const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.holes.sort(by)
    console.log(`${name}: ${r.done} of ${r.of} ${process.env.WALK?'with the real camera':'places, three ways each'}, ${r.took} s; pops ${r.pops.length} (over 0.5 %: ${r.pops.filter(d=>d[0]>N*N*.005).length}), holes ${r.holes.length}`)
    for(const d of r.pops.slice(0,+(process.env.SHOW??14)))console.log('pop ',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7],'::',d[8])

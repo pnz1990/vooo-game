@@ -1,3 +1,4 @@
+import type {Boughs} from '../../src/gameplay/boughs'
 import {skirt} from '../../src/camera/skirt'
 import {bodyHeight,Contact} from './contact'
 import {roundsOf} from '../../src/gameplay/girth'
@@ -27,10 +28,11 @@ export class Floor {
   songClosed?:()=>boolean
   inRing?:()=>boolean
   readonly contact?:Contact
-  constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[]){
+  constructor(readonly book:Directory,readonly rock?:Solids,scenery:Obstacle[]=[],readonly boughs?:Boughs){
     if(rock)this.contact=new Contact(rock)
     for(const s of scenery)if(!rock||!s.meshed)this.add(s)
     for(const p of book.places)if(p.kind!=='chest')for(const b of roundsOf(p))this.add(b)
+    for(const s of boughs?.hung??[])this.add(s)
   }
   add(o:Stop){
      const r=o.radius+.6
@@ -90,7 +92,7 @@ export class Floor {
      for(let pass=0;pass<2;pass++){
         const near=this.grid.get(key(u,v))||noStops
         for(const s of near){
-           if(p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
+           if(s.air||p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
            const cx=u-s.x,cz=v-s.z,r=s.radius+.191
            const l=cx*cx+cz*cz
            if(l>=r*r)continue
@@ -154,7 +156,8 @@ export class Floor {
    cameraDistance(origin:V,arm:V){
      const max=arm.length()
      const ray=this.direction.copy(arm).normalize()
-     const length=this.rock?.arm(origin,ray,max)??max
+     let length=this.rock?.arm(origin,ray,max)??max
+     if(this.boughs)length=this.boughs.arm(origin,ray,length)
      for(let step=.28;step<length+.134;step+=.131){
         const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
         const cap=roof(x,-z)

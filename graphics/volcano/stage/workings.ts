@@ -11,6 +11,7 @@ import type {Fields} from '../../src/render/field'
 import {bronze,honey,indigo,sigil,wheat} from '../../berry/render/heritage'
 import {Course} from '../../berry/stage/course'
 import {Flags} from '../../berry/stage/flags'
+import type {Hung} from '../../src/gameplay/boughs'
 import {braziers,hang,props,type Prop} from './lamps'
 import {mine,relief} from './mountain'
 
@@ -131,12 +132,23 @@ export function workings(u:Fields){
    const w=new Carpenter(4413),metal=new Draft(),glass=new Draft(),stones=new Draft(),trim=new Draft(),mark=new Draft()
    for(const p of props)frame(w,metal,glass,p,r)
    for(const l of lines)rails(w,metal,l.road,l.from,Math.min(l.to,l.road.length-.3))
+   // The lens goes under the cross-beams of the mine with him, and not over them.
+   const hung:Hung[]=[]
+   const over=(o:Prop,ahead=0)=>{
+      const many=Math.ceil(2*o.half/.42)
+      for(let i=0;i<=many;i++){
+         const at=spot(o,-o.half+2*o.half*i/many,0,ahead)
+         hung.push({x:at.x,z:at.z,radius:.24,bottom:o.y+o.tall-.42,top:o.y+o.tall+.55,air:true})
+      }
+   }
+   for(const p of props)over(p)
    // The mine's own front door: three frames and a roof of planks.
    const roofed=(x:number,n:number,y:number,tx:number,tn:number,half:number)=>{
       const l=Math.hypot(tx-x,tn-n),dx=(tx-x)/l,dn=(tn-n)/l,gate:Prop={x,n,y,dx,dn,half,tall:3.35,lantern:0}
       for(let i=0;i<3;i++){
          const at=spot(gate,0,0,i*.92)
          frame(w,metal,glass,{...gate,x:at.x,n:-at.z,tall:3.35-.12*i,lantern:0},r)
+         over({...gate,tall:3.35-.12*i},i*.92);over({...gate,tall:3.35-.12*i},i*.92+.46)
       }
       for(let i=0;i<9;i++)w.beam(spot(gate,(i-4)*half/4.1,3.62-.035*Math.abs(i-4),-.46+r(-.12,.08)),spot(gate,(i-4)*half/4.1,3.46-.035*Math.abs(i-4),2.2+r(-.1,.2)),.29*half/2.3,.036,i%3?0x7a5335:0x916743,0,1)
       for(const s of [-1,1]){
@@ -208,6 +220,7 @@ export function workings(u:Fields){
    for(const [x,n,a,c] of [[5.35,14.6,2.5,0x27709a],[-2.55,29.4,.5,0x27709a],[18.9,37.1,2.7,0xe39a2f],[-10.9,34.7,.6,0x27709a],[33.65,74.4,2.24,0xe39a2f],[39.2,107.6,.4,0xe39a2f],[-30.35,115.9,1.2,0x27709a],[-34.2,106.4,2.1,0xe39a2f]])flags.put(new V(x,relief(x,n),-n),a,2.4,c)
    const cloth=flags.group(u);cloth.traverse(o=>{o.userData.noClip=true})
    root.add(cloth,flames(u,braziers.map(o=>({x:o.x,n:o.n,y:o.y,s:o.s}))))
+   root.userData.hung=hung
    return {root,solid}
 }
 // Dressed blocks: the courses follow the arch, so they read patchUV.

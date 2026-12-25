@@ -64,6 +64,8 @@ export function plantStand(parent:T.Group,kind:Species,wood:T.Material,leaf:Retu
    const stems=stand(parent,trunks,kind.wood,wood,list,Infinity,false)
    const sprays=stand(parent,crowns,kind.canopy,leaf.colour,list)
    sprays.customDepthMaterial=leaf.cutout
+   // For whoever has to keep the lens out of the boughs.
+   ;(parent.userData.stock??=[]).push({wood:kind.wood,list})
    return {stems,sprays}
 }
 

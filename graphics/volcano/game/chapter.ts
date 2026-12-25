@@ -1,3 +1,4 @@
+import {Boughs} from '../../src/gameplay/boughs'
 import {Motion} from '../../shell/motion'
 import {hourAt} from './sky'
 import {Gait} from '../../src/motion/gait'
@@ -35,6 +36,7 @@ export class Chapter{
       this.book=new Directory()
       const run=this.run=new Run(new Floor(this.book,g.solids),journal)
       this.garden=new Works(g,run)
+      run.floor.lensOnly(new Boughs(g.scene))
       this.discovery=new Discovery(g,run,{roseEmber:{node:rose(g.u,1),wide:.09,level:.76}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)

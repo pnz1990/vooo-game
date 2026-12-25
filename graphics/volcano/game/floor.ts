@@ -1,3 +1,4 @@
+import type {Boughs} from '../../src/gameplay/boughs'
 import {roundsOf} from '../../src/gameplay/girth'
 import {braziers} from '../stage/lamps'
 import {skirt} from '../../src/camera/skirt'
@@ -57,6 +58,8 @@ export class Floor{
    closed?:(x:number,n:number,y:number)=>number
    ring?:()=>{x:number;n:number;r:number}|undefined
    readonly contact?:Contact
+   // The trees are planted last of all. The lens keeps out of their wood.
+   boughs?:Boughs
    constructor(readonly book:Directory,readonly rock?:Solids){
       if(rock)this.contact=new Contact(rock)
       for(const s of rock?.posts??[])this.add(s)
@@ -78,6 +81,7 @@ export class Floor{
       // The basket itself is iron, and nobody stands in its fire.
       for(const o of braziers)this.add({x:o.x,z:-o.n,bottom:o.y+.7*o.s,top:o.y+3.4,radius:.35*o.s,smallProp:true})
    }
+   lensOnly(b:Boughs){this.boughs=b;for(const s of b.hung)this.add(s)}
    add(o:Stop){
       const r=o.radius+.6
       for(let i=Math.floor((o.x-r)*.25);i<=Math.floor((o.x+r)*.25);i++)
@@ -144,7 +148,7 @@ export class Floor{
       const x=p.x,z=p.z
       let u=x+dx,v=z+dz
       const push=(s:Stop)=>{
-         if(p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))return
+         if(s.air||p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))return
          const cx=u-s.x,cz=v-s.z,r=s.radius+.191,l=cx*cx+cz*cz
          if(l>=r*r)return
          const q=r/Math.sqrt(Math.max(1.e-9,l))-1
@@ -187,7 +191,8 @@ export class Floor{
    }
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
-      const length=this.rock?.arm(origin,ray,max)??max
+      let length=this.rock?.arm(origin,ray,max)??max
+      if(this.boughs)length=this.boughs.arm(origin,ray,length)
       for(let step=.28;step<length+.134;step+=.131){
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
          const [floor,low,top,deep]=this.soundings.read(x,-z)
