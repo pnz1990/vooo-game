@@ -1,14 +1,15 @@
-import {faceOf,kinOf,layoutOf,lessons,nameOf,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from '../shell/pad'
-import {ears} from '../shell/ears'
+import {faceOf,kinOf,layoutOf,lessons,nameOf,spots,teach,type Deed,type Layout,type Make,type Pad,type Spot} from './pad'
+import {ears} from './ears'
 import {button} from '../berry/ui/kit'
 import {glyph as icon} from '../berry/ui/emblems'
+import './bench.css'
 
 // The page where a controller is tried out. Every button lights up when it is
 // pressed. If one of them is in the wrong place, the pad can be taught, and if
 // the browser keeps the left stick to itself, the game can listen on its own.
 const place:Record<Spot,[number,number]>={south:[296,122],east:[322,96],west:[270,96],north:[296,70],l:[104,22],r:[296,22],zl:[62,22],zr:[338,22],
    minus:[164,70],plus:[236,70],ls:[104,96],rs:[246,150],up:[154,132],down:[154,168],left:[136,150],right:[172,150]}
-const does:[Deed,string][]=[['jump','Jump, twice in the air'],['act','Interact, yes'],['tool','Slingshot and sword'],['music','Melodica'],['guard','Shield, tap to bonk'],['dash','Sprint'],['call','Ask Pip'],['map','Island map'],['pause','Pause']]
+const does:[Deed,string][]=[['jump','Jump, twice in the air'],['act','Interact, yes'],['tool','Slingshot and sword'],['music','Melodica'],['guard','Shield, tap to bonk'],['dash','Sprint'],['call','Ask Pip'],['centre','Reset camera'],['map','Island map'],['pause','Pause']]
 // What is asked for, one after the other. Where the A lies tells whose letters
 // they are, and nobody has to know the name of the pad.
 type Ask={spot:Spot;words:string;push?:number;letter?:true}
@@ -35,12 +36,14 @@ export class Bench{
    private tick=0
    // What came of asking the browser.
    private said=''
+   // For how long nothing has come from it although it may be heard.
+   private quiet=0
    open(box:HTMLElement){
       this.box=box;this.over=false;this.step=-1;this.last='';this.said=''
       box.innerHTML=`<section class="page bench"><span class="stamp" id="padName">No controller yet</span><h2>Controller</h2>
          <svg viewBox="0 0 400 210" aria-hidden="true"><path d="M92 40Q200 26 308 40Q352 44 366 98Q386 176 356 192Q326 202 296 172Q276 156 200 156Q124 156 104 172Q74 202 44 192Q14 176 34 98Q48 44 92 40Z"/>
          ${spots.map(s=>`<g data-spot="${s}" transform="translate(${place[s].join()})">${s==='ls'||s==='rs'?'<circle r="19"/><circle class="knob" r="11"/>':s==='l'||s==='r'||s==='zl'||s==='zr'?'<rect x="-19" y="-9" width="38" height="18" rx="7"/>':['up','down','left','right'].includes(s)?'<rect x="-8" y="-8" width="16" height="16" rx="3"/>':'<circle r="13"/>'}<text y="4.5"></text></g>`).join('')}</svg>
-         <p id="padSays" role="status">Connect it, and press any button.</p><ul class="bag" id="padDoes"></ul>
+         <div id="padSays" role="status"><p>Connect it, and press any button.</p></div><ul class="bag" id="padDoes"></ul>
          <div class="buttons"><span id="padEars" hidden>${button('ears','Set up the left stick','gold')}</span><span id="padBack">${button('back','Back','gold')}</span></div>
          <div class="buttons small">${button('relearn','A button is in the wrong place')}${button('forgetpad','As it was')}</div><small id="padRaw"></small></section>${button('back',icon.back,'orb close','Back')}`
    }
@@ -49,8 +52,9 @@ export class Bench{
    forget(){if(this.id){teach(this.id);this.step=-1;this.last=''}}
    // The browser asks him which one, in its own little window.
    async hear(){
+      this.quiet=0
       const how=await ears.ask()
-      this.said=how==='open'?'open':how==='none'?'Nothing was chosen. Try again, and click the controller in the list before you click Connect.':'It could not be opened. Close Steam and other programs that use the controller, and try again.'
+      this.said=how==='open'?'open':how==='none'?'none':'shut'
       this.last=''
    }
    private id=''
@@ -66,9 +70,10 @@ export class Bench{
       tilt('ls',pad.left);tilt('rs',pad.right)
       if((this.tick+=dt)>.15){
          this.tick=0
-         box.querySelector('#padRaw')!.textContent=`${raw.id} · ${raw.direct?'direct':raw.mapping||'raw'} · buttons ${raw.buttons.flatMap((b,i)=>b.pressed?[i]:[]).join(' ')||'–'} · axes ${raw.axes.map(v=>v.toFixed(2)).join(' ')}`
+         box.querySelector('#padRaw')!.textContent=`${raw.id} · ${raw.direct?'direct':raw.mapping||'raw'} · buttons ${raw.buttons.flatMap((b,i)=>b.pressed?[i]:[]).join(' ')||'–'} · axes ${raw.axes.map(v=>v.toFixed(2)).join(' ')} · heard ${ears.size} ${ears.last}`
       }
-      const deaf=pad.deaf&&ears.settled,sort=[this.step,pad.make,id,deaf,this.said,pad.taught,pad.helped].join()
+      this.quiet=this.said==='open'&&!raw.direct?this.quiet+dt:0
+      const deaf=pad.deaf&&ears.settled,sort=[this.step,pad.make,id,deaf,this.said,pad.taught,pad.helped,this.quiet>5].join()
       if(sort!==this.last){
          this.last=sort
          box.querySelector('#padName')!.textContent=raw.id.replace(/\s*\(.*$/,'').replace(/^Unknown Gamepad$/,pad.make==='nintendo'?'Switch controller':'Controller').slice(0,48)
@@ -78,9 +83,13 @@ export class Bench{
          const listen=box.querySelector<HTMLElement>('#padEars')!
          listen.hidden=learning||!pad.helped;listen.querySelector('button')!.className=deaf?'gold':''
          box.querySelector('#padBack')!.innerHTML=button('back',deaf&&!learning?'Play with the D-pad':learning?'Not now':raw.direct||this.said==='open'?'Ready to play':'Back',deaf&&!learning?'':'gold')
-         box.querySelector('#padSays')!.textContent=learning?ask?.words??'':
-            this.said==='open'&&!raw.direct?'It is connected. Push the left stick once.':deaf?this.said||'This browser keeps the left stick of this controller to itself. Press the button below, click the controller in the little window, and then Connect. It is needed only once.':
-            lessons()[raw.id]?'This controller has been taught by hand.':raw.direct?'The game hears all of it now. Push both sticks, press everything: it lights up.':pad.helped?'Press a button, and it lights up. If the left stick stays still, set it up below.':'Press a button, and it lights up.'
+         const steps=deaf||this.said==='none'||this.said==='shut'
+         box.querySelector('#padSays')!.innerHTML=learning?`<p>${ask?.words??''}</p>`:
+            this.said==='open'&&!raw.direct?`<p>${this.quiet>5?'It is connected, but nothing is heard from it yet. Press a few buttons. If that does not help, switch the controller off and on again, or plug in its cable.':'It is connected. Push the left stick.'}</p>`:
+            raw.direct?'<p>The left stick is on. Push both sticks, press everything: it lights up.</p>':
+            steps?`<p>${this.said==='none'?'Nothing was chosen. Once more:':this.said==='shut'?'It could not be opened. Close Steam and other programs that use the controller, and try again:':'The left stick is still asleep. This browser has to allow it, with three clicks:'}</p>
+               <ol><li><span>Press <b>Set up the left stick</b>.</span></li><li><span>Take the <b>mouse</b>. A little window opens at the top left: click the controller in its list.</span></li><li><span>Click <b>Connect</b>.</span></li></ol>`:
+            `<p>${lessons()[raw.id]?'This controller has been taught by hand.':pad.helped?'Press a button, and it lights up. If the left stick stays still, set it up below.':'Press a button, and it lights up.'}</p>`
          if(!learning)(deaf?box.querySelector<HTMLElement>('#padEars button'):box.querySelector<HTMLElement>('#padBack button'))?.focus({preventScroll:true})
       }
       // The last button of a lesson is let go before it means anything.
@@ -122,6 +131,9 @@ export class Bench{
 }
 // A pad that needs a word before it can be played with.
 const asked='vooo.pad.asked'
+// It is heard, or it has gone to sleep. If its stick is lost once more, he is
+// to be asked again: some browsers forget a pad as soon as it is away.
+export function askAgain(){try{sessionStorage.removeItem(asked);sessionStorage.removeItem('vooo.pad.deaf')}catch{ /* asked every time */ }}
 export function puzzled(pad:Pad){
    if(!pad.raw||pad.taught||!pad.raw.buttons.some(b=>b.pressed))return ''
    const why=pad.deaf?'deaf':kinOf(pad.raw)==='stranger'?'stranger':''

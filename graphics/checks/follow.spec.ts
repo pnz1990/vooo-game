@@ -51,4 +51,23 @@ describe('Reusable camera director',()=>{
       expect(camera.distance).toBeCloseTo(radius)
       expect(camera.lens.position.distanceTo(run.hero.p)).toBeLessThan(8)
    })
+   it('swings back behind him on request, and leaves his way as it is',()=>{
+      for(const pushed of [false,true])for(const mode of ['auto','manual'] as const){
+         const {camera,run}=rig(),off=(a:number)=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))
+         camera.mode=mode;run.hero.pace=pushed?5:0;run.hero.v.set(0,0,0)
+         const step=(side:number,n=1)=>{for(let i=0;i<n;i++){run.t+=1/60;camera.steer(1/60,0,side);camera.render(1/60)}}
+         camera.rotate(2.1,.4);step(pushed?1:0,2)
+         const way=camera.frame
+         camera.centre();step(pushed?1:0,1)
+         // Not a jump, and the stick still means what it meant.
+         expect(off(camera.angle-(Math.PI-run.hero.yaw))).toBeGreaterThan(1.4)
+         if(pushed)expect(off(camera.frame-way)).toBeLessThan(.1)
+         // Whoever pushes the stick in tilts it, too.
+         camera.rotate(.02,0);step(0,40)
+         expect(off(camera.angle-(Math.PI-run.hero.yaw)),mode+pushed).toBeLessThan(.12)
+         expect(camera.pitch).toBeLessThan(.35)
+         // And then it is his again.
+         camera.rotate(.8,0);step(0,1);expect(off(camera.angle-(Math.PI-run.hero.yaw))).toBeGreaterThan(.6)
+      }
+   })
 })

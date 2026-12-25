@@ -20,7 +20,7 @@ import './screen.css'
 
 import type {CameraMode} from '../../src/camera/follow'
 export {button,el}
-export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'|'stall'
+export type Screen='title'|'play'|'talk'|'pause'|'map'|'confirm'|'complete'|'music'|'stall'|'pad'
 export function put(name:string,str:string){
  const target=el(name)
  if(target.textContent!==str)target.textContent=str
@@ -206,7 +206,7 @@ export class Display{
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('map','Island map')}${button('world','World map')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}
-         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('new','Start over')}</div>
+         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('pad','Controller')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
      }
@@ -264,7 +264,8 @@ export class Display{
        [pad?'Left stick':'W A S D','Move'],[pad?'Right stick':'Drag / I J K L','Look'],
        [on('jump')??'Space','Jump twice'],[on('dash')??'Shift','Sprint'],
        [pad?'Push left stick':'C','Call Pip'],[on('act')??'E','Interact'],
-       [on('guard')??'Q','Bonk / guard'],[on('music')??'F','Melodica']
+       [on('guard')??'Q','Bonk / guard'],[on('music')??'F','Melodica'],
+       [on('centre')??'V','Reset camera']
     ]
     if(this.armed())list.push([shot,'Slingshot'])
     if(this.run.journal.carries('sword'))list.push([shot,'Sword, up close'])
@@ -348,7 +349,7 @@ export class Display{
        this.container.dataset.device=ctrl.device
        this.lastControls=state
        const pad=ctrl.device==='pad',{make}=ctrl.pad
-       el('keybar').innerHTML=[key(pad?'Left stick':'WASD')+' Move',key(pad?'Right stick':'Drag')+' Look',key(pad?nameOf(make,'jump'):'Space')+' Jump twice',pad?key(nameOf(make,'act'))+' Interact':key('C')+' Call Pip'].map(a=>'<span>'+a+'</span>').join('')
+       el('keybar').innerHTML=[key(pad?'Left stick':'WASD')+' Move',key(pad?'Right stick':'Drag')+' Look',key(pad?nameOf(make,'jump'):'Space')+' Jump twice',pad?key(nameOf(make,'act'))+' Interact':key('C')+' Call Pip',key(pad?nameOf(make,'centre'):'V')+' Reset camera'].map(a=>'<span>'+a+'</span>').join('')
     }
     el('keybar').hidden=!!run.spill||!!op||run.t>12||speech||journal.checkpoint===this.book.last
     const fall=run.spill

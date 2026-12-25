@@ -80,9 +80,9 @@ export const faceOf=(make:Make,spot:Spot)=>face[make][spot]??({ls:'Left stick',r
 
 // What the thumbs do. On a Nintendo pad the A on the right says yes and the B
 // below says no, as on everything else that comes with that pad.
-export type Deed='jump'|'act'|'tool'|'music'|'guard'|'dash'|'map'|'pause'|'call'|'ok'|'back'|'listen'|'guide'|'heart'
+export type Deed='jump'|'act'|'tool'|'music'|'guard'|'dash'|'map'|'pause'|'call'|'ok'|'back'|'listen'|'guide'|'heart'|'centre'|'mic'
 const ours=(make:Make):Record<Deed,Spot>=>({jump:'south',music:'north',guard:'zl',dash:'r',tool:make==='nintendo'?'west':'east',act:make==='nintendo'?'east':'west',
-   map:'minus',pause:'plus',call:'ls',ok:make==='nintendo'?'east':'south',back:make==='nintendo'?'south':'east',listen:'west',guide:'north',heart:'r'})
+   map:'minus',pause:'plus',call:'ls',ok:make==='nintendo'?'east':'south',back:make==='nintendo'?'south':'east',listen:'west',guide:'north',heart:'r',centre:'l',mic:'l'})
 export const nameOf=(make:Make,deed:Deed)=>faceOf(make,ours(make)[deed])
 // While he is out and about.
 export function playing(make:Make,spot:Spot,armed:boolean){
@@ -92,12 +92,13 @@ export function playing(make:Make,spot:Spot,armed:boolean){
       case o.act:return 'act'
       case o.tool:return 'tool'
       case o.music:return 'music'
-      case 'l':case 'zl':return 'guard'
+      case 'zl':return 'guard'
+      case 'l':case 'rs':return 'centre'
       case 'r':return 'dash'
       case 'zr':return armed?'tool':'dash'
       case 'minus':return 'map'
       case 'plus':return 'pause'
-      case 'ls':case 'rs':return 'call'
+      case 'ls':return 'call'
       default:return spot
    }
 }
@@ -112,6 +113,7 @@ export function paging(make:Make,spot:Spot,where:'talk'|'music'|'page'){
       if(spot===o.listen)return 'listen'
       if(spot===o.guide)return 'guided'
       if(spot==='r'||spot==='zr')return 'solo'
+      if(spot==='l'||spot==='zl')return 'microphone'
    }
    if(spot==='minus')return 'map'
    return spot==='up'||spot==='down'||spot==='left'||spot==='right'?spot:''

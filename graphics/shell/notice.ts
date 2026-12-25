@@ -34,11 +34,11 @@ export function watchPads(inUse:()=>boolean,asleep:()=>void){
       asleep()
    })
 }
-// On an island there is no room to set it up. He is told once where there is.
+// Whoever would rather walk with the D-pad is told once where to find it later.
 const hint='vooo.pad.deaf'
 export function sayDeaf(){
    try{if(sessionStorage.getItem(hint))return;sessionStorage.setItem(hint,'1')}catch{ /* then again on the next page */ }
-   notice('Walk with the D-pad for now. The left stick is set up on the title page: Settings, then Controller.',11)
+   notice('The left stick is still asleep. To wake it, press + and choose Controller.',9)
 }
 // The line at the foot of a page, for whoever holds a pad.
 export function padline(where:'talk'|'page'|'title'|'map'|'none',make:Make,host:HTMLElement){

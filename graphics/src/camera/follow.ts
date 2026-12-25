@@ -93,6 +93,8 @@ export class FollowCamera<R extends CameraScene>{
    private around=new V()
    private lean=0
    private shift=0
+   // On its way back behind him, because somebody asked for it.
+   private home?:{to:number;left:number}
    private readonly core=new V()
    private readonly fore=new V()
    private drawn=0
@@ -116,6 +118,7 @@ export class FollowCamera<R extends CameraScene>{
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
       this.lastNear=this.clearance=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
       this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
+      this.home=undefined
       this.distance=this.radius
       this.resetView(opening)
       this.bearing=this.heading;this.slope=this.pitch
@@ -128,6 +131,7 @@ export class FollowCamera<R extends CameraScene>{
       this.lastNear=-1
       this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=0
       this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
+      this.home=undefined
       this.bearing=this.heading;this.behind.reset(this.heading)
       this.pitch=Math.max(this.pitch,this.settings.recoveryPitch??-Infinity)
       this.slope=this.pitch
@@ -138,13 +142,33 @@ export class FollowCamera<R extends CameraScene>{
    get opening(){return 1-this.pan}
    rotate(yaw:number,up:number){
       if(Math.abs(yaw)+Math.abs(up)<1e-7)return
+      // Whoever pushes the right stick in tilts it a little as well.
+      if(this.home&&this.home.left>.4)return
+      this.home=undefined
       this.rest=this.run.t+1.278
       this.heading+=yaw;this.behind.hand(yaw)
       this.pitch=clamp(this.pitch+up,this.settings.minPitch??-.561,1.217)
       this.focus=false
    }
+   /** Back behind Vooo, wherever it stands and whichever way he looks. */
+   centre(){
+      this.home={to:Math.PI-this.run.hero.yaw,left:.7}
+      this.focus=this.leading=false
+   }
+   private homeward(dt:number,pushed:boolean){
+      const {home}=this
+      if(!home)return
+      const d=wrap(home.to-this.heading),k=1-Math.exp(-dt*11),step=d*k
+      this.heading+=step
+      if(this.settings.steering!=='trail')this.behind.swing(step,pushed)
+      this.pitch+=(.261-this.pitch)*k
+      // It may follow him again at once, and need not wait as after a look round.
+      this.rest=this.run.t
+      if((home.left-=dt)<0||Math.abs(d)<.004)this.home=undefined
+   }
    dolly(amount:number){this.radius=clamp(this.radius+amount,2.7,7.1)}
    point(target:V,aside=0){
+      this.home=undefined
       const {p}=this.run.hero
       this.heading+=wrap(Math.atan2(target.x-p.x,p.z-target.z)+aside-this.heading)
       this.pitch=clamp(.214+Math.atan2(p.y-target.y,Math.max(4.19,p.distanceTo(target))),this.settings.minFocusPitch??.061,.684)
@@ -160,6 +184,7 @@ export class FollowCamera<R extends CameraScene>{
    protected get airControl(){return .4}
    protected get walkingPitch():number|undefined{return .25}
    steer(dt:number,forward:number,side:number){
+      this.homeward(dt,Math.hypot(forward,side)>=.2)
       const {run,behind}=this,h=run.hero,auto=this.mode==='auto',looking=auto&&run.t<this.rest
       const free=auto&&!looking&&!run.spill&&!this.directed
       // Far round a corner the stick has to follow the picture, but not under

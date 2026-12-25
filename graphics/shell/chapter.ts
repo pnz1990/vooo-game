@@ -24,6 +24,7 @@ import {feel} from './feel'
 import {step} from './focus'
 import {hearing,keepAwake,padline,sayDeaf,watchPads} from './notice'
 import {ears} from './ears'
+import {Bench,askAgain,puzzled} from './bench'
 
 // Every island is played on the same page: the same keys, the same screens,
 // the same way in and out. What only one of them has, it brings along.
@@ -93,7 +94,19 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
    const budget=new FrameBudget()
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
-   ctl.pressed=()=>{hearing(audio,()=>hud.mute);if(ctl.pad.deaf&&ears.settled)sayDeaf()}
+   // A left stick that does not arrive is seen to at once, wherever he is. If
+   // he would rather play with the D-pad, nobody asks him again.
+   const bench=new Bench()
+   let came:Screen='pause'
+   ctl.pressed=()=>{
+      hearing(audio,()=>hud.mute)
+      if(ctl.pad.raw?.direct){askAgain();return}
+      if(!ears.settled||hud.screen!=='play'||run.spill||run.trail.prize||run.showEnd)return
+      const why=puzzled(ctl.pad)
+      if(why){tryOut('play');if(why==='stranger')bench.learn()}
+      else if(ctl.pad.deaf)sayDeaf()
+   }
+   function tryOut(from:Screen){came=from;switchTo('pad');bench.open(el('screen'))}
    ctl.changed=()=>{
       document.documentElement.dataset.device=hud.container.dataset.device=ctl.device
       if(hud.screen==='pause')hud.updateGuide(ctl)
@@ -102,8 +115,8 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    // Whoever holds a pad sees which button is chosen, and what the thumbs do.
    function atHand(){
       const s=hud.screen,pad=ctl.device==='pad',box=el('screen')
-      padline(!pad||s==='play'||s==='music'?'none':s==='talk'?'talk':s==='title'?'title':'page',ctl.pad.make,box)
-      if(!pad||s==='play'||s==='talk'||s==='music'||box.contains(document.activeElement))return
+      padline(!pad||s==='play'||s==='music'||s==='pad'?'none':s==='talk'?'talk':s==='title'?'title':'page',ctl.pad.make,box)
+      if(!pad||s==='play'||s==='talk'||s==='music'||s==='pad'||box.contains(document.activeElement))return
       (box.querySelector<HTMLElement>('.gold')??box.querySelector<HTMLElement>('button'))?.focus({preventScroll:true})
    }
    let lines:Line[]=[],line=0,then:()=>void=()=>{}
@@ -131,6 +144,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       ctl.active=screen==='play'
       if(!ctl.active)air.quiet()
       hud.show(screen)
+      ctl.bench=screen==='pad'?dt=>bench.busy(ctl.pad,dt):undefined
       if(screen==='play'){budget.resume();hud.paint(ctl)}
       if(screen==='pause')hud.updateGuide(ctl)
       atHand()
@@ -238,7 +252,15 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
          }else if(['cancel','esc','back'].includes(key))switchTo('pause')
          return
       }
+      if(screen==='pad'){
+         if(key==='ears')void bench.hear()
+         else if(key==='relearn')bench.learn()
+         else if(key==='forgetpad')bench.forget()
+         else if(['back','esc','pause'].includes(key)){audio.play('uiMove');switchTo(came)}
+         return
+      }
       if(screen==='pause'){
+         if(key==='pad'){audio.play('uiMove');tryOut('pause');return}
          if(key==='mute'||key==='quality'||key==='camera'){
             if(key==='camera')hud.camera=hud.camera==='auto'?'manual':'auto'
             else if(key==='mute')hud.mute=!hud.mute
@@ -390,7 +412,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       return
    }
    ctl.changed()
-   watchPads(()=>ctl.device==='pad',()=>{if(hud.screen==='play')switchTo('pause')})
+   watchPads(()=>ctl.device==='pad',()=>{askAgain();if(hud.screen==='play')switchTo('pause')})
    keepAwake();keepHere()
    const go=()=>arrived().then(()=>{
       last=performance.now()

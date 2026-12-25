@@ -10,6 +10,7 @@ export interface Boom {
    readonly frame?:number
    rotate(yaw:number,up:number):void
    dolly(amount:number):void
+   centre():void
    steer(dt:number,forward:number,side:number):void
 }
 
@@ -18,7 +19,7 @@ const bindings:Record<string,string>={
   KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',
   Space:'jump',KeyE:'act',Enter:'next',ShiftLeft:'dash',ShiftRight:'dash',
   KeyR:'tool',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
-  KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
+  KeyV:'centre',KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
   AltLeft:'soft',AltRight:'soft'
 }
 export type Device='pad'|'touch'|'keys'
@@ -35,6 +36,9 @@ export class Controller {
    private thumbs=new Set<string>()
    // What kind of page is up while he does not run about.
    page:()=>'talk'|'music'|'page'=()=>'page'
+   // Is there a page that listens to the thumbs itself? There only the D-pad
+   // goes from button to button, since the sticks are being tried out.
+   bench?:(dt:number)=>boolean
    // He took something else into his hands, or pressed a button of the pad.
    changed:()=>void=()=>{}
    pressed:()=>void=()=>{}
@@ -152,6 +156,7 @@ export class Controller {
       if(this.active&&key==='jump')this.jump=true
       else if(this.active&&key==='guard')this.bonk=true
       else if(this.active&&key==='act')this.action=true
+      else if(key==='centre'){if(this.active&&!this.chase.run.trail.prize)this.chase.centre()}
       else if(key==='tool'){if(this.active&&this.tool())this.shoot=true}
       else this.send(key)
    }
@@ -167,6 +172,7 @@ export class Controller {
       if(pad.make!==make||pad.name!==name){holding(pad.make);this.changed()}
       this.ax[0]=pad.left[0];this.ax[1]=pad.left[1];this.ax[2]=pad.right[0];this.ax[3]=pad.right[1]
       if(pad.fresh.length)this.pressed()
+      if(!this.active&&this.bench?.(dt))return
       const armed=this.tool()
       // A button may turn the page. What else is down then belongs to the last one.
       for(const spot of [...pad.fresh]){
@@ -180,7 +186,7 @@ export class Controller {
       if(this.active)for(const spot of pad.down)if(pad.holds(spot))this.thumbs.add(playing(pad.make,spot,armed))
       if(this.active)return
       const way=this.steps.next(pad,dt)
-      if(way)this.send(way)
+      if(way&&(!this.bench||pad.holds(way)))this.send(way)
    }
    read(dt:number){
       const held=(k:string)=>{

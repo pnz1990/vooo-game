@@ -51,6 +51,11 @@ export class Behind {
    // Somebody looks round himself. The way he runs goes round with it, and
    // the view stays as it is until he walks on.
    hand(yaw:number){this.own+=yaw;this.rate=0;this.chosen=true}
+   // The picture goes home behind him. While he is on his way he keeps to it.
+   swing(step:number,pushed:boolean){
+      this.own+=step;this.rate=0;this.chosen=false
+      if(pushed)this.offset=wrap(this.offset-step)
+   }
    // Where the lens has got to in the end, road and all.
    leave(heading:number){this.own=heading}
    turn(dt:number,run:Scene,heading:number,{forward,side,free,looking=false,air=.4,room}:Push){

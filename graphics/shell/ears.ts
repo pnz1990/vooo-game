@@ -65,6 +65,7 @@ export function hear(o:Heard,id:number,d:DataView,shape:readonly Collection[]=[]
 }
 
 const open=new Map<Device,Heard>()
+let last=''
 let settled=false,waking=0,started:Promise<void>|undefined
 const isPad=(d:Device)=>d.collections.some(c=>c.usagePage===1&&(c.usage===5||c.usage===4))
 async function take(d:Device){
@@ -74,6 +75,7 @@ async function take(d:Device){
    open.set(d,heard)
    d.addEventListener('inputreport',e=>{
       const {reportId,data}=e as Report
+      last=reportId.toString(16)+'/'+data.byteLength
       if(hear(heard,reportId,data,d.collections))heard.timestamp=performance.now()
    })
    return true
@@ -89,6 +91,8 @@ export const ears={
    get possible(){return !!hid()},
    get settled(){return settled&&!waking||!hid()},
    get size(){return open.size},
+   // The last report, by its number and length. It says a lot about a strange pad.
+   get last(){return last},
    // Only those that have said something. Until then the browser has the word.
    pads:()=>[...open.values()].filter(o=>o.timestamp>0),
    // Those that were allowed before.

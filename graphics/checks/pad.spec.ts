@@ -35,11 +35,14 @@ describe('A Pro Controller',()=>{
       // Whoever hammers on the buttons while somebody talks reads on, and skips nothing.
       for(const s of ['south','east','west','north'] as const)expect(paging('nintendo',s,'talk')).toBe('next')
       expect(paging('nintendo','plus','talk')).toBe('skip')
+      // The microphone for a melodica of one's own, and the view back behind him.
+      expect(paging('nintendo','l','music')).toBe('microphone');expect(nameOf('nintendo','mic')).toBe('L')
+      expect([playing('nintendo','l',false),playing('nintendo','rs',false),playing('nintendo','zl',false)]).toEqual(['centre','centre','guard'])
    })
    it('reaches everything there is to do',()=>{
       for(const make of ['nintendo','xbox','sony'] as const)for(const armed of [false,true]){
          const all=new Set(spots.map(s=>playing(make,s,armed)))
-         for(const deed of <const>['jump','act','music','guard','dash','tool','map','pause','call','up','down','left','right'])expect(all.has(deed),make+' '+deed).toBe(true)
+         for(const deed of <const>['jump','act','music','guard','dash','tool','map','pause','call','centre','up','down','left','right'])expect(all.has(deed),make+' '+deed).toBe(true)
       }
    })
    it('is called by its own names when Pip talks about it',()=>{

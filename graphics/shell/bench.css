@@ -1,0 +1,16 @@
+.bench svg{width:min(400px,66vw,46vh);margin:.2em auto 0}
+.bench svg path{fill:#173a49;stroke:#f9e6bd77;stroke-width:2}
+.bench [data-spot]>*{fill:#0f2531;stroke:#f9e6bd77;stroke-width:1.6;transition:fill .08s}
+.bench [data-spot] text{fill:#ffedb7;stroke:none;font:700 12.5px 'Trebuchet MS','Ubuntu',Arial,sans-serif;text-anchor:middle}
+.bench [data-spot] .knob{fill:#2c5a6b}
+.bench .on>:not(text){fill:#ffd98a}.bench .on text{fill:#26302f}
+.bench .ask>:not(text){fill:#c98d2e;stroke:#ffedb7;animation:ask .8s ease-in-out infinite alternate}
+@keyframes ask{to{fill:#ffd98a;stroke-width:4}}
+.bench #padRaw{display:block;margin-top:.9em;opacity:.62;font:500 clamp(10px,.78vw,12px)/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.bench [hidden]{display:none}
+.bench .buttons{align-items:center}
+.bench .bag{columns:3;font-size:clamp(12px,1vw,15px);margin-top:.5em}.bench .buttons{margin-top:.8em}
+@media(max-width:760px){.bench .bag{columns:2}}
+.bench ol{display:inline-grid;gap:.35em;margin:.5em auto;padding:0;list-style:none;counter-reset:step;text-align:left}
+.bench ol li{counter-increment:step;display:flex;align-items:baseline;gap:.6em}
+.bench ol li::before{content:counter(step);flex:none;width:1.55em;line-height:1.55em;border-radius:50%;background:#ffd98a;color:#26302f;text-align:center;font-weight:700;text-shadow:none}

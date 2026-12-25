@@ -14,7 +14,7 @@ import * as page from './ui/page'
 import {Pad,Steps,holding,paging} from '../shell/pad'
 import {step as choose} from '../shell/focus'
 import {hearing,keepAwake,padline,watchPads} from '../shell/notice'
-import {Bench,puzzled} from './bench'
+import {Bench,askAgain,puzzled} from '../shell/bench'
 import {ears} from '../shell/ears'
 import {holdStill} from '../shell/fingers'
 
@@ -160,6 +160,7 @@ for(const kind of ['keydown','pointermove','pointerdown'] as const)addEventListe
 function grip(dt:number){
    if(!pad.read())return
    if(pad.fresh.length||pad.moving)hold(true)
+   if(pad.raw!.direct&&pad.fresh.length)askAgain()
    // A pad the browser does not understand is seen to before the journey.
    if(leaf!=='pad'&&!atlas.sailing&&!leaving){
       if(pad.raw!.mapping!=='standard'&&!ears.settled)return
@@ -221,7 +222,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 }
 preferences()
 if(thumbs)document.documentElement.dataset.device='pad'
-watchPads(()=>thumbs,()=>{});keepAwake();if(!qa)keepHere()
+watchPads(()=>thumbs,askAgain);keepAwake();if(!qa)keepHere()
 if(!qa||params.has('waves'))g.lake.bands.start()
 if(qa){
    Object.assign(window,{atlas,pad:grip,lab:{g,renderer:g.renderer},stage:{send,step,show,audio}})

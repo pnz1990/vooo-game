@@ -31,6 +31,13 @@ function drawKeys(){
    }).join('')
 }
 
+// Whoever once played a melodica of their own finds it switched on next time.
+const own='vooo.mic.v1'
+const remember=(on:boolean)=>{try{if(on)localStorage.setItem(own,'1');else localStorage.removeItem(own)}catch{ /* asked again */ }}
+async function welcome(){
+   try{return localStorage.getItem(own)==='1'&&(await navigator.permissions.query({name:'microphone' as PermissionName})).state==='granted'}catch{return false}
+}
+
 export class MelodicaPanel{
    private mic?:MelodicaMic
    private voices=new Map<string,{m:number;voice:number}>()
@@ -39,11 +46,12 @@ export class MelodicaPanel{
    private active=false
    private padOff=0
    private sheet?:SongSheet
+   private pad?:Make
    constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void,readonly lore=berryLore){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
    open(pad:Make|undefined,unlocked:boolean,teach=false,gate=false){
-      this.active=true
+      this.active=true;this.pad=pad
       this.cursor=64
       el('screen').innerHTML=`
        <section id="musicSheet" aria-label="Blue melodica">
@@ -57,7 +65,7 @@ export class MelodicaPanel{
           <div id="manual">${drawKeys()}</div>
         </div>
         <div id="musicActions">
-          ${button('microphone','Use microphone','audio-input')}
+          ${button('microphone','','audio-input')}
           ${button('back','Back to Vooo','gold')}
         </div>
         <small id="musicTip"></small>
@@ -92,6 +100,8 @@ export class MelodicaPanel{
       }
       put('musicTip',pad?`Left and right pick · ${nameOf(pad,'ok')} plays · ${nameOf(pad,'back')} exits`+(unlocked?` · ${nameOf(pad,'listen')} listen · ${nameOf(pad,'guide')} show me · ${nameOf(pad,'heart')} by heart`:''):'F3 to C6  ·  32 keys')
       if(pad)this.move(0)
+      this.label()
+      void welcome().then(yes=>{if(yes&&this.active&&!this.mic)void this.microphone()})
    }
    close(){
       this.active=false
@@ -128,11 +138,15 @@ export class MelodicaPanel{
       m?.stop()
       this.off('mic')
    }
+   // With a pad in the hands it says which button does it.
+   private label(){
+      const b=document.querySelector<HTMLElement>('#musicActions .audio-input')
+      if(b)b.innerHTML=(this.pad?`<kbd>${nameOf(this.pad,'mic')}</kbd> `:'')+(this.mic?'Turn the microphone off':'Play my own melodica')
+   }
    private async microphone(){
-      const button=el('musicActions').querySelector<HTMLElement>('.audio-input')!
       if(this.mic){
-         this.stopMic()
-         button.textContent='Use microphone'
+         this.stopMic();remember(false)
+         this.label()
          put('musicTip','Microphone off')
          return
       }
@@ -142,8 +156,8 @@ export class MelodicaPanel{
          return
       }
       const mic=this.mic=new MelodicaMic()
-      button.textContent='Turn mic off'
-      put('musicTip','Allow access to play your instrument. Sound stays on your device.')
+      this.label()
+      put('musicTip','If the browser asks, click Allow with the mouse. It is needed only once. Sound stays on your device.')
       mic.onNote=e=>{
          if(this.mic!==mic||!this.active)return
          if(e.t==='on')this.on('mic',e.midi)
@@ -152,8 +166,9 @@ export class MelodicaPanel{
       const ok=await mic.start(ctx,false)
       // Permission can arrive after the instrument has been put away.
       if(!this.active||this.mic!==mic){mic.stop();return}
-      if(!ok){this.stopMic();button.textContent='Use microphone'}
-      put('musicTip',ok?'Listening · Play one note at a time':'Microphone unavailable. You can play the keys here.')
+      if(!ok)this.stopMic()
+      remember(ok);this.label()
+      put('musicTip',ok?'Listening to your melodica · Play one note at a time':'Microphone unavailable. You can play the keys here.')
    }
    private move(dir:number){
       this.keys.get(this.cursor)?.classList.remove('cursor')

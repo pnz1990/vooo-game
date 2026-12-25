@@ -61,16 +61,3 @@ button.note::before{content:'';position:absolute;inset:-26px -9px -12px}
 
 /* The page where a controller is tried out. */
 [data-view=pad] #screen{background:#081f2dc4}
-.bench svg{width:min(430px,70vw,56vh);margin:.4em auto 0}
-.bench svg path{fill:#173a49;stroke:#f9e6bd77;stroke-width:2}
-.bench [data-spot]>*{fill:#0f2531;stroke:#f9e6bd77;stroke-width:1.6;transition:fill .08s}
-.bench [data-spot] text{fill:#ffedb7;stroke:none;font:700 12.5px 'Trebuchet MS','Ubuntu',Arial,sans-serif;text-anchor:middle}
-.bench [data-spot] .knob{fill:#2c5a6b}
-.bench .on>:not(text){fill:#ffd98a}.bench .on text{fill:#26302f}
-.bench .ask>:not(text){fill:#c98d2e;stroke:#ffedb7;animation:ask .8s ease-in-out infinite alternate}
-@keyframes ask{to{fill:#ffd98a;stroke-width:4}}
-.bench #padRaw{display:block;margin-top:.9em;opacity:.62;font:500 clamp(10px,.78vw,12px)/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-.bench [hidden]{display:none}
-.bench .buttons{align-items:center}
-.bench .bag{columns:3;font-size:clamp(12px,1vw,15px);margin-top:.5em}.bench .buttons{margin-top:.8em}
-@media(max-width:760px){.bench .bag{columns:2}}
