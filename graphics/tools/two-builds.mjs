@@ -1,0 +1,35 @@
+// Two finished builds, the same moments on every island: does one see any difference?
+//    node tools/two-builds.mjs <old dist/game> [new dist/game]
+// The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
+import {chromium} from 'playwright-core'
+import {serve,scratch} from './pad/hands.mjs'
+const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana').split(',')
+const run=async(root,name,which)=>{
+   const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),out={}
+   for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){
+      const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message))
+      await page.goto(root+name+'/?qa&native');await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
+      const got=await page.evaluate(name=>{
+         const g=window.island,{run}=g,shots={},state={},still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false}
+         const keep=k=>{g.draw();const c=(g.g.renderer??window.lab.renderer).domElement;shots[k]=c.toDataURL().split(',')[1];state[k]=JSON.stringify([run.hero.p.toArray(),run.hero.v.toArray(),g.g.camera.position.toArray(),g.g.camera.fov,g.g.camera.view?.offsetX,g.clock,run.journal.hearts,run.message,g.g.state.hour])}
+         keep('title');g.start(false)
+         for(let i=0;i<80;i++)g.move({...still,north:i<50?1:0,jump:i===10||i===30,hold:i<46},1/60,false)
+         keep('walk');run.hurt(run.hero.p.clone().setX(run.hero.p.x+1));for(let i=0;i<12;i++)g.move({...still},1/60,false);keep('knock')
+         const chest=run.book.places.find(o=>o.kind==='chest');run.trail.prize=chest;run.trail.revealAge=0;g.discovery.begin();for(let i=0;i<70;i++)g.move({...still},1/60,false);keep('prize');for(let i=0;i<400&&run.trail.prize;i++)g.move({...still},1/60,false);keep('after')
+         run.checkpointTime=run.t-3;run.showEnd=true;keep('end');run.showEnd=false;if(name!=="berry")g.overlook();keep('again');return {shots,state}},name)
+      out[shape]={...got,errors};await page.close()
+   }
+   await b.close();return out
+}
+const judge=await chromium.launch({channel:'chromium'}),page=await judge.newPage();let bad=0
+await Promise.all(isles.map(async name=>{
+   const [a,b]=await Promise.all(roots.map((r,i)=>run(r,name,i))),line=[]
+   for(const shape of ['wide','tall'])for(const k in a[shape].shots){
+      const d=await page.evaluate(async pair=>{const load=async e=>{const i=new Image();i.src='data:image/png;base64,'+e;await i.decode();const c=new OffscreenCanvas(i.width,i.height).getContext('2d');c.drawImage(i,0,0);return c.getImageData(0,0,i.width,i.height).data}
+         const [x,y]=await Promise.all(pair.map(load));let far=0,n=0;for(let i=0;i<x.length;i+=4){const q=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(q>6)n++;far=Math.max(far,q)}return [far,n]},[a[shape].shots[k],b[shape].shots[k]])
+      const same=a[shape].state[k]===b[shape].state[k];if(!same||d[1]>60){bad++;const {writeFileSync}=await import('node:fs');writeFileSync(`${scratch}/${name}-${shape}-${k}-a.png`,Buffer.from(a[shape].shots[k],'base64'));writeFileSync(`${scratch}/${name}-${shape}-${k}-b.png`,Buffer.from(b[shape].shots[k],'base64'))}
+      line.push(`${shape} ${k} ${same?'same':'STATE '+a[shape].state[k]+' / '+b[shape].state[k]} ${d.join('/')}`)
+   }
+   console.log(name,'errors',a.wide.errors.concat(b.wide.errors,b.tall.errors).length,b.wide.errors.slice(0,1).join(),'\n   '+line.join('\n   '))
+}))
+console.log(bad?bad+' differ':'no difference');process.exit(bad?1:0)

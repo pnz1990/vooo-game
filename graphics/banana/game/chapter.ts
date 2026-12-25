@@ -1,10 +1,9 @@
 import {Group} from 'three'
-import {Motion} from '../../shell/motion'
+import {Adventure,still,type Overture} from '../../shell/adventure'
 import {Gait} from '../../src/motion/gait'
 import {Echo} from '../../src/motion/echo'
-import {Discovery,showTime} from '../../src/cast/discovery'
-import type {Orders} from '../../src/gameplay/player'
-import {damp,type V} from '../../src/math'
+import {Discovery} from '../../src/cast/discovery'
+import {damp} from '../../src/math'
 import {Chase} from '../actors/chase'
 import {overlay} from '../actors/poses'
 import {Foundry} from '../render/foundry'
@@ -23,11 +22,9 @@ import {nightHour} from './shift'
 import {Directory,start} from './places'
 import {Floor} from './floor'
 import type {Journal} from './journal'
-import {Run,tick} from './run'
+import {Run} from './run'
 
-const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-
-export class Chapter{
+export class Chapter extends Adventure<Run,Foundry,Chase>{
    readonly book=new Directory()
    readonly g:Foundry
    readonly realm:Realm
@@ -37,17 +34,16 @@ export class Chapter{
    readonly gait:Gait
    readonly pip:Echo
    readonly lens:Chase
-   private cogs:ReturnType<typeof cogPebbles>
-   playing=false
-   clock=0
-   private readonly motion=new Motion({guideOnRides:false})
+   protected override readonly lively
    private was=0
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
+      super()
       const g=this.g=new Foundry(canvas,[...lamps,...roofLamps,...restLamps(this.book.places)],qa)
       this.realm=new Realm(g)
       const run=this.run=new Run(new Floor(this.book),journal)
       this.garden=new Works(g,run,this.realm)
-      const cogs=this.cogs=cogPebbles(g.u)
+      const cogs=cogPebbles(g.u)
+      this.lively={hallChest:cogs}
       const duck=rubberDuck(g.u);duck.scale.setScalar(.42)
       const blade=thornSword(g.u);blade.scale.setScalar(.62);blade.rotation.z=-.5;blade.position.set(-.13,-.16,0)
       const thorn=new Group();thorn.add(blade)
@@ -83,92 +79,16 @@ export class Chapter{
    }
    // Once the big clock goes, the shifts say what time it is.
    // And in the Shipping Hall somebody may switch to the night shift by himself.
-   private readonly hour=(clock:number)=>{const h=this.run.trail.roofs.shift.hour(clock);return h+Math.max(0,nightHour-h)*this.run.trail.depot.dusk}
+   protected hour(clock:number){const h=this.run.trail.roofs.shift.hour(clock);return h+Math.max(0,nightHour-h)*this.run.trail.depot.dusk}
+   protected override get firstHour(){return hourAt(0)}
    private ahead=this.book.places[0].at.clone()
-   // The save may be anywhere in the factory. Stage the same title shot every
-   // time, and load the actual place when the page opens into play.
-   overlook(){
-      this.playing=false
-      this.run.hero.set(start(),Math.PI-.62)
-      this.align(false)
-      this.g.state.hour=hourAt(0)
-   }
-   start(pan=true){
-      this.g.shades.dirty()
-      if(!this.playing)this.run.resume()
-      this.playing=true
-      this.g.state.focus=0
-      this.align(pan&&this.run.journal.checkpoint==='home')
-   }
-   align(pan=false){
-      const h=this.run.hero
-      this.discovery.close()
-      this.g.state.hour=this.hour(this.run.journal.clock)
-      this.pip.reset(this.run)
-      this.lens.reset(pan)
-      this.gait.reset(h)
-      this.pose(tick)
-      this.motion.reset()
-   }
-   pose(dt:number){
-      const {run}=this
-      this.gait.pose(run.hero,this.clock,dt,run.down>0?1:0)
-      overlay(this.g.room.hero,run,this.clock)
-   }
-   locate(at:V,bearing:number,pitch=.245){
-      this.run.hero.set(at,Math.PI-bearing)
-      this.align(false)
-      this.lens.pitch=pitch
-      this.lens.render(.81)
-   }
-   finishPrize(){
-      this.discovery.close()
-      this.gait.reset(this.run.hero)
-      this.pose(tick)
-      this.pip.reset(this.run)
-      this.lens.render(tick)
-   }
-   private reveal(dt:number,skip=false){
-      const {trail,hero}=this.run,t=trail.revealAge
-      this.clock+=dt
-      trail.revealAge+=dt
-      if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
-      if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
-   }
-   move(orders:Orders,elapsed=tick,paint=true){
-      const {run}=this
-      if(run.trail.prize){
-         this.reveal(elapsed,orders.interact||orders.jump)
-         orders.interact=orders.bonk=orders.jump=orders.shoot=false
-         if(paint)this.draw()
-         return
-      }
-      this.motion.advance(this,orders,elapsed,this.hour)
-      if(paint)this.draw()
-   }
-   draw(){
-      const {run}=this,camera=this.g.camera
+   protected readonly overture:Overture={hero:start(),yaw:Math.PI-.62,pip:{at:[.32,1.62,.86],turn:-.9,lean:-.107},eye:lookout,view:titleView}
+   protected override overlay(){overlay(this.g.room.hero,this.run,this.clock)}
+   // The two talk while the picture is directed, and not after it.
+   protected override talk(){}
+   protected override finish(){
       this.g.staged=!this.playing||this.lens.opening>0
-      if(!this.playing){
-         // Both the title and the first travelling shot share the overlook.
-         this.pose(tick)
-         const p=run.hero.p,pip=this.pip.pip,t=still()?0:this.clock
-         pip.node.position.set(p.x+.32+.052*Math.sin(t*1.47),p.y+1.62+.078*Math.cos(t*2.21),p.z+.86)
-         pip.node.rotation.set(-.064,-.9+Math.sin(t*.824)*.31,-.107,'YXZ')
-         pip.node.scale.setScalar(.758)
-         pip.animate(t,1,0,.19)
-         const view=titleView(camera.aspect)
-         camera.position.copy(lookout)
-         camera.rotation.set(-view.pitch,-view.yaw,0,'YXZ')
-         camera.fov=view.fov
-         camera.updateProjectionMatrix();camera.updateMatrixWorld()
-      }
       const early=this.playing?this.lens.opening:1
       if(early>0)this.g.room.hero.node.rotation.y+=gaze*early*early*(3-2*early)
-      if(run.trail.prize){
-         if(run.trail.prize.id==='hallChest')this.cogs.userData.show(run.trail.revealAge)
-         this.discovery.render(this.clock)
-      }
-      this.g.draw(this.clock)
    }
 }

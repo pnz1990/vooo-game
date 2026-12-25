@@ -24,13 +24,22 @@ walk or to all cast shadows belongs in one shared file.
    call `buildingPaints(u)` once per scene and reuse its brick, slab, iron and board materials.
    Supply ambient occlusion in mask.x. Board faces use centred patchUV in metres and half extents
    in mask.yz. Keep shader patches local to the owning scene. See `banana/render/paints.ts`.
-3. Construct the existing Player, Gait and Echo. Use the shared tick for Run.step.
-   Keep one Motion per chapter and call `motion.reset()` when aligning a new spawn.
-   In move, handle paused prize reveals first, call `motion.advance(this,orders,elapsed,hourAt)`,
-   then draw once. Implement pose(dt) with the common gait followed by any pose overlay.
-   For a scripted ride with its own camera use `new Motion({guideOnRides:false})`.
+3. Extend `Quest` (`src/gameplay/quest.ts`) for the rules. It knows what a knock and a fall cost, what a
+   lamp remembers, what he picks up, whom he talks to and in which order all that happens. An island
+   says where he wakes up (`spawns`, `dawn`), what its gems play (`tune`), what is dangerous (`perils`),
+   where a fall ends (`landing`), what goes back to how it was (`settle`) and where to go next
+   (`objective`). Call `resume()` at the end of the constructor. `banana/game/run.ts` is the shortest one.
+   Extend `Adventure` (`shell/adventure.ts`) for the game around it: title, setting out, treasures,
+   whoever talks, the farewell. Say where the two stand (`overture`, `farewell`), what time it is
+   (`hour`), and which prizes move (`lively`).
 4. Keep the island’s actual terrain collisions, landmarks, puzzles and encounters in its own
    directory. Add the entry to vite.game.ts and to the island parity tool.
+
+## Where things live
+
+What more than one island uses is in `src/` (rules, cast, tools, treasures, scenery, picture) or in
+`shell/` (pages, controls, sound, saves). An island never imports from another island. The words they
+share, such as `Item`, `Stop`, `Road` and `Section`, are in `src/gameplay/atlas.ts`.
 
 ## Compare a change
 
@@ -47,6 +56,9 @@ LEVELS accepts a comma-separated subset. Each test runs one second of movement a
 It checks position, velocity, camera position, clock and visual settings exactly, then compares
 the rendered frames. Only Berry allows a small pixel tolerance because its lake varies on
 repeat runs. Compare visually and exercise special camera routes separately.
+
+After moving code about, `node tools/two-builds.mjs <old dist/game> dist/game` plays the same moments of two
+finished builds on every island, wide and tall, and says whether one sees or measures any difference.
 
 ## Camera direction
 

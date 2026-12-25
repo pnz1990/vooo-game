@@ -1,10 +1,8 @@
-import {Motion} from '../../shell/motion'
+import {Adventure,type Overture} from '../../shell/adventure'
 import {Gait} from '../../src/motion/gait'
 import {Echo} from '../../src/motion/echo'
-import {Discovery,showTime} from '../../src/cast/discovery'
-import {conversation} from '../../src/cast/conversation'
-import type {Orders} from '../../src/gameplay/player'
-import {smooth,type V} from '../../src/math'
+import {Discovery} from '../../src/cast/discovery'
+import {V} from '../../src/math'
 import {centre} from './pitt'
 import {about,entry} from '../stage/court'
 import {Chase} from '../actors/chase'
@@ -25,11 +23,9 @@ import {hourAt} from './sky'
 import {Directory} from './places'
 import {Floor} from './floor'
 import type {Journal} from './journal'
-import {Run,tick} from './run'
+import {Run} from './run'
 
-const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-
-export class Chapter{
+export class Chapter extends Adventure<Run,Heaven,Chase>{
    readonly book=new Directory()
    readonly g:Heaven
    readonly realm:Realm
@@ -40,19 +36,17 @@ export class Chapter{
    readonly pip:Echo
    readonly lens:Chase
    private boughs:Boughs
-   private shade:ReturnType<typeof parasol>
-   private magnet:ReturnType<typeof magnetBlossom>
-   playing=false
-   clock=0
-   private readonly motion=new Motion({guideOnRides:false})
+   protected override readonly lively
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
+      super()
       const g=this.g=new Heaven(canvas,lamps,glows,hearts,qa)
       this.realm=new Realm(g,this.book)
       const run=this.run=new Run(new Floor(this.book,this.realm.solids,this.realm.veil),journal)
       this.garden=new Works(g,run,this.realm)
-      const prize=slingshot(g.u),shade=this.shade=parasol(g.u)
+      const prize=slingshot(g.u),shade=parasol(g.u)
       prize.scale.setScalar(1.24);shade.scale.setScalar(.92)
-      const petal=()=>({node:heartPetal(g.u),wide:.11,level:.75}),magnet=this.magnet=magnetBlossom(g.u)
+      const petal=()=>({node:heartPetal(g.u),wide:.11,level:.75}),magnet=magnetBlossom(g.u)
+      this.lively={parasol:shade,fallChest:magnet}
       this.discovery=new Discovery(g,run,{roseCloud:{node:rose(g.u,2),wide:.09,level:.76},sling:{node:prize,wide:.12,level:.69},parasol:{node:shade,wide:.10,level:.62},
          nookChest:{node:treasureBell(g.u),wide:.13,level:.74},fallChest:{node:magnet,wide:.15,level:.77},denChest:{node:dewFlask(g.u),wide:.10,level:.74},
          nicheChest:petal(),westChest:petal(),cloudChest:petal(),roostChest:petal(),loftChest:{node:cherryTwins(g.u),wide:.15,level:.75},
@@ -75,97 +69,12 @@ export class Chapter{
       }
       this.overlook()
    }
-   // The save may be anywhere in the sky. Stage the same title shot every
-   // time, and load the actual place when the page opens into play.
-   overlook(){
-      this.playing=false
-      this.run.hero.set(landing,Math.PI-.16)
-      this.align(false)
-      this.g.state.hour=hourAt(0)
-   }
-   start(pan=true){
-      this.g.shades.dirty()
-      if(!this.playing)this.run.resume()
-      this.playing=true
-      this.g.state.focus=0
-      this.align(pan&&this.run.journal.checkpoint==='home')
-   }
-   align(pan=false){
-      const h=this.run.hero
-      this.discovery.close()
-      this.g.state.hour=hourAt(this.run.journal.clock)
-      this.pip.reset(this.run)
-      this.lens.reset(pan)
-      this.gait.reset(h)
-      this.pose(tick)
-      this.motion.reset()
-   }
-   pose(dt:number){
-      const {run}=this
-      this.gait.pose(run.hero,this.clock,dt,run.down>0?1:0)
-      overlay(this.g.room.hero,run,this.clock)
-   }
-   locate(at:V,bearing:number,pitch=.245){
-      this.run.hero.set(at,Math.PI-bearing)
-      this.align(false)
-      this.lens.pitch=pitch
-      this.lens.render(.81)
-   }
-   finishPrize(){
-      this.discovery.close()
-      this.gait.reset(this.run.hero)
-      this.pose(tick)
-      this.pip.reset(this.run)
-      this.lens.render(tick)
-   }
-   private reveal(dt:number,skip=false){
-      const {trail,hero}=this.run,t=trail.revealAge
-      this.clock+=dt
-      trail.revealAge+=dt
-      if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
-      if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
-   }
-   move(orders:Orders,elapsed=tick,paint=true){
-      const {run}=this
-      if(run.trail.prize){
-         this.reveal(elapsed,orders.interact||orders.jump)
-         orders.interact=orders.bonk=orders.jump=orders.shoot=false
-         if(paint)this.draw()
-         return
-      }
-      this.motion.advance(this,orders,elapsed,hourAt)
-      if(paint)this.draw()
-   }
-   draw(){
-      const {run}=this,camera=this.g.camera,a=camera.aspect
-      if(!this.playing){
-         // Both the title and the first travelling shot share the overlook.
-         this.pose(tick)
-         const pip=this.pip.pip,t=still()?0:this.clock
-         pip.node.position.set(landing.x+.74+.052*Math.sin(t*1.47),landing.y+1.42+.078*Math.cos(t*2.21),landing.z-.2)
-         pip.node.rotation.set(-.064,-2.4+Math.sin(t*.824)*.31,-.107,'YXZ')
-         pip.node.scale.setScalar(.758)
-         pip.animate(t,1,0,.19)
-         camera.position.copy(lookout)
-         const view=titleView(a)
-         camera.rotation.set(-view.pitch,-view.yaw,0,'YXZ')
-         camera.fov=view.fov
-         camera.updateProjectionMatrix();camera.updateMatrixWorld()
-      }
-      if(run.showEnd){
-         // What stays on the page: the floor, the two of them on it, and the
-         // tree they all danced under.
-         const portrait=a<=1,ease=still()?1:smooth(.17,1.93,run.t-run.checkpointTime),reach=portrait?15.5:Math.max(12.4,17/a),eye=about(portrait?.2:entry+.34,reach,centre.y+3.1-.5*ease)
-         camera.position.copy(eye);camera.lookAt(centre.x,centre.y+2.2,centre.z);camera.fov=portrait?60:49
-         camera.setViewOffset(a,1,portrait?0:-.232*a*ease,portrait?.226*ease:0,a,1)
-         camera.updateMatrixWorld()
-      }else if(camera.view?.enabled)camera.clearViewOffset()
-      if(run.jan.story)conversation(camera,this.g.room.hero,this.g.room.spirit,run,this.clock,still())
-      if(run.trail.prize){
-         if(run.trail.prize.id==='parasol')this.shade.userData.show(run.trail.revealAge)
-         if(run.trail.prize.id==='fallChest')this.magnet.userData.show(run.trail.revealAge)
-         this.discovery.render(this.clock)
-      }
-      this.g.draw(this.clock)
+   protected readonly overture:Overture={hero:landing,yaw:Math.PI-.16,pip:{at:[.74,1.42,-.2],turn:-2.4,lean:-.107},eye:lookout,view:titleView}
+   protected hour(clock:number){return hourAt(clock)}
+   protected override overlay(){overlay(this.g.room.hero,this.run,this.clock)}
+   // What stays on the page: the floor, the two of them on it, and the tree they
+   // all danced under.
+   protected override farewell(ease:number,portrait:boolean,a:number){
+      return {eye:about(portrait?.2:entry+.34,portrait?15.5:Math.max(12.4,17/a),centre.y+3.1-.5*ease),look:new V(centre.x,centre.y+2.2,centre.z),fov:portrait?60:49}
    }
 }
