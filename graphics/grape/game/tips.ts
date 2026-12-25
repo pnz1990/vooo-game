@@ -1,5 +1,9 @@
 // Half a minute without getting on, and Pip says how it is done.
 export const tips:Record<string,string>={
+   'Take fire from the bowl':'Walk close past the bowl that burns, and a flame comes along.',
+   'Up beside the falls, and stay dry':'Watch the big leaves! When one has just tipped over it is empty. Now is the time.',
+   'Fetch fire from the second bowl':'The second bowl keeps on burning. You do not have to go back all the way.',
+   'Through the curtain of water':'Shield up under the pipe! And a pebble on the round paddle turns off the curtain.',
    'Take the little ones home':'Mama Muscat stands by the soup pot in the village, north-west of the lake.',
    'A Star Seed, out of the soup!':'It floats beside the pot. Walk through it!',
    'Down to the lake':'Follow the path to the left, down to the water. The lantern there keeps your place.'

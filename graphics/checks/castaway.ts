@@ -9,7 +9,7 @@ import {Bot} from './bot'
 // the game, and somebody in it who can be told where to go.
 vi.stubGlobal('matchMedia',()=>({matches:false}))
 export function maroon(flags:readonly string[]=[],checkpoint='home',more:object={}){
-   const isle=island(lights()),run=new Run(isle.floor,new Journal({version:1,flags:['awake',...flags],inventory:[],completed:0,clock:9,checkpoint,hearts:3,...more}))
+   const isle=island(lights()),run=new Run(isle,new Journal({version:1,flags:['awake',...flags],inventory:[],completed:0,clock:9,checkpoint,hearts:3,...more}))
    for(const o of isle.site.book.places)if(o.kind==='chest')isle.floor.chest(o,()=>run.trail.unlocked(o))
    return {isle,run,bot:new Bot(run)}
 }

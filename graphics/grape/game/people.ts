@@ -27,10 +27,10 @@ export const people:Person<Run>[]=[
             say(O,'It is a boy. He has a piano on his back.'),
             say(S,'A melodica, Corinth. Welcome, little musician. We three know everything there is to know about this jungle.'),
             say(C,'There is a MONSTER in the temple! As big as a house!'),say(O,'It has three heads. I counted them twice, so six.'),
-            say(S,'It has a shadow. Nobody has seen more of it than that. The temple gate opens for four flames: water, breath, stone and leaves.'),
+            say(S,'It has a shadow. Nobody has seen more of it than that. The temple door opens for four flames: water, breath, stone and leaves.'),
             pip('West, north, east, and high up. In any order we like!')
          ]
-         if(n===4)return [say(S,'All four flames! The gate stands open.'),say(C,'We would come along. But somebody has to guard the bench.')]
+         if(n===4)return [say(S,'All four flames! The door stands open.'),say(C,'We would come along. But somebody has to guard the bench.')]
          return gossip[(r.journal.clock/20|0)%gossip.length]
       },
       then:r=>{r.journal.flags.add('met:elders');r.dirty=true}},

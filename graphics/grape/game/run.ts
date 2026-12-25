@@ -18,6 +18,10 @@ import {lanterns,type Journal} from './journal'
 import {gold,presents,type Floor,type Place} from './places'
 import {broodOf,people} from './people'
 import {tips} from './tips'
+import {Fires} from '../../src/gameplay/fire'
+import {Gate} from '../parts/gate'
+import {water} from '../parts/falls'
+import type {Isle} from '../stage/island'
 
 const home=roadsOf(Object.values(roads).map(wayOf))
 export class Trail extends Handiwork<Run,Place>{
@@ -35,6 +39,8 @@ export class Run extends Quest<Place,Floor>{
    readonly enemies:Grumbler[]
    readonly trail:Trail
    readonly brood:Brood<Place>
+   readonly fires:Fires<Place>
+   readonly gate:Gate
    /** Somebody is telling him something. */
    chat?:Chat
    readonly gifts:Gifts
@@ -42,8 +48,8 @@ export class Run extends Quest<Place,Floor>{
    readonly jan:Dreamer
    readonly errands=new Errands<Run>(this,errands)
    readonly tips=new Tips(this,tips,()=>!!(this.trail.busy||this.spill||this.down||this.trading||this.teaching||this.jan.battling))
-   constructor(floor:Floor,journal:Journal){
-      super(floor,journal,8)
+   constructor(readonly isle:Isle,journal:Journal){
+      const {floor}=isle;super(floor,journal,8)
       this.enemies=floor.book.places.length?(floor.book as unknown as {foes:ConstructorParameters<typeof Grumbler>[0][]}).foes.map((f,i)=>new Grumbler(f,i)):[]
       this.gifts=new Gifts(this,{
          open:()=>true,lit:(o:Place)=>this.trail.unlocked(o),told:()=>false,
@@ -54,6 +60,10 @@ export class Run extends Quest<Place,Floor>{
       this.trail=new Trail(this)
       this.trail.add(new Folk<Run,Place>(this,people))
       this.brood=this.trail.add(broodOf(this))
+      const fires=this.fires=new Fires<Place>(this,this.trail,{}),gate=this.gate=this.trail.add(new Gate(this,isle,fires))
+      water(this,isle,fires,gate)
+      // Last, when everything that can be wet or can burn has moved.
+      this.trail.add(fires)
       this.resume()
    }
    get sling(){return this.trail.sling}

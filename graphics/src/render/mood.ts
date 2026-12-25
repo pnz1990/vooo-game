@@ -28,11 +28,14 @@ export interface LampBox{x:number;y:number;z:number;w:number;h:number;d:number;c
 const names=['key','sky','ground','near','far','zenith','glow'] as const
 export class Mood{
    readonly uniforms:Fields
+   /** The four flames next to the eye: where, and how strong. */
+   readonly fires=Array.from({length:4},()=>new T.Vector4())
    constructor(readonly u:Fields,readonly palette:Palette,box:LampBox,lamps:readonly Lamp[]){
       const {x,y,z,w,h,d,cell}=box
       this.uniforms={moodAir:{value:new T.Vector4(...palette.air)},
          lampVolume:{value:bakeLamps({x,y,z,w:Math.ceil(w/cell),h:Math.ceil(h/cell),d:Math.ceil(d/cell),cell},lamps,{falloff:2.4,range:7.5})},
          lampMin:{value:new V(x,y,z)},lampSpan:{value:new V(Math.ceil(w/cell)*cell,Math.ceil(h/cell)*cell,Math.ceil(d/cell)*cell)}}
+      this.uniforms.moodFires={value:this.fires}
       for(const k of names)this.uniforms['mood'+k[0].toUpperCase()+k.slice(1)]={value:new V()}
       this.mix()
    }

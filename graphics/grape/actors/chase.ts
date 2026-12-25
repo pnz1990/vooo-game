@@ -15,5 +15,6 @@ export class Chase extends FollowCamera<Run>{
       super(lens,run,{routes:new CameraRoutes([...Object.values(roads),climb]),prelude:overlook})
       this.reset()
    }
+   protected override get showing(){return this.run.trail.scene}
    protected override get directed(){return !!this.run.trail.ride||!!this.run.trail.scene}
 }

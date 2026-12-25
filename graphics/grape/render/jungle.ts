@@ -28,18 +28,14 @@ export class Jungle extends WaterStage{
    readonly site=this.isle.site
    readonly sky=makeSky(this.u)
    readonly mood:Mood
-   readonly visibility:Visibility
+   visibility!:Visibility
    private readonly sight:LakeSight
    direct?:(t:number)=>void
    constructor(canvas:HTMLCanvasElement,test=false){
       super(canvas,test,49,{runout:lantern.runout,absorption:[.34,.17,.15],scatter:[.030,.052,.070]},{sky:arc})
-      const {isle,site,u,scene}=this,{flora,land}=isle
+      const {isle,site,u,scene}=this,{land}=isle
       scene.add(this.sky,ranges(u,{teeth,foot:-14,rough:.42,ease:.62,layers:[{away:820,tall:1,level:.95,lift:.012,columns:620},{away:460,tall:.80,level:.78,lift:.018,columns:760}]}),land,site.root,lantern.build(u),shafts(u,beams),motes(u))
       this.shades.mid.set(0,6,0)
-      this.shades.register(land);this.shades.register(site.still)
-      if(site.live.children.length)this.shades.register(site.live,2)
-      this.visibility=new Visibility(flora.crowns,land,flora.low,flora.grass,flora.wood,flora.water,site.live)
-      this.visibility.subdivide(site.still)
       this.mood=new Mood(u,palette,{x:-104,y:-1,z:-104,w:208,h:26,d:208,cell:1.6},[...this.lamps()])
       this.sight=new LakeSight(this.renderer)
       this.room.open('lake')
@@ -49,8 +45,15 @@ export class Jungle extends WaterStage{
       for(const o of this.site.book.places)if(o.kind==='lantern')yield {x:o.at.x,n:-o.at.z,y:o.at.y+1.7,reach:5.2,power:1,ink:[1,.62,.26]}
       for(const o of giants)yield {x:o.x+1.9,n:o.n-1.2,y:ground(o.x+1.9,o.n-1.2)+.5,reach:2.6,power:.22,ink:[1,.50,.24]}
    }
-   /** Once everything stands. Whatever joins later is dressed by itself. */
-   settle(...more:T.Object3D[]){this.mood.dress(this.scene,...more);this.shades.dirty()}
+   /** Once everything stands, and whatever answers to him has built its picture. */
+   settle(...more:T.Object3D[]){
+      const {site,isle:{flora,land}}=this
+      this.shades.register(land);this.shades.register(site.still)
+      if(site.live.children.length)this.shades.register(site.live,2)
+      this.visibility=new Visibility(flora.crowns,land,flora.low,flora.grass,flora.wood,flora.water,site.live)
+      this.visibility.subdivide(site.still)
+      this.mood.dress(this.scene,...more);this.shades.dirty()
+   }
    warm(idle:()=>boolean){return warmUp(this,idle)}
    draw(t=this.time){
       this.beginFrame(t)

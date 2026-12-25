@@ -192,6 +192,7 @@ uniform vec3 moodKey,moodSky,moodGround,moodNear,moodFar,moodZenith,moodGlow;
 uniform vec4 moodAir;
 uniform highp sampler3D lampVolume;
 uniform vec3 lampMin,lampSpan;
+uniform vec4 moodFires[4];
 vec3 lampAt(vec3 pos){
    vec3 cell=(pos-lampMin)/lampSpan;
    if(any(lessThan(cell,vec3(0.)))||any(greaterThan(cell,vec3(1.))))return vec3(0.);
@@ -515,6 +516,11 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  // What faces down gets its light from the ground, and by night every lamp
  // and every glowing flower counts.
  sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+(pigment+vec3(.012))*lampAt(pos+normal*.7);
+ // Flames that are carried about or were lit just now: the four nearest.
+ for(int i=0;i<4;i++){
+    vec3 f=moodFires[i].xyz-pos;float d2=dot(f,f);
+    sunlit+=(pigment+vec3(.012))*vec3(1.35,.62,.20)*moodFires[i].w*sat(.45+.55*dot(f,normal)*inversesqrt(d2+.02))*sat(1.-d2*.028)*sat(1.-d2*.028)/(.8+d2)*mix(1.,.45,day);
+ }
  #endif
  return sunlit;
 }

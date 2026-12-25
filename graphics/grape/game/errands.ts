@@ -1,16 +1,22 @@
-import type {Errand} from '../../src/gameplay/errands'
+import type {Aim,Errand} from '../../src/gameplay/errands'
+import {rest,shelf,source} from '../stage/falls'
 import type {Run} from './run'
 
-export const flames=[['flameWater','The Flame of Water','fallsLight'],['flameBreath','The Flame of Breath','headLight'],['flameStone','The Flame of Stone','courtLight'],['flameLeaves','The Flame of Leaves','groveLight']] as const
+// What there is to do for each flame, once he is there.
+const water=(r:Run):Aim=>{
+   const lit=r.journal.flags.has('fallsRest'),hot=r.trail.ember>0
+   return hot?lit?{at:shelf,hint:'Through the curtain of water'}:{at:rest,hint:'Up beside the falls, and stay dry'}:lit?{at:rest,hint:'Fetch fire from the second bowl'}:{at:source,hint:'Take fire from the bowl'}
+}
+export const flames:(readonly [id:string,name:string,lamp:string,guide?:(r:Run)=>Aim])[]=[['flameWater','The Flame of Water','fallsLight',water],['flameBreath','The Flame of Breath','headLight'],['flameStone','The Flame of Stone','courtLight'],['flameLeaves','The Flame of Leaves','groveLight']]
 export const errands:Errand<Run>[]=[
-   {id:'flames',title:'Four flames for the temple gate',main:true,
-      note:()=>'Four bowls stand at the gate under the hill, and none of them burns. The jungle has the fire: west, north, east, and high up.',
+   {id:'flames',title:'Four flames for the temple door',main:true,
+      note:()=>'Four bowls stand before the temple door, up on the hill, and none of them burns. The jungle has the fire: west, north, east, and high up.',
       done:r=>flames.every(([id])=>r.journal.flags.has(id)),
       tally:r=>[flames.filter(([id])=>r.journal.flags.has(id)).length,4],
       aim:r=>{
          if(r.hero.p.z>62)return {at:r.book.get('hubLight').at,hint:'Down to the lake'}
-         const next=flames.filter(([id])=>!r.journal.flags.has(id)).map(([,name,lamp])=>({name,at:r.book.get(lamp).at})).sort((a,b)=>a.at.distanceToSquared(r.hero.p)-b.at.distanceToSquared(r.hero.p))[0]
-         return next&&{at:next.at,hint:next.name}
+         const next=flames.filter(([id])=>!r.journal.flags.has(id)).map(([,name,lamp,guide])=>({name,at:r.book.get(lamp).at,guide})).sort((a,b)=>a.at.distanceToSquared(r.hero.p)-b.at.distanceToSquared(r.hero.p))[0]
+         return next&&(next.guide&&next.at.distanceTo(r.hero.p)<30?next.guide(r):{at:next.at,hint:next.name})
       }},
    {id:'muscat',title:'The little bunch',
       known:r=>r.journal.flags.has('met:mama')||r.brood.found>0,

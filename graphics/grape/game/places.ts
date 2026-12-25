@@ -12,7 +12,7 @@ export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Landing','Lantern Falls','The Village of the Elders','The Nodding Rock','The Treetops','The Turning Court','The Grape Terraces','The Hill'] as const
 export const surface=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n))
 export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={ledgeChest:15,dellChest:20,terraceChest:20}
+export const gold:Record<string,number>={fallsChest:20,ledgeChest:15,dellChest:20,terraceChest:20}
 
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
@@ -36,6 +36,9 @@ export class Directory extends Shared<Place,Roamer>{
       this.area=1
       lamp('fallsLight',-60.4,7.4,1,'Under the falls it is never quite dry.',[-57,4])
       this.gems('log',[[-57.5,-8.2,1.7],[-57.5,.4,1.7]],4)
+      this.put('fallsSign','sign',this.at(-59.2,2.3),'Fire for the bowl behind the water. It does not like getting wet.',{faces:[-55,3],mark:0})
+      this.put('fallsChest','chest',this.at(-83.4,-5.3),'Dry as a bone, behind all that water.',{faces:[-82.6,2]})
+      this.gems('pool',[[-80.4,-2.6,4.6],[-79.0,-3.3,2.6],[-77.7,-3.9,.35]],3)
       this.put('dellChest','chest',this.at(dell.x-6.2,dell.n-6.6),'Something was growing on it.',{faces:[dell.x,dell.n]})
       this.gems('dell',[[dell.x-4,dell.n+3],[dell.x,dell.n+4.6],[dell.x+4,dell.n+3],[dell.x+4.6,dell.n-1]],5)
       this.area=2

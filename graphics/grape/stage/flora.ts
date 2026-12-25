@@ -203,8 +203,10 @@ export function flora(u:Fields):Flora{
       stones.add(x,y+s*.14,-n,s*r(.8,1.4),s*r(.55,1.05),s*r(.8,1.3),{moss:r(.45,1),color:[0x857c92,0x7a7088,0x90889a][i%3],size:s>.8?12:9})
    }
    // Beside the falls the cliff stands bare.
-   for(const [x,y,n,s] of [[-83.5,3,8.6,2.6],[-84.6,9.5,7.2,2.9],[-83.2,2.4,-7.6,2.8],[-85,8,-8,3.2],[-84.8,12.6,5.2,1.9],[-85,12.8,-5.4,2.1],[-79.5,.4,-8.4,1.9],[-81.2,4.2,-6.6,1.7],[-74,.1,-8.6,1.4],[-70.5,.2,-6.6,1.1],[-78.6,.8,8,1.5]] as const)
+   for(const [x,y,n,s] of [[-83.5,3,8.6,2.6],[-87.2,10,7.6,2.7],[-83.2,2.4,-7.6,2.8],[-84.2,8.2,-9.6,3.1],[-86.6,13.2,4.6,1.9],[-85,12.8,-5.4,2.1],[-79.5,.4,-8.4,1.9],[-81.2,4.2,-6.6,1.7],[-74,.1,-8.6,1.4],[-70.5,.2,-6.6,1.1],[-78.6,.8,8,1.5]] as const)
       stones.add(x,y,-n,s,s*1.1,s*.95,{moss:.8,color:0x7d7489,size:14,cut:1.1})
+   // Whoever jumps out through the falls lands on one of these.
+   for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)stones.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x7d7489,size:14,cut:.8,tilt:0})
    const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders)
    // ---- mushrooms, where it is dark
    const families=[0,1,2,3].map(i=>{const b=new Draft();toadstools(b,new V(),.34,2+i,rng(71+i*9));return b.geometry()}),troops:Instance[][]=families.map(()=>[])

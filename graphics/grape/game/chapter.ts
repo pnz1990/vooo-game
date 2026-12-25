@@ -23,7 +23,7 @@ export class Chapter extends Adventure<Run,Jungle,Chase>{
    readonly lens:Chase
    constructor(canvas:HTMLCanvasElement,journal:Journal,qa=false){
       super()
-      const g=this.g=new Jungle(canvas,qa),run=this.run=new Run(g.isle.floor,journal)
+      const g=this.g=new Jungle(canvas,qa),run=this.run=new Run(g.isle,journal)
       for(const o of g.site.book.places)if(o.kind==='chest')g.isle.floor.chest(o,()=>run.trail.unlocked(o))
       this.works=new Works(g,run)
       g.isle.floor.lensOnly(new Boughs(g.scene))

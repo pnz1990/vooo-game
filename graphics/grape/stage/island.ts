@@ -13,7 +13,7 @@ import {beyond,lanes,relief} from './land'
 import {village_} from './village'
 
 /** The falls in the west. Behind them is a ledge one can stand on. */
-export const lantern=new Waterfall({name:'Lantern Falls',sill:[-84.7,13.1,.9],width:6.6,launch:[0,3.1],upstream:[.2,2.6],yaw:Math.PI/2,inletSeconds:4,seed:77})
+export const lantern=new Waterfall({name:'Lantern Falls',sill:[-84.7,13.1,.9],width:6.6,launch:[0,3.1],upstream:[.2,2.6],yaw:Math.PI/2,inletSeconds:4,seed:77,backlit:true})
 export interface Isle{site:Site<Place,Roamer>;floor:Floor;land:T.Group;hill:Hill;flora:Flora}
 // The whole island, put up from nothing. Whoever wants to look at it hands it
 // to a stage, and whoever only wants to know whether one can walk there does

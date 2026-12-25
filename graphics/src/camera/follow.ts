@@ -521,6 +521,8 @@ export class FollowCamera<R extends CameraScene>{
       lens.quaternion.slerp(turned.quaternion,w)
       return mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)
    }
+   /** What is shown just now, for a level that leaves the rest to the lens. */
+   protected get showing():Scene|undefined{return undefined}
    // A level without authored shots already gets a playable follow view.
    protected compose(dt:number){
       const {lens,run}=this,h=run.hero
@@ -539,7 +541,8 @@ export class FollowCamera<R extends CameraScene>{
       lens.rotation.set(-pitch,-yaw-this.sidestep,0,'YXZ')
       if(run.spill)return this.aboveDrop(run.spill,portrait)
       const field=clamp(49+this.jump*1.86+3.6*this.zoom+14*(1-smooth(.86,2.46,this.distance))+16*smooth(1.33,.49,aspect),45,81)
-      return this.pan<1?this.setOut(dt,yaw,pitch,field):field
+      const view=this.pan<1?this.setOut(dt,yaw,pitch,field):field,scene=this.showing
+      return scene?this.cutaway(scene,lens.aspect,view):view
    }
    /** From the title behind his back, round his shoulder and never through him. */
    protected setOut(dt:number,yaw:number,pitch:number,field:number){

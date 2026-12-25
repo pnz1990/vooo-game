@@ -7,6 +7,10 @@ import {V,rng,mix,smooth} from '../math'
 const drift=/*glsl*/`
  uniform vec2 fallBasis;
  uniform float fallSpeed;
+
+ #ifdef BACKLIT
+ uniform vec4 fallLamp;
+ #endif
  vec2 acrossFall(vec2 shift){
     return mat2(fallBasis.x,-fallBasis.y,fallBasis.y,fallBasis.x)*shift;
  }
@@ -58,6 +62,14 @@ void main(){
     a=trail*start*life*sat(.16+lace*.97)*glints*(.45+.55*sin(w.y*20.+release*25.));
   }
   col*=mix(vec3(.072,.109,.249),vec3(.978,.993,1.09),day);
+  #ifdef BACKLIT
+  // Whoever stands behind it sees a sheet, not the strands it is made of.
+  if(life>0.)a*=smoothstep(3.5,8.,length(P-cameraPosition));
+  // Something burns behind the water: the sheet takes its colour round it.
+  float far_=length((P-fallLamp.xyz)*vec3(1.,.62,1.));
+  float warm=.72*fallLamp.w*exp(-far_*far_*.052)*(.55+.75*strand);
+  col+=vec3(1.30,.56,.17)*warm*mix(1.25,.62,day);
+  #endif
   if(a<.004)discard;
   gl_FragColor=vec4(air(col,P),a);
 }
@@ -76,6 +88,8 @@ export interface Cascade{
    inletSeconds?:number
    seed?:number
    name?:string
+   /** Something can burn behind it: then `lamp` says where, and how strongly. */
+   backlit?:boolean
 }
 
 const gravity=4.905
@@ -92,6 +106,7 @@ export class Waterfall{
    private readonly cos:number
    private readonly sin:number
    readonly runout:Runout
+   readonly lamp=new T.Vector4()
    constructor(readonly plan:Cascade){
       const [x,y,z]=plan.sill
       this.pool=plan.pool??0
@@ -127,7 +142,7 @@ export class Waterfall{
       group.name=this.plan.name??'Waterfall'
       const u={...fields,
          fallBasis:{value:new T.Vector2(this.cos,this.sin).multiplyScalar(this.widthScale)},
-         fallSpeed:{value:1/this.timeScale}}
+         fallSpeed:{value:1/this.timeScale},...(this.plan.backlit?{fallLamp:{value:this.lamp}}:{})}
       group.add(waterSheet(u,this),atomise(u,this))
       return group
    }
@@ -155,7 +170,7 @@ function waterSheet(u:Fields,fall:Waterfall){
  if(fall.feed>0)drop(1.23,0,0,0,0,64,68,true)
  drop(1,0,0,0,0,96,42)
  for(let i=0;i<64;i++)drop(r(.003,.051),r(-1.,1.),r(.19,.73),r(0,7),r(.23,1.04),2,25)
- const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,vertexShader:drift+`
+ const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,defines:fall.plan.backlit?{BACKLIT:1}:{},vertexShader:drift+`
  attribute vec3 mask;
  uniform float t,wind;
  varying vec2 river;

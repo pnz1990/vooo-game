@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {celPaint} from '../../src/cast/paint'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Bloom} from '../../src/art/foliage'
@@ -139,3 +140,6 @@ export const ruinPaint=/*glsl*/`
    ao=A.x;rim=.16;rough=.95;
 `
 export const ruinOf=(u:Fields)=>material(u,ruinPaint)
+
+/** Beaten bronze that has stood in the wet for a long time. */
+export const bronzeOf=(u:Fields)=>celPaint(u,'vec4 g_=texture(randomField,vec2(patchUV.x*3.,P.y*1.7));base*=.74+.5*g_.g;base=mix(base,base*vec3(.62,.86,.78),smoothstep(.55,.72,g_.b));rim=.34;wrap=.08;')
