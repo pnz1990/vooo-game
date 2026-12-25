@@ -8,8 +8,9 @@ import {inland} from '../berry/ui/chart'
 import {Directory as Volcano} from '../volcano/game/places'
 import {Directory as Cherry} from '../cherry/game/places'
 import {Directory as Banana} from '../banana/game/places'
-import {Directory as Grape,surface as jungle} from '../grape/game/places'
-import {lanes as ways} from '../grape/stage/land'
+import {Directory as Grape} from '../grape/game/places'
+import {onBack} from '../grape/stage/hill'
+import {ground as wild,lanes as ways} from '../grape/stage/land'
 import {promontory} from '../volcano/stage/gardens'
 import {lava,relief as mountain,raise,trodden} from '../volcano/stage/mountain'
 
@@ -31,6 +32,8 @@ function sample({west,east,south,north,low,high,height,kind}:Plan,lamps:Lantern[
    return {west,east,south,north,low,high,size,height:Buffer.from(y).toString('base64'),kind:Buffer.from(k).toString('base64'),lamps:spots(lamps)}
 }
 const spots=(lamps:Lantern[])=>lamps.map(({id,at,area})=>[id,area,...[at.x,at.y,-at.z].map(v=>Math.round(v*100)/100)])
+/** The jungle from above: the hill, and not the cave in it. */
+const jungle=(x:number,n:number)=>Math.max(wild(x,n),onBack(x,n))
 const lanterns=(book:{places:readonly (Lantern&{kind:string})[]})=>book.places.filter(o=>o.kind==='lantern')
 
 it('keeps the little islands true to the big ones',()=>{
