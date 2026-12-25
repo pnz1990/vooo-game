@@ -51,7 +51,8 @@ it.each([false,true])('crosses both streams from the house to the great tree (ri
    const low=(x:number)=>place(x,fieldTrack(x))
    if(ridge){
       walk(low(44.44))
-      walk(book.get('shroom').at,[],.68)
+      // Up to the brim of the mushroom, which is as wide as it looks.
+      walk(book.get('shroom').at,[],.99)
       for(const x of [49.84,51,52.49,54.612,56.163,58.31,60.18,62.72,64.38,66.86,69.63,72.41,74.33,77.46,79.83,82.74]){
          const gap=[54.612,56.163,58.31,66.86,69.63].includes(x)
          walk(place(x,ridgeTrack(x)),gap?[0]:[])

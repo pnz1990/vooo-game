@@ -1,4 +1,5 @@
 import { V,clamp,damp,smooth,wrap } from '../math'
+import type {Deed} from './deeds'
 // Structural collision contract. The player can walk on a heightfield,
 // a moving deck or a full collision mesh without importing a chapter.
 export interface Support{
@@ -30,6 +31,9 @@ export class Player {
    push=new V()
    // Told anew every step by whatever he pushes, before or after his own step.
    shove?:Shove
+   // What his hands are at. He turns to it, goes up to it if he stands off, and
+   // whoever pushes the stick meanwhile simply walks on.
+   deed?:Deed
    last=new V()
    safe=new V()
    yaw=-Math.PI+.013
@@ -69,7 +73,7 @@ export class Player {
       this.touchdown=this.liftAge=1
       this.shieldHeld=false;this.bashAge=1;this.brace=0
       this.grounded=true;this.guard=false;this.launch='land'
-      this.sail=this.shove=undefined
+      this.sail=this.shove=this.deed=undefined
       this.yaw=yaw
    }
    leap(kind:Leap,velocity:number){
@@ -79,6 +83,17 @@ export class Player {
       this.buffer=this.grace=this.liftAge=this.air=0
       this.v.y=velocity
       this.event(kind)
+   }
+   private attend(o:Deed,dt:number,input:Orders):Orders{
+     o.age+=dt
+     const x=o.at.x-this.p.x,z=o.at.z-this.p.z,far=Math.hypot(x,z)
+     if(o.age>o.span||!this.grounded||this.stun||input.jump||this.guard||o.age>.12&&Math.hypot(input.east,input.north)>.3){this.deed=undefined;return input}
+     if(Math.hypot(input.east,input.north)>.05||far<.05)return input
+     this.yaw+=wrap(Math.atan2(x,z)-this.yaw)*(1-Math.exp(-17*dt))
+     // Only over ground he could walk on, and never far.
+     const e=x/far,s=z/far,{p,floor}=this
+     if(far<o.near+.05||far>2.4||o.age>.42||Math.abs(floor.surface(p.x+e*.4,p.z+s*.4,p.y+.3)-p.y)>.16)return input
+     return {...input,east:e*.6,north:-s*.6,soft:false,dash:false}
    }
    step(dt:number,input:Orders,shield:boolean){
      const {v,p,last,floor}=this
@@ -99,6 +114,7 @@ export class Player {
      this.guard=ready&&(input.guard||this.bashAge<.266)
      this.brace=damp(this.brace,this.guard?1:0,this.guard?26:13.8,dt)
      this.liftAge+=dt;this.touchdown+=dt
+     if(this.deed)input=this.attend(this.deed,dt,input)
      const strength=this.stun?0:Math.min(1,Math.hypot(input.east,input.north))
      const {sail}=this,speed=this.guard?1.836:sail?sail.speed:input.dash?6.56:input.soft?1.83:4.07
      const desired=strength?speed/Math.max(1,Math.hypot(input.east,input.north)):0

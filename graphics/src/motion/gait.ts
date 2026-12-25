@@ -5,6 +5,7 @@ import type { Rig,Limb } from '../cast/rig'
 import type { Player,Shove } from '../gameplay/player'
 import type {Bearer} from '../gameplay/party'
 import {Carry,reach as grip} from './arms'
+import {Deeds} from './deeds'
 
 const down=new V(0,-1,0),front=new V(0,0,1)
 const thigh=.245, shin=.238
@@ -116,6 +117,7 @@ export class Gait {
   private shove=0
   private readonly thing:Shove={x:0,z:1,gap:.3,high:.8,heft:1}
   readonly carry:Carry
+  readonly deeds=new Deeds()
   constructor(readonly model:Vooo,run?:Bearer){
     this.carry=new Carry(run)
      this.feet=model.rig.limbs.map(l=>new Contact(l))
@@ -124,7 +126,7 @@ export class Gait {
     this.phase=this.travel=this.air=this.lean=this.speed=this.bounce=this.pendulum=this.swing=this.shove=0
     this.path=h.footsteps
     this.model.scarf.reset()
-    this.carry.reset()
+    this.carry.reset();this.deeds.reset()
     for(const foot of this.feet)foot.planted=false
   }
   pose(h:Player,t:number,dt:number,stumble=0){
@@ -200,6 +202,7 @@ export class Gait {
           arm.hand.rotation.x-=1.12*w
        }
     }
+    this.deeds.pose(r,h,dt)
     // The bag is suspended from the belt. Damping persists across a turn.
     const target=travel*.144*Math.cos(phase)-.233*this.lean-.021*clamp(h.v.y,-5,6)
     const sub=Math.max(1,Math.ceil(dt*90))

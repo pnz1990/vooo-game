@@ -19,12 +19,15 @@ const line=(()=>{
    return p
 })()
 const starts=(()=>{const s=[0];line.forEach((p,i)=>s.push(s[i]+p.distanceTo(line[(i+1)%line.length])));return s})(),round=starts[line.length]
+const bends=line.map((p,i)=>{const l=line.length,a=line[(i+l-1)%l],b=line[(i+1)%l];return p.clone().sub(a).normalize().add(b.clone().sub(p).normalize()).normalize()})
 function along(d:number,p:V,way:V){
    d=((d%round)+round)%round
    let a=0,b=line.length
    while(b-a>1){const m=(a+b)>>1;if(starts[m]<=d)a=m;else b=m}
    const s=line[a],e=line[(a+1)%line.length]
-   p.lerpVectors(s,e,(d-starts[a])/(starts[a+1]-starts[a]));way.subVectors(e,s).normalize()
+   const f=(d-starts[a])/(starts[a+1]-starts[a])
+   // Along the rail it turns bit by bit, and not at every joint of it.
+   p.lerpVectors(s,e,f);way.lerpVectors(bends[a],bends[(a+1)%line.length],f).normalize()
 }
 // Two hands of bananas on one stalk, still a little green where they join.
 function bunch(){

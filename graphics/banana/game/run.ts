@@ -1,3 +1,4 @@
+import {deedFor} from '../../src/gameplay/deeds'
 import {meetFoe,tin} from '../../src/gameplay/enemies'
 import {tick} from '../../shell/motion'
 import {rewardSeed} from '../../berry/game/rewards'
@@ -282,6 +283,7 @@ export class Run{
       this.visit()
       const target=shown&&this.trail.prompt(shown)&&range(h.last,shown.at)<2.28?shown:this.near
       if(target&&this.reach&&(input.interact||target.kind==='chest')){
+         if(target.kind!=='chest')this.hero.deed=deedFor(target)
          this.trail.interact(target)
          this.reach=0
          if(!this.trail.prompt(target))this.near=undefined

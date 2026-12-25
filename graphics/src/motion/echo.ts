@@ -77,7 +77,11 @@ export class Echo {
        node.position.x+=si*(behind-1.064)
        node.position.z-=co*(behind-1.064)
     }
-    if(node.position.distanceToSquared(goal)>16.5)node.position.copy(goal)
+    // In a long fall he hangs on behind as if on a string. Only where Vooo has
+    // been set down somewhere else he is simply there.
+    const late=node.position.distanceTo(goal)
+    if(late>11)node.position.copy(goal)
+    else if(late>3.4)node.position.sub(goal).multiplyScalar(3.4/late).add(goal)
     // Keep the guiding light on the player's side of solid scenery. The
     // spring may trail the target by a metre on a sprint or a quick turn.
     if(floor.rock&&this.air>.2){
