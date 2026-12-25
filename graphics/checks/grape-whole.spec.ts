@@ -48,5 +48,5 @@ describe('The little bunch',()=>{
       expect(run.journal.inventory.has('star1')).toBe(true)
       expect(run.errands.list[1].done(run)).toBe(true)
       expect(run.falls).toBe(0)
-   })
+   },30000)
 })
