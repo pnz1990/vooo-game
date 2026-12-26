@@ -111,7 +111,12 @@ export function serpent(m:Goer,back:boolean){
 export function murals(m:Goer){
    const {run,bot}=m,{book}=run,elders=book.get('elders').at,bowl=(id:string)=>run.fires.bowls.find(o=>o.id===id)!.at
    to(m,elders,1.7);bot.act('elders').wait(.2);if(!has(m,'walls:asked'))bot.act('elders').wait(.2);expect(has(m,'walls:asked')).toBe(true)
-   const burn=(i:number)=>{const w='wall'+i,{at}=painted[i];to(m,book.get(w).at,.8);bot.until(()=>has(m,w),4,()=>bot.towards(at.x,-at.z)).until(()=>run.trail.scene?.id===w,5);quiet(m)}
+   // With a torch in his hand he may have come past it before, and it is free already. Then he looks at it once more.
+   const burn=(i:number)=>{
+      const w='wall'+i,{at}=painted[i],free=has(m,w);to(m,book.get(w).at,.8)
+      if(free)bot.act(w);else bot.until(()=>has(m,w),4,()=>bot.towards(at.x,-at.z))
+      bot.until(()=>run.trail.scene?.id===w,5);quiet(m)
+   }
    to(m,new V(19.4,1.7,-57.6));bot.until(phase(run,3.6,4.2),12).go(spark.x,-spark.z,{near:1.25}).go(10,58.6).go(halt.x,-halt.z,{near:1.25});burn(1)
    to(m,bowl('groveFire').clone().setY(2).add(new V(-3,0,1)),.8);bot.go(bowl('groveFire').x,-bowl('groveFire').z,{near:1.3});burn(0)
    const s=bowl('fallsFire'),f=bowl('wallRest');to(m,falls.at(3.4).setY(1.6),.8);bot.go(s.x,-s.z,{near:1.3});to(m,new V(-57.4,1.5,12),.8)

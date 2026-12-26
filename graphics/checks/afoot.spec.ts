@@ -47,7 +47,7 @@ describe('On foot',()=>{
          else if(air>.45)bad.push(`${back?'back':'there'} ${off}: ${air.toFixed(2)} s in the air`)
       }
       expect(bad).toEqual([])
-   },30000)
+   })
    it('holds him on every shelf and flake, right out to the brim',()=>{
       const run=fresh('trunkLight',2,[...open,'sealLight'],3),lost:string[]=[]
       const pads:[string,V,(dx:number,dn:number)=>number][]=[...shelfHall.map((g,i):[string,V,ReturnType<typeof rimOf>]=>['hall '+i,g.at,rimOf(g)]),...shelfTrunk.map((g,i):[string,V,ReturnType<typeof rimOf>]=>['trunk '+i,g.at,rimOf(g)]),

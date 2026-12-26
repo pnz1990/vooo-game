@@ -2,6 +2,7 @@ import * as T from 'three'
 import {celPaint} from '../../src/cast/paint'
 import {pebbles} from '../../src/render/pebbles'
 import {stonework} from '../../src/render/stonework'
+import {faces} from '../../src/render/faces'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Bloom} from '../../src/art/foliage'
@@ -24,6 +25,15 @@ export const floorPaint=/*glsl*/`
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
    float steep=1.-smoothstep(.50,.80,n.y+.10*(paint.g-.5));
    float deep=patchUV.y,lies_=smoothstep(.72,.92,n.y);
+   // On a wall everything is laid onto the wall. Seen from above, moss and grit would run down it in long streaks.
+   vec3 px_=dFdx(P),py_=dFdy(P);vec4 warp_=vec4(.5),grain_=vec4(.5);
+   if(steep>.01){
+      Faces wall_=facesOf(P,facing(n,px_,py_),px_,py_);
+      warp_=lay(randomField,wall_,.055,vec2(0.),6.);grain_=lay(randomField,wall_,.43,vec2(0.));
+      vec4 mid_=lay(randomField,wall_,.11,vec2(.31));
+      grit=mix(grit,grain_,steep);paint=mix(paint,mid_,steep);pattern=mix(pattern,warp_,steep);
+      stroke=mix(stroke,brush(wall_.a*vec2(.214,.291)+.074*(warp_.gb-.5))*detail*smoothstep(.46,.20,wall_.k),steep);
+   }
    // Moss in three greens, the lit one almost yellow.
    float value=sat(.42+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x-.16*stroke.z+.5*(A.y-.5)-.20*deep);
    vec3 moss=mix(vec3(.105,.205,.140),vec3(.540,.640,.215),value);
@@ -51,12 +61,9 @@ export const floorPaint=/*glsl*/`
    // turned its own way, with moss hanging over the edges. It is laid onto the wall and not onto the ground.
    vec3 rock=vec3(.40,.36,.43);
    if(steep>.01){
-      vec3 k_=n*n;k_*=k_;k_/=k_.x+k_.y+k_.z;
-      vec4 warp_=texture(randomField,P.zy*.055,2.6)*k_.x+texture(randomField,P.xz*.055,2.6)*k_.y+texture(randomField,P.xy*.055,2.6)*k_.z;
-      vec4 grain_=texture(randomField,P.zy*.43)*k_.x+texture(randomField,P.xz*.43)*k_.y+texture(randomField,P.xy*.43)*k_.z;
-      vec3 w_=P*vec3(.60,1.05,.60)+.75*(warp_.gbr-.5)+.10*(grain_.gbr-.5);
-      vec4 big_=texture(plates,w_.zy*.046)*k_.x+texture(plates,w_.xz*.046)*k_.y+texture(plates,w_.xy*.046)*k_.z;
-      vec4 fine_=texture(plates,w_.zy*.19+.3)*k_.x+texture(plates,w_.xz*.19+.3)*k_.y+texture(plates,w_.xy*.19+.3)*k_.z;
+      const vec3 far_=vec3(.60,1.05,.60);
+      Faces block_=facesOf(P*far_+.75*(warp_.gbr-.5)+.10*(grain_.gbr-.5),facing(n,px_,py_),px_*far_,py_*far_);
+      vec4 big_=lay(plates,block_,.046,vec2(0.)),fine_=lay(plates,block_,.19,vec2(.3));
       float gap_=(1.-smoothstep(.02,.13+.7*fwidth(big_.r),big_.r))*smoothstep(.30,.50,grain_.b+.5*(warp_.r-.5)),hair_=(1.-smoothstep(.015,.085+.7*fwidth(fine_.r),fine_.r))*smoothstep(.40,.58,grain_.r+.3*(warp_.b-.5));
       float row_=P.y*.40+1.7*(warp_.r-.5)+.16*(big_.a-.5),in_=fract(row_),under_=smoothstep(.30,.0,in_),over_=smoothstep(.80,.97,in_);
       float tone_=sat(.40+.62*(big_.a-.5)+.9*(warp_.g-.5)+.55*(grain_.g-.5)+.30*stroke.x+.22*over_-.24*under_);
@@ -80,7 +87,7 @@ export const floorPaint=/*glsl*/`
 `
 export const floorOf=(u:Fields)=>{
    u.plates??={value:fracture()}
-   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){','uniform sampler2D plates;'+pebbles+'\nvoid main(){');return m}
+   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){','uniform sampler2D plates;'+faces+pebbles+'\nvoid main(){');return m}
 
 // The bark of the giants: long folds, moss on the weather side and on whatever
 // looks up, pale lichen, and small ferns' worth of green in the folds.
@@ -167,14 +174,14 @@ export const woodOf=(u:Fields)=>{const m=material(u,plankPaint);m.vertexShader=m
 // foot, with veins in it that glow a little whenever the drum beats. What the
 // fire on the island throws on the wall comes out of the shadow play.
 const cavePaint=/*glsl*/`
-   vec3 w=abs(n);
-   vec2 face_=w.y>.72?P.xz:w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
-   vec4 paint=texture(randomField,face_*.083+.17),grit=texture(randomField,face_*.72),broad=texture(randomField,face_*.021+.4);
-   vec3 stroke=brush(face_*vec2(.21,.27))*detail;
-   float strata=texture(randomField,vec2(face_.x*.04,P.y*.31+.5*(paint.r-.5))).r;
+   // The wall goes round, and so does what is painted on it.
+   Faces f_=facesOf(P,n);
+   vec4 paint=lay(randomField,f_,.083,vec2(.17)),grit=lay(randomField,f_,.72,vec2(0.)),broad=lay(randomField,f_,.021,vec2(.4));
+   vec3 stroke=brush(f_.a*vec2(.21,.27))*detail*smoothstep(.46,.20,f_.k);
+   float strata=texture(randomField,vec2((P.x+P.z)*.03,P.y*.31+.5*(paint.r-.5))).r;
    vec3 rock=mix(vec3(.225,.170,.255),vec3(.640,.520,.560),sat(.42+1.2*(strata-.5)+.8*(paint.r-.5)+.62*stroke.x));
    rock=mix(rock,vec3(.60,.40,.42),.38*smoothstep(.52,.72,broad.g+.3*(paint.b-.5)));
-   rock*=1.-.30*smoothstep(.10,.0,abs(fract(P.y*.40+.10*face_.x+.9*(broad.g-.5)+.3*paint.g)-.5)-.41);
+   rock*=1.-.30*smoothstep(.10,.0,abs(fract(P.y*.40+.9*(broad.g-.5)+.07*(P.x+P.z)+.3*paint.g)-.5)-.41);
    // The wall for shadows is plainer than the others.
    rock=mix(vec3(.56,.43,.44)*(.86+.28*paint.r),rock,.30+.70*A.y);
    float mossy=smoothstep(.62,.84,paint.g*.6+grit.b*.18+.34*n.y)*smoothstep(-1.,1.5,P.y)*A.y;
@@ -185,8 +192,8 @@ const cavePaint=/*glsl*/`
    float wet=1.-smoothstep(.05,.55,P.y+.3*(paint.g-.5));
    base=dye(rock*mix(vec3(1.),vec3(.50,.52,.60),wet))*C*mix(1.,.66+.28*grit.r+.36*paint.b,detail);
    // Veins: where the lines of two slow noises meet.
-   float vein=smoothstep(.050,.0,abs(texture(randomField,face_*.030+.6).g-.5+.10*(paint.r-.5)))*smoothstep(.40,.62,broad.b+.2*paint.b);
-   float fine=smoothstep(.020,.0,abs(texture(randomField,face_*.13+.2).b-.5))*smoothstep(.46,.60,broad.b);
+   float vein=smoothstep(.050,.0,abs(lay(randomField,f_,.030,vec2(.6)).g-.5+.10*(paint.r-.5)))*smoothstep(.40,.62,broad.b+.2*paint.b);
+   float fine=smoothstep(.020,.0,abs(lay(randomField,f_,.13,vec2(.2)).b-.5))*smoothstep(.46,.60,broad.b);
    float near_=smoothstep(11.,1.,P.y)*.75+.25;
    // One sees them only while it beats.
    add+=vec3(.95,.27,.33)*(vein*.17+fine*.02)*(.03+.80*beat)*near_*(1.-.6*wet);
@@ -196,7 +203,7 @@ const cavePaint=/*glsl*/`
    ao=A.x*mix(.70,1.,paint.r);rough=.95;rim=.10;
 `
 export const beat={value:0}
-export const caveOf=(u:Fields,play:ShadowPlay)=>{const m=material(u,cavePaint,{beat,...play.uniforms});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float beat;\n'+ShadowPlay.glsl+'\nvoid main(){');return m}
+export const caveOf=(u:Fields,play:ShadowPlay)=>{const m=material(u,cavePaint,{beat,...play.uniforms});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float beat;\n'+faces+ShadowPlay.glsl+'\nvoid main(){');return m}
 
 /** A skin on a frame, painted with rings, that lights up from below. A.y runs from its middle to its rim. */
 export const skinOf=(u:Fields)=>{const m=celPaint(u,/*glsl*/`

@@ -26,7 +26,7 @@ describe('the gates of the Shipping Hall',()=>{
    it.each([1,2,3])('lets nobody through while the gate is shut (%i)',seed=>{
       const h=roofer([109,4.5,12],'pendulum','shifted','roof')
       expect(rage(h,45,seed,()=>[125,depot.n],p=>p.x>113.5&&p.y<34&&Math.abs(p.z+depot.n)<9?'through the gate':undefined)).toBeUndefined()
-   },40000)
+   })
    it('has a dome that nobody stands on, falls through or gets stuck on',()=>{
       const h=roofer([107,8,12],'pendulum','shifted','roof'),{hero}=h.run,home=hero.safe.clone();h.run.enemies.length=0
       for(let i=0;i<15;i++){
@@ -36,13 +36,13 @@ describe('the gates of the Shipping Hall',()=>{
          expect(inside,'fell in from '+d+' '+g).toBe(0)
          expect(hero.grounded&&radius(hero.p)<depot.r+2&&hero.p.y>depot.spring-1,'still up there from '+d+' '+g).toBe(false)
       }
-   },20000)
+   })
    it.each([4,5])('lets nobody out of the fight, or up to the gallery before the wind blows (%i)',seed=>{
       const h=packer('gateOpen','metBanno','foughtBanno');enter(h);const b=h.run.jan
       const goals=[[112,depot.n],[150,16],[139,-14]] as [number,number][];let k=0
       expect(rage(h,60,seed,()=>goals[Math.floor(k++/9)%3],p=>b.high?undefined:p.x<leaves[1]?'out of the gate':p.y>loge.y-.5?'up on the gallery':radius(p)>depot.r+.3&&p.x>120?'through a wall':undefined)).toBeUndefined()
       expect(b.battling).toBe(true)
-   },40000)
+   })
    it('goes on with as many cables as were left when somebody comes back',()=>{
       const h=packer('gateOpen','metBanno','foughtBanno');enter(h);const b=h.run.jan
       b.daze('wall',4);b.cut(b.plug());b.go_('wait',1);b.daze('wall',4);b.cut(b.plug());expect(b.hp).toBe(3)

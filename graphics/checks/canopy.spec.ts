@@ -25,7 +25,7 @@ describe('The Canopy',()=>{
       expect(run.falls).toBe(0)
       expect(run.coins).toBeGreaterThan(30)
       expect(run.t).toBeGreaterThan(70)
-   },20000)
+   })
    it('can be crossed with everybody awake',()=>{
       const run=up('light3',[],false),h=run.hero
       let lost=0,hearts=run.journal.hearts
@@ -40,7 +40,7 @@ describe('The Canopy',()=>{
       canopy(c)
       expect(run.journal.completed).toBe(4)
       expect(lost).toBeLessThan(3)
-   },20000)
+   })
    it('wakes beside each of its lamps with both feet on firm ground',()=>{
       for(const [id,list] of [['perchLight',['parasol','perchLight']],['eastLight',['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight']],['light4',['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','dinnerBell','sawEye','watcher','light4']]] as const){
          const run=up(id,[...list]),h=run.hero
@@ -130,7 +130,7 @@ describe('The Canopy',()=>{
       for(let i=0;i<120*6;i++){const was=h.v.y,o=still(),d=Math.hypot(b.p.x-h.p.x,b.p.z-h.p.z);if(d>.06){o.east=(b.p.x-h.p.x)/d*Math.min(1,d*2);o.north=-(b.p.z-h.p.z)/d*Math.min(1,d*2)}run.step(o);if(was<0&&h.v.y>9)hops++}
       expect(hops).toBeGreaterThan(2)
       expect(bees.length).toBe(3)
-   },20000)
+   })
    it('lets nobody in while the Watcher sleeps, and in time for whoever hurries',()=>{
       const run=up('eastLight',['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','dinnerBell']),c=new Drifter(run),h=run.hero
       // Against the shut door, with everything he has.
@@ -146,7 +146,7 @@ describe('The Canopy',()=>{
       // Whoever knows the way has time left. Everybody else has, too.
       expect(spent).toBeLessThan(vigil-3)
       expect(run.trail.canopy.ajar).toBeGreaterThan(.9)
-   },20000)
+   })
    it('falls asleep again, and can be woken once more',()=>{
       const run=up('eastLight',['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','dinnerBell']),c=new Drifter(run),{canopy:q}=run.trail,l=standOf.get('lookout')!
       run.hero.set(at(l.x+.6,l.n+1,l.y+.1),0)
@@ -175,7 +175,7 @@ describe('The Canopy',()=>{
       h.set(before.clone().setY(barrow.y+.4),0);c.wait(.4)
       c.go(chest.at.x+way.x*1.1,-(chest.at.z+way.z*1.1),.35).interact().wait(.3)
       expect(flags(run).has('barrowChest')).toBe(true)
-   },15000)
+   })
    it('puts everything where he can pick it up, and turns it towards him',()=>{
       const run=up('eastLight',['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','dinnerBell','sawEye','watcher','barrow']),{floor,book}=run,contact=floor.contact!,lost:string[]=[],shut:string[]=[]
       for(let i=0;i<200;i++)run.step(still())
@@ -222,5 +222,5 @@ describe('The Canopy',()=>{
       glide(c,ground(w.x+2,w.n-1.6),{near:1.4,slack:1.4,limit:80,leap:false})
       expect(o.at.distanceTo(run.hero.p)).toBeLessThan(12)
       open('cloudChest',run,c)
-   },30000)
+   })
 })

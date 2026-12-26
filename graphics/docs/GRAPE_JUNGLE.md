@@ -52,5 +52,5 @@ what it does under his feet and in his hands, and what it looks like while it do
 `Matter` (`src/gameplay/matter.ts`) takes the drawn mesh, moving or not, and asks it for floor, walls and a clear line
 for the lens. There is no second plan that could disagree with the picture.
 
-The whole island is some 3700 lines, a quarter of what the Banana Factory needed. What came out of it for all the next
+The whole island is just under 4000 lines, a quarter of what the Banana Factory needed. What came out of it for all the next
 ones is listed in `SHARED_ISLANDS.md`, under "The cheapest way to a new island".

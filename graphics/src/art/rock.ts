@@ -138,4 +138,37 @@ export class Rocks extends Draft {
       this.triangle(last,last+i+1,last+i)
     }
  }
+ // One that somebody stands beside. Stone splits along planes and is then worn: so there is a handful of planes, turned
+ // every way, whose edges are rounded, and over them lie the layers, the lumps and what has been chipped off the edges.
+ // It throws the common dice as often as `add` does, and then its own: no other stone changes when one becomes a boulder.
+ boulder(x:number,y:number,z:number,rx:number,ry:number,rz:number,{yaw,moss=.6,color=0x878184,size=26}:RockOptions={}){
+    const r=rng(Math.floor(this.random()*1e9));for(let i=0;i<11;i++)this.random()
+    const turn=yaw??r(0,TAU),cs=Math.cos(turn),sn=Math.sin(turn),phase=r(-83,64),first=this.count,rows=Math.round(size*.58),many=5+Math.floor(r()*2.99),big=Math.max(rx,ry,rz)
+    const base=new T.Color(color).multiplyScalar(r(.84,1.12)),c=new T.Color(),tint=r()+3.62*(1.-smooth(.47,2.34,Math.max(ry,rz))),d=new T.Vector3(),faces:[number,number,number,number][]=[]
+    const split=(a:number,up:number,far:number)=>{const l=Math.hypot(1,up);faces.push([Math.cos(a)/l/far,up/l/far,Math.sin(a)/l/far,0])}
+    for(let k=0;k<many;k++)split((k+r(-.3,.3))/many*TAU,r(-.20,.46),r(.72,.98))
+    // Above it is flatter than below. What hangs out of a wall shows its underside, and that tapers.
+    for(let k=0;k<3;k++){split((k+r(-.4,.4))/3*TAU,r(.8,1.7),r(.80,1.0));split((k+r(-.4,.4))/3*TAU,r(-1.5,-.7),r(.70,.90))}
+    split(r(0,TAU),r(2.4,6),r(.76,.92));split(r(0,TAU),-3,.96)
+    for(let j=0;j<=rows;j++)for(let i=0;i<(j%rows?size:1);i++){
+      const b=Math.PI*j/rows,a=TAU*(i+.5*(j&1))/size
+      d.set(Math.sin(b)*Math.cos(a),-Math.cos(b),Math.sin(b)*Math.sin(a))
+      let all=0,most=0
+      for(const f of faces){const q=Math.max(0,f[0]*d.x+f[1]*d.y+f[2]*d.z)**9;all+=q;if(q>most)most=q}
+      const edge=1-smooth(.5,.97,most/all),X=d.x*rx,Y=d.y*ry,Z=d.z*rz
+      const lump=noise(phase+X*.9+.5*Y,phase*.7+Z*.9-.4*Y)-.5,layer=noise(Y*2.3+phase+1.2*noise(X*.5+phase,Z*.5),.4*X+phase)-.5,chip=noise(X*2.6-Y*1.1+phase,Z*2.6+Y*1.4)-.5
+      const out=all**(-1/9)*(1+(.17*lump+.075*layer+.05*chip)*Math.min(1,.55+.35*big)-.085*edge*smooth(.02,.30,chip+.5*lump))
+      d.multiplyScalar(out)
+      const under=smooth(-.95,.25,d.y)
+      c.copy(base).multiplyScalar(1+.24*edge*under+.18*layer-.10*(1-under))
+      this.point(new T.Vector3(x+d.x*rx*cs-d.z*rz*sn,y+d.y*ry,z+d.x*rx*sn+d.z*rz*cs),c,i/size,.5+.5*d.y,clamp(.50+.50*under+.35*Math.min(0,layer+lump)),tint,moss)
+    }
+    const at=(j:number,i:number)=>j===0?first:j===rows?first+1+(rows-1)*size:first+1+(j-1)*size+(i+size)%size
+    for(let j=0;j<rows;j++)for(let i=0;i<size;i++){
+      // Every other row lies half a step further round, so the net has no straight lines to be seen.
+      const s=j&1,A=at(j,i),B=at(j,i+1),C=at(j+1,i+s),D=at(j+1,i+s-1)
+      if(j)this.triangle(A,C,B)
+      if(j<rows-1)this.triangle(A,D,C)
+    }
+ }
 }

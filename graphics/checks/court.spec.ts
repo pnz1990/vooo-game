@@ -34,7 +34,7 @@ describe('The King’s Court',()=>{
       const hour=(9+run.journal.clock/30)%24
       expect(hour).toBeGreaterThan(17.6);expect(hour).toBeLessThan(18.6)
       expect(run.t).toBeGreaterThan(70)
-   },30000)
+   })
    it('lets somebody with three hearts win, with pebbles or with the shield',()=>{
       for(const style of ['pebble','shield'] as const)for(const slow of [.2,.4]){
          const run=up(begun),c=new Drifter(run)
@@ -47,7 +47,7 @@ describe('The King’s Court',()=>{
          expect(r.took,style).toBeGreaterThan(20)
          if(style==='shield')expect(r.bonks).toBeGreaterThan(0)
       }
-   },40000)
+   })
    it('hurts whoever just stands there, and starts again from the lantern',()=>{
       const run=up(begun),h=run.hero
       run.journal.hearts=3;h.set(floor(),0)
@@ -70,7 +70,7 @@ describe('The King’s Court',()=>{
       walkUp(c)
       expect(run.jan.battling).toBe(true)
       duel(c,{limit:110})
-   },30000)
+   })
    it('goes on from every half-done save',()=>{
       const from=(list:string[],checkpoint:string,play:(c:Drifter)=>void)=>{
          const run=up(list,checkpoint),c=new Drifter(run),label=list.at(-1)??'the lantern'
@@ -144,7 +144,7 @@ describe('The King’s Court',()=>{
       // While the gate is shut there is nothing there to stand on.
       const shut=up(['tablet']),p=carpet.at(carpet.length*.5)
       expect(shut.floor.surface(p.x,p.z,p.y+.4)).toBeLessThan(p.y-3)
-   },15000)
+   })
    it('keeps whoever is thrown about on the island',()=>{
       // Thrown against the cord from every side, he stays inside of it.
       for(let k=0;k<24;k++){
@@ -158,7 +158,7 @@ describe('The King’s Court',()=>{
          expect(h.p.y,'at '+Math.round(a*57.3)).toBeGreaterThan(court.y-1.4)
       }
       expect(fenceTop).toBeLessThan(1.31)
-   },20000)
+   })
    it('puts him back on the court after a fall, and the duel waits for him',()=>{
       const run=up(begun),h=run.hero,c=new Drifter(run)
       h.set(floor(),0);c.wait(.4)
@@ -171,7 +171,7 @@ describe('The King’s Court',()=>{
       expect(h.grounded&&Math.abs(h.p.y-ball.y)<.6).toBe(true)
       expect(run.jan.hp).toBe(2)
       expect(run.jan.battling).toBe(true)
-   },15000)
+   })
    it('dances only from blossom to blossom, and leads him towards the evening',()=>{
       const run=up(healed),c=new Drifter(run),q=run.trail.court
       // Out of turn nothing happens.
@@ -190,7 +190,7 @@ describe('The King’s Court',()=>{
       c.until(()=>run.showEnd,scenes.finale.span+3)
       expect(seen.age).toBeGreaterThanOrEqual(seen.span)
       expect(onBall(run.hero.p.x,-run.hero.p.z)).toBe(true)
-   },15000)
+   })
    it('has a last star on its roof, and a wind that goes there',()=>{
       const run=up(over,'court'),c=new Drifter(run),star=run.book.get('starRoof').at
       c.wait(.5)
@@ -202,7 +202,7 @@ describe('The King’s Court',()=>{
       c.wait(.4)
       expect(run.journal.inventory).toContain('star3')
       expect(run.falls).toBe(0)
-   },15000)
+   })
    it('has nothing on it that cannot be reached',()=>{
       const run=up(over,'court'),{floor:f,book}=run,contact=f.contact!,lost:string[]=[]
       for(const o of book.items){

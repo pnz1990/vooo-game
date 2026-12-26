@@ -45,7 +45,7 @@ describe('The road up Strawblaze Volcano',()=>{
          part(c)
          expect(run.journal.completed).toBe(i+1)
       }
-   },30000)
+   })
    it('never hangs in the air, however he is pushed into the rock',()=>{
       const r=rng(2),spots=[[14.9,46.6,16.5],[-17,38,16],[8,44,14],[39.5,75.5,24],[13,57.7,21],[29,48.6,12],[14.5,59,21],[27.5,125.5,24]]
       for(let k=0;k<40;k++){
@@ -62,7 +62,7 @@ describe('The road up Strawblaze Volcano',()=>{
             was.copy(h.p)
          }
       }
-   },30000)
+   })
    it('roofs the hall completely, but for the flue',()=>{
       for(let n=46;n<78;n+=.5)for(let x=-13;x<33;x+=.5)if(gallery.depth(x,n)<0&&Math.hypot(x-hall.x,n-hall.n)>hall.flue)
          expect(covered(gallery,x,n),`open sky at ${x},${n}`).toBe(true)

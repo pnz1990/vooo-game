@@ -91,5 +91,5 @@ describe('The wood of the great tree',()=>{
       expect(frames*dt).toBeGreaterThan(50)
       expect(longest*dt,poor.join('; ')).toBeLessThan(.4)
       expect(hidden/frames,poor.join('; ')).toBeLessThan(.015)
-   },30000)
+   })
 })

@@ -33,7 +33,7 @@ beforeAll(()=>{
   new Garden(world as unknown as Gallery,new Run(floor))
   // Test contacts in every section independently of checkpoint locks.
   floor.progress=undefined
-},20000)
+})
 
 it.each([false,true])('runs into a thin rotated wall in a scaled parent and moves along it (non-indexed %s)',flat=>{
    const group=new T.Group(),house=new T.Group()

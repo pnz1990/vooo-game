@@ -27,4 +27,4 @@ it.each([[1,'east about'],[-1,'west about']])('goes round the temple with the st
    }
    if(process.env.LOG)console.log(way,(round/Math.PI*180).toFixed(0),t.toFixed(1),'hidden',hidden.toFixed(2),'close',close.toFixed(2),'falls',run.falls,h.p.toArray().map(v=>v.toFixed(1)).join(' '))
    expect(run.falls).toBe(0);expect(Math.abs(round)).toBeGreaterThan(6.28);expect(hidden).toBeLessThan(.2);expect(close).toBeLessThan(.5)
-},20000)
+})

@@ -45,7 +45,7 @@ describe('What the mountain keeps shut',()=>{
       }
       expect(spots).toBeGreaterThan(14)
       expect(run.trail.unlocked(run.book.get(id))).toBe(false)
-   },40000)
+   })
    it.each(['smelter','crucible'])('%s is set between walls, with no daylight at either end',id=>{
       const {at,angle=0}=fresh().book.get(id)
       for(const s of [-1,1]){
@@ -123,4 +123,4 @@ it('turns every chest, sign and gate to face whoever comes up the road',()=>{
       if(!(angle<78))wrong.push(`${o.id} is ${angle.toFixed(0)}° away`)
    }
    expect(wrong).toEqual([])
-},30000)
+})

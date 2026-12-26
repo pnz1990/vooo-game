@@ -30,7 +30,7 @@ describe('The Hollow Trunk',()=>{
       expect(run.coins).toBeGreaterThan(30)
       // About as long as the hall below it.
       expect(run.t).toBeGreaterThan(75)
-   },20000)
+   })
    it('can be climbed with everybody awake',()=>{
       const run=up('light2',came,false),h=run.hero
       let lost=0,hearts=run.journal.hearts
@@ -45,7 +45,7 @@ describe('The Hollow Trunk',()=>{
       hollowTrunk(c);crownUp(c)
       expect(run.journal.completed).toBe(3)
       expect(lost).toBeLessThan(3)
-   },20000)
+   })
    it('wakes beside each of its lamps with both feet on firm ground',()=>{
       for(const [id,list] of [['trunkLight',been],['westLight',[...been,'rootDoor','paneNorth','windowWest','westLight']],['light3',[...been,'rootDoor','paneNorth','windowWest','westLight','trunkWest','trunkEast','windowEast','crownDoor','light3']]] as const){
          const run=up(id,[...list]),h=run.hero
@@ -148,7 +148,7 @@ describe('The Hollow Trunk',()=>{
       const hearts=run.journal.hearts
       c.go(...gapAt('windowEast',.9,10.2),.5).wait(5)
       expect(run.journal.hearts).toBe(hearts)
-   },15000)
+   })
    it('makes a drum of a beetle on its back',()=>{
       const run=up('trunkLight',been,false),beetle=run.beetles[0],h=run.hero
       run.enemies.length=0;run.enemies.push(beetle);beetle.p.copy(seat(60,4.6,floorY))
@@ -184,7 +184,7 @@ describe('The Hollow Trunk',()=>{
       }
       // From below, the window is out of reach.
       expect(shelfOf.get('sillWest')!.y-near.y).toBeGreaterThan(2.7)
-   },20000)
+   })
    it('gives way under him on the brittle bark, and grows again',()=>{
       const run=up('trunkLight',[...been,'rootDoor']),h=run.hero,crumb=run.trail.climb.crumbs[1],[d,r,y]=brittle[1]
       h.set(seat(d,r,y+.02),0)
@@ -251,5 +251,5 @@ describe('The Hollow Trunk',()=>{
       expect(flags(run).has('loftChest')).toBe(true)
       expect(run.falls).toBe(0)
       expect(crown.y).toBeLessThan(aloft.y)
-   },15000)
+   })
 })

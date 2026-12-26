@@ -33,7 +33,8 @@ float shadeCavities(vec3 p){
         vec2 uv=side==0?tex+step_:tex-step_;
         vec3 sep=viewPoint(uv)-p;
         float z=max(.00023,length(sep));
-        float angle=max(0.,dot(n,sep)/z-.133);
+        // Close by, a shallow angle is only where two facets of one smooth thing meet: it must not draw a line there.
+        float angle=max(0.,dot(n,sep)/z-mix(.36,.133,smoothstep(.02,.34,z/radius)));
         float edge=smoothstep(.0,.025,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
         total+=angle*edge*(1.-smoothstep(.13,1.43,z/radius));
      }

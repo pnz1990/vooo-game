@@ -3,7 +3,7 @@ import type {Floor} from '../berry/game/floor'
 import {canopy,falls,fields,guardian,highland,hill,meadow,terraces,village,Villager} from './villager'
 
 let floor:Floor
-beforeAll(()=>{floor=village()},30000)
+beforeAll(()=>{floor=village()})
 
 // From Grandmother's door to the last word with Jan, by the real walls, rocks
 // and houses, with nothing handed to him. And as somebody plays who stops

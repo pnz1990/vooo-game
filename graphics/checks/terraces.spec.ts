@@ -28,7 +28,7 @@ describe('The King’s Terraces',()=>{
       expect(run.falls).toBe(0)
       expect(run.coins).toBeGreaterThan(20)
       expect(run.t).toBeGreaterThan(80)
-   },20000)
+   })
    it('can be crossed with everybody awake',()=>{
       const run=up('light4',[],false),h=run.hero
       let lost=0,hearts=run.journal.hearts
@@ -47,7 +47,7 @@ describe('The King’s Terraces',()=>{
       terraces(c)
       expect(run.journal.completed).toBe(5)
       expect(lost).toBeLessThan(3)
-   },20000)
+   })
    it('wakes beside each of its lamps with both feet on firm ground',()=>{
       for(const [id,list,done] of [['light4',[],4],['stepsLight',['stepsLight'],4],['bellLight',risen,4],['light5',[...risen,'grandStair'],5]] as [string,string[],number][]){
          const run=up(id,list,true,done),h=run.hero
@@ -111,7 +111,7 @@ describe('The King’s Terraces',()=>{
       let close=Infinity
       for(let t=0;t<bar*6;t+=.02)for(const a of spots.flat())for(const b of spots.flat())if(a.i<b.i||a.i===b.i&&a.k<b.k)close=Math.min(close,stoneAt(a.i,a.k,t,new V()).distanceTo(stoneAt(b.i,b.k,t,p)))
       expect(close).toBeGreaterThan(stone.r*2+.3)
-   },20000)
+   })
    it('wakes the crane only with both eyes open at once',()=>{
       const run=up('stepsLight',['stepsLight']),c=new Drifter(run),{terraces:q}=run.trail
       run.hero.set(byCrane(7.4,4.4,.2),0);c.wait(.5)
@@ -128,7 +128,7 @@ describe('The King’s Terraces',()=>{
       expect(took).toBeLessThan(wink-.8)
       expect(q.awake).toBe(true)
       expect(run.trail.aim?.id??'').not.toContain('eye')
-   },15000)
+   })
    it('takes him round as often as he likes, and comes home for him',()=>{
       const run=up('stepsLight',['stepsLight','sawTwin','crane']),c=new Drifter(run),{terraces:q}=run.trail
       run.hero.set(byCrane(5.6,5.6,.2),0);c.wait(.4)
@@ -144,7 +144,7 @@ describe('The King’s Terraces',()=>{
       c.until(()=>!q.ride&&run.hero.grounded,40,()=>{const o=still();o.interact=run.t>from+2;return o})
       expect(run.t-from).toBeLessThan(6)
       expect(terraceAt(run.hero.p.x,-run.hero.p.z,run.hero.p.y)?.id).toBe('belfry')
-   },15000)
+   })
    it('answers the bells only in the order of the waltz',()=>{
       for(const order of [[1],[2,0],[0,2],[0,1,0],[0,0,1,1]]){
          const run=up('bellLight',risen),{terraces:q}=run.trail
@@ -187,7 +187,7 @@ describe('The King’s Terraces',()=>{
       expect(bare.far).toBeGreaterThan(1.2);expect(bare.blown).toBe(false);expect(bare.hearts).toBe(3)
       expect(firm.far).toBeLessThan(.3);expect(firm.hearts).toBe(3)
       expect(back.blown).toBe(true)
-   },15000)
+   })
    it('puts him back on firm ground after a fall, and takes one heart',()=>{
       const drop=(checkpoint:string,list:string[],from:V,east:number,north:number)=>{
          const run=up(checkpoint,list),h=run.hero,c=[from.x,-from.z] as const
@@ -204,7 +204,7 @@ describe('The King’s Terraces',()=>{
       expect(drop('stepsLight',['stepsLight'],byCrane(4,9,.4),-1,.2)).toBe('roost')
       expect(drop('bellLight',risen,at(84,14,belfry.y+.4),.2,-1)).toBe('belfry')
       expect(drop('light5',[...risen,'grandStair'],at(122,32,forecourt.y+.4),1,0)).toBe('forecourt')
-   },15000)
+   })
    it('puts everything where he can pick it up, and turns it towards him',()=>{
       const run=up('bellLight',[...risen,'grandStair']),{floor,book}=run,contact=floor.contact!,lost:string[]=[],shut:string[]=[]
       for(let i=0;i<200;i++)run.step(still())
@@ -241,7 +241,7 @@ describe('The King’s Terraces',()=>{
       c.go(m.x,-m.z,.6).until(()=>!!run.trail.ride,2).until(()=>!run.trail.ride&&run.hero.grounded,6)
       expect(Math.abs(run.hero.p.y-landing.y)).toBeLessThan(.3)
       expect(run.falls).toBe(0)
-   },15000)
+   })
    it('has a way back up from the isles far below',()=>{
       const run=up('stepsLight',['stepsLight']),c=new Drifter(run),well=pillars.find(o=>o.id==='skyWell')!,s=isleOf.get('east2')!
       run.hero.set(upon(s,well.x+3,well.n+2.4,.1),0);c.wait(.4)
@@ -253,7 +253,7 @@ describe('The King’s Terraces',()=>{
       h.set(upon(s,well.x,well.n,.1),0);let high=0
       for(let i=0;i<120*14;i++){early.step(still());high=Math.max(high,h.p.y)}
       expect(high).toBeGreaterThan(85);expect(high).toBeLessThan(97)
-   },15000)
+   })
    it('keeps the king’s door shut, with everything he has',()=>{
       const run=up('light5',[...risen,'grandStair'],true,5),h=run.hero
       h.set(at(threshold.x,threshold.n-3,forecourt.y+.4),0)
@@ -265,6 +265,6 @@ describe('The King’s Terraces',()=>{
       }
       expect(far).toBeLessThan(court.y-2)
       expect(terraceAt(h.p.x,-h.p.z,h.p.y)?.id).not.toBe('court')
-   },15000)
+   })
 })
 const clampTo=(v:number)=>Math.max(-1,Math.min(1,v))

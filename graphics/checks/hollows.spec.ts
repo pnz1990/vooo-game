@@ -250,5 +250,5 @@ describe('The Root Hollows',()=>{
          all++;if(-lens.rotation.x>.85||far<1.3)poor++
       }
       expect(poor/all).toBeLessThan(.06)
-   },30000)
+   })
 })

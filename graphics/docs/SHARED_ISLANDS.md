@@ -102,6 +102,10 @@ Things that took a while to find out:
 - Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
   goes, call `shades.regroup()`, or its shadows stay behind.
 - A room under the land needs a gap in the relief, and `mood.den` with `mood.within` for its light.
+- A pattern on something that turns, as a cliff or the wall of a cave does, is laid with `src/render/faces.ts`
+  (`facesOf`, `lay`). Whoever picks one of three directions for every dot gets torn edges where the direction changes.
+- `Rocks.add` is for stones on the ground. What somebody stands beside is a `Rocks.boulder`: split along planes, worn at
+  the edges, tapered below. One can become the other without a change to any other stone.
 - `Relief` cuts its land along the slopes, so neither a shore nor a ridge has teeth. Its last argument, `cliff`, says from how many metres on a square is rock: that is always cut the same way, and a wall somebody has tested stays the wall it was.
 - A hole in something round, such as a cave or a nostril, gets a rim of its own made of circles, with a gap in the net round it. Pushed into the net it has teeth. How deep it is goes into `A.y`, and the paint makes it dark there: a shade given to the corners shows every square.
 - `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it, and `says` is what Pip says while one
@@ -175,6 +179,8 @@ Give every one its own `PORT`.
   `EVERY=.1 FROM=618 TO=622` keeps pictures of those seconds only. Look at the
   sheets large: small ones hide a bee before a painting.
   Then once more with `FULL=1 W=1920 H=1080 EVERY=8`, one picture at a time.
+  And with `LATER=360` as well: the same walk half a day later. What was composed
+  for the evening burns out in the noon sun.
   Whatever is flat, square, stretched or repeated only shows in full size: stone
   in rows, cracks that run to one point, leaves with six corners.
 * `node tools/eye.mjs <island> <folder> '[["name",[x,y,n],[x,y,n],fov],…]'` puts
@@ -184,6 +190,10 @@ Give every one its own `PORT`.
   that is pushed along for ever is torn to threads by then. `HOUR=23` makes it
   night, `TORCH=x,y,n` puts Vooo there with a burning torch, and a sixth number in
   a view waits so many seconds first, for whatever moves.
+* `node tools/stroll.mjs <island> <folder>` photographs him in random places of the
+  whole island, at random hours, looking anywhere. The film shows the way one knows;
+  nobody has composed these. `ALL=1` starts from every place there is, `SEED=2` takes
+  others, `MANY=48` more of them.
 * `node tools/corners.mjs <island>` measures how far every outline lies beside the
   curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
   the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.
@@ -377,7 +387,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
 | masonry and render/stonework | Mason lays walls, flights, columns of drums and paving. `chip`, `skew` and `tip` in a BlockStyle knock off the edges, pull the corners out of square and tilt a slab. stonework(u, { worn, moss }) is the paint for whatever a Mason has laid: moss that grows out of the joints, a bare middle where people walk, a soft carved band. |
 | render/pebbles | GLSL for stones trodden into any floor paint: cover, the side in the light, tone and shadow for one look-up per layer. Use it twice, big and small. |
-| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). |
+| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). |
 | logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
 | drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. |
 | render/torch and render/steam | ember is a flame and embers its sparks, for a torch and for a bowl alike (gameplay/fire lights them). Clouds are puffs that go up once: dust, flour, a dream that leaves. steam rises for ever. |

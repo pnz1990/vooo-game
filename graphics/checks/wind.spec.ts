@@ -105,7 +105,7 @@ describe('The wind in the crown',()=>{
          if(!h.grounded||run.falls||Math.hypot(h.p.x,h.p.z)>38)bad.push(o.id+': comes down at '+h.p.toArray().map(v=>v.toFixed(1)))
       }
       expect(bad).toEqual([])
-   },20000)
+   })
    it('takes a heart for a fall until he has the parasol, and lets him fly after that',()=>{
       const edge=south.on(south.near(-.8,-23.9).s,0)
       let run=up([],'light3'),h=run.hero

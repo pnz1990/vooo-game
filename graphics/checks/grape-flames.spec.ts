@@ -100,7 +100,7 @@ describe('The Flame of Stone',()=>{
       expect(dials.run).toBeGreaterThan(early+6);expect(run.trail.scene?.id).toBe('gate2')
       // Left like this, and found like this.
       const again=maroon(['flameStone']).run;expect(again.dials.solved).toBe(true);expect(again.dials.run).toBeCloseTo(dials.run,1)
-   },20000)
+   })
    it('carries him round while it turns, and never swallows him',()=>{
       const {run,bot}=maroon();run.enemies.length=0
       const {dials}=run,{at}=dials.o
@@ -110,7 +110,7 @@ describe('The Flame of Stone',()=>{
          expect(Math.abs(run.hero.p.y-y)).toBeLessThan(.12)
          expect(Math.abs(Math.atan2(-(run.hero.p.z-at.z),run.hero.p.x-at.x)-a)).toBeGreaterThan(.6)
       }
-   },20000)
+   })
 })
 describe('The Flame of Leaves',()=>{
    const begin=(flags:string[]=[])=>{const m=maroon(flags);m.run.enemies.length=0;return m}
@@ -139,7 +139,7 @@ describe('The Flame of Leaves',()=>{
       const over=onDeck(decks.c,fromC,2.8),side=onDeck(decks.c,1.2,2.9);bot.go(over.x,-over.z,{near:.5}).go(side.x,-side.z,{near:.5}).go(heart.at.x+1.2,-heart.at.z,{near:.5})
       expect(flag('leafKnot'),'it burns when he comes near').toBe(true);bot.wait(.5);expect(flag('flameLeaves'),'not through the fire').toBe(false)
       bot.until(()=>flag('flameLeaves'),4,()=>bot.towards(heart.at.x,-heart.at.z));expect(trail.scene?.id).toBe('gate3')
-   },20000)
+   })
    it('takes both hands for the vine, and gives him back his way',()=>{
       const {run,bot}=begin(),v=run.vine
       run.hero.set(new V(0,0,0),0);const p=v.point(8.9);run.trail.ember=12
@@ -155,5 +155,5 @@ describe('The temple door',()=>{
       const {run,bot}=maroon(['flameBreath','flameStone','flameLeaves']),{door}=run.gate
       expect(door.f).toBe(0);bot.wait(6);expect(door.f).toBe(0)
       run.journal.flags.add('flameWater');bot.wait(6);expect(door.f).toBe(1)
-   },20000)
+   })
 })

@@ -23,7 +23,7 @@ describe('the Shipping Hall',()=>{
       deliver(h)
       expect(h.run.trail.scene?.id).toBe('finale');h.rest();h.step()
       expect(h.run.showEnd).toBe(true);expect(h.run.journal.completed).toBe(6);expect(h.run.falls).toBe(0)
-   },40000)
+   })
    it('has no way up to him but the warm air, and his deck carries whoever stands on it',()=>{
       const h=packer('gateOpen','metBanno','foughtBanno');enter(h);const b=h.run.jan
       b.hp=2;b.go_('search');b.cut(b.plug());for(let t=0;t<9&&b.act!=='hang';t+=tick)h.step()

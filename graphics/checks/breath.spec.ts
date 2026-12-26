@@ -24,4 +24,4 @@ it('nobody goes on without a heart, whichever way he comes back',()=>{
          expect(j.hearts,name).toBe(j.maxHearts)
       }
    }
-},30000)
+})

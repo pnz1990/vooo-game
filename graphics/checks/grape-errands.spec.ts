@@ -53,7 +53,7 @@ describe('Star Seeds that somebody gives him',()=>{
          f.add(flag);expect(near(),id).not.toMatch(/stardust/i);expect(gifts.marks.filter(m=>m.star&&m.at===star.at).length,id).toBe(1)
          journal.inventory.add(id)
       }
-   },20000)
+   })
 })
 describe('Once round the temple',()=>{
    const begin=()=>{

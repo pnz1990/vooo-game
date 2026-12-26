@@ -77,7 +77,7 @@ describe('The little bunch',()=>{
       expect(run.journal.inventory.has('star1')).toBe(true)
       expect(run.errands.list.find(e=>e.id==='muscat')!.done(run)).toBe(true)
       expect(run.falls).toBe(0)
-   },30000)
+   })
 })
 
 // The valley ends in rock. The line behind it is only there for whoever gets

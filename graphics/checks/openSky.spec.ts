@@ -41,7 +41,7 @@ describe('A sky without a floor',()=>{
          expect(h.grounded,`${o.id} at ${h.p.toArray().map(v=>v.toFixed(1))}`).toBe(true)
          expect(run.falls).toBe(1)
       }
-   },30000)
+   })
    it('wakes beside every lantern with both feet on the ground',()=>{
       for(const id of ['home','lampLight','millLight','pondLight','light1']){
          const run=fresh(id,id==='light1'?1:0,['sling','cloudBell'])

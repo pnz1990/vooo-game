@@ -23,7 +23,7 @@ describe('The little shrine beside the temple',()=>{
       bot.go(cella.x,cella.n-.1,{near:.3});bot.act('bootsChest');expect(run.book.get('bootsChest').text).toBe('Wind Boots');bot.wait(3);expect(run.journal.carries('boots')).toBe(true)
       const top=(leaps:number)=>{h.set(new V(-5.2,crest.y+.1,7.4),0);bot.wait(.4);const y=h.p.y;let best=0;bot.step({jump:true,hold:true});for(let k=1;k<leaps;k++)bot.until(()=>h.v.y<.3,2,()=>({hold:true})).step({jump:true,hold:true});bot.until(()=>{best=Math.max(best,h.p.y-y);return h.grounded},4,()=>({hold:true}));return best}
       const two=top(2),three=top(3),four=top(4);expect(three).toBeGreaterThan(two+.9);expect(four).toBeLessThan(three+.1)
-   },20000)
+   })
 })
 describe('The hall behind the temple door',()=>{
    it('opens its floor for whoever throws a shadow on all three flowers',()=>{
@@ -38,7 +38,7 @@ describe('The hall behind the temple door',()=>{
       expect(has('bellHigh')).toBe(true);expect(has('hallOpen')).toBe(true)
       expect(run.trail.scene?.id).toBe('hall');bot.until(()=>!run.trail.scene,8);expect(run.falls).toBe(0);expect(run.hero.p.y).toBeGreaterThan(crest.y-.3)
       bot.go(0,well.n1+.55,{near:.2}).go(0,well.n1-.6,{near:.3}).go(0,landing.n0-.6,{near:.3});expect(run.hero.p.y).toBeCloseTo(landing.y,0)
-   },20000)
+   })
    it('does not open for somebody who only walks about in it',()=>{
       const {run,bot}=hall();for(const [x,n] of [[-3,-2],[-3.2,3.8],[3.2,3.8],[3,-2]] as const)bot.go(x,n,{near:.5,dash:true})
       expect(run.journal.flags.has('hallOpen')).toBe(false);expect(run.hero.p.y).toBeGreaterThan(crest.y-.1)
@@ -76,7 +76,7 @@ describe('The hollow of the hill',()=>{
       bot.until(()=>run.journal.flags.has('zilly'),40);expect(bot.said).toContain('chat:6');expect(bot.said).toContain('chat:4')
       expect(run.errands.list.find(e=>e.id==='temple')!.done(run)).toBe(false);expect(run.hollow.objective.hint).toContain('Learn the song')
       bot.go(3.9-.9,4.7-.6,{near:.6,patience:9});expect(run.journal.checkpoint).toBe('drum')
-   },30000)
+   })
    it('drops a stone where he stands, and warns him first',()=>{
       const {run,bot}=under(['seen:shadow']),o=shelf[3],hearts=()=>run.journal.hearts
       run.hero.set(new V(o.x,o.y+.1,-o.n),0);bot.wait(.2);const full=hearts()
@@ -84,7 +84,7 @@ describe('The hollow of the hill',()=>{
       bot.until(()=>hearts()<full||s.landed>=0,3);expect(hearts(),'whoever stays is hit').toBeLessThan(full)
       const two=under(['seen:shadow']);two.run.hero.set(new V(o.x,o.y+.1,-o.n),0);two.bot.wait(.2)
       two.bot.until(()=>two.run.hollow.falls.stones.length>0,9).wait(3,{guard:true});expect(two.run.journal.hearts,'whoever holds up the shield is not').toBe(two.run.journal.maxHearts)
-   },20000)
+   })
    it('has a chest for whoever has three jumps',()=>{
       const {run,bot}=under(['seen:shadow','zilly','bootsChest']),from=down[2];expect(run.journal.carries('boots')).toBe(true)
       run.hero.set(new V(from.x,from.y+.1,-from.n),0);bot.wait(.2)
@@ -99,7 +99,7 @@ describe('The hollow of the hill',()=>{
       const {run,bot}=at(['tablet','vines','bootsChest']);expect(run.trail.prompt(run.book.get('heartDrum'))).toBe('Play the Vine Drum')
       bot.act('heartDrum');expect(run.teaching).toBe(true);run.remember(false);expect(run.jan.song).toBe(true)
       expect(run.errands.list.find(e=>e.id==='temple')!.done(run)).toBe(true)
-   },20000)
+   })
    it('gives him back a dry place when he falls off the ledges',()=>{
       const {run,bot}=under(['seen:shadow']);const o=down[0];run.hero.set(new V(o.x,o.y+.1,-o.n),0);bot.wait(.6).until(()=>run.falls>0,5,()=>run.hero.p.y>1?{north:1}:{}).wait(3);expect(run.falls).toBe(1);expect(run.hero.p.y).toBeCloseTo(o.y,0)
    })
