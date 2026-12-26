@@ -72,7 +72,9 @@ function shape(x:number,n:number){
    const side=Math.abs(((compass(b)-terraces.mid+540)%360)-180),wide=smooth(terraces.wide,terraces.wide-5,side)
    if(wide>0&&r>terraces.from-6){
       const f=(r-terraces.from)/terraces.deep,k=clamp(Math.floor(f),0,terraces.count-1),level=f<0?1.6:1.6+terraces.step*(k+(f<terraces.count?smooth(.165,.18,f-k):1))
-      y=mix(y,Math.min(level,1.6+terraces.step*terraces.count)+fine*.12+(f>terraces.count+.5?smooth(0,3,f-terraces.count-.5)*(5+7*broad)+fine*2:0),wide)
+      y=mix(y,Math.min(level,1.6+terraces.step*terraces.count)+fine*.12+(f>terraces.count+.5?smooth(0,3,f-terraces.count-.5)*(5+7*broad)+fine*2:0)
+         // Above the topmost row the rock closes the valley, as it does everywhere.
+         +(7.4+2*broad)*smooth(.6,1.16,f-terraces.count+crag*.07),wide)
    }
    // Water comes down in the west.
    const v=river.near(x,n)
@@ -86,8 +88,12 @@ function shape(x:number,n:number){
       y=mix(wall,y,smooth(0,4,g))
       if(x<-84.6&&g<0)y=Math.min(y,13.4+smooth(2.6,4.4,Math.abs(n+1)+fine)*1.4)
    }
+   // Where he could hop up on to the bank from something, it stands higher.
+   const high=smooth(10.6,12.4,y),stern=(d:number,from:number)=>2.6*smooth(from,from+1,d)*smooth(19,12,d)*high
+   y+=stern(Math.hypot(x-shrine.x,n-shrine.n),5.7)+stern(Math.hypot(x-4,n+85),6.4)
    // Places to be.
-   y=flat(y,start.y,Math.hypot(x-4,(n+85.4)*.92)+fine*2,4.9,4.6)
+   // Down to the lake it is gentle, behind him the rock stands up at once.
+   y=flat(y,start.y,Math.hypot(x-4,(n+85.4)*.92)+fine*2,4.9,mix(4.6,1.7,smooth(-83,-86.5,n)))
    y=flat(y,hub.y,Math.hypot(x*.86,n+51),7.4,4)
    y=flat(y,court.y,Math.hypot(x-court.x,n-court.n),court.r,3.4)
    y=flat(y,shrine.y,Math.hypot(x-shrine.x,n-shrine.n)+fine*1.4,shrine.r,1.5)
@@ -101,11 +107,13 @@ function shape(x:number,n:number){
 export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]])
 export const ground=(x:number,n:number)=>relief.at(x,n)
 // Above zero where nobody is meant to walk: on the bank behind the island.
+// Before one gets there the rock has stopped him nearly everywhere.
+const line=6.4
 export function beyond(x:number,n:number,y:number){
-   const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n))-3.4
+   const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n))-line
    if(e<0||y>13.5&&Math.hypot(x-70,n-32)<34)return 0
    // From the ledge one may hop down to the lake wherever one likes, not only by the road.
    const k=clamp((n+85)/14)
-   const near=Math.min(Math.hypot(x-4-3*k,n+85-14*k)-6.4-1.5*k,Math.hypot(x-shrine.x,n-shrine.n)-7,Math.hypot(x+80,n)-10,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
+   const near=Math.min(Math.hypot(x-4-3*k,n+85-14*k)-8.6,Math.hypot(x-shrine.x,n-shrine.n)-10,Math.hypot(x+80,n)-10,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
    return Math.max(0,Math.min(e,near,lanes.at(x,n,at).distance-3.6))
 }

@@ -152,7 +152,8 @@ export class Terrain<P extends Thing>{
          const x=origin.x+step*ray.x,y=origin.y+step*ray.y,z=origin.z+step*ray.z
          if(y<lay.at(x,-z,y)+.214)return Math.max(.09,step-.19)
          for(const o of this.grid.get(key(x,z))||nothing){
-            if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22)||y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
+            // Among leaves he walks through, the boom begins inside of them.
+            if(o.smallProp||(o.air&&step<1.2)||(o.top-o.bottom<1.74&&y>o.top-.22)||y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.09,step-.174)
          }
       }

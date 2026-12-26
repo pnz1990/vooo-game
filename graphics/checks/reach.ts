@@ -18,7 +18,13 @@ export class Ways{
    readonly next:number[][]=[]
    /** The way on foot between two places, as points to walk to. Nobody walks along the very edge of the water, or in it, who can help it. */
    path(from:V,to:V,near=1.1){
-      const {spots,next}=this,nearest=(p:V)=>{let b=0,d=Infinity;spots.forEach((s,i)=>{if(next[i].length<3)return;const e=(s.x-p.x)**2+(s.z-p.z)**2+4*(s.y-p.y)**2;if(e<d){d=e;b=i}});return b}
+      // The nearest place may be a patch on a rock that leads nowhere on foot. Then it sets out from the one after.
+      const dead=new Set<number>()
+      for(let k=0;k<12;k++){const line=this.seek(from,to,near,dead);if(line)return line}
+      throw Error(`no way on foot from ${from.toArray().map(v=>v.toFixed(1))} to ${to.toArray().map(v=>v.toFixed(1))}`)
+   }
+   private seek(from:V,to:V,near:number,dead:Set<number>){
+      const {spots,next}=this,nearest=(p:V)=>{let b=0,d=Infinity;spots.forEach((s,i)=>{if(next[i].length<3||dead.has(i))return;const e=(s.x-p.x)**2+(s.z-p.z)**2+4*(s.y-p.y)**2;if(e<d){d=e;b=i}});return b}
       const a=nearest(from),was=new Int32Array(spots.length).fill(-1),far=new Float32Array(spots.length).fill(Infinity),open=[a];was[a]=a;far[a]=0
       const goal=(i:number)=>Math.hypot(spots[i].x-to.x,spots[i].z-to.z)<near&&Math.abs(spots[i].y-to.y)<1.2
       let end=-1
@@ -29,7 +35,7 @@ export class Ways{
          if(goal(i)){end=i;break}
          for(const j of next[i]){const d=far[i]+spots[i].distanceTo(spots[j])+.6*Math.max(0,spots[i].y-spots[j].y-1.5)+(spots[j].y<.03?12:spots[j].y<.2?2.4:0);if(d<far[j]-.01){far[j]=d;was[j]=i;const q=Math.max(r+1,Math.round(d*2));for(let k=rounds.length;k<=q;k++)rounds.push([]);rounds[q].push(j)}}
       }
-      if(end<0)throw Error(`no way on foot from ${from.toArray().map(v=>v.toFixed(1))} to ${to.toArray().map(v=>v.toFixed(1))}`)
+      if(end<0){far.forEach((d,i)=>{if(d<Infinity)dead.add(i)});return undefined}
       const line:V[]=[];for(let i=end;i!==a;i=was[i])line.unshift(spots[i])
       return line
    }

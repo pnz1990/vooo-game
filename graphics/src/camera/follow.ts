@@ -49,7 +49,7 @@ const shoulders=[.233,-.233,.479,-.479],retract=[.5,1]
 // With a wall at his back there is a way round it nearly always: over his
 // head, or past one shoulder. Tried from the mildest on.
 const round=[0,.3,-.3,.62,-.62,.98,-.98,1.4,-1.4,1.9,-1.9],over=[0,.22,.46,.72,1,1.3]
-const snug=2.35,nearest=1.3,steepest=1.43
+const snug=2.35,nearest=1.65,steepest=1.43
 // Under an open parasol there is nothing to see of him from up there. Unless
 // somebody looks down by hand, the boom makes room for itself below the rim,
 // and the shorter it gets, the lower: it is not to come through the paper.
@@ -87,8 +87,8 @@ export class FollowCamera<R extends CameraScene>{
    protected landing=0
    protected defense=0
    private clearance=0
-   // How far it has stepped back for one of the stands.
-   private back=0
+   // How far it has stepped back for one of the stands, and how much it stands there.
+   private back=0;private stood=0
    private lastNear=0
    // The way out of a tight corner: how far round, how far up, and how far
    // before him it looks while it is there.
@@ -210,7 +210,8 @@ export class FollowCamera<R extends CameraScene>{
       if(!trail)this.heading=behind.turn(dt,run,this.heading,{forward,side,looking,free:free&&!this.focus,air:this.airControl,room:this.room})
       if(free&&walks&&!h.guard){
          const pitch=this.walkingPitch
-         if(pitch!==undefined)this.pitch=damp(this.pitch,pitch,1.97*smooth(this.rest,this.rest+.59,run.t),dt)
+         // A place with a view of its own keeps it, also from whoever walks there.
+         if(pitch!==undefined)this.pitch=damp(this.pitch,pitch,1.97*(1-this.stood)*smooth(this.rest,this.rest+.59,run.t),dt)
          if(straight)this.road(dt);else this.leading=false
       }else this.leading=false
       behind.leave(this.heading)
@@ -470,8 +471,11 @@ export class FollowCamera<R extends CameraScene>{
       }else corner.free=0
       const was=corner.on,{lean}=this
       this.lean=1;this.drawPivot(1)
+      const had=corner.reach
       if(was)corner.reach=this.probe(yaw+corner.yaw,Math.min(this.top,this.slope+corner.up),rad,false)
-      if(!was||t>=corner.next||t<corner.next-.3||corner.reach<want*.6){
+      // It looks round for a better place now and then, and at once when
+      // something has just come into this one.
+      if(!was||t>=corner.next||t<corner.next-.3||corner.reach<want*.6||(corner.reach<want*.9&&had>corner.reach+.3)){
          corner.next=t+.14
          let score=-Infinity,a=0,b=0,far=0
          for(const o of round)for(const m of over){
@@ -539,6 +543,7 @@ export class FollowCamera<R extends CameraScene>{
       let o:Stand|undefined,w=0
       if(following>0)for(const s of this.settings.stands??[]){const k=s.when?.()===false?0:s.share(this.run.hero.p);if(k>w){o=s;w=k}}
       this.back=damp(this.back,o?.wide??0,2.2,dt)
+      this.stood=clamp(w)
       if(!o)return
       w*=following
       if(o.turn!==undefined)this.heading+=clamp(wrap(o.turn-this.heading)*2.6,-1.9,1.9)*dt*w

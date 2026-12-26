@@ -3,7 +3,7 @@
 // how far away the nearest drawn thing is, and walks as far as he can the same
 // way. A ghost is drawn and lets him through; a glass wall stops him and is not
 // drawn. It knows no names, so nothing can hide behind one.
-// Env FLAGS (or ALL=1), SHARE=0/2, LIMIT seconds, CELL metres, PORT, ROOTED.
+// Env FLAGS (or ALL=1), DO=<js with run, I and V, before he sets out>, SHARE=0/2, LIMIT seconds, CELL metres, PORT, ROOTED.
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
@@ -16,11 +16,12 @@ const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--
 try{
    const p=await b.newPage({viewport:{width:N,height:N}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(async([N,flags,every,share,limit,cell,floodFor])=>{
+   const r=await p.evaluate(async([N,flags,every,share,limit,cell,floodFor,first])=>{
       const {flood}=await import('/tools/flood.ts'),I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       if(every){run.journal.completed=Math.max(...run.book.places.map(o=>o.area??0));for(const o of [...run.book.places,...run.book.items])if(typeof o.id==='string')run.journal.flags.add(o.id)}
       for(const f of flags)run.journal.flags.add(f)
+      if(first)new Function('run','I','V',first)(run,I,V)
       const still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
       run.trail.reset?.();for(let i=0;i<20;i++)I.move(still,1/60);I.draw()
       const all=[...run.book.items,...run.book.places].map(o=>o.at.clone()),low=Math.min(...all.map(v=>v.y))-3
@@ -111,7 +112,7 @@ try{
          }
       }
       return {ghosts,glass,done,wet,of:list.length,nodes:land.nodes,flood:Math.round((T-T0)/1000),took:Math.round((performance.now()-T)/1000)}
-   },[N,(process.env.FLAGS??'').split(',').filter(Boolean),!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??45)*1000,+(process.env.CELL??1.6),+(process.env.FLOOD??25)])
+   },[N,(process.env.FLAGS??'').split(',').filter(Boolean),!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??45)*1000,+(process.env.CELL??1.6),+(process.env.FLOOD??25),process.env.DO])
    const group=l=>{const m=new Map();for(const s of l){const k=[Math.round(s[3]/2),Math.round(s[4]/2),Math.round(s[2]/3)].join();(m.get(k)??m.set(k,[]).get(k)).push(s)}return [...m.values()].sort((a,b)=>b.length-a.length)}
    const G=group(r.ghosts),W=group(r.glass)
    console.log(`${name}: ${r.nodes} places (${r.flood} s), looked round from ${r.done} of ${r.of} spots (${r.wet} under water) in ${r.took} s; ghosts ${G.length}, glass walls ${W.length}`)

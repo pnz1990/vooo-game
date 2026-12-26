@@ -3,7 +3,7 @@ import {beforeAll,describe,expect,it} from 'vitest'
 import {byJumping,onFoot,type Ways} from './reach'
 import {bays} from '../grape/stage/crossing'
 import {climb} from '../grape/stage/hill'
-import {ground} from '../grape/stage/land'
+import {bankAt,beyond,ground,start} from '../grape/stage/land'
 import {maroon} from './castaway'
 import {V} from '../src/math'
 
@@ -78,4 +78,22 @@ describe('The little bunch',()=>{
       expect(run.errands.list.find(e=>e.id==='muscat')!.done(run)).toBe(true)
       expect(run.falls).toBe(0)
    },30000)
+})
+
+// The valley ends in rock. The line behind it is only there for whoever gets
+// past that, and nobody is to run into it where he sees open ground.
+it('is closed by rock all round, and never by something one cannot see',()=>{
+   const X=Math.sin,N=Math.cos,open:string[]=[]
+   const out=(x0:number,n0:number,b:number,r0:number,far:number)=>{
+      let r=r0;const at=(q:number)=>ground(x0+X(b)*q,n0+N(b)*q);let y=at(r)
+      for(;r<far;r+=.045){
+         if(beyond(x0+X(b)*r,n0+N(b)*r,y)>0){open.push(`${(b*180/Math.PI).toFixed(0)}°: ${(x0+X(b)*r).toFixed(1)}, ${(n0+N(b)*r).toFixed(1)}, ${y.toFixed(1)}`);return}
+         const q=at(r+.045);if(q>y+.121||at(r+.216)>y+.287)return
+         y=q
+      }
+   }
+   for(let d=0;d<360;d++)out(0,0,d*Math.PI/180,bankAt(d*Math.PI/180)-1.6,130)
+   // And from the ledge he arrives on.
+   for(let d=95;d<=270;d+=5)out(start.x,-start.z-1,d*Math.PI/180,2,20)
+   expect(open).toEqual([])
 })

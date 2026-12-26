@@ -127,6 +127,29 @@ repeat runs. Compare visually and exercise special camera routes separately.
 After moving code about, `node tools/two-builds.mjs <old dist/game> dist/game` plays the same moments of two
 finished builds on every island, wide and tall, and says whether one sees or measures any difference.
 
+## The round before a release
+
+An island is finished when all of these come back clean, in the state it is
+released in. Each takes about a minute, and several of them may run at once.
+Give every one its own `PORT`.
+
+* `node tools/play.mjs <island> <folder>` plays the whole island in the page,
+  before the real camera, with the walk from `checks/<island>-play.ts`. It keeps
+  a picture every five seconds. Lay them out in sheets and look at every one.
+  It also notes each cut of the camera, before and after, and each time he was
+  too close or out of sight for longer than a moment. `W=420 H=860` is a phone.
+* `node tools/lens.mjs <island>` walks from gem to gem and counts cuts, sudden
+  turns and seconds without sight of him. With `OLD=<file>` it uses another
+  `follow.ts`: compare all islands before the shared camera changes.
+* `node tools/see-touch.mjs <island>` compares what one sees with what stops him.
+  `FLAGS` and `DO` start it later in the story: go into every room, and to the
+  finale as well.
+* `node tools/jerks.mjs <island>` and `node tools/pops.mjs <island>` look for
+  what leaps, and for what appears or vanishes.
+* `ISLE=<island> SEED=1 npx vitest run checks/monkey.spec.ts` looks for traps.
+
+`tsconfig.json` lists the folders to check: a new island belongs in there.
+
 ## Camera direction
 
 `src/camera/follow.ts` works directly with a PerspectiveCamera, a hero, enemies, elapsed

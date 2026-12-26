@@ -19,6 +19,14 @@ describe('Grapezilla gets up',()=>{
    it('and one can stand on neck and tail while they move',()=>{
       const {run,bot}=aloft();for(const [x,n] of [[22,0],[27,0],[-22,0],[-30,0]] as const){run.hero.set(new V(x,run.floor.surface(x,-n,60)+.05,-n),0);bot.wait(3);expect(run.hero.grounded,`${x}`).toBe(true);expect(run.falls).toBe(0)}
    },20000)
+   it('and what is tied there is no air: neither the balls nor the ropes across the door, until they are undone',()=>{
+      const push=(m:ReturnType<typeof aloft>,from:readonly [number,number],n:number)=>{const h=m.run.hero;h.set(new V(from[0],crest.y+.05,-from[1]),0);m.bot.wait(.2);for(let i=0;i<260&&-h.p.z<n;i++)m.bot.step(m.bot.towards(from[0],n));return -h.p.z}
+      const tied=aloft(),free=aloft(three),hills=maroon(before);hills.run.enemies.length=0;hills.bot.wait(.4)
+      const door=[0,-6.7] as const,ball=[0,-10] as const
+      expect(push(tied,door,-3)).toBeLessThan(-5.7);expect(push(tied,ball,-7.6)).toBeLessThan(-8.8)
+      for(const m of [free,hills]){expect(push(m,door,-4.6)).toBeGreaterThan(-4.7);expect(push(m,ball,-7.6)).toBeGreaterThan(-7.7)}
+      expect(tied.run.colossus.yarn.knots.find(k=>k.id==='knotDoor')!.at().z).toBeCloseTo(8.7)
+   },20000)
    it.each([[[]],[three]])('and one walks to her tail and to her neck and back without a jump, with %j undone',done=>{
       const {run,bot}=aloft(done),h=run.hero,caught:string[]=[]
       for(const n of [-1,-.2,.6,1.4,2.4])for(const [x0,x1] of [[-15.2,-9.3],[-9.2,-16.6],[7.2,19.4],[20.4,8.8]] as const){

@@ -27,7 +27,6 @@ export class March{
    readonly village=new T.Group()
    private readonly floor:T.Mesh
    private readonly shift={value:0}
-   private readonly smoke:T.Mesh
    /** Metres walked, how far away the village is, and how high she stands: from 0, in the lake, to 1. */
    gone=0;away=220;risen=1
    constructor(u:Fields){
@@ -52,7 +51,7 @@ export class March{
       for(let j=0;j<=22;j++)for(let i=0;i<=56;i++){const f=j/22,q=46*f,a=TAU*(i%56)/56;p.set(Math.cos(a)*q,-knoll*smooth(.34,1,f)+.35*(noise(Math.cos(a)*q*.2+7,Math.sin(a)*q*.2)-.5),Math.sin(a)*q);lawn.setRGB(.17,.22,.10).lerp(c.setRGB(.13,.12,.14),smooth(.45,.95,f));hill.point(p,lawn,p.x,p.z,1,0,.5)}
       hill.join(0,56,22,true);const rise=hill.mesh(turf,'The rise the village lies on');rise.userData.noShade=rise.userData.noMirror=true;this.village.add(rise,
          lightStrings(u,ring_.map((q,i)=>[q,ring_[(i+1)%5],1.1] as const)),
-         this.smoke=steam(u,[...ring_.slice(0,3).map((q,i)=>({at:q.clone().multiplyScalar(1.15).setY(9),rise:17+i*3,size:1.7,drift:new V(3,0,5),puffs:9,pace:.05,ink:0xd9c4d6,power:.42})),{at:new V(0,1,0),rise:32,size:2.8,drift:new V(6,0,9),puffs:16,pace:.035,ink:0xf0d3bf,power:.55}],'Smoke of the village'))
+         steam(u,[...ring_.slice(0,3).map((q,i)=>({at:q.clone().multiplyScalar(1.15).setY(9),rise:17+i*3,size:1.7,drift:new V(3,0,5),puffs:9,pace:.05,ink:0xd9c4d6,power:.42})),{at:new V(0,1,0),rise:32,size:2.8,drift:new V(6,0,9),puffs:16,pace:.035,ink:0xf0d3bf,power:.55}],'Smoke of the village'))
       const warm=halo(u,{size:27,ink:0xffa04a,power:.95,from:26});warm.position.y=5;this.village.add(warm)
       this.village.name='The village ahead';this.root.name='The way she takes';this.root.add(this.wood.root,this.floor,this.village);this.root.visible=false
    }

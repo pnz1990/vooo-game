@@ -16,7 +16,7 @@ export const overlook={at:start,eye:lookout,pitch:.055,yaw:-.115,fov:(a:number)=
 // And in the vat one has to see the ring he treads in. Between the rows of the
 // vineyard it looks over the vines, not through them.
 const rows=(p:V)=>{const out=Math.hypot(p.x,p.z),{from,deep,count,mid,wide}=terraces,side=Math.abs(Math.atan2(p.x,-p.z)*180/Math.PI-mid);return smooth(from-3.5,from-1.5,out)*smooth(from+deep*count+3,from+deep*count+1,out)*smooth(wide-2,wide-5,side)*Number(p.y>.9&&p.y<10.8)}
-const stands:Stand[]=[{share:spot(new V(balcony.x,balcony.y,-balcony.n),6.4),turn:0,pitch:.62,wide:2.6},{share:p=>1.01*spot(new V(press.x,ground(press.x,press.n)+.3,-press.n),1.75)(p),turn:press.bearing,pitch:.80,wide:.6},{share:rows,pitch:.60,wide:.9}]
+const stands:Stand[]=[{share:spot(new V(balcony.x,balcony.y,-balcony.n),6.4),turn:0,pitch:.62,wide:2.6},{share:p=>1.01*spot(new V(press.x,ground(press.x,press.n)+.3,-press.n),1.75)(p),turn:press.bearing,pitch:.80,wide:.6},{share:rows,pitch:.88,wide:.9}]
 export class Chase extends FollowCamera<Run>{
    constructor(lens:PerspectiveCamera,run:Run){
       super(lens,run,{routes:new CameraRoutes([...Object.values(roads),climb]),prelude:overlook,stands})

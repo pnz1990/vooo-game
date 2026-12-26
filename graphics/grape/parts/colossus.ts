@@ -52,7 +52,9 @@ export class Colossus implements Part<Place>{
          {id:'knotNeck',long:19,size:.62,at:()=>at(m.neck,nape),when:()=>early()&&three()&&this.lift>.95},
          {id:'knotBrow',long:10.4,size:.80,at:()=>at(m.head,browAt).setY(at(m.head,browAt).y+.45),when:()=>early()&&this.has('knotNeck')}
       ]
-      this.yarn=r.trail.add(new Yarn<Place>(u,r,knots,{untied:(_k,i)=>this.untied(i),taken:k=>this.taken(k)}));site.show(this.yarn.root,true)
+      this.yarn=r.trail.add(new Yarn<Place>(u,r,knots,{untied:(_k,i)=>this.untied(i),taken:k=>this.taken(k),there:()=>this.up}));site.show(this.yarn.root,true)
+      // Nobody climbs in over the ropes in the door.
+      for(let i=-5;i<=5;i++)r.floor.add({x:i*.34,z:5.72,radius:.12,bottom:crest.y-.3,top:crest.y+4,smallProp:true,when:()=>this.up&&!this.has('knotTemple')})
       const leaf=leaves(u,violet),limbs=[31,47].map(seed=>bough(seed))
       this.boughs=[{x:38,lane:7.9,spin:0,warned:false},{x:68,lane:-8.2,spin:1,warned:false}]
       this.branches=limbs.map(o=>{

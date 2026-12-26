@@ -61,26 +61,26 @@ describe('Star Seed Heart Containers',()=>{
    }
    it('uses only this save family, keeps each island’s own sets, and never adds the same hearts twice',()=>{
       const slots=local()
-      for(const name of ['berry','volcano','cherry','banana'] as const){
+      for(const name of ['berry','volcano','cherry','banana','grape'] as const){
          const seed=name==='berry'?'seed':'star'
          slots.set(slot(name),JSON.stringify({version:1,inventory:[seed+'1',seed+'2',seed+'3'],flags:['container'],hearts:1}))
       }
       const j=Volcano.read()
-      expect(j.maxHearts).toBe(11)
-      expect(j.hearts).toBe(11)
+      expect(j.maxHearts).toBe(13)
+      expect(j.hearts).toBe(13)
       expect(j.seeds).toBe(3)
       j.hearts=6
       j.save()
       for(const Page of [Berry,Cherry,Volcano,Banana]){
          const page=Page.read()
-         expect(page.maxHearts).toBe(11)
+         expect(page.maxHearts).toBe(13)
          expect(page.refresh()).toBe(false)
          expect(Page.read(true).maxHearts).toBe(3)
       }
       expect(Volcano.read().hearts).toBe(6)
       slots.delete(slot('berry'))
       expect(j.refresh()).toBe(true)
-      expect(j.maxHearts).toBe(9)
+      expect(j.maxHearts).toBe(11)
       expect(j.hearts).toBe(6)
       expect(j.flags.has('container')).toBe(true)
    })

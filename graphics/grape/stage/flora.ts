@@ -100,7 +100,7 @@ export function flora(u:Fields):Flora{
    bunch.forEach((g,i)=>stand(low,'Grapes '+i,g,grape,hung[i],64,false))
    // ---- what grows on the floor
    const ferns=[3,4,5].map(i=>fern(i*11,{size:mix(.8,1.2,(i-3)/2)})),broad=[1,2,3].map(i=>broadleaf(i*17,{size:mix(1.05,1.5,(i-1)/2),dark:i===2?0x3a2a5c:0x1c5a48,light:i===2?0x9a6fc0:0x7fb35a})),bush=brambles(rng(77),4)
-   const f:Instance[][]=ferns.map(()=>[]),l:Instance[][]=broad.map(()=>[]),k:Instance[][]=bush.map(()=>[]),tint=()=>new T.Color(r(.82,1.12),r(.86,1.1),r(.8,1.1))
+   const f:Instance[][]=ferns.map(()=>[]),l:Instance[][]=broad.map(()=>[]),k:Instance[][]=bush.map(()=>[]),tint=(q=r)=>new T.Color(q(.82,1.12),q(.86,1.1),q(.8,1.1))
    for(let i=0;i<26000;i++){
       const b=r(0,TAU),d=mix(44,98,Math.sqrt(r())),x=Math.sin(b)*d,n=Math.cos(b)*d,y=ground(x,n)
       if(y<.4||terraced(x,n))continue
@@ -115,19 +115,33 @@ export function flora(u:Fields):Flora{
    }
    // ---- what hangs over the edges of the bank
    const curtains=[2,5,8,11].map((i,k)=>drape(i*13,{wide:[2.6,3.2,2.2,3][k],long:[3.4,2.4,4.6,3.6][k],dark:k===3?0x3a2a5c:0x23503a,light:k===3?0xa377cf:0x8fae4c})),sheets:Instance[][]=curtains.map(()=>[])
-   for(let i=0;i<620;i++){
-      const b=r(0,TAU),c=bankAt(b),sx=Math.sin(b),sn=Math.cos(b)
-      if(terraced(sx*c,sn*c)||noise(b*17,4)<.34)continue
+   const drapeOver=(r:ReturnType<typeof rng>,b:number,from:number,to:number,all=false)=>{
+      const sx=Math.sin(b),sn=Math.cos(b)
       // Go outwards until the ground stands up, and hang it over that edge.
-      for(let d=c-3.5,last=ground(sx*d,sn*d);d<c+10;d+=.31){
+      for(let d=from,last=ground(sx*d,sn*d);d<to;d+=.31){
          const y=ground(sx*d,sn*d)
          if(y-last>.52&&ground(sx*(d+.62),sn*(d+.62))-y<.34&&y-ground(sx*(d-1.5),sn*(d-1.5))>1.5){
             const x=sx*(d-.42),n=sn*(d-.42)
-            if(lanes.at(x,n).distance>1.6&&!(x<-76&&Math.abs(n)<7)&&Math.hypot(x-shrine.x,n-shrine.n)>6.4)sheets[Math.floor(r()*4)].push(put(x,y+.10,n,new V(r(.8,1.3),r(.7,1.25),r(.9,1.2)),Math.PI-b+Math.PI,tint()))
-            if(r()<.5)break
+            if(lanes.at(x,n).distance>1.6&&!(x<-76&&Math.abs(n)<7)&&Math.hypot(x-shrine.x,n-shrine.n)>6.4)sheets[Math.floor(r()*4)].push(put(x,y+.10,n,new V(r(.8,1.3),r(.7,1.25),r(.9,1.2)),Math.PI-b+Math.PI,tint(r)))
+            if(all||r()<.5)break
          }
          last=y
       }
+   }
+   for(let i=0;i<620;i++){
+      const b=r(0,TAU),c=bankAt(b)
+      if(terraced(Math.sin(b)*c,Math.cos(b)*c)||noise(b*17,4)<.34)continue
+      drapeOver(r,b,c-3.5,c+10)
+   }
+   // Over the rock behind the vineyard too, and at the foot of it, with dice of their own.
+   const back=terraces.from+terraces.deep*terraces.count,dice=rng(211)
+   for(let i=0;i<150;i++){const b=(terraces.mid+dice(-1,1)*(terraces.wide-1))/180*Math.PI;if(noise(b*17,4)>.3)drapeOver(dice,b,back+.8,back+10,true)}
+   for(let i=0;i<420;i++){
+      const b=(terraces.mid+dice(-1,1)*(terraces.wide-2))/180*Math.PI,d=back+dice(1.6,12),x=Math.sin(b)*d,n=Math.cos(b)*d,y=ground(x,n)
+      if(clear(x,n)<1||Math.hypot(ground(x+.4,n)-y,ground(x,n+.4)-y)>.34||noise(x*.21+5,n*.21)<.42)continue
+      const w=dice();if(w<.5)f[Math.floor(dice()*3)].push(put(x,y-.03,n,dice(.7,1.3),dice(0,TAU),tint(dice)))
+      else if(w<.7)l[Math.floor(dice()*3)].push(put(x,y-.04,n,dice(.6,1.1),dice(0,TAU),tint(dice)))
+      else k[Math.floor(dice()*4)].push(seated(dice,x,y,-n,dice(.62,1.3)))
    }
    curtains.forEach((g,i)=>{const m=stand(low,'Curtains '+i,g,frond,sheets[i],96);m.userData.noShade=true})
    // ---- the vineyard
