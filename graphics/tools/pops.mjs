@@ -9,6 +9,8 @@
 // metre from the lens fills more than an eighth of the picture. Leaves that bow before the lens are bowed then.
 // `block` gives the worst share of the picture and for how long, what it was, and whether the lens could have known
 // of it: `solid` is in the plan it is kept out of walls with. Something `unknown` belongs into that plan.
+// It also compares what the lens itself makes of it (`src/camera/near.ts`) with the picture: WRONG=20 lists more of
+// the places where the two differ, HOP=0 keeps it from stepping past anything, to see what it is good for.
 // SNAP=/tmp/x saves the picture before and after the worst of them.
 // Env ALL=1, SHARE=0/2, LIMIT seconds, STEP metres, PORT.
 import {createServer} from 'vite'
@@ -23,6 +25,7 @@ const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--
 try{
    const shoot=process.env.SNAP,p=await b.newPage({viewport:shoot?{width:640,height:400}:{width:N,height:N}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
+   if(process.env.HOP)await p.evaluate(v=>{window.HOP=v},+process.env.HOP)
    const r=await p.evaluate(async([N,every,share,limit,step,afoot,shoot,blocks])=>{
       const {blame}=await import('/tools/blame.ts')
       const I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor,R=lab.renderer,M=g.film.lens,RT=g.raw.constructor,W=g.u.pixel.value.constructor,l=g.camera
@@ -44,7 +47,7 @@ try{
       const names=(c0,c1)=>{const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));return who.slice(0,8).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')}
       if(afoot){
          const all=[...run.book.items,...run.book.places].map(o=>o.at),a0=Math.floor(all.length*share[0]/share[1]),end=Math.floor(all.length*(share[0]+1)/share[1]),pose=()=>[l.position.clone(),l.quaternion.clone(),l.fov],put=([a,b,f],more=0)=>{l.position.copy(a);l.quaternion.copy(b);l.fov=f+more;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
-         let i=a0,jumps=0,metres=0,prior='',before='',fresh=0,clock=0;const snaps=[],events=[],ray=new V();const there=v=>{fresh=5;const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60,false);jumps++}
+         let i=a0,jumps=0,metres=0,prior='',before='',fresh=0,clock=0;const snaps=[],events=[],wrong=[],near=blocks&&I.lens?.near;near?.finish();if(near&&window.HOP===0)I.lens.near={gather(){},fills:()=>0,work(){},finish(){}};const ray=new V();const there=v=>{fresh=5;const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60,false);jumps++}
          there(all[i++]);I.draw();let old=pose(),stale=0,best=99
          while(performance.now()-T<limit&&i<end){
             const h=run.hero.p,to=all[i],d=Math.hypot(to.x-h.x,to.z-h.z)
@@ -60,6 +63,11 @@ try{
             if(now[0].distanceTo(old[0])<1.6){
                let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock)}if(!blocks)raw();read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){
                   let k=0,sx=0,sy=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05){k++;sx+=i%N;sy+=i/N|0}
+                  if(near&&!fresh){
+                     // What the lens thinks of it, beside what the picture shows.
+                     near.turn=0;near.gather(l.position,1);const f=near.fills(l.position,l.getWorldDirection(ray)),was=k/N/N
+                     if(Math.abs(f-was)>.3)wrong.push([f,was,[h.x,-h.z,h.y].map(v=>v.toFixed(1)).join(' '),blame(g,h,ray)+'; the lens: '+near.names(l.position,ray).slice(0,3).map(([k,v])=>`${k} ${(v*100).toFixed(0)} %`).join(', ')])
+                  }
                   if(k>N*N*.12&&!fresh){
                      q.n=k;q.x=sx/k/N;q.y=sy/k/N;q.near=now[0].distanceTo(h)
                      // The covered dot that is nearest to the middle of all of them.
@@ -73,7 +81,7 @@ try{
             }
             old=now;prior=shot;before=h.toArray().map(v=>v.toFixed(1)).join(' ')+' lens '+now[0].toArray().map(v=>v.toFixed(1)).join(' ')
          }
-         return {snaps,events,pops,holes,done:Math.round(metres)+' metres',of:Math.min(i,end)-a0+' of '+(end-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
+         return {snaps,events,wrong,pops,holes,done:Math.round(metres)+' metres',of:Math.min(i,end)-a0+' of '+(end-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
       }
       for(const at of spots){
          if(performance.now()-T>limit)break
@@ -97,6 +105,7 @@ try{
    const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.holes.sort(by);r.events?.sort((a,b)=>b.most*(b.till-b.since)-a.most*(a.till-a.since))
    console.log(`${name}: ${r.done} of ${r.of} ${process.env.WALK?'with the real camera':'places, three ways each'}, ${r.took} s; pops ${r.pops.length} (over 0.5 %: ${r.pops.filter(d=>d[0]>N*N*.005).length}), holes ${r.holes.length}`)
    if(process.env.BLOCKS)console.log(`${r.events.length} times something right before the lens, ${r.events.filter(e=>e.most>N*N*.4).length} times over 40 % of the picture, ${r.events.reduce((t,e)=>t+e.till-e.since,0).toFixed(1)} s in all`)
+   if(r.wrong?.length){console.log(`the lens is wrong ${r.wrong.length} times: ${r.wrong.filter(w=>w[0]>w[1]).length} times it sees something that is not there`);for(const w of r.wrong.sort((a,b)=>Math.abs(b[0]-b[1])-Math.abs(a[0]-a[1])).slice(0,+(process.env.WRONG??6)))console.log(`   thinks ${(w[0]*100).toFixed(0)} %, is ${(w[1]*100).toFixed(0)} % at ${w[2]}: ${w[3]}`)}
    for(const e of (r.events??[]).slice(0,+(process.env.SHOW??14)))console.log(`block ${(e.most/N/N*100).toFixed(0)} % for ${(e.till-e.since).toFixed(1)} s at ${e.at}, lens ${e.eye}: ${e.solid?'solid':'unknown'} ${e.by}; ${e.how}`)
    for(const d of r.pops.slice(0,+(process.env.SHOW??14)))console.log('pop ',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7],'::',d[8])
    for(const d of r.holes.slice(0,8))console.log('hole',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7])

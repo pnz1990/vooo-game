@@ -69,3 +69,5 @@ export function lean<M extends {vertexShader:string}>(m:M){
    m.vertexShader='uniform vec4 followTarget;uniform float isMirror;\n'+m.vertexShader.replace('gl_Position=projectionMatrix',parted+'gl_Position=projectionMatrix')
    return m
 }
+/** Does a material make way for the lens by itself, so that nobody else has to? Leaves draw together, grass leans, a petal lies down, a veil thins out. */
+export const givesWay=(m:{vertexShader?:string;fragmentShader?:string})=>/followTarget\.w>0\.&&isMirror==0\./.test(m.vertexShader??'')||/spared\(|parting\(/.test(m.fragmentShader??'')

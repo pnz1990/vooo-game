@@ -1,6 +1,7 @@
 import {PerspectiveCamera} from 'three'
 import {V,clamp,damp,mix,smooth,wrap} from '../math'
 import {Behind,type Scene as Cast} from './behind'
+import {close,type Near} from './near'
 import type {CameraRoutes} from './routes'
 import {pose,type Scene} from './scenes'
 
@@ -53,6 +54,8 @@ const shoulders=[.233,-.233,.479,-.479],retract=[.5,1]
 // head, or past one shoulder. Tried from the mildest on.
 const round=[0,.3,-.3,.62,-.62,.98,-.98,1.4,-1.4,1.9,-1.9],over=[0,.22,.46,.72,1,1.3]
 const snug=2.35,nearest=1.65,steepest=1.43
+// So much of the picture taken up by one thing right before the lens is too much, and so little is nothing. No step past it leads nearer to him than this.
+const brimful=.5,airy=.27,closest=1.5
 // Under an open parasol there is nothing to see of him from up there. Unless
 // somebody looks down by hand, the boom makes room for itself below the rim,
 // and the shorter it gets, the lower: it is not to come through the paper.
@@ -66,6 +69,8 @@ export const autoLead=(pace:number,weight:number,jump:number,portrait:number)=>(
 export class FollowCamera<R extends CameraScene>{
    mode:CameraMode='auto'
    readonly behind=new Behind()
+   /** Knows of everything that is drawn. Without it the lens keeps out of what the floor tells it of, and of nothing else. */
+   near?:Near
    heading=0
    pitch=.249
    radius:number
@@ -112,6 +117,14 @@ export class FollowCamera<R extends CameraScene>{
    private around=new V()
    private lean=0
    private shift=0
+   // When it last went past something in one step, and whether it is further off since than the boom is long.
+   private past=-9
+   private tried=-9
+   private beyond=false
+   private kept=false
+   private readonly towards=new V()
+   private readonly spot=new V()
+   private readonly stretched=new V()
    // On its way back behind him, because somebody asked for it.
    private home?:{to:number;left:number}
    private readonly core=new V()
@@ -130,6 +143,7 @@ export class FollowCamera<R extends CameraScene>{
    protected recoverView(){}
    reset(opening=false){
       const h=this.run.hero
+      this.beyond=this.kept=false;this.past=this.tried=-9
       this.heading=wrap(Math.PI-h.yaw)
       this.aim.copy(h.p).y+=.941
       this.pitch=.261
@@ -282,6 +296,12 @@ export class FollowCamera<R extends CameraScene>{
       const way=this.glance.copy(this.pivot).addScaledVector(this.arm,part).sub(this.core),far=way.length()
       return far<.6||!rock.hit(this.core,way.divideScalar(far),far-.2)
    }
+   // How much of the picture would there be taken up by something right before the lens, that far along the boom just tried?
+   private choked(reach:number,rad:number){
+      const {near,spot,towards,pivot,arm}=this;if(!near)return 0
+      near.gather(spot.copy(pivot).addScaledVector(arm,Math.min(reach,rad)/rad),close)
+      return near.fills(spot,towards.copy(arm).multiplyScalar(-1/rad))
+   }
    // Keep the pivot on the near side of a wall. Raise the boom over low
    // obstacles, lean around tall ones, shorten immediately and ease back out.
    protected place(dt:number,yaw:number,rad:number,following:number,space:Clearance='outside'){
@@ -328,7 +348,7 @@ export class FollowCamera<R extends CameraScene>{
             if(this.slope+more>Math.min(1.24,this.top)||(!auto&&more>.28))break
             const reach=this.probe(yaw,this.slope+more,rad,false)
             const worth=hall?Math.min(reach,enough)-1.5*more:glide?Math.min(reach,enough)-.9*Math.abs(more):reach
-            if(worth>score+.091&&this.seen(Math.min(reach,rad)/rad)){score=worth;best=reach;liftBy=more}
+            if(worth>score+.091&&this.seen(Math.min(reach,rad)/rad)&&this.choked(reach,rad)<brimful){score=worth;best=reach;liftBy=more}
             if(reach>enough)break
          }
       }
@@ -336,7 +356,7 @@ export class FollowCamera<R extends CameraScene>{
          const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
          for(const angle of shoulders){
             const side=angle*sign,available=this.probe(yaw+side,this.slope+liftBy,rad,false)
-            if(available>best+.24+(side*this.sidestep<0?.36:0)&&this.seen(Math.min(available,rad)/rad)){best=available;orbit=side}
+            if(available>best+.24+(side*this.sidestep<0?.36:0)&&this.seen(Math.min(available,rad)/rad)&&this.choked(available,rad)<brimful){best=available;orbit=side}
             if(best>rad-.085)break
          }
       }
@@ -377,13 +397,48 @@ export class FollowCamera<R extends CameraScene>{
       }
       const pitch=Math.min(this.top,this.slope+this.clearance)
       if(cap<rad-.041)this.lastNear=run.t
-      const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad
-      this.distance=Math.min(available,damp(this.distance,available,6.57,dt))
+      const available=cap<rad-.041?cap:run.t-this.lastNear<.129?Math.min(this.distance,cap):rad,was=this.distance
+      this.distance=Math.min(available,damp(was,available,6.57,dt))
+      if(this.near&&!free&&space!=='rope'&&!run.spill)this.through(this.near,dt,was,available,rad);else this.beyond=this.kept=false
       this.lens.position.copy(this.pivot).addScaledVector(this.arm,this.distance/rad)
       if(!free&&run.floor.skirt)this.pass(dt)
       if(!free&&space!=='rope')this.peep(dt,yaw,pitch,rad)
       if(!free&&space!=='rope'&&space!=='glide')this.linger(cap);else this.held.on=false
       return pitch
+   }
+   // A beam, a bell, a flag or a cog lets the boom pass, or it would never come to rest. The lens does not go through
+   // it, though: for as long as that takes there would be nothing else to see. It stays on this side of it, or it is
+   // on the other side in one step. Whatever is drawn counts, whether anybody has told the lens of it or not.
+   private through(near:Near,dt:number,was:number,available:number,rad:number){
+      const {pivot,arm,towards:ahead,spot,run:{t,floor,hero:{v}}}=this
+      const at=(d:number,soon=0)=>spot.copy(pivot).addScaledVector(arm,d/rad).addScaledVector(v,soon),clean=(d:number,soon=0)=>near.fills(at(d,soon),ahead,true)<airy
+      ahead.copy(arm).multiplyScalar(-1/rad)
+      let d=this.distance,most=available
+      // Behind the end of the boom there may be room for another step.
+      const longer=()=>{if(available>rad-.041)most=Math.max(available,Math.min(rad+1.2,floor.cameraDistance(pivot,this.stretched.copy(arm).multiplyScalar(1+1.2/rad))))}
+      if(this.beyond){longer();d=Math.min(most,damp(was,available,5,dt));if(d<available+.02){this.beyond=false;d=Math.min(d,available)}}
+      near.gather(at(d),close+.4)
+      // On this side of something it does not creep up to it again. It waits until he has led it away from there.
+      if(this.kept&&!this.beyond){
+         if(d>=available-.02&&clean(d))this.kept=false
+         else if(d>was&&!clean(Math.min(available,d+.35)))d=was
+      }else if(this.beyond&&!clean(d))d=Math.min(most,was)
+      const full=near.fills(at(d),ahead)>=brimful
+      if(full?t-this.past<.5||t-this.tried<.12:d!==was||t-this.past<1.2||was>2.3||was>available-.6){this.distance=d;return}
+      if(!this.beyond)longer()
+      near.gather(at((closest+most)/2,.15),(most-closest)/2+close+.15*v.length())
+      // Along a row of posts one would only step from one into the next: nor may there be anything a moment later.
+      const good=(q:number)=>clean(q)&&clean(q,.15)&&clean(q,.3)
+      const go=(q:number)=>{this.distance=q;this.past=t;this.beyond=q>available;this.kept=q<available;return true}
+      const closer=()=>{for(let q=Math.min(d,was)-.3;q>=closest;q-=.25)if(good(q))return go(q);return false}
+      const further=(from:number,to:number)=>{for(let q=from;q<=to;q+=.25)if(good(q)&&!near.parts(at(q),this.core))return go(q);return false}
+      // It has been close behind him for a while now. If there is a free view of him from further off, that is better.
+      if(!full){if(!further(was+.6,available)){this.distance=d;this.past=t}return}
+      // Whoever comes towards the lens leaves the thing behind him, and so does the lens. Else it is on its way to it.
+      if(v.x*ahead.x+v.z*ahead.z<-1?further(Math.max(d,was)+.3,most)||closer():closer()||further(Math.max(d,was)+.3,most))return
+      // No better place. If it only stayed in this one because of the thing, the usual one will do.
+      if(this.kept&&near.fills(at(available),ahead)<brimful){go(available);return}
+      this.distance=d;this.tried=t
    }
    // Two feelers, a little to the left and to the right of the boom, one after
    // the other. Where one of them touches a hill the lens drifts to the other
@@ -425,6 +480,8 @@ export class FollowCamera<R extends CameraScene>{
       // Not through the stone he has just jumped from.
       if(held.fade&&!this.clear(turned.position,lens.position)){held.on=false;held.next=t+.4;return}
       turned.lookAt(this.pivot)
+      // Nor with something right before it, now that it looks down there.
+      if(this.near){this.near.gather(turned.position,close);if(this.near.fills(turned.position,turned.getWorldDirection(this.towards))>=brimful){held.on=false;held.next=t+.4;return}}
       // It turns after him no faster than one can follow.
       lens.quaternion.slerp(turned.quaternion,(1-f)*smooth(0,.16,t-held.since));lens.position.copy(turned.position)
       held.seen=t
@@ -505,7 +562,8 @@ export class FollowCamera<R extends CameraScene>{
             if(want*1.5-price<=score)continue
             const reach=this.probe(yaw+o,this.slope+up,rad,false)
             const worth=1.5*Math.min(reach,want)-price+(was?.3*Math.max(0,1-2*Math.abs(o-corner.yaw)-2*Math.abs(up-corner.up)):0)
-            if(worth>score){score=worth;a=o;b=up;far=reach}
+            const clear=worth>score?worth-1.6*this.choked(reach,rad):worth
+            if(clear>score){score=clear;a=o;b=up;far=reach}
          }
          // Not worth it if it is no better there.
          if(!was&&far<best+.3){this.lean=lean;this.drawPivot(this.drawn);return}

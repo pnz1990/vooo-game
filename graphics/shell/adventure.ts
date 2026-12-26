@@ -1,4 +1,5 @@
-import type {PerspectiveCamera} from 'three'
+import type {Object3D,PerspectiveCamera,Scene} from 'three'
+import {Near} from '../src/camera/near'
 import {V,smooth} from '../src/math'
 import {chatShot} from '../src/cast/chat'
 import {conversation} from '../src/cast/conversation'
@@ -13,13 +14,14 @@ import type {Gait} from '../src/motion/gait'
 import {Motion,tick} from './motion'
 
 interface Scenery{
+   scene:Scene
    camera:PerspectiveCamera
-   room:{hero:Vooo;spirit:Pip}
+   room:{hero:Vooo;spirit:Pip;group:Object3D}
    shades:{dirty():void}
    state:{hour:number;focus:number}
    draw(clock:number):void
 }
-interface Lens{mode:string;angle:number;pitch:number;reset(pan?:boolean):void;recover():void;point(at:V,aside?:number):void;render(dt:number):void}
+interface Lens{near?:Near;mode:string;angle:number;pitch:number;reset(pan?:boolean):void;recover():void;point(at:V,aside?:number):void;render(dt:number):void}
 interface Told extends Company{
    down:number;showEnd:boolean;checkpointTime:number
    jan:Pick<Speaker,'story'>&object
@@ -140,7 +142,10 @@ export abstract class Adventure<R extends Told,G extends Scenery,L extends Lens>
       camera.updateProjectionMatrix();camera.updateMatrixWorld()
    }
    draw(){
-      const {run,g}=this,{camera}=g,a=camera.aspect,prize=run.trail.prize
+      const {run,g,lens}=this,{camera}=g,a=camera.aspect,prize=run.trail.prize
+      // It reads what there is to see while the title is up, and the rest in the first steps.
+      const {places=[],items}=run.book as Told['book']&{places?:{at:V}[]}
+      ;(lens.near??=new Near(g.scene,camera,[...items,...places].map(o=>o.at),[g.room.group])).work(this.playing?1.2:5)
       if(!this.playing)this.title()
       if(run.showEnd&&this.farewell){
          const portrait=a<=1,ease=still()?1:smooth(.17,1.93,run.t-run.checkpointTime),{eye,look,fov}=this.farewell(ease,portrait,a)

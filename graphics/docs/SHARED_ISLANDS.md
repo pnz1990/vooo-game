@@ -270,8 +270,8 @@ Give every one its own `PORT`.
   see what is drawn but missing in the plan: a vault, the roof of a lift, a dome and
   a stone knob had hidden him forty times in twenty minutes, once for six seconds.
 * `node tools/lens.mjs <island>` walks from gem to gem and counts cuts, sudden
-  turns and seconds without sight of him. With `OLD=<file>` it uses another
-  `follow.ts`: compare all islands before the shared camera changes.
+  turns, steps past something and seconds without sight of him. With `OLD=<file>` it uses
+  another `follow.ts`: compare all islands before the shared camera changes.
 * `node tools/see-touch.mjs <island>` compares what one sees with what stops him.
   `FLAGS` and `DO` start it later in the story: go into every room, and to the
   finale as well.
@@ -321,6 +321,14 @@ uses different probe angles in the hollows, on the stair and while gliding. Volc
 trail steering for the narrow climb. Banana can lock the view to the gear board and
 Berry directs the camera through the waterfall. Authored keyframes use cutaway();
 a scene with `cut` jumps back to Vooo at its end, for when a wall is in between.
+
+What the floor of an island tells the lens is what stops the boom: walls, hills, trunks. Everything else
+that is drawn, `src/camera/near.ts` finds out by itself. It reads the shapes of the scene, a little with
+every picture while the title is up, and knows from then on how much of the picture would be taken up by
+something less than a metre before the lens. Where that is more than half of it, `FollowCamera` steps to
+the other side of the thing instead of going through it. Nothing has to be registered for this, and
+nothing should be left to it that is a wall: that belongs into the floor. Leaves, grass and veils that
+give way to the lens by themselves (`src/render/shy.ts`) are left out, and so is whatever is transparent.
 
 Replay the same turns, jumps, zoom, manual orbit and recovery at fourteen checkpoints
 before and after editing using `W=640 OUT=test-results/reference node tools/chapter-trace.mjs`

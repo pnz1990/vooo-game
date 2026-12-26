@@ -29,7 +29,7 @@ class Stand {
      this.cutoff=mesh.userData.relativeRadius??0
      this.range=mesh.userData.viewDistance??Infinity
      mesh.updateWorldMatrix(true,false)
-     this.source=new Float32Array(mesh.instanceMatrix.array)
+     this.source=mesh.userData.all=new Float32Array(mesh.instanceMatrix.array)
      if(mesh.instanceColor)this.tint=new Float32Array(mesh.instanceColor.array)
      const g=this.detail=mesh.geometry
      if(!g.boundingSphere)g.computeBoundingSphere()
