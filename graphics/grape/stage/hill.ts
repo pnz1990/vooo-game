@@ -149,23 +149,24 @@ export function temple(m:Mason,floor=m){
    m.rubble(8.4,y,-5.0,.8,11);m.rubble(-7.3,y,-4.4,1.2,5)
 }
 /** Roots that have come down over the storeys from the tree on the top. They lie on every ledge and against every
- * wall, so that nobody and no lens gets behind them: how high, and how far out to the east and to the north. */
+ * wall, as solid as those, so that nobody and no lens gets behind them: how high, and how far out to the east and to the north. */
 const levels=[[9.95,.7,.6],[9.45,1.7,1.5],[8.82,1.95,1.75],[8.82,2.9,2.5],[8.35,3.12,2.72],[7.1,3.0,2.6],[6.74,3.4,3.0],[6.74,4.35,4.0],[6.25,4.68,4.33],[4.7,4.5,4.12],[4.26,4.9,4.5],[4.26,6.0,5.6],[3.7,6.34,5.94],[2.2,6.2,5.86],[.6,6.22,5.88],[-.12,6.6,6.3]] as const
 /** Where one may end: a tip that hangs down a wall, or one that lies on a ledge or on the ground. */
 const ends=[5,7,9,11,13,15]
 function roots(b:Draft){
    const r=rng(41),y=crest.y,tint=new T.Color(0x6d5a58)
    for(let i=0;i<17;i++){
-      let a=TAU*i/17+r(-.10,.10);const w=r(.10,.21),line:V[]=[],s0=Math.sin(a),c0=Math.cos(a)
+      let a=TAU*i/17+r(-.10,.10);const w=r(.10,.21),thick=(k:number)=>w*(1-.55*k/levels.length),line:V[]=[],s0=Math.sin(a),c0=Math.cos(a)
       // Over the front with the door and the bowls, and over the little shrine, they stay on the ledges.
       let far=ends[Math.min(ends.length-1,Math.floor(r(1,6.6)))];const front=s0>.62,shrine=c0<-.8&&Math.abs(s0)<.45;if(front||shrine)far=Math.min(far,11)
       for(let k=0;k<=far;k++){
          // It wanders a little, but not round a corner: there stand the piers.
          a+=r(-.035,.035);const [h,X,Z]=levels[k],c=Math.cos(a),s=Math.sin(a),q=Math.min(X/Math.max(.001,Math.abs(c)),Z/Math.max(.001,Math.abs(s)));let x=c*q,z=s*q
          if(k>10){const wide=Math.abs(x)>=X-.01?Z:X,at=Math.abs(x)>=X-.01?z:x,keep=Math.sign(at)*Math.min(Math.abs(at),wide-1.5);if(Math.abs(x)>=X-.01)z=keep;else x=keep}
-         line.push(new V(x,y+h+(k===far&&(k===7||k===11)?-.04:0),-.5+z))
+         // On a ledge it has sunk into the moss, so that he walks over it.
+         const lies=k>0&&(levels[k-1][0]===h||levels[k+1]?.[0]===h);line.push(new V(x,y+h-(lies?thick(k)+.035:0),-.5+z))
       }
-      sweep(b,line.map((p,k)=>ring(p,w*(1-.55*k/levels.length)*(k===far?.35:1))),tint,{sides:8,divisions:line.length*4,length:1,offset:r(),ribs:(q,v)=>1+.14*Math.sin(3*q+v*19+i)})
+      sweep(b,line.map((p,k)=>ring(p,thick(k)*(k===far?.35:1))),tint,{sides:8,divisions:line.length*4,length:1,offset:r(),ribs:(q,v)=>1+.14*Math.sin(3*q+v*19+i)})
    }
 }
 export interface Hill{root:T.Group;solid:T.Group;light:T.Group;head:T.Group;crown:T.Group}
@@ -189,7 +190,7 @@ export function hill(u:Fields):Hill{
    roots(grown)
    const trunk=new T.Mesh(tree.wood,bark);trunk.name='Temple tree';trunk.position.set(0,crest.y+9.1,-.5)
    const sprays=new T.InstancedMesh(tree.canopy,leaf.colour,1);sprays.setMatrixAt(0,new T.Matrix4().setPosition(0,crest.y+9.1,-.5));sprays.setColorAt(0,new T.Color(.96,.4,.6));sprays.customDepthMaterial=leaf.cutout;sprays.name='Temple tree leaves'
-   const g=grown.mesh(bark,'Roots over the temple');light.add(g,trunk);crown.add(sprays)
+   solid.add(grown.mesh(bark,'Roots over the temple'));light.add(trunk);crown.add(sprays)
    root.add(solid,light,crown)
    return {root,solid,light,head:skull_,crown}
 }
