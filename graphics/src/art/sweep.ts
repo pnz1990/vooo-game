@@ -111,9 +111,20 @@ export const timber=/*glsl*/`
    float dusty=smoothstep(.53,.63,dust.g*.46+skin.g*.32+bark.g*.37);
    float barkShade=.62+.52*coarse.g+.45*bark.g-furrow*.461-pocket*.381;
    base*=mix(1.,barkShade+max(.0,dusty)*.21,detail);
+   // From near: fibres no thicker than a finger, along the wood. How far it is once round nobody tells the paint, so it
+   // measures that, and goes over from one doubling to the next.
+   float close_=smoothstep(6.5,2.,distance(P,cameraPosition))*detail;
+   vec2 ux_=dFdx(patchUV),uy_=dFdy(patchUV);vec3 px_=dFdx(P),py_=dFdy(P);vec4 fibre=vec4(.5);
+   if(close_>.004){
+      float girth_=log2(clamp(length(px_*uy_.y-py_*ux_.y)/max(abs(ux_.x*uy_.y-uy_.x*ux_.y),1e-9),.25,16.));
+      vec2 fast_=vec2(exp2(floor(girth_)),.21)*1.9,twice_=vec2(2.,1.),fine_=patchUV*fast_+.09*(bark.gb-.5)+.07*(skin.rg-.5)+A.z;
+      ux_*=fast_;uy_*=fast_;
+      fibre=mix(textureGrad(randomField,fine_,ux_,uy_),textureGrad(randomField,fine_*twice_,ux_*twice_,uy_*twice_),fract(girth_));
+      base*=1.+close_*(.55*(fibre.g-.5)-.36*smoothstep(.45,.27,fibre.r+.16*(skin.g-.5)));
+   }
    base+=vec3(.058,.045,.034)*dusty*skin.g*mix(.16,.89,A.x)*detail;
    float moss=smoothstep(.48,.76,n.y*.24+coarse.g*.34+dust.g*.29+bark.r*.27);
    base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);
-   n=normalize(n+(bark.grb-.5)*.42*detail+(skin.bgr-.5)*.196*detail);
+   n=normalize(n+(bark.grb-.5)*.42*detail+(skin.bgr-.5)*.196*detail+(fibre.brg-.5)*.17*close_);
    rim=.17;rough=.906;
 `

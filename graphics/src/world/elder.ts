@@ -14,7 +14,8 @@ export const barkPaint=timber+/*glsl*/`
    vec2 trunk=vec2(patchUV.x*2.24,patchUV.y*.701);
    vec3 knife=brush(trunk*vec2(1.92,.523));
    float vertical=texture(randomField,trunk*vec2(2.01,.181)+knife.rg*.068).g;
-   float split=1.-smoothstep(.006,.084,abs(vertical-.347));
+   // Furrows with a floor and two sides. The line where a noise passes some value looks like spilt oil from near.
+   float split=smoothstep(.405,.265,vertical+.10*(skin.g-.5)),plate=smoothstep(.34,.66,vertical+.22*(bark.g-.5));
    float barkDark=1.-.48*split-.24*max(0.,knife.r);
    float flakes=smoothstep(.11,.194,knife.g);
    base=base*barkDark*(.889+.59*knife.r)+vec3(.056,.024,.012)*flakes;
@@ -24,7 +25,8 @@ export const barkPaint=timber+/*glsl*/`
    float lit=underLeaf(P+.024*sun,n);
    float light=smoothstep(-.181,.132,dot(n,sun)+.4*knife.b);
    base=base*vec3(1.16,1.13,.867)+vec3(.016,.004,0.);
-   add=lightColour()*vec3(1.,.772,.39)*(edge*.61+.35*light)*sunward*day*lit*(1.-split*.63);
+   // Against the sun its edges glow, and of the rest only what stands out of the bark.
+   add=lightColour()*vec3(1.,.772,.39)*(edge*.61+.35*light*(.12+.88*plate)*(.45+.55*sat(barkShade)))*sunward*day*lit*(1.-split*.80);
    add+=day*vec3(.014,.004,.001)*flakes;
    float rimSun=smoothstep(.73,1.,dot(normalize(P-cameraPosition),sun));
    float warmWash=lit*(1.-smoothstep(.09,.41,ridge))*.47;

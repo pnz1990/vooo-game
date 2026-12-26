@@ -56,6 +56,16 @@ export function leaf(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Col
  const many=2*last
  for(let i=0;i<many;i++)b.triangle(k,k+1+i,k+1+(i+1)%many)
 }
+/** A single petal that has come off: narrow where it grew, round and notched at the other end, its rim curled up. `put` lays each
+ *  of its points, from -1 to 1 along it and as much less across, `rise` above whatever it lies on. */
+export function shed(b:Draft,put:(along:number,across:number,rise:number,tone:number)=>void){
+ const k=b.count,half=[[-.60,.25],[.04,.55],[.66,.56],[1.04,.24]]
+ put(.12,0,0,.97);put(-1.04,0,.16,.80)
+ for(const [x,y] of half)put(x,y,.30*y*y+.10*x*x,.92+.12*x)
+ put(.90,0,.07,1)
+ for(const [x,y] of half.reverse())put(x,-y,.30*y*y+.10*x*x,.92+.12*x)
+ for(let i=0;i<10;i++)b.triangle(k,k+1+(i+1)%10,k+1+i)
+}
 export function flower(b:Draft,origin:V,ray:V,length:number,count:number,base:number,end:number,rise:number,phase:number){
  const right=new V(1,0,0).addScaledVector(ray,-ray.x).normalize()
  const fwd=new V().crossVectors(right,ray)

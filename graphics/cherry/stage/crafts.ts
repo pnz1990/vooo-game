@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {V,TAU,mix,up} from '../../src/math'
+import {V,TAU,mix,smooth,up} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {Carpenter,joinery} from '../../src/art/joinery'
-import {loft} from '../../src/art/loft'
+import {loft,oval} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
 import {piping} from '../../src/cast/form'
@@ -156,38 +156,51 @@ export function windmill(u:Fields,shades?:Shades){
 }
 
 // Cloth that the wind reaches. mask.y is how far a point is from its rope.
-export function cloth(u:Fields){
-   return celPaint(u,shy+'vec3 stroke=brush(P.xy*.4+P.z*.3);base*=.9+.35*stroke.r;wrap=.3;add=base*.12*day;rim=.2;',{},`
+export function cloth(u:Fields,sewn=''){
+   return celPaint(u,shy+'vec3 stroke=brush(P.xy*.4+P.z*.3);base*=.9+.35*stroke.r;'+sewn+'wrap=.3;add=base*.12*day;rim=.2;',{},`
       float fly=A.y,ph=t*(2.1+wind*3.)+P.x*1.7+P.y*1.3+A.z*7.;
       P+=vec3(sin(ph)*.35,.12*sin(ph*1.3),cos(ph*.83)*.5)*fly*(.35+wind*1.2);`)
 }
+// Folded over and sewn all round: a darker border with a seam. patchUV runs from edge to edge, and to 1 at the point of a small
+// flag. On a pennant it starts at 2.
+const hem=`
+   float rim_=patchUV.y>1.5?.31*(1.-abs(patchUV.x)):.24*(1.-patchUV.y-abs(patchUV.x)),w_=fwidth(rim_)+.003,sewn_=1.-smoothstep(.034-w_,.034+w_,rim_);
+   base*=1.-.26*sewn_-.30*smoothstep(.008+w_,.0,abs(rim_-.036));
+`
 export function flags(u:Fields,shades?:Shades){
    const root=new T.Group(),wood=new Carpenter(818),b=new Draft(),string=new Draft(),mill=isleOf.get('mill')!
    root.name='Bunting'
    const inks=[0xd65f4c,0xf0c56a,0x6fa3a8,0xe98b95,0xf6ead2,0x7d86b8]
-   const pole=(x:number,n:number,tall:number,s=mill)=>{const y=cap(s,x,n);wood.beam(at(x,y-.5,n),at(x+.05,y+tall,n),.12,.12,oak,0,.78);wood.lash(at(x+.04,y+tall-.42,n),.085,.016,4);return at(x+.05,y+tall-.3,n)}
+   const pole=(x:number,n:number,tall:number,s=mill)=>{const y=cap(s,x,n);wood.beam(at(x,y-.5,n),at(x+.05,y+tall,n),.12,.12,oak,0,.78);wood.lash(at(x+.04,y+tall-.42,n),.085,.016,4);oval(string,at(x+.05,y+tall+.05,n),.115,.125,.115,gilt,{segments:16,steps:10});return at(x+.05,y+tall-.3,n)}
    const hang=(a:V,c:V,sag:number,count:number)=>{
       const pt=(f:number)=>a.clone().lerp(c,f).add(new V(0,-sag*4*f*(1-f),0))
       piping(string,Array.from({length:17},(_,i)=>pt(i/16)),.018,rope,4,1)
       for(let i=0;i<count;i++){
-         const p=pt((i+.35)/count),q=pt((i+1)/count),tip=p.clone().lerp(q,.5).add(new V(0,-.52,0)),k=b.count,ink=new T.Color(inks[i%inks.length])
-         b.point(p,ink,-1,0,1,0,i*.13);b.point(q,ink,1,0,1,0,i*.13);b.point(tip,ink,0,1,1,.5,i*.13);b.triangle(k,k+2,k+1)
+         // A scrap of cloth between two knots: it bellies out, and never hangs quite straight.
+         const p=pt((i+.35)/count),q=pt((i+1)/count),k=b.count,ink=new T.Color(inks[i%inks.length]),out=new V(p.z-q.z,0,q.x-p.x).normalize(),lean=.05*Math.sin(i*2.4)
+         for(let j=0;j<=4;j++)for(const s of [-1,0,1]){
+            const v=j/4,x=s*(1-.98*v),m=p.clone().lerp(q,.5+.5*x);m.y-=.52*v+.02*(1-x*x)*(1-v)
+            m.addScaledVector(out,(1-x*x)*(.055*Math.sin(v*2.6)+.02)+lean*v);b.point(m,ink,x,v,1,.5*v,i*.13)
+         }
+         b.join(k,2,4)
       }
    }
-   // Long torn pennants, red as the ones in the painting.
+   // Long pennants, red as the ones in the painting. The wind lays them in folds, and they end like a swallow's tail.
    const pennant=(p:V,dir:V,long:number,wide:number)=>{
-      const k=b.count,rows=12,c=new T.Color()
-      for(let j=0;j<=rows;j++)for(const s of [0,1]){
-         const f=j/rows,v=p.clone().addScaledVector(dir,f*long).add(new V(0,-s*wide*(1-.35*f)-.32*f*f*long+.06*Math.sin(f*8),0))
-         b.point(v,c.setHex(0xc9543f).multiplyScalar(1.08-.25*f),s*2-1,f,1,f*.8,p.x)
+      const k=b.count,rows=24,cols=6,c=new T.Color(),side=new V(-dir.z,0,dir.x)
+      for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+         const s=i/cols,g=j/rows,f=g*(1-.19*(1-Math.abs(2*s-1))*smooth(.45,1,g)),fold=Math.sin(f*9.2+s*1.7+p.x),small=Math.sin(f*19+s*3.1)
+         const v=p.clone().addScaledVector(dir,f*long).addScaledVector(side,(.105*fold+.032*small)*Math.min(1,f*3.4)*wide/.62)
+         v.y+=-s*wide*(1-.30*f)-.32*f*f*long+.06*Math.sin(f*8)
+         b.point(v,c.setHex(0xc9543f).multiplyScalar(1.08-.2*f),s*2-1,f+2,1,f*.8,p.x)
       }
-      for(let j=0;j<rows;j++)if(j<rows-1)b.quad(k+2*j,k+2*j+1,k+2*j+3,k+2*j+2);else b.triangle(k+2*j,k+2*j+1,k+2*j+2)
+      b.join(k,cols,rows)
    }
    const [a,c,e]=poles.map(o=>pole(o.x,o.n,o.tall))
    hang(a,c,.6,7);hang(c,at(millAt.x-.6,c.y+.7,millAt.n+.4),.9,12);hang(at(millAt.x+.6,c.y+.5,millAt.n+.4),e,.5,6)
    pennant(a.clone().add(new V(0,.25,0)),new V(-.95,0,.2).normalize(),2.5,.62);pennant(e.clone().add(new V(0,.3,0)),new V(-.9,0,.35).normalize(),2.7,.66)
    const w=pole(-92.4,-18.8,4.2,isleOf.get('west2')!);pennant(w.clone().add(new V(0,.2,0)),new V(-.9,0,.3).normalize(),2.6,.6)
-   root.add(wood.mesh(joinery(u),'Flag poles'),string.mesh(celPaint(u),'Bunting line'),b.mesh(cloth(u),'Bunting'))
+   root.add(wood.mesh(joinery(u),'Flag poles'),string.mesh(celPaint(u),'Bunting line'),b.mesh(cloth(u,hem),'Bunting'))
    root.children[1].userData.noClip=root.children[2].userData.noClip=true
    shades?.register(root,STILL)
    return root

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,rng,noise,TAU} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {blade} from '../../src/art/petals'
+import {blade,shed} from '../../src/art/petals'
 import {ground} from '../../src/world/land'
 import {meadowMaterial} from '../../src/art/meadow'
 import {celPaint} from '../../src/cast/paint'
@@ -95,7 +95,7 @@ function meadow(g:Gallery,verge:Verge){
 export function glade(g:Gallery,verge:Verge){
    const {u}=g,forest=new T.Group(),r=rng(7102)
    const bank=new GardenRock(61071),masonry=new Draft(),lacquer=new Draft(),lamps=new Draft(),petals=new Draft()
-   const bright=new T.Color(0xd7b880),cool=new T.Color(0xffe4d3)
+   const bright=new T.Color(0xd7b880),cool=new T.Color(0xffe4d3),ink=new T.Color()
    forest.name='Wood of small bells'
    forest.add(meadow(g,verge))
    for(let j=0;j<158;j++){
@@ -116,13 +116,12 @@ export function glade(g:Gallery,verge:Verge){
       const s=r(3.1,52.316)
       const p=at(s,r(-2.41,2.41)),shade=noise(p.x*.713,p.z*.682)
       if(shade<.281||shade<.577&&r()<.731)continue
-      const a=r(0,TAU),size=r(.021,.077),key=petals.count
+      const a=r(0,TAU),size=r(.021,.077)
       const colour=r()<.42?bright:cool
-      for(const [x,z] of [[-1,0],[0,.531],[1.1,0],[0,-.531]]){
+      shed(petals,(x,z,rise,tone)=>{
          const i=p.x+size*(Math.sin(a)*x-Math.cos(a)*z),k=p.z+size*(Math.cos(a)*x+Math.sin(a)*z)
-         petals.point(new V(i,ground(i,k)+.023+size*z*.259,k),colour,x,z)
-      }
-      petals.quad(key,key+1,key+2,key+3)
+         petals.point(new V(i,ground(i,k)+.012+size*rise,k),ink.copy(colour).multiplyScalar(tone),x,z)
+      })
    }
    const litter=petals.mesh(material(u,'thin=.18; rim=.16;'),'Fallen petals')
    litter.userData.noShade=litter.userData.noClip=true

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {TAU,V,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
-import {blade} from '../../src/art/petals'
+import {blade,shed} from '../../src/art/petals'
 import {meadowMaterial} from '../../src/art/meadow'
 import type {Fields} from '../../src/render/field'
 import {celPaint} from '../../src/cast/paint'
@@ -11,7 +11,7 @@ import {celPaint} from '../../src/cast/paint'
 // petals trace the rotating column of warm air, even when seen from above.
 export function poppy(u:Fields,sleeper=false){
    const g=new T.Group(),fan=new Draft(),face=new Draft(),petals=new Draft(),stream=new Draft()
-   const r=rng(89132),bud=new Draft()
+   const r=rng(89132),bud=new Draft(),ink=new T.Color()
    const c0=new T.Color(0x165050),c1=new T.Color(0x92c45b)
    for(let i=0;i<22;i++){
       const a=i*2.40001+r(-.151,.151)
@@ -41,24 +41,21 @@ export function poppy(u:Fields,sleeper=false){
        new T.Color(0x53549b),new T.Color(0xf09596),{rows:9,cols:6,taper:.62,curl:.35,crease:-.38,fine:true})
    }
    for(let i=0;i<42;i++){
-      const start=stream.count
       const a=r(0,TAU),h=r(),rad=r(.339,.986)
       const v=new V(Math.cos(a),0,Math.sin(a)).multiplyScalar(rad)
       const c=new T.Color(i%3?0xfffbba:0x91f5db)
       const len=r(.031,.11)
-      for(const [x,y] of [[-1,0],[0,-2],[1,0],[0,2]]){
-         stream.point(new V(v.x+x*len*.51,y*len,v.z+x*len*.27),c,h,rad,.989,v.x,v.z)
-      }
-      stream.quad(start,start+1,start+2,start+3)
+      shed(stream,(x,z,rise,tone)=>stream.point(new V(v.x+x*len*1.3,rise*len*1.3,v.z+z*len*1.3),ink.copy(c).multiplyScalar(tone),h,tone,.989,v.x,v.z))
    }
-   const wind=celPaint(u,'add=base*.86;',{},`
+   // Every petal turns over and over on its way up. It opens out of nothing, and is gone before it could be seen to stop.
+   const wind=celPaint(u,'add=base*(.40+.42*abs(dot(n,normalize(P-cameraPosition))));',{},`
      float h=fract(t*.53+uv.x);
-     float a=t*2.85+h*2.31;
-     mat2 spin=mat2(cos(a),sin(a),-sin(a),cos(a));
-     vec2 delta=spin*(position.xz-A.yz)*sin(h*3.14159);
+     float a=t*2.85+h*2.31,b=t*2.7+uv.x*43.,c=t*1.9+uv.x*71.;
+     mat2 spin=mat2(cos(a),sin(a),-sin(a),cos(a)),over=mat2(cos(b),sin(b),-sin(b),cos(b)),round=mat2(cos(c),sin(c),-sin(c),cos(c));
+     vec3 own=vec3(position.x-A.y,position.y,position.z-A.z)*smoothstep(0.,.2,h)*smoothstep(1.,.72,h);
+     own.yz=over*own.yz;own.xz=round*own.xz;N.yz=over*N.yz;N.xz=round*N.xz;
      vec2 rad=spin*A.yz*(1.-h*.44);
-     P.xz+=(rad+delta)-position.xz;
-     P.y+=.34+3.211*h;
+     P+=vec3(rad.x,.34+3.211*h,rad.y)+own-position;
    `)
    const draft=stream.mesh(wind,'Rising pollen')
    draft.geometry.boundingSphere!.radius=4.1
