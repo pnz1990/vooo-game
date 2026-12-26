@@ -20,7 +20,7 @@ float shadeCavities(vec3 p){
    float radius=min(6.,.316+.024*(-p.z));
    const float samples=12.;
    vec2 dir=normalize(vec2(.662,.327));
-   float a=rand(floor(gl_FragCoord.xy))*.79;
+   float a=sift(floor(gl_FragCoord.xy))*.79;
    dir=mat2(cos(a),sin(a),-sin(a),cos(a))*dir;
    float total=.0;
    // Always two opposite ones at a time: beside an edge one of them meets it whichever way the pair is turned,

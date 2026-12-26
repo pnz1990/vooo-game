@@ -75,7 +75,7 @@ export function afloat(u:Fields,s:Slab):Afloat{
       // The camera swings through the rigging, so it thins out up close.
       const chains=iron.mesh(celPaint(u,`rim=.3;
          float near=smoothstep(.5,.2,distance(P,cameraPosition));
-         if(near>fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;`),'Chains')
+         if(near>sift(gl_FragCoord.xy))discard;`),'Chains')
       root.add(chains)
    }
    root.position.set(s.x,s.y,-s.n)

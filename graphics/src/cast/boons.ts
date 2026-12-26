@@ -77,7 +77,7 @@ export class Boons{
          float f=patchUV.y,a=patchUV.x*6.2831853,left=sat(1.-spent_/.5);
          float curl=sin(a*9.+f*7.-spent_*26.)*.5+.5;
          float body=smoothstep(0.,.5,f)*smoothstep(1.,.86,f)*(.42+.58*curl)*left;
-         if(body<rand(gl_FragCoord.xy)*.96+.02)discard;
+         if(body<sift(gl_FragCoord.xy)*.96+.02)discard;
          base=mix(dye(vec3(.42,.72,.98)),dye(vec3(1.,.93,.70)),smoothstep(.5,.92,f));
          diffuseOnly=1.;add=base*.55;`.replaceAll('spent_','spentStorm'),{spentStorm:this.spent}),'The storm in the shield')
       const material=this.ring.material as T.ShaderMaterial

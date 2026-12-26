@@ -176,12 +176,14 @@ export class Foundry extends Stage{
       meter.begin('landscape')
       this.visibility.select(camera)
       const hidden=this.behind()
-      let colour=raw.texture
-      if(sea)colour=this.water.draw(renderer,scene,camera,raw,{before(){meter.end();meter.begin('water')},after(){meter.end();meter.begin('air')}})
-      else{renderer.setRenderTarget(raw);renderer.render(scene,camera)}
-      for(const m of hidden)m.layers.enable(0)
-      meter.end()
       this.resolve.material.uniforms.ajar.value=this.gate
-      this.resolveFrame(this.resolve,this.lit,colour)
+      this.expose(()=>{
+         let colour=raw.texture
+         if(sea)colour=this.water.draw(renderer,scene,camera,raw,{before(){meter.end();meter.begin('water')},after(){meter.end();meter.begin('air')}})
+         else{renderer.setRenderTarget(raw);renderer.render(scene,camera)}
+         for(const m of hidden)m.layers.enable(0)
+         meter.end()
+         return colour
+      },{pass:this.resolve,into:this.lit})
    }
 }

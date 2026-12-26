@@ -50,7 +50,7 @@ export function slashMark(u:Fields){
       float f=patchUV.x,h=patchUV.y,head=1.18*smoothstep(0.,.17,cutAge),tail=1.18*smoothstep(.07,.34,cutAge);
       float on=smoothstep(tail,tail+.35,f)*smoothstep(head+.02,head-.03,f);
       float body=on*smoothstep(0.,.75,h)*smoothstep(1.,.93,h);
-      if(body<rand(gl_FragCoord.xy)*.9+.05)discard;
+      if(body<sift(gl_FragCoord.xy)*.9+.05)discard;
       base=mix(dye(vec3(.62,.86,.42)),dye(vec3(1.,.98,.82)),smoothstep(.45,.95,h));
       diffuseOnly=1.;add=base*.42;`),'Path of the sword')
    const material=m.material as T.ShaderMaterial

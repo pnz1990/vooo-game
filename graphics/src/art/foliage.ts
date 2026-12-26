@@ -132,7 +132,7 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
    if(isMirror*P.y<-.05)discard;
    // Whatever would stand between the lens and him makes way, spray by spray. Shadows stay as they are.
    vec2 middle=(floor(shoot*2.)+.5)*.5,off=(shoot-middle)/max(.02,spared(P,shoot,middle,.25));
-   vec4 leaf=texture(sprig,middle+off,-.32);
+   vec4 leaf=nearer(sprig,middle+off,-.32);
    if(leaf.a<.325||max(abs(off.x),abs(off.y))>.249)discard;
    vec3 dir=normalize(P-cameraPosition);
    vec3 normal=normalize(N+vec3(leaf.r-.5,leaf.b-.5,leaf.g-.5)*.47);

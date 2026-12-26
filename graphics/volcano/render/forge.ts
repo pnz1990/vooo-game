@@ -72,9 +72,11 @@ export class Forge extends Stage{
       meter.end()
       meter.begin('landscape')
       this.visibility.select(camera)
-      renderer.setRenderTarget(raw)
-      renderer.render(scene,camera)
-      meter.end()
-      this.resolveFrame(this.resolve,this.bent)
+      this.expose(()=>{
+         renderer.setRenderTarget(raw)
+         renderer.render(scene,camera)
+         meter.end()
+         return raw.texture
+      },{pass:this.resolve,into:this.bent})
    }
 }

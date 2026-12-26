@@ -6,7 +6,13 @@ import {lights} from './field'
 import {Lighting,type LightingProfile} from './lighting'
 import {Film,colourTarget} from './film'
 import {Meter} from './meter'
+import {Afterimage,type Walker} from './afterimage'
 import {LIVE,Shades} from './shadow'
+
+/** Points of the canvas for one of the window: as many as the screen has, but no more than anybody can tell apart. */
+export function density(wide:number,high:number,screen:number){
+   return Math.min(Math.max(1,screen||1),2,Math.max(1,Math.sqrt(3840*2160/(wide*high))))
+}
 
 // One set of textures, light uniforms and post-processing resources per
 // active canvas. Islands own their scenery and any intermediate passes.
@@ -19,7 +25,10 @@ export abstract class Stage{
    readonly camera:T.PerspectiveCamera
    readonly renderer:T.WebGLRenderer
    readonly film=new Film(this.u)
+   /** What the scene is painted into. It has fewer points than the canvas: `afterimage` makes one sharp picture out of many. */
    readonly raw=colourTarget(1,1,true)
+   readonly afterimage=new Afterimage(this.u)
+   private readonly walkers:readonly Walker[]
    readonly shades=new Shades(this.u)
    readonly room=new Room(this.u)
    readonly meter:Meter
@@ -35,6 +44,7 @@ export abstract class Stage{
       this.scene.add(this.room.group)
       this.shades.register(this.room.hero.node,LIVE)
       this.shades.register(this.room.spirit.node,LIVE)
+      this.walkers=[{at:this.u.followTarget.value,wide:1.25},{at:this.room.spirit.node.position,wide:.62}]
    }
 
    useIslandLook(){
@@ -49,31 +59,46 @@ export abstract class Stage{
       this.time=t
    }
 
-   /** Combine a depth-aware atmospheric pass, Pip's halo and the common film. */
-   protected resolveFrame(pass:T.Mesh<T.BufferGeometry,T.ShaderMaterial>,target:T.WebGLRenderTarget,colour:T.Texture=this.raw.texture){
-      const {raw,renderer,camera,meter}=this,q=pass.material.uniforms
+   /** From the lens to the screen, the same on every island. `paint` leaves the solid things in `raw` and answers with the
+    * picture; `air` may lay something over it that has to know how far away everything is, into a canvas of its own. */
+   protected expose(paint:()=>T.Texture,air?:{pass:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;into:T.WebGLRenderTarget}){
+      const {raw,renderer,camera,meter,afterimage,film,u,canvas}=this
+      afterimage.shake(camera,raw.width,raw.height)
+      let colour=paint()
       meter.begin('film')
-      q.scene.value=colour
-      q.zMap.value=raw.depthTexture
-      q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-      q.eye.value.copy(camera.position)
-      renderer.setRenderTarget(target)
-      renderer.render(pass,camera)
+      if(air){
+         const q=air.pass.material.uniforms
+         q.scene.value=colour
+         q.zMap.value=raw.depthTexture
+         q.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
+         q.eye.value.copy(camera.position)
+         renderer.setRenderTarget(air.into)
+         renderer.render(air.pass,camera)
+         colour=air.into.texture
+      }
       this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-      this.film.draw(renderer,camera,target.texture,raw.depthTexture!)
+      const whole=afterimage.resolve(renderer,camera,colour,raw,this.walkers)
+      u.pixel.value.set(1/canvas.width,1/canvas.height)
+      film.draw(renderer,camera,whole,raw.depthTexture!)
+      u.pixel.value.set(1/raw.width,1/raw.height)
       meter.end()
    }
 
+   /** The canvas has as many points as the screen, and `state.scale` says how many of them, along each side, are painted anew every time. */
    resize(){
-      const w=Math.max(1,Math.round(innerWidth*this.state.scale)),h=Math.max(1,Math.round(innerHeight*this.state.scale))
-      if(this.canvas.width===w&&this.canvas.height===h&&this.raw.width===w&&this.raw.height===h)return
-      this.renderer.setSize(w,h,false)
-      this.canvas.style.width='100vw'
-      this.canvas.style.height='100dvh'
-      this.camera.aspect=w/h
+      const dense=density(innerWidth,innerHeight,devicePixelRatio),wide=Math.max(1,Math.round(innerWidth*dense)),high=Math.max(1,Math.round(innerHeight*dense))
+      const w=Math.max(1,Math.round(wide*this.state.scale)),h=Math.max(1,Math.round(high*this.state.scale))
+      if(this.canvas.width===wide&&this.canvas.height===high&&this.raw.width===w&&this.raw.height===h)return
+      if(this.canvas.width!==wide||this.canvas.height!==high){
+         this.renderer.setSize(wide,high,false)
+         this.canvas.style.width='100vw'
+         this.canvas.style.height='100dvh'
+         this.film.resize(wide,high)
+         this.afterimage.resize(wide,high)
+      }
+      this.camera.aspect=wide/high
       this.camera.updateProjectionMatrix()
       this.u.pixel.value.set(1/w,1/h)
-      this.film.resize(w,h)
       this.raw.setSize(w,h)
       this.resizePasses(w,h)
    }

@@ -42,6 +42,10 @@ export function lights():Fields{
   // A wall that makes way as a whole: two corners of a box, and how far.
   stageLow:{value:new T.Vector4(0,0,0,0)},stageHigh:{value:new T.Vector4(0,0,0,0)},
   viewNear:{value:.045},viewFar:{value:1850},
+  // Which of the pictures this is that come together to one, see afterimage.ts.
+  frame:{value:0},
+  // By how much finer textures are looked up than the points of the picture ask for, in halvings.
+  finer:{value:0},
  }
  for(const [k,v] of Object.entries(defaults)) f[k]={value:v}
  return f
@@ -52,9 +56,15 @@ export const globals=/*glsl*/`
 uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;
 uniform vec3 sun,keyLight;
 uniform vec4 pipLight,followTarget,stageLow,stageHigh;
-uniform float isMirror,viewNear,viewFar;
+uniform float isMirror,viewNear,viewFar,frame,finer;
 uniform vec2 pixel;
 uniform sampler2D randomField,daubs;
+// A picture has fewer points than the screen: textures are looked up as if it had as many. three.js calls what goes into a
+// corner of a triangle an attribute, and only there one may not ask for that.
+#ifndef attribute
+vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
+#define texture(S,P) texture(S,P,finer)
+#endif
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
@@ -69,6 +79,8 @@ vec3 brush(vec2 p) {
  return (under-.423)*.65+(marks-.428)*.53;
 }
 float rand(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// The same, but another one for every picture: what is let through by it dot by dot looks like a veil after a few of them.
+float sift(vec2 p){return rand(p+5.588238*frame);}
 float viewDepth(float z){return viewNear*viewFar/(viewFar-z*(viewFar-viewNear));}
 float sunward(vec3 dir){return length(dir-sun);}
 // Inside the great isle of the third chapter there is no sky. A paint that

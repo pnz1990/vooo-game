@@ -2,7 +2,7 @@
 // is thin may pass before it like a lamp post past the window of a train.
 // Only what the lens is just about to touch goes, in the last hand's breadth,
 // or one would look at the inside of it.
-export const grain='fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))'
+export const grain='sift(floor(gl_FragCoord.xy))'
 export const touching=(from=.16,to=.42)=>`{float c=distance(cameraPosition,P);if(followTarget.w>0.&&c<${to.toFixed(3)}&&c<${from.toFixed(3)}+${(to-from).toFixed(3)}*${grain})discard;}`
 export const shy=touching()
 // What is long and thick, and swings, needs more room than that.

@@ -84,7 +84,7 @@ export class Swordplay{
       c.join(0,n,3)
       const paint=celPaint(u,/*glsl*/`
          float f=patchUV.x,h=patchUV.y,body=smoothstep(0.,.16,f)*smoothstep(1.,.84,f)*smoothstep(1.,.35,h)*.82;
-         if(body<rand(gl_FragCoord.xy)*.94+.04)discard;
+         if(body<sift(gl_FragCoord.xy)*.94+.04)discard;
          base=mix(dye(vec3(1.,.80,.70)),dye(vec3(.86,.30,.46)),smoothstep(0.,.7,h));diffuseOnly=1.;add=base*.10;`)
       paint.side=T.DoubleSide
       for(let i=0;i<most;i++){const m=c.mesh(paint,'Front of the wave');m.frustumCulled=false;m.visible=false;m.userData.noShade=true;this.crest.push(m)}

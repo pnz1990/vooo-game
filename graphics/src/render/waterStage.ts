@@ -36,17 +36,16 @@ export abstract class WaterStage extends Stage{
    meter.end()
    meter.begin('landscape')
    if(!this.room.active)visibility.select(camera)
-   let result=raw.texture
-   if(still){
-      renderer.setRenderTarget(raw)
-      renderer.render(scene,camera)
-      if(!this.room.active)result=lake.dry(renderer,camera,raw)
-   }else result=lake.draw(renderer,scene,camera,raw,{before(){meter.end();meter.begin('water')},after(){meter.end();meter.begin('air')}})
-   this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-   meter.end()
-   if(test){const now=renderer.getRenderTarget();test.sample(camera,raw.depthTexture!);renderer.setRenderTarget(now)}
-   meter.begin('film')
-   this.film.draw(renderer,camera,result,raw.depthTexture!)
-   meter.end()
+   this.expose(()=>{
+      let result=raw.texture
+      if(still){
+         renderer.setRenderTarget(raw)
+         renderer.render(scene,camera)
+         if(!this.room.active)result=lake.dry(renderer,camera,raw)
+      }else result=lake.draw(renderer,scene,camera,raw,{before(){meter.end();meter.begin('water')},after(){meter.end();meter.begin('air')}})
+      meter.end()
+      return result
+   })
+   if(test){test.sample(camera,raw.depthTexture!);renderer.setRenderTarget(null)}
  }
 }
