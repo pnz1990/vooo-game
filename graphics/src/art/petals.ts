@@ -17,7 +17,8 @@ export function blade(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Co
     const v=fine?.5-.5*Math.cos(Math.PI*j/rows):j/rows
     spine.copy(root).lerp(tip,v).addScaledVector(bulge,4*v*(1-v))
     const g=stalk?clamp((v-stalk*.6)/(1-stalk*.6)):v,o=.018+.982*Math.pow(Math.max(0,Math.sin(Math.PI*(taper>0?g:.5+.5*g))),Math.abs(taper))
-    const w=stalk?.085*(1-v)+o*smooth(stalk*.6,stalk*2.4,v):o
+    // Grass is widest a little above the ground, and comes out of it narrow: a broad root shows where it was cut.
+    const w=stalk?.085*(1-v)+o*smooth(stalk*.6,stalk*2.4,v):taper<0?o*(.42+.58*smooth(0,.34,v)):o
     n.copy(tangent).addScaledVector(bulge,4-8*v).cross(width).normalize()
     const h=width.length()*w
     for(let i=0;i<=cols;i++){

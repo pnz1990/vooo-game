@@ -70,18 +70,30 @@ export class Mason extends Draft{
    wall(a:V,b:V,high:number,deep:number,{course=.8,wide=1.5,ruin=0,band=-1,round=.08,tone}:{course?:number;wide?:number;ruin?:number;band?:number;round?:number;tone?:number}={}){
       const {r}=this,along=new V().subVectors(b,a).setY(0),long=along.length(),yaw=Math.atan2(-along.z,along.x),rows=Math.max(1,Math.round(high/course)),h=high/rows,seed=r(0,50)
       along.normalize()
+      const many=Math.max(1,Math.round(long/wide)),step=long/many,laid=Array.from({length:rows+1},()=>new Array<boolean>(many*2).fill(false))
       for(let j=0;j<rows;j++){
-         const many=Math.max(1,Math.round(long/wide)),step=long/many,off=j%2?.5:0
+         const off=j%2?.5:0
          for(let i=0;i<many+(off?1:0);i++){
             const f0=clamp((i-off)*step/long),f1=clamp((i+1-off)*step/long)
             if(f1-f0<.02)continue
             const mid=(f0+f1)/2*long,top=high*(1-ruin*(.25+.95*noise(mid*.35+seed,2.2)))
             if(j&&(j+.6)*h>top)continue
-            const w=(f1-f0)*long/2
+            const w=(f1-f0)*long/2;laid[j].fill(true,Math.max(0,2*(i-off)),2*(i+1-off))
             this.block(a.clone().addScaledVector(along,mid).add(new V(0,(j+.5)*h+mix(a.y,b.y,mid/long)-a.y,0)),new V(w-.012,h/2-.008,deep/2*r(.95,1.04)),
                {yaw:yaw+r(-.012,.012),tip:r(-.012,.012),round,tone,band:j===band?[.12,.88]:undefined})
          }
       }
+      // Mortar deep in the joints: worn stones do not touch, and through a wall of nothing else one sees the sky.
+      const side=new V(-along.z,0,along.x),dark=this.ink.setHex(tone??this.tones[0]).multiplyScalar(.36),shy=round+.03,half=step/2
+      laid.slice(0,rows).forEach((row,j)=>{for(let k=0,e=0;k<many*2;k=Math.max(e,k+1)){
+         if(!row[k])continue
+         const roof=laid[j+1][k];for(e=k+1;e<many*2&&row[e]&&laid[j+1][e]===roof;)e++
+         const s0=k*half+(row[k-1]?0:shy),s1=e*half-(row[e]?0:shy),y0=j*h+(j?0:shy),y1=(j+1)*h-(roof?0:shy)
+         for(const f of [1,-1]){
+            const first=this.count;for(const v of [y0,y1])for(const s of [s0,s1])this.point(a.clone().addScaledVector(along,f>0?s:s0+s1-s).addScaledVector(side,f*deep*.27).setY(mix(a.y,b.y,(f>0?s:s0+s1-s)/long)+v),dark,s,v,.42,.4,.5,side.clone().multiplyScalar(f))
+            this.join(first,1,1)
+         }
+      }})
    }
    /** A round, fluted column. Its drums were turned one by one and set on each other by hand. `broken` cuts it off somewhere. */
    column(foot:V,radius:number,high:number,{broken=0,flutes=14,lean=0,turn=0,capital=true}:{broken?:number;flutes?:number;lean?:number;turn?:number;capital?:boolean}={}){

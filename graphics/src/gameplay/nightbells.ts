@@ -36,7 +36,9 @@ export class NightBells<P extends Placed=Placed> implements Part<P>{
       this.open=bells.map(b=>this.has(b)?1:0);this.held=bells.map(()=>0)
       const petal=new Draft(),heart=new Draft(),dim=new T.Color(0x4a4f9e),pale=new T.Color(0xcfe4ff)
       blade(petal,new V(),new V(0,1,0),new V(0,0,-.16),new V(.27,0,0),dim,pale,{rows:9,cols:4,taper:.62,crease:.12,curl:-.10})
-      oval(heart,new V(0,.05,0),.17,.13,.17,0xffe9a8,{segments:16,steps:8});oval(heart,new V(0,-.07,0),.20,.17,.20,0x3f7a4a,{segments:16,steps:8})
+      oval(heart,new V(0,.05,0),.17,.13,.17,0xffe9a8,{segments:28,steps:12});oval(heart,new V(0,-.07,0),.20,.17,.20,0x3f7a4a,{segments:28,steps:14})
+      // Five sepals round it, turned out at the tips: they hold the bud, and lie under the open flower.
+      for(let k=0;k<5;k++){const a=TAU*(k+.3)/5,d=new V(Math.sin(a),0,Math.cos(a));blade(heart,d.clone().multiplyScalar(.13).setY(-.05),d.clone().multiplyScalar(.36).setY(.10),d.clone().multiplyScalar(.10).setY(.06),new V(d.z,0,-d.x).multiplyScalar(.115),new T.Color(0x35694a),new T.Color(0x74ad62),{rows:9,cols:4,taper:.7,crease:.10})}
       const glow=(g:string)=>{const m=celPaint(u,g);m.vertexShader=m.vertexShader.replace('C=color;','C=color;\n#ifdef USE_INSTANCING_COLOR\n C*=instanceColor;\n#endif\n');return m}
       const copies=(b:Draft,paint:T.Material,many:number,name:string)=>{const m=new T.InstancedMesh(b.geometry(),paint,many);m.name=name;m.frustumCulled=false;m.userData.loose=true;m.userData.noClip=true;for(let i=0;i<many;i++)m.setColorAt(i,new T.Color(1,1,1));return m}
       this.petals=copies(petal,glow('add=C*C*.62*A.x;rim=.3;wrap=.2;'),bells.length*leaves,'Night bells');this.hearts=copies(heart,glow('add=C*.35;rim=.3;'),bells.length,'Hearts of the night bells')

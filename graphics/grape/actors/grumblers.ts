@@ -3,6 +3,7 @@ import {oval} from '../../src/art/loft'
 import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
+import {shoe} from '../../src/cast/shoes'
 import {V,TAU,clamp,damp,mix,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {tumble} from '../../src/motion/arms'
@@ -16,11 +17,11 @@ function kit(u:Fields){
    oval(b,new V(),R,R*.98,R,0x6f3aa8,{segments:30,steps:20,pigment:(c,_a,y)=>c.lerp(new T.Color(0x9b62cf),smooth(-.1,.36,y)*.6)})
    // Eyes with heavy brows, and a mouth that points down.
    for(const e of [-1,1]){
-      oval(face,new V(e*.128,.075,.345),.092,.105,.055,0xfff6e2,{segments:18,steps:12})
-      oval(face,new V(e*.112,.058,.392),.040,.054,.022,0x2b1436,{segments:14,steps:9})
-      oval(face,new V(e*.100,.078,.411),.012,.015,.008,0xffffff,{segments:8,steps:6})
+      oval(face,new V(e*.128,.075,.345),.092,.105,.055,0xfff6e2,{segments:28,steps:16})
+      oval(face,new V(e*.112,.058,.392),.040,.054,.022,0x2b1436,{segments:26,steps:12})
+      oval(face,new V(e*.100,.078,.411),.012,.015,.008,0xffffff,{segments:14,steps:8})
       sweep(face,[ring(new V(e*.235,.205,.315),.018),ring(new V(e*.14,.185,.385),.032),ring(new V(e*.045,.125,.408),.022)],new T.Color(0x3c1a5c),{sides:8,divisions:9})
-      oval(face,new V(e*.225,-.055,.325),.050,.032,.022,0xe86a9a,{segments:12,steps:8})
+      oval(face,new V(e*.225,-.055,.325),.050,.032,.022,0xe86a9a,{segments:20,steps:10})
    }
    sweep(face,Array.from({length:7},(_,i)=>{const f=i/6*2-1;return ring(new V(f*.098,-.135-.052*f*f,.383-.02*f*f),.0125)}),new T.Color(0x2b1436),{sides:7,divisions:14})
    const top=new Draft()
@@ -33,8 +34,8 @@ function kit(u:Fields){
       }
       top.join(first,6,9)
    }
-   sweep(leg,[ring(new V(0,.20,0),.046),ring(new V(0,.09,.004),.042)],new T.Color(0x4b2470),{sides:9,divisions:5})
-   oval(leg,new V(0,.045,.045),.078,.050,.112,0x3f7d3f,{segments:14,steps:9})
+   sweep(leg,[ring(new V(0,.21,-.004),.046),ring(new V(0,.09,0),.040)],new T.Color(0x5b2d86),{sides:14,divisions:5})
+   shoe(leg,new V(0,-.004,0),{wide:.080,long:.118,high:.092,leg:.040,ink:0x4a8f47,sole:0x35233f})
    return {skin:b.mesh(skin,'Grumbler'),face:face.mesh(plain,'Cross face'),top:top.mesh(celPaint(u,'wrap=.2;rim=.3;'),'Leaf ears'),leg:leg.mesh(plain,'Boot')}
 }
 interface Body{root:T.Group;ball:T.Group;top:T.Object3D;legs:T.Object3D[];stars:T.Group;way:Record<'curl'|'shake'|'dizzy'|'walk'|'spin'|'turn',number>}

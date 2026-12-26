@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Draft} from '../../src/art/mesh'
 import {key} from '../../src/camera/scenes'
 import {Mason} from '../../src/environment/masonry'
-import {sigil} from '../../src/environment/sigils'
+import {onto,sigil} from '../../src/environment/sigils'
 import type {Part} from '../../src/gameplay/parts'
 import {Slider} from '../../src/gameplay/slider'
 import {V,damp} from '../../src/math'
@@ -33,7 +33,7 @@ export class Boots implements Part<Place>{
       site.set(m.mesh(ruinOf(u),'The little shrine'))
       const slab=new T.Group(),d=new Mason(9,[0x928799]),b=new Draft();slab.name='Door of the little shrine'
       d.block(new V(),new V(half-.02,high/2-.02,.11),{round:.05,cells:5,chip:.6});slab.add(d.mesh(ruinOf(u),'Slab'))
-      sigil(b,'wind',new V(0,.06,.125),.44,0xbfe6ff);const s=b.mesh(lit(u,this.heat,'base=mix(dye(vec3(.19,.165,.235)),base,min(1.,heat));add=C*heat*1.1;rim=.17;spice=0.;'),'Winged boot');s.userData.noClip=true;slab.add(s)
+      sigil(b,'wind',new V(0,.06,.125),.44,0xbfe6ff,.075,p=>p,onto(d,new V(0,0,1)));const s=b.mesh(lit(u,this.heat,'base=mix(dye(vec3(.19,.165,.235)),base,min(1.,heat));add=C*heat*1.1;rim=.17;spice=0.;'),'Winged boot');s.userData.noClip=true;slab.add(s)
       const shut=at(0,high/2,.06)
       r.trail.add(new Slider<Place>(r,site.mover(slab,o=>!o.userData.noClip),{shut,open:shut.clone().setY(y-high/2-.06),when:()=>this.open,seconds:3.2}))
       this.reset()

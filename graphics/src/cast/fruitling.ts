@@ -6,6 +6,7 @@ import {ring,sweep} from '../art/sweep'
 import {V,TAU,clamp,damp,mix,noise,smooth,wrap} from '../math'
 import type {Fields} from '../render/field'
 import {celPaint} from './paint'
+import {shoe} from './shoes'
 
 // The people of the islands: one round fruit with a face, thin arms and short
 // legs. What makes one of them somebody is said in one line each: how big,
@@ -97,9 +98,9 @@ export class Fruitling{
       const E=r*.205*eye,ea=.40,eh=.13
       for(const s of [-1,1]){
          const g=new T.Group(),e=new Draft(),p=on(s*ea,eh,.955);g.position.copy(p);g.rotation.set(-.04,s*ea*.72,0)
-         oval(e,new V(),E,E*1.16,E*.52,0xfffaf0,{segments:18,steps:12})
-         oval(e,new V(-s*E*.10,-E*.06,E*.40),E*.50,E*.64,E*.19,0x2b1a2c,{segments:14,steps:9})
-         oval(e,new V(-s*E*.10+E*.17,E*.20,E*.55),E*.15,E*.18,E*.06,0xffffff,{segments:8,steps:6})
+         oval(e,new V(),E,E*1.16,E*.52,0xfffaf0,{segments:28,steps:16})
+         oval(e,new V(-s*E*.10,-E*.06,E*.40),E*.50,E*.64,E*.19,0x2b1a2c,{segments:28,steps:12})
+         oval(e,new V(-s*E*.10+E*.17,E*.20,E*.55),E*.15,E*.18,E*.06,0xffffff,{segments:16,steps:8})
          g.add(e.mesh(plain,'Eye'))
          // The lid is half a ball that turns about the axis of the eye, from behind it over the top of it down to the lower rim.
          const l=new Draft();oval(l,new V(),1,1,1,skin,{segments:28,steps:16,deform:v=>{if(v.y<0)v.y*=.05},pigment:(c,_a,y)=>{c.copy(light).lerp(dark,.25);if(y<.10)c.lerp(dark,.75).multiplyScalar(.7)}})
@@ -118,7 +119,7 @@ export class Fruitling{
          if(f.cheeks)oval(d,on(s*.72,-.12,.985),r*.13,r*.085,r*.05,f.cheeks,{segments:12,steps:7})
       }
       const nose=on(0,.0,1.0);oval(d,nose,r*.085,r*.078,r*.085,new T.Color(skin).lerp(light,.5).lerp(new T.Color(0xe8806a),.22),{segments:14,steps:9})
-      const m=new Draft();oval(m,new V(),r*.17,r*.10,r*.045,0x4b1830,{segments:18,steps:9,pigment:(c,_a,y)=>{if(y<-r*.03)c.set(0xd8607a)}})
+      const m=new Draft();oval(m,new V(),r*.17,r*.10,r*.045,0x4b1830,{segments:28,steps:12,pigment:(c,_a,y)=>{if(y<-r*.03)c.set(0xd8607a)}})
       this.mouth=m.mesh(plain,'Mouth');this.mouth.position.copy(on(0,-.27/tall,.975));this.body.add(this.mouth)
       if(f.moustache!==undefined)for(const s of [-1,1]){const c=new T.Color(f.moustache),o=on(0,-.13/tall,1.03);sweep(d,[ring(o.clone().add(new V(s*r*.02,0,0)),r*.05),ring(on(s*.26,-.17/tall,1.07),r*.085),ring(on(s*.52,-.14/tall,1.08),r*.058),ring(on(s*.70,.02,1.10),r*.018)],c,{sides:8,divisions:14})}
       if(f.beard!==undefined){
@@ -177,11 +178,11 @@ export class Fruitling{
             sweep(ink,[ring(new V(s*r*.24,this.leg+r*.24,r*.22),r*.085),ring(new V(s*r*.31,r*.275,f.seated*.72),r*.080),ring(knee,r*.078)],sleeve,{sides:10,divisions:10});this.root.add(ink.mesh(plain,'Thigh'))
             k.position.copy(knee);oval(q,new V(),r*.080,r*.080,r*.080,limb,{segments:14,steps:9})
             sweep(q,[ring(new V(),r*.076),ring(new V(0,-r*.30,r*.045),r*.066),ring(new V(0,-r*.62,r*.01),r*.060)],sleeve,{sides:10,divisions:10})
-            oval(q,new V(0,-r*.69,r*.09),r*.15,r*.115,r*.23,boot,{segments:20,steps:12,deform:v=>{if(v.y<0)v.y*=.7}})
+            shoe(q,new V(0,-r*.78,r*.01),{wide:r*.150,long:r*.235,high:r*.20,leg:r*.060,ink:boot})
          }else{
             k.position.set(s*r*.34,this.leg+r*tall*.10,0)
             sweep(q,[ring(new V(),r*.075),ring(new V(0,-this.leg*.6-r*tall*.06,0),r*.066)],sleeve,{sides:10,divisions:4})
-            oval(q,new V(0,-this.leg-r*tall*.10+r*.085,r*.08),r*.15,r*.10,r*.22,boot,{segments:20,steps:12,deform:v=>{if(v.y<0)v.y*=.7}})
+            shoe(q,new V(0,-this.leg-r*tall*.10,0),{wide:r*.155,long:r*.240,high:r*.205,leg:r*.066,ink:boot})
          }
          k.add(q.mesh(plain,'Leg'));this.legs.push(k);this.root.add(k)
       }

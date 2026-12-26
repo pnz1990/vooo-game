@@ -86,6 +86,7 @@ hat (`top`: straw, beret or scarf; `second` colours the ribbon or the dots). Who
 the bench, `stick` says how far below that the ground lies, and `yarn` gives somebody something to knit. `Bat`, `Eye` (`gaze.ts`; `lids` say how far they open and shut, `roll` lowers the outer
 corners, which looks kind, where a lid that hangs towards the nose looks angry) and `limb`
 (necks and tails, `src/art/limb.ts`) are for whoever is not a fruit. `Person.shot` gives somebody a camera of their own.
+Shoes for anybody at all: `shoe` (`src/cast/shoes.ts`), with a round toe, a sole one can see and a cuff.
 
 Stone, wood and water for ruins and trees: `masonry` (Mason; `flight` lays winding stairs along any `Course`, with a smooth slope for the feet), `ringstones`, `sigils`, `plate`, `cavern`, `logs`,
 `spout`, `treehouse`, `toadstool`, `cookpot` (three poles, a chain, a fire and a soup that simmers), `jungle` (giants, drapes, trellis), `lightstring`, `shafts`, `breeze`, and `drift`
@@ -128,6 +129,13 @@ Things that took a while to find out:
 - Crowns, bushes and blossoms do it by themselves (`sprays` in the same file): every spray of leaves draws together
   towards its middle as far as it takes. Anything on flat cards can ask `spared` how much of it may stay. Never cut
   leaves dot by dot along the line of sight: that leaves a round window with a rim.
+- A card of leaves that turns its edge to the lens smears its picture into a streak. `spared` lets it go before that, so
+  plants on flat cards need no rule of their own for it.
+- A worn stone (`Mason.block`) is not where its measurements say: up to six centimetres further out or in. Whatever is
+  carved into it or lies on it is brought to its real face with `onto` (`src/environment/sigils.ts`). Such stones do not
+  touch each other either: `Mason.wall` puts dark mortar deep in the joints, whoever piles up blocks by hand looks through.
+- Grass stands on narrow roots (`blade` with a negative taper), and `Verge` sets a tuft deeper where the ground slopes:
+  a cut edge of a wide blade above the ground is the first thing one sees on a steep hill.
 - A piece of the land can get up with everything that grows and stands on it: `Heave` (`src/render/heave.ts`) lifts it
   in the last line of every vertex shader. Tell `visibility.raised` as well, and flag with `userData.unmoved` what goes
   up by itself. `skirt` and `surge` (`spout.ts`) are the water that runs off it and the waves it makes.
@@ -208,6 +216,12 @@ Give every one its own `PORT`.
   and stops at those seconds: a full picture, and a list of what lies before the lens
   there. `PICK=x,y` names whatever is under one dot of the picture, front to back.
   For the thing one saw on the film for an instant and cannot find again.
+* `node tools/shelf.mjs <island> <folder>` photographs one of everything that has a
+  name, from near, with a free line of sight and the sun behind the lens, on a few
+  sheets with the names below. No film goes so near, and nobody walks round every
+  pedestal: this is how the feet like ovals, the pupils with twelve corners and a sign
+  half sunk into its stone were found. `ALL=1` with every errand done, `MATCH=<regex>`
+  for some names, `COPIES=8` for more than one of each, `HOUR=14`.
 * `node tools/corners.mjs <island>` measures how far every outline lies beside the
   curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
   the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.

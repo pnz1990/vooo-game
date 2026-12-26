@@ -127,7 +127,8 @@ export class Verge{
          normal.set(height(x-.11,n)-height(x+.11,n),.22,height(x,n+.11)-height(x,n-.11)).normalize()
          if(!(normal.y>=(this.style.minNormalY??.45)))return
          const shade=Math.floor(Math.min(3.92,Math.max(.1,noise(x*.36,n*.264)*4.49+r(-.6,.3))))
-         object.position.set(x,y-.007*scale,-n)
+         // Deeper on a slope, or the lower blades would show where they were cut.
+         object.position.set(x,y-(.007+.15*(1-normal.y))*scale,-n)
          object.quaternion.setFromUnitVectors(up,normal)
          object.rotateY(r(0,TAU))
          object.scale.set(scale,scale*r(.682,1.377),scale)

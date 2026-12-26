@@ -189,17 +189,12 @@ const vertex=/*glsl*/`
  }`
 // How much of a spray is there at all, seen from here. Both passes ask.
 const trim=spared+/*glsl*/`
- vec4 spray(vec3 toP,float reach){
-   // What stands before the lens draws together towards its middle.
+ vec4 spray(){
+   // What stands before the lens, or on its edge, draws together towards its middle.
    vec2 middle=(floor(st*2.)+.5)*.5,off=(st-middle)/max(.02,spared(P,st,middle,.248));
    vec4 s=texture(sprig,middle+off);
    // Small mips lose their holes, large ones their edges. Keep both.
    float a=s.a*(1.+.22*sat((fwidth(st.x)*1024.-1.)*.5))*step(max(abs(off.x),abs(off.y)),.249);
-   #ifndef FACING
-   // Seen from its edge a card is a streak, and flowers have no edge.
-   vec3 g=cross(dFdx(P),dFdy(P));
-   a*=smoothstep(.05,.26,abs(dot(g,toP))*inversesqrt(max(1e-12,dot(g,g)*reach*reach)));
-   #endif
    return vec4(s.rgb,a);
  }`
 // Flowers one walks between lie ten deep over each other. There the outlines
@@ -213,8 +208,7 @@ const outline=/*glsl*/`
  float sat(float x){return clamp(x,0.,1.);}
  ${trim}
  void main(){
-   vec3 toP=P-cameraPosition;
-   if(spray(toP,length(toP)).a<.42)discard;
+   if(spray().a<.42)discard;
    gl_FragColor=vec4(0.);
  }`
 // Four tones of gouache, from the violet inside of the crown to the cream
@@ -244,7 +238,7 @@ const colour=globals+penumbra+/*glsl*/`
    vec4 s=vec4(1.);
    vec2 dab=P.xz*.31+P.y*vec2(.23,.37);
    #ifndef MASS
-   s=spray(toP,reach);
+   s=spray();
    #ifndef FACING
    if(s.a<.42)discard;
    #endif

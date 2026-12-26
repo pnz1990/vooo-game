@@ -3,7 +3,7 @@ import {Draft} from '../../src/art/mesh'
 import {loft} from '../../src/art/loft'
 import {key,type Key} from '../../src/camera/scenes'
 import {Mason} from '../../src/environment/masonry'
-import {sigil,type Sigil} from '../../src/environment/sigils'
+import {onto,sigil,type Sigil} from '../../src/environment/sigils'
 import type {Bowl,Fires} from '../../src/gameplay/fire'
 import type {Part} from '../../src/gameplay/parts'
 import {Slider} from '../../src/gameplay/slider'
@@ -45,7 +45,7 @@ export class Gate implements Part<Place>{
       this.bowls=signs.map((kind,i)=>{
          const p=new V([-4.55,-2.05,2.05,4.55][i],y,6.0),plinth=new Mason(60+i,[0x857c92,0x928799]);plinth.block(new V(p.x,y+.36,p.z),new V(.50,.44,.50),{yaw:(i-1.5)*.02,round:.09,cells:4})
          site.set(plinth.mesh(stone,'Plinth'))
-         const b=new Draft();sigil(b,kind,new V(p.x,y+.40,p.z+.53),.27,inks[i]);site.show(b.mesh(lit(u,this.heat[i],carved),'Sign'))
+         const b=new Draft();sigil(b,kind,new V(p.x,y+.40,p.z+.53),.27,inks[i],.075,o=>o,onto(plinth,new V(0,0,1)));site.show(b.mesh(lit(u,this.heat[i],carved),'Sign'))
          fireBowl(bronze,new V(p.x,y+.78,p.z),.92)
          return {id:'gate'+i,at:new V(p.x,y+.78+rim*.92,p.z),size:.92,burning:()=>this.known(i)}
       })
@@ -56,7 +56,7 @@ export class Gate implements Part<Place>{
    stand(i:number,at:V,wide=.62,yaw=0,high=.55){
       const {site}=this.isle,m=new Mason(Math.round(at.x*7+90),[0x857c92,0x928799,0x8d8496]),b=new Draft(),q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),yaw)
       m.block(new V(at.x,at.y+high/2-.12,at.z),new V(wide,high/2+.12,wide),{yaw,round:.10,cells:5})
-      sigil(b,signs[i],new V(0,high*.42,wide+.03).applyQuaternion(q).add(at),high*.36,inks[i],.075,p=>p.applyQuaternion(q))
+      sigil(b,signs[i],new V(0,high*.42,wide+.03).applyQuaternion(q).add(at),high*.36,inks[i],.075,p=>p.applyQuaternion(q),onto(m,new V(0,0,1).applyQuaternion(q)))
       site.set(m.mesh(ruinOf(site.u),'Pedestal'));site.show(b.mesh(lit(site.u,this.heat[i],carved),'Sign'))
    }
    private has(i:number){return this.r.journal.flags.has(flames[i][0])}

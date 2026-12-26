@@ -28,16 +28,20 @@ export const sheer=`{${aside}}`+shy
 // window with a rim. `uv` lies on the card, `middle` is its middle there and
 // `reach` how far the card goes from it. The answer goes from 1, all of it, to 0.
 // Where the middle is in space follows from how both change from dot to dot.
+// One that turns its edge to the lens draws together too, wherever it is: all
+// one would see of it is a bundle of smeared strokes.
 export const sprays=/*glsl*/`
 float spared(vec3 p,vec2 uv,vec2 middle,float reach){
-   vec3 px=dFdx(p),py=dFdy(p);vec2 ux=dFdx(uv),uy=dFdy(uv),q=middle-uv;
-   if(followTarget.w<=0.||isMirror!=0.)return 1.;
+   vec3 px=dFdx(p),py=dFdy(p),face=cross(px,py);vec2 ux=dFdx(uv),uy=dFdy(uv),q=middle-uv;
    float d=ux.x*uy.y-ux.y*uy.x;d=abs(d)<1e-14?1e-14:d;
-   vec3 at=p+(px*(q.x*uy.y-q.y*uy.x)+py*(ux.x*q.y-ux.y*q.x))/d-cameraPosition,line=followTarget.xyz-cameraPosition;
+   vec3 at=p+(px*(q.x*uy.y-q.y*uy.x)+py*(ux.x*q.y-ux.y*q.x))/d-cameraPosition;
+   float turned=smoothstep(.12,.50,abs(dot(face,at))/max(1e-12,length(face)*length(at)));
+   if(followTarget.w<=0.||isMirror!=0.)return turned;
+   vec3 line=followTarget.xyz-cameraPosition;
    float size=length(px*uy.y-py*ux.y)*reach/abs(d),x=dot(at,line)/max(.001,dot(line,line));
    float free=(length(at)-1.30)/size;
    if(x<1.12)free=min(free,(length(at-line*clamp(x,0.,1.))-mix(.60,.36,clamp(x,0.,1.)))/size);
-   return clamp(free,0.,1.);
+   return clamp(free,0.,turned);
 }
 `
 // Grass, flowers and crops lean aside around the lens, like around a hand

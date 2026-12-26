@@ -1,3 +1,5 @@
+import {Ray,type BufferAttribute} from 'three'
+import {oval} from '../art/loft'
 import {piping} from '../cast/form'
 import type {Draft} from '../art/mesh'
 import {V,TAU} from '../math'
@@ -19,7 +21,28 @@ const lines:Record<Sigil,Line[]>={
    // A leaf with its veins.
    leaves:[curve(26,k=>{const a=k*TAU;return [Math.sin(a)*.58*Math.pow(Math.abs(Math.sin(a/2)),.5),-Math.cos(a)*.94]}),curve(8,k=>[0,-1.05+k*1.75]),...[-1,1].flatMap(e=>[[-.42,-.10],[.02,.30]].map(([a,b])=>curve(5,k=>[e*k*.38,a+(b-a)*k] as [number,number])))]
 }
-/** Flat, facing +z, about one metre across at size .5. */
-export function sigil(b:Draft,kind:Sigil,at:V,size:number,ink=0xffffff,wide=.075,place=(p:V)=>p){
-   for(const l of lines[kind])piping(b,l.map(([x,y])=>place(new V(x*size,y*size,0)).add(at)),wide*size*1.4,ink,6,1)
+/** For a stone that is worn and not quite even: brings a point to its outermost face there, seen along `way`. Whatever
+ * was put a hand's breadth before the middle of such a stone is half sunk into it, or all of it. */
+export function onto(stone:Draft,way:V,proud=.006){
+   const g=stone.geometry(),p=g.attributes.position as BufferAttribute,index=g.index!,faces:[V,V,V][]=[],n=new V(),hit=new V(),ray=new Ray()
+   for(let k=0;k<index.count;k+=3){
+      const t=[0,1,2].map(j=>new V().fromBufferAttribute(p,index.getX(k+j))) as [V,V,V]
+      if(n.subVectors(t[1],t[0]).cross(hit.subVectors(t[2],t[0])).dot(way)>0)faces.push(t)
+   }
+   return (q:V)=>{
+      ray.origin.copy(q).addScaledVector(way,2);ray.direction.copy(way).negate();let far=Infinity
+      for(const [a,b,c] of faces)if(ray.intersectTriangle(a,b,c,true,hit))far=Math.min(far,ray.origin.distanceTo(hit))
+      return far<4?q.addScaledVector(way,2-far+proud):q
+   }
+}
+/** Flat, facing +z, about one metre across at size .5. `lay` puts every point where it belongs at the end, see `onto`. */
+export function sigil(b:Draft,kind:Sigil,at:V,size:number,ink=0xffffff,wide=.075,place=(p:V)=>p,lay?:(p:V)=>V){
+   const r=wide*size*1.4
+   for(const l of lines[kind]){
+      // A long stroke has to follow the stone between its ends, too.
+      const q=lay?l.flatMap(([x,y],i):Line=>{const [u,v]=l[i-1]??[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-u,y-v)/.12));return i?Array.from({length:n},(_,k)=>[u+(x-u)*(k+1)/n,v+(y-v)*(k+1)/n]):[[x,y]]}):l,
+         p=q.map(([x,y])=>{const o=place(new V(x*size,y*size,0)).add(at);return lay?lay(o):o});piping(b,p,r,ink,6,1)
+      // Where a line comes back to its beginning the two ends leave a notch between them.
+      if(p[0].distanceTo(p.at(-1)!)<.01)oval(b,p[0],r,r,r,ink,{segments:12,steps:8})
+   }
 }
