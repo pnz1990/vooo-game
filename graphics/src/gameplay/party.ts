@@ -1,4 +1,5 @@
 import type {V} from '../math'
+import type {Scene} from '../camera/scenes'
 import type {Player,Support} from './player'
 
 // Over a sea of clouds, a fall ends in one of them.
@@ -15,6 +16,6 @@ export interface Party{
    readonly floor:Pick<Support,'surface'>&{rock?:Obstacles}
    readonly journal:{inventory:ReadonlySet<string>;clock:number}
    readonly book:{items:readonly {id:string;at:V;kind:string}[]}
-   readonly trail:{ride?:object}
+   readonly trail:{ride?:object;scene?:Scene}
    t:number
 }

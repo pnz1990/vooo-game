@@ -48,7 +48,7 @@ export function crown(u:Fields,wide=.8){
    return mesh
 }
 /** Single drops, one after the other, from every point down to the ground under it. */
-export function drips(u:Fields,from:readonly {at:V;high:number}[],size=.019){
+export function drips(u:Fields,from:readonly {at:V;high:number}[],size=.0095){
    const b=new Draft(),white=new T.Color(1,1,1),p=new V(),r=rng(from.length*7+3)
    for(const {at,high} of from){
       const rows=Math.max(5,Math.round(high*7)),n=7,first=b.count,ph=r(0,1),fast=r(.85,1.2)
@@ -60,11 +60,14 @@ export function drips(u:Fields,from:readonly {at:V;high:number}[],size=.019){
    }
    const m=celPaint(u,`
       float s_=patchUV.y,every=1.35,go=t*3.1*A.z+A.y*9.;
-      if(s_>=0.){float f_=fract((s_-go)/every);float in_=(f_-.84)/.16;if(in_<0.)discard;
-         // Pointed at the top and round below.
-         if(abs(dot(N,normalize(cameraPosition-P)))<1.-sat(in_*1.5)*sqrt(sat((1.-in_)*7.)))discard;}
-      else{float f_=fract((-1.-s_-go)/every),life=1.-f_;float w_=abs(patchUV.x-life);if(w_>.05+.05*life||life>.9)discard;}
-      base=dye(vec3(.82,.92,1.));add=base*mix(.05,.24,day);rim=.2;`),mesh=b.mesh(m,'Drops')
+      if(s_>=0.){float f_=fract((s_-go)/every);float in_=(f_-.905)/.095;if(in_<0.)discard;
+         // Pointed at the top and round below; and none of them hangs before the lens like an icicle.
+         float eye_=abs(dot(N,normalize(cameraPosition-P))),wide_=sat(in_*1.5)*sqrt(sat((1.-in_)*7.))*smoothstep(.7,2.,distance(P,cameraPosition));
+         if(eye_<1.-wide_)discard;
+         // Clear inside, bright along its edge and where the light goes through at the bottom.
+         base=dye(mix(vec3(.74,.86,.94),vec3(.42,.55,.66),smoothstep(1.-wide_,1.,eye_)*(1.-.75*in_)));}
+      else{float f_=fract((-1.-s_-go)/every),life=1.-f_;float w_=abs(patchUV.x-life);if(w_>.012+.055*(1.-life)||life>.93)discard;base=dye(mix(vec3(.80,.90,.97),vec3(.45,.55,.62),life));}
+      add=base*mix(.05,.24,day);rim=.2;`),mesh=b.mesh(m,'Drops')
    mesh.userData.noShade=true
    return mesh
 }

@@ -1,6 +1,7 @@
 import { V,clamp,damp,smooth,wrap } from '../math'
 import type { Pip } from '../cast/pip'
 import type { Party } from '../gameplay/party'
+import { pose } from '../camera/scenes'
 
 export class Echo {
   private velocity=new V()
@@ -12,6 +13,8 @@ export class Echo {
   private signal=0
   private call=0
   private guide=new V()
+  private eye=new V()
+  private view=new V()
   constructor(readonly pip:Pip,private readonly perch?:{home:V;pipPerch:V}){}
   reset(run:Party){
     this.velocity.set(0,0,0)
@@ -64,6 +67,20 @@ export class Echo {
        }
     }
     this.signal=damp(this.signal,Math.max(pull,.64*smooth(0,.86,this.call)),4.7,dt)
+    // While something is shown he does not hover before it, but at the edge of
+    // the picture. Next to what is shown he may well be: he belongs to it.
+    const {scene}=run.trail
+    if(scene&&scene.keys.length>1){
+       const {eye,view}=this
+       pose(scene,eye,view);view.sub(eye)
+       const far=view.length()||1;view.divideScalar(far)
+       const deep=attraction.subVectors(goal,eye).dot(view),flat=Math.hypot(view.x,view.z)
+       if(deep>0&&flat>.2){
+          const sx=-view.z/flat,sz=view.x/flat,off=attraction.x*sx+attraction.z*sz,edge=.3+.6*deep
+          const give=Math.max(0,edge-Math.abs(off))*(off<0?-1:1)*smooth(.78,.6,deep/far)
+          goal.x+=sx*give;goal.z+=sz*give
+       }
+    }
     const y=floor.surface(goal.x,goal.z,p.y+2.14)
     goal.y=Math.max(goal.y,y+.536)
     if(this.perch)goal.lerp(this.perch.pipPerch,1-this.air)

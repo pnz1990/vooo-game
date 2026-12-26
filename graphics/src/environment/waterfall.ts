@@ -60,15 +60,20 @@ void main(){
     col=mix(col,vec3(.94,.984,1.16),.53+.44*head);
     float start=smoothstep(info.y,info.y+.30,s);
     a=trail*start*life*sat(.16+lace*.97)*glints*(.45+.55*sin(w.y*20.+release*25.));
+    // Thinner than a dot of the picture, a strand would be a dotted line.
+    a*=min(1.,.7/max(fwidth(info.z),.001));
   }
   col*=mix(vec3(.072,.109,.249),vec3(.978,.993,1.09),day);
   #ifdef BACKLIT
   // Whoever stands behind it sees a sheet, not the strands it is made of.
   if(life>0.)a*=smoothstep(3.5,8.,length(P-cameraPosition));
-  // Something burns behind the water: the sheet takes its colour round it.
-  float far_=length((P-fallLamp.xyz)*vec3(1.,.62,1.));
-  float warm=.72*fallLamp.w*exp(-far_*far_*.052)*(.55+.75*strand);
-  col+=vec3(1.30,.56,.17)*warm*mix(1.25,.62,day);
+  // Something burns behind the water: a glow round it that runs along the
+  // strands and is gone before the lip and the foot. All of it lit, a fall is a
+  // plank of wood from across a valley.
+  float far_=length((P-fallLamp.xyz)*vec3(1.,.80,1.));
+  float glow_=fallLamp.w*exp(-far_*far_*.15);
+  col*=mix(vec3(1.),vec3(1.34,.86,.58),sat(glow_*1.2));
+  col+=vec3(1.34,.47,.11)*glow_*(.16+1.15*strand+.35*froth*lace)*mix(1.05,.6,day);
   #endif
   if(a<.004)discard;
   gl_FragColor=vec4(air(col,P),a);
@@ -180,7 +185,12 @@ function waterSheet(u:Fields,fall:Waterfall){
    float slow=uv.x*23.+t*.41;
    float flow=(g-t*fallSpeed)*8.;
    vec3 p=position;
-   float dz=g*(.036*sin(slow+flow)+.062*sin(slow*1.51+g*2.));
+   // Whoever looks along the sheet would see its waves fold over each other, and the
+   // triangles they are made of. So there it hangs smooth, and the strands do the rest.
+   vec2 out_=acrossFall(vec2(0.,1.)),eye_=cameraPosition.xz-p.xz;
+   float open_=mask.x>0.?1.:smoothstep(.08,.92,abs(dot(out_,eye_))/max(length(out_)*length(cameraPosition-p),.001));
+   if(mask.x<=0.){float rip=(open_-1.)*g*.113*sin(uv.x*26.+g*2.1);p.xz+=acrossFall(vec2(rip*.38,.24*rip));}
+   float dz=open_*g*(.036*sin(slow+flow)+.062*sin(slow*1.51+g*2.));
    float dx=g*wind*(.124*sin(flow+slow*.434)+.108*mask.x*sin(flow*1.68+mask.y*27.));
    p.xz+=acrossFall(vec2(dx,dz));
    p.y+=.039*sin(flow+slow*.21)*min(1.,abs(uv.y));

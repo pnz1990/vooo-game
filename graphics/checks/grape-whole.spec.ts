@@ -87,7 +87,9 @@ it('is closed by rock all round, and never by something one cannot see',()=>{
    const out=(x0:number,n0:number,b:number,r0:number,far:number)=>{
       let r=r0;const at=(q:number)=>ground(x0+X(b)*q,n0+N(b)*q);let y=at(r)
       for(;r<far;r+=.045){
-         if(beyond(x0+X(b)*r,n0+N(b)*r,y)>0){open.push(`${(b*180/Math.PI).toFixed(0)}°: ${(x0+X(b)*r).toFixed(1)}, ${(n0+N(b)*r).toFixed(1)}, ${y.toFixed(1)}`);return}
+         if(beyond(x0+X(b)*r,n0+N(b)*r,y)>0){
+            // With rock before his nose it is the rock that stops him.
+            if(at(r+1.1)-y<.9)open.push(`${(b*180/Math.PI).toFixed(0)}°: ${(x0+X(b)*r).toFixed(1)}, ${(n0+N(b)*r).toFixed(1)}, ${y.toFixed(1)}`);return}
          const q=at(r+.045);if(q>y+.121||at(r+.216)>y+.287)return
          y=q
       }
@@ -95,5 +97,9 @@ it('is closed by rock all round, and never by something one cannot see',()=>{
    for(let d=0;d<360;d++)out(0,0,d*Math.PI/180,bankAt(d*Math.PI/180)-1.6,130)
    // And from the ledge he arrives on.
    for(let d=95;d<=270;d+=5)out(start.x,-start.z-1,d*Math.PI/180,2,20)
+   // Or from the road down to the lake, wherever he leaves it.
+   for(let k=0;k<=1;k+=.1)for(let d=0;d<360;d+=6)out(4+3*k,-85+14*k,d*Math.PI/180,1,20)
+   // And from everything that lies or stands on open ground.
+   for(const o of [...m.run.book.places,...m.run.book.items])if(Math.abs(ground(o.at.x,-o.at.z)-o.at.y)<1.3)for(let d=0;d<360;d+=6)out(o.at.x,-o.at.z,d*Math.PI/180,.3,45)
    expect(open).toEqual([])
 })

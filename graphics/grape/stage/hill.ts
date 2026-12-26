@@ -140,9 +140,10 @@ export function temple(m:Mason,floor=m){
    const y3=y2+2.5
    for(const [ax,an,bx,bn] of [[-2.4,-1.5,2.4,-1.5],[-2.4,2.5,2.4,2.5],[-2.4,-1.5,-2.4,2.5],[2.4,-1.5,2.4,2.5]])w(ax,an,bx,bn,y3,1.75,.8,{course:.88,band:0})
    m.block(new V(0,y3+1.92,-.5),new V(2.95,.19,2.55),{round:.1,cells:5});m.block(new V(0,y3+2.42,-.5),new V(1.7,.34,1.5),{round:.14,band:[.2,.85]});m.block(new V(0,y3+2.95,-.5),new V(.95,.24,.85),{round:.14})
-   // Four columns before the door. Two have stood long enough.
+   // Four columns before the door. Two have stood long enough. By the north-east corner only a
+   // stump is left: whoever leads the thread round the temple comes past there, and the lens with him.
    m.column(new V(-3.3,y-.1,6.5),.46,4.1,{turn:1});m.column(new V(3.3,y-.1,6.5),.46,4.1,{broken:.46,turn:2})
-   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(8.4,y-.1,-3.9),.44,3.7,{lean:.05,turn:2.4})
+   m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(8.4,y-.1,-3.9),.44,2.6,{broken:.40,lean:.05,turn:2.4})
    m.rubble(8.4,y,-5.0,.8,11);m.rubble(-7.3,y,-4.4,1.2,5)
 }
 /** Roots that have come down over the storeys from the tree on the top. */

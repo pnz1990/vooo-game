@@ -57,10 +57,10 @@ export class Yarn<P extends Placed=Placed> implements Part<P>{
       this.out=knots.map(k=>this.has(k)?1:0);this.burst=knots.map(()=>-9)
       const there=(k:Tangle)=>()=>(o.there?.()??true)&&!this.has(k)
       this.bodies=knots.map(k=>({x:0,z:0,radius:0,bottom:0,top:0,when:()=>!k.post&&there(k)()}));r.floor?.loose.push(...this.bodies);this.embody()
-      // What is wound round a house shuts its door as well.
+      // What is wound round a house shuts its door as well. And the lens stays outside, or one sees nothing but rope.
       for(const k of knots)if(k.post&&r.floor?.add){
          const {at,radius,loop}=k.post,m=Math.ceil(TAU*radius/.3),y=k.at().y,s=(k.size??.5)*.95
-         for(let j=0;j<m;j++){const a=TAU*j/m,e=loop?.(a)??new V(Math.cos(a)*radius,0,Math.sin(a)*radius);r.floor.add({x:at.x+e.x,z:at.z+e.z,radius:.12,bottom:y-s-.5,top:y+s+.3,smallProp:true,when:there(k)})}
+         for(let j=0;j<m;j++){const a=TAU*j/m,e=loop?.(a)??new V(Math.cos(a)*radius,0,Math.sin(a)*radius);r.floor.add({x:at.x+e.x,z:at.z+e.z,radius:.16,bottom:y-s-.5,top:y+s+.3,when:there(k)})}
       }
       const wool=celPaint(u,`float f_=fract(patchUV.x*3.+patchUV.y*6.),ply_=sin(f_*3.1416),hair_=texture(randomField,vec2(patchUV.x*.9-patchUV.y*.35,patchUV.y*1.3+patchUV.x*.5)*2.3).r,tuft_=texture(randomField,vec2(patchUV.y*7.1,f_*.8)).g;
          base*=mix(.46,1.10,pow(ply_,.6))*(.84+.34*hair_)*(.90+.22*tuft_);ao*=mix(.62,1.,ply_);wrap=.35;rim=.55;add=C*.10*(1.-day);`)

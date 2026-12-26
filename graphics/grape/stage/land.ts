@@ -74,7 +74,9 @@ function shape(x:number,n:number){
       const f=(r-terraces.from)/terraces.deep,k=clamp(Math.floor(f),0,terraces.count-1),level=f<0?1.6:1.6+terraces.step*(k+(f<terraces.count?smooth(.165,.18,f-k):1))
       y=mix(y,Math.min(level,1.6+terraces.step*terraces.count)+fine*.12+(f>terraces.count+.5?smooth(0,3,f-terraces.count-.5)*(5+7*broad)+fine*2:0)
          // Above the topmost row the rock closes the valley, as it does everywhere.
-         +(7.4+2*broad)*smooth(.6,1.16,f-terraces.count+crag*.07),wide)
+         +(7.4+2*broad)*smooth(.6,1.16,f-terraces.count+crag*.07+1.7*(1-wide)),wide)
+      // Beside them both kinds of ground run out gently into each other: a face of its own closes the gap.
+      y+=3.4*clamp(wide*(1-wide)*5.5)*smooth(.5,1.8,e)
    }
    // Water comes down in the west.
    const v=river.near(x,n)
@@ -88,12 +90,13 @@ function shape(x:number,n:number){
       y=mix(wall,y,smooth(0,4,g))
       if(x<-84.6&&g<0)y=Math.min(y,13.4+smooth(2.6,4.4,Math.abs(n+1)+fine)*1.4)
    }
-   // Where he could hop up on to the bank from something, it stands higher.
-   const high=smooth(10.6,12.4,y),stern=(d:number,from:number)=>2.6*smooth(from,from+1,d)*smooth(19,12,d)*high
-   y+=stern(Math.hypot(x-shrine.x,n-shrine.n),5.7)+stern(Math.hypot(x-4,n+85),6.4)
+   // Where a place lies up on the bank, the bank round it would be open: shoulders of rock stand there.
+   const k=clamp((n+85)/14),off=Math.hypot(x-4-3*k,n+85-14*k)-6.4-1.5*k,temple=Math.hypot(x-shrine.x,n-shrine.n),fall=Math.hypot(x+80,n)
+   const shoulder=(d:number,near:number)=>smooth(-.7,.7,d+.5*fine)*near
+   if(e>.5)y+=4.4*smooth(.5,2.6,e)*smooth(15,11,y)*Math.max(shoulder(off,smooth(24,17,Math.hypot(x-4,n+80))),shoulder(temple-8.4,smooth(19,13,temple)),shoulder(fall-9.6,smooth(21,15,fall)))
    // Places to be.
-   // Down to the lake it is gentle, behind him the rock stands up at once.
-   y=flat(y,start.y,Math.hypot(x-4,(n+85.4)*.92)+fine*2,4.9,mix(4.6,1.7,smooth(-83,-86.5,n)))
+   // Down to the lake it is gentle, beside the road and behind him the rock stands up at once.
+   y=flat(y,start.y,Math.hypot(x-4,(n+85.4)*.92)+fine*2,4.9,mix(1.7,4.6,smooth(-86.5,-83,n)*smooth(-.4,-2.4,off)))
    y=flat(y,hub.y,Math.hypot(x*.86,n+51),7.4,4)
    y=flat(y,court.y,Math.hypot(x-court.x,n-court.n),court.r,3.4)
    y=flat(y,shrine.y,Math.hypot(x-shrine.x,n-shrine.n)+fine*1.4,shrine.r,1.5)
@@ -106,14 +109,29 @@ function shape(x:number,n:number){
 }
 export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]])
 export const ground=(x:number,n:number)=>relief.at(x,n)
-// Above zero where nobody is meant to walk: on the bank behind the island.
-// Before one gets there the rock has stopped him nearly everywhere.
-const line=6.4
+// Where the rock stands up, as seen from a place in the middle, by bearing. With
+// enough patience one can hop up any slope: so the end of the valley lies in
+// the face of the rock itself, where he can see what it is that stops him.
+function faces(cx:number,cn:number,from:(b:number)=>number,far:(b:number)=>number){
+   const many=1080,list=new Float32Array(many+1)
+   for(let i=0;i<=many;i++){
+      const b=i/many*Math.PI*2,X=Math.sin(b),N=Math.cos(b),end=far(b),high=(r:number)=>ground(cx+X*r,cn+N*r);let r=from(b)
+      // Too steep for his feet, and taller than a step.
+      while(r<end&&(high(r+.17)-high(r)<.3||high(r+.8)-high(r)<1.2))r+=.06
+      list[i]=Math.min(r+.4,end)
+   }
+   return (x:number,n:number)=>{const f=(Math.atan2(x-cx,n-cn)/Math.PI/2+1)%1*many,i=Math.floor(f);return Math.hypot(x-cx,n-cn)-mix(list[i],list[i+1],f-i)}
+}
+let rim:undefined|Record<'valley'|'ledge'|'shrine',(x:number,n:number)=>number>
+const rims=()=>rim??={valley:faces(0,0,b=>Math.max(bankAt(b)-4,Math.abs((compass(b)-terraces.mid+540)%360-180)<terraces.wide?terraces.from+terraces.deep*(terraces.count-1)+1.2:0),b=>bankAt(b)+6.4),ledge:faces(4,-85,()=>3,()=>8.6),shrine:faces(shrine.x,shrine.n,()=>shrine.r,()=>10)}
+/** Above zero where nobody is meant to walk: on the bank behind the island, and the more so the further out. */
 export function beyond(x:number,n:number,y:number){
-   const r=Math.hypot(x,n),e=r-bankAt(bearingOf(x,n))-line
-   if(e<0||y>13.5&&Math.hypot(x-70,n-32)<34)return 0
+   if(Math.hypot(x,n)<bankAt(bearingOf(x,n))-4.2||y>13.5&&Math.hypot(x-70,n-32)<34)return 0
+   const {valley,ledge,shrine:temple}=rims(),e=valley(x,n)
+   if(e<0)return 0
    // From the ledge one may hop down to the lake wherever one likes, not only by the road.
    const k=clamp((n+85)/14)
-   const near=Math.min(Math.hypot(x-4-3*k,n+85-14*k)-8.6,Math.hypot(x-shrine.x,n-shrine.n)-10,Math.hypot(x+80,n)-10,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
-   return Math.max(0,Math.min(e,near,lanes.at(x,n,at).distance-3.6))
+   const near=Math.min(Math.hypot(x-4-3*k,n+85-14*k)-6.4-1.5*k,ledge(x,n),temple(x,n),Math.hypot(x+80,n)-9.8,Math.hypot(x-court.x,n-court.n)-court.r-1.5)
+   // Whoever climbs down from such a place gets past the corner of the rock.
+   return Math.max(0,Math.min(e-1.3*smooth(2.4,.6,near),near,lanes.at(x,n,at).distance-3.6))
 }

@@ -136,8 +136,11 @@ Give every one its own `PORT`.
 * `node tools/play.mjs <island> <folder>` plays the whole island in the page,
   before the real camera, with the walk from `checks/<island>-play.ts`. It keeps
   a picture every five seconds. Lay them out in sheets and look at every one.
-  It also notes each cut of the camera, before and after, and each time he was
-  too close or out of sight for longer than a moment. `W=420 H=860` is a phone.
+  It also notes each cut of the camera, before and after, each time he was
+  too close or out of sight for longer than a moment, and `covered`: something
+  stood right before the lens, scenes included. `W=420 H=860` is a phone.
+  `EVERY=.1 FROM=618 TO=622` keeps pictures of those seconds only. Look at the
+  sheets large: small ones hide a bee before a painting.
 * `node tools/lens.mjs <island>` walks from gem to gem and counts cuts, sudden
   turns and seconds without sight of him. With `OLD=<file>` it uses another
   `follow.ts`: compare all islands before the shared camera changes.

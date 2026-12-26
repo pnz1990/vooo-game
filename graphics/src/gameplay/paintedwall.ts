@@ -49,10 +49,11 @@ export class PaintedWalls<P extends Placed=Placed,F=never> implements Part<P>{
    }
    get read(){return this.walls.filter(o=>this.r.journal.flags.has(o.id)).length}
    private look(o:PaintedWall){
+      // Over his head: he stands before it, as anybody would who looks at a picture.
       const face=new V(Math.sin(o.yaw),0,Math.cos(o.yaw)),side=new V(face.z,0,-face.x),mid=o.at.clone().add(new V(0,low+tall/2,0)),{r}=this
       const eye=(x:number,d:number,y:number)=>mid.clone().addScaledVector(side,x).addScaledVector(face,d).add(new V(0,y,0)),look=(x:number)=>mid.clone().addScaledVector(side,x)
       r.speak(o.says,5.2)
-      r.trail.show({id:o.id,span:6,glide:false,keys:[key(0,eye(-.55,3.9,.10),look(-.5),44,true),key(6,eye(.45,3.5,.05),look(.42),42)]})
+      r.trail.show({id:o.id,span:6,glide:false,keys:[key(0,eye(-.55,3.9,1.15),look(-.5),44,true),key(6,eye(.45,3.5,1.10),look(.42),43)]})
    }
    prompt(o:P){return this.walls.some(w=>w.id===o.id)?this.r.journal.flags.has(o.id)?'Look':'':undefined}
    use(o:P){const w=this.walls.find(w=>w.id===o.id);if(!w)return false;if(this.r.journal.flags.has(w.id))this.look(w);return true}

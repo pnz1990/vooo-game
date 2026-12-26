@@ -88,8 +88,9 @@ export class Homecoming implements Part<Place>{
       const {r}=this,{journal:j,trail,hero:h}=r
       j.flags.add('mama');j.flags.add('memory');r.dirty=true;this.c.settle();this.open=0
       h.set(this.seat.clone().setY(this.seat.y+.05),0);h.safe.copy(this.seat);r.cue('bossLand',new V(0,0,0));r.cue('splash',new V(0,0,-24))
+      // From before her nose: further west the leaves go up and down in the wind.
       const s=(x:number,y:number,n:number)=>new V(skull.x+x,y,-(skull.n+n))
-      trail.show({id:'home',span:10.6,glide:false,keys:[key(0,new V(29,2.6,-60),new V(1,8,-6),52,true),key(4.4,new V(26,2.4,-61),new V(3,6.4,-20),50),key(4.42,s(-5.6,5.0,15.4),s(.1,4.0,1.5),46,true),key(10.6,s(-4.2,5.2,12.8),s(.1,4.2,1.5),42)],shake:t=>.07*Math.exp(-t*1.3)},()=>{
+      trail.show({id:'home',span:10.6,glide:false,keys:[key(0,new V(29,2.6,-60),new V(1,8,-6),52,true),key(4.4,new V(26,2.4,-61),new V(3,6.4,-20),50),key(4.42,s(2.2,4.8,11.8),s(.1,3.9,1.5),50,true),key(10.6,s(1.7,5.0,9.7),s(.1,4.2,1.5),48)],shake:t=>.07*Math.exp(-t*1.3)},()=>{
          r.speak('She lies just where she has always lain. Only now the Nodding Rock looks back at us!',5)
       })
    }

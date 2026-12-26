@@ -4,6 +4,8 @@
 // sheet. On the way it writes down where the lens leapt, and where it
 // stood too close to him or could not see him for longer than a moment, with a
 // picture of each.
+// `covered` is something before the lens that takes up a third of the picture, in a
+// scene as well. FROM and TO, in seconds, keep pictures of that stretch only.
 // Env EVERY seconds between two pictures, W, H, PORT.
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
@@ -19,7 +21,7 @@ try{
    const p=await b.newPage({viewport:size});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('· '))console.log(m.text().slice(0,400))})
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(async([name,every])=>{
+   const r=await p.evaluate(async([name,every,from,to])=>{
       const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       const bot=new Bot(run),tick=1/120,small=document.createElement('canvas'),pen=small.getContext('2d'),kept=[],notes=[],last=new V(),chest=new V(),way=new V(),turned=g.camera.quaternion.clone(),still=g.camera.quaternion.clone()
@@ -28,10 +30,10 @@ try{
       let near=0,tight=0,swings=0,n=0,cut=60,quiet=0,spill,down=0,frames=0,shots=0
       const note=(what,more='')=>{notes.push(`${what} at ${bot.here} after ${bot.seconds.toFixed(0)} s ${more}`);if(quiet<bot.seconds&&shots<90){quiet=bot.seconds+.8;shots++;keep((what==='leap'?'leap-':'note-')+String(shots).padStart(2,'0')+(what==='leap'?'-b':'-'+what))}}
       // A moment is no fault. What lasts is one: from .4 s on it is written down.
-      const spells={hidden:{t:0,most:0},close:{t:0,most:0}},spell=(what,on,much)=>{
+      const spells={hidden:{t:0,most:0},close:{t:0,most:0},covered:{t:0,most:0}},spell=(what,on,much,long=.4)=>{
          const o=spells[what]
-         if(on){o.t+=1/60;if(much>=o.most){o.most=much;o.at=bot.here}if(o.t>=.4&&!o.kept){o.kept=true;shots++;keep('note-'+String(shots).padStart(2,'0')+'-'+what)}}
-         else{if(o.t>=.4)notes.push(`${what} at ${o.at} until ${bot.seconds.toFixed(0)} s, for ${o.t.toFixed(1)} s, picture ${shots}`);o.t=o.most=0;o.kept=false}
+         if(on){o.t+=1/60;if(much>=o.most){o.most=much;o.at=bot.here}if(o.t>=long&&!o.kept){o.kept=true;shots++;keep('note-'+String(shots).padStart(2,'0')+'-'+what)}}
+         else{if(o.t>=long)notes.push(`${what} at ${o.at} until ${bot.seconds.toFixed(0)} s, for ${o.t.toFixed(1)} s, picture ${shots}`);o.t=o.most=0;o.kept=false}
       }
       last.copy(g.camera.position)
       bot.watch=()=>{
@@ -46,6 +48,12 @@ try{
          if(l)lens.steer(1/60,Math.sin(a)*e+Math.cos(a)*q,Math.cos(a)*e-Math.sin(a)*q)
          lens.render(1/60);g.state.hour=I.hour(run.journal.clock);frames++
          const at=g.camera.position
+         // Something right before the lens, over a third of the picture?
+         if(n%4===0){
+            let hits=0;const h=Math.tan(g.camera.fov*Math.PI/360);g.camera.updateMatrixWorld()
+            for(let i=0;i<15;i++){way.set((i%5-2)*.42*h*g.camera.aspect,(Math.floor(i/5)-1)*.66*h,-1);const l=way.length();way.normalize().applyQuaternion(g.camera.quaternion);if(run.floor.matter?.arm(at,way,.75*l)<.75*l-.01)hits++}
+            for(let k=0;k<2;k++)spell('covered',hits>=5,hits,.2)
+         }
          if(trail.scene){cut=45;last.copy(at);turned.copy(g.camera.quaternion)}
          else{
             chest.copy(run.hero.p).y+=.9;const d=at.distanceTo(chest)
@@ -65,13 +73,14 @@ try{
             last.copy(at);turned.copy(g.camera.quaternion)
          }
          // The mirror and the shadows want a few pictures in a row.
-         const k=n%(every*120);if(k>every*120-20)I.draw();else if(k===0)keep(String(kept.filter(o=>/^\d/.test(o[0])).length).padStart(3,'0'))
+         if(bot.seconds<from||bot.seconds>to)return
+         const k=n%(2*Math.round(every*60));if(k===0)keep(String(kept.filter(o=>/^\d/.test(o[0])).length).padStart(3,'0'));else if(k>every*120-20)I.draw()
       }
       let end='played to the end'
       try{await play({run,bot,island:I,said:s=>console.log('· '+s)})}catch(e){end='STOPPED '+e.message}
       for(const [f,d] of kept)await window.keepPicture(f,d)
       return {end,seconds:bot.seconds,frames,falls:run.falls,hearts:run.journal.hearts+'/'+run.journal.maxHearts,pictures:kept.length,notes,near:near/60,tight:tight/60,swings}
-   },[name,+(process.env.EVERY??5)])
+   },[name,+(process.env.EVERY??5),+(process.env.FROM??0),+(process.env.TO??1e9)])
    const kinds={};for(const s of r.notes)kinds[s.split(' ')[0]]=(kinds[s.split(' ')[0]]??0)+1
    console.log(`${name}: ${r.end}; ${(r.seconds/60).toFixed(1)} minutes, ${r.frames} frames, ${r.falls} falls, hearts ${r.hearts}, ${r.pictures} pictures; ${JSON.stringify(kinds)}; nearer than 2 m for ${r.near.toFixed(1)} s, than 1.35 m for ${r.tight.toFixed(1)} s, sudden turns ${r.swings}`)
    const seen=[];for(const s of r.notes){const [,w,x,n_]=s.match(/^(\w+) at (-?[\d.]+), (-?[\d.]+)/)??[];if(seen.some(q=>q[0]===w&&Math.hypot(q[1]-x,q[2]-n_)<2))continue;seen.push([w,+x,+n_]);if(seen.length<60)console.log('  '+s)}
