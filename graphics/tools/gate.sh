@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# bash tools/gate.sh <folder> : what a commit has to pass before it goes online. A quarter of an hour.
+# bash tools/gate.sh <folder> : what a commit has to pass before it goes online. A minute or two, and as much longer as
+# the checks take whose program has changed (tools/checks.mjs): ten minutes at the very most.
 # Checks HEAD, or SHA=<commit>, in a work tree of its own (<folder>/suite), so one can go on working here meanwhile.
-# Builds the game into <folder>/b-new, runs both test suites in full, and plays the same moments of every island in that
-# build and in the one that is online (<folder>/b-live, left there by golive.sh). Where they differ, both pictures lie in
-# the folder that tools/two-builds.mjs names, `a` before and `b` after: a person looks at them.
+# Side by side: types and builds, the checks of the 3D game, those of the 2D game it takes its sounds from, and the same
+# moments of every island in the new build (<folder>/b-new) and in the one that is online (<folder>/b-live, left there by
+# golive.sh). Where these differ, both pictures lie in <folder>/pics, `a` before and `b` after: a person looks at them.
 # Ends with `gate open` or `gate shut`. Then: git push origin <commit>:main, and tools/golive.sh <folder>.
+# All of it stands in one function, so nobody can change it under its feet while it runs.
+main(){
 set -u
 here=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
 [ $# = 1 ] && mkdir -p "$1" && F=$(cd "$1" && pwd) && [ -n "$F" ] || { echo "which folder?"; exit 1; }
@@ -14,13 +17,21 @@ if [ ! -d "$F/suite" ]; then
    ln -s "$here/node_modules" "$F/suite/node_modules"; ln -s "$here/graphics/node_modules" "$F/suite/graphics/node_modules"
 fi
 git -C "$F/suite" checkout -q --detach "$SHA" || exit 1
-rm -f "$F/passed-sha.txt"; date; git -C "$F/suite" log --oneline -1
+rm -rf "$F/passed-sha.txt" "$F/pics"; mkdir -p "$F/pics"; t0=$SECONDS; git -C "$F/suite" log --oneline -1
 cd "$F/suite/graphics" || exit 1
-npm run build > "$F/build.log" 2>&1 || { tail -20 "$F/build.log"; echo "gate shut: no build"; exit 1; }
+npx vite build > "$F/build.log" 2>&1 && npx vite build --config vite.game.ts >> "$F/build.log" 2>&1 || { tail -20 "$F/build.log"; echo "gate shut: no build"; exit 1; }
 rm -rf "$F/b-new"; cp -r dist/game "$F/b-new"
-(cd .. && npx tsc --noEmit && npx vitest run --exclude 'tests/bot/**' --maxWorkers=4) > "$F/root.log" 2>&1; A=$?
-npx vitest run --maxWorkers=6 > "$F/suite.log" 2>&1; B=$?
-for l in root suite; do grep -E "^ *(Test Files|Tests) |FAIL|Error:" "$F/$l.log" | sort -u | tail -8 | cut -c1-200 | sed "s/^/$l /"; done
-if [ -d "$F/b-live" ]; then for l in berry,volcano cherry,banana grape; do LEVELS=$l timeout 280 node tools/two-builds.mjs "$F/b-live" "$F/b-new" 2>&1 | grep -E "error|differ|DIFF" | cut -c1-200; done; fi
-date; [ $A = 0 ] && [ $B = 0 ] || { echo "gate shut: root $A, graphics $B"; exit 1; }
+part(){ local name=$1; shift; ( "$@" > "$F/$name.log" 2>&1; echo $? > "$F/$name.exit"; echo "$name: exit $(cat "$F/$name.exit") after $((SECONDS-t0)) s" ) & }
+part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
+part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
+part checks node tools/checks.mjs
+[ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
+wait
+for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
+[ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
+[ -d "$F/b-live" ] && grep -E "errors|differ|difference|STATE|the same files" "$F/pictures.log" | cut -c1-200
+echo "$((SECONDS-t0)) s"
+for l in types old checks; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
 echo "$SHA" > "$F/passed-sha.txt"; echo "gate open for $SHA"
+}
+main "$@"; exit $?

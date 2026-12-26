@@ -1,3 +1,4 @@
+// reads: tests/bot/tapes
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { clearResume, readResume, writeResume } from '../../src/game/resume';

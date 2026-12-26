@@ -1,3 +1,4 @@
+// reads: berry/game berry/parts volcano/game volcano/parts cherry/game cherry/parts banana/game banana/parts grape/game grape/parts
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {describe,expect,it} from 'vitest'
 import {neutral} from '../src/gameplay/player'

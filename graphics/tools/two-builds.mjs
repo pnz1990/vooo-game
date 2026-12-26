@@ -3,6 +3,8 @@
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
 import {chromium} from 'playwright-core'
 import {serve,scratch} from './pad/hands.mjs'
+import {existsSync,readFileSync} from 'node:fs'
+import {dirname,join,relative,resolve} from 'node:path'
 const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana,grape').split(',')
 const run=async(root,name,which)=>{
    const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),out={}
@@ -21,8 +23,14 @@ const run=async(root,name,which)=>{
    }
    await b.close();return out
 }
+// Everything an island's page asks for, and what that asks for in turn. If all of it is the same, there is nothing to see.
+const files=(root,name)=>{const all=new Map(),next=[name+'/index.html'];while(next.length){const f=next.pop();if(all.has(f)||!existsSync(join(root,f)))continue
+   const text=readFileSync(join(root,f),'latin1');all.set(f,text);if(/\.(html|js|css)$/.test(f))for(const [,to] of text.matchAll(/["'`(]([\w./-]+\.(?:js|css|svg|png|webmanifest))\b/g))next.push(relative(root,resolve(root,dirname(f),to)),'isles/'+to.split('/').at(-1))}
+   return [...all].sort((a,b)=>a[0]<b[0]?-1:1).map(o=>o.join('\n')).join('\n\n')}
 const judge=await chromium.launch({channel:'chromium'}),page=await judge.newPage();let bad=0
-await Promise.all(isles.map(async name=>{
+// Two islands at a time: they share one graphics card.
+const queue=[...isles];await Promise.all([0,1].map(async()=>{for(let name;(name=queue.shift());){
+   if(files(was,name)===files(now,name)){console.log(name,'the same files');continue}
    const [a,b]=await Promise.all(roots.map((r,i)=>run(r,name,i))),line=[]
    for(const shape of ['wide','tall'])for(const k in a[shape].shots){
       const d=await page.evaluate(async pair=>{const load=async e=>{const i=new Image();i.src='data:image/png;base64,'+e;await i.decode();const c=new OffscreenCanvas(i.width,i.height).getContext('2d');c.drawImage(i,0,0);return c.getImageData(0,0,i.width,i.height).data}
@@ -31,5 +39,5 @@ await Promise.all(isles.map(async name=>{
       line.push(`${shape} ${k} ${same?'same':'STATE '+a[shape].state[k]+' / '+b[shape].state[k]} ${d.join('/')}`)
    }
    console.log(name,'errors',a.wide.errors.concat(b.wide.errors,b.tall.errors).length,b.wide.errors.slice(0,1).join(),'\n   '+line.join('\n   '))
-}))
+}}))
 console.log(bad?bad+' differ':'no difference');process.exit(bad?1:0)

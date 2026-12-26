@@ -1,3 +1,4 @@
+// reads: nothing, it only writes
 import { test } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { compose } from '../../src/audio/compose/composer';

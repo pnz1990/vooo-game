@@ -24,37 +24,66 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: '**/package-lock.json'
 
-      - run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
+      # The 2D game is what the 3D one grew out of, and hardly ever changes. What was built and tested once is
+      # kept, and made again only when something it is made of is different.
+      - name: Is there a 2D game of these sources?
+        id: old
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: old-${{ hashFiles('src/**', 'tests/unit/**', 'tests/helpers/**', 'tests/bot/tapes/**', 'public/**', 'lab/**', '*.html', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'adventure/**') }}
 
       # The slow checks (every level's solver tape replayed in the sim and in a real browser, and the
       # end-to-end suite) run locally before each push; CI keeps only the quick ones so a deploy takes
       # minutes. Full local run: npx vitest run && npm run build && npx playwright test
-      - name: Unit and fuzz tests
-        run: npx vitest run --exclude 'tests/bot/**'
-
-      - name: Build
-        run: BUILD_HASH="${GITHUB_SHA::7}" npm run build
-
-      - name: Test and build the standalone 3D adventure
+      - name: Test and build the 2D game
+        if: steps.old.outputs.cache-hit != 'true'
         run: |
+          npm ci
+          npm run typecheck
+          npx vitest run --exclude 'tests/bot/**'
+          BUILD_HASH="${GITHUB_SHA::7}" npm run build
           npm --prefix adventure test
           npm --prefix adventure run build
           cp -R adventure/dist dist/3d
 
+      - if: steps.old.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: ${{ steps.old.outputs.cache-primary-key }}
+
+      # Which checks have passed, by the program they are (graphics/tools/checks.mjs).
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.checks
+          key: checks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: checks-
+
       # The little sea and its islands are one build. Its pages lie side by side
       # and share what is in isles/. The searches that prove every gate shut take
-      # three quarters of the time of all checks, so they too run locally before
-      # each push (npm --prefix graphics test); here run the quick ones.
-      - name: Build the 3D game and its graphics lab
+      # three quarters of the time of all checks, so they run locally before each
+      # push (graphics/tools/gate.sh); here run the quick ones, and of those only
+      # the ones whose program has not passed yet. Types, checks and builds go side by side.
+      - name: Test and build the 3D game and its graphics lab
         run: |
           npm --prefix graphics ci
-          npm --prefix graphics run test:quick
-          npm --prefix graphics run build
-          mv graphics/dist/game site
+          cd graphics
+          npx tsc --noEmit & types=$!
+          LEDGER="$HOME/.checks" WORKERS=4 node tools/checks.mjs --quick & checks=$!
+          npx vite build
+          npx vite build --config vite.game.ts
+          wait $types
+          wait $checks
+          mv dist/game ../site
+
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.checks
+          key: checks-${{ github.run_id }}-${{ github.run_attempt }}
 
       # The address opens the 3D game. The 2D one it grew out of keeps a place of
       # its own, to which nothing leads, and so does the lab.

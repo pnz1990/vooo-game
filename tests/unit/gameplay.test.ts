@@ -1,3 +1,4 @@
+// reads: tests/bot/tapes
 import { describe, expect, test } from 'vitest';
 import { World } from '../../src/sim/world';
 import { PLAYER, SCORE } from '../../src/sim/constants';

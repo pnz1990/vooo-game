@@ -1,3 +1,4 @@
+// reads: world/stage/relief.ts
 import {readFileSync,writeFileSync} from 'node:fs'
 import {expect,it} from 'vitest'
 import {clamp,fbm,mix,noise,smooth} from '../src/math'
