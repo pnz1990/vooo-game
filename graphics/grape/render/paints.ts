@@ -2,6 +2,7 @@ import * as T from 'three'
 import {celPaint} from '../../src/cast/paint'
 import {pebbles} from '../../src/render/pebbles'
 import {stonework} from '../../src/render/stonework'
+import {crag} from '../../src/render/crag'
 import {faces} from '../../src/render/faces'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
@@ -26,9 +27,9 @@ export const floorPaint=/*glsl*/`
    float steep=1.-smoothstep(.50,.80,n.y+.10*(paint.g-.5));
    float deep=patchUV.y,lies_=smoothstep(.72,.92,n.y);
    // On a wall everything is laid onto the wall. Seen from above, moss and grit would run down it in long streaks.
-   vec3 px_=dFdx(P),py_=dFdy(P);vec4 warp_=vec4(.5),grain_=vec4(.5);
+   vec3 px_=dFdx(P),py_=dFdy(P),way_=n;vec4 warp_=vec4(.5),grain_=vec4(.5);
    if(steep>.01){
-      Faces wall_=facesOf(P,facing(n,px_,py_),px_,py_);
+      way_=facing(n,px_,py_);Faces wall_=facesOf(P,way_,px_,py_);
       warp_=lay(randomField,wall_,.055,vec2(0.),6.);grain_=lay(randomField,wall_,.43,vec2(0.));
       vec4 mid_=lay(randomField,wall_,.11,vec2(.31));
       grit=mix(grit,grain_,steep);paint=mix(paint,mid_,steep);pattern=mix(pattern,warp_,steep);
@@ -57,20 +58,12 @@ export const floorPaint=/*glsl*/`
       trail=mix(trail,mix(vec3(.38,.32,.37),vec3(.74,.65,.61),sat(.26+.42*big_.z+.46*big_.y+.34*(grit.g-.5))),big_.x*.86*detail);
    }
    trail*=1.-.10*smoothstep(.54,.64,grit.r+.08*grit.a);
-   // Rock the colour of plums: ledges, broken into blocks by gaps and hair cracks, every block of a tone of its own and
-   // turned its own way, with moss hanging over the edges. It is laid onto the wall and not onto the ground.
+   // Rock the colour of plums, with moss hanging over the edges.
    vec3 rock=vec3(.40,.36,.43);
    if(steep>.01){
-      const vec3 far_=vec3(.60,1.05,.60);
-      Faces block_=facesOf(P*far_+.75*(warp_.gbr-.5)+.10*(grain_.gbr-.5),facing(n,px_,py_),px_*far_,py_*far_);
-      vec4 big_=lay(plates,block_,.046,vec2(0.)),fine_=lay(plates,block_,.19,vec2(.3));
-      float gap_=(1.-smoothstep(.02,.13+.7*fwidth(big_.r),big_.r))*smoothstep(.30,.50,grain_.b+.5*(warp_.r-.5)),hair_=(1.-smoothstep(.015,.085+.7*fwidth(fine_.r),fine_.r))*smoothstep(.40,.58,grain_.r+.3*(warp_.b-.5));
-      float row_=P.y*.40+1.7*(warp_.r-.5)+.16*(big_.a-.5),in_=fract(row_),under_=smoothstep(.30,.0,in_),over_=smoothstep(.80,.97,in_);
-      float tone_=sat(.40+.62*(big_.a-.5)+.9*(warp_.g-.5)+.55*(grain_.g-.5)+.30*stroke.x+.22*over_-.24*under_);
-      rock=mix(vec3(.205,.180,.275),vec3(.610,.545,.600),tone_);
-      rock*=mix(1.,(.90+.20*fine_.b)*(1.-.55*gap_)*(1.-.32*hair_),detail);
-      rock*=1.+.13*smoothstep(.12,.20,big_.r)*smoothstep(.42,.20,big_.r)*detail;
-      n=normalize(n+(vec3(big_.b,.6*big_.a+.4*fine_.b,fine_.a)-.5)*.62*detail+(grain_.gbr-.5)*.30*detail);
+      Crag stone_=cragOf(P,way_,px_,py_,warp_,grain_,stroke.x);
+      rock=mix(vec3(.205,.180,.275),vec3(.610,.545,.600),stone_.tone)*stone_.worn;
+      n=normalize(n+stone_.tilt);
    }
    rock=mix(rock,moss*.92,smoothstep(.34,.62,n.y*.9+paint.g*.55-.30+.3*(grit.g-.5)));
    vec3 land=mix(mix(moss,trail,path),rock,steep);
@@ -87,7 +80,7 @@ export const floorPaint=/*glsl*/`
 `
 export const floorOf=(u:Fields)=>{
    u.plates??={value:fracture()}
-   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){','uniform sampler2D plates;'+faces+pebbles+'\nvoid main(){');return m}
+   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+pebbles+'\nvoid main(){');return m}
 
 // The bark of the giants: long folds, moss on the weather side and on whatever
 // looks up, pale lichen, and small ferns' worth of green in the folds.

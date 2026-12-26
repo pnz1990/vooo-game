@@ -117,7 +117,7 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
       vec4 g=texture(randomField,vec2(patchUV.x*.34,patchUV.y*.12)),h=texture(randomField,vec2(patchUV.x*1.4,patchUV.y*.30));
       base*=.72+.40*g.r+.24*(h.g-.5);
       base=mix(base,mix(dye(vec3(.16,.24,.13)),dye(vec3(.52,.58,.21)),g.g),sat(A.y*1.1*smoothstep(.35,.62,h.r+.3*A.y)));
-      n=normalize(n+(h.rgb-.5)*.24);ao=A.x;thin=.12;rim=.2;rough=.95;`)
+      n=normalize(n+(h.rgb-.5)*.24);ao=A.x;thin=.12;rim=.2;rough=.95;calm=1.;`)
    // The steps in the light of small figures would be rings on something this round and this big.
    const paint=material(u,/*glsl*/`
       vec4 g_=texture(randomField,P.xz*.6+P.y*.3),h_=texture(randomField,vec2(patchUV.x*.42,patchUV.y*.16));
@@ -125,7 +125,7 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
       float spot_=step(.9,A.y);
       base*=.86+.26*g_.r+.24*s_.x+mix(.30*(h_.g-.5),.10*(g_.g-.5),spot_);
       base*=mix(1.12,1.36,spot_)*(1.+.10*smoothstep(-.1,.9,n.y));
-      n=normalize(n+(g_.gbr-.5)*.12);ao=A.x;thin=.16;rim=.24;rough=.9;`)
+      n=normalize(n+(g_.gbr-.5)*.12);ao=A.x;thin=.16;rim=.24;rough=.9;calm=.35+.65*spot_;`)
    const lit=celPaint(u,'float f_=.93+.07*sin(t*2.7+P.x*3.);add=C*vec3(1.15,.86,.50)*mix(1.25,.22+.30*gold,day)*f_;rim=0.;')
    root.add(wall.mesh(rough,'House walls'),top.mesh(paint,'House roof'),trim.mesh(celPaint(u,joinery),'House trim'),glass.mesh(lit,'House windows'))
    return root

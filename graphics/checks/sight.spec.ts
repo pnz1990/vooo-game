@@ -13,7 +13,7 @@ it.each([[57,57],[43,35],[16,16]])('keeps all boundaries watertight at %i x %i',
       const y=6+Math.sin(x*.3)*Math.cos(z*.15)*.12+(x<6&&z>7?4:0)
       b.point(new V(x+Math.max(0,x-11)*.2,y,-z),color)
    }
-   b.join(0,w,h)
+   b.drape(w,h)
    const src=b.geometry(),idx=src.index!.count
    const {middle,far}=profiles(src)
    for(const g of [middle,far]){

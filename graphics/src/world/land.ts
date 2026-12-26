@@ -115,7 +115,7 @@ export function earth(mat:T.Material){
      const field=noise(x*.478+10,d*.39)
      b.point(new V(x,y,-d),soil,band,landform&&(d<129&&x>=39||d>116&&d<163&&x> -20&&x<50||x> -27&&x<20&&d>69&&d<133)?Math.min(71,d):d,1,field,noise(x*.037,d*.07))
    }
-   b.join(0,w,h)
+   b.drape(w,h)
    const terrain=b.mesh(mat,'Shore '+i+'/'+j)
    terrain.geometry.computeBoundingBox()
    group.add(terrain)

@@ -31,8 +31,7 @@ function pattern(w:number,h:number){
 }
 
 export function profiles(source:T.BufferGeometry){
-   // earth() uses a continuous row of (w + 1) vertices per grid line.
-   const stride=source.index!.getX(2),w=stride-1
+   const stride=source.userData.across as number,w=stride-1
    const position=source.attributes.position,p=position.array
    const h=position.count/stride-1,right=w-w%patch,base=h-h%patch
    const table=pattern(w,h)

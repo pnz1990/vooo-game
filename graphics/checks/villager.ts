@@ -68,7 +68,8 @@ export class Villager{
       this.wait(.3)
    }
    sing(){expect(this.run.teaching).toBe(true);this.run.teaching=false;this.run.remember();this.wait(1.1)}
-   lit(n:number){this.wait(.45);expect(this.run.journal.completed,`has lit ${n}, at ${this.where}`).toBe(n)}
+   // A beetle on the last step throws him up, and a lantern is lit by whoever stands before it.
+   lit(n:number){for(let i=0;i<240&&!this.hero.grounded;i++)this.next();this.wait(.45);expect(this.run.journal.completed,`has lit ${n}, at ${this.where}`).toBe(n)}
 }
 export const meadow=(v:Villager)=>{
    for(const n of [5.5,7,10,12,14,17,19,21,23.61])v.walk(new V(pathAt(n).x,0,-n))

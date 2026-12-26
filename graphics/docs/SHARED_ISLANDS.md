@@ -11,6 +11,7 @@ walk or to all cast shadows belongs in one shared file.
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
+| Rock that stands up out of the ground: blocks, gaps, hair cracks, layers | `src/render/crag.ts` (`cragOf`) | Two colours of its own |
 | Woodwork and building finishes | `src/art/joinery.ts`, `src/render/buildings.ts` | Shapes, weathering, custom emissive surfaces |
 | Physics and animation | `src/gameplay/player.ts`, `src/motion/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
 | Input consumption, simulation timing, Pip and camera recovery | `shell/controller.ts`, `shell/motion.ts` | Camera routes and ride policy |
@@ -195,6 +196,10 @@ Give every one its own `PORT`.
   whole island, at random hours, looking anywhere. The film shows the way one knows;
   nobody has composed these. `ALL=1` starts from every place there is, `SEED=2` takes
   others, `MANY=48` more of them.
+* `node tools/moment.mjs <island> <second,second,…> <folder>` plays along like the film
+  and stops at those seconds: a full picture, and a list of what lies before the lens
+  there. `PICK=x,y` names whatever is under one dot of the picture, front to back.
+  For the thing one saw on the film for an instant and cannot find again.
 * `node tools/corners.mjs <island>` measures how far every outline lies beside the
   curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
   the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.
@@ -371,6 +376,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | Module | Use |
 | --- | --- |
 | trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. specimen returns the wood twice, for near and `far`. |
+| art/mesh | `Draft.drape` instead of `join` for land seen from above: every square is cut along its more level diagonal, or a path that runs across the net gets a toothed edge |
 | art/round | Nobody has to count corners: sweep, loft and oval take as many as they need for an outline that is right to a few millimetres from three metres away. `from` says how near one really gets to it: `from: 40` for a wood on the horizon, `from: .33` for a tree that is built one metre tall and planted ten times as big. Fewer than six sides are taken as meant. Whoever works on the points of a sweep afterwards has to use the `base`, `sides` and `divisions` it returns. |
 | instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. Visibility packs what is seen to the front of the matrices, so a mesh that writes its own matrices or has attributes for every instance needs `userData.loose=true`. `userData.distant` is the plain shape from further away (`relativeRadius` says from where on), and with `userData.plainShade=true` it is also what casts the shadow: finer shapes cost most in the shadow passes. |
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |

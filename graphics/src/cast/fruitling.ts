@@ -50,6 +50,24 @@ const at=(r:number,tall:number,a:number,h:number,out=1)=>{const y=h*tall*r,w=Mat
 /** How far the lids turn until the eye is shut. */
 const shutAt=1.42
 const ink3=(ink:number)=>{const {r,g,b}=new T.Color(ink);return `vec3(${r.toFixed(3)},${g.toFixed(3)},${b.toFixed(3)})`}
+/** The skin of a fruit: daubs of the brush, fine veins from the stalk down, and the pale bloom on top that rubs off in
+ * patches. It is painted in the space of the body, so there is no seam down the back. */
+const skinned=(u:Fields,{r,tall=1,wrinkles=0,clear=0,seed=1}:Fruit)=>{
+   const m=celPaint(u,/*glsl*/`
+      vec3 q_=vOwn/vec3(${r.toFixed(3)},${(r*tall).toFixed(3)},${r.toFixed(3)});vec2 lies_=q_.xz*.21+q_.y*vec2(.09,.16)+${(seed*.137%1).toFixed(3)};
+      vec4 daub_=texture(randomField,lies_),fine_=texture(randomField,lies_*3.7+.3);
+      float up_=sat(n.y*.5+.5),t_=1.-abs(dot(n,normalize(cameraPosition-P))),turn_=atan(q_.x,q_.z);
+      float vein_=(1.-smoothstep(.03,.20,abs(sin(turn_*5.5+.9*(daub_.g-.5)+.5*(fine_.r-.5)))))*smoothstep(1.,.62,abs(q_.y))*smoothstep(.36,.58,fine_.b+.22);
+      base*=.76+.34*up_+.30*(daub_.r-.5)+.12*(fine_.g-.5);
+      base=mix(base,base*1.16+.018,vein_*${mixed(.30,.75,clear)});
+      base=mix(base,mix(base,vec3(.80,.83,.80),.5),${mixed(.10,.34,clear)}*smoothstep(.50,.80,daub_.b+.34*q_.y+.12*(fine_.r-.5)));
+      ${clear?`base=mix(base,base*vec3(1.22,1.24,1.02)+vec3(.03,.04,.0),t_*.8);add=base*${(.11*clear).toFixed(3)}*(.35+1.3*t_);`:''}
+      wrap=.16;broad=.20;rim=${(.38-.12*wrinkles).toFixed(2)};`,{},'vOwn=position;')
+   m.vertexShader='varying vec3 vOwn;\n'+m.vertexShader
+   m.fragmentShader=m.fragmentShader.replace('void main(){','varying vec3 vOwn;\nvoid main(){')
+   return m
+}
+const mixed=(a:number,b:number,k:number)=>mix(a,b,clamp(k)).toFixed(3)
 export class Fruitling{
    readonly root=new T.Group()
    private readonly body=new T.Group()
@@ -64,7 +82,7 @@ export class Fruitling{
    constructor(u:Fields,readonly f:Fruit){
       const {r,tall=1,skin,wrinkles=0,seed=1,limb=0x5a3a2c,boot=0x4a7a4a,glove=0xf6e8cf,eye=1}=f,dark=new T.Color(f.dark??skin).multiplyScalar(f.dark?1:.62),light=new T.Color(f.light??skin).lerp(new T.Color(0xffffff),f.light?0:.22)
       this.leg=f.seated!==undefined?r*.16:r*.42
-      const flesh=celPaint(u,`wrap=.2;rim=${(.38-.12*wrinkles).toFixed(2)};float up_=sat(n.y*.5+.5);base*=.78+.34*up_;${f.clear?'float t_=1.-abs(dot(n,normalize(cameraPosition-P)));base=mix(base,base*1.25+vec3(.05,.06,.0),t_*.7);add=base*'+(.16*f.clear).toFixed(3)+'*(.5+t_);':''}`),plain=celPaint(u,'wrap=.12;rim=.3;')
+      const flesh=skinned(u,f),plain=celPaint(u,'wrap=.12;broad=.08;rim=.3;')
       const b=new Draft(),d=new Draft(),line=(p:V[],w:number|number[],c:number|T.Color,sides=7)=>sweep(d,p.map((q,i)=>ring(q,Array.isArray(w)?w[i]:w)),c instanceof T.Color?c:new T.Color(c),{sides,divisions:Math.max(8,p.length*4)})
       const on=(a:number,h:number,out=1)=>at(r,tall,a,h,out)
       oval(b,new V(),r,r*tall,r*.98,skin,{segments:40,steps:28,
@@ -244,8 +262,8 @@ export class Fruitling{
          // Straw in plaits, one row over the other, or cloth with dots that are as round at the top as they are at the rim.
          const paint=top==='straw'?`float a_=atan(patchUV.x,patchUV.y)/6.28319,row_=A.z*9.,k_=mod(floor(row_),2.),f_=fract(row_)-.5,x_=a_*132.+(k_<.5?1.:-1.)*f_*.9+.5*k_;
             float clear_=smoothstep(.55,.2,fwidth(row_)),cord_=abs(fract(x_)-.5);base*=1.-(.24*smoothstep(.30,.5,abs(f_))+.17*smoothstep(.30,.5,cord_)*smoothstep(.6,.25,fwidth(patchUV.x*21.)+fwidth(patchUV.y*21.)))*clear_;
-            base*=.92+.16*texture(randomField,patchUV*.31+A.z*.2).r;wrap=.14;rim=.3;`
-            :`vec3 d_=normalize(vec3(patchUV.x,A.z,patchUV.y));base*=.88+.22*texture(randomField,d_.xz*.21+d_.y*.13).r;wrap=.16;rim=.36;`
+            base*=.92+.16*texture(randomField,patchUV*.31+A.z*.2).r;wrap=.14;broad=.12;rim=.3;`
+            :`vec3 d_=normalize(vec3(patchUV.x,A.z,patchUV.y));base*=.88+.22*texture(randomField,d_.xz*.21+d_.y*.13).r;wrap=.14;broad=.18;rim=.36;`
              +(second===undefined?'':`float s_=.235,la_=asin(clamp(d_.y,-1.,1.)),row_=floor(la_/s_),mid_=(row_+.5)*s_,many_=max(1.,floor(6.28319*cos(mid_)/s_+.5));
              vec2 q_=vec2((fract(atan(d_.x,d_.z)/6.28319*many_+.5*mod(row_,2.))-.5)*6.28319*cos(mid_)/many_,la_-mid_);float w_=max(.004,fwidth(la_));
              base=mix(base,${ink3(second)}*(.80+.2*sat(n.y+.4)),1.-smoothstep(.058-w_,.058+w_,length(q_)));`)

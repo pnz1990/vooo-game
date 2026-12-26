@@ -125,9 +125,9 @@ export function lanternKit(u:Fields){
     const place=(y:number,r:number)=>new V(r*s,y,r*c)
     piping(body,[place(.951,.203),place(1.023,.232),place(1.154,.254),place(1.245,.242),place(1.344,.188)],.014,dark,5,2)
     blade(body,place(1.54,.105),place(1.386,.35),new V(-s*.02,.006,-c*.02),new V(c*.044,0,-s*.044),
-       new T.Color(leaf),new T.Color(0x82bcc1),{rows:6,cols:2,crease:.36})
+       new T.Color(leaf),new T.Color(0x82bcc1),{rows:9,cols:2,crease:.36,fine:true})
     blade(body,place(.791,.217),place(.917,.307),new V(.045*s,0,.045*c),new V(.053*c,0,-.053*s),
-       new T.Color(0x248072),new T.Color(0x76c598),{rows:5,cols:2,crease:-.12})
+       new T.Color(0x248072),new T.Color(0x76c598),{rows:7,cols:2,crease:-.12,fine:true})
  }
 
  // Milk glass darkens towards the socket. The colour is baked around the
@@ -141,12 +141,12 @@ export function lanternKit(u:Fields){
     }})
  // Lit lanterns have an ivory seed above a collar of unfolding leaves.
  loft(flame,[[1.581,.017,.017],[1.65,.078,.078],[1.695,.074,.074],[1.776,.026,.026],[1.8,0,0]],0xffcf58,
-    {segments:12,steps:2,mask:()=>[1,1,0]})
+    {segments:18,steps:3,mask:()=>[1,1,0]})
  for(let i=0;i<5;i++){
     const a=i*TAU/5,s=Math.sin(a),c=Math.cos(a)
     blade(flame,new V(s*.053,1.553,c*.053),new V(s*.128,1.734,c*.128),
        new V(s*.014,.019,c*.014),new V(.058*c,0,-.058*s),
-       new T.Color(0x247c69),new T.Color(0xb5e9a2),{rows:6,cols:2,weight:1})
+       new T.Color(0x247c69),new T.Color(0xb5e9a2),{rows:10,cols:2,weight:1,fine:true})
  }
  const post=wood.mesh(joinery(u),'Hearth post')
  const copper=body.mesh(celPaint(u,'rim=.159;wrap=.15;spice=.14;'),'Copper and slate')

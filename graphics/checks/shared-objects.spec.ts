@@ -121,11 +121,12 @@ it('reveals a hollow velvet-lined box under a hinged cedar lid',()=>{
 
 // The lantern may cost more than it did at first (2466), and still less than a chest: at every checkpoint the lens stops
 // right behind one, and its eaves and rings showed their corners. Since round things take as many corners as they need
-// (src/art/round.ts) the spring costs five per cent more, and the stall one and a half.
+// (src/art/round.ts) the spring costs five per cent more, and the stall one and a half. The lens passes right over the
+// bud of a lantern, so that and its leaves are round as well.
 it('keeps per-object draw and triangle counts within the cost of the original props',()=>{
    const w=new Wayside({},4,4)
    for(const [kind,draws,triangles] of [
-      ['lantern',3,4100],['sign',2,1450],['chest',3,5300],
+      ['lantern',3,4600],['sign',2,1450],['chest',3,5300],
       ['spring',2,6300],['tablet',3,6250],['stall',12,25100]
    ] as const){
       const nodes=meshes(w.make(kind))

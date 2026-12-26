@@ -82,11 +82,16 @@ export function material(u:Fields,body:string,extra:Fields={},side:T.Side=T.Doub
    vec3 n=normalize(N);
    if(!gl_FrontFacing)n=-n;
    vec3 base=C;
-   float ao=A.x,rough=.824,thin=0.,rim=.26;
+   // calm is for what is nearly white: in full sun it keeps its strokes and does not burn out.
+   float ao=A.x,rough=.824,thin=0.,rim=.26,calm=0.;
    vec3 add=vec3(0.);
    ${body}
    vec3 colour=wash(base,n,P,ao,rough,thin,rim)+add;
    colour=paintedLight(colour,base,n,P);
+   if(calm>0.){
+      float most=max(colour.r,max(colour.g,colour.b))*exp2(exposure);
+      if(most>.56)colour*=mix(1.,(.56+.28*(1.-exp(-(most-.56)*1.25)))/most,calm);
+   }
    gl_FragColor=vec4(air(colour,P),0.);
  }`})
 }

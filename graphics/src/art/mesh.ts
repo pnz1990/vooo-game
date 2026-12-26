@@ -53,8 +53,21 @@ export class Draft {
      this.quad(a,a+1,a+w+1,a+w,flip)
    }
  }
+ /** Like join from the first point on, for land that is seen from above: every square is cut along the diagonal that is
+  * more level, or an edge that runs across the net has teeth. Remembers how many points stand in one row. */
+ drape(nx:number,ny:number){
+   const w=nx+1,p=this.p
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+     const a=j*w+i,c=a+w+1
+     if(Math.abs(p[3*a+1]-p[3*c+1])<Math.abs(p[3*a+4]-p[3*c-2]))this.quad(a+1,c,c-1,a)
+     else this.quad(a,a+1,c,c-1)
+   }
+   this.across=w
+ }
+ private across?:number
  geometry(){
    const geo=new T.BufferGeometry()
+   if(this.across)geo.userData.across=this.across
    geo.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
    geo.setAttribute('color',new T.Float32BufferAttribute(this.c,3))
    geo.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
