@@ -14,6 +14,10 @@ export interface Landscape {
   stations?:number[][]
   crosslines?:number[][]
   woodland?:readonly [number,number,number,number,number?][]
+  /** How much further north than elsewhere the southern bluff ends at x. Its noses are a little higher, too. */
+  cape?:(x:number)=>number
+  /** Bushes that are put down by hand: x, north, how wide, and how likely in bloom. */
+  bushes?:readonly (readonly [number,number,number,number])[]
 }
 export let landform:Landscape|undefined
 export function useLandscape(value?:Landscape){landform=value}
@@ -62,11 +66,14 @@ export function ground(x:number,z:number){
  const cliff=path.y-(Math.max(.0,-lip)*2.86+1.62*(1-smooth(-.8,.59,lip)))
  const terrace=cliff+.137*chip+.372*broad+rise*(1.12*broad+smooth(.5,12,x-path.x)*1.95)
  const trail=mix(path.y+chip*.043,terrace,smooth(-.12,1.14,road))
- const headland=home.y+.064*chip+.104*broad-Math.max(0,d-(4.714+.066*broad+.07*smooth(-2,1,x)))*(1.21+.33*smooth(6,9,d))
+ const cape=landform?.cape?.(x)??0,crown=home.y+.3*cape
+ const headland=crown+.064*chip+.104*broad-Math.max(0,d-cape-(4.714+.066*broad+.07*smooth(-2,1,x)))*(1.21+.33*smooth(6,9,d-cape))
  const down= Math.min(headland,home.y-Math.max(0,x-1.5)*.89)
- let front=d<0?home.y+.86*broad+.34*chip+Math.sin(z*.25)*.6:down
+ // Behind the start it goes over into a meadow with hillocks, without a step.
+ const back=smooth(0,3.4,-d)
+ let front=d<0?mix(crown,home.y,back)+mix(.104,.86,back)*broad+mix(.064,.34,back)*chip+back*Math.sin(z*.25)*.6:down
  front-=2.3*smooth(.7,4.3,x)+.65*smooth(6,11,d)
- if(d<3)front=mix(home.y+.048*chip,front,smooth(.4,3,3-d))
+ if(d<3)front=mix(home.y+.048*chip,front,Math.max(smooth(.4,3,3-d),smooth(-4,-6.5,x)))
  const shoulder=1-smooth(-.76,.43,lip)
  let y=mix(trail,Math.max(front,trail),shoulder)
  if(d<5.5)y=Math.max(front,trail)

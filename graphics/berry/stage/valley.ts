@@ -5,6 +5,7 @@ import {windy,windClear,windPaint} from './highlands'
 import {fallsClear,fallsGround,fallsPaint} from './cascade'
 import {groveFloor,woodClear,woodPaint} from './canopy'
 import { orchard } from './orchard'
+import {cape,hedge} from './threshold'
 import { fieldClear,fieldPaint,strawberry } from './fields'
 import { hollow,hillPaint,hillRoad,cavern } from './hill'
 import {areas} from '../game/route'
@@ -32,6 +33,7 @@ export function trace(x:number,n:number){
 const valley:Landscape={
  sculpt:grade,
  woodland:orchard(),
+ cape,bushes:hedge(),
  paint:(x,n,band)=>royalPath(x,n,windPaint(x,n,fallsPaint(x,n,woodPaint(x,n,fieldPaint(x,n,n>39&&n<72?hillPaint(x,n,band):band))))),
  open:(x,n)=>{
    if(n<41){

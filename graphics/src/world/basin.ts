@@ -162,11 +162,20 @@ function bluff(b:Rocks){
  }
  // Discontinuous exposed stone along the near escarpment.
  for(let x=-27;x<1;x+=r(.44,1.51)){
-    const z=-6.74+r(-.27,.41),x0=x+r(-.24,.24)
+    const shift=r(-.27,.41),x0=x+r(-.24,.24),z=-6.74-(landform?.cape?.(x0)??0)+shift
     const h=ground(x0,z)
     b.add(x0,h*.51,z-.46,1.56,h*.49,1.1,{moss:.86,size:12,tilt:.045})
     b.add(x0,h*.37-1,z-2.2,1.31,h*.42,1.61,{moss:.58,size:9,color:slate})
     b.add(x0+r(-.53,.39),.78,z-3.68,r(.57,1.29),r(.638,1.69),1.16,{moss:.68,size:7,color:quartz})
+ }
+ if(!landform?.cape)return
+ // And on to the west, in larger pieces the further away they are.
+ const far=rng(60917)
+ for(let x=-28;x>-72;x-=far(.9,1.7)*(1+(-28-x)*.022)){
+    const z=-6.6-landform.cape(x)+far(-.5,.5),h=ground(x,z),w=1.5+(-28-x)*.03
+    b.add(x,h*.51-.2,z-.5,w,h*.5,1.3,{moss:.86,size:10,tilt:far(-.05,.05),color:far()>.5?slate:limestone})
+    b.add(x+far(-.6,.6),h*far(.22,.4)-1,z-2.4,w*.9,h*far(.3,.46),1.7,{moss:.6,size:8,color:far()>.5?slate:quartz})
+    if(far()<.7)b.add(x+far(-.8,.8),.5,z-far(3.6,5.2),w*far(.4,.9),far(.6,1.9),1.3,{moss:.7,size:7,color:quartz})
  }
 }
 

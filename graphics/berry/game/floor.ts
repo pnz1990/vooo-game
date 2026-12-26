@@ -126,7 +126,8 @@ export class Floor {
      const coast=mix(-4.5,11,smooth(24,46,n))+30.17*smooth(87.1,108.762,n)
      const bank=garden?-24.375:progress>=5?mix(coast,-18.361,smooth(113.314,122.68,n)):coast
      const edge=progress>=2&&n>=49?90.41+(progress>=3?16.72*smooth(77.1,90.43,n):0):pathAt(n).x+8.6+3.27*smooth(38,47,n)
-     u=clamp(u,Math.min(x,bank),Math.max(x,edge))
+     // At the start this border goes slantwise, and takes him along: or he would hop over a stone and be behind them all.
+     u=clamp(u,Math.min(x,bank),n<16?Math.max(edge,x-1.3*Math.abs(v-z)):Math.max(x,edge))
      // Test components independently so an oblique approach slides along a wall.
      const step=.121
      const fx=Math.sign(u-x),fz=Math.sign(v-z)

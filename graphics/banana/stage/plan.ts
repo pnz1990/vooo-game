@@ -261,7 +261,7 @@ for(const w of oldWheels){
    const r=(w.teeth/2+.8)*tooth*w.size,t=w.wide/2+.04
    for(let k=0;k<8;k++){
       const a=r*(k/4-1),b=a+r/4,l=Math.sqrt(Math.max(0,r*r-Math.min(Math.abs(a),Math.abs(b))**2))-.08
-      box('none',w.x-(w.face==='x'?t:l),w.x+(w.face==='x'?t:l),w.n-(w.face==='x'?l:t),w.n+(w.face==='x'?l:t),w.y+a,w.y+b,{thin:true,soft:true})
+      box('none',w.x-(w.face==='x'?t:l),w.x+(w.face==='x'?t:l),w.n-(w.face==='x'?l:t),w.n+(w.face==='x'?l:t),w.y+a,w.y+b,{thin:true,soft:true,stout:true})
    }
 }
 

@@ -28,6 +28,7 @@ import { sentinel } from '../stage/oldTree'
 import { hollowHill } from '../stage/hollow'
 import { Verge } from '../../src/environment/verge'
 import { southernCrags } from '../stage/crags'
+import {oldWay} from '../stage/threshold'
 import {Boons} from '../../src/cast/boons'
 import {dapple} from './dapple'
 import { Fire } from './fire'
@@ -139,7 +140,7 @@ export class Garden {
    const sails=mill(u)
    const stair=switchbacks(u,meadows)
    this.flowers=garlands(u,meadows)
-   cliffs.add(stair,this.flowers.group)
+   cliffs.add(stair,this.flowers.group,oldWay(u,meadows))
    cliffs.add(hills,sails.group)
    cliffs.add(hollowHill(g,meadows),sentinel(g),crops,fieldBanks(g,meadows),greatBoughs(g),glade(g,meadows),falls)
    g.scene.add(cliffs)

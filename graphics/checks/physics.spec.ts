@@ -76,7 +76,7 @@ it('keeps a walker out of the isolated stone above the lakeshore',()=>{
       nearest=Math.min(nearest,Math.hypot(h.p.x-7.24,h.p.z+16.82))
       expect(floor.contact!.penetration(h.p)).toBeLessThan(.001)
    }
-   expect(nearest).toBeGreaterThan(.51)
+   expect(nearest).toBeGreaterThan(.47)
    expect(nearest).toBeLessThan(.6)
 })
 

@@ -68,6 +68,7 @@ export function underbrush(u:Fields,solids:Solids,sprays:ReturnType<typeof leave
     if(z>-74.4&&x<44.28)continue
     brush(x,z,r(.131,.69),.16)
  }
+ for(const [x,n,wide,bloom] of landform?.bushes??[])brush(x,-n,wide,bloom)
  sets.forEach((set,j)=>{
    const m=new T.InstancedMesh(geometry[j],sprays.colour,set.length)
    m.name='Brambles '+j
