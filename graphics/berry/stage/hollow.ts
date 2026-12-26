@@ -7,6 +7,7 @@ import {piping} from '../../src/cast/form'
 import {archRing} from '../../src/environment/arches'
 import {ground} from '../../src/world/land'
 import {soilOf} from '../../src/render/soil'
+import {material} from '../../src/render/surface'
 import {stone} from '../../src/art/rock'
 import {celPaint} from '../../src/cast/paint'
 import type {Gallery} from '../../src/render/gallery'
@@ -14,6 +15,7 @@ import {closest,type Point} from '../../src/gameplay/atlas'
 import {cavern,depth,end,hillTop,hillRoad,mouth,roof,vaultCeiling,width} from './hill'
 import {indigo,honey,wheat,bronze,sigil} from '../../src/environment/keepsakes'
 import {nursery} from './luminous'
+import {cobblePaint} from '../../src/art/cobble'
 import {GardenRock} from '../../src/environment/rocks'
 import type {Verge} from '../../src/environment/verge'
 
@@ -30,7 +32,7 @@ export function hollowHill(g:Gallery,verge:Verge){
   const {u}=g
   const group=new T.Group(),top=new Draft(),vault=new Draft(),r=rng(516139)
   group.name='Hollow Hill'
-  const walls=new GardenRock(74124),timber=new Carpenter(86455),posts=new Draft(),light=new Draft(),arches=new Draft()
+  const walls=new GardenRock(74124),timber=new Carpenter(86455),posts=new Draft(),shoes=new Draft(),light=new Draft(),arches=new Draft()
   const glass=new Draft()
   const road=Array.from({length:70},(_,i)=>{
      const n=41+.45*i
@@ -95,8 +97,12 @@ export function hollowHill(g:Gallery,verge:Verge){
           {origin:foot,segments:8,steps:1})
        loft(posts,[[1.733,.189,.194],[1.746,.197,.204],[1.769,.19,.194]],bronze,
           {origin:foot,segments:8,steps:1})
-       loft(posts,[[-.08,.283,.283],[.487,.226,.241],[.55,.258,.261],[.623,.179,.174]],
-        0x796661,{origin:foot,segments:8,steps:1})
+       // Each post stands in a block of stone that carts and boots have worn round.
+       const first=shoes.count,odd=2.3*s+n
+       loft(shoes,[[-.10,.30,.30],[.17,.294,.288],[.41,.266,.262],[.545,.254,.250],[.600,.228,.224],[.622,.170,.168],[.626,.06,.06]],0x8d8182,
+          {origin:foot,segments:22,steps:2,flatten:.62,arc:[-Math.PI,Math.PI],
+           deform:(q,a,y)=>{const f=1+.050*Math.sin(3*a+odd)+.032*Math.sin(5*a-2*odd+6*y);q.x*=f;q.z*=f}})
+       for(let i=first;i<shoes.count;i++){shoes.uv[i*2]=1.6*shoes.uv[i*2]+n;shoes.uv[i*2+1]*=.8}
     }
   }
   for(const n of postsAt)arch(n,n<mouth)
@@ -187,7 +193,7 @@ export function hollowHill(g:Gallery,verge:Verge){
   }
   group.add(nursery(u),top.mesh(soilOf(u),'Meadow above the vault'),vault.mesh(stone(u),'Vaulted ceiling'),
     walls.draw(u),timber.mesh(joinery(u),'Oak braces'),arches.mesh(celPaint(u),'Seed temple archivolts'),
-    posts.mesh(celPaint(u),'Cast feet and bronze'),light.mesh(celPaint(u,'add=base*1.36;'),'Seed crest'),
+    posts.mesh(celPaint(u),'Cast bronze'),shoes.mesh(material(u,cobblePaint),'Post stones'),light.mesh(celPaint(u,'add=base*1.36;'),'Seed crest'),
     glass.mesh(celPaint(u,`
        float facing=abs(dot(n,normalize(cameraPosition-P)));
        float core=.52+.64*facing*facing;

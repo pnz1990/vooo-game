@@ -85,7 +85,7 @@ export class Kit{
    readonly zinc=new Draft();readonly wood:Carpenter;readonly iron:Smith;readonly brick:Smith;readonly enamel:Smith;readonly cloth=new Draft();readonly glass:Smith;readonly pane:Smith;readonly bulb:Smith;readonly shingle=new Draft();readonly wicker=new Draft();readonly broad=new Draft();readonly brass:Smith
    readonly vines:Vines
    readonly dice
-   constructor(seed:number,readonly name:string){this.dice=rng(seed*31+5);this.wood=new Carpenter(seed,9);this.iron=new Smith(seed+1);this.brick=new Smith(seed+2);this.enamel=new Smith(seed+3);this.glass=new Smith(seed+4);this.pane=new Smith(seed+5);this.bulb=new Smith(seed+6);this.brass=new Smith(seed+7);this.vines=new Vines(name+' vines')}
+   constructor(seed:number,readonly name:string){this.dice=rng(seed*31+5);this.wood=new Carpenter(seed,9);this.iron=new Smith(seed+1);this.brick=new Smith(seed+2);this.brick.piece=1;this.enamel=new Smith(seed+3);this.glass=new Smith(seed+4);this.pane=new Smith(seed+5);this.bulb=new Smith(seed+6);this.brass=new Smith(seed+7);this.vines=new Vines(name+' vines')}
    build(m:Stuffs,g=new T.Group()){
       const {name}=this,put=(d:Draft,p:T.Material,what:string,shade=true)=>{if(!d.count)return;const o=d.mesh(p,what+' · '+name);o.userData.noShade=!shade;g.add(o)}
       put(this.zinc,m.zinc,'Zinc');put(this.wood,m.wood,'Timber');put(this.iron,m.iron,'Iron');put(this.brass,m.iron,'Brass');put(this.brick,m.brick,'Brick');put(this.enamel,m.enamel,'Paintwork');put(this.cloth,m.cloth,'Cloth');put(this.shingle,m.shingle,'Shingles');put(this.wicker,m.wicker,'Wicker')

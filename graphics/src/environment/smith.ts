@@ -181,7 +181,8 @@ export class Smith extends Draft{
    }
    // A turned shape: rings of radius and height round an upright axis.
    lathe(x:number,n:number,rings:Rings,colour:number|T.Color,sides=20,dye?:(y:number,f:number)=>number|T.Color){
-      const first=this.count
+      // A chimney is built of courses, however round it is. A knob is not.
+      const first=this.count,piece=this.piece&&rings.every(o=>o[0]<1.2)?this.piece:0
       // Of drops there are thousands, and none of them ever stands still. A thin post does not get thicker by the plate it
       // stands on: what counts is how thick it is for the most part.
       if(sides>7){const wide=rings.map(o=>o[0]).filter(r=>r>.001).sort((a,b)=>b-a);sides=turned(wide[wide.length-1>>1]??0,sides);rings=curved(rings)}
@@ -189,7 +190,7 @@ export class Smith extends Draft{
       rings.forEach(([r,y],j)=>{
          if(j)far+=Math.hypot(r-rings[j-1][0],y-rings[j-1][1])
          const tone=ink(dye?dye(y,j/(rings.length-1)):colour)
-         for(let i=0;i<=sides;i++){const g=i/sides*TAU;this.point(p.set(x+Math.cos(g)*r,y,-n+Math.sin(g)*r),tone,i/sides,far,1,0,0)}
+         for(let i=0;i<=sides;i++){const g=i/sides*TAU;this.point(p.set(x+Math.cos(g)*r,y,-n+Math.sin(g)*r),tone,i/sides,far,1,piece,0)}
       })
       this.join(first,sides,rings.length-1,true)
       return this

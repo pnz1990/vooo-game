@@ -191,8 +191,8 @@ released in. Each takes about a minute, and several of them may run at once.
 Give every one its own `PORT`.
 
 * `node tools/play.mjs <island> <folder>` plays the whole island in the page,
-  before the real camera, with the walk from `checks/<island>-play.ts`. It keeps
-  a picture every five seconds. Lay them out in sheets and look at every one.
+  before the real camera, with the walk from `checks/<island>-play.ts` (all five
+  islands have one). It keeps a picture every five seconds. Lay them out in sheets and look at every one.
   It also notes each cut of the camera, before and after, each time he was
   too close or out of sight for longer than a moment, and `covered`: something
   stood right before the lens, scenes included. `W=420 H=860` is a phone.
@@ -247,7 +247,11 @@ Give every one its own `PORT`.
   lies in the shade of trees, it is the sky that has to be lighter, not the moon.
 * `EYES=1 node tools/play.mjs <island> <folder>` asks the finished picture
   whether he can be seen in it (`tools/sight.ts`). Rays do not know of leaves,
-  this does: `leafy` is him behind plants, `veiled` him behind anything.
+  this does: `leafy` is him behind plants, `veiled` him behind anything, and
+  each such moment names what it was (`tools/blame.ts`). Where an island keeps a
+  floor plan of its own for the lens, as the factory does, this is the only way to
+  see what is drawn but missing in the plan: a vault, the roof of a lift, a dome and
+  a stone knob had hidden him forty times in twenty minutes, once for six seconds.
 * `node tools/lens.mjs <island>` walks from gem to gem and counts cuts, sudden
   turns and seconds without sight of him. With `OLD=<file>` it uses another
   `follow.ts`: compare all islands before the shared camera changes.
@@ -430,7 +434,8 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | amber | crystal, cluster and drips grow dried syrup on walls and ceilings. Pair the Smith they draw into with amberOf. |
 | render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
 | masonry and render/stonework | Mason lays walls, flights, columns of drums and paving. `chip`, `skew` and `tip` in a BlockStyle knock off the edges, pull the corners out of square and tilt a slab. stonework(u, { worn, moss }) is the paint for whatever a Mason has laid: moss that grows out of the joints, a bare middle where people walk, a soft carved band. |
-| render/pebbles | GLSL for stones trodden into any floor paint: cover, the side in the light, tone and shadow for one look-up per layer. Use it twice, big and small. |
+| render/pebbles | GLSL for a path. `trodden` turns the bare earth of any floor paint into one that is walked on: wheel ruts, and stones of two sizes with a side in the light. Give it the distance from the edge of the path and the darkest and lightest stone. Islands 1, 2 and 5 use it. `pebbles` is one layer of stones by itself. |
+| render/hole | A shaft in the ground without digging one: a flat disc shows what the eye would meet inside of it, down to a glow at the bottom. `celPaint(u, hole(radius), {heart, on})`; let the disc follow the slope. |
 | art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). `stalk` lets a big leaf begin as a stem |
 | logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
 | drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. It is painted after all that is solid, the nearest trees and their outer leaves first (`outsideFirst`): what is covered costs the card nothing. The ground under a thick wood comes last. |

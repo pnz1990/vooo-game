@@ -35,8 +35,8 @@ export type Outline=readonly (readonly [along:number,out:number])[]
 export const outlines={
    /** Five lobes, like the leaf of a vine. */
    vine:[[.10,0],[-.07,.32],[.10,.66],[.31,1],[.47,.58],[.67,.70],[.82,.30],[1,0]],
-   /** Three pointed ones, like ivy. */
-   ivy:[[.07,0],[-.06,.38],[.15,1],[.41,.45],[.62,.39],[1,0]],
+   /** Three of them, like ivy: a broad shoulder left and right, and one long tongue. */
+   ivy:[[.07,0],[-.06,.52],[.17,1],[.40,.64],[.74,.40],[1,0]],
    heart:[[.05,0],[-.07,.44],[.11,.91],[.37,.93],[.68,.50],[1,0]],
    oval:[[0,0],[.15,.62],[.39,1],[.64,.80],[.85,.36],[1,0]]
 } satisfies Record<string,Outline>

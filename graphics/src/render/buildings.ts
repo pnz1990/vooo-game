@@ -16,15 +16,17 @@ const grime=/*glsl*/`
 export const brickPaint=/*glsl*/`
    ${distanceField}${grime}
    vec2 size=vec2(.60,.215);
-   // On an arch they stand on edge, and round a column they follow it.
-   vec2 g=A.y<-1.5?patchUV/size:A.y<-.5?patchUV/vec2(.215,.60):w/size;
+   // On an arch they stand on edge, and round a column they follow it. What was turned or carved is
+   // one piece (Draft.piece): a knob and a flower pot have no joints, a long moulding has one after each stone.
+   bool whole=A.y>.5;float high=whole?1.34:.215;
+   vec2 g=whole?vec2(.5,patchUV.y/high+.3):A.y<-1.5?patchUV/size:A.y<-.5?patchUV/vec2(.215,.60):w/size;
    vec2 soft=fwidth(g);
    float row=floor(g.y);
    g.x+=.5*mod(row,2.)+.045*sin(row*12.9898);
    vec2 id=vec2(floor(g.x),row),f=g-id;
-   float dice=fract(52.9829*fract(dot(id,vec2(.0671106,.1183715)))),other=fract(dice*7.31+id.y*.137);
+   float dice=fract(52.9829*fract(dot(id,vec2(.0671106,.1183715)))),other=whole?.5:fract(dice*7.31+id.y*.137);
    float clear=1.-smoothstep(.22,.75,max(soft.x,soft.y));
-   vec2 e=min(f,1.-f)*vec2(.60,.215);
+   vec2 e=min(f,1.-f)*vec2(.60,high);if(whole)e.x=1.;
    float rough_=(fine.g-.5)*.030;
    float joint=(1.-smoothstep(.006,.021,min(e.x,e.y)+rough_))*clear;
    float worn=smoothstep(.57,.70,slow.r*.62+quick.r*.38+.10*stroke.x);
@@ -35,9 +37,9 @@ export const brickPaint=/*glsl*/`
    clay+=(fine.r-.5)*.05*C*clear;
    // Where plaster is left on the wall, the courses only show through.
    vec3 plaster=vec3(.44,.315,.215)*(.82+.3*quick.g+.3*stroke.y);
-   base=mix(clay,plaster,worn*.40);
+   base=mix(clay,plaster,worn*(whole?.16:.40));
    base=mix(base,mix(vec3(.17,.105,.075),base*.56,.55),joint*(.75-.4*worn));
-   base*=1.-.10*smoothstep(.0,.07,e.y*clear)*smoothstep(.09,.0,f.y*.215)*clear;
+   base*=1.-.10*smoothstep(.0,.07,e.y*clear)*smoothstep(.09,.0,f.y*high)*clear;
    // Soot from above, damp from below.
    float run=texture(randomField,vec2(w.x*.11,w.y*.006)).g;
    base*=1.-.34*smoothstep(.50,.72,run)*smoothstep(4.,34.,w.y)*(1.-step(.62,an.y));

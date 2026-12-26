@@ -58,7 +58,7 @@ export class March{
          base=mix(base,turf_*(.80+.40*k_.r),home_);
          float bend_=abs(r_-52.4-3.4*sin(b_*2.+2.2)+1.2*(h_.b-.5)+.5*(f_.r-.5)),out_=mix(9.,abs(v_.y-3.*sin(v_.x*.09)+1.2*(h_.b-.5)),smoothstep(50.,54.,v_.x));
          float road_=smoothstep(1.9,1.1,min(bend_+9.*smoothstep(.55,.95,sin(b_+.9)),out_)),wild_=smoothstep(2.2,4.6,shore_)*(1.-road_);
-         vec4 bloom_=pebbles(v_*1.55+.5*f_.rg,.62*smoothstep(.47,.60,g_.b+.35*(h_.g-.5))),rock_=pebbles(v_/2.5,.8);
+         vec4 bloom_=pebbles(v_*1.55+.5*f_.rg,.62*smoothstep(.47,.60,g_.b+.35*(h_.g-.5)),mat2(1.)),rock_=pebbles(v_/2.5,.8,mat2(1.));
          base=mix(base,mix(dye(vec3(.60,.42,.76)),dye(vec3(.86,.76,.70)),bloom_.z)*(.8+.3*bloom_.y),bloom_.x*wild_*home_*.62);
          base=mix(base,mix(dye(vec3(.44,.32,.28)),dye(vec3(.70,.53,.42)),sat(.5+1.1*(h_.g-.5)+.7*(f_.b-.5))),road_*max(home_,step(50.,v_.x)*smoothstep(150.,120.,r_)));
          base=mix(base,dye(vec3(.50,.43,.38))*(.8+.4*f_.g),smoothstep(2.6,.4,shore_+1.6*(h_.a-.5))*home_);

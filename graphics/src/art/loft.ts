@@ -51,7 +51,7 @@ export function loft(b:Draft,rings:Lathe[],colour:Dye,o:Options={}){
        tint.copy(base)
        pigment?.(tint,a,y,j/rows)
        const m=mask?.(a,y,j/rows)
-       b.point(v,tint,i/segments,j/rows,m?.[0],m?.[1],m?.[2])
+       b.point(v,tint,i/segments,j/rows,m?.[0],m?m[1]:b.piece,m?.[2])
      }
    }
    for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){

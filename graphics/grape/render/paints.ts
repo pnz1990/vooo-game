@@ -48,7 +48,7 @@ export const floorPaint=/*glsl*/`
    // Trodden earth.
    float path=1.-smoothstep(-.12,.22,patchUV.x+(paint.g-.5)*.72+(grit.g-.5)*.26+(pattern.b-.5)*.5);
    vec3 trail=mix(vec3(.360,.255,.235),vec3(.720,.545,.430),sat(.50+1.25*(paint.g-.5)+.4*(pattern.r-.5)+.30*(grit.g-.5)+.5*stroke.x));
-   if(path>.01)trail=trodden(trail,plane,patchUV.x,grit,paint,pattern,vec3(.38,.32,.37),vec3(.74,.65,.61),detail);
+   if(path>.01)trail=trodden(trail,plane,lying(n,vec2(.449,.286)),patchUV.x,grit,paint,pattern,vec3(.38,.32,.37),vec3(.74,.65,.61),detail);
    trail*=1.-.10*smoothstep(.54,.64,grit.r+.08*grit.a);
    // Rock the colour of plums, with moss hanging over the edges.
    vec3 rock=vec3(.40,.36,.43);

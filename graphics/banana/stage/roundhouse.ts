@@ -154,7 +154,7 @@ function stones(d:Draft,p:Path,wide:number,proud:number,many:number,tone:number,
    const profile:[number,number][]=[[0,0],[.03,.6],[.12,.9],[.32,1],[.68,1],[.88,.9],[.97,.6],[1,0]]
    for(let i=0;i<many;i++){
       const a=mix(from,to,i/many),b=mix(from,to,(i+1)/many),c=ink(tone).clone().multiplyScalar(mix(.86,1.10,dice())),k=d.count,rows=4,lift=mix(.92,1.08,dice())
-      for(let j=0;j<=rows;j++){const t=j/rows,edge=Math.min(1,Math.min(t,1-t)*7+.70),f=mix(a+.0012,b-.0012,t);for(const [r,q] of profile)d.point(p.at(f,wide*(.5+(r-.5)*mix(.965,1,edge)),proud*q*edge*lift),c,f*p.whole,r*wide,mix(.55,1,edge)*(q<.3?.6:1),0,0)}
+      for(let j=0;j<=rows;j++){const t=j/rows,edge=Math.min(1,Math.min(t,1-t)*7+.70),f=mix(a+.0012,b-.0012,t);for(const [r,q] of profile)d.point(p.at(f,wide*(.5+(r-.5)*mix(.965,1,edge)),proud*q*edge*lift),c,f*p.whole,r*wide,mix(.55,1,edge)*(q<.3?.6:1),d.piece,0)}
       d.join(k,profile.length-1,rows)
    }
 }

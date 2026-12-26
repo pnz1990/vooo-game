@@ -31,6 +31,9 @@ export class Draft {
  c:number[]=[]
  mask:number[]=[]
  faces:number[]=[]
+ // What the second mask says of all that is swept, lofted or turned in here. With 1 the paint of a wall takes it for
+ // one piece, hewn or fired, and draws no courses on it.
+ piece=0
  get count(){return this.p.length/3}
  point(v:V,color:T.Color,u=0,w=0,r=1,g=0,b=0,n?:V){
    this.p.push(v.x,v.y,v.z)

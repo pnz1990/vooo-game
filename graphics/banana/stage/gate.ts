@@ -33,7 +33,7 @@ function stones(d:Draft,out:number,wide:number,proud:number,many:number,tone:num
       const a=i/many,b=(i+1)/many,c=ink(tone).multiplyScalar(mix(.88,1.10,dice())),k=d.count,rows=5,lift=mix(.94,1.06,dice())
       for(let j=0;j<=rows;j++){
          const t=j/rows,edge=Math.min(1,Math.min(t,1-t)*7+.72),f=mix(a+.0012,b-.0012,t)
-         for(const [r,q] of profile)d.point(path(f,out+wide*(.5+(r-.5)*mix(.965,1,edge)),proud*q*edge*lift),c,f*whole,r*wide,mix(.55,1,edge)*(q<.3?.6:1),0,0)
+         for(const [r,q] of profile)d.point(path(f,out+wide*(.5+(r-.5)*mix(.965,1,edge)),proud*q*edge*lift),c,f*whole,r*wide,mix(.55,1,edge)*(q<.3?.6:1),d.piece,0)
       }
       d.join(k,profile.length-1,rows)
    }
