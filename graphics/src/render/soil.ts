@@ -6,14 +6,14 @@ import {material} from './surface'
 // The ground of a green island: grass, trodden earth, sand at the water, and rock where it is steep.
 const soil=/*glsl*/`
    vec2 p=P.xz;
-   float slope=1.-smoothstep(.38,.76,n.y);
+   vec3 px_=dFdx(P),py_=dFdy(P);n=walling(n,px_,py_);float slope=1.-smoothstep(.38,.76,n.y);
    vec2 plane=p+vec2(.449,.286)*P.y;
    vec4 grit=texture(randomField,plane*vec2(.86,.71));
    vec4 paint=texture(randomField,plane*.089+vec2(.475,.21));
    vec4 pattern=texture(randomField,plane*.021);
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
    // On a wall it is laid onto the wall. Seen from above, all of it would run down there in long streaks.
-   vec3 px_=dFdx(P),py_=dFdy(P);float wall_=smoothstep(.12,.62,slope);Crag stone_=Crag(.5,1.,vec3(0.));
+   float wall_=smoothstep(.12,.62,slope);Crag stone_=Crag(.5,1.,vec3(0.));
    if(wall_>0.){
       vec3 way_=facing(n,px_,py_);Faces f_=facesOf(P,way_,px_,py_);
       vec4 warp_=lay(randomField,f_,.055,vec2(0.),6.),grain_=lay(randomField,f_,.43,vec2(0.));

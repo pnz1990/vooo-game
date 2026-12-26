@@ -94,12 +94,12 @@ it('is closed by rock all round, and never by something one cannot see',()=>{
          y=q
       }
    }
-   for(let d=0;d<360;d++)out(0,0,d*Math.PI/180,bankAt(d*Math.PI/180)-1.6,130)
+   for(let d=0;d<360;d+=.25)out(0,0,d*Math.PI/180,bankAt(d*Math.PI/180)-1.6,130)
    // And from the ledge he arrives on.
-   for(let d=95;d<=270;d+=5)out(start.x,-start.z-1,d*Math.PI/180,2,20)
+   for(let d=95;d<=270;d+=2)out(start.x,-start.z-1,d*Math.PI/180,2,20)
    // Or from the road down to the lake, wherever he leaves it.
-   for(let k=0;k<=1;k+=.1)for(let d=0;d<360;d+=6)out(4+3*k,-85+14*k,d*Math.PI/180,1,20)
+   for(let k=0;k<=1;k+=.05)for(let d=0;d<360;d+=2)out(4+3*k,-85+14*k,d*Math.PI/180,1,20)
    // And from everything that lies or stands on open ground.
-   for(const o of [...m.run.book.places,...m.run.book.items])if(Math.abs(ground(o.at.x,-o.at.z)-o.at.y)<1.3)for(let d=0;d<360;d+=6)out(o.at.x,-o.at.z,d*Math.PI/180,.3,45)
+   for(const o of [...m.run.book.places,...m.run.book.items])if(Math.abs(ground(o.at.x,-o.at.z)-o.at.y)<1.3)for(let d=0;d<360;d+=2)out(o.at.x,-o.at.z,d*Math.PI/180,.3,45)
    expect(open).toEqual([])
 })

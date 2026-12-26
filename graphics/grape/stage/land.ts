@@ -116,8 +116,10 @@ function shape(x:number,n:number){
    if(l.lane&&!(x<-46&&v.distance<4.4&&l.lane.course===ring))y=flat(y,l.y,l.distance+fine*.5,.1,l.lane.soft??2.5)
    return y
 }
-export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]],.55)
+export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]])
 export const ground=(x:number,n:number)=>relief.at(x,n)
+/** For the dice in flora.ts, never to stand something on. */
+export const sown=(x:number,n:number)=>relief.at(x,n,.55)
 // Where the rock stands up, as seen from a place in the middle, by bearing. With
 // enough patience one can hop up any slope: so the end of the valley lies in
 // the face of the rock itself, where he can see what it is that stops him.
@@ -144,3 +146,11 @@ export function beyond(x:number,n:number,y:number){
    // Whoever climbs down from such a place gets past the corner of the rock.
    return Math.max(0,Math.min(e-1.3*smooth(2.4,.6,near),near,lanes.at(x,n,at).distance-3.6))
 }
+// Along this border the rock has to stand up before his nose: nobody may come to a stop on a slope at something that
+// cannot be seen. Where it did not by itself there is a low shoulder: x, n, how high its top is.
+const shoulders=[
+   [14.3,-74.3,9.2],[12.8,-79.9,12.5],[-3,-86.1,11.6],[-16.7,-74.5,2.9],[-37.3,-78.1,3.3],[-42.7,-76.2,3.3],[-46.6,-75.4,2.6],[-53,-73.9,3.8],[-54.8,-72.9,3.2],
+   [42.3,-79.1,10.9],[52.3,-73.4,10.4],[53.8,70.9,3],[15.9,70.4,10.5],[-79.6,31.5,3.4],[-78.7,34.5,3.4]
+] as const
+rims()
+relief.amend((y,x,n)=>{for(const [u,v,top] of shoulders){const d=Math.hypot(x-u,n-v);if(d<1.3&&top>y)y=mix(y,top,smooth(1.3,.6,d))}return y})

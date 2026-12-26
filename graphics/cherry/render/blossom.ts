@@ -3,6 +3,7 @@ import {V,TAU,clamp,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {globals,type Fields} from '../../src/render/field'
 import {penumbra} from '../../src/render/shadow'
+import {sprays as spared} from '../../src/render/shy'
 
 // Four sprays of cherry blossom. Red is the light and dark of each petal,
 // green how far forward a flower sits, blue its own hue, alpha the cutout.
@@ -187,34 +188,33 @@ const vertex=/*glsl*/`
    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
 // How much of a spray is there at all, seen from here. Both passes ask.
-const trim=/*glsl*/`
- float spray(float a,vec3 toP,float reach){
+const trim=spared+/*glsl*/`
+ vec4 spray(vec3 toP,float reach){
+   // What stands before the lens draws together towards its middle.
+   vec2 middle=(floor(st*2.)+.5)*.5,off=(st-middle)/max(.02,spared(P,st,middle,.248));
+   vec4 s=texture(sprig,middle+off);
    // Small mips lose their holes, large ones their edges. Keep both.
-   a*=1.+.22*sat((fwidth(st.x)*1024.-1.)*.5);
-   if(followTarget.w>0.){
-      vec3 view=followTarget.xyz-cameraPosition;
-      float x=dot(toP,view)/max(.001,dot(view,view));
-      if(x<1.12)a*=smoothstep(.62,1.3,length(toP-view*clamp(x,0.,1.))+.3*x)*smoothstep(1.1,2.1,reach);
-   }
+   float a=s.a*(1.+.22*sat((fwidth(st.x)*1024.-1.)*.5))*step(max(abs(off.x),abs(off.y)),.249);
    #ifndef FACING
    // Seen from its edge a card is a streak, and flowers have no edge.
    vec3 g=cross(dFdx(P),dFdy(P));
    a*=smoothstep(.05,.26,abs(dot(g,toP))*inversesqrt(max(1e-12,dot(g,g)*reach*reach)));
    #endif
-   return a;
+   return vec4(s.rgb,a);
  }`
 // Flowers one walks between lie ten deep over each other. There the outlines
 // go first, and then every flower is painted once, not ten times.
 const outline=/*glsl*/`
  uniform sampler2D sprig;
  uniform vec4 followTarget;
+ uniform float isMirror;
  varying vec2 st;
  varying vec3 P;
  float sat(float x){return clamp(x,0.,1.);}
  ${trim}
  void main(){
    vec3 toP=P-cameraPosition;
-   if(spray(texture(sprig,st).a,toP,length(toP))<.42)discard;
+   if(spray(toP,length(toP)).a<.42)discard;
    gl_FragColor=vec4(0.);
  }`
 // Four tones of gouache, from the violet inside of the crown to the cream
@@ -244,9 +244,9 @@ const colour=globals+penumbra+/*glsl*/`
    vec4 s=vec4(1.);
    vec2 dab=P.xz*.31+P.y*vec2(.23,.37);
    #ifndef MASS
-   s=texture(sprig,st);
+   s=spray(toP,reach);
    #ifndef FACING
-   if(spray(s.a,toP,reach)<.42)discard;
+   if(s.a<.42)discard;
    #endif
    #else
       // The mass is covered with the same flowers. The first coat sits in the

@@ -6,6 +6,10 @@
 // f.a and f.b are the two places, f.k is how much of b. The last number of the longer `lay` blurs: 2 is one mip more.
 // Where a sharp fold is only shaded round, `facing` says which way the stone really looks: laid by the shade, the
 // pattern would be smeared over the narrow side of the fold.
+// `walling` is for land, a net seen from above. A wall that runs across the net is pleated there like a screen, and at
+// its foot the corners still look up: shaded round, grass and earth climb every second pleat, and one sees a row of
+// teeth. Where the triangle is steep it is steep all over, and takes the light from where all those around it look on the
+// whole. For the pattern on it ask `facing` as well.
 // It stands before main, so a material takes it in like the shadow play does. Inside an `if` hand it the gradients.
 export const faces=/*glsl*/`
 struct Faces{vec2 a,ax,ay,b,bx,by;float k;};
@@ -19,6 +23,10 @@ Faces facesOf(vec3 p,vec3 n,vec3 x,vec3 y){
    return f;
 }
 vec3 facing(vec3 n,vec3 x,vec3 y){vec3 c=cross(x,y);float l=length(c);if(l<1e-12)return n;c*=sign(dot(c,n))/l;return normalize(mix(n,c,smoothstep(.24,.52,1.-dot(n,c))));}
+vec3 walling(vec3 n,vec3 x,vec3 y){
+   vec3 c=cross(x,y);float own=min(1.,abs(c.y)/max(1e-12,length(c))),s=length(n.xz),flat_=sqrt(1.-own*own);
+   return own>.64||s<1e-4?n:normalize(mix(n,vec3(n.x/s*flat_,own,n.z/s*flat_),1.-smoothstep(.42,.64,own)));
+}
 Faces facesOf(vec3 p,vec3 n){vec3 x=dFdx(p),y=dFdy(p);return facesOf(p,facing(n,x,y),x,y);}
 vec4 lay(sampler2D m,Faces f,vec2 s,vec2 o,float soft){
    vec2 g=s*soft;vec4 c=textureGrad(m,f.a*s+o,f.ax*g,f.ay*g);

@@ -17,7 +17,7 @@ import {cella,climb,crest,onBack} from './hill'
 import {bays,painted,relay,stairs} from './crossing'
 import {nearHouse} from './village'
 import {dial,swing} from './hearths'
-import {booth,bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,ring,river,roads,shoreAt,shrine,start,terraces,village} from './land'
+import {booth,bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,relief,ring,river,roads,shoreAt,shrine,sown,start,terraces,village} from './land'
 
 // Trees with a place of their own: x, n, height, girth, which kind.
 export interface Stem{x:number;n:number;tall:number;girth:number;kind:number;turn:number}
@@ -89,7 +89,7 @@ export function flora(u:Fields):Flora{
    // ---- lianas and grapes, from the boughs of the giants
    const ropes=[2.6,4.2,6.4,8.6].map((l,i)=>liana(i*7+2,l)),hang:Instance[][]=ropes.map(()=>[]),bunch=[1,2,3].map(i=>{const o={long:mix(.8,1.25,i/3),wide:.34};return {near:grapes(i*5,{...o,round:[15,10]}),far:grapes(i*5,{...o,from:14})}}),hung:Instance[][]=bunch.map(()=>[])
    for(const o of giants)for(let i=0;i<15;i++){
-      const a=r(0,TAU),d=r(2.4,7.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d,g=Math.max(0,ground(x,n)),top=g+o.tall*mix(.60,.70,r())
+      const a=r(0,TAU),d=r(2.4,7.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d,g=Math.max(0,sown(x,n)),top=g+o.tall*mix(.60,.70,r())
       const l=Math.floor(r()*4),end=top-[2.6,4.2,6.4,8.6][l]
       // Room for the decks in the trees, for whoever swings, and for the lens.
       if(treetops.includes(o)&&end<15||Math.hypot(x-swing.at.x,n+swing.at.z)<9&&end<17)continue
@@ -106,7 +106,7 @@ export function flora(u:Fields):Flora{
    const f:Instance[][]=ferns.map(()=>[]),l:Instance[][]=broad.map(()=>[]),k:Instance[][]=bush.map(()=>[]),tint=(q=r)=>new T.Color(q(.82,1.12),q(.86,1.1),q(.8,1.1))
    for(let i=0;i<26000;i++){
       const b=r(0,TAU),d=mix(44,98,Math.sqrt(r())),x=Math.sin(b)*d,n=Math.cos(b)*d,y=ground(x,n)
-      if(y<.4||terraced(x,n))continue
+      if(sown(x,n)<.4||terraced(x,n))continue
       const c=clear(x,n),deep=shadeAt(x,n),patch=noise(x*.13+5,n*.13),edge=smooth(3.4,.4,c)
       if(c<.35)continue
       const want=.10+.55*deep*patch+.34*edge*smooth(.35,.6,patch)
@@ -114,18 +114,19 @@ export function flora(u:Fields):Flora{
       const w=r()
       if(w<.52)f[Math.floor(r()*3)].push(put(x,y-.03,n,r(.62,1.3),r(0,TAU),tint()))
       else if(w<.72&&c>.8)l[Math.floor(r()*3)].push(put(x,y-.04,n,r(.6,1.2),r(0,TAU),tint()))
-      else if(c>.9){const s=seated(r,x,y,-n,r(.62,1.35));k[Math.floor(r()*4)].push(s)}
+      // A bush needs ground under it; on a sheer wall it would look stuck on.
+      else if(c>.9){const s=seated(r,x,y,-n,r(.62,1.35)),i=Math.floor(r()*4);if(relief.normal(x,n).y>.56)k[i].push(s)}
    }
    // ---- what hangs over the edges of the bank
    const curtains=[2,5,8,11].map((i,k)=>drape(i*13,{wide:[2.6,3.2,2.2,3][k],long:[3.4,2.4,4.6,3.6][k],dark:k===3?0x3a2a5c:0x23503a,light:k===3?0xa377cf:0x8fae4c})),sheets:Instance[][]=curtains.map(()=>[])
    const drapeOver=(r:ReturnType<typeof rng>,b:number,from:number,to:number,all=false)=>{
       const sx=Math.sin(b),sn=Math.cos(b)
       // Go outwards until the ground stands up, and hang it over that edge.
-      for(let d=from,last=ground(sx*d,sn*d);d<to;d+=.31){
-         const y=ground(sx*d,sn*d)
-         if(y-last>.52&&ground(sx*(d+.62),sn*(d+.62))-y<.34&&y-ground(sx*(d-1.5),sn*(d-1.5))>1.5){
+      for(let d=from,last=sown(sx*d,sn*d);d<to;d+=.31){
+         const y=sown(sx*d,sn*d)
+         if(y-last>.52&&sown(sx*(d+.62),sn*(d+.62))-y<.34&&y-sown(sx*(d-1.5),sn*(d-1.5))>1.5){
             const x=sx*(d-.42),n=sn*(d-.42)
-            if(lanes.at(x,n).distance>1.6&&!(x<-76&&Math.abs(n)<7)&&Math.hypot(x-shrine.x,n-shrine.n)>6.4)sheets[Math.floor(r()*4)].push(put(x,y+.10,n,new V(r(.8,1.3),r(.7,1.25),r(.9,1.2)),Math.PI-b+Math.PI,tint(r)))
+            if(lanes.at(x,n).distance>1.6&&!(x<-76&&Math.abs(n)<7)&&Math.hypot(x-shrine.x,n-shrine.n)>6.4)sheets[Math.floor(r()*4)].push(put(x,ground(sx*d,sn*d)+.10,n,new V(r(.8,1.3),r(.7,1.25),r(.9,1.2)),Math.PI-b+Math.PI,tint(r)))
             if(all||r()<.5)break
          }
          last=y
@@ -146,7 +147,7 @@ export function flora(u:Fields):Flora{
    for(let i=0;i<150;i++){const b=(terraces.mid+dice(-1,1)*(terraces.wide-1))/180*Math.PI;if(noise(b*17,4)>.3)drapeOver(dice,b,back+.8,back+10,true)}
    for(let i=0;i<420;i++){
       const b=(terraces.mid+dice(-1,1)*(terraces.wide-2))/180*Math.PI,d=back+dice(1.6,12),x=Math.sin(b)*d,n=Math.cos(b)*d,y=ground(x,n)
-      if(clear(x,n)<1||Math.hypot(ground(x+.4,n)-y,ground(x,n+.4)-y)>.34||noise(x*.21+5,n*.21)<.42)continue
+      if(clear(x,n)<1||Math.hypot(sown(x+.4,n)-sown(x,n),sown(x,n+.4)-sown(x,n))>.34||noise(x*.21+5,n*.21)<.42)continue
       const w=dice();if(w<.5)f[Math.floor(dice()*3)].push(put(x,y-.03,n,dice(.7,1.3),dice(0,TAU),tint(dice)))
       else if(w<.7)l[Math.floor(dice()*3)].push(put(x,y-.04,n,dice(.6,1.1),dice(0,TAU),tint(dice)))
       else k[Math.floor(dice()*4)].push(seated(dice,x,y,-n,dice(.62,1.3)))
@@ -245,7 +246,7 @@ export function flora(u:Fields):Flora{
    const families=[0,1,2,3].map(i=>{const b=new Draft();toadstools(b,new V(),.34,2+i,rng(71+i*9));return b.geometry()}),troops:Instance[][]=families.map(()=>[])
    for(let i=0;i<900;i++){
       const o=giants[i%giants.length],a=r(0,TAU),d=o.girth*2.3+r(.2,3.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d
-      if(clear(x,n)<.4||ground(x,n)<.6||r()>.16)continue
+      if(clear(x,n)<.4||sown(x,n)<.6||r()>.16)continue
       troops[i%4].push(put(x,ground(x,n)-.01,n,r(.5,1.2),r(0,TAU)))
    }
    const cap=celPaint(u,'add=C*(1.-day)*.34;');families.forEach((g,i)=>stand(low,'Toadstools '+i,g,cap,troops[i],52,false).userData.noMirror=true)

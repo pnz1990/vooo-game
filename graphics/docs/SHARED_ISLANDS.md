@@ -109,7 +109,10 @@ Things that took a while to find out:
   (`facesOf`, `lay`). Whoever picks one of three directions for every dot gets torn edges where the direction changes.
 - `Rocks.add` is for stones on the ground. What somebody stands beside is a `Rocks.boulder`: split along planes, worn at
   the edges, tapered below. One can become the other without a change to any other stone.
-- `Relief` cuts its land along the slopes, so neither a shore nor a ridge has teeth. Its last argument, `cliff`, says from how many metres on a square is rock: that is always cut the same way, and a wall somebody has tested stays the wall it was.
+- `Relief` cuts its land along the slopes, so neither a shore nor a ridge nor the foot of a cliff has teeth. `amend` gives it
+  new heights once the whole land is known: where the border of an island runs over a slope, put a low shoulder of rock
+  there, or he stops at something that cannot be seen (`checks/grape-whole.spec.ts` finds every such place). Dice that
+  ask for the height go on asking with the third argument of `at`, or all that is sown after that moves.
 - A hole in something round, such as a cave or a nostril, gets a rim of its own made of circles, with a gap in the net round it. Pushed into the net it has teeth. How deep it is goes into `A.y`, and the paint makes it dark there: a shade given to the corners shows every square.
 - `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it, and `says` is what Pip says while one
   looks. After any view he is safe for a second. With `glide` the lens flies over only if nothing stands in between.
@@ -122,6 +125,9 @@ Things that took a while to find out:
 - A stand of plants with nothing in view costs nothing, so many small patches are cheaper than a few big ones.
 - Tall ferns and broad leaves beside a way get `bow` (`src/render/shy.ts`): they lean aside before the lens and stay
   whole.
+- Crowns, bushes and blossoms do it by themselves (`sprays` in the same file): every spray of leaves draws together
+  towards its middle as far as it takes. Anything on flat cards can ask `spared` how much of it may stay. Never cut
+  leaves dot by dot along the line of sight: that leaves a round window with a rim.
 - A piece of the land can get up with everything that grows and stands on it: `Heave` (`src/render/heave.ts`) lifts it
   in the last line of every vertex shader. Tell `visibility.raised` as well, and flag with `userData.unmoved` what goes
   up by itself. `skirt` and `surge` (`spout.ts`) are the water that runs off it and the waves it makes.
@@ -192,7 +198,8 @@ Give every one its own `PORT`.
   or shape. `AGE=1500` lets the island run for that many seconds first: a pattern
   that is pushed along for ever is torn to threads by then. `HOUR=23` makes it
   night, `TORCH=x,y,n` puts Vooo there with a burning torch, and a sixth number in
-  a view waits so many seconds first, for whatever moves.
+  a view waits so many seconds first, for whatever moves. `DO=<javascript>` is done
+  before every picture, with `run`, `island` and `g` in hand.
 * `node tools/stroll.mjs <island> <folder>` photographs him in random places of the
   whole island, at random hours, looking anywhere. The film shows the way one knows;
   nobody has composed these. `ALL=1` starts from every place there is, `SEED=2` takes

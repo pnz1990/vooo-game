@@ -24,10 +24,10 @@ export const floorPaint=/*glsl*/`
    vec4 paint=texture(randomField,plane*.089+vec2(.475,.21));
    vec4 pattern=texture(randomField,plane*.021);
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
+   vec3 px_=dFdx(P),py_=dFdy(P);vec4 warp_=vec4(.5),grain_=vec4(.5);n=walling(n,px_,py_);vec3 way_=n;
    float steep=1.-smoothstep(.50,.80,n.y+.10*(paint.g-.5));
    float deep=patchUV.y,lies_=smoothstep(.72,.92,n.y);
    // On a wall everything is laid onto the wall. Seen from above, moss and grit would run down it in long streaks.
-   vec3 px_=dFdx(P),py_=dFdy(P),way_=n;vec4 warp_=vec4(.5),grain_=vec4(.5);
    if(steep>.01){
       way_=facing(n,px_,py_);Faces wall_=facesOf(P,way_,px_,py_);
       warp_=lay(randomField,wall_,.055,vec2(0.),6.);grain_=lay(randomField,wall_,.43,vec2(0.));

@@ -22,10 +22,7 @@ export class Relief{
    readonly ns:number[]
    readonly heights:Float32Array
    private readonly find:[Uint16Array,Uint16Array]
-   /** Every square of four heights is cut along the diagonal that is more level. So the cuts run along a slope and not
-    * across it, and neither a shore nor a ridge has teeth. What rises by more than `cliff` within one square is rock
-    * and may have them: there it is always cut the same way. */
-   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis,readonly cliff=Infinity){
+   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis){
       const xs=this.xs=lines(across),ns=this.ns=lines(up),w=xs.length
       this.heights=new Float32Array(w*ns.length)
       for(let j=0;j<ns.length;j++)for(let i=0;i<w;i++)this.heights[i+j*w]=height(xs[i],ns[j])
@@ -33,19 +30,28 @@ export class Relief{
       const table=(a:number[])=>{const n=Math.ceil((a.at(-1)!-a[0])*4)+2,t=new Uint16Array(n);for(let i=0,k=0;i<n;i++){const x=a[0]+i/4;while(k<a.length-2&&a[k+1]<=x)k++;t[i]=k}return t}
       this.find=[table(xs),table(ns)]
    }
-   /** Is it cut from a to c, or from b to d? */
-   private level(a:number,b:number,c:number,d:number){return Math.abs(a-c)<Math.abs(b-d)&&Math.max(a,b,c,d)-Math.min(a,b,c,d)<this.cliff}
+   /** Every square of four heights is cut along the diagonal that is more level, from a to c or from b to d. So the cuts
+    * run along a slope and not across it, and neither a shore nor a ridge nor the foot of a cliff has teeth. */
+   private level(a:number,b:number,c:number,d:number){return Math.abs(a-c)<Math.abs(b-d)}
    private cell(a:number[],t:Uint16Array,x:number){
       let k=t[clamp(Math.floor((x-a[0])*4),0,t.length-1)]
       while(k<a.length-2&&a[k+1]<x)k++
       return k
    }
-   /** The height of the drawn ground, to the triangle. */
-   at(x:number,n:number){
-      const {xs,ns,heights:h}=this,w=xs.length,i=this.cell(xs,this.find[0],x),j=this.cell(ns,this.find[1],n)
+   private first?:Float32Array
+   /** For what can only be said once the whole land is there, as where its border runs: a new height for each crossing. */
+   amend(f:(y:number,x:number,n:number)=>number){
+      const {xs,ns,heights}=this,w=xs.length,was=this.first=heights.slice()
+      for(let k=0;k<was.length;k++)heights[k]=f(was[k],xs[k%w],ns[Math.floor(k/w)])
+   }
+   /** The height of the drawn ground, to the triangle. An island that was sown when steep squares were still cut all the
+    * same way asks with `rough`, the rise that counted as steep, wherever dice hang on the answer: or all that grows
+    * after that would move. It is answered out of the land before it was amended, too. */
+   at(x:number,n:number,rough=Infinity){
+      const {xs,ns}=this,h=rough<Infinity&&this.first||this.heights,w=xs.length,i=this.cell(xs,this.find[0],x),j=this.cell(ns,this.find[1],n)
       const u=clamp((x-xs[i])/(xs[i+1]-xs[i])),v=clamp((n-ns[j])/(ns[j+1]-ns[j])),k=i+j*w
       const a=h[k],b=h[k+1],c=h[k+w+1],d=h[k+w]
-      if(this.level(a,b,c,d))return u>v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v
+      if(this.level(a,b,c,d)&&(rough===Infinity||Math.max(a,b,c,d)-Math.min(a,b,c,d)<rough))return u>v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v
       return u+v<1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v)
    }
    normal(x:number,n:number,r=.4,out=new V()){

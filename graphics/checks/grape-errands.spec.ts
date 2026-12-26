@@ -40,7 +40,7 @@ describe('What the walls say',()=>{
       put(book.get('elders').at.clone().add(new V(1.6,0,2.2)));bot.walk(ways,book.get('elders').at,{near:1.4})
       for(let i=0;i<3;i++)bot.step({interact:true}).wait(.4)
       expect(f.has('walls')).toBe(true)
-      const star=book.items.find(o=>o.id==='star2')!;bot.walk(ways,star.at,{near:.6}).wait(.3)
+      const star=book.items.find(o=>o.id==='star2')!;bot.walk(ways,star.at,{near:.6}).go(star.at.x,-star.at.z,{near:.3}).wait(.3)
       expect(run.journal.inventory.has('star2')).toBe(true);expect(errand()!.done(run)).toBe(true);expect(run.falls).toBe(0);expect(run.journal.hearts).toBe(3)
    },60000)
 })
