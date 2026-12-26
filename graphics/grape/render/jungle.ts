@@ -94,7 +94,11 @@ export class Jungle extends WaterStage{
       this.visibility.subdivide(site.still)
       this.mood.dress(this.scene,...more);this.shades.dirty()
    }
-   warm(idle:()=>boolean){return warmUp(this,idle)}
+   warm(idle:()=>boolean){
+      // Under the hill there is no water, and that way through the paints is asked for late: once now.
+      this.lake.dry(this.renderer,this.camera,this.raw);this.renderer.setRenderTarget(null)
+      return warmUp(this,idle)
+   }
    draw(t=this.time){
       this.beginFrame(t)
       const {camera:{position:e},run}=this,inside=run?.hollow

@@ -29,6 +29,8 @@ const given:Partial<Record<Island,Record<string,string>>>={
    grape:{bootsChest:'boots'}
 }
 const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
+// Whether it is this island where he may find it.
+const offered=(name:Island,gift:string)=>Object.values(given[name]??{}).includes(gift)
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
 export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20},grape:{ledgeChest:15,dellChest:20,terraceChest:20}}
@@ -132,6 +134,9 @@ export class Journal {
  has(gift:string){return this.flags.has('gift:'+gift)||own(this.name,gift,this.flags)}
  // A tool, whether he found it here or brought it along.
  carries(tool:string){return this.flags.has(tool)||this.has(tool)}
+ // He has it, or could find it before he leaves. Then it is made while the title
+ // is up, and nothing has to be painted for the first time as he puts it on.
+ expects(tool:string){return this.carries(tool)||offered(this.name,tool)}
  // What he carries comes with him. A page from before there was a satchel
  // still has it among its own flags.
  protected carry(){

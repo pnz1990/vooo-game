@@ -236,6 +236,15 @@ Give every one its own `PORT`.
 * `COST=1 node tools/play.mjs <island> <folder>`, with nothing else running,
   times a picture once a second along the same walk: what the card, the script
   and the rules need, and where it is dearest. `costs.json` holds them all.
+* `node tools/first.mjs <island>` plays it through and names whatever is painted for
+  the first time only then: a new program holds the picture up, on Windows for a
+  long moment. `PROGRAM` must not turn up at all. What he can find on an island is
+  made with it (`journal.expects`), and a way of drawing that is only needed in
+  one room is gone through once in `warm`.
+* `node tools/night.mjs` measures how bright every island is at six hours of the day.
+  By eye a night looks right by itself; next to the others it may be one in which
+  nobody finds the way. The middle stays above 60 at 23 h. Where nearly everything
+  lies in the shade of trees, it is the sky that has to be lighter, not the moon.
 * `EYES=1 node tools/play.mjs <island> <folder>` asks the finished picture
   whether he can be seen in it (`tools/sight.ts`). Rays do not know of leaves,
   this does: `leafy` is him behind plants, `veiled` him behind anything.
@@ -424,7 +433,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | render/pebbles | GLSL for stones trodden into any floor paint: cover, the side in the light, tone and shadow for one look-up per layer. Use it twice, big and small. |
 | art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). `stalk` lets a big leaf begin as a stem |
 | logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
-| drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. |
+| drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. It is painted after all that is solid, the nearest trees and their outer leaves first (`outsideFirst`): what is covered costs the card nothing. The ground under a thick wood comes last. |
 | render/torch and render/steam | ember is a flame and embers its sparks, for a torch and for a bowl alike (gameplay/fire lights them). Clouds are puffs that go up once: dust, flour, a dream that leaves. steam rises for ever. |
 | render/scales | hide is the skin of something big. With `solid` its pattern lies in space, for heads and paws: a pattern that is wrapped round them is drawn together at the tip of the nose. horn is for claws, teeth and plates. |
 | render/emboss | `emboss` turns a painted height into relief, `along` turns any value into metres along the surface, so that seams stay equally wide on every slope, and `near` says how close the lens is, for detail that only shows from near. All three let go where the surface turns away from the lens |
