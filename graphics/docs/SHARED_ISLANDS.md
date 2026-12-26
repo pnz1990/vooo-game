@@ -193,7 +193,18 @@ finished builds on every island, wide and tall, and says whether one sees or mea
 ## The round before a release
 
 An island is finished when all of these come back clean, in the state it is
-released in. Each takes about a minute, and several of them may run at once.
+released in:
+
+```sh
+node tools/round.mjs <island> <new folder>
+```
+
+runs those that measure something (`play` three times, `first`, `lens`, `jerks`, `see-touch`, `pops`), three
+at a time, in about ten minutes. It ends with a line for each: `ok`, or `look` and what is over its limit.
+Both films lie on sheets in the folder. Only a person can judge those, and what `shelf`, `stroll` and `eye`
+photograph from near. A new island adds its rooms and its finale to `stages` in that file.
+
+Each tool can be run alone as well, when something is to be found or mended. It takes about a minute.
 Give every one its own `PORT`.
 
 * `node tools/play.mjs <island> <folder>` plays the whole island in the page,
@@ -269,6 +280,21 @@ Give every one its own `PORT`.
 * `ISLE=<island> SEED=1 npx vitest run checks/monkey.spec.ts` looks for traps.
 
 `tsconfig.json` lists the folders to check: a new island belongs in there.
+
+## From a commit to the public address
+
+```sh
+bash tools/gate.sh <folder>        # a quarter of an hour; ends with `gate open` or `gate shut`
+git push origin <commit>:main
+bash tools/golive.sh <folder>      # waits for the deploy, then ten minutes at most
+```
+
+`<folder>` lies outside of the repository and is kept from one release to the next: a second work tree, the
+build that is online and the new one. The gate builds the commit, runs both test suites in full and plays the
+same moments of every island in both builds. Where they differ, both pictures are kept: only what was meant
+to change may be among them. `golive.sh` compares every public file with the build that was tested, and goes the
+way of a player: world map, "Set foot ashore", Begin, on every island (`tools/rehearse.mjs`). CI only runs the
+quick tests, so nothing goes to `main` that has not been through the gate.
 
 ## Camera direction
 
