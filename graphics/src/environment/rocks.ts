@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,rng,smooth} from '../math'
 import {Draft} from '../art/mesh'
 import {Rocks,stone} from '../art/rock'
-import {blade} from '../art/petals'
+import {leaf,outlines} from '../art/petals'
 import {tuft,starflower,meadowMaterial} from '../art/meadow'
 import type {Fields} from '../render/field'
 
@@ -30,8 +30,8 @@ export class GardenRock {
         const tip=a.clone().addScaledVector(side,r(.48,1.14)*h*s).addScaledVector(fwd,.132*h)
         tip.y-=h*r(.43,.84)
         const cross=side.clone().multiplyScalar(-h*s*.231).setY(-.39*h)
-        blade(this.soft,a,tip,fwd.clone().multiplyScalar(h*.293).setY(.136*h),cross,shade,end,
-          {crease:.16,wind:.117,weight:tint,rows:3})
+        leaf(this.soft,a,tip,fwd.clone().multiplyScalar(h*.293).setY(.136*h),cross,shade,end,outlines.ivy,
+          {crease:.16,wind:.117,weight:tint})
      }
   }
   verge(root:V,h:number,pink=false){

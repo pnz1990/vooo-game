@@ -11,7 +11,7 @@ import {littoral} from '../world/lilies'
 import {grove} from '../world/grove'
 import {Solids} from '../world/solids'
 import {earth} from '../world/land'
-import {soil,material} from './surface'
+import {soilOf} from './soil'
 import {home} from '../world/layout'
 import {valleyClouds} from '../world/mist'
 import {alpine} from '../world/alpine'
@@ -24,7 +24,7 @@ export class Gallery extends WaterStage{
  sky=makeSky(this.u)
  peaks=alpine(this.u)
  clouds=valleyClouds(this.u)
- terraces=earth(material(this.u,soil))
+ terraces=earth(soilOf(this.u))
  rocks=basin(this.u)
  solids=new Solids(this.rocks)
  trees=grove(this.u,this.solids)

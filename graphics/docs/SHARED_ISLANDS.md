@@ -10,6 +10,7 @@ walk or to all cast shadows belongs in one shared file.
 | Renderer, camera projection, scene, scene textures, depth buffer and resize | `src/render/stage.ts` | Extra passes, sky and scene construction |
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
+| The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
 | Woodwork and building finishes | `src/art/joinery.ts`, `src/render/buildings.ts` | Shapes, weathering, custom emissive surfaces |
 | Physics and animation | `src/gameplay/player.ts`, `src/motion/gait.ts`, `arms.ts`, `echo.ts` | Floor queries and special poses |
 | Input consumption, simulation timing, Pip and camera recovery | `shell/controller.ts`, `shell/motion.ts` | Camera routes and ride policy |

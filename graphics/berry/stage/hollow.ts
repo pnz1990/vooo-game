@@ -6,7 +6,7 @@ import {loft,oval} from '../../src/art/loft'
 import {piping} from '../../src/cast/form'
 import {archRing} from '../../src/environment/arches'
 import {ground} from '../../src/world/land'
-import {material,soil} from '../../src/render/surface'
+import {soilOf} from '../../src/render/soil'
 import {stone} from '../../src/art/rock'
 import {celPaint} from '../../src/cast/paint'
 import type {Gallery} from '../../src/render/gallery'
@@ -185,7 +185,7 @@ export function hollowHill(g:Gallery,verge:Verge){
      const w=r(.348,1.31)
      walls.rock.add(x,upper(x,n)-.166,-n,w,w*r(.473,1.476),w*.877,{size:12,moss:.978})
   }
-  group.add(nursery(u),top.mesh(material(u,soil),'Meadow above the vault'),vault.mesh(stone(u),'Vaulted ceiling'),
+  group.add(nursery(u),top.mesh(soilOf(u),'Meadow above the vault'),vault.mesh(stone(u),'Vaulted ceiling'),
     walls.draw(u),timber.mesh(joinery(u),'Oak braces'),arches.mesh(celPaint(u),'Seed temple archivolts'),
     posts.mesh(celPaint(u),'Cast feet and bronze'),light.mesh(celPaint(u,'add=base*1.36;'),'Seed crest'),
     glass.mesh(celPaint(u,`

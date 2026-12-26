@@ -4,7 +4,7 @@ import {Draft} from '../art/mesh'
 import {material} from '../render/surface'
 import {lean,shy} from '../render/shy'
 import type {Fields} from '../render/field'
-import {blade,flower} from '../art/petals'
+import {leaf,outlines,flower} from '../art/petals'
 import {oval} from '../art/loft'
 import {roundness} from '../art/round'
 import {ring,sweep} from '../art/sweep'
@@ -58,10 +58,10 @@ export function strawberryFruit(b:Draft,origin:V,axis:V,radius:number,green=fals
       const a=TAU*j/7
       const v=new V(Math.sin(a),0,Math.cos(a)).applyQuaternion(q)
       const side=new V(Math.cos(a),0,-Math.sin(a)).applyQuaternion(q)
-      blade(b,origin.clone().addScaledVector(axis,radius*1.14),
+      leaf(b,origin.clone().addScaledVector(axis,radius*1.14),
          origin.clone().addScaledVector(axis,radius*(j%2?.769:1.04)).addScaledVector(v,radius*.991),
-         axis.clone().multiplyScalar(.142*radius),side.multiplyScalar(radius*.217),shadow,sprout,
-         {rows:3,cols:2,crease:.176})
+         axis.clone().multiplyScalar(.142*radius),side.multiplyScalar(radius*.217),shadow,sprout,outlines.oval,
+         {crease:.176})
    }
 }
 

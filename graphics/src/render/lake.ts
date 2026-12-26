@@ -212,8 +212,12 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     const float swash=.21;
     #endif
     float rim=1.-smoothstep(.005,swash,thickness+.15*(foamDetail.r-.45));
-    float foam=smoothstep(.28,.70,foamDetail.g)*rim*.623+disturbance.z;
+    // The last finger's breadth of it runs out unevenly over wet ground. Cut off where the land begins, it would show
+    // every straight edge the land is made of.
+    float film=smoothstep(.0,.055,thickness+.10*(foamDetail.r-.56)+.024*(foamDetail.b-.6));
+    float foam=smoothstep(.28,.70,foamDetail.g)*rim*film*.623+disturbance.z;
     colour=mix(colour,vec3(.693,.94,.987)*mix(.085,1.,day)*(.49+.51*shadowing),sat(foam*crest));
+    colour=mix(substrate*.80,colour,film);
     #ifdef OPEN
     // Miles of it: the far water goes up into the same haze as the coast.
     return mix(air(colour,p),horizonTint(direction),.82*(1.-exp(-max(0.,along-140.)*.0011)));

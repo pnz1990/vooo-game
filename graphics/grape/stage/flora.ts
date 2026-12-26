@@ -230,14 +230,14 @@ export function flora(u:Fields):Flora{
       if(terraced(x,n)||Math.hypot(x+84,n)<9.6||c<(bank?1.1:.8)||noise(b*23,bank?2:7)<.52||Math.abs(n+4)<6&&x<-40&&!bank)continue
       if(r()>.36)continue
       const s=bank?r(.5,1.9):r(.22,.95),y=Math.max(-.5,ground(x,n))
-      stones[s>.7?'boulder':'add'](x,y+s*.14,-n,s*r(.8,1.4),s*r(.55,1.05),s*r(.8,1.3),{moss:r(.22,.58),color:[0x75698a,0x6a5f80,0x807594][i%3],size:s>1.2?30:s>.7?22:10})
+      stones.boulder(x,y+s*.14,-n,s*r(.8,1.4),s*r(.55,1.05),s*r(.8,1.3),{moss:r(.22,.58),color:[0x75698a,0x6a5f80,0x807594][i%3],size:s>1.2?30:s>.7?22:s>.4?16:12})
    }
    // Beside the falls the cliff stands bare. What is set by hand has dice of its own: nothing it stands by may shift.
    const placed=new Rocks(977)
    for(const [x,y,n,s] of [[-83.5,3,8.6,2.6],[-87.2,10,7.6,2.7],[-83.2,2.4,-7.6,2.8],[-84.2,8.2,-9.6,3.1],[-86.6,13.2,4.6,1.9],[-85,12.8,-5.4,2.1],[-79.5,.4,-8.4,1.9],[-81.2,4.2,-6.6,1.7],[-74,.1,-8.6,1.4],[-70.5,.2,-6.6,1.1],[-78.6,.8,8,1.5]] as const)
       placed.boulder(x,y,-n,s,s*1.1,s*.95,{moss:.45,color:0x72678a,size:32})
    // Whoever jumps out through the falls lands on one of these.
-   for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)placed.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x7d7489,size:24,cut:.8,tilt:0})
+   for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)placed.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x72678a,size:24,cut:.8,tilt:0})
    // A spur for the first post of the old pipe to stand on.
    placed.boulder(-80.1,3.2,-5,1.15,1.06,1.1,{moss:.45,color:0x72678a,size:24})
    const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders,placed.mesh(s,'Boulders by hand'))
