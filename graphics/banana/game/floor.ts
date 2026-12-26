@@ -20,11 +20,18 @@ export type {Beam,Shell,Turntable}
 const height=bodyHeight
 const slopeTops=(s:Slope,at:number)=>{const top=s.height(at);return [top-s.way.thick,top] as const}
 
+const sides=[...Array.from({length:8},(_,i)=>new V(Math.sin(i*Math.PI/4),0,Math.cos(i*Math.PI/4))),new V(0,1,0),new V(0,-1,0)]
 class Walls extends Solids{
    constructor(private readonly f:Floor){super(new Group())}
    override hit(from:V,dir:V,max=Infinity){
       const far=Math.min(max,90),d=this.f.ray(from,dir,far,0,false)
       return d<far?{distance:d,point:from.clone().addScaledVector(dir,d)} as never:null
+   }
+   // The plan has no faces, but it says where a look to each side ends.
+   override gap(at:V,room:number,away:V){
+      let gap=room
+      for(const way of sides){const d=this.f.ray(at,way,gap,0,false);if(d<gap){gap=d;away.copy(way).negate()}}
+      return gap
    }
    override arm(from:V,dir:V,span:number){return this.f.ray(from,dir,span,.12,true)}
    override support(x:number,z:number,floor:number,limit:number){return Math.max(floor,this.f.land(x,z,limit))}

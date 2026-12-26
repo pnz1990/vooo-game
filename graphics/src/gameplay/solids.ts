@@ -19,6 +19,8 @@ export class Solids{
  private offsetRay=new V()
  private lateral=new V()
  private vertical=new V()
+ private about=new Box3()
+ private skin=new V()
  private overlaps=(box:Box3)=>box.intersectsBox(this.castBox)
  constructor(group:Group){
    this.add(group)
@@ -85,6 +87,18 @@ export class Solids{
        if(part.bvh.shapecast({intersectsBounds:this.overlaps,intersectsTriangle}))return true
     }
     return false
+ }
+ /** How far it is to the nearest face, `room` if there is none so near, and which way leads off it. */
+ gap(at:V,room:number,away:V){
+    const {about,skin}=this
+    about.min.copy(at).subScalar(room);about.max.copy(at).addScalar(room)
+    let gap=room
+    this.visit(about,face=>{
+       face.closestPointToPoint(at,skin)
+       const d=skin.distanceTo(at)
+       if(d<gap&&d>.004){gap=d;away.subVectors(at,skin).divideScalar(d)}
+    })
+    return gap
  }
  // `past` looks through what opens up by itself between the lens and Vooo.
  hit(from:V,dir:V,max=Infinity,past=false){

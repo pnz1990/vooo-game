@@ -1,6 +1,6 @@
 import { V,clamp,damp,smooth,wrap } from '../math'
 import type { Pip } from '../cast/pip'
-import type { Party } from '../gameplay/party'
+import type { Obstacles,Party } from '../gameplay/party'
 import { pose } from '../camera/scenes'
 
 export class Echo {
@@ -15,10 +15,17 @@ export class Echo {
   private guide=new V()
   private eye=new V()
   private view=new V()
+  private body=new V()
+  private away=new V()
+  private lost=0
+  /** On his right, 1, as long as there is room, or else on his left, -1. He changes over in an arc, and not twice in a second. */
+  private side=1
+  private lean=1
+  private since=9
   constructor(readonly pip:Pip,private readonly perch?:{home:V;pipPerch:V}){}
   reset(run:Party){
     this.velocity.set(0,0,0)
-    this.air=this.call=this.signal=0
+    this.air=this.call=this.signal=this.lost=0;this.side=this.lean=1;this.since=9
     const bearing=Math.PI-run.hero.yaw
     this.pip.node.position.copy(run.hero.p).add(this.goal.set(.926*Math.cos(bearing),1.28,.926*Math.sin(bearing)))
     this.pip.node.rotation.set(0,-1.646,0,'YXZ')
@@ -38,8 +45,18 @@ export class Echo {
     const homeward=this.perch?p.distanceTo(this.perch.home):Infinity
     const perched=homeward<.26&&this.call===0&&run.t<.69
     this.air=damp(this.air,perched?0:1,perched?6:13,dt)
-    const along=.18+.541*Math.cos(time*.92),across=.927+.14*Math.sin(time*1.86)
+    const along=.18+.541*Math.cos(time*.92),wide=.927+.14*Math.sin(time*1.86)
     const si=Math.sin(heading),co=Math.cos(heading)
+    const rock=this.air>.2?floor.rock:undefined,origin=this.shoulder.copy(p),lift=this.pip.heart.position.y*node.scale.x
+    origin.y+=1.06
+    this.since+=dt
+    if(rock&&this.since>.9){
+       const room=(side:number)=>rock.hit(origin,this.path.set(co*side,.3,si*side).normalize(),1.35)?.distance??1.35,here=room(this.side)
+       // Back to his right as soon as there is room again.
+       if(this.side>0?here<.95&&room(-1)>here+.3:room(1)>1.3){this.side*=-1;this.since=0}
+    }
+    this.lean=damp(this.lean,this.side,5.5,dt)
+    const across=wide*this.lean
     goal.set(p.x+co*across+si*along,p.y+1.322+.115*Math.sin(time*3.11),p.z+si*across-co*along)
     if(this.call>0&&!run.trail.ride){
        const guide=attraction.subVectors(this.guide,p).setY(0)
@@ -83,6 +100,10 @@ export class Echo {
     }
     const y=floor.surface(goal.x,goal.z,p.y+2.14)
     goal.y=Math.max(goal.y,y+.536)
+    // Where he wants to be is on the player's side of solid scenery. He flies
+    // there, round a post if need be, and only if he has been out of sight for
+    // a while is he brought back at once.
+    if(rock)this.before(rock,origin,goal,lift,.3)
     if(this.perch)goal.lerp(this.perch.pipPerch,1-this.air)
     const step=Math.min(.034,dt)
     velocity.addScaledVector(attraction.subVectors(goal,node.position),step*92)
@@ -99,21 +120,16 @@ export class Echo {
     const late=node.position.distanceTo(goal)
     if(late>11)node.position.copy(goal)
     else if(late>3.4)node.position.sub(goal).multiplyScalar(3.4/late).add(goal)
-    // Keep the guiding light on the player's side of solid scenery. The
-    // spring may trail the target by a metre on a sprint or a quick turn.
-    if(floor.rock&&this.air>.2){
-       const origin=this.shoulder.copy(p)
-       origin.y+=1.06
-       const delta=this.path.subVectors(node.position,origin)
-       const span=delta.length()
-       if(span>.052){
-          delta.multiplyScalar(1/span)
-          const hit=floor.rock.hit(origin,delta,span+.176)
-          if(hit){
-             node.position.copy(origin).addScaledVector(delta,Math.max(.03,hit.distance-.176))
-             velocity.addScaledVector(delta,-Math.max(0,delta.dot(velocity)))
-          }
-       }
+    // Not through his hair either.
+    if(this.air>.6){
+       const out=attraction.copy(node.position).sub(p);out.y+=lift-1.17
+       const d=out.length(),short=.47-d
+       if(short>0){if(d>.01)out.divideScalar(d);else out.set(0,1,0);node.position.addScaledVector(out,short);velocity.addScaledVector(out,-Math.min(0,out.dot(velocity)))}
+    }
+    if(rock){
+       this.clear(rock,lift)
+       this.lost=this.before(rock,origin,attraction.copy(node.position),lift,0)?this.lost+dt:0
+       if(this.lost>.45){this.before(rock,origin,node.position,lift,.176);this.lost=0}
     }
     const interest=this.call>0?this.guide:p
     const look=Math.atan2(interest.x-node.position.x,interest.z-node.position.z)
@@ -123,5 +139,26 @@ export class Echo {
     node.rotation.x=this.air*clamp(.033*velocity.length()-.141*velocity.y,-.37,.457)
     node.rotation.z=damp(node.rotation.z,clamp(-turn*.199,-.3,.3)*this.air,12.46,dt)
     this.pip.animate(time,this.air,.762*(1-this.air),this.signal)
+  }
+  /** Brings a point to the near side of whatever stands between it and Vooo's shoulder. What is seen of him floats a little above it. */
+  private before(rock:Obstacles,origin:V,point:V,lift:number,room:number){
+    const way=this.path.subVectors(point,origin);way.y+=lift
+    const span=way.length()
+    if(span<.052)return false
+    const hit=rock.hit(origin,way.divideScalar(span),span+room)
+    if(!hit)return false
+    point.copy(origin).addScaledVector(way,Math.max(.03,hit.distance-room)).y-=lift
+    return true
+  }
+  /** A ceiling or a slanting wall may be nearer to his side than the wall ahead: he keeps an arm's length from all of them. */
+  private clear(rock:Obstacles,lift:number){
+    const {pip:{node},velocity,body,away}=this,room=.25
+    for(let turn=0;rock.gap&&turn<3;turn++){
+       body.copy(node.position).y+=lift
+       const short=room-rock.gap(body,room,away)
+       if(short<.003)return
+       node.position.addScaledVector(away,short)
+       velocity.addScaledVector(away,-Math.min(0,away.dot(velocity)))
+    }
   }
 }
