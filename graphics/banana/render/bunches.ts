@@ -31,13 +31,13 @@ function along(d:number,p:V,way:V){
 }
 // Two hands of bananas on one stalk, still a little green where they join.
 function bunch(){
-   const d=new Draft(),r=rng(83),ripe=new T.Color(0xf2be35)
-   sweep(d,[ring(new V(0,.05,0),.035),ring(new V(0,-.35,0),.06),ring(new V(.02,-1.02,0),.075),ring(new V(.05,-1.36,.02),.03)],new T.Color(0x7d8a3c),{sides:7,divisions:8})
+   const d=new Draft(),r=rng(83),ripe=new T.Color(0xf2be35),from=6
+   sweep(d,[ring(new V(0,.05,0),.035),ring(new V(0,-.35,0),.06),ring(new V(.02,-1.02,0),.075),ring(new V(.05,-1.36,.02),.03)],new T.Color(0x7d8a3c),{sides:7,divisions:8,from})
    for(const [y,many,size] of [[-.42,8,1],[-.80,7,.88]] as const)for(let k=0;k<many;k++){
       const g=k/many*TAU+y*3+r(-.12,.12),o=new V(Math.cos(g),0,Math.sin(g)),l=size*r(.92,1.08),at_=(out:number,up:number)=>new V().addScaledVector(o,out*l).setY(y+up*l)
       const c=ripe.clone().multiplyScalar(r(.9,1.08))
       const nodes=[[.04,.0,.045],[.16,-.05,.070],[.33,-.02,.105],[.46,.13,.110],[.52,.32,.085],[.52,.44,.040],[.515,.485,.022]] as const
-      sweep(d,nodes.map(([out,up,w])=>ring(at_(out,up),w*l)),c,{sides:7,divisions:10,cavity:.86,bend:1})
+      sweep(d,nodes.map(([out,up,w])=>ring(at_(out,up),w*l)),c,{sides:7,divisions:10,cavity:.86,bend:1,from})
    }
    return d.geometry()
 }

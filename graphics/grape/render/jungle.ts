@@ -88,6 +88,7 @@ export class Jungle extends WaterStage{
       this.shades.register(land);this.shades.register(site.still)
       if(site.live.children.length)this.shades.register(site.live,2)
       this.visibility=new Visibility(flora.crowns,land,flora.low,flora.grass,flora.wood,flora.water,site.live)
+      site.still.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&o.userData.viewBox)this.visibility.register(o)})
       this.visibility.subdivide(site.still)
       this.mood.dress(this.scene,...more);this.shades.dirty()
    }
@@ -97,6 +98,7 @@ export class Jungle extends WaterStage{
       const {camera:{position:e},run}=this,inside=run?.hollow
       this.leave(standing.up);if(standing.up&&run){const {march}=this,c=run.colossus;march.gone=c.gone;march.risen=c.rise;march.away=Math.max(70,212-c.gone*.12-(5-c.left)*24);march.render(this.camera)}
       if(inside){
+         inside.seen(e)
          // Eyes get used to the dark on the way through the door. A shot from outside is seen in the light of outside.
          const p=run!.trail.scene||run!.jan.story?e:this.focus,hall=Math.abs(p.x)<5.2&&p.z<5.6&&p.z>-5.6&&p.y>12.2&&p.y<17,deep=p.y<=12.4&&within(p.x,-p.z)&&p.y<onBack(p.x,-p.z)-.5
          this.mood.within=deep?1:hall?.86*smooth(5.6,3.0,p.z):0

@@ -48,19 +48,27 @@ export class Hollow implements Part<Place>{
    private readonly dust:T.InstancedMesh
    private readonly pose=new T.Object3D()
    private clock=0
+   private readonly cave:T.Object3D[]
+   /** The stair behind the temple door is the only way in, for the eye as well. From the shore there is nothing of the cave to
+    * be seen, and only with the door open does somebody up in the air look down that stair. */
+   seen(from:V){const far=from.y>crest.y-.5&&this.has('hallOpen')?120:20;for(const o of this.cave)o.userData.viewDistance=far}
    constructor(readonly r:Run,readonly isle:Isle,readonly fires:Fires<Place>,readonly gate:Gate){
       const {site}=isle,{u}=site,play=this.play=new ShadowPlay(u,{at:hearth,look:new V(0,5.0,8.6),fov:66,power:4.6}),cave=caveOf(u,play),stone=ruinOf(u,.8),y=crest.y
       // ------------------------------------------------------- walls and floors
       const shell=site.set(cavern({...walls,under:(x,n)=>body.at(x,n)-.95},cave,'The hollow of the hill'));shell.userData.indoors=true
-      site.show(bed.mesh(cave,(_x,_n,_y,out)=>{out.u=0;out.v=0;out.mask=[.9,1,.3]},'Floor of the hollow',80,(x,n)=>Math.hypot(x/walls.ax,n/walls.an)>1.01))
+      const floor=site.show(bed.mesh(cave,(_x,_n,_y,out)=>{out.u=0;out.v=0;out.mask=[.9,1,.3]},'Floor of the hollow',80,(x,n)=>Math.hypot(x/walls.ax,n/walls.an)>1.01))
       const m=new Mason(41,[0x8a7f98,0x978aa0,0x7d728e,0x90849c]);hollowStones(m)
-      m.block(new V(hallFire.x,y+.05,hallFire.z),new V(.42,.12,.42),{round:.06,cells:3})
-      for(const [x,n] of [[-3.7,-1.0],[3.7,-1.0],[-3.7,2.6],[3.7,2.6]] as const)m.column(new V(x,y-.06,-n),.33,3.76,{turn:x+n})
       drumFrame(m)
-      const inner=m.mesh(stone,'Inside the hill');site.set(inner);site.set(hollowPlates())
+      const upstairs=new Mason(43,[0x8a7f98,0x978aa0,0x7d728e,0x90849c])
+      upstairs.block(new V(hallFire.x,y+.05,hallFire.z),new V(.42,.12,.42),{round:.06,cells:3})
+      for(const [x,n] of [[-3.7,-1.0],[3.7,-1.0],[-3.7,2.6],[3.7,2.6]] as const)upstairs.column(new V(x,y-.06,-n),.33,3.76,{turn:x+n})
+      site.set(upstairs.mesh(stone,'Pillars of the hall'))
+      const inner=site.set(m.mesh(stone,'Inside the hill'));site.set(hollowPlates())
       const wood=new Draft();denWood(wood);site.set(wood.mesh(giantBarkOf(u),'The log he roars into'))
-      const ropes=new Draft();drumRopes(ropes);site.show(ropes.mesh(bronzeOf(u),'Pegs and ropes'))
+      const ropes=new Draft();drumRopes(ropes);const tied=site.show(ropes.mesh(bronzeOf(u),'Pegs and ropes'))
       site.set(drumSkin().mesh(skinOf(u),'The skin of the drum'))
+      this.cave=[shell,floor,inner,tied];for(const o of this.cave)o.userData.viewBox=new T.Box3(new V(-12.6,-3,-9.4),new V(12.6,17.5,9.4))
+      this.seen(new V())
       const bronze=new Draft();fireBowl(bronze,hallFire.clone().setY(y+.16),.95);site.set(bronze.mesh(bronzeOf(u),'Bowl in the hall'))
       fires.add({bowls:[{id:'hallFire',at:hallFire.clone().setY(y+.16+rim*.95),size:.95,source:true},{id:'denFire',at:new V(hearth.x,1.20,hearth.z),size:1.05,source:true,reach:1.0}]})
       // Two halves of a floor that slip under the rest of it.

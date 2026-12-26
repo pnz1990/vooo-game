@@ -128,7 +128,7 @@ export class Visibility {
   raised=0
   groups:Stand[]=[]
   private sections:Facets[]=[]
-  private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;range:number;from:number}[]=[]
+  private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;from:number}[]=[]
   frustum=new T.Frustum()
   private sight=new Sight()
   private rim=new Sight()
@@ -137,7 +137,7 @@ export class Visibility {
   constructor(grove:T.Group,readonly tiles:T.Group,...more:T.Group[]){
     this.register(grove,...more)
   }
-  register(...roots:T.Group[]){
+  register(...roots:T.Object3D[]){
     const meshes:T.InstancedMesh[]=[]
     for(const root of roots)root.traverse(o=>{
        // What writes its own instances every frame is loose, and left alone.
@@ -148,7 +148,7 @@ export class Visibility {
           const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
           // A stand-in only shows from where the real thing no longer does. How
           // far away a sprawling thing is can be measured to its middle.
-          this.patches.push({mesh:o,bounds,near:o.userData.viewBox??bounds,range:o.userData.viewDistance,from:o.userData.viewFrom??0})
+          this.patches.push({mesh:o,bounds,near:o.userData.viewBox??bounds,from:o.userData.viewFrom??0})
        }
     })
     for(const mesh of meshes)this.groups.push(new Stand(mesh))
@@ -188,7 +188,7 @@ export class Visibility {
     for(const g of this.groups)if(camera.layers.test(g.mesh.layers))g.select(this.frustum,sight,camera.position,threshold,clip,camera instanceof T.OrthographicCamera&&camera.right>36,horizon)
     for(const p of this.patches){
        const away=threshold?p.near.distanceToPoint(camera.position):p.from
-       p.mesh.visible=!(clip&&p.mesh.userData.noMirror)&&(!threshold||away<p.range&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293))
+       p.mesh.visible=!(clip&&p.mesh.userData.noMirror)&&(!threshold||away<p.mesh.userData.viewDistance&&away>=p.from&&this.frustum.intersectsBox(p.bounds)&&!horizon?.box(p.bounds,.293))
     }
     for(const m of this.tiles.children){
        if(m instanceof T.Mesh&&camera.layers.test(m.layers)){
