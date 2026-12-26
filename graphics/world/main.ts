@@ -1,6 +1,7 @@
 import {AudioEngine} from '../../src/audio/audio'
 import {Journal as BerryJournal,satchel,type Island} from '../src/gameplay/journal'
 import {FrameBudget} from '../src/render/quality'
+import {Pace} from '../shell/pace'
 import {renderScale} from '../src/render/style'
 import {el} from '../shell/ui/kit'
 import {account,after,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
@@ -192,14 +193,15 @@ function step(dt:number){
    rested=goal===resting?rested+dt:0;resting=goal
    if(goal&&rested>(leaf==='title'?.5:1.1)&&!qa)foresee(goal,{replay,play:true})
 }
+const pace=new Pace()
 function frame(t:number){
    requestAnimationFrame(frame)
-   if(document.hidden)return
+   if(document.hidden||!pace.ready(t))return
    const dt=(t-last)*.001
    if(dt<=0)return
    last=t
    grip(dt)
-   if(prefs.quality===0&&budget.sample(dt))preferences()
+   if(prefs.quality===0&&budget.sample(pace.felt(dt)))preferences()
    step(Math.min(.05,dt))
    if(first){first=false;void arrived()}
 }
