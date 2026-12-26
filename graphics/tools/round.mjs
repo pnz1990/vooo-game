@@ -34,11 +34,13 @@ const smooth=t=>[word(t,/ places \d/),[...errors(t),...t.split('\n').filter(l=>/
 const soft=/meadow|grass|fern|bush|leaves|leaf|flower|bloom|petal|reed|vine|toadstool|on the hill|undergrowth|thicket|People|Vooo|second look|ground|^Back \d/i
 const solid=t=>[word(t,/glass walls/),[...errors(t),...t.split('\n').filter(l=>{const [,n,kind]=l.match(/places +(\d+) rays +(.*?) +e\.g\./)??[];return kind&&+n>=6&&!soft.test(kind)||/^glass +([3-9]|\d\d)/.test(l)})]]
 const whole=t=>[word(t,/holes/),[...errors(t),...(/over 0\.5 %: 0\), holes 0/.test(t)?[]:t.split('\n').filter(l=>/^(pop|hole) /.test(l)).slice(0,6))]]
+// Something may pass before the lens. It must not be all there is to see.
+const free=t=>[word(t,/before the lens/),[...errors(t),...t.split('\n').filter(l=>+(l.match(/^block (\d+) %/)?.[1]??0)>=40)]]
 const big={FULL:1,W:1920,H:1080,EVERY:8},jobs=[
    ['film','play',big,played,'film'],['late','play',{...big,LATER:360},played,'late'],['eyes','play',{EYES:1},seen,'eyes'],['first','first',{},ready],['lens','lens',{LIMIT:60},steady],
    ...[0,1].map(k=>['jerks'+k,'jerks',{SHARE:k+'/2'},smooth]),...[0,1,2].map(k=>['touch'+k,'see-touch',{SHARE:k+'/3',CELL:1.6,LIMIT:100},solid]),
    ...Object.entries(stages[isle]??{done:{ALL:1}}).map(([n,env])=>['touch-'+n,'see-touch',{CELL:1,LIMIT:120,...env},solid]),
-   ...[0,1].map(k=>['walk'+k,'pops',{SHARE:k+'/2',WALK:1,BLOCKS:1,LIMIT:60},whole]),...[0,1].map(k=>['pops'+k,'pops',{SHARE:k+'/2',LIMIT:60},whole]),
+   ...[0,1].map(k=>['walk'+k,'pops',{SHARE:k+'/2',WALK:1,BLOCKS:1,LIMIT:220,SHOW:40},free]),...[0,1].map(k=>['pops'+k,'pops',{SHARE:k+'/2',LIMIT:60},whole]),
 ].filter(j=>only.test(j[0])),t0=Date.now(),since=()=>((Date.now()-t0)/60000).toFixed(1)+' min'
 let next=0
 const work=async()=>{while(next<jobs.length){

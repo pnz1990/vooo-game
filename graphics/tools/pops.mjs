@@ -7,6 +7,8 @@
 // door on the way, and compares ten times a second.
 // With BLOCKS=1 as well it looks for the moments in which something less than a
 // metre from the lens fills more than an eighth of the picture. Leaves that bow before the lens are bowed then.
+// `block` gives the worst share of the picture and for how long, what it was, and whether the lens could have known
+// of it: `solid` is in the plan it is kept out of walls with. Something `unknown` belongs into that plan.
 // SNAP=/tmp/x saves the picture before and after the worst of them.
 // Env ALL=1, SHARE=0/2, LIMIT seconds, STEP metres, PORT.
 import {createServer} from 'vite'
@@ -21,7 +23,8 @@ const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--
 try{
    const shoot=process.env.SNAP,p=await b.newPage({viewport:shoot?{width:640,height:400}:{width:N,height:N}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(([N,every,share,limit,step,afoot,shoot,blocks])=>{
+   const r=await p.evaluate(async([N,every,share,limit,step,afoot,shoot,blocks])=>{
+      const {blame}=await import('/tools/blame.ts')
       const I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor,R=lab.renderer,M=g.film.lens,RT=g.raw.constructor,W=g.u.pixel.value.constructor,l=g.camera
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       if(every){run.journal.completed=Math.max(...run.book.places.map(o=>o.area??0));for(const o of [...run.book.places,...run.book.items])if(typeof o.id==='string')run.journal.flags.add(o.id)}
@@ -40,25 +43,37 @@ try{
       const spots=[...run.book.items,...run.book.places].map(o=>o.at).filter((_,i)=>i%share[1]===share[0]),T=performance.now(),pops=[],holes=[];let done=0
       const names=(c0,c1)=>{const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));return who.slice(0,8).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')}
       if(afoot){
-         const all=[...run.book.items,...run.book.places].map(o=>o.at),a0=Math.floor(all.length*share[0]/share[1]),pose=()=>[l.position.clone(),l.quaternion.clone(),l.fov],put=([a,b,f],more=0)=>{l.position.copy(a);l.quaternion.copy(b);l.fov=f+more;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
-         let i=a0,jumps=0,metres=0,prior='',before='';const snaps=[];const there=v=>{const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60);jumps++}
+         const all=[...run.book.items,...run.book.places].map(o=>o.at),a0=Math.floor(all.length*share[0]/share[1]),end=Math.floor(all.length*(share[0]+1)/share[1]),pose=()=>[l.position.clone(),l.quaternion.clone(),l.fov],put=([a,b,f],more=0)=>{l.position.copy(a);l.quaternion.copy(b);l.fov=f+more;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
+         let i=a0,jumps=0,metres=0,prior='',before='',fresh=0,clock=0;const snaps=[],events=[],ray=new V();const there=v=>{fresh=5;const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60,false);jumps++}
          there(all[i++]);I.draw();let old=pose(),stale=0,best=99
-         while(performance.now()-T<limit&&i<all.length){
+         while(performance.now()-T<limit&&i<end){
             const h=run.hero.p,to=all[i],d=Math.hypot(to.x-h.x,to.z-h.z)
+            // Put down inside of a gate, or behind a counter? Then on to the next one.
+            if((I.lens?.distance??9)<.7){there(all[Math.min(i+1,all.length-1)]);I.draw();old=pose();i+=2;best=99;stale=0;continue}
             if(d<.7||d>34){if(d>34){there(to);I.draw();old=pose()}i++;best=99;stale=0;continue}
             if(d<best-.05){best=d;stale=0}else if(++stale>14){there(to);I.draw();old=pose();i++;best=99;stale=0;continue}
             const e=(to.x-h.x)/d,n=(h.z-to.z)/d,was=h.clone()
-            for(let k=0;k<6;k++){run.trail.scene=undefined;run.hero.immune=9;I.move({...still,east:e,north:n,jump:k===0&&stale>4&&stale%5===0,hold:true},1/60)}
+            for(let k=0;k<6;k++){run.trail.scene=undefined;run.hero.immune=9;I.move({...still,east:e,north:n,jump:k===0&&stale>4&&stale%5===0,hold:true},1/60,false)}
             if(run.spill){there(to);I.draw();old=pose();continue}
-            metres+=was.distanceTo(run.hero.p);done++
+            metres+=was.distanceTo(run.hero.p);done++;clock+=.1;if(fresh>0)fresh--
             I.draw();const shot=shoot?R.domElement.toDataURL('image/jpeg',.8).split(',')[1]:'',now=pose()
             if(now[0].distanceTo(old[0])<1.6){
-               let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock)}raw();read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){let k=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05)k++;q.n=k>N*N*.12?k:0;q.x=q.y=0;q.near=now[0].distanceTo(h)}
-               if(shoot&&q.n>N*N*.005){snaps.push([prior,shot,h.toArray().map(v=>v.toFixed(1)).join(' '),now[0].toArray().map(v=>v.toFixed(1)).join(' '),q.n,before]);snaps.sort((a,b)=>b[4]-a[4]);snaps.length=Math.min(snaps.length,8)}if(q.n>30)pops.push([q.n,+h.x.toFixed(1),+(-h.z).toFixed(1),+h.y.toFixed(1),0,+q.x.toFixed(2),+q.y.toFixed(2),+q.near.toFixed(1),names(c0,census())])
+               let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock)}if(!blocks)raw();read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){
+                  let k=0,sx=0,sy=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05){k++;sx+=i%N;sy+=i/N|0}
+                  if(k>N*N*.12&&!fresh){
+                     q.n=k;q.x=sx/k/N;q.y=sy/k/N;q.near=now[0].distanceTo(h)
+                     // The covered dot that is nearest to the middle of all of them.
+                     let best=1e9,at=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05){const d=(i%N-sx/k)**2+((i/N|0)-sy/k)**2;if(d<best){best=d;at=i}}
+                     ray.set((at%N+.5)/N*2-1,((at/N|0)+.5)/N*2-1,.5).unproject(l).sub(l.position).normalize()
+                     let e=events.at(-1);if(!e||clock-e.till>.25)events.push(e={most:0,since:clock-.1,till:clock})
+                     e.till=clock;if(k>e.most){e.most=k;const c=I.lens??{};e.at=[h.x,-h.z,h.y].map(v=>v.toFixed(1)).join(' ');e.eye=[l.position.x,-l.position.z,l.position.y].map(v=>v.toFixed(1)).join(' ');e.by=blame(g,h,ray);e.solid=!!run.floor.rock?.hit?.(l.position,ray,1.4);e.how=[run.hero.grounded?'':'in the air',c.held?.on?'held':'',c.corner?.on?'corner':'',c.sidestep?`round ${c.sidestep.toFixed(2)}`:'',c.clearance?`up ${c.clearance.toFixed(2)}`:'',`boom ${(c.distance??0).toFixed(1)}`].filter(Boolean).join(', ')}
+                  }
+               }
+               if(shoot&&q.n>N*N*.005){snaps.push([prior,shot,h.toArray().map(v=>v.toFixed(1)).join(' '),now[0].toArray().map(v=>v.toFixed(1)).join(' '),q.n,before]);snaps.sort((a,b)=>b[4]-a[4]);snaps.length=Math.min(snaps.length,8)}if(q.n>30&&!blocks)pops.push([q.n,+h.x.toFixed(1),+(-h.z).toFixed(1),+h.y.toFixed(1),0,+q.x.toFixed(2),+q.y.toFixed(2),+q.near.toFixed(1),names(c0,census())])
             }
             old=now;prior=shot;before=h.toArray().map(v=>v.toFixed(1)).join(' ')+' lens '+now[0].toArray().map(v=>v.toFixed(1)).join(' ')
          }
-         return {snaps,pops,holes,done:Math.round(metres)+' metres',of:i-a0+' of '+(all.length-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
+         return {snaps,events,pops,holes,done:Math.round(metres)+' metres',of:Math.min(i,end)-a0+' of '+(end-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
       }
       for(const at of spots){
          if(performance.now()-T>limit)break
@@ -79,8 +94,10 @@ try{
       }
       return {pops,holes,done,of:spots.length,took:Math.round((performance.now()-T)/1000)}
    },[N,!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??40)*1000,+(process.env.STEP??1),!!process.env.WALK,!!shoot,!!process.env.BLOCKS])
-   const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.holes.sort(by)
+   const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.holes.sort(by);r.events?.sort((a,b)=>b.most*(b.till-b.since)-a.most*(a.till-a.since))
    console.log(`${name}: ${r.done} of ${r.of} ${process.env.WALK?'with the real camera':'places, three ways each'}, ${r.took} s; pops ${r.pops.length} (over 0.5 %: ${r.pops.filter(d=>d[0]>N*N*.005).length}), holes ${r.holes.length}`)
+   if(process.env.BLOCKS)console.log(`${r.events.length} times something right before the lens, ${r.events.filter(e=>e.most>N*N*.4).length} times over 40 % of the picture, ${r.events.reduce((t,e)=>t+e.till-e.since,0).toFixed(1)} s in all`)
+   for(const e of (r.events??[]).slice(0,+(process.env.SHOW??14)))console.log(`block ${(e.most/N/N*100).toFixed(0)} % for ${(e.till-e.since).toFixed(1)} s at ${e.at}, lens ${e.eye}: ${e.solid?'solid':'unknown'} ${e.by}; ${e.how}`)
    for(const d of r.pops.slice(0,+(process.env.SHOW??14)))console.log('pop ',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7],'::',d[8])
    for(const d of r.holes.slice(0,8))console.log('hole',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7])
    if(shoot)r.snaps.forEach(([a,b,h,c,n,was],i)=>{writeFileSync(`${shoot}_${i}a.png`,Buffer.from(a,'base64'));writeFileSync(`${shoot}_${i}b.png`,Buffer.from(b,'base64'));console.log('snap',i,(n/N/N*100).toFixed(1)+'%','he',h,'lens',c,'before that he',was)})

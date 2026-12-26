@@ -19,7 +19,7 @@ try{
    const r=await p.evaluate(async([name,every,slow])=>{
       const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,{renderer}=g,{info}=renderer
       // As the page does it: one real picture, everything else behind the title, and then he steps ashore.
-      I.draw();const t0=performance.now();await g.warm(()=>true);const warmed=performance.now()-t0
+      I.draw();const t0=performance.now();await g.warm?.(()=>true);const warmed=performance.now()-t0
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       const bot=new Bot(run),tick=1/120,gl=renderer.getContext(),dot=new Uint8Array(4),news=[],times=[]
       // Who asks for a program is told by the thing that is being drawn when it is made.

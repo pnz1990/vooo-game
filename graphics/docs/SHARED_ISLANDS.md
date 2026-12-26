@@ -277,6 +277,10 @@ Give every one its own `PORT`.
   finale as well.
 * `node tools/jerks.mjs <island>` and `node tools/pops.mjs <island>` look for
   what leaps, and for what appears or vanishes.
+* `WALK=1 BLOCKS=1 LIMIT=220 node tools/pops.mjs <island>` goes from gem to gem over the whole
+  island with the game's own camera, and names whatever is less than a metre before the lens
+  and fills the picture. The way through the story never goes there: the films were clean when
+  this found beams, bells, flags and cogs. `unknown` means that nothing told the lens about it.
 * `ISLE=<island> SEED=1 npx vitest run checks/monkey.spec.ts` looks for traps.
 
 `tsconfig.json` lists the folders to check: a new island belongs in there.
