@@ -21,7 +21,7 @@ mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
 const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
 const take=async address=>{
-   const p=await b.newPage({viewport:size}),out=[];p.on('pageerror',e=>console.log('ERR',e.message))
+   const p=await b.newPage({viewport:size}),out=[];p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,160))})
    await p.goto(`${address.replace(/\/$/,'')}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    for(const view of JSON.parse(list.replace(/([[,-])\./g,'$10.')))out.push(await p.evaluate(([[,a,b,c,d,wait=0],flags,hide,age,hour,torch,state,also])=>{
       const {run,g}=island,l=g.camera,still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false},go=n=>{for(let i=0;i<n;i++){run.trail.scene=undefined;run.hero.immune=9;island.move(still,1/60,false)}}

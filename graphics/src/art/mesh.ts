@@ -79,6 +79,8 @@ export class Draft {
    if(this.n.length===this.p.length)geo.setAttribute('normal',new T.Float32BufferAttribute(this.n,3))
    else normals(geo)
    geo.computeBoundingSphere()
+   // A point that is nowhere (no ground below it, a root of something negative) spoils the whole shape. While building, say so where it is made.
+   if(import.meta.env?.DEV&&!Number.isFinite(geo.boundingSphere!.radius))throw new Error(`point ${Math.floor(this.p.findIndex(v=>!Number.isFinite(v))/3)} of a shape is nowhere`)
    return geo
  }
  mesh(material:T.Material,name:string){

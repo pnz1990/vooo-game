@@ -12,7 +12,7 @@ import {bark,cliff} from '../render/ground'
 import {glowing,lantern,roof} from './crafts'
 import {shy} from '../../src/render/shy'
 import {pillar} from './crag'
-import {mouth,vestibule} from './isles'
+import {cap,heart,mouth,vestibule} from './isles'
 import {at,block} from './ways'
 
 const vermilion=0xb8503f,dark=0x5d4335,gilt=0xc98a3f,iron=0x3c3540,rosewood=0x8a5a48
@@ -112,8 +112,10 @@ export function hollow(u:Fields,shades?:Shades){
       const line=spots.map(([dx,h,dn,w])=>ring(at(x+s*dx,y+h,n+dn),w*k,w*k*.86))
       sweep(limb,line,tint,{sides:18,divisions:46,cavity:.66,offset:r(0,3),bend:.5,ribs:(a,v)=>1+.12*Math.sin(4*a+v*7+s)+.05*Math.sin(9*a-v*11)})
    }
-   leg(-1,1,[[1.7,7.6,5.6,1.2],[2.7,7.3,1.4,1.12],[3.7,5.7,-1.1,1],[4.05,3.4,-1.75,.86],[4.5,1.25,-1.9,.78],[5.5,.1,-2.25,.56],[6.9,-.3,-2.5,.24]])
-   leg(1,1,[[1.3,7.6,5.6,1.2],[2.5,7.35,1.3,1.1],[3.75,5.8,-1,.98],[4.2,3.5,-1.6,.84],[4.75,1.3,-1.7,.74],[5.5,.12,-2.1,.5],[6.3,-.3,-2.9,.22]])
+   // Up on the lawn they come out of the ground.
+   const under=(dx:number,dn:number,deep:number)=>cap(heart,x+dx,n+dn)-y-deep
+   leg(-1,1,[[2.1,under(-2.1,9.4,1.5),9.4,.55],[1.85,under(-1.85,7.6,.5),7.6,1.02],[1.7,7.6,5.6,1.2],[2.7,7.3,1.4,1.12],[3.7,5.7,-1.1,1],[4.05,3.4,-1.75,.86],[4.5,1.25,-1.9,.78],[5.5,.1,-2.25,.56],[6.9,-.3,-2.5,.24]])
+   leg(1,1,[[.5,under(.5,8.9,1.5),8.9,.55],[.95,under(.95,7.3,.5),7.3,1.02],[1.3,7.6,5.6,1.2],[2.5,7.35,1.3,1.1],[3.75,5.8,-1,.98],[4.2,3.5,-1.6,.84],[4.75,1.3,-1.7,.74],[5.5,.12,-2.1,.5],[6.3,-.3,-2.9,.22]])
    leg(-1,.5,[[3,7,.6,1],[3.05,5.5,-1.3,.9],[2.96,3.7,-1.5,.76],[3.3,1.7,-1.5,.6],[3.1,.2,-1.7,.46],[3.5,-.3,-2.3,.2]])
    leg(1,.46,[[2.7,7.1,.6,1],[2.95,5.6,-1.2,.9],[3.02,3.6,-1.4,.76],[3.4,1.6,-1.4,.6],[3.2,.2,-1.6,.46],[3.7,-.3,-2.2,.2]])
    // Vines that hang over the lintel.

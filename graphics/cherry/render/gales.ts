@@ -221,11 +221,16 @@ export class Gales{
          f.traverse(q=>{q.userData.noClip=true})
          this.flowers[i]=f;live.add(f)
          if(lean)return
+         // Some winds begin so close to a rim that part of the ring would lie in the air: there it is left out.
+         const low=o.foot-.45
          for(let j=0;j<9;j++){
-            const a=(j+r(-.2,.2))*TAU/9,x=o.x+Math.sin(a)*1.78,n=o.n-Math.cos(a)*1.78
-            stones.rest(x,cap(isle,x,n),-n,r(.20,.31),r(.07,.15),{moss:.4,color:hue,size:14})
+            const a=(j+r(-.2,.2))*TAU/9,x=o.x+Math.sin(a)*1.78,n=o.n-Math.cos(a)*1.78,y=cap(isle,x,n),wide=r(.20,.31),tall=r(.07,.15)
+            if(y>low)stones.rest(x,y,-n,wide,tall,{moss:.4,color:hue,size:14})
          }
-         for(let j=0;j<5;j++)token(glow,o.x,-o.n,j*TAU/5,.74,1.42,.25,(x,z)=>cap(isle,x,-z))
+         for(let j=0;j<5;j++){
+            const a=j*TAU/5
+            if(cap(isle,o.x+Math.sin(a)*1.5,o.n-Math.cos(a)*1.5)>low)token(glow,o.x,-o.n,a,.74,1.42,.25,(x,z)=>Math.max(low,cap(isle,x,-z)))
+         }
       })
       still.add(stones.mesh(stone(u),'Wind stones'))
       this.marks=glow.mesh(lit(u,this.warm,shy+'add=C*heat*(.30+.12*sin(t*2.1+P.x));rim=.14;wrap=.4;'),'Wind marks')

@@ -7,7 +7,7 @@ const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(n
 const run=async(root,name,which)=>{
    const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){
-      const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message))
+      const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
       await page.goto(root+name+'/?qa&native');await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
       const got=await page.evaluate(name=>{
          const g=window.island,{run}=g,shots={},state={},still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false}

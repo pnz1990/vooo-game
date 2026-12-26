@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {expect,it} from 'vitest'
 import {at,rng,V} from '../src/math'
+import {Draft} from '../src/art/mesh'
 import {Grove} from '../src/environment/trees'
 import {Verge,meadowKinds} from '../src/environment/verge'
 import {GardenRock} from '../src/environment/rocks'
@@ -73,4 +74,9 @@ it('constructs stone banks and recessed doorways away from the original islands'
       expect(m.count).toBeGreaterThan(48)
       expect(m.geometry().attributes.position.array.every(Number.isFinite)).toBe(true)
    }
+})
+
+it('says which point of a shape is nowhere',()=>{
+   const b=new Draft();for(const y of [0,1,-Infinity])b.point(new V(y&&1,y,0),new T.Color(),0,0);b.faces.push(0,1,2)
+   expect(()=>b.geometry()).toThrow('point 2 of a shape is nowhere')
 })
