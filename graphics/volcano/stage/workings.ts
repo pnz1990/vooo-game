@@ -1,8 +1,9 @@
 import * as T from 'three'
-import {V,TAU,rng,smooth} from '../../src/math'
+import {V,TAU,clamp,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {Carpenter,grainPaint} from '../../src/art/joinery'
 import {loft,oval} from '../../src/art/loft'
+import {ring as hoop,sweep} from '../../src/art/sweep'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import {panel,petal,piping} from '../../src/cast/form'
@@ -50,19 +51,22 @@ function frame(w:Carpenter,metal:Draft,glass:Draft,p:Prop,r:ReturnType<typeof rn
       lantern(metal,glass,at)
    }
 }
-// Narrow rails on short sleepers. They run where the carts ran.
+// Narrow rails on short sleepers. They run where the carts ran, and do not follow every bump: iron does not bend like that.
 function rails(w:Carpenter,metal:Draft,road:Course,from=0,to=road.length){
    const y=(p:V)=>relief(p.x,-p.z)
    const p=new V(),q=new V(),lines:[V[],V[]]=[[],[]]
-   for(let s=from;s<=to;s+=.5){
-      for(const [i,side] of [[0,-.29],[1,.29]] as const){road.at(s,side,p);lines[i].push(new V(p.x,y(p)+.085,p.z))}
+   const level=(s:number)=>{let sum=0,top=-1e9;for(let k=-4;k<=4;k++){road.at(clamp(s+k*.25,from,to),0,p);const h=y(p);sum+=h;if(Math.abs(k)<2)top=Math.max(top,h)}return Math.max(sum/9,top-.03)}
+   for(let s=from;s<=to;s+=.4){
+      const h=level(s)+.10
+      for(const [i,side] of [[0,-.29],[1,.29]] as const){road.at(s,side,p);lines[i].push(new V(p.x,h,p.z))}
    }
-   for(const line of lines)piping(metal,line,.026,0x8d8388,5,1)
+   // A head that the wheels have polished, on a narrow foot.
+   for(const line of lines){sweep(metal,line.map(o=>hoop(o,.030,.026)),new T.Color(0xa79a98),{sides:8,divisions:line.length*2,length:1});sweep(metal,line.map(o=>hoop(o.clone().setY(o.y-.042),.046,.016)),new T.Color(0x6d5a56),{sides:8,divisions:line.length*2,length:1})}
    for(let s=from+.1;s<to;s+=.62){
-      const skew=w.dice(-.05,.05)
+      const skew=w.dice(-.05,.05),h=level(s)+.028
       road.at(s,-.46,p);road.at(s+skew,.46,q)
-      p.y=y(p)+.022;q.y=y(q)+.022
-      w.beam(p.clone(),q.clone(),.075,.035,0x5e402c,0,1)
+      p.y=q.y=h
+      w.beam(p.clone(),q.clone(),.082,.045,0x6a4a33,skew,1-Math.abs(skew))
    }
 }
 const track=(...at:[number,number][])=>new Course(at.map(([x,n])=>[x,n,0]),.5)

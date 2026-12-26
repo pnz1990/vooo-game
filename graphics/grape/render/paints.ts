@@ -48,15 +48,7 @@ export const floorPaint=/*glsl*/`
    // Trodden earth.
    float path=1.-smoothstep(-.12,.22,patchUV.x+(paint.g-.5)*.72+(grit.g-.5)*.26+(pattern.b-.5)*.5);
    vec3 trail=mix(vec3(.360,.255,.235),vec3(.720,.545,.430),sat(.50+1.25*(paint.g-.5)+.4*(pattern.r-.5)+.30*(grit.g-.5)+.5*stroke.x));
-   // Two tracks of carts and feet along it, drier than the rest, and stones trodden into it, lit from one side.
-   if(path>.01){
-      float rut=smoothstep(.20,.03,abs(patchUV.x+.95+.34*(paint.b-.5)))*smoothstep(.30,.55,pattern.b+.4*(paint.r-.5));
-      trail*=1.-.17*rut;trail=mix(trail,trail*vec3(1.13,1.09,1.03),smoothstep(.36,.22,abs(patchUV.x+.95+.34*(paint.b-.5)))*(1.-rut)*.6);
-      vec4 big_=pebbles(plane*1.55+.7*paint.rg,.30+.34*(pattern.g-.5)),small_=pebbles(mat2(.8,.6,-.6,.8)*plane*4.1+.5*paint.gb,.34);
-      trail*=1.-(.34*big_.w+.26*small_.w)*detail;
-      trail=mix(trail,mix(vec3(.40,.30,.31),vec3(.70,.57,.50),sat(.32+.5*small_.z+.42*small_.y)),small_.x*.62*detail);
-      trail=mix(trail,mix(vec3(.38,.32,.37),vec3(.74,.65,.61),sat(.26+.42*big_.z+.46*big_.y+.34*(grit.g-.5))),big_.x*.86*detail);
-   }
+   if(path>.01)trail=trodden(trail,plane,patchUV.x,grit,paint,pattern,vec3(.38,.32,.37),vec3(.74,.65,.61),detail);
    trail*=1.-.10*smoothstep(.54,.64,grit.r+.08*grit.a);
    // Rock the colour of plums, with moss hanging over the edges.
    vec3 rock=vec3(.40,.36,.43);

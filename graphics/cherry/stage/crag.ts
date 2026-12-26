@@ -69,25 +69,29 @@ function pillars(s:Isle,b:Draft,r:Dice){
       pillar(b,at,s.y-.62*deep,s.y-deep*r(.94,1.12)*(1-.4*f),wide*r(1.05,1.6),lean,r,0,r(),.84)
    }
 }
-// A plain dark heart behind the blocks, so no gap ever shows the sky.
+// The rock behind the blocks, so that no gap ever shows the sky. From below one
+// looks right at it: it is split in upright ridges as well, every side of its own tone.
 function kernel(s:Isle,b:Draft){
-   const seg=s===heart?120:s.far?22:44,rows=9,first=b.count,q:[number,number]=[0,0],c=new T.Color(.52,.5,.56),p=new V(),bitten=new Set<number>()
-   for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
-      const a=(i%seg)*TAU/seg,v=j/rows
-      onCap(s,a,waist(v)*(s===heart?.93:.86),q)
-      p.set(q[0],s.y-.55-v*drop(s,a)*.93,-q[1])
-      // A brook digs deeper than that, and must not lay it bare.
-      if(!s.far)for(const [dx,dn] of [[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]]){const x=q[0]+dx,n=q[1]+dn,e=inset(s,x,n);if(e>.12)p.y=Math.min(p.y,cap(s,x,n,e)-.3)}
-      // The mouth of the hollows is bitten out of the south face.
-      if(s===heart&&Math.abs(q[0]-mouth.x)<mouth.wide+.45&&q[1]<-20&&p.y>mouth.y-1&&p.y<mouth.y+mouth.high+.9)bitten.add(b.count)
-      b.point(p,c,i/seg*2-1,v,.6,.31,0)
-   }
-   // One can look through it into the hall. Its edge stays in the rock.
-   for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){
-      const k=first+j*(seg+1)+i,m=k+seg+1
-      if([k,k+1,m,m+1].some(o=>bitten.has(o)))continue
-      b.quad(k,k+1,m+1,m)
-   }
+   const sides=2*(s===heart?60:s.far?11:22),rows=9,q:[number,number]=[0,0],c=new T.Color(),r=rng(Math.round(s.seed*577)+3),bitten=new Set<V>(),wide=s===heart?[.93,.97]:[.87,.94]
+   const lines=Array.from({length:sides},(_,i)=>{
+      const a=(i+r(-.28,.28))*TAU/sides,out=i%2?mix(wide[0],wide[1],r()):wide[0]*r(.98,1.01),slip=r(-.35,.35)
+      return Array.from({length:rows+1},(_,j)=>{
+         const v=j&&j<rows?(j+slip)/rows:j/rows
+         onCap(s,a,waist(v)*out,q)
+         const p=new V(q[0],s.y-.55-v*drop(s,a)*.86,-q[1])
+         // A brook digs deeper than that, and must not lay it bare.
+         if(!s.far)for(const [dx,dn] of [[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]]){const x=q[0]+dx,n=q[1]+dn,e=inset(s,x,n);if(e>.12)p.y=Math.min(p.y,cap(s,x,n,e)-.3)}
+         // The mouth of the hollows is bitten out of the south face.
+         if(s===heart&&Math.abs(q[0]-mouth.x)<mouth.wide+.45&&q[1]<-20&&p.y>mouth.y-1&&p.y<mouth.y+mouth.high+.9)bitten.add(p)
+         return {p,v}
+      })
+   })
+   lines.forEach((l,i)=>{
+      const m=lines[(i+1)%sides],k=b.count,id=r(),tone=r(.74,.98)
+      for(let j=0;j<=rows;j++)for(const [o,u] of [[l[j],-1],[m[j],1]] as const)b.point(o.p,c.setScalar(tone),u,o.v,mix(.8,.58,o.v),id,0)
+      // One can look through it into the hall. Its edge stays in the rock.
+      for(let j=0;j<rows;j++)if(![l[j],m[j],l[j+1],m[j+1]].some(o=>bitten.has(o.p)))b.quad(k+2*j,k+2*j+1,k+2*j+3,k+2*j+2)
+   })
 }
 export function crags(u:Fields){
    const root=new T.Group(),mat=cliff(u)

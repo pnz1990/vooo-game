@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,clamp,smooth} from '../../src/math'
 import {fracture} from '../../src/art/rock'
 import {material} from '../../src/render/surface'
+import {pebbles} from '../../src/render/pebbles'
 import type {Fields} from '../../src/render/field'
 import {lava,roomAt,skin,covered} from '../stage/mountain'
 import {W,H,cell,span,plot,survey} from '../stage/survey'
@@ -166,6 +167,7 @@ const cinder=/*glsl*/`
    ash=mix(ash,mix(vec3(.66,.47,.17),vec3(.62,.27,.1),sat(plan.r*1.4+paint.b-.42)),moss*.7);
    ash=mix(ash,ash*vec3(.56,.52,.62),cave);
    vec3 trail=mix(vec3(.575,.435,.355),vec3(.93,.745,.565),sat(.5+1.05*(paint.g-.5)+.42*(grit.g-.5)+.22*stroke.x));
+   if(road>.01)trail=trodden(trail,p,patchUV.x,grit,paint,pattern,vec3(.54,.46,.49),vec3(.97,.86,.79),detail);
    vec3 land=mix(rock,ash,drift*.9);
    // Rich tuff on the old lava, young iron-red scree around fresh fire.
    // These broad painted edges follow the slopes between wild fruit beds.
@@ -207,7 +209,7 @@ export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+'void main()')
+   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+pebbles+'void main()')
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

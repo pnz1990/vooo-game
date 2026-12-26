@@ -13,4 +13,15 @@ vec4 pebbles(vec2 p,float many){
    float shade=smoothstep(1.42+soft,.86,length(q-dot(vec2(.10,.095),vec2(1.))*vec2(dot(vec2(.72,.69),e),dot(vec2(.72,.69),vec2(-e.y,e.x))))/edge)*(1.-cover);
    return vec4(cover,lit,fract(h.z*57.7),shade)*smoothstep(.55,.20,w);
 }
+/** Trodden earth, off metres from the edge of the way (inside of it below zero): two tracks of carts and feet along
+    it, drier beside them, and stones of two sizes trodden into it, lit from one side, from low to high. The three
+    noises are those that every floor asks anyway. */
+vec3 trodden(vec3 trail,vec2 at,float off,vec4 grit,vec4 paint,vec4 pattern,vec3 low,vec3 high,float detail){
+   float way=abs(off+.95+.34*(paint.b-.5)),rut=smoothstep(.20,.03,way)*smoothstep(.30,.55,pattern.b+.4*(paint.r-.5));
+   trail*=1.-.17*rut;trail=mix(trail,trail*vec3(1.13,1.09,1.03),smoothstep(.36,.22,way)*(1.-rut)*.6);
+   vec4 big=pebbles(at*1.55+.7*paint.rg,.30+.34*(pattern.g-.5)),small=pebbles(mat2(.8,.6,-.6,.8)*at*4.1+.5*paint.gb,.34);
+   trail*=1.-(.34*big.w+.26*small.w)*detail;
+   trail=mix(trail,mix(low+vec3(.02,-.02,-.06),high-vec3(.04,.08,.11),sat(.32+.5*small.z+.42*small.y)),small.x*.62*detail);
+   return mix(trail,mix(low,high,sat(.26+.42*big.z+.46*big.y+.34*(grit.g-.5))),big.x*.86*detail);
+}
 `

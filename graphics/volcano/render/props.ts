@@ -6,10 +6,12 @@ import {loft,oval} from '../../src/art/loft'
 import {ring as hoop,sweep} from '../../src/art/sweep'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
+import {hole} from '../../src/render/hole'
 import {panel,petal,piping} from '../../src/cast/form'
 import type {Fields} from '../../src/render/field'
 import {bronze,honey,indigo,portcullis,pressurePlate,sigil,wheat} from '../../src/environment/keepsakes'
 import {basalt,shaft} from '../stage/basalt'
+import {relief} from '../stage/mountain'
 import {swingLength,type Place,type Slab} from '../game/places'
 import {flight} from '../game/flight'
 
@@ -181,9 +183,11 @@ export function steam(u:Fields,o:Place,seed:number){
       const a=(i+r(-.12,.12))*TAU/13,d=r(1,1.12)
       shaft(collar,new V(Math.sin(a)*d,r(.1,.27),Math.cos(a)*d),r(.24,.3),-.5,r,new T.Color(0x5a4a55).lerp(new T.Color(0x97827a),r()),.95,.8)
    }
+   // Inside of it the throat: a disc that lies along the slope, or the ground would cover half of it.
    const throat=new Draft()
-   loft(throat,[[.07,.86,.86],[.05,.7,.7],[-.05,.52,.52],[-.05,0,0]],0x2c1c22,{segments:20})
-   const inside=throat.mesh(celPaint(u,'add=vec3(1.5,.33,.04)*on*smoothstep(.75,.2,length(P.xz-heart))*(.8+.2*sin(t*6.));',{on,heart:{value:new T.Vector2(o.at.x,o.at.z)}}),'Throat')
+   loft(throat,[[.09,.94,.94],[.08,.7,.7],[.07,.46,.46],[.06,.22,.22],[.06,0,0]],0x2c1c22,{segments:28})
+   for(let i=0;i<throat.p.length;i+=3)throat.p[i+1]+=relief(o.at.x+throat.p[i],-(o.at.z+throat.p[i+2]))-o.at.y
+   const inside=throat.mesh(celPaint(u,hole(.94),{on,heart:{value:new T.Vector2(o.at.x,o.at.z)}}),'Throat')
    const paint=inside.material as T.ShaderMaterial
    paint.fragmentShader='uniform float on;uniform vec2 heart;\n'+paint.fragmentShader
    root.add(collar.mesh(basalt(u),'Collar'),inside)

@@ -1,6 +1,7 @@
 import {fracture} from '../art/rock'
 import {crag} from './crag'
 import type {Fields} from './field'
+import {pebbles} from './pebbles'
 import {material} from './surface'
 
 // The ground of a green island: grass, trodden earth, sand at the water, and rock where it is steep.
@@ -27,6 +28,7 @@ const soil=/*glsl*/`
    float lines=smoothstep(.54,.64,grit.r+.08*grit.a);
    vec3 trail=mix(vec3(.493,.368,.29),vec3(.886,.727,.542),sat(.51+1.2*(paint.g-.51)+.4*(pattern.r-.5)+.29*grit.g));
    trail*=1.-lines*.089*detail+.27*stroke.x+.163*stroke.z;
+   if(path>.01)trail=trodden(trail,plane,patchUV.x,grit,paint,pattern,vec3(.58,.51,.49),vec3(.98,.91,.82),detail);
    vec3 shelf=mix(vec3(.318,.319,.372),vec3(.608,.561,.495),mix(paint.r,stone_.tone,wall_))*mix(1.,stone_.worn,wall_);
    n=normalize(n+stone_.tilt*wall_*(1.-path));
    vec3 land=mix(mix(grass,shelf,slope),trail,path);
@@ -42,5 +44,5 @@ const soil=/*glsl*/`
 `
 export const soilOf=(u:Fields)=>{
    u.plates??={value:fracture()}
-   const m=material(u,soil);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+'\nvoid main(){');return m
+   const m=material(u,soil);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+pebbles+'\nvoid main(){');return m
 }
