@@ -5,14 +5,14 @@
 // Env LIMIT=mm (8), DEG=least turn (11), REACH=metres from the places of the book (9), ALL=1 also ground, rock and leaves,
 // ONLY=part of a name, MANY=lines, PORT. PICS=folder photographs the worst spot of every kind from two sides, by day.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
 const [name='grape']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180))
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:320,height:220}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

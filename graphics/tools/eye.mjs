@@ -11,7 +11,7 @@
 // DO=<javascript> is done before every picture, with `run`, `island` and `g` in hand: to open somebody's eyes, say.
 // Env FLAGS=a,b that he has already been given, HIDE=name|name of what is to be left out, W, H, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
@@ -19,7 +19,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(r
 const [name='grape',folder='test-results/eye',list='[]']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180)),size={width:+(process.env.W??1600),height:+(process.env.H??900)},{LIVE,FLAGS='',HIDE='',AGE='0',HOUR='',TORCH='',STATE='',DO=''}=process.env
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 const take=async address=>{
    const p=await b.newPage({viewport:size}),out=[];p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,160))})
    await p.goto(`${address.replace(/\/$/,'')}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

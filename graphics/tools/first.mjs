@@ -6,13 +6,13 @@
 // it is for, and which pictures took the script longest.
 // Env EVERY how many sixtieths between two pictures, SLOW milliseconds of script from which one counts, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
 const [name='grape']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180))
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',resolve:{alias:[{find:/^vitest$/,replacement:root+'/tools/expect.ts'}]},server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

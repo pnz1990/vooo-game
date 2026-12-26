@@ -5,13 +5,13 @@
 // 255: the darkest tenth, the middle and the lightest tenth. At night the middle stays above 60.
 // Env PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
 const isles=process.argv.slice(2).length?process.argv.slice(2):['berry','volcano','cherry','banana','grape'],port=+(process.env.PORT||5600+Math.floor(Math.random()*180))
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    for(const isle of isles){
       const p=await b.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>console.log('ERR',e.message))

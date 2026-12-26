@@ -1,13 +1,13 @@
 // Two finished builds, the same moments on every island: does one see any difference?
 //    node tools/two-builds.mjs <old dist/game> [new dist/game]
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
-import {chromium} from 'playwright-core'
+import {chrome,plain} from './chrome.mjs'
 import {serve,scratch} from './pad/hands.mjs'
 import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,relative,resolve} from 'node:path'
 const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana,grape').split(',')
 const run=async(root,name,which)=>{
-   const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),out={}
+   const b=await chrome(),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){
       const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
       await page.goto(root+name+'/?qa&native');await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
@@ -27,7 +27,7 @@ const run=async(root,name,which)=>{
 const files=(root,name)=>{const all=new Map(),next=[name+'/index.html'];while(next.length){const f=next.pop();if(all.has(f)||!existsSync(join(root,f)))continue
    const text=readFileSync(join(root,f),'latin1');all.set(f,text);if(/\.(html|js|css)$/.test(f))for(const [,to] of text.matchAll(/["'`(]([\w./-]+\.(?:js|css|svg|png|webmanifest))\b/g))next.push(relative(root,resolve(root,dirname(f),to)),'isles/'+to.split('/').at(-1))}
    return [...all].sort((a,b)=>a[0]<b[0]?-1:1).map(o=>o.join('\n')).join('\n\n')}
-const judge=await chromium.launch({channel:'chromium'}),page=await judge.newPage();let bad=0
+const judge=await plain(),page=await judge.newPage();let bad=0
 // Two islands at a time: they share one graphics card.
 const queue=[...isles];await Promise.all([0,1].map(async()=>{for(let name;(name=queue.shift());){
    if(files(was,name)===files(now,name)){console.log(name,'the same files');continue}

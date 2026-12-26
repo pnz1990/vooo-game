@@ -1,7 +1,7 @@
 // node tools/solid-audit.mjs banana [x0 x1 n0 n1] : what one can see and yet walk through.
 // The whole island is flooded from its gems, lanterns, chests and signs. Env RADIUS, SPOTS, FLAGS, GRID, SECONDS.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
@@ -9,7 +9,7 @@ const [name='banana',...area]=process.argv.slice(2),port=+(process.env.PORT||539
 const skips={
    all:'afar|reduced|far columns|gem|leaf|leaves|ivy|vine|petal|sky|cloud|light|glow|pip|vooo|scarf|dust|water|lake|sea|foam|cloth|cobweb|grass|tuft|flower|blossom|fern|reed|moss|sprig|spray|bramble|mark|steam|smoke|ember|spark|pigeon|bird|snail|butterfl|bee|peel|heart|star|particle|awning|ribbon|bunting|flag|banner|litter|shadow|decal|clover|frond|foliage|grass'}
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:480,height:270}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

@@ -19,7 +19,7 @@
 // LATER=<seconds> begins at another hour: what he sees by night on one film is seen by day on the next.
 // Env EVERY seconds between two pictures, W, H, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
@@ -27,7 +27,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(r
 const [name='grape',folder='test-results/play']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180)),size={width:+(process.env.W??1280),height:+(process.env.H??720)}
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',resolve:{alias:[{find:/^vitest$/,replacement:root+'/tools/expect.ts'}]},server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:size});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('· '))console.log(m.text().slice(0,400))})
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))

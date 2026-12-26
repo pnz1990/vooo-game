@@ -1,9 +1,9 @@
 // node tools/sheet.mjs out.jpg 4 520 a.jpg b.jpg … : pictures on one sheet, so many in a row, each so wide.
-import {chromium} from 'playwright'
+import {plain} from './chrome.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 export const sheet=async(out,cols,width,files)=>{
-   const b=await chromium.launch({channel:'chromium'})
+   const b=await plain()
    try{
       const p=await b.newPage(),data=await p.evaluate(async({list,cols,width})=>{
          const all=await Promise.all(list.map(s=>new Promise((yes,no)=>{const i=new Image();i.onload=()=>yes(i);i.onerror=no;i.src=s}))),h=Math.round(width*all[0].height/all[0].width)

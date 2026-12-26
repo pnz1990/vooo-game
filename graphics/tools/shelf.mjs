@@ -4,7 +4,7 @@
 // Env MATCH=<regular expression> for some of them, COPIES=3 of each, HOUR=14, FLAGS (or ALL=1), DO=<js with run, I and V,
 // before it looks around>, SIZE=440 dots wide, COLUMNS=6, ROWS=6, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
@@ -12,7 +12,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(r
 const {MATCH='',COPIES='1',HOUR='14',FLAGS='',ALL,DO='',SIZE='440',COLUMNS='6',ROWS='6',PORT}=process.env,[name='grape',folder='test-results/shelf']=process.argv.slice(2),port=+(PORT||5400+Math.floor(Math.random()*180)),w=+SIZE,h=Math.round(w*.75),cols=+COLUMNS,rows=+ROWS
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:w*2,height:h*2}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

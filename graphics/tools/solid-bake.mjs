@@ -1,7 +1,7 @@
 // node tools/solid-bake.mjs banana [x0 x1 n0 n1] > part.json : bodies for all that stands still and can be
 // walked through. Walks, adds them to the floor of the page, and walks again. Env ROUNDS, GRID, RADIUS, SKIP.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -10,7 +10,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(r
 const [name='banana',...area]=process.argv.slice(2),port=+(process.env.PORT||5391)
 const skip=/^\s+all:'(.*)'\}/m.exec(readFileSync('tools/solid-audit.mjs','utf8'))[1]+(process.env.SKIP?'|'+process.env.SKIP:'')
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:480,height:270}});p.on('pageerror',e=>console.error('ERR',e.message));p.on('console',m=>{if(m.text().startsWith('bake'))console.error(m.text())})
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

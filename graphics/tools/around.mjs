@@ -4,7 +4,7 @@
 // he then stood before a ruler-straight cliff, a bare lawn and a wall nobody could see.
 // Env ALL=1 with every errand done, HOUR, W, H, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
@@ -13,7 +13,7 @@ const [name='grape',to='test-results/around']=process.argv.slice(2),folder=resol
 const {ALL,HOUR='',W='960',H='540',PORT}=process.env,port=+(PORT||5400+Math.floor(Math.random()*180))
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']}),t0=Date.now()
+const b=await chrome(),t0=Date.now()
 try{
    const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})

@@ -5,7 +5,7 @@
 // samples of something short is the truth. A call that comes every third frame counts a third. Script time is taken on its
 // own, without any of that, while Vooo runs. Env W, H (1920 x 1080), QUALITY=High|Balanced|Light, LEVELS=berry,volcano,...,
 // PLACES how many on each (5), FRAMES (40).
-import {chromium} from 'playwright-core'
+import {chrome} from './chrome.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {serve} from './pad/hands.mjs'
@@ -23,7 +23,7 @@ if(process.argv[2]==='--compare'){
 const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape',PLACES=5,FRAMES=40}=process.env,[,,build='dist/game',file]=process.argv
 const root=await serve(resolve(build)),out={build,size:[+W,+H],quality:QUALITY,isles:{}}
 for(const name of LEVELS.split(',')){
-   const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+   const b=await chrome()
    try{
       const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log(name,'ERR',e.message))
       await p.addInitScript(()=>{

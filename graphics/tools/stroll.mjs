@@ -3,7 +3,7 @@
 // the player would see. A film only shows the way one knows; nobody has composed these.
 // Env MANY=24, SEED=1, FLAGS (or ALL=1) as in see-touch, DO=<js with run, I and V, before he sets out>, HOUR, W, H, PORT.
 import {createServer} from 'vite'
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
@@ -11,7 +11,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(r
 const {MANY='24',SEED='1',FLAGS='',ALL,DO='',HOUR='',W='1280',H='720',PORT}=process.env,[name='grape',folder='test-results/stroll']=process.argv.slice(2),port=+(PORT||5400+Math.floor(Math.random()*180))
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
-const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+const b=await chrome()
 try{
    const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
