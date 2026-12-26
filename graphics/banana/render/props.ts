@@ -117,7 +117,7 @@ export function valve(u:Fields,p:Paints){
    const root=new T.Group(),s=new Smith(111),w=new Smith(112),f=new Smith(113),glow=new Smith(114),heat={value:0},turn=new T.Group(),flag=new T.Group()
    s.drum(o(0,0,0),o(0,.08,0),.34,iron,{sides:16});s.drum(o(0,0,0),o(0,1.18,0),.15,copper,{sides:16});for(const y of [.42,.92])s.drum(o(0,y,0),o(0,y+.09,0),.21,brass,{sides:16})
    s.drum(o(0,1.18,0),o(0,1.38,0),.055,dark,{sides:8});s.beam(o(0,.98,-.15),o(0,1.45,-.24),.05,.05,iron)
-   for(let i=0;i<14;i++){const a=i/14*TAU,b=(i+1)/14*TAU;w.beam(o(Math.cos(a)*.34,0,Math.sin(a)*.34),o(Math.cos(b)*.34,0,Math.sin(b)*.34),.06,.06,red)}for(let i=0;i<5;i++){const a=i/5*TAU;w.beam(o(0,0,0),o(Math.cos(a)*.34,0,Math.sin(a)*.34),.045,.045,red)}
+   w.tube(Array.from({length:29},(_,i)=>o(Math.cos(i/28*TAU)*.34,0,Math.sin(i/28*TAU)*.34)),.032,red,{turn:.01,sides:9,steps:1});for(let i=0;i<5;i++){const a=i/5*TAU;w.beam(o(0,0,0),o(Math.cos(a)*.34,0,Math.sin(a)*.34),.045,.045,red)}
    turn.position.y=1.36;turn.add(w.mesh(p.iron,'Valve wheel'))
    for(const [r,z,c] of [[.46,.05,steel],[.41,.065,cream],[.26,.075,red]] as const)s.drum(o(0,1.75,-.22-z),o(0,1.75,-.22+z),r,c,{sides:22})
    f.solid(o(0,0,0),X,Y,Z,.045,.30,.10,0xe5ae2c);flag.position.set(0,1.75,-.22);flag.add(f.mesh(p.iron,'Valve hand'))
