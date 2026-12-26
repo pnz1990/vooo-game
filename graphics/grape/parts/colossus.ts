@@ -159,7 +159,7 @@ export class Colossus implements Part<Place>{
          // The moss comes off her, and what looked like pebbles are scales.
          roused.value=smooth(1.6,5.6,scene)
          // The water runs off her on all sides, first in sheets, then in threads.
-         this.off.thick.value=.26*smooth(up[0],up[0]+.6,scene)-.50*smooth(3.0,lake-1.2,scene);this.off.span.y=99
+         this.off.thick.value=.17*smooth(up[0],up[0]+.6,scene)-.42*smooth(3.0,lake-1.2,scene);this.off.span.y=99
          this.waves.forEach((w,i)=>{const f=clamp((scene-up[0]-.1-i*1.5)/5.2);w.mesh.visible=f>0&&f<1;w.mesh.scale.set(1+.9*f,smooth(0,.12,f)*(1-f)*1.4,1+1.25*f);w.ebb.value=smooth(1,.35,f)})
          if(scene>up[0]&&scene<8){this.drip-=dt;if(this.drip<0){this.drip=.09;this.drops=(this.drops+1)%97;const a=this.drops*2.4;r.cue('splash',new V(Math.cos(a)*24*(.8+.2*Math.sin(a*7)),0,Math.sin(a)*17.5))}}
       }

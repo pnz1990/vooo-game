@@ -87,9 +87,11 @@ export const logPaint=/*glsl*/`
       n=normalize(n+(k_.grb-.5)*.42+(l_.bgr-.5)*.2);
    }
 `
-/** A forked branch that holds one up. */
-export function prop(b:Draft,foot:V,top:V,wide=.62,tone=0x8a6c58){
-   const mid=foot.clone().lerp(top,.72),ink=new T.Color(tone),side=new V(wide,0,0)
-   sweep(b,[ring(foot.clone().add(new V(0,-.6,0)),.15),ring(mid.clone().add(new V(.04,0,.03)),.115)],ink,{sides:9,divisions:8,length:1,ribs:(a,v)=>1+.07*Math.sin(3*a+v*5)})
-   for(const e of [-1,1])sweep(b,[ring(mid.clone().add(new V(.04,-.08,.03)),.105),ring(mid.clone().lerp(top,.55).addScaledVector(side,e*.82),.085),ring(top.clone().addScaledVector(side,e*1.05).add(new V(0,.36,0)),.05)],ink,{sides:8,divisions:9,length:1})
+/** A forked branch that holds one up: `top` is right under it, `along` the way it runs, and the prongs stand on either side
+ * of it, `wide` metres from its middle. */
+export function prop(b:Draft,foot:V,top:V,wide:number,along:V,tone=0x8a6c58){
+   const ink=new T.Color(tone),rise=top.clone().sub(foot).normalize(),side=new V(-along.z,0,along.x).normalize().multiplyScalar(wide),fork=top.clone().addScaledVector(rise,-.21)
+   const at=(from:V,up:number,out:number,high=0)=>from.clone().addScaledVector(rise,up).addScaledVector(side,out).add(new V(0,high,0))
+   sweep(b,[ring(foot.clone().add(new V(0,-.6,0)),.165),ring(foot.clone().lerp(fork,.52).add(new V(.06,0,.04)),.135),ring(at(fork,.06,0),.125)],ink,{sides:9,divisions:8,length:1,ribs:(a,v)=>1+.07*Math.sin(3*a+v*5)})
+   for(const e of [-1,1])sweep(b,[ring(at(fork,-.10,0),.10),ring(at(fork,.02,e*.52,.05),.105),ring(at(top,0,e*.98,.16),.086),ring(at(top,0,e*1.14,.52+.10*e),.050)],ink,{sides:8,divisions:9,length:1})
 }

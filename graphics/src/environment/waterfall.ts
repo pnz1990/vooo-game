@@ -15,7 +15,16 @@ const drift=/*glsl*/`
     return mat2(fallBasis.x,-fallBasis.y,fallBasis.y,fallBasis.x)*shift;
  }
 `
-const curtain=globals+drift+/*glsl*/`
+/** The colours of falling water, from what still holds together to the froth on it, by day and by night: the same for a great
+ * fall and for a trickle. `head` is where it comes over the edge. */
+export const fallInk=/*glsl*/`
+vec3 fallInk(float strand,float froth,float head){
+  vec3 col=mix(dye(vec3(.183,.263,.432)),dye(vec3(.379,.486,.682)),sat(.146+strand+.26*head));
+  return mix(col,dye(vec3(1.,.993,.989)),.742*froth);
+}
+vec3 fallLight(vec3 col){return col*mix(vec3(.072,.109,.249),vec3(.978,.993,1.09),day);}
+`
+const curtain=globals+drift+fallInk+/*glsl*/`
 varying vec3 P,info;
 varying vec2 river;
 void main(){
@@ -39,11 +48,7 @@ void main(){
   float spray=smoothstep(.79,.93,thread.r*.62+grain.g*.39+.27*base);
   float glints=smoothstep(.47,.59,grain.g*.88+thread.g*.42);
   float lace=1.-smoothstep(.55,.88,thread.r);
-  vec3 muted=dye(vec3(.183,.263,.432));
-  vec3 middle=dye(vec3(.379,.486,.682));
-  vec3 white=dye(vec3(1.,.993,.989));
-  vec3 col=mix(muted,middle,sat(.146+strand+.26*head));
-  col=mix(col,white,.742*froth);
+  vec3 col=fallInk(strand,froth,head);
   col+=vec3(.612,.71,.777)*head*head*glints*froth;
   col+=vec3(.53,.365,.187)*pow(glints*strand,3.)*gold*head;
   col=mix(col,vec3(.284,.415,.683),base*.31);
@@ -63,7 +68,9 @@ void main(){
     // Thinner than a dot of the picture, a strand would be a dotted line.
     a*=min(1.,.7/max(fwidth(info.z),.001));
   }
-  col*=mix(vec3(.072,.109,.249),vec3(.978,.993,1.09),day);
+  // It does not end where the pool begins: on its last metre it falls apart into the foam.
+  a*=1.-smoothstep(FOOT-.085,FOOT+.004,s+.075*(thread.g-.5)+.05*(grain.r-.5));
+  col=fallLight(col);
   #ifdef BACKLIT
   // Whoever stands behind it sees a sheet, not the strands it is made of.
   if(life>0.)a*=smoothstep(3.5,8.,length(P-cameraPosition));
@@ -175,7 +182,7 @@ function waterSheet(u:Fields,fall:Waterfall){
  if(fall.feed>0)drop(1.23,0,0,0,0,64,68,true)
  drop(1,0,0,0,0,96,42)
  for(let i=0;i<64;i++)drop(r(.003,.051),r(-1.,1.),r(.19,.73),r(0,7),r(.23,1.04),2,25)
- const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,defines:fall.plan.backlit?{BACKLIT:1}:{},vertexShader:drift+`
+ const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,defines:{FOOT:referenceTime.toFixed(4),...(fall.plan.backlit?{BACKLIT:1}:{})},vertexShader:drift+`
  attribute vec3 mask;
  uniform float t,wind;
  varying vec2 river;
@@ -204,37 +211,52 @@ function waterSheet(u:Fields,fall:Waterfall){
 }
 
 function atomise(u:Fields,fall:Waterfall){
- const rand=rng((fall.plan.seed??1976)+874315)
- const b=new Draft(),white=new T.Color()
- for(let i=0;i<354;i++){
-   const mist=i<116
+ return spray(u,rng((fall.plan.seed??1976)+874315),fall.widthScale,rand=>{
    const q=rand(-1.,1.),s=rand(1.94,2.12)
    const p=fall.point(q,s*fall.timeScale)
    fall.offset(p,0,rand(-.65,1.56))
    p.y=fall.pool+rand(-.21,.14)*fall.widthScale
+   return p
+ },116,238,{foot:fall.pool})
+}
+
+/** Mist that hangs where water comes down, and drops that jump out of it. `size` is 1 under a fall nine metres wide.
+ * They drift away from the cliff, or `around`: from the middle to all sides. */
+export function spray(u:Fields,rand:ReturnType<typeof rng>,size:number,at:(rand:ReturnType<typeof rng>)=>V,fog=116,drops=238,{around=false,foot=0}={}){
+ const b=new Draft(),white=new T.Color()
+ if(!('fallBasis' in u))u={...u,fallBasis:{value:new T.Vector2(size,0)}} as Fields
+ for(let i=0;i<fog+drops;i++){
+   const mist=i<fog,p=at(rand)
    const phase=rand(0,1),radius=mist?rand(.85,3.64):rand(.038,.266)
    const k=b.count
    for(const [a,c] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-     b.point(p,white,a,c,phase,radius*fall.widthScale,mist?1:0)
+     b.point(p,white,a,c,phase,radius*size,mist?1:0)
    }
    b.quad(k,k+1,k+2,k+3)
  }
- const m=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,vertexShader:drift+`
+ const m=new T.ShaderMaterial({uniforms:u,defines:{FOOT:foot.toFixed(3),...(around?{AROUND:1}:{})},transparent:true,depthWrite:false,vertexShader:drift+`
    attribute vec3 mask;
    varying vec3 P,info;
    varying vec2 st;
+   varying float over;
    uniform float t,wind;
    void main(){
      float mist=mask.z;
      float life=fract(mask.x+t*mix(1.39,.25,mist));
      float phase=mask.x*443.;
      float rad=mask.y*mix(1.-.6*life,.57+life,mist);
-     P=position;
+     P=(modelMatrix*vec4(position,1.)).xyz;
      P.y+=length(fallBasis)*mix(1.77*(1.-.73*mask.x)*4.*life*(1.-life),life*4.72,mist);
      float dz=life*mix(2.7,4.74,mist)*(.63+.44*cos(phase));
+     #ifdef AROUND
+     vec2 off_=mat3(modelMatrix)[0].xz*position.x+mat3(modelMatrix)[2].xz*position.z;
+     P.xz+=length(fallBasis)*(dz*.62*off_/max(length(off_),.01)+vec2(sin(phase),wind)*life*.8);
+     #else
      P.xz+=acrossFall(vec2(life*(sin(phase)*3.1+wind*1.92),dz));
+     #endif
      vec4 q=viewMatrix*vec4(P,1.);
      q.xy+=rad*uv;
+     over=(P.y+rad*(uv.x*viewMatrix[1][0]+uv.y*viewMatrix[1][1])-modelMatrix[3].y-FOOT)/length(fallBasis);
      st=uv;
      info=vec3(life,mask.x,mist);
      gl_Position=projectionMatrix*q;
@@ -242,12 +264,15 @@ function atomise(u:Fields,fall:Waterfall){
  `,fragmentShader:globals+`
  varying vec3 P,info;
  varying vec2 st;
+ varying float over;
  void main(){
     vec4 mist=texture(randomField,st*.084+vec2(info.y,t*.021));
     vec2 p=st+(mist.gb-.5)*.236*info.z;
     float cover=sat(1.-dot(p,p));
     float fade=sin(info.x*3.14159);
     float a=mix(smoothstep(.0,.89,cover)*.52,cover*cover*mix(.021,.139,mist.b),info.z)*fade;
+    // The ground, or the water, would cut it off in a straight line.
+    a*=mix(1.,smoothstep(.0,1.6,over),info.z);
     gl_FragColor=vec4(air(vec3(.544,.641,.883)*mix(.135,1.,day),P),a);
  }
  `})

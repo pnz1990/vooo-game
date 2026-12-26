@@ -218,13 +218,12 @@ export class Realm{
       for(const {mesh,box,floor} of this.sights)if(frustum.intersectsBox(box)&&!this.covers(box)&&!floor?.beneath(at))mesh.layers.enable(0);else mesh.layers.disable(0)
    }
    // Is this side of the gate in sight at all?
-   // The waters are painted last of all. Once everything knows what light it
-   // stands in, they and the veils before them move over there.
+   // The waters look into the finished picture. Once everything knows what light
+   // it stands in, they come in.
    flood(){
       const {mere}=this.g,hall=()=>this.hall.visible
       for(const g of openWater())mere.lay(g,false,()=>this.open.visible)
       mere.lay(poolSurface(),true,hall,this.water.userData.wake)
-      for(const o of this.water.userData.veils as T.Object3D[])mere.veil(o,hall)
    }
    shows(at:V){return within(at)?this.hall.visible:shaft(at.x,-at.z,at.y)?this.trunk.visible:this.open.visible}
    // What can be seen from where the lens is. True if the sky is in sight.

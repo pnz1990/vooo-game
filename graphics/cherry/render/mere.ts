@@ -215,41 +215,40 @@ export class Mere{
    readonly scene=new T.Scene()
    readonly behind=colourTarget(1,1,true)
    private bodies:Body[]=[]
-   // Veils that hang before the water and have to be painted after it.
-   private veils:{node:T.Object3D;when:()=>boolean}[]=[]
    private readonly shared:Fields
    private frustum=new T.Frustum()
    private readonly lens=new T.Matrix4()
+   /** What the first of them does before it is painted. */
+   private look?:()=>void
    constructor(readonly u:Fields,readonly bank:Fields,sky:Fields){
       u.petals??={value:litter()}
       this.shared={...u,...bank,quilt:sky.quilt,banks:sky.banks,behind:{value:this.behind.texture},behindZ:{value:this.behind.depthTexture},lens:{value:this.lens}}
    }
    lay(geometry:T.BufferGeometry,hall:boolean,when:()=>boolean,wake:T.IUniform={value:new T.Vector4(0,0,0,0)}){
-      const paint=new T.ShaderMaterial({uniforms:{...this.shared,wake},vertexShader:vertex,defines:hall?{PETAL:1,HOLLOWS:1,INDOORS:1,HALL:1}:{PETAL:1},
+      const paint=new T.ShaderMaterial({uniforms:{...this.shared,wake},vertexShader:vertex,defines:hall?{PETAL:1,HOLLOWS:1,INDOORS:1,HALL:1}:{PETAL:1},transparent:true,blending:T.NoBlending,
          fragmentShader:(hall?globals+penumbra+caveLight:skyPaint+penumbra)+water})
       const mesh=new T.Mesh(geometry,paint)
-      mesh.name=hall?'Water of the hollows':'Water of the isles'
+      mesh.name=hall?'Water of the hollows':'Water of the isles';mesh.renderOrder=-1e9
+      mesh.onBeforeRender=()=>{this.look?.();this.look=undefined}
       this.scene.add(mesh);this.bodies.push({mesh,when})
       return mesh
    }
-   veil(node:T.Object3D,when:()=>boolean){node.removeFromParent();this.scene.add(node);this.veils.push({node,when})}
    resize(w:number,h:number){this.behind.setSize(w,h)}
-   draw(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,raw:T.WebGLRenderTarget){
+   /** The `scene` with these waters in it: they look into the picture of all that is solid, and whatever one can see through,
+    * spray and wind and the wings of Pip, hangs before them too and is painted after them. */
+   draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,raw:T.WebGLRenderTarget){
       this.lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       this.frustum.setFromProjectionMatrix(this.lens)
-      let water=false,any=false
-      for(const {mesh,when} of this.bodies){mesh.visible=when()&&this.frustum.intersectsObject(mesh);water||=mesh.visible}
-      for(const {node,when} of this.veils){node.visible=when();any||=node.visible}
-      if(!water&&!any)return
-      if(water){
+      for(const {mesh,when} of this.bodies)if(when()&&this.frustum.intersectsObject(mesh))scene.add(mesh)
+      this.look=()=>{
          renderer.initRenderTarget(this.behind)
          renderer.copyTextureToTexture(raw.texture,this.behind.texture)
          renderer.copyTextureToTexture(raw.depthTexture!,this.behind.depthTexture!)
+         renderer.setRenderTarget(raw)
       }
-      const {autoClear}=renderer
-      renderer.autoClear=false
       renderer.setRenderTarget(raw)
-      renderer.render(this.scene,camera)
-      renderer.autoClear=autoClear
+      renderer.render(scene,camera)
+      this.look=undefined
+      for(const {mesh} of this.bodies)if(mesh.parent===scene)this.scene.add(mesh)
    }
 }

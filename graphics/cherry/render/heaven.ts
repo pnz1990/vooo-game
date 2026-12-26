@@ -146,9 +146,7 @@ export class Heaven extends Stage{
       }
       meter.begin('landscape')
       this.visibility.select(camera)
-      renderer.setRenderTarget(raw)
-      renderer.render(scene,camera)
-      this.mere.draw(renderer,camera,raw)
+      this.mere.draw(renderer,scene,camera,raw)
       meter.end()
       this.resolveFrame(this.resolve,this.lit)
    }

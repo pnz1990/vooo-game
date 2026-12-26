@@ -166,7 +166,9 @@ Give every one its own `PORT`.
   the lens wherever one likes, or before one of many plants. With `LIVE=<address>`
   the released game stands beside it: the quickest way to judge a change of paint
   or shape. `AGE=1500` lets the island run for that many seconds first: a pattern
-  that is pushed along for ever is torn to threads by then.
+  that is pushed along for ever is torn to threads by then. `HOUR=23` makes it
+  night, `TORCH=x,y,n` puts Vooo there with a burning torch, and a sixth number in
+  a view waits so many seconds first, for whatever moves.
 * `node tools/corners.mjs <island>` measures how far every outline lies beside the
   curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
   the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.
@@ -315,6 +317,17 @@ super(canvas, test, 49, {runout: cataract.runout})
 this.scene.add(cataract.build(this.u))
 ```
 
+Every small water is made of the same strokes as the great fall (`fallInk` and `fallLight` in
+`src/environment/waterfall.ts`), so that a stream from a leaf, a gutter or a wall never looks like another liquid.
+`src/environment/spout.ts` has them ready: `pour` is a jet that leaves a brim with some speed and falls in a curve,
+`veil` a curtain with a frayed edge, `crown` the splash, `drips` what falls after it. `spray` is the mist where any
+of them lands; tell it with `foot` how high the ground is, or the mist is cut off there in a straight line.
+
+Water comes first among all that one can see through. `Lake.draw` and `Mere.draw` paint what is solid, then the water
+over it, and then mist, spray, sparks, light shafts and wings, in the usual order. Nothing has to be done for that,
+but whoever writes another water must not paint it over the finished scene: that washes away everything see-through
+that hangs before it.
+
 Rocks that stand in the sea need a shelf: two rows of points in front of the foot, from the deep up to just below the
 surface (`shelf` in `banana/stage/harbour.ts`). The lake turns green over it and breaks there. A wall that drops
 straight into deep water has no surf. With `openSea` the surf is wider the further away it is, so that it can be seen.
@@ -333,7 +346,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | --- | --- |
 | trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. specimen returns the wood twice, for near and `far`. |
 | art/round | Nobody has to count corners: sweep, loft and oval take as many as they need for an outline that is right to a few millimetres from three metres away. `from` says how near one really gets to it: `from: 40` for a wood on the horizon, `from: .33` for a tree that is built one metre tall and planted ten times as big. Fewer than six sides are taken as meant. Whoever works on the points of a sweep afterwards has to use the `base`, `sides` and `divisions` it returns. |
-| instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. Visibility packs what is seen to the front of the matrices, so a mesh that writes its own matrices or has attributes for every instance needs `userData.loose=true`. |
+| instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. Visibility packs what is seen to the front of the matrices, so a mesh that writes its own matrices or has attributes for every instance needs `userData.loose=true`. `userData.distant` is the plain shape from further away (`relativeRadius` says from where on), and with `userData.plainShade=true` it is also what casts the shadow: finer shapes cost most in the shadow passes. |
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
 | rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |
 | berries | bush, strawberryFruit and cropPaint are shared by the rows in Berry and the volcanic orchards. |

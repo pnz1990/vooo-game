@@ -31,7 +31,7 @@ export function water(r:Run,isle:Isle,fires:Fires<Place>,gate:Gate){
    gate.stand(0,shelf,.95,Math.PI/2)
    fires.add({bowls})
    for(const o of leaves){
-      const at=on(o.s),out=falls.at(o.s,-1).sub(falls.at(o.s,1)).setY(0).normalize(),leaf=new TippingLeaf<Place>(r,u,{at,yaw:Math.atan2(-out.x,-out.z),period:5.4,offset:o.offset,stalk:2.3})
+      const at=on(o.s),out=falls.at(o.s,-1).sub(falls.at(o.s,1)).setY(0).normalize(),leaf=new TippingLeaf<Place>(r,u,{at,yaw:Math.atan2(-out.x,-out.z),lean:new V(ground(at.x-.4,-at.z)-ground(at.x+.4,-at.z),.8,ground(at.x,-at.z+.4)-ground(at.x,-at.z-.4)),period:5.4,offset:o.offset,stalk:2.3})
       site.show(leaf.node,true);r.trail.add(leaf);fires.add({wet:[leaf.wet]})
       const foot=at.clone().addScaledVector(out,2.35);r.floor.add({x:foot.x,z:foot.z,radius:.18,bottom:at.y-1,top:at.y+3,smallProp:true})
    }
@@ -43,10 +43,12 @@ export function water(r:Run,isle:Isle,fires:Fires<Place>,gate:Gate){
    // The second lies in the first.
    const far=new V(-80.0,axis-.16,-5.4),over=c.clone().setY(c.y+.10);over.addScaledVector(over.clone().sub(far).normalize(),.30)
    hollowLog(wood,far,over,{radius:.44,turn:Math.PI,slot:[-.2,1.2,.75],seed:9});hollowLog(wood,c.clone().addScaledVector(d.clone().sub(c).normalize(),-.26),d,{radius:.38,turn:Math.PI,slot:[-.2,1.2,.75],seed:13})
-   prop(wood,p1,new V(-80.35,axis-.75,-5.25),.60);prop(wood,p2,c.clone().setY(c.y-.42),.46);prop(wood,p3,d.clone().setY(d.y-.42),.46)
+   // The last post stands a little before the end, and the whole of it lies in the fork.
+   const down=d.clone().sub(c),end=d.clone().addScaledVector(down,-.12)
+   prop(wood,p1,new V(-80.35,axis-.75,-5.05),.74,b.clone().sub(a));prop(wood,p2,c.clone().setY(c.y-.46),.55,down);prop(wood,p3,end.setY(end.y-.42),.48,down)
    for(const p of [p2,p3])r.floor.add({x:p.x,z:p.z,radius:.17,bottom:p.y-1,top:p.y+3,smallProp:true})
-   const dice=rng(5),drops=Array.from({length:30},(_,i)=>{const q=c.clone().lerp(d,(i+dice())/30).add(new V(dice(-.42,.42),-.36,dice(-.42,.42)));return {at:q,high:q.y-ground(q.x,-q.z)}})
-   site.show(drips(u,drops),true)
+   const dice=rng(5),drops=Array.from({length:64},(_,i)=>{const q=c.clone().lerp(d,(i+dice())/64).add(new V(dice(-.42,.42),-.36,dice(-.42,.42)));return {at:q,high:q.y-ground(q.x,-q.z)}})
+   site.show(drips(u,drops,.0125),true)
    const rain=(p:V):Wet=>{const x=d.x-c.x,z=d.z-c.z,k=((p.x-c.x)*x+(p.z-c.z)*z)/(x*x+z*z);return k>-.02&&k<1.02&&Math.hypot(c.x+x*k-p.x,c.z+z*k-p.z)<.85&&p.y<d.y?1:0}
    const sheet=(p:V):Wet=>p.x>-81.35&&p.x<-74&&Math.abs(-p.z+.9)<4.6&&p.y<10?2:0
    fires.add({wet:[rain,sheet]})

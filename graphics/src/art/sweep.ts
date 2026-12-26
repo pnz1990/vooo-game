@@ -76,15 +76,23 @@ export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={})
         b.point(point,tint,u,(length+out)*(options.length??1),clamp(cavity+.26*v),bend*v,offset)
       }
    }
+   // Cut through, wood shows its rings: as fine as its grain, and none of them quite round.
+   const cut=(out:number,f:number)=>{
+      for(let k=0;k<=sides;k++){
+        const angle=k/sides*TAU,q=(ribs?ribs(angle,v,center):1.)*f
+        point.copy(center).addScaledVector(axis,out).addScaledVector(normal,(w-edge)*q*Math.cos(angle)).addScaledVector(side,(h-edge)*q*Math.sin(angle))
+        b.point(point,tint,.37+f*(.24+.018*Math.sin(angle*2+1)+.012*Math.sin(angle*3+.4)),(length+out)*(options.length??1),clamp(cavity+.26*v),bend*v,offset)
+      }
+   }
    if(j===0){
-      if(edge){row(-edge,0,0);row(-edge,w-edge,h-edge);b.join(b.count-2*(sides+1),sides,1);rows=2;row(-edge,w-edge,h-edge);row(-edge*.7,w-edge*.29,h-edge*.29)}
+      if(edge){cut(-edge,0);cut(-edge,1);b.join(b.count-2*(sides+1),sides,1);rows=2;row(-edge,w-edge,h-edge);row(-edge*.7,w-edge*.29,h-edge*.29)}
       base=b.count;top=base-rows*(sides+1)
    }
    row(0,w,h)
    if(j===divisions){
       if(edge){row(edge*.7,w-edge*.29,h-edge*.29);row(edge,w-edge,h-edge);rows+=2}
       b.join(top,sides,divisions+rows)
-      if(edge){row(edge,w-edge,h-edge);row(edge,0,0);b.join(b.count-2*(sides+1),sides,1)}
+      if(edge){cut(edge,1);cut(edge,0);b.join(b.count-2*(sides+1),sides,1)}
       else if(close)for(let i=1;i<sides-1;i++){const end=b.count-sides-1;b.triangle(end,end+i,end+i+1)}
       if(close&&top===base)for(let i=1;i<sides-1;i++)b.triangle(base,base+i+1,base+i)
    }

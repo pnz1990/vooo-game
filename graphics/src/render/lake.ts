@@ -247,10 +247,13 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
  void main(){
     vec3 ray=(invProjection*vec4(tex*2.-1.,1.,1.)).xyz;
     vec3 direction=normalize(mat3(eyeAxes)*ray);
-    float toObject=viewDepth(texture(sceneZ,tex).r)*length(ray);
+    float solid=texture(sceneZ,tex).r;
+    float toObject=viewDepth(solid)*length(ray);
     #ifdef OPEN
-    if(texture(sceneZ,tex).r>.999999)toObject=1e6;
+    if(solid>.999999)toObject=1e6;
     #endif
+    // Whatever is drawn after this has to know how far away the water is.
+    gl_FragDepth=solid;
     vec4 matte=texture(sceneColour,tex);
     vec3 behind=matte.rgb*mix(shadeCavities(ray*(toObject/length(ray))),1.,matte.a);
     behind+=backlight(direction,toObject/length(ray),matte.a);
@@ -282,6 +285,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
        gl_FragColor=vec4(behind,1.);return;
     }
     vec3 point=cameraPosition+direction*along;
+    gl_FragDepth=sat((viewFar-viewNear*viewFar*length(ray)/along)/(viewFar-viewNear));
     vec3 rgb=surface(point,direction,along,toObject-along,footprint,below);
     gl_FragColor=vec4(rgb,1.);
  }
@@ -289,7 +293,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
 
 export class Lake {
  mirror=colourTarget(1,1,true)
- out=colourTarget(1,1)
+ out=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,generateMipmaps:false})
  reflected=new T.PerspectiveCamera()
  focus=new V()
  cached=new T.Matrix4()
@@ -314,6 +318,8 @@ export class Lake {
      mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},
      invProjection:{value:null},reflectLens:{value:new T.Matrix4()},sceneColour:{value:null},sceneZ:{value:null}})
    const {uniforms,defines}=this.surface.material
+   Object.assign(this.surface.material,{transparent:true,blending:T.NoBlending,depthTest:true,depthFunc:T.AlwaysDepth,depthWrite:true})
+   this.surface.name='The lake'
    if(openSea)defines.OPEN=1
    if(runout){
       const {x,z,yaw,skew,halfWidth,spread}=runout
@@ -398,14 +404,22 @@ export class Lake {
     renderer.setRenderTarget(this.out);renderer.render(this.plain,camera)
     return this.out.texture
  }
- draw(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
-    const f=this.surface.material.uniforms
+ /** The `scene` with this lake in it: first all that is solid, into `solid`, then the water over it, and then whatever one
+  * can see through. Mist, spray and sparks hang before the water as well, and any sooner it would wash them away. */
+ draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,solid:T.WebGLRenderTarget,on:{before?():void;after?():void}={}){
+    const {surface,out,u}=this,f=surface.material.uniforms
     f.eyeAxes.value=camera.matrixWorld
     f.invProjection.value=camera.projectionMatrixInverse
-    f.sceneColour.value=source.texture
-    f.sceneZ.value=source.depthTexture
-    renderer.setRenderTarget(this.out)
-    renderer.render(this.surface,camera)
-    return this.out.texture
+    f.sceneColour.value=solid.texture
+    f.sceneZ.value=solid.depthTexture
+    // Whoever is under water sees all of it through the water.
+    surface.renderOrder=u.submerge.value?1e9:-1e9
+    surface.onBeforeRender=()=>{on.before?.();renderer.setRenderTarget(out);renderer.clear()}
+    surface.onAfterRender=()=>on.after?.()
+    scene.add(surface)
+    renderer.setRenderTarget(solid)
+    renderer.render(scene,camera)
+    surface.removeFromParent()
+    return out.texture
  }
 }

@@ -73,6 +73,7 @@ export class FollowCamera<R extends CameraScene>{
    protected aim=new V()
    protected anchor=new V()
    protected arm=new V()
+   private readonly glance=new V()
    protected body=new V()
    protected between=new V()
    protected target=new V()
@@ -97,6 +98,8 @@ export class FollowCamera<R extends CameraScene>{
    // before him it looks while it is there.
    private corner={on:false,yaw:0,up:0,reach:0,next:0,free:0}
    private veer=0
+   // Until when it is not to step aside before a hill: there something would hide him.
+   private blind=0
    // As steep as it may look down on him just now.
    private top=steepest
    private readonly peek={left:0,next:0}
@@ -135,7 +138,7 @@ export class FollowCamera<R extends CameraScene>{
       this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
       this.lastNear=this.clearance=this.back=this.sweep=this.drawn=this.lean=this.shift=this.veer=this.askew=0
-      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
+      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.blind=this.feelers[0]=this.feelers[1]=0
       this.home=undefined
       this.distance=this.radius
       this.resetView(opening)
@@ -148,7 +151,7 @@ export class FollowCamera<R extends CameraScene>{
       this.distance=this.radius
       this.lastNear=-1
       this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=this.askew=0
-      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
+      this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.blind=this.feelers[0]=this.feelers[1]=0
       this.home=undefined
       this.bearing=this.heading;this.behind.reset(this.heading)
       this.pitch=Math.max(this.pitch,this.settings.recoveryPitch??-Infinity)
@@ -273,6 +276,12 @@ export class FollowCamera<R extends CameraScene>{
       this.arm.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(radius)
       return free?radius:this.run.floor.cameraDistance(this.pivot,this.arm)
    }
+   // Would one see him from there, that far along the boom just tried? The pivot may look past an edge that hides him.
+   private seen(part:number){
+      const {rock}=this.run.floor;if(!rock)return true
+      const way=this.glance.copy(this.pivot).addScaledVector(this.arm,part).sub(this.core),far=way.length()
+      return far<.6||!rock.hit(this.core,way.divideScalar(far),far-.2)
+   }
    // Keep the pivot on the near side of a wall. Raise the boom over low
    // obstacles, lean around tall ones, shorten immediately and ease back out.
    protected place(dt:number,yaw:number,rad:number,following:number,space:Clearance='outside'){
@@ -319,7 +328,7 @@ export class FollowCamera<R extends CameraScene>{
             if(this.slope+more>Math.min(1.24,this.top)||(!auto&&more>.28))break
             const reach=this.probe(yaw,this.slope+more,rad,false)
             const worth=hall?Math.min(reach,enough)-1.5*more:glide?Math.min(reach,enough)-.9*Math.abs(more):reach
-            if(worth>score+.091){score=worth;best=reach;liftBy=more}
+            if(worth>score+.091&&this.seen(Math.min(reach,rad)/rad)){score=worth;best=reach;liftBy=more}
             if(reach>enough)break
          }
       }
@@ -327,7 +336,7 @@ export class FollowCamera<R extends CameraScene>{
          const sign=this.sidestep<-.01?-1:this.sidestep>.01?1:this.bias<0?1:-1
          for(const angle of shoulders){
             const side=angle*sign,available=this.probe(yaw+side,this.slope+liftBy,rad,false)
-            if(available>best+.24+(side*this.sidestep<0?.36:0)){best=available;orbit=side}
+            if(available>best+.24+(side*this.sidestep<0?.36:0)&&this.seen(Math.min(available,rad)/rad)){best=available;orbit=side}
             if(best>rad-.085)break
          }
       }
@@ -342,7 +351,7 @@ export class FollowCamera<R extends CameraScene>{
             this.sidestep=mix(s0,orbit,f);this.clearance=mix(c0,liftBy,f);this.lean=mix(l0,1,f);this.drawPivot(1)
          }
       }else{
-         let drift=orbit||hall||free?0:this.feel(yaw,rad,following)
+         let drift=orbit||hall||free||run.t<this.blind?0:this.feel(yaw,rad,following)
          // Whoever pushes something is best seen a little from the side: his arms,
          // and what lies before the thing.
          if(!run.hero.shove||!auto||free)this.flank=0
@@ -355,6 +364,7 @@ export class FollowCamera<R extends CameraScene>{
       let cap=raw
       const swung=Math.abs(this.clearance)>=.0001||Math.abs(this.sidestep)>=.0001
       if(swung||raw<rad-.074)cap=this.probe(yaw+this.sidestep,Math.min(this.top,this.slope+this.clearance),rad,free)
+      if(!free&&!orbit&&!corner.on&&Math.abs(this.sidestep)>.03&&!this.seen(Math.min(cap,rad)/rad))this.blind=run.t+1
       // On the way back from over or beside something the boom may come through
       // it. Then it goes to the other side of it in one step.
       if(swung&&!free&&!corner.on&&cap<best*.62){

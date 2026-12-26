@@ -57,6 +57,20 @@ describe('Reusable camera director',()=>{
       tick(90)
       expect(camera.distance).toBeGreaterThan(4)
    })
+   it('steps aside before a hill, but never to where something hides him',()=>{
+      const {camera,tick,run}=rig(),side=()=>Math.abs(Math.atan2(Math.sin(camera.angle),Math.cos(camera.angle)))
+      const floor=run.floor as typeof run.floor&{rock?:{hit(from:V,dir:V,max:number):{distance:number}|null}}
+      // A hill to one side of the way back: the boom drifts to the other.
+      floor.cameraDistance=(_:V,arm:V)=>Math.min(arm.x>.3*Math.abs(arm.z)?2.2:20,arm.length())
+      tick(120)
+      const lens=camera.lens.position
+      expect(lens.x-run.hero.p.x).toBeLessThan(-.4)
+      // The same, with a wall on that side which only he himself cannot look past.
+      floor.rock={hit:(_:V,dir:V)=>dir.x<-.06?{distance:1}:null}
+      tick(240)
+      expect(Math.abs(lens.x-run.hero.p.x)).toBeLessThan(.4)
+      expect(side()).toBeLessThan(.2)
+   })
    it('keeps a deliberate manual look and distance through recovery',()=>{
       const {camera,tick,run}=rig()
       camera.mode='manual';camera.rotate(1,.12);camera.dolly(1.4)

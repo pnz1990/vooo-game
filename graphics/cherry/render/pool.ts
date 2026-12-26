@@ -118,7 +118,6 @@ export function pool(u:Fields){
    run.renderOrder=21
    for(const o of [sheet,spray,run])o.userData.noShade=o.userData.noClip=true
    root.add(sheet,spray,run,wells(u))
-   root.userData.veils=[sheet,spray]
    root.userData.wake=wake;root.userData.clear=clear
    return root
 }

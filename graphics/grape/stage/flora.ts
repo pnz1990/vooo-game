@@ -136,6 +136,11 @@ export function flora(u:Fields):Flora{
       if(terraced(Math.sin(b)*c,Math.cos(b)*c)||noise(b*17,4)<.34)continue
       drapeOver(r,b,c-3.5,c+10)
    }
+   // Beside the way up to the falls and from the shelf behind them, on the side of the lake: their edge would be as straight
+   // as a board.
+   const rim=rng(212),over=(x:number,n:number,out:number)=>sheets[Math.floor(rim()*4)].push(put(x,ground(x,n)+.06,n,new V(rim(.45,.85),rim(.26,.66),rim(.75,1.05)),out,tint(rim)))
+   for(let s=20.4;s<falls.length-.2;s+=rim(.55,1.0)){const o=falls.at(s,-1.95+rim(-.1,.1)),a=falls.at(s,-3);over(o.x,-o.z,Math.atan2(a.x-o.x,a.z-o.z))}
+   for(let n=1.8;n<5;n+=rim(.45,.8))over(-81.5+rim(-.05,.05),n,Math.PI/2)
    // Over the rock behind the vineyard too, and at the foot of it, with dice of their own.
    const back=terraces.from+terraces.deep*terraces.count,dice=rng(211)
    for(let i=0;i<150;i++){const b=(terraces.mid+dice(-1,1)*(terraces.wide-1))/180*Math.PI;if(noise(b*17,4)>.3)drapeOver(dice,b,back+.8,back+10,true)}
@@ -233,6 +238,8 @@ export function flora(u:Fields):Flora{
       placed.add(x,y,-n,s,s*1.1,s*.95,{moss:.8,color:0x7d7489,size:24,cut:1.1})
    // Whoever jumps out through the falls lands on one of these.
    for(const [x,n,s] of [[-77.7,-3.9,1.25],[-76.3,-6.9,1.05]] as const)placed.add(x,.05,-n,s,.42,s*.92,{moss:.9,color:0x7d7489,size:24,cut:.8,tilt:0})
+   // A spur for the first post of the old pipe to stand on.
+   placed.add(-80.1,3.2,-5,1.15,1.06,1.1,{moss:.8,color:0x7d7489,size:22,cut:1})
    const s=stone(u);const boulders=stones.mesh(s,'Boulders');rocks.add(boulders,placed.mesh(s,'Boulders by hand'))
    // ---- mushrooms, where it is dark
    const families=[0,1,2,3].map(i=>{const b=new Draft();toadstools(b,new V(),.34,2+i,rng(71+i*9));return b.geometry()}),troops:Instance[][]=families.map(()=>[])
