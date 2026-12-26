@@ -48,7 +48,7 @@ export function skyRocks(u:Fields){
          const f=(i+.5)/tufts,a=i*2.39996+r(-.2,.2),reach=.10+.34*noise(Math.cos(a)*2.3+o*3.1,Math.sin(a)*2.3+5),over=clamp((f-.42)/.58),v=reach*over**.9
          const k=over>0?girth(v)*askew(a)*w*1.02:Math.sqrt(f/.42)*girth(0)*askew(a)*w,s=w*(big?r(.055,.115):r(.12,.2))*(1.1-.3*f)
          leaf.setHex(0x8f9c4d).lerp(new T.Color(i%3?0x6f8042:0xb0b362),r(0,1)).multiplyScalar(mix(1.1,.84,f))
-         oval(moss,p.set(at.x+Math.cos(a)*k,top-2*h*v+(over>0?0:.09*h*(1-f/.42))+s*.1,at.z+Math.sin(a)*k),s*1.15,s*.85,s*1.15,leaf.getHex(),{segments:6,steps:4})
+         oval(moss,p.set(at.x+Math.cos(a)*k,top-2*h*v+(over>0?0:.09*h*(1-f/.42))+s*.1,at.z+Math.sin(a)*k),s*1.15,s*.85,s*1.15,leaf.getHex(),{segments:6,steps:4,from:99})
       }
    })
    const paint=celPaint(u,'vec3 g=brush(P.xz*.11+P.y*.13),h=brush(P.xy*.31+P.z*.17);base*=.66+.42*g.r+.36*h.g;wrap=.34;rim=.16;add=base*.06*day;')

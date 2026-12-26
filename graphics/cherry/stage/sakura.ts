@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,TAU,mix,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {ring,sweep} from '../../src/art/sweep'
+import {ring,sweep,type SweepOptions,type Turn} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
 import {STILL,type Shades} from '../../src/render/shadow'
 import {bark} from '../render/ground'
@@ -10,26 +10,29 @@ import {cap,isleOf} from './isles'
 
 // One tree of unit height: a trunk that has leaned away from the wind and
 // come back, a few long arms, and tiers of blossom that are flat below.
+// It will be planted ten times as big. So near, at this size, does one get to it.
+const near=.33
 function specimen(seed:number,lean:number,spread:number){
-   const r=rng(seed),wood=new Draft(),flowers=new Bloom(r),mass=new Draft(),tint=new T.Color(0x6b4a3d)
+   const r=rng(seed),wood=new Draft(),rough=new Draft(),flowers=new Bloom(r),mass=new Draft(),tint=new T.Color(0x6b4a3d)
+   const limb=(nodes:Turn[],o:SweepOptions)=>{sweep(rough,nodes,tint,{...o,from:99});sweep(wood,nodes,tint,{...o,from:near})}
    const turn=r(0,TAU),bow=new V(Math.cos(turn),0,Math.sin(turn)),q=new V(-bow.z,0,bow.x)
    const at=(f:number,h:number,s=0)=>bow.clone().multiplyScalar(lean*f).addScaledVector(q,s).setY(h)
    const thick=r(.043,.054),base=at(0,-.06),knee=at(.62,.17,r(-.02,.02)),neck=at(.5,.35,r(-.03,.03)),fork=at(.18,.46)
-   sweep(wood,[ring(base,thick*2.05),ring(at(.16,.045),thick*1.32),ring(knee,thick),ring(neck,thick*.86),ring(fork,thick*.8)],tint,
+   limb([ring(base,thick*2.05),ring(at(.16,.045),thick*1.32),ring(knee,thick),ring(neck,thick*.86),ring(fork,thick*.8)],
       {sides:10,divisions:14,ribs:(a,v)=>1+(.2-.11*v)*Math.sin(4*a+v*4.4)+.07*Math.sin(9*a-v*7)})
    for(let i=0;i<5;i++){
       const a=(i+r(-.3,.3))*TAU/5,d=new V(Math.cos(a),0,Math.sin(a))
-      sweep(wood,[ring(at(.05,.07),thick*.8),ring(at(.02,.012).addScaledVector(d,.1),thick*.6),ring(at(0,-.03).addScaledVector(d,r(.16,.24)),thick*.18)],tint,{sides:6,divisions:5})
+      limb([ring(at(.05,.07),thick*.8),ring(at(.02,.012).addScaledVector(d,.1),thick*.6),ring(at(0,-.03).addScaledVector(d,r(.16,.24)),thick*.18)],{sides:6,divisions:5})
    }
    const puffs:[V,number,number,number][]=[]
    const arms=6
    for(let i=0;i<arms;i++){
       const a=turn+i*TAU/arms+r(-.34,.34),d=new V(Math.cos(a),0,Math.sin(a)),far=spread*r(.27,.44)*(i%2?.82:1.1),h=i%2?r(.72,.84):r(.6,.7)
       const mid=fork.clone().addScaledVector(d,far*.46).setY(mix(.46,h,.45)+r(-.02,.04)),tip=fork.clone().addScaledVector(d,far).setY(h)
-      sweep(wood,[ring(fork.clone().setY(.43),thick*.62),ring(mid,thick*.4),ring(tip,thick*.17)],tint,{sides:7,divisions:9,ribs:(b,v)=>1+.13*Math.sin(3*b+v*6)})
+      limb([ring(fork.clone().setY(.43),thick*.62),ring(mid,thick*.4),ring(tip,thick*.17)],{sides:7,divisions:9,ribs:(b,v)=>1+.13*Math.sin(3*b+v*6)})
       for(const s of [-1,1]){
          const e=a+s*r(.4,.95),twig=mid.clone().lerp(tip,.55).add(new V(Math.cos(e)*far*.45,r(.05,.13),Math.sin(e)*far*.45))
-         sweep(wood,[ring(mid.clone().lerp(tip,.18),thick*.29),ring(mid.clone().lerp(twig,.55),thick*.2),ring(twig,thick*.08)],tint,{sides:5,divisions:5})
+         limb([ring(mid.clone().lerp(tip,.18),thick*.29),ring(mid.clone().lerp(twig,.55),thick*.2),ring(twig,thick*.08)],{sides:5,divisions:5})
          puffs.push([twig,spread*r(.105,.145),r(.072,.098),.9])
       }
       puffs.push([tip.clone().add(new V(0,.035,0)),spread*r(.15,.2),r(.1,.135),i%2?1:.92])
@@ -46,7 +49,7 @@ function specimen(seed:number,lean:number,spread:number){
          flowers.add(child,Math.round(5+s*105),.056*spread**.5,y>.2?-.3:-.75,open,o)
       }
    }
-   return {wood:wood.geometry(),flowers:flowers.geometry(),mass:mass.geometry(),top:crown.y+.15}
+   return {wood:wood.geometry(),far:rough.geometry(),flowers:flowers.geometry(),mass:mass.geometry(),top:crown.y+.15}
 }
 
 // isle, how far along each axis from its middle, height, sort, turn, light
@@ -108,6 +111,7 @@ export function sakuras(u:Fields,shades?:Shades){
       for(const [wood,flowers,mass] of mine.length?[crowd,...single]:single){
          wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
          flowers.userData.noShade=true
+         wood.userData.distant=kind.far;wood.userData.relativeRadius=.24;wood.userData.plainShade=true
          if(high)for(const m of [wood,flowers,mass])m.userData.viewDistance=170
          root.add(wood,mass,flowers)
          shades?.register(wood,STILL);shades?.register(mass,STILL)

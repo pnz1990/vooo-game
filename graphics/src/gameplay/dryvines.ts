@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
-import {leaf,outlines} from '../art/petals'
+import {blade} from '../art/petals'
 import {ring,sweep} from '../art/sweep'
 import {V,TAU,clamp,mix,rng,smooth} from '../math'
 import {lit} from '../render/glow'
@@ -42,11 +42,11 @@ export class DryVines<P extends Placed=Placed,F=never> implements Part<P>{
             const a=r(0,TAU),turn=r(1.6,4.2)*(r()<.5?-1:1),y0=r(0,high*.55),y1=r(high*.35,high),n=9
             for(let j=0;j<=n;j++){const f=j/n,e=a+turn*f,w=wide*(.88+.16*Math.sin(f*7+i))*(1-.22*f);line.push(put(Math.cos(e)*w,mix(y0,y1,f)+.10*Math.sin(f*9+i),Math.sin(e)*w))}
          }
-         sweep(b,line.map((p,j)=>ring(p,thick*(1-.4*Math.abs(j/line.length-.5)))),ink,{sides:7,divisions:line.length*6,length:2,ribs:(q,v)=>1+.10*Math.sin(2*q+v*23+i)})
+         const last=line.length-1;sweep(b,line.map((p,j)=>ring(p,thick*(j===0||j===last?.12:1.08-.3*Math.abs(j/last-.5)))),ink,{sides:7,divisions:line.length*4,length:2,ribs:(q,v)=>1+.05*Math.sin(2*q+v*23+i)+.04*Math.sin(3*q-v*41)})
          // Thorns that are leaves which have curled up.
          for(const p of line)if(r()<.7){
             const l=r(.10,.20),e=r(0,TAU),d=new V(Math.cos(e),r(-.8,.1),Math.sin(e)).normalize()
-            leaf(b,p.clone(),p.clone().addScaledVector(d,l),new V(0,l*.34,0),new V(-d.z,.3,d.x).normalize().multiplyScalar(l*.34),ink.clone().multiplyScalar(.78),ink.clone().multiplyScalar(1.12),outlines.heart,{crease:.5,curl:.35,weight:r()})
+            blade(b,p.clone(),p.clone().addScaledVector(d,l),new V(0,l*.30,0),new V(-d.z,.3,d.x).normalize().multiplyScalar(l*.26),ink.clone().multiplyScalar(.78),ink.clone().multiplyScalar(1.12),{rows:6,cols:2,taper:.7,crease:-.55,curl:.5,weight:r()})
          }
       }
       for(let i=0;i<12;i++)this.spots.push(deep?put(r(-wide,wide),r(.1,high*.8),0):put(Math.cos(i)*wide*.9,r(.1,high*.7),Math.sin(i)*wide*.9))

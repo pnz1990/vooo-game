@@ -71,8 +71,9 @@ class Stand {
      const {mesh,low,tint,source,balls,count}=this
      if(!mesh.parent?.visible)return
      // A far sun texel spans ten centimetres. The same reduced silhouette
-     // is ample there. Keep the near cascades at their authored density.
-     if(this.cutoff&&low)mesh.geometry=wide?low.geometry:this.detail
+     // is ample there. Keep the near cascades at their authored density, unless
+     // the plain shape is the same one with fewer corners (`plainShade`).
+     if(this.cutoff&&low)mesh.geometry=wide||!threshold&&mesh.userData.plainShade?low.geometry:this.detail
      mesh.count=0
      if(low)low.count=0
      // Too small or too deep in the meadow for the mirror to miss it.

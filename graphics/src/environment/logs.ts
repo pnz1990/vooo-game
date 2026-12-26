@@ -13,7 +13,7 @@ export interface Hollow{
 }
 /** From one end to the other. A.y in the mask is moss, patchUV runs along it. */
 export function hollowLog(b:Draft,from:V,to:V,{radius=.6,thick=.11,slot,turn=0,tone=0x7a5f55,seed=1}:Hollow={}){
-   const way=new V().subVectors(to,from),long=way.length(),q=new T.Quaternion().setFromUnitVectors(new V(1,0,0),way.normalize()),cols=30,rows=Math.max(8,Math.round(long*3.2)),p=new V(),c=new T.Color(),ends:number[][]=[]
+   const way=new V().subVectors(to,from),long=way.length(),q=new T.Quaternion().setFromUnitVectors(new V(1,0,0),way.normalize()),cols=48,rows=Math.max(16,Math.round(long*6.5)),p=new V(),c=new T.Color(),ends:number[][]=[]
    const gap=(f:number)=>slot?slot[2]*smooth(slot[0]-.02,slot[0]+.03,f)*(1-smooth(slot[1]-.03,slot[1]+.02,f)):0
    for(const inner of [0,1]){
       const first=b.count
@@ -22,11 +22,12 @@ export function hollowLog(b:Draft,from:V,to:V,{radius=.6,thick=.11,slot,turn=0,t
          for(let i=0;i<=cols;i++){
             // Zero looks down; the seam lies in the opening.
             const a=mix(g,TAU-g,i/cols),n=i===cols&&!g?0:a,knob=1+.05*Math.sin(3*n+f*4+seed)+.07*(noise(Math.cos(n)*2+seed,f*long*.7+Math.sin(n)*2)-.5),end=1+.07*smooth(.06,0,Math.min(f,1-f)*long*.4),w=(radius-inner*thick)*knob*end,b_=a+turn
-            const ragged=(f===0||f===1?1:0)*(noise(Math.cos(n)*3+seed*3,Math.sin(n)*3+f*7)-.5)*.34
-            p.set(f*long+(f?ragged:-ragged),-Math.cos(b_)*w,Math.sin(b_)*w).applyQuaternion(q).add(from)
+            // Broken off, not sawn: longer here and shorter there, and the last hand's breadth of it goes along.
+            const ragged=smooth(.45,0,Math.min(f,1-f)*long)*(noise(Math.cos(n)*3+seed*3,Math.sin(n)*3+(f<.5?0:7))-.5)*.38
+            p.set(f*long+(f<.5?-ragged:ragged),-Math.cos(b_)*w,Math.sin(b_)*w).applyQuaternion(q).add(from)
             const up=smooth(-.1,.85,-Math.cos(b_))*(inner?0:1)
             c.set(tone).multiplyScalar(inner?.46:.82+.32*noise(n*2+seed,f*long))
-            b.point(p,c,i/cols*3,f*long,inner?mix(.35,.8,Math.pow(Math.abs(f*2-1),6)):1,up,seed*.173%1)
+            b.point(p,c,a/TAU*3,f*long,inner?mix(.35,.8,Math.pow(Math.abs(f*2-1),6)):1,up,seed*.173%1)
          }
       }
       b.join(first,cols,rows,!inner)

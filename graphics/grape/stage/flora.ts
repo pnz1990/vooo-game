@@ -87,7 +87,7 @@ export function flora(u:Fields):Flora{
    }
    far.forEach((o,i)=>{const w=stand(wood,'Far trunks '+i,o.wood,bark,stock[i],150,false);w.userData.noClip=true;crown('Far crowns '+i,o.canopy,stock[i])})
    // ---- lianas and grapes, from the boughs of the giants
-   const ropes=[2.6,4.2,6.4,8.6].map((l,i)=>liana(i*7+2,l)),hang:Instance[][]=ropes.map(()=>[]),bunch=[1,2,3].map(i=>grapes(i*5,{long:mix(.8,1.25,i/3),wide:.34})),hung:Instance[][]=bunch.map(()=>[])
+   const ropes=[2.6,4.2,6.4,8.6].map((l,i)=>liana(i*7+2,l)),hang:Instance[][]=ropes.map(()=>[]),bunch=[1,2,3].map(i=>{const o={long:mix(.8,1.25,i/3),wide:.34};return {near:grapes(i*5,{...o,round:[15,10]}),far:grapes(i*5,{...o,from:14})}}),hung:Instance[][]=bunch.map(()=>[])
    for(const o of giants)for(let i=0;i<15;i++){
       const a=r(0,TAU),d=r(2.4,7.4),x=o.x+Math.cos(a)*d,n=o.n+Math.sin(a)*d,g=Math.max(0,ground(x,n)),top=g+o.tall*mix(.60,.70,r())
       const l=Math.floor(r()*4),end=top-[2.6,4.2,6.4,8.6][l]
@@ -98,7 +98,9 @@ export function flora(u:Fields):Flora{
       if(i%2===0)hung[i%3].push(put(x+r(-.3,.3),Math.max(g+3.4,top-r(1.2,4)),n+r(-.3,.3),r(.9,1.7),r(0,TAU)))
    }
    ropes.forEach((g,i)=>{const m=stand(low,'Lianas '+i,g,frond,hang[i],92,false);m.userData.noShade=i<2})
-   bunch.forEach((g,i)=>stand(low,'Grapes '+i,g,grape,hung[i],64,false))
+   // Round where one can count the corners.
+   const ripe=(name:string,i:number,list:Instance[],far:number)=>{const g=bunch[i],m=stand(low,name,g.near,grape,list,far,false);m.userData.distant=g.far;m.userData.plainShade=true;g.near.computeBoundingSphere();m.userData.relativeRadius=g.near.boundingSphere!.radius/9}
+   bunch.forEach((_,i)=>ripe('Grapes '+i,i,hung[i],64))
    // ---- what grows on the floor
    const ferns=[3,4,5].map(i=>fern(i*11,{size:mix(.8,1.2,(i-3)/2)})),broad=[1,2,3].map(i=>broadleaf(i*17,{size:mix(1.05,1.5,(i-1)/2),dark:i===2?0x3a2a5c:0x1c5a48,light:i===2?0x9a6fc0:0x7fb35a})),bush=brambles(rng(77),4)
    const f:Instance[][]=ferns.map(()=>[]),l:Instance[][]=broad.map(()=>[]),k:Instance[][]=bush.map(()=>[]),tint=(q=r)=>new T.Color(q(.82,1.12),q(.86,1.1),q(.8,1.1))
@@ -153,7 +155,7 @@ export function flora(u:Fields):Flora{
    }
    const poles=giantBarkOf(u)
    rows.forEach((g,i)=>{const w=stand(low,'Trellis '+i,g.wood,poles,bayList[i],90,false);w.userData.noClip=true;stand(low,'Vines '+i,g.vine,frond,bayList[i],90,false)})
-   stand(low,'Ripe grapes',bunch[1],grape,bunches,62,false)
+   ripe('Ripe grapes',1,bunches,62)
    // He walks along between the rows; the lens goes over them, or he is behind leaves.
    low.userData.hung=bays.flatMap(o=>[-.92,-.31,.31,.92].map(f=>({x:o.x+Math.cos(o.yaw)*f,z:-o.n-Math.sin(o.yaw)*f,radius:.33,bottom:o.y+.45,top:o.y+1.95,air:true} satisfies Hung)))
    // ---- on the hill, wherever something can hold on
@@ -172,7 +174,7 @@ export function flora(u:Fields):Flora{
    // As tall as he is, some of them. They bow where one looks at him over them.
    const polite=bow(frondOf(u))
    ferns.forEach((g,i)=>{const m=stand(low,'Ferns '+i,g.near,polite,f[i],54);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/13})
-   broad.forEach((g,i)=>stand(low,'Broad leaves '+i,g,polite,l[i],72).userData.noMirror=true)
+   broad.forEach((g,i)=>{const m=stand(low,'Broad leaves '+i,g.near,polite,l[i],72);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/11;m.userData.plainShade=true})
    bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,k[i],110);m.customDepthMaterial=green.cutout})
    // ---- grass, thinner in the shade
    const verge=new Verge(u,{seed:551,thinFrom:15,unmirrored:true,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})

@@ -57,13 +57,15 @@ export class Colossus implements Part<Place>{
       this.neck=site.matter.mover(m.neck,o=>flesh.test(o.name))
       this.tail=m.tail.map((g,i)=>site.matter.mover(g,o=>/^(Tail|Plate)$/.test(o.name)&&(o.parent===g||i===2)))
       const at=(o:T.Object3D,p:V)=>o.localToWorld(p.clone()),tip=new V(-6.4,2.1,0),nape=new V(13.4,11.95,0)
-      // Round the outside of the four piers. Most of the points lie at the corners, where the rope bends.
-      const loop=(a:number)=>{const b=a+.18*Math.sin(4*a),c=Math.cos(b),s=Math.sin(b),k=Math.pow(Math.pow(Math.abs(c/6.52),34)+Math.pow(Math.abs(s/6.17),34),-1/34);return new V(c*k,0,s*k)}
+      // Round the outside of the four piers. Most of the points lie at the corners, where the rope bends. There the piers
+      // themselves are in his way: a hand's breadth more, and he would not get past the stump beside the stairs.
+      const round_=(x:number,z:number,sharp:number)=>(a:number)=>{const c=Math.cos(a),s=Math.sin(a),k=Math.pow(Math.pow(Math.abs(c/x),sharp)+Math.pow(Math.abs(s/z),sharp),-1/sharp);return new V(c*k,0,s*k)}
+      const lies=round_(6.52,6.17,34),loop=(a:number)=>lies(a+.18*Math.sin(4*a)),stop=round_(6.55,6.1,7)
       const early=()=>this.up&&!r.trail.scene,three=()=>['knotDoor','knotTail','knotTemple'].every(k=>this.has(k))
       const knots:Tangle[]=[
          {id:'knotDoor',long:5,size:.52,at:()=>new V(0,crest.y+.62,8.7),when:early},
          {id:'knotTail',long:20,size:.60,at:()=>at(m.tail[2],tip),when:early},
-         {id:'knotTemple',long:1.3,size:.62,at:()=>new V(0,crest.y+1.15,-.5),end:new V(-6.35,crest.y+.95,4.0),post:{at:new V(0,crest.y,-.5),radius:5.6,way:1,loop,far:8.5},when:early},
+         {id:'knotTemple',long:1.3,size:.62,at:()=>new V(0,crest.y+1.15,-.5),end:new V(-6.35,crest.y+.95,4.0),post:{at:new V(0,crest.y,-.5),radius:5.6,way:1,loop,stop,far:8.5},when:early},
          {id:'knotNeck',long:19,size:.62,at:()=>at(m.neck,nape),when:()=>early()&&three()&&this.lift>.95},
          {id:'knotBrow',long:10.4,size:.80,at:()=>at(m.head,browAt).setY(at(m.head,browAt).y+.45),when:()=>early()&&this.has('knotNeck')}
       ]

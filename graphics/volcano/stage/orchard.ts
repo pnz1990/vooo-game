@@ -93,16 +93,16 @@ export function orchard(u:Fields,solids:Solids,onPad:(x:number,n:number)=>boolea
       solids.add(m)
    }
    for(let k=0;k<3;k++){
-      const {wood:stem,canopy}=specimen(49018+k*801,.967+.11*k)
+      const {wood:stem,far,canopy}=specimen(49018+k*801,.967+.11*k)
       const list:Instance[]=[]
       for(let j=k;j<trees.length;j+=3){
          const [x,n,h,bloom=1,y=relief(x,n),spread=1.12]=trees[j]
          if(y<2.36)continue
          const mat=locate(x,n,y-.08,h,h*spread)
          list.push({mat,ink:new T.Color(bloom,r(.166,.85),r(.1,.84))})
-         if(Math.abs(x)<78&&y<26)body(stem,mat,'Orchard trunk')
+         if(Math.abs(x)<78&&y<26)body(far,mat,'Orchard trunk')
       }
-      plantStand(root,{wood:stem,canopy},wood,leaf,list,'Forked stems','Sprays of blossom')
+      plantStand(root,{wood:stem,far,canopy},wood,leaf,list,'Forked stems','Sprays of blossom')
    }
    for(let k=0;k<2;k++){
       const berries=giant(172+k),list:Instance[]=[]

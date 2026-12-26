@@ -136,7 +136,7 @@ export function rootlet(b:Draft,at:V,way:V,long:number,thick:number,young:number
          rootlet(b,p.clone(),w.normalize(),long*r(.26,.55),thick*(1-f)**.72*.68,young-1,r,tint)
       }
    }
-   sweep(b,line,tint,{sides:young>1?7:young?5:4,divisions:Math.round(steps*1.5),cavity:.62,ribs:young?(a,v)=>1+.14*Math.sin(3*a+v*5):undefined})
+   sweep(b,line,tint,{sides:young>1?7:young?5:4,divisions:Math.round(steps*1.5),cavity:.62,from:9,ribs:young?(a,v)=>1+.14*Math.sin(3*a+v*5):undefined})
 }
 export function roots(u:Fields){
    const root=new T.Group(),mat=bark(u)
@@ -152,7 +152,7 @@ export function roots(u:Fields){
          const back=at.clone().addScaledVector(out,-size*.09);back.y+=size*.05
          const thick=clamp(size*r(.02,.036),.1,.62)
          out.y=r(-.35,.35)
-         sweep(b,[ring(back,thick*1.3),ring(at,thick*1.05)],tint,{sides:6})
+         sweep(b,[ring(back,thick*1.3),ring(at,thick*1.05)],tint,{sides:6,from:9})
          rootlet(b,at,out.normalize(),size*r(.42,.86)+1.2,thick*1.05,s.far?1:2,r,tint)
       }
       // They come out of the rock, and never up through the grass.

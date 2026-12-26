@@ -82,10 +82,10 @@ export function portcullis(u:Fields,wide=2.51,height=3.89){
 
 export function pressurePlate(u:Fields){
    const group=new T.Group(),plinth=new Draft(),cap=new Draft(),seal=new Draft()
-   loft(plinth,[[-.137,.67,.67],[.056,.66,.66],[.079,.631,.631],[.085,.512,.512],[.033,.489,.489]],indigo,{segments:16})
-   loft(plinth,[[.016,.667,.667],[.042,.673,.673],[.048,.669,.669]],honey,{segments:16,steps:1})
-   loft(cap,[[.039,.49,.49],[.189,.516,.516],[.214,.493,.493],[.221,0,0]],0x985230,{segments:24})
-   loft(cap,[[.116,.518,.518],[.176,.525,.525],[.196,.493,.493]],honey,{segments:24})
+   loft(plinth,[[-.137,.67,.67],[.056,.66,.66],[.079,.631,.631],[.085,.512,.512],[.033,.489,.489]],indigo,{segments:52})
+   loft(plinth,[[.016,.667,.667],[.042,.673,.673],[.048,.669,.669]],honey,{segments:52,steps:1})
+   loft(cap,[[.039,.49,.49],[.189,.516,.516],[.214,.493,.493],[.221,0,0]],0x985230,{segments:48})
+   loft(cap,[[.116,.518,.518],[.176,.525,.525],[.196,.493,.493]],honey,{segments:48})
    sigil(seal,new V(0,0,0),.391,wheat)
    const glyph=seal.mesh(celPaint(u,'add=base*.44;'),'Sun inlay')
    glyph.rotation.x=-Math.PI/2;glyph.position.y=.229
@@ -127,7 +127,7 @@ export function web(u:Fields){
 export function brazier(u:Fields){
    const group=new T.Group(),pole=new Draft(),flame=new Draft(),r=rng(982)
    loft(pole,[[-.19,.38,.38],[.12,.381,.381],[.167,.312,.312],[.211,.187,.187],[.611,.138,.138],[.71,.271,.271],
-     [.846,.371,.371],[.862,.405,.405],[.917,.406,.406],[.942,.316,.316],[.783,.184,.184]],indigo,{segments:16})
+     [.846,.371,.371],[.862,.405,.405],[.917,.406,.406],[.942,.316,.316],[.783,.184,.184]],indigo,{segments:52})
    for(const [w,y] of [[.34,.14],[.171,.519],[.412,.88]])loft(pole,[[-.017,w,w],[0,w+.008,w+.008],[.031,w,w]],honey,{segments:16,origin:new V(0,y,0)})
    for(let i=0;i<10;i++){
       const x=r(-.219,.211),z=r(-.217,.211)

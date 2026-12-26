@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
+import {oval} from '../art/loft'
 import {ring,sweep} from '../art/sweep'
 import {hang} from '../cast/hang'
 import type {Vooo} from '../cast/vooo'
@@ -40,18 +41,23 @@ export class SwingingVine<P extends Placed=Placed,F=never> implements Part<P>{
       const b=new Draft(),g=new Draft(),d=rng(Math.round(o.at.x*7+o.long*31)),{long}=o,n=Math.ceil(long*2.4),ink=new T.Color(0xb3a566),sprig=new T.Color(0x54803c),light=new T.Color(0xb9d25e)
       // Two strands, wound round each other, and a knot to sit on.
       for(const k of [0,1])sweep(b,Array.from({length:n+1},(_,i)=>{const f=i/n,a=k*Math.PI+f*long*2.1;return ring(new V(Math.cos(a)*.050,-long*f,Math.sin(a)*.050),.056-.012*f)}),ink,{sides:6,divisions:n*4,length:2})
-      sweep(b,[ring(new V(0,-long+.62,0),.05),ring(new V(.06,-long+.50,.03),.12),ring(new V(-.03,-long+.36,-.05),.135),ring(new V(.02,-long+.22,.03),.10),ring(new V(0,-long-.05,0),.03)],ink,{sides:8,divisions:14,length:1})
+      // The end of it goes three times round itself. What is left over hangs down and curls.
+      const wound=(f:number)=>{const a=f*TAU*3.3,s=.070+.036*Math.sin(Math.PI*f);return new V(Math.cos(a)*s,-long+.60-.36*f,Math.sin(a)*s)}
+      sweep(b,Array.from({length:34},(_,i)=>ring(wound(i/33),.050)),ink,{sides:9,divisions:99,length:1})
+      sweep(b,[ring(new V(0,-long+.74,0),.05),ring(new V(0,-long+.42,0),.09),ring(new V(0,-long+.18,0),.06),ring(new V(.015,-long+.03,.03),.034),ring(new V(-.02,-long-.08,.07),.022),ring(new V(-.01,-long-.12,.15),.008)],ink,{sides:10,divisions:24,length:1})
       for(let i=0;i<long*4.6;i++){
          const y=-d(.6,long-.9),a=d(0,TAU),l=d(.12,.24),f=g.count,side=new V(-Math.sin(a),0,Math.cos(a)),c=sprig.clone().lerp(light,d())
-         for(let j=0;j<=3;j++)for(const e of [-1,0,1]){const k=j/3,w=l*.42*Math.sin(Math.PI*Math.min(.97,k*.86+.12));g.point(new V(Math.cos(a)*(.05+l*k),y-l*(.3*k+.55*k*k),Math.sin(a)*(.05+l*k)).addScaledVector(side,e*w),c,e,k,.8,.10*k,d())}
-         g.join(f,2,3)
+         for(let j=0;j<=6;j++)for(const e of [-1,0,1]){const k=j/6,w=l*.42*Math.sin(Math.PI*Math.min(.97,k*.86+.12));g.point(new V(Math.cos(a)*(.05+l*k),y-l*(.3*k+.55*k*k),Math.sin(a)*(.05+l*k)).addScaledVector(side,e*w),c,e,k,.8,.10*k,d())}
+         g.join(f,2,6)
       }
       // Flowers at the end of it: that is where one holds on.
       for(let i=0;i<9;i++){
-         const a=i*2.4,y=-long+.95-.075*i,out=new V(Math.cos(a),.25,Math.sin(a)),c=new V(Math.cos(a)*.10,y,Math.sin(a)*.10),side=new V(-out.z,0,out.x),up=new V().crossVectors(side,out).normalize(),gold=new T.Color(i%3?0xffc24f:0xff9a5c)
+         const a=i*2.4,y=-long+.98-.075*i,out=new V(Math.cos(a),.25,Math.sin(a)).normalize(),c=new V(Math.cos(a)*.11,y,Math.sin(a)*.11),side=new V(-out.z,0,out.x).normalize(),up=new V().crossVectors(side,out).normalize(),gold=new T.Color(i%3?0xffc24f:0xff9a5c),pale=new T.Color(0xfff0c4),ink_=new T.Color()
          for(let k=0;k<5;k++){const e=k/5*TAU+i,w=side.clone().multiplyScalar(Math.cos(e)).addScaledVector(up,Math.sin(e)),s=new V().crossVectors(out,w).normalize(),f=g.count
-            for(let j=0;j<=2;j++)for(const m of [-1,0,1])g.point(c.clone().addScaledVector(w,.16*j/2).addScaledVector(out,.05+.05*j).addScaledVector(s,m*.052*Math.sin(Math.PI*(.25+.28*j))),gold,m,j/2,1,.04,.5)
-            g.join(f,2,2)}
+            for(let j=0;j<=6;j++)for(let m=-2;m<=2;m++){const v=j/6,x=m/2,wide=.060*Math.pow(Math.max(0,Math.sin(Math.PI*(.10+.87*v))),.75)
+               ink_.copy(gold).lerp(pale,.45*v*v);g.point(c.clone().addScaledVector(w,.165*v).addScaledVector(out,.05+.055*v-.05*v*v+.018*x*x).addScaledVector(s,x*wide),ink_,x,v,1,.04,.5)}
+            g.join(f,4,6)}
+         oval(g,c.clone().addScaledVector(out,.06),.026,.026,.026,0xe8803a,{segments:10,steps:6,mask:()=>[1,.04,.5]})
       }
       const rope=b.mesh(bark,'Vine'),foliage=g.mesh(leaf,'Vine leaves');rope.userData.noClip=foliage.userData.noClip=true
       this.root.name='Swinging vine';this.root.position.copy(o.at);this.root.add(rope,foliage);site.show(this.root,true);this.turn()

@@ -82,8 +82,9 @@ export function drape(seed:number,{wide=2.8,long=3.4,strands=9,dark=0x23503a,lig
    const r=rng(seed),b=new Draft(),low=new T.Color(dark),high=new T.Color(light),p=new V(),stem=new T.Color(0x4f5a34)
    for(let i=0;i<strands;i++){
       const x=mix(-.5,.5,(i+r(.2,.8))/strands)*wide,l=long*r(.34,1)*(1-.5*Math.abs(x/wide)),many=Math.round(l/.105),ph=r(0,9)
-      const at=(f:number,to:V)=>to.set(x+.10*Math.sin(f*4+ph),-l*f+.10*Math.sin(Math.min(1,f*9)*Math.PI),.10+.20*Math.sin(Math.min(1,f*3)*1.57)+.05*Math.sin(f*7+ph))
-      sweep(b,[0,.33,.66,1].map((f,k)=>ring(at(f,new V()),.018*(1-.2*k))),stem,{sides:4,divisions:4})
+      // It comes out of the ground behind the edge, and arches over it.
+      const at=(f:number,to:V)=>{const back=smooth(.42,0,f*l);return to.set(x+.10*Math.sin(f*4+ph),-l*f+.10*Math.sin(Math.min(1,f*9)*Math.PI)-.20*back,.10+.20*Math.sin(Math.min(1,f*3)*1.57)+.05*Math.sin(f*7+ph)-.40*back)}
+      sweep(b,[0,.10/l,.26/l,.5/l,...[.2,.36,.52,.68,.84,1].map(f=>mix(.5/l,1,f))].map(f=>ring(at(f,new V()),.019*(1-.62*f)*(f?1:.3))),stem,{sides:5,divisions:16})
       for(let k=0;k<many;k++){
          const f=(k+r(.1,.9))/many,a=r(-1.9,1.9),s=r(.13,.25)*(1.05-.45*f),way=new V(Math.sin(a),r(-1.1,-.1),.35+.65*Math.max(0,Math.cos(a))).normalize()
          at(f,p)
@@ -108,7 +109,7 @@ export function trellis(seed:number,{wide=2.3,high=1.75}:{wide?:number;high?:num
 /** The same tree from afar, one of the wall of trees behind the island. */
 export function farGiant(seed:number,{tall=17,spread=5.4,thick=11,heads=13,bark=0x5f4c5a}:GiantStyle={}){
    const r=rng(seed),wood=new Draft(),crown=new Crown(),a0=r(0,TAU),big=Math.pow(13/heads,.42)
-   sweep(wood,[ring(new V(0,-1,0),.95),ring(new V(0,1.4,0),.55),ring(new V(r(-.4,.4),tall*.45,r(-.4,.4)),.42),ring(new V(r(-.7,.7),tall*.82,r(-.7,.7)),.16)],new T.Color(bark),{sides:7,divisions:6,length:1})
+   sweep(wood,[ring(new V(0,-1,0),.95),ring(new V(0,1.4,0),.55),ring(new V(r(-.4,.4),tall*.45,r(-.4,.4)),.42),ring(new V(r(-.7,.7),tall*.82,r(-.7,.7)),.16)],new T.Color(bark),{sides:7,divisions:6,length:1,from:40})
    for(let i=0;i<heads;i++){
       const a=a0+i*2.4,f=i/(heads-1),d=spread*Math.sqrt(1-f*.86)*r(.55,1),y=tall*mix(.52,1.02,f)
       crown.add(new V(Math.cos(a)*d,y,Math.sin(a)*d),r(1.9,2.9)*big,white,r,thick,r(.1,.5),clamp(.45+.6*f,.4,1))
@@ -164,29 +165,32 @@ export function fern(seed:number,{size=.95,fronds=9,dark=0x1f5a3c,light=0x9cbf52
    }
    return {near:grow(13,true),far:grow(8,false)}
 }
-/** Leaves as big as Vooo, some of them split. */
+/** Leaves as big as Vooo, some of them split: close by, and the same with fewer points for further off. */
 export function broadleaf(seed:number,{size=1.25,many=7,dark=0x1c5a48,light=0x7fb35a,split=true}:{size?:number;many?:number;dark?:number;light?:number;split?:boolean}={}){
+   const grow=(rows:number,cols:number)=>{
    const r=rng(seed),b=new Draft(),low=new T.Color(dark),high=new T.Color(light),stem=new T.Color(0x5f7a3a)
    for(let i=0;i<many;i++){
       const a=TAU*(i*.382+r(-.05,.05)),l=size*r(.62,1.1),out=new V(Math.cos(a),0,Math.sin(a)),side=new V(-out.z,0,out.x),high_=l*r(.55,1.15)
-      const heel=out.clone().multiplyScalar(l*.30).setY(high_),rows=11,first=b.count
-      sweep(b,[ring(new V(0,-.05,0),.018*l+.008),ring(out.clone().multiplyScalar(l*.12).setY(high_*.62),.014*l+.006),ring(heel,.008*l+.004)],stem,{sides:5,divisions:5})
+      const heel=out.clone().multiplyScalar(l*.30).setY(high_)
+      sweep(b,[ring(new V(0,-.05,0),.018*l+.008),ring(out.clone().multiplyScalar(l*.12).setY(high_*.62),.014*l+.006),ring(heel,.008*l+.004)],stem,{sides:cols>4?7:5,divisions:cols>4?9:5})
       const k0=b.count,p=new V(),c=new T.Color(),fall=r(.30,.72)
       for(let j=0;j<=rows;j++){
-         const f=j/rows,w=l*.36*Math.pow(Math.sin(Math.PI*Math.pow(clamp(f*.97+.02),.62)),.82),notch=split&&j%3===1&&f>.2&&f<.86?.42:1
-         for(let i=-2;i<=2;i++){
-            const u=i/2,e=Math.abs(u)>.6?notch:1
+         const f=j/rows,w=l*.36*Math.pow(Math.sin(Math.PI*Math.pow(clamp(f*.97+.02),.62)),.82),cut=split?.58*Math.max(Math.exp(-(((f-.364)/.05)**2)),Math.exp(-(((f-.636)/.05)**2))):0
+         for(let i=0;i<=cols;i++){
+            const u=i/cols*2-1,e=1-cut*smooth(.45,.95,Math.abs(u))
             p.copy(heel).addScaledVector(out,l*f*.92).addScaledVector(side,u*w*e).add(new V(0,l*(.10*Math.sin(f*2.4)-fall*f*f*.62)-Math.abs(u)*w*.22+.03*Math.sin(f*17+u*3)*l*Math.abs(u),0))
-            c.copy(low).lerp(high,clamp(.18+.62*f+.2*Math.abs(u)+r(-.05,.05)))
+            c.copy(low).lerp(high,clamp(.18+.62*f+.2*Math.abs(u)+.1*(noise(f*9+i*.7+seed,u*4)-.5)))
             b.point(p,c,u,f,.55+.45*f,.25+.75*f)
          }
       }
-      b.join(k0,4,rows,true);void first
+      b.join(k0,cols,rows,true)
    }
    return b.geometry()
+   }
+   return {near:grow(24,6),far:grow(11,4)}
 }
-/** A bunch of grapes that hangs from the origin. */
-export function grapes(seed:number,{long=.95,wide=.34,berry=.088,inks=[0x6a2f9c,0x7d3fb4,0x54248a,0x8f56c4],leaf=true,round=[8,6]}:{long?:number;wide?:number;berry?:number;inks?:readonly number[];leaf?:boolean;round?:readonly [number,number]}={}){
+/** A bunch of grapes that hangs from the origin. `from`: how near one gets to it, as everywhere. */
+export function grapes(seed:number,{long=.95,wide=.34,berry=.088,inks=[0x6a2f9c,0x7d3fb4,0x54248a,0x8f56c4],leaf=true,round=[8,6],from}:{long?:number;wide?:number;berry?:number;inks?:readonly number[];leaf?:boolean;round?:readonly [number,number];from?:number}={}){
    const r=rng(seed),b=new Draft(),tone=new T.Color()
    sweep(b,[ring(new V(0,.02,0),.018),ring(new V(r(-.02,.02),-.10,r(-.02,.02)),.014),ring(new V(0,-long*.5,0),.008)],new T.Color(0x6f7a3a),{sides:5,divisions:3})
    const rows=Math.round(long/(berry*1.45))
@@ -195,7 +199,7 @@ export function grapes(seed:number,{long=.95,wide=.34,berry=.088,inks=[0x6a2f9c,
       for(let i=0;i<n;i++){
          const a=TAU*(i+j*.5)/n+r(-.1,.1),q=berry*r(.88,1.14)
          tone.set(inks[Math.floor(r()*inks.length)]).multiplyScalar(r(.85,1.2))
-         oval(b,new V(Math.cos(a)*(w-berry*.4),-.12-f*long+r(-.02,.02),Math.sin(a)*(w-berry*.4)),q,q*1.06,q,tone,{segments:round[0],steps:round[1],mask:(_a,_y,t)=>[.55+.45*t,f*.8,0]})
+         oval(b,new V(Math.cos(a)*(w-berry*.4),-.12-f*long+r(-.02,.02),Math.sin(a)*(w-berry*.4)),q,q*1.06,q,tone,{segments:round[0],steps:round[1],from,mask:(_a,_y,t)=>[.55+.45*t,f*.8,0]})
       }
    }
    if(leaf)for(let i=0;i<3;i++){

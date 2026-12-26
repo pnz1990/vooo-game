@@ -12,7 +12,7 @@ import type {Run} from '../game/run'
 // the light does not reach, and that is most of what makes it a cloud.
 function heap(seed:number){
    const b=new Draft(),r=rng(seed),balls:[V,V,number,number][]=[]
-   const ball=(p:V,x:number,y:number,z:number,segments:number,steps:number)=>{const k=b.count;oval(b,p,x,y,z,0xffffff,{segments,steps});balls.push([p,new V(x,y,z),k,b.count])}
+   const ball=(p:V,x:number,y:number,z:number,segments:number,steps:number)=>{const k=b.count;oval(b,p,x,y,z,0xffffff,{segments,steps,from:7});balls.push([p,new V(x,y,z),k,b.count])}
    ball(new V(0,-.42,0),1,.46,1,22,12)
    for(let i=0;i<7;i++){
       const a=i*TAU/7+r(-.3,.3),s=r(.38,.56)

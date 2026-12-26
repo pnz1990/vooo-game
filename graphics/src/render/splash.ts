@@ -59,7 +59,7 @@ export class Splash {
          this.rings.push(wake)
       }
       const drop=new Draft()
-      oval(drop,new V(),1,1,1,dew,{steps:3,segments:6})
+      oval(drop,new V(),1,1,1,dew,{steps:3,segments:6,from:99})
       this.drops=new T.InstancedMesh(drop.geometry(),mat,108)
       this.drops.frustumCulled=false
       this.drops.name='Dew and spindrift'

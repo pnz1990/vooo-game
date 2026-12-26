@@ -40,7 +40,9 @@ export function water(r:Run,isle:Isle,fires:Fires<Place>,gate:Gate){
    const log=new RollingGutter<Place>(r,u,{id:'gutter',from:a,to:b,radius:.62,slot:[.26,.84],paddle:.66,face:-1,high:door.high+.02,seconds:8.5},bark)
    site.show(log.node,true);r.trail.add(log);fires.add({wet:[log.wet]})
    const p1=new V(-80.35,ground(-80.35,5.3),-5.25),p2=on(24.1,-1.5),p3=on(18.0,-1.55)
-   hollowLog(wood,new V(-80.0,axis-.16,-5.4),c.clone().setY(c.y+.10),{radius:.44,turn:Math.PI,slot:[-.2,1.2,.75],seed:9});hollowLog(wood,c,d,{radius:.40,turn:Math.PI,slot:[-.2,1.2,.75],seed:13})
+   // The second lies in the first.
+   const far=new V(-80.0,axis-.16,-5.4),over=c.clone().setY(c.y+.10);over.addScaledVector(over.clone().sub(far).normalize(),.30)
+   hollowLog(wood,far,over,{radius:.44,turn:Math.PI,slot:[-.2,1.2,.75],seed:9});hollowLog(wood,c.clone().addScaledVector(d.clone().sub(c).normalize(),-.26),d,{radius:.38,turn:Math.PI,slot:[-.2,1.2,.75],seed:13})
    prop(wood,p1,new V(-80.35,axis-.75,-5.25),.60);prop(wood,p2,c.clone().setY(c.y-.42),.46);prop(wood,p3,d.clone().setY(d.y-.42),.46)
    for(const p of [p2,p3])r.floor.add({x:p.x,z:p.z,radius:.17,bottom:p.y-1,top:p.y+3,smallProp:true})
    const dice=rng(5),drops=Array.from({length:30},(_,i)=>{const q=c.clone().lerp(d,(i+dice())/30).add(new V(dice(-.42,.42),-.36,dice(-.42,.42)));return {at:q,high:q.y-ground(q.x,-q.z)}})

@@ -66,7 +66,7 @@ export class Bombs{
       flat.join(k,48,1)
       const drop=new Draft(),ball=new Draft()
       petal(drop,new V(0,-1,0),new V(0,1,0),new V(.55,0,0),0xffffff,new V(0,0,.3))
-      oval(ball,new V(),1,.86,1,0xffffff,{segments:14,steps:8})
+      oval(ball,new V(),1,.86,1,0xffffff,{segments:14,steps:8,from:12})
       this.rings=new T.InstancedMesh(flat.geometry(),celPaint(u,'base*=vec3(1.,.80,.74);add=C*vec3(.34,.24,.20);diffuseOnly=1.;'),6)
       this.bits=new T.InstancedMesh(drop.geometry(),celPaint(u,'add=base*.35;rim=.1;',{},'C*=instanceColor;'),150)
       this.smoke=new T.InstancedMesh(ball.geometry(),celPaint(u,'float over=smoothstep(-.8,.7,n.y);base*=mix(dye(vec3(.66,.42,.50)),dye(vec3(.925,.765,.735)),over)*(.9+.2*brush(P.xz*.4+P.y*.3).r);wrap=.5;rim=.16;add=base*.05*day;'),54)

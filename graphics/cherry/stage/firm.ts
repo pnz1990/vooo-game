@@ -68,7 +68,7 @@ function limbs(grove:T.Object3D){
       if(!(o instanceof T.InstancedMesh)||!o.name.startsWith('Cherry limbs'))return
       for(let i=0;i<o.instanceMatrix.count;i++){
          o.getMatrixAt(i,m)
-         const g=pick(o.geometry.clone().applyMatrix4(m),(a,b,c)=>Math.min(a.y,b.y,c.y)<m.elements[13]+3.4)
+         const g=pick(((o.userData.distant??o.geometry) as T.BufferGeometry).clone().applyMatrix4(m),(a,b,c)=>Math.min(a.y,b.y,c.y)<m.elements[13]+3.4)
          all.push(...g.attributes.position.array)
       }
    })

@@ -74,11 +74,11 @@ const relief=(a:number,y:number):[number,number,number,number,number]=>{
 }
 export const hideAt=(deg:number,y:number)=>{const a=(deg-90)*Math.PI/180;return boleAt(a,y)+relief(a,y)[0]}
 // A root or a bough with folds of its own.
-function limb(b:Draft,line:Turn[],tint:T.Color,sides:number,divisions:number,seed:number,wide:number,deep=1){
+function limb(b:Draft,line:Turn[],tint:T.Color,most:number,rows:number,seed:number,wide:number,deep=1,from=3){
    const k=b.count,at=(a:number,v:number):[number,number]=>[fold(a/TAU*5+v*1.7+seed),fold(a/TAU*13-v*2.6+seed*2)]
-   sweep(b,line,tint,{sides,divisions,ribs:(a,v)=>{const [p,q]=at(a,v);return 1.03-deep*(.15*(1-p)+.05*(1-q))}})
+   const {base,sides,divisions}=sweep(b,line,tint,{sides:most,divisions:rows,from,ribs:(a,v)=>{const [p,q]=at(a,v);return 1.03-deep*(.15*(1-p)+.05*(1-q))}})
    for(let i=k;i<b.count;i++){
-      const j=i-k,v=Math.floor(j/(sides+1))/divisions,u=(j%(sides+1))/sides,[p,q]=at(u*TAU,v)
+      const v=clamp(Math.floor((i-base)/(sides+1))/divisions),u=((i-k)%(sides+1))/sides,[p,q]=at(u*TAU,v)
       b.uv[2*i]=u*TAU*wide;b.mask[3*i]=mix(.42,1,smooth(0,.6,p))*mix(.8,1,q);b.mask[3*i+1]=p*(.65+.35*q);b.mask[3*i+2]=.17*seed
    }
 }
@@ -88,7 +88,7 @@ const porchway=gaps.find(o=>o.id==='rootDoor')!
 // woven, for those who only see it from afar.
 export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
    const bark=new Draft(),tint=new T.Color(1,1,1),p=new V(),joints:{at:V;r:number}[]=[]
-   const less=(n:number)=>Math.max(5,Math.round(n*fine))
+   const less=(n:number)=>Math.max(5,Math.round(n*fine)),near=fine<1?28:3
    const seg=limbed?less(324):150,rows=limbed?less(132):96,top=94
    for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){
       const f=j/rows,y=mix(bole.foot-1.5,top,f**1.12),a=(i%seg)*TAU/seg,[cx,cn]=axisAt(y)
@@ -116,7 +116,7 @@ export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
          const x=c*q-s*bend,n=s*q+c*bend,ground=cap(heart,x,n)
          line.push(ring(new V(x,Number.isFinite(ground)&&d>13?Math.max(ground+w*k*.36-(d>25?1.4:0),0):y,-n),w*k,w*k*.82))
       }
-      if(limbed){r(0,4);limb(bark,line,tint,less(30),less(64),Math.abs(a),w*.8)}
+      if(limbed){r(0,4);limb(bark,line,tint,less(30),less(64),Math.abs(a),w*.8,1,near)}
       else sweep(bark,line,tint,{sides:16,divisions:40,cavity:.7,offset:r(0,4),bend:1,ribs:(b,v)=>1+.1*Math.sin(3*b+v*6+a)+.06*Math.sin(7*b-v*9)})
       // Side roots that let go of the big one and slip under the grass.
       for(let i=0;i<3;i++){
@@ -125,20 +125,20 @@ export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
          to.y=(Number.isFinite(g)?g:43)-.5
          const mid=from.clone().lerp(to,.5);mid.y=Math.max(mid.y,cap(heart,mid.x,-mid.z)+.1)
          const way=[ring(from,w*.32),ring(mid,w*.24),ring(to,w*.1)]
-         if(limbed)limb(bark,way,tint,less(14),less(22),i+a,w*.22,.8)
+         if(limbed)limb(bark,way,tint,less(14),less(22),i+a,w*.22,.8,near)
          else sweep(bark,way,tint,{sides:9,divisions:12,bend:1,ribs:(q,v)=>1+.1*Math.sin(3*q+v*5)})
       }
    }
    if(limbed)limbs.forEach((l,i)=>{
       const nodes=l.map(([x,y,n,q])=>ring(new V(x,y,-n),q))
       r(0,4)
-      limb(bark,nodes,tint,less(30),less(78),i*.7+.2,l[1][3]*.8)
+      limb(bark,nodes,tint,less(30),less(78),i*.7+.2,l[1][3]*.8,1,near)
       const curve=new T.CatmullRomCurve3(nodes.map(o=>o.point),false,'centripetal')
       for(let k=3;k<=10;k++)joints.push({at:curve.getPoint(k/10),r:girth(l,k/10)})
    })
    if(limbed)for(const {l,big,i} of branches){
       const line=l.map(([x,y,n,q])=>ring(new V(x,y,-n),q))
-      limb(bark,line,tint,less(big?14:8),less(big?26:13),i*.37,Math.max(.2,l[1][3]))
+      limb(bark,line,tint,less(big?14:8),less(big?26:13),i*.37,Math.max(.2,l[1][3]),1,near)
       const curve=spine(l)
       for(const t of [.55,.8,.97])joints.push({at:curve.getPoint(t),r:girth(l,t)})
    }

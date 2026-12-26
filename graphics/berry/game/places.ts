@@ -213,7 +213,7 @@ export class Directory {
        const sign=i%2?1:-1
        this.foe('wood'+i,foot(s-1.16,sign*.48),foot(s+1.02,-sign*.334),1.031+.177*(i%3))
     }
-    this.put('bounty','chest',foot(42.646,1.39),'A chest under the trees').angle=2.49
+    this.put('bounty','chest',foot(42.646,1.34),'A chest under the trees').angle=2.49
     this.put('light4','lantern',foot(51.117,.897),'The Waterfall Cliff')
   }
   returnPoint(lift:Place,id:string){

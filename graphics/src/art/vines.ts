@@ -47,9 +47,9 @@ export class Vines{
    stem(line:readonly V[],{r0=.1,r1=r0*.5,sides=7,steps=5,ink=old,leaves=0,leafSize=1,thorns=0,split='none',group=0,seed=1,gnarl=.16}:StemStyle={}){
       const r=rng(seed*977+31),b=this.bark,first=b.count,n=(line.length-1)*steps,curve=new T.CatmullRomCurve3(line as V[],false,'centripetal'),kind=this.kinds.length,phase=r(0,6.28)
       this.kinds.push({split,group,late:r(0,.22)})
-      sweep(b,line.map((p,i)=>ring(p,mix(r0,r1,i/(line.length-1)))),new T.Color(ink).multiplyScalar(r(.88,1.12)),{sides,divisions:n,bend:1,offset:r(),ribs:(a,v)=>1+gnarl*Math.sin(3*a+v*17+phase)+gnarl*.6*Math.sin(2*a-v*31+phase*2)})
+      const built=sweep(b,line.map((p,i)=>ring(p,mix(r0,r1,i/(line.length-1)))),new T.Color(ink).multiplyScalar(r(.88,1.12)),{sides,divisions:n,bend:1,offset:r(),ribs:(a,v)=>1+gnarl*Math.sin(3*a+v*17+phase)+gnarl*.6*Math.sin(2*a-v*31+phase*2)})
       const c=new V()
-      for(let i=first;i<b.count;i++){const j=Math.min(n,Math.floor((i-first)/(sides+1))),v=j/n;curve.getPoint(v,c);this.book.bark.push(c.x,c.y,c.z,v,kind)}
+      for(let i=first;i<b.count;i++){const v=clamp(Math.floor((i-built.base)/(built.sides+1))/built.divisions);curve.getPoint(v,c);this.book.bark.push(c.x,c.y,c.z,v,kind)}
       const tan=new V(),out=new V(),tip=new V(),side_=new V()
       const spot=(f:number,g:number)=>{curve.getPoint(f,c);curve.getTangent(f,tan);out.crossVectors(tan,Math.abs(tan.y)>.9?new V(1,0,0):up).normalize().applyAxisAngle(tan,g);return mix(r0,r1,f)}
       for(let k=0;k<thorns;k++){

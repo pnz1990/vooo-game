@@ -476,6 +476,18 @@ vec3 workLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
  return lit;
 }
 #endif
+#ifdef MOOD
+// What lamps and flames give. Leaves have a light of their own, and ask for this one besides.
+vec3 lampsNear(vec3 pigment,vec3 normal,vec3 pos){
+ vec3 lit=(pigment+vec3(.012))*lampAt(pos+normal*.7);
+ // Flames that are carried about or were lit just now: the four nearest.
+ for(int i=0;i<4;i++){
+    vec3 f=moodFires[i].xyz-pos;float d2=dot(f,f);
+    lit+=(pigment+vec3(.012))*vec3(1.35,.62,.20)*moodFires[i].w*sat(.45+.55*dot(f,normal)*inversesqrt(d2+.02))*sat(1.-d2*.028)*sat(1.-d2*.028)/(.8+d2)*mix(1.,.45,day);
+ }
+ return lit;
+}
+#endif
 vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef WOOD_WINDOWS
  if(inWood>.001&&pos.y<28.&&pos.x>69.&&pos.x<112.&&pos.z< -74.&&pos.z> -118.){
@@ -515,12 +527,7 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef MOOD
  // What faces down gets its light from the ground, and by night every lamp
  // and every glowing flower counts.
- sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+(pigment+vec3(.012))*lampAt(pos+normal*.7);
- // Flames that are carried about or were lit just now: the four nearest.
- for(int i=0;i<4;i++){
-    vec3 f=moodFires[i].xyz-pos;float d2=dot(f,f);
-    sunlit+=(pigment+vec3(.012))*vec3(1.35,.62,.20)*moodFires[i].w*sat(.45+.55*dot(f,normal)*inversesqrt(d2+.02))*sat(1.-d2*.028)*sat(1.-d2*.028)/(.8+d2)*mix(1.,.45,day);
- }
+ sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+lampsNear(pigment,normal,pos);
  #endif
  return sunlit;
 }

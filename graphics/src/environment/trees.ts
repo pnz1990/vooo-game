@@ -2,14 +2,20 @@ import * as T from 'three'
 import {stand,type Instance} from './instances'
 import {V,rng,clamp,TAU} from '../math'
 import {Draft} from '../art/mesh'
-import {ring,sweep,timber} from '../art/sweep'
+import {ring,sweep,timber,type SweepOptions,type Turn} from '../art/sweep'
 import {Crown,leaves,type Bloom} from '../art/foliage'
 import {material} from '../render/surface'
 import type {Fields} from '../render/field'
 
+/** A tree one metre tall, to be planted about ten times as big: `wood` for close by, `far` for the same with fewer
+ * corners, and the canopy. */
 export function specimen(seed:number,spreading:number,barkColour=0x634139){
- const r=rng(seed),wood=new Draft(),tips=new Crown()
+ const r=rng(seed),wood=new Draft(),rough=new Draft(),tips=new Crown()
  const bark=new T.Color(barkColour)
+ const limb=(nodes:Turn[],sides:number,steps:number,more:SweepOptions={})=>{
+   sweep(rough,nodes,bark,{sides,divisions:steps,...more})
+   sweep(wood,nodes,bark,{sides:Math.max(6,sides),divisions:steps*2,from:.36,...more})
+ }
  const white=new T.Color(1,1,1)
  const p0=new V(0,-.092,0)
  const p1=new V(r(-.043,.043),.163,r(-.056,.056))
@@ -18,8 +24,8 @@ export function specimen(seed:number,spreading:number,barkColour=0x634139){
  const top=new V(p3.x+r(-.057,.057),.809,p3.z+r(-.076,.076))
  const reach=.336*spreading
  const diameter=r(.026,.041)
- sweep(wood,[ring(p0,diameter*2.06),ring(p1,diameter),ring(p2,diameter*.784),ring(p3,diameter*.54),ring(top,.007)],
-  bark,{sides:7,divisions:7,ribs:(a,v)=>1+.119*Math.cos(5*a+v),length:4})
+ limb([ring(p0,diameter*2.06),ring(p1,diameter),ring(p2,diameter*.784),ring(p3,diameter*.54),ring(top,.007)],
+  7,7,{ribs:(a,v)=>1+.119*Math.cos(5*a+v),length:4})
  const forks=5
  for(let i=0;i<forks;i++){
    const angle=TAU*(i*.3819+r(-.05,.049))
@@ -30,7 +36,7 @@ export function specimen(seed:number,spreading:number,barkColour=0x634139){
    split.y+=r(.126,.22)
    const elbow=fork.clone().lerp(split,.48)
    elbow.y+=r(.016,.045)
-   sweep(wood,[ring(fork,diameter*.619),ring(elbow,diameter*.381),ring(split,.01)],bark,{sides:5,divisions:3})
+   limb([ring(fork,diameter*.619),ring(elbow,diameter*.381),ring(split,.01)],5,3)
    for(const sign of [-1,1]){
      const a=angle+r(.33,1.26)*sign
      const twig=split.clone().add(new V(Math.cos(a)*span*.52,r(.069,.211),Math.sin(a)*span*.52))
@@ -38,13 +44,13 @@ export function specimen(seed:number,spreading:number,barkColour=0x634139){
      crook.y-=.017
      const extremity=twig.clone()
      extremity.y+=.058
-     sweep(wood,[ring(split,.011),ring(crook,.0076),ring(twig,.0042),ring(extremity,.0016)],bark,{sides:4})
+     limb([ring(split,.011),ring(crook,.0076),ring(twig,.0042),ring(extremity,.0016)],4,3)
      tips.add(extremity,r(.153,.249)*Math.sqrt(spreading),white,r,17,r(.11,.483),clamp(.41+twig.y*.65,.62,1))
    }
  }
  tips.add(top,.205,white,r,27,.383,1)
  for(let i=0;i<3;i++)tips.add(top.clone().add(new V(r(-.176,.17),r(-.15,.054),r(-.14,.16))),r(.124,.224),white,r,21,.12,1)
- return {wood:wood.geometry(),canopy:tips.geometry()}
+ return {wood:wood.geometry(),far:rough.geometry(),canopy:tips.geometry()}
 }
 
 type Dice=ReturnType<typeof rng>
@@ -63,10 +69,11 @@ export interface Trunk{x:number;z:number;radius:number;bottom:number;top:number}
 export function plantStand(parent:T.Group,kind:Species,wood:T.Material,leaf:ReturnType<typeof leaves>,
    list:readonly Instance[],trunks:string,crowns:string){
    const stems=stand(parent,trunks,kind.wood,wood,list,Infinity,false)
+   stems.userData.distant=kind.far;stems.userData.relativeRadius=.24;stems.userData.plainShade=true
    const sprays=stand(parent,crowns,kind.canopy,leaf.colour,list)
    sprays.customDepthMaterial=leaf.cutout
    // For whoever has to keep the lens out of the boughs.
-   ;(parent.userData.stock??=[]).push({wood:kind.wood,list})
+   ;(parent.userData.stock??=[]).push({wood:kind.far,list})
    return {stems,sprays}
 }
 

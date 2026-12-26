@@ -167,6 +167,10 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+/*glsl*/`
    vec3 reflected=mix(dye(shaded),dye(upper),sat(luminous*.47+high*.54)*sunlight*(1.-wetness*.67));
    vec3 colour=reflected*mix(vec3(.074,.104,.265),vec3(1.),day);
    colour*=mix(.34,1.,indirect)*mix(1.,.77+.38*A.x,ambientOcclusion);
+   #ifdef MOOD
+   // By night a torch shines into the bushes too.
+   colour+=lampsNear(dye(mix(shaded,upper,.45)),normal,P)*mix(.62,1.,openSky);
+   #endif
    gl_FragColor=vec4(air(colour,P),0.);
  }
 `

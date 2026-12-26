@@ -165,7 +165,13 @@ Give every one its own `PORT`.
 * `node tools/eye.mjs <island> <folder> '[["name",[x,y,n],[x,y,n],fov],…]'` puts
   the lens wherever one likes, or before one of many plants. With `LIVE=<address>`
   the released game stands beside it: the quickest way to judge a change of paint
-  or shape.
+  or shape. `AGE=1500` lets the island run for that many seconds first: a pattern
+  that is pushed along for ever is torn to threads by then.
+* `node tools/corners.mjs <island>` measures how far every outline lies beside the
+  curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
+  the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.
+  Rocks, blocks and leaves are meant to have corners; a branch, a rope or a stem
+  on that list is not.
 * `COST=1 node tools/play.mjs <island> <folder>`, with nothing else running,
   times a picture once a second along the same walk: what the card, the script
   and the rules need, and where it is dearest. `costs.json` holds them all.
@@ -255,6 +261,10 @@ occupancy test for blocked skylight. Decode RGB squared times range, with sky vi
 in alpha. Cherry and Banana use that same bake at different scales. Stage.resolveFrame
 performs depth reconstruction setup, the chapter’s atmospheric pass, Pip and the film.
 
+Whatever is painted with surface or with celPaint takes the light of baked lamps and of the four nearest flames by
+itself. Leaves do so through `lampsNear` (`src/render/field.ts`): use it in any shader that lights itself, or it stays
+black beside a torch.
+
 Run `npx vitest run checks/lighting.spec.ts` to exercise the full day, zones and
 occlusion. Use `node tools/photos.mjs dive water lake melodica` to test starting
 without actor shadows and switching between lab and world lighting.
@@ -321,7 +331,8 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 
 | Module | Use |
 | --- | --- |
-| trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. |
+| trees | Grove.plant takes world x,y,z and returns a trunk obstruction. draw batches each species and pairs its leaf shadows to the trunk. Use plantStand for a custom orchard layout. specimen returns the wood twice, for near and `far`. |
+| art/round | Nobody has to count corners: sweep, loft and oval take as many as they need for an outline that is right to a few millimetres from three metres away. `from` says how near one really gets to it: `from: 40` for a wood on the horizon, `from: .33` for a tree that is built one metre tall and planted ten times as big. Fewer than six sides are taken as meant. Whoever works on the points of a sweep afterwards has to use the `base`, `sides` and `divisions` it returns. |
 | instances | stand batches repeated objects with optional tints and distance culling. Register the containing group with Visibility before the first frame. Visibility packs what is seen to the front of the matrices, so a mesh that writes its own matrices or has attributes for every instance needs `userData.loose=true`. |
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
 | rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |

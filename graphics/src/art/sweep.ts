@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Draft} from './mesh'
-import {V,TAU,mix,up,xAxis,clamp} from '../math'
+import {roundness,slack} from './round'
+import {V,TAU,up,xAxis,clamp} from '../math'
 
 export type Turn={point:V;radius:number;height?:number}
 export const ring=(point:V,radius:number,height=radius):Turn=>({point,radius,height})
@@ -11,13 +12,36 @@ export interface SweepOptions{
  cavity?:number; bend?:number; offset?:number; length?:number
  // Its back stays up however it winds. Otherwise a bend would roll it over.
  level?:boolean
+ // How near one ever gets to it, in metres (3). What is far away needs no more corners than it was given.
+ from?:number
 }
 
+// How fast the thickness grows at every node: never beyond what is given on either side of it.
+const swell=(w:number[])=>w.map((_,i)=>{const a=w[i]-w[i-1],b=w[i+1]-w[i];return i===0?b:i===w.length-1?a:a*b<=0?0:2*a*b/(a+b)})
+const between=(a:number,b:number,ma:number,mb:number,t:number)=>{const u=1-t;return a*u*u*(1+2*t)+b*t*t*(3-2*t)+ma*u*u*t-mb*u*t*t}
+
+/** Returns how it was built, for it may have become rounder than asked for: the first point after its cut end, and
+ * the sides and steps that follow. */
 export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={}){
- const {sides=8,divisions=nodes.length-1,close=true,ribs,cavity=.76,bend=0,offset=0}=options
+ const {close=true,ribs,cavity=.76,bend=0,offset=0,from}=options
  const path=nodes.map(q=>q.point)
  const curve=nodes.length>2?new T.CatmullRomCurve3(path,false,'centripetal'):new T.LineCurve3(path[0],path[1])
- const base=b.count
+ const wide=nodes.map(q=>q.radius),high=nodes.map(q=>q.height??q.radius),dw=swell(wide),dh=swell(high)
+ const sides=roundness(Math.max(...wide,...high),options.sides??8,from)
+ let divisions=options.divisions??nodes.length-1
+ // Where it bends or swells, as many steps as it takes to look bent and not broken. That shows less than the outline.
+ if((options.sides??8)>=6&&divisions>1&&nodes.length>2){
+   const a=curve.getTangent(0),c=new V(),p=curve.getPoint(0),q=new V(),step=Math.min(1,(nodes.length-1)/divisions);let off=0
+   for(let j=1;j<=divisions;j++){
+      curve.getPoint(j/divisions,q);curve.getTangent(j/divisions,c)
+      off=Math.max(off,p.distanceTo(q)*a.angleTo(c)/8);p.copy(q);a.copy(c)
+   }
+   // A collar is meant to have an edge: what changes within a finger's breadth does not count.
+   for(let i=1;i<nodes.length-1;i++)if(Math.min(path[i].distanceTo(path[i-1]),path[i].distanceTo(path[i+1]))>.05)
+      off=Math.max(off,Math.abs(wide[i+1]-2*wide[i]+wide[i-1])*step*step/8)
+   divisions*=Math.min(2,Math.max(1,Math.ceil(Math.sqrt(off/(slack(from??3)*2.5)))))
+ }
+ let base=0,top=0,rows=0
  const axis=curve.getTangent(0)
  let normal=(options.initial??(Math.abs(axis.y)>.9?xAxis:up)).clone()
  const last=axis.clone(),point=new V(),side=new V(),delta=new T.Quaternion()
@@ -31,8 +55,8 @@ export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={})
  for(let j=0;j<=divisions;j++){
    const v=j/divisions,t=v*(nodes.length-1),prev=Math.min(nodes.length-2,Math.floor(t))
    const a=nodes[prev],d=nodes[prev+1]
-   const w=mix(a.radius,d.radius,t-prev)
-   const h=mix(a.height??a.radius,d.height??d.radius,t-prev)
+   const w=between(a.radius,d.radius,dw[prev],dw[prev+1],t-prev)
+   const h=between(a.height??a.radius,d.height??d.radius,dh[prev],dh[prev+1],t-prev)
    const center=curve.getPoint(v)
    if(j>0){
       curve.getTangent(v,axis)
@@ -42,20 +66,30 @@ export function sweep(b:Draft,nodes:Turn[],tint:T.Color,options:SweepOptions={})
       renorm()
       length+=center.distanceTo(curve.getPoint((j-1)/divisions))
    }
-   for(let k=0;k<=sides;k++){
-     const u=k/sides,angle=u*TAU
-     const q=ribs?ribs(angle,v,center):1.
-     point.copy(center).addScaledVector(normal,w*q*Math.cos(angle)).addScaledVector(side,h*q*Math.sin(angle))
-     b.point(point,tint,u,length*(options.length??1),clamp(cavity+.26*v),bend*v,offset)
+   // A cut end is flat and has an edge that is a bit worn. What is thinner than an arm just ends.
+   const edge=Math.min(w,h)>.05&&close&&sides>5?Math.min(.035,Math.min(w,h)*.24):0
+   const row=(out:number,wide:number,high_:number)=>{
+      for(let k=0;k<=sides;k++){
+        const u=k/sides,angle=u*TAU
+        const q=ribs?ribs(angle,v,center):1.
+        point.copy(center).addScaledVector(axis,out).addScaledVector(normal,wide*q*Math.cos(angle)).addScaledVector(side,high_*q*Math.sin(angle))
+        b.point(point,tint,u,(length+out)*(options.length??1),clamp(cavity+.26*v),bend*v,offset)
+      }
+   }
+   if(j===0){
+      if(edge){row(-edge,0,0);row(-edge,w-edge,h-edge);b.join(b.count-2*(sides+1),sides,1);rows=2;row(-edge,w-edge,h-edge);row(-edge*.7,w-edge*.29,h-edge*.29)}
+      base=b.count;top=base-rows*(sides+1)
+   }
+   row(0,w,h)
+   if(j===divisions){
+      if(edge){row(edge*.7,w-edge*.29,h-edge*.29);row(edge,w-edge,h-edge);rows+=2}
+      b.join(top,sides,divisions+rows)
+      if(edge){row(edge,w-edge,h-edge);row(edge,0,0);b.join(b.count-2*(sides+1),sides,1)}
+      else if(close)for(let i=1;i<sides-1;i++){const end=b.count-sides-1;b.triangle(end,end+i,end+i+1)}
+      if(close&&top===base)for(let i=1;i<sides-1;i++)b.triangle(base,base+i+1,base+i)
    }
  }
- b.join(base,sides,divisions)
- const end=base+(sides+1)*divisions
- if(close)for(let i=1;i<sides-1;i++){
-    b.triangle(base,base+i+1,base+i)
-    b.triangle(end,end+i,end+i+1)
- }
- return base
+ return {base,sides,divisions}
 }
 
 export const timber=/*glsl*/`

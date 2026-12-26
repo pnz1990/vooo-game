@@ -99,53 +99,54 @@ export function lanternKit(u:Fields){
  const wood=new Carpenter(629),body=new Draft(),flame=new Draft()
  wood.beam(new V(0,-.49,0),new V(0,.911,0),.144,.138,walnut,.015,.87)
  binding(body,.342,.137,.022)
- // The lens stops right behind one, so that everything round has to be round from a hand away.
+ // The lens stops right behind one, so the outlines are round from a hand away. What lies inside them needs no more
+ // corners than it always had: at every lantern one looks at all of this twice, once as a shadow.
  const dark=0x133142,blue=0x225267,leaf=0x328575
  loft(body,[[-.14,.298,.298],[.046,.29,.29],[.092,.264,.264],[.102,.21,.21],[.164,.179,.179],[.17,.131,.131]],0x827462,
-   {segments:28,steps:3,flatten:.51,pigment:(c,a,y)=>c.multiplyScalar((.93+.166*Math.sin(a*3))*(y<.08?.62:1))})
+   {segments:24,steps:1,flatten:.51,pigment:(c,a,y)=>c.multiplyScalar((.93+.166*Math.sin(a*3))*(y<.08?.62:1))})
  // A cast cup, the little brass step, and the scalloped eaves. A vertical
  // dark-to-light wash makes each rolled edge read from the follow camera.
  loft(body,[[.624,.125,.125],[.649,.176,.176],[.744,.172,.172],[.774,.197,.197],
     [.858,.293,.293],[.893,.305,.305],[.927,.294,.294],[.953,.223,.223],[.98,.21,.21]],blue,
-    {segments:36,steps:2,pigment:(c,a,y)=>c.multiplyScalar(mix(.56,1.13,smooth(.80,.91,y))+.08*Math.cos(6*a))})
+    {segments:26,steps:1,pigment:(c,a,y)=>c.multiplyScalar(mix(.56,1.13,smooth(.80,.91,y))+.08*Math.cos(6*a))})
  for(const [y,r] of [[.65,.179],[.756,.187],[.916,.302],[.966,.226],[1.31,.224]]){
     loft(body,[[y-.014,r-.006,r-.006],[y+.006,r,r],[y+.016,r-.011,r-.011]],brass,
-      {segments:36,steps:2,pigment:(c,_a,h)=>c.multiplyScalar(mix(.57,1.13,smooth(y-.008,y+.006,h)))})
+      {segments:22,steps:1,pigment:(c,_a,h)=>c.multiplyScalar(mix(.57,1.13,smooth(y-.008,y+.006,h)))})
  }
  const scallop=(p:V,a:number,y:number)=>{p.y+=.022*Math.cos(a*6)*Math.max(0,(1.45-y)/.126)}
  loft(body,[[1.318,.215,.215],[1.334,.368,.368],[1.37,.336,.336],[1.421,.229,.229],[1.53,.128,.128],[1.564,.087,.087]],blue,
-   {segments:48,steps:3,deform:scallop,pigment:(c,a,y)=>c.multiplyScalar(mix(.39,1.23,smooth(1.32,1.36,y))+.22*Math.cos(a*6))})
+   {segments:36,steps:2,deform:scallop,pigment:(c,a,y)=>c.multiplyScalar(mix(.39,1.23,smooth(1.32,1.36,y))+.22*Math.cos(a*6))})
  loft(body,[[1.321,.336,.336],[1.329,.37,.37],[1.346,.366,.366],[1.355,.343,.343]],brass,
-   {segments:48,steps:2,deform:scallop,pigment:(c,_a,y)=>c.multiplyScalar(mix(.62,1.26,smooth(1.318,1.342,y)))})
+   {segments:36,steps:1,deform:scallop,pigment:(c,_a,y)=>c.multiplyScalar(mix(.62,1.26,smooth(1.318,1.342,y)))})
  loft(body,[[1.516,.133,.133],[1.549,.134,.134],[1.578,.091,.091],[1.614,.07,.07]],brass,
-   {segments:32,steps:3,pigment:(c,_a,y)=>c.multiplyScalar(mix(.53,1.08,smooth(1.52,1.56,y)))})
+   {segments:18,steps:1,pigment:(c,_a,y)=>c.multiplyScalar(mix(.53,1.08,smooth(1.52,1.56,y)))})
  for(let i=0;i<6;i++){
     const a=i*TAU/6,s=Math.sin(a),c=Math.cos(a)
     const place=(y:number,r:number)=>new V(r*s,y,r*c)
-    piping(body,[place(.951,.203),place(1.023,.232),place(1.154,.254),place(1.245,.242),place(1.344,.188)],.014,dark,7,3)
+    piping(body,[place(.951,.203),place(1.023,.232),place(1.154,.254),place(1.245,.242),place(1.344,.188)],.014,dark,5,2)
     blade(body,place(1.54,.105),place(1.386,.35),new V(-s*.02,.006,-c*.02),new V(c*.044,0,-s*.044),
-       new T.Color(leaf),new T.Color(0x82bcc1),{rows:12,cols:4,crease:.36})
+       new T.Color(leaf),new T.Color(0x82bcc1),{rows:6,cols:2,crease:.36})
     blade(body,place(.791,.217),place(.917,.307),new V(.045*s,0,.045*c),new V(.053*c,0,-.053*s),
-       new T.Color(0x248072),new T.Color(0x76c598),{rows:9,cols:4,crease:-.12})
+       new T.Color(0x248072),new T.Color(0x76c598),{rows:5,cols:2,crease:-.12})
  }
 
  // Milk glass darkens towards the socket. The colour is baked around the
  // six stays so it never slides when the player circles or moves a lamp.
  const amber=new T.Color(0xdb3e16)
  loft(flame,[[.948,.18,.18],[.997,.21,.21],[1.065,.232,.232],[1.156,.248,.248],[1.242,.232,.232],[1.302,.205,.205],[1.354,.163,.163]],0xffcf78,
-    {segments:36,steps:3,pigment:(c,a,y)=>{
+    {segments:28,steps:1,pigment:(c,a,y)=>{
        const edge=Math.abs(y-1.144)/.21
        c.lerp(amber,Math.min(1,.068+.86*edge*edge+.13*Math.cos(a*6)))
        c.multiplyScalar((1-.52*edge*edge)*(.861-.137*Math.cos(a*6)))
     }})
  // Lit lanterns have an ivory seed above a collar of unfolding leaves.
  loft(flame,[[1.581,.017,.017],[1.65,.078,.078],[1.695,.074,.074],[1.776,.026,.026],[1.8,0,0]],0xffcf58,
-    {segments:24,steps:4,mask:()=>[1,1,0]})
+    {segments:12,steps:2,mask:()=>[1,1,0]})
  for(let i=0;i<5;i++){
     const a=i*TAU/5,s=Math.sin(a),c=Math.cos(a)
     blade(flame,new V(s*.053,1.553,c*.053),new V(s*.128,1.734,c*.128),
        new V(s*.014,.019,c*.014),new V(.058*c,0,-.058*s),
-       new T.Color(0x247c69),new T.Color(0xb5e9a2),{rows:12,cols:4,weight:1})
+       new T.Color(0x247c69),new T.Color(0xb5e9a2),{rows:6,cols:2,weight:1})
  }
  const post=wood.mesh(joinery(u),'Hearth post')
  const copper=body.mesh(celPaint(u,'rim=.159;wrap=.15;spice=.14;'),'Copper and slate')
