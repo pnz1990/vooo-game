@@ -44,11 +44,27 @@ export class Mover{
    place(){
       const {root,now,was,back,bounds,local}=this
       was.copy(now)
+      if(!this.moved())return
       root.updateWorldMatrix(true,true,true)
       now.copy(root.matrixWorld)
       if(now.equals(was)&&!bounds.isEmpty())return
       back.copy(now).invert()
       bounds.copy(local).applyMatrix4(now)
+   }
+   // Where it stood at the last look, and all it hangs from. Most of them never stir, and this is asked 120 times a second.
+   private readonly stand:number[]=[]
+   private moved(){
+      const {stand}=this
+      let k=0,other=false
+      const see=(v:number)=>{if(stand[k]!==v){stand[k]=v;other=true}k++}
+      for(let o:Object3D|null=this.root;o;o=o.parent){
+         // A matrix somebody sets by hand tells nobody.
+         if(!o.matrixAutoUpdate)return true
+         const {position:p,quaternion:q,scale:s}=o
+         see(o.id);see(p.x);see(p.y);see(p.z);see(q.x);see(q.y);see(q.z);see(q.w);see(s.x);see(s.y);see(s.z)
+      }
+      if(stand.length!==k){stand.length=k;other=true}
+      return other
    }
    get still(){return this.now.equals(this.was)}
    /** Take a point along that stands on it. Returns by how much it has turned. */

@@ -1,0 +1,75 @@
+// node tools/bench.mjs <built game> [file.json] : what does a frame cost, on every island, at the setting everybody plays?
+//    node tools/bench.mjs --compare <before.json> <after.json> : the two side by side
+// Stands at the start and beside lanterns all over the island, turns slowly with the clock running, and weighs every draw
+// call by itself: the card of this machine is shared, so a whole pass is mostly waiting, and only the least of many
+// samples of something short is the truth. A call that comes every third frame counts a third. Script time is taken on its
+// own, without any of that, while Vooo runs. Env W, H (1920 x 1080), QUALITY=High|Balanced|Light, LEVELS=berry,volcano,...,
+// PLACES how many on each (5), FRAMES (40).
+import {chromium} from 'playwright-core'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {serve} from './pad/hands.mjs'
+const f1=v=>v===undefined?'–':v.toFixed(v<10?2:1),sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
+if(process.argv[2]==='--compare'){
+   const [a,b]=process.argv.slice(3,5).map(f=>JSON.parse(readFileSync(f,'utf8'))),rows=[['','card ms','','','script ms','','','draws','','triangles k','','starts s','']]
+   const all=[[],[],[],[]]
+   for(const n of Object.keys(a.isles)){const x=a.isles[n],y=b.isles[n];if(!y)continue
+      rows.push([n,f1(x.card),f1(y.card),(x.card/y.card).toFixed(1)+'x',f1(x.script),f1(y.script),(x.script/y.script).toFixed(1)+'x',x.draws.toFixed(0),y.draws.toFixed(0),(x.triangles/1e3).toFixed(0),(y.triangles/1e3).toFixed(0),f1(x.start),f1(y.start)])
+      all[0].push(x.card);all[1].push(y.card);all[2].push(x.script);all[3].push(y.script)}
+   const mean=l=>l.reduce((p,q)=>p+q,0)/l.length;rows.push(['all',f1(mean(all[0])),f1(mean(all[1])),(mean(all[0])/mean(all[1])).toFixed(1)+'x',f1(mean(all[2])),f1(mean(all[3])),(mean(all[2])/mean(all[3])).toFixed(1)+'x','','','','','',''])
+   for(const r of rows)console.log(r.map((c,i)=>i?String(c).padStart(10):String(c).padEnd(9)).join(''))
+   process.exit(0)
+}
+const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape',PLACES=5,FRAMES=40}=process.env,[,,build='dist/game',file]=process.argv
+const root=await serve(resolve(build)),out={build,size:[+W,+H],quality:QUALITY,isles:{}}
+for(const name of LEVELS.split(',')){
+   const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
+   try{
+      const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log(name,'ERR',e.message))
+      await p.addInitScript(()=>{
+         // Every way to draw, with a clock round it when `window.weigh` asks for one.
+         const G=WebGL2RenderingContext.prototype,wrap=(host,key,ext)=>{const was=host[key];if(!was)return;host[key]=function(...a){const w=window.weigh;return w?w(ext?window.weighGl:this,()=>was.apply(this,a),key+a.slice(1).filter(v=>typeof v==='number').join()):was.apply(this,a)}}
+         for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced'])wrap(G,k)
+         const ask=G.getExtension;G.getExtension=function(n){const e=ask.call(this,n);if(n==='WEBGL_multi_draw'&&e&&!e.weighed){window.weighGl=this;e.weighed=true;for(const k of ['multiDrawElementsWEBGL','multiDrawArraysWEBGL','multiDrawElementsInstancedWEBGL'])wrap(e,k,true)}return e}
+      })
+      await p.goto(root+name+'/?qa&native&waves');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
+      const start=await p.evaluate(()=>performance.now()/1000)
+      await p.waitForTimeout(1500)
+      const got=await p.evaluate(async({quality,places,frames})=>{
+         const I=window.island,S=window.stage,{run,g}=I,gl=g.renderer.getContext(),V=run.hero.p.constructor,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
+         S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
+         S.hud.quality=['Auto','High','Balanced','Light'].indexOf(quality);g.state.scale={High:1.6,Balanced:1,Light:.75}[quality];g.setQuality?.(quality);g.resize();g.meter.enabled=false
+         const lit=run.book.places.filter(o=>o.kind==='lantern'),spots=[run.hero.p.clone()]
+         for(let i=0;i<places-1&&lit.length;i++){const {at}=lit[Math.min(lit.length-1,Math.round((i+.5)*lit.length/(places-1)-.5))];for(let k=0;k<8;k++){const a=(3-k)*Math.PI/4,x=at.x+1.15*Math.sin(a),z=at.z-1.15*Math.cos(a),y=run.floor.surface(x,z,at.y+1.2);if(Math.abs(y-at.y)<.8){spots.push(new V(x,y+.02,z));break}}}
+         const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2'),wait=()=>new Promise(r=>setTimeout(r)),one=new Uint8Array(4)
+         const live=()=>{run.trail.scene=undefined;run.spill=undefined;run.hero.immune=9;run.journal.hearts=3;run.trail.prize=undefined;run.chat=undefined}
+         const result=[]
+         for(const at of spots){
+            I.locate(at,.6);for(let i=0;i<30;i++){live();I.move(still,1/60,i%10===9)}
+            // Script: he runs, the lens follows, and the card gets all the time it wants in between.
+            const script=[];for(let i=0;i<90;i++){live();const t0=performance.now();I.move({...still,north:Math.cos(i/28),east:Math.sin(i/28),jump:i%45===20,hold:true},1/60,true);script.push(performance.now()-t0);if(i%2)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,one);if(i%30===29)await wait()}
+            I.locate(at,.6);for(let i=0;i<10;i++){live();I.move(still,1/60,false)}
+            // Card.
+            const least=new Map(),often=new Map(),pending=[];let seen,calls=0,triangles=0
+            const read=()=>{while(pending.length){const o=pending[0];if(!gl.getQueryParameter(o.q,gl.QUERY_RESULT_AVAILABLE))return false;const v=gl.getQueryParameter(o.q,gl.QUERY_RESULT)/1e6;if(!gl.getParameter(timer.GPU_DISJOINT_EXT))least.set(o.key,Math.min(v,least.get(o.key)??Infinity));gl.deleteQuery(o.q);pending.shift()}return true}
+            for(let i=0;i<frames;i++){
+               live();seen=new Map();I.move(still,1/60,false);I.lens.mode='manual';I.lens.heading=.6+i*.004;g.renderer.info.reset()
+               window.weigh=(ctx,draw,what)=>{const v=ctx.getParameter(ctx.VIEWPORT),fb=ctx.getParameter(ctx.FRAMEBUFFER_BINDING),base=[v[2]+'x'+v[3],fb?'':'screen',what].join('|'),n=(seen.get(base)??0);seen.set(base,n+1);const key=base+'|'+n,q=ctx.createQuery();calls++;often.set(key,(often.get(key)??0)+1);ctx.beginQuery(timer.TIME_ELAPSED_EXT,q);draw();ctx.endQuery(timer.TIME_ELAPSED_EXT);pending.push({q,key})}
+               g.draw?.call?I.draw():I.draw();window.weigh=undefined;triangles+=g.renderer.info.render.triangles
+               gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,one)
+               for(let k=0;k<200&&!read();k++)await wait()
+            }
+            const passes={};let card=0;for(const [key,n] of often){const ms=(least.get(key)??0)*n/frames,where=key.split('|').slice(0,2).join(' ').trim();passes[where]=(passes[where]??0)+ms;card+=ms}
+            script.sort((a,b)=>a-b);result.push({at:at.toArray().map(v=>+v.toFixed(1)),card,passes,script:script[45],late:script[81],draws:calls/frames,triangles:triangles/frames})
+         }
+         return {result,sizes:{canvas:[g.canvas.width,g.canvas.height],raw:[g.raw.width,g.raw.height]},heap:performance.memory?.usedJSHeapSize/1e6,memory:{...g.renderer.info.memory},programs:g.renderer.info.programs.length}
+      },{quality:QUALITY,places:+PLACES,frames:+FRAMES})
+      const mean=k=>got.result.reduce((s,o)=>s+o[k],0)/got.result.length,passes={};for(const o of got.result)for(const [k,v] of Object.entries(o.passes))passes[k]=(passes[k]??0)+v/got.result.length
+      out.isles[name]={start,card:mean('card'),worst:Math.max(...got.result.map(o=>o.card)),script:mean('script'),late:mean('late'),draws:mean('draws'),triangles:mean('triangles'),passes,places:got.result,sizes:got.sizes,heap:got.heap,memory:got.memory,programs:got.programs}
+      const o=out.isles[name];console.log(`${name.padEnd(8)} card ${f1(o.card)} ms (worst ${f1(o.worst)}), script ${f1(o.script)} ms (one in ten ${f1(o.late)}), ${o.draws.toFixed(0)} draws, ${(o.triangles/1e3).toFixed(0)}k triangles, ready after ${f1(start)} s, heap ${o.heap?.toFixed(0)} MB, shades ${o.sizes.raw.join('x')} for ${o.sizes.canvas.join('x')}`)
+      console.log('         '+Object.entries(passes).sort((a,b)=>b[1]-a[1]).slice(0,9).map(([k,v])=>`${k} ${f1(v)}`).join(', '))
+   }finally{await b.close()}
+}
+const l=Object.values(out.isles);console.log(`all      card ${f1(l.reduce((s,o)=>s+o.card,0)/l.length)} ms, script ${f1(l.reduce((s,o)=>s+o.script,0)/l.length)} ms`)
+if(file)writeFileSync(file,JSON.stringify(out,null,1))
+process.exit(0)
