@@ -33,7 +33,7 @@ export class March{
    private readonly shift={value:0}
    /** Metres walked, how far away the village is, and how high she stands: from 0, in the lake, to 1. */
    gone=0;away=220;risen=1
-   constructor(u:Fields){
+   constructor(u:Fields,afloat:T.Object3D){
       const leaf=leaves(u,below),crown=(seed:number,thick:number,heads=13)=>{const g=farGiant(seed*13,{tall:15,spread:5.6,thick,heads}).canopy,{position:p,mask:m}=g.attributes;
          // From above one sees how deep it goes down between them.
          for(let i=0;i<p.count;i++)m.setX(i,m.getX(i)*mix(.16,1,smooth(8.4,16.4,p.getY(i))));return g},
@@ -48,15 +48,18 @@ export class March{
       b.join(0,64,30,true)
       this.floor=b.mesh(celPaint(u,/*glsl*/`
          vec2 v_=patchUV+vec2(gone_,0.);float r_=length(v_),b_=atan(v_.x,-v_.y);
-         vec4 g_=texture(randomField,v_*.024),h_=texture(randomField,v_*.11),f_=texture(randomField,v_*.47);
+         vec4 g_=texture(randomField,v_*.024),h_=texture(randomField,v_*.11),f_=texture(randomField,v_*.47),k_=texture(randomField,v_*1.6);
+         vec3 stroke_=brush(v_*vec2(.190,.260)+.09*(h_.gb-.5)),tuft_=brush(v_*vec2(.62,.80)+.12*(f_.gb-.5));
          base=mix(dye(vec3(.15,.19,.15)),dye(vec3(.27,.23,.32)),sat(.5+1.4*(g_.r-.5)+.6*(h_.g-.5)));wrap=.3;rim=0.;broad=.3;
          // What she has left behind: a round lake with stones about it, a meadow with bushes and a road in it, and the wood round that.
          float home_=smoothstep(104.,78.,r_+22.*(g_.b-.5)+8.*(h_.g-.5)),shore_=r_-(43.4+2.4*sin(2.*b_+.7)+1.5*sin(5.*b_+1.1)+.8*sin(9.*b_+2.)+1.6*(h_.b-.5)),lake_=smoothstep(.5,-.5,shore_);
-         base=mix(base,mix(dye(vec3(.150,.255,.140)),dye(vec3(.470,.520,.205)),sat(.44+1.1*(g_.g-.5)+.55*(h_.r-.5)+.35*(f_.g-.5))),home_);
+         vec3 turf_=mix(dye(vec3(.105,.205,.140)),dye(vec3(.500,.585,.210)),sat(.40+1.3*(g_.g-.5)+.7*(h_.r-.5)+.62*stroke_.x+.50*tuft_.x-.22*stroke_.z+.45*(k_.g-.5)));
+         turf_=mix(turf_,dye(vec3(.665,.640,.260)),.42*smoothstep(.52,.80,g_.b+.6*stroke_.y+.3*tuft_.y));
+         base=mix(base,turf_*(.80+.40*k_.r),home_);
          float bend_=abs(r_-52.4-3.4*sin(b_*2.+2.2)+1.2*(h_.b-.5)+.5*(f_.r-.5)),out_=mix(9.,abs(v_.y-3.*sin(v_.x*.09)+1.2*(h_.b-.5)),smoothstep(50.,54.,v_.x));
          float road_=smoothstep(1.9,1.1,min(bend_+9.*smoothstep(.55,.95,sin(b_+.9)),out_)),wild_=smoothstep(2.2,4.6,shore_)*(1.-road_);
-         vec4 bloom_=pebbles(v_*.62,.42*smoothstep(.50,.60,g_.b)),rock_=pebbles(v_/2.5,.8);
-         base=mix(base,mix(dye(vec3(.60,.42,.76)),dye(vec3(.86,.76,.70)),bloom_.z)*(.8+.3*bloom_.y),bloom_.x*wild_*home_*.55);
+         vec4 bloom_=pebbles(v_*1.55+.5*f_.rg,.62*smoothstep(.47,.60,g_.b+.35*(h_.g-.5))),rock_=pebbles(v_/2.5,.8);
+         base=mix(base,mix(dye(vec3(.60,.42,.76)),dye(vec3(.86,.76,.70)),bloom_.z)*(.8+.3*bloom_.y),bloom_.x*wild_*home_*.62);
          base=mix(base,mix(dye(vec3(.44,.32,.28)),dye(vec3(.70,.53,.42)),sat(.5+1.1*(h_.g-.5)+.7*(f_.b-.5))),road_*max(home_,step(50.,v_.x)*smoothstep(150.,120.,r_)));
          base=mix(base,dye(vec3(.50,.43,.38))*(.8+.4*f_.g),smoothstep(2.6,.4,shore_+1.6*(h_.a-.5))*home_);
          // Whatever stands there keeps the sun off the ground beside it.
@@ -65,17 +68,19 @@ export class March{
          base*=1.-.5*rock_.w*bank_;base=mix(base,mix(dye(vec3(.27,.24,.33)),dye(vec3(.68,.62,.66)),sat(.36+.5*rock_.y+.3*rock_.z+.3*(f_.g-.5))),rock_.x*bank_);
          vec3 way_=normalize(P-cameraPosition);vec4 wave_=texture(randomField,v_*vec2(.13,.31)+vec2(t*.012,-t*.007)),long_=texture(randomField,v_*vec2(.034,.075)-vec2(t*.006,0.));
          vec3 up_=normalize(vec3(way_.x+.22*(wave_.g-.5),abs(way_.y)+.03,way_.z+.22*(wave_.b-.5)));
-         vec3 sky_=mix(horizonTint(up_),dye(vec3(.293,.592,.844)),smoothstep(.02,.64,up_.y));
-         vec4 patch_=pebbles(v_/11.5+.37,.62),pad_=pebbles(v_/1.75,.80);
-         float water_=lake_*(1.-rock_.x*bank_),deep_=smoothstep(0.,17.,-shore_+7.*(g_.r-.5)),pads_=pad_.x*smoothstep(.15,.6,patch_.x+.5*(h_.g-.5))*smoothstep(-1.2,-3.,shore_)*smoothstep(-24.,-17.,shore_);
-         vec3 wet_=mix(dye(vec3(.30,.47,.42)),dye(vec3(.065,.135,.215)),smoothstep(0.,1.,deep_))*(.35+.65*day)*(.78+.5*wave_.r)*(1.-.35*pad_.w*step(.15,patch_.x));
+         vec3 sky_=mix(horizonTint(up_),mix(dye(moodZenith),dye(vec3(.293,.592,.844)),day),smoothstep(.02,.64,up_.y));
+         float water_=lake_*(1.-rock_.x*bank_),deep_=smoothstep(0.,17.,-shore_+7.*(g_.r-.5));
+         vec3 wet_=mix(dye(vec3(.30,.47,.42)),dye(vec3(.065,.135,.215)),smoothstep(0.,1.,deep_))*(.35+.65*day)*(.78+.5*wave_.r);
          float skim_=smoothstep(.30,.66,wave_.r+.4*(long_.g-.5))*smoothstep(1.3,.1,abs(shore_+.55))*.34,glint_=(1.-smoothstep(.0,.055,abs(wave_.g-.5+.7*(long_.r-.5))))*.10*smoothstep(-1.,-5.,shore_);
-         wet_=mix(wet_,sky_,(.20+.46*pow(1.-up_.y,3.))*(.45+1.1*long_.g))+vec3(.42,.46,.48)*(.2+.8*day)*(skim_+glint_);
-         base*=1.-water_*(1.-pads_);
-         base=mix(base,mix(dye(vec3(.17,.36,.20)),dye(vec3(.50,.66,.32)),sat(.42+.35*pad_.y+.35*pad_.z)),pads_*water_);
-         add=water_*wet_*(1.-pads_);`,{gone_:this.shift,shades_:{value:this.meadow(leaf)}}),'The ground far below')
+         wet_=mix(wet_,sky_,(.20+.46*pow(1.-up_.y,3.))*(.56+.86*smoothstep(.22,.78,long_.g)))+vec3(.42,.46,.48)*(.2+.8*day)*(skim_+glint_);
+         // The way of the sun across it, or that of the moon.
+         vec3 lies_=normalize(vec3(.42*(wave_.g-.5)+.16*(long_.r-.5),1.,.42*(wave_.b-.5)));
+         wet_+=mix(vec3(.30,.36,.62),mix(vec3(1.10,.98,.80),vec3(1.5,.82,.36),gold),day)*pow(sat(dot(reflect(way_,lies_),normalize(sun))),46.)*1.15;
+         base*=1.-water_;add=water_*wet_;`,{gone_:this.shift,shades_:{value:this.meadow(leaf)}}),'The ground far below')
       const m=this.floor.material as T.ShaderMaterial;m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float gone_;uniform sampler2D shades_;'+pebbles+'\nvoid main(){')
       this.floor.userData.noShade=this.floor.userData.noMirror=true;this.floor.frustumCulled=false
+      // The lilies are the ones he has just been standing beside, with their lights.
+      afloat.traverse(o=>{if(o instanceof T.Mesh&&/^Lil|^Lotus/.test(o.name)){const m=new T.Mesh(o.geometry,o.material);m.name=o.name+' far below';m.userData.noShade=m.userData.noMirror=m.userData.noClip=m.userData.loose=true;this.bushes.add(m)}})
       // The same five houses, a little bigger than life, so that one knows them from up here. Out here they stand in the full sun.
       for(const [i,o] of houses.entries()){const h=cottage(u,{...o,dots:0x9f929f,walls:0xb0a08c}),a=TAU*i/5+.5;h.position.set(Math.cos(a)*11.5,0,Math.sin(a)*11.5);ring_.push(h.position.clone().setY(7.6));h.rotation.y=Math.atan2(-h.position.x,-h.position.z);h.scale.setScalar(1.55);h.traverse(q=>{q.userData.noShade=q.userData.noClip=true});this.village.add(h)}
       // It lies on a rise, in a clearing with lights in it, and its smoke stands above the trees.

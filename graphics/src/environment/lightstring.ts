@@ -18,7 +18,7 @@ export function lightStrings(u:Fields,lines:readonly (readonly [from:V,to:V,sag?
          oval(bulb,q.clone().add(new V(0,-.125,0)),.062,.085,.062,c,{segments:12,steps:8,mask:()=>[1,(i*.37+j*.21)%1,0]})
       }
    })
-   const glow=celPaint(u,'float f_=.9+.1*sin(t*2.1+A.y*40.);base*=mix(.62,1.,day);add=C*mix(1.7,.16+.35*gold,day)*f_;rim=.1;')
+   const glow=celPaint(u,'float f_=.9+.1*sin(t*2.1+A.y*40.);base*=mix(.62,1.,day);add=C*mix(1.7,.16+.35*gold,day)*f_;rim=.1;wrap=.24;broad=.40;')
    const m=bulb.mesh(glow,'Little lamps');m.userData.noShade=true
    root.add(line.mesh(celPaint(u),'Lamp line'),m)
    return root

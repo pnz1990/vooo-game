@@ -1,4 +1,5 @@
 import {celPaint} from '../cast/paint'
+import {emboss} from './emboss'
 import type {Fields} from './field'
 
 // Pebbled skin: big scales with small ones between them, each a little
@@ -34,15 +35,19 @@ export function hide(u:Fields,{size=1.15,moss=.0,glow='',solid=false}:{size?:num
       vec3 tuft_=brush(lies_*vec2(.30,.21))*detail;
       vec2 s_=${solid?`scalesInSpace(vOwn*${size.toFixed(2)}+.35*(paint_.gbr-.5))`:`scales(patchUV*${size.toFixed(2)}+.35*(paint_.gb-.5))`};
       vec2 k_=scales(lies_*${(size*2.7).toFixed(2)}+7.);
-      float near_=smoothstep(46.,14.,distance(cameraPosition,P)),seam_=mix(1.,smoothstep(.02,.16,s_.x),.35+.65*near_)*mix(1.,.86+.14*smoothstep(.0,.2,k_.x),near_);
-      base*=(.80+.34*(s_.y-.5)+.42*paint_.r)*(.66+.34*seam_);
+      // Close by the seams get thinner, and one sees that every scale is made of small ones.
+      float near_=near(P,14.,46.),close_=near(P,3.,11.),dome_=smoothstep(0.,.52,s_.x),small_=smoothstep(.0,.030,along(n,P,k_.x,${(size*1.4).toFixed(2)}));
+      float seam_=mix(1.,smoothstep(${(.004/size).toFixed(4)},mix(${(.085/size).toFixed(3)},${(.050/size).toFixed(3)},close_),along(n,P,s_.x,${(size*.55).toFixed(2)})),.35+.65*near_)*mix(1.,mix(.88+.12*small_,.76+.24*small_,close_),near_);
+      base*=(.80+.34*(s_.y-.5)+.16*close_*(k_.y-.5)+.42*paint_.r)*(.58+.42*seam_)*(.80+.30*dome_);
+      // Every scale is a low dome, and the small ones between them stand out as well when one is near.
+      vec3 flat_=n;n=emboss(n,P,(${(.105/size).toFixed(3)}*dome_+.016*close_*smoothstep(0.,.34,k_.x))*near_);
       base=mix(base,base*vec3(1.10,1.04,1.16)+.012,smoothstep(.55,.75,paint_.b));
-      float up_=smoothstep(.35,.85,n.y+.5*(paint_.g-.5)+.10*(grit_.r-.5)+.4*tuft_.z);
+      float up_=smoothstep(.35,.85,flat_.y+.5*(paint_.g-.5)+.10*(grit_.r-.5)+.4*tuft_.z);
       base=mix(base,dye(mix(vec3(.13,.25,.14),vec3(.58,.64,.22),sat(.44+.30*(grit_.g-.5)+1.3*(paint_.r-.5)+1.05*tuft_.x+.35*tuft_.y))),up_*${moss.toFixed(2)}*(1.-smoothstep(.0,.25,A.y))*smoothstep(.40,.60,paint_.r+.12*grit_.b+.30*tuft_.x+.12));
       n=normalize(n+(1.-seam_)*.35*(grit_.brg-.5)+(paint_.gbr-.5)*.12);
       float hole_=smoothstep(.08,.95,A.y+.05*(grit_.g-.5));base*=1.-.90*hole_;
       ao=A.x*mix(.84,1.,seam_)*(1.-.5*hole_);wrap=.14;rim=.24*(1.-hole_);spice=.2;broad=.24;${glow}`,{},solid?'vOwn=position;vTurn=normal;':'')
-   m.fragmentShader=m.fragmentShader.replace('void main(){',scales+(solid?'varying vec3 vOwn,vTurn;\n'+scalesInSpace:'')+'\nvoid main(){')
+   m.fragmentShader=m.fragmentShader.replace('void main(){',emboss+scales+(solid?'varying vec3 vOwn,vTurn;\n'+scalesInSpace:'')+'\nvoid main(){')
    if(solid)m.vertexShader='varying vec3 vOwn,vTurn;\n'+m.vertexShader
    return m
 }

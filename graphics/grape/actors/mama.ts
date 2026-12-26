@@ -6,7 +6,7 @@ import {blade} from '../../src/art/petals'
 import {ring,sweep} from '../../src/art/sweep'
 import {Eye} from '../../src/cast/gaze'
 import {celPaint} from '../../src/cast/paint'
-import {V,TAU,clamp,damp,mix,noise,smooth} from '../../src/math'
+import {V,TAU,clamp,damp,mix,noise,smooth,up} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {hide,horn as hornOf} from '../../src/render/scales'
 import type {Point2} from '../../src/world/contour'
@@ -23,15 +23,17 @@ export const sole=-17.5
 const patchy=(x:number,y:number)=>noise(x*.31+5,y*.31)
 // ------------------------------------------------------------------ the neck
 export const neckAt=new V(17.4,1.4,0)
-const spine=[[-3,-1.6,6.6,6.0],[3,1.6,5.6,5.0],[8.6,4.7,4.6,4.1],[13.8,7.9,4.0,3.5],[18.4,10.3,3.9,3.3],[21,11.0,3.4,2.8]] as const
+const spine=[[-3,-1.6,9.2,6.0],[3,1.6,6.7,5.0],[8.6,4.7,4.6,4.1],[13.8,7.9,4.0,3.5],[18.4,10.3,3.9,3.3],[21,11.0,3.4,2.8]] as const
 export const headAt=new V(19.6,10.6,0)
 // ------------------------------------------------------------------ the tail
 export const tailAt=new V(-17.6,1.0,.2)
-/** Three pieces, each hung on the one before: where it begins, and its joints. */
+/** Three pieces, each hung on the one before: where it begins, and its joints. The end of one dives into the next, and the
+ * next begins inside of it, so that no open rim is ever to be seen however far it bends. It gets wide where it grows out of
+ * her, and only wide: up there he walks. */
 const tails=[
-   {at:tailAt,joints:[[3,.4,5.4,4.9],[-1.5,0,4.6,4.1],[-5.5,-.8,3.9,3.4],[-9.6,-1.5,3.3,2.8]]},
-   {at:new V(-9.2,-1.42,0),joints:[[1.2,.10,3.3,2.8],[-2.5,-.12,2.95,2.45],[-6,-.35,2.5,2.05],[-9.6,-.40,2.05,1.7]]},
-   {at:new V(-9.2,-.40,0),joints:[[1.0,.02,2.05,1.7],[-2.5,.14,1.8,1.5],[-6,.62,1.45,1.25],[-9.2,1.75,1.05,.95],[-11.4,3.9,.70,.66],[-11.6,6.2,.42,.4],[-9.9,7.3,.24,.24],[-8.7,6.5,.10,.10]]}
+   {at:tailAt,joints:[[3,.4,10.4,4.9],[.2,.14,8.2,4.40],[-1.8,-.04,6.4,4.05],[-3.6,-.40,5.05,3.73],[-5.5,-.8,4.15,3.4],[-9.2,-1.42,3.32,2.82],[-10.5,-1.68,2.5,2.05]]},
+   {at:new V(-9.2,-1.42,0),joints:[[1.3,.10,2.6,2.15],[-.1,.02,3.28,2.78],[-2.5,-.12,2.95,2.45],[-6,-.35,2.5,2.05],[-9.2,-.40,2.08,1.73],[-10.3,-.40,1.55,1.25]]},
+   {at:new V(-9.2,-.40,0),joints:[[1.1,.02,1.55,1.25],[-.1,.03,2.06,1.71],[-2.5,.14,1.8,1.5],[-6,.62,1.45,1.25],[-9.2,1.75,1.05,.95],[-11.4,3.9,.70,.66],[-11.6,6.2,.42,.4],[-9.9,7.3,.24,.24],[-8.7,6.5,.10,.10]]}
 ] as const
 // ------------------------------------------------------------------ the head
 const S=28
@@ -64,11 +66,13 @@ export class Mama{
    readonly eyes:Eye[]=[]
    readonly jaw=new T.Group()
    private readonly crest:T.Group[]=[]
+   private readonly apart:number[]=[]
+   private readonly q=new V()
    /** Where the lake stood against her, all the way round. */
    readonly rim:V[]=[]
    private wide=0;private was=0
    constructor(u:Fields){
-      const {root,neck,head,jaw}=this,flesh=hide(u,{moss:.85}),plain=hide(u,{size:1.0}),face=hide(u,{size:1.45,moss:.30,solid:true}),paw=hide(u,{size:1.0,solid:true}),nail=hornOf(u),leaf=celPaint(u,'float rib_=smoothstep(.10,.0,abs(patchUV.x)),vein_=smoothstep(.10,.0,abs(fract(patchUV.y*7.-abs(patchUV.x)*1.6)-.5)-.40);base*=(1.+.30*rib_)*(1.-.16*vein_)*(.86+.28*texture(randomField,patchUV*vec2(.6,1.4)).r);wrap=.24;rim=.34;')
+      const {root,neck,head,jaw}=this,flesh=hide(u,{moss:.85}),plain=hide(u,{size:1.0,solid:true}),face=hide(u,{size:1.45,moss:.30,solid:true}),paw=hide(u,{size:1.0,solid:true}),nail=hornOf(u),leaf=celPaint(u,'float rib_=smoothstep(.10,.0,abs(patchUV.x)),vein_=smoothstep(.10,.0,abs(fract(patchUV.y*7.-abs(patchUV.x)*1.6)-.5)-.40);base*=(1.+.30*rib_)*(1.-.16*vein_)*(.86+.28*texture(randomField,patchUV*vec2(.6,1.4)).r);wrap=.24;rim=.34;')
       root.name='Grapezilla'
       const back=(c:T.Color,a:number,x:number,y:number,low=.98)=>{const f=Math.abs(a);c.copy(skin).lerp(light,.45*smooth(.4,.75,patchy(x,y))).lerp(dark,.42*smooth(.55,.25,patchy(y+40,x))).lerp(lime,smooth(low+1.02,low+1.24,f+.10*Math.sin(x*.9)))}
       // -------- under the hill: what the lake used to cover
@@ -109,7 +113,7 @@ export class Mama{
             pigment:(k,a,q)=>k.multiplyScalar(.74+.40*noise(a*2+seed,q*2.2)+.2*smooth(0,high,q))});return d.mesh(nail,'Plate')}
       for(let i=0;i<5;i++){const f=.24+.145*i,t=f*(spine.length-1),k=Math.floor(t),A=spine[k],B=spine[k+1],q=t-k,x=mix(A[0],B[0],q),y=mix(A[1],B[1],q)+mix(A[3],B[3],q);for(const s of [-1,1])neck.add(horn(x,y-.75,s*1.95,1.9-.12*i,i*3+s))}
       // -------- the tail
-      tails.forEach((o,i)=>{const g=new T.Group();g.name='Tail '+(i+1);g.position.copy(o.at);(i?this.tail[i-1]:root).add(g);this.tail.push(g);tube(g,o.joints as never,'Tail',i===2?64:34,i===2?[0,0]:[0,0])})
+      tails.forEach((o,i)=>{const g=new T.Group();g.name='Tail '+(i+1);g.position.copy(o.at);(i?this.tail[i-1]:root).add(g);this.tail.push(g);tube(g,o.joints as never,'Tail',i===2?64:i?34:52,i===2?[0,0]:[0,0])})
       for(const [i,x,y,s] of [[0,-3.2,3.55,2.1],[0,-7.2,2.15,1.8],[1,-3.8,2.3,1.5],[1,-7.6,1.6,1.25]] as const)for(const e of [-1,1])this.tail[i].add(horn(x,y-.6,e*(1.55-.12*i-.05*s),s,x+e))
       // -------- the head: from here on +z is forward, like Zilly's
       head.position.copy(headAt);head.rotation.y=Math.PI/2;neck.add(head)
@@ -154,20 +158,27 @@ export class Mama{
       for(const s of [-1,1])for(let i=0;i<7;i++){const q=lip(.06+i/8.2,s);tooth(lower,q.x*.90,.12,q.z-.5,i%2?.6:.85,-1,.3)}
       jaw.add(J.mesh(face,'Jaw'),lower.mesh(nail,'Teeth below'));jaw.position.set(0,-.34,-.14);head.add(jaw)
       for(const s of [-1,1]){
-         const eye=new Eye(u,{size:1.42,lid:face,iris:[0x3f7a44,0xf0c552],wide:.62,ink:(k,y)=>k.copy(light).lerp(dark,.30*smooth(.5,-1,y)),lids:[-1.06,.40]})
+         const eye=new Eye(u,{size:1.42,lid:face,iris:[0x3f7a44,0xf0c552],wide:.62,ink:(k,y)=>k.copy(light).lerp(dark,.30*smooth(.5,-1,y)),lids:[-1.24,.40],roll:-s*.50})
          eye.root.position.set(s*2.92,3.02,2.62);eye.root.rotation.set(-.08,s*.60,0,'YXZ');head.add(eye.root);this.eyes.push(eye)
       }
-      // The crest: leaves as long as boats, in two rows, with a way between them.
-      const a0=new T.Color(0x2f6636),a1=new T.Color(0xa3bf57)
+      // The crest: leaves as long as boats, in two rows, with a way between them. Each stands on its stalk, and every stalk
+      // comes out of her: out of the skull in front, out of the nape behind.
+      const a0=new T.Color(0x2f6636),a1=new T.Color(0xa3bf57),on=(x:number,z:number)=>{
+         const f=(z/S+.165)/.465,w=(head_(f,0,p),p.x),ca=Math.pow(Math.min(1,x/Math.max(.01,w)),1.25);head_(f,Math.acos(ca),p)
+         return Math.max(p.y,2.85+.478*(z+1.2))}
       for(const s of [-1,1])for(let i=0;i<7;i++){
-         const g=new T.Group(),d=new Draft(),f=i/6,l=mix(3.6,6.6,Math.sin(Math.PI*(f*.75+.2))),way=new V(s*(.52+.12*(i%2)),1.05-.62*f,-.55-1.05*f).normalize()
-         blade(d,new V(),way.clone().multiplyScalar(l),new V(0,l*.15,-l*.08),new V(-way.z,0,way.x).normalize().multiplyScalar(l*.21),a0,a1,{rows:18,cols:10,taper:.66,crease:.20,curl:-.12})
-         g.add(d.mesh(leaf,'Leaf of the crest'));g.position.set(s*mix(1.75,1.15,f),mix(4.25,2.4,smooth(.2,1,f)),mix(.9,-4.3,f));head.add(g);this.crest.push(g)
+         const g=new T.Group(),d=new Draft(),f=i/6,l=mix(3.9,7.0,Math.sin(Math.PI*(f*.75+.2))),way=new V(s*(.52+.12*(i%2)),1.05-.62*f,-.55-1.05*f).normalize(),x=mix(1.75,1.15,f),z=mix(.9,-4.3,f)
+         blade(d,new V(),way.clone().multiplyScalar(l),new V(0,l*.15,-l*.08),new V(-way.z,0,way.x).normalize().multiplyScalar(l*.20),a0,a1,{rows:24,cols:10,taper:.74,crease:.20,curl:-.12,stalk:.15,fine:true})
+         g.add(d.mesh(leaf,'Leaf of the crest'));g.position.set(s*x,on(x,z)-.32,z);g.userData.middle=way.clone().multiplyScalar(l*.55).add(g.position);head.add(g);this.crest.push(g);this.apart.push(0)
       }
-      // Grapes at the back of the neck, as big as houses' roofs, and two tendrils.
-      const g=new Draft();for(const [x,y,z,r] of [[1.9,3.6,-4.5,.95],[-1.9,3.6,-4.5,.95],[2.75,2.5,-4.3,.85],[-2.75,2.5,-4.3,.85],[2.5,3.0,-5.7,.8],[-2.5,3.0,-5.7,.8]] as const)oval(g,new V(x,y,z),r,r*1.05,r,0x5e3496,{segments:26,steps:18,pigment:(k,_a,y_)=>k.lerp(light,.5*smooth(-r,r,y_)).lerp(dark,.35*smooth(0,-r,y_))})
-      head.add(g.mesh(celPaint(u,'vec4 g_=texture(randomField,patchUV*vec2(1.,.6));base*=.84+.30*g_.g;base=mix(base,base*1.5+.03,smoothstep(.5,.95,n.y)*(.4+.5*g_.r));wrap=.3;rim=.5;spice=.4;broad=.34;'),'Grapes'))
-      const tn=new Draft();for(const s of [-1,1])sweep(tn,Array.from({length:20},(_,i)=>{const f=i/19,r=1.5*(1-f*.85),q=f*TAU*1.5;return ring(new V(s*(2.3+2.6*f+Math.sin(q)*r*.5),3.6+3.1*f+.6*Math.sin(q),-1.4-1.0*f+Math.cos(q)*r),mix(.24,.05,f))}),new T.Color(0x86ad4c),{sides:10,divisions:80})
+      // Grapes at the back of the neck, as big as houses' roofs, and two tendrils that come up between the leaves and curl.
+      const g=new Draft();for(const [x,y,z,r] of [[1.9,3.6,-4.5,.95],[-1.9,3.6,-4.5,.95],[2.75,2.5,-4.3,.85],[-2.75,2.5,-4.3,.85],[2.5,3.0,-5.7,.8],[-2.5,3.0,-5.7,.8]] as const)oval(g,new V(x,y,z),r,r*1.05,r,0x5e3496,{segments:36,steps:26,pigment:(k,_a,y_)=>k.lerp(light,.5*smooth(-r,r,y_)).lerp(dark,.35*smooth(0,-r,y_))})
+      head.add(g.mesh(celPaint(u,'vec4 g_=texture(randomField,patchUV*vec2(1.,.6)),h_=texture(randomField,patchUV*vec2(2.3,1.4)+.3);vec3 s_=brush(patchUV*vec2(.42,.30))*detail;base*=.80+.26*g_.g+.30*s_.x;base=mix(base,dye(vec3(.66,.60,.86)),.36*smoothstep(.46,.74,h_.r*.42+g_.b*.34+.26*sat(n.y)+.22*s_.y));wrap=.3;rim=.5;spice=.4;broad=.34;'),'Grapes'))
+      const tn=new Draft();for(const s of [-1,1]){
+         const from=new V(s*1.45,3.5,-.5),to=new V(s*2.5,6.7,-1.5),out=new V(s*.86,0,-.50).normalize(),side=new V(-out.z,0,out.x),wide=.98
+         sweep(tn,Array.from({length:34},(_,i)=>{const f=i/33;if(f<.36){const g=f/.36;return ring(from.clone().lerp(to,g).addScaledVector(out,-.42*Math.sin(Math.PI*g)),mix(.21,.155,g))}
+            const g=(f-.36)/.64,q=g*TAU*1.9,r=wide*(1-.86*g);return ring(to.clone().addScaledVector(out,wide-r*Math.cos(q)).addScaledVector(up,r*Math.sin(q)).addScaledVector(side,.42*g),mix(.155,.035,g))}),new T.Color(0x86ad4c),{sides:12,divisions:120})
+      }
       head.add(tn.mesh(leaf,'Tendrils'))
       this.pose({t:0})
    }
@@ -182,6 +193,11 @@ export class Mama{
       tail.forEach((g,i)=>{g.rotation.y=sway*[.13,.20,.26][i]*Math.sin(t*.74-i*.95)+turn*.55;g.rotation.z=.02*Math.sin(t*1.1+i)*sway+(i?0:.42*dive)})
       this.wide=damp(this.wide,talk?.10+.10*Math.abs(Math.sin(t*4.3))+.05*Math.sin(t*7.1):.012+.01*Math.sin(t*.8),9,dt);jaw.rotation.x=this.wide
       const blink=open>.6&&(t*.21)%1<.022?0:1;for(const e of eyes)e.pose(dt,open*blink,look)
-      crest.forEach((g,i)=>{g.rotation.x=.05*Math.sin(t*1.3+i*.8);g.rotation.z=.04*Math.sin(t*1.1+i*1.7)})
+      crest.forEach((g,i)=>{g.rotation.x=.05*Math.sin(t*1.3+i*.8);g.rotation.z=.04*Math.sin(t*1.1+i*1.7)+this.apart[i]})
+   }
+   /** Whoever looks over his shoulder while he stands at her brow stands in her crest. The leaves lean aside for them. */
+   part(eye:V,dt:number){
+      this.head.updateWorldMatrix(true,false);const q=this.head.worldToLocal(this.q.copy(eye))
+      this.crest.forEach((g,i)=>{const s=Math.sign(g.position.x);this.apart[i]=damp(this.apart[i],-s*.95*smooth(5.2,2.2,q.distanceTo(g.userData.middle as V)),5,dt)})
    }
 }

@@ -212,9 +212,10 @@ export class Colossus implements Part<Place>{
    /** She lies in her lake again. */
    settle(){this.ending=false;this.rise=0;this.stand(false)}
    // ----------------------------------------------------------- the picture
-   draw(_t:number,dt:number){
+   draw(_t:number,dt:number,eye:V){
       const {r,branches}=this;this.yarn.root.visible=this.up
       if(!standing.up){for(const b of branches)b.visible=false;return}
+      this.mama.part(eye,dt)
       const scene=r.trail.scene
       this.open=scene?.id==='wake'?smooth(1.0,2.4,scene.age):this.ending?1:0
       this.boughs.forEach((b,i)=>{
@@ -222,6 +223,5 @@ export class Colossus implements Part<Place>{
          // It bends as it drags along the stones, and springs up behind them.
          const near=Math.exp(-(((b.x-2)/9)**2));g.position.set(b.x,crest.y-.02+.10*Math.sin(b.spin*3.1)+.5*(1-near),b.lane);g.rotation.set(0,b.lane>0?0:Math.PI,(b.lane>0?1:-1)*(.10+.10*Math.sin(b.spin*2.3)));g.updateMatrixWorld()
       })
-      void dt;void clamp
    }
 }

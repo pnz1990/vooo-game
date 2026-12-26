@@ -40,7 +40,7 @@ export class Homecoming implements Part<Place>{
       this.seat=on(snout.x,snout.n+2.9);this.gift=on(snout.x,snout.n-.3);r.jan.gift.copy(this.gift)
       const lid=hide(u,{size:1.6,moss:.30,solid:true})
       for(const e of [-1,1]){
-         const eye=new Eye(u,{size:1.42,iris:[0x3f8f5a,0xf2cf62],wide:.62,lid,lids:[-1.12,.58],ink:(c,y)=>c.set(ink.skin).lerp(shade,.18+.3*smooth(.2,-.6,y))})
+         const eye=new Eye(u,{size:1.42,iris:[0x3f8f5a,0xf2cf62],wide:.62,lid,lids:[-1.24,.58],roll:e*.46,ink:(c,y)=>c.set(ink.skin).lerp(shade,.18+.3*smooth(.2,-.6,y))})
          eye.root.position.set(skull.x+e*2.95,4.62,-(skull.n-.25));eye.root.rotation.y=Math.PI-e*.52;eye.root.visible=false;this.eyes.push(eye);site.show(eye.root,true)
       }
       this.foot=c.mama.legs[0].clone(true);this.foot.visible=false;this.foot.traverse(o=>{o.userData.aloft=o.userData.loose=o.userData.noClip=true;o.layers.enable(0)});site.show(this.foot,true)

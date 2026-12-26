@@ -54,7 +54,7 @@ export class Jungle extends WaterStage{
       for(const o of giants)yield {x:o.x+1.9,n:o.n-1.2,y:ground(o.x+1.9,o.n-1.2)+.5,reach:2.6,power:.22,ink:[1,.50,.24]}
    }
    run?:Run
-   readonly march=new March(this.u)
+   readonly march=new March(this.u,this.isle.flora.water)
    private readonly shore=new Map<T.Object3D,number>()
    private aloft=false
    /** From the lake up into the air: what stands on her stays, everything else is left behind, its shadows too. */

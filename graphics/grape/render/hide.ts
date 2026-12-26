@@ -1,5 +1,6 @@
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
+import {emboss} from '../../src/render/emboss'
 import {scalesInSpace} from '../../src/render/scales'
 
 // Moss, grass and rock over something that has scales. As long as it sleeps
@@ -30,11 +31,21 @@ export const hidePaint=/*glsl*/`
    float crack=smoothstep(.10,.0,abs(fract(P.y*.46+.13*lean_+.9*(pattern.g-.5)+.3*paint.g)-.5)-.40)*(1.-roused);
    vec3 rock=mix(vec3(.215,.190,.275),vec3(.600,.540,.610),sat(.38+.55*(id-.5)*show_+1.4*(strata-.5)*(1.-.7*roused)+.6*(paint.r-.5)+.55*stroke.x));
    rock=mix(rock*.62,rock,seam_);rock*=1.-.36*crack;
+   vec3 lie_=n;float plate_=1.;
+   if(roused>.001){
+      // Awake it is her back: plates of stone that have grown into her skin, fewer and fewer of them further down.
+      plate_=smoothstep(.012,.105,along(n,P,s_.x,.62)+.05*(grit.g-.5));
+      float root_=min(distance(P,vec3(-20.,1.,.2)),distance(P,vec3(19.5,3.,0.)));   // where her tail and her neck grow out of it
+      float skin_=max(smoothstep(7.,-.5,P.y+6.*(paint.g-.5)+3.*(id-.5)),smoothstep(10.6,6.4,root_+3.*(paint.g-.5)+1.4*(id-.5)));
+      vec3 own_=mix(vec3(.255,.180,.375),vec3(.610,.485,.770),sat(.42+1.0*(paint.r-.5)+.62*(id-.5)+.40*stroke.x));
+      rock=mix(rock,mix(own_*.60,mix(rock*vec3(1.04,.95,1.08),own_,skin_),plate_),roused);
+      n=emboss(n,P,.17*roused*smoothstep(0.,.46,s_.x)*near(P,20.,60.));
+   }
    // Lichen in crusts: thin at the edge, uneven inside.
    float crust=smoothstep(.52,.74,grit.b*.5+paint.g*.55+.17*stroke.y+.05*stroke.x);
    rock=mix(rock,mix(vec3(.46,.48,.45),vec3(.66,.67,.58),sat(.5+1.5*(grit.r-.5)+.9*stroke.z)),.36*crust);
    float path=1.-smoothstep(-.1,.3,patchUV.x+(paint.g-.5)*.8);
-   float mossy=smoothstep(.30,.62,n.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5)-.55*roused);
+   float mossy=smoothstep(.30,.62,lie_.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5)-roused*(.20+.16*plate_+.9*(paint.b-.5)));
    float hanging=smoothstep(.50,.84,mix(texture(randomField,P.xy*vec2(.36,.05)+.2).r,texture(randomField,P.zy*vec2(.36,.05)+.2).r,side_)+.16*n.y+.05)*(1.-roused);
    vec3 land=mix(rock,moss,sat(mossy+hanging*.72));
    land=mix(land,mix(vec3(.36,.27,.26),vec3(.66,.52,.44),sat(.5+1.2*(paint.g-.5)+.3*(grit.g-.5))),path*step(.001,C.r)*step(patchUV.x,3.)*smoothstep(.4,.7,n.y));
@@ -47,4 +58,4 @@ export const hidePaint=/*glsl*/`
    ao=A.x*(1.-.42*cave_)*mix(.62,.98,paint.r)*mix(.82,1.,seam_);rough=.93;rim=.16;
 `
 export const roused={value:0}
-export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+scalesInSpace+'\nvoid main(){');return m}
+export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+emboss+scalesInSpace+'\nvoid main(){');return m}

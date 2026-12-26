@@ -83,7 +83,8 @@ Each takes the run, the site and a few lines that say where, how big and since w
 
 People of any fruit are one line each with `Fruitling` (`src/cast/fruitling.ts`): colour, beard, glasses, wrinkles and a
 hat (`top`: straw, beret or scarf; `second` colours the ribbon or the dots). Whoever is `seated` bends the knees over the edge of
-the bench, `stick` says how far below that the ground lies, and `yarn` gives somebody something to knit. `Bat`, `Eye` (`gaze.ts`) and `limb`
+the bench, `stick` says how far below that the ground lies, and `yarn` gives somebody something to knit. `Bat`, `Eye` (`gaze.ts`; `lids` say how far they open and shut, `roll` lowers the outer
+corners, which looks kind, where a lid that hangs towards the nose looks angry) and `limb`
 (necks and tails, `src/art/limb.ts`) are for whoever is not a fruit. `Person.shot` gives somebody a camera of their own.
 
 Stone, wood and water for ruins and trees: `masonry` (Mason; `flight` lays winding stairs along any `Course`, with a smooth slope for the feet), `ringstones`, `sigils`, `plate`, `cavern`, `logs`,
@@ -394,11 +395,12 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
 | masonry and render/stonework | Mason lays walls, flights, columns of drums and paving. `chip`, `skew` and `tip` in a BlockStyle knock off the edges, pull the corners out of square and tilt a slab. stonework(u, { worn, moss }) is the paint for whatever a Mason has laid: moss that grows out of the joints, a bare middle where people walk, a soft carved band. |
 | render/pebbles | GLSL for stones trodden into any floor paint: cover, the side in the light, tone and shadow for one look-up per layer. Use it twice, big and small. |
-| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). |
+| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). `stalk` lets a big leaf begin as a stem |
 | logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
 | drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. |
 | render/torch and render/steam | ember is a flame and embers its sparks, for a torch and for a bowl alike (gameplay/fire lights them). Clouds are puffs that go up once: dust, flour, a dream that leaves. steam rises for ever. |
 | render/scales | hide is the skin of something big. With `solid` its pattern lies in space, for heads and paws: a pattern that is wrapped round them is drawn together at the tip of the nose. horn is for claws, teeth and plates. |
+| render/emboss | `emboss` turns a painted height into relief, `along` turns any value into metres along the surface, so that seams stay equally wide on every slope, and `near` says how close the lens is, for detail that only shows from near. All three let go where the surface turns away from the lens |
 | breeze | Wind one can see: brushed ribbons along any path, with leaves in them. Set `power` from the same rhythm as the push. |
 | render/melt | One liquid for lava and syrup. Give it a palette, a pace and a depth, then add local froth or plates on top. |
 
