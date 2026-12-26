@@ -22,7 +22,9 @@ export class Relief{
    readonly ns:number[]
    readonly heights:Float32Array
    private readonly find:[Uint16Array,Uint16Array]
-   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis){
+   /** `rough` cuts every square of four heights the same way, which suits a cliff. Otherwise it is cut along the diagonal
+    * that is more level: the cuts run along a slope and not across it, and neither a shore nor a ridge has teeth. */
+   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis,readonly rough=false){
       const xs=this.xs=lines(across),ns=this.ns=lines(up),w=xs.length
       this.heights=new Float32Array(w*ns.length)
       for(let j=0;j<ns.length;j++)for(let i=0;i<w;i++)this.heights[i+j*w]=height(xs[i],ns[j])
@@ -30,6 +32,8 @@ export class Relief{
       const table=(a:number[])=>{const n=Math.ceil((a.at(-1)!-a[0])*4)+2,t=new Uint16Array(n);for(let i=0,k=0;i<n;i++){const x=a[0]+i/4;while(k<a.length-2&&a[k+1]<=x)k++;t[i]=k}return t}
       this.find=[table(xs),table(ns)]
    }
+   /** Is it cut from a to c, or from b to d? */
+   private level(a:number,b:number,c:number,d:number){return !this.rough&&Math.abs(a-c)<Math.abs(b-d)}
    private cell(a:number[],t:Uint16Array,x:number){
       let k=t[clamp(Math.floor((x-a[0])*4),0,t.length-1)]
       while(k<a.length-2&&a[k+1]<x)k++
@@ -39,8 +43,8 @@ export class Relief{
    at(x:number,n:number){
       const {xs,ns,heights:h}=this,w=xs.length,i=this.cell(xs,this.find[0],x),j=this.cell(ns,this.find[1],n)
       const u=clamp((x-xs[i])/(xs[i+1]-xs[i])),v=clamp((n-ns[j])/(ns[j+1]-ns[j])),k=i+j*w
-      // Draft.quad(a,b,c,d) cuts from b to d.
       const a=h[k],b=h[k+1],c=h[k+w+1],d=h[k+w]
+      if(this.level(a,b,c,d))return u>v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v
       return u+v<1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v)
    }
    normal(x:number,n:number,r=.4,out=new V()){
@@ -63,11 +67,12 @@ export class Relief{
             ink(x,n,y,out)
             b.point(p.set(x,y,-n),out.colour,out.u,out.v,...out.mask,bend(i+l,j+k,lean))
          }
-         if(!gap)b.join(0,nx,nn)
-         // Where there is a way down, the land is left out.
-         else for(let k=0;k<nn;k++)for(let l=0;l<nx;l++){
-            if(gap((xs[i+l]+xs[i+l+1])/2,(ns[j+k]+ns[j+k+1])/2))continue
-            const a=l+k*(nx+1);b.quad(a,a+1,a+nx+2,a+nx+1)
+         for(let k=0;k<nn;k++)for(let l=0;l<nx;l++){
+            // Where there is a way down, the land is left out.
+            if(gap?.((xs[i+l]+xs[i+l+1])/2,(ns[j+k]+ns[j+k+1])/2))continue
+            const a=l+k*(nx+1),o=i+l+(j+k)*w
+            if(this.level(heights[o],heights[o+1],heights[o+w+1],heights[o+w]))b.quad(a+1,a+nx+2,a+nx+1,a)
+            else b.quad(a,a+1,a+nx+2,a+nx+1)
          }
          const m=b.mesh(paint,`${name} ${i}/${j}`)
          m.geometry.computeBoundingBox()

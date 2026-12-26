@@ -79,11 +79,13 @@ Each takes the run, the site and a few lines that say where, how big and since w
 | `treading` Treading | A vat, and landing in time | `parts/press.ts` |
 | `brood` Brood | Little ones that hide, follow whoever finds them, and run home | `game/people.ts` |
 
-People of any fruit are one line each with `Fruitling` (`src/cast/fruitling.ts`). `Bat`, `Eye` (`gaze.ts`) and `limb`
+People of any fruit are one line each with `Fruitling` (`src/cast/fruitling.ts`): colour, beard, glasses, wrinkles and a
+hat (`top`: straw, beret or scarf; `second` colours the ribbon or the dots). Whoever is `seated` bends the knees over the edge of
+the bench, `stick` says how far below that the ground lies, and `yarn` gives somebody something to knit. `Bat`, `Eye` (`gaze.ts`) and `limb`
 (necks and tails, `src/art/limb.ts`) are for whoever is not a fruit. `Person.shot` gives somebody a camera of their own.
 
 Stone, wood and water for ruins and trees: `masonry` (Mason; `flight` lays winding stairs along any `Course`, with a smooth slope for the feet), `ringstones`, `sigils`, `plate`, `cavern`, `logs`,
-`spout`, `treehouse`, `toadstool`, `jungle` (giants, drapes, trellis), `lightstring`, `shafts`, `breeze`, and `drift`
+`spout`, `treehouse`, `toadstool`, `cookpot` (three poles, a chain, a fire and a soup that simmers), `jungle` (giants, drapes, trellis), `lightstring`, `shafts`, `breeze`, and `drift`
 for a wood without an end that passes below. For light: `flames`, `torch`, `steam`, `glow` (`halo` for something that
 has to be found from far away), `drawn` (a line of light round something), `pulse` (one heartbeat for everything) and
 `shadowplay` (a fire, somebody before it, and a real shadow on the wall).
@@ -91,6 +93,12 @@ has to be found from far away), `drawn` (a line of light round something), `puls
 Things that took a while to find out:
 
 - Whatever moves its own instances sets `userData.loose=true` and `frustumCulled=false`.
+- What can only be seen from close by gets a `userData.viewDistance`, and what is hidden by a hill a `viewBox` as well. The
+  distance is read anew for every picture, so a room may be drawn from far away only while its door stands open.
+- Everything round gets its corners from one rule (`src/art/round.ts`). Do not count sides: say with `from` how near one
+  ever gets to a thing, if that is never less than three metres.
+- Whatever is see-through is drawn after the water. Give small waters `renderOrder` 24 and mist 26, or a lake behind them
+  will be painted over them.
 - Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
   goes, call `shades.regroup()`, or its shadows stay behind.
 - A room under the land needs a gap in the relief, and `mood.den` with `mood.within` for its light.
@@ -118,6 +126,11 @@ Hang `watchScenes(run)` from `checks/scenes.ts` on it: that goes through every s
 something before the lens, or with a wall in the way of it. Add the island to `checks/foes.spec.ts`, which looks for
 foes that move in steps. And let the journey print all that is said and hinted at, in the order of play, and read it
 like a script: lines that come twice, too late, or that send him the wrong way stand out at once.
+
+And look at it as big as it will be played. `FULL=1 W=1920 H=1080 EVERY=8 node tools/play.mjs grape <folder>` plays the
+whole island with its scenes and takes a picture every eight seconds: look at each of them at full size. Take portraits of
+everybody from three sides as well. Hats that skin shows through, eyes that never close and a cane that goes through the
+bench were on nobody's list, because in a film one runs past them.
 
 ## Where things live
 

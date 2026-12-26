@@ -23,7 +23,8 @@ vec2 scalesInSpace(vec3 q){
 `
 /** Skin of something big, in the colour of its points. The pattern lies in the
  * uv, in metres, so it goes with whatever moves; `solid` lays it in space
- * instead, in the measure of the mesh. Moss is left on its back. */
+ * instead, in the measure of the mesh. Moss is left on its back. A.y says how
+ * far one looks into a hole, a nostril or an ear: it is dark there, and bare. */
 export function hide(u:Fields,{size=1.15,moss=.0,glow='',solid=false}:{size?:number;moss?:number;glow?:string;solid?:boolean}={}){
    // In space the paint is laid on from three sides, and each counts as much as the skin looks that way.
    const look=(by:string)=>solid?`(texture(randomField,vOwn.zy*${by})*w_.x+texture(randomField,vOwn.xz*${by})*w_.y+texture(randomField,vOwn.xy*${by})*w_.z)`:`texture(randomField,patchUV*${by})`
@@ -37,9 +38,10 @@ export function hide(u:Fields,{size=1.15,moss=.0,glow='',solid=false}:{size?:num
       base*=(.80+.34*(s_.y-.5)+.42*paint_.r)*(.66+.34*seam_);
       base=mix(base,base*vec3(1.10,1.04,1.16)+.012,smoothstep(.55,.75,paint_.b));
       float up_=smoothstep(.35,.85,n.y+.5*(paint_.g-.5)+.10*(grit_.r-.5)+.4*tuft_.z);
-      base=mix(base,dye(mix(vec3(.13,.25,.14),vec3(.58,.64,.22),sat(.44+.30*(grit_.g-.5)+1.3*(paint_.r-.5)+1.05*tuft_.x+.35*tuft_.y))),up_*${moss.toFixed(2)}*smoothstep(.40,.60,paint_.r+.12*grit_.b+.30*tuft_.x+.12));
+      base=mix(base,dye(mix(vec3(.13,.25,.14),vec3(.58,.64,.22),sat(.44+.30*(grit_.g-.5)+1.3*(paint_.r-.5)+1.05*tuft_.x+.35*tuft_.y))),up_*${moss.toFixed(2)}*(1.-smoothstep(.0,.25,A.y))*smoothstep(.40,.60,paint_.r+.12*grit_.b+.30*tuft_.x+.12));
       n=normalize(n+(1.-seam_)*.35*(grit_.brg-.5)+(paint_.gbr-.5)*.12);
-      ao=A.x*mix(.84,1.,seam_);wrap=.14;rim=.24;spice=.2;broad=.24;${glow}`,{},solid?'vOwn=position;vTurn=normal;':'')
+      float hole_=smoothstep(.08,.95,A.y+.05*(grit_.g-.5));base*=1.-.90*hole_;
+      ao=A.x*mix(.84,1.,seam_)*(1.-.5*hole_);wrap=.14;rim=.24*(1.-hole_);spice=.2;broad=.24;${glow}`,{},solid?'vOwn=position;vTurn=normal;':'')
    m.fragmentShader=m.fragmentShader.replace('void main(){',scales+(solid?'varying vec3 vOwn,vTurn;\n'+scalesInSpace:'')+'\nvoid main(){')
    if(solid)m.vertexShader='varying vec3 vOwn,vTurn;\n'+m.vertexShader
    return m

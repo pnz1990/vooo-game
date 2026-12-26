@@ -107,7 +107,7 @@ function shape(x:number,n:number){
    if(l.lane&&!(x<-46&&v.distance<4.4&&l.lane.course===ring))y=flat(y,l.y,l.distance+fine*.5,.1,l.lane.soft??2.5)
    return y
 }
-export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]])
+export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]],true)
 export const ground=(x:number,n:number)=>relief.at(x,n)
 // Where the rock stands up, as seen from a place in the middle, by bearing. With
 // enough patience one can hop up any slope: so the end of the valley lies in

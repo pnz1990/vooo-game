@@ -116,19 +116,28 @@ export class Mama{
       const h=new Draft(),R=120,C=150
       for(let j=0;j<=R;j++)for(let i=0;i<=C;i++){
          const f=j/R,a=mix(-Math.PI/2,Math.PI*1.5,i/C),v=(head_(f,a,p),patchy(p.x*1.3+60,p.z*1.3)),sa=Math.sin(a)
+         // Under the nostrils it gives way, or it would be seen at the bottom of them.
+         if(sa>0)p.y-=.62*Math.exp(-(((Math.abs(p.x)-1.22)/.50)**2)-(((p.z-.262*S+.62)/.58)**2))
          c.copy(skin).lerp(light,.45*smooth(.6,4.6,p.y)*(.6+.8*v)).lerp(dark,.34*smooth(.5,.2,v)+.25*smooth(-1,-4.4,p.z))
          if(sa<0)c.lerp(new T.Color(ink.mouth),.8*smooth(0,-.4,sa))
          else c.lerp(new T.Color(ink.mouth),.5*smooth(.10,.0,sa)*smooth(.3,.4,f))
          h.point(p,c,a*4.2,p.z,sa<0?.6:1,0,.5)
       }
       h.join(0,C,R)
-      // Nostrils: two bumps that look up and out, and a dark one in each. And over each tooth her lip bulges a little.
-      const N=.262*S,snout=new Draft(),tilt=new V()
+      // Nostrils: two bumps that look up and out, with a hole in each. And over each tooth her lip bulges a little.
+      const N=.262*S,snout=new Draft()
       for(const s of [-1,1]){
          const turn=new T.Quaternion().setFromEuler(new T.Euler(-.10,s*.34,-s*.20)),at=new V(s*1.20,2.30,N-.62)
-         oval(snout,new V(),1.02,.80,1.20,ink.skin,{segments:44,steps:30,deform:q=>{const u_=smooth(.1,.8,q.y);q.x*=1-.16*u_;q.applyQuaternion(turn).add(at)},pigment:(k,_a,y)=>k.lerp(light,.34*smooth(-.2,.8,y))})
-         tilt.set(.07*s,.56,.20).applyQuaternion(turn).add(at)
-         oval(snout,new V(),.44,.27,.58,ink.dark,{segments:32,steps:20,deform:q=>{q.x*=1-.32*smooth(-.1,.58,q.z);q.applyQuaternion(turn).add(tilt)},pigment:(k,_a,y)=>k.multiplyScalar(.62-.30*smooth(-.1,.26,y))})
+         // Rings round the way the hole looks out, close together where its rim is. One turn of them is one ring of the hole.
+         const out=new V(.16*s,.90,.40).normalize(),fore=new V(0,0,1).addScaledVector(out,-out.z).normalize(),side=new V().crossVectors(out,fore),first=snout.count,many=72
+         const rings=[...Array.from({length:17},(_,j)=>j/16*1.5),...Array.from({length:30},(_,j)=>1.5+(j+1)/30*(Math.PI/.47-1.5))]
+         for(const e of rings)for(let i=0;i<=many;i++){
+            const a=i/many*TAU,long=1+.30*Math.cos(a)**2-.10*Math.cos(a),q=e<=1.5?.47*e*long:mix(.47*1.5*long,Math.PI,(e-1.5)/(Math.PI/.47-1.5)),deep=smooth(1.0,.34,e)
+            p.copy(out).multiplyScalar(Math.cos(q)).addScaledVector(fore,Math.sin(q)*Math.cos(a)).addScaledVector(side,Math.sin(q)*Math.sin(a));p.set(p.x*1.02*(1-.16*smooth(.1,.8,p.y*.8)),p.y*.80,p.z*1.20)
+            p.addScaledVector(out,.055*Math.exp(-(((e-1.10)/.24)**2))-.64*deep)
+            c.set(ink.skin).lerp(light,.34*smooth(-.2,.8,p.y)*(1-deep)).lerp(dark,.55*deep);p.applyQuaternion(turn).add(at);snout.point(p,c,i/many*4,e,1,deep,.5)
+         }
+         snout.join(first,many,rings.length-1)
       }
       const tooth=(d:Draft,x:number,y:number,z:number,l:number,dn:number,r:number)=>loft(d,[[-.42,0,0],[-.36,r*.72,r*.66],[-.1,r,r*.9],[l*.35,r*.86,r*.78],[l*.75,r*.42,r*.40],[l*.95,r*.12,r*.12],[l,0,0]] as Lathe[],ink.claw,{segments:22,steps:5,origin:new V(x,y,z),rotation:new T.Quaternion().setFromEuler(new T.Euler(dn>0?Math.PI:0,0,0)),pigment:(k,_a,y_)=>k.multiplyScalar(.76+.3*smooth(0,l,y_))})
       const upper=new Draft(),lower=new Draft(),lip=(f:number,s:number)=>{head_(mix(.40,.965,f),s>0?0:Math.PI,p);return new V(p.x*.90,0,p.z*.985)}
@@ -167,6 +176,8 @@ export class Mama{
       const dt=clamp(t-this.was,0,.1);this.was=t
       const {legs,neck,head,tail,jaw,eyes,crest}=this
       legs.forEach((l,i)=>{const q=stride+[0,Math.PI,Math.PI*1.5,Math.PI*.5][i],lift=Math.max(0,Math.sin(q));l.rotation.z=.20*Math.cos(q)*step;l.position.y=-.6+2.1*lift*lift*step})
+      // Under water it is drawn in as well: at its root it is so thick that it would stand beside the hill before anything has happened.
+      neck.position.set(neckAt.x-6*dive,neckAt.y-7.5*dive,neckAt.z);
       neck.rotation.set(0,-turn,mix(-.50,0,smooth(0,1,up))-.05*lower-.62*dive);head.rotation.z=0;head.rotation.x=mix(.10,0,up)+.03*Math.sin(t*.9)*sway+.22*lower
       tail.forEach((g,i)=>{g.rotation.y=sway*[.13,.20,.26][i]*Math.sin(t*.74-i*.95)+turn*.55;g.rotation.z=.02*Math.sin(t*1.1+i)*sway+(i?0:.42*dive)})
       this.wide=damp(this.wide,talk?.10+.10*Math.abs(Math.sin(t*4.3))+.05*Math.sin(t*7.1):.012+.01*Math.sin(t*.8),9,dt);jaw.rotation.x=this.wide

@@ -103,8 +103,9 @@ export const giantBark=/*glsl*/`
    vec3 mossInk=mix(dye(vec3(.150,.235,.110)),dye(vec3(.500,.565,.190)),sat(skin.r*1.3-.2+.4*n.y+lies*(1.5*(tuft.b-.5)-.18)));
    base=mix(base,dye(vec3(.500,.385,.330))*(.62+.62*bark.g+.20*tuft.a),worn*.55);
    base=mix(base,mossInk,mossy*detail);
-   float lichen=smoothstep(.60,.66,skin.b*.6+bark.b*.42)*(1.-mossy)*(1.-sat(worn*2.));
-   base=mix(base,dye(vec3(.560,.585,.520)),lichen*.46);
+   // Crusts that thin out towards the edge, and are not all of one tone.
+   float lichen=smoothstep(.55,.73,skin.b*.6+bark.b*.42+.14*(tuft.g-.5))*(1.-mossy)*(1.-sat(worn*2.));
+   base=mix(base,dye(vec3(.560,.585,.520))*(.72+.52*tuft.r),lichen*.44);
    n=normalize(n+(bark.grb-.5)*.50*detail*(1.-.5*worn)+(skin.bgr-.5)*.24*detail+(tuft.grb-.5)*.55*mossy*lies*detail);
    ao=A.x*mix(1.,.72,fold)*mix(1.,.70+.42*tuft.b,mossy*lies*detail);rim=.24;rough=.94;
 `

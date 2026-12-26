@@ -4,7 +4,7 @@ import {ring,sweep} from '../../src/art/sweep'
 import {Course} from '../../src/environment/course'
 import {giant} from '../../src/environment/jungle'
 import {Mason} from '../../src/environment/masonry'
-import {V,TAU,clamp,fbm,mix,noise,rng,smooth} from '../../src/math'
+import {V,TAU,clamp,fbm,mix,noise,rng,smooth,up} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {Relief} from '../../src/world/relief'
 import {hideOf} from '../render/hide'
@@ -57,8 +57,9 @@ const section=(s:number,k:number)=>{let i=1;while(i<sections.length-1&&sections[
 /** Each cave leads in from the corner of the snout: inwards, down, and back into the head. */
 const into=nostrils.map(p=>new V(p.x>skull.x?-.42:.42,-.34,.84).normalize()),gap=new V()
 /** How dark it is there: at the mouth, and in the caves. */
-const gloom={mouth:0,cave:0}
-function headPoint(s:number,a:number,out:V){
+const gloom={mouth:0,cave:0,deep:0}
+/** The rock without its caves. */
+function skin(s:number,a:number,out:V){
    // From here on it rounds off, and closes at the tip of the nose.
    const front=smooth(0,1,(s-.86)/.14),t=clamp((s-.86)/.14),round=Math.pow(Math.max(0,1-Math.pow(t,2.4)),1/2.2),lo=mix(section(s,3),1.3,front)
    const w=section(s,1)*round,h=mix(lo,section(s,2),round),c=Math.cos(a),q=Math.sin(a)
@@ -71,27 +72,71 @@ function headPoint(s:number,a:number,out:V){
    x*=1-.10*mouth
    const wob=((noise(s*9+3,a*2.2)-.5)*.5+(noise(s*27,a*6.3)-.5)*.16)*mix(1,round,front)
    out.set(skull.x+x*(1+wob*.10),y+wob*.7*Math.max(0,q),-n+.22*mouth*front)
-   gloom.mouth=mouth;gloom.cave=0
+   gloom.mouth=mouth
+}
+/** And what a cave does to a point of it. */
+function dent(out:V){
+   gloom.cave=gloom.deep=0
    nostrils.forEach((p,i)=>{
       gap.subVectors(out,p);const along=gap.dot(into[i]);if(Math.abs(along)>1.5)return
       const d=gap.addScaledVector(into[i],-along).length(),f=smooth(1.02,.40,d),rim=smooth(.80,1.02,d)*smooth(1.55,1.08,d)
-      out.addScaledVector(into[i],2.1*f-.17*rim);if(f>gloom.cave)gloom.cave=f
+      out.addScaledVector(into[i],2.1*f-.17*rim);if(f>gloom.cave){gloom.cave=f;gloom.deep=2.1*f-.17*rim}
    })
+}
+// The rim of a cave would run across the squares of the net, and have teeth. So the net has a gap there, and in it
+// lies a piece of the same surface made of circles.
+const circles=[0,.14,.28,.40,.50,.58,.65,.71,.77,.82,.87,.92,.97,1.02,1.08,1.15,1.24,1.36],spokes=88,gapAt=15
+function rings(i:number){
+   const axis=into[i],x=new V().crossVectors(up,axis).normalize(),y=new V().crossVectors(axis,x),q=new V(),at=(s:number,a:number)=>{skin(s,a,q);q.sub(nostrils[i]);return [q.dot(x),q.dot(y)] as const}
+   // Which point of the skin lies so far to the side of the axis: a few steps of Newton, short ones.
+   const find=(s:number,a:number,u:number,v:number)=>{
+      for(let k=0;k<30;k++){
+         const [u0,v0]=at(s,a),eu=u-u0,ev=v-v0;if(eu*eu+ev*ev<1e-7)break
+         const h=.0008,g=.003,[us,vs]=at(s-h,a),[ua,va]=at(s,a+g),A=(u0-us)/h,B=(ua-u0)/g,C=(v0-vs)/h,D=(va-v0)/g,det=A*D-B*C;if(Math.abs(det)<.02)break
+         const ds=(D*eu-B*ev)/det,da=(A*ev-C*eu)/det,far=Math.hypot(ds*skull.long,da*3),short=Math.min(1,.12/Math.max(far,1e-6));s=clamp(s+ds*short,.5,.9995);a+=da*short
+      }
+      return [s,a] as const
+   }
+   let best=[.95,0] as readonly [number,number],near=Infinity
+   for(let j=0;j<40;j++)for(let k=0;k<60;k++){const s=.88+j*.0029,a=k/60*Math.PI,[u,v]=at(s,a);if(q.dot(axis)>1.2||q.dot(axis)<-1.2)continue;const d=u*u+v*v;if(d<near){near=d;best=[s,a]}}
+   const out:(readonly [number,number])[][]=[]
+   for(const [k,d] of circles.entries())out.push(Array.from({length:spokes},(_,l)=>{const t=l/spokes*TAU,from=k?out[k-1][l]:best;return find(...from,Math.cos(t)*d,Math.sin(t)*d)}))
+   return out
 }
 function head(paint:T.Material){
    // Close rings where the snout rounds off: there it is more than a metre from one to the next.
    const at=[...Array.from({length:104},(_,j)=>j/104*.87),...Array.from({length:62},(_,j)=>.87+.13*Math.sin(j/61*Math.PI/2))],rows=at.length-1
-   const b=new Draft(),cols=148,p=new V(),ink=new T.Color()
-   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const s=at[j],a=-.5*Math.PI+TAU*(i%cols)/cols;headPoint(s,a,p)
-      let shade=(1-.55*gloom.mouth)*mix(1,.13,Math.pow(gloom.cave,1.3))
-      // Its eyes are shut: a long curve with the lid above it.
-      const ex=(s-.415)/.075,ey=(p.y-2.75-.42*(1-ex*ex)*-1),eye=Math.abs(ex)<1&&Math.abs(p.x-skull.x)>2.6?Math.exp(-((ey/.10)**2))*(1-ex**4):0
-      shade*=1-.62*eye
-      ink.setRGB(shade,shade,shade)
-      b.point(p,ink,20+i/cols*12,s*13,clamp(.55+.45*shade),0,.5)
+   const b=new Draft(),cols=148,ink=new T.Color(),d1=new V(),d2=new V(),lean=new V()
+   /** One net of points, with the way each of them looks worked out from its four neighbours, also where a piece is missing. */
+   const net=(nx:number,ny:number,front:V,where:(i:number,j:number)=>readonly [s:number,a:number],sink?:(j:number)=>number)=>{
+      const first=b.count,points:V[]=[],paints:[shade:number,deep:number][]=[]
+      for(let j=0;j<=ny;j++)for(let i=0;i<nx;i++){
+         const [s,a]=where(i,j),p=new V();skin(s,a,p);dent(p)
+         let shade=1-.55*gloom.mouth
+         // Its eyes are shut: a long curve with the lid above it.
+         const ex=(s-.415)/.075,ey=(p.y-2.75-.42*(1-ex*ex)*-1),eye=Math.abs(ex)<1&&Math.abs(p.x-skull.x)>2.6?Math.exp(-((ey/.10)**2))*(1-ex**4):0
+         shade*=1-.62*eye;points.push(p);paints.push([shade,clamp(gloom.deep/2.1)])
+      }
+      for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+         const k=i%nx,o=j*nx+k,[s]=where(k,j),[shade,deep]=paints[o]
+         d1.subVectors(points[j*nx+(k+1)%nx],points[j*nx+(k+nx-1)%nx]);d2.subVectors(points[Math.min(ny,j+1)*nx+k],points[Math.max(0,j-1)*nx+k])
+         lean.crossVectors(d1,d2);if(lean.lengthSq()<1e-12)lean.copy(front)
+         lean.normalize();ink.setRGB(shade,shade,shade)
+         const p=points[o].clone();if(sink)p.addScaledVector(lean,-sink(j))
+         b.point(p,ink,20,s*13,clamp(.55+.45*shade),deep,.5,lean)
+      }
+      return first
    }
-   b.join(0,cols,rows)
+   const mouths=nostrils.map((_,i)=>rings(i)),inside=(s:number,a:number)=>mouths.some(r=>{
+      const line=r[gapAt];let odd=false
+      for(let i=0,k=line.length-1;i<line.length;k=i++){const [s0,a0]=line[i],[s1,a1]=line[k];if(a0>a!==a1>a&&s<(s1-s0)*(a-a0)/(a1-a0)+s0)odd=!odd}
+      return odd
+   })
+   const angle=(i:number)=>-.5*Math.PI+TAU*i/cols,first=net(cols,rows,new V(0,0,-1),(i,j)=>[at[j],angle(i)]),row=cols+1
+   const covered=new Uint8Array(row*(rows+1));for(let j=0;j<=rows;j++)if(at[j]>.8)for(let i=0;i<=cols;i++)covered[j*row+i]=Number(inside(at[j],angle(i)))
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const o=j*row+i;if(covered[o]&&covered[o+1]&&covered[o+row]&&covered[o+row+1])continue;b.quad(first+o,first+o+1,first+o+row+1,first+o+row)}
+   // The outermost circles go under the net, so that there is no gap between the two.
+   mouths.forEach((r,k)=>b.join(net(spokes,circles.length-1,into[k].clone().negate(),(i,j)=>r[j][i],j=>j>gapAt?.03*(j-gapAt):0),spokes,circles.length-1))
    return b.mesh(paint,'The Nodding Rock')
 }
 // ----------------------------------------------------- the stones on the spine

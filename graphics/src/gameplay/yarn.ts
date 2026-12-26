@@ -40,6 +40,10 @@ interface Host{
    cue(kind:Sfx,at:V,tone?:number,phrase?:number):void;speak(text:string,time?:number):void
 }
 const sides=6,links=36
+/** A loop that lies any way at all. Turned about two axes that are not its own, or all of them would cross at the same two points. */
+const anyway=(r:ReturnType<typeof rng>)=>{const a=r(0,TAU),b=Math.acos(r(0,TAU)/TAU*2-1);return new T.Quaternion().setFromEuler(new T.Euler(0,a,b,'YZX'))}
+/** One turn of its three threads is as long as the rope is round, however thick it is. Shorter, and it looks like a hose. */
+const lay=(thick:number)=>.08/thick
 export class Yarn<P extends Placed=Placed> implements Part<P>{
    readonly root=new T.Group()
    /** Which one he has in his hand, and how much of each has run out, from 0 to 1. */
@@ -64,21 +68,22 @@ export class Yarn<P extends Placed=Placed> implements Part<P>{
          const {at,radius,loop,stop=loop}=k.post,m=Math.ceil(TAU*radius/.3),y=k.at().y,s=(k.size??.5)*.95
          for(let j=0;j<m;j++){const a=TAU*j/m,e=stop?.(a)??new V(Math.cos(a)*radius,0,Math.sin(a)*radius);r.floor.add({x:at.x+e.x,z:at.z+e.z,radius:.16,bottom:y-s-.5,top:y+s+.3,when:there(k)})}
       }
-      const wool=celPaint(u,`float f_=fract(patchUV.x*3.+patchUV.y*6.),ply_=sin(f_*3.1416),hair_=texture(randomField,vec2(patchUV.x*.9-patchUV.y*.35,patchUV.y*1.3+patchUV.x*.5)*2.3).r,tuft_=texture(randomField,vec2(patchUV.y*7.1,f_*.8)).g;
-         base*=mix(.46,1.10,pow(ply_,.6))*(.84+.34*hair_)*(.90+.22*tuft_);ao*=mix(.62,1.,ply_);wrap=.35;rim=.55;add=C*.10*(1.-day);`)
+      // Three threads laid round one another. From afar they run into one, before they are thinner than a dot of the picture.
+      const wool=celPaint(u,`float f_=fract(patchUV.x*3.+patchUV.y*6.),fine_=min(fwidth(patchUV.x),fwidth(fract(patchUV.x+.5)))*3.+fwidth(patchUV.y)*6.,ply_=mix(sin(f_*3.1416),.70,smoothstep(.10,.55,fine_)),hair_=texture(randomField,vec2(patchUV.x*.9-patchUV.y*.35,patchUV.y*1.3+patchUV.x*.5)*2.3).r,tuft_=texture(randomField,vec2(patchUV.y*7.1,f_*.8)).g;
+         base*=mix(.60,1.10,pow(ply_,.6))*(.84+.34*hair_)*(.90+.22*tuft_);ao*=mix(.74,1.,ply_);wrap=.5;rim=.55;add=C*mix(.10,.13,day)*mix(.5,1.,ply_);`)
       this.root.name='Dream yarn'
       knots.forEach((k,i)=>{
          const g=new T.Group(),b=new Draft(),r=rng(i*31+7),s=k.size??.5
          // Loops upon loops, each round another axis; or a coil, if there is a post in it.
-         if(k.post){const n=Math.ceil(k.long)*2+2,w=k.post.radius+.07;for(let q=0;q<n;q++){const y=(q/(n-1)-.5)*s*1.9,on=k.post.loop,m=on?72:24;sweep(b,Array.from({length:m+1},(_,j)=>{const a=TAU*j/m,e=on?on(a):new V(Math.cos(a)*w,0,Math.sin(a)*w);return ring(new V(e.x*(1+r(-.004,.006)),e.y+y+(on?.05:.10)*Math.sin(a*(on?3:1)+q*2.1),e.z*(1+r(-.004,.006))),on?.085:.062)}),tint(r),{sides:9,divisions:m*2,length:on?1:3})}
-            if(!k.post.loop)for(let q=0;q<4;q++){const a=q*1.6+.3;sweep(b,Array.from({length:17},(_,j)=>{const e=TAU*j/16;return ring(new V(Math.cos(a+Math.cos(e)*.42)*(w+.12),Math.sin(e)*s*.72,Math.sin(a+Math.cos(e)*.42)*(w+.12)),.058)}),tint(r),{sides:7,divisions:34,length:3})}}
+         if(k.post){const n=Math.ceil(k.long)*2+2,w=k.post.radius+.07;for(let q=0;q<n;q++){const y=(q/(n-1)-.5)*s*1.9,on=k.post.loop,m=on?72:24;sweep(b,Array.from({length:m+1},(_,j)=>{const a=TAU*j/m,e=on?on(a):new V(Math.cos(a)*w,0,Math.sin(a)*w);return ring(new V(e.x*(1+r(-.004,.006)),e.y+y+(on?.05:.10)*Math.sin(a*(on?3:1)+q*2.1),e.z*(1+r(-.004,.006))),on?.085:.062)}),tint(r),{sides:9,divisions:m*2,length:lay(on?.085:.062)})}
+            if(!k.post.loop)for(let q=0;q<4;q++){const a=q*1.6+.3;sweep(b,Array.from({length:17},(_,j)=>{const e=TAU*j/16;return ring(new V(Math.cos(a+Math.cos(e)*.42)*(w+.12),Math.sin(e)*s*.72,Math.sin(a+Math.cos(e)*.42)*(w+.12)),.058)}),tint(r),{sides:7,divisions:34,length:lay(.058)})}}
          else for(let q=0;q<15;q++){
-            const axis=new T.Quaternion().setFromEuler(new T.Euler(r(0,TAU),r(0,TAU),0)),w=s*r(.62,.98),wob=r(.02,.10)
-            sweep(b,Array.from({length:21},(_,j)=>{const a=TAU*j/20;return ring(new V(Math.cos(a)*w,Math.sin(a*3+q)*wob*s,Math.sin(a)*w).applyQuaternion(axis),s*r(.085,.115))}),tint(r),{sides:9,divisions:56,length:3})
+            const axis=anyway(r),w=s*r(.62,.98),wob=r(.02,.10)
+            sweep(b,Array.from({length:21},(_,j)=>{const a=TAU*j/20;return ring(new V(Math.cos(a)*w,Math.sin(a*3+q)*wob*s,Math.sin(a)*w).applyQuaternion(axis),s*r(.085,.115))}),tint(r),{sides:9,divisions:56,length:lay(s*.10)})
          }
          let bow:T.Object3D|undefined
-         if(k.end){const e=new Draft();for(let q=0;q<7;q++){const axis=new T.Quaternion().setFromEuler(new T.Euler(r(0,TAU),r(0,TAU),0)),w=.30*r(.7,1);sweep(e,Array.from({length:17},(_,j)=>{const a=TAU*j/16;return ring(new V(Math.cos(a)*w,.03*Math.sin(a*3),Math.sin(a)*w).applyQuaternion(axis),.058)}),tint(r),{sides:7,divisions:34,length:3})}
-            sweep(e,[ring(new V(0,-.2,0),.055),ring(new V(.10,-.45,.10),.05),ring(new V(.02,-.75,.06),.045),ring(new V(.12,-.95,.12),.02)],tint(r),{sides:6,divisions:10,length:3})
+         if(k.end){const e=new Draft();for(let q=0;q<7;q++){const axis=anyway(r),w=.30*r(.7,1);sweep(e,Array.from({length:17},(_,j)=>{const a=TAU*j/16;return ring(new V(Math.cos(a)*w,.03*Math.sin(a*3),Math.sin(a)*w).applyQuaternion(axis),.058)}),tint(r),{sides:7,divisions:34,length:lay(.058)})}
+            sweep(e,[ring(new V(0,-.2,0),.055),ring(new V(.10,-.45,.10),.05),ring(new V(.02,-.75,.06),.045),ring(new V(.12,-.95,.12),.02)],tint(r),{sides:6,divisions:10,length:lay(.05)})
             bow=e.mesh(wool,'Loose end');bow.position.copy(k.end);bow.userData.noClip=bow.userData.aloft=true;this.root.add(bow)}
          this.bows.push(bow)
          const m=b.mesh(wool,'Knot');m.userData.noClip=true;g.add(m);g.userData.aloft=m.userData.aloft=true;this.root.add(g);this.balls.push(g)
