@@ -13,8 +13,9 @@ export class Hand{
    seconds=0
    // Whoever wants to look over his shoulder.
    watch?:()=>void
-   constructor(journal=new Journal()){
-      this.run=new Run(new Floor(new Directory()),journal)
+   /** With `run` he plays one that is there already, before a picture for instance. */
+   constructor(journal=new Journal(),run?:Run){
+      this.run=run??new Run(new Floor(new Directory()),journal)
    }
    step(o:Partial<Orders>={},n=1){
       for(let k=0;k<n;k++){

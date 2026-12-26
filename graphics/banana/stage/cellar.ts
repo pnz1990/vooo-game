@@ -4,15 +4,12 @@ import {halfColumn,jamb,voussoirs} from '../../src/environment/walls'
 import {cluster,drips} from '../../src/environment/amber'
 import type {Side} from './fittings'
 import {at,brass,bronze,copper,cream,dark,ink,iron,steel,type Smith} from './smith'
-import {alley,anchors,arch,cave,cellarY,chamber,cradle,eastEnd,far,gantryY,grates,isle,ledge,lobby,northBank,pit,ribs,shore,side,sluice,southBank,southEnd,tide,tunnel,vaultAt,westEnd} from './plan'
+import {alley,anchors,arch,cave,cellarY,chamber,cradle,eastEnd,far,gantryY,grates,isle,ledge,lobby,northBank,pit,ribs,shore,side,sluice,soffit,southBank,southEnd,tide,tunnel,vaultAt,westEnd} from './plan'
 
 // What stands still under the hall: the vaults over the lake of syrup, the
 // piers they rest on, the first room, the chamber of the roots and the tunnel.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),clay=0x6d4c42,old=0x5f463f,yellow=0xc8892b,capstone=0x9a8a72
 const dressed=[0xa8977b,0x94846b,0xb3a286,0x8a7a62] as const
-const mid=(cave.n0+cave.n1)/2,span=(cave.n1-cave.n0)/2
-// How high the underside of a rib is, that far from the middle.
-export const soffit=(n:number)=>{const u=Math.min(1,Math.abs(n-mid)/span);return cave.top-.8-5.2*u**4.5}
 // One arch of brick across the whole cave.
 function rib(b:Smith,slab:Smith,x:number){
    const w=.8,steps=30,tone=ink(0x7a5446),dim=ink(0x67463c),p=new V()

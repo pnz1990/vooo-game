@@ -176,5 +176,5 @@ export function rooftops({box,deck,way,post,rail}:Tools,discs:Turntable[],shells
    deck('plank',loft.x0,loft.x1,loft.n0,loft.n1,loft.y,.3,{bare:'s'});rail(loft.y,[43.9,loft.n1-.1],[loft.x1-.1,loft.n1-.1],[loft.x1-.1,loft.n0+.1])
    const c=balcony
    disc('balcony',c.x,c.n,c.r,c.y,.7);deck('stone',c.walk.x0,c.walk.x1,-46,c.walk.n1,c.y,.7,{bare:'sw'})
-   wall({id:'parapet',x:c.x,n:c.n,r:c.r-.12,t:.16,y0:c.y,y1:c.y+1.06,thin:true,gaps:[{g:0,w:.26},{g:1.42,w:.17}]});rail(c.y,[56.1,c.walk.n1-.1],[c.walk.x1-.1,c.walk.n1-.1],[c.walk.x1-.1,-44.6])
+   wall({id:'parapet',x:c.x,n:c.n,r:c.r-.12,t:.16,y0:c.y,y1:c.y+1.06,thin:true,gaps:[{g:0,w:.26},{g:1.42,w:.17}]});for(const g of [-1.55,-.26,.26,1.25])post(c.x+Math.sin(g)*(c.r-.12),c.n+Math.cos(g)*(c.r-.12),.2,c.y,c.y+1.72,{thin:true});rail(c.y,[56.1,c.walk.n1-.1],[c.walk.x1-.1,c.walk.n1-.1],[c.walk.x1-.1,-44.6])
 }

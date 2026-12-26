@@ -17,6 +17,8 @@ import {steam} from '../../src/render/steam'
 // Everything in the machine that moves by the rules.
 const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),yellow=0xc8892b,red=0xa33a22
 const railY=landingY+5.36
+// The lens rides four metres over the boards of the lift. Its roof is well above that.
+const headroom=1.3
 export const inks:Record<Size,number>={S:0xd9a441,M:0xb5623a,L:0x9a7a3a,F:0x7d8f86}
 // A wheel with teeth of the size that fits the board.
 export const boardGear=(n:number,ink:number,wide=.17)=>gear(n,wide,ink,{spokes:n>18?6:n>13?5:4,rim:.20,hub:.2},pitch/tooth)
@@ -101,12 +103,12 @@ export class MillArt{
       const {x0,x1,n0,n1}=pit,hx=(x1-x0)/2-.1,hz=(n1-n0)/2-.1,f=new Smith(750),planks=new Smith(751),light=new Smith(752)
       for(let i=0;i<14;i++)planks.solid(new V(0,-.05,-hz+(i+.5)*2*hz/14),X,Y,Z,hx-.04,.05,hz/14-.014,i%2?0x94703f:0x876238)
       for(const x of [-1,1])f.solid(new V(x*(hx-.05),-.14,0),X,Y,Z,.10,.16,hz,yellow);for(const z of [-1,1])f.solid(new V(0,-.14,z*(hz-.05)),X,Y,Z,hx,.16,.10,yellow);for(const x of [-.5,.5])f.solid(new V(x*hx,-.26,0),X,Y,Z,.12,.14,hz-.1,iron)
-      // Open to the landing in the west, and to the cellar in the north.
-      const rail=(line:V[])=>f.rail(line,copper)
+      // Open to the landing in the west, and to the cellar in the north. Its roof is so high that the lens rides below it.
+      const over=headroom,rail=(line:V[])=>f.rail(line,copper)
       rail([new V(-hx+.7,0,hz-.12),new V(hx-.14,0,hz-.12),new V(hx-.14,0,-hz+.7)])
-      for(const x of [-hx+.55,hx-.55])for(const z of [-hz+.55,hz-.55]){f.beam(new V(x,0,z),new V(x,3.9,z),.12,.12,iron)}
-      for(const z of [-hz+.55,hz-.55])f.girder(new V(-hx+.4,4,z),new V(hx-.4,4,z),.2,.34,yellow);for(const x of [-hx+.55,0,hx-.55])f.beam(new V(x,4.1,-hz+.4),new V(x,4.1,hz-.4),.14,.2,iron)
-      f.drum(new V(-.5,4.45,0),new V(.5,4.45,0),.4,bronze,{sides:18});light.lathe(0,0,[[0,3.32],[.14,3.4],[.18,3.55],[.08,3.72]],0xffd48a,12);f.lathe(0,0,[[.6,3.6],[.36,3.86],[.1,3.98]],0x3d5a50,16)
+      for(const x of [-hx+.55,hx-.55])for(const z of [-hz+.55,hz-.55]){f.beam(new V(x,0,z),new V(x,3.9+over,z),.12,.12,iron)}
+      for(const z of [-hz+.55,hz-.55])f.girder(new V(-hx+.4,4+over,z),new V(hx-.4,4+over,z),.2,.34,yellow);for(const x of [-hx+.55,0,hx-.55])f.beam(new V(x,4.1+over,-hz+.4),new V(x,4.1+over,hz-.4),.14,.2,iron)
+      f.drum(new V(-.5,4.45+over,0),new V(.5,4.45+over,0),.4,bronze,{sides:18});light.lathe(0,0,[[0,3.32+over],[.14,3.4+over],[.18,3.55+over],[.08,3.72+over]],0xffd48a,12);f.lathe(0,0,[[.6,3.6+over],[.36,3.86+over],[.1,3.98+over]],0x3d5a50,16)
       this.lift.add(planks.mesh(board,'Lift boards'),f.mesh(metal,'Lift frame'),light.mesh(lit(u,this.lamp),'Lift lamp'))
       this.lift.position.copy(at((x0+x1)/2,(n0+n1)/2,landingY));add(this.lift)
       this.ropes=many(cord(.05),metal,2,'Lift ropes',false)
@@ -159,7 +161,7 @@ export class MillArt{
       this.gears(dt,t)
       // --------------------------------------------------- the freight lift
       const {lift}=mill;this.lift.position.y=lift.y1;this.lamp.value=mill.has('lift')?1.5+.2*Math.sin(t*2):.1
-      ;[-1.2,1.2].forEach((x,i)=>this.rope(this.ropes,i,50+x*.2,-25,lift.y1+4.6,46.4));this.ropes.instanceMatrix.needsUpdate=true
+      ;[-1.2,1.2].forEach((x,i)=>this.rope(this.ropes,i,50+x*.2,-25,lift.y1+4.6+headroom,46.4));this.ropes.instanceMatrix.needsUpdate=true
       for(const i of [0,1])this.jets.value[i]=mill.steam.high[i]/strong
       this.fires.value=damp(this.fires.value,mill.steam.on?1.5+.35*Math.sin(t*7):.05,1.5,dt)
    }

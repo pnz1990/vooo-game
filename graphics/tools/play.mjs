@@ -7,8 +7,9 @@
 // `covered` is something before the lens that takes up a third of the picture, in a
 // scene as well. FROM and TO, in seconds, keep pictures of that stretch only.
 // EYES=1 looks at the depth of the finished picture as well, fifteen times a second:
-// `veiled` says that leaves or grass hid him, and `leafy` that they took up two
-// fifths of the picture right before the lens. Solid things do not count alone.
+// `veiled` says that something hid him, and `leafy` that it took up two fifths of the
+// picture right before the lens. It names what it was: a thing the lens ought to know
+// about, a leaf, or a ceiling that nobody entered in the plan.
 // COST=1 times a picture once a second instead, on the card and in the script,
 // and lists the dearest places. The machine must have nothing else to do. A shared
 // card hands out slices: past 2 ms the pause until the next slice counts as well.
@@ -32,7 +33,7 @@ try{
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    const r=await p.evaluate(async([name,every,from,to,dear,eyes,full,later])=>{
-      const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
+      const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),{blame}=await import('/tools/blame.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       run.journal.clock+=later
       const bot=new Bot(run),tick=1/120,small=document.createElement('canvas'),pen=small.getContext('2d'),kept=[],notes=[],scenes=[],last=new V(),chest=new V(),way=new V(),turned=g.camera.quaternion.clone(),still=g.camera.quaternion.clone()
@@ -57,8 +58,8 @@ try{
       // A moment is no fault. What lasts is one: from .4 s on it is written down.
       const spells={hidden:{t:0,most:0},close:{t:0,most:0},covered:{t:0,most:0},veiled:{t:0,most:0},leafy:{t:0,most:0}},spell=(what,on,much,long=.4,dt=1/60)=>{
          const o=spells[what]
-         if(on){o.t+=dt;if(much>=o.most){o.most=much;o.at=bot.here}if(o.t>=long&&!o.kept){o.kept=true;shots++;keep('note-'+String(shots).padStart(2,'0')+'-'+what)}}
-         else{if(o.t>=long)notes.push(`${what} at ${o.at} until ${bot.seconds.toFixed(0)} s, for ${o.t.toFixed(1)} s, picture ${shots}`);o.t=o.most=0;o.kept=false}
+         if(on){o.t+=dt;if(much>=o.most){o.most=much;o.at=bot.here}if(o.t>=long&&!o.kept){o.kept=true;shots++;o.by=sight&&/veiled|leafy/.test(what)?blame(g,run.hero.p,what==='leafy'):'';o.lens=['x','y','z'].map(k=>(k==='z'?-1:1)*g.camera.position[k]).map(v=>v.toFixed(1)).join(' ');keep('note-'+String(shots).padStart(2,'0')+'-'+what)}}
+         else{if(o.t>=long)notes.push(`${what} at ${o.at} until ${bot.seconds.toFixed(0)} s, for ${o.t.toFixed(1)} s, picture ${shots}${o.by?`, by ${o.by}, lens ${o.lens}`:''}`);o.t=o.most=0;o.kept=false}
       }
       last.copy(g.camera.position)
       bot.watch=()=>{

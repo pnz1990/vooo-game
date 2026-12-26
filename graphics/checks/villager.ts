@@ -33,7 +33,8 @@ export class Villager{
    run:Run
    deepest=0
    private bound=new V()
-   constructor(readonly floor:Floor,page?:object){this.run=this.wake(page)}
+   /** With `run` he plays one that is there already, before a picture for instance. */
+   constructor(readonly floor:Floor,page?:object,run?:Run){this.run=run??this.wake(page)}
    private wake(page?:object){return new Run(new Floor(this.floor.book,this.floor.rock,obstructions),page?new Journal(page as never):undefined)}
    get hero(){return this.run.hero}
    get where(){const {p}=this.hero;return [p.x,-p.z,p.y].map(v=>+v.toFixed(1))}

@@ -40,11 +40,10 @@ export function fence(u:Fields){
          vec4 slow=texture(randomField,vec2(q.x*5.+shift,h*.115-t*.085));
          vec4 quick=texture(randomField,vec2(q.x*15.+shift*3.,h*.3-t*.27)+(slow.gb-.5)*.09);
          float gust=.8+.2*sin(q.x*50.27+t*.8+layer*2.1)*sin(q.x*25.13-t*.53);
-         float f=slow.r*.74+quick.r*.66-.285-h/max(.02,level*gust)*.8;
-         // The lens often hangs over the lava. Open a window for it.
-         float near=smoothstep(2.4,7.6,distance(P,cameraPosition));
-         float grain=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
-         if(f<0.||near<grain)discard;
+         // The lens often hangs over the lava. Before it the tongues burn low, so that one sees over them.
+         float room=smoothstep(2.4,8.4,distance(P.xz,cameraPosition.xz));
+         float f=slow.r*.74+quick.r*.66-.285-h/max(.02,level*gust*room)*.8;
+         if(f<0.)discard;
          float w=fwidth(f)*1.4+.004;
          vec3 c=vec3(.86,.095,.012);
          c=mix(c,vec3(1.34,.31,.026),smoothstep(.07-w,.07+w,f));

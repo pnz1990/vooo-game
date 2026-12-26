@@ -17,6 +17,12 @@ export interface Played{
    teaching?:boolean;trading?:boolean;spill?:unknown
    step(o:Orders):void
 }
+/** Islands 1 to 4 have walkers of their own. Every step they make counts for the bot as well, and is watched.
+ * They put a prize away at once, so nobody who watches gets to see it: the lens would go to it and stay there. */
+export function follow(run:{step(o:Orders,dt?:number):void;trail:{prize?:unknown}},bot:{seconds:number;watch?():void}){
+   const step=run.step.bind(run),{trail}=run
+   run.step=(o,dt)=>{step(o,dt);bot.seconds+=tick;const {prize}=trail;trail.prize=undefined;bot.watch?.();trail.prize=prize}
+}
 const line_=(b:{p:V},ways:Ways,to:V,near:number)=>{const l=ways.path(b.p,to,near);return l[Math.min(2,l.length-1)]}
 export class Bot<R extends Played>{
    seconds=0

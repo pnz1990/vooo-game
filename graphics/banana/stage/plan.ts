@@ -137,6 +137,8 @@ export const knot={x:84,n:5.3,y:5.6}
 // Iron grates in the floor of the hall. That is all the daylight there is.
 export const grates=[{x:51.7,n:12},{x:28,n:10},{x:85.2,n:5.3},{x:70.5,n:-18.5},{x:98.8,n:4}].map(o=>({...o,half:1.7}))
 export const ribs=[33,44.5,56,67.5,79,90.5,102]
+// How high the underside of a rib is, that far from the middle of the cave.
+export const soffit=(n:number)=>{const u=Math.min(1,Math.abs(n*2-cave.n0-cave.n1)/(cave.n1-cave.n0));return cave.top-.8-5.2*u**4.5}
 export const deepIn=(x:number,n:number,y:number)=>y<floorY-1&&x>20.6&&x<109.4&&n<30&&!(n<pit.n1+.9&&x<pit.x1+1.4)
 function underworks(){
    const {x0:a,x1:e,n0:s,n1:n,bed}=cave,Y=cellarY
@@ -150,6 +152,10 @@ function underworks(){
    for(const x of ribs)for(const [q,z] of [[n-1.5,n],[s,s+1]] as const)box('none',x-1,x+1,q,z,bed,cave.top,{id:'pier'})
    // The arches come down to them, and nobody gets through where they do.
    for(const x of ribs)for(const [q,z,y] of [[n-2.5,n-1.5,6.65],[n-3.5,n-2.5,7.5],[n-4.5,n-3.5,8.2],[n-5.5,n-4.5,8.7],[s+1,s+2.5,6.15],[s+2.5,s+3.5,7.5],[s+3.5,s+4.5,8.2],[s+4.5,s+5.5,8.7]] as const)box('none',x-.8,x+.8,q,z,y,cave.top,{id:'rib'})
+   // Over the middle they are flat, and between them the ceiling hangs a little lower than the floor above it is thick.
+   for(const x of ribs)for(let i=0,w=(n-s-11)/8;i<8;i++){const q=s+5.5+i*w;box('none',x-.85,x+.85,q,q+w,Math.min(soffit(q),soffit(q+w)),cave.top,{id:'rib'})}
+   // In one place a hole of the hall hangs through it.
+   for(const [q,z,m] of [[a,nook.x0-.5,s],[nook.x1+.5,e,s],[nook.x0-.5,nook.x1+.5,nook.n1+.5]] as const)box('none',q,z,m,n,cave.top-.7,cave.top,{id:'ceiling'})
    // The south bank, and west along the wall to the sluice.
    deck('stone',47,53,s-1,s,Y,.6,{bare:'nesw'});bank(southBank,'w');deck('steel',27,southBank.x0,s,-5,Y,.4,{bare:'esw'});bank({x0:a,x1:27,n0:s,n1:.8,y:Y},'w')
    // Down to the bed of the lake.

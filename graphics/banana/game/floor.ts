@@ -292,6 +292,7 @@ export class Floor{
       for(const b of this.movers)if(!b.gone&&!(lens&&b.thin))slab(b)
       if(Math.abs(dy)>1e-6)for(const l of [this.rings,discs])for(const o of l){
          if(o.gone||o.thin||Math.abs(o.x-ox)>best+o.r1||Math.abs(o.n-on)>best+o.r1)continue
+         if(o.top){best=dome(o,o.top,ox,on,oy,dx,dn,dy,best,pad);continue}
          for(const h of [o.y+pad,o.y-o.thick-pad]){
             const t=(h-oy)/dy
             if(t>0&&t<best&&this.over(o,ox+dx*t,on+dn*t,pad))best=t
@@ -353,6 +354,18 @@ function stoutOf(l:Drawn){
    boxes.forEach((o,i)=>{const k=find(i),s=size.get(k);if(s){s[0]=Math.min(s[0],o[0]);s[1]=Math.max(s[1],o[1]);s[2]=Math.min(s[2],o[2]);s[3]=Math.max(s[3],o[3])}else size.set(k,[...o])})
    boxes.forEach((o,i)=>{const s=size.get(find(i))!;if(Math.max(s[1]-s[0],s[3]-s[2])>=.6)out.add(o)})
    return out
+}
+// The skin of a dome, for whoever is below it as for whoever is on it.
+function dome(o:Turntable,top:(d:number)=>number,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
+   const over=(t:number)=>{const d=Math.hypot(ox+dx*t-o.x,on+dn*t-o.n);return d>o.r1?0:oy+dy*t-top(d)},from=over(0),room=from>0?pad:o.thick+pad
+   if(Math.abs(from)<=room)return far
+   const meets=(t:number)=>{const h=over(t);return h!==0&&(from>0?h<room:h>-room)}
+   for(let t=0;t<far;){
+      const next=Math.min(far,t+.3)
+      if(meets(next)){let a=t,b=next;for(let i=0;i<6;i++){const m=(a+b)/2;if(meets(m))b=m;else a=m}return a}
+      t=next
+   }
+   return far
 }
 function round(o:Post,ox:number,on:number,oy:number,dx:number,dn:number,dy:number,far:number,pad:number){
    const x=ox-o.x,n=on-o.n,r=o.r+pad,a=dx*dx+dn*dn,b=x*dx+n*dn,c=x*x+n*n-r*r
