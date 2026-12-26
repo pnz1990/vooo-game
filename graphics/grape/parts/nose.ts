@@ -12,7 +12,7 @@ import {Color} from 'three'
 import {breath} from '../game/breath'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
-import {bronzeOf,frondOf,giantBarkOf,ruinOf} from '../render/paints'
+import {bronzeOf,giantBarkOf,ruinOf} from '../render/paints'
 import {nostrils} from '../stage/hill'
 import {halt,leafA,leafB,lee,niche,spark} from '../stage/hearths'
 import type {Isle} from '../stage/island'
@@ -45,7 +45,7 @@ export function nose(r:Run,isle:Isle,fires:Fires<Place>,gate:Gate){
       m.block(new V(p.x,p.y+.92,p.z),new V(.82,1.12,.30),{yaw:i?.10:-.08,tip:.05,roll:i?-.03:.04,round:.14,cells:4,band:[.62,.86]});m.rubble(p.x+(i?-1.3:1.3),p.y,p.z+.2,.5,2)
    }
    // The two leaves, and the root they hang from.
-   const pans=r.trail.add(new HangingLeaves(site,{a:leafA,b:leafB,beam:13.1,radius:1.42,up:()=>chest().chestUp},frondOf(u),bark))
+   const pans=r.trail.add(new HangingLeaves(site,{a:leafA,b:leafB,beam:13.1,radius:1.42,up:()=>chest().chestUp},u,bark))
    const root=new Draft(),ink=new Color(0x7a5f55),x=(leafA.x+leafB.x)/2,z=(leafA.z+leafB.z)/2
    sweep(root,[ring(new V(x+.6,8.6,-70.2),.62),ring(new V(x+.2,11.6,-67.4),.44),ring(new V(x,13.1,-64.6),.32),ring(new V(x,13.25,z),.27)],ink,{sides:12,divisions:22,length:1,ribs:(a,v)=>1+.10*Math.sin(3*a+v*9)})
    sweep(root,[ring(new V(leafA.x-.7,13.22,leafA.z-.1),.10),ring(new V(leafA.x,13.05,leafA.z),.17),ring(new V(x,13.25,z),.24),ring(new V(leafB.x,13.05,leafB.z),.17),ring(new V(leafB.x+.8,13.35,leafB.z-.2),.08)],ink,{sides:9,divisions:20,length:1,ribs:(a,v)=>1+.08*Math.sin(3*a+v*7)})

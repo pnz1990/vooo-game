@@ -15,6 +15,7 @@ import {onBack,standing} from '../stage/hill'
 import {inside as within} from '../stage/hollow'
 import {island,lantern} from '../stage/island'
 import {ground} from '../stage/land'
+import {pot} from '../stage/village'
 import {March} from './march'
 import {arc,den,palette} from './light'
 
@@ -49,6 +50,7 @@ export class Jungle extends WaterStage{
    private *lamps():Iterable<Lamp>{
       for(const [i,p] of lotuses.entries())yield {x:p.x,n:-p.z,y:.5,reach:3.4,power:.34,ink:i%5===0?[.62,.34,1]:[.20,.62,1]}
       for(const o of this.site.book.places)if(o.kind==='lantern')yield {x:o.at.x,n:-o.at.z,y:o.at.y+1.7,reach:5.2,power:1,ink:[1,.62,.26]}
+      yield {x:pot.x,n:pot.n,y:ground(pot.x,pot.n)+.4,reach:3.0,power:.75,ink:[1,.50,.20]}
       for(const o of giants)yield {x:o.x+1.9,n:o.n-1.2,y:ground(o.x+1.9,o.n-1.2)+.5,reach:2.6,power:.22,ink:[1,.50,.24]}
    }
    run?:Run

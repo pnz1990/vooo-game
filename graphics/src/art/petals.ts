@@ -4,13 +4,15 @@ import {V,TAU,mix,clamp} from '../math'
 
 // A tapered blade with arched spine, lateral curl and optional midrib.
 export function blade(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Color,
- options:{rows?:number;cols?:number;taper?:number;crease?:number;curl?:number;wind?:number;weight?:number}={}){
- const {rows=5,cols=2,taper=.72,crease=.23,curl=.04,wind=0,weight=0}=options
+ options:{rows?:number;cols?:number;taper?:number;crease?:number;curl?:number;wind?:number;weight?:number
+  /** For something one looks at from close by: its rows stand closer where the outline bends most, at both ends. */
+  fine?:boolean}={}){
+ const {rows=5,cols=2,taper=.72,crease=.23,curl=.04,wind=0,weight=0,fine=false}=options
  const k=b.count
  const p=new V(),n=new V(),color=new T.Color(),spine=new V()
  const tangent=new V().subVectors(tip,root)
  for(let j=0;j<=rows;j++){
-    const v=j/rows
+    const v=fine?.5-.5*Math.cos(Math.PI*j/rows):j/rows
     spine.copy(root).lerp(tip,v).addScaledVector(bulge,4*v*(1-v))
     const w=(.018+.982*Math.pow(Math.max(0,Math.sin(Math.PI*(taper>0?v:.5+.5*v))),Math.abs(taper)))
     n.copy(tangent).addScaledVector(bulge,4-8*v).cross(width).normalize()

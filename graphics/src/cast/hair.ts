@@ -74,13 +74,15 @@ function lock(b:Draft,s:Lock){
  b.join(start,cols,rows)
 }
 
+// Where a flick closes it faces along itself. Without that a tip that points at the lens is all edge.
+const closes=(t:number,thinner:number,along:number)=>smooth(.55,.9,t)*clamp(thinner/Math.max(along,1e-5),0,1.3)
 function flick(b:Draft,a:number,section:number[][],width:number,thickness:number,hue:number) {
  const ray=new V(Math.sin(a),0,Math.cos(a)),azimuth=new V(Math.cos(a),0,-Math.sin(a))
  const guide=new T.CatmullRomCurve3(section.map(([d,h,f])=>ray.clone().multiplyScalar(d).addScaledVector(azimuth,f).setY(h)))
  const w=12,h=22,start=b.count,c=new T.Color(0x522c1b).lerp(new T.Color(0x774528),hue)
  const tangent=new V(),side=azimuth.clone(),out=new V()
  let previous=guide.getTangent(0)
- const q=new T.Quaternion()
+ const q=new T.Quaternion(),bulgeAt=(t:number)=>.005+.995*Math.max(0,Math.sin(Math.PI*(t+.078*Math.sin(t*Math.PI))))**.788
  for(let j=0;j<=h;j++){
    const t=j/h,p=guide.getPoint(t)
    guide.getTangent(t,tangent)
@@ -88,13 +90,13 @@ function flick(b:Draft,a:number,section:number[][],width:number,thickness:number
    previous.copy(tangent)
    side.addScaledVector(tangent,-side.dot(tangent)).normalize()
    out.crossVectors(side,tangent).normalize()
-   const bulge=.005+.995*Math.sin(Math.PI*(t+.078*Math.sin(t*Math.PI)))**.788
+   const bulge=bulgeAt(t),t1=Math.min(1,t+1/h),closing=closes(t,width*(bulgeAt(t-1/h)-bulgeAt(t1)),guide.getPoint(Math.max(0,t-1/h)).distanceTo(guide.getPoint(t1)))
    const root=axis(a,.83)
    for(let i=0;i<=w;i++){
      const phase=TAU*i/w
      const x=Math.sin(phase),y=Math.cos(phase)
      const v=p.clone().addScaledVector(side,width*x*bulge*(1.-.28*t*t)).addScaledVector(out,y*bulge*thickness*(1.-.26*t)*(1.-.29*Math.abs(x)))
-     const n=out.clone().multiplyScalar(y).addScaledVector(side,.783*x).addScaledVector(root,.14).normalize()
+     const n=out.clone().multiplyScalar(y).addScaledVector(side,.783*x).addScaledVector(root,.14).addScaledVector(tangent,closing).normalize()
      const tint=c.clone().multiplyScalar(.76+.13*n.y+.16*t)
      b.point(v,tint,i/w,t,.62+.28*Math.sin(t*2.6),t**3*.0097,hue,n)
    }
@@ -177,6 +179,9 @@ export function chestnut(u:Fields){
     flick(b,a,[[.13,.251,-.036],[.18,.214,.043],[.19,.166,.034],[.176,h+.019,-.008],[d,h,-.047]],.032,.015,r(.106,.38))
  }
  const dye=celPaint(u,/*glsl*/`
+   // The normals of a lock point away from the head on every side of it. Turned round where one happens to see it from
+   // within they would point into the head, and all of it would be edge: white specks, like eyes in his hair.
+   n=normalize(N);
    float cut=abs(patchUV.x-.5);
    float line=1.-smoothstep(.007,.031,abs(cut-.32));
    float warm=smoothstep(.34,.68,n.y*.793+A.z*.249);

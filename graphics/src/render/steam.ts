@@ -20,7 +20,10 @@ const puff=globals+/*glsl*/`
          enter(P,vec3(0.));
          vec3 lit=ambientSky()*1.15+lightColour()*mix(.36,.22,housedAt)*(.75+.5*smoothstep(-.6,.8,dot(q,vec2(-.4,.7))+.6*(b-.5)))+hall.rgb*hall.rgb*8.*mix(.3,1.,lamped)*.5;
          #else
-         vec3 lit=vec3(1.);
+         vec3 lit=mix(vec3(.30,.33,.46),vec3(1.),day);
+         #ifdef MOOD
+         lit+=lampsNear(vec3(.55),vec3(0.),P);
+         #endif
          #endif
          float near=smoothstep(.6,3.2,distance(cameraPosition,P));
          gl_FragColor=vec4(air(tone*lit,P),body*life.z*near*parting());

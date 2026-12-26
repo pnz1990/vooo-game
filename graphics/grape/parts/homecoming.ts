@@ -73,9 +73,9 @@ export class Homecoming implements Part<Place>{
       })
    }
    private lift(age:number){
-      // Down she comes, and stops a hand above the rim. Wiggles her toes. Then, very carefully, up and away.
+      // Down she comes, and stops a hand above the poles. Wiggles her toes. Then, very carefully, up and away.
       const down=smooth(0,1.12,age),up=smooth(3.9,6.6,age)
-      return {y:mix(17,2.02,Math.pow(down,.7))+.10*Math.exp(-Math.max(0,age-1.12)*4)*Math.sin((age-1.12)*22)*smooth(1.1,1.2,age)+15*up*up,x:4.5*up,roll:.05*Math.sin(age*7)*smooth(1.5,2,age)*smooth(3.6,3,age)}
+      return {y:mix(17,2.40,Math.pow(down,.7))+.10*Math.exp(-Math.max(0,age-1.12)*4)*Math.sin((age-1.12)*22)*smooth(1.1,1.2,age)+15*up*up,x:4.5*up,roll:.05*Math.sin(age*7)*smooth(1.5,2,age)*smooth(3.6,3,age)}
    }
    private thanks(){
       const {head}=this.c.mama,shot={eye:head.localToWorld(new V(2.6,4.9,15.2)),look:head.localToWorld(new V(.1,2.2,3.4)),fov:46}

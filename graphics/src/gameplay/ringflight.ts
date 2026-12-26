@@ -48,6 +48,7 @@ export class RingFlight<P extends Placed=Placed> implements Part<P>{
    private readonly took:number[]
    private readonly shown:number[]
    private readonly heat:{value:number}[]=[]
+   private readonly thin:{value:number}[]=[]
    private readonly table:V[]
    constructor(u:Fields,readonly r:Host,readonly o:Flight){
       this.curve=new T.CatmullRomCurve3(o.line.map(p=>p.clone()),false,'centripetal');this.curve.arcLengthDivisions=600;this.length=this.curve.getLength()
@@ -57,12 +58,12 @@ export class RingFlight<P extends Placed=Placed> implements Part<P>{
       // A hoop of twisted tendrils, with light in it.
       const b=new Draft(),g=new Draft()
       for(const k of [0,1,2])sweep(b,Array.from({length:217},(_,i)=>{const a=i/216*TAU,q=a*9+k*TAU/3;return ring(new V(Math.cos(a)*(radius+.055*Math.cos(q)),Math.sin(a)*(radius+.055*Math.cos(q)),.055*Math.sin(q)),.034)}),new T.Color([0xffd98a,0xf2b45a,0xffe9b8][k]),{sides:7,divisions:150})
-      sweep(g,Array.from({length:97},(_,i)=>{const a=i/96*TAU;return ring(new V(Math.cos(a)*radius,Math.sin(a)*radius,0),.17)}),new T.Color(0xffb84a),{sides:12,divisions:120})
+      sweep(g,Array.from({length:97},(_,i)=>{const a=i/96*TAU;return ring(new V(Math.cos(a)*radius,Math.sin(a)*radius,0),.17)}),new T.Color(0xffb84a),{sides:26,divisions:120})
       const twisted=b.geometry(),round=g.geometry()
       this.at.forEach((p,i)=>{
-         const heat={value:0};this.heat.push(heat)
-         const vines=celPaint(u,'base*=.8+.3*sin(patchUV.y*40.);add=C*(heat*.62+.07);rim=.4;',{heat}),glow=celPaint(u,'float f_=pow(sat(dot(n,normalize(cameraPosition-P))),2.2);add=C*heat*f_*.26;base=vec3(0.);diffuseOnly=0.;',{heat})
-         vines.fragmentShader='uniform float heat;\n'+vines.fragmentShader;glow.fragmentShader='uniform float heat;\n'+glow.fragmentShader
+         const heat={value:0},thin={value:0};this.heat.push(heat);this.thin.push(thin)
+         const vines=celPaint(u,'base*=.8+.3*sin(patchUV.y*40.);add=C*(heat*.62+.07);rim=.4;',{heat,thin},'P-=normalize(N)*thin;'),glow=celPaint(u,'float f_=pow(sat(dot(n,normalize(cameraPosition-P))*1.12-.12),2.2)*smoothstep(1.2,3.4,distance(cameraPosition,P));add=C*heat*f_*.175;base=vec3(0.);diffuseOnly=1.;',{heat})
+         vines.vertexShader='uniform float thin;\n'+vines.vertexShader;vines.fragmentShader='uniform float heat;\n'+vines.fragmentShader;glow.fragmentShader='uniform float heat;\n'+glow.fragmentShader
          glow.transparent=true;glow.depthWrite=false;glow.blending=T.AdditiveBlending
          const w=new T.Group(),halo=new T.Mesh(round,glow),hoop=new T.Mesh(twisted,vines);halo.name='Light in the ring';hoop.name='Ring';halo.renderOrder=18;w.add(hoop,halo);w.position.copy(p)
          w.quaternion.setFromUnitVectors(new V(0,0,1),this.way(this.stations[i]));w.traverse(m=>{m.userData.loose=m.userData.noClip=m.userData.aloft=m.userData.noShade=true});w.visible=false;this.rings.push(w);this.root.add(w)
@@ -120,13 +121,15 @@ export class RingFlight<P extends Placed=Placed> implements Part<P>{
       }
    }
    draw(t:number,dt:number){
-      const {rings,took,shown,heat,next}=this,{r}=this
+      const {rings,took,shown,heat,thin,next}=this,{r}=this
       rings.forEach((g,i)=>{
          if(this.on)shown[i]=Math.min(1,shown[i]+dt*2.4);else if(took[i]<0)shown[i]=Math.max(0,shown[i]-dt*2)
          const age=took[i]>=0?r.t-took[i]:-1,gone=age>.7,k=smooth(0,1,shown[i])
          if(!(g.visible=k>0&&!gone))return
          const live=this.on&&i===next
          g.scale.setScalar(age>=0?1+.55*smooth(0,.7,age):k*(1+(live?.035*Math.sin(t*6):0)))
+         // One he has flown through opens wide, and its tendrils grow thinner until nothing is left of them.
+         thin[i].value=age>=0?.034*g.scale.x*smooth(.10,.62,age):0
          heat[i].value=age>=0?2.4*smooth(.7,.05,age):damp(heat[i].value,i<next?.10:live?1.15:.42,8,dt)
       })
    }
