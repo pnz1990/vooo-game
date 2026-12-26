@@ -6,24 +6,31 @@ import {globals,type Fields} from '../render/field'
 // stream of air, swell, thin out and curl at the end, and a few leaves that it
 // takes along. `power` from 0 to 1 says how hard it blows just now: the
 // strokes set off one after another, and the last ones run out by themselves.
+// Its group may stand anywhere; the path is counted from there.
 export interface Stream{
    /** Where it comes out, how it runs, and how wide it is on the way. */
    path:readonly V[]
    wide:readonly [from:number,to:number]
    many?:number
+   /** Of three strokes so many are broad ones; the others are hairs. */
+   bold?:number
    /** How many leaves it carries. */
    leaves?:number
 }
 const knots=14
-export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0x7d9c4e}:{seed?:number;pace?:number;ink?:number}={}){
+export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0x7d9c4e,tint=[.90,.95,.98]}:{seed?:number;pace?:number;ink?:number;tint?:readonly [number,number,number]}={}){
    const r=rng(seed),power={value:0},root=new T.Group(),cuts=30,uniforms={...u,power}
    const at:number[]=[],along:number[]=[],who:number[]=[],run:number[]=[],index:number[]=[],way:V[]=[],load:number[]=[]
-   streams.forEach(({path,wide,many=16,leaves=9},id)=>{
-      const curve=new T.CatmullRomCurve3(path.map(p=>p.clone())),long=curve.getLength(),side=new V(),up=new V(0,1,0),t=new V(),top=new V()
+   streams.forEach(({path,wide,many=16,bold=1,leaves=9},id)=>{
+      const curve=new T.CatmullRomCurve3(path.map(p=>p.clone())),long=curve.getLength(),side=new V(),t=new V(),top=new V()
+      // Across the whole of it, seen from above: a stream that goes straight up has no side of its own. Where one
+      // rises, its strokes also stay level beside each other, or they would fold up on the inner side of the bend.
+      const ahead=path[path.length-1].clone().sub(path[0]).setY(0);if(ahead.length()<.05)ahead.set(0,0,-1);ahead.normalize()
+      const across=ahead.clone().cross(new V(0,1,0)),rises=curve.getTangentAt(0,t).y>.7
       for(let i=0;i<many;i++){
-         const broad=i%3===0,a=r(0,TAU),far=Math.sqrt(r(.02,1)),from=r(0,.22),to=r(.74,1),turns=r(-.7,.7),curl=r()<.4,phase=(i*.618+r(0,.1))%1,half=broad?r(.10,.21):r(.007,.014)
+         const broad=i%3<bold,a=r(0,TAU),far=Math.sqrt(r(.02,1)),from=r(0,.22),to=r(.74,1),turns=r(-.7,.7),curl=r()<.4,phase=(i*.618+r(0,.1))%1,half=broad?r(.10,.21):r(.007,.014)
          const line=Array.from({length:cuts+1},(_,k)=>{
-            const f=mix(from,to,k/cuts),p=curve.getPointAt(f);curve.getTangentAt(f,t);side.crossVectors(t,up).normalize();top.crossVectors(side,t)
+            const f=mix(from,to,k/cuts),p=curve.getPointAt(f);curve.getTangentAt(f,t);side.copy(across);if(rises)top.copy(ahead);else top.crossVectors(side.addScaledVector(t,-across.dot(t)).normalize(),t)
             const w=mix(wide[0],wide[1],f)*far,q=a+turns*f*2.4,c=curl?smooth(.72,1,k/cuts)*.42:0,z=smooth(.72,1,k/cuts)*5
             return p.addScaledVector(side,Math.cos(q)*w+c*Math.sin(z)).addScaledVector(top,Math.sin(q)*w+c*(1-Math.cos(z)))
          })
@@ -45,7 +52,7 @@ export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0
       void main(){
          // Where on its run this bit is: a stroke comes, head first, and is gone before the next.
          float f=fract((who.z-t*${pace.toFixed(2)})/(run.x*.68)+who.w),x=min(1.,f/.62),body=pow(max(0.,sin(3.14159*x)),.8)*(.4+.6*x);
-         P=position+vec3(sin(t*1.9+who.w*41.+who.z*.7),cos(t*2.3+who.w*29.+who.z*.6),sin(t*1.6+who.w*17.+who.z*.8))*.055;
+         P=position+modelMatrix[3].xyz+vec3(sin(t*1.9+who.w*41.+who.z*.7),cos(t*2.3+who.w*29.+who.z*.6),sin(t*1.6+who.w*17.+who.z*.8))*.055;
          vec3 view=P-cameraPosition;float gap=length(view);
          P+=normalize(cross(along,view)+vec3(1e-5))*who.x*max(who.y,gap*.0011)*body;
          edge=who.x;brushed=vec3(run.y,who.z*1.2+who.w*9.,who.w);
@@ -59,7 +66,7 @@ export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0
             float hair=texture(randomField,vec2(brushed.y*.045,edge*.23+brushed.z)).r,fine=texture(randomField,vec2(brushed.y*.03+.4,edge*.71+brushed.z)).g;
             soft=(1.-smoothstep(.4,1.,abs(edge)))*smoothstep(.40,.68,hair*.6+fine*.45);
          }
-         vec3 c=dye(vec3(.90,.95,.98))*(ambientSky()*1.25+lightColour()*.30);
+         vec3 c=dye(vec3(${tint.map(v=>v.toFixed(3)).join()}))*(ambientSky()*1.25+lightColour()*.30);
          gl_FragColor=vec4(air(c,P),soft*fade*mix(.62,.40,brushed.x));
       }`}))
    strokes.name='Wind';strokes.renderOrder=22
@@ -75,7 +82,7 @@ export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0
          float f=fract(go.y+t*${(pace*.62).toFixed(2)}/go.w*(.8+.4*go.z)),x=f*${(knots-1).toFixed(1)};int i=int(go.x+.5)*${knots}+min(${knots-2},int(x));
          vec3 on=mix(way[i],way[i+1],x-floor(x)),d=normalize(way[i+1]-way[i]),s=normalize(cross(d,vec3(0.,1.,.02)));
          float a=own.x+f*3.+t*.7,w=own.y*(.4+1.4*f);
-         on+=s*cos(a)*w+cross(s,d)*sin(a)*w+vec3(0.,.12*sin(t*3.1+own.x*5.),0.);
+         on+=modelMatrix[3].xyz+s*cos(a)*w+cross(s,d)*sin(a)*w+vec3(0.,.12*sin(t*3.1+own.x*5.),0.);
          float size=own.z*smoothstep(0.,.08,f)*smoothstep(1.,.82,f)*smoothstep(go.z*.4+.05,go.z*.4+.5,power)*smoothstep(.7,1.9,distance(on,cameraPosition));
          float b=t*(4.+3.*go.z)+own.x*3.,c=t*(2.6+2.*own.w)+own.x*7.;
          vec3 X=vec3(cos(b),0.,-sin(b)),Y=vec3(sin(b)*sin(c),cos(c),cos(b)*sin(c));
@@ -90,6 +97,6 @@ export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0
          gl_FragColor=vec4(air(c*(ambientSky()*(.75+.25*n.y)+lightColour()*(.25+.45*abs(dot(n,keyLight)))),P),.8);
       }`}))
    leaves.name='Leaves in the wind';leaves.frustumCulled=false
-   root.name='A breeze';root.add(strokes,leaves);for(const m of root.children)m.userData.noShade=m.userData.noMirror=m.userData.noClip=true
+   root.name='A breeze';root.add(strokes);if(load.length)root.add(leaves);for(const m of root.children)m.userData.noShade=m.userData.noMirror=m.userData.noClip=true
    return {mesh:root,power}
 }

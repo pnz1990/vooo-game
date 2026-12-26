@@ -17,12 +17,32 @@ export const cape=(x:number)=>x>-5?0:smooth(-5,-11,x)*clamp(2.1*Math.sin(x*.37+.
 // Where he cannot go on: along the south, up the bank in the east as far as the crags, and in the west as far as the big tree.
 // `Floor.move` ends there. The stones stand so that he touches them just then.
 export const yard={south:-1.88,west:-4.5,east:(n:number)=>pathAt(n).x+8.6}
-const south=yard.south-1.07,west=yard.west-.85,east=(n:number)=>yard.east(n)+.9,touch=.19
+const south=yard.south-1.07,west=yard.west-.85,touch=.19
+// Nature lays no stones in a row: a big one, small ones that have rolled off it, a bush in the gap, then the next.
+interface Edge {stones:[x:number,n:number,wide:number,high:number][];bushes:[x:number,n:number,wide:number,bloom:number][]}
+let known:Edge|undefined
+function edging(){
+   if(known)return known
+   const r=rng(91807),stones:Edge['stones']=[],bushes:Edge['bushes']=[]
+   // `out` goes from a place on the border, `s` along it, so and so far away from him.
+   const lay=(from:number,to:number,out:(s:number,away:number)=>readonly[number,number])=>{
+      const stone=(s:number,away:number,w:number,h:number)=>{const [x,n]=out(s,away);stones.push([x,n,w,h])},bush=(s:number,away:number,w:number)=>{const [x,n]=out(s,away);bushes.push([x,n,w,.2])}
+      for(let s=from;s<to;){
+         const w=r(.66,1.24);stone(s+w*.8,touch+w*.9+r(-.04,.04),w,w*r(.74,1.2));s+=w*1.52
+         for(let k=Math.floor(r(1,3.7));k>0&&s<to;k--){const v=r(.22,.46);stone(s+v*.75,touch+v*.92+r(0,.10),v,v*r(.7,1.15));s+=v*1.42}
+         const gap=r(.5,1.25);bush(s+gap*.5,.36+gap*.2,.52+gap*.44);if(r()<.5)bush(s-r(.2,1.6),r(1.1,2),r(.5,1.1))
+         if(r()<.55){const v=r(.45,1.05);stone(s-r(0,2),1.5+v+r(0,.8),v,v*r(.6,1.2))}
+         s+=gap
+      }
+   }
+   lay(west-.4,-5,(s,a)=>[s,yard.south-a]);lay(5.5,11,(s,a)=>[s,yard.south-a])
+   lay(south+.5,4.9,(s,a)=>[yard.west-a,s]);lay(south+.4,15.5,(s,a)=>[yard.east(s)+a,s])
+   return known={stones,bushes}
+}
 export function hedge(){
-   const r=rng(77213),out:[number,number,number,number][]=[]
-   for(let x=west-1;x<11;x+=r(.8,1.5))if(Math.abs(x-pathAt(south).x)>1.5)out.push([x,south-r(.5,1.5),r(.5,1.05),.22])
-   for(let n=south;n<4.6;n+=r(.8,1.4))out.push([west-r(.35,1.1),n,r(.45,.95),.2])
-   for(let n=south;n<15.6;n+=r(.8,1.5))out.push([east(n)+r(.35,1.2),n,r(.5,1.1),.25])
+   const r=rng(77213),out:[number,number,number,number][]=[...edging().bushes]
+   // Behind the fallen tree.
+   for(let x=-5;x<6;x+=r(.8,1.5))if(Math.abs(x-pathAt(south).x)>1.5)out.push([x,south-r(.5,1.5),r(.5,1.05),.22])
    // Clumps in the meadow beyond, and along the rim of the bluff.
    for(let i=0;i<34;i++){const x=r(-26,24),n=r(-22,-5);if(Math.abs(x-pathAt(n).x)>2.2)out.push([x,n,r(.4,1.2),.25])}
    for(let x=-9;x>-60;x-=r(1.2,3))out.push([x,4.4+cape(x)+r(-1,.8),r(.4,1.25),.18])
@@ -63,9 +83,7 @@ export function oldWay(u:Fields,verge:Verge){
       rock.rest(x,y(x,n),-n,w,h,{yaw:r(0,TAU),moss:r(.5,1),color:[0x938b83,0x8b8490,0x9a9191][Math.floor(r()*3)]})
       for(let k=0;k<4;k++){const a=r(0,TAU),q=at(x+Math.cos(a)*w*1.02,n+Math.sin(a)*w*1.02,-.05);bank.verge(q,r(.13,.34),k===1)}
    }
-   for(let x=west;x<11;){const w=r(.42,.86);if(x<-5||x>5.4)put(x,yard.south-touch-w*.88+r(-.07,.05),w,w*r(.75,1.25));x+=w*1.45}
-   for(let n=south+.7;n<4.9;){const w=r(.40,.78);put(yard.west-touch-w*.9+r(-.06,.05),n,w,w*r(.75,1.3));n+=w*1.45}
-   for(let n=south+.7;n<15.4;){const w=r(.45,.9)*smooth(-12,8,n)**.5*1.15;put(yard.east(n)+touch+w*.9+r(-.05,.07),n,w,w*r(.8,1.3));n+=w*1.42}
+   for(const [x,n,w,h] of edging().stones)put(x,n,w,h)
    // Some that lie in the grass beyond, half sunk.
    for(let i=0;i<16;i++){const x=r(-18,16),n=r(-17,-5);if(Math.abs(x-pathAt(n).x)>2)put(x,n,r(.35,1.2),r(.3,.8))}
    // ---- the meadow: thick in the yard and about the hedge, thinner under the trees

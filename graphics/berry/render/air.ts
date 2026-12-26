@@ -62,15 +62,19 @@ export function streams(u:Fields,from:V,to:V,wake=false,loft?:number){
       uniform float t;
       varying vec2 coord;
       varying vec3 ink,times;
+      varying float clear;
       void main(){
          vec3 p=position;
          p.xz+=.038*sin(vec2(t*2.1+p.y,t*3.31+p.x));
          coord=uv;ink=color;times=mask;
+         // Right before the lens a hair of wind would be a beam.
+         clear=smoothstep(.9,2.8,distance(p,cameraPosition));
          gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,fragmentShader:`
       uniform float age,t;
       varying vec2 coord;
       varying vec3 ink,times;
+      varying float clear;
       void main(){
          float phase=${wake?'age*.986-.271*times.x':'fract(t*times.y+times.x)*1.21-.03'};
          float h=(phase-coord.y)/times.z;
@@ -78,7 +82,7 @@ export function streams(u:Fields,from:V,to:V,wake=false,loft?:number){
          if(pulse<=0.)discard;
          float rim=smoothstep(0.,.287,pulse-abs(coord.x)*.871);
          float edge=smoothstep(0.,.047,min(coord.y,1.-coord.y));
-         gl_FragColor=vec4(ink*${wake?'2.41':'1.47'},rim*edge*${wake?'.89':'.593'}*smoothstep(.01,.32,age));
+         gl_FragColor=vec4(ink*${wake?'2.41':'1.47'},rim*edge*${wake?'.89':'.593'}*smoothstep(.01,.32,age)*clear);
       }`})
    mat.forceSinglePass=true
    const strokes=b.mesh(mat,wake?'Song of the seed':'Upward wind')

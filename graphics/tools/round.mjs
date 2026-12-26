@@ -2,6 +2,7 @@
 // Plays the island through three times: at its own hour, half a day later, and with an eye on whatever hides him.
 // Once more for what is painted too late. Then it looks for what leaps, what pops up, what is drawn but lets him
 // through and what stops him without being drawn, at the later stages of the story too (`stages`, below).
+// And he turns round at the start and at every lantern (`around`).
 // What each tool said lies in <folder>/<name>.txt, both films on sheets beside it.
 // It ends with a line for each: `ok`, or `look` and what is over its limit. The sheets only a person can judge.
 // Nothing else should run meanwhile. Env PORT the first of twenty, AT how many at once, ONLY=<regex> some of them,
@@ -36,8 +37,9 @@ const solid=t=>[word(t,/glass walls/),[...errors(t),...t.split('\n').filter(l=>{
 const whole=t=>[word(t,/holes/),[...errors(t),...(/over 0\.5 %: 0\), holes 0/.test(t)?[]:t.split('\n').filter(l=>/^(pop|hole) /.test(l)).slice(0,6))]]
 // Something may pass before the lens. It must not be all there is to see.
 const free=t=>[word(t,/before the lens/),[...errors(t),...t.split('\n').filter(l=>+(l.match(/^block (\d+) %/)?.[1]??0)>=40)]]
+const turned=t=>[word(t,/ places, four sides/),[...errors(t),...t.split('\n').filter(l=>/^no place/.test(l))]]
 const big={FULL:1,W:1920,H:1080,EVERY:8},jobs=[
-   ['film','play',big,played,'film'],['late','play',{...big,LATER:360},played,'late'],['eyes','play',{EYES:1},seen,'eyes'],['first','first',{},ready],['lens','lens',{LIMIT:60},steady],
+   ['film','play',big,played,'film'],['late','play',{...big,LATER:360},played,'late'],['eyes','play',{EYES:1},seen,'eyes'],['first','first',{},ready],['around','around',{},turned,'around'],['lens','lens',{LIMIT:60},steady],
    ...[0,1].map(k=>['jerks'+k,'jerks',{SHARE:k+'/2'},smooth]),...[0,1,2].map(k=>['touch'+k,'see-touch',{SHARE:k+'/3',CELL:1.6,LIMIT:100},solid]),
    ...Object.entries(stages[isle]??{done:{ALL:1}}).map(([n,env])=>['touch-'+n,'see-touch',{CELL:1,LIMIT:120,...env},solid]),
    ...[0,1].map(k=>['walk'+k,'pops',{SHARE:k+'/2',WALK:1,BLOCKS:1,LIMIT:220,SHOW:40},free]),...[0,1].map(k=>['pops'+k,'pops',{SHARE:k+'/2',LIMIT:60},whole]),

@@ -199,9 +199,9 @@ released in:
 node tools/round.mjs <island> <new folder>
 ```
 
-runs those that measure something (`play` three times, `first`, `lens`, `jerks`, `see-touch`, `pops`), three
-at a time, in about ten minutes. It ends with a line for each: `ok`, or `look` and what is over its limit.
-Both films lie on sheets in the folder. Only a person can judge those, and what `shelf`, `stroll` and `eye`
+runs those that measure something (`play` three times, `first`, `around`, `lens`, `jerks`, `see-touch`, `pops`),
+three at a time, in about ten minutes. It ends with a line for each: `ok`, or `look` and what is over its limit.
+Both films lie on sheets in the folder, and the views from every lantern in `around/`. Only a person can judge those, and what `shelf`, `stroll` and `eye`
 photograph from near. A new island adds its rooms and its finale to `stages` in that file.
 
 Each tool can be run alone as well, when something is to be found or mended. It takes about a minute.
@@ -229,6 +229,11 @@ Give every one its own `PORT`.
   night, `TORCH=x,y,n` puts Vooo there with a burning torch, and a sixth number in
   a view waits so many seconds first, for whatever moves. `DO=<javascript>` is done
   before every picture, with `run`, `island` and `g` in hand.
+* `node tools/around.mjs <island> <folder>` lets him turn round at the start and at every lantern: north, east,
+  south and west, four to a row. A film looks the way one goes. Someone who has just come back to a lantern
+  looks about first, and behind the start of level 1 there was a cliff drawn with a ruler, a bare lawn and a
+  wall nobody could see. Close the edge of an island with things (`berry/stage/threshold.ts`: a fallen tree,
+  boulders, a coast that has coves), and put them where he is stopped.
 * `node tools/stroll.mjs <island> <folder>` photographs him in random places of the
   whole island, at random hours, looking anywhere. The film shows the way one knows;
   nobody has composed these. `ALL=1` starts from every place there is, `SEED=2` takes

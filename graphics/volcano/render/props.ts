@@ -7,6 +7,8 @@ import {ring as hoop,sweep} from '../../src/art/sweep'
 import {material} from '../../src/render/surface'
 import {celPaint} from '../../src/cast/paint'
 import {hole} from '../../src/render/hole'
+import {steam as billows} from '../../src/render/steam'
+import {breeze} from '../../src/environment/breeze'
 import {panel,petal,piping} from '../../src/cast/form'
 import type {Fields} from '../../src/render/field'
 import {bronze,honey,indigo,portcullis,pressurePlate,sigil,wheat} from '../../src/environment/keepsakes'
@@ -177,7 +179,7 @@ export function plate(u:Fields,o:Place){
 }
 // Steam climbs the same curve that carries the rider.
 export function steam(u:Fields,o:Place,seed:number){
-   const root=new T.Group(),collar=new Draft(),on={value:0},r=rng(seed+61)
+   const root=new T.Group(),collar=new Draft(),on={value:0},alive={value:new Float32Array(2)},r=rng(seed+61)
    // The rim is the ring of columns the steam has pushed out of the floor.
    for(let i=0;i<13;i++){
       const a=(i+r(-.12,.12))*TAU/13,d=r(1,1.12)
@@ -191,36 +193,18 @@ export function steam(u:Fields,o:Place,seed:number){
    const paint=inside.material as T.ShaderMaterial
    paint.fragmentShader='uniform float on;uniform vec2 heart;\n'+paint.fragmentShader
    root.add(collar.mesh(basalt(u),'Collar'),inside)
-   const b=new Draft(),white=new T.Color(0xfff3dc),count=o.asks?5:11
-   for(let j=0;j<count;j++){
-      const first=b.count,phase=r(),speed=r(.34,.56),wide=r(.09,.26),radius=r(.12,.62)
-      for(let i=0;i<=46;i++){
-         const f=i/46,p=new V(),a=phase*TAU+f*7.5
-         if(o.asks)p.set(0,f*2.3,0)
-         else{
-            flight(p,o.at,o,f*(o.id==='flue'||o.id==='geyser'?.5:.62))
-            p.sub(o.at)
-         }
-         const swell=radius*(.55+f*1.25)
-         p.x+=Math.cos(a)*swell;p.z+=Math.sin(a)*swell;p.y+=.12
-         for(const s of [-1,1])b.point(p.clone().add(new V(-Math.sin(a)*wide*s*(.6+f),0,Math.cos(a)*wide*s*(.6+f))),white,s,f,phase,speed,r(.2,.33))
-      }
-      b.join(first,1,46)
-   }
-   const mat=new T.ShaderMaterial({uniforms:{...u,on},transparent:true,depthWrite:false,side:T.DoubleSide,vertexColors:true,
-      vertexShader:`attribute vec3 mask;varying vec2 q;varying vec3 m,c;void main(){q=uv;m=mask;c=color;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`,
-      fragmentShader:`uniform float t,on;varying vec2 q;varying vec3 m,c;void main(){
-         float h=fract(q.y*1.7-t*m.y*2.1-m.x);
-         float puff=smoothstep(0.,.35,h)*smoothstep(1.,.5,h);
-         float a=puff*(1.-q.x*q.x)*smoothstep(0.,.05,q.y)*smoothstep(1.,.45,q.y);
-         vec3 ink=mix(vec3(1.35,.62,.24),c*.93,smoothstep(0.,.22,q.y));
-         gl_FragColor=vec4(ink,a*on*.42);}`})
-   mat.forceSinglePass=true
-   const plume=b.mesh(mat,'Steam')
-   plume.renderOrder=31;plume.userData.noShade=plume.userData.noClip=true
-   root.add(plume)
-   root.userData.on=on
-   root.userData.plume=plume
+   // Out of it comes the wind of all islands, and the steam of all islands rolls up inside of it.
+   const reach=o.id==='flue'||o.id==='geyser'?.5:.62
+   const path=Array.from({length:4},(_,i)=>o.asks?new V(.12*Math.sin(i*2.6),.12+i*.8,.12*Math.cos(i*2.2)):flight(new V(),o.at,o,.02+(reach-.02)*i/3).sub(o.at)),top=path[3]
+   const wind=breeze(u,[{path,wide:o.asks?[.16,.75]:[.34,1.3],many:o.asks?7:18,bold:3,leaves:0}],{seed:seed+61,pace:o.asks?2.4:9,tint:[1.04,.98,.90]})
+   const cloud=billows(u,[
+      {at:new V(0,.05,0),rise:o.asks?1.7:top.y*1.3,size:o.asks?.5:1.02,drift:new V(top.x,0,top.z),puffs:o.asks?6:22,pace:o.asks?.22:.36,power:o.asks?.34:.55},
+      // What lies below shines through the first of it.
+      {at:new V(0,-.05,0),rise:o.asks?.5:1.25,size:.42,puffs:5,pace:.42,ink:0xff9a4e,power:.42},
+   ],'Steam',alive)
+   cloud.userData.noClip=true
+   root.add(wind.mesh,cloud)
+   root.userData.on={get value(){return on.value},set value(v:number){on.value=wind.power.value=v;alive.value.fill(v)}}
    return root
 }
 export function drum(u:Fields){
