@@ -25,6 +25,9 @@ export class Cells{
    private many=0
    // Sixteen cells wide: whether there is anything at all.
    private readonly rough=new Set<number>()
+   // From where to where that goes. Beyond it nobody has to look.
+   private readonly from=[Infinity,Infinity,Infinity]
+   private readonly to=[-Infinity,-Infinity,-Infinity]
    // The way of the triangle that is being read: two bits for each axis.
    private way=63
    /** `size` is how wide one cell is, in the measure of the shape. */
@@ -45,14 +48,20 @@ export class Cells{
       let at=this.slot(key)
       if(!this.keys[at]){
          if(++this.many>this.keys.length*.6){this.grow();at=this.slot(key)}
-         this.keys[at]=key;this.rough.add(mixed(i>>4,j>>4,k>>4))
+         this.keys[at]=key;this.rough.add(mixed(i>>4,j>>4,k>>4));this.reaches(i>>4,j>>4,k>>4)
       }
       this.bits[at]|=1<<(i&3|(k&3)<<2|(j&1)<<4);this.ways[at]|=this.way
    }
-   /** Can there be anything within `r` cells of a place? */
+   private reaches(i:number,j:number,k:number){
+      const {from,to}=this
+      if(i<from[0])from[0]=i;if(i>to[0])to[0]=i;if(j<from[1])from[1]=j;if(j>to[1])to[1]=j;if(k<from[2])from[2]=k;if(k>to[2])to[2]=k
+   }
+   /** Can there be anything within `r` cells of a place? A thing that has shrunk to nothing makes `r` as large as the world:
+    * the search ends where the shape does. */
    any(x:number,y:number,z:number,r:number){
-      const i1=Math.floor((x+r)/16),j1=Math.floor((y+r)/16),k1=Math.floor((z+r)/16)
-      for(let i=Math.floor((x-r)/16);i<=i1;i++)for(let j=Math.floor((y-r)/16);j<=j1;j++)for(let k=Math.floor((z-r)/16);k<=k1;k++)if(this.rough.has(mixed(i,j,k)))return true
+      const {from,to}=this,i1=Math.min(to[0],Math.floor((x+r)/16)),j1=Math.min(to[1],Math.floor((y+r)/16)),k1=Math.min(to[2],Math.floor((z+r)/16))
+      const i0=Math.max(from[0],Math.floor((x-r)/16)),j0=Math.max(from[1],Math.floor((y-r)/16)),k0=Math.max(from[2],Math.floor((z-r)/16))
+      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(let k=k0;k<=k1;k++)if(this.rough.has(mixed(i,j,k)))return true
       return false
    }
    /** Is there something that looks one of these ways? */
@@ -203,6 +212,8 @@ export class Near{
             const i=which?which[q]:16*q
             if(this.c.set(from[i+12],from[i+13],from[i+14]).applyMatrix4(mesh.matrixWorld).distanceToSquared(p)>r)continue
             const size=this.m.fromArray(from,i).premultiply(mesh.matrixWorld).getMaxScaleOnAxis()
+            // Shrunk to less than a finger, it hides nothing, and nobody can turn it round to look into it.
+            if(!(b.radius*size>.03))continue
             if(this.c.copy(b.at).applyMatrix4(this.m).distanceToSquared(p)<(b.radius*size+far)**2)this.meet(b,this.m,size)
          }
       }

@@ -42,6 +42,17 @@ describe('What stands right before the lens',()=>{
       many.visible=false
       expect(sees(new V(0,2,-1))).toBe(0)
    })
+   it('is not what has shrunk to nothing, and nobody searches the whole world for it',()=>{
+      // Flowers, sparks and gems go and come by their size. Seen from one of a thousandth, a step of the lens is a mile.
+      const many=new T.InstancedMesh(new T.BoxGeometry(1,1,1),paint(),3),q=new T.Quaternion(),{sees,near}=stand(many),t=performance.now()
+      for(const size of [1,.2,.05,.004,1e-3,1e-6,1e-12,0]){
+         for(let i=0;i<3;i++)many.setMatrixAt(i,new T.Matrix4().compose(new V(i?40:0,2,-3),q,new V(size,size,size)))
+         sees(new V(0,2,-2.4))
+         // In its middle as well: there the lens may be on its way past.
+         near.gather(new V(0,2,-3),1.05);expect(near.fills(new V(0,2,-3),north,true)).toBeLessThanOrEqual(1);near.parts(new V(0,2,-2),new V(0,2,-4))
+      }
+      expect(performance.now()-t).toBeLessThan(150)
+   })
    it('is no leaf that gives way, no water, and nothing hidden',()=>{
       const glass=paint();glass.transparent=true
       for(const m of [lean(paint()),glass])expect(stand(box(4,4,.3,new V(0,2,-3),m)).sees(new V(0,2,-2.3))).toBe(0)

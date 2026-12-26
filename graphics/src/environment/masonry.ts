@@ -101,22 +101,26 @@ export class Mason extends Draft{
       const tone=new T.Color(this.tones[Math.floor(r()*this.tones.length)]),c=new T.Color(),p=new V(),first=this.count,shift=-.01-r(),many=Math.max(1,Math.round(tall/1.15)),drum=tall/many
       // Round each joint the rows lie close together, so that it is a groove and not a dent.
       const rows:[y:number,dent:number,drum:number][]=[];for(let i=0;i<many;i++)for(const [f,dent] of [[0,.075],[.03,.018],[.10,0],[.36,0],[.64,0],[.90,0],[.97,.018]])rows.push([(i+f)*drum,dent,i])
-      rows.push([tall,.03,many-1]);const last=rows.length-1,caps=[.90,.70,.42,0]
+      rows.push([tall,.03,many-1]);const last=rows.length-1
       // Where it broke off: one slanting face, rough, from rim to rim.
       const way=seed*3.7,slant=.34+.3*hash(9,Math.floor(seed*131)),face=(u:number,v:number)=>radius*(slant*(u*Math.cos(way)+v*Math.sin(way))+.44*(noise(u*1.5+seed,v*1.5+7)-.5)+.20*(noise(u*4.2+seed,v*4.2+3)-.5))
-      for(let j=0;j<=last+caps.length;j++){
-         const [y,dent,k]=rows[Math.min(last,j)],f=y/tall,own=hash(k,Math.floor(seed*97)),shy=(own-.5)*.06*radius,twist=(own-.5)*.05,cap=j>last?caps[j-last-1]:1
-         const foot_=1+.20*smooth(.42,.0,y)+(capital&&!broken?.30*smooth(tall-.5,tall,y):0),plain=smooth(.42,.12,y)
+      const row=([y,dent,k]:readonly [y:number,dent:number,drum:number],cap:number,put:(a:number)=>void)=>{
+         const f=y/tall,own=hash(k,Math.floor(seed*97)),shy=(own-.5)*.06*radius,twist=(own-.5)*.05,foot_=1+.20*smooth(.42,.0,y)+(capital&&!broken?.30*smooth(tall-.5,tall,y):0),plain=smooth(.42,.12,y)
          for(let i=0;i<=n;i++){
             const a=i%n/n*TAU,co=Math.cos(a),si=Math.sin(a),flute=1-.078*Math.pow(.5-.5*Math.cos((a+twist)*flutes),.62)
             const jag=broken?face(co*cap,si*cap)*smooth(tall-Math.min(tall*.5,radius*2.4),tall,y):0,knock=Math.max(0,noise(co*2.1+seed,si*2.1+y*1.9)-.62)*.42
-            const w=Math.max(.02,radius*foot_*mix(flute,1,plain)*(1-dent-knock)*(1-.09*f)*(1+.05*(noise(co*1.4+seed,y*1.4+si*1.4)-.5))*cap)
+            const w=radius*foot_*mix(flute,1,plain)*(1-dent-knock)*(1-.09*f)*(1+.05*(noise(co*1.4+seed,y*1.4+si*1.4)-.5))*cap
             p.set(co*w+shy,y+jag,si*w-shy).applyQuaternion(tilt).add(foot)
-            c.copy(tone).multiplyScalar((.86+.28*noise(co*1.7+seed,y*.9+si*1.7))*(.93+.14*own)*(1-1.6*dent))
-            this.point(p,c,Math.abs(a-Math.PI)*radius,y+(1-cap)*radius,mix(.62,1,smooth(0,.9,y))*(1-3*dent),within(Math.min(y-k*drum,(k+1)*drum-y)),shift)
+            c.copy(tone).multiplyScalar((.86+.28*noise(co*1.7*cap+seed,y*.9+si*1.7*cap))*(.93+.14*own)*(1-1.6*dent));put(a)
          }
       }
-      this.join(first,n,last+caps.length,true)
+      for(const o of rows){const [y,dent,k]=o;row(o,1,a=>this.point(p,c,Math.abs(a-Math.PI)*radius,y,mix(.62,1,smooth(0,.9,y))*(1-3*dent),within(Math.min(y-k*drum,(k+1)*drum-y)),shift))}
+      this.join(first,n,last,true)
+      // Its top is a face of its own with the picture of the world on it, as on a block. Were it wound round the column
+      // like the sides, every stroke would run to the middle.
+      const top=this.count,rings=broken?[1,.88,.74,.60,.46,.32,.18,.07,0]:[1,0]
+      for(const cap of rings)row(rows[last],cap,()=>this.point(p,c,0,0,1-.12*cap,within((1-cap)*radius),seed/60))
+      for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){const a=top+(j-1)*(n+1)+i,b=top+(j-1)*(n+1)+(i+1)%n;this.quad(a,b,b+n+1,a+n+1,true)}
    }
    /** Steps from one point up to another. Nobody climbs a riser with his shins:
     * for the feet each has a short ramp in front of it that is never drawn. */
