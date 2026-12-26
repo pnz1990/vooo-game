@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Crown} from '../art/foliage'
 import {loft,oval} from '../art/loft'
 import {Draft} from '../art/mesh'
-import {blade} from '../art/petals'
+import {blade,leaf as leafOf,outlines} from '../art/petals'
 import {ring,sweep} from '../art/sweep'
 import {V,TAU,clamp,mix,noise,rng,smooth} from '../math'
 
@@ -16,8 +16,8 @@ export interface GiantStyle{
    fins?:number;reach?:number
    /** From where on it has branches, as a share of its height. */
    first?:number;spread?:number;boughs?:number
-   /** Leaf cards per head, and how big a head is. */
-   thick?:number;head?:number
+   /** Leaf cards per head, how big a head is, and of one far away how many heads there are. */
+   thick?:number;head?:number;heads?:number
    bark?:number;sides?:number
 }
 /** The width of a trunk at a height, in the direction `a`: a fluted pole on
@@ -67,7 +67,7 @@ export function giant(seed:number,{tall=19,girth=1.15,fins=6,reach=2.6,first=.52
       skin(a,y,p);skin(a+.05,y,along).sub(p).normalize();out.set(-along.z,0,along.x);if(out.x*Math.cos(a)+out.z*Math.sin(a)<0)out.negate()
       const l=r(.13,.27),way=q.copy(along).multiplyScalar(r(-.8,.8)).add(new V(0,r(-1,.1),0)).addScaledVector(out,r(.25,.6)).normalize()
       p.addScaledVector(out,.015)
-      blade(ivy,p.clone(),p.clone().addScaledVector(way,l),out.clone().multiplyScalar(l*.30),new V().crossVectors(way,out).normalize().multiplyScalar(l*.44),dark,light.clone().multiplyScalar(r(.72,1.15)),{rows:3,cols:2,taper:.6,wind:.05,weight:r()})
+      leafOf(ivy,p.clone(),p.clone().addScaledVector(way,l),out.clone().multiplyScalar(l*.30),new V().crossVectors(way,out).normalize().multiplyScalar(l*.52),dark,light.clone().multiplyScalar(r(.72,1.15)),outlines.ivy,{wind:.05,weight:r()})
    }
    for(let i=0;i<7;i++){
       const y=r(.9,tall*.26),a=turn+Math.PI+r(-1.1,1.1),k=r(.16,.36)
@@ -87,7 +87,7 @@ export function drape(seed:number,{wide=2.8,long=3.4,strands=9,dark=0x23503a,lig
       for(let k=0;k<many;k++){
          const f=(k+r(.1,.9))/many,a=r(-1.9,1.9),s=r(.13,.25)*(1.05-.45*f),way=new V(Math.sin(a),r(-1.1,-.1),.35+.65*Math.max(0,Math.cos(a))).normalize()
          at(f,p)
-         blade(b,p.clone(),p.clone().addScaledVector(way,s),new V(0,s*.10,s*.26),new V(way.z,0,-way.x).normalize().multiplyScalar(s*.42),low,high.clone().multiplyScalar(r(.72,1.14)),{rows:3,cols:2,taper:.62,wind:f*.7,weight:r()})
+         leafOf(b,p.clone(),p.clone().addScaledVector(way,s),new V(0,s*.10,s*.26),new V(way.z,0,-way.x).normalize().multiplyScalar(s*.46),low,high.clone().multiplyScalar(r(.72,1.14)),outlines.heart,{wind:f*.7,weight:r()})
       }
    }
    return b.geometry()
@@ -101,17 +101,17 @@ export function trellis(seed:number,{wide=2.3,high=1.75}:{wide?:number;high?:num
    for(let i=0;i<118;i++){
       const y=mix(.55,high+.16,Math.pow(r(),.7)),x=r(-.54,.54)*wide,e=r()<.5?-1:1,s=r(.15,.29),way=new V(r(-.7,.7),r(-.8,.35),e*r(.4,1)).normalize()
       p.set(x,y,.05+e*r(.02,.10))
-      blade(vine,p.clone(),p.clone().addScaledVector(way,s),new V(0,s*.22,0),new V(way.z,0,-way.x).normalize().multiplyScalar(s*.52),dark,light.clone().multiplyScalar(r(.72,1.16)),{rows:3,cols:2,taper:.72,wind:.16,weight:r()})
+      leafOf(vine,p.clone(),p.clone().addScaledVector(way,s*1.08),new V(0,s*.22,0),new V(way.z,0,-way.x).normalize().multiplyScalar(s*.60),dark,light.clone().multiplyScalar(r(.72,1.16)),outlines.vine,{wind:.16,weight:r()})
    }
    return {wood:wood.geometry(),vine:vine.geometry()}
 }
 /** The same tree from afar, one of the wall of trees behind the island. */
-export function farGiant(seed:number,{tall=17,spread=5.4,thick=11,bark=0x5f4c5a}:GiantStyle={}){
-   const r=rng(seed),wood=new Draft(),crown=new Crown(),a0=r(0,TAU)
+export function farGiant(seed:number,{tall=17,spread=5.4,thick=11,heads=13,bark=0x5f4c5a}:GiantStyle={}){
+   const r=rng(seed),wood=new Draft(),crown=new Crown(),a0=r(0,TAU),big=Math.pow(13/heads,.42)
    sweep(wood,[ring(new V(0,-1,0),.95),ring(new V(0,1.4,0),.55),ring(new V(r(-.4,.4),tall*.45,r(-.4,.4)),.42),ring(new V(r(-.7,.7),tall*.82,r(-.7,.7)),.16)],new T.Color(bark),{sides:7,divisions:6,length:1})
-   for(let i=0;i<13;i++){
-      const a=a0+i*2.4,f=i/12,d=spread*Math.sqrt(1-f*.86)*r(.55,1),y=tall*mix(.52,1.02,f)
-      crown.add(new V(Math.cos(a)*d,y,Math.sin(a)*d),r(1.9,2.9),white,r,thick,r(.1,.5),clamp(.45+.6*f,.4,1))
+   for(let i=0;i<heads;i++){
+      const a=a0+i*2.4,f=i/(heads-1),d=spread*Math.sqrt(1-f*.86)*r(.55,1),y=tall*mix(.52,1.02,f)
+      crown.add(new V(Math.cos(a)*d,y,Math.sin(a)*d),r(1.9,2.9)*big,white,r,thick,r(.1,.5),clamp(.45+.6*f,.4,1))
    }
    return {wood:wood.geometry(),canopy:crown.geometry()}
 }
@@ -129,27 +129,40 @@ export function bough(seed:number,{long=5.6,high=.42,bark=0x6d5560}:{long?:numbe
    }
    return {wood:wood.geometry(),leaves:crown.geometry()}
 }
-/** Fronds in a rosette, each with its leaflets. */
+/** Fronds in a rosette, each with its leaflets: close by, and the same one with half of them for where nobody can count. */
 export function fern(seed:number,{size=.95,fronds=9,dark=0x1f5a3c,light=0x9cbf52}:{size?:number;fronds?:number;dark?:number;light?:number}={}){
-   const r=rng(seed),b=new Draft(),low=new T.Color(dark),high=new T.Color(light),p=new V(),tan=new V(),out=new V(),side=new V(),c=new T.Color()
-   for(let i=0;i<fronds;i++){
-      const a=TAU*(i*.382+r(-.04,.04)),l=size*r(.72,1.15),rise=l*r(.55,1.0),droop=l*r(.35,.7),pairs=9
-      out.set(Math.cos(a),0,Math.sin(a));side.set(-out.z,0,out.x)
-      const at=(f:number,to:V)=>to.copy(out).multiplyScalar(l*f).setY(rise*Math.sin(f*2.0)*.92-droop*f*f*f-.03)
-      for(let k=0;k<pairs;k++){
-         const f=(k+.7)/(pairs+.4),w=l*.30*Math.sin(Math.PI*Math.pow(f,.72))*(1-.25*f)+.012
-         at(f,p);at(Math.min(1,f+.07),tan).sub(p).normalize()
-         c.copy(low).lerp(high,clamp(f*.9+r(-.15,.15)))
-         for(const s of [-1,1]){
-            const tip=p.clone().addScaledVector(side,s*w).addScaledVector(tan,w*.42).add(new V(0,-w*.22,0)),h=l*.040*(1-.4*f)+.004,q=b.count
-            b.point(p.clone().addScaledVector(tan,-h),c,0,f,.45+.5*f,f*.7);b.point(p.clone().addScaledVector(tan,h*1.6),c,.2,f,.5+.5*f,f*.7)
-            b.point(p.clone().lerp(tip,.55).addScaledVector(tan,h*1.5).add(new V(0,w*.05,0)),c,.5,f,.6+.4*f,f*.8);b.point(tip,c.clone().lerp(high,.4),1,f,.7+.3*f,f)
-            b.point(p.clone().lerp(tip,.55).addScaledVector(tan,-h*1.1),c,.6,f,.55+.4*f,f*.8)
-            if(s>0){b.triangle(q,q+2,q+1);b.triangle(q,q+4,q+2);b.triangle(q+4,q+3,q+2)}else{b.triangle(q,q+1,q+2);b.triangle(q,q+2,q+4);b.triangle(q+4,q+2,q+3)}
+   const low=new T.Color(dark),high=new T.Color(light),p=new V(),tan=new V(),out=new V(),side=new V(),c=new T.Color(),q=new V()
+   const grow=(pairs:number,fine:boolean)=>{
+      const r=rng(seed),b=new Draft()
+      for(let i=0;i<fronds;i++){
+         const a=TAU*(i*.382+r(-.04,.04)),l=size*r(.72,1.15),rise=l*r(.55,1.0),droop=l*r(.35,.7),wide=9.4/(pairs+.4)
+         out.set(Math.cos(a),0,Math.sin(a));side.set(-out.z,0,out.x)
+         const at=(f:number,to:V)=>to.copy(out).multiplyScalar(l*f).setY(rise*Math.sin(f*2.0)*.92-droop*f*f*f-.03)
+         if(fine){
+            // The stalk down the middle of it, paler than the rest.
+            const first=b.count
+            for(let k=0;k<=8;k++){const f=k/8,w=l*mix(.014,.003,f);at(f,p);p.y+=.004*l;c.copy(low).lerp(high,.55+.4*f);for(const s of [-1,1])b.point(q.copy(p).addScaledVector(side,s*w),c,0,f,.7+.3*f,f*.7)}
+            b.join(first,1,8)
+         }
+         for(let k=0;k<pairs;k++){
+            const f=(k+.7)/(pairs+.4),w=l*.30*Math.sin(Math.PI*Math.pow(f,.72))*(1-.25*f)+.012,h=(l*.040*(1-.4*f)+.004)*wide
+            at(f,p);at(Math.min(1,f+.07),tan).sub(p).normalize()
+            c.copy(low).lerp(high,clamp(f*.9+.3*(noise(i*3.1+seed,k*1.7)-.5)))
+            for(const s of [-1,1]){
+               const o=b.count,put=(t:number,off:number,u:number)=>{
+                  // They bow towards the tip of the frond, and down.
+                  q.copy(p).addScaledVector(side,s*w*t).addScaledVector(tan,w*.46*t*t+h*off);q.y-=w*(.30*t*t-.06*t)
+                  b.point(q,t>.95?c.clone().lerp(high,.4):c,u,f,.45+.3*t+.25*f,f*(.7+.3*t))}
+               put(0,-.8,.1);put(0,1.1,.3)
+               if(fine){put(.34,1.42,.4);put(.70,.92,.6);put(1.04,.1,1);put(.70,-.62,.6);put(.34,-1.0,.4)}else{put(.45,1.35,.5);put(1.04,.1,1);put(.45,-1.0,.5)}
+               const many=b.count-o
+               for(let e=1;e<many-1;e++)if(s>0)b.triangle(o,o+e+1,o+e);else b.triangle(o,o+e,o+e+1)
+            }
          }
       }
+      return b.geometry()
    }
-   return b.geometry()
+   return {near:grow(13,true),far:grow(8,false)}
 }
 /** Leaves as big as Vooo, some of them split. */
 export function broadleaf(seed:number,{size=1.25,many=7,dark=0x1c5a48,light=0x7fb35a,split=true}:{size?:number;many?:number;dark?:number;light?:number;split?:boolean}={}){
@@ -187,7 +200,7 @@ export function grapes(seed:number,{long=.95,wide=.34,berry=.088,inks=[0x6a2f9c,
    }
    if(leaf)for(let i=0;i<3;i++){
       const a=r(0,TAU),out=new V(Math.cos(a),0,Math.sin(a)),l=r(.26,.40)
-      blade(b,new V(0,.02,0),out.clone().multiplyScalar(l).setY(-.05),new V(0,.07,0),new V(-out.z,0,out.x).multiplyScalar(l*.52),new T.Color(0x3f6e38),new T.Color(0x9db84e),{rows:5,cols:2,taper:.7,wind:.2})
+      leafOf(b,new V(0,.02,0),out.clone().multiplyScalar(l*1.08).setY(-.05),new V(0,.07,0),new V(-out.z,0,out.x).multiplyScalar(l*.60),new T.Color(0x3f6e38),new T.Color(0x9db84e),outlines.vine,{wind:.2})
    }
    return b.geometry()
 }
@@ -200,7 +213,7 @@ export function liana(seed:number,long:number,{thick=.045,leaves:every=.22,bunch
    for(let i=0;i<many;i++){
       const f=(i+r(.1,.9))/many,a=r(0,TAU),l=r(.13,.27)*(1-.35*f),out=new V(Math.cos(a),r(-.75,-.15),Math.sin(a))
       curve.getPoint(f,p)
-      blade(b,p.clone(),p.clone().addScaledVector(out,l),new V(0,l*.22,0),new V(-out.z,0,out.x).multiplyScalar(l*.40),low,high.clone().multiplyScalar(r(.8,1.15)),{rows:3,cols:2,taper:.62,wind:f,weight:r()})
+      leafOf(b,p.clone(),p.clone().addScaledVector(out,l),new V(0,l*.22,0),new V(-out.z,0,out.x).multiplyScalar(l*.44),low,high.clone().multiplyScalar(r(.8,1.15)),outlines.heart,{wind:f,weight:r()})
    }
    for(let i=0;i<b.count;i++)b.mask[i*3+1]=clamp(-b.p[i*3+1]/long)*.9
    void bunch

@@ -5,7 +5,7 @@ import {Draft} from './mesh'
 // One loose stone, about a metre in radius: broken by chance into a few broad
 // faces, with its edges worn round and pale. The pattern lies in its uv, so it
 // stays on the stone while that falls, rolls or is carried.
-export function cobble(seed:number,{faces=13,round=.045,detail=6,ink=0xb9b2c4}:{faces?:number;round?:number;detail?:number;ink?:number}={}){
+export function cobble(seed:number,{faces=13,round=.065,detail=6,ink=0xb9b2c4}:{faces?:number;round?:number;detail?:number;ink?:number}={}){
    const r=rng(seed),b=new Draft(),ball=new T.IcosahedronGeometry(1,detail).attributes.position as T.BufferAttribute
    // The faces are spread evenly round it and then pushed about a little.
    const cuts=Array.from({length:faces},(_,i)=>{const y=1-2*(i+.5)/faces,a=i*2.39996+r(-.35,.35),w=Math.sqrt(1-y*y);return {n:new V(Math.cos(a)*w,y+r(-.22,.22),Math.sin(a)*w).normalize(),d:r(.70,.98)}})

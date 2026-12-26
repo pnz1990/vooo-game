@@ -29,7 +29,7 @@ export class Eye{
    constructor(u:Fields,readonly o:EyeStyle){
       const {size:s,iris=[0x3f7f4a,0xe8c85a],wide=.52}=o,b=new Draft()
       this.look.eyeIris.value.set(iris[0]);this.look.eyeHeart.value.set(iris[1]);this.look.eyeWide.value=wide
-      oval(b,new V(),s,s,s,0xffffff,{segments:40,steps:28})
+      const fine=Math.round(clamp(30+s*32,40,84));oval(b,new V(),s,s,s,0xffffff,{segments:fine,steps:Math.round(fine*.7)})
       const m=celPaint(u,/*glsl*/`
          vec3 o_=normalize(vOwn),e_=normalize(eyeLook);float d_=acos(clamp(dot(o_,e_),-1.,1.))/eyeWide;
          vec3 s_=normalize(cross(vec3(0.,1.,0.),e_)),t_=cross(e_,s_);vec2 q_=vec2(dot(o_,s_),dot(o_,t_));float a_=atan(q_.y,q_.x);
@@ -43,7 +43,7 @@ export class Eye{
       m.vertexShader='varying vec3 vOwn;\n'+m.vertexShader;m.fragmentShader='varying vec3 vOwn;uniform vec3 eyeLook,eyeIris,eyeHeart;uniform float eyeWide;\n'+m.fragmentShader
       this.root.add(this.ball=b.mesh(m,'Eye'))
       for(const [g,flip] of [[this.lid,1],[this.under,-1]] as const){
-         const l=new Draft(),w=s*(flip>0?1.09:1.055);oval(l,new V(),w,w,w,0xffffff,{segments:40,steps:20,deform:v=>{if(v.y*flip<0)v.y*=.03},pigment:(c,_a,y)=>o.ink(c,y/s)})
+         const l=new Draft(),w=s*(flip>0?1.09:1.055);oval(l,new V(),w,w,w,0xffffff,{segments:fine,steps:Math.round(fine/2),deform:v=>{if(v.y*flip<0)v.y*=.03},pigment:(c,_a,y)=>o.ink(c,y/s)})
          g.add(l.mesh(o.lid,'Lid'));this.root.add(g)
       }
       this.pose(0,1)

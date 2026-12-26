@@ -5,8 +5,9 @@ import {Eye} from '../../src/cast/gaze'
 import type {Chat} from '../../src/gameplay/folk'
 import {finishAt} from '../../src/gameplay/guardian'
 import type {Part} from '../../src/gameplay/parts'
-import {V,clamp,damp,mix,noise,smooth} from '../../src/math'
+import {V,damp,mix,noise,smooth} from '../../src/math'
 import {hide} from '../../src/render/scales'
+import {Clouds} from '../../src/render/steam'
 import {ink} from '../actors/mama'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
@@ -29,15 +30,15 @@ export class Homecoming implements Part<Place>{
    private readonly eyes:Eye[]=[]
    private readonly foot:T.Object3D
    private readonly prize:ReturnType<typeof container>
-   private readonly wisp:T.InstancedMesh
-   private readonly pose=new T.Object3D()
+   private readonly dream:Clouds
+   private puffs=0
    private open=0
    private since=0
    private landed=false
    constructor(readonly r:Run,readonly isle:Isle,readonly c:Colossus){
       const {site}=isle,{u}=site,on=(x:number,n:number)=>new V(x,isle.floor.surface(x,-n,40),-n)
       this.seat=on(snout.x,snout.n+2.9);this.gift=on(snout.x,snout.n-.3);r.jan.gift.copy(this.gift)
-      const lid=hide(u,{size:1.6,moss:.30})
+      const lid=hide(u,{size:1.6,moss:.30,solid:true})
       for(const e of [-1,1]){
          const eye=new Eye(u,{size:1.42,iris:[0x3f8f5a,0xf2cf62],wide:.62,lid,lids:[-1.12,.58],ink:(c,y)=>c.set(ink.skin).lerp(shade,.18+.3*smooth(.2,-.6,y))})
          eye.root.position.set(skull.x+e*2.95,4.62,-(skull.n-.25));eye.root.rotation.y=Math.PI-e*.52;eye.root.visible=false;this.eyes.push(eye);site.show(eye.root,true)
@@ -45,8 +46,7 @@ export class Homecoming implements Part<Place>{
       this.foot=c.mama.legs[0].clone(true);this.foot.visible=false;this.foot.traverse(o=>{o.userData.aloft=o.userData.loose=o.userData.noClip=true;o.layers.enable(0)});site.show(this.foot,true)
       this.prize=container(u,r as never);site.show(this.prize.root,true);this.prize.root.visible=false
       // What is left of the grey dream: a little cloud, and it goes quietly.
-      const w=this.wisp=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),new T.MeshBasicMaterial({color:0x9a93ab,transparent:true,opacity:.20,depthWrite:false}),9)
-      w.name='The grey dream';w.frustumCulled=false;w.count=0;w.userData.loose=w.userData.noClip=w.userData.noShade=w.userData.noMirror=w.userData.aloft=true;site.show(w,true)
+      const w=(this.dream=new Clouds(u,30,'The grey dream')).mesh;w.visible=false;w.userData.loose=w.userData.noClip=w.userData.noMirror=w.userData.aloft=true;site.show(w,true)
    }
    private has(id:string){return this.r.journal.flags.has(id)}
    get awake(){return this.has('mama')}
@@ -54,7 +54,7 @@ export class Homecoming implements Part<Place>{
       if(!this.has('container'))return {at:this.gift,hint:'A heart, on the tip of her nose!'}
       return {at:this.gift,hint:'She is awake'}
    }
-   reset(){this.open=this.awake?1:0;this.landed=false;this.foot.visible=false;this.since=0;this.r.awe=undefined;if(this.has('container')&&!this.has('home'))this.r.jan.picked=this.r.t}
+   reset(){this.open=this.awake?1:0;this.landed=false;this.foot.visible=false;this.since=this.puffs=0;this.r.awe=undefined;if(this.has('container')&&!this.has('home'))this.r.jan.picked=this.r.t}
    // ------------------------------------------------------------ the waking
    wake(){
       const {r,c}=this,at=(x:number,y:number,z:number)=>c.mama.head.localToWorld(new V(x,y,z)),nose=c.nose(-1.2)
@@ -66,7 +66,8 @@ export class Homecoming implements Part<Place>{
       const {r}=this
       standing.up=false;this.c.mama.root.visible=false;this.foot.visible=true;this.landed=false;r.awe=soup.clone().setY(soup.y+7)
       const e=(x:number,y:number,z:number)=>soup.clone().add(new V(x,y,z))
-      r.trail.show({id:'foot',span:7.2,glide:false,keys:[key(0,e(-3.6,1.5,8.8),e(-.3,2.5,-.3),54,true),key(1.5,e(-3.6,1.5,8.8),e(-.3,2.1,-.3),54),key(4.2,e(-2.9,1.15,6.3),e(-.35,1.6,-.4),48),key(7.2,e(-3.5,1.5,8.2),e(-.2,3.2,-.3),56)],
+      // From across the way, so that one sees whose foot it is, and what is below it.
+      r.trail.show({id:'foot',span:7.2,glide:false,keys:[key(0,e(-7.5,1.4,11.5),e(0,3.0,0),53,true),key(1.5,e(-7.4,1.4,11.3),e(0,2.7,0),52),key(4.2,e(-6.0,1.15,9.0),e(-.1,2.2,0),50),key(7.2,e(-7.0,1.5,11.0),e(0,4.4,0),56)],
          shake:t=>.05*Math.exp(-Math.max(0,t-1.1)*3)*smooth(.9,1.1,t)},()=>{
          standing.up=true;this.c.mama.root.visible=true;this.foot.visible=false;r.awe=undefined;this.thanks()
       })
@@ -105,7 +106,7 @@ export class Homecoming implements Part<Place>{
    }
    // ----------------------------------------------------------- the picture
    draw(t:number,dt:number,eye:V){
-      const {r,eyes,foot,wisp,pose}=this,{scene}=r.trail,awake=this.awake&&!standing.up
+      const {r,c,eyes,foot,dream}=this,{scene}=r.trail,awake=this.awake&&!standing.up
       this.open=damp(this.open,awake&&(scene?.id!=='home'||scene.age>5.6)?1:0,scene?.id==='home'?2.2:4,dt)
       eyes.forEach(e=>{e.root.visible=awake;if(awake)e.pose(dt,this.open*((t*.19)%1<.025?0:1),r.hero.p)})
       if(foot.visible&&scene?.id==='foot'){
@@ -114,11 +115,11 @@ export class Homecoming implements Part<Place>{
       }
       this.prize.change(t,eye)
       // It rises out of the last knot, and drifts away over the trees.
-      const age=r.t-this.since,on=this.since>0&&age<16&&standing.up;wisp.count=on?9:0;wisp.visible=on
-      if(on){
-         const from=this.c.mama.head.localToWorld(new V(0,5.2,3.2)),fade=smooth(0,1,age)*smooth(16,11,age)
-         for(let i=0;i<9;i++){const a=i*2.4+t*.35,k=.55+.35*noise(i*3.1,2);pose.position.set(from.x+age*.5+Math.cos(a)*k*(.8+.05*age),from.y+age*.55+.35*Math.sin(t*.9+i),from.z-age*1.5+Math.sin(a)*k);pose.scale.setScalar(clamp(fade)*(.55+.4*noise(i*5.3,7)));pose.updateMatrix();wisp.setMatrixAt(i,pose.matrix)}
-         wisp.instanceMatrix.needsUpdate=true
+      const age=r.t-this.since,on=this.since>0&&age<16&&standing.up;dream.mesh.visible=on
+      if(!on||age<.1)this.puffs=0
+      else for(;this.puffs<26&&this.puffs<age*9;this.puffs++){
+         const i=this.puffs,a=i*2.4,k=.25+.75*noise(i*3.1,2),at=c.mama.head.localToWorld(new V(1.3+1.5*Math.cos(a)*k,4.7+.6*noise(i*1.7,5),3.9+Math.sin(a)*k))
+         dream.puff(t,at.x,at.y,at.z,.45+.65*noise(i*5.3,7),1.2+Math.cos(a)*.8,.5,-2.2+Math.sin(a)*.8,.34+.2*noise(i*2.3,9),6.5+3*noise(i*4.1,3),.62,0x7d7892)
       }
    }
 }

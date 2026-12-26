@@ -8,7 +8,7 @@ import {Eye} from '../../src/cast/gaze'
 import {celPaint} from '../../src/cast/paint'
 import {V,TAU,clamp,damp,mix,noise,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
-import {hide} from '../../src/render/scales'
+import {hide,horn as hornOf} from '../../src/render/scales'
 import type {Point2} from '../../src/world/contour'
 import {onBack} from '../stage/hill'
 
@@ -68,7 +68,7 @@ export class Mama{
    readonly rim:V[]=[]
    private wide=0;private was=0
    constructor(u:Fields){
-      const {root,neck,head,jaw}=this,flesh=hide(u,{moss:.85}),plain=hide(u,{size:1.0}),face=hide(u,{size:1.7,moss:.30}),leaf=celPaint(u,'float rib_=smoothstep(.10,.0,abs(patchUV.x)),vein_=smoothstep(.10,.0,abs(fract(patchUV.y*7.-abs(patchUV.x)*1.6)-.5)-.40);base*=(1.+.30*rib_)*(1.-.16*vein_)*(.86+.28*texture(randomField,patchUV*vec2(.6,1.4)).r);wrap=.24;rim=.34;')
+      const {root,neck,head,jaw}=this,flesh=hide(u,{moss:.85}),plain=hide(u,{size:1.0}),face=hide(u,{size:1.45,moss:.30,solid:true}),paw=hide(u,{size:1.0,solid:true}),nail=hornOf(u),leaf=celPaint(u,'float rib_=smoothstep(.10,.0,abs(patchUV.x)),vein_=smoothstep(.10,.0,abs(fract(patchUV.y*7.-abs(patchUV.x)*1.6)-.5)-.40);base*=(1.+.30*rib_)*(1.-.16*vein_)*(.86+.28*texture(randomField,patchUV*vec2(.6,1.4)).r);wrap=.24;rim=.34;')
       root.name='Grapezilla'
       const back=(c:T.Color,a:number,x:number,y:number,low=.98)=>{const f=Math.abs(a);c.copy(skin).lerp(light,.45*smooth(.4,.75,patchy(x,y))).lerp(dark,.42*smooth(.55,.25,patchy(y+40,x))).lerp(lime,smooth(low+1.02,low+1.24,f+.10*Math.sin(x*.9)))}
       // -------- under the hill: what the lake used to cover
@@ -88,19 +88,25 @@ export class Mama{
       // -------- the legs, green up to the hip
       for(const [x,n,fore] of [[12.6,-8.6,1],[13.2,8.6,1],[-12.6,-9,0],[-13,9,0]] as const){
          const leg=new T.Group(),l=new Draft(),h=sole+.4
-         loft(l,[[2.4,1.2,1.2],[1.1,2.9,2.9],[-1.5,4.3,4.4],[-5.5,4.0,4.2,fore?-.3:.5],[-9.5,3.15,3.3,fore?-.5:.9],[-13,3.0,3.2,fore?0:.4],[h+3.2,3.5,3.9,.5],[h+1.1,4.0,4.6,.9],[h+.25,3.9,4.5,.9],[h,3.3,3.9,.9],[h,0,0,.9]] as Lathe[],ink.leg,{segments:44,steps:4,
+         loft(l,[[2.4,1.2,1.2],[1.1,2.9,2.9],[-1.5,4.3,4.4],[-5.5,4.0,4.2,fore?-.3:.5],[-9.5,3.15,3.3,fore?-.5:.9],[-13,3.0,3.2,fore?0:.4],[h+3.2,3.4,3.8,.4],[h+1.5,3.7,4.2,.5],[h+.62,3.75,4.25,.5],[h+.20,3.5,4.0,.5],[h+.02,2.8,3.2,.5],[h-.05,1.4,1.7,.5],[h-.05,0,0,.5]] as Lathe[],ink.leg,{segments:64,steps:4,
             pigment:(k,a,y)=>{const v=patchy(a*3+x,y*.8);k.copy(green).lerp(light,.10).multiplyScalar(.82+.36*v).lerp(skin,smooth(-5.6,-1.2,y+2.4*(v-.5))).multiplyScalar(1-.22*smooth(-11,h,y))},mask:()=>[.95,0,.5]})
-         const pos=l.p,uv=l.uv;for(let i=0;i<pos.length/3;i++){const a=Math.atan2(pos[i*3+2],pos[i*3]);const flat=pos[i*3+1]<h+.12;uv[i*2]=flat?pos[i*3]:a*3.6;uv[i*2+1]=flat?pos[i*3+2]+9:pos[i*3+1]}
-         for(const k of [-1,0,1])oval(l,new V(5.0-.55*Math.abs(k),h+.75,k*2.15),1.35,.95,.85,ink.claw,{segments:22,steps:14,pigment:(q,_a,y)=>q.multiplyScalar(.80+.24*smooth(-.9,.7,y))})
-         leg.add(l.mesh(plain,'Leg'));leg.position.set(x,-.6,-n);root.add(leg);this.legs.push(leg)
+         // Three toes with a nail each, and each looks straight out from where it grows.
+         const claws=new Draft(),q=new V(),up=new V(0,1,0)
+         for(const k of [-1,0,1]){
+            const a=k*.66,s=1-.08*Math.abs(k),yaw=-Math.atan2(Math.sin(a)/4.25,Math.cos(a)/3.75),from=claws.count,at=new V(.5+3.75*Math.cos(a),h+1.16,4.25*Math.sin(a)),nailAt=new V(1.52*s,-.40,0).applyAxisAngle(up,yaw).add(at),turned=(w:V)=>void w.applyAxisAngle(up,yaw)
+            oval(l,at,1.95*s,1.24*s,1.46*s,ink.leg,{segments:44,steps:30,deform:turned,pigment:(w,_a,y)=>w.copy(green).lerp(light,.12).multiplyScalar((.88+.30*patchy(k*7+x,y))*(.72+.32*smooth(-1.2,.7,y)))})
+            oval(claws,nailAt,.98*s,.70*s,.84*s,ink.claw,{segments:40,steps:26,deform:w=>{const t=clamp(w.x/.98*.5+.5);w.y=w.y*(1-.36*t*t)-.20*t*t;w.z*=1-.34*t*t;turned(w)},pigment:(w,_a,y)=>w.multiplyScalar(.80+.24*smooth(-.6,.5,y))})
+            for(let i=from;i<claws.count;i++){q.set(claws.p[i*3]-nailAt.x,claws.p[i*3+1]-nailAt.y,claws.p[i*3+2]-nailAt.z).applyAxisAngle(up,-yaw);claws.uv[i*2]=Math.abs(Math.atan2(q.z,q.y))/TAU;claws.uv[i*2+1]=clamp(q.x/.98*.5+.5)}
+         }
+         leg.add(claws.mesh(nail,'Claws'),l.mesh(paw,'Leg'));leg.position.set(x,-.6,-n);root.add(leg);this.legs.push(leg)
       }
       // -------- the neck, with a row of plates on either side of the way up
       const tube=(to:T.Group,joints:readonly (readonly [number,number,number,number])[],name:string,rows_:number,round:readonly [number,number]=[0,0])=>{
          const d=new Draft();limb(d,joints.map(([x,y,w,h])=>({p:new V(x,y,0),w,h})),{sides:56,rows:rows_,round,ink:(k,a,_f,q)=>back(k,a,q.x+30,q.y+q.z)});const m=d.mesh(flesh,name);to.add(m);return m}
       tube(neck,spine,'Neck',84);neck.position.copy(neckAt);root.add(neck)
       const horn=(x:number,y:number,z:number,high:number,seed:number)=>{
-         const d=new Draft();loft(d,[[-.5,high*.44,high*.22],[.1*high,high*.40,high*.20],[.55*high,high*.27,high*.13],[.88*high,high*.11,high*.06],[high,0,0]] as Lathe[],0x9a8cae,{segments:22,steps:4,origin:new V(x,y,z),rotation:new T.Quaternion().setFromEuler(new T.Euler(Math.sign(z)*.32,noise(seed,2)*.6-.3,.34)),
-            pigment:(k,a,q)=>k.multiplyScalar(.74+.40*noise(a*2+seed,q*2.2)+.2*smooth(0,high,q))});return d.mesh(plain,'Plate')}
+         const d=new Draft();loft(d,[[-.5,high*.44,high*.22],[.1*high,high*.40,high*.20],[.55*high,high*.27,high*.13],[.88*high,high*.11,high*.06],[high,0,0]] as Lathe[],0x9a8cae,{segments:32,steps:6,origin:new V(x,y,z),rotation:new T.Quaternion().setFromEuler(new T.Euler(Math.sign(z)*.32,noise(seed,2)*.6-.3,.34)),
+            pigment:(k,a,q)=>k.multiplyScalar(.74+.40*noise(a*2+seed,q*2.2)+.2*smooth(0,high,q))});return d.mesh(nail,'Plate')}
       for(let i=0;i<5;i++){const f=.24+.145*i,t=f*(spine.length-1),k=Math.floor(t),A=spine[k],B=spine[k+1],q=t-k,x=mix(A[0],B[0],q),y=mix(A[1],B[1],q)+mix(A[3],B[3],q);for(const s of [-1,1])neck.add(horn(x,y-.75,s*1.95,1.9-.12*i,i*3+s))}
       // -------- the tail
       tails.forEach((o,i)=>{const g=new T.Group();g.name='Tail '+(i+1);g.position.copy(o.at);(i?this.tail[i-1]:root).add(g);this.tail.push(g);tube(g,o.joints as never,'Tail',i===2?64:34,i===2?[0,0]:[0,0])})
@@ -116,12 +122,19 @@ export class Mama{
          h.point(p,c,a*4.2,p.z,sa<0?.6:1,0,.5)
       }
       h.join(0,C,R)
-      const N=.262*S
-      for(const s of [-1,1]){oval(h,new V(s*1.18,2.62,N-.35),.62,.42,.50,ink.dark,{segments:20,steps:14,pigment:k=>k.multiplyScalar(.35)});oval(h,new V(s*1.18,2.48,N-.45),.92,.50,.80,ink.skin,{segments:24,steps:14})}
-      const tooth=(d:Draft,x:number,y:number,z:number,l:number,dn:number,r:number)=>loft(d,[[-.3,r,r*.9],[l*.35,r*.86,r*.78],[l*.75,r*.42,r*.40],[l,0,0]] as Lathe[],ink.claw,{segments:14,steps:3,origin:new V(x,y,z),rotation:new T.Quaternion().setFromEuler(new T.Euler(dn>0?Math.PI:0,0,0)),pigment:(k,_a,y_)=>k.multiplyScalar(.76+.3*smooth(0,l,y_))})
-      const lip=(f:number,s:number)=>{head_(mix(.40,.965,f),s>0?0:Math.PI,p);return new V(p.x*.93,0,p.z*.995)}
-      for(const s of [-1,1])for(let i=0;i<9;i++){const q=lip(Math.pow(i/8.4,.9),s);tooth(h,q.x,.05,q.z,i%2?.85:1.25,1,i%2?.32:.42)}
-      const skull=h.mesh(face,'Head');head.add(skull)
+      // Nostrils: two bumps that look up and out, and a dark one in each. And over each tooth her lip bulges a little.
+      const N=.262*S,snout=new Draft(),tilt=new V()
+      for(const s of [-1,1]){
+         const turn=new T.Quaternion().setFromEuler(new T.Euler(-.10,s*.34,-s*.20)),at=new V(s*1.20,2.30,N-.62)
+         oval(snout,new V(),1.02,.80,1.20,ink.skin,{segments:44,steps:30,deform:q=>{const u_=smooth(.1,.8,q.y);q.x*=1-.16*u_;q.applyQuaternion(turn).add(at)},pigment:(k,_a,y)=>k.lerp(light,.34*smooth(-.2,.8,y))})
+         tilt.set(.07*s,.56,.20).applyQuaternion(turn).add(at)
+         oval(snout,new V(),.44,.27,.58,ink.dark,{segments:32,steps:20,deform:q=>{q.x*=1-.32*smooth(-.1,.58,q.z);q.applyQuaternion(turn).add(tilt)},pigment:(k,_a,y)=>k.multiplyScalar(.62-.30*smooth(-.1,.26,y))})
+      }
+      const tooth=(d:Draft,x:number,y:number,z:number,l:number,dn:number,r:number)=>loft(d,[[-.42,0,0],[-.36,r*.72,r*.66],[-.1,r,r*.9],[l*.35,r*.86,r*.78],[l*.75,r*.42,r*.40],[l*.95,r*.12,r*.12],[l,0,0]] as Lathe[],ink.claw,{segments:22,steps:5,origin:new V(x,y,z),rotation:new T.Quaternion().setFromEuler(new T.Euler(dn>0?Math.PI:0,0,0)),pigment:(k,_a,y_)=>k.multiplyScalar(.76+.3*smooth(0,l,y_))})
+      const upper=new Draft(),lower=new Draft(),lip=(f:number,s:number)=>{head_(mix(.40,.965,f),s>0?0:Math.PI,p);return new V(p.x*.90,0,p.z*.985)}
+      for(const s of [-1,1])for(let i=0;i<9;i++){const q=lip(Math.pow(i/8.4,.9),s),big=i%2?.32:.42;tooth(upper,q.x,.05,q.z,i%2?.85:1.25,1,big)
+         oval(snout,new V(q.x+s*.05,.20,q.z),big*1.62,big*1.34,big*1.75,ink.skin,{segments:26,steps:18,pigment:(k,_a,y)=>k.lerp(new T.Color(ink.mouth),.5*smooth(.05,-.45,y)).lerp(light,.18*smooth(.0,.5,y))})}
+      const skull=h.mesh(face,'Head');head.add(skull,snout.mesh(face,'Nose and lips'),upper.mesh(nail,'Teeth'))
       const J=new Draft();for(let j=0;j<=70;j++)for(let i=0;i<=100;i++){
          const f=j/70,a=mix(-Math.PI/2,Math.PI*1.5,i/100),z=mix(-.06,.272,f),end=Math.pow(Math.max(0,1-Math.pow(Math.abs(f*2-1),3)),.5),w=(.130-.040*smooth(.4,.95,f))*end,ca=Math.cos(a),sa=Math.sin(a)
          p.set(Math.sign(ca)*Math.pow(Math.abs(ca),.85)*w*S,(sa<0?-Math.pow(-sa,.8)*.066*end:sa*.006)*S,z*S)
@@ -129,8 +142,8 @@ export class Mama{
          J.point(p,c,a*3.4,p.z,sa>0?.5:.9,0,.5)
       }
       J.join(0,100,70);oval(J,new V(0,.35,2.9),1.75,.6,3.3,0xd87b86,{segments:28,steps:14})
-      for(const s of [-1,1])for(let i=0;i<7;i++){const q=lip(.06+i/8.2,s);tooth(J,q.x*.90,.12,q.z-.5,i%2?.6:.85,-1,.3)}
-      jaw.add(J.mesh(face,'Jaw'));jaw.position.set(0,-.34,-.14);head.add(jaw)
+      for(const s of [-1,1])for(let i=0;i<7;i++){const q=lip(.06+i/8.2,s);tooth(lower,q.x*.90,.12,q.z-.5,i%2?.6:.85,-1,.3)}
+      jaw.add(J.mesh(face,'Jaw'),lower.mesh(nail,'Teeth below'));jaw.position.set(0,-.34,-.14);head.add(jaw)
       for(const s of [-1,1]){
          const eye=new Eye(u,{size:1.42,lid:face,iris:[0x3f7a44,0xf0c552],wide:.62,ink:(k,y)=>k.copy(light).lerp(dark,.30*smooth(.5,-1,y)),lids:[-1.06,.40]})
          eye.root.position.set(s*2.92,3.02,2.62);eye.root.rotation.set(-.08,s*.60,0,'YXZ');head.add(eye.root);this.eyes.push(eye)
@@ -144,7 +157,7 @@ export class Mama{
       }
       // Grapes at the back of the neck, as big as houses' roofs, and two tendrils.
       const g=new Draft();for(const [x,y,z,r] of [[1.9,3.6,-4.5,.95],[-1.9,3.6,-4.5,.95],[2.75,2.5,-4.3,.85],[-2.75,2.5,-4.3,.85],[2.5,3.0,-5.7,.8],[-2.5,3.0,-5.7,.8]] as const)oval(g,new V(x,y,z),r,r*1.05,r,0x5e3496,{segments:26,steps:18,pigment:(k,_a,y_)=>k.lerp(light,.5*smooth(-r,r,y_)).lerp(dark,.35*smooth(0,-r,y_))})
-      head.add(g.mesh(celPaint(u,'wrap=.3;rim=.5;spice=.4;'),'Grapes'))
+      head.add(g.mesh(celPaint(u,'vec4 g_=texture(randomField,patchUV*vec2(1.,.6));base*=.84+.30*g_.g;base=mix(base,base*1.5+.03,smoothstep(.5,.95,n.y)*(.4+.5*g_.r));wrap=.3;rim=.5;spice=.4;broad=.34;'),'Grapes'))
       const tn=new Draft();for(const s of [-1,1])sweep(tn,Array.from({length:20},(_,i)=>{const f=i/19,r=1.5*(1-f*.85),q=f*TAU*1.5;return ring(new V(s*(2.3+2.6*f+Math.sin(q)*r*.5),3.6+3.1*f+.6*Math.sin(q),-1.4-1.0*f+Math.cos(q)*r),mix(.24,.05,f))}),new T.Color(0x86ad4c),{sides:10,divisions:80})
       head.add(tn.mesh(leaf,'Tendrils'))
       this.pose({t:0})

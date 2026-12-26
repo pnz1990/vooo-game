@@ -13,12 +13,14 @@ export interface MeadowStyle{
    minNormalY?:number
    grassDistance?:number
    flowerDistance?:number
-   /** From here on, in metres, a tuft has half its blades. Good for wide meadows. */
+   /** From here on, in metres, a tuft has half its blades: 16 unless told otherwise. Flowers are thinned out only if it is given. */
    thinFrom?:number
    /** The lake does without them. */
    unmirrored?:boolean
 }
 export const meadowKinds={cream:4,apricot:5,rose:6,lilac:7,blue:8,leaves:9} as const
+// One petal of five, from the notch before it to its other shoulder, and round between them.
+const petal=[[0,.40],[.15,.80],[.36,1.02],[.64,1.02],[.85,.80]] as const,rim=5*petal.length
 type Heights=(x:number,n:number)=>number
 type Dice=ReturnType<typeof rng>
 
@@ -37,7 +39,7 @@ export class Verge{
          const b=new Draft()
          for(let i=0;i<2;i++){
             const root=new V(r(-.09,.08),-.04,r(-.083,.081))
-            tuft(b,root,r,r(.149,.341),6,r(j*.183,.438+j*.182),false)
+            tuft(b,root,r,r(.149,.341),6,r(j*.183,.438+j*.182),false,0,4)
          }
          this.geometry.push(b.geometry())
       }
@@ -57,12 +59,12 @@ export class Verge{
             const forward=new V().crossVectors(right,normal).normalize(),side=new V().crossVectors(normal,forward)
             const k=b.point(head,tip,0,.971,1,head.y)
             const w=r(.036,.072)
-            for(let i=0;i<15;i++){
-               const a=i*TAU/15,h=i%3===0?.46:1
+            for(let i=0;i<rim;i++){
+               const [turn,h]=petal[i%petal.length],a=(Math.floor(i/petal.length)+turn)*TAU/5
                const v=head.clone().addScaledVector(side,w*h*Math.cos(a)).addScaledVector(forward,w*h*Math.sin(a))
                v.y+=.011*h*h
                b.point(v,tint,0,h,1,head.y+.016)
-               b.triangle(k,k+i+1,k+1+(i+1)%15)
+               b.triangle(k,k+i+1,k+1+(i+1)%rim)
             }
          }
          this.geometry.push(b.geometry())
@@ -71,17 +73,20 @@ export class Verge{
       for(let i=0;i<15;i++){
         const a=r(0,TAU),dir=new V(Math.sin(a),0,Math.cos(a))
         const v=dir.clone().multiplyScalar(r(.233,.46)).setY(r(.01,.32))
-        blade(b,dir.clone().multiplyScalar(.05).setY(-.062),v,new V(0,.143,0),new V(.067*dir.z,0,-.067*dir.x),
-          new T.Color(0x174533),new T.Color(0x7b9c48),{rows:3,cols:2,wind:.083,taper:.61})
+        blade(b,dir.clone().multiplyScalar(.05).setY(-.062),v,new V(0,.143,0),new V(.070*dir.z,0,-.070*dir.x),
+          new T.Color(0x174533),new T.Color(0x7b9c48),{rows:7,cols:2,taper:.60,crease:.17,curl:-.05,wind:.083})
       }
       this.geometry.push(b.geometry())
    }
+   /** The same plant from a few steps away, out of the same points: half the blades, and they bend less often. */
    private thin(i:number){
-      if(i>8)return undefined
       return this.sparse[i]??=(()=>{
-         const g=this.geometry[i],low=new T.BufferGeometry(),src=g.index!.array,part=i<4?src.length/12:51,index:number[]=[]
+         const g=this.geometry[i],low=new T.BufferGeometry(),src=g.index!.array,index:number[]=[]
          for(const name in g.attributes)low.setAttribute(name,g.attributes[name])
-         for(let k=0;k<src.length;k+=2*part)for(let j=k;j<k+part;j++)index.push(src[j])
+         const strip=(first:number,cols:number,rows:readonly number[])=>{for(let k=0;k+1<rows.length;k++)for(let c=0;c<cols;c++){const a=first+rows[k]*(cols+1)+c,d=first+rows[k+1]*(cols+1)+c;index.push(a,a+1,d,a+1,d+1,d)}}
+         if(i<4)for(let k=0;k<g.attributes.position.count;k+=20)strip(k,1,[0,2,4])
+         else if(i===meadowKinds.leaves)for(let k=0;k<g.attributes.position.count;k+=24)strip(k,2,[0,3,5,7])
+         else for(let part=6+3*rim,k=0;k<src.length;k+=2*part)for(let j=k;j<k+part;j++)index.push(src[j])
          low.setIndex(index);return low
       })()
    }
@@ -134,7 +139,7 @@ export class Verge{
          m.userData.viewDistance=i>3&&i<9?this.style.flowerDistance??54:this.style.grassDistance??39
          array.forEach((v,j)=>m.setMatrixAt(j,v))
          if(this.style.unmirrored)m.userData.noMirror=true
-         if(this.style.thinFrom){const low=this.thin(i);if(low){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();m.userData.distant=low;m.userData.relativeRadius=m.geometry.boundingSphere!.radius/this.style.thinFrom}}
+         const {thinFrom}=this.style;if(thinFrom||i<4||i===meadowKinds.leaves){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();m.userData.distant=this.thin(i);m.userData.relativeRadius=m.geometry.boundingSphere!.radius/(thinFrom??16)}
          m.name=name+' · '+i
          group.add(m)
       })

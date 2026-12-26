@@ -24,6 +24,30 @@ export function blade(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Co
  }
  b.join(k,cols,rows)
 }
+/** Half the outline of a leaf, from the stalk round to the tip: how far along, and how far out. The other half is the same. */
+export type Outline=readonly (readonly [along:number,out:number])[]
+export const outlines={
+   /** Five lobes, like the leaf of a vine. */
+   vine:[[.10,0],[-.07,.32],[.10,.66],[.31,1],[.47,.58],[.67,.70],[.82,.30],[1,0]],
+   /** Three pointed ones, like ivy. */
+   ivy:[[.07,0],[-.06,.38],[.15,1],[.41,.45],[.62,.39],[1,0]],
+   heart:[[.05,0],[-.07,.44],[.11,.91],[.37,.93],[.68,.50],[1,0]],
+   oval:[[0,0],[.15,.62],[.39,1],[.64,.80],[.85,.36],[1,0]]
+} satisfies Record<string,Outline>
+/** A leaf with an outline of its own. It costs no more than a plain blade of three rows, which up close is a hexagon. */
+export function leaf(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Color,outline:Outline,
+ {crease=.23,curl=.04,wind=0,weight=0}:{crease?:number;curl?:number;wind?:number;weight?:number}={}){
+ const along=new V().subVectors(tip,root),n=new V().copy(along).cross(width).normalize(),h=width.length(),p=new V(),c=new T.Color(),k=b.count,last=outline.length-1
+ const put=(v:number,x:number,u:number)=>{
+    p.copy(root).addScaledVector(along,v).addScaledVector(bulge,4*v*(1-v)).addScaledVector(width,x).addScaledVector(n,h*(x*x*curl+(1-Math.abs(x))*crease*(v<=0||v>=1?0:1)))
+    c.copy(base).lerp(end,Math.sqrt(clamp(v))).multiplyScalar(1+.137*(1-Math.abs(u)));b.point(p,c,u,clamp(v),.51+.49*Math.sqrt(clamp(v)),wind*v*v,weight)
+ }
+ put(.36,0,0)
+ for(let i=0;i<=last;i++)put(outline[i][0],outline[i][1],i&&i<last?1:0)
+ for(let i=last-1;i>0;i--)put(outline[i][0],-outline[i][1],-1)
+ const many=2*last
+ for(let i=0;i<many;i++)b.triangle(k,k+1+i,k+1+(i+1)%many)
+}
 export function flower(b:Draft,origin:V,ray:V,length:number,count:number,base:number,end:number,rise:number,phase:number){
  const right=new V(1,0,0).addScaledVector(ray,-ray.x).normalize()
  const fwd=new V().crossVectors(right,ray)

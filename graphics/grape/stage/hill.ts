@@ -52,32 +52,39 @@ export const underfoot=(x:number,n:number,y=Infinity)=>{const top=onBack(x,n);re
 // caves in it and ferns over them.
 export const skull={x:8.4,n:47.2,long:13.4}
 export const nostrils=[new V(6.7,3.0,-53.1),new V(10.1,3.0,-53.1)]
-const sections=[[0,2.4,2.6,.4],[.10,3.3,3.9,.4],[.24,4.4,5.5,.5],[.36,4.7,6.1,.5],[.46,4.4,5.7,.5],[.58,3.7,4.7,.5],[.72,3.3,4.2,.5],[.86,3.1,4.0,.5],[.95,2.5,3.4,.5],[1,1.2,2.0,.7]]
+const sections=[[0,2.4,2.6,.4],[.10,3.3,3.9,.4],[.24,4.4,5.5,.5],[.36,4.7,6.1,.5],[.46,4.4,5.7,.5],[.58,3.7,4.7,.5],[.72,3.3,4.2,.5],[.86,3.1,4.0,.5],[1,3.0,3.9,.5]]
 const section=(s:number,k:number)=>{let i=1;while(i<sections.length-1&&sections[i][0]<s)i++;const a=sections[i-1],b=sections[i];return mix(a[k],b[k],smooth(a[0],b[0],s))}
+/** Each cave leads in from the corner of the snout: inwards, down, and back into the head. */
+const into=nostrils.map(p=>new V(p.x>skull.x?-.42:.42,-.34,.84).normalize()),gap=new V()
+/** How dark it is there: at the mouth, and in the caves. */
+const gloom={mouth:0,cave:0}
 function headPoint(s:number,a:number,out:V){
-   const w=section(s,1),h=section(s,2),lo=section(s,3),c=Math.cos(a),q=Math.sin(a)
-   let x=Math.sign(c)*Math.pow(Math.abs(c),.78)*w,y=q>0?lo+Math.pow(q,.82)*(h-lo):lo-Math.pow(-q,.7)*1.5
+   // From here on it rounds off, and closes at the tip of the nose.
+   const front=smooth(0,1,(s-.86)/.14),t=clamp((s-.86)/.14),round=Math.pow(Math.max(0,1-Math.pow(t,2.4)),1/2.2),lo=mix(section(s,3),1.3,front)
+   const w=section(s,1)*round,h=mix(lo,section(s,2),round),c=Math.cos(a),q=Math.sin(a)
+   let x=Math.sign(c)*Math.pow(Math.abs(c),.78)*w,y=q>0?lo+Math.pow(q,.82)*(h-lo):lo-Math.pow(-q,.7)*1.5*mix(round,1,.15*(1-front))
    const n=skull.n+(s-.5)*skull.long
    // Two brows with a valley between them, and cheeks.
    const brow=Math.exp(-(((s-.40)/.085)**2)-(((Math.abs(x)-2.75)/.95)**2))*Math.max(0,q);y+=1.15*brow;x+=Math.sign(c)*.35*brow
    y-=.55*Math.exp(-(((s-.52)/.14)**2)-((x/1.2)**2))*Math.max(0,q)
-   const mouth=smooth(.40,.50,s)*Math.exp(-(((y-1.55-.35*Math.sin((s-.4)*9))/.16)**2))*smooth(.2,.5,Math.abs(c))
+   const mouth=smooth(.40,.50,s)*Math.exp(-(((y-1.55-.35*Math.sin((s-.4)*9))/.16)**2))*Math.max(smooth(.2,.5,Math.abs(c)),front)
    x*=1-.10*mouth
-   const wob=(noise(s*9+3,a*2.2)-.5)*.5+(noise(s*27,a*6.3)-.5)*.16
-   out.set(skull.x+x*(1+wob*.10),y+wob*.7*Math.max(0,q),-n)
-   // The caves go in where the snout looks up and out.
-   for(const p of nostrils){
-      const dx=out.x-p.x,dy=out.y-p.y,dz=out.z-p.z,d=Math.hypot(dx,dy*1.05,dz*.8)
-      if(d<1.5){const f=smooth(1.12,.62,d);out.z+=2.5*f;out.y-=.35*f;out.x+=-dx*.18*f;if(d>.8)out.z-=.34*smooth(1.5,1.1,d)*smooth(.8,1.1,d)}
-   }
-   return mouth
+   const wob=((noise(s*9+3,a*2.2)-.5)*.5+(noise(s*27,a*6.3)-.5)*.16)*mix(1,round,front)
+   out.set(skull.x+x*(1+wob*.10),y+wob*.7*Math.max(0,q),-n+.22*mouth*front)
+   gloom.mouth=mouth;gloom.cave=0
+   nostrils.forEach((p,i)=>{
+      gap.subVectors(out,p);const along=gap.dot(into[i]);if(Math.abs(along)>1.5)return
+      const d=gap.addScaledVector(into[i],-along).length(),f=smooth(1.02,.40,d),rim=smooth(.80,1.02,d)*smooth(1.55,1.08,d)
+      out.addScaledVector(into[i],2.1*f-.17*rim);if(f>gloom.cave)gloom.cave=f
+   })
 }
 function head(paint:T.Material){
-   const b=new Draft(),rows=128,cols=132,p=new V(),ink=new T.Color(),k=new V()
+   // Close rings where the snout rounds off: there it is more than a metre from one to the next.
+   const at=[...Array.from({length:104},(_,j)=>j/104*.87),...Array.from({length:62},(_,j)=>.87+.13*Math.sin(j/61*Math.PI/2))],rows=at.length-1
+   const b=new Draft(),cols=148,p=new V(),ink=new T.Color()
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const s=Math.pow(j/rows,.86),a=-.5*Math.PI+TAU*(i%cols)/cols,mouth=headPoint(s,a,p)
-      let shade=1-.55*mouth
-      for(const q of nostrils)shade*=mix(.10,1,smooth(.0,1.5,k.copy(p).sub(q).length()+Math.max(0,q.z-p.z)*-.6))
+      const s=at[j],a=-.5*Math.PI+TAU*(i%cols)/cols;headPoint(s,a,p)
+      let shade=(1-.55*gloom.mouth)*mix(1,.13,Math.pow(gloom.cave,1.3))
       // Its eyes are shut: a long curve with the lid above it.
       const ex=(s-.415)/.075,ey=(p.y-2.75-.42*(1-ex*ex)*-1),eye=Math.abs(ex)<1&&Math.abs(p.x-skull.x)>2.6?Math.exp(-((ey/.10)**2))*(1-ex**4):0
       shade*=1-.62*eye
@@ -120,14 +127,14 @@ export const cella={x:-7.72,n:-.9,half:.66,deep:1.7,high:1.86}
 export function temple(m:Mason,floor=m){
    m.plain=true
    const y=crest.y,w=(ax:number,an:number,bx:number,bn:number,y0:number,h:number,d:number,o={})=>m.wall(new V(ax,y0,-an),new V(bx,y0,-bn),h,d,o)
-   // Paving, a little sunken here and there.
+   // Paving. Nobody has squared it, and every slab stands out of the ground all round, by no more than a foot does not feel.
    const r=rng(77)
    for(let i=-5;i<=5;i++)for(let j=-6;j<=5;j++){
       const x=i*1.62+(j%2?.4:-.2),n=j*1.42+.4
       if(Math.hypot(x,n-.4)>8.6||r()<.13||inWell(x,n)||inWell(x-.8,n)||inWell(x+.8,n)||inWell(x,n-.7)||inWell(x,n+.7))continue
       // Where the stairs come up they are the floor.
       const c=climb.near(x,n);if(c.distance<2.1&&climb.at(c.station).y<y-.14)continue
-      ;(hall(x,n)?floor:m).block(new V(x,y-.16+r(-.05,.03),-n),new V(.79,.2,.69),{yaw:r(-.03,.03),tip:r(-.02,.02),roll:r(-.02,.02),round:.06,cells:2,bare:'-y'})
+      ;(hall(x,n)?floor:m).block(new V(x,y-.178+r(-.006,.010),-n),new V(.75,.2,.65),{yaw:r(-.05,.05),tip:r(-.006,.006),roll:r(-.006,.006),round:.05,cells:2,bare:'-y',skew:.075})
    }
    // Three storeys, each smaller, and each with a carved band.
    const a=5.4,s0=-4.6,s1=5.6,h1=3.75
@@ -173,7 +180,7 @@ export interface Hill{root:T.Group;solid:T.Group;light:T.Group;head:T.Group;crow
 /** Under the roof of the temple nothing grows. */
 const hall=(x:number,n:number)=>Math.abs(x)<5&&n>-4.4&&n<5.2
 export function hill(u:Fields):Hill{
-   const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u),ink=new T.Color(1,1,1)
+   const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u,.3),ink=new T.Color(1,1,1)
    root.name='The hill in the lake'
    solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,(x,n)=>inWell(x,n)||deepest(x,n)<-3.4))
    const m=new Mason(5),paved=new Mason(6);temple(m,paved)

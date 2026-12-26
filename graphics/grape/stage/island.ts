@@ -27,7 +27,7 @@ const onHer='dot(P.xz/vec2(28.6,20.2),P.xz/vec2(28.6,20.2))<1.||abs(P.x)<3.3&&P.
 export function island(u:Fields):Isle{
    const book=new Directory(),site=new Site<Place,Roamer>(u,book)
    const land=relief.mesh(floorOf(u),(x,n,_y,out)=>{out.u=Math.min(9,lanes.at(x,n).distance);out.v=shadeAt(x,n);out.mask=[1,0,.5]},'Ground')
-   const mount=hill(u),plants=flora(u),stone=ruinOf(u),mason=new Mason(31,[0x857c92,0x928799,0x776d86,0x8d8496])
+   const mount=hill(u),plants=flora(u),stone=ruinOf(u,.45),mason=new Mason(31,[0x857c92,0x928799,0x776d86,0x8d8496])
    causeway(mason);relics(mason);vineyard(mason)
    // His feet ask the two reliefs, not their triangles.
    site.set(mount.solid,m=>!m.name.startsWith('Back'))

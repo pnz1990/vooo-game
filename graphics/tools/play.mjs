@@ -12,6 +12,8 @@
 // COST=1 times a picture once a second instead, on the card and in the script,
 // and lists the dearest places. The machine must have nothing else to do. A shared
 // card hands out slices: past 2 ms the pause until the next slice counts as well.
+// FULL=1 keeps the pictures as large as they were drawn. Small ones hide a lot:
+// look at some of them in full, one at a time, before you call an island done.
 // Env EVERY seconds between two pictures, W, H, PORT.
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
@@ -27,12 +29,12 @@ try{
    const p=await b.newPage({viewport:size});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('· '))console.log(m.text().slice(0,400))})
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(async([name,every,from,to,dear,eyes])=>{
+   const r=await p.evaluate(async([name,every,from,to,dear,eyes,full])=>{
       const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       const bot=new Bot(run),tick=1/120,small=document.createElement('canvas'),pen=small.getContext('2d'),kept=[],notes=[],scenes=[],last=new V(),chest=new V(),way=new V(),turned=g.camera.quaternion.clone(),still=g.camera.quaternion.clone()
-      small.width=640;small.height=Math.round(640*g.canvas.height/g.canvas.width)
-      const keep=file=>{I.draw();pen.drawImage(g.canvas,0,0,small.width,small.height);kept.push([file,small.toDataURL('image/jpeg',.82)])}
+      small.width=full?g.canvas.width:640;small.height=Math.round(small.width*g.canvas.height/g.canvas.width)
+      const keep=file=>{I.draw();pen.drawImage(g.canvas,0,0,small.width,small.height);kept.push([file,small.toDataURL('image/jpeg',full?.9:.82)])}
       const gl=g.renderer.getContext(),timer=gl.getExtension('EXT_disjoint_timer_query_webgl2'),dot=new Uint8Array(4),costs=[]
       let rules=0,steps=0
       if(dear){const step=run.step.bind(run);run.step=o=>{const t=performance.now();step(o);rules+=performance.now()-t;steps++}}
@@ -110,7 +112,7 @@ try{
          c.card=Math.min(...v);delete c.q
       }
       return {end,seconds:bot.seconds,frames,falls:run.falls,scenes:scenes.map(o=>o.id+' '+o.at.toFixed(0)).join(', '),hearts:run.journal.hearts+'/'+run.journal.maxHearts,pictures:kept.length,notes,near:near/60,tight:tight/60,swings,costs,size:g.canvas.width+' x '+g.canvas.height}
-   },[name,+(process.env.EVERY??5),+(process.env.FROM??0),+(process.env.TO??1e9),!!process.env.COST,!!process.env.EYES])
+   },[name,+(process.env.EVERY??5),+(process.env.FROM??0),+(process.env.TO??1e9),!!process.env.COST,!!process.env.EYES,!!process.env.FULL])
    const kinds={};for(const s of r.notes)kinds[s.split(' ')[0]]=(kinds[s.split(' ')[0]]??0)+1
    console.log(`${name}: ${r.end}; ${(r.seconds/60).toFixed(1)} minutes, ${r.frames} frames, ${r.falls} falls, hearts ${r.hearts}, ${r.pictures} pictures; ${JSON.stringify(kinds)}; nearer than 2 m for ${r.near.toFixed(1)} s, than 1.35 m for ${r.tight.toFixed(1)} s, sudden turns ${r.swings}`)
    console.log('scenes, and the second each begins: '+r.scenes)

@@ -78,7 +78,8 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
  uniform float submerge;
  uniform vec3 absorption,scatterInk;
  ${obscurance}
- vec3 beneath(vec3 substrate,vec3 d,vec3 p,float travel){
+ // The net of light on the bed is the work of the sun: lit is how much of that comes through where one looks.
+ vec3 beneath(vec3 substrate,vec3 d,vec3 p,float travel,float lit){
     vec3 light=lightColour();
     vec3 attenuation=absorption*turbidity;
     vec3 T=exp(-travel*attenuation);
@@ -87,12 +88,15 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     fog*=.22+.61*(.57+.47*d.y)+.44*forward;
     float depth=max(.0,-p.y);
     vec2 q=p.xz+depth*keyLight.xz*.55;
-    float c=textureLod(swell,(q+vec2(0.,t*.021))/8.37,.05).a;
-    float c2=textureLod(silk,q/4.31,.06).a;
-    float caustic=.189*c+smoothstep(.384,.691,c)*.77+smoothstep(.42,.83,c2)*.34;
+    // Light gathers along the lines where two sets of waves cross, and runs together in knots.
+    vec4 c=textureLod(swell,(q+vec2(0.,t*.021))/8.37,.4),c2=textureLod(silk,q/4.31,.5);
+    float line=abs(c.r-.5+.62*(c2.r-.5)),knot=smoothstep(.25,.62,c.a);
+    float caustic=.16+.95*sq(sat(1.-line*15.))*(.40+.85*knot)+.22*sat(1.-line*5.);
+    // Far away the lines are thinner than a pixel.
+    caustic=mix(.42,caustic,smoothstep(52.,17.,distance(p,cameraPosition)));
     float solar=exp(-depth*.26);
     vec3 bed=substrate*mix(vec3(1.),vec3(.396,.694,.715),sat(depth*1.32));
-    bed+=caustic*solar*light*vec3(.246,.368,.478)*smoothstep(.0,.31,depth)*waves;
+    bed+=caustic*solar*light*lit*vec3(.246,.368,.478)*smoothstep(.0,.31,depth)*waves;
     return T*bed+(1.-T)*fog;
  }
  vec3 volume(vec3 v,vec3 origin,float travel){
@@ -173,11 +177,11 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     vec3 substrate=texture(sceneColour,readUV).rgb;
     if(below){
        vec3 outgoing=mix(substrate,reflected,F);
-       return beneath(outgoing,direction,vec3(0.),along)+volume(direction,cameraPosition,along);
+       return beneath(outgoing,direction,vec3(0.),along,1.)+volume(direction,cameraPosition,along);
     }
     vec3 sampleP=cameraPosition+direction*(along+path);
-    vec3 transmissionColour=beneath(substrate,direction,sampleP,path);
     float shadowing=shadeAt(p,vec3(0.,1.,0.));
+    vec3 transmissionColour=beneath(substrate,direction,sampleP,path,shadowing);
     vec3 wet=transmissionColour*(.685+.315*shadowing);
     vec3 colour=mix(wet,reflected,F*.799+.063);
     // Conserve highlights at grazing angles using two finite sun lobes.
@@ -256,7 +260,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     if((below?signY<.0:signY>.0)||along>min(REACH,toObject+.95)){
       if(below){
          vec3 p=cameraPosition+direction*toObject;
-         behind=beneath(behind,direction,p,toObject)+volume(direction,cameraPosition,toObject);
+         behind=beneath(behind,direction,p,toObject,1.)+volume(direction,cameraPosition,toObject);
       }
       gl_FragColor=vec4(behind,1.);return;
     }
@@ -270,7 +274,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     }
     along=max(.012,along);
     if(along>=toObject){
-       if(below)behind=beneath(behind,direction,cameraPosition+direction*toObject,toObject);
+       if(below)behind=beneath(behind,direction,cameraPosition+direction*toObject,toObject,1.);
        gl_FragColor=vec4(behind,1.);return;
     }
     vec3 point=cameraPosition+direction*along;

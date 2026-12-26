@@ -29,13 +29,15 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    }
    wall.join(0,n,rows,true)
    // The cap: gills below, a rim that hangs, and spots that are a bit raised.
-   const spots=Array.from({length:17},(_,k)=>[k*2.4+r(-.3,.3),.18+.74*Math.sqrt((k+.6)/17),r(.11,.21)] as const),tall=cap*.62,m=54,ribs=30,edge=10
+   const spots=Array.from({length:17},(_,k)=>[k*2.4+r(-.3,.3),.18+.74*Math.sqrt((k+.6)/17),r(.11,.21)] as const),tall=cap*.62,m=90,ribs=38,edge=14,soft=new V()
    const dome=(a:number,f:number,to:V)=>{ // f: 0 the middle below, .34 the rim, 1 the top
       const under=f<.34,g=under?f/.34:(f-.34)/.66,w=(under?mix(radius*.72,cap,g):cap*Math.cos(g*Math.PI/2)**.72)*(1+.03*Math.sin(3*a+phase)+.022*Math.sin(5*a+1)),y=under?.10-.34*g*g+.03*Math.sin(a*18)*Math.sin(g*Math.PI):-.24+tall*Math.sin(g*Math.PI/2)**.92
       return to.set(Math.sin(a)*w+lean.x,high+y+.06*Math.sin(2*a+phase)*g*Number(!under)+.16*Math.sin(a*2+phase*2)*(under?g:1-g),Math.cos(a)*w+lean.z)
    }
+   // Its lip is rolled, not cut: near the rim every point is the mean of those beside it, and there the rows lie close.
+   const lip=(a:number,f:number,to:V)=>{const d=.07-Math.abs(f-.34);if(d<=0)return dome(a,f,to);to.set(0,0,0);for(const [k,w] of [[-1,.17],[-.5,.22],[0,.22],[.5,.22],[1,.17]] as const)to.addScaledVector(dome(a,f+k*d*(k>0?1:1.25),soft),w);return to}
    for(let j=0;j<=ribs;j++)for(let i=0;i<=m;i++){
-      const f=j<=edge?j/edge*.34:.34+(j-edge)/(ribs-edge)*.66,a=i%m/m*TAU;dome(a,f,p)
+      const e=j/edge-1,g=(j-edge)/(ribs-edge),f=j<=edge?.34*(1-Math.pow(-e,1.5)):.34+.66*Math.pow(g,1.35),a=i%m/m*TAU;lip(a,f,p)
       const under=f<.34
       if(under)c.set(0xd9b9cf).multiplyScalar(.62+.18*Math.sin(a*36)+.2*f);else c.set(roof).multiplyScalar(.80+.30*noise(a*2+seed,f*5)+.12*smooth(.7,1,f))
       top.point(p,c,a/TAU*18,f*4,under?.50+.4*(f/.34):mix(.86,1,f),under?0:smooth(.62,.34,f)*.4,seed*.17%1)
@@ -45,11 +47,11 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    {
       const q=new V(),o=new V(),tone=new T.Color(dots)
       for(const [da,dl,dr] of spots){
-         const k=top.count,rings=5,seg=20
+         const k=top.count,rings=7,seg=34
          for(let j=0;j<=rings;j++)for(let i=0;i<=seg;i++){
             const e=j/rings,g=i%seg/seg*TAU,w=dr*e*(1+.10*Math.sin(g*2+da*3)+.06*Math.sin(g*3+dl*9)),x=dl*Math.cos(da)+w*Math.cos(g),z=dl*Math.sin(da)+w*Math.sin(g),l=Math.min(.995,Math.hypot(x,z))
             dome(Math.atan2(z,x),.34+.66*(1-l),q);o.set((q.x-lean.x)/cap,(q.y-high)/tall*.8+.15,(q.z-lean.z)/cap).normalize()
-            q.addScaledVector(o,.085*Math.sqrt(Math.max(0,1-e*e))-.03*smooth(.86,1,e))
+            q.addScaledVector(o,.085*Math.sqrt(Math.max(0,1-e*e))-.045*smooth(.82,1,e))
             top.point(q,c.copy(tone).multiplyScalar(mix(1,.80,smooth(.6,1,e))),da+e,i/seg*2,.95,.2,seed*.17%1)
          }
          top.join(k,seg,rings,true)
@@ -79,7 +81,13 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
       base*=.72+.40*g.r+.24*(h.g-.5);
       base=mix(base,mix(dye(vec3(.16,.24,.13)),dye(vec3(.52,.58,.21)),g.g),sat(A.y*1.1*smoothstep(.35,.62,h.r+.3*A.y)));
       n=normalize(n+(h.rgb-.5)*.24);ao=A.x;thin=.12;rim=.2;rough=.95;`)
-   const paint=celPaint(u,'vec4 g_=texture(randomField,P.xz*.6+P.y*.3);base*=.84+.30*g_.r;rim=.24;')
+   // The steps in the light of small figures would be rings on something this round and this big.
+   const paint=material(u,/*glsl*/`
+      vec4 g_=texture(randomField,P.xz*.6+P.y*.3),h_=texture(randomField,vec2(patchUV.x*.42,patchUV.y*.16));
+      vec3 s_=brush(P.xz*.34+P.y*vec2(.21,.17))*detail;
+      base*=.86+.26*g_.r+.30*(h_.g-.5)+.24*s_.x;
+      base*=1.+.10*smoothstep(-.1,.9,n.y);
+      n=normalize(n+(g_.gbr-.5)*.12);ao=A.x;thin=.16;rim=.24;rough=.9;`)
    const lit=celPaint(u,'float f_=.93+.07*sin(t*2.7+P.x*3.);add=C*vec3(1.15,.86,.50)*mix(1.25,.22+.30*gold,day)*f_;rim=0.;')
    root.add(wall.mesh(rough,'House walls'),top.mesh(paint,'House roof'),trim.mesh(celPaint(u),'House trim'),glass.mesh(lit,'House windows'))
    return root

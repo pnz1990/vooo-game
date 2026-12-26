@@ -32,15 +32,14 @@ export function taper(u:Fields){
    return himself(shaft.mesh(celPaint(u,'rim=.264;wrap=.081;'),'The hill’s ember • bound hazel'))
 }
 
-/** `fine` is for a flame as big as he is. */
-export function ember(u:Fields,fine=false){
+export function ember(u:Fields){
   const d=new Draft()
   const white=new T.Color(0xffef90),red=new T.Color(0xf45d17)
   for(let i=0;i<4;i++){
      const a=i*TAU/3,x=i?.056*Math.sin(a):0,z=i?.056*Math.cos(a):0
      const height=i?.122+.034*i:.278
      loft(d,[[-.086,0,0],[-.061,.041,.046],[.023,.056,.055],[.114,.035,.032,.015],[height,0,0,-.028]],0xffb625,{
-       origin:new V(x,0,z),steps:fine?5:2,segments:fine?18:8,pigment:(c,_a,y)=>c.copy(white).lerp(red,smooth(-.018,.178,y))})
+       origin:new V(x,0,z),steps:5,segments:18,pigment:(c,_a,y)=>c.copy(white).lerp(red,smooth(-.018,.178,y))})
   }
   const fire=d.mesh(celPaint(u,'add=base*1.89;',{},`
      float f=max(0.,position.y);
@@ -51,23 +50,30 @@ export function ember(u:Fields,fine=false){
   return fire
 }
 
-export function embers(u:Fields,fine=false){
-  const motes=new Draft(),r=rng(7314)
-  for(let i=0;i<23;i++){
-     const s=r(.004,.022)
-     const p=new V(r(-.076,.076),r(0,.781),r(-.064,.064))
-     oval(motes,p,s*(fine?.44:.64),s*(fine?1.25:1.72),s*(fine?.6:1),i%2?0xffd051:0xff8241,{steps:fine?6:3,segments:fine?10:5,mask:()=>[1,p.y,0]})
+/** Every spark leaves the flame on its own, sways, cools down and gets smaller until there is nothing left of it.
+ * The mesh only knows how one of them looks: where it is by now the card works out. */
+export function embers(u:Fields){
+  const motes=new Draft(),r=rng(7314),p=new V(),ink=new T.Color(1,1,1),rows=5,cols=8
+  for(let i=0;i<26;i++){
+     const a=r(0,TAU),far=.085*Math.sqrt(r()),x=Math.sin(a)*far,z=Math.cos(a)*far,own=(i+r(0,.8))/26,quick=r(),size=.0042+.0075*r()*r(),first=motes.count
+     for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){const e=Math.PI*j/rows,g=TAU*(k%cols)/cols;motes.point(p.set(Math.sin(e)*Math.sin(g),-Math.cos(e),Math.sin(e)*Math.cos(g)),ink,x,z,quick,own,size)}
+     motes.join(first,cols,rows)
   }
-  const glow=motes.mesh(celPaint(u,'add=base*2.23;',{},`
-    // Every spark keeps its own time, or the ones that start over are torn in two.
-    float k=fract(t*.963+mask.y);
-    P.y+=k*.78-mask.y;
-    P.x+=k*.124*sin(k*5.31+position.x*12.);
-    P.z+=k*.111*cos(k*4.+position.z*26.);
-    C*=1.-smoothstep(.51,1.,k);
+  const glow=motes.mesh(celPaint(u,'ao=1.;rim=0.;add=base*1.7;',{},`
+    float k_=fract(t*(.42+.34*mask.x)+mask.y),new_=smoothstep(0.,.07,k_);
+    vec3 at_=vec3(uv.x*(1.-.6*k_),.03+k_*(.52+.55*mask.x),uv.y*(1.-.6*k_));
+    at_.xz+=.075*k_*vec2(sin(t*2.3+mask.y*41.+k_*7.),cos(t*1.9+mask.y*33.+k_*6.));
+    // Fast ones are drawn out, and as they slow down they get round.
+    vec3 p_=position*mask.z*new_*(1.-k_*k_);p_.y*=1.+1.5*(1.-k_);
+    vec4 q_=vec4(at_+p_,1.);
+    #ifdef USE_INSTANCING
+    q_=instanceMatrix*q_;
+    #endif
+    P=(modelMatrix*q_).xyz;
+    C=mix(vec3(1.,.70,.21),vec3(1.,.22,.06),smoothstep(.03,.6,k_))*(1.-smoothstep(.7,1.,k_));
   `),'Lifting sparks')
   // What has burnt out adds nothing. It used to hang there as a speck of soot.
   const paint=glow.material as T.Material;paint.transparent=true;paint.depthWrite=false;paint.blending=T.AdditiveBlending
-  glow.userData.noShade=true
+  glow.userData.noShade=true;glow.frustumCulled=false
   return glow
 }

@@ -13,7 +13,7 @@ export const slabs:Slab[]=[
 ]
 export function causeway(m:Mason){
    for(const o of slabs){
-      m.block(new V(o.x,o.y-.24,-o.n),new V(o.half[0],.24,o.half[1]),{yaw:o.yaw,tip:o.tip,roll:o.roll,round:.09,cells:5,chip:.05})
+      m.block(new V(o.x,o.y-.24,-o.n),new V(o.half[0],.24,o.half[1]),{yaw:o.yaw,tip:o.tip,roll:o.roll,round:.09,cells:5,chip:.45,skew:.09})
       // It stands on the stumps of its piers.
       for(const e of [-1,1])m.block(new V(o.x+e*o.half[0]*.52,o.y-1.55,-o.n+.05),new V(.46,1.15,.6),{yaw:o.yaw+e*.04,round:.1,cells:2})
    }

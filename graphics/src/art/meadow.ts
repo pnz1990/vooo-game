@@ -77,7 +77,8 @@ export function meadowMaterial(u:Fields,petals=false){
 
 // A tuft opens in a fan from a common crown. Blade length, lean and roll
 // depend on position in the fan rather than an independent random draw.
-export function tuft(b:Draft,root:V,r:Dice,h:number,amount:number,sun:number,rich:boolean,roll=0){
+// `rows` is how often a blade can bend: twice will do from a few steps away.
+export function tuft(b:Draft,root:V,r:Dice,h:number,amount:number,sun:number,rich:boolean,roll=0,rows=rich?4:2){
  const tilt=r(-.216,.257)*h,turn=r(0,TAU)
  const cool=noise(root.x*.97,root.z*.75)
  const base=new T.Color(0x1c4319).lerp(new T.Color(0x4b5112),sun)
@@ -98,7 +99,7 @@ export function tuft(b:Draft,root:V,r:Dice,h:number,amount:number,sun:number,ric
    const end=c.clone().multiplyScalar(r(.79,1.34))
    if(r()<.108*sun)end.lerp(new T.Color(0xffdb66),r(.28,.79))
    blade(b,p,tip,lift,new V(-Math.sin(side)*width,width*r(-.35,.35),Math.cos(side)*width),
-     base,end,{rows:rich?4:2,cols:rich&&j%3===0?2:1,taper:-.828,crease:.31,wind:height,weight:sun})
+     base,end,{rows,cols:rich&&j%3===0?2:1,taper:-.828,crease:.31,wind:height,weight:sun})
  }
 }
 

@@ -8,6 +8,8 @@ import {globals,type Fields} from '../render/field'
 // inlays, hair and instrument all share this lighting convention.
 export const figure=/*glsl*/`
 uniform float display;
+// How far the edge between light and shade spreads. On something as big as a house a sharp one is a stripe.
+float broad=0.;
 vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,float spice,float softShadow) {
  vec3 toEye=normalize(cameraPosition-p);
  vec3 key=normalize(mix(keyLight,vec3(-.54,.73,.51),display));
@@ -17,9 +19,9 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float opening=sat(.503+.497*n.y);
  float occ=mix(1.,sat(occlusion),ambientOcclusion);
  float visibility=mix(shadeAt(p+n*.001,n),.93,softShadow*display);
- float light=smoothstep(.029-wrap,.126-wrap,lambert)*(.352+.648*visibility);
+ float light=smoothstep(.029-wrap-broad,.126-wrap+broad*1.4,lambert)*(.352+.648*visibility);
  float bounce=smoothstep(.24,.82,opening);
- float hot=light*smoothstep(.63,.87,lambert);
+ float hot=light*smoothstep(.63-broad,.87,lambert);
  float sky=indirect*(.395+.325*bounce);
  float sunThrough=underLeaf(p,n);
  vec3 daylight=mix(vec3(.27,.36,.66),vec3(1.),day);

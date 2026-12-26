@@ -19,15 +19,16 @@ export interface Pans{
 }
 /** A leaf big enough to stand on, its rim turned up, with its veins. */
 export function leafPan(b:Draft,radius:number,seed=1){
-   const cols=44,rows=9,dark=new T.Color(0x3c6e3f),light=new T.Color(0xb7cf62),c=new T.Color(),p=new V(),r=rng(seed),turn=r(0,TAU)
+   const cols=90,rows=12,dark=new T.Color(0x3c6e3f),light=new T.Color(0xb7cf62),c=new T.Color(),p=new V(),r=rng(seed),turn=r(0,TAU)
    for(const under of [0,1]){
       const first=b.count
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-         const f=j/rows,a=i%cols/cols*TAU,lobes=1+.055*Math.cos(5*(a+turn))+.03*(noise(Math.cos(a)*3+seed,Math.sin(a)*3)-.5),w=radius*f*lobes
+         // Five ribs, each on a row of points of its own, and veins that run out from them to where the next lobe begins.
+         const f=j/rows,a=i%cols/cols*TAU-turn,rib=Math.abs(((i+9)%18)-9)/9,lobes=1+.055*Math.cos(5*(a+turn))+.03*(noise(Math.cos(a)*3+seed,Math.sin(a)*3)-.5),w=radius*f*lobes
          const vein=Math.pow(Math.abs(Math.cos((a+turn)*2.5)),26)*smooth(.05,.2,f),rim=.24*Math.pow(f,5)*(1+.35*Math.sin(a*7+seed))
          p.set(Math.cos(a)*w,rim+.025*vein-(under?.055+.02*f:0),Math.sin(a)*w)
          c.copy(dark).lerp(light,clamp(.30+.34*f+.55*vein+.25*(noise(a*2,f*4)-.5))).multiplyScalar(under?.62:1)
-         b.point(p,c,a/TAU*6,f*2,under?.55:mix(.86,1,f),0,seed*.21%1)
+         b.point(p,c,rib,f,under?.55:mix(.86,1,f),0,seed*.21%1)
       }
       b.join(first,cols,rows,!under)
    }

@@ -159,6 +159,13 @@ Give every one its own `PORT`.
   At the end stands when which scene begins.
   `EVERY=.1 FROM=618 TO=622` keeps pictures of those seconds only. Look at the
   sheets large: small ones hide a bee before a painting.
+  Then once more with `FULL=1 W=1920 H=1080 EVERY=8`, one picture at a time.
+  Whatever is flat, square, stretched or repeated only shows in full size: stone
+  in rows, cracks that run to one point, leaves with six corners.
+* `node tools/eye.mjs <island> <folder> '[["name",[x,y,n],[x,y,n],fov],…]'` puts
+  the lens wherever one likes, or before one of many plants. With `LIVE=<address>`
+  the released game stands beside it: the quickest way to judge a change of paint
+  or shape.
 * `COST=1 node tools/play.mjs <island> <folder>`, with nothing else running,
   times a picture once a second along the same walk: what the card, the script
   and the rules need, and where it is dearest. `costs.json` holds them all.
@@ -329,6 +336,12 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | ivy | Patch says where a wall is, where the ivy is rooted and how far it may get. A reach below the root makes it hang. ivy draws one instanced mesh per patch with simple leaves far away, so register the containing group with Visibility. |
 | amber | crystal, cluster and drips grow dried syrup on walls and ceilings. Pair the Smith they draw into with amberOf. |
 | render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
+| masonry and render/stonework | Mason lays walls, flights, columns of drums and paving. `chip`, `skew` and `tip` in a BlockStyle knock off the edges, pull the corners out of square and tilt a slab. stonework(u, { worn, moss }) is the paint for whatever a Mason has laid: moss that grows out of the joints, a bare middle where people walk, a soft carved band. |
+| render/pebbles | GLSL for stones trodden into any floor paint: cover, the side in the light, tone and shadow for one look-up per layer. Use it twice, big and small. |
+| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more. fern gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). |
+| logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
+| drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. |
+| render/scales | hide is the skin of something big. With `solid` its pattern lies in space, for heads and paws: a pattern that is wrapped round them is drawn together at the tip of the nose. horn is for claws, teeth and plates. |
 | breeze | Wind one can see: brushed ribbons along any path, with leaves in them. Set `power` from the same rhythm as the push. |
 | render/melt | One liquid for lava and syrup. Give it a palette, a pace and a depth, then add local froth or plates on top. |
 

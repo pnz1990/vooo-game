@@ -56,14 +56,15 @@ export class RingFlight<P extends Placed=Placed> implements Part<P>{
       this.stations=Array.from({length:n},(_,i)=>mix(first,last,i/(n-1)));this.at=this.stations.map(s=>this.point(s));this.took=this.at.map(()=>-9);this.shown=this.at.map(()=>0)
       // A hoop of twisted tendrils, with light in it.
       const b=new Draft(),g=new Draft()
-      for(const k of [0,1,2])sweep(b,Array.from({length:65},(_,i)=>{const a=i/64*TAU,q=a*9+k*TAU/3;return ring(new V(Math.cos(a)*(radius+.055*Math.cos(q)),Math.sin(a)*(radius+.055*Math.cos(q)),.055*Math.sin(q)),.034)}),new T.Color([0xffd98a,0xf2b45a,0xffe9b8][k]),{sides:7,divisions:150})
-      sweep(g,Array.from({length:49},(_,i)=>{const a=i/48*TAU;return ring(new V(Math.cos(a)*radius,Math.sin(a)*radius,0),.17)}),new T.Color(0xffb84a),{sides:9,divisions:80})
+      for(const k of [0,1,2])sweep(b,Array.from({length:217},(_,i)=>{const a=i/216*TAU,q=a*9+k*TAU/3;return ring(new V(Math.cos(a)*(radius+.055*Math.cos(q)),Math.sin(a)*(radius+.055*Math.cos(q)),.055*Math.sin(q)),.034)}),new T.Color([0xffd98a,0xf2b45a,0xffe9b8][k]),{sides:7,divisions:150})
+      sweep(g,Array.from({length:97},(_,i)=>{const a=i/96*TAU;return ring(new V(Math.cos(a)*radius,Math.sin(a)*radius,0),.17)}),new T.Color(0xffb84a),{sides:12,divisions:120})
+      const twisted=b.geometry(),round=g.geometry()
       this.at.forEach((p,i)=>{
          const heat={value:0};this.heat.push(heat)
          const vines=celPaint(u,'base*=.8+.3*sin(patchUV.y*40.);add=C*(heat*.62+.07);rim=.4;',{heat}),glow=celPaint(u,'float f_=pow(sat(dot(n,normalize(cameraPosition-P))),2.2);add=C*heat*f_*.26;base=vec3(0.);diffuseOnly=0.;',{heat})
          vines.fragmentShader='uniform float heat;\n'+vines.fragmentShader;glow.fragmentShader='uniform float heat;\n'+glow.fragmentShader
          glow.transparent=true;glow.depthWrite=false;glow.blending=T.AdditiveBlending
-         const w=new T.Group(),halo=g.mesh(glow,'Light in the ring');halo.renderOrder=18;w.add(b.mesh(vines,'Ring'),halo);w.position.copy(p)
+         const w=new T.Group(),halo=new T.Mesh(round,glow),hoop=new T.Mesh(twisted,vines);halo.name='Light in the ring';hoop.name='Ring';halo.renderOrder=18;w.add(hoop,halo);w.position.copy(p)
          w.quaternion.setFromUnitVectors(new V(0,0,1),this.way(this.stations[i]));w.traverse(m=>{m.userData.loose=m.userData.noClip=m.userData.aloft=m.userData.noShade=true});w.visible=false;this.rings.push(w);this.root.add(w)
       })
       this.root.name='Rings in the air'

@@ -125,12 +125,19 @@ const finish=globals+sound+/*glsl*/`
    vec3 colour=mix(antialias(uv),total*(1./17.),smoothstep(.42,1.4,radius));
    return colour*(1.-.11*beyond*focus);
  }
+ // Stretched to sixteen times its size a dot of light comes out square. Four
+ // looks in the right places weigh sixteen dots like a bell, and it is round.
+ vec3 bell(sampler2D map,vec2 uv){
+   vec2 size=vec2(textureSize(map,0)),p=uv*size-.5,f=fract(p),g=1.-f;p+=.5-f;
+   vec2 w0=g*g*g/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,a=w0+w1,b=1.-a,l=(p+w1/a-1.)/size,r=(p+w3/b+1.)/size;
+   return a.y*(a.x*texture(map,l).rgb+b.x*texture(map,vec2(r.x,l.y)).rgb)+b.y*(a.x*texture(map,vec2(l.x,r.y)).rgb+b.x*texture(map,r).rgb);
+ }
  void main(){
    vec3 col=lens(tex);
    #ifdef WOOD_WINDOWS
    if(inWood>.001)col=sunshafts(col);
    #endif
-   col+=glow*(texture(halo,tex).rgb*.435+texture(wide,tex).rgb*.56);
+   col+=glow*(texture(halo,tex).rgb*.435+bell(wide,tex)*.56);
    col=mix(col,col*vec3(1.,.994,.992)+vec3(.0034,.002,.0036),grade);
    float frame=sq(length((tex-.5)*vec2(.99,.76)));
    col*=1.-grade*.23*frame*frame;

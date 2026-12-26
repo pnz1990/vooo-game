@@ -1,11 +1,13 @@
 import * as T from 'three'
 import type {Course} from './course'
 import {Draft} from '../art/mesh'
-import {V,TAU,clamp,fbm,mix,noise,rng,smooth,up} from '../math'
+import {V,TAU,clamp,fbm,hash,mix,noise,rng,smooth,up} from '../math'
 
 // Old stonework. Every block is worn round at its edges and chipped, no two are
-// alike, and none is laid quite straight. A.y in the mask says that a face
-// carries a carved band, and patchUV then runs along it (see ruinPaint).
+// alike, and none is laid quite straight. A.y in the mask says how far a point is
+// from the nearest edge of its face, .4 at most, or 1 where a band is carved into
+// it, and patchUV then runs along that. On what is round A.z is below nought and
+// patchUV goes round it in metres (see src/render/stonework.ts).
 type Dice=ReturnType<typeof rng>
 export interface BlockStyle{
    /** Turned about the vertical, and tipped. */
@@ -16,7 +18,11 @@ export interface BlockStyle{
    /** Faces nobody can see. */
    bare?:string
    cells?:number
+   /** Paving that nobody has squared: how far its corners may be from those of a box. */
+   skew?:number
 }
+/** How deep in a face a point lies, for the paint: 0 at the edge, .4 from a foot away. */
+const within=(away:number)=>.4*Math.min(1,away/.30)
 export class Mason extends Draft{
    readonly r:Dice
    /** For what is mostly seen from afar: one row of points less along each edge. */
@@ -25,10 +31,12 @@ export class Mason extends Draft{
    private readonly ink=new T.Color()
    private readonly treads=new Draft()
    /** `at` is the middle of the block, `half` half of its size. */
-   block(at:V,half:V,{yaw=0,tip=0,roll=0,round=.09,chip=1,tone,band,bare='',cells}:BlockStyle={}){
+   block(at:V,half:V,{yaw=0,tip=0,roll=0,round=.09,chip=1,tone,band,bare='',cells,skew=0}:BlockStyle={}){
       const {r,ink}=this,q=new T.Quaternion().setFromEuler(new T.Euler(tip,yaw,roll,'YXZ')),seed=r(0,90)
       ink.set(tone??this.tones[Math.floor(r()*this.tones.length)]).multiplyScalar(r(.86,1.12))
-      const rad=Math.min(round,half.x*.7,half.y*.7,half.z*.7),shift=r(0,1),p=new V(),inner=new V(),n=new V(),c=new T.Color()
+      const rad=Math.min(round,half.x*.7,half.y*.7,half.z*.7),shift=r(0,1),p=new V(),inner=new V(),n=new V(),c=new T.Color(),
+         // Not from the dice: whatever is laid after this one would lie somewhere else.
+         off=skew?Array.from({length:8},(_,i)=>(hash(Math.floor(shift*9973)+i*37,Math.floor(seed*113))*2-1)*skew):undefined
       const faces:[string,V,V,V][]=[['+x',new V(1,0,0),new V(0,0,-1),new V(0,1,0)],['-x',new V(-1,0,0),new V(0,0,1),new V(0,1,0)],['+z',new V(0,0,1),new V(1,0,0),new V(0,1,0)],['-z',new V(0,0,-1),new V(-1,0,0),new V(0,1,0)],
          ['+y',new V(0,1,0),new V(1,0,0),new V(0,0,-1)],['-y',new V(0,-1,0),new V(1,0,0),new V(0,0,1)]]
       for(const [name,out,a,b] of faces){
@@ -37,23 +45,25 @@ export class Mason extends Draft{
          // Cells of half a metre, and always one along each worn edge.
          const div=(l:number)=>{const m=cells??Math.max(1,Math.min(9,Math.round((l-rad)*2/.62))),t=this.plain?[-1,-1+rad*.9/l]:[-1,-1+rad*.45/l,-1+rad*1.1/l];for(let i=1;i<m;i++)t.push(mix(-1+rad*1.1/l,1-rad*1.1/l,i/m));if(this.plain)t.push(1-rad*.9/l,1);else t.push(1-rad*1.1/l,1-rad*.45/l,1);return t}
          const us=div(wide),vs=div(tall)
-         if(band&&side){for(const f of band)vs.push(f*2-1);vs.sort((x,y)=>x-y)}
+         // Where a band begins and ends there are two rows on one line, one of either kind.
+         const lines=vs.map(v=>({v,carved:false}))
+         if(band&&side){const [from,to]=band.map(f=>f*2-1);for(const l of lines)l.carved=l.v>from&&l.v<to;for(const v of [from,to])lines.push({v,carved:true},{v,carved:false});lines.sort((x,y)=>x.v-y.v||(x.v===from?+x.carved-+y.carved:+y.carved-+x.carved))}
          const first=this.count
-         for(const v of vs)for(const s of us){
+         for(const {v,carved} of lines)for(const s of us){
             p.copy(out).multiplyScalar(Math.abs(out.dot(half))).addScaledVector(a,s*wide).addScaledVector(b,v*tall)
             inner.set(clamp(p.x,-half.x+rad,half.x-rad),clamp(p.y,-half.y+rad,half.y-rad),clamp(p.z,-half.z+rad,half.z-rad))
             n.subVectors(p,inner);if(n.lengthSq()<1e-9)n.copy(out);n.normalize()
             const edge=Math.max(Math.abs(s),Math.abs(v)),wx=p.x*1.3+seed,wy=p.y*1.3+p.z*1.7+seed*2
             const worn=(noise(wx,wy)-.5)*.10+(noise(wx*3.1,wy*3.1)-.5)*.045,corner=smooth(1-rad*3/Math.max(wide,tall),1,edge)*Math.max(0,noise(wx*1.7+9,wy*1.7)-.52)*.62
             p.copy(inner).addScaledVector(n,rad+(worn*Math.min(1,rad*9)-corner*rad*2.2)*chip)
-            const low=smooth(-half.y,-half.y*.35,p.y),y01=(p.y+half.y)/(2*half.y)
-            const carved=band&&side&&y01>=band[0]-1e-4&&y01<=band[1]+1e-4&&Math.abs(s)<.999?1:0
+            const low=smooth(-half.y,-half.y*.35,p.y)
             c.copy(ink).multiplyScalar(.88+.24*noise(wx*.6,wy*.6))
             const along=(s*wide)/(tall*2*((band?.[1]??1)-(band?.[0]??0)))/1.14+.5
+            if(off){const u=.5+.5*p.x/half.x,w=.5+.5*p.z/half.z;p.x+=mix(mix(off[0],off[1],u),mix(off[2],off[3],u),w);p.z+=mix(mix(off[4],off[5],u),mix(off[6],off[7],u),w)}
             p.applyQuaternion(q).add(at)
-            this.point(p,c,carved?along:s,carved&&band?(y01-band[0])/(band[1]-band[0]):v,mix(.62,1,low)*(name==='-y'?.55:1),carved,shift,n.clone().applyQuaternion(q))
+            this.point(p,c,carved?along:s,carved&&band?((v+1)/2-band[0])/(band[1]-band[0]):v,mix(.62,1,low)*(name==='-y'?.55:1),carved?1:within(Math.min(wide*(1-Math.abs(s)),tall*(1-Math.abs(v)))),shift,n.clone().applyQuaternion(q))
          }
-         this.join(first,us.length-1,vs.length-1)
+         this.join(first,us.length-1,lines.length-1)
       }
    }
    /** A wall of courses from a to b, as high as told, with broken places at the top. */
@@ -73,22 +83,28 @@ export class Mason extends Draft{
          }
       }
    }
-   /** A round, fluted column of drums. `broken` cuts it off somewhere. */
+   /** A round, fluted column. Its drums were turned one by one and set on each other by hand. `broken` cuts it off somewhere. */
    column(foot:V,radius:number,high:number,{broken=0,flutes=14,lean=0,turn=0,capital=true}:{broken?:number;flutes?:number;lean?:number;turn?:number;capital?:boolean}={}){
-      const {r}=this,tall=high*(1-broken),n=flutes*4,rows=Math.max(6,Math.round(tall*2.6)),tilt=new T.Quaternion().setFromAxisAngle(new V(Math.cos(turn),0,Math.sin(turn)),lean),seed=r(0,60)
-      const tone=new T.Color(this.tones[Math.floor(r()*this.tones.length)]),c=new T.Color(),p=new V(),first=this.count,shift=r(),drum=tall/Math.max(2,Math.round(tall/1.15))
-      for(let j=0;j<=rows+3;j++){
-         const f=Math.min(1,j/rows),y=f*tall,joint=1-.045*smooth(.10,.0,Math.abs(((y/drum+.5)%1)-.5)*drum)
+      const {r}=this,tall=high*(1-broken),n=flutes*6,tilt=new T.Quaternion().setFromAxisAngle(new V(Math.cos(turn),0,Math.sin(turn)),lean),seed=r(0,60)
+      const tone=new T.Color(this.tones[Math.floor(r()*this.tones.length)]),c=new T.Color(),p=new V(),first=this.count,shift=-.01-r(),many=Math.max(1,Math.round(tall/1.15)),drum=tall/many
+      // Round each joint the rows lie close together, so that it is a groove and not a dent.
+      const rows:[y:number,dent:number,drum:number][]=[];for(let i=0;i<many;i++)for(const [f,dent] of [[0,.075],[.03,.018],[.10,0],[.36,0],[.64,0],[.90,0],[.97,.018]])rows.push([(i+f)*drum,dent,i])
+      rows.push([tall,.03,many-1]);const last=rows.length-1,caps=[.90,.70,.42,0]
+      // Where it broke off: one slanting face, rough, from rim to rim.
+      const way=seed*3.7,slant=.34+.3*hash(9,Math.floor(seed*131)),face=(u:number,v:number)=>radius*(slant*(u*Math.cos(way)+v*Math.sin(way))+.44*(noise(u*1.5+seed,v*1.5+7)-.5)+.20*(noise(u*4.2+seed,v*4.2+3)-.5))
+      for(let j=0;j<=last+caps.length;j++){
+         const [y,dent,k]=rows[Math.min(last,j)],f=y/tall,own=hash(k,Math.floor(seed*97)),shy=(own-.5)*.06*radius,twist=(own-.5)*.05,cap=j>last?caps[j-last-1]:1
+         const foot_=1+.20*smooth(.42,.0,y)+(capital&&!broken?.30*smooth(tall-.5,tall,y):0),plain=smooth(.42,.12,y)
          for(let i=0;i<=n;i++){
-            const a=i%n/n*TAU,flute=1-.075*Math.pow(Math.abs(Math.sin(a*flutes/2)),.7),foot_=1+.20*smooth(.42,.0,y)+(capital&&!broken?.30*smooth(tall-.5,tall,y):0)
-            const jag=broken?(noise(Math.cos(a)*2+seed,Math.sin(a)*2+7)-.5)*radius*1.6*smooth(.72,1,f):0,cap=j>rows?1-(j-rows)*.42:1
-            const w=Math.max(.02,radius*foot_*mix(flute,1,smooth(.42,.12,y))*joint*(1-.09*f)*(1+.05*(noise(a*3+seed,y*1.4)-.5))*cap)
-            p.set(Math.cos(a)*w,y+jag*(j>rows?.5:1),Math.sin(a)*w).applyQuaternion(tilt).add(foot)
-            c.copy(tone).multiplyScalar(.86+.28*noise(a*2+seed,y*.9))
-            this.point(p,c,i/n*4,y,mix(.62,1,smooth(0,.9,y)),0,shift)
+            const a=i%n/n*TAU,co=Math.cos(a),si=Math.sin(a),flute=1-.078*Math.pow(.5-.5*Math.cos((a+twist)*flutes),.62)
+            const jag=broken?face(co*cap,si*cap)*smooth(tall-Math.min(tall*.5,radius*2.4),tall,y):0,knock=Math.max(0,noise(co*2.1+seed,si*2.1+y*1.9)-.62)*.42
+            const w=Math.max(.02,radius*foot_*mix(flute,1,plain)*(1-dent-knock)*(1-.09*f)*(1+.05*(noise(co*1.4+seed,y*1.4+si*1.4)-.5))*cap)
+            p.set(co*w+shy,y+jag,si*w-shy).applyQuaternion(tilt).add(foot)
+            c.copy(tone).multiplyScalar((.86+.28*noise(co*1.7+seed,y*.9+si*1.7))*(.93+.14*own)*(1-1.6*dent))
+            this.point(p,c,Math.abs(a-Math.PI)*radius,y+(1-cap)*radius,mix(.62,1,smooth(0,.9,y))*(1-3*dent),within(Math.min(y-k*drum,(k+1)*drum-y)),shift)
          }
       }
-      this.join(first,n,rows+3,true)
+      this.join(first,n,last+caps.length,true)
    }
    /** Steps from one point up to another. Nobody climbs a riser with his shins:
     * for the feet each has a short ramp in front of it that is never drawn. */

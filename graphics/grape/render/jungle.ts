@@ -25,7 +25,7 @@ const left=/^(Lantern Falls|Light between the leaves|People|Grape Grumblers)$/
 const beams:Shaft[]=[
    {at:new V(-2,4.4,64),wide:5,high:15},{at:new V(-9,2,55),wide:4.5,high:13,power:.8},{at:new V(10,1.6,57),wide:5,high:14},
    {at:new V(-49,1.2,55),wide:7,high:16},{at:new V(-60,1.6,20),wide:5,high:13},{at:new V(-62,1.6,-18),wide:5,high:14},{at:new V(-32,1.4,53),wide:4,high:12},
-   {at:new V(-50,2.2,-52),wide:6,high:14},{at:new V(-28,1.6,-57),wide:5,high:14},{at:new V(26,1.6,-57),wide:5,high:13},{at:new V(56,2,-36),wide:5,high:15},{at:new V(66,2.2,-48),wide:5,high:16},
+   {at:new V(-46.5,2.2,-46.5),wide:4.6,high:15},{at:new V(-28,1.6,-57),wide:5,high:14},{at:new V(26,1.6,-57),wide:5,high:13},{at:new V(56,2,-36),wide:5,high:15},{at:new V(66,2.2,-48),wide:5,high:16},
    {at:new V(62,2,8),wide:5,high:14},{at:new V(59,2,-22),wide:4.5,high:13},{at:new V(-70,1,2),wide:5,high:14,power:.8}
 ]
 export class Jungle extends WaterStage{

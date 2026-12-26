@@ -29,7 +29,7 @@ export class Flames{
    private readonly m=new T.Object3D()
    constructor(readonly g:Studio,readonly run:Told,readonly fires:Fires){
       const {u}=g,many=fires.bowls.length+4+40*fires.running.length,copy=(m:T.Mesh)=>{const paint=m.material as T.ShaderMaterial,o=new T.InstancedMesh(m.geometry,paint,many);o.name=m.name;o.userData.noShade=o.userData.loose=true;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);return o}
-      this.fire=copy(ember(u,true));this.spark=copy(embers(u,true));this.shaft=taper(u);this.shaft.visible=false
+      this.fire=copy(ember(u));this.spark=copy(embers(u));this.shaft=taper(u);this.shaft.visible=false
       g.room.hero.node.add(this.shaft);g.shades.register(this.shaft,2)
       this.root.name='Flames';this.root.add(this.fire,this.spark)
    }

@@ -26,12 +26,12 @@ export function drifting(u:Fields,count=420){
          ink=mix(vec3(.3,.25,.24),mix(vec3(2.6,.62,.06),vec3(2.9,1.5,.35),fract(seed.w*7.)),hot);
          fade*=mix(.55,.65+.35*sin(t*7.+seed.x*60.),hot);
          vec4 v=viewMatrix*vec4(p+lens,1.);
-         float s=mix(.014,.021,hot)*(.6+seed.y);
+         float s=mix(.018,.026,hot)*(.6+seed.y);
          float spin=t*2.+seed.z*9.;
          v.xy+=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*position.xy*s;
          gl_Position=projectionMatrix*v;
       }`,
-      fragmentShader:'varying vec2 q;varying vec3 ink;varying float fade;void main(){gl_FragColor=vec4(ink,fade);}'})
+      fragmentShader:'varying vec2 q;varying vec3 ink;varying float fade;void main(){float r=length(q);gl_FragColor=vec4(ink,fade*(1.-smoothstep(.40,.70,r)));}'})
    const mesh=new T.Mesh(geo,mat)
    mesh.name='Embers';mesh.frustumCulled=false;mesh.renderOrder=40
    mesh.userData.noShade=mesh.userData.noClip=true

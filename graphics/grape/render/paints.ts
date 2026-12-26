@@ -1,8 +1,11 @@
 import * as T from 'three'
 import {celPaint} from '../../src/cast/paint'
+import {pebbles} from '../../src/render/pebbles'
+import {stonework} from '../../src/render/stonework'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
 import type {Bloom} from '../../src/art/foliage'
+import {fracture} from '../../src/art/rock'
 import {ShadowPlay} from '../../src/render/shadowplay'
 
 // Violet crowns, as in the picture this island was painted after.
@@ -20,7 +23,7 @@ export const floorPaint=/*glsl*/`
    vec4 pattern=texture(randomField,plane*.021);
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
    float steep=1.-smoothstep(.50,.80,n.y+.10*(paint.g-.5));
-   float deep=patchUV.y;
+   float deep=patchUV.y,lies_=smoothstep(.72,.92,n.y);
    // Moss in three greens, the lit one almost yellow.
    float value=sat(.42+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x-.16*stroke.z+.5*(A.y-.5)-.20*deep);
    vec3 moss=mix(vec3(.105,.205,.140),vec3(.540,.640,.215),value);
@@ -28,19 +31,40 @@ export const floorPaint=/*glsl*/`
    // Last year's leaves, with this year's petals on them.
    float litter=smoothstep(.46,.62,paint.b+.34*(grit.r-.5)+.30*(deep-.45));
    vec3 leafy=mix(vec3(.235,.150,.150),vec3(.520,.335,.235),sat(.5+1.3*(grit.g-.5)+.9*stroke.x));
-   moss=mix(moss,leafy,litter*.78*smoothstep(.05,.5,deep));
-   float petals=smoothstep(.655,.70,grit.b*.55+grit.a*.18+paint.g*.36)*smoothstep(.1,.6,deep);
+   moss=mix(moss,leafy,litter*.78*smoothstep(.05,.5,deep)*(.25+.75*lies_));
+   float petals=smoothstep(.655,.70,grit.b*.55+grit.a*.18+paint.g*.36)*smoothstep(.1,.6,deep)*lies_;
    moss=mix(moss,vec3(.69,.47,.83),petals*.85);
    // Trodden earth.
    float path=1.-smoothstep(-.12,.22,patchUV.x+(paint.g-.5)*.72+(grit.g-.5)*.26+(pattern.b-.5)*.5);
    vec3 trail=mix(vec3(.360,.255,.235),vec3(.720,.545,.430),sat(.50+1.25*(paint.g-.5)+.4*(pattern.r-.5)+.30*(grit.g-.5)+.5*stroke.x));
-   float root=smoothstep(.030,.0,abs(texture(randomField,plane*.23+.3).g-.5))*smoothstep(.4,.6,pattern.g);
-   trail=mix(trail,trail*vec3(.60,.55,.56),root*.8);
+   // Two tracks of carts and feet along it, drier than the rest, and stones trodden into it, lit from one side.
+   if(path>.01){
+      float rut=smoothstep(.20,.03,abs(patchUV.x+.95+.34*(paint.b-.5)))*smoothstep(.30,.55,pattern.b+.4*(paint.r-.5));
+      trail*=1.-.17*rut;trail=mix(trail,trail*vec3(1.13,1.09,1.03),smoothstep(.36,.22,abs(patchUV.x+.95+.34*(paint.b-.5)))*(1.-rut)*.6);
+      vec4 big_=pebbles(plane*1.55+.7*paint.rg,.30+.34*(pattern.g-.5)),small_=pebbles(mat2(.8,.6,-.6,.8)*plane*4.1+.5*paint.gb,.34);
+      trail*=1.-(.34*big_.w+.26*small_.w)*detail;
+      trail=mix(trail,mix(vec3(.40,.30,.31),vec3(.70,.57,.50),sat(.32+.5*small_.z+.42*small_.y)),small_.x*.62*detail);
+      trail=mix(trail,mix(vec3(.38,.32,.37),vec3(.74,.65,.61),sat(.26+.42*big_.z+.46*big_.y+.34*(grit.g-.5))),big_.x*.86*detail);
+   }
    trail*=1.-.10*smoothstep(.54,.64,grit.r+.08*grit.a);
-   // Rock the colour of plums, in layers, with moss hanging over its edges.
-   float strata=texture(randomField,vec2(plane.x*.05+plane.y*.03,P.y*.42+.5*(paint.r-.5))).r;
-   vec3 rock=mix(vec3(.225,.200,.290),vec3(.585,.530,.590),sat(.38+1.5*(strata-.5)+.7*(paint.r-.5)+.6*stroke.x));
-   rock*=1.-.30*smoothstep(.12,.0,abs(fract(P.y*.62+.8*(pattern.g-.5)+.2*paint.g)-.5)-.36);
+   // Rock the colour of plums: ledges, broken into blocks by gaps and hair cracks, every block of a tone of its own and
+   // turned its own way, with moss hanging over the edges. It is laid onto the wall and not onto the ground.
+   vec3 rock=vec3(.40,.36,.43);
+   if(steep>.01){
+      vec3 k_=n*n;k_*=k_;k_/=k_.x+k_.y+k_.z;
+      vec4 warp_=texture(randomField,P.zy*.055,2.6)*k_.x+texture(randomField,P.xz*.055,2.6)*k_.y+texture(randomField,P.xy*.055,2.6)*k_.z;
+      vec4 grain_=texture(randomField,P.zy*.43)*k_.x+texture(randomField,P.xz*.43)*k_.y+texture(randomField,P.xy*.43)*k_.z;
+      vec3 w_=P*vec3(.60,1.05,.60)+.75*(warp_.gbr-.5)+.10*(grain_.gbr-.5);
+      vec4 big_=texture(plates,w_.zy*.046)*k_.x+texture(plates,w_.xz*.046)*k_.y+texture(plates,w_.xy*.046)*k_.z;
+      vec4 fine_=texture(plates,w_.zy*.19+.3)*k_.x+texture(plates,w_.xz*.19+.3)*k_.y+texture(plates,w_.xy*.19+.3)*k_.z;
+      float gap_=(1.-smoothstep(.02,.13+.7*fwidth(big_.r),big_.r))*smoothstep(.30,.50,grain_.b+.5*(warp_.r-.5)),hair_=(1.-smoothstep(.015,.085+.7*fwidth(fine_.r),fine_.r))*smoothstep(.40,.58,grain_.r+.3*(warp_.b-.5));
+      float row_=P.y*.40+1.7*(warp_.r-.5)+.16*(big_.a-.5),in_=fract(row_),under_=smoothstep(.30,.0,in_),over_=smoothstep(.80,.97,in_);
+      float tone_=sat(.40+.62*(big_.a-.5)+.9*(warp_.g-.5)+.55*(grain_.g-.5)+.30*stroke.x+.22*over_-.24*under_);
+      rock=mix(vec3(.205,.180,.275),vec3(.610,.545,.600),tone_);
+      rock*=mix(1.,(.90+.20*fine_.b)*(1.-.55*gap_)*(1.-.32*hair_),detail);
+      rock*=1.+.13*smoothstep(.12,.20,big_.r)*smoothstep(.42,.20,big_.r)*detail;
+      n=normalize(n+(vec3(big_.b,.6*big_.a+.4*fine_.b,fine_.a)-.5)*.62*detail+(grain_.gbr-.5)*.30*detail);
+   }
    rock=mix(rock,moss*.92,smoothstep(.34,.62,n.y*.9+paint.g*.55-.30+.3*(grit.g-.5)));
    vec3 land=mix(mix(moss,trail,path),rock,steep);
    float wet=1.-smoothstep(.10,.62,P.y+.34*(paint.g-.5));
@@ -54,7 +78,9 @@ export const floorPaint=/*glsl*/`
    ao=mix(.60,.98,paint.r)*mix(1.,.80,deep*.6);
    rough=.93;rim=.12;
 `
-export const floorOf=(u:Fields)=>material(u,floorPaint,{},T.FrontSide)
+export const floorOf=(u:Fields)=>{
+   u.plates??={value:fracture()}
+   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){','uniform sampler2D plates;'+pebbles+'\nvoid main(){');return m}
 
 // The bark of the giants: long folds, moss on the weather side and on whatever
 // looks up, pale lichen, and small ferns' worth of green in the folds.
@@ -78,13 +104,14 @@ export const giantBark=/*glsl*/`
 export const giantBarkOf=(u:Fields)=>material(u,giantBark)
 
 // Broad leaves, ferns, lianas: thin, so the light comes through, with a rib in
-// the middle and pale edges. A.y is how much it sways.
+// the middle, veins that run out from it towards the tip, and the leaf raised a
+// little between them. A.y is how much it sways.
 export const frondPaint=/*glsl*/`
    vec4 g=texture(randomField,P.xz*.31+P.y*.17);
-   float rib=smoothstep(.10,.0,abs(patchUV.x));
-   float veins=smoothstep(.34,.5,abs(fract(patchUV.y*9.+abs(patchUV.x)*2.2)-.5));
-   base*=(.74+.46*g.r)*(1.-.10*veins);
-   base=mix(base,base*1.5+vec3(.02,.03,.0),rib*.45);
+   float out_=abs(patchUV.x),run_=patchUV.y*8.-out_*2.4,clear_=smoothstep(.60,.18,fwidth(run_)),turn_=fract(run_);
+   float rib=smoothstep(.10,.0,out_),vein=smoothstep(.13,.02,min(turn_,1.-turn_))*smoothstep(1.,.55,out_)*clear_;
+   base*=(.74+.46*g.r)*(1.+.26*(turn_-.5)*smoothstep(.04,.30,out_)*clear_)*(1.+.12*smoothstep(.84,1.,out_));
+   base=mix(base,base*1.5+vec3(.02,.03,.0),max(rib*.45,vein*.34));
    thin=.62;rim=.30;rough=.92;ao=A.x;
 `
 const sway=(m:T.ShaderMaterial,much:string)=>{
@@ -108,43 +135,11 @@ export const grapeOf=(u:Fields)=>{const m=material(u,grapePaint);
    m.vertexShader=m.vertexShader.replace('C=color;','C=color;\n#ifdef USE_INSTANCING_COLOR\n C*=instanceColor;\n#endif\n')
    return sway(m,'.30')}
 
-// Old stone: plum-grey blocks, a key pattern cut into the bands (A.y marks
-// where), moss on every ledge and dark streaks below them.
-// `worn` is how much feet have kept the moss off: then it only sits in the joints and in patches.
-const ruinPaint=(worn:number)=>/*glsl*/`
-   vec3 w=abs(n);
-   vec2 face_=w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
-   if(w.y>.72)face_=P.xz;
-   vec4 a=texture(randomField,face_*.11+A.z),g=texture(randomField,face_*.74),h=texture(randomField,face_*vec2(.40,.06)+.4);
-   vec3 stroke=brush(face_*.23)*detail;
-   base*=.70+.52*a.r+.34*(g.g-.5)+.34*stroke.x;
-   base*=1.-.34*smoothstep(.54,.68,g.r*.6+a.b*.45);
-   if(A.y>.5){
-      // A meander, cut a finger deep. patchUV runs along the band.
-      vec2 q=vec2(fract(patchUV.x)*8.,clamp(patchUV.y,0.,.999)*7.);
-      vec2 c=floor(q);
-      float cut=0.;
-      if(c.y<1.||c.y>5.)cut=1.;
-      else if(c.x<1.)cut=1.;
-      else if(c.y>4.&&c.x<6.)cut=1.;
-      else if(c.x>5.&&c.x<7.&&c.y>1.)cut=1.;
-      else if(c.y>1.&&c.y<3.&&c.x>2.&&c.x<7.)cut=1.;
-      vec2 e=abs(fract(q)-.5);
-      cut*=1.-.16*smoothstep(.38,.5,max(e.x,e.y));
-      float worn=smoothstep(.64,.52,a.g*.6+g.b*.42);
-      base*=1.-.52*cut*worn;
-   }
-   float ledge=smoothstep(.40,.80,n.y*.72+a.g*.42+.22*(g.r-.5)-.04-${worn.toFixed(2)}*(.40-.62*(1.-A.x)));
-   float hang=smoothstep(.55,.72,h.r+.20*A.x)*(1.-smoothstep(.3,.8,n.y));
-   vec3 mossInk=mix(dye(vec3(.155,.225,.125)),dye(vec3(.525,.585,.205)),sat(g.r*1.2-.12+.35*n.y));
-   base=mix(base,mossInk,sat(ledge*.95+hang*.42)*detail);
-   n=normalize(n+(g.rgb-.5)*.34*detail+(a.gbr-.5)*.20*detail);
-   ao=A.x;rim=.16;rough=.95;
-`
-export const ruinOf=(u:Fields,worn=0)=>material(u,ruinPaint(worn))
+/** Old stone, plum-grey. `worn` is how much feet have kept the moss off: then it only sits in the joints and in patches. */
+export const ruinOf=(u:Fields,worn=0)=>stonework(u,{worn})
 
 /** Beaten bronze that has stood in the wet for a long time. */
-export const bronzeOf=(u:Fields)=>celPaint(u,'vec4 g_=texture(randomField,vec2(patchUV.x*3.,P.y*1.7));base*=.74+.5*g_.g;base=mix(base,base*vec3(.62,.86,.78),smoothstep(.55,.72,g_.b));rim=.34;wrap=.08;')
+export const bronzeOf=(u:Fields)=>celPaint(u,'vec4 g_=mix(texture(randomField,vec2(patchUV.x*3.,P.y*1.7)),texture(randomField,P.xz*1.3),smoothstep(.35,.75,abs(n.y)));base*=.74+.5*g_.g;base=mix(base,base*vec3(.62,.86,.78),smoothstep(.55,.72,g_.b));rim=.34;wrap=.08;')
 
 /** Boards that people have sawn and other people have walked on. */
 const plankPaint=/*glsl*/`
