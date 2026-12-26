@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Draft} from '../../src/art/mesh'
 import {leaves} from '../../src/art/foliage'
 import {celPaint} from '../../src/cast/paint'
-import {Drift} from '../../src/environment/drift'
+import {Drift,outsideFirst} from '../../src/environment/drift'
 import {farGiant} from '../../src/environment/jungle'
 import {cottage} from '../../src/environment/toadstool'
 import {lightStrings} from '../../src/environment/lightstring'
@@ -79,6 +79,8 @@ export class March{
          base*=1.-water_;add=water_*wet_;`,{gone_:this.shift,shades_:{value:this.meadow(leaf)}}),'The ground far below')
       const m=this.floor.material as T.ShaderMaterial;m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float gone_;uniform sampler2D shades_;'+pebbles+'\nvoid main(){')
       this.floor.userData.noShade=this.floor.userData.noMirror=true;this.floor.frustumCulled=false
+      // The wood covers most of it, and what is covered is not painted.
+      this.floor.renderOrder=4
       // The lilies are the ones he has just been standing beside, with their lights.
       afloat.traverse(o=>{if(o instanceof T.Mesh&&/^Lil|^Lotus/.test(o.name)){const m=new T.Mesh(o.geometry,o.material);m.name=o.name+' far below';m.userData.noShade=m.userData.noMirror=m.userData.noClip=m.userData.loose=true;this.bushes.add(m)}})
       // The same five houses, a little bigger than life, so that one knows them from up here. Out here they stand in the full sun.
@@ -94,7 +96,7 @@ export class March{
    }
    /** Bushes in the meadow round the lake, and the shadows they lay on it: a picture of them, seen from above. */
    private meadow(leaf:ReturnType<typeof leaves>){
-      const r=rng(733),many=340,size=256,ink=new Uint8Array(size*size),pose=new T.Object3D(),c=new T.Color(),kinds=[3,4].map(k=>farGiant(k*29,{tall:4,spread:3.4,thick:15,heads:6}).canopy),sorts=kinds.map(g=>new T.InstancedMesh(g,leaf.colour,many)),n=[0,0]
+      const r=rng(733),many=340,size=256,ink=new Uint8Array(size*size),pose=new T.Object3D(),c=new T.Color(),kinds=[3,4].map(k=>outsideFirst(farGiant(k*29,{tall:4,spread:3.4,thick:15,heads:6}).canopy)),sorts=kinds.map(g=>new T.InstancedMesh(g,leaf.colour,many)),n=[0,0]
       const shade=(x:number,z:number,wide:number,deep:number)=>{
          const X=(x/180+.5)*size,Y=(z/180+.5)*size,w=wide/180*size
          for(let j=Math.floor(Y-w);j<=Y+w;j++)for(let i=Math.floor(X-w);i<=X+w;i++)if(i>=0&&j>=0&&i<size&&j<size){const d=Math.hypot(i+.5-X,j+.5-Y)/w,o=j*size+i;ink[o]=Math.max(ink[o],255*deep*smooth(1,.35,d))}
@@ -106,7 +108,7 @@ export class March{
          const k=i%2;pose.position.set(x,-.9*s,z);pose.rotation.set(0,r(0,TAU),0);pose.scale.set(s,s*r(.72,1.0),s);pose.updateMatrix();sorts[k].setMatrixAt(n[k],pose.matrix);sorts[k].setColorAt(n[k]++,c.setRGB(r()<.30?r(.7,1):0,r(.05,.62),r(.4,1)))
          shade(x+2.4*s,z+2.6*s,7.4*s,.95)
       }
-      sorts.forEach((m,k)=>{m.count=n[k];m.name='Bushes round the lake '+k;m.frustumCulled=false;m.userData.noShade=m.userData.noMirror=m.userData.noClip=m.userData.loose=true;this.bushes.add(m)})
+      sorts.forEach((m,k)=>{m.count=n[k];m.name='Bushes round the lake '+k;m.renderOrder=1;m.frustumCulled=false;m.userData.noShade=m.userData.noMirror=m.userData.noClip=m.userData.loose=true;this.bushes.add(m)})
       const map=new T.DataTexture(ink,size,size,T.RedFormat);map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true
       return map
    }
