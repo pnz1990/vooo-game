@@ -83,7 +83,7 @@ export function trolley(p:Paints){
    root.add(s.mesh(p.iron,'Trolley'))
    return root
 }
-// Two round glasses over the shutter, one for every switch.
+// Two round glasses over the shutter, one for every switch. They stand on the sill of the window.
 export function signal(u:Fields,p:Paints,heats:{value:number}[]){
    const root=new T.Group(),s=new Smith(95)
    s.solid(o(0,0,.06),X,Y,Z,1.0,.40,.09,iron);s.solid(o(0,0,-.04),X,Y,Z,.92,.33,.03,0x4f6f68)
@@ -91,7 +91,7 @@ export function signal(u:Fields,p:Paints,heats:{value:number}[]){
       const x=i?.46:-.46,g=new Smith(96)
       s.drum(o(x,0,-.12),o(x,0,-.04),.28,brass,{sides:20});g.drum(o(x,0,-.20),o(x,0,-.10),.18,0x9ff0a0,{sides:20,top:.23})
       // A little roof over each, so that one sees it in the sun as well.
-      for(let k=0;k<7;k++){const a=k/7*Math.PI,b=(k+1)/7*Math.PI;s.beam(o(x+Math.cos(a)*.27,Math.sin(a)*.27,-.20),o(x+Math.cos(b)*.27,Math.sin(b)*.27,-.20),.24,.02,dark)}
+      for(let k=0;k<14;k++){const a=k/14*Math.PI,b=(k+1)/14*Math.PI;s.beam(o(x+Math.cos(a)*.27,Math.sin(a)*.27,-.20),o(x+Math.cos(b)*.27,Math.sin(b)*.27,-.20),.24,.02,dark)}
       root.add(g.mesh(lit(u,heat,'base=C*mix(.16,.8,min(1.,heat));add=C*C*heat;rim=.24;spice=0.;'),'Signal'))
    })
    root.add(s.mesh(p.iron,'Signal box'))
@@ -121,7 +121,7 @@ export function valve(u:Fields,p:Paints){
    turn.position.y=1.36;turn.add(w.mesh(p.iron,'Valve wheel'))
    for(const [r,z,c] of [[.46,.05,steel],[.41,.065,cream],[.26,.075,red]] as const)s.drum(o(0,1.75,-.22-z),o(0,1.75,-.22+z),r,c,{sides:22})
    f.solid(o(0,0,0),X,Y,Z,.045,.30,.10,0xe5ae2c);flag.position.set(0,1.75,-.22);flag.add(f.mesh(p.iron,'Valve hand'))
-   for(let i=0;i<8;i++){const g=(i+.5)/8*TAU;glow.drum(o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.30),o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.14),.03,0xffdf96,{sides:6})}
+   for(let i=0;i<8;i++){const g=(i+.5)/8*TAU;glow.drum(o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.30),o(Math.cos(g)*.34,1.75+Math.sin(g)*.34,-.14),.03,0xffdf96,{sides:11})}
    root.add(s.mesh(p.iron,'Valve'),moving(turn),moving(flag),glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,flag}
    return root
 }
@@ -141,7 +141,7 @@ export function airValve(u:Fields,p:Paints){
    s.drum(o(0,1.74,0),o(0,1.84,0),.10,dark,{sides:10})
    for(let i=0;i<9;i++){const a=2.1-3.6*i/8+Math.PI/2;s.solid(o(Math.cos(a)*.30,2.12+Math.sin(a)*.30,.112),o(-Math.sin(a),Math.cos(a),0),o(Math.cos(a),Math.sin(a),0),Z,.018,i%4?.03:.05,.006,i>5?0x4f8a3f:i<3?red:dark)}
    g.solid(o(0,.10,0),X,Y,Z,.026,.17,.010,dark);g.drum(o(0,0,-.02),o(0,0,.03),.05,brass,{sides:12});needle.position.set(0,2.12,.13);needle.add(g.mesh(p.iron,'Needle'))
-   for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;glow.drum(o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.08),o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.12),.028,0xffdf96,{sides:7})}
+   for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;glow.drum(o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.08),o(Math.cos(a)*.41,2.12+Math.sin(a)*.41,.12),.028,0xffdf96,{sides:11})}
    void teal
    root.add(s.mesh(p.iron,'Air valve'),moving(turn),moving(needle),glow.mesh(lit(u,heat),'Valve lights'));root.userData={heat,turn,needle}
    return root
@@ -150,7 +150,7 @@ export function airValve(u:Fields,p:Paints){
 export function standing(u:Fields,p:Paints,size:Size){
    const root=new T.Group(),s=new Smith(121),r=radius(teeth[size]),glow=new Smith(122),heat={value:0}
    s.lathe(0,0,[[.46,0],[.46,.12],[.34,.18],[.30,.62],[.40,.70],[.40,.78],[0,.78]],0x5d6a63,22);for(const x of [-.13,.13])s.beam(o(0,.78,x*1.4),o(0,.86+r,x*1.2),.09,.05,brass);s.drum(o(0,.86+r,-.2),o(0,.86+r,.2),.04,dark,{sides:8})
-   for(let i=0;i<10;i++){const g=i/10*TAU;glow.drum(o(Math.cos(g)*.37,.775,Math.sin(g)*.37),o(Math.cos(g)*.37,.80,Math.sin(g)*.37),.03,0xffdf96,{sides:6})}
+   for(let i=0;i<10;i++){const g=i/10*TAU;glow.drum(o(Math.cos(g)*.37,.775,Math.sin(g)*.37),o(Math.cos(g)*.37,.80,Math.sin(g)*.37),.03,0xffdf96,{sides:11})}
    const cog=gear(teeth[size],.17,size==='S'?0xd9a441:0xb5623a,{spokes:size==='S'?4:5,rim:.2,hub:.2},pitch/tooth).mesh(p.iron,'Lost wheel');cog.position.y=.86+r
    root.add(s.mesh(p.iron,'Stand'),moving(cog),glow.mesh(lit(u,heat),'Stand lights'));root.userData={cog,heat}
    return root

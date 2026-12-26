@@ -100,7 +100,11 @@ Things that took a while to find out:
 - What can only be seen from close by gets a `userData.viewDistance`, and what is hidden by a hill a `viewBox` as well. The
   distance is read anew for every picture, so a room may be drawn from far away only while its door stands open.
 - Everything round gets its corners from one rule (`src/art/round.ts`). Do not count sides: say with `from` how near one
-  ever gets to a thing, if that is never less than three metres.
+  ever gets to a thing, if that is never less than three metres. What `Smith` turns goes by the same rule, from nearer:
+  knobs and bells curve between their rings (`curved`), a bolt with six sides and a tower with eight keep them. Seen from
+  the front the outline of an `oval` is made of its `steps`, so eyes need those and not the segments.
+- A pattern on something that is pushed, carried or turned comes from `patchUV` (`cobblePaint`, `Carpenter`) and not from
+  the place in the world, or it runs over the thing like water while it moves.
 - Whatever is see-through is drawn after the water. Give small waters `renderOrder` 24 and mist 26, or a lake behind them
   will be painted over them.
 - Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
@@ -220,8 +224,10 @@ Give every one its own `PORT`.
   name, from near, with a free line of sight and the sun behind the lens, on a few
   sheets with the names below. No film goes so near, and nobody walks round every
   pedestal: this is how the feet like ovals, the pupils with twelve corners and a sign
-  half sunk into its stone were found. `ALL=1` with every errand done, `MATCH=<regex>`
-  for some names, `COPIES=8` for more than one of each, `HOUR=14`.
+  half sunk into its stone were found, and two signal lamps behind a window sill.
+  `ALL=1` with every errand done, `MATCH=<regex>` for some names, `COPIES=8` for more
+  than one of each, `HOUR=14`. It waits until the opening is over: until then the
+  factory draws its first hall only.
 * `node tools/corners.mjs <island>` measures how far every outline lies beside the
   curve it stands for, in millimetres, worst first. `PICS=<folder>` photographs
   the worst spot of each kind from two sides, `ONLY=<regex>` looks at some of them.
@@ -407,7 +413,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | art/cobble | One loose stone, broken into a few broad faces with worn, pale edges, for whatever falls, rolls or is carried: the pattern stays on it. Pair it with cobblePaint. |
 | shrubs | brambles are the low bushes of every island, seated says where one stands. Draw them with stand and leaves(u). |
 | arches | archRing and archFill draw a recessed surround or an arched face into an existing Draft. Width is the inner half span. |
-| smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
+| smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish, and finds the number of sides itself. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
 | span and trestles | bridge returns a course with deck width and bounds. Pass the same spans to trestles for the model and bridgeHeight for the floor. A missing surface returns negative infinity. The optional trestles include braces and footings. |
 | decks | boards lays a floor plank by plank, coping puts dressed stones along an edge, band paints an iron edge with a brass bead, and rim runs either round the four sides of a floor. quoins holds a corner of masonry. railing takes a line of points at foot height and draws turned posts, brass balls and hoops. |
 | walls | halfColumn turns any profile of radius and height against a wall, plain or in brick courses. jamb stacks the stones of a gate, voussoirs the wedges of an arch with its keystone. All three draw into a Smith. |

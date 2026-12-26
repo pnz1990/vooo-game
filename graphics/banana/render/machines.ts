@@ -96,7 +96,7 @@ export class Machines{
       for(let i=0;i<rows;i++){const y=mouth.y0+tall*(i+.5)/rows,k=i%2?.0:.05;for(const z of [-1,1])slat.box(mouth.x0+.1,mouth.x1-.1,hall.n+.55+z*.10-.05,hall.n+.55+z*.10+.05+k,y-tall/rows/2+.012,y+tall/rows/2-.012,i===0?iron:i%4===2?0xc8892b:steel)}
       slat.box(mouth.x0+wide*.5-.30,mouth.x0+wide*.5+.30,hall.n+.72,hall.n+.80,mouth.y0+.35,mouth.y0+.46,dark)
       this.slats.add(slat.mesh(metal,'Great shutter'))
-      const lights=signal(u,realm.paint,this.signals);lights.position.copy(at(35,hall.n+hall.wall+.12,28.42))
+      const lights=signal(u,realm.paint,this.signals);lights.position.copy(at(35,hall.n+hall.wall+.20,28.88))
       this.both.add(this.slats);this.outdoor.add(lights)
       // ------------------------------------------------------------ the parcels
       this.parcels=new T.InstancedMesh(realm.fittings.crateShape,crate,run.trail.docks.belts.crates.length)

@@ -23,7 +23,7 @@ try{
       for(const f of flags)run.journal.flags.add(f)
       if(first)new Function('run','I','V',first)(run,I,V)
       const still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
-      run.trail.reset?.();for(let i=0;i<30;i++)I.move(still,1/60,false);I.draw();g.state.hour=hour;for(let i=0;i<4;i++)g.draw(I.clock+i/60)
+      run.trail.reset?.();for(let i=0;i<30||i<900&&I.lens?.opening>0;i++)I.move(still,1/60,false);I.draw();g.state.hour=hour;for(let i=0;i<4;i++)g.draw(I.clock+i/60)
       const all=[...run.book.items,...run.book.places].map(o=>o.at.clone()),low=Math.min(...all.map(v=>v.y))-3,own=[g.room.hero,...(run.enemies??[]).map(e=>e.root)].filter(o=>o?.traverse)
       const land=flood({scene:g.scene,floor:run.floor,seeds:every?all:[run.hero.p.clone()],skip:/./,low,own,grid:.45,seconds:16})
       return shelf({scene:g.scene,visibility:g.visibility,places:land.places,sun:g.u.keyLight.value,own:[g.room.hero,g.room.group].filter(o=>o?.traverse),match:match?new RegExp(match,'i'):undefined,copies})

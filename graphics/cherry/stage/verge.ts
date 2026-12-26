@@ -12,12 +12,14 @@ import {lawnBlades} from './turf'
 // looking out along +z with the brink at the origin.
 type Dice=ReturnType<typeof rng>
 function drape(r:Dice,long:number,blades:number){
-   const b=new Draft(),dark=new T.Color(0x2c4522),light=new T.Color(0x9ba348)
+   const b=new Draft(),dark=new T.Color(0x6b8433),light=new T.Color(0x9ba348)
    for(let i=0;i<blades;i++){
       const x=mix(-.34,.34,(i+r(.1,.9))/blades),l=long*r(.45,1.15)*(1-.5*Math.abs(x)),out=r(.1,.27),side=r(-.16,.16)
       // Its foot is in the turf, a hand's breadth back from the brink.
       blade(b,new V(x,-.13,r(-.27,-.09)),new V(x+side,-l,out),new V(side*.2,.21+.1*l,.14+.06*l),new V(r(.022,.036),0,r(-.012,.012)),dark,light.clone().multiplyScalar(r(.78,1.22)),{rows:7,cols:1,taper:-.7,crease:.3,wind:.34*l,weight:r(.2,.9)})
    }
+   // It comes out of the lawn in full light: a root in the dark of itself looks like the teeth of a comb.
+   for(let i=0;i<b.count;i++)b.mask[i*3]=mix(b.mask[i*3],1,.75)
    return b.geometry()
 }
 function strand(r:Dice,long:number,flowers:boolean){

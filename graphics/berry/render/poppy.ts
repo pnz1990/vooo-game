@@ -63,7 +63,10 @@ export function poppy(u:Fields,sleeper=false){
    const draft=stream.mesh(wind,'Rising pollen')
    draft.geometry.boundingSphere!.radius=4.1
    draft.userData.noShade=true
-   const petal=petals.mesh(meadowMaterial(u,true),'Poppy petals')
+   // So large a petal lets the sun through: the side turned away glows orange, where a small one may go grey.
+   const silk=meadowMaterial(u,true)
+   silk.fragmentShader=silk.fragmentShader.replace('thin=.22;','thin=.74;base*=mix(vec3(1.),vec3(1.16,.80,.46),sat(.34-1.5*dot(n,keyLight)));')
+   const petal=petals.mesh(silk,'Poppy petals')
    const heart=face.mesh(celPaint(u,'add=base*.273;'),'Flower heart')
    g.add(fan.mesh(meadowMaterial(u),'Sail leaves'),heart,petal,draft)
    if(sleeper){

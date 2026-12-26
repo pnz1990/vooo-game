@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
+import {roundness} from '../art/round'
 import {TAU,V,clamp,rng,up,xAxis} from '../math'
 import {at} from '../math'
 
@@ -16,6 +17,33 @@ export const ink=(c:number|T.Color)=>{
    return t
 }
 const corners=[[-1,-1],[1,-1],[1,1],[-1,1]] as const
+// One stands right beside the levers, the lamps and the railings: nearer than one ever gets to a branch. A bolt with six
+// sides is meant to have them, and so is a tower with eight.
+const turned=(radius:number,sides:number,meant=6)=>sides<=meant||sides<9&&radius>1.2?sides:roundness(radius,sides,1.7)
+type Rings=readonly (readonly [number,number])[]
+/** A knob or a bell is given by a few rings: where these lead gently on from one to the next, there are more in between.
+ * A rim or a collar has a corner, and what is long and straight stays so. */
+export function curved(rings:Rings):Rings{
+   const n=rings.length;if(n<3)return rings
+   const long=(i:number)=>Math.hypot(rings[i+1][0]-rings[i][0],rings[i+1][1]-rings[i][1]),way=(i:number)=>Math.atan2(rings[i+1][1]-rings[i][1],rings[i+1][0]-rings[i][0])
+   const bend=rings.map((_,i)=>{
+      if(i===0||i===n-1)return 0
+      const d=Math.atan2(Math.sin(way(i)-way(i-1)),Math.cos(way(i)-way(i-1))),a=long(i-1),b=long(i)
+      return Math.min(a,b)>.003&&Math.max(a,b)<.7&&Math.max(a,b)<2.7*Math.min(a,b)&&Math.abs(d)<1.12?d:0
+   })
+   const out:[number,number][]=[[...rings[0]]]
+   for(let i=0;i<n-1;i++){
+      const l=long(i),k=Math.min(4,Math.ceil((Math.abs(bend[i])+Math.abs(bend[i+1]))/2/.27))
+      // Half of the bend on either side of a ring that is no corner.
+      const s=way(i)-bend[i]/2,e=way(i)+bend[i+1]/2,[x0,y0]=rings[i],[x1,y1]=rings[i+1]
+      for(let j=1;j<k;j++){
+         const t=j/k,u=1-t,a=u*u*(1+2*t),b=t*t*(3-2*t),c=u*u*t*l,d=-t*t*u*l
+         out.push([Math.max(0,a*x0+b*x1+c*Math.cos(s)+d*Math.cos(e)),a*y0+b*y1+c*Math.sin(s)+d*Math.sin(e)])
+      }
+      out.push([x1,y1])
+   }
+   return out
+}
 const X=new V(),Y=new V(),Z=new V(),p=new V(),q=new V(),a=new V(),b=new V()
 export interface BoxStyle{
    // Faces to leave out: t b n e s w, or along a beam: a (start) and z (end).
@@ -110,6 +138,7 @@ export class Smith extends Draft{
    }
    // A tube through a line of points. `turn` is how wide its elbows are.
    tube(line:readonly V[],r:number,colour:number|T.Color,{turn=r*2.2,sides=10,steps=5,caps=false,ao=1}:{turn?:number;sides?:number;steps?:number;caps?:boolean;ao?:number}={}){
+      sides=turned(r,sides,5)
       const path:V[]=[line[0].clone()]
       for(let i=1;i<line.length-1;i++){
          a.subVectors(line[i-1],line[i]);b.subVectors(line[i+1],line[i])
@@ -136,6 +165,7 @@ export class Smith extends Draft{
    }
    // Round, from one point to another: posts, flanges, hubs, drums.
    drum(from:V,to:V,r:number,colour:number|T.Color,{sides=14,top=r,caps='az',ao=1,foot=ao}:{sides?:number;top?:number;caps?:string;ao?:number;foot?:number}={}){
+      sides=turned(Math.max(r,top),sides)
       const x=new V().subVectors(to,from),long=x.length(),tone=ink(colour)
       x.normalize()
       const u=new V().crossVectors(x,Math.abs(x.y)>.9?xAxis:up).normalize(),v=new V().crossVectors(x,u),first=this.count
@@ -150,8 +180,11 @@ export class Smith extends Draft{
       return this
    }
    // A turned shape: rings of radius and height round an upright axis.
-   lathe(x:number,n:number,rings:readonly (readonly [number,number])[],colour:number|T.Color,sides=20,dye?:(y:number,f:number)=>number|T.Color){
+   lathe(x:number,n:number,rings:Rings,colour:number|T.Color,sides=20,dye?:(y:number,f:number)=>number|T.Color){
       const first=this.count
+      // Of drops there are thousands, and none of them ever stands still. A thin post does not get thicker by the plate it
+      // stands on: what counts is how thick it is for the most part.
+      if(sides>7){const wide=rings.map(o=>o[0]).filter(r=>r>.001).sort((a,b)=>b-a);sides=turned(wide[wide.length-1>>1]??0,sides);rings=curved(rings)}
       let far=0
       rings.forEach(([r,y],j)=>{
          if(j)far+=Math.hypot(r-rings[j-1][0],y-rings[j-1][1])

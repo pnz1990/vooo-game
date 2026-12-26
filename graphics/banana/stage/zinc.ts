@@ -151,7 +151,7 @@ function stove(k:Kit,p:V){
    const {iron,bulb}=k,x=p.x,n=-p.z,y=p.y
    for(let i=0;i<3;i++){const g=i/3*TAU+.4;iron.tube([at(x+Math.sin(g)*.24,n+Math.cos(g)*.24,y+.24),at(x+Math.sin(g)*.36,n+Math.cos(g)*.36,y)],.03,dark,{sides:6})}
    iron.lathe(x,n,[[0,y+.18],[.28,y+.2],[.36,y+.34],[.37,y+.6],[.31,y+.78],[.33,y+.82],[.33,y+.86],[0,y+.87]],0x473d38,20)
-   bulb.lathe(x,n,[[.20,y+.32]],0xff8a3a,3);for(let i=0;i<5;i++){const g=Math.PI+(i-2)*.17;bulb.drum(at(x+Math.sin(g)*.33,n+Math.cos(g)*.33,y+.38),at(x+Math.sin(g)*.375,n+Math.cos(g)*.375,y+.38),.028,0xff9a44,{sides:6})}
+   bulb.lathe(x,n,[[.20,y+.32]],0xff8a3a,3);for(let i=0;i<5;i++){const g=Math.PI+(i-2)*.17;bulb.drum(at(x+Math.sin(g)*.33,n+Math.cos(g)*.33,y+.38),at(x+Math.sin(g)*.375,n+Math.cos(g)*.375,y+.38),.028,0xff9a44,{sides:10})}
    iron.lathe(x-.05,n+.02,[[0,y+.87],[.17,y+.88],[.2,y+.96],[.15,y+1.08],[.08,y+1.12],[.03,y+1.14],[.035,y+1.17],[0,y+1.18]],0x9a4f35,16);iron.tube([at(x-.2,n+.02,y+.96),at(x-.3,n+.02,y+1.04),at(x-.36,n+.02,y+1.1)],.022,0x9a4f35,{sides:6})
    iron.tube([at(x+.15,n-.12,y+.86),at(x+.15,n-.12,y+2.1),at(x+.30,n-.12,y+2.5)],.075,0x473d38,{turn:.2,sides:10});iron.lathe(x+.30,n-.12,[[.15,y+2.58],[.13,y+2.63],[0,y+2.72]],0x473d38,12)
 }

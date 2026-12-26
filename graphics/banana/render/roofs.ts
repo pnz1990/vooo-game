@@ -179,7 +179,7 @@ export class RoofArt{
          // Local x runs across the line, outwards. The rope is on the other side.
          k.log([o(-rope.side,rope.up+.10,0),o(-rope.side+.2,rope.up+.7,0),o(0,rope.up+.95,0),o(1.7,rope.up+.6,0),o(2.1,rope.up-.1,0),o(2.1,2.5,0),o(2.1,.55,0)],.085,.075,0x7a5636,9)
          k.brass.drum(o(-rope.side,rope.up-.02,-.16),o(-rope.side,rope.up-.02,.16),.12,brass,{sides:12});s.lathe(2.1,0,[[0,.30],[.10,.34],[.14,.46],[.09,.58]],dark,12)
-         for(const [r,z,c] of [[.60,.07,0x59605a],[.53,.09,cream],[.38,.105,red],[.20,.12,cream]] as const)k.enamel.drum(o(2.1,2.5,-z),o(2.1,2.5,z),r,c,{sides:28});for(const z of [-.12,.12])for(let i=0;i<10;i++){const q=(i+.5)/10*TAU;glow.drum(o(2.1+Math.cos(q)*.455,2.5+Math.sin(q)*.455,z*.8),o(2.1+Math.cos(q)*.455,2.5+Math.sin(q)*.455,z),.034,0xffdf96,{sides:7})}
+         for(const [r,z,c] of [[.60,.07,0x59605a],[.53,.09,cream],[.38,.105,red],[.20,.12,cream]] as const)k.enamel.drum(o(2.1,2.5,-z),o(2.1,2.5,z),r,c,{sides:28});for(const z of [-.12,.12])for(let i=0;i<10;i++){const q=(i+.5)/10*TAU;glow.drum(o(2.1+Math.cos(q)*.455,2.5+Math.sin(q)*.455,z*.8),o(2.1+Math.cos(q)*.455,2.5+Math.sin(q)*.455,z),.034,0xffdf96,{sides:11})}
          // The arm: a paddle in red and white, round at its end.
          e.log([o(.18,0,0),o(-1.6,0,0),o(-3.4,0,0)],.07,.05,0x7a5636,8);for(let i=0;i<7;i++){const x=-.35-i*.44;e.enamel.solid(o(x-.22,0,0),X,Y,Z,.215,i===6?.26:.30,.035,i%2?cream:red)}e.enamel.drum(o(-3.42,0,-.035),o(-3.42,0,.035),.30,red,{sides:20});e.brass.drum(o(0,0,-.12),o(0,0,.12),.16,brass,{sides:14});e.brass.lathe(.34,0,[[0,-.2],[.18,-.12],[.2,.05],[.1,.2],[0,.22]],dark,12)
          e.build(m,arm);arm.position.set(2.1,.80,0);g.add(arm);k.build(m,g);g.add(glow.mesh(lit(u,heat),'Lights of a signal'))
