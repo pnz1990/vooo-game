@@ -8,23 +8,35 @@ vec3 viewPoint(vec2 uv){
 float shadeCavities(vec3 p){
    vec3 dx=dFdx(p),dy=dFdy(p);
    if(ambientOcclusion<.001||-p.z>143.)return 1.;
+   float depthStep=-p.z*pixel.y*invProjection[1][1]*2.;
+   // Where one thing ends in front of another, the step to the next pixel leads off it. Of both sides take the
+   // one that is still the same thing: otherwise every outline is a row of bright dots in the shade behind it.
+   if(max(abs(dx.z),abs(dy.z))>2.5*depthStep){
+      vec3 right=viewPoint(tex+vec2(pixel.x,0.))-p,left=p-viewPoint(tex-vec2(pixel.x,0.));
+      vec3 above=viewPoint(tex+vec2(0.,pixel.y))-p,below=p-viewPoint(tex-vec2(0.,pixel.y));
+      dx=abs(right.z)<abs(left.z)?right:left;dy=abs(above.z)<abs(below.z)?above:below;
+   }
    vec3 n=normalize(cross(dx,dy));
    float radius=min(6.,.316+.024*(-p.z));
-   float samples=12.;
-   float depthStep=-p.z*pixel.y*invProjection[1][1]*2.;
+   const float samples=12.;
    vec2 dir=normalize(vec2(.662,.327));
    float a=rand(floor(gl_FragCoord.xy))*.79;
    dir=mat2(cos(a),sin(a),-sin(a),cos(a))*dir;
    float total=.0;
-   for(int i=0;i<12;i++){
-     float t=(float(i)+.91)/samples;
-     vec2 uv=tex+max(1.1,(.022+t*t)*radius/depthStep)*pixel*dir;
-     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-     vec3 sep=viewPoint(uv)-p;
-     float z=max(.00023,length(sep));
-     float angle=max(0.,dot(n,sep)/z-.133);
-     float edge=smoothstep(.0,.025,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
-     total+=angle*edge*(1.-smoothstep(.13,1.43,z/radius));
+   // Always two opposite ones at a time: beside an edge one of them meets it whichever way the pair is turned,
+   // and a smooth pale wall gets its shade without a grain.
+   for(int i=0;i<6;i++){
+     float t=(float(i)*2.+1.41)/samples;
+     vec2 step_=max(1.1,(.022+t*t)*radius/depthStep)*pixel*dir;
+     dir=mat2(-.36238,.93204,-.93204,-.36238)*dir;
+     for(int side=0;side<2;side++){
+        vec2 uv=side==0?tex+step_:tex-step_;
+        vec3 sep=viewPoint(uv)-p;
+        float z=max(.00023,length(sep));
+        float angle=max(0.,dot(n,sep)/z-.133);
+        float edge=smoothstep(.0,.025,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
+        total+=angle*edge*(1.-smoothstep(.13,1.43,z/radius));
+     }
    }
    float sampleArea=length(dx)*length(dy);
    float flatness=(1.-smoothstep(9.,35.,sampleArea/(depthStep*depthStep)));

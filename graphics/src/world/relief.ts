@@ -22,9 +22,10 @@ export class Relief{
    readonly ns:number[]
    readonly heights:Float32Array
    private readonly find:[Uint16Array,Uint16Array]
-   /** `rough` cuts every square of four heights the same way, which suits a cliff. Otherwise it is cut along the diagonal
-    * that is more level: the cuts run along a slope and not across it, and neither a shore nor a ridge has teeth. */
-   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis,readonly rough=false){
+   /** Every square of four heights is cut along the diagonal that is more level. So the cuts run along a slope and not
+    * across it, and neither a shore nor a ridge has teeth. What rises by more than `cliff` within one square is rock
+    * and may have them: there it is always cut the same way. */
+   constructor(readonly height:(x:number,n:number)=>number,across:Axis,up:Axis,readonly cliff=Infinity){
       const xs=this.xs=lines(across),ns=this.ns=lines(up),w=xs.length
       this.heights=new Float32Array(w*ns.length)
       for(let j=0;j<ns.length;j++)for(let i=0;i<w;i++)this.heights[i+j*w]=height(xs[i],ns[j])
@@ -33,7 +34,7 @@ export class Relief{
       this.find=[table(xs),table(ns)]
    }
    /** Is it cut from a to c, or from b to d? */
-   private level(a:number,b:number,c:number,d:number){return !this.rough&&Math.abs(a-c)<Math.abs(b-d)}
+   private level(a:number,b:number,c:number,d:number){return Math.abs(a-c)<Math.abs(b-d)&&Math.max(a,b,c,d)-Math.min(a,b,c,d)<this.cliff}
    private cell(a:number[],t:Uint16Array,x:number){
       let k=t[clamp(Math.floor((x-a[0])*4),0,t.length-1)]
       while(k<a.length-2&&a[k+1]<x)k++

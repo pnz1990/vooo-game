@@ -42,7 +42,7 @@ export function clear(x:number,n:number){
    return Math.min(d,river.near(x,n).distance-3.4,Math.hypot(x-pool.x,n-pool.n)-pool.r-.6)
 }
 const inside=(x:number,n:number)=>{const r=Math.hypot(x,n),b=bearingOf(x,n);return r>shoreAt(b)+.6&&r<bankAt(b)-.5}
-const terraced=(x:number,n:number)=>{const b=(bearingOf(x,n)*180/Math.PI+360)%360;return Math.abs(b-terraces.mid)<terraces.wide&&Math.hypot(x,n)>terraces.from-1}
+const terraced=(x:number,n:number,wide=terraces.wide)=>{const b=(bearingOf(x,n)*180/Math.PI+360)%360;return Math.abs(b-terraces.mid)<wide&&Math.hypot(x,n)>terraces.from-1}
 export const lotuses:V[]=[]
 {
    const r=rng(808)
@@ -187,7 +187,7 @@ export function flora(u:Fields):Flora{
    for(let s=0;s<18;s++)grass.add(verge.patch('Meadow '+s,900+s,ground,(plant,q_)=>{
       for(let i=0;i<6900;i++){
          const b=(s+q_())/18*TAU,d=mix(43,91,Math.sqrt(q_())),x=Math.sin(b)*d,n=Math.cos(b)*d
-         if(terraced(x,n)&&d>terraces.from-2.4)continue
+         if(terraced(x,n,terraces.wide-4.8)&&d>terraces.from-2.4)continue
          const c=bare(x,n)
          if(c<-.45||!inside(x,n))continue
          const deep=shadeAt(x,n),patch=noise(x*.21,n*.21),fine=noise(x*.62+3,n*.62)

@@ -17,7 +17,7 @@ describe('What the walls say',()=>{
       const put=(p:V)=>{h.set(new V(p.x,run.floor.surface(p.x,p.z,40)+.05,p.z),0);bot.wait(.3)},bowl=(id:string)=>run.fires.bowls.find(o=>o.id===id)!.at
       const errand=()=>run.errands.known().find(e=>e.id==='walls')
       expect(errand()).toBeUndefined()
-      put(book.get('elders').at.clone().add(new V(1.6,0,2.2)));bot.walk(ways,book.get('elders').at,{near:1.7}).step({interact:true}).wait(.2)
+      put(book.get('elders').at.clone().add(new V(1.6,0,2.2)));bot.walk(ways,book.get('elders').at,{near:1.4}).step({interact:true}).wait(.2)
       expect(f.has('walls:asked')).toBe(true);expect(errand()!.tally!(run)).toEqual([0,3])
       // Without fire nothing happens, and with the bare hands neither.
       put(book.get('wall0').at);expect(run.trail.prompt(book.get('wall0'))).toBeFalsy()
@@ -37,7 +37,7 @@ describe('What the walls say',()=>{
       expect(errand()!.tally!(run)).toEqual([3,3]);expect(run.errands.current?.id).toBe('walls')
       // One can look again, as often as one likes.
       expect(run.trail.prompt(book.get('wall2'))).toBe('Look')
-      put(book.get('elders').at.clone().add(new V(1.6,0,2.2)));bot.walk(ways,book.get('elders').at,{near:1.7})
+      put(book.get('elders').at.clone().add(new V(1.6,0,2.2)));bot.walk(ways,book.get('elders').at,{near:1.4})
       for(let i=0;i<3;i++)bot.step({interact:true}).wait(.4)
       expect(f.has('walls')).toBe(true)
       const star=book.items.find(o=>o.id==='star2')!;bot.walk(ways,star.at,{near:.6}).wait(.3)

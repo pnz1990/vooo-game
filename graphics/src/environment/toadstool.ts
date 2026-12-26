@@ -35,10 +35,11 @@ const joinery=/*glsl*/`
 export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a3fa6,walls=0xe9dccb,dots=0xf4e4f2,door=0x5e8a4a,windows=[1.15,-1.25],chimney=true}:Cottage={}){
    const r=rng(seed*977+3),root=new T.Group(),wall=new Draft(),top=new Draft(),trim=new Draft(),glass=new Draft(),phase=r(0,TAU),lean=new V(r(-.18,.18),0,r(-.12,.12)),c=new T.Color(),p=new V()
    root.name='Toadstool house'
-   const n=48,rows=20,skin=(a:number,f:number)=>radius*(1.16-.30*Math.sin(f*2.1)+.10*smooth(.85,1,f)+.26*smooth(.20,0,f)*(1-Math.exp(-((wrap(a)/.62)**2)))-.10*smooth(.42,.05,f)*Math.exp(-((wrap(a)/.62)**2)))*(1+.035*Math.sin(3*a+phase)+.02*Math.sin(7*a+f*4))
-   const on=(a:number,y:number,out:number,to=new V())=>{const f=clamp(y/high),w=skin(a,f)+out;return to.set(Math.sin(a)*w+lean.x*f,y,Math.cos(a)*w+lean.z*f)}
+   const n=48,rows=30,low=18,skin=(a:number,f:number)=>radius*(1.16-.30*Math.sin(f*2.1)+.10*smooth(.85,1,f)+.26*smooth(.20,0,f)*(1-Math.exp(-((wrap(a)/.62)**2)))-.10*smooth(.42,.05,f)*Math.exp(-((wrap(a)/.62)**2)))*(1+.035*Math.sin(3*a+phase)+.02*Math.sin(7*a+f*4))
+   // Below the cap it wears a collar, as such stalks do. Behind that it goes into the gills, and nobody sees how.
+   const on=(a:number,y:number,out:number,to=new V())=>{const f=clamp(y/high),w=skin(a,f)+out+.085*Math.exp(-(((y-high+.02)/.075)**2));return to.set(Math.sin(a)*w+lean.x*f,y,Math.cos(a)*w+lean.z*f)}
    for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
-      const f=j/rows,a=i%n/n*TAU,y=mix(-.5,high+.25,f)
+      const a=i%n/n*TAU,y=j<low?mix(-.5,high-.42,j/low):mix(high-.42,high+.25,(j-low)/(rows-low))
       on(a,Math.max(0,y),0,p).setY(y)
       c.set(walls).multiplyScalar(.84+.22*noise(a*5+seed,y*.6)-.10*smooth(.5,0,y))
       wall.point(p,c,i/n*12,y,mix(.62,1,smooth(0,.7,y))*mix(1,.62,smooth(high*.72,high,y)),smooth(.75,.05,y),seed*.31%1)
@@ -47,7 +48,7 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    // The cap: gills below, a rim that hangs, and spots that are a bit raised.
    const spots=Array.from({length:17},(_,k)=>{const a=k*2.4+r(-.3,.3),d=.18+.74*Math.sqrt((k+.6)/17),w=r(.11,.21);return [a,Math.min(d,.92-w*1.16),w] as const}),tall=cap*.62,m=90,ribs=38,edge=14,soft=new V()
    const dome=(a:number,f:number,to:V)=>{ // f: 0 the middle below, .34 the rim, 1 the top
-      const under=f<.34,g=under?f/.34:(f-.34)/.66,w=(under?mix(radius*.72,cap,g):cap*Math.cos(g*Math.PI/2)**.72)*(1+.03*Math.sin(3*a+phase)+.022*Math.sin(5*a+1)),y=under?.10-.34*g*g+.03*Math.sin(a*18)*Math.sin(g*Math.PI):-.24+tall*Math.sin(g*Math.PI/2)**.92
+      const under=f<.34,g=under?f/.34:(f-.34)/.66,w=(under?mix(radius*.72,cap,g):cap*Math.cos(g*Math.PI/2)**.72)*(1+.03*Math.sin(3*a+phase)+.022*Math.sin(5*a+1)),y=under?.10-.34*g*g+.03*Math.sin(a*18)*Math.sin(g*Math.PI)*smooth(.30,.55,g):-.24+tall*Math.sin(g*Math.PI/2)**.92
       return to.set(Math.sin(a)*w+lean.x,high+y+.06*Math.sin(2*a+phase)*g*Number(!under)+.16*Math.sin(a*2+phase*2)*(under?g:1-g),Math.cos(a)*w+lean.z)
    }
    // Its lip is rolled, not cut: near the rim every point is the mean of those beside it, and there the rows lie close.
@@ -63,9 +64,10 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    {
       const q=new V(),o=new V(),tone=new T.Color(dots)
       for(const [da,dl,dr] of spots){
-         const k=top.count,rings=7,seg=34
+         const k=top.count,rings=7,seg=60
          for(let j=0;j<=rings;j++)for(let i=0;i<=seg;i++){
-            const e=j/rings,g=i%seg/seg*TAU,w=dr*e*(1+.10*Math.sin(g*2+da*3)+.06*Math.sin(g*3+dl*9)),x=dl*Math.cos(da)+w*Math.cos(g),z=dl*Math.sin(da)+w*Math.sin(g),l=Math.min(.995,Math.hypot(x,z))
+            // The rows lie close where it bends down.
+            const e=Math.sin(j/rings*Math.PI/2),g=i%seg/seg*TAU,w=dr*e*(1+.10*Math.sin(g*2+da*3)+.06*Math.sin(g*3+dl*9)),x=dl*Math.cos(da)+w*Math.cos(g),z=dl*Math.sin(da)+w*Math.sin(g),l=Math.min(.995,Math.hypot(x,z))
             lip(Math.atan2(z,x),.34+.66*(1-l),q);o.set((q.x-lean.x)/cap,(q.y-high)/tall*.8+.15,(q.z-lean.z)/cap).normalize()
             q.addScaledVector(o,.085*Math.sqrt(Math.max(0,1-e*e))-.045*smooth(.82,1,e))
             top.point(q,c.copy(tone).multiplyScalar(mix(1,.80,smooth(.6,1,e))),da+e,i/seg*2,.95,1,seed*.17%1)
@@ -76,17 +78,18 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    // Door and windows are rounds with a frame of wood. They stand proud of the wall.
    const wood=new T.Color(0x7d553c)
    const disc=(b:Draft,a:number,y:number,half:number,tallness:number,out:number,ink:(c:T.Color,s:number,t:number)=>void,kind=0)=>{
-      const first=b.count,k=20,ro=18;for(let j=0;j<=ro;j++)for(let i=0;i<=k;i++){const s=i/k*2-1,t_=j/ro,w=half*Math.sqrt(Math.max(0,1-Math.max(0,(t_-.52)/.48)**2)),yy=y+t_*tallness;on(a+s*w/radius/1.02,yy,out,p);ink(c,s,t_);b.point(p,c,s,t_,.9,kind,0)}
+      // Straight up to the arch, and then round it in even steps. Its boards stay upright all the way.
+      const first=b.count,k=20,up=7,ro=up+13;for(let j=0;j<=ro;j++)for(let i=0;i<=k;i++){const s=i/k*2-1,q=Math.max(0,j-up)/(ro-up)*Math.PI/2,t_=j<up?.52*j/up:.52+.48*Math.sin(q),w=half*Math.cos(q),yy=y+t_*tallness;on(a+s*w/radius/1.02,yy,out,p);ink(c,s,t_);b.point(p,c,s*w/half,t_,.9,kind,0)}
       b.join(first,k,ro)
    }
    const arch=(a:number,y:number,half:number,tallness:number,w:number)=>{
       const line=[];for(let i=0;i<=18;i++){const q=i/18*Math.PI,s=-Math.cos(q),t_=i<=0||i>=18?0:.52+.48*Math.sin(q);line.push(ring(on(a+s*half/radius/1.02,y+t_*tallness,.05),w))}
       sweep(trim,line,wood,{sides:7,divisions:44})
    }
-   disc(trim,0,.02,.56,1.62,.035,k=>k.set(door),.5)
+   disc(trim,0,.02,.575,1.655,.035,k=>k.set(door),.5)
    arch(0,.02,.60,1.70,.085);oval(trim,on(.23,.82,.10),.055,.055,.055,0xf0c85a,{segments:10,steps:7})
    for(const a of windows){
-      disc(glass,a,1.02,.30,.62,.03,k=>k.set(0xffd98a));arch(a,1.0,.33,.68,.06)
+      disc(glass,a,1.02,.31,.645,.03,k=>k.set(0xffd98a));arch(a,1.0,.33,.68,.06)
       sweep(trim,[ring(on(a,1.0,.055),.024),ring(on(a,1.62,.055),.024)],wood,{sides:5,divisions:4});sweep(trim,[ring(on(a-.21,1.30,.055),.022),ring(on(a+.21,1.30,.055),.022)],wood,{sides:5,divisions:5})
       sweep(trim,[ring(on(a-.27,.98,.10),.05),ring(on(a+.27,.98,.10),.05)],wood,{sides:6,divisions:6})
    }

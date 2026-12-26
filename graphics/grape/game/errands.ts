@@ -16,7 +16,8 @@ const breeze=(r:Run):Aim=>{
    return lit?{at:r.hero.stood>8?niche:new V(leafA.x,r.hero.p.y,leafA.z),hint:'Up the wall on two leaves'}:{at:halt,hint:'Past the caves that breathe'}
 }
 const middle=new V(dial.x,dial.y,-dial.n),terrace=new V(balcony.x,balcony.y,-balcony.n-.9)
-const floor=(r:Run):Aim=>r.hero.p.distanceTo(terrace)<7.5?{at:middle,hint:'Turn the rings until the fire runs in'}:{at:terrace,hint:'Up to the wheels above the court'}
+// He has to stand up there. Whoever only walks past below it has not found the way up yet.
+const floor=({hero:h}:Run):Aim=>h.stood>balcony.y-.7&&Math.hypot(h.p.x-terrace.x,h.p.z-terrace.z)<8?{at:middle,hint:'Turn the rings until the fire runs in'}:{at:terrace,hint:'Up to the wheels above the court'}
 const trees=(r:Run):Aim=>{
    const has=(id:string)=>r.journal.flags.has(id),hot=r.trail.ember>0,at=(id:string)=>r.fires.bowls.find(o=>o.id===id)!.at,{p,stood}=r.hero,up=stood>8,near=(o:Deck)=>up&&Math.hypot(p.x-o.x,p.z+o.n)<5.4
    if(has('leafTie'))return hot||near(decks.c)?{at:at('flameLeaves'),hint:'Over the bridge with the flame'}:{at:at('leafB'),hint:'Take fire from the bowl'}

@@ -25,6 +25,11 @@ export const shrine={x:8,n:71,r:4.6,y:9.6}
 export const village={x:-50,n:50,r:13,y:2.1}
 export const dell={x:-49,n:-55,r:12,y:1.05}
 export const terraces={from:62.5,deep:4.7,step:1.5,count:5,mid:134,wide:24}
+/** The walls of the terraces are built of whole blocks: from so many degrees before the middle to so many behind it. */
+export const walled=Array.from({length:terraces.count},(_,k)=>{
+   const near=terraces.wide-5.4,block=1.9/(terraces.from+terraces.deep*k)*180/Math.PI
+   return {near,block,far:Math.ceil(2*near/block-1e-6)*block-near}
+})
 // ------------------------------------------------------------ all its ways
 export const descent=new Course([[4,-86,9],[4,-81,9],[1,-77,8.4],[-4,-73.4,6.9],[-6.4,-68.5,5],[-4.6,-63,3],[-1,-57,1.7],[0,-50,1.3]] as Way[])
 export const ring=new Course([[0,-50,1.3],[-10,-51,1.3],[-23,-51,1.3],[-36,-46.5,1.3],[-46.5,-36,1.4],[-52.5,-23,1.5],[-56.5,-11,1.5],[-57.5,-4,1.55],[-57.5,4,1.5],[-56,16,1.4],[-52,29,1.6],[-45,40,2],[-34,48,1.9],[-21,53.5,1.6],[-7,56.6,1.5],[8,58.4,1.5],[22,56.5,1.5],[34,50.5,1.5],[44,41.5,1.6],[51,31,1.7],[55,19,1.8],[56.5,6,1.7],[55.5,-8,1.5],[52,-21,1.4],[45,-33,1.4],[35,-42.5,1.4],[23,-48.6,1.3],[11,-50.4,1.3],[0,-50,1.3]] as Way[])
@@ -69,9 +74,11 @@ function shape(x:number,n:number){
       y+=high*(shelf*smooth(0,2.7,e)+(1-shelf)*smooth(4.6+2*noise(ex*19+30,en*19),9.4,e))+1.4*fine*smooth(0,6,e)+2.4*broad*smooth(6,16,e)
    }
    // The terraces of the vineyard, in the south-east.
-   const side=Math.abs(((compass(b)-terraces.mid+540)%360)-180),wide=smooth(terraces.wide,terraces.wide-5,side)
+   const turn=((compass(b)-terraces.mid+540)%360)-180,side=Math.abs(turn),wide=smooth(terraces.wide,terraces.wide-5,side)
    if(wide>0&&r>terraces.from-6){
-      const f=(r-terraces.from)/terraces.deep,k=clamp(Math.floor(f),0,terraces.count-1),level=f<0?1.6:1.6+terraces.step*(k+(f<terraces.count?smooth(.165,.18,f-k):1))
+      const f=(r-terraces.from)/terraces.deep,k=clamp(Math.floor(f),0,terraces.count-1)
+      // Behind a wall the ground makes a step. Where the wall ends, it lies down into a slope.
+      const wall=walled[k],lies=smooth(-.15,2.2,side-(turn<0?wall.near:wall.far)),level=f<0?1.6:1.6+terraces.step*(k+(f<terraces.count?smooth(mix(.165,.02,lies),mix(.18,.96,lies),f-k):1))
       y=mix(y,Math.min(level,1.6+terraces.step*terraces.count)+fine*.12+(f>terraces.count+.5?smooth(0,3,f-terraces.count-.5)*(5+7*broad)+fine*2:0)
          // Above the topmost row the rock closes the valley, as it does everywhere.
          +(7.4+2*broad)*smooth(.6,1.16,f-terraces.count+crag*.07+1.7*(1-wide)),wide)
@@ -107,7 +114,7 @@ function shape(x:number,n:number){
    if(l.lane&&!(x<-46&&v.distance<4.4&&l.lane.course===ring))y=flat(y,l.y,l.distance+fine*.5,.1,l.lane.soft??2.5)
    return y
 }
-export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]],true)
+export const relief=new Relief(shape,[[-118,1.5],[-92,.62],[92,1.5],[118,1.5]],[[-118,1.5],[-96,.62],[90,1.5],[118,1.5]],.55)
 export const ground=(x:number,n:number)=>relief.at(x,n)
 // Where the rock stands up, as seen from a place in the middle, by bearing. With
 // enough patience one can hop up any slope: so the end of the valley lies in

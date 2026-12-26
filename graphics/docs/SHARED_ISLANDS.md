@@ -102,6 +102,8 @@ Things that took a while to find out:
 - Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
   goes, call `shades.regroup()`, or its shadows stay behind.
 - A room under the land needs a gap in the relief, and `mood.den` with `mood.within` for its light.
+- `Relief` cuts its land along the slopes, so neither a shore nor a ridge has teeth. Its last argument, `cliff`, says from how many metres on a square is rock: that is always cut the same way, and a wall somebody has tested stays the wall it was.
+- A hole in something round, such as a cave or a nostril, gets a rim of its own made of circles, with a gap in the net round it. Pushed into the net it has teeth. How deep it is goes into `A.y`, and the paint makes it dark there: a shade given to the corners shows every square.
 - `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it, and `says` is what Pip says while one
   looks. After any view he is safe for a second. With `glide` the lens flies over only if nothing stands in between.
   The last argument of `key` says where to stand and to look on an upright screen, if what counts is off to one side:

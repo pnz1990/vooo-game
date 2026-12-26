@@ -1,7 +1,7 @@
 import {Mason} from '../../src/environment/masonry'
 import {V,mix,rng} from '../../src/math'
 import {loft} from '../../src/art/loft'
-import {bearingOf,ground,shoreAt,terraces} from './land'
+import {bearingOf,ground,shoreAt,terraces,walled} from './land'
 
 // What is left of the old way to the temple. From the landing slabs lie in the
 // water, and between them one jumps.
@@ -59,7 +59,7 @@ const rad=Math.PI/180
 export function rowAt(k:number,deg:number,out=0){const d=terraces.from+terraces.deep*k+out;return {x:Math.sin(deg*rad)*d,n:Math.cos(deg*rad)*d,y:1.6+terraces.step*(k+1)}}
 /** Where stairs lead up, by bearing. One has to look for each. */
 export const stairs=[129,143,122,139,128.5] as const
-export const reach=[terraces.mid-terraces.wide+5.4,terraces.mid+terraces.wide-5.4] as const
+export const reach=[terraces.mid-walled[0].near,terraces.mid+walled[0].near] as const
 /** Corky's press on the top terrace: the vat, where he stands, and which way the juice runs. */
 export const press=(()=>{const a=134*rad,p=rowAt(terraces.count-1,134,2.35),q=rowAt(terraces.count-1,131.75,1.75);return {x:p.x,n:p.n,bearing:a,spout:new V(Math.cos(a),0,Math.sin(a)).multiplyScalar(2.62),corky:{x:q.x,n:q.n}}})()
 export interface Bay{x:number;n:number;y:number;yaw:number}
@@ -74,9 +74,8 @@ for(let k=0;k<terraces.count;k++){
 }
 export function vineyard(m:Mason){
    for(let k=0;k<terraces.count;k++){
-      const d=terraces.from+terraces.deep*k,step=1.9/d/rad,y=1.6+terraces.step*(k+1)
-      let i=0
-      for(let a=reach[0];a<reach[1];a+=step,i++){
+      const d=terraces.from+terraces.deep*k,{near,far,block:step}=walled[k],y=1.6+terraces.step*(k+1)
+      for(let i=0,a=terraces.mid-near;a<terraces.mid+far-.01;a+=step,i++){
          const yaw=Math.PI-(a+step/2)*rad,at=(out:number,h:number)=>{const p=rowAt(k,a+step/2,out);return new V(p.x,h,-p.n)}
          // Two courses of big blocks, and a coping one can walk on.
          m.block(at(.62,y-1.22),new V(.965,.40,.60),{yaw:yaw+m.r(-.015,.015),round:.08,cells:2,bare:'-y'})

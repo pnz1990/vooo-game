@@ -7,6 +7,7 @@
 // AGE=<seconds> shows it as it looks after so long a game: whatever drifts further and further apart is torn by then.
 // HOUR=23 makes it night there, and TORCH=x,y,n puts Vooo with a burning torch in that place. A sixth thing in a view
 // is how many seconds to wait before it is taken, for whatever moves.
+// STATE=ambientOcclusion:0,shadow:0 sets what the studio can set, to see what one part of a picture comes from.
 // Env FLAGS=a,b that he has already been given, HIDE=name|name of what is to be left out, W, H, PORT.
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
@@ -14,14 +15,14 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
-const [name='grape',folder='test-results/eye',list='[]']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180)),size={width:+(process.env.W??1600),height:+(process.env.H??900)},{LIVE,FLAGS='',HIDE='',AGE='0',HOUR='',TORCH=''}=process.env
+const [name='grape',folder='test-results/eye',list='[]']=process.argv.slice(2),port=+(process.env.PORT||5400+Math.floor(Math.random()*180)),size={width:+(process.env.W??1600),height:+(process.env.H??900)},{LIVE,FLAGS='',HIDE='',AGE='0',HOUR='',TORCH='',STATE=''}=process.env
 mkdirSync(folder,{recursive:true})
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
 const b=await chromium.launch({channel:'chromium',args:['--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist']})
 const take=async address=>{
    const p=await b.newPage({viewport:size}),out=[];p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`${address.replace(/\/$/,'')}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   for(const view of JSON.parse(list.replace(/([[,-])\./g,'$10.')))out.push(await p.evaluate(([[,a,b,c,d,wait=0],flags,hide,age,hour,torch])=>{
+   for(const view of JSON.parse(list.replace(/([[,-])\./g,'$10.')))out.push(await p.evaluate(([[,a,b,c,d,wait=0],flags,hide,age,hour,torch,state])=>{
       const {run,g}=island,l=g.camera,still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false},go=n=>{for(let i=0;i<n;i++){run.trail.scene=undefined;run.hero.immune=9;island.move(still,1/60,false)}}
       if(!window.begun){
          window.begun=true;stage.send('begin');for(let i=0;i<12&&stage.hud.screen==='talk';i++)stage.send('skip')
@@ -39,9 +40,10 @@ const take=async address=>{
       l.position.set(...eye);l.up.set(0,1,0);l.lookAt(...look);l.fov=fov??50;l.updateProjectionMatrix();l.updateMatrixWorld(true)
       // Mirror and shadows need a few pictures to come after.
       if(hour!=='')g.state.hour=+hour
+      for(const o of state.split(',').filter(Boolean)){const [k,v]=o.split(':');g.state[k]=+v}
       for(let i=0;i<8;i++)g.draw(island.clock+age+i/60)
       const q=document.createElement('canvas');q.width=g.canvas.width;q.height=g.canvas.height;q.getContext('2d').drawImage(g.canvas,0,0);return q.toDataURL('image/jpeg',.92)
-   },[view,FLAGS,HIDE,+AGE,HOUR,TORCH]))
+   },[view,FLAGS,HIDE,+AGE,HOUR,TORCH,STATE]))
    await p.close();return out
 }
 try{
