@@ -6,7 +6,7 @@ import {celPaint} from '../../src/cast/paint'
 import {cookpot,fireShine} from '../../src/environment/cookpot'
 import {lightStrings} from '../../src/environment/lightstring'
 import {halfLog,logPaint} from '../../src/environment/logs'
-import {cottage,type Cottage} from '../../src/environment/toadstool'
+import {cottage,toDoorstone,type Cottage} from '../../src/environment/toadstool'
 import {V,noise} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {ground,village} from './land'
@@ -26,13 +26,15 @@ export const houses:House[]=[
    house(218,11,{seed:14,radius:1.35,high:2,cap:2.6,roof:0x8a50b4,door:0x5e8a4a,chimney:false})
 ]
 export const nearHouse=(x:number,n:number)=>houses.reduce((d,o)=>Math.min(d,Math.hypot(x-o.x,n-o.n)-o.r),9)
+/** And to the nearest stone before a door. */
+export const nearDoorstone=(x:number,n:number)=>houses.reduce((d,o)=>{const a=x-o.x,b=o.n-n,s=Math.sin(o.yaw),c=Math.cos(o.yaw);return Math.min(d,toDoorstone(o,a*c-b*s,a*s+b*c))},9)
 /** The bench of those who know everything: the middle, and its seats. */
 export const bench={x:village.x-.6,n:village.n+4.2,yaw:.42,high:.46}
 export const seat=(i:number)=>{const s=(i-1)*1.22,c=Math.cos(bench.yaw),k=Math.sin(bench.yaw),x=bench.x+c*s,z=-bench.n-k*s;return new V(x,ground(bench.x,bench.n)+bench.high,z)}
 export const pot={x:village.x+6.1,n:village.n-1.6}
 export function village_(u:Fields){
    const solid=new T.Group(),light=new T.Group();solid.name='The village'
-   for(const o of houses){const h=cottage(u,o);h.position.set(o.x,o.y,-o.n);h.rotation.y=o.yaw;solid.add(h)}
+   for(const o of houses){const s=Math.sin(o.yaw),c=Math.cos(o.yaw),h=cottage(u,{...o,lie:(x,z)=>ground(o.x+x*c+z*s,o.n+x*s-z*c)-o.y});h.position.set(o.x,o.y,-o.n);h.rotation.y=o.yaw;solid.add(h)}
    const wood=new Draft(),iron=new Draft(),bark=new T.Color(0x7a573d)
    // Half a trunk on two stones.
    const y=ground(bench.x,bench.n),dir=new V(Math.cos(bench.yaw),0,-Math.sin(bench.yaw)),o=new V(bench.x,y,-bench.n)

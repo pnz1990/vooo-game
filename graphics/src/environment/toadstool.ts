@@ -15,13 +15,23 @@ export interface Cottage{
    /** Bearings of the windows, seen from the door. */
    windows?:readonly number[]
    chimney?:boolean
+   /** How high the ground lies before the door, seen from the house: x to the side, z away from it. */
+   lie?(x:number,z:number):number
 }
-// A.y: 0 the frames, .5 the boards of a door, with patchUV from side to side and from the ground up, 1 stone.
+/** A worn stone before the door, and two more on the way to it: to the side, how far from the door, half as wide and as
+ * deep as this, and how much of it stands out of the ground. */
+const doorstones=[[0,.45,.82,.47,.13],[.15,1.37,.56,.38,.065],[-.13,2.13,.43,.33,.04]] as const,sill=1.06
+/** How far it is to the nearest of them, below zero on a stone. What lies between the first and the door counts as stone. */
+export function toDoorstone({radius=1.55}:Cottage,x:number,z:number){
+   return doorstones.reduce((d,[a,far,w,deep],i)=>{const c=z-radius*sill-far;return Math.min(d,(Math.hypot((x-a)/w,(i||z<0?c:Math.max(0,c))/deep)-1)*(w+deep)/2)},9)
+}
+// A.y: 0 the frames, .5 the boards of a door, with patchUV from side to side and from the ground up, 1 stone. A.z: the
+// rim of a stone, where the moss creeps up.
 const joinery=/*glsl*/`
    if(A.y>.75){
       vec4 g_=texture(randomField,P.xz*.71+P.y*.4),h_=texture(randomField,P.xz*2.3-P.y*1.1);
       base*=.70+.46*g_.r+.34*(h_.g-.5);
-      base=mix(base,mix(dye(vec3(.18,.25,.13)),dye(vec3(.44,.50,.20)),h_.r),smoothstep(.52,.68,g_.g*.7+h_.b*.4)*sat(n.y+.3)*.85);
+      base=mix(base,mix(dye(vec3(.18,.25,.13)),dye(vec3(.44,.50,.20)),h_.r),smoothstep(.60,.86,g_.g*.46+h_.b*.20+A.z*.46)*sat(n.y+.5)*.80);
       n=normalize(n+(h_.rgb-.5)*.42);
    }else{
       float board_=(patchUV.x+1.)*3.5,own_=A.y>.25?fract(sin(floor(board_)*12.99)*437.5):.5;
@@ -46,7 +56,7 @@ function apart(spots:{x:number;z:number;w:number}[]){
    for(const [i,o] of spots.entries())for(const q of spots.slice(0,i)){const f=Math.hypot(o.x-q.x,o.z-q.z)/((o.w+q.w)*1.18);if(f<1){o.w*=f;q.w*=f}}
    return spots
 }
-export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a3fa6,walls=0xe9dccb,dots=0xf4e4f2,door=0x5e8a4a,windows=[1.15,-1.25],chimney=true}:Cottage={}){
+export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a3fa6,walls=0xe9dccb,dots=0xf4e4f2,door=0x5e8a4a,windows=[1.15,-1.25],chimney=true,lie}:Cottage={}){
    const r=rng(seed*977+3),root=new T.Group(),wall=new Draft(),top=new Draft(),trim=new Draft(),glass=new Draft(),phase=r(0,TAU),lean=new V(r(-.18,.18),0,r(-.12,.12)),c=new T.Color(),p=new V()
    root.name='Toadstool house'
    const n=48,rows=30,low=18,skin=(a:number,f:number)=>radius*(1.16-.30*Math.sin(f*2.1)+.10*smooth(.85,1,f)+.26*smooth(.20,0,f)*(1-Math.exp(-((wrap(a)/.62)**2)))-.10*smooth(.42,.05,f)*Math.exp(-((wrap(a)/.62)**2)))*(1+.035*Math.sin(3*a+phase)+.02*Math.sin(7*a+f*4))
@@ -111,7 +121,12 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
       sweep(trim,[ring(on(a,1.0,.055),.024),ring(on(a,1.62,.055),.024)],wood,{sides:5,divisions:4});sweep(trim,[ring(on(a-.21,1.30,.055),.022),ring(on(a+.21,1.30,.055),.022)],wood,{sides:5,divisions:5})
       sweep(trim,[ring(on(a-.27,.98,.10),.05),ring(on(a+.27,.98,.10),.05)],wood,{sides:6,divisions:6})
    }
-   for(let i=0;i<3;i++){const w=.92-.16*i;loft(trim,[[-.2,w,.42],[.0,w,.42],[.09-.0*i,w*.97,.40],[.10,0,0]],0x8f8599,{origin:new V(0,.02+.0*i,radius*1.30+.46-.0*i-.24*i),segments:30,steps:3,mask:()=>[.95,1,0]})}
+   doorstones.forEach(([x,far,w,d,out],i)=>{
+      const z=radius*sill+far,low=lie?.(x,z)??0,top=i?out:Math.max(out,.13-low),own=seed*3.1+i*7
+      loft(trim,[[-.34,w,d],[top-.075,w*1.03,d*1.04],[top-.022,w*.98,d*.97],[top,w*.90,d*.88],[top+.006,w*.55,d*.55],[top+.004,0,0]],[0x8f8599,0x9a8fa0,0x857b90][i],{origin:new V(x,low,z),segments:40,steps:3,
+         deform:(p,a,y)=>{const k=1+.20*(noise(Math.cos(a)*1.5+own,Math.sin(a)*1.5+own*.7)-.5)+.07*(noise(Math.cos(a)*4.1+own,Math.sin(a)*4.1)-.5);p.x*=k;p.z*=k;p.y+=.030*(noise(p.x*2.6+own,p.z*2.6)-.5)*smooth(top-.08,top,y)},
+         mask:(_,y,v)=>[mix(.42,1,smooth(top-.13,top-.01,y)),1,smooth(1,.55,v)]})
+   })
    if(chimney){const a=2.4,q=new V();dome(a,.72,q);loft(trim,[[-.5,.20,.20],[.5,.19,.19],[.62,.25,.25],[.74,.25,.25],[.76,.14,.14],[.60,.13,.13]],0x8f7f92,{origin:q,segments:16,steps:2,mask:()=>[.95,1,0]})}
    const rough=material(u,/*glsl*/`
       vec4 g=texture(randomField,vec2(patchUV.x*.34,patchUV.y*.12)),h=texture(randomField,vec2(patchUV.x*1.4,patchUV.y*.30));

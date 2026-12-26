@@ -15,7 +15,7 @@ import {bow} from '../../src/render/shy'
 import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
 import {cella,climb,crest,onBack} from './hill'
 import {bays,painted,relay,stairs} from './crossing'
-import {nearHouse} from './village'
+import {nearDoorstone,nearHouse} from './village'
 import {dial,swing} from './hearths'
 import {booth,bankAt,bearingOf,beyond,court,dell,descent,falls,ground,lanes,pool,relief,ring,river,roads,shoreAt,shrine,sown,start,terraces,village} from './land'
 
@@ -184,7 +184,7 @@ export function flora(u:Fields):Flora{
    bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,k[i],110);m.customDepthMaterial=green.cutout})
    // ---- grass, thinner in the shade
    const verge=new Verge(u,{seed:551,thinFrom:15,unmirrored:true,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})
-   const both=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n)),bare=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-shrine.x,n-shrine.n)-4.4,nearHouse(x,n)+.35,Math.hypot(x-court.x,n-court.n)-court.r+.6,river.near(x,n).distance-2.6,Math.hypot(x-booth.x+.8,n-booth.n-.5)-1.75)
+   const both=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n)),bare=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-shrine.x,n-shrine.n)-4.4,nearHouse(x,n)+.35,nearDoorstone(x,n)-.42,Math.hypot(x-court.x,n-court.n)-court.r+.6,river.near(x,n).distance-2.6,Math.hypot(x-booth.x+.8,n-booth.n-.5)-1.75)
    for(let s=0;s<18;s++)grass.add(verge.patch('Meadow '+s,900+s,ground,(plant,q_)=>{
       for(let i=0;i<6900;i++){
          const b=(s+q_())/18*TAU,d=mix(43,91,Math.sqrt(q_())),x=Math.sin(b)*d,n=Math.cos(b)*d
