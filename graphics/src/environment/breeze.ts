@@ -54,9 +54,11 @@ export function breeze(u:Fields,streams:readonly Stream[],{seed=5,pace=9.5,ink=0
          float f=fract((who.z-t*${pace.toFixed(2)})/(run.x*.68)+who.w),x=min(1.,f/.62),body=pow(max(0.,sin(3.14159*x)),.8)*(.4+.6*x);
          P=position+modelMatrix[3].xyz+vec3(sin(t*1.9+who.w*41.+who.z*.7),cos(t*2.3+who.w*29.+who.z*.6),sin(t*1.6+who.w*17.+who.z*.8))*.055;
          vec3 view=P-cameraPosition;float gap=length(view);
-         P+=normalize(cross(along,view)+vec3(1e-5))*who.x*max(who.y,gap*.0011)*body;
+         // No hair is ever thinner than a dot of the picture, or it falls apart into dashes, and none is a rope before the lens.
+         float px=1./(projectionMatrix[1][1]*540.)*gap,half_=who.y*body;
+         P+=normalize(cross(along,view)+vec3(1e-5))*who.x*(run.y>.5?half_:clamp(half_,px*.75,px*2.1));
          edge=who.x;brushed=vec3(run.y,who.z*1.2+who.w*9.,who.w);
-         fade=body*smoothstep(0.,.14,run.z)*smoothstep(1.,.80,run.z)*smoothstep(who.w*.45,who.w*.45+.5,power)*smoothstep(mix(.9,1.6,run.y),mix(2.8,4.4,run.y),gap);
+         fade=body*smoothstep(0.,.14,run.z)*smoothstep(1.,.80,run.z)*smoothstep(who.w*.45,who.w*.45+.5,power)*smoothstep(1.6,mix(6.5,4.4,run.y),gap);
          gl_Position=fade<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(P,1.);
       }`,fragmentShader:globals+/*glsl*/`
       varying vec3 P,brushed;varying float edge,fade;

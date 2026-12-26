@@ -51,7 +51,24 @@ describe('What stands right before the lens',()=>{
          // In its middle as well: there the lens may be on its way past.
          near.gather(new V(0,2,-3),1.05);expect(near.fills(new V(0,2,-3),north,true)).toBeLessThanOrEqual(1);near.parts(new V(0,2,-2),new V(0,2,-4))
       }
+      const one=box(1,1,1,new V(0,2,-3)),alone=stand(one)
+      for(const size of [1,1e-3,1e-9,1e-24,1e-60,0]){
+         one.scale.setScalar(size);alone.scene.updateMatrixWorld(true)
+         expect(alone.sees(new V(0,2,-2.1))).toBe(size===1?1:0)
+      }
       expect(performance.now()-t).toBeLessThan(150)
+   })
+   it('may come out of nothing and grow, and is then seen as it is',()=>{
+      const gate=box(4,4,.3,new V(0,2,-3)),many=new T.InstancedMesh(new T.BoxGeometry(4,4,.3),paint(),2),q=new T.Quaternion(),put=(size:number)=>{for(let i=0;i<2;i++)many.setMatrixAt(i,new T.Matrix4().compose(new V(i?40:0,2,3),q,new V(size,size,size)))}
+      gate.scale.setScalar(.004);put(.004);const {sees,near,scene}=stand(gate,many),south=new V(0,0,1)
+      expect(sees(new V(0,2,-2.3))).toBe(0);expect(sees(new V(0,2,2.3),south)).toBe(0)
+      gate.scale.setScalar(1);put(1);scene.updateMatrixWorld(true)
+      sees(new V(0,2,-2.3));near.finish()
+      // Just as if it had always been there.
+      const grown=stand(box(4,4,.3,new V(0,2,-3))).sees(new V(0,2,-2.3))
+      expect(grown).toBeGreaterThan(.8);expect(sees(new V(0,2,-2.3))).toBe(grown);expect(sees(new V(0,2,2.3),south)).toBeGreaterThan(.8)
+      // Not a whole step before it.
+      expect(sees(new V(0,2,-1))).toBe(0);expect(sees(new V(0,2,1),south)).toBe(0)
    })
    it('is no leaf that gives way, no water, and nothing hidden',()=>{
       const glass=paint();glass.transparent=true

@@ -13,7 +13,7 @@ import {V} from '../math'
 
 /** So far ahead of the lens a thing fills the picture. */
 export const close=1.05
-const fine=.1,reach=14
+const fine=.1,reach=14,finger=.03
 // One number for three. Each goes in after the one before has been stirred, or the left side of a thing ends up with its right.
 const mixed=(i:number,j:number,k:number)=>{let h=Math.imul(i+0x1f35,0x9e3779b1);h=Math.imul((h^h>>>15)+j|0,0x85ebca77);h=Math.imul((h^h>>>13)+k|0,0xc2b2ae3d);return h^h>>>16||1}
 
@@ -149,19 +149,23 @@ export class Near{
             let most=0;for(let i=0;i<n;i++)most=Math.max(most,this.m.fromArray(from,16*i).getMaxScaleOnAxis())
             scale*=most
             // A thousand blades of grass, and what is hardly bigger than a hand.
-            if(n>1200||radius*scale<.24)return
+            if(n>1200)return
+            // Flowers may only just be coming out.
+            if(radius*scale<.24){if(scale<.3)this.known.delete(o);return}
          }
-         if(!(scale>1e-4))return
-         let cells=this.shapes.get(geometry)
-         if(!cells){
-            this.shapes.set(geometry,cells=new Cells(fine/scale))
-            // What is as large as this stays where it is: only what lies near to a place is read.
-            this.queue.push({cells,geometry,done:0,both:one.side!==FrontSide||o.matrixWorld.determinant()<0,land:!(o instanceof InstancedMesh)&&radius*scale>16?o.matrixWorld.clone():undefined})
-         }
+         if(!(scale>1e-4)){this.known.delete(o);return}
          // Most paints take away what the lens is about to touch, see `touching` in `shy.ts`.
-         this.bodies.push({mesh:o,cells,at:center,radius,scale,all,first:/c<0\.420&&/.test((one as ShaderMaterial).fragmentShader??'')?.29:this.lens.near})
+         this.bodies.push({mesh:o,cells:this.cellsOf(o,scale),at:center,radius,scale,all,first:/c<0\.420&&/.test((one as ShaderMaterial).fragmentShader??'')?.29:this.lens.near})
       }
       take(this.scene)
+   }
+   /** Its shape in cells, fine enough for something as large as this. All that have the same shape share them. */
+   private cellsOf(o:Mesh,scale:number){
+      const {geometry,material:m}=o,had=this.shapes.get(geometry);if(had&&had.size*scale<2.5*fine)return had
+      const cells=new Cells(fine/scale);this.shapes.set(geometry,cells)
+      // What is as large as this stays where it is: only what lies near to a place is read.
+      this.queue.push({cells,geometry,done:0,both:(Array.isArray(m)?m[0]:m).side!==FrontSide||o.matrixWorld.determinant()<0,land:!(o instanceof InstancedMesh)&&geometry.boundingSphere!.radius*scale>16?o.matrixWorld.clone():undefined})
+      return cells
    }
    private next=0
    /** Reads on for so many milliseconds. Now and then it looks whether something new has come. */
@@ -195,7 +199,7 @@ export class Near{
          this.turn=40;this.round.copy(p);this.about.length=0
          for(const body of this.bodies){
             const {mesh,all,at,radius,scale}=body
-            if(!(mesh instanceof InstancedMesh)){if(this.c.copy(at).applyMatrix4(mesh.matrixWorld).distanceTo(p)<radius*scale+far+10)this.about.push({body});continue}
+            if(!(mesh instanceof InstancedMesh)){if(this.c.copy(at).applyMatrix4(mesh.matrixWorld).distanceTo(p)<radius*mesh.matrixWorld.getMaxScaleOnAxis()+far+10)this.about.push({body});continue}
             // Those that stand still are in `all` places at once, whether they are drawn just now or not. Others take turns in their places.
             const from=all??mesh.instanceMatrix.array as Float32Array,n=all?all.length:16*mesh.count,which:number[]=[],r=(at.length()+radius)*scale+far+10
             for(let i=0;i<n;i+=16)if(this.c.set(from[i+12],from[i+13],from[i+14]).applyMatrix4(mesh.matrixWorld).distanceTo(p)<r)which.push(i)
@@ -205,7 +209,13 @@ export class Near{
       this.met_=0
       for(const {body:b,which} of this.about){
          const {mesh}=b
-         if(!(mesh instanceof InstancedMesh)){if(this.c.copy(b.at).applyMatrix4(mesh.matrixWorld).distanceToSquared(p)<(b.radius*b.scale+far)**2&&this.shown(mesh))this.meet(b,mesh.matrixWorld,b.scale);continue}
+         if(!(mesh instanceof InstancedMesh)){
+            const size=mesh.matrixWorld.getMaxScaleOnAxis();if(!(b.radius*size>finger))continue
+            if(this.c.copy(b.at).applyMatrix4(mesh.matrixWorld).distanceToSquared(p)>(b.radius*size+far)**2||!this.shown(mesh))continue
+            // It has grown a good deal since it was read: its cells would be as large as doors.
+            if(size>2.5*b.scale){b.scale=size;b.cells=this.cellsOf(mesh,size)}
+            this.meet(b,mesh.matrixWorld,size);continue
+         }
          if(!mesh.count||!this.shown(mesh))continue
          const from=b.all??mesh.instanceMatrix.array as Float32Array,n=which?which.length:mesh.count,r=((b.at.length()+b.radius)*b.scale+far)**2
          for(let q=0;q<n;q++){
@@ -213,7 +223,7 @@ export class Near{
             if(this.c.set(from[i+12],from[i+13],from[i+14]).applyMatrix4(mesh.matrixWorld).distanceToSquared(p)>r)continue
             const size=this.m.fromArray(from,i).premultiply(mesh.matrixWorld).getMaxScaleOnAxis()
             // Shrunk to less than a finger, it hides nothing, and nobody can turn it round to look into it.
-            if(!(b.radius*size>.03))continue
+            if(!(b.radius*size>finger))continue
             if(this.c.copy(b.at).applyMatrix4(this.m).distanceToSquared(p)<(b.radius*size+far)**2)this.meet(b,this.m,size)
          }
       }

@@ -122,6 +122,7 @@ export class FollowCamera<R extends CameraScene>{
    private tried=-9
    private beyond=false
    private kept=false
+   private readonly shoulder=new V()
    private readonly towards=new V()
    private readonly spot=new V()
    private readonly stretched=new V()
@@ -291,11 +292,16 @@ export class FollowCamera<R extends CameraScene>{
       return free?radius:this.run.floor.cameraDistance(this.pivot,this.arm)
    }
    // Would one see him from there, that far along the boom just tried? The pivot may look past an edge that hides him.
-   private seen(part:number){
+   // `beside` asks for his shoulder on that side.
+   private seen(part:number,beside=0){
       const {rock}=this.run.floor;if(!rock)return true
-      const way=this.glance.copy(this.pivot).addScaledVector(this.arm,part).sub(this.core),far=way.length()
-      return far<.6||!rock.hit(this.core,way.divideScalar(far),far-.2)
+      const way=this.glance.copy(this.pivot).addScaledVector(this.arm,part).sub(this.core),from=this.shoulder.copy(this.core)
+      if(beside){const k=beside/(Math.hypot(way.x,way.z)||1),x=way.x;from.x+=way.z*k;from.z-=x*k;way.x-=way.z*k;way.z+=x*k}
+      const far=way.length()
+      return far<.6||!rock.hit(from,way.divideScalar(far),far-.2)
    }
+   // How much of him an edge covers there, from 0 to 1.
+   private covered(part:number){return (this.seen(part)?0:.7)+(this.seen(part,.3)?0:.15)+(this.seen(part,-.3)?0:.15)}
    // How much of the picture would there be taken up by something right before the lens, that far along the boom just tried?
    private choked(reach:number,rad:number){
       const {near,spot,towards,pivot,arm}=this;if(!near)return 0
@@ -561,8 +567,9 @@ export class FollowCamera<R extends CameraScene>{
             // Nothing can come of it any more.
             if(want*1.5-price<=score)continue
             const reach=this.probe(yaw+o,this.slope+up,rad,false)
-            const worth=1.5*Math.min(reach,want)-price+(was?.3*Math.max(0,1-2*Math.abs(o-corner.yaw)-2*Math.abs(up-corner.up)):0)
-            const clear=worth>score?worth-1.6*this.choked(reach,rad):worth
+            const worth=1.5*Math.min(reach,want)-price+(was?.5*Math.max(0,1-2*Math.abs(o-corner.yaw)-2*Math.abs(up-corner.up)):0)
+            // The boom begins a step before him: from its end an edge may hide him all the same.
+            const clear=worth>score?worth-1.6*this.choked(reach,rad)-1.7*this.covered(Math.min(reach,rad)/rad):worth
             if(clear>score){score=clear;a=o;b=up;far=reach}
          }
          // Not worth it if it is no better there.

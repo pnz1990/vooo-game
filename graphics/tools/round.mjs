@@ -5,10 +5,12 @@
 // And he turns round at the start and at every lantern (`around`).
 // What each tool said lies in <folder>/<name>.txt, both films on sheets beside it.
 // It ends with a line for each: `ok`, or `look` and what is over its limit. The sheets only a person can judge.
+// `HUNG` means that a tool stood still until the clock stopped it. It may well be the game that hangs: play.mjs says
+// where he was last. To see where the page is, have `Debugger.enable` sent before, and `Debugger.pause` then.
 // Nothing else should run meanwhile. Env PORT the first of twenty, AT how many at once, ONLY=<regex> some of them,
 // AGAIN=1 plays nothing and judges what lies in the folder.
 import {spawn} from 'node:child_process'
-import {existsSync,mkdirSync,openSync,readdirSync,readFileSync} from 'node:fs'
+import {appendFileSync,existsSync,mkdirSync,openSync,readdirSync,readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 import {sheet} from './sheet.mjs'
@@ -25,7 +27,7 @@ const stages={
 }
 // Each judge gets all a tool said, and gives back its last word and what is over the limit.
 const word=(t,re)=>t.split('\n').find(l=>re.test(l))?.trim()??'said nothing: '+t.trim().slice(-160)
-const errors=t=>[...t.matchAll(/^ERR.*|^.*(?:Uncaught|NaN).*$/gm)].map(m=>m[0].slice(0,140))
+const errors=t=>[...t.matchAll(/^(?:ERR|HUNG).*|^.*(?:Uncaught|NaN).*$/gm)].map(m=>m[0].slice(0,140))
 const played=t=>[word(t,/ minutes, /),[...errors(t),...(/played to the end/.test(t)?[]:['did not come to the end']),...(/ 0 falls/.test(t)?[]:['fell'])]]
 const seen=t=>[word(t,/ minutes, /),[...errors(t),...t.split('\n').filter(l=>+(l.match(/ for ([\d.]+) s/)?.[1]??0)>1&&/^ *(veiled|leafy|covered|hidden|unseen|blind)/.test(l))]]
 const ready=t=>[word(t,/ programs, /),[...errors(t),...t.split('\n').filter(l=>/PROGRAM/.test(l))]]
@@ -47,7 +49,7 @@ const big={FULL:1,W:1920,H:1080,EVERY:8},jobs=[
 let next=0
 const work=async()=>{while(next<jobs.length){
    const at=next++,[name,tool,env,,own]=jobs[at],out=openSync(`${folder}/${name}.txt`,'w')
-   await new Promise(done=>{const c=spawn('node',[`tools/${tool}.mjs`,isle,...(own?[folder+'/'+own]:[])],{cwd:root,env:{...process.env,PORT:String(port+at),...Object.fromEntries(Object.entries(env).map(([k,v])=>[k,String(v)]))},stdio:['ignore',out,out],timeout:15*60000});c.on('error',done);c.on('close',done)})
+   await new Promise(done=>{const c=spawn('node',[`tools/${tool}.mjs`,isle,...(own?[folder+'/'+own]:[])],{cwd:root,env:{...process.env,PORT:String(port+at),...Object.fromEntries(Object.entries(env).map(([k,v])=>[k,String(v)]))},stdio:['ignore',out,out],timeout:15*60000});c.on('error',done);c.on('close',(_,sign)=>{if(sign)appendFileSync(`${folder}/${name}.txt`,'\nHUNG: stopped by the clock. If a film stands still at the same place twice, so does the game.\n');done()})})
    console.log(`${name} done after ${since()}`)
 }}
 if(!again)await Promise.all(Array.from({length:+(process.env.AT??3)},work))

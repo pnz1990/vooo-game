@@ -70,6 +70,8 @@ try{
          if(trail.scene&&trail.scene!==scenes.at(-1)?.of)scenes.push({of:trail.scene,id:trail.scene.id,at:bot.seconds})
          if(trail.guide){if(lens.mode==='auto'&&!trail.ride)lens.point(trail.guide,trail.aside);pip.show(trail.guide);trail.guide=undefined;if(trail.aside!==undefined)trail.aside=0}
          I.clock+=tick;I.pose(tick);pip.follow(run,lens.angle,I.clock,tick)
+         // The lens learns of what is new by the clock on the wall. A film runs faster than that: it would never meet what comes and goes.
+         if(n%60===0)lens.near?.finish()
          if(++n%2)return
          const {v,pace}=run.hero,a=lens.frame??Math.PI-lens.angle,l=pace>.8?Math.hypot(v.x,v.z)||1:0,e=l?v.x/l:0,q=l?-v.z/l:0
          if(l)lens.steer(1/60,Math.sin(a)*e+Math.cos(a)*q,Math.cos(a)*e-Math.sin(a)*q)
