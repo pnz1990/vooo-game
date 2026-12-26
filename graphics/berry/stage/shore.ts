@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,noise,smooth,TAU} from '../../src/math'
+import {V,noise,rng,smooth,TAU} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Fields} from '../../src/render/field'
 import {GardenRock} from '../../src/environment/rocks'
@@ -170,11 +170,23 @@ function headwaters(g:GardenRock){
    }
 }
 
+// Where he jumps, the path breaks off over worn stones and a few tufts instead of along a ruler. They lie flat, nothing to trip over.
+function brim(g:GardenRock){
+   const loose=rng(4117)
+   for(const side of [-1,1])for(let n=123.95;n<127.3;){
+      const half=.07+.29*loose()**1.9,h=loose(.07,.13)+half*.2,edge=edgeOfRace(n+half,side)
+      const x=edge+side*loose(-.02,.16),y=land(edge+side*.42,n+half)
+      if(loose()<.8)g.rock.boulder(x,y+loose(-.014,.045)-h*.86,-n-half,loose(.10,.17)+half*.35,h,half,{moss:loose(.2,.85),size:15,yaw:loose(-.3,.3),color:loose()<.5?0x9a8a7c:0x847b78})
+      if(loose()<.36)g.verge(new V(x+side*.09,y-.02,-n+loose(-.1,.1)),loose(.09,.19))
+      n+=half*loose(1.5,2.3)
+   }
+}
+
 export function shore(u:Fields,verge:Verge){
    const group=new T.Group(),bank=new GardenRock(12885),top=new GardenRock(5172)
    const flags=new Flags(4182)
    group.name='Wildflower strand and headwaters'
-   shoreStones(bank);headwaters(top);mantle(top)
+   shoreStones(bank);headwaters(top);mantle(top);brim(top)
    flags.put(at(strand,10.918,1.733),1.274,2.329,0xe28737)
    flags.put(at(strand,29.21,-1.813),2.264,2.181,0xd4822a)
    flags.put(at(crestRoad,13.615,-1.378),1.67,2.417)
