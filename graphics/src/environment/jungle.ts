@@ -238,9 +238,9 @@ export function toadstools(b:Draft,at:V,size:number,many:number,r:Dice,caps:read
    }
 }
 /** A fallen trunk, open at both ends, that one can go through or over. */
-export function hollowLog(from:V,to:V,radius:number,{wall=.16,seed=3,bark=0x6b5058,inside=0xb98a62,sag=0}:{wall?:number;seed?:number;bark?:number;inside?:number;sag?:number}={}){
+export function hollowLog(from:V,to:V,radius:number,{wall=.16,seed=3,bark=0x6b5058,inside=0xb98a62,sag=0,worn=0}:{wall?:number;seed?:number;bark?:number;inside?:number;sag?:number;worn?:number}={}){
    const b=new Draft(),r=rng(seed),axis=new V().subVectors(to,from),long=axis.length();axis.normalize()
-   const side=new V().crossVectors(axis,new V(0,1,0)).normalize(),rise=new V().crossVectors(side,axis).normalize(),n=30,rows=Math.max(8,Math.round(long*1.5)),phase=r(0,TAU),c=new T.Color(),p=new V()
+   const side=new V().crossVectors(axis,new V(0,1,0)).normalize(),rise=new V().crossVectors(side,axis).normalize(),n=52,rows=Math.max(8,Math.round(long*3)),phase=r(0,TAU),c=new T.Color(),p=new V()
    const skin=(a:number,f:number)=>radius*(1+.07*Math.sin(3*a+f*5+phase)+.05*Math.sin(7*a-f*9)+.06*(noise(a*3+phase,f*long*.7)-.5))
    const end=(a:number,f:number)=>f*long+(f<.5?1:-1)*(noise(a*2.2+phase,f<.5?1:9)-.35)*.85*smooth(.22,0,Math.min(f,1-f))
    for(const inner of [false,true]){
@@ -249,7 +249,9 @@ export function hollowLog(from:V,to:V,radius:number,{wall=.16,seed=3,bark=0x6b50
          const f=j/rows,a=i%n/n*TAU,w=skin(a,f)*(inner?1-wall:1)
          p.copy(from).addScaledVector(axis,end(a,f)).addScaledVector(side,Math.cos(a)*w).addScaledVector(rise,Math.sin(a)*w-sag*4*f*(1-f))
          c.set(inner?inside:bark).multiplyScalar(.78+.4*noise(a*3,f*long))
-         b.point(p,c,i/n*4,f*long,inner?.42+.3*Math.abs(f-.5)*2:.72+.28*Math.sin(a),0,phase%1)
+         // Where a road goes over it: in the middle of its back, `worn` metres to either side, and wider where they step on to it.
+         const bare=inner||!worn||Math.sin(a)<0?0:-smooth(worn*1.7,worn*.55,Math.abs(Math.cos(a)*w)-.5*smooth(.25,0,Math.min(f,1-f)))
+         b.point(p,c,i/n*4,f*long,inner?.42+.3*Math.abs(f-.5)*2:.72+.28*Math.sin(a),bare,phase%1)
       }
       b.join(first,n,rows,!inner)
    }

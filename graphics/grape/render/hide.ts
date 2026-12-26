@@ -1,5 +1,6 @@
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
+import {scalesInSpace} from '../../src/render/scales'
 
 // Moss, grass and rock over something that has scales. As long as it sleeps
 // one takes the pebbles on its flanks for stones. `roused` shakes off the moss.
@@ -9,31 +10,30 @@ export const hidePaint=/*glsl*/`
    vec2 p=P.xz;
    vec2 plane=p+vec2(.449,.286)*P.y;
    vec3 w=abs(n);
-   vec2 face_=w.x>w.z?vec2(P.z,P.y):vec2(P.x,P.y);
+   // Seen from above where it is flat and from the side where it is steep, so nothing is drawn out long. One side goes over
+   // into the next: wherever the paint changes sides at once there is a cut through the stone.
+   float side_=smoothstep(-.16,.16,w.x-w.z),lean_=P.x*.8+P.z*.6;
    vec4 paint=texture(randomField,plane*.089+vec2(.475,.21));
-   // Seen from above where it is flat, and from the side where it is steep, so nothing is drawn out long.
-   vec2 skin_=w.y>.60+.30*(paint.b-.5)?P.xz:face_;
-   vec4 grit=texture(randomField,skin_*vec2(.86,.71));
+   float flat_=smoothstep(.46,.70,w.y+.30*(paint.b-.5));
+   vec4 grit=mix(mix(texture(randomField,P.xy*vec2(.86,.71)),texture(randomField,P.zy*vec2(.86,.71)),side_),texture(randomField,p*vec2(.86,.71)),flat_);
    vec4 pattern=texture(randomField,plane*.021);
-   vec3 stroke=brush(skin_*vec2(.214,.291))*detail;
+   vec3 stroke=mix(brush((side_>.5?P.zy:P.xy)*vec2(.214,.291))*abs(side_*2.-1.),brush(p*vec2(.214,.291)),flat_)*detail;
    float value=sat(.44+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x);
    vec3 moss=mix(vec3(.105,.215,.140),vec3(.560,.655,.215),value);
    moss=mix(moss,vec3(.720,.670,.255),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y));
-   // Pebbled skin, big scales with small ones between them.
-   vec2 q=skin_*1.15+.35*(paint.gb-.5);
-   vec2 cell=floor(q),f=fract(q);float near=9.,second=9.,id=0.;
-   for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(float(i),float(j)),o=vec2(rand(cell+g+3.7),rand(cell+g+19.1))*.8+.1;float d=length(g+o-f);if(d<near){second=near;near=d;id=rand(cell+g+7.3);}else if(d<second)second=d;}
+   // Pebbled skin, big scales with small ones between them. They lie in space: a pattern seen from two sides has a seam.
+   vec2 s_=scalesInSpace(P*1.15+.35*(paint.gbr-.5));float id=s_.y;
    // Asleep it is weathered rock in slanting layers. One only guesses the rest.
    float show_=mix(.16+.30*smoothstep(.52,.70,pattern.g),1.,roused);
-   float seam_=mix(1.,smoothstep(.02,.17,second-near),show_);
-   float strata=texture(randomField,vec2(face_.x*.05+face_.y*.04,P.y*.36+.14*face_.x+.6*(paint.r-.5))).r;
-   float crack=smoothstep(.10,.0,abs(fract(P.y*.46+.13*face_.x+.9*(pattern.g-.5)+.3*paint.g)-.5)-.40)*(1.-roused);
+   float seam_=mix(1.,smoothstep(.02,.17,s_.x),show_);
+   float strata=texture(randomField,vec2(lean_*.05+P.y*.04,P.y*.36+.14*lean_+.6*(paint.r-.5))).r;
+   float crack=smoothstep(.10,.0,abs(fract(P.y*.46+.13*lean_+.9*(pattern.g-.5)+.3*paint.g)-.5)-.40)*(1.-roused);
    vec3 rock=mix(vec3(.215,.190,.275),vec3(.600,.540,.610),sat(.38+.55*(id-.5)*show_+1.4*(strata-.5)*(1.-.7*roused)+.6*(paint.r-.5)+.55*stroke.x));
    rock=mix(rock*.62,rock,seam_);rock*=1.-.36*crack;
    rock=mix(rock,vec3(.60,.62,.55),.40*smoothstep(.56,.66,grit.b*.5+paint.g*.55));
    float path=1.-smoothstep(-.1,.3,patchUV.x+(paint.g-.5)*.8);
    float mossy=smoothstep(.30,.62,n.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5)-.55*roused);
-   float hanging=smoothstep(.50,.84,texture(randomField,face_*vec2(.36,.05)+.2).r+.16*n.y+.05)*(1.-roused);
+   float hanging=smoothstep(.50,.84,mix(texture(randomField,P.xy*vec2(.36,.05)+.2).r,texture(randomField,P.zy*vec2(.36,.05)+.2).r,side_)+.16*n.y+.05)*(1.-roused);
    vec3 land=mix(rock,moss,sat(mossy+hanging*.72));
    land=mix(land,mix(vec3(.36,.27,.26),vec3(.66,.52,.44),sat(.5+1.2*(paint.g-.5)+.3*(grit.g-.5))),path*step(.001,C.r)*step(patchUV.x,3.)*smoothstep(.4,.7,n.y));
    float wet=1.-smoothstep(.06,.50,P.y+.3*(paint.g-.5));
@@ -43,4 +43,4 @@ export const hidePaint=/*glsl*/`
    ao=A.x*mix(.62,.98,paint.r)*mix(.82,1.,seam_);rough=.93;rim=.16;
 `
 export const roused={value:0}
-export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader='uniform float roused;\n'+m.fragmentShader;return m}
+export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+scalesInSpace+'\nvoid main(){');return m}

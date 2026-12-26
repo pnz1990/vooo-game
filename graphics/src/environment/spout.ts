@@ -39,17 +39,21 @@ export function veil(u:Fields,high:number,wide:number,thick=.02,frayed=0){
    const {m,span,thick:much}=paint(u,thick),mesh=b.mesh(m,'Veil of water');mesh.userData.noShade=true
    return {mesh,span,thick:much}
 }
-/** All round something that comes up out of the water: from its rim, a closed `line`, straight down. `thick` says how much of it there still is. */
+/** All round something that comes up out of the water: from its rim, a closed `line` where it is widest, straight down. `thick` says how much of it there still is. */
 export function skirt(u:Fields,line:readonly V[],high:number,out=.3){
-   const b=new Draft(),white=new T.Color(1,1,1),p=new V(),rows=Math.max(6,Math.round(high*1.2)),n=line.length,mid=line.reduce((m,q)=>m.addScaledVector(q,1/n),new V())
+   const b=new Draft(),white=new T.Color(1,1,1),p=new V(),rows=Math.max(8,Math.round(high*1.3)),n=line.length,mid=line.reduce((m,q)=>m.addScaledVector(q,1/n),new V())
    for(const k of [0,1]){
       const first=b.count;let along=0
       for(let i=0;i<=n;i++){
          const q=line[i%n],d=p.copy(q).sub(mid).setY(0).normalize().clone(),turn=i%n/n*TAU;if(i)along+=q.distanceTo(line[i-1])
          // Here it gushes, there it is a thread, and between them there is none at all. It comes round to where it began.
-         const much=.62*(noise(Math.cos(turn)*5.1+9,Math.sin(turn)*5.1+k*3)-.5)+.30*(noise(Math.cos(turn)*17+3,Math.sin(turn)*17+k*7)-.5),from=.7*noise(Math.cos(turn)*9,Math.sin(turn)*9+4)
-         // Over the edge it shoots out a little, and then it falls.
-         for(let j=0;j<=rows;j++){const f=j/rows,away=out*(k*.8+(1.5+2.4*much)*Math.sqrt(f)+.25*Math.sin(i*.9+k*2));b.point(p.copy(q).addScaledVector(d,away).setY(q.y+from*(1-f)-f*high),white,along*.55,f*high,.95,much,.2+k*.41)}
+         const much=.62*(noise(Math.cos(turn)*5.1+9,Math.sin(turn)*5.1+k*3)-.5)+.30*(noise(Math.cos(turn)*17+3,Math.sin(turn)*17+k*7)-.5)
+         // It comes out from under the edge, for its own upper end would be a cut in the air. Then it shoots out a little, and falls.
+         for(let j=0;j<=rows;j++){
+            const f=Math.pow(j/rows,1.6),down=f*(high+.3),free=smooth(.15,1.3,down)
+            const away=mix(-.30,.05+k*.10,smooth(0,.55,down))+out*free*(k*.4+(1.5+2.4*much)*Math.sqrt(f)+.25*Math.sin(turn*31+k*2))
+            b.point(p.copy(q).addScaledVector(d,away).setY(q.y+.3-down),white,along*.55,down,.95,much,.2+k*.41)
+         }
       }
       b.join(first,rows,n)
    }

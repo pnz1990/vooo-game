@@ -57,7 +57,8 @@ export class Colossus implements Part<Place>{
       this.neck=site.matter.mover(m.neck,o=>flesh.test(o.name))
       this.tail=m.tail.map((g,i)=>site.matter.mover(g,o=>/^(Tail|Plate)$/.test(o.name)&&(o.parent===g||i===2)))
       const at=(o:T.Object3D,p:V)=>o.localToWorld(p.clone()),tip=new V(-6.4,2.1,0),nape=new V(13.4,11.95,0)
-      const loop=(a:number)=>{const c=Math.cos(a),s=Math.sin(a),k=Math.pow(Math.pow(Math.abs(c/6.55),7)+Math.pow(Math.abs(s/6.1),7),-1/7);return new V(c*k,0,s*k)}
+      // Round the outside of the four piers. Most of the points lie at the corners, where the rope bends.
+      const loop=(a:number)=>{const b=a+.18*Math.sin(4*a),c=Math.cos(b),s=Math.sin(b),k=Math.pow(Math.pow(Math.abs(c/6.52),34)+Math.pow(Math.abs(s/6.17),34),-1/34);return new V(c*k,0,s*k)}
       const early=()=>this.up&&!r.trail.scene,three=()=>['knotDoor','knotTail','knotTemple'].every(k=>this.has(k))
       const knots:Tangle[]=[
          {id:'knotDoor',long:5,size:.52,at:()=>new V(0,crest.y+.62,8.7),when:early},

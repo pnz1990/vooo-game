@@ -246,6 +246,6 @@ export function flora(u:Fields):Flora{
 /** The old trunk that lies across the river. The road goes over it. */
 export const log={from:new V(-57.4,-.02,9.35),to:new V(-57.5,-.02,-.8),radius:1.62}
 export function crossing(u:Fields){
-   const b=hollowLog(log.from,log.to,log.radius,{seed:12,sag:-.05})
+   const b=hollowLog(log.from,log.to,log.radius,{seed:12,sag:-.05,worn:.62})
    return b.mesh(giantBarkOf(u),'Fallen giant')
 }

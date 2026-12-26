@@ -88,18 +88,25 @@ export const giantBark=/*glsl*/`
    vec2 grain=vec2(patchUV.x*1.0,patchUV.y*.050);
    vec4 coarse=texture(randomField,grain*vec2(2.,1.)+A.z);
    vec4 bark=texture(randomField,grain*vec2(7.,2.6)+.11*coarse.bg);
-   vec4 skin=texture(randomField,vec2(P.x+P.z,P.y*.6)*.82+bark.gb*.09);
+   // What lies is seen from above. Along its height there would be nothing but long streaks on it.
+   float lies=smoothstep(.40,.66,abs(n.y));
+   vec4 skin=mix(texture(randomField,vec2(P.x+P.z,P.y*.6)*.82+bark.gb*.09),texture(randomField,P.xz*.58+bark.gb*.05),lies);
+   vec4 tuft=texture(randomField,(lies>.5?P.xz:vec2(P.x+P.z,P.y))*2.7+skin.gb*.12);
    float fold=1.-smoothstep(.0,.20,abs(coarse.b-.46)+abs(bark.r-.47)*.42);
    float ridge=smoothstep(.40,.74,bark.g+.35*(skin.r-.5));
    base*=mix(1.,.56+.46*coarse.g+.44*bark.g-.42*fold+.16*ridge,detail);
    base=mix(base,base*vec3(1.16,1.0,.88)+vec3(.022,.014,.010),ridge*.6);
-   float mossy=smoothstep(.42,.72,n.y*.34+coarse.g*.36+skin.g*.36+.20*(n.x*.55-n.z*.55)+.26*A.y);
-   vec3 mossInk=mix(dye(vec3(.150,.235,.110)),dye(vec3(.500,.565,.190)),sat(skin.r*1.3-.2+.4*n.y));
+   // Below nought A.y says how much feet have worn it: there the wood is bare, smooth and pale.
+   float worn=sat(-A.y*1.5+.9*(skin.b-.5)+.5*(tuft.r-.5))*step(A.y,-.001);
+   float damp=n.y*.34+mix(coarse.g*.36+skin.g*.36,skin.g*.60+tuft.g*.16,lies)+.20*(n.x*.55-n.z*.55)+.26*max(A.y,0.)-.46*worn;
+   float mossy=smoothstep(mix(.42,.50,lies),mix(.72,.66,lies),damp);
+   vec3 mossInk=mix(dye(vec3(.150,.235,.110)),dye(vec3(.500,.565,.190)),sat(skin.r*1.3-.2+.4*n.y+lies*(1.5*(tuft.b-.5)-.18)));
+   base=mix(base,dye(vec3(.500,.385,.330))*(.62+.62*bark.g+.20*tuft.a),worn*.55);
    base=mix(base,mossInk,mossy*detail);
-   float lichen=smoothstep(.60,.66,skin.b*.6+bark.b*.42)*(1.-mossy);
+   float lichen=smoothstep(.60,.66,skin.b*.6+bark.b*.42)*(1.-mossy)*(1.-sat(worn*2.));
    base=mix(base,dye(vec3(.560,.585,.520)),lichen*.46);
-   n=normalize(n+(bark.grb-.5)*.50*detail+(skin.bgr-.5)*.24*detail);
-   ao=A.x*mix(1.,.72,fold);rim=.24;rough=.94;
+   n=normalize(n+(bark.grb-.5)*.50*detail*(1.-.5*worn)+(skin.bgr-.5)*.24*detail+(tuft.grb-.5)*.55*mossy*lies*detail);
+   ao=A.x*mix(1.,.72,fold)*mix(1.,.70+.42*tuft.b,mossy*lies*detail);rim=.24;rough=.94;
 `
 export const giantBarkOf=(u:Fields)=>material(u,giantBark)
 

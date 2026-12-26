@@ -76,7 +76,7 @@ export class Mama{
       // Her skin comes out from under the rock at once, as far as it takes to cover the ragged edge of it, and in one
       // line all the way round: over the corners of the stairs too. The seam is where the tail begins.
       const {line,lips,mx,mn}=girdle(),l=line.map(([x,n])=>Math.hypot(x-mx,n-mn))
-      for(let i=0;i<line.length;i+=2){const [x,n]=line[i];this.rim.push(new V(x+(x-mx)/l[i]*lips[i],-2.5,-(n+(n-mn)/l[i]*lips[i])))}
+      for(let i=0;i<line.length;i+=2){const [x,n]=line[i],k=1.0286+lips[i]/l[i];this.rim.push(new V(mx+(x-mx)*k,-2.5,-(mn+(n-mn)*k)))}
       const way=[0];for(let i=1;i<line.length;i++)way.push(way[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
       for(let j=0;j<=rows;j++)line.forEach(([x,n],i)=>{
          const f=j/rows,k=Math.pow(Math.max(0,1-Math.pow(f,3.4)),.5),lip=mix(-.6,lips[i],smooth(0,.085,f))*k/l[i],bulge=k*(1+.03*Math.sin(Math.min(1,f*3)*Math.PI))+lip

@@ -131,9 +131,13 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     offset/=plungeBasis.z;
     float d=length(offset);
     if(d>16.)return vec3(0.);
-    vec2 dir=offset/max(d,.001);
-    vec2 drift=point*.063-dir*t*.023;
-    vec4 twist=texture(randomField,drift);
+    vec2 dir=offset/max(d,.35);
+    // Foam drifts outwards. Two layers of it take turns, each for some seconds: carried on for ever, points that lie side
+    // by side would move apart without end, and after a quarter of an hour the foam would be nothing but rays and rings.
+    vec2 off=offset/max(d,2.6)*.15;
+    float turn=fract(t*.16),second=abs(turn*2.-1.);
+    vec4 twist=mix(texture(randomField,point*.063-off*turn),texture(randomField,point*.063+vec2(.37,.61)-off*fract(turn+.5)),second);
+    twist=.5+(twist-.5)/sqrt(second*second+(1.-second)*(1.-second));
     float choppy=texture(randomField,point*.207+twist.gb*.048+vec2(.005,-.17)*t).g;
     float edge=d+1.24*(twist.b-.5)+.72*(choppy-.5);
     float crest=sin(6.3*edge-t*6.7);
