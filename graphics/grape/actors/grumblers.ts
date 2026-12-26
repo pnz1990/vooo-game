@@ -3,7 +3,7 @@ import {oval} from '../../src/art/loft'
 import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
-import {V,TAU,clamp,mix,smooth} from '../../src/math'
+import {V,TAU,clamp,damp,mix,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {tumble} from '../../src/motion/arms'
 import type {Grumbler} from '../game/grumbler'
@@ -37,10 +37,11 @@ function kit(u:Fields){
    oval(leg,new V(0,.045,.045),.078,.050,.112,0x3f7d3f,{segments:14,steps:9})
    return {skin:b.mesh(skin,'Grumbler'),face:face.mesh(plain,'Cross face'),top:top.mesh(celPaint(u,'wrap=.2;rim=.3;'),'Leaf ears'),leg:leg.mesh(plain,'Boot')}
 }
-interface Body{root:T.Group;ball:T.Group;top:T.Object3D;legs:T.Object3D[];stars:T.Group}
+interface Body{root:T.Group;ball:T.Group;top:T.Object3D;legs:T.Object3D[];stars:T.Group;way:Record<'curl'|'shake'|'dizzy'|'walk'|'spin'|'turn',number>}
 export class Grumblers{
    readonly root=new T.Group()
    private readonly bodies:Body[]
+   private last=0
    constructor(u:Fields,readonly actors:readonly Grumbler[]){
       const k=kit(u),star=new Draft()
       for(let i=0;i<5;i++){const a=TAU*i/5;star.triangle(star.point(new V(),new T.Color(0xffe27a)),star.point(new V(Math.sin(a-.36)*.035,Math.cos(a-.36)*.035,0),new T.Color(0xffe27a)),star.point(new V(Math.sin(a)*.085,Math.cos(a)*.085,0),new T.Color(0xffe27a)));star.triangle(star.count-3,star.count-1,star.point(new V(Math.sin(a+.36)*.035,Math.cos(a+.36)*.035,0),new T.Color(0xffe27a)))}
@@ -52,23 +53,29 @@ export class Grumblers{
          for(let i=0;i<3;i++){const s=spark.clone();s.userData.noShade=true;s.position.set(Math.sin(TAU*i/3)*.36,.05*Math.sin(i*2),Math.cos(TAU*i/3)*.36);stars.add(s)}
          root.add(ball,...legs,stars);root.name='Grumbler · '+a.def.id;root.scale.setScalar(1.22)
          this.root.add(root)
-         return {root,ball,top,legs,stars}
+         return {root,ball,top,legs,stars,way:{curl:0,shake:0,dizzy:0,walk:1,spin:0,turn:0}}
       })
    }
    render(t:number,eye:V){
+      const dt=clamp(t-this.last,0,.1);this.last=t
       this.bodies.forEach((b,i)=>{
          const a=this.actors[i],{p}=a
          b.root.visible=(a.hit<0||a.hit<.9)&&p.distanceToSquared(eye)<74*74
          if(!b.root.visible)return
-         b.root.position.copy(p);b.root.rotation.set(0,a.yaw,0);b.root.scale.setScalar(1.22);b.stars.visible=a.mood==='dizzy'&&a.hit<0
-         const rolling=a.mood==='roll',shake=a.mood==='shake',dizzy=a.mood==='dizzy',walk=a.mood==='stroll',beat=Math.sin(a.phase*1.9)
-         const curl=rolling?1:shake?smooth(.45,.05,a.clock):0
-         b.ball.rotation.set(rolling?a.turn/R/1.22:dizzy?.16*Math.sin(t*5):walk?.05*beat:0,0,shake?.10*Math.sin(t*46):dizzy?.20*Math.sin(t*3.7):.09*beat*Number(walk))
-         b.ball.position.set(shake?.018*Math.sin(t*51):0,mix(R+.115+(walk?.035*Math.abs(Math.cos(a.phase*1.9)):0)-(shake?.05*curl:0),R*.98,curl),0)
+         b.root.position.copy(p);b.root.rotation.set(0,a.yaw,0);b.root.scale.setScalar(1.22)
+         // Nothing about it changes in one picture: it curls up and gets to its
+         // feet, rolls on until it is upright again, and starts to sway.
+         const rolling=a.mood==='charge',brace=a.mood==='brace',{way}=b
+         way.curl=damp(way.curl,rolling?1:brace?smooth(.45,.05,a.clock):0,rolling?26:9,dt)
+         way.shake=damp(way.shake,Number(brace),14,dt);way.dizzy=damp(way.dizzy,Number(a.mood==='dizzy'),6,dt);way.walk=damp(way.walk,Number(a.mood==='stroll'),9,dt)
+         way.spin=rolling?way.spin+(a.turn-way.turn)/R/1.22:damp(way.spin,Math.ceil(way.spin/TAU-.12)*TAU,6.5,dt);way.turn=a.turn
+         const {curl,shake,dizzy,walk}=way,beat=Math.sin(a.phase*1.9)*walk,swing=Math.cos(a.phase*1.9)*walk
+         b.ball.rotation.set(way.spin+dizzy*.16*Math.sin(t*5)+.05*beat,0,shake*.10*Math.sin(t*46)+dizzy*.20*Math.sin(t*3.7)+.09*beat)
+         b.ball.position.set(shake*.018*Math.sin(t*51),mix(R+.115+.035*Math.abs(swing)-.05*shake*curl,R*.98,curl),0)
          const breathe=1+.02*Math.sin(t*2.6+i);b.ball.scale.set(1/breathe,breathe,1/breathe)
          b.top.scale.setScalar(mix(1,.35,curl))
-         b.legs.forEach((l,k)=>{const s=k?1:-1;l.visible=curl<.9;l.position.set(s*.145,.055*Math.max(0,walk?s*beat:0)-.02*curl,.12*s*Math.cos(a.phase*1.9)*Number(walk));l.rotation.x=walk?.5*s*Math.cos(a.phase*1.9):dizzy?.12*Math.sin(t*5+k):0;l.scale.setScalar(1-.8*curl)})
-         b.stars.position.y=R*2+.36;b.stars.rotation.y=t*3.4
+         b.legs.forEach((l,k)=>{const s=k?1:-1;l.visible=curl<.9;l.position.set(s*.145,.055*Math.max(0,s*beat)-.02*curl,.12*s*swing);l.rotation.x=.5*s*swing+dizzy*.12*Math.sin(t*5+k);l.scale.setScalar(1-.8*curl)})
+         b.stars.visible=dizzy>.03&&a.hit<0;b.stars.scale.setScalar(dizzy);b.stars.position.y=R*2+.36;b.stars.rotation.y=t*3.4
          if(a.hit>=0){if(a.batted)tumble(b.root,a as never);else{const f=clamp(a.hit*5);b.root.scale.set(1.22*(1+.55*f),1.22*Math.max(.07,1-f),1.22*(1+.55*f));b.root.visible=a.hit<.55}}
       })
    }

@@ -35,8 +35,10 @@ import type {Isle} from '../stage/island'
 
 const calm={x:0,z:0,far:0}
 const home=roadsOf(Object.values(roads).map(wayOf))
+// While she walks there are no roads, only her: from the tip of her tail to her nose.
+const spine=roadsOf([[[-40,-5.5],[-24,0],[49,0]]])
 export class Trail extends Handiwork<Run,Place>{
-   constructor(r:Run){super(r,{home:p=>r.zip?.flight.on?calm:home(p),sings:()=>r.journal.flags.has('container')||standing.up,lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
+   constructor(r:Run){super(r,{home:p=>r.zip?.flight.on?calm:standing.up?spine(p):home(p),sings:()=>r.journal.flags.has('container')||standing.up,lift:p=>Math.max(0,...r.air.map(f=>f(p))),presents,gold})}
    protected override carry(){this.r.floor.ride(this.r.hero)}
    protected override settle(){this.r.floor.settle(this.r.hero)}
    protected override use(o:Place){
@@ -74,7 +76,7 @@ export class Run extends Quest<Place,Floor>{
       const {floor}=isle;super(floor,journal,8)
       this.enemies=floor.book.places.length?(floor.book as unknown as {foes:ConstructorParameters<typeof Grumbler>[0][]}).foes.map((f,i)=>new Grumbler(f,i)):[]
       this.gifts=new Gifts(this,{
-         open:()=>true,lit:(o:Place)=>this.trail.unlocked(o),told:()=>false,
+         open:()=>true,lit:(o:Place)=>this.trail.unlocked(o),told:o=>o.id==='bootsChest',
          blow:(e:Grumbler,from)=>this.blown(e,from),
          scene:()=>!!this.trail.scene,busy:()=>this.trail.busy||this.jan.battling,held:()=>this.trail.busy||this.jan.battling||this.down>0||!!this.spill
       })

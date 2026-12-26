@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {cobble,cobblePaint} from '../../src/art/cobble'
 import {Draft} from '../../src/art/mesh'
 import {key} from '../../src/camera/scenes'
 import {cavern} from '../../src/environment/cavern'
@@ -14,12 +15,13 @@ import {Drawn} from '../../src/render/drawn'
 import {fireBowl,rim} from '../../src/render/flames'
 import {beats,pulse} from '../../src/render/pulse'
 import {ShadowPlay} from '../../src/render/shadowplay'
+import {material} from '../../src/render/surface'
 import {Zilly} from '../actors/zilly'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import {beat,bronzeOf,caveOf,giantBarkOf,ruinOf,skinOf} from '../render/paints'
-import {body,crest} from '../stage/hill'
-import {bed,den,denWood,drum,drumFrame,drumRopes,drumSkin,hearth,hollowPlates,hollowStones,inside,landing,shelf,steps,walls,well} from '../stage/hollow'
+import {body,crest,onBack} from '../stage/hill'
+import {bed,below as under,den,denWood,drum,drumFrame,drumRopes,drumSkin,hearth,hollowPlates,hollowStones,landing,shelf,steps,walls,well} from '../stage/hollow'
 import type {Isle} from '../stage/island'
 import {likeness} from '../stage/likeness'
 import type {Gate} from './gate'
@@ -79,15 +81,14 @@ export class Hollow implements Part<Place>{
          if(!k&&Math.hypot(o.x-near.x,-o.n-near.z)>1.6)return
          return k?new V(o.x,o.y,-o.n):new V(near.x,o.y,near.z)
       }}))
-      const lump=new T.IcosahedronGeometry(1,1),many=(g:T.BufferGeometry,paint:T.Material,n:number,name:string)=>{const o=new T.InstancedMesh(g,paint,n);o.name=name;o.frustumCulled=false;o.count=0;o.userData.loose=o.userData.noClip=true;return site.show(o,true)}
-      const c=new Float32Array(lump.attributes.position.count*3).fill(.62),mask=new Float32Array(lump.attributes.position.count*3).fill(.6);lump.setAttribute('color',new T.BufferAttribute(c,3));lump.setAttribute('mask',new T.BufferAttribute(mask,3))
-      this.stones=many(lump,stone,10,'Loose stones');this.dust=many(lump,ruinOf(u,1),48,'Dust')
+      const many=(seed:number,detail:number,n:number,name:string)=>{const o=new T.InstancedMesh(cobble(seed,{detail}),loose,n);o.name=name;o.frustumCulled=false;o.count=0;o.userData.loose=o.userData.noClip=true;return site.show(o,true)},loose=material(u,cobblePaint)
+      this.stones=many(4,6,10,'Loose stones');this.dust=many(9,1,48,'Dust')
       this.reset()
    }
    private has(id:string){return this.r.journal.flags.has(id)}
    get met(){return this.has('zilly')}
-   /** Is he in the cave itself? */
-   get below(){const {p}=this.r.hero;return p.y<crest.y-1.2&&inside(p.x,-p.z)}
+   /** Is he in the cave itself, with the hill over his head? The stairs outside lead up right above it. */
+   get below(){const {p}=this.r.hero;return p.y<crest.y-1.2&&under(p.x,-p.z,p.y,onBack(p.x,-p.z))!==undefined}
    reset(){this.clock=0}
    private unlock(){
       const {r}=this,{hero:h,trail}=r
@@ -95,7 +96,7 @@ export class Hollow implements Part<Place>{
       // He steps aside while the lens looks at the flowers, and the floor goes from in front of him.
       h.set(new V(-2.9,crest.y+.05,-.4),Math.PI/2)
       trail.show({id:'hall',span:6.2,glide:true,cut:true,keys:[key(0,new V(2.6,crest.y+2.1,1.2),new V(-.1,crest.y+1.9,-4.9),52,true),key(1.7,new V(2.7,crest.y+2.3,1.5),new V(0,crest.y+1.7,-4.9),52),
-         key(3.0,new V(3.0,crest.y+3.0,2.4),new V(-.4,crest.y-.3,-1.2),58),key(6.2,new V(1.5,crest.y+3.1,3.7),new V(-.2,crest.y-1.4,-1.0),58)]},()=>r.speak('A tiny flame, and a shadow as big as the wall! There is a stair under the floor.',4.8))
+         key(3.0,new V(3.0,crest.y+3.0,2.4),new V(-.4,crest.y-.3,-1.2),58),key(6.2,new V(1.7,crest.y+2.9,3.2),new V(-.2,crest.y-1.4,-1.0),58)]},()=>r.speak('A tiny flame, and a shadow as big as the wall! There is a stair under the floor.',4.8))
       r.journal.flags.add('hallOpen');r.dirty=true
    }
    /** 0 to 1: how wide the mouth is, and how big he makes himself. */
@@ -106,7 +107,8 @@ export class Hollow implements Part<Place>{
       if(!this.has('hallOpen'))return p.z<4.4&&p.z>-5&&Math.abs(p.x)<5&&p.y>y-.5?{at:bells.find(b=>!this.has(b.id))!.at,hint:this.has('bellWest')&&this.has('bellEast')?'And now the highest one':'Let your shadow fall on the night bells'}:{at:new V(0,y,4.2),hint:'Into the temple'}
       if(!this.met){
          if(!this.below)return p.y>y-1&&(p.z>5||Math.abs(p.x)>5||p.z<-5)?{at:new V(0,y,4.2),hint:'Into the temple'}:{at:new V(0,landing.y,-landing.n0),hint:'Down the stair'}
-         return {at:p.y>3.4&&p.x<4.5?new V(shelf.at(-1)!.x,shelf.at(-1)!.y,-shelf.at(-1)!.n):den,hint:p.y>3.4?'Along the wall, past the shadow':'Who is behind the shadow?'}
+         const high=r.hero.stood>3.4
+         return {at:high&&p.x<4.5?new V(shelf.at(-1)!.x,shelf.at(-1)!.y,-shelf.at(-1)!.n):den,hint:high?'Along the wall, past the shadow':'Who is behind the shadow?'}
       }
       if(!this.has('vines'))return {at:r.book.get('tablet').at,hint:'Learn the song of the drum in the village'}
       if(!r.journal.carries('boots'))return {at:r.book.get('bootsChest').at,hint:'The little shrine beside the temple'}

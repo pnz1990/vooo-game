@@ -42,6 +42,8 @@ function back(x:number,n:number){
 export const body=new Relief(back,[[-26,.38],[26,.38]],[[-20,.38],[19,.38]])
 /** She stands. Then there is no lake round the hill any more, and no shore. */
 export const standing={up:false}
+/** The highest corner of a piece of it. Where the rock goes down steeply it goes on down to the bed of the lake. */
+const deepest=(x:number,n:number)=>Math.max(...[-.19,.19].flatMap(a=>[-.19,.19].map(b=>body.at(clamp(x+a,-26,26),clamp(n+b,-20,19)))))
 export const onBack=(x:number,n:number)=>Math.abs(x)<26&&n>-20&&n<19?body.at(x,n):-9
 /** The same for feet: whoever is inside has the floor of the cave under them. */
 export const underfoot=(x:number,n:number,y=Infinity)=>{const top=onBack(x,n);return below(x,n,y,top)??top}
@@ -146,14 +148,24 @@ export function temple(m:Mason,floor=m){
    m.column(new V(-6.7,y-.1,5.1),.44,3.7,{broken:.62});m.column(new V(8.4,y-.1,-3.9),.44,2.6,{broken:.40,lean:.05,turn:2.4})
    m.rubble(8.4,y,-5.0,.8,11);m.rubble(-7.3,y,-4.4,1.2,5)
 }
-/** Roots that have come down over the storeys from the tree on the top. */
+/** Roots that have come down over the storeys from the tree on the top. They lie on every ledge and against every
+ * wall, so that nobody and no lens gets behind them: how high, and how far out to the east and to the north. */
+const levels=[[9.95,.7,.6],[9.45,1.7,1.5],[8.82,1.95,1.75],[8.82,2.9,2.5],[8.35,3.12,2.72],[7.1,3.0,2.6],[6.74,3.4,3.0],[6.74,4.35,4.0],[6.25,4.68,4.33],[4.7,4.5,4.12],[4.26,4.9,4.5],[4.26,6.0,5.6],[3.7,6.34,5.94],[2.2,6.2,5.86],[.6,6.22,5.88],[-.12,6.6,6.3]] as const
+/** Where one may end: a tip that hangs down a wall, or one that lies on a ledge or on the ground. */
+const ends=[5,7,9,11,13,15]
 function roots(b:Draft){
-   const r=rng(41),y=crest.y,tint=new T.Color(0x6d5a58),levels=[[y+8.4,1.2],[y+6.4,2.8],[y+6.3,4.3],[y+4.0,4.7],[y+3.9,6.2],[y+1.6,6.4],[y-.2,7.2]] as const
-   for(let i=0;i<13;i++){
-      const a=TAU*i/13+r(-.16,.16),w=r(.10,.24),far=1+Math.floor(r(1,5.99)),line:V[]=[]
-      for(let k=0;k<=far;k++){const [h,d]=levels[k],c=Math.cos(a+r(-.12,.12)),s=Math.sin(a+r(-.12,.12)),q=d/Math.max(Math.abs(c),Math.abs(s));line.push(new V(c*Math.min(q,d*1.25),h+.08,-.5+s*Math.min(q,d*1.25)))}
-      if(Math.abs(line.at(-1)!.x)<2&&line.at(-1)!.z>2)continue
-      sweep(b,line.map((p,k)=>ring(p,w*(1-.62*k/line.length))),tint,{sides:8,divisions:line.length*5,length:1,offset:r(),ribs:(q,v)=>1+.14*Math.sin(3*q+v*19+i)})
+   const r=rng(41),y=crest.y,tint=new T.Color(0x6d5a58)
+   for(let i=0;i<17;i++){
+      let a=TAU*i/17+r(-.10,.10);const w=r(.10,.21),line:V[]=[],s0=Math.sin(a),c0=Math.cos(a)
+      // Over the front with the door and the bowls, and over the little shrine, they stay on the ledges.
+      let far=ends[Math.min(ends.length-1,Math.floor(r(1,6.6)))];const front=s0>.62,shrine=c0<-.8&&Math.abs(s0)<.45;if(front||shrine)far=Math.min(far,11)
+      for(let k=0;k<=far;k++){
+         // It wanders a little, but not round a corner: there stand the piers.
+         a+=r(-.035,.035);const [h,X,Z]=levels[k],c=Math.cos(a),s=Math.sin(a),q=Math.min(X/Math.max(.001,Math.abs(c)),Z/Math.max(.001,Math.abs(s)));let x=c*q,z=s*q
+         if(k>10){const wide=Math.abs(x)>=X-.01?Z:X,at=Math.abs(x)>=X-.01?z:x,keep=Math.sign(at)*Math.min(Math.abs(at),wide-1.5);if(Math.abs(x)>=X-.01)z=keep;else x=keep}
+         line.push(new V(x,y+h+(k===far&&(k===7||k===11)?-.04:0),-.5+z))
+      }
+      sweep(b,line.map((p,k)=>ring(p,w*(1-.55*k/levels.length)*(k===far?.35:1))),tint,{sides:8,divisions:line.length*4,length:1,offset:r(),ribs:(q,v)=>1+.14*Math.sin(3*q+v*19+i)})
    }
 }
 export interface Hill{root:T.Group;solid:T.Group;light:T.Group;head:T.Group;crown:T.Group}
@@ -162,9 +174,11 @@ const hall=(x:number,n:number)=>Math.abs(x)<5&&n>-4.4&&n<5.2
 export function hill(u:Fields):Hill{
    const root=new T.Group(),solid=new T.Group(),light=new T.Group(),skull_=new T.Group(),crown=new T.Group(),hide=hideOf(u),stone=ruinOf(u),ink=new T.Color(1,1,1)
    root.name='The hill in the lake'
-   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,(x,n)=>inWell(x,n)||back(x,n)<-3.4))
+   solid.add(body.mesh(hide,(x,n,_y,out)=>{const c=climb.near(x,n);out.colour.copy(ink);out.u=Math.min(c.distance-1.05,hall(x,n)?-1:9);out.v=0;out.mask=[1,0,.5]},'Back',60,(x,n)=>inWell(x,n)||deepest(x,n)<-3.4))
    const m=new Mason(5),paved=new Mason(6);temple(m,paved)
    m.flight(climb,1.27,{from:3.5,to:34.2,y:s=>climb.at(s).y+.11})
+   // What the lowest step stands on. The lake covers it, for now.
+   for(const [y,h,w] of [[.56,.48,2.14],[-.44,.54,2.50],[-1.5,.56,2.36]] as const)for(const e of [-1,1])m.block(new V(e*w*.5+.06,y,20.12+.05*e),new V(w*.5+.02,h,.46),{yaw:e*.02,round:.09,cells:3})
    solid.add(m.mesh(stone,'Temple'),paved.mesh(ruinOf(u,1),'Floor of the temple'))
    const slabs=new Draft()
    spines.forEach(([x,n,h],i)=>plate(slabs,x,n,h,i*7+3,.42,onBack(x,n)-.5))

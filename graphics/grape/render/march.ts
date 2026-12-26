@@ -41,7 +41,17 @@ export class March{
       const b=new Draft(),p=new V(),c=new T.Color()
       for(let j=0;j<=30;j++)for(let i=0;i<=64;i++){const r=260*Math.pow(j/30,1.6),a=TAU*(i%64)/64;p.set(Math.cos(a)*r,0,Math.sin(a)*r);c.setRGB(.13,.115,.15);b.point(p,c,p.x,p.z,1,0,.5)}
       b.join(0,64,30,true)
-      this.floor=b.mesh(celPaint(u,'vec4 g_=texture(randomField,(patchUV+vec2(gone_,0.))*.024),h_=texture(randomField,(patchUV+vec2(gone_,0.))*.11);base=mix(dye(vec3(.17,.20,.15)),dye(vec3(.30,.24,.34)),sat(.5+1.6*(g_.r-.5)+.6*(h_.g-.5)));wrap=.3;rim=0.;',{gone_:this.shift}),'The ground far below')
+      this.floor=b.mesh(celPaint(u,/*glsl*/`
+         vec2 v_=patchUV+vec2(gone_,0.);float r_=length(v_),b_=atan(v_.x,-v_.y);
+         vec4 g_=texture(randomField,v_*.024),h_=texture(randomField,v_*.11);
+         base=mix(dye(vec3(.17,.20,.15)),dye(vec3(.30,.24,.34)),sat(.5+1.6*(g_.r-.5)+.6*(h_.g-.5)));wrap=.3;rim=0.;
+         // What she has left behind: a round lake, a meadow with a road in it, and the wood round that.
+         float home_=smoothstep(76.,60.,r_+9.*(g_.b-.5)),shore_=r_-(43.4+2.4*sin(2.*b_+.7)+1.5*sin(5.*b_+1.1)+.8*sin(9.*b_+2.)),lake_=smoothstep(.8,-.8,shore_);
+         base=mix(base,mix(dye(vec3(.13,.22,.13)),dye(vec3(.46,.50,.20)),sat(.42+1.5*(g_.g-.5)+1.0*(h_.r-.5))),home_);
+         base=mix(base,dye(vec3(.62,.46,.36)),.85*smoothstep(2.0,1.2,abs(r_-52.4-3.4*sin(b_*2.+2.2)+1.4*(h_.b-.5))));
+         vec3 way_=normalize(P-cameraPosition),up_=normalize(vec3(way_.x+.10*(h_.g-.5),abs(way_.y)+.03,way_.z+.10*(h_.b-.5)));
+         vec3 sky_=mix(horizonTint(up_),dye(vec3(.293,.592,.844)),smoothstep(.02,.64,up_.y));
+         base*=1.-.86*lake_;add=lake_*(mix(dye(vec3(.07,.17,.25))*(.3+.7*day),sky_,.34+.5*pow(1.-up_.y,3.))+vec3(.35,.38,.40)*(.2+.8*day)*(.3+1.1*h_.r)*smoothstep(1.0,.1,abs(shore_+.8+1.8*(h_.a-.5))));`,{gone_:this.shift}),'The ground far below')
       const m=this.floor.material as T.ShaderMaterial;m.fragmentShader='uniform float gone_;\n'+m.fragmentShader
       this.floor.userData.noShade=this.floor.userData.noMirror=true;this.floor.frustumCulled=false
       // The same five houses, a little bigger than life, so that one knows them from up here.

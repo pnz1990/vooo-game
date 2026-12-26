@@ -2,7 +2,7 @@ import {V,clamp,wrap} from '../math'
 import type {Player,Support} from './player'
 import type {Obstacles} from './party'
 
-interface Ground extends Pick<Support,'surface'>{rock?:Obstacles}
+export interface Ground extends Pick<Support,'surface'>{rock?:Obstacles}
 interface Battle{
    hero:Player
    combo:number
@@ -25,6 +25,10 @@ export function bat(enemy:Body&{knock:V},from:V,floor:Ground){
    knock.multiplyScalar(edge?clamp(edge.distance-.328,.03,2.06):2.06)
 }
 
+/** Over the edge of a stone a foe goes in a few pictures, not in one. `side` is
+    how far it has gone in this step: a slope it follows to the point. */
+export const tread=(was:number,y:number,side:number,dt:number)=>was+clamp(y-was,-1.1*dt-1.35*side,1.1*dt+1.35*side)
+
 /** A walker or stationary sentry. Supply height for special shelves. */
 export class Patrol<D extends PatrolPath=PatrolPath>{
    readonly p:V
@@ -33,6 +37,9 @@ export class Patrol<D extends PatrolPath=PatrolPath>{
    phase:number
    hit=-1
    readonly knock=new V()
+   // How far the ground lies above the line from end to end, and how far it stands.
+   private under=0
+   private raised?:number
    constructor(readonly def:D,index=0,readonly stationary=false,private readonly height?:(x:number,n:number)=>number){
       this.phase=index*2.419+.091
       this.p=def.from.clone()
@@ -43,10 +50,12 @@ export class Patrol<D extends PatrolPath=PatrolPath>{
    patrol(dt:number,floor:Ground,measure=true){
       if(this.hit>=0){this.hit+=dt;return}
       if(this.stationary)return
-      const {from,to,pace}=this.def
+      const {from,to,pace}=this.def,{p}=this,{x,z}=p
       this.phase+=pace*dt
-      this.p.lerpVectors(from,to,.5+.5*Math.sin(this.phase))
-      if(measure)this.p.y=this.height?this.height(this.p.x,-this.p.z):floor.surface(this.p.x,this.p.z,Math.max(from.y,to.y)+.32)
+      p.lerpVectors(from,to,.5+.5*Math.sin(this.phase))
+      if(measure)this.under=(this.height?this.height(p.x,-p.z):floor.surface(p.x,p.z,Math.max(from.y,to.y)+.32))-p.y
+      this.raised=tread(this.raised??this.under,this.under,Math.hypot(p.x-x,p.z-z),dt)
+      p.y+=this.raised
       const heading=Math.atan2(to.x-from.x,to.z-from.z)+(Math.cos(this.phase)<0?Math.PI:0)
       this.yaw+=clamp(wrap(heading-this.yaw),-dt*9,dt*9)
    }

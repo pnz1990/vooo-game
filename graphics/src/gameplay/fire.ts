@@ -64,6 +64,8 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
    readonly since=new Map<string,number>()
    private readonly says:typeof words
    private pattered=-9
+   /** The flame in his hand has done what it was fetched for. Nobody minds if it goes out now. */
+   private spent=false
    /** His hands are full just now: he takes no flame. */
    full=()=>false
    constructor(readonly r:Host,readonly hand:Hand,o:Kindling){
@@ -90,19 +92,20 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
    light(o:Bowl){
       if(this.burns(o))return
       const {r}=this
-      r.journal.flags.add(o.id);r.dirty=true;this.since.set(o.id,r.t)
+      r.journal.flags.add(o.id);r.dirty=this.spent=true;this.since.set(o.id,r.t)
       r.cue('ignite',o.at);r.cue('silverNote',o.at)
       o.lit?.()
    }
    ignite(o:Tinder){
       if(this.gone(o))return
       const {r}=this
-      r.journal.flags.add(o.id);r.dirty=true;this.since.set(o.id,r.t)
+      r.journal.flags.add(o.id);r.dirty=this.spent=true;this.since.set(o.id,r.t)
       r.cue('webBurn',o.at);o.burnt?.()
    }
    quench(says=this.says.wet){
       if(this.hand.ember<=0)return
-      this.hand.ember=0;this.r.cue('fizzle',this.r.hero.p);this.r.speak(says,3.2)
+      this.hand.ember=0;this.r.cue('fizzle',this.r.hero.p)
+      if(!this.spent)this.r.speak(says,3.2)
    }
    reset(){this.hand.ember=0}
    step(dt:number){
@@ -120,7 +123,7 @@ export class Fires<P extends Placed=Placed> implements Part<P>{
          if(d>near||dy<-.4||dy>2.5)continue
          if(this.burns(o)){
             if(this.full())continue
-            if(hand.ember<=0){r.cue('ignite',o.at);hand.once('took',says.took,3.6)}
+            if(hand.ember<=0){this.spent=false;r.cue('ignite',o.at);hand.once('took',says.took,3.6)}
             hand.ember=Math.max(hand.ember,this.seconds)
          }else if(hand.ember>0&&!o.burning&&!o.shut?.())this.light(o)
       }

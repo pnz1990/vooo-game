@@ -67,12 +67,11 @@ export class Gate implements Part<Place>{
    /** It burns out there: first one sees that, and then what it does up here. */
    show(i:number,there:Key[]){
       const {r}=this,cut=there.at(-1)!.t+.01,x=this.bowls[i].at.x,y=crest.y
-      this.due=i;this.beat=0
-      r.trail.show({id:'gate'+i,span:cut+5.2,glide:true,cut:true,keys:[...there,
-         key(cut,new V(x*.35-1.5,y+2.5,13.6),new V(x*.45,y+1.45,4.9),50,true),key(cut+2.4,new V(x*.4-.6,y+2.1,11.6),new V(x*.4,y+1.5,4.9),47),key(cut+5.2,new V(x*.4,y+2.0,10.9),new V(x*.35,y+1.55,4.9),45)]},()=>{
-         this.kindle();const n=this.lit
-         r.speak(n===4?'All four! The door is open. Let us see who has been roaring in there.':n===1?'One of four signs glows on the temple door. And did you feel that? Boom… ba-boom.':`${['','','Two','Three'][n]} of four! ${n===2?'Something under the vines is counting along.':'Only one more.'}`,5.2)
-      })
+      this.due=i;this.beat=0;const n=this.lit
+      r.trail.show({id:'gate'+i,span:cut+5.6,glide:true,cut:true,keys:[...there,
+         key(cut,new V(x*.35-1.5,y+2.5,13.6),new V(x*.45,y+1.45,4.9),50,true),key(cut+2.4,new V(x*.4-.6,y+2.1,11.6),new V(x*.4,y+1.5,4.9),47),key(cut+5.6,new V(x*.4,y+2.0,10.9),new V(x*.35,y+1.55,4.9),45)],
+         // It comes with the heartbeat.
+         says:[{t:cut+2.2,time:5.2,text:n===4?'All four! The door is open. Let us see who has been roaring in there.':n===1?'One of four signs glows on the temple door. And did you feel that? Boom… ba-boom.':`${['','','Two','Three'][n]} of four! ${n===2?'Something under the vines is counting along.':'Only one more.'}`}]},()=>this.kindle())
       this.at=cut
    }
    private at=0

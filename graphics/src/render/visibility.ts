@@ -123,6 +123,8 @@ function upload(mesh:T.InstancedMesh){
 
 export class Visibility {
   horizon?:Cover
+  /** Some of the land has got up so many metres, see `Heave`: whatever lies that much too low is still looked for. */
+  raised=0
   groups:Stand[]=[]
   private sections:Facets[]=[]
   private patches:{mesh:T.Mesh;bounds:T.Box3;near:T.Box3;range:number;from:number}[]=[]
@@ -163,11 +165,13 @@ export class Visibility {
         })
      }
   }
+  private lower(f:T.Frustum){if(this.raised)for(const p of f.planes)p.constant+=Math.max(0,p.normal.y*this.raised);return f}
   // One mesh, in cells as wide as its owner sees fit.
   cut(mesh:T.Mesh,width:number,margin:number){this.sections.push(new Facets(mesh,width,margin))}
   select(camera:T.Camera,clip=0){
     camera.updateMatrixWorld()
     this.frustum.setFromProjectionMatrix(this.transform.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    this.lower(this.frustum)
     const sight=this.sight.look(this.frustum)
     const threshold=camera instanceof T.OrthographicCamera?0:clip?.0022:.000145
     // The same view, three degrees wider all round.
@@ -175,7 +179,7 @@ export class Visibility {
     if(threshold){
        const e=this.transform.copy(camera.projectionMatrix).elements
        for(let k=0;k<16;k+=4){e[k]*=.9;e[k+1]*=.9}
-       wide=this.rim.look(this.wider.setFromProjectionMatrix(this.transform.multiply(camera.matrixWorldInverse)))
+       wide=this.rim.look(this.lower(this.wider.setFromProjectionMatrix(this.transform.multiply(camera.matrixWorldInverse))))
     }
     for(const f of this.sections)if(camera.layers.test(f.mesh.layers))f.restore()
     const horizon=threshold&&!clip?this.horizon:undefined

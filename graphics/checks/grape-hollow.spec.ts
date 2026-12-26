@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {hallFire,bells} from '../grape/parts/hollow'
-import {cella,crest} from '../grape/stage/hill'
+import {cella,climb,crest,onBack} from '../grape/stage/hill'
 import {den,down,drum,landing,shelf,steps,stump,well} from '../grape/stage/hollow'
 import {V} from '../src/math'
 import type {Orders} from '../src/gameplay/player'
@@ -17,6 +17,8 @@ describe('The little shrine beside the temple',()=>{
       const m=maroon(['flameWater']),{run,bot}=m,h=run.hero;run.enemies.length=0;h.set(new V(cella.x,crest.y+.1,-cella.n+3),0);bot.wait(1)
       expect(()=>bot.go(cella.x,cella.n+.6,{patience:3})).toThrow();expect(run.journal.flags.has('shrineOpen')).toBe(false)
       run.journal.flags.add('flameStone');bot.until(()=>run.trail.scene?.id==='boots',12)
+      // Skipped or not, one is told what there was to see.
+      bot.wait(.4);expect(run.message).not.toContain('shrine opens');bot.wait(.4).step({jump:true});expect(run.trail.scene).toBeUndefined();expect(run.message).toContain('shrine opens')
       bot.until(()=>!run.trail.scene,8).wait(2);expect(run.errands.known().map(e=>e.id)).toEqual(['flames','boots'])
       bot.go(cella.x,cella.n-.1,{near:.3});bot.act('bootsChest');expect(run.book.get('bootsChest').text).toBe('Wind Boots');bot.wait(3);expect(run.journal.carries('boots')).toBe(true)
       const top=(leaps:number)=>{h.set(new V(-5.2,crest.y+.1,7.4),0);bot.wait(.4);const y=h.p.y;let best=0;bot.step({jump:true,hold:true});for(let k=1;k<leaps;k++)bot.until(()=>h.v.y<.3,2,()=>({hold:true})).step({jump:true,hold:true});bot.until(()=>{best=Math.max(best,h.p.y-y);return h.grounded},4,()=>({hold:true}));return best}
@@ -58,6 +60,13 @@ describe('The hollow of the hill',()=>{
       for(const o of track){const d=bot.flat(o.x,o.n);if(d>1.2||o.y>run.hero.p.y+.1)bot.leap(o.x,o.n,{two:d>2.1,dash:false,wide:1.1});else bot.go(o.x,o.n,{near:.4,each:mind})}
       return m
    }
+   it('is only where the hill is over his head: on the stairs outside nothing of it is heard or seen',()=>{
+      const {run}=maroon(),{hollow,floor}=run,p=run.hero.p,out:string[]=[]
+      for(let x=-13;x<=13;x+=.5)for(let n=-10;n<=10;n+=.5){p.set(x,onBack(x,n)+.05,-n);if(hollow.below)out.push(`${x}, ${n}`)}
+      for(let l=0;l<climb.length;l+=.4){const q=climb.at(l);p.set(q.x,floor.surface(q.x,q.z,q.y+1),q.z);if(hollow.below)out.push(`stair ${l.toFixed(1)}`)}
+      expect(out).toEqual([])
+      for(const o of [...track,{x:den.x,n:-den.z,y:den.y},{x:0,n:drum.n,y:drum.y},{x:0,n:-3.6,y:landing.y},{x:0,n:0,y:9}]){p.set(o.x,o.y+.05,-o.n);expect(hollow.below,`${o.x}, ${o.n}`).toBe(true)}
+   })
    it('is a way round the wall and past the shadow',()=>{
       const m=round(under()),{run,bot}=m
       expect(run.journal.flags.has('seen:shadow')).toBe(true);expect(run.falls).toBe(0)

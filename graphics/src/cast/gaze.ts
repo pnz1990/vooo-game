@@ -22,6 +22,7 @@ export class Eye{
    readonly root=new T.Group()
    private readonly lid=new T.Group()
    private readonly under=new T.Group()
+   private readonly ball:T.Mesh
    private readonly look={eyeLook:{value:new V(0,0,1)},eyeIris:{value:new T.Color()},eyeHeart:{value:new T.Color()},eyeWide:{value:.5}}
    private readonly way=new V(0,0,1)
    private readonly to=new V()
@@ -40,7 +41,7 @@ export class Eye{
          float hi_=smoothstep(.20,.16,length(q_-vec2(-.20,.24)*eyeWide*1.5)/eyeWide)+.55*smoothstep(.10,.07,length(q_-vec2(.24,-.20)*eyeWide*1.4)/eyeWide);
          add=vec3(.95,.93,.88)*hi_*mix(.45,1.,day);rim=.05;wrap=.35;spice=0.;`,this.look as unknown as Fields,'vOwn=position;')
       m.vertexShader='varying vec3 vOwn;\n'+m.vertexShader;m.fragmentShader='varying vec3 vOwn;uniform vec3 eyeLook,eyeIris,eyeHeart;uniform float eyeWide;\n'+m.fragmentShader
-      this.root.add(b.mesh(m,'Eye'))
+      this.root.add(this.ball=b.mesh(m,'Eye'))
       for(const [g,flip] of [[this.lid,1],[this.under,-1]] as const){
          const l=new Draft(),w=s*(flip>0?1.09:1.055);oval(l,new V(),w,w,w,0xffffff,{segments:40,steps:20,deform:v=>{if(v.y*flip<0)v.y*=.03},pigment:(c,_a,y)=>o.ink(c,y/s)})
          g.add(l.mesh(o.lid,'Lid'));this.root.add(g)
@@ -50,6 +51,8 @@ export class Eye{
    /** `open` from 0, asleep, to 1, wide awake. */
    pose(dt:number,open:number,target?:V){
       const {lid,under,o:{lids=[-1.02,.62]},way,to,look}=this
+      // Shut is shut, from behind too, where the two lids do not quite meet.
+      this.ball.visible=open>.01
       lid.rotation.x=mix(lids[1],lids[0],clamp(open));under.rotation.x=mix(-.62,.42,clamp(open*1.4))
       if(target){to.copy(target);this.root.updateWorldMatrix(true,false);this.root.worldToLocal(to).normalize();to.z=Math.max(.72,to.z);to.normalize()}else to.set(0,-.08,1).normalize()
       way.lerp(to,dt?1-Math.exp(-7*dt):1).normalize();look.eyeLook.value.copy(way)

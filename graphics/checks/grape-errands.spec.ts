@@ -3,6 +3,7 @@ import {breath} from '../grape/game/breath'
 import {painted} from '../grape/stage/crossing'
 import {spark} from '../grape/stage/hearths'
 import {V} from '../src/math'
+import {wareKey} from '../src/gameplay/wares'
 import {maroon} from './castaway'
 import {onFoot,type Ways} from './reach'
 
@@ -42,6 +43,17 @@ describe('What the walls say',()=>{
       const star=book.items.find(o=>o.id==='star2')!;bot.walk(ways,star.at,{near:.6}).wait(.3)
       expect(run.journal.inventory.has('star2')).toBe(true);expect(errand()!.done(run)).toBe(true);expect(run.falls).toBe(0);expect(run.journal.hearts).toBe(3)
    },60000)
+})
+describe('Star Seeds that somebody gives him',()=>{
+   it('are not drawn on the chart before he has earned them, and nobody smells what is not hidden',()=>{
+      const {run,bot}=maroon([],'home',{inventory:[]}),{book,gifts,journal}=run,f=journal.flags;run.enemies.length=0;f.add(wareKey('chart'))
+      for(const [id,flag] of [['star1','muscat'],['star2','walls'],['star3','zip']] as const){
+         const star=book.items.find(o=>o.id===id)!,near=()=>{const p=star.at.clone().add(new V(4,0,4));run.hero.set(p.setY(run.floor.surface(p.x,p.z)+.05),0);run.sayFor=0;run.message='';bot.said.length=0;bot.wait(6);return bot.said.join()}
+         expect(near(),id).not.toMatch(/stardust/i);expect(gifts.marks.filter(m=>m.star&&m.at===star.at),id).toEqual([])
+         f.add(flag);expect(near(),id).not.toMatch(/stardust/i);expect(gifts.marks.filter(m=>m.star&&m.at===star.at).length,id).toBe(1)
+         journal.inventory.add(id)
+      }
+   },20000)
 })
 describe('Once round the temple',()=>{
    const begin=()=>{

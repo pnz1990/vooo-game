@@ -29,9 +29,12 @@ describe('The Flame of Water',()=>{
       bot.along(line(25.2,28.4)).go(-83,3.4).go(shelf.x,1.0,{near:.5}).go(shelf.x,-shelf.z,{near:1.8})
       expect(run.journal.flags.has('flameWater')).toBe(true)
       expect(run.trail.scene?.id).toBe('gate0');expect(run.gate.lit).toBe(1);expect(run.fires.burns(run.gate.bowls[0])).toBe(false)
+      bot.until(()=>run.message.startsWith('One of four'),14);expect(run.trail.scene?.id).toBe('gate0')
       bot.until(()=>!run.trail.scene,14)
       expect(run.fires.burns(run.gate.bowls[0])).toBe(true);expect(run.gate.open).toBe(false)
       expect(run.errands.list[0].tally!(run)).toEqual([1,4]);expect(run.falls).toBe(0);expect(run.journal.hearts).toBe(3)
+      // It has done what it was for. Nobody tells him to fetch another one.
+      expect(run.trail.ember).toBeGreaterThan(0);bot.said.length=0;bot.go(-83,3.4,{near:.4}).until(()=>run.trail.ember<=0,30);expect(bot.said.join()).not.toContain('fetch another')
    })
    it('goes out under a leaf that tips over, under the pipe without a shield, and in the curtain',()=>{
       const {run,bot,fire,under}=begin(),at=(s:number)=>{const p=falls.at(s);p.y=run.floor.surface(p.x,p.z);run.hero.set(p,0)}

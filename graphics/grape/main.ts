@@ -19,7 +19,7 @@ play(({qa,replay,persist,canvas})=>{
       score:()=>{
          const {jan,hollow,colossus,journal:{flags},trail:{scene},hero:{p}}=run,id=scene?.id,age=scene?.age??0
          const back=id==='wake'?age>2.2:flags.has('mama')&&Math.hypot(p.x-skull.x,p.z+skull.n)<34
-         const quiet=id==='drum'||id==='stir'||id==='rise'&&age<7||id==='wake'||hollow.below&&!flags.has('zilly')
+         const quiet=id==='drum'||id==='stir'||id==='rise'&&age<8.6||id==='wake'||hollow.below&&!flags.has('zilly')
          const track=back?'restored':quiet?null:colossus.up&&!flags.has('mama')?jan.hp===1?'bossPinch':'boss':'jungle'
          return [track,track===null?1.1:track==='boss'||track==='bossPinch'?.16:.8]
       },

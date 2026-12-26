@@ -7,6 +7,7 @@ import {duel,lastDance,openGate,walkUp} from './dancer'
 import {blossomIsles,Drifter,rootHollows} from './drifter'
 import {solids} from './orchard'
 import {crownUp,hollowTrunk} from './petals'
+import {watchScenes} from './scenes'
 import {terraces} from './waltz'
 import {canopy} from './wings'
 
@@ -20,6 +21,7 @@ const wake=(page?:object)=>{
 }
 it.each([false,true])('plays Cherry Sky from the first breeze to the last dance (stops at every lantern %s)',stops=>{
    let run=wake(),c=new Drifter(run)
+   const scenes=watchScenes(run)
    const parts=[blossomIsles,rootHollows,(c:Drifter)=>{hollowTrunk(c);crownUp(c)},canopy,terraces]
    for(const [i,part] of parts.entries()){
       part(c)
@@ -34,4 +36,6 @@ it.each([false,true])('plays Cherry Sky from the first breeze to the last dance 
    }
    openGate(c);walkUp(c);duel(c,{slow:.25});lastDance(c)
    for(const f of ['king','memory','container','danced','home'])expect(run.journal.flags.has(f),f).toBe(true)
+   if(!stops)expect(scenes.seen.size).toBeGreaterThan(10)
+   expect(scenes.shut).toEqual([])
 },60000)

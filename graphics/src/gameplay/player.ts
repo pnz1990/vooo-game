@@ -36,6 +36,9 @@ export class Player {
    deed?:Deed
    last=new V()
    safe=new V()
+   // How high he last stood. Whoever says what is next asks this, and it does
+   // not change with every jump.
+   stood=0
    yaw=-Math.PI+.013
    spin=0
    pace=0
@@ -68,7 +71,7 @@ export class Player {
    set(at:V,yaw=-Math.PI){
       this.p.copy(at)
       this.safe.copy(at)
-      this.last.copy(at)
+      this.last.copy(at);this.stood=at.y
       this.v.set(0,0,0);this.push.set(0,0,0)
       this.pace=this.stride=this.spin=this.hops=this.grace=this.buffer=this.air=0
       this.calm=this.stun=this.immune=this.shock=this.footsteps=0
@@ -100,6 +103,7 @@ export class Player {
    step(dt:number,input:Orders,shield:boolean){
      const {v,p,last,floor}=this
      last.copy(p)
+     if(this.grounded)this.stood=p.y
      if(this.shove&&(this.shove.old=(this.shove.old??0)+1)>1)this.shove=undefined
      this.stun=Math.max(0,this.stun-dt)
      this.immune=Math.max(0,this.immune-dt)

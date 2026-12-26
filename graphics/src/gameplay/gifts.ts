@@ -4,7 +4,7 @@ import type {Player} from './player'
 import type {Sfx} from '../../../src/audio/audio'
 import {comet,scarfIn,wareKey,type Ware} from './wares'
 
-interface Spot{id:string;kind:string;at:V;area:number}
+interface Spot{id:string;kind:string;at:V;area:number;when?:string}
 // The gifts out of the chests of the Cherry Sky, and what Moss sells, do what
 // they do on every island. This is what they need to know about the island
 // they are used on.
@@ -178,13 +178,13 @@ export class Gifts<R extends Ground=Ground>{
       this.called.clear();this.struck=false;this.peal=0;this.burst.age=9
    }
    private attract(dt:number){
-      const {r,customs}=this,{journal:j,hero:h}=r
+      const {r}=this,{journal:j,hero:h}=r
       if(!this.has('magnet'))return
       chest.copy(h.p).y+=.8
       const full=j.hearts>=j.maxHearts&&!(this.has('letter')&&this.posted<2)
       for(const item of r.book.items){
          const {at,id,kind}=item
-         if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||!customs.open(item.area)||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
+         if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||!this.there(item)||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
          const d=line.subVectors(at,chest).length()
          // Not through a wall. That would give away what is behind it.
          if(d>pull||r.floor.rock?.hit(chest,line.multiplyScalar(1/Math.max(.01,d)),Math.max(0,d-.4)))continue
@@ -208,8 +208,10 @@ export class Gifts<R extends Ground=Ground>{
       }
       this.struck=now
    }
-   // What is hidden close by? Pip smells a star by himself. For chests he
-   // needs the bell.
+   // Can one get there, and is it there yet? A prize is not before it is won.
+   private there(o:Spot){return this.customs.open(o.area)&&(!o.when||this.r.journal.flags.has(o.when))}
+   // What is hidden close by? Pip smells a star by himself, unless somebody
+   // has just handed it to them. For chests he needs the bell.
    private scent(dt:number){
       const {r,customs}=this,{journal:j,hero:h}=r,bell=this.has('bell')
       if(this.peal>0){
@@ -221,11 +223,11 @@ export class Gifts<R extends Ground=Ground>{
       this.since=0
       if(!h.grounded||r.sayFor>.4||customs.busy())return
       let near=bell?21:14.5,id='',at:V|undefined
-      const look=(o:{id:string;at:V;area:number})=>{
+      const look=(o:Spot)=>{
          const d=o.at.distanceTo(h.p)
-         if(customs.open(o.area)&&d<near&&d>2.4&&Math.abs(o.at.y-h.p.y)<10){near=d;id=o.id;at=o.at}
+         if(this.there(o)&&d<near&&d>2.4&&Math.abs(o.at.y-h.p.y)<10){near=d;id=o.id;at=o.at}
       }
-      for(const o of r.book.items)if(o.kind==='star'&&!j.inventory.has(o.id))look(o)
+      for(const o of r.book.items)if(o.kind==='star'&&!o.when&&!j.inventory.has(o.id))look(o)
       const star=id
       if(bell)for(const o of r.book.places)if(o.kind==='chest'&&!customs.told?.(o)&&!j.flags.has(o.id))look(o)
       if(!at||r.t-(this.rung.get(id)??-99)<34)return
@@ -258,8 +260,8 @@ export class Gifts<R extends Ground=Ground>{
    // What is still out there: closed chests and Star Seeds.
    get marks():{at:V;star:boolean}[]{
       if(!this.owns('chart'))return []
-      const {r,customs}=this,{book,journal:j}=r
-      return [...book.places.filter(o=>o.kind==='chest'&&customs.open(o.area)&&!j.flags.has(o.id)).map(o=>({at:o.at,star:false})),
-         ...book.items.filter(o=>o.kind==='star'&&customs.open(o.area)&&!j.inventory.has(o.id)).map(o=>({at:o.at,star:true}))]
+      const {book,journal:j}=this.r
+      return [...book.places.filter(o=>o.kind==='chest'&&this.there(o)&&!j.flags.has(o.id)).map(o=>({at:o.at,star:false})),
+         ...book.items.filter(o=>o.kind==='star'&&this.there(o)&&!j.inventory.has(o.id)).map(o=>({at:o.at,star:true}))]
    }
 }

@@ -94,13 +94,30 @@ Things that took a while to find out:
 - Hide a thing with `layers.mask=0`, not with `visible`, which belongs to `Visibility`. When whole scenery comes or
   goes, call `shades.regroup()`, or its shadows stay behind.
 - A room under the land needs a gap in the relief, and `mood.den` with `mood.within` for its light.
-- `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it. After any view he is safe for a second.
+- `trail.show` with `glide:false` cuts to a view and back. `shake` rattles it, and `says` is what Pip says while one
+  looks. After any view he is safe for a second. With `glide` the lens flies over only if nothing stands in between.
+  The last argument of `key` says where to stand and to look on an upright screen, if what counts is off to one side:
+  film the island once with `W=420 H=860`.
+- Ask `hero.stood` how high he is when you say what is next, not `hero.p.y`: a hint must not change with every jump.
+- A prize that somebody hands over is an `item(…,when)`. Before its flag is there nobody sees it, smells it or finds it
+  on the chart.
 - A capsule does not walk up a sharp step of more than ten centimetres. Stairs get a ramp of a few centimetres each.
 - A stand of plants with nothing in view costs nothing, so many small patches are cheaper than a few big ones.
+- Tall ferns and broad leaves beside a way get `bow` (`src/render/shy.ts`): they lean aside before the lens and stay
+  whole.
+- A piece of the land can get up with everything that grows and stands on it: `Heave` (`src/render/heave.ts`) lifts it
+  in the last line of every vertex shader. Tell `visibility.raised` as well, and flag with `userData.unmoved` what goes
+  up by itself. `skirt` and `surge` (`spout.ts`) are the water that runs off it and the waves it makes.
+- What an event shows in a scene has to be there as well when he skips that scene, and after a reload. Give such a
+  scene one function that puts everything in its final state, call it from all three, and test it at several moments.
 
 Last comes the journey: `checks/grape-journey.spec.ts` plays the island in one go from the first step to the last word,
 with nothing handed to it, and comes back from the save after every errand. The moves live in one file (`checks/jungle.ts`).
 It found stairs nobody could climb without jumping and a drum nobody could reach, after every single check was green.
+Hang `watchScenes(run)` from `checks/scenes.ts` on it: that goes through every scene the run shows and names those with
+something before the lens, or with a wall in the way of it. Add the island to `checks/foes.spec.ts`, which looks for
+foes that move in steps. And let the journey print all that is said and hinted at, in the order of play, and read it
+like a script: lines that come twice, too late, or that send him the wrong way stand out at once.
 
 ## Where things live
 
@@ -139,8 +156,15 @@ Give every one its own `PORT`.
   It also notes each cut of the camera, before and after, each time he was
   too close or out of sight for longer than a moment, and `covered`: something
   stood right before the lens, scenes included. `W=420 H=860` is a phone.
+  At the end stands when which scene begins.
   `EVERY=.1 FROM=618 TO=622` keeps pictures of those seconds only. Look at the
   sheets large: small ones hide a bee before a painting.
+* `COST=1 node tools/play.mjs <island> <folder>`, with nothing else running,
+  times a picture once a second along the same walk: what the card, the script
+  and the rules need, and where it is dearest. `costs.json` holds them all.
+* `EYES=1 node tools/play.mjs <island> <folder>` asks the finished picture
+  whether he can be seen in it (`tools/sight.ts`). Rays do not know of leaves,
+  this does: `leafy` is him behind plants, `veiled` him behind anything.
 * `node tools/lens.mjs <island>` walks from gem to gem and counts cuts, sudden
   turns and seconds without sight of him. With `OLD=<file>` it uses another
   `follow.ts`: compare all islands before the shared camera changes.
@@ -165,6 +189,9 @@ Use CameraRoutes from `src/camera/routes.ts` with one or more Course objects. Th
 callback can hide locked paths. The routes use east, north and height. A world vector
 uses east, height and negative north. The default controller handles stick turns, focus,
 slope and landing anticipation, close foes, portrait screens, obstruction and recovery.
+A `Stand` is a place that has its own view: how much it counts at a point, and there a pitch, a width
+or a heading. With `round` he goes round something and the lens stays outside of it, while a push
+forward still leads along his way.
 For local events override compose() and return the desired field of view. The place()
 helper handles the shoulder pivot, low ceilings, lateral searches and collision. Cherry
 uses different probe angles in the hollows, on the stair and while gliding. Volcano uses
@@ -292,6 +319,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | verge | Use one Verge per palette. drift places grass and clusters of flowers on a slope, with an optional density function to keep paths clear. patch gives exact control. Both take a height function in east and north. |
 | rocks | Add seeded rock lofts to GardenRock.rock. Use spill and verge for ivy, grasses and flowers. draw keeps the rock separate from the fading fine detail. |
 | berries | bush, strawberryFruit and cropPaint are shared by the rows in Berry and the volcanic orchards. |
+| art/cobble | One loose stone, broken into a few broad faces with worn, pale edges, for whatever falls, rolls or is carried: the pattern stays on it. Pair it with cobblePaint. |
 | shrubs | brambles are the low bushes of every island, seated says where one stands. Draw them with stand and leaves(u). |
 | arches | archRing and archFill draw a recessed surround or an arched face into an existing Draft. Width is the inner half span. |
 | smith | Smith draws bevelled masonry, riveted metalwork, boards, pipes and wheels into a mesh per finish. Pair it with buildingPaints from src/render. Banana also re-exports these for existing plans. |
@@ -301,6 +329,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | ivy | Patch says where a wall is, where the ivy is rooted and how far it may get. A reach below the root makes it hang. ivy draws one instanced mesh per patch with simple leaves far away, so register the containing group with Visibility. |
 | amber | crystal, cluster and drips grow dried syrup on walls and ceilings. Pair the Smith they draw into with amberOf. |
 | render/plaster | plaster(u, coat) is one wall paint over brickPaint: glazed tiles, up to four tones of plaster, a stencilled frieze, a sign for every bay, and the wear that lets the bricks look out. Heights are in metres of the world. |
+| breeze | Wind one can see: brushed ribbons along any path, with leaves in them. Set `power` from the same rhythm as the push. |
 | render/melt | One liquid for lava and syrup. Give it a palette, a pace and a depth, then add local froth or plates on top. |
 
 Use `npx vitest run checks/environment.spec.ts checks/water.spec.ts` for the
@@ -347,7 +376,9 @@ set of rules. These components run in Vitest without a canvas or an island save.
 | Player, Support | Call set at the spawn. Implement surface with world x,z and an upper height limit, plus move for horizontal displacement. Optional ceiling and resolve handle tunnels and full capsule contact. | All four islands, including the factory's catwalks |
 | Solids, Contact | Add rigid meshes once. Query support, hit, arm and visit on the BVH. Contact.solve resolves the upright capsule. Give instanced plants separate trunk obstructions. | Berry’s high ledges, Cherry's stepped tree |
 | Wedge | Step it after the hero with his orders, and say when something else carries him. Give it the depth he is in and what to play when he is put back. | Berry, Volcano and Cherry |
-| Patrol, meetRoller | Patrol between two points, optionally on a particular shelf. Meet once per tick. A shield needs line of sight. A hit uses the actual wall clearance for the tumble. | Berry's Strawbites and Volcano's runners |
+| Patrol, meetRoller | Patrol between two points, optionally on a particular shelf. Meet once per tick. A shield needs line of sight. A hit uses the actual wall clearance for the tumble. | Berry's Strawbites |
+| Charger | A foe that strolls, sees him, digs its heels in, comes rolling, and is dizzy if it hits a wall. `Temper` holds the numbers. It looks for a way past stones and waits where there is none. | `volcano/game/runner.ts`, `grape/game/grumbler.ts` |
+| tread | How high a foe stands that walks over uneven ground, so that it does not hop up every stone. | Patrol and Charger |
 | Foe, meetFoe | Implement the special reaction, optional lift and peaceful state. Pick a ContactShape for shield arc, stomp height, body contact and defeat counting. | Cherry's fliers and Banana’s guards |
 | Switchboard | trigger opens a gate once when needs are met. toggle reverses a switch. restore marks an existing save as already open. Keep animation start times local. | Docks, shutters, day and night, tolls and gates |
 | Sequence, KeyOrder | play reports ignored, advance, wrong or solved. Sequence can restart or keep the cursor on a miss. KeyOrder reads saved ids so a partly completed route needs only missing keys. | Cherry bells and Volcano brass keys |

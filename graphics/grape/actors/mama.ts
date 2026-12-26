@@ -9,7 +9,7 @@ import {celPaint} from '../../src/cast/paint'
 import {V,TAU,clamp,damp,mix,noise,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {hide} from '../../src/render/scales'
-import {contour,rounded} from '../../src/world/contour'
+import type {Point2} from '../../src/world/contour'
 import {onBack} from '../stage/hill'
 
 // Grapezilla, on her feet. The hill is her back and stays where it is, with the
@@ -46,6 +46,15 @@ const head_=(f:number,a:number,p:V)=>{
 /** Where her skin is, seen from above, in the head's own measure: x to her left, z forward. */
 export const browAt=new V(0,.148*S,.115*S)
 export const noseAt=new V(0,.112*S,.262*S)
+/** Where the rock of the hill ends on her, all the way round, and how much further her skin has to come to cover it. */
+function girdle(){
+   const many=200,mx=0,mn=0,at=(deep:number)=>Array.from({length:many},(_,i)=>{const a=TAU*i/many;let r=31;while(r>6&&onBack(mx-Math.cos(a)*r,mn+Math.sin(a)*r)<deep)r-=.08;return r})
+   const wide=(q:number[],by:number,f:(...v:number[])=>number)=>q.map((_,i)=>f(...Array.from({length:2*by+1},(_,k)=>q[(i+k-by+many)%many])))
+   // The highest of its neighbours first and then their mean, so that it is smooth and still outside of all of them.
+   const mean=(...v:number[])=>v.reduce((a,b)=>a+b)/v.length,even=(q:number[],f:(...v:number[])=>number)=>wide(wide(wide(q,8,f),4,mean),4,mean)
+   const from=even(at(-2.55),Math.min),to=even(at(-4.2),Math.max),i=Array.from({length:many+1},(_,k)=>k%many)
+   return {mx,mn,line:i.map(k=>[mx-Math.cos(TAU*k/many)*from[k],mn+Math.sin(TAU*k/many)*from[k]] as Point2),lips:i.map(k=>Math.max(1.1,to[k]+.3-from[k]))}
+}
 export class Mama{
    readonly root=new T.Group()
    readonly neck=new T.Group()
@@ -55,25 +64,31 @@ export class Mama{
    readonly eyes:Eye[]=[]
    readonly jaw=new T.Group()
    private readonly crest:T.Group[]=[]
+   /** Where the lake stood against her, all the way round. */
+   readonly rim:V[]=[]
    private wide=0;private was=0
    constructor(u:Fields){
       const {root,neck,head,jaw}=this,flesh=hide(u,{moss:.85}),plain=hide(u,{size:1.0}),face=hide(u,{size:1.7,moss:.30}),leaf=celPaint(u,'float rib_=smoothstep(.10,.0,abs(patchUV.x)),vein_=smoothstep(.10,.0,abs(fract(patchUV.y*7.-abs(patchUV.x)*1.6)-.5)-.40);base*=(1.+.30*rib_)*(1.-.16*vein_)*(.86+.28*texture(randomField,patchUV*vec2(.6,1.4)).r);wrap=.24;rim=.34;')
       root.name='Grapezilla'
       const back=(c:T.Color,a:number,x:number,y:number,low=.98)=>{const f=Math.abs(a);c.copy(skin).lerp(light,.45*smooth(.4,.75,patchy(x,y))).lerp(dark,.42*smooth(.55,.25,patchy(y+40,x))).lerp(lime,smooth(low+1.02,low+1.24,f+.10*Math.sin(x*.9)))}
       // -------- under the hill: what the lake used to cover
-      const [edge]=contour((x,n)=>onBack(x,n)+2.55,[-26,-20,26,19],.8),line=rounded(edge,1),b=new Draft(),p=new V(),c=new T.Color(),rows=22
-      let mx=0,mn=0;for(const [x,n] of line){mx+=x/line.length;mn+=n/line.length}
+      const b=new Draft(),p=new V(),c=new T.Color(),rows=22
+      // Her skin comes out from under the rock at once, as far as it takes to cover the ragged edge of it, and in one
+      // line all the way round: over the corners of the stairs too. The seam is where the tail begins.
+      const {line,lips,mx,mn}=girdle(),l=line.map(([x,n])=>Math.hypot(x-mx,n-mn))
+      for(let i=0;i<line.length;i+=2){const [x,n]=line[i];this.rim.push(new V(x+(x-mx)/l[i]*lips[i],-2.5,-(n+(n-mn)/l[i]*lips[i])))}
+      const way=[0];for(let i=1;i<line.length;i++)way.push(way[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
       for(let j=0;j<=rows;j++)line.forEach(([x,n],i)=>{
-         const f=j/rows,k=Math.pow(Math.max(0,1-Math.pow(f,2.4)),.5),bulge=1+.035*Math.sin(Math.min(1,f*3)*Math.PI)
-         p.set(mx+(x-mx)*k*bulge,-2.5-8.6*f+.5*noise(x*.3,n*.3+f*4),-(mn+(n-mn)*k*bulge))
+         const f=j/rows,k=Math.pow(Math.max(0,1-Math.pow(f,3.4)),.5),lip=mix(-.6,lips[i],smooth(0,.085,f))*k/l[i],bulge=k*(1+.03*Math.sin(Math.min(1,f*3)*Math.PI))+lip
+         p.set(mx+(x-mx)*bulge,-.7-10.4*f+.5*noise(x*.3,n*.3+f*4),-(mn+(n-mn)*bulge))
          const v=patchy(p.x,p.z+f*9);c.copy(skin).lerp(light,.4*smooth(.4,.75,v)).lerp(dark,.35*smooth(.5,.2,v)).lerp(lime,smooth(.22,.52,f+.09*Math.sin(i*.31)+.1*(v-.5)))
-         b.point(p,c,i*.62,f*13,mix(1,.72,f),0,.5)
+         b.point(p,c,way[i]*.8,f*13,mix(1,.72,f),0,.5)
       })
       b.join(0,line.length-1,rows,false);root.add(b.mesh(plain,'Belly'))
       // -------- the legs, green up to the hip
       for(const [x,n,fore] of [[12.6,-8.6,1],[13.2,8.6,1],[-12.6,-9,0],[-13,9,0]] as const){
          const leg=new T.Group(),l=new Draft(),h=sole+.4
-         loft(l,[[3.2,1.5,1.5],[1.6,4.4,4.8],[-1.5,4.7,5.0],[-5.5,4.0,4.2,fore?-.3:.5],[-9.5,3.15,3.3,fore?-.5:.9],[-13,3.0,3.2,fore?0:.4],[h+3.2,3.5,3.9,.5],[h+1.1,4.0,4.6,.9],[h+.25,3.9,4.5,.9],[h,3.3,3.9,.9],[h,0,0,.9]] as Lathe[],ink.leg,{segments:44,steps:4,
+         loft(l,[[2.4,1.2,1.2],[1.1,2.9,2.9],[-1.5,4.3,4.4],[-5.5,4.0,4.2,fore?-.3:.5],[-9.5,3.15,3.3,fore?-.5:.9],[-13,3.0,3.2,fore?0:.4],[h+3.2,3.5,3.9,.5],[h+1.1,4.0,4.6,.9],[h+.25,3.9,4.5,.9],[h,3.3,3.9,.9],[h,0,0,.9]] as Lathe[],ink.leg,{segments:44,steps:4,
             pigment:(k,a,y)=>{const v=patchy(a*3+x,y*.8);k.copy(green).lerp(light,.10).multiplyScalar(.82+.36*v).lerp(skin,smooth(-5.6,-1.2,y+2.4*(v-.5))).multiplyScalar(1-.22*smooth(-11,h,y))},mask:()=>[.95,0,.5]})
          const pos=l.p,uv=l.uv;for(let i=0;i<pos.length/3;i++){const a=Math.atan2(pos[i*3+2],pos[i*3]);const flat=pos[i*3+1]<h+.12;uv[i*2]=flat?pos[i*3]:a*3.6;uv[i*2+1]=flat?pos[i*3+2]+9:pos[i*3+1]}
          for(const k of [-1,0,1])oval(l,new V(5.0-.55*Math.abs(k),h+.75,k*2.15),1.35,.95,.85,ink.claw,{segments:22,steps:14,pigment:(q,_a,y)=>q.multiplyScalar(.80+.24*smooth(-.9,.7,y))})
@@ -134,13 +149,13 @@ export class Mama{
       head.add(tn.mesh(leaf,'Tendrils'))
       this.pose({t:0})
    }
-   /** `stride` runs on with every step, `up` lifts the neck, `open` the eyes. */
-   pose({t,stride=0,step=0,up=1,open=0,sway=1,look,talk=0,lower=0}:{t:number;stride?:number;step?:number;up?:number;open?:number;sway?:number;look?:V;talk?:number;lower?:number}){
+   /** `stride` runs on with every step, `up` lifts the neck, `open` the eyes, `turn` brings the neck round to the south, and the tail with it. `dive` puts both under water. */
+   pose({t,stride=0,step=0,up=1,open=0,sway=1,look,talk=0,lower=0,turn=0,dive=0}:{t:number;turn?:number;dive?:number;stride?:number;step?:number;up?:number;open?:number;sway?:number;look?:V;talk?:number;lower?:number}){
       const dt=clamp(t-this.was,0,.1);this.was=t
       const {legs,neck,head,tail,jaw,eyes,crest}=this
       legs.forEach((l,i)=>{const q=stride+[0,Math.PI,Math.PI*1.5,Math.PI*.5][i],lift=Math.max(0,Math.sin(q));l.rotation.z=.20*Math.cos(q)*step;l.position.y=-.6+2.1*lift*lift*step})
-      neck.rotation.z=mix(-.50,0,smooth(0,1,up))-.05*lower;head.rotation.z=0;head.rotation.x=mix(.10,0,up)+.03*Math.sin(t*.9)*sway+.22*lower
-      tail.forEach((g,i)=>{g.rotation.y=sway*[.13,.20,.26][i]*Math.sin(t*.74-i*.95);g.rotation.z=.02*Math.sin(t*1.1+i)*sway})
+      neck.rotation.set(0,-turn,mix(-.50,0,smooth(0,1,up))-.05*lower-.62*dive);head.rotation.z=0;head.rotation.x=mix(.10,0,up)+.03*Math.sin(t*.9)*sway+.22*lower
+      tail.forEach((g,i)=>{g.rotation.y=sway*[.13,.20,.26][i]*Math.sin(t*.74-i*.95)+turn*.55;g.rotation.z=.02*Math.sin(t*1.1+i)*sway+(i?0:.42*dive)})
       this.wide=damp(this.wide,talk?.10+.10*Math.abs(Math.sin(t*4.3))+.05*Math.sin(t*7.1):.012+.01*Math.sin(t*.8),9,dt);jaw.rotation.x=this.wide
       const blink=open>.6&&(t*.21)%1<.022?0:1;for(const e of eyes)e.pose(dt,open*blink,look)
       crest.forEach((g,i)=>{g.rotation.x=.05*Math.sin(t*1.3+i*.8);g.rotation.z=.04*Math.sin(t*1.1+i*1.7)})

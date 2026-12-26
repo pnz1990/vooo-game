@@ -82,7 +82,9 @@ export class Jungle extends WaterStage{
    }
    /** Once everything stands, and whatever answers to him has built its picture. */
    settle(...more:T.Object3D[]){
-      const {site,isle:{flora,land}}=this
+      const {site,isle:{flora,land,heave,bed}}=this
+      // What stands on her goes up with her. The lake stays, and whatever swims in it.
+      heave.take([this.scene],[land,flora.water,this.march.root,this.sky]);bed.take([land])
       this.shades.register(land);this.shades.register(site.still)
       if(site.live.children.length)this.shades.register(site.live,2)
       this.visibility=new Visibility(flora.crowns,land,flora.low,flora.grass,flora.wood,flora.water,site.live)
@@ -101,6 +103,7 @@ export class Jungle extends WaterStage{
          this.indoors(e.y<onBack(e.x,-e.z)-.5&&within(e.x,-e.z))
          if(this.buried||hall)inside.play.render(this.renderer,this.scene,t)
       }
+      this.visibility.raised=this.isle.heave.high.value
       this.mood.mix()
       this.direct?.(t)
       this.drawWater(this.focus,this.visibility,this.sight)

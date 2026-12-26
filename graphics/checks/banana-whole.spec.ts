@@ -4,6 +4,7 @@ import {Journal} from '../banana/game/journal'
 import {Hand,east,west} from './foreman'
 import {alone,bigWheel,down,floors,middleWheel,smallWheel,threeWheels} from './miller'
 import {bulbs,cross,drain,roots} from './diver'
+import {watchScenes} from './scenes'
 import {clockwork,fourWheels} from './sorter'
 import {dive,first,harbour,out,pendulum,ropes,whistle} from './roofer'
 
@@ -13,7 +14,7 @@ import {dive,first,harbour,out,pendulum,ropes,whistle} from './roofer'
 beforeAll(()=>{vi.stubGlobal('matchMedia',()=>({matches:false}))})
 const walk=(h:Hand,...way:[number,number][])=>{for(const [x,n] of way)expect(h.go(x,n,{patience:20}),`to ${x},${n}, but he is at ${h.where}`).toBe(true)}
 it('is played from the first step to the last parcel',()=>{
-   const h=new Hand(),{journal,trail}=h.run,log:string[]=[]
+   const h=new Hand(),{journal,trail}=h.run,log:string[]=[],scenes=watchScenes(h.run)
    const done=(name:string)=>{
       // Whoever stops here and comes back tomorrow finds the factory as he left it.
       const later=new Hand(new Journal(JSON.parse(JSON.stringify(journal.snapshot()))));later.run.resume();later.wait(1.5);if(later.run.trail.scene)later.rest()
@@ -43,4 +44,5 @@ it('is played from the first step to the last parcel',()=>{
    // LOG=1 prints the journey: when, where, where a return would start, and what Pip says.
    if(process.env.LOG)process.stderr.write('\n'+log.join('\n')+'\n')
    expect(h.run.showEnd).toBe(true);expect(journal.completed).toBe(6)
+   expect(scenes.seen.size).toBeGreaterThan(20);expect(scenes.shut).toEqual([])
 },300000)

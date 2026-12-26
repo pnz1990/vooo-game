@@ -4,6 +4,8 @@ import type {Fields} from '../../src/render/field'
 // Moss, grass and rock over something that has scales. As long as it sleeps
 // one takes the pebbles on its flanks for stones. `roused` shakes off the moss.
 export const hidePaint=/*glsl*/`
+   // Up on her legs, the foot of the hill lies behind the edge of her skin.
+   if(roused>.001&&P.y<-2.1)discard;
    vec2 p=P.xz;
    vec2 plane=p+vec2(.449,.286)*P.y;
    vec3 w=abs(n);

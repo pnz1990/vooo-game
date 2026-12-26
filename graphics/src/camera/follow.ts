@@ -24,8 +24,11 @@ export interface CameraScene extends Cast{
  * stage, a view. Whoever stands there gets it into the picture without a hand
  * on the look control; and as soon as there is one, it lets go. `share` says from
  * 0 to 1 how much he is there. Without a `turn` it only looks from higher up: for
- * rows of plants and hedges, over which one has to see. */
-export interface Stand{share(p:V):number;turn?:number;pitch:number;wide?:number;when?():boolean}
+ * rows of plants and hedges, over which one has to see. With `round` it is
+ * something he goes round: the lens stays outside, looking along his way and a
+ * little inwards, where no corner ever gets between it and him, and a push
+ * forward still leads along the way. */
+export interface Stand{share(p:V):number;turn?:number;round?:{at:V;inwards:number};pitch:number;wide?:number;when?():boolean}
 /** A round place, as a `share`. */
 export const spot=(at:V,radius:number)=>(p:V)=>Math.abs(p.y-at.y)<1.6?1-smooth(radius*.72,radius,Math.hypot(p.x-at.x,p.z-at.z)):0
 export interface FollowSettings{
@@ -114,6 +117,8 @@ export class FollowCamera<R extends CameraScene>{
    private pivot=new V()
    private probeYaw=0
    protected readonly turned=new PerspectiveCamera()
+   // The scene that is shown, and whether there is a clear way to it and back.
+   private readonly passage={of:undefined as Scene|undefined,out:true,back:undefined as boolean|undefined,ahead:new V(),beside:new V()}
 
    constructor(readonly lens:PerspectiveCamera,readonly run:R,protected readonly settings:FollowSettings={}){
       this.radius=this.distance=settings.radius??4.51
@@ -129,7 +134,7 @@ export class FollowCamera<R extends CameraScene>{
       this.focus=this.leading=false
       this.pan=opening&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:1
       this.bias=this.jump=this.landing=this.sidestep=this.defense=0
-      this.lastNear=this.clearance=this.back=this.sweep=this.drawn=this.lean=this.shift=this.veer=0
+      this.lastNear=this.clearance=this.back=this.sweep=this.drawn=this.lean=this.shift=this.veer=this.askew=0
       this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
       this.home=undefined
       this.distance=this.radius
@@ -142,7 +147,7 @@ export class FollowCamera<R extends CameraScene>{
       this.aim.copy(this.run.hero.p).y+=.94
       this.distance=this.radius
       this.lastNear=-1
-      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=0
+      this.clearance=this.sidestep=this.jump=this.landing=this.bias=this.defense=this.drawn=this.lean=this.shift=this.veer=this.askew=0
       this.corner.on=this.held.on=false;this.corner.next=0;this.held.seen=this.wary=this.feelers[0]=this.feelers[1]=0
       this.home=undefined
       this.bearing=this.heading;this.behind.reset(this.heading)
@@ -151,7 +156,7 @@ export class FollowCamera<R extends CameraScene>{
       this.recoverView()
    }
    get angle(){return this.heading}
-   get frame(){return this.heading+this.behind.offset+this.shift}
+   get frame(){return this.heading+this.behind.offset+this.shift-this.askew}
    get opening(){return 1-this.pan}
    rotate(yaw:number,up:number){
       if(Math.abs(yaw)+Math.abs(up)<1e-7)return
@@ -197,6 +202,7 @@ export class FollowCamera<R extends CameraScene>{
    protected get airControl(){return .4}
    protected get walkingPitch():number|undefined{return .25}
    steer(dt:number,forward:number,side:number){
+      this.forth=forward
       this.homeward(dt,Math.hypot(forward,side)>=.2)
       const {run,behind}=this,h=run.hero,auto=this.mode==='auto',looking=auto&&run.t<this.rest
       const free=auto&&!looking&&!run.spill&&!this.directed
@@ -405,7 +411,10 @@ export class FollowCamera<R extends CameraScene>{
       if(!held.on)return
       const f=held.fade?smooth(0,.26,t-held.fade):0
       if(f>=1){held.on=false;held.next=t+.1;return}
-      turned.position.copy(held.at).lerp(lens.position,f);turned.lookAt(this.pivot)
+      turned.position.copy(held.at).lerp(lens.position,f)
+      // Not through the stone he has just jumped from.
+      if(held.fade&&!this.clear(turned.position,lens.position)){held.on=false;held.next=t+.4;return}
+      turned.lookAt(this.pivot)
       // It turns after him no faster than one can follow.
       lens.quaternion.slerp(turned.quaternion,(1-f)*smooth(0,.16,t-held.since));lens.position.copy(turned.position)
       held.seen=t
@@ -529,24 +538,45 @@ export class FollowCamera<R extends CameraScene>{
       this.lens.lookAt(look)
       return (water?48:50)+12*portrait
    }
+   // It glides over to what is shown, and back again. With a wall or a hill in
+   // between, or too far to go in a moment, it is simply there.
+   private clear(from:V,to:V){
+      const way=this.passage.beside.subVectors(to,from),l=way.length()
+      return l<1||l<32&&this.run.floor.cameraDistance(from,way)>l-.6
+   }
    protected cutaway(scene:Scene,aspect:number,field:number){
-      const {lens,turned}=this,view=pose(scene,this.body,this.between)
+      const {lens,turned,passage}=this,tall=smooth(1.15,.495,aspect)
+      if(scene.glide&&passage.of!==scene){passage.of=scene;passage.back=undefined;pose({...scene,age:Math.min(1.5,scene.span)},passage.ahead,this.between,tall);passage.out=this.clear(lens.position,passage.ahead)}
+      const view=pose(scene,this.body,this.between,tall)
+      if(scene.glide&&scene.span-scene.age<1.2)passage.back??=!scene.cut&&this.clear(this.body,lens.position)
       const j=scene.shake?.(scene.age)??0,q=scene.age;if(j){this.body.x+=j*(Math.sin(q*31)+.6*Math.sin(q*47+1));this.body.y+=j*(Math.sin(q*37+2)+.7*Math.sin(q*53));this.between.y+=j*.7*Math.sin(q*41+.5)}
-      const w=scene.glide?smooth(0,1.5,scene.age)*(scene.cut?1:smooth(0,1.2,scene.span-scene.age)):1
+      const w=scene.glide?(passage.out?smooth(0,1.5,scene.age):1)*(passage.back?smooth(0,1.2,scene.span-scene.age):1):1
       lens.position.lerp(this.body,w);turned.position.copy(lens.position);turned.lookAt(this.between)
       lens.quaternion.slerp(turned.quaternion,w)
       return mix(field,2*Math.atan(Math.tan(view*Math.PI/360)*Math.max(1,1.5/aspect)**.62)*180/Math.PI,w)
    }
    /** What is shown just now, for a level that leaves the rest to the lens. */
    protected get showing():Scene|undefined{return undefined}
+   // How far forward the stick is, and by how much the picture is turned away from the way it leads.
+   private forth=0
+   private askew=0
    private attend(dt:number,following:number){
       let o:Stand|undefined,w=0
-      if(following>0)for(const s of this.settings.stands??[]){const k=s.when?.()===false?0:s.share(this.run.hero.p);if(k>w){o=s;w=k}}
+      const {p,v}=this.run.hero
+      if(following>0)for(const s of this.settings.stands??[]){const k=s.when?.()===false?0:s.share(p);if(k>w){o=s;w=k}}
       this.back=damp(this.back,o?.wide??0,2.2,dt)
       this.stood=clamp(w)
+      let turn=o?.turn,aside=0
+      if(o?.round){
+         const {at,inwards}=o.round,x=p.x-at.x,z=p.z-at.z,s=Math.sign(v.x*z-v.z*x),way=Math.atan2(z*s,x*s)
+         // Only with him, never against him: whoever runs at the lens runs at the lens.
+         if(this.forth>.3&&Math.abs(v.x*z-v.z*x)>1.4*Math.hypot(x,z)&&Math.abs(wrap(way-this.heading))<1.75){aside=-s*inwards*.6;turn=way-s*inwards}
+         else aside=this.askew
+      }
+      this.askew=damp(this.askew,aside*clamp(w),turn===undefined?1.2:3.2,dt)
       if(!o)return
       w*=following
-      if(o.turn!==undefined)this.heading+=clamp(wrap(o.turn-this.heading)*2.6,-1.9,1.9)*dt*w
+      if(turn!==undefined)this.heading+=clamp(wrap(turn-this.heading)*2.6,-1.9,1.9)*dt*w
       this.pitch=damp(this.pitch,o.pitch,2.4*w,dt)
    }
    // A level without authored shots already gets a playable follow view.

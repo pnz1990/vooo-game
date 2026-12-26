@@ -4,6 +4,8 @@ import {Waterfall} from '../../src/environment/waterfall'
 import {Site} from '../../src/gameplay/site'
 import {Terrain} from '../../src/gameplay/terrain'
 import type {Fields} from '../../src/render/field'
+import {V} from '../../src/math'
+import {Heave} from '../../src/render/heave'
 import {Directory,surface,type Floor,type Place,type Roamer} from '../game/places'
 import {floorOf,ruinOf} from '../render/paints'
 import {bays,causeway,relics,vineyard} from './crossing'
@@ -14,7 +16,11 @@ import {village_} from './village'
 
 /** The falls in the west. Behind them is a ledge one can stand on. */
 export const lantern=new Waterfall({name:'Lantern Falls',sill:[-84.7,13.1,.9],width:6.6,launch:[0,3.1],upstream:[.2,2.6],yaw:Math.PI/2,inletSeconds:4,seed:77,backlit:true})
-export interface Isle{site:Site<Place,Roamer>;floor:Floor;land:T.Group;hill:Hill;flora:Flora}
+export interface Isle{site:Site<Place,Roamer>;floor:Floor;land:T.Group;hill:Hill;flora:Flora;
+   /** The hill, with all that stands on it, when it gets up. And the bed of the lake under it, which stays behind. */
+   heave:Heave;bed:Heave}
+/** What lies on her, seen from above: the hill in the lake and the foot of its stairs. */
+const onHer='dot(P.xz/vec2(28.6,20.2),P.xz/vec2(28.6,20.2))<1.||abs(P.x)<3.3&&P.z>14.&&P.z<21.8',her=new T.Box3(new V(-28.6,-6,-20.2),new V(28.6,60,21.8))
 // The whole island, put up from nothing. Whoever wants to look at it hands it
 // to a stage, and whoever only wants to know whether one can walk there does
 // without.
@@ -35,5 +41,5 @@ export function island(u:Fields):Isle{
    for(const o of bays)for(let i=-3;i<=3;i++)floor.add({x:o.x+Math.cos(o.yaw)*i*.36,z:-o.n-Math.sin(o.yaw)*i*.36,radius:.17,bottom:o.y-.3,top:o.y+1.85,smallProp:true})
    // Nor through the tree on the roof of the temple.
    floor.add({x:0,z:-.5,radius:.62,bottom:crest.y+8.6,top:crest.y+16})
-   return {site,floor,land,hill:mount,flora:plants}
+   return {site,floor,land,hill:mount,flora:plants,heave:new Heave(onHer,her),bed:new Heave(onHer,her)}
 }

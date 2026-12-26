@@ -84,12 +84,12 @@ export class Blazes{
          b.root.position.copy(e.p)
          if(tossed)tumble(b.root,e)
          else b.root.rotation.set(0,e.yaw,0,'YXZ')
-         const mode=e.mode,flat=tossed?0:smooth(0,.096,age)
-         const puff=mode==='pant'?.1+.07*Math.sin(t*15):0
-         stride(b,e.phase*4.2,mode==='go'?.42:mode==='rev'?-.24+.04*Math.sin(t*50):mode==='pant'?.16:.08,flat+puff)
+         const mode=e.mood,flat=tossed?0:smooth(0,.096,age)
+         const puff=mode==='dizzy'?.1+.07*Math.sin(t*15):0
+         stride(b,e.phase*4.2,mode==='charge'?.42:mode==='brace'?-.24+.04*Math.sin(t*50):mode==='dizzy'?.16:.08,flat+puff)
          b.root.scale.setScalar(1-smooth(tossed?.319:.166,tossed?.582:.41,age))
-         b.fire.burn.value=mode==='go'?1.45:mode==='rev'?1.1+.3*Math.sin(t*28):mode==='pant'?.04:.55
-         b.fire.back.value=mode==='go'?1.15:mode==='trot'?.24:0
+         b.fire.burn.value=mode==='charge'?1.45:mode==='brace'?1.1+.3*Math.sin(t*28):mode==='dizzy'?.04:.55
+         b.fire.back.value=mode==='charge'?1.15:mode==='stroll'?.24:0
       })
    }
 }

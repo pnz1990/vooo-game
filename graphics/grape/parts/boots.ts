@@ -46,8 +46,7 @@ export class Boots implements Part<Place>{
       if(this.open||gate.lit<wanted||trail.scene||trail.busy)return
       flags.add('shrineOpen');r.dirty=true
       const {x,n}=cella,y=crest.y,see=new V(x,y+1.1,-n)
-      trail.show({id:'boots',span:5.4,glide:false,keys:[key(0,new V(x-1.5,y+1.95,-n+4.2),see,52,true),key(3.4,new V(x-.85,y+1.65,-n+3.2),see,48),key(5.4,new V(x-.7,y+1.6,-n+3.0),see,48)]},()=>{
-         r.speak('Two flames, and beside the temple a little shrine has opened! There are wings carved on its door.',5.6)
-      })
+      trail.show({id:'boots',span:5.4,glide:false,keys:[key(0,new V(x-1.5,y+1.95,-n+4.2),see,52,true),key(3.4,new V(x-.85,y+1.65,-n+3.2),see,48),key(5.4,new V(x-.7,y+1.6,-n+3.0),see,48)],
+         says:[{t:.7,time:5.8,text:'And beside the temple a little shrine opens! There are wings carved on its door.'}]})
    }
 }

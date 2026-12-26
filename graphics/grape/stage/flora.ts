@@ -11,6 +11,7 @@ import {Verge} from '../../src/environment/verge'
 import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
 import {celPaint} from '../../src/cast/paint'
+import {bow} from '../../src/render/shy'
 import {frondOf,giantBarkOf,grapeOf,violet} from '../render/paints'
 import {cella,climb,crest,onBack} from './hill'
 import {bays,painted,relay,stairs} from './crossing'
@@ -168,8 +169,10 @@ export function flora(u:Fields):Flora{
       else if(w<.17)l[i%3].push(put(x,y-.06,n,r(.6,1.1),r(0,TAU),tint()))
       else if(w<.26)k[i%4].push(seated(r,x,y-.05,-n,r(.6,1.3)))
    }
-   ferns.forEach((g,i)=>{stand(low,'Ferns '+i,g,frond,f[i],54).userData.noMirror=true})
-   broad.forEach((g,i)=>stand(low,'Broad leaves '+i,g,frond,l[i],72).userData.noMirror=true)
+   // As tall as he is, some of them. They bow where one looks at him over them.
+   const polite=bow(frondOf(u))
+   ferns.forEach((g,i)=>{stand(low,'Ferns '+i,g,polite,f[i],54).userData.noMirror=true})
+   broad.forEach((g,i)=>stand(low,'Broad leaves '+i,g,polite,l[i],72).userData.noMirror=true)
    bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,k[i],110);m.customDepthMaterial=green.cutout})
    // ---- grass, thinner in the shade
    const verge=new Verge(u,{seed:551,thinFrom:15,unmirrored:true,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})

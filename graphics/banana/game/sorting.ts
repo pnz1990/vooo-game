@@ -21,7 +21,10 @@ export const scenes:Record<string,Omit<Scene,'age'>>={
    shaft:{id:'shaft',span:9.6,glide:true,keys:[key(0,at(50.9,-47.3,44.1),at(49.4,-62,44.6),62,true),key(2.4,at(52.6,-50.4,43.8),at(47,-66,51),68),key(5,at(57,-51.4,45),at(46,-65,62),68),key(7.2,at(56,-53,44.6),at(44.4,-56,45),58),key(9.6,at(50.4,-54.4,43.6),at(43,-49.7,42.2),50)]},
    airA:{id:'airA',span:4.2,glide:true,keys:[key(0,at(61.4,-62.6,50),at(63.6,-58.4,49.4),54,true),key(4.2,at(60.8,-61.4,49.7),at(63.2,-58.2,48.8),48)]},
    airB:{id:'airB',span:4.4,glide:true,keys:[key(0,at(52,-72.6,54.6),at(50,-77,53.6),56,true),key(4.4,at(51.6,-73.2,54.2),at(47,-77.4,55),52)]},
-   spine:{id:'spine',span:11,glide:true,keys:[key(0,at(62.6,-70.4,60.4),at(50,-62,58),58,true),key(2.6,at(60.2,-68.4,57.4),at(50,-62,46),62),key(5.4,at(59.4,-55.4,44),at(50,-62,44),62),key(8,at(59.8,-54.6,56),at(50,-62,60),62),key(11,at(60,-52.8,68.4),at(50.4,-62,72.4),58)]},
+   // Three shots, for there is no way for the lens past the big wheel: over it, under it, and up with the trays.
+   spine:{id:'spine',span:11,glide:true,keys:[key(0,at(60.0,-68.2,57.9),at(50,-62,49),62,true),key(3.4,at(58.9,-67.2,56.8),at(50,-62,47),62),
+      key(3.42,at(59.2,-56.2,42.8),at(50,-62,45),62,true),key(6.4,at(59.4,-55.4,45.0),at(50,-62,47.4),62),
+      key(6.42,at(59.8,-54.6,55.6),at(50,-62,58.6),62,true),key(11,at(60,-52.8,68.4),at(50.4,-62,72.4),58)]},
    clock:{id:'clock',span:7,glide:true,keys:[key(0,at(60.4,-64,82.4),at(50,-46,88),60,true),key(3.4,at(56,-68,83.6),at(50,-46,87.6),56),key(7,at(52,-69.6,83),at(50,-46,87),50)]}
 }
 export type Where='hall'|'deep'|'lift'|'landing'|'bridge'|'reception'|'west'|'gifts'|'ledge'|'east'|'ring'|'south'|'westDeck'|'northDeck'|'arrival'|'street'|'end'|'trays'|'crown'|'high'|'shelf'|'chamber'|'letters'|'office'|'gangway'

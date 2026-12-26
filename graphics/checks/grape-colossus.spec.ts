@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {bells} from '../grape/parts/hollow'
-import {crest} from '../grape/stage/hill'
+import {crest,standing} from '../grape/stage/hill'
 import {V} from '../src/math'
 import {maroon} from './castaway'
 
@@ -15,6 +15,21 @@ describe('Grapezilla gets up',()=>{
       bot.until(()=>!run.trail.scene&&run.colossus.up,30).wait(1)
       expect(run.hero.p.y).toBeGreaterThan(crest.y-.2);expect(run.hero.grounded).toBe(true);expect(run.jan.battling).toBe(true);expect(run.jan.hp).toBe(5)
       const was=run.colossus.gone;bot.wait(4);expect(run.colossus.gone).toBeGreaterThan(was+12);expect(run.falls).toBe(0)
+   },20000)
+   it.each([['to the end',99],['until she is half up',3.2],['until one sees her face',8]] as const)('out of her lake, with the valley still round her, and in the end nothing of that is left, whoever looks on %s',(_,until)=>{
+      const m=maroon(before),{run,bot}=m,c=run.colossus,{heave,bed,hill}=c.isle;run.enemies.length=0;run.journal.flags.add('songGate');run.jan.rouse()
+      const calm=()=>[heave.high.value,bed.high.value,c.mama.root.position.y,hill.head.visible]
+      bot.until(()=>run.trail.scene?.id==='rise',20);let top=0
+      while(run.trail.scene?.id==='rise'&&run.trail.scene.age<Math.min(until,10.4)){
+         const {age}=run.trail.scene
+         bot.step({})
+         // She takes the hill along: her rim is always where the rock ends. And the valley stays until one is above the trees.
+         if(age>.2&&age<10.3){expect(c.mama.root.position.y).toBe(heave.high.value);expect(heave.high.value).toBeGreaterThanOrEqual(top);top=heave.high.value;expect(standing.up).toBe(false)}
+      }
+      expect(top).toBeGreaterThan(until<4?3:13)
+      if(until<99)bot.step({jump:true});else bot.until(()=>!run.trail.scene,20)
+      bot.wait(.2);expect(run.trail.scene).toBeUndefined();expect(standing.up).toBe(true);expect(calm()).toEqual([0,0,0,true]);expect(c.rise).toBe(1);expect(run.journal.flags.has('seen:rise')).toBe(true)
+      expect(run.hero.p.y).toBeGreaterThan(crest.y-.2)
    },20000)
    it('and one can stand on neck and tail while they move',()=>{
       const {run,bot}=aloft();for(const [x,n] of [[22,0],[27,0],[-22,0],[-30,0]] as const){run.hero.set(new V(x,run.floor.surface(x,-n,60)+.05,-n),0);bot.wait(3);expect(run.hero.grounded,`${x}`).toBe(true);expect(run.falls).toBe(0)}
@@ -38,6 +53,12 @@ describe('Grapezilla gets up',()=>{
       }
       expect(caught).toEqual([]);expect(run.falls).toBe(0)
    },60000)
+   it('and the wind knows her: under the parasol one sails from her neck out over her nose, and is only turned round beside her',()=>{
+      const {run,bot}=aloft([...three,'knotNeck']),h=run.hero,sail=(x:number,n:number,to:readonly [number,number],seconds:number)=>{h.set(new V(x,27,-n),0);h.v.set(0,-1,0);h.grounded=false;bot.step({jump:true,hold:true});for(let i=0;i<seconds*120;i++)bot.step({...bot.towards(...to),hold:true})}
+      bot.until(()=>run.colossus.lift>.97,6);bot.said.length=0
+      sail(18,0,[60,0],4);expect(h.p.x).toBeGreaterThan(39);expect(bot.said.join()).not.toContain('turning us round')
+      sail(20,-8,[20,-60],5);expect(-h.p.z).toBeGreaterThan(-27);expect(bot.said.join()).toContain('turning us round')
+   },20000)
    it('and whoever falls off is caught by the crowns and comes back to her',()=>{
       const {run,bot}=aloft();run.hero.set(new V(0,crest.y-3,26),0);run.hero.safe.set(0,crest.y+.05,7.4);bot.until(()=>run.down<=0&&run.hero.grounded&&run.hero.p.y>crest.y-1,9);expect(run.hero.p.y).toBeGreaterThan(crest.y-1)
    },20000)

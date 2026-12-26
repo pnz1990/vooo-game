@@ -99,9 +99,11 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
       for(const p of this.parts)p.reset?.()
    }
    /** Something is shown. What it leads to happens in any case. */
-   show(scene:Omit<Scene,'age'>,then?:()=>void){this.end();this.scene={...scene,age:0};this.after=then;this.glide.reset()}
+   show(scene:Omit<Scene,'age'>,then?:()=>void){this.end();this.scene={...scene,age:0};this.said=0;this.after=then;this.glide.reset()}
+   private said=0
+   private tell({says=[],age}:Scene,until=age){let o;while(this.said<says.length&&says[this.said].t<=until)o=says[this.said++];if(o)this.r.speak(o.text,o.time)}
    // Whoever comes back from a view has no eyes for what has crept up on him: a second's grace.
-   private end(){const f=this.after,{hero}=this.r;if(this.scene)hero.immune=Math.max(hero.immune,1.4);this.scene=undefined;this.after=undefined;f?.()}
+   private end(){const f=this.after,{hero}=this.r;if(this.scene){this.tell(this.scene,Infinity);hero.immune=Math.max(hero.immune,1.4)}this.scene=undefined;this.after=undefined;f?.()}
    private marks(){
       const list=this.wrist;list.length=0
       for(const e of this.r.enemies)if(e.hit<0&&!e.peace)list.push({id:e.def.id,at:e.p.clone().setY(e.p.y+e.heart),foe:e})
@@ -129,7 +131,7 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
    stepOrders(dt:number,orders:Orders){
       if(this.scene){
          const s=this.scene
-         s.age+=dt
+         s.age+=dt;this.tell(s)
          if(s.age>.5&&(orders.interact||orders.jump)||s.age>=s.span)this.end()
          orders.interact=orders.jump=orders.shoot=orders.dash=orders.guard=orders.bonk=false;orders.east=orders.north=0
       }

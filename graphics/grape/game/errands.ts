@@ -13,12 +13,12 @@ const water=(r:Run):Aim=>{
 const breeze=(r:Run):Aim=>{
    const lit=r.journal.flags.has('breathRest'),hot=r.trail.ember>0
    if(!hot)return lit?{at:halt,hint:'Fetch fire from the second bowl'}:{at:spark,hint:'Take fire from the bowl'}
-   return lit?{at:r.hero.p.y>8?niche:new V(leafA.x,r.hero.p.y,leafA.z),hint:'Up the wall on two leaves'}:{at:halt,hint:'Past the caves that breathe'}
+   return lit?{at:r.hero.stood>8?niche:new V(leafA.x,r.hero.p.y,leafA.z),hint:'Up the wall on two leaves'}:{at:halt,hint:'Past the caves that breathe'}
 }
 const middle=new V(dial.x,dial.y,-dial.n),terrace=new V(balcony.x,balcony.y,-balcony.n-.9)
 const floor=(r:Run):Aim=>r.hero.p.distanceTo(terrace)<7.5?{at:middle,hint:'Turn the rings until the fire runs in'}:{at:terrace,hint:'Up to the wheels above the court'}
 const trees=(r:Run):Aim=>{
-   const has=(id:string)=>r.journal.flags.has(id),hot=r.trail.ember>0,at=(id:string)=>r.fires.bowls.find(o=>o.id===id)!.at,{p}=r.hero,up=p.y>8,near=(o:Deck)=>up&&Math.hypot(p.x-o.x,p.z+o.n)<5.4
+   const has=(id:string)=>r.journal.flags.has(id),hot=r.trail.ember>0,at=(id:string)=>r.fires.bowls.find(o=>o.id===id)!.at,{p,stood}=r.hero,up=stood>8,near=(o:Deck)=>up&&Math.hypot(p.x-o.x,p.z+o.n)<5.4
    if(has('leafTie'))return hot||near(decks.c)?{at:at('flameLeaves'),hint:'Over the bridge with the flame'}:{at:at('leafB'),hint:'Take fire from the bowl'}
    if(has('leafB'))return near(decks.b)?{at:onDeck(decks.c,fromC,3.9,.9),hint:'Set fire to the knot that holds the bridge'}:up?{at:onDeck(decks.b,toA,3),hint:'Over to the next tree, by vine'}:{at:r.book.get('groveCap').at,hint:'Up into the tree by mushroom'}
    if(has('leafA'))return up?{at:at('leafB'),hint:'Shoot the flame over to the next tree'}:{at:r.book.get('groveCap').at,hint:'Up into the tree by mushroom'}

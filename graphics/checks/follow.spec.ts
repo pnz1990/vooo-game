@@ -4,6 +4,7 @@ import {V} from '../src/math'
 import {Course} from '../src/environment/course'
 import {CameraRoutes} from '../src/camera/routes'
 import {FollowCamera} from '../src/camera/follow'
+import {key,pose,type Scene} from '../src/camera/scenes'
 
 function rig(){
    let space=20
@@ -69,5 +70,29 @@ describe('Reusable camera director',()=>{
          // And then it is his again.
          camera.rotate(.8,0);step(0,1);expect(off(camera.angle-(Math.PI-run.hero.yaw))).toBeGreaterThan(.6)
       }
+   })
+   it('glides over to what is shown, and cuts when something stands in between',()=>{
+      for(const free of [true,false]){
+         let scene:Scene|undefined
+         const run={hero:{p:new V(),yaw:Math.PI,grounded:true,guard:false,pace:0,v:new V()},floor:{cameraDistance:(_:V,arm:V)=>free?arm.length():Math.min(5,arm.length()),land:()=>0},t:0,enemies:[]}
+         class Showing extends FollowCamera<typeof run>{protected override get showing(){return scene}}
+         const camera=new Showing(new PerspectiveCamera(49,16/9,.045,1850),run),at=camera.lens.position,last=new V(),there=new V(9,3,-2)
+         camera.reset();for(let i=0;i<30;i++)camera.render(1/60)
+         const home=at.clone();let most=0;last.copy(at)
+         scene={id:'far',age:0,span:5,glide:true,keys:[key(0,there,new V(0,1,0),40,true),key(5,there,new V(0,1,0),40)]}
+         for(;scene.age<scene.span;scene.age+=1/60){camera.render(1/60);most=Math.max(most,at.distanceTo(last));last.copy(at);if(scene.age>1.6&&scene.age<3.7)expect(at.distanceTo(there)).toBeLessThan(.01)}
+         scene=undefined;camera.render(1/60);most=Math.max(most,at.distanceTo(last))
+         expect(at.distanceTo(home)).toBeLessThan(.4)
+         if(free)expect(most).toBeLessThan(.6);else expect(most).toBeGreaterThan(5)
+      }
+   })
+   it('shows on an upright screen what is off to one side, if the scene says so',()=>{
+      const eye=new V(0,2,20),far=new V(0,3,26),mid=new V(),side=new V(12,2,0),keys=[key(0,eye,mid,40,true),key(4,eye,mid,40,false,[far,side])],at=new V(),look=new V()
+      const s:Scene={id:'side',age:4,span:4,glide:false,keys}
+      expect(pose(s,at,look)).toBe(40);expect(at).toEqual(eye);expect(look).toEqual(mid)
+      pose(s,at,look,1);expect(at.distanceTo(far)).toBeLessThan(1e-6);expect(look.distanceTo(side)).toBeLessThan(1e-6)
+      pose(s,at,look,.5);expect(look.x).toBeCloseTo(6)
+      // And nothing of the scene itself has changed.
+      expect(keys[1].look).toBe(mid);pose({...s,age:0},at,look,1);expect(look).toEqual(mid)
    })
 })
