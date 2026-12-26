@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,TAU,damp,mix,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
+import {fracture} from '../../src/art/rock'
 import {ring,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
 import {brink,type Crumb} from '../game/climb'
@@ -9,21 +10,20 @@ import {bark} from './ground'
 import {sheer} from '../../src/render/shy'
 import {Puffs} from './gales'
 
-// Dry, pale, and full of cracks, so that nobody takes it for a plank. The
-// cracks gape while it is stood on.
+// Dry, pale, and split into plates that are longer along the wood than across
+// it, so that nobody takes it for a plank. The cracks gape while it is stood on.
 const cracked=/*glsl*/`
    {
       vec2 q=vec2(patchUV.x/1.4,patchUV.y*2.);
-      vec2 bent=q+.16*(texture(randomField,q*.31+crumbs.y).gb-.5);
-      vec4 a=texture(randomField,bent*.105+crumbs.y*vec2(.37,.71)),b=texture(randomField,bent*.21+crumbs.y*vec2(.83,.29));
+      vec4 wind=texture(randomField,q*.31+crumbs.y);
+      vec2 at=q*vec2(.47,.21)+.045*(wind.gb-.5)+crumbs.y*vec2(.37,.71);
+      vec4 slabs=texture(plates,at),chips=texture(plates,at*2.6+.31);
       float level=step(.5,abs(n.y)),gape=crumbs.x;
-      float wide=mix(.013,.044,gape),fine=mix(.0055,.024,gape),pitch=max(1e-6,length(fwidth(bent)));
-      // How far away the line is, and not how nearly the noise is even there: that drew lakes and islands.
-      float vein=min(abs(a.g-.5)*pitch/max(1e-6,length(vec2(dFdx(a.g),dFdy(a.g))))/wide,abs(b.b-.5)*pitch/max(1e-6,length(vec2(dFdx(b.b),dFdy(b.b))))/fine);
-      float narrow=sat(1.4*fine/pitch);
-      float gap=(1.-smoothstep(.45,1.,vein))*level*mix(.30,1.,narrow),lip=(1.-smoothstep(1.,2.6,vein))*level*(1.-gap)*narrow;
+      float gap=level*(1.-smoothstep(mix(.018,.10,gape),mix(.055,.17,gape)+.6*fwidth(slabs.r),slabs.r+.03*(wind.r-.5)));
+      float fine=level*(1.-gap)*(1.-smoothstep(.01,mix(.05,.11,gape)+.6*fwidth(chips.r),chips.r))*smoothstep(.35,.6,wind.b+.4*gape);
+      float lip=level*(1.-gap)*smoothstep(.30,.10,slabs.r);
       base=mix(base,(.05+1.30*dot(base,vec3(.3,.5,.2)))*vec3(1.86,1.32,.88),.66);
-      base*=1.-.86*gap;base+=base*.42*lip;
+      base*=(.84+.32*slabs.b)*(1.-.84*gap)*(1.-.42*fine);base+=base*.22*lip;
       ao*=1.-.5*gap;rim*=1.-gap;
    }
 `
@@ -55,9 +55,10 @@ export class Flakes{
    private grown:number[]
    private pose=new T.Object3D()
    constructor(u:Fields,readonly list:readonly Crumb[],readonly inside:boolean){
+      u.plates??={value:fracture()}
       const paint=bark(u,T.DoubleSide,sheer,cracked),shape=flake()
       paint.vertexShader='attribute vec2 crumble;varying vec2 crumbs;\n'+paint.vertexShader.replace('patchUV=uv;','patchUV=uv;crumbs=crumble;')
-      paint.fragmentShader='varying vec2 crumbs;\n'+paint.fragmentShader
+      paint.fragmentShader='varying vec2 crumbs;uniform sampler2D plates;\n'+paint.fragmentShader
       this.crumbs=new T.InstancedBufferAttribute(new Float32Array(list.flatMap((_,i)=>[0,i*.619+.13])),2)
       shape.setAttribute('crumble',this.crumbs)
       this.mesh=new T.InstancedMesh(shape,paint,list.length)

@@ -99,13 +99,18 @@ export function hollow(u:Fields,shades?:Shades){
    ribs(limb,r)
    porch(wood,metal,paper,tiles,ridge,stone,r)
    const {x,y,n}=mouth
+   // The rock ends just below the lawn, wherever there is lawn above it. Its split tops would lie in the grass like boxes.
+   const below=(px:number,pn:number,top:number,wide:number)=>{
+      for(const [i,j] of [[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8],[.6,.6],[-.6,.6]]){const h=cap(heart,px+i*wide,pn+j*wide);if(h>top-3)top=Math.min(top,h-.16)}
+      return top
+   }
    // Rock on either side and over the crown, so nothing gapes.
    for(const [dx,top,foot,wide,dn] of [[-3.5,43.1,35.6,1.25,.9],[-4.9,42.4,35.2,1.2,.8],[3.5,43,35.6,1.25,.9],[4.8,42.2,35.2,1.15,.7],[-1.5,43.4,41.35,1.15,.95],[.2,43.5,41.45,1.2,1],[1.7,43.4,41.3,1.1,.9]] as const)
-      pillar(rock,at(x+dx,0,n+dn+.1),top,foot,wide,new V(),r,.8,r(),r(.92,1.08))
+      pillar(rock,at(x+dx,0,n+dn+.1),below(x+dx,n+dn+.1,top,wide),foot,wide,new V(),r,.8,r(),r(.92,1.08))
    // From the door to the pink fall the cliff steps back in split blocks.
    for(const [dx,top,foot,wide,dn] of [[4.2,43.8,38.6,1.15,3.4],[5.7,43.7,37.6,1.1,3],[7,43.8,38.8,1.2,3.5],[8.4,43.6,38,1.1,3.3],[9.6,43.4,37.2,1.15,3.9],[10.7,43.2,38.8,.95,4.6],
       [6.2,40.6,34.6,.95,1.9],[7.5,41.2,35.6,.9,2.3],[8.9,40.4,34.2,1.05,2.6],[10.2,40.9,35.4,.9,3.4],[7.9,38.4,32.8,.9,1.5],[9.7,38,32.4,.95,2.3],[11,38.6,33.2,.8,3.6]] as const)
-      pillar(rock,at(x+dx,0,n+dn),top,foot,wide,new V(0,0,-.05),r,.34,r(),r(.9,1.1))
+      pillar(rock,at(x+dx,0,n+dn),below(x+dx,n+dn,top,wide),foot,wide,new V(0,0,-.05),r,.34,r(),r(.9,1.1))
    // The old tree has put two feet down either side of the door.
    const tint=new T.Color(0x9a704f)
    const leg=(s:number,k:number,spots:[number,number,number,number][])=>{

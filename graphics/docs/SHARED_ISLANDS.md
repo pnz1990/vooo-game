@@ -114,6 +114,12 @@ Things that took a while to find out:
   (`facesOf`, `lay`). Whoever picks one of three directions for every dot gets torn edges where the direction changes.
 - `Rocks.add` is for stones on the ground. What somebody stands beside is a `Rocks.boulder`: split along planes, worn at
   the edges, tapered below. One can become the other without a change to any other stone.
+- `Rocks.rest` lays a boulder on the ground: give the ground, how wide it is and how high it stands out; the rest of it is
+  below. A pile is one big one and a few half as large, turned every way. Cracks in stone, clay, lava or dry bark come from
+  the texture `plates` (`fracture`): `.r` is how far the next crack is, `.b` one shade per plate. Level lines of a noise look
+  like the coasts on a map. Stretch the plates along the wood where there is a grain.
+- What is put round something in a ring, or along a rim, asks the ground at each place, and is left out where there is none.
+  `Draft` refuses a point that is nowhere, while developing and in the tests; in the finished game such a shape would be gone.
 - `Relief` cuts its land along the slopes, so neither a shore nor a ridge nor the foot of a cliff has teeth. `amend` gives it
   new heights once the whole land is known: where the border of an island runs over a slope, put a low shoulder of rock
   there, or he stops at something that cannot be seen (`checks/grape-whole.spec.ts` finds every such place). Dice that
@@ -438,7 +444,7 @@ each scene. Pass a seeded rng for variation and use `at(east,north,height)` from
 | masonry and render/stonework | Mason lays walls, flights, columns of drums and paving. `chip`, `skew` and `tip` in a BlockStyle knock off the edges, pull the corners out of square and tilt a slab. stonework(u, { worn, moss }) is the paint for whatever a Mason has laid: moss that grows out of the joints, a bare middle where people walk, a soft carved band. |
 | render/pebbles | GLSL for a path. `trodden` turns the bare earth of any floor paint into one that is walked on: wheel ruts, and stones of two sizes with a side in the light. Give it the distance from the edge of the path and the darkest and lightest stone. Islands 1, 2 and 5 use it. `pebbles` is one layer of stones by itself. `lying(n, lean)` keeps the stones round on a slope: hand it the lean of the chart the pattern is laid on. |
 | render/hole | A shaft in the ground without digging one: a flat disc shows what the eye would meet inside of it, down to a glow at the bottom. `celPaint(u, hole(radius), {heart, on})`; let the disc follow the slope. |
-| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). `stalk` lets a big leaf begin as a stem `shed` is a single petal that has come off, for whatever lies on a path or turns in the wind. |
+| art/petals | blade is one bent blade. leaf takes an outline (`outlines`: vine, ivy, heart, oval) and costs no more; `sway` moves it along with the stem it hangs on. No diamonds of four points for leaves, seeds or petals. `fern` in environment/jungle gives a near one and a plain one for from 13 metres on; hand both to the stand (`userData.distant`). `stalk` lets a big leaf begin as a stem. `shed` is a single petal that has come off, for whatever lies on a path or turns in the wind; `fine` rounds its outline when it is as long as an arm. |
 | logs | halfLog is a split trunk to sit on or to cross by, logPaint its rings and bark. |
 | drift | A wood without an end below somebody who is carried over it: trees with all their leaves close by, plainer ones, and the plainest (`Kind.last`) as far as the mountains. `ground` may rise towards them, `bare` keeps clearings free. It is painted after all that is solid, the nearest trees and their outer leaves first (`outsideFirst`): what is covered costs the card nothing. The ground under a thick wood comes last. |
 | render/torch and render/steam | ember is a flame and embers its sparks, for a torch and for a bowl alike (gameplay/fire lights them). Clouds are puffs that go up once: dust, flour, a dream that leaves. steam rises for ever. |

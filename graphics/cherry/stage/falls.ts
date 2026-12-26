@@ -28,9 +28,10 @@ void main(){
    c=mix(c,mix(vec3(.47,.625,.655),vec3(1.,.975,.955),smoothstep(.30,.62,strand+.18*thread.r)),young);
    vec2 f=P.xz*vec2(.31,.23)+vec2(0.,t*.1);
    vec4 run=texture(randomField,f);
-   vec4 run2=texture(randomField,P.xz*.93+vec2(.03,.17)*t);
-   vec3 pool=mix(vec3(.60,.52,.66),vec3(.93,.78,.80),sat(run.g*.9+run2.r*.45-.2));
-   pool=mix(pool,vec3(1.,.93,.90),smoothstep(.62,.78,run.r*.55+run2.g*.5));
+   vec4 run2=texture(randomField,P.xz*.47+vec2(.03,.11)*t);
+   // Up on the lawn it is the same water as in the brooks round the tree, with petals on it.
+   vec3 pool=mix(vec3(.24,.43,.50),vec3(.52,.68,.70),sat(run.g*.9+run2.r*.45-.2));
+   pool=mix(pool,vec3(1.,.80,.83),.8*smoothstep(.60,.70,run.r*.45+run2.g*.55));
    c=mix(pool,c,falls);
    float edge=1.-smoothstep(.74,1.,abs(info.x)+.32*(grain.r-.5)*falls);
    float fray=smoothstep(.12,.7,info.z);
@@ -48,10 +49,11 @@ function sheet(b:Draft,o:Fall,rows:number,cols:number,start:number){
       side.set(-down.z,0,down.x)
       if(side.lengthSq()<1e-6)side.set(1,0,0)
       side.normalize()
-      const s=start+f*o.long
+      // What begins above the lip is a spring: narrow at first, and it winds.
+      const s=start+f*o.long,young=start<0?Math.sqrt(Math.sin(Math.PI/2*Math.min(1,f/.62))):1,bend=start<0?.62*Math.sin(f*5.2+o.seed)*(1-f):0
       for(let i=0;i<=cols;i++){
-         const u=i/cols*2-1,wide=o.half*(1+.34*smooth(.1,1,f)*Math.max(0,s)*.05)
-         p.lerpVectors(o.line[k],o.line[k+1],g).addScaledVector(side,u*wide)
+         const u=i/cols*2-1,wide=o.half*young*(1+.34*smooth(.1,1,f)*Math.max(0,s)*.05)
+         p.lerpVectors(o.line[k],o.line[k+1],g).addScaledVector(side,u*wide+bend*o.half)
          p.addScaledVector(down.set(Math.sin(u*5+o.seed),0,Math.cos(u*4-o.seed)),.16*smooth(0,.2,f)*(s>0?1:0))
          b.point(p,c,u*o.half,s,u,o.seed*.13,Math.max(0,s)/Math.max(1,o.long+start))
       }
@@ -88,7 +90,7 @@ export function falls(u:Fields){
    for(const [id,a,half,long] of [['faraway1',-1.72,2.6,30],['faraway1',-1.36,1.5,27],['faraway2',-1.7,3,34],['faraway3',-1.2,3.4,38],['faraway4',-1.62,3.2,33],['faraway5',-1.9,2.8,40],['faraway6',-2.2,3.2,34]] as const){
       const s=isleOf.get(id)!,[x,n]=onCap(s,a,1.0),lip=new V(x,s.y-.15,-n),out=new V(Math.cos(a)*s.d,0,-Math.sin(a)*s.w).normalize()
       const back=lip.clone().addScaledVector(out,-s.d*.62)
-      sheet(b,{line:[back.setY(s.y+.35),lip.clone().addScaledVector(out,-s.d*.3).setY(s.y+.3),lip.clone().setY(s.y+.05),lip.clone().addScaledVector(out,.3)],half:half*1.1,long:s.d*.6,seed:x},8,4,-s.d*.6)
+      sheet(b,{line:[back.setY(s.y+.35),lip.clone().addScaledVector(out,-s.d*.3).setY(s.y+.3),lip.clone().setY(s.y+.05),lip.clone().addScaledVector(out,.3)],half:half*1.1,long:s.d*.6,seed:x},16,6,-s.d*.6)
       plunge(lip,out,half,long,x*.1,true)
    }
    const stream=b.mesh(new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`
