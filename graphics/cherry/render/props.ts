@@ -6,12 +6,15 @@ import {Carpenter,joinery} from '../../src/art/joinery'
 import {loft,oval} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
 import {petal,piping} from '../../src/cast/form'
+import {shed} from '../../src/art/petals'
 import {celPaint} from '../../src/cast/paint'
 import {lit} from '../../src/render/glow'
 import type {Fields} from '../../src/render/field'
 import {leaf,type Place} from '../game/places'
 import {bark,cliff,turf} from './ground'
 import {pillar} from '../stage/crag'
+import {hue} from '../stage/turf'
+import {Rocks,stone} from '../../src/art/rock'
 import {lantern} from '../stage/crafts'
 
 export {lit}
@@ -57,7 +60,7 @@ export function silverBell(u:Fields,o:Place){
    root.userData.swing=swing;root.userData.heat=heat
    // How it hangs: from a bent pole that leans out over nothing, or on a
    // chain from the rock above.
-   const {from,crook}=o.hung!,b=new Draft(),ties=new Draft(),wedges=new Draft(),local=(p:V)=>p.clone().sub(o.at)
+   const {from,crook}=o.hung!,b=new Draft(),ties=new Draft(),wedges=new Rocks(40),local=(p:V)=>p.clone().sub(o.at)
    if(crook){
       const a=local(from),c=local(crook),d=c.clone().sub(a).setY(0),l=d.length(),h=c.y-a.y
       d.normalize()
@@ -71,7 +74,7 @@ export function silverBell(u:Fields,o:Place){
          for(let i=0;i<=8;i++)for(const s of [0,1])ties.point(p.clone().add(new V(-d.z*i*.02,-i*.17,d.x*i*.02)).addScaledVector(d,s*.16),new T.Color(c1).multiplyScalar(1-.03*i),s,i/8,1,i/8,k)
          ties.join(f,1,8)
       }
-      for(let i=0;i<5;i++){const g=i*1.3;pillar(wedges,spot(0,0).add(new V(Math.cos(g)*.34,0,Math.sin(g)*.34)),a.y+.16+.05*(i%3),a.y-.5,.22,new V(),rng(40+i),0,.3*i,.9)}
+      for(let i=0;i<5;i++){const g=i*1.3,p=spot(0,0).add(new V(Math.cos(g)*.36,0,Math.sin(g)*.36));wedges.rest(p.x,a.y,p.z,.27,.17+.05*(i%3),{moss:.3,color:hue,size:16})}
       piping(ties,[spot(l*1.02,h*.95),new V(0,top+.02,0)],.03,0xd0ad7c,5,2)
    }else{
       const a=local(from),n=Math.round(a.y/.2)
@@ -80,7 +83,7 @@ export function silverBell(u:Fields,o:Place){
          piping(ties,loop(10,g=>p.clone().add(new V(x?0:Math.sin(g)*.07,Math.cos(g)*.13,x?Math.sin(g)*.07:0))),.022,0x59525f,5,1)
       }
    }
-   if(wedges.count)root.add(wedges.mesh(cliff(u),'Bell wedges'))
+   if(wedges.count)root.add(wedges.mesh(stone(u),'Bell wedges'))
    root.add(b.mesh(bark(u),'Bell pole'),ties.mesh(celPaint(u,'rim=.13;wrap=.2;',{},'P.xz+=A.y*A.y*vec2(sin(t*2.6+P.y*2.+A.z*9.),cos(t*2.1+P.y*1.6))*(.16+.5*wind);'),'Bell cord'))
    return root
 }
@@ -208,19 +211,26 @@ export function islets(u:Fields,list:{at:V;w:number;d:number;deep:number}[]){
    return root
 }
 
+/** One of the five petals on the ground where a wind begins, its notch outwards. `level` says how high the ground is there. */
+export function token(b:Draft,x:number,z:number,turn:number,from:number,to:number,wide:number,level=(_x:number,_z:number)=>0){
+   const s=Math.sin(turn),c=Math.cos(turn),ink=new T.Color(),pale=new T.Color(0xfff1ea),deep=new T.Color(rose)
+   shed(b,(along,across,rise,tone)=>{
+      const d=mix(from,to,.5+.5*along),w=across*wide/.57,X=x+s*d+c*w,Z=z+c*d-s*w
+      b.point(new V(X,level(X,Z)+.03+rise*.22,Z),ink.copy(pale).lerp(deep,smooth(-1.1,.9,along)*(.72+.28*Math.abs(across)/.57)).multiplyScalar(tone),across,.5+.5*along,.981)
+   },true)
+}
 // Where a petal stream begins: a ring of stones with the island's mark,
 // and a slow whirl over it that shows which way it means to go.
 export function windwell(u:Fields,asks=false){
-   const root=new T.Group(),stone=new Draft(),mark=new Draft(),r=rng(asks?91:90),heat={value:.6}
+   const root=new T.Group(),low=new Rocks(asks?91:90),mark=new Draft(),r=rng(asks?91:90),heat={value:.6}
    for(let i=0;i<11;i++){
-      const a=(i+r(-.15,.15))*TAU/11,p=new V(Math.sin(a)*1.02,0,Math.cos(a)*1.02)
-      pillar(stone,p,r(.1,.2),-.4,r(.15,.22),new V(),r,.4,r(),1.1)
+      const a=(i+r(-.15,.15))*TAU/11
+      low.rest(Math.sin(a)*1.02,0,Math.cos(a)*1.02,r(.17,.25),r(.10,.19),{moss:.4,color:hue,size:14})
    }
    for(let i=0;i<5;i++){
-      const a=i*TAU/5,d=new V(Math.sin(a),0,Math.cos(a)),s=new V(d.z,0,-d.x)
-      petal(mark,d.clone().multiplyScalar(.12).setY(.035),d.clone().multiplyScalar(.78).setY(.035),s.multiplyScalar(.2),rose,new V(0,.03,0))
+      token(mark,0,0,i*TAU/5,.10,.80,.24)
    }
-   root.add(stone.mesh(cliff(u),'Wind stones'),mark.mesh(lit(u,heat,'add=C*heat*(.55+.25*sin(t*2.1));rim=.14;'),'Wind mark'))
+   root.add(low.mesh(stone(u),'Wind stones'),mark.mesh(lit(u,heat,'base*=mix(vec3(.88,.60,.68),vec3(.94,.80,.84),patchUV.y);add=C*vec3(.62,.26,.33)*heat*(.30+.32*patchUV.y)*(1.+.4*sin(t*2.1));rim=.10;'),'Wind mark'))
    root.userData.heat=heat
    return root
 }

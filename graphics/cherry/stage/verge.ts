@@ -4,7 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {blade,leaf,outlines} from '../../src/art/petals'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {decks,cap,drowned,heart,isles,mouth,onCap,terrace,type Isle} from './isles'
+import {decks,cap,drowned,heart,isles,mouth,onCap,terrace,type Deck,type Isle} from './isles'
 import {lawnBlades} from './turf'
 
 // What hangs over the edge of an isle: long grass that has lost its
@@ -38,12 +38,15 @@ function strand(r:Dice,long:number,flowers:boolean){
    }
    return b.geometry()
 }
+const lands=(d:Deck,x:number,n:number,y:number)=>{const e=d.road.near(x,n);return e.distance<=d.half+.5&&Math.abs(e.y-y)<=2.4}
+// A way of clouds rests on nothing and most of the time is not there: the grass below it hangs on.
+const clouded=(_:Isle,x:number,n:number,y:number)=>decks.some(d=>d.build==='cloud'&&lands(d,x,n,y))
 // No curtain in front of a door, over a bridge head or under a stream.
 function open(s:Isle,x:number,n:number,y:number){
    if(drowned(s,x,n)<.25)return false
    if(s===heart&&n<-20&&Math.abs(x-mouth.x)<4.4)return false
    if(Math.abs(x-terrace.x)<terrace.w+.6&&Math.abs(n-terrace.n)<terrace.d+.6&&Math.abs(y-terrace.y)<3)return false
-   return decks.every(d=>{const e=d.road.near(x,n);return e.distance>d.half+.5||Math.abs(e.y-y)>2.4})
+   return !decks.some(d=>lands(d,x,n,y))
 }
 export function verges(u:Fields,stones:{at:V;w:number;d:number}[]=[]){
    const root=new T.Group(),r=rng(4021)
@@ -54,13 +57,13 @@ export function verges(u:Fields,stones:{at:V;w:number;d:number}[]=[]){
    for(const s of isles){
       if(s.far)continue
       const cells=kinds.map(()=>[] as T.Matrix4[]),girth=TAU*Math.sqrt((s.w*s.w+s.d*s.d)/2)
-      const put=(a:number,kind:number,scale:number,out:number)=>{
+      const put=(a:number,kind:number,scale:number,out:number,r_=r,may=open)=>{
          onCap(s,a,1,q);onCap(s,a+.01,1,e)
          const tx=e[0]-q[0],tn=e[1]-q[1],l=Math.hypot(tx,tn),ox=tn/l,on=-tx/l,sign=Math.sign(ox*(q[0]-s.x)+on*(q[1]-s.n)),y=cap(s,...onCap(s,a,.999,e),0)
-         if(!open(s,q[0],q[1],y))return
+         if(!may(s,q[0],q[1],y))return
          place.position.set(q[0]+ox*sign*out,y+.06,-(q[1]+on*sign*out))
-         place.rotation.set(0,Math.atan2(ox*sign,-on*sign)+r(-.35,.35),0)
-         place.scale.set(scale*r(.9,1.15),scale*r(.8,1.25),scale);place.updateMatrix()
+         place.rotation.set(0,Math.atan2(ox*sign,-on*sign)+r_(-.35,.35),0)
+         place.scale.set(scale*r_(.9,1.15),scale*r_(.8,1.25),scale);place.updateMatrix()
          cells[kind].push(place.matrix.clone())
       }
       const n=Math.round(girth/.4)
@@ -70,6 +73,8 @@ export function verges(u:Fields,stones:{at:V;w:number;d:number}[]=[]){
          if(r()<.16+.5*smooth(.5,.8,thick))put(a+r(-.01,.01),3+Math.floor(r(0,2.99)),r(.85,1.2),r(.04,.12))
          if(r()<.1*smooth(.35,.7,noise(Math.cos(a)*s.w*.2-s.seed,Math.sin(a)*s.d*.2+4)))put(a,6+Math.floor(r(0,1.99)),r(.9,1.2),r(.06,.12))
       }
+      const own=rng(4022)
+      for(let i=0;i<n;i++)put((i+own(-.4,.4))*TAU/n,Math.floor(own(0,2.99)),own(.85,1.25),own(.02,.12),own,clouded)
       cells.forEach((list,i)=>{
          if(!list.length)return
          const m=new T.InstancedMesh(kinds[i],i<3?grass:leaf,list.length)

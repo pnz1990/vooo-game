@@ -57,9 +57,18 @@ export function leaf(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Col
  for(let i=0;i<many;i++)b.triangle(k,k+1+i,k+1+(i+1)%many)
 }
 /** A single petal that has come off: narrow where it grew, round and notched at the other end, its rim curled up. `put` lays each
- *  of its points, from -1 to 1 along it and as much less across, `rise` above whatever it lies on. */
-export function shed(b:Draft,put:(along:number,across:number,rise:number,tone:number)=>void){
- const k=b.count,half=[[-.60,.25],[.04,.55],[.66,.56],[1.04,.24]]
+ *  of its points, from -1 to 1 along it and as much less across, `rise` above whatever it lies on. `fine` is for one as long as
+ *  an arm, with an outline that is round from near. */
+export function shed(b:Draft,put:(along:number,across:number,rise:number,tone:number)=>void,fine=false){
+ const k=b.count
+ if(fine){
+    for(let j=0;j<=14;j++)for(let i=0;i<=6;i++){
+       const f=.5-.5*Math.cos(Math.PI*j/14),s=i/3-1,g=f*(1-.09*(1-Math.abs(s))*smooth(.6,1,f)),y=s*.57*Math.sin(Math.PI*(.012+.838*f**.86))**.72
+       put(2*g-1,y,.34*y*y+.10*(2*g-1)**2,1+.05*Math.cos(s*9)*(1-f))
+    }
+    b.join(k,6,14);return
+ }
+ const half=[[-.60,.25],[.04,.55],[.66,.56],[1.04,.24]]
  put(.12,0,0,.97);put(-1.04,0,.16,.80)
  for(const [x,y] of half)put(x,y,.30*y*y+.10*x*x,.92+.12*x)
  put(.90,0,.07,1)

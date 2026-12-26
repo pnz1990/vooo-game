@@ -13,13 +13,14 @@ import {Silks} from '../actors/silks'
 import type {Run} from '../game/run'
 import {taiko} from '../stage/arbour'
 import {east,eye,levelOf,pillars,southEast,standOf,timekeeper,wheels,windRoad} from '../stage/canopy'
-import {pillar} from '../stage/crag'
-import {cap,heart} from '../stage/isles'
+import {hue} from '../stage/turf'
+import {Rocks,stone} from '../../src/art/rock'
+import {cap,heart,isleOf} from '../stage/isles'
 import {barrowSpot,rollsBy,stoneOut} from '../stage/knotwork'
-import {cliff,granite} from './ground'
+import {granite} from './ground'
 import type {Heaven} from './heaven'
 import {lotus,small} from './lotus'
-import {blossom,gilt,lit} from './props'
+import {blossom,gilt,lit,token} from './props'
 import type {Realm} from './realm'
 import {shy} from '../../src/render/shy'
 import {Watcher} from './watcher'
@@ -209,24 +210,24 @@ export class Gales{
    // Two winds may come out of one flower: the second only blows higher.
    private twin=pillars.map((o,i)=>pillars.findIndex(q=>q.x===o.x&&q.n===o.n)<i)
    constructor(readonly g:Heaven,readonly run:Run,readonly realm:Realm){
-      const {u,shades}=g,r=rng(9091),{root}=this,still=new T.Group(),live=new T.Group(),stones=new Draft(),glow=new Draft(),wood=new Carpenter(6611,8),trim=new Draft(),paint=new Draft()
+      const {u,shades}=g,r=rng(9091),{root}=this,still=new T.Group(),live=new T.Group(),stones=new Rocks(9092),glow=new Draft(),wood=new Carpenter(6611,8),trim=new Draft(),paint=new Draft()
       root.name='Gales'
       // -- a flower at the foot of every pillar, in a ring of low stones
       const inks:[number,number,number][]=[[0xb0486a,0xec94a8,0xffdcd6],[0xb98a3c,0xf3c878,0xfff0cf],[0x9a5aa0,0xd9a0d6,0xfbe2f2]]
       pillars.forEach((o,i)=>{
          if(this.twin[i])return
-         const main=i<3,tone=inks[i<3?i:0],f=lotus(u,small(...tone,main?1.18:1.02),{seed:30+i,heart:0xffdc8e,glow:0xffc0a8,stamens:main?26:16}),lean=o.id==='lookoutWell'
+         const main=i<3,tone=inks[i<3?i:0],f=lotus(u,small(...tone,main?1.18:1.02),{seed:30+i,heart:0xffdc8e,glow:0xffc0a8,stamens:main?26:16}),lean=o.id==='lookoutWell',isle=isleOf.get(o.id.slice(0,-4))??heart
          f.position.set(o.x,o.foot-.02,-o.n)
          f.traverse(q=>{q.userData.noClip=true})
          this.flowers[i]=f;live.add(f)
          if(lean)return
          for(let j=0;j<9;j++){
-            const a=(j+r(-.2,.2))*TAU/9,x=o.x+Math.sin(a)*1.62,n=o.n-Math.cos(a)*1.62,y=main?cap(heart,x,n):o.foot
-            pillar(stones,new V(x,y,-n),y+r(.05,.12),y-.4,r(.17,.27),new V(),r,.4,r(),1.1)
+            const a=(j+r(-.2,.2))*TAU/9,x=o.x+Math.sin(a)*1.78,n=o.n-Math.cos(a)*1.78
+            stones.rest(x,cap(isle,x,n),-n,r(.20,.31),r(.07,.15),{moss:.4,color:hue,size:14})
          }
-         for(let j=0;j<5;j++){const a=j*TAU/5,d=new V(Math.sin(a),0,Math.cos(a)),p=new V(o.x,o.foot+.03,-o.n);petal(glow,p.clone().addScaledVector(d,1.15),p.clone().addScaledVector(d,1.95),new V(d.z,0,-d.x).multiplyScalar(.20),0xf0a2ae,new V(0,.03,0))}
+         for(let j=0;j<5;j++)token(glow,o.x,-o.n,j*TAU/5,.74,1.42,.25,(x,z)=>cap(isle,x,-z))
       })
-      still.add(stones.mesh(cliff(u),'Wind stones'))
+      still.add(stones.mesh(stone(u),'Wind stones'))
       this.marks=glow.mesh(lit(u,this.warm,shy+'add=C*heat*(.30+.12*sin(t*2.1+P.x));rim=.14;wrap=.4;'),'Wind marks')
       this.marks.userData.noClip=this.marks.userData.noShade=true;root.add(this.marks)
       // -- three paper wheels on long bamboo rods

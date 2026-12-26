@@ -138,6 +138,8 @@ export class Rocks extends Draft {
       this.triangle(last,last+i+1,last+i)
     }
  }
+ /** A boulder that lies on the ground: so high above it, and as deep in it as it takes on a slope. */
+ rest(x:number,ground:number,z:number,wide:number,tall:number,options:RockOptions={}){const h=tall*.62+wide*.30+.10;this.boulder(x,ground+tall-h*.86,z,wide,h,wide*.92,options)}
  // One that somebody stands beside. Stone splits along planes and is then worn: so there is a handful of planes, turned
  // every way, whose edges are rounded, and over them lie the layers, the lumps and what has been chipped off the edges.
  // It throws the common dice as often as `add` does, and then its own: no other stone changes when one becomes a boulder.

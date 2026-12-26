@@ -6,8 +6,7 @@ import {meadowMaterial,tuft} from '../../src/art/meadow'
 import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
 import {Bloom,blossoms,laurel,type Puff} from '../render/blossom'
-import {cliff} from '../render/ground'
-import {pillar} from './crag'
+import {Rocks,stone} from '../../src/art/rock'
 import {cap,carpet,drowned,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
 import {boleAt} from './bole'
 import {trees} from './sakura'
@@ -112,20 +111,22 @@ export const stones=boulders.flatMap(([id,dx,dn,size,tall])=>{
    const s=isles.find(o=>o.id===id)!,x=s.x+dx,n=s.n+dn
    return inset(s,x,n)>size*.4?[{x,n,y:cap(s,x,n),size,tall,isle:s}]:[]
 })
+/** The colour the shared rock takes on here, warm like the cliffs. */
+export const hue=0xa3928c
 export function rubble(u:Fields,shades?:Shades){
-   const root=new T.Group(),b=new Draft(),r=rng(610)
+   const root=new T.Group(),b=new Rocks(610),r=rng(610)
    root.name='Boulders'
-   // The isle's own rock where it breaks the surface: split blocks that lean
-   // on each other, the tallest in the middle, with moss on their heads.
+   // The isle's own rock where it breaks the surface, worn round by the weather: one big boulder, and smaller ones that
+   // lean on it, with moss on their heads.
    for(const o of stones){
-      const at=new V(o.x,0,-o.n),foot=o.y-.55,turn=r(0,TAU),count=Math.round(4+o.size*1.6),lean=new V(Math.cos(turn)*.1,0,Math.sin(turn)*.1)
-      pillar(b,at,o.y+o.tall*r(1,1.12),foot,o.size*.56,lean,r,r(.4,.8),r(),r(1,1.14))
+      const turn=r(0,TAU),count=Math.round(3+o.size*1.7)
+      b.rest(o.x,o.y,-o.n,o.size*.74,o.tall*r(1,1.12),{moss:r(.5,.8),color:hue,size:o.size>1.2?30:24})
       for(let i=0;i<count;i++){
-         const a=turn+(i+r(-.24,.24))*TAU/count,k=i%3,d=o.size*[.52,.62,.8][k]*r(.92,1.08),h=o.tall*[.78,.52,.24][k]*r(.86,1.14),w=o.size*[.4,.34,.2][k]*r(.9,1.12)
-         pillar(b,at.clone().add(new V(Math.cos(a)*d,0,Math.sin(a)*d*.86)),o.y+h,foot,w,new V(-Math.cos(a)*.13,0,-Math.sin(a)*.13),r,r(.3,.8),r(),r(.94,1.12))
+         const a=turn+(i+r(-.24,.24))*TAU/count,k=i%3,d=o.size*[.60,.74,.92][k]*r(.92,1.08),w=o.size*[.42,.34,.21][k]*r(.9,1.12)
+         b.rest(o.x+Math.cos(a)*d,o.y,-o.n+Math.sin(a)*d*.86,w,o.tall*[.70,.46,.22][k]*r(.86,1.14),{moss:r(.4,.8),color:hue,size:w>.4?20:14})
       }
    }
-   root.add(b.mesh(cliff(u),'Mossy boulders'))
+   root.add(b.mesh(stone(u),'Mossy boulders'))
    shades?.register(root,STILL)
    return root
 }
