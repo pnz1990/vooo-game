@@ -1,6 +1,7 @@
 import type {WaterProfile} from '../environment/water'
 import type {Visibility} from './visibility'
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {V} from '../math'
 import {colourTarget,pass} from './film'
 import {WindBands} from './windBands'
@@ -340,7 +341,7 @@ export class Lake {
     this.mirror.setSize(Math.ceil(w*.58),Math.ceil(h*.58))
     this.out.setSize(w,h)
  }
- prepare(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility,rect?:T.Vector4){
+ prepare(renderer:Painter,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility,rect?:T.Vector4){
     const {u,reflected:cam}=this
     const eye=camera.position
     if(u.spectral.value>0)this.bands.update(u.t.value,eye.y,u.waves.value)
@@ -402,7 +403,7 @@ export class Lake {
  private plain?:ReturnType<typeof pass>
  /** Without any water: the picture as it is, but in a canvas of its own, so that
   * whatever is drawn on top may still read how far away things are. */
- dry(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
+ dry(renderer:Painter,camera:T.PerspectiveCamera,source:T.WebGLRenderTarget){
     this.plain??=pass('varying vec2 tex;uniform sampler2D scene;void main(){gl_FragColor=vec4(texture2D(scene,tex).rgb,1.);}',{scene:{value:null}})
     this.plain.material.uniforms.scene.value=source.texture
     renderer.setRenderTarget(this.out);renderer.render(this.plain,camera)
@@ -410,7 +411,7 @@ export class Lake {
  }
  /** The `scene` with this lake in it: first all that is solid, into `solid`, then the water over it, and then whatever one
   * can see through. Mist, spray and sparks hang before the water as well, and any sooner it would wash them away. */
- draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,solid:T.WebGLRenderTarget,on:{before?():void;after?():void}={}){
+ draw(renderer:Painter,scene:T.Scene,camera:T.PerspectiveCamera,solid:T.WebGLRenderTarget,on:{before?():void;after?():void}={}){
     const {surface,out,u}=this,f=surface.material.uniforms
     f.eyeAxes.value=camera.matrixWorld
     f.invProjection.value=camera.projectionMatrixInverse

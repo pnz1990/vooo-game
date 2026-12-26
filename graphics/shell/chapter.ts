@@ -16,7 +16,7 @@ import {clamp,type V} from '../src/math'
 import {Readout} from '../src/render/readout'
 import type {Meter} from '../src/render/meter'
 import type {LightStudy} from '../src/state'
-import type {WebGLRenderer} from 'three'
+import type {Painter} from '../src/gpu/painter'
 import {after,healed} from './ledger'
 import {keep,settings} from './settings'
 import {keepHere} from './offline'
@@ -44,7 +44,7 @@ export interface Journeyman extends Tale{
 }
 export interface Stage<R extends Journeyman>{
    readonly run:R
-   readonly g:{canvas:HTMLCanvasElement;renderer:WebGLRenderer;state:LightStudy;meter:Meter;resize():void}
+   readonly g:{canvas:HTMLCanvasElement;renderer:Painter;state:LightStudy;meter:Meter;resize():void}
    readonly lens:ConstructorParameters<typeof Controller>[0]&{mode:'auto'|'manual';render(seconds:number):void;point(at:V):void;readonly angle:number}
    readonly pip:{show(at:V):void;reset(run:R):void}
    readonly gait:{reset(hero:R['hero']):void}

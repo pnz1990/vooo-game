@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from "../src/gpu/painter"
 import {LIVE,STILL,Shades,moving} from '../src/render/shadow'
 import {Visibility} from '../src/render/visibility'
 import {expect,it} from 'vitest'
@@ -83,7 +84,7 @@ it('always binds an initialised shadow map when starting or returning to an unoc
    const renderer={
       setRenderTarget(b:T.WebGLRenderTarget|null){if(b?.depthTexture)targets.add(b.depthTexture)},
       render(){}
-   } as unknown as T.WebGLRenderer
+   } as unknown as Painter
    setLight(f,fresh(),0)
    shades.register(new T.Group(),LIVE)
    for(const active of [0,1,0]){
@@ -97,7 +98,7 @@ it('always binds an initialised shadow map when starting or returning to an unoc
 it('redraws a map out of sight, a slice in each frame, and never shows half of one',()=>{
    const f=lights(),shades=new Shades(f),scene=new T.Scene(),visibility=new Visibility(new T.Group(),new T.Group())
    const drawn:(T.Texture|null)[]=[];let to:T.Texture|null=null
-   const renderer={autoClear:true,setRenderTarget(b:T.WebGLRenderTarget|null){to=b?.depthTexture??null},render(){drawn.push(to)}} as unknown as T.WebGLRenderer
+   const renderer={autoClear:true,setRenderTarget(b:T.WebGLRenderTarget|null){to=b?.depthTexture??null},render(){drawn.push(to)}} as unknown as Painter
    for(let i=0;i<20;i++)scene.add(new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial()))
    shades.register(scene);shades.cycling=true
    const maps=()=>[f.wideMap.value,f.nearbyMap.value,f.glancingMap.value] as T.Texture[]

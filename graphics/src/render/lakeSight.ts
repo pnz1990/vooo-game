@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {pass} from './film'
 
 // Fine enough for a pond between two bushes: whoever misses it takes the reflection away, and the water turns pale.
@@ -7,10 +8,9 @@ const across=12,up=7
 const strips=across+up
 
 // Read the extents of the lake as separate horizontal and vertical strips.
-// Only ask the driver for a result once the query is ready. No pixel
-// readback, fences or waits. Idle cameras can reuse a recent observation.
+// The card counts what it paints of each and tells some frames later: nobody
+// waits for it. Idle cameras can reuse a recent observation.
 class Observation {
-   ids:WebGLQuery[]=[]
    position=new T.Vector3()
    orientation=new T.Quaternion()
    projection=new T.Matrix4()
@@ -28,11 +28,10 @@ class Observation {
          this.position.distanceToSquared(camera.position)<.527&&
          Math.abs(this.orientation.dot(camera.quaternion))>.99944
    }
-   ready(gl:WebGL2RenderingContext){
-      return gl.getQueryParameter(this.ids[strips-1],gl.QUERY_RESULT_AVAILABLE)
-   }
-   read(gl:WebGL2RenderingContext){
-      const seen=(i:number)=>gl.getQueryParameter(this.ids[i],gl.QUERY_RESULT)
+   ready=false
+   counts=new BigUint64Array(strips)
+   read(){
+      const seen=(i:number)=>this.counts[i]>0n
       let left=across,right=0,bottom=up,top=0
       for(let i=0;i<across;i++)if(seen(i)){
          left=Math.min(left,i);right=i+1
@@ -80,19 +79,15 @@ export class LakeSight{
    private available=[new Observation(),new Observation(),new Observation()]
    private last?:Observation
    private still=0
-   private context:WebGL2RenderingContext
    readonly rect=new T.Vector4(0,0,1,1)
-   constructor(private renderer:T.WebGLRenderer){
-      this.context=this.renderer.getContext() as WebGL2RenderingContext
-   }
+   constructor(private renderer:Painter){}
    visible(camera:T.PerspectiveCamera){
-      const gl=this.context
       while(this.stale.length){
          const p=this.stale[0]
-         if(!p.ready(gl))break
+         if(!p.ready)break
          this.stale.shift()
          if(this.last)this.available.push(this.last)
-         p.read(gl)
+         p.read()
          this.last=p
       }
       this.rect.set(0,0,1,1)
@@ -103,17 +98,12 @@ export class LakeSight{
    }
    sample(camera:T.PerspectiveCamera,depth:T.DepthTexture){
       if(!this.available.length||camera.position.y<=.514)return
-      const {context:gl,renderer}=this
+      const {renderer}=this
       const last=this.last
       if(last&&last.position.distanceToSquared(camera.position)<.00019&&
          Math.abs(last.orientation.dot(camera.quaternion))>.999997&&last.projection.equals(camera.projectionMatrix)&&++this.still<7)return
       this.still=0
       const p=this.available.pop()!
-      while(p.ids.length<strips){
-         const id=gl.createQuery()
-         if(!id){this.available.push(p);return}
-         p.ids.push(id)
-      }
       p.record(camera)
       const f=this.probe.material.uniforms
       f.eye.value=camera.matrixWorld
@@ -121,18 +111,9 @@ export class LakeSight{
       f.depth.value=depth
       f.range.value.set(camera.near,camera.far)
       renderer.setRenderTarget(this.target)
-      const clear=renderer.autoClear
-      renderer.autoClear=false
-      renderer.setScissorTest(true)
-      for(let i=0;i<strips;i++){
-         if(i<across)renderer.setScissor(i*width/across,0,width/across,height)
-         else renderer.setScissor(0,(i-across)*height/up,width,height/up)
-         gl.beginQuery(gl.ANY_SAMPLES_PASSED,p.ids[i])
-         renderer.render(this.probe,camera)
-         gl.endQuery(gl.ANY_SAMPLES_PASSED)
-      }
-      renderer.setScissorTest(false)
-      renderer.autoClear=clear
+      p.ready=false
+      renderer.count(this.probe,camera,Array.from({length:strips},(_,i)=>i<across?[i*width/across,0,width/across,height]:[0,(i-across)*height/up,width,height/up]))
+         .then(counts=>{p.counts=counts;p.ready=true}).catch(()=>{p.counts=new BigUint64Array(strips).fill(1n);p.ready=true})
       this.stale.push(p)
    }
 }

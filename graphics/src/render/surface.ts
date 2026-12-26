@@ -7,14 +7,14 @@ export const surfaceVert=/*glsl*/`
  varying vec3 P,N,C,A;
  varying vec2 patchUV;
  uniform float t,wind;
- #include <common>
- #include <skinning_pars_vertex>
  void main(){
    vec3 transformed=position;
    vec3 objectNormal=normal;
-   #include <skinbase_vertex>
-   #include <skinning_vertex>
-   #include <skinnormal_vertex>
+   #ifdef USE_SKINNING
+    mat4 limb=skinning();
+    transformed=(limb*vec4(transformed,1.)).xyz;
+    objectNormal=mat3(limb)*objectNormal;
+   #endif
    C=color;A=mask;
    patchUV=uv;
    #ifdef USE_INSTANCING

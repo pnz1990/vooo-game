@@ -1,10 +1,11 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {colourTarget} from './film'
 
 // Build every paint and hand over every mesh while the title is up. The first
 // strawberry or geyser to come into view would otherwise hold the picture until
 // its program is linked.
-export async function warmUp({renderer,scene,camera}:{renderer:T.WebGLRenderer;scene:T.Scene;camera:T.PerspectiveCamera},idle:()=>boolean){
+export async function warmUp({renderer,scene,camera}:{renderer:Painter;scene:T.Scene;camera:T.PerspectiveCamera},idle:()=>boolean){
    const small=colourTarget(16,9,true),spare=new T.Group(),seen=new Set<T.Material>()
    scene.traverse(o=>{
       if(o instanceof T.Mesh)for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){

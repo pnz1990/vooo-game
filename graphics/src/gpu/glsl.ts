@@ -64,7 +64,7 @@ export function preprocess(text:string,given:Record<string,string|number|boolean
       const m=/^#\s*(\w*)\s*([\s\S]*)$/.exec(k.s)!,word=m[1],rest=m[2].trim(),top=open.at(-1)
       if(word==='ifdef'||word==='ifndef'||word==='if'){
          flush()
-         const is=on&&(word==='if'?holds(rest):macros.has(rest.split(/\s/)[0])===(word==='ifdef'))
+         const is:boolean=on&&(word==='if'?holds(rest):macros.has(rest.split(/\s/)[0])===(word==='ifdef'))
          open.push({on:is,done:is,above:on});on=is
       }else if(word==='elif'){flush();top!.on=top!.above&&!top!.done&&holds(rest);top!.done||=top!.on;on=top!.on}
       else if(word==='else'){flush();top!.on=top!.above&&!top!.done;top!.done=true;on=top!.on}
@@ -128,7 +128,6 @@ export class Unit{
    readonly functions=new Map<string,Fn[]>()
    readonly structs=new Map<string,{node:Node;fields:Map<string,string>}>()
    private scopes:Map<string,Sym>[]=[]
-   private inside?:Fn
    private users=new Set<Sym|Fn>()
 
    readonly list:Token[]
@@ -164,7 +163,7 @@ export class Unit{
    read(){while(this.now.t!=='end')this.top.push(this.outer());return this}
    /** Lines that stand inside of a function where these names are known. */
    lines(names:Record<string,string>={}){
-      const fn:Fn={name:'',as:'',ret:'void',params:[],uses:this.users=new Set()};this.inside=fn
+      this.users=new Set()
       this.scopes=[new Map(),new Map()];for(const [name,ty] of Object.entries(names))this.scopes[0].set(name,{name,ty,kind:'local',assigned:true})
       while(this.now.t!=='end')this.top.push(this.statement())
       return this
@@ -239,8 +238,8 @@ export class Unit{
          all.push(f);this.functions.set(name,all)
       }
       if(this.is(';')){this.at++;this.scopes=[];return this.node('nothing',a,'void')}
-      f.params=params;this.inside=f;this.users=f.uses
-      const body=this.block(false);this.inside=undefined;this.scopes=[]
+      f.params=params;this.users=f.uses
+      const body=this.block(false);this.scopes=[]
       f.body=body
       return f.node=this.node('fn',a,'void',{fn:f,body})
    }

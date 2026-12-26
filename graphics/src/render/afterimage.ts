@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {V} from '../math'
 import {globals,type Fields} from './field'
 import {pass} from './film'
@@ -151,7 +152,7 @@ export class Afterimage{
       this.u.finer.value=Math.log2(w/wide)-this.sharp
    }
    sharp=.6
-   resolve(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,colour:T.Texture,raw:T.WebGLRenderTarget,who:readonly Walker[]){
+   resolve(renderer:Painter,camera:T.PerspectiveCamera,colour:T.Texture,raw:T.WebGLRenderTarget,who:readonly Walker[]){
       const s=this.pass.material.uniforms,[now,past]=this.pages
       s.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
       camera.projectionMatrix.copy(this.clean);camera.projectionMatrixInverse.copy(this.cleanBack)

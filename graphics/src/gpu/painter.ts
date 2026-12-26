@@ -1,0 +1,460 @@
+import * as T from 'three'
+import {card,onCard,pageOf,viewOf} from './device'
+import {memory,type Field,type Memory} from './block'
+import {Press,pipeline,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet} from './programs'
+
+// Draws a scene of three.js on the card. It is asked the way the painter of three.js is asked, so that whoever paints an
+// island need not know what is behind it: into which picture, with which lens, what is wiped away before.
+//
+// Everything of a frame goes into one roll of orders, handed over when the script lets go of the thread or somebody wants
+// to know something. Whatever changes from one thing to the next lies in one long strip of memory, written once.
+
+const room=1<<23
+/** Values for one roll of orders, one after another. */
+class Strip{
+   private readonly bytes=new ArrayBuffer(room)
+   readonly m=memory(this.bytes)
+   readonly buffer:GPUBuffer
+   at=0
+   constructor(private readonly device:GPUDevice,private readonly step:number){
+      this.buffer=device.createBuffer({label:'strip',size:room,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+   }
+   take(size:number){
+      const o=this.at
+      this.at=Math.ceil((o+size)/this.step)*this.step
+      if(this.at>room)throw Error('More values in one picture than there is room for')
+      return o
+   }
+   get left(){return room-this.at}
+   send(){if(this.at)this.device.queue.writeBuffer(this.buffer,0,this.bytes,0,Math.ceil(this.at/4)*4);this.at=0}
+}
+
+/** Numbers on the card, and which of their versions. */
+interface Copy{buffer:GPUBuffer;version:number;used:number;size:number}
+type Attribute=T.BufferAttribute|T.InterleavedBufferAttribute
+const shared=(a:Attribute)=>(a as T.InterleavedBufferAttribute).isInterleavedBufferAttribute
+
+/** One paint on things that come in one way. */
+interface Use{
+   program:Program;version:number;words:string
+   /** Its values as they were written last, in which roll and where. */
+   last?:Memory;roll:number;at:number
+   own:Field[];textures:(GPUTexture|undefined)[];group?:GPUBindGroup
+   pipes:Map<string,GPURenderPipeline>
+}
+interface Item{
+   o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number
+   use:Use;pipe:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+}
+interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean}
+
+const eye=new T.Vector3(),frustum=new T.Frustum(),toScreen=new T.Matrix4(),spot=new T.Vector4(),none=T.Object3D.prototype.onBeforeRender,noneAfter=T.Object3D.prototype.onAfterRender
+const wrap:Record<number,GPUAddressMode>={[T.RepeatWrapping]:'repeat',[T.ClampToEdgeWrapping]:'clamp-to-edge',[T.MirroredRepeatWrapping]:'mirror-repeat'}
+const compare:Record<number,GPUCompareFunction>={[T.LessCompare]:'less',[T.LessEqualCompare]:'less-equal',[T.GreaterCompare]:'greater',[T.GreaterEqualCompare]:'greater-equal',[T.EqualCompare]:'equal',[T.AlwaysCompare]:'always',[T.NeverCompare]:'never',[T.NotEqualCompare]:'not-equal'}
+
+export class Painter{
+   autoClear=true
+   readonly device=card!.device
+   readonly press:Press
+   readonly info={autoReset:true,render:{frame:0,calls:0,triangles:0},memory:{geometries:0,textures:0,get programs(){return 0}},programs:[] as unknown[],reset(){this.render.calls=this.render.triangles=0}}
+   private readonly context:GPUCanvasContext
+   private target:T.RenderTarget|null=null
+   private ink=new T.Color(0,0,0);private inkAlpha=1
+   private readonly strip:Strip
+   private readonly bones:Strip
+   /** Which roll of orders this is. */
+   private roll=1
+   private orders?:GPUCommandEncoder
+   private pass?:GPURenderPassEncoder
+   private passOf?:{target:T.RenderTarget|null;sheet:Sheet}
+   private readonly after:(()=>void)[]=[]
+   private readonly copies=new WeakMap<object,Copy>()
+   private readonly kept=new WeakMap<T.Object3D,Kept[]>()
+   private readonly uses=new WeakMap<T.Material,Map<string,Use>>()
+   private readonly seatGroups=new WeakMap<object,{group:GPUBindGroup;seats:GPUBuffer;tints:GPUBuffer}>()
+   private readonly samplers=new Map<string,GPUSampler>()
+   private readonly empty:GPUBuffer
+   private readonly noSeats:GPUBindGroup
+   private readonly nothing:Record<'2d'|'3d'|'depth'|'cube',GPUTexture>
+   private common={m:memory(new ArrayBuffer(0)),roll:0,at:0,size:0}
+   private commonGroup?:GPUBindGroup
+   private readonly skeletons=new WeakMap<T.Skeleton,{roll:number;at:number;bind:T.Matrix4;back:T.Matrix4}[]>()
+   /** Told of every pass, by whoever measures: may put marks of time around it. */
+   clock?:{writes():GPURenderPassTimestampWrites|undefined}
+
+   constructor(readonly domElement:HTMLCanvasElement,readonly u:Record<string,T.IUniform>){
+      if(!card)throw Error('This game needs a browser with WebGPU')
+      const {device}=this
+      this.context=domElement.getContext('webgpu') as GPUCanvasContext
+      this.context.configure({device,format:card.format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC|GPUTextureUsage.TEXTURE_BINDING})
+      this.press=new Press(u)
+      const step=device.limits.minUniformBufferOffsetAlignment
+      this.strip=new Strip(device,step);this.bones=new Strip(device,64)
+      this.empty=device.createBuffer({size:64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX})
+      this.noSeats=this.seatGroup(this.empty,this.empty)
+      const blank=(format:GPUTextureFormat,dimension:GPUTextureDimension='2d',layers=1)=>device.createTexture({size:[1,1,layers],format,dimension,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
+      this.nothing={'2d':blank('rgba8unorm'),'3d':device.createTexture({size:[1,1,1],format:'rgba8unorm',dimension:'3d',usage:GPUTextureUsage.TEXTURE_BINDING}),depth:blank('depth24plus'),cube:blank('rgba8unorm','2d',6)}
+      const programs=()=>this.press.count
+      Object.defineProperty(this.info.memory,'programs',{get:programs});Object.defineProperty(this.info,'programs',{get:()=>({length:programs()})})
+   }
+   private seatGroup(seats:GPUBuffer,tints:GPUBuffer){
+      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:96}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}}]})
+   }
+
+   // The things around it
+   setSize(w:number,h:number,style=true){
+      this.domElement.width=w;this.domElement.height=h
+      if(style){this.domElement.style.width=w+'px';this.domElement.style.height=h+'px'}
+   }
+   setAnimationLoop(step:((ms:number)=>void)|null){
+      const mine=this.beat=step??undefined
+      const go=(ms:number)=>{if(this.beat!==mine||!mine)return;requestAnimationFrame(go);mine(ms)}
+      if(mine)requestAnimationFrame(go)
+   }
+   private beat?:(ms:number)=>void
+   setRenderTarget(t:T.RenderTarget|null){this.target=t}
+   getRenderTarget(){return this.target}
+   setClearColor(c:T.ColorRepresentation,alpha=1){this.ink.set(c);this.inkAlpha=alpha}
+   getClearColor(into:T.Color){return into.copy(this.ink)}
+   getClearAlpha(){return this.inkAlpha}
+   initRenderTarget(t:T.RenderTarget){for(const x of t.textures)onCard(x);if(t.depthTexture)onCard(t.depthTexture)}
+   /** What is to be done once these orders are on their way. */
+   then(f:()=>void){this.after.push(f)}
+
+   // The roll of orders
+   encoder(){
+      if(!this.orders){this.orders=this.device.createCommandEncoder();queueMicrotask(()=>this.flush())}
+      return this.orders
+   }
+   /** Between two passes. */
+   close(){
+      if(!this.pass)return
+      this.pass.end();this.pass=undefined
+      const t=this.passOf!.target;this.passOf=undefined
+      if(t)for(const x of t.textures)if(x.generateMipmaps)(card!.three.backend as unknown as {textureUtils:{_generateMipmaps(t:GPUTexture,e:GPUCommandEncoder):void}}).textureUtils._generateMipmaps(onCard(x).texture,this.encoder())
+   }
+   flush(){
+      this.close()
+      if(!this.orders)return
+      this.strip.send();this.bones.send()
+      this.device.queue.submit([this.orders.finish()])
+      this.orders=undefined;this.roll++
+      for(const f of this.after.splice(0))f()
+   }
+   clear(){this.open(true)}
+   private sheet(t:T.RenderTarget|null):Sheet{
+      if(!t)return {key:'canvas',colours:[card!.format],canvas:true}
+      const colours=t.textures.map(x=>onCard(x).format),depth=t.depthBuffer?onCard(this.depthOf(t)).format:undefined
+      return {key:colours.join()+'|'+(depth??''),colours,depth,canvas:false}
+   }
+   private depthOf(t:T.RenderTarget){
+      return t.depthTexture??=new T.DepthTexture(t.width,t.height,T.UnsignedIntType)
+   }
+   private open(wipe:boolean,occlusionQuerySet?:GPUQuerySet){
+      const t=this.target
+      if(this.pass&&!wipe&&!occlusionQuerySet&&this.passOf!.target===t)return this.pass
+      this.close()
+      const sheet=this.sheet(t),{r,g,b}=this.ink,clearValue={r,g,b,a:this.inkAlpha},loadOp=wipe?'clear' as const:'load' as const
+      const views=t?t.textures.map(pageOf):[this.context.getCurrentTexture().createView()]
+      const pass=this.pass=this.encoder().beginRenderPass({
+         colorAttachments:views.map(view=>({view,loadOp,storeOp:'store' as const,clearValue})),
+         depthStencilAttachment:sheet.depth?{view:pageOf(t!.depthTexture!),depthLoadOp:loadOp,depthStoreOp:'store',depthClearValue:1}:undefined,
+         timestampWrites:this.clock?.writes(),occlusionQuerySet})
+      this.passOf={target:t,sheet}
+      if(t){const {x,y,z,w}=t.viewport;if(x||y||z!==t.width||w!==t.height)pass.setViewport(x,y,z,w,0,1)}
+      return pass
+   }
+   /** What was painted last, as it stands in the canvas or in a picture of its own: four numbers for every point, from the top. */
+   async read(t:T.RenderTarget|null=null,which=0):Promise<{width:number;height:number;data:Uint8Array|Float32Array}>{
+      this.close()
+      const texture=t?onCard(t.textures[which]).texture:this.context.getCurrentTexture(),{width,height,format}=texture
+      const size=format==='rgba16float'?8:format==='rg16float'?4:4,row=Math.ceil(width*size/256)*256,out=this.device.createBuffer({size:row*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+      this.encoder().copyTextureToBuffer({texture},{buffer:out,bytesPerRow:row},[width,height]);this.flush()
+      await out.mapAsync(GPUMapMode.READ)
+      const raw=new Uint8Array(out.getMappedRange()),tight=new Uint8Array(width*height*size)
+      for(let y=0;y<height;y++)tight.set(raw.subarray((t?height-1-y:y)*row,(t?height-1-y:y)*row+width*size),y*width*size)
+      out.destroy()
+      if(size===4&&format!=='rg16float'){if(format.startsWith('bgra'))for(let i=0;i<tight.length;i+=4){const b=tight[i];tight[i]=tight[i+2];tight[i+2]=b}return {width,height,data:tight}}
+      return {width,height,data:Float32Array.from(new Uint16Array(tight.buffer),T.DataUtils.fromHalfFloat)}
+   }
+   copyTextureToTexture(from:T.Texture,to:T.Texture){
+      const a=onCard(from).texture,b=onCard(to).texture
+      this.close();this.encoder().copyTextureToTexture({texture:a},{texture:b},[a.width,a.height])
+   }
+
+   // Shapes
+   private copy(key:object,array:ArrayLike<number>,version:number,usage:number,ranges?:{start:number;count:number}[]){
+      let c=this.copies.get(key)
+      const data=(array instanceof Float32Array||array instanceof Uint32Array)?array:usage&GPUBufferUsage.INDEX?(array instanceof Uint16Array?array:Uint32Array.from(array)):Float32Array.from(array),size=Math.max(4,Math.ceil(data.byteLength/4)*4)
+      if(!c||c.size<size){
+         c?.buffer.destroy()
+         const buffer=this.device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST,mappedAtCreation:true})
+         new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));buffer.unmap()
+         this.copies.set(key,c={buffer,version,used:0,size})
+         return c
+      }
+      if(c.version!==version){
+         c.version=version
+         if(c.used===this.roll)this.flush()
+         if(ranges?.length&&data===array)for(const {start,count} of ranges)this.device.queue.writeBuffer(c.buffer,start*4,data as Float32Array<ArrayBuffer>,start,count)
+         else if(data.byteLength%4)this.device.queue.writeBuffer(c.buffer,0,Uint8Array.from(new Uint8Array(data.buffer,data.byteOffset,data.byteLength)).buffer.slice(0,size) as ArrayBuffer,0,data.byteLength&~3)
+         else this.device.queue.writeBuffer(c.buffer,0,data as Float32Array<ArrayBuffer>)
+      }
+      return c
+   }
+   private attribute(a:Attribute){
+      if(shared(a)){
+         // Several things in one row: laid out one by one, once for each of them.
+         const i=a as T.InterleavedBufferAttribute,known=this.copies.get(a)
+         if(known&&known.version===i.data.version)return known
+         const out=new Float32Array(i.count*i.itemSize)
+         for(let k=0;k<i.count;k++)for(let c=0;c<i.itemSize;c++)out[k*i.itemSize+c]=i.getComponent(k,c)
+         return this.copy(a,out,i.data.version,GPUBufferUsage.VERTEX)
+      }
+      const b=a as T.BufferAttribute,known=this.copies.get(b)
+      if(known&&known.version===b.version)return known
+      const plain=b.array instanceof Float32Array?b.array:b.normalized?Float32Array.from({length:b.count*b.itemSize},(_,k)=>b.getComponent(Math.floor(k/b.itemSize),k%b.itemSize)):b.array
+      const c=this.copy(b,plain,b.version,GPUBufferUsage.VERTEX,plain===b.array?b.updateRanges:undefined)
+      b.clearUpdateRanges();b.onUploadCallback()
+      return c
+   }
+   private seats(o:T.InstancedMesh){
+      const a=o.instanceMatrix,b=o.instanceColor
+      const s=this.copies.get(a)?.version===a.version?this.copies.get(a)!:this.copy(a,a.array,a.version,GPUBufferUsage.STORAGE,a.updateRanges)
+      a.clearUpdateRanges()
+      let t:Copy|undefined
+      if(b){t=this.copies.get(b)?.version===b.version?this.copies.get(b)!:this.copy(b,b.array,b.version,GPUBufferUsage.STORAGE,b.updateRanges);b.clearUpdateRanges();t.used=this.roll}
+      s.used=this.roll
+      const tints=t?.buffer??this.empty;let g=this.seatGroups.get(a)
+      if(!g||g.seats!==s.buffer||g.tints!==tints)this.seatGroups.set(a,g={group:this.seatGroup(s.buffer,tints),seats:s.buffer,tints})
+      return g.group
+   }
+   private limbs(o:T.SkinnedMesh){
+      const {skeleton:s,bindMatrix:bind,bindMatrixInverse:back}=o
+      let l=this.skeletons.get(s);if(!l)this.skeletons.set(s,l=[])
+      if(!l.some(e=>e.roll===this.roll)){l.length=0;s.update()}
+      for(const e of l)if(e.bind.equals(bind)&&e.back.equals(back))return e.at
+      const n=s.bones.length,at=this.bones.take(n*64)/4,f=this.bones.m.f,from=s.boneMatrices as Float32Array,m=new T.Matrix4()
+      for(let i=0;i<n;i++)m.fromArray(from,i*16).multiply(bind).premultiply(back).toArray(f as unknown as number[],at+i*16)
+      l.push({roll:this.roll,at:at/16,bind:bind.clone(),back:back.clone()})
+      return at/16
+   }
+
+   // Paints
+   private use(m:T.ShaderMaterial,g:T.BufferGeometry,how:Manner,marks:string):Use{
+      let of=this.uses.get(m);if(!of)this.uses.set(m,of=new Map())
+      const kinds=(x:Map_)=>this.kindOf(m,x),key=`${m.version}|${+how.many}${+how.tinted}${+how.boned}|${marks}`
+      let u=of.get(key)
+      if(u&&!u.program.maps.some((x,i)=>kinds(x)!==u!.program.kinds[i]))return u
+      for(const [k,x] of of)if(x.version!==m.version)of.delete(k)
+      const words=wordsOf(m,how),corners:Corner[]=Object.entries(g.attributes).map(([name,a])=>({name,parts:a.itemSize,each:Boolean((a as T.InstancedBufferAttribute).isInstancedBufferAttribute||(a as T.InterleavedBufferAttribute).isInterleavedBufferAttribute&&((a as T.InterleavedBufferAttribute).data as unknown as {isInstancedInterleavedBuffer?:boolean}).isInstancedInterleavedBuffer)}))
+      const program=this.press.program(m,how,words,corners,kinds)
+      of.set(key,u={program,version:m.version,words,roll:0,at:0,own:program.block.fields,textures:[],pipes:new Map()})
+      if(program.block.size){u.last=memory(new ArrayBuffer(Math.ceil(program.block.size/16)*16))}
+      return u
+   }
+   private values(m:T.ShaderMaterial,u:Use){
+      const {last}=u
+      if(!last)return
+      let changed=false
+      const given=m.uniforms
+      if(given)for(const f of u.own){const v=given[f.name];if(v&&f.write(v.value,f.at/4,last))changed=true}
+      else for(const f of u.own){const b=m as unknown as T.MeshBasicMaterial;if(f.write(f.name==='diffuse'?b.color:b.opacity,f.at/4,last))changed=true}
+      if(changed||u.roll!==this.roll){u.at=this.strip.take(last.f.byteLength);this.strip.m.f.set(last.f,u.at/4);u.roll=this.roll}
+   }
+   private sampler(t:T.Texture|null|undefined,ty:string,loose:boolean){
+      const shadow=/Shadow$/.test(ty),near=(f:number|undefined)=>f===T.NearestFilter||f===T.NearestMipmapNearestFilter||f===T.NearestMipmapLinearFilter
+      const key=!t?shadow?'s':'n':`${t.wrapS},${t.wrapT},${(t as T.Data3DTexture).wrapR??''},${loose?'':t.minFilter+','+t.magFilter},${t.anisotropy},${shadow?(t as T.DepthTexture).compareFunction:''}`
+      let s=this.samplers.get(key)
+      if(!s){
+         const min=t&&!loose&&!near(t.minFilter)?'linear' as const:'nearest' as const,mag=t&&!loose&&!near(t.magFilter)?'linear' as const:'nearest' as const,mip=t&&!loose&&(t.minFilter===T.LinearMipmapLinearFilter||t.minFilter===T.NearestMipmapLinearFilter)?'linear' as const:'nearest' as const
+         const mips=t&&t.minFilter!==T.LinearFilter&&t.minFilter!==T.NearestFilter
+         this.samplers.set(key,s=this.device.createSampler({addressModeU:t?wrap[t.wrapS]:undefined,addressModeV:t?wrap[t.wrapT]:undefined,addressModeW:t&&(t as T.Data3DTexture).wrapR?wrap[(t as T.Data3DTexture).wrapR]:undefined,
+            minFilter:min,magFilter:mag,mipmapFilter:mip,lodMaxClamp:mips?32:0,maxAnisotropy:min==='linear'&&mag==='linear'&&mip==='linear'?t!.anisotropy:1,compare:shadow?compare[(t as T.DepthTexture)?.compareFunction??T.LessEqualCompare]:undefined}))
+      }
+      return s
+   }
+   private paints(m:T.ShaderMaterial,u:Use){
+      const {maps,kinds}=u.program
+      let changed=!u.group
+      for(let i=0;i<maps.length;i++){
+         const t=m.uniforms?.[maps[i].name]?.value as T.Texture|null|undefined,now=t?onCard(t).texture:undefined
+         if(u.textures[i]!==now){u.textures[i]=now;changed=true}
+      }
+      if(!changed)return
+      const entries:GPUBindGroupEntry[]=u.last?[{binding:0,resource:{buffer:this.strip.buffer,size:u.last.f.byteLength}}]:[]
+      maps.forEach(({name,ty},i)=>{
+         const t=m.uniforms?.[name]?.value as T.Texture|null|undefined,three=/3D/.test(ty)
+         entries.push({binding:i*2+1,resource:t?viewOf(t):/Shadow$/.test(ty)?this.nothing.depth.createView():three?this.nothing['3d'].createView():/Cube/.test(ty)?this.nothing.cube.createView({dimension:'cube'}):this.nothing['2d'].createView()},{binding:i*2+2,resource:this.sampler(t,ty,kinds[i]==='u')})
+      })
+      u.group=this.device.createBindGroup({layout:u.program.layout,entries})
+   }
+   private pipe(u:Use,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,shape:Shape){
+      const key=sheet.key+shape+lookOf(m,turned)
+      let p=u.pipes.get(key)??u.program.pipelines.get(key)
+      if(!p)u.program.pipelines.set(key,p=this.device.createRenderPipeline(pipeline(u.program,m,turned,sheet,shape)))
+      u.pipes.set(key,p)
+      return p
+   }
+   private known(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial):Kept{
+      let l=this.kept.get(o);if(!l)this.kept.set(o,l=[])
+      const many=(o as unknown as T.InstancedMesh).isInstancedMesh===true,tinted=many&&(o as unknown as T.InstancedMesh).instanceColor!=null,boned=(o as unknown as T.SkinnedMesh).isSkinnedMesh===true
+      for(let i=0;i<l.length;i++){
+         const k=l[i]
+         if(k.material===m&&k.geometry===g){
+            if(k.version===m.version&&k.how.tinted===tinted&&!k.use.program.maps.some((x,j)=>this.kindOf(m,x)!==k.use.program.kinds[j]))return k
+            l.splice(i,1);break
+         }
+      }
+      const marks=Object.entries(g.attributes).map(([n,a])=>n+a.itemSize).join(),how={many,tinted,boned}
+      const k:Kept={material:m,version:m.version,geometry:g,marks,how,use:this.use(m,g,how,marks),turned:false}
+      l.unshift(k);if(l.length>5)l.pop()
+      return k
+   }
+   private kindOf(m:T.ShaderMaterial,{name,ty}:Map_){
+      const t=m.uniforms?.[name]?.value as T.Texture|null|undefined
+      if(!t||/Shadow$/.test(ty))return 'f'
+      return (t as T.DepthTexture).isDepthTexture||t.type===T.FloatType&&!card!.has('float32-filterable')?'u':'f'
+   }
+
+   // A picture
+   private readonly solid:Item[]=[]
+   private readonly clearThings:Item[]=[]
+   private gather(o:T.Object3D,camera:T.Camera,group:number,over:T.Material|null){
+      if(!o.visible)return
+      if(o.layers.test(camera.layers)){
+         if((o as T.Group).isGroup)group=o.renderOrder
+         else if((o as T.Mesh).isMesh||(o as unknown as T.Line).isLine||(o as unknown as T.Points).isPoints){
+            const mesh=o as T.Mesh,g=mesh.geometry,own=mesh.material as T.Material
+            if((!o.frustumCulled||frustum.intersectsObject(o))&&own.visible){
+               const ball=(mesh as unknown as T.InstancedMesh).boundingSphere
+               if(ball===undefined){if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
+               else{if(ball===null)(mesh as unknown as T.InstancedMesh).computeBoundingSphere();const c=(mesh as unknown as T.InstancedMesh).boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
+               spot.applyMatrix4(o.matrixWorld).applyMatrix4(toScreen)
+               const m=(over&&own.allowOverride!==false?over:own) as T.ShaderMaterial
+               ;(own.transparent?this.clearThings:this.solid).push({o:mesh,g,m,order:o.renderOrder,group,z:spot.z} as Item)
+            }
+         }
+      }
+      const {children}=o
+      for(let i=0;i<children.length;i++)this.gather(children[i],camera,group,over)
+   }
+   /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
+   private ready(i:Item,sheet:Sheet){
+      const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=g.index
+      const count=many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
+      const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
+      if(!(length>0)||!(count>0))return false
+      const k=this.known(o,g,m),{use}=k
+      i.use=use;i.first=first;i.length=length
+      i.buffers=[]
+      let most=Infinity
+      for(const c of use.program.corners){
+         const a=g.attributes[c.name] as Attribute,copy=this.attribute(a)
+         copy.used=this.roll;i.buffers.push(copy)
+         if(c.each)most=Math.min(most,a.count)
+      }
+      i.count=Number.isFinite(count)?Math.min(count,most):most
+      if(index){
+         const known=this.copies.get(index);i.index=known&&known.version===index.version?known:this.copy(index,index.array,index.version,GPUBufferUsage.INDEX);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
+      }else i.index=undefined
+      i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
+      const shape:Shape=(o as unknown as T.LineSegments).isLineSegments?'line-list':(o as unknown as T.Line).isLine?'line-strip':(o as unknown as T.Points).isPoints?'point-list':'triangle-list'
+      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,sheet,shape)
+      return true
+   }
+   private lens(camera:T.Camera){
+      const {common}=this.press,size=Math.ceil(common.size/16)*16
+      if(this.common.size<size){const m=memory(new ArrayBuffer(size));m.f.set(this.common.m.f);this.common={m,roll:0,at:0,size};this.commonGroup=undefined}
+      const c=this.common
+      let changed=false
+      const at=camera.matrixWorld.elements
+      for(const f of common.fields){
+         const v=f.name==='projectionMatrix'?camera.projectionMatrix:f.name==='viewMatrix'?camera.matrixWorldInverse:f.name==='cameraPosition'?eye.set(at[12],at[13],at[14]):f.name==='isOrthographic'?(camera as T.OrthographicCamera).isOrthographicCamera===true:this.u[f.name]?.value
+         if(f.write(v,f.at/4,c.m))changed=true
+      }
+      if(changed||c.roll!==this.roll){c.at=this.strip.take(size);this.strip.m.f.set(c.m.f,c.at/4);c.roll=this.roll}
+      this.commonGroup??=this.device.createBindGroup({layout:this.press.commonLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size}}]})
+   }
+   render(scene:T.Object3D,camera:T.Camera){
+      if(scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
+      if(camera.parent===null&&camera.matrixWorldAutoUpdate)camera.updateMatrixWorld()
+      const {solid,clearThings}=this,world=scene as T.Scene
+      if(world.isScene)world.onBeforeRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
+      toScreen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      frustum.setFromProjectionMatrix(toScreen)
+      solid.length=clearThings.length=0
+      this.gather(scene,camera,0,world.isScene?world.overrideMaterial:null)
+      solid.sort((a,b)=>a.group-b.group||a.order-b.order||a.m.id-b.m.id||a.z-b.z||a.o.id-b.o.id)
+      clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
+      const all=[...solid,...clearThings],sheet=this.sheet(this.target)
+      if(this.strip.left<all.length*640+65536)this.flush()
+      // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
+      const seen=all.filter(i=>this.ready(i,sheet))
+      this.lens(camera)
+      this.open(this.autoClear)
+      this.info.render.frame++
+      this.draw(seen,world,camera)
+      if(world.isScene)world.onAfterRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
+   }
+   private queries?:GPUQuerySet
+   /** Draws a thing once into each of these parts of the picture, and answers some time later how many of its points were seen there. */
+   async count(o:T.Mesh,camera:T.Camera,parts:readonly number[][]){
+      const {device}=this,n=parts.length,size=8*n
+      if(!this.queries||this.queries.count<n)this.queries=device.createQuerySet({type:'occlusion',count:n})
+      const queries=this.queries,solved=device.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC}),out=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+      const item={o,g:o.geometry,m:o.material as T.ShaderMaterial} as Item
+      if(!this.ready(item,this.sheet(this.target)))return new BigUint64Array(n)
+      this.close();this.lens(camera)
+      const pass=this.open(false,queries)
+      parts.forEach(([x,y,w,h],i)=>{pass.setScissorRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h));pass.beginOcclusionQuery(i);this.draw([item],o as unknown as T.Scene,camera);pass.endOcclusionQuery()})
+      this.close()
+      const e=this.encoder()
+      e.resolveQuerySet(queries,0,n,solved,0);e.copyBufferToBuffer(solved,0,out,0,size)
+      await new Promise<void>(done=>this.then(done))
+      await out.mapAsync(GPUMapMode.READ)
+      const counts=new BigUint64Array(out.getMappedRange().slice(0))
+      out.destroy();solved.destroy()
+      return counts
+   }
+   private draw(list:Item[],scene:T.Scene,camera:T.Camera){
+      let pass:GPURenderPassEncoder|undefined,pipe:GPURenderPipeline|undefined,use:Use|undefined,buffers:Copy[]=[],index:Copy|undefined,at=-1
+      const {render}=this.info,{strip}=this
+      for(const i of list){
+         const {o,g,m}=i
+         if(o.onBeforeRender!==none)o.onBeforeRender(this as never,scene,camera,g,m,null as never)
+         const now=this.open(false)
+         if(now!==pass){pass=now;pipe=use=index=undefined;buffers=[];at=-1;pass.setBindGroup(0,this.commonGroup!,[this.common.at])}
+         if(pipe!==i.pipe)pass.setPipeline(pipe=i.pipe)
+         this.values(m,i.use)
+         if(use!==i.use||at!==i.use.at){this.paints(m,i.use);use=i.use;at=use.at;pass.setBindGroup(1,use.group!,use.last?[at]:[])}
+         const {f,u,i:n}=strip.m,k=strip.take(80),e=o.matrixWorld.elements,w=k/4
+         for(let j=0;j<16;j++)f[w+j]=e[j]
+         u[w+16]=0;n[w+17]=(o as unknown as T.SkinnedMesh).isSkinnedMesh?this.limbs(o as unknown as T.SkinnedMesh):0
+         pass.setBindGroup(2,i.seats,[k])
+         for(let j=0;j<i.buffers.length;j++)if(buffers[j]!==i.buffers[j])pass.setVertexBuffer(j,(buffers[j]=i.buffers[j]).buffer)
+         if(i.index){
+            if(index!==i.index)pass.setIndexBuffer((index=i.index).buffer,i.wide?'uint32':'uint16')
+            pass.drawIndexed(i.length,i.count,i.first)
+         }else pass.draw(i.length,i.count,i.first)
+         render.calls++;render.triangles+=i.length/3*i.count
+         if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
+      }
+   }
+   /** Makes ready whatever is in there, seen or not, for the picture that is set now. */
+   async compileAsync(scene:T.Object3D,_camera?:T.Camera,_around?:T.Object3D|null){
+      const sheet=this.sheet(this.target),jobs=new Map<string,Promise<unknown>>()
+      scene.traverse(o=>{
+         const mesh=o as T.Mesh
+         if(!mesh.isMesh||!mesh.geometry.attributes.position)return
+         const m=mesh.material as T.ShaderMaterial
+         if(!m.visible)return
+         const {use}=this.known(mesh,mesh.geometry,m),turned=o.matrixWorld.determinant()<0,key=sheet.key+'triangle-list'+lookOf(m,turned),{program:p}=use
+         if(p.pipelines.has(key))return
+         const id=p.id+key
+         if(!jobs.has(id))jobs.set(id,this.device.createRenderPipelineAsync(pipeline(p,m,turned,sheet,'triangle-list')).then(x=>{p.pipelines.set(key,x)}))
+      })
+      await Promise.all(jobs.values())
+   }
+   dispose(){this.beat=undefined;this.flush();this.context.unconfigure()}
+}

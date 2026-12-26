@@ -1,5 +1,6 @@
 import type {Visibility} from './visibility'
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {V} from '../math'
 import type {Fields} from './field'
 
@@ -118,7 +119,7 @@ export class Shades{
    for(const w of Object.values(this.work))w.slices=this.slice(w.masks.length)
  }
  private slice(parts:number){const each=batches/parts;return Array.from({length:parts},(_,i)=>this.partitions.slice(i*each,(i+1)*each).flat())}
- private paint(renderer:T.WebGLRenderer,scene:T.Scene,c:Cascade,visibility:Visibility,list:T.Mesh[]){
+ private paint(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility,list:T.Mesh[]){
     visibility.select(c.camera)
     for(let i=0;i<list.length;i++){
        const m=list[i]
@@ -130,7 +131,7 @@ export class Shades{
     for(let i=0;i<list.length;i++)list[i].material=this.originals[i]
  }
  // One slice of the next map. `parts` of them make a whole one.
- private advance(renderer:T.WebGLRenderer,scene:T.Scene,visibility:Visibility,slot:Slot,parts:number,key:V,focus:V){
+ private advance(renderer:Painter,scene:T.Scene,visibility:Visibility,slot:Slot,parts:number,key:V,focus:V){
     const now=this[slot]
     let w=this.work[slot]
     if(!w){
@@ -155,7 +156,7 @@ export class Shades{
     this.u[name+'View'].value=next.transform
     this.u[name+'Map'].value=next.target.depthTexture
  }
- draw(renderer:T.WebGLRenderer,scene:T.Scene,focus:V,visibility:Visibility){
+ draw(renderer:Painter,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
    const cached=!this.dynamic,moving=cached&&this.cycling
    const reset=!Number.isFinite(this.near.focus.x)||!Number.isFinite(this.wide.focus.x)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {V,clamp,rng,smooth,TAU} from '../math'
 import {Draft} from '../art/mesh'
 import {loft} from '../art/loft'
@@ -246,7 +247,7 @@ export class Pip {
        mesh.layers.set(active?3:0)
     }
  }
- finish(renderer:T.WebGLRenderer,camera:T.Camera,depth:T.DepthTexture){
+ finish(renderer:Painter,camera:T.Camera,depth:T.DepthTexture){
     if(!this.outside.value||!this.node.visible)return
     const mask=camera.layers.mask,clear=renderer.autoClear
     this.occluders.value=depth

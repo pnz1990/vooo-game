@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import { globals, type Fields } from './field'
 
 export const fullVert=`
@@ -157,7 +158,7 @@ export class Film {
    this.blur=pass(softLight,{...u,source:{value:null},stepPx:{value:new T.Vector2()},threshold:{value:true}})
  }
  resize(w:number,h:number){this.halo.setSize(Math.ceil(w/4),Math.ceil(h/4));this.wide.setSize(Math.ceil(w/16),Math.ceil(h/16))}
- draw(renderer:T.WebGLRenderer,camera:T.Camera,source:T.Texture,z:T.Texture){
+ draw(renderer:Painter,camera:T.Camera,source:T.Texture,z:T.Texture){
    const b=this.blur.material.uniforms,fx=this.lens.material.uniforms
    fx.scene.value=source
    fx.zMap.value=z

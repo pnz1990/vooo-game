@@ -8,6 +8,7 @@ import {Film,colourTarget} from './film'
 import {Meter} from './meter'
 import {Afterimage,type Walker} from './afterimage'
 import {LIVE,Shades} from './shadow'
+import {Painter} from '../gpu/painter'
 
 /** Points of the canvas for one of the window: as many as the screen has, but no more than anybody can tell apart. */
 export function density(wide:number,high:number,screen:number){
@@ -23,7 +24,7 @@ export abstract class Stage{
    readonly lighting:Lighting
    time=0
    readonly camera:T.PerspectiveCamera
-   readonly renderer:T.WebGLRenderer
+   readonly renderer:Painter
    readonly film=new Film(this.u)
    /** What the scene is painted into. It has fewer points than the canvas: `afterimage` makes one sharp picture out of many. */
    readonly raw=colourTarget(1,1,true)
@@ -36,8 +37,7 @@ export abstract class Stage{
    protected constructor(readonly canvas:HTMLCanvasElement,test:boolean,fov=49,profile:LightingProfile={}){
       this.lighting=new Lighting(this.u,profile)
       this.camera=new T.PerspectiveCamera(fov,1,.045,1850)
-      const renderer=this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',preserveDrawingBuffer:test})
-      renderer.outputColorSpace=T.LinearSRGBColorSpace
+      const renderer=this.renderer=new Painter(canvas,this.u)
       renderer.info.autoReset=false
       this.meter=new Meter(renderer)
       this.meter.enabled=test
@@ -81,7 +81,7 @@ export abstract class Stage{
       u.pixel.value.set(1/canvas.width,1/canvas.height)
       film.draw(renderer,camera,whole,raw.depthTexture!)
       u.pixel.value.set(1/raw.width,1/raw.height)
-      meter.end()
+      meter.end();meter.finish()
    }
 
    /** The canvas has as many points as the screen, and `state.scale` says how many of them, along each side, are painted anew every time. */

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../../src/gpu/painter'
 import {V,smooth} from '../../src/math'
 import {colourTarget} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
@@ -236,7 +237,7 @@ export class Mere{
    resize(w:number,h:number){this.behind.setSize(w,h)}
    /** The `scene` with these waters in it: they look into the picture of all that is solid, and whatever one can see through,
     * spray and wind and the wings of Pip, hangs before them too and is painted after them. */
-   draw(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,raw:T.WebGLRenderTarget){
+   draw(renderer:Painter,scene:T.Scene,camera:T.PerspectiveCamera,raw:T.WebGLRenderTarget){
       this.lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       this.frustum.setFromProjectionMatrix(this.lens)
       for(const {mesh,when} of this.bodies)if(when()&&this.frustum.intersectsObject(mesh))scene.add(mesh)

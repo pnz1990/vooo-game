@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Painter} from '../gpu/painter'
 import {V} from '../math'
 import type {Fields} from './field'
 
@@ -42,7 +43,7 @@ vec3 firelight(vec3 p,vec3 n){
    return playInk*playOn*(.22+.78*face)*mix(.03,1.,seen)/(1.+d*d*.020);
 }
 `
-   render(renderer:T.WebGLRenderer,scene:T.Scene,t:number){
+   render(renderer:Painter,scene:T.Scene,t:number){
       const {lens,lamp,target,uniforms:u}=this,x=.018*Math.sin(t*11.3)+.012*Math.sin(t*17.9+1),y=.022*Math.sin(t*9.1+2)
       u.playOn.value=1+.07*Math.sin(t*7.3)+.05*Math.sin(t*12.1+.6)
       lens.position.copy(lamp.at).add(this.shift.set(x,y,0));lens.lookAt(lamp.look);lens.updateMatrixWorld()
