@@ -41,6 +41,22 @@ describe('Reusable camera director',()=>{
       tick(80)
       expect(camera.distance).toBeGreaterThan(4)
    })
+   it('leaves a tight corner behind, and from then on rises over a low wall as before',()=>{
+      const {camera,tick,run}=rig()
+      let room=(_:V)=>20
+      run.floor.cameraDistance=(_:V,arm:V)=>Math.min(room(arm),arm.length())
+      tick(60)
+      // Rock all round him, but for one side.
+      room=arm=>arm.x>Math.abs(arm.z)?3:.5
+      tick(40)
+      expect(camera.lens.position.x-run.hero.p.x).toBeGreaterThan(1)
+      room=()=>20;tick(90)
+      expect(camera.distance).toBeGreaterThan(4)
+      // Two steps behind him, and as high as he is.
+      room=arm=>arm.y>.62*arm.length()?20:2.6
+      tick(90)
+      expect(camera.distance).toBeGreaterThan(4)
+   })
    it('keeps a deliberate manual look and distance through recovery',()=>{
       const {camera,tick,run}=rig()
       camera.mode='manual';camera.rotate(1,.12);camera.dolly(1.4)

@@ -331,7 +331,7 @@ export class FollowCamera<R extends CameraScene>{
             if(best>rad-.085)break
          }
       }
-      if(!free)this.escape(dt,yaw,rad,best);else corner.on=false
+      if(!free)this.escape(dt,yaw,rad,best,raw);else corner.on=false
       if(corner.on){
          orbit=corner.yaw;liftBy=corner.up
          this.sidestep=damp(this.sidestep,orbit,9.4,dt);this.clearance=damp(this.clearance,liftBy,9.4,dt)
@@ -469,12 +469,12 @@ export class FollowCamera<R extends CameraScene>{
    // the usual ways of making room do not make enough of it, look for the
    // nearest side from which one sees him from a few steps off, and stay there
    // until there is room behind him again.
-   private escape(dt:number,yaw:number,rad:number,best:number){
+   private escape(dt:number,yaw:number,rad:number,best:number,straight:number){
       const {corner,run}=this,want=Math.min(rad-.08,snug),{t}=run
       if(!corner.on){
          if(best>=want*.74)return
          corner.yaw=corner.up=0
-      }else if(best>=want){
+      }else if(straight>=want){
          corner.free+=dt
          if(corner.free>.34){corner.on=false;return}
       }else corner.free=0
@@ -499,7 +499,9 @@ export class FollowCamera<R extends CameraScene>{
          }
          // Not worth it if it is no better there.
          if(!was&&far<best+.3){this.lean=lean;this.drawPivot(this.drawn);return}
-         corner.on=true;corner.free=0;corner.yaw=a;corner.up=b;corner.reach=far
+         // Looking round again does not start the time over in which there has been room behind him.
+         if(!was)corner.free=0
+         corner.on=true;corner.yaw=a;corner.up=b;corner.reach=far
       }
       this.lean=lean;this.drawPivot(this.drawn)
    }
