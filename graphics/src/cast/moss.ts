@@ -50,7 +50,7 @@ function shell(b:Draft){
    b.join(k,m,n)
    // The lip it was opened with, and the soft collar that fills it.
    const a=-2.55,mid=new V(heart.x+Math.cos(a)*.315,heart.y+Math.sin(a)*.315,heart.z)
-   oval(b,mid.clone().add(new V(-.02,-.02,0)),.205,.205,.215,0xb9a679,{segments:22,steps:10})
+   oval(b,mid.clone().add(new V(-.02,-.02,0)),.205,.205,.215,0xb9a679,{segments:22,steps:6})
    piping(b,Array.from({length:21},(_,i)=>{const g=i/20*TAU;return new V(mid.x+Math.cos(a)*Math.cos(g)*.256,mid.y+Math.sin(a)*Math.cos(g)*.256,mid.z+Math.sin(g)*.25)}),.030,0xf2dcb0,8,1)
 }
 // A point on the outside of the shell, at an angle over its back, and across.
@@ -88,26 +88,26 @@ function eyes(b:Draft,lids:Draft){
    for(const s of [-1,1]){
       const x=-.13+s*.075
       piping(b,[new V(x,.50,.05),new V(x+s*.022,.58,.055),new V(x+s*.040,.655,.065)],.021,skin,8,4)
-      oval(b,new V(x+s*.042,.705,.070),.066,.070,.064,0xfffaf0,{segments:28,steps:14})
-      oval(lids,new V(x+s*.042,.705,.070),.069,.073,.067,0xc0ae7c,{segments:28,steps:14})
+      oval(b,new V(x+s*.042,.705,.070),.066,.070,.064,0xfffaf0,{segments:22,steps:8})
+      oval(lids,new V(x+s*.042,.705,.070),.069,.073,.067,0xc0ae7c,{segments:20,steps:8})
       // Round spectacles, for reading very small prices.
-      piping(b,Array.from({length:33},(_,i)=>{const g=i/32*TAU;return new V(x+s*.042+Math.cos(g)*.066,.703+Math.sin(g)*.066,.136)}),.0060,0xd9a441,6,1)
+      piping(b,Array.from({length:25},(_,i)=>{const g=i/24*TAU;return new V(x+s*.042+Math.cos(g)*.066,.703+Math.sin(g)*.066,.136)}),.0060,0xd9a441,5,1)
    }
    piping(b,[new V(-.182,.71,.137),new V(-.13,.722,.143),new V(-.078,.71,.137)],.0055,0xd9a441,6,3)
 }
-function pupils(b:Draft){for(const s of [-1,1]){const x=-.13+s*.117;oval(b,new V(x,.700,.128),.030,.037,.012,0x2b2130,{segments:26,steps:10});oval(b,new V(x+.012,.716,.139),.010,.012,.005,0xffffff,{segments:14,steps:6})}}
+function pupils(b:Draft){for(const s of [-1,1]){const x=-.13+s*.117;oval(b,new V(x,.700,.128),.030,.037,.012,0x2b2130,{segments:20,steps:6});oval(b,new V(x+.012,.716,.139),.010,.012,.005,0xffffff,{segments:10,steps:4})}}
 function counter(wood:Carpenter,b:Draft,reach:number){
    const z=.60
    for(const s of [-1,1])for(const d of [-1,1])wood.beam(new V(s*.52,-.03,z+d*.12),new V(s*.50,.27,z+d*.11),.030,.030,0x8a5a36,.05,1)
    for(let i=0;i<3;i++)wood.beam(new V(-.62,.285,z-.13+i*.13),new V(.62,.285+.004*i,z-.13+i*.13),.020,.062,0xa6713f,.01,1)
    // A runner over the middle of it, hanging down in front.
    const c=new T.Color(),k=b.count,p=new V()
-   for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
-      const f=j/12,x=(i/24*2-1)*.46,hang=Math.max(0,f-.55)/.45
+   for(let j=0;j<=9;j++)for(let i=0;i<=24;i++){
+      const f=j/9,x=(i/24*2-1)*.46,hang=Math.max(0,f-.55)/.45
       p.set(x,.311-.19*hang+(hang>.98?-.012*Math.abs(Math.sin(i*Math.PI/4)):0),z-.18+.375*Math.min(1,f/.55)+.012*Math.sin(x*26)*hang)
       c.set(Math.abs(Math.abs(x)-.38)<.032?0xe9b04a:i%8<4?0xb8433f:0xf4e2c4);b.point(p,c,i/24,f,1)
    }
-   b.join(k,24,12,true)
+   b.join(k,24,9,true)
    // The pie, with a lattice and steam holes.
    const pie=new V(-.36,.318,z-.01)
    loft(b,[[0,.082,.082],[.012,.092,.092],[.042,.112,.112],[.050,.110,.110],[.046,.096,.096]],0xd89a4e,{segments:26,steps:2,origin:pie,deform:(v,a,y)=>{if(y>.03){const q=1+.05*Math.cos(a*13);v.x*=q;v.z*=q}}})

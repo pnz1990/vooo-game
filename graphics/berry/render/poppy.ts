@@ -19,7 +19,7 @@ export function poppy(u:Fields,sleeper=false){
       const across=new V(-long.z,0,long.x)
       blade(fan,new V(0,-.053,0),long.clone().multiplyScalar(r(.76,1.35)).setY(r(.029,.316)),
         new V(0,r(.014,.234),0),across.multiplyScalar(r(.124,.273)),c0,c1,
-        {rows:6,cols:4,crease:.249,curl:.173,wind:.23,weight:.62})
+        {rows:8,cols:4,crease:.249,curl:.173,wind:.23,weight:.62,fine:true})
    }
    loft(face,[[-.06,.217,.217],[.23,.213,.213],[.307,.41,.41],[.391,.42,.42],[.439,.312,.312],[.456,0,0]],0xc55929)
    for(let j=0;j<71;j++){
@@ -34,11 +34,11 @@ export function poppy(u:Fields,sleeper=false){
        l.clone().multiplyScalar((1.031-.15*j)*r(.94,1.12)).setY(r(.32,.53)+.086*j),
        new V(.018,r(-.041,.092),.02),s.multiplyScalar(.166-.019*j),
        new T.Color(j===0?0xc53d2b:0xff761d),new T.Color(j===2?0xffeb7c:0xffb83b),
-       {rows:6,cols:4,crease:-.27,curl:.26,taper:.54,wind:.21})
+       {rows:9,cols:6,crease:-.19,curl:.26,taper:.54,wind:.21,fine:true})
      if(sleeper)blade(bud,l.clone().multiplyScalar(.19).setY(.221+.021*j),
        l.clone().multiplyScalar(.123-.033*j).setY(1.043+.063*j+.031*Math.sin(3*a)),
        l.clone().multiplyScalar(.347-.057*j).setY(-.092),s.normalize().multiplyScalar(.192-.019*j),
-       new T.Color(0x53549b),new T.Color(0xf09596),{rows:6,cols:4,taper:.62,curl:.35,crease:-.38})
+       new T.Color(0x53549b),new T.Color(0xf09596),{rows:9,cols:6,taper:.62,curl:.35,crease:-.38,fine:true})
    }
    for(let i=0;i<42;i++){
       const start=stream.count

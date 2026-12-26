@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {V,TAU,rng} from '../../src/math'
+import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
+import {cobblePaint} from '../../src/art/cobble'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
 import {ring as hoop,sweep} from '../../src/art/sweep'
@@ -78,18 +79,24 @@ export function afloat(u:Fields,s:Slab):Afloat{
 }
 // One drum of an old pillar. The star on its lid is the star on the plate.
 export function boulder(u:Fields){
-   const root=new T.Group(),b=new Draft(),trim=new Draft(),mark=new Draft(),lid=new Draft()
-   loft(b,[[.0,.78,.78],[.07,.86,.86],[.42,.88,.88],[.46,.84,.84],[.86,.84,.84],[.9,.88,.88],[1.26,.86,.86],[1.35,.78,.78],[1.35,0,0]],0x85706f,{segments:8,steps:1})
-   loft(trim,[[.47,.85,.85],[.5,.872,.872],[.83,.872,.872],[.86,.85,.85]],indigo,{segments:8,steps:1})
-   for(const y of [.45,.88])loft(trim,[[y-.035,.86,.86],[y-.02,.902,.902],[y+.02,.902,.902],[y+.035,.86,.86]],bronze,{segments:8,steps:1})
+   const root=new T.Group(),b=new Draft(),trim=new Draft(),mark=new Draft(),lid=new Draft(),ink=0xa79792
+   // Fluted once, and knocked about a good deal since. Its pattern is laid on by hand, round it and over the lid, and goes along when it is pushed.
+   const worn=(p:V,a:number,y:number)=>{const k=smooth(.30,.05,y)+smooth(1.02,1.30,y),flute=.022*Math.pow(.5+.5*Math.cos(20*a),.6)*(1-k),knock=.16*k*Math.max(0,noise(3.1*Math.sin(a)+7,3.1*Math.cos(a)+y*2.7)-.50);p.x*=1-flute-knock;p.z*=1-flute-knock}
+   const edge=(_a:number,y:number):[number,number,number]=>[mix(.62,1,smooth(0,.4,y)),Math.max(smooth(1.18,1.32,y),smooth(.12,.02,y)),.3]
+   loft(b,[[.0,.78,.78],[.03,.835,.835],[.09,.862,.862],[.42,.88,.88],[.46,.84,.84],[.86,.84,.84],[.9,.88,.88],[1.25,.862,.862],[1.32,.83,.83],[1.35,.775,.775]],ink,{segments:80,steps:2,deform:worn,mask:edge})
+   for(let i=0;i<b.count;i++){const x=b.p[3*i],y=b.p[3*i+1],z=b.p[3*i+2];b.uv[2*i]=.86*Math.abs(Math.atan2(x,z));b.uv[2*i+1]=y}
+   const lid_=loft(b,[[1.348,.79,.79],[1.352,.70,.70],[1.352,.35,.35],[1.352,0,0]],ink,{segments:48,steps:1,mask:()=>[1,0,.7]})
+   for(let i=lid_;i<b.count;i++){b.uv[2*i]=b.p[3*i];b.uv[2*i+1]=b.p[3*i+2]}
+   loft(trim,[[.47,.85,.85],[.5,.872,.872],[.83,.872,.872],[.86,.85,.85]],indigo,{segments:48,steps:1})
+   for(const y of [.45,.88])loft(trim,[[y-.035,.86,.86],[y-.022,.897,.897],[y,.908,.908],[y+.022,.897,.897],[y+.035,.86,.86]],bronze,{segments:48,steps:1})
    for(let i=0;i<8;i++){
-      const a=(i+.5)*TAU/8,p=new V(Math.sin(a)*.815,.66,Math.cos(a)*.815),side=new V(Math.cos(a)*.06,0,-Math.sin(a)*.06)
+      const a=(i+.5)*TAU/8,p=new V(Math.sin(a)*.874,.66,Math.cos(a)*.874),side=new V(Math.cos(a)*.06,0,-Math.sin(a)*.06)
       petal(mark,p.clone().add(new V(0,-.13,0)),p.clone().add(new V(0,.13,0)),side,honey,new V(Math.sin(a)*.03,0,Math.cos(a)*.03))
    }
    sigil(lid,new V(),.46,honey)
    const star=lid.mesh(celPaint(u,'add=C*(.3+.1*sin(t*2.4));'),'Star on the lid')
    star.rotation.x=-Math.PI/2;star.position.y=1.372
-   root.add(b.mesh(celPaint(u,`vec4 g=texture(randomField,vec2(P.x+P.z,P.y)*.41);base*=.74+.52*g.r;rim=.24;`),'Heavy stone'),
+   root.add(b.mesh(material(u,cobblePaint),'Heavy stone'),
       trim.mesh(celPaint(u,'rim=.3;'),'Bronze bands'),mark.mesh(celPaint(u,'add=C*(.26+.1*sin(t*2.4));'),'Eight petals'),star)
    return root
 }
@@ -240,6 +247,18 @@ export function crystal(b:Draft,at:V,h:number,r:number,lean:V,tint:T.Color){
    }
    b.join(first,5,3)
 }
+/** Obsidian: almost black, with something violet still burning inside. */
+export const obsidian=(u:Fields)=>celPaint(u,`
+      vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
+      vec3 look=normalize(cameraPosition-P);
+      if(dot(facet,look)<0.)facet=-facet;
+      // Every face its own tone, and the same one all over it: rounded to steps, a face that lies on a border was full of specks.
+      float cut=.5+.5*sin(dot(facet,vec3(11.3,17.9,8.7)));
+      float glance=pow(1.-sat(dot(facet,look)),2.4),deep=sheltered(P,forge(P));
+      float heart=exp(-patchUV.y*2.3)*(.86+.14*sin(t*1.3+P.x*2.+P.z));
+      base*=mix(.14,.62,cut);
+      n=normalize(mix(n,facet,.85));rim=.6;
+      add=C*(1.15*heart*mix(.55,1.15,cut)+.5*glance+.24*smoothstep(.62,.82,cut))*mix(.42,1.2,deep);`)
 export function charred(b:Draft,at:V,h:number,r:()=>number){
    const bark=new T.Color(0x3a2a2c),lean=(r()-.5)*.5
    const limb=(from:V,dir:V,len:number,w:number,depth:number)=>{

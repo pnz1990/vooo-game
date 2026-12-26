@@ -4,7 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {Rocks,stone} from '../../src/art/rock'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {charred,crystal} from '../render/props'
+import {charred,crystal,obsidian} from '../render/props'
 import {basalt,causeway} from './basalt'
 import {clusters} from './lamps'
 import {beyond,indoors,lava,lake,relief,trodden} from './mountain'
@@ -50,17 +50,7 @@ export function crags(u:Fields,taken:(x:number,n:number,r:number)=>boolean){
       root.add(m)
    }
    root.add(steps.mesh(basalt(u),'Causeways'))
-   // Obsidian: almost black, with something violet still burning inside.
-   const gems=glass.mesh(celPaint(u,`
-      vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
-      vec3 look=normalize(cameraPosition-P);
-      if(dot(facet,look)<0.)facet=-facet;
-      float cut=fract(sin(dot(floor(facet*3.1+.5),vec3(12.9,78.2,37.7)))*437.5);
-      float glance=pow(1.-sat(dot(facet,look)),2.4),deep=sheltered(P,forge(P));
-      float heart=exp(-patchUV.y*2.3)*(.86+.14*sin(t*1.3+P.x*2.+P.z));
-      base*=mix(.14,.62,cut);
-      n=normalize(mix(n,facet,.85));rim=.6;
-      add=C*(1.15*heart*mix(.55,1.15,cut)+.5*glance+.24*step(.72,cut))*mix(.42,1.2,deep);`),'Obsidian')
+   const gems=glass.mesh(obsidian(u),'Obsidian')
    root.add(gems,wood.mesh(celPaint(u,'rim=.13;'),'Charred trees'))
    return root
 }

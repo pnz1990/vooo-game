@@ -12,6 +12,7 @@ import {bronze,honey,indigo,sigil,wheat} from '../../src/environment/keepsakes'
 import {Course} from '../../src/environment/course'
 import {Flags} from '../../src/environment/flags'
 import type {Hung} from '../../src/gameplay/boughs'
+import {crystal,obsidian} from '../render/props'
 import {braziers,hang,props,type Prop} from './lamps'
 import {mine,relief} from './mountain'
 
@@ -82,7 +83,9 @@ function cart(w:Carpenter,metal:Draft,glass:Draft,at:V,yaw:number,r:ReturnType<t
       piping(metal,ring,.035,0x5b5057,5,1)
       oval(metal,p(x,.17,z),.05,.05,.05,bronze,{segments:7,steps:3})
    }
-   for(let i=0;i<9;i++)oval(glass,p(r(-.44,.44),.78+r(0,.14),r(-.24,.24)),r(.1,.17),r(.09,.15),r(.1,.17),i%3?0x3a3140:0x8d5fd8,{segments:5,steps:3})
+   // Heaped up with what grows on the walls here, broken off and thrown in as it came.
+   for(let i=0;i<54;i++)r()
+   const q=rng(77);for(let i=0;i<20;i++){const a=i*2.4+q(-.5,.5),far=Math.sqrt((i+.5)/20);crystal(glass,p(.45*far*Math.sin(a),.60+.10*(1-far)+q(0,.05),.25*far*Math.cos(a)),q(.17,.31),q(.055,.10),new V(Math.sin(a+q(-1,1))*q(.3,1.5),0,Math.cos(a+q(-1,1))*q(.3,1.5)),new T.Color(i%3?0x7b52c4:0xa877e6))}
 }
 function basket(iron_:Draft,o:{x:number;n:number;y:number;s:number}){
    const at=(x:number,y:number,z:number)=>new V(o.x+x*o.s,o.y+y*o.s,-o.n+z*o.s)
@@ -212,7 +215,7 @@ export function workings(u:Fields){
       [stones.mesh(material(u,masonry),'Arch stones'),root],[trim.mesh(celPaint(u,'rim=.3;'),'Bronze and indigo'),root],
       [mark.mesh(celPaint(u,'add=C*(.42+.08*sin(t*2.));'),'Star of the gate'),root],
       [box.mesh(material(u,grainPaint),'Tub and crates'),solid],[tin.mesh(celPaint(u,'rim=.34;'),'Wheels'),solid],
-      [lump.mesh(celPaint(u,'rim=.5;add=C*smoothstep(.12,.3,C.b)*.55;'),'Ore'),solid]
+      [lump.mesh(obsidian(u),'Ore'),solid]
    ]
    for(const [m,to] of parts){if(to===root)m.userData.noClip=true;to.add(m)}
 

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {V,TAU,rng,smooth} from '../math'
-import {loft,oval,axes} from '../art/loft'
+import {loft,oval} from '../art/loft'
 import {Draft} from '../art/mesh'
 import {Carpenter,joinery} from '../art/joinery'
 import {piping,panel,petal} from '../cast/form'
@@ -107,7 +107,7 @@ export function web(u:Fields){
       const q=Math.min(w,h)
       const tip=hub.clone().add(new V(x*q,q*y,r(-.06,.094)))
       rim.push(tip)
-      piping(silk,[hub,tip.clone().lerp(hub,.516).add(new V(.017,-.063,.061)),tip],.019,0xded6bd,5,3)
+      piping(silk,[hub,tip.clone().lerp(hub,.516).add(new V(.017,-.063,.061)),tip],.019,0xded6bd,5,4)
    }
    for(let i=0;i<16;i++){
      for(let j=1;j<=7;j++){
@@ -115,7 +115,7 @@ export function web(u:Fields){
         const a=hub.clone().lerp(rim[i],k),b=hub.clone().lerp(rim[(i+1)%16],k)
         const mid=a.clone().lerp(b,.51).lerp(hub,.106)
         mid.y-=r(.013,.087)*k
-        piping(silk,[a,mid,b],r(.008,.017),0xe1d4cb,4,2)
+        piping(silk,[a,mid,b],r(.008,.017),0xe1d4cb,4,4)
         if(r()<.16)oval(silk,mid,.028,.048,.029,0xace6da,tiny)
      }
    }
@@ -125,21 +125,10 @@ export function web(u:Fields){
 }
 
 export function brazier(u:Fields){
-   const group=new T.Group(),pole=new Draft(),flame=new Draft(),r=rng(982)
+   const group=new T.Group(),pole=new Draft()
    loft(pole,[[-.19,.38,.38],[.12,.381,.381],[.167,.312,.312],[.211,.187,.187],[.611,.138,.138],[.71,.271,.271],
      [.846,.371,.371],[.862,.405,.405],[.917,.406,.406],[.942,.316,.316],[.783,.184,.184]],indigo,{segments:52})
    for(const [w,y] of [[.34,.14],[.171,.519],[.412,.88]])loft(pole,[[-.017,w,w],[0,w+.008,w+.008],[.031,w,w]],honey,{segments:16,origin:new V(0,y,0)})
-   for(let i=0;i<10;i++){
-      const x=r(-.219,.211),z=r(-.217,.211)
-      const geo=axes(new V(r(-.346,.346),1,r(-.288,.297)))
-      loft(flame,[[0,.062,.061],[.122,.112,.094],[.26,.083,.094],[r(.357,.734),0,0,r(-.071,.091)]],i%3?0xff8e24:0xffdf4e,
-         {segments:9,origin:new V(x,.821,z),rotation:geo,pigment:(c,_a,_y,v)=>c.lerp(new T.Color(0xff4931),v*v)})
-   }
-   const fire=celPaint(u,'add=base*1.857;',{},`
-      float f=max(0.,position.y-.85);
-      P.x+=.31*f*sin(t*7.51+f*6.47+position.z*9.);
-      P.y+=f*.284*sin(t*11.1+position.x*17.);
-   `)
-   group.add(pole.mesh(celPaint(u),'Brazier'),flame.mesh(fire,'Living fire'))
+   group.add(pole.mesh(celPaint(u),'Brazier'))
    return group
 }

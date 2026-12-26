@@ -5,6 +5,7 @@ import * as T from 'three'
 import { V,clamp,rng,TAU,smooth } from '../../src/math'
 import { Draft } from '../../src/art/mesh'
 import { loft } from '../../src/art/loft'
+import {ember} from '../../src/render/torch'
 import { meadowMaterial,tuft,starflower } from '../../src/art/meadow'
 import { sweep,ring,timber } from '../../src/art/sweep'
 import { material } from '../../src/render/surface'
@@ -198,7 +199,7 @@ export class Garden {
  make(o:Place){
     const u=this.g.u
     switch(o.kind){
-       case 'brazier':return brazier(u)
+       case 'brazier':{const bowl=brazier(u),fire=ember(u);fire.position.y=.95;fire.scale.setScalar(2.6);return bowl.add(fire)}
        case 'web':return web(u)
        case 'gate':return o.id==='garden'?gardenDoor(u,this.run):o.id==='songGate'?musicDoor(u):portcullis(u)
        case 'switch':return o.id==='moon'||o.id==='sun'?seal(u,o.id):pressurePlate(u)

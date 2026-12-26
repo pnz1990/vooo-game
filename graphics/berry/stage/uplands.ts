@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,smooth,noise,TAU,rng} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {loft} from '../../src/art/loft'
+import {loft,type Lathe} from '../../src/art/loft'
 import {meadowMaterial} from '../../src/art/meadow'
 import {ground} from '../../src/world/land'
 import type {Fields} from '../../src/render/field'
@@ -92,26 +92,30 @@ function fractures(g:GardenRock){
    }
 }
 
-// A bell bends down on its own stem, with a flared, scalloped lip.
+// A bell bends down on its own stem: round shoulders, a waist, and a lip with six points.
+const bell:Lathe[]=[[-.150,.070,.070,.064],[-.138,.057,.057,.062],[-.112,.047,.047,.058],[-.078,.044,.044,.050],[-.044,.041,.041,.037],[-.018,.031,.031,.018],[-.003,.014,.014,.004],[0,0,0]]
 function bluebells(u:Fields){
-   const b=new Draft(),r=rng(57941),stalk=new T.Color(0x7a9847)
-   for(let j=0;j<4;j++){
-      const dx=r(-.16,.16),dz=r(-.156,.156),h=r(.271,.456)
-      const neck=new V(dx,h,dz)
-      const stem=b.count
-      for(let k=0;k<=4;k++){
-         const f=k/4
-         for(const i of [-1,1])b.point(new V(dx*f*i*.065+dx*f*f+i*.005,h*f-.019,dz*f),stalk,i,f,1,h*f*f)
-      }
-      b.join(stem,1,4)
-      loft(b,[[-.147,.062,.062,.061],[-.105,.047,.047,.057],[-.057,.039,.039,.047],[-.031,.041,.039,.034],[0,0,0]],
-         r()<.6?0x7588f6:0xaba2ff,{origin:neck,segments:10,steps:1,
-            deform:(p,a,y)=>{p.y+=.021*Math.sin(3*a)*smooth(-.086,-.132,y)},
-            pigment:(c,_,y)=>c.lerp(new T.Color(0xd8f6ff),smooth(-.121,-.143,y)),
+   const stalk=new T.Color(0x7a9847),pale=new T.Color(0xd8f6ff)
+   const clump=(r:ReturnType<typeof rng>,near:boolean)=>{
+      const b=new Draft()
+      for(let j=0;j<4;j++){
+         const dx=r(-.16,.16),dz=r(-.156,.156),h=r(.271,.456),neck=new V(dx,h,dz),stem=b.count
+         for(let k=0;k<=4;k++){
+            const f=k/4
+            for(const i of [-1,1])b.point(new V(dx*f*i*.065+dx*f*f+i*.005,h*f-.019,dz*f),stalk,i,f,1,h*f*f)
+         }
+         b.join(stem,1,4)
+         loft(b,near?bell:bell.filter((_,i)=>i%2<1||i===7),r()<.6?0x7588f6:0xaba2ff,{origin:neck,segments:near?12:6,steps:1,from:12,
+            deform:(p,a,y)=>{p.y-=.017*Math.cos(6*a)*smooth(-.116,-.150,y)},
+            pigment:(c,_,y)=>c.lerp(pale,smooth(-.116,-.150,y)),
             mask:()=>[1,h,0]})
+      }
+      return b.geometry()
    }
+   const r=rng(57941),shape=clump(r,true)
    const matrix=new T.Object3D(),n=254
-   const flowers=new T.InstancedMesh(b.geometry(),meadowMaterial(u,true),n)
+   const flowers=new T.InstancedMesh(shape,meadowMaterial(u,true),n)
+   flowers.userData.distant=clump(rng(57941),false);flowers.userData.relativeRadius=shape.boundingSphere!.radius/11
    flowers.name='Woodland bells'
    flowers.userData.noShade=true
    flowers.userData.viewDistance=46

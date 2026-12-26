@@ -17,10 +17,12 @@ const cracked=/*glsl*/`
       vec2 bent=q+.16*(texture(randomField,q*.31+crumbs.y).gb-.5);
       vec4 a=texture(randomField,bent*.105+crumbs.y*vec2(.37,.71)),b=texture(randomField,bent*.21+crumbs.y*vec2(.83,.29));
       float level=step(.5,abs(n.y)),gape=crumbs.x;
-      float wide=mix(.011,.042,gape),fine=mix(.006,.028,gape);
-      float vein=min(abs(a.g-.5)/wide,abs(b.b-.5)/fine);
-      float gap=(1.-smoothstep(.55,1.,vein))*level,lip=(1.-smoothstep(1.,2.6,vein))*level*(1.-gap);
-      base=mix(base,dot(base,vec3(.3,.5,.2))*vec3(1.42,1.22,1.02),.62);
+      float wide=mix(.013,.044,gape),fine=mix(.0055,.024,gape),pitch=max(1e-6,length(fwidth(bent)));
+      // How far away the line is, and not how nearly the noise is even there: that drew lakes and islands.
+      float vein=min(abs(a.g-.5)*pitch/max(1e-6,length(vec2(dFdx(a.g),dFdy(a.g))))/wide,abs(b.b-.5)*pitch/max(1e-6,length(vec2(dFdx(b.b),dFdy(b.b))))/fine);
+      float narrow=sat(1.4*fine/pitch);
+      float gap=(1.-smoothstep(.45,1.,vein))*level*mix(.30,1.,narrow),lip=(1.-smoothstep(1.,2.6,vein))*level*(1.-gap)*narrow;
+      base=mix(base,(.05+1.30*dot(base,vec3(.3,.5,.2)))*vec3(1.86,1.32,.88),.66);
       base*=1.-.86*gap;base+=base*.42*lip;
       ao*=1.-.5*gap;rim*=1.-gap;
    }
