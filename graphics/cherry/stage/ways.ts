@@ -3,6 +3,7 @@ import {V,TAU,clamp,mix,rng,up} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {Carpenter,joinery} from '../../src/art/joinery'
 import {loft} from '../../src/art/loft'
+import {leaf,outlines} from '../../src/art/petals'
 import {ring,sweep} from '../../src/art/sweep'
 import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
@@ -73,8 +74,8 @@ function braid(b:Draft,green:Draft,a:V,c:V,sag:number,thick:number,r:Dice){
       const f=r(.08,.92),p=mid(f).addScaledVector(side,r(-.2,.2)),long=r(.4,1.9),k=[p.clone(),p.clone().add(new V(r(-.12,.12),-long*.5,r(-.12,.12))),p.clone().add(new V(r(-.2,.2),-long,r(-.2,.2)))]
       piping(green,k,.022,0x7f8a48,4,2)
       for(let j=1;j<long*7;j++){
-         const q=k[0].clone().lerp(k[2],j/(long*7)),d=new V(r(-1,1),r(-.8,.1),r(-1,1)).normalize().multiplyScalar(r(.07,.15)),e=green.count,c1=new T.Color(r()<.5?0x7c8f45:0xa0a852),w=new V(-d.z,0,d.x).multiplyScalar(.42)
-         green.point(q,c1,0,0,1,.02);green.point(q.clone().addScaledVector(d,.5).add(w),c1,0,0,1,.02);green.point(q.clone().add(d),c1,0,0,1,.02);green.point(q.clone().addScaledVector(d,.5).sub(w),c1,0,0,1,.02);green.quad(e,e+1,e+2,e+3)
+         const q=k[0].clone().lerp(k[2],j/(long*7)),d=new V(r(-1,1),r(-.8,.1),r(-1,1)).normalize().multiplyScalar(r(.07,.15)),c1=new T.Color(r()<.5?0x7c8f45:0xa0a852),w=new V(-d.z,0,d.x).multiplyScalar(.5)
+         leaf(green,q,q.clone().add(d),new V(0,.012,0),w,c1,c1,outlines.ivy,{crease:-.14,sway:.02})
       }
    }
 }

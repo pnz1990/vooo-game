@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {blade} from '../../src/art/petals'
+import {blade,leaf,outlines} from '../../src/art/petals'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {decks,cap,drowned,heart,isles,mouth,onCap,terrace,type Isle} from './isles'
@@ -15,7 +15,8 @@ function drape(r:Dice,long:number,blades:number){
    const b=new Draft(),dark=new T.Color(0x2c4522),light=new T.Color(0x9ba348)
    for(let i=0;i<blades;i++){
       const x=mix(-.34,.34,(i+r(.1,.9))/blades),l=long*r(.45,1.15)*(1-.5*Math.abs(x)),out=r(.1,.27),side=r(-.16,.16)
-      blade(b,new V(x,-.03,r(-.12,.02)),new V(x+side,-l,out),new V(side*.2,.12+.1*l,.1+.06*l),new V(r(.022,.036),0,r(-.012,.012)),dark,light.clone().multiplyScalar(r(.78,1.22)),{rows:4,cols:1,taper:-.7,crease:.3,wind:.34*l,weight:r(.2,.9)})
+      // Its foot is in the turf, a hand's breadth back from the brink.
+      blade(b,new V(x,-.13,r(-.27,-.09)),new V(x+side,-l,out),new V(side*.2,.21+.1*l,.14+.06*l),new V(r(.022,.036),0,r(-.012,.012)),dark,light.clone().multiplyScalar(r(.78,1.22)),{rows:7,cols:1,taper:-.7,crease:.3,wind:.34*l,weight:r(.2,.9)})
    }
    return b.geometry()
 }
@@ -30,8 +31,7 @@ function strand(r:Dice,long:number,flowers:boolean){
       for(let j=0;j<leaves;j++){
          const a=i*2.4+j*TAU/leaves,size=(flowers?r(.07,.11):r(.11,.19))*(1-.4*f),d=new V(Math.cos(a),r(-.7,-.05),Math.sin(a)*.7+.25).normalize().multiplyScalar(size),w=new V(-d.z,.1*size,d.x).normalize().multiplyScalar(size*.42)
          c.set(flowers?(r()<.3?0xffe3df:0xf2a5b4):r()<.35?0xa9ae54:0x6d8640).multiplyScalar(r(.88,1.12))
-         const e=b.count,mid=p.clone().addScaledVector(d,.45).add(new V(0,size*.12,0))
-         b.point(p,c,0,0,.72,sway);b.point(mid.clone().add(w),c,1,.5,.95,sway);b.point(p.clone().add(d),c,0,1,1,sway);b.point(mid.clone().sub(w),c,-1,.5,.95,sway);b.quad(e,e+1,e+2,e+3)
+         leaf(b,p,p.clone().add(d),new V(0,size*.12,0),w,c,c,flowers?outlines.oval:outlines.ivy,{crease:-.14,sway})
       }
    }
    return b.geometry()

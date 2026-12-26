@@ -22,6 +22,8 @@ export const meadowKinds={cream:4,apricot:5,rose:6,lilac:7,blue:8,leaves:9} as c
 // One petal of five, from the notch before it to its other shoulder, and round between them.
 const petal=[[0,.40],[.15,.80],[.36,1.02],[.64,1.02],[.85,.80]] as const,rim=5*petal.length
 type Heights=(x:number,n:number)=>number
+/** How often a blade of grass bends beside the lens. With four one could count the corners. */
+const bends=6
 type Dice=ReturnType<typeof rng>
 
 // The bank is a few overlapping species with different seed distribution.
@@ -39,7 +41,7 @@ export class Verge{
          const b=new Draft()
          for(let i=0;i<2;i++){
             const root=new V(r(-.09,.08),-.04,r(-.083,.081))
-            tuft(b,root,r,r(.149,.341),6,r(j*.183,.438+j*.182),false,0,4)
+            tuft(b,root,r,r(.149,.341),6,r(j*.183,.438+j*.182),false,0,bends)
          }
          this.geometry.push(b.geometry())
       }
@@ -84,7 +86,7 @@ export class Verge{
          const g=this.geometry[i],low=new T.BufferGeometry(),src=g.index!.array,index:number[]=[]
          for(const name in g.attributes)low.setAttribute(name,g.attributes[name])
          const strip=(first:number,cols:number,rows:readonly number[])=>{for(let k=0;k+1<rows.length;k++)for(let c=0;c<cols;c++){const a=first+rows[k]*(cols+1)+c,d=first+rows[k+1]*(cols+1)+c;index.push(a,a+1,d,a+1,d+1,d)}}
-         if(i<4)for(let k=0;k<g.attributes.position.count;k+=20)strip(k,1,[0,2,4])
+         if(i<4)for(let k=0;k<g.attributes.position.count;k+=4*(bends+1))strip(k,1,[0,bends/2,bends])
          else if(i===meadowKinds.leaves)for(let k=0;k<g.attributes.position.count;k+=24)strip(k,2,[0,3,5,7])
          else for(let part=6+3*rim,k=0;k<src.length;k+=2*part)for(let j=k;j<k+part;j++)index.push(src[j])
          low.setIndex(index);return low

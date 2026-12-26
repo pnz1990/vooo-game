@@ -35,7 +35,7 @@ function back(x:number,n:number){
    const c=climb.near(x,n)
    if(c.distance<4&&n<-1)y=mix(c.y,y,smooth(1.5,2.7,c.distance+rough))
    // Where her neck and her tail begin, one walks up and down without a jump.
-   const d=Math.abs(x)-9.9,w=(x>0?smooth(3.0,1.9,Math.abs(n-.9)):smooth(3.5,2.0,Math.abs(n-.3)))*smooth(0,.6,d)*(x>0?smooth(9.9,8.9,d):smooth(8.5,7.1,d))
+   const d=Math.abs(x)-9.9,w=(x>0?smooth(4.3,1.9,Math.abs(n-.9)):smooth(4.7,2.0,Math.abs(n-.3)))*smooth(0,.6,d)*(x>0?smooth(9.9,8.9,d):smooth(8.5,7.1,d))
    if(w>0)y=mix(y,crest.y-(d<3?.146*d*d:.875*(d-1.5)),w)
    return y
 }

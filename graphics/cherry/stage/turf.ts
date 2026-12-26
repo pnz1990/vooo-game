@@ -22,7 +22,7 @@ function species(){
    const r=rng(8813),list:T.BufferGeometry[]=[]
    for(let k=0;k<4;k++){
       const b=new Draft()
-      for(let i=0;i<2;i++)tuft(b,new V(r(-.1,.1),-.04,r(-.1,.1)),r,r(.17,.34)+.04*k,6,r(.35,.95),false)
+      for(let i=0;i<2;i++)tuft(b,new V(r(-.1,.1),-.04,r(-.1,.1)),r,r(.17,.34)+.04*k,6,r(.35,.95),false,0,5)
       list.push(b.geometry())
    }
    for(const [petal,heart1,size,count] of [[0xfff6ee,0xffcb6a,.056,6],[0xf7a9b6,0xffe08a,.052,6],[0xffd3d6,0xf4a45e,.045,7],[0xf6826f,0xffd36e,.047,5]] as const){

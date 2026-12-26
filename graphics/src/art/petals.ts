@@ -38,11 +38,13 @@ export const outlines={
 } satisfies Record<string,Outline>
 /** A leaf with an outline of its own. It costs no more than a plain blade of three rows, which up close is a hexagon. */
 export function leaf(b:Draft,root:V,tip:V,bulge:V,width:V,base:T.Color,end:T.Color,outline:Outline,
- {crease=.23,curl=.04,wind=0,weight=0}:{crease?:number;curl?:number;wind?:number;weight?:number}={}){
+ {crease=.23,curl=.04,wind=0,weight=0,sway=0}:{crease?:number;curl?:number;wind?:number;weight?:number
+  /** How far what it grows on moves in the wind; the whole leaf goes along. */
+  sway?:number}={}){
  const along=new V().subVectors(tip,root),n=new V().copy(along).cross(width).normalize(),h=width.length(),p=new V(),c=new T.Color(),k=b.count,last=outline.length-1
  const put=(v:number,x:number,u:number)=>{
     p.copy(root).addScaledVector(along,v).addScaledVector(bulge,4*v*(1-v)).addScaledVector(width,x).addScaledVector(n,h*(x*x*curl+(1-Math.abs(x))*crease*(v<=0||v>=1?0:1)))
-    c.copy(base).lerp(end,Math.sqrt(clamp(v))).multiplyScalar(1+.137*(1-Math.abs(u)));b.point(p,c,u,clamp(v),.51+.49*Math.sqrt(clamp(v)),wind*v*v,weight)
+    c.copy(base).lerp(end,Math.sqrt(clamp(v))).multiplyScalar(1+.137*(1-Math.abs(u)));b.point(p,c,u,clamp(v),.51+.49*Math.sqrt(clamp(v)),sway+wind*v*v,weight)
  }
  put(.36,0,0)
  for(let i=0;i<=last;i++)put(outline[i][0],outline[i][1],i&&i<last?1:0)

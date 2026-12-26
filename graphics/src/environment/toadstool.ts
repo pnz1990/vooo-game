@@ -32,6 +32,20 @@ const joinery=/*glsl*/`
       n=normalize(n+(h_.rgb-.5)*.2);
    }
    ao=A.x;rim=.22;`
+/** Spots push each other aside until there is skin between any two, and none hangs over the rim. */
+function apart(spots:{x:number;z:number;w:number}[]){
+   const room=1.24
+   for(let n=0;n<60;n++){
+      for(const [i,o] of spots.entries())for(const q of spots.slice(0,i)){
+         const x=o.x-q.x,z=o.z-q.z,d=Math.hypot(x,z)||.001,push=((o.w+q.w)*room-d)*.5
+         if(push>0){o.x+=x/d*push;o.z+=z/d*push;q.x-=x/d*push;q.z-=z/d*push}
+      }
+      for(const o of spots){const far=Math.hypot(o.x,o.z),most=.92-o.w*1.16;if(far>most){o.x*=most/far;o.z*=most/far}}
+   }
+   // Where there is no more room, they are smaller.
+   for(const [i,o] of spots.entries())for(const q of spots.slice(0,i)){const f=Math.hypot(o.x-q.x,o.z-q.z)/((o.w+q.w)*1.18);if(f<1){o.w*=f;q.w*=f}}
+   return spots
+}
 export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a3fa6,walls=0xe9dccb,dots=0xf4e4f2,door=0x5e8a4a,windows=[1.15,-1.25],chimney=true}:Cottage={}){
    const r=rng(seed*977+3),root=new T.Group(),wall=new Draft(),top=new Draft(),trim=new Draft(),glass=new Draft(),phase=r(0,TAU),lean=new V(r(-.18,.18),0,r(-.12,.12)),c=new T.Color(),p=new V()
    root.name='Toadstool house'
@@ -46,10 +60,10 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    }
    wall.join(0,n,rows,true)
    // The cap: gills below, a rim that hangs, and spots that are a bit raised.
-   const spots=Array.from({length:17},(_,k)=>{const a=k*2.4+r(-.3,.3),d=.18+.74*Math.sqrt((k+.6)/17),w=r(.11,.21);return [a,Math.min(d,.92-w*1.16),w] as const}),tall=cap*.62,m=90,ribs=38,edge=14,soft=new V()
+   const spots=apart(Array.from({length:17},(_,k)=>{const a=k*2.4+r(-.3,.3),d=.18+.74*Math.sqrt((k+.6)/17),w=r(.085,.205);return {x:d*Math.cos(a),z:d*Math.sin(a),w}})).map(o=>[Math.atan2(o.z,o.x),Math.hypot(o.x,o.z),o.w] as const),tall=cap*.62,m=90,ribs=38,edge=14,soft=new V()
    const dome=(a:number,f:number,to:V)=>{ // f: 0 the middle below, .34 the rim, 1 the top
       const under=f<.34,g=under?f/.34:(f-.34)/.66,w=(under?mix(radius*.72,cap,g):cap*Math.cos(g*Math.PI/2)**.72)*(1+.03*Math.sin(3*a+phase)+.022*Math.sin(5*a+1)),y=under?.10-.34*g*g+.03*Math.sin(a*18)*Math.sin(g*Math.PI)*smooth(.30,.55,g):-.24+tall*Math.sin(g*Math.PI/2)**.92
-      return to.set(Math.sin(a)*w+lean.x,high+y+.06*Math.sin(2*a+phase)*g*Number(!under)+.16*Math.sin(a*2+phase*2)*(under?g:1-g),Math.cos(a)*w+lean.z)
+      return to.set(Math.sin(a)*w+lean.x,high+y+.06*Math.sin(2*a+phase)*g*smooth(1,.55,g)*Number(!under)+.16*Math.sin(a*2+phase*2)*(under?g:1-g),Math.cos(a)*w+lean.z)
    }
    // Its lip is rolled, not cut: near the rim every point is the mean of those beside it, and there the rows lie close.
    const lip=(a:number,f:number,to:V)=>{const d=.07-Math.abs(f-.34);if(d<=0)return dome(a,f,to);to.set(0,0,0);for(const [k,w] of [[-1,.17],[-.5,.22],[0,.22],[.5,.22],[1,.17]] as const)to.addScaledVector(dome(a,f+k*d*(k>0?1:1.25),soft),w);return to}
@@ -63,12 +77,16 @@ export function cottage(u:Fields,{seed=1,radius=1.55,high=2.35,cap=3.1,roof=0x7a
    // Every spot is a small cushion that follows the dome.
    {
       const q=new V(),o=new V(),tone=new T.Color(dots)
+      // How far one has to walk from the very top: measured like that, a round spot stays round wherever it lies.
+      const paces=[0],steps=96,side=(i:number)=>{const h=(1-i/steps)*Math.PI/2;return [cap*Math.max(0,Math.cos(h))**.72,tall*Math.sin(h)**.92] as const}
+      for(let i=1;i<=steps;i++){const [x,y]=side(i-1),[x1,y1]=side(i);paces.push(paces[i-1]+Math.hypot(x1-x,y1-y))}
+      const down=(l:number)=>{const s=l*paces[steps];let i=1;while(i<steps&&paces[i]<s)i++;return (i-1+(s-paces[i-1])/(paces[i]-paces[i-1]))/steps}
       for(const [da,dl,dr] of spots){
          const k=top.count,rings=7,seg=60
          for(let j=0;j<=rings;j++)for(let i=0;i<=seg;i++){
             // The rows lie close where it bends down.
             const e=Math.sin(j/rings*Math.PI/2),g=i%seg/seg*TAU,w=dr*e*(1+.10*Math.sin(g*2+da*3)+.06*Math.sin(g*3+dl*9)),x=dl*Math.cos(da)+w*Math.cos(g),z=dl*Math.sin(da)+w*Math.sin(g),l=Math.min(.995,Math.hypot(x,z))
-            lip(Math.atan2(z,x),.34+.66*(1-l),q);o.set((q.x-lean.x)/cap,(q.y-high)/tall*.8+.15,(q.z-lean.z)/cap).normalize()
+            lip(Math.atan2(z,x),.34+.66*(1-down(l)),q);o.set((q.x-lean.x)/cap,(q.y-high)/tall*.8+.15,(q.z-lean.z)/cap).normalize()
             q.addScaledVector(o,.085*Math.sqrt(Math.max(0,1-e*e))-.045*smooth(.82,1,e))
             top.point(q,c.copy(tone).multiplyScalar(mix(1,.80,smooth(.6,1,e))),da+e,i/seg*2,.95,1,seed*.17%1)
          }

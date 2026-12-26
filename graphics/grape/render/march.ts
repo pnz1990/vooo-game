@@ -76,8 +76,8 @@ export class March{
          add=water_*wet_*(1.-pads_);`,{gone_:this.shift,shades_:{value:this.meadow(leaf)}}),'The ground far below')
       const m=this.floor.material as T.ShaderMaterial;m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float gone_;uniform sampler2D shades_;'+pebbles+'\nvoid main(){')
       this.floor.userData.noShade=this.floor.userData.noMirror=true;this.floor.frustumCulled=false
-      // The same five houses, a little bigger than life, so that one knows them from up here.
-      for(const [i,o] of houses.entries()){const h=cottage(u,o),a=TAU*i/5+.5;h.position.set(Math.cos(a)*11.5,0,Math.sin(a)*11.5);ring_.push(h.position.clone().setY(7.6));h.rotation.y=Math.atan2(-h.position.x,-h.position.z);h.scale.setScalar(1.55);h.traverse(q=>{q.userData.noShade=q.userData.noClip=true});this.village.add(h)}
+      // The same five houses, a little bigger than life, so that one knows them from up here. Out here they stand in the full sun.
+      for(const [i,o] of houses.entries()){const h=cottage(u,{...o,dots:0x9f929f,walls:0xb0a08c}),a=TAU*i/5+.5;h.position.set(Math.cos(a)*11.5,0,Math.sin(a)*11.5);ring_.push(h.position.clone().setY(7.6));h.rotation.y=Math.atan2(-h.position.x,-h.position.z);h.scale.setScalar(1.55);h.traverse(q=>{q.userData.noShade=q.userData.noClip=true});this.village.add(h)}
       // It lies on a rise, in a clearing with lights in it, and its smoke stands above the trees.
       const hill=new Draft(),lawn=new T.Color(),turf=celPaint(u,'vec4 g_=texture(randomField,patchUV*.05),h_=texture(randomField,patchUV*.31);base=mix(base,base*1.5,sat(.5+1.5*(g_.g-.5)+.8*(h_.r-.5)));wrap=.3;rim=0.;add=vec3(.95,.46,.13)*exp(-dot(patchUV,patchUV)*.0075)*(1.-.5*day);')
       for(let j=0;j<=22;j++)for(let i=0;i<=56;i++){const f=j/22,q=46*f,a=TAU*(i%56)/56;p.set(Math.cos(a)*q,-knoll*smooth(.34,1,f)+.35*(noise(Math.cos(a)*q*.2+7,Math.sin(a)*q*.2)-.5),Math.sin(a)*q);lawn.setRGB(.17,.22,.10).lerp(c.setRGB(.13,.12,.14),smooth(.45,.95,f));hill.point(p,lawn,p.x,p.z,1,0,.5)}

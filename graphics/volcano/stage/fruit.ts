@@ -3,6 +3,7 @@ import {TAU,V,clamp,rng,smooth,up} from '../../src/math'
 import {oval} from '../../src/art/loft'
 import type {Draft} from '../../src/art/mesh'
 import {blade} from '../../src/art/petals'
+import {seedling} from '../../src/environment/berries'
 
 // The fruit on the ferry islands is seen at arm's length. Displace the
 // skin into little cups, then seat the gold seeds in the same coordinates.
@@ -42,15 +43,12 @@ export function fieldBerry(b:Draft,p:V,axis:V,seed:number,far=false){
       const pt=pick(v,a,far?-.09:.39),tint=r()>.37?0xffba43:0xffd665
       if(far){
          // Beyond arm's reach keep the profile, crown and every seed in
-         // place. A foreshortened pair of triangles stands in for its cup.
+         // place. A drop, laid flat, stands in for its cup.
          const side=new V(Math.cos(a),0,-Math.sin(a)).applyQuaternion(q)
          const along=pick(v+.013,a).sub(pick(v-.013,a)).normalize()
          const c=new T.Color(tint),k=b.count
-         b.point(pt.clone().addScaledVector(along,-w*.956),c)
-         b.point(pt.clone().addScaledVector(side,w*.69),c)
-         b.point(pt.clone().addScaledVector(along,w*.997),c)
-         b.point(pt.clone().addScaledVector(side,-w*.69),c)
-         b.quad(k,k+1,k+2,k+3)
+         for(const [x,h] of seedling)b.point(pt.clone().addScaledVector(side,x*w*.58).addScaledVector(along,h*w*.86),c)
+         for(let i=1;i<7;i++)b.triangle(k,k+i,k+i+1)
       }else oval(b,pt,.42*w,.753*w,.43*w,tint,{segments:6,steps:4})
    }
    const top=p.clone().addScaledVector(axis,1.049)

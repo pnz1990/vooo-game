@@ -60,10 +60,12 @@ function shape(x:number,n:number){
    let y:number
    if(d<0){
       y=-.32-3.4*smooth(0,-12,d)+broad*.9*smooth(-2,-9,d)
-      const a=neck.near(x,n),na=thick(a.station,neck.length,3.6,2.4),ya=a.y-.0
-      y=Math.max(y,Math.min(ya,mix(ya,-4,smooth(na*.55,na*1.5,a.distance))))
-      const t=tail.near(x,n),nt=thick(t.station,tail.length,3.3,1.1)
-      y=Math.max(y,mix(t.y,-4,smooth(nt*.55,nt*1.6,t.distance)))
+      // Both are round on top, and silt and weed lie on them: neither has an edge like a kerb.
+      const silt=fine*2.6+broad*1.2,back=(top:number,half:number,d:number)=>mix(top-.62*Math.min(1.2,d/half)**2,-4,smooth(half*.55,half*1.6,d+silt))
+      const a=neck.near(x,n)
+      y=Math.max(y,back(a.y,thick(a.station,neck.length,3.6,2.4),a.distance))
+      const t=tail.near(x,n)
+      y=Math.max(y,back(t.y,thick(t.station,tail.length,3.3,1.1),t.distance))
    }else y=mix(-.32,.62,smooth(0,1.5,d))+.7*smooth(1.6,8,d)+(broad*1.9+.12)*smooth(2.5,14,d)*(broad>0?1:.34)+fine*.34*smooth(2.5,9,d)
    // The bank: rock below, a mossy shelf, rock again, and the forest on top.
    // Round the compass without a seam in the south.

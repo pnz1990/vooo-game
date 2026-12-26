@@ -6,17 +6,20 @@ import {lean,shy} from '../render/shy'
 import type {Fields} from '../render/field'
 import {blade,flower} from '../art/petals'
 import {oval} from '../art/loft'
+import {roundness} from '../art/round'
 import {ring,sweep} from '../art/sweep'
 
 type Dice=ReturnType<typeof rng>
 const stemColour=new T.Color(0x527036),seed=new T.Color(0xffde80)
 const sprout=new T.Color(0x79a336),shadow=new T.Color(0x244b34)
+/** The outline of a seed, once round against the clock: a drop with its narrow end towards the leaves. */
+export const seedling:readonly (readonly [x:number,h:number])[]=Array.from({length:8},(_,i)=>{const a=(i+.5)*TAU/8;return [Math.cos(a)*(1-.26*Math.sin(a)),Math.sin(a)] as const})
 const ripe=new T.Color(0xcc253d),blush=new T.Color(0xff6648),pip=new T.Color(0x77242b)
 
 // The curved face widens near the leafy calyx and ends in a blunt taper.
 // Each golden achene sits over a carmine recess on that same surface.
 export function strawberryFruit(b:Draft,origin:V,axis:V,radius:number,green=false){
-   const first=b.count,segments=15,rows=10
+   const first=b.count,segments=roundness(radius*.94,15,2),rows=Math.round(segments*.67)
    const q=new T.Quaternion().setFromUnitVectors(up,axis)
    const radial=(v:number)=>Math.sin(v*Math.PI)*(.58+.714*v)*radius
    const point=(v:number,a:number,add=0)=>{
@@ -43,14 +46,12 @@ export function strawberryFruit(b:Draft,origin:V,axis:V,radius:number,green=fals
          const right=new V(Math.cos(a),0,-Math.sin(a)).applyQuaternion(q)
          const along=point(v+.05,a).sub(point(v-.05,a)).normalize()
          const shade=green?stemColour:pip
-         for(const [x,h,c] of [[-.075,0,shade],[0,-.142,shade],[.077,0,shade],[0,.093,shade],
-             [-.041,.018,seed],[0,-.066,seed],[.041,.018,seed],[0,.076,seed]] as const){
-            const p=center.clone().addScaledVector(right,x*radius).addScaledVector(along,h*radius)
+         for(const [wide,long,down,c] of [[.070,.108,.022,shade],[.039,.066,0,seed]] as const)for(const [x,h] of seedling){
+            const p=center.clone().addScaledVector(right,x*wide*radius).addScaledVector(along,(h*long-down)*radius)
             if(c===seed)p.lerp(origin,-.021)
             b.point(p,c,0,0,1,0,1)
          }
-         b.quad(k,k+1,k+2,k+3)
-         b.quad(k+4,k+5,k+6,k+7)
+         for(const e of [k,k+8])for(let i=1;i<7;i++)b.triangle(e,e+i,e+i+1)
       }
    }
    for(let j=0;j<7;j++){
