@@ -4,7 +4,8 @@ import {indoors} from '../stage/plan'
 import {backWide} from '../stage/emblem'
 import {balcony,boards,breath,camp,dormers,dovecote,east,eave,flues,glass,hub,palms,skylight,starDeck,stacks,stays,tank,tip,wagon,west,whistleDeck} from '../stage/roofs'
 import {tower} from '../stage/tower'
-import {cog,dot,frame,rose,umber,words,type Ink} from './chart'
+import {begin,dot,survey,type Pen} from '../../shell/ui/cartography'
+import {cog,frame,rose,umber,words} from './ink'
 import {within} from './shaft'
 
 // The rooftops as a bird would draw them. North is up, as on the plan of the
@@ -12,19 +13,16 @@ import {within} from './shaft'
 const scale=5.94,X=(east_:number)=>465+(east_-56)*scale,Y=(north:number)=>24+(91-north)*scale
 export const aloft=(at:V)=>at.y>45&&!within(at)&&!indoors(at.x,-at.z,at.y)
 export const roofPin=(at:V):[number,number]=>[X(at.x),Y(-at.z)]
-const box=(c:Ink,x0:number,x1:number,n0:number,n1:number,fill:string,line=1.5)=>{c.fillStyle=fill;c.fillRect(X(x0),Y(n1),(x1-x0)*scale,(n1-n0)*scale);if(line){c.strokeStyle=umber;c.lineWidth=line;c.strokeRect(X(x0),Y(n1),(x1-x0)*scale,(n1-n0)*scale)}}
-const disc=(c:Ink,x:number,n:number,r:number,fill:string,line=1.5)=>{dot(c,X(x),Y(n),r*scale+line,umber);dot(c,X(x),Y(n),r*scale,fill)}
+const box=(c:Pen,x0:number,x1:number,n0:number,n1:number,fill:string,line=1.5)=>{c.fillStyle=fill;c.fillRect(X(x0),Y(n1),(x1-x0)*scale,(n1-n0)*scale);if(line){c.strokeStyle=umber;c.lineWidth=line;c.strokeRect(X(x0),Y(n1),(x1-x0)*scale,(n1-n0)*scale)}}
+const disc=(c:Pen,x:number,n:number,r:number,fill:string,line=1.5)=>{dot(c,X(x),Y(n),r*scale+line,umber);dot(c,X(x),Y(n),r*scale,fill)}
 export function drawRoofs(canvas:HTMLCanvasElement,flags:Set<string>,angle:number){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!;c.lineCap=c.lineJoin='round';c.textAlign='center'
-   const night=flags.has('nightShift')&&!flags.has('whistle'),size=310,tile=document.createElement('canvas');tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-      const f=fbm(i*.021,j*.021,4),wave=.5+.5*Math.sin(j*.42+2.6*noise(i*.03,j*.03)),g=.975+.05*noise(i*.9,j*.9),k=(i+j*size)*4,land=j*3>770?1:0
+   const c=begin(canvas)
+   const night=flags.has('nightShift')&&!flags.has('whistle')
+   survey(c,(u,v,out)=>{
+      const i=u/3,j=v/3,f=fbm(i*.021,j*.021,4),wave=.5+.5*Math.sin(j*.42+2.6*noise(i*.03,j*.03)),g=.975+.05*noise(i*.9,j*.9),land=v>770
       const sea=[mix(142,170,.5+f)+8*wave,mix(180,200,.5+f)+7*wave,mix(176,190,.5+f)+4*wave],hill=[mix(168,196,.5+f),mix(184,206,.5+f),mix(122,148,.5+f)]
-      for(let q=0;q<3;q++)bits.data[k+q]=(land?hill[q]:sea[q])*g;bits.data[k+3]=255
-   }
-   pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
+      for(let q=0;q<3;q++)out[q]=(land?hill[q]:sea[q])*g
+   })
    // The tower, seen from above, with its clock towards us.
    box(c,tower.x0-2,tower.x1+2,-70,tower.n1+2,'#5b9685',2);c.strokeStyle='#3f7466';c.lineWidth=1.2;for(const u of [-1,1]){c.beginPath();c.moveTo(X(tower.x),Y(-62));c.lineTo(X(tower.x+u*17),Y(tower.n1+2));c.stroke()}
    disc(c,balcony.x,balcony.n,balcony.r,'#ead7ac');box(c,balcony.x-6.6,balcony.x+6.6,tower.n1-.2,tower.n1+2.4,'#5b9685',0);c.strokeStyle=umber;c.lineWidth=1.5;c.beginPath();c.moveTo(X(tower.x0-2),Y(tower.n1+2));c.lineTo(X(tower.x1+2),Y(tower.n1+2));c.stroke()

@@ -1,36 +1,33 @@
 import {TAU,clamp,mix,noise,smooth} from '../../src/math'
+import {dot,raster,type Pen} from '../../shell/ui/cartography'
 import {aloft,balconies,bark,brackets,brittle,core,crown,draught,floorY,fungus,gaps,gullet,hollow,nest,off,plates,reachOf,roofed,scales,seat,shelves,stair,vine} from '../stage/heartwood'
+import {paper,plum} from './ink'
 
 // The great tree cut open from the crown to the door, as somebody would draw
 // it who has climbed it: height is height here, and left is west.
 export const amid=801,low=757,scale=6.3,half=88,top=402
 const px=(x:number)=>amid+x*scale,py=(y:number)=>low-(y-floorY)*scale
-type Ink=CanvasRenderingContext2D
-const plum='#4b2a48',paper='#fff3e4'
 // Where on it somebody in the tree, on its bark or in its crown is.
 export function aloftOn(x:number,n:number,y:number):[number,number]|undefined{
    if(!roofed(x,n,y)&&!hollow(x,n,y)&&!(y>62&&y<104&&reachOf(x,n,Math.min(y,92))<15))return
    return [px(clamp(x,-12,12)),py(Math.min(y,102))]
 }
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-function frame(c:Ink,pad:number){
+function frame(c:Pen,pad:number){
    const a=half+pad,h=top-pad,b=low+22+pad
    c.beginPath();c.moveTo(amid-a,b-14);c.lineTo(amid-a,h+74);c.bezierCurveTo(amid-a,h+18,amid-46,h,amid,h);c.bezierCurveTo(amid+46,h,amid+a,h+18,amid+a,h+74);c.lineTo(amid+a,b-14);c.quadraticCurveTo(amid+a,b,amid+a-14,b);c.lineTo(amid-a+14,b);c.quadraticCurveTo(amid-a,b,amid-a,b-14);c.closePath()
 }
-function bell(c:Ink,x:number,y:number,rung:boolean){
+function bell(c:Pen,x:number,y:number,rung:boolean){
    dot(c,x,y,10.5,plum);dot(c,x,y,8.4,rung?'#ffd98a':'#dfe6ee')
    c.strokeStyle=plum;c.lineWidth=2;c.beginPath();c.moveTo(x-4.3,y+3);c.quadraticCurveTo(x-2.7,y-5.6,x,y-5.6);c.quadraticCurveTo(x+2.7,y-5.6,x+4.3,y+3);c.closePath();c.stroke();dot(c,x,y+4.5,1.5,plum)
 }
-export function drawCutaway(c:Ink,flags:Set<string>,completed:number){
+export function drawCutaway(c:Pen,flags:Set<string>,completed:number){
    const open=(id:string)=>flags.has(id),stage=gaps.findIndex(o=>!open(o.id)),crowned=open('crownDoor'),high=crowned?aloft.y+4:draught.tops[stage<0?4:stage]
    c.save()
    c.translate(2,4);frame(c,7);c.fillStyle='#4b2a4855';c.fill();c.translate(-2,-4)
    frame(c,5);c.fillStyle=paper;c.fill();frame(c,1);c.fillStyle=plum;c.fill()
    frame(c,0);c.clip()
-   const w=2*half,h=Math.ceil(low+22-top),shot=document.createElement('canvas');shot.width=w;shot.height=h
-   const pen=shot.getContext('2d')!,bits=pen.createImageData(w,h)
-   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const x=(i-half)/scale,y=floorY+(low-(j+top))/scale,side=x<0?270:90,r=Math.abs(x),out=y<92?bark(side,Math.max(44,y))+.35*Math.sin(y*.9+side):0,k=4*(i+j*w),grain=.93+.14*noise(x*1.1+3,y*(y>crown.y?1.1:.35))
+   c.drawImage(raster(2*half,Math.ceil(low+22-top),(i,j,tone)=>{
+      const x=(i-half)/scale,y=floorY+(low-(j+top))/scale,side=x<0?270:90,r=Math.abs(x),out=y<92?bark(side,Math.max(44,y))+.35*Math.sin(y*.9+side):0,grain=.93+.14*noise(x*1.1+3,y*(y>crown.y?1.1:.35))
       // Evening sky first, then the tree, then what is hollow in it.
       let ink=[mix(214,243,smooth(44,96,y)),mix(176,214,smooth(44,96,y)),mix(196,206,smooth(44,96,y))]
       const cloud=noise(x*.23+9,y*.21);if(cloud>.56)ink=ink.map(q=>Math.min(255,q+13))
@@ -48,10 +45,8 @@ export function drawCutaway(c:Ink,flags:Set<string>,completed:number){
          ink=[mix(mix(78,112,deep),246,lit*.86),mix(mix(46,66,deep),168,lit*.86),mix(mix(62,66,deep),160,lit*.86)]
          ink=ink.map(q=>q*(1-.22*smooth(inner-1.7,inner,r)))
       }
-      for(let q=0;q<3;q++)bits.data[k+q]=clamp(ink[q]*grain,0,255)
-      bits.data[k+3]=255
-   }
-   pen.putImageData(bits,0,0);c.drawImage(shot,amid-half,top)
+      for(let q=0;q<3;q++)tone[q]=ink[q]*grain
+   }),amid-half,top)
    // Blossom all round the deck.
    for(let i=0;i<70;i++){const a=i*2.39996,q=Math.sqrt(i/70),x=amid+Math.cos(a)*q*112,y=top+6+Math.sin(a)*q*34;if(y>top+34&&Math.abs(x-amid)<46)continue;dot(c,x,y,10,i%3?'#e59aa6':i%2?'#f6cdca':'#d5808f')}
    // What one stands on: the far ones first.

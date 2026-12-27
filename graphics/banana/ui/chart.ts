@@ -1,50 +1,29 @@
-import {TAU,clamp,fbm,mix,noise,smooth} from '../../src/math'
+import {fbm,mix,noise,smooth} from '../../src/math'
+import {begin,dot,survey,type Pen} from '../../shell/ui/cartography'
 import {areas} from '../game/route'
 import {bodies,boilers,cells,chute,crates,hall,hung,lane,lobby,mast,mouth,pit,press,slabs,slopeOf,stairs,towers,train,vents,ways,yard,type Body} from '../stage/plan'
+import {cog,frame,paper,rooms,rose,shut,umber,words} from './ink'
 
 // The factory as its first foreman drew it: brown ink on ochre paper, every
 // deck in its place, and the harbour in the north.
 const scale=6.55
 export const mapX=(east:number)=>26+(east+12)*scale
 export const mapY=(north:number)=>846-(north+33)*scale
-export type Ink=CanvasRenderingContext2D
-export const umber='#4a2f22',paper='#fbeccb',shut='#a98f6d'
-function sheet(c:Ink){
-   const size=310,tile=document.createElement('canvas');tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-      const x=(i*3-26)/scale-12,n=(846-j*3)/scale-33,k=(i+j*size)*4,wet=smooth(29,33,n+1.2*noise(x*.09,3)),f=fbm(i*.021,j*.021,4),wave=.5+.5*Math.sin(n*2.6+2.2*noise(x*.13,n*.21)),grain=.975+.05*noise(i*.9,j*.9)
-      const dry=[mix(214,238,.5+f),mix(178,206,.5+f),mix(122,152,.5+f)],sea=[mix(150,176,.5+f)+9*wave,mix(178,196,.5+f)+8*wave,mix(166,178,.5+f)+4*wave]
-      for(let q=0;q<3;q++)bits.data[k+q]=clamp(mix(dry[q],sea[q],wet)*grain,0,255)
-      bits.data[k+3]=255
-   }
-   pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
-}
-const rect=(c:Ink,b:{x0:number;x1:number;n0:number;n1:number},fill:string,line=umber,wide=1.6)=>{const x=mapX(b.x0),y=mapY(b.n1),w=(b.x1-b.x0)*scale,h=(b.n1-b.n0)*scale;c.fillStyle=fill;c.fillRect(x,y,w,h);if(wide){c.strokeStyle=line;c.lineWidth=wide;c.strokeRect(x,y,w,h)}}
-export function words(c:Ink,text:string,x:number,y:number,font:string,fill=umber,halo='#fbeccbe8',wide=6){c.font=font;c.lineWidth=wide;c.strokeStyle=halo;c.strokeText(text,x,y);c.fillStyle=fill;c.fillText(text,x,y)}
-export function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-export function cog(c:Ink,x:number,y:number,r:number,tint:string){
-   const n=Math.round(r*1.1);c.beginPath()
-   for(let i=0;i<n*4;i++){const a=i/(n*4)*TAU,q=i%4<2?r+2.4:r-1.4;i?c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}
-   c.closePath();c.fillStyle=tint;c.fill();c.strokeStyle=umber;c.lineWidth=1.4;c.stroke();dot(c,x,y,r*.28,umber)
-}
+const sheet=(c:Pen)=>survey(c,(u,v,out)=>{
+   const i=u/3,j=v/3,x=(u-26)/scale-12,n=(846-v)/scale-33,wet=smooth(29,33,n+1.2*noise(x*.09,3)),f=fbm(i*.021,j*.021,4),wave=.5+.5*Math.sin(n*2.6+2.2*noise(x*.13,n*.21)),grain=.975+.05*noise(i*.9,j*.9)
+   const dry=[mix(214,238,.5+f),mix(178,206,.5+f),mix(122,152,.5+f)],sea=[mix(150,176,.5+f)+9*wave,mix(178,196,.5+f)+8*wave,mix(166,178,.5+f)+4*wave]
+   for(let q=0;q<3;q++)out[q]=mix(dry[q],sea[q],wet)*grain
+})
+const rect=rooms({mapX,mapY})
 const tone=(b:Body)=>{const f=smooth(10,34,b.y1);return `rgb(${mix(196,246,f)|0},${mix(156,224,f)|0},${mix(112,178,f)|0})`}
-function road(c:Ink,id:string,fill:string,running?:number){
+function road(c:Pen,id:string,fill:string,running?:number){
    const s=slopeOf.get(id)!,{from:a,to:b,half}=s.way,w=half*2*scale
    c.lineCap='butt';c.beginPath();c.moveTo(mapX(a.x),mapY(-a.z));c.lineTo(mapX(b.x),mapY(-b.z));c.strokeStyle=umber;c.lineWidth=w+3.4;c.stroke();c.strokeStyle=fill;c.lineWidth=w;c.stroke()
    if(running)for(let d=2.4;d<s.long-1;d+=3.4){const p=s.point(d),x=mapX(p.x),y=mapY(-p.z),k=running*5;c.strokeStyle='#fbeccb';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(x-s.dx*k-s.dn*k*.8,y+s.dn*k-s.dx*k*.8);c.lineTo(x,y);c.lineTo(x-s.dx*k+s.dn*k*.8,y+s.dn*k+s.dx*k*.8);c.stroke()}
    c.lineCap='round'
 }
-// A compass, and a line all round.
-export function rose(c:Ink,x:number,y:number){
-   c.save();c.translate(x,y);for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.fillStyle=i%2?umber:'#c0482f';c.beginPath();c.moveTo(-6,0);c.lineTo(0,i%2?-38:-24);c.lineTo(6,0);c.fill()}dot(c,0,0,5,umber);dot(c,0,0,3,paper);words(c,'N',0,-44,'bold 17px Georgia, serif');c.restore()
-}
-export function frame(c:Ink){
-   c.strokeStyle='#6f4a30aa';c.lineWidth=2;c.strokeRect(12,12,906,906);c.lineWidth=1;c.strokeRect(17,17,896,896)
-}
 export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:number){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!;c.lineCap=c.lineJoin='round';c.textAlign='center'
+   const c=begin(canvas)
    sheet(c)
    // A grid, as on any plan.
    c.strokeStyle='#4a2f2222';c.lineWidth=1;for(let x=-10;x<=120;x+=10){c.beginPath();c.moveTo(mapX(x),24);c.lineTo(mapX(x),906);c.stroke()}for(let n=-30;n<=90;n+=10){c.beginPath();c.moveTo(24,mapY(n));c.lineTo(906,mapY(n));c.stroke()}

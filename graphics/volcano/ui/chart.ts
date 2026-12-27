@@ -1,5 +1,6 @@
-import {clamp,fbm,mix,noise,smooth,TAU} from '../../src/math'
+import {clamp,fbm,mix,noise,smooth} from '../../src/math'
 import type {Road} from '../../src/gameplay/atlas'
+import {begin,compass,dot,frame,road,survey,type Pen} from '../../shell/ui/cartography'
 import {areas,highRoad,bellRoad} from '../game/route'
 import {promontory} from '../stage/gardens'
 import {lava,relief,roomAt} from '../stage/mountain'
@@ -7,18 +8,13 @@ import {lava,relief,roomAt} from '../stage/mountain'
 const scale=3.016,across=3.53
 export const mapX=(east:number)=>471+east*across
 export const mapY=(north:number)=>559-north*scale
-type Ink=CanvasRenderingContext2D
 const gold='#ffe9ad',ink='#2b161b'
 const low=[74,42,44],high=[214,160,108],fire=[255,128,32],pale=[255,222,130]
 
 // The chart is inked from the terrain itself, so it can never disagree
 // with the mountain. Contours every two metres, hollows in violet.
-function survey(c:Ink){
-   const size=310,tile=document.createElement('canvas')
-   tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-      const x=(i*3-471)/across,n=(559-j*3)/scale,k=(i+j*size)*4
+const land=(c:Pen)=>survey(c,(u,w,out)=>{
+      const x=(u-471)/across,n=(559-w)/scale
       // The gardens' bluffs run on past the line where the old plain begins.
       const bluff=n> -14&&n<13?promontory(x,n):-4,isle=bluff>2.4,y=isle?bluff:relief(x,n)
       const r=Math.hypot(x,n-90),wash=.9+.16*fbm(x*.13,n*.13,3)+.05*noise(x*1.9,n*1.9)
@@ -43,30 +39,17 @@ function survey(c:Ink){
             const mist=mix([105,45,47][q],[183,72,36][q],noise(x*.137,n*.153))
             v=mix(v,y>5?ivy:mist,screen*(1-far))
          }
-         bits.data[k+q]=v*wash
+         out[q]=v*wash
       }
-      bits.data[k+3]=255
-   }
-   pen.putImageData(bits,0,0)
-   c.imageSmoothingEnabled=true
-   c.drawImage(tile,0,0,930,930)
-}
-function path(c:Ink,road:Road,tint:string,width:number,dash:number[]=[]){
-   c.beginPath()
-   road.forEach((p,i)=>i?c.lineTo(mapX(p[0]),mapY(p[1])):c.moveTo(mapX(p[0]),mapY(p[1])))
-   c.strokeStyle=tint;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])
-}
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+})
+const path=(c:Pen,line:Road,tint:string,width:number,dash?:number[])=>road(c,{mapX,mapY},line,tint,width,dash)
 export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:number){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!
-   c.lineCap=c.lineJoin='round'
-   survey(c)
+   const c=begin(canvas)
+   land(c)
    for(const a of areas){
       path(c,a.route,'#2b161bb0',8.6);path(c,a.route,'#c98a4c',6);path(c,a.route,gold,3.6)
       for(const b of a.branches)path(c,b,gold,2.8,[3,6.4])
    }
-   c.textAlign='center'
    for(const road of [highRoad,bellRoad]){
       path(c,road,'#241427b5',8)
       path(c,road,gold,3.7)
@@ -92,14 +75,5 @@ export function drawChart(canvas:HTMLCanvasElement,flags:Set<string>,completed:n
    c.font='bold 28px Georgia,serif';c.fillText('S T R A W B L A Z E',740,812)
    c.font='bold 22px Georgia,serif';c.fillText('V O L C A N O',740,843)
    c.fillStyle='#ffc178';c.font='italic 19px Georgia,serif';c.fillText('Ember Call',740,876)
-   c.save();c.translate(92,94)
-   for(let i=0;i<8;i++){
-      c.rotate(Math.PI/4)
-      c.fillStyle=i%2?gold:'#c4622f'
-      c.beginPath();c.moveTo(-6,0);c.lineTo(0,i%2?-38:-24);c.lineTo(6,0);c.fill()
-   }
-   dot(c,0,0,5,ink);dot(c,0,0,3,gold)
-   c.fillStyle=gold;c.font='bold 17px Georgia, serif';c.fillText('N',0,-46);c.restore()
-   c.strokeStyle='#ffe09c9e';c.lineWidth=2;c.strokeRect(12,12,906,906)
-   c.lineWidth=1;c.strokeRect(17,17,896,896)
+   compass(c,{ink,paper:gold},92,94,'#c4622f');frame(c,'#ffe09c9e')
 }

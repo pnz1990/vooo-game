@@ -1,5 +1,5 @@
 import {clamp,fbm,mix,noise,smooth} from '../../src/math'
-import {compass,frame,mark,name,road,survey,type Dyes} from '../../shell/ui/cartography'
+import {begin,compass,frame,mark,name,road,survey,type Dyes} from '../../shell/ui/cartography'
 import {flames} from '../game/errands'
 import {ground,neck,roads,tail} from '../stage/land'
 import {giants} from '../stage/flora'
@@ -15,9 +15,7 @@ const dyes:Dyes={ink:'#2c1a3c',paper:'#ffe9bd'}
 const wood=[[104,72,132],[176,120,190]],meadow=[[74,98,62],[196,196,108]],lake=[[52,58,112],[98,138,178]]
 const trees=giants.map(o=>[o.x,o.n,4.6+o.girth*2] as const)
 export function drawChart(canvas:HTMLCanvasElement,run:Run){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!,{flags}=run.journal
-   c.lineCap=c.lineJoin='round'
+   const c=begin(canvas),{flags}=run.journal
    survey(c,(u,v,out)=>{
       const x=(u-465)/scale,n=(462-v)/scale,y=ground(x,n),b=onBack(x,n),h=Math.max(y,b),r=Math.hypot(x,n)
       const wash=.90+.16*fbm(x*.10,n*.10,3)+.05*noise(x*1.7,n*1.7)

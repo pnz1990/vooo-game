@@ -1,41 +1,37 @@
 import {TAU,clamp,noise} from '../../src/math'
+import {dot,raster,type Pen} from '../../shell/ui/cartography'
 import type {Course} from '../../src/environment/course'
 import {bearing,brackets,depth,hollow,ledges,lenses,limbs,polar,roofed,slide,spot,stump,sx,sn,wall,within,buds} from '../stage/hollows'
 import {vestibule} from '../stage/isles'
+import {paper,plum} from './ink'
 
 // The hall under the tree lies below everything else on the chart, so it has
 // a round window of its own, larger than life.
 export const centre=[168,752] as const,scale=5.6,rim=124
 const px=(x:number)=>centre[0]+x*scale,py=(n:number)=>centre[1]-n*scale
-type Ink=CanvasRenderingContext2D
-const plum='#4b2a48',paper='#fff3e4'
 // Where on the chart somebody in the hall or its passage is.
 export function under(x:number,n:number,y:number):[number,number]|undefined{
    if(!roofed(x,n,y)&&!hollow(x,n,y))return
    const f=Math.min(1,(rim+10)/scale/Math.max(.01,Math.hypot(x,n)))
    return [px(x*f),py(n*f)]
 }
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-function line(c:Ink,road:Course,tint:string,width:number,dash:number[]=[]){
+function line(c:Pen,road:Course,tint:string,width:number,dash:number[]=[]){
    c.beginPath()
    for(let s=0;s<=road.length;s+=.5){const p=road.at(Math.min(s,road.length));s?c.lineTo(px(p.x),py(-p.z)):c.moveTo(px(p.x),py(-p.z))}
    c.strokeStyle=tint;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])
 }
-function bud(c:Ink,x:number,y:number,open:boolean,tint:string){
+function bud(c:Pen,x:number,y:number,open:boolean,tint:string){
    dot(c,x,y,10.5,plum);dot(c,x,y,8.6,open?'#ffe6a4':paper)
    c.fillStyle=open?tint:'#a08fa6'
    for(let i=0;i<5;i++){const a=i*TAU/5-Math.PI/2;c.beginPath();c.ellipse(x+Math.cos(a)*3.5,y+Math.sin(a)*3.5,3.3,2,a,0,TAU);c.fill()}
 }
-export function drawPlan(c:Ink,flags:Set<string>){
+export function drawPlan(c:Pen,flags:Set<string>){
    const awake=flags.has('bloom')
    c.save()
    dot(c,centre[0]+2,centre[1]+4,rim+7,'#4b2a4855');dot(c,centre[0],centre[1],rim+5,paper);dot(c,centre[0],centre[1],rim+1,plum)
-   const size=2*rim,shot=document.createElement('canvas')
-   shot.width=shot.height=size
-   const pen=shot.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-      const x=(i-rim)/scale,n=(rim-j)/scale,r=Math.hypot(x,n),d=bearing(x,n),k=4*(i+j*size)
-      if(r>wall(d,34)-.2&&!(n<-15&&Math.abs(x-vestibule.x)<vestibule.wide))continue
+   c.drawImage(raster(2*rim,2*rim,(i,j,out)=>{
+      const x=(i-rim)/scale,n=(rim-j)/scale,r=Math.hypot(x,n),d=bearing(x,n)
+      if(r>wall(d,34)-.2&&!(n<-15&&Math.abs(x-vestibule.x)<vestibule.wide)){out[3]=0;return}
       const grain=.94+.12*noise(x*1.7,n*1.7)
       let ink=[88,74,84],y=0
       const pool=depth(x,n)
@@ -49,11 +45,9 @@ export function drawPlan(c:Ink,flags:Set<string>){
          else if(e>-1.1&&!y)ink=ink.map(q=>q*.78)
       }
       if(n<-15&&Math.abs(x-vestibule.x)<vestibule.wide&&r>18)ink=[196,170,150]
-      for(let q=0;q<3;q++)bits.data[k+q]=clamp(ink[q]*grain,0,255)
-      bits.data[k+3]=255*clamp((rim-1-Math.hypot(i-rim,j-rim))/1.5)
-   }
-   pen.putImageData(bits,0,0)
-   c.drawImage(shot,centre[0]-rim,centre[1]-rim)
+      for(let q=0;q<3;q++)out[q]=ink[q]*grain
+      out[3]=255*clamp((rim-1-Math.hypot(i-rim,j-rim))/1.5)
+   }),centre[0]-rim,centre[1]-rim)
    c.beginPath();c.arc(centre[0],centre[1],rim,0,TAU);c.clip()
    for(const o of limbs)if(!o.needs||flags.has('sealLight')){const fern=!!o.needs;line(c,o.road,'#43303acc',fern?8:11);line(c,o.road,fern?'#a9c07a':'#b98c68',fern?5.4:8);line(c,o.road,paper,2.2,[1,5])}
    line(c,slide,'#43303acc',12);line(c,slide,'#a3765c',9);line(c,slide,'#f3a7ae',3.4)

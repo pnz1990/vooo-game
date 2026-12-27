@@ -1,7 +1,8 @@
-import {TAU,fbm,mix,noise} from '../../src/math'
+import {TAU,mix,noise} from '../../src/math'
 import type {V} from '../../src/math'
 import {arm,crown,drip,eastEnd,eastLoft,flaps,inTower,ledgeA,northDeck,office,parcels,reception,ring,shelf,south,span,spine,steps,street,tower,tubes,westDeck,westLoft,type Label} from '../stage/tower'
-import {cog,dot,frame,umber,words,type Ink} from './chart'
+import {begin,dot,type Pen} from '../../shell/ui/cartography'
+import {blotted,cog,frame,umber,words} from './ink'
 
 // The sorting tower, cut open like a doll's house: up on the paper is up in
 // the tower, and east is on the right, as on every other map.
@@ -9,7 +10,7 @@ const scale=10.3,X=(east:number)=>262+(east-tower.x)*scale,Y=(high:number)=>886-
 export const within=(at:V)=>inTower(at.x,-at.z,at.y,.4)
 export const shaftPin=(at:V):[number,number]=>within(at)?[X(at.x),Y(at.y+.6)]:[X(tower.x1+2.6),Y(42.4)]
 const tones:Record<Label,string>={0:'#c9a878',1:'#e3aa2c',2:'#c8503a',3:'#5f9440'}
-function sign(c:Ink,m:Label,x:number,y:number,r:number,ink=tones[m]){
+function sign(c:Pen,m:Label,x:number,y:number,r:number,ink=tones[m]){
    c.save();c.translate(x,y);c.fillStyle=ink;c.strokeStyle=umber;c.lineWidth=1.2;c.beginPath()
    if(m===1){c.moveTo(-r,-r*.35);c.quadraticCurveTo(-r*.1,r*1.35,r,-r*.45);c.quadraticCurveTo(r*.1,r*.45,-r,-r*.35)}
    else if(m===2)for(let i=0;i<10;i++){const a=i/10*TAU,q=i%2?r*.48:r;c.lineTo(Math.sin(a)*q,-Math.cos(a)*q)}
@@ -19,12 +20,8 @@ function sign(c:Ink,m:Label,x:number,y:number,r:number,ink=tones[m]){
    c.restore()
 }
 export function drawShaft(canvas:HTMLCanvasElement,flags:Set<string>,label:Label){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!;c.lineCap=c.lineJoin='round';c.textAlign='center'
-   const size=233,tile=document.createElement('canvas');tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){const f=fbm(i*.026,j*.026,4),g=.975+.05*noise(i*.9,j*.9),k=(i+j*size)*4;[mix(222,244,.5+f),mix(196,220,.5+f),mix(150,178,.5+f)].forEach((v,q)=>bits.data[k+q]=v*g);bits.data[k+3]=255}
-   pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
+   const c=begin(canvas)
+   blotted(c,[222,196,150],[244,220,178],.026,4)
    const {x0,x1,foot,ceil,floor,top,peak,wall:W}=tower
    // The walls as they are painted: brick, cream, green, and a sky with stars.
    const band=(a:number,b:number,s:string)=>{c.fillStyle=s;c.fillRect(X(x0),Y(b),(x1-x0)*scale,(b-a)*scale)}

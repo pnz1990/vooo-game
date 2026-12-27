@@ -1,7 +1,8 @@
-import {TAU,fbm,mix,noise} from '../../src/math'
+import {TAU,noise} from '../../src/math'
 import type {V} from '../../src/math'
 import {anchors,alley,bodies,cave,chamber,cradle,deepIn,eastEnd,gantryY,hall,isle,knot,ledge,lobby,northBank,pit,plates,rafts,raftHalf,shore,far,side,sluice,southBank,southEnd,tide,tunnel,westEnd,yard,towers} from '../stage/plan'
-import {cog,dot,frame,paper,rose,shut,umber,words,type Ink} from './chart'
+import {begin,dot} from '../../shell/ui/cartography'
+import {blotted,cog,frame,paper,rooms,rose,shut,umber,words} from './ink'
 
 // The plan of the cellar, on the back of the other one: the lake in the
 // middle, the way over the ground in dashes, and the walk under the ceiling
@@ -12,14 +13,10 @@ const up=(x:number,n:number):[number,number]=>[60+(x+2)*small,292-(n+31)*small]
 // Where something is on this side of the paper.
 export const below=(at:V)=>deepIn(at.x,-at.z,at.y+.5)||at.x>pit.x0-1&&at.x<pit.x1+1&&-at.z<pit.n1+1&&at.y<8
 export const cellarPin=(at:V):[number,number]=>below(at)?[X(at.x),Y(-at.z)]:up(at.x,-at.z)
-const rect=(c:Ink,b:{x0:number;x1:number;n0:number;n1:number},fill:string,line=umber,wide=1.6)=>{const x=X(b.x0),y=Y(b.n1),w=(b.x1-b.x0)*scale,h=(b.n1-b.n0)*scale;c.fillStyle=fill;c.fillRect(x,y,w,h);if(wide){c.strokeStyle=line;c.lineWidth=wide;c.strokeRect(x,y,w,h)}}
+const rect=rooms({mapX:X,mapY:Y})
 export function drawCellar(canvas:HTMLCanvasElement,flags:Set<string>,completed:number){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!;c.lineCap=c.lineJoin='round';c.textAlign='center'
-   const size=233,tile=document.createElement('canvas');tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){const f=fbm(i*.026,j*.026,4),g=.975+.05*noise(i*.9,j*.9),k=(i+j*size)*4;[mix(196,224,.5+f),mix(166,194,.5+f),mix(128,156,.5+f)].forEach((v,q)=>bits.data[k+q]=v*g);bits.data[k+3]=255}
-   pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
+   const c=begin(canvas)
+   blotted(c,[196,166,128],[224,194,156],.026,4)
    // The lake, with its folds.
    rect(c,cave,'#e2a637',umber,0)
    c.save();c.beginPath();c.rect(X(cave.x0),Y(cave.n1),(cave.x1-cave.x0)*scale,(cave.n1-cave.n0)*scale);c.clip()

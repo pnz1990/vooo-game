@@ -1,7 +1,8 @@
-import {TAU,fbm,mix,noise} from '../../src/math'
+import {TAU} from '../../src/math'
 import type {V} from '../../src/math'
 import {depot,gates,inDepot,inner,lights,loge,outer,place,vault,vents} from '../stage/depot'
-import {dot,frame,rose,umber,words,type Ink} from './chart'
+import {begin,dot,type Pen} from '../../shell/ui/cartography'
+import {blotted,frame,rose,umber,words} from './ink'
 
 // The Shipping Hall as it looks from the hatch under its dome: rings in rings,
 // a door for everybody who waits for something, and the big gate in the west.
@@ -9,16 +10,12 @@ const scale=15.4,X=(east:number)=>490+(east-depot.x)*scale,Y=(north:number)=>494
 export const around=(at:V)=>inDepot(at.x,-at.z,at.y)
 export const roundPin=(at:V):[number,number]=>[Math.max(26,X(at.x)),Y(-at.z)]
 const at=(g:number,r:number):[number,number]=>{const o=place(g,r);return [X(o.x),Y(o.n)]}
-const ring=(c:Ink,r:number,fill:string,line=1.6)=>{c.fillStyle=fill;c.beginPath();c.arc(X(depot.x),Y(depot.n),r*scale,0,TAU);c.fill();if(line){c.strokeStyle=umber;c.lineWidth=line;c.stroke()}}
+const ring=(c:Pen,r:number,fill:string,line=1.6)=>{c.fillStyle=fill;c.beginPath();c.arc(X(depot.x),Y(depot.n),r*scale,0,TAU);c.fill();if(line){c.strokeStyle=umber;c.lineWidth=line;c.stroke()}}
 const doors=['#c8503a','#6d5a9c','#3f8f94','#c9486c','#5f8a58']
 const names=['Jan','The Triplets','The harbour','King Pitt','Bramble']
 export function drawRound(canvas:HTMLCanvasElement,flags:Set<string>){
-   canvas.width=canvas.height=930
-   const c=canvas.getContext('2d')!;c.lineCap=c.lineJoin='round';c.textAlign='center'
-   const size=310,tile=document.createElement('canvas');tile.width=tile.height=size
-   const pen=tile.getContext('2d')!,bits=pen.createImageData(size,size)
-   for(let j=0;j<size;j++)for(let i=0;i<size;i++){const f=fbm(i*.022,j*.022,4),g=.975+.05*noise(i*.9,j*.9),k=(i+j*size)*4;[mix(212,238,.5+f),mix(184,212,.5+f),mix(128,158,.5+f)].forEach((v,q)=>bits.data[k+q]=v*g);bits.data[k+3]=255}
-   pen.putImageData(bits,0,0);c.imageSmoothingEnabled=true;c.drawImage(tile,0,0,930,930)
+   const c=begin(canvas)
+   blotted(c,[212,184,128],[238,212,158],.022)
    // The wall of the big hall, and the vault that leads in from there.
    c.fillStyle='#a4583c';c.fillRect(X(vault.x0)-14,18,14,894);c.fillStyle='#d8b480';c.fillRect(0,18,X(vault.x0)-14,894);c.strokeStyle=umber;c.lineWidth=2;c.strokeRect(X(vault.x0)-14,18,14,894)
    c.fillStyle='#a4583c';c.fillRect(X(vault.x0),Y(depot.n+vault.half+1.1),(vault.x1-vault.x0)*scale+20,(vault.half+1.1)*2*scale)

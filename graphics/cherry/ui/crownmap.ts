@@ -1,16 +1,16 @@
 import {TAU,mix,rng} from '../../src/math'
+import {dot,type Pen} from '../../shell/ui/cartography'
 import {boughs,puffs,rooms,type Bough} from '../stage/crown'
 import {aloft} from '../stage/heartwood'
 import {bees,boarded,eye,gangway,halfAt,knot,nest,pillars,stair,stands,standOf,stepAt,walk,wheels,windRoad} from '../stage/canopy'
+import {paper,plum} from './ink'
 
 // The crown of the great tree as a bird sees it. It hangs over its own isle
 // and half of the others, so the chart keeps it thin enough to look through,
 // and wherever the wind has opened it one looks all the way down.
-type Ink=CanvasRenderingContext2D
 type At=(q:number)=>number
-const plum='#4b2a48',paper='#fff3e4',walked=new Set([4,8,1,7,9,3])
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-function limb(c:Ink,b:Bough,to:number,X:At,Y:At,k:number,tints:[string,string,string]){
+const walked=new Set([4,8,1,7,9,3])
+function limb(c:Pen,b:Bough,to:number,X:At,Y:At,k:number,tints:[string,string,string]){
    const edge=(grow:number,share:number,slide:number)=>{
       c.beginPath()
       for(const side of [1,-1])for(let i=0;i<=24;i++){
@@ -24,7 +24,7 @@ function limb(c:Ink,b:Bough,to:number,X:At,Y:At,k:number,tints:[string,string,st
    edge(0,1,0);c.fillStyle=tints[1];c.fill()
    edge(0,.42,-.22);c.fillStyle=tints[2];c.fill()
 }
-function swirl(c:Ink,x:number,y:number,awake:boolean){
+function swirl(c:Pen,x:number,y:number,awake:boolean){
    c.globalAlpha=awake?1:.5;c.lineWidth=2.1
    for(let k=0;k<3;k++){
       c.strokeStyle=k?'#ffffff':'#ffe9ea';c.beginPath()
@@ -33,7 +33,7 @@ function swirl(c:Ink,x:number,y:number,awake:boolean){
    }
    dot(c,x,y,3.1,awake?'#f19bb0':'#d9b6be');dot(c,x,y,1.3,'#ffe6a4');c.globalAlpha=1
 }
-export function drawCrown(c:Ink,flags:Set<string>,X:At,Y:At,k:number){
+export function drawCrown(c:Pen,flags:Set<string>,X:At,Y:At,k:number){
    const has=(id:string)=>flags.has(id),r=rng(311)
    // Its blossom on a sheet of its own, from the lowest heap to the highest.
    const sheet=document.createElement('canvas');sheet.width=sheet.height=930

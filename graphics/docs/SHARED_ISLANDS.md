@@ -165,6 +165,23 @@ whole island with its scenes and takes a picture every eight seconds: look at ea
 everybody from three sides as well. Hats that skin shows through, eyes that never close and a cane that goes through the
 bench were on nobody's list, because in a film one runs past them.
 
+### The chart
+
+All five are drawn with `shell/ui/cartography.ts`:
+
+| Call | What it does |
+| --- | --- |
+| `begin` | An empty sheet of the usual size, and the pen for it |
+| `survey` | Asks the land for its colour, point by point, so the chart can never disagree with the island |
+| `raster` | The same for a window of any size, such as a cut through a tower. The fourth number says how solid a point is |
+| `road`, `box`, `dot`, `patch` | Ways (`soft` rounds their corners), rooms and decks, round things |
+| `mark`, `name`, `lettering` | A badge with a sign, the name of a place, and letters with a halo in the island's own dyes |
+| `compass`, `frame` | Pale hands for dark ground; hand it the island's `lettering` for one on light paper |
+
+An island writes only what is its own: where a place lies on the paper (`mapX`, `mapY`), the colour of its land, and its
+little drawings. Grape Jungle is the shortest to copy. Banana Factory has plans of rooms, and Cherry Sky windows within
+the chart. Dyes that several drawings share go into `<island>/ui/ink.ts`.
+
 ## Where things live
 
 What more than one island uses is in `src/` (rules, cast, tools, treasures, scenery, picture) or in

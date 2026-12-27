@@ -1,8 +1,10 @@
 import {TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
+import {dot,raster,type Pen} from '../../shell/ui/cartography'
 import {carpet} from '../stage/court'
 import type {Isle} from '../stage/isles'
 import {trees} from '../stage/sakura'
 import {aloftHere,bells,belfry,court,crane,forecourt,grand,landing,pairs,roost,steps,terraces,tier,walls} from '../stage/terraces'
+import {paper,plum} from './ink'
 
 // The King's Terraces hang one above the other, so the chart looks at them
 // from the side: right is east, and up is up.
@@ -13,19 +15,16 @@ export const heading=[(left+right)/2,top-13] as const
 export const ending=[px(forecourt.x)-13,py(forecourt.y)+43] as const
 // The last badge, and its name in the bit of sky beside the court.
 export const summit={badge:[px(court.x)-55,py(court.y)+3],name:[px(court.x)-113,py(court.y)-8]} as const
-type Ink=CanvasRenderingContext2D
-const plum='#4b2a48',paper='#fff3e4'
 export function upThere(x:number,n:number,y:number):[number,number]|undefined{
    if(!aloftHere(x,n,y))return
    return [clamp(px(x),left+8,right-8),clamp(py(y+1),top+9,foot-9)]
 }
-function dot(c:Ink,x:number,y:number,r:number,tint:string){c.fillStyle=tint;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
 // A plate with its corners notched, like the screens in a ballroom.
-function frame(c:Ink,pad:number){
+function frame(c:Pen,pad:number){
    const a=left-pad,b=right+pad,t=top-pad,f=foot+pad,q=17
    c.beginPath();c.moveTo(a+q,t);c.lineTo(b-q,t);c.arc(b,t,q,Math.PI,Math.PI/2,true);c.lineTo(b,f-q);c.arc(b,f,q,-Math.PI/2,Math.PI,true);c.lineTo(a+q,f);c.arc(a,f,q,0,-Math.PI/2,true);c.lineTo(a,t+q);c.arc(a,t,q,Math.PI/2,0,true);c.closePath()
 }
-function rock(c:Ink,s:Isle){
+function rock(c:Pen,s:Isle){
    const r=rng(s.seed*97+3),x=px(s.x),y=py(s.y),w=s.w*scale,deep=Math.min(s.tail*.86,s.w*1.45)*scale,many=Math.max(5,Math.round(w/4.2))
    // Teeth below, each with a lit side and a dark one.
    const line=Array.from({length:many*2+1},(_,i)=>{const f=i/many-1,d=deep*Math.max(.12,(1-Math.abs(f)**1.5))*(i%2?1:.72)*r(.86,1.08);return [x+f*w*.96,y+d] as const})
@@ -36,21 +35,17 @@ function rock(c:Ink,s:Isle){
    c.fillStyle='#a9ac5c';c.beginPath();c.ellipse(x,y,w+.6,2.9,0,0,TAU);c.fill()
    for(let i=0;i<w*.5;i++)dot(c,x+r(-.8,.8)*w,y+r(-1.4,1.4),.8,i%2?'#f3bcc0':'#e59aa6')
 }
-export function drawHeights(c:Ink,flags:Set<string>,completed:number){
+export function drawHeights(c:Pen,flags:Set<string>,completed:number){
    const has=(id:string)=>flags.has(id)
    c.save()
    c.translate(2,4);frame(c,7);c.fillStyle='#4b2a4855';c.fill();c.translate(-2,-4)
    frame(c,5);c.fillStyle=paper;c.fill();frame(c,1);c.fillStyle=plum;c.fill()
    frame(c,0);c.clip()
-   const w=right-left,h=foot-top,shot=document.createElement('canvas');shot.width=w;shot.height=h
-   const pen=shot.getContext('2d')!,bits=pen.createImageData(w,h)
-   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const v=j/h,k=4*(i+j*w),swirl=noise(i*.031+4,j*.058)+.5*noise(i*.083,j*.13),bank=smooth(.78,1.06,swirl+.34*v-.10),grain=.985+.03*noise(i*.9,j*.9)
+   c.drawImage(raster(right-left,foot-top,(i,j,out)=>{
+      const v=j/(foot-top),swirl=noise(i*.031+4,j*.058)+.5*noise(i*.083,j*.13),bank=smooth(.78,1.06,swirl+.34*v-.10),grain=.985+.03*noise(i*.9,j*.9)
       const sky=[mix(152,240,v**.8),mix(168,206,v**.8),mix(208,204,v**.8)],cloud=[mix(236,252,1-v),mix(214,236,1-v),mix(214,228,1-v)]
-      for(let q=0;q<3;q++)bits.data[k+q]=clamp(mix(sky[q],cloud[q],bank*.82)*grain,0,255)
-      bits.data[k+3]=255
-   }
-   pen.putImageData(bits,0,0);c.drawImage(shot,left,top)
+      for(let q=0;q<3;q++)out[q]=mix(sky[q],cloud[q],bank*.82)*grain
+   }),left,top)
    c.lineCap=c.lineJoin='round'
    const wood=(o:typeof trees[number])=>{const x=px(o.x),y=py(o.y),t=o.tall*scale*.92;c.strokeStyle='#5b3c40';c.lineWidth=Math.max(1.5,t*.09);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+t*.10,y-t*.3,x,y-t*.56);c.stroke()
       for(const [a,b,q] of [[-.36,.60,.24],[.36,.62,.24],[-.12,.82,.28],[.18,.78,.25],[0,.62,.26]])dot(c,x+a*t+.8,y-b*t+1.4,q*t,'#b06f82')

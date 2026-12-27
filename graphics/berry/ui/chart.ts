@@ -1,10 +1,10 @@
 import {areas} from '../game/route'
 import {closest,type Road} from '../../src/gameplay/atlas'
 import {clamp,fbm,noise,TAU,rng,smooth,mix} from '../../src/math'
+import {begin,frame,patch,road,survey,type Pen} from '../../shell/ui/cartography'
 
 export const mapX=(east:number)=>246+east*5
 export const mapY=(north:number)=>848-north*5
-type Ink=CanvasRenderingContext2D
 const gold='#fff1b9',carbon='#102e34'
 const coast:Road=[[-32,-14],[-22,-3],[-8,-1],[4,6],[16,24],[24,39],[36,53],[45,66],[61,70],[84,76],[92,91],[93,101],[86,104],[70,104],[58,106]]
 const islands:number[][]=[
@@ -29,13 +29,10 @@ export function inland(x:number,y:number){
  return bank
 }
 
-function topography(c:Ink){
- const tile=document.createElement('canvas')
- tile.width=tile.height=620
- const pen=tile.getContext('2d')!,bitmap=pen.createImageData(620,620)
+function topography(c:Pen){
  const r=rng(1689)
- for(let j=0;j<620;j++)for(let i=0;i<620;i++){
-    const x=(i*1.5-246)/5,y=(848-j*1.5)/5
+ survey(c,(u,v,out)=>{
+    const x=(u-246)/5,y=(848-v)/5
     const flow=fbm(x*.081+41,y*.081,3)
     const warp=fbm(x*.136+1,y*.136,3)
     const bank=inland(x+flow*1.68,y+warp*1.43)
@@ -45,29 +42,12 @@ function topography(c:Ink){
     const stroke=smooth(.046,.87,strata-depth)
     const contour=smooth(.17,0,Math.abs((surf+2)%2))*(surf> -9&&surf<2?.12:.029)
     const value=.928+flow*.066+warp*.092+contour+.052*noise(x*.63,y*.74)+r(-.048,.053)
-    const k=(i+j*620)*4
-    for(let q=0;q<3;q++)bitmap.data[k+q]=mix(rgb[depth][q],rgb[depth+1][q],stroke)*value
-    bitmap.data[k+3]=255
- }
- pen.putImageData(bitmap,0,0)
- c.drawImage(tile,0,0,930,930)
+    for(let q=0;q<3;q++)out[q]=mix(rgb[depth][q],rgb[depth+1][q],stroke)*value
+ },1.5)
 }
 
-function path(c:Ink,road:Road,tint:string,width:number,dash:number[]=[]){
- c.beginPath()
- for(let i=0;i<road.length;i++){
-    const p=road[i],q=road[i+1]
-    if(!i)c.moveTo(mapX(p[0]),mapY(p[1]))
-    else if(q)c.quadraticCurveTo(mapX(p[0]),mapY(p[1]),mapX((p[0]+q[0])*.5),mapY((p[1]+q[1])*.5))
-    else c.lineTo(mapX(p[0]),mapY(p[1]))
- }
- c.strokeStyle=tint;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])
-}
-function patch(c:Ink,x:number,y:number,w:number,h:number,ink:string){
- c.fillStyle=ink
- c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fill()
-}
-function grown(c:Ink){
+const path=(c:Pen,line:Road,tint:string,width:number,dash?:number[])=>road(c,{mapX,mapY},line,tint,width,dash,true)
+function grown(c:Pen){
  const r=rng(61481)
  // Pointed ridges, orchard hatching, woodland rosettes and clumps of blossom.
  for(const [a,b,radius,height,count,size] of [
@@ -99,7 +79,7 @@ const river:Road=[[58,134],[58,131],[52,128],[54.4,124],[51.9,119],[50.6,116],[4
 const ridge:Road=[[77,143],[76,137],[74,135],[75,131],[78,128]]
 const delta:Road=[[58,79],[59,77],[57.6,74],[55.8,72.1],[56.5,69],[58.4,66],[56.4,63],[56,60],[54,58]]
 
-function mountain(c:Ink,x:number,y:number,s:number){
+function mountain(c:Pen,x:number,y:number,s:number){
  c.save();c.translate(mapX(x),mapY(y));c.scale(s,s)
  c.strokeStyle='#704d39';c.lineWidth=1.36;c.fillStyle='#ad8e68'
  const mass=new Path2D('M-20 13 L-11 1 -8 2 0 -14 8 2 10 0 21 13 7 10 1 13 -8 11 Z')
@@ -108,7 +88,7 @@ function mountain(c:Ink,x:number,y:number,s:number){
  c.fillStyle=gold;c.fill(new Path2D('M-6.5 -.5 L0 -13 6 1 1 -3 0 0 -3 -2 Z'));c.restore()
 }
 
-function compass(c:Ink){
+function compass(c:Pen){
  c.save()
  c.translate(92,94)
  for(let i=0;i<8;i++){
@@ -125,7 +105,7 @@ function compass(c:Ink){
  c.restore()
 }
 
-function seal(c:Ink,x:number,n:number,sun:boolean,lit:boolean){
+function seal(c:Pen,x:number,n:number,sun:boolean,lit:boolean){
    c.save()
    c.translate(mapX(x),mapY(n))
    const colour=sun?'#ffb441':'#98e6ff'
@@ -147,9 +127,7 @@ function seal(c:Ink,x:number,n:number,sun:boolean,lit:boolean){
 }
 
 export function drawChart(canvas:HTMLCanvasElement,seals=0){
- canvas.width=canvas.height=930
- const c=canvas.getContext('2d')!
- c.lineCap=c.lineJoin='round'
+ const c=begin(canvas)
  topography(c)
  grown(c)
  for(const course of [delta,river,ridge]){
@@ -175,7 +153,6 @@ export function drawChart(canvas:HTMLCanvasElement,seals=0){
  compass(c)
  // A compass, inked place names and seven wax seals. The player's cursor
  // is a separate element so the chart only needs to be painted once.
- c.textAlign='center';c.lineJoin='round'
  c.fillStyle='#d7eed7cd';c.font='italic 28px Georgia, serif'
  c.fillText('Lake of Echoes',mapX(-14),mapY(57))
  for(const [i,area] of areas.entries()){
@@ -187,7 +164,7 @@ export function drawChart(canvas:HTMLCanvasElement,seals=0){
     c.lineWidth=6;c.strokeStyle='#13323cde';c.font='bold 23px Georgia, serif'
     c.strokeText(area.name,lx,ly);c.fillText(area.name,lx,ly)
  }
- c.fillStyle=gold;c.textAlign='center'
+ c.fillStyle=gold
  c.font='bold 30px Georgia,serif';c.fillText('B E R R Y',662,800)
  c.font='bold 22px Georgia,serif';c.fillText('I S L A N D',662,832)
  c.fillStyle='#ffc178';c.font='italic 19px Georgia,serif';c.fillText('Song of Sprouting',662,869)
@@ -195,6 +172,5 @@ export function drawChart(canvas:HTMLCanvasElement,seals=0){
     c.fillStyle=gold;c.fillRect(x-67,816,134,1)
     c.save();c.translate(x,816);c.rotate(TAU/8);c.fillRect(-4,-4,8,8);c.restore()
  }
- c.strokeStyle='#ffe09c9e';c.lineWidth=2;c.strokeRect(12,12,906,906)
- c.lineWidth=1;c.strokeRect(17,17,896,896)
+ frame(c,'#ffe09c9e')
 }
