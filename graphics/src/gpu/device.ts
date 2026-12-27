@@ -33,6 +33,11 @@ async function prepare():Promise<Card|undefined>{
 }
 export const card=await prepare()
 
+/** Safari checks for itself whatever order to draw the card has written, and keeps old answers for a list of corners that is
+ * new: rocks fly about, and there is no ground. There the card gets every order from the game. All browsers on an iPhone are
+ * Safari underneath. `?hand` tries it anywhere. */
+export const byHand=typeof navigator!=='undefined'&&(/AppleWebKit\//.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent)||/[?&]hand\b/.test(globalThis.location?.search??''))
+
 interface Known{texture:GPUTexture;format:GPUTextureFormat}
 const whole=new WeakMap<GPUTexture,GPUTextureView>(),first=new WeakMap<GPUTexture,GPUTextureView>()
 /** A texture of three.js on the card, as it is by now. */

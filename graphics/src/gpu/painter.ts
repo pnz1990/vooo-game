@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {card,onCard,pageOf,viewOf} from './device'
+import {byHand,card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
 import {Press,apart,pipeline,stepping,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet,type Way} from './programs'
@@ -436,7 +436,7 @@ export class Painter{
       toScreen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       frustum.setFromProjectionMatrix(toScreen);standing.setFromMatrixPosition(camera.matrixWorld)
       solid.length=clearThings.length=0
-      const view=camera.userData.view as View|undefined,land=view&&world.isScene&&!world.overrideMaterial&&!this.jobs?this.worldOf(world):undefined
+      const view=camera.userData.view as View|undefined,land=view&&world.isScene&&!byHand&&!world.overrideMaterial&&!this.jobs?this.worldOf(world):undefined
       let sheet=this.sheet(this.target)
       land?.begin(view!,`${sheet.key} ${camera.layers.mask} ${view!.clip} ${view!.dress?1:0}`,camera,frustum)
       this.gather(scene,camera,0,world.isScene?world.overrideMaterial:null,view,land)
