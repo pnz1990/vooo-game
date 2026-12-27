@@ -7,7 +7,6 @@ import {play} from '../shell/chapter'
 play(({qa,replay,persist,canvas})=>{
    const log=persist?Journal.read(replay):new Journal(undefined,replay),game=new Chapter(canvas,log,qa),{run,g}=game,air=new Ambience()
    // The sea computes its waves beside the main thread, as on the first island.
-   if(!qa||new URLSearchParams(location.search).has('waves'))g.water.bands.start()
    const loud=new Set(['gate','ignite','pebbleHit','bossLand','explode','zoomGo'])
    return {
       name:'banana',game,edition:banana,lore,story:story as never,song:4,opening:'factory',band:2,

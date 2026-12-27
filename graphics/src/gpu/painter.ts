@@ -156,7 +156,12 @@ export class Painter{
       if(!this.pass)return
       this.pass.end();this.pass=undefined
       const t=this.passOf!.target;this.passOf=undefined
-      if(t)for(const x of t.textures)if(x.generateMipmaps)(card!.three.backend as unknown as {textureUtils:{_generateMipmaps(t:GPUTexture,e:GPUCommandEncoder):void}}).textureUtils._generateMipmaps(onCard(x).texture,this.encoder())
+      if(t)for(const x of t.textures)if(x.generateMipmaps)this.mips(x)
+   }
+   /** Makes the smaller copies of a picture. */
+   mips(t:T.Texture){
+      if(this.jobs)return
+      this.close();(card!.three.backend as unknown as {textureUtils:{_generateMipmaps(t:GPUTexture,e:GPUCommandEncoder):void}}).textureUtils._generateMipmaps(onCard(t).texture,this.encoder())
    }
    flush(){
       this.close()

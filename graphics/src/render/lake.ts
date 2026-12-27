@@ -4,7 +4,7 @@ import * as T from 'three'
 import type {Painter} from '../gpu/painter'
 import {V} from '../math'
 import {colourTarget,pass} from './film'
-import {WindBands} from './windBands'
+import {Waves} from './waves'
 import {globals,type Fields} from './field'
 import {obscurance} from './obscurance'
 import {penumbra} from './shadow'
@@ -309,14 +309,14 @@ export class Lake {
  private lastFov=0
  last=-100
  hour=-1
- bands=new WindBands()
+ waves=new Waves()
  pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
  end=0
  surface
  constructor(readonly u:Fields,profile:WaterProfile={}) {
    this.mirror.texture.generateMipmaps=true
    this.mirror.texture.minFilter=T.LinearMipmapLinearFilter
-   u.swell={value:this.bands.swell};u.silk={value:this.bands.silk}
+   u.swell={value:this.waves.swell};u.silk={value:this.waves.silk}
    u.spectral={value:1};u.pulses={value:this.pulses};u.submerge={value:0}
    const {runout,openSea,absorption=[.42,.16,.121],scatter=[.058,.53,.677]}=profile
    this.surface=pass(reservoir,{...u,absorption:{value:new V(...absorption)},scatterInk:{value:new V(...scatter)},
@@ -344,8 +344,8 @@ export class Lake {
  prepare(renderer:Painter,scene:T.Scene,camera:T.PerspectiveCamera,visibility:Visibility,rect?:T.Vector4){
     const {u,reflected:cam}=this
     const eye=camera.position
-    if(u.spectral.value>0)this.bands.update(u.t.value,eye.y,u.waves.value)
-    const below=this.bands.below(eye.x,eye.y,eye.z,u.waves.value)
+    if(u.spectral.value>0)this.waves.update(renderer,u.t.value)
+    const below=this.waves.below(eye.x,eye.y,eye.z,u.waves.value)
     u.submerge.value=Number(below)
     if(u.reflection.value===0)return
     camera.updateMatrixWorld()

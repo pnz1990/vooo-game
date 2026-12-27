@@ -9,7 +9,6 @@ import {play} from '../shell/chapter'
 play(({qa,replay,persist,canvas})=>{
    const game=new Island(canvas,persist?Journal.read(replay):new Journal(undefined,'berry',replay),qa),{run,g}=game,air=new Ambience()
    // Locked-clock captures use the exact requested sample on the same thread.
-   if(!qa||new URLSearchParams(location.search).has('waves'))g.lake.bands.start()
    return {
       name:'berry',game,edition:berry,lore,story:STORY[1] as never,song:1,opening:'meadow',band:1,
       score:()=>[run.jan.battling?run.jan.hp===1?'bossPinch':'boss':'meadow',.64],

@@ -2,7 +2,7 @@ import {test,expect} from 'vitest'
 import {PerspectiveCamera} from 'three'
 import {home,fall,summit,arch,star,setVista,plate,stage} from '../src/world/layout'
 import {Band} from '../src/render/spectrum'
-import {V,rng} from '../src/math'
+import {V} from '../src/math'
 
 test('world-space blocking projects to the art direction landmarks',()=>{
  const camera=new PerspectiveCamera(44,plate.width/plate.height,.045,1850)
@@ -17,13 +17,12 @@ test('world-space blocking projects to the art direction landmarks',()=>{
  expect(home).toBeInstanceOf(V)
 })
 
-test('same seed, same band, independent of time stepping',()=>{
+test('waves as high as they are said to be, the same again after one patch, and none of them lifts the sea',()=>{
  const a=new Band(64,12,.14,145,.5,910),b=new Band(64,12,.14,145,.5,910)
- expect(Math.sqrt(a.re.reduce((s,x)=>s+x*x,0)/a.re.length)*4).toBeCloseTo(.14,4)
- const r=rng(83)
- for(let i=0;i<5;i++)a.update(r(0,180))
- a.update(1.2);b.update(1.2)
- expect(a.bytes.every((n,i)=>b.bytes[i]===n)).toBe(true)
- expect(a.sample(-2.13,1.427)).toEqual(a.sample(9.87,-10.573))
- expect(Math.abs(a.re.reduce((s,x)=>s+x,0))).toBeLessThan(.002)
+ for(const t of [0,1.2,177]){
+  let sum=0,square=0;for(let j=0;j<64;j++)for(let i=0;i<64;i++){const h=a.height(i*12/64,j*12/64,t);sum+=h;square+=h*h}
+  expect(Math.abs(Math.sqrt(square/4096)*4-.14)).toBeLessThan(t?.035:.0002);expect(Math.abs(sum/4096)).toBeLessThan(1e-6)
+ }
+ expect(b.height(3,4,1.2)).toBe(a.height(3,4,1.2))
+ expect(a.height(-2.13,1.427,5)).toBeCloseTo(a.height(9.87,-10.573,5),9)
 })

@@ -225,7 +225,6 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 preferences()
 if(thumbs)document.documentElement.dataset.device='pad'
 watchPads(()=>thumbs,askAgain);keepAwake();if(!qa)keepHere()
-if(!qa||params.has('waves'))g.lake.bands.start()
 if(qa){
    Object.assign(window,{atlas,pad:grip,lab:{g,renderer:g.renderer},stage:{send,step,show,audio}})
    step(.016);first=false;void arrived(true)
