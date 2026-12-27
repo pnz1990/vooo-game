@@ -102,6 +102,16 @@ How wrong a picture is, in steps of 255, against one painted 64 times over at th
 An earlier version of this page compared with the old game at 1920 × 1080, which nobody plays at the High setting, and
 with shadows of another moment. Those numbers were wrong.
 
+## Safari and every iPhone
+
+The card may not write its own orders there. Safari looks through the corners of every such order before it draws, ends
+the pass for it, and in a bundle it kept the orders of an earlier picture for corners that were new: rocks flew about and
+there was no ground (iPhone, 2026-12-27, seen by the player and by no tool of ours). So `byHand` in `src/gpu/device.ts`
+lets `src/gpu/hands.ts` choose, by the rules of `world.ts`, and give plain orders: 2 to 3 million triangles in a picture
+instead of half a million, and the same picture. `?hand` does it in any browser, `HAND=1 node tools/two-builds.mjs <build>
+<build>` compares both ways, and the gate does so before every push. Whoever changes a rule in one of the two files
+changes it in the other. No WebKit with WebGPU runs on Linux: a real iPhone is the only proof.
+
 ## Traps
 
 * A headless browser draws with WebGPU but never shows the picture: `toDataURL` and screenshots are black. The tools

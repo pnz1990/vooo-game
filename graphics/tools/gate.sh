@@ -5,6 +5,8 @@
 # Side by side: types and builds, the checks of the 3D game, those of the 2D game it takes its sounds from, and the same
 # moments of every island in the new build (<folder>/b-new) and in the one that is online (<folder>/b-live, left there by
 # golive.sh). Where these differ, both pictures lie in <folder>/pics, `a` before and `b` after: a person looks at them.
+# Safari and every iPhone get their orders from script (`byHand` in src/gpu/device.ts): the same moments that way, which
+# have to look the same, or the gate stays shut.
 # And the title page and every island are opened as a player finds them, in windows of three sizes (tools/windows.mjs).
 # Ends with `gate open` or `gate shut`. Then: git push origin <commit>:main, and tools/golive.sh <folder>.
 # All of it stands in one function, so nobody can change it under its feet while it runs.
@@ -18,7 +20,7 @@ if [ ! -d "$F/suite" ]; then
    ln -s "$here/node_modules" "$F/suite/node_modules"; ln -s "$here/graphics/node_modules" "$F/suite/graphics/node_modules"
 fi
 git -C "$F/suite" checkout -q --detach "$SHA" || exit 1
-rm -rf "$F/passed-sha.txt" "$F/pics"; mkdir -p "$F/pics"; t0=$SECONDS; git -C "$F/suite" log --oneline -1
+rm -rf "$F/passed-sha.txt" "$F/pics" "$F/pics-safari"; mkdir -p "$F/pics" "$F/pics-safari"; t0=$SECONDS; git -C "$F/suite" log --oneline -1
 cd "$F/suite/graphics" || exit 1
 npx vite build > "$F/build.log" 2>&1 && npx vite build --config vite.game.ts >> "$F/build.log" 2>&1 || { tail -20 "$F/build.log"; echo "gate shut: no build"; exit 1; }
 rm -rf "$F/b-new"; cp -r dist/game "$F/b-new"
@@ -26,15 +28,18 @@ part(){ local name=$1; shift; ( "$@" > "$F/$name.log" 2>&1; echo $? > "$F/$name.
 part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
 part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
 part checks node tools/checks.mjs
+part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
 part windows timeout 400 node tools/windows.mjs "$F/b-new"
 [ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
 wait
 for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
 [ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
 [ -d "$F/b-live" ] && grep -E "errors|differ|difference|STATE|the same files" "$F/pictures.log" | cut -c1-200
+grep -E "errors [1-9]|differ|no difference|STATE" "$F/safari.log" | cut -c1-200 | sed 's/^ */safari: /'
 grep -E "complaints|went wrong|all well" "$F/windows.log" | cut -c1-200
 echo "$((SECONDS-t0)) s"
-for l in types old checks windows; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
+[ "$(tail -1 "$F/safari.log")" = "no difference" ] || echo 1 > "$F/safari.exit"
+for l in types old checks windows safari; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
 echo "$SHA" > "$F/passed-sha.txt"; echo "gate open for $SHA"
 }
 main "$@"; exit $?

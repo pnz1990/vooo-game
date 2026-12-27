@@ -1,5 +1,6 @@
 // Two finished builds, the same moments on every island: does one see any difference?
 //    node tools/two-builds.mjs <old dist/game> [new dist/game]
+//    HAND=1 node tools/two-builds.mjs <dist/game> <dist/game>    the way Safari and every iPhone get it, against the usual one
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
 import {chrome,plain} from './chrome.mjs'
 import {serve,scratch} from './pad/hands.mjs'
@@ -10,7 +11,7 @@ const run=async(root,name,which)=>{
    const b=await chrome(),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){
       const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
-      await page.goto(root+name+'/?qa&native');await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
+      await page.goto(root+name+'/?qa&native'+(process.env.HAND&&which?'&hand':''));await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
       const got=await page.evaluate(name=>{
          const g=window.island,{run}=g,shots={},state={},still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false}
          const keep=k=>{g.draw();const c=(g.g.renderer??window.lab.renderer).domElement;shots[k]=c.toDataURL().split(',')[1];state[k]=JSON.stringify([run.hero.p.toArray(),run.hero.v.toArray(),g.g.camera.position.toArray(),g.g.camera.fov,g.g.camera.view?.offsetX,g.clock,run.journal.hearts,run.message,g.g.state.hour])}
@@ -30,12 +31,12 @@ const files=(root,name)=>{const all=new Map(),next=[name+'/index.html'];while(ne
 const judge=await plain(),page=await judge.newPage();let bad=0
 // Two islands at a time: they share one graphics card.
 const queue=[...isles];await Promise.all([0,1].map(async()=>{for(let name;(name=queue.shift());){
-   if(files(was,name)===files(now,name)){console.log(name,'the same files');continue}
+   if(!process.env.HAND&&files(was,name)===files(now,name)){console.log(name,'the same files');continue}
    const [a,b]=await Promise.all(roots.map((r,i)=>run(r,name,i))),line=[]
    for(const shape of ['wide','tall'])for(const k in a[shape].shots){
       const d=await page.evaluate(async pair=>{const load=async e=>{const i=new Image();i.src='data:image/png;base64,'+e;await i.decode();const c=new OffscreenCanvas(i.width,i.height).getContext('2d');c.drawImage(i,0,0);return c.getImageData(0,0,i.width,i.height).data}
          const [x,y]=await Promise.all(pair.map(load));let far=0,n=0;for(let i=0;i<x.length;i+=4){const q=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(q>6)n++;far=Math.max(far,q)}return [far,n]},[a[shape].shots[k],b[shape].shots[k]])
-      const same=a[shape].state[k]===b[shape].state[k];if(!same||d[1]>60){bad++;const {writeFileSync}=await import('node:fs');writeFileSync(`${scratch}/${name}-${shape}-${k}-a.png`,Buffer.from(a[shape].shots[k],'base64'));writeFileSync(`${scratch}/${name}-${shape}-${k}-b.png`,Buffer.from(b[shape].shots[k],'base64'))}
+      const same=a[shape].state[k]===b[shape].state[k];if(!same||d[1]>(process.env.HAND?250:60)){bad++;const {writeFileSync}=await import('node:fs');writeFileSync(`${scratch}/${name}-${shape}-${k}-a.png`,Buffer.from(a[shape].shots[k],'base64'));writeFileSync(`${scratch}/${name}-${shape}-${k}-b.png`,Buffer.from(b[shape].shots[k],'base64'))}
       line.push(`${shape} ${k} ${same?'same':'STATE '+a[shape].state[k]+' / '+b[shape].state[k]} ${d.join('/')}`)
    }
    console.log(name,'errors',a.wide.errors.concat(b.wide.errors,b.tall.errors).length,b.wide.errors.slice(0,1).join(),'\n   '+line.join('\n   '))
