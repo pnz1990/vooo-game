@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {V,TAU,rng,smooth} from '../math'
-import {loft,oval} from '../art/loft'
+import {loft,oval,axes} from '../art/loft'
 import {Draft} from '../art/mesh'
 import {Carpenter,joinery} from '../art/joinery'
-import {piping,panel,petal} from '../cast/form'
+import {blade} from '../art/petals'
+import {piping,panel} from '../cast/form'
 import {celPaint,himself} from '../cast/paint'
 import type {Fields} from '../render/field'
 import {bronze,honey,wheat,indigo,teal,bark,sigil,tiny} from '../art/filigree'
@@ -11,51 +12,86 @@ import {bronze,honey,wheat,indigo,teal,bark,sigil,tiny} from '../art/filigree'
 export {bronze,honey,wheat,indigo,teal,bark,sigil} from '../art/filigree'
 export {chest,chestKit} from './chest'
 
+// The display shield and the one on his arm use the very same shell. Only
+// transforms/visibility are animated. Separate scenes keep separate lights.
+const shields=new WeakMap<Fields,T.Mesh>()
 export function shield(u:Fields){
+   const cached=shields.get(u)
+   if(cached)return cached.clone()
    const b=new Draft()
-   // A convex walnut buckler. Its outer profile follows the cup and
-   // pointed nut, with a brass rolled rim and a small enamel sprout.
    const profile=(a:number)=>{
       const x=Math.sin(a),y=Math.cos(a)
       return [x*.342*(1+.166*y),y*.399+.043*Math.sin(a)**2-.041*smooth(.71,1,-y)**2]
    }
-   const bands=[[.005,.119,bark],[.62,.074,0x9e4c28],[.843,.046,0xaf6235],[.868,.057,honey],[.898,.052,honey],
-      [.914,.033,indigo],[.973,.021,indigo],[.989,.024,honey],[1.,.006,bronze],[1,-.021,bronze],[.972,-.036,bark],[.002,.054,0x4a2c24]]
-   const r=rng(329)
+   const stud={segments:7,steps:3}
+   const bands=[[0,.119,0xaa572d],[.49,.088,0xb86634],[.835,.047,0x9f4e2a],
+      [.856,.052,bronze],[.876,.061,wheat],[.9,.053,honey],[.918,.033,indigo],
+      [.968,.026,indigo],[.986,.029,honey],[1,.006,bronze],[1,-.021,bronze],
+      [.969,-.036,bark],[.943,-.031,0x542c23],[0,.054,0x642e20]]
+   const sides=48
    for(let j=0;j<bands.length;j++){
-      const [w,z,c]=bands[j]
-      for(let i=0;i<=64;i++){
-         const a=i*TAU/64,[x,y]=profile(a)
-         const tint=new T.Color(j<=2&&y>.131+.014*Math.cos(x*47)?0x263d47:c)
-         if(j<=2)tint.multiplyScalar(r(.978,1.1))
-         b.point(new V(x*w,y*w,z),tint,i/64,j/11,.99)
+      const [w,z,c]=bands[j],grain=j<=2?1:j>=12?-1:0
+      for(let i=0;i<=sides;i++){
+         const [x,y]=profile(i*TAU/sides)
+         b.point(new V(x*w,y*w,z),new T.Color(c),x*w,y*w,.99,grain)
       }
    }
-   b.join(0,64,11,true)
+   b.join(0,sides,bands.length-1,true)
    for(let i=0;i<12;i++){
       const [x,y]=profile(i*TAU/12)
-      oval(b,new V(x*.949,y*.949,.027),.013,.013,.012,wheat,tiny)
+      oval(b,new V(x*.945,y*.945,.029),.012,.012,.011,wheat,stud)
    }
-   for(const side of [-1,1]){
-      for(let i=0;i<3;i++){
-         const x=side*(.116-i*.032),y=-.076*i
-         petal(b,new V(.001,y-.063,.122),new V(x,y+.003,.102),new V(0,.038,.004),honey)
+   // Press each leaf onto the curve of the wood. Keeping relief shallow
+   // prevents a bright gap under the emblem when Vooo turns sideways.
+   const relief=(x:number,y:number,h=0)=>new V(x,y,.129-.084*Math.hypot(x/.342,y/.399)+h)
+   for(const s of [-1,1]){
+      for(let j=0;j<3;j++){
+         const x=s*(.152-.035*j),y=-.093-.076*j
+         blade(b,relief(s*.002,y-.05,.002),relief(x,y+.035),new V(s*.018,-.013,.01),
+            new V(-s*.016,.026,0),new T.Color(0xb36531),new T.Color(wheat),{rows:5,crease:.27*s})
       }
-      petal(b,new V(0,.131,.114),new V(side*.169,.225,.074),new V(-side*.019,.043,0),teal)
+      blade(b,relief(s*.003,.126,.005),relief(s*.182,.227,.007),new V(s*.025,.03,.006),
+         new V(-s*.022,.051,0),new T.Color(0x0b7567),new T.Color(0x78ddb3),{rows:7,crease:.26*s})
+      piping(b,[relief(s*.014,.135,.012),relief(s*.054,.18,.017),relief(s*.108,.217,.025),relief(s*.165,.229,.012)],.0045,0xb4ea9f,4,2)
    }
-   piping(b,[new V(0,.095,.121),new V(-.012,.213,.111),new V(.042,.282,.083)],.012,honey)
-   oval(b,new V(0,.034,.123),.077,.078,.029,bronze)
-   sigil(b,new V(0,.035,.151),.067,wheat)
-   // Twin rawhide loops join the back of the shell to the bracer.
+   piping(b,[relief(0,-.297),relief(0,-.16,.002),relief(0,.02),relief(-.014,.205),relief(.041,.289)],.009,honey,5,3)
+   loft(b,[[-.016,.084,.084],[.004,.09,.09],[.012,.082,.082],[.018,.072,.072],[.018,0,0]],honey,
+      {origin:new V(0,.015,.124),rotation:axes(new V(0,0,1)),segments:18,steps:1,
+       pigment:(c,_a,y)=>{if(y>.013)c.set(indigo);else if(y<.006)c.set(bronze)}})
+   sigil(b,new V(0,.015,.145),.068,wheat)
+   oval(b,new V(0,.015,.156),.016,.016,.013,teal,stud)
    for(const y of [-.097,.097]){
       piping(b,[new V(-.176,y,.021),new V(-.119,y,-.083),new V(-.04,y,-.146),
           new V(.091,y,-.121),new V(.174,y,.028)],.024,0x633623,7,3)
-      for(const s of [-1,1])oval(b,new V(.18*s,y,.003),.028,.038,.027,bronze,tiny)
+      for(const s of [-1,1])oval(b,new V(.18*s,y,.003),.028,.038,.027,bronze,stud)
    }
-   const shield=b.mesh(celPaint(u,'wrap=.176;rim=.246;'),'Acorn Shield')
-   shield.userData.shared='shield'
-   shield.visible=false
-   return himself(shield)
+
+   const mat=celPaint(u,`
+      rim=.161;wrap=.173;
+      if(abs(A.y)>.5){
+         vec2 p=patchUV;
+         vec2 wav=texture(randomField,p*vec2(.78,.39)).rg-.5;
+         vec2 cut=vec2(p.x*4.,p.y*.75)+wav*.18;
+         float grain=texture(randomField,cut).g;
+         float fine=1.-smoothstep(.002,.009+fwidth(p.x),abs(fract((p.x+.051)*9.7)-.5)*.103);
+         base*=.7+.58*grain+.32*wav.r-.19*fine;
+         if(A.y>0.){
+            float aa=max(fwidth(p.y),.0012);
+            float arc=p.y-.052-.44*p.x*p.x;
+            float join=arc+.012*cos(p.x*64.);
+            float tile=cos(p.x*64.)*sin(arc*71.);
+            vec3 cap=vec3(.023,.087,.114)*(.98+.19*tile+.31*wav.g);
+            base=mix(base,cap,smoothstep(-aa,aa,join));
+            float trim=1.-smoothstep(.002,.006+aa,abs(join));
+            base=mix(base,vec3(.96,.48,.13),trim*(1.-smoothstep(.005,.03,aa)));
+         }
+      }
+   `)
+   const model=b.mesh(mat,'Acorn Shield')
+   model.userData.shared='shield'
+   model.visible=false
+   shields.set(u,himself(model))
+   return model.clone()
 }
 
 // Wooden stakes lift away along the grooves, leaving the arches in place.

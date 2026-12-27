@@ -106,9 +106,10 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
                c.drawImage(g.canvas,(w-s)>>1,(h-s)>>1,s,s,0,0,s,s);return {image,dots:c.getImageData(0,0,s,s).data}
             }
             const list=[],hidden=item?garden.treasure.batch.find(b=>b.kind===type).inst:root
-            root.traverseVisible(o=>{if(o.isMesh&&(!item||o.name===type+'s'&&o.count))list.push(o.name||'(child)')})
             look()
             const {image,dots:shown}=look()
+            // Only now: every island decides as it draws what is to be seen.
+            root.traverseVisible(o=>{if(o.isMesh&&(!item||o.name===type+'s'&&o.count))list.push(o.name||'(child)')})
             // Out of the lens' sight, not `visible=false`: every island sets that itself as it draws.
             const masks=[];hidden.traverse(o=>{masks.push([o,o.layers.mask]);o.layers.mask=0})
             look()
@@ -117,7 +118,7 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
             let hits=0
             for(let i=0;i<shown.length;i+=4)if(Math.abs(shown[i]-without[i])+Math.abs(shown[i+1]-without[i+1])+Math.abs(shown[i+2]-without[i+2])>60)hits++
             const coverage=hits*4/shown.length
-            return {id:target?.id??item?.id??kind,visible:root.visible,list,coverage,
+            return {id:target?.id??item?.id??kind,visible:list.length>0,list,coverage,
                shared:item?garden.treasure.batch.find(b=>b.kind===type).inst.userData.shared:root.userData.shared,
                image}
          },{kind,name,hour:HOUR===undefined?undefined:Number(HOUR),angle:Number(YAW??0)})
