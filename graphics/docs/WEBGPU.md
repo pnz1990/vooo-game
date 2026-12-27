@@ -66,8 +66,12 @@ NVIDIA L4, 1920 × 1080, quality High.
    through, most of all against the sun, and nobody has to put them there. Under the moon there are a third of them. `stage.beams.dust` says how bright the air
    is, how fast that thins out with height and from what height on; the jungle has twice as much as open country, where more of it only takes the blue out of the water.
    .24 ms. Coming: the lamps of the halls, and clouds with a body.
-6. **Reflections and what lies under water.** The lake has a mirror of its own and paints half the scene twice. Coming:
-   the picture itself is asked first and the mirror only for the rest; light nets on the ground from the real waves.
+6. **Reflections and what lies under water.** The reflected ray is followed through the picture itself (`inPicture` in
+   `lake.ts`): thirteen strides that grow, the last one halved five times. So the bank, the grass on it and he himself are
+   mirrored sharply, in the same moment, and right up to the shore. Only what is hidden or beyond the edge is left to the
+   lake's own mirror, which is smaller and comes fifteen to twenty-four times a second. .07 ms at the lake. Under the
+   surface: refraction, light nets of the waves solved on the card, absorption by depth, and beams. Coming: nets of light
+   that the water throws up at a cliff.
 7. **Weather and water that move by themselves.** The waves are solved on the card (`src/render/waves.ts`), and
    `tools/waves.mjs` holds them against the exact sum: .008 off at most. Coming: petals, embers, spray and grass that
    gives way to feet.

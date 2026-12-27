@@ -73,7 +73,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
  #define REACH 390.
  #endif
  varying vec2 tex;
- uniform mat4 eyeAxes,invProjection,reflectLens;
+ uniform mat4 eyeAxes,invProjection,reflectLens,toPicture;
  uniform vec4 mirrorBounds;
  uniform sampler2D sceneColour,sceneZ,mirror;
  uniform float submerge;
@@ -116,6 +116,35 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
       beam+=ray*exp(-.115*a-.162*abs(p.y));
     }
     return day*vec3(.087,.204,.264)*beam*farDist*.038*(.395+phase*1.77);
+ }
+
+ // What the water throws back is mostly in the picture already: the bank, the grass on it, himself. So the ray is followed
+ // through the picture first, in strides that grow, and then the last stride is halved until the spot is found. How sure that
+ // is comes with it. Only what is hidden, or beyond the edge, is left to the mirror, which is smaller and a little late.
+ vec4 inPicture(vec3 p,vec3 r,float along){
+    float start=.05+along*.006,grow=1.62,far=start,near_=0.,dice=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*frame,vec2(.06711056,.00583715))));
+    far*=.55+.9*dice;
+    for(int i=0;i<13;i++){
+       vec4 c=toPicture*vec4(p+r*far,1.);
+       if(c.w<.1)break;
+       vec2 uv=.5+.5*c.xy/c.w;
+       if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))break;
+       float gap=c.w-viewDepth(textureLod(sceneZ,uv,0.).r);
+       if(gap>0.&&gap<(far-near_)*1.2+.25){
+          float a=near_,b=far;
+          for(int k=0;k<5;k++){
+             float m=.5*(a+b);c=toPicture*vec4(p+r*m,1.);uv=.5+.5*c.xy/c.w;
+             if(c.w>viewDepth(textureLod(sceneZ,uv,0.).r))b=m;else a=m;
+          }
+          c=toPicture*vec4(p+r*b,1.);uv=.5+.5*c.xy/c.w;
+          float off=abs(c.w-viewDepth(textureLod(sceneZ,uv,0.).r));
+          vec2 rest=min(uv,1.-uv);
+          float sure=smoothstep(.0,.07,min(rest.x,rest.y))*smoothstep(.10+.02*b,.03+.008*b,off);
+          return vec4(textureLod(sceneColour,uv,0.).rgb,sure);
+       }
+       near_=far;far*=grow;
+    }
+    return vec4(0.);
  }
 
  vec3 skyReflection(vec3 r){
@@ -173,6 +202,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float valid=smoothstep(0.,.027,min(safe.x,safe.y));
     vec3 probe=skyReflection(r);
     vec3 reflected=mix(probe,textureLod(mirror,clamp(uv,.001,.999),.63+smoothstep(21.,161.,along)*.74).rgb,valid*reflection);
+    if(!below&&r.y>.004&&reflection>0.){vec4 own=inPicture(p,r,along);reflected=mix(reflected,own.rgb,own.a);}
     vec3 disturbanceV=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
     vec2 offset=vec2(disturbanceV.x,disturbanceV.z+disturbanceV.y)*.242;
     offset*=refraction*min(1.,opticalDepth/4.)*sat(16./max(.99,along));
@@ -323,7 +353,7 @@ export class Lake {
    u.spectral={value:1};u.pulses={value:this.pulses};u.submerge={value:0}
    const {runout,openSea,absorption=[.42,.16,.121],scatter=[.058,.53,.677]}=profile
    this.surface=pass(reservoir,{...u,absorption:{value:new V(...absorption)},scatterInk:{value:new V(...scatter)},
-     mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},
+     mirror:{value:this.mirror.texture},mirrorBounds:{value:this.bounds},eyeAxes:{value:null},toPicture:{value:new T.Matrix4()},
      invProjection:{value:null},reflectLens:{value:new T.Matrix4()},sceneColour:{value:null},sceneZ:{value:null}})
    const {uniforms,defines}=this.surface.material
    Object.assign(this.surface.material,{transparent:true,blending:T.NoBlending,depthTest:true,depthFunc:T.AlwaysDepth,depthWrite:true})
@@ -418,6 +448,7 @@ export class Lake {
     const {surface,out,u}=this,f=surface.material.uniforms
     f.eyeAxes.value=camera.matrixWorld
     f.invProjection.value=camera.projectionMatrixInverse
+    f.toPicture.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     f.sceneColour.value=solid.texture
     f.sceneZ.value=solid.depthTexture
     // Whoever is under water sees all of it through the water.

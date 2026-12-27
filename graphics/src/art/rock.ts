@@ -38,22 +38,27 @@ export const stoneSurface=/*glsl*/`
    float salt=smoothstep(.59,.72,fine.g*.51+crust.a*.21+surface.a*.28);
    rock+=vec3(.058,.046,.039)*salt;
    rock*=1.+vec3(.31,.197,-.26)*scumble.g;
-   float moss=smoothstep(.068,.219,patchUV.y-.73+max(.0,n.y)*.19+(wide.g-.5)*.35+(fine.g-.5)*.26+(chip.b-.5)*.16);
+   // Clefts one could lay a finger in, flakes, and grains from near.
+   float closer=near(P,3.,14.)*detail;
+   float pit=grit(q.zy,closer*planar.x)+grit(q.xz,closer*planar.y)+grit(q.xy,closer*planar.z);
+   // Moss is a wash from afar. From near it has tufts, and an edge with a dark foot.
+   float creeps=patchUV.y-.73+max(.0,n.y)*.19+(wide.g-.5)*.35+(fine.g-.5)*.26+(chip.b-.5)*mix(.16,.34,closer)+.62*pit-.143,wide_=mix(.075,.026,closer);
+   float moss=smoothstep(-wide_,wide_,creeps),foot=smoothstep(-.16,-.02,creeps)*(1.-moss)*closer*A.z;
    moss*=A.z*smoothstep(.14,.64,P.y);
    float tuft=smoothstep(.486,.59,wide.g*.33+fine.g*.3+surface.g*.2+chip.b*.17);
-   vec3 growth=mix(dye(vec3(.164,.241,.149)),dye(vec3(.539,.572,.243)),sat(.17+.5*wide.g+.26*tuft+.31*(fine.b-.5)));
+   vec3 growth=mix(dye(vec3(.164,.241,.149)),dye(vec3(.539,.572,.243)),sat(.17+.5*wide.g+.26*tuft+.31*(fine.b-.5)+1.5*pit+.55*(chip.g-.5)*closer));
    float lichen=smoothstep(.54,.62,surface.a*.27+fine.b*.34+wide.g*.39)*.56*A.z;
    float wet=1.-smoothstep(.17,.39,P.y+fine.g*.166);
    rough=mix(.95,.71,wet);
    ao=A.x*(.79+.21*crust.r)*mix(1.,1.-.43*cleft,detail);
    base=mix(rock*mix(1.,roughness,detail),growth,sat(moss+lichen*detail))*mix(1.,.39,wet);
    n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble)*detail);
-   // Clefts one could lay a finger in, flakes, and grains from near.
-   float closer=near(P,3.,14.)*detail,bare_=1.-sat(moss+lichen);
-   float pit=grit(q.zy,closer*planar.x)+grit(q.xz,closer*planar.y)+grit(q.xy,closer*planar.z);
-   base*=1.+.60*pit;
-   vec3 hewn=emboss(n,P,((.050*smoothstep(.0,.13,crust.r)+.030*chip.r+.012*smoothstep(.0,.16,surface.r))*near(P,10.,34.)+.014*pit)*detail);
-   n=normalize(mix(n,hewn,.35+.65*bare_));
+   base*=(1.+1.05*pit)*(1.-.34*foot);
+   // Flakes that broke off leave a hollow with an edge: one sees it in the shade as well.
+   float flake=smoothstep(.02,.10,surface.r)*.6+.4*chip.r;
+   base*=1.-.30*(1.-flake)*closer*(1.-moss);
+   vec3 hewn=emboss(n,P,((.050*smoothstep(.0,.13,crust.r)+.034*flake+.022*moss)*near(P,10.,34.)+(.014+.012*moss)*pit)*detail);
+   n=normalize(mix(n,hewn,.85));
    float incidence=dot(outcrop,keyLight);
    float warmPaint=smoothstep(.091,.41,incidence+.27*scumble.x);
    float boulderSky=smoothstep(.34,.98,patchUV.y);
