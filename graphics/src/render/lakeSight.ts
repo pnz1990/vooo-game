@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {pass} from './film'
 
-const width=72,height=42
+// Fine enough for a pond between two bushes: whoever misses it takes the reflection away, and the water turns pale.
+const width=168,height=98
 const across=12,up=7
 const strips=across+up
 
