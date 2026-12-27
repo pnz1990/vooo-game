@@ -1,7 +1,7 @@
 import {shippingHall} from './depot'
 import {at,V,clamp} from '../../src/math'
 import {rooftops} from './roofs'
-import type {Shell,Turntable} from './round'
+import type {Shell,Turntable} from '../../src/gameplay/round'
 import {sortingTower,upDoor,upY} from './tower'
 
 // The factory on paper. Whatever a foot, a shoulder or the lens can meet is a

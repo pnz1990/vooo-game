@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V} from '../../src/math'
 import {STILL} from '../../src/render/shadow'
-import {paints,type Paints} from './paints'
+import {paints,type Paints} from '../../src/render/factory'
 import {embers,steam,type Vent} from '../../src/render/steam'
 import {Bunches} from './bunches'
 import type {Foundry} from './foundry'

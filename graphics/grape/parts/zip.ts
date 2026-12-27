@@ -8,7 +8,7 @@ import {RingFlight} from '../../src/gameplay/ringflight'
 import {V,damp,smooth,wrap} from '../../src/math'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
-import {giantBarkOf} from '../render/paints'
+import {giantBarkOf} from '../../src/render/wildwood'
 import {decks,onDeck,toLake,zipAt} from '../stage/hearths'
 import type {Isle} from '../stage/island'
 

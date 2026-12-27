@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {V,TAU,mix,rng,smooth} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {loft,oval} from '../../src/art/loft'
-import {piping} from '../../src/cast/form'
-import type {Fields} from '../../src/render/field'
-import {bow} from '../../src/render/shy'
-import {lit} from './props'
+import {V,TAU,mix,rng,smooth} from '../math'
+import {Draft} from '../art/mesh'
+import {loft,oval} from '../art/loft'
+import {piping} from '../cast/form'
+import type {Fields} from '../render/field'
+import {bow} from '../render/shy'
+import {lit} from '../render/glow'
 
 // A flower that can be asked to open. Every petal is a strip that bends
 // from the root up: shut, it leans out and closes over the heart. Open, it

@@ -6,7 +6,7 @@ import {lit as light} from '../../src/render/glow'
 import {sheer} from '../../src/render/shy'
 import {Smith,brass,copper,cream,dark,gear,iron,steel,tooth} from '../stage/smith'
 import {pitch,radius,teeth,type Size} from '../stage/wheels'
-import type {Paints} from './paints'
+import type {Paints} from '../../src/render/factory'
 
 // Its lamps go when the machine makes way for the lens.
 const lit=(u:Fields,heat:{value:number},glsl='add=C*heat;rim=.17;spice=0.;')=>light(u,heat,sheer+glsl)

@@ -6,7 +6,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {blast,type Bomb} from '../game/bombs'
-import {lit} from '../render/props'
+import {lit} from '../../src/render/glow'
 
 const R=.4
 // A cherry that has had enough. Its face is on the +z side.

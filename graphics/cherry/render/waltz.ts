@@ -20,7 +20,8 @@ import {bar,beat,bells,byCrane,chime,court,crane,craneY,pairs,resting,step,stone
 import {Puffs} from './gales'
 import {grandStair} from './grandstair'
 import type {Heaven} from './heaven'
-import {gilt,lit,silverBell} from './props'
+import {gilt,silverBell} from './props'
+import {lit} from '../../src/render/glow'
 import type {Realm} from './realm'
 import {shy} from '../../src/render/shy'
 

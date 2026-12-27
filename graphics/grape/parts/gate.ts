@@ -13,7 +13,7 @@ import {lit} from '../../src/render/glow'
 import {flames} from '../game/errands'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
-import {bronzeOf,ruinOf} from '../render/paints'
+import {bronzeOf,ruinOf} from '../../src/render/wildwood'
 import type {Isle} from '../stage/island'
 import {crest} from '../stage/hill'
 

@@ -1,3 +1,4 @@
+import {opening} from '../../src/camera/opening'
 import {CameraRoutes} from '../../src/camera/routes'
 import {FollowCamera,autoLead,aerialView} from '../../src/camera/follow'
 import type {PerspectiveCamera} from 'three'
@@ -346,18 +347,8 @@ export class Chase extends FollowCamera<Run>{
     if(this.pan<1){
        this.pan=Math.min(1,this.pan+dt*(.4+.184*h.pace))
        const a=smooth(0,1,this.pan)
-       // Open on the whole tree, then settle behind Vooo, orbiting the
-       // moving shoulder from the very first step.
-       const dx=lookout.x-landing.x,dz=lookout.z-landing.z
-       const entry=Math.atan2(-dx,dz),arc=entry+wrap(yaw+this.sidestep-entry)*a
-       const reach=mix(Math.hypot(dx,dz),this.distance*Math.cos(pitch),a)
-       const height=mix(lookout.y-landing.y-.941,Math.sin(pitch)*this.distance,a)
-       arm.set(-Math.sin(arc)*reach,height,Math.cos(arc)*reach)
-       const r=arm.length(),limit=run.floor.cameraDistance(aim,arm)
-       lens.position.copy(aim).addScaledVector(arm,mix(1,Math.min(1,limit/r),smooth(0,.54,a)))
-       const view=titleView(lens.aspect)
-       lens.rotation.set(mix(-view.pitch,-pitch,a),-arc+(entry-view.yaw)*(1-a),0,'YXZ')
-       field=mix(view.fov,field,a)
+       field=opening(lens,aim,arm,a,{lookout,landing,view:titleView(lens.aspect)},
+          {yaw,sidestep:this.sidestep,pitch,distance:this.distance,field,room:(o,ray)=>run.floor.cameraDistance(o,ray)})
     }
     return field
   }

@@ -151,7 +151,7 @@ All six sections are open. While the level was being built they opened one at a 
   hollows. It is painted after everything else and looks into the finished picture (`behind`, copied only while water
   is in view): down to the pebbles, bent by the ripples, and up to the trees, the lanterns and Vooo, who are mirrored
   in it. What the picture does not hold comes from the sky, or from the lights of the hall. `stage/falls.ts` takes
-  over at the brink and turns the water pink on its way down. `render/ground.ts` lays the pebbles wherever `caps`
+  over at the brink and turns the water pink on its way down. `src/render/soils.ts` lays the pebbles wherever `caps`
   says that the ground is under water.
 - `game/tips.ts` is Pip's patience. Whoever has been at the same riddle for half a minute without getting any
   further is told how it is done, not only what to do, and again a minute later. Each riddle has its own sentence.
@@ -177,7 +177,7 @@ All six sections are open. While the level was being built they opened one at a 
   hands it the time of the music itself, so he stays on the beat when a frame is late. `actors/pitt.ts` is the king,
   `render/ballfloor` the floor that shows where he will land, `welcome` the gate and the carpet, `revels` the rest.
 - Three trees stand round the floor, and the lens goes through where their crowns are. A crown that comes between the
-  lens and the dancers is brushed out, card by card (`GHOST` in `render/blossom.ts`).
+  lens and the dancers is brushed out, card by card (`GHOST` in `src/render/blossom.ts`).
 - Blossom has two paints. Sprays are cut out of cards; the mass they grow on never drops a pixel, so it hides what is
   behind it before anybody has painted that. Inside the crown the cards turn to the lens, their outlines are drawn
   first, and what grows on the far side of its heap is left out: a wall seen along its length used to be fifty

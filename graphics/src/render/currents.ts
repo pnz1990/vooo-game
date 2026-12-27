@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {V,TAU,rng} from '../../src/math'
-import {globals,type Fields} from '../../src/render/field'
+import {V,TAU,rng} from '../math'
+import {globals,type Fields} from './field'
 
 // The air of the chapter. Petals travel in a box round the lens and in a
 // much larger one behind it. Currents are real curves: strokes of light and

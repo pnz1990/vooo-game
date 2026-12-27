@@ -1,5 +1,5 @@
 import {serve} from '../../src/render/oven'
-import {banks,quilt} from './firmament'
+import {banks,quilt} from '../../src/render/firmament'
 import {shining} from './glow'
 import {burning,windows} from './heartglow'
 import {lanterns} from './petal'

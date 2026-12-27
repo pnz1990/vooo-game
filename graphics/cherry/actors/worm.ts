@@ -9,7 +9,7 @@ import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {pods,shellAt,bearing} from '../stage/hollows'
 import {segments,type Depths,type Worm} from '../game/depths'
-import {lit} from '../render/props'
+import {lit} from '../../src/render/glow'
 
 // The great glow-worm of the hollows. Eight soft cushions, a mossy back
 // that has been a seat before, and a face one would share a pear with.

@@ -1,7 +1,7 @@
 import {Line} from '../../src/world/line'
 import * as T from 'three'
 import {V,TAU,clamp,mix,rng,smooth,up} from '../../src/math'
-import type {Puff} from '../render/blossom'
+import type {Puff} from '../../src/render/blossom'
 import {turnOf} from './bole'
 import {aloft} from './heartwood'
 

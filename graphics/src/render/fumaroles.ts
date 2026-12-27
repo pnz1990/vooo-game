@@ -1,12 +1,14 @@
 import * as T from 'three'
-import {rng,V} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {globals,type Fields} from '../../src/render/field'
+import {rng,V} from '../math'
+import {Draft} from '../art/mesh'
+import {globals,type Fields} from './field'
 
 // Banks of vapour along the cold edges. Each bank is a loose stack of
 // lobes, not a screen-space veil. The canyon cuts into them, and the wind
 // pushes their tops away from the fire. Keep the camera's near field clear.
-export function fumaroles(u:Fields){
+/** Where it lies, how wide and how high the lobes are, of how many, and how bright. */
+export type Bank=readonly [x:number,n:number,y:number,reach:number,size:number,count:number,bright?:number]
+export function fumaroles(u:Fields,list:(r:ReturnType<typeof rng>)=>Iterable<Bank>){
    const b=new Draft(),r=rng(552661),p=new V(),c=new T.Color()
    function bank(x:number,n:number,y:number,reach:number,size:number,count:number,bright=.8){
       for(let i=0;i<count;i++){
@@ -18,20 +20,7 @@ export function fumaroles(u:Fields){
          b.quad(k,k+1,k+2,k+3)
       }
    }
-   bank(-50,-79,9.16,3.4,4.6,11)
-   bank(-42,-81,3.45,2.4,3.3,7)
-   bank(-44,-96,8.45,4.5,4.81,9)
-   bank(-34,-85,4.29,4.7,3.6,8)
-   bank(-51,-64,11.57,4.1,3.91,12)
-   bank(-31,-60,11.86,2.1,2.31,7)
-   bank(-30,-72,11.26,3.1,2.98,8)
-   bank(-16,-46,7.12,6.59,7.2,12)
-   bank(-8,-30,1.35,3.84,4.2,7)
-   bank(-48,-38,6.3,6.1,6.3,10)
-   bank(-58,-33,4.59,5,4.74,5)
-   bank(-77,-18,6.94,6,6.13,9)
-   bank(22,-22,6,7,6.23,6)
-   for(let i=0;i<17;i++)bank(-168+i*19.5,r(6,47),r(7,12),14.72,r(8.9,14.9),7,.47)
+   for(const o of list(r))bank(...o)
    const mat=new T.ShaderMaterial({uniforms:u,vertexColors:true,transparent:true,depthWrite:false,
       vertexShader:`
       uniform float t,wind;

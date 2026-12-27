@@ -1,3 +1,4 @@
+import {opening} from '../../src/camera/opening'
 import {DuelCamera} from '../../src/camera/duel'
 import type {PerspectiveCamera} from 'three'
 import {V,clamp,damp,smooth,mix,wrap} from '../../src/math'
@@ -99,17 +100,7 @@ export class Chase extends DuelCamera<NonNullable<Run['trail']['ride']>,Run>{
      const {lens,aim,arm,run}=this
      this.pan=Math.min(1,this.pan+dt*(.46+.184*run.hero.pace))
      const a=smooth(0,1,this.pan)
-     // Open on the whole mountain, then settle behind Vooo.
-     // Orbit the moving shoulder from the very first step. A chord
-     // through the camera arc used to push the player out of frame.
-     const dx=lookout.x-landing.x,dz=lookout.z-landing.z
-     const entry=Math.atan2(-dx,dz),arc=entry+wrap(yaw+this.sidestep-entry)*a
-     const reach=mix(Math.hypot(dx,dz),this.distance*Math.cos(pitch),a)
-     const height=mix(lookout.y-landing.y-.941,Math.sin(pitch)*this.distance,a)
-     arm.set(-Math.sin(arc)*reach,height,Math.cos(arc)*reach)
-     const r=arm.length(),limit=run.floor.cameraDistance(aim,arm)
-     lens.position.copy(aim).addScaledVector(arm,mix(1,Math.min(1,limit/r),smooth(0,.54,a)))
-     lens.rotation.set(mix(-landingView.pitch,-pitch,a),-arc+(entry-landingView.yaw)*(1-a),0,'YXZ')
-     return mix(landingView.fov+16*smooth(1.15,.495,lens.aspect),field,a)
+     return opening(lens,aim,arm,a,{lookout,landing,view:{...landingView,fov:landingView.fov+16*smooth(1.15,.495,lens.aspect)}},
+        {yaw,sidestep:this.sidestep,pitch,distance:this.distance,field,room:(o,ray)=>run.floor.cameraDistance(o,ray)})
   }
 }

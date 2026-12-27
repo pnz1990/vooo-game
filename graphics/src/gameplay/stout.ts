@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {ConvexHull} from 'three/examples/jsm/math/ConvexHull.js'
-import {V} from '../../src/math'
+import {V} from '../math'
 
 // What looks as if one could bump into it or stand on it, one can. The body
 // of everything that grows or stands about is taken from the very picture:

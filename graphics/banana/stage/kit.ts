@@ -9,7 +9,7 @@ import {ironPaint,brickPaint} from '../../src/render/buildings'
 import {sheer} from '../../src/render/shy'
 import {material} from '../../src/render/surface'
 import type {Fields} from '../../src/render/field'
-import type {Paints} from '../render/paints'
+import type {Paints} from '../../src/render/factory'
 import {enamelPaint,glassOf} from './mailroom'
 import {Smith,at,ink} from './smith'
 

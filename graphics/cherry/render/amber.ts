@@ -7,7 +7,7 @@ import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {bark,core,inGap,sill,type Gap} from '../stage/heartwood'
 import {edge} from '../stage/timber'
-import {amberGlsl} from './wood'
+import {amberGlsl} from '../../src/render/heartwood'
 
 // The windows of the great tree are shut with amber. From the hollow one
 // sees the day in it, and whatever else it has kept.

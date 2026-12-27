@@ -28,7 +28,7 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
   the raised lava pool. A bridge deck is walkable (`walkable`) but never part of the rock. `stage/aerie.ts`
   dresses the bluffs and hangs the floating orchards, which are placed by sighting over the title view.
   `stage/trestles.ts` builds the bridges, `render/ferry.ts` the bells, the piers and the winged skiff,
-  `render/mist.ts` the vapour. A lamp with `stop` saves a return spot without opening the next section.
+  `stage/vapour.ts` where the vapour lies (`src/render/fumaroles.ts` paints it). A lamp with `stop` saves a return spot without opening the next section.
 - `?replay` plays from the start in a save of its own (`replayKey`), so an old climb is never overwritten.
 - `stage/vaults.ts` closes the hollows with a roof cut from `skin` and `ceiling`.
 - `render/ash.ts` bakes the light into four small plans of the mountain: the heat and level of the
@@ -39,15 +39,15 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
   A lamp costs nothing per frame, so add as many as a place needs.
 - `stage/lamps.ts` lists everything that shines: crystal clusters, pit props with a lantern, fire
   baskets. The plans and whatever builds the thing read the same lists.
-- `stage/basalt.ts` stands columns on every steep face, inside and out. They follow the wall Vooo bumps
+- `stage/basalt.ts` (shaft and paint in `src/render/basalt.ts`) stands columns on every steep face, inside and out. They follow the wall Vooo bumps
   into and have no colliders, so none may look like a step: beside level ground they lie flush with it.
 - `stage/workings.ts` is what people built (frames, rails, the arch, baskets, chains, banners),
   `stage/flora.ts` the planting, `stage/scrub.ts` loose rock and crystals, `stage/vista.ts` the three folded chains beyond the island.
 - `stage/spillways.ts` grows the branching lava beds into the skin, with a second projection
-  for near-vertical cliffs. `render/plume.ts` shades the rising smoke lobes and throws cinders.
+  for near-vertical cliffs. `src/render/plume.ts` shades the rising smoke lobes and throws cinders.
   The mountain and Berry Island share the 30-second hour, 0.2 wind, 1.0 glow and adaptive scale.
 - `stage/orchard.ts` plants the sheltered ground with the flowering varieties from Berry Island.
-  `stage/fruit.ts` grows the giant strawberries, with a recessed cup for each seed.
+  `src/art/strawberry.ts` grows the giant strawberries, with a recessed cup for each seed.
 - `game/` holds the run. `places.ts` is the directory, `trail.ts` the plates, stone, vents and moving
   slabs, `runner.ts` the Strawblazes and `trio.ts` the Triplets.
 - `berry/game/company.ts` is the narrow interface through which Berry's cast, camera helpers and page

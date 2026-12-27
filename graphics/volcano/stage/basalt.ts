@@ -2,106 +2,12 @@ import type {Stop} from '../../src/gameplay/atlas'
 import * as T from 'three'
 import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
-import {fracture} from '../../src/art/rock'
-import {material} from '../../src/render/surface'
+import {basalt,shaft} from '../../src/render/basalt'
 import type {Fields} from '../../src/render/field'
 import {beyond,covered,hall,hollows,lava,relief,roomAt,skin,type Hollow} from './mountain'
 import {H,W,cell,plot,survey} from './survey'
 
 type Dice=ReturnType<typeof rng>
-// One paint for every cooled column. A face is flat, so its normal comes
-// from the triangle. patchUV counts faces round the shaft and metres up
-// it, A.y is the seed of the shaft and A.z marks what hangs from a roof.
-export const basalt=(u:Fields,close=true)=>{
-   const m=material(u,`
-   #ifdef CLOSE
-   float close_=distance(P,cameraPosition);
-   if(smoothstep(.12,.36,close_)<sift(gl_FragCoord.xy))discard;
-   #endif
-   vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
-   if(dot(facet,cameraPosition-P)<0.)facet=-facet;
-   vec4 plan=forge(P);
-   float cave=sheltered(P,plan);
-   float cap=smoothstep(.62,.86,facet.y);
-   vec4 grain=texture(randomField,vec2(patchUV.x*.17+A.y*7.,patchUV.y*.11));
-   vec4 fine=texture(randomField,mix(vec2(patchUV.x*.62+A.y*3.,patchUV.y*.83),P.xz*.7,cap));
-   vec3 stroke=(texture(daubs,mix(vec2(patchUV.x*.33+A.y,patchUV.y*.25),P.xz*.47,cap)).rgb-.425)*detail;
-   float course=patchUV.y*mix(.38,.8,fract(A.y*7.13))+A.y*31.+.045*(grain.g-.5)+.06*step(.5,fract(patchUV.x*.5));
-   float band=fract(course),mark=fract(sin(floor(course)*12.9+A.y*78.2)*437.5);
-   float joint=(1.-smoothstep(.004,.021,min(band,1.-band)))*(1.-cap)*(1.-A.z);
-   float edge=abs(fract(patchUV.x)-.5)*2.;
-   float arris=smoothstep(.8,.96,edge+.16*(fine.g-.5))*(1.-cap);
-   base=C*(.7+.62*grain.r+.42*(mark-.5)+.3*(fine.r-.5)+.72*stroke.x);
-   base=mix(base,base*vec3(1.42,.82,.6),.34*smoothstep(.5,.64,.5*fract(A.y*3.7)+grain.b*.5));
-   base*=1.-.62*joint;
-   base+=vec3(.052,.041,.036)*arris*(.35+1.1*fine.b);
-   float dust=cap*smoothstep(.3,.6,grain.r*.4+fine.g*.35+.25)*(1.-.75*cave);
-   base=mix(base,dye(mix(vec3(.52,.4,.335),vec3(.86,.69,.51),sat(fine.r+.6*stroke.y))),dust*.86);
-   base*=mix(vec3(1.),vec3(.88,.82,1.),cave);
-   float low=max(0.,P.y-plan.g*50.);
-   float warm=plan.r*(1.-cap);
-   add=vec3(2.5,.46,.04)*warm*exp(-low*3.1)*(.5+.6*grain.b)*step(-.3,P.y-plan.g*50.);
-   add+=vec3(2.9,.62,.06)*joint*warm*exp(-low*.42)*step(.52,mark)*(.7+.3*sin(t*1.3+A.y*40.));
-   n=normalize(mix(n,facet,.9)+(fine.gbr-.5)*.16*detail);
-   // Where the shaft cooled in courses there is a notch, and the skin between is full of bubbles.
-   float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y),near(P,3.,14.)*detail);
-   base*=1.+.66*pit;
-   n=emboss(n,P,((.022*smoothstep(.0,.035,min(band,1.-band))*(1.-A.z)*(1.-cap)+.018*fine.r)*near(P,9.,30.)+.010*pit)*detail);
-   ao=A.x*(1.-.4*joint)*mix(.82,1.,grain.r);
-   rim=.2;rough=.9;`,{},T.FrontSide)
-   if(close)m.defines={...m.defines,CLOSE:1}
-   return m
-}
-
-// The underside of a vault is where the columns broke off: a honeycomb of
-// ends, no two at the same height. Where it bends down into the walls the
-// shafts show from the side.
-export const soffit=(u:Fields)=>{
-   u.plates??={value:fracture()}
-   const m=material(u,`
-   float close_=distance(P,cameraPosition);
-   if(close_<.36&&smoothstep(.12,.36,close_)<sift(gl_FragCoord.xy))discard;
-   vec4 wide=texture(randomField,P.xz*.041+P.y*.02);
-   vec4 fine=texture(randomField,P.xz*.57+P.y*.31);
-   float steep=1.-smoothstep(.5,.78,abs(n.y));
-   float side=smoothstep(.42,.58,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
-   vec2 crook=(fine.gb-.5)*.0045+(wide.gb-.5)*.011;
-   vec4 comb=texture(plates,P.xz*.098+crook);
-   vec4 stand=mix(texture(plates,vec2(P.z,P.y*.16)*.098+crook),texture(plates,vec2(P.x,P.y*.16)*.098+crook),side);
-   comb=mix(comb,stand,steep);
-   float seam=1.-smoothstep(.03,.13,comb.r);
-   float lip=smoothstep(.12,.19,comb.r)*(1.-smoothstep(.19,.34,comb.r));
-   vec3 stroke=brush(P.xz*.27+P.y*.1)*detail;
-   base=C*(.46+.8*comb.b+.34*(fine.r-.5)+.4*stroke.x)*mix(.78,1.12,wide.r);
-   base*=1.-.72*seam;
-   base+=vec3(.036,.028,.03)*lip*(.4+fine.b);
-   vec3 tilt=vec3(comb.b-.5,0.,comb.a-.5);
-   n=normalize(n+tilt*mix(.95,.6,steep)+(fine.gbr-.5)*.16*detail);
-   ao=A.x*mix(1.,.45,seam)*mix(.62,1.,comb.a);
-   rim=.12;rough=.94;`)
-   m.fragmentShader='uniform sampler2D plates;\n'+m.fragmentShader
-   return m
-}
-
-// A shaft of six rough faces with a chipped, slightly tilted head.
-export function shaft(b:Draft,at:V,r:number,foot:number,dice:Dice,tint:T.Color,ao=1,rough=1){
-   const first=b.count,seed=dice(),turn=dice(0,TAU),tilt=dice(-.24,.24)*rough,lean=dice(0,TAU)
-   const ring=Array.from({length:6},(_,i)=>[turn+(i+dice(-.16,.16))*TAU/6,r*dice(.86,1.13)] as const)
-   const top=at.y,lip=Math.min(.075,r*.2)
-   for(const [k,[y,s,v]] of [[foot,1.03,.6],[top-lip,1,1],[top,.9,1.22]].entries())for(let i=0;i<=6;i++){
-      const [a,w]=ring[i%6],x=Math.sin(a)*w*s,z=Math.cos(a)*w*s
-      const h=k?y+tilt*(x*Math.sin(lean)+z*Math.cos(lean)):y
-      b.point(new V(at.x+x,h,at.z+z),tint.clone().multiplyScalar(v),i,h,k?ao:ao*clamp(.3+(top-foot)*.02,.3,.6),seed,0,new V(Math.sin(a),k===2?.5:0,Math.cos(a)))
-   }
-   b.join(first,6,2)
-   const cap=b.count,up=new V(0,1,0)
-   b.point(new V(at.x,top+.01,at.z),tint.clone().multiplyScalar(1.2),0,top,ao,seed,0,up)
-   for(let i=0;i<6;i++){
-      const p=3*(first+14+i)
-      b.point(new V().fromArray(b.p,p),tint.clone().multiplyScalar(1.12),0,top,ao,seed,0,up)
-   }
-   for(let i=0;i<6;i++)b.triangle(cap,cap+1+i,cap+1+(i+1)%6)
-}
 // A knot of short columns that broke the surface by itself. These stand in
 // the open where Vooo can climb them, so they are as solid as they look.
 export function causeway(b:Draft,x:number,n:number,s:number,r:Dice){

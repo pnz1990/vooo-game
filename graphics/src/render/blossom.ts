@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {V,TAU,clamp,rng} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {globals,type Fields} from '../../src/render/field'
-import {penumbra} from '../../src/render/shadow'
-import {sprays as spared} from '../../src/render/shy'
+import {V,TAU,clamp,rng} from '../math'
+import {Draft} from '../art/mesh'
+import {globals,type Fields} from './field'
+import {penumbra} from './shadow'
+import {sprays as spared} from './shy'
 
 // Four sprays of cherry blossom. Red is the light and dark of each petal,
 // green how far forward a flower sits, blue its own hue, alpha the cutout.

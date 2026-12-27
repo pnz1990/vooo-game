@@ -174,7 +174,7 @@ are noise on the map, not round the circle, so that all spokes meet at one heigh
 
 The bed of the lake (`banana/stage/lakebed.ts`) is only seen while the gate is up: a road with kerbs, a garden of sugar,
 and what fell off the gantries. All of it stays below `tide.high`, off the road and out of the way of the rafts. Walls
-that stand in the lake take `soaked` from `render/paints.ts`: icing down from the line where the syrup stops, a crust at
+that stand in the lake take `soaked` from `src/render/factory.ts`: icing down from the line where the syrup stops, a crust at
 the foot, pools on the flat.
 
 What the house hides is not drawn (`banana/render/ridge.ts`): from one side of the roof nothing of the other. Openings in

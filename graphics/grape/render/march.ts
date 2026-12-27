@@ -13,7 +13,8 @@ import {steam} from '../../src/render/steam'
 import type {Fields} from '../../src/render/field'
 import {houses} from '../stage/village'
 import {sole} from '../actors/mama'
-import {giantBarkOf,violet} from './paints'
+import {violet} from './paints'
+import {giantBarkOf} from '../../src/render/wildwood'
 
 // The same crowns from above: no two alike, and the shadows of clouds go over them.
 const cloud='(mix(.50,1.04,C.b)*mix(.46,1.,smoothstep(.36,.60,texture(randomField,P.xz*.0062+vec2(t*.006,.3)).g)))'

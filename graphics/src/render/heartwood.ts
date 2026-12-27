@@ -1,7 +1,7 @@
-import {celPaint} from '../../src/cast/paint'
-import type {Fields} from '../../src/render/field'
-import {material} from '../../src/render/surface'
-import {shy} from '../../src/render/shy'
+import {celPaint} from '../cast/paint'
+import type {Fields} from './field'
+import {material} from './surface'
+import {shy} from './shy'
 
 // The inside of a tree. uv runs round the grain and up along it, in metres,
 // so every stroke follows the wood round knots and windows. The mask holds

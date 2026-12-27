@@ -1,5 +1,5 @@
 import {windLines} from '../stage/canopy'
-import type {Current} from './drift'
+import type {Current} from '../../src/render/currents'
 
 // The wind that carries a parasol, as currents of petals: pillars that climb
 // out of a flower, and one long road round the shoulder of the crown. They

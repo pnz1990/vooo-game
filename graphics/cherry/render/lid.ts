@@ -8,7 +8,8 @@ import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {crown} from '../stage/heartwood'
 import {axisAt} from '../stage/bole'
-import {gilt,lit,rose,umber} from './props'
+import {gilt,rose,umber} from './props'
+import {lit} from '../../src/render/glow'
 import {sheer} from '../../src/render/shy'
 
 // The Crown Door: a blossom of eight wooden petals that lies shut across

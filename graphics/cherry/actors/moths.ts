@@ -6,7 +6,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import type {Moth} from '../game/moths'
-import {lit} from '../render/props'
+import {lit} from '../../src/render/glow'
 
 // Dusk Moth: a stole of grey fur, two wings like evening clouds, and on
 // each of them an eye that is not one.

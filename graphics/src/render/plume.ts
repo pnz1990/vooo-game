@@ -1,13 +1,14 @@
 import * as T from 'three'
-import {rng,V} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {globals,type Fields} from '../../src/render/field'
+import {rng,V} from '../math'
+import {Draft} from '../art/mesh'
+import {globals,type Fields} from './field'
 
 // Several rising lobes overlap at each height. Each one has a shaded body,
 // a scalloped edge, a lit foot and a thin, cooler silhouette at the top.
-// All displacements live in the vertex program. The foot is hidden in
-// the notch in the southern lip, well above the arena and its sightlines.
-export function plume(u:Fields){
+// All displacements live in the vertex program. Hide the foot behind a rim. `foot` is where it rises, `size` how big: 1 is
+// a column sixty metres high. From nearer than about twenty metres it is gone, so nobody ever stands in it.
+export function plume(u:Fields,foot:readonly [x:number,y:number,z:number],size=1){
+   const to=(v:number)=>v.toFixed(3)
    const root=new T.Group(),r=rng(3021),c=new T.Color(),p=new V()
    for(const sparks of [false,true]){
       const b=new Draft(),count=sparks?252:46
@@ -27,13 +28,14 @@ export function plume(u:Fields){
       void main(){
          q=uv;
          seed=mask;
-         vec3 foot=vec3(-4.3,43.4,-80.);
+         vec3 foot=vec3(${foot.map(to).join(',')});
          #ifdef SPARKS
          float life=fract(t*.34*mask.y+position.y);
          float large=smoothstep(.11,.9,mask.z);
          vec3 dx=vec3(position.x*7.,0.,position.z*6.);
          vec3 v=vec3(position.x*6.,(5.+19.*large)*(1.-2.*life),position.z*5.);
          vec3 p=foot+dx*(life+.12)+vec3(0.,(23.+50.*large)*life*(1.-life),0.);
+         p=foot+(p-foot)*${to(size)};
          vec4 eye=viewMatrix*vec4(p,1.);
          vec2 along=normalize((mat3(viewMatrix)*v).xy+vec2(.001));
          eye.xy+=along*q.y*(.19+.035*length(v))*mask.x+vec2(along.y,-along.x)*q.x*.18*mask.x;
@@ -45,8 +47,9 @@ export function plume(u:Fields){
          float r=(6.9+life*20.)*mask.x;
          vec3 p=foot+vec3(position.x*r*.93+life*58.*(.28+wind)+life*life*14.,life*62.,position.z*r*.72-life*13.);
          p.x+=sin(life*12.+mask.z*5.)*.79;
+         p=foot+(p-foot)*${to(size)};
          vec4 eye=viewMatrix*vec4(p,1.);
-         eye.xy+=q*vec2(1.32,1.)*r;
+         eye.xy+=q*vec2(1.32,1.)*r*${to(size)};
          fade=smoothstep(0.,.087,life)*(1.-smoothstep(.44,1.,life));
          #endif
          fade*=smoothstep(23.,57.,distance(cameraPosition,foot));

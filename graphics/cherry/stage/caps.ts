@@ -2,7 +2,7 @@ import * as T from 'three'
 import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import type {Fields} from '../../src/render/field'
-import {turf} from '../render/ground'
+import {turf} from '../../src/render/soils'
 import {cap,carpet,drowned,flagged,heart,inset,isles,onCap,trodden,type Isle} from './isles'
 
 // The living tops. Rows crowd together at the rim, where the turf rolls over.

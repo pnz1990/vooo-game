@@ -1,6 +1,6 @@
 import {V,mix} from '../../src/math'
 import {arm,backAt,emblem} from './emblem'
-import {Round,type Shell,type Turntable} from './round'
+import {Round,type Shell,type Turntable} from '../../src/gameplay/round'
 import type {Tools} from './tower'
 
 // The rooftops. One comes out of the clock and looks down on everything that

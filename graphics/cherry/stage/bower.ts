@@ -3,7 +3,7 @@ import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {pieces} from '../../src/art/pieces'
 import type {Fields} from '../../src/render/field'
-import {Bloom,blossoms,openness,type Puff} from '../render/blossom'
+import {Bloom,blossoms,openness,type Puff} from '../../src/render/blossom'
 import {airy,clump,puffs,rooms,weeping} from './crown'
 import {free,stair,stepAt,tunnel} from './canopy'
 

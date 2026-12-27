@@ -1,4 +1,4 @@
-import {clamp,wrap} from '../../src/math'
+import {clamp,wrap} from '../math'
 
 // Up on the roofs hardly anything is square: baskets, domes, chimneys, a glass
 // house and a banana. These are the round solids. Bearings go clockwise from

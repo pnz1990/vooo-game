@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {material} from '../../src/render/surface'
-import type {Fields} from '../../src/render/field'
+import {material} from './surface'
+import type {Fields} from './field'
 
-import {buildingPaints,distanceField} from '../../src/render/buildings'
+import {buildingPaints,distanceField} from './buildings'
 
 // Panes. From inside they are the light of the day, from outside a dark
 // mirror by day and a lit room at night. mask.x says which pane it is.
@@ -140,9 +140,11 @@ export const soaked=/*glsl*/`
 const torchPaint=/*glsl*/`base=C*.4;add=C*1.7;ao=1.;rim=0.;`
 // The sky, seen through an iron grate from below.
 const openPaint=/*glsl*/`base=vec3(0.);add=mix(vec3(.10,.14,.30),mix(vec3(1.9,1.62,1.12),vec3(2.0,1.22,.60),gold),day);ao=1.;rim=0.;`
+// How brightly the lamps burn (`lamped`) is something only a factory knows. Anywhere else they simply do.
+const lit=(u:Fields,body:string)=>{const m=material(u,body);m.fragmentShader='#ifndef BRICK\nconst float lamped=1.;\n#endif\n'+m.fragmentShader;return m}
 export const paints=(u:Fields)=>({
    ...buildingPaints(u),
-   pane:material(u,panePaint),bulb:material(u,bulbPaint),torch:material(u,torchPaint),open:material(u,openPaint),ember:material(u,emberPaint)
+   pane:lit(u,panePaint),bulb:lit(u,bulbPaint),torch:material(u,torchPaint),open:material(u,openPaint),ember:material(u,emberPaint)
 })
 export type Paints=ReturnType<typeof paints>
 export const beltPaintOf=(u:Fields,run:T.IUniform,way:T.IUniform)=>{const m=material(u,beltPaint,{run,way});m.fragmentShader='uniform float run,way;\n'+m.fragmentShader;return m}

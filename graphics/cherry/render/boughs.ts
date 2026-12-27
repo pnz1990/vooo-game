@@ -8,7 +8,7 @@ import {petal,piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {lookout,titleView} from '../stage/isles'
-import {bark} from './ground'
+import {bark} from '../../src/render/soils'
 
 // A branch of blossom right beside the lens, in the corner of the first
 // picture, as a painter would put one there. It belongs to the picture, not

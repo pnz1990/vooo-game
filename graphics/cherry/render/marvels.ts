@@ -14,8 +14,8 @@ import {buds,fall,flower,foot,level,limbOf,pods,shore,spot,stump,taproot} from '
 import {lobed,shelfHall,type Growth} from '../stage/shelves'
 import {dewdrop,fernBridge,omen,ray,size,type Drop} from './dew'
 import type {Heaven} from './heaven'
-import {great,lotus,small} from './lotus'
-import {lit} from './props'
+import {great,lotus,small} from '../../src/environment/lotus'
+import {lit} from '../../src/render/glow'
 import type {Realm} from './realm'
 
 // The marvels of the Root Hollows: whatever turns, unrolls, swims, opens or

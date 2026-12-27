@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {V} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {ring,sweep} from '../../src/art/sweep'
-import type {Fields} from '../../src/render/field'
-import {celPaint} from '../../src/cast/paint'
+import {V} from '../math'
+import {Draft} from '../art/mesh'
+import {ring,sweep} from '../art/sweep'
+import type {Fields} from '../render/field'
+import {celPaint} from './paint'
 
 // Whoever is asleep up there says so: three letters rise over each of them,
 // one after the other, and lean with the breath.

@@ -1,7 +1,7 @@
 import {expect,it,vi} from 'vitest'
 import {BoxGeometry} from 'three'
 import {MillArt} from '../banana/render/mill'
-import {paints} from '../banana/render/paints'
+import {paints} from '../src/render/factory'
 import type {Foundry} from '../banana/render/foundry'
 import type {Realm} from '../banana/render/realm'
 import {sizes} from '../banana/stage/wheels'

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest'
 import * as T from 'three'
 import {V,TAU,mix,rng,smooth} from '../src/math'
 import {lights} from '../src/render/field'
-import {great,lotus,small,type Whorl} from '../cherry/render/lotus'
+import {great,lotus,small,type Whorl} from '../src/environment/lotus'
 
 // The petals as they were first written down, one point at a time.
 function petal(w:Whorl,a:number,size:number,tilt:number,x:number,v:number,open:number){

@@ -4,9 +4,9 @@ import {V,smooth} from '../../src/math'
 import {colourTarget} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {penumbra} from '../../src/render/shadow'
-import {litter} from './ground'
+import {litter} from '../../src/render/soils'
 import {caveLight} from './dew'
-import {skyPaint} from './firmament'
+import {skyPaint} from '../../src/render/firmament'
 import {pond,streams} from '../stage/isles'
 
 // Still water and brooks. They are laid over the finished picture and look

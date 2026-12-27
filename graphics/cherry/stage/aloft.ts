@@ -4,7 +4,7 @@ import {Draft} from '../../src/art/mesh'
 import {oval} from '../../src/art/loft'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
-import {cliff} from '../render/ground'
+import {cliff} from '../../src/render/soils'
 import {pillar} from './crag'
 import {lookout,titleView} from './isles'
 

@@ -7,7 +7,7 @@ import {bodyHeight} from '../../src/gameplay/contact'
 import {isBox,type Drawn} from '../../src/gameplay/bodies'
 import {drawn} from '../stage/drawn'
 import {Grid,Slope,bodies,discs,posts,railHigh,shells,slopes,yard,type Body,type Post} from '../stage/plan'
-import {bearing,meets,onBeam,passes,topOf,type Beam,type Shell,type Turntable} from '../stage/round'
+import {bearing,meets,onBeam,passes,topOf,type Beam,type Shell,type Turntable} from '../../src/gameplay/round'
 import type {Directory} from './places'
 
 // Everything here is made of boxes, slopes and posts, and so are the rules.

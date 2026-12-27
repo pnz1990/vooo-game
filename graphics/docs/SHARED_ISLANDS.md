@@ -42,7 +42,7 @@ walk or to all cast shadows belongs in one shared file.
 2. Reuse `material(u,body)` for world surfaces and `celPaint` for characters. For architecture,
    call `buildingPaints(u)` once per scene and reuse its brick, slab, iron and board materials.
    Supply ambient occlusion in mask.x. Board faces use centred patchUV in metres and half extents
-   in mask.yz. Keep shader patches local to the owning scene. See `banana/render/paints.ts`.
+   in mask.yz. Keep shader patches local to the owning scene. See `src/render/factory.ts`.
 3. Extend `Quest` (`src/gameplay/quest.ts`) for the rules. It knows what a knock and a fall cost, what a
    lamp remembers, what he picks up, whom he talks to and in which order all that happens. An island
    says where he wakes up (`spawns`, `dawn`), what its gems play (`tune`), what is dangerous (`perils`),
@@ -125,6 +125,30 @@ Stone, wood and water for ruins and trees: `masonry` (Mason; `flight` lays windi
 for a wood without an end that passes below. For light: `flames`, `torch`, `steam`, `glow` (`halo` for something that
 has to be found from far away), `drawn` (a line of light round something), `pulse` (one heartbeat for everything) and
 `shadowplay` (a fire, somebody before it, and a real shadow on the wall).
+
+Began on one island, ready for any (seen side by side on **the shelf**, `DRAFT=workshop/shelf npm run shots:draft -- <folder>`, 20 s):
+
+| What | File | How |
+| --- | --- | --- |
+| Ground with fallen petals, dark moss, cliffs, granite, bark | `src/render/soils.ts` | `turf(u)`, `humus(u)`, `cliff(u)`, `granite(u)`, `bark(u)`; `lawnGrowth` and `humusGrowth` for `sward` |
+| Wood of an old forest: bark of giants, fronds, grapes, mossy ruins, bronze, boards | `src/render/wildwood.ts` | `giantBarkOf(u)`, `frondOf(u)`, `ruinOf(u,worn)`…; `sway(m,much)` lets anything thin give way to the wind |
+| The inside of a tree, amber, honey | `src/render/heartwood.ts` | `grainwood(u)`, `honey(u)`; `hearth` and `wakeful` light up below the height `breath.x` |
+| Columns of basalt and the honeycomb they broke off from | `src/render/basalt.ts` | `shaft(b,at,r,foot,dice,tint)`, `basalt(u)`, `soffit(u)` |
+| Panes, conveyor belts, bulbs, embers, sugar crust, thin films | `src/render/factory.ts` | `paints(u)`, `beltPaintOf(u,run,way)`, `filmOf(u,paint)` |
+| Trees in blossom, of any colour | `src/environment/blossomtree.ts`, `src/render/blossom.ts` | `blossomTree(seed)` with `blossoms(u,1,{inks})`; `laurel` is one set of inks |
+| A flower as big as a table that opens and shuts | `src/environment/lotus.ts` | `lotus(u,great)`, then `userData.set(open)` |
+| Giant strawberries | `src/art/strawberry.ts` | `fieldBerry(b,p,axis,seed)` |
+| Petals in the wind, streams one rides, cranes in the sky | `src/render/currents.ts` | `drift(u,currents)`, `cranes(u,flocks)` |
+| Smoke of a volcano, vapour, sparks round the lens | `src/render/plume.ts`, `fumaroles.ts`, `embers.ts` | `plume(u,foot,size)`, `fumaroles(u,()=>banks)`, `drifting(u)` |
+| A sky over a sea of clouds | `src/render/firmament.ts` | `firmament(u)` |
+| Whoever sleeps says so | `src/cast/snores.ts` | `new Snores(u,sleepers)` |
+| Turntables, domes, beams that swing: solid and round | `src/gameplay/round.ts` | `Turntable`, `Shell`, `Beam`, `Round` |
+| What looks solid is solid, taken from the picture itself | `src/gameplay/stout.ts` | `skins(mesh,name)`, `itself`, `sturdy` |
+| From the title view to the lens of play | `src/camera/opening.ts` | `opening(lens,aim,arm,a,from,to)` |
+
+A new part goes into `src/` from its first day, takes its places as arguments, and gets a stand on the shelf
+(`workshop/shelf/main.ts`). What is black or missing there still leans on the island it came from: words of an island
+(`forge`, `lamped`, `breath`) stand between `#ifdef ASH`, `BRICK` or `HEART`.
 
 Things that took a while to find out:
 
@@ -407,7 +431,7 @@ in the haze over the water. The choice is made once, when the sky is built, and 
 
 The clouds themselves are one piece, `cloudDeck` with `cloudBank`, and hang over every island. An island with a sky of
 its own puts them in front of it: define `CLOUD_INK(light,near)` for its colours, include `cloudDeck`, and call
-`clouds(d,under)`. Cherry Sky does so in `cherry/render/firmament.ts`. Take `azimuth(d)` for anything that is painted
+`clouds(d,under)`. Cherry Sky does so in `src/render/firmament.ts`. Take `azimuth(d)` for anything that is painted
 round the horizon, and blend both ends with `seam(a)`; without them a line runs down the sky due south. Ask `fwidth`
 before the condition that uses it: inside one, the neighbour has not been asked and the answer is chance.
 

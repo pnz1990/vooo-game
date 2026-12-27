@@ -1,5 +1,5 @@
 import {TAU,clamp,mix,smooth} from '../../src/math'
-import type {Shell,Turntable} from './round'
+import type {Shell,Turntable} from '../../src/gameplay/round'
 
 // The Shipping Hall: a round house for the biggest machine of the factory, with
 // a dome of glass over it. Five doors lead out of it, one to every place where

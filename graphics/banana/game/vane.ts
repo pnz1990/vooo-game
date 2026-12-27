@@ -1,6 +1,6 @@
 import {clamp,damp} from '../../src/math'
 import {arm,backAt,backWide,emblem} from '../stage/emblem'
-import {beamAt,onBeam,type Beam} from '../stage/round'
+import {beamAt,onBeam,type Beam} from '../../src/gameplay/round'
 import {stays} from '../stage/roofs'
 import type {Run} from './run'
 import type {Shift} from './shift'

@@ -9,9 +9,10 @@ import {makeSky} from '../../src/render/sky'
 import {Sight} from './sight'
 import {raise} from '../stage/mountain'
 import {ashUniforms,crust,kindle} from './ash'
-import {drifting} from './embers'
-import {fumaroles} from './mist'
-import {plume} from './plume'
+import {drifting} from '../../src/render/embers'
+import {vapour} from '../stage/vapour'
+import {fumaroles} from '../../src/render/fumaroles'
+import {plume} from '../../src/render/plume'
 
 // Berry's gallery without a lake. The water passes are replaced by a single
 // resolve that bends the picture where hot air stands over the lava.
@@ -51,7 +52,7 @@ export class Forge extends Stage{
       this.embers=drifting(this.u)
       this.resolve=pass(shimmer,{...this.u,...this.ash,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()}})
       this.resolve.material.defines={ASH:1};this.beams.dress({ASH:1},this.ash)
-      this.scene.add(this.sky,this.terraces,plume(this.u),fumaroles(this.u),this.embers.mesh)
+      this.scene.add(this.sky,this.terraces,plume(this.u,[-4.3,43.4,-80]),fumaroles(this.u,vapour),this.embers.mesh)
       this.room.open('lake')
       this.shades.mid.set(4,14,-66)
       this.shades.register(this.terraces)

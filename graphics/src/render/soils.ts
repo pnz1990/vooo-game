@@ -1,12 +1,12 @@
-import {celPaint} from '../../src/cast/paint'
+import {celPaint} from '../cast/paint'
 import * as T from 'three'
-import {TAU,clamp,mix,rng} from '../../src/math'
-import {fracture} from '../../src/art/rock'
-import {closeupAlone} from '../../src/render/closeup'
-import {slabs} from '../../src/render/slabs'
-import {timber} from '../../src/art/sweep'
-import {texture,type Fields} from '../../src/render/field'
-import {material} from '../../src/render/surface'
+import {TAU,clamp,mix,rng} from '../math'
+import {fracture} from '../art/rock'
+import {closeupAlone} from './closeup'
+import {slabs} from './slabs'
+import {timber} from '../art/sweep'
+import {texture,type Fields} from './field'
+import {material} from './surface'
 
 // Fallen petals, one tile. Green holds the rank of the petal on top, so a
 // drift can thin out petal by petal: only ranks below its density show.

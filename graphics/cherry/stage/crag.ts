@@ -3,7 +3,7 @@ import {V,TAU,clamp,fbm,mix,rng,smooth} from '../../src/math'
 import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
-import {bark,cliff} from '../render/ground'
+import {bark,cliff} from '../../src/render/soils'
 import {cap,heart,inset,isles,mouth,onCap,type Isle} from './isles'
 
 type Dice=ReturnType<typeof rng>

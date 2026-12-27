@@ -6,7 +6,7 @@ import {ring,sweep} from '../../src/art/sweep'
 import type {Fields} from '../../src/render/field'
 import {brink,type Crumb} from '../game/climb'
 import {wayOf} from '../stage/heartwood'
-import {bark} from './ground'
+import {bark} from '../../src/render/soils'
 import {sheer} from '../../src/render/shy'
 import {Puffs} from './gales'
 

@@ -5,7 +5,8 @@ import {ring,sweep} from '../../src/art/sweep'
 import {celPaint} from '../../src/cast/paint'
 import type {Fields} from '../../src/render/field'
 import {eye,gateAt,inKnot,knot} from '../stage/canopy'
-import {blossom,lit} from './props'
+import {blossom} from './props'
+import {lit} from '../../src/render/glow'
 import {sheer} from '../../src/render/shy'
 
 // The watcher in the knot. An old branch broke off there, and over the years

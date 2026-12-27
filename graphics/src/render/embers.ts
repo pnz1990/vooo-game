@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {V,rng} from '../../src/math'
-import type {Fields} from '../../src/render/field'
+import {V,rng} from '../math'
+import type {Fields} from './field'
 
 // Sparks and flakes of ash in a box that travels with the lens. Each mote
 // wraps around it, so there are always some and never any at the edge.

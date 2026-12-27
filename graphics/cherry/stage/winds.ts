@@ -1,5 +1,5 @@
 import {V,TAU} from '../../src/math'
-import type {Current} from '../render/drift'
+import type {Current} from '../../src/render/currents'
 import {aloft} from './heartwood'
 
 // Where the wind goes. A curl is what a painter adds to a line of wind to

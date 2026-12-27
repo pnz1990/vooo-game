@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {TAU,clamp,rng,smooth} from '../../src/math'
-import {bake} from '../../src/render/bakery'
-import {globals,texture,type Fields} from '../../src/render/field'
-import {cloudBank,cloudDeck} from '../../src/render/sky'
+import {TAU,clamp,rng,smooth} from '../math'
+import {bake} from './bakery'
+import {globals,texture,type Fields} from './field'
+import {cloudBank,cloudDeck} from './sky'
 
 // A quilt of cloud tops seen from above, on a torus. Red is the height,
 // green and blue its two slopes, alpha how deep a fold lies between domes.

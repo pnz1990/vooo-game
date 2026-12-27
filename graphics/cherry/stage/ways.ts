@@ -9,7 +9,7 @@ import {piping} from '../../src/cast/form'
 import {celPaint} from '../../src/cast/paint'
 import {STILL,type Shades} from '../../src/render/shadow'
 import type {Fields} from '../../src/render/field'
-import {bark,cliff} from '../render/ground'
+import {bark,cliff} from '../../src/render/soils'
 import {deckOf,rails,terrace,type Deck,rises} from './isles'
 import {pillar} from './crag'
 

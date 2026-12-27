@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {TAU,V,clamp,rng,smooth,up} from '../../src/math'
-import {oval} from '../../src/art/loft'
-import type {Draft} from '../../src/art/mesh'
-import {blade} from '../../src/art/petals'
-import {seedling} from '../../src/environment/berries'
+import {TAU,V,clamp,rng,smooth,up} from '../math'
+import {oval} from './loft'
+import type {Draft} from './mesh'
+import {blade} from './petals'
+import {seedling} from '../environment/berries'
 
 // The fruit on the ferry islands is seen at arm's length. Displace the
 // skin into little cups, then seat the gold seeds in the same coordinates.

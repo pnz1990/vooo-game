@@ -10,7 +10,7 @@ import type {Scales as Balance} from '../game/climb'
 import type {Slab} from '../game/places'
 import {scales,seat} from '../stage/heartwood'
 import {sheer,shy} from '../../src/render/shy'
-import {honey} from './wood'
+import {honey} from '../../src/render/heartwood'
 
 // Two leaves on one vine, and the honey that decides between them.
 const hub=1.62,honeyed=0xf0a83c
