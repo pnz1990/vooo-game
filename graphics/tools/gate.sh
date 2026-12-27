@@ -28,9 +28,11 @@ part(){ local name=$1; shift; ( "$@" > "$F/$name.log" 2>&1; echo $? > "$F/$name.
 part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
 part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
 part checks node tools/checks.mjs
-part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
 part windows timeout 400 node tools/windows.mjs "$F/b-new"
 [ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
+wait
+# After the others: with more than six browsers at once this card runs out of memory, and every picture is black.
+part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
 wait
 for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
 [ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
