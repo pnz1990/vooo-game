@@ -1,6 +1,6 @@
 import {AudioEngine} from '../../src/audio/audio'
 import {Journal as BerryJournal,satchel,type Island} from '../src/gameplay/journal'
-import {FrameBudget} from '../src/render/quality'
+import {FrameBudget,wonted} from '../src/render/quality'
 import {Pace} from '../shell/pace'
 import {renderScale} from '../src/render/style'
 import {el} from '../shell/ui/kit'
@@ -25,7 +25,7 @@ const known=(s:string|null)=>chapters.find(o=>o.name===s)?.name
 const from=known(params.get('from')),given=known(params.get('at'))
 const prefs=settings()
 const atlas=new Atlas(el<HTMLCanvasElement>('game'),replay,from??given??current(replay),qa)
-const {g}=atlas,hud=el('hud'),audio=new AudioEngine(),budget=new FrameBudget()
+const {g}=atlas,hud=el('hud'),audio=new AudioEngine(),budget=new FrameBudget(qa?undefined:wonted())
 audio.setMusicLevel(1)
 holdStill()
 hud.innerHTML='<div id="screen"></div><div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>'

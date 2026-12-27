@@ -5,7 +5,7 @@ import type {Line} from '../../src/game/story'
 import {renderScale} from '../src/render/style'
 import type {Island as Name,Journal} from '../src/gameplay/journal'
 import {neutral,type Orders} from '../src/gameplay/player'
-import {FrameBudget} from '../src/render/quality'
+import {FrameBudget,settledOn,wonted} from '../src/render/quality'
 import {Pace} from './pace'
 import {musicMeter} from './sound/player'
 import {Controller} from './controller'
@@ -96,7 +96,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const hud=new Display(run,send,plan.edition,next?.title)
    const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
-   const budget=new FrameBudget()
+   const budget=new FrameBudget(persist?wonted():undefined)
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
    // A left stick that does not arrive is seen to at once, wherever he is. If
    // he would rather play with the D-pad, nobody asks him again.
@@ -387,7 +387,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(dt<0)return
       if(hud.screen!=='play'&&dt<1/31)return
       last=t
-      if(hud.screen==='play'&&hud.quality===0&&budget.sample(pace.felt(dt)))preferences(false)
+      if(hud.screen==='play'&&hud.quality===0&&budget.sample(pace.felt(dt))){preferences(false);if(persist)settledOn(budget.scale)}
       // Keep the sun on elapsed play time even if the physics catch-up
       // limit kicks in. Never integrate a hidden tab or a paused menu.
       if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104

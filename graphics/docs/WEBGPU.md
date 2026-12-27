@@ -116,6 +116,10 @@ Large meshes come in tiles of 8,000 triangles there, always the same ones. For t
 pieces of 124 triangles, if no paint it may wear moves a corner: `holdsStill` in `src/gpu/clusters.ts` reads that from the
 text of the paint, so nobody has to mark anything (`checks/still.spec.ts`). A paint that sways is seen as one ball.
 
+Where fingers are all there is (`wonted` in `src/render/quality.ts`), the first picture is painted at .75 of the canvas
+along each side instead of 1.25, 0.8 million dots on an iPhone instead of 2.2. From there `FrameBudget` goes up or down as everywhere,
+and what an island has settled on is kept for the next visit. The world map starts from it too but keeps nothing: it is lighter.
+
 ## Traps
 
 * A headless browser draws with WebGPU but never shows the picture: `toDataURL` and screenshots are black. The tools

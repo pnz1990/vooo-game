@@ -6,8 +6,17 @@ const budget=1/60
 // Of what is painted anew in every picture the eye can miss more than half, since many pictures make the one it sees.
 // It goes down and up by twentieths of the canvas.
 const floor=.5,step=.05
+// What this device kept up with the last time, so that it need not be found out again on every island, stutter by stutter.
+const store='vooo.sharp.v1'
+/** How large the first picture is painted. Whoever plays with a finger holds a screen with very small dots and a small card. */
+export function wonted(finger=globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches??false){
+   let last=0
+   try{last=+(localStorage.getItem(store)??0)}catch{ /* a private window finds out by itself */ }
+   return last>=floor&&last<=islandLook.scale?last:finger?.75:islandLook.scale
+}
+export const settledOn=(scale:number)=>{try{localStorage.setItem(store,String(Math.round(scale*100)/100))}catch{ /* found out again next time */ }}
+
 export class FrameBudget{
-   scale:number=islandLook.scale
    private settle=2
    private length=0
    private sum=0
@@ -17,6 +26,7 @@ export class FrameBudget{
    private retry=4
    private trial=0
    private work=0
+   constructor(public scale:number=islandLook.scale){}
    private clear(){
       this.length=this.sum=this.late=this.veryLate=0
    }

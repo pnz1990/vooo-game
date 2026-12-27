@@ -1,5 +1,5 @@
-import {describe,test,expect} from 'vitest'
-import {FrameBudget} from '../src/render/quality'
+import {describe,test,expect,vi} from 'vitest'
+import {FrameBudget,settledOn,wonted} from '../src/render/quality'
 import {islandLook,renderScale} from '../src/render/style'
 
 const whole=islandLook.scale
@@ -11,6 +11,21 @@ function drive(q:FrameBudget,hz:number,n:number){
 }
 
 describe('Frame pacing',()=>{
+   test('begins where this device ended the last time, and lower on a phone it has never seen',()=>{
+      const kept=new Map<string,string>()
+      vi.stubGlobal('localStorage',{getItem:(k:string)=>kept.get(k)??null,setItem:(k:string,v:string)=>{kept.set(k,v)}})
+      expect(wonted(false)).toBe(whole);expect(wonted(true)).toBe(.75)
+      settledOn(.6000001)
+      expect(wonted(false)).toBe(.6);expect(wonted(true)).toBe(.6)
+      for(const odd of ['7','-1','much','']){kept.set('vooo.sharp.v1',odd);expect(wonted(false)).toBe(whole)}
+      vi.stubGlobal('localStorage',{getItem(){throw Error('private')},setItem(){throw Error('private')}})
+      settledOn(.7);expect(wonted(false)).toBe(whole)
+      vi.unstubAllGlobals()
+   })
+   test('a phone that keeps up gets all of it in the end',()=>{
+      const q=new FrameBudget(.75)
+      drive(q,60,60*60);expect(q.scale).toBe(whole)
+   })
    test('keeps the requested detail at 60, 120 and 144 Hz',()=>{
       for(const hz of [60,120,144]){
          const q=new FrameBudget()
