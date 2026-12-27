@@ -11,6 +11,7 @@ import {Aura} from './aura'
 import {Beams} from './beams'
 import {LIVE,Shades} from './shadow'
 import {warmUp} from './warm'
+import {settle} from './settle'
 import {Watch} from './watch'
 import {Painter} from '../gpu/painter'
 
@@ -81,7 +82,7 @@ export abstract class Stage{
    }
 
    /** Whatever moves in this picture has moved. */
-   protected settled(){this.scene.updateMatrixWorld()}
+   protected settled(){settle(this.scene)}
 
    /** From the lens to the screen, the same on every island. `paint` leaves the solid things in `raw` and answers with the
     * picture; `air` may lay something over it that has to know how far away everything is, into a canvas of its own. */

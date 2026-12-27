@@ -150,12 +150,19 @@ in `programs.ts`). It used to be nineteen. Script for a picture that way, before
 Berry 8.5 to 6.9 ms, Grape 8.6 to 6.5, Cherry 5.7 to 5.1, Volcano 4.5 to 3.8, Banana 4.4 to 4.1.
 
 A card can also die without anybody telling the game. `src/render/watch.ts` asks for two rows of the picture every few
-seconds, on Safari only. No answer, or nothing but black three times in a row, and the game comes back with a smaller
+seconds, on Safari only. No answer and no other sign of life, or nothing but black three times in a row, and the game comes back with a smaller
 picture, twice at most. After that a note says what is wrong (`src/gpu/trouble.ts`).
 
 Where fingers are all there is (`handheld` in `src/render/quality.ts`) there is only the light picture, .67 of the canvas
 along each side, and nothing to choose in the menu: the player asked for that. If a phone cannot keep up with it,
 `FrameBudget` goes on down to .5, and what an island has settled on is kept for the next visit.
+
+## Where everything stands
+
+`src/render/settle.ts` does what `updateMatrixWorld` of three.js does, for the whole scene once a picture, but works out only
+what has moved, and lets the hidden sleep: on Cherry Sky and in Banana Factory that is more than half of all things. Script
+for a picture, 1920 x 1080: Banana 4.5 to 3.8 ms, Cherry 4.3 to 4.1. Whoever reads `matrixWorld` of something that may be
+hidden calls `updateWorldMatrix(true,false)` on it first; `localToWorld`, `worldToLocal` and `getWorldPosition` do so anyway.
 
 ## Traps
 

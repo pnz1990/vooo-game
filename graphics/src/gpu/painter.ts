@@ -4,6 +4,7 @@ import {byHand,card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
 import {trouble} from './trouble'
+import {wake} from '../render/settle'
 import {Pages,numbers,type Copy} from './pages'
 import {Press,apart,pipeline,stepping,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet,type Way} from './programs'
 
@@ -83,7 +84,7 @@ export const bare=({depth}:Sheet):Sheet=>({key:'|'+(depth??''),colours:[],depth,
 const bounds=new T.Box3(),standing=new T.Vector3()
 
 /** Is it in this scene, and is nothing hidden that it hangs on? */
-function shown(o:T.Object3D,scene:T.Object3D){let p:T.Object3D|null=o;for(;p&&p.visible;p=p.parent)if(p===scene)return true;return false}
+function shown(o:T.Object3D,scene:T.Object3D){let p:T.Object3D|null=o;for(;p&&p.visible;p=p.parent){if(p===scene)return true;wake(p)}return false}
 export class Painter{
    autoClear=true
    readonly device=card!.device
@@ -432,6 +433,7 @@ export class Painter{
    private readonly clearThings:Item[]=[]
    private gather(o:T.Object3D,camera:T.Camera,group:number,over:T.Material|null,view:View|undefined,world:World|undefined){
       if(!o.visible)return
+      wake(o)
       group=this.visit(o,camera,group,over,view,world)
       const {children}=o
       for(let i=0;i<children.length;i++)this.gather(children[i],camera,group,over,view,world)
