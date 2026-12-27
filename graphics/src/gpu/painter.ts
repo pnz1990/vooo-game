@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Hands,type Pick} from './hands'
+import {Hands,type Cut,type Pick} from './hands'
 import {byHand,card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
@@ -49,7 +49,7 @@ interface Use{
 }
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
-   pick?:Pick;kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+   pick?:Pick;cut?:Cut;kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
    /** Where it stood in the last picture it was followed in, and how its bones lay. */
@@ -391,8 +391,9 @@ export class Painter{
                if(ball===undefined){if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
                else{if(ball===null)(mesh as unknown as T.InstancedMesh).computeBoundingSphere();const c=(mesh as unknown as T.InstancedMesh).boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
                spot.applyMatrix4(o.matrixWorld).applyMatrix4(toScreen)
+               const cut=hands?.cut(mesh)
                const m=(over&&own.allowOverride!==false?over:own) as T.ShaderMaterial
-               ;(own.transparent?this.clearThings:this.solid).push({o:mesh,g,m,order:o.renderOrder,group,z:spot.z} as Item)
+               if(!cut||cut.spans.length)(own.transparent?this.clearThings:this.solid).push({o:mesh,g,m,order:o.renderOrder,group,z:spot.z,cut} as Item)
             }
          }
       }
@@ -401,7 +402,7 @@ export class Painter{
    }
    /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
    private ready(i:Item){
-      const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=g.index
+      const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=i.cut?.index??g.index
       this.who=o
       const count=i.pick?i.pick.count:many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
       const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
@@ -673,9 +674,10 @@ export class Painter{
          for(let j=0;j<i.buffers.length;j++)if(buffers[j]!==i.buffers[j])pass.setVertexBuffer(j,(buffers[j]=i.buffers[j]).buffer)
          if(i.index){
             if(index!==i.index)pass.setIndexBuffer((index=i.index).buffer,i.wide?'uint32':'uint16')
-            pass.drawIndexed(i.length,i.count,i.first)
-         }else pass.draw(i.length,i.count,i.first)
-         render.calls++;render.triangles+=i.length/3*i.count
+            const spans=i.cut?.spans
+            if(spans)for(let j=0;j<spans.length;j+=2){pass.drawIndexed(spans[j+1],1,spans[j]);render.calls++;render.triangles+=spans[j+1]/3}
+            else{pass.drawIndexed(i.length,i.count,i.first);render.calls++;render.triangles+=i.length/3*i.count}
+         }else{pass.draw(i.length,i.count,i.first);render.calls++;render.triangles+=i.length/3*i.count}
          if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
       }
    }
@@ -725,7 +727,9 @@ export class Painter{
       for(const o of list){
          const {geometry:g}=o
          // Of what stands still the World has the corners in its own order.
-         if(g.index&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))this.indices(g.index)
+         const cut=this.hands?.tiles(o)
+         if(cut)this.indices(cut.index)
+         if(g.index&&!cut&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))this.indices(g.index)
          for(const a of Object.values(g.attributes))this.attribute(a as Attribute)
          if(this.hands)for(const x of [o.userData.distant as T.BufferGeometry|undefined,...((o.userData.levels??[]) as {geometry:T.BufferGeometry}[]).map(l=>l.geometry)])if(x?.index){
             this.indices(x.index);for(const a of Object.values(x.attributes))this.attribute(a as Attribute)

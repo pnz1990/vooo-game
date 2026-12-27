@@ -1,16 +1,24 @@
 import * as T from 'three'
 import type {View} from './world'
+import {cellsOf,clusters} from './clusters'
 
 // Where the card may not choose for itself (`byHand` in `device.ts`), script does it, by the very same rules as `world.ts`:
 // which of many plants are in the picture, near enough and large enough, and which of its shapes a thing shows from here.
-// Whole meshes are left whole. Safari looks through every list of corners once for each part of it that is drawn.
+// Large meshes come in tiles that never change, for Safari looks through the corners of every part that is new to it.
 
 /** So many of a kind, in this shape: where their places begin in `Hands.seats`, sixteen numbers each. */
 export interface Pick{g:T.BufferGeometry;from:number;count:number;
    /** Where they lie on the card, and in which roll. */
    at:number;roll:number}
+/** A large mesh in tiles: its corners in another order, and for every tile where it begins, how many corners it has, and its
+ * box as the world has it: the middle and half the size. */
+interface Tiles{index:T.BufferAttribute;at:Uint32Array;boxes:Float32Array;matrix:T.Matrix4;version:number;spans:number[]}
+/** Which corners to draw, begin and number in turn. */
+export interface Cut{index:T.BufferAttribute;spans:readonly number[]}
+/** Corners in a tile, more or less, and how many a mesh has to have before it is worth it. */
+const tile=24000,worth=48000
 interface Known{balls:Float32Array;version:number;count:number;matrix:T.Matrix4}
-interface Marks{stand?:boolean;loose?:boolean;distant?:T.BufferGeometry;viewDistance?:number;relativeRadius?:number;plainShade?:boolean;noMirror?:boolean;levels?:{geometry:T.BufferGeometry;from:number}[]}
+interface Marks{moves?:boolean;into?:unknown;follow?:boolean;stand?:boolean;loose?:boolean;distant?:T.BufferGeometry;viewDistance?:number;relativeRadius?:number;plainShade?:boolean;noMirror?:boolean;levels?:{geometry:T.BufferGeometry;from:number}[]}
 const m=new T.Matrix4(),ball=new T.Sphere(),box=new T.Box3()
 
 export class Hands{
@@ -37,6 +45,36 @@ export class Hands{
       let now=g
       for(const l of levels)if(away>=l.from)now=l.geometry
       return now
+   }
+   private readonly tiled=new WeakMap<T.Mesh,Tiles|null>()
+   /** Large, standing still, and where its corners lie is known. Cut up when it is asked for the first time. */
+   tiles(o:T.Mesh):Tiles|null{
+      const had=this.tiled.get(o);if(had!==undefined)return had
+      const d=o.userData as Marks,g=o.geometry,{index}=g,cells=index&&index.count>=worth?cellsOf(o):undefined;let t:Tiles|null=null
+      if(index&&cells&&!d.levels&&!d.moves&&!d.loose&&!d.into&&!d.follow&&!(o as T.InstancedMesh).isInstancedMesh&&!(o as unknown as T.SkinnedMesh).isSkinnedMesh&&o.frustumCulled&&!g.drawRange.start&&g.drawRange.count>=index.count&&!Array.isArray(o.material)&&!o.material.transparent){
+         o.updateWorldMatrix(true,false)
+         const c=clusters(g,cells,o.matrixWorld),number=new Uint32Array(c.boxes.buffer),at:number[]=[],boxes:number[]=[];let n=0,low=[0,0,0],high=[0,0,0]
+         const close=()=>{if(n){at.push(n);for(let k=0;k<3;k++)boxes.push((low[k]+high[k])/2);for(let k=0;k<3;k++)boxes.push((high[k]-low[k])/2)}}
+         for(let i=0;i<c.boxes.length;i+=8){
+            if(!n||n>=tile){close();at.push(number[i+3]);n=0;low=[Infinity,Infinity,Infinity];high=[-Infinity,-Infinity,-Infinity]}
+            for(let k=0;k<3;k++){low[k]=Math.min(low[k],c.boxes[i+k]-c.boxes[i+4+k]);high[k]=Math.max(high[k],c.boxes[i+k]+c.boxes[i+4+k])}
+            n+=number[i+7]
+         }
+         close()
+         t={index:new T.BufferAttribute(c.index,1),at:Uint32Array.from(at),boxes:Float32Array.from(boxes),matrix:o.matrixWorld.clone(),version:index.version,spans:[]}
+      }
+      this.tiled.set(o,t);return t
+   }
+   /** What of a large mesh is in the picture. Nothing if it is to be drawn whole, or has moved. */
+   cut(o:T.Mesh):Cut|undefined{
+      const t=this.tiles(o)
+      if(!t||!t.matrix.equals(o.matrixWorld)||o.geometry.index!.version!==t.version)return
+      const {boxes:b}=t,p=this.planes,spans:number[]=[]
+      next:for(let i=0,j=0;i<t.at.length;i+=2,j+=6){
+         for(let k=0;k<24;k+=4)if(p[k]*b[j]+p[k+1]*b[j+1]+p[k+2]*b[j+2]+Math.abs(p[k])*b[j+3]+Math.abs(p[k+1])*b[j+4]+Math.abs(p[k+2])*b[j+5]+p[k+3]<0)continue next
+         spans.push(t.at[i],t.at[i+1])
+      }
+      return {index:t.index,spans}
    }
    private ballsOf(o:T.InstancedMesh):Known{
       const {version}=o.instanceMatrix,k=this.known.get(o)

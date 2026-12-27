@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {card} from './device'
-import {clusters,most,turn} from './clusters'
+import {cellsOf,clusters,most,turn} from './clusters'
 import {bare,type Painter} from './painter'
 import type {Sheet} from './programs'
 
@@ -114,7 +114,7 @@ export class World{
       const {device}=card!,plants:Seat[]=[],stills:Seat[]=[]
       scene.traverse(o=>{const s=this.enter(o as T.Mesh);if(s){this.seats.set(o,s);painter.settled.add(o);(s.things[0].many?plants:stills).push(s)}})
       // Meshes first, then whatever there are many of.
-      let faces=0;const cut=stills.map(s=>s.things.map(t=>{const {o,g}=t,c=clusters(g,o.userData.cells as Cells|undefined,o.matrixWorld);const at=faces;faces+=c.index.length;return {t,c,at}})).flat()
+      let faces=0;const cut=stills.map(s=>s.things.map(t=>{const {o,g}=t,c=clusters(g,cellsOf(o),o.matrixWorld);const at=faces;faces+=c.index.length;return {t,c,at}})).flat()
       const total=cut.reduce((n,{c})=>n+c.boxes.length/8,0),index=new Uint32Array(Math.max(1,faces)),box=this.boxes=new Float32Array(Math.max(8,total*8)),number=new Uint32Array(box.buffer)
       const rows:number[]=[];let k=0
       const lay=(t:Thing,first:number,count:number)=>{
@@ -335,7 +335,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       if(s.things.length>1||s.things[0].many||!s.range)return false
       const {device}=card!,{range}=s
       this.painter.flush()
-      const boxes=turn(range.shape,o.matrixWorld),to=this.boxes,{from}=range,pad=(o.userData.cells as Cells|undefined)?.margin??0
+      const boxes=turn(range.shape,o.matrixWorld),to=this.boxes,{from}=range,pad=cellsOf(o)?.margin??0
       for(let i=0;i<boxes.length/8;i++)for(let j=0;j<8;j++)if(j!==3&&j!==7)to[(from+i)*8+j]=boxes[i*8+j]+(j>3?pad:0)
       device.queue.writeBuffer(this.parts,from*32,to as Float32Array<ArrayBuffer>,from*8,boxes.length)
       s.matrix.set(o.matrixWorld.elements);s.turned=o.matrixWorld.determinant()<0

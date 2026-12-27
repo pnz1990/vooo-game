@@ -8,6 +8,27 @@ import type {Cells} from './world'
 /** Triangles in a piece at most: that many corners are copied by one group on the card. */
 export const most=124
 
+// What the paint of most things does with a corner, without the blanks: it puts it where it belongs and leaves it there.
+const plain='vec3transformed=position;vec3objectNormal=normal;#ifdefUSE_SKINNINGmat4limb=skinning();transformed=(limb*vec4(transformed,1.)).xyz;objectNormal=mat3(limb)*objectNormal;#endifC=color;A=mask;patchUV=uv;#ifdefUSE_INSTANCINGtransformed=(instanceMatrix*vec4(transformed,1.)).xyz;objectNormal=mat3(instanceMatrix)*objectNormal;#endifP=(modelMatrix*vec4(transformed,1.)).xyz;N=normalize(mat3(modelMatrix)*objectNormal);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}'
+const known=new Map<string,boolean>()
+/** Does this paint leave every corner where it was built? Land that gets up as a whole (`heave.ts`) is seen to by `View.raised`. */
+export function holdsStill(m:T.Material):boolean{
+   const v=(m as T.ShaderMaterial).vertexShader
+   if(!v)return false
+   let is=known.get(v)
+   if(is===undefined){
+      const body=v.slice(v.lastIndexOf('void main(){')+12).replace(/\/\/[^\n]*/g,'').replace(/\s+/g,'').replace('#ifdefUSE_INSTANCING_COLORC*=instanceColor;#endif','').replace(/vec4\(P\+vec3\(0\.,heave!=0\.&&\(.*\)\?heave:0\.,0\.\),1\.\)/,'vec4(P,1.)')
+      known.set(v,is=body===plain)
+   }
+   return is
+}
+/** In pieces how large may a mesh be looked at? As its owner says, or in the order it was made, if no paint it may wear moves it. */
+export function cellsOf(o:T.Mesh):Cells|undefined{
+   const {cells,paints}=o.userData as {cells?:Cells;paints?:T.Material|T.Material[]}
+   if(cells||o.customDepthMaterial)return cells
+   return [o.material,paints??[]].flat().every(m=>holdsStill(m))?{width:Infinity,margin:.02}:undefined
+}
+
 const spread=(x:number)=>{x&=1023;x=(x|x<<16)&0x30000ff;x=(x|x<<8)&0x300f00f;x=(x|x<<4)&0x30c30c3;return (x|x<<2)&0x9249249}
 /** Where to cut, and how large every piece is: eight numbers each, the middle and half the size of its box, with room for two whole ones. */
 function cut(index:ArrayLike<number>,p:ArrayLike<number>,wide:number){

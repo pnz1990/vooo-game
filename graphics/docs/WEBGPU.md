@@ -112,6 +112,10 @@ instead of half a million, and the same picture. `?hand` does it in any browser,
 <build>` compares both ways, and the gate does so before every push. Whoever changes a rule in one of the two files
 changes it in the other. No WebKit with WebGPU runs on Linux: a real iPhone is the only proof.
 
+Large meshes come in tiles of 8,000 triangles there, always the same ones. For the card itself every mesh is looked at in
+pieces of 124 triangles, if no paint it may wear moves a corner: `holdsStill` in `src/gpu/clusters.ts` reads that from the
+text of the paint, so nobody has to mark anything (`checks/still.spec.ts`). A paint that sways is seen as one ball.
+
 ## Traps
 
 * A headless browser draws with WebGPU but never shows the picture: `toDataURL` and screenshots are black. The tools
