@@ -50,7 +50,7 @@ interface Seat{
 }
 interface Part{thing:Thing;m:T.ShaderMaterial}
 /** One kind of picture: which things are painted into it, in what, and the orders for that. */
-interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Set<unknown>;stamp:number;idle:number}
+interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Map<unknown,GPUBindGroup>;stamp:number;idle:number}
 
 const common=/*wgsl*/`
 struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u}
@@ -292,7 +292,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       let r=this.rosters.get(key)
       if(!r){
          if(this.rosters.size>=64)throw Error('More kinds of pictures than there is room for')
-         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Set(),stamp:0,idle:0})
+         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Map(),stamp:0,idle:0})
       }
       this.roster=r;this.view=view;r.stamp++
       this.next.fill(0);this.fresh=false;this.eye.setFromMatrixPosition(camera.matrixWorld)
@@ -346,13 +346,13 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
    holds(o:T.Object3D){return this.seats.has(o)}
 
    /** Before the pass: has everything chosen, and answers whether there is anything to draw. */
-   choose(sheet:Sheet,stage:(to:GPUBuffer,at:number)=>void):false|'once'|'twice'{
+   choose(sheet:Sheet,twice:boolean,stage:(to:GPUBuffer,at:number)=>void):boolean{
       const {painter,roster:r,steps,things}=this
       if(!r||!r.parts.size)return false
       let changed=!r.sent
       for(let i=0;i<this.next.length;i++)if(r.modes[i]!==this.next[i]){changed=true;break}
       if(changed){r.modes.set(this.next);r.sent=true;painter.bring(r.modes,this.modes,r.at*things.length*4)}
-      if(this.fresh||!r.bundle||!painter.current(r.uses))this.record(r,sheet)
+      if(this.fresh||!r.bundle||!painter.current(r.uses)||twice!==Boolean(r.deep))this.record(r,sheet,twice)
       stage(this.stage,r.at*8192)
       const at=[painter.lay(this.planes)]
       const pass=painter.compute('choose')
@@ -365,13 +365,13 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       steps.orders.in(pass).dispatchWorkgroups(Math.ceil(things.length/64))
       steps.spread.in(pass).dispatchWorkgroupsIndirect(this.plan,0)
       pass.end()
-      return r.deep?'twice':'once'
+      return true
    }
-   private record(r:Roster,sheet:Sheet){
+   private record(r:Roster,sheet:Sheet,twice:boolean){
       r.list=[...r.parts].map(([thing,m])=>({thing,m:m as T.ShaderMaterial})).sort((a,b)=>a.m.id-b.m.id||a.thing.id-b.thing.id)
       r.uses.clear()
       // In the picture itself what is hidden costs the most. A mirror is small, and a shadow has no colour.
-      const {painter}=this,twice=!this.view!.dress&&!this.view!.clip&&sheet.depth!==undefined
+      const {painter}=this
       // First every paint, for each may want something of the stage that nobody has asked for before.
       const parts=r.list.map(({thing:t,m})=>painter.part(t.o,t.g,m,this.seats.get(t.o)!.turned,sheet,twice))
       const all=(sheet:Sheet,deep:boolean)=>{
@@ -382,7 +382,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
          const {thing:t}=r.list[k],p=parts[k],now=deep?p.deep:p.pipe
          if(!now)continue
          if(now!==pipe)e.setPipeline(pipe=now)
-         if(p.use!==use){use=p.use;r.uses.add(use);e.setBindGroup(1,p.group,p.at)}
+         if(p.use!==use){use=p.use;r.uses.set(use,p.group);e.setBindGroup(1,p.group,p.at)}
          e.setBindGroup(2,this.seatGroup,[t.id*256])
          for(let j=0;j<p.buffers.length;j++)if(buffers[j]!==p.buffers[j])e.setVertexBuffer(j,buffers[j]=p.buffers[j])
          const i=t.many?p.index():this.pool

@@ -167,7 +167,7 @@ export class Afterimage{
    private readonly soft:GPUSampler
    private frame=0
    private held=false
-   private lens=0
+   private zoom=0
    /** There is water at height nought, and the depth only knows what lies below it. */
    sea=false
    /** How sharply a point counts, how far a colour may lie outside of what is seen now, how far a point may stand before or
@@ -184,6 +184,9 @@ export class Afterimage{
    resize(w:number,h:number){for(const o of this.pages)o.setSize(w,h);this.forget()}
    /** A cut: nothing of what was there belongs to what comes. */
    forget(){this.held=false;for(const l of this.looks)l.shift.z=0}
+   /** The picture before, if there is one, and the lens it was seen through. */
+   get last(){return this.held?this.pages[1].textures[0]:undefined}
+   get lens(){return this.looks[0].lens}
    /** Moves the lens on by a part of a point. Everything of this picture has to be painted between this and `resolve`. */
    shake(camera:T.PerspectiveCamera,w:number,h:number){
       const [x,y]=spots[this.frame++%spots.length],e=camera.projectionMatrix.elements,wide=this.pages[0].width
@@ -203,7 +206,7 @@ export class Afterimage{
       const e=camera.projectionMatrix.elements,m=camera.matrixWorld.elements,zoom=e[5],r=look.ray.elements
       // He is somewhere else all of a sudden, or looks another way: that is a cut, whoever made it.
       const last=looks[1].eye
-      if(Math.hypot(last.x-m[12],last.y-m[13],last.z-m[14])>2.6||Math.abs(this.turn.dot(camera.quaternion))<.955||Math.abs(zoom/this.lens-1)>.2)this.forget()
+      if(Math.hypot(last.x-m[12],last.y-m[13],last.z-m[14])>2.6||Math.abs(this.turn.dot(camera.quaternion))<.955||Math.abs(zoom/this.zoom-1)>.2)this.forget()
       look.lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       for(let i=0;i<3;i++){r[i]=m[i]/e[0];r[3+i]=m[4+i]/e[5];r[6+i]=-m[8+i]+r[i]*e[8]+r[3+i]*e[9]}
       look.eye.set(m[12],m[13],m[14],0);look.shift.z=1
@@ -216,7 +219,7 @@ export class Afterimage{
       this.gather.set({lens:looks.map(l=>l.lens),ray:looks.map(l=>l.ray),eye:looks.map(l=>l.eye),shift:looks.map(l=>l.shift),grid,tune:this.tune,full:{x:now.width,y:now.height},held:this.held?1:0})
          .draw(now.textures.map(pageOf),{...Object.fromEntries(looks.map((l,i)=>['p'+i,l.plate.texture])),steps:steps.texture,past:past.textures[0],notes:past.textures[1],soft:this.soft})
       this.pages.reverse();this.held=true
-      this.turn.copy(camera.quaternion);this.lens=zoom
+      this.turn.copy(camera.quaternion);this.zoom=zoom
       return now.textures[0]
    }
 }

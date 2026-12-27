@@ -47,7 +47,7 @@ interface Use{
 }
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
-   kept:Kept;use:Use;pipe:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+   kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
    /** Where it stood in the last picture it was followed in, and how its bones lay. */
@@ -410,7 +410,9 @@ export class Painter{
          i.index=this.indices(index);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
       }else i.index=undefined
       i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
-      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,i.sheet,shapeOf(o))
+      const turned=o.matrixWorld.determinant()<0,shape=shapeOf(o),early=this.twice&&!m.transparent&&i.order>=0&&i.group>=0&&shape==='triangle-list'&&o.onBeforeRender===none&&twofold(use.program,m)
+      i.deep=early?this.pipe(use,m,turned,i.sheet,shape,'deep'):undefined
+      i.pipe=this.pipe(use,m,turned,i.sheet,shape,early?'over':'')
       return true
    }
    private lens(camera:T.Camera){
@@ -445,18 +447,22 @@ export class Painter{
       for(const i of all){const {into}=i.o.userData as {into?:T.RenderTarget};if(into)sheet=this.sheet(into);i.sheet=sheet}
       if(this.jobs){for(const i of all){this.order(i.o,i.g,i.m,i.sheet);if(followed&&(i.o as unknown as T.SkinnedMesh).isSkinnedMesh)this.stepper(i.o,this.known(i.o,i.g,i.m).use,i.m,i.sheet.depth!)}return}
       if(this.strip.left<all.length*640+(1<<20))this.flush()
+      this.twice=followed
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
       const seen=all.filter(i=>this.ready(i))
       this.lens(camera)
-      const still=land?.choose(this.sheet(this.target),(to,at)=>{this.lens(camera);this.bring(this.common.m.f,to,at)})
+      const still=land?.choose(this.sheet(this.target),this.twice,(to,at)=>{this.lens(camera);this.bring(this.common.m.f,to,at)})
       if(this.common.roll!==this.roll)this.lens(camera)
-      if(land&&still==='twice'){
-         // First how far away everything is that stands still. Then nothing is painted that is behind something else.
+      const twice=this.twice
+      if(twice){
+         // First how far away everything is that is solid. Then nothing is painted that is behind something else.
          this.close()
          const pass=this.encoder().beginRenderPass({label:'deep',colorAttachments:[],depthStencilAttachment:{view:pageOf(this.depthOf(this.target!)),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1},timestampWrites:this.clock?.writes('deep')})
-         land.deepen(pass);pass.end()
+         if(still)land!.deepen(pass)
+         this.draw(seen.filter(i=>i.deep),world,camera,pass);pass.end();this.twice=false
+         this.between?.()
       }
-      this.open(this.autoClear,undefined,undefined,still==='twice')
+      this.open(this.autoClear,undefined,undefined,twice)
       this.info.render.frame++
       if(still){
          // Whatever wants to come first does. What stands still is all of the same rank, and comes before what moves.
@@ -468,6 +474,9 @@ export class Painter{
       this.follow(seen,followed)
       if(world.isScene)world.onAfterRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
    }
+   private twice=false
+   /** What wants to know how far away everything is before any of it has its colour. */
+   between?:()=>void
    // What stands still
    private readonly worlds=new WeakMap<T.Scene,World>()
    private landed?:World
@@ -511,11 +520,12 @@ export class Painter{
       const buffers=u.program.corners.map(c=>this.attribute(g.attributes[c.name] as Attribute).buffer)
       return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>this.indices(g.index!).buffer,wide:!(g.index!.array instanceof Uint16Array)}
    }
-   /** Brings the values of these paints up to date. False if one of them has other stuff now than when it was put into a bundle. */
-   current(uses:Iterable<unknown>){
-      for(const u of uses as Iterable<Use>){
-         const l=u.lasting!,{m}=l,{maps}=u.program
-         if(m.version!==u.version)return false
+   /** Brings the values of these paints up to date. False if one of them has other stuff now than when it was put into this
+    * bundle: another bundle with the same paint may have been the first to notice, so each knows what it has seen itself. */
+   current(uses:ReadonlyMap<unknown,GPUBindGroup>){
+      for(const [use,group] of uses as ReadonlyMap<Use,GPUBindGroup>){
+         const u=use,l=u.lasting!,{m}=l,{maps}=u.program
+         if(m.version!==u.version||l.group!==group)return false
          for(let i=0;i<maps.length;i++){const t=m.uniforms?.[maps[i].name]?.value as T.Texture|null|undefined;if((t?onCard(t).texture:undefined)!==l.textures[i])return false}
          if(l.last&&this.values_(m,u,l.last))this.bring(l.last.f,this.lasting!,l.at)
       }
@@ -629,17 +639,18 @@ export class Painter{
       out.destroy();solved.destroy()
       return counts
    }
-   private draw(list:Item[],scene:T.Scene,camera:T.Camera){
+   private draw(list:Item[],scene:T.Scene,camera:T.Camera,deep?:GPURenderPassEncoder){
       let pass:GPURenderPassEncoder|undefined,pipe:GPURenderPipeline|undefined,use:Use|undefined,buffers:Copy[]=[],index:Copy|undefined,at=-1
       const {render}=this.info,{strip}=this
       for(const i of list){
          const {o,g,m}=i
          if(o.onBeforeRender!==none)o.onBeforeRender(this as never,scene,camera,g,m,null as never)
          if(o.userData.into){this.target=o.userData.into as T.RenderTarget;this.open(true)}
-         if(this.clock?.apart&&!this.asking)this.close()
-         const now=this.open(false,undefined,this.clock?.apart?`${this.target?`${this.target.width}x${this.target.height}`:'screen'}|${i.length},${i.count},${i.first} ${o.name}`:undefined)
+         if(this.clock?.apart&&!this.asking&&!deep)this.close()
+         const now=deep??this.open(false,undefined,this.clock?.apart?`${this.target?`${this.target.width}x${this.target.height}`:'screen'}|${i.length},${i.count},${i.first} ${o.name}`:undefined)
          if(now!==pass){pass=now;pipe=use=index=undefined;buffers=[];at=-1;pass.setBindGroup(0,this.commonGroup!,[this.common.at])}
-         if(pipe!==i.pipe)pass.setPipeline(pipe=i.pipe)
+         const wanted=deep?i.deep!:i.pipe
+         if(pipe!==wanted)pass.setPipeline(pipe=wanted)
          this.write_(m,i.use)
          if(use!==i.use||at!==i.use.at){this.paints(m,i.use);use=i.use;at=use.at;pass.setBindGroup(1,use.group!,use.last?[at]:[])}
          const {f,u,i:n}=strip.m,k=strip.take(80),e=o.matrixWorld.elements,w=k/4
@@ -669,7 +680,7 @@ export class Painter{
    private order(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial,sheet:Sheet,jobs=this.jobs!){
       if(!g.attributes.position)return
       const {program:p}=this.known(o,g,m).use,turned=o.matrixWorld.determinant()<0,shape=shapeOf(o)
-      for(const way of this.settled.has(o)&&sheet.depth&&twofold(p,m)?['deep','over',''] as const:[''] as const){
+      for(const way of sheet.depth&&sheet.colours.length&&!m.transparent&&o.renderOrder>=0&&o.onBeforeRender===none&&twofold(p,m)?['deep','over'] as const:[''] as const){
          const key=way+sheet.key+shape+lookOf(m,turned)
          if(p.pipelines.has(key))continue
          let w=p.waiting.get(key)

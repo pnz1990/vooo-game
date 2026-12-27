@@ -55,7 +55,8 @@ export function meadowMaterial(u:Fields,petals=false){
  m.fragmentShader=m.fragmentShader.replace('air(colour,P),0.', 'air(colour,P),1.')
  if(!petals)m.fragmentShader=m.fragmentShader.replace('vec3 colour=wash(base,n,P,ao,rough,thin,rim)+add;',`
     float sunwardBlade=dot(n,keyLight);
-    float wShade=shadeAt(P+keyLight*.032,normalize(n+vec3(0.,.82,0.)));
+    nearby();
+    float wShade=shadeAt(P+keyLight*.032,normalize(n+vec3(0.,.82,0.)))*sunLeft;
     float high=smoothstep(.31,.84,blade);
     float tipLight=smoothstep(.06,.17,sunwardBlade+.12*A.z);
     vec3 amb=ambientSky()*(.42+.31*n.y)*indirect;
@@ -64,7 +65,7 @@ export function meadowMaterial(u:Fields,petals=false){
     float transmissionGlow=transmission*(.22+.85*back)*smoothstep(.1,.65,blade);
     float directional=.28+.42*tipLight+.31*sat(sunwardBlade)+.742*transmissionGlow;
     float gap=mix(.072,1.,wShade);
-    vec3 colour=base*mix(1.,ao,ambientOcclusion)*(amb+fill+warm*directional*gap);
+    vec3 colour=base*(mix(1.,ao*skyLeft,ambientOcclusion)*(amb+fill+warm*directional*gap)+neighbourGlow);
     colour+=add*(.49+.71*high);
     colour*=mix(.61,1.02,high)*vec3(.941,1.033,.862);
     float pigmentMask=texture(randomField,P.xz*.39).r;

@@ -17,8 +17,9 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float lambert=dot(n,key);
  float f=sat(dot(toEye,n));
  float opening=sat(.503+.497*n.y);
- float occ=mix(1.,sat(occlusion),ambientOcclusion);
- float visibility=mix(shadeAt(p+n*.001,n),.93,softShadow*display);
+ nearby();
+ float occ=mix(1.,sat(occlusion)*mix(1.,skyLeft,.55),ambientOcclusion);
+ float visibility=mix(shadeAt(p+n*.001,n)*sunLeft,.93,softShadow*display);
  float light=smoothstep(.029-wrap-broad,.126-wrap+broad*1.4,lambert)*(.352+.648*visibility);
  float bounce=smoothstep(.24,.82,opening);
  float hot=light*smoothstep(.63-broad,.87,lambert);
@@ -40,7 +41,7 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  if(sunken>0.){daylight=mix(daylight,mix(vec3(.40,.35,.46),vec3(.52,.43,.44),day),sunken);direct*=1.-sunken;light*=1.-.7*sunken;}
  #endif
  vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
- vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192;
+ vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192+neighbourGlow*.6;
  vec3 colour=base*band*daylight*occ;
  colour+=vec3(.011,.013,.021)*ambient*daylight*occ;
  float towards=sat(dot(-toEye,rimDir));

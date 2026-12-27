@@ -59,7 +59,7 @@ const idOf=(s:string)=>{let i=ids.get(s);if(i===undefined)ids.set(s,i=ids.size);
 /** The words of a paint, as a number: two paints with the same ones run the same program. */
 export function wordsOf(m:T.Material&Partial<T.ShaderMaterial>,how:Manner){
    const d=m.defines
-   return `${idOf(m.vertexShader??'')}.${idOf(m.fragmentShader??'')}.${d&&Object.keys(d).length?idOf(JSON.stringify(d)):''}.${+how.many}${+how.tinted}${+how.boned}${+m.vertexColors}`
+   return `${idOf(m.vertexShader??'')}.${idOf(m.fragmentShader??'')}.${d&&Object.keys(d).length?idOf(JSON.stringify(d)):''}.${+how.many}${+how.tinted}${+how.boned}${+m.vertexColors}${+m.transparent}`
 }
 function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    let t=texts.get(key)
@@ -69,6 +69,8 @@ function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    if(how.tinted)defines.USE_INSTANCING_COLOR=1
    if(how.boned)defines.USE_SKINNING=1
    if(m.vertexColors)defines.USE_COLOR=1
+   // What one sees through knows nothing of its neighbours.
+   if(m.transparent)defines.CLEAR=1
    const place=(s:Sym)=>'given_'+(s.as??s.name),own=(m as T.ShaderMaterial).isShaderMaterial
    const vertex=translate(corners+(own?m.vertexShader:plainCorners),true,{...defines,attribute:'in',varying:'out'},place)
    const fragment=translate(every+(own?m.fragmentShader:plainInk),false,{...defines,varying:'in'},place)

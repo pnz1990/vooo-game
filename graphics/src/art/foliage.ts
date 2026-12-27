@@ -138,7 +138,8 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
    vec3 normal=normalize(N+vec3(leaf.r-.5,leaf.b-.5,leaf.g-.5)*.47);
    vec3 stroke=texture(daubs,P.xz*.156+P.y*vec2(.059,.312)).rgb-.447;
    float nL=dot(normal,keyLight)+stroke.x*.21*detail;
-   float visibility=shadeAt(P+.136*keyLight,normal);
+   nearby();
+   float visibility=shadeAt(P+.136*keyLight,normal)*sunLeft;
    float flare=sat(dot(dir,keyLight));
    float openSky=sat(A.x+.22*normal.y+.26*(leaf.g-.5));
    float direct=smoothstep(-.092,.602,nL+.46*(leaf.b-.5)+.127*(leaf.r-.5));
@@ -158,7 +159,8 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
    shaded=mix(shaded,vec3(.123,.223,.285),.132*gold*(1.-visibility)*(1.-rose));
    vec3 reflected=mix(dye(shaded),dye(upper),sat(luminous*.47+high*.54)*sunlight*(1.-wetness*.67));
    vec3 colour=reflected*mix(vec3(.074,.104,.265),vec3(1.),day);
-   colour*=mix(.34,1.,indirect)*mix(1.,.77+.38*A.x,ambientOcclusion);
+   colour*=mix(.34,1.,indirect)*mix(1.,(.77+.38*A.x)*mix(1.,skyLeft,.6),ambientOcclusion);
+   colour+=dye(mix(shaded,upper,.45))*neighbourGlow*.7;
    #ifdef MOOD
    // By night a torch shines into the bushes too.
    colour+=lampsNear(dye(mix(shaded,upper,.45)),normal,P)*mix(.62,1.,openSky);

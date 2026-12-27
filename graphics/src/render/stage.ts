@@ -7,6 +7,7 @@ import {Lighting,type LightingProfile} from './lighting'
 import {Film,colourTarget} from './film'
 import {Meter} from './meter'
 import {Afterimage} from './afterimage'
+import {Aura} from './aura'
 import {LIVE,Shades} from './shadow'
 import {warmUp} from './warm'
 import {Painter} from '../gpu/painter'
@@ -32,6 +33,7 @@ export abstract class Stage{
    /** What the scene is painted into. It has fewer points than the canvas: `afterimage` makes one sharp picture out of many. */
    readonly raw=colourTarget(1,1,true)
    readonly afterimage:Afterimage
+   readonly aura:Aura
    readonly shades=new Shades(this.u)
    readonly room=new Room(this.u)
    readonly meter:Meter
@@ -42,6 +44,7 @@ export abstract class Stage{
       const renderer=this.renderer=new Painter(canvas,this.u)
       renderer.info.autoReset=false
       this.afterimage=new Afterimage(this.u,renderer);renderer.followed=this.raw
+      this.aura=new Aura(this.u,renderer)
       this.meter=new Meter(renderer)
       this.meter.enabled=test
       // Everything stands where it stands for the whole of a picture, shadows and mirrors included: see `settled`.
@@ -81,7 +84,11 @@ export abstract class Stage{
    protected expose(paint:()=>T.Texture,air?:{pass:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;into:T.WebGLRenderTarget}){
       const {raw,renderer,camera,meter,afterimage,film,u,canvas}=this
       afterimage.shake(camera,raw.width,raw.height)
+      // Between how far away everything is and what colour it has, the things of this picture light each other up.
+      this.aura.before(afterimage.last);u.neighbourOn.value=1
+      renderer.between=()=>this.aura.update(camera,raw.depthTexture!)
       let colour=paint()
+      renderer.between=undefined;u.neighbourOn.value=0
       meter.begin('film')
       if(air){
          const q=air.pass.material.uniforms
@@ -95,6 +102,7 @@ export abstract class Stage{
       }
       this.room.spirit.finish(renderer,camera,raw.depthTexture!)
       const whole=afterimage.resolve(camera,colour,raw)
+      this.aura.keep(afterimage.lens)
       u.pixel.value.set(1/canvas.width,1/canvas.height)
       film.draw(renderer,camera,whole,raw.depthTexture!)
       u.pixel.value.set(1/raw.width,1/raw.height)
@@ -118,7 +126,7 @@ export abstract class Stage{
       this.camera.aspect=wide/high
       this.camera.updateProjectionMatrix()
       this.u.pixel.value.set(1/w,1/h)
-      this.raw.setSize(w,h)
+      this.raw.setSize(w,h);this.aura.resize(w,h)
       this.resizePasses(w,h)
    }
    protected abstract resizePasses(w:number,h:number):void

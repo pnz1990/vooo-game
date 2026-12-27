@@ -59,6 +59,8 @@ uniform vec4 pipLight,followTarget,stageLow,stageHigh;
 uniform float isMirror,viewNear,viewFar,frame,finer;
 uniform vec2 pixel;
 uniform sampler2D randomField,daubs;
+uniform highp sampler2D neighbourLight;
+uniform float neighbourOn;
 // A picture has fewer points than the screen: textures are looked up as if it had as many. three.js calls what goes into a
 // corner of a triangle an attribute, and only there one may not ask for that.
 #ifndef attribute
@@ -66,6 +68,17 @@ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
 #define texture(S,P) texture(S,P,finer)
 #endif
 float sat(float x){return clamp(x,0.,1.);}
+// What stands near does this to the light of the point that is being painted, see aura.ts: how much of the sky it leaves,
+// how much of the sun, and what it throws back itself.
+float skyLeft=1.,sunLeft=1.;
+vec3 neighbourGlow=vec3(0.);
+void nearby(){
+#if !defined(attribute)&&!defined(CLEAR)
+ if(neighbourOn<.5)return;
+ vec4 a=texelFetch(neighbourLight,ivec2(gl_FragCoord.xy),0);
+ skyLeft=floor(a.a)/63.;skyLeft*=mix(skyLeft,1.,.25);sunLeft=sat((fract(a.a)-.02)/.96);neighbourGlow=a.rgb*2.2*neighbourOn;
+#endif
+}
 float sq(float x){return x*x;}
 float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
 vec3 dye(vec3 srgb){return pow(max(srgb,vec3(.0)),vec3(2.2));}

@@ -50,8 +50,9 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   // transitions describe the form. Thin things catch a narrow transmitted edge.
   float face=.42*sat(.86*direct+.167)+.35*smoothstep(-.082,.28,direct)+.23*smoothstep(.49,.78,direct);
   float skyOpen=sat(.49+.482*n.y);
-  float visibility=shadeAt(p,n);
-  float occlusion=mix(1.,ao,ambientOcclusion);
+  nearby();
+  float visibility=shadeAt(p,n)*sunLeft;
+  float occlusion=mix(1.,ao*skyLeft,ambientOcclusion);
   float backlit=sat(dot(key,-v));
   vec3 upper=ambientSky()*mix(.34,.82,skyOpen);
   vec3 bounce=mix(vec3(.18,.175,.128),vec3(.225,.152,.097),gold)*(.84-.54*n.y)*mix(.13,1.,day);
@@ -62,7 +63,7 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   // The windows are high up, so a floor gets much more of them than a wall.
   bounce*=1.-.55*housedAt;upper*=mix(1.,mix(.80,1.62,sq(skyOpen)),housedAt*day);
   #endif
-  vec3 amb=(upper+bounce)*occlusion*indirect;
+  vec3 amb=((upper+bounce)*occlusion+neighbourGlow)*indirect;
   vec3 warm=lightColour();
   float wrap=thin*transmission*sat(-direct*.59+.41)*(.33+.97*backlit);
   float edge=(1.-smoothstep(.015,.143,facing))*backlit*rim;
