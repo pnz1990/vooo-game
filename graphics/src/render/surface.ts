@@ -50,7 +50,7 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   // transitions describe the form. Thin things catch a narrow transmitted edge.
   float face=.42*sat(.86*direct+.167)+.35*smoothstep(-.082,.28,direct)+.23*smoothstep(.49,.78,direct);
   float skyOpen=sat(.49+.482*n.y);
-  nearby();
+  nearby();sheer(min(1.,thin*2.4));
   float visibility=shadeAt(p,n)*sunLeft;
   float occlusion=mix(1.,ao*skyLeft,ambientOcclusion);
   float backlit=sat(dot(key,-v));

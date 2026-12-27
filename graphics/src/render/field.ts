@@ -72,6 +72,8 @@ float sat(float x){return clamp(x,0.,1.);}
 // how much of the sun, and what it throws back itself.
 float skyLeft=1.,sunLeft=1.;
 vec3 neighbourGlow=vec3(0.);
+// The sun shines through blades and leaves: thin things take little from each other.
+void sheer(float how){sunLeft=mix(sunLeft,1.,how);skyLeft=mix(skyLeft,1.,how*.8);}
 void nearby(){
 #if !defined(attribute)&&!defined(CLEAR)
  if(neighbourOn<.5)return;

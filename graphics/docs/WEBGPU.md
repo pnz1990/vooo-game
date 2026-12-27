@@ -3,8 +3,8 @@
 Decided on 26 December 2026: the 3D game goes over to WebGPU whole, without a way back to WebGL, and it paints sixty
 pictures a second and no more. A picture has 16.7 ms. What is saved below that goes into the picture.
 
-`main` keeps today's renderer until all five islands and the world map pass everything on the new one. The work lies on
-the branch `webgpu` until then, and WebGL is deleted when it lands.
+It is online since 27 December 2026, 03:12 UTC. WebGL is gone. A browser without WebGPU gets a page that says so.
+Not proven: Windows, where the browser talks to the card through another door (D3D12). There is no such machine here.
 
 ## Who does what
 
@@ -35,21 +35,24 @@ NVIDIA L4, 1920 × 1080, quality High.
    leaves, a rim, and shade from the shape itself. Missing: grain that holds up from near without a texture that
    repeats, the same grain on a wall as on the floor (from three sides), and stones that stand out of the ground
    instead of being drawn on it.
-2. **Light that bounces.** Today a sky colour and a ground colour, the same everywhere. Coming: a lattice of probes over
-   each island, a few of them renewed in every picture, so a red cliff warms the grass before it. It replaces the hand
-   placed fill lights of the halls. What is dark because something is near comes from the picture's depth, at half size.
-3. **Many of a kind, drawn by the card.** Grass, leaves and stones are copies already: 15,000 to 87,000 on an island.
-   Script chooses which are drawn, and that is most of its time. Coming: the card chooses, and script hands over one
-   command for each paint.
-4. **Shapes in clusters.** An island holds two to six million corners, of 56 bytes each. In clusters of 124 triangles
-   the card leaves out what looks away, lies behind a hill or is smaller than a dot. Packed to 16 to 20 bytes they load
-   three times as fast. Shapes can then be three times as fine at the same cost.
+2. **Light that bounces.** `src/render/aura.ts`. How far away everything is, is painted before anything has its colour.
+   Out of that every spot learns, at half size, how much of the sky its neighbours leave it and what light they throw
+   at it, taken from the picture before; at full size, whether something small stands between it and the sun. Paints
+   call `nearby()` and find `skyLeft`, `sunLeft` and `neighbourGlow`. It knows only what is in the picture. Coming: a
+   lattice of probes over each island for what is not, in place of the hand placed fill lights of the halls.
+3. **Many of a kind, drawn by the card.** `src/gpu/world.ts`. Everything that stands still is handed over once. In every
+   picture the card itself chooses out of 27,000 to 59,000 clusters and 14,000 to 78,000 plants what is to be seen, and
+   script plays back one recorded bundle. Whatever is moved, hidden or painted anew goes back to the direct way.
+4. **Shapes in clusters.** `src/gpu/clusters.ts`, pieces of at most 124 triangles, each with a box of its own. How far
+   away everything is comes first, so no dot is painted twice. Coming: leaving out what lies behind a hill before its
+   corners are worked out, and finer shapes for what that saves.
 5. **Air one can see.** Mist and distance are a formula of height and depth. Coming: a coarse box of air in front of the
    eye, lit by the sun through the shadows, so beams stand where leaves let them through.
 6. **Reflections and what lies under water.** The lake has a mirror of its own and paints half the scene twice. Coming:
    the picture itself is asked first and the mirror only for the rest; light nets on the ground from the real waves.
-7. **Weather and water that move by themselves.** The waves are solved in a worker, 3.7 ms of script in some pictures.
-   On the card they cost next to nothing. The same goes for petals, embers, spray and grass that gives way to feet.
+7. **Weather and water that move by themselves.** The waves are solved on the card (`src/render/waves.ts`), and
+   `tools/waves.mjs` holds them against the exact sum: .008 off at most. Coming: petals, embers, spray and grass that
+   gives way to feet.
 8. **The film.** Glow, depth of field, grading and the soft edge are one pass now. Steps of the glow become a share of
    the picture's height, so that it looks the same on every screen.
 9. **Pictures that help each other.** The old game painted 3072 × 1728 dots for a canvas of 1920 × 1080 and shrank them.
@@ -58,8 +61,9 @@ NVIDIA L4, 1920 × 1080, quality High.
    under Measures: better at rest, the same while turning, a little worse while running. Tried and dropped: more than
    three pictures (too much has changed since), a filter for edges on top (worse in every number), and four spots to a
    dot (2.76 against 2.57 while turning, for the same price as simply painting more dots).
-10. **Shadows.** Four maps, drawn in slices so that a picture pays for a quarter of them. Coming: culled by the card
-    like everything else, softer the farther the thing is that throws them, and fine contact from the picture's depth.
+10. **Shadows.** Four maps, drawn in slices so that a picture pays for a quarter of them. The card chooses what
+    is in them, and fine contact comes from the picture's depth (point 2). Coming: softer the farther the thing is that
+    throws them.
 
 ## Measures
 
@@ -67,14 +71,18 @@ NVIDIA L4, 1920 × 1080, quality High.
 side. `WHOLE=1` weighs whole passes instead of single draws. `node tools/truth.mjs` measures how far a
 picture is from one painted 64 times over.
 
-| High, 1920 × 1080, five places on each of five islands | before | WebGPU |
-|---|---:|---:|
-| card, whole passes | 10.3 ms | 5.55 ms |
-| script | 7.47 ms | 8.70 ms |
-| dots painted for a picture | 5.31 million | 3.24 million |
+| High, 1920 × 1080, five places on each of five islands, 150 pictures each | before | WebGPU | with point 2 |
+|---|---:|---:|---:|
+| card, whole passes | 9.24 ms | 3.01 ms | 3.23 ms |
+| script | 7.68 ms | 5.71 ms | 6.00 ms |
+| dots painted for a picture | 5.31 million | 3.24 million | 3.24 million |
 
-The aim is a quarter of the first column. The card is at half. Script is not cheaper yet, it is dearer: every thing is
-still walked past, chosen and handed over one by one. That ends with points 3 and 4.
+The aim is a quarter of the first column. The card is at a third, script at three quarters. What is left of script:
+moving everything once (.5 ms), looking through the scene (.3), the shadows' slices (1), the game itself (1), and
+whatever goes the direct way.
+
+The card is shared with strangers. Only the least of many samples is true, and even with 150 of them single islands
+differ by half a millisecond between two runs of the same thing. With 40 there were places at 9 ms that took 2.
 
 How wrong a picture is, in steps of 255, against one painted 64 times over at the same moment with the same shadows
 (Volcano and Grape, two places each; all dots / where there is most to see):
@@ -87,9 +95,6 @@ How wrong a picture is, in steps of 255, against one painted 64 times over at th
 An earlier version of this page compared with the old game at 1920 × 1080, which nobody plays at the High setting, and
 with shadows of another moment. Those numbers were wrong.
 
-Standing on Berry's first meadow with the lake before him is the dearest place of the whole game, before (28.7 ms) and
-after (19.0 ms): forty thousand blades of grass over each other, the lake and its mirror.
-
 ## Traps
 
 * A headless browser draws with WebGPU but never shows the picture: `toDataURL` and screenshots are black. The tools
@@ -101,3 +106,8 @@ after (19.0 ms): forty thousand blades of grass over each other, the lake and it
   makes it twice, the second time while somebody waits.
 * A phone or an old card allows 16 textures in a paint and 16 values from corner to dot. Stay below.
 * `depth24plus` cannot be read back to script. Nothing should be read back to script at all: it waits for the card.
+* A bundle keeps the textures it was recorded with. When one of them gets a new size, every bundle has to notice for
+  itself: a note they share is put right by the first, and the second paints black. `tools/windows.mjs` tries it.
+* A texture must not have the name of a local variable of any shared paint: the translator takes one for the other.
+* After the canvas has been shown it reads as black. Copy it in the same breath as the picture is painted.
+* A loop that paints without a pause waits inside `writeBuffer` for the card. That is not the script's own time.

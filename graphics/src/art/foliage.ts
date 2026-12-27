@@ -138,7 +138,7 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
    vec3 normal=normalize(N+vec3(leaf.r-.5,leaf.b-.5,leaf.g-.5)*.47);
    vec3 stroke=texture(daubs,P.xz*.156+P.y*vec2(.059,.312)).rgb-.447;
    float nL=dot(normal,keyLight)+stroke.x*.21*detail;
-   nearby();
+   nearby();sheer(.6);
    float visibility=shadeAt(P+.136*keyLight,normal)*sunLeft;
    float flare=sat(dot(dir,keyLight));
    float openSky=sat(A.x+.22*normal.y+.26*(leaf.g-.5));

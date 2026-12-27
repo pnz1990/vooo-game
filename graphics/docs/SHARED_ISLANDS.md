@@ -9,6 +9,10 @@ walk or to all cast shadows belongs in one shared file.
 | Exposure, grade, wind, glow and quality defaults | `src/render/style.ts` | Hour, local illumination, indoor adaptation |
 | Renderer, camera projection, scene, scene textures, depth buffer and resize | `src/render/stage.ts` | Extra passes, sky and scene construction |
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
+| Corners that get dark, light thrown back by neighbours, small shadows of contact | `src/render/aura.ts`; `nearby()` in `src/render/field.ts` | Nothing. A paint with a light of its own calls `nearby()` and uses `skyLeft`, `sunLeft`, `neighbourGlow` |
+| Which still things and plants are in the picture | `src/gpu/world.ts`, marks in `src/render/visibility.ts` | Nothing. `userData.viewDistance` and `userData.levels` if wanted |
+| Where everything stands | `settled()` in `src/render/stage.ts`, once in a picture, after `direct()` | Call it before the shadows. What is moved later in the same picture is seen in the next |
+| Waves | `src/render/waves.ts`, through `src/render/lake.ts` | The water profile |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
 | Rock that stands up out of the ground: blocks, gaps, hair cracks, layers | `src/render/crag.ts` (`cragOf`) | Two colours of its own |

@@ -55,7 +55,7 @@ export function meadowMaterial(u:Fields,petals=false){
  m.fragmentShader=m.fragmentShader.replace('air(colour,P),0.', 'air(colour,P),1.')
  if(!petals)m.fragmentShader=m.fragmentShader.replace('vec3 colour=wash(base,n,P,ao,rough,thin,rim)+add;',`
     float sunwardBlade=dot(n,keyLight);
-    nearby();
+    nearby();sheer(1.);
     float wShade=shadeAt(P+keyLight*.032,normalize(n+vec3(0.,.82,0.)))*sunLeft;
     float high=smoothstep(.31,.84,blade);
     float tipLight=smoothstep(.06,.17,sunwardBlade+.12*A.z);
