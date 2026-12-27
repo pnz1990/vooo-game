@@ -20,6 +20,9 @@ import {fires} from '../stage/lamps'
 import {eaterOf,hopperMouth} from '../stage/mouths'
 import {at,boilers,floorY,train} from '../stage/plan'
 
+import {puddles} from '../../src/environment/puddle'
+import {below,inside,outside} from '../stage/spills'
+
 // The whole island, put together.
 export class Realm{
    readonly inner=new T.Group();readonly outer=new T.Group();readonly deep=new T.Group();readonly shaft=new T.Group();readonly tower=new T.Group()
@@ -59,6 +62,7 @@ export class Realm{
       smoke.push({at:at(50.5,49.4,13),rise:9,size:1.3,drift:new V(5,0,2),puffs:8,pace:.09,power:.4,ink:0xe6dccb})
       this.outer.add(steam(u,smoke,'Smoke'))
       g.scene.add(this.inner,this.outer,this.deep,this.shaft,this.tower,this.depot,this.doors)
+      this.outer.add(puddles(u,outside));this.inner.add(puddles(u,inside));this.deep.add(puddles(u,below))
       // No sun gets into the cellar, and so nothing in there throws a shadow.
       for(const r of [this.inner,this.outer,this.shaft,this.tower,this.depot])g.shades.register(r,STILL)
       g.visibility.register(this.inner,this.outer,this.tower,this.depot)

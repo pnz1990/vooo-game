@@ -229,6 +229,8 @@ aside .buttons{justify-content:flex-start;align-items:center}
 #prize .stamp:before,#prize .stamp:after{content:"";width:5em;height:1px;background:linear-gradient(90deg,transparent,#f0cd85)}
 #prize .stamp:after{transform:rotate(180deg)}
 #prize strong{font:600 clamp(20px,min(5.4vh,5.82vw),37px)/1.1 var(--serif)}
+#prize small{font:500 clamp(13px,min(2.5vh,3.9vw),19px)/1.3 var(--face);color:#f3e6c6;white-space:normal;max-width:min(92vw,34em);text-wrap:balance}
+#prize small:empty{display:none}
 @media(max-width:510px),(max-height:490px){#prize{font-size:13px;padding:.54em 1.33em .74em;bottom:2.22%}}
 @media(prefers-reduced-motion:no-preference){
   #prize:not([hidden]){animation:found .24s ease-out}

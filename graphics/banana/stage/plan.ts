@@ -181,7 +181,7 @@ function underworks(){
    box('none',C.x1-.45,C.x1-.05,T.n0,T.n1,Y-.4,7.8,{id:'bridgeUp',unless:'tunnel'});box('none',C.brink,C.x1,T.n0+.3,T.n1-.3,Y-.3,Y+.04,{id:'bridgeDown',when:'tunnel'})
    // Briars: over the way out once he has pulled the thorn, and round a chest.
    box('none',60.5,61.3,side.n0-.4,side.n1+.4,0,side.top,{id:'doorBriars',when:'sword',unless:'doorCut'})
-   for(const [x0,x1,n0,n1] of [[64,66.8,-14.3,-13.9],[64,66.8,-11.7,-11.3],[64,64.4,-13.9,-11.7],[66.4,66.8,-13.9,-11.7]] as const)box('none',x0,x1,n0,n1,Y,Y+2,{id:'cageBriars',unless:'cageCut',thin:true})
+   for(const [x0,x1,n0,n1] of [[64,66.8,-14.3,-13.9],[64,66.8,-11.7,-11.3],[64,64.4,-13.9,-11.7],[66.4,66.8,-13.9,-11.7]] as const)box('none',x0,x1,n0,n1,Y,Y+7,{id:'cageBriars',unless:'cageCut',thin:true})
 }
 underworks()
 // Pilasters between the bays.

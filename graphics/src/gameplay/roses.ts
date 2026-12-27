@@ -27,7 +27,7 @@ export class RoseCage{
    private told=false
    constructor(private readonly r:Ground,readonly chest:Spot){
       const {x,y,z}=chest.at
-      for(let i=0;i<14;i++){const a=i/14*Math.PI*2;r.floor.add({x:x+Math.sin(a)*cageRadius,z:z+Math.cos(a)*cageRadius,radius:.29,bottom:y-.6,top:y+3.4,smallProp:true,when:()=>this.shut})}
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2;r.floor.add({x:x+Math.sin(a)*cageRadius,z:z+Math.cos(a)*cageRadius,radius:.29,bottom:y-.6,top:y+9,smallProp:true,when:()=>this.shut})}
    }
    private get cut(){return this.chest.id+':cut'}
    get shut(){return !this.r.journal.flags.has(this.cut)}

@@ -67,7 +67,7 @@ export class Trail extends Switchboard<Run>{
    get busy(){return !!this.scene||!!this.ride||this.manned}
    // At a console: what he does with his hands happens somewhere else.
    get manned(){return this.docks.crane.manned||this.mill?.board.manned}
-   gold(o:{id:string}){return o.id==='tideChest'?20:0}
+   gold(o:{id:string}){return o.id==='dockChest'?20:0}
    reset(){
       this.prize=undefined;this.revealAge=0
       this.end();this.sling.reset();this.glide.reset();this.r.gifts.reset();this.docks.reset();this.mill.reset();this.deep.reset();this.tower.reset();this.roofs.reset();this.depot.reset();this.blade.reset();this.flat=9
@@ -124,12 +124,12 @@ export class Trail extends Switchboard<Run>{
       if(o.kind==='sign')r.speak(o.text,5.6,o.id)
       if(o.kind==='stall'){r.trading=true;return}
       this.docks.interact(o);this.mill.interact(o);this.deep.interact(o);this.tower.interact(o);this.roofs.interact(o)
-      if(o.kind!=='chest'||this.unlocked(o))return
+      if(o.kind!=='chest'||this.unlocked(o)||this.deep.keeps(o))return
       this.unlock(o)
       this.prize=o;this.revealAge=0
       r.cue('chestOpen',o.at)
       const gold=this.gold(o)
-      if(gold){r.coins+=gold;r.speak(gold+' gems, and only a little sticky!',4.6);return}
+      if(gold){r.coins+=gold;r.speak(gold+' gems! Somebody forgot to load them.',4.6);return}
       r.gifts.open(o)
    }
    prompt(o?:Place){
@@ -138,7 +138,7 @@ export class Trail extends Switchboard<Run>{
       if(this.docks.crane.manned)return ''
       if(this.mill.board.manned)return this.mill.prompt(o)
       if(o.kind==='sign'&&this.r.sayFor===0)return 'Read'
-      if(o.kind==='chest'&&!this.unlocked(o)&&!this.docks.buried(o))return 'Open chest'
+      if(o.kind==='chest'&&!this.unlocked(o)&&!this.docks.buried(o)&&!this.deep.keeps(o))return 'Open chest'
       if(o.kind==='stall')return asks
       return this.docks.prompt(o)||(o.area===4?this.roofs.prompt(o):o.area===3?this.tower.prompt(o):o.area===2?this.deep.prompt(o):this.mill.prompt(o))
    }

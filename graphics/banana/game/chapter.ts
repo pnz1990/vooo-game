@@ -43,12 +43,12 @@ export class Chapter extends Adventure<Run,Foundry,Chase>{
       const run=this.run=new Run(new Floor(this.book),journal)
       this.garden=new Works(g,run,this.realm)
       const cogs=cogPebbles(g.u)
-      this.lively={hallChest:cogs}
+      this.lively={yardChest:cogs}
       const duck=rubberDuck(g.u);duck.scale.setScalar(.42)
       const blade=thornSword(g.u);blade.scale.setScalar(.62);blade.rotation.z=-.5;blade.position.set(-.13,-.16,0)
       const thorn=new Group();thorn.add(blade)
       const nest=new Group();nest.add(duck)
-      this.discovery=new Discovery(g,run,{yardChest:{node:gripSoles(g.u),wide:.13,level:.72},dockChest:{node:lunchbox(g.u),wide:.15,level:.72},hallChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74},cardChest:{node:stampCard(g.u),wide:.16,level:.74},letterChest:{node:loveLetter(g.u),wide:.16,level:.74},doveChest:{node:postPigeon(g.u),wide:.16,level:.74},wagonChest:{node:alarmClock(g.u),wide:.16,level:.74},logeChest:{node:addressLabel(g.u),wide:.17,level:.74}})
+      this.discovery=new Discovery(g,run,{hallChest:{node:gripSoles(g.u),wide:.13,level:.72},tideChest:{node:lunchbox(g.u),wide:.15,level:.72},yardChest:{node:cogs,wide:.13,level:.75},balconyChest:{node:cap(g.u),wide:.17,level:.72},wheelS:{node:smallWheel(this.realm.paint.iron,'S'),wide:.15,level:.75},wheelM:{node:smallWheel(this.realm.paint.iron,'M'),wide:.16,level:.75},wheelF:{node:smallWheel(this.realm.paint.iron,'F'),wide:.155,level:.75},sword:{node:thorn,wide:.16,level:.78},cageChest:{node:briarBloom(g.u),wide:.15,level:.76},ledgeChest:{node:nest,wide:.14,level:.74},cardChest:{node:stampCard(g.u),wide:.16,level:.74},letterChest:{node:loveLetter(g.u),wide:.16,level:.74},doveChest:{node:postPigeon(g.u),wide:.16,level:.74},wagonChest:{node:alarmClock(g.u),wide:.16,level:.74},logeChest:{node:addressLabel(g.u),wide:.17,level:.74}})
       this.gait=new Gait(g.room.hero,run)
       this.pip=new Echo(g.room.spirit)
       this.lens=new Chase(g.camera,run)

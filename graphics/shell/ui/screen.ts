@@ -1,3 +1,4 @@
+import {found} from '../bag'
 import {glyph as icon,crest,flask,quarters} from './emblems'
 import {clockText} from '../../src/day'
 import type {Company} from '../../src/gameplay/company'
@@ -101,7 +102,7 @@ function skin(book:Edition){
      <div id="stick"><i></i></div>
      ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}${touch('tool','Slingshot')}
    </div>
-   <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong></button>
+   <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong><small id="prizeDoes"></small></button>
    <div id="veil"></div>
  </div>
  <div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>`
@@ -219,7 +220,7 @@ export class Display{
   }
   // Everything he has found that is good for something.
   private bag(){
-     const list=[...things(this.run.journal.flags),...(this.book.bag?.(this.run)??[])]
+     const list=[...things(this.run.journal.flags,this.run.journal.name),...(this.book.bag?.(this.run)??[])]
      return list.length?`<ul class="bag">${list.map(o=>`<li><b>${o.name}</b> ${o.does}</li>`).join('')}</ul>`:''
   }
   private armed(){
@@ -264,8 +265,8 @@ export class Display{
     el('journey').classList.toggle('discover',!!prize)
     item.hidden=!prize||age<.812||age>2.363
     if(prize){
-       const gold=run.trail.gold(prize)
-       put('prizeTitle',gold?gold+' gems':prize.id==='rest'?'A healing heart':prize.text)
+       const {name,does}=found(prize,run.trail.gold(prize))
+       put('prizeTitle',name);put('prizeDoes',does)
        return
     }
     if(run.seeds!==this.collected){

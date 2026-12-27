@@ -1,3 +1,4 @@
+import {presents} from './gifts'
 import type {V} from '../../src/math'
 import type {Good,Item} from '../../src/gameplay/atlas'
 import {anchors,at,cellAt,cellarY,far,feedY,floorY,gantryY,highDeck,isle,knot,landingY,lane,ledge,lowDeck,lowY,mast,nook,northBank,perch,press,racks,rafts,roofTop,slopeOf,tide,towers,upper} from '../stage/plan'
@@ -35,7 +36,7 @@ export class Directory{
    readonly guards:Guard[]=[]
    readonly named=new Map<string,Place>()
    private put(id:string,kind:PlaceKind,p:V,text:string,more:Partial<Place>={}){
-      const o:Place={id,kind,at:p,area:0,text,...more}
+      const o:Place={id,kind,at:p,area:0,text:text||presents[id]?.name||'',...more}
       this.places.push(o);this.named.set(id,o)
       return o
    }

@@ -13,6 +13,8 @@ import {inDepot} from '../stage/depot'
 import type {Floor} from './floor'
 import {Gifts} from './gifts'
 import {Journal,available,released} from './journal'
+import {Slicks} from '../../src/gameplay/slick'
+import {spills} from '../stage/spills'
 import {Banana,Peels,type Foe} from './patrol'
 import {Stamper} from './stamper'
 import {Tin} from './tin'
@@ -37,6 +39,7 @@ export class Run extends Quest<Place,Floor>{
    readonly tins:Tin[]
    readonly stampers:Stamper[]
    readonly peels:Peels
+   readonly slicks=new Slicks(this,spills,{first:'Whoa! Banana oil. If only these boots had some grip!',held:'The Grip Soles! Not even a wobble.'})
    readonly trail:Trail
    readonly gifts:Gifts
    readonly tips:Tips
@@ -89,6 +92,7 @@ export class Run extends Quest<Place,Floor>{
       for(const e of this.enemies)e.calm(2.6)
    }
    protected override get grip(){return this.trail.ride?riding:this.trail.docks.belts.carrying>3?onBelt:undefined}
+   protected override before(){super.before();this.slicks.step(tick)}
    protected override threats(dt:number,input:Orders){super.threats(dt,input);this.peels.step(dt)}
    remember(solo=false){
       const j=this.journal

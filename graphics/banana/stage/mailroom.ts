@@ -8,6 +8,7 @@ import {material} from '../../src/render/surface'
 import {boardPaint,brickPaint,ironPaint} from '../../src/render/buildings'
 import {sheer,shy,thin as veil} from '../../src/render/shy'
 import type {Fields} from '../../src/render/field'
+import {cutout,hull,type Flat} from '../../src/art/cutout'
 import {courses} from '../game/tubes'
 import type {Paints} from '../../src/render/factory'
 import {deck,sloping,type Side} from './fittings'
@@ -117,6 +118,44 @@ export const mailPaint=/*glsl*/`
    }
    base=mix(c,vec3(.50,.40,.265),far_*.8)*(.86+.24*texture(randomField,P.xz*.07).g);ao=A.x;rough=.96;rim=.1;
 `
+// Where a tube of glass goes through a floor: the outline of all of it that is as high as the boards.
+const pipe=.94
+export function openings(b:{x0:number;x1:number;n0:number;n1:number;y1:number}):Flat[][]{
+   const out:Flat[][]=[],p=new V(),d=new V(),u=new V(),v=new V()
+   for(const c of courses){
+      const spots:Flat[]=[]
+      for(let s=0;s<=c.long;s+=.04){
+         c.point(s,p)
+         if(Math.abs(p.y-b.y1)>1.6||p.x<b.x0-.4||p.x>b.x1+.4||-p.z<b.n0-.4||-p.z>b.n1+.4)continue
+         c.along(s,d);u.crossVectors(d,Math.abs(d.y)<.9?new V(0,1,0):new V(1,0,0)).normalize();v.crossVectors(d,u)
+         for(let k=0;k<40;k++){
+            const g=k/40*TAU,q=pipe+.13,y=p.y+q*(u.y*Math.cos(g)+v.y*Math.sin(g))
+            if(y<b.y1-.5||y>b.y1+.04)continue
+            spots.push([p.x+q*(u.x*Math.cos(g)+v.x*Math.sin(g)),-(p.z+q*(u.z*Math.cos(g)+v.z*Math.sin(g)))])
+         }
+      }
+      // A mouth that only stands on the floor goes through nothing.
+      const above=[...Array(41)].map((_,i)=>c.point(c.long*i/40,new V())).some(q=>q.y<b.y1-1.2&&Math.hypot(q.x-(b.x0+b.x1)/2,-q.z-(b.n0+b.n1)/2)<40)
+      if(!above||spots.length<12)continue
+      const h=hull(spots),n=h.length
+      // Even steps along it, or the ring round it gets lumps.
+      const long=h.map((a,i)=>Math.hypot(a[0]-h[(i+1)%n][0],a[1]-h[(i+1)%n][1])),all=long.reduce((a,x)=>a+x,0),even:Flat[]=[]
+      for(let k=0;k<34;k++){let t=all*k/34,i=0;while(t>long[i]&&i<n-1)t-=long[i++];const f=t/(long[i]||1),a=h[i],e=h[(i+1)%n];even.push([a[0]+(e[0]-a[0])*f,a[1]+(e[1]-a[1])*f])}
+      out.push(even)
+   }
+   return out
+}
+// What is left of a line across the floor beside the holes: along n at an x (0), or along x at an n (1).
+function around(holes:Flat[][],k:0|1,at_:number,from:number,to:number){
+   let rest:[number,number][]=[[from,to]]
+   for(const h of holes){
+      const c:number[]=[];h.forEach((a,i)=>{const b=h[(i+1)%h.length],f=a[k]-at_,g=b[k]-at_;if(f*g<0)c.push(a[1-k]+(b[1-k]-a[1-k])*f/(f-g))})
+      if(c.length<2)continue
+      const a=Math.min(...c),b=Math.max(...c)
+      rest=rest.flatMap(([p,q])=>([[p,Math.min(q,a)],[Math.max(p,b),q]] as [number,number][]).filter(([x,y])=>y-x>.15))
+   }
+   return rest
+}
 // Milk glass with the day behind it, or a lamp.
 export const milkPaint=/*glsl*/`
    float f_=texture(randomField,P.xy*.11).g,r_=length(P.xy-vec2(50.,87.6))/5.5;
@@ -235,9 +274,15 @@ export class Mailroom{
    // Parquet with a brass edge. The pieces lie like the bones of a fish, and
    // none has quite the colour of its neighbour.
    private floorOf(b:(typeof bodies)[number]){
+      const holes=openings(b)
+      for(const o of holes)this.brim(o,b)
       const {s,grain}=this,{x0:a,x1:e,n0:c,n1:d,y1:y}=b,r=this.dice,tones=[0xc08a4c,0xae7a40,0xcb9a5c,0xa06c38],small=e-a<2||d-c<2
       if(small){s.board.box(a,e,c,d,y-.12,y,0xb07c42);return}
-      s.board.box(a,e,c,d,y-.16,y-.035,0x6b4a2c,{skip:'nesw'})
+      if(!holes.length)s.board.box(a,e,c,d,y-.16,y-.035,0x6b4a2c,{skip:'nesw'})
+      else for(const q of cutout([[a,c],[e,c],[e,d],[a,d]],holes))for(const [h,up_] of [[y-.035,1],[y-.16,0]] as const){
+         const f=s.board.count,tone_=ink(0x6b4a2c);for(const [x,n] of q)s.board.point(at(x,n,h),tone_,x,n,1,9,9)
+         for(let i=1;i<q.length-1;i++)up_?s.board.triangle(f,f+i,f+i+1):s.board.triangle(f,f+i+1,f+i)
+      }
       const L=1.24,H=.31
       // Laid from corner to corner and cut off where the floor ends.
       const cut=(p:[number,number][])=>{
@@ -245,19 +290,37 @@ export class Mailroom{
          return clip(clip(clip(clip(p,0,a+.05,-1),0,e-.05,1),1,c+.05,-1),1,d-.05,1)
       }
       const q=Math.SQRT1_2,D=s.board,put=(cx:number,cn:number,way:1|-1)=>{
-         const X=[q,q*way],N=[-q*way,q],h=L/2-.006,k=H/2-.006,o=cut(([[-h,-k],[h,-k],[h,k],[-h,k]] as const).map(([u,v])=>[cx+X[0]*u+N[0]*v,cn+X[1]*u+N[1]*v] as [number,number]))
-         if(o.length<3)return
-         const t=ink(tones[Math.floor(r(0,3.99))]).clone().multiplyScalar(r(.86,1.08)),f=D.count,lift=r(-.004,.003)
-         for(const [x,n] of o){const u=(x-cx)*X[0]+(n-cn)*X[1],v=(x-cx)*N[0]+(n-cn)*N[1];D.point(at(x,n,y+lift),t,u,v,1,h,k)}
-         for(let i=1;i<o.length-1;i++)D.triangle(f,f+i,f+i+1)
+         const X=[q,q*way],N=[-q*way,q],h=L/2-.006,k=H/2-.006,whole=cut(([[-h,-k],[h,-k],[h,k],[-h,k]] as const).map(([u,v])=>[cx+X[0]*u+N[0]*v,cn+X[1]*u+N[1]*v] as [number,number]))
+         if(whole.length<3)return
+         const t=ink(tones[Math.floor(r(0,3.99))]).clone().multiplyScalar(r(.86,1.08)),first=D.count,lift=r(-.004,.003)
+         let f=first
+         for(const o of holes.length?cutout(whole,holes):[whole]){
+            for(const [x,n] of o){const u=(x-cx)*X[0]+(n-cn)*X[1],v=(x-cx)*N[0]+(n-cn)*N[1];D.point(at(x,n,y+lift),t,u,v,1,h,k)}
+            for(let i=1;i<o.length-1;i++)D.triangle(f,f+i,f+i+1)
+            f=D.count
+         }
       }
       const S=H*Math.SQRT2,T_=L*Math.SQRT2
       for(let x=a-L,i=0;x<e+L;x+=T_/2,i++)for(let n=c-L;n<d+L;n+=S)put(x,n+(i%2?S/2:0),i%2?1:-1)
-      const line=[at(a,c,y-.10),at(e,c,y-.10),at(e,d,y-.10),at(a,d,y-.10)],skip=b.bare??'',names=['s','e','n','w']
-      for(let i=0;i<4;i++)if(!skip.includes(names[i]))sweep(s.iron,[hoop(line[i],.075,.10),hoop(line[(i+1)%4],.075,.10)],ink(brass),{sides:8,divisions:1})
+      const skip=b.bare??''
+      for(const [name,k,f,from,to] of [['s',1,c,a,e],['e',0,e,c,d],['n',1,d,a,e],['w',0,a,c,d]] as const)if(!skip.includes(name))for(const [p,o] of around(holes,k,f,from,to)){
+         const v=(t:number)=>hoop(k?at(t,f,y-.10):at(f,t,y-.10),.075,.10);sweep(s.iron,[v(p),v(o)],ink(brass),{sides:8,divisions:1})
+      }
       // Joists below.
       const long=e-a>=d-c,m=Math.max(2,Math.round((long?e-a:d-c)/1.9))
-      for(let i=0;i<=m;i++){const f=(long?a+.2:c+.2)+((long?e-a:d-c)-.4)*i/m;long?grain.beam(at(f,c+.06,y-.30),at(f,d-.06,y-.30),.11,.15,0x8a5c34,0,1):grain.beam(at(a+.06,f,y-.30),at(e-.06,f,y-.30),.11,.15,0x8a5c34,0,1)}
+      for(let i=0;i<=m;i++){
+         const f=(long?a+.2:c+.2)+((long?e-a:d-c)-.4)*i/m
+         // A joist stops on either side of a hole.
+         for(const [p,o] of around(holes,long?0:1,f,(long?c:a)+.06,(long?d:e)-.06))long?grain.beam(at(f,p,y-.30),at(f,o,y-.30),.11,.15,0x8a5c34,0,1):grain.beam(at(p,f,y-.30),at(o,f,y-.30),.11,.15,0x8a5c34,0,1)
+      }
+   }
+   // A ring of brass round a hole, inside and out, and wood where the boards were cut.
+   private brim(o:Flat[],b:(typeof bodies)[number]){
+      const s=this.s.iron,y=b.y1,on=([x,n]:Flat)=>x>b.x0-.3&&x<b.x1&&n>b.n0-.3&&n<b.n1+(b.n1>-47?.3:0),n_=o.length
+      // Where the hole runs out over the edge there is nothing to hold a ring.
+      const gap=o.findIndex((p,i)=>!on(p)&&on(o[(i+1)%n_])),run=gap<0?[...o,o[0],o[1]]:[...o.slice(gap+1),...o.slice(0,gap+1)].filter(on),line=run.map(([x,n])=>at(x,n,y-.03)),close=gap>=0
+      sweep(s,line.map(p=>hoop(p,.10,.075)),ink(brass),{sides:9,divisions:line.length*2,close,bend:0})
+      sweep(s,line.map(p=>hoop(p.clone().setY(y-.16),.075,.16)),ink(0x7d6233),{sides:8,divisions:line.length*2,close,bend:0})
    }
    // A handrail of wood on turned spindles, with a round post at every corner.
    private fences(){

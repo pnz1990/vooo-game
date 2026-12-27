@@ -102,8 +102,11 @@ export class Deep{
    pass(o:Place,distance:number,dy:number){
       const {trail}=this,close=distance<6&&Math.abs(dy)<2.4
       if(o.id==='bulb0'&&distance<16&&!this.has('rootsOpen'))trail.once('chamber','Something shines in those roots. And up there are three bulbs. [shoot]!',5.4)
+      if(o.id==='cageChest'&&this.keeps(o)&&distance<3.4&&Math.abs(dy)<2)trail.once('cage',this.armed?'Briars round a chest! [shoot] right in front of them.':'A chest, and briars all round it. We need something sharp for that.',4.6)
       if(o.id==='winch'&&close&&this.armed)trail.once('winch',this.tide.up?'This rope holds the gate. As long as it hangs, the lake stays empty.':'A winch for the big gate. What happens if we wind it up?',4.8)
    }
+   // Nobody reaches through briars.
+   keeps(o:{id:string}){return o.id==='cageChest'&&!this.has('cageCut')}
    prompt(o:Place){
       if(o.kind==='thorn'&&this.has('rootsOpen')&&!this.has('sword'))return 'Pull out the thorn'
       if(o.kind==='winch'&&!this.tide.up&&this.tide.gate===0)return 'Wind up the gate'

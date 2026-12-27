@@ -21,19 +21,29 @@ export function slot(name:Island,replay=false){return books[name].key+(replay?'.
 export const satchelKey=(replay=false)=>'vooo.satchel.v1'+(replay?'.replay':'')
 // What comes out of the chests of an island and is good for something wherever
 // he goes: the tools, and the gifts.
+// On 2026-12-27 three chests of the factory changed places, so that nobody owns a thing before he has missed it. What was
+// taken out of them before stays his.
+const moved={'kept:soles':'soles','kept:lunch':'lunch','kept:cogs':'cogs'}
+const before={yardChest:'kept:soles',dockChest:'kept:lunch',hallChest:'kept:cogs'} as const
+const flagsOf=(name:Island,page?:{flags?:unknown;gifts?:number})=>{
+   const flags=list(page?.flags)
+   if(name==='banana'&&page&&page.gifts!==2)for(const id of Object.keys(before) as (keyof typeof before)[])if(flags.includes(id)&&!flags.includes(before[id]))flags.push(before[id])
+   return flags
+}
 const given:Partial<Record<Island,Record<string,string>>>={
    berry:{roseGarden:'rose1'},
    volcano:{roseEmber:'rose2'},
    cherry:{roseCloud:'rose3',sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
-   banana:{yardChest:'soles',dockChest:'lunch',hallChest:'cogs',balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck',cardChest:'card',letterChest:'letter',doveChest:'pigeon',wagonChest:'alarm',logeChest:'label'},
+   banana:{hallChest:'soles',tideChest:'lunch',yardChest:'cogs',...moved,balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck',cardChest:'card',letterChest:'letter',doveChest:'pigeon',wagonChest:'alarm',logeChest:'label'},
    grape:{bootsChest:'boots'}
 }
-const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
+/** Out of a chest on this very island. Two islands may have a chest of the same name. */
+export const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}
 // Whether it is this island where he may find it.
 const offered=(name:Island,gift:string)=>Object.values(given[name]??{}).includes(gift)
 export const giftOf:Record<string,string>=Object.assign({},...Object.values(given))
 // Chests that hold gems, and what has a heart in it instead of a gem.
-export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{tideChest:20},grape:{ledgeChest:15,dellChest:20,terraceChest:20}}
+export const hoards:Record<Island,Record<string,number>>={berry:{treasury:20,bounty:15},volcano:{jam:30,cellar:15,coffer:10,hoard:25,drift:20},cherry:{},banana:{dockChest:20},grape:{ledgeChest:15,dellChest:20,terraceChest:20}}
 export const isGem=(id:string)=>!/^(seed|star)\d$/.test(id)&&!/heart/i.test(id)&&id!=='chord'
 export const logKey=slot('berry')
 export const replayKey=slot('berry',true)
@@ -50,6 +60,8 @@ export interface RecordPage {
   capacity?:number
   // Gems found on this island, for the purse on the others.
   gems?:number
+  // Which chest holds what: 2 since three of them changed places.
+  gifts?:number
 }
 export interface Satchel{version:1;hearts:number;capacity:number;flags:string[];last:Island}
 const text=(x:unknown):x is string=>typeof x==='string'&&x.length<64
@@ -75,7 +87,7 @@ export function gemsOn(name:Island,replay=false){
    return new Set(list(page.inventory).filter(isGem)).size+Object.entries(hoards[name]).reduce((n,[id,k])=>n+(flags.includes(id)?k:0),0)
 }
 const gemsAbroad=(name:Island,replay=false)=>islands.reduce((n,o)=>n+(o===name?0:gemsOn(o,replay)),0)
-const giftsAbroad=(name:Island,replay=false)=>islands.flatMap(o=>{const gifts=o===name?undefined:given[o];return gifts?list(stored(slot(o,replay))?.flags).filter(id=>gifts[id]).map(id=>'gift:'+gifts[id]):[]})
+const giftsAbroad=(name:Island,replay=false)=>islands.flatMap(o=>{const gifts=o===name?undefined:given[o];return gifts?flagsOf(o,stored(slot(o,replay))).filter(id=>gifts[id]).map(id=>'gift:'+gifts[id]):[]})
 function seedCount(name:Island,items:Set<string>){
    const [a,b,c]=books[name].seeds
    return Number(items.has(a))+Number(items.has(b))+Number(items.has(c))
@@ -120,7 +132,7 @@ export class Journal {
     this.completed=Math.min(7,Math.max(0,Math.floor(finite(page.completed))))
     this.checkpoint=text(page.checkpoint)?page.checkpoint:'home'
     this.inventory=new Set(list(page.inventory))
-    this.flags=new Set(list(page.flags))
+    this.flags=new Set(flagsOf(name,page))
     this.clock=Math.max(0,finite(page.clock))
     const oldMax=finite(page.capacity,3+Number(this.flags.has('container')))
     this.restoredSeeds=page.capacity===undefined&&this.seeds===3
@@ -180,7 +192,7 @@ export class Journal {
  }
  snapshot():RecordPage{
     return {version:1,completed:this.completed,checkpoint:this.checkpoint,inventory:[...this.inventory],
-       flags:[...this.flags].filter(f=>!f.startsWith('gift:')),hearts:this.hearts,capacity:this.maxHearts,clock:Math.round(this.clock*1000)/1000,gems:this.gems}
+       flags:[...this.flags].filter(f=>!f.startsWith('gift:')),hearts:this.hearts,capacity:this.maxHearts,clock:Math.round(this.clock*1000)/1000,gems:this.gems,...this.name==='banana'?{gifts:2}:{}}
  }
  save(){
     try{

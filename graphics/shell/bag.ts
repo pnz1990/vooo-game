@@ -1,4 +1,4 @@
-import {giftOf} from '../src/gameplay/journal'
+import {giftOf,own,type Island} from '../src/gameplay/journal'
 import {belongs,comet,scarfIn,wares,wareKey} from '../src/gameplay/wares'
 
 // What Vooo carries, wherever he is, for the page that lists it.
@@ -21,12 +21,29 @@ export const gifts:Record<string,Thing>={
    duck:{name:'Rubber Duck',does:'The first fall costs no heart. Lanterns blow it up again.'},
    card:{name:'Stamp Card',does:'Every eighth foe gives a heart back.'},
    letter:{name:'Love Letter',does:'Keeps two spare hearts for when only one is left.'},
+   alarm:{name:'Alarm Clock',does:'After a knock, nothing can hurt Vooo for twice as long.'},
+   pigeon:{name:'Post Pigeon',does:'Looks for a heart when one is missing, once a minute.'},
+   label:{name:'Address Label',does:'Pebbles reach foes from much farther away.'},
    boots:{name:'Wind Boots',does:'A third jump, off thin air. Older islands join in once they sing again.'}
+}
+const other:Record<string,Thing>={
+   shield:{name:'Acorn Shield',does:'Hold it up, and nothing gets past. A tap gives a good bonk.'},
+   melodica:{name:'Bramble’s blue melodica',does:'Whoever knows a song can wake things with it.'},
+   wheelS:{name:'The small wheel',does:'It belongs on the gear board.'},wheelM:{name:'The middle wheel',does:'It belongs on the gear board.'},wheelF:{name:'The fourth wheel',does:'With this one the lift can go up.'}
+}
+const rose:Thing={name:'A rose for the thorn',does:'The Thorn Sword reaches a little further.'}
+/** What stands below something he holds up: never nothing. */
+export function found(o:{id:string;text:string},gold=0):Thing{
+   if(gold)return {name:gold+' gems',does:''}
+   if(o.id==='rest'||o.id==='sump')return {name:'A healing heart',does:''}
+   if(o.text==='Heart Petal')return {name:o.text,does:'Four of them are a whole new heart.'}
+   const gift=giftOf[o.id]??o.id,thing=gift.startsWith('rose')?rose:gifts[gift]??other[o.id]
+   return thing??{name:o.text||'A surprise',does:''}
 }
 // The dew left in the flask: none, one sip or two.
 export const dewIn=(flags:ReadonlySet<string>)=>flags.has('gift:flask')||flags.has('denChest')?Number(!flags.has('sipped'))+Number(flags.has(wareKey('sip'))&&!flags.has('sipped:2')):0
-export function things(flags:Set<string>):Thing[]{
-   const has=(id:string)=>flags.has('gift:'+id)||Object.entries(giftOf).some(([chest,g])=>g===id&&flags.has(chest))
+export function things(flags:Set<string>,isle?:Island):Thing[]{
+   const has=(id:string)=>flags.has('gift:'+id)||flags.has(id)||(isle?own(isle,id,flags):Object.entries(giftOf).some(([chest,g])=>g===id&&flags.has(chest)))
    const list=Object.keys(gifts).filter(has).map(id=>id==='flask'&&!dewIn(flags)?{...gifts.flask,does:'Empty. The next lantern refills it.'}:gifts[id])
    for(const o of wares)if(!o.tint&&o.id!=='pie'&&o.id!=='sip'&&flags.has(wareKey(o.id)))list.push(o)
    const roses=['rose1','rose2','rose3'].filter(has).length

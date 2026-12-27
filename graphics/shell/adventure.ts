@@ -1,3 +1,4 @@
+import {found} from './bag'
 import type {Object3D,PerspectiveCamera,Scene} from 'three'
 import {Near} from '../src/camera/near'
 import {V,smooth} from '../src/math'
@@ -113,6 +114,8 @@ export abstract class Adventure<R extends Told,G extends Scenery,L extends Lens>
    private reveal(dt:number,skip=false){
       const {trail,hero}=this.run,t=trail.revealAge
       this.clock+=dt
+      // Something with a use takes as long as it takes to read what it is good for. Whoever has read it presses on.
+      if(t>1.2&&t<2.2&&found(trail.prize!,trail.gold(trail.prize!)).does)dt*=.34
       trail.revealAge+=dt
       if(t<.787&&trail.revealAge>=.787)this.run.cue('itemGet',hero.p)
       if(trail.revealAge>=showTime||skip&&t>.21)this.finishPrize()
