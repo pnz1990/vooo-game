@@ -100,6 +100,8 @@ export const giantBark=/*glsl*/`
    // Crusts that thin out towards the edge, and are not all of one tone.
    float lichen=smoothstep(.55,.73,skin.b*.6+bark.b*.42+.14*(tuft.g-.5))*(1.-mossy)*(1.-sat(worn*2.));
    base=mix(base,dye(vec3(.560,.585,.520))*(.72+.52*tuft.r),lichen*.44);
+   // Folds as deep as a hand, and crests with an edge: they take the light from near.
+   n=normalize(mix(n,emboss(n,P,(.075*(1.-fold)+.050*ridge+.014*skin.r)*near(P,10.,34.)*detail),(1.-.6*mossy)*(1.-.6*worn)));
    n=normalize(n+(bark.grb-.5)*.50*detail*(1.-.5*worn)+(skin.bgr-.5)*.24*detail+(tuft.grb-.5)*.55*mossy*lies*detail);
    ao=A.x*mix(1.,.72,fold)*mix(1.,.70+.42*tuft.b,mossy*lies*detail);rim=.24;rough=.94;
 `

@@ -22,6 +22,8 @@ walk or to all cast shadows belongs in one shared file.
 | The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
 | Rock that stands up out of the ground: blocks, gaps, hair cracks, layers | `src/render/crag.ts` (`cragOf`) | Two colours of its own |
 | Crumbs of any ground, seen from near | `src/render/closeup.ts` (`closeup`) | How much of it: 1 for earth and stone, about .6 for grass |
+| Slabs with a depth: gaps one looks into | `src/render/slabs.ts` (`slabsOf`) | Where in the picture of plates, how many to a metre, how deep |
+| Relief of anything painted | `src/render/emboss.ts` (`emboss`, `near`) | A height in metres; known to every paint made by `material` |
 | Maps that follow from numbers alone (light volumes, clouds, patterns) | `src/render/bakery.ts` (`bake`), `oven.ts` | An `oven.ts` of its own with its recipes, and a line in `main.ts` that says where it is. Other cores work them out while the island is built |
 | Where on a path, a bough or a ramp somebody is nearest | `src/world/line.ts` (`Line`); `Course` has one inside | Its points |
 | Solid things sorted for feet and lens | `src/gameplay/solids.ts`, `bodytree.ts` | Nothing: other cores sort them, whoever asks sooner still gets his answer |

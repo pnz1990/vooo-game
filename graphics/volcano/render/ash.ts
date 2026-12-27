@@ -5,6 +5,7 @@ import {bake} from '../../src/render/bakery'
 import {material} from '../../src/render/surface'
 import {closeupAlone} from '../../src/render/closeup'
 import {pebbles} from '../../src/render/pebbles'
+import {slabs} from '../../src/render/slabs'
 import type {Fields} from '../../src/render/field'
 import {lava,roomAt,skin,covered} from '../stage/mountain'
 import {W,H,cell,span,plot,survey} from '../stage/survey'
@@ -151,7 +152,7 @@ const cinder=/*glsl*/`
    float cave=sheltered(P,plan);
    float near=plan.r*(1.-smoothstep(.6,4.2,P.y-plan.g*50.));
    vec2 crook=(paint.gb-.5)*.0125+(grit.gb-.5)*.0028;
-   vec4 slab=texture(plates,p*.0535+crook);
+   Slab lies=slabsOf(plates,p*.0535+crook,.0535,P,n,.13*(1.-steep));vec4 slab=lies.cell;
    vec4 stand=mix(texture(plates,vec2(P.z,P.y*.37)*.066+crook),texture(plates,vec2(P.x,P.y*.37)*.066+crook),side);
    vec4 joint=mix(slab,stand,steep);
    float seam=1.-smoothstep(.02,.078,joint.r);
@@ -199,9 +200,12 @@ const cinder=/*glsl*/`
    float wane=.72+.28*sin(t*1.1+rift.b*21.+p.x*.4);
    land*=1.-.5*core*lit;
    add=(vec3(3.1,.78,.085)*core+vec3(.62,.1,.012)*exp(-rift.r*8.))*lit*wane;
+   // Swept over with earth or ash, the slabs lie under it, and nothing stands out.
+   float stands=bare*(1.-steep)*(1.-core*lit);land*=1.-.46*lies.shade*stands;
    base=dye(land)*mix(1.,.68+.26*grit.r+.3*paint.b+.27*stroke.y,detail);
    vec3 tangent=normalize(vec3(n.z,.0001,-n.x));
    vec3 tilt=mix(vec3(joint.b-.5,0.,joint.a-.5)*.34*bare,tangent*(joint.b-.5)*1.15+vec3(0.,(joint.a-.5)*.62,0.),steep);
+   n=normalize(mix(n,emboss(n,P,lies.metres),stands));
    n=normalize(n+tilt*detail+vec3(grit.g-.5,0.,grit.b-.5)*.2*detail+vec3(paint.g-.5,0.,paint.b-.5)*.17*detail);
    ao=texture(nookMap,planned(P)).r*mix(1.,.62,seam*bare)*mix(.8,1.,paint.r);
    closeup(n,base,ao,mix(1.,.62,orchard*border),dFdx(P),dFdy(P));
@@ -212,7 +216,7 @@ export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+closeupAlone+pebbles+'void main()')
+   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+closeupAlone+slabs+pebbles+'void main()')
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

@@ -125,6 +125,8 @@ export const timber=/*glsl*/`
    base+=vec3(.058,.045,.034)*dusty*skin.g*mix(.16,.89,A.x)*detail;
    float moss=smoothstep(.48,.76,n.y*.24+coarse.g*.34+dust.g*.29+bark.r*.27);
    base=mix(base,dye(vec3(.281,.325,.063)),moss*detail);
+   // The furrows are cut into it, and take the light.
+   n=normalize(mix(n,emboss(n,P,(.030*(1.-furrow)+.018*(1.-pocket)+.012*skin.g)*near(P,8.,24.)*detail),1.-moss));
    n=normalize(n+(bark.grb-.5)*.42*detail+(skin.bgr-.5)*.196*detail+(fibre.brg-.5)*.17*close_);
    rim=.17;rough=.906;
 `

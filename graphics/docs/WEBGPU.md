@@ -35,8 +35,10 @@ NVIDIA L4, 1920 × 1080, quality High.
    leaves, a rim, and shade from the shape itself. Rock is laid on from the two sides it faces most (`crag.ts`,
    `faces.ts`), broken into blocks that each lean their own way. From near, `closeup.ts` gives every ground its crumbs
    and the paths have gravel a finger wide (`trodden` in `pebbles.ts`); both are gone a few strides away and cost
-   .03 ms. Tried and dropped: dark hollows with an edge, which looked like the spots of a soldier's jacket. Missing:
-   stones that stand out of the ground instead of being drawn on it.
+   .03 ms. Tried and dropped: dark hollows with an edge, which looked like the spots of a soldier's jacket.
+   Broken slabs have a depth (`slabs.ts`: one looks into the gap, and its edge takes the light and throws a shade), and
+   rock and bark have a height (`emboss.ts`, known to every paint made by `material`). Too cheap to be measured. A mask
+   never goes into the height, or its own edges stand out like scratches: blend the two directions.
 2. **Light that bounces.** `src/render/aura.ts`. How far away everything is, is painted before anything has its colour.
    Out of that every spot learns, at half size, how much of the sky its neighbours leave it and what light they throw
    at it, taken from the picture before; at full size, whether something small stands between it and the sun. Paints

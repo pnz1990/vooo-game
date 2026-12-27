@@ -42,6 +42,7 @@ const skin=/*glsl*/`
    float lee=smoothstep(.60,.80,wide.g+.32*dab.y+.42*n.y+.16*(1.-A.y)-.010*max(0.,P.y-47.));
    wood=mix(wood,mix(vec3(.315,.345,.205),vec3(.60,.585,.31),tone),.74*lee);
    base=dye(wood*C)*mix(1.,.90+.2*stroke.y+.12*dab.z,detail);
+   n=normalize(mix(n,emboss(n,P,(.050*mix(1.,smoothstep(.0,.13,plate.r),smoothstep(.36,.60,wide.r*.5+line.g*.5))+.035*line.r)*near(P,10.,34.)*detail),1.-.7*lee));
    n=normalize(n+(vec3(line.g,wide.g,line.r)-.5)*.34*detail+vec3(plate.b-.5,0.,plate.a-.5)*.2*close_*detail);
    ao=A.x*(1.-.25*split);
    rim=.24;rough=.92;

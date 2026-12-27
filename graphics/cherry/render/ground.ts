@@ -3,6 +3,7 @@ import * as T from 'three'
 import {TAU,clamp,mix,rng} from '../../src/math'
 import {fracture} from '../../src/art/rock'
 import {closeupAlone} from '../../src/render/closeup'
+import {slabs} from '../../src/render/slabs'
 import {timber} from '../../src/art/sweep'
 import {texture,type Fields} from '../../src/render/field'
 import {material} from '../../src/render/surface'
@@ -71,14 +72,16 @@ const lawn=/*glsl*/`
    // Flagstones, each with its own tilt, grown round by the grass.
    float laid=0.;
    if(A.z>.01){
-      vec4 flag=texture(plates,p*.0705+.006*(paint.gb-.5)+.0025*(grit.gb-.5));
+      Slab lies=slabsOf(plates,p*.0705+.006*(paint.gb-.5)+.0025*(grit.gb-.5),.0705,P,n,.085);vec4 flag=lies.cell;
       laid=smoothstep(.085,.155,flag.r-.09*(grit.g-.5))*smoothstep(.28,.5,A.z+.55*(flag.b-.5)+.25*(paint.b-.5));
       vec3 slab=mix(vec3(.525,.485,.468),vec3(.80,.742,.655),sat(.42+.8*(flag.a-.5)+.5*(paint.r-.5)+.4*stroke.x));
       slab=mix(slab,vec3(.56,.585,.405),.6*smoothstep(.56,.74,paint.g+.25*grit.b));
       slab+=vec3(.10,.085,.06)*smoothstep(.21,.13,flag.r);
       float gap=smoothstep(.0,.12,flag.r)*(1.-laid);
       land*=1.-.4*gap*smoothstep(.3,.6,A.z);
-      land=mix(land,slab,laid);
+      float bed_=smoothstep(.3,.6,A.z);land*=1.-.34*lies.shade*bed_*(1.-laid);
+      land=mix(land,slab*(1.-.40*lies.shade),laid);
+      n=normalize(mix(n,emboss(n,P,lies.metres),max(laid,.6*bed_)));
       n=normalize(n+vec3(flag.b-.5,0.,flag.a-.5)*.2*laid*detail);
    }
    // Petals, sharp where the eye can tell them apart.
@@ -105,7 +108,7 @@ export function turf(u:Fields){
    u.plates??={value:fracture()}
    u.petals??={value:litter()}
    const m=material(u,lawn)
-   m.fragmentShader='uniform sampler2D plates,petals;\n'+m.fragmentShader.replace('void main(){',closeupAlone+'\nvoid main(){')
+   m.fragmentShader='uniform sampler2D plates,petals;\n'+m.fragmentShader.replace('void main(){',closeupAlone+slabs+'\nvoid main(){')
    return m
 }
 
