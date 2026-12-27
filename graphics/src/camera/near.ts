@@ -1,115 +1,35 @@
 import {FrontSide,InstancedMesh,Matrix4,Mesh,SkinnedMesh,type BufferAttribute,type BufferGeometry,type Material,type Object3D,type PerspectiveCamera,type ShaderMaterial} from 'three'
 import {givesWay} from '../render/shy'
 import {V} from '../math'
+import {Cells,facing,read,spotOf,type Shape} from './cells'
+import type {Answer,Task} from './reader'
 
 // Every island tells the lens what to keep out of. But beams, bells, rails, cogs
 // and flags let the boom pass, or it would never come to rest, and there is
 // always something nobody has thought of. Whenever the lens came through such a
 // thing, there was nothing else to see for some pictures. This knows of
-// everything that is drawn, without being told: it reads the shapes themselves, a
-// little with every picture, as soon as an island stands.
+// everything that is drawn, without being told: it has the shapes themselves read,
+// on a thread of its own, as soon as an island stands.
 //
 // Leaves, grass and petals are not in it. They give way to the lens, see `shy.ts`.
 
 /** So far ahead of the lens a thing fills the picture. */
 export const close=1.05
 const fine=.1,reach=14,finger=.03
-// One number for three. Each goes in after the one before has been stirred, or the left side of a thing ends up with its right.
-const mixed=(i:number,j:number,k:number)=>{let h=Math.imul(i+0x1f35,0x9e3779b1);h=Math.imul((h^h>>>15)+j|0,0x85ebca77);h=Math.imul((h^h>>>13)+k|0,0xc2b2ae3d);return h^h>>>16||1}
-
-/** Where a shape has a surface: small cells, thirty-two of them to an entry, and which ways the surface looks there. */
-export class Cells{
-   private keys=new Int32Array(64)
-   private bits=new Int32Array(64)
-   private ways=new Uint8Array(64)
-   private many=0
-   // Sixteen cells wide: whether there is anything at all.
-   private readonly rough=new Set<number>()
-   // From where to where that goes. Beyond it nobody has to look.
-   private readonly from=[Infinity,Infinity,Infinity]
-   private readonly to=[-Infinity,-Infinity,-Infinity]
-   // The way of the triangle that is being read: two bits for each axis.
-   private way=63
-   /** `size` is how wide one cell is, in the measure of the shape. */
-   constructor(readonly size:number){}
-   private slot(key:number){
-      const {keys}=this,mask=keys.length-1
-      let at=key&mask
-      while(keys[at]&&keys[at]!==key)at=at+1&mask
-      return at
-   }
-   private li=NaN;private lj=0;private lk=0
-   mark(x:number,y:number,z:number){
-      const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z)
-      // Small triangles lie next to each other: as a rule it is the cell just marked.
-      if(i===this.li&&j===this.lj&&k===this.lk)return
-      this.li=i;this.lj=j;this.lk=k
-      const key=mixed(i>>2,j>>1,k>>2)
-      let at=this.slot(key)
-      if(!this.keys[at]){
-         if(++this.many>this.keys.length*.6){this.grow();at=this.slot(key)}
-         this.keys[at]=key;this.rough.add(mixed(i>>4,j>>4,k>>4));this.reaches(i>>4,j>>4,k>>4)
-      }
-      this.bits[at]|=1<<(i&3|(k&3)<<2|(j&1)<<4);this.ways[at]|=this.way
-   }
-   private reaches(i:number,j:number,k:number){
-      const {from,to}=this
-      if(i<from[0])from[0]=i;if(i>to[0])to[0]=i;if(j<from[1])from[1]=j;if(j>to[1])to[1]=j;if(k<from[2])from[2]=k;if(k>to[2])to[2]=k
-   }
-   /** Can there be anything within `r` cells of a place? A thing that has shrunk to nothing makes `r` as large as the world:
-    * the search ends where the shape does. */
-   any(x:number,y:number,z:number,r:number){
-      const {from,to}=this,i1=Math.min(to[0],Math.floor((x+r)/16)),j1=Math.min(to[1],Math.floor((y+r)/16)),k1=Math.min(to[2],Math.floor((z+r)/16))
-      const i0=Math.max(from[0],Math.floor((x-r)/16)),j0=Math.max(from[1],Math.floor((y-r)/16)),k0=Math.max(from[2],Math.floor((z-r)/16))
-      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(let k=k0;k<=k1;k++)if(this.rough.has(mixed(i,j,k)))return true
-      return false
-   }
-   /** Is there something that looks one of these ways? */
-   has(x:number,y:number,z:number,ways=63){
-      const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),at=this.slot(mixed(i>>2,j>>1,k>>2))
-      return (this.bits[at]>>>(i&3|(k&3)<<2|(j&1)<<4)&1)===1&&(this.ways[at]&ways)!==0
-   }
-   private grow(){
-      const {keys,bits,ways}=this
-      this.keys=new Int32Array(keys.length*2);this.bits=new Int32Array(keys.length*2);this.ways=new Uint8Array(keys.length*2)
-      for(let i=0;i<keys.length;i++)if(keys[i]){const at=this.slot(keys[i]);this.keys[at]=keys[i];this.bits[at]=bits[i];this.ways[at]=ways[i]}
-   }
-   /** A triangle, in cells: rows of points along its longest side, as close together as the cells are. Says how much work it was. */
-   triangle(ax:number,ay:number,az:number,bx:number,by:number,bz:number,cx:number,cy:number,cz:number,both=false):number{
-      const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,wx=cx-bx,wy=cy-by,wz=cz-bz
-      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx
-      this.way=both?63:facing(nx,ny,nz)
-      const u=ux*ux+uy*uy+uz*uz,v=vx*vx+vy*vy+vz*vz,w=wx*wx+wy*wy+wz*wz
-      // Its corners belong to its neighbours as well.
-      if(u<.16&&v<.16&&w<.16){this.li=NaN;this.mark(ax+(ux+vx)/3,ay+(uy+vy)/3,az+(uz+vz)/3);return 1}
-      if(v>u&&v>=w)return this.triangle(cx,cy,cz,ax,ay,az,bx,by,bz,both)
-      if(w>u&&w>=v)return this.triangle(bx,by,bz,cx,cy,cz,ax,ay,az,both)
-      this.li=NaN
-      const long=Math.sqrt(u),rows=Math.ceil(Math.sqrt((nx*nx+ny*ny+nz*nz)/u)/.85)
-      let marks=0
-      for(let j=0;j<=rows;j++){
-         const f=rows?j/rows:0,n=Math.ceil(long*(1-f)/.85)
-         for(let i=0;i<=n;i++){const g=n?i/n*(1-f):0;this.mark(ax+ux*g+vx*f,ay+uy*g+vy*f,az+uz*g+vz*f)}
-         marks+=n+1
-      }
-      return marks
-   }
-}
-
-/** Which ways something looks that points there: +x, -x, +y, -y, +z, -z. */
-function facing(x:number,y:number,z:number){
-   const l=.3*Math.sqrt(x*x+y*y+z*z)
-   return Number(x>l)|Number(x<-l)<<1|Number(y>l)<<2|Number(y<-l)<<3|Number(z>l)<<4|Number(z<-l)<<5
-}
-
 interface Body{mesh:Mesh;cells:Cells;at:V;radius:number;scale:number;first:number;all?:Float32Array}
 interface Job{cells:Cells;geometry:BufferGeometry;done:number;both:boolean;land?:Matrix4}
+const shapeOf=({geometry:{index,attributes},both,land}:Job):Shape=>({corners:(attributes.position as BufferAttribute).array,index:index?.array,both,land:land?.elements})
+// How much is handed to the reader in one frame: copying it is all the game itself still has to do.
+const handful=1e6
 
 export class Near{
    private readonly bodies:Body[]=[]
    private readonly shapes=new Map<BufferGeometry,Cells>()
    private readonly known=new WeakSet<Object3D>()
    private queue:Job[]=[]
+   private reader?:Worker|null
+   private readonly out=new Map<number,Job>()
+   private last=0
    // The bodies about him, looked up again a few times a second, and which of the many of one kind. Then those the boom meets: each with the
    // way into its own measure.
    private about:{body:Body;which?:number[]}[]=[]
@@ -125,10 +45,9 @@ export class Near{
    private readonly local=new V()
    /** `places` is wherever there is something to do: nobody needs the far side of the hills. `aside` are he and whoever flies along. */
    constructor(private readonly scene:Object3D,private readonly lens:PerspectiveCamera,places:Iterable<{x:number;z:number}>,private readonly aside:readonly Object3D[]=[]){
-      for(const p of places)for(const [x,z] of [[0,0],[reach,0],[-reach,0],[0,reach],[0,-reach],[10,10],[10,-10],[-10,10],[-10,-10]])this.spots.add(this.spot(p.x+x,p.z+z))
+      for(const p of places)for(const [x,z] of [[0,0],[reach,0],[-reach,0],[0,reach],[0,-reach],[10,10],[10,-10],[-10,10],[-10,-10]])this.spots.add(spotOf(p.x+x,p.z+z))
    }
-   private spot(x:number,z:number){return Math.floor(x/8)*4096+Math.floor(z/8)}
-   get waiting(){return this.queue.length}
+   get waiting(){return this.queue.length+this.out.size}
    /** Whatever has come into the scene since the last time. */
    survey(){
       const take=(o:Object3D)=>{
@@ -172,26 +91,34 @@ export class Near{
    work(ms:number){
       const now=performance.now(),until=now+ms
       if(now>=this.next){this.next=now+3000;this.survey()}
+      if(!this.queue.length||ms!==Infinity&&this.send())return
       while(this.queue.length){
-         if(!this.read(this.queue[0],until))return
+         const job=this.queue[0]
+         if((job.done=read(job.cells,shapeOf(job),this.spots,job.done,until))>=0)return
          this.queue.shift()
       }
    }
-   private read(job:Job,until:number){
-      const {geometry,cells,land,both}=job,{index}=geometry,position=geometry.attributes.position as BufferAttribute,p=position.array,n=index?index.count:position.count,k=1/cells.size,f=index?.array,{spots}=this,e=land?.elements
-      let marks=0
-      for(let i=job.done;i<n;i+=3){
-         const a=3*(f?f[i]:i),x=p[a],y=p[a+1],z=p[a+2]
-         if(!e||spots.has(this.spot(e[0]*x+e[4]*y+e[8]*z+e[12],e[2]*x+e[6]*y+e[10]*z+e[14]))){
-            const b=3*(f?f[i+1]:i+1),c=3*(f?f[i+2]:i+2)
-            marks+=cells.triangle(x*k,y*k,z*k,p[b]*k,p[b+1]*k,p[b+2]*k,p[c]*k,p[c+1]*k,p[c+2]*k,both)
-         }else marks+=.2
-         if(marks>2000){marks=0;if(performance.now()>until){job.done=i+3;return false}}
+   /** Hands some of it to the reader. Without one the game has to do it in between. */
+   private send(){
+      if(this.reader===undefined)try{
+         const reader=this.reader=typeof Worker==='undefined'?null:new Worker(new URL('./reader.ts',import.meta.url),{type:'module'})
+         if(reader){
+            reader.onmessage=({data:{id,found}}:MessageEvent<Answer>)=>{const job=this.out.get(id);if(job){this.out.delete(id);job.cells.found=found}}
+            reader.onerror=()=>{reader.terminate();this.reader=null;this.recall()}
+         }
+      }catch{this.reader=null}
+      if(!this.reader)return false
+      for(let bytes=0;this.queue.length&&bytes<handful;){
+         const job=this.queue.shift()!,{corners,index,...rest}=shapeOf(job) as Shape&{corners:Float32Array;index?:Uint32Array},id=++this.last
+         const task:Task={id,size:job.cells.size,corners:corners.slice(),index:index?.slice(),...rest,spots:id===1?[...this.spots]:undefined}
+         this.out.set(id,job);bytes+=corners.byteLength+(index?.byteLength??0)
+         this.reader.postMessage(task,[task.corners,task.index].filter(o=>!!o).map(o=>(o as Float32Array<ArrayBuffer>).buffer))
       }
       return true
    }
+   private recall(){this.queue.unshift(...this.out.values());this.out.clear()}
    /** Everything at once, for whoever has the time. */
-   finish(){this.next=0;this.work(Infinity)}
+   finish(){this.recall();this.next=0;this.work(Infinity)}
    private shown(o:Object3D|null){for(;o;o=o.parent)if(!o.visible)return false;return true}
    /** What there is within `far` metres of a place: to be called before `fills`. */
    gather(p:V,far:number){

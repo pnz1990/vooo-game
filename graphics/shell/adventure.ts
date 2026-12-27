@@ -143,7 +143,7 @@ export abstract class Adventure<R extends Told,G extends Scenery,L extends Lens>
    }
    draw(){
       const {run,g,lens}=this,{camera}=g,a=camera.aspect,prize=run.trail.prize
-      // It reads what there is to see while the title is up, and the rest in the first steps.
+      // What there is to see is read on a thread of its own; without one, while the title is up and in the first steps.
       const {places=[],items}=run.book as Told['book']&{places?:{at:V}[]}
       ;(lens.near??=new Near(g.scene,camera,[...items,...places].map(o=>o.at),[g.room.group])).work(this.playing?1.2:5)
       if(!this.playing)this.title()
