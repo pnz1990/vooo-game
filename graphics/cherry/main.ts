@@ -25,7 +25,7 @@ play(({qa,replay,persist,audio,muted,canvas})=>{
          const touched=air.update(ctx,run,angle)
          return touched?{tone:[86,83,79][touched.bell.phrase??0],volume:touched.volume}:undefined
       }},
-      warm:idle=>{const {open,hall,trunk}=game.realm;return new Promise<void>(here=>{void g.warm(idle,{open,hall,trunk},log.completed===2?'trunk':log.completed===1?'hall':'open',here)})},
+      warm:idle=>{const {open,hall,trunk}=game.realm;return new Promise<void>(here=>{void g.warmAll(idle,{open,hall,trunk},log.completed===2?'trunk':log.completed===1?'hall':'open',here)})},
       begun:()=>{if(run.gifts.late())run.speak('The chests we opened had false bottoms! Everything we found is in our bag now.',8)},
       // He dances to what one really hears, so the rules follow the band.
       before:()=>{

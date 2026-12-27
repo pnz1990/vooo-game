@@ -2,7 +2,7 @@
 // changes, it changes for all of them.
 import {spawn} from 'node:child_process'
 import {chromium} from 'playwright-core'
-const card=['--use-angle=vulkan','--enable-features=Vulkan','--enable-unsafe-webgpu','--enable-gpu','--ignore-gpu-blocklist']
+export const card=['--use-angle=vulkan','--enable-features=Vulkan','--enable-unsafe-webgpu','--enable-gpu','--ignore-gpu-blocklist']
 let screen
 // Without a window this browser draws with WebGPU but never puts it on the page. So it gets a screen that nobody sees.
 const display=()=>process.env.DISPLAY||(screen??=new Promise((done,fail)=>{

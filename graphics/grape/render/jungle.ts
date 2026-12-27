@@ -4,7 +4,6 @@ import type {Lamp} from '../../src/render/lamps'
 import {Mood} from '../../src/render/mood'
 import {makeSky} from '../../src/render/sky'
 import {Visibility} from '../../src/render/visibility'
-import {warmUp} from '../../src/render/warm'
 import {WaterStage} from '../../src/render/waterStage'
 import {motes,shafts,type Shaft} from '../../src/environment/shafts'
 import {ranges} from '../../src/world/ranges'
@@ -94,10 +93,10 @@ export class Jungle extends WaterStage{
       this.visibility.subdivide(site.still)
       this.mood.dress(this.scene,...more);this.shades.dirty()
    }
-   warm(idle:()=>boolean){
+   override warm(idle:()=>boolean){
       // Under the hill there is no water, and that way through the paints is asked for late: once now.
       this.lake.dry(this.renderer,this.camera,this.raw);this.renderer.setRenderTarget(null)
-      return warmUp(this,idle)
+      return super.warm(idle)
    }
    draw(t=this.time){
       this.beginFrame(t)

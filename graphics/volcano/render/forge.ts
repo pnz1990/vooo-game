@@ -6,7 +6,6 @@ import {Solids} from '../../src/gameplay/solids'
 import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
 import {makeSky} from '../../src/render/sky'
-import {warmUp} from '../../src/render/warm'
 import {Sight} from './sight'
 import {raise} from '../stage/mountain'
 import {ashUniforms,crust,kindle} from './ash'
@@ -60,7 +59,6 @@ export class Forge extends Stage{
    }
    // Call once everything is in the scene.
    kindle(){kindle(this.scene,this.ash);this.shades.dirty()}
-   warm(idle:()=>boolean){return warmUp(this,idle)}
    protected resizePasses(w:number,h:number){this.bent.setSize(w,h)}
    draw(t=this.time){
       this.beginFrame(t)

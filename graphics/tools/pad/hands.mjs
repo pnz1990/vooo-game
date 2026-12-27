@@ -1,6 +1,7 @@
 // What the tools beside this one share: a pad, a Chrome with a real window that reads it as Chrome on Windows does, and the built game.
 import net from 'node:net';import http from 'node:http';import {readFile} from 'node:fs/promises';import {extname,join} from 'node:path';import {execFileSync,spawn} from 'node:child_process';import {mkdirSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os'
 import {chromium} from 'playwright-core'
+import {card} from '../chrome.mjs'
 export const here=import.meta.dirname,scratch=process.env.SCRATCH??join(tmpdir(),'vooo-pad'),screen=scratch+'/fb';mkdirSync(screen,{recursive:true})
 export const wait=ms=>new Promise(r=>setTimeout(r,ms))
 export const say=line=>new Promise(r=>{const c=net.connect(7070,'127.0.0.1',()=>c.write(line));c.on('data',()=>{c.end();r(true)});c.on('close',()=>r(true));c.on('error',()=>r(false))})
@@ -20,7 +21,7 @@ export const serve=(root=process.env.ROOT??join(here,'../../dist/game'))=>new Pr
 const windows=()=>{const real=navigator.getGamepads.bind(navigator);navigator.getGamepads=()=>real().map(p=>p&&{id:'Unknown Gamepad (Vendor: 0000 Product: 0000)',mapping:'',index:p.index,connected:p.connected,timestamp:p.timestamp,buttons:p.buttons,
    axes:[0,0,0,0,p.axes[3],0,0,0,0,(([x,y])=>x||y?((Math.round(Math.atan2(x,-y)/Math.PI*4)+8)%8)/3.5-1:9/7)([p.axes[4],p.axes[5]])]})}
 export const browser=async(profile,{fresh=true,args=[]}={})=>{const dir=scratch+'/'+profile;if(fresh)rmSync(dir,{recursive:true,force:true})
-   const ctx=await chromium.launchPersistentContext(dir,{channel:'chromium',headless:false,viewport:null,env:{...process.env,DISPLAY:':77'},args:['--window-size=1366,860','--window-position=0,0','--no-first-run','--use-angle=vulkan','--enable-gpu','--ignore-gpu-blocklist',...args]}),page=ctx.pages()[0]??await ctx.newPage(),errors=[]
+   const ctx=await chromium.launchPersistentContext(dir,{channel:'chromium',headless:false,viewport:null,env:{...process.env,DISPLAY:':77'},args:['--window-size=1366,860','--window-position=0,0','--no-first-run',...card,...args]}),page=ctx.pages()[0]??await ctx.newPage(),errors=[]
    page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(windows)
    const words=async()=>(await page.evaluate(()=>document.body.innerText)).replace(/\s+/g,' ')
    return {ctx,page,errors,words}}

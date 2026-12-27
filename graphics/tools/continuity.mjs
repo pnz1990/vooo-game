@@ -21,12 +21,10 @@ await withViewer(async page=>{
    assert.equal(start.scale,process.env.DISPLAY_SCALE?1.6:1)
    console.log('Buffered',start)
    const heavy=await page.evaluate(()=>{
-      const gl=island.g.renderer.getContext(),pixel=new Uint8Array(4)
       const now=performance.now()
       let frames=0
       while(performance.now()-now<4880){
          stage.update(1/60,true)
-         gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
          frames++
       }
       return {frames,ms:performance.now()-now}

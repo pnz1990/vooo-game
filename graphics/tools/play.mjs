@@ -33,23 +33,21 @@ try{
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    const r=await p.evaluate(async([name,every,from,to,dear,eyes,full,later])=>{
-      const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),{blame}=await import('/tools/blame.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
+      const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),{blame}=await import('/tools/blame.ts'),{priced}=await import('/tools/price.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       run.journal.clock+=later
       const bot=new Bot(run),tick=1/120,small=document.createElement('canvas'),pen=small.getContext('2d'),kept=[],notes=[],scenes=[],last=new V(),chest=new V(),way=new V(),turned=g.camera.quaternion.clone(),still=g.camera.quaternion.clone()
       small.width=full?g.canvas.width:640;small.height=Math.round(small.width*g.canvas.height/g.canvas.width)
       const views=[],keep=file=>{I.draw();{const c=g.camera,e=c.position,l=c.getWorldDirection(new V()).multiplyScalar(4).add(e),f=v=>+v.toFixed(2);views.push(JSON.stringify([file,[f(e.x),f(e.y),f(-e.z)],[f(l.x),f(l.y),f(-l.z)],f(c.fov)]))}pen.drawImage(g.canvas,0,0,small.width,small.height);kept.push([file,small.toDataURL('image/jpeg',full?.9:.82)])}
-      const gl=g.renderer.getContext(),timer=gl.getExtension('EXT_disjoint_timer_query_webgl2'),dot=new Uint8Array(4),costs=[]
+      const costs=[]
       let rules=0,steps=0
       if(dear){const step=run.step.bind(run);run.step=o=>{const t=performance.now();step(o);rules+=performance.now()-t;steps++}}
       // The first pictures bring mirror and shadows up to date, and the cheapest of the rest counts: others use the card too.
       const price=()=>{
          const one={at:bot.here,s:bot.seconds,q:[],script:1e9,rules:steps?rules/steps*2:0,scene:run.trail.scene?.id};rules=steps=0
          for(let i=0;i<7;i++){
-            const q=i>1&&timer?gl.createQuery():undefined;if(q)gl.beginQuery(timer.TIME_ELAPSED_EXT,q)
-            const t=performance.now();I.draw();if(i>1)one.script=Math.min(one.script,performance.now()-t)
-            if(q){gl.endQuery(timer.TIME_ELAPSED_EXT);one.q.push(q)}
-            gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,dot)
+            if(i<2){I.draw();continue}
+            one.q.push(priced(g.renderer,()=>{const t=performance.now();I.draw();one.script=Math.min(one.script,performance.now()-t)}))
          }
          one.draws=g.renderer.info.render.calls;one.tris=g.renderer.info.render.triangles;costs.push(one)
       }
@@ -114,8 +112,7 @@ try{
       try{await play({run,bot,island:I,said:s=>console.log('· '+s)})}catch(e){end='STOPPED '+e.message}
       for(const [f,d] of kept)await window.keepPicture(f,d)
       for(const c of costs){
-         const v=[];for(const q of c.q){for(let i=0;i<400&&!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE);i++)await new Promise(f=>setTimeout(f,5));v.push(gl.getQueryParameter(q,gl.QUERY_RESULT)*1e-6);gl.deleteQuery(q)}
-         c.card=Math.min(...v);delete c.q
+         const v=[];for(const q of c.q)v.push(await q());c.card=Math.min(...v);delete c.q
       }
       return {end,seconds:bot.seconds,frames,falls:run.falls,scenes:scenes.map(o=>o.id+' '+o.at.toFixed(0)).join(', '),hearts:run.journal.hearts+'/'+run.journal.maxHearts,pictures:kept.length,notes,views,near:near/60,tight:tight/60,swings,costs,size:g.canvas.width+' x '+g.canvas.height}
    },[name,+(process.env.EVERY??5),+(process.env.FROM??0),+(process.env.TO??1e9),!!process.env.COST,!!process.env.EYES,!!process.env.FULL,+(process.env.LATER??0)])

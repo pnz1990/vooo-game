@@ -5,7 +5,6 @@ import {tick} from './game/run'
 import {berry,lore} from './ui/edition'
 import {STORY} from '../../src/game/story'
 import {play} from '../shell/chapter'
-import {ready} from '../shell/ready'
 
 play(({qa,replay,persist,canvas})=>{
    const game=new Island(canvas,persist?Journal.read(replay):new Journal(undefined,'berry',replay),qa),{run,g}=game,air=new Ambience()
@@ -15,7 +14,7 @@ play(({qa,replay,persist,canvas})=>{
       name:'berry',game,edition:berry,lore,story:STORY[1] as never,song:1,opening:'meadow',band:1,
       score:()=>[run.jan.battling?run.jan.hp===1?'bossPinch':'boss':'meadow',.64],
       air:{quiet:()=>air.quiet(),update:(ctx,angle)=>{air.update(ctx,run,angle)}},
-      warm:idle=>ready(g.renderer,g.scene,g.camera,idle),
+      warm:idle=>g.warm(idle),
       settled:quality=>{
          g.state.reflection=quality>=3?0:1
          if(g.state.reflection)g.lake.last=-100

@@ -8,6 +8,7 @@ import {Film,colourTarget} from './film'
 import {Meter} from './meter'
 import {Afterimage} from './afterimage'
 import {LIVE,Shades} from './shadow'
+import {warmUp} from './warm'
 import {Painter} from '../gpu/painter'
 
 /** No picture has more points than this, neither the one that is painted nor the one that is seen. */
@@ -59,6 +60,9 @@ export abstract class Stage{
       this.shades.dirty();this.afterimage.forget()
       return all
    }
+
+   /** While the title is up: everything there is on this island, so that nothing has to be made when he comes round a corner. */
+   warm(idle:()=>boolean){return warmUp(this,idle)}
 
    protected beginFrame(t:number){
       this.renderer.info.reset()

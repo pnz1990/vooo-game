@@ -1,38 +1,14 @@
-import * as T from 'three'
+import type * as T from 'three'
 import type {Painter} from '../gpu/painter'
 import {colourTarget} from './film'
 
-// Build every paint and hand over every mesh while the title is up. The first
-// strawberry or geyser to come into view would otherwise hold the picture until
-// its program is linked.
-export async function warmUp({renderer,scene,camera}:{renderer:Painter;scene:T.Scene;camera:T.PerspectiveCamera},idle:()=>boolean){
-   const small=colourTarget(16,9,true),spare=new T.Group(),seen=new Set<T.Material>()
-   scene.traverse(o=>{
-      if(o instanceof T.Mesh)for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){
-         seen.add(m)
-         const twin=new T.Mesh(o.geometry,m)
-         twin.frustumCulled=false
-         spare.add(twin)
-      }
-   })
-   const into=<R>(draw:()=>R)=>{
-      const before=renderer.getRenderTarget()
-      renderer.setRenderTarget(small)
-      const result=draw()
-      renderer.setRenderTarget(before)
-      return result
-   }
-   await Promise.all(into(()=>[renderer.compileAsync(scene,camera),renderer.compileAsync(spare,camera,scene)]))
-   if(idle()){
-      const was:(()=>void)[]=[]
-      scene.traverse(o=>{
-         const {visible,frustumCulled}=o,count=o instanceof T.InstancedMesh?o.count:0
-         was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;if(o instanceof T.InstancedMesh)o.count=count})
-         o.visible=true;o.frustumCulled=false
-         if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
-      })
-      into(()=>{renderer.render(scene,camera);renderer.render(spare,camera)})
-      for(const undo of was)undo()
-   }
+// Has every paint made and every shape handed over while the title is up. The first strawberry or geyser to come into
+// view would otherwise hold the picture until its program is there. While nobody plays it is done as fast as it goes.
+// Once he is on his way, only a little of it at a time.
+export async function warmUp({renderer,scene}:{renderer:Painter;scene:T.Scene},idle:()=>boolean,roots:readonly T.Object3D[]=scene.children){
+   // What the card makes, it makes for one kind of picture: for the one an island is painted in.
+   const small=colourTarget(16,9,true),list:T.Mesh[]=[]
+   for(const r of roots)r.traverse(o=>{if((o as T.Mesh).isMesh)list.push(o as T.Mesh)})
+   await renderer.prepare(list,small,()=>idle()?40:2)
    small.dispose()
 }

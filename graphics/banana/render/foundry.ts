@@ -135,21 +135,6 @@ export class Foundry extends Stage{
       if(pair!==this.seen.pair){this.seen.pair=pair;set(this.pair,pair)}
       if((inner||deep)!==this.seen.shaft){this.seen.shaft=inner||deep;set(this.shaft,inner||deep)}
    }
-   async warm(idle:()=>boolean){
-      const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
-      const into=<R>(draw:()=>R)=>{const before=renderer.getRenderTarget();renderer.setRenderTarget(small);const r=draw();renderer.setRenderTarget(before);return r}
-      const every:T.Mesh[]=[...this.inner,...this.outer,...this.deep,...this.shaft,...this.high,...this.round,...this.pair]
-      for(const m of every)m.layers.enable(0)
-      this.seen={inner:true,outer:true,deep:true,shaft:true,tower:true,depot:true,pair:true}
-      await into(()=>renderer.compileAsync(scene,camera))
-      if(idle()){
-         const undo:(()=>void)[]=[]
-         scene.traverse(o=>{if(!(o instanceof T.Mesh))return;const {frustumCulled,visible}=o,n=o instanceof T.InstancedMesh?o.count:0;undo.push(()=>{o.frustumCulled=frustumCulled;o.visible=visible;if(o instanceof T.InstancedMesh)o.count=n});o.frustumCulled=false;o.visible=true;if(o instanceof T.InstancedMesh)o.count=Math.max(1,n)})
-         into(()=>renderer.render(scene,camera))
-         for(const f of undo)f()
-      }
-      small.dispose()
-   }
    private behind(){
       const l:T.Mesh[]=[];if(this.staged||!this.seen.outer||this.bank.inhall.value)return l
       for(const m of this.about){

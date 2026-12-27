@@ -5,6 +5,7 @@ import {V} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
 import {colourTarget,pass} from '../../src/render/film'
 import {globals,type Fields} from '../../src/render/field'
+import {warmUp} from '../../src/render/warm'
 import {Visibility} from '../../src/render/visibility'
 import {firmament,shafts} from './firmament'
 import {indoors,murky,type Glow} from './glow'
@@ -73,59 +74,15 @@ export class Heaven extends Stage{
          m.needsUpdate=true
       }
    }
-   // Build every paint and hand over every mesh while the title is up, or
-   // the first tree to come into view holds the picture until it is linked.
-   // The side of the gate he wakes on comes first. Once play has begun, the
-   // rest is handed over a few pieces at a time.
-   async warm(idle:()=>boolean,places:Record<Roof,T.Object3D>,first:Roof='open',here:()=>void=()=>{}){
-      const {renderer,scene,camera}=this,small=colourTarget(16,9,true)
-      const into=<R>(draw:()=>R)=>{
-         const before=renderer.getRenderTarget()
-         renderer.setRenderTarget(small)
-         const result=draw()
-         renderer.setRenderTarget(before)
-         return result
-      }
-      // A stand-in for a mesh in one of its paints.
-      const twin=(o:T.Mesh,paint:T.Material)=>{
-         if(!(o instanceof T.InstancedMesh))return new T.Mesh(o.geometry,paint)
-         const q=new T.InstancedMesh(o.geometry,paint,0)
-         q.instanceMatrix=o.instanceMatrix;q.instanceColor=o.instanceColor;q.count=1
-         return q
-      }
+   // The paints are others under every roof. Those of the side of the gate he wakes on come first: with them one can
+   // begin (`here`), and the rest is seen to behind his back.
+   async warmAll(idle:()=>boolean,places:Record<Roof,T.Object3D>,first:Roof='open',here:()=>void=()=>{}){
       for(const below of [first,...(['open','hall','trunk'] as const).filter(k=>k!==first)]){
          const elsewhere=(Object.keys(places) as Roof[]).filter(k=>k!==below).map(k=>places[k])
-         const roots=scene.children.filter(o=>!elsewhere.includes(o)&&(below==='open'||o!==this.dome)),spare=new T.Group(),all:T.Mesh[]=[],seen=new Set<T.Material>()
-         for(const root of roots)root.traverse(o=>{
-            if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh)return
-            all.push(twin(o,([o.material].flat() as T.Material[])[0]))
-            for(const m of (o.userData.paints??[]) as T.Material[])if(!seen.has(m)){seen.add(m);spare.add(twin(o,m))}
-         })
-         for(const o of [...all,...spare.children])o.frustumCulled=false
          this.descend(below)
-         await Promise.all(into(()=>[...roots,spare,this.mere.scene].map(o=>renderer.compileAsync(o,camera,scene))))
-         if(idle()){
-            const was:(()=>void)[]=[]
-            for(const o of scene.children)if(!roots.includes(o)){const {visible}=o;was.push(()=>{o.visible=visible});o.visible=false}
-            for(const root of roots)root.traverse(o=>{
-               const {visible,frustumCulled}=o,{mask}=o.layers,count=o instanceof T.InstancedMesh?o.count:0
-               was.push(()=>{o.visible=visible;o.frustumCulled=frustumCulled;o.layers.mask=mask;if(o instanceof T.InstancedMesh)o.count=count})
-               o.visible=true;o.frustumCulled=false;o.layers.enable(0)
-               if(o instanceof T.InstancedMesh)o.count=Math.max(1,count)
-            })
-            this.descend(below)
-            into(()=>{renderer.render(scene,camera);renderer.render(spare,camera)})
-            for(const undo of was)undo()
-         }else for(const list=[...all,...spare.children];list.length;){
-            const some=new T.Group()
-            some.add(...list.splice(0,6))
-            await new Promise(requestAnimationFrame)
-            into(()=>renderer.render(some,camera))
-         }
-         // Enough to begin with. The others are seen to behind his back.
+         await warmUp(this,idle,[...this.scene.children.filter(o=>!elsewhere.includes(o)&&(below==='open'||o!==this.dome)),this.mere.scene])
          if(below===first){here();await new Promise(r=>setTimeout(r,90))}
       }
-      small.dispose()
    }
    protected resizePasses(w:number,h:number){this.lit.setSize(w,h);this.mere.resize(w,h)}
    draw(t=this.time){

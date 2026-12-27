@@ -11,6 +11,7 @@ export function moving<O extends T.Object3D>(o:O){
    o.traverse(m=>{m.userData.moves=true;if(m.layers.isEnabled(STILL)){m.layers.disable(STILL);m.layers.enable(LIVE)}})
    return o
 }
+// Layers 3 to 18 are theirs.
 const firstLayer=3,batches=16
 // The sun never stands still, and a shadow that follows it in steps ticks like
 // a clock. So each map is drawn anew all the time, a slice in every frame, out

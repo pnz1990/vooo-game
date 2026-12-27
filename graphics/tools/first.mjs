@@ -21,22 +21,17 @@ try{
       // As the page does it: one real picture, everything else behind the title, and then he steps ashore.
       I.draw();const t0=performance.now();await g.warm?.(()=>true);const warmed=performance.now()-t0
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
-      const bot=new Bot(run),tick=1/120,gl=renderer.getContext(),dot=new Uint8Array(4),news=[],times=[]
-      // Who asks for a program is told by the thing that is being drawn when it is made.
+      const bot=new Bot(run),tick=1/120,news=[],times=[]
+      // Who asks for something new is told by the painter.
       let who=[],n=0,spill,down=0
-      const known=new WeakSet();g.scene.traverse(o=>{if(o.geometry)known.add(o.geometry)})
-      const old=renderer.renderBufferDirect.bind(renderer),named=o=>[o.name,o.parent?.name,o.parent?.parent?.name].filter(Boolean).join(' < ')||o.type
-      renderer.renderBufferDirect=(c,s,o,m,q,k)=>{
-         const had=info.programs.length,pictures=info.memory.textures;old(c,s,o,m,q,k);const what=[]
-         if(info.programs.length>had)what.push('PROGRAM');if(info.memory.textures>pictures)what.push('texture');if(!known.has(o)){known.add(o);what.push('shape of '+(o.attributes.position?.count??0))}
-         if(what.length)who.push([what.join('+'),named(q),c===g.camera?'':'for a shadow or a mirror'])
-      }
+      const named=o=>[o?.name,o?.parent?.name,o?.parent?.parent?.name].filter(Boolean).join(' < ')||o?.type
+      renderer.told=(what,o)=>who.push([what,named(o)])
       const picture=()=>{
-         who=[];const t=performance.now();I.draw();const ms=performance.now()-t;gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,dot);times.push(ms)
+         who=[];const t=performance.now();I.draw();const ms=performance.now()-t;times.push(ms)
          if((who.length||ms>slow)&&news.length<600)news.push({s:bot.seconds,at:bot.here,ms,who,scene:run.trail.scene?.id})
       }
       for(let i=0;i<20;i++)picture()
-      const start={programs:info.programs.length,...info.memory},early=news.splice(0);times.length=0
+      const start={programs:info.programs.length},early=news.splice(0);times.length=0
       bot.watch=()=>{
          if((spill&&!run.spill&&!run.down)||(down>0&&run.down<=0)){pip.reset(run);gait.reset(run.hero);lens.recover()}
          spill=run.spill;down=run.down
@@ -46,10 +41,10 @@ try{
          lens.render(1/60);g.state.hour=I.hour(run.journal.clock);if(n/2%every===0)picture()
       }
       let end='played to the end';try{await play({run,bot,island:I,said:()=>{}})}catch(e){end='STOPPED '+e.message}
-      times.sort((a,b)=>a-b);return {end,warmed,early,start,after:{programs:info.programs.length,...info.memory},news,many:times.length,at:[.5,.95,.99,1].map(f=>times[Math.floor((times.length-1)*f)])}
+      times.sort((a,b)=>a-b);return {end,warmed,early,start,after:{programs:info.programs.length},news,many:times.length,at:[.5,.95,.99,1].map(f=>times[Math.floor((times.length-1)*f)])}
    },[name,+(process.env.EVERY??3),+(process.env.SLOW??14)])
    const line=o=>`  ${o.s.toFixed(1).padStart(6)} s ${o.ms.toFixed(0).padStart(4)} ms at ${o.at}${o.scene?' ('+o.scene+')':''}  ${o.who.slice(0,6).map(w=>w.filter(Boolean).join(' · ')).join('  |  ')}${o.who.length>6?`  and ${o.who.length-6} more`:''}`
-   console.log(`${name}: ${r.end}; prepared in ${(r.warmed/1000).toFixed(1)} s; ${r.start.programs} programs, ${r.start.geometries} shapes, ${r.start.textures} textures at the start, ${r.after.programs}, ${r.after.geometries}, ${r.after.textures} at the end`)
+   console.log(`${name}: ${r.end}; prepared in ${(r.warmed/1000).toFixed(1)} s; ${r.start.programs} programs at the start, ${r.after.programs} at the end`)
    console.log(`${r.many} pictures; script for one: half of them under ${r.at[0].toFixed(1)} ms, 95 % under ${r.at[1].toFixed(1)}, 99 % under ${r.at[2].toFixed(1)}, the longest ${r.at[3].toFixed(1)}`)
    if(r.early.length)console.log('in the first pictures:\n'+r.early.map(line).join('\n'))
    console.log(r.news.length+' pictures with something new or slow:\n'+r.news.map(line).join('\n'))

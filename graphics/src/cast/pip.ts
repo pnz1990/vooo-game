@@ -208,6 +208,8 @@ function sparks(u:Fields){
   return stars
 }
 
+/** The layer of what is painted when all else is done. No other has it (`shadow.ts` takes 1 to 18, `shadowplay.ts` 30). */
+const airy=29
 export class Pip {
  node=new T.Group()
  heart=new T.Group()
@@ -246,14 +248,14 @@ export class Pip {
     this.outside.value=active
     this.occluders.value=null
     for(const mesh of this.heart.children)if(mesh instanceof T.Mesh&&mesh.material.transparent){
-       mesh.layers.set(active?3:0)
+       mesh.layers.set(active?airy:0)
     }
  }
  finish(renderer:Painter,camera:T.Camera,depth:T.DepthTexture){
     if(!this.outside.value||!this.node.visible)return
     const mask=camera.layers.mask,clear=renderer.autoClear
     this.occluders.value=depth
-    camera.layers.set(3)
+    camera.layers.set(airy)
     renderer.autoClear=false
     renderer.render(this.heart,camera)
     renderer.autoClear=clear

@@ -1,9 +1,8 @@
-import {chromium} from 'playwright'
+import {chrome} from './chrome.mjs'
 import {mkdir} from 'node:fs/promises'
 const dir='test-results/live'
 await mkdir(dir,{recursive:true})
-const browser=await chromium.launch({headless:!process.env.MESA,args:['--enable-gpu','--disable-gpu-watchdog',
-  ...process.env.MESA?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']]})
+const browser=await chrome()
 const base=process.env.SITE||'https://pnz1990.github.io/vooo-game/graphics/'
 const width=Number(process.env.W||1270),height=Number(process.env.H||715)
 try{

@@ -83,6 +83,9 @@ export class Painter{
    private common={m:memory(new ArrayBuffer(0)),roll:0,at:0,size:0}
    private commonGroup?:GPUBindGroup
    private readonly skeletons=new WeakMap<T.Skeleton,{roll:number;at:number;bind:T.Matrix4;back:T.Matrix4}[]>()
+   /** Told of whatever has to be made while the picture waits for it, and for which thing: a paint, a shape. */
+   told?:(what:string,o?:T.Object3D)=>void
+   private who?:T.Object3D
    /** Told of every pass, by whoever measures: may put marks of time around it. If it wants everything `apart`, each thing gets a pass of its own. */
    clock?:{writes(what?:string):GPURenderPassTimestampWrites|undefined;apart?:boolean}
 
@@ -192,7 +195,7 @@ export class Painter{
       let c=this.copies.get(key)
       const data=(array instanceof Float32Array||array instanceof Uint32Array)?array:usage&GPUBufferUsage.INDEX?(array instanceof Uint16Array?array:Uint32Array.from(array)):Float32Array.from(array),size=Math.max(4,Math.ceil(data.byteLength/4)*4)
       if(!c||c.size<size){
-         c?.buffer.destroy()
+         c?.buffer.destroy();this.told?.(`shape of ${Math.ceil(size/1024)} KB`,this.who)
          // Written, not mapped: mapped buffers take the browser four times as long.
          this.copies.set(key,c={buffer:this.device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST}),version,used:0,size})
          this.write(c.buffer,data)
@@ -228,6 +231,10 @@ export class Painter{
       const c=this.copy(b,plain,b.version,GPUBufferUsage.VERTEX,plain===b.array?b.updateRanges:undefined)
       b.clearUpdateRanges();b.onUploadCallback()
       return c
+   }
+   private indices(a:T.BufferAttribute){
+      const known=this.copies.get(a)
+      return known&&known.version===a.version?known:this.copy(a,a.array,a.version,GPUBufferUsage.INDEX)
    }
    private seats(o:T.InstancedMesh){
       const a=o.instanceMatrix,b=o.instanceColor
@@ -303,6 +310,7 @@ export class Painter{
    private pipe(u:Use,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,shape:Shape){
       const key=sheet.key+shape+lookOf(m,turned)
       let p=u.pipes.get(key)??u.program.pipelines.get(key)
+      if(!p)this.told?.('paint',this.who)
       if(!p)u.program.pipelines.set(key,p=this.device.createRenderPipeline(pipeline(u.program,m,turned,sheet,shape)))
       u.pipes.set(key,p)
       return p
@@ -353,6 +361,7 @@ export class Painter{
    /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
    private ready(i:Item){
       const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=g.index
+      this.who=o
       const count=many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
       const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
       if(!(length>0)||!(count>0))return false
@@ -367,7 +376,7 @@ export class Painter{
       }
       i.count=Number.isFinite(count)?Math.min(count,most):most
       if(index){
-         const known=this.copies.get(index);i.index=known&&known.version===index.version?known:this.copy(index,index.array,index.version,GPUBufferUsage.INDEX);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
+         i.index=this.indices(index);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
       }else i.index=undefined
       i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
       i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,i.sheet,shapeOf(o))
@@ -559,11 +568,22 @@ export class Painter{
       try{draw()}finally{this.jobs=undefined}
       return Promise.all(jobs)
    }
-   /** Makes ready whatever is in there, seen or not, for the picture that is set now. */
-   async compileAsync(scene:T.Object3D,_camera?:T.Camera,_around?:T.Object3D|null){
-      const sheet=this.sheet(this.target),jobs=new Set<Promise<unknown>>()
-      scene.traverse(o=>{const m=o as T.Mesh;if(m.isMesh&&(m.material as T.Material).visible)this.order(m,m.geometry,m.material as T.ShaderMaterial,sheet,jobs)})
+   /** Makes ready whatever these things may need in such a picture, whether one sees them or not. All paints they wear, or
+    * may change to (`userData.paints`), at once; then their shapes and textures, for so many milliseconds at a time. */
+   async prepare(list:readonly T.Mesh[],into:T.RenderTarget,slice:()=>number){
+      const sheet=this.sheet(into),jobs=new Set<Promise<unknown>>(),paints=(o:T.Mesh)=>new Set([o.material,o.userData.paints??[]].flat() as T.ShaderMaterial[])
+      for(const o of list)for(const m of paints(o))if(m.visible)this.order(o,o.geometry,m,sheet,jobs)
       await Promise.all(jobs)
+      let t=performance.now()
+      for(const o of list){
+         const {geometry:g}=o
+         if(g.index)this.indices(g.index)
+         for(const a of Object.values(g.attributes))this.attribute(a as Attribute)
+         if((o as unknown as T.InstancedMesh).isInstancedMesh)this.seats(o as unknown as T.InstancedMesh)
+         for(const m of paints(o))for(const {value} of Object.values(m.uniforms??{}))if((value as T.Texture|null)?.isTexture&&!(value as T.Texture).isRenderTargetTexture)onCard(value as T.Texture)
+         if(performance.now()-t<slice())continue
+         await new Promise(done=>setTimeout(done));t=performance.now()
+      }
    }
    dispose(){this.beat=undefined;this.flush();this.context.unconfigure()}
 }
