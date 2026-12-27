@@ -76,6 +76,8 @@ const twofold=(p:Program,m:T.Material)=>m.depthTest&&m.depthWrite&&p.cuts<2&&(m.
 export const bare=({depth}:Sheet):Sheet=>({key:'|'+(depth??''),colours:[],depth,canvas:false})
 const bounds=new T.Box3(),standing=new T.Vector3()
 
+/** Is it in this scene, and is nothing hidden that it hangs on? */
+function shown(o:T.Object3D,scene:T.Object3D){let p:T.Object3D|null=o;for(;p&&p.visible;p=p.parent)if(p===scene)return true;return false}
 export class Painter{
    autoClear=true
    readonly device=card!.device
@@ -170,6 +172,7 @@ export class Painter{
       this.close();(card!.three.backend as unknown as {textureUtils:{_generateMipmaps(t:GPUTexture,e:GPUCommandEncoder):void}}).textureUtils._generateMipmaps(onCard(t).texture,this.encoder())
    }
    flush(){
+      this.moment++
       this.close()
       if(!this.orders)return
       this.strip.send();this.bones.send();this.chosen?.seats.send();this.chosen?.tints.send()
@@ -377,6 +380,12 @@ export class Painter{
    private readonly clearThings:Item[]=[]
    private gather(o:T.Object3D,camera:T.Camera,group:number,over:T.Material|null,view:View|undefined,world:World|undefined){
       if(!o.visible)return
+      group=this.visit(o,camera,group,over,view,world)
+      const {children}=o
+      for(let i=0;i<children.length;i++)this.gather(children[i],camera,group,over,view,world)
+   }
+   /** One thing, without what hangs on it. The answer is the group its children belong to. */
+   private visit(o:T.Object3D,camera:T.Camera,group:number,over:T.Material|null,view:View|undefined,world:World|undefined):number{
       if(o.layers.test(camera.layers)){
          if((o as T.Group).isGroup)group=o.renderOrder
          else if((o as T.Mesh).isMesh||(o as unknown as T.Line).isLine||(o as unknown as T.Points).isPoints){
@@ -397,8 +406,7 @@ export class Painter{
             }
          }
       }
-      const {children}=o
-      for(let i=0;i<children.length;i++)this.gather(children[i],camera,group,over,view,world)
+      return group
    }
    /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
    private ready(i:Item){
@@ -439,8 +447,9 @@ export class Painter{
       if(changed||c.roll!==this.roll){c.at=this.strip.take(size);this.strip.m.f.set(c.m.f,c.at/4);c.roll=this.roll}
       this.commonGroup??=this.device.createBindGroup({layout:this.press.commonLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size}}]})
    }
-   render(scene:T.Object3D,camera:T.Camera){
-      if(scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
+   /** `only`: whoever knows already what can be in the picture saves the way through the whole scene. */
+   render(scene:T.Object3D,camera:T.Camera,only?:readonly T.Mesh[]){
+      if(scene.matrixWorldAutoUpdate){scene.updateMatrixWorld();this.moment++}
       if(camera.parent===null&&camera.matrixWorldAutoUpdate)camera.updateMatrixWorld()
       const {solid,clearThings}=this,world=scene as T.Scene
       if(world.isScene)world.onBeforeRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
@@ -451,7 +460,9 @@ export class Painter{
       let sheet=this.sheet(this.target)
       land?.begin(view!,`${sheet.key} ${camera.layers.mask} ${view!.clip} ${view!.dress?1:0}`,camera,frustum)
       if(view)this.hands?.begin(view,camera,frustum)
-      this.gather(scene,camera,0,world.isScene?world.overrideMaterial:null,view,land)
+      const over=world.isScene?world.overrideMaterial:null
+      if(only){for(const o of only)if(shown(o,scene))this.visit(o,camera,0,over,view,land)}
+      else this.gather(scene,camera,0,over,view,land)
       solid.sort((a,b)=>a.group-b.group||a.order-b.order||a.m.id-b.m.id||a.z-b.z||a.o.id-b.o.id)
       clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
       const all=[...solid,...clearThings],followed=this.target!==null&&this.target===this.followed
@@ -558,6 +569,8 @@ export class Painter{
    followed?:T.RenderTarget
    private readonly movers:Item[]=[]
    pictures=0
+   /** Nothing in the scene moves between two passes of one moment. Off it goes to the card, and the next one begins. */
+   moment=0
    private stageNow=new Float32Array(apart/4);private stageWas=new Float32Array(apart/4)
    private stepGroup?:GPUBindGroup
    private follow(seen:readonly Item[],whole:boolean){

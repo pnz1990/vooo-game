@@ -145,7 +145,7 @@ export class Aura{
    private readonly sun=new T.Vector3()
    private held=false
    private past?:T.Texture
-   constructor(private readonly u:Fields,painter:Painter,slices=2,steps=5){
+   constructor(private readonly u:Fields,painter:Painter,slices=1,steps=5){
       const fine={slices,steps},code=(s:string)=>s.replaceAll('SLICES',String(fine.slices)).replaceAll('STEPS',String(fine.steps)),again={...values,back:'mat4',held:'float'},store='texture_storage_2d<rgba16float,write>',look_='loose texture_2d<f32>'
       this.steps=[
          new Sum(painter,{label:'aura, thin',values,stuff:{depth:'texture_depth_2d',flat_:'texture_storage_2d<r32float,write>'},code:thin}),

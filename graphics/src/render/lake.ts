@@ -260,7 +260,10 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     // Whatever is drawn after this has to know how far away the water is.
     gl_FragDepth=solid;
     vec4 matte=texture(sceneColour,tex);
-    vec3 behind=matte.rgb*mix(shadeCavities(ray*(toObject/length(ray))),1.,matte.a);
+    // Whatever shines, and the sky, has no hollows: there nobody has to look for them.
+    vec3 seenAt=ray*(toObject/length(ray)),dx=dFdx(seenAt),dy=dFdy(seenAt);
+    vec3 behind=matte.rgb;
+    if(matte.a<.996&&solid<.999999)behind*=mix(shadeCavities(seenAt,dx,dy),1.,matte.a);
     behind+=backlight(direction,toObject/length(ray),matte.a);
     float signY=direction.y>0.?1.:-1.;
     float denom=signY*max(abs(direction.y),.00016);

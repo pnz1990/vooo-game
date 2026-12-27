@@ -68,6 +68,7 @@ export class Shades{
  dynamic=false
  cycling=false
  private casters:T.Mesh[]=[]
+ private readonly among=new Map<number,T.Mesh[]>()
  private work:Partial<Record<Slot,Work>>={}
  private turn=0
  opaque=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
@@ -95,7 +96,7 @@ export class Shades{
    for(const w of Object.values(this.work))w.at=-1
  }
  private collect(scene:T.Scene){
-   const weights=new Float64Array(batches)
+   const weights=new Float64Array(batches);this.among.clear()
    scene.traverse(o=>{
       if(o instanceof T.Mesh&&o.layers.isEnabled(STILL))this.casters.push(o)
    })
@@ -118,7 +119,10 @@ export class Shades{
  private paint(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility){
     visibility.select(c.camera,0,this.dress)
     renderer.setRenderTarget(c.target)
-    renderer.render(scene,c.camera)
+    const {mask}=c.camera.layers
+    let few=this.among.get(mask)
+    if(!few)this.among.set(mask,few=this.casters.filter(o=>o.layers.mask&mask))
+    renderer.render(scene,c.camera,few)
  }
  // All of it at once, but a quarter after the other: the card has no room for more.
  private whole(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility){

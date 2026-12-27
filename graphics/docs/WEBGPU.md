@@ -82,7 +82,21 @@ picture is from one painted 64 times over.
 | script | 7.68 ms | 5.71 ms | 6.00 ms | 6.10 ms |
 | dots painted for a picture | 5.31 million | 3.24 million | 3.24 million | 3.24 million |
 
-The last column is from 100 pictures each. The day it was taken the build before it, with point 2 only, came to 3.48 ms and
+Since then `tools/ablate.mjs` has asked every pass what each of its parts costs, and the card is at 3.20 ms, 2.9 times less
+than before (Berry 4.3 times), script at 4.85 ms:
+
+| what | saved | how far from the truth, standing |
+|---|---:|---:|
+| hollows of the lake pass: two factors instead of a matrix for every look, none where they do not count | .11 ms | 2.04, as before |
+| four looks a picture instead of twelve, somewhere else each time, laid together by the afterimage | .17 ms | 2.19 |
+| `aura` with one slice of the half circle instead of two | .24 ms | 2.21 |
+| things without holes first in the depth pass | .20 ms on Berry | the same picture |
+
+What did not help: shadows cost .1 ms in all, so fewer looks into them are not worth it, but finer ones are nearly free.
+Grass without its question whether it touches the lens: nothing. Corners alone are a fifth of a picture, so leaving out
+what is behind a hill could save .3 ms at most, on Berry. Taking the hollows from `aura`: too coarse.
+
+The last column of the table above is from 100 pictures each. The day it was taken the build before it, with point 2 only, came to 3.48 ms and
 6.30 ms, so compare columns with care. The aim is a quarter of the first column. The card is at two fifths, script at
 four fifths. What is left of script:
 moving everything once (.5 ms), looking through the scene (.3), the shadows' slices (1), the game itself (1), and

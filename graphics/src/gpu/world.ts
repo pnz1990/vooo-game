@@ -46,7 +46,7 @@ interface Seat{
    things:Thing[];matrix:Float64Array;versions:number;count:number;turned:boolean;at:number
    // As exact as three.js has it: rounded to what the card gets, nearly nothing would ever be where it was.
    /** How long it has stood where it is now, if that is not where it was entered. */
-   rest:number;last:Float64Array;swaps:number;worn?:T.Material;seen:number
+   rest:number;last:Float64Array;swaps:number;worn?:T.Material;seen:number;checked:number
    range?:{from:number;shape:Float32Array}
 }
 interface Part{thing:Thing;m:T.ShaderMaterial}
@@ -280,7 +280,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
          else add(g,0)
       }
       const matrix=Float64Array.from(o.matrixWorld.elements)
-      return {things,matrix,last:matrix.slice(),versions:versionsOf(g,o),count,turned:o.matrixWorld.determinant()<0,rest:0,swaps:0,seen:-9,at:this.seats.size}
+      return {things,matrix,last:matrix.slice(),versions:versionsOf(g,o),count,turned:o.matrixWorld.determinant()<0,rest:0,swaps:0,seen:-9,checked:-1,at:this.seats.size}
    }
    private place(t:Thing,i:number){
       const f=new Float32Array(20),u=new Uint32Array(f.buffer);f.set(this.seats.get(t.o)!.matrix);u[16]=t.seat
@@ -306,9 +306,8 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
    private fresh=false
    private readonly eye=new T.Vector3()
    /** Is this thing in good hands? Then nobody else has to see to it in this picture. */
-   take(o:T.Mesh,m:T.Material):boolean{
-      const s=this.seats.get(o)
-      if(!s||m.transparent)return false
+   /** Is it still what was entered, and where it was? It is asked once in a picture, however many passes that has. */
+   private stands(o:T.Mesh,s:Seat):boolean{
       const e=o.matrixWorld.elements
       if(!same(s.matrix,e)){
          // It has gone somewhere else. When it has been there for a while it is entered anew.
@@ -317,6 +316,12 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       }
       const g=o.geometry
       if(g!==s.things[0].g||o.userData.loose||versionsOf(g,o)!==s.versions||s.things[0].many&&(o as T.InstancedMesh).count!==s.count)return false
+      s.checked=this.painter.moment;return true
+   }
+   take(o:T.Mesh,m:T.Material):boolean{
+      const s=this.seats.get(o)
+      if(!s||m.transparent)return false
+      if(s.checked!==this.painter.moment&&!this.stands(o,s))return false
       const view=this.view!,r=this.roster!,sun=view.threshold===0,{userData:d}=o
       s.seen=this.painter.pictures
       if(!view.dress){if(s.worn&&s.worn!==m&&++s.swaps>6)return false;s.worn=m}
@@ -383,7 +388,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       const e=card!.device.createRenderBundleEncoder({label:'world',colorFormats:sheet.colours,depthStencilFormat:sheet.depth})
       let pipe:GPURenderPipeline|undefined,use:unknown,buffers:GPUBuffer[]=[],index:GPUBuffer|undefined
       e.setBindGroup(0,painter.stageGroup(this.stage),[r.at*8192])
-      for(let k=0;k<parts.length;k++){
+      // For the depth first whatever has no holes. A leaf behind a rock is then left out before anybody asks for its outline.
+      const row=parts.map((_,k)=>k);if(deep)row.sort((a,b)=>parts[a].use.program.cuts-parts[b].use.program.cuts||a-b)
+      for(const k of row){
          const {thing:t}=r.list[k],p=parts[k],now=deep?p.deep:p.pipe
          if(!now)continue
          if(now!==pipe)e.setPipeline(pipe=now)

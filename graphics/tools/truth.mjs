@@ -53,7 +53,7 @@ async function open(b,name){
 }
 const paint=p=>p.evaluate(async({W,H})=>{
    const {g,clock}=window.island,I=window.island,A=g.afterimage,{device:dev}=g.renderer,out={moments:{},pictures:{}},side=8
-   g.state.scale=1;g.state.aa=0;g.resize()
+   g.state.scale=1;if('aa' in g.state)g.state.aa=0;g.resize()
    const sums=dev.createBuffer({size:W*H*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST}),back=dev.createBuffer({size:W*H*16,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
    const add=dev.createComputePipeline({layout:'auto',compute:{module:dev.createShaderModule({code:`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var<storage,read_write> s:array<vec4f>;
       @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) i:vec3u){if(i.x>=${W}u||i.y>=${H}u){return;}let k=i.y*${W}u+i.x;s[k]+=vec4f(pow(textureLoad(t,i.xy,0).rgb,vec3f(2.2)),1.);}`}),entryPoint:'main'}})
