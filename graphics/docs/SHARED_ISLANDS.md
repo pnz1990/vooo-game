@@ -10,7 +10,7 @@ walk or to all cast shadows belongs in one shared file.
 | Renderer, camera projection, scene, scene textures, depth buffer and resize | `src/render/stage.ts` | Extra passes, sky and scene construction |
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Corners that get dark, light thrown back by neighbours, small shadows of contact | `src/render/aura.ts`; `nearby()` in `src/render/field.ts` | Nothing. A paint with a light of its own calls `nearby()` and uses `skyLeft`, `sunLeft`, `neighbourGlow` |
-| Beams of sun in mist and dust, wherever something lets them through | `src/render/beams.ts`: `stage.beams.dust`, `beams.dress` | Nothing, or how much dust there is. An island whose paints have words of their own (`ASH`, `MOOD`) hands them to `beams.dress` |
+| Beams of sun in mist and dust, wherever something lets them through, and air that glows round lamps and fires | `src/render/beams.ts`: `stage.beams.dust`, `stage.beams.smoke`, `beams.dress` | Nothing, or how much dust there is. An island whose paints have words of their own (`ASH`, `MOOD`) hands them to `beams.dress` |
 | Which still things and plants are in the picture | `src/gpu/world.ts`, marks in `src/render/visibility.ts` | Nothing. `userData.viewDistance` and `userData.levels` if wanted |
 | Where everything stands | `settled()` in `src/render/stage.ts`, once in a picture, after `direct()` | Call it before the shadows. What is moved later in the same picture is seen in the next |
 | What one hears of a place: wind, water, fire, insects, drops, birds | `src/gameplay/ambience.ts`: `Ambience.breathe`, `tone`, `drip` | Three voices, how loud each is where he stands, now and then a `tone` |

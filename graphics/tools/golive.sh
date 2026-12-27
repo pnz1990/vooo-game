@@ -14,7 +14,9 @@ for i in $(seq 20); do ID=$(gh run list -R "$REPO" --commit "$SHA" --json databa
 [ -n "$ID" ] || { echo "no deploy for $SHA"; exit 1; }
 gh run watch "$ID" -R "$REPO" --exit-status --interval 8 > "$F/deploy.log" 2>&1 || { tail -5 "$F/deploy.log"; echo "the deploy failed"; exit 1; }
 cd "$F/b-new" || exit 1; n=0; bad=0
-while read -r f; do n=$((n+1)); curl -s "$SITE/$f?x=$RANDOM" | cmp -s - "$f" || { bad=$((bad+1)); echo "differs: $f"; }; done < <(find . -type f | sed 's|^\./||')
+# Right after a deploy a single download may still fail or be the old file, so each gets three tries.
+same(){ for t in 1 2 3; do curl -sf "$SITE/$1?x=$RANDOM" | cmp -s - "$1" && return 0; sleep 10; done; return 1; }
+while read -r f; do n=$((n+1)); same "$f" || { bad=$((bad+1)); echo "differs: $f"; }; done < <(find . -type f | sed 's|^\./||')
 echo "$n files online, $bad differ"; [ $bad = 0 ] && [ $n -gt 9 ] || exit 1
 node "$here/tools/rehearse.mjs" "$SITE" || exit 1
 rm -rf "$F/b-live"; mv "$F/b-new" "$F/b-live"; echo "$SHA" > "$F/live-sha.txt"; echo "live: $SHA"

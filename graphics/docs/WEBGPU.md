@@ -66,6 +66,9 @@ NVIDIA L4, 1920 × 1080, quality High.
    through, most of all against the sun, and nobody has to put them there. Under the moon there are a third of them. `stage.beams.dust` says how bright the air
    is, how fast that thins out with height and from what height on; the jungle has twice as much as open country, where more of it only takes the blue out of the water.
    .24 ms. Coming: the lamps of the halls, and clouds with a body.
+   Lamps, braziers, carried flames and pools of fire light the air round them too (`lamplit` in the same file): each look
+   along the ray also asks the island's own volume of lamp light, so it is brightest at the lamp and thins out into the
+   room. `stage.beams.smoke` says how bright a metre of it is. .07 ms on average over the five islands.
 6. **Reflections and what lies under water.** The reflected ray is followed through the picture itself (`inPicture` in
    `lake.ts`): thirteen strides that grow, the last one halved five times. So the bank, the grass on it and he himself are
    mirrored sharply, in the same moment, and right up to the shore. Only what is hidden or beyond the edge is left to the
