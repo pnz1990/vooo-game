@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 process.env.ISLAND='1'
 const {ROOT,LEVELS,KINDS,STRICT,HOUR,YAW}=process.env
 const types=KINDS?.split(',')??['lantern','lit','sign','back','chest','open','tablet','awake','stall','spring','mushroom','gem','star','heart','shield','container']
+// Its place is only there late in the story: `tools/play.mjs` comes by.
+const later=(name,kind)=>name==='grape'&&kind==='container'
 for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grape']){
    process.env.CHAPTER=name
    if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
@@ -43,6 +45,7 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
             items:run.book.items.length,bytes:bytes(all),shots:{}}
       })
       for(const kind of types){
+         if(later(name,kind))continue
          const shot=await page.evaluate(({kind,name,hour,angle})=>{
             const {g,run}=island,garden=island.garden??island.works.fittings,{renderer,camera}=g,{hero,journal:j}=run
             const type=({open:'chest',back:'sign',lit:'lantern',awake:'tablet'})[kind]??kind
@@ -132,7 +135,7 @@ for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grap
       if(STRICT!=='0'){
          assert.deepEqual(report.missing,[],name+' missing shared props')
          assert.deepEqual(report.omitted,[],name+' missing collectible instances')
-         for(const kind of report.expected)if(types.includes(kind))assert(report.shots[kind],name+' missing '+kind+' shot')
+         for(const kind of report.expected)if(types.includes(kind)&&!later(name,kind))assert(report.shots[kind],name+' missing '+kind+' shot')
          for(const [kind,{ids,roots}] of Object.entries(report.groups)){
             assert(roots.every(tag=>tag===kind),name+' '+kind+' bypassed shared library')
             assert(ids.length)
