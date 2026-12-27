@@ -82,6 +82,8 @@ export abstract class Stage{
       film.draw(renderer,camera,whole,raw.depthTexture!)
       u.pixel.value.set(1/raw.width,1/raw.height)
       meter.end();meter.finish()
+      // The picture is complete: off it goes, so that whoever looks at the canvas now sees it.
+      renderer.flush()
    }
 
    /** The canvas has as many points as the screen, and `state.scale` says how many of them, along each side, are painted anew every time. */

@@ -76,8 +76,8 @@ function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    return t
 }
 
-const drawText='struct Draw{model:mat4x4f,first:u32,bones:i32}\n@group(2) @binding(0) var<uniform> draw_:Draw;'
-const manyText='@group(2) @binding(1) var<storage,read> seats_:array<mat4x4f>;\n@group(2) @binding(2) var<storage,read> tints_:array<f32>;\n@group(2) @binding(3) var<storage,read> bones_:array<mat4x4f>;'
+const drawText='struct Draw{model:mat4x4f,first:u32,bones:i32}\n@group(2) @binding(0) var<uniform> draw_v:Draw;'
+const manyText='@group(2) @binding(1) var<storage,read> seats_v:array<mat4x4f>;\n@group(2) @binding(2) var<storage,read> tints_v:array<f32>;\n@group(2) @binding(3) var<storage,read> bones_v:array<mat4x4f>;'
 const quiet='diagnostic(off,derivative_uniformity);\n'
 const viewDim=(ty:string):GPUTextureViewDimension=>/3D/.test(ty)?'3d':/Cube/.test(ty)?'cube':/Array/.test(ty)?'2d-array':'2d'
 
@@ -133,9 +133,9 @@ export class Program{
          else theirs.set(s.name,common.place(s.name,s.ty,s.as??s.name))
       }
       if(v.uniforms.some(s=>s.name==='modelViewMatrix'||s.name==='normalMatrix'))theirs.set('viewMatrix',common.place('viewMatrix','mat4'))
-      const own=new Map(this.block.fields.map(x=>[x.as,x])),dressed=(t:string)=>t.replace(/\bgiven_boneMatrices\[/g,'bones_[draw_.bones+').replace(/\bgiven_(\w+)/g,(_,n:string)=>
-         n==='modelMatrix'?'draw_.model':special.has(n)?n+'_':(own.has(n)?'own_.':'stage_.')+n)
-      const head=[struct('Stage',theirs.values()),'@group(0) @binding(0) var<uniform> stage_:Stage;',...own.size?[struct('Own',own.values()),'@group(1) @binding(0) var<uniform> own_:Own;']:[],
+      const own=new Map(this.block.fields.map(x=>[x.as,x])),dressed=(t:string)=>t.replace(/\bgiven_boneMatrices\[/g,'bones_v[draw_v.bones+').replace(/\bgiven_(\w+)/g,(_,n:string)=>
+         n==='modelMatrix'?'draw_v.model':special.has(n)?n+'_':(own.has(n)?'own_v.':'stage_v.')+n)
+      const head=[struct('Stage',theirs.values()),'@group(0) @binding(0) var<uniform> stage_v:Stage;',...own.size?[struct('Own',own.values()),'@group(1) @binding(0) var<uniform> own_v:Own;']:[],
          ...this.maps.map(({name,ty},i)=>`@group(1) @binding(${i*2+1}) var ${name}:${typed(ty)};@group(1) @binding(${i*2+2}) var ${name}_s:${/Shadow$/.test(ty)?'sampler_comparison':'sampler'};`)].join('\n')
       const both=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,inCorner=new Set(v.maps.map(s=>s.name)),inPoint=new Set(f.maps.map(s=>s.name))
       this.layout=device.createBindGroupLayout({entries:[...own.size?[{binding:0,visibility:both,buffer:{type:'uniform' as const,hasDynamicOffset:true}}]:[],
@@ -149,8 +149,8 @@ export class Program{
       const slots:string[]=[],fill:string[]=[]
       for(const s of v.ins){
          const as=s.as??s.name
-         if(s.name==='instanceMatrix'){fill.push(`${as}=seats_[draw_.first+iid_];`);continue}
-         if(s.name==='instanceColor'){fill.push(`{let k=3u*(draw_.first+iid_);${as}=vec3f(tints_[k],tints_[k+1u],tints_[k+2u]);}`);continue}
+         if(s.name==='instanceMatrix'){fill.push(`${as}=seats_v[draw_v.first+iid_];`);continue}
+         if(s.name==='instanceColor'){fill.push(`{let k=3u*(draw_v.first+iid_);${as}=vec3f(tints_v[k],tints_v[k+1u],tints_v[k+2u]);}`);continue}
          const c=corners.find(c=>c.name===s.name)
          if(!c){if(s.ty==='vec4')fill.push(`${as}=vec4f(0.,0.,0.,1.);`);continue}
          slots.push(`@location(${this.corners.length}) in_${as}:${typed(s.ty)}`);fill.push(`${as}=in_${as};`);this.corners.push(c)
@@ -163,13 +163,13 @@ ${vText}
 struct Out{@invariant @builtin(position) place_:vec4f,${v.outs.map(s=>`${way(s)}${s.as??s.name}:${typed(s.ty)}`).join(',')}}
 @vertex fn main(${[...slots,'@builtin(vertex_index) vid_:u32','@builtin(instance_index) iid_:u32'].join(',')})->Out{
 ${fill.join('')}${v.builtins.has('gl_VertexID')?'gl_VertexID=i32(vid_);':''}${v.builtins.has('gl_InstanceID')?'gl_InstanceID=i32(iid_);':''}
-${needs('modelViewMatrix')||needs('normalMatrix')?'modelViewMatrix_=stage_.viewMatrix*draw_.model;{let a=modelViewMatrix_[0].xyz;let b=modelViewMatrix_[1].xyz;let c=modelViewMatrix_[2].xyz;let x=cross(b,c);let y=cross(c,a);let z=cross(a,b);let d=1./dot(a,x);normalMatrix_=mat3x3f(x*d,y*d,z*d);}':''}
+${needs('modelViewMatrix')||needs('normalMatrix')?'modelViewMatrix_=stage_v.viewMatrix*draw_v.model;{let a=modelViewMatrix_[0].xyz;let b=modelViewMatrix_[1].xyz;let c=modelViewMatrix_[2].xyz;let x=cross(b,c);let y=cross(c,a);let z=cross(a,b);let d=1./dot(a,x);normalMatrix_=mat3x3f(x*d,y*d,z*d);}':''}
 main_();var o:Out;
 // A picture on the card begins with its first row, and nothing is nearer than nought.
 o.place_=vec4f(gl_Position.x,gl_Position.y*flip_,(gl_Position.z+gl_Position.w)*.5,gl_Position.w);
 ${v.outs.map(s=>`o.${s.as??s.name}=${s.as??s.name};`).join('')}return o;}`
       const fText=dressed(f.text),outs=[...f.builtins.has('gl_FragColor')?[{slot:0,as:'gl_FragColor',ty:'vec4'}]:[],...f.outs.map(s=>({slot:s.slot??0,as:s.as??s.name,ty:s.ty}))],deep=f.builtins.has('gl_FragDepth')
-      const ink=outs.length||deep,F=`${quiet}${head}\n${fText.includes('draw_')?drawText:''}\n${fText}
+      const ink=outs.length||deep,F=`${quiet}${head}\n${fText.includes('draw_v')?drawText:''}\n${fText}
 ${ink?`struct Ink{${[...outs.map(o=>`@location(${o.slot}) ${o.as}:${typed(o.ty)}`),...deep?['@builtin(frag_depth) deep_:f32']:[]].join(',')}}`:''}
 @fragment fn main(${['@builtin(position) at_:vec4f','@builtin(front_facing) front_:bool',...f.ins.filter(s=>ways.includes(s.name)).map(s=>`${way(s)}in_${s.as??s.name}:${typed(s.ty)}`)].join(',')})${ink?'->Ink':''}{
 ${f.ins.filter(s=>ways.includes(s.name)).map(s=>`${s.as??s.name}=in_${s.as??s.name};`).join('')}${f.builtins.has('gl_FragCoord')?'gl_FragCoord=at_;':''}${f.builtins.has('gl_FrontFacing')?'gl_FrontFacing=front_;':''}

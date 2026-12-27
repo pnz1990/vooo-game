@@ -567,7 +567,12 @@ export class Unit{
       switch(n.k){
          case 'dir':case 'hole':return this.src(n.a,n.b,[])
          case 'nothing':return ''
-         case 'block':return this.src(n.a,n.b,(n.list as Node[]).map(s=>this.part(s,this.line(s))))
+         case 'block':{
+            const l=n.list as Node[],end=l.findIndex(s=>s.k==='return')
+            // What stands behind the way out is never done, and the browser says so every time.
+            if(end>=0&&end<l.length-1&&!l.slice(end).some(s=>s.k==='dir'||s.k==='hole'))return `{${l.slice(0,end+1).map(s=>this.line(s)).join('\n')}}`
+            return this.src(n.a,n.b,l.map(s=>this.part(s,this.line(s))))
+         }
          case 'word':return this.src(n.a,n.b,[])
          case 'return':return n.e?`return ${this.e(n.e)};`:'return;'
          case 'line':return n.d?this.vars(n.d)+';':this.act(n.e)+';'
