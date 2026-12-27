@@ -49,3 +49,12 @@ export const soilOf=(u:Fields)=>{
    u.plates??={value:fracture()}
    const m=material(u,soil);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+closeup+pebbles+'\nvoid main(){');return m
 }
+/** What grows on it, for `sward` (src/art/sward.ts): the same strokes, asked at the root of every blade. */
+export const soilGrowth=/*glsl*/`
+   vec2 plane=P.xz+vec2(.449,.286)*P.y;
+   vec4 grit=texture(randomField,plane*vec2(.86,.71)),paint=texture(randomField,plane*.089+vec2(.475,.21)),pattern=texture(randomField,plane*.021);
+   vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
+   float way=patchUV.x+(paint.g-.5)*.205+(grit.g-.5)*.092+(pattern.b-.5)*.262,shore=P.y+.43*(paint.g-.5);
+   base=dye(turf(paint,pattern,stroke,A.y-.5))*mix(1.,.548+.31*grit.r+.47*paint.b+.078*grit.a+.37*stroke.y,detail);
+   grows=smoothstep(.06,.62,max(way,smoothstep(72.,83.,patchUV.y)))*smoothstep(.50,.95,shore)*smoothstep(.66,.84,n.y)*mix(.62,1.,smoothstep(.35,.62,paint.b*.6+pattern.r*.4));
+`

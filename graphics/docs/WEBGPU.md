@@ -47,6 +47,11 @@ NVIDIA L4, 1920 × 1080, quality High.
 3. **Many of a kind, drawn by the card.** `src/gpu/world.ts`. Everything that stands still is handed over once. In every
    picture the card itself chooses out of 27,000 to 59,000 clusters and 14,000 to 78,000 plants what is to be seen, and
    script plays back one recorded bundle. Whatever is moved, hidden or painted anew goes back to the direct way.
+   `src/art/sward.ts` stands on that: a closed cover of grass over the ground of four islands, a hundred blades to a
+   square of 56 cm, forty broader ones from eleven metres on. Every blade asks the ground's own paint, where its root is,
+   for its colour and whether anything grows there, so it ends exactly at the painted path, and far away the paint goes
+   on where the blades stop. It leans in the wind and lies down under his feet. .04 ms on the way, .07 to .25 ms in the
+   middle of the thickest meadow (`AT=grass tools/bench.mjs`). Phones do without; `?bare` shows the picture they get.
 4. **Shapes in clusters.** `src/gpu/clusters.ts`, pieces of at most 124 triangles, each with a box of its own. How far
    away everything is comes first, so no dot is painted twice; for that a paint with holes runs only up to its last hole
    (`holes` in `programs.ts`), a quarter of its text. That took Berry's first view from 12.2 to 6.0 ms. Coming: leaving out what lies behind a hill before its

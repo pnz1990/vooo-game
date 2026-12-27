@@ -104,6 +104,20 @@ const lawn=/*glsl*/`
    closeup(n,base,ao,mix(.62,1.,max(laid,wet))*(1.-.7*fallen),dFdx(P),dFdy(P));
    thin=.3*hang;rim=.2;rough=.94;
 `
+/** What stands up from it, for `sward` (src/art/sward.ts). Where petals lie thick the blades are few. */
+export const lawnGrowth=/*glsl*/`
+   vec2 p=P.xz+P.y*vec2(.449,.286);
+   vec4 wide=texture(randomField,p*.0193),paint=texture(randomField,p*.083+vec2(.475,.21)),grit=texture(randomField,p*vec2(.86,.71));
+   vec3 stroke=brush(p*vec2(.187,.263)+.074*(wide.gb-.5))*detail;
+   float tone=sat(.5+1.25*(wide.r-.5)+.8*(paint.r-.5)+.55*stroke.x+.2*(grit.r-.5));
+   vec3 grass=mix(vec3(.275,.318,.182),vec3(.545,.548,.262),tone);
+   grass=mix(grass,vec3(.655,.605,.325),.55*smoothstep(.47,.78,wide.b+.55*stroke.y));
+   grass=mix(grass,vec3(.335,.445,.262),.42*smoothstep(.55,.8,wide.g+.4*stroke.z));
+   grass+=vec3(.075,.082,.02)*smoothstep(.75,.05,patchUV.y);
+   base=dye(grass)*mix(1.,.80+.22*grit.r+.22*paint.b+.2*stroke.y,detail);
+   float dens=sat(A.y+.42*(paint.b-.5)+.2*(grit.g-.5));
+   grows=smoothstep(.02,.22,patchUV.y)*smoothstep(.62,.85,n.y)*(1.-.85*smoothstep(.10,.55,dens));
+`
 export function turf(u:Fields){
    u.plates??={value:fracture()}
    u.petals??={value:litter()}

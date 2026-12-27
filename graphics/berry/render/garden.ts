@@ -7,6 +7,8 @@ import { Draft } from '../../src/art/mesh'
 import { loft } from '../../src/art/loft'
 import {ember} from '../../src/render/torch'
 import { meadowMaterial,tuft,starflower } from '../../src/art/meadow'
+import {sward} from '../../src/art/sward'
+import {soilGrowth} from '../../src/render/soil'
 import { sweep,ring,timber } from '../../src/art/sweep'
 import { material } from '../../src/render/surface'
 import { stone } from '../../src/art/rock'
@@ -149,6 +151,9 @@ export class Garden {
    g.shades.register(cliffs,STILL)
    g.solids.cliffs(g.terraces,new T.Box3(new V(-29,-1,-166),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
+   // A closed cover of grass wherever one can walk, but not through whatever lies on it.
+   g.grass.add(sward(u,{ground:g.terraces.children as T.Mesh[],growth:soilGrowth,lying:g.solids,
+      keep:(x,y,z,way,far)=>y>.3&&(way>.0||far>70)&&x>-40&&x<116&&z>-172&&z<34}))
    this.rotor=sails.rotor
    sails.group.add(this.rotor)
    g.shades.register(this.rotor,2)

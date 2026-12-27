@@ -1,3 +1,4 @@
+import {sward} from '../../src/art/sward'
 import {Wayside,showProp} from '../../src/environment/wayside'
 import {Treasure} from '../../src/environment/treasure'
 import {twice} from '../../src/cast/moss'
@@ -30,7 +31,7 @@ import {flight} from '../game/flight'
 import {available} from '../game/journal'
 import {ropes,type Run} from '../game/run'
 import type {Place} from '../game/places'
-import {crust} from './ash'
+import {crust,cinderGrowth,cinderWants} from './ash'
 import {Ferry,belfry,pier} from './ferry'
 import {Foundry} from './foundry'
 import {fence} from './fence'
@@ -95,6 +96,8 @@ export class Works{
       g.solids.dress(dress,/^(Stalactites|Pit props|Arch stones|Bronze and indigo|Cedar spars)$/,at=>at.y>run.floor.land(at.x,at.z,at.y)+.6)
       const grass=flora(u,taken),fruit=orchard(u,g.solids,(x,n)=>book.places.some(o=>o.kind==='vent'&&Math.hypot(x-o.at.x,n+o.at.z)<(o.ferry?1.72:1.3)))
       grass.add(fruit)
+      grass.add(sward(u,{ground:g.terraces.children as T.Mesh[],growth:cinderGrowth,wants:cinderWants,high:.23,lying:g.solids,
+         keep:(x,y,z,way)=>way>0&&y>.2&&x>-82&&x<60&&z>-160&&z<119&&1-smooth(9,41,-z)+.33*smooth(40,26,y)>.08&&!book.slabs.some(s=>Math.abs(x-s.x)<s.w+.1&&Math.abs(z+s.n)<s.w+.1)}))
       g.shades.register(fruit,STILL)
       const ridges=vista(u)
       g.scene.add(land,dress,grass,molten(u),ridges)

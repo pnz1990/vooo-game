@@ -27,7 +27,7 @@ export class BodyTree{
    private readonly id=++last
    /** A hair wider than the faces, so that nothing is ever passed over. */
    readonly bounds=new Box3()
-   constructor(private readonly geo:BufferGeometry){
+   constructor(readonly geo:BufferGeometry){
       const p=geo.getAttribute('position') as BufferAttribute,i=geo.index,v=new V()
       for(let k=0,n=i?i.count:p.count;k<n;k++)this.bounds.expandByPoint(v.fromBufferAttribute(p,i?i.getX(k):k))
       this.bounds.expandByScalar(1e-4)

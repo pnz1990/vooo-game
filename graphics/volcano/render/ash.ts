@@ -212,6 +212,23 @@ const cinder=/*glsl*/`
    rough=.93;
    ${spillwayLight}
 `
+/** The rich old tuff of the orchards has grass, for `sward` (src/art/sward.ts); ash, slabs and whatever is near the fire have none. */
+export const cinderWants='uniform sampler2D lavaMap;uniform vec4 lavaSpan;'
+export const cinderGrowth=/*glsl*/`
+   vec2 q=P.xz+vec2(.449,.286)*P.y;
+   vec4 grit=texture(randomField,P.xz*vec2(.86,.71)+P.y*.31),paint=texture(randomField,P.xz*.089+vec2(.475,.21)+P.y*.026),pattern=texture(randomField,P.xz*.021);
+   vec3 stroke=brush(q*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;
+   vec4 plan=texture(lavaMap,(P.xz-lavaSpan.xy)/lavaSpan.zw);
+   float near=plan.r*(1.-smoothstep(.6,4.2,P.y-plan.g*50.)),cave=plan.b*(1.-smoothstep(-.8,1.1,P.y-plan.a*50.));
+   float fertility=1.-smoothstep(9.,41.,-P.z);
+   float orchard=(1.-cave)*smoothstep(.70,.86,n.y)*(1.-smoothstep(.042,.40,near))*sat(fertility+.33*smoothstep(40.,26.,P.y));
+   float gleam=sat(.48+1.55*(pattern.r-.5)+.82*(paint.g-.5)+.66*(A.y-.5)+.7*stroke.z);
+   vec3 turf=mix(vec3(.168,.208,.12),vec3(.583,.626,.198),gleam);
+   turf=mix(turf,vec3(.683,.563,.209),.66*smoothstep(.45,.73,pattern.b+.62*stroke.y));
+   float border=smoothstep(.30,.56,pattern.b*.43+paint.g*.26+grit.r*.16+.25*fertility+.21*stroke.y);
+   base=dye(turf)*mix(1.,.68+.26*grit.r+.3*paint.b+.27*stroke.y,detail);
+   grows=smoothstep(.16,.72,orchard*border)*smoothstep(.22,.75,patchUV.x+(paint.g-.5)*.62+(grit.g-.5)*.26+(pattern.b-.5)*.5);
+`
 export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}

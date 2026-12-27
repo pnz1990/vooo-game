@@ -76,6 +76,20 @@ export const floorOf=(u:Fields)=>{
    u.plates??={value:fracture()}
    const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+closeup+pebbles+'\nvoid main(){');return m}
 
+/** The moss that stands up from it, for `sward` (src/art/sward.ts). In deep shade it is a cushion, and under leaves nothing grows. */
+export const floorGrowth=/*glsl*/`
+   vec2 plane=P.xz+vec2(.449,.286)*P.y;
+   vec4 grit=texture(randomField,plane*vec2(.86,.71)),paint=texture(randomField,plane*.089+vec2(.475,.21)),pattern=texture(randomField,plane*.021);
+   vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;float deep=patchUV.y;
+   float value=sat(.42+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x-.16*stroke.z+.5*(A.y-.5)-.20*deep);
+   vec3 moss=mix(vec3(.105,.205,.140),vec3(.540,.640,.215),value);
+   moss=mix(moss,vec3(.690,.660,.260),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y)*(1.-deep));
+   float litter=smoothstep(.46,.62,paint.b+.34*(grit.r-.5)+.30*(deep-.45))*smoothstep(.05,.5,deep);
+   base=dye(moss)*mix(1.,.60+.30*grit.r+.44*paint.b+.07*grit.a+.34*stroke.y,detail)*mix(1.,.80,deep*.5);
+   float way=patchUV.x+(paint.g-.5)*.72+(grit.g-.5)*.26+(pattern.b-.5)*.5;
+   grows=smoothstep(.12,.75,way)*smoothstep(.62,1.,P.y+.34*(paint.g-.5))*smoothstep(.72,.88,n.y)*(1.-.75*litter)*mix(1.,.55,deep);
+`
+
 // The bark of the giants: long folds, moss on the weather side and on whatever
 // looks up, pale lichen, and small ferns' worth of green in the folds.
 export const giantBark=/*glsl*/`

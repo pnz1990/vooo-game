@@ -87,6 +87,8 @@ export class Solids{
    const tree=new BodyTree(geo)
    this.chunks.push({bounds:tree.bounds,tree,name:'Land walls'})
  }
+ /** The corners of everything solid, one body after another, for whoever wants to go over all of it once. */
+ *bodies():Iterable<BufferGeometry>{for(const {tree} of this.chunks)yield tree.geo}
  visit(bounds:Box3,intersectsTriangle:Query){
     this.castBox.copy(bounds)
     for(const part of this.chunks){
