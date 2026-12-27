@@ -70,6 +70,10 @@ void main(){
   }
   // It does not end where the pool begins: on its last metre it falls apart into the foam.
   a*=1.-smoothstep(FOOT-.085,FOOT+.004,s+.075*(thread.g-.5)+.05*(grain.r-.5));
+  #ifdef INK
+  // The same light and shade, in another colour.
+  col=mix(vec3(dot(col,vec3(.30,.45,.25))),col,.25)*INK*1.12+vec3(.10,.02,.05)*(1.-froth);
+  #endif
   col=fallLight(col);
   #ifdef BACKLIT
   // Whoever stands behind it sees a sheet, not the strands it is made of.
@@ -100,6 +104,8 @@ export interface Cascade{
    inletSeconds?:number
    seed?:number
    name?:string
+   /** Not every fall is of water: what its light is dyed. */
+   ink?:readonly [r:number,g:number,b:number]
    /** Something can burn behind it: then `lamp` says where, and how strongly. */
    backlit?:boolean
 }
@@ -182,7 +188,7 @@ function waterSheet(u:Fields,fall:Waterfall){
  if(fall.feed>0)drop(1.23,0,0,0,0,64,68,true)
  drop(1,0,0,0,0,96,42)
  for(let i=0;i<64;i++)drop(r(.003,.051),r(-1.,1.),r(.19,.73),r(0,7),r(.23,1.04),2,25)
- const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,defines:{FOOT:referenceTime.toFixed(4),...(fall.plan.backlit?{BACKLIT:1}:{})},vertexShader:drift+`
+ const mesh=panel.mesh(new T.ShaderMaterial({uniforms:u,defines:{FOOT:referenceTime.toFixed(4),...(fall.plan.ink?{INK:`vec3(${fall.plan.ink.map(v=>v.toFixed(3)).join()})`}:{}),...(fall.plan.backlit?{BACKLIT:1}:{})},vertexShader:drift+`
  attribute vec3 mask;
  uniform float t,wind;
  varying vec2 river;
@@ -217,12 +223,12 @@ function atomise(u:Fields,fall:Waterfall){
    fall.offset(p,0,rand(-.65,1.56))
    p.y=fall.pool+rand(-.21,.14)*fall.widthScale
    return p
- },116,238,{foot:fall.pool})
+ },116,238,{foot:fall.pool,ink:fall.plan.ink})
 }
 
 /** Mist that hangs where water comes down, and drops that jump out of it. `size` is 1 under a fall nine metres wide.
  * They drift away from the cliff, or `around`: from the middle to all sides. */
-export function spray(u:Fields,rand:ReturnType<typeof rng>,size:number,at:(rand:ReturnType<typeof rng>)=>V,fog=116,drops=238,{around=false,foot=0}={}){
+export function spray(u:Fields,rand:ReturnType<typeof rng>,size:number,at:(rand:ReturnType<typeof rng>)=>V,fog=116,drops=238,{around=false,foot=0,ink}:{around?:boolean;foot?:number;ink?:readonly [number,number,number]}={}){
  const b=new Draft(),white=new T.Color()
  if(!('fallBasis' in u))u={...u,fallBasis:{value:new T.Vector2(size,0)}} as Fields
  for(let i=0;i<fog+drops;i++){
@@ -234,7 +240,7 @@ export function spray(u:Fields,rand:ReturnType<typeof rng>,size:number,at:(rand:
    }
    b.quad(k,k+1,k+2,k+3)
  }
- const m=new T.ShaderMaterial({uniforms:u,defines:{FOOT:foot.toFixed(3),...(around?{AROUND:1}:{})},transparent:true,depthWrite:false,vertexShader:drift+`
+ const m=new T.ShaderMaterial({uniforms:u,defines:{FOOT:foot.toFixed(3),MIST:ink?`vec3(${ink.map(v=>(v*.86).toFixed(3)).join()})`:'vec3(.544,.641,.883)',...(around?{AROUND:1}:{})},transparent:true,depthWrite:false,vertexShader:drift+`
    attribute vec3 mask;
    varying vec3 P,info;
    varying vec2 st;
@@ -273,7 +279,7 @@ export function spray(u:Fields,rand:ReturnType<typeof rng>,size:number,at:(rand:
     float a=mix(smoothstep(.0,.89,cover)*.52,cover*cover*mix(.021,.139,mist.b),info.z)*fade;
     // The ground, or the water, would cut it off in a straight line.
     a*=mix(1.,smoothstep(.0,1.6,over),info.z);
-    gl_FragColor=vec4(air(vec3(.544,.641,.883)*mix(.135,1.,day),P),a);
+    gl_FragColor=vec4(air(MIST*mix(.135,1.,day),P),a);
  }
  `})
  const mesh=b.mesh(m,'Atomised water')

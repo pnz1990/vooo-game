@@ -212,8 +212,34 @@ vec3 lampAt(vec3 pos){
    vec3 cell=(pos-lampMin)/lampSpan;
    if(any(lessThan(cell,vec3(0.)))||any(greaterThan(cell,vec3(1.))))return vec3(0.);
    vec3 lamp=texture(lampVolume,cell).rgb;
+   #ifdef LID
+   return lamp*lamp*7.5*mix(1.,.72,day);
+   #endif
    return lamp*lamp*7.5*mix(1.,.34,day);
 }
+// Under a roof with holes in it, see roof.ts. How much of the sun gets to a point: all of it below a hole, and a little
+// that has lost its way everywhere else. And what everything round about throws back.
+#ifdef LID
+uniform vec4 lidMoon,lidGap;
+uniform vec3 lidStar[7];
+uniform highp sampler3D bounceVolume;
+uniform vec3 bounceMin,bounceSpan;
+float beamed(vec3 p){
+   float high=lidMoon.w-p.y;if(high<0.)return 1.;
+   vec2 q=p.xz+keyLight.xz*high/max(keyLight.y,.4)-lidMoon.xy;
+   float edge=.10+.011*high,in_=min(lidMoon.z-length(q),length(q-lidGap.xy)-lidGap.z),sum=smoothstep(-edge,edge,in_);
+   for(int i=0;i<7;i++){vec2 e=q+lidMoon.xy-lidStar[i].xy;float r=lidStar[i].z;sum+=smoothstep(r+edge,max(0.,r-edge),length(e))*step(.01,r)*.8;}
+   return mix(min(1.,sum),1.,lidGap.w);
+}
+float opened(vec3 p){
+   vec2 q=p.xz-lidMoon.xy;
+   return max(.70*beamed(p),mix(.13+.25*exp(-dot(q,q)*.0011),1.,lidGap.w));
+}
+vec4 bounced(vec3 p){
+   vec3 cell=(p-bounceMin)/bounceSpan;
+   vec4 b=texture(bounceVolume,clamp(cell,vec3(.004),vec3(.996)));return b*b*vec4(2.,2.,2.,.25);
+}
+#endif
 #endif
 vec3 lightColour(){
  #ifdef MOOD
@@ -542,6 +568,14 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  #ifdef MOOD
  // What faces down gets its light from the ground, and by night every lamp
  // and every glowing flower counts.
+ #ifdef LID
+ // Two looks at the lattice, a step and three steps out from the surface: so a wall takes its light from what it faces.
+ vec4 back=.6*bounced(pos+normal*1.5)+.4*bounced(pos+normal*4.2);
+ sunlit+=pigment*(back.rgb*moodKey*3.0*sunlight+back.a*moodSky*2.6)*mix(.35,1.,skyLeft);
+ // Where the light comes down is the brightest spot there is, and all planes that look towards it stand out for that.
+ vec3 there=vec3(lidMoon.x,9.,lidMoon.y)-pos;float off_=dot(there,there),turned_=dot(normal,there)*inversesqrt(off_+.5);
+ sunlit+=pigment*moodKey*sunlight*(1.-lidGap.w)*(.05+.95*smoothstep(-.05,.55,turned_)*(.6+.4*smoothstep(.45,.62,turned_)))*.34/(1.+off_*.00042)*mix(.4,1.,skyLeft);
+ #endif
  sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+lampsNear(pigment,normal,pos);
  #endif
  return sunlit;

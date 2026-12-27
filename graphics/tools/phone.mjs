@@ -9,7 +9,7 @@
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
 import {resolve} from 'node:path'
-const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape']=process.argv,{MOST=1000,ROOM=500,LIST=0,FAIL=''}=process.env,root=await serve(resolve(build)),b=await chrome();let bad=0
+const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape,cotton']=process.argv,{MOST=1000,ROOM=500,LIST=0,FAIL=''}=process.env,root=await serve(resolve(build)),b=await chrome();let bad=0
 for(const name of isles.split(',')){
    const c=await b.newContext({viewport:{width:402,height:760},deviceScaleFactor:3,isMobile:true,hasTouch:true}),p=await c.newPage(),said=new Set();let loads=0
    p.on('load',()=>loads++);p.on('pageerror',e=>said.add(e.message));p.on('console',m=>{if(m.type()==='error')said.add(m.text().slice(0,200))})

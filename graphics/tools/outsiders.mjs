@@ -2,7 +2,7 @@
 // (src/gpu/world.ts), the largest first, and why. Each costs a draw call, a share of script, and is not left out behind others.
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
-const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape']=process.argv,root=await serve(build),b=await chrome()
+const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape,cotton']=process.argv,root=await serve(build),b=await chrome()
 for(const isle of isles.split(',')){const p=await b.newPage();await p.goto(root+isle+'/?qa&native');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
 console.log(isle+'\n   '+await p.evaluate(()=>{const I=window.island,{scene,renderer}=I.g,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false};window.stage.send('begin')
  const all=[];scene.traverse(o=>{if(o.isMesh)all.push(o)});const was=new Map();I.draw();for(const o of all)was.set(o,o.matrixWorld.toArray().join());for(let i=0;i<90;i++)I.move(still,1/60,i%9===8)

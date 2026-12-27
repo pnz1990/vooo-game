@@ -17,6 +17,8 @@ export interface MeadowStyle{
    thinFrom?:number
    /** The lake does without them. */
    unmirrored?:boolean
+   /** Grass that is not green: what its darkest and its lightest blades are dyed. */
+   blades?:readonly [dark:number,light:number]
 }
 export const meadowKinds={cream:4,apricot:5,rose:6,lilac:7,blue:8,leaves:9} as const
 // One petal of five, from the notch before it to its other shoulder, and round between them.
@@ -36,14 +38,15 @@ export class Verge{
    constructor(u:Fields,readonly style:MeadowStyle={}){
       this.grass=meadowMaterial(u)
       this.stars=meadowMaterial(u,true)
-      const r=rng(style.seed??6738239)
+      const r=rng(style.seed??6738239),[low,high]=(style.blades??[0,0]).map(c=>new T.Color(c)),mixed=new T.Color()
+      const dye=(b:Draft)=>{if(style.blades)for(let i=0;i<b.count;i++){const k=3*i,l=.3*b.c[k]+.6*b.c[k+1]+.1*b.c[k+2];mixed.copy(low).lerp(high,Math.min(1.25,l/.30));b.c[k]=mixed.r;b.c[k+1]=mixed.g;b.c[k+2]=mixed.b}}
       for(let j=0;j<4;j++){
          const b=new Draft()
          for(let i=0;i<2;i++){
             const root=new V(r(-.09,.08),-.04,r(-.083,.081))
             tuft(b,root,r,r(.149,.341),6,r(j*.183,.438+j*.182),false,0,bends)
          }
-         this.geometry.push(b.geometry())
+         dye(b);this.geometry.push(b.geometry())
       }
       const colours=style.colours??[0xfff9c4,0xffb56a,0xff9087,0xbfbcff,0xcaeff2]
       for(const paint of colours){
@@ -78,7 +81,7 @@ export class Verge{
         blade(b,dir.clone().multiplyScalar(.05).setY(-.062),v,new V(0,.143,0),new V(.070*dir.z,0,-.070*dir.x),
           new T.Color(0x174533),new T.Color(0x7b9c48),{rows:7,cols:2,taper:.60,crease:.17,curl:-.05,wind:.083})
       }
-      this.geometry.push(b.geometry())
+      dye(b);this.geometry.push(b.geometry())
    }
    /** The same plant from a few steps away, out of the same points: half the blades, and they bend less often. */
    private thin(i:number){

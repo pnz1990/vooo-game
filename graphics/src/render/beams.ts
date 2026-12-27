@@ -62,7 +62,11 @@ const march=globals+penumbra+/*glsl*/`
    for(int i=0;i<LOOKS;i++){
      float s=(float(i)+at)/float(LOOKS),t=far*s*s;
      vec3 p=eye+way*t;
-     sum+=reaches(p)*exp(-max(0.,p.y-dust.z)*dust.y)*s;
+     sum+=reaches(p)
+     #ifdef LID
+      *beamed(p)
+     #endif
+      *exp(-max(0.,p.y-dust.z)*dust.y)*s;
      #ifdef LAMPS
      warm+=lamplit(p)*s;
      #endif

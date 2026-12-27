@@ -11,7 +11,7 @@ import {homedir,tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
-const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape']=process.argv,bin=process.env.WGSLC??join(homedir(),'.cache/vooo/wgslc/wgslc')
+const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape,cotton']=process.argv,bin=process.env.WGSLC??join(homedir(),'.cache/vooo/wgslc/wgslc')
 if(!existsSync(bin)){console.log('no compiler of Safari on this machine: nothing was looked at');process.exit(0)}
 const root=await serve(build),b=await chrome(),all=new Map()
 for(const name of isles.split(',')){

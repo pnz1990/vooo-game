@@ -13,7 +13,7 @@ export interface SolarArc{
    gold:readonly [start:number,end:number,twilight:number]
    nightGain:number
    /** The key can favour silhouettes, faces or a bank of windows. */
-   key:'rim'|'side'|'windows'
+   key:'rim'|'side'|'windows'|'roof'
 }
 export const coast:SolarArc={
    hour:defaults.hour,azimuth:Math.atan2(star.x,-star.z),height:.5903,direction:1,
@@ -42,6 +42,12 @@ export function setLight(u:Fields,state:LightStudy,time:number,cycling=false,arc
       case 'side':{
          const b=a+.78*smooth(-.7,.7,a)*day+Math.PI*night
          key.set(Math.sin(b)*level,mix(.47,clamp(height,.44,.66),day),-Math.cos(b)*level)
+         break
+      }
+      case 'roof':{
+         // Through a hole high above it always falls steeply, and in a day it goes once round. The moon goes on where
+         // the sun has left off.
+         key.set(Math.sin(a)*.40,.915,-Math.cos(a)*.40)
          break
       }
       case 'windows':{

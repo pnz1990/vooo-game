@@ -5,7 +5,7 @@
 import {writeFileSync,mkdirSync} from 'node:fs'
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
-const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape']=process.argv,{PLACES='6',FRAMES='96',SHOTS}=process.env
+const [,,build='dist/game',isles='berry,volcano,cherry,banana,grape,cotton']=process.argv,{PLACES='6',FRAMES='96',SHOTS}=process.env
 const root=await serve(build);let bad=0;if(SHOTS)mkdirSync(SHOTS,{recursive:true})
 for(const isle of isles.split(',')){
    const b=await chrome(),pages=[]

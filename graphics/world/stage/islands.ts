@@ -312,7 +312,50 @@ function scaffold(u:Fields,o:Site){
    root.add(b.mesh(celPaint(u),'Under construction'))
    return root
 }
-export const build={berry,volcano,cherry,banana:factory,grape:jungle}
+// The caverns from outside: a block of pastel rock, as if somebody had put it down there. A light comes out of it, high up
+// in front, and out of a hole in the roof that has the shape of the moon.
+const layers=[hex(0xc99ab0),hex(0xe6b9c2),hex(0xb79cc9),hex(0xf0cfc4)]
+function caverns(u:Fields,song:Song){
+   const o=siteOf('cotton'),root=new T.Group(),b=new Draft(),c=new T.Color(),k=170,W=112,N=76,at=(x:number,n:number)=>{const r=15,a=Math.abs(x)-84+r,d=Math.abs(n)-54+r;return Math.hypot(Math.max(a,0),Math.max(d,0))+Math.min(Math.max(a,d),0)-r}
+   const crescent=(x:number,n:number)=>Math.min(17-Math.hypot(x-10,n+8),Math.hypot(x-18,n+4)-14)
+   const high=(x:number,n:number)=>{const e=at(x,n)+7*(noise(x*.06+3,n*.06)-.5)+2.4*(noise(x*.21,n*.21)-.5),up_=1-smooth(-2.6,1.2,e),mid_=1-smooth(4,8.5,e);return mix(mix(-8,6.5,1-smooth(9,17,e)),mix(6.5+3*mid_,24+2.6*noise(x*.09,n*.09)+1.4*noise(x*.3,n*.3),up_),mid_)}
+   for(let j=0;j<=k;j++)for(let i=0;i<=k;i++){
+      const x=mix(-W,W,i/k),n=mix(-N,N,j/k),y=high(x,n),p=spot(o,x,y,n),v=fbm(x*.05,n*.05,3)*.7+.5,bright=smooth(-1.2,.6,crescent(x,n))*Number(y>20)
+      c.copy(layers[0]).lerp(layers[1],smooth(.3,.7,v)).lerp(layers[2],smooth(.45,.75,1-v)*.7)
+      if(y>20)c.lerp(hex(0xf3b9d0),.75*smooth(.35,.6,noise(x*.08,n*.08+9))).lerp(hex(0xa9d8c4),.6*smooth(.55,.7,noise(x*.07+20,n*.07)))
+      c.lerp(sand,smooth(6.8,2,y));if(y<.3)c.lerp(deep,smooth(.3,-3,y))
+      if(bright)c.lerp(hex(0xffe2b0),bright)
+      if(y<0)p.y*=1+.045*y*y
+      b.point(p,c,i/k,j/k,.9,bright*.42)
+   }
+   b.join(0,k,k);root.add(b.mesh(paint(u,song,land),'Pastel cliffs'))
+   // The way in, half way up: round above, and wider below.
+   const door=new Draft(),glow_=hex(0xffd59a),z=-spot(o,0,0,-54.6).z,P=(x:number,y:number)=>new V(o.x+x,y,-z+.10),ring_=(cx:number,cy:number,r:number)=>{const f=door.count;door.point(P(cx,cy),glow_,0,0,1,1,0,new V(0,0,1));for(let i=0;i<=30;i++){const a=i/30*TAU;door.point(P(cx+Math.cos(a)*r,cy+Math.sin(a)*r),glow_,0,0,1,1,0,new V(0,0,1));if(i)door.triangle(f,f+i,f+i+1)}}
+   ring_(0,1.86,.33);{const f=door.count;for(const [x,y] of [[-.15,1.68],[-.30,.98],[.30,.98],[.15,1.68]] as const)door.point(P(x,y),glow_,0,0,1,1,0,new V(0,0,1));door.quad(f,f+1,f+2,f+3)}
+   const shine=celPaint(u,'add=C*mix(1.1,.35,day)*(.94+.06*sin(t*1.7));rim=0.;');shine.side=T.DoubleSide;root.add(door.mesh(shine,'Light of the way in'))
+   const frame_=new Draft();{const line=[...Array.from({length:25},(_,i)=>{const a=-.95+i/24*(TAU-1.24)+0;return P(Math.cos(a)*.37,1.86+Math.sin(a)*.37)})];sweep(frame_,line.map(p=>ring(p,.05)),hex(0x8f6f96),{sides:7,divisions:48});for(const s of [-1,1])sweep(frame_,[ring(P(s*.19,1.58),.05),ring(P(s*.35,.94),.05)],hex(0x8f6f96),{sides:7,divisions:3})}
+   // What grows on its roof and round its foot.
+   const wool=new Draft(),stem=new Draft(),r=rng(6611),kept:[number,number][]=[],inks=[0xf6b2cc,0xffd6e0,0xc9b2ec,0xb2e2cf]
+   for(let i=0;i<4000&&kept.length<96;i++){
+      const x=r(-96,96),n=r(-68,68),y=high(x,n);if(y<3||y>9&&y<23||crescent(x,n)>-6||y<20&&(n>-40||Math.abs(x)<14)||kept.some(q=>Math.hypot(q[0]-x,q[1]-n)<10))continue
+      kept.push([x,n]);const p=spot(o,x,y,n),tall=r(.38,.66),ink_=hex(inks[Math.floor(noise(x*.04+2,n*.04)*3.99)]);sweep(stem,[ring(p.clone().setY(p.y-.1),.035),ring(p.clone().setY(p.y+tall*.7),.024)],hex(0xd8709a),{sides:6,divisions:2})
+      for(let q=0;q<4;q++){const a=q*2.1+i;oval(wool,p.clone().add(new V(Math.cos(a)*tall*.30*Number(q>0),tall*(q?.86:1.1),Math.sin(a)*tall*.30*Number(q>0))),tall*(q?.34:.44),tall*(q?.28:.36),tall*(q?.34:.44),ink_,{segments:11,steps:7,pigment:(c,_a,y)=>c.multiplyScalar(.82+.30*smooth(-.1,.14,y)),deform:v=>v.multiplyScalar(1+.16*noise(v.x*9+i,v.z*9+v.y*7))})}
+   }
+   const gems=new Draft(),shades_=[0xf2a0bf,0xa98be0,0x7ed0c2,0xeeb35e,0x86b2e8]
+   for(const [i,[x,n,s]] of ([[-84,-50,1.2],[82,-48,1.0],[-58,-57,.7],[60,-58,.9],[-28,-59,.6],[27,-60,.75],[-70,30,.9],[66,34,1.1],[-34,6,.7],[44,-20,.6],[-52,-26,.8],[92,-6,.8],[-94,4,.9]] as const).entries())for(let q=0;q<4;q++){
+      const p=spot(o,x+3*Math.cos(q*2.2)*Number(q>0),high(x,n)-.8,n+3*Math.sin(q*2.2)*Number(q>0)),l=s*(q?.55:1),d=new V(Math.cos(q*2.2)*.4*Number(q>0),1,-Math.sin(q*2.2)*.4*Number(q>0)).normalize(),h=hex(shades_[(i+q%2)%5])
+      sweep(gems,[ring(p,.11*s+.03),ring(p.clone().addScaledVector(d,l*.72),.10*s+.03),ring(p.clone().addScaledVector(d,l),.012)],h,{sides:6,divisions:2})}
+   root.add(wool.mesh(paint(u,song,crown),'Floss'),stem.mesh(paint(u,song,crown),'Sticks'),gems.mesh(paint(u,song,'base*=.8+.4*texture(randomField,P.xz*1.3+P.y).r;add=C*mix(.55,.16,day);thin=.4;rim=.4;'),'Crystals'),frame_.mesh(paint(u,song,'rim=.2;'),'Frame of the way in'))
+   if(chapterOf('cotton').building)root.add(notice(u,spot(o,-34,6.2,-66)))
+   return root
+}
+/** The board that says so, striped like all such boards. */
+function notice(u:Fields,p:V){
+   const b=new Draft(),root=new T.Group();for(const e of [-1,1])sweep(b,[ring(p.clone().add(new V(e*.62,-.5,0)),.034),ring(p.clone().add(new V(e*.62,.92,0)),.034)],hex(0x8a6238),{sides:7,divisions:1})
+   for(let i=0;i<8;i++){const x=-.72+i*.18,f=b.count;for(const [s,t] of [[0,0],[1,0],[1.35,1],[.35,1]] as const)b.point(p.clone().add(new V(Math.min(.74,x+s*.18),.46+t*.36,.05)),hex(i%2?0xf6c64a:0x3a2c3a),0,0,1,0,0);b.quad(f,f+1,f+2,f+3)}
+   root.add(b.mesh(celPaint(u),'Under construction'));return root
+}
+export const build={berry,volcano,cherry,banana:factory,grape:jungle,cotton:caverns}
 
 // A lantern as tall as a hill, so that one sees from afar whether it burns.
 export function lamps(o:Site,u:Fields,heats:{value:number}[]){

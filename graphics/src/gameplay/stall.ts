@@ -21,7 +21,8 @@ const arrival:Record<Island,string>={
    volcano:'There you are! I took the sea floor, it is quieter. And look, I brought a whistle.',
    cherry:'Up here already? It is windy, so I brought more scarves.',
    banana:'I came in a parcel. They stamped my shell, look. And I have a new band for you.',
-   grape:'The jungle! Everything here grows faster than I walk. Look, this grew on me overnight.'
+   grape:'The jungle! Everything here grows faster than I walk. Look, this grew on me overnight.',
+   cotton:'Good morning! Or good night. In here one never knows. I have been awake for three days, and I am a TORTOISE.'
 }
 export class Stall{
    // What Moss said last, for the page.

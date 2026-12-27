@@ -9,6 +9,7 @@ import {inland} from '../berry/ui/chart'
 import {Directory as Volcano} from '../volcano/game/places'
 import {Directory as Cherry} from '../cherry/game/places'
 import {Directory as Banana} from '../banana/game/places'
+import {Directory as Cotton} from '../cotton/game/places'
 import {Directory as Grape} from '../grape/game/places'
 import {onBack} from '../grape/stage/hill'
 import {ground as wild,lanes as ways} from '../grape/stage/land'
@@ -58,8 +59,8 @@ it('keeps the little islands true to the big ones',()=>{
    const grape=sample({west:-118,east:118,south:-118,north:118,low:-8,high:26,
       height:(x,n)=>{const r=Math.hypot(x,n)+5*fbm(x*.045+4,n*.045,3)+2*noise(x*.21,n*.21);return mix(jungle(x,n)+(r<80?0:1.5),-8,smooth(100,113,r))},
       kind:(x,n,y)=>{const r=Math.hypot(x,n);return y<.1?0:r<29?5:ways.at(x,n).distance<.3?1:jungle(x,n)>6?4:2}},lanterns(new Grape()))
-   const plain=JSON.stringify({berry,volcano,cherry:{lamps:spots(lanterns(new Cherry()))},banana:{lamps:spots(lanterns(new Banana()))},grape})
-   const text=`// Sampled from the ground of the islands by checks/relief.spec.ts. Do not edit.\nexport type Lamp=readonly [id:string,area:number,x:number,y:number,n:number]\nexport interface Relief{west:number;east:number;south:number;north:number;low:number;high:number;size:number;height:string;kind:string;lamps:readonly Lamp[]}\nexport const reliefs=${plain} as unknown as {berry:Relief;volcano:Relief;grape:Relief;cherry:{lamps:readonly Lamp[]};banana:{lamps:readonly Lamp[]}}\n`
+   const plain=JSON.stringify({berry,volcano,cherry:{lamps:spots(lanterns(new Cherry()))},banana:{lamps:spots(lanterns(new Banana()))},grape,cotton:{lamps:spots(lanterns(new Cotton()))}})
+   const text=`// Sampled from the ground of the islands by checks/relief.spec.ts. Do not edit.\nexport type Lamp=readonly [id:string,area:number,x:number,y:number,n:number]\nexport interface Relief{west:number;east:number;south:number;north:number;low:number;high:number;size:number;height:string;kind:string;lamps:readonly Lamp[]}\nexport const reliefs=${plain} as unknown as {berry:Relief;volcano:Relief;grape:Relief;cherry:{lamps:readonly Lamp[]};banana:{lamps:readonly Lamp[]};cotton:{lamps:readonly Lamp[]}}\n`
    if(process.env.RELIEF)writeFileSync(file,text)
    expect(readFileSync(file,'utf8')===text).toBe(true)
    for(const o of [berry,volcano,grape])expect(lowest(o.lamps.map(l=>l[3] as number))).toBeGreaterThan(0)

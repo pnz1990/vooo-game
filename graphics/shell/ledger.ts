@@ -22,7 +22,9 @@ export const chapters:readonly Chapter[]=[
    {name:'banana',title:'Banana Factory',song:'Gearwork March',guardian:'Bannamageddon',home:'The gallery',lanterns:6,seeds:['star1','star2','star3'],
       far:'So much steam, and no whistle to steer by. Once the king remembers his dance, the wind will blow it away.',near:'The belts are running, but nobody remembers what for.',sung:'The whistle blows every morning again.'},
    {name:'grape',title:'Grape Jungle',song:'Vine Drum',guardian:'Grapezilla',home:'The ledge over the lake',lanterns:8,seeds:['star1','star2','star3'],
-      far:'Something in there roars, and no wind will take us near it. Once the whistle blows again, we might be brave enough.',near:'The temple used to have a heartbeat. Now one only hears leaves.',sung:'The whole jungle beats in time again.'}
+      far:'Something in there roars, and no wind will take us near it. Once the whistle blows again, we might be brave enough.',near:'The temple used to have a heartbeat. Now one only hears leaves.',sung:'The whole jungle beats in time again.'},
+   {name:'cotton',title:'Cotton Candy Caverns',song:'Lantern Lullaby',guardian:'Sir Floofalot',home:'The way in',lanterns:8,seeds:['star1','star2','star3'],building:true,
+      far:'All the windows are lit in there, all night long. Once the jungle sleeps again, we will find out why.',near:'Nobody in there has slept for a very long time. Not even the sheep.',sung:'The crystals sing together again.'}
 ]
 export const chapterOf=(name:Island)=>chapters.find(o=>o.name===name)!
 export const pageOf=(name:Island)=>'../'+name+'/'

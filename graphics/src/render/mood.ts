@@ -39,6 +39,8 @@ export class Mood{
     * picture changes its light on the way through the door, as eyes do. */
    within=0
    den?:Den
+   /** Words of its own for every paint that wears this light, as LID (see roof.ts). */
+   words:Record<string,number>={}
    constructor(readonly u:Fields,readonly palette:Palette,box:LampBox,lamps:readonly Lamp[]){
       const {x,y,z,w,h,d,cell}=box
       this.uniforms={moodAir:{value:new T.Vector4(...palette.air)},
@@ -64,7 +66,7 @@ export class Mood{
    dress(...roots:(T.Object3D|T.Material)[]){
       const put=(m:T.Material)=>{
          if(!(m instanceof T.ShaderMaterial)||m.defines?.MOOD!==undefined||!/paintedLight\(|horizonTint\(|air\(|lightColour\(/.test(m.fragmentShader))return
-         m.defines={...m.defines,MOOD:1}
+         m.defines={...m.defines,MOOD:1,...this.words}
          Object.assign(m.uniforms,this.uniforms)
          m.needsUpdate=true
       }

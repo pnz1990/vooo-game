@@ -275,6 +275,9 @@ float shadeAt(vec3 p,vec3 n){
     if(m>.0)v=min(v,mix(1.,thrown(actorsMap,ch,1.17/2048.,2048.,vec2(16.,141.8)),m));
   }
   v=mix(1.,v,sat(shadow));
+  #ifdef LID
+  v*=opened(p);
+  #endif
   #ifdef ROOF
   v*=1.-roofed;
   #endif

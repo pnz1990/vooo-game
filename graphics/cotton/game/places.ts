@@ -1,0 +1,59 @@
+import {Directory as Shared,type Knot,type Placed} from '../../src/gameplay/directory'
+import type {PatrolPath} from '../../src/gameplay/enemies'
+import type {Present} from '../../src/gameplay/parts'
+import type {Terrain} from '../../src/gameplay/terrain'
+import {V} from '../../src/math'
+import {booth,comb,corner,ground,hub,meadow,nod,offTop,onTop,ring,start} from '../stage/land'
+import {surface} from '../stage/crossings'
+
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'folk'|'crystal'
+export interface Place extends Placed{kind:Kind}
+export interface Roamer extends PatrolPath{id:string;area:number}
+export const areas=['The Keyhole','The Landing','The Rolling Hill','Behind the Hill','The Singing Steps','Nod','The Meadow','The Coil'] as const
+export {surface}
+export const presents:Record<string,Present>={}
+export const gold:Record<string,number>={keyChest:15,tableChest:20,stepsChest:20,hillChest:20}
+const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
+export class Directory extends Shared<Place,Roamer>{
+   constructor(){
+      super(surface)
+      const lamp=(id:string,x:number,n:number,area:number,text:string,faces:readonly [number,number])=>{this.area=area;return this.put(id,'lantern',this.at(x,n),text,{faces})}
+      // ---------------------------------------------------- the way in, high up in the south
+      this.area=0
+      this.put('startSign','sign',this.at(3.2,-44.2),'Please be quiet. Nobody in here can sleep as it is.',{faces:[0,-47],mark:0})
+      this.put('keyChest','chest',this.at(-3.4,-47.6),'Lost by somebody who yawned.',{faces:[0,-45]})
+      this.gems('way',[[-9,-45.6],[-20,-44.3],[-30,-41.6],[-35,-34],[-30,-28.6]],8)
+      this.area=1
+      lamp('hubLight',-5.4,-22.4,1,'The lantern by the lake. Every way goes round it.',[0,-25])
+      this.put('hubSign','sign',this.at(4.6,-22.4),'Left, the Rolling Hill. Right, the Singing Steps. Neither rolls nor sings.',{faces:[0,-26],mark:0})
+      this.put('hubStall','stall',this.at(booth.x,booth.n),'Moss',{faces:[2,-25]})
+      const road=(id:string,s:number,count:number,side=0)=>this.gems(id,arc(s,s+count*2.1,side),count)
+      road('sw',16,5);road('nw',92,5,.5);road('ne',150,5,-.4);road('se',240,4)
+      this.area=2
+      lamp('hillLight',-39.4,-21,2,'It is warm here, and it smells of cake.',[-42,-18])
+      this.put('hillSign','sign',this.at(-36.4,-24.6),'The Rolling Hill. Three canes are stuck under it. One does not need a sword to knock.',{faces:[-33,-22],mark:0})
+      this.put('hillCrystal','crystal',new V(offTop.x,ground(offTop.x,offTop.n+1.3),-(offTop.n+1.3)),'')
+      this.put('hillChest','chest',this.at(-49.8,-38.8),'Somebody was saving it for after a nap.',{faces:[-46,-36]})
+      this.gems('ramp',[[-38,-27],[-46,-29],[-53,-27.6]],4)
+      this.area=3
+      lamp('backLight',-68.4,-29.4,3,'Hardly anybody ever comes round the back.',[-71,-26])
+      this.gems('back',[[-71.6,-20],[-71.4,-8],[-71,6]],5)
+      this.area=4
+      lamp('stepsLight',30.4,-31.6,4,'The big crystals here used to sing. One can still see how.',[34,-30])
+      this.put('stepsSign','sign',this.at(33.2,-30.6),'The Singing Steps. Do not walk. Jump!',{faces:[31,-29],mark:0})
+      this.put('stepsCrystal','crystal',new V(comb.x+comb.wide*comb.count+1.8,ground(comb.x+comb.wide*comb.count+1.8,-31.6),31.6),'')
+      this.put('stepsChest','chest',this.at(27.6,-39.6),'It plays a note when it opens. The wrong one.',{faces:[31,-36]})
+      this.area=5
+      lamp('nodLight',53.4,1.4,5,'The village of Nod. All the windows are lit, all night.',[50,4])
+      this.put('tablet','tablet',this.at(nod.x+6.4,nod.n-5.2),'Echo Tablet',{faces:[nod.x,nod.n]})
+      this.area=6
+      lamp('meadowLight',52.6,26.6,6,'Good grass for sheep, they say.',[49,24])
+      this.put('tableChest','chest',this.at(-27,8),'What a view. Whoever sat here could have slept anywhere.',{faces:[-20,2]})
+      this.area=7
+      lamp('coilLight',-47.2,30.2,7,'Something up there used to go round.',[-44,28])
+      const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})
+      walk('h1',1,[-15,-29],[-20,-22],.9);walk('h2',2,[-37,-8],[-34,4],.9);walk('h3',7,[-32,31],[-24,27],1);walk('h4',6,[45,14],[41,24],.9);walk('h5',4,[24,-26],[28,-20],1);walk('h6',3,[-70,-16],[-73,-2],.8)
+      void start;void hub;void corner;void meadow;void onTop
+   }
+}
+export type Floor=Terrain<Place>
