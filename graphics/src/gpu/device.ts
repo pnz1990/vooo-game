@@ -3,6 +3,7 @@ import {WebGPURenderer} from 'three/webgpu'
 import type * as T from 'three'
 import {open} from './open'
 import {trouble} from './trouble'
+import {gentler} from '../render/quality'
 
 // The card, asked for once and before anything else. It is opened by us and not by three.js, because whoever draws the
 // islands and three.js have to share one. Checks run without a browser: there is no card, and nobody draws.
@@ -26,9 +27,11 @@ async function prepare():Promise<Card|undefined>{
    void device.lost.then(({reason,message})=>{
       if(reason==='destroyed')return
       trouble('The card is gone: '+message)
-      const last=+(sessionStorage.getItem('vooo.card')??0),now=Date.now()
-      if(now-last<3e4)return
-      sessionStorage.setItem('vooo.card',String(now));location.reload()
+      // Most likely it was too much for it. So he comes back to a smaller picture, and to the smallest one after that.
+      const now=Date.now(),lately=(sessionStorage.getItem('vooo.card')??'').split(',').map(Number).filter(t=>t&&now-t<9e4)
+      if(lately.length>=2)return
+      gentler(lately.length>0)
+      sessionStorage.setItem('vooo.card',[...lately,now].join());location.reload()
    })
    return {device,three,format:navigator.gpu.getPreferredCanvasFormat(),has:f=>device.features.has(f)}
 }

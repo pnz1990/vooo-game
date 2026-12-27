@@ -16,6 +16,9 @@ export function wonted(finger=globalThis.matchMedia?.('(hover: none) and (pointe
 }
 export const settledOn=(scale:number)=>{try{localStorage.setItem(store,String(Math.round(scale*100)/100))}catch{ /* found out again next time */ }}
 
+/** The card has given up: from now on it is asked for less. */
+export const gentler=(least:boolean)=>settledOn(least?floor:Math.max(floor,wonted()-.2))
+
 export class FrameBudget{
    private settle=2
    private length=0

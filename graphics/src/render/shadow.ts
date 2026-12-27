@@ -30,7 +30,8 @@ class Cascade {
    const r=width/2
    this.camera=new T.OrthographicCamera(-r,r,r,-r,.16,width*2+110)
    this.camera.layers.set(layer)
-   this.target=new T.WebGLRenderTarget(size,size,{depthBuffer:true,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+   // Without a colour: nobody would look at it, and a phone has to carry every dot of it out of the card and back.
+   this.target=new T.WebGLRenderTarget(size,size,{count:0,depthBuffer:true,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
    const tex=this.target.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
    tex.minFilter=tex.magFilter=T.LinearFilter
    tex.compareFunction=T.LessEqualCompare

@@ -16,5 +16,7 @@ export function trouble(why:string,who=''){
       note.style.cssText='position:fixed;left:max(8px,env(safe-area-inset-left));right:34%;top:max(8px,env(safe-area-inset-top));z-index:99;pointer-events:none;padding:5px 8px;border-radius:8px;background:rgba(12,22,30,.72);color:#f5ecd2;font:9px/1.3 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere'
       document.body.append(note)
    }
-   note.textContent='Not painted on this device:\n'+[...said].map(([l,n])=>`${[...n].filter(Boolean).join(', ')||'·'} — ${l}`).join('\n')
+   // Which system it is says which rules it goes by.
+   const {userAgent}=navigator,system=/(?:Version|CriOS|Chrome|Firefox)\/[\d.]+/.exec(userAgent)?.[0]??''
+   note.textContent='Not painted on this device:\n'+[...said].map(([l,n])=>`${[...n].filter(Boolean).join(', ')||'·'} — ${l}`).join('\n')+`\n${system} · ${location.pathname.split('/').filter(Boolean).pop()??''}`
 }

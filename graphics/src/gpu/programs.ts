@@ -275,11 +275,12 @@ export type Way=''|'deep'|'over'
 export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape:Shape,way:Way=''):GPURenderPipelineDescriptor{
    // Pictures are painted upside down, so that they begin where a texture begins. What went round one way then goes round the other.
    const flipped=(m.side===T.BackSide)!==turned!==!sheet.canvas,blend=blendOf(m)
+   const blind=way==='deep'||!sheet.colours.length&&!!sheet.depth
    const targets=sheet.colours.map(format=>({format,blend,writeMask:m.colorWrite?15:0}))
    return {
       layout:p.pipelineLayout,
       vertex:{module:p.vertex,entryPoint:'main',constants:{flip_:sheet.canvas?1:-1},buffers:laid(p)},
-      fragment:way==='deep'&&!p.cuts||!p.discards&&!targets.length?undefined:{module:way==='deep'?p.outline:p.fragment,entryPoint:'main',targets},
+      fragment:blind&&!p.cuts?undefined:{module:blind?p.outline:p.fragment,entryPoint:'main',targets},
       primitive:{topology:shape,cullMode:m.side===T.DoubleSide?'none':'back',frontFace:flipped?'cw':'ccw'},
       depthStencil:sheet.depth?{format:sheet.depth,depthCompare:way==='over'?'equal':m.depthTest?nearer[m.depthFunc]:'always',depthWriteEnabled:way!=='over'&&m.depthTest&&m.depthWrite,...m.polygonOffset?{depthBias:m.polygonOffsetUnits,depthBiasSlopeScale:m.polygonOffsetFactor}:{}}:undefined,
    }
