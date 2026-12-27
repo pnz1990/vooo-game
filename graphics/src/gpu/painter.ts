@@ -79,8 +79,8 @@ export class Painter{
    private common={m:memory(new ArrayBuffer(0)),roll:0,at:0,size:0}
    private commonGroup?:GPUBindGroup
    private readonly skeletons=new WeakMap<T.Skeleton,{roll:number;at:number;bind:T.Matrix4;back:T.Matrix4}[]>()
-   /** Told of every pass, by whoever measures: may put marks of time around it. */
-   clock?:{writes():GPURenderPassTimestampWrites|undefined}
+   /** Told of every pass, by whoever measures: may put marks of time around it. If it wants everything `apart`, each thing gets a pass of its own. */
+   clock?:{writes(what?:string):GPURenderPassTimestampWrites|undefined;apart?:boolean}
 
    constructor(readonly domElement:HTMLCanvasElement,readonly u:Record<string,T.IUniform>){
       if(!card)throw Error('This game needs a browser with WebGPU')
@@ -150,7 +150,7 @@ export class Painter{
    private depthOf(t:T.RenderTarget){
       return t.depthTexture??=new T.DepthTexture(t.width,t.height,T.UnsignedIntType)
    }
-   private open(wipe:boolean,occlusionQuerySet?:GPUQuerySet){
+   private open(wipe:boolean,occlusionQuerySet?:GPUQuerySet,what?:string){
       const t=this.target
       if(this.pass&&!wipe&&!occlusionQuerySet&&this.passOf!.target===t)return this.pass
       this.close()
@@ -159,7 +159,7 @@ export class Painter{
       const pass=this.pass=this.encoder().beginRenderPass({
          colorAttachments:views.map(view=>({view,loadOp,storeOp:'store' as const,clearValue})),
          depthStencilAttachment:sheet.depth?{view:pageOf(t!.depthTexture!),depthLoadOp:loadOp,depthStoreOp:'store',depthClearValue:1}:undefined,
-         timestampWrites:this.clock?.writes(),occlusionQuerySet})
+         timestampWrites:this.clock?.writes(what),occlusionQuerySet})
       this.passOf={target:t,sheet}
       if(t){const {x,y,z,w}=t.viewport;if(x||y||z!==t.width||w!==t.height)pass.setViewport(x,y,z,w,0,1)}
       return pass
@@ -188,19 +188,25 @@ export class Painter{
       const data=(array instanceof Float32Array||array instanceof Uint32Array)?array:usage&GPUBufferUsage.INDEX?(array instanceof Uint16Array?array:Uint32Array.from(array)):Float32Array.from(array),size=Math.max(4,Math.ceil(data.byteLength/4)*4)
       if(!c||c.size<size){
          c?.buffer.destroy()
-         const buffer=this.device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST,mappedAtCreation:true})
-         new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));buffer.unmap()
-         this.copies.set(key,c={buffer,version,used:0,size})
+         // Written, not mapped: mapped buffers take the browser four times as long.
+         this.copies.set(key,c={buffer:this.device.createBuffer({size,usage:usage|GPUBufferUsage.COPY_DST}),version,used:0,size})
+         this.write(c.buffer,data)
          return c
       }
       if(c.version!==version){
          c.version=version
          if(c.used===this.roll)this.flush()
          if(ranges?.length&&data===array)for(const {start,count} of ranges)this.device.queue.writeBuffer(c.buffer,start*4,data as Float32Array<ArrayBuffer>,start,count)
-         else if(data.byteLength%4)this.device.queue.writeBuffer(c.buffer,0,Uint8Array.from(new Uint8Array(data.buffer,data.byteOffset,data.byteLength)).buffer.slice(0,size) as ArrayBuffer,0,data.byteLength&~3)
-         else this.device.queue.writeBuffer(c.buffer,0,data as Float32Array<ArrayBuffer>)
+         else this.write(c.buffer,data)
       }
       return c
+   }
+   // The card takes four bytes at a time.
+   private write(to:GPUBuffer,data:Float32Array|Uint32Array|Uint16Array){
+      const {byteLength:n}=data
+      if(n%4===0){this.device.queue.writeBuffer(to,0,data as Float32Array<ArrayBuffer>);return}
+      const whole=new Uint8Array(Math.ceil(n/4)*4);whole.set(new Uint8Array(data.buffer,data.byteOffset,n))
+      this.device.queue.writeBuffer(to,0,whole)
    }
    private attribute(a:Attribute){
       if(shared(a)){
@@ -398,6 +404,7 @@ export class Painter{
       if(world.isScene)world.onAfterRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
    }
    private queries?:GPUQuerySet
+   private asking=false
    /** Draws a thing once into each of these parts of the picture, and answers some time later how many of its points were seen there. */
    async count(o:T.Mesh,camera:T.Camera,parts:readonly number[][]){
       const {device}=this,n=parts.length,size=8*n
@@ -406,9 +413,9 @@ export class Painter{
       const item={o,g:o.geometry,m:o.material as T.ShaderMaterial} as Item
       if(!this.ready(item,this.sheet(this.target)))return new BigUint64Array(n)
       this.close();this.lens(camera)
-      const pass=this.open(false,queries)
+      const pass=this.open(false,queries);this.asking=true
       parts.forEach(([x,y,w,h],i)=>{pass.setScissorRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h));pass.beginOcclusionQuery(i);this.draw([item],o as unknown as T.Scene,camera);pass.endOcclusionQuery()})
-      this.close()
+      this.asking=false;this.close()
       const e=this.encoder()
       e.resolveQuerySet(queries,0,n,solved,0);e.copyBufferToBuffer(solved,0,out,0,size)
       await new Promise<void>(done=>this.then(done))
@@ -423,7 +430,8 @@ export class Painter{
       for(const i of list){
          const {o,g,m}=i
          if(o.onBeforeRender!==none)o.onBeforeRender(this as never,scene,camera,g,m,null as never)
-         const now=this.open(false)
+         if(this.clock?.apart&&!this.asking)this.close()
+         const now=this.open(false,undefined,this.clock?.apart?`${this.target?`${this.target.width}x${this.target.height}`:'screen'}|${i.length},${i.count},${i.first} ${o.name}`:undefined)
          if(now!==pass){pass=now;pipe=use=index=undefined;buffers=[];at=-1;pass.setBindGroup(0,this.commonGroup!,[this.common.at])}
          if(pipe!==i.pipe)pass.setPipeline(pipe=i.pipe)
          this.values(m,i.use)
