@@ -377,7 +377,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       else return
       if(draw)game.draw()
    }
-   const readout=params.has('speed')?new Readout(g.meter,()=>`${g.canvas.width} x ${g.canvas.height}`):undefined
+   const readout=params.has('speed')?new Readout(g.meter,()=>`${g.raw.width} x ${g.raw.height} for ${g.canvas.width} x ${g.canvas.height}`):undefined
    const pace=new Pace()
    function frame(t:number){
       requestAnimationFrame(frame)
