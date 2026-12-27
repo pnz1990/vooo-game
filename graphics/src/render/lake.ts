@@ -419,7 +419,8 @@ export class Lake {
     f.sceneZ.value=solid.depthTexture
     // Whoever is under water sees all of it through the water.
     surface.renderOrder=u.submerge.value?1e9:-1e9
-    surface.onBeforeRender=()=>{on.before?.();renderer.setRenderTarget(out);renderer.clear()}
+    surface.userData.into=out
+    surface.onBeforeRender=()=>on.before?.()
     surface.onAfterRender=()=>on.after?.()
     scene.add(surface)
     renderer.setRenderTarget(solid)

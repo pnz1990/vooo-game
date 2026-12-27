@@ -41,7 +41,7 @@ for(const name of LEVELS.split(',')){
       const got=await p.evaluate(async({quality,places,frames,scale,whole})=>{
          const I=window.island,S=window.stage,{run,g}=I,gl=g.renderer.getContext?.(),card=g.renderer.device,V=run.hero.p.constructor,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
          S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
-         S.hud.quality=['Auto','High','Balanced','Light'].indexOf(quality);g.state.scale=scale||(card?{High:.77,Balanced:.67,Light:.5}:{High:1.6,Balanced:1,Light:.75})[quality];g.setQuality?.(quality);g.resize();g.meter.enabled=false
+         S.hud.quality=['Auto','High','Balanced','Light'].indexOf(quality);g.state.scale=scale||(card?{High:1.25,Balanced:1,Light:.67}:{High:1.6,Balanced:1,Light:.75})[quality];g.setQuality?.(quality);g.resize();g.meter.enabled=false
          const lit=run.book.places.filter(o=>o.kind==='lantern'),spots=[run.hero.p.clone()]
          for(let i=0;i<places-1&&lit.length;i++){const {at}=lit[Math.min(lit.length-1,Math.round((i+.5)*lit.length/(places-1)-.5))];for(let k=0;k<8;k++){const a=(3-k)*Math.PI/4,x=at.x+1.15*Math.sin(a),z=at.z-1.15*Math.cos(a),y=run.floor.surface(x,z,at.y+1.2);if(Math.abs(y-at.y)<.8){spots.push(new V(x,y+.02,z));break}}}
          const timer=gl?.getExtension('EXT_disjoint_timer_query_webgl2'),wait=()=>new Promise(r=>setTimeout(r)),one=new Uint8Array(4)

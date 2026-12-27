@@ -85,7 +85,7 @@ export class Studio {
   }
   label(key:Knob){
     const f=this.g.state[key]
-    byId('o-'+key).textContent=key==='hour'?clockName(f):key==='aa'?f?'On':'Off':f.toFixed(2)
+    byId('o-'+key).textContent=key==='hour'?clockName(f):f.toFixed(2)
   }
   update(key:Knob){
     const {g}=this

@@ -53,7 +53,7 @@ export function lights():Fields{
 export {setLight} from './lighting'
 
 export const globals=/*glsl*/`
-uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,aa,scale;
+uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,scale;
 uniform vec3 sun,keyLight;
 uniform vec4 pipLight,followTarget,stageLow,stageHigh;
 uniform float isMirror,viewNear,viewFar,frame,finer;

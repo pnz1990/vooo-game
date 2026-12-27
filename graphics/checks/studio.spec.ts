@@ -9,7 +9,7 @@ it('round trips framing, local settings and fixed time',()=>{
  for(const v of views){
    const a=new PerspectiveCamera(),b=new PerspectiveCamera()
    pose(a,v)
-   const settings={...fresh(),...v.settings,wind:.72,exposure:-.4,aa:0}
+   const settings={...fresh(),...v.settings,wind:.72,exposure:-.4}
    const take=parseShot(shotParams(v.name,settings,a,3.2))
    expect(take.name).toBe(v.name)
    expect(take.time).toBeCloseTo(3.2)

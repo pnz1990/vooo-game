@@ -25,7 +25,7 @@ function entry(binding:number,ty:string,visibility:number):GPUBindGroupLayoutEnt
    if(!t)return {binding,visibility,buffer:{type:ty.startsWith('rw ')?'storage':'read-only-storage'}}
    const viewDimension=t[4].replace('_','-') as GPUTextureViewDimension
    if(t[1]){const [format,access]=t[5].split(',').map(s=>s.trim());return {binding,visibility,storageTexture:{format:format as GPUTextureFormat,access:access==='write'?'write-only':access==='read'?'read-only':'read-write',viewDimension}}}
-   return {binding,visibility,texture:{sampleType:t[2]?'depth':/^u/.test(t[5])?'uint':/^i/.test(t[5])?'sint':loose?'unfilterable-float':'float',viewDimension}}
+   return {binding,visibility,texture:{sampleType:t[2]?'depth':/^u/.test(t[5])?'uint':/^i/.test(t[5])?'sint':loose||t[3]?'unfilterable-float':'float',viewDimension,multisampled:Boolean(t[3])}}
 }
 const declared=(name:string,ty:string,binding:number)=>{
    const plain=ty.replace(/^(rw|loose) /,''),array=!/^(texture|sampler)/.test(plain)
@@ -72,18 +72,19 @@ export class Print extends Ask{
    private pipe?:GPURenderPipeline
    private readonly plan:GPURenderPipelineDescriptor
    private readonly coming:Promise<unknown>
-   constructor(painter:Painter,wants:Wants&{into:GPUTextureFormat[];blend?:GPUBlendState}){
+   constructor(painter:Painter,wants:Wants&{into:GPUTextureFormat[];blend?:GPUBlendState;depth?:GPUTextureFormat}){
       super(painter,wants,GPUShaderStage.FRAGMENT)
       const {device}=card!,module=device.createShaderModule({label:wants.label,code:this.head+`@vertex fn corner_(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0.,1.);}\n`+wants.code})
-      this.plan={label:wants.label,layout:this.pipelineLayout,vertex:{module,entryPoint:'corner_'},fragment:{module,entryPoint:'main',targets:wants.into.map(format=>({format,blend:wants.blend}))}}
+      this.plan={label:wants.label,layout:this.pipelineLayout,vertex:{module,entryPoint:'corner_'},fragment:{module,entryPoint:'main',targets:wants.into.map(format=>({format,blend:wants.blend}))},
+         depthStencil:wants.depth&&{format:wants.depth,depthCompare:'always',depthWriteEnabled:true}}
       this.coming=device.createRenderPipelineAsync(this.plan).then(p=>{this.pipe=p})
    }
-   draw(into:readonly GPUTextureView[],stuff:Record<string,Stuff>,{keep=false,part}:{keep?:boolean;part?:readonly [number,number,number,number]}={}){
+   draw(into:readonly GPUTextureView[],stuff:Record<string,Stuff>,{keep=false,part,depth}:{keep?:boolean;part?:readonly [number,number,number,number];depth?:GPUTextureView}={}){
       const {painter}=this
       if(painter.rehearsing){painter.rehearsing.add(this.coming);return}
       this.pipe??=card!.device.createRenderPipeline(this.plan)
       painter.close()
-      const at=this.lay(),pass=painter.encoder().beginRenderPass({label:this.wants.label,colorAttachments:into.map(view=>({view,loadOp:keep?'load' as const:'clear' as const,storeOp:'store' as const,clearValue:[0,0,0,0]})),timestampWrites:painter.clock?.writes()})
+      const at=this.lay(),pass=painter.encoder().beginRenderPass({label:this.wants.label,colorAttachments:into.map(view=>({view,loadOp:keep?'load' as const:'clear' as const,storeOp:'store' as const,clearValue:[0,0,0,0]})),depthStencilAttachment:depth&&{view:depth,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1},timestampWrites:painter.clock?.writes()})
       if(part)pass.setScissorRect(...part)
       pass.setPipeline(this.pipe);this.bind(pass,stuff,at);pass.draw(3);pass.end()
       painter.info.render.calls++

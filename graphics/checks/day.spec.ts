@@ -30,7 +30,7 @@ describe('The island sky',()=>{
       expect(f.day.value).toBe(1)
    })
    it('uses the chosen lab settings and allows a fixed high resolution',()=>{
-      expect(islandLook).toMatchObject({wind:.2,glow:1,scale:.77})
+      expect(islandLook).toMatchObject({wind:.2,glow:1,scale:1.25})
       expect(renderScale(0,.6)).toBe(.6)
       expect(renderScale(1,.5)).toBe(islandLook.scale)
    })

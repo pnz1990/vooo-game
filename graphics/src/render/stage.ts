@@ -10,9 +10,11 @@ import {Afterimage} from './afterimage'
 import {LIVE,Shades} from './shadow'
 import {Painter} from '../gpu/painter'
 
+/** No picture has more points than this, neither the one that is painted nor the one that is seen. */
+const most=3840*2160
 /** Points of the canvas for one of the window: as many as the screen has, but no more than anybody can tell apart. */
 export function density(wide:number,high:number,screen:number){
-   return Math.min(Math.max(1,screen||1),2,Math.max(1,Math.sqrt(3840*2160/(wide*high))))
+   return Math.min(Math.max(1,screen||1),2,Math.max(1,Math.sqrt(most/(wide*high))))
 }
 
 // One set of textures, light uniforms and post-processing resources per
@@ -95,7 +97,7 @@ export abstract class Stage{
    /** The canvas has as many points as the screen, and `state.scale` says how many of them, along each side, are painted anew every time. */
    resize(){
       const dense=density(innerWidth,innerHeight,devicePixelRatio),wide=Math.max(1,Math.round(innerWidth*dense)),high=Math.max(1,Math.round(innerHeight*dense))
-      const w=Math.max(1,Math.round(wide*this.state.scale)),h=Math.max(1,Math.round(high*this.state.scale))
+      const s=Math.min(this.state.scale,Math.sqrt(most/(wide*high))),w=Math.max(1,Math.round(wide*s)),h=Math.max(1,Math.round(high*s))
       if(this.canvas.width===wide&&this.canvas.height===high&&this.raw.width===w&&this.raw.height===h)return
       if(this.canvas.width!==wide||this.canvas.height!==high){
          this.renderer.setSize(wide,high,false)

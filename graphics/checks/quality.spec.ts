@@ -37,7 +37,7 @@ describe('Frame pacing',()=>{
          expect(q.scale).toBe(.5)
          // Who has chosen for himself gets what he has chosen.
          expect(renderScale(1,q.scale)).toBe(whole)
-         expect(renderScale(2,q.scale)).toBe(.67)
+         expect(renderScale(2,q.scale)).toBe(1)
       }
    })
    test('responds to repeated misses, recovers slowly and backs off after a failed trial',()=>{

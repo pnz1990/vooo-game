@@ -5,14 +5,14 @@ import {Print} from '../gpu/print'
 import type {Fields} from './field'
 
 // What the eye still holds of the pictures before. Each picture is painted with fewer points than it takes to look
-// sharp, and through a lens that stands a part of a point further on every time. The last few are kept just as they were
-// painted. A spot of the screen gathers what they saw of it: every point is carried along to where it stands now, which
+// sharp, and through a lens that stands a part of a point further on every time. The last ones are kept just as they were
+// painted: three in all, for with more of them there is more that has changed since. A spot of the screen gathers what they saw of it: every point is carried along to where it stands now, which
 // is known from how far away it was, and counts the more the nearer it comes to that spot. Nothing is painted over again
 // and again, so nothing gets softer on the way. What stands in front of it by now does not count. Of whatever moves by
 // itself the painter tells how far each point has come (`steps`), so it is looked up where it was one picture ago.
 //
 // While the lens stands still everything falls on the same points, and there one picture grows out of all of them.
-const kept=5
+const kept=3
 const common=/*wgsl*/`
 fn squash(c:vec3f)->vec3f{return c/(1.+max(c.r,max(c.g,c.b)));}
 fn spread(c:vec3f)->vec3f{return c/max(.0002,1.-max(c.r,max(c.g,c.b)));}
@@ -41,7 +41,7 @@ fn near_(d:vec2f)->f32{let r=dot(d,d);return exp(-U.tune.x*r)+.012*exp(-.6*r);}
 
 // What one of the pictures before saw of a spot that has only moved because the lens did.
 fn from_(p:texture_2d<f32>,j:u32,spot:vec3f,here:vec2f,q:vec2f,finer:vec2f,span:vec2f,lo:vec3f,hi:vec3f)->vec4f{
-   if(U.shift[j].z<.5||f32(j)>U.test.y||(U.test.w<-.5&&f32(j)!=-U.test.w)){return vec4f(0.);}
+   if(U.shift[j].z<.5){return vec4f(0.);}
    let there=U.lens[j]*vec4f(spot,1.);
    if(there.w<.01){return vec4f(0.);}
    let at=q+.5*(there.xy/there.w-here)*U.grid.xy+U.shift[j].xy;let end=vec2i(U.grid.xy)-1;
@@ -63,7 +63,7 @@ fn from_(p:texture_2d<f32>,j:u32,spot:vec3f,here:vec2f,q:vec2f,finer:vec2f,span:
 }
 // The same for one that has moved by itself: it is known how far, since the last picture.
 fn moved(way:vec2f,q:vec2f,finer:vec2f,span:vec2f,lo:vec3f,hi:vec3f)->vec4f{
-   if(U.shift[1].z<.5||U.test.z<.5){return vec4f(0.);}
+   if(U.shift[1].z<.5){return vec4f(0.);}
    let at=q+.5*way*U.grid.xy+U.shift[1].xy;let end=vec2i(U.grid.xy)-1;let b=vec2i(floor(at-.5));var sum=vec4f(0.);
    for(var k=0;k<4;k++){
       let i=b+vec2i(k&1,k>>1);if(any(i<vec2i(0))||any(i>end)){continue;}
@@ -103,20 +103,17 @@ fn before(uv:vec2f)->vec3f{
    let speed=length(.5*way*U.full);let old=tex+.5*way;
    let give=(hi-lo)*U.tune.y+.004;let low=lo-give;let high=hi+give;let span=vec2f(near*(1.-U.tune.z)-.01,deep*(1.+U.tune.z)+.01);
    var whole=sum;
-   let still=U.test.x*U.held*(1.-smoothstep(.02,U.tune.w,speed));
+   let still=U.held*(1.-smoothstep(.02,U.tune.w,speed));
    if(still<1.){
       // At an edge two things meet, and each has come from somewhere else. Both are looked up, or the nearer one grows fat.
       let middle=.5*(near+deep);let split=deep>near*1.04+.02;let first=vec2f(span.x,select(span.y,middle,split));
       if(own){whole+=moved(way,q,finer,span,low,high);}
-      else{whole+=from_(p1,1u,spot,here,q,finer,first,low,high)+from_(p2,2u,spot,here,q,finer,first,low,high)
-         +from_(p3,3u,spot,here,q,finer,first,low,high)+from_(p4,4u,spot,here,q,finer,first,low,high);}
+      else{whole+=from_(p1,1u,spot,here,q,finer,first,low,high)+from_(p2,2u,spot,here,q,finer,first,low,high);}
       if(split&&!other){
          let back=U.eye[0].xyz+U.ray[0]*vec3f((rear-shift)*U.grid.zw*2.-1.,1.)*deep;let seen=U.lens[0]*vec4f(back,1.);let far=seen.xy/seen.w;let second=vec2f(middle,span.y);
-         whole+=from_(p1,1u,back,far,q,finer,second,low,high)+from_(p2,2u,back,far,q,finer,second,low,high)
-            +from_(p3,3u,back,far,q,finer,second,low,high)+from_(p4,4u,back,far,q,finer,second,low,high);
+         whole+=from_(p1,1u,back,far,q,finer,second,low,high)+from_(p2,2u,back,far,q,finer,second,low,high);
       }
    }
-   if(U.test.w<.5&&whole.a-sum.a>.3){whole-=sum;}
    var result=whole.rgb/whole.a;var count=whole.a;
    if(still>0.&&back>0.&&all(old>=vec2f(0.))&&all(old<=vec2f(1.))){
       let noted=textureLoad(notes,vec2i(old*U.full),0).rg;
@@ -175,12 +172,12 @@ export class Afterimage{
    sea=false
    /** How sharply a point counts, how far a colour may lie outside of what is seen now, how far a point may stand before or
     * behind it, and from which speed on nothing is painted over any more. */
-   readonly tune=new T.Vector4(2.6,.25,.03,.3)
-   readonly test=new T.Vector4(1,9,1,1)
-   sharp=.6
+   readonly tune=new T.Vector4(3.5,.25,.03,.3)
+   /** How much finer than its points a picture takes its textures: several of them together show more than one could. */
+   sharp=1
    constructor(readonly u:Fields,private readonly painter:Painter){
       this.store=new Print(painter,{label:'afterimage: keep',values:{ray:'mat3',eye:'vec3',range:'vec2',grid:'vec2',shift:'vec2',sea:'float'},stuff:{colour:'texture_2d<f32>',depth:'texture_depth_2d',steps:'texture_2d<f32>'},into:['rgba16float'],code:store})
-      this.gather=new Print(painter,{label:'afterimage: gather',values:{lens:`mat4[${kept}]`,ray:`mat3[${kept}]`,eye:`vec4[${kept}]`,shift:`vec4[${kept}]`,grid:'vec4',tune:'vec4',test:'vec4',full:'vec2',held:'float'},
+      this.gather=new Print(painter,{label:'afterimage: gather',values:{lens:`mat4[${kept}]`,ray:`mat3[${kept}]`,eye:`vec4[${kept}]`,shift:`vec4[${kept}]`,grid:'vec4',tune:'vec4',full:'vec2',held:'float'},
          stuff:{...Object.fromEntries(Array.from({length:kept},(_,i)=>['p'+i,'texture_2d<f32>'])),steps:'texture_2d<f32>',past:'texture_2d<f32>',notes:'texture_2d<f32>',soft:'sampler'},into:['rgba16float','rg16float'],code:gather})
       this.soft=painter.device.createSampler({minFilter:'linear',magFilter:'linear'})
    }
@@ -216,7 +213,7 @@ export class Afterimage{
       this.painter.steps(steps,jolt(look),jolt(looks[1]))
       this.store.set({ray:look.ray,eye:look.eye,range:{x:camera.near,y:camera.far},grid:{x:1/w,y:1/h},shift:look.shift,sea:this.sea?1:0})
          .draw([pageOf(look.plate.texture)],{colour,depth:raw.depthTexture!,steps:steps.texture})
-      this.gather.set({lens:looks.map(l=>l.lens),ray:looks.map(l=>l.ray),eye:looks.map(l=>l.eye),shift:looks.map(l=>l.shift),grid,tune:this.tune,test:this.test,full:{x:now.width,y:now.height},held:this.held?1:0})
+      this.gather.set({lens:looks.map(l=>l.lens),ray:looks.map(l=>l.ray),eye:looks.map(l=>l.eye),shift:looks.map(l=>l.shift),grid,tune:this.tune,full:{x:now.width,y:now.height},held:this.held?1:0})
          .draw(now.textures.map(pageOf),{...Object.fromEntries(looks.map((l,i)=>['p'+i,l.plate.texture])),steps:steps.texture,past:past.textures[0],notes:past.textures[1],soft:this.soft})
       this.pages.reverse();this.held=true
       this.turn.copy(camera.quaternion);this.lens=zoom

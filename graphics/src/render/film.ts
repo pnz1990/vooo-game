@@ -83,29 +83,10 @@ const finish=globals+sound+/*glsl*/`
    vec3 mapped=min(vec3(.708),hdr)+.292*(1.-exp(-shoulder/.292));
    return mix(clamp(hdr,0.,1.),mapped,grade);
  }
- vec3 antialias(vec2 st){
-   vec3 m=negative(st);
-   if(aa<.5)return m;
-   // Small edge-directed spatial resolve in display-referred light.
-   vec3 a=negative(st+pixel*vec2(-1.,1.));
-   vec3 b=negative(st+pixel*vec2(1.,1.));
-   vec3 c=negative(st+pixel*vec2(-1.,-1.));
-   vec3 d=negative(st+pixel*vec2(1.,-1.));
-   vec4 l=sqrt(vec4(luma(a),luma(b),luma(c),luma(d)));
-   float hi=max(max(l.x,l.y),max(l.z,l.w)),lo=min(min(l.x,l.y),min(l.z,l.w));
-   float range=hi-lo;
-   if(range<max(.054,.13*hi))return m;
-   vec2 dir=vec2(l.z+l.w-l.x-l.y,l.y+l.w-l.x-l.z);
-   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.073),vec2(-4.),vec2(4.))*pixel;
-   vec3 s=.5*(negative(st-.1667*dir)+negative(st+.1667*dir));
-   vec3 q=.5*s+.25*(negative(st-.5*dir)+negative(st+.5*dir));
-   float y=sqrt(luma(q));
-   return mix(m,y<lo||y>hi?s:q,.76);
- }
  // A near-field circle of confusion. Distance scenes remain sharp. The
  // blur expands only in front of the plane of the pair, with a soft knee.
  vec3 lens(vec2 uv){
-   if(focus<.001)return antialias(uv);
+   if(focus<.001)return negative(uv);
    float dist=viewDepth(texture(zMap,uv).r);
    float defocus=1.-smoothstep(.51,1.,dist/lensDistance);
    // During a discovery keep both hands, the item and Vooo's face
@@ -115,15 +96,15 @@ const finish=globals+sound+/*glsl*/`
       beyond=smoothstep(.31,3.18,dist-portraitDepth);
       defocus=max(defocus,beyond);
    }
-   float radius=min(10.,focus*.0084/pixel.y)*defocus;
-   if(radius<.46)return antialias(uv);
+   float radius=min(.0058,focus*.0084)/pixel.y*defocus;
+   if(radius<.46)return negative(uv);
    vec3 total=negative(uv);
    vec2 v=vec2(0.,1.);
    for(int i=1;i<=16;i++){
      v=mat2(-.73737,.67549,-.67549,-.73737)*v;
      total+=negative(uv+v*pixel*radius*sqrt(float(i)/16.));
    }
-   vec3 colour=mix(antialias(uv),total*(1./17.),smoothstep(.42,1.4,radius));
+   vec3 colour=mix(negative(uv),total*(1./17.),smoothstep(.42,1.4,radius));
    return colour*(1.-.11*beyond*focus);
  }
  // Stretched to sixteen times its size a dot of light comes out square. Four
@@ -157,7 +138,8 @@ export class Film {
    this.lens=pass(finish,{...u,scene:{value:null},zMap:{value:null},halo:{value:this.halo.texture},wide:{value:this.wide.texture},lensDistance:{value:4.026},portraitDepth:{value:0}})
    this.blur=pass(softLight,{...u,source:{value:null},stepPx:{value:new T.Vector2()},threshold:{value:true}})
  }
- resize(w:number,h:number){this.halo.setSize(Math.ceil(w/4),Math.ceil(h/4));this.wide.setSize(Math.ceil(w/16),Math.ceil(h/16))}
+ /** What glows is as wide on every screen: these have as many rows on all of them. */
+ resize(w:number,h:number){this.halo.setSize(Math.ceil(432*w/h),432);this.wide.setSize(Math.ceil(108*w/h),108)}
  draw(renderer:Painter,camera:T.Camera,source:T.Texture,z:T.Texture){
    const b=this.blur.material.uniforms,fx=this.lens.material.uniforms
    fx.scene.value=source
@@ -165,7 +147,7 @@ export class Film {
    if(this.u.glow.value>0) {
      b.threshold.value=true
      b.source.value=source
-     b.stepPx.value.copy(this.u.pixel.value).multiplyScalar(1.44)
+     b.stepPx.value.set(this.u.pixel.value.x/this.u.pixel.value.y,1).multiplyScalar(1/1200)
      renderer.setRenderTarget(this.halo); renderer.render(this.blur,camera)
      b.threshold.value=false;b.source.value=this.halo.texture
      b.stepPx.value.multiplyScalar(3.8)

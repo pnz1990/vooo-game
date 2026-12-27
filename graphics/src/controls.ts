@@ -34,7 +34,6 @@ export const knobs:Record<string,Setting[]>={
     ['focus','Near defocus',0,1.5],
     ['glow','Highlight glow',0,1.5],
     ['grade','Colour grade',0,1],
-    ['aa','Edge smoothing',0,1,1],
     ['scale','Render scale',.4,1.6,.05],
   ],
 }

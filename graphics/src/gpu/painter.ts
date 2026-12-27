@@ -43,7 +43,7 @@ interface Use{
    pipes:Map<string,GPURenderPipeline>
 }
 interface Item{
-   o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number
+   o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
    kept:Kept;use:Use;pipe:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
@@ -351,7 +351,7 @@ export class Painter{
       for(let i=0;i<children.length;i++)this.gather(children[i],camera,group,over)
    }
    /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
-   private ready(i:Item,sheet:Sheet){
+   private ready(i:Item){
       const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=g.index
       const count=many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
       const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
@@ -370,7 +370,7 @@ export class Painter{
          const known=this.copies.get(index);i.index=known&&known.version===index.version?known:this.copy(index,index.array,index.version,GPUBufferUsage.INDEX);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
       }else i.index=undefined
       i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
-      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,sheet,shapeOf(o))
+      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,i.sheet,shapeOf(o))
       return true
    }
    private lens(camera:T.Camera){
@@ -397,12 +397,14 @@ export class Painter{
       this.gather(scene,camera,0,world.isScene?world.overrideMaterial:null)
       solid.sort((a,b)=>a.group-b.group||a.order-b.order||a.m.id-b.m.id||a.z-b.z||a.o.id-b.o.id)
       clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
-      const all=[...solid,...clearThings],sheet=this.sheet(this.target)
-      const followed=this.target!==null&&this.target===this.followed
-      if(this.jobs){for(const i of all){this.order(i.o,i.g,i.m,sheet);if(followed&&(i.o as unknown as T.SkinnedMesh).isSkinnedMesh)this.stepper(i.o,this.known(i.o,i.g,i.m).use,i.m,sheet.depth!)}return}
+      const all=[...solid,...clearThings],followed=this.target!==null&&this.target===this.followed
+      let sheet=this.sheet(this.target)
+      // `userData.into`: from this thing on everything goes into another picture, which is wiped first.
+      for(const i of all){const {into}=i.o.userData as {into?:T.RenderTarget};if(into)sheet=this.sheet(into);i.sheet=sheet}
+      if(this.jobs){for(const i of all){this.order(i.o,i.g,i.m,i.sheet);if(followed&&(i.o as unknown as T.SkinnedMesh).isSkinnedMesh)this.stepper(i.o,this.known(i.o,i.g,i.m).use,i.m,i.sheet.depth!)}return}
       if(this.strip.left<all.length*640+65536)this.flush()
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
-      const seen=all.filter(i=>this.ready(i,sheet))
+      const seen=all.filter(i=>this.ready(i))
       this.lens(camera)
       this.open(this.autoClear)
       this.info.render.frame++
@@ -492,8 +494,8 @@ export class Painter{
       if(this.jobs){this.order(o,o.geometry,o.material as T.ShaderMaterial,this.sheet(this.target));return new BigUint64Array(n).fill(1n)}
       if(!this.queries||this.queries.count<n)this.queries=device.createQuerySet({type:'occlusion',count:n})
       const queries=this.queries,solved=device.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC}),out=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-      const item={o,g:o.geometry,m:o.material as T.ShaderMaterial} as Item
-      if(!this.ready(item,this.sheet(this.target)))return new BigUint64Array(n)
+      const item={o,g:o.geometry,m:o.material as T.ShaderMaterial,sheet:this.sheet(this.target)} as Item
+      if(!this.ready(item))return new BigUint64Array(n)
       this.close();this.lens(camera)
       const pass=this.open(false,queries);this.asking=true
       parts.forEach(([x,y,w,h],i)=>{pass.setScissorRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h));pass.beginOcclusionQuery(i);this.draw([item],o as unknown as T.Scene,camera);pass.endOcclusionQuery()})
@@ -512,6 +514,7 @@ export class Painter{
       for(const i of list){
          const {o,g,m}=i
          if(o.onBeforeRender!==none)o.onBeforeRender(this as never,scene,camera,g,m,null as never)
+         if(o.userData.into){this.target=o.userData.into as T.RenderTarget;this.open(true)}
          if(this.clock?.apart&&!this.asking)this.close()
          const now=this.open(false,undefined,this.clock?.apart?`${this.target?`${this.target.width}x${this.target.height}`:'screen'}|${i.length},${i.count},${i.first} ${o.name}`:undefined)
          if(now!==pass){pass=now;pipe=use=index=undefined;buffers=[];at=-1;pass.setBindGroup(0,this.commonGroup!,[this.common.at])}
