@@ -145,7 +145,7 @@ export function squares({ground,lying,keep}:Pick<Sward,'ground'|'lying'|'keep'>)
          // Seen from above it has to have a face, and not a steep one.
          if(area<1e-9)continue
          const ay=p.getY(a)+oy,by=p.getY(b)+oy-ay,cy=p.getY(c)+oy-ay,sx=(bz*cy-cz*by)/area,sz=(cx*by-bx*cy)/area
-         if(sx*sx+sz*sz>.75)continue
+         if(sx*sx+sz*sz>2.4)continue
          over(ax,az,bx,bz,cx,cz,area,(i,j,d,e)=>{
             const at=(q:T.BufferAttribute|T.InterleavedBufferAttribute,n:number)=>{const o=q.getComponent(a,n);return o+d*(q.getComponent(b,n)-o)+e*(q.getComponent(c,n)-o)}
             const x=(i+.5)*wide,z=(j+.5)*wide,y=ay+d*by+e*cy,u=at(t,0),v=at(t,1),lift=at(k,1)

@@ -6,7 +6,8 @@
 # moments of every island in the new build (<folder>/b-new) and in the one that is online (<folder>/b-live, left there by
 # golive.sh). Where these differ, both pictures lie in <folder>/pics, `a` before and `b` after: a person looks at them.
 # Safari and every iPhone get their orders from script (`byHand` in src/gpu/device.ts): the same moments that way, which
-# have to look the same, or the gate stays shut. What a phone's card has to hold is counted too (tools/phone.mjs).
+# have to look the same, or the gate stays shut. What a phone's card has to hold is counted too (tools/phone.mjs),
+# and every shader goes through Safari's own compiler (tools/apple.mjs).
 # And the title page and every island are opened as a player finds them, in windows of three sizes (tools/windows.mjs).
 # Ends with `gate open` or `gate shut`. Then: git push origin <commit>:main, and tools/golive.sh <folder>.
 # All of it stands in one function, so nobody can change it under its feet while it runs.
@@ -25,25 +26,42 @@ cd "$F/suite/graphics" || exit 1
 npx vite build > "$F/build.log" 2>&1 && npx vite build --config vite.game.ts >> "$F/build.log" 2>&1 || { tail -20 "$F/build.log"; echo "gate shut: no build"; exit 1; }
 rm -rf "$F/b-new"; cp -r dist/game "$F/b-new"
 part(){ local name=$1; shift; ( "$@" > "$F/$name.log" 2>&1; echo $? > "$F/$name.exit"; echo "$name: exit $(cat "$F/$name.exit") after $((SECONDS-t0)) s" ) & }
+# The first part that fails shuts the gate there and then: every one of them is in a group of its own, and the others are
+# sent home. What it had to say comes last. (Pictures may differ, that is for a person to judge.)
+set -m; rm -f "$F"/*.exit
+rest(){
+   while [ -n "$(jobs -rp)" ]; do
+      for l in types old checks windows phone apple; do
+         [ -s "$F/$l.exit" ] && [ "$(cat "$F/$l.exit")" != 0 ] || continue
+         for g in $(jobs -rp); do kill -- "-$g" 2>/dev/null; done
+         sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "FAIL|Error|error|WRONG|refused|complaint" | sort -u | head -12 | cut -c1-240 | sed "s/^ */$l: /"
+         echo "gate shut: $l after $((SECONDS-t0)) s"; exit 1
+      done
+      sleep 1
+   done
+}
 part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
 part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
-part checks node tools/checks.mjs
+part checks env BAIL=1 node tools/checks.mjs
 part windows timeout 400 node tools/windows.mjs "$F/b-new"
 [ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
-wait
+rest
 # After the others: with more than six browsers at once this card runs out of memory, and every picture is black.
 part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
 part phone timeout 400 node tools/phone.mjs "$F/b-new"
-wait
+rest
+part apple timeout 400 node tools/apple.mjs "$F/b-new"
+rest
 for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
 [ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
 [ -d "$F/b-live" ] && grep -E "errors|differ|difference|STATE|the same files" "$F/pictures.log" | cut -c1-200
 grep -E "errors [1-9]|differ|no difference|STATE" "$F/safari.log" | cut -c1-200 | sed 's/^ */safari: /'
 grep -E "complaints|went wrong|all well" "$F/windows.log" | cut -c1-200
 grep -E "things|WRONG|all well|went wrong" "$F/phone.log" | cut -c1-200 | sed 's/^/phone: /'
+sed 's/^/apple: /' "$F/apple.log" | cut -c1-260 | head -12
 echo "$((SECONDS-t0)) s"
 [ "$(tail -1 "$F/safari.log")" = "no difference" ] || echo 1 > "$F/safari.exit"
-for l in types old checks windows safari phone; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
+for l in types old checks windows safari phone apple; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
 echo "$SHA" > "$F/passed-sha.txt"; echo "gate open for $SHA"
 }
 main "$@"; exit $?

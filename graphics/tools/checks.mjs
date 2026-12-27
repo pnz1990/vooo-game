@@ -4,7 +4,7 @@
 // legs runs nearly all.
 //    --all    whether they are known or not         --quick   without the long searches
 //    --list   only says what would run              --old     the checks of the 2D game, which the islands take sounds from
-// Env LEDGER: the folder where passes are kept (default: beside the packages, so all work trees share it). WORKERS: 6.
+// Env BAIL=1 stops at the first that fails. LEDGER: the folder where passes are kept (default: beside the packages, so all work trees share it). WORKERS: 6.
 import {spawnSync} from 'node:child_process'
 import {existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {cpus} from 'node:os'
@@ -28,7 +28,7 @@ if(flags.has('--list')||!due.length)process.exit(0)
 
 const slip=join(ledger,`.run-${process.pid}.json`)
 writeFileSync(slip,JSON.stringify({ledger,keys}))
-const run=spawnSync(process.execPath,[join(realpathSync(join(root,'node_modules')),'vitest/vitest.mjs'),'run',`--maxWorkers=${workers}`,'--reporter=default','--reporter='+join(here,'tools/ledger.mjs'),...due],{cwd:root,stdio:'inherit',env:{...process.env,CHECKS:slip}})
+const run=spawnSync(process.execPath,[join(realpathSync(join(root,'node_modules')),'vitest/vitest.mjs'),'run',...process.env.BAIL?['--bail='+process.env.BAIL]:[],`--maxWorkers=${workers}`,'--reporter=default','--reporter='+join(here,'tools/ledger.mjs'),...due],{cwd:root,stdio:'inherit',env:{...process.env,CHECKS:slip}})
 rmSync(slip,{force:true})
 // What nobody has passed again in six weeks is forgotten.
 for(const f of readdirSync(ledger))if(Date.now()-statSync(join(ledger,f)).mtimeMs>42*864e5)rmSync(join(ledger,f),{force:true})

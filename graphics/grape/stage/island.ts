@@ -8,6 +8,7 @@ import {V} from '../../src/math'
 import {Heave} from '../../src/render/heave'
 import {Directory,surface,type Floor,type Place,type Roamer} from '../game/places'
 import {sward} from '../../src/art/sward'
+import {hideGrowth,roused} from '../render/hide'
 import {floorGrowth,floorOf,ruinOf} from '../render/paints'
 import {bays,causeway,relics,vineyard} from './crossing'
 import {crossing,flora,shadeAt,type Flora} from './flora'
@@ -39,6 +40,8 @@ export function island(u:Fields):Isle{
    for(const g of [plants.crowns,plants.low,plants.grass,plants.water])site.show(g)
    const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond:(x,n,y)=>standing.up?0:beyond(x,n,y)})
    plants.grass.add(sward(u,{ground:land.children as T.Mesh[],growth:floorGrowth,high:.22,lying:site.matter,keep:(_x,y,_z,way)=>y>.3&&way>-.2}))
+   const back:T.Mesh[]=[];mount.solid.traverse(o=>{if(o instanceof T.Mesh&&o.name.startsWith('Back '))back.push(o)})
+   plants.grass.add(sward(u,{ground:back,growth:hideGrowth,wants:'uniform float roused;',uniforms:{roused},high:.20,lying:site.matter,keep:(_x,y,_z,way)=>y>.3&&way>0}))
    // Nobody walks through a vine.
    for(const o of bays)for(let i=-3;i<=3;i++)floor.add({x:o.x+Math.cos(o.yaw)*i*.36,z:-o.n-Math.sin(o.yaw)*i*.36,radius:.17,bottom:o.y-.3,top:o.y+1.85,smallProp:true})
    // Nor through the tree on the roof of the temple.

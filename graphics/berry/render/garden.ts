@@ -152,7 +152,7 @@ export class Garden {
    g.solids.cliffs(g.terraces,new T.Box3(new V(-29,-1,-166),new V(111,48,6)))
    g.solids.add(cliffs,m=>!m.userData.noShade&&!['Meadow above the vault','Nectar lamps','Bluff flowers'].includes(m.name))
    // A closed cover of grass wherever one can walk, but not through whatever lies on it.
-   g.grass.add(sward(u,{ground:g.terraces.children as T.Mesh[],growth:soilGrowth,lying:g.solids,
+   g.scene.add(sward(u,{ground:[...g.terraces.children,cliffs.getObjectByName('Meadow above the vault')] as T.Mesh[],growth:soilGrowth,lying:g.solids,
       keep:(x,y,z,way,far)=>y>.3&&(way>.0||far>70)&&x>-40&&x<116&&z>-172&&z<34}))
    this.rotor=sails.rotor
    sails.group.add(this.rotor)

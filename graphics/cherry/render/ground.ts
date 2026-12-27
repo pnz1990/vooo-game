@@ -137,6 +137,9 @@ export function humus(u:Fields){
    swap('vec3 land=grass;','vec3 land=mix(grass,mix(vec3(.27,.215,.235),vec3(.47,.385,.36),paint.b),.75*smoothstep(.56,.72,wide.a*.2+paint.g*.55+.3*wide.r+.12*grit.g));')
    return m
 }
+/** The same, down there: low, and only on the cushions. */
+export const humusGrowth=lawnGrowth.replace('mix(vec3(.275,.318,.182),vec3(.545,.548,.262),tone)','mix(vec3(.17,.235,.215),vec3(.43,.51,.335),tone)').replace('vec3(.655,.605,.325)','vec3(.565,.595,.385)').replace('vec3(.335,.445,.262)','vec3(.215,.395,.365)')
+   +'grows*=1.-smoothstep(.52,.66,wide.a*.2+paint.g*.55+.3*wide.r+.12*grit.g);'
 
 // Tall split blocks. uv runs across each face and down it, so the light can
 // catch the chipped arrises the way a loaded brush would.

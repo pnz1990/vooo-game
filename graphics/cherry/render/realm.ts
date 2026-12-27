@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {sward} from '../../src/art/sward'
-import {lawnGrowth} from './ground'
+import {humusGrowth,lawnGrowth} from './ground'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
 import {stretch} from '../../src/render/visibility'
@@ -158,6 +158,7 @@ export class Realm{
       this.solids=firm(u,{crags:rocks,halls:pavilions,mill,stones,gate,ways:roads,hall:this.hall,green,sprouts:this.trunk,shrubs:bushes,fair,grove,tree,high,porches,terraces:hall_})
       this.open.add(sward(u,{ground:tops.children.filter((m):m is T.Mesh=>m.name.startsWith('Cap ')&&!m.userData.noShade),growth:lawnGrowth,high:.24,
          lying:this.solids,keep:(x,_y,z,_way,rim,_petals,flat)=>rim>.03&&Math.abs(flat)<.12&&!taken(x,-z,.02)}))
+      this.hall.add(sward(u,{ground:['Hall floor','Shelves'].map(n=>this.hall.getObjectByName(n) as T.Mesh),growth:humusGrowth,high:.17,lying:this.solids,keep:(_x,_y,_z,_way,rim,_petals,flat)=>rim>.03&&Math.abs(flat)<.12}))
       const near=new T.Group()
       near.add(...rocks.children.filter(m=>!m.userData.noShade).map(m=>m.clone()),...tops.children.filter(m=>!m.userData.noClip).map(m=>m.clone()))
       this.veil=new Solids(near)

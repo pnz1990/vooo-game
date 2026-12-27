@@ -58,4 +58,15 @@ export const hidePaint=/*glsl*/`
    ao=A.x*(1.-.42*cave_)*mix(.62,.98,paint.r)*mix(.82,1.,seam_);rough=.93;rim=.16;
 `
 export const roused={value:0}
+/** What stands up from the moss, for `sward` (src/art/sward.ts), as long as nothing shakes it off. */
+export const hideGrowth=/*glsl*/`
+   vec2 plane=P.xz+vec2(.449,.286)*P.y;
+   vec4 grit=texture(randomField,P.xz*vec2(.86,.71)),paint=texture(randomField,plane*.089+vec2(.475,.21)),pattern=texture(randomField,plane*.021);
+   vec3 stroke=brush(P.xz*vec2(.214,.291))*detail;
+   vec3 moss=mix(vec3(.105,.215,.140),vec3(.560,.655,.215),sat(.44+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x));
+   moss=mix(moss,vec3(.720,.670,.255),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y));
+   base=dye(moss)*mix(1.,.62+.30*grit.r+.42*paint.b+.34*stroke.y,detail);
+   float mossy=smoothstep(.36,.70,n.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5));
+   grows=mossy*smoothstep(.0,.55,patchUV.x+(paint.g-.5)*.8)*smoothstep(.45,.9,P.y)*(1.-roused);
+`
 export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+emboss+scalesInSpace+'\nvoid main(){');return m}
