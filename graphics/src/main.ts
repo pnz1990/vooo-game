@@ -60,10 +60,8 @@ function boot(){
     ui.after(ms,duration)
   })
 }
-canvas.addEventListener('webglcontextlost',()=>message('Graphics paused. Waiting for the browser to recover…'))
-canvas.addEventListener('webglcontextrestored',()=>location.reload())
 try{boot()}catch(e){
   if(embed)parent.postMessage({vooo:'scene-failed'},'*')
-  message('The lake needs WebGL 2 and hardware acceleration. Try a recent browser with graphics enabled.')
+  message('The lake needs a browser with WebGPU, such as a recent Chrome, Edge or Safari.')
   throw e
 }

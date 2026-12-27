@@ -52,6 +52,13 @@ export abstract class Stage{
       this.shades.cycling=true
    }
 
+   /** Orders every paint of the next picture from the card, all at once, and is done when they are there. Nothing is painted. */
+   rehearse(draw:()=>void){
+      const all=this.renderer.rehearse(draw)
+      this.shades.dirty();this.afterimage.forget()
+      return all
+   }
+
    protected beginFrame(t:number){
       this.renderer.info.reset()
       this.meter.start()

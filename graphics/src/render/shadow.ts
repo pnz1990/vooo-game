@@ -172,7 +172,7 @@ export class Shades{
    if(n&&this.work.near)this.work.near.at=-1
    if(s&&this.work.sunlit)this.work.sunlit.at=-1
    const a=this.hasMotion&&this.u.actorShade.value>.5&&this.actors.update(key,focus,false)
-   // WebGL validates every shadow sampler even when its branch is disabled.
+   // Every shadow map a paint names has to be there, even if it never looks into it.
    // Views opened without actors have never drawn into the actor depth target.
    this.u.actorsMap.value=(a?this.actors:this.near).target.depthTexture
    if(!this.casters.length)this.collect(scene)

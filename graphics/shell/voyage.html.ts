@@ -101,7 +101,7 @@ window.__vooLoader={
 };
 if(document.prerendering)window.__vooAhead=true;
 // Nobody should watch a melodica that will never be full.
-function sorry(e){if(!over){console.error(e.reason||e.error||e.message);window.__vooLoader.fail('Sorry, this island could not be drawn here. It needs a browser with WebGL 2.')}}
+function sorry(e){if(!over){console.error(e.reason||e.error||e.message);window.__vooLoader.fail('Sorry, this island could not be drawn here. It needs a browser with WebGPU, such as a recent Chrome, Edge or Safari.')}}
 addEventListener('error',function(e){if(e.error)sorry(e)});addEventListener('unhandledrejection',sorry);
 })()</script>`
 

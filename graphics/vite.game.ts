@@ -3,10 +3,13 @@ import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {loader,voyage,voyageStyle,type Port} from './shell/voyage.html'
+import {open} from './src/gpu/open'
 
 // The whole game: the little sea and its islands. Pages that
 // share what they have in common, so the next one is mostly there already.
-const travel:Plugin={name:'voyage',transformIndexHtml:html=>html.replace(/<!--voyage:(\w+)-->/,(_,to:Port)=>voyage(to)+loader(to)).replace('</head>',`<link rel="manifest" href="../manifest.webmanifest" />\n<style>${voyageStyle}</style>\n</head>`)}
+// The card is asked for while the game is still on its way here.
+const card=`<script>window.__vooCard=(${open})()</script>`
+const travel:Plugin={name:'voyage',transformIndexHtml:html=>html.replace(/<!--voyage:(\w+)-->/,(_,to:Port)=>voyage(to)+loader(to)).replace('</head>',`<link rel="manifest" href="../manifest.webmanifest" />\n<style>${voyageStyle}</style>\n${card}\n</head>`)}
 // The front door: whoever comes to the address itself stands before the little
 // sea, and what has been here once plays without a connection.
 const door:Plugin={name:'door',apply:'build',generateBundle:{order:'post',handler(_,bundle){

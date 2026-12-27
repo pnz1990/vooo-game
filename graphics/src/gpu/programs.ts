@@ -89,6 +89,7 @@ export class Press{
    readonly commonLayout:GPUBindGroupLayout
    readonly drawLayout:GPUBindGroupLayout
    private readonly made=new Map<string,Program>()
+   private readonly modules=new Map<string,GPUShaderModule>()
    constructor(readonly shared:Record<string,T.IUniform>){
       const {device}=this,both=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,corner=GPUShaderStage.VERTEX
       for(const n of lensFields)this.common.place(n,n==='cameraPosition'?'vec3':n==='isOrthographic'?'bool':'mat4')
@@ -108,6 +109,8 @@ export class Press{
       return p
    }
    get count(){return this.made.size}
+   /** Half of all paints have their corners in common with another: the card reads every text once. */
+   module(code:string){let m=this.modules.get(code);if(!m)this.modules.set(code,m=this.device.createShaderModule({code}));return m}
 }
 
 export class Program{
@@ -118,12 +121,11 @@ export class Program{
    readonly layout:GPUBindGroupLayout
    readonly corners:Corner[]=[]
    readonly discards:boolean
-   readonly vertex:GPUShaderModule
-   readonly fragment:GPUShaderModule
+   private readonly words:[vertex:string,fragment:string]
    readonly pipelineLayout:GPUPipelineLayout
    readonly pipelines=new Map<string,GPURenderPipeline>()
    readonly waiting=new Map<string,Promise<unknown>>()
-   constructor(press:Press,text:Text,mine:Set<string>,corners:readonly Corner[],readonly kinds:string){
+   constructor(private readonly press:Press,text:Text,mine:Set<string>,corners:readonly Corner[],readonly kinds:string){
       const {device,common}=press,{vertex:v,fragment:f}=text
       this.maps=text.maps;this.discards=text.discards
       const theirs=new Map<string,Field>()
@@ -174,8 +176,10 @@ ${ink?`struct Ink{${[...outs.map(o=>`@location(${o.slot}) ${o.as}:${typed(o.ty)}
 @fragment fn main(${['@builtin(position) at_:vec4f','@builtin(front_facing) front_:bool',...f.ins.filter(s=>ways.includes(s.name)).map(s=>`${way(s)}in_${s.as??s.name}:${typed(s.ty)}`)].join(',')})${ink?'->Ink':''}{
 ${f.ins.filter(s=>ways.includes(s.name)).map(s=>`${s.as??s.name}=in_${s.as??s.name};`).join('')}${f.builtins.has('gl_FragCoord')?'gl_FragCoord=at_;':''}${f.builtins.has('gl_FrontFacing')?'gl_FrontFacing=front_;':''}
 main_();${ink?`var o:Ink;${outs.map(o=>`o.${o.as}=${o.as};`).join('')}${deep?'o.deep_=gl_FragDepth;':''}return o;`:''}}`
-      this.vertex=device.createShaderModule({code:V});this.fragment=device.createShaderModule({code:F})
+      this.words=[V,F]
    }
+   get vertex(){return this.press.module(this.words[0])}
+   get fragment(){return this.press.module(this.words[1])}
    /** For whoever wants to see what became of it. */
    describe(){return {id:this.id,maps:this.maps,own:this.block.fields.map(f=>f.name),corners:this.corners}}
 }

@@ -3,7 +3,9 @@ import {islandLook} from './style'
 // Budget for 60 presentations per second, even on a faster display. A
 // single shader compile, tab wake or resize is not evidence of a slow GPU.
 const budget=1/60
-const floor=.75
+// Of what is painted anew in every picture the eye can miss more than half, since many pictures make the one it sees.
+// It goes down and up by twentieths of the canvas.
+const floor=.5,step=.05
 export class FrameBudget{
    scale:number=islandLook.scale
    private settle=2
@@ -60,7 +62,7 @@ export class FrameBudget{
          if(this.scale<=floor)return false
          const factor=Math.sqrt(budget/Math.max(average,budget))
          const desired=this.scale*Math.max(.61,Math.min(.944,.977*factor))
-         return this.resize(Math.round(desired*10)/10)
+         return this.resize(Math.floor(desired/step+.001)*step)
       }
       if(this.length<36)return false
       // Do not chase tiny variations in the 16.67 ms VSync interval.
@@ -70,6 +72,6 @@ export class FrameBudget{
       this.clear()
       if(this.scale>=islandLook.scale||this.clean<this.retry)return false
       this.trial=2.35
-      return this.resize(Math.floor(this.scale*10+1.001)/10)
+      return this.resize(Math.floor(this.scale/step+1.001)*step)
    }
 }

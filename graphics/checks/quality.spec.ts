@@ -1,6 +1,8 @@
 import {describe,test,expect} from 'vitest'
 import {FrameBudget} from '../src/render/quality'
-import {renderScale} from '../berry/game/day'
+import {islandLook,renderScale} from '../src/render/style'
+
+const whole=islandLook.scale
 
 function drive(q:FrameBudget,hz:number,n:number){
    let changes=0
@@ -13,7 +15,7 @@ describe('Frame pacing',()=>{
       for(const hz of [60,120,144]){
          const q=new FrameBudget()
          expect(drive(q,hz,hz*15)).toBe(0)
-         expect(q.scale).toBe(1.6)
+         expect(q.scale).toBe(whole)
       }
    })
    test('ignores a single compile and skips the resume interval',()=>{
@@ -24,24 +26,25 @@ describe('Frame pacing',()=>{
       q.sample(NaN)
       q.sample(0)
       expect(drive(q,60,240)).toBe(0)
-      expect(q.scale).toBe(1.6)
+      expect(q.scale).toBe(whole)
    })
    test('persistent stalls lower auto within six frames, even below one fps',()=>{
       for(const hz of [30,15,5,.61]){
          const q=new FrameBudget()
          expect(drive(q,hz,6)).toBe(1)
-         expect(q.scale).toBeLessThan(1.5)
+         expect(q.scale).toBeLessThan(whole*.95)
          drive(q,hz,96)
-         expect(q.scale).toBe(.75)
-         expect(renderScale(1,q.scale)).toBe(1.6)
-         expect(renderScale(2,q.scale)).toBe(1)
+         expect(q.scale).toBe(.5)
+         // Who has chosen for himself gets what he has chosen.
+         expect(renderScale(1,q.scale)).toBe(whole)
+         expect(renderScale(2,q.scale)).toBe(.67)
       }
    })
    test('responds to repeated misses, recovers slowly and backs off after a failed trial',()=>{
       const q=new FrameBudget()
       for(let frame=0;frame<38;frame++)q.sample(frame%7===5?1/30:1/60)
       const limited=q.scale
-      expect(limited).toBeLessThan(1.6)
+      expect(limited).toBeLessThan(whole)
       expect(drive(q,60,180)).toBe(0)
       expect(drive(q,60,82)).toBe(1)
       expect(q.scale).toBeGreaterThan(limited)

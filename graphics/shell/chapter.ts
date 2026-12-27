@@ -44,7 +44,7 @@ export interface Journeyman extends Tale{
 }
 export interface Stage<R extends Journeyman>{
    readonly run:R
-   readonly g:{canvas:HTMLCanvasElement;renderer:Painter;state:LightStudy;meter:Meter;resize():void}
+   readonly g:{canvas:HTMLCanvasElement;renderer:Painter;state:LightStudy;meter:Meter;resize():void;rehearse(draw:()=>void):Promise<unknown>}
    readonly lens:ConstructorParameters<typeof Controller>[0]&{mode:'auto'|'manual';render(seconds:number):void;point(at:V):void;readonly angle:number}
    readonly pip:{show(at:V):void;reset(run:R):void}
    readonly gait:{reset(hero:R['hero']):void}
@@ -429,6 +429,8 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    ctl.changed()
    watchPads(()=>ctl.device==='pad',()=>{askAgain();if(hud.screen==='play')switchTo('pause')})
    keepAwake();keepHere()
+   // What the first picture is painted with is ordered before it is painted.
+   const first=()=>g.rehearse(()=>game.draw())
    const go=()=>arrived().then(()=>{
       last=performance.now()
       requestAnimationFrame(frame)
@@ -438,11 +440,8 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       // painted, and then he steps ashore without another page between.
       history.replaceState(null,'',location.pathname+(replay?'?replay=1':''))
       const patience=new Promise(done=>setTimeout(done,9000))
-      // One real picture first: the paints want to know the shadows.
       performance.mark('built')
-      game.draw()
-      performance.mark('drawn')
-      void Promise.race([plan.warm(()=>!game.playing),patience]).then(async()=>{
+      void Promise.race([Promise.all([first(),plan.warm(()=>!game.playing)]),patience]).then(async()=>{
          performance.mark('warm')
          // Grown ahead of time, while he was still looking at the map.
          if((document as {prerendering?:boolean}).prerendering){
@@ -457,7 +456,6 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       })
    }else{
       // Only the title. What is behind the next corner can wait until it shows.
-      game.draw()
-      void go().then(()=>plan.warm(()=>!game.playing))
+      void first().then(()=>{game.draw();return go()}).then(()=>plan.warm(()=>!game.playing))
    }
 }

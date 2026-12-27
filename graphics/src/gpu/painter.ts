@@ -52,6 +52,8 @@ const eye=new T.Vector3(),frustum=new T.Frustum(),toScreen=new T.Matrix4(),spot=
 const wrap:Record<number,GPUAddressMode>={[T.RepeatWrapping]:'repeat',[T.ClampToEdgeWrapping]:'clamp-to-edge',[T.MirroredRepeatWrapping]:'mirror-repeat'}
 const compare:Record<number,GPUCompareFunction>={[T.LessCompare]:'less',[T.LessEqualCompare]:'less-equal',[T.GreaterCompare]:'greater',[T.GreaterEqualCompare]:'greater-equal',[T.EqualCompare]:'equal',[T.AlwaysCompare]:'always',[T.NeverCompare]:'never',[T.NotEqualCompare]:'not-equal'}
 
+const shapeOf=(o:T.Object3D):Shape=>(o as T.LineSegments).isLineSegments?'line-list':(o as T.Line).isLine?'line-strip':(o as T.Points).isPoints?'point-list':'triangle-list'
+
 export class Painter{
    autoClear=true
    readonly device=card!.device
@@ -141,7 +143,7 @@ export class Painter{
       this.orders=undefined;this.roll++
       for(const f of this.after.splice(0))f()
    }
-   clear(){this.open(true)}
+   clear(){if(!this.jobs)this.open(true)}
    private sheet(t:T.RenderTarget|null):Sheet{
       if(!t)return {key:'canvas',colours:[card!.format],canvas:true}
       const colours=t.textures.map(x=>onCard(x).format),depth=t.depthBuffer?onCard(this.depthOf(t)).format:undefined
@@ -178,6 +180,7 @@ export class Painter{
       return {width,height,data:Float32Array.from(new Uint16Array(tight.buffer),T.DataUtils.fromHalfFloat)}
    }
    copyTextureToTexture(from:T.Texture,to:T.Texture){
+      if(this.jobs)return
       const a=onCard(from).texture,b=onCard(to).texture
       this.close();this.encoder().copyTextureToTexture({texture:a},{texture:b},[a.width,a.height])
    }
@@ -365,8 +368,7 @@ export class Painter{
          const known=this.copies.get(index);i.index=known&&known.version===index.version?known:this.copy(index,index.array,index.version,GPUBufferUsage.INDEX);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
       }else i.index=undefined
       i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
-      const shape:Shape=(o as unknown as T.LineSegments).isLineSegments?'line-list':(o as unknown as T.Line).isLine?'line-strip':(o as unknown as T.Points).isPoints?'point-list':'triangle-list'
-      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,sheet,shape)
+      i.pipe=this.pipe(use,m,o.matrixWorld.determinant()<0,sheet,shapeOf(o))
       return true
    }
    private lens(camera:T.Camera){
@@ -394,6 +396,7 @@ export class Painter{
       solid.sort((a,b)=>a.group-b.group||a.order-b.order||a.m.id-b.m.id||a.z-b.z||a.o.id-b.o.id)
       clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
       const all=[...solid,...clearThings],sheet=this.sheet(this.target)
+      if(this.jobs){for(const i of all)this.order(i.o,i.g,i.m,sheet);return}
       if(this.strip.left<all.length*640+65536)this.flush()
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
       const seen=all.filter(i=>this.ready(i,sheet))
@@ -408,6 +411,7 @@ export class Painter{
    /** Draws a thing once into each of these parts of the picture, and answers some time later how many of its points were seen there. */
    async count(o:T.Mesh,camera:T.Camera,parts:readonly number[][]){
       const {device}=this,n=parts.length,size=8*n
+      if(this.jobs){this.order(o,o.geometry,o.material as T.ShaderMaterial,this.sheet(this.target));return new BigUint64Array(n).fill(1n)}
       if(!this.queries||this.queries.count<n)this.queries=device.createQuerySet({type:'occlusion',count:n})
       const queries=this.queries,solved=device.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC}),out=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
       const item={o,g:o.geometry,m:o.material as T.ShaderMaterial} as Item
@@ -449,20 +453,28 @@ export class Painter{
          if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
       }
    }
+   // Making a paint takes the card longer than a whole picture. Asked for one by one it holds everything up, asked for
+   // all at once they are made side by side.
+   private jobs?:Set<Promise<unknown>>
+   private order(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial,sheet:Sheet,jobs=this.jobs!){
+      if(!g.attributes.position)return
+      const {program:p}=this.known(o,g,m).use,turned=o.matrixWorld.determinant()<0,shape=shapeOf(o),key=sheet.key+shape+lookOf(m,turned)
+      if(p.pipelines.has(key))return
+      let w=p.waiting.get(key)
+      if(!w)p.waiting.set(key,w=this.device.createRenderPipelineAsync(pipeline(p,m,turned,sheet,shape)).then(x=>{p.pipelines.set(key,x);p.waiting.delete(key)}))
+      jobs.add(w)
+   }
+   /** Goes through a picture without painting it: every paint it would have used is ordered, and all of them are there when this is done. */
+   rehearse(draw:()=>void){
+      const jobs=this.jobs=new Set()
+      try{draw()}finally{this.jobs=undefined}
+      return Promise.all(jobs)
+   }
    /** Makes ready whatever is in there, seen or not, for the picture that is set now. */
    async compileAsync(scene:T.Object3D,_camera?:T.Camera,_around?:T.Object3D|null){
-      const sheet=this.sheet(this.target),jobs=new Map<string,Promise<unknown>>()
-      scene.traverse(o=>{
-         const mesh=o as T.Mesh
-         if(!mesh.isMesh||!mesh.geometry.attributes.position)return
-         const m=mesh.material as T.ShaderMaterial
-         if(!m.visible)return
-         const {use}=this.known(mesh,mesh.geometry,m),turned=o.matrixWorld.determinant()<0,key=sheet.key+'triangle-list'+lookOf(m,turned),{program:p}=use
-         if(p.pipelines.has(key))return
-         const id=p.id+key
-         if(!jobs.has(id))jobs.set(id,this.device.createRenderPipelineAsync(pipeline(p,m,turned,sheet,'triangle-list')).then(x=>{p.pipelines.set(key,x)}))
-      })
-      await Promise.all(jobs.values())
+      const sheet=this.sheet(this.target),jobs=new Set<Promise<unknown>>()
+      scene.traverse(o=>{const m=o as T.Mesh;if(m.isMesh&&(m.material as T.Material).visible)this.order(m,m.geometry,m.material as T.ShaderMaterial,sheet,jobs)})
+      await Promise.all(jobs)
    }
    dispose(){this.beat=undefined;this.flush();this.context.unconfigure()}
 }
