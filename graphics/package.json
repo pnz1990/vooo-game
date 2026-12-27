@@ -14,6 +14,8 @@
     "banana": "vite --config vite.banana.ts",
     "play": "vite preview --config vite.game.ts",
     "preview": "vite preview --port 4191",
+    "draft": "vite --config vite.game.ts --port 5198 --open /workshop/",
+    "shots:draft": "node tools/draft.mjs",
     "test": "node tools/checks.mjs",
     "test:all": "node tools/checks.mjs --all",
     "test:quick": "node tools/checks.mjs --quick",

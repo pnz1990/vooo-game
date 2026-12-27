@@ -46,6 +46,21 @@ walk or to all cast shadows belongs in one shared file.
 4. Keep the island’s actual terrain collisions, landmarks, puzzles and encounters in its own
    directory. Add the entry to vite.game.ts and to the island parity tool.
 
+## Try a place out before building it
+
+`workshop/` is a small level to draft in: Bellflower Cove, with a plate, a bridge, three bells, a lift and a guardian.
+`workshop/level.ts` is the whole place in 35 lines: the way, its banks, bridges, trees, rocks, a waterfall, the sea and the
+colours of the flowers. `src/level/` makes land, plants, water, light, camera and controls from it.
+
+- `npm run draft` opens it, and it follows every change of the plan.
+- `npm run shots:draft -- <folder>` takes a picture at every bend of the way, in about 15 s and without a build.
+- For another draft copy the folder, give the plan its own `id` and name it: `DRAFT=<folder> npm run shots:draft`.
+- `trial.ts` holds the rules of the example and `checks/workshop.spec.ts` walks through it from beginning to end.
+
+It is not in `vite.game.ts`, so it is never shipped, and each draft has a save of its own, so it cannot touch the player's.
+Use it to find out whether a way, a view or a puzzle is any good. An island that stays is built as below, on `Quest`: the
+draft has no chests, people, errands or lanterns, and is not meant to grow them.
+
 ## The cheapest way to a new island
 
 Start from `grape/`. It is the newest one and the first that describes each thing once: a contraption is one *part*
