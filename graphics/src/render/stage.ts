@@ -44,6 +44,8 @@ export abstract class Stage{
       this.afterimage=new Afterimage(this.u,renderer);renderer.followed=this.raw
       this.meter=new Meter(renderer)
       this.meter.enabled=test
+      // Everything stands where it stands for the whole of a picture, shadows and mirrors included: see `settled`.
+      this.scene.matrixWorldAutoUpdate=false
       this.scene.add(this.room.group)
       this.shades.register(this.room.hero.node,LIVE)
       this.shades.register(this.room.spirit.node,LIVE)
@@ -70,6 +72,9 @@ export abstract class Stage{
       this.lighting.begin(this.state,t,this.shades.cycling,t-this.time)
       this.time=t
    }
+
+   /** Whatever moves in this picture has moved. */
+   protected settled(){this.scene.updateMatrixWorld()}
 
    /** From the lens to the screen, the same on every island. `paint` leaves the solid things in `raw` and answers with the
     * picture; `air` may lay something over it that has to know how far away everything is, into a canvas of its own. */

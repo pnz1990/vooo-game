@@ -25,7 +25,7 @@ export abstract class WaterStage extends Stage{
    const {renderer,camera,scene,lake,raw,meter,u,state}=this
    if(!this.room.active)this.lighting.layer('underwater',smooth(-.06,-.48,camera.position.y))
    // Shadows, the reflected view and the colour pass share this pose.
-   if(!scene.matrixWorldAutoUpdate)scene.updateMatrixWorld()
+   this.settled()
    meter.begin('shadows')
    this.shades.draw(renderer,scene,focus,visibility)
    meter.end()

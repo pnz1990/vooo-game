@@ -65,6 +65,7 @@ export class Forge extends Stage{
       const {renderer,camera,scene,raw,meter}=this
       this.direct?.(t)
       this.embers.drift(camera.position,t)
+      this.settled()
       meter.begin('shadows')
       this.shades.draw(renderer,scene,this.focus,this.visibility)
       meter.end()

@@ -95,6 +95,7 @@ export class Heaven extends Stage{
       this.lighting.layer('underground',within.value*woken.value)
       murky(this.petal,camera.position,state.haze)
       this.dome.visible=this.sunny
+      this.settled()
       if(this.sunny||!this.mapped){
          this.mapped=true
          meter.begin('shadows')

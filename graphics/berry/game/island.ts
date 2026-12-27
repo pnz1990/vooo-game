@@ -31,7 +31,6 @@ export class Island extends Adventure<Run,Gallery,Chase>{
     super()
     const g=this.g=new Gallery(canvas,qa)
     g.lakeSight=new LakeSight(g.renderer)
-    g.scene.matrixWorldAutoUpdate=false
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions,new Boughs(g.scene)),journal)
     this.garden=new Garden(g,run)
     this.discovery=new Discovery(g,run,{roseGarden:{node:rose(g.u,0),wide:.09,level:.76}})

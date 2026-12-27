@@ -152,6 +152,7 @@ export class Foundry extends Stage{
       this.direct?.(t)
       this.bank.lamped.value=mix(Math.max(this.awake,smooth(.72,.18,u.day.value),this.seen.depot?.55:0),-.34,this.dusk)
       this.lighting.layer('indoor',this.bank.inhall.value)
+      this.settled()
       meter.begin('shadows')
       this.shades.draw(renderer,scene,this.focus,this.visibility)
       meter.end()
