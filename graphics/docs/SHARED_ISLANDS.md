@@ -171,6 +171,8 @@ What more than one island uses is in `src/` (rules, cast, tools, treasures, scen
 `shell/` (pages, controls, sound, saves). An island never imports from another island. The words they
 share, such as `Item`, `Stop`, `Road` and `Section`, are in `src/gameplay/atlas.ts`.
 
+Where the picture is going, what is measured and what was left out stands in [WEBGPU.md](WEBGPU.md).
+
 ## Compare a change
 
 Run from graphics with Playwright Chromium installed, once before editing and once after.
