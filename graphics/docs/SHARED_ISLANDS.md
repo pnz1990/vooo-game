@@ -14,6 +14,7 @@ walk or to all cast shadows belongs in one shared file.
 | Where everything stands | `settled()` in `src/render/stage.ts`, once in a picture, after `direct()` | Call it before the shadows. What is moved later in the same picture is seen in the next |
 | What one hears of a place: wind, water, fire, insects, drops, birds | `src/gameplay/ambience.ts`: `Ambience.breathe`, `tone`, `drip` | Three voices, how loud each is where he stands, now and then a `tone` |
 | Posts, trunks and stones he slides along, and what hides him from the lens | `src/gameplay/posts.ts`: `Posts.add`, `loose`, `aside`, `unwedged`, `skirt`, `screened` | Extend it (or `Terrain`, which does) and give `add` every round thing |
+| A camera for a duel in the open: both in the picture, room for the leap, narrow screens | `src/camera/duel.ts`: `DuelCamera` | Extend it and answer `rise`, `vaulted`, `stoop`, `over`, `shut`, `depth`, `arrive`; without such a duel `FollowCamera` is enough (Grape: 41 lines) |
 | Waves | `src/render/waves.ts`, through `src/render/lake.ts` | The water profile |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
