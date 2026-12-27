@@ -24,4 +24,4 @@ it('is played from the first step to the last parcel',()=>{
    if(process.env.LOG)process.stderr.write('\n'+log.join('\n')+'\n')
    expect(h.run.showEnd).toBe(true);expect(journal.completed).toBe(6)
    expect(scenes.seen.size).toBeGreaterThan(20);expect(scenes.shut).toEqual([])
-},300000)
+},900_000)

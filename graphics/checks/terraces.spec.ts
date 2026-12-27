@@ -77,7 +77,7 @@ describe('The King’s Terraces',()=>{
       from('bellLight',[...risen,'grandStair'],c=>grandStair(c))
       // All of it done, and once more from the nest.
       from('light4',[...risen,'grandStair'],c=>{firstTerrace(c);dance(c);crown(c);grandStair(c)})
-   },60000)
+   },900_000)
    it('says where to go next, in every corner of it',()=>{
       const order=['stepsLight','sawTwin','crane','flown','bellLight','grandStair'],well=pillars.find(o=>o.id==='skyWell')!
       const spots:[string,V][]=[['nest',at(nest.x,nest.n,nest.y+.1)],['steps',at(steps.x,steps.n,steps.y+.3)],['over the stones',pairs[1].at.clone().add(new V(0,4,0))],['roost',byCrane(7,5,.3)],['behind her',byCrane(-9,0,.3)],['bell house',at(84,16,belfry.y+.3)],

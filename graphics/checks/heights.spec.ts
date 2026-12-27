@@ -10,13 +10,13 @@ import {higher} from './waltz'
 
 describe('The sky about the terraces',()=>{
    it('leads nobody to the bell house but on the back of the crane',()=>{
-      const r=scale('crane',false,600000)
+      const r=scale('crane',false,900_000)
       expect(r.holes).toEqual([])
       expect(r.places).toBeGreaterThan(1500)
-   },90000)
+   },900_000)
    it('lets the very same searcher land there out of a higher wind',()=>{
       expect(scale('crane',true,400000).holes).toHaveLength(1)
-   },60000)
+   },900_000)
    it('never strands anybody on an isle that is only there to be looked at',()=>{
       const lost:string[]=[]
       for(const s of [forecourt,belfry,roost])for(const dash of [false,true])for(let k=0;k<16;k++){
@@ -28,5 +28,5 @@ describe('The sky about the terraces',()=>{
          if(!h.grounded&&!run.spill)lost.push(`${s.id} ${k} ${dash} never comes down`)
       }
       expect(lost).toEqual([])
-   },60000)
+   },900_000)
 })

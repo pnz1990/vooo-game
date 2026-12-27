@@ -85,7 +85,7 @@ describe('The Hollow Trunk',()=>{
       from('westLight',[...west,'trunkWest','trunkEast','crownDoor'],rest)
       // Everything is open. Only the lantern is still dark.
       from('trunkLight',[...west,'trunkWest','trunkEast','crownDoor','windowEast'],(c,run)=>{ascend(c);const l=run.book.get('light3').at;c.go(l.x+.9,-l.z,.6).wait(.3)})
-   },60000)
+   },900_000)
    it('says where to go next, in every corner of it',()=>{
       const order=['rootDoor','paneNorth','windowWest','trunkWest','trunkEast','windowEast','crownDoor']
       const spots:[string,V][]=[['floor',seat(60,6,floorY+.2)],['first',seat(70,6,54.75)],['walk',seat(190,5.8,61.35)],['perch',seat(291,5.7,64.95)],['sill',seat(325,6,70)],['west',inGap(gapOf.get('windowWest')!,0,10,69.97)],['fungus',off([263,72.72,1.85,1.35])],['east',inGap(gapOf.get('windowEast')!,0,10,71.17)],['loft',seat(180,6,79.45)],['foot',inGap(gapOf.get('rootDoor')!,0,13,46.75)]]

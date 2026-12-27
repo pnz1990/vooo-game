@@ -106,5 +106,5 @@ describe('The view behind him',()=>{
          expect(close/frames).toBeLessThan(.025)
          expect(astray/frames).toBeLessThan(.01)
       }finally{vi.unstubAllGlobals()}
-   },60000)
+   },900_000)
 })

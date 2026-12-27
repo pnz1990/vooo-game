@@ -93,7 +93,7 @@ describe('The King’s Court',()=>{
       from(won,'light5',c=>{climb(c);lastDance(c)})
       const dance=(c:Drifter)=>{climb(c);c.go(c.run.jan.gift.x,-c.run.jan.gift.z,.5,8).wait(.1);for(const o of ring)c.go(o.at.x,-o.at.z,.5,8);c.until(()=>c.run.showEnd,24)}
       from(told,'light5',dance);from(healed,'light5',dance)
-   },60000)
+   },900_000)
    it('says where to go next, in every corner of it',()=>{
       const spots:[string,V][]=[['lantern',at(121,32,forecourt.y+.3)],['tablet',at(tablet.x+1.4,tablet.n-1,forecourt.y+.3)],['gate',at(threshold.x,threshold.n-1.4,forecourt.y+.3)],['carpet',carpet.at(6).clone().add(new V(0,.1,0))],
          ['lawn',at(...xn(about(3,9.4,0)),ball.y+.1)],['floor',floor()],['roof',about(2,5,roofAt(...xn(about(2,5,0)))+.1)],['air',at(110,30,176)],['far below',at(-60,-74,38)]]

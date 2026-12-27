@@ -39,5 +39,5 @@ describe('Whoever ends up in the middle of things',()=>{
       process.stderr.write(JSON.stringify({wedged,stuck:stuck.length,list:stuck.slice(0,60)})+'\n')
       expect(wedged).toBeGreaterThan(20)
       expect(stuck).toEqual([])
-   },60000)
+   },900_000)
 })

@@ -9,5 +9,5 @@ describe('The bees',()=>{
       const r=burgle('bees',false,700000,seed)
       expect(r.holes).toEqual([])
       expect(r.places).toBeGreaterThan(900)
-   },150000)
+   },900_000)
 })

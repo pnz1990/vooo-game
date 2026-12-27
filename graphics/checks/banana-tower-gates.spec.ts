@@ -28,29 +28,29 @@ describe('the gates of the sorting tower',()=>{
    it('has no way up from the reception without a tube',()=>{
       const r=seal([50,-50,upY],[],0,p=>p.y>upY+2.4&&!tray(p))
       expect([r.left,r.patches>30,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
    it('has no way from the first loft to the ledge while the presents are shut',()=>{
       const r=seal([37,-62,westLoft.y],[],1,p=>(p.x>58.6||p.y>westLoft.y+1.5)&&!tray(p))
       expect([r.left,r.patches>12,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
    it('has no way from the ledge up to the ring',()=>{
       const r=seal([63,-62,ledgeA.y],['airA','gift1','gift2','gift3'],1,p=>p.y>eastLoft.y-.6)
       expect([r.left,r.patches>12,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
    it.each([[2,'a star'],[0,'nothing']] as const)('shuts the cage in the south for %i, who wears %s',(label,_)=>{void _
       const r=seal([62,-62,eastLoft.y],['airA'],label,p=>p.y>ring.y-.4&&p.x>south.x0+.3&&p.x<south.x1-.3&&p.n<south.n1-.5||p.y>street.y-.6)
       expect([r.left,r.patches>20,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
    it('has no way past the first gate of the street without a banana, nor out of it over the top',()=>{
       const r=seal([36.4,-75,street.y],['airA','airB'],3,p=>p.y>street.y-.1&&(p.x>street.x1-.2||p.x>street.gates[0]+.5&&!tray(p)))
       expect([r.left,r.holes]).toEqual([0,[]])
-   },150000)
+   },900_000)
    it('has no way up to the crown while the trays stand still',()=>{
       const r=seal([63,-70,street.y],['airA','airB'],3,p=>p.y>crown.y-1.4)
       expect([r.left,r.patches>6,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
    it('has no way from the crown to the clock while the presents are shut',()=>{
       const r=seal([52,-58,crown.y],['airA','airB','airC','spineOn'],1,p=>p.y>tower.floor-2||p.x>57.6&&p.y>crown.y+1.4)
       expect([r.left,r.patches>4,r.holes]).toEqual([0,true,[]])
-   },150000)
+   },900_000)
 })

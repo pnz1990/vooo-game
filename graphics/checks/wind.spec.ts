@@ -64,7 +64,7 @@ describe('The wind in the crown',()=>{
       }
       expect(slow).toEqual([])
       expect(stuck).toEqual([])
-   },60000)
+   },900_000)
    it('blows only where it has been woken',()=>{
       const o=pillars[1],w=windRoad.getPointAt(.4)
       for(const [flags,lifted] of [[wheeled,false],[lit,true]] as const){

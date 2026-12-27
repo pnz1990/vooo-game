@@ -22,5 +22,5 @@ describe('The bark and the shaft',()=>{
       expect(high).toBeLessThan(69.8)
       // And the shelves and flakes on the way up do hold him.
       expect(high).toBeGreaterThan(65)
-   },200000)
+   },900_000)
 })

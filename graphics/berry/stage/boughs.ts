@@ -192,7 +192,7 @@ export function greatBoughs(g:Gallery){
    for(const m of [ivy,vine,lamps]){m.userData.noClip=true;oak.add(m)}
    const model=g.trees?.getObjectByName('Sprays 0')
    if(model instanceof T.Mesh){
-      for(let i=1;i<leaves.mask.length;i+=3)leaves.mask[i]=mix(leaves.mask[i],1,.94)
+      for(let i=1;i<3*leaves.count;i+=3)leaves.mask[i]=mix(leaves.mask[i],1,.94)
       const canopy=leaves.mesh(model.material,'Vesper leaves')
       canopy.customDepthMaterial=model.customDepthMaterial
       canopy.userData.noClip=true

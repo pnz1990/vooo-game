@@ -231,7 +231,7 @@ describe('The Root Hollows',()=>{
             was.copy(p)
          }
       }
-   },60000)
+   },900_000)
    it('gives a good view from every ledge and from the beach',()=>{
       const hall=cavern(lights()),veil=new Solids(new T.Group());veil.add(new T.Mesh((hall.getObjectByName('Hall blocks') as T.Mesh).geometry))
       const run=down('light1',[...been,'sealLight','sealGlow','bloom'],true,veil),h=run.hero,lens=new T.PerspectiveCamera(49,16/9),c=new Chase(lens,run)

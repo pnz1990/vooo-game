@@ -160,7 +160,7 @@ export function roots(u:Fields){
          rootlet(b,at,out.normalize(),size*r(.42,.86)+1.2,thick*1.05,s.far?1:2,r,tint)
       }
       // They come out of the rock, and never up through the grass.
-      for(let i=0;i<b.p.length;i+=3){
+      for(let i=0;i<3*b.count;i+=3){
          const x=b.p[i],n=-b.p[i+2],e=inset(s,x,n)
          if(e>.12)b.p[i+1]=Math.min(b.p[i+1],cap(s,x,n,e)-.06-.5*Math.min(.5,e))
       }

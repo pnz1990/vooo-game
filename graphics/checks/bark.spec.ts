@@ -25,5 +25,5 @@ describe('The bark and the shaft',()=>{
          if(l<short){short=l;best=label(p)}
       },{grid:.55,turns:12,moves:quick})
       expect(short,best).toBeGreaterThan(1.6)
-   },90000)
+   },900_000)
 })

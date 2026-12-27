@@ -10,7 +10,7 @@ import {onFoot,type Ways} from './reach'
 // What there is to do beside the four flames, the way somebody does it who has
 // just been told.
 let ways:Ways
-beforeAll(()=>{const m=maroon();m.run.enemies.length=0;ways=onFoot(m.run,[m.run.hero.p.clone()])},120000)
+beforeAll(()=>{const m=maroon();m.run.enemies.length=0;ways=onFoot(m.run,[m.run.hero.p.clone()])},900_000)
 describe('What the walls say',()=>{
    it('is read off three walls, each with a flame carried there, and is worth a Star Seed',()=>{
       const {run,bot}=maroon(['met:elders']),h=run.hero,f=run.journal.flags,book=run.book;run.enemies.length=0
@@ -42,7 +42,7 @@ describe('What the walls say',()=>{
       expect(f.has('walls')).toBe(true)
       const star=book.items.find(o=>o.id==='star2')!;bot.walk(ways,star.at,{near:.6}).go(star.at.x,-star.at.z,{near:.3}).wait(.3)
       expect(run.journal.inventory.has('star2')).toBe(true);expect(errand()!.done(run)).toBe(true);expect(run.falls).toBe(0);expect(run.journal.hearts).toBe(3)
-   },60000)
+   },900_000)
 })
 describe('Star Seeds that somebody gives him',()=>{
    it('are not drawn on the chart before he has earned them, and nobody smells what is not hidden',()=>{

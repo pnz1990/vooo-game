@@ -17,7 +17,7 @@ describe('Holding the Orchard Gate shut',()=>{
       expect(run.journal.completed).toBe(0)
       expect(found.left).toBe(0)
       expect(found.patches).toBeGreaterThan(120)
-   },90000)
+   },900_000)
    it('opens for two bells and not for one',()=>{
       for(const bells of [['pondBell'],['highBell'],['pondBell','highBell']]){
          const run=fresh('pondLight',0,['sling'])

@@ -248,7 +248,7 @@ function hillock(k:Kit,green:Draft,stone:Draft){
    // The hollow within, and stones laid as a floor.
    const from=stone.count
    barrowSkin(stone,true,48,12)
-   for(let i=from;i<stone.count;i++){stone.mask[3*i]=mix(.34,.72,smooth(-.5,1.6,stone.p[3*i+1]-barrow.y));const c=new T.Color(0xa79a8e);stone.c.splice(3*i,3,c.r,c.g,c.b)}
+   for(let i=from;i<stone.count;i++){stone.mask[3*i]=mix(.34,.72,smooth(-.5,1.6,stone.p[3*i+1]-barrow.y));const c=new T.Color(0xa79a8e);c.toArray(stone.c,3*i)}
 }
 // ------------------------------------------------------------------ together
 export function aerie(u:Fields,shades?:Shades){

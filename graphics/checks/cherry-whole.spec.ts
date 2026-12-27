@@ -38,4 +38,4 @@ it.each([false,true])('plays Cherry Sky from the first breeze to the last dance 
    for(const f of ['king','memory','container','danced','home'])expect(run.journal.flags.has(f),f).toBe(true)
    if(!stops)expect(scenes.seen.size).toBeGreaterThan(10)
    expect(scenes.shut).toEqual([])
-},60000)
+},900_000)

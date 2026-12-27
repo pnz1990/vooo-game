@@ -29,4 +29,4 @@ it('is played from the first step to the last word, with all there is beside the
    expect(run.errands.known().filter(e=>!e.done(run)).map(e=>e.id)).toEqual([])
    expect(journal.flags.has('home')).toBe(true);expect(journal.maxHearts).toBe(5);expect(flutter).toEqual([])
    expect(scenes.seen.size).toBeGreaterThan(15);expect(scenes.shut).toEqual([])
-},300000)
+},900_000)

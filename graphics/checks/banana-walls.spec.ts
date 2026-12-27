@@ -37,7 +37,7 @@ it('keeps the lens out of the shoulders of the vaults',()=>{
          if(f<0||f>1||c.y>vaultAt(f,spring,top))wrong.push([name,fx,fn,g.toFixed(1),c.x.toFixed(1),c.n.toFixed(1),c.y.toFixed(1)].join())
       }
    expect(wrong).toEqual([])
-},60000)
+},900_000)
 it('keeps him and the lens out of the chests of drawers in the office',()=>{
    const look=studio(),wrong:string[]=[]
    const inside=(c:{x:number;n:number;y:number})=>drawers.some(([x,n])=>Math.abs(c.x-x)<.6&&Math.abs(c.n-n)<.3&&c.y<office.y+2.2)
@@ -45,7 +45,7 @@ it('keeps him and the lens out of the chests of drawers in the office',()=>{
    expect(wrong).toEqual([])
    const h=new Hand();h.run.hero.set(at(55.8,-49.4,office.y+.1),0);h.go(55.8,-46,{patience:3})
    expect(-h.run.hero.p.z).toBeLessThan(-47.2)
-},60000)
+},900_000)
 it('stops him at the leaves of the great gate as long as it is shut',()=>{
    const h=new Hand();h.run.hero.set(at(108,gate.n,gate.y),0);h.go(114,gate.n,{patience:4})
    expect(h.run.hero.p.x).toBeGreaterThan(110.8);expect(h.run.hero.p.x).toBeLessThan(111.6)

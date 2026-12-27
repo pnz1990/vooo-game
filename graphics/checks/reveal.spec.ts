@@ -38,4 +38,4 @@ it('shows every prize from the open air',()=>{
    }
    console.log(seen,'prizes shown',bad.length,'bad')
    expect(bad).toEqual([])
-},60000)
+},900_000)

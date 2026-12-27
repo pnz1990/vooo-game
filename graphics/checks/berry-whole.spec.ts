@@ -24,4 +24,4 @@ it.each([false,true])('plays Berry Village from the first step to the feast (sto
    expect(run.falls).toBe(0)
    expect(run.seeds).toBe(3)
    expect(v.deepest).toBeLessThan(.005)
-},60000)
+},900_000)

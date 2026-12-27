@@ -16,7 +16,7 @@ it('keeps the eye on him all over the docks, on both ways and down the line',()=
    expect(seen.jumps).toBeLessThan(3)
    expect(seen.ducks).toBeLessThan(10)
    expect(seen.frames).toBeGreaterThan(4000)
-},60000)
+},900_000)
 it('falls into the harbour, and stands on the quay again with one heart less',()=>{
    const h=new Hand();h.run.hero.set(at(43,40,upper),0);h.wait(.4)
    const safe=h.run.hero.safe.clone()

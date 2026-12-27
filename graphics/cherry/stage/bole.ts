@@ -10,9 +10,15 @@ const drift=[[43,0,0],[56,-.7,.3],[70,.5,-.2],[82,.9,.2],[93,.2,0]]
 export const buttress:[a:number,reach:number,thick:number][]=[
    [-2.62,1.12,3],[-2.12,.94,2.5],[-1.72,1.04,2.7],[-1.18,1.08,2.9],[-.72,.9,2.3],[-.24,1,2.8],[.33,.92,2.4],[.9,1,2.7],[1.5,.95,2.5],[2.1,1,2.8],[2.72,.9,2.4]]
 export const turnOf=(a:number)=>a-TAU*Math.round(a/TAU)
-export const axisAt=(y:number):[number,number]=>[profile(drift,y,1),profile(drift,y,2)]
+// Whoever weaves the tree goes round it row by row and asks for the same height hundreds of times.
+let axisY=NaN,axisX=0,axisN=0,girthY=NaN,girthR=0
+export function axisAt(y:number):[number,number]{
+   if(y!==axisY){axisX=profile(drift,y,1);axisN=profile(drift,y,2);axisY=y}
+   return [axisX,axisN]
+}
 export function boleAt(a:number,y:number){
-   let r=profile(girth,y)
+   if(y!==girthY){girthR=profile(girth,y);girthY=y}
+   let r=girthR
    // This is asked for hundreds of thousands of times while the world is
    // built, and no root reaches higher than this.
    if(y<62){

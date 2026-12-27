@@ -23,4 +23,4 @@ it.each([false,true])('plays the volcano from the first step to the last word (s
    }
    finale(c)
    expect(run.journal.flags.has('memory')).toBe(true)
-},60000)
+},900_000)

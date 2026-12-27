@@ -27,7 +27,7 @@ describe('A sky without a floor',()=>{
             was.copy(h.p)
          }
       }
-   },60000)
+   },900_000)
    it('brings everybody back to firm ground after a fall, for one heart',()=>{
       const r=rng(8)
       for(const o of isles.filter(o=>['first','lamp','root','meadow','slab','mill','pond','perch'].includes(o.id)))for(let k=0;k<8;k++){

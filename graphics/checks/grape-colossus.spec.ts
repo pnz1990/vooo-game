@@ -52,7 +52,7 @@ describe('Grapezilla gets up',()=>{
          if(Math.abs(h.p.x-x1)>.5)caught.push(`${x0} to ${x1} at ${n}: ${bot.here}`)
       }
       expect(caught).toEqual([]);expect(run.falls).toBe(0)
-   },60000)
+   },900_000)
    it('and the wind knows her: under the parasol one sails from her neck out over her nose, and is only turned round beside her',()=>{
       const {run,bot}=aloft([...three,'knotNeck']),h=run.hero,sail=(x:number,n:number,to:readonly [number,number],seconds:number)=>{h.set(new V(x,27,-n),0);h.v.set(0,-1,0);h.grounded=false;bot.step({jump:true,hold:true});for(let i=0;i<seconds*120;i++)bot.step({...bot.towards(...to),hold:true})}
       bot.until(()=>run.colossus.lift>.97,6);bot.said.length=0

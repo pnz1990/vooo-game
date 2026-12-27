@@ -62,20 +62,20 @@ export interface Puff{at:V;r:number;h:number;light:number;hue:number}
 // How much blossom the light has to cross to reach a point, from the zenith
 // and from the side the morning comes from.
 const rays=[new V(0,1,0),new V(.62,.55,-.56).normalize(),new V(-.3,.8,.5).normalize()]
+const share=[.5,.32,.18]
 export function openness(p:V,all:readonly Puff[],unit:number){
    let light=0
-   const o=new V()
-   for(const [i,d] of rays.entries()){
+   for(let i=0;i<3;i++){
+      const d=rays[i]
       let through=0
       for(const q of all){
-         const k=q.r/q.h
-         o.subVectors(p,q.at);o.y*=k
-         const dy=d.y*k,dd=d.x*d.x+dy*dy+d.z*d.z,b=(o.x*d.x+o.y*dy+o.z*d.z)/dd,c=(o.lengthSq()-q.r*q.r*.8)/dd,disc=b*b-c
+         const k=q.r/q.h,x=p.x-q.at.x,y=(p.y-q.at.y)*k,z=p.z-q.at.z
+         const dy=d.y*k,dd=d.x*d.x+dy*dy+d.z*d.z,b=(x*d.x+y*dy+z*d.z)/dd,c=(x*x+y*y+z*z-q.r*q.r*.8)/dd,disc=b*b-c
          if(disc<=0)continue
          const s=Math.sqrt(disc),far=-b+s,near=Math.max(0,-b-s)
          if(far>near)through+=far-near
       }
-      light+=[.5,.32,.18][i]*Math.exp(-through/unit)
+      light+=share[i]*Math.exp(-through/unit)
    }
    return light
 }

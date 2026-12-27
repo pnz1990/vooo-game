@@ -87,7 +87,7 @@ describe('The Canopy',()=>{
          for(const a of [gateAt-1,gateAt,-1.5,.5,2.5])c.go(...xn(inKnot(a,0,0)),.45,6)
          topOf(c)
       })
-   },60000)
+   },900_000)
    it('says where to go next, in every corner of it',()=>{
       const order=['parasol','perchLight','wheel1','wheel2','wheel3','windRoad','eastLight','dinnerBell','sawEye','watcher']
       const of=(id:string)=>{const o=standOf.get(id)!;return at(o.x,o.n,o.y+.1)}

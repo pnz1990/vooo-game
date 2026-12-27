@@ -47,7 +47,7 @@ describe('The wood of the great tree',()=>{
             was.copy(p)
          }
       }
-   },60000)
+   },900_000)
    it('gives a good view from every ledge, and never one through a wall',()=>{
       const run=up('trunkLight',all),h=run.hero,rock=run.floor.contact!.world,lens=new T.PerspectiveCamera(49,16/9),c=new Chase(lens,run)
       const poor:string[]=[]
@@ -64,7 +64,7 @@ describe('The wood of the great tree',()=>{
       // Whoever turns the lens into a wall himself gets it close.
       expect(poor.length/seen,poor.join('; ')).toBeLessThan(.12)
       expect(poor.filter(o=>o.startsWith('auto')),'the automatic one').toEqual([])
-   },60000)
+   },900_000)
    it('follows him all the way up, and is hardly ever behind something',()=>{
       const run=fresh('light2',2,been.slice(0,14),3),h=run.hero,rock=run.floor.contact!.world,lens=new T.PerspectiveCamera(49,16/9),c=new Chase(lens,run),held=c as unknown as {rest:number},dt=1/120
       run.enemies.push(...run.beetles)

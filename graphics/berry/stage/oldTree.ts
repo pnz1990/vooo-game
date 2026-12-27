@@ -123,7 +123,7 @@ export function sentinel(g:Gallery){
   for(const m of [ivy,charm,light]){m.userData.noClip=true;root.add(m)}
   const model=g.trees?.getObjectByName('Sprays 0')
   if(model instanceof T.Mesh){
-     for(let i=1;i<crown.mask.length;i+=3)crown.mask[i]=.923+.057*crown.mask[i]
+     for(let i=1;i<3*crown.count;i+=3)crown.mask[i]=.923+.057*crown.mask[i]
      const canopy=crown.mesh(model.material,'The crown')
      canopy.customDepthMaterial=model.customDepthMaterial
      canopy.userData.noClip=true

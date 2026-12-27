@@ -188,7 +188,7 @@ export function steam(u:Fields,o:Place,seed:number){
    // Inside of it the throat: a disc that lies along the slope, or the ground would cover half of it.
    const throat=new Draft()
    loft(throat,[[.09,.94,.94],[.08,.7,.7],[.07,.46,.46],[.06,.22,.22],[.06,0,0]],0x2c1c22,{segments:28})
-   for(let i=0;i<throat.p.length;i+=3)throat.p[i+1]+=relief(o.at.x+throat.p[i],-(o.at.z+throat.p[i+2]))-o.at.y
+   for(let i=0;i<3*throat.count;i+=3)throat.p[i+1]+=relief(o.at.x+throat.p[i],-(o.at.z+throat.p[i+2]))-o.at.y
    const inside=throat.mesh(celPaint(u,hole(.94),{on,heart:{value:new T.Vector2(o.at.x,o.at.z)}}),'Throat')
    const paint=inside.material as T.ShaderMaterial
    paint.fragmentShader='uniform float on;uniform vec2 heart;\n'+paint.fragmentShader

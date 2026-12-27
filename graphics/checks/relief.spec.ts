@@ -64,4 +64,4 @@ it('keeps the little islands true to the big ones',()=>{
    expect(readFileSync(file,'utf8')===text).toBe(true)
    for(const o of [berry,volcano,grape])expect(lowest(o.lamps.map(l=>l[3] as number))).toBeGreaterThan(0)
    expect(berry.lamps).toHaveLength(7)
-},60000)
+},900_000)

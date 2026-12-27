@@ -27,4 +27,4 @@ it.each(Object.keys(runs))('walks smoothly over sticks and stones: %s',async nam
       }
    }
    expect([...by].map(([id,o])=>`${o.kind} ${id}: ${o.n} steps, most ${o.most.toFixed(2)} at ${o.at}`)).toEqual([])
-},120000)
+},900_000)

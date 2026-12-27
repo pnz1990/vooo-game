@@ -155,7 +155,9 @@ export function trunk(r:ReturnType<typeof rng>,limbed=true,fine=1){
       return y>stair.top-.1&&y<stair.top+3&&out>9&&out<stair.from+1&&Math.abs(side)<porchway.half+.12
    }
    const kept=bark.faces.slice(0,shell)
-   for(let i=shell;i<bark.faces.length;i+=3){const face=bark.faces.slice(i,i+3);if(!face.every(lost)&&!face.some(bare))for(const k of face)kept.push(k)}
+   // Six faces meet in a corner, and it is measured once.
+   const once=(ask:(i:number)=>boolean)=>{const known=new Int8Array(bark.count);return (i:number)=>(known[i]||(known[i]=ask(i)?1:-1))>0},out=once(lost),open=once(bare),f=bark.faces
+   for(let i=shell;i<f.length;i+=3){const a=f[i],b=f[i+1],c=f[i+2];if(!(out(a)&&out(b)&&out(c))&&!open(a)&&!open(b)&&!open(c))kept.push(a,b,c)}
    bark.faces=kept
    return {bark,joints,tint}
 }

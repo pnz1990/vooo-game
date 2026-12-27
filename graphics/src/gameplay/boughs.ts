@@ -1,13 +1,13 @@
-import {Box3,DoubleSide,Matrix4,Ray,Sphere,type BufferGeometry,type Object3D} from 'three'
-import {MeshBVH,CENTER} from 'three-mesh-bvh'
+import {DoubleSide,Matrix4,Ray,Sphere,type BufferGeometry,type Object3D} from 'three'
 import {V} from '../math'
+import {BodyTree} from './bodytree'
 
 // The wood of whole groves, for the lens alone: one shape for every kind of
 // tree and a transform for every tree. He walks round their trunks as ever.
 // What only the lens minds beside wood: cloth on a pole, a beam overhead.
 export interface Hung{x:number;z:number;radius:number;bottom:number;top:number;air:true}
 export interface Stock{wood:BufferGeometry;list:readonly {mat:Matrix4}[]}
-interface Tree{bvh:MeshBVH;back:Matrix4;ball:Sphere}
+interface Tree{tree:BodyTree;back:Matrix4;ball:Sphere}
 // Twigs thinner than this pass by the lens, as grass does.
 const thin=.062
 export class Boughs{
@@ -20,14 +20,14 @@ export class Boughs{
    /** Every tree that `plantStand` has planted under these roots, and whatever
     * else there has been hung out for the lens to go round. */
    constructor(...roots:Object3D[]){
-      const known=new Map<BufferGeometry,MeshBVH>()
+      const known=new Map<BufferGeometry,BodyTree>()
       for(const root of roots)root.traverse(o=>{
          if(o.userData.hung)this.hung.push(...o.userData.hung as Hung[])
          for(const {wood,list} of (o.userData.stock??[]) as Stock[]){
-            let bvh=known.get(wood)
-            if(!bvh)known.set(wood,bvh=new MeshBVH(wood,{strategy:CENTER,indirect:true}))
-            const ball=bvh.getBoundingBox(new Box3()).getBoundingSphere(new Sphere())
-            for(const {mat} of list)this.trees.push({bvh,back:mat.clone().invert(),ball:ball.clone().applyMatrix4(mat)})
+            let tree=known.get(wood)
+            if(!tree)known.set(wood,tree=new BodyTree(wood))
+            const ball=tree.bounds.getBoundingSphere(new Sphere())
+            for(const {mat} of list)this.trees.push({tree,back:mat.clone().invert(),ball:ball.clone().applyMatrix4(mat)})
          }
       })
    }
@@ -35,11 +35,11 @@ export class Boughs{
    private first(from:V,unit:V,span:number){
       const {a,b,ray}=this
       let f=1
-      for(const {bvh,back} of this.close){
+      for(const {tree,back} of this.close){
          a.copy(from).applyMatrix4(back);b.copy(from).addScaledVector(unit,span).applyMatrix4(back)
          const l=b.sub(a).length()
          ray.set(a,b.divideScalar(l))
-         const hit=bvh.raycastFirst(ray,DoubleSide,.0005/span*l,f*l)
+         const hit=tree.bvh.raycastFirst(ray,DoubleSide,.0005/span*l,f*l)
          if(hit)f=Math.min(f,hit.distance/l)
       }
       return f*span
