@@ -2,6 +2,7 @@ import * as T from 'three'
 import {celPaint} from '../../src/cast/paint'
 import {pebbles} from '../../src/render/pebbles'
 import {stonework} from '../../src/render/stonework'
+import {closeup} from '../../src/render/closeup'
 import {crag} from '../../src/render/crag'
 import {faces} from '../../src/render/faces'
 import {material} from '../../src/render/surface'
@@ -68,11 +69,12 @@ export const floorPaint=/*glsl*/`
    base*=mix(1.,.80,deep*.5);
    n=normalize(n+vec3(grit.g-.5,0.,grit.b-.5)*(.20+.22*litter*deep)*detail+vec3(paint.g-.5,0.,paint.b-.5)*.16*detail);
    ao=mix(.60,.98,paint.r)*mix(1.,.80,deep*.6);
+   closeup(n,base,ao,mix(.62,1.,max(path,steep)),px_,py_);
    rough=.93;rim=.12;
 `
 export const floorOf=(u:Fields)=>{
    u.plates??={value:fracture()}
-   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+pebbles+'\nvoid main(){');return m}
+   const m=material(u,floorPaint,{},T.FrontSide);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+closeup+pebbles+'\nvoid main(){');return m}
 
 // The bark of the giants: long folds, moss on the weather side and on whatever
 // looks up, pale lichen, and small ferns' worth of green in the folds.

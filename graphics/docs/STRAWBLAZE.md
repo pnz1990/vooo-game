@@ -66,9 +66,8 @@ their placement, colours, wind and silhouettes. Near shadow passes keep full
 detail. A close cloth fade and moving the shoulder standard off the camera line
 keep the lake visible when restarting at the second lantern.
 
-Use `OUT=test-results/profile FRAMES=3 node tools/volcano-profile.mjs` with the
-same Chromium setup as the other tools. `LIST=pool,hub` selects named views.
-Each file records individual draw costs, frame samples and a PNG of the view.
+The tool of that time is gone. Today `LEVELS=volcano DEAR=8 node tools/bench.mjs <built game>` names the dearest
+things at every place, and `tools/eye.mjs` takes a picture from wherever one likes.
 Keep the interior camera heights explicit. An unconstrained floor query on top
 of a cave returns the **roof** and measures a different scene.
 

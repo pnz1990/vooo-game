@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,clamp,smooth} from '../../src/math'
 import {fracture} from '../../src/art/rock'
 import {material} from '../../src/render/surface'
+import {closeupAlone} from '../../src/render/closeup'
 import {pebbles} from '../../src/render/pebbles'
 import type {Fields} from '../../src/render/field'
 import {lava,roomAt,skin,covered} from '../stage/mountain'
@@ -202,6 +203,7 @@ const cinder=/*glsl*/`
    vec3 tilt=mix(vec3(joint.b-.5,0.,joint.a-.5)*.34*bare,tangent*(joint.b-.5)*1.15+vec3(0.,(joint.a-.5)*.62,0.),steep);
    n=normalize(n+tilt*detail+vec3(grit.g-.5,0.,grit.b-.5)*.2*detail+vec3(paint.g-.5,0.,paint.b-.5)*.17*detail);
    ao=texture(nookMap,planned(P)).r*mix(1.,.62,seam*bare)*mix(.8,1.,paint.r);
+   closeup(n,base,ao,mix(1.,.62,orchard*border),dFdx(P),dFdy(P));
    rough=.93;
    ${spillwayLight}
 `
@@ -209,7 +211,7 @@ export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+pebbles+'void main()')
+   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+closeupAlone+pebbles+'void main()')
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

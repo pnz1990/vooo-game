@@ -1,4 +1,5 @@
 import {fracture} from '../art/rock'
+import {closeup} from './closeup'
 import {crag} from './crag'
 import type {Fields} from './field'
 import {pebbles} from './pebbles'
@@ -41,9 +42,10 @@ const soil=/*glsl*/`
    base=dye(ground)*mix(1.,.548+.31*grit.r+.47*paint.b+.078*grit.a+.37*stroke.y,detail);
    n=normalize(n+vec3(grit.g-.5,0.,grit.b-.5)*.186*detail+vec3(paint.g-.5,0.,paint.b-.5)*.151*detail);
    ao=mix(.64,.96,paint.r);
+   closeup(n,base,ao,mix(.62,1.,max(path,wall_)),px_,py_);
    rough=.89;
 `
 export const soilOf=(u:Fields)=>{
    u.plates??={value:fracture()}
-   const m=material(u,soil);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+pebbles+'\nvoid main(){');return m
+   const m=material(u,soil);m.fragmentShader=m.fragmentShader.replace('void main(){',crag+closeup+pebbles+'\nvoid main(){');return m
 }

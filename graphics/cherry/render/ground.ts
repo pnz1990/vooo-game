@@ -2,6 +2,7 @@ import {celPaint} from '../../src/cast/paint'
 import * as T from 'three'
 import {TAU,clamp,mix,rng} from '../../src/math'
 import {fracture} from '../../src/art/rock'
+import {closeupAlone} from '../../src/render/closeup'
 import {timber} from '../../src/art/sweep'
 import {texture,type Fields} from '../../src/render/field'
 import {material} from '../../src/render/surface'
@@ -97,13 +98,14 @@ const lawn=/*glsl*/`
    ao=A.x*mix(.8,1.,paint.r)*mix(1.,.72,hang);
    // From below there is only the earth that the roots hold together.
    if(!gl_FrontFacing){base=dye(mix(vec3(.30,.245,.21),vec3(.40,.38,.235),tone))*mix(.7,1.,grit.r);ao*=.7;}
+   closeup(n,base,ao,mix(.62,1.,max(laid,wet))*(1.-.7*fallen),dFdx(P),dFdy(P));
    thin=.3*hang;rim=.2;rough=.94;
 `
 export function turf(u:Fields){
    u.plates??={value:fracture()}
    u.petals??={value:litter()}
    const m=material(u,lawn)
-   m.fragmentShader='uniform sampler2D plates,petals;\n'+m.fragmentShader
+   m.fragmentShader='uniform sampler2D plates,petals;\n'+m.fragmentShader.replace('void main(){',closeupAlone+'\nvoid main(){')
    return m
 }
 
