@@ -67,8 +67,9 @@ NVIDIA L4, 1920 × 1080, quality High.
    three pictures (too much has changed since), a filter for edges on top (worse in every number), and four spots to a
    dot (2.76 against 2.57 while turning, for the same price as simply painting more dots).
 10. **Shadows.** Four maps, drawn in slices so that a picture pays for a quarter of them. The card chooses what
-    is in them, and fine contact comes from the picture's depth (point 2). Coming: softer the farther the thing is that
-    throws them.
+    is in them, and fine contact comes from the picture's depth (point 2). The farther off a thing hangs, the softer the
+    edge it throws (`thrown` in `shadow.ts`): four looks for what stands in the way and how far off, four for how much of
+    the sun it leaves, somewhere else in every picture. Costs .14 ms, and the picture is as calm as with hard edges.
 
 ## Measures
 
@@ -76,14 +77,25 @@ NVIDIA L4, 1920 × 1080, quality High.
 side. `WHOLE=1` weighs whole passes instead of single draws. `node tools/truth.mjs` measures how far a
 picture is from one painted 64 times over.
 
-| High, 1920 × 1080, five places on each of five islands, 150 pictures each | before | WebGPU | with point 2 | with point 5 and short paints for the depth |
-|---|---:|---:|---:|---:|
-| card, whole passes | 9.24 ms | 3.01 ms | 3.23 ms | 3.60 ms |
-| script | 7.68 ms | 5.71 ms | 6.00 ms | 6.10 ms |
-| dots painted for a picture | 5.31 million | 3.24 million | 3.24 million | 3.24 million |
+**The pauses of the card.** The card of this machine is shared. It works for us for 1.9 ms, then for others for 6.4, and so
+on (`node tools/rhythm.mjs`). A pass that takes 2.5 ms was therefore measured as 8.9, and the least of many samples
+does not help, because no sample of it is without a pause. Up to 2026-12-27 this page said the old game took 9.24 ms and the
+new one 3.20, "2.9 times less". Most of that was pauses: the old game painted everything in one long pass. Now `bench.mjs`
+and `ablate.mjs` measure the rhythm first and take the pauses out of each sample, and ten starts agree to .05 ms.
 
-Since then `tools/ablate.mjs` has asked every pass what each of its parts costs, and the card is at 3.20 ms, 2.9 times less
-than before (Berry 4.3 times), script at 4.85 ms:
+| High, 1920 × 1080, five places on each island, 60 pictures each | card before | card now | | script before | script now | |
+|---|---:|---:|---:|---:|---:|---:|
+| Berry | 6.52 ms | 3.90 ms | 1.7 × | 9.34 ms | 4.98 ms | 1.9 × |
+| Volcano | 3.01 ms | 2.74 ms | 1.1 × | 6.20 ms | 4.66 ms | 1.3 × |
+| Cherry | 2.94 ms | 2.57 ms | 1.1 × | 5.28 ms | 4.46 ms | 1.2 × |
+| Banana | 3.70 ms | 2.91 ms | 1.3 × | 7.06 ms | 5.38 ms | 1.3 × |
+| Grape | 4.38 ms | 3.11 ms | 1.4 × | 11.0 ms | 4.92 ms | 2.2 × |
+| all | 4.11 ms | 3.04 ms | 1.35 × | 7.78 ms | 4.88 ms | 1.6 × |
+
+The new picture also has hollows, contact shadows and calm edges that the old one had not. The aim is 4 ×, so the card
+would have to come to 1.0 ms and the script to 1.9.
+
+What each part costs, asked with `tools/ablate.mjs`. These are passes shorter than the pauses, so the numbers hold:
 
 | what | saved | how far from the truth, standing |
 |---|---:|---:|
@@ -96,14 +108,8 @@ What did not help: shadows cost .1 ms in all, so fewer looks into them are not w
 Grass without its question whether it touches the lens: nothing. Corners alone are a fifth of a picture, so leaving out
 what is behind a hill could save .3 ms at most, on Berry. Taking the hollows from `aura`: too coarse.
 
-The last column of the table above is from 100 pictures each. The day it was taken the build before it, with point 2 only, came to 3.48 ms and
-6.30 ms, so compare columns with care. The aim is a quarter of the first column. The card is at two fifths, script at
-four fifths. What is left of script:
-moving everything once (.5 ms), looking through the scene (.3), the shadows' slices (1), the game itself (1), and
-whatever goes the direct way.
-
-The card is shared with strangers. Only the least of many samples is true, and even with 150 of them single islands
-differ by half a millisecond between two runs of the same thing. With 40 there were places at 9 ms that took 2.
+What is left of script: moving everything once (.5 ms), looking through the scene (.3), the shadows' slices (1), the game
+itself (1), and whatever goes the direct way.
 
 How wrong a picture is, in steps of 255, against one painted 64 times over at the same moment with the same shadows
 (Volcano and Grape, two places each; all dots / where there is most to see):

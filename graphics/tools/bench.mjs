@@ -8,10 +8,12 @@
 //    SCALE  points painted for one of the canvas, along a side, if not what the quality says
 //    DEAR=8 names the dearest things at every place
 //    WHOLE=1 weighs whole passes: things of one pass help each other, so this is what a player's card does
+//            The pauses of the shared card are taken out of every sample (see rhythm.mjs).
 import {chrome} from './chrome.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {serve} from './pad/hands.mjs'
+import {rhythmText} from './rhythm.mjs'
 const f1=v=>v===undefined?'–':v.toFixed(v<10?2:1),sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
 if(process.argv[2]==='--compare'){
    const [a,b]=process.argv.slice(3,5).map(f=>JSON.parse(readFileSync(f,'utf8'))),rows=[['','card ms','','','script ms','','','draws','','triangles k','','starts s','']]
@@ -29,6 +31,7 @@ for(const name of LEVELS.split(',')){
    const b=await chrome(['--enable-webgpu-developer-features'])
    try{
       const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log(name,'ERR',e.message))
+      await p.addInitScript(rhythmText)
       await p.addInitScript(()=>{
          // Every way to draw, with a clock round it when `window.weigh` asks for one.
          const G=WebGL2RenderingContext.prototype,wrap=(host,key,ext)=>{const was=host[key];if(!was)return;host[key]=function(...a){const w=window.weigh;return w?w(ext?window.weighGl:this,()=>was.apply(this,a),key+a.slice(1).filter(v=>typeof v==='number').join()):was.apply(this,a)}}
@@ -46,7 +49,7 @@ for(const name of LEVELS.split(',')){
          for(let i=0;i<places-1&&lit.length;i++){const {at}=lit[Math.min(lit.length-1,Math.round((i+.5)*lit.length/(places-1)-.5))];for(let k=0;k<8;k++){const a=(3-k)*Math.PI/4,x=at.x+1.15*Math.sin(a),z=at.z-1.15*Math.cos(a),y=run.floor.surface(x,z,at.y+1.2);if(Math.abs(y-at.y)<.8){spots.push(new V(x,y+.02,z));break}}}
          const timer=gl?.getExtension('EXT_disjoint_timer_query_webgl2'),wait=()=>new Promise(r=>setTimeout(r)),one=new Uint8Array(4)
          const live=()=>{run.trail.scene=undefined;run.spill=undefined;run.hero.immune=9;run.journal.hearts=3;run.trail.prize=undefined;run.chat=undefined}
-         const result=[]
+         const {clean,off}=await window.rhythm(),result=[];let lost=0
          for(const at of spots){
             I.locate(at,.6);for(let i=0;i<30;i++){live();I.move(still,1/60,i%10===9)}
             // Script: he runs, the lens follows, and the card gets all the time it wants in between.
@@ -54,7 +57,7 @@ for(const name of LEVELS.split(',')){
             I.locate(at,.6);for(let i=0;i<10;i++){live();I.move(still,1/60,false)}
             // Card.
             const least=new Map(),often=new Map(),pending=[];let seen,calls=0,triangles=0
-            const read=()=>{while(pending.length){const o=pending[0];if(!gl.getQueryParameter(o.q,gl.QUERY_RESULT_AVAILABLE))return false;const v=gl.getQueryParameter(o.q,gl.QUERY_RESULT)/1e6;if(!gl.getParameter(timer.GPU_DISJOINT_EXT))least.set(o.key,Math.min(v,least.get(o.key)??Infinity));gl.deleteQuery(o.q);pending.shift()}return true}
+            const read=()=>{while(pending.length){const o=pending[0];if(!gl.getQueryParameter(o.q,gl.QUERY_RESULT_AVAILABLE))return false;const v=clean(gl.getQueryParameter(o.q,gl.QUERY_RESULT)/1e6);if(v===undefined)lost++;else if(!gl.getParameter(timer.GPU_DISJOINT_EXT))least.set(o.key,Math.min(v,least.get(o.key)??Infinity));gl.deleteQuery(o.q);pending.shift()}return true}
             if(card){
                const most=2048,R=g.renderer,set=card.createQuerySet({type:'timestamp',count:2*most}),solved=card.createBuffer({size:16*most,usage:512|4}),was=R.clock
                for(let i=0;i<frames;i++){
@@ -65,7 +68,7 @@ for(const name of LEVELS.split(',')){
                   const n=names.length,out=card.createBuffer({size:16*n,usage:8|1}),e=card.createCommandEncoder()
                   e.resolveQuerySet(set,0,2*n,solved,0);e.copyBufferToBuffer(solved,0,out,0,16*n);card.queue.submit([e.finish()])
                   await out.mapAsync(1);const t=new BigUint64Array(out.getMappedRange())
-                  names.forEach((key,j)=>{const v=Number(t[2*j+1]-t[2*j])/1e6;calls++;often.set(key,(often.get(key)??0)+1);if(v>=0)least.set(key,Math.min(v,least.get(key)??Infinity))});out.destroy()
+                  names.forEach((key,j)=>{const v=clean(Number(t[2*j+1]-t[2*j])/1e6);if(v===undefined)lost++;calls++;often.set(key,(often.get(key)??0)+1);if(v>=0)least.set(key,Math.min(v,least.get(key)??Infinity))});out.destroy()
                }
             }else for(let i=0;i<frames;i++){
                live();seen=new Map();I.move(still,1/60,false);I.lens.mode='manual';I.lens.heading=.6+i*.004;g.renderer.info.reset()
@@ -77,10 +80,11 @@ for(const name of LEVELS.split(',')){
             const passes={},card_=Boolean(card),dear=[...least].map(([k,v])=>[v*often.get(k)/frames,k]).sort((a,b)=>b[0]-a[0]).slice(0,12).map(([v,k])=>v.toFixed(3)+' '+k);let sum=0;for(const [key,n] of often){const ms=(least.get(key)??0)*n/frames,where=key.split('|').slice(0,card_?1:2).join(' ').trim();passes[where]=(passes[where]??0)+ms;sum+=ms}
             script.sort((a,b)=>a-b);result.push({at:at.toArray().map(v=>+v.toFixed(1)),card:sum,passes,dear,script:script[45],late:script[81],draws:calls/frames,triangles:triangles/frames})
          }
-         return {result,sizes:{canvas:[g.canvas.width,g.canvas.height],raw:[g.raw.width,g.raw.height]},heap:performance.memory?.usedJSHeapSize/1e6,memory:{...g.renderer.info.memory},programs:g.renderer.info.programs.length}
+         return {result,lost,off,sizes:{canvas:[g.canvas.width,g.canvas.height],raw:[g.raw.width,g.raw.height]},heap:performance.memory?.usedJSHeapSize/1e6,memory:{...g.renderer.info.memory},programs:g.renderer.info.programs.length}
       },{quality:QUALITY,places:+PLACES,frames:+FRAMES,scale:+SCALE,whole:Boolean(WHOLE)})
       const mean=k=>got.result.reduce((s,o)=>s+o[k],0)/got.result.length,passes={};for(const o of got.result)for(const [k,v] of Object.entries(o.passes))passes[k]=(passes[k]??0)+v/got.result.length
       out.isles[name]={start,card:mean('card'),worst:Math.max(...got.result.map(o=>o.card)),script:mean('script'),late:mean('late'),draws:mean('draws'),triangles:mean('triangles'),passes,places:got.result,sizes:got.sizes,heap:got.heap,memory:got.memory,programs:got.programs}
+      if(got.lost)console.log(`         ${got.lost} samples thrown away, the card was out of step (pauses of ${got.off.toFixed(1)} ms)`)
       const o=out.isles[name];console.log(`${name.padEnd(8)} card ${f1(o.card)} ms (worst ${f1(o.worst)}), script ${f1(o.script)} ms (one in ten ${f1(o.late)}), ${o.draws.toFixed(0)} draws, ${(o.triangles/1e3).toFixed(0)}k triangles, ready after ${f1(start)} s, heap ${o.heap?.toFixed(0)} MB, shades ${o.sizes.raw.join('x')} for ${o.sizes.canvas.join('x')}`)
       console.log('         '+Object.entries(passes).sort((a,b)=>b[1]-a[1]).slice(0,9).map(([k,v])=>`${k} ${f1(v)}`).join(', '))
       if(process.env.DEAR)for(const q of got.result)console.log('   at '+q.at.join(' ')+': '+q.card.toFixed(2)+' ms\n      '+q.dear.slice(0,+DEAR).join('\n      '))

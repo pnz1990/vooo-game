@@ -210,6 +210,30 @@ float pcf(highp sampler2DShadow slab,vec3 p, float s){
  f+=texture(slab,p+vec3(-s*.93,-s*.31,0.));
  return f*(1./6.);
 }
+// The sun is no dot. What is thrown by a leaf at arm's length has an edge, what comes from a crown ten metres up has
+// none: the farther off it hangs, the wider its rim. First a few looks for whoever stands in the way, and how far off,
+// then as many for how much of the sun they leave. Each point and each picture looks elsewhere, and the afterimage lays
+// it together. Under a roof of leaves far above only a dim shimmer would be left, and nobody would paint it so: there the
+// patches of light keep their edge. \`span\`: how many metres the map is wide and deep.
+const float widest=.12,sunSize=.017;
+float thrown(highp sampler2DShadow slab,vec3 p,float s,float size,vec2 span){
+ // One turn of the wheel from each look to the next, always the golden angle.
+ float spin=6.2831853*sift(floor(gl_FragCoord.xy)),gaps=0.,count=0.;vec2 way=vec2(cos(spin),sin(spin));
+ for(int i=0;i<4;i++){
+  float r=sqrt((float(i)+.5)*.25)*widest;
+  float gap=(p.z-texelFetch(slab,ivec2((p.xy+r/span.x*way)*size),0))*span.y;
+  // What lies on the same slope is not in the way.
+  if(gap>.05+1.3*r){gaps+=gap;count+=1.;}
+  way=vec2(-.73737*way.x-.67549*way.y,.67549*way.x-.73737*way.y);
+ }
+ if(count<.5)return pcf(slab,p,s);
+ float far=gaps/count,rim=min(widest,sunSize*far)*(1.-.75*smoothstep(8.,17.,far)),wide=max(s,rim/span.x),near=p.z-.8*rim/span.y,f=0.;
+ for(int i=0;i<4;i++){
+  f+=texture(slab,vec3(p.xy+sqrt((float(i)+.5)*.25)*wide*way,near));
+  way=vec2(-.73737*way.x-.67549*way.y,.67549*way.x-.73737*way.y);
+ }
+ return f*.25;
+}
 // Keep the low visible sun separate from the high key used to shape
 // clouds, cliffs and crowns. This light reaches under overhanging limbs.
 float underLeaf(vec3 p,vec3 n){
@@ -244,11 +268,11 @@ float shadeAt(vec3 p,vec3 n){
   float nearCoverage=smoothstep(.01,.12,.5-max(abs(ci.x-.5),abs(ci.y-.5)));
   float v=1.;
   if(farCoverage>.001 && nearCoverage<.999)v=mix(1.,pcf(wideMap,co,1.04/2048.),farCoverage);
-  if(nearCoverage>.001)v=mix(v,pcf(nearbyMap,ci,1.27/1536.),nearCoverage);
+  if(nearCoverage>.001)v=mix(v,thrown(nearbyMap,ci,1.27/1536.,1536.,vec2(33.,175.8)),nearCoverage);
   if(actorShade>.5){
     vec3 ch=(actorsView*vec4(p+n*.0061+keyLight*.0074,1.)).xyz*.5+.5;
     float m=smoothstep(.01,.15,.5-max(abs(ch.x-.5),abs(ch.y-.5)));
-    if(m>.0)v=min(v,mix(1.,pcf(actorsMap,ch,1.17/2048.),m));
+    if(m>.0)v=min(v,mix(1.,thrown(actorsMap,ch,1.17/2048.,2048.,vec2(16.,141.8)),m));
   }
   v=mix(1.,v,sat(shadow));
   #ifdef ROOF
