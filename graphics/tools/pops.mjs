@@ -43,7 +43,7 @@ try{
       const differ=(a,b)=>{let n=0,sx=0,sy=0,near=99;for(let i=0;i<N*N;i++){const p=a[4*i],q=b[4*i],m=Math.min(p,q);if(m<90&&Math.abs(p-q)>.05*m+.12){n++;sx+=i%N;sy+=i/N|0;near=Math.min(near,m)}}return {n,x:n?sx/n/N:0,y:n?sy/n/N:0,near}}
       // What is drawn, by name and how much of it.
       const census=()=>{const m=new Map();g.scene.traverseVisible(o=>{if((o.isMesh||o.isPoints)&&l.layers.test(o.layers)){const k=(o.name||o.parent?.name||'?');m.set(k,(m.get(k)??0)+(o.isInstancedMesh?o.count:o.geometry.drawRange.count===Infinity?1:o.geometry.drawRange.count/3|0))}});return m}
-      const spots=[...run.book.items,...run.book.places].map(o=>o.at).filter((_,i)=>i%share[1]===share[0]),T=performance.now(),pops=[],holes=[];let done=0
+      const spots=[...run.book.items,...run.book.places].map(o=>o.at).filter((_,i)=>i%share[1]===share[0]),T=performance.now(),pops=[];let done=0
       const names=(c0,c1)=>{const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));return who.slice(0,8).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')}
       if(afoot){
          const all=[...run.book.items,...run.book.places].map(o=>o.at),a0=Math.floor(all.length*share[0]/share[1]),end=Math.floor(all.length*(share[0]+1)/share[1]),pose=()=>[l.position.clone(),l.quaternion.clone(),l.fov],put=([a,b,f],more=0)=>{l.position.copy(a);l.quaternion.copy(b);l.fov=f+more;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
@@ -81,7 +81,7 @@ try{
             }
             old=now;prior=shot;before=h.toArray().map(v=>v.toFixed(1)).join(' ')+' lens '+now[0].toArray().map(v=>v.toFixed(1)).join(' ')
          }
-         return {snaps,events,wrong,pops,holes,done:Math.round(metres)+' metres',of:Math.min(i,end)-a0+' of '+(end-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
+         return {snaps,events,wrong,pops,done:Math.round(metres)+' metres',of:Math.min(i,end)-a0+' of '+(end-a0)+' gems, '+jumps+' leaps,',took:Math.round((performance.now()-T)/1000)}
       }
       for(const at of spots){
          if(performance.now()-T>limit)break
@@ -95,20 +95,17 @@ try{
             from(ex-s*step,ey,ez-c*step,yaw);calm();g.draw(I.clock);const c0=census()
             from(ex,ey,ez,yaw);raw();read(bufs[0])
             calm();g.draw(I.clock);raw();read(bufs[1]);const c1=census(),d=differ(bufs[0],bufs[1])
-            const vis=g.visibility,keep=vis?.horizon
-            if(keep){vis.horizon=undefined;calm();g.draw(I.clock);raw();read(bufs[2]);vis.horizon=keep;const h=differ(bufs[1],bufs[2]);if(h.n>12)holes.push([h.n,+at.x.toFixed(1),+(-at.z).toFixed(1),+y.toFixed(1),+yaw.toFixed(2),+h.x.toFixed(2),+h.y.toFixed(2),+h.near.toFixed(1)])}
             if(d.n>12){const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));pops.push([d.n,+at.x.toFixed(1),+(-at.z).toFixed(1),+y.toFixed(1),+yaw.toFixed(2),+d.x.toFixed(2),+d.y.toFixed(2),+d.near.toFixed(1),who.slice(0,7).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')])}
          }
       }
-      return {pops,holes,done,of:spots.length,took:Math.round((performance.now()-T)/1000)}
+      return {pops,done,of:spots.length,took:Math.round((performance.now()-T)/1000)}
    },[N,!!process.env.ALL,(process.env.SHARE??'0/1').split('/').map(Number),+(process.env.LIMIT??40)*1000,+(process.env.STEP??1),!!process.env.WALK,!!shoot,!!process.env.BLOCKS])
-   const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.holes.sort(by);r.events?.sort((a,b)=>b.most*(b.till-b.since)-a.most*(a.till-a.since))
-   console.log(`${name}: ${r.done} of ${r.of} ${process.env.WALK?'with the real camera':'places, three ways each'}, ${r.took} s; pops ${r.pops.length} (over 0.5 %: ${r.pops.filter(d=>d[0]>N*N*.005).length}), holes ${r.holes.length}`)
+   const by=(a,b)=>b[0]-a[0];r.pops.sort(by);r.events?.sort((a,b)=>b.most*(b.till-b.since)-a.most*(a.till-a.since))
+   console.log(`${name}: ${r.done} of ${r.of} ${process.env.WALK?'with the real camera':'places, three ways each'}, ${r.took} s; pops ${r.pops.length} (over 0.5 %: ${r.pops.filter(d=>d[0]>N*N*.005).length})`)
    if(process.env.BLOCKS)console.log(`${r.events.length} times something right before the lens, ${r.events.filter(e=>e.most>N*N*.4).length} times over 40 % of the picture, ${r.events.reduce((t,e)=>t+e.till-e.since,0).toFixed(1)} s in all`)
    if(r.wrong?.length){console.log(`the lens is wrong ${r.wrong.length} times: ${r.wrong.filter(w=>w[0]>w[1]).length} times it sees something that is not there`);for(const w of r.wrong.sort((a,b)=>Math.abs(b[0]-b[1])-Math.abs(a[0]-a[1])).slice(0,+(process.env.WRONG??6)))console.log(`   thinks ${(w[0]*100).toFixed(0)} %, is ${(w[1]*100).toFixed(0)} % at ${w[2]}: ${w[3]}`)}
    for(const e of (r.events??[]).slice(0,+(process.env.SHOW??14)))console.log(`block ${(e.most/N/N*100).toFixed(0)} % for ${(e.till-e.since).toFixed(1)} s at ${e.at}, lens ${e.eye}: ${e.solid?'solid':'unknown'} ${e.by}; ${e.how}`)
    for(const d of r.pops.slice(0,+(process.env.SHOW??14)))console.log('pop ',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7],'::',d[8])
-   for(const d of r.holes.slice(0,8))console.log('hole',(d[0]/N/N*100).toFixed(2)+'%','at',d.slice(1,4).join(' '),'yaw',d[4],'in the picture',d[5],d[6],'far',d[7])
    if(shoot)r.snaps.forEach(([a,b,h,c,n,was],i)=>{writeFileSync(`${shoot}_${i}a.png`,Buffer.from(a,'base64'));writeFileSync(`${shoot}_${i}b.png`,Buffer.from(b,'base64'));console.log('snap',i,(n/N/N*100).toFixed(1)+'%','he',h,'lens',c,'before that he',was)})
    if(out)writeFileSync(out,JSON.stringify(r))
 }finally{await b.close();await server.close()}

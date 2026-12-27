@@ -2,15 +2,11 @@ import {withViewer,out} from './browser.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 process.env.ISLAND='1'
 await withViewer(async page=>{
- await page.evaluate(([uncut,mirror])=>{
+ await page.evaluate(mirror=>{
    const {run,g}=window.island
-   if(uncut){
-      g.visibility.horizon=undefined
-      g.visibility.sections.length=0
-   }
    if(mirror)g.lakeSight=undefined
    window.baseline={initial:run.hero.p.clone(),settings:{...g.state},enemies:run.enemies.map(e=>[e.phase,e.yaw])}
- },[!!process.env.UNCUT,!!process.env.FULL_MIRROR])
+ },!!process.env.FULL_MIRROR)
  for(const param of process.argv.slice(2)){
    const [label,json]=param.split('@'),o=json?JSON.parse(json):{}
    const {data,...stats}=await page.evaluate(o=>{

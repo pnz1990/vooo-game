@@ -4,8 +4,7 @@ import {MeshBVH,CENTER} from 'three-mesh-bvh'
 // One of everything that has a name of its own, and a place from which it can be seen freely. For tools/shelf.mjs.
 export interface View{name:string;many:number;eye:number[];look:number[];wide:number;free:number}
 interface Spot{c:V;r:number;n?:V}
-interface Stand{mesh?:Mesh;source?:Float32Array;balls?:Float64Array;count?:number}
-interface Wish{scene:Scene;visibility:object;places:number[][];sun:V;own:Object3D[];match?:RegExp;copies?:number}
+interface Wish{scene:Scene;places:number[][];sun:V;own:Object3D[];match?:RegExp;copies?:number}
 
 export const family=(o:Object3D)=>{
    let name=o.name;for(let p=o.parent;p&&!name;p=p.parent)name=p.name
@@ -14,9 +13,8 @@ export const family=(o:Object3D)=>{
 // Measured here: what is out of view right now carries a ball in which there is nothing.
 const balls=new WeakMap<BufferGeometry,Sphere>()
 const ball=(g:BufferGeometry)=>{let s=balls.get(g);if(!s)balls.set(g,s=new Box3().setFromBufferAttribute(g.attributes.position as BufferAttribute).getBoundingSphere(new Sphere()));return s}
-export function shelf({scene,visibility,places,sun,own,match,copies=1}:Wish){
+export function shelf({scene,places,sun,own,match,copies=1}:Wish){
    const mine=new Set<Object3D>();for(const r of own)r.traverse(c=>{mine.add(c)})
-   const stands=new Map<Mesh,Stand>();for(const s of Object.values(visibility).flat(3) as Stand[])if(s?.balls&&s.mesh)stands.set(s.mesh,s)
    const things=new Map<string,Spot[]>(),at:number[]=[],m=new Matrix4(),a=new V(),b=new V(),c=new V()
    const eat=(mesh:Mesh,mat:Matrix4)=>{
       const {index,attributes:{position:p}}=mesh.geometry,n=index?index.count:p.count
@@ -25,12 +23,12 @@ export function shelf({scene,visibility,places,sun,own,match,copies=1}:Wish){
    scene.updateMatrixWorld(true)
    scene.traverse(o=>{
       if(!(o instanceof Mesh)||mine.has(o)||!o.geometry?.attributes?.position||o.renderOrder>=900||/· reduced$/.test(o.name))return
-      const stand=stands.get(o);if(!stand)for(let p:Object3D|null=o;p;p=p.parent)if(!p.visible)return
+      for(let p:Object3D|null=o;p;p=p.parent)if(!p.visible)return
       const name=family(o),list=things.get(name)??[],{geometry:g}=o,mat=Array.isArray(o.material)?o.material[0]:o.material,solid=!mat.transparent&&mat.depthWrite!==false
       if(!things.has(name))things.set(name,list)
       const size=(g.index?.count??g.attributes.position.count)/3
-      if(stand||o instanceof InstancedMesh){
-         const whole=ball(g),from=stand?.source??(o as InstancedMesh).instanceMatrix.array,n=stand?.count??(o as InstancedMesh).count,step=Math.max(1,Math.floor(n/900))
+      if(o instanceof InstancedMesh){
+         const whole=ball(g),from=o.instanceMatrix.array,n=o.count,step=Math.max(1,Math.floor(n/900))
          for(let i=0;i<n;i+=step){m.fromArray(from,i*16).premultiply(o.matrixWorld);c.copy(whole.center).applyMatrix4(m);list.push({c:c.clone(),r:whole.radius*m.getMaxScaleOnAxis()})}
          // Grass hides nothing one would miss, and there is too much of it.
          if(solid&&whole.radius*m.getMaxScaleOnAxis()>.9&&n*size<9e5)for(let i=0;i<n;i++)eat(o,m.fromArray(from,i*16).premultiply(o.matrixWorld))

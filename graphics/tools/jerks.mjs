@@ -22,9 +22,9 @@ try{
   const y=run.floor.surface(at.x+.9,at.z,at.y+.8);if(Math.abs(y-at.y)>2)continue
   run.trail.scene=undefined;run.spill=undefined;run.down=0;run.hero.immune=99;island.locate(new V(at.x+.9,y+.02,at.z),1,.2);for(let i=0;i<30;i++)island.move(o,1/60,false)
   if(run.spill)continue;done++
-  const tracks=new Map(),lists=new Map(),F=60,skip=new Set();for(const q of g.visibility?.groups??[]){skip.add(q.mesh);skip.add(q.low)}
+  const tracks=new Map(),lists=new Map(),F=60
   for(let f=0;f<F;f++){run.hero.immune=99;island.move(o,1/60,true);
-   g.scene.traverseVisible(m=>{if(!(m.isMesh||m.isPoints||m.isLight||m.isBone)||skip.has(m)||/gems/i.test(m.name))return
+   g.scene.traverseVisible(m=>{if(!(m.isMesh||m.isPoints||m.isLight||m.isBone)||/gems/i.test(m.name))return
      const name=(m.name||m.parent?.name||m.parent?.parent?.name||'?')
      if(m.isInstancedMesh){if(!m.count)return;const n=Math.min(m.count,40),ar=m.instanceMatrix.array,now=new Float32Array(ar.subarray(0,n*16)),k=m.uuid+'|'+name,L=lists.get(k)??{old:null,d:[]};lists.set(k,L)
        if(L.old){let worst=0;for(let i=0;i<n;i++){let best=9,bj=-1;for(let j=0;j<L.old.length/16;j++){const q=Math.abs(now[i*16+12]-L.old[j*16+12])+Math.abs(now[i*16+13]-L.old[j*16+13])+Math.abs(now[i*16+14]-L.old[j*16+14]);if(q<best){best=q;bj=j}}
