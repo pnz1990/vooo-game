@@ -516,7 +516,7 @@ export class Painter{
          if(at===undefined){at=this.lastingAt;this.lastingAt=Math.ceil((at+size)/step)*step;if(this.lastingAt>1<<23)throw Error('More paints than there is room for')}
          l=u.lasting={at,last:l?.last,textures,group:this.stuffOf(m,u,this.lasting),m}
       }
-      if(u.last&&!l.last){l.last=memory(new ArrayBuffer(u.last.f.byteLength));this.values_(m,u,l.last);this.bring(l.last.f,this.lasting,l.at)}
+      if(u.last){const first=!l.last;l.last??=memory(new ArrayBuffer(u.last.f.byteLength));if(this.values_(m,u,l.last)||first)this.bring(l.last.f,this.lasting,l.at)}
       const buffers=u.program.corners.map(c=>this.attribute(g.attributes[c.name] as Attribute).buffer)
       return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>this.indices(g.index!).buffer,wide:!(g.index!.array instanceof Uint16Array)}
    }
@@ -544,7 +544,7 @@ export class Painter{
    /** The picture whose things are followed. With `userData.follow` that goes for a thing in any picture. */
    followed?:T.RenderTarget
    private readonly movers:Item[]=[]
-   private pictures=0
+   pictures=0
    private stageNow=new Float32Array(apart/4);private stageWas=new Float32Array(apart/4)
    private stepGroup?:GPUBindGroup
    private follow(seen:readonly Item[],whole:boolean){
@@ -556,10 +556,11 @@ export class Painter{
          const {kept:k,o}=i,e=o.matrixWorld.elements
          if((o as unknown as T.SkinnedMesh).isSkinnedMesh){this.movers.push(i);continue}
          const b=k.before
-         if(!b){
-            // It stood still among the others until now.
-            const was=this.landed?.was(o);k.before=Float32Array.from(was??e);k.seen=was?n-1:n
-            if(!was)continue
+         if(!b||k.seen<n-1){
+            // Did it stand still among the others until now?
+            const was=this.landed?.was(o)
+            if(was){(k.before??=new Float32Array(16)).set(was);k.seen=n-1}
+            else if(!b){k.before=Float32Array.from(e);k.seen=n;continue}
          }
          let same=true
          for(let j=0,b=k.before!;j<16;j++)if(Math.abs(b[j]-e[j])>1e-6){same=false;break}

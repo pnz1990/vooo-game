@@ -119,6 +119,13 @@ with shadows of another moment. Those numbers were wrong.
 * After the canvas has been shown it reads as black. Copy it in the same breath as the picture is painted.
 * Whoever paints into a picture of their own in the middle of a frame puts the old one back (`getRenderTarget`): Pip lost
   his wings and his glow because the beams did not.
+* three.js counts in 64 bits, the card in 32. A position that was kept rounded never equals itself again: of everything that
+  stood a little askew the card's own list said "it has moved", and Berry Island drew 171 things the direct way instead of 99.
+  Nothing looked wrong. Count now and then what goes the direct way, and why.
+* Whoever records a bundle anew still has to bring the values of its paints up to date. For one picture they were the old
+  ones. `tools/two-builds.mjs` found it: a mark of the wind was six steps too dark.
+* `tools/two-builds.mjs` passes over an island whose files are the same. To learn how much two runs of one build differ,
+  add a comment to every file of a copy: up to five dots of 360,000.
 * A script that compares two settings has to prove first that its switch does something. One of mine compared a picture
   with itself for half an hour.
 * A loop that paints without a pause waits inside `writeBuffer` for the card. That is not the script's own time.

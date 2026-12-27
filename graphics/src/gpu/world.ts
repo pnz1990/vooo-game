@@ -43,9 +43,10 @@ interface Thing{
    length:number;seat:number;blocks:number;firstBlock:number;id:number
 }
 interface Seat{
-   things:Thing[];matrix:Float32Array;versions:number;count:number;turned:boolean;at:number
+   things:Thing[];matrix:Float64Array;versions:number;count:number;turned:boolean;at:number
+   // As exact as three.js has it: rounded to what the card gets, nearly nothing would ever be where it was.
    /** How long it has stood where it is now, if that is not where it was entered. */
-   rest:number;last:Float32Array;swaps:number;worn?:T.Material
+   rest:number;last:Float64Array;swaps:number;worn?:T.Material;seen:number
    range?:{from:number;shape:Float32Array}
 }
 interface Part{thing:Thing;m:T.ShaderMaterial}
@@ -278,8 +279,8 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
          else if(ranged&&viewDistance)add(g,0,viewFrom??0,viewDistance,viewBox??around())
          else add(g,0)
       }
-      const matrix=Float32Array.from(o.matrixWorld.elements)
-      return {things,matrix,last:matrix.slice(),versions:versionsOf(g,o),count,turned:o.matrixWorld.determinant()<0,rest:0,swaps:0,at:this.seats.size}
+      const matrix=Float64Array.from(o.matrixWorld.elements)
+      return {things,matrix,last:matrix.slice(),versions:versionsOf(g,o),count,turned:o.matrixWorld.determinant()<0,rest:0,swaps:0,seen:-9,at:this.seats.size}
    }
    private place(t:Thing,i:number){
       const f=new Float32Array(20),u=new Uint32Array(f.buffer);f.set(this.seats.get(t.o)!.matrix);u[16]=t.seat
@@ -317,6 +318,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       const g=o.geometry
       if(g!==s.things[0].g||o.userData.loose||versionsOf(g,o)!==s.versions||s.things[0].many&&(o as T.InstancedMesh).count!==s.count)return false
       const view=this.view!,r=this.roster!,sun=view.threshold===0,{userData:d}=o
+      s.seen=this.painter.pictures
       if(!view.dress){if(s.worn&&s.worn!==m&&++s.swaps>6)return false;s.worn=m}
       if(view.clip&&d.noMirror)return true
       for(const t of s.things){
@@ -342,7 +344,8 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       return true
    }
    /** Where it stood while it was in here, for whoever wants to know how far it has come. */
-   was(o:T.Object3D){return this.seats.get(o)?.matrix}
+   /** Where a thing stood in the last picture, if it was among those that stand still. */
+   was(o:T.Object3D){const s=this.seats.get(o);return s&&s.seen===this.painter.pictures-1?s.matrix:undefined}
    holds(o:T.Object3D){return this.seats.has(o)}
 
    /** Before the pass: has everything chosen, and answers whether there is anything to draw. */
@@ -352,7 +355,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       let changed=!r.sent
       for(let i=0;i<this.next.length;i++)if(r.modes[i]!==this.next[i]){changed=true;break}
       if(changed){r.modes.set(this.next);r.sent=true;painter.bring(r.modes,this.modes,r.at*things.length*4)}
-      if(this.fresh||!r.bundle||!painter.current(r.uses)||twice!==Boolean(r.deep))this.record(r,sheet,twice)
+      // The values first, whatever else there is to do: a bundle that is recorded anew would show those of the last picture.
+      const current=painter.current(r.uses)
+      if(this.fresh||!r.bundle||!current||twice!==Boolean(r.deep))this.record(r,sheet,twice)
       stage(this.stage,r.at*8192)
       const at=[painter.lay(this.planes)]
       const pass=painter.compute('choose')
