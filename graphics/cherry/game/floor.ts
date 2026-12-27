@@ -1,7 +1,6 @@
 import {roundsOf} from '../../src/gameplay/girth'
-import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact} from '../../src/gameplay/contact'
-import type {Stop} from '../../src/gameplay/atlas'
+import {Contact} from '../../src/gameplay/contact'
+import {Posts} from '../../src/gameplay/posts'
 import {sample} from '../../src/environment/course'
 import {TAU,V} from '../../src/math'
 import type {Solids} from '../../src/gameplay/solids'
@@ -18,16 +17,12 @@ import {holds,type Directory} from './places'
 
 // How high a foot goes by itself.
 const stepUp=.26
-const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-const noStops:Stop[]=[],none:Isle[]=[],near=sample()
+const none:Isle[]=[],near=sample()
 
 // Isles, crossings and floating stones in thin air. The atlas says where a
 // foot finds hold. The rock itself is what a shoulder meets, and the lens
 // also minds the turf and the planks.
-export class Floor{
-   private grid=new Map<number,Stop[]>()
-   private direction=new V()
-   private goal=new V()
+export class Floor extends Posts{
    readonly contact?:Contact
    // Which deeds are done in the run that owns this floor.
    done:(id:string)=>boolean=()=>true
@@ -41,6 +36,7 @@ export class Floor{
    // how far at most, to how far.
    readonly screens:((from:V,ray:V,far:number)=>number)[]=[]
    constructor(readonly book:Directory,readonly rock?:Solids,readonly veil?:Solids){
+      super()
       if(rock)this.contact=new Contact(rock)
       // Handlines hold a running child. A jump clears them.
       const post=(p:V,radius=.093,top=.86)=>this.add({x:p.x,z:p.z,radius,bottom:p.y-.06,top:p.y+top,smallProp:true})
@@ -92,15 +88,6 @@ export class Floor{
       this.add({x:flower.x,z:-flower.n,radius:.92,bottom:flower.y-.3,top:flower.y+3,when:()=>!this.done('bloom')})
       // The drum on the eastern bough.
       this.add({x:timekeeper.at.x,z:timekeeper.at.z,smallProp:true,radius:timekeeper.r,bottom:timekeeper.at.y-.3,top:timekeeper.at.y+1.4})
-   }
-   add(o:Stop){
-      const r=o.radius+.6
-      for(let i=Math.floor((o.x-r)*.25);i<=Math.floor((o.x+r)*.25);i++)
-         for(let j=Math.floor((o.z-r)*.25);j<=Math.floor((o.z+r)*.25);j++){
-            const k=i*8192+j
-            if(!this.grid.has(k))this.grid.set(k,[])
-            this.grid.get(k)!.push(o)
-         }
    }
    land(x:number,z:number,limit=Infinity){
       let y=tread(x,-z,limit,this.done)
@@ -154,18 +141,7 @@ export class Floor{
       }
       return false
    }
-   resolve(p:V,previous:V){
-      if(!this.contact)return 0
-      const {goal}=this
-      goal.copy(p)
-      const sign=this.settle(p,previous)
-      if(!p.equals(previous)||goal.y===previous.y)return sign
-      // Wedged in a corner, the whole step was refused. Give up the sideways
-      // part only, or he would hang in the air for as long as he pushes.
-      p.set(previous.x,goal.y,previous.z)
-      const less=this.settle(p,previous)
-      return p.equals(previous)?goal.y>previous.y?-1:1:less
-   }
+   resolve(p:V,previous:V){return this.contact?this.unwedged(p,previous,(p,q)=>this.settle(p,q)):0}
    private settle(p:V,previous:V){
       const contact=this.contact!,sign=contact.solve(p,previous)
       if(this.shut(p.x,-p.z,p.y)&&!this.shut(previous.x,-previous.z,previous.y)){p.x=previous.x;p.z=previous.z}
@@ -180,16 +156,7 @@ export class Floor{
    }
    move(p:V,dx:number,dz:number){
       const x=p.x,z=p.z
-      let u=x+dx,v=z+dz
-      for(let pass=0;pass<2;pass++)for(const s of this.grid.get(key(u,v))||noStops){
-         if(s.air||p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))continue
-         const cx=u-s.x,cz=v-s.z,r=s.radius+.191,l=cx*cx+cz*cz
-         if(l>=r*r)continue
-         const d=Math.sqrt(Math.max(1.e-9,l))
-         // Whoever comes down on top of a post slides off, and does not jump aside.
-         const q=(s.top-s.bottom>1&&p.y>s.top-.45?Math.min(r,d+.03):r)/d-1
-         u+=q*cx;v+=q*cz
-      }
+      const {x:u,y:v}=this.aside(p,{x:x+dx,y:z+dz},true)
       const fx=Math.sign(u-x),fz=Math.sign(v-z)
       const free=this.shut(x,-z,p.y),pass=(a:number,b:number,up:number)=>this.land(a,b,p.y+.48)<=p.y+up&&(free||!this.shut(a,-b,p.y))
       if(pass(u,z,stepUp)&&pass(u+fx*.171,z,.287))p.x=u
@@ -198,20 +165,7 @@ export class Floor{
       const y=this.land(p.x,p.z,p.y+stepUp)
       if(y>p.y+.12)p.y=y
    }
-   skirt(lens:V,forward:V){
-      const {x,y,z}=lens
-      for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
-   }
-   hides(lens:V,him:V){
-      const l=Math.hypot(lens.x-him.x,lens.z-him.z)
-      // Twigs, wreaths and beams that the boom itself reaches past.
-      if(this.rock){const from=this.goal.copy(him),way=this.direction.copy(lens);from.y+=.95;way.sub(from);const far=way.length();if(this.rock.hit(from,way.divideScalar(far),far-.2))return true}
-      for(let d=.5;d<l-.1;d+=.12){
-         const f=d/l,x=him.x+(lens.x-him.x)*f,z=him.z+(lens.z-him.z)*f,y=him.y+.6+(lens.y-him.y-.6)*f
-         for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&(o.x-x)**2+(o.z-z)**2<(o.radius*.85)**2&&y+.3<o.top&&y>o.bottom&&(!o.when||o.when()))return true
-      }
-      return false
-   }
+   hides(lens:V,him:V){return this.screened(lens,him,this.rock)}
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       let length=this.rock?.arm(origin,ray,max)??max
@@ -232,7 +186,7 @@ export class Floor{
          // blossom himself, it is better off outside.
          if(y>78){const deep=thicket(x,-z,y)<.24&&free(x,-z,y)>-.16;if(deep&&!among)return Math.max(.09,step-.2);among&&=deep}
          for(const s of hills){const edge=inset(s,x,-z);if(edge>.05){const top=cap(s,x,-z,edge);if(y<top+.05&&y>top-3.2)return Math.max(.09,step-.24)}}
-         for(const o of this.grid.get(key(x,z))||noStops){
+         for(const o of this.around(x,z)){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             // Nothing it stands beside is in the way of leaving it.

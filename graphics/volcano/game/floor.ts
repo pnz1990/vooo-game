@@ -1,9 +1,8 @@
 import type {Boughs} from '../../src/gameplay/boughs'
 import {roundsOf} from '../../src/gameplay/girth'
 import {braziers} from '../stage/lamps'
-import {skirt} from '../../src/camera/skirt'
-import {bodyHeight,Contact} from '../../src/gameplay/contact'
-import type {Stop} from '../../src/gameplay/atlas'
+import {Contact} from '../../src/gameplay/contact'
+import {Posts} from '../../src/gameplay/posts'
 import {V} from '../../src/math'
 import {ground} from '../../src/world/land'
 import type {Solids} from '../../src/gameplay/solids'
@@ -11,8 +10,6 @@ import {walkable,spans} from '../stage/gardens'
 import {beyond,covered,organ,relief,roomAt,skin} from '../stage/mountain'
 import {holds,type Directory,type Slab} from './places'
 
-const key=(x:number,z:number)=>Math.floor(x*.25)*8192+Math.floor(z*.25)
-const noStops:Stop[]=[]
 
 // What the camera needs to know of the rock: the ground, the slab over a
 // vault, and how far inside a wall a point is. The boom feels its way in
@@ -48,19 +45,15 @@ class Soundings{
 
 // The mountain has two walkable layers: its skin, and the floors of the
 // rooms cut into it. Slabs are a third, and may be moving.
-export class Floor{
-   private grid=new Map<number,Stop[]>()
-   private direction=new V()
-   private goal=new V()
+export class Floor extends Posts{
    private soundings=new Soundings()
-   // Pushed stones change place, so they never live in the grid.
-   readonly loose:Stop[]=[]
    closed?:(x:number,n:number,y:number)=>number
    ring?:()=>{x:number;n:number;r:number}|undefined
    readonly contact?:Contact
    // The trees are planted last of all. The lens keeps out of their wood.
    boughs?:Boughs
    constructor(readonly book:Directory,readonly rock?:Solids){
+      super()
       if(rock)this.contact=new Contact(rock)
       for(const s of rock?.posts??[])this.add(s)
       // Keep the boom out of the organ pipes and the paired arches.
@@ -82,15 +75,6 @@ export class Floor{
       for(const o of braziers)this.add({x:o.x,z:-o.n,bottom:o.y+.7*o.s,top:o.y+3.4,radius:.35*o.s,smallProp:true})
    }
    lensOnly(b:Boughs){this.boughs=b;for(const s of b.hung)this.add(s)}
-   add(o:Stop){
-      const r=o.radius+.6
-      for(let i=Math.floor((o.x-r)*.25);i<=Math.floor((o.x+r)*.25);i++)
-         for(let j=Math.floor((o.z-r)*.25);j<=Math.floor((o.z+r)*.25);j++){
-            const k=i*8192+j
-            if(!this.grid.has(k))this.grid.set(k,[])
-            this.grid.get(k)!.push(o)
-         }
-   }
    // Height of the vault over a point below the skin.
    private vault(x:number,z:number){
       const h=roomAt(x,-z,.7)
@@ -117,19 +101,7 @@ export class Floor{
       for(const s of this.book.slabs)if(s.y>y&&s.y<limit&&holds(s,x,-z))y=s.y
       return y
    }
-   resolve(p:V,previous:V){
-      if(!this.contact)return 0
-      const {goal}=this
-      goal.copy(p)
-      const sign=this.settle(p,previous)
-      if(!p.equals(previous)||goal.y===previous.y)return sign
-      // Wedged in a corner, the whole step was refused. Give up the sideways
-      // part only, or he would hang in the air for as long as he pushes.
-      p.set(previous.x,goal.y,previous.z)
-      const less=this.settle(p,previous)
-      // Still refused: rock above ends a jump, rock below carries him.
-      return p.equals(previous)?goal.y>previous.y?-1:1:less
-   }
+   resolve(p:V,previous:V){return this.contact?this.unwedged(p,previous,(p,q)=>this.settle(p,q)):0}
    private settle(p:V,previous:V){
       const contact=this.contact!,sign=contact.solve(p,previous)
       // Rock may squeeze him along a wall, but never past the rope.
@@ -146,18 +118,7 @@ export class Floor{
    }
    move(p:V,dx:number,dz:number){
       const x=p.x,z=p.z
-      let u=x+dx,v=z+dz
-      const push=(s:Stop)=>{
-         if(s.air||p.y>s.top-.02||p.y+bodyHeight<s.bottom||(s.when&&!s.when()))return
-         const cx=u-s.x,cz=v-s.z,r=s.radius+.191,l=cx*cx+cz*cz
-         if(l>=r*r)return
-         const q=r/Math.sqrt(Math.max(1.e-9,l))-1
-         u+=q*cx;v+=q*cz
-      }
-      for(let pass=0;pass<2;pass++){
-         for(const s of this.grid.get(key(u,v))||noStops)push(s)
-         for(const s of this.loose)push(s)
-      }
+      let {x:u,y:v}=this.aside(p,{x:x+dx,y:z+dz})
       const ring=this.ring?.()
       if(ring){
          const a=u-ring.x,b=v+ring.n,d=Math.hypot(a,b)
@@ -175,20 +136,7 @@ export class Floor{
       if(pass(u,z,step,true)&&pass(u+fx*.171,z,.287))p.x=u
       if(pass(p.x,v,step,true)&&pass(p.x,v+fz*.171,.287))p.z=v
    }
-   skirt(lens:V,forward:V){
-      const {x,y,z}=lens
-      for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&y<o.top+.2&&y>o.bottom-.2&&(!o.when||o.when()))skirt(lens,forward,o.x,o.z,o.radius)
-   }
-   hides(lens:V,him:V){
-      const l=Math.hypot(lens.x-him.x,lens.z-him.z)
-      // Twigs, wreaths and beams that the boom itself reaches past.
-      if(this.rock){const from=this.goal.copy(him),way=this.direction.copy(lens);from.y+=.95;way.sub(from);const far=way.length();if(this.rock.hit(from,way.divideScalar(far),far-.2))return true}
-      for(let d=.5;d<l-.1;d+=.12){
-         const f=d/l,x=him.x+(lens.x-him.x)*f,z=him.z+(lens.z-him.z)*f,y=him.y+.6+(lens.y-him.y-.6)*f
-         for(const o of this.grid.get(key(x,z))||noStops)if(o.smallProp&&(o.x-x)**2+(o.z-z)**2<(o.radius*.85)**2&&y+.3<o.top&&y>o.bottom&&(!o.when||o.when()))return true
-      }
-      return false
-   }
+   hides(lens:V,him:V){return this.screened(lens,him,this.rock)}
    cameraDistance(origin:V,arm:V){
       const max=arm.length(),ray=this.direction.copy(arm).normalize()
       let length=this.rock?.arm(origin,ray,max)??max
@@ -200,7 +148,7 @@ export class Floor{
          // Columns line the walls of a room. Keep out from between them.
          if(y<walkable(x,-z,floor)+.214||step>1.1&&deep>-.24&&y<low)return Math.max(.09,step-.19)
          if(x>17.44&&x<20.01&&y>18.11&&y<19.56&&z> -66.36&&z< -62.84)return Math.max(.09,step-.168)
-         for(const o of this.grid.get(key(x,z))||noStops){
+         for(const o of this.around(x,z)){
             if(o.smallProp||(o.top-o.bottom<1.74&&y>o.top-.22))continue
             if(y>o.top+.13||y<o.bottom-.11||(o.when&&!o.when()))continue
             if((o.x-x)**2+(o.z-z)**2<(o.radius+.179)**2)return Math.max(.09,step-.174)
