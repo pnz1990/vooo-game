@@ -65,7 +65,7 @@ NVIDIA L4, 1920 × 1080, quality High.
    there, in the colour of light of the island's own paints. Beams stand where leaves, a cliff or a window let them
    through, most of all against the sun, and nobody has to put them there. Under the moon there are a third of them. `stage.beams.dust` says how bright the air
    is, how fast that thins out with height and from what height on; the jungle has twice as much as open country, where more of it only takes the blue out of the water.
-   .24 ms. Coming: the lamps of the halls, and clouds with a body.
+   .24 ms. Coming: clouds with a body.
    Lamps, braziers, carried flames and pools of fire light the air round them too (`lamplit` in the same file): each look
    along the ray also asks the island's own volume of lamp light, so it is brightest at the lamp and thins out into the
    room. `stage.beams.smoke` says how bright a metre of it is. .07 ms on average over the five islands.
@@ -73,8 +73,8 @@ NVIDIA L4, 1920 × 1080, quality High.
    `lake.ts`): thirteen strides that grow, the last one halved five times. So the bank, the grass on it and he himself are
    mirrored sharply, in the same moment, and right up to the shore. Only what is hidden or beyond the edge is left to the
    lake's own mirror, which is smaller and comes fifteen to twenty-four times a second. .07 ms at the lake. Under the
-   surface: refraction, light nets of the waves solved on the card, absorption by depth, and beams. Coming: nets of light
-   that the water throws up at a cliff.
+   surface: refraction, light nets of the waves solved on the card, absorption by depth, and beams.
+
 7. **Weather and water that move by themselves.** The waves are solved on the card (`src/render/waves.ts`), and
    `tools/waves.mjs` holds them against the exact sum: .008 off at most. Coming: petals, embers, spray and grass that
    gives way to feet.

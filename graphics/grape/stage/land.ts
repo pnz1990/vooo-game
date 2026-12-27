@@ -54,8 +54,11 @@ const thick=(s:number,l:number,a:number,b:number)=>mix(a,b,clamp(s/l))
 
 const flat=(y:number,to:number,d:number,half:number,soft:number)=>d<half?to:mix(to,y,smooth(half,half+soft,d))
 const at:Nearest={distance:0,y:0,station:0}
-function shape(x:number,n:number){
-   const r=Math.hypot(x,n),b=bearingOf(x,n),d=r-shoreAt(b)
+// Along the water no bank runs like a kerb: small bays and points, and by turns a steep edge and a flat beach.
+// The land does not reach further out than to where the water lilies begin.
+const bay=(x:number,n:number)=>Math.min(.9,2.9*(noise(x*.17+31,n*.17+7)-.5)+1.6*(noise(x*.43+3,n*.43+51)-.5))
+function shape(x:number,n:number,bays=false){
+   const r=Math.hypot(x,n),b=bearingOf(x,n),d0=r-shoreAt(b),worn=bays?smooth(5,2.2,Math.abs(d0)):0,d=d0+(worn&&worn*bay(x,n)),lie=1.5+(worn&&worn*2.3*smooth(.42,.68,noise(x*.13+77,n*.13+19)))
    const broad=fbm(x*.055+3,n*.055+9,3)-.5,fine=fbm(x*.31,n*.31,2)-.5
    let y:number
    if(d<0){
@@ -66,7 +69,7 @@ function shape(x:number,n:number){
       y=Math.max(y,back(a.y,thick(a.station,neck.length,3.6,2.4),a.distance))
       const t=tail.near(x,n)
       y=Math.max(y,back(t.y,thick(t.station,tail.length,3.3,1.1),t.distance))
-   }else y=mix(-.32,.62,smooth(0,1.5,d))+.7*smooth(1.6,8,d)+(broad*1.9+.12)*smooth(2.5,14,d)*(broad>0?1:.34)+fine*.34*smooth(2.5,9,d)
+   }else y=mix(-.32,.62,smooth(0,lie,d))+.7*smooth(1.6,8,d)+(broad*1.9+.12)*smooth(2.5,14,d)*(broad>0?1:.34)+fine*.34*smooth(2.5,9,d)
    // The bank: rock below, a mossy shelf, rock again, and the forest on top.
    // Round the compass without a seam in the south.
    const ex=x/(r||1),en=n/(r||1)
@@ -153,4 +156,5 @@ const shoulders=[
    [42.3,-79.1,10.9],[52.3,-73.4,10.4],[53.8,70.9,3],[15.9,70.4,10.5],[-79.6,31.5,3.4],[-78.7,34.5,3.4]
 ] as const
 rims()
-relief.amend((y,x,n)=>{for(const [u,v,top] of shoulders){const d=Math.hypot(x-u,n-v);if(d<1.3&&top>y)y=mix(y,top,smooth(1.3,.6,d))}return y})
+// The bays come after everything is sown, so that no plant moves for them.
+relief.amend((y,x,n)=>{if(Math.abs(Math.hypot(x,n)-shoreAt(bearingOf(x,n)))<5)y=shape(x,n,true);for(const [u,v,top] of shoulders){const d=Math.hypot(x-u,n-v);if(d<1.3&&top>y)y=mix(y,top,smooth(1.3,.6,d))}return y})

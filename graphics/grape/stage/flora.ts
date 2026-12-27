@@ -58,6 +58,8 @@ export function flora(u:Fields):Flora{
    wood.name='Giants';crowns.name='Crowns';low.name='Undergrowth'
    const bark=giantBarkOf(u),leaf=leaves(u,violet),green=leaves(u),q=new T.Object3D(),r=rng(9091)
    const put=(x:number,y:number,n:number,s:number|V,turn:number,ink?:T.Color):Instance=>{q.position.set(x,y,-n);q.rotation.set(0,turn,0);if(typeof s==='number')q.scale.setScalar(s);else q.scale.copy(s);q.updateMatrix();return {mat:q.matrix.clone(),ink}}
+   // What a bay of the lake took the ground from (`land.ts`) is left out, once all dice are thrown.
+   const dry=(l:Instance[])=>l.filter(({mat:{elements:e}})=>ground(e[12],-e[14])>.12||sown(e[12],-e[14])<=.12)
    const crown=(name:string,geo:T.BufferGeometry,list:Instance[],kind=leaf)=>{if(!list.length)return;const m=stand(crowns,name,geo,kind.colour,list);m.customDepthMaterial=kind.cutout;return m}
    // ---- the giants, each its own, and their crowns
    const kinds=[17,29,53].map(seed=>giant(seed,{tall:20,girth:1.25,fins:5+seed%3,reach:2.5,spread:7.2,boughs:7,head:1.62,thick:15}))
@@ -179,9 +181,9 @@ export function flora(u:Fields):Flora{
    }
    // As tall as he is, some of them. They bow where one looks at him over them.
    const polite=bow(frondOf(u))
-   ferns.forEach((g,i)=>{const m=stand(low,'Ferns '+i,g.near,polite,f[i],54);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/13})
-   broad.forEach((g,i)=>{const m=stand(low,'Broad leaves '+i,g.near,polite,l[i],72);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/11;m.userData.plainShade=true})
-   bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,k[i],110);m.customDepthMaterial=green.cutout})
+   ferns.forEach((g,i)=>{const m=stand(low,'Ferns '+i,g.near,polite,dry(f[i]),54);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/13})
+   broad.forEach((g,i)=>{const m=stand(low,'Broad leaves '+i,g.near,polite,dry(l[i]),72);m.userData.noMirror=true;m.userData.distant=g.far;m.userData.relativeRadius=g.near.boundingSphere!.radius/11;m.userData.plainShade=true})
+   bush.forEach((g,i)=>{const m=stand(low,'Bushes '+i,g,green.colour,dry(k[i]),110);m.customDepthMaterial=green.cutout})
    // ---- grass, thinner in the shade
    const verge=new Verge(u,{seed:551,thinFrom:15,unmirrored:true,grassDistance:40,flowerDistance:46,colours:[0xf3e6ff,0xffd0a0,0xd88bf0,0x9f86f0,0x86c8ff],minHeight:.34,minNormalY:.62})
    const both=(x:number,n:number)=>Math.max(ground(x,n),onBack(x,n)),bare=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-shrine.x,n-shrine.n)-4.4,nearHouse(x,n)+.35,nearDoorstone(x,n)-.42,Math.hypot(x-court.x,n-court.n)-court.r+.6,river.near(x,n).distance-2.6,Math.hypot(x-booth.x+.8,n-booth.n-.5)-1.75)
@@ -249,7 +251,7 @@ export function flora(u:Fields):Flora{
       if(clear(x,n)<.4||sown(x,n)<.6||r()>.16)continue
       troops[i%4].push(put(x,ground(x,n)-.01,n,r(.5,1.2),r(0,TAU)))
    }
-   const cap=celPaint(u,'add=C*(1.-day)*.34;');families.forEach((g,i)=>stand(low,'Toadstools '+i,g,cap,troops[i],52,false).userData.noMirror=true)
+   const cap=celPaint(u,'add=C*(1.-day)*.34;');families.forEach((g,i)=>stand(low,'Toadstools '+i,g,cap,dry(troops[i]),52,false).userData.noMirror=true)
    void beyond;void descent;void falls;void ring;void roads
    return {wood,crowns,low,grass,water,rocks}
 }

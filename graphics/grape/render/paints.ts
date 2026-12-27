@@ -38,7 +38,7 @@ export const floorPaint=/*glsl*/`
    }
    // Moss in three greens, the lit one almost yellow.
    float value=sat(.42+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x-.16*stroke.z+.5*(A.y-.5)-.20*deep);
-   vec3 moss=mix(vec3(.105,.205,.140),vec3(.540,.640,.215),value);
+   vec3 moss=mix(vec3(.265,.415,.255),vec3(.540,.640,.215),value);
    moss=mix(moss,vec3(.690,.660,.260),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y)*(1.-deep));
    // Last year's leaves, with this year's petals on them.
    float litter=smoothstep(.46,.62,paint.b+.34*(grit.r-.5)+.30*(deep-.45));
@@ -82,7 +82,7 @@ export const floorGrowth=/*glsl*/`
    vec4 grit=texture(randomField,plane*vec2(.86,.71)),paint=texture(randomField,plane*.089+vec2(.475,.21)),pattern=texture(randomField,plane*.021);
    vec3 stroke=brush(plane*vec2(.214,.291)+.074*(pattern.gb-.5))*detail;float deep=patchUV.y;
    float value=sat(.42+1.5*(pattern.r-.5)+.8*(paint.r-.5)+.52*stroke.x-.16*stroke.z+.5*(A.y-.5)-.20*deep);
-   vec3 moss=mix(vec3(.105,.205,.140),vec3(.540,.640,.215),value);
+   vec3 moss=mix(vec3(.265,.415,.255),vec3(.540,.640,.215),value);
    moss=mix(moss,vec3(.690,.660,.260),.5*smoothstep(.50,.78,pattern.b+.55*stroke.y)*(1.-deep));
    float litter=smoothstep(.46,.62,paint.b+.34*(grit.r-.5)+.30*(deep-.45))*smoothstep(.05,.5,deep);
    base=dye(moss)*mix(1.,.60+.30*grit.r+.44*paint.b+.07*grit.a+.34*stroke.y,detail)*mix(1.,.80,deep*.5);

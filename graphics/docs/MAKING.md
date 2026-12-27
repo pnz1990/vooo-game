@@ -35,6 +35,7 @@ libraries is in [SHARED_ISLANDS.md](SHARED_ISLANDS.md); how the picture is made,
 | --- | --- |
 | What does a picture cost, and may it? | `tools/bench.mjs <build> out.json`, then `tools/bench.mjs --floor out.json`. `AT=grass`, `HIDE=Sward`, `DEAR=8` to find out about one thing |
 | What is painted at this dot of the picture? | `tools/whatis.mjs` |
+| The lie of the land has changed. What has to follow? | The little island on the world map: `RELIEF=write npx vitest run checks/relief.spec.ts`. To move ground without moving a single plant, use `relief.amend` (the bays in `grape/stage/land.ts`) |
 | What does an island spend its loading on? | `tools/hot.mjs` |
 | What jumps into the picture? What moves in steps? | `tools/pops.mjs`, `tools/jerks.mjs` |
 | Is anything drawn that lets him through, or the other way round? | `tools/solid-audit.mjs` |
