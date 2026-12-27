@@ -2,10 +2,9 @@ import {AudioEngine} from '../../src/audio/audio'
 import {songFor} from '../../src/audio/compose/songs'
 import type {MusicId} from '../../src/audio/music/tracks'
 import type {Line} from '../../src/game/story'
-import {renderScale} from '../src/render/style'
 import type {Island as Name,Journal} from '../src/gameplay/journal'
 import {neutral,type Orders} from '../src/gameplay/player'
-import {FrameBudget,settledOn,wonted} from '../src/render/quality'
+import {FrameBudget,paintedAt,seeks,settledOn,wonted} from '../src/render/quality'
 import {Pace} from './pace'
 import {musicMeter} from './sound/player'
 import {Controller} from './controller'
@@ -128,7 +127,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
 
    function preferences(store=true){
       lens.mode=hud.camera
-      g.state.scale=qa&&params.has('native')?1:renderScale(hud.quality,budget.scale)
+      g.state.scale=qa&&params.has('native')?1:paintedAt(hud.quality,budget.scale)
       plan.settled?.(hud.quality)
       g.resize()
       audio.setMuted(hud.mute)
@@ -387,7 +386,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(dt<0)return
       if(hud.screen!=='play'&&dt<1/31)return
       last=t
-      if(hud.screen==='play'&&hud.quality===0&&budget.sample(pace.felt(dt))){preferences(false);if(persist)settledOn(budget.scale)}
+      if(hud.screen==='play'&&seeks(hud.quality)&&budget.sample(pace.felt(dt))){preferences(false);if(persist)settledOn(budget.scale)}
       // Keep the sun on elapsed play time even if the physics catch-up
       // limit kicks in. Never integrate a hidden tab or a paused menu.
       if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104

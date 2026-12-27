@@ -1,8 +1,7 @@
 import {AudioEngine} from '../../src/audio/audio'
 import {Journal as BerryJournal,satchel,type Island} from '../src/gameplay/journal'
-import {FrameBudget,wonted} from '../src/render/quality'
+import {FrameBudget,paintedAt,seeks,wonted} from '../src/render/quality'
 import {Pace} from '../shell/pace'
-import {renderScale} from '../src/render/style'
 import {el} from '../shell/ui/kit'
 import {account,after,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
 import {things} from '../shell/bag'
@@ -56,7 +55,7 @@ function show(next:page.Leaf){
 }
 function say(words?:string,seconds=0){says=words;quiet=seconds;if(leaf==='map')show('map')}
 function preferences(){
-   g.state.scale=qa&&params.has('native')?1:renderScale(prefs.quality,budget.scale)
+   g.state.scale=qa&&params.has('native')?1:paintedAt(prefs.quality,budget.scale)
    g.state.reflection=prefs.quality>=3?0:1
    g.resize()
    audio.setMuted(prefs.mute)
@@ -201,7 +200,7 @@ function frame(t:number){
    if(dt<=0)return
    last=t
    grip(dt)
-   if(prefs.quality===0&&budget.sample(pace.felt(dt)))preferences()
+   if(seeks(prefs.quality)&&budget.sample(pace.felt(dt)))preferences()
    step(Math.min(.05,dt))
    if(first){first=false;void arrived()}
 }

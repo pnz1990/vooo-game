@@ -1,5 +1,5 @@
 import {describe,test,expect,vi} from 'vitest'
-import {FrameBudget,settledOn,wonted} from '../src/render/quality'
+import {FrameBudget,paintedAt,settledOn,wonted} from '../src/render/quality'
 import {islandLook,renderScale} from '../src/render/style'
 
 const whole=islandLook.scale
@@ -14,7 +14,7 @@ describe('Frame pacing',()=>{
    test('begins where this device ended the last time, and lower on a phone it has never seen',()=>{
       const kept=new Map<string,string>()
       vi.stubGlobal('localStorage',{getItem:(k:string)=>kept.get(k)??null,setItem:(k:string,v:string)=>{kept.set(k,v)}})
-      expect(wonted(false)).toBe(whole);expect(wonted(true)).toBe(.75)
+      expect(wonted(false)).toBe(whole);expect(wonted(true)).toBe(.67)
       settledOn(.6000001)
       expect(wonted(false)).toBe(.6);expect(wonted(true)).toBe(.6)
       for(const odd of ['7','-1','much','']){kept.set('vooo.sharp.v1',odd);expect(wonted(false)).toBe(whole)}
@@ -22,7 +22,14 @@ describe('Frame pacing',()=>{
       settledOn(.7);expect(wonted(false)).toBe(whole)
       vi.unstubAllGlobals()
    })
-   test('a phone that keeps up gets all of it in the end',()=>{
+   test('a phone always gets the light picture, or less if it cannot keep up',()=>{
+      const light=renderScale(3,1)
+      for(const chosen of [0,1,2,3])expect(paintedAt(chosen,whole,true)).toBe(light)
+      expect(paintedAt(1,.55,true)).toBe(.55);expect(paintedAt(0,.8,false)).toBe(.8);expect(paintedAt(1,.8,false)).toBe(whole)
+      const q=new FrameBudget(.5,light)
+      drive(q,60,60*60);expect(q.scale).toBeCloseTo(light,1);expect(q.scale).toBeLessThanOrEqual(light)
+   })
+   test('a small screen that keeps up gets all of it in the end',()=>{
       const q=new FrameBudget(.75)
       drive(q,60,60*60);expect(q.scale).toBe(whole)
    })

@@ -56,7 +56,7 @@ interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Mate
 const common=/*wgsl*/`
 struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u}
 struct Block{first:u32,count:u32,thing:u32,many:u32}
-struct Thing{seat:u32,many:u32,length:u32,block:u32,next:u32,lod:f32,range:f32,pad:u32}
+struct Thing{seat:u32,many:u32,length:u32,block:u32,next:u32,lod:f32,range:f32,base:u32,start:u32}
 struct Cluster{mid:vec3f,first:u32,half:vec3f,count:u32}
 @group(0) @binding(0) var<uniform> V:View;
 `
@@ -113,6 +113,8 @@ export class World{
    constructor(private readonly painter:Painter,scene:T.Scene){
       const {device}=card!,plants:Seat[]=[],stills:Seat[]=[]
       scene.traverse(o=>{const s=this.enter(o as T.Mesh);if(s){this.seats.set(o,s);painter.settled.add(o);(s.things[0].many?plants:stills).push(s)}})
+      const shapes=[...stills,...plants].flatMap(s=>s.things.map(t=>t.g))
+      painter.pages.lay(shapes,plants.flatMap(s=>s.things.map(t=>t.g.index!)));for(const g of shapes)painter.pages.renew(g)
       // Meshes first, then whatever there are many of.
       let faces=0;const cut=stills.map(s=>s.things.map(t=>{const {o,g}=t,c=clusters(g,cellsOf(o),o.matrixWorld);const at=faces;faces+=c.index.length;return {t,c,at}})).flat()
       const total=cut.reduce((n,{c})=>n+c.boxes.length/8,0),index=new Uint32Array(Math.max(1,faces)),box=this.boxes=new Float32Array(Math.max(8,total*8)),number=new Uint32Array(box.buffer)
@@ -146,11 +148,12 @@ export class World{
       this.blocks=rows.length/4
       // One more behind the last: how many there are of everything.
       rows.push(0,0,0,0)
-      const {things}=this,facts=new Float32Array(Math.max(1,things.length)*8),fact=new Uint32Array(facts.buffer)
+      const {things}=this,facts=new Float32Array(Math.max(1,things.length)*9),fact=new Uint32Array(facts.buffer)
       things.forEach((t,i)=>{
-         const {o}=t,b=i*8,cutoff=o.userData.relativeRadius as number|undefined
+         const {o}=t,b=i*9,{corners:c,list:l}=painter.pages.fixed(t.g),cutoff=o.userData.relativeRadius as number|undefined
          fact[b]=t.seat;fact[b+1]=+t.many;fact[b+2]=t.length;fact[b+3]=t.firstBlock;fact[b+4]=t.firstBlock+t.blocks
          facts[b+5]=cutoff?cutoff*cutoff:0;facts[b+6]=t.many?Math.min(1e9,(o.userData.viewDistance as number|undefined)??1e9):1e9
+         fact[b+7]=c?.base??0;fact[b+8]=l?.first??0
       })
       this.room=Math.max(3,Math.min(faces,Math.max(6e6,Math.ceil(faces/2))))
       let bytes=0
@@ -246,9 +249,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
  if(g.x==0u){let n=before(${this.blocks}u).x;plan[0]=min(n,1024u);plan[1]=(n+1023u)/1024u;plan[2]=1u;plan[3]=n;}
  if(g.x>=${things.length}u){return;}
  let t=things[g.x];let a=before(t.block);let b=before(t.next);let k=g.x*5u;
- if(t.many>0u){orders[k]=t.length;orders[k+1u]=b.z-a.z;orders[k+2u]=0u;}
+ if(t.many>0u){orders[k]=t.length;orders[k+1u]=b.z-a.z;orders[k+2u]=t.start;}
  else{let low=min(a.y,${this.room}u);let n=min(b.y,${this.room}u)-low;orders[k]=n;orders[k+1u]=min(1u,n);orders[k+2u]=low;}
- orders[k+3u]=0u;orders[k+4u]=0u;
+ orders[k+3u]=t.base;orders[k+4u]=0u;
 }`),
          spread:new Step('spread',view,{list:['array<vec2u>',list],clusters:['array<Cluster>',part],faces:['array<u32>',face],plan:['array<u32>',plan],pool:['rw array<u32>',pool]},/*wgsl*/`
 @compute @workgroup_size(${most}) fn main(@builtin(workgroup_id) w:vec3u,@builtin(local_invocation_index) i:u32){

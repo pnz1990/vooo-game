@@ -4,6 +4,7 @@ import {byHand,card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
 import {trouble} from './trouble'
+import {Pages,numbers,type Copy} from './pages'
 import {Press,apart,pipeline,stepping,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet,type Way} from './programs'
 
 // Draws a scene of three.js on the card. It is asked the way the painter of three.js is asked, so that whoever paints an
@@ -34,7 +35,6 @@ class Strip{
 }
 
 /** Numbers on the card, and which of their versions. */
-interface Copy{buffer:GPUBuffer;version:number;used:number;size:number}
 type Attribute=T.BufferAttribute|T.InterleavedBufferAttribute
 const shared=(a:Attribute)=>(a as T.InterleavedBufferAttribute).isInterleavedBufferAttribute
 
@@ -51,11 +51,14 @@ interface Use{
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
    pick?:Pick;cut?:Cut;kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+   /** What has to be added to every corner of its list, and to where a part of that list begins. */
+   base:number;lead:number
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
    /** Where it stood in the last picture it was followed in, and how its bones lay. */
    seen:number;before?:Float32Array;limbs?:Float32Array}
 
+const others=(o:T.Mesh)=>[o.userData.distant as T.BufferGeometry|undefined,...((o.userData.levels??[]) as {geometry:T.BufferGeometry}[]).map(l=>l.geometry)].filter(x=>x!==undefined)
 const eye=new T.Vector3(),frustum=new T.Frustum(),toScreen=new T.Matrix4(),spot=new T.Vector4(),none=T.Object3D.prototype.onBeforeRender,noneAfter=T.Object3D.prototype.onAfterRender
 const wrap:Record<number,GPUAddressMode>={[T.RepeatWrapping]:'repeat',[T.ClampToEdgeWrapping]:'clamp-to-edge',[T.MirroredRepeatWrapping]:'mirror-repeat'}
 const compare:Record<number,GPUCompareFunction>={[T.LessCompare]:'less',[T.LessEqualCompare]:'less-equal',[T.GreaterCompare]:'greater',[T.GreaterEqualCompare]:'greater-equal',[T.EqualCompare]:'equal',[T.AlwaysCompare]:'always',[T.NeverCompare]:'never',[T.NotEqualCompare]:'not-equal'}
@@ -99,6 +102,7 @@ export class Painter{
    private passOf?:{target:T.RenderTarget|null;sheet:Sheet}
    private readonly after:(()=>void)[]=[]
    private readonly copies=new WeakMap<object,Copy>()
+   readonly pages:Pages
    private readonly kept=new WeakMap<T.Object3D,Kept[]>()
    private readonly uses=new WeakMap<T.Material,Map<string,Use>>()
    private readonly seatGroups=new WeakMap<object,{group:GPUBindGroup;seats:GPUBuffer;tints:GPUBuffer}>()
@@ -120,7 +124,7 @@ export class Painter{
       const {device}=this
       this.context=domElement.getContext('webgpu') as GPUCanvasContext
       this.context.configure({device,format:card.format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC|GPUTextureUsage.TEXTURE_BINDING})
-      this.press=new Press(u)
+      this.press=new Press(u);this.pages=new Pages(device)
       const step=device.limits.minUniformBufferOffsetAlignment
       this.strip=new Strip(device,step);this.bones=new Strip(device,64)
       this.empty=device.createBuffer({size:64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX})
@@ -265,7 +269,7 @@ export class Painter{
       }
       const b=a as T.BufferAttribute,known=this.copies.get(b)
       if(known&&known.version===b.version)return known
-      const plain=b.array instanceof Float32Array?b.array:b.normalized?Float32Array.from({length:b.count*b.itemSize},(_,k)=>b.getComponent(Math.floor(k/b.itemSize),k%b.itemSize)):b.array
+      const plain=numbers(b)
       const c=this.copy(b,plain,b.version,GPUBufferUsage.VERTEX,plain===b.array?b.updateRanges:undefined)
       b.clearUpdateRanges();b.onUploadCallback()
       return c
@@ -436,17 +440,21 @@ export class Painter{
       if(!(length>0)||!(count>0))return false
       const k=this.known(o,g,m),{use}=k
       i.kept=k;i.use=use;i.first=first;i.length=length
-      i.buffers=[]
+      i.buffers=[];i.base=0
       let most=Infinity
-      for(const c of use.program.corners){
+      const page=this.pages.of(g)
+      if(page){i.base=page.base;for(const c of use.program.corners)i.buffers.push(page.by[c.name])}
+      else for(const c of use.program.corners){
          const a=g.attributes[c.name] as Attribute,copy=this.attribute(a)
          copy.used=this.roll;i.buffers.push(copy)
          if(c.each)most=Math.min(most,a.count)
       }
       i.count=Number.isFinite(count)?Math.min(count,most):most
       if(index){
-         i.index=this.indices(index);i.index.used=this.roll;i.wide=!(index.array instanceof Uint16Array)
-      }else i.index=undefined
+         const l=this.pages.list(index)
+         if(l){i.index=l.copy;i.first+=l.first}else{i.index=this.indices(index);i.index.used=this.roll}
+         i.lead=i.first-first;i.wide=!(index.array instanceof Uint16Array)
+      }else{i.index=undefined;i.lead=i.base;i.first+=i.base}
       i.seats=i.pick?this.chosen!.group:many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
       const turned=o.matrixWorld.determinant()<0,shape=shapeOf(o),early=this.twice&&!m.transparent&&i.order>=0&&i.group>=0&&shape==='triangle-list'&&o.onBeforeRender===none&&twofold(use.program,m)
       i.deep=early?this.pipe(use,m,turned,i.sheet,shape,'deep'):undefined
@@ -479,6 +487,10 @@ export class Painter{
       let sheet=this.sheet(this.target)
       land?.begin(view!,`${sheet.key} ${camera.layers.mask} ${view!.clip} ${view!.dress?1:0}`,camera,frustum)
       if(view)this.hands?.begin(view,camera,frustum)
+      if(this.hands&&view&&world.isScene&&!this.laid.has(scene)){
+         this.laid.add(scene);const list:T.Mesh[]=[]
+         scene.traverse(o=>{if((o as T.Mesh).isMesh)list.push(o as T.Mesh)});this.bind(list)
+      }
       const over=world.isScene?world.overrideMaterial:null
       if(only){for(const o of only)if(shown(o,scene))this.visit(o,camera,0,over,view,land)}
       else this.gather(scene,camera,0,over,view,land)
@@ -542,6 +554,9 @@ export class Painter{
       if(v instanceof Uint32Array)m.u.set(v,from/4);else m.f.set(v,from/4)
       this.encoder().copyBufferToBuffer(this.strip.buffer,from,to,at,v.byteLength)
    }
+   /** For whoever has orders of his own that need no pass. */
+   free(){this.close();return this.encoder()}
+   get shown(){return this.context.getCurrentTexture()}
    compute(label:string){this.close();return this.encoder().beginComputePass({label,timestampWrites:this.clock?.writes(label)})}
    private lastingAt=0
    private lasting?:GPUBuffer
@@ -560,8 +575,8 @@ export class Painter{
          l=u.lasting={at,last:l?.last,textures,group:this.stuffOf(m,u,this.lasting),m}
       }
       if(u.last){const first=!l.last;l.last??=memory(new ArrayBuffer(u.last.f.byteLength));if(this.values_(m,u,l.last)||first)this.bring(l.last.f,this.lasting,l.at)}
-      const buffers=u.program.corners.map(c=>this.attribute(g.attributes[c.name] as Attribute).buffer)
-      return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>this.indices(g.index!).buffer,wide:!(g.index!.array instanceof Uint16Array)}
+      const {corners,list}=this.pages.fixed(g),buffers=u.program.corners.map(c=>(corners?corners.by[c.name]:this.attribute(g.attributes[c.name] as Attribute)).buffer)
+      return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>(list?list.copy:this.indices(g.index!)).buffer,wide:!(g.index!.array instanceof Uint16Array)}
    }
    /** Brings the values of these paints up to date. False if one of them has other stuff now than when it was put into this
     * bundle: another bundle with the same paint may have been the first to notice, so each knows what it has seen itself. */
@@ -654,7 +669,7 @@ export class Painter{
             f[w+18]=now.x;f[w+19]=now.y;f[w+38]=was.x;f[w+39]=was.y
             pass.setBindGroup(2,i.seats,[a])
             i.buffers.forEach((c,j)=>pass.setVertexBuffer(j,c.buffer))
-            if(i.index){pass.setIndexBuffer(i.index.buffer,i.wide?'uint32':'uint16');pass.drawIndexed(i.length,i.count,i.first)}
+            if(i.index){pass.setIndexBuffer(i.index.buffer,i.wide?'uint32':'uint16');pass.drawIndexed(i.length,i.count,i.first,i.base)}
             else pass.draw(i.length,i.count,i.first)
             this.info.render.calls++
          }
@@ -708,8 +723,8 @@ export class Painter{
          if(i.index){
             if(index!==i.index)pass.setIndexBuffer((index=i.index).buffer,i.wide?'uint32':'uint16')
             const spans=i.cut?.spans
-            if(spans)for(let j=0;j<spans.length;j+=2){pass.drawIndexed(spans[j+1],1,spans[j]);render.calls++;render.triangles+=spans[j+1]/3}
-            else{pass.drawIndexed(i.length,i.count,i.first);render.calls++;render.triangles+=i.length/3*i.count}
+            if(spans)for(let j=0;j<spans.length;j+=2){pass.drawIndexed(spans[j+1],1,spans[j]+i.lead,i.base);render.calls++;render.triangles+=spans[j+1]/3}
+            else{pass.drawIndexed(i.length,i.count,i.first,i.base);render.calls++;render.triangles+=i.length/3*i.count}
          }else{pass.draw(i.length,i.count,i.first);render.calls++;render.triangles+=i.length/3*i.count}
          if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
       }
@@ -752,21 +767,28 @@ export class Painter{
    }
    /** Makes ready whatever these things may need in such a picture, whether one sees them or not. All paints they wear, or
     * may change to (`userData.paints`), at once; then their shapes and textures, for so many milliseconds at a time. */
+   /** A place in the pages for the shapes of all these, and for what their near and far kinds look like. */
+   private bind(list:readonly T.Mesh[]){
+      // Of a large mesh in tiles, and of what the World holds, the list as it was is never asked for.
+      const lists=list.flatMap(o=>[this.hands?.tiles(o)?.index??(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh?undefined:o.geometry.index),...others(o).map(g=>g.index)])
+      this.pages.lay(list.flatMap(o=>[o.geometry,...others(o)]),lists.filter(a=>a!=null))
+   }
+   private readonly laid=new WeakSet<T.Object3D>()
    async prepare(list:readonly T.Mesh[],into:T.RenderTarget,slice:()=>number){
       const sheet=this.sheet(into),jobs=new Set<Promise<unknown>>(),paints=(o:T.Mesh)=>new Set([o.material,o.userData.paints??[]].flat() as T.ShaderMaterial[])
       for(const o of list)for(const m of paints(o))if(m.visible)this.order(o,o.geometry,m,sheet,jobs)
       await Promise.all(jobs)
+      this.bind(list)
+      const bring=(g:T.BufferGeometry)=>{if(!this.pages.of(g))for(const a of Object.values(g.attributes))this.attribute(a as Attribute)},order=(a:T.BufferAttribute)=>{if(!this.pages.list(a))this.indices(a)}
       let t=performance.now()
       for(const o of list){
          const {geometry:g}=o
          // Of what stands still the World has the corners in its own order.
          const cut=this.hands?.tiles(o)
-         if(cut)this.indices(cut.index)
-         if(g.index&&!cut&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))this.indices(g.index)
-         for(const a of Object.values(g.attributes))this.attribute(a as Attribute)
-         if(this.hands)for(const x of [o.userData.distant as T.BufferGeometry|undefined,...((o.userData.levels??[]) as {geometry:T.BufferGeometry}[]).map(l=>l.geometry)])if(x?.index){
-            this.indices(x.index);for(const a of Object.values(x.attributes))this.attribute(a as Attribute)
-         }
+         if(cut)order(cut.index)
+         if(g.index&&!cut&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))order(g.index)
+         bring(g)
+         if(this.hands)for(const x of others(o))if(x.index){order(x.index);bring(x)}
          if((o as unknown as T.InstancedMesh).isInstancedMesh&&!this.settled.has(o)&&!this.hands?.many(o))this.seats(o as unknown as T.InstancedMesh)
          for(const m of paints(o))for(const {value} of Object.values(m.uniforms??{}))if((value as T.Texture|null)?.isTexture&&!(value as T.Texture).isRenderTargetTexture)onCard(value as T.Texture)
          if(performance.now()-t<slice())continue

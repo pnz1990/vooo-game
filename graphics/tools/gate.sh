@@ -6,7 +6,7 @@
 # moments of every island in the new build (<folder>/b-new) and in the one that is online (<folder>/b-live, left there by
 # golive.sh). Where these differ, both pictures lie in <folder>/pics, `a` before and `b` after: a person looks at them.
 # Safari and every iPhone get their orders from script (`byHand` in src/gpu/device.ts): the same moments that way, which
-# have to look the same, or the gate stays shut.
+# have to look the same, or the gate stays shut. What a phone's card has to hold is counted too (tools/phone.mjs).
 # And the title page and every island are opened as a player finds them, in windows of three sizes (tools/windows.mjs).
 # Ends with `gate open` or `gate shut`. Then: git push origin <commit>:main, and tools/golive.sh <folder>.
 # All of it stands in one function, so nobody can change it under its feet while it runs.
@@ -33,15 +33,17 @@ part windows timeout 400 node tools/windows.mjs "$F/b-new"
 wait
 # After the others: with more than six browsers at once this card runs out of memory, and every picture is black.
 part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
+part phone timeout 400 node tools/phone.mjs "$F/b-new"
 wait
 for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
 [ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
 [ -d "$F/b-live" ] && grep -E "errors|differ|difference|STATE|the same files" "$F/pictures.log" | cut -c1-200
 grep -E "errors [1-9]|differ|no difference|STATE" "$F/safari.log" | cut -c1-200 | sed 's/^ */safari: /'
 grep -E "complaints|went wrong|all well" "$F/windows.log" | cut -c1-200
+grep -E "things|WRONG|all well|went wrong" "$F/phone.log" | cut -c1-200 | sed 's/^/phone: /'
 echo "$((SECONDS-t0)) s"
 [ "$(tail -1 "$F/safari.log")" = "no difference" ] || echo 1 > "$F/safari.exit"
-for l in types old checks windows safari; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
+for l in types old checks windows safari phone; do [ "$(cat "$F/$l.exit")" = 0 ] || { echo "gate shut: $l"; exit 1; }; done
 echo "$SHA" > "$F/passed-sha.txt"; echo "gate open for $SHA"
 }
 main "$@"; exit $?

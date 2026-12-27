@@ -11,6 +11,7 @@ import {Aura} from './aura'
 import {Beams} from './beams'
 import {LIVE,Shades} from './shadow'
 import {warmUp} from './warm'
+import {Watch} from './watch'
 import {Painter} from '../gpu/painter'
 
 /** No picture has more points than this, neither the one that is painted nor the one that is seen. */
@@ -39,6 +40,7 @@ export abstract class Stage{
    readonly shades=new Shades(this.u)
    readonly room=new Room(this.u)
    readonly meter:Meter
+   private readonly watch=new Watch()
 
    protected constructor(readonly canvas:HTMLCanvasElement,test:boolean,fov=49,profile:LightingProfile={}){
       this.lighting=new Lighting(this.u,profile)
@@ -111,7 +113,8 @@ export abstract class Stage{
       u.pixel.value.set(1/raw.width,1/raw.height)
       meter.end();meter.finish()
       // The picture is complete: off it goes, so that whoever looks at the canvas now sees it.
-      renderer.flush()
+      const wait=renderer.rehearsing?undefined:this.watch.look(()=>renderer.free(),renderer.shown,raw.texture,whole)
+      renderer.flush();wait?.()
    }
 
    /** The canvas has as many points as the screen, and `state.scale` says how many of them, along each side, are painted anew every time. */

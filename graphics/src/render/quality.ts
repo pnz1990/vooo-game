@@ -1,4 +1,4 @@
-import {islandLook} from './style'
+import {islandLook,renderScale} from './style'
 
 // Budget for 60 presentations per second, even on a faster display. A
 // single shader compile, tab wake or resize is not evidence of a slow GPU.
@@ -8,11 +8,20 @@ const budget=1/60
 const floor=.5,step=.05
 // What this device kept up with the last time, so that it need not be found out again on every island, stutter by stutter.
 const store='vooo.sharp.v1'
+/** A phone or a tablet, played with the fingers. It always gets the light picture, so there is nothing to choose there. */
+export const handheld=globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches??false
+export const light=3
+/** How much of the canvas is painted anew every time. A phone may do with less than the light picture, never with more. */
+export const paintedAt=(quality:number,auto:number,phone=handheld)=>phone?Math.min(renderScale(light,auto),auto):renderScale(quality,auto)
+/** The largest picture there is on this kind of device. */
+const most=(phone=handheld)=>paintedAt(1,islandLook.scale,phone)
+/** Does this picture look for its own size? */
+export const seeks=(quality:number,phone=handheld)=>phone||quality===0
 /** How large the first picture is painted. Whoever plays with a finger holds a screen with very small dots and a small card. */
-export function wonted(finger=globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches??false){
+export function wonted(finger=handheld){
    let last=0
    try{last=+(localStorage.getItem(store)??0)}catch{ /* a private window finds out by itself */ }
-   return last>=floor&&last<=islandLook.scale?last:finger?.75:islandLook.scale
+   return last>=floor&&last<=most(finger)?last:most(finger)
 }
 export const settledOn=(scale:number)=>{try{localStorage.setItem(store,String(Math.round(scale*100)/100))}catch{ /* found out again next time */ }}
 
@@ -29,7 +38,7 @@ export class FrameBudget{
    private retry=4
    private trial=0
    private work=0
-   constructor(public scale:number=islandLook.scale){}
+   constructor(public scale:number=most(),private readonly most_=most()){}
    private clear(){
       this.length=this.sum=this.late=this.veryLate=0
    }
@@ -38,7 +47,7 @@ export class FrameBudget{
       this.settle=2
    }
    private resize(next:number){
-      this.scale=Math.min(islandLook.scale,Math.max(floor,next))
+      this.scale=Math.min(this.most_,Math.max(floor,next))
       this.clean=0
       this.resume()
       return true
@@ -83,7 +92,7 @@ export class FrameBudget{
          this.clean+=this.sum
       }else this.clean=0
       this.clear()
-      if(this.scale>=islandLook.scale||this.clean<this.retry)return false
+      if(this.scale>=this.most_||this.clean<this.retry)return false
       this.trial=2.35
       return this.resize(Math.floor(this.scale/step+1.001)*step)
    }

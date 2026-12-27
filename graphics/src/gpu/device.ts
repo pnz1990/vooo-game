@@ -15,6 +15,18 @@ export interface Card{
    three:WebGPURenderer
    has(feature:string):boolean
 }
+let left=false
+/** The card is gone for good. A driver that starts anew takes everything with it. Whatever he has done is saved when the
+ * page goes, so it comes back where he was: but not again and again, if the card does not recover. */
+export function gone(why:string){
+   if(left)return
+   left=true;trouble('The card is gone: '+why)
+   // Most likely it was too much for it. So he comes back to a smaller picture, and to the smallest one after that.
+   const now=Date.now(),lately=(sessionStorage.getItem('vooo.card')??'').split(',').map(Number).filter(t=>t&&now-t<9e4)
+   if(lately.length>=2)return
+   gentler(lately.length>0)
+   sessionStorage.setItem('vooo.card',[...lately,now].join());location.reload()
+}
 async function prepare():Promise<Card|undefined>{
    // The page has asked for it already, if it is one of ours.
    const early=globalThis as {__vooCard?:Promise<GPUDevice|undefined>},device=await (early.__vooCard??open())
@@ -22,17 +34,7 @@ async function prepare():Promise<Card|undefined>{
    const three=new WebGPURenderer({device,antialias:false} as ConstructorParameters<typeof WebGPURenderer>[0])
    await three.init()
    device.onuncapturederror=e=>trouble('The card refused: '+e.error.message)
-   // A driver that starts anew takes everything with it. Whatever he has done is saved when the page goes, so it comes
-   // back where he was: but not twice in a row, if the card does not recover.
-   void device.lost.then(({reason,message})=>{
-      if(reason==='destroyed')return
-      trouble('The card is gone: '+message)
-      // Most likely it was too much for it. So he comes back to a smaller picture, and to the smallest one after that.
-      const now=Date.now(),lately=(sessionStorage.getItem('vooo.card')??'').split(',').map(Number).filter(t=>t&&now-t<9e4)
-      if(lately.length>=2)return
-      gentler(lately.length>0)
-      sessionStorage.setItem('vooo.card',[...lately,now].join());location.reload()
-   })
+   void device.lost.then(({reason,message})=>{if(reason!=='destroyed')gone(message)})
    return {device,three,format:navigator.gpu.getPreferredCanvasFormat(),has:f=>device.features.has(f)}
 }
 export const card=await prepare()

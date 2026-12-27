@@ -136,9 +136,21 @@ Large meshes come in tiles of 8,000 triangles there, always the same ones. For t
 pieces of 124 triangles, if no paint it may wear moves a corner: `holdsStill` in `src/gpu/clusters.ts` reads that from the
 text of the paint, so nobody has to mark anything (`checks/still.spec.ts`). A paint that sways is seen as one ball.
 
-Where fingers are all there is (`wonted` in `src/render/quality.ts`), the first picture is painted at .75 of the canvas
-along each side instead of 1.25, 0.8 million dots on an iPhone instead of 2.2. From there `FrameBudget` goes up or down as everywhere,
-and what an island has settled on is kept for the next visit. The world map starts from it too but keeps nothing: it is lighter.
+There is a limit to how many buffers Safari's card holds, and beyond it the picture is black without a word of complaint.
+On an iPhone 17 Pro with iOS 27.3.1 islands with 4,535 and 5,124 things on the card ran, those with 5,732 and 5,797 were
+black (2026-12-27), and the memory they took had nothing to do with it. Every shape had a buffer for each of its values.
+Now they lie behind one another in a few large ones (`src/gpu/pages.ts`), written once while loading: 87 to 125 things on
+an island, half as many orders in a picture, and 27 to 103 MB less. Whoever adds shapes need not do anything. Only what
+changes its corners while one plays has buffers of its own, so there should be few of those. `node tools/phone.mjs
+<build>` plays the emulated phone and counts, and so does the gate.
+
+A card can also die without anybody telling the game. `src/render/watch.ts` asks for two rows of the picture every few
+seconds, on Safari only. No answer, or nothing but black three times in a row, and the game comes back with a smaller
+picture, twice at most. After that a note says what is wrong (`src/gpu/trouble.ts`).
+
+Where fingers are all there is (`handheld` in `src/render/quality.ts`) there is only the light picture, .67 of the canvas
+along each side, and nothing to choose in the menu: the player asked for that. If a phone cannot keep up with it,
+`FrameBudget` goes on down to .5, and what an island has settled on is kept for the next visit.
 
 ## Traps
 

@@ -14,6 +14,8 @@ import {spentIn} from '../../src/gameplay/wares'
 import type {Gifts} from '../../src/gameplay/gifts'
 import {things} from '../bag'
 import type {V} from '../../src/math'
+import {handheld} from '../../src/render/quality'
+import {pictures} from '../settings'
 import './screen.css'
 
 import type {CameraMode} from '../../src/camera/follow'
@@ -187,7 +189,7 @@ export class Display{
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('pad','Controller')}${button('map','Island map')}${button('world','World map')}
-         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('quality','')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}${button('new','Start over')}</div>
+         </div><div class="buttons small">${button('camera','')}${button('mute','')}${handheld?'':button('quality','')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
      }
@@ -228,7 +230,7 @@ export class Display{
   preferences(){
     putByOp('camera',this.camera==='auto'?'Camera · Auto':'Camera · Manual')
     putByOp('mute',this.mute?'Sound off':'Sound on')
-    putByOp('quality',['Auto · up to 1.6×','High · 1.6×','Balanced · 1×','Light · 0.75×'][this.quality])
+    if(!handheld)putByOp('quality','Picture · '+pictures[this.quality])
     function putByOp(op:string,text:string){
        el('screen').querySelector('[data-op="'+op+'"]')!.textContent=text
     }
