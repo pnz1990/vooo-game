@@ -11,7 +11,7 @@ import {nostrils,skull} from './stage/hill'
 play(({qa,replay,persist,canvas})=>{
    const game=new Chapter(canvas,persist?Journal.read(replay):new Journal(undefined,replay),qa),{run,g}=game
    // Leaves, water, and somebody very large who breathes.
-   const air=new Ambience([{hz:1500,shape:'bandpass',q:.4},{hz:760,shape:'lowpass'},{hz:190,shape:'lowpass',q:1.1}],511)
+   const air=new Ambience([{hz:1500,shape:'bandpass',q:.4},{hz:760,shape:'lowpass'},{hz:190,shape:'lowpass',q:1.1}],{seed:511})
    return {
       name:'grape',game,edition:grape,lore,story:story as never,song:5,opening:'jungle',band:2,
       // Under the hill there is nothing but her heart, until he knows whose it is. While she walks she has
@@ -23,7 +23,7 @@ play(({qa,replay,persist,canvas})=>{
          const track=back?'restored':quiet?null:colossus.up&&!flags.has('mama')?jan.hp===1?'bossPinch':'boss':'jungle'
          return [track,track===null?1.1:track==='boss'||track==='bossPinch'?.16:.8]
       },
-      air:{quiet:()=>air.quiet(),update:(ctx,angle)=>air.update(ctx,run.t,say=>{
+      air:{quiet:()=>air.quiet(),update:(ctx,angle)=>air.breathe(ctx,run.t,say=>{
          const {x,z}=run.hero.p,day=g.u.day.value as number,side=(ax:number,az:number)=>clamp(((ax-x)*Math.cos(angle)+(az-z)*Math.sin(angle))*.06,-.8,.8)
          say(0,(.010+.008*day)*(.8+.4*Math.sin(run.t*.37)*Math.sin(run.t*.91)),.3*Math.sin(run.t*.21),1200+500*Math.sin(run.t*.33)+900*(1-day))
          const up=run.colossus.up,under=run.hollow.below

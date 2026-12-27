@@ -12,6 +12,7 @@ walk or to all cast shadows belongs in one shared file.
 | Corners that get dark, light thrown back by neighbours, small shadows of contact | `src/render/aura.ts`; `nearby()` in `src/render/field.ts` | Nothing. A paint with a light of its own calls `nearby()` and uses `skyLeft`, `sunLeft`, `neighbourGlow` |
 | Which still things and plants are in the picture | `src/gpu/world.ts`, marks in `src/render/visibility.ts` | Nothing. `userData.viewDistance` and `userData.levels` if wanted |
 | Where everything stands | `settled()` in `src/render/stage.ts`, once in a picture, after `direct()` | Call it before the shadows. What is moved later in the same picture is seen in the next |
+| What one hears of a place: wind, water, fire, insects, drops, birds | `src/gameplay/ambience.ts`: `Ambience.breathe`, `tone`, `drip` | Three voices, how loud each is where he stands, now and then a `tone` |
 | Waves | `src/render/waves.ts`, through `src/render/lake.ts` | The water profile |
 | Pigment, bristles, grain and surface response | `src/art/gouache.ts`, `src/render/field.ts`, `src/render/surface.ts` | Vertex colours, wear, masks |
 | The ground of a green island: grass, trodden earth, sand at the water, cracked rock where it is steep | `src/render/soil.ts` (`soilOf`) | Colours, how far the path is, how lush |
