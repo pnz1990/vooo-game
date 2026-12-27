@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,clamp} from '../../src/math'
 import {Solids} from '../../src/gameplay/solids'
-import type {Cover} from '../../src/render/horizon'
+import {stretch} from '../../src/render/visibility'
 import {STILL} from '../../src/render/shadow'
 import {carpetHalf,offCarpet,onBall,throne} from '../stage/court'
 import type {Directory} from '../game/places'
@@ -43,7 +43,7 @@ import {Ledge} from './ledge'
 // look through one and the other.
 interface End{n:number;x:number;wide:number;low:number;high:number}
 const outer:End={n:mouth.n-.5,x:mouth.x,wide:mouth.wide+.5,low:mouth.y-.3,high:mouth.y+mouth.high+.6},inner:End={n:vestibule.to,x:vestibule.x,wide:vestibule.wide+.3,low:vestibule.y-.3,high:vestibule.y+vestibule.high+.3}
-const frustum=new T.Frustum(),view=new T.Matrix4(),door=new T.Box3(),cell=new T.Box3()
+const frustum=new T.Frustum(),view=new T.Matrix4(),door=new T.Box3()
 function peep(eye:V,near:End,far:End){
    const n=-eye.z,k=(far.n-n)/(near.n-n),on=(q:number,e:number)=>e+(q-e)*k
    if(!(k>1))return true
@@ -168,21 +168,15 @@ export class Realm{
       // The blocks of the wall jut out further than a shoulder would like.
       this.veil.add(new T.Mesh((this.hall.getObjectByName('Hall blocks') as T.Mesh).geometry))
       this.survey()
-      // What grows in the hall has no use for the hole one looks out through.
-      visibility.horizon={
-         begin(){},box:b=>this.covers(b)&&!within(b.getCenter(a0)),
-         hidden:(x,z,top,r)=>this.under(cell.set(a0.set(x-r,top-2*r,z-r),b0.set(x+r,top,z+r)))
-      } satisfies Cover
    }
    // Everything built here with a close box round it. Whoever joins the sky
    // later on walks, flies or hops about in it, and is always drawn.
    private survey(){
-      const {groups}=this.g.visibility
       this.open.updateWorldMatrix(true,true)
       this.open.traverse(o=>{
          if(!(o instanceof T.Mesh)||!(o.layers.mask&1))return
-         const stand=groups.find(s=>s.mesh===o||s.low===o),box=new T.Box3()
-         if(stand)for(let i=0,{balls}=stand;i<balls.length;i+=4)box.expandByPoint(a0.fromArray(balls,i).subScalar(balls[i+3])).expandByPoint(a0.fromArray(balls,i).addScalar(balls[i+3]))
+         const box=new T.Box3()
+         if(o instanceof T.InstancedMesh&&o.userData.stand)stretch(o,box)
          else{
             // Whatever moves by itself is always drawn as well.
             if(!o.frustumCulled||o instanceof T.InstancedMesh)return

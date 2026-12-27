@@ -15,10 +15,10 @@ export function moving<O extends T.Object3D>(o:O){
 const firstLayer=3,batches=16
 // The sun never stands still, and a shadow that follows it in steps ticks like
 // a clock. So each map is drawn anew all the time, a slice in every frame, out
-// of sight, and takes the place of the last one when it is done: its steps are
+// of sight, and is copied over the last one when it is done: its steps are
 // smaller than one of its own dots, and no frame has to pay for all of it.
 type Slot='wide'|'near'|'sunlit'
-interface Work{next:Cascade;at:number;slices:T.Mesh[][];masks:number[]}
+interface Work{next:Cascade;at:number;masks:number[]}
 
 class Cascade {
  camera:T.OrthographicCamera
@@ -68,8 +68,6 @@ export class Shades{
  dynamic=false
  cycling=false
  private casters:T.Mesh[]=[]
- private originals:(T.Material|T.Material[])[]=[]
- private partitions:T.Mesh[][]=[]
  private work:Partial<Record<Slot,Work>>={}
  private turn=0
  opaque=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
@@ -98,7 +96,6 @@ export class Shades{
  }
  private collect(scene:T.Scene){
    const weights=new Float64Array(batches)
-   this.partitions=Array.from({length:batches},()=>[])
    scene.traverse(o=>{
       if(o instanceof T.Mesh&&o.layers.isEnabled(STILL))this.casters.push(o)
    })
@@ -114,30 +111,28 @@ export class Shades{
          if(weights[k]<weights[part])part=k
       }
       weights[part]+=cost(m)
-      this.partitions[part].push(m)
       m.layers.enable(firstLayer+part)
    }
-   for(const w of Object.values(this.work))w.slices=this.slice(w.masks.length)
  }
- private slice(parts:number){const each=batches/parts;return Array.from({length:parts},(_,i)=>this.partitions.slice(i*each,(i+1)*each).flat())}
- private paint(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility,list:T.Mesh[]){
-    visibility.select(c.camera)
-    for(let i=0;i<list.length;i++){
-       const m=list[i]
-       this.originals[i]=m.material
-       m.material=m.customDepthMaterial||this.opaque
-    }
+ private readonly dress=(o:T.Mesh)=>o.customDepthMaterial||this.opaque
+ private paint(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility){
+    visibility.select(c.camera,0,this.dress)
     renderer.setRenderTarget(c.target)
     renderer.render(scene,c.camera)
-    for(let i=0;i<list.length;i++)list[i].material=this.originals[i]
+ }
+ // All of it at once, but a quarter after the other: the card has no room for more.
+ private whole(renderer:Painter,scene:T.Scene,c:Cascade,visibility:Visibility){
+    const clear=renderer.autoClear
+    for(let i=0;i<4;i++){c.camera.layers.mask=15<<(firstLayer+i*4);renderer.autoClear=clear&&!i;this.paint(renderer,scene,c,visibility)}
+    renderer.autoClear=clear;c.camera.layers.set(STILL)
  }
  // One slice of the next map. `parts` of them make a whole one.
  private advance(renderer:Painter,scene:T.Scene,visibility:Visibility,slot:Slot,parts:number,key:V,focus:V){
     const now=this[slot]
     let w=this.work[slot]
     if(!w){
-       const each=batches/parts,slices=this.slice(parts),masks=Array.from({length:parts},(_,i)=>((1<<each)-1)<<(firstLayer+i*each))
-       w=this.work[slot]={next:new Cascade(now.size,now.width,STILL),at:-1,slices,masks}
+       const each=batches/parts,masks=Array.from({length:parts},(_,i)=>((1<<each)-1)<<(firstLayer+i*each))
+       w=this.work[slot]={next:new Cascade(now.size,now.width,STILL),at:-1,masks}
     }
     if(w.at<0){
        if(now.light.distanceToSquared(key)<1e-9&&now.focus.distanceToSquared(focus)<.01)return
@@ -147,15 +142,13 @@ export class Shades{
     const {next}=w,clear=renderer.autoClear
     next.camera.layers.mask=w.masks[w.at]
     renderer.autoClear=w.at===0
-    this.paint(renderer,scene,next,visibility,w.slices[w.at])
+    this.paint(renderer,scene,next,visibility)
     renderer.autoClear=clear
     if(++w.at<parts)return
-    next.camera.layers.set(STILL)
-    w.next=now;w.at=-1
-    this[slot]=next
-    const name=slot==='near'?'nearby':slot==='sunlit'?'glancing':'wide'
-    this.u[name+'View'].value=next.transform
-    this.u[name+'Map'].value=next.target.depthTexture
+    next.camera.layers.set(STILL);w.at=-1
+    // Every paint of the island holds the map one sees. If it were another one each time, all of them would have to be told.
+    renderer.copyTextureToTexture(next.target.depthTexture!,now.target.depthTexture!)
+    now.transform.copy(next.transform);now.focus.copy(next.focus);now.light.copy(next.light)
  }
  draw(renderer:Painter,scene:T.Scene,focus:V,visibility:Visibility){
    const key=this.u.keyLight.value
@@ -177,9 +170,9 @@ export class Shades{
    // Views opened without actors have never drawn into the actor depth target.
    this.u.actorsMap.value=(a?this.actors:this.near).target.depthTexture
    if(!this.casters.length)this.collect(scene)
-   if(w)this.paint(renderer,scene,this.wide,visibility,this.casters)
-   if(n)this.paint(renderer,scene,this.near,visibility,this.casters)
-   if(s)this.paint(renderer,scene,this.sunlit,visibility,this.casters)
+   if(w)this.whole(renderer,scene,this.wide,visibility)
+   if(n)this.whole(renderer,scene,this.near,visibility)
+   if(s)this.whole(renderer,scene,this.sunlit,visibility)
    if(moving&&!w&&!n&&!s){
       // One slice in a frame: in turn one of the sixteen of the far map, and one
       // of the near ones, four of the ground about him and two of what lies

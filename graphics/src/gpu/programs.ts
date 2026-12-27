@@ -45,7 +45,9 @@ export interface Manner{many:boolean;tinted:boolean;boned:boolean}
 export type Corner={name:string;parts:number;each:boolean}
 export interface Map_{name:string;ty:string}
 
-interface Text{vertex:Stage;fragment:Stage;maps:Map_[];discards:boolean}
+/** Has it holes even when nobody looks into the mirror (1), or does it say itself how far away it is (2)? */
+type Cuts=0|1|2
+interface Text{vertex:Stage;fragment:Stage;maps:Map_[];discards:boolean;cuts:Cuts}
 
 const special=new Set(['modelMatrix','modelViewMatrix','normalMatrix','boneMatrices'])
 export const lensFields=['projectionMatrix','viewMatrix','cameraPosition','isOrthographic'] as const
@@ -72,7 +74,8 @@ function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    const fragment=translate(every+(own?m.fragmentShader:plainInk),false,{...defines,varying:'in'},place)
    const maps=new Map<string,string>()
    for(const s of [...vertex.maps,...fragment.maps])maps.set(s.name,s.ty)
-   texts.set(key,t={vertex,fragment,maps:[...maps].map(([name,ty])=>({name,ty})),discards:/\bdiscard\b/.test(fragment.text)||fragment.builtins.has('gl_FragDepth')})
+   texts.set(key,t={vertex,fragment,maps:[...maps].map(([name,ty])=>({name,ty})),discards:/\bdiscard\b/.test(fragment.text)||fragment.builtins.has('gl_FragDepth'),
+      cuts:fragment.builtins.has('gl_FragDepth')?2:/\bdiscard\b/.test((own?m.fragmentShader??'':'').replace(/if\s*\(isMirror\*[^;{}]*\)\s*discard;/g,''))?1:0})
    return t
 }
 
@@ -124,6 +127,7 @@ export class Program{
    readonly layout:GPUBindGroupLayout
    readonly corners:Corner[]=[]
    readonly discards:boolean
+   readonly cuts:Cuts
    private readonly words:[vertex:string,fragment:string]
    private readonly steps:()=>[vertex:string,fragment:string]
    readonly pipelineLayout:GPUPipelineLayout
@@ -131,7 +135,7 @@ export class Program{
    readonly waiting=new Map<string,Promise<unknown>>()
    constructor(private readonly press:Press,text:Text,mine:Set<string>,corners:readonly Corner[],readonly kinds:string){
       const {device,common}=press,{vertex:v,fragment:f}=text
-      this.maps=text.maps;this.discards=text.discards
+      this.maps=text.maps;this.discards=text.discards;this.cuts=text.cuts
       const theirs=new Map<string,Field>()
       for(const s of [...v.uniforms,...f.uniforms]){
          if(special.has(s.name)||theirs.has(s.name))continue
@@ -235,16 +239,18 @@ export interface Sheet{key:string;colours:GPUTextureFormat[];depth?:GPUTextureFo
 export type Shape='triangle-list'|'line-list'|'line-strip'|'point-list'
 const laid=(p:Program):GPUVertexBufferLayout[]=>p.corners.map((c,i)=>({arrayStride:c.parts*4,stepMode:c.each?'instance' as const:'vertex' as const,attributes:[{shaderLocation:i,offset:0,format:c.parts===1?'float32' as const:`float32x${c.parts}` as GPUVertexFormat}]}))
 
-export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape:Shape):GPURenderPipelineDescriptor{
+/** What it is painted for: all at once, only for how far away it is, or over that and where nothing is nearer. */
+export type Way=''|'deep'|'over'
+export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape:Shape,way:Way=''):GPURenderPipelineDescriptor{
    // Pictures are painted upside down, so that they begin where a texture begins. What went round one way then goes round the other.
    const flipped=(m.side===T.BackSide)!==turned!==!sheet.canvas,blend=blendOf(m)
    const targets=sheet.colours.map(format=>({format,blend,writeMask:m.colorWrite?15:0}))
    return {
       layout:p.pipelineLayout,
       vertex:{module:p.vertex,entryPoint:'main',constants:{flip_:sheet.canvas?1:-1},buffers:laid(p)},
-      fragment:!p.discards&&!targets.length?undefined:{module:p.fragment,entryPoint:'main',targets},
+      fragment:way==='deep'&&!p.cuts||!p.discards&&!targets.length?undefined:{module:p.fragment,entryPoint:'main',targets},
       primitive:{topology:shape,cullMode:m.side===T.DoubleSide?'none':'back',frontFace:flipped?'cw':'ccw'},
-      depthStencil:sheet.depth?{format:sheet.depth,depthCompare:m.depthTest?nearer[m.depthFunc]:'always',depthWriteEnabled:m.depthTest&&m.depthWrite,...m.polygonOffset?{depthBias:m.polygonOffsetUnits,depthBiasSlopeScale:m.polygonOffsetFactor}:{}}:undefined,
+      depthStencil:sheet.depth?{format:sheet.depth,depthCompare:way==='over'?'equal':m.depthTest?nearer[m.depthFunc]:'always',depthWriteEnabled:way!=='over'&&m.depthTest&&m.depthWrite,...m.polygonOffset?{depthBias:m.polygonOffsetUnits,depthBiasSlopeScale:m.polygonOffsetFactor}:{}}:undefined,
    }
 }
 /** The same thing once more over the finished picture, for the steps of its points. */

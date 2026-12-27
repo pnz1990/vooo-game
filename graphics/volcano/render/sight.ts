@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {Horizon} from '../../src/render/horizon'
 import {Visibility} from '../../src/render/visibility'
 import {sea} from '../stage/mountain'
 
@@ -81,34 +80,14 @@ export function profiles(source:T.BufferGeometry){
    return {middle:reduce(.035),far:reduce(.097)}
 }
 
-// The collision BVH and minimum-height atlas always use the original mesh.
-// These are render-only index buffers. Keep an already-clipped mesh when
-// it is smaller (a narrow view through a cave mouth, for instance).
+// Collisions always ask the original mesh. These are only seen, from far away.
 export class Sight extends Visibility{
-   private terrain:{mesh:T.Mesh;source:T.BufferGeometry;middle:T.BufferGeometry;far:T.BufferGeometry}[]=[]
    constructor(ground:T.Group){
       super(new T.Group(),ground)
-      this.horizon=new Horizon(ground,-110,-191,.65625,.151)
       for(const mesh of ground.children){
          if(!(mesh instanceof T.Mesh)||mesh.geometry.index.count<2048)continue
-         const source=mesh.geometry as T.BufferGeometry
-         this.terrain.push({mesh,source,...profiles(source)})
-      }
-   }
-   override select(camera:T.Camera,clip=0){
-      for(const {mesh,source} of this.terrain)if(camera.layers.test(mesh.layers))mesh.geometry=source
-      super.select(camera,clip)
-      const sun=camera instanceof T.OrthographicCamera
-      if(sun&&camera.right<36)return
-      for(const {mesh,source,middle,far} of this.terrain){
-         if(!mesh.visible||!camera.layers.test(mesh.layers))continue
-         const d=sun?55:source.boundingBox!.distanceToPoint(camera.position)
-         if(d<43)continue
-         const plan=d>107?far:middle
-         if(plan.index!.count<Math.min(mesh.geometry.index!.count,mesh.geometry.drawRange.count)){
-            mesh.geometry=plan
-            if(!plan.index!.count)mesh.visible=false
-         }
+         const {middle,far}=profiles(mesh.geometry as T.BufferGeometry)
+         mesh.userData.levels=[{geometry:middle,from:43},{geometry:far,from:107}]
       }
    }
 }

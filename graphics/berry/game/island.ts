@@ -3,7 +3,6 @@ import {home,pipPerch} from '../../src/world/layout'
 import {Adventure} from '../../shell/adventure'
 import {Motion} from '../../shell/motion'
 import { hourAt } from './day'
-import { Horizon } from '../../src/render/horizon'
 import { LakeSight } from '../../src/render/lakeSight'
 import { Gallery } from '../../src/render/gallery'
 import { obstructions } from '../../src/world/basin'
@@ -33,7 +32,6 @@ export class Island extends Adventure<Run,Gallery,Chase>{
     const g=this.g=new Gallery(canvas,qa)
     g.lakeSight=new LakeSight(g.renderer)
     g.scene.matrixWorldAutoUpdate=false
-    g.visibility.horizon=new Horizon(g.terraces)
     const run=this.run=new Run(new Floor(this.book,g.solids,obstructions,new Boughs(g.scene)),journal)
     this.garden=new Garden(g,run)
     this.discovery=new Discovery(g,run,{roseGarden:{node:rose(g.u,0),wide:.09,level:.76}})
