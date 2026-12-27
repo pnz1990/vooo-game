@@ -1,3 +1,4 @@
+import {trouble} from './trouble'
 import type * as T from 'three'
 import {card,viewOf} from './device'
 import {Block,memory,struct,type Memory} from './block'
@@ -70,6 +71,7 @@ abstract class Ask{
 /** Over the whole of a picture. `code` has a `main(@builtin(position) at:vec4f)`. */
 export class Print extends Ask{
    private pipe?:GPURenderPipeline
+   private refused=false
    private readonly plan:GPURenderPipelineDescriptor
    private readonly coming:Promise<unknown>
    constructor(painter:Painter,wants:Wants&{into:GPUTextureFormat[];blend?:GPUBlendState;depth?:GPUTextureFormat}){
@@ -77,11 +79,12 @@ export class Print extends Ask{
       const {device}=card!,module=device.createShaderModule({label:wants.label,code:this.head+`@vertex fn corner_(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0.,1.);}\n`+wants.code})
       this.plan={label:wants.label,layout:this.pipelineLayout,vertex:{module,entryPoint:'corner_'},fragment:{module,entryPoint:'main',targets:wants.into.map(format=>({format,blend:wants.blend}))},
          depthStencil:wants.depth&&{format:wants.depth,depthCompare:'always',depthWriteEnabled:true}}
-      this.coming=device.createRenderPipelineAsync(this.plan).then(p=>{this.pipe=p})
+      this.coming=device.createRenderPipelineAsync(this.plan).then(p=>{this.pipe=p},e=>{this.refused=true;trouble((e as Error).message,wants.label)})
    }
    draw(into:readonly GPUTextureView[],stuff:Record<string,Stuff>,{keep=false,part,depth}:{keep?:boolean;part?:readonly [number,number,number,number];depth?:GPUTextureView}={}){
       const {painter}=this
       if(painter.rehearsing){painter.rehearsing.add(this.coming);return}
+      if(this.refused)return
       this.pipe??=card!.device.createRenderPipeline(this.plan)
       painter.close()
       const at=this.lay(),pass=painter.encoder().beginRenderPass({label:this.wants.label,colorAttachments:into.map(view=>({view,loadOp:keep?'load' as const:'clear' as const,storeOp:'store' as const,clearValue:[0,0,0,0]})),depthStencilAttachment:depth&&{view:depth,depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1},timestampWrites:painter.clock?.writes()})
@@ -94,18 +97,20 @@ export class Print extends Ask{
 /** Arithmetic. `code` has a `@compute @workgroup_size(...) fn main(...)`. */
 export class Sum extends Ask{
    private pipe?:GPUComputePipeline
+   private refused=false
    private readonly plan:GPUComputePipelineDescriptor
    private readonly coming:Promise<unknown>
    constructor(painter:Painter,wants:Wants&{constants?:Record<string,number>}){
       super(painter,wants,GPUShaderStage.COMPUTE)
       const {device}=card!,module=device.createShaderModule({label:wants.label,code:this.head+wants.code})
       this.plan={label:wants.label,layout:this.pipelineLayout,compute:{module,entryPoint:'main',constants:wants.constants}}
-      this.coming=device.createComputePipelineAsync(this.plan).then(p=>{this.pipe=p})
+      this.coming=device.createComputePipelineAsync(this.plan).then(p=>{this.pipe=p},e=>{this.refused=true;trouble((e as Error).message,wants.label)})
    }
    /** `groups` of them in each direction, or as many as stand in a buffer at this place. */
    run(groups:readonly [number,number?,number?]|{buffer:GPUBuffer;at:number},stuff:Record<string,Stuff>){
       const {painter}=this
       if(painter.rehearsing){painter.rehearsing.add(this.coming);return}
+      if(this.refused)return
       this.pipe??=card!.device.createComputePipeline(this.plan)
       painter.close()
       const at=this.lay(),pass=painter.encoder().beginComputePass({label:this.wants.label,timestampWrites:painter.clock?.writes()})

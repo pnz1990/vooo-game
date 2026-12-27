@@ -3,6 +3,7 @@ import {Hands,type Cut,type Pick} from './hands'
 import {byHand,card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
+import {trouble} from './trouble'
 import {Press,apart,pipeline,stepping,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet,type Way} from './programs'
 
 // Draws a scene of three.js on the card. It is asked the way the painter of three.js is asked, so that whoever paints an
@@ -346,11 +347,29 @@ export class Painter{
       })
       return this.device.createBindGroup({layout:u.program.layout,entries})
    }
+   /** Paints this card does not take. Whoever wears one is left out: a single one of them in it and the whole picture stays
+    * black, for the card throws away everything that was ordered together with it. */
+   readonly refused=new WeakSet<object>()
+   refusals=0
+   private refuse(p:object,name:string,why:string){this.refused.add(p);this.refusals++;trouble(why,name.trim())}
+   private make(d:GPURenderPipelineDescriptor,name:string){
+      this.device.pushErrorScope('validation')
+      const p=this.device.createRenderPipeline(d)
+      void this.device.popErrorScope().then(e=>{if(e)this.refuse(p,name,e.message)})
+      return p
+   }
+   /** The same, side by side with others and while something else goes on. It is there in the end, whatever comes of it. */
+   private async later(p:Program,key:string,d:GPURenderPipelineDescriptor,name:string){
+      let made:GPURenderPipeline
+      try{made=await this.device.createRenderPipelineAsync(d)}
+      catch(e){made={} as GPURenderPipeline;this.refuse(made,name,(e as Error).message)}
+      p.pipelines.set(key,made);p.waiting.delete(key)
+   }
    private pipe(u:Use,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,shape:Shape,way:Way=''){
       const key=way+sheet.key+shape+lookOf(m,turned)
       let p=u.pipes.get(key)??u.program.pipelines.get(key)
       if(!p)this.told?.('paint',this.who)
-      if(!p)u.program.pipelines.set(key,p=this.device.createRenderPipeline(pipeline(u.program,m,turned,way==='deep'?bare(sheet):sheet,shape,way)))
+      if(!p)u.program.pipelines.set(key,p=this.make(pipeline(u.program,m,turned,way==='deep'?bare(sheet):sheet,shape,way),(this.who?.name??'')+' '+way))
       u.pipes.set(key,p)
       return p
    }
@@ -598,7 +617,7 @@ export class Painter{
       const p=u.program,key=`step ${depth}${m.side}${+(o.matrixWorld.determinant()<0)}${m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:''}`,there=p.pipelines.get(key)
       if(there)return there
       let w=p.waiting.get(key)
-      if(!w)p.waiting.set(key,w=this.device.createRenderPipelineAsync(stepping(p,m,o.matrixWorld.determinant()<0,depth)).then(x=>{p.pipelines.set(key,x);p.waiting.delete(key)}))
+      if(!w)p.waiting.set(key,w=this.later(p,key,stepping(p,m,o.matrixWorld.determinant()<0,depth),o.name+' step'))
       this.jobs?.add(w)
       return undefined
    }
@@ -626,7 +645,7 @@ export class Painter{
             if(!fresh&&k.limbs){before=bones.take(count*4)/64;bones.m.f.set(k.limbs,before*16)}
             ;(k.limbs??=new Float32Array(count)).set(here)
          }
-         if(pipe&&!fresh){
+         if(pipe&&!fresh&&!this.refused.has(pipe)){
             this.write_(m,use);this.paints(m,use)
             pass.setPipeline(pipe);pass.setBindGroup(1,use.group!,use.last?[use.at]:[])
             const {f,u,i:whole}=strip.m,a=strip.take(160),w=a/4,b=k.before!
@@ -671,6 +690,7 @@ export class Painter{
       const {render}=this.info,{strip}=this
       for(const i of list){
          const {o,g,m}=i
+         if(this.refused.has(i.pipe)||i.deep&&this.refused.has(i.deep))continue
          if(o.onBeforeRender!==none)o.onBeforeRender(this as never,scene,camera,g,m,null as never)
          if(o.userData.into){this.target=o.userData.into as T.RenderTarget;this.open(true)}
          if(this.clock?.apart&&!this.asking&&!deep)this.close()
@@ -720,7 +740,7 @@ export class Painter{
          const key=way+sheet.key+shape+lookOf(m,turned)
          if(p.pipelines.has(key))continue
          let w=p.waiting.get(key)
-         if(!w)p.waiting.set(key,w=this.device.createRenderPipelineAsync(pipeline(p,m,turned,way==='deep'?bare(sheet):sheet,shape,way)).then(x=>{p.pipelines.set(key,x);p.waiting.delete(key)}))
+         if(!w)p.waiting.set(key,w=this.later(p,key,pipeline(p,m,turned,way==='deep'?bare(sheet):sheet,shape,way),o.name+' '+way))
          jobs.add(w)
       }
    }

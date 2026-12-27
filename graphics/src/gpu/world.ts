@@ -51,7 +51,7 @@ interface Seat{
 }
 interface Part{thing:Thing;m:T.ShaderMaterial}
 /** One kind of picture: which things are painted into it, in what, and the orders for that. */
-interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Map<unknown,GPUBindGroup>;stamp:number;idle:number}
+interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Map<unknown,GPUBindGroup>;stamp:number;idle:number;refusals:number}
 
 const common=/*wgsl*/`
 struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u}
@@ -293,7 +293,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       let r=this.rosters.get(key)
       if(!r){
          if(this.rosters.size>=64)throw Error('More kinds of pictures than there is room for')
-         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Map(),stamp:0,idle:0})
+         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Map(),stamp:0,idle:0,refusals:0})
       }
       this.roster=r;this.view=view;r.stamp++
       this.next.fill(0);this.fresh=false;this.eye.setFromMatrixPosition(camera.matrixWorld)
@@ -362,7 +362,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       if(changed){r.modes.set(this.next);r.sent=true;painter.bring(r.modes,this.modes,r.at*things.length*4)}
       // The values first, whatever else there is to do: a bundle that is recorded anew would show those of the last picture.
       const current=painter.current(r.uses)
-      if(this.fresh||!r.bundle||!current||twice!==Boolean(r.deep))this.record(r,sheet,twice)
+      if(this.fresh||!r.bundle||r.refusals!==painter.refusals||!current||twice!==Boolean(r.deep))this.record(r,sheet,twice)
       stage(this.stage,r.at*8192)
       const at=[painter.lay(this.planes)]
       const pass=painter.compute('choose')
@@ -379,7 +379,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
    }
    private record(r:Roster,sheet:Sheet,twice:boolean){
       r.list=[...r.parts].map(([thing,m])=>({thing,m:m as T.ShaderMaterial})).sort((a,b)=>a.m.id-b.m.id||a.thing.id-b.thing.id)
-      r.uses.clear()
+      r.uses.clear();r.refusals=this.painter.refusals
       // In the picture itself what is hidden costs the most. A mirror is small, and a shadow has no colour.
       const {painter}=this
       // First every paint, for each may want something of the stage that nobody has asked for before.
@@ -392,7 +392,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       const row=parts.map((_,k)=>k);if(deep)row.sort((a,b)=>parts[a].use.program.cuts-parts[b].use.program.cuts||a-b)
       for(const k of row){
          const {thing:t}=r.list[k],p=parts[k],now=deep?p.deep:p.pipe
-         if(!now)continue
+         if(!now||painter.refused.has(now)||painter.refused.has(p.pipe))continue
          if(now!==pipe)e.setPipeline(pipe=now)
          if(p.use!==use){use=p.use;r.uses.set(use,p.group);e.setBindGroup(1,p.group,p.at)}
          e.setBindGroup(2,this.seatGroup,[t.id*256])

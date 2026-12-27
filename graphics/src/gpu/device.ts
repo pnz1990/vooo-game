@@ -2,6 +2,7 @@
 import {WebGPURenderer} from 'three/webgpu'
 import type * as T from 'three'
 import {open} from './open'
+import {trouble} from './trouble'
 
 // The card, asked for once and before anything else. It is opened by us and not by three.js, because whoever draws the
 // islands and three.js have to share one. Checks run without a browser: there is no card, and nobody draws.
@@ -19,12 +20,12 @@ async function prepare():Promise<Card|undefined>{
    if(!device)return
    const three=new WebGPURenderer({device,antialias:false} as ConstructorParameters<typeof WebGPURenderer>[0])
    await three.init()
-   device.onuncapturederror=e=>console.error('The card refused: '+e.error.message)
+   device.onuncapturederror=e=>trouble('The card refused: '+e.error.message)
    // A driver that starts anew takes everything with it. Whatever he has done is saved when the page goes, so it comes
    // back where he was: but not twice in a row, if the card does not recover.
    void device.lost.then(({reason,message})=>{
       if(reason==='destroyed')return
-      console.error('The card is gone: '+message)
+      trouble('The card is gone: '+message)
       const last=+(sessionStorage.getItem('vooo.card')??0),now=Date.now()
       if(now-last<3e4)return
       sessionStorage.setItem('vooo.card',String(now));location.reload()
