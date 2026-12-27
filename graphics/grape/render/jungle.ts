@@ -91,7 +91,9 @@ export class Jungle extends WaterStage{
       this.visibility=new Visibility(flora.crowns,land,flora.low,flora.grass,flora.wood,flora.water,site.live)
       site.still.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&o.userData.viewBox)this.visibility.register(o)})
       this.visibility.subdivide(site.still)
-      this.beams.dress({MOOD:1},this.mood.uniforms);this.mood.dress(this.scene,...more);this.shades.dirty()
+      // Mist hangs between the trees here, more than over open water.
+      this.beams.dress({MOOD:1},this.mood.uniforms);this.beams.dust.x=.012
+      this.mood.dress(this.scene,...more);this.shades.dirty()
    }
    override warm(idle:()=>boolean){
       // Under the hill there is no water, and that way through the paints is asked for late: once now.

@@ -50,8 +50,8 @@ NVIDIA L4, 1920 × 1080, quality High.
 5. **Air one can see.** Mist and distance are a formula of height and depth. `src/render/beams.ts` adds what the sun does
    to it: at half size, fourteen looks along the way from the eye, each asking the shadow maps whether the sun gets
    there, in the colour of light of the island's own paints. Beams stand where leaves, a cliff or a window let them
-   through, most of all against the sun, and nobody has to put them there. `stage.beams.dust` says how bright the air
-   is, how fast that thins out with height and from what height on; the clear air over the sea has less of it.
+   through, most of all against the sun, and nobody has to put them there. Under the moon there are a third of them. `stage.beams.dust` says how bright the air
+   is, how fast that thins out with height and from what height on; the jungle has twice as much as open country, where more of it only takes the blue out of the water.
    .24 ms. Coming: the lamps of the halls, and clouds with a body.
 6. **Reflections and what lies under water.** The lake has a mirror of its own and paints half the scene twice. Coming:
    the picture itself is asked first and the mirror only for the rest; light nets on the ground from the real waves.

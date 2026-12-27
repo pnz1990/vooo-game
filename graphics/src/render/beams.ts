@@ -42,7 +42,7 @@ const march=globals+penumbra+/*glsl*/`
    float towards=sat(.5+.5*dot(way,keyLight)),phase=.07+.93*pow(towards,7.);
    // The sky has its own light around the sun; beams only show faintly before it.
    phase*=mix(1.,.7,smoothstep(120.,620.,d));
-   gl_FragColor=vec4(lightColour()*(1.-exp(-sum*dust.x*haze))*phase*shadow,d);
+   gl_FragColor=vec4(lightColour()*(1.-exp(-sum*dust.x*haze*mix(.35,1.,day)))*phase*shadow,d);
  }
 `
 const lay=/*wgsl*/`
@@ -61,7 +61,7 @@ export class Beams{
    private readonly march
    private readonly lay
    /** How bright the air is in the sun, how fast it thins out with height, and from what height on. */
-   readonly dust=new T.Vector3(.012,.035,4)
+   readonly dust=new T.Vector3(.0055,.035,4)
    constructor(u:Fields,private readonly painter:Painter){
       const m=this.march=pass(march.replaceAll('LOOKS',String(looks)).replaceAll('REACH',String(reach)),{...u,zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new T.Vector3()},dust:{value:this.dust}})
       m.name='Air in the sun'
