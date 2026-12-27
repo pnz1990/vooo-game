@@ -52,31 +52,43 @@ NVIDIA L4, 1920 × 1080, quality High.
    On the card they cost next to nothing. The same goes for petals, embers, spray and grass that gives way to feet.
 8. **The film.** Glow, depth of field, grading and the soft edge are one pass now. Steps of the glow become a share of
    the picture's height, so that it looks the same on every screen.
-9. **Pictures that help each other.** The old game paints every dot of 3072 × 1728 and shrinks it. The new one paints
-   1478 × 832, moves the eye a little each time and puts eight pictures together. Against a picture painted 64 times
-   over it is nearer to the truth while standing (2.6 against 3.3) and not yet while running (5.6 against 3.3): soft.
-   Sharpening that is the work left there.
+9. **Pictures that help each other.** The old game painted 3072 × 1728 dots for a canvas of 1920 × 1080 and shrank them.
+   The new one paints 2400 × 1350 and gathers each picture from the last three, carrying every dot along to where it
+   stands now. While the lens stands still, one picture grows out of all of them. How far that is from the truth is
+   under Measures: better at rest, the same while turning, a little worse while running. Tried and dropped: more than
+   three pictures (too much has changed since), a filter for edges on top (worse in every number), and four spots to a
+   dot (2.76 against 2.57 while turning, for the same price as simply painting more dots).
 10. **Shadows.** Four maps, drawn in slices so that a picture pays for a quarter of them. Coming: culled by the card
     like everything else, softer the farther the thing is that throws them, and fine contact from the picture's depth.
 
 ## Measures
 
 `node tools/bench.mjs <build> [file.json]` weighs a frame on every island, `--compare a.json b.json` lays two side by
-side. `WHOLE=1` weighs whole passes instead of single draws. `node tools/truth.mjs` (on the branch) measures how far a
+side. `WHOLE=1` weighs whole passes instead of single draws. `node tools/truth.mjs` measures how far a
 picture is from one painted 64 times over.
 
-| High, 1920 × 1080, five places on each of five islands | before | first WebGPU build |
+| High, 1920 × 1080, five places on each of five islands | before | WebGPU |
 |---|---:|---:|
-| card, single draws added up | 7.12 ms | 4.15 ms |
-| card, whole passes | 10.3 ms | 1.93 ms |
-| script | 7.47 ms | 8.47 ms |
-| dots painted for a picture | 5.31 million | 1.23 million |
+| card, whole passes | 10.3 ms | 5.55 ms |
+| script | 7.47 ms | 8.70 ms |
+| dots painted for a picture | 5.31 million | 3.24 million |
 
-The aim is a quarter of the first column. Card time is on its way, by painting fewer dots. Script is not: three.js still
-walks the scene and script still culls. That ends with points 3 and 4.
+The aim is a quarter of the first column. The card is at half. Script is not cheaper yet, it is dearer: every thing is
+still walked past, chosen and handed over one by one. That ends with points 3 and 4.
+
+How wrong a picture is, in steps of 255, against one painted 64 times over at the same moment with the same shadows
+(Volcano and Grape, two places each; all dots / where there is most to see):
+
+| | standing | turning | running |
+|---|---:|---:|---:|
+| before, 3072 × 1728 | 2.48 / 5.79 | 2.51 / 5.66 | 2.58 / 6.22 |
+| WebGPU, 2400 × 1350 | 1.70 / 4.05 | 2.57 / 6.48 | 2.93 / 7.75 |
+
+An earlier version of this page compared with the old game at 1920 × 1080, which nobody plays at the High setting, and
+with shadows of another moment. Those numbers were wrong.
 
 Standing on Berry's first meadow with the lake before him is the dearest place of the whole game, before (28.7 ms) and
-after (9.7 ms): forty thousand blades of grass over each other, the lake and its mirror.
+after (19.0 ms): forty thousand blades of grass over each other, the lake and its mirror.
 
 ## Traps
 

@@ -62,7 +62,7 @@ it('resets the cloth simulation and blinks without a camera dependency',()=>{
  expect(data()).toEqual(afterCut)
 })
 
-import {Pip} from '../src/cast/pip'
+import {Pip,airy} from '../src/cast/pip'
 
 import {Vector4} from 'three'
 
@@ -87,7 +87,8 @@ it('flutters, blinks and casts brighter firefly light when a seed calls',()=>{
 it('composites the translucent vanes after outdoor water only',()=>{
  const pip=new Pip({})
  pip.outdoors(true)
- expect(pip.wings.every(w=>w.layers.isEnabled(3)&&!w.layers.isEnabled(0))).toBe(true)
+ // Alone in its layer: 1 to 18 are painted into the shadow maps.
+ expect(pip.wings.every(w=>w.layers.mask===1<<airy&&airy>18)).toBe(true)
  pip.outdoors(false)
- expect(pip.wings.every(w=>w.layers.isEnabled(0)&&!w.layers.isEnabled(3))).toBe(true)
+ expect(pip.wings.every(w=>w.layers.mask===1)).toBe(true)
 })

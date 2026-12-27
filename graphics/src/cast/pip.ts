@@ -209,7 +209,7 @@ function sparks(u:Fields){
 }
 
 /** The layer of what is painted when all else is done. No other has it (`shadow.ts` takes 1 to 18, `shadowplay.ts` 30). */
-const airy=29
+export const airy=29
 export class Pip {
  node=new T.Group()
  heart=new T.Group()
