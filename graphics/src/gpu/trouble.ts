@@ -2,10 +2,15 @@
 // photograph of the screen has to say why. In a game that is well nothing of this is ever seen.
 const said=new Map<string,Set<string>>()
 export const troubles:ReadonlyMap<string,ReadonlySet<string>>=said
+/** Safari tells the whole program first and what is wrong with it at the end. */
+export function point(why:string){
+   const at=/(?:program_source:[\d:]+ )?error: /.exec(why)??/ - error /.exec(why)
+   return (at?why.slice(at.index):why).replace(/\s+/g,' ').trim().slice(0,150)
+}
 /** `why`, and whose paint it was. Many things that fail for one reason are one line. */
 export function trouble(why:string,who=''){
    console.error(who?`${who}: ${why}`:why)
-   const line=why.replace(/\s+/g,' ').trim().slice(0,150),names=said.get(line)
+   const line=point(why),names=said.get(line)
    if(names){if(names.has(who)||names.size>=4)return;names.add(who)}
    else if(said.size>=4)return
    else said.set(line,new Set([who]))
