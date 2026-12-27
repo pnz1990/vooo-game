@@ -248,7 +248,8 @@ export function elder(u:Fields,shades?:Shades){
    root.add(...wood,afar,shoots)
    for(const m of pieces(mass,paint.mass,'Crown mass',(x,_,z)=>quarter(x,z))){m.userData.noClip=true;root.add(m);shades?.register(m,STILL)}
    flowers.forEach((f,i)=>{
-      const m=f.mesh(paint.spray,'Crown flowers '+i);m.renderOrder=1
+      const m=f.mesh(paint.spray,'Crown flowers '+i)
+      m.userData.cells={width:5,margin:1.2}
       m.userData.noShade=m.userData.noClip=true
       root.add(m)
    })

@@ -54,8 +54,12 @@ NVIDIA L4, 1920 × 1080, quality High.
    middle of the thickest meadow (`AT=grass tools/bench.mjs`). Phones do without; `?bare` shows the picture they get.
 4. **Shapes in clusters.** `src/gpu/clusters.ts`, pieces of at most 124 triangles, each with a box of its own. How far
    away everything is comes first, so no dot is painted twice; for that a paint with holes runs only up to its last hole
-   (`holes` in `programs.ts`), a quarter of its text. That took Berry's first view from 12.2 to 6.0 ms. Coming: leaving out what lies behind a hill before its
-   corners are worked out, and finer shapes for what that saves.
+   (`holes` in `programs.ts`), a quarter of its text. That took Berry's first view from 12.2 to 6.0 ms.
+   What lay behind something else in the picture before is left out before its corners are worked out (`src/gpu/behind.ts`):
+   up to half of all triangles while he stands, about a seventh while he runs, for .025 ms. It must never be seen, and
+   `tools/veil.mjs` proves that: 840 pictures of a running Vooo, with and without it, dot by dot the same. Whatever stands
+   still belongs in the card's hands; `tools/outsiders.mjs` lists what does not get there, and why. The columns of the
+   volcano did not, and cost .8 ms where there are many.
 5. **Air one can see.** Mist and distance are a formula of height and depth. `src/render/beams.ts` adds what the sun does
    to it: at half size, fourteen looks along the way from the eye, each asking the shadow maps whether the sun gets
    there, in the colour of light of the island's own paints. Beams stand where leaves, a cliff or a window let them
@@ -87,7 +91,7 @@ everything above that belongs to the picture. `tools/old-game.json` has the old 
 
     node tools/bench.mjs <built game> now.json && node tools/bench.mjs --floor now.json
 
-says how much is left. On that day it was 1.43 and 1.69: .18 ms of the card. Whatever costs more has to be earned first.
+says how much is left. On that day it was 1.49 and 1.67 in the evening: .28 ms of the card. Whatever costs more has to be earned first.
 
 ## Measures
 

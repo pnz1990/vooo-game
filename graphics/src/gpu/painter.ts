@@ -546,6 +546,7 @@ export class Painter{
          const pass=this.encoder().beginRenderPass({label:'deep',colorAttachments:[],depthStencilAttachment:{view:pageOf(this.depthOf(this.target!)),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1},timestampWrites:this.clock?.writes('deep')})
          if(still)land!.deepen(pass)
          this.draw(seen.filter(i=>i.deep),world,camera,pass);pass.end();this.twice=false
+         if(still)land!.keep(this.depthOf(this.target!))
          this.between?.()
       }
       this.open(this.autoClear,undefined,undefined,twice)

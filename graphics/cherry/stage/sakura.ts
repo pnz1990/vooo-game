@@ -109,7 +109,7 @@ export function sakuras(u:Fields,shades?:Shades){
          flowers.setColorAt(i,c);mass.setColorAt(i,c)
       })
       for(const [wood,flowers,mass] of mine.length?[crowd,...single]:single){
-         wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;flowers.renderOrder=1;mass.name='Cherry mass '+k
+         wood.name='Cherry limbs '+k;flowers.name='Cherry flowers '+k;mass.name='Cherry mass '+k
          flowers.userData.noShade=true
          wood.userData.distant=kind.far;wood.userData.relativeRadius=.24;wood.userData.plainShade=true
          if(high)for(const m of [wood,flowers,mass])m.userData.viewDistance=170

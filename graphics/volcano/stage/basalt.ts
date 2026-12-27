@@ -112,10 +112,8 @@ export function causeway(b:Draft,x:number,n:number,s:number,r:Dice){
       shaft(b,new V(px,y+rise,-pn),wide*r(.86,1.12),y-.7,r,new T.Color(0x52454f).lerp(new T.Color(0x8d7871),r(.1,.9)),.9,.55)
    }
 }
-// Merged by district, so the lens only pays for the walls around it. The
-// front rows go in first: what they cover is then never painted. A district
-// thins out by the lens only while the lens is in it, because a paint that
-// can skip pixels costs more everywhere else.
+// Merged by district, so the lens only pays for the walls around it. The card
+// chooses among them (src/gpu/world.ts), so all wear one paint, which thins out by the lens.
 class Districts{
    private bins=new Map<string,{key:number;draw:(b:Draft)=>void}[]>()
    constructor(readonly name:string,readonly size:number){}
@@ -125,18 +123,14 @@ class Districts{
       this.bins.get(bin)!.push({key,draw})
    }
    build(root:T.Group,u:Fields,reach:number,from=0){
-      const plain=basalt(u,false),close=basalt(u)
+      const paint=basalt(u)
       for(const list of this.bins.values()){
          const b=new Draft()
          list.sort((p,q)=>p.key-q.key)
          for(const o of list)o.draw(b)
-         const m=b.mesh(plain,this.name)
-         m.geometry.computeBoundingBox()
-         const box=m.geometry.boundingBox!.clone().expandByScalar(1.8)
+         const m=b.mesh(paint,this.name)
          m.userData.viewDistance=reach;m.userData.viewFrom=from
          m.userData.noClip=m.userData.noShade=true
-         m.onBeforeRender=(_r,_s,camera)=>{m.material=box.containsPoint(camera.position)?close:plain}
-         m.userData.paints=[plain,close]
          root.add(m)
       }
    }

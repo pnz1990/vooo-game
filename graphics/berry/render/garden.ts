@@ -181,7 +181,7 @@ export class Garden {
    g.scene.add(this.pods.root);g.shades.register(this.pods.root,2)
    for(const item of run.book.shelves){
       const stone=shelf(u,item,meadows)
-      this.root.add(stone)
+      this.root.add(stone);g.visibility.register(stone)
       g.solids.add(stone,m=>m.name==='Slab')
    }
    for(const o of run.book.places){

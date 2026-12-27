@@ -150,7 +150,7 @@ export class Realm{
       this.breath=drift(u,streams.filter(low),{far:0})
       this.open.add(this.air.root)
       this.hall.add(this.breath.root)
-      this.trunk=nave(u)
+      this.trunk=nave(u);this.trunk.traverse(o=>{if(o.name==='Sprouts')visibility.register(o)})
       scene.add(this.trunk)
       this.glare=daylight(u);this.far=distance(u)
       scene.add(this.dusk,this.glare,this.far)

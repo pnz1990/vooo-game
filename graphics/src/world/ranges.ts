@@ -38,7 +38,8 @@ export function ranges(u:Fields,{teeth,layers,ash=false,centre=[0,0],foot=-23,ro
    }
    const m=b.mesh(mountains(u,{round:true,ash}),'Far fold')
    m.userData.noClip=m.userData.noShade=true
-   m.frustumCulled=false
+   // It stands all round, and the card leaves out what is behind one, or behind a hill.
+   m.userData.cells={width:Infinity,margin:.02}
    root.add(m)
    return root
 }

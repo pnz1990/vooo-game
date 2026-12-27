@@ -38,6 +38,8 @@ libraries is in [SHARED_ISLANDS.md](SHARED_ISLANDS.md); how the picture is made,
 | What jumps into the picture? What moves in steps? | `tools/pops.mjs`, `tools/jerks.mjs` |
 | Is anything drawn that lets him through, or the other way round? | `tools/solid-audit.mjs` |
 | Can he get out where he should not? | the `*-gates` checks, `tools/flood.ts` |
+| Is something drawn one by one that the card could choose for itself? | `tools/outsiders.mjs` |
+| Is anything missing that was thought to be hidden? | `tools/veil.mjs` |
 | Did only the speed change? | `tools/steps.mjs`, `tools/two-builds.mjs` |
 | Will it run on an iPhone? | `tools/phone.mjs`, `tools/apple.mjs`, `tools/poor.mjs`. A real phone is still the only proof |
 

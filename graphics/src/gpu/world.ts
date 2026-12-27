@@ -1,13 +1,15 @@
 import * as T from 'three'
 import {card} from './device'
 import {cellsOf,clusters,most,turn} from './clusters'
+import {Behind,hidden} from './behind'
 import {bare,type Painter} from './painter'
 import type {Sheet} from './programs'
 
 // Everything on an island that stands still, chosen and laid out by the card itself. Script says once what there is; from
 // then on it only says from where one looks, and what of it is there at all just now.
 //
-//   test     every cluster of a mesh and every one of many plants: in the picture, near enough, large enough?
+//   test     every cluster of a mesh and every one of many plants: in the picture, near enough, large enough, and not
+//            behind something else (behind.ts)?
 //   reduce, top   how many of them come before: that gives everything a place, in the order it always had
 //   list, sow     the clusters that are left, one after another; the plants that are left, moved to the front
 //   orders   what to draw of each thing
@@ -54,7 +56,7 @@ interface Part{thing:Thing;m:T.ShaderMaterial}
 interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Map<unknown,GPUBindGroup>;stamp:number;idle:number;refusals:number}
 
 const common=/*wgsl*/`
-struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u}
+struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u,was:mat4x4f,veil:vec4f,sizes:array<vec4u,4>}
 struct Block{first:u32,count:u32,thing:u32,many:u32}
 struct Thing{seat:u32,many:u32,length:u32,block:u32,next:u32,lod:f32,range:f32,base:u32,start:u32}
 struct Cluster{mid:vec3f,first:u32,half:vec3f,count:u32}
@@ -91,7 +93,10 @@ export class World{
    private readonly rosters=new Map<string,Roster>()
    private roster?:Roster
    private view?:View
-   private readonly planes=new Float32Array(36)
+   private readonly planes=new Float32Array(72)
+   private readonly behind:Behind
+   private key=''
+   private camera?:T.Camera
    private readonly words=new Uint32Array(this.planes.buffer)
    private readonly steps:Record<'test'|'reduce'|'top'|'list'|'sow'|'orders'|'spread',Step>
    private readonly viewGroup:GPUBindGroup
@@ -112,6 +117,7 @@ export class World{
 
    constructor(private readonly painter:Painter,scene:T.Scene){
       const {device}=card!,plants:Seat[]=[],stills:Seat[]=[]
+      this.behind=new Behind(painter)
       scene.traverse(o=>{const s=this.enter(o as T.Mesh);if(s){this.seats.set(o,s);painter.settled.add(o);(s.things[0].many?plants:stills).push(s)}})
       const shapes=[...stills,...plants].flatMap(s=>s.things.map(t=>t.g))
       painter.pages.lay(shapes,plants.flatMap(s=>s.things.map(t=>t.g.index!)));for(const g of shapes)painter.pages.renew(g)
@@ -172,8 +178,8 @@ export class World{
       things.forEach((t,i)=>this.place(t,i));this.next=new Uint32Array(things.length)
       const before=/*wgsl*/`fn before(b:u32)->vec3u{return sums[${this.blocks+1}u+(b>>8u)].xyz+sums[b].xyz;}\n`
       this.steps={
-         test:new Step('test',view,{blocks:['array<Block>',rowsOf],things:['array<Thing>',about],modes:['array<u32>',modes],clusters:['array<Cluster>',part],balls:['array<vec4f>',around],weights:['rw array<u32>',weights],sums:['rw array<vec4u>',sums]},/*wgsl*/`
-var<workgroup> kept:atomic<u32>;var<workgroup> long:atomic<u32>;
+         test:new Step('test',view,{blocks:['array<Block>',rowsOf],things:['array<Thing>',about],modes:['array<u32>',modes],clusters:['array<Cluster>',part],balls:['array<vec4f>',around],weights:['rw array<u32>',weights],sums:['rw array<vec4u>',sums],veil:['array<f32>',this.behind.veil]},/*wgsl*/`
+${hidden}var<workgroup> kept:atomic<u32>;var<workgroup> long:atomic<u32>;
 fn plant(e:u32,t:Thing,mode:u32)->u32{
  let q=balls[e];let to=q.xyz-V.eye.xyz;let d2=dot(to,to);let r=q.w;let far=t.range*V.eye.w;
  if(V.how.x>0.&&d2>=far*far){return 0u;}
@@ -183,6 +189,7 @@ fn plant(e:u32,t:Thing,mode:u32)->u32{
   let far_=r*r<select(V.how.x,t.lod,t.lod>0.&&V.how.x>0.)*d2;
   if(far_!=(mode==3u)){return 0u;}
  }
+ if(hidden(q.xyz,vec3f(r))){return 0u;}
  return 1u;
 }
 fn patch_(e:u32)->u32{
@@ -190,6 +197,7 @@ fn patch_(e:u32)->u32{
  if(V.how.y>0.&&c.mid.y+c.half.y<= -.06){return 0u;}
  if(V.how.y<0.&&c.mid.y-c.half.y>=.06){return 0u;}
  for(var k=0u;k<6u;k++){let p=V.planes[k];if(dot(p.xyz,c.mid)+dot(abs(p.xyz),c.half)+p.w<0.){return 0u;}}
+ if(hidden(c.mid,c.half)){return 0u;}
  return c.count;
 }
 ${eachBlock}{
@@ -298,7 +306,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
          if(this.rosters.size>=64)throw Error('More kinds of pictures than there is room for')
          this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Map(),stamp:0,idle:0,refusals:0})
       }
-      this.roster=r;this.view=view;r.stamp++
+      this.roster=r;this.view=view;this.key=key;this.camera=camera;r.stamp++
       this.next.fill(0);this.fresh=false;this.eye.setFromMatrixPosition(camera.matrixWorld)
       const {planes,words}=this
       frustum.planes.forEach(({normal:n,constant},i)=>{planes[i*4]=n.x;planes[i*4+1]=n.y;planes[i*4+2]=n.z;planes[i*4+3]=constant+Math.max(0,n.y*view.raised)})
@@ -362,6 +370,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       if(!r||!r.parts.size)return false
       let changed=!r.sent
       for(let i=0;i<this.next.length;i++)if(r.modes[i]!==this.next[i]){changed=true;break}
+      let sure=r.sent&&!this.view!.raised
+      if(changed&&sure)for(const s of this.seats.values())if(s.things.some(t=>r.modes[t.id])&&!s.things.some(t=>this.next[t.id])){sure=false;break}
+      this.behind.tell(this.planes,36,this.key,this.camera!,sure)
       if(changed){r.modes.set(this.next);r.sent=true;painter.bring(r.modes,this.modes,r.at*things.length*4)}
       // The values first, whatever else there is to do: a bundle that is recorded anew would show those of the last picture.
       const current=painter.current(r.uses)
@@ -407,6 +418,8 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       return e.finish()}
       r.bundle=all(sheet,false);r.deep=twice?all(bare(sheet),true):undefined
    }
+   /** What is known now of how far away everything is, for the picture after this one. */
+   keep(depth:T.Texture){this.behind.keep(depth,this.key,this.camera!)}
    deepen(pass:GPURenderPassEncoder){pass.executeBundles([this.roster!.deep!]);this.painter.info.render.calls+=this.roster!.list.length}
    draw(pass:GPURenderPassEncoder){pass.executeBundles([this.roster!.bundle!]);this.painter.info.render.calls+=this.roster!.list.length}
 }
