@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {globals,type Fields} from './field'
 import {emboss} from './emboss'
+import {grit} from './grit'
 import {penumbra} from './shadow'
 
 export const surfaceVert=/*glsl*/`
@@ -78,7 +79,7 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
 `
 export function material(u:Fields,body:string,extra:Fields={},side:T.Side=T.DoubleSide){
  return new T.ShaderMaterial({uniforms:{...u,...extra},side,vertexColors:true,
- vertexShader:surfaceVert,fragmentShader:globals+penumbra+vSurface+BRDF+turf+emboss+/*glsl*/`
+ vertexShader:surfaceVert,fragmentShader:globals+penumbra+vSurface+BRDF+turf+emboss+grit+/*glsl*/`
  void main(){
    if(isMirror*P.y<-.045)discard;
    vec3 n=normalize(N);

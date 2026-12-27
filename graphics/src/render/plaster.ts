@@ -62,9 +62,9 @@ export const coated=(o:Coat)=>{
       vec3 coat=mix(tone,tint,mark*(.72+.28*smoothstep(.3,.6,quick.r)));
       ${more}
       coat*=.84+.24*quick.g+.34*stroke.x-.14*stroke.z+.10*(fine.g-.5);
-      coat*=1.-.24*smoothstep(.50,.72,run);
+      coat*=(1.-.24*smoothstep(.50,.72,run))*(1.+.30*pit);
       float hem=smoothstep(${n1(tiles+.02)}-sh,${n1(tiles+.02)}+sh,h);
-      float worn_=slow.g*.50+quick.r*.36+fine.r*.12,off=smoothstep(${n1(wear)},${n1(wear+.012)},worn_)*hem,lip=smoothstep(${n1(wear-.025)},${n1(wear)},worn_)*(1.-off);
+      float worn_=slow.g*.50+quick.r*.36+fine.r*.12+.10*pit,off=smoothstep(${n1(wear)},${n1(wear+.012)},worn_)*hem,lip=smoothstep(${n1(wear-.025)},${n1(wear)},worn_)*(1.-off);
       coat*=1.-.22*lip;
       vec2 t_=vec2(u,h-${n1(floor)})/vec2(.374,.30);t_.x+=.5*mod(floor(t_.y),2.);vec2 i_=floor(t_),f_=t_-i_;float one=fract(sin(dot(i_,vec2(12.9,78.2)))*437.5);
       vec2 e_=min(f_,1.-f_)*vec2(.374,.30);float gap=1.-smoothstep(.008,.022+soft,min(e_.x,e_.y)),fade=1.-smoothstep(.10,.30,fwidth(u));
@@ -79,6 +79,8 @@ export const coated=(o:Coat)=>{
       base*=1.-.30*smoothstep(1.1,0.,h-${n1(floor)})*(1.-under);
       vec3 flat_=normalize(N);if(!gl_FrontFacing)flat_=-flat_;
       n=normalize(mix(n,flat_,(1.-max(off,under))*.85)+vec3(fine.g-.5,0.,fine.b-.5)*.07*detail);
+      // Plaster is as thick as a finger, and tiles have round edges.
+      n=emboss(n,P,((.016*hem*(1.-off)+.007*(1.-hem)*(1.-gap)*fade)*(1.-under)*near(P,8.,24.)+.007*hem*pit)*detail);
       rough=mix(mix(.80,.95,hem),rough,under);
    }
    ${last}

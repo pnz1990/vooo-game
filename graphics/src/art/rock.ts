@@ -48,6 +48,12 @@ export const stoneSurface=/*glsl*/`
    ao=A.x*(.79+.21*crust.r)*mix(1.,1.-.43*cleft,detail);
    base=mix(rock*mix(1.,roughness,detail),growth,sat(moss+lichen*detail))*mix(1.,.39,wet);
    n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble)*detail);
+   // Clefts one could lay a finger in, flakes, and grains from near.
+   float closer=near(P,3.,14.)*detail,bare_=1.-sat(moss+lichen);
+   float pit=grit(q.zy,closer*planar.x)+grit(q.xz,closer*planar.y)+grit(q.xy,closer*planar.z);
+   base*=1.+.60*pit;
+   vec3 hewn=emboss(n,P,((.050*smoothstep(.0,.13,crust.r)+.030*chip.r+.012*smoothstep(.0,.16,surface.r))*near(P,10.,34.)+.014*pit)*detail);
+   n=normalize(mix(n,hewn,.35+.65*bare_));
    float incidence=dot(outcrop,keyLight);
    float warmPaint=smoothstep(.091,.41,incidence+.27*scumble.x);
    float boulderSky=smoothstep(.34,.98,patchUV.y);

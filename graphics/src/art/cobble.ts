@@ -32,5 +32,8 @@ export const cobblePaint=/*glsl*/`
    base*=.76+.44*a.r+.34*(g.g-.5)+.30*stroke.x;
    base*=1.-.30*smoothstep(.54,.68,g.r*.6+a.b*.45)*(1.-A.y);
    n=normalize(n+(g.rgb-.5)*.30*detail+(a.gbr-.5)*.18*detail);
+   float pit=grit(patchUV,near(P,3.,12.)*detail);
+   base*=1.+.62*pit;
+   n=emboss(n,P,(.020*g.r*near(P,6.,20.)+.012*pit)*detail);
    ao=A.x;rim=.20;rough=.95;
 `

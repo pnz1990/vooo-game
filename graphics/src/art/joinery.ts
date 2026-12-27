@@ -19,6 +19,9 @@ export const grainPaint=/*glsl*/`
    base+=vec3(.073,.049,.027)*fade;
    base*=1.+.117*stress;
    n=normalize(n+(gouge-.5)*.14);
+   float pit=grit(vec2(patchUV.y*.16,patchUV.x*1.6),near(P,3.,12.)*detail);
+   base*=1.+.55*pit;
+   n=emboss(n,P,(.007*(stripe-crease)*near(P,5.,16.)+.0045*pit)*detail);
    ao=A.x;
    rim=.16;rough=.97;
 `

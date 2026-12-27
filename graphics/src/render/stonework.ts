@@ -43,16 +43,19 @@ const paint=({worn=0,moss=1}:Stonework)=>/*glsl*/`
    float knocked=smoothstep(.17,.0,inner)*(1.-carved)*smoothstep(.40,.60,g.b*.55+f.b*.45);
    base*=1.+.34*knocked*detail;
    float trodden=inner*smoothstep(.40,.58,.36*a.r+.64*nearer(randomField,face_*.47+.21,1.6).g+.18*stroke.z);
-   float grow=n.y*.72+a.g*.42+.20*(g.r-.5)+.05*(f.r-.5)-.04-${worn.toFixed(2)}*(.40-.62*(1.-A.x))-${(.62*(1-.5*worn)).toFixed(3)}*trodden*sat(n.y)-${(.45*(1-moss)).toFixed(3)};
-   float ledge=smoothstep(.40,.72,grow);
+   float pit=grit(face_,near(P,3.,14.)*detail);
+   base*=1.+.60*pit;
+   float grow=n.y*.72+.30*pit+a.g*.42+.20*(g.r-.5)+.05*(f.r-.5)-.04-${worn.toFixed(2)}*(.40-.62*(1.-A.x))-${(.62*(1-.5*worn)).toFixed(3)}*trodden*sat(n.y)-${(.45*(1-moss)).toFixed(3)};
+   float tight=.10*near(P,4.,15.)*detail,ledge=smoothstep(.40+tight,.72-tight,grow);
    float hang=smoothstep(.55,.72,h.r+.20*A.x)*(1.-smoothstep(.3,.8,n.y))*${moss.toFixed(2)};
-   float tone=sat(.40+1.25*(g.r-.5)+.95*(a.g-.5)+.55*(f.g-.5)+.55*stroke.y+.10*n.y);
+   float tone=sat(.40+1.25*(g.r-.5)+.95*(a.g-.5)+.55*(f.g-.5)+.55*stroke.y+.10*n.y+.9*pit);
    vec3 green_=mix(mix(dye(vec3(.130,.195,.125)),dye(vec3(.330,.405,.170)),smoothstep(.0,.55,tone)),dye(vec3(.560,.590,.255)),smoothstep(.50,1.,tone));
    float cushion=sat(ledge*.96+hang*.42)*detail;
    // It has a thickness: a dark line where it ends.
    base*=1.-.30*smoothstep(.02,.30,ledge)*smoothstep(.75,.30,ledge)*detail;
    base=mix(base,green_,cushion);
    n=normalize(n+(g.rgb-.5)*mix(.34,.62,cushion)*detail+(f.gbr-.5)*mix(.16,.40,cushion)*detail+(a.gbr-.5)*.20*detail);
+   n=emboss(n,P,((.026*cushion+.012*g.r)*near(P,8.,28.)+(.011+.012*cushion)*pit)*detail);
    ao=A.x*mix(1.,.80+.40*g.r,cushion);rim=.16;rough=.95;
 `
 export function stonework(u:Fields,style:Stonework={}){

@@ -45,11 +45,16 @@ export const brickPaint=/*glsl*/`
    base*=1.-.34*smoothstep(.50,.72,run)*smoothstep(4.,34.,w.y)*(1.-step(.62,an.y));
    base*=mix(.66,1.,smoothstep(-2.,6.5,P.y+2.*slow.g));
    n=normalize(n+vec3(fine.g-.5,0.,fine.b-.5)*.10*clear*detail);
+   // Every brick stands a little further out than the next, and has pores.
+   float pit=grit(w,near(P,3.,13.)*detail);
+   base*=1.+.62*pit;
+   n=emboss(n,P,((.009+.007*other)*smoothstep(.002,.026,min(e.x,e.y)+rough_)*(1.-.6*worn)*clear*near(P,8.,26.)+.013*pit)*detail);
    ao=A.x*mix(1.,.86,joint);
    rough=.95;rim=.05;
 `
 export const slabPaint=/*glsl*/`
    ${distanceField}${grime}
+   float pit=grit(w,near(P,3.,13.)*detail),stands=0.;
    if(an.y>.62){
       // Flagstones, dressed by hand. They lie in rows of different depth, no
       // two are as wide as each other, and every one has round corners and a
@@ -75,15 +80,23 @@ export const slabPaint=/*glsl*/`
       // Earth in the joints, and moss on the earth wherever nobody walks.
       vec3 bed=mix(vec3(.16,.115,.080),vec3(.20,.25,.085),smoothstep(.44,.62,slow.g*.6+quick.b*.4));
       base=mix(base,bed*(.6+.8*fine.g),gap*mix(.92,.40,far_));
-      base=mix(base,dye(vec3(.30,.36,.12))*(.7+.6*fine.r),smoothstep(.60,.74,slow.g*.5+quick.b*.34+.26*(1.-back_))*.62*(1.-far_*.5));
+      // From near moss is tufts with a dark foot, and creeps over the edge of the stone in tongues.
+      float creeps=slow.g*.5+quick.b*.34+.26*(1.-back_)-.67+(.20*(fine.b-.5)+.42*pit)*(1.-far_),wide_=mix(.018,.07,max(far_,1.-near(P,5.,16.)));
+      float moss=smoothstep(-wide_,wide_,creeps);
+      base*=1.-.34*(1.-smoothstep(.0,.035,abs(in_-.012)))*(1.-far_)*(1.-moss*.6);
+      base*=1.-.30*smoothstep(-.10,-.01,creeps)*(1.-moss)*(1.-far_);
+      base=mix(base,dye(mix(vec3(.17,.23,.075),vec3(.36,.42,.13),sat(.45+.6*(fine.r-.5)+1.5*pit+2.2*creeps))),moss*.80*(1.-far_*.5));
       n=normalize(n+vec3(sign(o.x)*step(corner.y,corner.x),0.,sign(o.y)*step(corner.x,corner.y))*(1.-smoothstep(.02,.17,in_))*.34*(1.-far_)*(1.-gap)+vec3(fine.g-.5,0.,fine.b-.5)*.12*detail);
+      stands=((.024+.012*other)*smoothstep(-.01,.085,in_)+.018*moss+.020*moss*pit)*(1.-far_);
    }else base=C*(.62+.4*quick.g+.4*stroke.x)*mix(.72,1.,smoothstep(-.4,.4,patchUV.y));
+   base*=1.+.60*pit;
+   n=emboss(n,P,(stands*near(P,9.,30.)+.014*pit)*detail);
    ao=A.x;rough=.93;rim=.05;
 `
 // Iron, steel, copper and brass. The colour is in the corners.
 export const ironPaint=/*glsl*/`
    ${distanceField}${grime}
-   float edge=0.;
+   float edge=0.,dome=0.;
    float red=smoothstep(.55,.70,quick.g*.55+slow.r*.45+.16*stroke.x);
    base=C*(.80+.28*quick.r+.46*stroke.x-.20*stroke.z);
    if(A.y>0.){
@@ -102,6 +115,7 @@ export const ironPaint=/*glsl*/`
          float under=(1.-smoothstep(size,size*2.1+soft,length(vec2(along,up_+size*.45*sign(s.y)))))*fade*(1.-head);
          base*=1.-.42*under;
          base=mix(base,base*1.32+.01,head);
+         dome=.55*size*sqrt(max(0.,1.-d*d/(size*size)))*fade;
       }
    }
    base=mix(base,mix(vec3(.21,.082,.035),C,.35)*(.7+.6*quick.r),red*.50);
@@ -110,6 +124,10 @@ export const ironPaint=/*glsl*/`
    base*=1.-.22*smoothstep(.52,.68,run)*(1.-step(.62,an.y));
    ao=A.x;rough=.80;rim=.12;
    n=normalize(n+vec3(fine.g-.5,0.,fine.b-.5)*.06*detail);
+   // Heads of rivets are round, and rust is rough.
+   float pit=grit(w,near(P,2.,9.)*detail);
+   base*=1.+(.16+.50*red)*pit;
+   n=emboss(n,P,(dome*near(P,6.,20.)+(.002+.007*red)*pit)*detail);
 `
 export const boardPaint=/*glsl*/`
    ${distanceField}
@@ -128,6 +146,10 @@ export const boardPaint=/*glsl*/`
    base=mix(base,base*1.38+.012,edge*.5*step(h.y,.3));
    base*=mix(.78,1.,smoothstep(.0,.14,min(rest.x,rest.y)));
    base=mix(base,base*vec3(.72,.68,.70),smoothstep(.55,.68,slow.r)*.6);
+   // Fibres run along the board, and its long edges are round.
+   float pit=grit(vec2(s.x*.16,s.y*1.9)+dice*3.7,near(P,3.,12.)*detail);
+   base*=1.+.58*pit;
+   n=emboss(n,P,((.009+.005*dice)*many*smoothstep(.0,.13,min(f,1.-f))*near(P,8.,24.)+.0055*pit)*detail);
    ao=A.x;rough=.95;rim=.08;
 `
 // Many things of one kind may each have a shade of their own.

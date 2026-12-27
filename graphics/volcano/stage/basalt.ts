@@ -15,8 +15,8 @@ type Dice=ReturnType<typeof rng>
 export const basalt=(u:Fields,close=true)=>{
    const m=material(u,`
    #ifdef CLOSE
-   float near=distance(P,cameraPosition);
-   if(smoothstep(.12,.36,near)<sift(gl_FragCoord.xy))discard;
+   float close_=distance(P,cameraPosition);
+   if(smoothstep(.12,.36,close_)<sift(gl_FragCoord.xy))discard;
    #endif
    vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
    if(dot(facet,cameraPosition-P)<0.)facet=-facet;
@@ -43,6 +43,10 @@ export const basalt=(u:Fields,close=true)=>{
    add=vec3(2.5,.46,.04)*warm*exp(-low*3.1)*(.5+.6*grain.b)*step(-.3,P.y-plan.g*50.);
    add+=vec3(2.9,.62,.06)*joint*warm*exp(-low*.42)*step(.52,mark)*(.7+.3*sin(t*1.3+A.y*40.));
    n=normalize(mix(n,facet,.9)+(fine.gbr-.5)*.16*detail);
+   // Where the shaft cooled in courses there is a notch, and the skin between is full of bubbles.
+   float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y),near(P,3.,14.)*detail);
+   base*=1.+.66*pit;
+   n=emboss(n,P,((.022*smoothstep(.0,.035,min(band,1.-band))*(1.-A.z)*(1.-cap)+.018*fine.r)*near(P,9.,30.)+.010*pit)*detail);
    ao=A.x*(1.-.4*joint)*mix(.82,1.,grain.r);
    rim=.2;rough=.9;`,{},T.FrontSide)
    if(close)m.defines={...m.defines,CLOSE:1}
@@ -55,8 +59,8 @@ export const basalt=(u:Fields,close=true)=>{
 export const soffit=(u:Fields)=>{
    u.plates??={value:fracture()}
    const m=material(u,`
-   float near=distance(P,cameraPosition);
-   if(near<.36&&smoothstep(.12,.36,near)<sift(gl_FragCoord.xy))discard;
+   float close_=distance(P,cameraPosition);
+   if(close_<.36&&smoothstep(.12,.36,close_)<sift(gl_FragCoord.xy))discard;
    vec4 wide=texture(randomField,P.xz*.041+P.y*.02);
    vec4 fine=texture(randomField,P.xz*.57+P.y*.31);
    float steep=1.-smoothstep(.5,.78,abs(n.y));

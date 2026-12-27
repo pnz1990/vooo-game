@@ -105,6 +105,9 @@ const floorPaint=/*glsl*/`
    float rut=exp(-sq((r-9.6)*1.6))+exp(-sq((r-14.4)*2.4))*.8;base*=1.-.13*rut*smoothstep(.35,.7,quick.b);
    base=mix(base,base*vec3(.62,.56,.55),smoothstep(.60,.72,slow.g*.6+quick.b*.4)*.5);
    n=normalize(n+vec3(fine.g-.5,0.,fine.b-.5)*.10*detail+vec3(grain.g-.5,0.,grain.r-.5)*.08);
+   float pit=grit(vec2(along*.16+dice*7.,cross_*1.9),near(P,3.,12.)*detail);
+   base*=1.+.55*pit;
+   n=emboss(n,P,((.007+.004*dice)*smoothstep(.0,.035,min(gapA,gapR))*near(P,8.,24.)+.005*pit)*detail);
    ao=A.x*(1.-.42*smoothstep(1.3,0.,${C.r.toFixed(1)}-r));rough=.90;rim=.08;
 `
 export const roundPaints=(u:Fields)=>({wall:material(u,wallPaint),floor:material(u,floorPaint),veil:glassOf(u)})

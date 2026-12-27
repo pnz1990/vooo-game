@@ -24,6 +24,7 @@ walk or to all cast shadows belongs in one shared file.
 | Crumbs of any ground, seen from near | `src/render/closeup.ts` (`closeup`) | How much of it: 1 for earth and stone, about .6 for grass |
 | Slabs with a depth: gaps one looks into | `src/render/slabs.ts` (`slabsOf`) | Where in the picture of plates, how many to a metre, how deep |
 | A closed cover of grass on any ground | `src/art/sward.ts` (`sward`) | Its ground meshes, the bodies that may lie on them, and `growth`: the lines of its ground paint that say what colour a root has and whether anything grows there |
+| Pores, grains and fibres from a stride away | `src/render/grit.ts` (`grit`) | The paint's own metres; known to every paint made by `material`. Ground takes `closeup` instead |
 | Relief of anything painted | `src/render/emboss.ts` (`emboss`, `near`) | A height in metres; known to every paint made by `material` |
 | Maps that follow from numbers alone (light volumes, clouds, patterns) | `src/render/bakery.ts` (`bake`), `oven.ts` | An `oven.ts` of its own with its recipes, and a line in `main.ts` that says where it is. Other cores work them out while the island is built |
 | Where on a path, a bough or a ramp somebody is nearest | `src/world/line.ts` (`Line`); `Course` has one inside | Its points |
