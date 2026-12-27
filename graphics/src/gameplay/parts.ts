@@ -152,9 +152,7 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
       if(this.use(o))return
       for(const p of this.parts)if(p.use?.(o))return
       if(o.kind!=='chest'||this.unlocked(o))return
-      this.unlock(o)
-      this.prize=o;this.revealAge=0
-      r.cue('chestOpen',o.at)
+      this.receive(o)
       const gold=this.gold(o),present=this.setting.presents[o.id]
       if(gold){r.coins+=gold;r.speak(gold+' gems! '+(o.text||'Somebody hid them well.'),4.6)}
       else if(present){r.dirty=true;r.speak(present.says,6.4)}
@@ -163,6 +161,12 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
          j.hearts=Math.min(j.maxHearts,j.hearts+1);r.cue('heart',o.at)
          r.speak(j.hearts===j.maxHearts?'Every heart is full!':'One heart back!')
       }
+   }
+   /** He holds it up. Out of a chest, or wherever else something lies that is good for something. */
+   receive(o:P){
+      const {r}=this,present=this.setting.presents[o.id]
+      this.unlock(o);this.prize=o;this.revealAge=0;r.cue('chestOpen',o.at)
+      if(o.kind!=='chest'&&present)r.speak(present.says,6.4)
    }
    /** What only this island has, and is too small to be a part. */
    protected use(_o:P):boolean{return false}

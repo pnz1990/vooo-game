@@ -1,3 +1,4 @@
+import {isHand} from './hands'
 // What gems buy. Moss the snail sells it on every island and brings something
 // new to each of them. What is bought stays with Vooo wherever he goes, and
 // gems from anywhere will do.
@@ -40,4 +41,4 @@ export function eat(flags:Set<string>){
    flags.delete(pies+n);flags.add(pies+(n+1))
 }
 // Bought, worn, sipped: it is his, not the island's.
-export const belongs=(flag:string)=>/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'||flag==='bite'||flag==='bite:2'||flag==='soaked'||flag==='dented'||flag==='posted'||flag==='posted:2'||/^card:\d$/.test(flag)
+export const belongs=(flag:string)=>isHand(flag)||/^(ware|wear|pies):/.test(flag)||flag==='moss'||flag==='mossTale'||flag==='sipped'||flag==='sipped:2'||flag==='bite'||flag==='bite:2'||flag==='soaked'||flag==='dented'||flag==='posted'||flag==='posted:2'||/^card:\d$/.test(flag)

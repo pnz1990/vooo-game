@@ -18,7 +18,7 @@ const bindings:Record<string,string>={
   ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',
   Space:'jump',KeyE:'act',Enter:'next',ShiftLeft:'dash',ShiftRight:'dash',
-  KeyR:'tool',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
+  KeyR:'tool',KeyT:'swap',KeyB:'bubble',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
   KeyV:'centre',KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
   AltLeft:'soft',AltRight:'soft'
 }

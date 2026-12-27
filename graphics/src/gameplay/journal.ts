@@ -36,7 +36,8 @@ const given:Partial<Record<Island,Record<string,string>>>={
    volcano:{roseEmber:'rose2'},
    cherry:{roseCloud:'rose3',sling:'sling',parasol:'parasol',loftChest:'twins',nookChest:'bell',fallChest:'magnet',denChest:'flask',barrowChest:'storm',cradleChest:'comet'},
    banana:{hallChest:'soles',tideChest:'lunch',yardChest:'cogs',...moved,balconyChest:'cap',sword:'sword',cageChest:'whirl',ledgeChest:'duck',cardChest:'card',letterChest:'letter',doveChest:'pigeon',wagonChest:'alarm',logeChest:'label'},
-   grape:{bootsChest:'boots'}
+   grape:{bootsChest:'boots'},
+   cotton:{moon:'boomerang',bubble:'bubble',rain:'rain'}
 }
 /** Out of a chest on this very island. Two islands may have a chest of the same name. */
 export const own=(name:Island,gift:string,flags:ReadonlySet<string>)=>{const g=given[name];if(g)for(const id in g)if(g[id]===gift&&flags.has(id))return true;return false}

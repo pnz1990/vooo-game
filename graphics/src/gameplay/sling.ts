@@ -2,6 +2,8 @@ import {V,clamp,damp,wrap} from '../math'
 import type {Sfx} from '../../../src/audio/audio'
 import type {Orders,Player} from './player'
 import type {Gifts} from './gifts'
+import {Boomerang} from './boomerang'
+import {held} from './hands'
 
 // The slingshot comes out of a chest in the Cherry Sky. From then on it is on
 // his hip wherever he goes. How it looks for something to hit, how it is drawn
@@ -21,6 +23,7 @@ export interface Shot<M extends Mark=Mark>{p:V;from:V;to:V;mark?:M;age:number;sp
 export interface Archer{
    readonly hero:Player
    readonly gifts:Pick<Gifts,'has'|'owns'>
+   readonly journal?:{flags:Set<string>;carries(tool:string):boolean}
    readonly floor:{rock?:{hit(at:V,way:V,far:number):{distance:number;point:V}|null|undefined}}
    t:number
    cue(kind:Sfx,at:V):void
@@ -35,7 +38,7 @@ export interface Range<M extends Mark>{
 }
 // With an address on them they go farther, but only to whoever it says there:
 // a target stays as far away as it was meant to be.
-export const range=20,posted=32,nock=.13,rate=.42,brisk=.22,ricochet=8
+export const range=20,posted=32,nock=.13,reach=15,rate=.42,brisk=.22,ricochet=8
 const line=new V(),eye=new V()
 export class Sling<M extends Mark=Mark>{
    // Everybody it could hit, and what happens to him then. The sword asks, too.
@@ -53,21 +56,24 @@ export class Sling<M extends Mark=Mark>{
    private last=-9
    private pending=-1
    private look=0
-   constructor(readonly r:Archer,private readonly on:Range<M>){}
-   get armed(){return this.on.armed()}
+   /** The other thing for far away. It is aimed just like the slingshot. */
+   readonly disc:Boomerang<M>
+   constructor(readonly r:Archer,private readonly on:Range<M>){this.disc=new Boomerang<M>(r,()=>on.marks(),(m,at)=>{m.hit?.(at);on.strike(m,at)})}
+   get moon(){const {journal}=this.r;return !!journal&&held(journal,'far')?.id==='boomerang'}
+   get armed(){return this.on.armed()||this.moon}
    reset(){
       this.aim=this.spare=undefined;this.shots.length=0
-      this.raise=this.draw=this.aimAge=0;this.pending=-1
+      this.raise=this.draw=this.aimAge=0;this.pending=-1;this.disc.reset()
    }
    // Nearest to where the player looks wins, and only what is in sight.
    private seek(){
-      const {hero:h,floor,gifts}=this.r
+      const {hero:h,floor,gifts}=this.r,{moon}=this
       let best:M|undefined,score=Infinity,next:M|undefined,second=Infinity
       eye.copy(h.p).y+=1.18
       for(const m of this.on.marks()){
          line.subVectors(m.at,eye)
          const d=line.length()
-         if(d>(m.far??(m.foe&&gifts.has('label')?posted:range))||d<(m.close?.25:1.1))continue
+         if(d>(moon?reach:m.far??(m.foe&&gifts.has('label')?posted:range))||d<(m.close?.25:1.1))continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)
@@ -78,12 +84,13 @@ export class Sling<M extends Mark=Mark>{
             best=m;score=value
          }else{next=m;second=value}
       }
-      this.spare=gifts.has('twins')?next:undefined
+      this.spare=gifts.has('twins')&&!moon?next:undefined
       if(best?.id!==this.aim?.id)this.aimAge=0
       this.aim=best
    }
    private loose(){
       const {r,look,aim:m}=this,h=r.hero,from=h.p.clone()
+      if(this.moon){this.disc.throw(look,m);this.on.loosed?.();return}
       from.y+=1.06
       from.x+=Math.sin(h.yaw)*.42;from.z+=Math.cos(h.yaw)*.42
       const to=m?m.at.clone():from.clone().add(new V(Math.sin(look)*17,-1.2,-Math.cos(look)*17))
@@ -115,7 +122,7 @@ export class Sling<M extends Mark=Mark>{
       this.aimAge+=dt
       if(free)this.seek();else this.aim=undefined
       const since=r.t-this.last
-      if(orders.shoot&&free&&!h.stun&&since>(r.gifts.owns('band')?brisk:rate)&&this.pending<0){this.pending=0;this.last=r.t}
+      if(orders.shoot&&free&&!h.stun&&since>(r.gifts.owns('band')?brisk:rate)&&this.pending<0&&!this.disc.out){this.pending=0;this.last=r.t}
       orders.shoot=false
       if(this.pending>=0){
          // Turn to the target while the band goes back, then let go.
@@ -143,5 +150,6 @@ export class Sling<M extends Mark=Mark>{
          if(foe&&r.gifts.has('cogs')&&(s.hops??0)<2)this.bounce(s)
       }
       while(this.shots.length&&this.shots[0].spent>.3)this.shots.shift()
+      this.disc.step(dt)
    }
 }

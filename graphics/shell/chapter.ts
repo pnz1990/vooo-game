@@ -11,7 +11,8 @@ import {musicMeter} from './sound/player'
 import {Controller} from './controller'
 import {MelodicaPanel} from './ui/melodica'
 import {Display,el,type Edition,type Screen,type Tale} from './ui/screen'
-import type {Lore} from './ui/song'
+import type {Lore,Tune} from './ui/song'
+import {held,hold,swap} from '../src/gameplay/hands'
 import {clamp,type V} from '../src/math'
 import {Readout} from '../src/render/readout'
 import type {Meter} from '../src/render/meter'
@@ -34,6 +35,8 @@ export interface Cue{kind:string;at:V;tone?:number;phrase?:number}
 export interface Journeyman extends Tale{
    journal:Journal
    dirty:boolean;t:number;checkpointTime:number;teaching:boolean;trading:boolean
+   lesson?:Tune;sing():void
+   readonly bubble:Tale['bubble']&{cast():boolean}
    sounds:Cue[]
    // Somebody on the way who has something to say.
    chat?:Chat
@@ -96,7 +99,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    audio.setMusicLevel(plan.band)
    const next=after(name)
    const hud=new Display(run,send,plan.edition,next?.title)
-   const music=new MelodicaPanel(audio,()=>switchTo('play'),solo=>{run.remember(solo);save()},plan.lore)
+   const music=new MelodicaPanel(audio,()=>switchTo('play'),(solo,tune)=>{if(tune==='rain'){run.sing();showered=.01}else run.remember(solo);save()},plan.lore)
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
    const budget=new FrameBudget(persist?wonted():undefined)
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
@@ -126,7 +129,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       (box.querySelector<HTMLElement>('.gold')??box.querySelector<HTMLElement>('button'))?.focus({preventScroll:true})
    }
    let lines:Line[]=[],line=0,then:()=>void=()=>{}
-   let last=performance.now(),sinceSave=0,answered=0,gone=false
+   let last=performance.now(),sinceSave=0,answered=0,showered=0,gone=false
 
    function preferences(store=true){
       lens.mode=hud.camera
@@ -192,10 +195,11 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    // Where the melodica is the key to something, it only opens for all the
    // notes in a row, with or without help.
    function openMusic(teach=false){
-      answered=0
+      answered=showered=0
       switchTo('music')
       const gate=run.jan.inTune&&!run.jan.song
-      music.open(ctl.device==='pad'?ctl.pad.make:undefined,log.flags.has('tablet'),teach||gate,gate)
+      music.open(ctl.device==='pad'?ctl.pad.make:undefined,[...log.flags.has('tablet')?['own' as const]:[],...log.carries('rain')||run.lesson==='rain'?['rain' as const]:[]],teach||gate,gate,run.lesson??undefined)
+      run.lesson=undefined
    }
    // Moss hands something over the counter, or does not. The page is written
    // anew, and the same button keeps the focus.
@@ -267,6 +271,19 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
          else if(['back','esc','pause'].includes(key)){audio.play('uiMove');switchTo(came)}
          return
       }
+      // What he holds, out of the satchel or on the way.
+      if(key.startsWith('hold:')){
+         if(screen!=='pause'||!hold(log,key.slice(5)))return
+         audio.play('uiSelect');save();switchTo('pause')
+         el('screen').querySelector<HTMLButtonElement>(`[data-op="${key}"]`)?.focus({preventScroll:true})
+         return
+      }
+      if(key==='swap'){
+         if(screen!=='play'||run.spill||run.trail.prize||!swap(log))return
+         audio.play('uiSelect');run.dirty=true;run.speak(held(log,'far')!.name+'!',1.3)
+         return
+      }
+      if(key==='bubble'){if(screen==='play'&&!run.spill&&!run.trail.prize)run.bubble.cast();return}
       if(screen==='pause'){
          if(key==='pad'){audio.play('uiMove');tryOut('pause');return}
          if(key==='mute'||key==='quality'||key==='camera'){
@@ -338,7 +355,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       ctl.poll(dt)
       if(hud.screen==='music'){
          music.update(dt)
-         if(plan.answered?.()&&(answered+=dt)>1.5)switchTo('play')
+         if(plan.answered?.()&&(answered+=dt)>1.5||showered&&(showered+=dt)>1.9)switchTo('play')
          return
       }
       if(hud.screen==='play'){

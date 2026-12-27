@@ -13,7 +13,7 @@ import type {Sling} from '../gameplay/sling'
 // Whoever carries it, on whatever island.
 interface Slinger{
    readonly hero:{p:V}
-   readonly sling:Pick<Sling,'armed'|'aim'|'aimAge'|'shots'|'raise'|'draw'>
+   readonly sling:Pick<Sling,'armed'|'moon'|'aim'|'aimAge'|'shots'|'raise'|'draw'>
    readonly trail:{prize?:unknown}
    spill?:unknown;showEnd:boolean
 }
@@ -54,7 +54,7 @@ const hand=new V(),hip=new V(-.205,.6,-.1),q0=new T.Quaternion(),q1=new T.Quater
 // other back at the cheek. Everything else keeps moving as it did.
 export function takeAim(node:T.Object3D,hero:Vooo,run:Slinger){
    const {sling}=run,r=hero.rig,w=sling.raise,pull=sling.draw
-   node.visible=sling.armed&&!run.trail.prize&&!run.spill
+   node.visible=sling.armed&&!sling.moon&&!run.trail.prize&&!run.spill
    if(!node.visible)return
    let tilt=0
    const m=sling.aim

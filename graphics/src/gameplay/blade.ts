@@ -24,7 +24,7 @@ export const length=2.05,wide=2.75,rhythm=.27,bite=.085,growth=.14
 // With all three roses, a stroke at full hearts lets petals fly.
 export interface Wave{p:V;dir:V;yaw:number;age:number;span:number;struck:Set<string>}
 export const gale=12.5,flightTime=.72
-interface Swordsman extends Archer{readonly journal:{hearts:number;readonly maxHearts:number}}
+interface Swordsman extends Archer{readonly journal:{hearts:number;readonly maxHearts:number}&NonNullable<Archer['journal']>}
 const line=new V(),eye=new V()
 export class Blade<M extends Mark=Mark>{
    // How long ago the last stroke began, to which side it went, and whether

@@ -14,6 +14,8 @@ import type {Stall} from '../../src/gameplay/stall'
 import {spentIn} from '../../src/gameplay/wares'
 import type {Gifts} from '../../src/gameplay/gifts'
 import {things} from '../bag'
+import {choices,held,type Hand} from '../../src/gameplay/hands'
+import type {Bubble} from '../../src/gameplay/bubble'
 import type {V} from '../../src/math'
 import {handheld} from '../../src/render/quality'
 import {pictures} from '../settings'
@@ -36,7 +38,8 @@ export interface Tale extends Company {
    down:number;near?:{id:string;at:Company['hero']['p'];text:string}
    jan:{battling:boolean;hp:number}
    readonly stall:Stall
-   readonly sling:{readonly armed:boolean}
+   readonly sling:{readonly armed:boolean;readonly moon:boolean}
+   readonly bubble:Pick<Bubble,'known'|'up'|'left'|'rest'>
    readonly gifts:Pick<Gifts,'dew'|'marks'|'lit'|'grounded'|'owns'|'fly'>
    readonly trail:Company['trail']&{prompt(o?:unknown):string}
    objective():{at:Company['hero']['p'];hint:string}
@@ -69,6 +72,7 @@ export interface Edition {
 }
 // Gems are gems, wherever they were found.
 export const purse=({coins,journal}:Tale)=>Math.max(0,coins+journal.abroad-spentIn(journal.flags))
+const emblem:Record<string,'tool'|'moon'|'sword'>={sling:'tool',boomerang:'moon',sword:'sword'}
 const number=['I','II','III','IV','V','VI','VII','VIII','IX','X']
 function skin(book:Edition){
  return `
@@ -82,7 +86,7 @@ function skin(book:Edition){
       <button data-op="call" id="task" title="Ask Pip to lead the way (C)">
         <span id="needle">${icon.arrow}</span><span id="taskText"></span>
       </button>
-      <nav>${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
+      <nav>${orb('bubble','Bubble Spell (B)','spell')}${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
    </header>
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
    <div id="newHeart" role="status" hidden>
@@ -186,7 +190,7 @@ export class Display{
          <span class="stamp">${book.title} · ${number[run.section]} &nbsp;·&nbsp; ${clockText(book.hour(journal.clock))}</span><h2>${area.name}</h2>
          <p class="goal">${run.objective().hint}</p>
          <div class="seedLine">${icon.seed} ${run.seeds} / 3 Star Seeds <span>·</span> ${run.seeds===3?'Heart Container earned':'Find all three for a heart'}</div>
-         ${this.bag()}
+         ${this.hands()}${this.bag()}
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('pad','Controller')}${button('map','Island map')}${button('world','World map')}
@@ -223,9 +227,22 @@ export class Display{
      const list=[...things(this.run.journal.flags,this.run.journal.name),...(this.book.bag?.(this.run)??[])]
      return list.length?`<ul class="bag">${list.map(o=>`<li><b>${o.name}</b> ${o.does}</li>`).join('')}</ul>`:''
   }
+  // One thing for far away, one for near, and the shield. Whoever has only one of a kind has nothing to choose.
+  private hands(){
+     const j=this.run.journal,slot=(hand:Hand,name:string)=>{
+        const all=choices(j,hand),now=held(j,hand)
+        return `<div class="slot"><span class="stamp">${name}</span>${all.length?all.map(o=>`<button type="button" data-op="hold:${o.id}" class="tool-card" aria-pressed="${o===now}" title="${o.does}">${icon[emblem[o.id]]}<b>${o.name}</b></button>`).join(''):'<i>Nothing yet</i>'}</div>`
+     }
+     if(!choices(j,'far').length&&!choices(j,'near').length)return ''
+     return `<div class="hands">${slot('far','Far')}${slot('near','Near')}${j.flags.has('shield')||j.carries('shield')?`<div class="slot"><span class="stamp">Always</span><span class="tool-card" aria-pressed="true">${icon.guard}<b>Acorn Shield</b></span></div>`:''}</div>`
+  }
+  private inHand=''
   private armed(){
-     const has=this.run.sling.armed
+     const {sling,bubble}=this.run,has=sling.armed,now=sling.moon?'moon':'tool'
+     if(now!==this.inHand){this.inHand=now;const b=this.container.querySelector('[data-touch=tool]');if(b){b.innerHTML=icon[now];b.setAttribute('aria-label',sling.moon?'Moon Boomerang':'Slingshot')}}
      this.container.classList.toggle('armed',has)
+     this.container.classList.toggle('spelled',bubble.known)
+     if(bubble.known){const s=this.container.querySelector<HTMLElement>('.spell')!;s.style.setProperty('--full',(bubble.up?bubble.left/60:bubble.rest>0?1-bubble.rest/45:1).toFixed(2));s.classList.toggle('up',bubble.up);s.classList.toggle('tired',bubble.rest>0)}
      return has
   }
   preferences(){
@@ -251,7 +268,9 @@ export class Display{
        [on('guard')??'Q','Bonk / guard'],[on('music')??'F','Melodica'],
        [on('centre')??'V','Reset camera']
     ]
-    if(this.armed())list.push([shot,'Slingshot'])
+    if(this.armed())list.push([shot,held(this.run.journal,'far')?.name??'Slingshot'])
+    if(choices(this.run.journal,'far').length>1&&!pad&&!touch)list.push(['T','Other tool'])
+    if(this.run.bubble.known)list.push([touch?'Bubble':pad?nameOf(make,'guard')+' + '+nameOf(make,'act'):'B','Bubble Spell'])
     if(this.run.journal.carries('sword'))list.push([shot,'Sword, up close'])
     if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':'Hold '+(on('jump')??'Space'),'Parasol'])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')

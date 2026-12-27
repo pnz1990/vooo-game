@@ -65,7 +65,11 @@
 
 #modes{display:flex;align-items:center;justify-content:center;gap:clamp(1px,.5vw,12px);margin:.94em auto 0}
 #modes button{padding:.46em 1.05em;border-radius:2em;font-weight:600;color:#e7dfc4;font-size:clamp(13px,1.49vw,17px);background:#07172252}
-#modes button:hover{color:white}
+#modes button:hover,#tunes button:hover{color:white}
+#tunes{display:flex;justify-content:center;gap:.6em;margin:.5em auto 0}
+#tunes button{padding:.34em 1em;border-radius:2em;font-weight:600;color:#e7dfc4;font-size:clamp(12px,1.3vw,16px);background:#07172252;border:1px solid #f9e6bd44}
+#tunes button[aria-pressed=true]{border-color:#ffe69d;color:#ffe69d}
+#tunes+#modes{margin-top:.5em}
 #modes button[aria-pressed=true]{background:#ffe69d;color:#142938;text-shadow:none}
 .bud{
  display:flex;align-items:center;justify-content:center;

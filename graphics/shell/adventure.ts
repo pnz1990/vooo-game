@@ -7,6 +7,7 @@ import {conversation} from '../src/cast/conversation'
 import {showTime,type Discovery} from '../src/cast/discovery'
 import type {Pip} from '../src/cast/pip'
 import type {Vooo} from '../src/cast/vooo'
+import type {Charms} from '../src/cast/charms'
 import type {Company,Speaker} from '../src/gameplay/company'
 import type {Chat} from '../src/gameplay/folk'
 import type {Orders} from '../src/gameplay/player'
@@ -17,9 +18,9 @@ import {Motion,tick} from './motion'
 interface Scenery{
    scene:Scene
    camera:PerspectiveCamera
-   room:{hero:Vooo;spirit:Pip;group:Object3D}
+   room:{hero:Vooo;spirit:Pip;group:Object3D;charms:Charms}
    shades:{dirty():void}
-   state:{hour:number;focus:number}
+   state:{hour:number;focus:number;wetness:number}
    draw(clock:number):void
 }
 interface Lens{near?:Near;mode:string;angle:number;pitch:number;reset(pan?:boolean):void;recover():void;point(at:V,aside?:number):void;render(dt:number):void}
@@ -164,6 +165,7 @@ export abstract class Adventure<R extends Told,G extends Scenery,L extends Lens>
       }
       if(run.jan.story)this.talk()
       else if(run.chat)chatShot(g.camera,g.room.hero,g.room.spirit,run.chat,run,this.clock)
+      g.room.charms.render(run as never,g.state,this.clock,camera.position)
       g.draw(this.clock)
    }
    protected finish(){}

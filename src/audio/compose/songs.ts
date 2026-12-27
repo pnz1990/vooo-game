@@ -318,6 +318,31 @@ export const HUSH_DEGREES: { d: number; b: number }[] = [
 /** the note it was always missing */
 export const HUSH_HOME = C4;
 
+/** The Rain Song. Somebody in the caverns teaches it who has cried it many times. No tablet has it, and no level belongs to it. */
+export const RAIN: MelodicaSong = {
+  id: 'rain',
+  level: 0,
+  name: 'Rain Song',
+  purpose: 'Wherever it is played, a cloud comes, and it rains.',
+  verse: 'Drop by drop by drop it falls, and at the end there is a puddle.',
+  memory: 'A small cloud sang it to itself, because nobody wanted to be rained on.',
+  tonic: 0,
+  mode: 'major',
+  meter: 4,
+  bpm: 104,
+  notes: [
+    { m: C5, b: 1 },
+    { m: A4, b: 1 },
+    { m: G4, b: 2 },
+    { m: C5, b: 1 },
+    { m: A4, b: 1 },
+    { m: G4, b: 2 },
+    { m: E4, b: 2 },
+    { m: C4, b: 2 },
+  ],
+  gate: false,
+};
+
 export function songFor(level: number): MelodicaSong | null {
   return SONGS.find((s) => s.level === level) ?? null;
 }

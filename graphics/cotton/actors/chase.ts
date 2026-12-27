@@ -1,7 +1,7 @@
 import type {PerspectiveCamera} from 'three'
 import {CameraRoutes} from '../../src/camera/routes'
 import {FollowCamera,type Stand} from '../../src/camera/follow'
-import {V,smooth} from '../../src/math'
+import {V,damp,smooth,wrap} from '../../src/math'
 import type {Run} from '../game/run'
 import {comb,roads,roll,start} from '../stage/land'
 
@@ -15,5 +15,11 @@ const stands:Stand[]=[{share:over,turn:0,pitch:.80,wide:3.4},{share:along,turn:0
 export class Chase extends FollowCamera<Run>{
    constructor(lens:PerspectiveCamera,run:Run){super(lens,run,{routes:new CameraRoutes(Object.values(roads)),prelude:overlook,stands});this.reset()}
    protected override get showing(){return this.run.trail.scene}
+   /** Down the slide it stays behind him, and looks ahead round the bend. */
+   override steer(dt:number,forward:number,side:number){
+      const {coil,hero}=this.run
+      if(coil.sliding>=0){const to=Math.atan2(Math.sin(hero.yaw),-Math.cos(hero.yaw));this.heading+=wrap(to+.18-this.heading)*(1-Math.exp(-4.2*dt));this.pitch=damp(this.pitch,.30,3,dt)}
+      super.steer(dt,forward,side)
+   }
    protected override get directed(){return !!this.run.trail.ride||!!this.run.trail.scene}
 }

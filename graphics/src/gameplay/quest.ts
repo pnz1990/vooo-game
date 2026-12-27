@@ -7,6 +7,8 @@ import {squall} from './gifts'
 import {Player,type Orders,type Support} from './player'
 import {rewardSeed} from './rewards'
 import {Wedge} from './wedge'
+import {Bubble} from './bubble'
+import {Weather} from './weather'
 import type {Item} from './atlas'
 import type {Cue,Fall} from './company'
 import type {Journal} from './journal'
@@ -50,6 +52,9 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    // Somebody is standing at the counter.
    trading=false
    readonly sounds:Cue[]=[]
+   /** What protects him for a minute, and what falls from above. */
+   readonly bubble:Bubble
+   readonly weather=new Weather()
    t=0
    dirty=false
    coins=0
@@ -61,6 +66,8 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    showEnd=false
    // The melodica comes out by itself, with the golden keys lit.
    teaching=false
+   /** Which song that is about, if it is not the island's own. */
+   lesson?:'rain'
    down=0
    spill?:Fall
    near?:P
@@ -76,6 +83,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
+      this.bubble=new Bubble(this as never)
       this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
       for(const item of floor.book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
    }
@@ -137,6 +145,14 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    abstract mark(o:P):void
    abstract objective():Aim
 
+   /** He has played the Rain Song. */
+   sing(){
+      const {journal:j,hero}=this
+      if(!j.carries('rain')){j.flags.add('rain');this.dirty=true}
+      this.weather.rain();this.cue('splash',hero.p);this.rained()
+   }
+   protected rained(){}
+
    // ----------------------------------------------------------- the rules
    protected stand(o:P):{at:V;yaw:number}{
       const [east,north,heading]=this.spawns[o.id]??this.beside
@@ -150,7 +166,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
       this.spill=this.near=undefined
       this.wound=-9
       this.reach=this.down=this.combo=0
-      this.wedge.reset()
+      this.wedge.reset();this.bubble.reset()
       const o=this.book.named.get(journal.checkpoint)
       if(o){
          const {at,yaw}=this.stand(o)
@@ -174,8 +190,9 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    hurt(source:V,fall=false,shove=this.shove){
       const h=this.hero
       if((!fall&&h.immune>0)||this.down>0||this.spill)return
+      if(!fall&&this.bubble.holds()){h.push.copy(h.p).sub(source).setY(0).normalize().multiplyScalar(shove*.45);h.immune=.5;return}
       // A single knock that sends him over the edge costs one heart.
-      if(fall?this.t-this.wound>1.05&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
+      if(fall?this.t-this.wound>1.05&&!this.bubble.holds()&&!this.gifts.float():!this.gifts.ward())this.journal.hearts--
       this.wound=fall?-9:this.t
       this.dirty=true
       this.combo=0
@@ -314,6 +331,8 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
          if(this.down<=0)this.revive()
          return
       }
+      // With the shield up, the button for everything blows a bubble.
+      if(input.interact&&input.guard&&this.bubble.known){input.interact=false;this.bubble.cast()}
       this.before()
       const occupied=this.occupied
       this.hero.leaps=this.airy&&this.journal.carries('boots')?3:2
@@ -326,7 +345,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
       if(this.perils())return
       if(!this.trail.scene)this.threats(dt,input)
       this.after(dt)
-      this.gifts.step(dt);this.tips.step(dt)
+      this.gifts.step(dt);this.tips.step(dt);this.bubble.step(dt);this.weather.step(dt)
       this.pick()
       if(occupied){this.visit();return}
       // Honour the prompt that was visible when the button went down. Allow a

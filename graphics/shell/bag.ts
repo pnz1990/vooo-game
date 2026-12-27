@@ -24,6 +24,9 @@ export const gifts:Record<string,Thing>={
    alarm:{name:'Alarm Clock',does:'After a knock, nothing can hurt Vooo for twice as long.'},
    pigeon:{name:'Post Pigeon',does:'Looks for a heart when one is missing, once a minute.'},
    label:{name:'Address Label',does:'Pebbles reach foes from much farther away.'},
+   boomerang:{name:'Moon Boomerang',does:'Hits everything on its way out and home, and brings gems along.'},
+   rain:{name:'Rain Song',does:'Play it on the melodica, and it rains. Anywhere.'},
+   bubble:{name:'Bubble Spell',does:'For a minute nothing can hurt Vooo. Then it has to rest. Guardians burst it.'},
    boots:{name:'Wind Boots',does:'A third jump, off thin air. Older islands join in once they sing again.'}
 }
 const other:Record<string,Thing>={

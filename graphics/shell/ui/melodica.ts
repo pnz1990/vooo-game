@@ -2,7 +2,8 @@ import type {AudioEngine} from '../../../src/audio/audio'
 import {noteName,letter} from '../../../src/audio/compose/songs'
 import {MelodicaMic} from '../../../src/music/melodica/mic'
 import {reeds,naturals,isBlack} from '../../src/cast/melodica'
-import {SongSheet,tabs,type Lore} from './song'
+import {songFor} from '../../../src/audio/compose/songs'
+import {SongSheet,tabs,tuneTabs,type Lore,type Tune} from './song'
 import {glyph} from './emblems'
 import {button,el,put} from './screen'
 import {nameOf,type Make} from '../pad'
@@ -47,17 +48,19 @@ export class MelodicaPanel{
    private padOff=0
    private sheet?:SongSheet
    private pad?:Make
-   constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean)=>void,readonly lore:Lore){
+   constructor(readonly audio:AudioEngine,readonly exit:()=>void,readonly finish:(solo:boolean,tune:Tune)=>void,readonly lore:Lore){
       addEventListener('blur',()=>{if(this.active)this.silence()})
    }
-   open(pad:Make|undefined,unlocked:boolean,teach=false,gate=false){
+   /** `knows`: which songs he knows, or is about to learn. `first`: the one that lies open. */
+   open(pad:Make|undefined,knows:readonly Tune[],teach=false,gate=false,first:Tune=knows[0]??'own'){
+      const unlocked=knows.length>0
       this.active=true;this.pad=pad
       this.cursor=64
       el('screen').innerHTML=`
        <section id="musicSheet" aria-label="Blue melodica">
         <div class="stamp" id="musicLabel">${this.lore.island} · Free play</div>
         <h2 id="songName">Bramble’s melodica</h2>
-        ${unlocked?tabs():''}
+        ${knows.length>1?tuneTabs(songFor(this.lore.level)?.name??''):''}${unlocked?tabs():''}
         <div id="notation"><span id="played" aria-live="polite">♪</span></div>
         <p id="tutor">Play the keys or use your own melodica.</p>
         <div class="instrument">${mouthpiece}
@@ -95,7 +98,7 @@ export class MelodicaPanel{
          if(key)this.tap(Number(key.dataset.note))
       }
       if(unlocked){
-          this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate,this.lore)
+          this.sheet=new SongSheet(this.audio,this.keys,this.finish,gate,this.lore,first,knows)
           this.sheet.select(teach?'guided':'free')
       }
       put('musicTip',pad?`Left and right pick · ${nameOf(pad,'ok')} plays · ${nameOf(pad,'back')} exits`+(unlocked?` · ${nameOf(pad,'listen')} listen · ${nameOf(pad,'guide')} show me · ${nameOf(pad,'heart')} by heart`:''):'F3 to C6  ·  32 keys')
@@ -191,6 +194,7 @@ export class MelodicaPanel{
           this.sheet.select(selection)
           return
       }
+      if(this.sheet&&key.startsWith('tune:')){this.silence();this.sheet.sing(key.slice(5) as Tune);return}
       if(['pause','back','esc','music','map'].includes(key))this.exit()
       else if(key==='microphone')void this.microphone()
       else if(key==='left'||key==='right'){

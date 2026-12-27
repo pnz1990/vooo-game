@@ -68,9 +68,9 @@ islands can take over later:
 
 | What | Where | For what in here |
 |---|---|---|
-| Light that bounces, also from what is not in the picture | `src/render/probes.ts` | crystals, windows and the light under the hole colour the rock and the floss round them |
+| Light that bounces, also from what is not in the picture | `src/render/bounce.ts`, `src/render/roof.ts` | crystals, windows and the light under the hole colour the rock and the floss round them |
 | Clouds with a body | `src/render/vapour.ts` | mist on the lake, the clouds one can climb, the cloud that cries, the knight's fog |
-| Particles on the card | `src/render/swarm.ts` | sugar dust in the light, spray under the great fall, rain and its splashes, sparks round a crystal that wakes |
+| Particles on the card | `src/render/rain.ts` | rain and where it strikes; dust and spray come from `beams` and `waterfall` |
 | A closed cover of grass, rock with a height, contact shadows, reflections in the picture | already shared | everywhere |
 
 The floor for speed stays: `node tools/bench.mjs --floor`.

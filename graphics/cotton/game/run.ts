@@ -7,7 +7,12 @@ import {Handiwork} from '../../src/gameplay/parts'
 import {Quest,type Aim} from '../../src/gameplay/quest'
 import {Stall} from '../../src/gameplay/stall'
 import {V} from '../../src/math'
+import {Bale} from '../parts/bale'
+import {Coil} from '../parts/coil'
+import {Drizzle} from '../parts/drizzle'
+import {Frogs} from '../parts/frogs'
 import {Great} from '../parts/great'
+import {Needles} from '../parts/needles'
 import {Roll} from '../parts/roll'
 import {Steps} from '../parts/steps'
 import {meadow,nod,outside,roads,shore,start} from '../stage/land'
@@ -34,6 +39,11 @@ export class Run extends Quest<Place,Floor>{
    readonly great:Great
    readonly roll:Roll
    readonly steps:Steps
+   readonly drizzle:Drizzle
+   readonly bale:Bale
+   readonly frogs:Frogs
+   readonly needles:Needles
+   readonly coil:Coil
    /** Wherever the air rises. */
    readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
@@ -54,9 +64,11 @@ export class Run extends Quest<Place,Floor>{
       this.jan=new Knight(this)
       this.trail=new Trail(this)
       this.trail.add(new Folk<Run,Place>(this,people))
-      this.great=new Great(this,isle,{hill:floor.book.get('hillCrystal').at,steps:floor.book.get('stepsCrystal').at})
+      this.great=new Great(this,isle,{hill:floor.book.get('hillCrystal').at,steps:floor.book.get('stepsCrystal').at,coil:floor.book.get('coilCrystal').at})
       this.roll=this.trail.add(new Roll(this,isle,this.great));this.steps=this.trail.add(new Steps(this,isle,this.great))
       this.trail.add(this.great)
+      this.drizzle=this.trail.add(new Drizzle(this,isle));this.bale=this.trail.add(new Bale(this,isle))
+      this.frogs=this.trail.add(new Frogs(this,isle));this.needles=this.trail.add(new Needles(this,isle));this.coil=this.trail.add(new Coil(this,isle,this.great))
       this.resume()
    }
    get sling(){return this.trail.sling}
@@ -96,6 +108,10 @@ export class Run extends Quest<Place,Floor>{
       if(solo)j.flags.add('solo')
       if(!j.flags.has('lullaby')){j.flags.add('lullaby');this.speak('The Lantern Lullaby! Something down in the lake yawned.',4.6)}
       this.dirty=true
+   }
+   protected override rained(){
+      const f=this.journal.flags
+      if(!f.has('rained')){f.add('rained');this.dirty=true;this.speak(this.hero.p.distanceTo(this.drizzle.p)<16?'It is raining! Inside a cave! And look how pleased our cloud is.':'It is raining! Inside a cave!',4.6)}
    }
    /** Which part of the cave he is in. */
    get where(){

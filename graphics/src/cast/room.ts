@@ -6,6 +6,7 @@ import {V} from '../math'
 import {Vooo} from './vooo'
 import {Study} from '../motion/study'
 import {Pip} from './pip'
+import {Charms} from './charms'
 import {home,pipPerch} from '../world/layout'
 
 function cyclorama(u:Fields){
@@ -54,6 +55,7 @@ export class Room{
   study:Study
   moving=false
   spirit:Pip
+  charms:Charms
   outdoors=false
   backdrop:T.Mesh
   active=false
@@ -67,7 +69,8 @@ export class Room{
      this.hero=new Vooo(u)
      this.study=new Study(this.hero)
      this.spirit=new Pip(u)
-     this.group.add(this.backdrop,this.instrument,this.hero.node,this.spirit.node)
+     this.charms=new Charms(u,this.hero)
+     this.group.add(this.backdrop,this.instrument,this.hero.node,this.spirit.node,this.charms.root)
      this.group.name='Model studio'
   }
   open(name:string){

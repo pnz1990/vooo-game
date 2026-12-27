@@ -691,3 +691,18 @@ original pickup height in the arena.
   builds, without a trailing slash. For old builds only, `STRICT=0` allows
   screenshots before the shared tags were introduced. `VULKAN=1` requests
   hardware ANGLE on Linux. Check the reported adapter before comparing runs.
+
+## Since the caverns (level 6)
+
+Every island has these without wiring anything, because they hang on `Quest`, `Sling`, `Room` and `Adventure`:
+
+| What | Rules | Picture |
+|---|---|---|
+| What he holds: one for far, one for near | `src/gameplay/hands.ts` (`choices, held, hold, swap`; flags `hand:<id>` travel in the satchel) | the row "Far, Near, Always" on the satchel's page |
+| Moon Boomerang | `src/gameplay/boomerang.ts`, inside `Sling` (`sling.moon`, `sling.disc`) | `src/cast/moonrang.ts` |
+| Bubble Spell: 60 s, then 45 s of rest, bursts beside a guardian | `src/gameplay/bubble.ts` (`run.bubble`), asked by `Quest.hurt` | `src/cast/bubble.ts` |
+| Rain Song | `src/gameplay/weather.ts` (`run.weather`), `Quest.sing()`, `rained()` for what an island makes of it | `src/render/rain.ts` |
+
+`src/cast/charms.ts` draws the last three for whoever is in the `Room`. A thing that is no chest is held up with
+`trail.receive(place)`. Other shared pieces from there: `crystals`, `floss` (`src/environment`), `flowstone`, `bounce`,
+`roof` (`src/render`).

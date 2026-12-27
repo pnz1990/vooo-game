@@ -177,12 +177,13 @@ export class Gifts<R extends Ground=Ground>{
       for(const {item,home} of this.called.values())item.at.copy(home)
       this.called.clear();this.struck=false;this.peal=0;this.burst.age=9
    }
+   /** The boomerang has gone by it. False if it stays where it is. */
+   fetch(item:Spot){const {journal:j}=this.r;if(this.called.has(item.id)||j.inventory.has(item.id)||!this.there(item)||item.kind==='heart'&&j.hearts>=j.maxHearts)return false;this.called.set(item.id,{item,home:item.at.clone(),speed:0});return true}
    private attract(dt:number){
       const {r}=this,{journal:j,hero:h}=r
-      if(!this.has('magnet'))return
       chest.copy(h.p).y+=.8
       const full=j.hearts>=j.maxHearts&&!(this.has('letter')&&this.posted<2)
-      for(const item of r.book.items){
+      if(this.has('magnet'))for(const item of r.book.items){
          const {at,id,kind}=item
          if(kind==='star'||Math.abs(at.x-chest.x)>pull||Math.abs(at.z-chest.z)>pull||Math.abs(at.y-chest.y)>pull||!this.there(item)||kind==='heart'&&full||this.called.has(id)||j.inventory.has(id))continue
          const d=line.subVectors(at,chest).length()

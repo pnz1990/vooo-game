@@ -3,16 +3,19 @@ import type {PatrolPath} from '../../src/gameplay/enemies'
 import type {Present} from '../../src/gameplay/parts'
 import type {Terrain} from '../../src/gameplay/terrain'
 import {V} from '../../src/math'
-import {booth,comb,corner,ground,hub,meadow,nod,offTop,onTop,ring,start} from '../stage/land'
+import {bale,booth,comb,corner,ground,hub,meadow,nod,offTop,onTop,ring,start} from '../stage/land'
 import {surface} from '../stage/crossings'
 
-export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'folk'|'crystal'
+export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'folk'|'crystal'|'prize'
 export interface Place extends Placed{kind:Kind}
 export interface Roamer extends PatrolPath{id:string;area:number}
 export const areas=['The Keyhole','The Landing','The Rolling Hill','Behind the Hill','The Singing Steps','Nod','The Meadow','The Coil'] as const
 export {surface}
-export const presents:Record<string,Present>={}
-export const gold:Record<string,number>={keyChest:15,tableChest:20,stepsChest:20,hillChest:20}
+export const presents:Record<string,Present>={
+   bubble:{gift:'bubble',name:'Bubble Spell',says:'The Bubble Spell! For a whole minute nothing gets at us. After that it has to rest for a while.',does:'For a minute nothing can hurt Vooo. Guardians burst it.'},
+   moon:{gift:'boomerang',name:'Moon Boomerang',says:'It is the moon! It fell out of the painted sky. And I believe that it comes back when one throws it.',does:'Hits everything on its way out and home, and brings gems along.'}
+}
+export const gold:Record<string,number>={fallChest:25,keyChest:15,tableChest:20,stepsChest:20,hillChest:20}
 const arc=(from:number,to:number,side:number,step=2.1):Knot[]=>{const out:Knot[]=[];for(let s=from;s<=to;s+=step){const p=ring.at(s,side);out.push([p.x,-p.z])}return out}
 export class Directory extends Shared<Place,Roamer>{
    constructor(){
@@ -37,12 +40,15 @@ export class Directory extends Shared<Place,Roamer>{
       this.gems('ramp',[[-38,-27],[-46,-29],[-53,-27.6]],4)
       this.area=3
       lamp('backLight',-68.4,-29.4,3,'Hardly anybody ever comes round the back.',[-71,-26])
+      this.put('drizzle','folk',this.at(corner.x,corner.n),'Drizzle')
       this.gems('back',[[-71.6,-20],[-71.4,-8],[-71,6]],5)
       this.area=4
       lamp('stepsLight',30.4,-31.6,4,'The big crystals here used to sing. One can still see how.',[34,-30])
       this.put('stepsSign','sign',this.at(33.2,-30.6),'The Singing Steps. Do not walk. Jump!',{faces:[31,-29],mark:0})
       this.put('stepsCrystal','crystal',new V(comb.x+comb.wide*comb.count+1.8,ground(comb.x+comb.wide*comb.count+1.8,-31.6),31.6),'')
       this.put('stepsChest','chest',this.at(27.6,-39.6),'It plays a note when it opens. The wrong one.',{faces:[31,-36]})
+      this.put('baleSign','sign',this.at(66.2,-9.4),'PLEASE DO NOT PULL AT THE BALE. We have lost two spoons and a fork already.',{faces:[63,-6],mark:0})
+      this.put('moon','prize',this.at(bale.x,bale.n),'Moon Boomerang')
       this.area=5
       lamp('nodLight',53.4,1.4,5,'The village of Nod. All the windows are lit, all night.',[50,4])
       this.put('tablet','tablet',this.at(nod.x+6.4,nod.n-5.2),'Echo Tablet',{faces:[nod.x,nod.n]})
@@ -51,9 +57,14 @@ export class Directory extends Shared<Place,Roamer>{
       this.put('tableChest','chest',this.at(-27,8),'What a view. Whoever sat here could have slept anywhere.',{faces:[-20,2]})
       this.area=7
       lamp('coilLight',-47.2,30.2,7,'Something up there used to go round.',[-44,28])
+      this.put('coilCrystal','crystal',this.at(-53.4,37.4),'')
+      this.put('pondSign','sign',this.at(33.2,29.0),'Gumbo blows the largest bubbles in the cave. Please do not step in. It takes one along!',{faces:[34,26],mark:0})
+      this.put('bubble','folk',new V(28.6,ground(28.6,44.6),-44.6),'Gloop',{faces:[33,44]})
+      this.put('fallChest','chest',new V(4,ground(4,45.2),-45.2),'Behind a waterfall there is always something. That is a rule.',{faces:[4,40]})
+      this.gems('shelf',[[10,44],[1,44.2]],4);this.gems('shelf2',[[-15.5,43.8],[-24.5,44]],4)
       const walk=(id:string,area:number,a:readonly [number,number],b:readonly [number,number],pace=1)=>this.foes.push({id,area,from:this.at(...a),to:this.at(...b),pace})
       walk('h1',1,[-15,-29],[-20,-22],.9);walk('h2',2,[-37,-8],[-34,4],.9);walk('h3',7,[-32,31],[-24,27],1);walk('h4',6,[45,14],[41,24],.9);walk('h5',4,[24,-26],[28,-20],1);walk('h6',3,[-70,-16],[-73,-2],.8)
-      void start;void hub;void corner;void meadow;void onTop
+      void start;void hub;void meadow;void onTop
    }
 }
 export type Floor=Terrain<Place>

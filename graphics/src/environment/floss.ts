@@ -10,7 +10,7 @@ import type {Fields} from '../render/field'
 // edge. It lets light through, is darkest where two balls meet, and never shines.
 export interface Ball{x:number;y:number;z:number;r:number}
 type Ink=readonly [deep:number,pale:number]
-export const flavours={rose:[0xd98bb4,0xffdfe6],lilac:[0xa58bd0,0xeee2fb],mint:[0x86c4b6,0xe4f8ec],cream:[0xe3bfa4,0xfff3e2],grey:[0x7d8496,0xc3cad6]} as const
+export const flavours={rose:[0xd98bb4,0xffdfe6],lilac:[0xa58bd0,0xeee2fb],mint:[0x86c4b6,0xe4f8ec],cream:[0xe3bfa4,0xfff3e2],grey:[0x9aa4c4,0xe9eef8]} as const
 /** One skin round all of the balls: out from the middle of each to where the outermost one ends. */
 export function heap(d:Draft,balls:readonly Ball[],[deep,pale]:Ink,{seed=1,rough=1,flat=-Infinity,from=3}={}){
    const a=new T.Color(deep),b=new T.Color(pale),c=new T.Color(),dir=new V(),p=new V()
