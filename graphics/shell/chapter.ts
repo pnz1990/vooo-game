@@ -43,7 +43,7 @@ export interface Journeyman extends Tale{
 }
 export interface Stage<R extends Journeyman>{
    readonly run:R
-   readonly g:{canvas:HTMLCanvasElement;renderer:Painter;state:LightStudy;meter:Meter;resize():void;rehearse(draw:()=>void):Promise<unknown>}
+   readonly g:{canvas:HTMLCanvasElement;renderer:Painter;state:LightStudy;meter:Meter;readonly raw:{width:number;height:number};resize():void;rehearse(draw:()=>void):Promise<unknown>}
    readonly lens:ConstructorParameters<typeof Controller>[0]&{mode:'auto'|'manual';render(seconds:number):void;point(at:V):void;readonly angle:number}
    readonly pip:{show(at:V):void;reset(run:R):void}
    readonly gait:{reset(hero:R['hero']):void}

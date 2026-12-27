@@ -6,7 +6,7 @@ import {byHand,card,gone,onCard} from '../gpu/device'
 // picture are asked for, just as they were painted, gathered and shown. Nobody waits for the answer.
 const between=2,later=12,tries=3
 /** So long an answer may take, in seconds: while an island loads the card has a lot to do. */
-const patience=(age:number)=>age<40?25:9
+const patience=(age:number)=>age<40?25:12
 
 /** The brightest of these numbers. `NaN` if one of them is none. */
 export function brightest(raw:ArrayBuffer,half:boolean){
@@ -24,8 +24,10 @@ export class Watch{
    private next=0
    private from=0
    private asked=false
-   private last=0
    private waited=0
+   private drawn=false
+   private alive=false
+   private clock?:ReturnType<typeof setInterval>
    private dark=0
    private room?:GPUBuffer
    constructor(private readonly on=byHand){}
@@ -33,11 +35,12 @@ export class Watch{
    look(encoder:()=>GPUCommandEncoder,shown:GPUTexture,painted:T.Texture,gathered:T.Texture):(()=>void)|undefined{
       if(!this.on)return
       const now=performance.now()
-      // Only time in which pictures are painted counts. A phone that was asleep has missed nothing.
-      const passed=Math.min(250,now-this.last)/1000;this.last=now
+      this.drawn=true
       if(this.asked){
-         this.waited+=passed
-         if(this.waited>patience((now-this.from)/1000)){this.next=Infinity;gone('no answer from the card')}
+         if(this.waited<=patience((now-this.from)/1000))return
+         this.stop()
+         // If it has finished its work since then, it is well, and only this question has been lost.
+         if(!this.alive)gone('no answer from the card')
          return
       }
       if(now<this.next)return
@@ -50,16 +53,23 @@ export class Watch{
          for(const y of [.35,.62]){encoder().copyTextureToBuffer({texture:a.texture,origin:[0,Math.floor(a.texture.height*y)]},{buffer:room,offset:at,bytesPerRow:a.row},[a.texture.width,1]);at+=a.row}
          return {from,size:a.row*2,half:a.half}
       })
-      this.asked=true;this.waited=0
+      this.asked=true;this.waited=0;this.alive=false
+      // Only seconds count in which pictures were painted and answers could come in. A phone that was asleep has missed
+      // nothing, and a check that plays an island without ever pausing for breath cannot hear one.
+      this.clock??=setInterval(()=>{if(this.drawn)this.waited++;this.drawn=false},1000)
       // Only what has been handed over can be waited for.
-      return ()=>void room.mapAsync(GPUMapMode.READ,0,size).then(()=>{
+      return ()=>{
+      void card!.device.queue.onSubmittedWorkDone().then(()=>{this.alive=true},()=>{})
+      void room.mapAsync(GPUMapMode.READ,0,size).then(()=>{
          const got=room.getMappedRange(0,size).slice(0),light=spots.map(s=>brightest(got.slice(s.from,s.from+s.size),s.half));room.unmap()
          this.asked=false
          if(light[2]>0){this.dark=0;return}
          if(++this.dark<tries)return
-         this.next=Infinity;gone(`black picture (painted ${light[0].toFixed(3)}, gathered ${light[1].toFixed(3)})`)
-      },()=>{this.next=Infinity;this.asked=false;gone('the card has stopped answering')})
+         this.stop();gone(`black picture (painted ${light[0].toFixed(3)}, gathered ${light[1].toFixed(3)})`)
+      },()=>{this.stop();gone('the card has stopped answering')})
          // If something is wrong with the watch itself, that is no reason to stop playing.
-         .catch(()=>{this.next=Infinity;this.asked=false})
+         .catch(()=>this.stop())
+      }
    }
+   private stop(){this.next=Infinity;this.asked=false;clearInterval(this.clock)}
 }
