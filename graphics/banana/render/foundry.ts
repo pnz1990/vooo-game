@@ -84,6 +84,7 @@ export class Foundry extends Stage{
       super(canvas,test,49,{sky:skyArc})
       this.houses=houses(lamps);this.bank=ochre(this.houses.hall)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:this.houses.hall.panes},ajar:{value:0},wallAt:{value:-30}})
+      this.beams.dress({BRICK:1},this.bank);this.beams.dust.x=.007
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)

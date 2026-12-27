@@ -50,7 +50,7 @@ export class Forge extends Stage{
       this.terraces=earth(crust(this.u))
       this.embers=drifting(this.u)
       this.resolve=pass(shimmer,{...this.u,...this.ash,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()}})
-      this.resolve.material.defines={ASH:1}
+      this.resolve.material.defines={ASH:1};this.beams.dress({ASH:1},this.ash)
       this.scene.add(this.sky,this.terraces,plume(this.u),fumaroles(this.u),this.embers.mesh)
       this.room.open('lake')
       this.shades.mid.set(4,14,-66)

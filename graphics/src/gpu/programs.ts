@@ -77,8 +77,33 @@ function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    const maps=new Map<string,string>()
    for(const s of [...vertex.maps,...fragment.maps])maps.set(s.name,s.ty)
    texts.set(key,t={vertex,fragment,maps:[...maps].map(([name,ty])=>({name,ty})),discards:/\bdiscard\b/.test(fragment.text)||fragment.builtins.has('gl_FragDepth'),
-      cuts:fragment.builtins.has('gl_FragDepth')?2:/\bdiscard\b/.test((own?m.fragmentShader??'':'').replace(/if\s*\(isMirror\*[^;{}]*\)\s*discard;/g,''))?1:0})
+      cuts:fragment.builtins.has('gl_FragDepth')?2:/\bdiscard\b/.test((own?m.fragmentShader??'':'').replace(/if\s*\(isMirror[*>][^;{}]*\)\s*discard;/g,''))?1:0})
    return t
+}
+
+/** Where the bracket that opens at `i` is closed. */
+const shut=(t:string,i:number)=>{for(let n=0;i<t.length;i++)if(t[i]==='{')n++;else if(t[i]==='}'&&!--n)return i;return t.length}
+/** What a paint with holes has to run when only its shape is wanted: up to its last hole, and nothing of light and colour.
+ * Its text, or the whole of it where a hole is cut somewhere else than in `main`. */
+export function holes(text:string){
+   const fns=new Map<string,{from:number;to:number;body:string}>()
+   for(const m of text.matchAll(/^\s*fn (\w+)\(/gm)){const from=m.index,to=shut(text,text.indexOf('{',from))+1;fns.set(m[1],{from,to,body:text.slice(from,to)})}
+   const main=fns.get('main_');if(!main)return text
+   for(const [name,f] of fns)if(name!=='main_'&&/\bdiscard\b/.test(f.body))return text
+   const {body}=main,start=body.indexOf('{')+1;let end=start
+   for(let i=start,from=start;i<body.length-1;i++){
+      if(body[i]==='{')i=shut(body,i);else if(body[i]!==';')continue
+      if(/^\s*else\b/.test(body.slice(i+1)))continue
+      if(/\bdiscard\b/.test(body.slice(from,i+1)))end=i+1
+      from=i+1
+   }
+   main.body=body.slice(0,end)+'\n}'
+   // Of everything else only what it still asks for.
+   const kept=new Set<string>(),ask=(name:string)=>{if(kept.has(name))return;kept.add(name);for(const [w] of fns.get(name)!.body.matchAll(/\b\w+(?=\()/g))if(fns.has(w))ask(w)}
+   ask('main_')
+   let out='',at=0
+   for(const [name,f] of [...fns].sort((a,b)=>a[1].from-b[1].from)){out+=text.slice(at,f.from);if(kept.has(name))out+=f.body.startsWith('\n')?f.body:'\n'+f.body;at=f.to}
+   return out+text.slice(at)
 }
 
 const drawOf='struct Draw{model:mat4x4f,first:u32,bones:i32,shift:vec2f}\n',drawText=drawOf+'@group(2) @binding(0) var<uniform> draw_v:Draw;'
@@ -130,7 +155,7 @@ export class Program{
    readonly corners:Corner[]=[]
    readonly discards:boolean
    readonly cuts:Cuts
-   private readonly words:[vertex:string,fragment:string]
+   private readonly words:[vertex:string,fragment:string,holes:string]
    private readonly steps:()=>[vertex:string,fragment:string]
    readonly pipelineLayout:GPUPipelineLayout
    readonly pipelines=new Map<string,GPURenderPipeline>()
@@ -183,12 +208,14 @@ main_();var o:Out;
 o.place_=vec4f(gl_Position.x,gl_Position.y*flip_,(gl_Position.z+gl_Position.w)*.5,gl_Position.w);
 ${v.outs.map(s=>`o.${s.as??s.name}=${s.as??s.name};`).join('')}return o;}`
       const fText=dressed(f.text),outs=[...f.builtins.has('gl_FragColor')?[{slot:0,as:'gl_FragColor',ty:'vec4'}]:[],...f.outs.map(s=>({slot:s.slot??0,as:s.as??s.name,ty:s.ty}))],deep=f.builtins.has('gl_FragDepth')
+      const cut=this.cuts===1?holes(fText):'',entry=`@fragment fn main(${['@builtin(position) at_:vec4f','@builtin(front_facing) front_:bool',...f.ins.filter(s=>ways.includes(s.name)).map(s=>`${way(s)}in_${s.as??s.name}:${typed(s.ty)}`)].join(',')})`
+      const come=`${f.ins.filter(s=>ways.includes(s.name)).map(s=>`${s.as??s.name}=in_${s.as??s.name};`).join('')}${f.builtins.has('gl_FragCoord')?'gl_FragCoord=at_;':''}${f.builtins.has('gl_FrontFacing')?'gl_FrontFacing=front_;':''}`
       const ink=outs.length||deep,F=`${quiet}${head}\n${fText.includes('draw_v')?drawText:''}\n${fText}
 ${ink?`struct Ink{${[...outs.map(o=>`@location(${o.slot}) ${o.as}:${typed(o.ty)}`),...deep?['@builtin(frag_depth) deep_:f32']:[]].join(',')}}`:''}
-@fragment fn main(${['@builtin(position) at_:vec4f','@builtin(front_facing) front_:bool',...f.ins.filter(s=>ways.includes(s.name)).map(s=>`${way(s)}in_${s.as??s.name}:${typed(s.ty)}`)].join(',')})${ink?'->Ink':''}{
-${f.ins.filter(s=>ways.includes(s.name)).map(s=>`${s.as??s.name}=in_${s.as??s.name};`).join('')}${f.builtins.has('gl_FragCoord')?'gl_FragCoord=at_;':''}${f.builtins.has('gl_FrontFacing')?'gl_FrontFacing=front_;':''}
+${entry}${ink?'->Ink':''}{
+${come}
 main_();${ink?`var o:Ink;${outs.map(o=>`o.${o.as}=${o.as};`).join('')}${deep?'o.deep_=gl_FragDepth;':''}return o;`:''}}`
-      this.words=[V,F]
+      this.words=[V,F,cut&&`${quiet}${head}\n${cut.includes('draw_v')?drawText:''}\n${cut}\n${entry}{\n${come}\nmain_();}`]
       // The same corners twice, once with what was true one picture ago: how far each has come on the screen.
       this.steps=()=>{
          const both_=(t:string)=>t.replace(/\b(stage|draw)_v\./g,'$1_v[turn_].')
@@ -210,6 +237,8 @@ return Out(vec4f(now.x,now.y*flip_,(now.z+now.w)*.5,now.w),now,was);}`,`${drawOf
    get step(){const [v,f]=this.steps();return {vertex:this.press.module(v),fragment:this.press.module(f)}}
    get vertex(){return this.press.module(this.words[0])}
    get fragment(){return this.press.module(this.words[1])}
+   /** Only its holes, for the pass that asks how far away everything is. */
+   get outline(){return this.press.module(this.words[2]||this.words[1])}
    /** For whoever wants to see what became of it. */
    describe(){return {id:this.id,maps:this.maps,own:this.block.fields.map(f=>f.name),corners:this.corners}}
 }
@@ -250,7 +279,7 @@ export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape
    return {
       layout:p.pipelineLayout,
       vertex:{module:p.vertex,entryPoint:'main',constants:{flip_:sheet.canvas?1:-1},buffers:laid(p)},
-      fragment:way==='deep'&&!p.cuts||!p.discards&&!targets.length?undefined:{module:p.fragment,entryPoint:'main',targets},
+      fragment:way==='deep'&&!p.cuts||!p.discards&&!targets.length?undefined:{module:way==='deep'?p.outline:p.fragment,entryPoint:'main',targets},
       primitive:{topology:shape,cullMode:m.side===T.DoubleSide?'none':'back',frontFace:flipped?'cw':'ccw'},
       depthStencil:sheet.depth?{format:sheet.depth,depthCompare:way==='over'?'equal':m.depthTest?nearer[m.depthFunc]:'always',depthWriteEnabled:way!=='over'&&m.depthTest&&m.depthWrite,...m.polygonOffset?{depthBias:m.polygonOffsetUnits,depthBiasSlopeScale:m.polygonOffsetFactor}:{}}:undefined,
    }

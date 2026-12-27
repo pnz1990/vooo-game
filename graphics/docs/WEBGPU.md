@@ -44,10 +44,15 @@ NVIDIA L4, 1920 × 1080, quality High.
    picture the card itself chooses out of 27,000 to 59,000 clusters and 14,000 to 78,000 plants what is to be seen, and
    script plays back one recorded bundle. Whatever is moved, hidden or painted anew goes back to the direct way.
 4. **Shapes in clusters.** `src/gpu/clusters.ts`, pieces of at most 124 triangles, each with a box of its own. How far
-   away everything is comes first, so no dot is painted twice. Coming: leaving out what lies behind a hill before its
+   away everything is comes first, so no dot is painted twice; for that a paint with holes runs only up to its last hole
+   (`holes` in `programs.ts`), a quarter of its text. That took Berry's first view from 12.2 to 6.0 ms. Coming: leaving out what lies behind a hill before its
    corners are worked out, and finer shapes for what that saves.
-5. **Air one can see.** Mist and distance are a formula of height and depth. Coming: a coarse box of air in front of the
-   eye, lit by the sun through the shadows, so beams stand where leaves let them through.
+5. **Air one can see.** Mist and distance are a formula of height and depth. `src/render/beams.ts` adds what the sun does
+   to it: at half size, fourteen looks along the way from the eye, each asking the shadow maps whether the sun gets
+   there, in the colour of light of the island's own paints. Beams stand where leaves, a cliff or a window let them
+   through, most of all against the sun, and nobody has to put them there. `stage.beams.dust` says how bright the air
+   is, how fast that thins out with height and from what height on; the clear air over the sea has less of it.
+   .24 ms. Coming: the lamps of the halls, and clouds with a body.
 6. **Reflections and what lies under water.** The lake has a mirror of its own and paints half the scene twice. Coming:
    the picture itself is asked first and the mirror only for the rest; light nets on the ground from the real waves.
 7. **Weather and water that move by themselves.** The waves are solved on the card (`src/render/waves.ts`), and
@@ -71,13 +76,15 @@ NVIDIA L4, 1920 × 1080, quality High.
 side. `WHOLE=1` weighs whole passes instead of single draws. `node tools/truth.mjs` measures how far a
 picture is from one painted 64 times over.
 
-| High, 1920 × 1080, five places on each of five islands, 150 pictures each | before | WebGPU | with point 2 |
-|---|---:|---:|---:|
-| card, whole passes | 9.24 ms | 3.01 ms | 3.23 ms |
-| script | 7.68 ms | 5.71 ms | 6.00 ms |
-| dots painted for a picture | 5.31 million | 3.24 million | 3.24 million |
+| High, 1920 × 1080, five places on each of five islands, 150 pictures each | before | WebGPU | with point 2 | with point 5 and short paints for the depth |
+|---|---:|---:|---:|---:|
+| card, whole passes | 9.24 ms | 3.01 ms | 3.23 ms | 3.60 ms |
+| script | 7.68 ms | 5.71 ms | 6.00 ms | 6.10 ms |
+| dots painted for a picture | 5.31 million | 3.24 million | 3.24 million | 3.24 million |
 
-The aim is a quarter of the first column. The card is at a third, script at three quarters. What is left of script:
+The last column is from 100 pictures each. The day it was taken the build before it, with point 2 only, came to 3.48 ms and
+6.30 ms, so compare columns with care. The aim is a quarter of the first column. The card is at two fifths, script at
+four fifths. What is left of script:
 moving everything once (.5 ms), looking through the scene (.3), the shadows' slices (1), the game itself (1), and
 whatever goes the direct way.
 
@@ -110,4 +117,8 @@ with shadows of another moment. Those numbers were wrong.
   itself: a note they share is put right by the first, and the second paints black. `tools/windows.mjs` tries it.
 * A texture must not have the name of a local variable of any shared paint: the translator takes one for the other.
 * After the canvas has been shown it reads as black. Copy it in the same breath as the picture is painted.
+* Whoever paints into a picture of their own in the middle of a frame puts the old one back (`getRenderTarget`): Pip lost
+  his wings and his glow because the beams did not.
+* A script that compares two settings has to prove first that its switch does something. One of mine compared a picture
+  with itself for half an hour.
 * A loop that paints without a pause waits inside `writeBuffer` for the card. That is not the script's own time.

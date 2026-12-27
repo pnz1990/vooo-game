@@ -8,6 +8,7 @@ import {Film,colourTarget} from './film'
 import {Meter} from './meter'
 import {Afterimage} from './afterimage'
 import {Aura} from './aura'
+import {Beams} from './beams'
 import {LIVE,Shades} from './shadow'
 import {warmUp} from './warm'
 import {Painter} from '../gpu/painter'
@@ -34,6 +35,7 @@ export abstract class Stage{
    readonly raw=colourTarget(1,1,true)
    readonly afterimage:Afterimage
    readonly aura:Aura
+   readonly beams:Beams
    readonly shades=new Shades(this.u)
    readonly room=new Room(this.u)
    readonly meter:Meter
@@ -44,7 +46,7 @@ export abstract class Stage{
       const renderer=this.renderer=new Painter(canvas,this.u)
       renderer.info.autoReset=false
       this.afterimage=new Afterimage(this.u,renderer);renderer.followed=this.raw
-      this.aura=new Aura(this.u,renderer)
+      this.aura=new Aura(this.u,renderer);this.beams=new Beams(this.u,renderer)
       this.meter=new Meter(renderer)
       this.meter.enabled=test
       // Everything stands where it stands for the whole of a picture, shadows and mirrors included: see `settled`.
@@ -100,6 +102,7 @@ export abstract class Stage{
          renderer.render(air.pass,camera)
          colour=air.into.texture
       }
+      if(!this.room.active&&!(afterimage.sea&&camera.position.y<0))this.beams.draw(camera,raw.depthTexture!,colour)
       this.room.spirit.finish(renderer,camera,raw.depthTexture!)
       const whole=afterimage.resolve(camera,colour,raw)
       this.aura.keep(afterimage.lens)
@@ -126,7 +129,7 @@ export abstract class Stage{
       this.camera.aspect=wide/high
       this.camera.updateProjectionMatrix()
       this.u.pixel.value.set(1/w,1/h)
-      this.raw.setSize(w,h);this.aura.resize(w,h)
+      this.raw.setSize(w,h);this.aura.resize(w,h);this.beams.resize(w,h)
       this.resizePasses(w,h)
    }
    protected abstract resizePasses(w:number,h:number):void

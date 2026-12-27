@@ -52,6 +52,7 @@ export class Heaven extends Stage{
       this.petal=petalUniforms(lamps,glows,hearts)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},within:this.petal.within})
       this.scene.add(this.dome=firmament(this.u) as T.Mesh<T.BufferGeometry,T.ShaderMaterial>)
+      this.beams.dress({PETAL:1},this.petal)
       this.mere=new Mere(this.u,this.petal,this.dome.material.uniforms)
       this.room.open('lake')
       this.shades.mid.set(2,58,34)
