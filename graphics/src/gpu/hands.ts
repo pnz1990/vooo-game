@@ -6,7 +6,7 @@ import {cellsOf,clusters} from './clusters'
 // which of many plants are in the picture, near enough and large enough, and which of its shapes a thing shows from here.
 // Large meshes come in tiles that never change, for Safari looks through the corners of every part that is new to it.
 
-/** So many of a kind, in this shape: where their places begin in `Hands.seats`, sixteen numbers each. */
+/** So many of a kind, in this shape: where the list of them begins in `Hands.picks`. */
 export interface Pick{g:T.BufferGeometry;from:number;count:number;
    /** Where they lie on the card, and in which roll. */
    at:number;roll:number}
@@ -17,13 +17,38 @@ interface Tiles{index:T.BufferAttribute;at:Uint32Array;boxes:Float32Array;matrix
 export interface Cut{index:T.BufferAttribute;spans:readonly number[]}
 /** Corners in a tile, more or less, and how many a mesh has to have before it is worth it. */
 const tile=24000,worth=48000
-interface Known{balls:Float32Array;version:number;count:number;matrix:T.Matrix4}
+/** Neighbours are asked together: `order` says who stands beside whom, and every `flock` of them has a ball round all. */
+interface Known{balls:Float32Array;order:Uint32Array;flocks:Float32Array;version:number;count:number;matrix:T.Matrix4}
+const flock=24
 interface Marks{moves?:boolean;into?:unknown;follow?:boolean;stand?:boolean;loose?:boolean;distant?:T.BufferGeometry;viewDistance?:number;relativeRadius?:number;plainShade?:boolean;noMirror?:boolean;levels?:{geometry:T.BufferGeometry;from:number}[]}
 const m=new T.Matrix4(),ball=new T.Sphere(),box=new T.Box3()
 
+/** Puts neighbours side by side, by halving the widest side again and again, and lays a ball round every few of them. */
+export function flocksOf(balls:Float32Array){
+   const n=balls.length/4,order=Uint32Array.from({length:n},(_,i)=>i)
+   const halve=(from:number,to:number)=>{
+      if(to-from<=flock)return
+      const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity]
+      for(let i=from;i<to;i++)for(let k=0;k<3;k++){const v=balls[order[i]*4+k];if(v<low[k])low[k]=v;if(v>high[k])high[k]=v}
+      const size=low.map((l,k)=>high[k]-l),k=size.indexOf(Math.max(...size)),middle=from+Math.ceil((to-from)/2/flock)*flock
+      order.subarray(from,to).sort((a,b)=>balls[a*4+k]-balls[b*4+k]||a-b)
+      halve(from,middle);halve(middle,to)
+   }
+   halve(0,n)
+   const flocks=new Float32Array(Math.ceil(n/flock)*5)
+   for(let f=0;f*flock<n;f++){
+      const end=Math.min(n,(f+1)*flock),low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];let r=0,least=Infinity
+      for(let i=f*flock;i<end;i++){const b=order[i]*4;for(let k=0;k<3;k++){low[k]=Math.min(low[k],balls[b+k]);high[k]=Math.max(high[k],balls[b+k])}}
+      const mid=low.map((l,k)=>(l+high[k])/2)
+      for(let i=f*flock;i<end;i++){const b=order[i]*4;r=Math.max(r,Math.hypot(balls[b]-mid[0],balls[b+1]-mid[1],balls[b+2]-mid[2])+balls[b+3]);least=Math.min(least,balls[b+3])}
+      flocks.set([...mid,r*1.0001+1e-4,least],f*5)
+   }
+   return {order,flocks}
+}
+
 export class Hands{
-   seats=new Float32Array(16*4096)
-   tints=new Float32Array(3*4096)
+   /** Which of its kind each of the chosen is, and in the highest eight bits how much of it is left. */
+   picks=new Uint32Array(4096)
    private used=0
    private readonly known=new WeakMap<T.InstancedMesh,Known>()
    private view!:View
@@ -85,34 +110,34 @@ export class Hands{
          ball.copy(g.boundingSphere!).applyMatrix4(m.fromArray(from,i*16)).applyMatrix4(o.matrixWorld)
          balls[i*4]=ball.center.x;balls[i*4+1]=ball.center.y;balls[i*4+2]=ball.center.z;balls[i*4+3]=ball.radius
       }
-      const now={balls,version,count:o.count,matrix:o.matrixWorld.clone()};this.known.set(o,now);return now
+      const {order,flocks}=flocksOf(balls),now={balls,order,flocks,version,count:o.count,matrix:o.matrixWorld.clone()};this.known.set(o,now);return now
    }
    pick(o:T.InstancedMesh):Pick[]{
       const {view,planes:p}=this,d=o.userData as Marks,{clip,threshold}=view,sun=threshold===0
       if(clip&&d.noMirror)return []
-      const {balls}=this.ballsOf(o),{x,y,z}=this.eye,w=clip?.736:1,far=Math.min(1e9,d.viewDistance??1e9)*w,far2=far*far
+      const {balls,order,flocks}=this.ballsOf(o),{x,y,z}=this.eye,w=clip?.736:1,far=Math.min(1e9,d.viewDistance??1e9)*w,far2=far*far
       const {distant}=d,lod=d.relativeRadius?d.relativeRadius**2:0,cut=sun?0:lod||threshold
       // The sun sees one shape of a kind, everybody else the simple one from far away.
       const plain=sun&&lod>0&&(view.wide||d.plainShade===true),wide=this.used+o.count
-      if(wide*16>this.seats.length){
-         const a=new Float32Array(wide*2*16),b=new Float32Array(wide*2*3);a.set(this.seats);b.set(this.tints);this.seats=a;this.tints=b
-      }
-      const from=o.instanceMatrix.array,tint=o.instanceColor?.array,{seats,tints}=this,out:Pick[]=[]
+      if(wide*2>this.picks.length){const a=new Uint32Array(wide*4);a.set(this.picks);this.picks=a}
+      const {picks}=this,out:Pick[]=[]
       for(const simple of distant?sun?[plain]:[false,true]:[false]){
          const first=this.used;let n=first
-         next:for(let i=0,b=0;i<o.count;i++,b+=4){
-            const bx=balls[b],by=balls[b+1],bz=balls[b+2],r=balls[b+3],d2=(bx-x)**2+(by-y)**2+(bz-z)**2
-            if(!sun&&d2>=far2||clip&&clip*by<-r)continue
-            if(distant&&!sun&&(r*r<cut*d2)!==simple)continue
-            for(let k=0;k<24;k+=4)if(p[k]*bx+p[k+1]*by+p[k+2]*bz+p[k+3]<-r)continue next
-            // Small plants shrink towards their root before they are gone.
-            let s=1
-            if(!sun){const f=(far2-d2)/(.36*far2);if(f<1)s=f*f*(3-2*f)}
-            const at=n*16,q=i*16
-            for(let j=0;j<12;j++)seats[at+j]=from[q+j]*s
-            seats[at+12]=from[q+12];seats[at+13]=from[q+13];seats[at+14]=from[q+14];seats[at+15]=from[q+15]
-            if(tint){tints[n*3]=tint[i*3];tints[n*3+1]=tint[i*3+1];tints[n*3+2]=tint[i*3+2]}
-            n++
+         flocks:for(let f=0,e=0;f*flock<o.count;f++,e+=5){
+            // First all of a flock at once: is none of them in the picture, or are all of them well inside?
+            const fx=flocks[e],fy=flocks[e+1],fz=flocks[e+2],fr=flocks[e+3];let whole=true
+            if(!sun){if(Math.sqrt((fx-x)**2+(fy-y)**2+(fz-z)**2)-fr>far||clip&&clip*fy<-fr)continue}
+            for(let k=0;k<24;k+=4){const s=p[k]*fx+p[k+1]*fy+p[k+2]*fz+p[k+3];if(s<-fr)continue flocks;if(s<fr)whole=false}
+            next:for(let u=f*flock,end=Math.min(o.count,u+flock);u<end;u++){
+               const i=order[u],b=i*4,bx=balls[b],by=balls[b+1],bz=balls[b+2],r=balls[b+3],d2=(bx-x)**2+(by-y)**2+(bz-z)**2
+               if(!sun&&d2>=far2||clip&&clip*by<-r)continue
+               if(distant&&!sun&&(r*r<cut*d2)!==simple)continue
+               if(!whole)for(let k=0;k<24;k+=4)if(p[k]*bx+p[k+1]*by+p[k+2]*bz+p[k+3]<-r)continue next
+               // Small plants shrink towards their root before they are gone.
+               let left=255
+               if(!sun){const f=(far2-d2)/(.36*far2);if(f<1)left=Math.round(255*f*f*(3-2*f))}
+               picks[n++]=(i|left<<24)>>>0
+            }
          }
          this.used=n
          if(n>first)out.push({g:simple?distant!:o.geometry,from:first,count:n-first,at:0,roll:-1})

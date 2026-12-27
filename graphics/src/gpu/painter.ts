@@ -45,6 +45,8 @@ interface Use{
    last?:Memory;roll:number;at:number
    own:Field[];textures:(GPUTexture|undefined)[];group?:GPUBindGroup
    pipes:Map<string,GPURenderPipeline>
+   /** What has been found out about it for the list of things that is drawn just now, and into which kind of picture. */
+   turn:number;sheet:string;fits:boolean;quick:(GPURenderPipeline|undefined)[]
    /** The same values in a place of their own that lasts, for whatever is drawn from a bundle. */
    lasting?:{at:number;last?:Memory;textures:(GPUTexture|undefined)[];group:GPUBindGroup;m:T.ShaderMaterial}
 }
@@ -94,7 +96,7 @@ export class Painter{
    private readonly bones:Strip
    /** Where the card may not choose for itself: who does it, and what they have chosen. */
    private readonly hands=byHand?new Hands():undefined
-   private readonly chosen?:{seats:Strip;tints:Strip;group:GPUBindGroup}
+   private readonly chosen?:Strip
    /** Which roll of orders this is. */
    private roll=1
    private orders?:GPUCommandEncoder
@@ -128,15 +130,15 @@ export class Painter{
       const step=device.limits.minUniformBufferOffsetAlignment
       this.strip=new Strip(device,step);this.bones=new Strip(device,64)
       this.empty=device.createBuffer({size:64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX})
+      if(byHand)this.chosen=new Strip(device,4,1<<20)
       this.noSeats=this.seatGroup(this.empty,this.empty)
-      if(byHand){const seats=new Strip(device,64),tints=new Strip(device,4,1<<21);this.chosen={seats,tints,group:this.seatGroup(seats.buffer,tints.buffer)}}
       const blank=(format:GPUTextureFormat,dimension:GPUTextureDimension='2d',layers=1)=>device.createTexture({size:[1,1,layers],format,dimension,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
       this.nothing={'2d':blank('rgba8unorm'),'3d':device.createTexture({size:[1,1,1],format:'rgba8unorm',dimension:'3d',usage:GPUTextureUsage.TEXTURE_BINDING}),depth:blank('depth24plus'),cube:blank('rgba8unorm','2d',6)}
       const programs=()=>this.press.count
       Object.defineProperty(this.info.memory,'programs',{get:programs});Object.defineProperty(this.info,'programs',{get:()=>({length:programs()})})
    }
    private seatGroup(seats:GPUBuffer,tints:GPUBuffer){
-      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}}]})
+      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}},...(this.chosen?[{binding:4,resource:{buffer:this.chosen.buffer}}]:[])]})
    }
 
    // The things around it
@@ -180,7 +182,7 @@ export class Painter{
       this.moment++
       this.close()
       if(!this.orders)return
-      this.strip.send();this.bones.send();this.chosen?.seats.send();this.chosen?.tints.send()
+      this.strip.send();this.bones.send();this.chosen?.send()
       this.device.queue.submit([this.orders.finish()])
       this.orders=undefined;this.roll++
       for(const f of this.after.splice(0))f()
@@ -281,6 +283,24 @@ export class Painter{
       a.clearUpdateRanges()
       return c
    }
+   // All plants that stand still, of every kind, one after another: where they are, and their colour.
+   private readonly fields=new WeakMap<T.Object3D,{base:number;count:number;version:number;tint:number;seats:GPUBuffer;tints:GPUBuffer;group:GPUBindGroup}>()
+   private plant(all:readonly T.InstancedMesh[]){
+      const fresh=all.filter(o=>!this.fields.has(o));if(!fresh.length)return
+      const {STORAGE,COPY_DST}=GPUBufferUsage,n=fresh.reduce((n,o)=>n+o.count,0),seats=this.device.createBuffer({label:'plants',size:n*64,usage:STORAGE|COPY_DST}),tints=this.device.createBuffer({label:'plant colours',size:n*12,usage:STORAGE|COPY_DST}),group=this.seatGroup(seats,tints)
+      let base=0
+      for(const o of fresh){this.fields.set(o,{base,count:o.count,version:-1,tint:-1,seats,tints,group});this.field(o);base+=o.count}
+   }
+   private field(o:T.InstancedMesh){
+      const f=this.fields.get(o),{instanceMatrix:a,instanceColor:b,count}=o
+      if(!f||count>f.count){this.fields.delete(o);return this.seats(o)}
+      if(f.version!==a.version||f.tint!==(b?.version??-2)){
+         this.flush();f.version=a.version;f.tint=b?.version??-2
+         this.device.queue.writeBuffer(f.seats,f.base*64,numbers(a) as Float32Array<ArrayBuffer>,0,count*16)
+         if(b)this.device.queue.writeBuffer(f.tints,f.base*12,numbers(b) as Float32Array<ArrayBuffer>,0,count*3)
+      }
+      return f.group
+   }
    private seats(o:T.InstancedMesh){
       const a=o.instanceMatrix,b=o.instanceColor
       const s=this.copies.get(a)?.version===a.version?this.copies.get(a)!:this.copy(a,a.array,a.version,GPUBufferUsage.STORAGE,a.updateRanges)
@@ -312,7 +332,7 @@ export class Painter{
       for(const [k,x] of of)if(x.version!==m.version)of.delete(k)
       const words=wordsOf(m,how),corners:Corner[]=Object.entries(g.attributes).map(([name,a])=>({name,parts:a.itemSize,each:Boolean((a as T.InstancedBufferAttribute).isInstancedBufferAttribute||(a as T.InterleavedBufferAttribute).isInterleavedBufferAttribute&&((a as T.InterleavedBufferAttribute).data as unknown as {isInstancedInterleavedBuffer?:boolean}).isInstancedInterleavedBuffer)}))
       const program=this.press.program(m,how,words,corners,kinds)
-      of.set(key,u={program,version:m.version,words,roll:0,at:0,own:program.block.fields,textures:[],pipes:new Map()})
+      of.set(key,u={program,version:m.version,words,roll:0,at:0,own:program.block.fields,textures:[],pipes:new Map(),turn:-1,sheet:'',fits:false,quick:[]})
       if(program.block.size){u.last=memory(new ArrayBuffer(Math.ceil(program.block.size/16)*16))}
       return u
    }
@@ -370,12 +390,21 @@ export class Painter{
       p.pipelines.set(key,made);p.waiting.delete(key)
    }
    private pipe(u:Use,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,shape:Shape,way:Way=''){
+      if(u.sheet!==sheet.key||u.turn!==this.turn){this.fits(u,m);u.quick.length=0;u.sheet=sheet.key}
+      const at=(way===''?0:way==='deep'?1:2)*8+(shape==='triangle-list'?0:shape==='line-list'?1:shape==='line-strip'?2:3)*2+ +turned,had=u.quick[at]
+      if(had)return had
       const key=way+sheet.key+shape+lookOf(m,turned)
       let p=u.pipes.get(key)??u.program.pipelines.get(key)
       if(!p)this.told?.('paint',this.who)
       if(!p)u.program.pipelines.set(key,p=this.make(pipeline(u.program,m,turned,way==='deep'?bare(sheet):sheet,shape,way),(this.who?.name??'')+' '+way))
       u.pipes.set(key,p)
-      return p
+      return u.quick[at]=p
+   }
+   /** Every list of things that is drawn has a number. A paint is asked once for all things of a list. */
+   private turn=0
+   private fits(u:Use,m:T.ShaderMaterial){
+      if(u.turn!==this.turn){u.turn=this.turn;u.quick.length=0;u.sheet='';const {maps,kinds}=u.program;u.fits=!maps.some((x,j)=>this.kindOf(m,x)!==kinds[j])}
+      return u.fits
    }
    private known(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial):Kept{
       let l=this.kept.get(o);if(!l)this.kept.set(o,l=[])
@@ -383,7 +412,7 @@ export class Painter{
       for(let i=0;i<l.length;i++){
          const k=l[i]
          if(k.material===m&&k.geometry===g){
-            if(k.version===m.version&&k.how.tinted===tinted&&!k.use.program.maps.some((x,j)=>this.kindOf(m,x)!==k.use.program.kinds[j]))return k
+            if(k.version===m.version&&k.how.tinted===tinted&&this.fits(k.use,m))return k
             l.splice(i,1);break
          }
       }
@@ -455,7 +484,7 @@ export class Painter{
          if(l){i.index=l.copy;i.first+=l.first}else{i.index=this.indices(index);i.index.used=this.roll}
          i.lead=i.first-first;i.wide=!(index.array instanceof Uint16Array)
       }else{i.index=undefined;i.lead=i.base;i.first+=i.base}
-      i.seats=i.pick?this.chosen!.group:many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
+      i.seats=i.pick?this.field(o as unknown as T.InstancedMesh):many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
       const turned=o.matrixWorld.determinant()<0,shape=shapeOf(o),early=this.twice&&!m.transparent&&i.order>=0&&i.group>=0&&shape==='triangle-list'&&o.onBeforeRender===none&&twofold(use.program,m)
       i.deep=early?this.pipe(use,m,turned,i.sheet,shape,'deep'):undefined
       i.pipe=this.pipe(use,m,turned,i.sheet,shape,early?'over':'')
@@ -482,7 +511,7 @@ export class Painter{
       if(world.isScene)world.onBeforeRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
       toScreen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       frustum.setFromProjectionMatrix(toScreen);standing.setFromMatrixPosition(camera.matrixWorld)
-      solid.length=clearThings.length=0
+      solid.length=clearThings.length=0;this.turn++
       const view=camera.userData.view as View|undefined,land=view&&world.isScene&&!byHand&&!world.overrideMaterial&&!this.jobs?this.worldOf(world):undefined
       let sheet=this.sheet(this.target)
       land?.begin(view!,`${sheet.key} ${camera.layers.mask} ${view!.clip} ${view!.dress?1:0}`,camera,frustum)
@@ -504,7 +533,7 @@ export class Painter{
       this.twice=followed
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
       const seen=all.filter(i=>this.ready(i))
-      if(this.hands&&this.chosen!.seats.left<this.hands.total*64+4096)this.flush()
+      if(this.hands&&this.chosen!.left<this.hands.total*4+4096)this.flush()
       this.lens(camera)
       const still=land?.choose(this.sheet(this.target),this.twice,(to,at)=>{this.lens(camera);this.bring(this.common.m.f,to,at)})
       if(this.common.roll!==this.roll)this.lens(camera)
@@ -687,6 +716,7 @@ export class Painter{
       if(!this.queries||this.queries.count<n)this.queries=device.createQuerySet({type:'occlusion',count:n})
       const queries=this.queries,solved=device.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC}),out=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
       const item={o,g:o.geometry,m:o.material as T.ShaderMaterial,sheet:this.sheet(this.target)} as Item
+      this.turn++
       if(!this.ready(item))return new BigUint64Array(n)
       this.close();this.lens(camera)
       const pass=this.open(false,queries);this.asking=true
@@ -717,7 +747,7 @@ export class Painter{
          if(use!==i.use||at!==i.use.at){this.paints(m,i.use);use=i.use;at=use.at;pass.setBindGroup(1,use.group!,use.last?[at]:[])}
          const {f,u,i:n}=strip.m,k=strip.take(80),e=o.matrixWorld.elements,w=k/4
          for(let j=0;j<16;j++)f[w+j]=e[j]
-         u[w+16]=i.pick?this.lay_(i.pick):0;n[w+17]=(o as unknown as T.SkinnedMesh).isSkinnedMesh?this.limbs(o as unknown as T.SkinnedMesh):0
+         u[w+16]=i.pick?this.lay_(i.pick,this.fields.get(o)?.base??0):0;n[w+17]=(o as unknown as T.SkinnedMesh).isSkinnedMesh?this.limbs(o as unknown as T.SkinnedMesh):0
          pass.setBindGroup(2,i.seats,[k])
          for(let j=0;j<i.buffers.length;j++)if(buffers[j]!==i.buffers[j])pass.setVertexBuffer(j,(buffers[j]=i.buffers[j]).buffer)
          if(i.index){
@@ -730,12 +760,11 @@ export class Painter{
       }
    }
    /** Those that were chosen, once in every roll: where they begin. */
-   private lay_(p:Pick){
+   private lay_(p:Pick,base:number){
       if(p.roll===this.roll)return p.at
-      const {seats,tints}=this.chosen!,hands=this.hands!,at=seats.take(p.count*64)/64
-      seats.m.f.set(hands.seats.subarray(p.from*16,(p.from+p.count)*16),at*16)
-      tints.m.f.set(hands.tints.subarray(p.from*3,(p.from+p.count)*3),at*3);tints.at=(at+p.count)*12
-      p.at=at;p.roll=this.roll;return at
+      const list=this.chosen!,at=list.take(p.count*4)/4
+      const {u}=list.m,{picks}=this.hands!;for(let k=0;k<p.count;k++)u[at+k]=picks[p.from+k]+base
+      p.at=(at|1<<31)>>>0;p.roll=this.roll;return p.at
    }
    /** For whoever draws by himself in this roll: room for his values, and the buffer they lie in. */
    lay(v:Float32Array){
@@ -772,6 +801,7 @@ export class Painter{
       // Of a large mesh in tiles, and of what the World holds, the list as it was is never asked for.
       const lists=list.flatMap(o=>[this.hands?.tiles(o)?.index??(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh?undefined:o.geometry.index),...others(o).map(g=>g.index)])
       this.pages.lay(list.flatMap(o=>[o.geometry,...others(o)]),lists.filter(a=>a!=null))
+      const {hands}=this;if(hands)this.plant((list as unknown as readonly T.InstancedMesh[]).filter(o=>hands.many(o)&&o.count>0))
    }
    private readonly laid=new WeakSet<T.Object3D>()
    async prepare(list:readonly T.Mesh[],into:T.RenderTarget,slice:()=>number){
@@ -789,7 +819,7 @@ export class Painter{
          if(g.index&&!cut&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))order(g.index)
          bring(g)
          if(this.hands)for(const x of others(o))if(x.index){order(x.index);bring(x)}
-         if((o as unknown as T.InstancedMesh).isInstancedMesh&&!this.settled.has(o)&&!this.hands?.many(o))this.seats(o as unknown as T.InstancedMesh)
+         if((o as unknown as T.InstancedMesh).isInstancedMesh&&!this.settled.has(o)&&!this.fields.has(o))this.seats(o as unknown as T.InstancedMesh)
          for(const m of paints(o))for(const {value} of Object.values(m.uniforms??{}))if((value as T.Texture|null)?.isTexture&&!(value as T.Texture).isRenderTargetTexture)onCard(value as T.Texture)
          if(performance.now()-t<slice())continue
          await new Promise(done=>setTimeout(done));t=performance.now()

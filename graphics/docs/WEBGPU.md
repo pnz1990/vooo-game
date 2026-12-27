@@ -144,6 +144,11 @@ an island, half as many orders in a picture, and 27 to 103 MB less. Whoever adds
 changes its corners while one plays has buffers of its own, so there should be few of those. `node tools/phone.mjs
 <build>` plays the emulated phone and counts, and so does the gate.
 
+Where every plant stands lies on the card once and for all, too. Script asks them in flocks of 24 neighbours and hands over
+one number for each it has chosen: who it is, and how much of it is left at the edge of sight (`picks` in `hands.ts`, `place_`
+in `programs.ts`). It used to be nineteen. Script for a picture that way, before and after the pages and this, 1920 x 1080:
+Berry 8.5 to 6.9 ms, Grape 8.6 to 6.5, Cherry 5.7 to 5.1, Volcano 4.5 to 3.8, Banana 4.4 to 4.1.
+
 A card can also die without anybody telling the game. `src/render/watch.ts` asks for two rows of the picture every few
 seconds, on Safari only. No answer, or nothing but black three times in a row, and the game comes back with a smaller
 picture, twice at most. After that a note says what is wrong (`src/gpu/trouble.ts`).
