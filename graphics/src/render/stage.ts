@@ -6,7 +6,7 @@ import {lights} from './field'
 import {Lighting,type LightingProfile} from './lighting'
 import {Film,colourTarget} from './film'
 import {Meter} from './meter'
-import {Afterimage,type Walker} from './afterimage'
+import {Afterimage} from './afterimage'
 import {LIVE,Shades} from './shadow'
 import {Painter} from '../gpu/painter'
 
@@ -28,8 +28,7 @@ export abstract class Stage{
    readonly film=new Film(this.u)
    /** What the scene is painted into. It has fewer points than the canvas: `afterimage` makes one sharp picture out of many. */
    readonly raw=colourTarget(1,1,true)
-   readonly afterimage=new Afterimage(this.u)
-   private readonly walkers:readonly Walker[]
+   readonly afterimage:Afterimage
    readonly shades=new Shades(this.u)
    readonly room=new Room(this.u)
    readonly meter:Meter
@@ -39,12 +38,12 @@ export abstract class Stage{
       this.camera=new T.PerspectiveCamera(fov,1,.045,1850)
       const renderer=this.renderer=new Painter(canvas,this.u)
       renderer.info.autoReset=false
+      this.afterimage=new Afterimage(this.u,renderer);renderer.followed=this.raw
       this.meter=new Meter(renderer)
       this.meter.enabled=test
       this.scene.add(this.room.group)
       this.shades.register(this.room.hero.node,LIVE)
       this.shades.register(this.room.spirit.node,LIVE)
-      this.walkers=[{at:this.u.followTarget.value,wide:1.25},{at:this.room.spirit.node.position,wide:.62}]
    }
 
    useIslandLook(){
@@ -84,7 +83,7 @@ export abstract class Stage{
          colour=air.into.texture
       }
       this.room.spirit.finish(renderer,camera,raw.depthTexture!)
-      const whole=afterimage.resolve(renderer,camera,colour,raw,this.walkers)
+      const whole=afterimage.resolve(camera,colour,raw)
       u.pixel.value.set(1/canvas.width,1/canvas.height)
       film.draw(renderer,camera,whole,raw.depthTexture!)
       u.pixel.value.set(1/raw.width,1/raw.height)

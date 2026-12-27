@@ -145,6 +145,8 @@ function vanes(side:number,pulse:T.IUniform){
   const wing=b.mesh(mat,'Dew wings')
   wing.position.set(side*.058,.042,-.066)
   wing.userData.noShade=true
+  // See-through, and yet one looks at them and not at what is behind.
+  wing.userData.follow=true
   return wing
 }
 

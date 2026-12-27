@@ -72,10 +72,11 @@ export class Block{
       return f
    }
 }
-/** What a shader that wants these has to say. Holes are spelled out, so that everything lies where it lies. */
-export function struct(name:string,fields:Iterable<Field>){
+/** What a shader that wants these has to say. Holes are spelled out, so that everything lies where it lies. With `whole`
+ * the last one reaches up to there, so that several of them can lie one after another. */
+export function struct(name:string,fields:Iterable<Field>,whole=0){
    const list=[...fields].sort((a,b)=>a.at-b.at),out:string[]=[]
-   if(!list.length||list[0].at>0)out.push(`@size(${list[0]?.at??16}) start_:f32`)
-   list.forEach((f,i)=>{const next=list[i+1];out.push(`${next&&next.at>f.at+f.size?`@size(${next.at-f.at}) `:''}${f.as}:${bound(f.ty)}`)})
+   if(!list.length||list[0].at>0)out.push(`@size(${list[0]?.at??(whole||16)}) start_:f32`)
+   list.forEach((f,i)=>{const next=list[i+1]?.at??whole;out.push(`${next>f.at+f.size?`@size(${next-f.at}) `:''}${f.as}:${bound(f.ty)}`)})
    return `struct ${name}{${out.join(',')}}`
 }

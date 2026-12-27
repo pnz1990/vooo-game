@@ -30,7 +30,8 @@ export abstract class WaterStage extends Stage{
    this.shades.draw(renderer,scene,focus,visibility)
    meter.end()
    meter.begin('mirror')
-   const still=this.room.active||this.dry,test=state.reflection&&!this.dry?sight:undefined
+   const still=this.room.active||this.dry;this.afterimage.sea=!still
+   const test=state.reflection&&!this.dry?sight:undefined
    if(test&&!test.visible(camera))u.reflection.value=0
    if(!still)lake.prepare(renderer,scene,camera,visibility,test?.rect)
    meter.end()

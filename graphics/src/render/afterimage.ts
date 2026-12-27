@@ -1,108 +1,140 @@
 import * as T from 'three'
 import type {Painter} from '../gpu/painter'
-import {V} from '../math'
-import {globals,type Fields} from './field'
-import {pass} from './film'
+import {pageOf} from '../gpu/device'
+import {Print} from '../gpu/print'
+import type {Fields} from './field'
 
-// What the eye still holds of the pictures before. Each picture is painted with fewer points than the screen has, and
-// through a lens that stands a part of a point further on every time. Where a spot was a moment ago is known from how
-// far away it is and how the lens has moved, so the points of many pictures come together to one, finer than any of them
-// and finer than the screen. What has moved by itself, or was hidden until now, does not fit what is round it any more
-// and is let go.
-export const recall=globals+/*glsl*/`
- varying vec2 tex;
- layout(location=1) out highp vec2 note;
- uniform sampler2D now,past,notes,zMap,matte;
- // The small picture: its size, and one point of it. The large one: its size.
- uniform vec4 grid;
- uniform vec2 full;
- // How far on the lens stood this time, in points of the small picture.
- uniform vec2 shift;
- uniform mat4 unproject,wasLens,nowLens;
- uniform vec3 eye;
- // Who goes about by himself: where he is and how wide, and how far he has gone since the last picture.
- uniform vec4 walker[2];
- uniform vec3 stride[2];
- // Is there a picture before this one? Is there water at height nought?
- uniform float held,sea;
- uniform vec4 tuneA,tuneB,tuneC;
-
- // Bright dots count no more than others, or one spark would light up a whole neighbourhood.
- vec3 squash(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
- vec3 spread(vec3 c){return c/max(.0002,1.-max(c.r,max(c.g,c.b)));}
- vec3 apart(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
- vec3 again(vec3 c){float q=c.x-c.z;return vec3(q+c.y,c.x+c.z,q-c.y);}
- vec3 sound(vec3 c){return vec3(c.r>=0.&&c.r<6e4&&!isnan(c.r)?c.r:0.,c.g>=0.&&c.g<6e4&&!isnan(c.g)?c.g:0.,c.b>=0.&&c.b<6e4&&!isnan(c.b)?c.b:0.);}
- // The picture before between its points: sixteen of them, weighed so that it does not get softer each time, in five looks.
- vec3 before(vec2 uv){
-    vec2 p=uv*full,c=floor(p-.5)+.5,f=p-c;
-    vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;
-    vec2 a=(c-1.)/full,b=(c+w2/w12)/full,d=(c+2.)/full;
-    vec3 s=squash(textureLod(past,b,0.).rgb)*w12.x*w12.y+squash(textureLod(past,vec2(b.x,a.y),0.).rgb)*w12.x*w0.y+squash(textureLod(past,vec2(a.x,b.y),0.).rgb)*w0.x*w12.y
-       +squash(textureLod(past,vec2(d.x,b.y),0.).rgb)*w3.x*w12.y+squash(textureLod(past,vec2(b.x,d.y),0.).rgb)*w12.x*w3.y;
-    return max(s/(w12.x*w12.y+w12.x*w0.y+w0.x*w12.y+w3.x*w12.y+w12.x*w3.y),vec3(0.));
- }
- void main(){
-    vec2 q=tex*grid.xy;
-    ivec2 home=ivec2(floor(q+shift)),end=ivec2(grid.xy)-1;
-    float finer_=full.x*grid.z;
-    vec3 total=vec3(0.),m1=vec3(0.),m2=vec3(0.),lo=vec3(1e3),hi=vec3(-1e3);
-    float weight=0.,sure=0.,near=1.,deep=0.;
-    vec2 front=q;
-    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-       ivec2 at=clamp(home+ivec2(i,j),ivec2(0),end);
-       vec3 c=apart(squash(sound(texelFetch(now,at,0).rgb)));
-       // Where on the screen this point really is.
-       vec2 far=(vec2(at)+.5-shift-q)*finer_;
-       float w=exp(-tuneA.x*dot(far,far));
-       total+=c*(w+.0004);weight+=w+.0004;sure=max(sure,w);
-       m1+=c;m2+=c*c;lo=min(lo,c);hi=max(hi,c);
-       float z=texelFetch(zMap,at,0).r;
-       deep=max(deep,z);
-       if(z<near){near=z;front=vec2(at)+.5;}
-    }
-    vec3 fresh=total/weight;
-    m1/=9.;m2=sqrt(max(vec3(0.),m2/9.-m1*m1));
-    // The nearest thing round here says how all of it has moved, so that its outline comes along.
-    vec4 w=unproject*vec4(front*grid.zw*2.-1.,2.*near-1.,1.);
-    vec3 spot=w.xyz/w.w;
-    if(sea>.5&&eye.y>0.&&spot.y<0.)spot=mix(eye,spot,eye.y/(eye.y-spot.y));
-    vec3 from=spot;
-    bool figure=texelFetch(matte,clamp(ivec2(front),ivec2(0),end),0).a>.5;
-    if(figure)for(int i=0;i<2;i++){vec3 off=(spot-walker[i].xyz)*vec3(1.,.72,1.);if(dot(off,off)<walker[i].w*walker[i].w){from=spot-stride[i];break;}}
-    vec4 then=wasLens*vec4(from,1.),here=nowLens*vec4(spot,1.);
-    vec2 way=.5*(then.xy/then.w-here.xy/here.w),old=tex+way;
-    float speed=length(way*full);
-    bool lost=held<.5||then.w<=0.||any(lessThan(old,vec2(0.)))||any(greaterThan(old,vec2(1.)));
-    // Was the same thing there before, just as far away? What was in front of it then has nothing to say now.
-    vec2 noted=lost?vec2(0.):textureLod(notes,old,0.).rg;
-    float slack=.02+.35*(viewDepth(deep)-viewDepth(near))/max(.05,then.w),apart_=(then.w-noted.r)/max(.05,then.w);
-    float same=lost?0.:1.-smoothstep(slack,slack*2.+.03,apart_);
-    vec3 memory=lost?fresh:apart(before(old));
-    float count=lost?0.:noted.g*mix(tuneB.w,1.,same);
-    // Colours that cannot be found near this point any more belong to something that has gone. What stands still and is
-    // finer than a point is missed now and then: it is not forgotten at once.
-    float moving=sat(speed*tuneC.x);
-    float loose=mix(tuneA.y,tuneA.z,moving);
-    vec3 reach=m2*loose+.0015;
-    vec3 low=min(m1-reach,mix(m1,lo,tuneC.y)),high=max(m1+reach,mix(m1,hi,tuneC.y));
-    vec3 centre=.5*(low+high),half_=max(.5*(high-low),vec3(.0005)),off2=(memory-centre)/half_;
-    float out_=max(abs(off2.x),max(abs(off2.y),abs(off2.z)));
-    if(out_>1.){
-       vec3 held_=centre+(memory-centre)/out_;
-       float firm=max(mix(tuneB.x,tuneB.y,moving),1.-same);
-       memory=mix(memory,held_,firm);
-       count*=mix(1.,tuneB.z,firm*sat((out_-1.)*.7));
-    }
-    count=min(count,mix(tuneA.w,tuneA.w*tuneC.z,sat(speed*.06)));
-    if(figure)count=min(count,tuneC.w);
-    // For a spot nobody has seen before, the small picture has to do.
-    float share=max(sure/(count+sure+.0001),step(count,.01));
-    vec3 result=mix(memory,fresh,share);
-    gl_FragColor=vec4(sound(spread(clamp(again(result),0.,.9998))),1.);
-    note=vec2(viewDepth(near),count+max(sure,.12));
- }
+// What the eye still holds of the pictures before. Each picture is painted with fewer points than it takes to look
+// sharp, and through a lens that stands a part of a point further on every time. The last few are kept just as they were
+// painted. A spot of the screen gathers what they saw of it: every point is carried along to where it stands now, which
+// is known from how far away it was, and counts the more the nearer it comes to that spot. Nothing is painted over again
+// and again, so nothing gets softer on the way. What stands in front of it by now does not count. Of whatever moves by
+// itself the painter tells how far each point has come (`steps`), so it is looked up where it was one picture ago.
+//
+// While the lens stands still everything falls on the same points, and there one picture grows out of all of them.
+const kept=5
+const common=/*wgsl*/`
+fn squash(c:vec3f)->vec3f{return c/(1.+max(c.r,max(c.g,c.b)));}
+fn spread(c:vec3f)->vec3f{return c/max(.0002,1.-max(c.r,max(c.g,c.b)));}
+// One point that is not a number would grow to a black patch. By its bits it is larger than any number.
+fn good(x:f32)->f32{return select(0.,x,bitcast<u32>(x)<0x47800000u);}
+fn sound(c:vec3f)->vec3f{return vec3f(good(c.r),good(c.g),good(c.b));}
 `
+// Bright dots count no more than others, or one spark would light up a whole neighbourhood. Beside the colour stands how
+// far away it is, below nought for whoever goes about by himself.
+const store=common+/*wgsl*/`
+@fragment fn main(@builtin(position) at:vec4f)->@location(0) vec4f{
+   let p=vec2i(at.xy);let z=textureLoad(depth,p,0);
+   var far=U.range.x*U.range.y/(U.range.y-z*(U.range.y-U.range.x));
+   // Only the bottom of the lake is known, and what one sees is what is on top of it.
+   let way=U.ray*vec3f((at.xy-U.shift)*U.grid*2.-1.,1.);
+   if(U.sea>.5&&U.eye.y>0.&&U.eye.y+way.y*far<0.){far=-U.eye.y/way.y;}
+   let own=textureLoad(steps,p,0).x<8.;
+   return vec4f(squash(sound(textureLoad(colour,p,0).rgb)),select(far,-far,own));
+}`
+const gather=common+/*wgsl*/`
+struct Out{@location(0) colour:vec4f,@location(1) note:vec2f}
+fn apart(c:vec3f)->vec3f{return vec3f(dot(c,vec3f(.25,.5,.25)),dot(c,vec3f(.5,0.,-.5)),dot(c,vec3f(-.25,.5,-.25)));}
+fn again(c:vec3f)->vec3f{let q=c.x-c.z;return vec3f(q+c.y,c.x+c.z,q-c.y);}
+// How much a point counts that lies so far from the middle of this one, in points of the screen.
+fn near_(d:vec2f)->f32{let r=dot(d,d);return exp(-U.tune.x*r)+.012*exp(-.6*r);}
+
+// What one of the pictures before saw of a spot that has only moved because the lens did.
+fn from_(p:texture_2d<f32>,j:u32,spot:vec3f,here:vec2f,q:vec2f,finer:vec2f,span:vec2f,lo:vec3f,hi:vec3f)->vec4f{
+   if(U.shift[j].z<.5||f32(j)>U.test.y||(U.test.w<-.5&&f32(j)!=-U.test.w)){return vec4f(0.);}
+   let there=U.lens[j]*vec4f(spot,1.);
+   if(there.w<.01){return vec4f(0.);}
+   let at=q+.5*(there.xy/there.w-here)*U.grid.xy+U.shift[j].xy;let end=vec2i(U.grid.xy)-1;
+   if(any(at<vec2f(0.))||any(at>U.grid.xy)){return vec4f(0.);}
+   let b=vec2i(floor(at-.5));var sum=vec4f(0.);
+   for(var k=0;k<4;k++){
+      let i=clamp(b+vec2i(k&1,k>>1),vec2i(0),end);let c=textureLoad(p,i,0);
+      if(c.a<0.){continue;}
+      // Where on the screen this point stands by now, and whether it can still be seen.
+      let place=U.eye[j].xyz+U.ray[j]*vec3f((vec2f(i)+.5-U.shift[j].xy)*U.grid.zw*2.-1.,1.)*c.a;
+      let now=U.lens[0]*vec4f(place,1.);
+      if(now.w<span.x||now.w>span.y){continue;}
+      let stands=(now.xy/now.w*.5+.5)*U.grid.xy;
+      let top=abs(textureLoad(p0,clamp(vec2i(floor(stands+U.shift[0].xy)),vec2i(0),end),0).a);
+      if(now.w>top*1.02+.01){continue;}
+      sum+=vec4f(clamp(c.rgb,lo,hi),1.)*near_((stands-q)*finer);
+   }
+   return sum;
+}
+// The same for one that has moved by itself: it is known how far, since the last picture.
+fn moved(way:vec2f,q:vec2f,finer:vec2f,span:vec2f,lo:vec3f,hi:vec3f)->vec4f{
+   if(U.shift[1].z<.5||U.test.z<.5){return vec4f(0.);}
+   let at=q+.5*way*U.grid.xy+U.shift[1].xy;let end=vec2i(U.grid.xy)-1;let b=vec2i(floor(at-.5));var sum=vec4f(0.);
+   for(var k=0;k<4;k++){
+      let i=b+vec2i(k&1,k>>1);if(any(i<vec2i(0))||any(i>end)){continue;}
+      let c=textureLoad(p1,i,0);
+      if(c.a>0.||-c.a<span.x*.9||-c.a>span.y*1.1){continue;}
+      sum+=vec4f(clamp(c.rgb,lo,hi),1.)*near_((vec2f(i)+.5-at)*finer);
+   }
+   return sum;
+}
+// The one picture between its points: sixteen of them, weighed so that it does not get softer each time, in five looks.
+fn before(uv:vec2f)->vec3f{
+   let p=uv*U.full;let c=floor(p-.5)+.5;let f=p-c;
+   let w0=f*(-.5+f*(1.-.5*f));let w1=1.+f*f*(-2.5+1.5*f);let w2=f*(.5+f*(2.-1.5*f));let w3=f*f*(-.5+.5*f);let w12=w1+w2;
+   let a=(c-1.)/U.full;let b=(c+w2/w12)/U.full;let d=(c+2.)/U.full;
+   let s=squash(textureSampleLevel(past,soft,b,0.).rgb)*w12.x*w12.y+squash(textureSampleLevel(past,soft,vec2f(b.x,a.y),0.).rgb)*w12.x*w0.y+squash(textureSampleLevel(past,soft,vec2f(a.x,b.y),0.).rgb)*w0.x*w12.y
+      +squash(textureSampleLevel(past,soft,vec2f(d.x,b.y),0.).rgb)*w3.x*w12.y+squash(textureSampleLevel(past,soft,vec2f(b.x,d.y),0.).rgb)*w12.x*w3.y;
+   return max(s/(w12.x*w12.y+w12.x*w0.y+w0.x*w12.y+w3.x*w12.y+w12.x*w3.y),vec3f(0.));
+}
+@fragment fn main(@builtin(position) at_:vec4f)->Out{
+   let tex=at_.xy/U.full;let q=tex*U.grid.xy;let shift=U.shift[0].xy;
+   let home=vec2i(floor(q+shift));let end=vec2i(U.grid.xy)-1;let finer=U.full*U.grid.zw;
+   var sum=vec4f(0.);var sure=0.;var near=1e9;var deep=0.;var front=q+shift;var rear=front;var own=false;var other=false;
+   var lo=vec3f(1e3);var hi=vec3f(-1e3);var m1=vec3f(0.);var m2=vec3f(0.);var least=vec3f(1e3);var most=vec3f(-1e3);
+   for(var k=0;k<9;k++){
+      let i=clamp(home+vec2i(k%3-1,k/3-1),vec2i(0),end);let c=textureLoad(p0,i,0);let far=abs(c.a);
+      let w=near_((vec2f(i)+.5-shift-q)*finer);
+      sum+=vec4f(c.rgb,1.)*w;sure=max(sure,w);
+      lo=min(lo,c.rgb);hi=max(hi,c.rgb);let y=apart(c.rgb);m1+=y;m2+=y*y;least=min(least,y);most=max(most,y);
+      if(far>deep){deep=far;rear=vec2f(i)+.5;other=c.a<0.;}
+      if(far<near){near=far;front=vec2f(i)+.5;own=c.a<0.;}
+   }
+   // The nearest thing round here says how all of it has moved, so that its outline comes along.
+   let spot=U.eye[0].xyz+U.ray[0]*vec3f((front-shift)*U.grid.zw*2.-1.,1.)*near;
+   let now=U.lens[0]*vec4f(spot,1.);let here=now.xy/now.w;let then=U.lens[1]*vec4f(spot,1.);
+   var way=then.xy/then.w-here;var back=then.w;
+   if(own){way=textureLoad(steps,vec2i(front),0).xy;back=near;}
+   let speed=length(.5*way*U.full);let old=tex+.5*way;
+   let give=(hi-lo)*U.tune.y+.004;let low=lo-give;let high=hi+give;let span=vec2f(near*(1.-U.tune.z)-.01,deep*(1.+U.tune.z)+.01);
+   var whole=sum;
+   let still=U.test.x*U.held*(1.-smoothstep(.02,U.tune.w,speed));
+   if(still<1.){
+      // At an edge two things meet, and each has come from somewhere else. Both are looked up, or the nearer one grows fat.
+      let middle=.5*(near+deep);let split=deep>near*1.04+.02;let first=vec2f(span.x,select(span.y,middle,split));
+      if(own){whole+=moved(way,q,finer,span,low,high);}
+      else{whole+=from_(p1,1u,spot,here,q,finer,first,low,high)+from_(p2,2u,spot,here,q,finer,first,low,high)
+         +from_(p3,3u,spot,here,q,finer,first,low,high)+from_(p4,4u,spot,here,q,finer,first,low,high);}
+      if(split&&!other){
+         let back=U.eye[0].xyz+U.ray[0]*vec3f((rear-shift)*U.grid.zw*2.-1.,1.)*deep;let seen=U.lens[0]*vec4f(back,1.);let far=seen.xy/seen.w;let second=vec2f(middle,span.y);
+         whole+=from_(p1,1u,back,far,q,finer,second,low,high)+from_(p2,2u,back,far,q,finer,second,low,high)
+            +from_(p3,3u,back,far,q,finer,second,low,high)+from_(p4,4u,back,far,q,finer,second,low,high);
+      }
+   }
+   if(U.test.w<.5&&whole.a-sum.a>.3){whole-=sum;}
+   var result=whole.rgb/whole.a;var count=whole.a;
+   if(still>0.&&back>0.&&all(old>=vec2f(0.))&&all(old<=vec2f(1.))){
+      let noted=textureLoad(notes,vec2i(old*U.full),0).rg;
+      let slack=select(.02,.06,own)+.35*(deep-near)/max(.05,back);
+      let same=1.-smoothstep(slack,slack*2.+.03,(back-noted.r)/max(.05,back));
+      // Colours that cannot be found near this point any more belong to something that has gone. What stands still and
+      // is finer than a point is missed now and then: it is not forgotten at once.
+      let mean=m1/9.;let reach=sqrt(max(vec3f(0.),m2/9.-mean*mean))*1.75+.0015;
+      let below=min(mean-reach,mix(mean,least,.5));let above=max(mean+reach,mix(mean,most,.5));let middle=.5*(below+above);let half_=.5*(above-below);
+      let a=apart(before(old));let off=(a-middle)/half_;let out_=max(abs(off.x),max(abs(off.y),abs(off.z)));
+      var memory=a;var many=noted.g*mix(.2,1.,same);
+      if(out_>1.){let firm=max(select(.5,1.,own),1.-same);memory=mix(a,middle+off/out_*half_,firm);many*=mix(1.,.45,firm*saturate((out_-1.)*.7));}
+      many=min(many,select(26.,8.,own));
+      let fresh=apart(sum.rgb/sum.a);let share=max(sure/(many+sure+.0001),step(many,.01));
+      result=mix(result,max(again(mix(memory,fresh,share)),vec3f(0.)),still);count=mix(count,many+max(sure,.12),still);
+   }
+   return Out(vec4f(sound(spread(clamp(result,vec3f(0.),vec3f(.9998)))),1.),vec2f(near,count));
+}`
 
 // Spots that fill a square evenly, however many of them one takes.
 const halton=(i:number,b:number)=>{let f=1,r=0;for(;i>0;i=Math.floor(i/b)){f/=b;r+=f*(i%b)}return r}
@@ -113,65 +145,81 @@ function page(){
    note.format=T.RGFormat;note.minFilter=note.magFilter=T.NearestFilter
    return o
 }
+const plate=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
 
-/** Somebody who moves by himself: his middle, and how wide he is. */
-export interface Walker{at:T.Vector3|T.Vector4;wide:number}
+/** One of the pictures before: through which lens, and from where. */
+class Look{
+   readonly plate=plate()
+   readonly lens=new T.Matrix4()
+   /** From a spot on the screen (-1 to 1) to where it points: one step along it is one step into the picture. */
+   readonly ray=new T.Matrix3()
+   readonly eye=new T.Vector4()
+   readonly shift=new T.Vector4()
+}
 
 export class Afterimage{
-   private pages=[page(),page()] as [T.WebGLRenderTarget,T.WebGLRenderTarget]
-   private readonly pass:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+   private readonly pages=[page(),page()] as [T.WebGLRenderTarget,T.WebGLRenderTarget]
+   private readonly looks=Array.from({length:kept},()=>new Look())
    private readonly clean=new T.Matrix4()
    private readonly cleanBack=new T.Matrix4()
-   private readonly was=new T.Matrix4()
-   private readonly eye=new V()
    private readonly turn=new T.Quaternion()
-   private readonly before=[new V(),new V()]
+   private readonly steps=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+   private readonly grid=new T.Vector4()
+   private readonly store:Print
+   private readonly gather:Print
+   private readonly soft:GPUSampler
    private frame=0
    private held=false
    private lens=0
    /** There is water at height nought, and the depth only knows what lies below it. */
    sea=false
-   constructor(readonly u:Fields){
-      this.pass=pass(recall,{...u,now:{value:null},past:{value:null},notes:{value:null},zMap:{value:null},matte:{value:null},grid:{value:new T.Vector4()},full:{value:new T.Vector2()},shift:{value:new T.Vector2()},
-         unproject:{value:new T.Matrix4()},wasLens:{value:this.was},nowLens:{value:new T.Matrix4()},eye:{value:new V()},held:{value:0},sea:{value:0},
-         walker:{value:[new T.Vector4(),new T.Vector4()]},stride:{value:[new V(),new V()]},
-         tuneA:{value:new T.Vector4(2.2,1.75,1.25,26)},tuneB:{value:new T.Vector4(.5,1,.45,.2)},tuneC:{value:new T.Vector4(1.4,.5,.6,26)}})
+   /** How sharply a point counts, how far a colour may lie outside of what is seen now, how far a point may stand before or
+    * behind it, and from which speed on nothing is painted over any more. */
+   readonly tune=new T.Vector4(2.6,.25,.03,.3)
+   readonly test=new T.Vector4(1,9,1,1)
+   sharp=.6
+   constructor(readonly u:Fields,private readonly painter:Painter){
+      this.store=new Print(painter,{label:'afterimage: keep',values:{ray:'mat3',eye:'vec3',range:'vec2',grid:'vec2',shift:'vec2',sea:'float'},stuff:{colour:'texture_2d<f32>',depth:'texture_depth_2d',steps:'texture_2d<f32>'},into:['rgba16float'],code:store})
+      this.gather=new Print(painter,{label:'afterimage: gather',values:{lens:`mat4[${kept}]`,ray:`mat3[${kept}]`,eye:`vec4[${kept}]`,shift:`vec4[${kept}]`,grid:'vec4',tune:'vec4',test:'vec4',full:'vec2',held:'float'},
+         stuff:{...Object.fromEntries(Array.from({length:kept},(_,i)=>['p'+i,'texture_2d<f32>'])),steps:'texture_2d<f32>',past:'texture_2d<f32>',notes:'texture_2d<f32>',soft:'sampler'},into:['rgba16float','rg16float'],code:gather})
+      this.soft=painter.device.createSampler({minFilter:'linear',magFilter:'linear'})
    }
    resize(w:number,h:number){for(const o of this.pages)o.setSize(w,h);this.forget()}
    /** A cut: nothing of what was there belongs to what comes. */
-   forget(){this.held=false}
+   forget(){this.held=false;for(const l of this.looks)l.shift.z=0}
    /** Moves the lens on by a part of a point. Everything of this picture has to be painted between this and `resolve`. */
    shake(camera:T.PerspectiveCamera,w:number,h:number){
-      const s=this.pass.material.uniforms,[x,y]=spots[this.frame++%spots.length],e=camera.projectionMatrix.elements,wide=this.pages[0].width
+      const [x,y]=spots[this.frame++%spots.length],e=camera.projectionMatrix.elements,wide=this.pages[0].width
       this.clean.copy(camera.projectionMatrix);this.cleanBack.copy(camera.projectionMatrixInverse)
-      s.shift.value.set(x,y)
+      const old=this.looks.pop()!;this.looks.unshift(old)
+      old.shift.set(x,y,0,0)
       e[8]-=2*x/w;e[9]-=2*y/h
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
       this.u.frame.value=this.frame%64
       // There are more points on the screen than in this picture, and there will be more still in all of them together.
       this.u.finer.value=Math.log2(w/wide)-this.sharp
    }
-   sharp=.6
-   resolve(renderer:Painter,camera:T.PerspectiveCamera,colour:T.Texture,raw:T.WebGLRenderTarget,who:readonly Walker[]){
-      const s=this.pass.material.uniforms,[now,past]=this.pages
-      s.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
+   resolve(camera:T.PerspectiveCamera,colour:T.Texture,raw:T.WebGLRenderTarget){
+      const {looks,grid,steps,pages:[now,past]}=this,look=looks[0],{width:w,height:h}=raw
       camera.projectionMatrix.copy(this.clean);camera.projectionMatrixInverse.copy(this.cleanBack)
       this.u.finer.value=0
-      s.nowLens.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      const e=camera.projectionMatrix.elements,m=camera.matrixWorld.elements,zoom=e[5],r=look.ray.elements
       // He is somewhere else all of a sudden, or looks another way: that is a cut, whoever made it.
-      const zoom=camera.projectionMatrix.elements[5]
-      if(this.eye.distanceTo(camera.position)>2.6||Math.abs(this.turn.dot(camera.quaternion))<.955||Math.abs(zoom/this.lens-1)>.2)this.held=false
-      who.forEach(({at:{x,y,z},wide},i)=>{
-         const old=this.before[i],gone=s.stride.value[i] as V
-         gone.set(x-old.x,y-old.y,z-old.z);if(gone.lengthSq()>1)gone.set(0,0,0)
-         old.set(x,y,z);s.walker.value[i].set(x,y,z,wide)
-      })
-      s.now.value=colour;s.past.value=past.textures[0];s.notes.value=past.textures[1];s.zMap.value=raw.depthTexture;s.matte.value=raw.texture
-      s.grid.value.set(raw.width,raw.height,1/raw.width,1/raw.height);s.full.value.set(now.width,now.height)
-      s.eye.value.copy(camera.position);s.held.value=this.held?1:0;s.sea.value=this.sea?1:0
-      renderer.setRenderTarget(now);renderer.render(this.pass,camera)
+      const last=looks[1].eye
+      if(Math.hypot(last.x-m[12],last.y-m[13],last.z-m[14])>2.6||Math.abs(this.turn.dot(camera.quaternion))<.955||Math.abs(zoom/this.lens-1)>.2)this.forget()
+      look.lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      for(let i=0;i<3;i++){r[i]=m[i]/e[0];r[3+i]=m[4+i]/e[5];r[6+i]=-m[8+i]+r[i]*e[8]+r[3+i]*e[9]}
+      look.eye.set(m[12],m[13],m[14],0);look.shift.z=1
+      if(look.plate.width!==w||look.plate.height!==h){steps.setSize(w,h);for(const l of looks){l.plate.setSize(w,h);if(l!==look)l.shift.z=0}}
+      grid.set(w,h,1/w,1/h)
+      const jolt=({shift:{x,y}}:Look)=>new T.Vector2(2*x/w,2*y/h)
+      this.painter.steps(steps,jolt(look),jolt(looks[1]))
+      this.store.set({ray:look.ray,eye:look.eye,range:{x:camera.near,y:camera.far},grid:{x:1/w,y:1/h},shift:look.shift,sea:this.sea?1:0})
+         .draw([pageOf(look.plate.texture)],{colour,depth:raw.depthTexture!,steps:steps.texture})
+      this.gather.set({lens:looks.map(l=>l.lens),ray:looks.map(l=>l.ray),eye:looks.map(l=>l.eye),shift:looks.map(l=>l.shift),grid,tune:this.tune,test:this.test,full:{x:now.width,y:now.height},held:this.held?1:0})
+         .draw(now.textures.map(pageOf),{...Object.fromEntries(looks.map((l,i)=>['p'+i,l.plate.texture])),steps:steps.texture,past:past.textures[0],notes:past.textures[1],soft:this.soft})
       this.pages.reverse();this.held=true
-      this.was.copy(s.nowLens.value);this.eye.copy(camera.position);this.turn.copy(camera.quaternion);this.lens=zoom
+      this.turn.copy(camera.quaternion);this.lens=zoom
       return now.textures[0]
    }
 }

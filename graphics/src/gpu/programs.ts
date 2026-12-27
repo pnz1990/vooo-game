@@ -76,10 +76,13 @@ function read(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,key:string){
    return t
 }
 
-const drawText='struct Draw{model:mat4x4f,first:u32,bones:i32}\n@group(2) @binding(0) var<uniform> draw_v:Draw;'
+const drawOf='struct Draw{model:mat4x4f,first:u32,bones:i32,shift:vec2f}\n',drawText=drawOf+'@group(2) @binding(0) var<uniform> draw_v:Draw;'
 const manyText='@group(2) @binding(1) var<storage,read> seats_v:array<mat4x4f>;\n@group(2) @binding(2) var<storage,read> tints_v:array<f32>;\n@group(2) @binding(3) var<storage,read> bones_v:array<mat4x4f>;'
 const quiet='diagnostic(off,derivative_uniformity);\n'
 const viewDim=(ty:string):GPUTextureViewDimension=>/3D/.test(ty)?'3d':/Cube/.test(ty)?'cube':/Array/.test(ty)?'2d-array':'2d'
+
+/** How far apart the values of a stage lie, where those of two pictures lie one after another. */
+export const apart=8192
 
 /** One stage is drawn with one of these: it knows what all of its paints share. */
 export class Press{
@@ -122,6 +125,7 @@ export class Program{
    readonly corners:Corner[]=[]
    readonly discards:boolean
    private readonly words:[vertex:string,fragment:string]
+   private readonly steps:()=>[vertex:string,fragment:string]
    readonly pipelineLayout:GPUPipelineLayout
    readonly pipelines=new Map<string,GPURenderPipeline>()
    readonly waiting=new Map<string,Promise<unknown>>()
@@ -157,15 +161,17 @@ export class Program{
          if(!c){if(s.ty==='vec4')fill.push(`${as}=vec4f(0.,0.,0.,1.);`);continue}
          slots.push(`@location(${this.corners.length}) in_${as}:${typed(s.ty)}`);fill.push(`${as}=in_${as};`);this.corners.push(c)
       }
-      const vText=dressed(v.text),needs=(n:string)=>vText.includes(n+'_')
+      const vText=dressed(v.text),needs=(n:string)=>vText.includes(n+'_'),turning=needs('modelViewMatrix')||needs('normalMatrix')
+      const turned='modelViewMatrix_=stage_v.viewMatrix*draw_v.model;{let a=modelViewMatrix_[0].xyz;let b=modelViewMatrix_[1].xyz;let c=modelViewMatrix_[2].xyz;let x=cross(b,c);let y=cross(c,a);let z=cross(a,b);let d=1./dot(a,x);normalMatrix_=mat3x3f(x*d,y*d,z*d);}'
+      const given=[...slots,'@builtin(vertex_index) vid_:u32','@builtin(instance_index) iid_:u32'].join(','),numbered=`${v.builtins.has('gl_VertexID')?'gl_VertexID=i32(vid_);':''}${v.builtins.has('gl_InstanceID')?'gl_InstanceID=i32(iid_);':''}`
       const ways=v.outs.map(s=>s.name).sort(),way=(s:Sym)=>`@location(${ways.indexOf(s.name)}) ${/^(int|uint|ivec|uvec)/.test(s.ty)||s.flat?'@interpolate(flat) ':''}`
       const V=`${quiet}override flip_:f32=-1.;\n${head}\n${drawText}\n${manyText}
-${needs('modelViewMatrix')||needs('normalMatrix')?'var<private> modelViewMatrix_:mat4x4f;var<private> normalMatrix_:mat3x3f;':''}
+${turning?'var<private> modelViewMatrix_:mat4x4f;var<private> normalMatrix_:mat3x3f;':''}
 ${vText}
 struct Out{@invariant @builtin(position) place_:vec4f,${v.outs.map(s=>`${way(s)}${s.as??s.name}:${typed(s.ty)}`).join(',')}}
-@vertex fn main(${[...slots,'@builtin(vertex_index) vid_:u32','@builtin(instance_index) iid_:u32'].join(',')})->Out{
-${fill.join('')}${v.builtins.has('gl_VertexID')?'gl_VertexID=i32(vid_);':''}${v.builtins.has('gl_InstanceID')?'gl_InstanceID=i32(iid_);':''}
-${needs('modelViewMatrix')||needs('normalMatrix')?'modelViewMatrix_=stage_v.viewMatrix*draw_v.model;{let a=modelViewMatrix_[0].xyz;let b=modelViewMatrix_[1].xyz;let c=modelViewMatrix_[2].xyz;let x=cross(b,c);let y=cross(c,a);let z=cross(a,b);let d=1./dot(a,x);normalMatrix_=mat3x3f(x*d,y*d,z*d);}':''}
+@vertex fn main(${given})->Out{
+${fill.join('')}${numbered}
+${turning?turned:''}
 main_();var o:Out;
 // A picture on the card begins with its first row, and nothing is nearer than nought.
 o.place_=vec4f(gl_Position.x,gl_Position.y*flip_,(gl_Position.z+gl_Position.w)*.5,gl_Position.w);
@@ -177,7 +183,25 @@ ${ink?`struct Ink{${[...outs.map(o=>`@location(${o.slot}) ${o.as}:${typed(o.ty)}
 ${f.ins.filter(s=>ways.includes(s.name)).map(s=>`${s.as??s.name}=in_${s.as??s.name};`).join('')}${f.builtins.has('gl_FragCoord')?'gl_FragCoord=at_;':''}${f.builtins.has('gl_FrontFacing')?'gl_FrontFacing=front_;':''}
 main_();${ink?`var o:Ink;${outs.map(o=>`o.${o.as}=${o.as};`).join('')}${deep?'o.deep_=gl_FragDepth;':''}return o;`:''}}`
       this.words=[V,F]
+      // The same corners twice, once with what was true one picture ago: how far each has come on the screen.
+      this.steps=()=>{
+         const both_=(t:string)=>t.replace(/\b(stage|draw)_v\./g,'$1_v[turn_].')
+         return [`${quiet}override flip_:f32=-1.;\nvar<private> turn_:u32;\n${head.replace(/^struct Stage\{.*$/m,()=>struct('Stage',theirs.values(),apart)).replace('stage_v:Stage;',`stage_v:array<Stage,2>;`)}
+${drawOf}@group(2) @binding(0) var<uniform> draw_v:array<Draw,2>;
+${manyText}
+${turning?'var<private> modelViewMatrix_:mat4x4f;var<private> normalMatrix_:mat3x3f;':''}
+${both_(vText)}
+struct Out{@invariant @builtin(position) place_:vec4f,@location(0) now_:vec4f,@location(1) was_:vec4f}
+fn stand_(turn:u32)->vec4f{turn_=turn;${turning?both_(turned):''}main_();return gl_Position;}
+@vertex fn main(${given})->Out{
+turn_=0u;${both_(fill.join(''))}${numbered}
+let was=stand_(1u);let now=stand_(0u);
+return Out(vec4f(now.x,now.y*flip_,(now.z+now.w)*.5,now.w),now,was);}`,`${drawOf}@group(2) @binding(0) var<uniform> draw_v:array<Draw,2>;
+@fragment fn main(@location(0) now:vec4f,@location(1) was:vec4f)->@location(0) vec2f{return (was.xy/max(was.w,.001)-draw_v[1].shift)-(now.xy/now.w-draw_v[0].shift);}`]
+      }
    }
+   /** What this paint runs when it only has to say how far its corners have come. */
+   get step(){const [v,f]=this.steps();return {vertex:this.press.module(v),fragment:this.press.module(f)}}
    get vertex(){return this.press.module(this.words[0])}
    get fragment(){return this.press.module(this.words[1])}
    /** For whoever wants to see what became of it. */
@@ -209,6 +233,7 @@ export function lookOf(m:T.Material,turned:boolean){
 /** Where it goes: the pictures and the depth of a pass, and whether that is the canvas itself. */
 export interface Sheet{key:string;colours:GPUTextureFormat[];depth?:GPUTextureFormat;canvas:boolean}
 export type Shape='triangle-list'|'line-list'|'line-strip'|'point-list'
+const laid=(p:Program):GPUVertexBufferLayout[]=>p.corners.map((c,i)=>({arrayStride:c.parts*4,stepMode:c.each?'instance' as const:'vertex' as const,attributes:[{shaderLocation:i,offset:0,format:c.parts===1?'float32' as const:`float32x${c.parts}` as GPUVertexFormat}]}))
 
 export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape:Shape):GPURenderPipelineDescriptor{
    // Pictures are painted upside down, so that they begin where a texture begins. What went round one way then goes round the other.
@@ -216,9 +241,19 @@ export function pipeline(p:Program,m:T.Material,turned:boolean,sheet:Sheet,shape
    const targets=sheet.colours.map(format=>({format,blend,writeMask:m.colorWrite?15:0}))
    return {
       layout:p.pipelineLayout,
-      vertex:{module:p.vertex,entryPoint:'main',constants:{flip_:sheet.canvas?1:-1},buffers:p.corners.map((c,i)=>({arrayStride:c.parts*4,stepMode:c.each?'instance' as const:'vertex' as const,attributes:[{shaderLocation:i,offset:0,format:c.parts===1?'float32' as const:`float32x${c.parts}` as GPUVertexFormat}]}))},
+      vertex:{module:p.vertex,entryPoint:'main',constants:{flip_:sheet.canvas?1:-1},buffers:laid(p)},
       fragment:!p.discards&&!targets.length?undefined:{module:p.fragment,entryPoint:'main',targets},
       primitive:{topology:shape,cullMode:m.side===T.DoubleSide?'none':'back',frontFace:flipped?'cw':'ccw'},
       depthStencil:sheet.depth?{format:sheet.depth,depthCompare:m.depthTest?nearer[m.depthFunc]:'always',depthWriteEnabled:m.depthTest&&m.depthWrite,...m.polygonOffset?{depthBias:m.polygonOffsetUnits,depthBiasSlopeScale:m.polygonOffsetFactor}:{}}:undefined,
+   }
+}
+/** The same thing once more over the finished picture, for the steps of its points. */
+export function stepping(p:Program,m:T.Material,turned:boolean,depth:GPUTextureFormat):GPURenderPipelineDescriptor{
+   const {vertex,fragment}=p.step
+   return {
+      label:'step',layout:p.pipelineLayout,vertex:{module:vertex,entryPoint:'main',constants:{flip_:-1},buffers:laid(p)},fragment:{module:fragment,entryPoint:'main',targets:[{format:'rg16float'}]},
+      primitive:{topology:'triangle-list',cullMode:m.side===T.DoubleSide?'none':'back',frontFace:(m.side===T.BackSide)===turned?'cw':'ccw'},
+      depthStencil:{format:depth,depthCompare:'less-equal',depthWriteEnabled:false,// Two programs never round quite alike.
+         depthBias:-120+(m.polygonOffset?m.polygonOffsetUnits:0),depthBiasSlopeScale:-2+(m.polygonOffset?m.polygonOffsetFactor:0)},
    }
 }

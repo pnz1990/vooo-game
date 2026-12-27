@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
-import {Press,pipeline,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet} from './programs'
+import {Press,apart,pipeline,stepping,lookOf,wordsOf,type Corner,type Manner,type Map_,type Program,type Shape,type Sheet} from './programs'
 
 // Draws a scene of three.js on the card. It is asked the way the painter of three.js is asked, so that whoever paints an
 // island need not know what is behind it: into which picture, with which lens, what is wiped away before.
@@ -44,9 +44,11 @@ interface Use{
 }
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number
-   use:Use;pipe:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+   kept:Kept;use:Use;pipe:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
 }
-interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean}
+interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
+   /** Where it stood in the last picture it was followed in, and how its bones lay. */
+   seen:number;before?:Float32Array;limbs?:Float32Array}
 
 const eye=new T.Vector3(),frustum=new T.Frustum(),toScreen=new T.Matrix4(),spot=new T.Vector4(),none=T.Object3D.prototype.onBeforeRender,noneAfter=T.Object3D.prototype.onAfterRender
 const wrap:Record<number,GPUAddressMode>={[T.RepeatWrapping]:'repeat',[T.ClampToEdgeWrapping]:'clamp-to-edge',[T.MirroredRepeatWrapping]:'mirror-repeat'}
@@ -100,7 +102,7 @@ export class Painter{
       Object.defineProperty(this.info.memory,'programs',{get:programs});Object.defineProperty(this.info,'programs',{get:()=>({length:programs()})})
    }
    private seatGroup(seats:GPUBuffer,tints:GPUBuffer){
-      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:96}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}}]})
+      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}}]})
    }
 
    // The things around it
@@ -262,7 +264,7 @@ export class Painter{
       if(program.block.size){u.last=memory(new ArrayBuffer(Math.ceil(program.block.size/16)*16))}
       return u
    }
-   private values(m:T.ShaderMaterial,u:Use){
+   private write_(m:T.ShaderMaterial,u:Use){
       const {last}=u
       if(!last)return
       let changed=false
@@ -316,7 +318,7 @@ export class Painter{
          }
       }
       const marks=Object.entries(g.attributes).map(([n,a])=>n+a.itemSize).join(),how={many,tinted,boned}
-      const k:Kept={material:m,version:m.version,geometry:g,marks,how,use:this.use(m,g,how,marks),turned:false}
+      const k:Kept={material:m,version:m.version,geometry:g,marks,how,use:this.use(m,g,how,marks),turned:false,seen:-1}
       l.unshift(k);if(l.length>5)l.pop()
       return k
    }
@@ -355,7 +357,7 @@ export class Painter{
       const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
       if(!(length>0)||!(count>0))return false
       const k=this.known(o,g,m),{use}=k
-      i.use=use;i.first=first;i.length=length
+      i.kept=k;i.use=use;i.first=first;i.length=length
       i.buffers=[]
       let most=Infinity
       for(const c of use.program.corners){
@@ -396,7 +398,8 @@ export class Painter{
       solid.sort((a,b)=>a.group-b.group||a.order-b.order||a.m.id-b.m.id||a.z-b.z||a.o.id-b.o.id)
       clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
       const all=[...solid,...clearThings],sheet=this.sheet(this.target)
-      if(this.jobs){for(const i of all)this.order(i.o,i.g,i.m,sheet);return}
+      const followed=this.target!==null&&this.target===this.followed
+      if(this.jobs){for(const i of all){this.order(i.o,i.g,i.m,sheet);if(followed&&(i.o as unknown as T.SkinnedMesh).isSkinnedMesh)this.stepper(i.o,this.known(i.o,i.g,i.m).use,i.m,sheet.depth!)}return}
       if(this.strip.left<all.length*640+65536)this.flush()
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
       const seen=all.filter(i=>this.ready(i,sheet))
@@ -404,7 +407,82 @@ export class Painter{
       this.open(this.autoClear)
       this.info.render.frame++
       this.draw(seen,world,camera)
+      this.follow(seen,followed)
       if(world.isScene)world.onAfterRender(this as never,world,camera,undefined as never,undefined as never,undefined as never)
+   }
+   // Whatever moves by itself is painted once more over the finished picture, and says how far each of its points has come
+   // since the one before. Everything else has only moved because the lens did, and that needs no telling.
+   /** The picture whose things are followed. With `userData.follow` that goes for a thing in any picture. */
+   followed?:T.RenderTarget
+   private readonly movers:Item[]=[]
+   private pictures=0
+   private stageNow=new Float32Array(apart/4);private stageWas=new Float32Array(apart/4)
+   private stepGroup?:GPUBindGroup
+   private follow(seen:readonly Item[],whole:boolean){
+      const n=this.pictures
+      if(whole)this.stageNow.set(this.common.m.f)
+      for(const i of seen){
+         // Of what is see-through, or painted into another picture, only what asks for it.
+         if(!i.o.userData.follow&&(!whole||i.m.transparent))continue
+         const {kept:k,o}=i,e=o.matrixWorld.elements
+         if((o as unknown as T.SkinnedMesh).isSkinnedMesh){this.movers.push(i);continue}
+         const b=k.before
+         if(!b){k.before=Float32Array.from(e);k.seen=n;continue}
+         let same=true
+         for(let j=0;j<16;j++)if(Math.abs(b[j]-e[j])>1e-6){same=false;break}
+         if(same)k.seen=n
+         else this.movers.push(i)
+      }
+   }
+   private stepper(o:T.Mesh,u:Use,m:T.ShaderMaterial,depth:GPUTextureFormat){
+      const p=u.program,key=`step ${depth}${m.side}${+(o.matrixWorld.determinant()<0)}${m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:''}`,there=p.pipelines.get(key)
+      if(there)return there
+      let w=p.waiting.get(key)
+      if(!w)p.waiting.set(key,w=this.device.createRenderPipelineAsync(stepping(p,m,o.matrixWorld.determinant()<0,depth)).then(x=>{p.pipelines.set(key,x);p.waiting.delete(key)}))
+      this.jobs?.add(w)
+      return undefined
+   }
+   /** Paints those steps: from where a point stands now to where it stood, both without the shaking of the lens (`now`, `was`).
+    * Where nothing has moved by itself there stands `9`. */
+   steps(into:T.RenderTarget,now:T.Vector2|T.Vector4,was:T.Vector2|T.Vector4){
+      const raw=this.followed!,n=this.pictures++
+      if(this.jobs){this.movers.length=0;return}
+      if(this.common.size>apart)throw Error('The values of the stage have outgrown their place')
+      const {strip,bones,movers}=this
+      if(strip.left<movers.length*1024+apart*2+65536)this.flush()
+      this.close()
+      const at=strip.take(apart*2);strip.m.f.set(this.stageNow,at/4);strip.m.f.set(this.stageWas,(at+apart)/4)
+      this.stepGroup??=this.device.createBindGroup({layout:this.press.commonLayout,entries:[{binding:0,resource:{buffer:strip.buffer,size:apart*2}}]})
+      const depth=onCard(raw.depthTexture!)
+      const pass=this.encoder().beginRenderPass({label:'steps',colorAttachments:[{view:pageOf(into.texture),loadOp:'clear',storeOp:'store',clearValue:[9,9,0,0]}],depthStencilAttachment:{view:pageOf(raw.depthTexture!),depthReadOnly:true},timestampWrites:this.clock?.writes('steps')})
+      pass.setBindGroup(0,this.stepGroup,[at])
+      for(const i of movers){
+         const {o,m,use,kept:k}=i,e=o.matrixWorld.elements,skinned=(o as unknown as T.SkinnedMesh).isSkinnedMesh,fresh=k.seen!==n-1||!k.before,pipe=this.stepper(o,use,m,depth.format)
+         let limbs=0,before=0
+         if(skinned){
+            const count=(o as unknown as T.SkinnedMesh).skeleton.bones.length*16
+            limbs=before=this.limbs(o as unknown as T.SkinnedMesh)
+            const here=bones.m.f.subarray(limbs*16,limbs*16+count)
+            if(!fresh&&k.limbs){before=bones.take(count*4)/64;bones.m.f.set(k.limbs,before*16)}
+            ;(k.limbs??=new Float32Array(count)).set(here)
+         }
+         if(pipe&&!fresh){
+            this.write_(m,use);this.paints(m,use)
+            pass.setPipeline(pipe);pass.setBindGroup(1,use.group!,use.last?[use.at]:[])
+            const {f,u,i:whole}=strip.m,a=strip.take(160),w=a/4,b=k.before!
+            for(let j=0;j<16;j++){f[w+j]=e[j];f[w+20+j]=b[j]}
+            u[w+16]=u[w+36]=0;whole[w+17]=limbs;whole[w+37]=before
+            f[w+18]=now.x;f[w+19]=now.y;f[w+38]=was.x;f[w+39]=was.y
+            pass.setBindGroup(2,i.seats,[a])
+            i.buffers.forEach((c,j)=>pass.setVertexBuffer(j,c.buffer))
+            if(i.index){pass.setIndexBuffer(i.index.buffer,i.wide?'uint32':'uint16');pass.drawIndexed(i.length,i.count,i.first)}
+            else pass.draw(i.length,i.count,i.first)
+            this.info.render.calls++
+         }
+         k.before??=new Float32Array(16);k.before.set(e);k.seen=n
+      }
+      pass.end();movers.length=0
+      ;[this.stageNow,this.stageWas]=[this.stageWas,this.stageNow]
    }
    private queries?:GPUQuerySet
    private asking=false
@@ -438,7 +516,7 @@ export class Painter{
          const now=this.open(false,undefined,this.clock?.apart?`${this.target?`${this.target.width}x${this.target.height}`:'screen'}|${i.length},${i.count},${i.first} ${o.name}`:undefined)
          if(now!==pass){pass=now;pipe=use=index=undefined;buffers=[];at=-1;pass.setBindGroup(0,this.commonGroup!,[this.common.at])}
          if(pipe!==i.pipe)pass.setPipeline(pipe=i.pipe)
-         this.values(m,i.use)
+         this.write_(m,i.use)
          if(use!==i.use||at!==i.use.at){this.paints(m,i.use);use=i.use;at=use.at;pass.setBindGroup(1,use.group!,use.last?[at]:[])}
          const {f,u,i:n}=strip.m,k=strip.take(80),e=o.matrixWorld.elements,w=k/4
          for(let j=0;j<16;j++)f[w+j]=e[j]
@@ -453,6 +531,14 @@ export class Painter{
          if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
       }
    }
+   /** For whoever draws by himself in this roll: room for his values, and the buffer they lie in. */
+   lay(v:Float32Array){
+      if(this.strip.left<v.byteLength+65536)this.flush()
+      const at=this.strip.take(v.byteLength);this.strip.m.f.set(v,at/4);return at
+   }
+   get values(){return this.strip.buffer}
+   /** Nothing is drawn just now: whatever has to be there first is put in here. */
+   get rehearsing(){return this.jobs}
    // Making a paint takes the card longer than a whole picture. Asked for one by one it holds everything up, asked for
    // all at once they are made side by side.
    private jobs?:Set<Promise<unknown>>
