@@ -1,3 +1,4 @@
+import {baked,openBakery,oven} from '../src/render/bakery'
 import {AudioEngine} from '../../src/audio/audio'
 import {songFor} from '../../src/audio/compose/songs'
 import type {MusicId} from '../../src/audio/music/tracks'
@@ -88,7 +89,9 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    if(!params.has('qa'))await seen()
    const qa=params.has('qa'),replay=params.has('replay'),persist=!qa||params.has('persist')
    const audio=new AudioEngine()
+   oven('shared',()=>new Worker(new URL('../src/render/oven-shared.ts',import.meta.url),{type:'module'}));openBakery()
    const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
+   await baked()
    const {game,air,name}=plan,{run,g,lens}=game,log=run.journal
    audio.setMusicLevel(plan.band)
    const next=after(name)

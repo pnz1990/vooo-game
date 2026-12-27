@@ -1,3 +1,4 @@
+import {oven} from '../src/render/bakery'
 import {Chapter} from './game/chapter'
 import {Ambience} from './game/ambience'
 import {Journal} from './game/journal'
@@ -6,6 +7,7 @@ import {lore,story,volcano} from './ui/edition'
 import {play} from '../shell/chapter'
 import {clamp} from '../src/math'
 
+oven('volcano',()=>new Worker(new URL('./render/oven.ts',import.meta.url),{type:'module'}))
 play(({qa,replay,persist,canvas})=>{
    const game=new Chapter(canvas,persist?Journal.read(replay):new Journal(undefined,replay),qa),{run,g}=game,air=new Ambience()
    // The ambience listens to the same heat plan the shaders read.

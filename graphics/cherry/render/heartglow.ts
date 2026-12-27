@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {V,clamp,smooth} from '../../src/math'
+import {bake} from '../../src/render/bakery'
 import type {Fields} from '../../src/render/field'
+import {lightMap} from '../../src/render/lamps'
 import {bark,core,crown,floorY,gaps,gapSpot,hollow,inGap,reachOf,seat,shelves,sill,wayOf,within} from '../stage/heartwood'
 import type {Glow} from './glow'
 
@@ -29,12 +31,10 @@ const each=(run:(x:number,y:number,z:number,i:number)=>void)=>{for(let k=0;k<nz;
 const pack=(light:Float32Array,size:number,gain:number)=>{
    const bytes=new Uint8Array(nx*ny*nz*4)
    for(let i=0;i<nx*ny*nz;i++){for(let c=0;c<size;c++)bytes[4*i+c]=255*Math.sqrt(clamp(light[size*i+c]/gain));if(size<4)bytes[4*i+3]=255}
-   const map=new T.Data3DTexture(bytes,nx,ny,nz)
-   map.magFilter=map.minFilter=T.LinearFilter
-   map.needsUpdate=true
-   return map
+   return bytes
 }
-function burning(list:readonly Glow[]){
+const volume=(name:string,args:unknown[],here:()=>Uint8Array)=>bake(lightMap(new Uint8Array(nx*ny*nz*4),{w:nx,h:ny,d:nz}),'cherry',name,args,here)
+export function burning(list:readonly Glow[]){
    const light=new Float32Array(nx*ny*nz*3)
    each((x,y,z,i)=>{
       if(!inside(x,-z,y,2.6))return
@@ -47,7 +47,7 @@ function burning(list:readonly Glow[]){
    })
    return pack(light,3,6)
 }
-function windows(){
+export function windows(){
    const light=new Float32Array(nx*ny*nz*4),mouths=gaps.map(o=>{const a=inGap(o,0,core(o.deg,o.y)-.1,o.y);return {a,way:seat(0,0,o.y).sub(a).setY(0).normalize(),size:o.half*o.tall}})
    each((x,y,z,i)=>{
       if(!inside(x,-z,y,3))return
@@ -66,7 +66,7 @@ export const beams=[...gaps.map(o=>{const at=inGap(o,0,core(o.deg,o.y)+.7,o.y),w
    {id:'crownDoor',at:seat(0,0,crown.y+.5),way:new V(.05,-1,.03).normalize(),wide:crown.r*.86,tall:crown.r}]
 export function heartUniforms(list:readonly Glow[]):Fields{
    const {x,y,z,w,h,d}=heartBox
-   return {heartVolume:{value:burning(list)},gapVolume:{value:windows()},heartMin:{value:new V(x,y,z)},heartSpan:{value:new V(w,h,d)},
+   return {heartVolume:{value:volume('burning',[list],()=>burning(list))},gapVolume:{value:volume('windows',[],windows)},heartMin:{value:new V(x,y,z)},heartSpan:{value:new V(w,h,d)},
       gapOpen:{value:new T.Vector4()},crowned:{value:0},breath:{value:new T.Vector2(50,0)},cored:{value:0},
       beamFoot:{value:beams.map(o=>new T.Vector4(o.at.x,o.at.y,o.at.z,o.wide))},beamWay:{value:beams.map(o=>new T.Vector4(o.way.x,o.way.y,o.way.z,0))}}
 }

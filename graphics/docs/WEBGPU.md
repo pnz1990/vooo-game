@@ -73,6 +73,15 @@ NVIDIA L4, 1920 × 1080, quality High.
     edge it throws (`thrown` in `shadow.ts`): four looks for what stands in the way and how far off, four for how much of
     the sun it leaves, somewhere else in every picture. Costs .14 ms, and the picture is as calm as with hard edges.
 
+## The floor
+
+Since 27 December 2026 the rule is: 1.35 times as fast as the game before WebGPU, on the card and in script, for good, and
+everything above that belongs to the picture. `tools/old-game.json` has the old figures,
+
+    node tools/bench.mjs <built game> now.json && node tools/bench.mjs --floor now.json
+
+says how much is left. On that day it was 1.43 and 1.69: .18 ms of the card. Whatever costs more has to be earned first.
+
 ## Measures
 
 `node tools/bench.mjs <build> [file.json]` weighs a frame on every island, `--compare a.json b.json` lays two side by

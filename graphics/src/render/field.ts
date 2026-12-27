@@ -1,6 +1,8 @@
 import {gouache} from '../art/gouache'
+import {bake} from './bakery'
+import {crumple} from './crumple'
 import * as T from 'three'
-import {noise,hash,clamp,V} from '../math'
+import {V} from '../math'
 import {star} from '../world/layout'
 import {defaults} from '../state'
 
@@ -15,28 +17,14 @@ export function texture(data:Uint8Array, w:number,h=w,repeat=true) {
  return t
 }
 
-export function grain(size=512){
- // Four periodic fields. R is crumpled pigment, G/B form a flow map,
- // A is a high frequency random variate for tiny surface detail.
- const data=new Uint8Array(size*size*4)
- for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-   const u=i/size,v=j/size
-   const n=(k:number,offset=0)=>noise(k*u+offset,k*v+offset*7,k-1)-.5
-   const h=n(8)*.53+n(16)*.26+n(32)*.145+n(64)*.086+n(128)*.044+n(256)*.024
-   const r=4*(i+size*j)
-   data[r]=255*clamp(.5+h)
-   data[r+1]=255*clamp(.5+n(32,7)*.64+n(64,39)*.32+n(128,8)*.18+n(256,67)*.111)
-   data[r+2]=255*clamp(.5+n(32,26)*.64+n(64,15)*.32+n(128,92)*.18+n(256,56)*.111)
-   data[r+3]=255*hash(i+2974,j-825)
- }
- return texture(data,size)
-}
+const square=(size:number)=>texture(new Uint8Array(size*size*4),size)
+export const grain=(size=512)=>bake(square(size),'shared','crumple',[size],()=>crumple(size))
 
 export type Fields=Record<string,T.IUniform>
 export function lights():Fields{
  const f:Fields={
   t:{value:0},sun:{value:star.clone()},keyLight:{value:new V()},day:{value:1},gold:{value:1},isMirror:{value:0},
-  pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},daubs:{value:texture(gouache(),512)},
+  pixel:{value:new T.Vector2(1/1672,1/941)},randomField:{value:grain()},daubs:{value:bake(square(512),'shared','gouache',[512],()=>gouache(512))},
   pipLight:{value:new T.Vector4(0,0,0,0)},
   followTarget:{value:new T.Vector4(0,0,0,0)},
   // A wall that makes way as a whole: two corners of a box, and how far.

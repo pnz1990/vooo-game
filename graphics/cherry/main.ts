@@ -1,3 +1,4 @@
+import {oven} from '../src/render/bakery'
 import {Chapter} from './game/chapter'
 import {Ambience} from './game/ambience'
 import {Journal} from './game/journal'
@@ -6,6 +7,7 @@ import {cherry,lore,story} from './ui/edition'
 import {musicMeter} from '../shell/sound/player'
 import {play} from '../shell/chapter'
 
+oven('cherry',()=>new Worker(new URL('./render/oven.ts',import.meta.url),{type:'module'}))
 play(({qa,replay,persist,audio,muted,canvas})=>{
    const log=persist?Journal.read(replay):new Journal(undefined,replay),game=new Chapter(canvas,log,qa),{run,g}=game,air=new Ambience()
    const loud=new Set(['bellRing','gate','silverNote'])

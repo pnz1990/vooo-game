@@ -56,8 +56,15 @@ function skylight(grid:LightGrid,windows:readonly Aperture[],inside:Mask|undefin
    return soft
 }
 
+export function lightMap(bytes:Uint8Array,{w,h,d}:{w:number;h:number;d:number}){
+   const map=new T.Data3DTexture(bytes as Uint8Array<ArrayBuffer>,w,h,d)
+   map.magFilter=map.minFilter=T.LinearFilter
+   map.needsUpdate=true
+   return map
+}
+export const bakeLamps=(grid:LightGrid,lamps:readonly Lamp[],options:LightBake)=>lightMap(lampLight(grid,lamps,options),grid)
 /** Store square-root irradiance in RGB for gentle falloff with 8-bit filtering. */
-export function bakeLamps(grid:LightGrid,lamps:readonly Lamp[],options:LightBake){
+export function lampLight(grid:LightGrid,lamps:readonly Lamp[],options:LightBake){
    const {x,y,z,w,h,d,cell}=grid,{range,falloff,room,windows,occupied,dark}=options
    const inside=room?(px:number,py:number,pz:number)=>room(px,py,pz)>0:options.inside,part=room??inside
    const light=new Float32Array(w*h*d*3)
@@ -81,8 +88,5 @@ export function bakeLamps(grid:LightGrid,lamps:readonly Lamp[],options:LightBake
       for(let c=0;c<3;c++)bytes[4*i+c]=255*Math.sqrt(clamp(light[3*i+c]/range))
       bytes[4*i+3]=sky?255*sky[i]:255
    }
-   const map=new T.Data3DTexture(bytes,w,h,d)
-   map.magFilter=map.minFilter=T.LinearFilter
-   map.needsUpdate=true
-   return map
+   return bytes
 }

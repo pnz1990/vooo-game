@@ -29,7 +29,18 @@ export class Contact {
     bounds.min.copy(axis.start).addScalar(-bodyRadius)
     bounds.max.copy(axis.end).addScalar(bodyRadius)
  }
+ // Most faces a search hands over are near him and no more. To one side of all three corners, or on one side of the plane
+ // they lie in, no exact distance is needed to know that he does not touch it.
+ private clear({a,b,c}:ExtendedTriangle){
+    const {x,y,z}=this.axis.start,far=bodyRadius*1.000001,top=this.axis.end.y+far
+    if(a.x<x-far&&b.x<x-far&&c.x<x-far||a.x>x+far&&b.x>x+far&&c.x>x+far||a.z<z-far&&b.z<z-far&&c.z<z-far||a.z>z+far&&b.z>z+far&&c.z>z+far||
+       a.y<y-far&&b.y<y-far&&c.y<y-far||a.y>top&&b.y>top&&c.y>top)return true
+    const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx
+    const low=nx*(x-a.x)+ny*(y-a.y)+nz*(z-a.z),high=low+ny*(this.axis.end.y-y),near=Math.min(Math.abs(low),Math.abs(high))
+    return low*high>0&&near*near>far*far*(nx*nx+ny*ny+nz*nz)
+ }
  private check=(tri:ExtendedTriangle)=>{
+    if(this.clear(tri))return
     const {axis,actor,stone,normal}=this
     const distance=tri.closestPointToSegment(axis,stone,actor)
     if(distance>=bodyRadius-separation)return
@@ -89,6 +100,7 @@ export class Contact {
     return this.sign
  }
  private measure=(tri:ExtendedTriangle)=>{
+    if(this.clear(tri))return
     this.peak=Math.max(this.peak,bodyRadius-tri.closestPointToSegment(this.axis,this.stone,this.actor))
  }
  penetration(p:V){

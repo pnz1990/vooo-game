@@ -1,5 +1,8 @@
 // node tools/bench.mjs <built game> [file.json] : what does a frame cost, on every island, at the setting everybody plays?
 //    node tools/bench.mjs --compare <before.json> <after.json> : the two side by side
+//    node tools/bench.mjs --floor <after.json> : against the game before WebGPU (old-game.json, the same card and size). The user
+//            wants it 1.35 times as fast for good, on the card and in script: whatever the picture is to gain has to fit in there.
+//            Says no as soon as that is lost, or one island has become slower than it was.
 // Stands at the start and beside lanterns all over the island, turns slowly with the clock running, and weighs every draw
 // call by itself: the card of this machine is shared, so a whole pass is mostly waiting, and only the least of many
 // samples of something short is the truth. A call that comes every third frame counts a third. Script time is taken on its
@@ -15,7 +18,9 @@ import {resolve} from 'node:path'
 import {serve} from './pad/hands.mjs'
 import {rhythmText} from './rhythm.mjs'
 const f1=v=>v===undefined?'–':v.toFixed(v<10?2:1),sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
-if(process.argv[2]==='--compare'){
+const floor=process.argv[2]==='--floor'
+if(floor)process.argv.splice(3,0,resolve(import.meta.dirname,'old-game.json'))
+if(floor||process.argv[2]==='--compare'){
    const [a,b]=process.argv.slice(3,5).map(f=>JSON.parse(readFileSync(f,'utf8'))),rows=[['','card ms','','','script ms','','','draws','','triangles k','','starts s','']]
    const all=[[],[],[],[]]
    for(const n of Object.keys(a.isles)){const x=a.isles[n],y=b.isles[n];if(!y)continue
@@ -23,6 +28,10 @@ if(process.argv[2]==='--compare'){
       all[0].push(x.card);all[1].push(y.card);all[2].push(x.script);all[3].push(y.script)}
    const mean=l=>l.reduce((p,q)=>p+q,0)/l.length;rows.push(['all',f1(mean(all[0])),f1(mean(all[1])),(mean(all[0])/mean(all[1])).toFixed(1)+'x',f1(mean(all[2])),f1(mean(all[3])),(mean(all[2])/mean(all[3])).toFixed(1)+'x','','','','','',''])
    for(const r of rows)console.log(r.map((c,i)=>i?String(c).padStart(10):String(c).padEnd(9)).join(''))
+   if(floor){
+      const card=mean(all[0])/mean(all[1]),script=mean(all[2])/mean(all[3]),slow=Object.keys(b.isles).filter(n=>b.isles[n].card>a.isles[n].card*1.02||b.isles[n].script>a.isles[n].script*1.02),good=card>=1.35&&script>=1.35&&!slow.length
+      console.log(`${good?'above':'BELOW'} the floor of 1.35: card ${card.toFixed(2)}, script ${script.toFixed(2)}, left for the picture ${(mean(all[0])/1.35-mean(all[1])).toFixed(2)} ms${slow.length?', slower than it was: '+slow.join(', '):''}`);process.exit(good?0:1)
+   }
    process.exit(0)
 }
 const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape',PLACES=5,FRAMES=40,SCALE=0,WHOLE='',DEAR=0}=process.env,[,,build='dist/game',file]=process.argv

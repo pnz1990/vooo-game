@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {TAU,clamp,rng,smooth} from '../../src/math'
+import {bake} from '../../src/render/bakery'
 import {globals,texture,type Fields} from '../../src/render/field'
 import {cloudBank,cloudDeck} from '../../src/render/sky'
 
 // A quilt of cloud tops seen from above, on a torus. Red is the height,
 // green and blue its two slopes, alpha how deep a fold lies between domes.
-function quilt(size=512){
+export function quilt(size:number){
    const mask=size-1,h=new Float32Array(size*size),r=rng(40417)
    const dome=(x:number,y:number,rad:number,base:number,rise:number,young:number)=>{
       const R=Math.ceil(rad)
@@ -49,14 +50,14 @@ function quilt(size=512){
       data[4*k+2]=clamp(128+42*(at(i,j+1)-at(i,j-1)),0,255)
       data[4*k+3]=255*smooth(-7,6,top[k]-broad[k])
    }
-   return texture(data,size)
+   return data
 }
 
 // Towers of cumulus round the whole horizon, as a painted cylinder. Red and
 // green lean with the surface, blue is the way in from the ragged edge and
 // alpha how high a point sits in its own bank.
 const span=TAU*1000,wide=3072,tall=640,unit=wide/span
-function banks(){
+export function banks(){
    const front=new Float32Array(wide*tall).fill(-1e4),lean=new Float32Array(wide*tall*2)
    const edge=new Float32Array(wide*tall).fill(-40),level=new Float32Array(wide*tall),r=rng(9031)
    let floor=0,crown=1
@@ -103,7 +104,7 @@ function banks(){
       data[4*k+2]=clamp(96+edge[k]*3,0,255)
       data[4*k+3]=255*level[k]
    }
-   return texture(data,wide,tall,false)
+   return data
 }
 
 // Long soft shafts that fan out from the sun. The resolve lays them over
@@ -262,7 +263,8 @@ vec3 vault(vec3 d){
 // The same sky for whatever mirrors it.
 export const skyPaint=paint.replace('varying vec3 skyDir;\n','')
 export function firmament(u:Fields){
-   const mat=new T.ShaderMaterial({uniforms:{...u,columns:{value:cloudBank(true)},quilt:{value:quilt()},banks:{value:banks()}},
+   const mat=new T.ShaderMaterial({uniforms:{...u,columns:{value:cloudBank(true)},quilt:{value:bake(texture(new Uint8Array(512*512*4),512),'cherry','quilt',[512],()=>quilt(512))},
+      banks:{value:bake(texture(new Uint8Array(wide*tall*4),wide,tall,false),'cherry','banks',[],banks)}},
       vertexShader:`varying vec3 skyDir;
       void main(){skyDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
       fragmentShader:paint+'void main(){gl_FragColor=vec4(vault(normalize(skyDir)),1.);}',side:T.BackSide,depthWrite:false})

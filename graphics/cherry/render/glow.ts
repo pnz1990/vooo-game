@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {V,clamp,mix,smooth} from '../../src/math'
+import {bake} from '../../src/render/bakery'
 import type {Fields} from '../../src/render/field'
+import {lightMap} from '../../src/render/lamps'
 import {bearing,ledges,shafts,taproot,wall,within} from '../stage/hollows'
 import {mouth} from '../stage/isles'
 
@@ -21,7 +23,7 @@ function solid(x:number,y:number,n:number){
 // Between which two circles the rock begins at every height. It is only
 // measured there.
 const belt=Array.from({length:glowBox.h+1},(_,i)=>{let a=Infinity,b=0;for(let d=0;d<360;d+=1.5)for(const f of [0,.25,.5,.75,1]){const q=wall(d,glowBox.y+i+f);a=Math.min(a,q);b=Math.max(b,q)}return [a+1.2-.2,b+1.2+.2]})
-export function bake(list:readonly Glow[]){
+export function shining(list:readonly Glow[]){
    const {x,y,z,w,h,d,cell}=glowBox,nx=Math.round(w/cell),ny=Math.round(h/cell),nz=Math.round(d/cell)
    const light=new Float32Array(nx*ny*nz*3)
    for(const o of list){
@@ -38,15 +40,14 @@ export function bake(list:readonly Glow[]){
    }
    const bytes=new Uint8Array(nx*ny*nz*4)
    for(let i=0,j=0;i<light.length;i+=3,j+=4){for(let c=0;c<3;c++)bytes[j+c]=255*Math.sqrt(clamp(light[i+c]/6));bytes[j+3]=255}
-   const map=new T.Data3DTexture(bytes,nx,ny,nz)
-   map.magFilter=map.minFilter=T.LinearFilter
-   map.needsUpdate=true
-   return map
+   return bytes
 }
+const hall={w:Math.round(glowBox.w/glowBox.cell),h:Math.round(glowBox.h/glowBox.cell),d:Math.round(glowBox.d/glowBox.cell)}
+const volume=(list:readonly Glow[])=>bake(lightMap(new Uint8Array(hall.w*hall.h*hall.d*4),hall),'cherry','shining',[list],()=>shining(list))
 // What every paint of the chapter needs to know about the hall.
 export function glowUniforms(list:readonly Glow[]):Fields{
    const {x,y,z,w,h,d}=glowBox
-   return {glowVolume:{value:bake(list.filter(o=>!o.woken))},dawnVolume:{value:bake(list.filter(o=>o.woken))},glowMin:{value:new V(x,y,z)},glowSpan:{value:new V(w,h,d)},
+   return {glowVolume:{value:volume(list.filter(o=>!o.woken))},dawnVolume:{value:volume(list.filter(o=>o.woken))},glowMin:{value:new V(x,y,z)},glowSpan:{value:new V(w,h,d)},
       woken:{value:0},within:{value:0},bowered:{value:0},murk:{value:new T.Vector4()},
       wellFoot:{value:shafts.map(s=>new T.Vector4(s.foot.x,s.foot.y,s.foot.z,s.wide))},
       wellWay:{value:shafts.map((s,i)=>{const way=s.top.clone().sub(s.foot).normalize();return new T.Vector4(way.x,way.y,way.z,i?1.5:2)})},

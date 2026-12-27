@@ -1,16 +1,16 @@
 import * as T from 'three'
 import {V} from '../../src/math'
 import type {Fields} from '../../src/render/field'
-import {bakeLamps,type Lamp} from '../../src/render/lamps'
+import {bake} from '../../src/render/bakery'
+import {lampLight,lightMap,type Lamp} from '../../src/render/lamps'
 import {glowUniforms,type Glow} from './glow'
 import {heartUniforms} from './heartglow'
 
 export type {Lamp} from '../../src/render/lamps'
 export const lampBox={x:-112,y:18,z:-171.5,w:240,h:150,d:357.5,cell:2.5}
-export function lampVolume(lamps:readonly Lamp[]){
-   const {x,y,z,w,h,d,cell}=lampBox
-   return bakeLamps({x,y,z,w:w/cell,h:h/cell,d:d/cell,cell},lamps,{falloff:2.4,range:7.5})
-}
+const lampGrid={x:lampBox.x,y:lampBox.y,z:lampBox.z,w:lampBox.w/lampBox.cell,h:lampBox.h/lampBox.cell,d:lampBox.d/lampBox.cell,cell:lampBox.cell}
+export const lanterns=(lamps:readonly Lamp[])=>lampLight(lampGrid,lamps,{falloff:2.4,range:7.5})
+export const lampVolume=(lamps:readonly Lamp[])=>bake(lightMap(new Uint8Array(lampGrid.w*lampGrid.h*lampGrid.d*4),lampGrid),'cherry','lanterns',[lamps],()=>lanterns(lamps))
 export function petalUniforms(lamps:readonly Lamp[],glows:readonly Glow[]=[],hearts:readonly Glow[]=[]):Fields{
    const {x,y,z,w,h,d}=lampBox
    return {lampVolume:{value:lampVolume(lamps)},lampMin:{value:new V(x,y,z)},lampSpan:{value:new V(w,h,d)},...glowUniforms(glows),...heartUniforms(hearts)}

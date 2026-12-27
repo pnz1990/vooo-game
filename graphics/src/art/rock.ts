@@ -1,32 +1,15 @@
 import * as T from 'three'
 import { Draft } from './mesh'
-import {clamp,hash,noise,rng,mix,smooth,TAU} from '../math'
+import {clamp,noise,rng,mix,smooth,TAU} from '../math'
+import {bake} from '../render/bakery'
 import {texture,type Fields} from '../render/field'
+import {plates} from './plates'
 import {material} from '../render/surface'
 
 // Tileable cell crackle. Stores distance to a plate boundary, distance to
 // the nucleus and two independent mineral values. Only the *coordinates*
 // repeat. Facet-scale projection, warping and layering break up the period.
-export function fracture(size=384){
- const cells=16,bytes=new Uint8Array(size*size*4)
- for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-   const x=cells*i/size,y=cells*j/size,X=Math.floor(x),Y=Math.floor(y)
-   let f=4,s=4,id=0,v=0
-   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){
-      const p=X+a,q=Y+b,r=p&15,t=q&15
-      const dx=p+.078+.844*hash(r+2,t)-x
-      const dy=q+.078+.844*hash(t+918,r-51)-y
-      const d=dx*dx+dy*dy
-      if(d<f){s=f;f=d;id=hash(19+r,t+19);v=hash(t-719,r)}
-      else s=Math.min(s,d)
-   }
-   const k=4*(i+size*j)
-   bytes[k]=255*clamp(1.65*(Math.sqrt(s)-Math.sqrt(f)))
-   bytes[k+1]=255*Math.sqrt(clamp(f))
-   bytes[k+2]=255*id;bytes[k+3]=255*v
- }
- return texture(bytes,size)
-}
+export const fracture=(size=384)=>bake(texture(new Uint8Array(size*size*4),size),'shared','plates',[size],()=>plates(size))
 
 export const stoneSurface=/*glsl*/`
    vec3 face=normalize(cross(dFdx(P),dFdy(P)));

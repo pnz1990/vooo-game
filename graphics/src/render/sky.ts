@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {clamp,PI,rng,TAU} from '../math'
 import {ray} from '../world/layout'
+import {bake} from './bakery'
 import {globals,texture,type Fields} from './field'
 
 // A distant cloud deck is stored in cylindrical coordinates. Every point holds
 // the near and far intersections with billows as well as local optical thickness.
 // This avoids baking in either the viewing direction or the colour of the light.
-export function cloudBank(fair:boolean){
+export function bank(fair:boolean){
  const width=4096,height=512,unit=1260,span=TAU*unit
  const f=width/span
  const rand=rng(10488)
@@ -88,8 +89,9 @@ export function cloudBank(fair:boolean){
     data[4*i+2]=clamp(64+edge[i]*5,0,255)
     data[4*i+3]=clamp(b+150,0,255)
  }
- return texture(data,width,height,false)
+ return data
 }
+export const cloudBank=(fair:boolean)=>bake(texture(new Uint8Array(4096*512*4),4096,512,false),'shared','bank',[fair],()=>bank(fair))
 
 // Every sky of the game is hung with these clouds. `under` is the bare sky
 // behind them. With FAIR they stand over the open and are lit from above.

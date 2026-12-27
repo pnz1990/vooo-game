@@ -1,0 +1,61 @@
+{
+ "build": "/tmp/claude-1000/s/191006009581/scratchpad/before-build",
+ "quality": "High",
+ "isles": {
+  "berry": {
+   "start": 5.972,
+   "card": 6.521,
+   "worst": 8.765,
+   "script": 9.34,
+   "late": 14.36,
+   "draws": 8.003,
+   "triangles": 2285802.877,
+   "heap": 442.823,
+   "programs": 131
+  },
+  "volcano": {
+   "start": 6.518,
+   "card": 3.013,
+   "worst": 4.034,
+   "script": 6.2,
+   "late": 7.82,
+   "draws": 7,
+   "triangles": 930671.19,
+   "heap": 372.765,
+   "programs": 95
+  },
+  "cherry": {
+   "start": 8.367,
+   "card": 2.945,
+   "worst": 4.739,
+   "script": 5.28,
+   "late": 6.92,
+   "draws": 6.6,
+   "triangles": 1206210.387,
+   "heap": 680.138,
+   "programs": 214
+  },
+  "banana": {
+   "start": 4.673,
+   "card": 3.7,
+   "worst": 4.181,
+   "script": 7.06,
+   "late": 10.24,
+   "draws": 7.4,
+   "triangles": 2237548.08,
+   "heap": 548.354,
+   "programs": 128
+  },
+  "grape": {
+   "start": 4.984,
+   "card": 4.382,
+   "worst": 5.578,
+   "script": 11.02,
+   "late": 13.32,
+   "draws": 8.137,
+   "triangles": 2355334.167,
+   "heap": 332.443,
+   "programs": 135
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import {Line} from '../../src/world/line'
 import * as T from 'three'
 import {V,TAU,clamp,mix,rng,smooth,up} from '../../src/math'
 import type {Puff} from '../render/blossom'
@@ -80,6 +81,7 @@ export interface Spot{x:number;n:number;s:number;d:number;side:number;axis:numbe
 export class Bough{
    readonly length:number
    private at:{x:number;n:number;y:number;r:number;lean:number;s:number}[]=[]
+   private readonly line:Line
    readonly box:[number,number,number,number]
    constructor(readonly limb:Limb,steps=72){
       const c=spine(limb),p=new V(),w=new V()
@@ -89,19 +91,14 @@ export class Bough{
          const last=this.at[i-1];if(last)s+=Math.hypot(p.x-last.x,-p.z-last.n)
          this.at.push({x:p.x,n:-p.z,y:p.y,r:girth(limb,t)*1.02,lean:1/Math.max(.35,Math.hypot(w.x,w.z)),s})
       }
-      this.length=s
+      this.length=s;this.line=new Line(this.at)
       const xs=this.at.map(o=>o.x),ns=this.at.map(o=>o.n),q=Math.max(...this.at.map(o=>o.r))
       this.box=[Math.min(...xs)-q,Math.max(...xs)+q,Math.min(...ns)-q,Math.max(...ns)+q]
    }
    // The nearest place on the line.
    near(x:number,n:number):Spot{
-      const {at}=this
-      let best=Infinity,j=1,f=0
-      for(let i=1;i<at.length;i++){
-         const a=at[i-1],b=at[i],dx=b.x-a.x,dn=b.n-a.n,g=clamp(((x-a.x)*dx+(n-a.n)*dn)/(dx*dx+dn*dn)),d=(x-a.x-dx*g)**2+(n-a.n-dn*g)**2
-         if(d<best){best=d;j=i;f=g}
-      }
-      return this.spot(j,f,x,n,Math.sqrt(best))
+      const {leg,share,square}=this.line.find(x,n)
+      return this.spot(leg,share,x,n,Math.sqrt(square))
    }
    private spot(j:number,f:number,x?:number,n?:number,d=0):Spot{
       const a=this.at[j-1],b=this.at[j],l=Math.hypot(b.x-a.x,b.n-a.n),way:[number,number]=[(b.x-a.x)/l,(b.n-a.n)/l],px=mix(a.x,b.x,f),pn=mix(a.n,b.n,f)

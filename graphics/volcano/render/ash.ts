@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {V,clamp,smooth} from '../../src/math'
 import {fracture} from '../../src/art/rock'
+import {bake} from '../../src/render/bakery'
 import {material} from '../../src/render/surface'
 import {closeupAlone} from '../../src/render/closeup'
 import {pebbles} from '../../src/render/pebbles'
@@ -85,12 +86,12 @@ export function plans(){
       light[k*4+3]=T.DataUtils.toHalfFloat(glow[4*k+3]/w)
       dark[k*4]=255*clamp(1-(nook[k]-clamp(height[k],-4,60))*.24,.34,1)
    }
-   return {lavaMap:texture(plan,T.UnsignedByteType),aimMap:texture(lean,T.UnsignedByteType),
-      glowMap:texture(light,T.HalfFloatType),nookMap:texture(dark,T.UnsignedByteType)}
+   return [plan,lean,light,dark] as const
 }
 export function ashUniforms():Fields{
-   const p=plans()
-   return {lavaMap:{value:p.lavaMap},aimMap:{value:p.aimMap},glowMap:{value:p.glowMap},nookMap:{value:p.nookMap},
+   const n=W*H*4,blank=()=>texture(new Uint8Array(n),T.UnsignedByteType),lavaMap=blank(),aimMap=blank(),nookMap=blank(),glowMap=texture(new Uint16Array(n),T.HalfFloatType)
+   bake([lavaMap,aimMap,glowMap,nookMap],'volcano','plans',[],plans)
+   return {lavaMap:{value:lavaMap},aimMap:{value:aimMap},glowMap:{value:glowMap},nookMap:{value:nookMap},
       lavaSpan:{value:new T.Vector4(span.x,-span.n,span.w,span.d)},beat:{value:0}}
 }
 // Everything that takes the painted light takes the fire's light with it.
