@@ -13,7 +13,9 @@ const [name='berry',picture]=process.argv.slice(2),port=5400+Math.floor(Math.ran
 const plans={
    berry:{box:[-62,-2,-190,200,52,220],size:1,cell:2.5},
    // `fire`: something burns here, and that light goes round the corner as well.
-   volcano:{box:[-84,-2,-164,144,52,274],size:1,cell:2,fire:true}
+   volcano:{box:[-84,-2,-164,144,52,274],size:1,cell:2,fire:true},
+   // `sealed`: a cave with a fire in it under rock that is thinner than a voxel here and there, see `solve`.
+   grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true,sealed:[0,0,13.4,10.2,-9,11.9]}
    // More a plan may say, for a room that is hidden from anywhere else: `stand`, a spot to look from; `skip`, the names of
    // what does not belong to it; `lit`, what the lights are set to while the fire is looked at; `hour`, when that is.
 }
@@ -23,13 +25,13 @@ const b=await chrome(),t0=Date.now()
 try{
    const p=await b.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('##'))console.log(m.text().slice(0,400))})
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native&unlit`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(async({box:[x,y,z,w,h,d],size,cell,look,fire,stand,skip,lit,hour})=>{
+   const r=await p.evaluate(async({box:[x,y,z,w,h,d],size,cell,look,fire,stand,skip,lit,hour,sealed})=>{
       const {survey,solve}=await import('/tools/lattice.ts'),{pack}=await import('/src/render/lattice.ts'),I=window.island,{g}=I,S=window.stage
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip');if(stand){I.locate(new I.run.hero.p.constructor(...stand),0);for(let i=0;i<90;i++)I.move({east:0,north:0},1/60,false)}I.draw()
       // The way to the sun, from morning to evening.
       const suns=[];for(const hour of [8,10.5,13,15.5,17.6]){g.state.hour=hour;for(let i=0;i<3;i++)g.draw(I.clock+i/60);const k=g.u.keyLight.value;suns.push([k.x,k.y,k.z])}
       if(hour!==undefined){g.state.hour=hour;for(let i=0;i<3;i++)g.draw(I.clock+i/60)}
-      const t1=performance.now(),s=await survey(I,{x,y,z,w,h,d},size,/Model studio|Pip|Sward|Meadow|gems|Tools|treasure|Echoes|ring of notes|spark|Spray|Fireflies|mist|cloud|inversion|Sky|Distant|Firmament/i,lit,skip&&new RegExp(skip)),t2=performance.now(),a=solve(s,cell,suns,!!fire),t3=performance.now()
+      const t1=performance.now(),s=await survey(I,{x,y,z,w,h,d},size,/Model studio|Pip|Sward|Meadow|gems|Tools|treasure|Echoes|ring of notes|spark|Spray|Fireflies|mist|cloud|inversion|Sky|Distant|Firmament/i,lit,skip&&new RegExp(skip)),t2=performance.now(),a=solve(s,cell,suns,!!fire,undefined,undefined,sealed),t3=performance.now()
       const file=pack(a);let text='';for(let i=0;i<file.length;i+=32768)text+=String.fromCharCode(...file.subarray(i,i+32768))
       let pic='';if(look){
          const c=document.createElement('canvas'),cols=8,q=2,rows=a.data.length/a.w/a.h/a.d/4;c.width=cols*a.w*q;c.height=Math.ceil(a.h/cols)*(rows+1)*a.d*q;const t=c.getContext('2d'),im=t.createImageData(c.width,c.height)

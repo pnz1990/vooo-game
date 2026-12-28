@@ -13,7 +13,7 @@ const ways=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]] as const
 /** The paints say what they are made of instead of how bright they are. */
 function honest(m:T.ShaderMaterial,mode:T.IUniform){
    const probe=/*glsl*/`
-uniform float probeMode;vec3 probeBase=vec3(-1.),probeWay=vec3(0.);
+vec3 probeBase=vec3(-1.),probeWay=vec3(0.);
 vec3 probed(vec3 radiance,vec3 P){
    if(probeMode<.5)return probeBase.x<0.?min(radiance*.75,vec3(.8)):probeBase;
    if(probeMode>1.5)return max(radiance,vec3(0.));
@@ -27,7 +27,9 @@ vec3 probed(vec3 radiance,vec3 P){
    if(!f.includes('vec3 air(vec3 radiance, vec3 P){')||f.includes('probeMode'))return false
    f=f.replace('vec3 air(vec3 radiance, vec3 P){',probe+'vec3 air(vec3 radiance, vec3 P){\n if(probeMode>-1.)return probed(radiance,P);')
    f=f.replace('  vec3 v=normalize(cameraPosition-p);\n  vec3 key=keyLight;','  probeBase=base;\n  vec3 v=normalize(cameraPosition-p);\n  vec3 key=keyLight;').replace(' vec3 toEye=normalize(cameraPosition-p);\n',' probeBase=base;\n vec3 toEye=normalize(cameraPosition-p);\n')
-   m.fragmentShader=f;m.uniforms={...m.uniforms,probeMode:mode};m.needsUpdate=true
+   // Leaves keep a third of their colour with every light out, and what faces down the light of the ground: neither of them burns.
+   f=f.replace('colour*=mix(.34,1.,indirect)*','colour*=(probeMode>1.5?0.:mix(.34,1.,indirect))*').replace('sunlit+=pigment*moodGround*','sunlit+=(probeMode>1.5?0.:1.)*pigment*moodGround*')
+   m.fragmentShader='uniform float probeMode;\n'+f;m.uniforms={...m.uniforms,probeMode:mode};m.needsUpdate=true
    return true
 }
 export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record<string,number>={},apart?:RegExp):Promise<Survey>{
@@ -81,17 +83,21 @@ export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record
    return {box,size,n,ink,lean,fire}
 }
 export interface Answer{x:number;y:number;z:number;w:number;h:number;d:number;cell:number;data:Uint8Array;told:string}
+/** A cave that nothing gets into or out of: the middle of it, half as wide as it is each way, and between which heights. A
+ * voxel is a metre thick and a rock wall that leans has holes in it, so a fire in there would shine through the hill. */
+export type Sealed=readonly [x:number,z:number,rx:number,rz:number,low:number,high:number]
 /** `suns` are the ways to the sun over the day. What comes back is the mean of them. */
-export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,suns:readonly (readonly [number,number,number])[],burning=false,rays=96,bounces=3):Answer{
+export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,suns:readonly (readonly [number,number,number])[],burning=false,rays=96,bounces=3,sealed?:Sealed):Answer{
    const w=Math.ceil(box.w/cell),h=Math.ceil(box.h/cell),d=Math.ceil(box.d/cell),n=w*h*d,vox=(x:number,y:number,z:number)=>x+nx*(y+ny*z)
    const full=new Uint8Array(nx*ny*nz);for(const f of ink)for(let i=0;i<full.length;i++)if(f[4*i+3])full[i]=1
+   const room=new Uint8Array(nx*ny*nz);if(sealed)for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const [a,b,rx,rz,low,high]=sealed,Y=box.y+(y+.5)*size;room[vox(x,y,z)]=Number(Y>low&&Y<high&&Math.hypot((box.x+(x+.5)*size-a)/rx,(box.z+(z+.5)*size-b)/rz)<1)}
    // How much gets through from a place that way: 1 is the open sky.
    const clear=(px:number,py:number,pz:number,dx:number,dy:number,dz:number)=>{
-      let left=1;const step=.75;px+=dx*1.2;py+=dy*1.2;pz+=dz*1.2
+      let left=1;const step=.75,own=room[vox(px|0,py|0,pz|0)];px+=dx*1.2;py+=dy*1.2;pz+=dz*1.2
       for(let last=-1;;px+=dx*step,py+=dy*step,pz+=dz*step){
          if(px<0||pz<0||px>=nx||pz>=nz||py>=ny)return left
          if(py<0)return 0
-         const v=vox(px|0,py|0,pz|0);if(v===last||!full[v])continue
+         const v=vox(px|0,py|0,pz|0);if(room[v]!==own)return 0;if(v===last||!full[v])continue
          last=v;const c=Math.max(Math.abs(dx)*(ink[dx>0?1:0][4*v+3]),Math.abs(dy)*(ink[dy>0?3:2][4*v+3]),Math.abs(dz)*(ink[dz>0?5:4][4*v+3]),Math.abs(dx)*.8*(ink[dx>0?0:1][4*v+3]),Math.abs(dy)*.8*ink[dy>0?2:3][4*v+3],Math.abs(dz)*.8*ink[dz>0?4:5][4*v+3])/255
          left*=1-Math.min(1,c*1.15);if(left<.03)return 0
       }
@@ -120,13 +126,13 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,s
       const to=new Float32Array(many*n)
       for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
          const q=i+w*(j+h*k);if(!good[q])continue
-         const px=(i+.5)*cell/size,py=(j+.5)*cell/size,pz=(k+.5)*cell/size;let r=0,g=0,b=0,fr=0,fg=0,fb=0,open=0,back=0
+         const px=(i+.5)*cell/size,py=(j+.5)*cell/size,pz=(k+.5)*cell/size,own=room[vox(px|0,py|0,pz|0)];let r=0,g=0,b=0,fr=0,fg=0,fb=0,open=0,back=0
          for(let a=0;a<rays;a++){
             const dx=way[3*a],dy=way[3*a+1],dz=way[3*a+2],sx=dx>0?1:0,sy=dy>0?3:2,sz=dz>0?5:4,ax=Math.abs(dx),ay=Math.abs(dy),az=Math.abs(dz);let left=1,x=px,y=py,z=pz,step=.7,first=true,last=-1
             for(;;x+=dx*step,y+=dy*step,z+=dz*step){
                if(x<0||z<0||x>=nx||z>=nz||y>=ny){if(dy>0)open+=left;else{const m=left*.05;r+=m*.9;g+=m;b+=m}break}
                if(y<0){const m=left*.05;r+=m;g+=m;b+=m;break}
-               const v=vox(x|0,y|0,z|0);if(v===last||!full[v])continue
+               const v=vox(x|0,y|0,z|0);if(room[v]!==own)break;if(v===last||!full[v])continue
                last=v
                // The sides that look at whoever is coming, and those one would see from behind.
                const cx=ax*ink[sx][4*v+3],cy=ay*ink[sy][4*v+3],cz=az*ink[sz][4*v+3],sum=cx+cy+cz,rear=ax*ink[sx^1][4*v+3]+ay*ink[sy^1][4*v+3]+az*ink[sz^1][4*v+3]
