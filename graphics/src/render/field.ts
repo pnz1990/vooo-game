@@ -81,7 +81,7 @@ vec3 embers(vec3 p,vec3 n){
    vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a),q=rung(a,.5).rgb,w=rung(b,.5).rgb;
    // In the dark rock of the volcano the fire is all the light there is. Under the open sky of the day one hardly sees it.
    #ifdef ASH
-   float eyes=mix(1.32,.80,openly*day);q*=eyes;w*=eyes;
+   float eyes=mix(1.32,.46,openly*day);q*=eyes;w*=eyes;
    #endif
    return (.6*q*q+.4*w*w)*2.*latticeFire.x*smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*(.93+.07*sin(t*1.3+p.x*.21+p.z*.17));
 }
