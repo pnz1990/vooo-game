@@ -7,7 +7,7 @@ import {pose,type Scene} from './scenes'
 
 export type CameraMode='auto'|'manual'
 export interface CameraScene extends Cast{
-   hero:Cast['hero']&{stun?:number;shove?:{heft:number}}
+   hero:Cast['hero']&{stun?:number;swim?:number;shove?:{heft:number}}
    floor:{
       land?(x:number,z:number,limit:number):number
       cameraDistance(origin:V,arm:V):number
@@ -252,7 +252,7 @@ export class FollowCamera<R extends CameraScene>{
    // tracking a surface far below a glider.
    protected terrain(dt:number,following:number,slope:number,lookAhead=true,gliding=false){
       const {hero:h,floor}=this.run,p=h.p
-      const airborne=following>0&&!h.grounded&&!h.stun&&!gliding
+      const airborne=following>0&&!h.grounded&&!h.swim&&!h.stun&&!gliding
       this.jump=damp(this.jump,airborne?following:0,airborne?6.28:4.54,dt)
       let pitchAhead=0
       if(following>0&&h.pace>1.3&&lookAhead&&!gliding&&floor.land){
@@ -335,7 +335,7 @@ export class FollowCamera<R extends CameraScene>{
       this.lean=damp(this.lean,Number(corner.on),corner.on?11:3.4,dt);if(!corner.on&&this.lean<.002)this.lean=0
       // While he falls it looks at him, not at where he was going: the edge he
       // came off gets between the two sooner than before what lies ahead.
-      const falls=!free&&!run.hero.grounded&&run.hero.v.y<-1.6
+      const falls=!free&&!run.hero.grounded&&!run.hero.swim&&run.hero.v.y<-1.6
       this.drawPivot(damp(this.drawn,corner.on||falls?1:0,corner.on?11:falls?9:4,dt))
       let raw=this.probe(yaw,this.slope,rad,free)
       if(raw<.6&&!free&&this.settings.pullPivot!==false)for(const k of retract){
@@ -463,7 +463,7 @@ export class FollowCamera<R extends CameraScene>{
    // and looks where he went. A moment later he has walked out from under the
    // edge, or the boom has risen over it, or it is worth a cut.
    private linger(cap:number){
-      const {held,run,lens}=this,{hero:h,t}=run,falls=!h.grounded&&h.v.y<.5
+      const {held,run,lens}=this,{hero:h,t}=run,falls=!h.grounded&&!h.swim&&h.v.y<.5
       if(falls)held.fell=t
       if(!held.on){
          if(held.seen&&t-held.seen<.05&&t-held.fell<.12&&!run.spill&&this.mode==='auto'&&held.at.distanceTo(this.pivot)-cap>.9&&t>held.next){held.on=true;held.since=t;held.fade=0}

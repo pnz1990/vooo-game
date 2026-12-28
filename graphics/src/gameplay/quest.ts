@@ -9,6 +9,11 @@ import {rewardSeed} from './rewards'
 import {Wedge} from './wedge'
 import {Bubble} from './bubble'
 import {Weather} from './weather'
+import {Breath} from './breath'
+import {Echo} from './echo'
+import {Gleam} from './gleam'
+import {Sight} from './sight'
+import {held} from './hands'
 import type {Item} from './atlas'
 import type {Cue,Fall} from './company'
 import type {Journal} from './journal'
@@ -55,6 +60,11 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    /** What protects him for a minute, and what falls from above. */
    readonly bubble:Bubble
    readonly weather=new Weather()
+   /** How long he can stay down, the call that finds what is hidden, the burst of light, and what he sees by. */
+   readonly breath:Breath
+   readonly echo=new Echo()
+   readonly gleam:Gleam
+   readonly sight:Sight
    t=0
    dirty=false
    coins=0
@@ -67,7 +77,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    // The melodica comes out by itself, with the golden keys lit.
    teaching=false
    /** Which song that is about, if it is not the island's own. */
-   lesson?:'rain'
+   lesson?:string
    down=0
    spill?:Fall
    near?:P
@@ -77,13 +87,14 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    private lastStep=-1
    private reach=0
    private notes=0
+   private strokes=0
    constructor(readonly floor:F,readonly journal:Journal,readonly limit:number){
       this.hero=new Player(floor,kind=>{
          if(kind==='jump'||kind==='doubleJump')this.jumps++
          if(kind==='land'){this.combo=0;this.lastStep=this.t}
          this.cue(kind,this.hero.p)
       })
-      this.bubble=new Bubble(this as never)
+      this.bubble=new Bubble(this as never);this.breath=new Breath(this as never);this.gleam=new Gleam(this as never);this.sight=new Sight(this as never)
       this.wedge=new Wedge(this.hero,p=>floor.contact?.penetration(p)??0,at=>this.cue('respawn',at))
       for(const item of floor.book.items)if(item.kind==='gem'&&journal.inventory.has(item.id))this.coins++
    }
@@ -142,16 +153,25 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
    protected offers(o:P):unknown{return this.trail.prompt(o)}
    // True if nothing more is to be done with it.
    protected greet(_o:P,_distance:number,_dy:number){return false}
+   get spell(){return held(this.journal,'spell')?.id}
+   cast(){const s=this.spell;return s==='gleam'?this.gleam.cast():s==='bubble'&&this.bubble.cast()}
    abstract mark(o:P):void
    abstract objective():Aim
 
-   /** He has played the Rain Song. */
-   sing(){
+   /** He has played one of the songs that can be played anywhere (`anywhere` in shell/ui/song.ts), and knows it from now on. */
+   sing(tune='rain'){
       const {journal:j,hero}=this
-      if(!j.carries('rain')){j.flags.add('rain');this.dirty=true}
-      this.weather.rain();this.cue('splash',hero.p);this.rained()
+      if(!j.carries(tune)){j.flags.add(tune);this.dirty=true}
+      if(tune==='rain'){this.weather.rain();this.cue('splash',hero.p);this.rained()}
+      else if(tune==='summit'){this.weather.hush();this.cue('calm',hero.p)}
+      else if(tune==='echo'){this.echo.call(hero.p);this.cue('echo',hero.p)}
+      this.heard(tune)
    }
    protected rained(){}
+   /** Whatever else a song does here: the tide comes, an old door opens. */
+   protected heard(_tune:string){}
+   /** How dark it is where he stands, 0 to 1. Above a third the lamp burns. */
+   protected gloom(){return 0}
 
    // ----------------------------------------------------------- the rules
    protected stand(o:P):{at:V;yaw:number}{
@@ -166,7 +186,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
       this.spill=this.near=undefined
       this.wound=-9
       this.reach=this.down=this.combo=0
-      this.wedge.reset();this.bubble.reset()
+      this.wedge.reset();this.bubble.reset();this.breath.reset();this.echo.reset();this.gleam.reset();this.sight.reset()
       const o=this.book.named.get(journal.checkpoint)
       if(o){
          const {at,yaw}=this.stand(o)
@@ -308,7 +328,7 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
          if(distance>across||Math.abs(dy)>up||this.passes(o))continue
          this.trail.pass(o,distance,dy)
          if(distance>5.3||Math.abs(dy)>2.9)continue
-         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&h.grounded){this.mark(o);this.gifts.refill(o)}
+         if(o.kind==='lantern'&&distance<2.41&&Math.abs(dy)<1.24&&(h.grounded||h.swim)){this.mark(o);this.gifts.refill(o)}
          if(this.greet(o,distance,dy))continue
          if(o.kind==='sign'&&distance<3.18&&!this.sights.has(o.id)&&this.legible(o,dy)){
             this.sights.add(o.id)
@@ -331,11 +351,12 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
          if(this.down<=0)this.revive()
          return
       }
-      // With the shield up, the button for everything blows a bubble.
-      if(input.interact&&input.guard&&this.bubble.known){input.interact=false;this.bubble.cast()}
+      // With the shield up, the button for everything casts the spell he has on his lips.
+      if(input.interact&&input.guard&&this.spell){input.interact=false;this.cast()}
       this.before()
       const occupied=this.occupied
       this.hero.leaps=this.airy&&this.journal.carries('boots')?3:2
+      h.heavy=h.sea!==undefined&&held(this.journal,'near')?.id==='anchor';h.sledge=this.journal.carries('sled')
       this.trail.stepOrders(dt,input)
       this.wedge.step(input,dt,this.carried)
       this.footsteps+=h.grounded?h.stride:0
@@ -346,6 +367,11 @@ export abstract class Quest<P extends Spot,F extends Land<P>>{
       if(!this.trail.scene)this.threats(dt,input)
       this.after(dt)
       this.gifts.step(dt);this.tips.step(dt);this.bubble.step(dt);this.weather.step(dt)
+      this.echo.step(dt);this.gleam.step(dt);this.sight.step(dt,this.gloom())
+      if(h.sea){
+         if(h.swim&&h.stroke-this.strokes>1){this.strokes=h.stroke;if(h.pace>.8)this.cue('stroke',h.p)}
+         if(this.breath.step(dt)){this.breath.reset();this.hurt(h.p,true);return}
+      }
       this.pick()
       if(occupied){this.visit();return}
       // Honour the prompt that was visible when the button went down. Allow a

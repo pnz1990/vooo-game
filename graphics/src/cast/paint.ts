@@ -80,7 +80,7 @@ export function celPaint(u:Fields,paint='',extra:Fields={},deform=''){
  const vertexShader=surfaceVert.replace('gl_Position=projectionMatrix',deform+'\n gl_Position=projectionMatrix')
  const fragmentShader=globals+penumbra+vSurface+figure+/*glsl*/`
  void main(){
-   if(isMirror*P.y<-.054)discard;
+   if(isMirror*(P.y-tide)<-.054)discard;
    #ifdef SELF
    if(followTarget.w>0.&&isMirror==0.){
       vec3 gap=cameraPosition-followTarget.xyz;gap.y=max(0.,abs(gap.y)-.5);

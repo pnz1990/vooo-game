@@ -129,7 +129,7 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
  varying vec2 shoot;
  varying vec3 P,N,A,C;
  void main(){
-   if(isMirror*P.y<-.05)discard;
+   if(isMirror*(P.y-tide)<-.05)discard;
    // Whatever would stand between the lens and him makes way, spray by spray. Shadows stay as they are.
    vec2 middle=(floor(shoot*2.)+.5)*.5,off=(shoot-middle)/max(.02,spared(P,shoot,middle,.25));
    vec4 leaf=nearer(sprig,middle+off,-.32);

@@ -14,7 +14,7 @@ const words:Partial<Record<Deed,string>>={jump:'Jump, twice in the air',act:'Int
 const sides:[string,Spot[]][][]=[
    [['',['zl']],['',['l']],['',['minus']],['Left stick',['ls']],['D-pad',['up','down','left','right']]],
    [['',['zr']],['',['r']],['',['plus']],['',['north']],['',['east']],['',['west']],['',['south']],['Right stick',['rs']]]]
-const meaning=(make:Make,s:Spot)=>s==='ls'?'Walk. Push it in: ask Pip':s==='rs'?'Look round. Push it in: reset camera':s==='up'?'Walk, and choose on a page':
+const meaning=(make:Make,s:Spot)=>s==='ls'?'Walk. Push it in: ask Pip':s==='rs'?'Look round. Push it in: reset camera, or the goggles once you have them':s==='up'?'Walk, and choose on a page':
    (words[playing(make,s,true) as Deed]??'')+(faceOf(make,s)===nameOf(make,'ok')?' · Yes':faceOf(make,s)===nameOf(make,'back')?' · Back':'')
 export const told=(make:Make)=>sides.map(side=>side.map(([name,at])=>({name:name||faceOf(make,at[0]),does:meaning(make,at[0]),at})))
 // What is asked for, one after the other. Where the A lies tells whose letters

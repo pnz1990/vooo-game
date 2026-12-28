@@ -61,20 +61,21 @@ export class LakeSight{
       uniform mat4 eye,unproject;
       uniform sampler2D depth;
       uniform vec2 range;
+      uniform float tide;
       varying vec2 tex;
       bool wet(vec2 uv){
           vec3 view=(unproject*vec4(2.*uv-1.,1.,1.)).xyz;
           float slope=dot(vec3(eye[0].y,eye[1].y,eye[2].y),view);
           float z=texture(depth,uv).r;
           float distance=range.x*range.y/(range.y-z*(range.y-range.x));
-          return slope<0. && eye[3].y+.001+slope*min(390.,distance)<.091;
+          return slope<0. && eye[3].y-tide+.001+slope*min(390.,distance)<.091;
       }
       void main(){
           vec2 px=vec2(.0039,.0068);
           if(!wet(tex)||!wet(tex-px)||!wet(tex+px))discard;
           gl_FragColor=vec4(1.);
       }
-   `,{eye:{value:null},unproject:{value:null},depth:{value:null},range:{value:new T.Vector2()}})
+   `,{eye:{value:null},unproject:{value:null},depth:{value:null},range:{value:new T.Vector2()},tide:{value:0}})
    private stale:Observation[]=[]
    private available=[new Observation(),new Observation(),new Observation()]
    private last?:Observation
@@ -91,13 +92,15 @@ export class LakeSight{
          this.last=p
       }
       this.rect.set(0,0,1,1)
-      if(camera.position.y<=.514||!this.last?.recent(camera))return true
+      if(camera.position.y-this.level<=.514||!this.last?.recent(camera))return true
       if(!this.last.wet)return false
       this.last.crop(camera,this.rect)
       return true
    }
+   /** How high the water stands. */
+   level=0
    sample(camera:T.PerspectiveCamera,depth:T.DepthTexture){
-      if(!this.available.length||camera.position.y<=.514)return
+      if(!this.available.length||camera.position.y-this.level<=.514)return
       const {renderer}=this
       const last=this.last
       if(last&&last.position.distanceToSquared(camera.position)<.00019&&
@@ -108,7 +111,7 @@ export class LakeSight{
       const f=this.probe.material.uniforms
       f.eye.value=camera.matrixWorld
       f.unproject.value=camera.projectionMatrixInverse
-      f.depth.value=depth
+      f.depth.value=depth;f.tide.value=this.level
       f.range.value.set(camera.near,camera.far)
       renderer.setRenderTarget(this.target)
       p.ready=false

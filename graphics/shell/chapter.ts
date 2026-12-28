@@ -13,7 +13,7 @@ import {musicMeter} from './sound/player'
 import {Controller} from './controller'
 import {MelodicaPanel} from './ui/melodica'
 import {Display,el,type Edition,type Screen,type Tale} from './ui/screen'
-import type {Lore,Tune} from './ui/song'
+import {anywhere,type Lore,type Tune} from './ui/song'
 import {Shower} from '../src/gameplay/ambience'
 import {held,hold,swap} from '../src/gameplay/hands'
 import {clamp,type V} from '../src/math'
@@ -39,8 +39,9 @@ export interface Journeyman extends Tale{
    weather:{readonly fall:number}
    journal:Journal
    dirty:boolean;t:number;checkpointTime:number;teaching:boolean;trading:boolean
-   lesson?:Tune;sing():void
-   readonly bubble:Tale['bubble']&{cast():boolean}
+   lesson?:Tune;sing(tune?:Tune):void
+   readonly sight:Tale['sight']&{toggle():boolean}
+   cast():boolean;readonly spell?:string
    sounds:Cue[]
    // Somebody on the way who has something to say.
    chat?:Chat
@@ -106,8 +107,8 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    audio.setMusicLevel(plan.band)
    const next=after(name)
    const hud=new Display(run,send,plan.edition,next?.title)
-   const music=new MelodicaPanel(audio,()=>switchTo('play'),(solo,tune)=>{if(tune==='rain'){run.sing();showered=.01}else run.remember(solo);save()},plan.lore)
-   const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed)
+   const music=new MelodicaPanel(audio,()=>switchTo('play'),(solo,tune)=>{if(tune==='own')run.remember(solo);else{run.sing(tune);showered=.01}save()},plan.lore)
+   const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed,()=>log.carries('goggles'))
    const budget=new FrameBudget(persist?wonted():undefined)
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
    // A left stick that does not arrive is seen to at once, wherever he is. If
@@ -201,11 +202,16 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const enter=()=>log.flags.has('awake')?begin():speak(plan.story.intro,begin)
    // Where the melodica is the key to something, it only opens for all the
    // notes in a row, with or without help.
+   // His own songs: the one of this island, those that do something wherever they are played, and the one he is just being taught.
+   function tunes(){
+      const own=songFor(plan.lore.level)?.id
+      return [...log.flags.has('tablet')?['own']:[],...anywhere.filter(t=>t!==own&&(log.carries(t)||run.lesson===t)),...run.lesson&&!(anywhere as readonly string[]).includes(run.lesson)?[run.lesson]:[]]
+   }
    function openMusic(teach=false){
       answered=showered=0
       switchTo('music')
       const gate=run.jan.inTune&&!run.jan.song
-      music.open(ctl.device==='pad'?ctl.pad.make:undefined,[...log.flags.has('tablet')?['own' as const]:[],...log.carries('rain')||run.lesson==='rain'?['rain' as const]:[]],teach||gate,gate,run.lesson??undefined)
+      music.open(ctl.device==='pad'?ctl.pad.make:undefined,tunes(),teach||gate,gate,run.lesson??undefined)
       run.lesson=undefined
    }
    // Moss hands something over the counter, or does not. The page is written
@@ -290,7 +296,8 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
          audio.play('uiSelect');run.dirty=true;run.speak(held(log,'far')!.name+'!',1.3)
          return
       }
-      if(key==='bubble'){if(screen==='play'&&!run.spill&&!run.trail.prize)run.bubble.cast();return}
+      if(key==='bubble'){if(screen==='play'&&!run.spill&&!run.trail.prize)run.cast();return}
+      if(key==='lens'){if(screen==='play'&&!run.spill&&!run.trail.prize)run.sight.toggle();return}
       if(screen==='pause'){
          if(key==='pad'){audio.play('uiMove');tryOut('pause');return}
          if(key==='mute'||key==='quality'||key==='camera'){

@@ -40,6 +40,10 @@ export interface Tale extends Company {
    readonly stall:Stall
    readonly sling:{readonly armed:boolean;readonly moon:boolean}
    readonly bubble:Pick<Bubble,'known'|'up'|'left'|'rest'>
+   readonly spell?:string
+   readonly gleam:{readonly rest:number}
+   readonly breath:{readonly short:boolean;readonly full:number}
+   readonly sight:{readonly goggles:boolean;readonly worn:boolean;readonly truth:number}
    readonly gifts:Pick<Gifts,'dew'|'marks'|'lit'|'grounded'|'owns'|'fly'>
    readonly trail:Company['trail']&{prompt(o?:unknown):string}
    objective():{at:Company['hero']['p'];hint:string}
@@ -72,7 +76,7 @@ export interface Edition {
 }
 // Gems are gems, wherever they were found.
 export const purse=({coins,journal}:Tale)=>Math.max(0,coins+journal.abroad-spentIn(journal.flags))
-const emblem:Record<string,'tool'|'moon'|'sword'>={sling:'tool',boomerang:'moon',sword:'sword'}
+const emblem:Record<string,'tool'|'moon'|'sword'|'anchor'|'bubble'|'gleam'>={sling:'tool',boomerang:'moon',sword:'sword',anchor:'anchor',bubble:'bubble',gleam:'gleam'}
 const number=['I','II','III','IV','V','VI','VII','VIII','IX','X']
 function skin(book:Edition){
  return `
@@ -81,12 +85,13 @@ function skin(book:Edition){
    <header>
       <div id="vitals">
        <div id="hearts"></div>
+       <div id="breath" hidden aria-label="Breath">${'<i></i>'.repeat(8)}</div>
        <div class="loot">${icon.gem}<b id="count">0</b><span id="stars">${icon.seed}<b id="total">0</b><span>/ 3</span></span></div>
       </div>
       <button data-op="call" id="task" title="Ask Pip to lead the way (C)">
         <span id="needle">${icon.arrow}</span><span id="taskText"></span>
       </button>
-      <nav>${orb('bubble','Bubble Spell (B)','spell')}${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
+      <nav>${orb('lens','Walnut Goggles (G)','glasses')}${orb('bubble','Bubble Spell (B)','spell')}${orb('music','Play melodica (F)','reed')}${orb('map','Map (M)')}${orb('pause','Pause (Esc)')}</nav>
    </header>
    <div id="chapter"><span class="stamp" id="sequence"></span><h2 id="area"></h2></div>
    <div id="newHeart" role="status" hidden>
@@ -107,7 +112,7 @@ function skin(book:Edition){
      ${touch('jump','Jump')}${touch('act','Interact')}${touch('dash','Sprint')}${touch('guard','Tap to bonk, hold to guard')}${touch('tool','Slingshot')}
    </div>
    <button id="prize" data-op="act" hidden><span class="stamp">Found</span><strong id="prizeTitle"></strong><small id="prizeDoes"></small></button>
-   <div id="veil"></div>
+   <div id="veil"></div><div id="shells" aria-hidden="true"></div>
  </div>
  <div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>`
 }
@@ -234,15 +239,22 @@ export class Display{
         return `<div class="slot"><span class="stamp">${name}</span>${all.length?all.map(o=>`<button type="button" data-op="hold:${o.id}" class="tool-card" aria-pressed="${o===now}" title="${o.does}">${icon[emblem[o.id]]}<b>${o.name}</b></button>`).join(''):'<i>Nothing yet</i>'}</div>`
      }
      if(!choices(j,'far').length&&!choices(j,'near').length)return ''
-     return `<div class="hands">${slot('far','Far')}${slot('near','Near')}${j.flags.has('shield')||j.carries('shield')?`<div class="slot"><span class="stamp">Always</span><span class="tool-card" aria-pressed="true">${icon.guard}<b>Acorn Shield</b></span></div>`:''}</div>`
+     return `<div class="hands">${slot('far','Far')}${slot('near','Near')}${choices(j,'spell').length?slot('spell','Spell'):''}${j.flags.has('shield')||j.carries('shield')?`<div class="slot"><span class="stamp">Always</span><span class="tool-card" aria-pressed="true">${icon.guard}<b>Acorn Shield</b></span></div>`:''}</div>`
   }
   private inHand=''
+  private onLips='bubble'
   private armed(){
      const {sling,bubble}=this.run,has=sling.armed,now=sling.moon?'moon':'tool'
      if(now!==this.inHand){this.inHand=now;const b=this.container.querySelector('[data-touch=tool]');if(b){b.innerHTML=icon[now];b.setAttribute('aria-label',sling.moon?'Moon Boomerang':'Slingshot')}}
      this.container.classList.toggle('armed',has)
-     this.container.classList.toggle('spelled',bubble.known)
-     if(bubble.known){const s=this.container.querySelector<HTMLElement>('.spell')!;s.style.setProperty('--full',(bubble.up?bubble.left/60:bubble.rest>0?1-bubble.rest/45:1).toFixed(2));s.classList.toggle('up',bubble.up);s.classList.toggle('tired',bubble.rest>0)}
+     const {spell,gleam,breath,sight}=this.run,held_=spell==='gleam'?'gleam':'bubble'
+     this.container.classList.toggle('spelled',!!spell)
+     if(held_!==this.onLips){this.onLips=held_;const s=this.container.querySelector('.spell')!;s.innerHTML=icon[held_];s.setAttribute('aria-label',(held_==='gleam'?'Light Spell':'Bubble Spell')+' (B)')}
+     if(spell==='gleam'){const s=this.container.querySelector<HTMLElement>('.spell')!;s.style.setProperty('--full',(1-gleam.rest/6).toFixed(2));s.classList.remove('up');s.classList.toggle('tired',gleam.rest>0)}
+     const air=el('breath');air.hidden=breath.full>=1
+     if(!air.hidden){const n=Math.ceil(breath.full*8);if(air.dataset.n!==String(n)){air.dataset.n=String(n);air.querySelectorAll('i').forEach((b,i)=>b.classList.toggle('gone',i>=n))}air.classList.toggle('low',breath.full<.4)}
+     this.container.classList.toggle('sees',sight.goggles);el('shells').style.opacity=sight.truth>.01?sight.truth.toFixed(2):'0'
+     if(spell==='bubble'){const s=this.container.querySelector<HTMLElement>('.spell')!;s.style.setProperty('--full',(bubble.up?bubble.left/60:bubble.rest>0?1-bubble.rest/45:1).toFixed(2));s.classList.toggle('up',bubble.up);s.classList.toggle('tired',bubble.rest>0)}
      return has
   }
   preferences(){
@@ -270,8 +282,12 @@ export class Display{
     ]
     if(this.armed())list.push([shot,held(this.run.journal,'far')?.name??'Slingshot'])
     if(choices(this.run.journal,'far').length>1&&!pad&&!touch)list.push(['T','Other tool'])
-    if(this.run.bubble.known)list.push([touch?'Bubble':pad?nameOf(make,'guard')+' + '+nameOf(make,'act'):'B','Bubble Spell'])
-    if(this.run.journal.carries('sword'))list.push([shot,'Sword, up close'])
+    const {spell,sight}=this.run,near=held(this.run.journal,'near')
+    if(spell)list.push([touch?'Bubble':pad?nameOf(make,'guard')+' + '+nameOf(make,'act'):'B',spell==='gleam'?'Light Spell':'Bubble Spell'])
+    if(near)list.push([shot,(near.id==='anchor'?'Hammer':'Sword')+', up close'])
+    if(sight.goggles)list.push([touch?'Glasses':pad?'Push right stick':'G','Walnut Goggles'])
+    if(this.run.journal.carries('sled'))list.push([(on('guard')??(touch?'Shield':'Q'))+' + '+(on('dash')??(touch?'»':'Shift')),'Sled, downhill'])
+    if(this.run.hero.sea)list.push([touch?'Hold jump':on('jump')??'Space','Swim up'],[touch?'Hold shield':on('guard')??'Q','Dive'])
     if(this.run.journal.carries('parasol'))list.push([touch?'Hold jump':'Hold '+(on('jump')??'Space'),'Parasol'])
     el('guide').innerHTML=list.map(([k,s])=>`<span>${key(k)} ${s}</span>`).join('')
   }

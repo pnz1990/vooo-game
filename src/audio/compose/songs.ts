@@ -343,6 +343,36 @@ export const RAIN: MelodicaSong = {
   gate: false,
 };
 
+/** The Echo Song. A yodeller in the Marshmallow Mountains teaches it. Whatever is hidden answers. */
+export const ECHO: MelodicaSong = {
+  id: 'echo',
+  level: 0,
+  name: 'Echo Song',
+  purpose: 'Whoever is hidden cannot help but answer.',
+  verse: 'I call to you, you call to me, and now I know where you must be.',
+  memory: 'Somebody sang it to a mountain every morning, until the mountain sang first.',
+  tonic: 0,
+  mode: 'major',
+  meter: 3,
+  bpm: 132,
+  notes: [
+    { m: G4, b: 1 },
+    { m: C5, b: 1 },
+    { m: E5, b: 1 },
+    { m: C5, b: 3 },
+    { m: G4, b: 1 },
+    { m: C5, b: 1 },
+    { m: E5, b: 1 },
+    { m: 79, b: 3 },
+  ],
+  gate: false,
+};
+
+/** By its name, wherever it is played. */
+export function songOf(id: string): MelodicaSong | undefined {
+  return id === 'rain' ? RAIN : id === 'echo' ? ECHO : SONGS.find((s) => s.id === id);
+}
+
 export function songFor(level: number): MelodicaSong | null {
   return SONGS.find((s) => s.level === level) ?? null;
 }

@@ -11,7 +11,7 @@ import type {Blade} from '../gameplay/blade'
 
 interface Swordsman{
    readonly hero:{p:V}
-   readonly trail:{prize?:unknown;readonly blade?:Pick<Blade,'armed'|'age'|'side'|'round'>}
+   readonly trail:{prize?:unknown;readonly blade?:Pick<Blade,'armed'|'age'|'side'|'round'>&{readonly hammer?:boolean}}
    spill?:unknown
 }
 // One long thorn, as long as his arm and a half, with two leaves for a guard
@@ -77,7 +77,7 @@ let stroke=9
 // Over the finished walk: the right arm goes round, and the hips with it.
 export function swing(node:T.Object3D,mark:T.Mesh,hero:Vooo,run:Swordsman){
    const blade=run.trail.blade,r=hero.rig
-   node.visible=!!blade?.armed&&!run.trail.prize&&!run.spill
+   node.visible=!!blade?.armed&&!blade.hammer&&!run.trail.prize&&!run.spill
    mark.visible=false
    if(!blade||!node.visible)return
    const {age,side,round}=blade,w=smooth(0,.045,age)*smooth(.46,.27,age)

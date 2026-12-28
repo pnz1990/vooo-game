@@ -1,5 +1,7 @@
 import { V,clamp,damp,smooth,wrap } from '../math'
 import type {Deed} from './deeds'
+import {swimming,type Swims,type Waters} from './water'
+import {crash,sledding} from './sled'
 // Structural collision contract. The player can walk on a heightfield,
 // a moving deck or a full collision mesh without importing a chapter.
 export interface Support{
@@ -7,6 +9,8 @@ export interface Support{
    move(p:V,dx:number,dz:number):void
    ceiling?(x:number,z:number,y:number):number
    resolve?(p:V,last:V):number
+   /** How well the ground there carries a sled, 0 to 1. */
+   glide?(x:number,z:number):number
 }
 
 export interface Orders {
@@ -22,6 +26,7 @@ export interface Orders {
 }
 export const neutral=():Orders=>({east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false})
 export type Leap='jump'|'doubleJump'|'boing'|'stomp'|'spring'|'hurt'|'land'
+const drift=new V()
 // What he leans into: which way it lies from him, how far from his middle its
 // near side is, where the hands go, and how heavy it is, 0 to 1.
 export interface Shove{x:number;z:number;gap:number;high:number;heft:number;old?:number}
@@ -69,7 +74,18 @@ export class Player {
    // Something overhead that catches the air: how fast one drifts under it,
    // how soon, and where the air itself is going.
    sail?:{speed:number;rate:number;x:number;z:number}
-   constructor(readonly floor:Support,readonly event:(name:Leap|'swing')=>void){}
+   // Water he can swim in, and how he does: 0 not at all, 1 with his head out, 2 below. `wet` is how much of him is in
+   // it, `stroke` counts what his arms and legs do.
+   sea?:Waters
+   swim:Swims=0
+   wet=0
+   stroke=0
+   // The Anchor Hammer in his hand holds him on the ground, wherever that is.
+   heavy=false
+   // Does he own the sled, and how fast is it going? 0 while he is not on it.
+   sledge=false
+   sled=0
+   constructor(readonly floor:Support,readonly event:(name:Leap|'swing'|'dive'|'sled')=>void){}
    set(at:V,yaw=-Math.PI){
       this.p.copy(at)
       this.safe.copy(at)
@@ -81,6 +97,7 @@ export class Player {
       this.shieldHeld=false;this.bashAge=1;this.brace=0
       this.grounded=true;this.guard=false;this.launch='land'
       this.sail=this.shove=this.deed=undefined;this.slick=0
+      this.swim=0;this.wet=this.sled=0
       this.yaw=yaw
    }
    leap(kind:Leap,velocity:number){
@@ -105,6 +122,8 @@ export class Player {
    step(dt:number,input:Orders,shield:boolean){
      const {v,p,last,floor}=this
      last.copy(p)
+     if(this.sea&&swimming(this,dt,input,drift))return
+     if(this.sledge&&sledding(this,dt,input)){input={...input,east:0,north:0,guard:false,bonk:false}}
      if(this.grounded)this.stood=p.y
      if(this.shove&&(this.shove.old=(this.shove.old??0)+1)>1)this.shove=undefined
      this.stun=Math.max(0,this.stun-dt)
@@ -124,11 +143,13 @@ export class Player {
      this.liftAge+=dt;this.touchdown+=dt
      if(this.deed)input=this.attend(this.deed,dt,input)
      const strength=this.stun?0:Math.min(1,Math.hypot(input.east,input.north))
-     const {sail}=this,speed=this.guard?1.836:sail?sail.speed:input.dash?6.56:input.soft?1.83:4.07
+     const {sail}=this,speed=(this.guard?1.836:sail?sail.speed:input.dash?6.56:input.soft?1.83:4.07)*(1-.36*this.wet)
      const desired=strength?speed/Math.max(1,Math.hypot(input.east,input.north)):0
      const rate=sail?sail.rate:this.grounded?(strength?16.3:22.66)*(1-.93*this.slick):(strength?9.4:5.8)
+     if(!this.sled){
      v.x=damp(v.x,input.east*desired+(sail?.x??0),rate,dt)
      v.z=damp(v.z,-input.north*desired+(sail?.z??0),rate,dt)
+     }
      const previous=this.yaw
      if(strength>.014){
         const heading=Math.atan2(input.east,-input.north)
@@ -152,8 +173,9 @@ export class Player {
      if(!this.grounded||ground<p.y-.129){
         if(this.grounded){this.hops=1;this.liftAge=1;this.air=0}
         this.grounded=false;this.air+=dt
-        const gravity=v.y<0?27.2:21.88
-        v.y=Math.max(-24,v.y-gravity*dt)
+        // On the ground of the sea a jump is long and slow.
+        const gravity=(v.y<0?27.2:21.88)*(1-.66*this.wet)
+        v.y=Math.max(-24+18.5*this.wet,v.y-gravity*dt)
         const cap=this.floor.ceiling?.(p.x,p.z,p.y)??Infinity
         p.y+=v.y*dt
         if(p.y>cap-1.369&&v.y>0){p.y=cap-1.369;v.y=0}
@@ -179,9 +201,10 @@ export class Player {
         this.air=0
         v.y=0
      }else if(surface<0&&v.y>0)v.y=0
+     if(crash(this,dt)){this.stun=.2;this.event('hurt')}
      this.stride=Math.hypot(p.x-last.x,p.z-last.z)
-     this.pace=damp(this.pace,Math.min(speed*1.12,this.stride/dt),24,dt)
-     if(this.grounded)this.footsteps+=this.stride
+     this.pace=damp(this.pace,this.sled?0:Math.min(speed*1.12,this.stride/dt),24,dt)
+     if(this.grounded&&!this.sled)this.footsteps+=this.stride
      this.calm=this.pace<.11&&this.grounded?this.calm+dt:0
    }
 }

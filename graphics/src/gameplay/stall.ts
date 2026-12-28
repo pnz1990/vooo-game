@@ -22,7 +22,11 @@ const arrival:Record<Island,string>={
    cherry:'Up here already? It is windy, so I brought more scarves.',
    banana:'I came in a parcel. They stamped my shell, look. And I have a new band for you.',
    grape:'The jungle! Everything here grows faster than I walk. Look, this grew on me overnight.',
-   cotton:'Good morning! Or good night. In here one never knows. I have been awake for three days, and I am a TORTOISE.'
+   cotton:'Good morning! Or good night. In here one never knows. I have been awake for three days, and I am a TORTOISE.',
+   mallow:'Brrr. I have pulled in everything that can be pulled in. Come closer, the shell is heated.',
+   bay:'Salt water! Do not splash. I took the ferry. I am the ferry, in a way.',
+   deep:'You came down as well? I just let go, and here I was. It is the easiest way I have ever gone.',
+   castle:'Shhh. They do not know that I am here. A snail in the dark is only a stone.'
 }
 export class Stall{
    // What Moss said last, for the page.

@@ -37,7 +37,7 @@ describe('A Pro Controller',()=>{
       expect(paging('nintendo','plus','talk')).toBe('skip')
       // The microphone for a melodica of one's own, and the view back behind him.
       expect(paging('nintendo','l','music')).toBe('microphone');expect(nameOf('nintendo','mic')).toBe('L')
-      expect([playing('nintendo','l',false),playing('nintendo','rs',false),playing('nintendo','zl',false)]).toEqual(['centre','centre','guard'])
+      expect([playing('nintendo','l',false),playing('nintendo','rs',false),playing('nintendo','zl',false)]).toEqual(['centre','lens?','guard'])
    })
    it('reaches everything there is to do',()=>{
       for(const make of ['nintendo','xbox','sony'] as const)for(const armed of [false,true]){

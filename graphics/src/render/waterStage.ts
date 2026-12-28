@@ -23,7 +23,7 @@ export abstract class WaterStage extends Stage{
  }
  protected drawWater(focus:V,visibility:Visibility,sight?:LakeSight){
    const {renderer,camera,scene,lake,raw,meter,u,state}=this
-   if(!this.room.active)this.lighting.layer('underwater',smooth(-.06,-.48,camera.position.y))
+   if(!this.room.active)this.lighting.layer('underwater',smooth(-.06,-.48,camera.position.y-this.u.tide.value))
    // Shadows, the reflected view and the colour pass share this pose.
    this.settled()
    meter.begin('shadows')
@@ -31,7 +31,7 @@ export abstract class WaterStage extends Stage{
    meter.end()
    meter.begin('mirror')
    const still=this.room.active||this.dry;this.afterimage.sea=!still
-   const test=state.reflection&&!this.dry?sight:undefined
+   const test=state.reflection&&!this.dry?sight:undefined;if(test)test.level=u.tide.value
    if(test&&!test.visible(camera))u.reflection.value=0
    if(!still)lake.prepare(renderer,scene,camera,visibility,test?.rect)
    meter.end()

@@ -35,7 +35,7 @@ export class Atlas{
       const g=this.g=new Vista(canvas,test),{u,scene,shades}=g
       this.at=at
       for(const site of sites){
-         const song={value:1},heats:{value:number}[]=[],node=build[site.name](u,song),lit=lamps(site,u,heats)
+         const song={value:1},heats:{value:number}[]=[],node=build[site.name as keyof typeof build](u,song),lit=lamps(site,u,heats)
          node.name=site.name;scene.add(node,lit);shades.register(node)
          this.songs.set(site.name,song);this.lights.set(site.name,heats)
       }

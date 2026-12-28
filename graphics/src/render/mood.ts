@@ -35,6 +35,8 @@ export class Mood{
    readonly uniforms:Fields
    /** The four flames next to the eye: where, and how strong. */
    readonly fires=Array.from({length:4},()=>new T.Vector4())
+   /** What he carries at his belt, and how bright it is. Only seen by paints with the word LANTERN. */
+   readonly lamp=new T.Vector4()
    /** How far he is inside of `den`. Nobody sees both at once, so the whole
     * picture changes its light on the way through the door, as eyes do. */
    within=0
@@ -47,6 +49,7 @@ export class Mood{
          lampVolume:{value:bakeLamps({x,y,z,w:Math.ceil(w/cell),h:Math.ceil(h/cell),d:Math.ceil(d/cell),cell},lamps,{falloff:2.4,range:7.5})},
          lampMin:{value:new V(x,y,z)},lampSpan:{value:new V(Math.ceil(w/cell)*cell,Math.ceil(h/cell)*cell,Math.ceil(d/cell)*cell)}}
       this.uniforms.moodFires={value:this.fires}
+      this.uniforms.moodLamp={value:this.lamp}
       for(const k of names)this.uniforms['mood'+k[0].toUpperCase()+k.slice(1)]={value:new V()}
       this.mix()
    }

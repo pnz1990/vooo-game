@@ -87,7 +87,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     float forward=pow(sat(dot(keyLight,d)),3.);
     vec3 fog=dye(scatterInk)*mix(.045,1.,day);
     fog*=.22+.61*(.57+.47*d.y)+.44*forward;
-    float depth=max(.0,-p.y);
+    float depth=max(.0,tide-p.y);
     vec2 q=p.xz+depth*keyLight.xz*.55;
     // Light gathers along the lines where two sets of waves cross, and runs together in knots.
     vec4 c=textureLod(swell,(q+vec2(0.,t*.021))/8.37,.4),c2=textureLod(silk,q/4.31,.5);
@@ -109,11 +109,11 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     for(int i=0;i<10;i++){
       float a=(float(i)+.5)*farDist*.1;
       vec3 p=origin+v*a;
-      vec2 q=p.xz-p.y*light.xz/light.y;
+      vec2 q=p.xz-(p.y-tide)*light.xz/light.y;
       vec4 s=textureLod(swell,q/18.,2.);
       vec4 b=textureLod(randomField,(q*.044+t*.003),.79);
       float ray=smoothstep(.508,.691,1.66*(s.a-.283)+b.r+.027);
-      beam+=ray*exp(-.115*a-.162*abs(p.y));
+      beam+=ray*exp(-.115*a-.162*abs(p.y-tide));
     }
     return day*vec3(.087,.204,.264)*beam*farDist*.038*(.395+phase*1.77);
  }
@@ -212,7 +212,7 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     vec3 substrate=texture(sceneColour,readUV).rgb;
     if(below){
        vec3 outgoing=mix(substrate,reflected,F);
-       return beneath(outgoing,direction,vec3(0.),along,1.)+volume(direction,cameraPosition,along);
+       return beneath(outgoing,direction,vec3(0.,tide,0.),along,1.)+volume(direction,cameraPosition,along);
     }
     vec3 sampleP=cameraPosition+direction*(along+path);
     float shadowing=shadeAt(p,vec3(0.,1.,0.));
@@ -297,11 +297,11 @@ const reservoir=globals+penumbra+ripples+/*glsl*/`
     behind+=backlight(direction,toObject/length(ray),matte.a);
     float signY=direction.y>0.?1.:-1.;
     float denom=signY*max(abs(direction.y),.00016);
-    float along=-cameraPosition.y/denom;
+    float along=(tide-cameraPosition.y)/denom;
     vec3 stillPoint=cameraPosition+direction*along;
     float footprint=length(dFdx(stillPoint.xz))*.78+length(dFdy(stillPoint.xz))*.09;
     float h=wave(cameraPosition.xz);
-    bool below=cameraPosition.y<h;
+    bool below=cameraPosition.y-tide<h;
     if((below?signY<.0:signY>.0)||along>min(REACH,toObject+.95)){
       if(below){
          vec3 p=cameraPosition+direction*toObject;
@@ -342,6 +342,7 @@ export class Lake {
  private lastFov=0
  last=-100
  hour=-1
+ private level=0
  waves=new Waves()
  pulses=Array.from({length:12},()=>new T.Vector4(0,0,0,0))
  end=0
@@ -378,7 +379,7 @@ export class Lake {
     const {u,reflected:cam}=this
     const eye=camera.position
     if(u.spectral.value>0)this.waves.update(renderer,u.t.value)
-    const below=this.waves.below(eye.x,eye.y,eye.z,u.waves.value)
+    const below=this.waves.below(eye.x,eye.y-u.tide.value,eye.z,u.waves.value)
     u.submerge.value=Number(below)
     if(u.reflection.value===0)return
     camera.updateMatrixWorld()
@@ -388,19 +389,19 @@ export class Lake {
     // Reproject the current wavy surface into it between reflection frames.
     // An orbit, a camera cut or approaching the surface forces a refresh.
     if(age>=0&&age<1/15-.0001){
-       if(this.hour===u.hour.value&&this.cached.equals(camera.matrixWorld))return
+       if(this.hour===u.hour.value&&this.level===u.tide.value&&this.cached.equals(camera.matrixWorld))return
        const b=this.bounds
        const corner=rect&&(b.z-b.x)*(b.w-b.y)<.404&&rect.x>b.x-.102&&rect.y>b.y-.102&&
           rect.z<b.z+.102&&rect.w<b.w+.102
-       if((corner||age<1/24-.0001)&&u.followTarget.value.w>0&&camera.position.y>1.15&&
+       if((corner||age<1/24-.0001)&&u.followTarget.value.w>0&&camera.position.y-u.tide.value>1.15&&this.level===u.tide.value&&
           Math.abs(this.hour-u.hour.value)<.017&&this.lastEye.distanceToSquared(camera.position)<(corner?.227:.061)&&
           Math.abs(this.lastTurn.dot(camera.quaternion))>(corner?.99898:.9994)&&Math.abs(camera.fov-this.lastFov)<1.79)return
     }
     this.lastEye.copy(camera.position)
     this.lastTurn.copy(camera.quaternion)
     this.lastFov=camera.fov
-    this.cached.copy(camera.matrixWorld);this.last=instant;this.hour=u.hour.value
-    cam.position.copy(camera.position);cam.position.y*=-1
+    this.cached.copy(camera.matrixWorld);this.last=instant;this.hour=u.hour.value;this.level=u.tide.value
+    cam.position.copy(camera.position);cam.position.y=2*u.tide.value-cam.position.y
     camera.getWorldDirection(this.focus)
     this.focus.y*=-1;this.focus.add(cam.position)
     cam.up.set(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar(-1)

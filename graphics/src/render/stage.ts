@@ -105,7 +105,7 @@ export abstract class Stage{
          renderer.render(air.pass,camera)
          colour=air.into.texture
       }
-      if(!this.room.active&&!(afterimage.sea&&camera.position.y<0))this.beams.draw(camera,raw.depthTexture!,colour)
+      if(!this.room.active&&!(afterimage.sea&&camera.position.y<this.u.tide.value))this.beams.draw(camera,raw.depthTexture!,colour)
       this.room.spirit.finish(renderer,camera,raw.depthTexture!)
       const whole=afterimage.resolve(camera,colour,raw)
       this.aura.keep(afterimage.lens)

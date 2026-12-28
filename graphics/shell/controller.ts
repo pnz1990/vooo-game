@@ -18,7 +18,7 @@ const bindings:Record<string,string>={
   ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',
   Space:'jump',KeyE:'act',Enter:'next',ShiftLeft:'dash',ShiftRight:'dash',
-  KeyR:'tool',KeyT:'swap',KeyB:'bubble',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
+  KeyR:'tool',KeyT:'swap',KeyB:'bubble',KeyG:'lens',KeyQ:'guard',KeyF:'music',KeyC:'call',KeyM:'map',KeyP:'pause',Escape:'esc',
   KeyV:'centre',KeyJ:'lookLeft',KeyL:'lookRight',KeyI:'tiltUp',KeyK:'tiltDown',
   AltLeft:'soft',AltRight:'soft'
 }
@@ -52,7 +52,7 @@ export class Controller {
    private command:Orders=neutral()
    constructor(readonly chase:Boom,readonly send:(name:string)=>void,readonly raw:(event:KeyboardEvent)=>boolean,
       // Does Vooo carry something for the other hand yet?
-      readonly tool:()=>boolean=()=>false){
+      readonly tool:()=>boolean=()=>false,readonly goggles:()=>boolean=()=>false){
       this.stick=document.querySelector('#stick')!
       holdStill()
       addEventListener('keydown',e=>{
@@ -156,6 +156,8 @@ export class Controller {
       if(this.active&&key==='jump')this.jump=true
       else if(this.active&&key==='guard')this.bonk=true
       else if(this.active&&key==='act')this.action=true
+      // Pushing the right stick in puts the goggles on, for whoever has them; the shoulder button still turns the lens round.
+      else if(key==='lens?'){if(this.goggles())this.send('lens');else this.press('centre')}
       else if(key==='centre'){if(this.active&&!this.chase.run.trail.prize)this.chase.centre()}
       else if(key==='tool'){if(this.active&&this.tool())this.shoot=true}
       else this.send(key)

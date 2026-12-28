@@ -60,7 +60,7 @@ export class MelodicaPanel{
        <section id="musicSheet" aria-label="Blue melodica">
         <div class="stamp" id="musicLabel">${this.lore.island} · Free play</div>
         <h2 id="songName">Bramble’s melodica</h2>
-        ${knows.length>1?tuneTabs(songFor(this.lore.level)?.name??''):''}${unlocked?tabs():''}
+        ${knows.length>1?tuneTabs(songFor(this.lore.level)?.name??'',knows):''}${unlocked?tabs():''}
         <div id="notation"><span id="played" aria-live="polite">♪</span></div>
         <p id="tutor">Play the keys or use your own melodica.</p>
         <div class="instrument">${mouthpiece}

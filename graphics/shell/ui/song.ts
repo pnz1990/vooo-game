@@ -1,5 +1,5 @@
 import type {AudioEngine} from '../../../src/audio/audio'
-import {RAIN,letter,noteName,songFor,type MelodicaSong} from '../../../src/audio/compose/songs'
+import {letter,noteName,songFor,songOf,type MelodicaSong} from '../../../src/audio/compose/songs'
 import {Lesson,praise} from '../../../src/music/melodica/lesson'
 import {button,el,put} from './screen'
 
@@ -11,10 +11,21 @@ export const tabs=()=>`<div id="modes">
   ${button('listen',labels.listen)}${button('guided',labels.guided)}${button('solo',labels.solo)}${button('free','Free play')}
 </div>`
 
-/** The song of the island, and the one that makes it rain. */
-export type Tune='own'|'rain'
-export const tuneTabs=(own:string)=>`<div id="tunes">${button('tune:own',own)}${button('tune:rain',RAIN.name)}</div>`
-const showers:Pick<Lore,'gate'|'opened'|'first'|'second'|'third'>={gate:RAIN.name,opened:'',first:'Drip, drop! Put the melodica away and look up.',second:'Pit, pat …',third:'And now the two low ones, like a puddle.'}
+/** The song of the island, or any other by its name (songs.ts). */
+export type Tune='own'|(string&{})
+/** Those that do something wherever they are played, in the order in which he learns them. */
+export const anywhere=['rain','summit','echo','tide','deep'] as const
+export const tuneTabs=(own:string,knows:readonly Tune[])=>`<div id="tunes">${knows.map(t=>button('tune:'+t,t==='own'?own:songOf(t)!.name)).join('')}</div>`
+type Words=Pick<Lore,'gate'|'opened'|'first'|'second'|'third'>
+const heardOf:Record<string,Words>={
+   rain:{gate:'Rain Song',opened:'',first:'Drip, drop! Put the melodica away and look up.',second:'Pit, pat …',third:'And now the two low ones …'},
+   summit:{gate:'Summit Song',opened:'',first:'Hush. The wind is listening.',second:'Higher …',third:'And from up there one sees everything …'},
+   echo:{gate:'Echo Song',opened:'',first:'Put the melodica away, and look who answers.',second:'Up it goes …',third:'And once more, higher …'},
+   tide:{gate:'Tide Song',opened:'',first:'Did you hear that? The water is moving.',second:'In it comes …',third:'And out it goes …'},
+   deep:{gate:'Hymn of the Deep',opened:'',first:'Something very old has heard us.',second:'Very slowly …',third:'And deeper …'}
+}
+const others:Words={gate:'A song we know',opened:'',first:'That is how it goes!',second:'I remember …',third:'Nearly …'}
+const wordsOf=(t:Tune)=>heardOf[t]??others
 
 // The notes, metre, octave tolerance and restart rules all come from the
 // original lesson. The island only supplies the presentation and controls.
@@ -27,8 +38,8 @@ export class SongSheet{
    private quiet=0
    private buds:HTMLElement[]=[]
    constructor(private audio:AudioEngine,private keys:Map<number,HTMLElement>,private finish:(solo:boolean,tune:Tune)=>void,private gate=false,private lore:Lore,private sings:Tune='own',private readonly knows:readonly Tune[]=['own']){}
-   private get tune():MelodicaSong{return this.sings==='rain'?RAIN:songFor(this.lore.level)!}
-   private get words(){return this.sings==='rain'?{...this.lore,...showers,last:undefined}:this.lore}
+   private get tune():MelodicaSong{return this.sings==='own'?songFor(this.lore.level)!:songOf(this.sings)!}
+   private get words(){return this.sings==='own'?this.lore:{...this.lore,...wordsOf(this.sings),last:undefined}}
    private heard:number[]=[]
    /** Another song. How it is practised stays as it was. */
    sing(tune:Tune){this.sings=tune;this.select(this.mode??'guided')}
@@ -50,7 +61,7 @@ export class SongSheet{
       if(defer)this.quiet=.36
       const free=mode==='free'
       el('notation').classList.remove('bloom')
-      put('musicLabel',free?this.lore.island+' · Free play':this.sings==='rain'?'It can be played anywhere':this.gate?this.lore.gate:'Echo Tablet  ·  '+this.lore.island)
+      put('musicLabel',free?this.lore.island+' · Free play':this.sings!=='own'?(this.sings in heardOf?'It can be played anywhere':'From another island'):this.gate?this.lore.gate:'Echo Tablet  ·  '+this.lore.island)
       put('songName',free?'Bramble’s melodica':this.tune.name)
       for(const button of el('modes').querySelectorAll<HTMLButtonElement>('button')){
           button.setAttribute('aria-pressed',String(button.dataset.op===mode))
@@ -87,8 +98,12 @@ export class SongSheet{
       if(!this.task){
          put('played',noteName(m))
          // Whoever knows the Rain Song need not say so first.
-         const want=RAIN.notes.map(n=>n.m%12);this.heard.push(m%12);if(this.heard.length>want.length)this.heard.shift()
-         if(this.knows.includes('rain')&&this.heard.length===want.length&&want.every((n,i)=>n===this.heard[i])){this.heard=[];this.finish(true,'rain');put('tutor',showers.first)}
+         this.heard.push(m%12);if(this.heard.length>16)this.heard.shift()
+         for(const t of this.knows){
+            if(t==='own')continue
+            const want=songOf(t)!.notes.map(n=>n.m%12),from=this.heard.length-want.length
+            if(from>=0&&want.every((n,i)=>n===this.heard[from+i])){this.heard=[];this.finish(true,t);put('tutor',wordsOf(t).first);break}
+         }
          return
       }
       if(this.mode==='listen')return
@@ -97,7 +112,7 @@ export class SongSheet{
       if(answer==='ignored')return
       if(answer==='done'){
          this.finish(this.mode==='solo',this.sings)
-         put('tutor',this.sings==='rain'?showers.first:this.gate?this.lore.opened:
+         put('tutor',this.sings!=='own'?this.words.first:this.gate?this.lore.opened:
             this.mode==='solo'?'You remembered every note!':this.lore.first)
          el('notation').classList.add('bloom')
       }else if(answer==='wrong'||answer==='restart')put('tutor',praise(answer,task.slips+1))

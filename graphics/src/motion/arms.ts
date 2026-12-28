@@ -3,6 +3,7 @@ import {V,clamp,damp,mix,smooth} from '../math'
 import type {Limb,Rig} from '../cast/rig'
 import type {Bearer,Rolling} from '../gameplay/party'
 import type {Player} from '../gameplay/player'
+import {sledShield} from './swim'
 
 const origin=new V(),vector=new V(),out=new V(),towards=new V(),forearm=new V()
 const root=new Quaternion(),q=new Quaternion(),u=new Quaternion(),v=new Quaternion()
@@ -77,6 +78,7 @@ export function socket(r:Rig,index:number,out:V,fromWrist=-.045){
    return r.node.worldToLocal(hand.localToWorld(out))
 }
 export function wearShield(b:Object3D,r:Rig,h:Player){
+   if(h.sled&&sledShield(b,h,1))return
    const guard=h.brace
    const tilt=mix(2.061-1.886*guard-.191*h.lunge,1.52,r.heave)
    // With both hands on a stone it hangs outside on his upper arm.

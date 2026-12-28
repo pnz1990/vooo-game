@@ -10,7 +10,9 @@ export type Sfx =
   | 'itemGet' | 'sling' | 'pebbleHit' | 'pebbleTink' | 'bellRing' | 'boing' | 'spring' | 'splash' | 'swim'
   | 'spit' | 'block' | 'guard' | 'swing' | 'slash' | 'briar' | 'cluck'
   | 'ignite' | 'fizzle' | 'webBurn' | 'grind' | 'thud' | 'eyeOpen' | 'eyeShut' | 'tick' | 'silverNote'
-  | 'zoomRev' | 'zoomGo' | 'heartbeat' | 'roar';
+  | 'zoomRev' | 'zoomGo' | 'heartbeat' | 'roar'
+  | 'dive' | 'stroke' | 'breathLow' | 'echo' | 'answer' | 'gleam' | 'lensOn' | 'lensOff' | 'lamp' | 'sled' | 'hammer'
+  | 'calm' | 'tide' | 'rail';
 
 export interface PlayOpts {
   pan?: number;
@@ -864,6 +866,109 @@ export const RECIPES: Record<Sfx, Recipe> = {
       note(v, 'marimba', 79, 0, 0.2, 0.45, p);
       note(v, 'marimba', 72, 0.08, 0.3, 0.45, p);
       noise(v, { dur: 0.15, gain: 0.03, type: 'lowpass', f: 1500, a: 0.04 });
+    },
+  },
+  // ---- what he learns on the last four islands
+  dive: {
+    gain: 1, jitter: 0.05, gap: 0.2, rev: 0.3,
+    play(v, p) {
+      noise(v, { dur: 0.32, gain: 0.26, type: 'bandpass', f: 1500, f1: 320, a: 0.004 });
+      tone(v, { dur: 0.3, f: 340 * p, f1: 110 * p, type: 'sine', gain: 0.18, a: 0.004 });
+      for (let i = 0; i < 4; i++) tone(v, { at: 0.16 + i * 0.07, dur: 0.06, f: (420 + i * 130) * p, f1: (720 + i * 150) * p, type: 'sine', gain: 0.05, a: 0.005 });
+    },
+  },
+  stroke: {
+    gain: 0.5, jitter: 0.12, gap: 0.16,
+    play(v, p) {
+      noise(v, { dur: 0.3, gain: 0.1, type: 'bandpass', f: 380 * p, f1: 820 * p, a: 0.09 });
+      tone(v, { at: 0.05, dur: 0.07, f: 360 * p, f1: 610 * p, type: 'sine', gain: 0.035, a: 0.01 });
+    },
+  },
+  breathLow: {
+    gain: 0.95, vip: true, gap: 0.3,
+    play(v, p) {
+      [0, 0.17].forEach((at, i) => tone(v, { at, dur: 0.13, f: (i ? 250 : 300) * p, f1: (i ? 420 : 520) * p, type: 'sine', gain: 0.16, a: 0.01 }));
+      note(v, 'marimba', 67, 0, 0.2, 0.4, p);
+      note(v, 'marimba', 63, 0.17, 0.25, 0.4, p);
+    },
+  },
+  echo: {
+    gain: 1, vip: true, rev: 0.7,
+    play(v, p) {
+      [0, 0.34, 0.68].forEach((at, i) => [67, 72, 76].forEach((m, k) => note(v, 'flute', m + 12, at + k * 0.055, 0.32, 0.5 * 0.52 ** i, p)));
+    },
+  },
+  answer: {
+    gain: 0.8, jitter: 0.01, gap: 0.05, rev: 0.6,
+    play(v, p) {
+      note(v, 'bell', 88, 0, 0.7, 0.3, p);
+      note(v, 'celesta', 91, 0.07, 0.6, 0.34, p);
+    },
+  },
+  gleam: {
+    gain: 1.05, vip: true, duck: [0.7, 0.5], rev: 0.5,
+    play(v, p) {
+      noise(v, { dur: 0.5, gain: 0.07, type: 'highpass', f: 5200, a: 0.02 });
+      [72, 79, 84, 88, 91, 96].forEach((m, i) => note(v, 'harp', m, i * 0.028, 0.6, 0.46, p));
+      note(v, 'bell', 96, 0.17, 1.1, 0.26, p);
+    },
+  },
+  lensOn: {
+    gain: 0.8, gap: 0.1, rev: 0.25,
+    play(v, p) {
+      noise(v, { dur: 0.03, gain: 0.16, type: 'bandpass', f: 2100, a: 0.001 });
+      [74, 80, 86].forEach((m, i) => note(v, 'celesta', m, 0.03 + i * 0.05, 0.5, 0.32, p));
+    },
+  },
+  lensOff: {
+    gain: 0.7, gap: 0.1, rev: 0.2,
+    play(v, p) {
+      noise(v, { dur: 0.03, gain: 0.14, type: 'bandpass', f: 1500, a: 0.001 });
+      [80, 74].forEach((m, i) => note(v, 'celesta', m, 0.03 + i * 0.05, 0.35, 0.26, p));
+    },
+  },
+  lamp: {
+    gain: 0.8, gap: 0.3, rev: 0.2,
+    play(v, p) {
+      noise(v, { dur: 0.05, gain: 0.16, type: 'highpass', f: 2600, a: 0.001 });
+      noise(v, { at: 0.05, dur: 0.35, gain: 0.06, type: 'lowpass', f: 900, a: 0.08 });
+      note(v, 'marimba', 76, 0.05, 0.4, 0.3, p);
+    },
+  },
+  sled: {
+    gain: 0.9, jitter: 0.04, gap: 0.3,
+    play(v, p) {
+      tone(v, { dur: 0.07, f: 380 * p, f1: 210 * p, type: 'triangle', gain: 0.2, a: 0.002 });
+      noise(v, { dur: 0.7, gain: 0.12, type: 'bandpass', f: 1200, f1: 3000, a: 0.12 });
+    },
+  },
+  hammer: {
+    gain: 1.15, vip: true, jitter: 0.04, gap: 0.08, rev: 0.3,
+    play(v, p) {
+      tone(v, { dur: 0.22, f: 150 * p, f1: 52 * p, type: 'sine', gain: 0.42, a: 0.002 });
+      noise(v, { dur: 0.09, gain: 0.26, type: 'lowpass', f: 1300, a: 0.001 });
+      note(v, 'bell', 58, 0.01, 0.6, 0.24, p);
+    },
+  },
+  calm: {
+    gain: 0.9, vip: true, rev: 0.6,
+    play(v, p) {
+      noise(v, { dur: 1.5, gain: 0.1, type: 'bandpass', f: 1500, f1: 260, a: 0.1 });
+      [84, 79, 76, 72].forEach((m, i) => note(v, 'harp', m, 0.1 + i * 0.12, 0.8, 0.4, p));
+    },
+  },
+  tide: {
+    gain: 1, vip: true, rev: 0.5,
+    play(v, p) {
+      noise(v, { dur: 2.2, gain: 0.14, type: 'lowpass', f: 380, f1: 1250, a: 0.7 });
+      [57, 64, 69, 72].forEach((m, i) => note(v, 'harp', m, 0.12 + i * 0.13, 1, 0.42, p));
+    },
+  },
+  rail: {
+    gain: 0.6, jitter: 0.08, gap: 0.06,
+    play(v, p) {
+      tone(v, { dur: 0.045, f: 760 * p, f1: 540 * p, type: 'triangle', gain: 0.14, a: 0.001 });
+      noise(v, { dur: 0.05, gain: 0.1, type: 'bandpass', f: 2300, a: 0.001 });
     },
   },
   saw: {

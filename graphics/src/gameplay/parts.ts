@@ -4,6 +4,7 @@ import type {Scene} from '../camera/scenes'
 import {Blade,type Cut} from './blade'
 import type {Placed} from './directory'
 import {Glide} from './glide'
+import {held} from './hands'
 import type {Journal} from './journal'
 import type {Orders,Player} from './player'
 import {Sling,type Archer,type Mark as AnyMark} from './sling'
@@ -28,6 +29,8 @@ export interface Part<P extends Placed=Placed>{
    use?(o:P):boolean|void
    marks?(list:Mark[]):void
    cuts?(list:Cut[]):void
+   /** What the Anchor Hammer breaks. */
+   cracks?(list:Cut[]):void
    reset?():void
    /** His feet are not his own. */
    readonly busy?:boolean
@@ -80,7 +83,7 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
       super(r)
       this.sling=new Sling<Mark>(r,{armed:()=>r.journal.carries('sling'),busy:()=>this.busy,marks:()=>this.marks(),strike:(m,at)=>this.strike(m,at),loosed:()=>{r.shotsFired++}})
       this.glide=new Glide(r,{has:()=>r.journal.carries('parasol'),sings:()=>setting.sings(),busy:()=>this.busy,home:p=>setting.home(p),lift:p=>setting.lift?.(p)??0,says:(id,text)=>this.once(id,text)})
-      this.blade=new Blade<Mark>(r,{armed:()=>r.journal.carries('sword'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.cuts(),slash:(m,at)=>this.slash(m,at)})
+      this.blade=new Blade<Mark>(r,{armed:()=>!!held(r.journal,'near'),busy:()=>this.busy,marks:()=>this.marks(),cuts:()=>this.cuts(),cracks:()=>this.cracks(),slash:(m,at)=>this.slash(m,at)})
       // A chest is called what lies in it.
       for(const o of r.book.places)if(o.kind==='chest'&&!o.text&&setting.presents[o.id])o.text=setting.presents[o.id].name
       for(const o of r.book.places){this.restore(o);if(o.kind==='chest'&&this.unlocked(o))r.coins+=this.gold(o)}
@@ -110,6 +113,7 @@ export class Handiwork<R extends Wanderer,P extends Placed=Placed> extends Switc
       for(const p of this.parts)p.marks?.(list)
       return list
    }
+   private cracks(){const list:Cut[]=[];for(const p of this.parts)p.cracks?.(list);return list}
    private cuts(){const list:Cut[]=[];for(const p of this.parts)p.cuts?.(list);return list}
    private strike({foe,hit}:Mark,at:V){
       const {r}=this

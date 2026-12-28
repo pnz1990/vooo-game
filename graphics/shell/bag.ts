@@ -27,6 +27,17 @@ export const gifts:Record<string,Thing>={
    boomerang:{name:'Moon Boomerang',does:'Hits everything on its way out and home, and brings gems along.'},
    rain:{name:'Rain Song',does:'Play it on the melodica, and it rains. Anywhere.'},
    bubble:{name:'Bubble Spell',does:'For a minute nothing can hurt Vooo. Then it has to rest. Guardians burst it.'},
+   lamp:{name:'Miner’s Lamp',does:'Burns by itself wherever it is dark.'},
+   sled:{name:'Shield Sled',does:'Sprint down a slope with the shield up, and Vooo rides it.'},
+   summit:{name:'Summit Song',does:'Play it on the melodica, and the wind lies down.'},
+   echo:{name:'Echo Song',does:'Play it, and for a moment everything hidden answers.'},
+   gills:{name:'Sea Pearl',does:'Under water the bubble never runs out.'},
+   anchor:{name:'Anchor Hammer',does:'Breaks what has a crack in it. Under water it keeps Vooo on the ground.'},
+   tide:{name:'Tide Song',does:'Play it, and the water comes or goes.'},
+   gleam:{name:'Light Spell',does:'A burst of light. Shadows cannot stand it.'},
+   truth:{name:'Truth Pearl',does:'It shows things as they are. It wants to be looked through.'},
+   deep:{name:'Hymn of the Deep',does:'The oldest song in the sea. Old doors know it.'},
+   goggles:{name:'Walnut Goggles',does:'Through them a false wall is no wall at all.'},
    boots:{name:'Wind Boots',does:'A third jump, off thin air. Older islands join in once they sing again.'}
 }
 const other:Record<string,Thing>={

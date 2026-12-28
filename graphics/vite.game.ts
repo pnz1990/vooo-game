@@ -1,6 +1,6 @@
 import {defineConfig,type Plugin} from 'vite'
 import {createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {loader,voyage,voyageStyle,type Port} from './shell/voyage.html'
 import {open} from './src/gpu/open'
@@ -31,5 +31,5 @@ export default defineConfig({
   preview:{host:'127.0.0.1',port:4199},
   worker:{format:'es'},
   build:{target:'es2022',outDir:resolve('dist/game'),emptyOutDir:true,assetsDir:'isles',chunkSizeWarningLimit:1400,
-    rollupOptions:{input:{world:page('world'),berry:page('berry'),volcano:page('volcano'),cherry:page('cherry'),banana:page('banana'),grape:page('grape'),cotton:page('cotton')}}},
+    rollupOptions:{input:Object.fromEntries(['world','berry','volcano','cherry','banana','grape','cotton','mallow','bay','deep','castle'].filter(o=>existsSync(page(o))).map(o=>[o,page(o)]))}},
 })

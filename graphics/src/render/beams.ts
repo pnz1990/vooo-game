@@ -36,6 +36,9 @@ const march=globals+penumbra+/*glsl*/`
    #if defined(MOOD)
    vec3 lit=lampAt(p);
    for(int i=0;i<4;i++){vec3 f=moodFires[i].xyz-p;float d2=dot(f,f),k=sat(1.-d2*.028);lit+=vec3(1.35,.62,.20)*moodFires[i].w*k*k/(.8+d2)*mix(1.,.45,day);}
+   #ifdef LANTERN
+   lit+=lantern(p)*.5;
+   #endif
    return lit;
    #elif defined(BRICK)
    vec3 cell=(p-hallMin)/hallSpan;

@@ -51,7 +51,7 @@ export class Glide{
       const h=this.r.hero,{v}=h
       if(!this.on.has()||this.on.busy()){this.up=this.pressed=false;h.sail=undefined;this.open=damp(this.open,0,still.shut,dt);return}
       if(orders.jump)this.pressed=!h.grounded&&h.grace<=0
-      const want=!h.grounded&&!h.stun&&this.pressed&&orders.hold,rise=want?this.on.lift?.(h.p)??0:0
+      const want=!h.grounded&&!h.stun&&!h.swim&&!h.wet&&!h.sled&&this.pressed&&orders.hold,rise=want?this.on.lift?.(h.p)??0:0
       if(want&&!this.up&&rise<=0&&!this.on.sings()){
          if(v.y<-4)this.on.says('stillAir','The air is too still for the parasol. Once the island sings again, it will carry us.')
          return

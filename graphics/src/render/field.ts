@@ -31,6 +31,8 @@ export function lights():Fields{
   // A wall that makes way as a whole: two corners of a box, and how far.
   stageLow:{value:new T.Vector4(0,0,0,0)},stageHigh:{value:new T.Vector4(0,0,0,0)},
   viewNear:{value:.045},viewFar:{value:1850},
+  // How high the water stands. The Tide Song moves it; everywhere else it is the zero of the map.
+  tide:{value:0},
   ...unlit(),
   // Which of the pictures this is that come together to one, see afterimage.ts.
   frame:{value:0},
@@ -46,7 +48,7 @@ export const globals=/*glsl*/`
 uniform float t,day,gold,wind,haze,cloud,exposure,glow,indirect,ambientOcclusion,shadow,atmosphere,transmission,detail,waves,reflection,refraction,turbidity,sunlight,crest,wetness,grade,focus,scale;
 uniform vec3 sun,keyLight;
 uniform vec4 pipLight,followTarget,stageLow,stageHigh;
-uniform float isMirror,viewNear,viewFar,frame,finer;
+uniform float isMirror,viewNear,viewFar,frame,finer,tide;
 uniform vec2 pixel;
 uniform sampler2D randomField,daubs;
 uniform highp sampler2D neighbourLight;
@@ -253,6 +255,11 @@ uniform vec4 moodAir;
 uniform highp sampler3D lampVolume;
 uniform vec3 lampMin,lampSpan;
 uniform vec4 moodFires[4];
+// The Miner's Lamp at his belt, for islands with dark places in them (the word LANTERN in Mood.words): where, and how bright.
+#ifdef LANTERN
+uniform vec4 moodLamp;
+vec3 lantern(vec3 p){vec3 f=moodLamp.xyz-p;float d2=dot(f,f),k=sat(1.-d2*.0062);return vec3(1.30,.80,.40)*moodLamp.w*k*k*2.6/(2.2+d2*.42);}
+#endif
 vec3 lampAt(vec3 pos){
    vec3 cell=(pos-lampMin)/lampSpan;
    if(any(lessThan(cell,vec3(0.)))||any(greaterThan(cell,vec3(1.))))return vec3(0.);
@@ -580,6 +587,9 @@ vec3 lampsNear(vec3 pigment,vec3 normal,vec3 pos){
     vec3 f=moodFires[i].xyz-pos;float d2=dot(f,f);
     lit+=(pigment+vec3(.012))*vec3(1.35,.62,.20)*moodFires[i].w*sat(.45+.55*dot(f,normal)*inversesqrt(d2+.02))*sat(1.-d2*.028)*sat(1.-d2*.028)/(.8+d2)*mix(1.,.45,day);
  }
+ #ifdef LANTERN
+ if(moodLamp.w>0.){vec3 f=normalize(moodLamp.xyz+vec3(0.,.5,0.)-pos);lit+=(pigment+vec3(.008))*lantern(pos)*sat(.35+.65*dot(f,normal));}
+ #endif
  return lit;
 }
 #endif
