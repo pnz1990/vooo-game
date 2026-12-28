@@ -80,9 +80,9 @@ export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record
    for(const [o,mask] of put)o.layers.mask=mask
    return {box,size,n,ink,lean,fire}
 }
-export interface Answer{x:number;y:number;z:number;w:number;h:number;d:number;cell:number;data:Uint8Array;fire?:Uint8Array;told:string}
+export interface Answer{x:number;y:number;z:number;w:number;h:number;d:number;cell:number;data:Uint8Array;told:string}
 /** `suns` are the ways to the sun over the day. What comes back is the mean of them. */
-export function solve({box,size,n:[nx,ny,nz],ink,lean}:Survey,cell:number,suns:readonly (readonly [number,number,number])[],rays=96,bounces=3):Answer{
+export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,suns:readonly (readonly [number,number,number])[],burning=false,rays=96,bounces=3):Answer{
    const w=Math.ceil(box.w/cell),h=Math.ceil(box.h/cell),d=Math.ceil(box.d/cell),n=w*h*d,vox=(x:number,y:number,z:number)=>x+nx*(y+ny*z)
    const full=new Uint8Array(nx*ny*nz);for(const f of ink)for(let i=0;i<full.length;i++)if(f[4*i+3])full[i]=1
    // How much gets through from a place that way: 1 is the open sky.
@@ -112,15 +112,15 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean}:Survey,cell:number,suns:r
    const ups=way.filter((v,i)=>i%3===1&&v>0).length
    let from:Float32Array|undefined;const sky=new Float32Array(n),good=new Uint8Array(n).fill(1)
    const read=(f:Float32Array,x:number,y:number,z:number,o:number[])=>{
-      const i=Math.max(0,Math.min(w-1.001,x*size/cell-.5)),j=Math.max(0,Math.min(h-1.001,y*size/cell-.5)),k=Math.max(0,Math.min(d-1.001,z*size/cell-.5)),i0=i|0,j0=j|0,k0=k|0,a=i-i0,b=j-j0,c=k-k0;o[0]=o[1]=o[2]=0
-      for(let q=0;q<8;q++){const p=3*(Math.min(w-1,i0+(q&1))+w*(Math.min(h-1,j0+(q>>1&1))+h*Math.min(d-1,k0+(q>>2)))),m=(q&1?a:1-a)*(q&2?b:1-b)*(q&4?c:1-c);o[0]+=m*f[p];o[1]+=m*f[p+1];o[2]+=m*f[p+2]}
+      const i=Math.max(0,Math.min(w-1.001,x*size/cell-.5)),j=Math.max(0,Math.min(h-1.001,y*size/cell-.5)),k=Math.max(0,Math.min(d-1.001,z*size/cell-.5)),i0=i|0,j0=j|0,k0=k|0,a=i-i0,b=j-j0,c=k-k0;o.fill(0)
+      for(let q=0;q<8;q++){const p=many*(Math.min(w-1,i0+(q&1))+w*(Math.min(h-1,j0+(q>>1&1))+h*Math.min(d-1,k0+(q>>2)))),m=(q&1?a:1-a)*(q&2?b:1-b)*(q&4?c:1-c);o[0]+=m*f[p];o[1]+=m*f[p+1];o[2]+=m*f[p+2];if(burning){o[3]+=m*f[p+3];o[4]+=m*f[p+4];o[5]+=m*f[p+5]}}
    }
-   const sq=new Float32Array(256).map((_,i)=>(i/255)**2),got=[0,0,0]
+   const sq=new Float32Array(256).map((_,i)=>(i/255)**2),got=[0,0,0,0,0,0],glow=new Float32Array(256).map((_,i)=>(i/64)**2),many=burning?6:3
    for(let pass=0;pass<bounces;pass++){
-      const to=new Float32Array(3*n)
+      const to=new Float32Array(many*n)
       for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
          const q=i+w*(j+h*k);if(!good[q])continue
-         const px=(i+.5)*cell/size,py=(j+.5)*cell/size,pz=(k+.5)*cell/size;let r=0,g=0,b=0,open=0,back=0
+         const px=(i+.5)*cell/size,py=(j+.5)*cell/size,pz=(k+.5)*cell/size;let r=0,g=0,b=0,fr=0,fg=0,fb=0,open=0,back=0
          for(let a=0;a<rays;a++){
             const dx=way[3*a],dy=way[3*a+1],dz=way[3*a+2],sx=dx>0?1:0,sy=dy>0?3:2,sz=dz>0?5:4,ax=Math.abs(dx),ay=Math.abs(dy),az=Math.abs(dz);let left=1,x=px,y=py,z=pz,step=.7,first=true,last=-1
             for(;;x+=dx*step,y+=dy*step,z+=dz*step){
@@ -135,12 +135,12 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean}:Survey,cell:number,suns:r
                if(sum<1){left*=1-Math.min(1,rear/255);if(left<.03)break;continue}
                const c=Math.min(1,Math.max(cx,cy,cz,rear*.8)/255*1.15),m=left*c/sum
                if(from)read(from,x-dx*cell/size*.5,y-dy*cell/size*.5,z-dz*cell/size*.5,got)
-               for(const [f,o] of [[cx,sx],[cy,sy],[cz,sz]] as const){if(!f)continue;const e=shine[o][v]/255,p=4*v,t=ink[o];r+=m*f*sq[t[p]]*(e+got[0]*2);g+=m*f*sq[t[p+1]]*(e+got[1]*2);b+=m*f*sq[t[p+2]]*(e+got[2]*2)}
+               for(const [f,o] of [[cx,sx],[cy,sy],[cz,sz]] as const){if(!f)continue;const e=shine[o][v]/255,p=4*v,t=ink[o];r+=m*f*sq[t[p]]*(e+got[0]*2);g+=m*f*sq[t[p+1]]*(e+got[1]*2);b+=m*f*sq[t[p+2]]*(e+got[2]*2);if(burning){const q=3*v,l=fire[o];fr+=m*f*(glow[l[q]]+sq[t[p]]*got[3]*2);fg+=m*f*(glow[l[q+1]]+sq[t[p+1]]*got[4]*2);fb+=m*f*(glow[l[q+2]]+sq[t[p+2]]*got[5]*2)}}
                left*=1-c;if(left<.03)break
             }
          }
          if(!pass){sky[q]=open/ups;if(back>rays*.22)good[q]=0}
-         to[3*q]=r/rays;to[3*q+1]=g/rays;to[3*q+2]=b/rays
+         to[many*q]=r/rays;to[many*q+1]=g/rays;to[many*q+2]=b/rays;if(burning){to[6*q+3]=fr/rays;to[6*q+4]=fg/rays;to[6*q+5]=fb/rays}
       }
       // Whoever sits in the rock takes over what is known outside of it, or every wall would be dark at its foot.
       const known=good.slice()
@@ -148,15 +148,20 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean}:Survey,cell:number,suns:r
          const now:number[]=[]
          for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
             const q=i+w*(j+h*k);if(known[q])continue
-            let m=0,r=0,g=0,b=0,s=0
-            for(const [a,c,e] of ways){const x=i+a,y=j+c,z=k+e;if(x<0||y<0||z<0||x>=w||y>=h||z>=d)continue;const o=x+w*(y+h*z);if(!known[o])continue;const f=c>0?2:1;m+=f;r+=f*to[3*o];g+=f*to[3*o+1];b+=f*to[3*o+2];s+=f*sky[o]}
-            if(m){to[3*q]=r/m;to[3*q+1]=g/m;to[3*q+2]=b/m;if(!pass)sky[q]=s/m;now.push(q)}
+            let m=0,s=0;const sum=[0,0,0,0,0,0]
+            for(const [a,c,e] of ways){const x=i+a,y=j+c,z=k+e;if(x<0||y<0||z<0||x>=w||y>=h||z>=d)continue;const o=x+w*(y+h*z);if(!known[o])continue;const f=c>0?2:1;m+=f;for(let c=0;c<many;c++)sum[c]+=f*to[many*o+c];s+=f*sky[o]}
+            if(m){for(let c=0;c<many;c++)to[many*q+c]=sum[c]/m;if(!pass)sky[q]=s/m;now.push(q)}
          }
          for(const q of now)known[q]=1
       }
       from=to
    }
-   const data=new Uint8Array(4*n);let light=0,most=0
-   for(let q=0;q<n;q++){for(let c=0;c<3;c++)data[4*q+c]=Math.min(255,255*Math.sqrt(from![3*q+c]/2));data[4*q+3]=Math.min(255,255*Math.sqrt(Math.min(1,sky[q])));if(good[q]){light+=from![3*q+1];most=Math.max(most,from![3*q+1])}}
-   return {x:box.x,y:box.y,z:box.z,w,h,d,cell,data,told:`${w} x ${h} x ${d} points, ${faces} sides in ${nx} x ${ny} x ${nz}, ${good.reduce((a,b)=>a+b,0)} of them in the open, light ${(light/n).toFixed(3)} on average and ${most.toFixed(2)} at most`}
+   const data=new Uint8Array((burning?8:4)*n),byte=(v:number)=>Math.min(255,255*Math.sqrt(Math.max(0,v)));let light=0,most=0,heat=0
+   for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const q=i+w*(j+h*k),to=4*(burning?i+w*(j+2*h*k):q),up=to+4*w*h
+      for(let c=0;c<3;c++){data[to+c]=byte(from![many*q+c]/2);if(burning)data[up+c]=byte(from![6*q+3+c]/2)}
+      data[to+3]=byte(Math.min(1,sky[q]));if(burning)data[up+3]=255
+      if(good[q]){light+=from![many*q+1];most=Math.max(most,from![many*q+1]);if(burning)heat=Math.max(heat,from![6*q+3])}
+   }
+   return {x:box.x,y:box.y,z:box.z,w,h,d,cell,data,told:`${w} x ${h} x ${d} points, ${faces} sides in ${nx} x ${ny} x ${nz}, ${good.reduce((a,b)=>a+b,0)} of them in the open, light ${(light/n).toFixed(3)} on average and ${most.toFixed(2)} at most${burning?`, fire ${heat.toFixed(2)} at most`:''}`}
 }

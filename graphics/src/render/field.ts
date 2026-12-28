@@ -54,6 +54,7 @@ uniform float neighbourOn;
 uniform highp sampler3D latticeVolume;
 uniform vec3 latticeMin,latticeSpan;
 uniform vec4 latticeTune;
+uniform vec3 latticeFire;
 // A picture has fewer points than the screen: textures are looked up as if it had as many. three.js calls what goes into a
 // corner of a triangle an attribute, and only there one may not ask for that.
 #ifndef attribute
@@ -63,11 +64,18 @@ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
 float sat(float x){return clamp(x,0.,1.);}
 // What everything round about throws back of a sun of one, and how much of the sky is open there. Two looks, a step and
 // three steps out from the surface, so a wall takes its light from what it faces. See lattice.ts.
+vec4 rung(vec3 a,float layer){if(latticeFire.y>0.)a.y=clamp(a.y*.5,latticeFire.z,.5-latticeFire.z)+layer;return textureLod(latticeVolume,a,0.);}
 vec4 lattice(vec3 p,vec3 n){
    if(latticeTune.y<=0.)return vec4(0.,0.,0.,1.);
    vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a);
-   vec4 q=textureLod(latticeVolume,a,0.),w=textureLod(latticeVolume,b,0.);q=.6*q*q+.4*w*w;
+   vec4 q=rung(a,0.),w=rung(b,0.);q=.6*q*q+.4*w*w;
    return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y);
+}
+// And what it throws back of whatever burns there, by day and by night. In the upper half of the volume, on islands that have it.
+vec3 embers(vec3 p,vec3 n){
+   if(latticeFire.x<=0.)return vec3(0.);
+   vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a),q=rung(a,.5).rgb,w=rung(b,.5).rgb;
+   return (.6*q*q+.4*w*w)*2.*latticeFire.x*smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*(.93+.07*sin(t*1.3+p.x*.21+p.z*.17));
 }
 // What stands near does this to the light of the point that is being painted, see aura.ts: how much of the sky it leaves,
 // how much of the sun, and what it throws back itself.
@@ -354,7 +362,7 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    vec4 aim=textureLod(aimMap,at,0.)*2.-1.;
    float cave=sheltered(pos,plan);
    // No sky under a vault. What is left is a low violet, the same all day.
-   vec3 dim=pigment*mix(vec3(.25,.2,.34),vec3(.4,.31,.4),sat(.5+.5*normal.y))+vec3(.0035,.0025,.007);
+   vec3 dim=(pigment*mix(vec3(.25,.2,.34),vec3(.4,.31,.4),sat(.5+.5*normal.y))*mix(1.,.62,latticeFire.y)+vec3(.0035,.0025,.007))*sat(indirect*4.);
    lit=mix(lit,dim+lit*.34,cave);
    // The fire lies low and to one side. What faces it is painted by it.
    float rise=max(0.,pos.y-plan.g*50.);
@@ -590,6 +598,9 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  sunlit+=pigment*moodKey*sunlight*(1.-lidGap.w)*(.05+.95*smoothstep(-.05,.55,turned_)*(.6+.4*smoothstep(.45,.62,turned_)))*.34/(1.+off_*.00042)*mix(.4,1.,skyLeft);
  #endif
  sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+lampsNear(pigment,normal,pos);
+ #endif
+ #ifndef LID
+ if(latticeFire.x>0.)sunlit+=(pigment+vec3(.006))*embers(pos,normal)*mix(.4,1.,skyLeft);
  #endif
  return sunlit;
 }
