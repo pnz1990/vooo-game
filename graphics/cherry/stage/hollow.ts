@@ -24,18 +24,20 @@ export function throat(f:number,a:number,rough=1){
    const k=(wide+.16)*swell+rough*.34*(noise(n*.9+c*2.1,s*3.1+8)-.4),h=(high-.25)*swell*(1-.1*f)+rough*.4*(noise(n*.8-c*1.7,s*2.3+40)-.5)
    return new V(x-c*Math.max(wide+.03,k)*(1-.1*s**4),y-.12+s**.74*h,-n)
 }
+// It is one skin and so one piece of rock: `cliff` lays its pattern by that number, and where it changed from one row to
+// the next, metres of pattern were squeezed in between and drew frames on the wall.
 function lining(b:Draft,cols:number,rows:number,rough:number){
    const first=b.count,c=new T.Color()
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const f=j/rows,a=i/cols*Math.PI
       c.setScalar(mix(1.02,.86,f))
-      b.point(throat(f,a,rough),c,Math.sin(i*2.1+j)*.6,.5,mix(.92,.5,smooth(0,.6,f))+.3*smooth(.72,1,f),(Math.floor(i/3)*.37+Math.floor(j/3)*.61)%1,.34*smooth(.4,0,f))
+      b.point(throat(f,a,rough),c,Math.sin(i*2.1+j)*.6,.5,mix(.92,.5,smooth(0,.6,f))+.3*smooth(.72,1,f),.37,.34*smooth(.4,0,f))
    }
    // Its far end opens out into the wall of the hall, like the bell of a horn.
    for(const [out,back,shade] of [[.24,.04,.74],[.7,-.12,.66],[1.4,-.45,.62],[2.3,-1.05,.55],[3.2,-2.2,.45]])for(let i=0;i<=cols;i++){
       const a=i/cols*Math.PI,p=throat(1,a,rough),lump=1+.3*(noise(i*.4,out*2.3)-.5)
       p.x-=Math.cos(a)*out*lump;p.y+=Math.sin(a)*out*.8*lump;p.z-=back
-      b.point(p,c.setScalar(.84),Math.sin(i*2.1+out*3)*.6,.5,shade,(Math.floor(i/3)*.37+out)%1,0)
+      b.point(p,c.setScalar(.84),Math.sin(i*2.1+out*3)*.6,.5,shade,.37,0)
    }
    b.join(first,cols,rows+5)
    // Packed earth under the flagstones, or the sky shines through the joints.
@@ -136,7 +138,7 @@ export function hollow(u:Fields,shades?:Shades){
       loft(pods,[[-size,0,0],[-size*.72,size*.42,size*.42],[-size*.1,size*.66,size*.66],[size*.42,size*.44,size*.44],[size*.74,size*.1,size*.1],[size*.86,0,0]],0xffb7a6,{segments:9,steps:3,origin:tip,
          pigment:(c,g,h)=>c.multiplyScalar(1.05+.2*Math.cos(5*g)-.5*Math.max(0,h/size))})
    }
-   root.add(rock.mesh(cliff(u),'Gate rock'),shell.mesh(cliff(u,{cracked:.12}),'Passage'),limb.mesh(bark(u),'Gate roots'),stone.mesh(cliff(u,{cracked:.3}),'Gate stones'),wood.mesh(joinery(u),'Gate timber'),
+   root.add(rock.mesh(cliff(u),'Gate rock'),shell.mesh(cliff(u,{cracked:.45}),'Passage'),limb.mesh(bark(u),'Gate roots'),stone.mesh(cliff(u,{cracked:.3,cool:.7}),'Gate stones'),wood.mesh(joinery(u),'Gate timber'),
       metal.mesh(celPaint(u,shy+'rim=.18;'),'Gate metal'),paper.mesh(glowing(u),'Gate paper'),
       tiles.mesh(celPaint(u,'vec3 stroke=brush(P.xz*.3+P.y*.2);base*=.86+.5*stroke.r;rim=.2;'),'Gate tiles'),ridge.mesh(celPaint(u,'rim=.2;'),'Gate ridge'),
       pods.mesh(celPaint(u,'add=C*vec3(1.,.62,.5)*(.95+.3*sin(t*1.3+P.z*2.));rim=.16;spice=.3;'),'Glow buds'))

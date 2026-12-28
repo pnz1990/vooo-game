@@ -33,7 +33,8 @@ const curtain=globals+caveLight+/*glsl*/`
       vec3 l=caved(P+vec3(1.4,0.,.3))*1.7+vec3(.16,.11,.15)+lightColour()*lens*.5;
       gl_FragColor=vec4(air(dye(c)*l,P),a*.94*parting());
    }`
-// Light that hangs in the air of a well: cream by day, silver by night.
+// Light that hangs in the air of a well: gold by day, blue by night. It begins behind whoever is played: in front of him
+// or round the lens it would be a grey veil over everything.
 const beam=globals+/*glsl*/`
    varying vec3 P;varying vec2 q;varying vec3 side;
    void main(){
@@ -43,8 +44,9 @@ const beam=globals+/*glsl*/`
       vec4 b=texture(randomField,vec2(q.x*1.3+t*.004,q.y*.03));
       float ray=.55+.75*smoothstep(.36,.7,a.g*.6+b.r*.5);
       float body=pow(thick,1.7)*ray*smoothstep(1.,.86,q.y)*mix(.42,1.,smoothstep(-.02,.75,q.y));
-      float near=smoothstep(.6,3.4,distance(cameraPosition,P));
-      gl_FragColor=vec4(lightColour()*vec3(1.,.95,.86)*body*near*.21*(1.-.25*woken),1.);
+      float from_=mix(1.,min(distance(cameraPosition,followTarget.xyz),12.)+1.5,followTarget.w);
+      float near=smoothstep(from_,from_+6.,distance(cameraPosition,P));
+      gl_FragColor=vec4(lightColour()*mix(vec3(.62,.86,1.35),vec3(1.28,.94,.52),day)*body*near*.24*(1.-.25*woken),1.);
    }`
 export function wells(u:Fields){
    const b=new Draft(),c=new T.Color(),p=new V(),seg=28
