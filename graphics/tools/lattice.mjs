@@ -15,7 +15,22 @@ const plans={
    // `fire`: something burns here, and that light goes round the corner as well.
    volcano:{box:[-84,-2,-164,144,52,274],size:1,cell:2,fire:true},
    // `sealed`: a cave with a fire in it under rock that is thinner than a voxel here and there, see `solve`.
-   grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true,sealed:[0,0,13.4,10.2,-9,11.9]}
+   grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true,sealed:[0,0,13.4,10.2,-9,11.9]},
+   // `ready`: what else there is to do on the page before one looks. The rooms of the factory are hidden from each other, and the
+   // lamps of the hall and of the tower are kept in two volumes. The sun comes in where the glass is.
+   banana:{box:[-10,-12,-90,172,120,172],size:1,cell:2.5,fire:true,hour:13,skip:'^(Panes|Windows|Glass|Tower panes|Clock face|Clock from behind|Smoke|Steam|Embers)',
+      ready:({g})=>{
+         g.scene.traverse(o=>{if(/^(The sorting tower|Over the roofs|The Shipping Hall at work|The Underworks|The machine|Works)$/.test(o.name)){o.visible=true;for(const c of o.children)c.visible=true}})
+         // The lamps of the hall and those of the tower, in one volume for once.
+         const {hall:a,tower:b}=g.houses,c=2.5,W=a.map.image.width,H=46,D=70,all=new Uint8Array(4*W*H*D)
+         for(let k=0;k<D;k++)for(let j=0;j<H;j++)for(let i=0;i<W;i++)for(const q of [a,b]){
+            const {width:w,height:h,depth:d,data}=q.map.image,x=Math.floor(a.min.x/c+i+.5-q.min.x/c),y=Math.floor(a.min.y/c+j+.5-q.min.y/c),z=Math.floor(a.min.z/c+k+.5-q.min.z/c)
+            if(x>=0&&y>=0&&z>=0&&x<w&&y<h&&z<d)for(let v=0;v<4;v++)all[4*(i+W*(j+H*k))+v]=data[4*(x+w*(y+h*z))+v]
+         }
+         const map=a.map.clone();map.image={data:all,width:W,height:H,depth:D};map.needsUpdate=true
+         g.bank.hallVolume.value=map;g.bank.hallMin.value=a.min;g.bank.hallSpan.value=a.span.clone().set(W*c,H*c,D*c)
+         g.bank.lamped.value=1;g.u.day.value=1;g.u.gold.value=0
+      }}
    // More a plan may say, for a room that is hidden from anywhere else: `stand`, a spot to look from; `skip`, the names of
    // what does not belong to it; `lit`, what the lights are set to while the fire is looked at; `hour`, when that is.
 }
@@ -28,12 +43,13 @@ const b=await chrome(),t0=Date.now()
 try{
    const p=await b.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('##'))console.log(m.text().slice(0,400))})
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native&unlit`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
-   const r=await p.evaluate(async({box:[x,y,z,w,h,d],size,cell,look,fire,stand,skip,lit,hour,sealed,moves})=>{
+   const r=await p.evaluate(async({box:[x,y,z,w,h,d],size,cell,look,fire,stand,skip,lit,hour,sealed,moves,ready})=>{
       const {survey,solve}=await import('/tools/lattice.ts'),{pack}=await import('/src/render/lattice.ts'),I=window.island,{g}=I,S=window.stage
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip');if(stand){I.locate(new I.run.hero.p.constructor(...stand),0);for(let i=0;i<90;i++)I.move({east:0,north:0},1/60,false)}I.draw()
       // The way to the sun, from morning to evening.
       const suns=[];for(const hour of [8,10.5,13,15.5,17.6]){g.state.hour=hour;for(let i=0;i<3;i++)g.draw(I.clock+i/60);const k=g.u.keyLight.value;suns.push([k.x,k.y,k.z])}
       if(hour!==undefined){g.state.hour=hour;for(let i=0;i<3;i++)g.draw(I.clock+i/60)}
+      if(ready)(0,eval)('('+ready+')')(I)
       // Every lantern stands on the ground. If the survey has none below them, it holds the island the wrong way round.
       const standing=({ink,n:[nx,ny,nz]})=>{
          let all=0,well=0
@@ -52,7 +68,7 @@ try{
          t.putImageData(im,0,0);pic=c.toDataURL('image/jpeg',.9).split(',')[1]
       }
       return {file:btoa(text),told:a.told,stood,pic,took:[t2-t1,t3-t2].map(v=>(v/1000).toFixed(0)+' s').join(' to look, ')+' to think',suns:suns.map(s=>s.map(v=>v.toFixed(2)).join(' ')).join(' | ')}
-   },{...plan,look:!!picture,moves})
+   },{...plan,ready:plan.ready?.toString(),look:!!picture,moves})
    if(r.stood[1]>1&&r.stood[0]<.7*r.stood[1])throw Error(`Only ${r.stood[0]} of ${r.stood[1]} lanterns have ground below them: the survey is turned, or these rooms were not to be seen`)
    writeFileSync(`${name}/light.bin`,gzipSync(Buffer.from(r.file,'base64'),{level:9}));if(picture)writeFileSync(picture,Buffer.from(r.pic,'base64'))
    console.log(`${name}: ${r.told}; ground below ${r.stood.join(' of ')} lanterns; ${r.took}; suns ${r.suns}; ${((Date.now()-t0)/1000).toFixed(0)} s`)
