@@ -78,8 +78,8 @@ describe('One journey over three islands',()=>{
       Cherry.read().save()
       // Whoever has been to the last one, by its address, may go everywhere.
       slots.set(slot('grape'),JSON.stringify(page({flags:['awake','container']})))
-      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,true,true,false])
-      expect([current(),after('banana')?.name,after('grape')]).toEqual(['cherry','grape',undefined])
+      expect(chapters.map(o=>reachable(o.name))).toEqual([true,true,true,true,true,true])
+      expect([current(),after('banana')?.name,after('grape')?.name,after('cotton')]).toEqual(['cherry','grape','cotton',undefined])
       expect(forget()).toBe(true)
       expect([started(),slots.has(satchelKey()),slots.size]).toEqual([false,false,0])
    })
@@ -94,9 +94,9 @@ describe('One journey over three islands',()=>{
 })
 describe('What is a gem',()=>{
    it('agrees with every island',async()=>{
-      const [a,b,c,d,e,{raise}]=await Promise.all([import('../berry/game/places'),import('../volcano/game/places'),import('../cherry/game/places'),import('../banana/game/places'),import('../grape/game/places'),import('../volcano/stage/mountain')])
+      const [a,b,c,d,e,f,{raise}]=await Promise.all([import('../berry/game/places'),import('../volcano/game/places'),import('../cherry/game/places'),import('../banana/game/places'),import('../grape/game/places'),import('../cotton/game/places'),import('../volcano/stage/mountain')])
       const check=(items:readonly {id:string;kind:string}[])=>{for(const o of items)expect([o.id,isGem(o.id)]).toEqual([o.id,o.kind==='gem'])}
-      check(new a.Directory().items);raise();check(new b.Directory().items);check(new c.Directory().items);check(new d.Directory().items);check(new e.Directory().items)
+      check(new a.Directory().items);raise();check(new b.Directory().items);check(new c.Directory().items);check(new d.Directory().items);check(new e.Directory().items);check(new f.Directory().items)
       expect(Object.keys(hoards)).toEqual(chapters.map(o=>o.name))
    })
 })

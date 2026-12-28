@@ -96,3 +96,14 @@ export function tone(ctx:AudioContext,{late,volume,side=0,path,rise,end,type='si
 export function drip(ctx:AudioContext,hz:number,volume:number,side:number,{up=1.75,rise=.055,end=.16,back=.6}={}){
    for(const [late,share,turn] of [[0,1,1],[.17,.34,-back],[.36,.13,back*.67]] as const)tone(ctx,{late:.02+late,volume:volume*share,side:side*turn,path:[[0,hz],[rise,hz*up]],rise:.006,end})
 }
+/** Rain, on any island: a hiss, what it does on the leaves below it, and now and then one drop by itself. */
+export class Shower extends Ambience{
+   constructor(){super([{hz:3400,shape:'bandpass',q:.35},{hz:620,shape:'lowpass',q:.5}],{seed:4848,keep:.42,fresh:.62,crackle:false,seam:.5,glide:.35})}
+   fall(ctx:AudioContext|null,t:number,much:number){
+      if(much<=0){this.quiet();return}
+      this.breathe(ctx,t,say=>{
+         say(0,.030*much*(1+.14*Math.sin(t*.9)),.12*Math.sin(t*.23),3300+300*Math.sin(t*.41));say(1,.060*much,-.1*Math.sin(t*.19))
+         if(ctx&&this.r()<.22*much)drip(ctx,this.r(700,1500),this.r(.008,.020)*much,this.r(-.6,.6),{back:.4})
+      })
+   }
+}

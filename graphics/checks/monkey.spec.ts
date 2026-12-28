@@ -27,6 +27,10 @@ const bring=async():Promise<Free>=>{
       const {maroon}=await import('./castaway')
       return maroon(['flameWater','flameBreath','flameStone','flameLeaves','leafTie','leafKnot','shrineOpen','bootsChest','bellWest','bellEast','bellHigh','hallOpen','seen:shadow','zilly','tablet','vines']).run as never
    }
+   if(isle==='cotton'){
+      const {lower}=await import('./cavern')
+      return lower(['cane0','cane1','cane2','works:hill','works:steps','works:coil','moon','bubble','rain','bale','tablet','lullaby','songGate','sheep:0','sheep:1']).run as never
+   }
    if(isle==='volcano'){
       const {fresh}=await import('./peak')
       return fresh('light5',5,['smelter','organLight','key1','key2','key3','valve1','bellows','ember','tablet','crucible']) as never

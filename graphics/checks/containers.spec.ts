@@ -4,6 +4,7 @@ import {Journal as Volcano} from '../volcano/game/journal'
 import {Journal as Cherry} from '../cherry/game/journal'
 import {Journal as Banana} from '../banana/game/journal'
 import {Journal as Grape} from '../grape/game/journal'
+import {Journal as Cotton} from '../cotton/game/journal'
 import {rewardSeed} from '../src/gameplay/rewards'
 import {V} from '../src/math'
 
@@ -18,7 +19,7 @@ function local(){
 afterEach(()=>vi.unstubAllGlobals())
 
 describe('Star Seed Heart Containers',()=>{
-   for(const [name,Page,prefix] of [['berry',Berry,'seed'],['volcano',Volcano,'star'],['cherry',Cherry,'star'],['banana',Banana,'star'],['grape',Grape,'star']] as const){
+   for(const [name,Page,prefix] of [['berry',Berry,'seed'],['volcano',Volcano,'star'],['cherry',Cherry,'star'],['banana',Banana,'star'],['grape',Grape,'star'],['cotton',Cotton,'star']] as const){
       const group=[prefix+'1',prefix+'2',prefix+'3']
       it(name+' credits an incomplete legacy set once, across a save, in any order',()=>{
          local()
@@ -61,26 +62,26 @@ describe('Star Seed Heart Containers',()=>{
    }
    it('uses only this save family, keeps each island’s own sets, and never adds the same hearts twice',()=>{
       const slots=local()
-      for(const name of ['berry','volcano','cherry','banana','grape'] as const){
+      for(const name of ['berry','volcano','cherry','banana','grape','cotton'] as const){
          const seed=name==='berry'?'seed':'star'
          slots.set(slot(name),JSON.stringify({version:1,inventory:[seed+'1',seed+'2',seed+'3'],flags:['container'],hearts:1}))
       }
       const j=Volcano.read()
-      expect(j.maxHearts).toBe(13)
-      expect(j.hearts).toBe(13)
+      expect(j.maxHearts).toBe(15)
+      expect(j.hearts).toBe(15)
       expect(j.seeds).toBe(3)
       j.hearts=6
       j.save()
       for(const Page of [Berry,Cherry,Volcano,Banana]){
          const page=Page.read()
-         expect(page.maxHearts).toBe(13)
+         expect(page.maxHearts).toBe(15)
          expect(page.refresh()).toBe(false)
          expect(Page.read(true).maxHearts).toBe(3)
       }
       expect(Volcano.read().hearts).toBe(6)
       slots.delete(slot('berry'))
       expect(j.refresh()).toBe(true)
-      expect(j.maxHearts).toBe(11)
+      expect(j.maxHearts).toBe(13)
       expect(j.hearts).toBe(6)
       expect(j.flags.has('container')).toBe(true)
    })

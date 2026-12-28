@@ -2,7 +2,7 @@
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
 import {writeFileSync} from 'node:fs'
-const [,,build,out,isles='berry,volcano,cherry,banana,grape',keep='']=process.argv,root=await serve(build),b=await chrome()
+const [,,build,out,isles='berry,volcano,cherry,banana,grape,cotton',keep='']=process.argv,root=await serve(build),b=await chrome()
 for(const name of isles.split(',')){const c=await b.newContext({viewport:{width:402,height:760},deviceScaleFactor:2,isMobile:true,hasTouch:true}),p=await c.newPage(),said=new Map();const say=t=>said.set(t.slice(0,420),(said.get(t.slice(0,420))??0)+1);p.on('pageerror',e=>say('PAGE '+e.message));p.on('console',m=>{if(m.type()==='error')say(m.text())})
 await p.addInitScript(keep=>{const A=GPUAdapter.prototype,was=A.requestDevice,have=new Set(keep.split('+')),f=Object.getOwnPropertyDescriptor(A,'features');Object.defineProperty(A,'features',{get(){return new Set([...f.get.call(this)].filter(x=>have.has(x)))}})
  const least={maxStorageBuffersPerShaderStage:8,maxInterStageShaderVariables:16,maxVertexBuffers:8,maxComputeWorkgroupStorageSize:16384,maxBufferSize:268435456,maxStorageBufferBindingSize:134217728,minUniformBufferOffsetAlignment:256}

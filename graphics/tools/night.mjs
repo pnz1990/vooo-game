@@ -9,7 +9,7 @@ import {chrome} from './chrome.mjs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
-const isles=process.argv.slice(2).length?process.argv.slice(2):['berry','volcano','cherry','banana','grape'],port=+(process.env.PORT||5600+Math.floor(Math.random()*180))
+const isles=process.argv.slice(2).length?process.argv.slice(2):['berry','volcano','cherry','banana','grape','cotton'],port=+(process.env.PORT||5600+Math.floor(Math.random()*180))
 const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
 const b=await chrome()
 try{

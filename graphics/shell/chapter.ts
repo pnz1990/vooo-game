@@ -12,6 +12,7 @@ import {Controller} from './controller'
 import {MelodicaPanel} from './ui/melodica'
 import {Display,el,type Edition,type Screen,type Tale} from './ui/screen'
 import type {Lore,Tune} from './ui/song'
+import {Shower} from '../src/gameplay/ambience'
 import {held,hold,swap} from '../src/gameplay/hands'
 import {clamp,type V} from '../src/math'
 import {Readout} from '../src/render/readout'
@@ -33,6 +34,7 @@ import type {Chat} from '../src/gameplay/folk'
 // the same way in and out. What only one of them has, it brings along.
 export interface Cue{kind:string;at:V;tone?:number;phrase?:number}
 export interface Journeyman extends Tale{
+   weather:{readonly fall:number}
    journal:Journal
    dirty:boolean;t:number;checkpointTime:number;teaching:boolean;trading:boolean
    lesson?:Tune;sing():void
@@ -95,7 +97,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    oven('shared',()=>new Worker(new URL('../src/render/oven-shared.ts',import.meta.url),{type:'module'}));openBakery()
    const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
    await baked()
-   const {game,air,name}=plan,{run,g,lens}=game,log=run.journal
+   const {game,air,name}=plan,{run,g,lens}=game,log=run.journal,shower=new Shower(),hush=()=>{air.quiet();shower.quiet()}
    audio.setMusicLevel(plan.band)
    const next=after(name)
    const hud=new Display(run,send,plan.edition,next?.title)
@@ -137,7 +139,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       plan.settled?.(hud.quality)
       g.resize()
       audio.setMuted(hud.mute)
-      if(hud.mute)air.quiet()
+      if(hud.mute)hush()
       if(store&&persist)keep({quality:hud.quality,mute:hud.mute,camera:hud.camera})
    }
    function save(){
@@ -151,7 +153,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(hud.screen==='complete'){run.showEnd=false;lens.render(.12)}
       ctl.clear()
       ctl.active=screen==='play'
-      if(!ctl.active)air.quiet()
+      if(!ctl.active)hush()
       hud.show(screen)
       ctl.bench=screen==='pad'?dt=>bench.busy(ctl.pad,dt):undefined
       if(screen==='play'){budget.resume();hud.paint(ctl)}
@@ -215,7 +217,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(gone)return
       if(game.playing)save()
       gone=true
-      air.quiet();audio.duckMusic(.1);audio.play('uiSelect')
+      hush();audio.duckMusic(.1);audio.play('uiSelect')
       depart('world',onward&&healed(name,replay)&&next?{replay,from:name}:{replay,at:name})
    }
    function send(key:string){
@@ -348,6 +350,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       }
       run.sounds.length=0
       if(hud.mute)return
+      shower.fall(audio.context,run.t,run.weather.fall)
       const touched=air.update(audio.context,lens.angle)
       if(touched)audio.pip(touched.tone,.9,audio.now+.02,touched.volume)
    }

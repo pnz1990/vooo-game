@@ -35,7 +35,7 @@ if(floor||process.argv[2]==='--compare'){
    }
    process.exit(0)
 }
-const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape',PLACES=5,FRAMES=40,SCALE=0,WHOLE='',DEAR=0,AT='',HIDE=''}=process.env,[,,build='dist/game',file]=process.argv
+const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape,cotton',PLACES=5,FRAMES=40,SCALE=0,WHOLE='',DEAR=0,AT='',HIDE=''}=process.env,[,,build='dist/game',file]=process.argv
 const root=await serve(resolve(build)),out={build,size:[+W,+H],quality:QUALITY,isles:{}}
 for(const name of LEVELS.split(',')){
    const b=await chrome(['--enable-webgpu-developer-features'])

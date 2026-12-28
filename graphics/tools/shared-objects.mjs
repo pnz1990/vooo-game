@@ -8,8 +8,8 @@ process.env.ISLAND='1'
 const {ROOT,LEVELS,KINDS,STRICT,HOUR,YAW}=process.env
 const types=KINDS?.split(',')??['lantern','lit','sign','back','chest','open','tablet','awake','stall','spring','mushroom','gem','star','heart','shield','container']
 // Its place is only there late in the story: `tools/play.mjs` comes by.
-const later=(name,kind)=>name==='grape'&&kind==='container'
-for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grape']){
+const later=(name,kind)=>/grape|cotton/.test(name)&&kind==='container'
+for(const name of LEVELS?.split(',')??['berry','volcano','cherry','banana','grape','cotton']){
    process.env.CHAPTER=name
    if(ROOT)process.env.SITE=ROOT+'/'+name+'/'
    await withViewer(async page=>{

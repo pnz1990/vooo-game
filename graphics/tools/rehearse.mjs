@@ -5,7 +5,7 @@
 // several islands drawing at once starve each other. Env PICS=<folder>, ONLY=<regex> some of them.
 import {chrome} from './chrome.mjs'
 import {mkdirSync} from 'node:fs'
-const site=(process.argv[2]??'http://127.0.0.1:5191').replace(/\/$/,''),pics=process.env.PICS,isles=['berry','volcano','cherry','banana','grape'];if(pics)mkdirSync(pics,{recursive:true})
+const site=(process.argv[2]??'http://127.0.0.1:5191').replace(/\/$/,''),pics=process.env.PICS,isles=['berry','volcano','cherry','banana','grape','cotton'];if(pics)mkdirSync(pics,{recursive:true})
 const b=await chrome()
 let c
 const open=async()=>{

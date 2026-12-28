@@ -24,6 +24,7 @@ const flames='flameWater,flameBreath,flameStone,flameLeaves,shrineOpen,bootsChes
 const pause='for(let i=0;i<30;i++)I.move({east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false},1/60,false)'
 const stages={
    grape:{hall:{FLAGS:flames,DO:'I.locate(new V(0,1.1,-6),0)'},finale:{FLAGS:flames+',tablet,vines,songGate,seen:rise',DO:'run.colossus.reset();'+pause}},
+   cotton:{works:{FLAGS:'cane0,cane1,cane2,works:hill,works:steps,works:coil,bale,moon,bubble,rain,tablet,lullaby,songGate',DO:'run.jan.reset();'+pause},end:{FLAGS:'cane0,cane1,cane2,works:hill,works:steps,works:coil,bale,moon,bubble,rain,tablet,lullaby,songGate,floofalot,memory,container,home,counted,mobile',DO:'run.trail.reset();run.jan.reset();'+pause}},
 }
 // Each judge gets all a tool said, and gives back its last word and what is over the limit.
 const word=(t,re)=>t.split('\n').find(l=>re.test(l))?.trim()??'said nothing: '+t.trim().slice(-160)

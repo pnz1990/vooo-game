@@ -6,7 +6,7 @@ import {chrome,plain} from './chrome.mjs'
 import {serve,scratch} from './pad/hands.mjs'
 import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,relative,resolve} from 'node:path'
-const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana,grape').split(',')
+const [,,was,now='dist/game']=process.argv,roots=[await serve(was),await serve(now)],isles=(process.env.LEVELS??'berry,volcano,cherry,banana,grape,cotton').split(',')
 const run=async(root,name,which)=>{
    const b=await chrome(),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){

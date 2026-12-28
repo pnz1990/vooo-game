@@ -5,6 +5,7 @@ import {Directory as Cherry} from '../cherry/game/places'
 import {Directory as Banana} from '../banana/game/places'
 import {Directory as Grape} from '../grape/game/places'
 import {gold,presents} from '../grape/game/places'
+import {Directory as Cotton,gold as cottonGold,presents as cottonPresents} from '../cotton/game/places'
 import {found} from '../shell/bag'
 import {hoards,giftOf,Journal} from '../src/gameplay/journal'
 import {bodies} from '../banana/stage/plan'
@@ -16,10 +17,10 @@ import {V} from '../src/math'
 import {begin,Hand} from './foreman'
 
 it('names whatever he holds up, on every island, and says what a gift is for',()=>{
-   const list:[keyof typeof hoards,{places:readonly {id:string;kind:string;text:string}[]}][]=[['berry',new Berry()],['volcano',new Volcano()],['cherry',new Cherry()],['banana',new Banana()],['grape',new Grape()]]
+   const list:[keyof typeof hoards,{places:readonly {id:string;kind:string;text:string}[]}][]=[['berry',new Berry()],['volcano',new Volcano()],['cherry',new Cherry()],['banana',new Banana()],['grape',new Grape()],['cotton',new Cotton()]]
    for(const [isle,book] of list)for(const o of book.places){
-      if(!['chest','wheel','thorn'].includes(o.kind))continue
-      const text=o.text||(isle==='grape'?presents[o.id]?.name??'':''),t=found({id:o.id,text},isle==='grape'?gold[o.id]??0:hoards[isle][o.id]??0)
+      if(!['chest','wheel','thorn','prize'].includes(o.kind))continue
+      const own=isle==='grape'?{gold,presents}:isle==='cotton'?{gold:cottonGold,presents:cottonPresents}:undefined,text=o.text||(own?.presents[o.id]?.name??''),t=found({id:o.id,text},own?own.gold[o.id]??0:hoards[isle][o.id]??0)
       expect(t.name,isle+' '+o.id).toMatch(/\w{3}/);expect(t.name).not.toBe('A surprise')
       if(giftOf[o.id]&&!/gems/.test(t.name))expect(t.does,isle+' '+o.id).toMatch(/\w/)
    }
