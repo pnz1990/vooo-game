@@ -355,6 +355,8 @@ uniform vec3 bankMin,bankMax;
 #ifdef ASH
 uniform sampler2D lavaMap,glowMap,aimMap;
 uniform vec4 lavaSpan;
+// The wayside lamp he stands beside: where its flame is, and how far it has been lit.
+uniform vec4 camp;
 uniform float beat;
 vec2 planned(vec3 pos){return (pos.xz-lavaSpan.xy)/lavaSpan.zw;}
 vec4 forge(vec3 pos){return textureLod(lavaMap,planned(pos),0.);}
@@ -381,6 +383,10 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    vec3 toLamp=normalize(vec3(aim.z,.16-above*.42,aim.w)+vec3(0.,.001,0.));
    float turn=dot(normal,toLamp);
    lit+=(pigment+vec3(.016))*lamp.rgb*exp(-above*above*.085)*(.2+.34*sat(turn)+.46*smoothstep(.05,.44,turn))*mix(1.,.55,day*(1.-cave));
+   if(camp.w>0.){
+      vec3 q=camp.xyz-pos;float d2=dot(q,q);
+      if(d2<56.)lit+=(pigment+vec3(.012,.008,.004))*vec3(1.75,.90,.29)*camp.w*(.22+.78*smoothstep(-.15,.6,dot(normal,q)*inversesqrt(d2+.02)))*sq(1.-d2/56.)/(.8+d2*.62)*mix(1.,.45,day*(1.-cave));
+   }
    return lit;
 }
 #endif
