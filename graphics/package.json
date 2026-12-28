@@ -1,7 +1,7 @@
 {
   "name": "vooo-berry-graphics",
   "version": "0.1.0",
-  "description": "A code-grown lakeside study for Vooo and Pip",
+  "description": "Vooo's Adventure in 3D: the little sea and its islands, grown in code and painted with WebGPU",
   "type": "module",
   "private": true,
   "scripts": {
@@ -19,7 +19,6 @@
     "test": "node tools/checks.mjs",
     "test:all": "node tools/checks.mjs --all",
     "test:quick": "node tools/checks.mjs --quick",
-    "audit:original": "node tools/original.mjs",
     "film": "node tools/film.mjs",
     "shots": "node tools/photos.mjs",
     "shots:objects": "node tools/shared-objects.mjs"

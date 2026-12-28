@@ -2,7 +2,7 @@ name: Test and deploy
 
 on:
   push:
-    branches: [main, threejs-rewrite]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: dist
-          key: old-${{ hashFiles('src/**', 'tests/unit/**', 'tests/helpers/**', 'tests/bot/tapes/**', 'public/**', 'lab/**', '*.html', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'adventure/**') }}
+          key: old-${{ hashFiles('src/**', 'tests/unit/**', 'tests/helpers/**', 'tests/bot/tapes/**', 'public/**', 'lab/**', '*.html', 'package-lock.json', 'tsconfig.json', 'vite.config.ts') }}
 
       # The slow checks (every level's solver tape replayed in the sim and in a real browser, and the
       # end-to-end suite) run locally before each push; CI keeps only the quick ones so a deploy takes
@@ -45,9 +45,6 @@ jobs:
           npm run typecheck
           npx vitest run --exclude 'tests/bot/**'
           BUILD_HASH="${GITHUB_SHA::7}" npm run build
-          npm --prefix adventure test
-          npm --prefix adventure run build
-          cp -R adventure/dist dist/3d
 
       - if: steps.old.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

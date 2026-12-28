@@ -1,10 +1,10 @@
-// Smoke test against the deployed site: node scripts/live-check.mjs [url]
+// Smoke test against the deployed 2D game: node scripts/live-check.mjs [url]
 // Boots the real page, checks the build hash, plays every solver tape at high speed and
 // reports whether each level completes without taking a hit.
 import { chromium } from '@playwright/test';
 import { GL_ARGS } from './gl.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
-const url = process.argv[2] ?? 'https://pnz1990.github.io/vooo-game/';
+const url = process.argv[2] ?? 'https://pnz1990.github.io/vooo-game/2d/';
 const browser = await chromium.launch({ args: [...GL_ARGS, '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];

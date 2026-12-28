@@ -1,7 +1,7 @@
 # VOOO: the game plan
 
 The plan the whole game is built to, written after the December 2026 playtest. `goal.txt` is the
-brief, `docs/DESIGN.md` the systems reference, `docs/POLISH.md` the evidence checklist. This file
+brief, `docs/DESIGN.md` the systems reference. This file
 decides *what the player experiences, in what order, and why*: story, items, puzzles, difficulty.
 
 Inspiration: the dungeons and temples of Ocarina of Time, for the *kinds* of puzzle and the
