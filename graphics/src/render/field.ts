@@ -229,7 +229,7 @@ float beamed(vec3 p){
    vec2 q=p.xz+keyLight.xz*high/max(keyLight.y,.4)-lidMoon.xy;
    float edge=.10+.011*high,in_=min(lidMoon.z-length(q),length(q-lidGap.xy)-lidGap.z),sum=smoothstep(-edge,edge,in_);
    for(int i=0;i<7;i++){vec2 e=q+lidMoon.xy-lidStar[i].xy;float r=lidStar[i].z;sum+=smoothstep(r+edge,max(0.,r-edge),length(e))*step(.01,r)*.8;}
-   return mix(min(1.,sum),1.,lidGap.w);
+   return mix(.76*min(1.,sum),1.,lidGap.w);
 }
 float opened(vec3 p){
    vec2 q=p.xz-lidMoon.xy;

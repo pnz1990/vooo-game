@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {oval} from '../../src/art/loft'
 import {Draft} from '../../src/art/mesh'
 import {ring,sweep} from '../../src/art/sweep'
-import {barleyOf,flavours,flossOf,garland,heap,stick} from '../../src/environment/floss'
+import {barleyOf,flavours,flossOf,heap,stick} from '../../src/environment/floss'
 import type {Site} from '../../src/gameplay/site'
 import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
 import type {Fields} from '../../src/render/field'
@@ -29,12 +29,12 @@ export const stool={x:gate.x+1.7,n:gate.n-2.0,y:.46}
 const gold=0xc9953c
 export interface Village{lit:{value:number}}
 export function village(u:Fields,site:Site<Place,Roamer>,flora:Flora):Village{
-   const lit={value:1},many:Record<string,T.BufferGeometry[]>={walls:[],knit:[],panes:[],floss:[],cane:[]},m=new T.Matrix4(),put=(id:string,d:Draft,at:T.Matrix4)=>{if(d.count){const g=d.geometry();g.applyMatrix4(at);many[id].push(g)}}
+   const lit={value:1},many:Record<string,T.BufferGeometry[]>={walls:[],knit:[],panes:[],floss:[],cane:[],flags:[]},m=new T.Matrix4(),put=(id:string,d:Draft,at:T.Matrix4)=>{if(d.count){const g=d.geometry();g.applyMatrix4(at);many[id].push(g)}}
    houses.forEach((h,i)=>{
       const w=rng(700+i*37),wall=new Draft(),knit=new Draft(),pane=new Draft(),pom=new Draft(),p=new V(),c=new T.Color(),paper=new T.Color(h.paper),lime=new T.Color(h.wall),cream=new T.Color(0xead8c8)
-      // Pleated paper up to the hip, and above it a wall that bulges a little.
+      // Pleated paper up to the hip, but not before the door, and above it a wall that bulges a little.
       const first=wall.count,round=132,rows:[number,number,number][]=[[-.35,1.62,1],[.0,1.70,1],[.35,1.80,1],[.7,1.91,1],[.98,2.0,1],[1.02,1.93,.3],[1.05,1.84,0],[1.5,1.90,0],[2.0,1.86,0],[2.5,1.70,0],[2.8,1.45,0]]
-      rows.forEach(([y,r,f],j)=>{for(let k=0;k<=round;k++){const a=k%round/round*TAU,q=r*(1+f*.030*Math.cos(a*22)+(1-f)*.014*(noise(Math.cos(a)*2+i*5,Math.sin(a)*2+y)-.5));c.copy(f>.5?paper:lime).lerp(cream,f>.5?.35*(.5+.5*Math.cos(a*22)):.35*smooth(1.0,2.4,y));wall.point(p.set(Math.sin(a)*q,y,Math.cos(a)*q),c,k/round,y,f>.5?mix(.62,1,smooth(-.1,.5,y)):mix(.80,1,smooth(1.0,1.4,y))*mix(1,.72,smooth(2.2,2.7,y)),f,0)}void j});wall.join(first,round,rows.length-1)
+      rows.forEach(([y,r,f],j)=>{for(let k=0;k<=round;k++){const a=k%round/round*TAU,q0=r*(1+f*.030*Math.cos(a*22)+(1-f)*.014*(noise(Math.cos(a)*2+i*5,Math.sin(a)*2+y)-.5)),q=mix(q0,Math.min(q0,1.80),smooth(.36,.27,Math.min(a,TAU-a)));c.copy(f>.5?paper:lime).lerp(cream,f>.5?.35*(.5+.5*Math.cos(a*22)):.35*smooth(1.0,2.4,y));wall.point(p.set(Math.sin(a)*q,y,Math.cos(a)*q),c,k/round,y,f>.5?mix(.62,1,smooth(-.1,.5,y)):mix(.80,1,smooth(1.0,1.4,y))*mix(1,.72,smooth(2.2,2.7,y)),f,0)}void j});wall.join(first,round,rows.length-1)
       // Round door, with a frame, a step and a knob.
       const at=(a:number,y:number,r:number)=>new V(Math.sin(a)*r,y,Math.cos(a)*r),wood=new T.Color(0x8a5560),door=new T.Color(h.cap).lerp(new T.Color(0x5a3a50),.35)
       {const a0=0,arch:V[]=[];for(let k=0;k<=18;k++){const f=k/18,b=mix(-.22*Math.PI,1.22*Math.PI,f),x=-Math.cos(b)*.58,y=.98+Math.sin(b)*.60+(b<0||b>Math.PI?Math.min(0,Math.sin(b)*.9):0);arch.push(at(a0+x/1.95,Math.max(.02,y),2.0))}
@@ -59,7 +59,7 @@ export function village(u:Fields,site:Site<Place,Roamer>,flora:Flora):Village{
       put('walls',wall,m);put('knit',knit,m);put('panes',pane,m);put('floss',pom,m)
       const g=new V(0,1.5,2.4).applyMatrix4(m);flora.lights.push({x:g.x,n:-g.z,y:g.y,hue:'honey',size:.9} as never)
    })
-   const one=new T.Matrix4(),free=new Draft(),knots=new Draft(),wool=new Draft(),cane=new Draft(),w=rng(9)
+   const one=new T.Matrix4(),free=new Draft(),cane=new Draft(),w=rng(9)
    // The bed. A frame of cane, a mattress, a pillow, and a blanket that has slipped.
    {const b=bed,y=ground(b.x,b.n),q=new T.Matrix4().compose(new V(b.x,y,-b.n),new T.Quaternion().setFromAxisAngle(new V(0,1,0),b.yaw),new V(1,1,1)),frame=new Draft(),soft=new Draft(),tuft=new Draft(),W=b.wide,L=b.long
     for(const x of [-W,W])for(const z of [-L,L])stick(frame,[new V(x,-.2,z),new V(x,.6,z),new V(x,z<0?1.75:1.2,z)],[.10,.10,.09],0xd0506e,16)
@@ -69,8 +69,19 @@ export function village(u:Fields,site:Site<Place,Roamer>,flora:Flora):Village{
     heap(tuft,[{x:-.55,y:b.high+.18,z:-L+.62,r:.40},{x:.05,y:b.high+.22,z:-L+.60,r:.44},{x:.62,y:b.high+.18,z:-L+.64,r:.38}],flavours.cream,{seed:71,from:2})
     // The blanket belongs to the foot of it.
     put('cane',frame,q);put('walls',soft,q);put('floss',tuft,q)}
-   // Threads of floss from cap to cap, with little bells of glass.
-   const tops=houses.map(h=>new V(h.x,ground(h.x,h.n)+2.9*h.r,-h.n));for(const [a,b] of [[0,1],[1,2],[2,3],[4,0]] as const){const x=tops[a].clone().lerp(tops[b],.16),y=tops[b].clone().lerp(tops[a],.16);garland(wool,x,y,1.0,.055,flavours[a%2?'mint':'rose'],w)}
+   // Bunting from cuff to cuff, in all the colours they had wool for.
+   {const flags=new Draft(),inks=[0xc26a92,0xd39a55,0x5fa394,0x7a8fc8,0x9d7fc6,0xd98aa2].map(c=>new T.Color(c)),line=new T.Color(0xe6cdbb),k=new T.Color(),v=new V(),up=new V(0,1,0)
+    for(const [i,o] of [[0,1],[1,2],[2,3],[4,0]] as const){
+      const a=houses[i],b=houses[o],way=new V(b.x-a.x,0,a.n-b.n).normalize(),far=(h:typeof a|typeof b,side:number)=>new V(h.x,ground(h.x,h.n)+2.66*h.r,-h.n).addScaledVector(way,side*2.10*h.r),from=far(a,1),to=far(b,-1),long=from.distanceTo(to),on=(f:number)=>new V().lerpVectors(from,to,f).add(new V(0,-.085*long*4*f*(1-f),0)),n=Math.floor(long/.52)
+      sweep(flags,Array.from({length:17},(_,j)=>ring(on(j/16),.020)),line,{sides:8,divisions:40})
+      for(let j=0;j<n;j++){
+         const f=(j+.5)/n,q=on(f),t=on(f+.01).sub(q).normalize(),out=new V().crossVectors(t,up).normalize(),drop=w(.40,.50),turn=w(-.22,.22),first=flags.count,rows=6,cols=4;k.copy(inks[(j*5+i)%6]).multiplyScalar(w(.9,1.08))
+         // A cloth with a point below, that hangs a little askew and is not quite flat.
+         for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){const e=y/rows,c=x/cols*2-1,half=.205*(1-e**1.25);v.copy(q).addScaledVector(t,c*half).addScaledVector(up,-e*drop+.012).addScaledVector(out,turn*e*drop+.035*Math.sin(c*2.4+j)*e);flags.point(v,k,c,e,mix(.86,1,e),0,0)}
+         flags.join(first,cols,rows)
+      }
+    }
+    put('flags',flags,new T.Matrix4())}
    // The fold, and a gate one has to jump over.
    {const {x,n,r,gate:g,half}=fold,posts:V[]=[];for(let k=0;k<=15;k++){const a=g+half+k/15*(TAU-2*half),px=x+Math.sin(a)*r,pn=n+Math.cos(a)*r;posts.push(new V(px,ground(px,pn),-pn))}
     posts.forEach((q,k)=>{const end=k===0||k===15;stick(cane,[q.clone().add(new V(0,-.3,0)),q.clone().add(new V(0,.5,0)),q.clone().add(new V(0,end?1.35:.94,0))],[.07,.07,end?.085:.06],end?0x9d7fc6:0xd0506e,14);oval(free,q.clone().add(new V(0,end?1.42:.98,0)),end?.13:.085,end?.13:.085,end?.13:.085,gold,{segments:18,steps:12})})
@@ -78,7 +89,7 @@ export function village(u:Fields,site:Site<Place,Roamer>,flora:Flora):Village{
     const a=posts[0],b=posts[15];for(const y of [.24,.42])sweep(free,[ring(a.clone().add(new V(0,y,0)),.040),ring(b.clone().add(new V(0,y,0)),.040)],new T.Color(0xe2c3a6),{sides:10,divisions:6})}
    // A stool for somebody who counts.
    {const y=ground(stool.x,stool.n);oval(free,new V(stool.x,y+stool.y-.10,-stool.n),.46,.12,.46,0x9d7fc6,{segments:30,steps:12});for(let k=0;k<3;k++){const a=k*TAU/3+.4;stick(cane,[new V(stool.x+Math.sin(a)*.34,y-.1,-stool.n+Math.cos(a)*.34),new V(stool.x+Math.sin(a)*.2,y+.36,-stool.n+Math.cos(a)*.2)],[.05,.045],0xd0506e,12)}}
-   put('walls',free,one);put('floss',wool,one);put('cane',cane,one);void knots;void meadow
+   put('walls',free,one);put('cane',cane,one);void meadow
    const plaster=material(u,'vec4 g_=texture(randomField,vec2(atan(P.x,P.z)*.6,P.y*.45)),h_=texture(randomField,P.xy*.9+P.z*.7);base=C*(.60+.42*g_.r+.22*h_.g);n=normalize(n+(h_.gbr-.5)*.22*detail);ao=A.x;rough=.92;rim=.2;',{},T.DoubleSide)
    const knit=material(u,/*glsl*/`
       // Rows of stitches, and every few rows the other wool.
@@ -89,6 +100,6 @@ export function village(u:Fields,site:Site<Place,Roamer>,flora:Flora):Village{
       float bar_=smoothstep(.55,.0,abs(patchUV.x-1.5*sin(t*.31+A.y*2.1+P.y*.0)))*smoothstep(.75,.35,patchUV.y+.15);
       base=mix(dye(vec3(.16,.12,.22)),dye(vec3(1.,.74,.40)),lit);add=vec3(1.,.62,.26)*lit*(1.15-.35*length(patchUV))*(1.-.45*bar_)*mix(1.,.72,day);rough=.6;ao=1.;`,{lit},T.DoubleSide);glass.fragmentShader='uniform float lit;\n'+glass.fragmentShader
    const show=(id:string,m:T.Material,name:string,solid:boolean)=>{const o=new T.Mesh(mergeGeometries(many[id]),m);o.name=name;solid?site.set(o):site.show(o)}
-   show('walls',plaster,'Houses of Nod',true);show('knit',knit,'Nightcaps',true);show('panes',glass,'Windows of Nod',false);show('floss',flossOf(u),'Tufts and threads',false);show('cane',barleyOf(u,.42),'Cane in Nod',true)
+   show('walls',plaster,'Houses of Nod',true);show('knit',knit,'Nightcaps',true);show('panes',glass,'Windows of Nod',false);show('floss',flossOf(u),'Tufts of the caps',false);show('flags',plaster,'Bunting of Nod',false);show('cane',barleyOf(u,.42),'Cane in Nod',true)
    return {lit}
 }
