@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {loft,oval,type Lathe} from '../../src/art/loft'
-import {Draft} from '../../src/art/mesh'
-import {blade} from '../../src/art/petals'
-import {ring,sweep} from '../../src/art/sweep'
-import {celPaint} from '../../src/cast/paint'
-import {V,TAU,clamp,damp,mix,noise,smooth,wrap} from '../../src/math'
-import type {Fields} from '../../src/render/field'
+import {loft,oval,type Lathe} from '../../art/loft'
+import {Draft} from '../../art/mesh'
+import {blade} from '../../art/petals'
+import {ring,sweep} from '../../art/sweep'
+import {celPaint} from '../../cast/paint'
+import {V,TAU,clamp,damp,mix,noise,smooth,wrap} from '../../math'
+import type {Fields} from '../../render/field'
 
 // Zilly, as high as Vooo's belt: a violet head that is mostly mouth, a crest of
 // leaves, a belly the colour of limes, and a bunch of grapes growing down the

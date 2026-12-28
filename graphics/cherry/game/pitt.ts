@@ -1,4 +1,5 @@
 import {Guardian} from '../../src/gameplay/guardian'
+import {crownTop} from '../../src/cast/keepers/pitt'
 import {V,TAU,clamp,damp,mix,smooth,wrap} from '../../src/math'
 import {about,ball,entry,seat} from '../stage/court'
 import {threshold} from '../stage/terraces'
@@ -13,7 +14,7 @@ type Phase='alone'|'arrive'|'before'|'fight'|'loose'|'recall'|'settle'|'after'|'
 const centre=new V(ball.x,ball.y,-ball.n)
 const flat=(a:V,b:V)=>Math.hypot(a.x-b.x,a.z-b.z)
 const toward=(a:V,b:V)=>Math.atan2(a.x-b.x,a.z-b.z)
-export const half=.53,arm=2,crownTop=1.36,headTop=1.10
+export const half=.53,arm=2,headTop=1.10
 export const dangerRadius=1.9,blast=1.5,aside=1.85
 // How long a bar lasts. The last phrase is played faster.
 export const barOf=(hp:number)=>hp>1?180/170:180/190

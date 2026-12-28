@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
+import {oval} from '../art/loft'
 import {ring,sweep} from '../art/sweep'
 import {V,TAU} from '../math'
 
@@ -55,4 +56,13 @@ export function petal(b:Draft,root:V,tip:V,side:V,colour:number,curl?:V){
    }
  }
  b.join(k,2,8)
+}
+// The five-petalled mark of Cherry Sky, flat on the plane of its two axes.
+export function blossom(b:Draft,p:V,x:V,y:V,r:number,c:number,heart=0xffe6a8){
+   const out=x.clone().cross(y).normalize()
+   for(let i=0;i<5;i++){
+      const a=i*TAU/5,d=x.clone().multiplyScalar(Math.sin(a)).addScaledVector(y,Math.cos(a)),s=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y,-Math.sin(a))
+      petal(b,p.clone().addScaledVector(d,r*.12),p.clone().addScaledVector(d,r),s.multiplyScalar(r*.31),c,out.clone().multiplyScalar(r*.12))
+   }
+   oval(b,p.clone().addScaledVector(out,r*.05),r*.17,r*.17,r*.08,heart,{segments:8,steps:3,rotation:new T.Quaternion().setFromUnitVectors(new V(0,0,1),out)})
 }

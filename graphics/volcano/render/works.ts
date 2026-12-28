@@ -1,6 +1,6 @@
 import {sward} from '../../src/art/sward'
 import {Wayside,showProp} from '../../src/environment/wayside'
-import {Treasure} from '../../src/environment/treasure'
+import {Treasure,container} from '../../src/environment/treasure'
 import {twice} from '../../src/cast/moss'
 import * as T from 'three'
 import {V,smooth,clamp} from '../../src/math'
@@ -15,7 +15,9 @@ import {Swordplay} from '../../src/cast/swordplay'
 import {Boons} from '../../src/cast/boons'
 import {Sparks} from '../../src/render/sparks'
 import {wearShield} from '../../src/motion/arms'
-import {Blazes,Triplets} from '../actors/flame'
+import {Blazes} from '../actors/flame'
+import {Triplets} from '../../src/cast/keepers/triplets'
+import {dangerRadius} from '../game/trio'
 import {colonnades,teeth} from '../stage/basalt'
 import {soffit} from '../../src/render/basalt'
 import {skyGardens,bluffs} from '../stage/aerie'
@@ -23,7 +25,7 @@ import {trestles} from '../../src/environment/trestles'
 import {spans} from '../stage/gardens'
 import {orchard} from '../stage/orchard'
 import {flora} from '../stage/flora'
-import {indoors} from '../stage/mountain'
+import {indoors,ring} from '../stage/mountain'
 import {crags} from '../stage/scrub'
 import {vaults} from '../stage/vaults'
 import {vista} from '../stage/vista'
@@ -152,7 +154,7 @@ export class Works{
          shockwave:[34,.7,3.4,.08,0xffd257,0xff7a24],doubleJump:[21,.49,1.41,.044,0xffefb5,0xffb35c]})
       this.splash=new Molten(u)
       this.blazes=new Blazes(u,run.enemies)
-      this.trio=new Triplets(u,run.jan)
+      this.trio=new Triplets(u,run.jan,{y:ring.y,reach:dangerRadius,prize:container(u,run,.73)})
       this.ferry=new Ferry(u)
       g.scene.add(this.ferry.node)
       g.shades.register(this.ferry.node,2)

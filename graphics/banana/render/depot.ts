@@ -7,7 +7,7 @@ import {celPaint} from '../../src/cast/paint'
 import {LIVE} from '../../src/render/shadow'
 import {material} from '../../src/render/surface'
 import {container,jewel} from '../../src/environment/treasure'
-import {Bannamageddon} from '../actors/banno'
+import {Bannamageddon} from '../../src/cast/keepers/banno'
 import {Patrol} from '../actors/patrol'
 import {Banana,Peels} from '../game/patrol'
 import {orders,tall,wide,type Depot} from '../game/depot'
@@ -157,7 +157,7 @@ export class DepotArt{
       const many=(b:T.BufferGeometry,p:T.Material,n:number,name:string,shade=true)=>{const o=new T.InstancedMesh(b,p,n);o.name=name;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);if(shade)live(o);else{o.userData.noShade=true;root.add(o)}return o}
       const quiet=(o:T.Mesh,order=0)=>{o.userData.noShade=true;o.renderOrder=order;root.add(o);return o}
       this.clouds=new Clouds(u,260,'Flour, dust and smoke');root.add(this.clouds.mesh)
-      this.king=new Bannamageddon(u,hall,this.clouds);live(this.king.root)
+      this.king=new Bannamageddon(u,hall,this.clouds,depot);live(this.king.root)
       // ------------------------------------------------------------- the ring
       {
          const b=new Draft(),n=120;for(let j=0;j<=4;j++)for(let i=0;i<=n;i++){const r=mix(inner+.09,outer-.09,j/4),a=i/n*TAU;b.point(on(a,r,ground-.004),ink(0xffffff),r,a,1)}

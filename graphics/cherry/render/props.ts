@@ -5,7 +5,7 @@ import {Draft} from '../../src/art/mesh'
 import {Carpenter,joinery} from '../../src/art/joinery'
 import {loft,oval} from '../../src/art/loft'
 import {ring,sweep} from '../../src/art/sweep'
-import {petal,piping} from '../../src/cast/form'
+import {blossom,petal,piping} from '../../src/cast/form'
 import {shed} from '../../src/art/petals'
 import {celPaint} from '../../src/cast/paint'
 import {lit} from '../../src/render/glow'
@@ -18,18 +18,9 @@ import {Rocks,stone} from '../../src/art/rock'
 import {lantern} from '../stage/crafts'
 
 export {lit}
+export {blossom}
 export const silver=0xd3dae2,tin=0x7f8aa0,gilt=0xd9a24b,rose=0xe58a9a,wine=0x9c3a45,cream=0xfff0d8,oak=0x8f6544,umber=0x5d4335
 const loop=(n:number,f:(a:number)=>V)=>Array.from({length:n+1},(_,i)=>f(i*TAU/n))
-// The island's five-petalled mark, flat on the plane of its two axes.
-export function blossom(b:Draft,p:V,x:V,y:V,r:number,c:number,heart=0xffe6a8){
-   const out=x.clone().cross(y).normalize()
-   for(let i=0;i<5;i++){
-      const a=i*TAU/5,d=x.clone().multiplyScalar(Math.sin(a)).addScaledVector(y,Math.cos(a)),s=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y,-Math.sin(a))
-      petal(b,p.clone().addScaledVector(d,r*.12),p.clone().addScaledVector(d,r),s.multiplyScalar(r*.31),c,out.clone().multiplyScalar(r*.12))
-   }
-   oval(b,p.clone().addScaledVector(out,r*.05),r*.17,r*.17,r*.08,heart,{segments:8,steps:3,rotation:new T.Quaternion().setFromUnitVectors(new V(0,0,1),out)})
-}
-
 // A silver bell as tall as Vooo. Its middle is the origin, which is also
 // what a pebble flies at. The shell swings from a yoke above it.
 export function silverBell(u:Fields,o:Place){

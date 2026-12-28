@@ -27,7 +27,7 @@ When all three play again and Vooo plays the Lantern Lullaby, the lid opens.
 | | The Singing Steps | east | A keyboard to jump on. The steps show a tune, two notes, four, seven, and he jumps it after them. It is the lullaby. |
 | | The Coil | north-west | Up on the frogs’ bubbles, through a gallery where sugar needles never stop falling, **with a bubble of his own**, and round and round with the key. Down by the slide. |
 | | The Lantern Lullaby | the village of Nod | Echo Tablet |
-| | Sir Floofalot | on the lake | Six hits, on the helmet or with any weapon, but only while his lance is stuck. He turns on his toes (jump), runs (step aside), hides in one of four heaps of floss fog (go to the one that yawns). `game/knight.ts`, `actors/knight.ts`, `parts/stage.ts` with the ending. |
+| | Sir Floofalot | on the lake | Six hits, on the helmet or with any weapon, but only while his lance is stuck. He turns on his toes (jump), runs (step aside), hides in one of four heaps of floss fog (go to the one that yawns). `game/knight.ts`, `src/cast/keepers/floofalot.ts`, `parts/stage.ts` with the ending. |
 | Side | **The cloud that cries** | behind the hill | Drizzle melts floss, so everybody sends him away. Who sits still long enough, he comes to. He teaches the **Rain Song**. |
 | | **The moon** | in the east | A bale of floss that nothing cuts. Rain melts it. In it lies what has fallen out of the sky: the **boomerang**. |
 | | Counting sheep | the meadow | Seven sheep of floss, a gate, and somebody who falls asleep counting. Six walk away from him, the black one follows, and in the rain they all follow. A Star Seed. `parts/flock.ts` |

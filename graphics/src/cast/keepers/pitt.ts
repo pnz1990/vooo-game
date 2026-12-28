@@ -1,20 +1,31 @@
 import * as T from 'three'
-import {V,TAU,clamp,damp,mix,noise,rng,smooth,up,wrap} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {loft,oval} from '../../src/art/loft'
-import {petal,piping} from '../../src/cast/form'
-import {celPaint} from '../../src/cast/paint'
-import {Tubes} from '../../src/cast/limbs'
-import type {Fields} from '../../src/render/field'
-import type {Court} from '../game/court'
-import {crownTop,type Cherry} from '../game/pitt'
-import {ball as floor} from '../stage/court'
-import {blossom} from '../render/props'
+import {V,TAU,clamp,damp,mix,noise,rng,smooth,up,wrap} from '../../math'
+import {Draft} from '../../art/mesh'
+import {loft,oval} from '../../art/loft'
+import {blossom,petal,piping} from '../form'
+import {celPaint} from '../../cast/paint'
+import {Tubes} from '../../cast/limbs'
+import type {Fields} from '../../render/field'
 
 // King Pitt: two cherries on one stem, in two capes of the same cloth, and
 // between them one crown. The rules say where each of them is, how high he
 // hops and how far he is pressed down. Everything else is acting.
 const R=.5,stand=.74
+export const crownTop=1.36
+export interface CherrySeen{p:V;yaw:number;lift:number;squash:number;stride:number}
+/** What one sees of him. Whoever has rules for him, on his island or in the castle, answers this. */
+export interface PittSeen{
+   readonly king:{
+      readonly heads:readonly [CherrySeen,CherrySeen];readonly yaw:number;readonly hp:number;readonly phase:string;readonly figure:string;readonly f:number;readonly age:number
+      readonly battling:boolean;readonly beat:number;readonly fury:number;readonly awake:boolean;readonly bloom:number;readonly dizzy:boolean
+      readonly turn?:{pivot:number};readonly next?:unknown;readonly chase:string
+      readonly story?:string;readonly saying:number;readonly sentence:number
+      readonly crown:{readonly p:V;readonly on:boolean;readonly age:number;readonly span:number;readonly spin:number}
+   }
+   readonly r:{readonly t:number;readonly hero:{readonly p:V}}
+   /** Where the band is, how he turns when he dances, and what is being shown. */
+   readonly swing:number;readonly turning:number;readonly scene?:{readonly id:string;readonly age:number}
+}
 const skin=0xc22d42,deep=0x7c1531,pale=0xee6a67,velvet=0xb0243a,wine=0x651329,ermine=0xdccfc8,limb=0x701a2d,gilt=0xe0a63e
 // How wide a cherry is, from its foot to the dimple that its stem grows from.
 const outline=[[-1,0],[-.965,.27],[-.80,.63],[-.45,.915],[.03,1.02],[.46,.915],[.76,.66],[.925,.365],[.915,.17],[.83,.05],[.81,0]] as const
@@ -99,7 +110,7 @@ function fruit(u:Fields,seed:number,wan:{value:number}){
 }
 // Red velvet with a collar and a hem of white fur, open in front. It hangs
 // from the collar and is always a little late.
-function cape(u:Fields,wan:{value:number}){
+function cape(u:Fields,wan:{value:number},floor:number){
    const b=new Draft(),sway={value:new V()},puff={value:0},c=new T.Color(),cols=44,rows=14,most=2.18,s=R
    const high=(q:number)=>mix(-.55,.16,smooth(.25,Math.PI,q)),neck=(q:number)=>wide(high(q))+.055
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
@@ -125,7 +136,7 @@ function cape(u:Fields,wan:{value:number}){
       float v_=A.y*A.y;
       P+=sway*v_+vec3(sin(t*3.1+uv.x*2.6+P.y*3.),.35*sin(t*2.3+uv.x*4.),cos(t*2.7+uv.x*2.1))*v_*(.018+.05*puff);
       P.y+=puff*v_*.34;P.xz+=(P.xz-(modelMatrix*vec4(0.,0.,0.,1.)).xz)*puff*v_*.30;
-      P.y=max(P.y,${(floor.y+.015).toFixed(3)});`)
+      P.y=max(P.y,${(floor+.015).toFixed(3)});`)
    cloth.vertexShader='uniform vec3 sway;uniform float puff;\n'+cloth.vertexShader;cloth.fragmentShader='uniform float wan;\n'+cloth.fragmentShader
    const mantle=b.mesh(cloth,'King’s cape')
    // The collar goes all the way round, below his chin, and is tied in front.
@@ -199,10 +210,10 @@ export class Majesty{
    private twist=0
    private pose=new T.Object3D()
    private was=-1
-   constructor(u:Fields,readonly court:Court){
+   constructor(u:Fields,readonly court:PittSeen,floor=0){
       this.root.name='King Pitt'
       this.bodies=[0,1].map(k=>{
-         const node=new T.Group(),f=fruit(u,k,this.wan),c=cape(u,this.wan)
+         const node=new T.Group(),f=fruit(u,k,this.wan),c=cape(u,this.wan,floor)
          node.add(f.mesh,c.mantle,c.collar);node.name=k?'The one with the crown':'The one without'
          this.root.add(node)
          return {node,mood:f.mood,cape:c}
@@ -240,7 +251,7 @@ export class Majesty{
       this.root.traverse(o=>{o.userData.noClip=true})
    }
    // Where his hands go, in his own frame: to his side, up, and before him.
-   private gesture(k:number,o:Cherry,t:number,dt:number){
+   private gesture(k:number,o:CherrySeen,t:number,dt:number){
       const {court,bear}=this,{king:j}=court,e=bear[k],f=j.f,partner=j.heads[1-k],[left,right]=[v1,v2]
       let pitch=0,roll=0,mad=.75,open=0,puff=0,glee=0,strain=0,dizzy=0,rate=13
       const beat=j.battling?j.beat:court.swing,sway=Math.sin(beat*TAU/3*2)

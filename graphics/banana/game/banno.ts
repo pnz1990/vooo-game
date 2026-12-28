@@ -1,3 +1,4 @@
+import {beam,cables} from '../../src/cast/keepers/banno'
 import {V,TAU,clamp,damp,mix,wrap} from '../../src/math'
 import {apex,depot,inner,loge,outer,place,sockets,vents,west} from '../stage/depot'
 import type {Depot} from './depot'
@@ -13,7 +14,7 @@ import type {Aim,Run} from './run'
 // he looks for Vooo in the dark; and at last he hangs under the dome himself.
 export type Act='wait'|'home'|'turn'|'charge'|'dazed'|'cut'|'fists'|'pack'|'search'|'notice'|'rise'|'hang'
 export type Phase='alone'|'arrive'|'before'|'fight'|'fall'|'settle'|'after'|'friend'
-export const cables=5
+export {beam,cables}
 // How wide he is, how far his nose sticks out, and how far his back.
 export const body=1.55,nose=2.25,back=1.75
 // He bumps into the wall when his middle is this far from the middle.
@@ -29,8 +30,6 @@ export interface Fist{
    p:V;v:V;age:number;spin:number
 }
 const plans:Record<number,Act[]>={5:['charge'],4:['fists','fists','charge'],3:['pack','charge','charge'],2:['search'],1:['hang']}
-// What one can see of his headlights: how far, and half of how wide.
-export const beam={far:12.5,half:.40}
 
 export class Banno{
    readonly p=centre.clone()

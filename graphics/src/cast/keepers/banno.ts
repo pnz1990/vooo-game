@@ -1,23 +1,36 @@
 import * as T from 'three'
-import {V,TAU,clamp,damp,mix,noise,rng,smooth,up,wrap} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {loft,oval} from '../../src/art/loft'
-import {ring as hoop,sweep} from '../../src/art/sweep'
-import {panel} from '../../src/cast/form'
-import {Tubes} from '../../src/cast/limbs'
-import {celPaint} from '../../src/cast/paint'
-import type {Fields} from '../../src/render/field'
-import {beam,cables,type Banno} from '../game/banno'
-import {shier} from '../../src/render/shy'
-import type {Depot} from '../game/depot'
-import {depot} from '../stage/depot'
-import type {Clouds} from '../../src/render/steam'
+import {V,TAU,clamp,damp,mix,noise,rng,smooth,up,wrap} from '../../math'
+import {Draft} from '../../art/mesh'
+import {loft,oval} from '../../art/loft'
+import {ring as hoop,sweep} from '../../art/sweep'
+import {panel} from '../../cast/form'
+import {Tubes} from '../../cast/limbs'
+import {celPaint} from '../../cast/paint'
+import type {Fields} from '../../render/field'
+import {shier} from '../../render/shy'
+import type {Clouds} from '../../render/steam'
 
 // Bannamageddon, as on the sheet: a banana as tall as a house door is wide,
 // whose lower end is the bow of a machine on tracks. The stern face is only
 // painted on the peel. Under it there is a screen, and that has been smiling
 // at nobody for eighty years.
 const yellow=0xf0bd2c,ripe=0xd99422,green=0x93a83a,brown=0x5a3a22,steel=0x7c868a,gun=0x4a4a50,rubber=0x37333a,enamel=0xe3a323,honey=0xc79a45,teal=0x2f7f78
+export const cables=5
+// What one can see of his headlights: how far, and half of how wide.
+export const beam={far:12.5,half:.40}
+export interface FistSeen{readonly side:number;readonly state:string;readonly p:V;readonly v:V;readonly age:number;readonly spin:number}
+/** What one sees of him. Whoever has rules for him, on his island or in the castle, answers this. */
+export interface BannoSeen{
+   readonly king:{
+      readonly p:V;readonly yaw:number;readonly phase:string;readonly act:string;readonly f:number;readonly age:number;readonly hp:number;readonly mended:boolean
+      readonly run:readonly number[];readonly fists:readonly FistSeen[];readonly cutAt:readonly number[];readonly impact:number;readonly landed:number
+      readonly why:string;readonly gaze:number;readonly dizzy:unknown;readonly aloft:unknown;readonly dark:unknown;readonly line:number;readonly open:unknown
+      readonly story?:string;readonly saying:number;readonly sentence:number
+      socket(i:number,out:V):unknown
+   }
+   readonly r:{readonly hero:{readonly p:V}};readonly trail:{readonly scene?:{readonly id:string;readonly age:number}}
+   readonly dusk:number
+}
 const hue=(c:number,k=1)=>new T.Color(c).multiplyScalar(k)
 // ------------------------------------------------------------ the shape of him
 // From the tip of his nose, back between the tracks and up to the stalk: how
@@ -227,7 +240,7 @@ export class Bannamageddon{
    // How he leans, and what the wind of driving does to him.
    private lean=new V();private drag=new V();private from=new V();private speed=new V()
    private smoked=0
-   constructor(u:Fields,readonly hall:Depot,readonly clouds:Clouds){
+   constructor(u:Fields,readonly hall:BannoSeen,readonly clouds:Clouds,private readonly middle:{x:number;n:number}={x:0,n:0}){
       this.root.name='Bannamageddon'
       const cel=(paint:string,extra:Record<string,T.IUniform>={},head='')=>{const m=celPaint(u,paint,extra);if(head)m.fragmentShader=head+'\n'+m.fragmentShader;return m}
       const metal=cel(coat+'if(A.y>1.5){float q=max(abs(fract(patchUV.x*1.)-.5),0.);base*=.94+.10*g.g;}'),fleshy=cel(under),peel=cel(mask,{mood:this.mood,look:this.look},'uniform vec4 mood;uniform vec2 look;')
@@ -293,7 +306,7 @@ export class Bannamageddon{
    }
    private world(v:V,out=new V()){return this.frame.localToWorld(out.copy(v))}
    render(t:number,now:number){
-      const {hall,pose,frame,top,lean,mood,face}=this,j:Banno=hall.king,dt=clamp(t-this.was,0,.05),jump=t<this.was||t-this.was>.4;this.was=t
+      const {hall,pose,frame,top,lean,mood,face}=this,j=hall.king,dt=clamp(t-this.was,0,.05),jump=t<this.was||t-this.was>.4;this.was=t
       const {act,phase,f,age}=j,fight=phase==='fight',hp=j.hp,mended=j.mended,r=hall.r,h=r.hero.p,scene=hall.trail.scene
       // ------------------------------------------------------------ his mood
       let pitch=0,roll=.02*Math.sin(t*1.7),mad=.85,open=0,dizzy=0,tip=0,bob=.012*Math.sin(t*31)*Number(!mended),tilt=0
@@ -391,7 +404,7 @@ export class Bannamageddon{
             this.hoses.set(i,sock,p1,p2,plug,thick,thick);this.lit.value[i]=damp(this.lit.value[i],Number(i===j.line&&j.open&&since>.3),7,dt)
          }else{
             // What is left swings to and fro under its socket, and gives sparks.
-            const w=age_<20?Math.exp(-age_*.55)*Math.sin(age_*2.5+.9):0,out=Math.atan2(sock.x-depot.x,sock.z+depot.n),l=big?9:5.6,k=big?1:-1,fall=smooth(0,.5,age_)
+            const w=age_<20?Math.exp(-age_*.55)*Math.sin(age_*2.5+.9):0,out=Math.atan2(sock.x-this.middle.x,sock.z+this.middle.n),l=big?9:5.6,k=big?1:-1,fall=smooth(0,.5,age_)
             const q=(v:number,o:V)=>o.set(sock.x+Math.sin(out)*k*w*v*v*2.4+Math.cos(out)*w*.5*v,sock.y-l*v*mix(.6,1,fall),sock.z+Math.cos(out)*k*w*v*v*2.4-Math.sin(out)*w*.5*v)
             this.hoses.set(i,sock,q(.34,p1),q(.68,p2),q(1,plug),thick,thick*.94);this.lit.value[i]=age_<2.4&&Math.random()<.4?.8*Math.exp(-age_):0
             if(age_>=0&&age_<1.6&&dt>0&&Math.random()<dt*26)this.clouds.puff(t,plug.x,plug.y,plug.z,.10,(Math.random()-.5)*2,-1.2,(Math.random()-.5)*2,-.6,.5,.9,0xffd58a)

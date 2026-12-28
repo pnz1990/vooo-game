@@ -9,7 +9,7 @@ import {STILL} from '../../src/render/shadow'
 import {container,jewel} from '../../src/environment/treasure'
 import {cherry,type Bombs} from '../actors/bombs'
 import {parasol} from '../../src/cast/parasol'
-import {Majesty} from '../actors/pitt'
+import {Majesty} from '../../src/cast/keepers/pitt'
 import {blast,dangerRadius,type Bomblet} from '../game/pitt'
 import type {Run} from '../game/run'
 import {ball,entry,paper,ring} from '../stage/court'
@@ -96,7 +96,7 @@ export class Revels{
       still.add(this.parasol,mesh,...this.shades)
       this.carpet=new Carpet(u);still.add(this.carpet.root)
       this.lights=bunting(u)
-      this.king=new Majesty(u,run.trail.court)
+      this.king=new Majesty(u,run.trail.court,ball.y)
       live.add(this.king.root)
       this.bombs=run.jan.bombs.map(()=>{const fuse={value:0},node=new T.Group(),{fruit,flame}=cherry(u,fuse);fruit.scale.setScalar(.80);node.add(fruit);node.name='Bomblet of the king';live.add(node);return {node,fuse,flame}})
       const b=new Draft();petal(b,new V(0,-.5,0),new V(0,.5,0),new V(.34,0,0),0xffffff,new V(0,0,.16))

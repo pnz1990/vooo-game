@@ -752,3 +752,10 @@ Once it can be played it moves up into `chapters`, and gets its place and its li
 
 `node tools/try.mjs <isle> <folder> <moves.mjs>` does what it is told in the real page and takes pictures of it: how to look
 at one thing that he does, from beside him or through the lens of play.
+
+### The guardians, wherever they are needed
+
+Their figures live in `src/cast/keepers/`: `jan`, `triplets`, `pitt`, `banno`, `zilly`, `floofalot`, and the new ones as they are
+built. Each draws what an object with rules tells it (`JanSeen`, `TrioSeen`, `PittSeen`, `BannoSeen`, `FloofSeen`): where he
+is, which phase, how far along. The island has its own rules; the castle writes shorter ones and answers the same questions.
+A figure costs nothing until it is made: make one when its room comes near, and take it out of the scene afterwards.

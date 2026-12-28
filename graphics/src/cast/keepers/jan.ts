@@ -1,12 +1,11 @@
 import * as T from 'three'
-import {V,TAU,clamp,smooth,rng} from '../../src/math'
-import {Draft} from '../../src/art/mesh'
-import {loft,oval} from '../../src/art/loft'
-import {sweep,ring} from '../../src/art/sweep'
-import {blade,flower} from '../../src/art/petals'
-import {celPaint} from '../../src/cast/paint'
-import type {Fields} from '../../src/render/field'
-import type {Keeper} from '../game/keeper'
+import {V,TAU,clamp,smooth,rng} from '../../math'
+import {Draft} from '../../art/mesh'
+import {loft,oval} from '../../art/loft'
+import {sweep,ring} from '../../art/sweep'
+import {blade,flower} from '../../art/petals'
+import {celPaint} from '../../cast/paint'
+import type {Fields} from '../../render/field'
 
 // Paint on the curved surface in calyx coordinates. The arc of the
 // eyelid, cheek, mouth and brow changes independently of the silhouette.
@@ -164,7 +163,12 @@ function limb(u:Fields,left:number,leg=false){
    return body.mesh(celPaint(u,'spice=.517;rim=.244;wrap=.148;'),leg?'Jan · planted foot':'Jan · curled fist')
 }
 
-export function keeper(u:Fields,jan:Keeper){
+/** What one sees of him. Whoever has rules for him, on his island or in the castle, answers this. */
+export interface JanSeen{
+   readonly p:V;readonly yaw:number;readonly phase:string;readonly f:number;readonly age:number;readonly stride:number;readonly hp:number
+   readonly story?:string;readonly saying:number;readonly sentence:number
+}
+export function keeper(u:Fields,jan:JanSeen){
    const root=new T.Group(),body=new T.Group(),{mesh,values}=fruit(u),leaves=crown(u)
    root.name='Jan the Giant Strawberry'
    leaves.node.position.set(0,2.371,0)

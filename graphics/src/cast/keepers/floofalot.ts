@@ -1,18 +1,27 @@
 import * as T from 'three'
-import {loft,oval} from '../../src/art/loft'
-import {Draft} from '../../src/art/mesh'
-import {ring,sweep} from '../../src/art/sweep'
-import {celPaint} from '../../src/cast/paint'
-import {barleyOf,flavours,flossOf,heap} from '../../src/environment/floss'
-import {V,TAU,clamp,damp,mix,smooth} from '../../src/math'
-import type {Fields} from '../../src/render/field'
-import {Clouds} from '../../src/render/steam'
-import type {Knight} from '../game/knight'
+import {loft,oval} from '../../art/loft'
+import {Draft} from '../../art/mesh'
+import {ring,sweep} from '../../art/sweep'
+import {celPaint} from '../../cast/paint'
+import {barleyOf,flavours,flossOf,heap} from '../../environment/floss'
+import {V,TAU,clamp,damp,mix,smooth} from '../../math'
+import type {Fields} from '../../render/field'
+import {Clouds} from '../../render/steam'
 
 // Plate as pink as sugar, a belt of gold, a plume of floss, and behind the visor a small cross face with rings under its
 // eyes. The skirts of the armour stand out rather a lot, and he is always on his toes. Nobody has ever asked why.
 const rose=0xe08cab,deep=0xb9547f,gold=0xc9953c,cream=0xf0d9cb,ink=0x4a2338
 interface Leg{hip:T.Group;knee:T.Group}
+/** What one sees of him. Whoever has rules for him, on his island or in the castle, answers this. */
+export interface FloofSeen{
+   readonly p:V;readonly yaw:number;readonly phase:string;readonly f:number;readonly age:number;readonly stride:number;readonly awake:boolean
+   /** Out of the ground 0 to 1, melted into the floss 0 to 1, and how much he yawns. */
+   readonly up:number;readonly hidden:number;readonly yawn:number;readonly dancing:number|boolean
+   /** The line he is going to run. */
+   readonly from:V;readonly goal:V
+   /** The heaps he may be in, and in which he is. */
+   readonly heaps:readonly V[];readonly den:number
+}
 export class Floofalot{
    readonly root=new T.Group()
    private readonly whole=new T.Group()
@@ -96,7 +105,7 @@ export class Floofalot{
       this.fog=new Clouds(u,150,'Fog of floss');this.fog.mesh.userData.noShade=this.fog.mesh.userData.noClip=this.fog.mesh.userData.noMirror=true
    }
    get extras(){return [this.path,this.fog.mesh] as const}
-   render(k:Knight,t:number,rain:number){
+   render(k:FloofSeen,t:number,rain:number){
       const dt=clamp(t-this.last,0,.1);this.last=t
       const {root,whole,torso,head,visor,lids,dizzy,plume,arms,legs,spear,path}=this,ph=k.phase,f=k.f,awake=k.awake
       root.visible=k.up>.02&&k.hidden<.98;root.position.copy(k.p);root.rotation.y=k.yaw;const dance=ph==='dance'||ph==='friend'&&!!k.dancing||ph==='reel',run=ph==='charge',stuck=ph==='stuck',aim=ph==='aim'

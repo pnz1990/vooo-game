@@ -181,7 +181,7 @@ All six sections are open. While the level was being built they opened one at a 
 - `stage/court.ts` is the atlas of the king's isle: floor, ring, carpet, pole and roof, in degrees round the pole.
   `courtyard` builds what stands on it. `game/court.ts` runs the gate, the carpet, the scenes and the last dance, and
   `game/pitt.ts` the duel. Its clock is the band: every figure, step and blow is a place in the bar, and the page
-  hands it the time of the music itself, so he stays on the beat when a frame is late. `actors/pitt.ts` is the king,
+  hands it the time of the music itself, so he stays on the beat when a frame is late. `src/cast/keepers/pitt.ts` is the king,
   `render/ballfloor` the floor that shows where he will land, `welcome` the gate and the carpet, `revels` the rest.
 - Three trees stand round the floor, and the lens goes through where their crowns are. A crown that comes between the
   lens and the dancers is brushed out, card by card (`GHOST` in `src/render/blossom.ts`).

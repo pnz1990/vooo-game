@@ -151,7 +151,7 @@ for eighty years, because nobody ever told him to stop. He is not wicked. He is 
 - **The lens** (`actors/chase.ts`) keeps both of them in the picture, climbs when there is a wall behind it, looks up
   when he hangs, and stays on the side of the room along the round wall.
 - **How it looks**: `stage/depot.ts` (the plan), `stage/roundhouse.ts` (walls, floor, dome, inside and out),
-  `stage/crests.ts` (the five signs), `render/depot.ts` (all that moves), `actors/banno.ts` (him: a banana along a
+  `stage/crests.ts` (the five signs), `render/depot.ts` (all that moves), `src/cast/keepers/banno.ts` (him: a banana along a
   spine, five strips of peel, two tracks), `src/cast/limbs.ts` (tubes that bend: his arms, the cables, King Pitt's
   arms), `ui/round.ts` (its map). `render/ochre.ts` gives it a light volume of its own and the beam of his headlights.
 
