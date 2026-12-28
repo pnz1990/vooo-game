@@ -115,20 +115,29 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,s
          let sum=0;suns.forEach((q,i)=>{sum+=reach![i]*Math.max(0,a*q[0]+b*q[1]+c*q[2])});shine[s][v]=255*sum/suns.length
       }
    }
-   const way:number[]=[];for(let i=0;i<rays;i++){const y=1-2*(i+.5)/rays,r=Math.sqrt(1-y*y),a=i*2.39996323;way.push(Math.cos(a)*r,y,Math.sin(a)*r)}
-   const ups=way.filter((v,i)=>i%3===1&&v>0).length
+   // A lamp is small and bright. If all points look the same ways, it is found along the same lines everywhere, and stands in
+   // the air as a star. So where something burns neighbours look eight different ways, and share what they have found.
+   const turns=Array.from({length:burning?8:1},(_,q)=>{const way:number[]=[];for(let i=0;i<rays;i++){const y=1-2*(i+(burning?(q+.5)/8:.5))/rays,r=Math.sqrt(1-y*y),a=i*2.39996323+q*.7853982*3;way.push(Math.cos(a)*r,y,Math.sin(a)*r)}return way}),ups=rays/2
    let from:Float32Array|undefined;const sky=new Float32Array(n),good=new Uint8Array(n).fill(1)
+   // Nobody asks in the middle of the air or in the depth of a mountain, more than three points from anything. What is said
+   // there comes from the nearest that was asked.
+   const close=new Uint8Array(n);
+   for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(full[vox(x,y,z)])close[(x*size/cell|0)+w*((y*size/cell|0)+h*(z*size/cell|0))]=1
+   for(const [step,many_,at] of [[1,w,(q:number)=>q%w],[w,h,(q:number)=>(q/w|0)%h],[w*h,d,(q:number)=>q/(w*h)|0]] as const){const was=close.slice();for(let q=0;q<n;q++)if(was[q]){const p=at(q);for(let o=-3;o<=3;o++)if(p+o>=0&&p+o<many_)close[q+o*step]=1}}
+   for(let q=0;q<n;q++)if(!close[q]){good[q]=0;sky[q]=1}
    const read=(f:Float32Array,x:number,y:number,z:number,o:number[])=>{
       const i=Math.max(0,Math.min(w-1.001,x*size/cell-.5)),j=Math.max(0,Math.min(h-1.001,y*size/cell-.5)),k=Math.max(0,Math.min(d-1.001,z*size/cell-.5)),i0=i|0,j0=j|0,k0=k|0,a=i-i0,b=j-j0,c=k-k0;o.fill(0)
       for(let q=0;q<8;q++){const p=many*(Math.min(w-1,i0+(q&1))+w*(Math.min(h-1,j0+(q>>1&1))+h*Math.min(d-1,k0+(q>>2)))),m=(q&1?a:1-a)*(q&2?b:1-b)*(q&4?c:1-c);o[0]+=m*f[p];o[1]+=m*f[p+1];o[2]+=m*f[p+2];if(burning){o[3]+=m*f[p+3];o[4]+=m*f[p+4];o[5]+=m*f[p+5]}}
    }
    const sq=new Float32Array(256).map((_,i)=>(i/255)**2),got=[0,0,0,0,0,0],glow=new Float32Array(256).map((_,i)=>(i/64)**2),many=burning?6:3
    for(let pass=0;pass<bounces;pass++){
-      const to=new Float32Array(many*n)
+      // The light of the light is soft: half of the rays will do where neighbours share.
+      const to=new Float32Array(many*n),stride=burning&&pass?2:1
       for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
          const q=i+w*(j+h*k);if(!good[q])continue
+         const way=turns[burning?(i&1)+2*(j&1)+4*(k&1):0]
          const px=(i+.5)*cell/size,py=(j+.5)*cell/size,pz=(k+.5)*cell/size,own=room[vox(px|0,py|0,pz|0)];let r=0,g=0,b=0,fr=0,fg=0,fb=0,open=0,back=0
-         for(let a=0;a<rays;a++){
+         for(let a=0;a<rays;a+=stride){
             const dx=way[3*a],dy=way[3*a+1],dz=way[3*a+2],sx=dx>0?1:0,sy=dy>0?3:2,sz=dz>0?5:4,ax=Math.abs(dx),ay=Math.abs(dy),az=Math.abs(dz);let left=1,x=px,y=py,z=pz,step=.7,first=true,last=-1
             for(;;x+=dx*step,y+=dy*step,z+=dz*step){
                if(x<0||z<0||x>=nx||z>=nz||y>=ny){if(dy>0)open+=left;else{const m=left*.05;r+=m*.9;g+=m;b+=m}break}
@@ -147,7 +156,23 @@ export function solve({box,size,n:[nx,ny,nz],ink,lean,fire}:Survey,cell:number,s
             }
          }
          if(!pass){sky[q]=open/ups;if(back>rays*.22)good[q]=0}
-         to[many*q]=r/rays;to[many*q+1]=g/rays;to[many*q+2]=b/rays;if(burning){to[6*q+3]=fr/rays;to[6*q+4]=fg/rays;to[6*q+5]=fb/rays}
+         const f=stride/rays;to[many*q]=r*f;to[many*q+1]=g*f;to[many*q+2]=b*f;if(burning){to[6*q+3]=fr*f;to[6*q+4]=fg*f;to[6*q+5]=fb*f}
+      }
+      if(burning)for(let round=0;round<3;round++){
+         const was=to.slice()
+         for(let k=0;k<d;k++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+            const q=i+w*(j+h*k);if(!good[q])continue
+            let m=2;const sum=[2*was[6*q+3],2*was[6*q+4],2*was[6*q+5]]
+            for(const [a,c,e] of ways){
+               const x=i+a,y=j+c,z=k+e;if(x<0||y<0||z<0||x>=w||y>=h||z>=d)continue
+               const o=x+w*(y+h*z);if(!good[o])continue
+               // Not through a wall.
+               let shut=false;for(let s=0;s<=4&&!shut;s++){const f=s/4,v=vox(((i+.5+a*f)*cell/size)|0,((j+.5+c*f)*cell/size)|0,((k+.5+e*f)*cell/size)|0),l=a?0:c?2:4;shut=Math.max(ink[l][4*v+3],ink[l+1][4*v+3])>90}
+               if(shut)continue
+               m++;for(let c=0;c<3;c++)sum[c]+=was[6*o+3+c]
+            }
+            for(let c=0;c<3;c++)to[6*q+3+c]=sum[c]/m
+         }
       }
       // Whoever sits in the rock takes over what is known outside of it, or every wall would be dark at its foot.
       const known=good.slice()
