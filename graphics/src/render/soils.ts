@@ -170,7 +170,8 @@ const isleRock=bluff(`Crag c=cragOf(own_,way_,px_,py_,warp_,grain_,stroke.x);flo
    vec3 rock=mix(vec3(.315,.265,.305),vec3(.725,.615,.505),tone);
    rock=mix(rock,vec3(.545,.505,.555),.50*smoothstep(.48,.70,warp_.g+.3*stroke.y));
    rock=mix(rock,vec3(.80,.60,.45),.32*smoothstep(.52,.72,warp_.b+.3*stroke.z));
-   rock*=mix(1.,c.worn,cracked);tilt*=smoothstep(.40,.80,cracked);`)
+   rock*=mix(1.,c.worn,cracked);tilt*=smoothstep(.40,.80,cracked);
+   rock=mix(rock,vec3(.655,.665,.735)*mix(.80,1.16,tone),cool);`)
 // Under the ground: great planes that lean this way and that, plum and umber,
 // with a pale vein through them here and there.
 const caveRock=bluff(`Flow c=flowOf(own_,way_,px_,py_,warp_,grain_);float tone=c.tone;vec3 tilt=c.tilt;
@@ -178,10 +179,11 @@ const caveRock=bluff(`Flow c=flowOf(own_,way_,px_,py_,warp_,grain_);float tone=c
    rock=mix(rock,vec3(.445,.500,.520),.45*smoothstep(.48,.70,warp_.g+.3*stroke.y));
    rock=mix(rock,vec3(.780,.560,.430),.34*smoothstep(.52,.72,warp_.b+.3*stroke.z));
    rock=mix(rock*mix(1.,c.worn,cracked),vec3(.86,.74,.66),c.vein*cracked);tilt*=smoothstep(.40,.80,cracked);`)
-/** `cracked` is how old it looks: 1 is a cliff, about a third is stone that somebody has dressed. */
-export function cliff(u:Fields,{cave=false,cracked=.8}={}){
+/** `cracked` is how old it looks: 1 is a cliff, about a third is stone that somebody has dressed. `cool` makes it pale
+ *  and grey, for a path that has to show between warm walls. */
+export function cliff(u:Fields,{cave=false,cracked=.8,cool=0}={}){
    u.plates??={value:fracture()}
-   const m=material(u,`const float cracked=${cracked.toFixed(2)};\n`+(cave?caveRock:isleRock))
+   const m=material(u,`const float cracked=${cracked.toFixed(2)},cool=${cool.toFixed(2)};\n`+(cave?caveRock:isleRock))
    m.fragmentShader=m.fragmentShader.replace('void main(){',(cave?flowstone:crag)+closeup+'\nvoid main(){')
    return m
 }
