@@ -64,12 +64,15 @@ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
 float sat(float x){return clamp(x,0.,1.);}
 // What everything round about throws back of a sun of one, and how much of the sky is open there. Two looks, a step and
 // three steps out from the surface, so a wall takes its light from what it faces. See lattice.ts.
+// How far the lattice reaches here: nothing outside its box, where every paint keeps the light it has without one.
+float knows=0.;
 vec4 rung(vec3 a,float layer){if(latticeFire.y>0.)a.y=clamp(a.y*.5,latticeFire.z,.5-latticeFire.z)+layer;return textureLod(latticeVolume,a,0.);}
 vec4 lattice(vec3 p,vec3 n){
    if(latticeTune.y<=0.)return vec4(0.,0.,0.,1.);
    vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a);
    vec4 q=rung(a,0.),w=rung(b,0.);q=.6*q*q+.4*w*w;
-   return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y);
+   knows=smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y;
+   return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),knows);
 }
 // And what it throws back of whatever burns there, by day and by night. In the upper half of the volume, on islands that have it.
 vec3 embers(vec3 p,vec3 n){

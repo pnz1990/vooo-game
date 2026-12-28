@@ -25,7 +25,7 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float hot=light*smoothstep(.63-broad,.87,lambert);
  float sky=indirect*(.395+.325*bounce);
  #ifndef LID
- vec4 around=lattice(p,n);sky*=mix(1.,mix(.66,1.06,around.a),latticeTune.y);
+ vec4 around=lattice(p,n);sky*=mix(1.,mix(.66,1.06,around.a),knows);
  #endif
  float sunThrough=underLeaf(p,n);
  vec3 daylight=mix(vec3(.27,.36,.66),vec3(1.),day);

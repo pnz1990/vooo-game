@@ -63,7 +63,7 @@ export function meadowMaterial(u:Fields,petals=false){
     vec3 amb=ambientSky()*(.42+.31*n.y)*indirect;
     vec3 warm=lightColour();
     #ifndef LID
-    vec4 around=lattice(P,vec3(0.,1.,0.));amb=amb*mix(1.,mix(.34,1.08,around.a),latticeTune.y)+around.rgb*warm*latticeTune.x*.8*indirect;
+    vec4 around=lattice(P,vec3(0.,1.,0.));amb=amb*mix(1.,mix(.34,1.08,around.a),knows)+around.rgb*warm*latticeTune.x*.8*indirect;
     #endif
     vec3 fill=vec3(.071,.157,.036)*day*indirect;
     float transmissionGlow=transmission*(.22+.85*back)*smoothstep(.1,.65,blade);
