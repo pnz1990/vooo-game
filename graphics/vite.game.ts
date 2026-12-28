@@ -24,6 +24,9 @@ export default defineConfig({
   plugins:[travel,door],
   resolve:{alias:[{find:/^\.\/orchestra\/player$/,replacement:resolve('shell/sound/player.ts')}]},
   base:'./',
+  // Work trees share one node_modules by a link. Were this kept in there, the servers of two of them would change it under
+  // each other's feet, and pages would never load.
+  cacheDir:resolve('dist/.vite'),
   server:{host:'127.0.0.1',port:5199,fs:{allow:[resolve('..')]},open:false},
   preview:{host:'127.0.0.1',port:4199},
   worker:{format:'es'},
