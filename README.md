@@ -1,6 +1,6 @@
 # VOOO: The World That Forgot Its Song
 
-A musical adventure in 3D, made for Theo. Vooo sails from island to island, learns each island's
+A musical adventure in 3D, made for my son. Vooo sails from island to island, learns each island's
 forgotten song on Grandmother Bramble's blue melodica, solves its riddles with the gear he finds,
 and helps its guardian remember.
 
