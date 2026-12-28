@@ -26,7 +26,7 @@ export function meadowMaterial(u:Fields,petals=false){
    ao=.67+.32*cup;
    thin=.22;
    if(C.g>.49)base=base*.85+vec3(.06);
-   calm=1.;
+   calm=.72;
    rim=.38;
    rough=.93;
  `:/*glsl*/`

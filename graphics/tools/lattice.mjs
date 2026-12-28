@@ -15,7 +15,7 @@ const plans={
    // `fire`: something burns here, and that light goes round the corner as well.
    volcano:{box:[-84,-2,-164,144,52,274],size:1,cell:2,fire:true},
    // `sealed`: a cave with a fire in it under rock that is thinner than a voxel here and there, see `solve`.
-   grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true,sealed:[0,0,13.4,10.2,-9,11.9]},
+   grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true},
    // `ready`: what else there is to do on the page before one looks. The rooms of the factory are hidden from each other, and the
    // lamps of the hall and of the tower are kept in two volumes. The sun comes in where the glass is.
    banana:{box:[-10,-12,-90,172,120,172],size:1,cell:2.5,fire:true,hour:13,skip:'^(Panes|Windows|Glass|Tower panes|Clock face|Clock from behind|Smoke|Steam|Embers)',
