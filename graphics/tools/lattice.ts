@@ -30,7 +30,7 @@ vec3 probed(vec3 radiance,vec3 P){
    m.fragmentShader=f;m.uniforms={...m.uniforms,probeMode:mode};m.needsUpdate=true
    return true
 }
-export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record<string,number>={}):Promise<Survey>{
+export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record<string,number>={},apart?:RegExp):Promise<Survey>{
    const {renderer:R,scene,u}=g,n=[box.w,box.h,box.d].map(v=>Math.round(v/size)) as [number,number,number],[nx,ny,nz]=n,mode={value:0}
    // Whatever is not there for good, or cannot be asked, stays out of it.
    const put:[T.Object3D,number][]=[],told=new Set<T.Material>()
@@ -39,7 +39,7 @@ export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record
       const m=(o as T.Mesh).isMesh?[(o as T.Mesh).material].flat()[0] as T.ShaderMaterial:undefined
       put.push([o,o.layers.mask])
       if(m&&!told.has(m)&&(m as T.ShaderMaterial).isShaderMaterial&&!m.transparent&&honest(m,mode))told.add(m)
-      const out=!m||!told.has(m)||(o as unknown as T.SkinnedMesh).isSkinnedMesh||skip.test(name)
+      const out=!m||!told.has(m)||(o as unknown as T.SkinnedMesh).isSkinnedMesh||skip.test(name)||!!apart?.test(name)
       o.layers.mask=out?0:1
    })
    scene.updateMatrixWorld(true)
