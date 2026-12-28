@@ -14,7 +14,6 @@ const plans={
    berry:{box:[-62,-2,-190,200,52,220],size:1,cell:2.5},
    // `fire`: something burns here, and that light goes round the corner as well.
    volcano:{box:[-84,-2,-164,144,52,274],size:1,cell:2,fire:true},
-   // `sealed`: a cave with a fire in it under rock that is thinner than a voxel here and there, see `solve`.
    grape:{box:[-98,-3,-96,196,44,192],size:1,cell:2,fire:true},
    // `ready`: what else there is to do on the page before one looks. The rooms of the factory are hidden from each other, and the
    // lamps of the hall and of the tower are kept in two volumes. The sun comes in where the glass is.
@@ -32,7 +31,8 @@ const plans={
          g.bank.lamped.value=1;g.u.day.value=1;g.u.gold.value=0
       }}
    // More a plan may say, for a room that is hidden from anywhere else: `stand`, a spot to look from; `skip`, the names of
-   // what does not belong to it; `lit`, what the lights are set to while the fire is looked at; `hour`, when that is.
+   // what does not belong to it; `lit`, what the lights are set to while the fire is looked at; `hour`, when that is; `sealed`,
+   // a cave under rock so thin that its fire would shine through, see `solve`.
 }
 // What comes and goes, flies about, is grass or belongs to the sky. By the beginning of a name, of a thing or of what it
 // hangs on: looked for anywhere, `Pip` took the pipes along, `Meadow` the roof of a hollow and `sky` every skylight.

@@ -33,4 +33,4 @@ play(({qa,replay,persist,canvas})=>{
       })},
       warm:idle=>g.warm(idle)
    }
-},{tick})
+},{tick},new URL('./light.bin',import.meta.url))

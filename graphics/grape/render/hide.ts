@@ -1,6 +1,8 @@
 import {material} from '../../src/render/surface'
+import {split} from './paints'
 import type {Fields} from '../../src/render/field'
-import {emboss} from '../../src/render/emboss'
+import {flowstone} from '../../src/render/flowstone'
+import {fracture} from '../../src/art/rock'
 import {scalesInSpace} from '../../src/render/scales'
 
 // Moss, grass and rock over something that has scales. As long as it sleeps
@@ -28,9 +30,19 @@ export const hidePaint=/*glsl*/`
    float show_=mix(.16+.30*smoothstep(.52,.70,pattern.g),1.,roused);
    float seam_=mix(1.,smoothstep(.02,.17,s_.x),show_);
    float strata=texture(randomField,vec2(lean_*.05+P.y*.04,P.y*.36+.14*lean_+.6*(paint.r-.5))).r;
-   float crack=smoothstep(.10,.0,abs(fract(P.y*.46+.13*lean_+.9*(pattern.g-.5)+.3*paint.g)-.5)-.40)*(1.-roused);
    vec3 rock=mix(vec3(.215,.190,.275),vec3(.600,.540,.610),sat(.38+.55*(id-.5)*show_+1.4*(strata-.5)*(1.-.7*roused)+.6*(paint.r-.5)+.55*stroke.x));
-   rock=mix(rock*.62,rock,seam_);rock*=1.-.36*crack;
+   rock=mix(rock*.62,rock,seam_);
+   // Asleep she is rock in great planes, the same as what stands round the valley.
+   float sleep_=(1.-roused)*(1.-flat_);
+   if(sleep_>.01){
+      vec3 px_=dFdx(P),py_=dFdy(P),way_=facing(n,px_,py_);Faces wall_=facesOf(P,way_,px_,py_);
+      vec4 warp_=lay(randomField,wall_,.055,vec2(0.),6.),grain_=lay(randomField,wall_,.43,vec2(0.));
+      Flow stone_=flowOf(P,way_,px_,py_,warp_,grain_);
+      splitOf(stone_,P,way_,px_,py_,warp_,grain_);
+      vec3 cliff_=mix(vec3(.220,.205,.265),vec3(.675,.605,.565),sat(stone_.tone+.30*(id-.5)*show_))*stone_.worn*mix(.78,1.,seam_);
+      cliff_=mix(cliff_,vec3(.590,.480,.400),stone_.vein);
+      rock=mix(rock,cliff_,sleep_);n=normalize(n+stone_.tilt*.8*sleep_);
+   }
    vec3 lie_=n;float plate_=1.;
    if(roused>.001){
       // Awake it is her back: plates of stone that have grown into her skin, fewer and fewer of them further down.
@@ -46,7 +58,7 @@ export const hidePaint=/*glsl*/`
    rock=mix(rock,mix(vec3(.46,.48,.45),vec3(.66,.67,.58),sat(.5+1.5*(grit.r-.5)+.9*stroke.z)),.36*crust);
    float path=1.-smoothstep(-.1,.3,patchUV.x+(paint.g-.5)*.8);
    float mossy=smoothstep(.30,.62,lie_.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5)-roused*(.20+.16*plate_+.9*(paint.b-.5)));
-   float hanging=smoothstep(.50,.84,mix(texture(randomField,P.xy*vec2(.36,.05)+.2).r,texture(randomField,P.zy*vec2(.36,.05)+.2).r,side_)+.16*n.y+.05)*(1.-roused);
+   float hanging=smoothstep(.52,.74,.72*mix(texture(randomField,P.xy*vec2(.30,.11)+.2).r,texture(randomField,P.zy*vec2(.30,.11)+.2).r,side_)+.30*grit.g+.22*n.y+.02)*(1.-roused);
    vec3 land=mix(rock,moss,sat(mossy+hanging*.72));
    land=mix(land,mix(vec3(.36,.27,.26),vec3(.66,.52,.44),sat(.5+1.2*(paint.g-.5)+.3*(grit.g-.5))),path*step(.001,C.r)*step(patchUV.x,3.)*smoothstep(.4,.7,n.y));
    float wet=1.-smoothstep(.06,.50,P.y+.3*(paint.g-.5));
@@ -69,4 +81,4 @@ export const hideGrowth=/*glsl*/`
    float mossy=smoothstep(.36,.70,n.y*.86+.42*(paint.g-.5)+.30*(grit.g-.5)+.16*(pattern.r-.5));
    grows=mossy*smoothstep(.0,.55,patchUV.x+(paint.g-.5)*.8)*smoothstep(.45,.9,P.y)*(1.-roused);
 `
-export const hideOf=(u:Fields)=>{const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+emboss+scalesInSpace+'\nvoid main(){');return m}
+export const hideOf=(u:Fields)=>{u.plates??={value:fracture()};const m=material(u,hidePaint,{roused});m.fragmentShader=m.fragmentShader.replace('void main(){','uniform float roused;\n'+flowstone+split+scalesInSpace+'\nvoid main(){');return m}

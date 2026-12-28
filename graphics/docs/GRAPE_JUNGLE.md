@@ -45,6 +45,17 @@ The main errand is written first in the book, everything else in any order.
 | Side | The bat's round | the Treetops | Zip flies ahead, once round the temple, through twelve rings under the parasol. A Star Seed. |
 | | Three Star Seeds, chests, Moss, an Echo Tablet | | |
 
+## Its light and its rock
+
+`grape/light.bin` holds what the island throws back of the sun, and of whatever burns (`src/render/lattice.ts`). After
+changing the lie of the land, what stands on it or its colours: `node tools/lattice.mjs grape`. How much of it counts is
+said in `corners()` in `grape/render/jungle.ts`: less inside the hill, or the fire would fill up the great shadow on the
+wall, and none while she walks, for it was worked out from how everything lies there at the beginning.
+
+The walls of the valley, the hill as long as it sleeps and the cave in it are all the same rock: the great planes of
+`src/render/flowstone.ts`, split once more from near (`split` in `grape/render/paints.ts`). It is slate in the shade and
+warm in the sun, never violet: the crowns and the air are, and everything ran together when the rock was too.
+
 ## Described once
 
 Everything that stands in the jungle is a *part* (`src/gameplay/parts.ts`): one object that knows its picture, its body,

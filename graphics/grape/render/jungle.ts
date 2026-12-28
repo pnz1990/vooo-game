@@ -7,7 +7,7 @@ import {Visibility} from '../../src/render/visibility'
 import {WaterStage} from '../../src/render/waterStage'
 import {motes,shafts,type Shaft} from '../../src/environment/shafts'
 import {ranges} from '../../src/world/ranges'
-import {V,smooth} from '../../src/math'
+import {V,mix,smooth} from '../../src/math'
 import type {Run} from '../game/run'
 import {lotuses,giants} from '../stage/flora'
 import {onBack,standing} from '../stage/hill'
@@ -100,6 +100,14 @@ export class Jungle extends WaterStage{
       this.lake.dry(this.renderer,this.camera,this.raw);this.renderer.setRenderTarget(null)
       return super.warm(idle)
    }
+   /** What the island throws back was worked out from how it lies there at the beginning. Up in the air none of that is
+    * round him any more, and every paint has the light it has without. Inside there is less of it, or the fire would fill up
+    * the great shadow on the wall. */
+   private corners(){
+      const {latticeSpan:{value:span},latticeTune:{value:tune},latticeFire:{value:fire}}=this.u as Record<string,{value:T.Vector4}>
+      if(span.x<=1)return
+      const {within}=this.mood;tune.x=14;tune.y=this.aloft?0:mix(.85,.55,within);fire.x=this.aloft?0:mix(3.2,2.3,within)
+   }
    draw(t=this.time){
       this.beginFrame(t)
       const {camera:{position:e},run}=this,inside=run?.hollow
@@ -113,7 +121,7 @@ export class Jungle extends WaterStage{
          if(this.buried||hall)inside.play.render(this.renderer,this.scene,t)
       }
       this.visibility.raised=this.isle.heave.high.value
-      this.mood.mix()
+      this.mood.mix();this.corners()
       this.direct?.(t)
       this.drawWater(this.focus,this.visibility,this.sight)
    }
