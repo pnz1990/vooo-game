@@ -47,4 +47,4 @@ play(({qa,replay,persist,audio,muted,canvas})=>{
       // Behind the last page the king goes on dancing.
       encore:()=>{}
    }
-},{tick})
+},{tick},new URL('./light.bin',import.meta.url))

@@ -283,7 +283,7 @@ export function cavern(u:Fields){
    slideBody(boughs)
    stumpBody(stubs,rng(77))
    creepers(fine,r);boulders(stone,rng(78))
-   const wood1=bark(u),rock=cliff(u),earth=humus(u)
+   const wood1=bark(u),rock=cliff(u,{cave:true}),earth=humus(u)
    const trunk=pillarOfRoot(rng(88))
    root.add(shellRock.mesh(rock,'Hall'),stone.mesh(rock,'Hall blocks'),vaults.mesh(wood1,'Ribs'),trunk.mesh(wood1,'Taproot'),limb.mesh(wood1,'Hollow roots'),boughs.mesh(wood1,'Slide'),stubs.mesh(wood1,'Stump'),fine.mesh(wood1,'Rootlets'),
       turf.mesh(earth,'Hall floor'),shelves.mesh(earth,'Shelves'),wet.mesh(rock,'Pool bed'))

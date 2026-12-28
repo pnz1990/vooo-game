@@ -29,7 +29,9 @@ const plans={
          const map=a.map.clone();map.image={data:all,width:W,height:H,depth:D};map.needsUpdate=true
          g.bank.hallVolume.value=map;g.bank.hallMin.value=a.min;g.bank.hallSpan.value=a.span.clone().set(W*c,H*c,D*c)
          g.bank.lamped.value=1;g.u.day.value=1;g.u.gold.value=0
-      }}
+      }},
+   // Only the Root Hollows, with the wells in the turf counted among the fires, for no sun comes down there by itself.
+   cherry:{box:[-26,22,-26,52,23,62],size:.5,cell:1,fire:true,stand:[0,27.6,9],skip:'Under the sky',lit:{sunlight:1},hour:11}
    // More a plan may say, for a room that is hidden from anywhere else: `stand`, a spot to look from; `skip`, the names of
    // what does not belong to it; `lit`, what the lights are set to while the fire is looked at; `hour`, when that is; `sealed`,
    // a cave under rock so thin that its fire would shine through, see `solve`.

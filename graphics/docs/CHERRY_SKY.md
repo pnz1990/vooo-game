@@ -145,6 +145,13 @@ All six sections are open. While the level was being built they opened one at a 
 - `stage/hollows.ts` is the atlas of the hall, in degrees and metres round the taproot. `cavern` builds the rock,
   the roots and the slide, `undergrowth` what grows on them, `awakening` the blossoms that open at the end, and
   `glows` lists what shines. `render/glow.ts` bakes those lights into two volumes, one asleep and one awake.
+- `light.bin` is what the walls and the ground of the hall throw back of all that glows there (`src/render/lattice.ts`).
+  Only the hall has one: everything under the open sky and in the trunk keeps its own light. It is worked out while the
+  flower sleeps, and `HOLLOWS` in `field.ts` makes it stronger and warmer where the hall has woken. After changing the
+  shapes, colours or lamps of the hall run `node tools/lattice.mjs cherry`.
+- Rock is `cliff` in `src/render/soils.ts`: the shared crag outside, the shared flowstone in the hall (`cave`), and with
+  `cracked` turned down the stone that somebody has dressed. Blossom further off than a few strides is painted in strokes
+  and lumps of light and shade, not flower by flower (`dabbed` in `src/render/blossom.ts`).
 - `game/depths.ts` runs the hall: dew and light, the fern, the worm, the flower, the scenes and the hints.
   `render/marvels.ts` shows it, with `dew`, `lotus` and `pool`.
 - `render/mere.ts` is all water that lies still or runs over the ground: the pond, the brooks and the pool of the

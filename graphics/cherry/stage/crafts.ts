@@ -71,7 +71,7 @@ export function lanterns(u:Fields,shades?:Shades){
       wood.beam(at(x,(Number.isFinite(g)?g:60.7)-.5,n),at(x+.06,y+.35,n),.13,.13,oak,0,.8)
    }
    piping(metal,Array.from({length:13},(_,i)=>{const f=i/12;return at(mix(line.a[0],line.b[0],f),mix(line.a[2],line.b[2],f)-3.6*f*(1-f),mix(line.a[1],line.b[1],f))}),.022,rope,5,1)
-   root.add(wood.mesh(joinery(u),'Lamp posts'),metal.mesh(celPaint(u,shy+'rim=.16;'),'Lantern metal'),paper.mesh(glowing(u),'Lantern paper'),stone.mesh(cliff(u),'Stone lanterns'))
+   root.add(wood.mesh(joinery(u),'Lamp posts'),metal.mesh(celPaint(u,shy+'rim=.16;'),'Lantern metal'),paper.mesh(glowing(u),'Lantern paper'),stone.mesh(cliff(u,{cracked:.35}),'Stone lanterns'))
    for(const m of root.children)if(m.name==='Lantern metal'||m.name==='Lantern paper')m.userData.noClip=true
    shades?.register(root,STILL)
    return root
@@ -118,7 +118,7 @@ export function halls(u:Fields,shades?:Shades){
    root.name='Pavilions'
    pavilion(wood,tiles,trim,stone,-18.6,16.4,.5,1.5);pavilion(wood,tiles,trim,stone,18.4,15.6,-.42,1.5)
    root.add(wood.mesh(joinery(u),'Pavilion timber'),tiles.mesh(celPaint(u,'vec3 stroke=brush(P.xz*.3+P.y*.2);base*=.86+.5*stroke.r;rim=.2;'),'Blue tiles'),
-      trim.mesh(celPaint(u,'rim=.2;'),'Ridge tiles'),stone.mesh(cliff(u),'Pavilion plinths'))
+      trim.mesh(celPaint(u,'rim=.2;'),'Ridge tiles'),stone.mesh(cliff(u,{cracked:.35}),'Pavilion plinths'))
    shades?.register(root,STILL)
    return root
 }
