@@ -53,7 +53,8 @@ export function vaults(earthy:T.Material,rock:T.Material){
          if(!cell(i,j+1))edge(c[2],c[3])
          if(!cell(i-1,j))edge(c[3],c[0])
       }
-      for(const [b,mat,name] of [[over,earthy,'Skin over '],[under,rock,'Vault of '],[lip,rock,'Lip of ']] as const){
+      // The lip stands in the wall outside and wears its paint: with that of the vault it was a pale patch in it.
+      for(const [b,mat,name] of [[over,earthy,'Skin over '],[under,rock,'Vault of '],[lip,earthy,'Lip of ']] as const){
          if(!b.count)continue
          const m=b.mesh(mat,name+h.name)
          m.geometry.computeBoundingBox()
