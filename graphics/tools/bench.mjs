@@ -30,7 +30,7 @@ if(floor||process.argv[2]==='--compare'){
    const mean=l=>l.reduce((p,q)=>p+q,0)/l.length;rows.push(['all',f1(mean(all[0])),f1(mean(all[1])),(mean(all[0])/mean(all[1])).toFixed(1)+'x',f1(mean(all[2])),f1(mean(all[3])),(mean(all[2])/mean(all[3])).toFixed(1)+'x','','','','','',''])
    for(const r of rows)console.log(r.map((c,i)=>i?String(c).padStart(10):String(c).padEnd(9)).join(''))
    if(floor){
-      const card=mean(all[0])/mean(all[1]),script=mean(all[2])/mean(all[3]),slow=Object.keys(b.isles).filter(n=>b.isles[n].card>a.isles[n].card*1.02||b.isles[n].script>a.isles[n].script*1.02),good=card>=1.35&&script>=1.35&&!slow.length
+      const card=mean(all[0])/mean(all[1]),script=mean(all[2])/mean(all[3]),slow=Object.keys(b.isles).filter(n=>a.isles[n]).filter(n=>b.isles[n].card>a.isles[n].card*1.02||b.isles[n].script>a.isles[n].script*1.02),good=card>=1.35&&script>=1.35&&!slow.length
       console.log(`${good?'above':'BELOW'} the floor of 1.35: card ${card.toFixed(2)}, script ${script.toFixed(2)}, left for the picture ${(mean(all[0])/1.35-mean(all[1])).toFixed(2)} ms${slow.length?', slower than it was: '+slow.join(', '):''}`);process.exit(good?0:1)
    }
    process.exit(0)
