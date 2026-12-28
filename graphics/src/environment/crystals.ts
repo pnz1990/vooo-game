@@ -47,7 +47,7 @@ export function bunch(d:Draft,w:Dice,foot:V,dir:V,size:number,hue:Hue|readonly H
 }
 export const crystalPaint=/*glsl*/`
    vec3 v_=normalize(cameraPosition-P);
-   vec4 g_=texture(randomField,P.xz*.37+P.y*.29),h_=texture(randomField,(P.xy+v_.xy*.30)*1.1+C.rg);
+   vec4 g_=texture(randomField,P.xz*.37+P.y*.29),h_=texture(randomField,(abs(n.y)>.7?P.xz*.40+v_.xz*.14:P.xy*1.1+v_.xy*.33)+C.rg);
    float edge_=1.-smoothstep(.0,.55,A.y),glance=pow(1.-abs(dot(n,v_)),1.6),cloud_=smoothstep(.32,.70,h_.r*.6+g_.g*.4),up_=patchUV.y;
    // From near one sees layers in it, across its length.
    float layer_=smoothstep(.10,.0,abs(fract(up_*5.+g_.r*1.3+patchUV.x*7.)-.5)-.40)*near(P,3.,12.);

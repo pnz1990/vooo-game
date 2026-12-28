@@ -10,7 +10,7 @@ import {material} from '../../src/render/surface'
 import type {Place} from '../game/places'
 import type {Run} from '../game/run'
 import type {Isle} from '../stage/island'
-import {comb} from '../stage/land'
+import {comb,ground} from '../stage/land'
 import type {Great} from './great'
 
 // Eight long crystals in a row, and each has a note. Whoever walks on them hears nothing. Whoever comes down on one from
@@ -39,16 +39,16 @@ export class Steps implements Part<Place>{
          const root=new T.Group(),d=new Draft(),long=lengthOf(i),wide=comb.wide/2-.07,c=new T.Color(inks[i]),pale=c.clone().lerp(new T.Color(1,1,1),.62),k=new T.Color(),heat={value:0},v=new V()
          root.name='Singing step '+(i+1)
          // One long crystal that lies there, its top cut level and worn by feet; the edges are cut off.
-         const cut=[[-wide,-.16],[-wide+.15,0],[wide-.15,0],[wide,-.16],[wide*.72,-.62],[-wide*.72,-.62]] as const,rows=9
+         const cut=[[-wide,-.16],[-wide+.15,0],[wide-.15,0],[wide,-.16],[wide*.72,-.62],[-wide*.72,-.62]] as const,ends=[0,.07,.2,.32,.44,.56,.68,.80,.93,1],rows=9
          for(let e=0;e<6;e++){
             const [x0,y0]=cut[e],[x1,y1]=cut[(e+1)%6],first=d.count
             for(let j=0;j<=rows;j++)for(const s of [0,.5,1]){
-               const f=j/rows,end=f>.93?(f-.93)/.07:0,x=mix(x0,x1,s)*(1-.24*end),y=mix(y0,y1,s)-(mix(y0,y1,s)<-.3?0:.16*end)
+               const f=ends[j],end=Math.max(0,.07-f,f-.93)/.07,x=mix(x0,x1,s)*(1-.24*end),y=mix(y0,y1,s)-(mix(y0,y1,s)<-.3?0:.16*end)
                k.copy(c).lerp(pale,e===1?.55+.35*f:.12+.25*(1-s));d.point(v.set(x,y,long*.44-f*long),k,i*.13,f,1,s===.5?1:0,i*.119)
             }
             d.join(first,2,rows)
          }
-         const tip=d.count;for(const [x,y] of cut)d.point(v.set(x*.76,y-(y<-.3?0:.16),long*.44-long),pale,i*.13,1,1,0,i*.119);for(let j=1;j<5;j++)d.triangle(tip,tip+j,tip+j+1)
+         for(const f of [0,1]){const tip=d.count;for(const [x,y] of cut)d.point(v.set(x*.76,y-(y<-.3?0:.16),long*(.44-f)),pale,i*.13,f,1,0,i*.119);for(let j=1;j<5;j++)d.triangle(tip,tip+(f?j:j+1),tip+(f?j+1:j))}
          const m=material(u,crystalPaint+'add+=C*heat*(.55+.65*cloud_+.3*glance);base*=mix(.80,1.15,heat);',{...flora.to,heat},T.DoubleSide);m.fragmentShader='uniform vec4 lure,chime;uniform float chimeFar,heat;\n'+m.fragmentShader
          root.add(d.mesh(m,'Step'));root.position.copy(middle(i));return {mover:site.mover(root),heat,dip:0,glow:0}
       })
@@ -56,7 +56,12 @@ export class Steps implements Part<Place>{
       const b=new Smith(41),x0=comb.x,wide=comb.wide*comb.count
       b.solid(new V(x0+wide/2,comb.y+.02,-south+.35),new V(1,0,0),new V(0,1,0),new V(0,0,1),wide/2+.5,.36,.62,0xb78a4c)
       for(let i=0;i<comb.count;i++)b.lathe(x0+comb.wide*(i+.5),south-.30,[[.36,comb.y+.34],[.36,comb.y+.48],[.30,comb.y+.55],[.10,comb.y+.58],[0,comb.y+.58]],0xd8b06a,22)
-      site.set(b.mesh(material(u,'vec4 g_=texture(randomField,P.xz*.6+P.y*.4),h_=texture(randomField,P.xz*2.3+P.y);base=C*(.62+.46*g_.r+.20*h_.g);float moss_=smoothstep(.56,.70,g_.b*.7+.4*(n.y-.4)*g_.g+.2*h_.r);base=mix(base,dye(vec3(.90,.66,.76)),moss_*.8);n=normalize(n+(h_.rgb-.5)*.2*detail);ao=A.x;rough=.92;rim=.2;'),'The bar'))
+      // It stands on short legs, for the ground falls away towards the brook.
+      for(const k of [.4,2.7,5.3,7.6]){const x=x0+comb.wide*k,y=ground(x,south-.35);b.lathe(x,south-.35,[[.30,comb.y-.30],[.27,mix(comb.y-.3,y,.5)],[.36,y+.10],[.38,y-.25]],0xa87c42,20)}
+      site.set(b.mesh(material(u,`vec4 g_=texture(randomField,vec2(P.x*.31,.4)),h_=texture(randomField,P.xz*2.3+P.y);base=C*(.62+.46*g_.r+.20*h_.g);
+            // Icing that has run down over the edge, and stopped.
+            float s_=(P.x+P.z)/.46+.35*g_.g,w_=fract(s_)*2.-1.,edge_=.13+(.05+.36*fract(sin(floor(s_)*12.9898)*43758.5453))*sqrt(max(0.,1.-w_*w_))-(${(comb.y+.38).toFixed(2)}-P.y),ice_=smoothstep(-.008,.008,edge_);
+            base=mix(base*mix(.72,1.,smoothstep(.0,-.05,edge_)),dye(vec3(.93,.70,.80))*(.92+.14*g_.r),ice_);n=normalize(n+vec3(0.,-.55,0.)*ice_*smoothstep(.05,.0,edge_));ao=A.x;rough=.92;rim=.2;`),'The bar'))
       this.reset()
    }
    get done(){return this.great.has('steps')}
