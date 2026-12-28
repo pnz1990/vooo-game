@@ -67,7 +67,10 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   #endif
   #ifdef BRICK
   // The windows are high up, so a floor gets much more of them than a wall.
-  bounce*=1.-.55*housedAt;upper*=mix(1.,mix(.80,1.62,sq(skyOpen)),housedAt*day);
+  float room=housedAt*(1.-sunken);
+  bounce*=1.-.55*housedAt*(1.-knows);upper*=mix(1.,mix(.80,mix(1.62,1.36,knows),sq(skyOpen)),housedAt*day);
+  // The best of them look north, and what turns its back on them is a good deal darker.
+  upper*=mix(1.,.66+.62*smoothstep(-.9,.9,-n.z+.35*n.y),room*knows);
   #endif
   vec3 amb=((upper+bounce)*occlusion+neighbourGlow)*indirect;
   vec3 warm=lightColour();

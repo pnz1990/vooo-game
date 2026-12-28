@@ -122,6 +122,12 @@ export const ironPaint=/*glsl*/`
    base=mix(base,base*1.55+vec3(.035,.026,.016),edge*.62*(1.-.4*red));
    float run=texture(randomField,vec2(w.x*.19,w.y*.011)).r;
    base*=1.-.22*smoothstep(.52,.68,run)*(1.-step(.62,an.y));
+   #ifdef BRICK
+   // Metal takes its tone from what it faces: brass goes from umber through gold to straw, iron from violet to slate.
+   float yellow=smoothstep(2.4,4.,C.r/max(.012,C.b))*smoothstep(.42,.58,C.g/max(.01,C.r));
+   float turned=.5+.5*n.y+.55*(slow.g-.5)+.40*(quick.b-.5)+.16*stroke.x,tones=.5*smoothstep(.30,.44,turned)+.5*smoothstep(.62,.80,turned);
+   base*=mix(mix(vec3(.80,.78,.92),vec3(1.10,1.15,1.24),tones),mix(vec3(.60,.47,.40),vec3(1.24,1.20,1.10),tones),yellow);
+   #endif
    ao=A.x;rough=.80;rim=.12;
    n=normalize(n+vec3(fine.g-.5,0.,fine.b-.5)*.06*detail);
    // Heads of rivets are round, and rust is rough.

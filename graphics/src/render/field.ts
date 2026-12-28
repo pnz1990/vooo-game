@@ -64,6 +64,12 @@ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
 float sat(float x){return clamp(x,0.,1.);}
 // What everything round about throws back of a sun of one, and how much of the sky is open there. Two looks, a step and
 // three steps out from the surface, so a wall takes its light from what it faces. See lattice.ts.
+#ifdef BRICK
+// Inside the factory ambientSky knows by itself how much of the windows one sees, and the lamps are not always lit.
+uniform float lamped;
+uniform vec4 lake;
+float housedAt=0.,sunken=0.;
+#endif
 // How far the lattice reaches here: nothing outside its box, where every paint keeps the light it has without one.
 float knows=0.,openly=1.;
 vec4 rung(vec3 a,float layer){if(latticeFire.y>0.)a.y=clamp(a.y*.5,latticeFire.z,.5-latticeFire.z)+layer;return textureLod(latticeVolume,a,0.);}
@@ -73,7 +79,15 @@ vec4 lattice(vec3 p,vec3 n){
    vec4 q=rung(a,0.),w=rung(b,0.);q=.6*q*q+.4*w*w;
    knows=smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y;
    openly=mix(1.,q.a,knows);
-   return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),knows);
+   q=mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),knows);
+   #ifdef BRICK
+   q.a=mix(q.a,.88,housedAt*knows);
+   // A room lives on what is thrown back, much more so than the harbour, where walls of cream plaster stand in full sun
+   // already. And next to a patch of sun neither may burn out.
+   float thrown=dot(q.rgb,vec3(.3,.5,.2));
+   q.rgb=mix(q.rgb*.45/(1.+3.*thrown),mix(vec3(thrown),q.rgb,.82)*5./(1.+7.*thrown),housedAt);
+   #endif
+   return q;
 }
 // And what it throws back of whatever burns there, by day and by night. In the upper half of the volume, on islands that have it.
 vec3 embers(vec3 p,vec3 n){
@@ -83,7 +97,11 @@ vec3 embers(vec3 p,vec3 n){
    #ifdef ASH
    float eyes=mix(1.32,.46,openly*day);q*=eyes;w*=eyes;
    #endif
-   return (.6*q*q+.4*w*w)*2.*latticeFire.x*smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*(.93+.07*sin(t*1.3+p.x*.21+p.z*.17));
+   float burns=1.;
+   #ifdef BRICK
+   burns=mix(mix(.46,1.,lamped)*mix(3.8,1.73,day),lake.y*.62,sunken);
+   #endif
+   return (.6*q*q+.4*w*w)*2.*burns*latticeFire.x*smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*(.93+.07*sin(t*1.3+p.x*.21+p.z*.17));
 }
 // What stands near does this to the light of the point that is being painted, see aura.ts: how much of the sky it leaves,
 // how much of the sun, and what it throws back itself.
@@ -179,16 +197,14 @@ float underRoof(vec3 p){
 #ifdef BRICK
 uniform highp sampler3D hallVolume;
 uniform vec3 hallMin,hallSpan;
-uniform float lamped,inhall;
+uniform float inhall;
 // Below the floor of the hall there is no daylight but what falls through a
 // few iron grates (x, z, half as wide as it is), and a lake that glows: how
 // high it stands, how strong, how far the roots have come into bloom, and
 // whether the eye is down there.
-uniform vec4 lake;
 uniform vec3 grate[5];
 const vec2 lean=vec2(.16,.10);
 vec4 hall=vec4(0.);
-float housedAt=0.,sunken=0.;
 float cellar(vec3 p){return step(20.6,p.x)*step(p.x,109.4)*step(abs(p.z),30.6)*smoothstep(11.25,10.85,p.y);}
 // Somebody with two lamps looks for somebody else: where he is and how bright
 // they are, which way they point, how far they reach and half of how wide. A
@@ -275,7 +291,7 @@ vec3 lightColour(){
  return moodKey*sunlight*(1.-.61*wetness);
  #endif
  #ifdef BRICK
- return (1.-sunken)*mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
+ return (1.-sunken)*(1.+.18*housedAt*latticeTune.y)*mix(vec3(.20,.25,.52),mix(vec3(1.42,1.15,.79),vec3(1.80,1.02,.47),gold),day)*sunlight;
  #endif
  #ifdef PETAL
  return mix(vec3(.235,.27,.56),mix(vec3(1.27,1.10,.855),vec3(1.72,.99,.54),gold),day)*sunlight;
@@ -289,7 +305,10 @@ vec3 ambientSky(){
  #ifdef BRICK
  vec3 sky=mix(vec3(.064,.080,.185),mix(vec3(.60,.66,.80),vec3(.60,.50,.66),gold),day);
  vec3 room=mix(vec3(.112,.092,.122),mix(vec3(.345,.290,.262),vec3(.36,.240,.195),gold),day)+hall.a*mix(vec3(.03,.035,.07),vec3(.52,.445,.350),day);
- room=mix(room,mix(vec3(.105,.092,.150),vec3(.128,.136,.196),day),sunken);
+ // The light of the windows is that of the sky, so what lies in the shade is cool. What is warm in there comes from the
+ // floor and the walls the sun falls on, and the lattice knows how much of it.
+ room=mix(room,mix(vec3(.088,.080,.128),mix(vec3(.190,.190,.240),vec3(.225,.165,.205),gold),day)+hall.a*mix(vec3(.03,.04,.085),mix(vec3(.38,.46,.58),vec3(.46,.40,.50),gold),day),latticeTune.y);
+ room=mix(room,mix(vec3(.105,.092,.150),vec3(.128,.136,.196),day)*mix(1.,.48,latticeTune.y),sunken);
  return mix(sky,room,housedAt);
  #endif
  #ifdef PETAL
@@ -522,13 +541,13 @@ vec3 petalLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
 #ifdef BRICK
 vec3 workLight(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
  vec3 lamp=hall.rgb*hall.rgb*8.;
- lit+=(pigment+vec3(.013,.009,.006))*lamp*mix(mix(.30,1.,lamped)*mix(2.1,.55,day),1.25,sunken);
+ lit+=(pigment+vec3(.013,.009,.006))*lamp*mix(mix(mix(.30,.46,latticeTune.y),1.,lamped)*mix(2.1,mix(.55,.95,latticeTune.y),day),1.25,sunken);
  if(sunken>0.){
   // The syrup gives light like embers do, from below and not very far.
   float high=max(0.,pos.y-lake.x),below=.24+.86*sat(.42-.62*normal.y);
   float over=smoothstep(8.4,7.2,pos.z)*lake.y*exp(-high*.25);
   float ditch=step(8.6,pos.z)*exp(-max(0.,76.6-pos.x)*.24-max(0.,pos.x-84.)*.5-max(0.,pos.y+.3)*.20)*step(60.,pos.x);
-  lit+=(pigment+vec3(.02,.012,.004))*vec3(1.34,.80,.225)*below*(over*1.15+ditch*1.1);
+  lit+=(pigment+vec3(.02,.012,.004))*vec3(1.34,.80,.225)*below*(over*1.15+ditch*1.1)*mix(1.,.50,latticeTune.y);
   // Daylight through the grates, with their bars in it.
   vec3 sunny=mix(vec3(.30,.38,.80),mix(vec3(2.5,2.05,1.35),vec3(2.7,1.65,.80),gold),day);
   for(int i=0;i<5;i++){
@@ -661,10 +680,12 @@ vec3 air(vec3 radiance, vec3 P){
   vec3 dust=mix(vec3(.046,.038,.056),mix(mix(vec3(.190,.180,.190),vec3(.80,.605,.360),north),mix(vec3(.17,.085,.045),vec3(.70,.34,.12),north),gold*.8)*mix(.80,1.12,height),day);
   dust+=.42*hall.rgb*hall.rgb*mix(.3,1.,lamped)*mix(1.,.4,day);
   float down=cellar(P);
-  dust=mix(dust,vec3(.074,.070,.098)+vec3(.225,.142,.040)*lake.y*exp(-max(0.,P.y-lake.x)*.30),down);
+  dust=mix(dust,vec3(.074,.070,.098)+vec3(.225,.142,.040)*mix(1.,.42,latticeTune.y)*lake.y*exp(-max(0.,P.y-lake.x)*.30),down);
   // The nearest things stand clear of it, like the front of a stage.
   float deep=max(0.,path-5.);deep*=deep/(deep+16.);
-  result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*.0068)),share);
+  // Thin enough for the far wall to keep its colours, and cool where no beam lights it up.
+  dust=mix(dust,mix(dust,vec3(luma(dust))*vec3(.90,.97,1.12),.55*day*(1.-down))*mix(1.,.86,day),latticeTune.y);
+  result=mix(result,mix(radiance,dust,1.-exp(-haze*deep*mix(.0068,.0046,latticeTune.y))),share);
  }
  #elif defined(MOOD)
  // Layers of air: thicker low down over the water, and bright towards the sun.

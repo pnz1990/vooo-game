@@ -12,6 +12,13 @@ export const panePaint=/*glsl*/`
    vec3 v=normalize(P-cameraPosition);
    float low=smoothstep(-.35,.55,v.y);
    vec3 sky=mix(vec3(.93,.72,.42),vec3(.98,.86,.62),low);
+   #ifdef BRICK
+   // Old glass over the harbour: gold where the sun stands behind it, the blue of the morning everywhere else, and further
+   // down the haze over the sea with the hills in it.
+   float toSun_=smoothstep(1.25,.15,sunward(v)),hills=smoothstep(.02,-.02,v.y-.055-.09*(texture(randomField,vec2(atan(v.x,-v.z)*.41,.3)).g-.4));
+   sky=mix(mix(vec3(.80,.82,.74),vec3(.50,.70,.86),smoothstep(-.02,.62,v.y)),vec3(1.12,.88,.52),.25+.75*toSun_);
+   sky=mix(sky,sky*vec3(.62,.72,.80),hills*.7);
+   #endif
    sky=mix(sky,vec3(1.16,.60,.24),gold*.7);
    vec3 bright=mix(vec3(.045,.060,.135),sky*1.24,day);
    // In the tower somebody has put coloured glass between the clear.
