@@ -42,8 +42,11 @@ NVIDIA L4, 1920 × 1080, quality High.
 2. **Light that bounces.** `src/render/aura.ts`. How far away everything is, is painted before anything has its colour.
    Out of that every spot learns, at half size, how much of the sky its neighbours leave it and what light they throw
    at it, taken from the picture before; at full size, whether something small stands between it and the sun. Paints
-   call `nearby()` and find `skyLeft`, `sunLeft` and `neighbourGlow`. It knows only what is in the picture. Coming: a
-   lattice of probes over each island for what is not, in place of the hand placed fill lights of the halls.
+   call `nearby()` and find `skyLeft`, `sunLeft` and `neighbourGlow`. It knows only what is in the picture.
+   What is not comes from a lattice of points over the island (`src/render/lattice.ts`), worked out beforehand by
+   `node tools/lattice.mjs <isle>`: the tool looks at the island from six sides, metre by metre and with its own paints,
+   follows the sun at five hours and whatever burns round three corners, and writes `<isle>/light.bin`. Run it again after
+   changing the land, what stands on it or its colours. `?unlit` shows the picture without. .01 ms.
 3. **Many of a kind, drawn by the card.** `src/gpu/world.ts`. Everything that stands still is handed over once. In every
    picture the card itself chooses out of 27,000 to 59,000 clusters and 14,000 to 78,000 plants what is to be seen, and
    script plays back one recorded bundle. Whatever is moved, hidden or painted anew goes back to the direct way.
