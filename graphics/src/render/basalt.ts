@@ -28,18 +28,23 @@ export const basalt=(u:Fields,close=true)=>{
    vec4 grain=texture(randomField,vec2(patchUV.x*.17+A.y*7.,patchUV.y*.11));
    vec4 fine=texture(randomField,mix(vec2(patchUV.x*.62+A.y*3.,patchUV.y*.83),P.xz*.7,cap));
    vec3 stroke=(texture(daubs,mix(vec2(patchUV.x*.33+A.y,patchUV.y*.25),P.xz*.47,cap)).rgb-.425)*detail;
-   float course=patchUV.y*mix(.38,.8,fract(A.y*7.13))+A.y*31.+.045*(grain.g-.5)+.06*step(.5,fract(patchUV.x*.5));
-   float band=fract(course),mark=fract(sin(floor(course)*12.9+A.y*78.2)*437.5);
-   float joint=(1.-smoothstep(.004,.021,min(band,1.-band)))*(1.-cap)*(1.-A.z);
+   float course=patchUV.y*mix(.38,.8,fract(A.y*7.13))+A.y*31.+.075*(grain.g-.5)+.05*step(.5,fract(patchUV.x*.5));
+   float band=fract(course),mark=fract(sin(floor(course)*12.9+A.y*78.2)*437.5),off=min(band,1.-band);
+   // A course breaks off here and there, or the notches would be lines ruled round every shaft.
+   float notch=smoothstep(.34,.56,grain.b+.45*(mark-.5))*(1.-cap)*(1.-A.z);
+   float joint=(1.-smoothstep(.0,.030,off))*notch,lip_=smoothstep(.022,.045,off)*smoothstep(.13,.05,off)*notch;
    float edge=abs(fract(patchUV.x)-.5)*2.;
-   float arris=smoothstep(.8,.96,edge+.16*(fine.g-.5))*(1.-cap);
-   base=C*(.7+.62*grain.r+.42*(mark-.5)+.3*(fine.r-.5)+.72*stroke.x);
+   float arris=smoothstep(.74,.97,edge+.22*(fine.g-.5))*(1.-cap);
+   // No two shafts are of one stone, nor two faces of one shaft: slate, plum, rust.
+   float own=fract(A.y*17.31),turned=fract(sin(floor(patchUV.x)*37.7+A.y*91.3)*43.7);
+   base=C*(.74+.56*grain.r+.42*(mark-.5)*notch+.3*(fine.r-.5)+.72*stroke.x)*(.88+.26*turned*(1.-cap));
+   base*=mix(vec3(.84,.94,1.16),vec3(1.24,.95,.82),smoothstep(.15,.85,own+.35*(grain.g-.5)));
    base=mix(base,base*vec3(1.42,.82,.6),.34*smoothstep(.5,.64,.5*fract(A.y*3.7)+grain.b*.5));
-   base*=1.-.62*joint;
-   base+=vec3(.052,.041,.036)*arris*(.35+1.1*fine.b);
-   float dust=cap*smoothstep(.3,.6,grain.r*.4+fine.g*.35+.25)*(1.-.75*cave);
-   base=mix(base,dye(mix(vec3(.52,.4,.335),vec3(.86,.69,.51),sat(fine.r+.6*stroke.y))),dust*.86);
-   base*=mix(vec3(1.),vec3(.88,.82,1.),cave);
+   base*=mix(vec3(1.),vec3(.50,.43,.52),joint);
+   base+=(vec3(.062,.047,.040)*arris*(.25+1.2*fine.b)+vec3(.040,.031,.027)*lip_*fine.g);
+   float dust=cap*smoothstep(.32,.62,grain.r*.4+fine.g*.35+.25)*(1.-.75*cave);
+   base=mix(base,dye(mix(vec3(.46,.36,.32),vec3(.80,.63,.48),sat(fine.r+.6*stroke.y))),dust*.72);
+   base*=mix(vec3(1.),vec3(.95,.89,1.),cave);
    #ifdef ASH
    // Fire at its foot shines up it and out of its joints.
    float low=max(0.,P.y-plan.g*50.);
@@ -47,11 +52,13 @@ export const basalt=(u:Fields,close=true)=>{
    add=vec3(2.5,.46,.04)*warm*exp(-low*3.1)*(.5+.6*grain.b)*step(-.3,P.y-plan.g*50.);
    add+=vec3(2.9,.62,.06)*joint*warm*exp(-low*.42)*step(.52,mark)*(.7+.3*sin(t*1.3+A.y*40.));
    #endif
-   n=normalize(mix(n,facet,.9)+(fine.gbr-.5)*.16*detail);
+   // Weather has taken the edges off: there the face turns over to the next one.
+   float round_=smoothstep(.66,1.,edge)*(1.-cap);
+   n=normalize(mix(n,facet,.92-.62*round_)+(fine.gbr-.5)*.20*detail+vec3(stroke.x,stroke.z,stroke.y)*.30);
    // Where the shaft cooled in courses there is a notch, and the skin between is full of bubbles.
    float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y),near(P,3.,14.)*detail);
    base*=1.+.66*pit;
-   n=emboss(n,P,((.022*smoothstep(.0,.035,min(band,1.-band))*(1.-A.z)*(1.-cap)+.018*fine.r)*near(P,9.,30.)+.010*pit)*detail);
+   n=emboss(n,P,((.026*smoothstep(.0,.045,off)*notch+.018*fine.r)*near(P,9.,30.)+.010*pit)*detail);
    ao=A.x*(1.-.4*joint)*mix(.82,1.,grain.r);
    rim=.2;rough=.9;`,{},T.FrontSide)
    if(close)m.defines={...m.defines,CLOSE:1}
