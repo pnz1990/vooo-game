@@ -526,7 +526,7 @@ export class Mailroom{
    // Flared like the end of a horn.
    private trumpet(c:V,d:V){this.horns.push(facing(c,d))}
    private brasses(inner:T.Group){
-      const R=.94,collar=new Smith(818),horn=new Smith(8181),n=26,m=7,t=ink(brass),dim=ink(0x7d6233)
+      const R=.94,collar=new Smith(818),horn=new Smith(8181),n=44,m=7,t=ink(brass),dim=ink(0x7d6233)
       for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const g=i/n*TAU,h=j/m*TAU,a=R+.03+.055*Math.cos(h);collar.point(new V(Math.cos(g)*a,Math.sin(g)*a,.0825*Math.sin(h)),t,0,0,1)}
       collar.join(0,m,n)
       const line:[number,number][]=[[R+.02,-.5],[R+.05,-.45],[R+.05,-.2],[R+.10,0],[R+.24,.16],[R+.30,.18],[R+.30,.13],[R+.12,-.06],[R-.02,-.2],[R-.03,-.5]]

@@ -146,7 +146,7 @@ export const beams=/*glsl*/`
          float k=.62,h=max(0.,o.y+ry.y*a-lake.x),s=ry.y*k,l=b-a;
          float mist=exp(-k*h)*(abs(s*l)<1e-3?l:(1.-exp(-clamp(s*l,-9.,9.)))/s);
          float drift=.55+.9*texture(randomField,(o.xz+ray.xz*min(b,30.))*.011+t*.0021).g;
-         sum+=vec3(.205,.122,.030)*min(mist,22.)*.060*drift*lake.y;
+         sum+=vec3(.205,.122,.030)*min(mist,22.)*.030*drift*lake.y;
       }
       vec3 light=mix(vec3(.10,.15,.36),mix(vec3(1.,.80,.50),vec3(1.12,.60,.24),gold),day);
       float all=0.;
@@ -192,9 +192,9 @@ export const beams=/*glsl*/`
          float ends=smoothstep(0.,.10,at.x)*smoothstep(1.,.90,at.x)*mix(1.,smoothstep(1.,.86,at.y+.9*sq(at.x-.5)),step(float(i),7.5));
          light+=c*bars*dust*mix(.55,1.,ends)*exp(-deep*.026)*(i==9?ajar:1.);
       }
-      float toward=dot(ray,k),phase=.42+1.15*pow(sat(.5+.5*toward),3.);
+      float toward=dot(ray,k),phase=.27+1.25*pow(sat(.5+.5*toward),3.);
       vec3 warm=mix(vec3(.10,.15,.34),mix(vec3(1.,.735,.40),vec3(1.12,.52,.17),gold),day);
-      return warm*haze*phase*(1.-exp(-light*.026))*1.25;
+      return warm*haze*phase*(1.-exp(-light*.026))*1.15;
    }
 `
 export const panesOf=()=>[...windows.map(o=>new T.Vector4(o.x-o.half,o.x+o.half,o.y0,o.y1+1.7)),new T.Vector4(16,21,21,26.2),new T.Vector4(33.2,36.8,23.3,27.3)]

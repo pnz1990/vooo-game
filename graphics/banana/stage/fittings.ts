@@ -40,7 +40,8 @@ export function deck(s:Side,b:Body){
       return
    }
    if(look==='stone'){
-      s.slab.box(x0,x1,n0,n1,y0,y1,stone,{skip:bare+'b',foot:.7})
+      // The floor of the hall is of another, greyer stone than its walls and galleries, so one knows them apart from far away.
+      s.slab.box(x0,x1,n0,n1,y0,y1,Math.abs(y1-floorY)<.01&&n1<31?0xa39c8d:stone,{skip:bare+'b',foot:.7})
       if(y0>0&&bare!=='nesw'||y0>14)s.slab.box(x0,x1,n0,n1,y0-.01,y0+.02,0x6b5a4a,{skip:'tnesw'})
       rim(s.slab,b,y1,bare,(q,f,t,o)=>coping(q,f,t,o,wet(y1)?mossy:sandstone))
       return
@@ -232,6 +233,13 @@ export class Fittings{
          slab.lathe(x,n,[[r+.62,y],[r+.62,y+.30],[r+.52,y+.42],[r+.30,y+.46],[r+.30,y+.60],[r*.8,y+.66]],0xa8977b,30)
          s.lathe(x,n,[[r*.92,y+.5],[r,y+1],[r,t-r*.95],[r*.93,t-r*.6],[r*.72,t-r*.27],[r*.38,t-r*.04],[r*.30,t+.2],[r*.27,t+1.4],[r*.36,t+1.45],[r*.36,t+1.75],[r*.27,t+1.8]],c,26,h=>h>t-.05?0x5f4a3a:c)
          for(const h of [y+1.1,y+tall*.38,t-r*.95])s.lathe(x,n,[[r+.0,h-.14],[r+.09,h-.12],[r+.09,h+.12],[r,h+.14]],h>t-r?brass:iron,26)
+         // Plates as large as a door, one row set off against the next, with a row of rivets along every hoop, and a painted stripe.
+         {
+            const low=y+1.24,mid=y+tall*.38,high=t-r*.95,on=(g:number,h:number,out:number)=>at(x+Math.cos(g)*(r+out),n+Math.sin(g)*(r+out),h),many=Math.round(r*9)
+            for(let i=0;i<7;i++)for(const [h0,h1,off] of [[low,mid-.13,0],[mid+.13,high-.13,.5]] as const){const g=(i+off)/7*TAU,d=on(g,0,0).sub(on(g,0,-1));s.solid(on(g,(h0+h1)/2,.012),new V(-d.z,0,d.x),new V(0,1,0),d,.085,(h1-h0)/2,.022,new T.Color(c).multiplyScalar(.82));for(let k=0;k<Math.floor((h1-h0)/.5);k++)s.drum(on(g,h0+.28+k*.5,.02),on(g,h0+.28+k*.5,.075),.045,new T.Color(c).multiplyScalar(1.12),{sides:6,top:.026,caps:'z'})}
+            for(const h of [y+1.1,mid,high])for(let i=0;i<many;i++){const g=i/many*TAU;s.drum(on(g,h,.08),on(g,h,.135),.052,h===high?0xe0b75a:0x77706a,{sides:6,top:.03,caps:'z'})}
+            s.lathe(x,n,[[r+.004,mid+.34],[r+.028,mid+.35],[r+.028,mid+.91],[r+.004,mid+.92]],q.copper?0x3f7a70:0xd8c08e,26)
+         }
          // A porthole with a fire behind it, a gauge, and a wheel to turn.
          const face=n<-10?1:-1,p=(d:number,h:number,out:number)=>at(x-Math.cos(d)*(r+out)*1,n+face*Math.sin(d)*(r+out)*-1,h)
          for(const [d,h,k] of [[.15,y+3.1,.62],[1.1,y+3.6,.34],[-.7,y+4.6,.34]] as const){const o=p(d,h,-.1),e=p(d,h,.16);s.drum(o,e,k,brass,{sides:16});s.drum(o,p(d,h,.18),k*.72,d===.15?0x20140f:0xe0cfa6,{sides:14})}

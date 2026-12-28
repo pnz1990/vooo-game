@@ -85,6 +85,9 @@ export class Foundry extends Stage{
       this.houses=houses(lamps);this.bank=ochre(this.houses.hall)
       this.resolve=pass(veil,{...this.u,scene:{value:null},zMap:{value:null},unproject:{value:new T.Matrix4()},eye:{value:new V()},inhall:this.bank.inhall,lamped:this.bank.lamped,lake:this.bank.lake,grate:this.bank.grate,pane:{value:this.houses.hall.panes},ajar:{value:0},wallAt:{value:-30}})
       this.beams.dress({BRICK:1},this.bank)
+      // There are more lamps in here than on all the other islands together. With as much smoke in their light as there, one
+      // orange veil hung over the whole cellar, and over the hall by night.
+      this.beams.smoke.value=.0055
       this.scene.add(this.sky)
       this.room.open('lake')
       this.shades.mid.set(50,14,-22)

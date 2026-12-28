@@ -30,8 +30,16 @@ export function millwork({iron:s,slab,brick:b,post:slim=s}:Side){
       for(const h of [y+.25,y+3.4,roof])slim.beam(at(x1,n0,h),at(x1,n1,h),.16,.24,0x6a5a48,{skip:'ew'})
       // Guides and a press frame over every stamp, and stripes on the floor.
       for(const x of stamps){
-         for(const n of [n0+.15,n1-.15]){s.box(x-.55,x+.55,n-.2,n+.2,roof+.2,roof+3.6,bronze);s.box(x-half-.4,x+half+.4,n-.24,n+.24,roof-.1,roof+.35,yellow)}
-         s.box(x-.7,x+.7,n0,n1,roof+3.4,roof+4.2,bronze);s.drum(at(x-.75,press.mid,roof+3.8),at(x+.75,press.mid,roof+3.8),.62,0x8a8378,{sides:18})
+         // Cast, not nailed together: two turned columns on each side, and over them an arch with the drum hung in it.
+         const spring=roof+3.05,rise=1.25,arc=(f:number)=>at(x,n0+.15+(n1-n0-.3)*f,spring+rise*Math.sin(f*Math.PI))
+         for(const n of [n0+.15,n1-.15]){
+            s.box(x-half-.4,x+half+.4,n-.24,n+.24,roof-.1,roof+.35,yellow)
+            for(const u of [-.42,.42])s.lathe(x+u,n,[[.30,roof+.35],[.30,roof+.47],[.20,roof+.56],[.17,roof+.72],[.15,roof+1.7],[.20,roof+1.76],[.20,roof+1.88],[.15,roof+1.94],[.17,spring-.34],[.27,spring-.18],[.27,spring-.04]],frame,14,v=>Math.abs(v-roof-1.82)<.08||v>spring-.25?brass:frame)
+            s.box(x-.80,x+.80,n-.34,n+.34,spring-.06,spring+.28,frame,{soft:.08})
+         }
+         for(const u of [-.42,.42])for(let i=0;i<14;i++){const p=arc(i/14),q=arc((i+1)/14);p.x+=u;q.x+=u;p.y+=.18;q.y+=.18;s.beam(p,q,.20,.62,frame,{skip:'az'})}
+         for(let i=1;i<7;i++){const p=arc(i/7);p.y+=.18;s.drum(p.clone().setX(x-.44),p.clone().setX(x+.44),.09,brass,{sides:10})}
+         s.drum(at(x-.62,press.mid,roof+3.8),at(x+.62,press.mid,roof+3.8),.62,0x8a8378,{sides:22});for(const u of [-.58,.58])s.drum(at(x+u-.05,press.mid,roof+3.8),at(x+u+.05,press.mid,roof+3.8),.70,brass,{sides:22})
          for(const n of [press.mid-1.35,press.mid+1.35])s.box(x-.5,x+.5,n-.28,n+.28,roof-.12,roof+.3,steel)
          for(const e of [-1,1])for(let i=0;i<7;i++){const n=press.mid-2.55+5.1*i/6;s.box(x+e*(half+.12)-.09,x+e*(half+.12)+.09,n-.24,n+.24,press.y+.004,press.y+.016,i%2?0x2f2826:0xd8a13a,{skip:'bnesw'})}
       }

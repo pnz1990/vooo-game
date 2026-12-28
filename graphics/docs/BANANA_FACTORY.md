@@ -183,6 +183,20 @@ left out.
 
 In the tower the glass tubes make way for the lens. Every hoop and horn is one instance with a state of its own (`Brasses` in `banana/stage/mailroom.ts`): it goes as a whole and comes back as a whole, and during a ride all of them stay.
 
+## Light in the halls
+
+The sun comes in through the north windows, falls on floors, brass and painted machines, and what they throw back is
+worked out beforehand (`banana/light.bin`, made by `node tools/lattice.mjs banana` with all rooms shown at once). Run it
+again when shapes or colours in the halls change; it takes some minutes. Lamps, fires and the syrup are its second layer.
+
+What the lattice does not know is how much of the windows one sees: that stays with `hallVolume` in
+`banana/render/ochre.ts`. Where there is a lattice, the light of the rooms (`ambientSky`, behind `BRICK` in
+`src/render/field.ts`) is cooler and lower, the dust thinner and the beams paler, so that warmth only comes from
+things that are lit. Without it (`?unlit`) the rooms keep the even light they had.
+
+Lamps light up the air as well (`src/render/beams.ts`). There are so many of them here that `render/foundry.ts` gives them a
+third of the smoke of the other islands, or one orange veil hangs over the cellar.
+
 ## Checks
 
 - `checks/banana-depot.spec.ts` plays the whole last fight and the deliveries (`checks/packer.ts`), and

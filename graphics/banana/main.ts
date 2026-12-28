@@ -24,4 +24,4 @@ play(({qa,replay,persist,canvas})=>{
       watching:()=>!!run.trail.scene||run.showEnd,
       encore:()=>{}
    }
-},{tick})
+},{tick},new URL('./light.bin',import.meta.url))
