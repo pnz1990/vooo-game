@@ -36,19 +36,19 @@ export class Steps implements Part<Place>{
    constructor(readonly r:Run,isle:Isle,readonly great:Great){
       const {site,flora}=isle,{u}=site
       this.teeth=scale.map((_,i)=>{
-         const root=new T.Group(),d=new Draft(),long=lengthOf(i),wide=comb.wide/2-.07,c=new T.Color(inks[i]),pale=c.clone().lerp(new T.Color(1,1,1),.62),k=new T.Color(),heat={value:0},v=new V()
+         const root=new T.Group(),d=new Draft(),near=lengthOf(i)*.56-.30,long=near+lengthOf(i)*.56,wide=comb.wide/2-.07,c=new T.Color(inks[i]),pale=c.clone().lerp(new T.Color(1,1,1),.62),k=new T.Color(),heat={value:0},v=new V()
          root.name='Singing step '+(i+1)
-         // One long crystal that lies there, its top cut level and worn by feet; the edges are cut off.
+         // One long crystal that lies there, from the bar to the brook, its top cut level and worn by feet; the edges are cut off.
          const cut=[[-wide,-.16],[-wide+.15,0],[wide-.15,0],[wide,-.16],[wide*.72,-.62],[-wide*.72,-.62]] as const,ends=[0,.07,.2,.32,.44,.56,.68,.80,.93,1],rows=9
          for(let e=0;e<6;e++){
             const [x0,y0]=cut[e],[x1,y1]=cut[(e+1)%6],first=d.count
             for(let j=0;j<=rows;j++)for(const s of [0,.5,1]){
                const f=ends[j],end=Math.max(0,.07-f,f-.93)/.07,x=mix(x0,x1,s)*(1-.24*end),y=mix(y0,y1,s)-(mix(y0,y1,s)<-.3?0:.16*end)
-               k.copy(c).lerp(pale,e===1?.55+.35*f:.12+.25*(1-s));d.point(v.set(x,y,long*.44-f*long),k,i*.13,f,1,s===.5?1:0,i*.119)
+               k.copy(c).lerp(pale,e===1?.55+.35*f:.12+.25*(1-s));d.point(v.set(x,y,near-f*long),k,i*.13,f,1,s===.5?1:0,i*.119)
             }
             d.join(first,2,rows)
          }
-         for(const f of [0,1]){const tip=d.count;for(const [x,y] of cut)d.point(v.set(x*.76,y-(y<-.3?0:.16),long*(.44-f)),pale,i*.13,f,1,0,i*.119);for(let j=1;j<5;j++)d.triangle(tip,tip+(f?j:j+1),tip+(f?j+1:j))}
+         for(const f of [0,1]){const tip=d.count;for(const [x,y] of cut)d.point(v.set(x*.76,y-(y<-.3?0:.16),near-f*long),pale,i*.13,f,1,0,i*.119);for(let j=1;j<5;j++)d.triangle(tip,tip+(f?j:j+1),tip+(f?j+1:j))}
          const m=material(u,crystalPaint+'add+=C*heat*(.55+.65*cloud_+.3*glance);base*=mix(.80,1.15,heat);',{...flora.to,heat},T.DoubleSide);m.fragmentShader='uniform vec4 lure,chime;uniform float chimeFar,heat;\n'+m.fragmentShader
          root.add(d.mesh(m,'Step'));root.position.copy(middle(i));return {mover:site.mover(root),heat,dip:0,glow:0}
       })

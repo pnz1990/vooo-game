@@ -24,7 +24,7 @@ export const trees:readonly (readonly [x:number,n:number,kind:number,size:number
 ]
 /** Where the roof and the ground have grown together: x, n, how wide. */
 export const pillars:readonly (readonly [x:number,n:number,r:number])[]=[[-21.4,-17,1.7],[-31,15.6,1.6],[30.4,20.6,1.7],[-13.4,35.4,1.5],[14.6,34.6,1.6],[-60.4,-44.6,1.9],[73.4,-28.8,1.7],[73.6,17.2,1.8],[45,33.4,1.7],[-45.6,40.6,1.7],[14.8,-33.4,1.4]]
-export interface Flora{wood:T.Group;crowns:T.Group;low:T.Group;grass:T.Group;rocks:T.Group;crystals:T.Group;
+export interface Flora{/** Crystals on the ground, big enough to stop somebody. */firm:{x:number;n:number;s:number}[];wood:T.Group;crowns:T.Group;low:T.Group;grass:T.Group;rocks:T.Group;crystals:T.Group;
    /** The larger crystals, for they light up what is near them. */
    lights:{x:number;y:number;n:number;size:number;hue:Hue}[];to:ReturnType<typeof answer>}
 export function flora(u:Fields):Flora{
@@ -54,10 +54,10 @@ export function flora(u:Fields):Flora{
    buds.forEach((k,i)=>{const a=stand(low,'Stalks '+i,k.a,stems,patches[i],60,false),b=stand(low,'Buds '+i,k.b,glow,patches[i],110,false);a.userData.noShade=b.userData.noShade=true})
    // ---- crystals, out of the walls, round the tables, and along the water
    const names=Object.keys(hues) as Hue[],shapes=names.flatMap((h,i)=>[0,1].map(k=>{const d=new Draft(),w=rng(70+i*5+k);bunch(d,w,new V(),up,1,k?[h,names[(i+1)%5]]:h,k?9:6);return d.geometry()})),lists:Instance[][]=shapes.map(()=>[])
-   const lights:Flora['lights']=[]
+   const lights:Flora['lights']=[],firm:Flora['firm']=[]
    const grow=(x:number,n:number,s:number,hue:number,lean=.5)=>{
       const y=ground(x,n),nor=relief.normal(x,n,.6),dir=nor.clone().lerp(up,nor.y<.5?.25:lean).normalize()
-      q.position.set(x,y-.08*s,-n).addScaledVector(nor,-.10*s);q.quaternion.setFromUnitVectors(up,dir);q.rotateY(r(0,TAU));q.scale.setScalar(s);q.updateMatrix();lists[(hue%5)*2+Number(r()<.45)].push({mat:q.matrix.clone()});if(s>1.25)lights.push({x:x+nor.x*s*.9,y:y+Math.max(.3,dir.y)*s*.6,n:n-nor.z*s*.9,size:s,hue:names[hue%5]})
+      q.position.set(x,y-.08*s,-n).addScaledVector(nor,-.10*s);q.quaternion.setFromUnitVectors(up,dir);q.rotateY(r(0,TAU));q.scale.setScalar(s);q.updateMatrix();lists[(hue%5)*2+Number(r()<.45)].push({mat:q.matrix.clone()});if(s>.55&&nor.y>.6)firm.push({x,n,s});if(s>1.25)lights.push({x:x+nor.x*s*.9,y:y+Math.max(.3,dir.y)*s*.6,n:n-nor.z*s*.9,size:s,hue:names[hue%5]})
    }
    for(let i=0;i<5200;i++){
       const x=r(-half.x-6,half.x+6),n=r(-half.n-6,half.n+6),e=outside(x,n),y=ground(x,n);if(y<.3||y>25)continue
@@ -108,5 +108,5 @@ export function flora(u:Fields):Flora{
    }
    rocks.add(stones.mesh(stone(u),'Boulders'))
    void bale;void coil;void meadow;void nod;void roll;void start
-   return {wood,crowns,low,grass,rocks,crystals,lights,to}
+   return {wood,crowns,low,grass,rocks,crystals,lights,firm,to}
 }

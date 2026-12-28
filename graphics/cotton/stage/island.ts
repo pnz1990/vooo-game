@@ -25,5 +25,6 @@ export function island(u:Fields):Isle{
    const floor=new Terrain<Place>(book,{at:surface},site.matter,{beyond})
    plants.grass.add(sward(u,{ground:land.children as T.Mesh[],growth:floorGrowth,high:.20,lying:site.matter,keep:(_x,y,_z,way)=>y>.3&&way>-.2}))
    for(const [x,n,,s] of trees)floor.add({x,z:-n,radius:.24*s,bottom:ground(x,n)-.3,top:ground(x,n)+4*s})
+   for(const {x,n,s} of plants.firm)floor.add({x,z:-n,radius:.30*s,bottom:ground(x,n)-.4,top:ground(x,n)+.95*s})
    return {site,floor,land,lid:sky,flora:plants,town}
 }
