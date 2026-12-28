@@ -18,6 +18,8 @@ export interface Mark{id:string;at:V;bell?:object;foe?:Target
    // How far off it can be hit, if it is not the usual distance, and whether
    // it may be right in front of him.
    far?:number;close?:boolean
+   // The same for the boomerang, which does not fly as far as a pebble.
+   thrown?:number
 }
 export interface Shot<M extends Mark=Mark>{p:V;from:V;to:V;mark?:M;age:number;span:number;spent:number;hops?:number}
 export interface Archer{
@@ -73,7 +75,7 @@ export class Sling<M extends Mark=Mark>{
       for(const m of this.on.marks()){
          line.subVectors(m.at,eye)
          const d=line.length()
-         if(d>(moon?reach:m.far??(m.foe&&gifts.has('label')?posted:range))||d<(m.close?.25:1.1))continue
+         if(d>(moon?m.thrown??reach:m.far??(m.foe&&gifts.has('label')?posted:range))||d<(m.close?.25:1.1))continue
          const turn=Math.abs(wrap(Math.atan2(line.x,-line.z)-this.look))
          if(!m.wide&&turn>(m.id===this.aim?.id?1.16:1.02))continue
          const value=turn*(1.1+4/d)+d*.035-(m.id===this.aim?.id?.22:0)-(m.foe?0:.12)+(m.foe?.hard?.7:0),also=!!(m.foe||m.bell)

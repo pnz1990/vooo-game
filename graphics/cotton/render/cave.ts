@@ -53,6 +53,7 @@ export class Cave extends WaterStage{
       this.beginFrame(t)
       const {isle:{flora:{to}},focus}=this
       this.mood.mix();this.direct?.(t)
+      if(this.run){const {open}=this.run.stage;this.roof.lidGap.value.w=open;this.isle.lid.rotation.x=-1.02*open;this.beams.dust.x=.13*(1-.93*open)}
       to.lure.value.set(focus.x,focus.y,focus.z,.55)
       this.drawWater(focus,this.visibility,this.sight)
    }

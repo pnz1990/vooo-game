@@ -13,7 +13,7 @@ play(({qa,replay,persist,canvas})=>{
    return {
       name:'cotton',game,edition:cotton,lore,story:story as never,song:6,opening:'caverns',band:2,
       sung:({kind,tone})=>kind==='silverNote'&&tone!==undefined,
-      score:()=>['caverns',.9],
+      score:()=>{const {jan,trail,journal}=run;return [trail.scene?.id==='finale'||journal.flags.has('home')&&Math.hypot(run.hero.p.x-2,run.hero.p.z)<26?'restored':jan.battling?jan.hp===1?'bossPinch':'boss':'caverns',jan.battling?.16:.9]},
       air:{quiet:()=>air.quiet(),update:(ctx,angle)=>air.breathe(ctx,run.t,say=>{
          const {x,z}=run.hero.p,side=(ax:number,az:number)=>clamp(((ax-x)*Math.cos(angle)+(az-z)*Math.sin(angle))*.06,-.8,.8)
          say(0,.12*smooth(52,5,Math.hypot(x-4,z+38)),side(4,-38),560+240*smooth(20,3,Math.hypot(x-4,z+38)))

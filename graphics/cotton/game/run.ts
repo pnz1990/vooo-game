@@ -8,12 +8,17 @@ import {Quest,type Aim} from '../../src/gameplay/quest'
 import {Stall} from '../../src/gameplay/stall'
 import {V} from '../../src/math'
 import {Bale} from '../parts/bale'
+import {Climb} from '../parts/climb'
 import {Coil} from '../parts/coil'
 import {Drizzle} from '../parts/drizzle'
+import {Flock} from '../parts/flock'
 import {Frogs} from '../parts/frogs'
 import {Great} from '../parts/great'
+import {Mobile} from '../parts/mobile'
 import {Needles} from '../parts/needles'
+import {Nod} from '../parts/nod'
 import {Roll} from '../parts/roll'
+import {Stage} from '../parts/stage'
 import {Steps} from '../parts/steps'
 import {meadow,nod,outside,roads,shore,start} from '../stage/land'
 import type {Isle} from '../stage/island'
@@ -44,6 +49,10 @@ export class Run extends Quest<Place,Floor>{
    readonly frogs:Frogs
    readonly needles:Needles
    readonly coil:Coil
+   readonly stage:Stage
+   readonly flock:Flock
+   readonly mobile:Mobile
+   readonly climb:Climb
    /** Wherever the air rises. */
    readonly air:((p:V)=>number)[]=[]
    /** Somebody is telling him something. */
@@ -69,6 +78,8 @@ export class Run extends Quest<Place,Floor>{
       this.trail.add(this.great)
       this.drizzle=this.trail.add(new Drizzle(this,isle));this.bale=this.trail.add(new Bale(this,isle))
       this.frogs=this.trail.add(new Frogs(this,isle));this.needles=this.trail.add(new Needles(this,isle));this.coil=this.trail.add(new Coil(this,isle,this.great))
+      this.stage=this.trail.add(new Stage(this,isle))
+      this.flock=this.trail.add(new Flock(this,isle));this.mobile=this.trail.add(new Mobile(this,isle));this.climb=this.trail.add(new Climb(this,isle));this.trail.add(new Nod(this,isle))
       this.resume()
    }
    get sling(){return this.trail.sling}
@@ -80,11 +91,12 @@ export class Run extends Quest<Place,Floor>{
    protected override settle(){this.trail.reset();this.jan.reset();for(const e of this.enemies)e.calm()}
    protected override open(){return true}
    protected override passes(){return false}
-   protected override landing(at:V){at.y=0;return {water:true,sound:'splash' as const}}
+   /** Whoever falls off the stage while they dance is put back on it, away from the lance. */
+   protected override landing(at:V){at.y=0;return {water:true,sound:'splash' as const,...(this.jan.battling?{back:this.jan.aside}:{})}}
    protected override letGo(){this.trail.ember=0}
    protected override rest({water}:{water?:boolean}){return water?.9:.6}
    protected override get airy(){return true}
-   protected override get carried(){return !!this.trail.ride}
+   protected override get carried(){return !!(this.trail.ride||this.jan.story)}
    protected override after(dt:number){this.jan.step(dt);this.section=this.where}
    /** Wading is fine. Where he cannot stand any more, the water has him. */
    protected override perils(){
@@ -105,6 +117,7 @@ export class Run extends Quest<Place,Floor>{
    remember(solo=false){
       const j=this.journal
       if(!j.flags.has('tablet'))return
+      if(this.jan.inTune){j.flags.add('songGate');this.dirty=true;this.stage.rise();return}
       if(solo)j.flags.add('solo')
       if(!j.flags.has('lullaby')){j.flags.add('lullaby');this.speak('The Lantern Lullaby! Something down in the lake yawned.',4.6)}
       this.dirty=true

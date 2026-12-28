@@ -27,12 +27,17 @@ When all three play again and Vooo plays the Lantern Lullaby, the lid opens.
 | | The Singing Steps | east | A keyboard to jump on. The steps show a tune, two notes, four, seven, and he jumps it after them. It is the lullaby. |
 | | The Coil | north-west | Up on the frogs’ bubbles, through a gallery where sugar needles never stop falling, **with a bubble of his own**, and round and round with the key. Down by the slide. |
 | | The Lantern Lullaby | the village of Nod | Echo Tablet |
-| | Sir Floofalot | on the lake | Six hits. He hides in floss fog, but he is so tired that he yawns. |
+| | Sir Floofalot | on the lake | Six hits, on the helmet or with any weapon, but only while his lance is stuck. He turns on his toes (jump), runs (step aside), hides in one of four heaps of floss fog (go to the one that yawns). `game/knight.ts`, `actors/knight.ts`, `parts/stage.ts` with the ending. |
 | Side | **The cloud that cries** | behind the hill | Drizzle melts floss, so everybody sends him away. Who sits still long enough, he comes to. He teaches the **Rain Song**. |
 | | **The moon** | in the east | A bale of floss that nothing cuts. Rain melts it. In it lies what has fallen out of the sky: the **boomerang**. |
-| | Counting sheep | the meadow | Seven sheep of floss, a gate, and somebody who falls asleep counting. A Star Seed. In the rain they are very thin. |
-| | The painted sky | the chandelier | Seven stars that must all be alight at once. One throw of the boomerang reaches several. A Star Seed. |
-| | Up the clouds | over the lake | Clouds of floss that sink under him. Not in the rain. A Star Seed. |
+| | Counting sheep | the meadow | Seven sheep of floss, a gate, and somebody who falls asleep counting. Six walk away from him, the black one follows, and in the rain they all follow. A Star Seed. `parts/flock.ts` |
+| | Seven stars on threads | over the lake | They answer only to the moon and shine for 26 seconds. All seven at once: a Star Seed. `parts/mobile.ts` |
+| | Up the clouds | over the lake | Ten clouds of floss that sink under him. Not in the rain. A Star Seed. `parts/climb.ts` |
+
+**Nod** (`stage/village.ts`, `actors/people.ts`, `parts/nod.ts`): five houses in nightcaps, a bed that throws one up to three
+gems, and people who say where everything is. Their windows go dark at the end.
+
+`checks/cotton-journey.spec.ts` plays all of it in one go, with the foes; its walkers live in `checks/cavern.ts`.
 
 ## New for every island
 

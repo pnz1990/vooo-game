@@ -116,4 +116,4 @@ export const relief=new Relief(shape,[[-98,1.6],[-90,.62],[90,1.6],[98,1.6]],[[-
 export const ground=(x:number,n:number)=>relief.at(x,n)
 /** Above zero where nobody is meant to walk. The rock itself stops him; this is for whoever comes by air. */
 export const beyond=(x:number,n:number,y:number)=>y>30?1:Math.max(0,outside(x,n)-2.4)
-export const clear=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-nod.x,n-nod.n)-8.4,Math.hypot(x-bale.x,n-bale.n)-bale.r,Math.hypot(x,n+45.8)-4.2,Math.hypot(x-coil.x,n-coil.n)-coil.slide-1.8,Math.max(Math.abs(x-roll.x)-9.4,roll.from-7-n,n-roll.to-8),Math.max(comb.x-6.5-x,x-62,-41-n,n+20))
+export const clear=(x:number,n:number)=>Math.min(lanes.at(x,n).distance,Math.hypot(x-nod.x,n-nod.n)-11.6,Math.hypot(x-meadow.x,n-meadow.n)-9.8,Math.hypot(x-bale.x,n-bale.n)-bale.r,Math.hypot(x,n+45.8)-4.2,Math.hypot(x-coil.x,n-coil.n)-coil.slide-1.8,Math.max(Math.abs(x-roll.x)-9.4,roll.from-7-n,n-roll.to-8),Math.max(comb.x-6.5-x,x-62,-41-n,n+20))

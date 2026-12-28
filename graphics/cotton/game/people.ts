@@ -46,5 +46,54 @@ export const people:Person<Run>[]=[
             'Because of the needles. They never stop. With gum round you nothing gets at you, but gum is Gumbo’s. Mine is a spell.',
             'Watch my mouth. You breathe in … and then you think of something round.'
          ],
-      then:r=>{const o=r.book.get('bubble');if(!r.journal.carries('bubble')){r.trail.receive(o);r.bubble.rest=0}}}
+      then:r=>{const o=r.book.get('bubble');if(!r.journal.carries('bubble')){r.trail.receive(o);r.bubble.rest=0}}},
+   {id:'praline',name:'Praline',tall:1.35,tone:59,away:r=>r.journal.flags.has('home'),
+      says:r=>{
+         const f=r.journal.flags
+         if(!f.has('met:nod'))return [
+            'Good morning! Or good night. We stopped telling them apart a hundred years ago.',
+            'This is Nod. Nobody sleeps here. We have tried milk, and sheep, and the big bed over there.',
+            'There used to be a sound, when I was small. One lay down, and it came from everywhere, round and round. I never heard how it ended.',
+            pip('Because you were asleep by then!'),
+            'It is on the old tablet, behind the houses. But a song like that needs more than one voice. The hill, the Steps, the Coil … they all had a part in it.'
+         ]
+         if(r.jan.song&&!r.jan.awake)return ['Somebody is standing on the lake? With a lance? Then he cannot sleep either, poor thing.']
+         if(r.great.all)return ['I can hear them, all three! Now somebody should play them the Lullaby, down by the lake. I would only fall over.']
+         if(!f.has('lullaby'))return ['The tablet stands behind the houses, in the south-east. Play it softly.']
+         return [['The hill rolls as soon as nothing sticks under it. In the west.','The Steps want to be jumped on. In the south-east. They tell you how.','The Coil is up in the north-west. The frogs know how one gets there.'].filter((_,i)=>!r.great.has((['hill','steps','coil'] as const)[i]))[(r.journal.clock/15|0)%(3-r.great.done)]]
+      },
+      then:r=>{r.journal.flags.add('met:nod');r.dirty=true}},
+   {id:'nougat',name:'Nougat',tall:1.25,tone:66,away:r=>r.journal.flags.has('home'),
+      says:r=>{
+         const f=r.journal.flags,out:string[][]=[]
+         if(!r.journal.carries('rain'))out.push(['I hear everything, because I am always awake. Behind the Rolling Hill somebody cries. Every night. I would go and look, but it runs away.'])
+         if(!f.has('bale'))out.push(['There is a bale of floss by the stream, south of here. It has eaten my fork. And in the middle of it something shines!'])
+         if(!f.has('counted'))out.push(['Dame Dragée is up in the meadow, counting. She has been at seven since Tuesday.'])
+         if(!f.has('mobile'))out.push(['Little Nonpareil sits by the lake, in the north, and looks up all day. There are seven stars on threads. They say they wait for the moon.'])
+         if(!r.journal.inventory.has('star3'))out.push(['Somebody made a bed on the clouds, in the west of the lake. It is wonderful up there. One only must not stand still on the way.'])
+         return out.length?out[(r.journal.clock/12|0)%out.length]:['I have nothing left to tell. That has never happened to me. I am getting … a little …']
+      },
+      then:r=>{const f=r.journal.flags;f.add('met:nougat');r.dirty=true}},
+   {id:'dragee',name:'Dame Dragée',tall:1.5,tone:55,away:r=>r.journal.flags.has('counted')||r.journal.flags.has('home'),
+      says:r=>r.journal.flags.has('met:dragee')?r.flock.counted?[`That makes ${['','one','two','three','four','five','six'][r.flock.counted]}. Haaah … do not stop now!`]:r.weather.raining?['They do not run away from you in the rain! They want to stand under you. How nice.']:['Get behind them, dear, and walk. They always go to where you are not.']:[
+         'One … two … no, that one I had already.',
+         'I count sheep, dear. It is said to help. But they will not stand still, and they all look alike!',
+         'If they went through that little gate, one after the other, over the bar … then I could count them properly.',
+         pip('Seven sheep, and one gate. We can do that!'),
+         'They are shy. And one of them is black, and does everything the other way round.'
+      ],
+      then:r=>{r.journal.flags.add('met:dragee');r.dirty=true}},
+   {id:'nonpareil',name:'Nonpareil',tall:.95,tone:79,away:r=>r.journal.flags.has('home'),
+      says:r=>{
+         const f=r.journal.flags
+         if(f.has('mobile'))return ['They are all awake! Look! LOOK! Now I shall never sleep. That is quite all right.']
+         if(r.journal.carries('boomerang'))return f.has('told:stars')?['All seven at once! They only stay awake for a little while, so you have to be quick.']:[
+            'You have the MOON?',
+            'Then throw it at them! They ring when the moon goes by. All seven, before the first one falls asleep again!']
+         return [
+            'Shh. I am watching the stars. The real ones up there are only painted. But these seven hang on threads.',
+            'When the moon comes by they ring, says my grandmother. But the moon has fallen down. One can see the hole.',
+            pip('Then it must be lying somewhere!')]
+      },
+      then:r=>{const f=r.journal.flags;f.add('met:nonpareil');if(r.journal.carries('boomerang'))f.add('told:stars');r.dirty=true}}
 ]

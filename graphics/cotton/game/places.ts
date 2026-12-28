@@ -5,6 +5,8 @@ import type {Terrain} from '../../src/gameplay/terrain'
 import {V} from '../../src/math'
 import {bale,booth,comb,corner,ground,hub,meadow,nod,offTop,onTop,ring,start} from '../stage/land'
 import {surface} from '../stage/crossings'
+import {bed,stool} from '../stage/village'
+import {nest} from '../parts/climb'
 
 export type Kind='sign'|'lantern'|'chest'|'tablet'|'stall'|'folk'|'crystal'|'prize'
 export interface Place extends Placed{kind:Kind}
@@ -52,9 +54,21 @@ export class Directory extends Shared<Place,Roamer>{
       this.area=5
       lamp('nodLight',53.4,1.4,5,'The village of Nod. All the windows are lit, all night.',[50,4])
       this.put('tablet','tablet',this.at(nod.x+6.4,nod.n-5.2),'Echo Tablet',{faces:[nod.x,nod.n]})
+      this.put('praline','folk',this.at(58.4,8.4),'Praline',{faces:[54,4]})
+      this.put('nougat','folk',this.at(63,-.2),'Nougat',{faces:[60,3]})
+      this.put('nodSign','sign',this.at(51.6,8.6),'NOD. Please make as much noise as you like. It makes no difference.',{faces:[48,7],mark:0})
+      this.gems('overBed',[[bed.x-.6,bed.n-.5],[bed.x+.6,bed.n+.5]],3,3.1)
+      this.gems('nodRow',[[55.4,5.2],[58,6]],3)
       this.area=6
+      this.put('dragee','folk',this.at(stool.x,stool.n),'Dame Dragée',{faces:[56,25]})
+      this.item('star1','star',this.at(stool.x-1.5,stool.n-.7),.9,'counted')
       lamp('meadowLight',52.6,26.6,6,'Good grass for sheep, they say.',[49,24])
       this.put('tableChest','chest',this.at(-27,8),'What a view. Whoever sat here could have slept anywhere.',{faces:[-20,2]})
+      this.area=1
+      this.put('nonpareil','folk',this.at(-14.6,21.4),'Nonpareil',{faces:[-15,27]})
+      this.item('star2','star',this.at(-11,19.6),.9,'mobile')
+      this.put('cloudSign','sign',this.at(-31.2,-13.2),'To bed, for people who like to lie high up. NOT IN THE RAIN!',{faces:[-34,-16],mark:0})
+      this.item('star3','star',new V(nest.x,nest.y,-nest.n),1.1)
       this.area=7
       lamp('coilLight',-47.2,30.2,7,'Something up there used to go round.',[-44,28])
       this.put('coilCrystal','crystal',this.at(-53.4,37.4),'')

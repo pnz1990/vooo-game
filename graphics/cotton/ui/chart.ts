@@ -3,6 +3,9 @@ import {begin,compass,frame,mark,name,road,survey,type Dyes} from '../../shell/u
 import {three} from '../game/errands'
 import {canes,stumps} from '../parts/roll'
 import {comb,ground,inlet,meadow,nod,outside,roads,roll,stage} from '../stage/land'
+import {clouds} from '../parts/climb'
+import {stars} from '../parts/mobile'
+import {fold,houses} from '../stage/village'
 import type {Run} from '../game/run'
 
 // Drawn after the land itself, and it came out with four corners. Whoever drew it thought the paper was to blame.
@@ -28,6 +31,11 @@ export function drawChart(canvas:HTMLCanvasElement,run:Run){
    c.fillStyle='#c98050';for(const [z,a] of stumps)if(Math.cos(a)>.1){c.beginPath();c.arc(mapX(roll.x+Math.sin(a)*roll.r*.94),mapY(roll.from+z),2.7,0,7);c.fill()}
    c.fillStyle='#d8405f';canes.forEach((o,i)=>{if(!run.journal.flags.has('cane'+i)){c.beginPath();c.arc(mapX(o.x),mapY(o.n),4.6,0,7);c.fill();c.stroke()}})
    for(let i=0;i<comb.count;i++){c.fillStyle=['#f0a0b6','#f2b09c','#f0cc88','#dcda90','#a2d8ae','#90d0dc','#9ab4ec','#c0a2ea'][i];c.beginPath();c.roundRect(mapX(comb.x+i*comb.wide)+1.2,mapY(-41.7+8.7-.52*i),comb.wide*scale-2.4,(8.7-.52*i)*scale,4);c.fill();c.stroke()}
+   // Five nightcaps, a ring of posts, seven stars once somebody has told of them, and the clouds one can climb.
+   for(const h of houses){const x=mapX(h.x),y=mapY(h.n),r=h.r*9.4;c.fillStyle='#'+h.wall.toString(16);c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#'+h.cap.toString(16);c.beginPath();c.moveTo(x-r,y-1);c.quadraticCurveTo(x-r*.3,y-r*2.1,x+h.lean*r*1.25,y-r*1.15);c.quadraticCurveTo(x+r*.7,y-r*.5,x+r,y-1);c.closePath();c.fill();c.stroke()}
+   c.save();c.setLineDash([2,5]);c.lineWidth=3.4;c.beginPath();c.arc(mapX(fold.x),mapY(fold.n),fold.r*scale,0,7);c.stroke();c.restore()
+   const know=run.journal.flags;if(know.has('met:nonpareil')||run.mobile.done)stars.forEach((q,i)=>mark(c,dyes,mapX(q.x),mapY(-q.z),run.mobile.done||run.mobile.left[i]>0?'#f0a23c':'#a08a6a','★'))
+   if(run.errands.known().some(e=>e.id==='clouds'))for(const q of clouds){c.fillStyle='#fff2f6e0';c.lineWidth=1.6;c.beginPath();for(const [a,b,r] of [[-.5,.1,.62],[.5,.1,.62],[0,-.35,.72]] as const){c.moveTo(mapX(q.x)+(a+r)*q.r*scale,mapY(q.n)+b*q.r*scale);c.arc(mapX(q.x)+a*q.r*scale,mapY(q.n)+b*q.r*scale,r*q.r*scale,0,7)}c.fill()}
    const small='italic 19px Georgia, serif'
    name(c,dyes,'The Rolling Hill',mapX(roll.x),mapY(24.5));name(c,dyes,'The Singing Steps',mapX(50),mapY(-46));name(c,dyes,'Nod',mapX(nod.x),mapY(nod.n-7));name(c,dyes,'The Meadow',mapX(meadow.x),mapY(meadow.n+6))
    name(c,dyes,'The Coil',mapX(-62),mapY(45));name(c,dyes,'The Great Fall',mapX(4),mapY(44),small);name(c,dyes,'The Landing',mapX(0),mapY(-19),small);name(c,dyes,'The Keyhole',mapX(0),mapY(-52),small)
