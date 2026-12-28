@@ -3,6 +3,7 @@ import {V,TAU,clamp,rng} from '../math'
 import {Draft} from '../art/mesh'
 import {fracture} from '../art/rock'
 import {material} from './surface'
+import {flowstone} from './flowstone'
 import type {Fields} from './field'
 
 type Dice=ReturnType<typeof rng>
@@ -34,7 +35,7 @@ export const basalt=(u:Fields,close=true)=>{
    float notch=smoothstep(.34,.56,grain.b+.45*(mark-.5))*(1.-cap)*(1.-A.z);
    float joint=(1.-smoothstep(.0,.030,off))*notch,lip_=smoothstep(.022,.045,off)*smoothstep(.13,.05,off)*notch;
    float edge=abs(fract(patchUV.x)-.5)*2.;
-   float arris=smoothstep(.74,.97,edge+.22*(fine.g-.5))*(1.-cap);
+   float arris=smoothstep(.70,1.02,edge+.12*(fine.g-.5))*(1.-cap);
    // No two shafts are of one stone, nor two faces of one shaft: slate, plum, rust.
    float own=fract(A.y*17.31),turned=fract(sin(floor(patchUV.x)*37.7+A.y*91.3)*43.7);
    base=C*(.74+.56*grain.r+.42*(mark-.5)*notch+.3*(fine.r-.5)+.72*stroke.x)*(.88+.26*turned*(1.-cap));
@@ -44,7 +45,7 @@ export const basalt=(u:Fields,close=true)=>{
    base+=(vec3(.062,.047,.040)*arris*(.25+1.2*fine.b)+vec3(.040,.031,.027)*lip_*fine.g);
    float dust=cap*smoothstep(.32,.62,grain.r*.4+fine.g*.35+.25)*(1.-.75*cave);
    base=mix(base,dye(mix(vec3(.46,.36,.32),vec3(.80,.63,.48),sat(fine.r+.6*stroke.y))),dust*.72);
-   base*=mix(vec3(1.),vec3(.95,.89,1.),cave);
+   base*=mix(vec3(1.),vec3(.86,.91,1.08),cave);
    #ifdef ASH
    // Fire at its foot shines up it and out of its joints.
    float low=max(0.,P.y-plan.g*50.);
@@ -54,11 +55,11 @@ export const basalt=(u:Fields,close=true)=>{
    #endif
    // Weather has taken the edges off: there the face turns over to the next one.
    float round_=smoothstep(.66,1.,edge)*(1.-cap);
-   n=normalize(mix(n,facet,.92-.62*round_)+(fine.gbr-.5)*.20*detail+vec3(stroke.x,stroke.z,stroke.y)*.30);
+   n=normalize(mix(n,facet,.92-.62*round_)+(fine.gbr-.5)*.20*detail+vec3(stroke.x,stroke.z,stroke.y)*.16);
    // Where the shaft cooled in courses there is a notch, and the skin between is full of bubbles.
    float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y),near(P,3.,14.)*detail);
    base*=1.+.66*pit;
-   n=emboss(n,P,((.026*smoothstep(.0,.045,off)*notch+.018*fine.r)*near(P,9.,30.)+.010*pit)*detail);
+   n=emboss(n,P,((.026*smoothstep(.0,.045,off)*notch+.009*fine.r)*near(P,9.,30.)+.010*pit)*detail);
    ao=A.x*(1.-.4*joint)*mix(.82,1.,grain.r);
    rim=.2;rough=.9;`,{},T.FrontSide)
    if(close)m.defines={...m.defines,CLOSE:1}
@@ -76,22 +77,29 @@ export const soffit=(u:Fields)=>{
    vec4 wide=texture(randomField,P.xz*.041+P.y*.02);
    vec4 fine=texture(randomField,P.xz*.57+P.y*.31);
    float steep=1.-smoothstep(.5,.78,abs(n.y));
-   float side=smoothstep(.42,.58,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
    vec2 crook=(fine.gb-.5)*.0045+(wide.gb-.5)*.011;
    vec4 comb=texture(plates,P.xz*.098+crook);
-   vec4 stand=mix(texture(plates,vec2(P.z,P.y*.16)*.098+crook),texture(plates,vec2(P.x,P.y*.16)*.098+crook),side);
-   comb=mix(comb,stand,steep);
-   float seam=1.-smoothstep(.03,.13,comb.r);
-   float lip=smoothstep(.12,.19,comb.r)*(1.-smoothstep(.19,.34,comb.r));
+   float seam=(1.-smoothstep(.0,.13,comb.r+.05*(fine.g-.5)))*(1.-steep);
+   float lip=smoothstep(.10,.17,comb.r)*(1.-smoothstep(.17,.34,comb.r))*(1.-steep);
    vec3 stroke=brush(P.xz*.27+P.y*.1)*detail;
    base=C*(.46+.8*comb.b+.34*(fine.r-.5)+.4*stroke.x)*mix(.78,1.12,wide.r);
-   base*=1.-.72*seam;
+   base*=mix(vec3(1.),vec3(.34,.29,.36),seam);
+   // Down the walls the rock stands in great planes, as it does in the caves of the last island.
+   vec3 tall_=vec3(0.),px_=dFdx(P),py_=dFdy(P);
+   if(steep>.02){
+      vec3 way_=facing(n,px_,py_);Faces wall_=facesOf(P,way_,px_,py_);
+      vec4 warp_=lay(randomField,wall_,.055,vec2(0.),6.),grain_=lay(randomField,wall_,.43,vec2(0.));
+      Flow c=flowOf(P,way_,px_,py_,warp_,grain_);
+      vec3 rock=mix(C*vec3(.42,.44,.56),C*vec3(1.42,1.26,1.20),c.tone)*c.worn;
+      rock=mix(rock,C*vec3(1.75,1.10,.78),c.vein);
+      base=mix(base,rock,steep);tall_=c.tilt*steep;
+   }
    base+=vec3(.036,.028,.03)*lip*(.4+fine.b);
    vec3 tilt=vec3(comb.b-.5,0.,comb.a-.5);
-   n=normalize(n+tilt*mix(.95,.6,steep)+(fine.gbr-.5)*.16*detail);
-   ao=A.x*mix(1.,.45,seam)*mix(.62,1.,comb.a);
+   n=normalize(n+tilt*.95*(1.-steep)+tall_+(fine.gbr-.5)*.16*detail);
+   ao=A.x*mix(1.,.45,seam)*mix(mix(.62,1.,comb.a),1.,steep);
    rim=.12;rough=.94;`)
-   m.fragmentShader='uniform sampler2D plates;\n'+m.fragmentShader
+   m.fragmentShader=m.fragmentShader.replace('void main(){',flowstone+'void main(){')
    return m
 }
 

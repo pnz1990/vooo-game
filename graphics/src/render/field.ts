@@ -65,19 +65,24 @@ float sat(float x){return clamp(x,0.,1.);}
 // What everything round about throws back of a sun of one, and how much of the sky is open there. Two looks, a step and
 // three steps out from the surface, so a wall takes its light from what it faces. See lattice.ts.
 // How far the lattice reaches here: nothing outside its box, where every paint keeps the light it has without one.
-float knows=0.;
+float knows=0.,openly=1.;
 vec4 rung(vec3 a,float layer){if(latticeFire.y>0.)a.y=clamp(a.y*.5,latticeFire.z,.5-latticeFire.z)+layer;return textureLod(latticeVolume,a,0.);}
 vec4 lattice(vec3 p,vec3 n){
    if(latticeTune.y<=0.)return vec4(0.,0.,0.,1.);
    vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a);
    vec4 q=rung(a,0.),w=rung(b,0.);q=.6*q*q+.4*w*w;
    knows=smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y;
+   openly=mix(1.,q.a,knows);
    return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),knows);
 }
 // And what it throws back of whatever burns there, by day and by night. In the upper half of the volume, on islands that have it.
 vec3 embers(vec3 p,vec3 n){
    if(latticeFire.x<=0.)return vec3(0.);
    vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a),q=rung(a,.5).rgb,w=rung(b,.5).rgb;
+   // In the dark rock of the volcano the fire is all the light there is. Under the open sky of the day one hardly sees it.
+   #ifdef ASH
+   float eyes=mix(1.32,.80,openly*day);q*=eyes;w*=eyes;
+   #endif
    return (.6*q*q+.4*w*w)*2.*latticeFire.x*smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*(.93+.07*sin(t*1.3+p.x*.21+p.z*.17));
 }
 // What stands near does this to the light of the point that is being painted, see aura.ts: how much of the sky it leaves,
@@ -367,7 +372,7 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    vec4 aim=textureLod(aimMap,at,0.)*2.-1.;
    float cave=sheltered(pos,plan);
    // No sky under a vault. What is left is a low violet, the same all day.
-   vec3 dim=(pigment*mix(vec3(.25,.2,.34),vec3(.4,.31,.4),sat(.5+.5*normal.y))*mix(1.,.62,latticeFire.y)+vec3(.0035,.0025,.007))*sat(indirect*4.);
+   vec3 dim=(pigment*mix(mix(vec3(.25,.2,.34),vec3(.4,.31,.4),sat(.5+.5*normal.y)),mix(vec3(.12,.13,.27),vec3(.25,.24,.37),sat(.5+.5*normal.y)),latticeFire.y*knows)+vec3(.0035,.0025,.007))*sat(indirect*4.);
    lit=mix(lit,dim+lit*.34,cave);
    // The fire lies low and to one side. What faces it is painted by it.
    float rise=max(0.,pos.y-plan.g*50.);
@@ -375,7 +380,7 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    float side=length(aim.xy);
    vec3 toFire=normalize(vec3(aim.x*1.7,-.3-1.1*(1.-side)-.05*rise,aim.y*1.7));
    float face=dot(normal,toFire);
-   float lick=.07+.26*sat(face)+.67*smoothstep(.12,.46,face);
+   float lick=.07+.26*sat(face)+.67*smoothstep(.0,.58,face);
    lit*=mix(vec3(1.),vec3(.95,.7,.46),sat(heat*1.15));
    lit+=(pigment+vec3(.014,.009,.003))*vec3(3.5,1.12,.13)*heat*lick*mix(.8,1.4,cave);
    vec4 lamp=textureLod(glowMap,at,0.);
@@ -385,7 +390,7 @@ vec3 underglow(vec3 lit,vec3 pigment,vec3 normal,vec3 pos){
    lit+=(pigment+vec3(.016))*lamp.rgb*exp(-above*above*.085)*(.2+.34*sat(turn)+.46*smoothstep(.05,.44,turn))*mix(1.,.55,day*(1.-cave));
    if(camp.w>0.){
       vec3 q=camp.xyz-pos;float d2=dot(q,q);
-      if(d2<56.)lit+=(pigment+vec3(.012,.008,.004))*vec3(1.75,.90,.29)*camp.w*(.22+.78*smoothstep(-.15,.6,dot(normal,q)*inversesqrt(d2+.02)))*sq(1.-d2/56.)/(.8+d2*.62)*mix(1.,.45,day*(1.-cave));
+      if(d2<56.)lit+=(pigment+vec3(.012,.008,.004))*vec3(4.6,2.35,.76)*camp.w*(.22+.78*smoothstep(-.15,.6,dot(normal,q)*inversesqrt(d2+.02)))*sq(1.-d2/56.)/(.8+d2*.62)*mix(1.,.45,day*(1.-cave));
    }
    return lit;
 }
