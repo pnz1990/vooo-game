@@ -27,7 +27,8 @@ npx vite build > "$F/build.log" 2>&1 && npx vite build --config vite.game.ts >> 
 rm -rf "$F/b-new"; cp -r dist/game "$F/b-new"
 part(){ local name=$1; shift; ( "$@" > "$F/$name.log" 2>&1; echo $? > "$F/$name.exit"; echo "$name: exit $(cat "$F/$name.exit") after $((SECONDS-t0)) s" ) & }
 # The first part that fails shuts the gate there and then: every one of them is in a group of its own, and the others are
-# sent home. What it had to say comes last. (Pictures may differ, that is for a person to judge.)
+# sent home. (`timeout` would start a group of its own, and whoever is in that never hears of it: hence --foreground. One that
+# stayed behind took the card's memory from the next gate.) What it had to say comes last. (Pictures may differ, that is for a person to judge.)
 set -m; rm -f "$F"/*.exit
 rest(){
    while [ -n "$(jobs -rp)" ]; do
@@ -43,14 +44,14 @@ rest(){
 part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
 part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
 part checks env BAIL=1 node tools/checks.mjs
-part windows timeout 400 node tools/windows.mjs "$F/b-new"
-[ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
+part windows timeout --foreground 400 node tools/windows.mjs "$F/b-new"
+[ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout --foreground 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
 rest
 # After the others: with more than six browsers at once this card runs out of memory, and every picture is black.
-part safari env HAND=1 SCRATCH="$F/pics-safari" timeout 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
-part phone timeout 400 node tools/phone.mjs "$F/b-new"
+part safari env HAND=1 SCRATCH="$F/pics-safari" timeout --foreground 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
+part phone timeout --foreground 400 node tools/phone.mjs "$F/b-new"
 rest
-part apple timeout 400 node tools/apple.mjs "$F/b-new"
+part apple timeout --foreground 400 node tools/apple.mjs "$F/b-new"
 rest
 for l in old checks; do sed 's/\x1b\[[0-9;]*m//g' "$F/$l.log" | grep -E "looked through|^ *(Test Files|Tests) |FAIL|Error:" | sort -u | tail -9 | cut -c1-240 | sed "s/^ */$l: /"; done
 [ "$(cat "$F/types.exit")" = 0 ] || head -20 "$F/types.log"
