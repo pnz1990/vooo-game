@@ -633,7 +633,14 @@ vec3 paintedLight(vec3 sunlit,vec3 pigment,vec3 normal,vec3 pos){
  sunlit+=pigment*moodGround*sat(.42-.58*normal.y)+lampsNear(pigment,normal,pos);
  #endif
  #ifndef LID
+ #ifdef HOLLOWS
+ // Worked out while the great flower sleeps. When it wakes the whole hall throws back more, and warmer.
+ // By night the wells bring moonlight, so there is less of it.
+ // Right beside a lamp the lamp itself is enough: there it levels off, or the great flower would burn out.
+ if(latticeFire.x>0.&&roofed>0.){vec3 thrown=embers(pos,normal)*mix(vec3(1.6*mix(.55,1.,day)),vec3(2.3,1.75,1.55),woke(pos));sunlit+=(pigment+vec3(.006))*thrown/(1.+1.1*dot(thrown,vec3(.3333)))*roofed*mix(.4,1.,skyLeft);}
+ #else
  if(latticeFire.x>0.)sunlit+=(pigment+vec3(.006))*embers(pos,normal)*mix(.4,1.,skyLeft);
+ #endif
  #endif
  return sunlit;
 }
