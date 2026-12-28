@@ -10,6 +10,7 @@ import type {Vooo} from './vooo'
 import type {Fields} from '../render/field'
 import type {Blade} from '../gameplay/blade'
 import type {Sight} from '../gameplay/sight'
+import type {Gleam} from '../gameplay/gleam'
 import type {Player} from '../gameplay/player'
 
 // What the last four islands give him to wear: the Miner's Lamp at his belt, the Walnut Goggles on his forehead or before
@@ -77,7 +78,7 @@ export function anchorHammer(u:Fields){
 interface Wearer{
    readonly hero:Player
    readonly journal:{expects(tool:string):boolean;carries(tool:string):boolean}
-   readonly sight?:Sight
+   readonly sight?:Sight;readonly gleam?:Gleam
    readonly trail:{prize?:unknown;readonly blade?:Pick<Blade,'armed'|'age'|'hammer'>}
    spill?:unknown
 }
@@ -103,17 +104,19 @@ export class Kit{
       const {lamp,lens,anchor,light,hero}=this,{hero:h,journal,sight}=run,r=hero.rig,shown=!run.trail.prize
       light.w=0
       if(lamp){
-         lamp.visible=journal.carries('lamp')
+         lamp.visible=journal.carries('lamp')&&(sight?.lamp??0)>.01
          const n=Math.max(1,Math.ceil(dt*90)),goal=clamp(-.10*h.spin,-.7,.7)+.10*Math.sin(h.footsteps*3.1)*clamp(h.pace/4)
          for(let i=0;i<n;i++){this.rate+=(95*(goal-this.swing)-5*this.rate)*dt/n;this.swing+=this.rate*dt/n}
          lamp.position.set(-.168,-.028,.112);lamp.rotation.set(-r.root.rotation.x*.8+.3*this.swing,.5,this.swing)
          this.glow.value=sight?.lamp??0
          if(lamp.visible&&sight&&sight.lamp>0){lamp.getWorldPosition(hand);light.set(hand.x,hand.y+.25,hand.z,sight.lamp*(1+.035*Math.sin(t*9.1)+.025*Math.sin(t*14.7)))}
       }
+      // The Light Spell is a lamp too, for one breath, and a far stronger one.
+      const {gleam}=run;if(gleam&&gleam.power>.01)light.set(gleam.at.x,gleam.at.y+.6,gleam.at.z,Math.max(light.w,7*gleam.power))
       if(lens){
-         lens.visible=journal.carries('goggles')
          const w=sight?.truth??0
-         // Up on his forehead, and down over his eyes.
+         lens.visible=journal.carries('goggles')&&w>.01
+         // From his forehead down over his eyes.
          lens.position.set(0,mix(.318,.158,w),mix(.196,.232,w));lens.rotation.x=mix(-.62,-.02,w)
          ;((lens.children[1] as T.Mesh).material as T.ShaderMaterial).uniforms.seeing.value=w
       }

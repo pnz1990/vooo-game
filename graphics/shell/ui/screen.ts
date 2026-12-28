@@ -76,7 +76,7 @@ export interface Edition {
 }
 // Gems are gems, wherever they were found.
 export const purse=({coins,journal}:Tale)=>Math.max(0,coins+journal.abroad-spentIn(journal.flags))
-const emblem:Record<string,'tool'|'moon'|'sword'|'anchor'|'bubble'|'gleam'>={sling:'tool',boomerang:'moon',sword:'sword',anchor:'anchor',bubble:'bubble',gleam:'gleam'}
+const emblem:Record<string,'tool'|'moon'|'sword'|'anchor'|'bubble'|'gleam'|'music'|'parasol'>={sling:'tool',boomerang:'moon',sword:'sword',anchor:'anchor',bubble:'bubble',gleam:'gleam',melodica:'music',parasol:'parasol'}
 const number=['I','II','III','IV','V','VI','VII','VIII','IX','X']
 function skin(book:Edition){
  return `
@@ -239,7 +239,7 @@ export class Display{
         return `<div class="slot"><span class="stamp">${name}</span>${all.length?all.map(o=>`<button type="button" data-op="hold:${o.id}" class="tool-card" aria-pressed="${o===now}" title="${o.does}">${icon[emblem[o.id]]}<b>${o.name}</b></button>`).join(''):'<i>Nothing yet</i>'}</div>`
      }
      if(!choices(j,'far').length&&!choices(j,'near').length)return ''
-     return `<div class="hands">${slot('far','Far')}${slot('near','Near')}${choices(j,'spell').length?slot('spell','Spell'):''}${j.flags.has('shield')||j.carries('shield')?`<div class="slot"><span class="stamp">Always</span><span class="tool-card" aria-pressed="true">${icon.guard}<b>Acorn Shield</b></span></div>`:''}</div>`
+     return `<div class="hands">${slot('far','Far')}${slot('near','Near')}${choices(j,'spell').length?slot('spell','Spell'):''}${choices(j,'back').length?slot('back','Back'):''}${j.flags.has('shield')||j.carries('shield')?`<div class="slot"><span class="stamp">Always</span><span class="tool-card" aria-pressed="true">${icon.guard}<b>Acorn Shield</b></span></div>`:''}</div>`
   }
   private inHand=''
   private onLips='bubble'

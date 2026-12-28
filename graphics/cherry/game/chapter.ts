@@ -63,7 +63,6 @@ export class Chapter extends Adventure<Run,Heaven,Chase>{
          g.focus.copy(run.showEnd?centre:run.jan.story?run.jan.p:run.hero.p).y+=.423
          g.room.hero.node.visible=g.room.spirit.node.visible=!run.showEnd
          g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
-         g.room.hero.case.visible=true
          this.garden.render(t)
          this.boughs.render(g.camera.aspect,this.playing?1-this.lens.opening:0)
       }

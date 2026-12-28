@@ -6,6 +6,7 @@ import type {Bubble} from '../gameplay/bubble'
 import type {Weather} from '../gameplay/weather'
 import {Moonrang} from './moonrang'
 import {Kit} from './kit'
+import {held} from '../gameplay/hands'
 import {Calls} from './calls'
 import type {Echo} from '../gameplay/echo'
 import type {Gleam} from '../gameplay/gleam'
@@ -30,7 +31,7 @@ export class Charms{
    readonly kit:Kit
    private calls?:Calls
    private was=0
-   constructor(private readonly u:Fields,hero:Vooo){
+   constructor(private readonly u:Fields,private readonly hero:Vooo){
       this.kit=new Kit(u,hero)
       this.root.name='Charms';this.moon=new Moonrang(u,hero);this.skin=new Skin(u);this.rain=new Rain(u)
       this.root.add(this.moon.root,this.skin.root,this.rain.root)
@@ -39,8 +40,12 @@ export class Charms{
       const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
       if(run.sling)this.moon.render(run,t,eye)
       if(run.bubble)this.skin.render(run.bubble,run.hero.p,t,!!run.trail.prize||!!run.spill||run.showEnd)
-      if((run as {journal?:unknown}).journal)this.kit.render(run as never,t,dt)
-      if(!this.calls&&((run.hero as {sea?:unknown}).sea||run.echo?.out||(run.gleam?.power??0)>0)){this.calls=new Calls(this.u);this.root.add(this.calls.root)}
+      const {journal}=run as {journal?:Parameters<typeof held>[0]}
+      if(journal){
+         this.kit.render(run as never,t,dt)
+         this.hero.case.visible=held(journal,'back')?.id==='melodica'&&(run.trail as {prize?:{id:string}}).prize?.id!=='melodica'
+      }
+      if(!this.calls&&((run.hero as {sea?:unknown}).sea||run.echo&&['echo','gleam'].some(o=>(run as {journal?:{carries(tool:string):boolean}}).journal?.carries(o)))){this.calls=new Calls(this.u);this.root.add(this.calls.root)}
       this.calls?.render(t,dt,run.hero as never,run.echo,run.gleam,run.breath)
       const {weather,floor}=run;if(!weather)return
       this.rain.render(weather.fall,t,dt,run.hero.p,floor&&((x,z,limit)=>floor.surface(x,z,limit)))

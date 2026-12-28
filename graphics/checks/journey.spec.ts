@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it,vi} from 'vitest'
 import {Journal as Berry,gemsOn,hoards,isGem,satchel,satchelKey,slot} from '../src/gameplay/journal'
 import {Journal as Volcano} from '../volcano/game/journal'
 import {Journal as Cherry} from '../cherry/game/journal'
-import {account,after,chapters,current,forget,onward,purse,reachable,started} from '../shell/ledger'
+import {account,after,chapters,coming,current,forget,onward,purse,reachable,started} from '../shell/ledger'
 import {keep,settings} from '../shell/settings'
 
 function local(from:Record<string,unknown>={}){
@@ -97,6 +97,6 @@ describe('What is a gem',()=>{
       const [a,b,c,d,e,f,{raise}]=await Promise.all([import('../berry/game/places'),import('../volcano/game/places'),import('../cherry/game/places'),import('../banana/game/places'),import('../grape/game/places'),import('../cotton/game/places'),import('../volcano/stage/mountain')])
       const check=(items:readonly {id:string;kind:string}[])=>{for(const o of items)expect([o.id,isGem(o.id)]).toEqual([o.id,o.kind==='gem'])}
       check(new a.Directory().items);raise();check(new b.Directory().items);check(new c.Directory().items);check(new d.Directory().items);check(new e.Directory().items);check(new f.Directory().items)
-      expect(Object.keys(hoards)).toEqual(chapters.map(o=>o.name))
+      expect(Object.keys(hoards)).toEqual([...chapters,...coming].map(o=>o.name))
    })
 })

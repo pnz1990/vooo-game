@@ -17,6 +17,7 @@ export const glyph={
   moon:ink('<path d="M21 3A13.4 13.4 0 1 0 28 21A11 11 0 0 1 21 3Z" fill="currentColor" fill-opacity=".85"/><path d="M27 6Q30 8 30 12M25 10Q27 11 27 13" stroke-width="1.7"/>'),
   sword:ink('<path d="M27 4L13 18L11 21L14 19L28 5Z" fill="currentColor"/><path d="M8 17L15 24M11 21L5 27" stroke-width="3"/><path d="M19 12L16 9M22 9L20 6" stroke-width="1.7"/>'),
   anchor:ink('<circle cx="16" cy="6" r="3"/><path d="M16 9V28M10 13H22M5 19Q6 28 16 28Q26 28 27 19M5 19L2.6 22.6M5 19L9 21.6M27 19L29.4 22.6M27 19L23 21.6" stroke-width="2.6"/>'),
+  parasol:ink('<path d="M3 16Q5 5 16 4Q27 5 29 16Q24 12.6 20.4 16Q16 12.4 11.6 16Q8 12.6 3 16Z" fill="currentColor" fill-opacity=".85"/><path d="M16 14V26Q16 29 13 28.6" stroke-width="2.4"/>'),
   gleam:ink('<circle cx="16" cy="16" r="5.4" fill="currentColor"/><path d="M16 2.6V7M16 25V29.4M2.6 16H7M25 16H29.4M6.5 6.5L9.6 9.6M22.4 22.4L25.5 25.5M25.5 6.5L22.4 9.6M9.6 22.4L6.5 25.5" stroke-width="2.6"/>'),
   lens:ink('<path d="M3 15Q3 8 9 8Q15 8 15 15Q15 22 9 22Q3 22 3 15ZM17 15Q17 8 23 8Q29 8 29 15Q29 22 23 22Q17 22 17 15Z" fill="currentColor" fill-opacity=".25"/><path d="M14.6 13Q16 11.6 17.4 13M3 14L1 11M29 14L31 11M6 13Q7 11 9 11M20 13Q21 11 23 11"/>'),
   bubble:ink('<circle cx="16" cy="16" r="12.5"/><path d="M8.6 13Q10 8.6 14.4 7.4" stroke-width="2.6"/><path d="M22 23.4Q24 22 24.8 19.6" stroke-width="1.7"/><path d="M16 12L17.4 15L20.6 15.3L18.2 17.4L19 20.6L16 18.9L13 20.6L13.8 17.4L11.4 15.3L14.6 15Z" fill="currentColor" stroke="none"/>'),

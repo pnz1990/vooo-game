@@ -355,6 +355,7 @@ button.tool-card:hover{background:#122e38ee}
 #breath.low i{border-color:#ffb3a1}
 .glasses{display:none}
 .sees .glasses{display:inline-flex}
-#shells{position:absolute;inset:0;pointer-events:none;opacity:0;background:
+#hud{isolation:isolate}
+#shells{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:
  radial-gradient(ellipse 46vmax 62vmin at 50% 50%,transparent 0 74%,#1d120acc 90%,#120a05f2 100%),
  radial-gradient(ellipse 70% 90% at 50% 50%,#7fe0b814 0 60%,#d8a04a22 100%)}

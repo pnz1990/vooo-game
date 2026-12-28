@@ -7,14 +7,15 @@ import {celPaint} from './paint'
 import type {Vooo} from './vooo'
 import type {Fields} from '../render/field'
 import {reach,socket} from '../motion/arms'
+import {held} from '../gameplay/hands'
 import type {Journal} from '../gameplay/journal'
 
 // Whoever hangs from it, and the wind that shakes him. Away from the Cherry
 // Sky there is none.
 interface Glider{
-   readonly hero:{yaw:number;v:V}
+   readonly hero:{yaw:number;v:V;swim?:number;sled?:number}
    readonly glide?:{up:boolean;blown:number;age:number}
-   readonly journal:Pick<Journal,'carries'>
+   readonly journal:Pick<Journal,'carries'|'flags'>
    readonly trail:{prize?:{id:string}}
 }
 const calm={x:0,z:0,flail:0,phase:0,on:0}
@@ -94,15 +95,14 @@ export function parasol(u:Fields,shade=0){
    return root
 }
 const hand=new V(),sling=new V(-.215,.50,-.215),turn=new V(),centre=new V(0,.573,0),none=new T.Quaternion(),q0=new T.Quaternion(),q1=new T.Quaternion(),q2=new T.Quaternion(),e=new T.Euler()
-const sway={x:0,z:0,spin:0,was:0,w:0}
+const sway={x:0,z:0,spin:0,was:0,w:0,lies:0}
 // Laid over the finished walk: one fist up, legs trailing, and a slow turn of
-// the paper overhead. Shut, it hangs across his back.
+// the paper overhead. Shut, it hangs across his back if he wears it there, or it is in the satchel.
 export function underParasol(node:T.Object3D,hero:Vooo,run:Glider,t:number,air=calm){
    const canopy=run.glide!,r=hero.rig,h=run.hero,dt=clamp(t-sway.was,0,.05)
    sway.was=t
-   node.visible=run.journal.carries('parasol')&&run.trail.prize?.id!=='parasol'
-   if(!node.visible)return
-   const w=sway.w=damp(sway.w,Number(canopy.up),canopy.up?16:13,dt),cs=Math.cos(h.yaw),sn=Math.sin(h.yaw)
+   if(!(node.visible=run.journal.carries('parasol')&&run.trail.prize?.id!=='parasol'))return
+   const worn=held(run.journal,'back')?.id==='parasol',w=sway.w=damp(sway.w,Number(canopy.up),canopy.up?16:13,dt),cs=Math.cos(h.yaw),sn=Math.sin(h.yaw)
    // Which way the air pushes, as he sees it.
    const on=clamp((h.v.x*sn+h.v.z*cs)/7.5,-1,1),off=clamp((h.v.x*cs-h.v.z*sn)/7.5,-1,1),rise=clamp(h.v.y/9,-1,1),bob=Math.sin(t*2.3)
    sway.x=damp(sway.x,on,3.6,dt);sway.z=damp(sway.z,off,3.6,dt);sway.spin+=dt*(canopy.up?.45+2.6*Math.max(0,rise)+1.7*canopy.blown:0)
@@ -129,11 +129,15 @@ export function underParasol(node:T.Object3D,hero:Vooo,run:Glider,t:number,air=c
       }
    }
    socket(r,0,hand)
-   const g=smooth(.02,.75,w)
+   const g=worn?smooth(.02,.75,w):1
+   if(!(node.visible=worn||w>.02))return
    node.position.lerpVectors(sling,hand,g)
    q0.setFromEuler(e.set(-.10,0,-.40,'YXZ'))
    q1.setFromEuler(e.set(.10+.26*sway.x+.03*bob,0,-.10-.30*sway.z+.025*Math.sin(t*1.9),'YXZ')).multiply(q2.setFromEuler(e.set(0,sway.spin,0)))
+   // Swimming or on the sled he bends a long way forward, and it goes with his back.
+   const lies=sway.lies=damp(sway.lies,h.swim||h.sled?1:0,9,dt)
+   if(lies>.003){q2.identity().slerp(r.root.quaternion,lies);q0.premultiply(q2);turn.copy(sling).sub(centre).applyQuaternion(q2).addScaledVector(centre,1-lies).addScaledVector(r.root.position,lies);node.position.lerpVectors(turn,hand,g)}
    node.quaternion.slerpQuaternions(q0,q1,g)
-   node.scale.setScalar(mix(.80,1.06,g))
+   node.scale.setScalar(worn?mix(.80,1.06,g):1.06*smooth(0,.5,w))
    node.userData.set(smooth(.12,1,w)*(1+.045*Math.exp(-canopy.age*5)*Math.sin(canopy.age*26)))
 }

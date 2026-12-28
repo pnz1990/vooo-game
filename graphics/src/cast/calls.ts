@@ -27,8 +27,8 @@ export class Calls{
       this.root.name='Calls'
       const ball=new T.IcosahedronGeometry(1,20)
       // Three rings, one behind the other, and brighter where they are close to the ground.
-      this.ring=new T.Mesh(ball,shell(u,this.song,'float low=exp(-abs(P.y-look.x)*.55),w=texture(randomField,vec2(atan(N.x,N.z)*.6,P.y*.05-t*.1)).r;float a=(pow(f,5.)*.30+low*.26*(.6+.8*w))*look.y*near_;gl_FragColor=vec4(mix(vec3(.55,.85,1.),vec3(1.,.90,.66),low)*a,a);'))
-      this.burst=new T.Mesh(ball,shell(u,this.light,'float a=(pow(f,2.2)*.75+.10)*look.y*near_;gl_FragColor=vec4(mix(vec3(1.,.80,.42),vec3(1.,.98,.86),f)*a*1.5,a);'))
+      this.ring=new T.Mesh(ball,shell(u,this.song,'float up=P.y-look.x,low=exp(-abs(up)*.42),w=texture(randomField,vec2(atan(N.x,N.z)*.6,P.y*.05-t*.1)).r;float lines=pow(.5+.5*cos(up*5.2+3.*w),6.)*exp(-abs(up)*.30);float a=(pow(f,4.)*.42+low*.50*(.5+.8*w)+lines*.75)*look.y*near_;gl_FragColor=vec4(mix(vec3(.42,.86,1.),vec3(1.,.93,.62),low)*a,a);'))
+      this.burst=new T.Mesh(ball,shell(u,this.light,'float a=(pow(f,2.)*.95+.34)*look.y*near_;gl_FragColor=vec4(mix(vec3(1.,.78,.38),vec3(1.,.97,.82),f)*a*1.6,a);'))
       this.ring.name='A call on its way';this.burst.name='A burst of light'
       this.air=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
          vertexShader:'varying vec3 N,E;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);N=normalize(normal);E=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',

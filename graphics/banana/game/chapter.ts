@@ -59,7 +59,6 @@ export class Chapter extends Adventure<Run,Foundry,Chase>{
          g.focus.copy(run.hero.p).y+=.423
          if(run.trail.scene||run.trail.manned)g.focus.lerp(this.ahead.set(0,0,-9).applyQuaternion(g.camera.quaternion).add(g.camera.position),.6)
          g.u.followTarget.value.set(run.hero.p.x,run.hero.p.y+.84,run.hero.p.z,1)
-         g.room.hero.case.visible=true
          const dt=Math.min(.1,Math.max(0,t-this.was));this.was=t
          g.gate=run.trail.docks.gate
          const jan=run.jan;if(jan.story)conversation(g.camera,g.room.hero,g.room.spirit,run,this.clock,still(),2.1)

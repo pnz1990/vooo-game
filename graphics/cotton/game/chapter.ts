@@ -39,7 +39,6 @@ export class Chapter extends Adventure<Run,Cave,Chase>{
       g.direct=t=>{
          g.focus.copy(run.hero.p).y+=.423
          g.u.followTarget.value.set(g.focus.x,g.focus.y+.416,g.focus.z,1)
-         g.room.hero.case.visible=true
          this.works.render(t)
       }
       this.overlook()

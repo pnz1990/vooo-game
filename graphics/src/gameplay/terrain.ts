@@ -28,6 +28,8 @@ export class Terrain<P extends Thing> extends Posts{
    boughs?:Boughs
    /** What he stands on, if it moves. */
    stood?:Mover
+   /** How well the ground carries a sled, 0 to 1 (sled.ts). */
+   glide?:(x:number,z:number)=>number
    /** Room that only opens for a scene or a fight. */
    ring?:()=>{x:number;n:number;r:number}|undefined
    constructor(readonly book:Book<P>,readonly lay:Lay,readonly matter:Matter,readonly bounds:Bounds={}){

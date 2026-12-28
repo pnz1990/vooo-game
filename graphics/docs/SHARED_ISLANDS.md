@@ -721,3 +721,34 @@ Pieces to build with, from the same time:
 
 A thing that carries him while it changes its shape does that in `before()` and not in `draw()`, or he stands on what is
 no longer there. Sheep, clouds and whatever else moves as an `InstancedMesh` set `userData.loose`.
+
+## For the last four islands (levels 7 to 10)
+
+`mallow/`, `bay/`, `deep/` and `castle/` begin as the same small strand: a road, a slope, deep water and a dark hollow. It
+runs, saves and has a map, a lantern and Moss. Replace what is in it, piece by piece, and keep the way it is put together:
+`stage/land.ts` → `game/places.ts` → `stage/island.ts` → `game/run.ts` with `parts/*.ts` → `render/scene.ts` and
+`render/works.ts`. The caverns (`cotton/`) are the example for everything that is not there yet.
+
+What he can do there is shared, and checked in `checks/abilities.spec.ts` on a strand of its own (`checks/strand.ts`):
+
+| What | Where | What the island says |
+| --- | --- | --- |
+| Swimming, diving, currents | `src/gameplay/water.ts`, `src/motion/swim.ts` | `run.hero.sea={level(x,z),flow?(p,out)}`. No `level` there: no water |
+| Breath, 16 s; none needed in the bubble or with `gills` | `src/gameplay/breath.ts` | Nothing. `perils()` must leave `h.safe` on dry land |
+| A sea that rises and falls | `u.tide` | Set `g.u.tide.value` each picture; lake, mirror, shores and clipping follow |
+| The shield as a sled | `src/gameplay/sled.ts` | `floor.glide=(x,z)=>0…1`: ice .98, snow .9, grass .45 |
+| The lamp | `src/gameplay/sight.ts`, `src/cast/kit.ts` | `gloom()` in the run; `LANTERN:1` in `mood.words`; copy `room.charms.kit.light` into `mood.lamp` each picture |
+| The Walnut Goggles | same | Ask `run.sight.truth`, 0 to 1. What is solid never changes |
+| The Echo Song | `src/gameplay/echo.ts` | `run.echo.since(p)`, `run.echo.shows(p)` |
+| The Light Spell | `src/gameplay/gleam.ts` | `run.gleam.lights(p,more)` |
+| The Anchor Hammer | `src/gameplay/blade.ts` | A part gives `cracks()`; under water `hero.heavy` holds him on the ground |
+| Songs that can be played anywhere: rain, summit, echo, tide, deep | `shell/ui/song.ts`, `src/audio/compose/songs.ts` | `heard(tune)` in the run; `Quest.lesson` opens one to be learnt |
+
+He shows only what he has chosen on the pause page: one thing for far away, one for near, one for his back or none, and the
+shield. Parasol, lamp and goggles come out when they are used, whatever is on his back (`src/gameplay/hands.ts`).
+
+An island on its way stands in `coming` (`shell/ledger.ts`): it can be opened by its address, and nobody sees it on the map.
+Once it can be played it moves up into `chapters`, and gets its place and its little model in `world/stage/`.
+
+`node tools/try.mjs <isle> <folder> <moves.mjs>` does what it is told in the real page and takes pictures of it: how to look
+at one thing that he does, from beside him or through the lens of play.
