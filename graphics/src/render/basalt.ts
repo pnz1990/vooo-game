@@ -26,9 +26,10 @@ export const basalt=(u:Fields,close=true)=>{
    const float cave=0.;
    #endif
    float cap=smoothstep(.62,.86,facet.y);
-   vec4 grain=texture(randomField,vec2(patchUV.x*.17+A.y*7.,patchUV.y*.11));
-   vec4 fine=texture(randomField,mix(vec2(patchUV.x*.62+A.y*3.,patchUV.y*.83),P.xz*.7,cap));
-   vec3 stroke=(texture(daubs,mix(vec2(patchUV.x*.33+A.y,patchUV.y*.25),P.xz*.47,cap)).rgb-.425)*detail;
+   // Marks lie across a shaft, course on course: along it they would be the grain of a plank.
+   vec4 grain=texture(randomField,vec2(patchUV.x*.09+A.y*7.,patchUV.y*.27));
+   vec4 fine=texture(randomField,mix(vec2(patchUV.x*.30+A.y*3.,patchUV.y*1.30),P.xz*.7,cap));
+   vec3 stroke=(texture(daubs,mix(vec2(patchUV.x*.13+A.y,patchUV.y*.58),P.xz*.47,cap)).rgb-.425)*detail;
    float course=patchUV.y*mix(.38,.8,fract(A.y*7.13))+A.y*31.+.075*(grain.g-.5)+.05*step(.5,fract(patchUV.x*.5));
    float band=fract(course),mark=fract(sin(floor(course)*12.9+A.y*78.2)*437.5),off=min(band,1.-band);
    // A course breaks off here and there, or the notches would be lines ruled round every shaft.
@@ -36,11 +37,11 @@ export const basalt=(u:Fields,close=true)=>{
    float joint=(1.-smoothstep(.0,.030,off))*notch,lip_=smoothstep(.022,.045,off)*smoothstep(.13,.05,off)*notch;
    float edge=abs(fract(patchUV.x)-.5)*2.;
    float arris=smoothstep(.70,1.02,edge+.12*(fine.g-.5))*(1.-cap);
-   // No two shafts are of one stone, nor two faces of one shaft: slate, plum, rust.
+   // No two shafts are of one stone, nor two faces of one shaft: slate, iron, plum.
    float own=fract(A.y*17.31),turned=fract(sin(floor(patchUV.x)*37.7+A.y*91.3)*43.7);
    base=C*(.74+.56*grain.r+.42*(mark-.5)*notch+.3*(fine.r-.5)+.72*stroke.x)*(.88+.26*turned*(1.-cap));
-   base*=mix(vec3(.84,.94,1.16),vec3(1.24,.95,.82),smoothstep(.15,.85,own+.35*(grain.g-.5)));
-   base=mix(base,base*vec3(1.42,.82,.6),.34*smoothstep(.5,.64,.5*fract(A.y*3.7)+grain.b*.5));
+   base*=mix(vec3(.80,.95,1.20),vec3(1.08,.95,1.02),smoothstep(.15,.85,own+.35*(grain.g-.5)));
+   base=mix(base,base*vec3(1.30,.86,.72),.22*smoothstep(.5,.64,.5*fract(A.y*3.7)+grain.b*.5));
    base*=mix(vec3(1.),vec3(.50,.43,.52),joint);
    base+=(vec3(.062,.047,.040)*arris*(.25+1.2*fine.b)+vec3(.040,.031,.027)*lip_*fine.g);
    float dust=cap*smoothstep(.32,.62,grain.r*.4+fine.g*.35+.25)*(1.-.75*cave);
@@ -57,7 +58,7 @@ export const basalt=(u:Fields,close=true)=>{
    float round_=smoothstep(.66,1.,edge)*(1.-cap);
    n=normalize(mix(n,facet,.92-.62*round_)+(fine.gbr-.5)*.20*detail+vec3(stroke.x,stroke.z,stroke.y)*.16);
    // Where the shaft cooled in courses there is a notch, and the skin between is full of bubbles.
-   float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y),near(P,3.,14.)*detail);
+   float pit=grit(cap>.5?P.xz:vec2(patchUV.x*.42+A.y*7.,patchUV.y*1.5),near(P,3.,14.)*detail);
    base*=1.+.66*pit;
    n=emboss(n,P,((.026*smoothstep(.0,.045,off)*notch+.009*fine.r)*near(P,9.,30.)+.010*pit)*detail);
    ao=A.x*(1.-.4*joint)*mix(.82,1.,grain.r);
