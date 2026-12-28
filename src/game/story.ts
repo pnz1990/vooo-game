@@ -87,7 +87,7 @@ export const ITEM_STORY: Record<ItemId, Line[]> = {
 export const STORY: Record<number, LevelStory> = {
   1: {
     intro: [
-      { who: 'bramble', text: 'Vooo. Wake up, little one. A grey wind came last night.' },
+      { who: 'bramble', text: 'Vooo. Wake up, little one. A grey wind came last night. It smelt of brambles.' },
       { who: 'bramble', text: 'The Hush. Wherever it passes, the islands forget their songs.', mood: 'sad' },
       { who: 'bramble', text: 'Can you hear it? Berry Island has gone quiet. Even my roots have forgotten the tune.', mood: 'sad' },
       { who: 'bramble', text: 'My old melodica waits in a chest by the lantern, on the way. Take it. I... cannot play it any more.' },
@@ -114,7 +114,7 @@ export const STORY: Record<number, LevelStory> = {
     after: [
       { who: 'strawberry', name: TRIPLETS, text: 'We stopped... and we are still here! We remember the Ember Call!', mood: 'happy' },
       { who: 'strawberry', name: TRIPLETS, text: 'We ran its beat around the crater. One, two, rumble! Sorry we kicked so much.', mood: 'happy' },
-      { who: 'strawberry', name: TRIPLETS, text: 'The grey wind went up into the sky, toward the cherry blossoms.' },
+      { who: 'strawberry', name: TRIPLETS, text: 'The grey wind went up to the cherry blossoms. It left thorns in our shoes.' },
     ],
   },
   3: {
@@ -130,7 +130,7 @@ export const STORY: Record<number, LevelStory> = {
     after: [
       { who: 'cherry', text: 'One, two, three... the Blossom Waltz! I led the first dance. I am Pitt. King Pitt!', mood: 'happy' },
       { who: 'cherry', text: 'I thought the crown was who I was. It was only a hat. The dance was me.', mood: 'happy' },
-      { who: 'cherry', text: 'The Hush blew east, over the factory chimneys. Nobody has heard the workers whistle since.' },
+      { who: 'cherry', text: 'There was a guest in a thorny coat who would not dance. Then came the Hush, and blew on to the factory.' },
     ],
   },
   4: {

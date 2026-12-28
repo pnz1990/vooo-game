@@ -203,7 +203,7 @@ export class Directory{
       this.row(at(60.4,-59.6,tower.floor),at(53.4,-59.6,tower.floor),5,.62,0,3)
       // And at the very bottom, letters that never arrived.
       const F=tower.foot
-      this.put('bottomSign','sign',at(54.8,-54.8,F),'Dead Letter Office. Only for mail that nobody can read any more. No labels, please!',{angle:north,mark:3,...post})
+      this.put('bottomSign','sign',at(54.8,-54.8,F),'Dead Letter Office. Only for mail that nobody can read any more. One letter is from a king, and it pricks.',{angle:north,mark:3,...post})
       this.put('letterChest','chest',at(60.4,-47.4,office.y),'',{angle:west,area:3})
       this.row(at(54,-49.8,F),at(58.6,-49.8,F),4,.62,0,3);this.row(at(38,-60,F),at(38,-70,F),5,.62,0,3);this.item('bottomHeart','heart',at(63.8,-75.8,F+.7),3)
       walker('starStamp',2,at(45,-66,F),at(45,-73,F),[36,63,-76,-55.5]);walker('bananaStamp',1,at(56,-59,F),at(61,-68,F),[36,64,-76,-55.5])

@@ -81,7 +81,7 @@ export class Homecoming implements Part<Place>{
       const {head}=this.c.mama,shot={eye:head.localToWorld(new V(2.6,4.9,15.2)),look:head.localToWorld(new V(.1,2.2,3.4)),fov:46}
       this.chat([say('Oh! … Is that the village? Did I step on anybody?'),pip('Nearly on the soup! You have been walking in your sleep, with a temple on your back.'),
          say('Too big… too loud… I could not hear the drum any more. It was all so grey.'),say('There it is again. Boom… ba-boom. The Vine Drum. Now I can sleep without dreaming of nothing.'),
-         say('I remember the whole jungle singing along. Thank you, little drummer.'),say('The Hush fell into the caves under the pastel cliffs. The crystals live there. But first: hold on. I am carrying you home.')],shot,()=>this.home())
+         say('I remember the whole jungle singing along. Thank you, little drummer.'),say('The Hush fell into the caves under the pastel cliffs. Even the brambles grew that way. But first: hold on. I am carrying you home.')],shot,()=>this.home())
    }
    private chat(lines:Chat['lines'],shot:Chat['shot'],then:()=>void){const {r}=this;r.sayFor=0;r.chat={p:this.c.nose(-5),tall:2.6,tone:43,age:0,saying:0,lines,shot,then}}
    // ----------------------------------------------------------- back in the lake
