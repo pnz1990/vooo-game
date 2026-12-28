@@ -37,6 +37,11 @@ roped off (`ropes` in `game/run.ts`) and nothing beyond it speaks up.
   (`nookMap`). `kindle()` sets the `ASH` define on every painted material, which adds firelight, lamp
   light, cave light and the smoky horizon in `src/render/field.ts` and `sky.ts`. Berry never sets it.
   A lamp costs nothing per frame, so add as many as a place needs.
+- `light.bin` holds the light that comes round the corner: what sky, sun, lava and lamps throw back from wall to wall
+  (`src/render/lattice.ts`). Run `node tools/lattice.mjs volcano` after changing shapes, colours or lamps, about
+  three minutes. The plans above still give the direct light of a fire. The violet fill of a vault is lower where
+  the lattice knows better, and under the open sky of the day the fire counts for less (`embers` in `field.ts`).
+- The wayside lamp nearest to Vooo lights the ground as far as it has been lit (`camp`, set in `render/works.ts`).
 - `stage/lamps.ts` lists everything that shines: crystal clusters, pit props with a lantern, fire
   baskets. The plans and whatever builds the thing read the same lists.
 - `stage/basalt.ts` (shaft and paint in `src/render/basalt.ts`) stands columns on every steep face, inside and out. They follow the wall Vooo bumps

@@ -187,7 +187,7 @@ export function workings(u:Fields){
       sigil(mark,seal.clone().add(new V(0,0,.29)),.4,wheat)
       for(const s of [-1,1]){
          // Four drums and a cap to each side, square to the road.
-         for(let i=0;i<4;i++)loft(stones,[[i*.62,.56-.02*i,.56-.02*i],[i*.62+.05,.6-.02*i,.6-.02*i],[i*.62+.57,.59-.02*i,.59-.02*i],[i*.62+.62,.55-.02*i,.55-.02*i]],i%2?0x74646a:0x82716f,{origin:new V(3+s*3.28,y-.2,z+.1),segments:8,steps:1})
+         for(let i=0;i<4;i++)loft(stones,[[i*.62,.56-.02*i,.56-.02*i],[i*.62+.05,.6-.02*i,.6-.02*i],[i*.62+.57,.59-.02*i,.59-.02*i],[i*.62+.62,.55-.02*i,.55-.02*i]],i%2?0x74646a:0x82716f,{origin:new V(3+s*3.28,y-.2,z+.1),segments:22,steps:1})
          panel(trim,new V(3+s*3.28,y+2.42,z+.1),1.36,.2,1.32,.1,.04,indigo);panel(trim,new V(3+s*3.28,y+2.55,z+.1),1.22,.08,1.2,.04,.02,honey)
          for(let k=0;k<3;k++)petal(mark,new V(3+s*3.28+(k-1)*.17,y+1.5,z+.73),new V(3+s*3.28+(k-1)*.24,y+1.95-.1*Math.abs(k-1),z+.74),new V(.075,0,0),honey,new V(0,0,.03))
       }

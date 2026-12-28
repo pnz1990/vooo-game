@@ -22,12 +22,16 @@ const lava_=melt({
          float tail=1.-smoothstep(.72,5.1,P.y-A.z);
          if(rim>.96-.866*tail||c.g+.36*b.r<tail*.93)discard;
       }
-      if(rim>.96)discard;`,
-   pour:/*glsl*/`vec2 edge=vec2(lane.x+.056*(c.g-.5),lane.y*.182-t*.629);
-      float strand=texture(randomField,edge).g*.7+b.r*.3;
-      float fringe=smoothstep(.51,.71,strand);
-      hot=mix(hot,vec3(2.33,.348,.001),.51);
-      hot+=vec3(1.2,.96,.03)*fringe;`,
+      // It wells up out of the rock, so the top of it is round.
+      if(rim+.6*smoothstep(.8,0.,lane.y)>.96)discard;`,
+   // Heavy as honey: long tongues of it, the hottest in the middle. To the sides it goes red, and skin forms on it.
+   pour:/*glsl*/`float strand=texture(randomField,vec2(lane.x*.52+.07*(c.g-.5),lane.y*.058-t*.21)).g*.62+b.r*.38,mid=1.-smoothstep(.10,.92,rim);
+      float hotter=.20+.40*mid+1.75*(strand-.5)+.34*(c.g-.5)+.22*smoothstep(1.8,0.,P.y-A.z)+.10*beat;
+      hot=mix(vec3(.62,.045,.008),vec3(1.30,.185,.012),smoothstep(.10,.18,hotter));
+      hot=mix(hot,vec3(1.95,.50,.030),smoothstep(.34,.41,hotter));
+      hot=mix(hot,vec3(2.35,1.10,.16),smoothstep(.60,.68,hotter));
+      hot*=.90+.20*c.r;
+      slab=smoothstep(.50,.57,a.b*.62+c.b*.38+.16*(1.-mid)-.10*mid)*smoothstep(.6,2.2,lane.y)*smoothstep(.62,.40,hotter);cooled=.35+.5*c.g;`,
    more:/*glsl*/`else if(P.z>45.&&sea<.5){
       vec2 coals=P.xz*.0225+vec2(.0012,-.0027)*t+(a.gb-.5)*.021+(c.rb-.5)*.006;
       vec4 seam=texture(plates,coals);
@@ -79,8 +83,9 @@ function cascade(b:Draft,path:V[],width:number,out:V){
       const f=j/rows,p=curve.getPoint(f)
       const w=width*(1.06+.1*Math.sin(f*7+1)+.42*f**3)
       for(let i=0;i<=cols;i++){
+         // Thick in the middle, and its sides run into the rock: a sheet of one thickness would show its edge.
          const s=i/cols*2-1
-         b.point(p.clone().addScaledVector(side,s*w).addScaledVector(out,.42*(1-s*s)+.16*noise(i*1.7,j*.7)+.3*f**4),c,s,f*curve.getLength(),0,0,foot,out)
+         b.point(p.clone().addScaledVector(side,s*w).addScaledVector(out,(.20+.34*Math.min(1.2,width))*(1-s*s)-.24*s**4+.26*noise(i*1.7,j*.7)+.3*f**4),c,s,f*curve.getLength(),0,0,foot,out)
       }
    }
    b.join(first,cols,rows)
@@ -117,9 +122,12 @@ export function molten(u:Fields){
       // The lake is fed from the crater. So is the gully.
       const wall=(x:number,n:number,dx:number,dn:number,top:number,low:number,w:number)=>{
          const o=new V(dx,0,-dn),pts:V[]=[]
+         // It comes out at the lip. Before that the ground is nearly level, and it would lie across the grass like a plank.
+         let lip=0
+         while(lip<13&&relief(x+dx*lip,n+dn*lip)>top-.6)lip+=.12
          for(let i=0;i<=5;i++){
             const y=mix(top,low,i/5)
-            let r=0
+            let r=Math.max(0,lip-.45)
             while(r<13&&relief(x+dx*r,n+dn*r)>y)r+=.12
             pts.push(new V(x+dx*(r+.12),y,-(n+dn*(r+.12))))
          }

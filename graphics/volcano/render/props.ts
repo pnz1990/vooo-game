@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {V,TAU,mix,noise,rng,smooth} from '../../src/math'
+import {V,TAU,clamp,mix,noise,rng,smooth} from '../../src/math'
+import {fracture} from '../../src/art/rock'
 import {cobblePaint} from '../../src/art/cobble'
 import {Draft} from '../../src/art/mesh'
 import {loft,oval} from '../../src/art/loft'
@@ -39,27 +40,32 @@ export interface Afloat {slab:Slab;root:T.Group;heat:{value:number}}
 export function afloat(u:Fields,s:Slab):Afloat{
    const root=new T.Group(),b=new Draft(),heat={value:0},r=rng(s.id.length*71+9)
    const paint=material(u,`
-      vec3 g=brush(P.xz*.6+C.rb);
-      base=C*(.72+.6*g.x+.3*g.y);
-      vec2 q=patchUV;
-      float vein=1.-smoothstep(.02,.075,abs(fract(q.x*1.35+abs(q.y)*1.1-t*.05)-.5));
-      vein*=smoothstep(1.,.72,length(q))*A.y;
-      float under=1.-smoothstep(-.3,.35,n.y);
-      add=vec3(2.6,.62,.06)*(vein*(.35+heat)+under*.42*A.y)*(.82+.18*sin(t*3.+q.x*5.));
-      rim=.3;`,{heat})
-   paint.fragmentShader='uniform float heat;\n'+paint.fragmentShader
+      // Skin of the lava that has set: cracked like the slabs of the road, and still hot where it lies in the fire.
+      vec2 q=patchUV,w=q*1.5+C.rb*3.;
+      vec4 g=texture(randomField,w*.42+A.z*.11),f=texture(randomField,w*1.7+A.z*.6);vec3 s=brush(w*.31+A.z*.2)*detail;
+      vec4 k=texture(plates,w*.105+(g.gb-.5)*.03+(f.gb-.5)*.008);
+      base=C*(.58+.62*g.r+.34*(k.b-.5)+.3*(f.r-.5)+.6*s.x)*mix(vec3(.90,.95,1.10),vec3(1.16,.97,.86),k.a);
+      float crack=(1.-smoothstep(.0,.085,k.r))*(1.-A.z)*smoothstep(.36,.54,g.b+.25*(k.a-.5));
+      base*=1.-.55*crack;base*=1.+.30*smoothstep(.10,.16,k.r)*smoothstep(.30,.16,k.r);
+      float under=smoothstep(.30,1.,A.z+.30*(g.g-.5));
+      add=(vec3(2.5,.52,.045)*crack*crack*(.30+heat)+mix(vec3(1.1,.12,.01),vec3(2.1,.62,.07),under)*under*.62)*A.y*(.84+.16*sin(t*2.+q.x*5.));
+      n=emboss(n,P,(.030*smoothstep(.0,.12,k.r)+.014*f.r)*near(P,9.,26.));
+      n=normalize(n+(f.gbr-.5)*.22*detail);
+      rim=.2;`,{heat})
+   paint.uniforms.plates=u.plates??={value:fracture()}
+   paint.fragmentShader='uniform float heat;uniform sampler2D plates;\n'+paint.fragmentShader
    const tone=new T.Color(s.kind==='crumble'?0x8d6a5a:0x665055)
    // Four or five broken plates, fitted back together with fire between.
    const parts=s.kind==='crumble'?5:s.kind==='raft'?6:1
    for(let k=0;k<parts;k++){
-      const a0=TAU*k/parts+.045,a1=TAU*(k+1)/parts-.045,n=parts===1?26:7,first=b.count
+      const a0=TAU*k/parts+.045,a1=TAU*(k+1)/parts-.045,n=parts===1?36:11,first=b.count
       const thick=s.kind==='swing'?.34:.42,tint=tone.clone().multiplyScalar(r(.86,1.17))
-      for(const [f,y,v] of [[.0,0,1.13],[.55,.006,1.1],[.965,0,1.05],[1,-.07,.9],[.9,-thick,.45],[0,-thick*1.1,.3]])for(let i=0;i<=n;i++){
-         const a=parts===1?TAU*i/n:a0+(a1-a0)*i/n,wob=1+.035*Math.sin(a*5+k)+.02*Math.sin(a*11)
+      for(const [f,y,v] of [[.0,0,1.13],[.55,.006,1.1],[.90,.004,1.07],[.965,-.022,1.04],[1,-.09,.9],[.99,-.55*thick,.7],[.9,-thick,.5],[0,-thick*1.1,.3]])for(let i=0;i<=n;i++){
+         const a=parts===1?TAU*i/n:a0+(a1-a0)*i/n,wob=1+.035*Math.sin(a*5+k)+.02*Math.sin(a*11)+(f>.9?.035*(noise(a*4.1+k*7,y*9+3)-.5):0)
          const x=Math.sin(a)*s.w*f*wob,z=Math.cos(a)*s.d*f*wob
-         b.point(new V(x,y,z),tint.clone().multiplyScalar(v),x/s.w,z/s.d,.9,1,0)
+         b.point(new V(x,y,z),tint.clone().multiplyScalar(v),x/s.w,z/s.d,.9,1,clamp(-y/thick))
       }
-      b.join(first,n,5)
+      b.join(first,n,7)
    }
    const deck=b.mesh(paint,s.kind==='raft'?'Cooled raft':s.kind==='crumble'?'Cracked slab':'Swinging stone')
    root.add(deck)
@@ -152,10 +158,10 @@ export function emberGate(u:Fields){
    const post=new Draft(),trim=new Draft(),mark=new Draft()
    for(const side of [-1,1]){
       const x=side*2.12
-      for(let i=0;i<5;i++)loft(post,[[i*.7-.3,.44-.012*i,.44-.012*i],[i*.7-.24,.49-.012*i,.49-.012*i],[i*.7+.34,.48-.012*i,.48-.012*i],[i*.7+.4,.43-.012*i,.43-.012*i]],i%2?0x6c5b62:0x7d6a69,{origin:new V(x,0,0),segments:8,steps:1})
-      loft(trim,[[3.18,.46,.46],[3.22,.56,.56],[3.36,.6,.6],[3.42,.52,.52]],indigo,{origin:new V(x,0,0),segments:8,steps:1})
-      loft(trim,[[3.37,.6,.6],[3.4,.635,.635],[3.45,.62,.62],[3.47,.5,.5]],honey,{origin:new V(x,0,0),segments:8,steps:1})
-      loft(trim,[[.02,.5,.5],[.05,.545,.545],[.12,.545,.545],[.15,.49,.49]],bronze,{origin:new V(x,0,0),segments:8,steps:1})
+      for(let i=0;i<5;i++)loft(post,[[i*.7-.3,.44-.012*i,.44-.012*i],[i*.7-.24,.49-.012*i,.49-.012*i],[i*.7+.34,.48-.012*i,.48-.012*i],[i*.7+.4,.43-.012*i,.43-.012*i]],i%2?0x6c5b62:0x7d6a69,{origin:new V(x,0,0),segments:22,steps:1})
+      loft(trim,[[3.18,.46,.46],[3.22,.56,.56],[3.36,.6,.6],[3.42,.52,.52]],indigo,{origin:new V(x,0,0),segments:22,steps:1})
+      loft(trim,[[3.37,.6,.6],[3.4,.635,.635],[3.45,.62,.62],[3.47,.5,.5]],honey,{origin:new V(x,0,0),segments:22,steps:1})
+      loft(trim,[[.02,.5,.5],[.05,.545,.545],[.12,.545,.545],[.15,.49,.49]],bronze,{origin:new V(x,0,0),segments:22,steps:1})
       for(let k=0;k<3;k++)petal(mark,new V(x+(k-1)*.15,1.72,.47),new V(x+(k-1)*.21,2.16-.1*Math.abs(k-1),.48),new V(.066,0,0),honey,new V(0,0,.04))
    }
    root.add(post.mesh(celPaint(u,'vec4 g=texture(randomField,vec2(P.x+P.z,P.y)*.41);base*=.74+.52*g.r;rim=.24;'),'Gate posts'),
@@ -246,7 +252,10 @@ export const obsidian=(u:Fields)=>celPaint(u,`
       float heart=exp(-patchUV.y*2.3)*(.86+.14*sin(t*1.3+P.x*2.+P.z));
       base*=mix(.14,.62,cut);
       n=normalize(mix(n,facet,.85));rim=.6;
-      add=C*(1.15*heart*mix(.55,1.15,cut)+.5*glance+.24*smoothstep(.62,.82,cut))*mix(.42,1.2,deep);`)
+      // Milk inside of it, and edges that catch the light.
+      vec4 milk=texture(randomField,vec2(patchUV.x*.9+P.y*.11,patchUV.y*.22+P.x*.07+P.z*.07));
+      float side=abs(fract(patchUV.x*5.)-.5)*2.,bright=smoothstep(.80,.97,side+.12*(milk.g-.5))*(.35+.9*milk.b);
+      add=C*.62*bright+C*(.62+.76*milk.r)*(1.15*heart*mix(.55,1.15,cut)+.5*glance+.24*smoothstep(.62,.82,cut))*mix(.42,1.2,deep);`)
 export function charred(b:Draft,at:V,h:number,r:()=>number){
    const bark=new T.Color(0x3a2a2c),lean=(r()-.5)*.5
    const limb=(from:V,dir:V,len:number,w:number,depth:number)=>{

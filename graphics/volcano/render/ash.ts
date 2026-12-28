@@ -3,8 +3,9 @@ import {V,clamp,smooth} from '../../src/math'
 import {fracture} from '../../src/art/rock'
 import {bake} from '../../src/render/bakery'
 import {material} from '../../src/render/surface'
-import {closeupAlone} from '../../src/render/closeup'
+import {closeup} from '../../src/render/closeup'
 import {pebbles} from '../../src/render/pebbles'
+import {crag} from '../../src/render/crag'
 import {slabs} from '../../src/render/slabs'
 import type {Fields} from '../../src/render/field'
 import {lava,roomAt,skin,covered} from '../stage/mountain'
@@ -93,7 +94,7 @@ export function ashUniforms():Fields{
    const n=W*H*4,blank=()=>texture(new Uint8Array(n),T.UnsignedByteType),lavaMap=blank(),aimMap=blank(),nookMap=blank(),glowMap=texture(new Uint16Array(n),T.HalfFloatType)
    bake([lavaMap,aimMap,glowMap,nookMap],'volcano','plans',[],plans)
    return {lavaMap:{value:lavaMap},aimMap:{value:aimMap},glowMap:{value:glowMap},nookMap:{value:nookMap},
-      lavaSpan:{value:new T.Vector4(span.x,-span.n,span.w,span.d)},beat:{value:0}}
+      lavaSpan:{value:new T.Vector4(span.x,-span.n,span.w,span.d)},camp:{value:new T.Vector4()},beat:{value:0}}
 }
 // Everything that takes the painted light takes the fire's light with it.
 function light(m:T.Material,bank:Fields){
@@ -132,18 +133,19 @@ void daub(vec2 q,float up,vec2 dx,vec2 dy,out vec4 grit,out vec4 paint,out vec4 
 const cinder=/*glsl*/`
    vec2 p=P.xz;
    float steep=1.-smoothstep(.52,.8,n.y);
-   // Flat ground is painted from above and a wall from in front, or the strokes
-   // run down it like rain. How fast each of them passes by is asked first:
-   // neighbours may choose differently.
+   // Flat ground is painted from above and a wall from whichever side it faces, or the
+   // strokes run down it like rain. How fast each of them passes by is asked first.
    float side=smoothstep(.43,.57,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
    vec4 grit,paint,pattern;vec3 stroke;
    vec2 px=dFdx(p),py=dFdy(p);
-   vec2 zx=dFdx(P.zy),zy=dFdy(P.zy),xx=dFdx(P.xy),xy=dFdy(P.xy);
+   vec3 wx=dFdx(P),wy=dFdy(P);
+   Crag cliff=Crag(.5,1.,vec3(0.));
    if(steep<.98)daub(p,P.y,px,py,grit,paint,pattern,stroke);
    if(steep>.02){
-      bool front=side>.25+.5*textureLod(randomField,p*.21+P.y*.17,1.).r;
-      vec4 grit1,paint1,pattern1;vec3 stroke1;
-      daub((front?P.xy:P.zy+vec2(31.7,0.))*vec2(1.,.72),0.,(front?xx:zx)*vec2(1.,.72),(front?xy:zy)*vec2(1.,.72),grit1,paint1,pattern1,stroke1);
+      vec3 way=facing(n,wx,wy);Faces wall=facesOf(P,way,wx,wy);
+      vec4 pattern1=lay(randomField,wall,.055,vec2(0.),6.),grit1=lay(randomField,wall,.43,vec2(0.)),paint1=lay(randomField,wall,.11,vec2(.31));
+      vec3 stroke1=brush(wall.a*vec2(.214,.291)+.074*(pattern1.gb-.5))*smoothstep(.46,.20,wall.k);
+      cliff=cragOf(P,way,wx,wy,pattern1,grit1,stroke1.x*detail);
       if(steep<.98){grit=mix(grit,grit1,steep);paint=mix(paint,paint1,steep);pattern=mix(pattern,pattern1,steep);stroke=mix(stroke,stroke1,steep);}
       else{grit=grit1;paint=paint1;pattern=pattern1;stroke=stroke1;}
    }
@@ -152,17 +154,18 @@ const cinder=/*glsl*/`
    float cave=sheltered(P,plan);
    float near=plan.r*(1.-smoothstep(.6,4.2,P.y-plan.g*50.));
    vec2 crook=(paint.gb-.5)*.0125+(grit.gb-.5)*.0028;
-   Slab lies=slabsOf(plates,p*.0535+crook,.0535,P,n,.13*(1.-steep));vec4 slab=lies.cell;
-   vec4 stand=mix(texture(plates,vec2(P.z,P.y*.37)*.066+crook),texture(plates,vec2(P.x,P.y*.37)*.066+crook),side);
-   vec4 joint=mix(slab,stand,steep);
-   float seam=1.-smoothstep(.02,.078,joint.r);
-   float chip=smoothstep(.1,.17,joint.r)*(1.-smoothstep(.17,.36,joint.r));
+   Slab lies=slabsOf(plates,p*.0535+crook,.0535,P,n,.13*(1.-steep));vec4 joint=lies.cell;
+   float flat_=1.-steep;
+   float seam=(1.-smoothstep(.0,.085,joint.r+.05*(grit.g-.5)))*flat_;
+   float chip=smoothstep(.06,.13,joint.r)*(1.-smoothstep(.13,.36,joint.r))*flat_;
    // The road is swept by feet, and the slabs under it still show.
    float road=1.-smoothstep(-.16,.3,patchUV.x+(paint.g-.5)*.62+(grit.g-.5)*.26+(pattern.b-.5)*.5);
    road*=(1.-cave*.62)*(1.-steep);
    float drift=smoothstep(.43,.6,pattern.b*.5+paint.b*.33+.25*A.y+.16*stroke.x+.05*grit.r)*(1.-steep)*(1.-.4*cave);
-   float tone=sat(.4+.62*(joint.b-.5)+.7*(paint.r-.5)+.42*(grit.r-.5)+.34*stroke.x);
+   float tone=mix(sat(.42+.74*(joint.b-.5)+.7*(paint.r-.5)+.42*(grit.r-.5)+.34*stroke.x),cliff.tone,steep);
    vec3 rock=mix(vec3(.212,.168,.196),vec3(.505,.41,.39),tone);
+   // No two slabs cooled alike: some are rusty, some the blue of slate.
+   rock*=mix(vec3(1.),mix(vec3(.88,.95,1.12),vec3(1.16,.96,.84),joint.a),flat_*.8)*mix(1.,cliff.worn,steep);
    rock=mix(rock,vec3(.5,.29,.215),.3*smoothstep(.52,.66,texture(randomField,vec2(P.y*.043+.08*pattern.g,pattern.b*.4)).r)*steep);
    vec3 ash=mix(vec3(.5,.385,.325),vec3(.83,.655,.49),sat(.48+1.1*(paint.g-.5)+.55*stroke.y+.3*(grit.g-.5)));
    // Rust and gold lichen where the warmth reaches, never under a roof.
@@ -183,15 +186,15 @@ const cinder=/*glsl*/`
    float border=smoothstep(.26,.53,pattern.b*.43+paint.g*.26+grit.r*.16+.25*fertility+.21*stroke.y);
    land=mix(land,turf,orchard*border);
    float mantle=smoothstep(12.,25.,P.y)*(1.-cave)*smoothstep(35.,55.,-P.z);
-   float flake=sat(.49+1.1*(pattern.g-.5)+.78*(paint.r-.5)+.85*(joint.b-.5)+.8*stroke.x);
-   vec3 mauve=mix(vec3(.132,.123,.214),vec3(.446,.34,.37),flake);
+   float flake=mix(sat(.49+1.1*(pattern.g-.5)+.78*(paint.r-.5)+.85*(joint.b-.5)+.8*stroke.x),sat(.10+.80*cliff.tone+.25*(paint.r-.5)),steep);
+   vec3 mauve=mix(vec3(.132,.123,.214),vec3(.446,.34,.37),flake)*mix(1.,cliff.worn,steep);
    mauve+=vec3(.171,.09,.047)*smoothstep(.46,.64,n.y+stroke.g*.7)*flake;
    land=mix(land,mauve,mantle);
    land=mix(land,trail,road*.94);
    float bare=(1.-max(drift*.8*(1.-mantle),road*.76))*(1.-.86*orchard*border);
-   land*=1.-.66*seam*bare;
-   land+=vec3(.085,.064,.05)*chip*bare*(.55+.9*grit.r);
-   land*=mix(vec3(1.),vec3(.87,.8,1.),cave);
+   land*=mix(vec3(1.),vec3(.50,.42,.52),seam*bare);
+   land+=vec3(.105,.078,.058)*chip*bare*(.35+1.2*grit.r);
+   land*=mix(vec3(1.),vec3(.84,.90,1.10),cave);
    // Fire in the joints. They widen and brighten towards the pools.
    vec2 long1=mix(vec2(P.z,P.y*.6),vec2(P.x,P.y*.6),side)*.029;
    vec4 rift=texture(plates,mix(p*.0243,long1,step(.5,steep))+crook*.8);
@@ -201,10 +204,9 @@ const cinder=/*glsl*/`
    land*=1.-.5*core*lit;
    add=(vec3(3.1,.78,.085)*core+vec3(.62,.1,.012)*exp(-rift.r*8.))*lit*wane;
    // Swept over with earth or ash, the slabs lie under it, and nothing stands out.
-   float stands=bare*(1.-steep)*(1.-core*lit);land*=1.-.46*lies.shade*stands;
+   float stands=bare*(1.-steep)*(1.-core*lit);land*=1.-.34*lies.shade*stands;
    base=dye(land)*mix(1.,.68+.26*grit.r+.3*paint.b+.27*stroke.y,detail);
-   vec3 tangent=normalize(vec3(n.z,.0001,-n.x));
-   vec3 tilt=mix(vec3(joint.b-.5,0.,joint.a-.5)*.34*bare,tangent*(joint.b-.5)*1.15+vec3(0.,(joint.a-.5)*.62,0.),steep);
+   vec3 tilt=vec3(joint.b-.5,0.,joint.a-.5)*.34*bare*flat_+cliff.tilt*steep;
    n=normalize(mix(n,emboss(n,P,lies.metres),stands));
    n=normalize(n+tilt*detail+vec3(grit.g-.5,0.,grit.b-.5)*.2*detail+vec3(paint.g-.5,0.,paint.b-.5)*.17*detail);
    ao=texture(nookMap,planned(P)).r*mix(1.,.62,seam*bare)*mix(.8,1.,paint.r);
@@ -233,7 +235,7 @@ export function crust(u:Fields){
    u.plates??={value:fracture()}
    u.veins??={value:spillways()}
    const m=material(u,cinder)
-   m.fragmentShader='uniform sampler2D plates,nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+closeupAlone+slabs+pebbles+'void main()')
+   m.fragmentShader='uniform sampler2D nookMap,veins;\n'+m.fragmentShader.replace('void main()',daub+crag+closeup+slabs+pebbles+'void main()')
    return m
 }
 export const at=(x:number,n:number,y:number)=>new V(x,y,-n)

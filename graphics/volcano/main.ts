@@ -23,4 +23,4 @@ play(({qa,replay,persist,canvas})=>{
       air:{quiet:()=>air.quiet(),update:(ctx,angle)=>{air.update(ctx,run,angle,heat)}},
       warm:idle=>g.warm(idle)
    }
-},{tick})
+},{tick},new URL('./light.bin',import.meta.url))

@@ -198,6 +198,13 @@ export class Works{
       // The drum gives the mountain its pulse back.
       const heat=g.ash.beat,phase=t*2%4
       heat.value=j.flags.has('home')?Math.exp(-(phase%1)*3.2)*(phase<1||phase>=1&&phase<2||phase>=3?1:.25):Math.max(0,1-(run.t-run.jan.phraseAt))
+      // The lamp nearest to him lights the ground round about, as far as it has been lit.
+      const camp=g.ash.camp.value as T.Vector4;let close=13*13;camp.w=0
+      for(const [o,prop] of this.props){
+         if(o.kind!=='lantern')continue
+         const d=o.at.distanceToSquared(h.p);if(d>=close)continue
+         close=d;camp.set(o.at.x,o.at.y+1.22,o.at.z,prop.userData.lit.value*(1-smooth(7*7,13*13,d)))
+      }
       this.buckler.visible=!run.trail.prize
       if(this.buckler.visible)wearShield(this.buckler,g.room.hero.rig,h)
       const dt=clamp(t-this.was,0,.1);this.was=t
