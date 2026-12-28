@@ -24,6 +24,9 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  float bounce=smoothstep(.24,.82,opening);
  float hot=light*smoothstep(.63-broad,.87,lambert);
  float sky=indirect*(.395+.325*bounce);
+ #ifndef LID
+ vec4 around=lattice(p,n);sky*=mix(1.,mix(.66,1.06,around.a),latticeTune.y);
+ #endif
  float sunThrough=underLeaf(p,n);
  vec3 daylight=mix(vec3(.27,.36,.66),vec3(1.),day);
  vec3 warm=mix(vec3(1.026,.973,.913),vec3(1.31,.878,.56),gold);
@@ -42,6 +45,9 @@ vec3 cel(vec3 base,vec3 n,vec3 p,float occlusion,float wrap,float edgeWidth,floa
  #endif
  vec3 ambient=mix(vec3(.816,.91,1.017),vec3(1.036,.849,.734),spice)*sky;
  vec3 band=mix(ambient,ambient*.63+warm*.732*direct,light)+hot*warm*direct*.192+neighbourGlow*.6;
+ #ifndef LID
+ band+=around.rgb*warm*direct*day*latticeTune.x*.45;
+ #endif
  vec3 colour=base*band*daylight*occ;
  colour+=vec3(.011,.013,.021)*ambient*daylight*occ;
  float towards=sat(dot(-toEye,rimDir));

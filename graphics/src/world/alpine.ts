@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {Draft} from '../art/mesh'
-import {V,clamp,smooth,TAU,noise,fbm,profile,mix,rng} from '../math'
+import {clamp,smooth,noise,fbm,profile,mix,rng} from '../math'
 import {stage} from './layout'
 import type {Fields} from '../render/field'
 import {mountains} from '../render/mountains'
+import {ranges} from './ranges'
 
 // Skyline knots are picked at major changes of slope. The buttresses below
 // the crest spread down-slope and the gullies carve across the broken strata.
@@ -70,39 +71,8 @@ function ridge(knots:number[][],width:number,rows:number,depth:number,seed:numbe
  return draft.geometry()
 }
 
-// Overlap the forward ranges with two continuous watersheds. The first
-// saddle drops behind the arch to avoid a cut at the edge of the stage.
-function hinterland(group:T.Group,material:T.Material){
- const start=.391,end=TAU-.234,wedges=17,width=81,rows=32
- const white=new T.Color()
- for(let band=0;band<2;band++)for(let section=0;section<wedges;section++){
-   const b=new Draft(),seed=31+band*223
-   for(let i=0;i<=width;i++){
-     const angle=mix(start,end,(section+i/width)/wedges)
-     const ramp=smooth(start,.887,angle)*smooth(end,TAU-.841,angle)
-     const high=noise(angle*6,seed)
-     const spire=1-Math.abs(fbm(angle*12,seed+7,5))
-     const crest=fbm(angle*47,seed+8,5)*22+fbm(angle*108,seed,4)*8
-     const top=(31+121*high*high+spiralRidge(spire,angle,seed)+crest)*(band?.58:1)
-     for(let j=0;j<=rows;j++){
-       const v=j/rows,fall=Math.pow(v,1.29),u=angle+.043*fall
-       const drain=fbm(27*u,seed+v*2,4),crag=fbm(68*u+drain*.95,v*4+seed,3)
-       const cut=35*drain+16*crag+fbm(133*u,v*9+seed,2)*6
-       const d=(band?412:676)-(band?152:218)*fall+cut+(high-.5)*62
-       const h=mix(-52,mix(top+cut*.41,-61,fall),ramp)
-       const p=new V(d*Math.sin(angle),h,-d*Math.cos(angle))
-       b.point(p,white,i/width,v,band?.54:.785,clamp(.48+cut*.014+.29*(1.-v)),band?.81:.13)
-     }
-   }
-   b.join(0,rows,width)
-   group.add(b.mesh(material,'Lateral ridges'))
- }
-}
-
-function spiralRidge(spire:number,a:number,seed:number){
-  return 72*spire*smooth(.22,.815,noise(a*3.2,seed+18)) + fbm(a*18,seed)*39
-}
-
+// Behind the arch and all round, up to where the forward ranges begin: two more, like those of the other islands.
+const behind=[[-180,.06],[-166,.15],[-152,.08],[-141,.19],[-126,.09],[-112,.06],[-99,.17],[-84,.10],[-66,.20],[-50,.11],[-36,.10],[-24,.05],[-14,-.12],[0,-.2],[20,-.12],[31,.04],[44,.09],[58,.17],[71,.08],[86,.12],[101,.21],[115,.10],[131,.05],[146,.16],[160,.09],[172,.05]]
 export function alpine(fields:Fields){
  const mat=mountains(fields)
  const group=new T.Group()
@@ -114,6 +84,6 @@ export function alpine(fields:Fields){
   m.name='Glacial ridge '+seed
   group.add(m)
  }
- hinterland(group,mat)
+ group.add(ranges(fields,{teeth:behind,foot:-54,rough:1.25,ease:.6,layers:[{away:720,tall:1,level:.88,lift:.010,columns:900},{away:450,tall:.46,level:.60,lift:-.012,columns:1000}]}))
  return group
 }

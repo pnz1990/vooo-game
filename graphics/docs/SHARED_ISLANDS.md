@@ -714,6 +714,7 @@ Pieces to build with, from the same time:
 | Floss: trees, clouds, bales, sheep, garlands, sticks of barley sugar | `src/environment/floss.ts` | `heap(draft,balls,flavours.rose,{seed})` with `flossOf(u)`; `stick` with `barleyOf(u,twist)`; `flossTree`, `cushion`, `garland` |
 | Crystals that glow when somebody comes near, or when a note is played | `src/environment/crystals.ts` | `prism` and `bunch` into a `Draft`, `crystalOf(u,answer())` |
 | The rock of caves | `src/render/flowstone.ts` | GLSL: `flowOf(P,way,x,y,warp,grain)` in a floor's paint |
+| Light that comes round the corner, on any island | `src/render/lattice.ts`, `tools/lattice.mjs` | A plan in the tool (the box people walk in), `node tools/lattice.mjs <isle>` writes `<isle>/light.bin`, and `main.ts` hands `new URL('./light.bin',import.meta.url)` to `play`. Every shared paint reads it. Run the tool again after changing the land, what stands on it, or its colours |
 | Light that bounces, worked out once from the land itself | `src/render/bounce.ts`, `src/render/roof.ts` | `underRoof(roof,plan)` gives the uniforms; `mood.words={LID:1}` switches them on; `lidGap.w` opens the roof |
 | Holes in floors, round and without teeth | `src/art/cutout.ts` | `cutout(floor,holes)` |
 | Places where feet find no hold | `src/gameplay/slick.ts` | a list of `Slick`; the Grip Soles hold everywhere |

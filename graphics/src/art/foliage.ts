@@ -160,6 +160,9 @@ const leafFragment=(bloom:Bloom)=>globals+penumbra+sprays+/*glsl*/`
    vec3 reflected=mix(dye(shaded),dye(upper),sat(luminous*.47+high*.54)*sunlight*(1.-wetness*.67));
    vec3 colour=reflected*mix(vec3(.074,.104,.265),vec3(1.),day);
    colour*=mix(.34,1.,indirect)*mix(1.,(.77+.38*A.x)*mix(1.,skyLeft,.6),ambientOcclusion);
+   #ifndef LID
+   vec4 around=lattice(P,normal);colour*=mix(1.,mix(.62,1.04,around.a),latticeTune.y);colour+=dye(mix(shaded,upper,.45))*around.rgb*lightColour()*latticeTune.x*.5;
+   #endif
    colour+=dye(mix(shaded,upper,.45))*neighbourGlow*.7;
    #ifdef MOOD
    // By night a torch shines into the bushes too.

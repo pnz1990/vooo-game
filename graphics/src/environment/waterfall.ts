@@ -42,7 +42,10 @@ void main(){
   float strand=sat(.53*thread.b+.53*grain.g+.51*body.g+.42*bed-.424);
   float life=info.x;
   float trail=1.-smoothstep(.08,1.,abs(info.z));
-  float rip=sin(33.*release+1.4*body.g+1.57*grain.r-1.03*s+base*(.476*thread.b+sin(39.*w.y)));
+  // Strands of every width that part and meet again. A sine would be a zebra, wherever one stands beside the lip.
+  float part=release+.035*(body.g-.5)*(1.+s)+.012*(grain.r-.5);
+  vec4 broadly=texture(randomField,vec2(part*.61,w.y*.031)),finely=texture(randomField,vec2(part*1.93+.4,w.y*.052));
+  float rip=clamp(3.1*(broadly.g-.5)+2.5*(finely.r-.5)+.7*(thread.b-.5)+base*.35*sin(39.*w.y+9.*thread.r),-1.,1.);
   float brook=smoothstep(.07,.52,-s);
   float froth=smoothstep(.50,.851,strand+.226*rip-.021*base);
   float spray=smoothstep(.79,.93,thread.r*.62+grain.g*.39+.27*base);

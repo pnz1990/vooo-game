@@ -1,5 +1,6 @@
 import {gouache} from '../art/gouache'
 import {bake} from './bakery'
+import {unlit} from './lattice'
 import {crumple} from './crumple'
 import * as T from 'three'
 import {V} from '../math'
@@ -30,6 +31,7 @@ export function lights():Fields{
   // A wall that makes way as a whole: two corners of a box, and how far.
   stageLow:{value:new T.Vector4(0,0,0,0)},stageHigh:{value:new T.Vector4(0,0,0,0)},
   viewNear:{value:.045},viewFar:{value:1850},
+  ...unlit(),
   // Which of the pictures this is that come together to one, see afterimage.ts.
   frame:{value:0},
   // By how much finer textures are looked up than the points of the picture ask for, in halvings.
@@ -49,6 +51,9 @@ uniform vec2 pixel;
 uniform sampler2D randomField,daubs;
 uniform highp sampler2D neighbourLight;
 uniform float neighbourOn;
+uniform highp sampler3D latticeVolume;
+uniform vec3 latticeMin,latticeSpan;
+uniform vec4 latticeTune;
 // A picture has fewer points than the screen: textures are looked up as if it had as many. three.js calls what goes into a
 // corner of a triangle an attribute, and only there one may not ask for that.
 #ifndef attribute
@@ -56,6 +61,14 @@ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by+finer);}
 #define texture(S,P) texture(S,P,finer)
 #endif
 float sat(float x){return clamp(x,0.,1.);}
+// What everything round about throws back of a sun of one, and how much of the sky is open there. Two looks, a step and
+// three steps out from the surface, so a wall takes its light from what it faces. See lattice.ts.
+vec4 lattice(vec3 p,vec3 n){
+   if(latticeTune.y<=0.)return vec4(0.,0.,0.,1.);
+   vec3 a=(p+n*latticeTune.z-latticeMin)/latticeSpan,b=(p+n*latticeTune.w-latticeMin)/latticeSpan,e=min(a,1.-a);
+   vec4 q=textureLod(latticeVolume,a,0.),w=textureLod(latticeVolume,b,0.);q=.6*q*q+.4*w*w;
+   return mix(vec4(0.,0.,0.,1.),q*vec4(2.,2.,2.,1.),smoothstep(0.,.03,min(e.x,min(e.y,e.z)))*latticeTune.y);
+}
 // What stands near does this to the light of the point that is being painted, see aura.ts: how much of the sky it leaves,
 // how much of the sun, and what it throws back itself.
 float skyLeft=1.,sunLeft=1.;

@@ -25,7 +25,7 @@ export class Visibility{
       for(const root of roots)root.traverse(m=>{
          if(!(m instanceof T.Mesh)||m instanceof T.InstancedMesh||m instanceof T.SkinnedMesh||!m.geometry.index||m.geometry.index.count<4200*3||!m.frustumCulled||m.geometry.groups.length)return
          const ground=root===this.tiles
-         this.cut(m,m.name.startsWith('Glacial ridge')?32:m.name==='Lateral ridges'?21:ground?5.76:3.97,ground?.02:.32)
+         this.cut(m,m.name.startsWith('Glacial ridge')?32:ground?5.76:3.97,ground?.02:.32)
       })
    }
    /** One mesh, in pieces as wide as its owner sees fit. */

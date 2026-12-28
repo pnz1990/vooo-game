@@ -27,9 +27,12 @@ export const stoneSurface=/*glsl*/`
    vec4 surface=triAxis(plates,vein*.84,planar);
    vec3 scumble=(triAxis(daubs,q*vec3(.327,.102,.39)+.04*wide.rgb,planar).rgb-.417)*detail;
    float sunbleach=smoothstep(.29,.72,fine.g*.67+wide.g*.52);
+   // The great planes it split along: each turned its own way and of one tone, bent out of line, pale where they are worn.
+   vec4 slab=triAxis(plates,q*vec3(.058,.034,.058)+.115*(wide.gbr-.5)+.012*(fine.gbr-.5)+.31,planar);
+   float ridge_=smoothstep(.03,.10,slab.r)*smoothstep(.26,.11,slab.r)*smoothstep(.38,.60,fine.g+.3*(wide.b-.5)),seam_=(1.-smoothstep(0.,.05+fwidth(slab.r)*.7,slab.r))*smoothstep(.36,.54,wide.g+.3*(fine.b-.5));
    float cleft=1.-smoothstep(.034,.105+fwidth(crust.r)*.6,crust.r);
    cleft*=smoothstep(.284,.437,fine.r)*smoothstep(.331,.57,wide.b);
-   float scaleShade=sat(.05+.53*wide.r+.37*fine.r+.22*chip.b+.33*(crust.a-.5));
+   float scaleShade=sat(.05+.53*wide.r+.37*fine.r+.22*chip.b+.33*(crust.a-.5)+.46*(slab.a-.5));
    float chipped=smoothstep(.49,.546,.42*fine.b+.31*surface.b+.27*chip.r);
    float scratches=1.-smoothstep(.033,.127,surface.r);
    float roughness=1.-.57*cleft-.137*scratches+.197*chipped+.56*scumble.r+.26*scumble.b;
@@ -38,6 +41,8 @@ export const stoneSurface=/*glsl*/`
    float salt=smoothstep(.59,.72,fine.g*.51+crust.a*.21+surface.a*.28);
    rock+=vec3(.058,.046,.039)*salt;
    rock*=1.+vec3(.31,.197,-.26)*scumble.g;
+   rock*=mix(1.,(1.-.42*seam_)*(1.+.20*ridge_),detail);
+   rock=mix(rock,rock*vec3(.90,.97,1.12),smoothstep(.5,.85,slab.b)*.8);
    // Clefts one could lay a finger in, flakes, and grains from near.
    float closer=near(P,3.,14.)*detail;
    float pit=grit(q.zy,closer*planar.x)+grit(q.xz,closer*planar.y)+grit(q.xy,closer*planar.z);
@@ -52,7 +57,7 @@ export const stoneSurface=/*glsl*/`
    rough=mix(.95,.71,wet);
    ao=A.x*(.79+.21*crust.r)*mix(1.,1.-.43*cleft,detail);
    base=mix(rock*mix(1.,roughness,detail),growth,sat(moss+lichen*detail))*mix(1.,.39,wet);
-   n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble)*detail);
+   n=normalize(outcrop+(.167*(fine.gbr-.5)+.069*(chip.gbr-.5)+.056*(surface.abr-.5)+.263*scumble+.62*(vec3(slab.b,.6*slab.a+.2,fract(slab.a*7.3+slab.b*3.1))-.5))*detail);
    base*=(1.+1.05*pit)*(1.-.34*foot);
    // Flakes that broke off leave a hollow with an edge: one sees it in the shade as well.
    float flake=smoothstep(.02,.10,surface.r)*.6+.4*chip.r;

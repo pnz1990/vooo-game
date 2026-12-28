@@ -26,6 +26,7 @@ export function meadowMaterial(u:Fields,petals=false){
    ao=.67+.32*cup;
    thin=.22;
    if(C.g>.49)base=base*.85+vec3(.06);
+   calm=1.;
    rim=.38;
    rough=.93;
  `:/*glsl*/`
@@ -61,6 +62,9 @@ export function meadowMaterial(u:Fields,petals=false){
     float tipLight=smoothstep(.06,.17,sunwardBlade+.12*A.z);
     vec3 amb=ambientSky()*(.42+.31*n.y)*indirect;
     vec3 warm=lightColour();
+    #ifndef LID
+    vec4 around=lattice(P,vec3(0.,1.,0.));amb=amb*mix(1.,mix(.34,1.08,around.a),latticeTune.y)+around.rgb*warm*latticeTune.x*.8*indirect;
+    #endif
     vec3 fill=vec3(.071,.157,.036)*day*indirect;
     float transmissionGlow=transmission*(.22+.85*back)*smoothstep(.1,.65,blade);
     float directional=.28+.42*tipLight+.31*sat(sunwardBlade)+.742*transmissionGlow;

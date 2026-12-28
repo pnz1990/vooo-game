@@ -1,3 +1,5 @@
+import {fetchLattice,kindle} from '../src/render/lattice'
+import type {Fields} from '../src/render/field'
 import {baked,openBakery,oven} from '../src/render/bakery'
 import {AudioEngine} from '../../src/audio/audio'
 import {songFor} from '../../src/audio/compose/songs'
@@ -89,14 +91,17 @@ export interface Plan<R extends Journeyman>{
    // Goes on moving behind the last page.
    encore?():void
 }
-export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;persist:boolean;audio:AudioEngine;muted():boolean;canvas:HTMLCanvasElement})=>Plan<R>,extras:object={}){
+export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:boolean;persist:boolean;audio:AudioEngine;muted():boolean;canvas:HTMLCanvasElement})=>Plan<R>,extras:object={},light?:URL){
    const params=new URLSearchParams(location.search)
+   // What the island throws back of the light, see src/render/lattice.ts. On its way while the island is being built.
+   const thrown=light&&!params.has('unlit')?fetchLattice(light.href):undefined
    if(!params.has('qa'))await seen()
    const qa=params.has('qa'),replay=params.has('replay'),persist=!qa||params.has('persist')
    const audio=new AudioEngine()
    oven('shared',()=>new Worker(new URL('../src/render/oven-shared.ts',import.meta.url),{type:'module'}));openBakery()
    const plan=make({qa,replay,persist,audio,muted:()=>hud.mute,canvas:el<HTMLCanvasElement>('game')})
    await baked()
+   const back=await thrown;if(back)kindle((plan.game.g as unknown as {u:Fields}).u,back)
    const {game,air,name}=plan,{run,g,lens}=game,log=run.journal,shower=new Shower(),hush=()=>{air.quiet();shower.quiet()}
    audio.setMusicLevel(plan.band)
    const next=after(name)

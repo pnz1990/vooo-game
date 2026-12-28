@@ -1,0 +1,37 @@
+// node tools/lattice.mjs <island> [picture] : works out the light that comes round the corner, see src/render/lattice.ts,
+// and writes it to <island>/light.bin. Run it after changing the lie of the land, what stands on it, or its colours.
+// With a picture it also draws what it has found, level by level: what is thrown back above, how open the sky is below.
+import {createServer} from 'vite'
+import {chrome} from './chrome.mjs'
+import {writeFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {dirname,resolve} from 'node:path'
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');process.chdir(root)
+const [name='berry',picture]=process.argv.slice(2),port=5400+Math.floor(Math.random()*180)
+// Where people walk, in metres of the scene (z is south), the side of a voxel, and how far apart the points are.
+const plans={
+   berry:{box:[-62,-2,-190,200,52,220],size:1,cell:2.5}
+}
+const plan=plans[name];if(!plan)throw Error('No plan for '+name)
+const server=await createServer({configFile:root+'/vite.game.ts',root,logLevel:'error',server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null}});await server.listen()
+const b=await chrome(),t0=Date.now()
+try{
+   const p=await b.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('##'))console.log(m.text().slice(0,400))})
+   await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native&unlit`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
+   const r=await p.evaluate(async({box:[x,y,z,w,h,d],size,cell,look})=>{
+      const {survey,solve}=await import('/tools/lattice.ts'),{pack}=await import('/src/render/lattice.ts'),I=window.island,{g}=I,S=window.stage
+      S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip');I.draw()
+      // The way to the sun, from morning to evening.
+      const suns=[];for(const hour of [8,10.5,13,15.5,17.6]){g.state.hour=hour;for(let i=0;i<3;i++)g.draw(I.clock+i/60);const k=g.u.keyLight.value;suns.push([k.x,k.y,k.z])}
+      const t1=performance.now(),s=await survey(I,{x,y,z,w,h,d},size,/Model studio|Pip|Sward|Meadow|gems|Tools|treasure|Echoes|ring of notes|spark|Spray|Fireflies|mist|cloud|inversion|Sky|Distant|Firmament/i),t2=performance.now(),a=solve(s,cell,suns),t3=performance.now()
+      const file=pack(a);let text='';for(let i=0;i<file.length;i+=32768)text+=String.fromCharCode(...file.subarray(i,i+32768))
+      let pic='';if(look){
+         const c=document.createElement('canvas'),cols=8,q=3;c.width=cols*a.w*q;c.height=Math.ceil(a.h/cols)*2*a.d*q;const t=c.getContext('2d'),im=t.createImageData(c.width,c.height)
+         for(let j=0;j<a.h;j++)for(let k=0;k<a.d*q;k++)for(let i=0;i<a.w*q;i++){const o=4*((i/q|0)+a.w*(j+a.h*(k/q|0)));for(const f of [0,1]){const e=4*((j%cols*a.w*q+i)+c.width*((2*(j/cols|0)+f)*a.d*q+k));for(let v=0;v<3;v++)im.data[e+v]=f?a.data[o+3]:a.data[o+v];im.data[e+3]=255}}
+         t.putImageData(im,0,0);pic=c.toDataURL('image/jpeg',.9).split(',')[1]
+      }
+      return {file:btoa(text),told:a.told,pic,took:[t2-t1,t3-t2].map(v=>(v/1000).toFixed(0)+' s').join(' to look, ')+' to think',suns:suns.map(s=>s.map(v=>v.toFixed(2)).join(' ')).join(' | ')}
+   },{...plan,look:!!picture})
+   writeFileSync(`${name}/light.bin`,Buffer.from(r.file,'base64'));if(picture)writeFileSync(picture,Buffer.from(r.pic,'base64'))
+   console.log(`${name}: ${r.told}; ${r.took}; suns ${r.suns}; ${((Date.now()-t0)/1000).toFixed(0)} s`)
+}finally{await b.close();await server.close()}

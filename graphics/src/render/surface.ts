@@ -58,6 +58,10 @@ vec3 wash(vec3 base,vec3 n,vec3 p,float ao,float rough,float thin,float rim){
   float backlit=sat(dot(key,-v));
   vec3 upper=ambientSky()*mix(.34,.82,skyOpen);
   vec3 bounce=mix(vec3(.18,.175,.128),vec3(.225,.152,.097),gold)*(.84-.54*n.y)*mix(.13,1.,day);
+  #ifndef LID
+  // Where the lattice knows better, the bounce that is the same everywhere makes way for it.
+  vec4 around=lattice(p,n);upper*=mix(1.,mix(.34,1.08,around.a),latticeTune.y);bounce=bounce*mix(1.,.30,latticeTune.y)+around.rgb*lightColour()*latticeTune.x;
+  #endif
   #ifdef ROOF
   bounce*=1.-.88*roofed;nook=occlusion;
   #endif

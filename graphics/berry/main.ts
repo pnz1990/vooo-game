@@ -22,4 +22,4 @@ play(({qa,replay,persist,canvas})=>{
       each:({kind,at})=>{if(kind==='splash'&&at.y<1)g.lake.impulse(at.x,at.z,game.clock,.446)},
       loudness:({kind},far)=>kind==='splash'?1.56:far
    }
-},{tick})
+},{tick},new URL('./light.bin',import.meta.url))
