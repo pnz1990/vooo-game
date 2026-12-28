@@ -17,7 +17,7 @@ try{
    const p=await b.newPage({viewport:{width:N,height:N}});p.on('pageerror',e=>console.log('ERR',e.message))
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    const r=await p.evaluate(async([N,flags,every,share,limit,cell,floodFor,first])=>{
-      const {flood}=await import('/tools/flood.ts'),I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor
+      const {flood}=await import('/tools/flood.ts'),{depths,again:paint}=await import('/tools/depth.ts'),I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       if(every){run.journal.completed=Math.max(...run.book.places.map(o=>o.area??0));for(const o of [...run.book.places,...run.book.items])if(typeof o.id==='string')run.journal.flags.add(o.id)}
       for(const f of flags)run.journal.flags.add(f)
@@ -30,16 +30,15 @@ try{
       for(const [x,y,n] of land.places){if(inside(x,y,n))continue;const k=[Math.round(x/cell),Math.round(y/1.6),Math.round(n/cell)].join();if(!cells.has(k))cells.set(k,[x,y,n])}
       const list=[...cells.values()].filter((_,i)=>i%share[1]===share[0]),T=performance.now()
       // ---------------------------------------------------- reading the depth
-      const R=lab.renderer,M=g.film.lens,RT=g.raw.constructor,W=g.u.pixel.value.constructor,t=new RT(N,N,{type:1015,depthBuffer:false,generateMipmaps:false,minFilter:1003,magFilter:1003})
-      const U={z:{value:null},range:{value:new W()}},mesh=new M.constructor(M.geometry,new M.material.constructor({uniforms:U,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 q;uniform sampler2D z;uniform vec2 range;void main(){float d=texture(z,q).r;gl_FragColor=vec4(range.x*range.y/(range.y-d*(range.y-range.x)),0.,0.,1.);}'}));mesh.frustumCulled=false
+      const R=lab.renderer,read=depths(R,g,N)
       const a=new Float32Array(N*N*4),l=g.camera,bins=64,step=.075,long=34,eye=.8,f=Math.tan(47*Math.PI/180)
       // Foes come at him and may be bumped into; they are not walls.
-      const foes=[];g.scene.traverse(o=>{if(/^(Strawbite|Strawblaze|Cherry Bomb|Banana Patrol|Cherry Bombs|Moth)\b/.test(o.name))foes.push(o)})
+      const foes=[];g.scene.traverse(o=>{if(/^(Strawbite|Strawblaze|Cherry Bomb|Banana Patrol|Cherry Bombs|Moth|Hopper|Hoppers)\b/.test(o.name))foes.push(o)})
       const aim=(x,y,z,yaw,up)=>{l.position.set(x,y+up,z);l.rotation.set(0,-yaw,0,'YXZ');l.fov=94;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
       // Off the layers they stay away, whatever the picture switches on again.
       for(const o of [...me,...foes])o.traverse(q=>q.layers.disableAll())
       const bare=()=>{g.u.followTarget.value.w=0;if(g.u.stageLow)g.u.stageLow.value.w=0}
-      const depth=(px=0,py=0,w=N,h=N,o=a)=>{U.z.value=g.raw.depthTexture;U.range.value.set(l.near,l.far);R.setRenderTarget(t);R.render(mesh,l);R.readRenderTargetPixels(t,px,py,w,h,o);R.setRenderTarget(null)}
+      const depth=()=>read(a)
       const pos=new V(),last=new V(),F=run.floor
       // How far he gets, how high he is on the way, and what ends it.
       const ways=Array.from({length:bins},()=>({way:0,why:'',ys:new Float32Array(long+1),n:0}))
@@ -55,12 +54,12 @@ try{
             o.way=go;o.ys[++o.n]=pos.y-y
          }
       }
-      const any=new Float32Array(bins),band=Array.from({length:bins},()=>new Float32Array(6)),small=new Float32Array(17*17*4)
-      const look=(x,y,z)=>{
+      const any=new Float32Array(bins),band=Array.from({length:bins},()=>new Float32Array(6))
+      const look=async(x,y,z)=>{
          any.fill(99);for(const c of band)c.fill(99)
          for(let k=0;k<bins;k++)walk(ways[k],x,y,z,(k+.5)/bins*2*Math.PI)
          for(let k=0;k<4;k++){
-            aim(x,y,z,k*Math.PI/2,eye);bare();g.draw(I.clock);depth()
+            aim(x,y,z,k*Math.PI/2,eye);bare();g.draw(I.clock);await depth()
             for(let j=0;j<N;j++)for(let i=0;i<N;i++){
                const d=a[4*(j*N+i)];if(d>12)continue
                const u=((i+.5)/N*2-1)*f,v=((j+.5)/N*2-1)*f,r=Math.hypot(d,u*d),b=((k*Math.PI/2+Math.atan2(u,1))/(2*Math.PI)*bins+bins)%bins|0,o=ways[b],m=Math.min(o.n,r/step|0),h=eye+v*d-o.ys[m]
@@ -71,15 +70,15 @@ try{
       }
       // Which of all the drawn things is it? Take half of them away, look again, and so on.
       const known=new Map(),meshes=[]
-      const whose=(x,y,z,g_,see,up)=>{
+      const whose=async(x,y,z,g_,see,up)=>{
          const key=[Math.round((x+Math.sin(g_)*see)*1.4),Math.round(y),Math.round((z-Math.cos(g_)*see)*1.4)].join();if(known.has(key))return known.get(key)
          aim(x,y,z,g_,up);bare();g.draw(I.clock)
-         const c=(N>>1)-8,at=()=>{depth(c,c,17,17,small);let m=99;for(let i=0;i<289;i++){const d=small[4*i];if(d>see-.35)m=Math.min(m,d)}return m},z0=at()
+         const c=(N>>1)-8,at=async()=>{await depth();let m=99;for(let i=0;i<289;i++){const d=a[4*((c+(i/17|0))*N+c+i%17)];if(d>see-.35)m=Math.min(m,d)}return m},z0=await at()
          if(Math.abs(z0-see)>.3){known.set(key,'(gone at a second look)');return known.get(key)}
          meshes.length=0;g.scene.traverseVisible(o=>{if(o.isMesh||o.isPoints||o.isLine)meshes.push(o)})
          let set=[...meshes]
-         const again=()=>{R.setRenderTarget(g.raw);R.clear();R.render(g.scene,l);return at()},base=again()
-         while(set.length>1){const half=set.slice(0,set.length>>1);const was=half.map(o=>o.material);for(const o of half)o.layers.disableAll();const m=again();for(const o of half)o.layers.enable(0);set=m>base+.08?half:set.slice(set.length>>1)}
+         const again=async()=>{paint(R,g);return at()},base=await again()
+         while(set.length>1){const half=set.slice(0,set.length>>1);const was=half.map(o=>o.material);for(const o of half)o.layers.disableAll();const m=await again();for(const o of half)o.layers.enable(0);set=m>base+.08?half:set.slice(set.length>>1)}
          let o=set[0],n=o?.name||o?.type||'?';for(let q=o?.parent;q&&n.length<46;q=q.parent)if(q.name)n+=' < '+q.name
          if(o?.isInstancedMesh)n+=' ×'+o.count
          known.set(key,n);return n
@@ -94,7 +93,7 @@ try{
          I.locate(new V(x,y+.02,-n),0,.25);run.hero.immune=9;I.move(still,1/60,false)
          // Under water in this state of the story: nobody stands here.
          if(run.spill){done++;wet++;continue}
-         look(x,y,-n);done++
+         await look(x,y,-n);done++
          const found=[]
          for(let k=0;k<bins;k+=2){
             const g_=(k+1)/bins*2*Math.PI,{way,why}=ways[k],w2=Math.min(way,ways[(k+1)%bins].way)
@@ -108,7 +107,7 @@ try{
             const [got,end]=real(x,y,-n,g_)
             if(what==='ghost'?got<see+.35:got>way+.5||end)continue
             const row=[+x.toFixed(1),+n.toFixed(1),+y.toFixed(1),+cx.toFixed(2),+cn.toFixed(2),+see.toFixed(2),+(what==='ghost'?got:way).toFixed(2),+g_.toFixed(2)]
-            if(what==='ghost')ghosts.push([...row,whose(x,y,-n,g_,see,up)]);else glass.push(row)
+            if(what==='ghost')ghosts.push([...row,await whose(x,y,-n,g_,see,up)]);else glass.push(row)
          }
       }
       return {ghosts,glass,done,wet,of:list.length,nodes:land.nodes,flood:Math.round((T-T0)/1000),took:Math.round((performance.now()-T)/1000)}

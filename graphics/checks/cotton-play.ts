@@ -8,7 +8,7 @@ export function journey(m:Goer,done:(name:string)=>void){
    step('the landing',()=>{to('hubLight');bot.wait(.3)})
    step('the hill',()=>{to('hillLight');wedges(m);across(m)})
    step('the crying cloud',()=>{to('backLight');cry(m)})
-   step('the clouds',()=>{const {weather}=run;bot.until(()=>!weather.raining&&weather.fall<.1,60);bot.walk(all,at('cloudSign'),{near:1.6}).go(-29.6,-10.6,{near:.6}).leap(-28,-9,{near:.5,wide:1.6});clouds_(m);seed(m,'star3')})
+   step('the clouds',()=>{const {weather}=run;bot.until(()=>!weather.raining&&weather.fall<.1,60);bot.walk(all,at('cloudSign'),{near:1.6}).go(-32.2,-10.2,{near:.5}).leap(-28.6,-9.2,{near:.6,wide:1.9});clouds_(m);seed(m,'star3')})
    step('Nonpareil',()=>{bot.go(-26,-14,{near:2.5,patience:15});to('nonpareil').act('nonpareil')})
    step('the Steps',()=>{to('stepsLight');keys(m)})
    step('the bale',()=>melt(m))

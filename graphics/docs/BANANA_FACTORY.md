@@ -202,3 +202,11 @@ In the tower the glass tubes make way for the lens. Every hoop and horn is one i
   to the player, and comes back from the save after every step. `LOG=1` prints the journey. The steps live in
   `foreman`, `miller`, `diver`, `sorter`, `roofer` and `packer`, and the checks of the sections use the same ones.
 - `checks/banana-advice.spec.ts`: whoever wanders off hears from Pip how to get back.
+
+## Changes since it was finished
+
+- The Grip Soles lie where one has already slipped: oil is spilt on the way there (`stage/spills.ts`, rules in
+  `src/gameplay/slick.ts`), so that one knows what they are good for.
+- The chest in the briars has a cage all round and above. `checks/finds.spec.ts` tries every way in, on foot and in the air.
+- Where a glass tube passes a loft of the mail room the loft has a hole with a brass edge (`openings` in
+  `stage/mailroom.ts`, cut by `src/art/cutout.ts`).

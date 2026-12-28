@@ -704,5 +704,19 @@ Every island has these without wiring anything, because they hang on `Quest`, `S
 | Rain Song | `src/gameplay/weather.ts` (`run.weather`), `Quest.sing()`, `rained()` for what an island makes of it | `src/render/rain.ts` |
 
 `src/cast/charms.ts` draws the last three for whoever is in the `Room`. A thing that is no chest is held up with
-`trail.receive(place)`. Other shared pieces from there: `crystals`, `floss` (`src/environment`), `flowstone`, `bounce`,
-`roof` (`src/render`).
+`trail.receive(place)`. A mark that hangs higher than the boomerang flies gets `thrown`, in metres. Rain is heard through
+`Shower` (`src/gameplay/ambience.ts`), which the page itself keeps going.
+
+Pieces to build with, from the same time:
+
+| What | File | How |
+|---|---|---|
+| Floss: trees, clouds, bales, sheep, garlands, sticks of barley sugar | `src/environment/floss.ts` | `heap(draft,balls,flavours.rose,{seed})` with `flossOf(u)`; `stick` with `barleyOf(u,twist)`; `flossTree`, `cushion`, `garland` |
+| Crystals that glow when somebody comes near, or when a note is played | `src/environment/crystals.ts` | `prism` and `bunch` into a `Draft`, `crystalOf(u,answer())` |
+| The rock of caves | `src/render/flowstone.ts` | GLSL: `flowOf(P,way,x,y,warp,grain)` in a floor's paint |
+| Light that bounces, worked out once from the land itself | `src/render/bounce.ts`, `src/render/roof.ts` | `underRoof(roof,plan)` gives the uniforms; `mood.words={LID:1}` switches them on; `lidGap.w` opens the roof |
+| Holes in floors, round and without teeth | `src/art/cutout.ts` | `cutout(floor,holes)` |
+| Places where feet find no hold | `src/gameplay/slick.ts` | a list of `Slick`; the Grip Soles hold everywhere |
+
+A thing that carries him while it changes its shape does that in `before()` and not in `draw()`, or he stands on what is
+no longer there. Sheep, clouds and whatever else moves as an `InstancedMesh` set `userData.loose`.

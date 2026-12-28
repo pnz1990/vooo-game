@@ -27,19 +27,17 @@ try{
    await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    if(process.env.HOP)await p.evaluate(v=>{window.HOP=v},+process.env.HOP)
    const r=await p.evaluate(async([N,every,share,limit,step,afoot,shoot,blocks])=>{
-      const {blame}=await import('/tools/blame.ts')
-      const I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor,R=lab.renderer,M=g.film.lens,RT=g.raw.constructor,W=g.u.pixel.value.constructor,l=g.camera
+      const {blame}=await import('/tools/blame.ts'),{depths,again}=await import('/tools/depth.ts')
+      const I=window.island,{run,g}=I,S=window.stage,V=run.hero.p.constructor,R=lab.renderer,l=g.camera
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
       if(every){run.journal.completed=Math.max(...run.book.places.map(o=>o.area??0));for(const o of [...run.book.places,...run.book.items])if(typeof o.id==='string')run.journal.flags.add(o.id)}
       const still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
       run.trail.reset?.();for(let i=0;i<20;i++)I.move(still,1/60);I.draw()
-      const t=new RT(N,N,{type:1015,depthBuffer:false,generateMipmaps:false,minFilter:1003,magFilter:1003}),U={z:{value:null},range:{value:new W()}}
-      const quad=new M.constructor(M.geometry,new M.material.constructor({uniforms:U,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 q;uniform sampler2D z;uniform vec2 range;void main(){float d=texture2D(z,q).r*2.-1.;gl_FragColor=vec4(2.*range.x*range.y/(range.y+range.x-d*(range.y-range.x)));}'}));quad.frustumCulled=false
-      const bufs=[0,1,2,3].map(()=>new Float32Array(N*N*4)),read=o=>{U.z.value=g.raw.depthTexture;U.range.value.set(l.near,l.far);R.setRenderTarget(t);R.render(quad,l);R.readRenderTargetPixels(t,0,0,N,N,o);R.setRenderTarget(null)}
+      const bufs=[0,1,2,3].map(()=>new Float32Array(N*N*4)),read=depths(R,g,N)
       const calm=()=>{g.u.followTarget.value.w=0;if(g.u.stageLow)g.u.stageLow.value.w=0}
       const from=(x,y,z,yaw)=>{l.position.set(x,y,z);l.rotation.set(-.12,-yaw,0,'YXZ');l.fov=62;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
       // The same choice, seen from somewhere else.
-      const raw=()=>{if(!blocks)calm();R.setRenderTarget(g.raw);R.render(g.scene,l);R.setRenderTarget(null)}
+      const raw=()=>{if(!blocks)calm();again(R,g)}
       const differ=(a,b)=>{let n=0,sx=0,sy=0,near=99;for(let i=0;i<N*N;i++){const p=a[4*i],q=b[4*i],m=Math.min(p,q);if(m<90&&Math.abs(p-q)>.05*m+.12){n++;sx+=i%N;sy+=i/N|0;near=Math.min(near,m)}}return {n,x:n?sx/n/N:0,y:n?sy/n/N:0,near}}
       // What is drawn, by name and how much of it.
       const census=()=>{const m=new Map();g.scene.traverseVisible(o=>{if((o.isMesh||o.isPoints)&&l.layers.test(o.layers)){const k=(o.name||o.parent?.name||'?');m.set(k,(m.get(k)??0)+(o.isInstancedMesh?o.count:o.geometry.drawRange.count===Infinity?1:o.geometry.drawRange.count/3|0))}});return m}
@@ -47,7 +45,7 @@ try{
       const names=(c0,c1)=>{const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));return who.slice(0,8).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')}
       if(afoot){
          const all=[...run.book.items,...run.book.places].map(o=>o.at),a0=Math.floor(all.length*share[0]/share[1]),end=Math.floor(all.length*(share[0]+1)/share[1]),pose=()=>[l.position.clone(),l.quaternion.clone(),l.fov],put=([a,b,f],more=0)=>{l.position.copy(a);l.quaternion.copy(b);l.fov=f+more;l.aspect=1;l.updateProjectionMatrix();l.updateMatrixWorld()}
-         let i=a0,jumps=0,metres=0,prior='',before='',fresh=0,clock=0;const snaps=[],events=[],wrong=[],near=blocks&&I.lens?.near;near?.finish();if(near&&window.HOP===0)I.lens.near={gather(){},fills:()=>0,work(){},finish(){}};const ray=new V();const there=v=>{fresh=5;const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60,false);jumps++}
+         let i=a0,jumps=0,metres=0,prior='',before='',fresh=0,clock=0;const snaps=[],events=[],wrong=[],near=blocks?I.lens?.near:undefined;near?.finish();if(near&&window.HOP===0)I.lens.near={gather(){},fills:()=>0,work(){},finish(){}};const ray=new V();const there=v=>{fresh=5;const u=run.floor.surface(v.x,v.z,v.y+.8),y=u>v.y-6?u:v.y;run.trail.scene=undefined;run.spill=undefined;I.locate(new V(v.x,y+.02,v.z),0,.25);for(let k=0;k<10;k++)I.move(still,1/60,false);jumps++}
          there(all[i++]);I.draw();let old=pose(),stale=0,best=99
          while(performance.now()-T<limit&&i<end){
             const h=run.hero.p,to=all[i],d=Math.hypot(to.x-h.x,to.z-h.z)
@@ -61,7 +59,7 @@ try{
             metres+=was.distanceTo(run.hero.p);done++;clock+=.1;if(fresh>0)fresh--
             I.draw();const shot=shoot?R.domElement.toDataURL('image/jpeg',.8).split(',')[1]:'',now=pose()
             if(now[0].distanceTo(old[0])<1.6){
-               let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();read(bufs[0]);calm();g.draw(I.clock)}if(!blocks)raw();read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){
+               let c0=new Map();if(!blocks){put(old,34);calm();g.draw(I.clock);c0=census();put(now);raw();await read(bufs[0]);calm();g.draw(I.clock)}if(!blocks)raw();await read(bufs[1]);const q=blocks?{n:0}:differ(bufs[0],bufs[1]);if(blocks){
                   let k=0,sx=0,sy=0;for(let i=0;i<N*N;i++)if(bufs[1][4*i]<1.05){k++;sx+=i%N;sy+=i/N|0}
                   if(near&&!fresh){
                      // What the lens thinks of it, beside what the picture shows.
@@ -93,8 +91,8 @@ try{
          for(const yaw of [way,way+2.1,way-2.1]){
             const s=Math.sin(yaw),c=-Math.cos(yaw),ex=at.x-s*3,ez=at.z-c*3,ey=y+1.75
             from(ex-s*step,ey,ez-c*step,yaw);calm();g.draw(I.clock);const c0=census()
-            from(ex,ey,ez,yaw);raw();read(bufs[0])
-            calm();g.draw(I.clock);raw();read(bufs[1]);const c1=census(),d=differ(bufs[0],bufs[1])
+            from(ex,ey,ez,yaw);raw();await read(bufs[0])
+            calm();g.draw(I.clock);raw();await read(bufs[1]);const c1=census(),d=differ(bufs[0],bufs[1])
             if(d.n>12){const who=[];for(const k of new Set([...c0.keys(),...c1.keys()])){const a=c0.get(k)??0,b=c1.get(k)??0;if(a!==b)who.push([k,b-a,a])}who.sort((a,b)=>(b[2]?0:1)-(a[2]?0:1)||Math.abs(b[1])-Math.abs(a[1]));pops.push([d.n,+at.x.toFixed(1),+(-at.z).toFixed(1),+y.toFixed(1),+yaw.toFixed(2),+d.x.toFixed(2),+d.y.toFixed(2),+d.near.toFixed(1),who.slice(0,7).map(w=>w[0].slice(0,30)+(w[1]>0?'+':'')+w[1]+'/'+w[2]).join(', ')])}
          }
       }

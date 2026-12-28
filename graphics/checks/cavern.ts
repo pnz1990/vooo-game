@@ -55,8 +55,10 @@ export function keys({run,bot,ways}:Goer){
 
 export function lift({run,bot,ways}:Goer){
    bot.walk(ways,new V(pond.x-1.6,run.floor.surface(pond.x-1.6,-(pond.n-6),40),-(pond.n-6)),{near:.9})
-   for(const l of leaves)bot.leap(l.x,l.n,{two:false,dash:false,near:.3,wide:1.1})
-   bot.until(()=>!!run.frogs.riding,14,()=>bot.towards(mouth.x,-mouth.z)).until(()=>!run.frogs.riding,16).until(()=>run.hero.grounded,3)
+   // The bubble may take him along while he is still in the air. That is just as well.
+   for(const l of leaves)try{if(!run.frogs.riding)bot.leap(l.x,l.n,{two:false,dash:false,near:.3,wide:1.1})}catch(e){if(!run.frogs.riding&&run.hero.p.y<9)throw e}
+   if(run.hero.p.y<9)bot.until(()=>!!run.frogs.riding,14,()=>bot.towards(mouth.x,-mouth.z))
+   bot.until(()=>!run.frogs.riding,16).until(()=>run.hero.grounded,3)
 }
 const along=(m:Goer,to:number)=>{const {bot,run}=m;for(let x=run.hero.p.x-2;x>to;x-=2)bot.go(x,shelf.edge+2.4,{near:.9,patience:5})}
 /** Up in the gum, the spell, through the needles, once round with the key, and down the slide. How long the winding took. */

@@ -37,7 +37,7 @@ export class Flock implements Part<Place>{
       for(const e of [-1,1]){oval(face,new V(e*.165,.155,.45),.090,.036,.055,0x6a4d5a,{segments:16,steps:10});oval(face,new V(e*.066,.140,.660),.032,.040,.020,0xfff4ea,{segments:16,steps:10});oval(face,new V(e*.062,.134,.677),.016,.022,.010,0x24161e,{segments:12,steps:8});oval(face,new V(e*.085,.060,.655),.026,.016,.012,0xe08aa4,{segments:12,steps:8})}
       oval(face,new V(0,.27,.44),.12,.085,.11,0xf0d8d4,{segments:20,steps:12});oval(face,new V(0,.09,-.55),.085,.075,.085,0xf0d8d4,{segments:18,steps:12})
       const leg=new Draft();stick(leg,[new V(0,0,0),new V(0,-.14,0),new V(0,-.29,.01)],[.040,.034,.044],coal,12)
-      const cel=celPaint(u),floss=flossOf(u),many=(g:T.BufferGeometry,m:T.Material,n:number,name:string)=>{const o=new T.InstancedMesh(g,m,n);o.name=name;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.noClip=true;site.show(o,true);return o}
+      const cel=celPaint(u),floss=flossOf(u),many=(g:T.BufferGeometry,m:T.Material,n:number,name:string)=>{const o=new T.InstancedMesh(g,m,n);o.name=name;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.noClip=o.userData.loose=true;site.show(o,true);return o}
       this.wool=many(fleece([0xe6d2cb,0xfffaf2],31),floss,flock-1,'Sheep of floss');this.dark=new T.Mesh(fleece([0x3d2b3a,0x6e5268],33),floss);this.dark.name='The liquorice sheep';this.dark.userData.noClip=true;site.show(this.dark,true)
       this.faces=many(face.geometry(),cel,flock,'Faces of the sheep');this.legs=many(leg.geometry(),cel,flock*4,'Legs of the sheep')
       this.sheep=Array.from({length:flock},(_,i)=>({i,p:new V(),yaw:0,pace:0,hop:0,state:'free',age:0,turn:0,from:new V(),to:new V(),thin:0}));this.reset()
