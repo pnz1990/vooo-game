@@ -2,7 +2,9 @@ import {celPaint} from '../cast/paint'
 import * as T from 'three'
 import {TAU,clamp,mix,rng} from '../math'
 import {fracture} from '../art/rock'
-import {closeupAlone} from './closeup'
+import {closeup,closeupAlone} from './closeup'
+import {crag} from './crag'
+import {flowstone} from './flowstone'
 import {slabs} from './slabs'
 import {timber} from '../art/sweep'
 import {texture,type Fields} from './field'
@@ -142,39 +144,46 @@ export const humusGrowth=lawnGrowth.replace('mix(vec3(.275,.318,.182),vec3(.545,
    +'grows*=1.-smoothstep(.52,.66,wide.a*.2+paint.g*.55+.3*wide.r+.12*grit.g);'
 
 // Tall split blocks. uv runs across each face and down it, so the light can
-// catch the chipped arrises the way a loaded brush would.
-const bluff=/*glsl*/`
-   float side=smoothstep(.4,.6,abs(n.z)/(abs(n.x)+abs(n.z)+.0001));
-   // Faces that lie flat are painted from above, or their strokes would run.
-   float level=smoothstep(.52,.74,abs(n.y));
-   vec2 q=mix(mix(vec2(P.z,P.y),vec2(P.x,P.y),side),P.xz*vec2(1.,.9),level)+A.y*vec2(13.7,5.1);
-   vec4 wide=texture(randomField,q*vec2(.034,.021));
-   vec4 paint=texture(randomField,q*vec2(.17,.074));
-   vec4 grit=texture(randomField,q*vec2(.71,.43));
-   vec3 stroke=brush(q.yx*vec2(.055,.21)+.05*wide.gb)*detail;
-   float tone=sat(.44+.95*(wide.r-.5)+.6*(paint.r-.5)+.62*stroke.x+.3*(grit.b-.5));
-   vec3 rock=mix(vec3(.335,.285,.30),vec3(.71,.605,.505),tone);
-   rock=mix(rock,vec3(.56,.522,.545),.45*smoothstep(.5,.72,wide.g+.3*stroke.y));
-   rock=mix(rock,vec3(.79,.62,.47),.24*smoothstep(.55,.75,wide.b+.3*stroke.z));
+// catch the chipped arrises the way a loaded brush would. Every block is a piece
+// of rock of its own, cracked and layered like the rock of the other islands,
+// and laid on from the side it shows, so nothing runs down it in streaks.
+const bluff=(stone:string)=>/*glsl*/`
+   vec3 px_=dFdx(P),py_=dFdy(P),way_=facing(n,px_,py_),own_=P+A.y*vec3(13.7,5.1,9.3);
+   Faces f_=facesOf(own_,way_,px_,py_);
+   vec4 warp_=lay(randomField,f_,.055,vec2(0.),6.),grain_=lay(randomField,f_,.43,vec2(0.)),paint=lay(randomField,f_,.13,vec2(.31));
+   vec3 stroke=brush(f_.a*vec2(.214,.171)+.074*(warp_.gb-.5))*detail*smoothstep(.46,.20,f_.k);
+   ${stone}
    // Worn arrises are paler, and the foot of a block sits in shadow.
-   float arris=smoothstep(.80,.97,abs(patchUV.x)+.16*(grit.g-.5))*smoothstep(.36,.62,paint.g+.2*grit.r);
+   float arris=smoothstep(.80,.97,abs(patchUV.x)+.16*(grain_.g-.5))*smoothstep(.36,.62,paint.g+.2*grain_.r);
    rock+=vec3(.115,.10,.082)*arris;
    rock*=C;
-   float moss=A.z*smoothstep(.36,.62,paint.g*.55+grit.b*.2+.34*stroke.z+.32*(1.-patchUV.y)+.25*max(0.,n.y));
+   float moss=A.z*smoothstep(.36,.62,paint.g*.55+grain_.b*.2+.34*stroke.z+.32*(1.-patchUV.y)+.25*max(0.,n.y));
    rock=mix(rock,mix(vec3(.302,.352,.192),vec3(.60,.615,.29),sat(tone+.2*stroke.y)),moss);
-   base=dye(rock)*mix(1.,.82+.2*grit.r+.2*paint.b+.18*stroke.y,detail);
-   ao=A.x*mix(.84,1.,wide.g);
-   n=normalize(n+(vec3(paint.g,paint.b,paint.r)-.5)*.34*detail+(vec3(grit.b,grit.g,grit.r)-.5)*.2*detail+vec3(stroke.r,.0,stroke.g)*.16);
+   base=dye(rock)*mix(1.,.86+.16*grain_.r+.14*paint.b+.18*stroke.y,detail);
+   ao=A.x*mix(.84,1.,warp_.g);
+   n=normalize(n+tilt*(1.-.6*moss));
+   closeup(n,base,ao,.9,px_,py_);
    rim=.2;rough=.95;
 `
-// With an axis it is the wall of a burrow, unrolled: round the axis one way
-// and along it the other.
-export function cliff(u:Fields,burrow?:{x:number;y:number}){
-   if(burrow){
-      const flat='   vec2 q=mix(mix(vec2(P.z,P.y),vec2(P.x,P.y),side),P.xz*vec2(1.,.9),level)+A.y*vec2(13.7,5.1);\n'
-      return material(u,bluff.replace(flat,`   vec2 q=vec2(P.z,atan(P.x-${burrow.x.toFixed(2)},P.y-${burrow.y.toFixed(2)})*2.3);\n`))
-   }
-   return material(u,bluff)
+// Out in the open: warm where the morning finds it, lilac in between.
+const isleRock=bluff(`Crag c=cragOf(own_,way_,px_,py_,warp_,grain_,stroke.x);float tone=mix(.56,c.tone,mix(.12,1.,cracked));vec3 tilt=c.tilt;
+   vec3 rock=mix(vec3(.315,.265,.305),vec3(.725,.615,.505),tone);
+   rock=mix(rock,vec3(.545,.505,.555),.50*smoothstep(.48,.70,warp_.g+.3*stroke.y));
+   rock=mix(rock,vec3(.80,.60,.45),.32*smoothstep(.52,.72,warp_.b+.3*stroke.z));
+   rock*=mix(1.,c.worn,cracked);tilt*=smoothstep(.40,.80,cracked);`)
+// Under the ground: great planes that lean this way and that, plum and umber,
+// with a pale vein through them here and there.
+const caveRock=bluff(`Flow c=flowOf(own_,way_,px_,py_,warp_,grain_);float tone=c.tone;vec3 tilt=c.tilt;
+   vec3 rock=mix(vec3(.300,.250,.345),vec3(.735,.610,.545),tone);
+   rock=mix(rock,vec3(.445,.500,.520),.45*smoothstep(.48,.70,warp_.g+.3*stroke.y));
+   rock=mix(rock,vec3(.780,.560,.430),.34*smoothstep(.52,.72,warp_.b+.3*stroke.z));
+   rock=mix(rock*mix(1.,c.worn,cracked),vec3(.86,.74,.66),c.vein*cracked);tilt*=smoothstep(.40,.80,cracked);`)
+/** `cracked` is how old it looks: 1 is a cliff, about a third is stone that somebody has dressed. */
+export function cliff(u:Fields,{cave=false,cracked=.8}={}){
+   u.plates??={value:fracture()}
+   const m=material(u,`const float cracked=${cracked.toFixed(2)};\n`+(cave?caveRock:isleRock))
+   m.fragmentShader=m.fragmentShader.replace('void main(){',(cave?flowstone:crag)+closeup+'\nvoid main(){')
+   return m
 }
 // Dressed stone, set by people long ago: pale, brushed in broad strokes, cool
 // where it is worn, with moss on every ledge. The third mask says how much.

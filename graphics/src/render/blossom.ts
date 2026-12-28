@@ -4,6 +4,7 @@ import {Draft} from '../art/mesh'
 import {globals,type Fields} from './field'
 import {penumbra} from './shadow'
 import {sprays as spared} from './shy'
+import {faces} from './faces'
 
 // Four sprays of cherry blossom. Red is the light and dark of each petal,
 // green how far forward a flower sits, blue its own hue, alpha the cutout.
@@ -189,12 +190,16 @@ const vertex=/*glsl*/`
  }`
 // How much of a spray is there at all, seen from here. Both passes ask.
 const trim=spared+/*glsl*/`
+ // From afar one does not count flowers. A painter dabs them in with a wide brush, and so the picture of a spray is
+ // looked up coarser the further away it stands: what is left are strokes, not specks.
+ float dabbed(vec3 p){return smoothstep(7.,48.,distance(cameraPosition,p));}
  vec4 spray(){
+   float wide_=dabbed(P);
    // What stands before the lens, or on its edge, draws together towards its middle.
    vec2 middle=(floor(st*2.)+.5)*.5,off=(st-middle)/max(.02,spared(P,st,middle,.248));
-   vec4 s=texture(sprig,middle+off);
+   vec4 s=nearer(sprig,middle+off,1.7*wide_);
    // Small mips lose their holes, large ones their edges. Keep both.
-   float a=s.a*(1.+.22*sat((fwidth(st.x)*1024.-1.)*.5))*step(max(abs(off.x),abs(off.y)),.249);
+   float a=s.a*(1.+.22*sat((fwidth(st.x)*1024.-1.)*.5)+.16*wide_)*step(max(abs(off.x),abs(off.y)),.249);
    return vec4(s.rgb,a);
  }`
 // Flowers one walks between lie ten deep over each other. There the outlines
@@ -206,6 +211,7 @@ const outline=/*glsl*/`
  varying vec2 st;
  varying vec3 P;
  float sat(float x){return clamp(x,0.,1.);}
+ vec4 nearer(sampler2D s,vec2 p,float by){return texture(s,p,by);}
  ${trim}
  void main(){
    if(spray().a<.42)discard;
@@ -217,9 +223,9 @@ const outline=/*glsl*/`
 // of its card; the mass inside a cluster never drops a pixel, so that it can
 // hide what is behind it before anybody has painted that.
 export type Inks=readonly (readonly [number,number,number])[]
-const rose:Inks=[[.545,.325,.41],[.675,.41,.468],[.80,.47,.565],[.88,.555,.585],[.968,.715,.745],[.992,.782,.755],[1.02,.906,.868],[.17,.058,0]]
+const rose:Inks=[[.520,.312,.415],[.660,.398,.468],[.80,.47,.565],[.88,.555,.585],[.968,.715,.745],[.992,.782,.755],[1.02,.906,.868],[.17,.058,0]]
 export const laurel:Inks=[[.17,.235,.205],[.245,.295,.19],[.325,.41,.235],[.43,.47,.225],[.55,.60,.29],[.66,.655,.30],[.83,.80,.45],[.10,.10,0]]
-const colour=globals+penumbra+/*glsl*/`
+const colour=globals+penumbra+faces+/*glsl*/`
  uniform sampler2D sprig;
  uniform float grandeur;
  uniform vec3 inks[8];
@@ -237,6 +243,8 @@ const colour=globals+penumbra+/*glsl*/`
    float reach=length(toP);
    vec4 s=vec4(1.);
    vec2 dab=P.xz*.31+P.y*vec2(.23,.37);
+   // Heaps and patches are laid from the side the crown shows: on one slanted sheet they would run down its slopes in streaks.
+   Faces heap_=facesOf(P,normalize(N),dFdx(P),dFdy(P));
    #ifndef MASS
    s=spray();
    #ifndef FACING
@@ -249,15 +257,20 @@ const colour=globals+penumbra+/*glsl*/`
       // lit, or the flowers would run into streaks.
       vec3 w=abs(normalize(cross(dFdx(P),dFdy(P))+vec3(0.,1e-9,0.)));
       vec2 q=(w.y>.62?P.xz:w.x>w.z?P.zy:P.xy)/(3.1*mix(1.,grandeur,.42));
-      vec4 one=texture(sprig,q),two=texture(sprig,q.yx*1.31+vec2(.37,.71)),under=texture(sprig,q+.25);
-      vec3 pile=mix(vec3(.16,.14,.5),under.rgb*vec3(.70,.6,1.),smoothstep(.3,.6,under.a));
+      float wide_=dabbed(P);vec4 one=nearer(sprig,q,1.3*wide_),two=nearer(sprig,q.yx*1.31+vec2(.37,.71),1.3*wide_),under=nearer(sprig,q+.25,1.3*wide_);
+      vec3 pile=mix(mix(vec3(.16,.14,.5),vec3(.42,.36,.5),wide_),under.rgb*vec3(.70,.6,1.),smoothstep(.3,.6,under.a));
       pile=mix(pile,two.rgb*vec3(.80,.7,1.),smoothstep(.3,.6,two.a));
       pile=mix(pile,one.rgb,smoothstep(.3,.6,one.a));
       s.rgb=mix(pile,texture(randomField,dab*.55).gbr,.16);
       // From afar the flowers run into one flat tone. Bunches of them keep
       // apart, or the mass would show the planes it is made of.
-      float heaps=smoothstep(9.,30.,reach)*((texture(randomField,dab*.83).g-.5)*.62+(texture(randomField,dab*2.3+.37).b-.5)*.5);
+      float heaps=smoothstep(9.,30.,reach)*((lay(randomField,heap_,.26,vec2(0.)).g-.5)*.62+(lay(randomField,heap_,.71,vec2(.37)).b-.5)*.5);
    #endif
+   // There the great forms take over from the single flower: lit from above, dark below, in patches with an edge.
+   float calm=dabbed(P);
+   s.r=mix(s.r,.57+.46*(s.r-.57),calm);
+   vec4 patch_=lay(randomField,heap_,mix(.130,.071,step(4.,grandeur)),vec2(0.));
+   vec3 form=normalize(N);
    vec3 dir=toP/max(.001,reach);
    vec3 n=normalize(N+vec3(s.r-.5,s.g-.5,s.b-.5)*.5);
    vec3 stroke=brush(dab*.17/grandeur)*detail;
@@ -266,9 +279,15 @@ const colour=globals+penumbra+/*glsl*/`
    float through=sat(dot(dir,keyLight));
    float open=sat(A.x*1.06+.12*n.y+.2*(s.r-.5));
    float key=smoothstep(-.18,.62,facing)*(.34+.66*seen);
-   float tone=sat(-.02+.52*open+.56*key*mix(.35,1.,open)+.27*(s.r-.45)+.1*stroke.y);
+   float tone=sat(-.02+calm*(.16*form.y+.30*(patch_.g-.5)+.03)+.52*open+.56*key*mix(.35,1.,open)+.27*(s.r-.45)+.1*stroke.y);
    #ifdef MASS
-   tone+=.34*heaps;
+   // Where the sprays leave it bare it must not stand there like a dark ball.
+   tone+=.34*heaps+.12*calm;
+   #endif
+   // In full sun only the heaps that look at it go up to the cream. All else keeps its pink, or the crown is one pale cloud.
+   tone=mix(tone,min(tone,.50+.36*smoothstep(.15,.9,dot(form,keyLight))+1.15*(patch_.g-.5)+.30*(s.r-.57)),smoothstep(5.,26.,reach));
+   #ifdef MASS
+   tone=max(tone,.32*calm);
    #endif
    // Close by, one flower throws its shade on the next.
    #ifdef FACING
@@ -277,12 +296,12 @@ const colour=globals+penumbra+/*glsl*/`
    tone=mix(tone*.80+.34*(s.r-.6),tone,smoothstep(16.,52.,reach));
    #endif
    vec3 deep=mix(inks[0],inks[1],s.b),mid=mix(inks[2],inks[3],sat(s.b+A.z)),lit=mix(inks[4],inks[5],sat(s.b+A.z)),hot=inks[6];
-   vec3 ink=mix(deep,mid,smoothstep(.16,.44,tone));
+   vec3 ink=mix(deep,mid,smoothstep(mix(.16,.23,calm),mix(.44,.39,calm),tone));
    // The sea of clouds lights the underside of a great crown, softly.
    float lift=sat(-n.y*.75+.35)*step(4.,grandeur)*day;
    ink=mix(ink,mix(vec3(.695,.445,.500),vec3(.912,.672,.682),smoothstep(.30,.78,s.r)),lift*.8*(1.-smoothstep(.3,.6,tone)));
-   ink=mix(ink,lit,smoothstep(.43,.70,tone));
-   ink=mix(ink,hot,smoothstep(.74,.98,tone)*(.5+.5*s.r));
+   ink=mix(ink,lit,smoothstep(mix(.43,.49,calm),mix(.70,.64,calm),tone));
+   ink=mix(ink,hot,smoothstep(mix(.74,.78,calm),mix(.98,.93,calm),tone)*(.5+.5*s.r));
    #ifdef MASS
    // The full sun and the deep shade would swallow what is painted on it.
    ink*=.80+.36*s.r+.10*heaps;
