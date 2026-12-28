@@ -8,8 +8,8 @@ import type {Den,Palette} from '../../src/render/mood'
 export const hourAt=clockFrom(15.6)
 export const arc:SolarArc={hour:15.6,azimuth:-.42,height:.62,direction:1,dawn:.05,gold:[.24,.62,-.20],nightGain:.62,key:'rim'}
 export const palette:Palette={
-   day:{key:[1.34,1.18,.92],sky:[.57,.62,.74],ground:[.16,.18,.11],near:[.99,.90,.80],far:[.66,.62,.84],zenith:[.42,.46,.80],glow:[.16,.11,.05]},
-   gold:{key:[2.02,1.18,.50],sky:[.53,.49,.66],ground:[.19,.15,.10],near:[1.08,.74,.50],far:[.56,.42,.68],zenith:[.35,.27,.57],glow:[.46,.23,.07]},
+   day:{key:[1.34,1.18,.92],sky:[.72,.77,.82],ground:[.16,.18,.11],near:[.99,.90,.80],far:[.66,.62,.84],zenith:[.42,.46,.80],glow:[.16,.11,.05]},
+   gold:{key:[2.02,1.18,.50],sky:[.72,.67,.74],ground:[.19,.15,.10],near:[1.08,.74,.50],far:[.56,.42,.68],zenith:[.35,.27,.57],glow:[.46,.23,.07]},
    night:{key:[.27,.32,.66],sky:[.205,.195,.470],ground:[.070,.085,.180],near:[.29,.28,.55],far:[.205,.185,.42],zenith:[.08,.075,.23],glow:[.014,.019,.05]},
    air:[.0016,.0046,.0044,.10]
 }
