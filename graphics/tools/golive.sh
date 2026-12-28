@@ -3,7 +3,7 @@
 # Waits for the deploy of the commit that passed tools/gate.sh in that folder, compares every file at the public address
 # with the build that was tested, and then goes the way a player goes (tools/rehearse.mjs). If all is well, that build
 # becomes <folder>/b-live, the one the next gate compares with. No new gate in that folder before this is through.
-# Env SITE, REPO.
+# Env SITE, REPO, ALONE: what to put before a command that needs the whole card. Waiting for the deploy needs none of it.
 # All of it stands in one function, so nobody can change it under its feet while it runs.
 main(){
 set -u
@@ -18,7 +18,7 @@ cd "$F/b-new" || exit 1; n=0; bad=0
 same(){ for t in 1 2 3; do curl -sf "$SITE/$1?x=$RANDOM" | cmp -s - "$1" && return 0; sleep 10; done; return 1; }
 while read -r f; do n=$((n+1)); same "$f" || { bad=$((bad+1)); echo "differs: $f"; }; done < <(find . -type f | sed 's|^\./||')
 echo "$n files online, $bad differ"; [ $bad = 0 ] && [ $n -gt 9 ] || exit 1
-node "$here/tools/rehearse.mjs" "$SITE" || exit 1
+${ALONE:-} node "$here/tools/rehearse.mjs" "$SITE" || exit 1
 rm -rf "$F/b-live"; mv "$F/b-new" "$F/b-live"; echo "$SHA" > "$F/live-sha.txt"; echo "live: $SHA"
 }
 main "$@"; exit $?
