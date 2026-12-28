@@ -67,7 +67,8 @@ export async function survey({g}:Isle,box:Box,size:number,skip:RegExp,lit:Record
                let r=0,q=0,o=0,many=0
                for(let jj=0;jj<fine;jj++)for(let ii=0;ii<fine;ii++){const d=4*((j*fine+jj)*a*fine+i*fine+ii),x=data[d],y=data[d+1],z=data[d+2];if(x+y+z<=1e-6&&k<2)continue;r+=x;q+=y;o+=z;many++}
                if(!many)continue
-               const u_=(i+.5-a/2),v_=(j+.5-b/2),p=[nx/2,ny/2,nz/2];p[axis]=s+.5
+               // `read` begins with the topmost row.
+               const u_=(i+.5-a/2),v_=(b/2-j-.5),p=[nx/2,ny/2,nz/2];p[axis]=s+.5
                for(let c=0;c<3;c++)if(c!==axis)p[c]+=right[c]*u_+up[c]*v_
                const cell=(p[0]|0)+nx*((p[1]|0)+ny*(p[2]|0))
                if(k===0){ink[side].set([r,q,o].map(v=>Math.min(255,255*Math.sqrt(Math.max(0,v/many)))),4*cell);ink[side][4*cell+3]=255*many/fine/fine}
