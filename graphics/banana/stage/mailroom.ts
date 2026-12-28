@@ -161,6 +161,43 @@ export const milkPaint=/*glsl*/`
    float f_=texture(randomField,P.xy*.11).g,r_=length(P.xy-vec2(50.,87.6))/5.5;
    base=vec3(0.);add=C*mix(vec3(.30,.27,.30),mix(vec3(1.30,1.06,.70),vec3(1.42,.80,.36),gold),day)*(.80+.3*f_)*(1.12-.34*r_*r_);ao=1.;rim=0.;
 `
+// Where a shape closes, two rows of points lie on one another, and each knows only one side of the seam.
+function closed(g:T.BufferGeometry){
+   const p=g.attributes.position,n=g.attributes.normal,all=new Map<string,number[]>(),v=new V(),sum=new V()
+   for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(q=>Math.round(q*1e4)).join();(all.get(k)??all.set(k,[]).get(k)!).push(i)}
+   for(const l of all.values())if(l.length>1){sum.set(0,0,0);for(const i of l)sum.add(v.fromBufferAttribute(n,i));sum.normalize();for(const i of l)n.setXYZ(i,sum.x,sum.y,sum.z)}
+   return g
+}
+// Brass that was turned. The paint of iron lies on things from the side they face most, and on a ring that changes all
+// at once: there was a cut across it. This one goes round with the ring: u once round, v in metres across. Along the
+// flare a row of tongues is chased, the band is made of plates. mask.y is a rivet, mask.z how worn it is.
+const turnedBrass=({flare:[f0,f1],band:[b0,b1]}:{flare:[number,number];band:[number,number]})=>/*glsl*/`
+   vec2 q=patchUV;
+   vec4 slow=texture(randomField,vec2(q.x,q.y*.17+.31)),quick=texture(randomField,vec2(q.x*3.,q.y*.55)),drawn=texture(randomField,vec2(q.x*2.,q.y*3.1+.2));
+   base=C*(.86+.22*quick.r+.24*(drawn.g-.35));
+   float cut=0.,raised=0.,plain=1.-A.y;
+   float over=(q.y-${f0.toFixed(4)})/${(f1-f0).toFixed(4)};
+   if(over>0.&&over<1.){
+      // Four to a plate, long and round at both ends, hammered out from behind.
+      float side=fract(q.x*32.)*2.-1.,tip=max(0.,abs(over*4.-2.)-.85),r=sqrt(side*side+tip*tip),soft=1.5*fwidth(over*4.),clear=smoothstep(.8,.3,soft);
+      cut=(1.-smoothstep(.03,.13+soft,abs(r-.90)))*.75*clear;raised=smoothstep(.86,.30,r)*clear;
+   }
+   float in_=(q.y-${b0.toFixed(4)})/${(b1-b0).toFixed(4)};
+   if(in_>0.&&in_<1.){
+      float k=q.x*8.,seam=(.5-abs(fract(k)-.5))*.72,soft=max(.004,1.3*fwidth(q.x)*5.8),clear=smoothstep(.10,.03,soft)*plain;
+      cut=(1.-smoothstep(.004,.004+soft,seam))*clear;
+      float line=abs(abs(in_-.5)-.36);cut=max(cut,(1.-smoothstep(.02,.03+1.2*fwidth(in_),line))*.8*clear);
+      base*=1.+.16*(fract(sin(mod(floor(k),8.)*12.9)*437.5)-.5)*plain;
+      base*=mix(.80,1.,smoothstep(.0,.07,seam));
+   }
+   // From umber through gold to straw, by what it faces and by how it was hammered.
+   float turned=.5+.42*n.y+.34*(slow.g-.5)+.26*(quick.b-.5)+.24*(drawn.r-.5)+.20*A.z+.16*raised;
+   base*=mix(mix(vec3(.58,.54,.68),vec3(.92,.96,1.15),smoothstep(.16,.46,turned)),vec3(1.20,1.30,1.85),smoothstep(.54,.88,turned));
+   base*=1.-.50*cut;base*=1.+.10*raised;
+   base=mix(base,base*1.30+vec3(.03,.024,.012),A.z*smoothstep(.15,.75,quick.g+.25*drawn.b)*.6);
+   ao=A.x;rough=.80;rim=.12;
+   n=emboss(n,P,(.006*raised-.007*cut+.0016*drawn.g)*near(P,5.,16.)*detail);
+`
 const facing=(c:V,d:V)=>new T.Matrix4().compose(c,new T.Quaternion().setFromUnitVectors(new V(0,0,1),d),new V(1,1,1))
 // Glass: a breath on the edge, a streak of the window, and nothing in between.
 export const glassPaint=/*glsl*/`
@@ -202,13 +239,14 @@ export class Mailroom{
    readonly inner=new T.Group();readonly outer=new T.Group()
    // What turns with the ring, and wheels that turn by themselves.
    readonly ring:T.Group;readonly spinners:{node:T.Object3D;speed:number}[]=[]
-   readonly paints:{paper:T.ShaderMaterial;enamel:T.ShaderMaterial;leaf:T.ShaderMaterial;pipe:T.ShaderMaterial;grain:T.ShaderMaterial;glass:T.ShaderMaterial;coat:T.ShaderMaterial;lantern:T.ShaderMaterial;milk:T.ShaderMaterial;brass:T.ShaderMaterial;turned:T.ShaderMaterial;mail:T.ShaderMaterial}
+   readonly paints:{paper:T.ShaderMaterial;enamel:T.ShaderMaterial;leaf:T.ShaderMaterial;grain:T.ShaderMaterial;glass:T.ShaderMaterial;coat:T.ShaderMaterial;lantern:T.ShaderMaterial;milk:T.ShaderMaterial;brass:T.ShaderMaterial;turned:T.ShaderMaterial;mail:T.ShaderMaterial}
    private hoops:T.Matrix4[]=[];private horns:T.Matrix4[]=[];
    private s:Side;private paper=new Smith(811);private enamel=new Smith(812);private grain=new Carpenter(813,10);private glass=new Smith(814);private pane=new Smith(815);private coat=new Smith(816);private glow=new Smith(817);private milk=new Smith(818);private cage=new Smith(819);private spindle=new Smith(820);private heap=new Smith(810)
    private out={brick:new Smith(821),slab:new Smith(822),iron:new Smith(823),pane:new Smith(824),enamel:new Smith(825),grain:new Carpenter(826,9)}
    private dice=rng(5151)
-   constructor(u:Fields,private readonly paint:Paints){
-      this.paints={paper:material(u,paperPaint),enamel:material(u,enamelPaint),leaf:material(u,sheer+enamelPaint),pipe:material(u,shy+ironPaint),grain:joinery(u,sheer),brass:material(u,sheer+ironPaint),turned:material(u,sheer+boardPaint),mail:material(u,mailPaint),glass:glassOf(u),coat:material(u,coatPaint),lantern:material(u,lanternPaint),milk:material(u,milkPaint)}
+   constructor(private readonly lamplight:Fields,private readonly paint:Paints){
+      const u=lamplight
+      this.paints={paper:material(u,paperPaint),enamel:material(u,enamelPaint),leaf:material(u,sheer+enamelPaint),grain:joinery(u,sheer),brass:material(u,sheer+ironPaint),turned:material(u,sheer+boardPaint),mail:material(u,mailPaint),glass:glassOf(u),coat:material(u,coatPaint),lantern:material(u,lanternPaint),milk:material(u,milkPaint)}
       this.s={brick:new Smith(801),slab:new Smith(802),iron:new Smith(803),board:new Smith(804)}
       for(const b of bodies)if(b.look!=='none'&&b.id!=='span'&&b.id!=='office'&&inTower((b.x0+b.x1)/2,(b.n0+b.n1)/2,b.y1,-.2))b.look==='stone'?deck(this.s,b):this.floorOf(b)
       for(const w of ways)if(w.id==='clockStairs')sloping(this.s,w)
@@ -526,13 +564,25 @@ export class Mailroom{
    // Flared like the end of a horn.
    private trumpet(c:V,d:V){this.horns.push(facing(c,d))}
    private brasses(inner:T.Group){
-      const R=.94,collar=new Smith(818),horn=new Smith(8181),n=44,m=7,t=ink(brass),dim=ink(0x7d6233)
-      for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const g=i/n*TAU,h=j/m*TAU,a=R+.03+.055*Math.cos(h);collar.point(new V(Math.cos(g)*a,Math.sin(g)*a,.0825*Math.sin(h)),t,0,0,1)}
+      const R=.94,collar=new Smith(818),horn=new Smith(8181),n=44,m=8,t=ink(brass),dim=ink(0xa9843c)
+      // What was measured along the paint of the horns begins at nought, so the hoops stay below it.
+      for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const g=i/n*TAU,h=j/m*TAU+Math.PI,a=R+.03+.055*Math.cos(h);collar.point(new V(Math.cos(g)*a,Math.sin(g)*a,.0825*Math.sin(h)),t,i/n,-2+.43*j/m,1,0,.35)}
       collar.join(0,m,n)
-      const line:[number,number][]=[[R+.02,-.5],[R+.05,-.45],[R+.05,-.2],[R+.10,0],[R+.24,.16],[R+.30,.18],[R+.30,.13],[R+.12,-.06],[R-.02,-.2],[R-.03,-.5]]
-      line.forEach(([r,z],j)=>{for(let i=0;i<=n;i++){const g=i/n*TAU;horn.point(new V(Math.cos(g)*r,Math.sin(g)*r,z),j<6?t:dim,0,0,j<6?1:.7)}})
+      // From the rolled edge at the back over the outside to the lip, down the flare, over a bead, and along the band.
+      const back=R-.03,line:[number,number,number][]=[[R+.02,-.555,.8],[R+.06,-.54,1],[R+.078,-.50,1],[R+.06,-.462,.6],[R+.045,-.44,0],[R+.05,-.22,0],[R+.078,-.19,.9],[R+.07,-.155,.3],[R+.155,-.02,0],[R+.225,.085,0],[R+.265,.135,0],
+         [R+.29,.142,.8],[R+.325,.17,1],[R+.322,.212,1],[R+.285,.235,1],[R+.248,.215,.7],[R+.232,.18,0],[R+.12,.0,0],[R+.03,-.13,0],[R-.015,-.165,.2],[R-.052,-.188,1],[R-.052,-.216,1],[back,-.236,0],[back,-.44,0],[R-.052,-.458,1],[R-.054,-.492,1],[R-.03,-.535,.9],[R+.02,-.555,.8]]
+      const along:number[]=[0];line.forEach(([r,z],j)=>{if(j)along.push(along[j-1]+Math.hypot(r-line[j-1][0],z-line[j-1][1]))})
+      line.forEach(([r,z,worn],j)=>{for(let i=0;i<=n;i++){const g=i/n*TAU;horn.point(new V(Math.cos(g)*r,Math.sin(g)*r,z),j<16?t:dim,i/n,along[j],worn>0?1:j>16?.80:.9,0,worn)}})
       horn.join(0,n,line.length-1)
-      for(const [d,all,name] of [[collar,this.hoops,'Hoops round the tubes'],[horn,this.horns,'Horns of the tubes']] as const){const o=new T.InstancedMesh(d.geometry(),this.paints.pipe,all.length);o.name=name;o.userData.loose=true;all.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();inner.add(o)}
+      // Four rivets to a plate, eight plates to a round. Their heads look inwards.
+      for(let k=0;k<32;k++){
+         const g=(k+.5)/32*TAU,c=Math.cos(g),q=Math.sin(g),first=horn.count,sides=8,rings=[[.030,0],[.025,.013],[.012,.021]] as const
+         for(const [r,h] of rings)for(let i=0;i<sides;i++){const f=i/sides*TAU,x=r*Math.cos(f);horn.point(new V(c*(back-h)-q*x,q*(back-h)+c*x,-.338-r*Math.sin(f)),t,(k+.5)/32,along[22]+.1,h?1:.5,1,h?.7:0)}
+         for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){const e=first+j*sides,o=(i+1)%sides;horn.quad(e+i,e+o,e+sides+o,e+sides+i)}
+         const top=first+sides*(rings.length-1);for(let i=1;i<sides-1;i++)horn.triangle(top,top+i,top+i+1)
+      }
+      const round=material(this.lamplight,shy+turnedBrass({flare:[along[16],along[18]],band:[along[22],along[23]]}))
+      for(const [d,all,name] of [[collar,this.hoops,'Hoops round the tubes'],[horn,this.horns,'Horns of the tubes']] as const){const o=new T.InstancedMesh(closed(d.geometry()),round,all.length);o.name=name;o.userData.loose=true;all.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();inner.add(o)}
    }
    // --------------------------------------------------- the stamping street
    private lane(){
