@@ -45,9 +45,11 @@ part types npx tsc --noEmit --incremental --tsBuildInfoFile "$F/types.json"
 part old bash -c "node tools/checks.mjs --old && cd .. && npx tsc --noEmit --incremental --tsBuildInfoFile '$F/old.json'"
 part checks env BAIL=1 node tools/checks.mjs
 part windows timeout --foreground 400 node tools/windows.mjs "$F/b-new"
+rest
+# One after the other: with more than six browsers at once this card runs out of memory, and every picture is black.
 [ -d "$F/b-live" ] && part pictures env SCRATCH="$F/pics" timeout --foreground 600 node tools/two-builds.mjs "$F/b-live" "$F/b-new"
 rest
-# After the others: with more than six browsers at once this card runs out of memory, and every picture is black.
+[ ! -d "$F/b-live" ] || tail -1 "$F/pictures.log" | grep -qE "^([0-9]+ differ|no difference)$" || { tail -3 "$F/pictures.log" | cut -c1-240; echo "gate shut: pictures prove nothing"; exit 1; }
 part safari env HAND=1 SCRATCH="$F/pics-safari" timeout --foreground 600 node tools/two-builds.mjs "$F/b-new" "$F/b-new"
 part phone timeout --foreground 400 node tools/phone.mjs "$F/b-new"
 rest
