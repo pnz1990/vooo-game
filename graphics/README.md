@@ -41,6 +41,7 @@ The docs of the islands give their secrets away.
 | [MAKING.md](docs/MAKING.md) | How a level is made, proven and released, and which tool answers which question |
 | [SHARED_ISLANDS.md](docs/SHARED_ISLANDS.md) | Everything an island gets from the shared libraries, and how to wire a new one |
 | [WEBGPU.md](docs/WEBGPU.md) | How the picture is made and what it may cost |
+| [PERFORMANCE.md](docs/PERFORMANCE.md) | Which optimizations the game uses and how to speed it up while keeping the same picture |
 | [ISLAND.md](docs/ISLAND.md) | Level 1, Berry Island |
 | [VOLCANO.md](docs/VOLCANO.md), [STRAWBLAZE.md](docs/STRAWBLAZE.md) | Level 2, Strawblaze Volcano, and its rework |
 | [CHERRY_SKY.md](docs/CHERRY_SKY.md) | Level 3, Cherry Sky |
