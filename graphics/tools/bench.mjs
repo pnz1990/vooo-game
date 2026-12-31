@@ -8,6 +8,7 @@
 // samples of something short is the truth. A call that comes every third frame counts a third. Script time is taken on its
 // own, without any of that, while Vooo runs. Knows the game before and after it went to WebGPU. Env:
 //    W, H (1920 x 1080), QUALITY=High|Balanced|Light, LEVELS=berry,volcano,..., PLACES how many on each (5), FRAMES (40)
+//    HAND=1 uses CPU selection as on Safari. WebGPU draws count renderer commands, including bundled draws.
 //    SCALE  points painted for one of the canvas, along a side, if not what the quality says
 //    AT='[[x,y,z],…]' stands there instead, AT=grass where the grass is thickest. HIDE=Sward|… does without what is called that
 //    DEAR=8 names the dearest things at every place
@@ -36,7 +37,8 @@ if(floor||process.argv[2]==='--compare'){
    process.exit(0)
 }
 const {W=1920,H=1080,QUALITY='High',LEVELS='berry,volcano,cherry,banana,grape,cotton',PLACES=5,FRAMES=40,SCALE=0,WHOLE='',DEAR=0,AT='',HIDE=''}=process.env,[,,build='dist/game',file]=process.argv
-const root=await serve(resolve(build)),out={build,size:[+W,+H],quality:QUALITY,isles:{}}
+const hand=process.env.HAND==='1'
+const root=await serve(resolve(build)),out={build,hand,size:[+W,+H],quality:QUALITY,isles:{}}
 for(const name of LEVELS.split(',')){
    const b=await chrome(['--enable-webgpu-developer-features'])
    try{
@@ -48,11 +50,12 @@ for(const name of LEVELS.split(',')){
          for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced'])wrap(G,k)
          const ask=G.getExtension;G.getExtension=function(n){const e=ask.call(this,n);if(n==='WEBGL_multi_draw'&&e&&!e.weighed){window.weighGl=this;e.weighed=true;for(const k of ['multiDrawElementsWEBGL','multiDrawArraysWEBGL','multiDrawElementsInstancedWEBGL'])wrap(e,k,true)}return e}
       })
-      await p.goto(root+name+'/?qa&native&waves');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
+      await p.goto(root+name+'/?qa&native&waves'+(hand?'&hand':''));await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
       const start=await p.evaluate(()=>performance.now()/1000)
       await p.waitForTimeout(1500)
-      const got=await p.evaluate(async({quality,places,frames,scale,whole,at_,hide})=>{
+      const got=await p.evaluate(async({hand,quality,places,frames,scale,whole,at_,hide})=>{
          const I=window.island,S=window.stage,{run,g}=I,gl=g.renderer.getContext?.(),card=g.renderer.device,V=run.hero.p.constructor,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
+         if(hand&&!g.renderer.hands)throw Error('CPU selection was requested but is inactive')
          S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
          S.hud.quality=['Auto','High','Balanced','Light'].indexOf(quality);g.state.scale=scale||(card?{High:1.25,Balanced:1,Light:.67}:{High:1.6,Balanced:1,Light:.75})[quality];g.setQuality?.(quality);g.resize();g.meter.enabled=false
          const lit=run.book.places.filter(o=>o.kind==='lantern'),spots=[run.hero.p.clone()]
@@ -80,11 +83,11 @@ for(const name of LEVELS.split(',')){
                   live();seen=new Map();I.move(still,1/60,false);I.lens.mode='manual';I.lens.heading=.6+i*.004;R.info.reset()
                   const names=[]
                   R.clock={apart:!whole,writes(what){const t=R.getRenderTarget();what??=whole?t?t.width+'x'+t.height+'|':'screen|':'pass';if(names.length>=most)return;const n=seen.get(what)??0;seen.set(what,n+1);const k=2*names.push(what+'|'+n)-2;return {querySet:set,beginningOfPassWriteIndex:k,endOfPassWriteIndex:k+1}}}
-                  I.draw();R.clock=was;triangles+=R.info.render.triangles
+                  I.draw();R.clock=was;calls+=R.info.render.calls;triangles+=R.info.render.triangles
                   const n=names.length,out=card.createBuffer({size:16*n,usage:8|1}),e=card.createCommandEncoder()
                   e.resolveQuerySet(set,0,2*n,solved,0);e.copyBufferToBuffer(solved,0,out,0,16*n);card.queue.submit([e.finish()])
                   await out.mapAsync(1);const t=new BigUint64Array(out.getMappedRange())
-                  names.forEach((key,j)=>{const v=clean(Number(t[2*j+1]-t[2*j])/1e6);if(v===undefined)lost++;calls++;often.set(key,(often.get(key)??0)+1);if(v>=0)least.set(key,Math.min(v,least.get(key)??Infinity))});out.destroy()
+                  names.forEach((key,j)=>{const v=clean(Number(t[2*j+1]-t[2*j])/1e6);if(v===undefined)lost++;often.set(key,(often.get(key)??0)+1);if(v>=0)least.set(key,Math.min(v,least.get(key)??Infinity))});out.destroy()
                }
             }else for(let i=0;i<frames;i++){
                live();seen=new Map();I.move(still,1/60,false);I.lens.mode='manual';I.lens.heading=.6+i*.004;g.renderer.info.reset()
@@ -97,7 +100,7 @@ for(const name of LEVELS.split(',')){
             script.sort((a,b)=>a-b);result.push({at:at.toArray().map(v=>+v.toFixed(1)),card:sum,passes,dear,script:script[45],late:script[81],draws:calls/frames,triangles:triangles/frames})
          }
          return {result,lost,off,sizes:{canvas:[g.canvas.width,g.canvas.height],raw:[g.raw.width,g.raw.height]},heap:performance.memory?.usedJSHeapSize/1e6,memory:{...g.renderer.info.memory},programs:g.renderer.info.programs.length}
-      },{quality:QUALITY,places:+PLACES,frames:+FRAMES,scale:+SCALE,whole:Boolean(WHOLE),at_:AT,hide:HIDE})
+      },{hand,quality:QUALITY,places:+PLACES,frames:+FRAMES,scale:+SCALE,whole:Boolean(WHOLE),at_:AT,hide:HIDE})
       const mean=k=>got.result.reduce((s,o)=>s+o[k],0)/got.result.length,passes={};for(const o of got.result)for(const [k,v] of Object.entries(o.passes))passes[k]=(passes[k]??0)+v/got.result.length
       out.isles[name]={start,card:mean('card'),worst:Math.max(...got.result.map(o=>o.card)),script:mean('script'),late:mean('late'),draws:mean('draws'),triangles:mean('triangles'),passes,places:got.result,sizes:got.sizes,heap:got.heap,memory:got.memory,programs:got.programs}
       if(got.lost)console.log(`         ${got.lost} samples thrown away, the card was out of step (pauses of ${got.off.toFixed(1)} ms)`)

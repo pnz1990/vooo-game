@@ -34,3 +34,40 @@ it('chooses the same plants as if each were asked by itself',()=>{
       expect(got.length).toBeGreaterThan(0);expect(got).toEqual(want.map(l=>l.sort()).filter(l=>l.length))
    }
 })
+
+it('joins only consecutive visible tiles and keeps their exact index order',()=>{
+   const hands=new Hands(),g=new T.BufferGeometry(),o=new T.Mesh(g)
+   o.userData.cells={width:Infinity,margin:.02}
+   // 65 full clusters per tile. The third tile is outside the narrow view.
+   const tile=65*124*3,indices=new Uint32Array(4*tile+9),points=[]
+   for(let t=0;t<5;t++){
+      const x=t===2?60:0
+      points.push(x,0,0,x+1,0,0,x,1,0)
+      for(let j=t*tile;j<Math.min((t+1)*tile,indices.length);j++)indices[j]=3*t+j%3
+   }
+   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+   g.setIndex(new T.BufferAttribute(indices,1))
+   const select=(x:number,w:number)=>{
+      const c=new T.OrthographicCamera(-w,w,w,-w,.1,100)
+      c.position.set(x,0,10);c.updateMatrixWorld()
+      hands.begin({threshold:0,clip:0,raised:0,wide:false},c,new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)))
+      return hands.cut(o)
+   }
+   const all=select(0,80)!,split=select(0,5)!
+   expect(select(60,5)?.spans).toEqual([2*tile,tile])
+   expect(select(-60,5)?.spans).toEqual([])
+   expect(all.spans).toEqual([0,indices.length])
+   expect(split.spans).toEqual([0,2*tile,3*tile,tile+9])
+   // Simulate a nonzero page offset and base vertex in drawIndexed.
+   const page=new Uint32Array(indices.length+12);page.set(split.index.array,12)
+   const actual=[]
+   for(let j=0;j<split.spans.length;j+=2){
+      const first=split.spans[j]+12
+      for(let k=first;k<first+split.spans[j+1];k++)actual.push(page[k]+37)
+   }
+   expect(actual).toEqual([...indices.slice(0,2*tile),...indices.slice(3*tile)].map(i=>i+37))
+   o.position.x++;o.updateMatrixWorld()
+   expect(select(0,5)).toBeUndefined()
+   o.position.x--;o.updateMatrixWorld();g.index!.needsUpdate=true
+   expect(select(0,5)).toBeUndefined()
+})

@@ -1,6 +1,7 @@
 // Two finished builds, the same moments on every island: does one see any difference?
 //    node tools/two-builds.mjs <old dist/game> [new dist/game]
 //    HAND=1 node tools/two-builds.mjs <dist/game> <dist/game>    the way Safari and every iPhone get it, against the usual one
+//    BOTH_HAND=1 node tools/two-builds.mjs <before> <after>    CPU selection in both builds
 // Black pictures and a lost card prove nothing, however alike they are: then it ends with NOTHING PROVEN, and 3.
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
 import {chrome,plain} from './chrome.mjs'
@@ -12,7 +13,7 @@ const run=async(root,name,which)=>{
    const b=await chrome(),out={}
    for(const [shape,size] of [['wide',{width:800,height:450}],['tall',{width:390,height:700}]]){
       const page=await b.newPage({viewport:size}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
-      await page.goto(root+name+'/?qa&native'+(process.env.HAND?which?'&bare&hand':'&bare':''));await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
+      await page.goto(root+name+'/?qa&native'+(process.env.BOTH_HAND?'&bare&hand':process.env.HAND?which?'&bare&hand':'&bare':''));await page.waitForFunction(()=>window.island,null,{timeout:60000});await page.waitForTimeout(500)
       const got=await page.evaluate(name=>{
          const g=window.island,{run}=g,shots={},state={},still={east:0,north:0,dash:false,soft:false,jump:false,hold:false,interact:false,guard:false,bonk:false,shoot:false}
          const keep=k=>{g.draw();const c=(g.g.renderer??window.lab.renderer).domElement;shots[k]=c.toDataURL().split(',')[1];state[k]=JSON.stringify([run.hero.p.toArray(),run.hero.v.toArray(),g.g.camera.position.toArray(),g.g.camera.fov,g.g.camera.view?.offsetX,g.clock,run.journal.hearts,run.message,g.g.state.hour])}

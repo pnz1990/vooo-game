@@ -97,7 +97,10 @@ export class Hands{
       const {boxes:b}=t,p=this.planes,spans:number[]=[]
       next:for(let i=0,j=0;i<t.at.length;i+=2,j+=6){
          for(let k=0;k<24;k+=4)if(p[k]*b[j]+p[k+1]*b[j+1]+p[k+2]*b[j+2]+Math.abs(p[k])*b[j+3]+Math.abs(p[k+1])*b[j+4]+Math.abs(p[k+2])*b[j+5]+p[k+3]<0)continue next
-         spans.push(t.at[i],t.at[i+1])
+         // Keep the original index order. Only a gap in this mesh needs another draw.
+         const n=spans.length,first=t.at[i],length=t.at[i+1]
+         if(n&&spans[n-2]+spans[n-1]===first)spans[n-1]+=length
+         else spans.push(first,length)
       }
       return {index:t.index,spans}
    }
