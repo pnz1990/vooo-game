@@ -27,12 +27,10 @@ const files=await new Promise(done=>{const s=http.createServer((q,a)=>{a.writeHe
 async function open(b,name){
    const p=await b.newPage({viewport:size}),said=new Set(),say=t=>{if(!said.has(t)&&said.size<6){said.add(t);console.log(name,t)}}
    p.on('pageerror',e=>say('ERR '+e.message));p.on('console',m=>{if(m.type()==='error')say('ERR '+m.text().replace(/\s+/g,' ').slice(0,260))})
-   await p.goto(root+name+'/?qa&native');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000});await p.waitForTimeout(500)
+   await p.goto(root+name+'/?qa');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000});await p.waitForTimeout(500)
    await p.evaluate(({places,W,H})=>{
       const I=window.island,S=window.stage,{run,g}=I,V=run.hero.p.constructor,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false},rest=()=>new Promise(r=>setTimeout(r,60))
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
-      // The best setting, out of the menu: how large it paints belongs to it.
-      S.hud.quality=0;history.replaceState(null,'','?qa');S.send('pause');S.send('quality');S.send('back');for(let i=0;i<3&&S.hud.screen!=='play';i++)S.send('back')
       g.state.glow=0
       const lit=run.book.places.filter(o=>o.kind==='lantern'),spots=[]
       for(let i=0;i<places;i++){const {at}=lit[Math.min(lit.length-1,Math.round((i+.5)*lit.length/places-.5))];for(let k=0;k<8;k++){const a=(3-k)*Math.PI/4,x=at.x+1.15*Math.sin(a),z=at.z-1.15*Math.cos(a),y=run.floor.surface(x,z,at.y+1.2);if(Math.abs(y-at.y)<.8){spots.push(new V(x,y+.02,z));break}}}

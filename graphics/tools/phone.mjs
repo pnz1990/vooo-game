@@ -4,7 +4,7 @@
 // to 5,124 of them and stayed black at 5,732. Since then the corners of all shapes share large pages (src/gpu/pages.ts), and
 // no island needs more than a few hundred. This keeps it that way: it fails above MOST things (1000) or ROOM MB (500), on
 // any error, and when the picture is black. LIST=20 names the largest. FAIL=hang or FAIL=dark plays a card that has died:
-// then the game has to come back twice with a smaller picture, and say what is wrong at the third time. FAIL=deaf loses
+// then the game has to reload twice at the same resolution, and say what is wrong at the third time. FAIL=deaf loses
 // only the question itself: then nothing may happen.
 import {limitDevice} from './limits.mjs'
 import {chrome} from './chrome.mjs'
@@ -39,7 +39,7 @@ for(const name of isles.split(',')){
    await p.goto(root+name+'/');await p.waitForFunction(()=>window.live?.size>20,null,{timeout:90000})
    if(FAIL){
       for(let i=0;i<(FAIL==='deaf'?14:50);i++){await p.waitForTimeout(3000);if(loads>=3&&await p.evaluate(()=>!!document.getElementById('trouble')).catch(()=>0))break}
-      const note=await p.evaluate(()=>[localStorage.getItem('vooo.sharp.v1'),document.getElementById('trouble')?.textContent]);console.log(name,'loads',loads,...note);if(FAIL==='deaf'?loads!==1||note[1]:loads!==3||!note[1])bad++
+      const note=await p.evaluate(()=>document.getElementById('trouble')?.textContent);console.log(name,'loads',loads,note);if(FAIL==='deaf'?loads!==1||note:loads!==3||!note)bad++
    }else{
       let was=-1,calm=0;for(let i=0;i<60&&calm<6;i++){await p.waitForTimeout(1000);const n=await p.evaluate(()=>live.size);calm=n===was?calm+1:0;was=n}
       await p.touchscreen.tap(200,600);await p.waitForTimeout(2500)

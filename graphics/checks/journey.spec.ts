@@ -83,13 +83,15 @@ describe('One journey over three islands',()=>{
       expect(forget()).toBe(true)
       expect([started(),slots.has(satchelKey()),slots.size]).toEqual([false,false,0])
    })
-   it('remembers sound, picture and camera for all of them',()=>{
+   it('keeps sound and camera preferences and ignores old picture settings',()=>{
       const slots=local({'vooo.berry.light':[2,true,'manual']})
-      expect(settings()).toEqual({quality:2,mute:true,camera:'manual'})
-      keep({quality:1,mute:false,camera:'auto'})
-      expect(settings()).toEqual({quality:1,mute:false,camera:'auto'})
+      expect(settings()).toEqual({mute:true,camera:'manual'})
+      keep({mute:true,camera:'manual'})
+      expect(settings()).toEqual({mute:true,camera:'manual'})
+      keep({mute:false,camera:'auto'})
+      expect(settings()).toEqual({mute:false,camera:'auto'})
       slots.set('vooo.settings.v1','nonsense')
-      expect(settings()).toEqual({quality:0,mute:false,camera:'auto'})
+      expect(settings()).toEqual({mute:false,camera:'auto'})
    })
 })
 describe('What is a gem',()=>{

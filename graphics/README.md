@@ -55,8 +55,8 @@ The docs of the islands give their secrets away.
 - `shell/chapter.ts` plays any island. An island hands it a plan with its rules, its band and its guardian's story.
 - `shell/voyage.ts` is the way from page to page, and `shell/voyage.html.ts` what one sees meanwhile. Building an
   island keeps the page busy for seconds, so everything there moves by `transform` and `opacity` alone.
-- `shell/ledger.ts` reads every save and knows how far he has come. `shell/settings.ts` keeps sound, camera and quality
-  for all pages. Phones and tablets always get the light picture.
+- `shell/ledger.ts` reads every save and knows how far he has come. `shell/settings.ts` keeps sound and camera preferences
+  for all pages. Every device renders the scene at 75% of the canvas width and height.
 - `src/gameplay/journal.ts` keeps one page per island, plus a satchel with his hearts and what he bought.
 - Every island has Moss with a counter (`src/gameplay/stall.ts`, `shell/ui/counter.ts`, `src/cast/moss.ts`, goods in
   `src/gameplay/wares.ts`), and Pip, who says how a riddle is done when somebody is stuck (`src/gameplay/nudge.ts`, with

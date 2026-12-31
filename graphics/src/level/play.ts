@@ -3,16 +3,14 @@ import {Controller} from '../../shell/controller'
 import {tick} from '../../shell/motion'
 import {clockText,secondsPerHour} from '../day'
 import {clamp} from '../math'
-import {renderScale} from '../render/style'
-import {FrameBudget} from '../render/quality'
+import {gameScale} from '../render/style'
 import type {Journey,StoragePort} from './journey'
 import {Chapter,type Decorate} from './stage'
 import './screen.css'
 
 const el=(id:string)=>document.getElementById(id)!
 const text=(id:string,label:string)=>{const tag=el(id);if(tag.textContent!==label)tag.textContent=label}
-const controls=['Automatic','High','Medium','Low']
-const settings=['Camera','Graphics','Light','Sound']
+const settings=['Camera','Light','Sound']
 const times=[8.5,12,17.18,22]
 
 function page(){
@@ -55,8 +53,7 @@ export function play<R extends Journey>(create:(store?:StoragePort)=>R,decorate:
    text('name',title);text('title',title)
    const boot=()=>{
       const game=new Chapter(canvas,run,decorate,test),{g,lens}=game
-      const budget=new FrameBudget()
-      let last=0,quality=0,muted=false,resetting=false,wipe=false
+      let last=0,muted=false,resetting=false,wipe=false
       const controller=new Controller(lens,command,()=>false)
       controller.active=true
       const keep=()=>{if(!wipe)run.save()}
@@ -98,7 +95,6 @@ export function play<R extends Journey>(create:(store?:StoragePort)=>R,decorate:
          const value=(key:string,value:string)=>{el(key).querySelector('strong')!.textContent=value}
          value('Camera',lens.mode==='auto'?'Auto':'Manual')
          value('Sound',muted?'Off':'On')
-         value('Graphics',controls[quality])
          value('Light',clockText(g.state.hour))
          text('reset',resetting?'Confirm restart':'Restart this practice')
          text('keys',controller.device==='pad'?'Left stick to move, right stick to look. A jumps, X interacts, LB guards, RB runs and L3 calls Pip.':
@@ -110,10 +106,10 @@ export function play<R extends Journey>(create:(store?:StoragePort)=>R,decorate:
          controller.clear();controller.active=!on
          resetting=false
          if(on){keep();options();menu.showModal()}
-         else{menu.close();canvas.focus();last=0;budget.resume()}
+         else{menu.close();canvas.focus();last=0}
       }
       function resize(){
-         g.state.scale=params.has('native')?1:renderScale(quality,budget.scale)
+         g.state.scale=gameScale(params)
          g.resize();lens.render(tick)
       }
       const redraw=()=>{game.draw();hud()}
@@ -121,7 +117,6 @@ export function play<R extends Journey>(create:(store?:StoragePort)=>R,decorate:
       el('resume').onclick=()=>pause(false)
       menu.oncancel=e=>{e.preventDefault();pause(false)}
       el('Camera').onclick=()=>{lens.mode=lens.mode==='auto'?'manual':'auto';options()}
-      el('Graphics').onclick=()=>{quality=(quality+1)%controls.length;resize();redraw();options()}
       el('Sound').onclick=()=>{muted=!muted;audio.setMuted(muted);options()}
       el('Light').onclick=()=>{
          const hour=times.find(t=>t>g.state.hour+.08)??times[0]
@@ -156,11 +151,10 @@ export function play<R extends Journey>(create:(store?:StoragePort)=>R,decorate:
          run.sounds.length=0
       }
       function frame(now:number){
-         const start=performance.now(),dt=last?(now-last)*.001:tick
+         const dt=last?(now-last)*.001:tick
          last=now
-         if(!menu.open&&!quality&&budget.sample(dt))resize()
          update(clamp(dt,0,.075))
-         if(!menu.open){redraw();budget.busy(performance.now()-start)}
+         if(!menu.open)redraw()
          requestAnimationFrame(frame)
       }
       resize();redraw()

@@ -14,10 +14,6 @@ play(({qa,replay,persist,canvas})=>{
       score:()=>[run.jan.battling?run.jan.hp===1?'bossPinch':'boss':'meadow',.64],
       air:{quiet:()=>air.quiet(),update:(ctx,angle)=>{air.update(ctx,run,angle)}},
       warm:idle=>g.warm(idle),
-      settled:quality=>{
-         g.state.reflection=quality>=3?0:1
-         if(g.state.reflection)g.lake.last=-100
-      },
       framed:()=>{if(!game.playing){g.open('lake');g.useIslandLook()}},
       each:({kind,at})=>{if(kind==='splash'&&at.y<1)g.lake.impulse(at.x,at.z,game.clock,.446)},
       loudness:({kind},far)=>kind==='splash'?1.56:far

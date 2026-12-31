@@ -11,10 +11,10 @@ for(const isle of isles.split(',')){
    const b=await chrome(),pages=[]
    for(const off of [true,Boolean(process.env.SAME)]){
       const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('ERR',e.message));let said=0;p.on('console',m=>{if(m.type()==='error'&&said++<4)console.log('ERR',m.text().slice(0,300))})
-      await p.goto(root+isle+'/?qa&native');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000});await p.waitForTimeout(800)
+      await p.goto(root+isle+'/?qa');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000});await p.waitForTimeout(800)
       await p.evaluate(({off,places})=>{
          const I=window.island,S=window.stage,{run,g}=I,V=run.hero.p.constructor;S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')
-         g.setQuality?.('High');g.state.scale=1.25;g.resize();I.draw();g.renderer.landed.behind.off=off
+         I.draw();g.renderer.landed.behind.off=off
          const l=run.book.places.filter(o=>o.kind==='shrine'||o.kind==='checkpoint'||o.kind==='lantern'),from=l.length>=places?l:run.book.places,at=Array.from({length:places},(_,i)=>from[Math.floor(i*from.length/places)].p??from[i].at)
          window.spots=[run.hero.p.clone(),...at].map(p=>new V(p.x,p.y,p.z));window.time=0
          const still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false},live=()=>{run.trail.scene=undefined;run.spill=undefined;run.hero.immune=9;run.journal.hearts=3;run.trail.prize=undefined;run.chat=undefined}

@@ -6,7 +6,7 @@
 import {chrome} from './chrome.mjs'
 import {serve} from './pad/hands.mjs'
 import {rhythmText} from './rhythm.mjs'
-const [,,build,isles='berry,grape',list='base',frames='120']=process.argv,scale=+(process.env.SCALE??1.25),root=await serve(build),table={}
+const [,,build,isles='berry,grape',list='base',frames='120']=process.argv,scale=+(process.env.SCALE??0),root=await serve(build),table={}
 for(const name of isles.split(','))for(const v of list.split(',')){const b=await chrome(['--enable-webgpu-developer-features']),p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,300))})
 await p.addInitScript(rhythmText);await p.addInitScript(v=>{window.hit=0
  const cut=(t,n,to)=>{const i=t.indexOf('fn '+n+'(');if(i<0)return t;const j=t.indexOf('{',i);let d=0,k=j;for(;k<t.length;k++){if(t[k]==='{')d++;if(t[k]==='}'&&--d===0)break}window.hit++;return t.slice(0,j)+'{'+to+'}'+t.slice(k+1)}
@@ -19,9 +19,9 @@ await p.addInitScript(rhythmText);await p.addInitScript(v=>{window.hit=0
  for(const k of ['beginRenderPass','beginComputePass']){const was=GPUCommandEncoder.prototype[k];GPUCommandEncoder.prototype[k]=function(d){if(d?.timestampWrites&&window.names){const i=d.timestampWrites.beginningOfPassWriteIndex/2;window.names[i]=(d.label||(k==='beginRenderPass'?(d.colorAttachments?.[0]?.loadOp+' '+(d.depthStencilAttachment?.depthLoadOp??'')):'sum'))+'@'+window.names[i]}return was.call(this,d)}}
  window.nearTo='skyLeft=1.;sunLeft=1.;neighbourGlow=vec3f(0.);'
 },v)
-await p.goto(root+name+'/?qa&native&waves');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:60000})
+await p.goto(root+name+'/?qa&waves');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:60000})
 const r=await p.evaluate(async({frames,scale})=>{const I=window.island,S=window.stage,{run,g}=I,R=g.renderer,card=R.device,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false}
- S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip');g.state.scale=scale;g.resize();g.meter.enabled=false
+ S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip');if(scale){g.state.scale=scale;g.resize()}g.meter.enabled=false
  const live=()=>{run.trail.scene=undefined;run.spill=undefined;run.hero.immune=9;run.trail.prize=undefined;run.chat=undefined},lit=run.book.places.filter(o=>o.kind==='lantern'),spots=[run.hero.p.clone(),lit[lit.length>>1].at.clone()],out={}
  spots[1].x+=1.2;const most=256,set=card.createQuerySet({type:'timestamp',count:2*most}),solved=card.createBuffer({size:16*most,usage:512|4})
  for(const at of spots){if(at!==spots[0])I.locate(at,.6);for(let i=0;i<40;i++){live();I.move(still,1/60,i%8===7)}

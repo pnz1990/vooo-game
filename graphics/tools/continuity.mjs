@@ -18,7 +18,7 @@ await withViewer(async page=>{
    const start=await label()
    assert.equal(start.glow,1)
    assert.equal(start.wind,.2)
-   assert.equal(start.scale,process.env.DISPLAY_SCALE?1.6:1)
+   assert.equal(start.scale,process.env.DISPLAY_SCALE ? .75 : 1)
    console.log('Buffered',start)
    const heavy=await page.evaluate(()=>{
       const now=performance.now()

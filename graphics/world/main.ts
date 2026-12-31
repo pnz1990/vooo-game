@@ -1,6 +1,6 @@
 import {AudioEngine} from '../../src/audio/audio'
 import {Journal as BerryJournal,satchel,type Island} from '../src/gameplay/journal'
-import {FrameBudget,paintedAt,seeks,wonted} from '../src/render/quality'
+import {gameScale} from '../src/render/style'
 import {Pace} from '../shell/pace'
 import {el} from '../shell/ui/kit'
 import {account,after,chapterOf,chapters,current,forget,healed,purse,started,type Chapter} from '../shell/ledger'
@@ -24,7 +24,7 @@ const known=(s:string|null)=>chapters.find(o=>o.name===s)?.name
 const from=known(params.get('from')),given=known(params.get('at'))
 const prefs=settings()
 const atlas=new Atlas(el<HTMLCanvasElement>('game'),replay,from??given??current(replay),qa)
-const {g}=atlas,hud=el('hud'),audio=new AudioEngine(),budget=new FrameBudget(qa?undefined:wonted())
+const {g}=atlas,hud=el('hud'),audio=new AudioEngine()
 audio.setMusicLevel(1)
 holdStill()
 hud.innerHTML='<div id="screen"></div><div id="warning" role="alert" hidden>Saving is unavailable in this browser.</div>'
@@ -55,8 +55,7 @@ function show(next:page.Leaf){
 }
 function say(words?:string,seconds=0){says=words;quiet=seconds;if(leaf==='map')show('map')}
 function preferences(){
-   g.state.scale=qa&&params.has('native')?1:paintedAt(prefs.quality,budget.scale)
-   g.state.reflection=prefs.quality>=3?0:1
+   g.state.scale=gameScale(params)
    g.resize()
    audio.setMuted(prefs.mute)
 }
@@ -85,10 +84,9 @@ function send(op:string){
    if(leaving)return
    audio.unlock();audio.music('title',.8)
    if(op.startsWith('to:')){sail(known(op.slice(3)));return}
-   if(op==='camera'||op==='mute'||op==='quality'){
+   if(op==='camera'||op==='mute'){
       if(op==='camera')prefs.camera=prefs.camera==='auto'?'manual':'auto'
-      else if(op==='mute')prefs.mute=!prefs.mute
-      else prefs.quality=(prefs.quality+1)%4
+      else prefs.mute=!prefs.mute
       if(!qa)keep(prefs)
       preferences();audio.play('uiMove');show('menu')
       return
@@ -200,7 +198,6 @@ function frame(t:number){
    if(dt<=0)return
    last=t
    grip(dt)
-   if(seeks(prefs.quality)&&budget.sample(pace.felt(dt)))preferences()
    step(Math.min(.05,dt))
    if(first){first=false;void arrived()}
 }

@@ -48,7 +48,7 @@ interface Use{
    /** What has been found out about it for the list of things that is drawn just now, and into which kind of picture. */
    turn:number;sheet:string;fits:boolean;quick:(GPURenderPipeline|undefined)[]
    /** The same values in a place of their own that lasts, for whatever is drawn from a cached draw list. */
-   lasting?:{at:number;last?:Memory;textures:(GPUTexture|undefined)[];group:GPUBindGroup;m:T.ShaderMaterial}
+   lasting?:{buffer:GPUBuffer;at:number;last?:Memory;textures:(GPUTexture|undefined)[];group:GPUBindGroup;m:T.ShaderMaterial}
 }
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
@@ -572,21 +572,29 @@ export class Painter{
    compute(label:string){this.close();return this.encoder().beginComputePass({label,timestampWrites:this.clock?.writes(label)})}
    private lastingAt=0
    private lasting?:GPUBuffer
+   /** Allocate material uniforms a page at a time. Existing bindings keep their original page. */
+   private reserve(size:number){
+      const step=this.device.limits.minUniformBufferOffsetAlignment
+      if(!this.lasting||this.lastingAt+size>this.lasting.size){
+         this.lasting=this.device.createBuffer({label:'lasting',size:Math.max(1<<18,size),usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+         this.lastingAt=0
+      }
+      const at=this.lastingAt
+      this.lastingAt+=Math.ceil(size/step)*step
+      return {buffer:this.lasting,at}
+   }
    /** One thing for a cached draw list, with everything that has to be there for it. */
    part(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,twice:boolean){
       this.who=o
       const {use:u}=this.known(o,g,m),{maps}=u.program,deep=twice&&twofold(u.program,m)?this.pipe(u,m,turned,sheet,'triangle-list','deep'):undefined
       const pipe=this.pipe(u,m,turned,sheet,'triangle-list',deep?'over':'')
-      this.lasting??=this.device.createBuffer({label:'lasting',size:1<<23,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
       let l=u.lasting
       const textures=maps.map(({name})=>{const t=m.uniforms?.[name]?.value as T.Texture|null|undefined;return t?onCard(t).texture:undefined})
       if(!l||l.textures.some((t,i)=>t!==textures[i])){
-         const size=u.last?.f.byteLength??0,step=this.device.limits.minUniformBufferOffsetAlignment
-         let at=l?.at
-         if(at===undefined){at=this.lastingAt;this.lastingAt=Math.ceil((at+size)/step)*step;if(this.lastingAt>1<<23)throw Error('More paints than there is room for')}
-         l=u.lasting={at,last:l?.last,textures,group:this.stuffOf(m,u,this.lasting),m}
+         const {buffer,at}=l??this.reserve(u.last?.f.byteLength??0)
+         l=u.lasting={buffer,at,last:l?.last,textures,group:this.stuffOf(m,u,buffer),m}
       }
-      if(u.last){const first=!l.last;l.last??=memory(new ArrayBuffer(u.last.f.byteLength));if(this.values_(m,u,l.last)||first)this.bring(l.last.f,this.lasting,l.at)}
+      if(u.last){const first=!l.last;l.last??=memory(new ArrayBuffer(u.last.f.byteLength));if(this.values_(m,u,l.last)||first)this.bring(l.last.f,l.buffer,l.at)}
       const {corners,list}=this.pages.fixed(g),buffers=u.program.corners.map(c=>(corners?corners.by[c.name]:this.attribute(g.attributes[c.name] as Attribute)).buffer)
       return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>(list?list.copy:this.indices(g.index!)).buffer,wide:!(g.index!.array instanceof Uint16Array)}
    }
@@ -596,7 +604,7 @@ export class Painter{
          const u=use,l=u.lasting!,{m}=l,{maps}=u.program
          if(m.version!==u.version||l.group!==group)return false
          for(let i=0;i<maps.length;i++){const t=m.uniforms?.[maps[i].name]?.value as T.Texture|null|undefined;if((t?onCard(t).texture:undefined)!==l.textures[i])return false}
-         if(l.last&&this.values_(m,u,l.last))this.bring(l.last.f,this.lasting!,l.at)
+         if(l.last&&this.values_(m,u,l.last))this.bring(l.last.f,l.buffer,l.at)
       }
       return true
    }

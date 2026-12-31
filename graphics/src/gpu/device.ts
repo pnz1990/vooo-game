@@ -3,7 +3,6 @@ import {WebGPURenderer} from 'three/webgpu'
 import type * as T from 'three'
 import {open} from './open'
 import {trouble} from './trouble'
-import {gentler} from '../render/quality'
 
 // The card, asked for once and before anything else. It is opened by us and not by three.js, because whoever draws the
 // islands and three.js have to share one. Checks run without a browser: there is no card, and nobody draws.
@@ -21,10 +20,8 @@ let left=false
 export function gone(why:string){
    if(left)return
    left=true;trouble('The card is gone: '+why)
-   // Most likely it was too much for it. So he comes back to a smaller picture, and to the smallest one after that.
    const now=Date.now(),lately=(sessionStorage.getItem('vooo.card')??'').split(',').map(Number).filter(t=>t&&now-t<9e4)
    if(lately.length>=2)return
-   gentler(lately.length>0)
    sessionStorage.setItem('vooo.card',[...lately,now].join());location.reload()
 }
 async function prepare():Promise<Card|undefined>{

@@ -7,7 +7,7 @@ import type {MusicId} from '../../src/audio/music/tracks'
 import type {Line} from '../../src/game/story'
 import type {Island as Name,Journal} from '../src/gameplay/journal'
 import {neutral,type Orders} from '../src/gameplay/player'
-import {FrameBudget,paintedAt,seeks,settledOn,wonted} from '../src/render/quality'
+import {gameScale} from '../src/render/style'
 import {Pace} from './pace'
 import {musicMeter} from './sound/player'
 import {Controller} from './controller'
@@ -80,7 +80,6 @@ export interface Plan<R extends Journeyman>{
    warm(idle:()=>boolean):Promise<unknown>
    // The rest is what one island has and the others do not.
    begun?():void
-   settled?(quality:number):void
    framed?():void
    before?():void
    each?(cue:Cue):void
@@ -109,7 +108,6 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    const hud=new Display(run,send,plan.edition,next?.title)
    const music=new MelodicaPanel(audio,()=>switchTo('play'),(solo,tune)=>{if(tune==='own')run.remember(solo);else{run.sing(tune);showered=.01}save()},plan.lore)
    const ctl=new Controller(lens,send,e=>music.key(e),()=>run.sling.armed,()=>log.carries('goggles'))
-   const budget=new FrameBudget(persist?wonted():undefined)
    ctl.page=()=>hud.screen==='talk'?'talk':hud.screen==='music'?'music':'page'
    // A left stick that does not arrive is seen to at once, wherever he is. If
    // he would rather play with the D-pad, nobody asks him again.
@@ -141,12 +139,11 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
 
    function preferences(store=true){
       lens.mode=hud.camera
-      g.state.scale=qa&&params.has('native')?1:paintedAt(hud.quality,budget.scale)
-      plan.settled?.(hud.quality)
+      g.state.scale=gameScale(params)
       g.resize()
       audio.setMuted(hud.mute)
       if(hud.mute)hush()
-      if(store&&persist)keep({quality:hud.quality,mute:hud.mute,camera:hud.camera})
+      if(store&&persist)keep({mute:hud.mute,camera:hud.camera})
    }
    function save(){
       if(!persist||gone)return
@@ -162,7 +159,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(!ctl.active)hush()
       hud.show(screen)
       ctl.bench=screen==='pad'?dt=>bench.busy(ctl.pad,dt):undefined
-      if(screen==='play'){budget.resume();hud.paint(ctl)}
+      if(screen==='play')hud.paint(ctl)
       if(screen==='pause')hud.updateGuide(ctl)
       atHand()
       if(screen==='complete')audio.music('victory',.48)
@@ -300,10 +297,9 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(key==='lens'){if(screen==='play'&&!run.spill&&!run.trail.prize)run.sight.toggle();return}
       if(screen==='pause'){
          if(key==='pad'){audio.play('uiMove');tryOut('pause');return}
-         if(key==='mute'||key==='quality'||key==='camera'){
+         if(key==='mute'||key==='camera'){
             if(key==='camera')hud.camera=hud.camera==='auto'?'manual':'auto'
-            else if(key==='mute')hud.mute=!hud.mute
-            else hud.quality=(hud.quality+1)%4
+            else hud.mute=!hud.mute
             preferences()
             hud.preferences()
             game.draw()
@@ -421,14 +417,12 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
       if(dt<0)return
       if(hud.screen!=='play'&&dt<1/31)return
       last=t
-      if(hud.screen==='play'&&seeks(hud.quality)&&budget.sample(pace.felt(dt))){preferences(false);if(persist)settledOn(budget.scale)}
       // Keep the sun on elapsed play time even if the physics catch-up
       // limit kicks in. Never integrate a hidden tab or a paused menu.
       if(hud.screen==='play'&&!run.trail.prize&&dt>.104)log.clock+=dt-.104
       const began=performance.now()
       update(Math.min(.104,dt))
       const spent=performance.now()-began
-      budget.busy(spent)
       readout?.sample(dt,spent)
    }
    addEventListener('resize',()=>{preferences(false);plan.framed?.();game.draw()})
@@ -450,7 +444,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
    if(persist){
       log.watch()
       const s=settings()
-      hud.quality=s.quality;hud.camera=s.camera;hud.mute=s.mute
+      hud.camera=s.camera;hud.mute=s.mute
    }
    preferences(false)
    if(qa){
@@ -483,7 +477,7 @@ export async function play<R extends Journeyman>(make:(o:{qa:boolean;replay:bool
             performance.mark('called')
             log.refresh()
             const s=settings()
-            hud.quality=s.quality;hud.camera=s.camera;hud.mute=s.mute
+            hud.camera=s.camera;hud.mute=s.mute
             preferences(false)
          }
          enter();game.draw();performance.mark('ready');void go()

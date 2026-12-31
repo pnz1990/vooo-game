@@ -17,8 +17,6 @@ import {things} from '../bag'
 import {choices,held,type Hand} from '../../src/gameplay/hands'
 import type {Bubble} from '../../src/gameplay/bubble'
 import type {V} from '../../src/math'
-import {handheld} from '../../src/render/quality'
-import {pictures} from '../settings'
 import './screen.css'
 
 import type {CameraMode} from '../../src/camera/follow'
@@ -122,7 +120,6 @@ export class Display{
   screen:Screen='title'
   map?:HTMLCanvasElement
   mute=false
-  quality=0
   camera:CameraMode='auto'
   private lastHeart=''
   private collected:number
@@ -199,7 +196,7 @@ export class Display{
          <div class="controls" id="guide"></div>
          <div class="buttons">
          ${button('back','Resume','gold')}${button('pad','Controller')}${button('map','Island map')}${button('world','World map')}
-         </div><div class="buttons small">${button('camera','')}${button('mute','')}${handheld?'':button('quality','')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}${button('new','Start over')}</div>
+         </div><div class="buttons small">${button('camera','')}${button('mute','')}${button('restart',journal.checkpoint===book.last?book.again:'Last lantern')}${button('new','Start over')}</div>
         </section>${orb('back','Resume','close')}`
         this.preferences()
      }
@@ -260,7 +257,6 @@ export class Display{
   preferences(){
     putByOp('camera',this.camera==='auto'?'Camera · Auto':'Camera · Manual')
     putByOp('mute',this.mute?'Sound off':'Sound on')
-    if(!handheld)putByOp('quality','Picture · '+pictures[this.quality])
     function putByOp(op:string,text:string){
        el('screen').querySelector('[data-op="'+op+'"]')!.textContent=text
     }

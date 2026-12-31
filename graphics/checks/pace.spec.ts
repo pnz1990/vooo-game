@@ -1,18 +1,15 @@
 import {describe,expect,it} from 'vitest'
 import {Pace} from '../shell/pace'
-import {FrameBudget} from '../src/render/quality'
 
 // A screen that beats `hz` times a second, for some seconds, with the little unrest every clock has.
-function watch(hz:number,seconds=10,load=0){
-   const pace=new Pace(),budget=new FrameBudget(),painted:number[]=[];let busy=0,last=0,lower=0,felt=0
+function watch(hz:number,seconds=10){
+   const pace=new Pace(),painted:number[]=[]
    for(let k=1;k<hz*seconds;k++){
       const t=k*1000/hz+.12*Math.sin(k*2.3)
-      // Whoever still paints the last picture is not asked for the next.
-      if(t<busy||!pace.ready(t))continue
-      const dt=(t-last)/1000;last=t;busy=t+load;painted.push(t)
-      if(painted.length>3){felt=Math.max(felt,pace.felt(dt));if(budget.sample(pace.felt(dt)))lower=Math.max(lower,1.6-budget.scale)}
+      if(!pace.ready(t))continue
+      painted.push(t)
    }
-   return {rate:(painted.length-1)/((painted.at(-1)!-painted[0])/1000),gaps:painted.slice(1).map((t,i)=>t-painted[i]),lower,felt}
+   return {rate:(painted.length-1)/((painted.at(-1)!-painted[0])/1000),gaps:painted.slice(1).map((t,i)=>t-painted[i])}
 }
 describe('sixty pictures a second',()=>{
    it('paints sixty on a fast screen and not one more',()=>{
@@ -26,12 +23,6 @@ describe('sixty pictures a second',()=>{
    })
    it('leaves nothing out on a screen of about sixty, or a slower one',()=>{
       for(const hz of [50,59.94,60,60.3,61,64])expect(Math.max(...watch(hz,30).gaps),hz+' Hz').toBeLessThan(1000/hz+1)
-   })
-   it('does not take the beat of the screen for a slow machine',()=>{
-      for(const hz of [50,60,75,90,100,120,144,165,240])expect(watch(hz,30).lower,hz+' Hz').toBe(0)
-   })
-   it('notices a machine that really is too slow',()=>{
-      for(const hz of [60,120,144])expect(watch(hz,20,30).lower,hz+' Hz').toBeGreaterThan(.3)
    })
    it('goes on at once after a pause or on another screen',()=>{
       const pace=new Pace();for(let k=0;k<200;k++)pace.ready(k*1000/64)

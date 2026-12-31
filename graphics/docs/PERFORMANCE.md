@@ -1,8 +1,8 @@
 # Faster frames with the same picture
 
 All six 3D islands use one WebGPU renderer. Visibility, geometry detail, ground cover and draw submission follow
-the same rules across browsers. Touch devices retain their existing [resolution budget](../src/render/quality.ts).
-Lighting, shadows, reflections, animation and the 60 fps cap are unchanged.
+the same rules across browsers. All devices use a [fixed 75% scale](../src/render/style.ts) on both axes.
+Real-time lake reflections are enabled on Berry and the world map. The frame rate is capped at 60 fps.
 
 ## Implementation
 
@@ -16,11 +16,12 @@ Lighting, shadows, reflections, animation and the 60 fps cap are unchanged.
   Vertex attributes keep their full precision.
 - **Allocation.** [Painter](../src/gpu/painter.ts) reuses fixed vertex buffer lists. Texture initialization checks
   versions and backend allocations so changes, disposal and resizing still take effect. Bone matrices and
-  per-draw uniforms share one 8 MiB buffer and upload.
+  per-draw uniforms share one 8 MiB buffer and upload. Persistent material uniforms use 256 KiB pages
+  allocated on demand.
 
-## Resource checks
+## Resource checks before the fixed scale change
 
-With baseline WebGPU limits, no optional features and a 402 × 760 touch viewport at 3× pixel density,
+At the former adaptive phone resolution with baseline WebGPU limits, no optional features and a 402 × 760 touch viewport at 3× pixel density,
 [the phone test](../tools/phone.mjs) measured the following live buffers and textures on Chromium.
 These are allocation estimates on a test machine. Physical iPhone memory usage and frame times still need device testing.
 
@@ -56,7 +57,7 @@ Cherry is closest to the 500 MB budget. Recheck that island after adding geometr
 
 ## Verification
 
-Run from `graphics/` with two production builds. Use the same machine, quality setting and camera locations.
+Run from `graphics/` with two production builds. Use the same machine, canvas size and camera locations.
 Run GPU comparisons sequentially on machines with limited graphics memory.
 
 ```sh

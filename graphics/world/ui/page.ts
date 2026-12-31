@@ -1,7 +1,6 @@
 import {crest,glyph as icon,quarters} from '../../shell/ui/emblems'
 import {button} from '../../shell/ui/kit'
-import {pictures,type Settings} from '../../shell/settings'
-import {handheld} from '../../src/render/quality'
+import type {Settings} from '../../shell/settings'
 import type {Thing} from '../../shell/bag'
 import type {Account,Chapter} from '../../shell/ledger'
 import '../../shell/ui/screen.css'
@@ -16,7 +15,6 @@ const orb=(op:string,art:string,label:string)=>button(op,art,'orb',label)
 export const settingText={
    camera:(s:Settings)=>s.camera==='auto'?'Camera · Auto':'Camera · Manual',
    mute:(s:Settings)=>s.mute?'Sound off':'Sound on',
-   quality:(s:Settings)=>'Picture · '+pictures[s.quality]
 }
 const vitals=(v:Traveller)=>`<div id="vitals"><div id="hearts" class="${v.most>6?'many':''}" aria-label="${v.hearts} of ${v.most} hearts">${Array.from({length:v.most},(_,i)=>`<span class="${i>=v.hearts?'empty':''}">${icon.heart}</span>`).join('')}${v.petals%4?`<i class="charm" title="Heart Petals">${quarters(v.petals)}</i>`:''}</div>
    <div class="loot">${icon.gem}<b>${v.gems}</b><span id="stars">${icon.seed}<b>${v.seeds}</b><span>/ ${v.of}</span></span></div></div>`
@@ -46,7 +44,7 @@ export function map(o:{list:readonly Chapter[];at:Chapter;state:(c:Chapter)=>Acc
 export const menu=(o:{begun:boolean;settings:Settings;things:Thing[];from:Leaf;replay:boolean})=>`<section class="page"><span class="stamp">${o.replay?'Separate save':'Vooo’s Adventure'}</span><h2>${o.from==='map'?'What Vooo carries':'Settings'}</h2>
    ${o.from==='map'?o.things.length?`<ul class="bag">${o.things.map(t=>`<li><b>${t.name}</b> ${t.does}</li>`).join('')}</ul>`:'<p>His melodica case, his scarf, and room for more. The hard chests hold things worth having.</p>':''}
    <div class="buttons">${button('back',o.from==='map'?'Back to the map':'Back','gold')}${o.from==='map'?button('title','Title page'):''}</div>
-   <div class="buttons small">${(['camera','mute','quality'] as const).filter(k=>k!=='quality'||!handheld).map(k=>button(k,settingText[k](o.settings))).join('')}${button('pad','Controller')}${o.begun?button('new','Start over'):''}</div></section>${button('back',icon.back,'orb close','Back')}`
+   <div class="buttons small">${(['camera','mute'] as const).map(k=>button(k,settingText[k](o.settings))).join('')}${button('pad','Controller')}${o.begun?button('new','Start over'):''}</div></section>${button('back',icon.back,'orb close','Back')}`
 export const confirm=(replay:boolean)=>`<section class="page"><h2>Start the whole journey again?</h2>
    <p>${replay?'This clears the separate save on every island. Your main save is safe.':'This clears every island: lanterns, gems, hearts and everything Vooo carries.'}</p>
    <div class="buttons">${button('back','Keep my journey','gold')}${button('erase','Start over')}</div></section>`

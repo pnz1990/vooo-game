@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {clockText,hourAt,islandLook,renderScale,secondsPerHour} from '../berry/game/day'
+import {clockText,hourAt,islandLook,secondsPerHour} from '../berry/game/day'
 import {Journal} from '../src/gameplay/journal'
 import {fresh} from '../src/state'
 import {lights,setLight} from '../src/render/field'
@@ -29,9 +29,7 @@ describe('The island sky',()=>{
       setLight(f,{...a,hour:12},1,true)
       expect(f.day.value).toBe(1)
    })
-   it('uses the chosen lab settings and allows a fixed high resolution',()=>{
-      expect(islandLook).toMatchObject({wind:.2,glow:1,scale:1.25})
-      expect(renderScale(0,.6)).toBe(.6)
-      expect(renderScale(1,.5)).toBe(islandLook.scale)
+   it('uses the shared island look',()=>{
+      expect(islandLook).toMatchObject({wind:.2,glow:1,scale:.75})
    })
 })

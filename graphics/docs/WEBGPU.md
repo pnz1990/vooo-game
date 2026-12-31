@@ -29,7 +29,7 @@ What the game does without, and why:
 ## The ten systems
 
 What each means for these islands, what is there already, and what comes. Numbers are from this machine: a slice of an
-NVIDIA L4, 1920 × 1080, quality High.
+Historical measurements on an NVIDIA L4 at 1920 × 1080 with the former High preset.
 
 1. **Materials.** The light is one model for all, in `src/render/field.ts`: bent normals, two lights, light through
    leaves, a rim, and shade from the shape itself. Rock is laid on from the two sides it faces most (`crag.ts`,
@@ -170,13 +170,12 @@ on islands with more than 5,700 resources. `node tools/phone.mjs <build>` runs e
 no optional GPU features and baseline limits. It checks for a visible frame and errors and enforces the project's limits of 1,000 tracked resources and 500 MB.
 These estimates exclude driver overhead. `node tools/apple.mjs <build>` checks WGSL with WebKit's shader compiler.
 
-A card can also die without anybody telling the game. `src/render/watch.ts` asks for two rows of the picture every few
-seconds on every device. No answer and no other sign of life, or nothing but black three times in a row, and the game comes back with a smaller
-picture, twice at most. After that a note says what is wrong (`src/gpu/trouble.ts`).
+If the GPU stops responding or produces three black frames in a row, `src/render/watch.ts` can trigger a reload.
+After two retries the game shows a diagnostic message. Reloads keep the same render scale.
 
-Where fingers are all there is (`handheld` in `src/render/quality.ts`) there is only the light picture, .67 of the canvas
-along each side, and nothing to choose in the menu: the player asked for that. If a phone cannot keep up with it,
-`FrameBudget` goes on down to .5, and what an island has settled on is kept for the next visit.
+Every device renders the scene at 75% of the canvas width and height, or 56.25% of its pixels, before temporal
+reconstruction. The existing 4K pixel budget still applies. The menus offer sound and camera settings.
+`?qa&native` is reserved for full-resolution test captures.
 
 ## Where everything stands
 

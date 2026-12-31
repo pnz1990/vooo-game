@@ -6,7 +6,7 @@ walk or to all cast shadows belongs in one shared file.
 
 | Change | Shared implementation | Local contribution |
 | --- | --- | --- |
-| Exposure, grade, wind, glow and quality defaults | `src/render/style.ts` | Hour, local illumination, indoor adaptation |
+| Exposure, grade, wind, glow and fixed render scale | `src/render/style.ts` | Hour, local illumination, indoor adaptation |
 | Renderer, camera projection, scene, scene textures, depth buffer and resize | `src/render/stage.ts` | Extra passes, sky and scene construction |
 | Cel shading, shadows and final image | `src/cast/paint.ts`, `src/render/shadow.ts`, `src/render/film.ts` | Local light uniforms |
 | Corners that get dark, light thrown back by neighbours, small shadows of contact | `src/render/aura.ts`; `nearby()` in `src/render/field.ts` | Nothing. A paint with a light of its own calls `nearby()` and uses `skyLeft`, `sunLeft`, `neighbourGlow` |
@@ -36,7 +36,7 @@ walk or to all cast shadows belongs in one shared file.
 ## Wiring a new chapter
 
 1. Extend `Stage`, call `super(canvas,test)`, then build scenery with `this.u`.
-   Call `g.useIslandLook()` after selecting a lab view and before applying player quality settings.
+   Call `g.useIslandLook()` after selecting a lab view to restore the shared game settings.
    Implement `resizePasses(w,h)` for additional targets only. Finish the local passes with
    `this.film.draw(renderer,camera,colourTexture,this.raw.depthTexture!)`.
 2. Reuse `material(u,body)` for world surfaces and `celPaint` for characters. For architecture,
