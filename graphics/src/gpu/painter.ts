@@ -58,6 +58,8 @@ interface Item{
    base:number;lead:number
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
+   /** Fixed pages and this program's attribute order last as long as the geometry and use. */
+   buffers?:Copy[]
    /** Where it stood in the last picture it was followed in, and how its bones lay. */
    seen:number;before?:Float32Array;limbs?:Float32Array}
 
@@ -391,7 +393,7 @@ export class Painter{
       p.pipelines.set(key,made);p.waiting.delete(key)
    }
    private pipe(u:Use,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,shape:Shape,way:Way=''){
-      if(u.sheet!==sheet.key||u.turn!==this.turn){this.fits(u,m);u.quick.length=0;u.sheet=sheet.key}
+      if(u.sheet!==sheet.key||u.turn!==this.turn){this.fits(u,m);u.quick.fill(undefined);u.sheet=sheet.key}
       const at=(way===''?0:way==='deep'?1:2)*8+(shape==='triangle-list'?0:shape==='line-list'?1:shape==='line-strip'?2:3)*2+ +turned,had=u.quick[at]
       if(had)return had
       const key=way+sheet.key+shape+lookOf(m,turned)
@@ -404,7 +406,11 @@ export class Painter{
    /** Every list of things that is drawn has a number. A paint is asked once for all things of a list. */
    private turn=0
    private fits(u:Use,m:T.ShaderMaterial){
-      if(u.turn!==this.turn){u.turn=this.turn;u.quick.length=0;u.sheet='';const {maps,kinds}=u.program;u.fits=!maps.some((x,j)=>this.kindOf(m,x)!==kinds[j])}
+      if(u.turn!==this.turn){
+         u.turn=this.turn;u.sheet='';u.fits=true
+         const {maps,kinds}=u.program
+         for(let j=0;j<maps.length;j++)if(this.kindOf(m,maps[j])!==kinds[j]){u.fits=false;break}
+      }
       return u.fits
    }
    private known(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial):Kept{
@@ -471,14 +477,18 @@ export class Painter{
       if(!(length>0)||!(count>0))return false
       const k=this.known(o,g,m),{use}=k
       i.kept=k;i.use=use;i.first=first;i.length=length
-      i.buffers=[];i.base=0
       let most=Infinity
       const page=this.pages.of(g)
-      if(page){i.base=page.base;for(const c of use.program.corners)i.buffers.push(page.by[c.name])}
-      else for(const c of use.program.corners){
-         const a=g.attributes[c.name] as Attribute,copy=this.attribute(a)
-         copy.used=this.roll;i.buffers.push(copy)
-         if(c.each)most=Math.min(most,a.count)
+      if(page){
+         i.base=page.base
+         i.buffers=k.buffers??=use.program.corners.map(c=>page.by[c.name])
+      }else{
+         i.buffers=[];i.base=0
+         for(const c of use.program.corners){
+            const a=g.attributes[c.name] as Attribute,copy=this.attribute(a)
+            copy.used=this.roll;i.buffers.push(copy)
+            if(c.each)most=Math.min(most,a.count)
+         }
       }
       i.count=Number.isFinite(count)?Math.min(count,most):most
       if(index){
