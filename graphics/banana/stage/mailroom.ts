@@ -582,7 +582,8 @@ export class Mailroom{
          const top=first+sides*(rings.length-1);for(let i=1;i<sides-1;i++)horn.triangle(top,top+i,top+i+1)
       }
       const round=material(this.lamplight,shy+turnedBrass({flare:[along[16],along[18]],band:[along[22],along[23]]}))
-      for(const [d,all,name] of [[collar,this.hoops,'Hoops round the tubes'],[horn,this.horns,'Horns of the tubes']] as const){const o=new T.InstancedMesh(closed(d.geometry()),round,all.length);o.name=name;o.userData.loose=true;all.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();inner.add(o)}
+      // These fittings stay fixed. Visibility can select individual hoops and horns in every view.
+      for(const [d,all,name] of [[collar,this.hoops,'Hoops round the tubes'],[horn,this.horns,'Horns of the tubes']] as const){const o=new T.InstancedMesh(closed(d.geometry()),round,all.length);o.name=name;all.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();inner.add(o)}
    }
    // --------------------------------------------------- the stamping street
    private lane(){
