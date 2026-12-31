@@ -1,10 +1,26 @@
 # Faster frames with the same picture
 
-Start with adjacent tiles on Safari and iPhone. We can issue fewer draw calls while keeping every visible triangle in its original order. Then profile the cost of drawing objects individually and allocating temporary objects. Keep the current resolution, detail distances, lighting, shadows, reflections, animation and 60 fps cap.
+The changes below preserve resolution, detail distances, lighting, shadows, reflections, animation and the 60 fps cap. Safari and iPhone use CPU selection. Other browsers typically let the GPU choose what to draw.
 
 This assessment covers the six playable 3D islands at `972bbf5`. The older 2D game supplies the audio. Paths below start in `graphics/` unless indicated.
 
-## What Vooo already uses
+## Implementation results
+
+- **Tile batching.** The 32 views below now return 165 ranges with no further joins. The original and batched builds matched pixel for pixel in 28 wide and tall playback captures across Grape and Cotton.
+- **Plant selection.** The CPU classifies each visible plant once, retaining the original order and fade bytes in each detail level. The ordered selections matched the previous algorithm in 160 views including reflections and shadows. In an isolated Node benchmark of 16 main-camera views per island, median time per selection fell from 0.738 to 0.448 ms for Grape and from 0.344 to 0.213 ms for Cotton. These timings exclude drawing.
+- **Sorting Tower.** Fixed brass hoops and horns now participate in instance culling. All four views inside the tower matched exactly on each path. The CPU path submitted 93,360 to 153,216 fewer triangles per sampled view. GPU indirect triangle counts are incomplete, so use the CPU figures for this comparison.
+- **Temporary storage.** A Grape allocation profile identified repeated texture initialization and vertex buffer list creation. The renderer reuses fixed page bindings and checks texture versions against the current backend record. Changing meshes keep separate buffer lists. The renderer still initializes textures after changes, disposal or reallocation.
+- **Mesh storage.** Sorting a mesh into tiles preserves its original 16-bit or 32-bit index width. All vertex attributes retain their original precision. The GPU path still combines indices in a 32-bit list. [Phone emulation](../tools/phone.mjs) reported the following resource totals before and after the storage change.
+
+| Island | Before | After | Saved |
+| --- | ---: | ---: | ---: |
+| Banana | 414 MB | 402 MB | 12 MB |
+| Grape | 342 MB | 336 MB | 6 MB |
+| Cotton | 243 MB | 240 MB | 3 MB |
+
+Browser checks used Chromium with a Tesla T4. Berry and Banana each passed three window sizes. The last three changes combined matched all 14 CPU-path playback captures on Banana. Separate runs varied too much to establish an overall frame-rate improvement. Real iPhone frame pacing remains to be measured.
+
+## Coverage at the original revision
 
 **Established** means the technique already covers its intended use well. **Selective** means there is a specific limit to its coverage. Neither rating promises a speedup from doing more.
 
@@ -39,15 +55,15 @@ This would remove 788 calls for the sampled tiles, about 25 per view in one pass
 
 For comparison, two in-memory Vite builds with Node 24 on the same revision produced 1,737,666 gzip bytes with defaults and 1,772,991 with `build.rollupOptions.treeshake=false`. These are sums over the 48 JavaScript chunks, each compressed separately with Node's `gzipSync`. The 35,325-byte saving concerns download size. It gives no reason to prioritize bundler work for frame rate.
 
-## Implementation plan
+## Implementation and verification guide
 
 Run the first experiment, then let the timings choose the next one. The [previous five-island measurements](WEBGPU.md#measures) put script time above GPU time on the test machine. Recheck both on all six islands. The two paths can have different bottlenecks.
 
 ### 0. Record a baseline for each path
 
 - Build the unchanged revision in a separate worktree. Keep both production builds, revision IDs, browser version, device, viewport, actual render dimensions and quality settings. Run one benchmark at a time. Use the same camera routes and wait for warmup.
-- Use [bench.mjs](../tools/bench.mjs) for the normal path. Add a benchmark option to append `&hand` to its game URL and record the selected path in the JSON. Verify the CPU path actually ran. Today `HAND=1` works in `two-builds.mjs` but has no effect on `bench.mjs`.
-- Record the renderer's actual draw count after each draw separately. The WebGPU benchmark's current `draws` value counts timestamp samples, which can cover several draws. For tiled meshes, count submitted spans and indices by pass. Keep instrumentation out of timed runs.
+- Use [bench.mjs](../tools/bench.mjs) for the normal path. Use `HAND=1 QUALITY=Light` for CPU selection. The benchmark checks that the CPU selector is active and records the option in its JSON.
+- WebGPU `draws` now comes from the renderer. Older reports counted timestamp samples, which can cover several draws. For tiled meshes, count submitted spans and indices by pass. Keep instrumentation out of timed runs.
 - Start with Grape and Cotton on Light for CPU selection, then Grape and Banana on High for forest and factory scenes. Repeat on an iPhone with the same settings before claiming a Safari gain. Record frame intervals and missed 16.7 ms frames on device, including turns, doorways, water and fights.
 
 ### 1. Batch adjoining tile draws on the CPU path
@@ -60,7 +76,7 @@ Run the first experiment, then let the timings choose the next one. The [previou
 
 Choose the experiment that matches the slower path. Give each its own commit so either can be reverted independently.
 
-- **CPU selection.** If `Hands.pick` is expensive in leafy views, classify each visible instance once. Today a plant with near and far shapes can visit the same group twice. Write near picks directly and far picks into reusable scratch space, then append them in order. Keep distance tests, fading bits, clipping and shadow rules identical. Compare ordered IDs, fade values and draw ranges against the current implementation at the exact switching distances and just to either side. Include mirrors and both shadow widths. Drop this change if copying the far picks costs more than the second scan.
+- **CPU selection.** If `Hands.pick` is expensive in leafy views, classify each visible instance once. In the original build a plant with near and far shapes can visit the same group twice. Write near picks directly and far picks into reusable scratch space, then append them in order. Keep distance tests, fading bits, clipping and shadow rules identical. Compare ordered IDs, fade values and draw ranges against the current implementation at the exact switching distances and just to either side. Include mirrors and both shadow widths. Drop this change if copying the far picks costs more than the second scan.
 - **GPU selection.** Run [outsiders.mjs](../tools/outsiders.mjs) and correlate its list with expensive draws from `DEAR=8`. Follow the most expensive recurring opaque group through [World.enter and World.take](../src/gpu/world.ts). Fix registration at its source if the group really stays still, or instance identical geometry and materials where that reduces calls. Preserve per-object visibility, transforms, shadows and order. Check the group during puzzles and cutscenes. Leave animated, transparent, callback-dependent and changing objects on their current path. Check for missing geometry with `veil.mjs`.
 
 ### 3. Reuse temporary storage where it prevents stalls
@@ -73,7 +89,7 @@ A [standard generated vertex](../src/art/mesh.ts) has 14 floats, or 56 bytes bef
 
 ## How to decide what ships
 
-Run from `graphics/` with `before` and `after` set to absolute paths of the two built game directories. Use separate results for each path and quality. The example uses the default High setting on the normal renderer.
+Run from `graphics/` with `before` and `after` set to absolute paths of the two built game directories. Use separate results for each path and quality. The example uses the default High setting on the normal renderer. Set `SERIAL=1` for `two-builds.mjs` if loading both builds at once exhausts the GPU.
 
 ```sh
 results=$(mktemp -d)
@@ -82,6 +98,7 @@ node tools/bench.mjs "$after" "$results/after.json"
 node tools/bench.mjs --compare "$results/before.json" "$results/after.json"
 node tools/bench.mjs --floor "$results/after.json"
 node tools/two-builds.mjs "$before" "$after"
+BOTH_HAND=1 node tools/two-builds.mjs "$before" "$after"
 HAND=1 node tools/two-builds.mjs "$after" "$after"
 node tools/veil.mjs "$after"
 node tools/phone.mjs "$after"

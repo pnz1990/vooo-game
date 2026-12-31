@@ -25,9 +25,18 @@ it('brings strewn leaves together with their neighbours, those of one place stil
    for(let i=0;i<4000;i++){const x=roll()*40,z=roll()*40;for(const [a,b] of [[0,0],[.2,0],[0,.2]]){list.push(p.length/3);p.push(x+a,roll()*3,z+b)}}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(list)
    const {index,n}=whole(g,{width:4,margin:.3})
+   expect(index).toBeInstanceOf(Uint16Array)
    expect(n).toBeLessThan(4000/most*2.5+9)
    const was=row(g),now:string[]=[];for(let i=0;i<index.length;i+=3)now.push([...index.slice(i,i+3)].join())
    expect([...now].sort()).toEqual([...was].sort())
+})
+it('keeps large vertex indices intact even in a short list',()=>{
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.BufferAttribute(new Float32Array(65538*3),3))
+   g.setIndex([0,65536,65537])
+   const {index}=whole(g,{width:5,margin:.1})
+   expect(index).toBeInstanceOf(Uint32Array)
+   expect([...index]).toEqual([0,65536,65537])
 })
 it('knows no more of what may sway than the ball round all of it',()=>{
    const g=new T.TorusKnotGeometry(2,.4,90,12),{boxes}=clusters(g,undefined,new T.Matrix4()),r=g.boundingSphere!.radius

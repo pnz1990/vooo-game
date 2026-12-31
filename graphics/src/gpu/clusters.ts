@@ -46,8 +46,11 @@ function cut(index:ArrayLike<number>,p:ArrayLike<number>,wide:number){
    close()
    return {boxes,firsts}
 }
-export function clusters(g:T.BufferGeometry,cells:Cells|undefined,at:T.Matrix4):{index:Uint32Array;boxes:Float32Array;own:Float32Array}{
-   let index=Uint32Array.from(g.index!.array)
+export function clusters(g:T.BufferGeometry,cells:Cells|undefined,at:T.Matrix4):{index:Uint16Array|Uint32Array;boxes:Float32Array;own:Float32Array}{
+   // Cutting only reorders indices. Keep short ones short for Safari's tiles.
+   // World widens them when it copies all clusters into its shared u32 list.
+   const source=g.index!.array,Index=source instanceof Uint16Array?Uint16Array:Uint32Array
+   let index=new Index(source)
    const p=g.attributes.position.array
    let boxes:number[]=[],firsts:number[]=[]
    if(cells){
@@ -63,7 +66,7 @@ export function clusters(g:T.BufferGeometry,cells:Cells|undefined,at:T.Matrix4):
             keys[i]=(spread(x)|spread(y)<<1|spread(z)<<2)*2097152+i
          }
          keys.sort()
-         const sorted=new Uint32Array(index.length)
+         const sorted=new Index(index.length)
          for(let i=0;i<n;i++){const j=keys[i]%2097152;sorted[i*3]=index[j*3];sorted[i*3+1]=index[j*3+1];sorted[i*3+2]=index[j*3+2]}
          index=sorted
          // Where triangles are large or lie far apart, so are the pieces.

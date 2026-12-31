@@ -2,6 +2,7 @@
 //    node tools/two-builds.mjs <old dist/game> [new dist/game]
 //    HAND=1 node tools/two-builds.mjs <dist/game> <dist/game>    the way Safari and every iPhone get it, against the usual one
 //    BOTH_HAND=1 node tools/two-builds.mjs <before> <after>    CPU selection in both builds
+//    SERIAL=1 loads one build at a time when the GPU cannot hold both islands.
 // Black pictures and a lost card prove nothing, however alike they are: then it ends with NOTHING PROVEN, and 3.
 // The title, wide and tall, a walk with a jump, a knock, a treasure held up, whoever talks, and the closing picture.
 import {chrome,plain} from './chrome.mjs'
@@ -34,7 +35,7 @@ const judge=await plain(),page=await judge.newPage();let bad=0,void_=0
 // One island at a time, so two browsers: with four of them one lost the card now and then, in the old build as in the new.
 const queue=[...isles];await Promise.all([0].map(async()=>{for(let name;(name=queue.shift());){
    if(!process.env.HAND&&files(was,name)===files(now,name)){console.log(name,'the same files');continue}
-   const [a,b]=await Promise.all(roots.map((r,i)=>run(r,name,i))),line=[]
+   const [a,b]=process.env.SERIAL?[await run(roots[0],name,0),await run(roots[1],name,1)]:await Promise.all(roots.map((r,i)=>run(r,name,i))),line=[]
    for(const shape of ['wide','tall'])for(const k in a[shape].shots){
       const d=await page.evaluate(async pair=>{const load=async e=>{const i=new Image();i.src='data:image/png;base64,'+e;await i.decode();const c=new OffscreenCanvas(i.width,i.height).getContext('2d');c.drawImage(i,0,0);return c.getImageData(0,0,i.width,i.height).data}
          const [x,y]=await Promise.all(pair.map(load));let far=0,n=0,la=0,lb=0;for(let i=0;i<x.length;i+=4){const q=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(q>6)n++;far=Math.max(far,q);la=Math.max(la,x[i],x[i+1],x[i+2]);lb=Math.max(lb,y[i],y[i+1],y[i+2])}return [far,n,la<24||lb<24]},[a[shape].shots[k],b[shape].shots[k]])
