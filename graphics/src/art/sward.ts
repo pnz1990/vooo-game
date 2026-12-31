@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {byHand} from '../gpu/device'
 import {TAU,rng} from '../math'
 import type {Fields} from '../render/field'
 import {material,turf} from '../render/surface'
@@ -29,8 +28,6 @@ export interface Sward{
    high?:number
    reach?:number
 }
-/** `?bare`: the picture a phone gets, to compare the two. */
-const bare=/[?&]bare\b/.test(globalThis.location?.search??'')
 /** How wide a square is. */
 const wide=.56
 
@@ -176,7 +173,6 @@ export function squares({ground,lying,keep}:Pick<Sward,'ground'|'lying'|'keep'>)
 }
 export function sward(u:Fields,plan:Sward){
    const root=new T.Group();root.name='Sward'
-   if(byHand||bare)return root
    const lists:{m:number[];c:number[]}[]=kinds().map(()=>({m:[],c:[]})),{reach=27}=plan
    const all=squares(plan)
    for(const [x,y,z,sx,sz,U,V,a,shade,ux,uz] of all){

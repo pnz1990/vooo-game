@@ -25,7 +25,7 @@ libraries is in [SHARED_ISLANDS.md](SHARED_ISLANDS.md); how the picture is made,
 | "It should still play the same" was a feeling | `tools/steps.mjs` compares every step he takes, to the last bit, with another work tree | 1.8 million steps in five islands |
 | "It should still look the same" was a feeling | `tools/two-builds.mjs`: fourteen moments of every island, dot by dot | three minutes |
 | An island took long to open, dozens of times a day | Maps are baked and trees sorted by other cores, shapes written once | script of Cherry 7.1 → 5.0 s, Volcano 5.4 → 4.2 s |
-| Black pictures on iPhones that nobody here could see | `tools/phone.mjs` counts what a phone's card has to hold; `tools/apple.mjs` sends every shader through Safari's own compiler; `HAND=1 two-builds` compares the phone's way with the usual one; `poor.mjs` and `refused.mjs` try a weaker card and a stubborn one | found by the player → found by the gate |
+| Black pictures on iPhones | `tools/phone.mjs` checks memory, brightness and draw commands. `tools/apple.mjs` checks shaders with WebKit. `poor.mjs` and `refused.mjs` exercise minimum limits and rejected pipelines. | Check the same renderer on hardware before claiming phone compatibility. |
 | Every machine measured something else | `tools/rhythm.mjs` takes the pauses of the shared card out; `tools/bench.mjs --floor` holds the result against the game before WebGPU | a wrong "2.9 times faster" → the true 1.4 |
 | Each island had its own copy of the same thing | The shared libraries, see SHARED_ISLANDS.md; an island may not import from another one | 103 kinds of things listed there |
 

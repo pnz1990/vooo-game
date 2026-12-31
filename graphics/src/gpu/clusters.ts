@@ -47,8 +47,7 @@ function cut(index:ArrayLike<number>,p:ArrayLike<number>,wide:number){
    return {boxes,firsts}
 }
 export function clusters(g:T.BufferGeometry,cells:Cells|undefined,at:T.Matrix4):{index:Uint16Array|Uint32Array;boxes:Float32Array;own:Float32Array}{
-   // Cutting only reorders indices. Keep short ones short for Safari's tiles.
-   // World widens them when it copies all clusters into its shared u32 list.
+   // Cutting only reorders indices. Keep short indices in the staging array.
    const source=g.index!.array,Index=source instanceof Uint16Array?Uint16Array:Uint32Array
    let index=new Index(source)
    const p=g.attributes.position.array
@@ -91,4 +90,23 @@ export function turn(own:Float32Array,m:T.Matrix4){
       for(let k=0;k<3;k++){out[i+k]=e[k]*x+e[4+k]*y+e[8+k]*z+e[12+k];out[i+4+k]=Math.abs(e[k])*a+Math.abs(e[4+k])*b+Math.abs(e[8+k])*c}
    }
    return out
+}
+
+/** One header per cluster followed by pairs of offsets from the lowest vertex. A span above 65535
+ * uses full indices with a reserved header. Return the next free word in the shared faces buffer. */
+export function packFaces(words:Uint32Array,at:number,index:Uint16Array|Uint32Array,first:number,count:number){
+   const end=first+count
+   let low=index[first],high=low
+   for(let i=first+1;i<end;i++){low=Math.min(low,index[i]);high=Math.max(high,index[i])}
+   if(high-low>65535){
+      words[at++]=0xffffffff
+      words.set(index.subarray(first,end),at)
+      return at+count
+   }
+   words[at++]=low
+   for(let i=first;i<end;i+=2){
+      const next=i+1<end?index[i+1]-low:0
+      words[at++]=(index[i]-low)|(next<<16)
+   }
+   return at
 }

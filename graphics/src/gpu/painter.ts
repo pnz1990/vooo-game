@@ -1,6 +1,5 @@
 import * as T from 'three'
-import {Hands,type Cut,type Pick} from './hands'
-import {byHand,card,onCard,pageOf,viewOf} from './device'
+import {card,onCard,pageOf,viewOf} from './device'
 import {memory,type Field,type Memory} from './block'
 import {World,type View} from './world'
 import {trouble} from './trouble'
@@ -48,14 +47,14 @@ interface Use{
    pipes:Map<string,GPURenderPipeline>
    /** What has been found out about it for the list of things that is drawn just now, and into which kind of picture. */
    turn:number;sheet:string;fits:boolean;quick:(GPURenderPipeline|undefined)[]
-   /** The same values in a place of their own that lasts, for whatever is drawn from a bundle. */
+   /** The same values in a place of their own that lasts, for whatever is drawn from a cached draw list. */
    lasting?:{at:number;last?:Memory;textures:(GPUTexture|undefined)[];group:GPUBindGroup;m:T.ShaderMaterial}
 }
 interface Item{
    o:T.Mesh;g:T.BufferGeometry;m:T.ShaderMaterial;order:number;group:number;z:number;sheet:Sheet
-   pick?:Pick;cut?:Cut;kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
+   kept:Kept;use:Use;pipe:GPURenderPipeline;deep?:GPURenderPipeline;at:number;seats:GPUBindGroup;count:number;first:number;length:number;index?:Copy;wide:boolean;buffers:Copy[]
    /** What has to be added to every corner of its list, and to where a part of that list begins. */
-   base:number;lead:number
+   base:number
 }
 interface Kept{material:T.Material;version:number;geometry:T.BufferGeometry;marks:string;how:Manner;use:Use;turned:boolean;
    /** Fixed pages and this program's attribute order last as long as the geometry and use. */
@@ -82,7 +81,7 @@ const away=(o:T.Mesh,{clip,threshold}:View)=>{
 /** Can it be told first how far away it is, and what colour it has later? */
 const twofold=(p:Program,m:T.Material)=>m.depthTest&&m.depthWrite&&p.cuts<2&&(m.depthFunc===T.LessEqualDepth||m.depthFunc===T.LessDepth)
 /** The same picture without its colours. */
-export const bare=({depth}:Sheet):Sheet=>({key:'|'+(depth??''),colours:[],depth,canvas:false})
+const bare=({depth}:Sheet):Sheet=>({key:'|'+(depth??''),colours:[],depth,canvas:false})
 const bounds=new T.Box3(),standing=new T.Vector3()
 
 /** Is it in this scene, and is nothing hidden that it hangs on? */
@@ -96,10 +95,6 @@ export class Painter{
    private target:T.RenderTarget|null=null
    private ink=new T.Color(0,0,0);private inkAlpha=1
    private readonly strip:Strip
-   private readonly bones:Strip
-   /** Where the card may not choose for itself: who does it, and what they have chosen. */
-   private readonly hands=byHand?new Hands():undefined
-   private readonly chosen?:Strip
    /** Which roll of orders this is. */
    private roll=1
    private orders?:GPUCommandEncoder
@@ -130,10 +125,9 @@ export class Painter{
       this.context=domElement.getContext('webgpu') as GPUCanvasContext
       this.context.configure({device,format:card.format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC|GPUTextureUsage.TEXTURE_BINDING})
       this.press=new Press(u);this.pages=new Pages(device)
-      const step=device.limits.minUniformBufferOffsetAlignment
-      this.strip=new Strip(device,step);this.bones=new Strip(device,64)
+      // Per-draw uniforms and skeleton matrices share one upload. Bone offsets count 64-byte matrices.
+      this.strip=new Strip(device,Math.max(64,device.limits.minUniformBufferOffsetAlignment))
       this.empty=device.createBuffer({size:64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX})
-      if(byHand)this.chosen=new Strip(device,4,1<<20)
       this.noSeats=this.seatGroup(this.empty,this.empty)
       const blank=(format:GPUTextureFormat,dimension:GPUTextureDimension='2d',layers=1)=>device.createTexture({size:[1,1,layers],format,dimension,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
       this.nothing={'2d':blank('rgba8unorm'),'3d':device.createTexture({size:[1,1,1],format:'rgba8unorm',dimension:'3d',usage:GPUTextureUsage.TEXTURE_BINDING}),depth:blank('depth24plus'),cube:blank('rgba8unorm','2d',6)}
@@ -141,7 +135,7 @@ export class Painter{
       Object.defineProperty(this.info.memory,'programs',{get:programs});Object.defineProperty(this.info,'programs',{get:()=>({length:programs()})})
    }
    private seatGroup(seats:GPUBuffer,tints:GPUBuffer){
-      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}},...(this.chosen?[{binding:4,resource:{buffer:this.chosen.buffer}}]:[])]})
+      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:this.strip.buffer,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.strip.buffer}}]})
    }
 
    // The things around it
@@ -185,7 +179,7 @@ export class Painter{
       this.moment++
       this.close()
       if(!this.orders)return
-      this.strip.send();this.bones.send();this.chosen?.send()
+      this.strip.send()
       this.device.queue.submit([this.orders.finish()])
       this.orders=undefined;this.roll++
       for(const f of this.after.splice(0))f()
@@ -286,24 +280,6 @@ export class Painter{
       a.clearUpdateRanges()
       return c
    }
-   // All plants that stand still, of every kind, one after another: where they are, and their colour.
-   private readonly fields=new WeakMap<T.Object3D,{base:number;count:number;version:number;tint:number;seats:GPUBuffer;tints:GPUBuffer;group:GPUBindGroup}>()
-   private plant(all:readonly T.InstancedMesh[]){
-      const fresh=all.filter(o=>!this.fields.has(o));if(!fresh.length)return
-      const {STORAGE,COPY_DST}=GPUBufferUsage,n=fresh.reduce((n,o)=>n+o.count,0),seats=this.device.createBuffer({label:'plants',size:n*64,usage:STORAGE|COPY_DST}),tints=this.device.createBuffer({label:'plant colours',size:n*12,usage:STORAGE|COPY_DST}),group=this.seatGroup(seats,tints)
-      let base=0
-      for(const o of fresh){this.fields.set(o,{base,count:o.count,version:-1,tint:-1,seats,tints,group});this.field(o);base+=o.count}
-   }
-   private field(o:T.InstancedMesh){
-      const f=this.fields.get(o),{instanceMatrix:a,instanceColor:b,count}=o
-      if(!f||count>f.count){this.fields.delete(o);return this.seats(o)}
-      if(f.version!==a.version||f.tint!==(b?.version??-2)){
-         this.flush();f.version=a.version;f.tint=b?.version??-2
-         this.device.queue.writeBuffer(f.seats,f.base*64,numbers(a) as Float32Array<ArrayBuffer>,0,count*16)
-         if(b)this.device.queue.writeBuffer(f.tints,f.base*12,numbers(b) as Float32Array<ArrayBuffer>,0,count*3)
-      }
-      return f.group
-   }
    private seats(o:T.InstancedMesh){
       const a=o.instanceMatrix,b=o.instanceColor
       const s=this.copies.get(a)?.version===a.version?this.copies.get(a)!:this.copy(a,a.array,a.version,GPUBufferUsage.STORAGE,a.updateRanges)
@@ -320,7 +296,7 @@ export class Painter{
       let l=this.skeletons.get(s);if(!l)this.skeletons.set(s,l=[])
       if(!l.some(e=>e.roll===this.roll)){l.length=0;s.update()}
       for(const e of l)if(e.bind.equals(bind)&&e.back.equals(back))return e.at
-      const n=s.bones.length,at=this.bones.take(n*64)/4,f=this.bones.m.f,from=s.boneMatrices as Float32Array,m=new T.Matrix4()
+      const n=s.bones.length,at=this.strip.take(n*64)/4,f=this.strip.m.f,from=s.boneMatrices as Float32Array,m=new T.Matrix4()
       for(let i=0;i<n;i++)m.fromArray(from,i*16).multiply(bind).premultiply(back).toArray(f as unknown as number[],at+i*16)
       l.push({roll:this.roll,at:at/16,bind:bind.clone(),back:back.clone()})
       return at/16
@@ -449,20 +425,15 @@ export class Painter{
       if(o.layers.test(camera.layers)){
          if((o as T.Group).isGroup)group=o.renderOrder
          else if((o as T.Mesh).isMesh||(o as unknown as T.Line).isLine||(o as unknown as T.Points).isPoints){
-            const mesh=o as T.Mesh,hands=view&&this.hands,g=hands?hands.shape(mesh):mesh.geometry,own=(view?.dress?view.dress(mesh):mesh.material) as T.Material
+            const mesh=o as T.Mesh,g=mesh.geometry,own=(view?.dress?view.dress(mesh):mesh.material) as T.Material
             if(world&&!group&&own.visible&&world.take(mesh,own))0
-            else if(hands&&own.visible&&hands.many(mesh))for(const pick of hands.pick(mesh as T.InstancedMesh)){
-               const m=(over&&own.allowOverride!==false?over:own) as T.ShaderMaterial
-               ;(own.transparent?this.clearThings:this.solid).push({o:mesh,g:pick.g,m,order:o.renderOrder,group,z:0,pick} as Item)
-            }
             else if((!o.frustumCulled||frustum.intersectsObject(o))&&own.visible&&!(view&&away(mesh,view))){
                const ball=(mesh as unknown as T.InstancedMesh).boundingSphere
                if(ball===undefined){if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
                else{if(ball===null)(mesh as unknown as T.InstancedMesh).computeBoundingSphere();const c=(mesh as unknown as T.InstancedMesh).boundingSphere!.center;spot.set(c.x,c.y,c.z,1)}
                spot.applyMatrix4(o.matrixWorld).applyMatrix4(toScreen)
-               const cut=hands?.cut(mesh)
                const m=(over&&own.allowOverride!==false?over:own) as T.ShaderMaterial
-               if(!cut||cut.spans.length)(own.transparent?this.clearThings:this.solid).push({o:mesh,g,m,order:o.renderOrder,group,z:spot.z,cut} as Item)
+               ;(own.transparent?this.clearThings:this.solid).push({o:mesh,g,m,order:o.renderOrder,group,z:spot.z} as Item)
             }
          }
       }
@@ -470,9 +441,9 @@ export class Painter{
    }
    /** Everything a thing needs has to be on the card before a pass begins: false if there is nothing of it to be seen. */
    private ready(i:Item){
-      const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=i.cut?.index??g.index
+      const {o,g,m}=i,many=(o as unknown as T.InstancedMesh).isInstancedMesh,index=g.index
       this.who=o
-      const count=i.pick?i.pick.count:many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
+      const count=many?(o as unknown as T.InstancedMesh).count:(g as T.InstancedBufferGeometry).isInstancedBufferGeometry?(g as T.InstancedBufferGeometry).instanceCount:1
       const whole=index?index.count:g.attributes.position?.count??0,first=Math.max(0,g.drawRange.start),length=Math.min(whole,g.drawRange.start+g.drawRange.count)-first
       if(!(length>0)||!(count>0))return false
       const k=this.known(o,g,m),{use}=k
@@ -494,9 +465,9 @@ export class Painter{
       if(index){
          const l=this.pages.list(index)
          if(l){i.index=l.copy;i.first+=l.first}else{i.index=this.indices(index);i.index.used=this.roll}
-         i.lead=i.first-first;i.wide=!(index.array instanceof Uint16Array)
-      }else{i.index=undefined;i.lead=i.base;i.first+=i.base}
-      i.seats=i.pick?this.field(o as unknown as T.InstancedMesh):many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
+         i.wide=!(index.array instanceof Uint16Array)
+      }else{i.index=undefined;i.first+=i.base}
+      i.seats=many?this.seats(o as unknown as T.InstancedMesh):this.noSeats
       const turned=o.matrixWorld.determinant()<0,shape=shapeOf(o),early=this.twice&&!m.transparent&&i.order>=0&&i.group>=0&&shape==='triangle-list'&&o.onBeforeRender===none&&twofold(use.program,m)
       i.deep=early?this.pipe(use,m,turned,i.sheet,shape,'deep'):undefined
       i.pipe=this.pipe(use,m,turned,i.sheet,shape,early?'over':'')
@@ -524,14 +495,9 @@ export class Painter{
       toScreen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       frustum.setFromProjectionMatrix(toScreen);standing.setFromMatrixPosition(camera.matrixWorld)
       solid.length=clearThings.length=0;this.turn++
-      const view=camera.userData.view as View|undefined,land=view&&world.isScene&&!byHand&&!world.overrideMaterial&&!this.jobs?this.worldOf(world):undefined
+      const view=camera.userData.view as View|undefined,land=view&&world.isScene&&!world.overrideMaterial&&!this.jobs?this.worldOf(world):undefined
       let sheet=this.sheet(this.target)
       land?.begin(view!,`${sheet.key} ${camera.layers.mask} ${view!.clip} ${view!.dress?1:0}`,camera,frustum)
-      if(view)this.hands?.begin(view,camera,frustum)
-      if(this.hands&&view&&world.isScene&&!this.laid.has(scene)){
-         this.laid.add(scene);const list:T.Mesh[]=[]
-         scene.traverse(o=>{if((o as T.Mesh).isMesh)list.push(o as T.Mesh)});this.bind(list)
-      }
       const over=world.isScene?world.overrideMaterial:null
       if(only){for(const o of only)if(shown(o,scene))this.visit(o,camera,0,over,view,land)}
       else this.gather(scene,camera,0,over,view,land)
@@ -539,13 +505,17 @@ export class Painter{
       clearThings.sort((a,b)=>a.group-b.group||a.order-b.order||b.z-a.z||a.o.id-b.o.id)
       const all=[...solid,...clearThings],followed=this.target!==null&&this.target===this.followed
       // `userData.into`: from this thing on everything goes into another picture, which is wiped first.
-      for(const i of all){const {into}=i.o.userData as {into?:T.RenderTarget};if(into)sheet=this.sheet(into);i.sheet=sheet}
+      let boneBytes=0
+      for(const i of all){
+         const {into}=i.o.userData as {into?:T.RenderTarget};if(into)sheet=this.sheet(into);i.sheet=sheet
+         const mesh=i.o as unknown as T.SkinnedMesh
+         if(mesh.isSkinnedMesh)boneBytes+=mesh.skeleton.bones.length*64+256
+      }
       if(this.jobs){for(const i of all){this.order(i.o,i.g,i.m,i.sheet);if(followed&&(i.o as unknown as T.SkinnedMesh).isSkinnedMesh)this.stepper(i.o,this.known(i.o,i.g,i.m).use,i.m,i.sheet.depth!)}return}
-      if(this.strip.left<all.length*640+(1<<20))this.flush()
+      if(this.strip.left<all.length*640+boneBytes+(1<<20))this.flush()
       this.twice=followed
       // First whatever has to be brought to the card. If one of these things was already used in this roll, the roll goes off before it changes.
       const seen=all.filter(i=>this.ready(i))
-      if(this.hands&&this.chosen!.left<this.hands.total*4+4096)this.flush()
       this.lens(camera)
       const still=land?.choose(this.sheet(this.target),this.twice,(to,at)=>{this.lens(camera);this.bring(this.common.m.f,to,at)})
       if(this.common.roll!==this.roll)this.lens(camera)
@@ -585,7 +555,7 @@ export class Painter{
       return this.landed=w
    }
    seatsOf(places:GPUBuffer,seats:GPUBuffer,tints:GPUBuffer){
-      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:places,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.bones.buffer}}]})
+      return this.device.createBindGroup({layout:this.press.drawLayout,entries:[{binding:0,resource:{buffer:places,size:160}},{binding:1,resource:{buffer:seats}},{binding:2,resource:{buffer:tints}},{binding:3,resource:{buffer:this.strip.buffer}}]})
    }
    stageGroup(buffer:GPUBuffer){return this.device.createBindGroup({layout:this.press.commonLayout,entries:[{binding:0,resource:{buffer,size:8192}}]})}
    /** Brings values to where they last, in line with everything else in this roll. */
@@ -602,7 +572,7 @@ export class Painter{
    compute(label:string){this.close();return this.encoder().beginComputePass({label,timestampWrites:this.clock?.writes(label)})}
    private lastingAt=0
    private lasting?:GPUBuffer
-   /** One thing for a bundle, with everything that has to be there for it. */
+   /** One thing for a cached draw list, with everything that has to be there for it. */
    part(o:T.Mesh,g:T.BufferGeometry,m:T.ShaderMaterial,turned:boolean,sheet:Sheet,twice:boolean){
       this.who=o
       const {use:u}=this.known(o,g,m),{maps}=u.program,deep=twice&&twofold(u.program,m)?this.pipe(u,m,turned,sheet,'triangle-list','deep'):undefined
@@ -620,8 +590,7 @@ export class Painter{
       const {corners,list}=this.pages.fixed(g),buffers=u.program.corners.map(c=>(corners?corners.by[c.name]:this.attribute(g.attributes[c.name] as Attribute)).buffer)
       return {pipe,deep,use:u,group:l.group,at:u.last?[l.at]:[],buffers,index:()=>(list?list.copy:this.indices(g.index!)).buffer,wide:!(g.index!.array instanceof Uint16Array)}
    }
-   /** Brings the values of these paints up to date. False if one of them has other stuff now than when it was put into this
-    * bundle: another bundle with the same paint may have been the first to notice, so each knows what it has seen itself. */
+   /** Update material values and report whether this draw list still has the right bindings. */
    current(uses:ReadonlyMap<unknown,GPUBindGroup>){
       for(const [use,group] of uses as ReadonlyMap<Use,GPUBindGroup>){
          const u=use,l=u.lasting!,{m}=l,{maps}=u.program
@@ -684,8 +653,13 @@ export class Painter{
       const raw=this.followed!,n=this.pictures++
       if(this.jobs){this.movers.length=0;return}
       if(this.common.size>apart)throw Error('The values of the stage have outgrown their place')
-      const {strip,bones,movers}=this
-      if(strip.left<movers.length*1024+apart*2+65536)this.flush()
+      const {strip,movers}=this
+      let need=movers.length*1024+apart*2+65536
+      for(const {o} of movers){
+         const mesh=o as unknown as T.SkinnedMesh
+         if(mesh.isSkinnedMesh)need+=2*(mesh.skeleton.bones.length*64+256)
+      }
+      if(strip.left<need)this.flush()
       this.close()
       const at=strip.take(apart*2);strip.m.f.set(this.stageNow,at/4);strip.m.f.set(this.stageWas,(at+apart)/4)
       this.stepGroup??=this.device.createBindGroup({layout:this.press.commonLayout,entries:[{binding:0,resource:{buffer:strip.buffer,size:apart*2}}]})
@@ -698,8 +672,8 @@ export class Painter{
          if(skinned){
             const count=(o as unknown as T.SkinnedMesh).skeleton.bones.length*16
             limbs=before=this.limbs(o as unknown as T.SkinnedMesh)
-            const here=bones.m.f.subarray(limbs*16,limbs*16+count)
-            if(!fresh&&k.limbs){before=bones.take(count*4)/64;bones.m.f.set(k.limbs,before*16)}
+            const here=strip.m.f.subarray(limbs*16,limbs*16+count)
+            if(!fresh&&k.limbs){before=strip.take(count*4)/64;strip.m.f.set(k.limbs,before*16)}
             ;(k.limbs??=new Float32Array(count)).set(here)
          }
          if(pipe&&!fresh&&!this.refused.has(pipe)){
@@ -760,24 +734,15 @@ export class Painter{
          if(use!==i.use||at!==i.use.at){this.paints(m,i.use);use=i.use;at=use.at;pass.setBindGroup(1,use.group!,use.last?[at]:[])}
          const {f,u,i:n}=strip.m,k=strip.take(80),e=o.matrixWorld.elements,w=k/4
          for(let j=0;j<16;j++)f[w+j]=e[j]
-         u[w+16]=i.pick?this.lay_(i.pick,this.fields.get(o)?.base??0):0;n[w+17]=(o as unknown as T.SkinnedMesh).isSkinnedMesh?this.limbs(o as unknown as T.SkinnedMesh):0
+         u[w+16]=0;n[w+17]=(o as unknown as T.SkinnedMesh).isSkinnedMesh?this.limbs(o as unknown as T.SkinnedMesh):0
          pass.setBindGroup(2,i.seats,[k])
          for(let j=0;j<i.buffers.length;j++)if(buffers[j]!==i.buffers[j])pass.setVertexBuffer(j,(buffers[j]=i.buffers[j]).buffer)
          if(i.index){
             if(index!==i.index)pass.setIndexBuffer((index=i.index).buffer,i.wide?'uint32':'uint16')
-            const spans=i.cut?.spans
-            if(spans)for(let j=0;j<spans.length;j+=2){pass.drawIndexed(spans[j+1],1,spans[j]+i.lead,i.base);render.calls++;render.triangles+=spans[j+1]/3}
-            else{pass.drawIndexed(i.length,i.count,i.first,i.base);render.calls++;render.triangles+=i.length/3*i.count}
+            pass.drawIndexed(i.length,i.count,i.first,i.base);render.calls++;render.triangles+=i.length/3*i.count
          }else{pass.draw(i.length,i.count,i.first);render.calls++;render.triangles+=i.length/3*i.count}
          if(o.onAfterRender!==noneAfter)o.onAfterRender(this as never,scene,camera,g,m,null as never)
       }
-   }
-   /** Those that were chosen, once in every roll: where they begin. */
-   private lay_(p:Pick,base:number){
-      if(p.roll===this.roll)return p.at
-      const list=this.chosen!,at=list.take(p.count*4)/4
-      const {u}=list.m,{picks}=this.hands!;for(let k=0;k<p.count;k++)u[at+k]=picks[p.from+k]+base
-      p.at=(at|1<<31)>>>0;p.roll=this.roll;return p.at
    }
    /** For whoever draws by himself in this roll: room for his values, and the buffer they lie in. */
    lay(v:Float32Array){
@@ -811,12 +776,10 @@ export class Painter{
     * may change to (`userData.paints`), at once; then their shapes and textures, for so many milliseconds at a time. */
    /** A place in the pages for the shapes of all these, and for what their near and far kinds look like. */
    private bind(list:readonly T.Mesh[]){
-      // Of a large mesh in tiles, and of what the World holds, the list as it was is never asked for.
-      const lists=list.flatMap(o=>[this.hands?.tiles(o)?.index??(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh?undefined:o.geometry.index),...others(o).map(g=>g.index)])
+      // World builds its own index list for static meshes.
+      const lists=list.flatMap(o=>[(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh?undefined:o.geometry.index),...others(o).map(g=>g.index)])
       this.pages.lay(list.flatMap(o=>[o.geometry,...others(o)]),lists.filter(a=>a!=null))
-      const {hands}=this;if(hands)this.plant((list as unknown as readonly T.InstancedMesh[]).filter(o=>hands.many(o)&&o.count>0))
    }
-   private readonly laid=new WeakSet<T.Object3D>()
    async prepare(list:readonly T.Mesh[],into:T.RenderTarget,slice:()=>number){
       const sheet=this.sheet(into),jobs=new Set<Promise<unknown>>(),paints=(o:T.Mesh)=>new Set([o.material,o.userData.paints??[]].flat() as T.ShaderMaterial[])
       for(const o of list)for(const m of paints(o))if(m.visible)this.order(o,o.geometry,m,sheet,jobs)
@@ -827,12 +790,9 @@ export class Painter{
       for(const o of list){
          const {geometry:g}=o
          // Of what stands still the World has the corners in its own order.
-         const cut=this.hands?.tiles(o)
-         if(cut)order(cut.index)
-         if(g.index&&!cut&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))order(g.index)
+         if(g.index&&!(this.settled.has(o)&&!(o as unknown as T.InstancedMesh).isInstancedMesh))order(g.index)
          bring(g)
-         if(this.hands)for(const x of others(o))if(x.index){order(x.index);bring(x)}
-         if((o as unknown as T.InstancedMesh).isInstancedMesh&&!this.settled.has(o)&&!this.fields.has(o))this.seats(o as unknown as T.InstancedMesh)
+         if((o as unknown as T.InstancedMesh).isInstancedMesh&&!this.settled.has(o))this.seats(o as unknown as T.InstancedMesh)
          for(const m of paints(o))for(const {value} of Object.values(m.uniforms??{}))if((value as T.Texture|null)?.isTexture&&!(value as T.Texture).isRenderTargetTexture)onCard(value as T.Texture)
          if(performance.now()-t<slice())continue
          await new Promise(done=>setTimeout(done));t=performance.now()

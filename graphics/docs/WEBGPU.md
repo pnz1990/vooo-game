@@ -49,12 +49,12 @@ NVIDIA L4, 1920 × 1080, quality High.
    changing the land, what stands on it or its colours. `?unlit` shows the picture without. .01 ms.
 3. **Many of a kind, drawn by the card.** `src/gpu/world.ts`. Everything that stands still is handed over once. In every
    picture the card itself chooses out of 27,000 to 59,000 clusters and 14,000 to 78,000 plants what is to be seen, and
-   script plays back one recorded bundle. Whatever is moved, hidden or painted anew goes back to the direct way.
+   the game submits the resulting draws on each render pass. Moving objects use ordinary draws.
    `src/art/sward.ts` stands on that: a closed cover of grass over the ground of four islands, a hundred blades to a
    square of 56 cm, forty broader ones from eleven metres on. Every blade asks the ground's own paint, where its root is,
    for its colour and whether anything grows there, so it ends exactly at the painted path, and far away the paint goes
    on where the blades stop. It leans in the wind and lies down under his feet. .04 ms on the way, .07 to .25 ms in the
-   middle of the thickest meadow (`AT=grass tools/bench.mjs`). Phones do without; `?bare` shows the picture they get.
+   middle of the thickest meadow (`AT=grass tools/bench.mjs`).
 4. **Shapes in clusters.** `src/gpu/clusters.ts`, pieces of at most 124 triangles, each with a box of its own. How far
    away everything is comes first, so no dot is painted twice; for that a paint with holes runs only up to its last hole
    (`holes` in `programs.ts`), a quarter of its text. That took Berry's first view from 12.2 to 6.0 ms.
@@ -154,35 +154,24 @@ How wrong a picture is, in steps of 255, against one painted 64 times over at th
 An earlier version of this page compared with the old game at 1920 × 1080, which nobody plays at the High setting, and
 with shadows of another moment. Those numbers were wrong.
 
-## Safari and every iPhone
+## One WebGPU renderer
 
-The card may not write its own orders there. Safari looks through the corners of every such order before it draws, ends
-the pass for it, and in a bundle it kept the orders of an earlier picture for corners that were new: rocks flew about and
-there was no ground (iPhone, 2026-12-27, seen by the player and by no tool of ours). So `byHand` in `src/gpu/device.ts`
-lets `src/gpu/hands.ts` choose, by the rules of `world.ts`, and give plain orders: 2 to 3 million triangles in a picture
-instead of half a million, and the same picture. `?hand` does it in any browser, `HAND=1 node tools/two-builds.mjs <build>
-<build>` compares both ways, and the gate does so before every push. Whoever changes a rule in one of the two files
-changes it in the other. No WebKit with WebGPU runs on Linux: a real iPhone is the only proof.
+All browsers run the same visibility and detail selection in `src/gpu/world.ts`. The GPU chooses clusters and plants,
+writes visible indices and instance data, and produces indexed indirect arguments. Each render pass calls
+`drawIndexedIndirect` with those arguments. The CPU caches draw order, pipelines and bindings across frames and skips
+objects that the scene has already ruled out. It never needs the GPU to send back its list of visible objects.
 
-Large meshes come in tiles of 8,000 triangles there, always the same ones. For the card itself every mesh is looked at in
-pieces of 124 triangles, if no paint it may wear moves a corner: `holdsStill` in `src/gpu/clusters.ts` reads that from the
-text of the paint, so nobody has to mark anything (`checks/still.spec.ts`). A paint that sways is seen as one ball.
+Keep these draws out of render bundles. On 2026-12-27 an iPhone player reported missing ground and misplaced rocks
+when a bundle reused older draw arguments with a new index list. The phone test checks how draws are submitted.
+Only a real WebKit run can verify that the ground stays in place while the camera moves.
 
-There is a limit to how many buffers Safari's card holds, and beyond it the picture is black without a word of complaint.
-On an iPhone 17 Pro with iOS 27.3.1 islands with 4,535 and 5,124 things on the card ran, those with 5,732 and 5,797 were
-black (2026-12-27), and the memory they took had nothing to do with it. Every shape had a buffer for each of its values.
-Now they lie behind one another in a few large ones (`src/gpu/pages.ts`), written once while loading: 87 to 125 things on
-an island, half as many orders in a picture, and 27 to 103 MB less. Whoever adds shapes need not do anything. Only what
-changes its corners while one plays has buffers of its own, so there should be few of those. `node tools/phone.mjs
-<build>` plays the emulated phone and counts, and so does the gate.
-
-Where every plant stands lies on the card once and for all, too. Script asks them in flocks of 24 neighbours and hands over
-one number for each it has chosen: who it is, and how much of it is left at the edge of sight (`picks` in `hands.ts`, `place_`
-in `programs.ts`). It used to be nineteen. Script for a picture that way, before and after the pages and this, 1920 x 1080:
-Berry 8.5 to 6.9 ms, Grape 8.6 to 6.5, Cherry 5.7 to 5.1, Volcano 4.5 to 3.8, Banana 4.4 to 4.1.
+Geometry pages in `src/gpu/pages.ts` keep the buffer count down. An iPhone 17 Pro previously showed black frames
+on islands with more than 5,700 resources. `node tools/phone.mjs <build>` runs each island in Chromium with touch input,
+no optional GPU features and baseline limits. It checks for a visible frame and errors and enforces the project's limits of 1,000 tracked resources and 500 MB.
+These estimates exclude driver overhead. `node tools/apple.mjs <build>` checks WGSL with WebKit's shader compiler.
 
 A card can also die without anybody telling the game. `src/render/watch.ts` asks for two rows of the picture every few
-seconds, on Safari only. No answer and no other sign of life, or nothing but black three times in a row, and the game comes back with a smaller
+seconds on every device. No answer and no other sign of life, or nothing but black three times in a row, and the game comes back with a smaller
 picture, twice at most. After that a note says what is wrong (`src/gpu/trouble.ts`).
 
 Where fingers are all there is (`handheld` in `src/render/quality.ts`) there is only the light picture, .67 of the canvas
@@ -207,7 +196,7 @@ hidden calls `updateWorldMatrix(true,false)` on it first; `localToWorld`, `world
   makes it twice, the second time while somebody waits.
 * A phone or an old card allows 16 textures in a paint and 16 values from corner to dot. Stay below.
 * `depth24plus` cannot be read back to script. Nothing should be read back to script at all: it waits for the card.
-* A bundle keeps the textures it was recorded with. When one of them gets a new size, every bundle has to notice for
+* A cached draw list holds its texture bindings. When a texture changes size, each list must notice for
   itself: a note they share is put right by the first, and the second paints black. `tools/windows.mjs` tries it.
 * A texture must not have the name of a local variable of any shared paint: the translator takes one for the other.
 * After the canvas has been shown it reads as black. Copy it in the same breath as the picture is painted.
@@ -216,7 +205,7 @@ hidden calls `updateWorldMatrix(true,false)` on it first; `localToWorld`, `world
 * three.js counts in 64 bits, the card in 32. A position that was kept rounded never equals itself again: of everything that
   stood a little askew the card's own list said "it has moved", and Berry Island drew 171 things the direct way instead of 99.
   Nothing looked wrong. Count now and then what goes the direct way, and why.
-* Whoever records a bundle anew still has to bring the values of its paints up to date. For one picture they were the old
+* Refresh material values even when rebuilding a draw list. For one picture they were the old
   ones. `tools/two-builds.mjs` found it: a mark of the wind was six steps too dark.
 * `tools/two-builds.mjs` passes over an island whose files are the same. To learn how much two runs of one build differ,
   add a comment to every file of a copy: up to five dots of 360,000.

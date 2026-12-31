@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest'
 import * as T from 'three'
-import {clusters,most} from '../src/gpu/clusters'
+import {clusters,most,packFaces} from '../src/gpu/clusters'
 
 // A mesh in pieces, for the card to choose from: see `World`.
 const row=(g:T.BufferGeometry)=>{const l=[...g.index!.array],out:string[]=[];for(let i=0;i<l.length;i+=3)out.push(l.slice(i,i+3).join());return out}
@@ -42,4 +42,15 @@ it('knows no more of what may sway than the ball round all of it',()=>{
    const g=new T.TorusKnotGeometry(2,.4,90,12),{boxes}=clusters(g,undefined,new T.Matrix4()),r=g.boundingSphere!.radius
    for(let i=0;i<boxes.length/8;i++)expect(boxes[i*8+4]).toBeCloseTo(r,5)
    whole(g,undefined)
+})
+
+it('packs clusters losslessly across odd triangle counts and the 16-bit span boundary',()=>{
+   const words=new Uint32Array(24),indices=new Uint32Array([7,70000,135535,70003,70010,70020,70004,70005,70006,70007,0,65536,2])
+   const a=packFaces(words,0,indices,1,9)
+   expect(a).toBe(6)
+   expect([...words.slice(0,a)]).toEqual([70000,0xffff0000,3+(10<<16),20+(4<<16),5+(6<<16),7])
+   const b=packFaces(words,a,indices,10,3)
+   expect([...words.slice(a,b)]).toEqual([0xffffffff,0,65536,2])
+   const c=packFaces(words,b,new Uint16Array([15,12,9]),0,3)
+   expect([...words.slice(b,c)]).toEqual([9,6+(3<<16),0])
 })

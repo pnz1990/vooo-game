@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {card} from './device'
-import {cellsOf,clusters,most,turn} from './clusters'
+import {cellsOf,clusters,most,packFaces,turn} from './clusters'
 import {Behind,hidden} from './behind'
-import {bare,type Painter} from './painter'
+import type {Painter} from './painter'
 import type {Sheet} from './programs'
 
 // Everything on an island that stands still, chosen and laid out by the card itself. Script says once what there is; from
@@ -15,9 +15,8 @@ import type {Sheet} from './programs'
 //   orders   what to draw of each thing
 //   spread   the corners of the clusters that are left, into one long list
 //
-// Whatever is drawn from it runs the very same paint as it would alone. The orders to draw are given once, in a bundle, and
-// serve until something other than the view has changed. A thing that moves, changes its shape or wears something else is
-// painted by itself until it stands still again.
+// Cache the bindings and draw order for each view. Encode indirect draws on the pass itself so that the GPU reads
+// this pass's orders and indices together. Replaying a bundle on WebKit could pair old orders with new indices.
 
 /** What a picture is looked at from, and what is left out of it. Goes along with the lens, as `userData.view`. */
 export interface View{
@@ -51,9 +50,9 @@ interface Seat{
    rest:number;last:Float64Array;swaps:number;worn?:T.Material;seen:number;checked:number
    range?:{from:number;shape:Float32Array}
 }
-interface Part{thing:Thing;m:T.ShaderMaterial}
+type DrawList=(pass:GPURenderPassEncoder)=>void
 /** One kind of picture: which things are painted into it, in what, and the orders for that. */
-interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;list:Part[];bundle?:GPURenderBundle;deep?:GPURenderBundle;uses:Map<unknown,GPUBindGroup>;stamp:number;idle:number;refusals:number}
+interface Roster{at:number;modes:Uint32Array;sent:boolean;parts:Map<Thing,T.Material>;colour?:DrawList;deep?:DrawList;uses:Map<unknown,GPUBindGroup>;refusals:number}
 
 const common=/*wgsl*/`
 struct View{planes:array<vec4f,6>,eye:vec4f,how:vec4f,at:vec4u,was:mat4x4f,veil:vec4f,sizes:array<vec4u,4>}
@@ -122,17 +121,22 @@ export class World{
       const shapes=[...stills,...plants].flatMap(s=>s.things.map(t=>t.g))
       painter.pages.lay(shapes,plants.flatMap(s=>s.things.map(t=>t.g.index!)));for(const g of shapes)painter.pages.renew(g)
       // Meshes first, then whatever there are many of.
-      let faces=0;const cut=stills.map(s=>s.things.map(t=>{const {o,g}=t,c=clusters(g,cellsOf(o),o.matrixWorld);const at=faces;faces+=c.index.length;return {t,c,at}})).flat()
-      const total=cut.reduce((n,{c})=>n+c.boxes.length/8,0),index=new Uint32Array(Math.max(1,faces)),box=this.boxes=new Float32Array(Math.max(8,total*8)),number=new Uint32Array(box.buffer)
-      const rows:number[]=[];let k=0
+      let faces=0;const cut=stills.map(s=>s.things.map(t=>{const {o,g}=t,c=clusters(g,cellsOf(o),o.matrixWorld);faces+=c.index.length;return {t,c}})).flat()
+      const total=cut.reduce((n,{c})=>n+c.boxes.length/8,0),index=new Uint32Array(Math.max(1,faces+total)),box=this.boxes=new Float32Array(Math.max(8,total*8)),number=new Uint32Array(box.buffer)
+      const rows:number[]=[];let k=0,words=0
       const lay=(t:Thing,first:number,count:number)=>{
          t.firstBlock=rows.length/4;t.blocks=Math.ceil(count/block)
          for(let i=0;i<count;i+=block)rows.push(first+i,Math.min(block,count-i),this.things.length,+t.many)
          this.things.push(t)
       }
-      for(const {t,c,at} of cut){
-         index.set(c.index,at);box.set(c.boxes,k*8)
-         const n=c.boxes.length/8;for(let i=0;i<n;i++)number[(k+i)*8+3]+=at
+      for(const {t,c} of cut){
+         box.set(c.boxes,k*8)
+         const n=c.boxes.length/8
+         for(let i=0;i<n;i++){
+            const j=(k+i)*8,at=words
+            words=packFaces(index,at,c.index,number[j+3],number[j+7])
+            number[j+3]=at
+         }
          const s=this.seats.get(t.o)!;if(t===s.things[0])s.range={from:k,shape:c.own}
          lay(t,k,n);k+=n
       }
@@ -167,7 +171,7 @@ export class World{
       const made=(label:string,size:number,usage=STORAGE)=>{bytes+=size;return device.createBuffer({label,size:Math.max(16,Math.ceil(size/4)*4),usage:usage|COPY_DST})}
       const given=(label:string,data:Float32Array|Uint32Array)=>{const b=made(label,data.byteLength);device.queue.writeBuffer(b,0,data as Float32Array<ArrayBuffer>);return b}
       const groups=Math.ceil((this.blocks+1)/group)
-      const face=given('faces',index),part=this.parts=given('clusters',box),around=given('balls',balls),source=given('seats',seats),rowsOf=given('blocks',Uint32Array.from(rows)),about=given('things',facts)
+      const face=given('faces',index.subarray(0,Math.max(1,words))),part=this.parts=given('clusters',box),around=given('balls',balls),source=given('seats',seats),rowsOf=given('blocks',Uint32Array.from(rows)),about=given('things',facts)
       const modes=this.modes=made('modes',things.length*4*64),weights=made('weights',(this.blocks+1)*block*4),sums=made('sums',(this.blocks+1+groups+1)*16),list=made('list',Math.max(1,total)*8),pool=this.pool=made('pool',this.room*4,STORAGE|INDEX)
       const seated=made('seated',Math.max(1,out)*64),tinted=made('tinted',Math.max(1,out)*12),args=this.args=made('args',things.length*20,STORAGE|INDIRECT|COPY_SRC),plan=this.plan=made('plan',16,STORAGE|INDIRECT|COPY_SRC)
       this.places=made('places',things.length*256,UNIFORM);this.stage=made('stages',64*8192,UNIFORM)
@@ -266,7 +270,15 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
  let k=w.y*1024u+w.x;if(k>=plan[3]){return;}
  let l=list[k];let c=clusters[l.x];let t=i*3u;let to=l.y+t;
  if(t>=c.count||to+3u>${this.room}u){return;}
- pool[to]=faces[c.first+t];pool[to+1u]=faces[c.first+t+1u];pool[to+2u]=faces[c.first+t+2u];
+ // Each triangle spans two packed words. Odd triangles start in the upper half of the first word.
+ let base=faces[c.first];let start=c.first+1u;
+ if(base==0xffffffffu){
+  pool[to]=faces[start+t];pool[to+1u]=faces[start+t+1u];pool[to+2u]=faces[start+t+2u];return;
+ }
+ let j=start+(t>>1u);let a=faces[j];let b=faces[j+1u];let odd=(t&1u)!=0u;
+ pool[to]=base+select(a&65535u,a>>16u,odd);
+ pool[to+1u]=base+select(a>>16u,b&65535u,odd);
+ pool[to+2u]=base+select(b&65535u,b>>16u,odd);
 }`),
       }
    }
@@ -304,9 +316,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       let r=this.rosters.get(key)
       if(!r){
          if(this.rosters.size>=64)throw Error('More kinds of pictures than there is room for')
-         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),list:[],uses:new Map(),stamp:0,idle:0,refusals:0})
+         this.rosters.set(key,r={at:this.rosters.size,modes:new Uint32Array(this.things.length),sent:false,parts:new Map(),uses:new Map(),refusals:0})
       }
-      this.roster=r;this.view=view;this.key=key;this.camera=camera;r.stamp++
+      this.roster=r;this.view=view;this.key=key;this.camera=camera
       this.next.fill(0);this.fresh=false;this.eye.setFromMatrixPosition(camera.matrixWorld)
       const {planes,words}=this
       frustum.planes.forEach(({normal:n,constant},i)=>{planes[i*4]=n.x;planes[i*4+1]=n.y;planes[i*4+2]=n.z;planes[i*4+3]=constant+Math.max(0,n.y*view.raised)})
@@ -356,7 +368,7 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       device.queue.writeBuffer(this.parts,from*32,to as Float32Array<ArrayBuffer>,from*8,boxes.length)
       s.matrix.set(o.matrixWorld.elements);s.turned=o.matrixWorld.determinant()<0
       s.things.forEach(t=>{if(t.box)t.box.copy(t.g.boundingBox!).applyMatrix4(o.matrixWorld);this.place(t,t.id)})
-      for(const r of this.rosters.values())r.bundle=undefined
+      for(const r of this.rosters.values())r.colour=undefined
       return true
    }
    /** Where it stood while it was in here, for whoever wants to know how far it has come. */
@@ -374,9 +386,9 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       if(changed&&sure)for(const s of this.seats.values())if(s.things.some(t=>r.modes[t.id])&&!s.things.some(t=>this.next[t.id])){sure=false;break}
       this.behind.tell(this.planes,36,this.key,this.camera!,sure)
       if(changed){r.modes.set(this.next);r.sent=true;painter.bring(r.modes,this.modes,r.at*things.length*4)}
-      // The values first, whatever else there is to do: a bundle that is recorded anew would show those of the last picture.
+      // Update material values even if the draw list is about to change.
       const current=painter.current(r.uses)
-      if(this.fresh||!r.bundle||r.refusals!==painter.refusals||!current||twice!==Boolean(r.deep))this.record(r,sheet,twice)
+      if(this.fresh||!r.colour||r.refusals!==painter.refusals||!current||twice!==Boolean(r.deep))this.record(r,sheet,twice)
       stage(this.stage,r.at*8192)
       const at=[painter.lay(this.planes)]
       const pass=painter.compute('choose')
@@ -392,34 +404,47 @@ ${before}@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:v
       return true
    }
    private record(r:Roster,sheet:Sheet,twice:boolean){
-      r.list=[...r.parts].map(([thing,m])=>({thing,m:m as T.ShaderMaterial})).sort((a,b)=>a.m.id-b.m.id||a.thing.id-b.thing.id)
-      r.uses.clear();r.refusals=this.painter.refusals
-      // In the picture itself what is hidden costs the most. A mirror is small, and a shadow has no colour.
-      const {painter}=this
-      // First every paint, for each may want something of the stage that nobody has asked for before.
-      const parts=r.list.map(({thing:t,m})=>painter.part(t.o,t.g,m,this.seats.get(t.o)!.turned,sheet,twice))
-      const all=(sheet:Sheet,deep:boolean)=>{
-      const e=card!.device.createRenderBundleEncoder({label:'world',colorFormats:sheet.colours,depthStencilFormat:sheet.depth})
-      let pipe:GPURenderPipeline|undefined,use:unknown,buffers:GPUBuffer[]=[],index:GPUBuffer|undefined
-      e.setBindGroup(0,painter.stageGroup(this.stage),[r.at*8192])
-      // For the depth first whatever has no holes. A leaf behind a rock is then left out before anybody asks for its outline.
-      const row=parts.map((_,k)=>k);if(deep)row.sort((a,b)=>parts[a].use.program.cuts-parts[b].use.program.cuts||a-b)
-      for(const k of row){
-         const {thing:t}=r.list[k],p=parts[k],now=deep?p.deep:p.pipe
-         if(!now||painter.refused.has(now)||painter.refused.has(p.pipe))continue
-         if(now!==pipe)e.setPipeline(pipe=now)
-         if(p.use!==use){use=p.use;r.uses.set(use,p.group);e.setBindGroup(1,p.group,p.at)}
-         e.setBindGroup(2,this.seatGroup,[t.id*256])
-         for(let j=0;j<p.buffers.length;j++)if(buffers[j]!==p.buffers[j])e.setVertexBuffer(j,buffers[j]=p.buffers[j])
-         const i=t.many?p.index():this.pool
-         if(i!==index)e.setIndexBuffer(index=i,t.many&&!p.wide?'uint16':'uint32')
-         e.drawIndexedIndirect(this.args,t.id*20)
+      const list=[...r.parts].sort(([a,m],[b,n])=>m.id-n.id||a.id-b.id)
+      const {painter,seatGroup,args,pool}=this
+      r.uses.clear();r.refusals=painter.refusals
+      // Resolve every material before asking for the stage group. Some paints add resources to it.
+      const parts=list.map(([t,m])=>{
+         const p=painter.part(t.o,t.g,m as T.ShaderMaterial,this.seats.get(t.o)!.turned,sheet,twice)
+         const format:GPUIndexFormat=t.many&&!p.wide?'uint16':'uint32'
+         return {p,id:t.id,seat:[t.id*256],index:t.many?p.index():pool,format}
+      })
+      const stage=painter.stageGroup(this.stage),offset=[r.at*8192]
+      const prepare=(depth:boolean):DrawList=>{
+         // Draw solid surfaces before cutouts in the depth pass.
+         const order=depth?parts.slice().sort((a,b)=>a.p.use.program.cuts-b.p.use.program.cuts):parts
+         const draws=order.filter(({p})=>{
+            if(painter.refused.has(p.pipe)||depth&&(!p.deep||painter.refused.has(p.deep)))return false
+            r.uses.set(p.use,p.group)
+            return true
+         })
+         const buffers:GPUBuffer[]=[]
+         return pass=>{
+            let pipe:GPURenderPipeline|undefined,use:unknown,index:GPUBuffer|undefined,calls=0
+            buffers.length=0
+            pass.setBindGroup(0,stage,offset)
+            for(const {p,id,seat,index:i,format} of draws){
+               if(!r.modes[id])continue
+               const now=depth?p.deep!:p.pipe
+               if(now!==pipe)pass.setPipeline(pipe=now)
+               if(p.use!==use){use=p.use;pass.setBindGroup(1,p.group,p.at)}
+               pass.setBindGroup(2,seatGroup,seat)
+               for(let j=0;j<p.buffers.length;j++)if(buffers[j]!==p.buffers[j])pass.setVertexBuffer(j,buffers[j]=p.buffers[j])
+               if(i!==index)pass.setIndexBuffer(index=i,format)
+               pass.drawIndexedIndirect(args,id*20)
+               calls++
+            }
+            painter.info.render.calls+=calls
+         }
       }
-      return e.finish()}
-      r.bundle=all(sheet,false);r.deep=twice?all(bare(sheet),true):undefined
+      r.colour=prepare(false);r.deep=twice?prepare(true):undefined
    }
    /** What is known now of how far away everything is, for the picture after this one. */
    keep(depth:T.Texture){this.behind.keep(depth,this.key,this.camera!)}
-   deepen(pass:GPURenderPassEncoder){pass.executeBundles([this.roster!.deep!]);this.painter.info.render.calls+=this.roster!.list.length}
-   draw(pass:GPURenderPassEncoder){pass.executeBundles([this.roster!.bundle!]);this.painter.info.render.calls+=this.roster!.list.length}
+   deepen(pass:GPURenderPassEncoder){this.roster!.deep!(pass)}
+   draw(pass:GPURenderPassEncoder){this.roster!.colour!(pass)}
 }

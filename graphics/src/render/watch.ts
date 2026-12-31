@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import {byHand,card,gone,onCard} from '../gpu/device'
+import {card,gone,onCard} from '../gpu/device'
 
 // Is there anything to be seen at all? On an iPhone the part of Safari that talks to the card can die without telling the
 // game: nothing is refused, nobody complains, and the canvas is black for good. So every now and then two rows of the
@@ -30,10 +30,8 @@ export class Watch{
    private clock?:ReturnType<typeof setInterval>
    private dark=0
    private room?:GPUBuffer
-   constructor(private readonly on=byHand){}
    /** Before the orders of a picture go off. `encoder` is what they are written with. */
    look(encoder:()=>GPUCommandEncoder,shown:GPUTexture,painted:T.Texture,gathered:T.Texture):(()=>void)|undefined{
-      if(!this.on)return
       const now=performance.now()
       this.drawn=true
       if(this.asked){

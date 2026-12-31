@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {byHand,card} from './device'
+import {card} from './device'
 import {Block,struct,type Field} from './block'
 import {translate,typed,type Program as Stage,type Sym} from './glsl'
 
@@ -107,12 +107,7 @@ export function holes(text:string){
 }
 
 const drawOf='struct Draw{model:mat4x4f,first:u32,bones:i32,shift:vec2f}\n',drawText=drawOf+'@group(2) @binding(0) var<uniform> draw_v:Draw;'
-const manyText='@group(2) @binding(1) var<storage,read> seats_v:array<mat4x4f>;\n@group(2) @binding(2) var<storage,read> tints_v:array<f32>;\n@group(2) @binding(3) var<storage,read> bones_v:array<mat4x4f>;'+(byHand?`
-// Script has chosen some of many: the highest bit of \`first\` says so. Then there is a list of who they are, and above
-// that, in eight bits, how much is left of each: small plants shrink before they are gone.
-@group(2) @binding(4) var<storage,read> picks_v:array<u32>;
-fn seat_(i:u32)->u32{if((draw_v.first>>31u)==1u){return picks_v[(draw_v.first&0x7fffffffu)+i];}return (draw_v.first+i)|0xff000000u;}
-fn place_(i:u32)->mat4x4f{let w=seat_(i);let m=seats_v[w&0xffffffu];let s=f32(w>>24u)/255.;return mat4x4f(m[0]*s,m[1]*s,m[2]*s,m[3]);}`:'')
+const manyText='@group(2) @binding(1) var<storage,read> seats_v:array<mat4x4f>;\n@group(2) @binding(2) var<storage,read> tints_v:array<f32>;\n@group(2) @binding(3) var<storage,read> bones_v:array<mat4x4f>;'
 const quiet='diagnostic(off,derivative_uniformity);\n'
 const viewDim=(ty:string):GPUTextureViewDimension=>/3D/.test(ty)?'3d':/Cube/.test(ty)?'cube':/Array/.test(ty)?'2d-array':'2d'
 
@@ -132,7 +127,7 @@ export class Press{
       const {device}=this,both=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,corner=GPUShaderStage.VERTEX
       for(const n of lensFields)this.common.place(n,n==='cameraPosition'?'vec3':n==='isOrthographic'?'bool':'mat4')
       this.commonLayout=device.createBindGroupLayout({label:'stage',entries:[{binding:0,visibility:both,buffer:{type:'uniform',hasDynamicOffset:true}}]})
-      this.drawLayout=device.createBindGroupLayout({label:'draw',entries:[{binding:0,visibility:both,buffer:{type:'uniform',hasDynamicOffset:true}},...(byHand?[1,2,3,4]:[1,2,3]).map(binding=>({binding,visibility:corner,buffer:{type:'read-only-storage' as const}}))]})
+      this.drawLayout=device.createBindGroupLayout({label:'draw',entries:[{binding:0,visibility:both,buffer:{type:'uniform',hasDynamicOffset:true}},...[1,2,3].map(binding=>({binding,visibility:corner,buffer:{type:'read-only-storage' as const}}))]})
    }
    /** `kinds` has a letter for every texture: `f` if the card may mix its points, `u` if not. */
    program(m:T.Material&Partial<T.ShaderMaterial>,how:Manner,words:string,corners:readonly Corner[],kinds:(t:Map_)=>string){
@@ -191,8 +186,8 @@ export class Program{
       const slots:string[]=[],fill:string[]=[]
       for(const s of v.ins){
          const as=s.as??s.name
-         if(s.name==='instanceMatrix'){fill.push(byHand?`${as}=place_(iid_);`:`${as}=seats_v[draw_v.first+iid_];`);continue}
-         if(s.name==='instanceColor'){fill.push(`{let k=3u*(${byHand?'(seat_(iid_)&0xffffffu)':'(draw_v.first+iid_)'});${as}=vec3f(tints_v[k],tints_v[k+1u],tints_v[k+2u]);}`);continue}
+         if(s.name==='instanceMatrix'){fill.push(`${as}=seats_v[draw_v.first+iid_];`);continue}
+         if(s.name==='instanceColor'){fill.push(`{let k=3u*(draw_v.first+iid_);${as}=vec3f(tints_v[k],tints_v[k+1u],tints_v[k+2u]);}`);continue}
          const c=corners.find(c=>c.name===s.name)
          if(!c){if(s.ty==='vec4')fill.push(`${as}=vec4f(0.,0.,0.,1.);`);continue}
          slots.push(`@location(${this.corners.length}) in_${as}:${typed(s.ty)}`);fill.push(`${as}=in_${as};`);this.corners.push(c)

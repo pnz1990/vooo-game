@@ -3,7 +3,7 @@
 // the card is open by the time the game has arrived. So it may use nothing from outside of itself.
 export async function open():Promise<GPUDevice|undefined>{
    /** Taken if the card has them. Nothing may depend on one without another way round. */
-   const extras=['timestamp-query','float32-filterable','rg11b10ufloat-renderable','bgra8unorm-storage','indirect-first-instance','depth-clip-control','subgroups','shader-f16']
+   const extras=['timestamp-query','float32-filterable','rg11b10ufloat-renderable','bgra8unorm-storage','depth-clip-control','subgroups','shader-f16']
    /** An island is more than what every card has to have. As much of it as this card gives, and up to so much. */
    const room:Record<string,number>={maxBufferSize:2**30,maxStorageBufferBindingSize:2**30,maxStorageBuffersPerShaderStage:10,maxComputeWorkgroupStorageSize:32768,maxVertexBuffers:12,maxInterStageShaderVariables:20}
    const gpu=(globalThis.navigator as Navigator|undefined)?.gpu

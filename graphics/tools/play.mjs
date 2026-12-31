@@ -17,7 +17,6 @@
 // FULL=1 keeps the pictures as large as they were drawn. Small ones hide a lot:
 // look at some of them in full, one at a time, before you call an island done.
 // LATER=<seconds> begins at another hour: what he sees by night on one film is seen by day on the next.
-// HAND=1 plays it the way Safari and every iPhone get their pictures (`byHand` in src/gpu/device.ts).
 // Env EVERY seconds between two pictures, W, H, PORT.
 import {createServer} from 'vite'
 import {chrome} from './chrome.mjs'
@@ -32,7 +31,7 @@ const b=await chrome()
 try{
    const p=await b.newPage({viewport:size});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('· '))console.log(m.text().slice(0,400))})
    await p.exposeFunction('keepPicture',(file,data)=>writeFileSync(folder+'/'+file+'.jpg',Buffer.from(data.split(',')[1],'base64')))
-   await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native${process.env.HAND?'&hand':''}`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
+   await p.goto(`http://127.0.0.1:${port}/${name}/?qa&native`);await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:120000})
    const r=await p.evaluate(async([name,every,from,to,dear,eyes,full,later])=>{
       const {play}=await import(`/checks/${name}-play.ts`),{Bot}=await import('/checks/bot.ts'),{V}=await import('/src/math.ts'),{blame}=await import('/tools/blame.ts'),{priced}=await import('/tools/price.ts'),I=window.island,{run,g,lens,pip,gait}=I,S=window.stage,sight=eyes&&new(await import('/tools/sight.ts')).Sight()
       S.send('begin');for(let i=0;i<12&&S.hud.screen==='talk';i++)S.send('skip')

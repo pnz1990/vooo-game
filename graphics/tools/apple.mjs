@@ -17,7 +17,7 @@ const root=await serve(build),b=await chrome(),all=new Map()
 for(const name of isles.split(',')){
    const p=await b.newPage({viewport:{width:402,height:760}})
    await p.addInitScript(()=>{window.codes=[];const D=GPUDevice.prototype,was=D.createShaderModule;D.createShaderModule=function(d){window.codes.push([d.label??'',d.code]);return was.call(this,d)}})
-   await p.goto(root+name+'/?qa&native&hand');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:90000})
+   await p.goto(root+name+'/?qa&native');await p.waitForFunction(()=>window.island&&!document.getElementById('voyage'),null,{timeout:90000})
    const codes=await p.evaluate(async()=>{const I=window.island,still={east:0,north:0,dash:false,soft:false,guard:false,jump:false,hold:false,interact:false,bonk:false,shoot:false};window.stage.send('begin');for(let i=0;i<30;i++){I.move(still,1/60,true);await new Promise(r=>setTimeout(r))}return window.codes})
    for(const [l,c] of codes)(all.get(c)??all.set(c,{l,isles:new Set}).get(c)).isles.add(name)
    await p.close()
