@@ -46,11 +46,18 @@ export const byHand=typeof navigator!=='undefined'&&(/AppleWebKit\//.test(naviga
 
 interface Known{texture:GPUTexture;format:GPUTextureFormat}
 const whole=new WeakMap<GPUTexture,GPUTextureView>(),first=new WeakMap<GPUTexture,GPUTextureView>()
+// Many materials ask for the same textures on every pass. Remember the upload
+// on the backend record, which three.js discards on disposal or reallocation.
+const uploaded=new WeakMap<Known,number>()
 /** A texture of three.js on the card, as it is by now. */
 export function onCard(t:T.Texture):Known{
-   const {three}=card!
+   const {three}=card!,backend=three.backend as unknown as {get(o:object):Known}
+   const before=backend.get(t)
+   if(before.texture&&uploaded.get(before)===t.version)return before
    three.initTexture(t)
-   return (three.backend as unknown as {get(o:object):Known}).get(t)
+   const now=backend.get(t)
+   if(now.texture)uploaded.set(now,t.version)
+   return now
 }
 /** All of it, for whoever looks something up. */
 export function viewOf(t:T.Texture){
