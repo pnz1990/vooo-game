@@ -121,30 +121,37 @@ export class Hands{
       const {balls,order,flocks}=this.ballsOf(o),{x,y,z}=this.eye,w=clip?.736:1,far=Math.min(1e9,d.viewDistance??1e9)*w,far2=far*far
       const {distant}=d,lod=d.relativeRadius?d.relativeRadius**2:0,cut=sun?0:lod||threshold
       // The sun sees one shape of a kind, everybody else the simple one from far away.
-      const plain=sun&&lod>0&&(view.wide||d.plainShade===true),wide=this.used+o.count
-      if(wide*2>this.picks.length){const a=new Uint32Array(wide*4);a.set(this.picks);this.picks=a}
+      const plain=sun&&lod>0&&(view.wide||d.plainShade===true),split=distant&&!sun
+      // Each flock is visited once. Keep distant picks in the spare part of the
+      // same buffer, then close the gap without disturbing either draw's order.
+      const first=this.used,spare=first+o.count,room=split?spare+o.count:spare
+      if(room>this.picks.length){const a=new Uint32Array(room*2);a.set(this.picks);this.picks=a}
       const {picks}=this,out:Pick[]=[]
-      for(const simple of distant?sun?[plain]:[false,true]:[false]){
-         const first=this.used;let n=first
-         flocks:for(let f=0,e=0;f*flock<o.count;f++,e+=5){
-            // First all of a flock at once: is none of them in the picture, or are all of them well inside?
-            const fx=flocks[e],fy=flocks[e+1],fz=flocks[e+2],fr=flocks[e+3];let whole=true
-            if(!sun){if(Math.sqrt((fx-x)**2+(fy-y)**2+(fz-z)**2)-fr>far||clip&&clip*fy<-fr)continue}
-            for(let k=0;k<24;k+=4){const s=p[k]*fx+p[k+1]*fy+p[k+2]*fz+p[k+3];if(s<-fr)continue flocks;if(s<fr)whole=false}
-            next:for(let u=f*flock,end=Math.min(o.count,u+flock);u<end;u++){
-               const i=order[u],b=i*4,bx=balls[b],by=balls[b+1],bz=balls[b+2],r=balls[b+3],d2=(bx-x)**2+(by-y)**2+(bz-z)**2
-               if(!sun&&d2>=far2||clip&&clip*by<-r)continue
-               if(distant&&!sun&&(r*r<cut*d2)!==simple)continue
-               if(!whole)for(let k=0;k<24;k+=4)if(p[k]*bx+p[k+1]*by+p[k+2]*bz+p[k+3]<-r)continue next
-               // Small plants shrink towards their root before they are gone.
-               let left=255
-               if(!sun){const f=(far2-d2)/(.36*far2);if(f<1)left=Math.round(255*f*f*(3-2*f))}
-               picks[n++]=(i|left<<24)>>>0
-            }
+      let n=first,last=spare
+      flocks:for(let f=0,e=0;f*flock<o.count;f++,e+=5){
+         // First all of a flock at once: is none of them in the picture, or are all of them well inside?
+         const fx=flocks[e],fy=flocks[e+1],fz=flocks[e+2],fr=flocks[e+3];let whole=true
+         if(!sun){if(Math.sqrt((fx-x)**2+(fy-y)**2+(fz-z)**2)-fr>far||clip&&clip*fy<-fr)continue}
+         for(let k=0;k<24;k+=4){const s=p[k]*fx+p[k+1]*fy+p[k+2]*fz+p[k+3];if(s<-fr)continue flocks;if(s<fr)whole=false}
+         next:for(let u=f*flock,end=Math.min(o.count,u+flock);u<end;u++){
+            const i=order[u],b=i*4,bx=balls[b],by=balls[b+1],bz=balls[b+2],r=balls[b+3],d2=(bx-x)**2+(by-y)**2+(bz-z)**2
+            if(!sun&&d2>=far2||clip&&clip*by<-r)continue
+            if(!whole)for(let k=0;k<24;k+=4)if(p[k]*bx+p[k+1]*by+p[k+2]*bz+p[k+3]<-r)continue next
+            // Small plants shrink towards their root before they are gone.
+            let left=255
+            if(!sun){const f=(far2-d2)/(.36*far2);if(f<1)left=Math.round(255*f*f*(3-2*f))}
+            const pick=(i|left<<24)>>>0
+            if(split&&r*r<cut*d2)picks[last++]=pick
+            else picks[n++]=pick
          }
-         this.used=n
-         if(n>first)out.push({g:simple?distant!:o.geometry,from:first,count:n-first,at:0,roll:-1})
       }
+      if(n>first)out.push({g:plain&&distant?distant:o.geometry,from:first,count:n-first,at:0,roll:-1})
+      if(distant&&last>spare){
+         picks.copyWithin(n,spare,last)
+         out.push({g:distant,from:n,count:last-spare,at:0,roll:-1})
+         n+=last-spare
+      }
+      this.used=n
       return out
    }
    get total(){return this.used}

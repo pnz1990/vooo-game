@@ -71,3 +71,35 @@ it('joins only consecutive visible tiles and keeps their exact index order',()=>
    o.position.x--;o.updateMatrixWorld();g.index!.needsUpdate=true
    expect(select(0,5)).toBeUndefined()
 })
+
+it('keeps near then far IDs and fade bytes across a buffer growth, including exact LOD boundaries',()=>{
+   const h=new Hands(),c=new T.PerspectiveCamera(60,1,.1,200)
+   c.updateMatrixWorld()
+   const f=new T.Frustum().setFromProjectionMatrix(c.projectionMatrix)
+   const distances=[8.01,8,7.99,18,19,20,5]
+   const g=new T.BoxGeometry(),far=new T.BoxGeometry()
+   g.boundingSphere=new T.Sphere(new T.Vector3(),1)
+   const o=new T.InstancedMesh(g,new T.MeshBasicMaterial(),distances.length)
+   distances.forEach((d,i)=>o.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,-d)))
+   Object.assign(o.userData,{distant:far,viewDistance:20,relativeRadius:1/8})
+   const view={threshold:.001,clip:0,raised:0,wide:false}
+   h.begin(view,c,f)
+   h.picks=new Uint32Array(14)
+   const faded=(i:number)=>{
+      const k=Math.min(1,(400-distances[i]**2)/144)
+      return (i|Math.round(255*k*k*(3-2*k))<<24)>>>0
+   }
+   for(const from of [0,6]){
+      const draws=h.pick(o)
+      expect(draws.map(p=>[p.g===far,p.from,p.count])).toEqual([[false,from,3],[true,from+3,3]])
+   }
+   const ids=[1,2,6,0,3,4].map(faded)
+   expect([...h.picks.slice(0,h.total)]).toEqual([...ids,...ids])
+   for(const wide of [true,false]){
+      h.begin({...view,threshold:0,wide},c,f)
+      const draws=h.pick(o)
+      expect(draws).toHaveLength(1)
+      expect(draws[0].g).toBe(wide?far:g)
+      expect([...h.picks.slice(0,h.total)]).toEqual(distances.map((_,i)=>(i|255<<24)>>>0))
+   }
+})
